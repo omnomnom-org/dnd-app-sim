@@ -64,7 +64,7 @@ Object-managed containers do not take them from `wrangler.jsonc`. Keep `INSTANCE
 `.github/workflows/deploy.yml` runs `./gradlew check` and the Worker tests on pull requests. On pushes to `main` it uses
 the D1 database named by `CF_D1_DATABASE_ID` (or finds or creates `dnd-app-sim` if that is unset), runs `wrangler deploy`
 with the Worker secrets `CF_ACCOUNT_ID`, `CF_D1_DATABASE_ID`, `CF_API_TOKEN` and `SIM_API_KEYS`, then runs
-`worker/scripts/smoke-test.sh` against the deployed hostname (health, a keyed encounter, and an optimize report saved to
+`worker/scripts/smoke-test.sh` against the deployed `workers.dev` URL (health, a keyed encounter, and an optimize report saved to
 D1 and read back). It reads:
 
 - `production` environment secret `CF_API_TOKEN`: Workers Scripts, Containers, Durable Objects and D1 Edit. Wrangler
