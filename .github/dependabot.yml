@@ -61,7 +61,10 @@ updates:
           - 'patch'
 
   - package-ecosystem: 'github-actions'
-    directory: '/'
+    # '/' only covers .github/workflows, so composite actions have to be listed too
+    directories:
+      - '/'
+      - '/.github/actions/*'
     schedule:
       interval: 'weekly'
     cooldown:
