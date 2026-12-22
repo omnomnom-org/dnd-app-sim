@@ -125,4 +125,11 @@ jobs:
         working-directory: worker
         env:
           SIM_API_KEYS: ${{ secrets.SIM_API_KEYS }}
-        run: SIM_API_KEY="${SIM_API_KEYS%%,*}" scripts/smoke-test.sh "${{ steps.deploy.outputs.url }}"
+          # The workers.dev URL is behind Cloudflare Access; this service token lets the test through
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+          DEPLOY_URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          [ -n "$CF_ACCESS_CLIENT_ID" ] && [ -n "$CF_ACCESS_CLIENT_SECRET" ] || {
+            echo "::error::Set the production environment secrets CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET"; exit 1; }
+          SIM_API_KEY="${SIM_API_KEYS%%,*}" scripts/smoke-test.sh "$DEPLOY_URL"

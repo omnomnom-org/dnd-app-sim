@@ -1,11 +1,16 @@
 #!/usr/bin/env bash
 # Smoke test of a deployed sim-service: health, keyed encounter, and a report saved by an optimize job then read back.
 # Usage: SIM_API_KEY=<key> scripts/smoke-test.sh https://dnd-app-sim.<subdomain>.workers.dev
+# If the URL is behind Cloudflare Access, also set CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET (a service token).
 set -euo pipefail
 
 base="${1:?usage: SIM_API_KEY=<key> $0 <base-url>}"
 base="${base%/}"
 key="${SIM_API_KEY:?SIM_API_KEY is required}"
+access=()
+if [ -n "${CF_ACCESS_CLIENT_ID:-}" ] && [ -n "${CF_ACCESS_CLIENT_SECRET:-}" ]; then
+	access=(-H "CF-Access-Client-Id: $CF_ACCESS_CLIENT_ID" -H "CF-Access-Client-Secret: $CF_ACCESS_CLIENT_SECRET")
+fi
 body="$(mktemp)"
 trap 'rm -f "$body"' EXIT
 
@@ -13,7 +18,7 @@ trap 'rm -f "$body"' EXIT
 call() {
 	local method="$1" path="$2"
 	shift 2
-	curl -sS -o "$body" -w '%{http_code}' --max-time 60 -X "$method" "$base$path" "$@"
+	curl -sS -o "$body" -w '%{http_code}' --max-time 60 -X "$method" "$base$path" ${access[@]+"${access[@]}"} "$@"
 }
 keyed() { call "$@" -H "X-API-Key: $key"; }
 fail() {

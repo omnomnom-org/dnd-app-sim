@@ -69,7 +69,9 @@ D1 and read back). It reads:
 
 - `production` environment secret `CF_API_TOKEN`: Workers Scripts, Containers, Durable Objects and D1 Edit. Wrangler
   deploys with it and the container reuses it for D1.
-- `production` environment variables `CF_ACCOUNT_ID` and `CF_D1_DATABASE_ID`.
+- `production` environment secrets `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET`: a Cloudflare Access service token,
+  allowed by a Service Auth policy on the `workers.dev` application, that the smoke test uses to get past Access.
+- `production` environment variables `CF_ACCOUNT_ID` and, optionally, `CF_D1_DATABASE_ID`.
 - Repository secret `SIM_API_KEYS`: comma-separated API keys clients send as `X-API-Key` or `Authorization: Bearer`.
 
 The `sim_report` table is created on first use. To deploy by hand from `worker/` instead:
