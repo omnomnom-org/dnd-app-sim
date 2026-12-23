@@ -546,7 +546,11 @@ Left over from phase 2:
   attacks where the mover leaves a reach; to give every creature one reaction a round; and to let a reaction fire when
   a creature enters a reach or stop a creature whose Speed drops to 0 on the way. Feats that use this, such as
   Sentinel, need builds to have feats, which they do not today. The phase 2 figures have to be measured again after
-  this change.
+  this change. The project owner also wants the plan for it to consider:
+  - the Dash action;
+  - creatures choosing a path that keeps out of other creatures' reach, so as not to trigger a reaction;
+  - creatures knowing which opponents have already used their reaction this round, and moving accordingly;
+  - creatures that can fly.
 - **Save actions inside a Multiattack**, for the 15 monsters listed under
   [How complete a monster is](#how-complete-a-monster-is). The action is played on a turn of its own; the stat block
   has it used together with attacks.
