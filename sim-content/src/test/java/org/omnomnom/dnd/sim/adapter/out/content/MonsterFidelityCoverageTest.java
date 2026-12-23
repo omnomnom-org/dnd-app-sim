@@ -250,10 +250,17 @@ class MonsterFidelityCoverageTest {
         Map<String, Long> bySection = catalog.all().stream()
                 .flatMap(t -> t.fidelity().gaps().stream())
                 .collect(Collectors.groupingBy(Gap::section, Collectors.counting()));
-        assertThat(bySection.keySet()).containsExactlyInAnyOrder(
-                MonsterFidelity.SECTION_ACTION, MonsterFidelity.SECTION_MULTIATTACK, MonsterFidelity.SECTION_BONUS_ACTION,
-                MonsterFidelity.SECTION_REACTION, MonsterFidelity.SECTION_LEGENDARY_ACTION, MonsterFidelity.SECTION_TRAIT,
-                MonsterFidelity.SECTION_ON_HIT, MonsterFidelity.SECTION_ON_FAIL);
+        // A ratchet like the tiers, and the table in docs/monster-fidelity.md: 637 gaps. Playing more of a stat block
+        // takes gaps away or moves them to a secondary section (on-hit, on-fail); update the numbers when it does.
+        assertThat(bySection).containsOnly(
+                Map.entry(MonsterFidelity.SECTION_ACTION, 129L),
+                Map.entry(MonsterFidelity.SECTION_MULTIATTACK, 16L),
+                Map.entry(MonsterFidelity.SECTION_BONUS_ACTION, 65L),
+                Map.entry(MonsterFidelity.SECTION_LEGENDARY_ACTION, 43L),
+                Map.entry(MonsterFidelity.SECTION_REACTION, 20L),
+                Map.entry(MonsterFidelity.SECTION_TRAIT, 169L),
+                Map.entry(MonsterFidelity.SECTION_ON_HIT, 154L),
+                Map.entry(MonsterFidelity.SECTION_ON_FAIL, 41L));
     }
 
     // ---- a sample of monsters ------------------------------------------------------------------

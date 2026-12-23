@@ -210,7 +210,10 @@ public sealed interface Area permits Area.Cone, Area.Line, Area.Emanation, Area.
     }
 
     /**
-     * One creature other than the user: the cell aimed at and nothing else.
+     * One creature other than the user: the cell aimed at and nothing else. The shape says where the effect lands,
+     * and it lands on exactly one creature. Creatures can share a cell, so whoever resolves the effect picks one of
+     * those on the aimed cell (the engine takes the first conscious opponent in roster order that is not immune);
+     * every other shape catches everyone on a cell it covers.
      *
      * @param rangeFt how far away the creature may be
      */

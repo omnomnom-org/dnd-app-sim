@@ -58,7 +58,8 @@ public interface TurnApi {
 
     /**
      * The creatures {@link #useSaveAction} affects with that aim from where the creature stands: the conscious
-     * opponents whose cells the area covers and that are not immune to the action, in roster order. Empty when the
+     * opponents whose cells the area covers and that are not immune to the action, in roster order. Creatures can
+     * share a cell: an area catches all of them there, but a single-target action only the first. Empty when the
      * aim is not allowed. It rolls, spends and logs nothing, and it does not ask whether the action is ready or can
      * be paid for: see {@link #availableSaveActions()}. Neither the action nor the aim may be null.
      */

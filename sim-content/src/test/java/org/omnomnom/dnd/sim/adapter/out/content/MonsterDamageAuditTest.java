@@ -55,6 +55,10 @@ import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
  * <p>A turn is the attacks the stat block prints, or an action that forces a saving throw for damage when the monster
  * has one ready that the policy's rule values above those attacks. The rule is applied here to the stat block's
  * numbers; what the monster has ready is read from the log of the fight.
+ *
+ * <p>The turns are audited a second time among three opponents, two of them on one cell, where it shows how many
+ * creatures an action catches: everyone on a cell its area covers, but one creature only when it is a single-target
+ * action.
  */
 class MonsterDamageAuditTest {
 
@@ -422,6 +426,50 @@ class MonsterDamageAuditTest {
         return Optional.ofNullable(best);
     }
 
+    // ---- who the monster fights -----------------------------------------------------------------
+
+    /** Where the monster stands in every audited fight. */
+    private static final Cell MONSTERS_CELL = new Cell(4, 4);
+
+    /**
+     * The opponents of an audited fight: where they stand and, from the transcription alone, how many of them a save
+     * action catches when the monster aims it as well as it can from its own cell at one of theirs.
+     */
+    private enum Opponents {
+        /** One, in the next cell to the east. */
+        ONE(List.of(new Cell(5, 4))) {
+            @Override
+            int caughtAtBest(MonsterMechanics.SaveAction save) {
+                return 1;
+            }
+        },
+        /**
+         * Three: two sharing the next cell to the east, and one 10 ft to the north. A single-target action affects one
+         * creature, however many share the cell. A cone or a line aimed east covers the pair's cell with both of them
+         * on it; the third stands at a right angle to that aim, and aimed at the third it catches the third alone. An
+         * emanation reaches the pair at 5 ft and the third at 10 ft. A sphere centred on the pair's cell reaches the
+         * third when its radius is 10 ft or more: that cell is one step east and two steps north of it.
+         */
+        TWO_ON_ONE_CELL_AND_A_THIRD(List.of(new Cell(5, 4), new Cell(5, 4), new Cell(4, 2))) {
+            @Override
+            int caughtAtBest(MonsterMechanics.SaveAction save) {
+                return switch (save.shape()) {
+                    case SINGLE -> 1;
+                    case CONE, LINE -> 2;
+                    case EMANATION, SPHERE -> save.sizeFt() >= 10 ? 3 : 2;
+                };
+            }
+        };
+
+        private final List<Cell> cells;
+
+        Opponents(List<Cell> cells) {
+            this.cells = cells;
+        }
+
+        abstract int caughtAtBest(MonsterMechanics.SaveAction save);
+    }
+
     // ---- what the engine plays -----------------------------------------------------------------
 
     /**
@@ -434,18 +482,23 @@ class MonsterDamageAuditTest {
     private record Played(List<String> onItsTurn, List<String> legendary) {}
 
     /**
-     * The log of a fight between the monster and one target in the next cell that cannot fall and does nothing.
+     * The log of a fight between the monster and opponents that cannot fall and do nothing.
      *
-     * @param targetSaveBonuses the target's saving-throw bonuses; where empty it saves with an ability score of 10
+     * @param targetSaveBonuses the opponents' saving-throw bonuses; where empty they save with an ability score of 10
      */
-    private static List<CombatEvent> fight(MonsterTemplate template, Map<Ability, Integer> targetSaveBonuses, long seed, int rounds) {
-        Combatant monster = MonsterCompiler.spawn(template, new MonsterCompiler.Placement(MONSTER, Side.ENEMY, new Cell(4, 4)));
-        Combatant target = new Combatant(CombatantSpec.builder("target", "Target", Side.PARTY, 1, AbilityScores.of(10, 10, 10, 10, 10, 10), 10, 1_000_000)
-                .saveBonuses(targetSaveBonuses)
-                .position(new Cell(5, 4))
-                .build());
+    private static List<CombatEvent> fight(
+            MonsterTemplate template, Opponents opponents, Map<Ability, Integer> targetSaveBonuses, long seed, int rounds) {
+        Combatant monster = MonsterCompiler.spawn(template, new MonsterCompiler.Placement(MONSTER, Side.ENEMY, MONSTERS_CELL));
+        List<Combatant> all = new ArrayList<>(List.of(monster));
+        for (Cell cell : opponents.cells) {
+            String id = all.size() == 1 ? "target" : "target-" + all.size();
+            all.add(new Combatant(CombatantSpec.builder(id, "Target", Side.PARTY, 1, AbilityScores.of(10, 10, 10, 10, 10, 10), 10, 1_000_000)
+                    .saveBonuses(targetSaveBonuses)
+                    .position(cell)
+                    .build()));
+        }
         EventLog log = new EventLog();
-        Encounter e = Encounter.builder(Grid.open(10, 10), List.of(monster, target), new LabeledRandom(seed))
+        Encounter e = Encounter.builder(Grid.open(10, 10), all, new LabeledRandom(seed))
                 .policyFor(c -> c == monster ? TacticalPolicy.DEFAULT : TurnPolicy.IDLE)
                 .sink(log)
                 .build();
@@ -460,7 +513,7 @@ class MonsterDamageAuditTest {
         List<String> onItsTurn = new ArrayList<>();
         List<String> legendary = new ArrayList<>();
         boolean itsTurn = false;
-        for (CombatEvent event : fight(template, Map.of(), 7, 1)) {
+        for (CombatEvent event : fight(template, Opponents.ONE, Map.of(), 7, 1)) {
             if (event instanceof CombatEvent.Turn turn) {
                 itsTurn = turn.id().equals(MONSTER);
             } else if (itsTurn && event instanceof CombatEvent.Attack attack && attack.attacker().equals(MONSTER)) {
@@ -495,25 +548,27 @@ class MonsterDamageAuditTest {
     // ---- the turns of a fight --------------------------------------------------------------------
 
     /**
-     * Follows one monster through the log of a fight next to one target and finds the first of its turns that is not
-     * the turn its stat block and the policy's rule give it.
+     * Follows one monster through the log of a fight among opponents that stand still and finds the first of its turns
+     * that is not the turn its stat block and the policy's rule give it.
      *
-     * <p>The rule, for a monster next to one opponent that has plenty of Hit Points left: of the save actions that cost
-     * an action and are ready, take the one expected to deal the most ({@link PrintedSave#expected}), the first of
-     * equals in stat-block order; use it if that is strictly more than the attacks of the turn are expected to deal
-     * (all of them, times the assumed chance of a hit), and make those attacks if not. Then use the bonus-action save
-     * action expected to deal the most, if one is ready. An action the target has become immune to is worth nothing
-     * and is not used.
+     * <p>The rule, for a monster whose opponents have plenty of Hit Points left: a save action is expected to deal
+     * {@link PrintedSave#expected} to each opponent it catches at best ({@link Opponents#caughtAtBest}). Of the save
+     * actions that cost an action and are ready, take the one expected to deal the most, the first of equals in
+     * stat-block order; use it if that is strictly more than the attacks of the turn are expected to deal (all of
+     * them, times the assumed chance of a hit), and make those attacks if not. Then use the bonus-action save action
+     * expected to deal the most, if one is ready. An action the opponents have become immune to is worth nothing and
+     * is not used.
      *
      * <p>What is ready is kept from the log alone. A use spends a Recharge action until a {@code recharge} event says
-     * it is back, and counts against a number of uses a day. The target either fails every save or makes every save,
-     * so it is known to be immune to an action that grants immunity on a success from that action's first use.
+     * it is back, and counts against a number of uses a day. The opponents either fail every save or make every save,
+     * so they are known to be immune to an action that grants immunity on a success from that action's first use.
      */
     private static final class TurnAudit {
 
         private final Map<String, Double> attacks;
         private final double attackTurn;
         private final Map<String, PrintedSave> saves;
+        private final Opponents opponents;
         private final boolean targetSaves;
         /** How often each save action has been used, by name. */
         private final Map<String, Integer> uses = new HashMap<>();
@@ -531,18 +586,29 @@ class MonsterDamageAuditTest {
         private int turnsWaitingForOne;
         private int usesAfterARecharge;
         private int bonusActionUses;
+        private int singleTargetUses;
 
         /**
          * @param attacks the average damage of each attack the stat block prints
          * @param attackTurn what the attacks of one turn deal if all of them hit
          * @param saves the save actions the stat block prints, in its order
-         * @param targetSaves whether the target makes every save (true) or fails every save (false)
+         * @param opponents who the monster fights
+         * @param targetSaves whether the opponents make every save (true) or fail every save (false)
          */
-        TurnAudit(Map<String, Double> attacks, double attackTurn, Map<String, PrintedSave> saves, boolean targetSaves) {
+        TurnAudit(Map<String, Double> attacks, double attackTurn, Map<String, PrintedSave> saves, Opponents opponents, boolean targetSaves) {
             this.attacks = attacks;
             this.attackTurn = attackTurn;
             this.saves = saves;
+            this.opponents = opponents;
             this.targetSaves = targetSaves;
+        }
+
+        /** How often the monster used a save action of that section and shape. */
+        int usesOf(String section, MonsterMechanics.Shape shape) {
+            return saves.entrySet().stream()
+                    .filter(save -> save.getValue().section().equals(section) && save.getValue().transcribed().shape() == shape)
+                    .mapToInt(save -> uses.getOrDefault(save.getKey(), 0))
+                    .sum();
         }
 
         /** Read the log from start to end; stops at the first difference. */
@@ -579,14 +645,16 @@ class MonsterDamageAuditTest {
         }
 
         /**
-         * The ready save action of that section expected to deal the most to the target, the first of equals, if it is
-         * expected to deal strictly more than {@code otherwise}. The target takes nothing from one it is immune to.
+         * The ready save action of that section expected to deal the most to the opponents it catches, the first of
+         * equals, if it is expected to deal strictly more than {@code otherwise}. They take nothing from one they are
+         * immune to.
          */
         private Optional<String> best(String section, double otherwise) {
             String best = null;
             double most = otherwise;
             for (Map.Entry<String, PrintedSave> save : saves.entrySet()) {
-                double value = immune.contains(save.getKey()) ? 0 : save.getValue().expected();
+                int caught = opponents.caughtAtBest(save.getValue().transcribed());
+                double value = immune.contains(save.getKey()) ? 0 : save.getValue().expected() * caught;
                 if (save.getValue().section().equals(section) && ready(save.getKey()) && value > most) {
                     best = save.getKey();
                     most = value;
@@ -609,7 +677,11 @@ class MonsterDamageAuditTest {
             }
         }
 
-        /** A use, on its own turn or as a legendary action: of something ready, against the target alone, for damage within the dice. */
+        /**
+         * A use, on its own turn or as a legendary action: of something ready, on as many creatures as its area
+         * catches at best, for damage within the dice. The damage is rolled once and shared, so the creatures caught
+         * take the same.
+         */
         private void note(CombatEvent.AbilityUse use) {
             String name = use.ability();
             PrintedSave save = saves.get(name);
@@ -617,13 +689,17 @@ class MonsterDamageAuditTest {
                 differs("used " + name + ", which its stat block does not print as a save action the engine can play");
                 return;
             }
+            int caught = opponents.caughtAtBest(save.transcribed());
             int[] bounds = save.bounds(targetSaves);
             if (!ready(name) || immune.contains(name)) {
                 differs("used " + name + " when the log says it was spent, used up, or of no use against an immune target");
-            } else if (use.targets() != 1 || use.damage() < bounds[0] || use.damage() > bounds[1]) {
-                differs(name + " dealt " + use.damage() + " to " + use.targets() + " creature(s); its dice give " + bounds[0] + " to "
-                        + bounds[1] + " to one that " + (targetSaves ? "saves" : "fails"));
+            } else if (use.targets() != caught) {
+                differs(name + " caught " + use.targets() + " creature(s); its " + save.transcribed().shape() + " catches " + caught + " at best");
+            } else if (use.damage() % caught != 0 || use.damage() < caught * bounds[0] || use.damage() > caught * bounds[1]) {
+                differs(name + " dealt " + use.damage() + " to " + caught + " creature(s); its dice give " + bounds[0] + " to "
+                        + bounds[1] + " to each one that " + (targetSaves ? "saves" : "fails"));
             }
+            singleTargetUses += save.transcribed().shape() == MonsterMechanics.Shape.SINGLE ? 1 : 0;
             usesAfterARecharge += uses.containsKey(name) && save.row().rechargeMin() != null ? 1 : 0;
             uses.merge(name, 1, Integer::sum);
             if (save.row().rechargeMin() != null) {
@@ -720,9 +796,12 @@ class MonsterDamageAuditTest {
      * @param makingTheirAttacks monsters that made the attacks their stat block prints on at least one turn
      * @param turnsWaitingForOne turns of attacks made while a save action that costs an action was spent
      * @param usesAfterARecharge uses of a Recharge action that a {@code recharge} event had brought back
+     * @param singleTargetUses uses of a single-target save action, on its own turn or as a legendary action
+     * @param singleTargetUsesOnItsTurn those of them that cost an action or a bonus action
      */
     private record Seen(int audited, int withASaveActionOfTheirOwn, int openingWithASaveAction, int neverUsingTheirs, int makingTheirAttacks,
-            int turnsOnASaveAction, int turnsWaitingForOne, int usesAfterARecharge, int bonusActionUses) {
+            int turnsOnASaveAction, int turnsWaitingForOne, int usesAfterARecharge, int bonusActionUses, int singleTargetUses,
+            int singleTargetUsesOnItsTurn) {
 
         Seen plus(TurnAudit audit, boolean hasOneOfItsOwn) {
             return new Seen(
@@ -734,7 +813,10 @@ class MonsterDamageAuditTest {
                     turnsOnASaveAction + audit.turnsOnASaveAction,
                     turnsWaitingForOne + audit.turnsWaitingForOne,
                     usesAfterARecharge + audit.usesAfterARecharge,
-                    bonusActionUses + audit.bonusActionUses);
+                    bonusActionUses + audit.bonusActionUses,
+                    singleTargetUses + audit.singleTargetUses,
+                    singleTargetUsesOnItsTurn + audit.usesOf(ACTION, MonsterMechanics.Shape.SINGLE)
+                            + audit.usesOf(BONUS_ACTION, MonsterMechanics.Shape.SINGLE));
         }
     }
 
@@ -742,10 +824,11 @@ class MonsterDamageAuditTest {
      * Play every monster that has an attack or a save action of its own for {@link #ROUNDS} rounds and require each of
      * its turns to be the one its stat block and the policy's rule give it. Returns what was seen on the way.
      *
-     * @param targetSaves whether the target makes every save or fails every save
+     * @param opponents who each monster fights
+     * @param targetSaves whether the opponents make every save or fail every save
      */
-    private static Seen auditTurns(boolean targetSaves, List<String> differences) {
-        Seen seen = new Seen(0, 0, 0, 0, 0, 0, 0, 0, 0);
+    private static Seen auditTurns(Opponents opponents, boolean targetSaves, List<String> differences) {
+        Seen seen = new Seen(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
         Map<Ability, Integer> targetSaveBonuses = everySave(targetSaves ? BEYOND_ANY_DC : -BEYOND_ANY_DC);
         for (int i = 0; i < sources.size(); i++) {
             MonsterSource src = sources.get(i);
@@ -757,10 +840,10 @@ class MonsterDamageAuditTest {
             }
             // Each monster fights with a seed of its own, so that the Recharge rolls differ between monsters whose
             // actions have the same name.
-            List<CombatEvent> log = fight(catalog.require(src.monster().monsterSlug()), targetSaveBonuses, i, ROUNDS);
-            TurnAudit audit = new TurnAudit(attacks, printedTurn(src, attacks), saves, targetSaves).follow(log);
+            List<CombatEvent> log = fight(catalog.require(src.monster().monsterSlug()), opponents, targetSaveBonuses, i, ROUNDS);
+            TurnAudit audit = new TurnAudit(attacks, printedTurn(src, attacks), saves, opponents, targetSaves).follow(log);
             if (audit.difference != null) {
-                differences.add(src.monster().monsterSlug() + (targetSaves ? " (the target saves): " : " (the target fails): ") + audit.difference);
+                differences.add(src.monster().monsterSlug() + " against " + opponents + (targetSaves ? " that save: " : " that fail: ") + audit.difference);
             } else if (audit.turns != ROUNDS) {
                 differences.add(src.monster().monsterSlug() + ": took " + audit.turns + " turns in " + ROUNDS + " rounds");
             }
@@ -778,10 +861,50 @@ class MonsterDamageAuditTest {
     }
 
     @Test
+    void amongSeveralOpponentsAnAreaCatchesEveryoneOnACellAndASingleTargetActionOne() {
+        // Three opponents that fail every save, two of them on one cell. Every turn is still the one the rule gives,
+        // an action now being worth what it is expected to deal to all it catches; every use, legendary actions
+        // included, catches as many as its shape can from where the monster stands, a single-target action one.
+        List<String> differences = new ArrayList<>();
+        Seen seen = auditTurns(Opponents.TWO_ON_ONE_CELL_AND_A_THIRD, false, differences);
+        assertThat(differences).as("monsters with a turn or a use that is not what their stat block and the rule give them").isEmpty();
+        assertThat(seen.audited()).isEqualTo(337);
+        // With two or three opponents to catch, 55 of the 76 monsters with a save action of their own open with it (43
+        // do against one), and 20 never use theirs: 16 whose only one is a single-target action, and four whose area
+        // is still worth less than their attacks.
+        assertThat(seen.openingWithASaveAction()).isEqualTo(55);
+        assertThat(seen.neverUsingTheirs()).isEqualTo(20);
+        // Single-target actions were used, as legendary actions, each on one creature of the two on the cell; none
+        // was used on a monster's own turn (see the next test).
+        assertThat(seen.singleTargetUses()).isPositive();
+        assertThat(seen.singleTargetUsesOnItsTurn()).isZero();
+    }
+
+    @Test
+    void noSingleTargetActionOfAMonstersOwnIsWorthMoreThanItsAttacks() {
+        // By the stat blocks' own numbers. So no monster spends its action on one, whoever shares the target's cell:
+        // the audits above require the attacks on such a turn.
+        List<String> worthLess = new ArrayList<>();
+        List<String> worthMore = new ArrayList<>();
+        for (MonsterSource src : sources) {
+            double attackTurn = printedTurn(src, printedAttacks(src));
+            printedSaves(src).forEach((name, save) -> {
+                boolean itsOwn = !save.section().equals(LEGENDARY_ACTION);
+                if (itsOwn && save.transcribed().shape() == MonsterMechanics.Shape.SINGLE) {
+                    (save.expected() > attackTurn * ASSUMED_HIT ? worthMore : worthLess).add(src.monster().monsterSlug() + " / " + name);
+                }
+            });
+        }
+        // 17 of the 77 save actions the monsters have of their own, on 17 monsters; the behir has a breath weapon too.
+        assertThat(worthMore).isEmpty();
+        assertThat(worthLess).hasSize(17);
+    }
+
+    @Test
     void everyTurnIsTheOneItsStatBlockAndThePolicysRuleGiveIt() {
         List<String> differences = new ArrayList<>();
-        Seen failing = auditTurns(false, differences);
-        Seen saving = auditTurns(true, differences);
+        Seen failing = auditTurns(Opponents.ONE, false, differences);
+        Seen saving = auditTurns(Opponents.ONE, true, differences);
         assertThat(differences).as("monsters with a turn that is not the one their stat block and the policy's rule give them").isEmpty();
 
         for (Seen seen : List.of(failing, saving)) {

@@ -21,6 +21,11 @@ import org.omnomnom.dnd.sim.domain.rng.Rng;
  * them is hurt: damage and what follows from it (dropping, death, concentration checks) are applied victim by victim
  * in roster order, after all the saves against the action itself.
  *
+ * <p>Creatures can share a cell. An area catches every conscious opponent on a cell it covers that is not immune to the
+ * action, with one exception: a {@link Area.Single single-target} action affects exactly one creature, the first of
+ * those on the aimed cell in roster order. {@link #victims} is the one place this is decided, so what the policy
+ * values, what a legendary action is weighed by and what a use does are the same creatures.
+ *
  * <p>What each creature has used up, and who has become immune to what, belongs to the fight and is kept here, not on
  * the {@link Combatant}: a fight is one day for a monster, so a new {@link Encounter} starts every creature with its
  * save actions ready and nobody immune, even over combatants that have fought before. A creature is remembered here
@@ -67,8 +72,9 @@ final class SaveActionResolver {
 
     /**
      * The creatures a use of the action aimed at {@code aim} affects from where {@code self} stands: the conscious
-     * opponents whose cells the area covers and that are not immune to it, in roster order. Empty when the aim is
-     * not allowed. Nothing is rolled, spent or logged.
+     * opponents whose cells the area covers and that are not immune to it, in roster order. A single-target action
+     * affects only the first of them, however many stand on the aimed cell. Empty when the aim is not allowed.
+     * Nothing is rolled, spent or logged.
      */
     List<Combatant> victims(Combatant self, SaveAction action, Cell aim) {
         Area area = action.area();
@@ -76,9 +82,10 @@ final class SaveActionResolver {
         int cellFt = ctx.grid().cellFt();
         // Nobody is immune to anything of a creature that has used nothing yet.
         SaveActionUses uses = usesById.get(self.id());
-        return ctx.roster().consciousOpponents(self).stream()
+        List<Combatant> caught = ctx.roster().consciousOpponents(self).stream()
                 .filter(o -> area.covers(origin, aim, o.position(), cellFt) && (uses == null || !uses.isImmune(action, o)))
                 .toList();
+        return area instanceof Area.Single && caught.size() > 1 ? List.of(caught.get(0)) : caught;
     }
 
     /**

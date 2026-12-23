@@ -46,6 +46,13 @@ class LegendarySaveActionTest {
                 DamageType.COLD, List.of(), false, false, new Usage.AtWill());
     }
 
+    /** The same on one creature within 30 ft. */
+    private static SaveAction bolt(int damage) {
+        SaveAction a = burst(damage);
+        return new SaveAction(a.name(), a.cost(), new Area.Single(30), a.save(), a.dc(), a.damage(), a.damageType(), a.extraDamage(),
+                a.halfOnSuccess(), a.immuneOnSuccess(), a.usage());
+    }
+
     private static SaveAction named(SaveAction a, String name) {
         return new SaveAction(name, a.cost(), a.area(), a.save(), a.dc(), a.damage(), a.damageType(), a.extraDamage(),
                 a.halfOnSuccess(), a.immuneOnSuccess(), a.usage());
@@ -130,6 +137,25 @@ class LegendarySaveActionTest {
         assertThat(uses(log)).isEmpty();
         assertThat(log.of(CombatEvent.Legendary.class)).hasSize(2).allMatch(l -> l.source().equals(BOSS) && l.target().equals("near"));
         assertThat(b.legendaryRemaining()).isEqualTo(1);
+    }
+
+    @Test
+    void aSingleTargetOptionIsWorthOneCreatureHoweverManyShareTheCell() {
+        Cell next = new Cell(11, 10);
+        // 8 on one hero is worth less than a claw's 11, though two heroes stand on the cell it is aimed at.
+        Combatant b = boss(3, POUNCE, LegendaryOption.of(bolt(8), false));
+        EventLog claws = idleRounds(1, b, hero("first", next, FAILS), hero("second", next, FAILS));
+        assertThat(uses(claws)).isEmpty();
+        assertThat(claws.of(CombatEvent.Legendary.class)).hasSize(2);
+
+        // 12 is worth more than the claw, and it lands on one of them: the first in the roster.
+        Combatant first = hero("first", next, FAILS);
+        Combatant second = hero("second", next, FAILS);
+        EventLog bolts = idleRounds(1, boss(3, POUNCE, LegendaryOption.of(bolt(12), false)), first, second);
+        assertThat(uses(bolts)).containsExactly(burstOn(1, 12), burstOn(1, 12));
+        assertThat(bolts.of(CombatEvent.Legendary.class)).isEmpty();
+        assertThat(first.hp()).isEqualTo(HERO_HP - 24);
+        assertThat(second.hp()).isEqualTo(HERO_HP);
     }
 
     @Test
