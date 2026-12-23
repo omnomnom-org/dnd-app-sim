@@ -124,7 +124,10 @@ final class WeaponAttackResolver {
             components.addAll(f.onHit(onHit));
         }
 
-        int minimumFace = self.features().stream().mapToInt(f -> f.minimumWeaponDamageDie(self, profile)).max().orElse(1);
+        int minimumFace = 1;
+        for (Feature f : self.features()) {
+            minimumFace = Math.max(minimumFace, f.minimumWeaponDamageDie(self, profile));
+        }
         int dealt = rollMitigated(profile.damage(), minimumFace, profile.damageType(), crit, dmgStream, target);
         for (ExtraDamage extra : components) {
             dealt += rollMitigated(extra.damage(), 1, extra.type(), crit, dmgStream, target);
