@@ -2,6 +2,7 @@ package org.omnomnom.dnd.sim.domain.opt.genome;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.content.ClassTraining;
 import org.omnomnom.dnd.sim.domain.content.build.ClassKit;
@@ -101,8 +102,10 @@ public final class Genomes {
      * trained for shields. A two-handed weapon cannot be paired
      * with a shield; a versatile weapon is two-handed only without a shield. A class that has the Fighting Style
      * feature at the catalog's level keeps a style that does something for its weapon and armor and otherwise takes
-     * Defense; a class without the feature has no style. Casters keep their fixed package, so their genome is
-     * returned unchanged.
+     * Defense; a class without the feature has no style. From the level of the Champion's second Fighting Style a
+     * fighter has every style that does something for it whichever it names, so its style is set to the one value
+     * such builds are recorded with: two genomes that are one hero would otherwise have two keys. Casters keep their
+     * fixed package, so their genome is returned unchanged.
      */
     public static Genome repair(Genome g, MartialCatalog catalog) {
         if (g.classSlug().isCaster()) {
@@ -160,10 +163,16 @@ public final class Genomes {
     /**
      * The genome's style if its class has the feature and the style does something for the build; else Defense (the
      * style the seed recommends, which helps any build in armor), or failing that the first style that does something.
+     * Where the style a build names no longer changes the hero (a Champion with its second style), the genome takes
+     * the one style such builds are recorded with ({@link ClassKit#settledStyle}): one hero, one key.
      */
     private static FightingStyle legalStyle(Genome g, WeaponInfo weapon, boolean twoHanded, boolean armored, MartialCatalog catalog) {
         if (!hasFightingStyle(g.classSlug(), catalog)) {
             return null;
+        }
+        Optional<FightingStyle> settled = catalog.kitFor(g.classSlug()).settledStyle(weapon, twoHanded, armored);
+        if (settled.isPresent()) {
+            return settled.get();
         }
         FightingStyle pick = g.fightingStyle();
         if (pick != null && pick.doesSomethingFor(weapon, twoHanded, armored)) {
