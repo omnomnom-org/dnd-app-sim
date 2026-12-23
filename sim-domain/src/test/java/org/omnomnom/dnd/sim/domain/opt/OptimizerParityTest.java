@@ -41,7 +41,7 @@ class OptimizerParityTest {
     @BeforeAll
     static void open() throws Exception {
         source = SqliteContentSource.open();
-        monsters = MonsterCatalog.loadLegacy(source);
+        monsters = MonsterCatalog.load(source);
         expected = TestJson.load("/reference/opt-expected.json");
     }
 

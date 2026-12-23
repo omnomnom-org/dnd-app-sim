@@ -87,8 +87,11 @@ class SqliteContentSourceTest {
     @Test
     void mostMonstersHaveAtLeastOneAttack() {
         long withAttacks = templates.stream().filter(t -> !t.attacks().isEmpty()).count();
-        assertThat(withAttacks).isEqualTo(321); // the rest are swarms, non-combatants and save-only attackers
-        assertThat(withAttacks).isGreaterThan((long) (templates.size() * 0.7));
+        assertThat(withAttacks).isEqualTo(337).isGreaterThan((long) (templates.size() * 0.7));
+        // The rest have no attack roll in their stat block, and no save action either.
+        assertThat(templates.stream().filter(t -> t.attacks().isEmpty()).map(MonsterTemplate::slug))
+                .containsExactly("seahorse", "shrieker-fungus", "vampire-bat", "vampire-mist");
+        assertThat(templates.stream().filter(t -> t.attacks().isEmpty())).isNotEmpty().allMatch(t -> t.saveActions().isEmpty());
     }
 
     @Test

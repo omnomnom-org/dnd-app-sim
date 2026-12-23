@@ -27,7 +27,7 @@ Requires JDK 21.
 
 Gradle stops a module from compiling against one it does not declare, and `ArchitectureTest` (in `sim-service`) checks
 the package rules inside each module. Shared settings live in `buildSrc`, versions in `gradle/libs.versions.toml`.
-Library modules publish test fixtures for one another (`TestJson`, `TestReports`, `TestMapper`). `./gradlew build`
+Library modules publish test fixtures for one another (`TestJson`, `GoldenFile`, `TestReports`, `TestMapper`). `./gradlew build`
 also writes a coverage report across every module to `sim-service/build/reports/jacoco/testCodeCoverageReport`.
 
 ## Local development

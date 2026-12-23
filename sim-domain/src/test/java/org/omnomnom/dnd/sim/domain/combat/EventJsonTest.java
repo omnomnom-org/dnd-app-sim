@@ -7,7 +7,8 @@ import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * The JSON of the two event kinds the TypeScript log does not have, which no fight of the golden files logs. The service's own
+ * The JSON of the two event kinds the TypeScript log does not have. Fights of the build sweep log them, but its golden
+ * file holds only a hash of each fight, so their JSON is spelled out here. The service's own
  * mapper is held to the same two shapes in {@code OpenApiConformanceTest}.
  */
 class EventJsonTest {

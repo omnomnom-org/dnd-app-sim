@@ -33,7 +33,7 @@ class OptimizerDetailsTest {
     @BeforeAll
     static void open() {
         try (SqliteContentSource source = SqliteContentSource.open()) {
-            MonsterCatalog monsters = MonsterCatalog.loadLegacy(source);
+            MonsterCatalog monsters = MonsterCatalog.load(source);
             catalog3 = MartialCatalog.load(source, monsters, 3);
             catalog5 = MartialCatalog.load(source, monsters, 5);
         }

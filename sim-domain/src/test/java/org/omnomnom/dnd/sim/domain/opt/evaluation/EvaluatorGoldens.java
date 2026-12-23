@@ -42,7 +42,7 @@ public final class EvaluatorGoldens {
 
     public EvaluatorGoldens(ContentSource source) throws IOException {
         this.source = source;
-        this.monsters = MonsterCatalog.loadLegacy(source);
+        this.monsters = MonsterCatalog.load(source);
         this.recipes = new RecipeFactory(source);
         this.input = TestJson.load("/reference/eval-input.json");
     }

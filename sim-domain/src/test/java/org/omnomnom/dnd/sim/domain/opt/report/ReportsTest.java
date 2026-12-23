@@ -34,11 +34,13 @@ class ReportsTest {
     @BeforeAll
     static void open() {
         try (SqliteContentSource source = SqliteContentSource.open()) {
-            MonsterCatalog monsters = MonsterCatalog.loadLegacy(source);
+            MonsterCatalog monsters = MonsterCatalog.load(source);
             catalog3 = MartialCatalog.load(source, monsters, 3);
             catalog5 = MartialCatalog.load(source, monsters, 5);
         }
-        result = Nsga2.run(catalog3, new LabeledRandom(42),
+        // Seed 1 leaves five different builds in the final population. Many seeds leave one, and one build cannot show
+        // a cap on the leaderboard or a change of order under other weights.
+        result = Nsga2.run(catalog3, new LabeledRandom(1),
                 Nsga2.Options.defaults().withPopulation(16).withGenerations(6).withEvalRuns(8));
     }
 
@@ -132,6 +134,7 @@ class ReportsTest {
 
     @Test
     void theLeaderboardSizeIsHonored() {
+        assertThat(result.population().stream().map(i -> Genomes.key(i.genome())).distinct().count()).isGreaterThan(3);
         assertThat(Reports.build(result, Map.of(), 3, Reports.equalWeights(), 3).leaderboard()).hasSize(3);
     }
 

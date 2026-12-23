@@ -116,8 +116,8 @@ These are details a straight translation would get wrong.
 9. **Quirks to carry over deliberately**: monsters have `level 1` (proficiency +2, saves overridden);
    `melee_or_ranged` monster attacks are modeled as melee; Multiattack is approximated as N-1 extra swings
    of the strongest attack; opportunity attacks compare start-vs-end reach only; area damage is rolled
-   once and shared. (The two monster quirks now survive only in legacy mode, which the parity tests use; the
-   service plays attack routines. See [../monster-fidelity.md](../monster-fidelity.md).)
+   once and shared. (The two monster quirks were carried over and have since been dropped: monsters attack in
+   reach or at range and play their Multiattack routines. See [../monster-fidelity.md](../monster-fidelity.md).)
 10. **JSON numerics.** `Infinity` appears in crowding distance only inside NSGA-II and never in the report;
     keep it out of the serialized form (Jackson would reject it).
 11. **Catalog scope.** The catalog is per level (3/5/11/17) and holds eight weapons and four armors plus

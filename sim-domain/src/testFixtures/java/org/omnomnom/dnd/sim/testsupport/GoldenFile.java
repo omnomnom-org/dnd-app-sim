@@ -5,6 +5,8 @@ import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import tools.jackson.databind.JsonNode;
@@ -65,34 +67,29 @@ public final class GoldenFile {
 
     /** The text of a golden file: JSON in which a value takes one line if it fits and one line a member if not. */
     public static String render(JsonNode document) {
-        StringBuilder out = new StringBuilder();
-        render(document, 0, out);
-        return out.toString();
+        return render(document, 0);
     }
 
-    private static void render(JsonNode node, int indent, StringBuilder out) {
+    private static String render(JsonNode node, int indent) {
         String compact = node.toString();
         if (!node.isContainer() || node.isEmpty() || indent + compact.length() <= LINE_WIDTH) {
-            out.append(compact);
-            return;
+            return compact;
         }
-        String inner = " ".repeat(indent + 1);
-        out.append(node.isObject() ? '{' : '[');
-        boolean first = true;
+        List<String> members = new ArrayList<>();
         if (node.isObject()) {
             for (Map.Entry<String, JsonNode> member : node.properties()) {
-                out.append(first ? "\n" : ",\n").append(inner).append(TestJson.MAPPER.writeValueAsString(member.getKey())).append(": ");
-                render(member.getValue(), indent + 1, out);
-                first = false;
+                members.add(TestJson.MAPPER.writeValueAsString(member.getKey()) + ": " + render(member.getValue(), indent + 1));
             }
         } else {
             for (JsonNode element : node) {
-                out.append(first ? "\n" : ",\n").append(inner);
-                render(element, indent + 1, out);
-                first = false;
+                members.add(render(element, indent + 1));
             }
         }
-        out.append('\n').append(" ".repeat(indent)).append(node.isObject() ? '}' : ']');
+        String inner = "\n" + " ".repeat(indent + 1);
+        String outer = "\n" + " ".repeat(indent);
+        return node.isObject()
+                ? "{" + inner + String.join("," + inner, members) + outer + "}"
+                : "[" + inner + String.join("," + inner, members) + outer + "]";
     }
 
     /**

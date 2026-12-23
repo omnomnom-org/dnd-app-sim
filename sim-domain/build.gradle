@@ -5,7 +5,7 @@ plugins {
 description = 'The simulation engine and optimizer: plain Java with no dependencies.'
 
 dependencies {
-    // Fixtures read the reference JSON produced by tools/reference.
+    // Fixtures read the reference and golden JSON.
     testFixturesApi libs.jackson.databind
     testImplementation libs.jackson.databind
     // Optimizer, evaluator, scenario and build-sweep tests run on the real seed catalog.

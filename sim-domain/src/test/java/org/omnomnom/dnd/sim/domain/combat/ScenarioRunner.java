@@ -37,9 +37,9 @@ import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
- * Builds the shared reference scenarios ({@code reference/scenarios.json}) and runs them through the Java engine.
- * Mirrors {@code tools/reference/gen-encounters.mts}, which runs the same scenarios through the original TypeScript
- * engine; the plan intent grammar is documented there. Keep the two in lockstep.
+ * Builds the scenarios of {@code reference/scenarios.json} and of the two sweeps and runs them through the engine. A
+ * combatant acts on its plan: a list of intents, tried in order every turn, whose grammar is given in
+ * {@code tools/reference/gen-scenarios.py}, which writes the scenarios.
  */
 final class ScenarioRunner {
 
@@ -47,7 +47,7 @@ final class ScenarioRunner {
 
     private final Map<String, Spell> spells = new HashMap<>();
 
-    /** The outcome of one scenario in the same JSON shape the TypeScript generator writes. */
+    /** The outcome of one scenario, its events and final states as JSON. */
     record Outcome(String name, int rounds, String winner, List<ObjectNode> events, List<ObjectNode> finalStates) {}
 
     static JsonNode load(String resource) throws IOException {
@@ -149,7 +149,7 @@ final class ScenarioRunner {
                 kind);
     }
 
-    // ---- features (each combatant gets its own instance, as in the TypeScript generator) -------
+    // ---- features (each combatant gets its own instance) ---------------------------------------
 
     private static final class Berserk implements Feature {
         private boolean riderUsed;
@@ -331,7 +331,7 @@ final class ScenarioRunner {
         return b.build();
     }
 
-    // ---- the plan interpreter (mirrors runIntent in gen-encounters.mts) -----------------------
+    // ---- the plan interpreter ------------------------------------------------------------------
 
     private static int dist(Combatant a, Combatant b) {
         return GridMath.distanceFt(a.position(), b.position());

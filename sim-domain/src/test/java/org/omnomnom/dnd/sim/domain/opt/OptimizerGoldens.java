@@ -26,7 +26,7 @@ import tools.jackson.databind.node.ObjectNode;
 
 /**
  * What the golden file {@code golden/opt.json} records of the optimizer, on the inputs of
- * {@code reference/opt-expected.json}: every class at every checkpoint level through {@code Genomes.build} and the solo
+ * {@code reference/opt-input.json}: every class at every checkpoint level through {@code Genomes.build} and the solo
  * evaluator, full NSGA-II runs with their reports, rescoring and campaign annotation, the adventuring day and the
  * anchor. The golden test and the recorder both build the document here.
  */
@@ -56,8 +56,8 @@ public final class OptimizerGoldens {
 
     public OptimizerGoldens(ContentSource source) throws IOException {
         this.source = source;
-        this.monsters = MonsterCatalog.loadLegacy(source);
-        this.input = TestJson.load("/reference/opt-expected.json");
+        this.monsters = MonsterCatalog.load(source);
+        this.input = TestJson.load("/reference/opt-input.json");
     }
 
     private MartialCatalog catalog(int level) {

@@ -1,13 +1,14 @@
-// Dumps what the TypeScript content layer produces from the seed database, so the Java port can be compared with it:
-//   - a SHA-256 of the canonical JSON of EVERY compiled monster template (all 341), plus three readable examples
+// Dumps what the TypeScript seed loaders produce from the seed database, so the Java loaders can be compared with them:
 //   - every weapon and armor, every class, class progression and spell slots for all 12 classes at levels 1-19
 //   - the XP-by-challenge-rating table
+//
+// It used to write a hash of every monster template the TypeScript compiler produces as well. The Java compiler plays
+// far more of a stat block than that one did, and its templates are held to the golden file golden/monsters.json.
 //
 //   DND_APP_DIR=/path/to/dnd-app node --experimental-transform-types --import ./tools/reference/register-ts.mjs \
 //     tools/reference/gen-content.mts
 //
 // Upstream baseline: Zr0AM/dnd-app @ 8db9df32179604057009203c9effa5bc91c9dd6f.
-import { createHash } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -15,38 +16,9 @@ import { pathToFileURL } from 'node:url';
 const appDir = process.env.DND_APP_DIR ?? '/home/user/dnd-app';
 const load = (rel: string) => import(pathToFileURL(join(appDir, 'sim/src', rel)).href);
 const db = await load('content/load-db.ts');
-const { compileMonster } = await load('content/monster.ts');
-const { multiattackFor } = await load('content/multiattack.ts');
-
-/** JSON with recursively sorted keys; undefined-valued keys are omitted (as JSON.stringify does). */
-function canon(v: any): string {
-  if (v === null) return 'null';
-  if (Array.isArray(v)) return '[' + v.map(canon).join(',') + ']';
-  if (typeof v === 'object')
-    return (
-      '{' +
-      Object.keys(v)
-        .filter((k) => v[k] !== undefined)
-        .sort()
-        .map((k) => JSON.stringify(k) + ':' + canon(v[k]))
-        .join(',') +
-      '}'
-    );
-  return JSON.stringify(v);
-}
-const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
 
 const database = db.buildSeedDatabase();
 const CLASSES = ['fighter', 'barbarian', 'rogue', 'ranger', 'paladin', 'monk', 'wizard', 'cleric', 'bard', 'sorcerer', 'warlock', 'druid'];
-
-// ---- monsters
-const sources = db.loadMonsterSources(database);
-const templates = sources.map((s: any) => compileMonster(s, multiattackFor(s.monster.monsterSlug)));
-const monsterHashes: Record<string, string> = {};
-for (const t of templates) monsterHashes[t.slug] = sha256(canon(t));
-const examples = Object.fromEntries(
-  ['goblin-minion', 'troll', 'young-red-dragon'].map((slug) => [slug, JSON.parse(canon(templates.find((t: any) => t.slug === slug)))]),
-);
 
 // ---- equipment
 const names = (sql: string) => (database.prepare(sql).all() as any[]).map((r) => r.n as string);
@@ -68,10 +40,6 @@ const xp = Object.fromEntries((database.prepare('SELECT crValue, xp FROM Challen
 database.close();
 const out = {
   source: 'Zr0AM/dnd-app@8db9df32179604057009203c9effa5bc91c9dd6f',
-  monsterCount: templates.length,
-  monsterWithAttacks: templates.filter((t: any) => t.attacks.length > 0).length,
-  monsterHashes,
-  examples,
   weapons,
   armors,
   classes,
@@ -81,5 +49,5 @@ const out = {
 };
 const dest = resolve(import.meta.dirname, '../../sim-content/src/test/resources/reference/content.json');
 writeFileSync(dest, JSON.stringify(out, null, 0) + '\n');
-console.log('monsters', out.monsterCount, 'with attacks', out.monsterWithAttacks, '| weapons', weapons.length, 'armors', armors.length);
+console.log('weapons', weapons.length, 'armors', armors.length, 'classes', classes.length);
 console.log('wrote', dest);

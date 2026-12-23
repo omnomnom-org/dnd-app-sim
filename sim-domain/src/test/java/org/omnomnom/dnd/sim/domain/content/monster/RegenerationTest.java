@@ -208,10 +208,10 @@ class RegenerationTest {
     }
 
     @Test
-    void theReferenceEnginesTrollDoesNotRegenerate() {
-        MonsterTemplate legacy = MonsterCompiler.compileLegacy(source(OF_A_TROLL));
-        assertThat(legacy.features()).isEmpty();
-        Fight f = fight(legacy, null, BLADE, null, null);
+    void aMonsterWithoutTheTraitDoesNotRegenerate() {
+        MonsterTemplate plain = MonsterCompiler.compile(source(null));
+        assertThat(plain.features()).isEmpty();
+        Fight f = fight(plain, null, BLADE, null, null);
         assertThat(f.regained()).isEmpty();
         assertThat(f.monster().hp()).isEqualTo(MAX_HP - 40);
     }

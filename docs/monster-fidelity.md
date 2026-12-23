@@ -19,8 +19,8 @@ Taken by the project owner on 2026-12-23:
    consumer, so it is not a set of new tables in the seed shared with `dnd-app` and `dnd-db-rest`.
 2. **The young red dragon matches the SRD.** The reference engine gave it three legendary actions a round as a boosted
    boss; its stat block has none, and the service now plays the stat block.
-3. **The TypeScript-parity tests stay for now**, running against a legacy mode that reproduces the reference engine's
-   monsters. A later plan should retire them (see [Legacy mode](#legacy-mode)).
+3. **The TypeScript-parity tests stayed while phases 1 and 2 were built**, running against a legacy mode that
+   reproduced the reference engine's monsters. Both have since been retired (see [Golden tests](#golden-tests)).
 
 Set by the phase 2 plan, which the project owner accepted on 2026-12-23:
 
@@ -29,8 +29,8 @@ Set by the phase 2 plan, which the project owner accepted on 2026-12-23:
    reactions stay gaps.
 5. **Areas catch opponents only, and every creature is one cell.** There is no friendly fire, as for hero spells, and
    no creature size.
-6. **Hero defences against save damage wait for the parity tests to be retired**, which is a change of its own (see
-   [What is left](#what-is-left)).
+6. **Hero defences against save damage are a change of their own** (see [What is left](#what-is-left)). They change
+   what heroes roll, which the parity tests did not allow while they stood.
 
 Given by the project owner on 2026-12-23, while phase 2 was under review:
 
@@ -384,22 +384,25 @@ What an area does on one cell is right and stays as it is once the rule is enfor
 single-target action affects one creature. Enforcing the rule is the next change planned. The phase 2 figures under
 [What changed in the numbers](#what-changed-in-the-numbers) must be measured again after it.
 
-## Legacy mode
+## Golden tests
 
-`MonsterCompiler.compileLegacy` and `MonsterCatalog.loadLegacy` reproduce the reference engine's monsters exactly:
-the ten hand-written Multiattack overrides (including the young red dragon's three legendary actions), melee-only
-attacks, every damage row on every hit, and no creature type, immunities, routines, save actions, Regeneration or
-grading. Every new engine behaviour is switched on by data that only the service's templates carry, so a legacy
-template fights as it always did. A hero has no save actions either, so the policy's decisions and random draws for
-heroes are what they were.
+While phases 1 and 2 were built, the tests that compared this engine with the TypeScript one event for event ran on
+"legacy" monsters: a second compiler reproduced the reference engine's monsters (ten hand-written Multiattacks, the
+young red dragon's three legendary actions, melee attacks only, every damage row on every hit, no creature type,
+immunities, routines, save actions, Regeneration or grading). Every new behaviour had to be switched on by data that
+only the service's monsters carried, so that a legacy monster and every hero fought as the reference engine has them
+fight. That kept the comparison alive and made it impossible to fix a rule the reference engine has wrong.
 
-The tests that compare this engine with the TypeScript one event for event run on legacy templates. They still guard
-dice, the random-number streams, movement, spells, class features and the optimizer. The service itself
-(`ContentCatalogs.load`) never uses legacy mode.
+Both are gone. The comparisons of fights, evaluations, optimizer runs and compiled monsters are golden tests now:
+they compare with files recorded from this engine (see [porting.md](porting.md#what-pins-the-engine)). The second
+compiler, its hand-written overrides and the template fields only it filled are deleted, and every test uses the
+monsters the service uses. A change to a rule, to a hero or to the turn policy is now made together with a
+re-recording of the golden files it moves, explained in the pull request.
 
-Retiring it needs a plan of its own. The parity fixtures are the only thing pinning much of the character logic, so
-they need a replacement first, most likely fixtures recorded from this engine. After that `compileLegacy`,
-`loadLegacy`, `MonsterMultiattack` and `MonsterOverrides` can be deleted.
+One piece of engine behaviour is still reached by no monster: a combatant that has legendary actions but no legendary
+options makes one attack with its strongest weapon on the nearest opponent in reach. Every compiled monster with
+legendary actions has options. Two bosses of the hand-written golden fights and the bosses of 88 fights of the
+generated sweep are built by hand without options, and they keep this rule.
 
 ## How it is checked
 
@@ -434,6 +437,8 @@ they need a replacement first, most likely fixtures recorded from this engine. A
 - `MonsterMechanicsCompilerTest`, `MonsterSaveActionsTest`, `AttackRoutinePolicyTest`, `SaveActionPolicyTest`,
   `LegendaryActionsTest`, `LegendarySaveActionTest`, `SaveActionTest`, `AreaTest`, `CreatureTypeAndImmunityTest`,
   `StatusEffectsImmunityTest`, `RegenerationTest`: the behaviour in the compiler, the policy and the engine.
+- The golden tests ([porting.md](porting.md#what-pins-the-engine)) hold every compiled template to a recorded hash of
+  everything it holds, and 220 fights between content-built heroes and compiled monsters to a recorded hash each.
 - `OpenApiConformanceTest` drives fights through the service that between them log all 20 event kinds, `ability`
   with each of its three costs and `recharge` among them, and checks every event against the contract.
 
@@ -519,8 +524,8 @@ Every other row is the same on both sides in every figure measured (win rate, Hi
 alive): all solo scenarios at levels 3, 5 and 17, the other seven at level 11, the party scenarios at levels 3 and 5,
 and the troll and giant packs above. That is 51 of the 60 rows.
 
-Only fights with a monster that has a save action moved, which is what switching the behaviour on by data should
-give. The two dragon bosses are harder: the party's win rate against the young red dragon and its wolves fell by 0.40
+Only fights with a monster that has a save action moved, as they should: phase 2 changed nothing else about a
+fight. The two dragon bosses are harder: the party's win rate against the young red dragon and its wolves fell by 0.40
 with the tank in the hero slot and by 0.07 with the sustained-dps hero, and against the adult red dragon by 0.28 and
 0.27. With 100 runs a scenario a win rate near 0.5 is known to about 0.10 either way. Why the two hero slots differ
 so much at level 11 was not investigated, nor why the sustained-dps hero keeps more of its own Hit Points in the
@@ -536,7 +541,8 @@ ways: its Spellcasting, two of its legendary options and Legendary Resistance ar
 | 3. Conditions and defences | What hits do beyond damage (156 attacks: Prone, Grappled, Poisoned and others); what save actions do beyond damage (41), and the 66 saving-throw rows that deal no damage; Legendary Resistance and Magic Resistance; Pack Tactics; the rest of the traits |
 | 4. Spellcasting | The spells that Multiattacks and legendary actions name, then the Spellcasting actions (57 rows) |
 
-Left over from phase 2:
+Left over from phase 2. None of it waits on the tests any more: a change to a rule comes with a re-recording of the
+golden files it moves (see [Golden tests](#golden-tests)).
 
 - **Movement and reactions**, the next change planned. Today a move is one jump along a straight line: nothing
   happens on the way, only enemies that had the mover in reach before the move and not after it get an opportunity
@@ -556,9 +562,9 @@ Left over from phase 2:
   has it used together with attacks.
 - **Hero defences against save damage.** Evasion (rogues, monks), Danger Sense (barbarians) and Indomitable
   (fighters) are not modelled, and neither are the condition rules for saving throws (a Restrained creature's
-  Disadvantage on Dexterity saves, a Paralyzed creature's automatic failure). They change what heroes roll, so the
-  parity tests have to be retired first (see [Legacy mode](#legacy-mode)). Until then results against breath weapons
-  are biased against rogues, monks, barbarians and fighters.
+  Disadvantage on Dexterity saves, a Paralyzed creature's automatic failure). They change what heroes roll, which
+  nothing forbids any more (see [Golden tests](#golden-tests)). Until they are modelled, results against breath
+  weapons are biased against rogues, monks, barbarians and fighters.
 - **The limits of the choosing rule** listed under [How a monster chooses](#how-a-monster-chooses), and legendary
   options that use a save action by name (the kraken's Storm Bolt, the mummy lord's Glare).
 
@@ -571,7 +577,6 @@ Work these phases bring with them:
   applied are still to come, with the OpenAPI contract. Until there is a saving-throw event the log does not say who
   saved against a save action, only how many had to and the damage to all of them.
 - **Check the legendary uses** against the SRD and fill in the initiative bonuses.
-- **Retire legacy mode**, as above.
 
 Out of scope for all four phases: flight, creature size, friendly fire, lair actions and summoned creatures. After
 phase 4 roughly a third of the monsters will still have a feature of their own that nothing above covers (swallowing,

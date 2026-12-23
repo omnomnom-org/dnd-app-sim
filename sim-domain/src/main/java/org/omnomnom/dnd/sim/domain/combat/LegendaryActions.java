@@ -15,9 +15,11 @@ import org.omnomnom.dnd.sim.domain.grid.GridMath;
 /**
  * Legendary actions: a boss acting at the end of other creatures' turns. A boss whose stat block was compiled into
  * {@link LegendaryOption}s uses those (the named attack, after the move the option allows, or the option's save action
- * from where it stands) and, as the rules require, only while it can act. A boss without options keeps the older
- * approximation: one attack with its strongest weapon against the nearest opponent already in reach, even while
- * incapacitated. Legendary options that are neither an attack nor a save action are not modelled.
+ * from where it stands) and, as the rules require, only while it can act. Every compiled monster that has legendary
+ * actions has options. A combatant built by hand with legendary actions and no options, as the bosses of the
+ * hand-written golden fights are, gets an approximation: one attack with its strongest weapon against the nearest
+ * opponent already in reach, even while incapacitated. Legendary options that are neither an attack nor a save action
+ * are not modelled.
  */
 final class LegendaryActions {
 
@@ -171,7 +173,7 @@ final class LegendaryActions {
         return resolvers.movement().moveTo(boss, plan.moveTo(), budget, plan.option().provokes());
     }
 
-    // ---- the approximation for a boss without compiled options ---------------------------------
+    // ---- the approximation for a hand-built boss without options -------------------------------
 
     private void attackWithStrongestWeapon(Combatant boss) {
         AttackProfile weapon = Picks.firstMax(boss.activeAttacks(), w -> w.damage().mean()).orElse(null);

@@ -30,8 +30,9 @@ tracked automatically; diff `sim/` and `docs/sim/` against it before each phase.
 - Monsters are the one place the service deliberately departs from the TypeScript engine. The service compiles them
   with `MonsterCompiler.compile`, which plays Multiattacks, legendary options that are an attack or force a saving
   throw for damage, actions that force a saving throw for damage (breath weapons, with their areas, Recharge and uses
-  a day), creature types, condition immunities and Regeneration, and grades how complete each monster is.
-  `compileLegacy` and `MonsterCatalog.loadLegacy` keep the reference behaviour for the parity tests below. What this
+  a day), creature types, condition immunities and Regeneration, and grades how complete each monster is. A second
+  compiler that reproduced the TypeScript engine's monsters was kept while tests compared fights with that engine, and
+  went with those comparisons (see [What pins the engine](#what-pins-the-engine)). What the service's monsters
   needed has no TypeScript counterpart: `domain.grid.Area`, `combat.SaveAction` and its resolver,
   `ai.SaveActionTactics`, and the `ability` and `recharge` events. See [monster-fidelity.md](monster-fidelity.md).
 
@@ -81,19 +82,26 @@ Each PR targets the previous PR's branch; merge bottom-up.
 
 ## What pins the engine
 
-While the port was being made, tests compared this engine with the TypeScript one on shared inputs: fights event for
-event, evaluators and optimizer runs number for number, compiled monsters hash for hash. That showed the port
-faithful. It also meant that no rule could be fixed, because the TypeScript engine has rules that are wrong or
-missing and any fix broke the comparison. The comparisons are therefore split in two.
+The port is complete. While it was being made, tests compared this engine with the TypeScript one on shared inputs:
+fights event for event, evaluators and optimizer runs number for number, compiled monsters hash for hash. That showed
+the port faithful. It also meant that no rule could be fixed, because the TypeScript engine has rules that are wrong
+or missing and any fix broke the comparison. The comparisons are therefore split in two.
 
 - **Golden tests** hold everything that plays fights, and the compiled monsters, to this engine's own recorded
   behaviour. The golden files were first recorded while the engine matched the TypeScript one, and were identical in
-  content to the TypeScript answers they replaced.
+  content to the TypeScript answers they replaced. They were recorded again when the monsters in them became the
+  service's own (below), and are recorded again whenever the engine is meant to behave differently.
 - **Reference tests** still compare with the TypeScript sim what is a pure function and must not drift: the random
   number generator, the labelled streams, the dice, the genome operators, the NSGA-II sort and crowding cores, and
   the seed loaders.
 
-The inputs are the same as before and live in `sim-domain/src/test/resources/reference/`.
+The inputs are those the comparisons with the TypeScript engine used. They live in
+`sim-domain/src/test/resources/reference/`, next to the TypeScript answers the reference tests still read.
+
+Every monster in a golden file is compiled by `MonsterCompiler.compile`, as the service compiles it. Until the
+comparisons with the TypeScript engine were retired, tests ran on monsters compiled the way that engine compiled them
+("legacy mode": ten hand-written Multiattacks, melee attacks only, no save actions). That compiler is gone, and so is
+the reason new behaviour had to be switched on by data only the service's monsters carried.
 
 ### Golden tests
 
@@ -101,16 +109,19 @@ The inputs are the same as before and live in `sim-domain/src/test/resources/ref
 | --- | --- | --- | --- |
 | `EncounterGoldenTest` | `scenarios.json` | `golden/encounters.json` | 9 hand-written fights, event for event (895 events, all 18 kinds the TypeScript engine has), and every final state |
 | `SweepGoldenTest` | `sweep.json.gz` | `golden/sweep.json` | 360 generated fights (14,325 events): rounds, winner, number of events and a SHA-256 of each fight |
-| `BuildSweepGoldenTest` | `build-sweep.json.gz` | `golden/build-sweep.json` | 220 generated fights of content-built combatants (10,062 events), the same way |
+| `BuildSweepGoldenTest` | `build-sweep.json.gz` | `golden/build-sweep.json` | 220 generated fights of content-built combatants (9,498 events, all 20 kinds), the same way |
 | `EvaluatorGoldenTest` | `eval-input.json` | `golden/eval.json` | the solo and party evaluators for 24 caster heroes: every metric, interval and run count |
-| `OptimizerGoldenTest` | the inputs in `opt-expected.json` | `golden/opt.json` | 192 builds through the solo evaluator, three NSGA-II runs with their reports, the adventuring day for 16 builds, the anchor |
-| `SqliteContentSourceTest` (the monster tests) | the seeds | `golden/monsters.json` in `sim-content` | all 341 compiled monster templates by SHA-256, three of them in full |
+| `OptimizerGoldenTest` | `opt-input.json` | `golden/opt.json` | 192 builds through the solo evaluator, three NSGA-II runs with their reports, the adventuring day for 16 builds, the anchor |
+| `SqliteContentSourceTest` (the monster tests) | the seeds | `golden/monsters.json` in `sim-content` | all 341 compiled monster templates by SHA-256 of everything a template holds, three of them in full |
 
 - **Hand-written fights**: spells, stateful test features and 9 scenarios. Five exercise the engine through a small
   scripted "plan" interpreter (melee with resistances and crits; casters with control, buffs, healing and aura; a
   legendary boss with death saves and Lay on Hands; terrain with opportunity attacks, Hunter's Mark and Quickened
   Spell; concentration under heavy hits). Four put the **real tactical AI** in charge. A mismatch prints the first
-  differing event.
+  differing event. No combatant of these fights or of the generated sweep is a monster: all are stat blocks written
+  out in the input. Those with legendary actions among them (two hand-written bosses, and the bosses of 88 fights of
+  the sweep) have no legendary options, and the engine keeps a simple rule for such a combatant (one attack with its
+  strongest weapon on the nearest opponent in reach) that no compiled monster uses.
 - **Generated sweep**: small seeded fights with varied levels, spell loadouts, slot counts, wounds, positions, grid
   sizes and starting conditions, all AI-driven. The AI is a pure function of state, so hundreds of varied states probe
   its decision boundaries far better than a few set pieces.
@@ -118,7 +129,9 @@ The inputs are the same as before and live in `sim-domain/src/test/resources/ref
   through the content layer: the seed data, the character and caster compilers, every class feature (rage, reckless
   attack, sneak attack, divine smite, martial arts, stunning strike, Wild Shape, Dark One's Blessing, Hunter's Mark,
   aura, Colossus Slayer), the spell catalog, the six reference fillers and compiled SRD monsters, driven by the
-  tactical AI. A changed AC, hit-point total, slot count or feature rider anywhere diverges a fight.
+  tactical AI. A changed AC, hit-point total, slot count or feature rider anywhere diverges a fight. The monsters
+  bring Multiattack routines, legendary options, save actions and Recharge rolls into these fights (219 `ability`,
+  98 `recharge` and 100 `legendary` events).
 - **Evaluators**: the heroes are 6 caster classes at levels 3, 5, 11 and 17, built from recipes, run through the real
   catalog, scenario library and reference parties.
 - **Optimizer**: all 12 classes at 4 checkpoint levels (192 genomes) through `Genomes.build` and the solo evaluator;
@@ -152,37 +165,35 @@ engine. Then compare the two.
 
 ### Reference tests
 
-Scripts under `tools/reference/` run the original TypeScript (Node 22 with `--experimental-transform-types`, no
-install needed) and write into `sim-domain/src/test/resources/reference/` (the seed-catalog snapshot `content.json`
-in `sim-content`). Regenerate after changing the baseline SHA or the scenarios:
+Scripts under `tools/reference/` write the inputs and the TypeScript answers into
+`sim-domain/src/test/resources/reference/` (the loader tables `content.json` in `sim-content`). The `.mts` scripts run
+the original TypeScript (Node 22 with `--experimental-transform-types`, no install needed) from a checkout of
+`Zr0AM/dnd-app` at the baseline SHA:
 
 ```bash
+python3 tools/reference/gen-scenarios.py   # inputs: scenarios.json, sweep.json.gz, build-sweep.json.gz, eval-input.json
 export DND_APP_DIR=/path/to/dnd-app
 RUN="node --experimental-transform-types --import ./tools/reference/register-ts.mjs"
-python3 tools/reference/gen-scenarios.py   # scenarios.json + sweep.json.gz + build-sweep.json.gz + eval-input.json (inputs)
 $RUN tools/reference/gen-rng.mts           # rng.json: seeds, streams, d20 and dice rolls
-$RUN tools/reference/gen-encounters.mts    # encounters.json + sweep-expected.json + build-sweep-expected.json (TypeScript's answers)
-$RUN tools/reference/gen-eval.mts          # eval-expected.json: the TS solo and party evaluators over 24 caster heroes
-$RUN tools/reference/gen-opt.mts           # opt-expected.json: genome operators, every class through the solo evaluator, NSGA-II runs, reports, campaign, anchor
-$RUN tools/reference/gen-content.mts       # content.json: all 341 monster templates (hashed), equipment, classes, slots
-DUMP=sweep-042 $RUN tools/reference/gen-encounters.mts   # print one fight's events
+$RUN tools/reference/gen-opt.mts           # opt-expected.json: genome operators, sort and crowding cores; opt-input.json: inputs
+$RUN tools/reference/gen-content.mts       # content.json: equipment, classes, progression, spell slots, experience points
 ```
 
 `--experimental-transform-types` (not just strip) is needed because the class-feature sources use TypeScript
-parameter properties. `register-ts.mjs` is a tiny resolve hook: the upstream sources use extensionless imports (bundler-style), which
-Node's ESM loader cannot follow on its own. `gen-scenarios.py` is deterministic (fixed seed, timestamp-free gzip);
-a different Python minor version may draw different `random` sequences, in which case the inputs change and the
-golden files have to be recorded again.
+parameter properties. `register-ts.mjs` is a tiny resolve hook: the upstream sources use extensionless imports
+(bundler-style), which Node's ESM loader cannot follow on its own. `gen-scenarios.py` is deterministic (fixed seed,
+timestamp-free gzip) and needs no TypeScript; a different Python minor version may draw different `random`
+sequences, in which case the inputs change and the golden files have to be recorded again. An input that changes is
+a reason to record the golden files again, and is explained in the pull request like any other re-recording.
 
-Of what these scripts write, tests still read the inputs and the following TypeScript answers. The other answers
-(`encounters.json`, `sweep-expected.json`, `build-sweep-expected.json`, `eval-expected.json`, the rest of
-`opt-expected.json` and the monster hashes of `content.json`) are what the golden files replaced.
+The scripts that wrote the TypeScript answers for fights and evaluations (`gen-encounters.mts`, `gen-eval.mts`) are
+gone with those answers. `gen-opt.mts` and `gen-content.mts` no longer write the answers the golden files replaced.
 
 | Test | Fixture | Compared |
 | --- | --- | --- |
 | `ReferenceParityTest` | `rng.json` | seed hashing, the generator and the labelled streams, bit for bit |
 | `DiceTest` (the reference sequences) | `rng.json` | d20 rolls plain, with Advantage and with Disadvantage, and 8d6+2 |
-| `OptimizerParityTest` | `operators` and `sortCases` of `opt-expected.json` | 90 chained random, mutate, mutate and crossover steps, genome for genome (same labelled streams, same draw order); the NSGA-II sort and crowding cores on tied synthetic points |
+| `OptimizerParityTest` | `opt-expected.json` | 90 chained random, mutate, mutate and crossover steps, genome for genome (same labelled streams, same draw order); the NSGA-II sort and crowding cores on tied synthetic points |
 | `SqliteContentSourceTest` (the loader tests) | `content.json` | every weapon (38) and armor (13), the 12 classes, class progression and spell slots for every class at levels 1-19, experience points by challenge rating |
 | `OptimizerDetailsTest` (the run keys) | values in the test | run keys produced by the TypeScript `runKey` |
 
@@ -195,7 +206,8 @@ their `damageFlat`, so they deal only the ability modifier; the Java port behave
 ### Mutation checking the harness
 
 The harness is only as good as the changes it can detect, so each engine/AI port was mutation-tested: introduce a
-plausible bug (flip a comparison, change a constant, drop a branch), confirm a parity test fails, restore. For the AI,
+plausible bug (flip a comparison, change a constant, drop a branch), confirm a test that compares with the TypeScript
+engine fails, restore. Those tests are the golden tests now, over the same inputs. For the AI,
 33 of 37 mutants are caught. The 4 survivors are *equivalent mutants*, changes that cannot alter behavior with the
 real catalog: the `max(1, rangeFt/5)` clamp in `approach` (the shortest upstream spell range is 5 ft), the
 `isConscious` filter in heal-target selection (dying allies are returned earlier, so it is redundant), the
@@ -221,7 +233,7 @@ Deliberate differences in the optimizer port:
 - `opt/ga.ts` (the scalar GA) is **not ported**: NSGA-II supersedes it and the API exposes no GA.
 - `describeGenome` prints the level (`L3 fighter ...`) where upstream prints a literal `L?` placeholder.
 - Reports are plain records; the run key hashes a canonical JSON string the caller supplies, so a key matches upstream
-  only when the config text is identical (the parity test uses identical text). The API contract does not promise
+  only when the config text is identical (`OptimizerDetailsTest` pins four keys the TypeScript `runKey` produced). The API contract does not promise
   equal keys across implementations.
 - NSGA-II gains a progress listener and a cancellation check at generation boundaries, which the job service uses.
 - Evaluation inside a run is single-threaded and cached by genome key; parallelism belongs to the job layer (one run per
@@ -286,5 +298,5 @@ choice between a save action and attacks, the `ability` and `recharge` events) a
 [monster-fidelity.md](monster-fidelity.md) for phases 3 and 4.
 
 Tests still waiting on later ports: the "casting in the engine" block of `spell.spec.ts` and the `buff`, `control`
-and `metamagic` specs use the spell catalog and/or the tactical AI. The data-driven parity scenarios already cover
-the same mechanics (control, buffs, Quickened Spell) against the TypeScript engine.
+and `metamagic` specs use the spell catalog and/or the tactical AI. The golden scenarios already cover the same
+mechanics (control, buffs, Quickened Spell); they were recorded while the engine matched the TypeScript one.

@@ -31,7 +31,7 @@ class EvaluatorTest {
     @BeforeAll
     static void open() {
         source = SqliteContentSource.open();
-        monsters = MonsterCatalog.loadLegacy(source);
+        monsters = MonsterCatalog.load(source);
         fillers = Fillers.load(source, 5);
         level3 = ScenarioLibrary.load(monsters, source.xpByChallengeRating(), 3);
     }

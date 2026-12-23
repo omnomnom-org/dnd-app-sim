@@ -3,7 +3,6 @@ package org.omnomnom.dnd.sim.adapter.out.content;
 import java.util.List;
 import org.omnomnom.dnd.sim.domain.content.ContentSource;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterCompiler;
-import org.omnomnom.dnd.sim.domain.content.monster.MonsterMultiattack;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterTemplate;
 import org.omnomnom.dnd.sim.testsupport.ContentJson;
 import org.omnomnom.dnd.sim.testsupport.TestJson;
@@ -27,9 +26,7 @@ final class MonsterGoldens {
 
     /** Every monster of the seeds, compiled, in the order of the seeds (by slug). */
     static List<MonsterTemplate> templates(ContentSource source) {
-        return source.monsterSources().stream()
-                .map(s -> MonsterCompiler.compileLegacy(s, MonsterMultiattack.overridesFor(s.monster().monsterSlug())))
-                .toList();
+        return source.monsterSources().stream().map(MonsterCompiler::compile).toList();
     }
 
     static String hash(MonsterTemplate template) {
