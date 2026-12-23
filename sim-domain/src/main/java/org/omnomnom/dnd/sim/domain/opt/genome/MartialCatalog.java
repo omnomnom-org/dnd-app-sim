@@ -111,8 +111,9 @@ public final class MartialCatalog {
         }
 
         // The Paladin is a gish: slots plus a buff and a heal. Divine Smite is a feature, not a spell here.
-        SpellcastingSpec paladinSpells = new SpellcastingSpec(Ability.CHA, source.spellSlots("paladin", level), List.of(),
-                List.of(SpellCatalog.BLESS, SpellCatalog.CURE_WOUNDS), false);
+        List<SpellcastingSpec.Slot> paladinSlots = source.spellSlots(BuildClass.PALADIN.code(), level);
+        SpellcastingSpec paladinSpells = new SpellcastingSpec(Ability.CHA, paladinSlots, List.of(),
+                castableWith(paladinSlots, List.of(SpellCatalog.BLESS, SpellCatalog.CURE_WOUNDS)), false);
 
         Map<BuildClass, CasterPackage> packages = new EnumMap<>(BuildClass.class);
         for (BuildClass c : BuildClass.CASTER_CLASSES) {
@@ -154,9 +155,13 @@ public final class MartialCatalog {
             }
             case BARD -> {
                 ability = Ability.CHA;
-                cantrips = List.of();
-                spells = List.of(SpellCatalog.BLESS, SpellCatalog.HASTE); // the buffer package
-                weaponName = Gear.DAGGER; // a bard is proficient with simple weapons only
+                // The bard list holds no buff the engine plays (Bless and Haste are not on it): it heals and controls.
+                cantrips = List.of(SpellCatalog.STARRY_WISP);
+                spells = List.of(SpellCatalog.CURE_WOUNDS, SpellCatalog.HEALING_WORD, SpellCatalog.HOLD_PERSON,
+                        SpellCatalog.HYPNOTIC_PATTERN);
+                // A bard is proficient with simple weapons only. A light crossbow keeps it at range before level 5,
+                // while one die of its cantrip is worth no more than a weapon.
+                weaponName = Gear.LIGHT_CROSSBOW;
                 armorName = Gear.LEATHER_ARMOR;
             }
             case SORCERER -> {
@@ -173,7 +178,9 @@ public final class MartialCatalog {
             case WARLOCK -> {
                 ability = Ability.CHA;
                 cantrips = List.of(SpellCatalog.ELDRITCH_BLAST); // the workhorse, with Agonizing Blast
-                spells = List.of(SpellCatalog.HOLD_PERSON); // Pact Magic slots
+                // Pact Magic slots: Hold Person takes hold of Humanoids only, so Mind Spike and Hypnotic Pattern are what
+                // the slots go to against anything else.
+                spells = List.of(SpellCatalog.HOLD_PERSON, SpellCatalog.MIND_SPIKE, SpellCatalog.HYPNOTIC_PATTERN);
                 weaponName = Gear.DAGGER;
                 armorName = Gear.LEATHER_ARMOR;
                 shortRestSlots = true; // Pact Magic recharges on a short rest
@@ -195,9 +202,16 @@ public final class MartialCatalog {
             default -> throw new IllegalArgumentException("not a caster: " + c);
         }
         boolean mageArmor = source.spellList(c.code()).contains(MageArmor.SPELL_ID);
+        List<SpellcastingSpec.Slot> slots = source.spellSlots(c.code(), level);
         return new CasterPackage(
-                ability, cantrips, spells, source.weapon(weaponName), armorName == null ? null : source.armor(armorName), shield,
-                source.spellSlots(c.code(), level), resources, features, extraHp, unarmoredAc, shortRestSlots, mageArmor);
+                ability, cantrips, castableWith(slots, spells), source.weapon(weaponName), armorName == null ? null : source.armor(armorName),
+                shield, slots, resources, features, extraHp, unarmoredAc, shortRestSlots, mageArmor);
+    }
+
+    /** The spells of a list a caster has a slot for at its level: a spell above its highest slot is not prepared. */
+    private static List<Spell> castableWith(List<SpellcastingSpec.Slot> slots, List<Spell> spells) {
+        int highest = slots.stream().mapToInt(SpellcastingSpec.Slot::level).max().orElse(0);
+        return spells.stream().filter(spell -> spell.level() <= highest).toList();
     }
 
     public int level() {
