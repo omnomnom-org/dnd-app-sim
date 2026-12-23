@@ -23,3 +23,14 @@ tasks.register('recordGoldenFiles', JavaExec) {
     mainClass = 'org.omnomnom.dnd.sim.testsupport.GoldenFileRecorder'
     args layout.projectDirectory.dir('src/test/resources/golden').asFile.path
 }
+
+// Chooses the inputs of the golden tests that hold characters and optimizer runs (opt-input.json, eval-input.json,
+// build-sweep.json.gz) by rule, from this repository alone. Run it when a golden test says its inputs no longer hold
+// what they should, then record the golden files again.
+tasks.register('chooseGoldenInputs', JavaExec) {
+    group = 'build setup'
+    description = 'Chooses src/test/resources/reference inputs of the golden tests by rule.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'org.omnomnom.dnd.sim.testsupport.GoldenInputs'
+    args layout.projectDirectory.dir('src/test/resources/reference').asFile.path
+}

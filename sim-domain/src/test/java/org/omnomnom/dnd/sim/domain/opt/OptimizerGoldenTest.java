@@ -50,24 +50,40 @@ class OptimizerGoldenTest {
 
     /**
      * A run that ends with one build, or days nobody clears, hold the optimizer to very little. Which inputs give
-     * varied outcomes depends on the scenario library, so this is checked on what is recorded.
+     * varied outcomes depends on the scenario library and on the engine, so this is checked on what is recorded. The
+     * generator of the inputs chooses four runs that end on three fronts (a random population sorted, and the first
+     * selection of survivors: a run of several generations ends on one front whatever the library) and gives every
+     * build of the input its days.
      */
     @Test
     void theRecordedRunsAndDaysHaveEnoughInThemToHoldTheOptimizer() {
-        String chooseAgain = "choose the run specs and the day cases of reference/opt-input.json again (see docs/porting.md)";
-        long variedRuns = recorded.get(OptimizerGoldens.RUNS).valueStream()
-                .filter(run -> distinct(run.get("population"), "key") >= 4 && distinct(run.get("population"), "rank") >= 2
+        String chooseAgain = "choose the inputs again with ./gradlew :sim-domain:chooseGoldenInputs, then record (see docs/porting.md)";
+        long runsOnThreeFronts = recorded.get(OptimizerGoldens.RUNS).valueStream()
+                .filter(run -> distinct(run.get("population"), "key") >= 4 && distinct(run.get("population"), "rank") >= 3
                         && distinct(run.get("front"), "key") >= 2)
                 .count();
-        assertThat(variedRuns).as("runs that end with several builds on more than one rank: " + chooseAgain).isGreaterThanOrEqualTo(2);
+        assertThat(runsOnThreeFronts).as("runs that end with four builds, two of them on the front, and three ranks: " + chooseAgain)
+                .isGreaterThanOrEqualTo(4);
+        long longRuns = recorded.get(OptimizerGoldens.RUNS).valueStream()
+                .filter(run -> run.get("report").get("config").get("generations").asInt() >= 4 && distinct(run.get("population"), "key") >= 4)
+                .count();
+        assertThat(longRuns).as("runs of four generations or more that end with four builds: " + chooseAgain).isGreaterThanOrEqualTo(2);
 
-        List<Double> dayWinRates = recorded.get(OptimizerGoldens.CAMPAIGN_CASES).valueStream()
-                .map(c -> c.get("result").get("dayWinRate").asDouble())
-                .toList();
-        assertThat(dayWinRates.stream().filter(rate -> rate == 0).count())
+        List<JsonNode> days = recorded.get(OptimizerGoldens.CAMPAIGN_CASES).valueStream().toList();
+        assertThat(days.stream().filter(c -> dayWinRate(c) == 0).count())
                 .as("builds that never clear the day: " + chooseAgain).isGreaterThanOrEqualTo(5);
-        assertThat(dayWinRates.stream().filter(rate -> rate > 0).count())
+        assertThat(days.stream().filter(c -> dayWinRate(c) > 0).count())
                 .as("builds that clear the day at least once: " + chooseAgain).isGreaterThanOrEqualTo(5);
+        for (int level : new int[] {3, 5, 11, 17}) {
+            List<JsonNode> atLevel = days.stream().filter(c -> c.get("level").asInt() == level).toList();
+            assertThat(atLevel).as("day cases at level %d", level).hasSize(48)
+                    .as("at level %d a build that clears a day and one that never does: %s", level, chooseAgain)
+                    .anyMatch(c -> dayWinRate(c) > 0).anyMatch(c -> dayWinRate(c) == 0);
+        }
+    }
+
+    private static double dayWinRate(JsonNode dayCase) {
+        return dayCase.get("result").get("dayWinRate").asDouble();
     }
 
     private static long distinct(JsonNode individuals, String property) {
@@ -98,14 +114,14 @@ class OptimizerGoldenTest {
     @Test
     void nsga2RunsReportsRescoringAndCampaignAnnotationMatch() {
         JsonNode runs = goldens.runs();
-        assertThat(runs.size()).isEqualTo(5);
+        assertThat(runs.size()).isEqualTo(6);
         assertRecorded(OptimizerGoldens.RUNS, runs);
     }
 
     @Test
     void adventuringDayMatches() {
         JsonNode cases = goldens.campaignCases();
-        assertThat(cases.size()).isEqualTo(16 + 48);
+        assertThat(cases.size()).isEqualTo(4 * 48);
         assertRecorded(OptimizerGoldens.CAMPAIGN_CASES, cases);
     }
 

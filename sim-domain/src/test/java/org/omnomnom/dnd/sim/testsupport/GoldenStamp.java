@@ -10,6 +10,7 @@ import java.util.HexFormat;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.zip.GZIPInputStream;
 import org.omnomnom.dnd.sim.domain.core.RulesVersion;
 import org.omnomnom.dnd.sim.domain.scenario.LibraryVersion;
 import tools.jackson.databind.JsonNode;
@@ -17,7 +18,7 @@ import tools.jackson.databind.node.ObjectNode;
 
 /**
  * The stamp at the head of this module's golden files: the rules version and the library version they were recorded
- * under, and a digest of the input file they were recorded from. It is what makes raising a version a duty the
+ * under, and a digest of the content of the input file they were recorded from. It is what makes raising a version a duty the
  * recorder holds instead of one that is only written down: the recorder refuses to write a golden file whose content
  * changed when the stamp says that nothing that could explain the change did.
  *
@@ -89,12 +90,18 @@ public final class GoldenStamp {
         }
     }
 
+    /**
+     * The SHA-256 of an input file's content. A gzipped input is digested unpacked: the packed bytes depend on the
+     * library that packed them, the content does not.
+     */
     private static String digest(String resource) {
-        try (InputStream in = GoldenStamp.class.getResourceAsStream(resource)) {
-            if (in == null) {
+        try (InputStream raw = GoldenStamp.class.getResourceAsStream(resource)) {
+            if (raw == null) {
                 throw new IllegalArgumentException("no input file " + resource);
             }
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(in.readAllBytes()));
+            try (InputStream in = resource.endsWith(".gz") ? new GZIPInputStream(raw) : raw) {
+                return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(in.readAllBytes()));
+            }
         } catch (IOException | NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);
         }
