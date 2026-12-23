@@ -31,19 +31,19 @@ public final class GoldenFileRecorder {
     private GoldenFileRecorder() {}
 
     public static void main(String[] args) throws IOException {
-        if (args.length == 0 || args[0].equals(FIGHT_OPTION) && args.length == 1) {
+        if (args.length == 0 || (args[0].equals(FIGHT_OPTION) && args.length == 1)) {
             throw new IllegalArgumentException("usage: <directory of the golden files> | " + FIGHT_OPTION + " <name>...");
         }
         try (SqliteContentSource source = SqliteContentSource.open()) {
             if (args[0].equals(FIGHT_OPTION)) {
                 writeLogs(Arrays.asList(args).subList(1, args.length), source);
             } else {
-                record(Path.of(args[0]), source);
+                recordInto(Path.of(args[0]), source);
             }
         }
     }
 
-    private static void record(Path directory, SqliteContentSource source) throws IOException {
+    private static void recordInto(Path directory, SqliteContentSource source) throws IOException {
         GoldenFile.write(directory, FightGoldens.ENCOUNTERS, FightGoldens.encounters());
         GoldenFile.write(directory, FightGoldens.SWEEP, FightGoldens.sweep());
         GoldenFile.write(directory, FightGoldens.BUILD_SWEEP, FightGoldens.buildSweep(source));

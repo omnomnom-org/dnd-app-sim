@@ -1,5 +1,1535 @@
 {
  "about": "Recorded from this engine by ./gradlew recordGoldenFiles. Do not edit. Record it again only when the engine is meant to behave differently: that is a behaviour change that must be explained in the pull request.",
+ "operators": [
+  {
+   "g": {"classSlug":"paladin","abilityAssignment":[3,0,5,1,2,4],"weaponName":"Handaxe","armorName":"Chain Mail","shield":false,"twoHanded":false},
+   "m": {"classSlug":"paladin","abilityAssignment":[3,0,5,1,2,4],"weaponName":"Handaxe","armorName":"Chain Mail","shield":false,"twoHanded":false},
+   "m2": {"classSlug":"paladin","abilityAssignment":[3,0,5,1,2,4],"weaponName":"Handaxe","armorName":"Chain Mail","shield":false,"twoHanded":false},
+   "g2": {"classSlug":"warlock","abilityAssignment":[3,5,4,0,2,1],"weaponName":"Longbow","armorName":null,"shield":false,"twoHanded":true},
+   "x": {"classSlug":"paladin","abilityAssignment":[3,5,4,0,2,1],"weaponName":"Longbow","armorName":"Chain Mail","shield":false,"twoHanded":true},
+   "keys": ["paladin|305124|Handaxe|Chain Mail|-|1H|-","paladin|305124|Handaxe|Chain Mail|-|1H|-","paladin|354021|Longbow|Chain Mail|-|2H|-"]
+  },
+  {
+   "g": {
+    "classSlug": "fighter",
+    "abilityAssignment": [3,2,0,1,4,5],
+    "weaponName": "Greataxe",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": true,
+    "fightingStyle": "two-weapon"
+   },
+   "m": {
+    "classSlug": "fighter",
+    "abilityAssignment": [3,2,0,1,4,5],
+    "weaponName": "Shortsword",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": false,
+    "fightingStyle": "two-weapon"
+   },
+   "m2": {
+    "classSlug": "fighter",
+    "abilityAssignment": [3,2,0,1,4,5],
+    "weaponName": "Greataxe",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": true,
+    "fightingStyle": "two-weapon"
+   },
+   "g2": {"classSlug":"paladin","abilityAssignment":[4,3,5,2,1,0],"weaponName":"Greatsword","armorName":"Chain Mail","shield":false,"twoHanded":true},
+   "x": {"classSlug":"paladin","abilityAssignment":[4,3,5,2,1,0],"weaponName":"Greataxe","armorName":"Chain Mail","shield":false,"twoHanded":true},
+   "keys": ["fighter|320145|Greataxe|Chain Mail|-|2H|two-weapon","fighter|320145|Shortsword|Chain Mail|-|1H|two-weapon","paladin|435210|Greataxe|Chain Mail|-|2H|-"]
+  },
+  {
+   "g": {"classSlug":"wizard","abilityAssignment":[1,3,5,0,4,2],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":true},
+   "m": {
+    "classSlug": "fighter",
+    "abilityAssignment": [1,3,5,0,4,2],
+    "weaponName": "Greataxe",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": true,
+    "fightingStyle": "defense"
+   },
+   "m2": {
+    "classSlug": "fighter",
+    "abilityAssignment": [1,3,5,0,4,2],
+    "weaponName": "Greataxe",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": true,
+    "fightingStyle": "defense"
+   },
+   "g2": {"classSlug":"rogue","abilityAssignment":[2,3,1,4,0,5],"weaponName":"Greatsword","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
+   "x": {"classSlug":"wizard","abilityAssignment":[1,3,5,0,4,2],"weaponName":"Greataxe","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
+   "keys": ["wizard|135042","fighter|135042|Greataxe|Chain Mail|-|2H|defense","wizard|135042"]
+  },
+  {
+   "g": {"classSlug":"ranger","abilityAssignment":[2,0,3,1,5,4],"weaponName":"Shortsword","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
+   "m": {"classSlug":"ranger","abilityAssignment":[2,0,3,1,5,4],"weaponName":"Longbow","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
+   "m2": {"classSlug":"paladin","abilityAssignment":[2,0,3,1,5,4],"weaponName":"Longbow","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
+   "g2": {"classSlug":"paladin","abilityAssignment":[3,5,2,4,0,1],"weaponName":"Rapier","armorName":"Chain Mail","shield":false,"twoHanded":false},
+   "x": {"classSlug":"paladin","abilityAssignment":[3,5,2,4,0,1],"weaponName":"Shortsword","armorName":"Chain Mail","shield":false,"twoHanded":false},
+   "keys": ["ranger|203154|Shortsword|Studded Leather Armor|-|1H|-","ranger|203154|Longbow|Studded Leather Armor|-|2H|-","paladin|352401|Shortsword|Chain Mail|-|1H|-"]
+  },
+  {
+   "g": {"classSlug":"sorcerer","abilityAssignment":[1,3,4,5,0,2],"weaponName":"Handaxe","armorName":null,"shield":false,"twoHanded":false},
+   "m": {"classSlug":"sorcerer","abilityAssignment":[1,3,4,5,0,2],"weaponName":"Handaxe","armorName":null,"shield":true,"twoHanded":false},
+   "m2": {"classSlug":"sorcerer","abilityAssignment":[1,3,4,5,0,2],"weaponName":"Handaxe","armorName":null,"shield":false,"twoHanded":false},
+   "g2": {"classSlug":"sorcerer","abilityAssignment":[3,4,1,5,0,2],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":true},
+   "x": {"classSlug":"sorcerer","abilityAssignment":[3,4,1,5,0,2],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":true},
+   "keys": ["sorcerer|134502","sorcerer|134502","sorcerer|341502"]
+  },
+  {
+   "g": {"classSlug":"wizard","abilityAssignment":[0,4,2,1,3,5],"weaponName":"Rapier","armorName":null,"shield":false,"twoHanded":false},
+   "m": {"classSlug":"wizard","abilityAssignment":[0,4,2,1,3,5],"weaponName":"Rapier","armorName":null,"shield":false,"twoHanded":true},
+   "m2": {"classSlug":"wizard","abilityAssignment":[0,2,4,1,3,5],"weaponName":"Rapier","armorName":null,"shield":false,"twoHanded":true},
+   "g2": {"classSlug":"monk","abilityAssignment":[2,1,0,3,4,5],"weaponName":"Greatsword","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
+   "x": {"classSlug":"monk","abilityAssignment":[2,1,0,3,4,5],"weaponName":"Greatsword","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
+   "keys": ["wizard|042135","wizard|042135","monk|210345|Greatsword|Studded Leather Armor|-|2H|-"]
+  },
+  {
+   "g": {
+    "classSlug": "fighter",
+    "abilityAssignment": [4,5,0,1,3,2],
+    "weaponName": "Greataxe",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": true,
+    "fightingStyle": "great-weapon"
+   },
+   "m": {
+    "classSlug": "fighter",
+    "abilityAssignment": [4,5,0,1,3,2],
+    "weaponName": "Greataxe",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": true,
+    "fightingStyle": "archery"
+   },
+   "m2": {
+    "classSlug": "fighter",
+    "abilityAssignment": [4,5,0,1,3,2],
+    "weaponName": "Shortbow",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": true,
+    "fightingStyle": "archery"
+   },
+   "g2": {"classSlug":"paladin","abilityAssignment":[4,2,5,0,1,3],"weaponName":"Rapier","armorName":"Chain Mail","shield":false,"twoHanded":false},
+   "x": {"classSlug":"paladin","abilityAssignment":[4,5,0,1,3,2],"weaponName":"Rapier","armorName":"Chain Mail","shield":false,"twoHanded":false},
+   "keys": ["fighter|450132|Greataxe|Chain Mail|-|2H|great-weapon","fighter|450132|Greataxe|Chain Mail|-|2H|archery","paladin|450132|Rapier|Chain Mail|-|1H|-"]
+  },
+  {
+   "g": {"classSlug":"rogue","abilityAssignment":[1,2,3,0,4,5],"weaponName":"Longsword","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
+   "m": {"classSlug":"rogue","abilityAssignment":[1,2,3,4,0,5],"weaponName":"Longsword","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
+   "m2": {"classSlug":"rogue","abilityAssignment":[1,2,3,4,5,0],"weaponName":"Longsword","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
+   "g2": {
+    "classSlug": "fighter",
+    "abilityAssignment": [3,0,4,2,1,5],
+    "weaponName": "Shortsword",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": false,
+    "fightingStyle": "archery"
+   },
+   "x": {"classSlug":"rogue","abilityAssignment":[1,2,3,0,4,5],"weaponName":"Shortsword","armorName":"Chain Mail","shield":false,"twoHanded":false},
+   "keys": ["rogue|123045|Longsword|Studded Leather Armor|-|1H|-","rogue|123405|Longsword|Studded Leather Armor|-|1H|-","rogue|123045|Shortsword|Chain Mail|-|1H|-"]
+  },
+  {
+   "g": {
+    "classSlug": "fighter",
+    "abilityAssignment": [3,4,0,2,5,1],
+    "weaponName": "Longsword",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": false,
+    "fightingStyle": "defense"
+   },
+   "m": {
+    "classSlug": "fighter",
+    "abilityAssignment": [3,4,0,2,5,1],
+    "weaponName": "Longsword",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": false,
+    "fightingStyle": "two-weapon"
+   },
+   "m2": {
+    "classSlug": "fighter",
+    "abilityAssignment": [3,4,0,2,5,1],
+    "weaponName": "Handaxe",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": false,
+    "fightingStyle": "two-weapon"
+   },
+   "g2": {"classSlug":"paladin","abilityAssignment":[1,0,4,5,3,2],"weaponName":"Longsword","armorName":"Chain Mail","shield":false,"twoHanded":false},
+   "x": {"classSlug":"paladin","abilityAssignment":[3,4,0,2,5,1],"weaponName":"Longsword","armorName":"Chain Mail","shield":false,"twoHanded":false},
+   "keys": ["fighter|340251|Longsword|Chain Mail|-|1H|defense","fighter|340251|Longsword|Chain Mail|-|1H|two-weapon","paladin|340251|Longsword|Chain Mail|-|1H|-"]
+  },
+  {
+   "g": {"classSlug":"warlock","abilityAssignment":[0,4,1,3,5,2],"weaponName":"Longbow","armorName":null,"shield":false,"twoHanded":true},
+   "m": {"classSlug":"warlock","abilityAssignment":[0,4,1,3,5,2],"weaponName":"Greatsword","armorName":null,"shield":false,"twoHanded":true},
+   "m2": {"classSlug":"warlock","abilityAssignment":[0,4,1,3,5,2],"weaponName":"Greatsword","armorName":null,"shield":false,"twoHanded":false},
+   "g2": {"classSlug":"paladin","abilityAssignment":[0,5,3,4,2,1],"weaponName":"Rapier","armorName":"Chain Mail","shield":false,"twoHanded":false},
+   "x": {"classSlug":"warlock","abilityAssignment":[0,5,3,4,2,1],"weaponName":"Longbow","armorName":null,"shield":false,"twoHanded":true},
+   "keys": ["warlock|041352","warlock|041352","warlock|053421"]
+  },
+  {
+   "g": {"classSlug":"sorcerer","abilityAssignment":[1,5,3,2,4,0],"weaponName":"Longbow","armorName":null,"shield":false,"twoHanded":true},
+   "m": {"classSlug":"sorcerer","abilityAssignment":[1,5,3,2,4,0],"weaponName":"Longbow","armorName":null,"shield":true,"twoHanded":true},
+   "m2": {"classSlug":"sorcerer","abilityAssignment":[1,5,3,4,2,0],"weaponName":"Longbow","armorName":null,"shield":true,"twoHanded":true},
+   "g2": {"classSlug":"bard","abilityAssignment":[2,3,0,1,4,5],"weaponName":"Longsword","armorName":null,"shield":false,"twoHanded":false},
+   "x": {"classSlug":"sorcerer","abilityAssignment":[2,3,0,1,4,5],"weaponName":"Longbow","armorName":null,"shield":false,"twoHanded":false},
+   "keys": ["sorcerer|153240","sorcerer|153240","sorcerer|230145"]
+  },
+  {
+   "g": {"classSlug":"monk","abilityAssignment":[5,4,2,0,3,1],"weaponName":"Rapier","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
+   "m": {"classSlug":"monk","abilityAssignment":[5,4,2,0,3,1],"weaponName":"Rapier","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
+   "m2": {"classSlug":"monk","abilityAssignment":[5,4,2,0,3,1],"weaponName":"Shortbow","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
+   "g2": {
+    "classSlug": "fighter",
+    "abilityAssignment": [3,0,1,4,5,2],
+    "weaponName": "Longbow",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": true,
+    "fightingStyle": "defense"
+   },
+   "x": {"classSlug":"monk","abilityAssignment":[5,4,2,0,3,1],"weaponName":"Rapier","armorName":"Chain Mail","shield":false,"twoHanded":false},
+   "keys": ["monk|542031|Rapier|Studded Leather Armor|-|1H|-","monk|542031|Rapier|Studded Leather Armor|-|1H|-","monk|542031|Rapier|Chain Mail|-|1H|-"]
+  },
+  {
+   "g": {"classSlug":"rogue","abilityAssignment":[2,5,3,1,0,4],"weaponName":"Longbow","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
+   "m": {"classSlug":"rogue","abilityAssignment":[2,5,3,1,0,4],"weaponName":"Longbow","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
+   "m2": {"classSlug":"rogue","abilityAssignment":[2,5,3,1,0,4],"weaponName":"Longbow","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
+   "g2": {"classSlug":"wizard","abilityAssignment":[3,0,1,4,2,5],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":true},
+   "x": {"classSlug":"rogue","abilityAssignment":[3,0,1,4,2,5],"weaponName":"Longbow","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
+   "keys": ["rogue|253104|Longbow|Studded Leather Armor|-|2H|-","rogue|253104|Longbow|Studded Leather Armor|-|2H|-","rogue|301425|Longbow|Studded Leather Armor|-|2H|-"]
+  },
+  {
+   "g": {"classSlug":"ranger","abilityAssignment":[0,5,1,4,2,3],"weaponName":"Longbow","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
+   "m": {"classSlug":"ranger","abilityAssignment":[0,5,1,4,2,3],"weaponName":"Longbow","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
+   "m2": {"classSlug":"ranger","abilityAssignment":[0,5,1,4,2,3],"weaponName":"Longbow","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
+   "g2": {"classSlug":"warlock","abilityAssignment":[3,1,0,5,2,4],"weaponName":"Handaxe","armorName":null,"shield":false,"twoHanded":false},
+   "x": {"classSlug":"warlock","abilityAssignment":[3,1,0,5,2,4],"weaponName":"Longbow","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
+   "keys": ["ranger|051423|Longbow|Studded Leather Armor|-|2H|-","ranger|051423|Longbow|Studded Leather Armor|-|2H|-","warlock|310524"]
+  },
+  {
+   "g": {"classSlug":"monk","abilityAssignment":[5,0,4,1,2,3],"weaponName":"Greatsword","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
+   "m": {"classSlug":"monk","abilityAssignment":[5,0,4,1,2,3],"weaponName":"Shortsword","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
+   "m2": {"classSlug":"monk","abilityAssignment":[5,0,4,1,2,3],"weaponName":"Shortbow","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
+   "g2": {"classSlug":"barbarian","abilityAssignment":[3,0,1,5,2,4],"weaponName":"Longbow","armorName":null,"shield":false,"twoHanded":true},
+   "x": {"classSlug":"monk","abilityAssignment":[3,0,1,5,2,4],"weaponName":"Longbow","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
+   "keys": [
+    "monk|504123|Greatsword|Studded Leather Armor|-|2H|-",
+    "monk|504123|Shortsword|Studded Leather Armor|-|1H|-",
+    "monk|301524|Longbow|Studded Leather Armor|-|2H|-"
+   ]
+  },
+  {
+   "g": {"classSlug":"rogue","abilityAssignment":[3,4,5,0,1,2],"weaponName":"Rapier","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
+   "m": {"classSlug":"rogue","abilityAssignment":[3,4,5,0,1,2],"weaponName":"Rapier","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
+   "m2": {"classSlug":"rogue","abilityAssignment":[3,4,5,0,1,2],"weaponName":"Rapier","armorName":"Studded Leather Armor","shield":true,"twoHanded":false},
+   "g2": {"classSlug":"barbarian","abilityAssignment":[1,3,5,2,0,4],"weaponName":"Shortbow","armorName":null,"shield":false,"twoHanded":true},
+   "x": {"classSlug":"barbarian","abilityAssignment":[3,4,5,0,1,2],"weaponName":"Rapier","armorName":null,"shield":false,"twoHanded":false},
+   "keys": ["rogue|345012|Rapier|Studded Leather Armor|-|1H|-","rogue|345012|Rapier|Studded Leather Armor|-|1H|-","barbarian|345012|Rapier|-|-|1H|-"]
+  },
+  {
+   "g": {"classSlug":"barbarian","abilityAssignment":[1,0,2,4,3,5],"weaponName":"Rapier","armorName":null,"shield":false,"twoHanded":false},
+   "m": {"classSlug":"barbarian","abilityAssignment":[1,0,2,4,3,5],"weaponName":"Rapier","armorName":null,"shield":true,"twoHanded":false},
+   "m2": {"classSlug":"barbarian","abilityAssignment":[1,0,2,4,3,5],"weaponName":"Rapier","armorName":null,"shield":true,"twoHanded":false},
+   "g2": {"classSlug":"druid","abilityAssignment":[0,3,5,1,4,2],"weaponName":"Rapier","armorName":null,"shield":false,"twoHanded":false},
+   "x": {"classSlug":"druid","abilityAssignment":[0,3,5,1,4,2],"weaponName":"Rapier","armorName":null,"shield":false,"twoHanded":false},
+   "keys": ["barbarian|102435|Rapier|-|-|1H|-","barbarian|102435|Rapier|-|S|1H|-","druid|035142"]
+  },
+  {
+   "g": {
+    "classSlug": "fighter",
+    "abilityAssignment": [2,4,1,3,5,0],
+    "weaponName": "Greatsword",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": true,
+    "fightingStyle": "two-weapon"
+   },
+   "m": {
+    "classSlug": "fighter",
+    "abilityAssignment": [2,4,1,3,5,0],
+    "weaponName": "Greataxe",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": true,
+    "fightingStyle": "two-weapon"
+   },
+   "m2": {
+    "classSlug": "wizard",
+    "abilityAssignment": [2,4,1,3,5,0],
+    "weaponName": "Greataxe",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": true,
+    "fightingStyle": "two-weapon"
+   },
+   "g2": {"classSlug":"barbarian","abilityAssignment":[3,2,0,4,5,1],"weaponName":"Longsword","armorName":null,"shield":false,"twoHanded":false},
+   "x": {
+    "classSlug": "fighter",
+    "abilityAssignment": [2,4,1,3,5,0],
+    "weaponName": "Greatsword",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": true,
+    "fightingStyle": "defense"
+   },
+   "keys": [
+    "fighter|241350|Greatsword|Chain Mail|-|2H|two-weapon",
+    "fighter|241350|Greataxe|Chain Mail|-|2H|two-weapon",
+    "fighter|241350|Greatsword|Chain Mail|-|2H|defense"
+   ]
+  },
+  {
+   "g": {"classSlug":"wizard","abilityAssignment":[5,4,2,1,0,3],"weaponName":"Rapier","armorName":null,"shield":false,"twoHanded":false},
+   "m": {"classSlug":"warlock","abilityAssignment":[5,4,2,1,0,3],"weaponName":"Rapier","armorName":null,"shield":false,"twoHanded":false},
+   "m2": {"classSlug":"warlock","abilityAssignment":[5,4,2,1,0,3],"weaponName":"Rapier","armorName":null,"shield":false,"twoHanded":false},
+   "g2": {
+    "classSlug": "fighter",
+    "abilityAssignment": [1,0,2,3,5,4],
+    "weaponName": "Longbow",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": true,
+    "fightingStyle": "two-weapon"
+   },
+   "x": {
+    "classSlug": "wizard",
+    "abilityAssignment": [5,4,2,1,0,3],
+    "weaponName": "Longbow",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": true,
+    "fightingStyle": "two-weapon"
+   },
+   "keys": ["wizard|542103","warlock|542103","wizard|542103"]
+  },
+  {
+   "g": {"classSlug":"rogue","abilityAssignment":[3,1,5,0,4,2],"weaponName":"Rapier","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
+   "m": {"classSlug":"rogue","abilityAssignment":[3,1,5,0,4,2],"weaponName":"Rapier","armorName":"Studded Leather Armor","shield":true,"twoHanded":false},
+   "m2": {"classSlug":"sorcerer","abilityAssignment":[3,1,5,0,4,2],"weaponName":"Rapier","armorName":"Studded Leather Armor","shield":true,"twoHanded":false},
+   "g2": {"classSlug":"monk","abilityAssignment":[5,1,3,2,0,4],"weaponName":"Shortsword","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
+   "x": {"classSlug":"rogue","abilityAssignment":[3,1,5,0,4,2],"weaponName":"Rapier","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
+   "keys": ["rogue|315042|Rapier|Studded Leather Armor|-|1H|-","rogue|315042|Rapier|Studded Leather Armor|S|1H|-","rogue|315042|Rapier|Studded Leather Armor|-|1H|-"]
+  },
+  {
+   "g": {"classSlug":"monk","abilityAssignment":[0,2,5,4,3,1],"weaponName":"Handaxe","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
+   "m": {"classSlug":"monk","abilityAssignment":[0,2,5,4,3,1],"weaponName":"Handaxe","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
+   "m2": {"classSlug":"monk","abilityAssignment":[0,2,5,4,3,1],"weaponName":"Handaxe","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
+   "g2": {"classSlug":"wizard","abilityAssignment":[3,4,1,5,0,2],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":true},
+   "x": {"classSlug":"wizard","abilityAssignment":[0,2,5,4,3,1],"weaponName":"Greataxe","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
+   "keys": ["monk|025431|Handaxe|Studded Leather Armor|-|1H|-","monk|025431|Handaxe|Studded Leather Armor|-|1H|-","wizard|025431"]
+  },
+  {
+   "g": {"classSlug":"wizard","abilityAssignment":[4,5,2,3,1,0],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
+   "m": {"classSlug":"wizard","abilityAssignment":[4,5,2,3,1,0],"weaponName":"Shortsword","armorName":null,"shield":true,"twoHanded":false},
+   "m2": {"classSlug":"wizard","abilityAssignment":[4,5,2,3,1,0],"weaponName":"Shortsword","armorName":null,"shield":true,"twoHanded":true},
+   "g2": {"classSlug":"paladin","abilityAssignment":[3,2,5,1,4,0],"weaponName":"Handaxe","armorName":"Chain Mail","shield":false,"twoHanded":false},
+   "x": {"classSlug":"wizard","abilityAssignment":[4,5,2,3,1,0],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
+   "keys": ["wizard|452310","wizard|452310","wizard|452310"]
+  },
+  {
+   "g": {
+    "classSlug": "fighter",
+    "abilityAssignment": [0,4,5,2,1,3],
+    "weaponName": "Handaxe",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": false,
+    "fightingStyle": "defense"
+   },
+   "m": {
+    "classSlug": "fighter",
+    "abilityAssignment": [0,4,3,2,1,5],
+    "weaponName": "Handaxe",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": false,
+    "fightingStyle": "defense"
+   },
+   "m2": {
+    "classSlug": "fighter",
+    "abilityAssignment": [0,4,3,1,2,5],
+    "weaponName": "Handaxe",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": false,
+    "fightingStyle": "defense"
+   },
+   "g2": {"classSlug":"druid","abilityAssignment":[2,3,4,1,5,0],"weaponName":"Longbow","armorName":null,"shield":false,"twoHanded":true},
+   "x": {
+    "classSlug": "druid",
+    "abilityAssignment": [0,4,5,2,1,3],
+    "weaponName": "Handaxe",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": false,
+    "fightingStyle": "defense"
+   },
+   "keys": ["fighter|045213|Handaxe|Chain Mail|-|1H|defense","fighter|043215|Handaxe|Chain Mail|-|1H|defense","druid|045213"]
+  },
+  {
+   "g": {"classSlug":"wizard","abilityAssignment":[4,0,5,1,3,2],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
+   "m": {"classSlug":"monk","abilityAssignment":[4,0,5,1,3,2],"weaponName":"Shortsword","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
+   "m2": {"classSlug":"monk","abilityAssignment":[4,0,5,1,3,2],"weaponName":"Shortsword","armorName":"Studded Leather Armor","shield":true,"twoHanded":false},
+   "g2": {"classSlug":"cleric","abilityAssignment":[5,0,4,2,1,3],"weaponName":"Longbow","armorName":null,"shield":false,"twoHanded":true},
+   "x": {"classSlug":"cleric","abilityAssignment":[5,0,4,2,1,3],"weaponName":"Longbow","armorName":null,"shield":false,"twoHanded":true},
+   "keys": ["wizard|405132","monk|405132|Shortsword|Studded Leather Armor|-|1H|-","cleric|504213"]
+  },
+  {
+   "g": {"classSlug":"ranger","abilityAssignment":[0,4,5,1,3,2],"weaponName":"Greataxe","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
+   "m": {"classSlug":"ranger","abilityAssignment":[0,4,5,1,3,2],"weaponName":"Greataxe","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
+   "m2": {"classSlug":"ranger","abilityAssignment":[0,4,5,1,3,2],"weaponName":"Greataxe","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
+   "g2": {
+    "classSlug": "fighter",
+    "abilityAssignment": [4,5,1,0,2,3],
+    "weaponName": "Longsword",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": false,
+    "fightingStyle": "two-weapon"
+   },
+   "x": {"classSlug":"ranger","abilityAssignment":[0,4,5,1,3,2],"weaponName":"Longsword","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
+   "keys": [
+    "ranger|045132|Greataxe|Studded Leather Armor|-|2H|-",
+    "ranger|045132|Greataxe|Studded Leather Armor|-|2H|-",
+    "ranger|045132|Longsword|Studded Leather Armor|-|1H|-"
+   ]
+  },
+  {
+   "g": {"classSlug":"sorcerer","abilityAssignment":[5,2,3,4,0,1],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":true},
+   "m": {"classSlug":"sorcerer","abilityAssignment":[5,2,3,4,0,1],"weaponName":"Greataxe","armorName":null,"shield":true,"twoHanded":true},
+   "m2": {"classSlug":"sorcerer","abilityAssignment":[5,2,3,4,0,1],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":true},
+   "g2": {"classSlug":"rogue","abilityAssignment":[0,5,1,4,3,2],"weaponName":"Handaxe","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
+   "x": {"classSlug":"sorcerer","abilityAssignment":[0,5,1,4,3,2],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":true},
+   "keys": ["sorcerer|523401","sorcerer|523401","sorcerer|051432"]
+  },
+  {
+   "g": {
+    "classSlug": "fighter",
+    "abilityAssignment": [2,1,4,0,5,3],
+    "weaponName": "Longsword",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": false,
+    "fightingStyle": "archery"
+   },
+   "m": {
+    "classSlug": "fighter",
+    "abilityAssignment": [2,1,4,0,5,3],
+    "weaponName": "Longsword",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": false,
+    "fightingStyle": "defense"
+   },
+   "m2": {
+    "classSlug": "fighter",
+    "abilityAssignment": [2,1,4,0,5,3],
+    "weaponName": "Longsword",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": true,
+    "fightingStyle": "defense"
+   },
+   "g2": {"classSlug":"barbarian","abilityAssignment":[0,1,2,3,5,4],"weaponName":"Handaxe","armorName":null,"shield":false,"twoHanded":false},
+   "x": {"classSlug":"barbarian","abilityAssignment":[2,1,4,0,5,3],"weaponName":"Longsword","armorName":null,"shield":false,"twoHanded":false},
+   "keys": ["fighter|214053|Longsword|Chain Mail|-|1H|archery","fighter|214053|Longsword|Chain Mail|-|1H|defense","barbarian|214053|Longsword|-|-|1H|-"]
+  },
+  {
+   "g": {"classSlug":"cleric","abilityAssignment":[2,1,5,3,4,0],"weaponName":"Longbow","armorName":null,"shield":false,"twoHanded":true},
+   "m": {"classSlug":"cleric","abilityAssignment":[2,1,5,3,4,0],"weaponName":"Longsword","armorName":null,"shield":false,"twoHanded":true},
+   "m2": {"classSlug":"cleric","abilityAssignment":[2,1,5,3,4,0],"weaponName":"Longsword","armorName":null,"shield":true,"twoHanded":true},
+   "g2": {"classSlug":"barbarian","abilityAssignment":[3,0,4,5,1,2],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":true},
+   "x": {"classSlug":"cleric","abilityAssignment":[2,1,5,3,4,0],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":true},
+   "keys": ["cleric|215340","cleric|215340","cleric|215340"]
+  },
+  {
+   "g": {"classSlug":"bard","abilityAssignment":[1,2,0,4,5,3],"weaponName":"Greatsword","armorName":null,"shield":false,"twoHanded":true},
+   "m": {"classSlug":"bard","abilityAssignment":[2,1,0,4,5,3],"weaponName":"Greatsword","armorName":null,"shield":false,"twoHanded":true},
+   "m2": {
+    "classSlug": "bard",
+    "abilityAssignment": [2,1,0,4,5,3],
+    "weaponName": "Greatsword",
+    "armorName": null,
+    "shield": false,
+    "twoHanded": true,
+    "fightingStyle": "two-weapon"
+   },
+   "g2": {"classSlug":"bard","abilityAssignment":[1,4,5,0,2,3],"weaponName":"Shortbow","armorName":null,"shield":false,"twoHanded":true},
+   "x": {"classSlug":"bard","abilityAssignment":[1,2,0,4,5,3],"weaponName":"Greatsword","armorName":null,"shield":false,"twoHanded":true},
+   "keys": ["bard|120453","bard|210453","bard|120453"]
+  },
+  {
+   "g": {
+    "classSlug": "fighter",
+    "abilityAssignment": [2,1,0,5,4,3],
+    "weaponName": "Greataxe",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": true,
+    "fightingStyle": "archery"
+   },
+   "m": {
+    "classSlug": "fighter",
+    "abilityAssignment": [2,1,0,5,4,3],
+    "weaponName": "Handaxe",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": false,
+    "fightingStyle": "archery"
+   },
+   "m2": {
+    "classSlug": "fighter",
+    "abilityAssignment": [2,1,0,5,4,3],
+    "weaponName": "Longsword",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": false,
+    "fightingStyle": "archery"
+   },
+   "g2": {"classSlug":"ranger","abilityAssignment":[4,0,1,2,3,5],"weaponName":"Greatsword","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
+   "x": {"classSlug":"ranger","abilityAssignment":[4,0,1,2,3,5],"weaponName":"Greataxe","armorName":"Chain Mail","shield":false,"twoHanded":true},
+   "keys": ["fighter|210543|Greataxe|Chain Mail|-|2H|archery","fighter|210543|Handaxe|Chain Mail|-|1H|archery","ranger|401235|Greataxe|Chain Mail|-|2H|-"]
+  },
+  {
+   "g": {"classSlug":"monk","abilityAssignment":[4,1,0,2,3,5],"weaponName":"Greatsword","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
+   "m": {"classSlug":"bard","abilityAssignment":[4,1,0,2,3,5],"weaponName":"Greatsword","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
+   "m2": {"classSlug":"bard","abilityAssignment":[4,1,0,2,3,5],"weaponName":"Greatsword","armorName":"Studded Leather Armor","shield":true,"twoHanded":true},
+   "g2": {"classSlug":"cleric","abilityAssignment":[3,4,5,1,2,0],"weaponName":"Shortbow","armorName":null,"shield":false,"twoHanded":true},
+   "x": {"classSlug":"cleric","abilityAssignment":[3,4,5,1,2,0],"weaponName":"Shortbow","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
+   "keys": ["monk|410235|Greatsword|Studded Leather Armor|-|2H|-","bard|410235","cleric|345120"]
+  },
+  {
+   "g": {"classSlug":"ranger","abilityAssignment":[3,2,4,1,5,0],"weaponName":"Greatsword","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
+   "m": {"classSlug":"ranger","abilityAssignment":[3,2,4,1,5,0],"weaponName":"Greatsword","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
+   "m2": {"classSlug":"ranger","abilityAssignment":[3,2,4,1,5,0],"weaponName":"Greatsword","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
+   "g2": {"classSlug":"rogue","abilityAssignment":[4,3,0,5,2,1],"weaponName":"Longsword","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
+   "x": {"classSlug":"rogue","abilityAssignment":[4,3,0,5,2,1],"weaponName":"Greatsword","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
+   "keys": [
+    "ranger|324150|Greatsword|Studded Leather Armor|-|2H|-",
+    "ranger|324150|Greatsword|Studded Leather Armor|-|2H|-",
+    "rogue|430521|Greatsword|Studded Leather Armor|-|2H|-"
+   ]
+  },
+  {
+   "g": {"classSlug":"wizard","abilityAssignment":[5,2,3,1,4,0],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":true},
+   "m": {"classSlug":"wizard","abilityAssignment":[5,2,3,1,4,0],"weaponName":"Greataxe","armorName":null,"shield":true,"twoHanded":true},
+   "m2": {
+    "classSlug": "fighter",
+    "abilityAssignment": [5,2,3,1,4,0],
+    "weaponName": "Greataxe",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": true,
+    "fightingStyle": "defense"
+   },
+   "g2": {"classSlug":"bard","abilityAssignment":[5,2,1,4,3,0],"weaponName":"Shortbow","armorName":null,"shield":false,"twoHanded":true},
+   "x": {"classSlug":"wizard","abilityAssignment":[5,2,3,1,4,0],"weaponName":"Shortbow","armorName":null,"shield":false,"twoHanded":true},
+   "keys": ["wizard|523140","wizard|523140","wizard|523140"]
+  },
+  {
+   "g": {"classSlug":"monk","abilityAssignment":[5,0,4,3,1,2],"weaponName":"Longsword","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
+   "m": {"classSlug":"wizard","abilityAssignment":[5,0,4,3,1,2],"weaponName":"Longsword","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
+   "m2": {"classSlug":"wizard","abilityAssignment":[5,0,4,3,1,2],"weaponName":"Shortbow","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
+   "g2": {
+    "classSlug": "fighter",
+    "abilityAssignment": [1,2,3,5,4,0],
+    "weaponName": "Shortbow",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": true,
+    "fightingStyle": "defense"
+   },
+   "x": {"classSlug":"monk","abilityAssignment":[1,2,3,5,4,0],"weaponName":"Shortbow","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
+   "keys": ["monk|504312|Longsword|Studded Leather Armor|-|1H|-","wizard|504312","monk|123540|Shortbow|Studded Leather Armor|-|2H|-"]
+  },
+  {
+   "g": {"classSlug":"bard","abilityAssignment":[4,3,1,0,5,2],"weaponName":"Rapier","armorName":null,"shield":false,"twoHanded":false},
+   "m": {"classSlug":"bard","abilityAssignment":[4,3,1,0,5,2],"weaponName":"Rapier","armorName":null,"shield":true,"twoHanded":false},
+   "m2": {"classSlug":"sorcerer","abilityAssignment":[4,3,1,0,5,2],"weaponName":"Rapier","armorName":null,"shield":true,"twoHanded":false},
+   "g2": {"classSlug":"druid","abilityAssignment":[4,0,1,2,5,3],"weaponName":"Rapier","armorName":null,"shield":false,"twoHanded":false},
+   "x": {"classSlug":"druid","abilityAssignment":[4,3,1,0,5,2],"weaponName":"Rapier","armorName":null,"shield":false,"twoHanded":false},
+   "keys": ["bard|431052","bard|431052","druid|431052"]
+  },
+  {
+   "g": {"classSlug":"monk","abilityAssignment":[0,2,1,4,5,3],"weaponName":"Longbow","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
+   "m": {"classSlug":"monk","abilityAssignment":[0,2,1,4,5,3],"weaponName":"Longbow","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
+   "m2": {"classSlug":"monk","abilityAssignment":[0,2,1,4,5,3],"weaponName":"Longbow","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
+   "g2": {"classSlug":"cleric","abilityAssignment":[1,0,4,5,3,2],"weaponName":"Greatsword","armorName":null,"shield":false,"twoHanded":true},
+   "x": {"classSlug":"monk","abilityAssignment":[1,0,4,5,3,2],"weaponName":"Greatsword","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
+   "keys": ["monk|021453|Longbow|Studded Leather Armor|-|2H|-","monk|021453|Longbow|Studded Leather Armor|-|2H|-","monk|104532|Greatsword|Studded Leather Armor|-|2H|-"]
+  },
+  {
+   "g": {"classSlug":"barbarian","abilityAssignment":[2,0,4,1,5,3],"weaponName":"Rapier","armorName":null,"shield":false,"twoHanded":false},
+   "m": {"classSlug":"barbarian","abilityAssignment":[2,0,4,1,5,3],"weaponName":"Rapier","armorName":null,"shield":false,"twoHanded":false},
+   "m2": {"classSlug":"barbarian","abilityAssignment":[2,0,4,1,5,3],"weaponName":"Rapier","armorName":null,"shield":false,"twoHanded":false},
+   "g2": {"classSlug":"rogue","abilityAssignment":[0,4,2,3,5,1],"weaponName":"Rapier","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
+   "x": {"classSlug":"barbarian","abilityAssignment":[2,0,4,1,5,3],"weaponName":"Rapier","armorName":null,"shield":false,"twoHanded":false},
+   "keys": ["barbarian|204153|Rapier|-|-|1H|-","barbarian|204153|Rapier|-|-|1H|-","barbarian|204153|Rapier|-|-|1H|-"]
+  },
+  {
+   "g": {"classSlug":"ranger","abilityAssignment":[3,5,1,0,2,4],"weaponName":"Shortbow","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
+   "m": {"classSlug":"ranger","abilityAssignment":[3,5,1,0,2,4],"weaponName":"Shortbow","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
+   "m2": {"classSlug":"wizard","abilityAssignment":[3,5,1,0,2,4],"weaponName":"Shortbow","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
+   "g2": {"classSlug":"cleric","abilityAssignment":[2,3,5,4,0,1],"weaponName":"Handaxe","armorName":null,"shield":false,"twoHanded":false},
+   "x": {"classSlug":"ranger","abilityAssignment":[3,5,1,0,2,4],"weaponName":"Shortbow","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
+   "keys": [
+    "ranger|351024|Shortbow|Studded Leather Armor|-|2H|-",
+    "ranger|351024|Shortbow|Studded Leather Armor|-|2H|-",
+    "ranger|351024|Shortbow|Studded Leather Armor|-|2H|-"
+   ]
+  },
+  {
+   "g": {
+    "classSlug": "fighter",
+    "abilityAssignment": [1,3,5,2,0,4],
+    "weaponName": "Shortsword",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": false,
+    "fightingStyle": "great-weapon"
+   },
+   "m": {
+    "classSlug": "fighter",
+    "abilityAssignment": [1,3,5,2,0,4],
+    "weaponName": "Shortsword",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": false,
+    "fightingStyle": "great-weapon"
+   },
+   "m2": {
+    "classSlug": "fighter",
+    "abilityAssignment": [1,3,5,2,0,4],
+    "weaponName": "Shortsword",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": false,
+    "fightingStyle": "great-weapon"
+   },
+   "g2": {"classSlug":"monk","abilityAssignment":[0,5,2,3,4,1],"weaponName":"Longsword","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
+   "x": {
+    "classSlug": "fighter",
+    "abilityAssignment": [0,5,2,3,4,1],
+    "weaponName": "Shortsword",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": false,
+    "fightingStyle": "defense"
+   },
+   "keys": [
+    "fighter|135204|Shortsword|Chain Mail|-|1H|great-weapon",
+    "fighter|135204|Shortsword|Chain Mail|-|1H|great-weapon",
+    "fighter|052341|Shortsword|Chain Mail|-|1H|defense"
+   ]
+  },
+  {
+   "g": {"classSlug":"paladin","abilityAssignment":[4,2,5,1,0,3],"weaponName":"Rapier","armorName":"Chain Mail","shield":false,"twoHanded":false},
+   "m": {
+    "classSlug": "fighter",
+    "abilityAssignment": [4,2,5,1,0,3],
+    "weaponName": "Rapier",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": false,
+    "fightingStyle": "defense"
+   },
+   "m2": {
+    "classSlug": "fighter",
+    "abilityAssignment": [4,2,5,1,0,3],
+    "weaponName": "Rapier",
+    "armorName": "Chain Mail",
+    "shield": true,
+    "twoHanded": false,
+    "fightingStyle": "defense"
+   },
+   "g2": {
+    "classSlug": "fighter",
+    "abilityAssignment": [0,3,2,5,1,4],
+    "weaponName": "Shortbow",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": true,
+    "fightingStyle": "defense"
+   },
+   "x": {
+    "classSlug": "fighter",
+    "abilityAssignment": [4,2,5,1,0,3],
+    "weaponName": "Shortbow",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": true,
+    "fightingStyle": "defense"
+   },
+   "keys": ["paladin|425103|Rapier|Chain Mail|-|1H|-","fighter|425103|Rapier|Chain Mail|-|1H|defense","fighter|425103|Shortbow|Chain Mail|-|2H|defense"]
+  },
+  {
+   "g": {"classSlug":"sorcerer","abilityAssignment":[4,1,0,3,2,5],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
+   "m": {"classSlug":"sorcerer","abilityAssignment":[4,1,0,3,2,5],"weaponName":"Shortsword","armorName":null,"shield":true,"twoHanded":false},
+   "m2": {"classSlug":"sorcerer","abilityAssignment":[4,2,0,3,1,5],"weaponName":"Shortsword","armorName":null,"shield":true,"twoHanded":false},
+   "g2": {"classSlug":"barbarian","abilityAssignment":[3,5,2,1,4,0],"weaponName":"Handaxe","armorName":null,"shield":false,"twoHanded":false},
+   "x": {"classSlug":"sorcerer","abilityAssignment":[3,5,2,1,4,0],"weaponName":"Handaxe","armorName":null,"shield":false,"twoHanded":false},
+   "keys": ["sorcerer|410325","sorcerer|410325","sorcerer|352140"]
+  },
+  {
+   "g": {
+    "classSlug": "fighter",
+    "abilityAssignment": [3,4,2,5,0,1],
+    "weaponName": "Handaxe",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": false,
+    "fightingStyle": "defense"
+   },
+   "m": {
+    "classSlug": "fighter",
+    "abilityAssignment": [3,5,2,4,0,1],
+    "weaponName": "Handaxe",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": false,
+    "fightingStyle": "defense"
+   },
+   "m2": {
+    "classSlug": "fighter",
+    "abilityAssignment": [3,5,2,4,0,1],
+    "weaponName": "Handaxe",
+    "armorName": "Chain Mail",
+    "shield": true,
+    "twoHanded": false,
+    "fightingStyle": "defense"
+   },
+   "g2": {"classSlug":"wizard","abilityAssignment":[4,3,0,2,5,1],"weaponName":"Greatsword","armorName":null,"shield":false,"twoHanded":true},
+   "x": {
+    "classSlug": "fighter",
+    "abilityAssignment": [4,3,0,2,5,1],
+    "weaponName": "Greatsword",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": true,
+    "fightingStyle": "defense"
+   },
+   "keys": ["fighter|342501|Handaxe|Chain Mail|-|1H|defense","fighter|352401|Handaxe|Chain Mail|-|1H|defense","fighter|430251|Greatsword|Chain Mail|-|2H|defense"]
+  },
+  {
+   "g": {
+    "classSlug": "fighter",
+    "abilityAssignment": [0,1,5,2,3,4],
+    "weaponName": "Shortsword",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": false,
+    "fightingStyle": "great-weapon"
+   },
+   "m": {
+    "classSlug": "fighter",
+    "abilityAssignment": [0,1,5,2,3,4],
+    "weaponName": "Greatsword",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": true,
+    "fightingStyle": "great-weapon"
+   },
+   "m2": {
+    "classSlug": "fighter",
+    "abilityAssignment": [0,1,5,2,3,4],
+    "weaponName": "Greataxe",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": true,
+    "fightingStyle": "great-weapon"
+   },
+   "g2": {"classSlug":"barbarian","abilityAssignment":[5,2,1,0,3,4],"weaponName":"Greatsword","armorName":null,"shield":false,"twoHanded":true},
+   "x": {"classSlug":"barbarian","abilityAssignment":[0,1,5,2,3,4],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
+   "keys": ["fighter|015234|Shortsword|Chain Mail|-|1H|great-weapon","fighter|015234|Greatsword|Chain Mail|-|2H|great-weapon","barbarian|015234|Shortsword|-|-|1H|-"]
+  },
+  {
+   "g": {"classSlug":"sorcerer","abilityAssignment":[0,5,3,4,1,2],"weaponName":"Rapier","armorName":null,"shield":false,"twoHanded":false},
+   "m": {"classSlug":"sorcerer","abilityAssignment":[0,5,2,4,1,3],"weaponName":"Rapier","armorName":null,"shield":false,"twoHanded":false},
+   "m2": {"classSlug":"sorcerer","abilityAssignment":[0,5,2,4,1,3],"weaponName":"Rapier","armorName":null,"shield":false,"twoHanded":false,"fightingStyle":"defense"},
+   "g2": {"classSlug":"wizard","abilityAssignment":[5,0,2,3,4,1],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":true},
+   "x": {"classSlug":"sorcerer","abilityAssignment":[0,5,3,4,1,2],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":false},
+   "keys": ["sorcerer|053412","sorcerer|052413","sorcerer|053412"]
+  },
+  {
+   "g": {
+    "classSlug": "fighter",
+    "abilityAssignment": [4,5,2,0,3,1],
+    "weaponName": "Longbow",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": true,
+    "fightingStyle": "great-weapon"
+   },
+   "m": {"classSlug":"monk","abilityAssignment":[4,5,2,0,3,1],"weaponName":"Longbow","armorName":"Chain Mail","shield":false,"twoHanded":true},
+   "m2": {"classSlug":"wizard","abilityAssignment":[4,5,2,0,3,1],"weaponName":"Longbow","armorName":"Chain Mail","shield":false,"twoHanded":true},
+   "g2": {"classSlug":"rogue","abilityAssignment":[2,3,4,0,5,1],"weaponName":"Shortbow","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
+   "x": {
+    "classSlug": "fighter",
+    "abilityAssignment": [4,5,2,0,3,1],
+    "weaponName": "Shortbow",
+    "armorName": "Studded Leather Armor",
+    "shield": false,
+    "twoHanded": true,
+    "fightingStyle": "great-weapon"
+   },
+   "keys": [
+    "fighter|452031|Longbow|Chain Mail|-|2H|great-weapon",
+    "monk|452031|Longbow|Chain Mail|-|2H|-",
+    "fighter|452031|Shortbow|Studded Leather Armor|-|2H|great-weapon"
+   ]
+  },
+  {
+   "g": {"classSlug":"rogue","abilityAssignment":[2,5,0,4,1,3],"weaponName":"Rapier","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
+   "m": {"classSlug":"barbarian","abilityAssignment":[2,5,0,4,1,3],"weaponName":"Rapier","armorName":null,"shield":false,"twoHanded":false},
+   "m2": {"classSlug":"barbarian","abilityAssignment":[2,5,0,4,1,3],"weaponName":"Rapier","armorName":null,"shield":false,"twoHanded":false},
+   "g2": {"classSlug":"barbarian","abilityAssignment":[0,2,5,3,4,1],"weaponName":"Rapier","armorName":null,"shield":false,"twoHanded":false},
+   "x": {"classSlug":"rogue","abilityAssignment":[2,5,0,4,1,3],"weaponName":"Rapier","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
+   "keys": ["rogue|250413|Rapier|Studded Leather Armor|-|1H|-","barbarian|250413|Rapier|-|-|1H|-","rogue|250413|Rapier|Studded Leather Armor|-|1H|-"]
+  },
+  {
+   "g": {"classSlug":"cleric","abilityAssignment":[2,0,1,5,3,4],"weaponName":"Rapier","armorName":null,"shield":false,"twoHanded":false},
+   "m": {"classSlug":"cleric","abilityAssignment":[2,0,1,5,3,4],"weaponName":"Rapier","armorName":null,"shield":true,"twoHanded":false},
+   "m2": {"classSlug":"cleric","abilityAssignment":[2,0,1,5,3,4],"weaponName":"Rapier","armorName":null,"shield":true,"twoHanded":false,"fightingStyle":"archery"},
+   "g2": {"classSlug":"cleric","abilityAssignment":[1,3,5,4,2,0],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
+   "x": {"classSlug":"cleric","abilityAssignment":[2,0,1,5,3,4],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
+   "keys": ["cleric|201534","cleric|201534","cleric|201534"]
+  },
+  {
+   "g": {"classSlug":"monk","abilityAssignment":[5,4,2,0,3,1],"weaponName":"Longsword","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
+   "m": {"classSlug":"monk","abilityAssignment":[5,4,2,0,3,1],"weaponName":"Longsword","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
+   "m2": {"classSlug":"monk","abilityAssignment":[5,4,2,0,3,1],"weaponName":"Longsword","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
+   "g2": {"classSlug":"paladin","abilityAssignment":[5,2,3,0,4,1],"weaponName":"Shortbow","armorName":"Chain Mail","shield":false,"twoHanded":true},
+   "x": {"classSlug":"monk","abilityAssignment":[5,2,3,0,4,1],"weaponName":"Longsword","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
+   "keys": [
+    "monk|542031|Longsword|Studded Leather Armor|-|1H|-",
+    "monk|542031|Longsword|Studded Leather Armor|-|1H|-",
+    "monk|523041|Longsword|Studded Leather Armor|-|1H|-"
+   ]
+  },
+  {
+   "g": {"classSlug":"rogue","abilityAssignment":[5,3,1,2,0,4],"weaponName":"Rapier","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
+   "m": {"classSlug":"warlock","abilityAssignment":[5,3,1,2,0,4],"weaponName":"Rapier","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
+   "m2": {
+    "classSlug": "warlock",
+    "abilityAssignment": [5,3,1,2,0,4],
+    "weaponName": "Rapier",
+    "armorName": "Studded Leather Armor",
+    "shield": false,
+    "twoHanded": false,
+    "fightingStyle": "archery"
+   },
+   "g2": {"classSlug":"warlock","abilityAssignment":[0,1,5,2,4,3],"weaponName":"Rapier","armorName":null,"shield":false,"twoHanded":false},
+   "x": {"classSlug":"warlock","abilityAssignment":[5,3,1,2,0,4],"weaponName":"Rapier","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
+   "keys": ["rogue|531204|Rapier|Studded Leather Armor|-|1H|-","warlock|531204","warlock|531204"]
+  },
+  {
+   "g": {"classSlug":"cleric","abilityAssignment":[3,2,4,5,0,1],"weaponName":"Rapier","armorName":null,"shield":false,"twoHanded":false},
+   "m": {
+    "classSlug": "fighter",
+    "abilityAssignment": [3,2,4,5,0,1],
+    "weaponName": "Rapier",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": false,
+    "fightingStyle": "defense"
+   },
+   "m2": {
+    "classSlug": "fighter",
+    "abilityAssignment": [4,2,3,5,0,1],
+    "weaponName": "Rapier",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": false,
+    "fightingStyle": "defense"
+   },
+   "g2": {
+    "classSlug": "fighter",
+    "abilityAssignment": [2,0,1,3,4,5],
+    "weaponName": "Longsword",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": false,
+    "fightingStyle": "archery"
+   },
+   "x": {
+    "classSlug": "fighter",
+    "abilityAssignment": [3,2,4,5,0,1],
+    "weaponName": "Rapier",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": false,
+    "fightingStyle": "archery"
+   },
+   "keys": ["cleric|324501","fighter|324501|Rapier|Chain Mail|-|1H|defense","fighter|324501|Rapier|Chain Mail|-|1H|archery"]
+  },
+  {
+   "g": {
+    "classSlug": "fighter",
+    "abilityAssignment": [3,0,5,4,2,1],
+    "weaponName": "Longsword",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": false,
+    "fightingStyle": "archery"
+   },
+   "m": {
+    "classSlug": "fighter",
+    "abilityAssignment": [3,0,5,4,2,1],
+    "weaponName": "Longsword",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": true,
+    "fightingStyle": "archery"
+   },
+   "m2": {
+    "classSlug": "fighter",
+    "abilityAssignment": [3,0,4,5,2,1],
+    "weaponName": "Longsword",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": true,
+    "fightingStyle": "archery"
+   },
+   "g2": {"classSlug":"druid","abilityAssignment":[2,1,3,4,5,0],"weaponName":"Greatsword","armorName":null,"shield":false,"twoHanded":true},
+   "x": {"classSlug":"druid","abilityAssignment":[2,1,3,4,5,0],"weaponName":"Greatsword","armorName":null,"shield":false,"twoHanded":false},
+   "keys": ["fighter|305421|Longsword|Chain Mail|-|1H|archery","fighter|305421|Longsword|Chain Mail|-|2H|archery","druid|213450"]
+  },
+  {
+   "g": {"classSlug":"barbarian","abilityAssignment":[0,4,5,2,3,1],"weaponName":"Shortbow","armorName":null,"shield":false,"twoHanded":true},
+   "m": {"classSlug":"barbarian","abilityAssignment":[0,4,5,2,3,1],"weaponName":"Shortbow","armorName":null,"shield":false,"twoHanded":true},
+   "m2": {"classSlug":"barbarian","abilityAssignment":[0,4,5,2,3,1],"weaponName":"Longbow","armorName":null,"shield":false,"twoHanded":true},
+   "g2": {"classSlug":"cleric","abilityAssignment":[2,5,4,3,1,0],"weaponName":"Greatsword","armorName":null,"shield":false,"twoHanded":true},
+   "x": {"classSlug":"barbarian","abilityAssignment":[2,5,4,3,1,0],"weaponName":"Shortbow","armorName":null,"shield":false,"twoHanded":true},
+   "keys": ["barbarian|045231|Shortbow|-|-|2H|-","barbarian|045231|Shortbow|-|-|2H|-","barbarian|254310|Shortbow|-|-|2H|-"]
+  },
+  {
+   "g": {"classSlug":"monk","abilityAssignment":[2,3,1,4,5,0],"weaponName":"Longbow","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
+   "m": {"classSlug":"monk","abilityAssignment":[2,3,1,4,5,0],"weaponName":"Longbow","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
+   "m2": {"classSlug":"ranger","abilityAssignment":[2,3,1,4,5,0],"weaponName":"Longbow","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
+   "g2": {"classSlug":"ranger","abilityAssignment":[4,2,5,1,0,3],"weaponName":"Greatsword","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
+   "x": {"classSlug":"ranger","abilityAssignment":[2,3,1,4,5,0],"weaponName":"Longbow","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
+   "keys": ["monk|231450|Longbow|Studded Leather Armor|-|2H|-","monk|231450|Longbow|Studded Leather Armor|-|2H|-","ranger|231450|Longbow|Studded Leather Armor|-|2H|-"]
+  },
+  {
+   "g": {"classSlug":"wizard","abilityAssignment":[3,5,0,1,4,2],"weaponName":"Longbow","armorName":null,"shield":false,"twoHanded":true},
+   "m": {"classSlug":"wizard","abilityAssignment":[0,5,3,1,4,2],"weaponName":"Longbow","armorName":null,"shield":false,"twoHanded":true},
+   "m2": {"classSlug":"wizard","abilityAssignment":[0,5,3,1,4,2],"weaponName":"Longbow","armorName":null,"shield":true,"twoHanded":true},
+   "g2": {
+    "classSlug": "fighter",
+    "abilityAssignment": [5,4,1,2,3,0],
+    "weaponName": "Shortsword",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": false,
+    "fightingStyle": "two-weapon"
+   },
+   "x": {
+    "classSlug": "wizard",
+    "abilityAssignment": [5,4,1,2,3,0],
+    "weaponName": "Shortsword",
+    "armorName": null,
+    "shield": false,
+    "twoHanded": true,
+    "fightingStyle": "two-weapon"
+   },
+   "keys": ["wizard|350142","wizard|053142","wizard|541230"]
+  },
+  {
+   "g": {"classSlug":"wizard","abilityAssignment":[0,5,1,3,2,4],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":true},
+   "m": {
+    "classSlug": "wizard",
+    "abilityAssignment": [0,5,1,3,2,4],
+    "weaponName": "Greataxe",
+    "armorName": null,
+    "shield": false,
+    "twoHanded": true,
+    "fightingStyle": "great-weapon"
+   },
+   "m2": {
+    "classSlug": "wizard",
+    "abilityAssignment": [0,5,1,3,2,4],
+    "weaponName": "Longsword",
+    "armorName": null,
+    "shield": false,
+    "twoHanded": true,
+    "fightingStyle": "great-weapon"
+   },
+   "g2": {"classSlug":"ranger","abilityAssignment":[5,3,1,2,4,0],"weaponName":"Greatsword","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
+   "x": {"classSlug":"ranger","abilityAssignment":[0,5,1,3,2,4],"weaponName":"Greataxe","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
+   "keys": ["wizard|051324","wizard|051324","ranger|051324|Greataxe|Studded Leather Armor|-|2H|-"]
+  },
+  {
+   "g": {"classSlug":"ranger","abilityAssignment":[4,1,3,0,2,5],"weaponName":"Longbow","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
+   "m": {"classSlug":"bard","abilityAssignment":[4,1,3,0,2,5],"weaponName":"Longbow","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
+   "m2": {
+    "classSlug": "bard",
+    "abilityAssignment": [4,1,3,0,2,5],
+    "weaponName": "Longbow",
+    "armorName": "Studded Leather Armor",
+    "shield": false,
+    "twoHanded": true,
+    "fightingStyle": "great-weapon"
+   },
+   "g2": {"classSlug":"cleric","abilityAssignment":[2,5,1,3,4,0],"weaponName":"Greatsword","armorName":null,"shield":false,"twoHanded":true},
+   "x": {"classSlug":"ranger","abilityAssignment":[2,5,1,3,4,0],"weaponName":"Greatsword","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
+   "keys": ["ranger|413025|Longbow|Studded Leather Armor|-|2H|-","bard|413025","ranger|251340|Greatsword|Studded Leather Armor|-|2H|-"]
+  },
+  {
+   "g": {"classSlug":"monk","abilityAssignment":[5,1,4,0,3,2],"weaponName":"Handaxe","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
+   "m": {"classSlug":"monk","abilityAssignment":[5,1,4,0,3,2],"weaponName":"Greataxe","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
+   "m2": {
+    "classSlug": "fighter",
+    "abilityAssignment": [5,1,4,0,3,2],
+    "weaponName": "Greataxe",
+    "armorName": "Studded Leather Armor",
+    "shield": false,
+    "twoHanded": true,
+    "fightingStyle": "defense"
+   },
+   "g2": {"classSlug":"warlock","abilityAssignment":[4,0,1,5,2,3],"weaponName":"Greatsword","armorName":null,"shield":false,"twoHanded":true},
+   "x": {"classSlug":"monk","abilityAssignment":[5,1,4,0,3,2],"weaponName":"Greatsword","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
+   "keys": [
+    "monk|514032|Handaxe|Studded Leather Armor|-|1H|-",
+    "monk|514032|Greataxe|Studded Leather Armor|-|2H|-",
+    "monk|514032|Greatsword|Studded Leather Armor|-|2H|-"
+   ]
+  },
+  {
+   "g": {"classSlug":"druid","abilityAssignment":[0,5,1,4,3,2],"weaponName":"Shortbow","armorName":null,"shield":false,"twoHanded":true},
+   "m": {"classSlug":"druid","abilityAssignment":[0,5,1,4,3,2],"weaponName":"Shortbow","armorName":null,"shield":false,"twoHanded":false},
+   "m2": {"classSlug":"druid","abilityAssignment":[0,5,1,4,3,2],"weaponName":"Greatsword","armorName":null,"shield":false,"twoHanded":false},
+   "g2": {"classSlug":"paladin","abilityAssignment":[4,5,0,1,3,2],"weaponName":"Shortbow","armorName":"Chain Mail","shield":false,"twoHanded":true},
+   "x": {"classSlug":"druid","abilityAssignment":[0,5,1,4,3,2],"weaponName":"Shortbow","armorName":null,"shield":false,"twoHanded":true},
+   "keys": ["druid|051432","druid|051432","druid|051432"]
+  },
+  {
+   "g": {"classSlug":"paladin","abilityAssignment":[3,0,4,1,2,5],"weaponName":"Greataxe","armorName":"Chain Mail","shield":false,"twoHanded":true},
+   "m": {"classSlug":"paladin","abilityAssignment":[3,0,4,1,2,5],"weaponName":"Greataxe","armorName":"Chain Mail","shield":false,"twoHanded":true},
+   "m2": {"classSlug":"bard","abilityAssignment":[3,0,4,1,2,5],"weaponName":"Greataxe","armorName":"Chain Mail","shield":false,"twoHanded":true},
+   "g2": {"classSlug":"warlock","abilityAssignment":[0,3,1,4,5,2],"weaponName":"Greatsword","armorName":null,"shield":false,"twoHanded":true},
+   "x": {"classSlug":"warlock","abilityAssignment":[3,0,4,1,2,5],"weaponName":"Greatsword","armorName":null,"shield":false,"twoHanded":true},
+   "keys": ["paladin|304125|Greataxe|Chain Mail|-|2H|-","paladin|304125|Greataxe|Chain Mail|-|2H|-","warlock|304125"]
+  },
+  {
+   "g": {"classSlug":"wizard","abilityAssignment":[1,4,0,3,5,2],"weaponName":"Shortbow","armorName":null,"shield":false,"twoHanded":true},
+   "m": {"classSlug":"wizard","abilityAssignment":[1,4,0,3,5,2],"weaponName":"Shortbow","armorName":null,"shield":false,"twoHanded":false},
+   "m2": {"classSlug":"wizard","abilityAssignment":[1,4,0,3,5,2],"weaponName":"Shortbow","armorName":null,"shield":false,"twoHanded":false},
+   "g2": {"classSlug":"barbarian","abilityAssignment":[0,5,3,2,4,1],"weaponName":"Greatsword","armorName":null,"shield":false,"twoHanded":true},
+   "x": {"classSlug":"barbarian","abilityAssignment":[1,4,0,3,5,2],"weaponName":"Greatsword","armorName":null,"shield":false,"twoHanded":true},
+   "keys": ["wizard|140352","wizard|140352","barbarian|140352|Greatsword|-|-|2H|-"]
+  },
+  {
+   "g": {"classSlug":"monk","abilityAssignment":[3,2,4,0,5,1],"weaponName":"Shortsword","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
+   "m": {"classSlug":"monk","abilityAssignment":[3,2,4,0,5,1],"weaponName":"Shortsword","armorName":"Studded Leather Armor","shield":true,"twoHanded":false},
+   "m2": {"classSlug":"monk","abilityAssignment":[0,2,4,3,5,1],"weaponName":"Shortsword","armorName":"Studded Leather Armor","shield":true,"twoHanded":false},
+   "g2": {"classSlug":"monk","abilityAssignment":[4,2,1,0,5,3],"weaponName":"Shortbow","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
+   "x": {"classSlug":"monk","abilityAssignment":[4,2,1,0,5,3],"weaponName":"Shortbow","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
+   "keys": [
+    "monk|324051|Shortsword|Studded Leather Armor|-|1H|-",
+    "monk|324051|Shortsword|Studded Leather Armor|S|1H|-",
+    "monk|421053|Shortbow|Studded Leather Armor|-|2H|-"
+   ]
+  },
+  {
+   "g": {"classSlug":"warlock","abilityAssignment":[2,1,4,0,5,3],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
+   "m": {"classSlug":"warlock","abilityAssignment":[2,1,4,5,0,3],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
+   "m2": {"classSlug":"warlock","abilityAssignment":[2,1,4,5,0,3],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":true},
+   "g2": {"classSlug":"monk","abilityAssignment":[0,3,4,1,2,5],"weaponName":"Handaxe","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
+   "x": {"classSlug":"monk","abilityAssignment":[2,1,4,0,5,3],"weaponName":"Shortsword","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
+   "keys": ["warlock|214053","warlock|214503","monk|214053|Shortsword|Studded Leather Armor|-|1H|-"]
+  },
+  {
+   "g": {"classSlug":"monk","abilityAssignment":[0,1,2,4,5,3],"weaponName":"Handaxe","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
+   "m": {"classSlug":"monk","abilityAssignment":[0,1,2,4,5,3],"weaponName":"Shortbow","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
+   "m2": {"classSlug":"monk","abilityAssignment":[0,1,3,4,5,2],"weaponName":"Shortbow","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
+   "g2": {"classSlug":"monk","abilityAssignment":[4,3,2,1,0,5],"weaponName":"Handaxe","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
+   "x": {"classSlug":"monk","abilityAssignment":[4,3,2,1,0,5],"weaponName":"Handaxe","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
+   "keys": ["monk|012453|Handaxe|Studded Leather Armor|-|1H|-","monk|012453|Shortbow|Studded Leather Armor|-|2H|-","monk|432105|Handaxe|Studded Leather Armor|-|1H|-"]
+  },
+  {
+   "g": {"classSlug":"paladin","abilityAssignment":[5,0,1,2,4,3],"weaponName":"Shortsword","armorName":"Chain Mail","shield":false,"twoHanded":false},
+   "m": {"classSlug":"druid","abilityAssignment":[5,0,1,2,4,3],"weaponName":"Shortsword","armorName":"Chain Mail","shield":false,"twoHanded":false},
+   "m2": {"classSlug":"druid","abilityAssignment":[5,0,1,2,4,3],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+   "g2": {"classSlug":"cleric","abilityAssignment":[4,1,3,5,2,0],"weaponName":"Longbow","armorName":null,"shield":false,"twoHanded":true},
+   "x": {"classSlug":"cleric","abilityAssignment":[5,0,1,2,4,3],"weaponName":"Longbow","armorName":"Chain Mail","shield":false,"twoHanded":false},
+   "keys": ["paladin|501243|Shortsword|Chain Mail|-|1H|-","druid|501243","cleric|501243"]
+  },
+  {
+   "g": {"classSlug":"warlock","abilityAssignment":[2,0,4,5,1,3],"weaponName":"Greatsword","armorName":null,"shield":false,"twoHanded":true},
+   "m": {"classSlug":"warlock","abilityAssignment":[2,0,4,5,1,3],"weaponName":"Greatsword","armorName":null,"shield":true,"twoHanded":true},
+   "m2": {"classSlug":"warlock","abilityAssignment":[2,0,4,5,1,3],"weaponName":"Greatsword","armorName":null,"shield":false,"twoHanded":true},
+   "g2": {"classSlug":"cleric","abilityAssignment":[5,3,4,1,2,0],"weaponName":"Greatsword","armorName":null,"shield":false,"twoHanded":true},
+   "x": {"classSlug":"cleric","abilityAssignment":[5,3,4,1,2,0],"weaponName":"Greatsword","armorName":null,"shield":false,"twoHanded":true},
+   "keys": ["warlock|204513","warlock|204513","cleric|534120"]
+  },
+  {
+   "g": {"classSlug":"wizard","abilityAssignment":[4,5,2,1,3,0],"weaponName":"Handaxe","armorName":null,"shield":false,"twoHanded":false},
+   "m": {"classSlug":"wizard","abilityAssignment":[4,5,2,3,1,0],"weaponName":"Handaxe","armorName":null,"shield":false,"twoHanded":false},
+   "m2": {"classSlug":"wizard","abilityAssignment":[4,5,2,3,1,0],"weaponName":"Handaxe","armorName":null,"shield":false,"twoHanded":false},
+   "g2": {"classSlug":"druid","abilityAssignment":[0,3,2,1,4,5],"weaponName":"Longsword","armorName":null,"shield":false,"twoHanded":false},
+   "x": {"classSlug":"wizard","abilityAssignment":[0,3,2,1,4,5],"weaponName":"Longsword","armorName":null,"shield":false,"twoHanded":false},
+   "keys": ["wizard|452130","wizard|452310","wizard|032145"]
+  },
+  {
+   "g": {"classSlug":"rogue","abilityAssignment":[0,2,5,4,3,1],"weaponName":"Handaxe","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
+   "m": {"classSlug":"rogue","abilityAssignment":[0,2,5,4,3,1],"weaponName":"Handaxe","armorName":"Studded Leather Armor","shield":true,"twoHanded":false},
+   "m2": {"classSlug":"druid","abilityAssignment":[0,2,5,4,3,1],"weaponName":"Handaxe","armorName":"Studded Leather Armor","shield":true,"twoHanded":false},
+   "g2": {"classSlug":"rogue","abilityAssignment":[3,2,0,5,1,4],"weaponName":"Longsword","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
+   "x": {"classSlug":"rogue","abilityAssignment":[3,2,0,5,1,4],"weaponName":"Longsword","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
+   "keys": [
+    "rogue|025431|Handaxe|Studded Leather Armor|-|1H|-",
+    "rogue|025431|Handaxe|Studded Leather Armor|S|1H|-",
+    "rogue|320514|Longsword|Studded Leather Armor|-|1H|-"
+   ]
+  },
+  {
+   "g": {"classSlug":"barbarian","abilityAssignment":[3,4,2,5,0,1],"weaponName":"Longbow","armorName":null,"shield":false,"twoHanded":true},
+   "m": {"classSlug":"barbarian","abilityAssignment":[3,4,2,5,0,1],"weaponName":"Greatsword","armorName":null,"shield":false,"twoHanded":true},
+   "m2": {"classSlug":"barbarian","abilityAssignment":[2,4,3,5,0,1],"weaponName":"Greatsword","armorName":null,"shield":false,"twoHanded":true},
+   "g2": {"classSlug":"sorcerer","abilityAssignment":[1,4,2,5,0,3],"weaponName":"Handaxe","armorName":null,"shield":false,"twoHanded":false},
+   "x": {"classSlug":"sorcerer","abilityAssignment":[1,4,2,5,0,3],"weaponName":"Longbow","armorName":null,"shield":false,"twoHanded":true},
+   "keys": ["barbarian|342501|Longbow|-|-|2H|-","barbarian|342501|Greatsword|-|-|2H|-","sorcerer|142503"]
+  },
+  {
+   "g": {"classSlug":"wizard","abilityAssignment":[1,4,3,2,0,5],"weaponName":"Rapier","armorName":null,"shield":false,"twoHanded":false},
+   "m": {
+    "classSlug": "wizard",
+    "abilityAssignment": [1,4,3,2,0,5],
+    "weaponName": "Rapier",
+    "armorName": null,
+    "shield": false,
+    "twoHanded": false,
+    "fightingStyle": "great-weapon"
+   },
+   "m2": {
+    "classSlug": "wizard",
+    "abilityAssignment": [1,4,3,2,0,5],
+    "weaponName": "Rapier",
+    "armorName": null,
+    "shield": true,
+    "twoHanded": false,
+    "fightingStyle": "great-weapon"
+   },
+   "g2": {"classSlug":"paladin","abilityAssignment":[2,0,4,1,5,3],"weaponName":"Longsword","armorName":"Chain Mail","shield":false,"twoHanded":false},
+   "x": {"classSlug":"paladin","abilityAssignment":[2,0,4,1,5,3],"weaponName":"Rapier","armorName":"Chain Mail","shield":false,"twoHanded":false},
+   "keys": ["wizard|143205","wizard|143205","paladin|204153|Rapier|Chain Mail|-|1H|-"]
+  },
+  {
+   "g": {"classSlug":"sorcerer","abilityAssignment":[0,3,1,2,4,5],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":true},
+   "m": {"classSlug":"sorcerer","abilityAssignment":[0,3,1,2,4,5],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":true,"fightingStyle":"archery"},
+   "m2": {
+    "classSlug": "sorcerer",
+    "abilityAssignment": [0,3,1,2,4,5],
+    "weaponName": "Greatsword",
+    "armorName": null,
+    "shield": false,
+    "twoHanded": true,
+    "fightingStyle": "archery"
+   },
+   "g2": {"classSlug":"druid","abilityAssignment":[3,2,0,5,1,4],"weaponName":"Shortbow","armorName":null,"shield":false,"twoHanded":true},
+   "x": {"classSlug":"sorcerer","abilityAssignment":[3,2,0,5,1,4],"weaponName":"Shortbow","armorName":null,"shield":false,"twoHanded":true},
+   "keys": ["sorcerer|031245","sorcerer|031245","sorcerer|320514"]
+  },
+  {
+   "g": {"classSlug":"druid","abilityAssignment":[0,4,2,1,5,3],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":true},
+   "m": {"classSlug":"druid","abilityAssignment":[0,4,2,1,5,3],"weaponName":"Greataxe","armorName":null,"shield":true,"twoHanded":true},
+   "m2": {"classSlug":"druid","abilityAssignment":[0,4,2,1,5,3],"weaponName":"Longbow","armorName":null,"shield":true,"twoHanded":true},
+   "g2": {"classSlug":"ranger","abilityAssignment":[1,0,3,4,2,5],"weaponName":"Handaxe","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
+   "x": {"classSlug":"ranger","abilityAssignment":[0,4,2,1,5,3],"weaponName":"Greataxe","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
+   "keys": ["druid|042153","druid|042153","ranger|042153|Greataxe|Studded Leather Armor|-|2H|-"]
+  },
+  {
+   "g": {"classSlug":"wizard","abilityAssignment":[2,5,1,4,3,0],"weaponName":"Longbow","armorName":null,"shield":false,"twoHanded":true},
+   "m": {"classSlug":"wizard","abilityAssignment":[2,5,1,4,3,0],"weaponName":"Longbow","armorName":null,"shield":false,"twoHanded":true,"fightingStyle":"defense"},
+   "m2": {"classSlug":"wizard","abilityAssignment":[2,5,1,4,3,0],"weaponName":"Longbow","armorName":null,"shield":false,"twoHanded":false,"fightingStyle":"defense"},
+   "g2": {"classSlug":"barbarian","abilityAssignment":[2,4,5,3,1,0],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":true},
+   "x": {"classSlug":"wizard","abilityAssignment":[2,4,5,3,1,0],"weaponName":"Longbow","armorName":null,"shield":false,"twoHanded":true},
+   "keys": ["wizard|251430","wizard|251430","wizard|245310"]
+  },
+  {
+   "g": {"classSlug":"druid","abilityAssignment":[2,0,4,3,1,5],"weaponName":"Shortbow","armorName":null,"shield":false,"twoHanded":true},
+   "m": {"classSlug":"cleric","abilityAssignment":[2,0,4,3,1,5],"weaponName":"Shortbow","armorName":null,"shield":false,"twoHanded":true},
+   "m2": {"classSlug":"cleric","abilityAssignment":[2,0,4,3,1,5],"weaponName":"Shortbow","armorName":null,"shield":false,"twoHanded":false},
+   "g2": {
+    "classSlug": "fighter",
+    "abilityAssignment": [5,4,1,3,2,0],
+    "weaponName": "Greatsword",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": true,
+    "fightingStyle": "great-weapon"
+   },
+   "x": {
+    "classSlug": "fighter",
+    "abilityAssignment": [2,0,4,3,1,5],
+    "weaponName": "Shortbow",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": true,
+    "fightingStyle": "defense"
+   },
+   "keys": ["druid|204315","cleric|204315","fighter|204315|Shortbow|Chain Mail|-|2H|defense"]
+  },
+  {
+   "g": {"classSlug":"wizard","abilityAssignment":[1,2,3,4,0,5],"weaponName":"Handaxe","armorName":null,"shield":false,"twoHanded":false},
+   "m": {"classSlug":"wizard","abilityAssignment":[1,2,3,4,0,5],"weaponName":"Handaxe","armorName":null,"shield":false,"twoHanded":true},
+   "m2": {"classSlug":"wizard","abilityAssignment":[1,2,3,4,0,5],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":true},
+   "g2": {"classSlug":"paladin","abilityAssignment":[1,5,4,0,3,2],"weaponName":"Longbow","armorName":"Chain Mail","shield":false,"twoHanded":true},
+   "x": {"classSlug":"wizard","abilityAssignment":[1,5,4,0,3,2],"weaponName":"Handaxe","armorName":"Chain Mail","shield":false,"twoHanded":false},
+   "keys": ["wizard|123405","wizard|123405","wizard|154032"]
+  },
+  {
+   "g": {
+    "classSlug": "fighter",
+    "abilityAssignment": [3,2,5,1,4,0],
+    "weaponName": "Longbow",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": true,
+    "fightingStyle": "great-weapon"
+   },
+   "m": {
+    "classSlug": "fighter",
+    "abilityAssignment": [3,2,5,1,4,0],
+    "weaponName": "Longbow",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": true,
+    "fightingStyle": "great-weapon"
+   },
+   "m2": {
+    "classSlug": "fighter",
+    "abilityAssignment": [3,2,5,1,4,0],
+    "weaponName": "Longbow",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": true,
+    "fightingStyle": "archery"
+   },
+   "g2": {"classSlug":"paladin","abilityAssignment":[3,2,4,5,0,1],"weaponName":"Shortbow","armorName":"Chain Mail","shield":false,"twoHanded":true},
+   "x": {
+    "classSlug": "fighter",
+    "abilityAssignment": [3,2,4,5,0,1],
+    "weaponName": "Longbow",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": true,
+    "fightingStyle": "defense"
+   },
+   "keys": [
+    "fighter|325140|Longbow|Chain Mail|-|2H|great-weapon",
+    "fighter|325140|Longbow|Chain Mail|-|2H|great-weapon",
+    "fighter|324501|Longbow|Chain Mail|-|2H|defense"
+   ]
+  },
+  {
+   "g": {"classSlug":"ranger","abilityAssignment":[0,2,5,1,4,3],"weaponName":"Greataxe","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
+   "m": {"classSlug":"ranger","abilityAssignment":[0,2,5,1,4,3],"weaponName":"Greataxe","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
+   "m2": {"classSlug":"ranger","abilityAssignment":[0,2,5,1,4,3],"weaponName":"Greataxe","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
+   "g2": {"classSlug":"cleric","abilityAssignment":[1,3,2,0,4,5],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
+   "x": {"classSlug":"ranger","abilityAssignment":[1,3,2,0,4,5],"weaponName":"Greataxe","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
+   "keys": [
+    "ranger|025143|Greataxe|Studded Leather Armor|-|2H|-",
+    "ranger|025143|Greataxe|Studded Leather Armor|-|2H|-",
+    "ranger|132045|Greataxe|Studded Leather Armor|-|2H|-"
+   ]
+  },
+  {
+   "g": {"classSlug":"rogue","abilityAssignment":[3,2,4,1,0,5],"weaponName":"Handaxe","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
+   "m": {"classSlug":"bard","abilityAssignment":[3,2,4,1,0,5],"weaponName":"Handaxe","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
+   "m2": {"classSlug":"bard","abilityAssignment":[3,2,4,1,0,5],"weaponName":"Handaxe","armorName":"Studded Leather Armor","shield":true,"twoHanded":false},
+   "g2": {"classSlug":"monk","abilityAssignment":[2,1,3,0,4,5],"weaponName":"Shortbow","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
+   "x": {"classSlug":"rogue","abilityAssignment":[3,2,4,1,0,5],"weaponName":"Handaxe","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
+   "keys": ["rogue|324105|Handaxe|Studded Leather Armor|-|1H|-","bard|324105","rogue|324105|Handaxe|Studded Leather Armor|-|1H|-"]
+  },
+  {
+   "g": {"classSlug":"monk","abilityAssignment":[5,0,2,1,4,3],"weaponName":"Shortbow","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
+   "m": {"classSlug":"monk","abilityAssignment":[5,0,2,1,4,3],"weaponName":"Shortbow","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
+   "m2": {"classSlug":"monk","abilityAssignment":[5,0,2,1,4,3],"weaponName":"Shortbow","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
+   "g2": {
+    "classSlug": "fighter",
+    "abilityAssignment": [2,0,1,3,4,5],
+    "weaponName": "Rapier",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": false,
+    "fightingStyle": "great-weapon"
+   },
+   "x": {"classSlug":"monk","abilityAssignment":[5,0,2,1,4,3],"weaponName":"Shortbow","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
+   "keys": ["monk|502143|Shortbow|Studded Leather Armor|-|2H|-","monk|502143|Shortbow|Studded Leather Armor|-|2H|-","monk|502143|Shortbow|Studded Leather Armor|-|2H|-"]
+  },
+  {
+   "g": {
+    "classSlug": "fighter",
+    "abilityAssignment": [1,2,5,3,0,4],
+    "weaponName": "Longsword",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": false,
+    "fightingStyle": "two-weapon"
+   },
+   "m": {
+    "classSlug": "warlock",
+    "abilityAssignment": [1,2,5,3,0,4],
+    "weaponName": "Longsword",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": false,
+    "fightingStyle": "two-weapon"
+   },
+   "m2": {
+    "classSlug": "warlock",
+    "abilityAssignment": [1,2,5,3,0,4],
+    "weaponName": "Longsword",
+    "armorName": "Chain Mail",
+    "shield": true,
+    "twoHanded": false,
+    "fightingStyle": "two-weapon"
+   },
+   "g2": {"classSlug":"monk","abilityAssignment":[2,0,5,3,4,1],"weaponName":"Longbow","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
+   "x": {
+    "classSlug": "fighter",
+    "abilityAssignment": [1,2,5,3,0,4],
+    "weaponName": "Longsword",
+    "armorName": "Studded Leather Armor",
+    "shield": false,
+    "twoHanded": true,
+    "fightingStyle": "two-weapon"
+   },
+   "keys": ["fighter|125304|Longsword|Chain Mail|-|1H|two-weapon","warlock|125304","fighter|125304|Longsword|Studded Leather Armor|-|2H|two-weapon"]
+  },
+  {
+   "g": {
+    "classSlug": "fighter",
+    "abilityAssignment": [3,1,2,4,0,5],
+    "weaponName": "Longbow",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": true,
+    "fightingStyle": "great-weapon"
+   },
+   "m": {
+    "classSlug": "fighter",
+    "abilityAssignment": [3,1,2,4,0,5],
+    "weaponName": "Rapier",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": false,
+    "fightingStyle": "great-weapon"
+   },
+   "m2": {
+    "classSlug": "fighter",
+    "abilityAssignment": [3,1,2,4,0,5],
+    "weaponName": "Rapier",
+    "armorName": "Chain Mail",
+    "shield": true,
+    "twoHanded": false,
+    "fightingStyle": "great-weapon"
+   },
+   "g2": {"classSlug":"cleric","abilityAssignment":[2,5,1,0,3,4],"weaponName":"Longsword","armorName":null,"shield":false,"twoHanded":false},
+   "x": {
+    "classSlug": "fighter",
+    "abilityAssignment": [2,5,1,0,3,4],
+    "weaponName": "Longsword",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": false,
+    "fightingStyle": "defense"
+   },
+   "keys": [
+    "fighter|312405|Longbow|Chain Mail|-|2H|great-weapon",
+    "fighter|312405|Rapier|Chain Mail|-|1H|great-weapon",
+    "fighter|251034|Longsword|Chain Mail|-|1H|defense"
+   ]
+  },
+  {
+   "g": {
+    "classSlug": "fighter",
+    "abilityAssignment": [4,1,0,5,3,2],
+    "weaponName": "Rapier",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": false,
+    "fightingStyle": "great-weapon"
+   },
+   "m": {
+    "classSlug": "fighter",
+    "abilityAssignment": [4,1,0,5,3,2],
+    "weaponName": "Longbow",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": true,
+    "fightingStyle": "great-weapon"
+   },
+   "m2": {
+    "classSlug": "fighter",
+    "abilityAssignment": [4,2,0,5,3,1],
+    "weaponName": "Longbow",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": true,
+    "fightingStyle": "great-weapon"
+   },
+   "g2": {"classSlug":"monk","abilityAssignment":[0,4,3,1,5,2],"weaponName":"Longsword","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
+   "x": {"classSlug":"monk","abilityAssignment":[4,1,0,5,3,2],"weaponName":"Rapier","armorName":"Chain Mail","shield":false,"twoHanded":false},
+   "keys": ["fighter|410532|Rapier|Chain Mail|-|1H|great-weapon","fighter|410532|Longbow|Chain Mail|-|2H|great-weapon","monk|410532|Rapier|Chain Mail|-|1H|-"]
+  },
+  {
+   "g": {
+    "classSlug": "fighter",
+    "abilityAssignment": [1,4,5,2,3,0],
+    "weaponName": "Handaxe",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": false,
+    "fightingStyle": "defense"
+   },
+   "m": {
+    "classSlug": "warlock",
+    "abilityAssignment": [1,4,5,2,3,0],
+    "weaponName": "Handaxe",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": false,
+    "fightingStyle": "defense"
+   },
+   "m2": {
+    "classSlug": "warlock",
+    "abilityAssignment": [1,4,5,2,3,0],
+    "weaponName": "Handaxe",
+    "armorName": "Chain Mail",
+    "shield": true,
+    "twoHanded": false,
+    "fightingStyle": "defense"
+   },
+   "g2": {"classSlug":"bard","abilityAssignment":[1,0,4,5,3,2],"weaponName":"Longsword","armorName":null,"shield":false,"twoHanded":false},
+   "x": {
+    "classSlug": "fighter",
+    "abilityAssignment": [1,0,4,5,3,2],
+    "weaponName": "Longsword",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": false,
+    "fightingStyle": "defense"
+   },
+   "keys": ["fighter|145230|Handaxe|Chain Mail|-|1H|defense","warlock|145230","fighter|104532|Longsword|Chain Mail|-|1H|defense"]
+  },
+  {
+   "g": {"classSlug":"cleric","abilityAssignment":[1,0,3,4,2,5],"weaponName":"Longbow","armorName":null,"shield":false,"twoHanded":true},
+   "m": {"classSlug":"cleric","abilityAssignment":[1,0,3,4,2,5],"weaponName":"Rapier","armorName":null,"shield":false,"twoHanded":true},
+   "m2": {"classSlug":"cleric","abilityAssignment":[1,0,3,4,2,5],"weaponName":"Longbow","armorName":null,"shield":false,"twoHanded":true},
+   "g2": {"classSlug":"druid","abilityAssignment":[0,2,5,3,1,4],"weaponName":"Greatsword","armorName":null,"shield":false,"twoHanded":true},
+   "x": {"classSlug":"druid","abilityAssignment":[1,0,3,4,2,5],"weaponName":"Greatsword","armorName":null,"shield":false,"twoHanded":true},
+   "keys": ["cleric|103425","cleric|103425","druid|103425"]
+  },
+  {
+   "g": {
+    "classSlug": "fighter",
+    "abilityAssignment": [0,4,5,2,1,3],
+    "weaponName": "Shortsword",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": false,
+    "fightingStyle": "archery"
+   },
+   "m": {
+    "classSlug": "wizard",
+    "abilityAssignment": [0,4,5,2,1,3],
+    "weaponName": "Shortsword",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": false,
+    "fightingStyle": "archery"
+   },
+   "m2": {
+    "classSlug": "wizard",
+    "abilityAssignment": [0,4,5,2,1,3],
+    "weaponName": "Shortsword",
+    "armorName": "Chain Mail",
+    "shield": true,
+    "twoHanded": false,
+    "fightingStyle": "archery"
+   },
+   "g2": {"classSlug":"wizard","abilityAssignment":[3,5,2,4,0,1],"weaponName":"Longbow","armorName":null,"shield":false,"twoHanded":true},
+   "x": {"classSlug":"wizard","abilityAssignment":[3,5,2,4,0,1],"weaponName":"Longbow","armorName":null,"shield":false,"twoHanded":true},
+   "keys": ["fighter|045213|Shortsword|Chain Mail|-|1H|archery","wizard|045213","wizard|352401"]
+  },
+  {
+   "g": {"classSlug":"wizard","abilityAssignment":[3,5,4,2,1,0],"weaponName":"Rapier","armorName":null,"shield":false,"twoHanded":false},
+   "m": {"classSlug":"warlock","abilityAssignment":[3,5,4,2,1,0],"weaponName":"Rapier","armorName":null,"shield":false,"twoHanded":false},
+   "m2": {"classSlug":"warlock","abilityAssignment":[3,5,4,2,1,0],"weaponName":"Rapier","armorName":null,"shield":true,"twoHanded":false},
+   "g2": {"classSlug":"paladin","abilityAssignment":[3,2,5,0,1,4],"weaponName":"Handaxe","armorName":"Chain Mail","shield":false,"twoHanded":false},
+   "x": {"classSlug":"paladin","abilityAssignment":[3,5,4,2,1,0],"weaponName":"Rapier","armorName":"Chain Mail","shield":false,"twoHanded":false},
+   "keys": ["wizard|354210","warlock|354210","paladin|354210|Rapier|Chain Mail|-|1H|-"]
+  },
+  {
+   "g": {"classSlug":"bard","abilityAssignment":[3,4,2,1,0,5],"weaponName":"Greatsword","armorName":null,"shield":false,"twoHanded":true},
+   "m": {"classSlug":"bard","abilityAssignment":[3,4,2,1,0,5],"weaponName":"Longsword","armorName":null,"shield":false,"twoHanded":true},
+   "m2": {
+    "classSlug": "bard",
+    "abilityAssignment": [3,4,2,1,0,5],
+    "weaponName": "Longsword",
+    "armorName": null,
+    "shield": false,
+    "twoHanded": true,
+    "fightingStyle": "great-weapon"
+   },
+   "g2": {"classSlug":"rogue","abilityAssignment":[5,1,4,0,3,2],"weaponName":"Greatsword","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
+   "x": {"classSlug":"bard","abilityAssignment":[3,4,2,1,0,5],"weaponName":"Greatsword","armorName":null,"shield":false,"twoHanded":true},
+   "keys": ["bard|342105","bard|342105","bard|342105"]
+  },
+  {
+   "g": {"classSlug":"wizard","abilityAssignment":[0,2,4,5,3,1],"weaponName":"Longsword","armorName":null,"shield":false,"twoHanded":false},
+   "m": {"classSlug":"wizard","abilityAssignment":[0,2,4,5,3,1],"weaponName":"Longsword","armorName":null,"shield":true,"twoHanded":false},
+   "m2": {"classSlug":"wizard","abilityAssignment":[0,2,4,5,3,1],"weaponName":"Longsword","armorName":null,"shield":false,"twoHanded":false},
+   "g2": {"classSlug":"paladin","abilityAssignment":[4,1,0,2,5,3],"weaponName":"Rapier","armorName":"Chain Mail","shield":false,"twoHanded":false},
+   "x": {"classSlug":"paladin","abilityAssignment":[4,1,0,2,5,3],"weaponName":"Longsword","armorName":"Chain Mail","shield":false,"twoHanded":false},
+   "keys": ["wizard|024531","wizard|024531","paladin|410253|Longsword|Chain Mail|-|1H|-"]
+  },
+  {
+   "g": {"classSlug":"rogue","abilityAssignment":[5,1,3,4,0,2],"weaponName":"Shortbow","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
+   "m": {"classSlug":"rogue","abilityAssignment":[5,1,3,4,0,2],"weaponName":"Shortbow","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
+   "m2": {"classSlug":"barbarian","abilityAssignment":[5,1,3,4,0,2],"weaponName":"Shortbow","armorName":null,"shield":false,"twoHanded":true},
+   "g2": {"classSlug":"sorcerer","abilityAssignment":[5,4,0,1,2,3],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
+   "x": {"classSlug":"sorcerer","abilityAssignment":[5,4,0,1,2,3],"weaponName":"Shortsword","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
+   "keys": ["rogue|513402|Shortbow|Studded Leather Armor|-|2H|-","rogue|513402|Shortbow|Studded Leather Armor|-|2H|-","sorcerer|540123"]
+  },
+  {
+   "g": {"classSlug":"warlock","abilityAssignment":[3,4,2,0,5,1],"weaponName":"Handaxe","armorName":null,"shield":false,"twoHanded":false},
+   "m": {"classSlug":"warlock","abilityAssignment":[3,4,2,0,5,1],"weaponName":"Greatsword","armorName":null,"shield":false,"twoHanded":false},
+   "m2": {"classSlug":"warlock","abilityAssignment":[3,4,2,0,5,1],"weaponName":"Greatsword","armorName":null,"shield":false,"twoHanded":true},
+   "g2": {
+    "classSlug": "fighter",
+    "abilityAssignment": [4,1,2,3,5,0],
+    "weaponName": "Longsword",
+    "armorName": "Chain Mail",
+    "shield": false,
+    "twoHanded": false,
+    "fightingStyle": "great-weapon"
+   },
+   "x": {"classSlug":"warlock","abilityAssignment":[3,4,2,0,5,1],"weaponName":"Longsword","armorName":"Chain Mail","shield":false,"twoHanded":false},
+   "keys": ["warlock|342051","warlock|342051","warlock|342051"]
+  },
+  {
+   "g": {"classSlug":"monk","abilityAssignment":[3,5,2,4,0,1],"weaponName":"Shortsword","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
+   "m": {"classSlug":"monk","abilityAssignment":[3,5,2,4,0,1],"weaponName":"Shortsword","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
+   "m2": {"classSlug":"monk","abilityAssignment":[3,5,2,4,0,1],"weaponName":"Shortsword","armorName":"Studded Leather Armor","shield":true,"twoHanded":false},
+   "g2": {"classSlug":"cleric","abilityAssignment":[4,3,5,0,2,1],"weaponName":"Rapier","armorName":null,"shield":false,"twoHanded":false},
+   "x": {"classSlug":"cleric","abilityAssignment":[3,5,2,4,0,1],"weaponName":"Rapier","armorName":null,"shield":false,"twoHanded":false},
+   "keys": ["monk|352401|Shortsword|Studded Leather Armor|-|1H|-","monk|352401|Shortsword|Studded Leather Armor|-|1H|-","cleric|352401"]
+  }
+ ],
  "builds": [
   {
    "level": 3,
@@ -3840,6 +5370,149 @@
      "hpRetained": {"point":0.14404761904761904,"lo":-0.08741902994495843,"hi":0.3755142680401965,"halfWidth":0.23146664899257746}
     }
    }
+  }
+ ],
+ "sortCases": [
+  {"fronts":[[0,1,3,4,5,8,10],[2,6,7,9,11]],"crowding":[[2.4999999999999996,"inf","inf","inf","inf","inf",2.1666666666666665],["inf","inf","inf","inf","inf"]]},
+  {
+   "fronts": [[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18]],
+   "crowding": [
+    [
+     "inf",
+     0.7766005693057364,
+     "inf",
+     0.5645486563419694,
+     "inf",
+     0.5552775365465334,
+     "inf",
+     0.7460474260626235,
+     0.8187285907270709,
+     0.545462440295267,
+     0.8198774545279105,
+     "inf",
+     0.7659508129492931,
+     0.740058860423602,
+     0.7740392965696916,
+     "inf",
+     0.8275667004390408,
+     "inf",
+     "inf"
+    ]
+   ]
+  },
+  {
+   "fronts": [[0,2,3,4,5,10,11,13,16,17,22,25],[1,6,19,7,20],[15,21,12,8,14,23,24],[18,9]],
+   "crowding": [
+    ["inf",2.8333333333333335,"inf",0.6666666666666666,"inf","inf","inf",0.3333333333333333,"inf","inf","inf","inf"],
+    ["inf",3.1666666666666665,"inf","inf","inf"],
+    ["inf","inf","inf",1.3333333333333333,"inf","inf","inf"],
+    ["inf","inf"]
+   ]
+  },
+  {
+   "fronts": [[0,1,2,3,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,22,23,24,26,27,28,29,31,32],[5,21,30,4,25]],
+   "crowding": [
+    [
+     0.23283096926713948,
+     0.8025413711583925,
+     "inf",
+     0.40499408983451535,
+     "inf",
+     0.4416075650118203,
+     0.4675531914893617,
+     "inf",
+     0.634663120567376,
+     "inf",
+     0.4004432624113475,
+     0.27771867612293144,
+     0.44066193853427893,
+     "inf",
+     "inf",
+     0.33421985815602834,
+     0.3578309692671395,
+     0.4189420803782506,
+     "inf",
+     0.33554964539007087,
+     0.5490543735224587,
+     0.4041075650118203,
+     "inf",
+     0.5077127659574469,
+     "inf",
+     "inf",
+     0.638209219858156,
+     "inf"
+    ],
+    ["inf","inf","inf","inf","inf"]
+   ]
+  },
+  {
+   "fronts": [[1,3,4,5,8,9,10,12,13,20,21,22,31,33,34,37],[35,36,11,38,15,14,16,0,6,29,39,27,28,17,23],[32,18,24,30,25,2,19],[26,7]],
+   "crowding": [
+    [
+     "inf",
+     1.3333333333333333,
+     1.6666666666666665,
+     "inf",
+     0.6666666666666666,
+     0.3333333333333333,
+     0.3333333333333333,
+     "inf",
+     "inf",
+     0.3333333333333333,
+     1.3333333333333333,
+     "inf",
+     "inf",
+     "inf",
+     "inf",
+     "inf"
+    ],
+    ["inf","inf","inf","inf",0.3333333333333333,0.0,"inf",0.3333333333333333,0.0,1.0,"inf","inf",1.3333333333333333,"inf",1.9999999999999998],
+    ["inf","inf","inf","inf","inf","inf","inf"],
+    ["inf","inf"]
+   ]
+  },
+  {
+   "fronts": [[0,1,2,3,4,5,6,8,9,11,12,13,14,15,16,18,19,21,22,23,25,26,28,29,33,34,35,36,37,39,40,41,42,43,45],[20,17,31,44,38,46,10,27,7,24,30,32]],
+   "crowding": [
+    [
+     0.31772084720412985,
+     0.2955758189800743,
+     0.29100207458870075,
+     0.31227867033338164,
+     "inf",
+     0.38068220195879776,
+     0.478303661890288,
+     0.41526511313745357,
+     "inf",
+     "inf",
+     0.4455348096685483,
+     0.4614464225406475,
+     0.2740676412408935,
+     "inf",
+     0.4586095431080234,
+     0.18903845226033675,
+     0.12513147102812755,
+     0.3362377575143533,
+     "inf",
+     0.3133014908090896,
+     0.17036715395378008,
+     "inf",
+     "inf",
+     0.25097698653929656,
+     "inf",
+     0.4809089593284122,
+     0.4161335456168283,
+     0.39738505331210494,
+     "inf",
+     0.3816278284363391,
+     0.23427413518598927,
+     "inf",
+     0.46665701741689586,
+     0.44466637718917357,
+     "inf"
+    ],
+    ["inf","inf","inf","inf","inf","inf","inf","inf",1.066121157175266,0.5739855721269365,"inf",1.2902797790433915]
+   ]
   }
  ],
  "runs": [

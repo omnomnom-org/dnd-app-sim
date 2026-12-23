@@ -1,13 +1,11 @@
-// Runs the ORIGINAL TypeScript optimizer and writes two files to sim-domain/src/test/resources/reference/:
-//   opt-expected.json  what its pure functions give: 90 chained genome operator steps, and the NSGA-II sort and crowding
-//                      cores on tied synthetic points. OptimizerParityTest reproduces them in Java and must agree
-//                      draw for draw.
-//   opt-input.json     the inputs of OptimizerGoldenTest: genomes drawn by the TypeScript randomGenome, the NSGA-II run
-//                      specs, and the vectors to normalize against the anchor. What the optimizer makes of them is
-//                      compared with the Java engine's own golden file, not with TypeScript.
+// Writes sim-domain/src/test/resources/reference/opt-input.json, the inputs of OptimizerGoldenTest, with the ORIGINAL
+// TypeScript optimizer: the classes each chain of genome operators is limited to, genomes drawn by the TypeScript
+// randomGenome, synthetic points with ties for the NSGA-II sort, the NSGA-II run specs, and the vectors to normalize
+// against the anchor. What this engine's optimizer makes of them is compared with its own golden file
+// (golden/opt.json), not with TypeScript.
 //
-// It used to write the TypeScript results for those inputs as well (the solo evaluator, the NSGA-II runs and their
-// reports, the adventuring day, the anchor). The golden file golden/opt.json replaced them; they are no longer written.
+// It used to write the TypeScript results for these inputs as well. The golden file replaced them when the comparison
+// with the TypeScript engine was retired; they are no longer written.
 //
 //   DND_APP_DIR=/path/to/dnd-app node --experimental-transform-types --import ./tools/reference/register-ts.mjs \
 //     tools/reference/gen-opt.mts
@@ -23,7 +21,6 @@ const { Random } = await load('rng/rng.ts');
 const { buildSeedDatabase } = await load('content/load-db.ts');
 const { loadMartialCatalog } = await load('opt/catalog.ts');
 const genomeMod = await load('opt/genome.ts');
-const nsga = await load('opt/nsga2.ts');
 const anchor = await load('opt/anchor.ts');
 
 const root = resolve(import.meta.dirname, '../../sim-domain/src/test/resources/reference');
@@ -33,23 +30,11 @@ const catalogFor = (level: number) => {
   if (!catalogs.has(level)) catalogs.set(level, loadMartialCatalog(db, level));
   return catalogs.get(level);
 };
-const inf = (x: number) => (x === Infinity ? 'inf' : x);
 const genomeJson = (g: any) => ({ ...g }); // undefined fields are dropped by JSON.stringify
 
-// ---- genome operators: chained so each step feeds the next ----------------------------------------------------
-const cat3 = catalogFor(3);
-const opsRandom = new Random(20261010);
-const operators: any[] = [];
+// ---- input: the classes each of the 90 operator chains is limited to (every third chain a subset) -----------------
 const subset = ['fighter', 'wizard', 'monk'];
-for (let i = 0; i < 90; i++) {
-  const classes = i % 3 === 2 ? subset : undefined;
-  const g = genomeMod.randomGenome(cat3, opsRandom, `r:${i}`, classes);
-  const m = genomeMod.mutate(g, cat3, opsRandom, `m:${i}`, classes);
-  const m2 = genomeMod.mutate(m, cat3, opsRandom, `m2:${i}`, classes);
-  const g2 = genomeMod.randomGenome(cat3, opsRandom, `r2:${i}`);
-  const x = genomeMod.crossover(g, g2, cat3, opsRandom, `x:${i}`);
-  operators.push({ classes: classes ?? null, g: genomeJson(g), m: genomeJson(m), m2: genomeJson(m2), g2: genomeJson(g2), x: genomeJson(x), keys: [g, m, x].map(genomeMod.genomeKey) });
-}
+const operators = Array.from({ length: 90 }, (_, i) => ({ classes: i % 3 === 2 ? subset : null }));
 
 // ---- input: a genome of every class at every checkpoint ----------------------------------------------------------
 const builds: any[] = [];
@@ -64,15 +49,14 @@ for (const level of [3, 5, 11, 17]) {
   }
 }
 
-// ---- pure NSGA-II cores on synthetic points (with ties) ----------------------------------------------------------
+// ---- input: synthetic points with ties, for the NSGA-II sort and crowding cores ----------------------------------
 const sortRandom = new Random(20261012);
 const sortCases: any[] = [];
 for (let c = 0; c < 6; c++) {
   const rng = sortRandom.stream(`pts:${c}`);
   const n = 12 + c * 7;
   const points = Array.from({ length: n }, () => Array.from({ length: 6 }, () => Math.floor(rng() * (c % 2 === 0 ? 4 : 50))));
-  const fronts = nsga.fastNonDominatedSort(points);
-  sortCases.push({ points, fronts, crowding: fronts.map((f: number[]) => nsga.crowdingDistances(points, f).map(inf)) });
+  sortCases.push({ points });
 }
 
 // ---- input: the NSGA-II runs ------------------------------------------------------------------------------------
@@ -103,7 +87,5 @@ const anchors = [3, 11].map((level) => {
 });
 
 const source = 'Zr0AM/dnd-app@8db9df32179604057009203c9effa5bc91c9dd6f';
-writeFileSync(join(root, 'opt-expected.json'), JSON.stringify({ source, operators, sortCases }) + '\n');
-writeFileSync(join(root, 'opt-input.json'), JSON.stringify({ source, builds, runs, campaignCases, anchors }) + '\n');
-console.log('wrote opt-expected.json:', operators.length, 'operator chains,', sortCases.length, 'sort cases');
-console.log('wrote opt-input.json:', builds.length, 'builds,', runs.length, 'runs,', campaignCases.length, 'campaign cases');
+writeFileSync(join(root, 'opt-input.json'), JSON.stringify({ source, operators, builds, sortCases, runs, campaignCases, anchors }) + '\n');
+console.log('wrote opt-input.json:', operators.length, 'operator chains,', builds.length, 'builds,', sortCases.length, 'sort cases,', runs.length, 'runs,', campaignCases.length, 'campaign cases');

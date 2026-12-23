@@ -87,16 +87,17 @@ fights event for event, evaluators and optimizer runs number for number, compile
 the port faithful. It also meant that no rule could be fixed, because the TypeScript engine has rules that are wrong
 or missing and any fix broke the comparison. The comparisons are therefore split in two.
 
-- **Golden tests** hold everything that plays fights, and the compiled monsters, to this engine's own recorded
-  behaviour. The golden files were first recorded while the engine matched the TypeScript one, and were identical in
-  content to the TypeScript answers they replaced. They were recorded again when the monsters in them became the
-  service's own (below), and are recorded again whenever the engine is meant to behave differently.
-- **Reference tests** still compare with the TypeScript sim what is a pure function and must not drift: the random
-  number generator, the labelled streams, the dice, the genome operators, the NSGA-II sort and crowding cores, and
-  the seed loaders.
+- **Golden tests** hold the fights, the evaluators, the optimizer, the compiled monsters and the seed tables to this
+  engine's own recorded behaviour. The golden files were first recorded while the engine matched the TypeScript one,
+  and were identical in content to the TypeScript answers they replaced. They were recorded again when the monsters
+  in them became the service's own (below), and are recorded again whenever the engine is meant to behave
+  differently.
+- **Reference tests** still compare with the TypeScript sim the ported algorithms that must never drift: the random
+  number generator, the labelled streams and the dice. They are the only tests that compare with the TypeScript
+  reference.
 
 The inputs are those the comparisons with the TypeScript engine used. They live in
-`sim-domain/src/test/resources/reference/`, next to the TypeScript answers the reference tests still read.
+`sim-domain/src/test/resources/reference/`, next to `rng.json`, the one file of TypeScript answers still read.
 
 Every monster in a golden file is compiled by `MonsterCompiler.compile`, as the service compiles it. Until the
 comparisons with the TypeScript engine were retired, tests ran on monsters compiled the way that engine compiled them
@@ -111,8 +112,9 @@ the reason new behaviour had to be switched on by data only the service's monste
 | `SweepGoldenTest` | `sweep.json.gz` | `golden/sweep.json` | 360 generated fights (14,325 events): rounds, winner, number of events and a SHA-256 of each fight |
 | `BuildSweepGoldenTest` | `build-sweep.json.gz` | `golden/build-sweep.json` | 220 generated fights of content-built combatants (9,498 events, all 20 kinds), the same way |
 | `EvaluatorGoldenTest` | `eval-input.json` | `golden/eval.json` | the solo and party evaluators for 24 caster heroes: every metric, interval and run count |
-| `OptimizerGoldenTest` | `opt-input.json` | `golden/opt.json` | 192 builds through the solo evaluator, three NSGA-II runs with their reports, the adventuring day for 16 builds, the anchor |
+| `OptimizerGoldenTest` | `opt-input.json` | `golden/opt.json` | 90 chains of genome operators, 192 builds through the solo evaluator, the NSGA-II sort and crowding cores on 6 sets of points, three NSGA-II runs with their reports, the adventuring day for 16 builds, the anchor |
 | `SqliteContentSourceTest` (the monster tests) | the seeds | `golden/monsters.json` in `sim-content` | all 341 compiled monster templates by SHA-256 of everything a template holds, three of them in full |
+| `SqliteContentSourceTest` (the seed tables) | the seeds | `golden/content.json` in `sim-content` | every weapon (38) and armor (13) of the seed, the 12 classes, class progression and spell slots for every class at levels 1-19, experience points by challenge rating |
 
 - **Hand-written fights**: spells, stateful test features and 9 scenarios. Five exercise the engine through a small
   scripted "plan" interpreter (melee with resistances and crits; casters with control, buffs, healing and aura; a
@@ -134,10 +136,15 @@ the reason new behaviour had to be switched on by data only the service's monste
   98 `recharge` and 100 `legendary` events).
 - **Evaluators**: the heroes are 6 caster classes at levels 3, 5, 11 and 17, built from recipes, run through the real
   catalog, scenario library and reference parties.
-- **Optimizer**: all 12 classes at 4 checkpoint levels (192 genomes) through `Genomes.build` and the solo evaluator;
-  three full NSGA-II runs (two at level 3, one at 11, one with a class restriction) with every individual's genome,
+- **Optimizer**: 90 chained random, mutate, mutate and crossover steps, genome for genome (the same labelled
+  streams, the same draw order); all 12 classes at 4 checkpoint levels (192 genomes) through `Genomes.build` and the
+  solo evaluator; the NSGA-II sort and crowding cores on tied synthetic points; three full NSGA-II runs (two at level 3, one at 11, one with a class restriction) with every individual's genome,
   objectives, rank and crowding, then their reports, role rescoring and campaign annotation; the adventuring day for
   16 builds; and the anchor.
+- **Seed tables**: what the content source reads from the seed, which is the source of truth for content. A synced
+  seed that changes a weapon, a class or a slot table changes this file, and is recorded and explained like any other
+  change. A flat-damage weapon (the Blowgun) has no dice in the seed and is recorded with none: it deals only the
+  ability modifier, as it did in the TypeScript engine.
 - Because RNG streams are addressed by combatant, spell and target labels, any change to a rule, a label or an AI
   decision shows up as a difference. Nothing is compared loosely: fractions must be equal bit for bit. The engine
   computes them with operations that give the same result on every machine.
@@ -165,43 +172,40 @@ engine. Then compare the two.
 
 ### Reference tests
 
-Scripts under `tools/reference/` write the inputs and the TypeScript answers into
-`sim-domain/src/test/resources/reference/` (the loader tables `content.json` in `sim-content`). The `.mts` scripts run
-the original TypeScript (Node 22 with `--experimental-transform-types`, no install needed) from a checkout of
-`Zr0AM/dnd-app` at the baseline SHA:
+| Test | Fixture | Compared |
+| --- | --- | --- |
+| `ReferenceParityTest` | `rng.json` | seed hashing, the generator and the labelled streams, bit for bit |
+| `DiceTest` (the reference sequences) | `rng.json` | d20 rolls plain, with Advantage and with Disadvantage, and 8d6+2 |
+
+Nothing else is compared with the TypeScript engine. `OptimizerDetailsTest` pins four run keys as values written in
+the test; they are what the TypeScript `runKey` gave for the same text when the port was made.
+
+### Where the inputs come from
+
+Scripts under `tools/reference/` write `rng.json` and the inputs of the golden tests into
+`sim-domain/src/test/resources/reference/`. The `.mts` scripts run the original TypeScript (Node 22 with
+`--experimental-transform-types`, no install needed) from a checkout of `Zr0AM/dnd-app` at the baseline SHA:
 
 ```bash
 python3 tools/reference/gen-scenarios.py   # inputs: scenarios.json, sweep.json.gz, build-sweep.json.gz, eval-input.json
 export DND_APP_DIR=/path/to/dnd-app
 RUN="node --experimental-transform-types --import ./tools/reference/register-ts.mjs"
-$RUN tools/reference/gen-rng.mts           # rng.json: seeds, streams, d20 and dice rolls
-$RUN tools/reference/gen-opt.mts           # opt-expected.json: genome operators, sort and crowding cores; opt-input.json: inputs
-$RUN tools/reference/gen-content.mts       # content.json: equipment, classes, progression, spell slots, experience points
+$RUN tools/reference/gen-rng.mts           # rng.json: seeds, streams, d20 and dice rolls (the TypeScript answers)
+$RUN tools/reference/gen-opt.mts           # opt-input.json: inputs drawn with the TypeScript optimizer (genomes, points, run specs)
 ```
 
 `--experimental-transform-types` (not just strip) is needed because the class-feature sources use TypeScript
 parameter properties. `register-ts.mjs` is a tiny resolve hook: the upstream sources use extensionless imports
 (bundler-style), which Node's ESM loader cannot follow on its own. `gen-scenarios.py` is deterministic (fixed seed,
 timestamp-free gzip) and needs no TypeScript; a different Python minor version may draw different `random`
-sequences, in which case the inputs change and the golden files have to be recorded again. An input that changes is
-a reason to record the golden files again, and is explained in the pull request like any other re-recording.
+sequences, in which case the inputs change. An input that changes is a reason to record the golden files again, and
+is explained in the pull request like any other re-recording.
 
-The scripts that wrote the TypeScript answers for fights and evaluations (`gen-encounters.mts`, `gen-eval.mts`) are
-gone with those answers. `gen-opt.mts` and `gen-content.mts` no longer write the answers the golden files replaced.
-
-| Test | Fixture | Compared |
-| --- | --- | --- |
-| `ReferenceParityTest` | `rng.json` | seed hashing, the generator and the labelled streams, bit for bit |
-| `DiceTest` (the reference sequences) | `rng.json` | d20 rolls plain, with Advantage and with Disadvantage, and 8d6+2 |
-| `OptimizerParityTest` | `opt-expected.json` | 90 chained random, mutate, mutate and crossover steps, genome for genome (same labelled streams, same draw order); the NSGA-II sort and crowding cores on tied synthetic points |
-| `SqliteContentSourceTest` (the loader tests) | `content.json` | every weapon (38) and armor (13), the 12 classes, class progression and spell slots for every class at levels 1-19, experience points by challenge rating |
-| `OptimizerDetailsTest` (the run keys) | values in the test | run keys produced by the TypeScript `runKey` |
+The scripts that wrote TypeScript answers the golden files replaced (`gen-encounters.mts`, `gen-eval.mts`,
+`gen-content.mts`) are gone with those answers, and `gen-opt.mts` writes inputs only.
 
 The seeds are copied, not rebuilt: `scripts/sync-seeds.sh` pins the upstream commit in
 `sim-content/src/main/resources/db/SOURCE`.
-
-Known upstream quirk carried over: flat-damage weapons (the Blowgun) have no dice in the seeds and upstream ignores
-their `damageFlat`, so they deal only the ability modifier; the Java port behaves the same (0 dice).
 
 ### Mutation checking the harness
 

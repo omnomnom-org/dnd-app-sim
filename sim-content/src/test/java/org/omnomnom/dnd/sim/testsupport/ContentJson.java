@@ -23,10 +23,9 @@ import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
- * Renders content objects as JSON: a compiled monster in full, for the golden file of the compiled monsters, and
- * weapons, armor and classes in the shape of the TypeScript objects they correspond to, for the tests that compare the
- * loaders with the TypeScript ones. There, optional TypeScript properties (those that are {@code undefined}) are
- * omitted and SQL NULLs stay explicit nulls.
+ * Renders content objects as JSON for the golden files of {@code sim-content}: a compiled monster in full, and
+ * weapons, armor and classes as the content source reads them from the seed. A column that is NULL in the seed is an
+ * explicit null.
  */
 public final class ContentJson {
 
@@ -41,13 +40,18 @@ public final class ContentJson {
         return TestJson.MAPPER.createObjectNode();
     }
 
-    /** Whole-number doubles print as integers, as JavaScript does ({@code 2}, not {@code 2.0}). */
+    /** Whole-number doubles print as integers ({@code 2}, not {@code 2.0}). */
     private static void putNumber(ObjectNode n, String key, double v) {
         if (v == Math.rint(v) && Math.abs(v) < 1e15) {
             n.put(key, (long) v);
         } else {
             n.put(key, v);
         }
+    }
+
+    /** A number as text, a whole number without a fraction ({@code "2"}, {@code "0.125"}). */
+    public static String number(double v) {
+        return v == Math.rint(v) && Math.abs(v) < 1e15 ? Long.toString((long) v) : Double.toString(v);
     }
 
     private static void putNullable(ObjectNode n, String key, Integer v) {

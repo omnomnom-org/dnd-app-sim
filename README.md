@@ -51,6 +51,10 @@ into immutable catalogs, and then closed. See [NOTICE](NOTICE) for the SRD attri
 DND_APP_DIR=/path/to/dnd-app scripts/sync-seeds.sh
 ```
 
+A sync that changes a weapon, a class table or a monster changes the golden files in `sim-content` and usually those of
+the fights in `sim-domain`: record them again (`./gradlew recordGoldenFiles`) and say in the pull request what moved
+(see [docs/porting.md](docs/porting.md#what-pins-the-engine)).
+
 ### Monster mechanics
 
 The seed holds each monster action as a row of prose. How a monster uses them (its Multiattack, its legendary actions,

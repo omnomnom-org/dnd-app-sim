@@ -1,17 +1,21 @@
 package org.omnomnom.dnd.sim.domain.opt;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import org.omnomnom.dnd.sim.domain.content.ContentSource;
+import org.omnomnom.dnd.sim.domain.content.build.FightingStyle;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterCatalog;
 import org.omnomnom.dnd.sim.domain.opt.campaign.Campaign;
 import org.omnomnom.dnd.sim.domain.opt.evaluation.Anchor;
 import org.omnomnom.dnd.sim.domain.opt.evaluation.EvalResult;
 import org.omnomnom.dnd.sim.domain.opt.evaluation.EvaluatorGoldens;
 import org.omnomnom.dnd.sim.domain.opt.evaluation.SoloEvaluator;
+import org.omnomnom.dnd.sim.domain.opt.genome.BuildClass;
 import org.omnomnom.dnd.sim.domain.opt.genome.Genome;
 import org.omnomnom.dnd.sim.domain.opt.genome.Genomes;
 import org.omnomnom.dnd.sim.domain.opt.genome.MartialCatalog;
@@ -26,18 +30,24 @@ import tools.jackson.databind.node.ObjectNode;
 
 /**
  * What the golden file {@code golden/opt.json} records of the optimizer, on the inputs of
- * {@code reference/opt-input.json}: every class at every checkpoint level through {@code Genomes.build} and the solo
- * evaluator, full NSGA-II runs with their reports, rescoring and campaign annotation, the adventuring day and the
- * anchor. The golden test and the recorder both build the document here.
+ * {@code reference/opt-input.json}: chains of genome operators, every class at every checkpoint level through
+ * {@code Genomes.build} and the solo evaluator, the NSGA-II sort and crowding cores on tied synthetic points, full
+ * NSGA-II runs with their reports, rescoring and campaign annotation, the adventuring day and the anchor. The golden
+ * test and the recorder both build the document here.
  */
 public final class OptimizerGoldens {
 
     public static final String FILE = "opt.json";
 
+    static final String OPERATORS = "operators";
     static final String BUILDS = "builds";
+    static final String SORT_CASES = "sortCases";
     static final String RUNS = "runs";
     static final String CAMPAIGN_CASES = "campaignCases";
     static final String ANCHORS = "anchors";
+
+    /** The seed of the random streams the operator chains draw from. */
+    private static final long OPERATOR_SEED = 20261010;
 
     private static final String LEVEL = "level";
     private static final String GENOME = "genome";
@@ -46,6 +56,7 @@ public final class OptimizerGoldens {
     private static final String RANK = "rank";
     private static final String OBJECTIVES = "objectives";
     private static final String DAY_WIN_RATE = "dayWinRate";
+    private static final String FIGHTING_STYLE = "fightingStyle";
     /** How an infinite number is written, as JSON has none. */
     private static final String INFINITE = "inf";
 
@@ -68,14 +79,97 @@ public final class OptimizerGoldens {
         return TestJson.MAPPER.createObjectNode();
     }
 
-    // ---- the four parts ------------------------------------------------------------------------
+    // ---- reading the inputs --------------------------------------------------------------------
+
+    private static Genome genome(JsonNode n) {
+        List<Integer> assignment = new ArrayList<>();
+        n.get("abilityAssignment").forEach(a -> assignment.add(a.asInt()));
+        return new Genome(
+                BuildClass.fromCode(n.get("classSlug").asString()),
+                assignment,
+                n.get("weaponName").asString(),
+                n.hasNonNull("armorName") ? n.get("armorName").asString() : null,
+                n.get("shield").asBoolean(),
+                n.get("twoHanded").asBoolean(),
+                n.hasNonNull(FIGHTING_STYLE) ? fightingStyle(n.get(FIGHTING_STYLE).asString()) : null);
+    }
+
+    private static FightingStyle fightingStyle(String code) {
+        return FightingStyle.valueOf(code.toUpperCase(Locale.ROOT).replace('-', '_'));
+    }
+
+    /** The classes a draw is limited to, or null for any class. */
+    private static List<BuildClass> classes(JsonNode n) {
+        if (n == null || n.isNull()) {
+            return null;
+        }
+        List<BuildClass> out = new ArrayList<>();
+        n.forEach(c -> out.add(BuildClass.fromCode(c.asString())));
+        return out;
+    }
+
+    private static double[] vector(JsonNode n) {
+        double[] v = new double[n.size()];
+        for (int i = 0; i < v.length; i++) {
+            v[i] = n.get(i).isString() ? Double.POSITIVE_INFINITY : n.get(i).asDouble();
+        }
+        return v;
+    }
+
+    // ---- the six parts -------------------------------------------------------------------------
+
+    /**
+     * Chains of genome operators, each step feeding the next and all drawing from the streams of one seed: a random
+     * genome, two mutations, a second random genome and a crossover, and the keys of three of them. A chain's input
+     * is the classes its first three steps are limited to.
+     */
+    ArrayNode operators() {
+        MartialCatalog cat = catalog(3);
+        LabeledRandom random = new LabeledRandom(OPERATOR_SEED);
+        ArrayNode out = TestJson.MAPPER.createArrayNode();
+        JsonNode chains = input.get(OPERATORS);
+        for (int i = 0; i < chains.size(); i++) {
+            List<BuildClass> classes = classes(chains.get(i).get("classes"));
+            Genome g = Genomes.randomGenome(cat, random, "r:" + i, classes);
+            Genome m = Genomes.mutate(g, cat, random, "m:" + i, classes);
+            Genome m2 = Genomes.mutate(m, cat, random, "m2:" + i, classes);
+            Genome g2 = Genomes.randomGenome(cat, random, "r2:" + i, null);
+            Genome x = Genomes.crossover(g, g2, cat, random, "x:" + i);
+            ObjectNode entry = out.addObject();
+            entry.set("g", json(g));
+            entry.set("m", json(m));
+            entry.set("m2", json(m2));
+            entry.set("g2", json(g2));
+            entry.set("x", json(x));
+            entry.putArray("keys").add(Genomes.key(g)).add(Genomes.key(m)).add(Genomes.key(x));
+        }
+        return out;
+    }
+
+    /** The fronts the NSGA-II sort makes of each set of points of the input, and the crowding distances in each front. */
+    ArrayNode sortCases() {
+        ArrayNode out = TestJson.MAPPER.createArrayNode();
+        for (JsonNode c : input.get(SORT_CASES)) {
+            List<double[]> points = new ArrayList<>();
+            c.get("points").forEach(p -> points.add(vector(p)));
+            ObjectNode entry = out.addObject();
+            ArrayNode fronts = entry.putArray("fronts");
+            ArrayNode crowding = entry.putArray("crowding");
+            for (List<Integer> front : Nsga2.fastNonDominatedSort(points)) {
+                ArrayNode indices = fronts.addArray();
+                front.forEach(indices::add);
+                crowding.add(numbers(Nsga2.crowdingDistances(points, front)));
+            }
+        }
+        return out;
+    }
 
     /** Every build of the input through the solo evaluator: its level, its key and the result. */
     ArrayNode builds() {
         ArrayNode out = TestJson.MAPPER.createArrayNode();
         for (JsonNode b : input.get(BUILDS)) {
             MartialCatalog cat = catalog(b.get(LEVEL).asInt());
-            Genome g = OptimizerParityTest.genome(b.get(GENOME));
+            Genome g = genome(b.get(GENOME));
             EvalResult r = SoloEvaluator.evaluate(id -> Genomes.build(g, cat, id), cat.scenarios(), 2);
             ObjectNode entry = out.addObject();
             entry.put(LEVEL, b.get(LEVEL).asInt());
@@ -96,7 +190,7 @@ public final class OptimizerGoldens {
                     .withPopulation(spec.get("populationSize").asInt())
                     .withGenerations(spec.get("generations").asInt())
                     .withEvalRuns(spec.get("evalRuns").asInt())
-                    .withClasses(OptimizerParityTest.classes(spec.get("classes")));
+                    .withClasses(classes(spec.get("classes")));
             Nsga2.Result result = Nsga2.run(cat, new LabeledRandom(spec.get("seed").asLong()), opts);
 
             Map<String, Object> config = new LinkedHashMap<>();
@@ -122,7 +216,7 @@ public final class OptimizerGoldens {
         ArrayNode out = TestJson.MAPPER.createArrayNode();
         for (JsonNode c : input.get(CAMPAIGN_CASES)) {
             MartialCatalog cat = catalog(c.get(LEVEL).asInt());
-            Genome g = OptimizerParityTest.genome(c.get(GENOME));
+            Genome g = genome(c.get(GENOME));
             Campaign.Result r = Campaign.evaluateAdventuringDay(g, cat, 4, Campaign.DEFAULT_SHORT_REST_HEAL_FRACTION);
             ObjectNode entry = out.addObject();
             entry.put(LEVEL, c.get(LEVEL).asInt());
@@ -147,7 +241,7 @@ public final class OptimizerGoldens {
             entry.set("anchor", numbers(anchor));
             ArrayNode normalized = entry.putArray("normalized");
             for (JsonNode vector : a.get("vectors")) {
-                normalized.add(numbers(Anchor.normalize(OptimizerParityTest.vec(vector), anchor)));
+                normalized.add(numbers(Anchor.normalize(vector(vector), anchor)));
             }
         }
         return out;
@@ -156,7 +250,9 @@ public final class OptimizerGoldens {
     /** The document of {@value #FILE}. */
     public ObjectNode document() {
         ObjectNode doc = object();
+        doc.set(OPERATORS, operators());
         doc.set(BUILDS, builds());
+        doc.set(SORT_CASES, sortCases());
         doc.set(RUNS, runs());
         doc.set(CAMPAIGN_CASES, campaignCases());
         doc.set(ANCHORS, anchors());
@@ -192,7 +288,7 @@ public final class OptimizerGoldens {
         n.put("shield", g.shield());
         n.put("twoHanded", g.twoHanded());
         if (g.fightingStyle() != null) {
-            n.put("fightingStyle", g.fightingStyle().code());
+            n.put(FIGHTING_STYLE, g.fightingStyle().code());
         }
         return n;
     }

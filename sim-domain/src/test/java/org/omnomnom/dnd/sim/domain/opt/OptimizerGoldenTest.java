@@ -10,11 +10,12 @@ import org.omnomnom.dnd.sim.testsupport.GoldenFile;
 import tools.jackson.databind.JsonNode;
 
 /**
- * Compares the optimizer with the golden file {@code golden/opt.json}: every class at every checkpoint level through
- * {@code Genomes.build} and the solo evaluator, full NSGA-II runs (every individual's genome, objectives, rank,
- * crowding and fitness) with their reports, rescoring and campaign annotation, the adventuring day and the anchor.
- * Random streams, selection order, sort stability and every fight behind an evaluation have to stay as they were for
- * the populations to match. {@link OptimizerParityTest} holds what is still compared with the TypeScript optimizer.
+ * Compares the optimizer with the golden file {@code golden/opt.json}: chains of genome operators draw for draw,
+ * every class at every checkpoint level through {@code Genomes.build} and the solo evaluator, the NSGA-II sort and
+ * crowding cores on tied synthetic points, full NSGA-II runs (every individual's genome, objectives, rank, crowding
+ * and fitness) with their reports, rescoring and campaign annotation, the adventuring day and the anchor. Random
+ * streams, selection order, sort stability and every fight behind an evaluation have to stay as they were for the
+ * populations to match.
  */
 class OptimizerGoldenTest {
 
@@ -39,9 +40,24 @@ class OptimizerGoldenTest {
     }
 
     @Test
-    void theGoldenFileHoldsTheFourPartsAndNothingElse() {
+    void theGoldenFileHoldsTheSixPartsAndNothingElse() {
         assertThat(recorded.propertyNames()).containsExactly(
-                OptimizerGoldens.BUILDS, OptimizerGoldens.RUNS, OptimizerGoldens.CAMPAIGN_CASES, OptimizerGoldens.ANCHORS);
+                OptimizerGoldens.OPERATORS, OptimizerGoldens.BUILDS, OptimizerGoldens.SORT_CASES, OptimizerGoldens.RUNS,
+                OptimizerGoldens.CAMPAIGN_CASES, OptimizerGoldens.ANCHORS);
+    }
+
+    @Test
+    void genomeOperatorsDrawForDraw() {
+        JsonNode chains = goldens.operators();
+        assertThat(chains.size()).isEqualTo(90);
+        assertRecorded(OptimizerGoldens.OPERATORS, chains);
+    }
+
+    @Test
+    void sortAndCrowdingCoresMatchOnTiedPoints() {
+        JsonNode cases = goldens.sortCases();
+        assertThat(cases.size()).isEqualTo(6);
+        assertRecorded(OptimizerGoldens.SORT_CASES, cases);
     }
 
     @Test
