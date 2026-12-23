@@ -875,6 +875,99 @@ class ReachableTest {
         assertThatThrownBy(() -> Reachable.from(open, start, SPEED, null)).isInstanceOf(NullPointerException.class);
     }
 
+    // ---- one search, several budgets ------------------------------------------------------------------
+
+    @Test
+    void oneSearchAnswersForASmallerBudgetToo() {
+        Sketch sketch = Sketch.of(
+                ".S.o...T",
+                "........",
+                "........");
+        List<Zone> zones = sketch.zones('o', 5);
+        Reachable withADash = sketch.reachable(60, zones);
+
+        // with 30 ft the walk round the reach arrives, with 25 ft only the walk through it: see the two tests above
+        assertThat(withADash.within(SPEED).toward(sketch.target(), 5))
+                .isEqualTo(sketch.reachable(SPEED, zones).toward(sketch.target(), 5))
+                .extracting(Approach::feet, Approach::exits, Approach::arrives)
+                .containsExactly(30, 0, true);
+        assertThat(withADash.within(25).toward(sketch.target(), 5))
+                .isEqualTo(sketch.reachable(25, zones).toward(sketch.target(), 5))
+                .extracting(Approach::feet, Approach::exits, Approach::arrives)
+                .containsExactly(25, 1, true);
+        // and a cell that 60 ft reaches is out of reach again
+        Cell farCorner = Cell.of(7, 2);
+        assertThat(withADash.canStopOn(farCorner)).isTrue();
+        assertThat(withADash.within(25).canStopOn(farCorner)).isFalse();
+        assertThat(withADash.within(25).routeTo(farCorner)).isEmpty();
+    }
+
+    @Test
+    void aSmallerBudgetOfASmallerBudgetAndTheSameBudgetAreAnsweredAsWell() {
+        Sketch sketch = Sketch.of("S....T");
+        Reachable reachable = sketch.reachable(SPEED);
+
+        assertThat(reachable.within(SPEED).toward(sketch.target(), 5)).isEqualTo(reachable.toward(sketch.target(), 5));
+        assertThat(reachable.within(20).within(10).canStopOn(Cell.of(2, 0))).isTrue();
+        assertThat(reachable.within(20).within(10).canStopOn(Cell.of(3, 0))).isFalse();
+        assertThat(reachable.within(34).canStopOn(Cell.of(4, 0))).isTrue();
+        assertThat(reachable.within(-5).canStopOn(Cell.of(1, 0))).isFalse();
+        assertThat(reachable.within(-5).canStopOn(sketch.start())).isTrue();
+    }
+
+    @Test
+    void aLargerBudgetThanWasSearchedIsRefused() {
+        Sketch sketch = Sketch.of("S....T");
+        Reachable reachable = sketch.reachable(20);
+        Reachable smaller = reachable.within(10);
+
+        assertThatThrownBy(() -> reachable.within(25))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("20 ft")
+                .hasMessageContaining("25 ft");
+        assertThatThrownBy(() -> smaller.within(15)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    /**
+     * The differential test of {@link Reachable#within}: on random battlefields one search with a large budget is
+     * asked for every smaller budget, a foot at a time, and each answer is compared with a separate search made with
+     * that budget: every cell to stop on, every route, and every way of going towards four targets.
+     */
+    @Test
+    void aSearchAskedForASmallerBudgetAgreesWithASeparateSearchAtThatBudget() {
+        for (long seed = 5001; seed <= 5400; seed++) {
+            RandomScene scene = seed % 4 == 0 ? RandomScene.symmetric(seed) : RandomScene.of(seed, seed % 2 == 0 ? LARGE : SMALL);
+            int cellFt = scene.passage().grid().cellFt();
+            Reachable large = Reachable.from(scene.passage(), scene.start(), scene.budgetFt() + 2 * cellFt, scene.zones());
+            for (int budget = -cellFt; budget <= scene.budgetFt() + 2 * cellFt; budget += 1 + (int) (seed % 4)) {
+                assertSame(scene, large.within(budget), budget, scene.describe(seed) + ", asked for " + budget + " ft");
+            }
+        }
+    }
+
+    private static void assertSame(RandomScene scene, Reachable view, int budgetFt, String scenario) {
+        Reachable separate = Reachable.from(scene.passage(), scene.start(), budgetFt, scene.zones());
+        Grid grid = scene.passage().grid();
+        for (int y = -1; y <= grid.height(); y++) {
+            for (int x = -1; x <= grid.width(); x++) {
+                Cell cell = Cell.of(x, y);
+                assertThat(view.canStopOn(cell)).as("%s: can stop on %s", scenario, cell).isEqualTo(separate.canStopOn(cell));
+                assertThat(view.routeTo(cell)).as("%s: route to %s", scenario, cell).isEqualTo(separate.routeTo(cell));
+            }
+        }
+        for (RandomScene.Aim aim : scene.aims()) {
+            assertThat(view.toward(aim.target(), aim.rangeFt()))
+                    .as("%s: toward %s", scenario, aim)
+                    .isEqualTo(separate.toward(aim.target(), aim.rangeFt()));
+            assertThat(view.towardWithoutExits(aim.target(), aim.rangeFt()))
+                    .as("%s: toward %s leaving no zone", scenario, aim)
+                    .isEqualTo(separate.towardWithoutExits(aim.target(), aim.rangeFt()));
+            assertThat(view.arrive(aim.target(), aim.rangeFt()))
+                    .as("%s: arrive at %s", scenario, aim)
+                    .isEqualTo(separate.arrive(aim.target(), aim.rangeFt()));
+        }
+    }
+
     // ---- the open grid -------------------------------------------------------------------------------
 
     @Test
@@ -1021,7 +1114,14 @@ class ReachableTest {
     }
 
     private static void assertAgrees(RandomScene scene, WalkOracle walks, String scenario) {
-        Reachable reachable = Reachable.from(scene.passage(), scene.start(), scene.budgetFt(), scene.zones());
+        Reachable separate = Reachable.from(scene.passage(), scene.start(), scene.budgetFt(), scene.zones());
+        assertAgrees(scene, walks, scenario, separate);
+        int twice = 2 * Math.max(0, scene.budgetFt()) + scene.passage().grid().cellFt();
+        Reachable view = Reachable.from(scene.passage(), scene.start(), twice, scene.zones()).within(scene.budgetFt());
+        assertAgrees(scene, walks, scenario + ", asked of a search with " + twice + " ft", view);
+    }
+
+    private static void assertAgrees(RandomScene scene, WalkOracle walks, String scenario, Reachable reachable) {
         Set<Cell> held = walks.held();
         for (Cell cell : walks.domain()) {
             assertThat(reachable.canStopOn(cell)).as("%s: can stop on %s", scenario, cell).isEqualTo(held.contains(cell));
@@ -1034,7 +1134,7 @@ class ReachableTest {
             }
         }
         Grid grid = scene.passage().grid();
-        assertThat(reachable.stepEvaluations())
+        assertThat(Reachable.from(scene.passage(), scene.start(), scene.budgetFt(), scene.zones()).stepEvaluations())
                 .as("%s: step evaluations", scenario)
                 .isLessThanOrEqualTo((Math.max(0, scene.budgetFt()) / grid.cellFt() + 1L) * grid.width() * grid.height() * 8);
         Reachable tight = Reachable.from(scene.passage(), scene.start(), scene.budgetFt(), scene.zones(), TIGHT_WINDOWS);
