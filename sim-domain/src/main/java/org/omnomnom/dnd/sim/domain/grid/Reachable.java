@@ -5,6 +5,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Where a creature can get to with a movement budget, and the best walk to each such cell.
@@ -20,20 +21,51 @@ import java.util.Optional;
  * SE (seen from the cell stepped onto, north being the lower y) is taken, and so on back to the start. On open ground
  * that is the diagonal steps first, then the straight ones. Nothing depends on the order of the zones or of the marks.
  *
- * <p>The search looks no farther than the budget allows, so its cost follows the budget and not the size of the grid.
+ * <p>Cost. Finding the walks ({@link #from}) looks no farther than the budget allows: it follows the budget and not
+ * the size of the grid. {@link #routeTo} and {@link #arrive} look only at what was found. {@link #toward} and
+ * {@link #towardWithoutExits} do the same when the creature can arrive; when it cannot, they search outward from the
+ * target, and what that costs is said there.
  */
 public final class Reachable {
+
+    /**
+     * How the windows are cut in which the walk still to do is searched for. The answers do not depend on it, only
+     * the work does.
+     *
+     * @param room how many cells a first window reaches beyond the creature's cells and the goal cells, over and
+     *     above the gap between them, which is the least the walk still to do can be
+     * @param share a window that holds at least one cell in this many of the grid is widened to the whole grid at
+     *     once: there is little left to save, and every search of the whole grid shares one view of the ground
+     */
+    record Windowing(int room, int share) {
+
+        /** Room for a walk that goes a little out of its way, and the whole grid from a quarter of it. */
+        static final Windowing USUAL = new Windowing(3, 4);
+
+        long next(long roomBefore) {
+            return 2 * roomBefore + Math.max(1, room);
+        }
+    }
 
     private final Passage passage;
     private final Cell start;
     private final Patch patch;
     private final WalkTable walks;
 
-    private Reachable(Passage passage, Cell start, Patch patch, WalkTable walks) {
+    /** The budget this answers for, in cells. */
+    private final int limit;
+
+    private final Grounds grounds;
+    private final Windowing windowing;
+
+    private Reachable(Passage passage, Cell start, Patch patch, WalkTable walks, int limit, Grounds grounds, Windowing windowing) {
         this.passage = passage;
         this.start = start;
         this.patch = patch;
         this.walks = walks;
+        this.limit = limit;
+        this.grounds = grounds;
+        this.windowing = windowing;
     }
 
     /**
@@ -44,6 +76,11 @@ public final class Reachable {
      * @param zones the zones a walk should not leave; a zone listed twice counts twice
      */
     public static Reachable from(Passage passage, Cell start, int budgetFt, List<Zone> zones) {
+        return from(passage, start, budgetFt, zones, Windowing.USUAL);
+    }
+
+    /** {@link #from(Passage, Cell, int, List)} with windows cut another way, for the tests of the windows. */
+    static Reachable from(Passage passage, Cell start, int budgetFt, List<Zone> zones, Windowing windowing) {
         Objects.requireNonNull(start, "start");
         Objects.requireNonNull(zones, "zones");
         Grid grid = passage.grid();
@@ -54,7 +91,7 @@ public final class Reachable {
         int bottom = (int) Math.max(start.y(), Math.min(grid.height() - 1L, (long) start.y() + most));
         Patch patch = passage.patch(left, top, right - left + 1, bottom - top + 1);
         WalkTable walks = new WalkTable(patch, patch.index(start.x(), start.y()), most, zones, grid);
-        return new Reachable(passage, start, patch, walks);
+        return new Reachable(passage, start, patch, walks, most, new Grounds(passage), windowing);
     }
 
     /**
@@ -74,13 +111,13 @@ public final class Reachable {
      */
     public boolean canStopOn(Cell c) {
         int index = patch.index(c.x(), c.y());
-        return index >= 0 && walks.holds(index);
+        return index >= 0 && walks.holds(index, limit);
     }
 
     /** The best walk to {@code c}; empty for the creature's own cell and for a cell it cannot end its move on. */
     public Optional<Route> routeTo(Cell c) {
         int index = patch.index(c.x(), c.y());
-        return index >= 0 && walks.holds(index) ? route(index) : Optional.empty();
+        return index >= 0 && walks.holds(index, limit) ? route(index) : Optional.empty();
     }
 
     /**
@@ -90,19 +127,22 @@ public final class Reachable {
      * @param rangeFt how far from the target the creature may stand to act on it; less than one cell counts as one
      */
     public Optional<Approach> arrive(Cell target, int rangeFt) {
-        int goal = bestGoal(target, goalReach(passage.grid(), rangeFt));
+        int goal = bestGoal(target, goalReach(passage.grid(), rangeFt), false);
         return goal < 0 ? Optional.empty() : Optional.of(approach(goal, true));
     }
 
     /**
      * Where to go to act on {@code target}, or to get nearer to it. A goal cell is any cell other than the target's
-     * own within range of it. The answer is one of the cells the creature can get to:
+     * own within range of it ({@link #isGoal}). The answer is one of the cells the creature can get to:
      *
      * <ol>
      *   <li>a goal cell, when it can get to one, and then it arrives;</li>
      *   <li>else the cell from which the walk still to do, to a goal cell it may stop on, is shortest;</li>
-     *   <li>else, when other creatures leave no such walk, the cell from which the walk still to do would be shortest
-     *       if nobody else were on the map;</li>
+     *   <li>else, when no goal cell is free or none can be walked to, the cell from which the walk still to do is
+     *       shortest to any goal cell that is ground, whoever stands on it: the walk there keeps to the passage, so an
+     *       opponent in the way is still in the way, and only its last step may be onto a cell that is taken;</li>
+     *   <li>else, when the other creatures leave no such walk either, the cell from which the walk still to do would
+     *       be shortest if nobody else were on the map;</li>
      *   <li>else its own cell.</li>
      * </ol>
      *
@@ -110,20 +150,43 @@ public final class Reachable {
      * fewest diagonal steps, then the lower y, then the lower x. The creature's own cell wins every such tie, so it
      * never moves without getting nearer.
      *
-     * <p>Finding a goal cell among the cells the creature can get to costs next to nothing. Only when there is none
-     * is the walk still to do searched for, outward from the target across the grid until it meets those cells.
+     * <p>Cost. A goal cell among the cells the creature can get to is found by looking at those cells only. When
+     * there is none, each of the three rules above that is tried searches outward from the goal cells, nearest first,
+     * and stops at the first cells the creature can get to. It weighs at most eight steps for each cell from which a
+     * goal cell is no farther than it is from those cells, or, when no walk joins them, for each cell a goal cell can
+     * be walked to from. Its work and its memory follow a window round the creature's cells and the target, a few
+     * cells wider than the gap between them, and not the grid: the window is widened only when a walk round its
+     * outside could be shorter, and it is the whole grid only when it already covers a quarter of it. The view of the
+     * ground in a window is built once and kept for the next call that needs the same window.
      *
      * @param rangeFt how far from the target the creature may stand to act on it; less than one cell counts as one
      */
     public Approach toward(Cell target, int rangeFt) {
+        return toward(target, rangeFt, false);
+    }
+
+    /**
+     * {@link #toward} among the cells the creature can get to by a walk that leaves no zone: where to go to act on
+     * {@code target}, or to get nearer to it, without provoking anybody. Its answer never has an exit. When it is the
+     * creature's own cell, no walk that leaves no zone gets it nearer.
+     *
+     * @param rangeFt how far from the target the creature may stand to act on it; less than one cell counts as one
+     */
+    public Approach towardWithoutExits(Cell target, int rangeFt) {
+        return toward(target, rangeFt, true);
+    }
+
+    private Approach toward(Cell target, int rangeFt, boolean unprovoked) {
         int reach = goalReach(passage.grid(), rangeFt);
-        int goal = bestGoal(target, reach);
+        int goal = bestGoal(target, reach, unprovoked);
         if (goal >= 0) {
             return approach(goal, true);
         }
-        int nearer = nearest(passage, target, reach);
-        if (nearer < 0) {
-            nearer = nearest(passage.terrainOnly(), target, reach);
+        int nearer = -1;
+        for (Tier tier : Tier.values()) {
+            if (nearer < 0) {
+                nearer = nearest(tier, target, reach, unprovoked);
+            }
         }
         return approach(nearer < 0 ? walks.start() : nearer, false);
     }
@@ -134,6 +197,14 @@ public final class Reachable {
      */
     long stepEvaluations() {
         return walks.stepEvaluations();
+    }
+
+    /**
+     * How many cells the views of the ground hold that the searches for the walk still to do have laid out so far,
+     * for this and every other answer from the same search. The tests hold it to the windows, not the grid.
+     */
+    long groundCells() {
+        return grounds.cells();
     }
 
     // ---- goal cells ----------------------------------------------------------------------------------
@@ -159,15 +230,21 @@ public final class Reachable {
         return Math.max(rangeFt, grid.cellFt()) / grid.cellFt();
     }
 
+    /** Whether the cell is one the creature can get to, by a walk that leaves no zone when {@code unprovoked}. */
+    private boolean wants(int index, boolean unprovoked) {
+        return walks.holds(index, limit) && (!unprovoked || walks.exits(index, limit) == 0);
+    }
+
     /** Of the goal cells the creature can get to, the one whose walk it {@linkplain WalkTable#prefers prefers}; or -1. */
-    private int bestGoal(Cell target, int reach) {
+    private int bestGoal(Cell target, int reach, boolean unprovoked) {
+        Box near = Box.round(target, reach).within(Box.of(patch));
         int best = -1;
-        int lastX = (int) Math.min(patch.right(), (long) target.x() + reach);
-        int lastY = (int) Math.min(patch.bottom(), (long) target.y() + reach);
-        for (int y = (int) Math.max(patch.top(), (long) target.y() - reach); y <= lastY; y++) {
-            for (int x = (int) Math.max(patch.left(), (long) target.x() - reach); x <= lastX; x++) {
+        for (int row = 0; row < near.height(); row++) {
+            for (int column = 0; column < near.width(); column++) {
+                int x = (int) near.left() + column;
+                int y = (int) near.top() + row;
                 int index = patch.index(x, y);
-                if (walks.holds(index) && isGoal(x, y, target, reach) && (best < 0 || walks.prefers(index, best))) {
+                if (wants(index, unprovoked) && isGoal(x, y, target, reach) && prefers(index, best)) {
                     best = index;
                 }
             }
@@ -175,37 +252,68 @@ public final class Reachable {
         return best;
     }
 
-    // ---- getting nearer ------------------------------------------------------------------------------
-
-    /**
-     * Of the cells the creature can get to, the one from which the walk still to do under {@code way} to a goal cell
-     * it could stop on is shortest; -1 when no such walk leads from any of them.
-     */
-    private int nearest(Passage way, Cell target, int reach) {
-        Grid grid = way.grid();
-        Patch ground = way.patch(-1, -1, grid.width() + 2, grid.height() + 2);
-        int best = -1;
-        for (int cell : Togo.nearest(ground, goals(ground, target, reach), held(ground))) {
-            int index = patch.index(ground.x(cell), ground.y(cell));
-            if (best < 0 || walks.prefers(index, best)) {
-                best = index;
-            }
-        }
-        return best;
+    private boolean prefers(int index, int best) {
+        return best < 0 || walks.prefers(index, best, limit);
     }
 
-    /** The goal cells of {@code ground} that can be stopped on. */
-    private static int[] goals(Patch ground, Cell target, int reach) {
-        int lastX = (int) Math.min(ground.right(), (long) target.x() + reach);
-        int lastY = (int) Math.min(ground.bottom(), (long) target.y() + reach);
-        int firstX = (int) Math.max(ground.left(), (long) target.x() - reach);
-        int firstY = (int) Math.max(ground.top(), (long) target.y() - reach);
-        int[] goals = new int[Math.max(0, lastX - firstX + 1) * Math.max(0, lastY - firstY + 1)];
+    // ---- getting nearer ------------------------------------------------------------------------------
+
+    /** The rules for the walk still to do, in the order they are tried. */
+    private enum Tier {
+        /** To a goal cell the creature may stop on, under the passage. */
+        FREE_GOAL,
+        /** To a goal cell that is ground, whoever stands on it, under the passage. */
+        ANY_GOAL,
+        /** To a goal cell that is ground, with nobody else on the map. */
+        NOBODY_ELSE
+    }
+
+    /**
+     * Of the cells the creature can get to, the one from which the walk still to do by {@code tier} is shortest; -1
+     * when no such walk leads from any of them.
+     */
+    private int nearest(Tier tier, Cell target, int reach, boolean unprovoked) {
+        Grid grid = passage.grid();
+        Box all = new Box(-1, -1, grid.width(), grid.height());
+        Box goals = Box.round(target, reach).within(new Box(0, 0, grid.width() - 1L, grid.height() - 1L));
+        Box mine = Box.of(patch).within(all);
+        if (goals.isEmpty() || mine.isEmpty()) {
+            return -1;
+        }
+        Box both = mine.with(goals);
+        long room = mine.gapTo(goals) + windowing.room();
+        while (true) {
+            Box window = both.grownBy(room).within(all);
+            if (windowing.share() * window.area() >= all.area()) {
+                window = all;
+            }
+            Patch ground = grounds.of(tier == Tier.NOBODY_ELSE, window);
+            if (tier == Tier.ANY_GOAL) {
+                ground = ground.copy();
+            }
+            Togo.Found found = Togo.nearest(ground, goals(tier, ground, target, reach), wanted(ground, unprovoked));
+            if (!found.fenced() || window.equals(all)) {
+                return best(found, ground);
+            }
+            room = windowing.next(room);
+        }
+    }
+
+    /**
+     * The goal cells of {@code ground} a walk may end on. For a goal cell whoever stands on it, a cell an opponent
+     * blocks is opened in {@code ground} at what its terrain costs, so that the walk's last step can be onto it.
+     */
+    private int[] goals(Tier tier, Patch ground, Cell target, int reach) {
+        Grid grid = passage.grid();
+        Box near = Box.round(target, reach).within(Box.of(ground));
+        int[] goals = new int[(int) near.area()];
         int count = 0;
-        for (int y = firstY; y <= lastY; y++) {
-            for (int x = firstX; x <= lastX; x++) {
+        for (int row = 0; row < near.height(); row++) {
+            for (int column = 0; column < near.width(); column++) {
+                int x = (int) near.left() + column;
+                int y = (int) near.top() + row;
                 int index = ground.index(x, y);
-                if (ground.canStop(index) && isGoal(x, y, target, reach)) {
+                if (isGoal(x, y, target, reach) && ends(tier, ground, index, grid.at(x, y))) {
                     goals[count++] = index;
                 }
             }
@@ -213,26 +321,141 @@ public final class Reachable {
         return Arrays.copyOf(goals, count);
     }
 
-    /** For each index of {@code ground}, whether it is a cell the creature can get to. */
-    private boolean[] held(Patch ground) {
-        boolean[] held = new boolean[ground.size()];
-        for (int y = patch.top(); y <= patch.bottom(); y++) {
-            for (int x = patch.left(); x <= patch.right(); x++) {
-                int index = ground.index(x, y);
-                if (index >= 0 && walks.holds(patch.index(x, y))) {
-                    held[index] = true;
+    /** Whether a walk by {@code tier} may end on a goal cell; opens the cell when an opponent blocks it and it may. */
+    private static boolean ends(Tier tier, Patch ground, int index, TerrainCell terrain) {
+        if (tier != Tier.ANY_GOAL) {
+            return ground.canStop(index);
+        }
+        if (!terrain.wall() && ground.cost(index) == 0) {
+            ground.open(index, terrain.difficult());
+        }
+        return !terrain.wall();
+    }
+
+    /** For each index of {@code ground}, whether it is a cell the creature can get to, as {@link #wants} has it. */
+    private boolean[] wanted(Patch ground, boolean unprovoked) {
+        boolean[] wanted = new boolean[ground.size()];
+        for (int row = 0; row < patch.height(); row++) {
+            for (int column = 0; column < patch.width(); column++) {
+                int index = patch.at(column, row);
+                int there = ground.index(patch.x(index), patch.y(index));
+                if (there >= 0 && wants(index, unprovoked)) {
+                    wanted[there] = true;
                 }
             }
         }
-        return held;
+        return wanted;
+    }
+
+    /** Of the cells a search of {@code ground} found nearest, the one whose walk the creature prefers; or -1. */
+    private int best(Togo.Found found, Patch ground) {
+        int best = -1;
+        for (int cell : found.nearest()) {
+            int index = patch.index(ground.x(cell), ground.y(cell));
+            if (prefers(index, best)) {
+                best = index;
+            }
+        }
+        return best;
+    }
+
+    /** A rectangle of cells, from its first column and row to its last; empty when a last comes before a first. */
+    private record Box(long left, long top, long right, long bottom) {
+
+        static Box of(Patch patch) {
+            return new Box(patch.left(), patch.top(), patch.right(), patch.bottom());
+        }
+
+        /** The cells within {@code reach} cells of {@code center}. */
+        static Box round(Cell center, int reach) {
+            return new Box((long) center.x() - reach, (long) center.y() - reach, (long) center.x() + reach, (long) center.y() + reach);
+        }
+
+        boolean isEmpty() {
+            return right < left || bottom < top;
+        }
+
+        int width() {
+            return (int) Math.max(0, right - left + 1);
+        }
+
+        int height() {
+            return (int) Math.max(0, bottom - top + 1);
+        }
+
+        long area() {
+            return (long) width() * height();
+        }
+
+        /** The cells of this rectangle that are also cells of {@code other}. */
+        Box within(Box other) {
+            return new Box(
+                    Math.max(left, other.left), Math.max(top, other.top), Math.min(right, other.right), Math.min(bottom, other.bottom));
+        }
+
+        /** The smallest rectangle that holds this one and {@code other}. */
+        Box with(Box other) {
+            return new Box(
+                    Math.min(left, other.left), Math.min(top, other.top), Math.max(right, other.right), Math.max(bottom, other.bottom));
+        }
+
+        Box grownBy(long cells) {
+            return new Box(left - cells, top - cells, right + cells, bottom + cells);
+        }
+
+        /** How many steps at least lie between a cell of this rectangle and a cell of {@code other}; 0 when they meet. */
+        long gapTo(Box other) {
+            long across = Math.max(other.left - right, left - other.right);
+            long down = Math.max(other.top - bottom, top - other.bottom);
+            return Math.max(0, Math.max(across, down));
+        }
+    }
+
+    /**
+     * The view of the ground in the window last searched, with the other creatures and without them, kept so that the
+     * next search of the same window does not build it again. A view is never changed once it is kept.
+     */
+    private static final class Grounds {
+
+        private final Passage passage;
+        private volatile Patch withOthers;
+        private volatile Patch alone;
+        private final AtomicLong cells = new AtomicLong();
+
+        Grounds(Passage passage) {
+            this.passage = passage;
+        }
+
+        long cells() {
+            return cells.get();
+        }
+
+        Patch of(boolean nobodyElse, Box window) {
+            Patch kept = nobodyElse ? alone : withOthers;
+            int left = (int) window.left();
+            int top = (int) window.top();
+            if (kept != null && kept.spans(left, top, window.width(), window.height())) {
+                return kept;
+            }
+            Passage way = nobodyElse ? passage.terrainOnly() : passage;
+            Patch built = way.patch(left, top, window.width(), window.height());
+            built.fence(passage.grid());
+            cells.addAndGet(window.area());
+            if (nobodyElse) {
+                alone = built;
+            } else {
+                withOthers = built;
+            }
+            return built;
+        }
     }
 
     // ---- answers -------------------------------------------------------------------------------------
 
     private Approach approach(int index, boolean arrives) {
         Cell destination = index == walks.start() ? start : patch.cell(index);
-        int feet = walks.amount(index) * passage.grid().cellFt();
-        return new Approach(route(index), destination, feet, Math.toIntExact(walks.exits(index)), arrives);
+        int feet = walks.amount(index, limit) * passage.grid().cellFt();
+        return new Approach(route(index), destination, feet, Math.toIntExact(walks.exits(index, limit)), arrives);
     }
 
     private Optional<Route> route(int index) {
@@ -240,7 +463,7 @@ public final class Reachable {
             return Optional.empty();
         }
         List<Cell> cells = new ArrayList<>();
-        for (int step : walks.walk(index)) {
+        for (int step : walks.walk(index, limit)) {
             cells.add(patch.cell(step));
         }
         return Optional.of(new Route(cells));

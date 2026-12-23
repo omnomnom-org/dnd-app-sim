@@ -26,6 +26,9 @@ final class Patch {
     /** The bit of a cell's code that says it can be stopped on. */
     private static final int STOP = 4;
 
+    /** The bit of a border cell's code that says the grid goes on there: the rectangle cuts ground off. */
+    private static final int BEYOND = 8;
+
     private final int left;
     private final int top;
     private final int width;
@@ -36,15 +39,57 @@ final class Patch {
 
     /** A rectangle none of whose cells can be entered yet. */
     Patch(int left, int top, int width, int height) {
+        this(left, top, width, height, new byte[Math.multiplyExact(width + 2, height + 2)]);
+    }
+
+    private Patch(int left, int top, int width, int height, byte[] code) {
         this.left = left;
         this.top = top;
         this.width = width;
         this.height = height;
         this.stride = width + 2;
-        this.code = new byte[Math.multiplyExact(stride, height + 2)];
+        this.code = code;
         for (int d = 0; d < NEIGHBOURS; d++) {
             offset[d] = DY[d] * stride + DX[d];
         }
+    }
+
+    /** The same rectangle, to be changed without changing this one. */
+    Patch copy() {
+        return new Patch(left, top, width, height, code.clone());
+    }
+
+    /** Whether this is the rectangle of {@code width} by {@code height} cells whose first cell is as given. */
+    boolean spans(int left, int top, int width, int height) {
+        return this.left == left && this.top == top && this.width == width && this.height == height;
+    }
+
+    /**
+     * Notes on the border where the rectangle cuts the grid off: the border cells that are cells of {@code grid}.
+     * A search that comes to stand beside such a cell may be missing a way that runs outside the rectangle.
+     */
+    void fence(Grid grid) {
+        for (int column = -1; column <= width; column++) {
+            fence(grid, column, -1);
+            fence(grid, column, height);
+        }
+        for (int row = 0; row < height; row++) {
+            fence(grid, -1, row);
+            fence(grid, width, row);
+        }
+    }
+
+    private void fence(Grid grid, int column, int row) {
+        long x = (long) left + column;
+        long y = (long) top + row;
+        if (x >= 0 && y >= 0 && x < grid.width() && y < grid.height()) {
+            code[(row + 1) * stride + column + 1] = BEYOND;
+        }
+    }
+
+    /** Whether the cell is one of the border where the grid goes on beyond the rectangle. */
+    boolean beyond(int index) {
+        return (code[index] & BEYOND) != 0;
     }
 
     static int dx(int direction) {
@@ -73,6 +118,19 @@ final class Patch {
     /** Makes a cell one that cannot be entered. */
     void close(int index) {
         code[index] = 0;
+    }
+
+    int width() {
+        return width;
+    }
+
+    int height() {
+        return height;
+    }
+
+    /** The index of the cell in a column and a row of the rectangle, both counted from 0. */
+    int at(int column, int row) {
+        return (row + 1) * stride + column + 1;
     }
 
     /** How many indexes there are, the border included. */

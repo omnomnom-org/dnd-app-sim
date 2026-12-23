@@ -77,11 +77,11 @@ public final class Passage {
      */
     Patch patch(int left, int top, int width, int height) {
         Patch patch = new Patch(left, top, width, height);
-        for (int y = top; y < top + height; y++) {
-            for (int x = left; x < left + width; x++) {
-                TerrainCell terrain = grid.at(x, y);
+        for (int row = 0; row < height; row++) {
+            for (int column = 0; column < width; column++) {
+                TerrainCell terrain = grid.at(left + column, top + row);
                 if (!terrain.wall()) {
-                    patch.open(patch.index(x, y), terrain.difficult());
+                    patch.open(patch.at(column, row), terrain.difficult());
                 }
             }
         }

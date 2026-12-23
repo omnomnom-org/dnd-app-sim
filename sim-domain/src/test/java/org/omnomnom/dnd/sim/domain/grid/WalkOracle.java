@@ -264,34 +264,46 @@ final class WalkOracle {
         return !cell.equals(target) && passage.grid().distanceFt(cell, target) <= Math.max(rangeFt, cellFt);
     }
 
+    /** Which goal cells a walk still to do may end on. */
+    enum Ending {
+        /** A goal cell the passage lets the creature stop on, or the creature's own cell. */
+        FREE,
+        /** Any goal cell that is ground, whoever stands on it. */
+        ANY
+    }
+
     /**
-     * The feet still to walk under {@code way} from each cell to the nearest goal cell that {@code way} lets a
-     * creature stop on (or, when {@code startCounts}, that is the start), found by improving every cell from its
-     * neighbours until nothing changes. A cell with no such walk is absent.
+     * The feet still to walk under {@code way} from each cell to the nearest goal cell the walk may end on, found by
+     * improving every cell from its neighbours until nothing changes. Every cell stepped onto must be one that
+     * {@code way} lets the creature enter, but for the goal cell the walk ends on when any will do. A cell with no
+     * such walk is absent.
      */
-    Map<Cell, Integer> togo(Passage way, Cell target, int rangeFt, boolean startCounts) {
-        Map<Cell, Integer> togo = new HashMap<>();
+    Map<Cell, Integer> togo(Passage way, Cell target, int rangeFt, Ending ending) {
+        Set<Cell> ends = new HashSet<>();
         for (Cell cell : domain()) {
-            if (isGoal(cell, target, rangeFt) && (way.canStop(cell) || (startCounts && cell.equals(start)))) {
-                togo.put(cell, 0);
+            boolean free = way.canStop(cell) || cell.equals(start);
+            if (isGoal(cell, target, rangeFt) && (ending == Ending.FREE ? free : passage.grid().isPassable(cell))) {
+                ends.add(cell);
             }
         }
+        Map<Cell, Integer> togo = new HashMap<>();
+        ends.forEach(cell -> togo.put(cell, 0));
         boolean changed = true;
         while (changed) {
             changed = false;
             for (Cell cell : domain()) {
-                changed |= improve(way, togo, cell);
+                changed |= improve(way, ends, togo, cell);
             }
         }
         return togo;
     }
 
-    private static boolean improve(Passage way, Map<Cell, Integer> togo, Cell cell) {
+    private static boolean improve(Passage way, Set<Cell> ends, Map<Cell, Integer> togo, Cell cell) {
         boolean improved = false;
         for (Cell offset : ORDER) {
             Cell next = Cell.of(cell.x() + offset.x(), cell.y() + offset.y());
             Integer beyond = togo.get(next);
-            if (beyond != null && way.canEnter(next)) {
+            if (beyond != null && (way.canEnter(next) || ends.contains(next))) {
                 int feet = beyond + way.costFt(next);
                 if (feet < togo.getOrDefault(cell, Integer.MAX_VALUE)) {
                     togo.put(cell, feet);
@@ -302,17 +314,25 @@ final class WalkOracle {
         return improved;
     }
 
-    /** Where the contract sends the creature for a target and a range. */
-    Expected toward(Cell target, int rangeFt) {
-        Set<Cell> held = held();
-        boolean goalHeld = held.stream().anyMatch(c -> isGoal(c, target, rangeFt));
-        Map<Cell, Integer> withOthers = togo(passage, target, rangeFt, true);
-        Optional<Cell> nearest = least(held, withOthers);
-        if (nearest.isPresent()) {
-            return new Expected(nearest.get(), withOthers.get(nearest.get()) == 0, goalHeld);
+    /**
+     * Where the contract sends the creature for a target and a range: among all the cells it can get to, or, when
+     * {@code unprovoked}, among those it can get to by a walk that leaves no zone.
+     */
+    Expected toward(Cell target, int rangeFt, boolean unprovoked) {
+        Set<Cell> held = new HashSet<>(held());
+        if (unprovoked) {
+            held.removeIf(cell -> best(cell).exits() != 0);
         }
-        Cell alone = least(held, togo(passage.terrainOnly(), target, rangeFt, false)).orElse(start);
-        return new Expected(alone, false, goalHeld);
+        boolean goalHeld = held.stream().anyMatch(c -> isGoal(c, target, rangeFt));
+        Map<Cell, Integer> toAFreeGoal = togo(passage, target, rangeFt, Ending.FREE);
+        Optional<Cell> nearest = least(held, toAFreeGoal);
+        if (nearest.isPresent()) {
+            return new Expected(nearest.get(), toAFreeGoal.get(nearest.get()) == 0, goalHeld);
+        }
+        Cell closedUp = least(held, togo(passage, target, rangeFt, Ending.ANY))
+                .or(() -> least(held, togo(passage.terrainOnly(), target, rangeFt, Ending.ANY)))
+                .orElse(start);
+        return new Expected(closedUp, false, goalHeld);
     }
 
     /** The held cell that comes first by feet still to walk, then its best walk, then y, then x. */

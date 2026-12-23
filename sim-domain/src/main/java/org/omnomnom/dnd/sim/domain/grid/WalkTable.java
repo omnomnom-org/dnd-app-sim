@@ -119,16 +119,23 @@ final class WalkTable {
             return;
         }
         if (reach == 1) {
-            for (int d = 0; d < Patch.NEIGHBOURS; d++) {
-                long x = (long) center.x() + Patch.dx(d);
-                long y = (long) center.y() + Patch.dy(d);
-                if (patch.holds(x, y) && zone.covers((int) x, (int) y, grid)) {
-                    cover(patch.index((int) x, (int) y), bit);
-                }
-            }
-            return;
+            coverBeside(zone, grid, bit);
+        } else {
+            coverAll(Zone.Cover.of(zone, grid), bit);
         }
-        Zone.Cover cover = Zone.Cover.of(zone, grid);
+    }
+
+    private void coverBeside(Zone zone, Grid grid, int bit) {
+        for (int d = 0; d < Patch.NEIGHBOURS; d++) {
+            long x = (long) zone.center().x() + Patch.dx(d);
+            long y = (long) zone.center().y() + Patch.dy(d);
+            if (patch.holds(x, y) && zone.covers((int) x, (int) y, grid)) {
+                cover(patch.index((int) x, (int) y), bit);
+            }
+        }
+    }
+
+    private void coverAll(Zone.Cover cover, int bit) {
         for (int row = 0; row < cover.height(); row++) {
             for (int column = 0; column < cover.width(); column++) {
                 int cell = patch.index(cover.left() + column, cover.top() + row);
@@ -149,7 +156,7 @@ final class WalkTable {
     }
 
     /** How many zones cover {@code from} and not {@code to}: the zones a step from the one to the other leaves. */
-    private long exits(int from, int to) {
+    private long zonesLeft(int from, int to) {
         if (inside == null) {
             return 0;
         }
@@ -202,7 +209,7 @@ final class WalkTable {
             int to = cell + offset[d];
             long onward = entry + (d < Patch.STRAIGHT ? 0 : 1);
             if (leaves) {
-                onward += exits(cell, to) << EXITS_SHIFT;
+                onward += zonesLeft(cell, to) << EXITS_SHIFT;
             }
             if (onward < bound[to]) {
                 int spent = amount + patch.cost(to);
@@ -227,7 +234,7 @@ final class WalkTable {
 
     /** What the step from {@code cell} in direction {@code d} adds to an entry. */
     private long step(int cell, int d) {
-        return (exits(cell, cell + offset[d]) << EXITS_SHIFT) + (d < Patch.STRAIGHT ? 0 : 1);
+        return (zonesLeft(cell, cell + offset[d]) << EXITS_SHIFT) + (d < Patch.STRAIGHT ? 0 : 1);
     }
 
     private static long exitsOf(long entry) {
@@ -240,45 +247,66 @@ final class WalkTable {
         return start;
     }
 
-    /** Whether the creature can end on the cell: its own cell, or one a walk gets to that it may stop on. */
-    boolean holds(int cell) {
-        return cell == start || (last[cell] != 0 && patch.canStop(cell));
-    }
-
-    /** The movement the best walk to the cell spends, in cells. */
-    int amount(int cell) {
-        return keptAmount[last[cell] - 1];
-    }
-
-    /** How many times the best walk to the cell leaves a zone. */
-    long exits(int cell) {
-        return exitsOf(keptEntry[last[cell] - 1]);
+    /**
+     * One more than the place in the lists of the best walk to the cell that spends no more than {@code limit}, or 0
+     * when there is none. The walks kept for a cell leave fewer zones the more they spend, so it is the one that
+     * spends the most within the limit. Because a walk is kept or dropped on the strength of walks that spend less,
+     * the walks within a limit are exactly those a search with that limit for a budget would have kept.
+     */
+    private int place(int cell, int limit) {
+        int place = last[cell];
+        while (place != 0 && keptAmount[place - 1] > limit) {
+            place = keptBefore[place - 1];
+        }
+        return place;
     }
 
     /**
-     * Whether the best walk to {@code a} is to be preferred to the best walk to {@code b}: fewer zones left, then less
-     * movement, then fewer diagonal steps, then the cell with the lower y, then the lower x.
+     * Whether the creature can end on the cell having spent no more than {@code limit}: its own cell, or one a walk
+     * gets to that it may stop on.
      */
-    boolean prefers(int a, int b) {
-        long entryA = keptEntry[last[a] - 1];
-        long entryB = keptEntry[last[b] - 1];
+    boolean holds(int cell, int limit) {
+        return cell == start || (patch.canStop(cell) && place(cell, limit) != 0);
+    }
+
+    /** The movement the best walk to the cell within {@code limit} spends, in cells. */
+    int amount(int cell, int limit) {
+        return keptAmount[place(cell, limit) - 1];
+    }
+
+    /** How many times the best walk to the cell within {@code limit} leaves a zone. */
+    long exits(int cell, int limit) {
+        return exitsOf(keptEntry[place(cell, limit) - 1]);
+    }
+
+    /**
+     * Whether the best walk to {@code a} is to be preferred to the best walk to {@code b}, both within {@code limit}:
+     * fewer zones left, then less movement, then fewer diagonal steps, then the cell with the lower y, then the lower
+     * x.
+     */
+    boolean prefers(int a, int b, int limit) {
+        int placeA = place(a, limit);
+        int placeB = place(b, limit);
+        long entryA = keptEntry[placeA - 1];
+        long entryB = keptEntry[placeB - 1];
         if (exitsOf(entryA) != exitsOf(entryB)) {
             return exitsOf(entryA) < exitsOf(entryB);
         }
-        if (amount(a) != amount(b)) {
-            return amount(a) < amount(b);
+        if (keptAmount[placeA - 1] != keptAmount[placeB - 1]) {
+            return keptAmount[placeA - 1] < keptAmount[placeB - 1];
         }
         return entryA != entryB ? entryA < entryB : a < b;
     }
 
     /**
-     * The best walk to a cell a walk gets to, as indexes from the start to the cell. Of the walks that are equally
-     * good it is the one whose last step comes from the first neighbour in the order of {@link Patch}, and so on back
-     * to the start.
+     * The best walk within {@code limit} to a cell a walk gets to, as indexes from the start to the cell. Of the
+     * walks that are equally good it is the one whose last step comes from the first neighbour in the order of
+     * {@link Patch}, and so on back to the start.
      */
-    int[] walk(int cell) {
-        int amount = amount(cell);
-        long entry = keptEntry[last[cell] - 1];
+    int[] walk(int cell, int limit) {
+        int place = place(cell, limit);
+        int amount = keptAmount[place - 1];
+        long entry = keptEntry[place - 1];
         int[] back = new int[amount + 1];
         int steps = 0;
         int at = cell;
