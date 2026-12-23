@@ -1,6 +1,6 @@
 {
  "about": "Recorded from this engine by ./gradlew recordGoldenFiles. Do not edit. Record it again only when the engine is meant to behave differently: that is a behaviour change that must be explained in the pull request.",
- "stamp": {"rulesVersion":1,"libraryVersion":1},
+ "stamp": {"rulesVersion":1,"libraryVersion":2},
  "budget": {
   "1": {"easy":25,"low":50,"moderate":75,"high":100},
   "2": {"easy":50,"low":100,"moderate":150,"high":200},
@@ -353,6 +353,12 @@
     "enemies": [{"monster":"giant-ape","count":1},{"monster":"werebear-human","count":2}]
    }
   ]
+ },
+ "day": {
+  "3": ["solo-l3-single-easy","solo-l3-pack-easy","solo-l3-swarm-low","solo-l3-mixed-low"],
+  "5": ["solo-l5-single-easy","solo-l5-pack-easy","solo-l5-swarm-easy","solo-l5-mixed-easy"],
+  "11": ["solo-l11-single-easy","solo-l11-pack-easy","solo-l11-swarm-easy","solo-l11-mixed-easy"],
+  "17": ["solo-l17-single-easy","solo-l17-pack-easy","solo-l17-swarm-easy","solo-l17-mixed-easy"]
  },
  "party": {
   "3": {
