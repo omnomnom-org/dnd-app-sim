@@ -38,6 +38,15 @@ public interface Feature {
         return Optional.empty();
     }
 
+    /**
+     * The lowest face a damage die of {@code weapon} counts as when the owner hits with it (Great Weapon Fighting
+     * treats a 1 or a 2 as a 3); 1 when the feature sets no floor. Only the weapon's own dice are meant, not the dice
+     * other features add to the hit. Must be side-effect-free.
+     */
+    default int minimumWeaponDamageDie(Combatant self, AttackProfile weapon) {
+        return 1;
+    }
+
     /** Extra single-attack actions the feature grants for this turn (Monk Martial Arts). */
     default int bonusAttackActions(Combatant self) {
         return 0;

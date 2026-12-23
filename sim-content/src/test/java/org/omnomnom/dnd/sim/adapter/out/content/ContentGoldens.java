@@ -86,7 +86,8 @@ final class ContentGoldens {
                         .put("rageUses", p.rageUses())
                         .put("rageDamageBonus", p.rageDamageBonus())
                         .put("sneakAttackDice", p.sneakAttackDice())
-                        .put("extraAttacks", p.extraAttacks());
+                        .put("extraAttacks", p.extraAttacks())
+                        .put("martialArtsDie", p.martialArtsDie());
             }
         }
         return out;

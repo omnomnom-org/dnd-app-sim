@@ -81,15 +81,22 @@ class CasterPackagesTest {
 
     // ---- Mage Armor ---------------------------------------------------------------------------------------------
 
-    /** The seed has Mage Armor on the sorcerer's and the wizard's list and on no other. */
+    /**
+     * The seed has Mage Armor on the sorcerer's and the wizard's list and on no other, and a package has the spell
+     * exactly when its class does. Both of those packages wear no armor; armor would rule the spell out when the hero
+     * is compiled.
+     */
     @Test
-    void onlyAClassWithMageArmorOnItsListAndNoArmorHasIt() {
+    void onlyAClassWithMageArmorOnItsListHasIt() {
         for (BuildClass c : BuildClass.CASTER_CLASSES) {
             boolean onList = SPELL_LISTS.get(c.code()).contains(MageArmor.SPELL_ID);
             assertThat(onList).as(c.code()).isEqualTo(c == BuildClass.WIZARD || c == BuildClass.SORCERER);
             for (int level : LEVELS) {
                 CasterPackage pkg = CATALOGS.get(level).casterPackageFor(c);
-                assertThat(pkg.mageArmor()).as("%s at %d", c.code(), level).isEqualTo(onList && pkg.armor() == null);
+                assertThat(pkg.mageArmor()).as("%s at %d", c.code(), level).isEqualTo(onList);
+                if (onList) {
+                    assertThat(pkg.armor()).as("%s at %d", c.code(), level).isNull();
+                }
             }
         }
     }

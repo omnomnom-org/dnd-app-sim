@@ -6,9 +6,11 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.omnomnom.dnd.sim.adapter.out.content.SqliteContentSource;
+import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.content.ClassTraining;
 import org.omnomnom.dnd.sim.domain.content.build.FightingStyle;
@@ -21,7 +23,8 @@ import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
 
 /**
  * No genome an operator returns, and no hero a genome compiles to, holds armor, a shield or a weapon its class cannot
- * use by the seed's proficiencies. The check here is written apart from the repair step it checks.
+ * use by the seed's proficiencies, or a fighting style its class does not have or that does nothing for it. The check
+ * here is written apart from the repair step it checks.
  */
 class GenomeLegalityTest {
 
@@ -68,7 +71,31 @@ class GenomeLegalityTest {
         if ((g.classSlug() == BuildClass.BARBARIAN || g.classSlug() == BuildClass.MONK) && g.armorName() != null) {
             out.add("armor on a class that fights unarmored");
         }
+        styleViolation(g, weapon).ifPresent(out::add);
         return out;
+    }
+
+    /**
+     * What is wrong with the genome's fighting style, if anything. Fighter, paladin and ranger have the feature at
+     * every level a catalog is loaded for; a style must do something for the weapon and armor it comes with.
+     */
+    private static Optional<String> styleViolation(Genome g, WeaponInfo weapon) {
+        boolean hasFeature = List.of(BuildClass.FIGHTER, BuildClass.PALADIN, BuildClass.RANGER).contains(g.classSlug());
+        FightingStyle style = g.fightingStyle();
+        if (!hasFeature) {
+            return style == null ? Optional.empty() : Optional.of("style on a class without the feature");
+        }
+        if (style == null) {
+            return Optional.of("no style on a class with the feature");
+        }
+        boolean heldInTwoHands = weapon.has(WeaponProperty.TWO_HANDED) || (g.twoHanded() && weapon.versatileDiceCount() != null);
+        boolean useful = switch (style) {
+            case ARCHERY -> weapon.range() == AttackKind.RANGED;
+            case DEFENSE -> g.armorName() != null;
+            case GREAT_WEAPON -> weapon.range() == AttackKind.MELEE && heldInTwoHands;
+            case TWO_WEAPON -> false;
+        };
+        return useful ? Optional.empty() : Optional.of("style " + style.code() + " that does nothing");
     }
 
     private static void assertLegal(Genome g, MartialCatalog catalog, String how) {
@@ -94,7 +121,7 @@ class GenomeLegalityTest {
         MartialCatalog catalog = CATALOGS.get(3);
         Genome illegal = new Genome(BuildClass.ROGUE, IDENTITY, "Longbow", "Chain Mail", true, false, FightingStyle.ARCHERY);
         assertThat(violations(illegal, catalog)).containsExactlyInAnyOrder("weapon Longbow", "armor Chain Mail", "shield",
-                "shield with a two-handed weapon");
+                "shield with a two-handed weapon", "style on a class without the feature");
         Genome repaired = Genomes.repair(illegal, catalog);
         assertThat(repaired.weaponName()).isEqualTo("Shortbow"); // the catalog's first ranged weapon a rogue is proficient with
         assertThat(repaired.armorName()).isEqualTo("Studded Leather Armor");

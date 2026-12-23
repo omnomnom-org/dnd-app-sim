@@ -256,12 +256,26 @@ class ClassFeaturesTest {
 
     @Test
     void martialArtsGrantsOneBonusAttackActionByDefault() {
-        assertThat(new MartialArtsFeature().bonusAttackActions(null)).isEqualTo(1);
+        assertThat(new MartialArtsFeature(2).bonusAttackActions(null)).isEqualTo(1);
+        assertThat(new MartialArtsFeature(3).bonusAttackActions(null)).isEqualTo(1);
+    }
+
+    /** From the level of Heightened Focus a Flurry of Blows is three strikes for the same one Focus Point. */
+    @Test
+    void aFlurryOfThreeStrikesCostsOneFocusPointToo() {
+        MartialArtsFeature m = new MartialArtsFeature(3);
+        Combatant self = monk(); // 5 Focus
+        m.onTurnStart(self);
+        assertThat(m.bonusAttackActions(self)).isEqualTo(3);
+        assertThat(self.resourceCount("focus")).isEqualTo(4);
+        self.spendResource("focus", 3);
+        m.onTurnStart(self);
+        assertThat(m.bonusAttackActions(self)).isEqualTo(1);
     }
 
     @Test
     void flurryOfBlowsSpendsFocusForASecondStrikeKeepingOneInReserve() {
-        MartialArtsFeature m = new MartialArtsFeature();
+        MartialArtsFeature m = new MartialArtsFeature(2);
         Combatant self = monk(); // 5 Focus
         m.onTurnStart(self);
         assertThat(m.bonusAttackActions(self)).isEqualTo(2);
@@ -376,7 +390,7 @@ class ClassFeaturesTest {
         Combatant monk = new Combatant(CombatantSpec.builder("monk", "monk", Side.PARTY, 5, AbilityScores.of(10, 16, 14, 10, 16, 10), 15, 30)
                 .extraAttacks(1).attacks(List.of(fist))
                 .resources(List.of(new ResourceSpec("focus", 5, Recharge.FULL, null)))
-                .features(List.<FeatureFactory>of(MartialArtsFeature::new, StunningStrikeFeature::new))
+                .features(List.<FeatureFactory>of(() -> new MartialArtsFeature(2), StunningStrikeFeature::new))
                 .position(new Cell(0, 0)).build());
         // A foe sure to fail the Con save, so Stunning Strike reliably lands.
         Combatant foe = combatant("foe", b -> b.side(Side.ENEMY).ac(1).maxHp(200)
@@ -502,4 +516,90 @@ class ClassFeaturesTest {
         assertThat(druid.activeForm()).isNull();
     }
 
+    // ---- Great Weapon Fighting ------------------------------------------------------------------
+
+    /** A rider that adds 1d6 to every hit, to show that the style leaves dice other than the weapon's alone. */
+    private static final class ExtraDie implements org.omnomnom.dnd.sim.domain.combat.Feature {
+        @Override
+        public String id() {
+            return "extra-die";
+        }
+
+        @Override
+        public List<org.omnomnom.dnd.sim.domain.combat.ExtraDamage> onHit(OnHitContext ctx) {
+            return List.of(new org.omnomnom.dnd.sim.domain.combat.ExtraDamage(Dice.of(1, 6), DamageType.FIRE));
+        }
+    }
+
+    /** The damage of every hit a 2d6 + 0 attacker lands on a foe that cannot fall, over many rounds. */
+    private static List<Integer> greatswordHits(List<FeatureFactory> features, AttackKind kind) {
+        AttackProfile.Builder sword = AttackProfile.builder("Greatsword", kind, 30, Dice.of(2, 6, 0), DamageType.SLASHING);
+        AttackProfile profile = kind == AttackKind.MELEE ? sword.reachFt(5).build() : sword.rangeFt(60).build();
+        Combatant attacker = combatant("gwf", b -> b.attacks(List.of(profile)).features(features).position(new Cell(0, 0)));
+        Combatant foe = combatant("foe", b -> b.side(Side.ENEMY).ac(1).maxHp(100_000).position(new Cell(1, 0)));
+        TurnPolicy swing = api -> {
+            if (api.self().id().equals("gwf")) {
+                api.attack(api.enemies().get(0), profile);
+            }
+        };
+        EventLog log = new EventLog();
+        Encounter e = fight(List.of(attacker, foe), 11, c -> swing, log);
+        e.rollInitiative();
+        for (int round = 0; round < 400; round++) {
+            e.runRound();
+        }
+        return log.of(CombatEvent.Attack.class).stream().filter(a -> a.hit() && !a.crit()).map(CombatEvent.Attack::damage).toList();
+    }
+
+    @Test
+    void greatWeaponFightingCountsAOneOrATwoOnAWeaponDieAsAThree() {
+        List<Integer> plain = greatswordHits(List.of(), AttackKind.MELEE);
+        List<Integer> styled = greatswordHits(List.of(GreatWeaponFightingFeature::new), AttackKind.MELEE);
+        // 2d6: every total from 2 to 12 turns up in 400 rounds; with the style nothing below 3 + 3.
+        assertThat(plain).hasSizeGreaterThan(300).contains(2, 3, 4, 5, 12);
+        assertThat(styled).hasSameSizeAs(plain).contains(6, 7, 12).allMatch(d -> d >= 6);
+        // The same dice were drawn: each hit is the plain hit with its low dice raised, never lower and at most 4 higher.
+        for (int i = 0; i < plain.size(); i++) {
+            assertThat(styled.get(i) - plain.get(i)).isBetween(0, 4);
+            if (plain.get(i) == 12) {
+                assertThat(styled.get(i)).isEqualTo(12);
+            }
+        }
+        // Mean of a die read as 3, 3, 3, 4, 5, 6 is 4, against 3.5: about one more on 2d6.
+        double gain = styled.stream().mapToInt(Integer::intValue).average().orElseThrow()
+                - plain.stream().mapToInt(Integer::intValue).average().orElseThrow();
+        assertThat(gain).isBetween(0.8, 1.2);
+    }
+
+    @Test
+    void greatWeaponFightingLeavesTheDiceOfOtherFeaturesAndRangedAttacksAlone() {
+        List<Integer> withRider = greatswordHits(List.of(GreatWeaponFightingFeature::new, ExtraDie::new), AttackKind.MELEE);
+        // Weapon dice floored at 3 + 3, the rider's d6 can still show a 1.
+        assertThat(withRider).isNotEmpty().allMatch(d -> d >= 7).contains(7);
+        List<Integer> ranged = greatswordHits(List.of(GreatWeaponFightingFeature::new), AttackKind.RANGED);
+        assertThat(ranged).isNotEmpty().contains(2, 3);
+    }
+
+    @Test
+    void greatWeaponFightingRaisesTheExtraDiceOfACriticalHitToo() {
+        AttackProfile sword = AttackProfile.builder("Greatsword", AttackKind.MELEE, 30, Dice.of(2, 6, 0), DamageType.SLASHING)
+                .reachFt(5).critRange(2).build();
+        Combatant attacker = combatant("gwf", b -> b.attacks(List.of(sword))
+                .features(List.<FeatureFactory>of(GreatWeaponFightingFeature::new)).position(new Cell(0, 0)));
+        Combatant foe = combatant("foe", b -> b.side(Side.ENEMY).ac(1).maxHp(100_000).position(new Cell(1, 0)));
+        TurnPolicy swing = api -> {
+            if (api.self().id().equals("gwf")) {
+                api.attack(api.enemies().get(0), sword);
+            }
+        };
+        EventLog log = new EventLog();
+        Encounter e = fight(List.of(attacker, foe), 12, c -> swing, log);
+        e.rollInitiative();
+        for (int round = 0; round < 300; round++) {
+            e.runRound();
+        }
+        List<Integer> crits = log.of(CombatEvent.Attack.class).stream().filter(CombatEvent.Attack::crit).map(CombatEvent.Attack::damage).toList();
+        // Four dice on a critical hit, each at least 3.
+        assertThat(crits).hasSizeGreaterThan(200).allMatch(d -> d >= 12).contains(12, 13);
+    }
 }

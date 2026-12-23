@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
@@ -22,7 +23,7 @@ import org.omnomnom.dnd.sim.domain.core.DamageType;
 class CasterCompilerTest {
 
     private static final ClassTraining SIMPLE_WEAPONS = new ClassTraining(Set.of(), Set.of(WeaponInfo.Category.SIMPLE), Set.of());
-    private static final ClassInfo WIZARD = new ClassInfo("wizard", 6, List.of(Ability.INT, Ability.WIS), List.of(), SIMPLE_WEAPONS);
+    private static final ClassInfo WIZARD = new ClassInfo("wizard", 6, List.of(Ability.INT, Ability.WIS), List.of(), SIMPLE_WEAPONS, Map.of());
 
     private static final WeaponInfo DAGGER = new WeaponInfo("Dagger", WeaponInfo.Category.SIMPLE, AttackKind.MELEE, 1, 4,
             DamageType.PIERCING, EnumSet.of(WeaponProperty.FINESSE), null, null, null, null);
