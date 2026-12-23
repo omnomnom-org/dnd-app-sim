@@ -16,7 +16,9 @@ import java.util.Arrays;
  * leads from. Whether one leads from a cell is asked of the three cells a step nearer, and so on, each cell once.
  *
  * <p>When no wanted cell has such a walk the answer lies farther off and is {@link DirectTogo}'s to find; so it is
- * when a straight walk could have left the patch, which may be a window, or would be very long.
+ * when a straight walk could have left the patch, which may be a window, or would be very long. A window that has as
+ * much room round the rectangle as the rectangle lies steps from the target's range, which is how
+ * {@link Reachable} cuts its windows, holds every straight walk, so there the first never happens.
  */
 final class StraightTogo {
 
@@ -152,7 +154,9 @@ final class StraightTogo {
 
     /**
      * Whether the wanted cells with the least movement still to spend were found: a straight walk leads from some
-     * wanted cell, and none could have left the patch for ground it cut off.
+     * wanted cell, and no cell a step nearer that was looked at lies on ground the patch cut off. A cell is given
+     * up on only after every cell a step nearer has been looked at, so if none of them was cut off, no straight walk
+     * was missed.
      */
     boolean found() {
         return cells.length > 0 && !cutOff;
