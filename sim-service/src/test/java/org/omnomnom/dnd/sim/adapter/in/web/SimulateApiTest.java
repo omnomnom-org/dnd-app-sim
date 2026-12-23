@@ -44,7 +44,7 @@ class SimulateApiTest {
     // ---- encounter -------------------------------------------------------------------------------
 
     @Test
-    void soloEncounterWithALoggedRun() throws Exception {
+    void soloEncounterReportsTheRequestAndEveryCombatant() throws Exception {
         JsonNode r = json(send("/api/v1/simulate/encounter", SOLO.formatted(1, true)).andExpect(status().isOk()));
         assertThat(r.get("seed").asLong()).isEqualTo(7);
         assertThat(r.get("level").asInt()).isEqualTo(3);
@@ -63,7 +63,11 @@ class SimulateApiTest {
         assertThat(members.get(1).get("id").asString()).isEqualTo("enemy-0");
         assertThat(members.get(1).get("side").asString()).isEqualTo("enemy");
         assertThat(members.get(1).has("genome")).isFalse();
+    }
 
+    @Test
+    void soloEncounterWithALoggedRun() throws Exception {
+        JsonNode r = json(send("/api/v1/simulate/encounter", SOLO.formatted(1, true)).andExpect(status().isOk()));
         JsonNode log = r.get("log");
         assertThat(log.get("runIndex").asInt()).isZero();
         JsonNode events = log.get("events");
@@ -85,6 +89,21 @@ class SimulateApiTest {
             }
         }
         assertThat(sawAttack).isTrue();
+    }
+
+    @Test
+    void aCombatantAtZeroHitPointsSurvivedAndIsNotStanding() throws Exception {
+        // One level-3 fighter against six bugbear warriors: it is dropped in most runs and dies in few of them.
+        String body = SOLO.formatted(20, false).replace("\"monsterSlug\":\"goblin-warrior\",\"count\":2", "\"monsterSlug\":\"bugbear-warrior\",\"count\":6");
+        JsonNode members = json(send("/api/v1/simulate/encounter", body).andExpect(status().isOk())).get("members");
+        assertThat(members).hasSize(7);
+        JsonNode hero = members.get(0);
+        assertThat(hero.get("standingRate").asDouble()).isLessThan(0.5).isLessThan(hero.get("survivalRate").asDouble());
+        for (JsonNode m : members) {
+            assertThat(m.get("standingRate").asDouble()).as(m.get("id").asString()).isBetween(0.0, m.get("survivalRate").asDouble());
+        }
+        // A monster dies at 0 Hit Points, so for the enemies the two figures are one.
+        assertThat(members.get(1).get("standingRate").asDouble()).isEqualTo(members.get(1).get("survivalRate").asDouble());
     }
 
     @Test
@@ -330,6 +349,15 @@ class SimulateApiTest {
     }
 
     @Test
+    void aSoloEvaluationReportsRealRoundsAndNoAllies() throws Exception {
+        JsonNode metrics = json(send("/api/v1/simulate/eval",
+                "{\"level\":3,\"genome\":{\"classSlug\":\"barbarian\"},\"runs\":4,\"seed\":5}").andExpect(status().isOk())).get("metrics");
+        assertThat(metrics.propertyNames()).containsExactly("avgRounds", "avgRoundsEffective", "avgHpFracOnWin");
+        assertThat(metrics.get("avgRounds").asDouble()).isBetween(1.0, metrics.get("avgRoundsEffective").asDouble());
+        assertThat(metrics.get("avgHpFracOnWin").asDouble()).isBetween(0.0, 1.0);
+    }
+
+    @Test
     void aSoloEvaluationForAPartyOnlyRoleWarns() throws Exception {
         JsonNode r = json(send("/api/v1/simulate/eval",
                 "{\"level\":3,\"genome\":{\"classSlug\":\"cleric\"},\"runs\":2,\"seed\":5,\"role\":\"healer\"}").andExpect(status().isOk()));
@@ -346,6 +374,10 @@ class SimulateApiTest {
         assertThat(r.get("runs").asInt()).isEqualTo(3 * 3 * 2); // three templates, two scenarios, three runs
         assertThat(r.get("objectives").get("support").asDouble()).isPositive();
         assertThat(r.has("ci")).isFalse();
+        JsonNode metrics = r.get("metrics");
+        assertThat(metrics.propertyNames()).containsExactly("avgRounds", "avgRoundsEffective", "avgAlliesAliveFrac", "avgAlliesStandingFrac");
+        assertThat(metrics.get("avgAlliesStandingFrac").asDouble()).isBetween(0.0, metrics.get("avgAlliesAliveFrac").asDouble());
+        assertThat(metrics.get("avgRoundsEffective").asDouble()).isEqualTo(-r.get("objectives").get("efficiency").asDouble());
     }
 
     @Test

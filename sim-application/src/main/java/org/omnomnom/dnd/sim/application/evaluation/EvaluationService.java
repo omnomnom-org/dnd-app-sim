@@ -60,6 +60,7 @@ public final class EvaluationService {
      * @param winRate 95% interval (Wilson)
      * @param objectives the named objective vector, higher is better
      * @param ci present for the solo context only
+     * @param metrics what the objectives do not show: real rounds, and for a party how its other members ended
      */
     public record EvalOutcome(
             String description,
@@ -71,9 +72,23 @@ public final class EvaluationService {
             Interval winRate,
             Map<String, Double> objectives,
             Confidence ci,
+            Metrics metrics,
             List<String> warnings) {}
 
     public record Confidence(Interval damage, Interval hpRetained) {}
+
+    /**
+     * The figures of an evaluation that are no objective. A figure the context does not have is null.
+     *
+     * @param avgRounds mean rounds the fights lasted, won or lost
+     * @param avgRoundsEffective mean rounds with a loss counted as the round cap (the efficiency objective, negated)
+     * @param avgHpFracOnWin solo only: mean Hit Point fraction the hero kept in the fights it won
+     * @param avgAlliesAliveFrac party only: mean share of the hero's allies not dead at the end; one at 0 Hit Points
+     *     is alive
+     * @param avgAlliesStandingFrac party only: mean share of the hero's allies standing at the end, that is conscious
+     */
+    public record Metrics(
+            double avgRounds, double avgRoundsEffective, Double avgHpFracOnWin, Double avgAlliesAliveFrac, Double avgAlliesStandingFrac) {}
 
     public record CampaignCommand(int level, GenomeInput genome, int days, double shortRestHealFraction, Long seed) {}
 
@@ -129,14 +144,16 @@ public final class EvaluationService {
             PartyEvalResult r = executor.call(() -> PartyEvaluator.evaluate(
                     id -> Genomes.build(genome, level.martial(), id), level.partyHarness(), heroRoleFor(cmd.role()), PartyTemplate.ALL, runs));
             return new EvalOutcome(description, cmd.level(), Context.PARTY, seed, genome, r.runs(), r.winRateCi(),
-                    named(Objectives.of(r)), null, warnings);
+                    named(Objectives.of(r)), null,
+                    new Metrics(r.avgRounds(), r.avgRoundsEffective(), null, r.avgAlliesAliveFrac(), r.avgAlliesStandingFrac()), warnings);
         }
         if (cmd.role() != null && RolePresets.PARTY_ONLY.contains(cmd.role())) {
             warnings.add("role '" + cmd.role() + "' draws on control and support, which only carry signal in the party context");
         }
         EvalResult r = executor.call(() -> SoloEvaluator.evaluate(id -> Genomes.build(genome, level.martial(), id), level.martial().scenarios(), runs));
         return new EvalOutcome(description, cmd.level(), Context.SOLO, seed, genome, r.runs(), r.ci().winRate(), named(Objectives.of(r)),
-                new Confidence(r.ci().damage(), r.ci().hpRetained()), warnings);
+                new Confidence(r.ci().damage(), r.ci().hpRetained()),
+                new Metrics(r.avgRounds(), r.avgRoundsEffective(), r.avgHpFracOnWin(), null, null), warnings);
     }
 
     public CampaignOutcome campaign(CampaignCommand cmd) {

@@ -705,7 +705,7 @@ components:
     MemberStats:
       type: object
       description: Per-combatant means over all runs, attributed from the event log.
-      required: [id, name, side, avgDamageDealt, avgHealingDone, avgBuffAssists, avgActionsDenied, avgHpFracRetained, survivalRate]
+      required: [id, name, side, avgDamageDealt, avgHealingDone, avgBuffAssists, avgActionsDenied, avgHpFracRetained, survivalRate, standingRate]
       properties:
         id: { type: string }
         name: { type: string }
@@ -718,7 +718,8 @@ components:
         avgBuffAssists: { type: number }
         avgActionsDenied: { type: number }
         avgHpFracRetained: { type: number, description: 0 when downed. }
-        survivalRate: { type: number, description: Fraction of runs the combatant was not dead. }
+        survivalRate: { type: number, description: 'Fraction of runs the combatant was not dead. A combatant at 0 Hit Points, dying or stable, survived.' }
+        standingRate: { type: number, description: 'Fraction of runs the combatant ended standing, that is conscious: not dead and above 0 Hit Points, whatever conditions it had. Never above `survivalRate`.' }
     CombatLog:
       type: object
       required: [runIndex, rounds, winner, events]
@@ -1013,9 +1014,20 @@ components:
           properties:
             damage: { $ref: '#/components/schemas/Interval' }
             hpRetained: { $ref: '#/components/schemas/Interval' }
+        metrics: { $ref: '#/components/schemas/EvalMetrics' }
         warnings:
           type: array
           items: { type: string }
+    EvalMetrics:
+      type: object
+      description: 'What the objectives do not show. A figure the context does not have is absent.'
+      required: [avgRounds, avgRoundsEffective]
+      properties:
+        avgRounds: { type: number, description: 'Mean rounds the fights lasted, won or lost.' }
+        avgRoundsEffective: { type: number, description: 'Mean rounds with a loss counted as the round cap (the efficiency objective, negated).' }
+        avgHpFracOnWin: { type: number, description: 'Solo only. Mean Hit Point fraction the hero kept in the fights it won.' }
+        avgAlliesAliveFrac: { type: number, description: 'Party only. Mean share of the other party members that were not dead when the fight ended. A member at 0 Hit Points is alive, so this stays near 1 even when the party is wiped out.' }
+        avgAlliesStandingFrac: { type: number, description: 'Party only. Mean share of the other party members that were standing when the fight ended, that is conscious: not dead and above 0 Hit Points, whatever conditions they had.' }
     Objectives:
       type: object
       description: Named objective vector, all oriented so higher is better (efficiency is negative effective rounds).
@@ -1320,7 +1332,7 @@ components:
           type: array
           items: { $ref: '#/components/schemas/PartyRole' }
         flex: { $ref: '#/components/schemas/PartyRole' }
-        weight: { type: number }
+        weight: { type: number, deprecated: true, description: 'Applied by nothing. The evaluators pool the runs of the three templates with equal weight.' }
 
     # ---- errors -----------------------------------------------------------
     Problem:

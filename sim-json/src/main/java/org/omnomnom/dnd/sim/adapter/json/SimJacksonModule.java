@@ -59,6 +59,7 @@ public final class SimJacksonModule extends SimpleModule {
         setMixInAnnotation(CombatEvent.class, CombatEventMixin.class);
         setMixInAnnotation(Interval.class, IntervalMixin.class);
         setMixInAnnotation(EvaluationService.EvalOutcome.class, OmitNulls.class);
+        setMixInAnnotation(EvaluationService.Metrics.class, OmitNulls.class);
         setMixInAnnotation(EncounterResult.MemberStats.class, OmitNulls.class);
         setMixInAnnotation(Genome.class, GenomeMixin.class);
         setMixInAnnotation(JobView.class, OmitNulls.class);

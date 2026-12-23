@@ -32,7 +32,8 @@ public record EncounterResult(
      * @param avgDamageDealt attacks, opportunity attacks, spells, legendary actions and abilities that force a saving
      *     throw
      * @param avgHpFracRetained 0 when downed
-     * @param survivalRate fraction of runs the combatant was not dead
+     * @param survivalRate fraction of runs the combatant was not dead; one at 0 Hit Points survived
+     * @param standingRate fraction of runs the combatant ended standing: conscious, not dead and above 0 Hit Points
      */
     public record MemberStats(
             String id,
@@ -44,7 +45,8 @@ public record EncounterResult(
             double avgBuffAssists,
             double avgActionsDenied,
             double avgHpFracRetained,
-            double survivalRate) {}
+            double survivalRate,
+            double standingRate) {}
 
     /** The event log of one run. */
     public record CombatLog(int runIndex, int rounds, Side winner, List<CombatEvent> events) {}

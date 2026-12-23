@@ -130,8 +130,10 @@ public final class EvaluatorGoldens {
         n.put("avgHeroSupport", r.avgHeroSupport());
         n.put("avgHeroActionsDenied", r.avgHeroActionsDenied());
         n.put("avgHeroHpFracRetained", r.avgHeroHpFracRetained());
+        n.put("avgRounds", r.avgRounds());
         n.put("avgRoundsEffective", r.avgRoundsEffective());
         n.put("avgAlliesAliveFrac", r.avgAlliesAliveFrac());
+        n.put("avgAlliesStandingFrac", r.avgAlliesStandingFrac());
         n.put("runs", r.runs());
         n.putObject("ci").set(WIN_RATE, json(r.winRateCi()));
         return n;

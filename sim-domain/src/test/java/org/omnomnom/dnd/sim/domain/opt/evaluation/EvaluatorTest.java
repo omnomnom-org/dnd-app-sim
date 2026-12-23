@@ -2,6 +2,7 @@ package org.omnomnom.dnd.sim.domain.opt.evaluation;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -15,6 +16,9 @@ import org.omnomnom.dnd.sim.domain.content.build.Role;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterCatalog;
 import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
+import org.omnomnom.dnd.sim.domain.scenario.MapLayout;
+import org.omnomnom.dnd.sim.domain.scenario.Maps;
+import org.omnomnom.dnd.sim.domain.scenario.PartyScenario;
 import org.omnomnom.dnd.sim.domain.scenario.PartyScenarios;
 import org.omnomnom.dnd.sim.domain.scenario.PartyTemplate;
 import org.omnomnom.dnd.sim.domain.scenario.Scenario;
@@ -112,11 +116,52 @@ class EvaluatorTest {
         assertThat(r.avgAlliesAliveFrac()).isBetween(0.0, 1.0);
     }
 
+    /** A party scenario on the party field against so many of one monster, for a party of {@code partySize}. */
+    private static PartyEvaluator.Harness against(String slug, int count, int partySize) {
+        MapLayout map = Maps.PARTY_FIELD;
+        PartyScenario scenario = new PartyScenario("test-" + slug, partySize, map.grid(), map.partyStarts(),
+                Collections.nCopies(count, monsters.require(slug)), map.enemyStarts().subList(0, count));
+        return new PartyEvaluator.Harness(fillers, Map.of(partySize, List.of(scenario)));
+    }
+
+    @Test
+    void aWipedPartyHasAlliesAliveAndNoneStanding() {
+        // Twelve fire giants against four level-5 characters: the fight ends when the last of them drops to 0 Hit
+        // Points, before anyone can fail three death saves.
+        PartyEvalResult r = PartyEvaluator.evaluate(tank(), against("fire-giant", 12, 4), Role.TANK, List.of(PartyTemplate.R4), 6);
+        assertThat(r.winRate()).isZero();
+        assertThat(r.avgAlliesStandingFrac()).isZero();
+        assertThat(r.avgAlliesAliveFrac()).isGreaterThan(0.5);
+        // A loss counts as the round cap in the efficiency objective; the fights themselves were short.
+        assertThat(r.avgRoundsEffective()).isEqualTo(PartyEvaluator.ROUND_CAP);
+        assertThat(r.avgRounds()).isBetween(1.0, 10.0);
+    }
+
+    @Test
+    void aPartyThatWinsWithAMemberDownHasFewerAlliesStandingThanAlive() {
+        PartyEvalResult r = PartyEvaluator.evaluate(tank(), against("owlbear", 4, 4), Role.TANK, List.of(PartyTemplate.R4), 12);
+        assertThat(r.winRate()).isGreaterThan(0.5);
+        assertThat(r.avgAlliesStandingFrac()).isLessThan(r.avgAlliesAliveFrac()).isGreaterThan(0.0);
+        assertThat(r.avgAlliesAliveFrac()).isLessThanOrEqualTo(1.0);
+        // Every fight was won or lost well before the cap, and a won fight counts its own rounds in both figures.
+        assertThat(r.avgRounds()).isLessThanOrEqualTo(r.avgRoundsEffective()).isLessThan(PartyEvaluator.ROUND_CAP);
+    }
+
+    @Test
+    void aHeroWithoutAlliesHasThemAllStanding() {
+        PartyTemplate single = new PartyTemplate("solo", List.of(Role.TANK), Role.TANK, 1);
+        PartyEvalResult r = PartyEvaluator.evaluate(tank(), against("fire-giant", 3, 1), Role.TANK, List.of(single), 2);
+        assertThat(r.winRate()).isZero();
+        assertThat(r.avgAlliesStandingFrac()).isEqualTo(1.0);
+        assertThat(r.avgAlliesAliveFrac()).isEqualTo(1.0);
+    }
+
     @Test
     void objectivesAreOrientedHigherIsBetterInTheDocumentedOrder() {
         EvalResult solo = new EvalResult(0, 0.5, 0, 0.4, 30, 6, 9, 2, 10, null);
         assertThat(Objectives.of(solo)).containsExactly(0.5, 30, 0.4, -9, 2, 0);
-        PartyEvalResult party = new PartyEvalResult(0.5, 30, 4, 3, 7, 2, 0.4, 9, 1, 10, null);
+        // Real rounds (6) and the share of allies standing (0.25) are reported and are no objective.
+        PartyEvalResult party = new PartyEvalResult(0.5, 30, 4, 3, 7, 2, 0.4, 6, 9, 1, 0.25, 10, null);
         assertThat(Objectives.of(party)).containsExactly(0.5, 30, 0.4, -9, 2, 7);
         assertThat(Objectives.NAMES).containsExactly("reliability", "offense", "survival", "efficiency", "control", "support");
     }

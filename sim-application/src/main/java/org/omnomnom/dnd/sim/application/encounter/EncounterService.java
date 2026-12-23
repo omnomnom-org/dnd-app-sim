@@ -89,6 +89,7 @@ public final class EncounterService {
         double denied;
         double hpFrac;
         int survived;
+        int standing;
 
         Acc(String id, Side side, Genome genome) {
             this.id = id;
@@ -107,11 +108,14 @@ public final class EncounterService {
             if (!c.dead()) {
                 survived++;
             }
+            if (c.isConscious()) {
+                standing++;
+            }
         }
 
         EncounterResult.MemberStats averagedOver(int runs) {
             return new EncounterResult.MemberStats(id, name, side, genome, damage / runs, healing / runs, buffs / runs, denied / runs,
-                    hpFrac / runs, (double) survived / runs);
+                    hpFrac / runs, (double) survived / runs, (double) standing / runs);
         }
     }
 

@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import org.omnomnom.dnd.sim.domain.ai.TacticalPolicy;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.Encounter;
@@ -65,8 +66,8 @@ public final class PartyEvaluator {
 
     /** What one fight contributes to the evaluation, attributed to the hero. */
     private record Run(
-            boolean won, double damage, double healing, double assists, double denied, double heroHp, double roundsEffective,
-            double alliesAlive) {}
+            boolean won, double damage, double healing, double assists, double denied, double heroHp, double rounds,
+            double roundsEffective, double alliesAlive, double alliesStanding) {}
 
     private static Run fight(
             Function<String, Combatant> heroFactory, Harness harness, Role heroRole, PartyTemplate template, PartyScenario scenario,
@@ -84,15 +85,20 @@ public final class PartyEvaluator {
                 .run(ROUND_CAP);
         boolean won = res.winner() == Side.PARTY;
         double heroHp = hero.isConscious() ? (double) hero.hp() / hero.maxHp() : 0;
-        return new Run(won, tally.damage(), tally.healing(), tally.buffAssists(), tally.actionsDenied(), heroHp,
-                won ? res.rounds() : ROUND_CAP, fractionOfAlliesAlive(party, hero));
+        return new Run(won, tally.damage(), tally.healing(), tally.buffAssists(), tally.actionsDenied(), heroHp, res.rounds(),
+                won ? res.rounds() : ROUND_CAP, fractionOfAllies(party, hero, Combatant::isAlive),
+                fractionOfAllies(party, hero, Combatant::isConscious));
     }
 
-    /** The share of the hero's allies still alive; 1 when it has none. */
-    private static double fractionOfAlliesAlive(List<Combatant> party, Combatant hero) {
+    /**
+     * The share of the hero's allies, the other creatures of its side when the fight ends, that are in a state; 1 when
+     * it has none. Alive is not dead, so an ally at 0 Hit Points is alive. Standing is conscious: not dead and above 0
+     * Hit Points.
+     */
+    private static double fractionOfAllies(List<Combatant> party, Combatant hero, Predicate<Combatant> state) {
         long allies = party.stream().filter(c -> c != hero).count();
-        long alive = party.stream().filter(c -> c != hero && c.isAlive()).count();
-        return allies > 0 ? (double) alive / allies : 1.0;
+        long inState = party.stream().filter(c -> c != hero && state.test(c)).count();
+        return allies > 0 ? (double) inState / allies : 1.0;
     }
 
     private static PartyEvalResult summarize(List<Run> runs) {
@@ -108,8 +114,10 @@ public final class PartyEvaluator {
                 avgHealing + avgAssists,
                 Stats.mean(Samples.column(runs, Run::denied)),
                 Stats.mean(Samples.column(runs, Run::heroHp)),
+                Stats.mean(Samples.column(runs, Run::rounds)),
                 Stats.mean(Samples.column(runs, Run::roundsEffective)),
                 Stats.mean(Samples.column(runs, Run::alliesAlive)),
+                Stats.mean(Samples.column(runs, Run::alliesStanding)),
                 count,
                 Stats.wilsonInterval(winCount, count));
     }
