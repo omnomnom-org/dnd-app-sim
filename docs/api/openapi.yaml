@@ -420,9 +420,10 @@ paths:
       operationId: listArmors
       summary: Armors a genome may name at the level.
       description: |
-        Studded leather, chain shirt, breastplate, chain mail, splint and plate. Which of
-        them a build may wear depends on its class's armor training; a genome that names
-        armor its class is not trained for is repaired to the class's default armor.
+        Studded leather, chain shirt, breastplate, half plate, chain mail, splint and
+        plate. Which of them a build may wear depends on its class's armor training. A
+        genome that names none, or armor its class is not trained for, gets the best armor
+        its class is trained for, its level can pay for and it is strong enough for.
       parameters:
         - $ref: '#/components/parameters/LevelQuery'
       responses:
@@ -605,7 +606,11 @@ components:
           maxItems: 6
           items: { type: integer, minimum: 0, maximum: 5 }
         weaponName: { type: string }
-        armorName: { type: [string, 'null'], description: null means unarmored. }
+        armorName:
+          type: [string, 'null']
+          description: |
+            The armor a martial build wears; null means unarmored. A caster's gear fields
+            are ignored, and it wears what follows from its class, scores and level.
         shield: { type: boolean }
         twoHanded: { type: boolean }
         fightingStyle: { $ref: '#/components/schemas/FightingStyle' }
@@ -615,7 +620,8 @@ components:
         A partial build. Only `classSlug` is required. Omitted fields are filled the way
         the CLI did (random from the request seed), then the genome is repaired to be
         legal for its class (armor, shield and weapon it is trained with, a fighting
-        style that does something). The effective genome is echoed back in responses.
+        style that does something). Armor is not drawn: see `armorName`. The effective
+        genome is echoed back in responses.
       required: [classSlug]
       properties:
         classSlug: { $ref: '#/components/schemas/BuildClass' }
@@ -625,7 +631,14 @@ components:
           maxItems: 6
           items: { type: integer, minimum: 0, maximum: 5 }
         weaponName: { type: string }
-        armorName: { type: [string, 'null'] }
+        armorName:
+          type: [string, 'null']
+          description: |
+            Armor the build's class may wear is kept as the caller's choice, even armor the
+            build is too weak for (it then moves 10 ft slower). Omitted, null, or armor the
+            class is not trained for: the build gets the best armor its class is trained
+            for, its level can pay for (100 GP below level 5, 500 GP from 5, 5,000 GP from
+            11) and it is strong enough for. A barbarian and a monk wear none.
         shield: { type: boolean }
         twoHanded: { type: boolean }
         fightingStyle: { $ref: '#/components/schemas/FightingStyle' }

@@ -74,11 +74,12 @@ assumptions made and the plan for the rest.
 ### Hero builds
 
 A hero is built from the seed's rules: a background and an Ability Score Improvement at every level its class grants
-a feat, armor, shields and weapons its class is proficient with, the fighting styles and class numbers the seed
-states, and for a caster a package of spells from its class's list. The optimizer's builds and the reference party's
-fillers are assembled the same way. See [docs/hero-builds.md](docs/hero-builds.md) for the rules, what makes a build
-legal and the known gaps (no feats beyond Ability Score Improvement, no fighting with two weapons, no price on
-equipment). Stored reports made before that work are not comparable with those made after it.
+a feat, shields and weapons its class is proficient with, the best armor it is trained for, can afford at its level
+and is strong enough for, the fighting styles and class numbers the seed states, and for a caster a package of spells
+from its class's list or its subclass's text. The optimizer's builds and the reference party's fillers are assembled
+the same way. See [docs/hero-builds.md](docs/hero-builds.md) for the rules, what makes a build legal and the known
+gaps (no feats beyond Ability Score Improvement, no fighting with two weapons, armor budgets that are the simulator's
+assumption). Stored reports made before that work are not comparable with those made after it.
 
 ## Deployment (Cloudflare Containers)
 
