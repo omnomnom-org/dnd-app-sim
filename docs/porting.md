@@ -11,7 +11,9 @@ tracked automatically; diff `sim/` and `docs/sim/` against it before each phase.
   port (filesystem first, D1 later).
 - `POST /api/v1/simulate/encounter` is new (not in the TypeScript sim).
 - Parity target is statistical equivalence, not bit-exact. Determinism within Java (same seed, same output)
-  and label-addressed RNG streams (common random numbers) are still required.
+  and label-addressed RNG streams (common random numbers) are still required. (This was the target set when the port
+  began. In the event the port matched the TypeScript engine event for event; what is compared with it today is in
+  [What pins the engine](#what-pins-the-engine).)
 - Hexagonal layout: `domain` (pure Java) / `application` (use cases, ports) / `adapter.in.web` / `adapter.out`, with
   Spring wiring in `config`. Each layer is a Gradle module (`sim-domain`, `sim-application`, `sim-content`,
   `sim-json`, `sim-reports`, `sim-service`; see the README), so the build itself keeps Spring and Jackson out of the core. Each layer is split into feature subpackages; `ArchitectureTest` keeps the layers
@@ -109,11 +111,11 @@ the reason new behaviour had to be switched on by data only the service's monste
 | Test | Inputs | Golden file | Compared |
 | --- | --- | --- | --- |
 | `EncounterGoldenTest` | `scenarios.json` | `golden/encounters.json` | 9 hand-written fights, event for event (895 events, all 18 kinds the TypeScript engine has), and every final state |
-| `SweepGoldenTest` | `sweep.json.gz` | `golden/sweep.json` | 360 generated fights (14,325 events): rounds, winner, number of events and a SHA-256 of each fight |
+| `SweepGoldenTest` | `sweep.json.gz` | `golden/sweep.json` | 360 generated fights (14,278 events): rounds, winner, number of events and a SHA-256 of each fight |
 | `BuildSweepGoldenTest` | `build-sweep.json.gz` | `golden/build-sweep.json` | 220 generated fights of content-built combatants (9,498 events, all 20 kinds), the same way |
 | `EvaluatorGoldenTest` | `eval-input.json` | `golden/eval.json` | the solo and party evaluators for 24 caster heroes: every metric, interval and run count |
-| `OptimizerGoldenTest` | `opt-input.json` | `golden/opt.json` | 90 chains of genome operators, 192 builds through the solo evaluator, the NSGA-II sort and crowding cores on 6 sets of points, three NSGA-II runs with their reports, the adventuring day for 16 builds, the anchor |
-| `SqliteContentSourceTest` (the monster tests) | the seeds | `golden/monsters.json` in `sim-content` | all 341 compiled monster templates by SHA-256 of everything a template holds, three of them in full |
+| `OptimizerGoldenTest` | `opt-input.json` | `golden/opt.json` | 90 chains of genome operators, 192 builds through the solo evaluator, the NSGA-II sort and crowding cores on 6 sets of points, five NSGA-II runs with their reports, the adventuring day for 64 builds, the anchor |
+| `SqliteContentSourceTest` (the monster tests) | the seeds | `golden/monsters.json` in `sim-content` | all 341 compiled monster templates by SHA-256 of every field of a template except the parameters of its traits (of a trait the engine plays, only the id), three of them in full |
 | `SqliteContentSourceTest` (the seed tables) | the seeds | `golden/content.json` in `sim-content` | every weapon (38) and armor (13) of the seed, the 12 classes, class progression and spell slots for every class at levels 1-19, experience points by challenge rating |
 
 - **Hand-written fights**: spells, stateful test features and 9 scenarios. Five exercise the engine through a small
@@ -139,16 +141,30 @@ the reason new behaviour had to be switched on by data only the service's monste
   catalog, scenario library and reference parties.
 - **Optimizer**: 90 chained random, mutate, mutate and crossover steps, genome for genome (the same labelled
   streams, the same draw order); all 12 classes at 4 checkpoint levels (192 genomes) through `Genomes.build` and the
-  solo evaluator; the NSGA-II sort and crowding cores on tied synthetic points; three full NSGA-II runs (two at level 3, one at 11, one with a class restriction) with every individual's genome,
-  objectives, rank and crowding, then their reports, role rescoring and campaign annotation; the adventuring day for
-  16 builds; and the anchor.
+  solo evaluator; the NSGA-II sort and crowding cores on tied synthetic points; five full NSGA-II runs with every
+  individual's genome, objectives, rank and crowding, then their reports, role rescoring and campaign annotation; the
+  adventuring day for 64 builds; and the anchor.
+- **What the optimizer runs and days hold.** The first three runs (level 3 twice, level 11, one with a class
+  restriction) and the days of 16 builds at levels 3 and 11 are the inputs the comparison with the TypeScript engine
+  used. Against the monsters the service plays they hold little: the two runs at level 3 each end with one build
+  repeated, the run at level 11 ends with three builds all of rank 0, and none of the 16 builds clears a day. Two runs
+  and 48 days were therefore added. The run at level 3 (seed 11) ends with 8 builds on ranks 0, 1 and 2; the run at
+  level 5 (seed 1) with 7 builds on ranks 0 and 1, five of them on the front, an order that both rescorings change,
+  and annotated day rates of 0 and 1/3. Of the 48 level-5 builds given a day, 30 never clear it, 15 clear it on one
+  to three days of four and 3 on all four. `OptimizerGoldenTest` checks that the recorded file still has runs with
+  several builds on more than one rank and days that are cleared and days that are not. **Which inputs give such
+  outcomes depends on the scenario library: when the library is re-tuned, choose the run specs and the day cases
+  again** (`runSpecs` and the day cases in `tools/reference/gen-opt.mts`, and `opt-input.json`). What a report entry
+  carries and how much a short rest heals also have unit tests that depend on no fight (`ReportsTest` on a
+  population made by hand, `CampaignTest`).
 - **Seed tables**: what the content source reads from the seed, which is the source of truth for content. A synced
   seed that changes a weapon, a class or a slot table changes this file, and is recorded and explained like any other
   change. A flat-damage weapon (the Blowgun) has no dice in the seed and is recorded with none: it deals only the
   ability modifier, as it did in the TypeScript engine.
 - Because RNG streams are addressed by combatant, spell and target labels, any change to a rule, a label or an AI
-  decision shows up as a difference. Nothing is compared loosely: fractions must be equal bit for bit. The engine
-  computes them with operations that give the same result on every machine.
+  decision shows up as a difference. Nothing is compared with a tolerance: a number must equal the recorded number
+  (0.0 and -0.0 count as equal, and a whole number is the same written with or without a fraction). The engine
+  computes fractions with operations that give the same result on every machine.
 
 ### Recording the golden files
 
@@ -212,8 +228,14 @@ The seeds are copied, not rebuilt: `scripts/sync-seeds.sh` pins the upstream com
 
 The harness is only as good as the changes it can detect, so each engine/AI port was mutation-tested: introduce a
 plausible bug (flip a comparison, change a constant, drop a branch), confirm a test that compares with the TypeScript
-engine fails, restore. Those tests are the golden tests now, over the same inputs. For the AI,
-33 of 37 mutants are caught. The 4 survivors are *equivalent mutants*, changes that cannot alter behavior with the
+engine fails, restore. The figures below were measured then, on the comparisons with the TypeScript engine. Those
+comparisons are the golden tests now. For the hand-written fights and the generated sweep the inputs and the
+combatants are what they were, so the figures carry over. For the build sweep, the evaluators and the optimizer the
+inputs are the same but the monsters are the service's, so the old catch rates were not measured on what is pinned
+today. Two samples have been taken on the golden tests since: of 24 hand-made engine mutants 23 were caught, 21 of
+them by a golden test, and the one that survived (how a short rest rounds) has a unit test now; of 14 optimizer
+mutants 13 are caught, and the survivor is the equivalent mutant of the day-clear test named under Phase 9 below.
+For the AI, 33 of 37 mutants are caught. The 4 survivors are *equivalent mutants*, changes that cannot alter behavior with the
 real catalog: the `max(1, rangeFt/5)` clamp in `approach` (the shortest upstream spell range is 5 ft), the
 `isConscious` filter in heal-target selection (dying allies are returned earlier, so it is redundant), the
 buff-cast result check (the cast cannot fail once slot, range and action are validated), and the quickened-cantrip

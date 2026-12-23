@@ -60,10 +60,15 @@ for (let c = 0; c < 6; c++) {
 }
 
 // ---- input: the NSGA-II runs ------------------------------------------------------------------------------------
+// The first three are the runs the comparison with the TypeScript engine used. With the monsters the Java service
+// plays, the two at level 3 end with a single build and no run ends with a rank but 0, so the last two were added:
+// they end with several builds on more than one rank. Choose such runs again when the scenario library is re-tuned.
 const runSpecs = [
   { level: 3, seed: 42, populationSize: 12, generations: 4, evalRuns: 2, classes: null as string[] | null },
   { level: 3, seed: 7, populationSize: 10, generations: 3, evalRuns: 2, classes: ['fighter', 'barbarian', 'wizard', 'cleric'] },
   { level: 11, seed: 99, populationSize: 8, generations: 2, evalRuns: 2, classes: null },
+  { level: 3, seed: 11, populationSize: 16, generations: 6, evalRuns: 2, classes: null },
+  { level: 5, seed: 1, populationSize: 16, generations: 6, evalRuns: 8, classes: null },
 ];
 const runs = runSpecs.map((spec) => ({
   spec,
@@ -79,6 +84,11 @@ for (const level of [3, 11]) {
     const g = genomeMod.randomGenome(catalog, campRandom, `c:${level}:${cls}`, [cls]);
     campaignCases.push({ level, genome: genomeJson(g) });
   }
+}
+// At levels 3 and 11 almost no build clears a day against the monsters the Java service plays. At level 5 some do
+// and some do not, so the 48 level-5 builds above are given an adventuring day as well.
+for (const b of builds) {
+  if (b.level === 5) campaignCases.push({ level: 5, genome: b.genome });
 }
 const anchors = [3, 11].map((level) => {
   // The first vector is the anchor the TypeScript engine computes; here it is only a vector like the other two.

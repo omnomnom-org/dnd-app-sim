@@ -7520,6 +7520,1801 @@
      }
     ]
    }
+  },
+  {
+   "level": 3,
+   "seed": 11,
+   "front": [
+    {
+     "key": "paladin|051432|Handaxe|Chain Mail|S|1H|-",
+     "genome": {"classSlug":"paladin","abilityAssignment":[0,5,1,4,3,2],"weaponName":"Handaxe","armorName":"Chain Mail","shield":true,"twoHanded":false},
+     "objectives": [0.9,48.2,0.3035714285714286,-10.6,0.0,0.0],
+     "rank": 0,
+     "crowding": "inf",
+     "fitness": 92.74301587301588
+    },
+    {
+     "key": "paladin|051432|Handaxe|Chain Mail|S|1H|-",
+     "genome": {"classSlug":"paladin","abilityAssignment":[0,5,1,4,3,2],"weaponName":"Handaxe","armorName":"Chain Mail","shield":true,"twoHanded":false},
+     "objectives": [0.9,48.2,0.3035714285714286,-10.6,0.0,0.0],
+     "rank": 0,
+     "crowding": "inf",
+     "fitness": 92.74301587301588
+    },
+    {
+     "key": "paladin|051432|Shortsword|Chain Mail|S|1H|-",
+     "genome": {"classSlug":"paladin","abilityAssignment":[0,5,1,4,3,2],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+     "objectives": [0.8,56.2,0.425,-14.8,0.0,0.0],
+     "rank": 0,
+     "crowding": "inf",
+     "fitness": 84.5925
+    }
+   ],
+   "population": [
+    {
+     "key": "paladin|051432|Handaxe|Chain Mail|S|1H|-",
+     "genome": {"classSlug":"paladin","abilityAssignment":[0,5,1,4,3,2],"weaponName":"Handaxe","armorName":"Chain Mail","shield":true,"twoHanded":false},
+     "objectives": [0.9,48.2,0.3035714285714286,-10.6,0.0,0.0],
+     "rank": 0,
+     "crowding": "inf",
+     "fitness": 92.74301587301588
+    },
+    {
+     "key": "paladin|051432|Handaxe|Chain Mail|S|1H|-",
+     "genome": {"classSlug":"paladin","abilityAssignment":[0,5,1,4,3,2],"weaponName":"Handaxe","armorName":"Chain Mail","shield":true,"twoHanded":false},
+     "objectives": [0.9,48.2,0.3035714285714286,-10.6,0.0,0.0],
+     "rank": 0,
+     "crowding": "inf",
+     "fitness": 92.74301587301588
+    },
+    {
+     "key": "paladin|051432|Shortsword|Chain Mail|S|1H|-",
+     "genome": {"classSlug":"paladin","abilityAssignment":[0,5,1,4,3,2],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+     "objectives": [0.8,56.2,0.425,-14.8,0.0,0.0],
+     "rank": 0,
+     "crowding": "inf",
+     "fitness": 84.5925
+    },
+    {
+     "key": "paladin|530142|Shortsword|Chain Mail|S|1H|-",
+     "genome": {"classSlug":"paladin","abilityAssignment":[5,3,0,1,4,2],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+     "objectives": [0.8,53.6,0.4107142857142857,-15.5,0.0,0.0],
+     "rank": 1,
+     "crowding": "inf",
+     "fitness": 84.34392857142856
+    },
+    {
+     "key": "paladin|530142|Shortsword|Chain Mail|S|1H|-",
+     "genome": {"classSlug":"paladin","abilityAssignment":[5,3,0,1,4,2],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+     "objectives": [0.8,53.6,0.4107142857142857,-15.5,0.0,0.0],
+     "rank": 1,
+     "crowding": 0.0,
+     "fitness": 84.34392857142856
+    },
+    {
+     "key": "paladin|530142|Shortsword|Chain Mail|S|1H|-",
+     "genome": {"classSlug":"paladin","abilityAssignment":[5,3,0,1,4,2],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+     "objectives": [0.8,53.6,0.4107142857142857,-15.5,0.0,0.0],
+     "rank": 1,
+     "crowding": "inf",
+     "fitness": 84.34392857142856
+    },
+    {
+     "key": "druid|530142",
+     "genome": {"classSlug":"druid","abilityAssignment":[5,3,0,1,4,2],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
+     "objectives": [0.4,28.0,0.275,-31.2,0.0,0.0],
+     "rank": 2,
+     "crowding": "inf",
+     "fitness": 46.465
+    },
+    {
+     "key": "druid|230145",
+     "genome": {"classSlug":"druid","abilityAssignment":[2,3,0,1,4,5],"weaponName":"Handaxe","armorName":null,"shield":false,"twoHanded":true},
+     "objectives": [0.5,27.7,0.2875,-26.7,0.0,0.0],
+     "rank": 2,
+     "crowding": "inf",
+     "fitness": 55.35
+    },
+    {
+     "key": "paladin|051432|Handaxe|Chain Mail|-|1H|-",
+     "genome": {"classSlug":"paladin","abilityAssignment":[0,5,1,4,3,2],"weaponName":"Handaxe","armorName":"Chain Mail","shield":false,"twoHanded":false},
+     "objectives": [0.7,41.0,0.15357142857142855,-18.9,0.0,0.0],
+     "rank": 2,
+     "crowding": "inf",
+     "fitness": 71.6538775510204
+    },
+    {
+     "key": "druid|230145",
+     "genome": {"classSlug":"druid","abilityAssignment":[2,3,0,1,4,5],"weaponName":"Handaxe","armorName":"Chain Mail","shield":false,"twoHanded":true},
+     "objectives": [0.5,27.7,0.2875,-26.7,0.0,0.0],
+     "rank": 2,
+     "crowding": "inf",
+     "fitness": 55.35
+    },
+    {
+     "key": "paladin|530142|Greatsword|Chain Mail|-|2H|-",
+     "genome": {"classSlug":"paladin","abilityAssignment":[5,3,0,1,4,2],"weaponName":"Greatsword","armorName":"Chain Mail","shield":false,"twoHanded":true},
+     "objectives": [0.7,43.5,0.25,-19.3,0.0,0.0],
+     "rank": 2,
+     "crowding": 1.3785880415766183,
+     "fitness": 72.98142857142857
+    },
+    {
+     "key": "paladin|051432|Handaxe|Chain Mail|-|1H|-",
+     "genome": {"classSlug":"paladin","abilityAssignment":[0,5,1,4,3,2],"weaponName":"Handaxe","armorName":"Chain Mail","shield":false,"twoHanded":false},
+     "objectives": [0.7,41.0,0.15357142857142855,-18.9,0.0,0.0],
+     "rank": 2,
+     "crowding": "inf",
+     "fitness": 71.6538775510204
+    },
+    {
+     "key": "druid|530142",
+     "genome": {"classSlug":"druid","abilityAssignment":[5,3,0,1,4,2],"weaponName":"Shortsword","armorName":"Chain Mail","shield":false,"twoHanded":false},
+     "objectives": [0.4,28.0,0.275,-31.2,0.0,0.0],
+     "rank": 2,
+     "crowding": 1.6153051353298338,
+     "fitness": 46.465
+    },
+    {
+     "key": "paladin|530142|Greatsword|Chain Mail|-|2H|-",
+     "genome": {"classSlug":"paladin","abilityAssignment":[5,3,0,1,4,2],"weaponName":"Greatsword","armorName":"Chain Mail","shield":false,"twoHanded":true},
+     "objectives": [0.7,43.5,0.25,-19.3,0.0,0.0],
+     "rank": 2,
+     "crowding": "inf",
+     "fitness": 72.98142857142857
+    },
+    {
+     "key": "paladin|051432|Rapier|Chain Mail|S|1H|-",
+     "genome": {"classSlug":"paladin","abilityAssignment":[0,5,1,4,3,2],"weaponName":"Rapier","armorName":"Chain Mail","shield":true,"twoHanded":false},
+     "objectives": [0.7,42.6,0.27142857142857146,-19.3,0.0,0.0],
+     "rank": 2,
+     "crowding": 0.2612658227848105,
+     "fitness": 73.28755102040816
+    },
+    {
+     "key": "paladin|051432|Rapier|Chain Mail|S|1H|-",
+     "genome": {"classSlug":"paladin","abilityAssignment":[0,5,1,4,3,2],"weaponName":"Rapier","armorName":"Chain Mail","shield":true,"twoHanded":false},
+     "objectives": [0.7,42.6,0.27142857142857146,-19.3,0.0,0.0],
+     "rank": 2,
+     "crowding": "inf",
+     "fitness": 73.28755102040816
+    }
+   ],
+   "report": {
+    "version": 1,
+    "runKey": "150e988c",
+    "config": {"level":3,"seed":11,"populationSize":16,"generations":6,"evalRuns":2},
+    "objectiveNames": ["reliability","offense","survival","efficiency","control","support"],
+    "objectiveBounds": {"reliability":[0.4,0.9],"offense":[27.7,56.2],"survival":[0.15357142857142855,0.425],"efficiency":[-31.2,-10.6],"control":[0.0,0.0],"support":[0.0,0.0]},
+    "weights": {"reliability":1.0,"offense":1.0,"survival":1.0,"efficiency":1.0,"control":1.0,"support":1.0},
+    "paretoFront": [
+     {
+      "key": "paladin|051432|Shortsword|Chain Mail|S|1H|-",
+      "rank": 0,
+      "genome": {"classSlug":"paladin","abilityAssignment":[0,5,1,4,3,2],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+      "description": "L3 paladin — Shortsword, shield, Chain Mail — STR 15, CON 14",
+      "metrics": {"winRate":0.8,"avgDamageDealt":56.2,"avgHpFracRetained":0.425,"avgRounds":7.2,"runs":10},
+      "objectives": {"reliability":0.8,"offense":56.2,"survival":0.425,"efficiency":-14.8,"control":0.0,"support":0.0},
+      "weightedScore": 0.7660194174757281
+     },
+     {
+      "key": "paladin|051432|Handaxe|Chain Mail|S|1H|-",
+      "rank": 0,
+      "genome": {"classSlug":"paladin","abilityAssignment":[0,5,1,4,3,2],"weaponName":"Handaxe","armorName":"Chain Mail","shield":true,"twoHanded":false},
+      "description": "L3 paladin — Handaxe, shield, Chain Mail — STR 15, CON 14",
+      "metrics": {"winRate":0.9,"avgDamageDealt":48.2,"avgHpFracRetained":0.3035714285714286,"avgRounds":6.3,"runs":10},
+      "objectives": {"reliability":0.9,"offense":48.2,"survival":0.3035714285714286,"efficiency":-10.6,"control":0.0,"support":0.0},
+      "weightedScore": 0.7119883040935674
+     },
+     {
+      "key": "paladin|051432|Handaxe|Chain Mail|S|1H|-",
+      "rank": 0,
+      "genome": {"classSlug":"paladin","abilityAssignment":[0,5,1,4,3,2],"weaponName":"Handaxe","armorName":"Chain Mail","shield":true,"twoHanded":false},
+      "description": "L3 paladin — Handaxe, shield, Chain Mail — STR 15, CON 14",
+      "metrics": {"winRate":0.9,"avgDamageDealt":48.2,"avgHpFracRetained":0.3035714285714286,"avgRounds":6.3,"runs":10},
+      "objectives": {"reliability":0.9,"offense":48.2,"survival":0.3035714285714286,"efficiency":-10.6,"control":0.0,"support":0.0},
+      "weightedScore": 0.7119883040935674
+     }
+    ],
+    "leaderboard": [
+     {
+      "key": "paladin|051432|Shortsword|Chain Mail|S|1H|-",
+      "rank": 0,
+      "genome": {"classSlug":"paladin","abilityAssignment":[0,5,1,4,3,2],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+      "description": "L3 paladin — Shortsword, shield, Chain Mail — STR 15, CON 14",
+      "metrics": {"winRate":0.8,"avgDamageDealt":56.2,"avgHpFracRetained":0.425,"avgRounds":7.2,"runs":10},
+      "objectives": {"reliability":0.8,"offense":56.2,"survival":0.425,"efficiency":-14.8,"control":0.0,"support":0.0},
+      "weightedScore": 0.7660194174757281
+     },
+     {
+      "key": "paladin|530142|Shortsword|Chain Mail|S|1H|-",
+      "rank": 1,
+      "genome": {"classSlug":"paladin","abilityAssignment":[5,3,0,1,4,2],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+      "description": "L3 paladin — Shortsword, shield, Chain Mail — CON 15, INT 14",
+      "metrics": {"winRate":0.8,"avgDamageDealt":53.6,"avgHpFracRetained":0.4107142857142857,"avgRounds":7.9,"runs":10},
+      "objectives": {"reliability":0.8,"offense":53.6,"survival":0.4107142857142857,"efficiency":-15.5,"control":0.0,"support":0.0},
+      "weightedScore": 0.7363793788678817
+     },
+     {
+      "key": "paladin|051432|Handaxe|Chain Mail|S|1H|-",
+      "rank": 0,
+      "genome": {"classSlug":"paladin","abilityAssignment":[0,5,1,4,3,2],"weaponName":"Handaxe","armorName":"Chain Mail","shield":true,"twoHanded":false},
+      "description": "L3 paladin — Handaxe, shield, Chain Mail — STR 15, CON 14",
+      "metrics": {"winRate":0.9,"avgDamageDealt":48.2,"avgHpFracRetained":0.3035714285714286,"avgRounds":6.3,"runs":10},
+      "objectives": {"reliability":0.9,"offense":48.2,"survival":0.3035714285714286,"efficiency":-10.6,"control":0.0,"support":0.0},
+      "weightedScore": 0.7119883040935674
+     },
+     {
+      "key": "paladin|051432|Rapier|Chain Mail|S|1H|-",
+      "rank": 2,
+      "genome": {"classSlug":"paladin","abilityAssignment":[0,5,1,4,3,2],"weaponName":"Rapier","armorName":"Chain Mail","shield":true,"twoHanded":false},
+      "description": "L3 paladin — Rapier, shield, Chain Mail — STR 15, CON 14",
+      "metrics": {"winRate":0.7,"avgDamageDealt":42.6,"avgHpFracRetained":0.27142857142857146,"avgRounds":5.9,"runs":10},
+      "objectives": {"reliability":0.7,"offense":42.6,"survival":0.27142857142857146,"efficiency":-19.3,"control":0.0,"support":0.0},
+      "weightedScore": 0.5224479077953784
+     },
+     {
+      "key": "paladin|530142|Greatsword|Chain Mail|-|2H|-",
+      "rank": 2,
+      "genome": {"classSlug":"paladin","abilityAssignment":[5,3,0,1,4,2],"weaponName":"Greatsword","armorName":"Chain Mail","shield":false,"twoHanded":true},
+      "description": "L3 paladin — Greatsword (2H), Chain Mail — CON 15, INT 14",
+      "metrics": {"winRate":0.7,"avgDamageDealt":43.5,"avgHpFracRetained":0.25,"avgRounds":5.9,"runs":10},
+      "objectives": {"reliability":0.7,"offense":43.5,"survival":0.25,"efficiency":-19.3,"control":0.0,"support":0.0},
+      "weightedScore": 0.5145531709532731
+     },
+     {
+      "key": "paladin|051432|Handaxe|Chain Mail|-|1H|-",
+      "rank": 2,
+      "genome": {"classSlug":"paladin","abilityAssignment":[0,5,1,4,3,2],"weaponName":"Handaxe","armorName":"Chain Mail","shield":false,"twoHanded":false},
+      "description": "L3 paladin — Handaxe, Chain Mail — STR 15, CON 14",
+      "metrics": {"winRate":0.7,"avgDamageDealt":41.0,"avgHpFracRetained":0.15357142857142855,"avgRounds":5.4,"runs":10},
+      "objectives": {"reliability":0.7,"offense":41.0,"survival":0.15357142857142855,"efficiency":-18.9,"control":0.0,"support":0.0},
+      "weightedScore": 0.4439590075512405
+     },
+     {
+      "key": "druid|230145",
+      "rank": 2,
+      "genome": {"classSlug":"druid","abilityAssignment":[2,3,0,1,4,5],"weaponName":"Handaxe","armorName":null,"shield":false,"twoHanded":true},
+      "description": "L3 druid — Handaxe (2H), unarmored — CON 15, INT 14",
+      "metrics": {"winRate":0.5,"avgDamageDealt":27.7,"avgHpFracRetained":0.2875,"avgRounds":4.0,"runs":10},
+      "objectives": {"reliability":0.5,"offense":27.7,"survival":0.2875,"efficiency":-26.7,"control":0.0,"support":0.0},
+      "weightedScore": 0.3186446090955544
+     },
+     {
+      "key": "druid|530142",
+      "rank": 2,
+      "genome": {"classSlug":"druid","abilityAssignment":[5,3,0,1,4,2],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
+      "description": "L3 druid — Shortsword, unarmored — CON 15, INT 14",
+      "metrics": {"winRate":0.4,"avgDamageDealt":28.0,"avgHpFracRetained":0.275,"avgRounds":4.1,"runs":10},
+      "objectives": {"reliability":0.4,"offense":28.0,"survival":0.275,"efficiency":-31.2,"control":0.0,"support":0.0},
+      "weightedScore": 0.24298245614035088
+     }
+    ]
+   },
+   "rescored": {
+    "tank": {
+     "version": 1,
+     "runKey": "150e988c",
+     "config": {"level":3,"seed":11,"populationSize":16,"generations":6,"evalRuns":2},
+     "objectiveNames": ["reliability","offense","survival","efficiency","control","support"],
+     "objectiveBounds": {"reliability":[0.4,0.9],"offense":[27.7,56.2],"survival":[0.15357142857142855,0.425],"efficiency":[-31.2,-10.6],"control":[0.0,0.0],"support":[0.0,0.0]},
+     "weights": {"reliability":2.0,"offense":1.0,"survival":3.0,"efficiency":1.0},
+     "paretoFront": [
+      {
+       "key": "paladin|051432|Shortsword|Chain Mail|S|1H|-",
+       "rank": 0,
+       "genome": {"classSlug":"paladin","abilityAssignment":[0,5,1,4,3,2],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+       "description": "L3 paladin — Shortsword, shield, Chain Mail — STR 15, CON 14",
+       "metrics": {"winRate":0.8,"avgDamageDealt":56.2,"avgHpFracRetained":0.425,"avgRounds":7.2,"runs":10},
+       "objectives": {"reliability":0.8,"offense":56.2,"survival":0.425,"efficiency":-14.8,"control":0.0,"support":0.0},
+       "weightedScore": 0.9137309292649097
+      },
+      {
+       "key": "paladin|051432|Handaxe|Chain Mail|S|1H|-",
+       "rank": 0,
+       "genome": {"classSlug":"paladin","abilityAssignment":[0,5,1,4,3,2],"weaponName":"Handaxe","armorName":"Chain Mail","shield":true,"twoHanded":false},
+       "description": "L3 paladin — Handaxe, shield, Chain Mail — STR 15, CON 14",
+       "metrics": {"winRate":0.9,"avgDamageDealt":48.2,"avgHpFracRetained":0.3035714285714286,"avgRounds":6.3,"runs":10},
+       "objectives": {"reliability":0.9,"offense":48.2,"survival":0.3035714285714286,"efficiency":-10.6,"control":0.0,"support":0.0},
+       "weightedScore": 0.768170426065163
+      },
+      {
+       "key": "paladin|051432|Handaxe|Chain Mail|S|1H|-",
+       "rank": 0,
+       "genome": {"classSlug":"paladin","abilityAssignment":[0,5,1,4,3,2],"weaponName":"Handaxe","armorName":"Chain Mail","shield":true,"twoHanded":false},
+       "description": "L3 paladin — Handaxe, shield, Chain Mail — STR 15, CON 14",
+       "metrics": {"winRate":0.9,"avgDamageDealt":48.2,"avgHpFracRetained":0.3035714285714286,"avgRounds":6.3,"runs":10},
+       "objectives": {"reliability":0.9,"offense":48.2,"survival":0.3035714285714286,"efficiency":-10.6,"control":0.0,"support":0.0},
+       "weightedScore": 0.768170426065163
+      }
+     ],
+     "leaderboard": [
+      {
+       "key": "paladin|051432|Shortsword|Chain Mail|S|1H|-",
+       "rank": 0,
+       "genome": {"classSlug":"paladin","abilityAssignment":[0,5,1,4,3,2],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+       "description": "L3 paladin — Shortsword, shield, Chain Mail — STR 15, CON 14",
+       "metrics": {"winRate":0.8,"avgDamageDealt":56.2,"avgHpFracRetained":0.425,"avgRounds":7.2,"runs":10},
+       "objectives": {"reliability":0.8,"offense":56.2,"survival":0.425,"efficiency":-14.8,"control":0.0,"support":0.0},
+       "weightedScore": 0.9137309292649097
+      },
+      {
+       "key": "paladin|530142|Shortsword|Chain Mail|S|1H|-",
+       "rank": 1,
+       "genome": {"classSlug":"paladin","abilityAssignment":[5,3,0,1,4,2],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+       "description": "L3 paladin — Shortsword, shield, Chain Mail — CON 15, INT 14",
+       "metrics": {"winRate":0.8,"avgDamageDealt":53.6,"avgHpFracRetained":0.4107142857142857,"avgRounds":7.9,"runs":10},
+       "objectives": {"reliability":0.8,"offense":53.6,"survival":0.4107142857142857,"efficiency":-15.5,"control":0.0,"support":0.0},
+       "weightedScore": 0.8732875879017933
+      },
+      {
+       "key": "paladin|051432|Handaxe|Chain Mail|S|1H|-",
+       "rank": 0,
+       "genome": {"classSlug":"paladin","abilityAssignment":[0,5,1,4,3,2],"weaponName":"Handaxe","armorName":"Chain Mail","shield":true,"twoHanded":false},
+       "description": "L3 paladin — Handaxe, shield, Chain Mail — STR 15, CON 14",
+       "metrics": {"winRate":0.9,"avgDamageDealt":48.2,"avgHpFracRetained":0.3035714285714286,"avgRounds":6.3,"runs":10},
+       "objectives": {"reliability":0.9,"offense":48.2,"survival":0.3035714285714286,"efficiency":-10.6,"control":0.0,"support":0.0},
+       "weightedScore": 0.768170426065163
+      },
+      {
+       "key": "paladin|051432|Rapier|Chain Mail|S|1H|-",
+       "rank": 2,
+       "genome": {"classSlug":"paladin","abilityAssignment":[0,5,1,4,3,2],"weaponName":"Rapier","armorName":"Chain Mail","shield":true,"twoHanded":false},
+       "description": "L3 paladin — Rapier, shield, Chain Mail — STR 15, CON 14",
+       "metrics": {"winRate":0.7,"avgDamageDealt":42.6,"avgHpFracRetained":0.27142857142857146,"avgRounds":5.9,"runs":10},
+       "objectives": {"reliability":0.7,"offense":42.6,"survival":0.27142857142857146,"efficiency":-19.3,"control":0.0,"support":0.0},
+       "weightedScore": 0.5147297856291214
+      },
+      {
+       "key": "paladin|530142|Greatsword|Chain Mail|-|2H|-",
+       "rank": 2,
+       "genome": {"classSlug":"paladin","abilityAssignment":[5,3,0,1,4,2],"weaponName":"Greatsword","armorName":"Chain Mail","shield":false,"twoHanded":true},
+       "description": "L3 paladin — Greatsword (2H), Chain Mail — CON 15, INT 14",
+       "metrics": {"winRate":0.7,"avgDamageDealt":43.5,"avgHpFracRetained":0.25,"avgRounds":5.9,"runs":10},
+       "objectives": {"reliability":0.7,"offense":43.5,"survival":0.25,"efficiency":-19.3,"control":0.0,"support":0.0},
+       "weightedScore": 0.4854064773584446
+      },
+      {
+       "key": "paladin|051432|Handaxe|Chain Mail|-|1H|-",
+       "rank": 2,
+       "genome": {"classSlug":"paladin","abilityAssignment":[0,5,1,4,3,2],"weaponName":"Handaxe","armorName":"Chain Mail","shield":false,"twoHanded":false},
+       "description": "L3 paladin — Handaxe, Chain Mail — STR 15, CON 14",
+       "metrics": {"winRate":0.7,"avgDamageDealt":41.0,"avgHpFracRetained":0.15357142857142855,"avgRounds":5.4,"runs":10},
+       "objectives": {"reliability":0.7,"offense":41.0,"survival":0.15357142857142855,"efficiency":-18.9,"control":0.0,"support":0.0},
+       "weightedScore": 0.3233934350439204
+      },
+      {
+       "key": "druid|230145",
+       "rank": 2,
+       "genome": {"classSlug":"druid","abilityAssignment":[2,3,0,1,4,5],"weaponName":"Handaxe","armorName":null,"shield":false,"twoHanded":true},
+       "description": "L3 druid — Handaxe (2H), unarmored — CON 15, INT 14",
+       "metrics": {"winRate":0.5,"avgDamageDealt":27.7,"avgHpFracRetained":0.2875,"avgRounds":4.0,"runs":10},
+       "objectives": {"reliability":0.5,"offense":27.7,"survival":0.2875,"efficiency":-26.7,"control":0.0,"support":0.0},
+       "weightedScore": 0.2998156799766406
+      },
+      {
+       "key": "druid|530142",
+       "rank": 2,
+       "genome": {"classSlug":"druid","abilityAssignment":[5,3,0,1,4,2],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
+       "description": "L3 druid — Shortsword, unarmored — CON 15, INT 14",
+       "metrics": {"winRate":0.4,"avgDamageDealt":28.0,"avgHpFracRetained":0.275,"avgRounds":4.1,"runs":10},
+       "objectives": {"reliability":0.4,"offense":28.0,"survival":0.275,"efficiency":-31.2,"control":0.0,"support":0.0},
+       "weightedScore": 0.19323308270676698
+      }
+     ]
+    },
+    "healer": {
+     "version": 1,
+     "runKey": "150e988c",
+     "config": {"level":3,"seed":11,"populationSize":16,"generations":6,"evalRuns":2},
+     "objectiveNames": ["reliability","offense","survival","efficiency","control","support"],
+     "objectiveBounds": {"reliability":[0.4,0.9],"offense":[27.7,56.2],"survival":[0.15357142857142855,0.425],"efficiency":[-31.2,-10.6],"control":[0.0,0.0],"support":[0.0,0.0]},
+     "weights": {"reliability":2.0,"offense":0.0,"survival":1.0,"efficiency":1.0,"support":3.0},
+     "paretoFront": [
+      {
+       "key": "paladin|051432|Handaxe|Chain Mail|S|1H|-",
+       "rank": 0,
+       "genome": {"classSlug":"paladin","abilityAssignment":[0,5,1,4,3,2],"weaponName":"Handaxe","armorName":"Chain Mail","shield":true,"twoHanded":false},
+       "description": "L3 paladin — Handaxe, shield, Chain Mail — STR 15, CON 14",
+       "metrics": {"winRate":0.9,"avgDamageDealt":48.2,"avgHpFracRetained":0.3035714285714286,"avgRounds":6.3,"runs":10},
+       "objectives": {"reliability":0.9,"offense":48.2,"survival":0.3035714285714286,"efficiency":-10.6,"control":0.0,"support":0.0},
+       "weightedScore": 0.7218045112781954
+      },
+      {
+       "key": "paladin|051432|Handaxe|Chain Mail|S|1H|-",
+       "rank": 0,
+       "genome": {"classSlug":"paladin","abilityAssignment":[0,5,1,4,3,2],"weaponName":"Handaxe","armorName":"Chain Mail","shield":true,"twoHanded":false},
+       "description": "L3 paladin — Handaxe, shield, Chain Mail — STR 15, CON 14",
+       "metrics": {"winRate":0.9,"avgDamageDealt":48.2,"avgHpFracRetained":0.3035714285714286,"avgRounds":6.3,"runs":10},
+       "objectives": {"reliability":0.9,"offense":48.2,"survival":0.3035714285714286,"efficiency":-10.6,"control":0.0,"support":0.0},
+       "weightedScore": 0.7218045112781954
+      },
+      {
+       "key": "paladin|051432|Shortsword|Chain Mail|S|1H|-",
+       "rank": 0,
+       "genome": {"classSlug":"paladin","abilityAssignment":[0,5,1,4,3,2],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+       "description": "L3 paladin — Shortsword, shield, Chain Mail — STR 15, CON 14",
+       "metrics": {"winRate":0.8,"avgDamageDealt":56.2,"avgHpFracRetained":0.425,"avgRounds":7.2,"runs":10},
+       "objectives": {"reliability":0.8,"offense":56.2,"survival":0.425,"efficiency":-14.8,"control":0.0,"support":0.0},
+       "weightedScore": 0.6994452149791955
+      }
+     ],
+     "leaderboard": [
+      {
+       "key": "paladin|051432|Handaxe|Chain Mail|S|1H|-",
+       "rank": 0,
+       "genome": {"classSlug":"paladin","abilityAssignment":[0,5,1,4,3,2],"weaponName":"Handaxe","armorName":"Chain Mail","shield":true,"twoHanded":false},
+       "description": "L3 paladin — Handaxe, shield, Chain Mail — STR 15, CON 14",
+       "metrics": {"winRate":0.9,"avgDamageDealt":48.2,"avgHpFracRetained":0.3035714285714286,"avgRounds":6.3,"runs":10},
+       "objectives": {"reliability":0.9,"offense":48.2,"survival":0.3035714285714286,"efficiency":-10.6,"control":0.0,"support":0.0},
+       "weightedScore": 0.7218045112781954
+      },
+      {
+       "key": "paladin|051432|Shortsword|Chain Mail|S|1H|-",
+       "rank": 0,
+       "genome": {"classSlug":"paladin","abilityAssignment":[0,5,1,4,3,2],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+       "description": "L3 paladin — Shortsword, shield, Chain Mail — STR 15, CON 14",
+       "metrics": {"winRate":0.8,"avgDamageDealt":56.2,"avgHpFracRetained":0.425,"avgRounds":7.2,"runs":10},
+       "objectives": {"reliability":0.8,"offense":56.2,"survival":0.425,"efficiency":-14.8,"control":0.0,"support":0.0},
+       "weightedScore": 0.6994452149791955
+      },
+      {
+       "key": "paladin|530142|Shortsword|Chain Mail|S|1H|-",
+       "rank": 1,
+       "genome": {"classSlug":"paladin","abilityAssignment":[5,3,0,1,4,2],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+       "description": "L3 paladin — Shortsword, shield, Chain Mail — CON 15, INT 14",
+       "metrics": {"winRate":0.8,"avgDamageDealt":53.6,"avgHpFracRetained":0.4107142857142857,"avgRounds":7.9,"runs":10},
+       "objectives": {"reliability":0.8,"offense":53.6,"survival":0.4107142857142857,"efficiency":-15.5,"control":0.0,"support":0.0},
+       "weightedScore": 0.6870720490546756
+      },
+      {
+       "key": "paladin|051432|Rapier|Chain Mail|S|1H|-",
+       "rank": 2,
+       "genome": {"classSlug":"paladin","abilityAssignment":[0,5,1,4,3,2],"weaponName":"Rapier","armorName":"Chain Mail","shield":true,"twoHanded":false},
+       "description": "L3 paladin — Rapier, shield, Chain Mail — STR 15, CON 14",
+       "metrics": {"winRate":0.7,"avgDamageDealt":42.6,"avgHpFracRetained":0.27142857142857146,"avgRounds":5.9,"runs":10},
+       "objectives": {"reliability":0.7,"offense":42.6,"survival":0.27142857142857146,"efficiency":-19.3,"control":0.0,"support":0.0},
+       "weightedScore": 0.5302686327469158
+      },
+      {
+       "key": "paladin|530142|Greatsword|Chain Mail|-|2H|-",
+       "rank": 2,
+       "genome": {"classSlug":"paladin","abilityAssignment":[5,3,0,1,4,2],"weaponName":"Greatsword","armorName":"Chain Mail","shield":false,"twoHanded":true},
+       "description": "L3 paladin — Greatsword (2H), Chain Mail — CON 15, INT 14",
+       "metrics": {"winRate":0.7,"avgDamageDealt":43.5,"avgHpFracRetained":0.25,"avgRounds":5.9,"runs":10},
+       "objectives": {"reliability":0.7,"offense":43.5,"survival":0.25,"efficiency":-19.3,"control":0.0,"support":0.0},
+       "weightedScore": 0.5189904372581939
+      },
+      {
+       "key": "paladin|051432|Handaxe|Chain Mail|-|1H|-",
+       "rank": 2,
+       "genome": {"classSlug":"paladin","abilityAssignment":[0,5,1,4,3,2],"weaponName":"Handaxe","armorName":"Chain Mail","shield":false,"twoHanded":false},
+       "description": "L3 paladin — Handaxe, Chain Mail — STR 15, CON 14",
+       "metrics": {"winRate":0.7,"avgDamageDealt":41.0,"avgHpFracRetained":0.15357142857142855,"avgRounds":5.4,"runs":10},
+       "objectives": {"reliability":0.7,"offense":41.0,"survival":0.15357142857142855,"efficiency":-18.9,"control":0.0,"support":0.0},
+       "weightedScore": 0.4710124826629681
+      },
+      {
+       "key": "druid|230145",
+       "rank": 2,
+       "genome": {"classSlug":"druid","abilityAssignment":[2,3,0,1,4,5],"weaponName":"Handaxe","armorName":null,"shield":false,"twoHanded":true},
+       "description": "L3 druid — Handaxe (2H), unarmored — CON 15, INT 14",
+       "metrics": {"winRate":0.5,"avgDamageDealt":27.7,"avgHpFracRetained":0.2875,"avgRounds":4.0,"runs":10},
+       "objectives": {"reliability":0.5,"offense":27.7,"survival":0.2875,"efficiency":-26.7,"control":0.0,"support":0.0},
+       "weightedScore": 0.3731239506533323
+      },
+      {
+       "key": "druid|530142",
+       "rank": 2,
+       "genome": {"classSlug":"druid","abilityAssignment":[5,3,0,1,4,2],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
+       "description": "L3 druid — Shortsword, unarmored — CON 15, INT 14",
+       "metrics": {"winRate":0.4,"avgDamageDealt":28.0,"avgHpFracRetained":0.275,"avgRounds":4.1,"runs":10},
+       "objectives": {"reliability":0.4,"offense":28.0,"survival":0.275,"efficiency":-31.2,"control":0.0,"support":0.0},
+       "weightedScore": 0.2781954887218045
+      }
+     ]
+    }
+   },
+   "annotated": {
+    "version": 1,
+    "runKey": "150e988c",
+    "config": {"level":3,"seed":11,"populationSize":16,"generations":6,"evalRuns":2},
+    "objectiveNames": ["reliability","offense","survival","efficiency","control","support"],
+    "objectiveBounds": {"reliability":[0.4,0.9],"offense":[27.7,56.2],"survival":[0.15357142857142855,0.425],"efficiency":[-31.2,-10.6],"control":[0.0,0.0],"support":[0.0,0.0]},
+    "weights": {"reliability":1.0,"offense":1.0,"survival":1.0,"efficiency":1.0,"control":1.0,"support":1.0},
+    "paretoFront": [
+     {
+      "key": "paladin|051432|Shortsword|Chain Mail|S|1H|-",
+      "rank": 0,
+      "genome": {"classSlug":"paladin","abilityAssignment":[0,5,1,4,3,2],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+      "description": "L3 paladin — Shortsword, shield, Chain Mail — STR 15, CON 14",
+      "metrics": {"winRate":0.8,"avgDamageDealt":56.2,"avgHpFracRetained":0.425,"avgRounds":7.2,"runs":10},
+      "objectives": {"reliability":0.8,"offense":56.2,"survival":0.425,"efficiency":-14.8,"control":0.0,"support":0.0},
+      "weightedScore": 0.7660194174757281,
+      "campaignDayWinRate": 0.0
+     },
+     {
+      "key": "paladin|051432|Handaxe|Chain Mail|S|1H|-",
+      "rank": 0,
+      "genome": {"classSlug":"paladin","abilityAssignment":[0,5,1,4,3,2],"weaponName":"Handaxe","armorName":"Chain Mail","shield":true,"twoHanded":false},
+      "description": "L3 paladin — Handaxe, shield, Chain Mail — STR 15, CON 14",
+      "metrics": {"winRate":0.9,"avgDamageDealt":48.2,"avgHpFracRetained":0.3035714285714286,"avgRounds":6.3,"runs":10},
+      "objectives": {"reliability":0.9,"offense":48.2,"survival":0.3035714285714286,"efficiency":-10.6,"control":0.0,"support":0.0},
+      "weightedScore": 0.7119883040935674,
+      "campaignDayWinRate": 0.0
+     },
+     {
+      "key": "paladin|051432|Handaxe|Chain Mail|S|1H|-",
+      "rank": 0,
+      "genome": {"classSlug":"paladin","abilityAssignment":[0,5,1,4,3,2],"weaponName":"Handaxe","armorName":"Chain Mail","shield":true,"twoHanded":false},
+      "description": "L3 paladin — Handaxe, shield, Chain Mail — STR 15, CON 14",
+      "metrics": {"winRate":0.9,"avgDamageDealt":48.2,"avgHpFracRetained":0.3035714285714286,"avgRounds":6.3,"runs":10},
+      "objectives": {"reliability":0.9,"offense":48.2,"survival":0.3035714285714286,"efficiency":-10.6,"control":0.0,"support":0.0},
+      "weightedScore": 0.7119883040935674,
+      "campaignDayWinRate": 0.0
+     }
+    ],
+    "leaderboard": [
+     {
+      "key": "paladin|051432|Shortsword|Chain Mail|S|1H|-",
+      "rank": 0,
+      "genome": {"classSlug":"paladin","abilityAssignment":[0,5,1,4,3,2],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+      "description": "L3 paladin — Shortsword, shield, Chain Mail — STR 15, CON 14",
+      "metrics": {"winRate":0.8,"avgDamageDealt":56.2,"avgHpFracRetained":0.425,"avgRounds":7.2,"runs":10},
+      "objectives": {"reliability":0.8,"offense":56.2,"survival":0.425,"efficiency":-14.8,"control":0.0,"support":0.0},
+      "weightedScore": 0.7660194174757281,
+      "campaignDayWinRate": 0.0
+     },
+     {
+      "key": "paladin|530142|Shortsword|Chain Mail|S|1H|-",
+      "rank": 1,
+      "genome": {"classSlug":"paladin","abilityAssignment":[5,3,0,1,4,2],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+      "description": "L3 paladin — Shortsword, shield, Chain Mail — CON 15, INT 14",
+      "metrics": {"winRate":0.8,"avgDamageDealt":53.6,"avgHpFracRetained":0.4107142857142857,"avgRounds":7.9,"runs":10},
+      "objectives": {"reliability":0.8,"offense":53.6,"survival":0.4107142857142857,"efficiency":-15.5,"control":0.0,"support":0.0},
+      "weightedScore": 0.7363793788678817,
+      "campaignDayWinRate": 0.0
+     },
+     {
+      "key": "paladin|051432|Handaxe|Chain Mail|S|1H|-",
+      "rank": 0,
+      "genome": {"classSlug":"paladin","abilityAssignment":[0,5,1,4,3,2],"weaponName":"Handaxe","armorName":"Chain Mail","shield":true,"twoHanded":false},
+      "description": "L3 paladin — Handaxe, shield, Chain Mail — STR 15, CON 14",
+      "metrics": {"winRate":0.9,"avgDamageDealt":48.2,"avgHpFracRetained":0.3035714285714286,"avgRounds":6.3,"runs":10},
+      "objectives": {"reliability":0.9,"offense":48.2,"survival":0.3035714285714286,"efficiency":-10.6,"control":0.0,"support":0.0},
+      "weightedScore": 0.7119883040935674,
+      "campaignDayWinRate": 0.0
+     },
+     {
+      "key": "paladin|051432|Rapier|Chain Mail|S|1H|-",
+      "rank": 2,
+      "genome": {"classSlug":"paladin","abilityAssignment":[0,5,1,4,3,2],"weaponName":"Rapier","armorName":"Chain Mail","shield":true,"twoHanded":false},
+      "description": "L3 paladin — Rapier, shield, Chain Mail — STR 15, CON 14",
+      "metrics": {"winRate":0.7,"avgDamageDealt":42.6,"avgHpFracRetained":0.27142857142857146,"avgRounds":5.9,"runs":10},
+      "objectives": {"reliability":0.7,"offense":42.6,"survival":0.27142857142857146,"efficiency":-19.3,"control":0.0,"support":0.0},
+      "weightedScore": 0.5224479077953784,
+      "campaignDayWinRate": 0.0
+     },
+     {
+      "key": "paladin|530142|Greatsword|Chain Mail|-|2H|-",
+      "rank": 2,
+      "genome": {"classSlug":"paladin","abilityAssignment":[5,3,0,1,4,2],"weaponName":"Greatsword","armorName":"Chain Mail","shield":false,"twoHanded":true},
+      "description": "L3 paladin — Greatsword (2H), Chain Mail — CON 15, INT 14",
+      "metrics": {"winRate":0.7,"avgDamageDealt":43.5,"avgHpFracRetained":0.25,"avgRounds":5.9,"runs":10},
+      "objectives": {"reliability":0.7,"offense":43.5,"survival":0.25,"efficiency":-19.3,"control":0.0,"support":0.0},
+      "weightedScore": 0.5145531709532731,
+      "campaignDayWinRate": 0.0
+     },
+     {
+      "key": "paladin|051432|Handaxe|Chain Mail|-|1H|-",
+      "rank": 2,
+      "genome": {"classSlug":"paladin","abilityAssignment":[0,5,1,4,3,2],"weaponName":"Handaxe","armorName":"Chain Mail","shield":false,"twoHanded":false},
+      "description": "L3 paladin — Handaxe, Chain Mail — STR 15, CON 14",
+      "metrics": {"winRate":0.7,"avgDamageDealt":41.0,"avgHpFracRetained":0.15357142857142855,"avgRounds":5.4,"runs":10},
+      "objectives": {"reliability":0.7,"offense":41.0,"survival":0.15357142857142855,"efficiency":-18.9,"control":0.0,"support":0.0},
+      "weightedScore": 0.4439590075512405,
+      "campaignDayWinRate": 0.0
+     },
+     {
+      "key": "druid|230145",
+      "rank": 2,
+      "genome": {"classSlug":"druid","abilityAssignment":[2,3,0,1,4,5],"weaponName":"Handaxe","armorName":null,"shield":false,"twoHanded":true},
+      "description": "L3 druid — Handaxe (2H), unarmored — CON 15, INT 14",
+      "metrics": {"winRate":0.5,"avgDamageDealt":27.7,"avgHpFracRetained":0.2875,"avgRounds":4.0,"runs":10},
+      "objectives": {"reliability":0.5,"offense":27.7,"survival":0.2875,"efficiency":-26.7,"control":0.0,"support":0.0},
+      "weightedScore": 0.3186446090955544,
+      "campaignDayWinRate": 0.0
+     },
+     {
+      "key": "druid|530142",
+      "rank": 2,
+      "genome": {"classSlug":"druid","abilityAssignment":[5,3,0,1,4,2],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
+      "description": "L3 druid — Shortsword, unarmored — CON 15, INT 14",
+      "metrics": {"winRate":0.4,"avgDamageDealt":28.0,"avgHpFracRetained":0.275,"avgRounds":4.1,"runs":10},
+      "objectives": {"reliability":0.4,"offense":28.0,"survival":0.275,"efficiency":-31.2,"control":0.0,"support":0.0},
+      "weightedScore": 0.24298245614035088,
+      "campaignDayWinRate": 0.0
+     }
+    ]
+   }
+  },
+  {
+   "level": 5,
+   "seed": 1,
+   "front": [
+    {
+     "key": "paladin|512043|Shortsword|Chain Mail|S|1H|-",
+     "genome": {"classSlug":"paladin","abilityAssignment":[5,1,2,0,4,3],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+     "objectives": [1.0,60.275,0.6955128205128205,-4.525,0.0,0.0],
+     "rank": 0,
+     "crowding": "inf",
+     "fitness": 106.5026282051282
+    },
+    {
+     "key": "sorcerer|023451",
+     "genome": {
+      "classSlug": "sorcerer",
+      "abilityAssignment": [0,2,3,4,5,1],
+      "weaponName": "Greataxe",
+      "armorName": null,
+      "shield": false,
+      "twoHanded": true,
+      "fightingStyle": "defense"
+     },
+     "objectives": [0.975,58.85,0.72890625,-3.0,0.0,0.0],
+     "rank": 0,
+     "crowding": "inf",
+     "fitness": 104.78596153846154
+    },
+    {
+     "key": "paladin|102543|Greataxe|Chain Mail|-|2H|-",
+     "genome": {"classSlug":"paladin","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Greataxe","armorName":"Chain Mail","shield":false,"twoHanded":true},
+     "objectives": [0.975,62.975,0.610897435897436,-5.425,0.0,0.0],
+     "rank": 0,
+     "crowding": "inf",
+     "fitness": 103.3381147271532
+    },
+    {
+     "key": "paladin|023451|Greataxe|Chain Mail|-|2H|-",
+     "genome": {"classSlug":"paladin","abilityAssignment":[0,2,3,4,5,1],"weaponName":"Greataxe","armorName":"Chain Mail","shield":false,"twoHanded":true},
+     "objectives": [0.975,62.975,0.6057692307692308,-5.375,0.0,0.0],
+     "rank": 0,
+     "crowding": "inf",
+     "fitness": 103.29051775147929
+    },
+    {
+     "key": "paladin|102543|Greataxe|Chain Mail|-|2H|-",
+     "genome": {"classSlug":"paladin","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Greataxe","armorName":"Chain Mail","shield":false,"twoHanded":true},
+     "objectives": [0.975,62.975,0.610897435897436,-5.425,0.0,0.0],
+     "rank": 0,
+     "crowding": "inf",
+     "fitness": 103.3381147271532
+    },
+    {
+     "key": "paladin|102543|Shortsword|Chain Mail|S|1H|-",
+     "genome": {"classSlug":"paladin","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+     "objectives": [1.0,60.275,0.6955128205128205,-4.525,0.0,0.0],
+     "rank": 0,
+     "crowding": "inf",
+     "fitness": 106.5026282051282
+    },
+    {
+     "key": "paladin|512043|Shortsword|Chain Mail|S|1H|-",
+     "genome": {"classSlug":"paladin","abilityAssignment":[5,1,2,0,4,3],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+     "objectives": [1.0,60.275,0.6955128205128205,-4.525,0.0,0.0],
+     "rank": 0,
+     "crowding": 0.0,
+     "fitness": 106.5026282051282
+    },
+    {
+     "key": "paladin|102543|Shortsword|Chain Mail|S|1H|-",
+     "genome": {"classSlug":"paladin","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+     "objectives": [1.0,60.275,0.6955128205128205,-4.525,0.0,0.0],
+     "rank": 0,
+     "crowding": 0.0,
+     "fitness": 106.5026282051282
+    },
+    {
+     "key": "paladin|512043|Shortsword|Chain Mail|S|1H|-",
+     "genome": {"classSlug":"paladin","abilityAssignment":[5,1,2,0,4,3],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+     "objectives": [1.0,60.275,0.6955128205128205,-4.525,0.0,0.0],
+     "rank": 0,
+     "crowding": 0.0,
+     "fitness": 106.5026282051282
+    },
+    {
+     "key": "paladin|102543|Greataxe|Chain Mail|-|2H|-",
+     "genome": {"classSlug":"paladin","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Greataxe","armorName":"Chain Mail","shield":false,"twoHanded":true},
+     "objectives": [0.975,62.975,0.610897435897436,-5.425,0.0,0.0],
+     "rank": 0,
+     "crowding": 0.0,
+     "fitness": 103.3381147271532
+    },
+    {
+     "key": "paladin|512043|Shortsword|Chain Mail|S|1H|-",
+     "genome": {"classSlug":"paladin","abilityAssignment":[5,1,2,0,4,3],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+     "objectives": [1.0,60.275,0.6955128205128205,-4.525,0.0,0.0],
+     "rank": 0,
+     "crowding": 0.0,
+     "fitness": 106.5026282051282
+    },
+    {
+     "key": "paladin|512043|Shortsword|Chain Mail|S|1H|-",
+     "genome": {"classSlug":"paladin","abilityAssignment":[5,1,2,0,4,3],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+     "objectives": [1.0,60.275,0.6955128205128205,-4.525,0.0,0.0],
+     "rank": 0,
+     "crowding": 0.0,
+     "fitness": 106.5026282051282
+    },
+    {
+     "key": "paladin|512043|Shortsword|Chain Mail|S|1H|-",
+     "genome": {"classSlug":"paladin","abilityAssignment":[5,1,2,0,4,3],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+     "objectives": [1.0,60.275,0.6955128205128205,-4.525,0.0,0.0],
+     "rank": 0,
+     "crowding": 0.0,
+     "fitness": 106.5026282051282
+    }
+   ],
+   "population": [
+    {
+     "key": "paladin|512043|Shortsword|Chain Mail|S|1H|-",
+     "genome": {"classSlug":"paladin","abilityAssignment":[5,1,2,0,4,3],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+     "objectives": [1.0,60.275,0.6955128205128205,-4.525,0.0,0.0],
+     "rank": 0,
+     "crowding": "inf",
+     "fitness": 106.5026282051282
+    },
+    {
+     "key": "paladin|512043|Shortsword|Chain Mail|S|1H|-",
+     "genome": {"classSlug":"paladin","abilityAssignment":[5,1,2,0,4,3],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+     "objectives": [1.0,60.275,0.6955128205128205,-4.525,0.0,0.0],
+     "rank": 0,
+     "crowding": 0.0,
+     "fitness": 106.5026282051282
+    },
+    {
+     "key": "sorcerer|023451",
+     "genome": {
+      "classSlug": "sorcerer",
+      "abilityAssignment": [0,2,3,4,5,1],
+      "weaponName": "Greataxe",
+      "armorName": null,
+      "shield": false,
+      "twoHanded": true,
+      "fightingStyle": "defense"
+     },
+     "objectives": [0.975,58.85,0.72890625,-3.0,0.0,0.0],
+     "rank": 0,
+     "crowding": "inf",
+     "fitness": 104.78596153846154
+    },
+    {
+     "key": "paladin|102543|Shortsword|Chain Mail|S|1H|-",
+     "genome": {"classSlug":"paladin","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+     "objectives": [1.0,60.275,0.6955128205128205,-4.525,0.0,0.0],
+     "rank": 0,
+     "crowding": 0.0,
+     "fitness": 106.5026282051282
+    },
+    {
+     "key": "paladin|512043|Shortsword|Chain Mail|S|1H|-",
+     "genome": {"classSlug":"paladin","abilityAssignment":[5,1,2,0,4,3],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+     "objectives": [1.0,60.275,0.6955128205128205,-4.525,0.0,0.0],
+     "rank": 0,
+     "crowding": 0.0,
+     "fitness": 106.5026282051282
+    },
+    {
+     "key": "paladin|102543|Greataxe|Chain Mail|-|2H|-",
+     "genome": {"classSlug":"paladin","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Greataxe","armorName":"Chain Mail","shield":false,"twoHanded":true},
+     "objectives": [0.975,62.975,0.610897435897436,-5.425,0.0,0.0],
+     "rank": 0,
+     "crowding": "inf",
+     "fitness": 103.3381147271532
+    },
+    {
+     "key": "paladin|023451|Greataxe|Chain Mail|-|2H|-",
+     "genome": {"classSlug":"paladin","abilityAssignment":[0,2,3,4,5,1],"weaponName":"Greataxe","armorName":"Chain Mail","shield":false,"twoHanded":true},
+     "objectives": [0.975,62.975,0.6057692307692308,-5.375,0.0,0.0],
+     "rank": 0,
+     "crowding": "inf",
+     "fitness": 103.29051775147929
+    },
+    {
+     "key": "paladin|102543|Greataxe|Chain Mail|-|2H|-",
+     "genome": {"classSlug":"paladin","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Greataxe","armorName":"Chain Mail","shield":false,"twoHanded":true},
+     "objectives": [0.975,62.975,0.610897435897436,-5.425,0.0,0.0],
+     "rank": 0,
+     "crowding": 0.0,
+     "fitness": 103.3381147271532
+    },
+    {
+     "key": "paladin|512043|Shortsword|Chain Mail|S|1H|-",
+     "genome": {"classSlug":"paladin","abilityAssignment":[5,1,2,0,4,3],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+     "objectives": [1.0,60.275,0.6955128205128205,-4.525,0.0,0.0],
+     "rank": 0,
+     "crowding": 0.0,
+     "fitness": 106.5026282051282
+    },
+    {
+     "key": "paladin|102543|Greataxe|Chain Mail|-|2H|-",
+     "genome": {"classSlug":"paladin","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Greataxe","armorName":"Chain Mail","shield":false,"twoHanded":true},
+     "objectives": [0.975,62.975,0.610897435897436,-5.425,0.0,0.0],
+     "rank": 0,
+     "crowding": "inf",
+     "fitness": 103.3381147271532
+    },
+    {
+     "key": "paladin|512043|Shortsword|Chain Mail|S|1H|-",
+     "genome": {"classSlug":"paladin","abilityAssignment":[5,1,2,0,4,3],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+     "objectives": [1.0,60.275,0.6955128205128205,-4.525,0.0,0.0],
+     "rank": 0,
+     "crowding": 0.0,
+     "fitness": 106.5026282051282
+    },
+    {
+     "key": "paladin|512043|Shortsword|Chain Mail|S|1H|-",
+     "genome": {"classSlug":"paladin","abilityAssignment":[5,1,2,0,4,3],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+     "objectives": [1.0,60.275,0.6955128205128205,-4.525,0.0,0.0],
+     "rank": 0,
+     "crowding": 0.0,
+     "fitness": 106.5026282051282
+    },
+    {
+     "key": "paladin|102543|Shortsword|Chain Mail|S|1H|-",
+     "genome": {"classSlug":"paladin","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+     "objectives": [1.0,60.275,0.6955128205128205,-4.525,0.0,0.0],
+     "rank": 0,
+     "crowding": "inf",
+     "fitness": 106.5026282051282
+    },
+    {
+     "key": "sorcerer|102543",
+     "genome": {"classSlug":"sorcerer","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":true},
+     "objectives": [0.975,56.875,0.7046875,-3.225,0.0,0.0],
+     "rank": 1,
+     "crowding": "inf",
+     "fitness": 104.5150641025641
+    },
+    {
+     "key": "sorcerer|524301",
+     "genome": {
+      "classSlug": "sorcerer",
+      "abilityAssignment": [5,2,4,3,0,1],
+      "weaponName": "Handaxe",
+      "armorName": null,
+      "shield": false,
+      "twoHanded": true,
+      "fightingStyle": "defense"
+     },
+     "objectives": [0.95,58.0,0.6833333333333332,-4.2,0.0,0.0],
+     "rank": 1,
+     "crowding": "inf",
+     "fitness": 102.00548245614036
+    },
+    {
+     "key": "sorcerer|524301",
+     "genome": {"classSlug":"sorcerer","abilityAssignment":[5,2,4,3,0,1],"weaponName":"Greataxe","armorName":"Chain Mail","shield":true,"twoHanded":true},
+     "objectives": [0.95,58.0,0.6833333333333332,-4.2,0.0,0.0],
+     "rank": 1,
+     "crowding": "inf",
+     "fitness": 102.00548245614036
+    }
+   ],
+   "report": {
+    "version": 1,
+    "runKey": "d3aa38f3",
+    "config": {"level":5,"seed":1,"populationSize":16,"generations":6,"evalRuns":8},
+    "objectiveNames": ["reliability","offense","survival","efficiency","control","support"],
+    "objectiveBounds": {
+     "reliability": [0.95,1.0],
+     "offense": [56.875,62.975],
+     "survival": [0.6057692307692308,0.72890625],
+     "efficiency": [-5.425,-3.0],
+     "control": [0.0,0.0],
+     "support": [0.0,0.0]
+    },
+    "weights": {"reliability":1.0,"offense":1.0,"survival":1.0,"efficiency":1.0,"control":1.0,"support":1.0},
+    "paretoFront": [
+     {
+      "key": "sorcerer|023451",
+      "rank": 0,
+      "genome": {
+       "classSlug": "sorcerer",
+       "abilityAssignment": [0,2,3,4,5,1],
+       "weaponName": "Greataxe",
+       "armorName": null,
+       "shield": false,
+       "twoHanded": true,
+       "fightingStyle": "defense"
+      },
+      "description": "L5 sorcerer — Greataxe (2H), unarmored, defense — STR 15, CHA 14",
+      "metrics": {"winRate":0.975,"avgDamageDealt":58.85,"avgHpFracRetained":0.72890625,"avgRounds":1.9,"runs":40},
+      "objectives": {"reliability":0.975,"offense":58.85,"survival":0.72890625,"efficiency":-3.0,"control":0.0,"support":0.0},
+      "weightedScore": 0.6372950819672131
+     },
+     {
+      "key": "paladin|512043|Shortsword|Chain Mail|S|1H|-",
+      "rank": 0,
+      "genome": {"classSlug":"paladin","abilityAssignment":[5,1,2,0,4,3],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+      "description": "L5 paladin — Shortsword, shield, Chain Mail — INT 15, DEX 14",
+      "metrics": {"winRate":1.0,"avgDamageDealt":60.275,"avgHpFracRetained":0.6955128205128205,"avgRounds":4.525,"runs":40},
+      "objectives": {"reliability":1.0,"offense":60.275,"survival":0.6955128205128205,"efficiency":-4.525,"control":0.0,"support":0.0},
+      "weightedScore": 0.6095536453026881
+     },
+     {
+      "key": "paladin|102543|Shortsword|Chain Mail|S|1H|-",
+      "rank": 0,
+      "genome": {"classSlug":"paladin","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+      "description": "L5 paladin — Shortsword, shield, Chain Mail — DEX 15, STR 14",
+      "metrics": {"winRate":1.0,"avgDamageDealt":60.275,"avgHpFracRetained":0.6955128205128205,"avgRounds":4.525,"runs":40},
+      "objectives": {"reliability":1.0,"offense":60.275,"survival":0.6955128205128205,"efficiency":-4.525,"control":0.0,"support":0.0},
+      "weightedScore": 0.6095536453026881
+     },
+     {
+      "key": "paladin|512043|Shortsword|Chain Mail|S|1H|-",
+      "rank": 0,
+      "genome": {"classSlug":"paladin","abilityAssignment":[5,1,2,0,4,3],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+      "description": "L5 paladin — Shortsword, shield, Chain Mail — INT 15, DEX 14",
+      "metrics": {"winRate":1.0,"avgDamageDealt":60.275,"avgHpFracRetained":0.6955128205128205,"avgRounds":4.525,"runs":40},
+      "objectives": {"reliability":1.0,"offense":60.275,"survival":0.6955128205128205,"efficiency":-4.525,"control":0.0,"support":0.0},
+      "weightedScore": 0.6095536453026881
+     },
+     {
+      "key": "paladin|102543|Shortsword|Chain Mail|S|1H|-",
+      "rank": 0,
+      "genome": {"classSlug":"paladin","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+      "description": "L5 paladin — Shortsword, shield, Chain Mail — DEX 15, STR 14",
+      "metrics": {"winRate":1.0,"avgDamageDealt":60.275,"avgHpFracRetained":0.6955128205128205,"avgRounds":4.525,"runs":40},
+      "objectives": {"reliability":1.0,"offense":60.275,"survival":0.6955128205128205,"efficiency":-4.525,"control":0.0,"support":0.0},
+      "weightedScore": 0.6095536453026881
+     },
+     {
+      "key": "paladin|512043|Shortsword|Chain Mail|S|1H|-",
+      "rank": 0,
+      "genome": {"classSlug":"paladin","abilityAssignment":[5,1,2,0,4,3],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+      "description": "L5 paladin — Shortsword, shield, Chain Mail — INT 15, DEX 14",
+      "metrics": {"winRate":1.0,"avgDamageDealt":60.275,"avgHpFracRetained":0.6955128205128205,"avgRounds":4.525,"runs":40},
+      "objectives": {"reliability":1.0,"offense":60.275,"survival":0.6955128205128205,"efficiency":-4.525,"control":0.0,"support":0.0},
+      "weightedScore": 0.6095536453026881
+     },
+     {
+      "key": "paladin|512043|Shortsword|Chain Mail|S|1H|-",
+      "rank": 0,
+      "genome": {"classSlug":"paladin","abilityAssignment":[5,1,2,0,4,3],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+      "description": "L5 paladin — Shortsword, shield, Chain Mail — INT 15, DEX 14",
+      "metrics": {"winRate":1.0,"avgDamageDealt":60.275,"avgHpFracRetained":0.6955128205128205,"avgRounds":4.525,"runs":40},
+      "objectives": {"reliability":1.0,"offense":60.275,"survival":0.6955128205128205,"efficiency":-4.525,"control":0.0,"support":0.0},
+      "weightedScore": 0.6095536453026881
+     },
+     {
+      "key": "paladin|512043|Shortsword|Chain Mail|S|1H|-",
+      "rank": 0,
+      "genome": {"classSlug":"paladin","abilityAssignment":[5,1,2,0,4,3],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+      "description": "L5 paladin — Shortsword, shield, Chain Mail — INT 15, DEX 14",
+      "metrics": {"winRate":1.0,"avgDamageDealt":60.275,"avgHpFracRetained":0.6955128205128205,"avgRounds":4.525,"runs":40},
+      "objectives": {"reliability":1.0,"offense":60.275,"survival":0.6955128205128205,"efficiency":-4.525,"control":0.0,"support":0.0},
+      "weightedScore": 0.6095536453026881
+     },
+     {
+      "key": "paladin|512043|Shortsword|Chain Mail|S|1H|-",
+      "rank": 0,
+      "genome": {"classSlug":"paladin","abilityAssignment":[5,1,2,0,4,3],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+      "description": "L5 paladin — Shortsword, shield, Chain Mail — INT 15, DEX 14",
+      "metrics": {"winRate":1.0,"avgDamageDealt":60.275,"avgHpFracRetained":0.6955128205128205,"avgRounds":4.525,"runs":40},
+      "objectives": {"reliability":1.0,"offense":60.275,"survival":0.6955128205128205,"efficiency":-4.525,"control":0.0,"support":0.0},
+      "weightedScore": 0.6095536453026881
+     },
+     {
+      "key": "paladin|102543|Greataxe|Chain Mail|-|2H|-",
+      "rank": 0,
+      "genome": {"classSlug":"paladin","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Greataxe","armorName":"Chain Mail","shield":false,"twoHanded":true},
+      "description": "L5 paladin — Greataxe (2H), Chain Mail — DEX 15, STR 14",
+      "metrics": {"winRate":0.975,"avgDamageDealt":62.975,"avgHpFracRetained":0.610897435897436,"avgRounds":4.275,"runs":40},
+      "objectives": {"reliability":0.975,"offense":62.975,"survival":0.610897435897436,"efficiency":-5.425,"control":0.0,"support":0.0},
+      "weightedScore": 0.4236077219239737
+     },
+     {
+      "key": "paladin|102543|Greataxe|Chain Mail|-|2H|-",
+      "rank": 0,
+      "genome": {"classSlug":"paladin","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Greataxe","armorName":"Chain Mail","shield":false,"twoHanded":true},
+      "description": "L5 paladin — Greataxe (2H), Chain Mail — DEX 15, STR 14",
+      "metrics": {"winRate":0.975,"avgDamageDealt":62.975,"avgHpFracRetained":0.610897435897436,"avgRounds":4.275,"runs":40},
+      "objectives": {"reliability":0.975,"offense":62.975,"survival":0.610897435897436,"efficiency":-5.425,"control":0.0,"support":0.0},
+      "weightedScore": 0.4236077219239737
+     },
+     {
+      "key": "paladin|102543|Greataxe|Chain Mail|-|2H|-",
+      "rank": 0,
+      "genome": {"classSlug":"paladin","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Greataxe","armorName":"Chain Mail","shield":false,"twoHanded":true},
+      "description": "L5 paladin — Greataxe (2H), Chain Mail — DEX 15, STR 14",
+      "metrics": {"winRate":0.975,"avgDamageDealt":62.975,"avgHpFracRetained":0.610897435897436,"avgRounds":4.275,"runs":40},
+      "objectives": {"reliability":0.975,"offense":62.975,"survival":0.610897435897436,"efficiency":-5.425,"control":0.0,"support":0.0},
+      "weightedScore": 0.4236077219239737
+     },
+     {
+      "key": "paladin|023451|Greataxe|Chain Mail|-|2H|-",
+      "rank": 0,
+      "genome": {"classSlug":"paladin","abilityAssignment":[0,2,3,4,5,1],"weaponName":"Greataxe","armorName":"Chain Mail","shield":false,"twoHanded":true},
+      "description": "L5 paladin — Greataxe (2H), Chain Mail — STR 15, CHA 14",
+      "metrics": {"winRate":0.975,"avgDamageDealt":62.975,"avgHpFracRetained":0.6057692307692308,"avgRounds":4.225,"runs":40},
+      "objectives": {"reliability":0.975,"offense":62.975,"survival":0.6057692307692308,"efficiency":-5.375,"control":0.0,"support":0.0},
+      "weightedScore": 0.42010309278350516
+     }
+    ],
+    "leaderboard": [
+     {
+      "key": "sorcerer|023451",
+      "rank": 0,
+      "genome": {
+       "classSlug": "sorcerer",
+       "abilityAssignment": [0,2,3,4,5,1],
+       "weaponName": "Greataxe",
+       "armorName": null,
+       "shield": false,
+       "twoHanded": true,
+       "fightingStyle": "defense"
+      },
+      "description": "L5 sorcerer — Greataxe (2H), unarmored, defense — STR 15, CHA 14",
+      "metrics": {"winRate":0.975,"avgDamageDealt":58.85,"avgHpFracRetained":0.72890625,"avgRounds":1.9,"runs":40},
+      "objectives": {"reliability":0.975,"offense":58.85,"survival":0.72890625,"efficiency":-3.0,"control":0.0,"support":0.0},
+      "weightedScore": 0.6372950819672131
+     },
+     {
+      "key": "paladin|512043|Shortsword|Chain Mail|S|1H|-",
+      "rank": 0,
+      "genome": {"classSlug":"paladin","abilityAssignment":[5,1,2,0,4,3],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+      "description": "L5 paladin — Shortsword, shield, Chain Mail — INT 15, DEX 14",
+      "metrics": {"winRate":1.0,"avgDamageDealt":60.275,"avgHpFracRetained":0.6955128205128205,"avgRounds":4.525,"runs":40},
+      "objectives": {"reliability":1.0,"offense":60.275,"survival":0.6955128205128205,"efficiency":-4.525,"control":0.0,"support":0.0},
+      "weightedScore": 0.6095536453026881
+     },
+     {
+      "key": "paladin|102543|Shortsword|Chain Mail|S|1H|-",
+      "rank": 0,
+      "genome": {"classSlug":"paladin","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+      "description": "L5 paladin — Shortsword, shield, Chain Mail — DEX 15, STR 14",
+      "metrics": {"winRate":1.0,"avgDamageDealt":60.275,"avgHpFracRetained":0.6955128205128205,"avgRounds":4.525,"runs":40},
+      "objectives": {"reliability":1.0,"offense":60.275,"survival":0.6955128205128205,"efficiency":-4.525,"control":0.0,"support":0.0},
+      "weightedScore": 0.6095536453026881
+     },
+     {
+      "key": "sorcerer|102543",
+      "rank": 1,
+      "genome": {"classSlug":"sorcerer","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":true},
+      "description": "L5 sorcerer — Greataxe (2H), unarmored — DEX 15, STR 14",
+      "metrics": {"winRate":0.975,"avgDamageDealt":56.875,"avgHpFracRetained":0.7046875,"avgRounds":2.125,"runs":40},
+      "objectives": {"reliability":0.975,"offense":56.875,"survival":0.7046875,"efficiency":-3.225,"control":0.0,"support":0.0},
+      "weightedScore": 0.5350891978150435
+     },
+     {
+      "key": "paladin|102543|Greataxe|Chain Mail|-|2H|-",
+      "rank": 0,
+      "genome": {"classSlug":"paladin","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Greataxe","armorName":"Chain Mail","shield":false,"twoHanded":true},
+      "description": "L5 paladin — Greataxe (2H), Chain Mail — DEX 15, STR 14",
+      "metrics": {"winRate":0.975,"avgDamageDealt":62.975,"avgHpFracRetained":0.610897435897436,"avgRounds":4.275,"runs":40},
+      "objectives": {"reliability":0.975,"offense":62.975,"survival":0.610897435897436,"efficiency":-5.425,"control":0.0,"support":0.0},
+      "weightedScore": 0.4236077219239737
+     },
+     {
+      "key": "paladin|023451|Greataxe|Chain Mail|-|2H|-",
+      "rank": 0,
+      "genome": {"classSlug":"paladin","abilityAssignment":[0,2,3,4,5,1],"weaponName":"Greataxe","armorName":"Chain Mail","shield":false,"twoHanded":true},
+      "description": "L5 paladin — Greataxe (2H), Chain Mail — STR 15, CHA 14",
+      "metrics": {"winRate":0.975,"avgDamageDealt":62.975,"avgHpFracRetained":0.6057692307692308,"avgRounds":4.225,"runs":40},
+      "objectives": {"reliability":0.975,"offense":62.975,"survival":0.6057692307692308,"efficiency":-5.375,"control":0.0,"support":0.0},
+      "weightedScore": 0.42010309278350516
+     },
+     {
+      "key": "sorcerer|524301",
+      "rank": 1,
+      "genome": {
+       "classSlug": "sorcerer",
+       "abilityAssignment": [5,2,4,3,0,1],
+       "weaponName": "Handaxe",
+       "armorName": null,
+       "shield": false,
+       "twoHanded": true,
+       "fightingStyle": "defense"
+      },
+      "description": "L5 sorcerer — Handaxe (2H), unarmored, defense — WIS 15, CHA 14",
+      "metrics": {"winRate":0.95,"avgDamageDealt":58.0,"avgHpFracRetained":0.6833333333333332,"avgRounds":1.875,"runs":40},
+      "objectives": {"reliability":0.95,"offense":58.0,"survival":0.6833333333333332,"efficiency":-4.2,"control":0.0,"support":0.0},
+      "weightedScore": 0.3865802722140119
+     }
+    ]
+   },
+   "rescored": {
+    "tank": {
+     "version": 1,
+     "runKey": "d3aa38f3",
+     "config": {"level":5,"seed":1,"populationSize":16,"generations":6,"evalRuns":8},
+     "objectiveNames": ["reliability","offense","survival","efficiency","control","support"],
+     "objectiveBounds": {
+      "reliability": [0.95,1.0],
+      "offense": [56.875,62.975],
+      "survival": [0.6057692307692308,0.72890625],
+      "efficiency": [-5.425,-3.0],
+      "control": [0.0,0.0],
+      "support": [0.0,0.0]
+     },
+     "weights": {"reliability":2.0,"offense":1.0,"survival":3.0,"efficiency":1.0},
+     "paretoFront": [
+      {
+       "key": "sorcerer|023451",
+       "rank": 0,
+       "genome": {
+        "classSlug": "sorcerer",
+        "abilityAssignment": [0,2,3,4,5,1],
+        "weaponName": "Greataxe",
+        "armorName": null,
+        "shield": false,
+        "twoHanded": true,
+        "fightingStyle": "defense"
+       },
+       "description": "L5 sorcerer — Greataxe (2H), unarmored, defense — STR 15, CHA 14",
+       "metrics": {"winRate":0.975,"avgDamageDealt":58.85,"avgHpFracRetained":0.72890625,"avgRounds":1.9,"runs":40},
+       "objectives": {"reliability":0.975,"offense":58.85,"survival":0.72890625,"efficiency":-3.0,"control":0.0,"support":0.0},
+       "weightedScore": 0.7605386416861827
+      },
+      {
+       "key": "paladin|512043|Shortsword|Chain Mail|S|1H|-",
+       "rank": 0,
+       "genome": {"classSlug":"paladin","abilityAssignment":[5,1,2,0,4,3],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+       "description": "L5 paladin — Shortsword, shield, Chain Mail — INT 15, DEX 14",
+       "metrics": {"winRate":1.0,"avgDamageDealt":60.275,"avgHpFracRetained":0.6955128205128205,"avgRounds":4.525,"runs":40},
+       "objectives": {"reliability":1.0,"offense":60.275,"survival":0.6955128205128205,"efficiency":-4.525,"control":0.0,"support":0.0},
+       "weightedScore": 0.7307062108358021
+      },
+      {
+       "key": "paladin|102543|Shortsword|Chain Mail|S|1H|-",
+       "rank": 0,
+       "genome": {"classSlug":"paladin","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+       "description": "L5 paladin — Shortsword, shield, Chain Mail — DEX 15, STR 14",
+       "metrics": {"winRate":1.0,"avgDamageDealt":60.275,"avgHpFracRetained":0.6955128205128205,"avgRounds":4.525,"runs":40},
+       "objectives": {"reliability":1.0,"offense":60.275,"survival":0.6955128205128205,"efficiency":-4.525,"control":0.0,"support":0.0},
+       "weightedScore": 0.7307062108358021
+      },
+      {
+       "key": "paladin|512043|Shortsword|Chain Mail|S|1H|-",
+       "rank": 0,
+       "genome": {"classSlug":"paladin","abilityAssignment":[5,1,2,0,4,3],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+       "description": "L5 paladin — Shortsword, shield, Chain Mail — INT 15, DEX 14",
+       "metrics": {"winRate":1.0,"avgDamageDealt":60.275,"avgHpFracRetained":0.6955128205128205,"avgRounds":4.525,"runs":40},
+       "objectives": {"reliability":1.0,"offense":60.275,"survival":0.6955128205128205,"efficiency":-4.525,"control":0.0,"support":0.0},
+       "weightedScore": 0.7307062108358021
+      },
+      {
+       "key": "paladin|102543|Shortsword|Chain Mail|S|1H|-",
+       "rank": 0,
+       "genome": {"classSlug":"paladin","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+       "description": "L5 paladin — Shortsword, shield, Chain Mail — DEX 15, STR 14",
+       "metrics": {"winRate":1.0,"avgDamageDealt":60.275,"avgHpFracRetained":0.6955128205128205,"avgRounds":4.525,"runs":40},
+       "objectives": {"reliability":1.0,"offense":60.275,"survival":0.6955128205128205,"efficiency":-4.525,"control":0.0,"support":0.0},
+       "weightedScore": 0.7307062108358021
+      },
+      {
+       "key": "paladin|512043|Shortsword|Chain Mail|S|1H|-",
+       "rank": 0,
+       "genome": {"classSlug":"paladin","abilityAssignment":[5,1,2,0,4,3],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+       "description": "L5 paladin — Shortsword, shield, Chain Mail — INT 15, DEX 14",
+       "metrics": {"winRate":1.0,"avgDamageDealt":60.275,"avgHpFracRetained":0.6955128205128205,"avgRounds":4.525,"runs":40},
+       "objectives": {"reliability":1.0,"offense":60.275,"survival":0.6955128205128205,"efficiency":-4.525,"control":0.0,"support":0.0},
+       "weightedScore": 0.7307062108358021
+      },
+      {
+       "key": "paladin|512043|Shortsword|Chain Mail|S|1H|-",
+       "rank": 0,
+       "genome": {"classSlug":"paladin","abilityAssignment":[5,1,2,0,4,3],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+       "description": "L5 paladin — Shortsword, shield, Chain Mail — INT 15, DEX 14",
+       "metrics": {"winRate":1.0,"avgDamageDealt":60.275,"avgHpFracRetained":0.6955128205128205,"avgRounds":4.525,"runs":40},
+       "objectives": {"reliability":1.0,"offense":60.275,"survival":0.6955128205128205,"efficiency":-4.525,"control":0.0,"support":0.0},
+       "weightedScore": 0.7307062108358021
+      },
+      {
+       "key": "paladin|512043|Shortsword|Chain Mail|S|1H|-",
+       "rank": 0,
+       "genome": {"classSlug":"paladin","abilityAssignment":[5,1,2,0,4,3],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+       "description": "L5 paladin — Shortsword, shield, Chain Mail — INT 15, DEX 14",
+       "metrics": {"winRate":1.0,"avgDamageDealt":60.275,"avgHpFracRetained":0.6955128205128205,"avgRounds":4.525,"runs":40},
+       "objectives": {"reliability":1.0,"offense":60.275,"survival":0.6955128205128205,"efficiency":-4.525,"control":0.0,"support":0.0},
+       "weightedScore": 0.7307062108358021
+      },
+      {
+       "key": "paladin|512043|Shortsword|Chain Mail|S|1H|-",
+       "rank": 0,
+       "genome": {"classSlug":"paladin","abilityAssignment":[5,1,2,0,4,3],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+       "description": "L5 paladin — Shortsword, shield, Chain Mail — INT 15, DEX 14",
+       "metrics": {"winRate":1.0,"avgDamageDealt":60.275,"avgHpFracRetained":0.6955128205128205,"avgRounds":4.525,"runs":40},
+       "objectives": {"reliability":1.0,"offense":60.275,"survival":0.6955128205128205,"efficiency":-4.525,"control":0.0,"support":0.0},
+       "weightedScore": 0.7307062108358021
+      },
+      {
+       "key": "paladin|102543|Greataxe|Chain Mail|-|2H|-",
+       "rank": 0,
+       "genome": {"classSlug":"paladin","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Greataxe","armorName":"Chain Mail","shield":false,"twoHanded":true},
+       "description": "L5 paladin — Greataxe (2H), Chain Mail — DEX 15, STR 14",
+       "metrics": {"winRate":0.975,"avgDamageDealt":62.975,"avgHpFracRetained":0.610897435897436,"avgRounds":4.275,"runs":40},
+       "objectives": {"reliability":0.975,"offense":62.975,"survival":0.610897435897436,"efficiency":-5.425,"control":0.0,"support":0.0},
+       "weightedScore": 0.3035627135187896
+      },
+      {
+       "key": "paladin|102543|Greataxe|Chain Mail|-|2H|-",
+       "rank": 0,
+       "genome": {"classSlug":"paladin","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Greataxe","armorName":"Chain Mail","shield":false,"twoHanded":true},
+       "description": "L5 paladin — Greataxe (2H), Chain Mail — DEX 15, STR 14",
+       "metrics": {"winRate":0.975,"avgDamageDealt":62.975,"avgHpFracRetained":0.610897435897436,"avgRounds":4.275,"runs":40},
+       "objectives": {"reliability":0.975,"offense":62.975,"survival":0.610897435897436,"efficiency":-5.425,"control":0.0,"support":0.0},
+       "weightedScore": 0.3035627135187896
+      },
+      {
+       "key": "paladin|102543|Greataxe|Chain Mail|-|2H|-",
+       "rank": 0,
+       "genome": {"classSlug":"paladin","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Greataxe","armorName":"Chain Mail","shield":false,"twoHanded":true},
+       "description": "L5 paladin — Greataxe (2H), Chain Mail — DEX 15, STR 14",
+       "metrics": {"winRate":0.975,"avgDamageDealt":62.975,"avgHpFracRetained":0.610897435897436,"avgRounds":4.275,"runs":40},
+       "objectives": {"reliability":0.975,"offense":62.975,"survival":0.610897435897436,"efficiency":-5.425,"control":0.0,"support":0.0},
+       "weightedScore": 0.3035627135187896
+      },
+      {
+       "key": "paladin|023451|Greataxe|Chain Mail|-|2H|-",
+       "rank": 0,
+       "genome": {"classSlug":"paladin","abilityAssignment":[0,2,3,4,5,1],"weaponName":"Greataxe","armorName":"Chain Mail","shield":false,"twoHanded":true},
+       "description": "L5 paladin — Greataxe (2H), Chain Mail — STR 15, CHA 14",
+       "metrics": {"winRate":0.975,"avgDamageDealt":62.975,"avgHpFracRetained":0.6057692307692308,"avgRounds":4.225,"runs":40},
+       "objectives": {"reliability":0.975,"offense":62.975,"survival":0.6057692307692308,"efficiency":-5.375,"control":0.0,"support":0.0},
+       "weightedScore": 0.28865979381443296
+      }
+     ],
+     "leaderboard": [
+      {
+       "key": "sorcerer|023451",
+       "rank": 0,
+       "genome": {
+        "classSlug": "sorcerer",
+        "abilityAssignment": [0,2,3,4,5,1],
+        "weaponName": "Greataxe",
+        "armorName": null,
+        "shield": false,
+        "twoHanded": true,
+        "fightingStyle": "defense"
+       },
+       "description": "L5 sorcerer — Greataxe (2H), unarmored, defense — STR 15, CHA 14",
+       "metrics": {"winRate":0.975,"avgDamageDealt":58.85,"avgHpFracRetained":0.72890625,"avgRounds":1.9,"runs":40},
+       "objectives": {"reliability":0.975,"offense":58.85,"survival":0.72890625,"efficiency":-3.0,"control":0.0,"support":0.0},
+       "weightedScore": 0.7605386416861827
+      },
+      {
+       "key": "paladin|512043|Shortsword|Chain Mail|S|1H|-",
+       "rank": 0,
+       "genome": {"classSlug":"paladin","abilityAssignment":[5,1,2,0,4,3],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+       "description": "L5 paladin — Shortsword, shield, Chain Mail — INT 15, DEX 14",
+       "metrics": {"winRate":1.0,"avgDamageDealt":60.275,"avgHpFracRetained":0.6955128205128205,"avgRounds":4.525,"runs":40},
+       "objectives": {"reliability":1.0,"offense":60.275,"survival":0.6955128205128205,"efficiency":-4.525,"control":0.0,"support":0.0},
+       "weightedScore": 0.7307062108358021
+      },
+      {
+       "key": "paladin|102543|Shortsword|Chain Mail|S|1H|-",
+       "rank": 0,
+       "genome": {"classSlug":"paladin","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+       "description": "L5 paladin — Shortsword, shield, Chain Mail — DEX 15, STR 14",
+       "metrics": {"winRate":1.0,"avgDamageDealt":60.275,"avgHpFracRetained":0.6955128205128205,"avgRounds":4.525,"runs":40},
+       "objectives": {"reliability":1.0,"offense":60.275,"survival":0.6955128205128205,"efficiency":-4.525,"control":0.0,"support":0.0},
+       "weightedScore": 0.7307062108358021
+      },
+      {
+       "key": "sorcerer|102543",
+       "rank": 1,
+       "genome": {"classSlug":"sorcerer","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":true},
+       "description": "L5 sorcerer — Greataxe (2H), unarmored — DEX 15, STR 14",
+       "metrics": {"winRate":0.975,"avgDamageDealt":56.875,"avgHpFracRetained":0.7046875,"avgRounds":2.125,"runs":40},
+       "objectives": {"reliability":0.975,"offense":56.875,"survival":0.7046875,"efficiency":-3.225,"control":0.0,"support":0.0},
+       "weightedScore": 0.6167389387114374
+      },
+      {
+       "key": "sorcerer|524301",
+       "rank": 1,
+       "genome": {
+        "classSlug": "sorcerer",
+        "abilityAssignment": [5,2,4,3,0,1],
+        "weaponName": "Handaxe",
+        "armorName": null,
+        "shield": false,
+        "twoHanded": true,
+        "fightingStyle": "defense"
+       },
+       "description": "L5 sorcerer — Handaxe (2H), unarmored, defense — WIS 15, CHA 14",
+       "metrics": {"winRate":0.95,"avgDamageDealt":58.0,"avgHpFracRetained":0.6833333333333332,"avgRounds":1.875,"runs":40},
+       "objectives": {"reliability":0.95,"offense":58.0,"survival":0.6833333333333332,"efficiency":-4.2,"control":0.0,"support":0.0},
+       "weightedScore": 0.3684690232121866
+      },
+      {
+       "key": "paladin|102543|Greataxe|Chain Mail|-|2H|-",
+       "rank": 0,
+       "genome": {"classSlug":"paladin","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Greataxe","armorName":"Chain Mail","shield":false,"twoHanded":true},
+       "description": "L5 paladin — Greataxe (2H), Chain Mail — DEX 15, STR 14",
+       "metrics": {"winRate":0.975,"avgDamageDealt":62.975,"avgHpFracRetained":0.610897435897436,"avgRounds":4.275,"runs":40},
+       "objectives": {"reliability":0.975,"offense":62.975,"survival":0.610897435897436,"efficiency":-5.425,"control":0.0,"support":0.0},
+       "weightedScore": 0.3035627135187896
+      },
+      {
+       "key": "paladin|023451|Greataxe|Chain Mail|-|2H|-",
+       "rank": 0,
+       "genome": {"classSlug":"paladin","abilityAssignment":[0,2,3,4,5,1],"weaponName":"Greataxe","armorName":"Chain Mail","shield":false,"twoHanded":true},
+       "description": "L5 paladin — Greataxe (2H), Chain Mail — STR 15, CHA 14",
+       "metrics": {"winRate":0.975,"avgDamageDealt":62.975,"avgHpFracRetained":0.6057692307692308,"avgRounds":4.225,"runs":40},
+       "objectives": {"reliability":0.975,"offense":62.975,"survival":0.6057692307692308,"efficiency":-5.375,"control":0.0,"support":0.0},
+       "weightedScore": 0.28865979381443296
+      }
+     ]
+    },
+    "healer": {
+     "version": 1,
+     "runKey": "d3aa38f3",
+     "config": {"level":5,"seed":1,"populationSize":16,"generations":6,"evalRuns":8},
+     "objectiveNames": ["reliability","offense","survival","efficiency","control","support"],
+     "objectiveBounds": {
+      "reliability": [0.95,1.0],
+      "offense": [56.875,62.975],
+      "survival": [0.6057692307692308,0.72890625],
+      "efficiency": [-5.425,-3.0],
+      "control": [0.0,0.0],
+      "support": [0.0,0.0]
+     },
+     "weights": {"reliability":2.0,"offense":0.0,"survival":1.0,"efficiency":1.0,"support":3.0},
+     "paretoFront": [
+      {
+       "key": "paladin|512043|Shortsword|Chain Mail|S|1H|-",
+       "rank": 0,
+       "genome": {"classSlug":"paladin","abilityAssignment":[5,1,2,0,4,3],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+       "description": "L5 paladin — Shortsword, shield, Chain Mail — INT 15, DEX 14",
+       "metrics": {"winRate":1.0,"avgDamageDealt":60.275,"avgHpFracRetained":0.6955128205128205,"avgRounds":4.525,"runs":40},
+       "objectives": {"reliability":1.0,"offense":60.275,"survival":0.6955128205128205,"efficiency":-4.525,"control":0.0,"support":0.0},
+       "weightedScore": 0.6571349746622571
+      },
+      {
+       "key": "paladin|102543|Shortsword|Chain Mail|S|1H|-",
+       "rank": 0,
+       "genome": {"classSlug":"paladin","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+       "description": "L5 paladin — Shortsword, shield, Chain Mail — DEX 15, STR 14",
+       "metrics": {"winRate":1.0,"avgDamageDealt":60.275,"avgHpFracRetained":0.6955128205128205,"avgRounds":4.525,"runs":40},
+       "objectives": {"reliability":1.0,"offense":60.275,"survival":0.6955128205128205,"efficiency":-4.525,"control":0.0,"support":0.0},
+       "weightedScore": 0.6571349746622571
+      },
+      {
+       "key": "paladin|512043|Shortsword|Chain Mail|S|1H|-",
+       "rank": 0,
+       "genome": {"classSlug":"paladin","abilityAssignment":[5,1,2,0,4,3],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+       "description": "L5 paladin — Shortsword, shield, Chain Mail — INT 15, DEX 14",
+       "metrics": {"winRate":1.0,"avgDamageDealt":60.275,"avgHpFracRetained":0.6955128205128205,"avgRounds":4.525,"runs":40},
+       "objectives": {"reliability":1.0,"offense":60.275,"survival":0.6955128205128205,"efficiency":-4.525,"control":0.0,"support":0.0},
+       "weightedScore": 0.6571349746622571
+      },
+      {
+       "key": "paladin|102543|Shortsword|Chain Mail|S|1H|-",
+       "rank": 0,
+       "genome": {"classSlug":"paladin","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+       "description": "L5 paladin — Shortsword, shield, Chain Mail — DEX 15, STR 14",
+       "metrics": {"winRate":1.0,"avgDamageDealt":60.275,"avgHpFracRetained":0.6955128205128205,"avgRounds":4.525,"runs":40},
+       "objectives": {"reliability":1.0,"offense":60.275,"survival":0.6955128205128205,"efficiency":-4.525,"control":0.0,"support":0.0},
+       "weightedScore": 0.6571349746622571
+      },
+      {
+       "key": "paladin|512043|Shortsword|Chain Mail|S|1H|-",
+       "rank": 0,
+       "genome": {"classSlug":"paladin","abilityAssignment":[5,1,2,0,4,3],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+       "description": "L5 paladin — Shortsword, shield, Chain Mail — INT 15, DEX 14",
+       "metrics": {"winRate":1.0,"avgDamageDealt":60.275,"avgHpFracRetained":0.6955128205128205,"avgRounds":4.525,"runs":40},
+       "objectives": {"reliability":1.0,"offense":60.275,"survival":0.6955128205128205,"efficiency":-4.525,"control":0.0,"support":0.0},
+       "weightedScore": 0.6571349746622571
+      },
+      {
+       "key": "paladin|512043|Shortsword|Chain Mail|S|1H|-",
+       "rank": 0,
+       "genome": {"classSlug":"paladin","abilityAssignment":[5,1,2,0,4,3],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+       "description": "L5 paladin — Shortsword, shield, Chain Mail — INT 15, DEX 14",
+       "metrics": {"winRate":1.0,"avgDamageDealt":60.275,"avgHpFracRetained":0.6955128205128205,"avgRounds":4.525,"runs":40},
+       "objectives": {"reliability":1.0,"offense":60.275,"survival":0.6955128205128205,"efficiency":-4.525,"control":0.0,"support":0.0},
+       "weightedScore": 0.6571349746622571
+      },
+      {
+       "key": "paladin|512043|Shortsword|Chain Mail|S|1H|-",
+       "rank": 0,
+       "genome": {"classSlug":"paladin","abilityAssignment":[5,1,2,0,4,3],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+       "description": "L5 paladin — Shortsword, shield, Chain Mail — INT 15, DEX 14",
+       "metrics": {"winRate":1.0,"avgDamageDealt":60.275,"avgHpFracRetained":0.6955128205128205,"avgRounds":4.525,"runs":40},
+       "objectives": {"reliability":1.0,"offense":60.275,"survival":0.6955128205128205,"efficiency":-4.525,"control":0.0,"support":0.0},
+       "weightedScore": 0.6571349746622571
+      },
+      {
+       "key": "paladin|512043|Shortsword|Chain Mail|S|1H|-",
+       "rank": 0,
+       "genome": {"classSlug":"paladin","abilityAssignment":[5,1,2,0,4,3],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+       "description": "L5 paladin — Shortsword, shield, Chain Mail — INT 15, DEX 14",
+       "metrics": {"winRate":1.0,"avgDamageDealt":60.275,"avgHpFracRetained":0.6955128205128205,"avgRounds":4.525,"runs":40},
+       "objectives": {"reliability":1.0,"offense":60.275,"survival":0.6955128205128205,"efficiency":-4.525,"control":0.0,"support":0.0},
+       "weightedScore": 0.6571349746622571
+      },
+      {
+       "key": "sorcerer|023451",
+       "rank": 0,
+       "genome": {
+        "classSlug": "sorcerer",
+        "abilityAssignment": [0,2,3,4,5,1],
+        "weaponName": "Greataxe",
+        "armorName": null,
+        "shield": false,
+        "twoHanded": true,
+        "fightingStyle": "defense"
+       },
+       "description": "L5 sorcerer — Greataxe (2H), unarmored, defense — STR 15, CHA 14",
+       "metrics": {"winRate":0.975,"avgDamageDealt":58.85,"avgHpFracRetained":0.72890625,"avgRounds":1.9,"runs":40},
+       "objectives": {"reliability":0.975,"offense":58.85,"survival":0.72890625,"efficiency":-3.0,"control":0.0,"support":0.0},
+       "weightedScore": 0.6428571428571429
+      },
+      {
+       "key": "paladin|102543|Greataxe|Chain Mail|-|2H|-",
+       "rank": 0,
+       "genome": {"classSlug":"paladin","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Greataxe","armorName":"Chain Mail","shield":false,"twoHanded":true},
+       "description": "L5 paladin — Greataxe (2H), Chain Mail — DEX 15, STR 14",
+       "metrics": {"winRate":0.975,"avgDamageDealt":62.975,"avgHpFracRetained":0.610897435897436,"avgRounds":4.275,"runs":40},
+       "objectives": {"reliability":0.975,"offense":62.975,"survival":0.610897435897436,"efficiency":-5.425,"control":0.0,"support":0.0},
+       "weightedScore": 0.36309233307769173
+      },
+      {
+       "key": "paladin|102543|Greataxe|Chain Mail|-|2H|-",
+       "rank": 0,
+       "genome": {"classSlug":"paladin","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Greataxe","armorName":"Chain Mail","shield":false,"twoHanded":true},
+       "description": "L5 paladin — Greataxe (2H), Chain Mail — DEX 15, STR 14",
+       "metrics": {"winRate":0.975,"avgDamageDealt":62.975,"avgHpFracRetained":0.610897435897436,"avgRounds":4.275,"runs":40},
+       "objectives": {"reliability":0.975,"offense":62.975,"survival":0.610897435897436,"efficiency":-5.425,"control":0.0,"support":0.0},
+       "weightedScore": 0.36309233307769173
+      },
+      {
+       "key": "paladin|102543|Greataxe|Chain Mail|-|2H|-",
+       "rank": 0,
+       "genome": {"classSlug":"paladin","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Greataxe","armorName":"Chain Mail","shield":false,"twoHanded":true},
+       "description": "L5 paladin — Greataxe (2H), Chain Mail — DEX 15, STR 14",
+       "metrics": {"winRate":0.975,"avgDamageDealt":62.975,"avgHpFracRetained":0.610897435897436,"avgRounds":4.275,"runs":40},
+       "objectives": {"reliability":0.975,"offense":62.975,"survival":0.610897435897436,"efficiency":-5.425,"control":0.0,"support":0.0},
+       "weightedScore": 0.36309233307769173
+      },
+      {
+       "key": "paladin|023451|Greataxe|Chain Mail|-|2H|-",
+       "rank": 0,
+       "genome": {"classSlug":"paladin","abilityAssignment":[0,2,3,4,5,1],"weaponName":"Greataxe","armorName":"Chain Mail","shield":false,"twoHanded":true},
+       "description": "L5 paladin — Greataxe (2H), Chain Mail — STR 15, CHA 14",
+       "metrics": {"winRate":0.975,"avgDamageDealt":62.975,"avgHpFracRetained":0.6057692307692308,"avgRounds":4.225,"runs":40},
+       "objectives": {"reliability":0.975,"offense":62.975,"survival":0.6057692307692308,"efficiency":-5.375,"control":0.0,"support":0.0},
+       "weightedScore": 0.3600883652430044
+      }
+     ],
+     "leaderboard": [
+      {
+       "key": "paladin|512043|Shortsword|Chain Mail|S|1H|-",
+       "rank": 0,
+       "genome": {"classSlug":"paladin","abilityAssignment":[5,1,2,0,4,3],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+       "description": "L5 paladin — Shortsword, shield, Chain Mail — INT 15, DEX 14",
+       "metrics": {"winRate":1.0,"avgDamageDealt":60.275,"avgHpFracRetained":0.6955128205128205,"avgRounds":4.525,"runs":40},
+       "objectives": {"reliability":1.0,"offense":60.275,"survival":0.6955128205128205,"efficiency":-4.525,"control":0.0,"support":0.0},
+       "weightedScore": 0.6571349746622571
+      },
+      {
+       "key": "paladin|102543|Shortsword|Chain Mail|S|1H|-",
+       "rank": 0,
+       "genome": {"classSlug":"paladin","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+       "description": "L5 paladin — Shortsword, shield, Chain Mail — DEX 15, STR 14",
+       "metrics": {"winRate":1.0,"avgDamageDealt":60.275,"avgHpFracRetained":0.6955128205128205,"avgRounds":4.525,"runs":40},
+       "objectives": {"reliability":1.0,"offense":60.275,"survival":0.6955128205128205,"efficiency":-4.525,"control":0.0,"support":0.0},
+       "weightedScore": 0.6571349746622571
+      },
+      {
+       "key": "sorcerer|023451",
+       "rank": 0,
+       "genome": {
+        "classSlug": "sorcerer",
+        "abilityAssignment": [0,2,3,4,5,1],
+        "weaponName": "Greataxe",
+        "armorName": null,
+        "shield": false,
+        "twoHanded": true,
+        "fightingStyle": "defense"
+       },
+       "description": "L5 sorcerer — Greataxe (2H), unarmored, defense — STR 15, CHA 14",
+       "metrics": {"winRate":0.975,"avgDamageDealt":58.85,"avgHpFracRetained":0.72890625,"avgRounds":1.9,"runs":40},
+       "objectives": {"reliability":0.975,"offense":58.85,"survival":0.72890625,"efficiency":-3.0,"control":0.0,"support":0.0},
+       "weightedScore": 0.6428571428571429
+      },
+      {
+       "key": "sorcerer|102543",
+       "rank": 1,
+       "genome": {"classSlug":"sorcerer","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":true},
+       "description": "L5 sorcerer — Greataxe (2H), unarmored — DEX 15, STR 14",
+       "metrics": {"winRate":0.975,"avgDamageDealt":56.875,"avgHpFracRetained":0.7046875,"avgRounds":2.125,"runs":40},
+       "objectives": {"reliability":0.975,"offense":56.875,"survival":0.7046875,"efficiency":-3.225,"control":0.0,"support":0.0},
+       "weightedScore": 0.6015050266986087
+      },
+      {
+       "key": "sorcerer|524301",
+       "rank": 1,
+       "genome": {
+        "classSlug": "sorcerer",
+        "abilityAssignment": [5,2,4,3,0,1],
+        "weaponName": "Handaxe",
+        "armorName": null,
+        "shield": false,
+        "twoHanded": true,
+        "fightingStyle": "defense"
+       },
+       "description": "L5 sorcerer — Handaxe (2H), unarmored, defense — WIS 15, CHA 14",
+       "metrics": {"winRate":0.95,"avgDamageDealt":58.0,"avgHpFracRetained":0.6833333333333332,"avgRounds":1.875,"runs":40},
+       "objectives": {"reliability":0.95,"offense":58.0,"survival":0.6833333333333332,"efficiency":-4.2,"control":0.0,"support":0.0},
+       "weightedScore": 0.3764364862536964
+      },
+      {
+       "key": "paladin|102543|Greataxe|Chain Mail|-|2H|-",
+       "rank": 0,
+       "genome": {"classSlug":"paladin","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Greataxe","armorName":"Chain Mail","shield":false,"twoHanded":true},
+       "description": "L5 paladin — Greataxe (2H), Chain Mail — DEX 15, STR 14",
+       "metrics": {"winRate":0.975,"avgDamageDealt":62.975,"avgHpFracRetained":0.610897435897436,"avgRounds":4.275,"runs":40},
+       "objectives": {"reliability":0.975,"offense":62.975,"survival":0.610897435897436,"efficiency":-5.425,"control":0.0,"support":0.0},
+       "weightedScore": 0.36309233307769173
+      },
+      {
+       "key": "paladin|023451|Greataxe|Chain Mail|-|2H|-",
+       "rank": 0,
+       "genome": {"classSlug":"paladin","abilityAssignment":[0,2,3,4,5,1],"weaponName":"Greataxe","armorName":"Chain Mail","shield":false,"twoHanded":true},
+       "description": "L5 paladin — Greataxe (2H), Chain Mail — STR 15, CHA 14",
+       "metrics": {"winRate":0.975,"avgDamageDealt":62.975,"avgHpFracRetained":0.6057692307692308,"avgRounds":4.225,"runs":40},
+       "objectives": {"reliability":0.975,"offense":62.975,"survival":0.6057692307692308,"efficiency":-5.375,"control":0.0,"support":0.0},
+       "weightedScore": 0.3600883652430044
+      }
+     ]
+    }
+   },
+   "annotated": {
+    "version": 1,
+    "runKey": "d3aa38f3",
+    "config": {"level":5,"seed":1,"populationSize":16,"generations":6,"evalRuns":8},
+    "objectiveNames": ["reliability","offense","survival","efficiency","control","support"],
+    "objectiveBounds": {
+     "reliability": [0.95,1.0],
+     "offense": [56.875,62.975],
+     "survival": [0.6057692307692308,0.72890625],
+     "efficiency": [-5.425,-3.0],
+     "control": [0.0,0.0],
+     "support": [0.0,0.0]
+    },
+    "weights": {"reliability":1.0,"offense":1.0,"survival":1.0,"efficiency":1.0,"control":1.0,"support":1.0},
+    "paretoFront": [
+     {
+      "key": "sorcerer|023451",
+      "rank": 0,
+      "genome": {
+       "classSlug": "sorcerer",
+       "abilityAssignment": [0,2,3,4,5,1],
+       "weaponName": "Greataxe",
+       "armorName": null,
+       "shield": false,
+       "twoHanded": true,
+       "fightingStyle": "defense"
+      },
+      "description": "L5 sorcerer — Greataxe (2H), unarmored, defense — STR 15, CHA 14",
+      "metrics": {"winRate":0.975,"avgDamageDealt":58.85,"avgHpFracRetained":0.72890625,"avgRounds":1.9,"runs":40},
+      "objectives": {"reliability":0.975,"offense":58.85,"survival":0.72890625,"efficiency":-3.0,"control":0.0,"support":0.0},
+      "weightedScore": 0.6372950819672131,
+      "campaignDayWinRate": 0.0
+     },
+     {
+      "key": "paladin|512043|Shortsword|Chain Mail|S|1H|-",
+      "rank": 0,
+      "genome": {"classSlug":"paladin","abilityAssignment":[5,1,2,0,4,3],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+      "description": "L5 paladin — Shortsword, shield, Chain Mail — INT 15, DEX 14",
+      "metrics": {"winRate":1.0,"avgDamageDealt":60.275,"avgHpFracRetained":0.6955128205128205,"avgRounds":4.525,"runs":40},
+      "objectives": {"reliability":1.0,"offense":60.275,"survival":0.6955128205128205,"efficiency":-4.525,"control":0.0,"support":0.0},
+      "weightedScore": 0.6095536453026881,
+      "campaignDayWinRate": 0.3333333333333333
+     },
+     {
+      "key": "paladin|102543|Shortsword|Chain Mail|S|1H|-",
+      "rank": 0,
+      "genome": {"classSlug":"paladin","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+      "description": "L5 paladin — Shortsword, shield, Chain Mail — DEX 15, STR 14",
+      "metrics": {"winRate":1.0,"avgDamageDealt":60.275,"avgHpFracRetained":0.6955128205128205,"avgRounds":4.525,"runs":40},
+      "objectives": {"reliability":1.0,"offense":60.275,"survival":0.6955128205128205,"efficiency":-4.525,"control":0.0,"support":0.0},
+      "weightedScore": 0.6095536453026881,
+      "campaignDayWinRate": 0.3333333333333333
+     },
+     {
+      "key": "paladin|512043|Shortsword|Chain Mail|S|1H|-",
+      "rank": 0,
+      "genome": {"classSlug":"paladin","abilityAssignment":[5,1,2,0,4,3],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+      "description": "L5 paladin — Shortsword, shield, Chain Mail — INT 15, DEX 14",
+      "metrics": {"winRate":1.0,"avgDamageDealt":60.275,"avgHpFracRetained":0.6955128205128205,"avgRounds":4.525,"runs":40},
+      "objectives": {"reliability":1.0,"offense":60.275,"survival":0.6955128205128205,"efficiency":-4.525,"control":0.0,"support":0.0},
+      "weightedScore": 0.6095536453026881,
+      "campaignDayWinRate": 0.3333333333333333
+     },
+     {
+      "key": "paladin|102543|Shortsword|Chain Mail|S|1H|-",
+      "rank": 0,
+      "genome": {"classSlug":"paladin","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+      "description": "L5 paladin — Shortsword, shield, Chain Mail — DEX 15, STR 14",
+      "metrics": {"winRate":1.0,"avgDamageDealt":60.275,"avgHpFracRetained":0.6955128205128205,"avgRounds":4.525,"runs":40},
+      "objectives": {"reliability":1.0,"offense":60.275,"survival":0.6955128205128205,"efficiency":-4.525,"control":0.0,"support":0.0},
+      "weightedScore": 0.6095536453026881,
+      "campaignDayWinRate": 0.3333333333333333
+     },
+     {
+      "key": "paladin|512043|Shortsword|Chain Mail|S|1H|-",
+      "rank": 0,
+      "genome": {"classSlug":"paladin","abilityAssignment":[5,1,2,0,4,3],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+      "description": "L5 paladin — Shortsword, shield, Chain Mail — INT 15, DEX 14",
+      "metrics": {"winRate":1.0,"avgDamageDealt":60.275,"avgHpFracRetained":0.6955128205128205,"avgRounds":4.525,"runs":40},
+      "objectives": {"reliability":1.0,"offense":60.275,"survival":0.6955128205128205,"efficiency":-4.525,"control":0.0,"support":0.0},
+      "weightedScore": 0.6095536453026881,
+      "campaignDayWinRate": 0.3333333333333333
+     },
+     {
+      "key": "paladin|512043|Shortsword|Chain Mail|S|1H|-",
+      "rank": 0,
+      "genome": {"classSlug":"paladin","abilityAssignment":[5,1,2,0,4,3],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+      "description": "L5 paladin — Shortsword, shield, Chain Mail — INT 15, DEX 14",
+      "metrics": {"winRate":1.0,"avgDamageDealt":60.275,"avgHpFracRetained":0.6955128205128205,"avgRounds":4.525,"runs":40},
+      "objectives": {"reliability":1.0,"offense":60.275,"survival":0.6955128205128205,"efficiency":-4.525,"control":0.0,"support":0.0},
+      "weightedScore": 0.6095536453026881,
+      "campaignDayWinRate": 0.3333333333333333
+     },
+     {
+      "key": "paladin|512043|Shortsword|Chain Mail|S|1H|-",
+      "rank": 0,
+      "genome": {"classSlug":"paladin","abilityAssignment":[5,1,2,0,4,3],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+      "description": "L5 paladin — Shortsword, shield, Chain Mail — INT 15, DEX 14",
+      "metrics": {"winRate":1.0,"avgDamageDealt":60.275,"avgHpFracRetained":0.6955128205128205,"avgRounds":4.525,"runs":40},
+      "objectives": {"reliability":1.0,"offense":60.275,"survival":0.6955128205128205,"efficiency":-4.525,"control":0.0,"support":0.0},
+      "weightedScore": 0.6095536453026881,
+      "campaignDayWinRate": 0.3333333333333333
+     },
+     {
+      "key": "paladin|512043|Shortsword|Chain Mail|S|1H|-",
+      "rank": 0,
+      "genome": {"classSlug":"paladin","abilityAssignment":[5,1,2,0,4,3],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+      "description": "L5 paladin — Shortsword, shield, Chain Mail — INT 15, DEX 14",
+      "metrics": {"winRate":1.0,"avgDamageDealt":60.275,"avgHpFracRetained":0.6955128205128205,"avgRounds":4.525,"runs":40},
+      "objectives": {"reliability":1.0,"offense":60.275,"survival":0.6955128205128205,"efficiency":-4.525,"control":0.0,"support":0.0},
+      "weightedScore": 0.6095536453026881,
+      "campaignDayWinRate": 0.3333333333333333
+     },
+     {
+      "key": "paladin|102543|Greataxe|Chain Mail|-|2H|-",
+      "rank": 0,
+      "genome": {"classSlug":"paladin","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Greataxe","armorName":"Chain Mail","shield":false,"twoHanded":true},
+      "description": "L5 paladin — Greataxe (2H), Chain Mail — DEX 15, STR 14",
+      "metrics": {"winRate":0.975,"avgDamageDealt":62.975,"avgHpFracRetained":0.610897435897436,"avgRounds":4.275,"runs":40},
+      "objectives": {"reliability":0.975,"offense":62.975,"survival":0.610897435897436,"efficiency":-5.425,"control":0.0,"support":0.0},
+      "weightedScore": 0.4236077219239737,
+      "campaignDayWinRate": 0.3333333333333333
+     },
+     {
+      "key": "paladin|102543|Greataxe|Chain Mail|-|2H|-",
+      "rank": 0,
+      "genome": {"classSlug":"paladin","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Greataxe","armorName":"Chain Mail","shield":false,"twoHanded":true},
+      "description": "L5 paladin — Greataxe (2H), Chain Mail — DEX 15, STR 14",
+      "metrics": {"winRate":0.975,"avgDamageDealt":62.975,"avgHpFracRetained":0.610897435897436,"avgRounds":4.275,"runs":40},
+      "objectives": {"reliability":0.975,"offense":62.975,"survival":0.610897435897436,"efficiency":-5.425,"control":0.0,"support":0.0},
+      "weightedScore": 0.4236077219239737,
+      "campaignDayWinRate": 0.3333333333333333
+     },
+     {
+      "key": "paladin|102543|Greataxe|Chain Mail|-|2H|-",
+      "rank": 0,
+      "genome": {"classSlug":"paladin","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Greataxe","armorName":"Chain Mail","shield":false,"twoHanded":true},
+      "description": "L5 paladin — Greataxe (2H), Chain Mail — DEX 15, STR 14",
+      "metrics": {"winRate":0.975,"avgDamageDealt":62.975,"avgHpFracRetained":0.610897435897436,"avgRounds":4.275,"runs":40},
+      "objectives": {"reliability":0.975,"offense":62.975,"survival":0.610897435897436,"efficiency":-5.425,"control":0.0,"support":0.0},
+      "weightedScore": 0.4236077219239737,
+      "campaignDayWinRate": 0.3333333333333333
+     },
+     {
+      "key": "paladin|023451|Greataxe|Chain Mail|-|2H|-",
+      "rank": 0,
+      "genome": {"classSlug":"paladin","abilityAssignment":[0,2,3,4,5,1],"weaponName":"Greataxe","armorName":"Chain Mail","shield":false,"twoHanded":true},
+      "description": "L5 paladin — Greataxe (2H), Chain Mail — STR 15, CHA 14",
+      "metrics": {"winRate":0.975,"avgDamageDealt":62.975,"avgHpFracRetained":0.6057692307692308,"avgRounds":4.225,"runs":40},
+      "objectives": {"reliability":0.975,"offense":62.975,"survival":0.6057692307692308,"efficiency":-5.375,"control":0.0,"support":0.0},
+      "weightedScore": 0.42010309278350516,
+      "campaignDayWinRate": 0.3333333333333333
+     }
+    ],
+    "leaderboard": [
+     {
+      "key": "sorcerer|023451",
+      "rank": 0,
+      "genome": {
+       "classSlug": "sorcerer",
+       "abilityAssignment": [0,2,3,4,5,1],
+       "weaponName": "Greataxe",
+       "armorName": null,
+       "shield": false,
+       "twoHanded": true,
+       "fightingStyle": "defense"
+      },
+      "description": "L5 sorcerer — Greataxe (2H), unarmored, defense — STR 15, CHA 14",
+      "metrics": {"winRate":0.975,"avgDamageDealt":58.85,"avgHpFracRetained":0.72890625,"avgRounds":1.9,"runs":40},
+      "objectives": {"reliability":0.975,"offense":58.85,"survival":0.72890625,"efficiency":-3.0,"control":0.0,"support":0.0},
+      "weightedScore": 0.6372950819672131,
+      "campaignDayWinRate": 0.0
+     },
+     {
+      "key": "paladin|512043|Shortsword|Chain Mail|S|1H|-",
+      "rank": 0,
+      "genome": {"classSlug":"paladin","abilityAssignment":[5,1,2,0,4,3],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+      "description": "L5 paladin — Shortsword, shield, Chain Mail — INT 15, DEX 14",
+      "metrics": {"winRate":1.0,"avgDamageDealt":60.275,"avgHpFracRetained":0.6955128205128205,"avgRounds":4.525,"runs":40},
+      "objectives": {"reliability":1.0,"offense":60.275,"survival":0.6955128205128205,"efficiency":-4.525,"control":0.0,"support":0.0},
+      "weightedScore": 0.6095536453026881,
+      "campaignDayWinRate": 0.3333333333333333
+     },
+     {
+      "key": "paladin|102543|Shortsword|Chain Mail|S|1H|-",
+      "rank": 0,
+      "genome": {"classSlug":"paladin","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Shortsword","armorName":"Chain Mail","shield":true,"twoHanded":false},
+      "description": "L5 paladin — Shortsword, shield, Chain Mail — DEX 15, STR 14",
+      "metrics": {"winRate":1.0,"avgDamageDealt":60.275,"avgHpFracRetained":0.6955128205128205,"avgRounds":4.525,"runs":40},
+      "objectives": {"reliability":1.0,"offense":60.275,"survival":0.6955128205128205,"efficiency":-4.525,"control":0.0,"support":0.0},
+      "weightedScore": 0.6095536453026881,
+      "campaignDayWinRate": 0.3333333333333333
+     },
+     {
+      "key": "sorcerer|102543",
+      "rank": 1,
+      "genome": {"classSlug":"sorcerer","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":true},
+      "description": "L5 sorcerer — Greataxe (2H), unarmored — DEX 15, STR 14",
+      "metrics": {"winRate":0.975,"avgDamageDealt":56.875,"avgHpFracRetained":0.7046875,"avgRounds":2.125,"runs":40},
+      "objectives": {"reliability":0.975,"offense":56.875,"survival":0.7046875,"efficiency":-3.225,"control":0.0,"support":0.0},
+      "weightedScore": 0.5350891978150435,
+      "campaignDayWinRate": 0.0
+     },
+     {
+      "key": "paladin|102543|Greataxe|Chain Mail|-|2H|-",
+      "rank": 0,
+      "genome": {"classSlug":"paladin","abilityAssignment":[1,0,2,5,4,3],"weaponName":"Greataxe","armorName":"Chain Mail","shield":false,"twoHanded":true},
+      "description": "L5 paladin — Greataxe (2H), Chain Mail — DEX 15, STR 14",
+      "metrics": {"winRate":0.975,"avgDamageDealt":62.975,"avgHpFracRetained":0.610897435897436,"avgRounds":4.275,"runs":40},
+      "objectives": {"reliability":0.975,"offense":62.975,"survival":0.610897435897436,"efficiency":-5.425,"control":0.0,"support":0.0},
+      "weightedScore": 0.4236077219239737,
+      "campaignDayWinRate": 0.3333333333333333
+     },
+     {
+      "key": "paladin|023451|Greataxe|Chain Mail|-|2H|-",
+      "rank": 0,
+      "genome": {"classSlug":"paladin","abilityAssignment":[0,2,3,4,5,1],"weaponName":"Greataxe","armorName":"Chain Mail","shield":false,"twoHanded":true},
+      "description": "L5 paladin — Greataxe (2H), Chain Mail — STR 15, CHA 14",
+      "metrics": {"winRate":0.975,"avgDamageDealt":62.975,"avgHpFracRetained":0.6057692307692308,"avgRounds":4.225,"runs":40},
+      "objectives": {"reliability":0.975,"offense":62.975,"survival":0.6057692307692308,"efficiency":-5.375,"control":0.0,"support":0.0},
+      "weightedScore": 0.42010309278350516,
+      "campaignDayWinRate": 0.3333333333333333
+     },
+     {
+      "key": "sorcerer|524301",
+      "rank": 1,
+      "genome": {
+       "classSlug": "sorcerer",
+       "abilityAssignment": [5,2,4,3,0,1],
+       "weaponName": "Handaxe",
+       "armorName": null,
+       "shield": false,
+       "twoHanded": true,
+       "fightingStyle": "defense"
+      },
+      "description": "L5 sorcerer — Handaxe (2H), unarmored, defense — WIS 15, CHA 14",
+      "metrics": {"winRate":0.95,"avgDamageDealt":58.0,"avgHpFracRetained":0.6833333333333332,"avgRounds":1.875,"runs":40},
+      "objectives": {"reliability":0.95,"offense":58.0,"survival":0.6833333333333332,"efficiency":-4.2,"control":0.0,"support":0.0},
+      "weightedScore": 0.3865802722140119,
+      "campaignDayWinRate": 0.0
+     }
+    ]
+   }
   }
  ],
  "campaignCases": [
@@ -7697,6 +9492,534 @@
     "encountersPerDay": 4,
     "days": 4,
     "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.4898908403969213,"halfWidth":0.24494542019846066}}
+   }
+  },
+  {
+   "level": 5,
+   "class": "fighter",
+   "result": {
+    "dayWinRate": 0.0,
+    "avgEncountersCleared": 1.75,
+    "encountersPerDay": 5,
+    "days": 4,
+    "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.4898908403969213,"halfWidth":0.24494542019846066}}
+   }
+  },
+  {
+   "level": 5,
+   "class": "fighter",
+   "result": {
+    "dayWinRate": 0.25,
+    "avgEncountersCleared": 3.0,
+    "encountersPerDay": 5,
+    "days": 4,
+    "ci": {"dayWinRate":{"point":0.25,"lo":0.04558726029536886,"hi":0.6993581599030918,"halfWidth":0.32688544980386147}}
+   }
+  },
+  {
+   "level": 5,
+   "class": "fighter",
+   "result": {
+    "dayWinRate": 0.5,
+    "avgEncountersCleared": 3.75,
+    "encountersPerDay": 5,
+    "days": 4,
+    "ci": {"dayWinRate":{"point":0.5,"lo":0.15003898774401986,"hi":0.8499610122559802,"halfWidth":0.3499610122559802}}
+   }
+  },
+  {
+   "level": 5,
+   "class": "fighter",
+   "result": {
+    "dayWinRate": 0.5,
+    "avgEncountersCleared": 3.75,
+    "encountersPerDay": 5,
+    "days": 4,
+    "ci": {"dayWinRate":{"point":0.5,"lo":0.15003898774401986,"hi":0.8499610122559802,"halfWidth":0.3499610122559802}}
+   }
+  },
+  {
+   "level": 5,
+   "class": "barbarian",
+   "result": {
+    "dayWinRate": 1.0,
+    "avgEncountersCleared": 5.0,
+    "encountersPerDay": 5,
+    "days": 4,
+    "ci": {"dayWinRate":{"point":1.0,"lo":0.5101091596030786,"hi":0.9999999999999999,"halfWidth":0.24494542019846066}}
+   }
+  },
+  {
+   "level": 5,
+   "class": "barbarian",
+   "result": {
+    "dayWinRate": 1.0,
+    "avgEncountersCleared": 5.0,
+    "encountersPerDay": 5,
+    "days": 4,
+    "ci": {"dayWinRate":{"point":1.0,"lo":0.5101091596030786,"hi":0.9999999999999999,"halfWidth":0.24494542019846066}}
+   }
+  },
+  {
+   "level": 5,
+   "class": "barbarian",
+   "result": {
+    "dayWinRate": 1.0,
+    "avgEncountersCleared": 5.0,
+    "encountersPerDay": 5,
+    "days": 4,
+    "ci": {"dayWinRate":{"point":1.0,"lo":0.5101091596030786,"hi":0.9999999999999999,"halfWidth":0.24494542019846066}}
+   }
+  },
+  {
+   "level": 5,
+   "class": "barbarian",
+   "result": {
+    "dayWinRate": 0.75,
+    "avgEncountersCleared": 4.5,
+    "encountersPerDay": 5,
+    "days": 4,
+    "ci": {"dayWinRate":{"point":0.75,"lo":0.3006418400969081,"hi":0.954412739704631,"halfWidth":0.32688544980386147}}
+   }
+  },
+  {
+   "level": 5,
+   "class": "rogue",
+   "result": {
+    "dayWinRate": 0.0,
+    "avgEncountersCleared": 0.5,
+    "encountersPerDay": 5,
+    "days": 4,
+    "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.4898908403969213,"halfWidth":0.24494542019846066}}
+   }
+  },
+  {
+   "level": 5,
+   "class": "rogue",
+   "result": {
+    "dayWinRate": 0.0,
+    "avgEncountersCleared": 0.75,
+    "encountersPerDay": 5,
+    "days": 4,
+    "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.4898908403969213,"halfWidth":0.24494542019846066}}
+   }
+  },
+  {
+   "level": 5,
+   "class": "rogue",
+   "result": {
+    "dayWinRate": 0.0,
+    "avgEncountersCleared": 1.0,
+    "encountersPerDay": 5,
+    "days": 4,
+    "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.4898908403969213,"halfWidth":0.24494542019846066}}
+   }
+  },
+  {
+   "level": 5,
+   "class": "rogue",
+   "result": {
+    "dayWinRate": 0.0,
+    "avgEncountersCleared": 0.25,
+    "encountersPerDay": 5,
+    "days": 4,
+    "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.4898908403969213,"halfWidth":0.24494542019846066}}
+   }
+  },
+  {
+   "level": 5,
+   "class": "ranger",
+   "result": {
+    "dayWinRate": 0.0,
+    "avgEncountersCleared": 2.25,
+    "encountersPerDay": 5,
+    "days": 4,
+    "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.4898908403969213,"halfWidth":0.24494542019846066}}
+   }
+  },
+  {
+   "level": 5,
+   "class": "ranger",
+   "result": {
+    "dayWinRate": 0.0,
+    "avgEncountersCleared": 1.75,
+    "encountersPerDay": 5,
+    "days": 4,
+    "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.4898908403969213,"halfWidth":0.24494542019846066}}
+   }
+  },
+  {
+   "level": 5,
+   "class": "ranger",
+   "result": {
+    "dayWinRate": 0.0,
+    "avgEncountersCleared": 1.75,
+    "encountersPerDay": 5,
+    "days": 4,
+    "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.4898908403969213,"halfWidth":0.24494542019846066}}
+   }
+  },
+  {
+   "level": 5,
+   "class": "ranger",
+   "result": {
+    "dayWinRate": 0.0,
+    "avgEncountersCleared": 2.0,
+    "encountersPerDay": 5,
+    "days": 4,
+    "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.4898908403969213,"halfWidth":0.24494542019846066}}
+   }
+  },
+  {
+   "level": 5,
+   "class": "paladin",
+   "result": {
+    "dayWinRate": 0.0,
+    "avgEncountersCleared": 2.0,
+    "encountersPerDay": 5,
+    "days": 4,
+    "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.4898908403969213,"halfWidth":0.24494542019846066}}
+   }
+  },
+  {
+   "level": 5,
+   "class": "paladin",
+   "result": {
+    "dayWinRate": 0.25,
+    "avgEncountersCleared": 3.5,
+    "encountersPerDay": 5,
+    "days": 4,
+    "ci": {"dayWinRate":{"point":0.25,"lo":0.04558726029536886,"hi":0.6993581599030918,"halfWidth":0.32688544980386147}}
+   }
+  },
+  {
+   "level": 5,
+   "class": "paladin",
+   "result": {
+    "dayWinRate": 0.25,
+    "avgEncountersCleared": 3.25,
+    "encountersPerDay": 5,
+    "days": 4,
+    "ci": {"dayWinRate":{"point":0.25,"lo":0.04558726029536886,"hi":0.6993581599030918,"halfWidth":0.32688544980386147}}
+   }
+  },
+  {
+   "level": 5,
+   "class": "paladin",
+   "result": {
+    "dayWinRate": 0.25,
+    "avgEncountersCleared": 3.5,
+    "encountersPerDay": 5,
+    "days": 4,
+    "ci": {"dayWinRate":{"point":0.25,"lo":0.04558726029536886,"hi":0.6993581599030918,"halfWidth":0.32688544980386147}}
+   }
+  },
+  {
+   "level": 5,
+   "class": "monk",
+   "result": {
+    "dayWinRate": 0.0,
+    "avgEncountersCleared": 1.75,
+    "encountersPerDay": 5,
+    "days": 4,
+    "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.4898908403969213,"halfWidth":0.24494542019846066}}
+   }
+  },
+  {
+   "level": 5,
+   "class": "monk",
+   "result": {
+    "dayWinRate": 0.0,
+    "avgEncountersCleared": 2.0,
+    "encountersPerDay": 5,
+    "days": 4,
+    "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.4898908403969213,"halfWidth":0.24494542019846066}}
+   }
+  },
+  {
+   "level": 5,
+   "class": "monk",
+   "result": {
+    "dayWinRate": 0.0,
+    "avgEncountersCleared": 1.75,
+    "encountersPerDay": 5,
+    "days": 4,
+    "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.4898908403969213,"halfWidth":0.24494542019846066}}
+   }
+  },
+  {
+   "level": 5,
+   "class": "monk",
+   "result": {
+    "dayWinRate": 0.0,
+    "avgEncountersCleared": 1.75,
+    "encountersPerDay": 5,
+    "days": 4,
+    "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.4898908403969213,"halfWidth":0.24494542019846066}}
+   }
+  },
+  {
+   "level": 5,
+   "class": "wizard",
+   "result": {
+    "dayWinRate": 0.25,
+    "avgEncountersCleared": 3.25,
+    "encountersPerDay": 5,
+    "days": 4,
+    "ci": {"dayWinRate":{"point":0.25,"lo":0.04558726029536886,"hi":0.6993581599030918,"halfWidth":0.32688544980386147}}
+   }
+  },
+  {
+   "level": 5,
+   "class": "wizard",
+   "result": {
+    "dayWinRate": 0.0,
+    "avgEncountersCleared": 3.0,
+    "encountersPerDay": 5,
+    "days": 4,
+    "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.4898908403969213,"halfWidth":0.24494542019846066}}
+   }
+  },
+  {
+   "level": 5,
+   "class": "wizard",
+   "result": {
+    "dayWinRate": 0.0,
+    "avgEncountersCleared": 1.25,
+    "encountersPerDay": 5,
+    "days": 4,
+    "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.4898908403969213,"halfWidth":0.24494542019846066}}
+   }
+  },
+  {
+   "level": 5,
+   "class": "wizard",
+   "result": {
+    "dayWinRate": 0.0,
+    "avgEncountersCleared": 1.25,
+    "encountersPerDay": 5,
+    "days": 4,
+    "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.4898908403969213,"halfWidth":0.24494542019846066}}
+   }
+  },
+  {
+   "level": 5,
+   "class": "cleric",
+   "result": {
+    "dayWinRate": 0.0,
+    "avgEncountersCleared": 2.0,
+    "encountersPerDay": 5,
+    "days": 4,
+    "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.4898908403969213,"halfWidth":0.24494542019846066}}
+   }
+  },
+  {
+   "level": 5,
+   "class": "cleric",
+   "result": {
+    "dayWinRate": 0.0,
+    "avgEncountersCleared": 2.0,
+    "encountersPerDay": 5,
+    "days": 4,
+    "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.4898908403969213,"halfWidth":0.24494542019846066}}
+   }
+  },
+  {
+   "level": 5,
+   "class": "cleric",
+   "result": {
+    "dayWinRate": 0.0,
+    "avgEncountersCleared": 2.0,
+    "encountersPerDay": 5,
+    "days": 4,
+    "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.4898908403969213,"halfWidth":0.24494542019846066}}
+   }
+  },
+  {
+   "level": 5,
+   "class": "cleric",
+   "result": {
+    "dayWinRate": 0.0,
+    "avgEncountersCleared": 2.0,
+    "encountersPerDay": 5,
+    "days": 4,
+    "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.4898908403969213,"halfWidth":0.24494542019846066}}
+   }
+  },
+  {
+   "level": 5,
+   "class": "bard",
+   "result": {
+    "dayWinRate": 0.0,
+    "avgEncountersCleared": 1.25,
+    "encountersPerDay": 5,
+    "days": 4,
+    "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.4898908403969213,"halfWidth":0.24494542019846066}}
+   }
+  },
+  {
+   "level": 5,
+   "class": "bard",
+   "result": {
+    "dayWinRate": 0.0,
+    "avgEncountersCleared": 0.75,
+    "encountersPerDay": 5,
+    "days": 4,
+    "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.4898908403969213,"halfWidth":0.24494542019846066}}
+   }
+  },
+  {
+   "level": 5,
+   "class": "bard",
+   "result": {
+    "dayWinRate": 0.0,
+    "avgEncountersCleared": 0.75,
+    "encountersPerDay": 5,
+    "days": 4,
+    "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.4898908403969213,"halfWidth":0.24494542019846066}}
+   }
+  },
+  {
+   "level": 5,
+   "class": "bard",
+   "result": {
+    "dayWinRate": 0.0,
+    "avgEncountersCleared": 0.25,
+    "encountersPerDay": 5,
+    "days": 4,
+    "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.4898908403969213,"halfWidth":0.24494542019846066}}
+   }
+  },
+  {
+   "level": 5,
+   "class": "sorcerer",
+   "result": {
+    "dayWinRate": 0.0,
+    "avgEncountersCleared": 3.0,
+    "encountersPerDay": 5,
+    "days": 4,
+    "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.4898908403969213,"halfWidth":0.24494542019846066}}
+   }
+  },
+  {
+   "level": 5,
+   "class": "sorcerer",
+   "result": {
+    "dayWinRate": 0.0,
+    "avgEncountersCleared": 3.0,
+    "encountersPerDay": 5,
+    "days": 4,
+    "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.4898908403969213,"halfWidth":0.24494542019846066}}
+   }
+  },
+  {
+   "level": 5,
+   "class": "sorcerer",
+   "result": {
+    "dayWinRate": 0.0,
+    "avgEncountersCleared": 2.5,
+    "encountersPerDay": 5,
+    "days": 4,
+    "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.4898908403969213,"halfWidth":0.24494542019846066}}
+   }
+  },
+  {
+   "level": 5,
+   "class": "sorcerer",
+   "result": {
+    "dayWinRate": 0.25,
+    "avgEncountersCleared": 4.0,
+    "encountersPerDay": 5,
+    "days": 4,
+    "ci": {"dayWinRate":{"point":0.25,"lo":0.04558726029536886,"hi":0.6993581599030918,"halfWidth":0.32688544980386147}}
+   }
+  },
+  {
+   "level": 5,
+   "class": "warlock",
+   "result": {
+    "dayWinRate": 0.25,
+    "avgEncountersCleared": 2.75,
+    "encountersPerDay": 5,
+    "days": 4,
+    "ci": {"dayWinRate":{"point":0.25,"lo":0.04558726029536886,"hi":0.6993581599030918,"halfWidth":0.32688544980386147}}
+   }
+  },
+  {
+   "level": 5,
+   "class": "warlock",
+   "result": {
+    "dayWinRate": 0.0,
+    "avgEncountersCleared": 0.75,
+    "encountersPerDay": 5,
+    "days": 4,
+    "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.4898908403969213,"halfWidth":0.24494542019846066}}
+   }
+  },
+  {
+   "level": 5,
+   "class": "warlock",
+   "result": {
+    "dayWinRate": 0.25,
+    "avgEncountersCleared": 2.75,
+    "encountersPerDay": 5,
+    "days": 4,
+    "ci": {"dayWinRate":{"point":0.25,"lo":0.04558726029536886,"hi":0.6993581599030918,"halfWidth":0.32688544980386147}}
+   }
+  },
+  {
+   "level": 5,
+   "class": "warlock",
+   "result": {
+    "dayWinRate": 0.0,
+    "avgEncountersCleared": 2.0,
+    "encountersPerDay": 5,
+    "days": 4,
+    "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.4898908403969213,"halfWidth":0.24494542019846066}}
+   }
+  },
+  {
+   "level": 5,
+   "class": "druid",
+   "result": {
+    "dayWinRate": 0.5,
+    "avgEncountersCleared": 4.0,
+    "encountersPerDay": 5,
+    "days": 4,
+    "ci": {"dayWinRate":{"point":0.5,"lo":0.15003898774401986,"hi":0.8499610122559802,"halfWidth":0.3499610122559802}}
+   }
+  },
+  {
+   "level": 5,
+   "class": "druid",
+   "result": {
+    "dayWinRate": 0.5,
+    "avgEncountersCleared": 4.0,
+    "encountersPerDay": 5,
+    "days": 4,
+    "ci": {"dayWinRate":{"point":0.5,"lo":0.15003898774401986,"hi":0.8499610122559802,"halfWidth":0.3499610122559802}}
+   }
+  },
+  {
+   "level": 5,
+   "class": "druid",
+   "result": {
+    "dayWinRate": 0.5,
+    "avgEncountersCleared": 4.0,
+    "encountersPerDay": 5,
+    "days": 4,
+    "ci": {"dayWinRate":{"point":0.5,"lo":0.15003898774401986,"hi":0.8499610122559802,"halfWidth":0.3499610122559802}}
+   }
+  },
+  {
+   "level": 5,
+   "class": "druid",
+   "result": {
+    "dayWinRate": 0.5,
+    "avgEncountersCleared": 4.25,
+    "encountersPerDay": 5,
+    "days": 4,
+    "ci": {"dayWinRate":{"point":0.5,"lo":0.15003898774401986,"hi":0.8499610122559802,"halfWidth":0.3499610122559802}}
    }
   }
  ],

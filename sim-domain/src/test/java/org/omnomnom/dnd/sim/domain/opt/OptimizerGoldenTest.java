@@ -2,6 +2,7 @@ package org.omnomnom.dnd.sim.domain.opt;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.List;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -46,6 +47,32 @@ class OptimizerGoldenTest {
                 OptimizerGoldens.CAMPAIGN_CASES, OptimizerGoldens.ANCHORS);
     }
 
+    /**
+     * A run that ends with one build, or days nobody clears, hold the optimizer to very little. Which inputs give
+     * varied outcomes depends on the scenario library, so this is checked on what is recorded.
+     */
+    @Test
+    void theRecordedRunsAndDaysHaveEnoughInThemToHoldTheOptimizer() {
+        String chooseAgain = "choose the run specs and the day cases of reference/opt-input.json again (see docs/porting.md)";
+        long variedRuns = recorded.get(OptimizerGoldens.RUNS).valueStream()
+                .filter(run -> distinct(run.get("population"), "key") >= 4 && distinct(run.get("population"), "rank") >= 2
+                        && distinct(run.get("front"), "key") >= 2)
+                .count();
+        assertThat(variedRuns).as("runs that end with several builds on more than one rank: " + chooseAgain).isGreaterThanOrEqualTo(2);
+
+        List<Double> dayWinRates = recorded.get(OptimizerGoldens.CAMPAIGN_CASES).valueStream()
+                .map(c -> c.get("result").get("dayWinRate").asDouble())
+                .toList();
+        assertThat(dayWinRates.stream().filter(rate -> rate == 0).count())
+                .as("builds that never clear the day: " + chooseAgain).isGreaterThanOrEqualTo(5);
+        assertThat(dayWinRates.stream().filter(rate -> rate > 0).count())
+                .as("builds that clear the day at least once: " + chooseAgain).isGreaterThanOrEqualTo(5);
+    }
+
+    private static long distinct(JsonNode individuals, String property) {
+        return individuals.valueStream().map(individual -> individual.get(property)).distinct().count();
+    }
+
     @Test
     void genomeOperatorsDrawForDraw() {
         JsonNode chains = goldens.operators();
@@ -70,14 +97,14 @@ class OptimizerGoldenTest {
     @Test
     void nsga2RunsReportsRescoringAndCampaignAnnotationMatch() {
         JsonNode runs = goldens.runs();
-        assertThat(runs.size()).isEqualTo(3);
+        assertThat(runs.size()).isEqualTo(5);
         assertRecorded(OptimizerGoldens.RUNS, runs);
     }
 
     @Test
     void adventuringDayMatches() {
         JsonNode cases = goldens.campaignCases();
-        assertThat(cases.size()).isEqualTo(16);
+        assertThat(cases.size()).isEqualTo(16 + 48);
         assertRecorded(OptimizerGoldens.CAMPAIGN_CASES, cases);
     }
 

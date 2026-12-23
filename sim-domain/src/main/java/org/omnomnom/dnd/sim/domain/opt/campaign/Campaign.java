@@ -85,7 +85,7 @@ public final class Campaign {
             if (i > 0) {
                 // Short rest: refresh short-rest resources and heal a slice of HP; long-rest resources stay depleted.
                 hero.shortRest();
-                hero.heal((int) Math.floor(hero.maxHp() * shortRestHealFraction));
+                hero.heal(shortRestHeal(hero.maxHp(), shortRestHealFraction));
             }
             if (!clears(hero, scenarios.get(i), seedFor(seed, day, i))) {
                 break; // the day ends when the hero falls or fails to clear a fight
@@ -93,6 +93,11 @@ public final class Campaign {
             clearedCount++;
         }
         return clearedCount;
+    }
+
+    /** The Hit Points a short rest gives back: the fraction of the hero's maximum, rounded down. */
+    static int shortRestHeal(int maxHp, double shortRestHealFraction) {
+        return (int) Math.floor(maxHp * shortRestHealFraction);
     }
 
     /** Fight {@code i} of day {@code day}: upstream's seeding without a root seed, else keyed by it too. */
