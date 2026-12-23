@@ -3,9 +3,13 @@ package org.omnomnom.dnd.sim.testsupport;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.zip.GZIPInputStream;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -33,6 +37,52 @@ class GoldenInputsTest {
     @AfterAll
     static void close() {
         source.close();
+    }
+
+    private static JsonNode committed(String resource) throws IOException {
+        try (InputStream raw = GoldenInputsTest.class.getResourceAsStream("/reference/" + resource);
+                InputStream in = resource.endsWith(".gz") ? new GZIPInputStream(raw) : raw) {
+            return TestJson.MAPPER.readTree(in);
+        }
+    }
+
+    private static final String CHOOSE_AGAIN = " is not what the generator chooses now. An input is never edited by hand: run"
+            + " `./gradlew :sim-domain:chooseGoldenInputs`, then `./gradlew recordGoldenFiles`, and say in the pull request why the"
+            + " choice moved (a hand edit, or a change to the engine or the libraries that gives a slot or the sweep another seed).";
+
+    /**
+     * The committed inputs are held to their generator, as the monster-mechanics file is to its own: each is generated
+     * again and compared by what it holds. So an input cannot be edited by hand, and when a change to the engine makes
+     * the generator choose otherwise (another smallest seed for an optimizer slot or for the sweep), this says so.
+     */
+    @Test
+    void theCommittedInputsAreWhatTheGeneratorChooses() throws IOException {
+        assertThat(difference("opt-input.json", inputs.optimizerInput())).as("reference/opt-input.json" + CHOOSE_AGAIN).isEmpty();
+        assertThat(difference("eval-input.json", inputs.evaluatorInput())).as("reference/eval-input.json" + CHOOSE_AGAIN).isEmpty();
+        assertThat(difference("build-sweep.json.gz", inputs.buildSweep())).as("reference/build-sweep.json.gz" + CHOOSE_AGAIN).isEmpty();
+    }
+
+    /** Where a committed input first differs from what the generator chooses, a member more or less included. */
+    private static Optional<String> difference(String resource, JsonNode chosen) throws IOException {
+        JsonNode committed = committed(resource);
+        return GoldenFile.firstDifference(committed, chosen).or(() -> GoldenFile.firstDifference(chosen, committed));
+    }
+
+    /** The comparison is not a formality: one seed, one score or one monster changed by hand is seen. */
+    @Test
+    void anInputEditedByHandIsToldFromWhatTheGeneratorChooses() throws IOException {
+        ObjectNode otherSeed = inputs.optimizerInput();
+        ((ObjectNode) otherSeed.get("runs").get(3).get("spec")).put("seed", 3);
+        assertThat(difference("opt-input.json", otherSeed)).hasValueSatisfying(where -> assertThat(where).contains("runs").contains("seed"));
+        ObjectNode otherHero = inputs.evaluatorInput();
+        ((ObjectNode) otherHero.get("heroes").get(0).get("genome")).put("weaponName", "Greatsword");
+        assertThat(difference("eval-input.json", otherHero)).hasValueSatisfying(where -> assertThat(where).contains("weaponName"));
+        ObjectNode aHeroLess = inputs.evaluatorInput();
+        ((ObjectNode) aHeroLess.get("heroes").get(47)).remove("role");
+        assertThat(difference("eval-input.json", aHeroLess)).isPresent();
+        // The sweep of another seed is another input, so a seed picked by hand is seen too.
+        assertThat(difference("build-sweep.json.gz", inputs.sweepOf(2))).isPresent();
+        assertThat(difference("build-sweep.json.gz", inputs.sweepOf(1))).isEmpty();
     }
 
     @Test

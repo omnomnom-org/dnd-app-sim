@@ -46,9 +46,11 @@ import tools.jackson.databind.node.ObjectNode;
  * kind of event), the seed is the smallest that does, and the generator fails, naming what it looked for, if none
  * does: that is a finding about the libraries or the engine, not something to work around with a hand-picked seed.
  *
- * <p>Choose the inputs again when a golden test says they no longer hold what they should (it names this task), not
- * after every change to a fight: an input that changes with the engine hands the recorder a reason for every changed
- * outcome, and its guard on the rules version then has nothing to say.
+ * <p>The committed files are held to this generator: {@code GoldenInputsTest} generates them again and compares, so
+ * none can be edited by hand. Choose the inputs again when that test says the generator chooses otherwise now, or a
+ * golden test says they no longer hold what they should (both name this task), and not otherwise: an input that
+ * changes hands the recorder a reason for every changed outcome of its file, and the guard on the rules version then
+ * speaks only through the golden files of the inputs that stayed.
  */
 public final class GoldenInputs {
 
