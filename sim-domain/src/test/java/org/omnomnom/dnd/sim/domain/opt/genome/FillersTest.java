@@ -3,6 +3,7 @@ package org.omnomnom.dnd.sim.domain.opt.genome;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -129,7 +130,7 @@ class FillersTest {
                 Fillers.Filler f = FILLERS.get(level).get(role);
                 Combatant c = f.make("f", Side.PARTY, new Cell(0, 0));
                 Set<String> classList = SPELL_LISTS.get(f.classSlug());
-                List<String> held = new java.util.ArrayList<>(ids(c.cantrips()));
+                List<String> held = new ArrayList<>(ids(c.cantrips()));
                 held.addAll(ids(c.spells()));
                 List<String> offList = held.stream().filter(id -> !classList.contains(id)).toList();
                 if (role == Role.BUFFER && level >= 6) {
