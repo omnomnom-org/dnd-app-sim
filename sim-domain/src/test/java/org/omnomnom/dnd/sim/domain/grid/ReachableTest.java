@@ -1376,6 +1376,75 @@ class ReachableTest {
     }
 
     /**
+     * The same with the way round running by the window's east or west side only. The grid is nine rows high, so the
+     * first window, 13 cells wide, spans it from top to bottom: nothing lies beyond its top or bottom. A wall 81 cells
+     * long lies across between the creature and its target, and the way runs round its west or east end, far outside
+     * the window. The sides of a window have to be fenced like its top and bottom, or the search would take them for
+     * the edge of the grid and find no way at all.
+     */
+    @Test
+    void aWindowIsWidenedWhenTheWayRunsRoundItsEastOrWestSide() {
+        Grid.Builder terrain = Grid.builder(200, 9);
+        for (int x = 60; x <= 140; x++) {
+            terrain.wall(Cell.of(x, 4));
+        }
+        Grid grid = terrain.build();
+        Cell start = Cell.of(100, 2);
+        Cell target = Cell.of(100, 6);
+        Reachable reachable = Reachable.from(Passage.builder(grid).blocked(target).build(), start, 15, List.of());
+
+        // round the west end and round the east end are equally long, 390 ft from the cell three to the west or east
+        assertThat(reachable.toward(target, 5))
+                .isEqualTo(new Approach(
+                        Optional.of(new Route(line(start, Cell.of(97, 2)))), Cell.of(97, 2), 15, 0, false));
+    }
+
+    /**
+     * Two targets as far to the east as to the west give two windows of one size in different places. The view of the
+     * ground kept for the first must not be taken for the second's.
+     */
+    @Test
+    void aSearchAskedAboutATargetToTheEastAndThenOneToTheWestLaysOutBothWindows() {
+        Grid vast = Grid.open(1000, 1000);
+        Cell start = Cell.of(500, 500);
+        Reachable reachable = Reachable.from(Passage.builder(vast).build(), start, SPEED, List.of());
+
+        assertThat(reachable.toward(Cell.of(520, 500), 5))
+                .isEqualTo(new Approach(
+                        Optional.of(new Route(line(start, Cell.of(506, 500)))), Cell.of(506, 500), 30, 0, false));
+        assertThat(reachable.toward(Cell.of(480, 500), 5))
+                .isEqualTo(new Approach(
+                        Optional.of(new Route(line(start, Cell.of(494, 500)))), Cell.of(494, 500), 30, 0, false));
+        assertThat(reachable.groundCells()).as("two windows of 60 x 45 cells").isEqualTo(2 * 60 * 45);
+    }
+
+    /**
+     * A target ringed by opponents, the west side of the ring on difficult ground. No goal cell is free, so the
+     * creature closes up to the cell from which the walk onto a goal cell is shortest, and stepping onto a goal cell
+     * an opponent stands on costs what its ground costs. From where it stands, west of the ring, that last step is
+     * onto difficult ground: 10 ft. From the cell to its south-east the last step is onto the plain south side: 5 ft.
+     * So it moves there. Were the taken cell counted as plain ground, staying put would be as good, and it would stay.
+     */
+    @Test
+    void aGoalCellAnOpponentStandsOnIsSteppedOntoAtTheCostOfItsGround() {
+        Cell target = Cell.of(3, 2);
+        Grid grid = Grid.builder(7, 7).fillRect(2, 1, 1, 3, null, true).build();
+        Passage.Builder marks = Passage.builder(grid);
+        for (int y = 1; y <= 3; y++) {
+            for (int x = 2; x <= 4; x++) {
+                marks.blocked(Cell.of(x, y));
+            }
+        }
+        Cell start = Cell.of(1, 3);
+        Reachable reachable = Reachable.from(marks.build(), start, 5, List.of());
+
+        assertThat(reachable.arrive(target, 5)).isEmpty();
+        assertThat(reachable.toward(target, 5))
+                .isEqualTo(new Approach(
+                        Optional.of(new Route(List.of(start, Cell.of(2, 4)))), Cell.of(2, 4), 5, 0, false));
+    }
+
+    /**
      * A timing check with a very wide margin, to catch a search that has lost its bound, not one that is a little
      * slower: the step counts above do that exactly. It measures planning one move on the 22 x 14 party map with 36
      * creatures on it: the walks of a hero with 30 reaches to mind and of a goblin with six, each followed by the
