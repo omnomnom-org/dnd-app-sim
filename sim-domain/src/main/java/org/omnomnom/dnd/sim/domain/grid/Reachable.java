@@ -172,12 +172,17 @@ public final class Reachable {
      *
      * <p>Cost. A goal cell among the cells the creature can get to is found by looking at those cells only. When
      * there is none, each of the three rules above that is tried searches outward from the goal cells, nearest first,
-     * and stops at the first cells the creature can get to. It weighs at most eight steps for each cell from which a
-     * goal cell is no farther than it is from those cells, or, when no walk joins them, for each cell a goal cell can
-     * be walked to from. Its work and its memory follow a window round the creature's cells and the target, a few
-     * cells wider than the gap between them, and not the grid: the window is widened only when a walk round its
-     * outside could be shorter, and it is the whole grid only when it already covers a quarter of it. The view of the
-     * ground in a window is built once and kept for the next call that needs the same window.
+     * and stops at the first cells the creature can get to. The bound: it weighs at most eight steps for each cell
+     * from which a goal cell is nearer than it is from those cells or, when no walk joins them at all, for each cell
+     * a goal cell can be walked to from; never more than eight for each cell of the grid, three times over.
+     *
+     * <p>Its work and its memory do not follow the size of the grid as such. They follow a window: the creature's
+     * cells and the goal cells, with as many cells of room round them as the gap between them and three more. The
+     * window is widened, to more than twice the room each time, only when a walk round its outside could be shorter
+     * than what was found inside it, and it becomes the whole grid once it holds a quarter of it. So a target a few
+     * cells out of reach costs the same on any grid, and the cost grows with the distance to the target, with its
+     * square at worst, whatever the budget: a target across the map is searched for across the map. The view of the
+     * ground in a window is laid out once and kept for the next call that needs the same window.
      *
      * @param rangeFt how far from the target the creature may stand to act on it; less than one cell counts as one
      */
