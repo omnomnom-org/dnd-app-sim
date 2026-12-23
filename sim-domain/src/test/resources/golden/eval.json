@@ -21,7 +21,7 @@
    },
    "party": {
     "winRate": 0.0,
-    "avgHeroDamage": 46.333333333333336,
+    "avgHeroDamage": 48.333333333333336,
     "avgHeroHealing": 0.0,
     "avgHeroBuffAssists": 0.0,
     "avgHeroSupport": 0.0,
@@ -668,7 +668,7 @@
     "avgHeroActionsDenied": 0.0,
     "avgHeroHpFracRetained": 0.0,
     "avgRoundsEffective": 50.0,
-    "avgAlliesAliveFrac": 0.9833333333333334,
+    "avgAlliesAliveFrac": 0.9277777777777777,
     "runs": 12,
     "ci": {"winRate":{"point":0.0,"lo":0.0,"hi":0.2424940095530979,"halfWidth":0.12124700477654896}}
    }
