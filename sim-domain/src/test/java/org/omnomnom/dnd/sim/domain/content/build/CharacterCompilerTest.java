@@ -309,7 +309,7 @@ class CharacterCompilerTest {
     /** Chain mail asks for Strength 13, plate for 15: a wearer below that is 10 feet slower. */
     @Test
     void armorThatAsksForMoreStrengthThanTheWearerHasSlowsItByTenFeet() {
-        ArmorInfo plate = new ArmorInfo("Plate Armor", ArmorInfo.Category.HEAVY, 18, false, 0, 15);
+        ArmorInfo plate = new ArmorInfo("Plate Armor", ArmorInfo.Category.HEAVY, 18, false, 0, 15, 150_000);
         assertThat(CharacterCompiler.speedFt(plate, AbilityScores.of(15, 10, 10, 10, 10, 10))).isEqualTo(30);
         assertThat(CharacterCompiler.speedFt(plate, AbilityScores.of(14, 10, 10, 10, 10, 10))).isEqualTo(20);
         assertThat(CharacterCompiler.speedFt(BREASTPLATE, AbilityScores.of(8, 10, 10, 10, 10, 10))).isEqualTo(30);

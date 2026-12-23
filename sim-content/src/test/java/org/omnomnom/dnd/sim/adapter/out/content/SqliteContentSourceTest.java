@@ -248,13 +248,41 @@ class SqliteContentSourceTest {
         assertThat(rogue.canWear(source.armor("Chain Shirt"))).isFalse();
     }
 
+    /** The seed's price is in copper pieces: plate 1,500 GP, splint 200 GP. */
     @Test
-    void heavyArmorCarriesTheStrengthItAsksFor() {
-        assertThat(source.armor("Plate Armor")).isEqualTo(new ArmorInfo("Plate Armor", ArmorInfo.Category.HEAVY, 18, false, 0, 15));
-        assertThat(source.armor("Splint Armor")).isEqualTo(new ArmorInfo("Splint Armor", ArmorInfo.Category.HEAVY, 17, false, 0, 15));
+    void heavyArmorCarriesTheStrengthItAsksForAndItsPrice() {
+        assertThat(source.armor("Plate Armor")).isEqualTo(new ArmorInfo("Plate Armor", ArmorInfo.Category.HEAVY, 18, false, 0, 15, 150_000));
+        assertThat(source.armor("Splint Armor")).isEqualTo(new ArmorInfo("Splint Armor", ArmorInfo.Category.HEAVY, 17, false, 0, 15, 20_000));
         assertThat(source.armor("Chain Mail").strengthRequirement()).isEqualTo(13);
         assertThat(source.armor("Breastplate").strengthRequirement()).isNull();
         assertThat(source.armor("Studded Leather Armor").strengthRequirement()).isNull();
+    }
+
+    /** The prices the armor rule's budgets are held against, in gold pieces as the seed lists them (100 copper each). */
+    @Test
+    void armorPricesComeFromTheSeed() {
+        Map<String, Integer> gp = Map.of(
+                "Studded Leather Armor", 45, "Chain Shirt", 50, "Breastplate", 400, "Half-Plate Armor", 750,
+                "Chain Mail", 75, "Splint Armor", 200, "Plate Armor", 1_500);
+        gp.forEach((name, price) -> assertThat(source.armor(name).costCp()).as(name).isEqualTo(price * 100));
+        assertThat(source.armor("Half-Plate Armor")).isEqualTo(
+                new ArmorInfo("Half-Plate Armor", ArmorInfo.Category.MEDIUM, 15, true, 2, null, 75_000));
+    }
+
+    /** The two subclass features whose text gives a caster spells beyond its class's list. */
+    @Test
+    void featureTextComesFromTheSeed() {
+        assertThat(source.featureText("fiend-patron-fiend-spells"))
+                .contains("you thereafter always have the listed spells prepared")
+                .contains("Fiend Spells Warlock Level | Spells")
+                .contains("3 | Burning Hands, Command, Scorching Ray, Suggestion")
+                .contains("5 | Fireball, Stinking Cloud");
+        assertThat(source.featureText("lore-magical-discoveries"))
+                .contains("You learn two spells of your choice. These spells can come from the Cleric, Druid, or Wizard spell list")
+                .contains("A spell you choose must be a cantrip or a spell for which you have spell slots");
+        assertThat(source.classInfo("bard").featureLevels()).containsEntry("lore-magical-discoveries", 6);
+        assertThat(source.classInfo("warlock").featureLevels()).containsEntry("fiend-patron-fiend-spells", 3);
+        assertThatThrownBy(() -> source.featureText("no-such-feature")).hasMessageContaining("feature not found");
     }
 
     @Test

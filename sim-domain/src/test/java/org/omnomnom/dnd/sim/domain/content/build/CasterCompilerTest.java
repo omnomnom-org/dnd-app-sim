@@ -115,7 +115,7 @@ class CasterCompilerTest {
 
     @Test
     void heavyArmorSlowsACasterThatLacksTheStrength() {
-        ArmorInfo chainMail = new ArmorInfo("Chain Mail", ArmorInfo.Category.HEAVY, 16, false, 0, 13);
+        ArmorInfo chainMail = new ArmorInfo("Chain Mail", ArmorInfo.Category.HEAVY, 16, false, 0, 13, 7_500);
         assertThat(CasterCompiler.compile(caster().armor(chainMail).build()).speedFt()).isEqualTo(20);
         assertThat(CasterCompiler.compile(caster().build()).speedFt()).isEqualTo(30);
     }

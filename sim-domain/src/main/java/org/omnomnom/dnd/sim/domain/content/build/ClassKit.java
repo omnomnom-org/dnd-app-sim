@@ -1,6 +1,7 @@
 package org.omnomnom.dnd.sim.domain.content.build;
 
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Map;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
@@ -8,6 +9,7 @@ import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.content.BuildProgression;
 import org.omnomnom.dnd.sim.domain.content.ClassInfo;
 import org.omnomnom.dnd.sim.domain.content.ContentSource;
+import org.omnomnom.dnd.sim.domain.content.equipment.ArmorInfo;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponInfo;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponProperty;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
@@ -49,23 +51,26 @@ public final class ClassKit {
     private final BuildProgression progression;
     private final CasterPackage casterPackage;
     private final SpellcastingSpec gishSpellcasting;
+    private final List<ArmorInfo> armors;
 
     private ClassKit(ClassInfo classInfo, int level, BuildProgression progression, CasterPackage casterPackage,
-            SpellcastingSpec gishSpellcasting) {
+            SpellcastingSpec gishSpellcasting, List<ArmorInfo> armors) {
         this.classInfo = classInfo;
         this.level = level;
         this.progression = progression;
         this.casterPackage = casterPackage;
         this.gishSpellcasting = gishSpellcasting;
+        this.armors = List.copyOf(armors);
     }
 
     /** Resolve the kit of a class at a hero level. Throws if the class is unknown. */
     public static ClassKit load(ContentSource source, String classSlug, int level) {
         ClassInfo classInfo = source.classInfo(classSlug);
-        CasterPackage casterPackage = CasterPackages.of(source, classSlug, level);
+        CasterPackage casterPackage = CasterPackages.of(source, classInfo, level);
         BuildProgression progression = casterPackage == null ? source.progression(classSlug, level) : BuildProgression.NONE;
         SpellcastingSpec gish = PALADIN.equals(classSlug) ? CasterPackages.paladinSpellcasting(source, classSlug, level) : null;
-        return new ClassKit(classInfo, level, progression, casterPackage, gish);
+        List<ArmorInfo> armors = ArmorChoice.CATALOG.stream().map(source::armor).toList();
+        return new ClassKit(classInfo, level, progression, casterPackage, gish, armors);
     }
 
     public ClassInfo classInfo() {
@@ -112,6 +117,18 @@ public final class ClassKit {
     }
 
     /**
+     * The armor a hero of this class with these starting scores wears at this level when nobody chose one for it: the
+     * best the class is trained for, the level can pay for and the hero is strong enough for (see {@link ArmorChoice}).
+     * Null for a hero that goes unarmored: a barbarian (Unarmored Defense), and a class trained for no armor.
+     */
+    public ArmorInfo armorFor(AbilityScores base) {
+        if (BARBARIAN.equals(classInfo.slug())) {
+            return null;
+        }
+        return ArmorChoice.best(armors, classInfo.training(), scores(base), level);
+    }
+
+    /**
      * A martial hero of the class. A monk fights unarmored with its Unarmed Strike whatever loadout it is handed. For
      * every other class the loadout must be one the class may use: armor and a shield it is trained for, and a weapon
      * it is proficient with.
@@ -154,7 +171,7 @@ public final class ClassKit {
     }
 
     /**
-     * A caster hero of the class, from its package.
+     * A caster hero of the class, from its package and in the armor {@link #armorFor} gives it.
      *
      * @param base the scores at creation, before the background and the increases of the levels
      * @throws IllegalArgumentException if the class is not a caster
@@ -166,7 +183,7 @@ public final class ClassKit {
         CasterPackage pkg = casterPackage;
         return CasterCompiler.compile(CasterBuildSpec.builder(name, classInfo, level, scores(base), pkg.weapon(), pkg.spellAbility())
                 .id(id).side(side).subclass(subclass())
-                .armor(pkg.armor()).shield(pkg.shield())
+                .armor(armorFor(base)).shield(pkg.shield())
                 .cantrips(pkg.cantrips()).spells(pkg.spells()).slots(pkg.slots())
                 .resources(pkg.resources()).features(pkg.features())
                 .shortRestSlots(pkg.shortRestSlots()).extraHp(pkg.extraHp())

@@ -252,6 +252,7 @@ public final class ContentJson {
         n.put("addsDex", a.addsDex());
         putNullable(n, "dexCap", a.dexCap());
         putNullable(n, "strengthRequirement", a.strengthRequirement());
+        n.put("costCp", a.costCp());
         return n;
     }
 

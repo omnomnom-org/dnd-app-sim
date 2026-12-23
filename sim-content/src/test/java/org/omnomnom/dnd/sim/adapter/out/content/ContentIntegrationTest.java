@@ -224,7 +224,7 @@ class ContentIntegrationTest {
     void fillersHaveTheirFrozenRecipes() {
         Map<Role, Fillers.Filler> fillers = Fillers.load(source, 5);
         Combatant tank = fillers.get(Role.TANK).make("t", Side.PARTY, new Cell(0, 0));
-        assertThat(tank.ac()).isEqualTo(18 + 2 + 1); // plate, shield, Defense style
+        assertThat(tank.ac()).isEqualTo(17 + 2 + 1); // splint (what 500 GP buys at level 5), shield, Defense style
         assertThat(tank.extraAttacks()).isEqualTo(1); // every filler has its class table: a fighter's Extra Attack at level 5
         Combatant healer = fillers.get(Role.HEALER).make("h", Side.PARTY, new Cell(0, 0));
         assertThat(healer.spells().stream().map(s -> s.id())).containsExactly("cure-wounds", "healing-word", "guiding-bolt");

@@ -103,13 +103,13 @@ class ClassNumbersTest {
         assertThat(weapon(eleven).damage()).isEqualTo(Dice.of(1, 8, 5));
     }
 
-    /** Plate 18, shield 2, Defense 1. */
+    /** Chain mail 16 (the armor of level 3), shield 2, Defense 1. */
     @Test
     void aPaladinHasAStyleToo() {
         Combatant paladin = hero(BuildClass.PALADIN, List.of(0, 4, 2, 5, 3, 1), "Longsword", true, false, FightingStyle.DEFENSE, 3);
-        assertThat(paladin.ac()).isEqualTo(18 + 2 + 1);
+        assertThat(paladin.ac()).isEqualTo(16 + 2 + 1);
         Combatant greatsword = hero(BuildClass.PALADIN, List.of(0, 4, 2, 5, 3, 1), "Greatsword", false, true, FightingStyle.GREAT_WEAPON, 3);
-        assertThat(greatsword.ac()).isEqualTo(18);
+        assertThat(greatsword.ac()).isEqualTo(16);
         assertThat(featureIds(greatsword)).contains("great-weapon-fighting");
         assertThat(featureIds(paladin)).doesNotContain("great-weapon-fighting");
     }
@@ -118,10 +118,10 @@ class ClassNumbersTest {
     void greatWeaponFightingComesWithTheBuildThatCanUseIt() {
         Combatant fighter = hero(BuildClass.FIGHTER, STRENGTH_FIRST, "Greatsword", false, true, FightingStyle.GREAT_WEAPON, 5);
         assertThat(featureIds(fighter)).containsExactly("great-weapon-fighting");
-        assertThat(fighter.ac()).isEqualTo(18); // plate, no Defense before the Champion's second style
+        assertThat(fighter.ac()).isEqualTo(17); // splint at level 5, no Defense before the Champion's second style
         Combatant defender = hero(BuildClass.FIGHTER, STRENGTH_FIRST, "Greatsword", false, true, FightingStyle.DEFENSE, 5);
         assertThat(featureIds(defender)).isEmpty();
-        assertThat(defender.ac()).isEqualTo(19);
+        assertThat(defender.ac()).isEqualTo(18);
     }
 
     /** From level 7 a Champion has a second style: a fighter with a greatsword then has both that do something for it. */
@@ -134,10 +134,11 @@ class ClassNumbersTest {
                 assertThat(fighter.ac()).as("level %d, %s", level, gene).isEqualTo(18 + 1);
             }
         }
-        // An archer: Archery and Defense. Dexterity 20 at level 11 (+5), proficiency +4, Archery +2.
+        // An archer: Archery and Defense. Dexterity 20 at level 11 (+5), proficiency +4, Archery +2. With Strength 12 it
+        // is too weak for any heavy armor: studded leather 12 + 5, and 1 for Defense.
         Combatant archer = hero(BuildClass.FIGHTER, DEXTERITY_FIRST, "Longbow", false, true, FightingStyle.DEFENSE, 11);
         assertThat(weapon(archer).attackBonus()).isEqualTo(5 + 4 + 2);
-        assertThat(archer.ac()).isEqualTo(18 + 1);
+        assertThat(archer.ac()).isEqualTo(17 + 1);
     }
 
     // ---- Champion -----------------------------------------------------------------------------------------------
@@ -170,9 +171,16 @@ class ClassNumbersTest {
         assertThat(weapon(fighter).critRangeOrDefault()).isEqualTo(18);
         assertThat(fighter.extraAttacks()).isEqualTo(2);
         assertThat(fighter.speedFt()).isEqualTo(30);
-        // The same fighter with Strength as its lowest score (8): plate slows it to 20 ft.
+        // A fighter with Strength as its lowest score (8) is not put in plate: studded leather 12 + 5 (Dexterity 20),
+        // 1 for Defense (the Champion's second style beside Archery), full Speed.
         Combatant weak = hero(BuildClass.FIGHTER, List.of(5, 0, 1, 4, 2, 3), "Longbow", false, true, FightingStyle.ARCHERY, 17);
         assertThat(weak.abilities().str()).isEqualTo(8);
-        assertThat(weak.speedFt()).isEqualTo(20);
+        assertThat(weak.ac()).isEqualTo(12 + 5 + 1);
+        assertThat(weak.speedFt()).isEqualTo(30);
+        // Told to wear plate all the same (a genome from outside may say so), it keeps it and is 10 ft slower.
+        Combatant inPlate = Genomes.build(new Genome(BuildClass.FIGHTER, List.of(5, 0, 1, 4, 2, 3), "Longbow", "Plate Armor", false, true,
+                FightingStyle.ARCHERY), CATALOGS.get(17), "hero");
+        assertThat(inPlate.ac()).isEqualTo(18 + 1);
+        assertThat(inPlate.speedFt()).isEqualTo(20);
     }
 }

@@ -19,6 +19,8 @@ import org.omnomnom.dnd.sim.domain.content.equipment.WeaponInfo;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponProperty;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
+import org.omnomnom.dnd.sim.domain.core.AbilityScores;
+import org.omnomnom.dnd.sim.domain.opt.evaluation.Anchor;
 import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
 
 /**
@@ -29,14 +31,18 @@ import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
 class GenomeLegalityTest {
 
     static final Map<Integer, MartialCatalog> CATALOGS = new LinkedHashMap<>();
+    /** All four checkpoint levels, for the armor rule: each has its own budget. */
+    static final Map<Integer, MartialCatalog> ARMOR_CATALOGS = new LinkedHashMap<>();
 
     @BeforeAll
     static void open() {
         try (SqliteContentSource source = SqliteContentSource.open()) {
             MonsterCatalog monsters = MonsterCatalog.load(source);
-            for (int level : new int[] {3, 17}) {
-                CATALOGS.put(level, MartialCatalog.load(source, monsters, level));
+            for (int level : new int[] {3, 5, 11, 17}) {
+                ARMOR_CATALOGS.put(level, MartialCatalog.load(source, monsters, level));
             }
+            CATALOGS.put(3, ARMOR_CATALOGS.get(3));
+            CATALOGS.put(17, ARMOR_CATALOGS.get(17));
         }
     }
 
@@ -133,12 +139,13 @@ class GenomeLegalityTest {
                 .isEqualTo("Rapier");
     }
 
+    /** In place of heavy armor a ranger gets what the rule gives it: at level 3, with Dexterity 15 (+2), a chain shirt. */
     @Test
     void repairTakesHeavyArmorOffARangerAndLeavesItsShield() {
         MartialCatalog catalog = CATALOGS.get(3);
         for (String heavy : List.of("Chain Mail", "Splint Armor", "Plate Armor")) {
             Genome repaired = Genomes.repair(new Genome(BuildClass.RANGER, IDENTITY, "Rapier", heavy, true, false, null), catalog);
-            assertThat(repaired.armorName()).as(heavy).isEqualTo("Studded Leather Armor");
+            assertThat(repaired.armorName()).as(heavy).isEqualTo("Chain Shirt");
             assertThat(repaired.shield()).isTrue();
         }
         Genome medium = Genomes.repair(new Genome(BuildClass.RANGER, IDENTITY, "Rapier", "Breastplate", true, false, null), catalog);
@@ -149,7 +156,7 @@ class GenomeLegalityTest {
     void fightersAndPaladinsMayWearEveryArmorOfTheCatalog() {
         MartialCatalog catalog = CATALOGS.get(3);
         assertThat(catalog.armors()).extracting(ArmorInfo::name).containsExactly(
-                "Studded Leather Armor", "Chain Shirt", "Breastplate", "Chain Mail", "Splint Armor", "Plate Armor");
+                "Studded Leather Armor", "Chain Shirt", "Breastplate", "Half-Plate Armor", "Chain Mail", "Splint Armor", "Plate Armor");
         for (ArmorInfo armor : catalog.armors()) {
             for (BuildClass c : List.of(BuildClass.FIGHTER, BuildClass.PALADIN)) {
                 Genome g = Genomes.repair(new Genome(c, IDENTITY, "Longsword", armor.name(), true, false, null), catalog);
@@ -268,5 +275,127 @@ class GenomeLegalityTest {
             armored++;
         }
         assertThat(armored).isGreaterThan(500);
+    }
+
+    // ---- armor is not a gene -------------------------------------------------------------------------------------
+
+    /**
+     * The armor the rule gives a genome, worked out here apart from the code under test: among the catalog's armors
+     * the class is trained for, within the level's budget (100 GP below level 5, 500 GP from 5, 5,000 GP from 11) and
+     * within the hero's Strength, the highest Armor Class at its Dexterity, the first of equals; none for a barbarian.
+     */
+    private static String armorByTheRule(Genome g, MartialCatalog catalog) {
+        if (g.classSlug() == BuildClass.BARBARIAN) {
+            return null;
+        }
+        ClassTraining training = catalog.classByName(g.classSlug()).training();
+        AbilityScores scores = Genomes.abilitiesAt(g, catalog);
+        int budgetCp = (catalog.level() >= 11 ? 5_000 : catalog.level() >= 5 ? 500 : 100) * 100;
+        String best = null;
+        int bestAc = Integer.MIN_VALUE;
+        for (ArmorInfo armor : catalog.armors()) {
+            boolean strongEnough = armor.strengthRequirement() == null || scores.str() >= armor.strengthRequirement();
+            int ac = armor.baseAc() + armor.dexBonus(scores.modifier(Ability.DEX));
+            if (training.armor().contains(armor.category()) && armor.costCp() <= budgetCp && strongEnough && ac > bestAc) {
+                best = armor.name();
+                bestAc = ac;
+            }
+        }
+        return best;
+    }
+
+    /** Every genome an operator makes wears the armor the rule gives its class, scores and level, at all four levels. */
+    @Test
+    void everyGenomeAnOperatorMakesWearsTheArmorOfTheRule() {
+        int checked = 0;
+        java.util.Set<String> worn = new java.util.TreeSet<>();
+        for (MartialCatalog catalog : ARMOR_CATALOGS.values()) {
+            LabeledRandom random = new LabeledRandom(808 + catalog.level());
+            for (int chain = 0; chain < 300; chain++) {
+                Genome a = Genomes.randomGenome(catalog, random, "a:" + chain, BuildClass.MARTIAL_CLASSES);
+                Genome b = Genomes.randomGenome(catalog, random, "b:" + chain, BuildClass.MARTIAL_CLASSES);
+                assertThat(a.armorName()).as("random %s at %d", Genomes.key(a), catalog.level()).isEqualTo(armorByTheRule(a, catalog));
+                for (int step = 0; step < 20; step++) {
+                    a = Genomes.mutate(a, catalog, random, "m:" + chain + ":" + step, BuildClass.MARTIAL_CLASSES);
+                    assertThat(a.armorName()).as("mutated %s at %d", Genomes.key(a), catalog.level()).isEqualTo(armorByTheRule(a, catalog));
+                    b = Genomes.crossover(a, b, catalog, random, "x:" + chain + ":" + step);
+                    assertThat(b.armorName()).as("crossed %s at %d", Genomes.key(b), catalog.level()).isEqualTo(armorByTheRule(b, catalog));
+                    worn.add(catalog.level() + " " + a.armorName());
+                    worn.add(catalog.level() + " " + b.armorName());
+                    checked += 2;
+                }
+            }
+        }
+        assertThat(checked).isEqualTo(4 * 300 * 40);
+        // The budgets show: nothing dearer than chain mail at 3, splint and a breastplate from 5, plate and half plate from 11.
+        assertThat(worn).contains("3 Chain Mail", "3 Studded Leather Armor", "3 Chain Shirt", "5 Splint Armor", "5 Breastplate",
+                        "11 Plate Armor", "17 Plate Armor", "11 Half-Plate Armor")
+                .doesNotContain("3 Splint Armor", "3 Plate Armor", "3 Breastplate", "3 Half-Plate Armor", "5 Plate Armor", "5 Half-Plate Armor");
+    }
+
+    /** A Strength fighter wears chain mail at 3, splint at 5 and plate at 11 and 17; a Dexterity fighter never plate. */
+    @Test
+    void aFightersArmorFollowsItsLevelAndItsStrength() {
+        List<Integer> strengthFirst = List.of(0, 2, 1, 5, 3, 4);
+        List<Integer> dexterityFirst = List.of(5, 0, 1, 4, 2, 3);
+        Map<Integer, String> strong = Map.of(3, "Chain Mail", 5, "Splint Armor", 11, "Plate Armor", 17, "Plate Armor");
+        for (MartialCatalog catalog : ARMOR_CATALOGS.values()) {
+            Genome fighter = Genomes.repair(new Genome(BuildClass.FIGHTER, strengthFirst, "Greatsword", null, false, true, null), catalog);
+            assertThat(fighter.armorName()).as("level %d", catalog.level()).isEqualTo(strong.get(catalog.level()));
+            Genome paladin = Genomes.repair(new Genome(BuildClass.PALADIN, strengthFirst, "Longsword", null, true, false, null), catalog);
+            assertThat(paladin.armorName()).as("paladin, level %d", catalog.level()).isEqualTo(strong.get(catalog.level()));
+            // Strength 8: too weak for chain mail (13), splint and plate (15). Studded leather with its Dexterity.
+            Genome archer = Genomes.repair(new Genome(BuildClass.FIGHTER, dexterityFirst, "Longbow", null, false, true, null), catalog);
+            assertThat(archer.armorName()).as("archer, level %d", catalog.level()).isEqualTo("Studded Leather Armor");
+            assertThat(Genomes.build(archer, catalog, "hero").speedFt()).isEqualTo(30);
+        }
+    }
+
+    /**
+     * A genome handed in from outside (the API, a stored report) that names armor its class may wear keeps it, the
+     * Speed penalty and all; the fixed benchmark keeps its chain mail at every level. An operator does not keep it.
+     */
+    @Test
+    void armorNamedFromOutsideIsKeptAndAnOperatorReplacesIt() {
+        MartialCatalog catalog = ARMOR_CATALOGS.get(17);
+        List<Integer> dexterityFirst = List.of(5, 0, 1, 4, 2, 3);
+        for (ArmorInfo armor : catalog.armors()) {
+            Genome named = new Genome(BuildClass.FIGHTER, dexterityFirst, "Longbow", armor.name(), false, true, FightingStyle.ARCHERY);
+            assertThat(Genomes.repair(named, catalog).armorName()).isEqualTo(armor.name());
+        }
+        Genome inPlate = new Genome(BuildClass.FIGHTER, dexterityFirst, "Longbow", "Plate Armor", false, true, FightingStyle.ARCHERY);
+        assertThat(Genomes.build(inPlate, catalog, "hero").speedFt()).isEqualTo(20);
+        for (MartialCatalog each : ARMOR_CATALOGS.values()) {
+            assertThat(Genomes.repair(Anchor.BENCHMARK, each).armorName()).as("level %d", each.level()).isEqualTo("Chain Mail");
+        }
+        // Mutated or crossed, the same genome wears what the rule gives it.
+        LabeledRandom random = new LabeledRandom(5);
+        for (int i = 0; i < 50; i++) {
+            Genome mutated = Genomes.mutate(inPlate, catalog, random, "m:" + i, List.of(BuildClass.FIGHTER));
+            assertThat(mutated.armorName()).isEqualTo(armorByTheRule(mutated, catalog));
+            Genome crossed = Genomes.crossover(inPlate, inPlate, catalog, random, "x:" + i);
+            assertThat(crossed.armorName()).isEqualTo("Studded Leather Armor");
+        }
+    }
+
+    /** The draw the armor gene had in a crossover is still made: the genes after it come out as they did before. */
+    @Test
+    void crossoverStillDrawsOncePerGene() {
+        MartialCatalog catalog = ARMOR_CATALOGS.get(5);
+        Genome a = new Genome(BuildClass.FIGHTER, List.of(0, 2, 1, 5, 3, 4), "Longsword", null, true, false, FightingStyle.DEFENSE);
+        Genome b = new Genome(BuildClass.FIGHTER, List.of(0, 2, 1, 5, 3, 4), "Longsword", null, false, true, FightingStyle.GREAT_WEAPON);
+        for (int i = 0; i < 200; i++) {
+            LabeledRandom random = new LabeledRandom(i);
+            var rng = new LabeledRandom(i).stream("x");
+            rng.next(); // class
+            rng.next(); // abilities
+            rng.next(); // weapon
+            rng.next(); // armor: drawn, not used
+            boolean shield = rng.next() < 0.5;
+            boolean twoHanded = rng.next() < 0.5 ? a.twoHanded() : b.twoHanded();
+            Genome child = Genomes.crossover(a, b, catalog, random, "x");
+            assertThat(child.shield()).as("seed %d", i).isEqualTo(shield);
+            assertThat(child.twoHanded()).as("seed %d", i).isEqualTo(!shield && twoHanded);
+        }
     }
 }

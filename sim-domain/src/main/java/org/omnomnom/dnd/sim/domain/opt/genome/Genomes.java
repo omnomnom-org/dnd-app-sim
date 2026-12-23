@@ -7,6 +7,7 @@ import org.omnomnom.dnd.sim.domain.content.ClassTraining;
 import org.omnomnom.dnd.sim.domain.content.build.ClassKit;
 import org.omnomnom.dnd.sim.domain.content.build.FightingStyle;
 import org.omnomnom.dnd.sim.domain.content.build.Loadout;
+import org.omnomnom.dnd.sim.domain.content.equipment.ArmorInfo;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponInfo;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponProperty;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
@@ -79,14 +80,25 @@ public final class Genomes {
         FightingStyle style = hasFightingStyle(classSlug, catalog) ? pick(SELECTABLE_STYLES, rng) : null;
         Genome g = new Genome(classSlug, assignment, weapon.name(), null, false,
                 weapon.properties().contains(WeaponProperty.TWO_HANDED), style);
-        return repair(g, catalog);
+        return refit(g, catalog);
+    }
+
+    /**
+     * Repair a genome an operator made, with its armor left to the rule: armor is not a gene. Every random, mutated or
+     * crossed genome wears what {@link ClassKit#armorFor} gives its class, its scores and the catalog's level.
+     */
+    private static Genome refit(Genome g, MartialCatalog catalog) {
+        return repair(new Genome(g.classSlug(), g.abilityAssignment(), g.weaponName(), null, g.shield(), g.twoHanded(), g.fightingStyle()),
+                catalog);
     }
 
     /**
      * Make a genome legal for its class, the same way every time. A weapon the class is not proficient with gives way to
-     * the first weapon of the same kind (melee or ranged) in the catalog that it is proficient with. Armor the class is
-     * not trained for gives way to the class's default armor; a barbarian (Unarmored Defense) and a class trained for no
-     * armor wear none. A shield is dropped by a class not trained for shields. A two-handed weapon cannot be paired
+     * the first weapon of the same kind (melee or ranged) in the catalog that it is proficient with. Armor the class may
+     * wear is kept: it is the choice of whoever handed the genome in. A genome that names no armor, or armor its class
+     * is not trained for, gets the armor the rule gives its class, scores and level ({@link ClassKit#armorFor}); a
+     * barbarian (Unarmored Defense) and a class trained for no armor wear none. A shield is dropped by a class not
+     * trained for shields. A two-handed weapon cannot be paired
      * with a shield; a versatile weapon is two-handed only without a shield. A class that has the Fighting Style
      * feature at the catalog's level keeps a style that does something for its weapon and armor and otherwise takes
      * Defense; a class without the feature has no style. Casters keep their fixed package, so their genome is
@@ -128,7 +140,7 @@ public final class Genomes {
                 .orElseThrow(() -> new IllegalStateException("no weapon in the catalog the class is proficient with"));
     }
 
-    /** The genome's armor if its class may wear it, else the class's default armor; null for a build that wears none. */
+    /** The genome's armor if its class may wear it, else the armor the rule gives the build; null for a build that wears none. */
     private static String legalArmor(Genome g, ClassTraining training, MartialCatalog catalog) {
         if (g.classSlug() == BuildClass.BARBARIAN) {
             return null; // Unarmored Defense
@@ -136,8 +148,8 @@ public final class Genomes {
         if (g.armorName() != null && training.canWear(catalog.armorByName(g.armorName()))) {
             return g.armorName();
         }
-        String fallback = catalog.defaultArmorFor(g.classSlug());
-        return fallback != null && training.canWear(catalog.armorByName(fallback)) ? fallback : null;
+        ArmorInfo best = catalog.kitFor(g.classSlug()).armorFor(abilitiesFrom(g.abilityAssignment()));
+        return best == null ? null : best.name();
     }
 
     /** Whether the class has the Fighting Style feature at the catalog's level (per the seed: fighter 1, paladin and ranger 2). */
@@ -192,21 +204,25 @@ public final class Genomes {
             default -> new Genome(g.classSlug(), g.abilityAssignment(), g.weaponName(), g.armorName(), g.shield(), g.twoHanded(),
                     pick(SELECTABLE_STYLES, rng));
         };
-        return repair(next, catalog);
+        return refit(next, catalog);
     }
 
-    /** Uniform crossover of two genomes, gene by gene, then repair. */
+    /**
+     * Uniform crossover of two genomes, gene by gene, then repair. Armor is not inherited (it follows from the child's
+     * class and scores); the draw the armor gene had is still made, so that the genes after it draw what they drew
+     * before.
+     */
     public static Genome crossover(Genome a, Genome b, MartialCatalog catalog, LabeledRandom random, String label) {
         Rng rng = random.stream(label);
         // Evaluation order matters: one draw per gene, in field order.
         BuildClass classSlug = rng.next() < 0.5 ? a.classSlug() : b.classSlug();
         List<Integer> assignment = rng.next() < 0.5 ? a.abilityAssignment() : b.abilityAssignment();
         String weapon = rng.next() < 0.5 ? a.weaponName() : b.weaponName();
-        String armor = rng.next() < 0.5 ? a.armorName() : b.armorName();
+        rng.next();
         boolean shield = rng.next() < 0.5 ? a.shield() : b.shield();
         boolean twoHanded = rng.next() < 0.5 ? a.twoHanded() : b.twoHanded();
         FightingStyle style = rng.next() < 0.5 ? a.fightingStyle() : b.fightingStyle();
-        return repair(new Genome(classSlug, assignment, weapon, armor, shield, twoHanded, style), catalog);
+        return refit(new Genome(classSlug, assignment, weapon, null, shield, twoHanded, style), catalog);
     }
 
     /**

@@ -282,6 +282,31 @@ class SimulateApiTest {
 
     // ---- eval and campaign -----------------------------------------------------------------------
 
+    /**
+     * A build that names no armor gets the best its class, level and Strength allow (chain mail at 3, plate at 11 for a
+     * Strength fighter); one that names armor its class may wear keeps it; one that names armor it may not wear does not.
+     */
+    @Test
+    void armorFollowsFromTheBuildUnlessTheCallerNamesALegalOne() throws Exception {
+        String fighter = "\"classSlug\":\"fighter\",\"abilityAssignment\":[0,2,1,5,3,4],\"weaponName\":\"Greatsword\",\"shield\":false,"
+                + "\"twoHanded\":true";
+        java.util.function.BiFunction<Integer, String, String> armorOf = (level, genome) -> {
+            try {
+                return json(send("/api/v1/simulate/eval", "{\"level\":" + level + ",\"genome\":{" + genome + "},\"runs\":1,\"seed\":5}")
+                        .andExpect(status().isOk())).get("genome").get("armorName").asString();
+            } catch (Exception e) {
+                throw new AssertionError(e);
+            }
+        };
+        assertThat(armorOf.apply(3, fighter)).isEqualTo("Chain Mail");
+        assertThat(armorOf.apply(5, fighter)).isEqualTo("Splint Armor");
+        assertThat(armorOf.apply(11, fighter)).isEqualTo("Plate Armor");
+        assertThat(armorOf.apply(11, fighter + ",\"armorName\":\"Studded Leather Armor\"")).isEqualTo("Studded Leather Armor");
+        assertThat(armorOf.apply(3, fighter + ",\"armorName\":\"Plate Armor\"")).isEqualTo("Plate Armor");
+        String rogue = "\"classSlug\":\"rogue\",\"abilityAssignment\":[5,0,1,3,2,4],\"weaponName\":\"Rapier\",\"shield\":false,\"twoHanded\":false";
+        assertThat(armorOf.apply(11, rogue + ",\"armorName\":\"Plate Armor\"")).isEqualTo("Studded Leather Armor");
+    }
+
     @Test
     void soloEvaluation() throws Exception {
         JsonNode r = json(send("/api/v1/simulate/eval",

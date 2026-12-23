@@ -227,14 +227,23 @@ public final class SqliteContentSource implements ContentSource, AutoCloseable {
         return queryOne(
                 """
                 SELECT e.equipmentName n, ar.armorCategory c, ar.armorBaseAc b, ar.armorAddsDex ad, ar.armorDexCap dc,
-                       ar.armorStrengthReq sr
+                       ar.armorStrengthReq sr, e.costCp cp
                 FROM Armor ar JOIN Equipment e USING (equipmentID) WHERE e.equipmentName = ?""",
                 "armor not found: " + name,
                 rs -> new ArmorInfo(
                         rs.getString("n"),
                         ArmorInfo.Category.valueOf(rs.getString("c").toUpperCase(Locale.ROOT)),
-                        rs.getInt("b"), rs.getInt("ad") == 1, nullableInt(rs, "dc"), nullableInt(rs, "sr")),
+                        rs.getInt("b"), rs.getInt("ad") == 1, nullableInt(rs, "dc"), nullableInt(rs, "sr"), priceCp(rs, name)),
                 name);
+    }
+
+    /** An armor's price in copper pieces. The seed lists one for every armor; an armor without one is refused. */
+    private static int priceCp(ResultSet rs, String name) throws SQLException {
+        Integer cp = nullableInt(rs, "cp");
+        if (cp == null) {
+            throw new IllegalStateException("seed, armor " + name + ": no price");
+        }
+        return cp;
     }
 
     @Override
@@ -446,6 +455,12 @@ public final class SqliteContentSource implements ContentSource, AutoCloseable {
                 SELECT s.spellSlug g FROM SpellClass sc JOIN Spell s USING (spellID)
                 WHERE sc.classID = (SELECT classID FROM Class WHERE classSlug = ?)""",
                 rs -> rs.getString("g"), slug));
+    }
+
+    @Override
+    public synchronized String featureText(String featureSlug) {
+        return queryOne("SELECT featureDescription d FROM ClassFeature WHERE featureSlug = ?", "feature not found: " + featureSlug,
+                rs -> rs.getString("d"), featureSlug);
     }
 
     @Override

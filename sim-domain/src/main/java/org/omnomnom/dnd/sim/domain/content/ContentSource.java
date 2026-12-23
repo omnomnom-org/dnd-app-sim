@@ -31,6 +31,12 @@ public interface ContentSource {
     /** The slugs of the spells on a class's spell list (for example {@code "mage-armor"}); empty for a class with none. */
     Set<String> spellList(String slug);
 
+    /**
+     * The rules text of a class or subclass feature by its slug (for example {@code "fiend-patron-fiend-spells"}).
+     * Throws if the feature is unknown.
+     */
+    String featureText(String featureSlug);
+
     /** Level-dependent feature values (rage, sneak attack, extra attacks) for a class at a level. */
     BuildProgression progression(String slug, int level);
 
