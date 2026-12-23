@@ -13,7 +13,8 @@ import org.junit.jupiter.api.Test;
 /**
  * Pins {@link Zone#covers}: the cells a walk of at most as many steps as the reach has cells gets to from the centre
  * without stepping onto a wall, the centre itself left out. Battlefields are drawn as {@link Sketch} draws them, with
- * {@code C} for the centre.
+ * {@code C} for the centre. Every check is made twice: of the zone cell by cell, and of its {@link Zone#cover} worked
+ * out once, which must answer the same.
  */
 class ZoneTest {
 
@@ -27,15 +28,21 @@ class ZoneTest {
     private static void assertCovers(int reachFt, String... rows) {
         Sketch sketch = Sketch.of(rows);
         Zone zone = new Zone(sketch.cell('C'), reachFt);
+        Zone.Cover cover = zone.cover(sketch.grid());
         Set<Cell> covered = new HashSet<>();
+        Set<Cell> coveredAtOnce = new HashSet<>();
         for (int y = -3; y < sketch.grid().height() + 3; y++) {
             for (int x = -3; x < sketch.grid().width() + 3; x++) {
                 if (zone.covers(Cell.of(x, y), sketch.grid())) {
                     covered.add(Cell.of(x, y));
                 }
+                if (cover.covers(Cell.of(x, y))) {
+                    coveredAtOnce.add(Cell.of(x, y));
+                }
             }
         }
         assertThat(covered).containsExactlyInAnyOrderElementsOf(sketch.cells('x'));
+        assertThat(coveredAtOnce).as("the cover worked out once").containsExactlyInAnyOrderElementsOf(sketch.cells('x'));
     }
 
     @Test
@@ -224,15 +231,61 @@ class ZoneTest {
             walk(grid, centre, steps, walkedOnto);
             walkedOnto.remove(centre);
 
+            Zone.Cover cover = zone.cover(grid);
             List<Cell> covered = new ArrayList<>();
+            List<Cell> coveredAtOnce = new ArrayList<>();
             for (int y = -2; y < grid.height() + 2; y++) {
                 for (int x = -2; x < grid.width() + 2; x++) {
                     if (zone.covers(Cell.of(x, y), grid)) {
                         covered.add(Cell.of(x, y));
                     }
+                    if (cover.covers(Cell.of(x, y))) {
+                        coveredAtOnce.add(Cell.of(x, y));
+                    }
                 }
             }
             assertThat(covered).as("seed %d: %s on %s", seed, zone, grid).containsExactlyInAnyOrderElementsOf(walkedOnto);
+            assertThat(coveredAtOnce)
+                    .as("seed %d: the cover of %s worked out once", seed, zone)
+                    .containsExactlyInAnyOrderElementsOf(walkedOnto);
+        }
+    }
+
+    /**
+     * A walk asks a threat's reach about every cell it steps from and onto, so the engine works a zone's cover out
+     * once. The cover is the zone's own answer for every cell: here a reach of 10 ft that comes through a doorway.
+     */
+    @Test
+    void aCoverWorkedOutOnceAnswersForEveryCellAsTheZoneDoes() {
+        Sketch sketch = Sketch.of(
+                ".......",
+                "..xxx..",
+                "###x###",
+                ".xxCxx.",
+                ".xxxxx.");
+        Zone zone = new Zone(sketch.cell('C'), 10);
+
+        Zone.Cover cover = zone.cover(sketch.grid());
+
+        assertThat(sketch.cells('x')).isNotEmpty().allMatch(cover::covers);
+        assertThat(cover.covers(sketch.cell('C'))).as("its own cell").isFalse();
+        assertThat(cover.covers(Cell.of(1, 1))).as("two cells off, behind the wall").isFalse();
+        assertThat(cover.covers(Cell.of(3, 0))).as("three steps off through the doorway").isFalse();
+        assertThat(cover.covers(Cell.of(3, 2))).as("the doorway").isTrue();
+        assertThat(cover.covers(Cell.of(2, 2))).as("a wall").isFalse();
+        assertThat(cover.covers(Cell.of(3, 5))).as("off the grid").isFalse();
+    }
+
+    @Test
+    void theCoverOfAReachOfLessThanOneCellOrOfACentreOffTheGridIsTheZonesToo() {
+        Grid grid = Grid.builder(4, 3).wall(Cell.of(1, 1)).build();
+        for (Zone zone : List.of(
+                new Zone(CENTRE, 4), new Zone(CENTRE, 0), new Zone(CENTRE, -5), new Zone(Cell.of(1, 1), 5),
+                new Zone(Cell.of(-1, 1), 10), new Zone(Cell.of(9, 9), 5), new Zone(Cell.of(0, 0), 1000))) {
+            Zone.Cover cover = zone.cover(grid);
+            for (Cell cell : GridMath.cellsWithin(Cell.of(1, 1), 20)) {
+                assertThat(cover.covers(cell)).as("%s of %s", cell, zone).isEqualTo(zone.covers(cell, grid));
+            }
         }
     }
 
