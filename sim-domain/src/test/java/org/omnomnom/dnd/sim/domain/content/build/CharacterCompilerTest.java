@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
@@ -12,6 +14,7 @@ import org.omnomnom.dnd.sim.domain.combat.Feature;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.content.BuildProgression;
 import org.omnomnom.dnd.sim.domain.content.ClassInfo;
+import org.omnomnom.dnd.sim.domain.content.ClassTraining;
 import org.omnomnom.dnd.sim.domain.content.equipment.ArmorInfo;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponInfo;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponProperty;
@@ -23,7 +26,14 @@ import org.omnomnom.dnd.sim.domain.dice.Dice;
 /** Port of {@code sim/src/content/character.spec.ts}. */
 class CharacterCompilerTest {
 
-    static final ClassInfo FIGHTER = new ClassInfo("fighter", 10, List.of(Ability.STR, Ability.CON));
+    /** A fighter with the levels the seed gives the Champion's two critical-hit features. */
+    static final ClassInfo FIGHTER = new ClassInfo("fighter", 10, List.of(Ability.STR, Ability.CON), List.of(), ClassTraining.EVERYTHING,
+            Map.of("champion-improved-critical", 3, "champion-superior-critical", 15));
+    /** The same with the Champion's second Fighting Style at level 7. */
+    static final ClassInfo CHAMPION = new ClassInfo("fighter", 10, List.of(Ability.STR, Ability.CON), List.of(), ClassTraining.EVERYTHING,
+            Map.of("champion-improved-critical", 3, "champion-superior-critical", 15, "champion-additional-fighting-style", 7));
+    static final WeaponInfo GREATSWORD = weapon("Greatsword", AttackKind.MELEE, 2, 6, DamageType.SLASHING, null, null, null, null,
+            WeaponProperty.HEAVY, WeaponProperty.TWO_HANDED);
     static final ClassInfo BARBARIAN = new ClassInfo("barbarian", 12, List.of(Ability.STR, Ability.CON));
     static final ClassInfo ROGUE = new ClassInfo("rogue", 8, List.of(Ability.DEX, Ability.INT));
 
@@ -184,8 +194,131 @@ class CharacterCompilerTest {
     }
 
     @Test
+    void aChampionCritsOnEighteenFromTheLevelOfSuperiorCritical() {
+        for (int level : new int[] {3, 14}) {
+            BuildSpec spec = BuildSpec.builder("T", FIGHTER, level, AbilityScores.allTens(), LONGSWORD).subclass("champion").build();
+            assertThat(CharacterCompiler.weaponAttack(spec).critRange()).as("level %d", level).isEqualTo(19);
+        }
+        for (int level : new int[] {15, 17, 20}) {
+            BuildSpec spec = BuildSpec.builder("T", FIGHTER, level, AbilityScores.allTens(), LONGSWORD).subclass("champion").build();
+            assertThat(CharacterCompiler.weaponAttack(spec).critRange()).as("level %d", level).isEqualTo(18);
+        }
+        // Not a Champion, or a class without the features: 20.
+        BuildSpec other = BuildSpec.builder("T", FIGHTER, 17, AbilityScores.allTens(), LONGSWORD).subclass("battle-master").build();
+        assertThat(CharacterCompiler.weaponAttack(other).critRange()).isEqualTo(20);
+        BuildSpec rogue = BuildSpec.builder("T", ROGUE, 17, AbilityScores.allTens(), RAPIER).subclass("champion").build();
+        assertThat(CharacterCompiler.weaponAttack(rogue).critRange()).isEqualTo(20);
+    }
+
+    // ---- fighting styles ------------------------------------------------------------------------
+
+    private static List<String> featureIds(BuildSpec spec) {
+        return CharacterCompiler.compile(spec).features().stream().map(Feature::id).toList();
+    }
+
+    @Test
+    void greatWeaponFightingNeedsAMeleeWeaponHeldInTwoHands() {
+        BuildSpec.Builder greatsword = BuildSpec.builder("T", FIGHTER, 3, AbilityScores.allTens(), GREATSWORD)
+                .fightingStyle(FightingStyle.GREAT_WEAPON);
+        assertThat(featureIds(greatsword.build())).containsExactly("great-weapon-fighting");
+        // A versatile weapon counts in two hands and not in one.
+        assertThat(featureIds(base().twoHanded(true).fightingStyle(FightingStyle.GREAT_WEAPON).build())).containsExactly("great-weapon-fighting");
+        assertThat(featureIds(base().fightingStyle(FightingStyle.GREAT_WEAPON).build())).isEmpty();
+        // A weapon without the Two-Handed or Versatile property does not, whatever the build says about its hands.
+        BuildSpec rapier = BuildSpec.builder("T", FIGHTER, 3, AbilityScores.allTens(), RAPIER).twoHanded(true)
+                .fightingStyle(FightingStyle.GREAT_WEAPON).build();
+        assertThat(featureIds(rapier)).isEmpty();
+        // A longbow is held in two hands but is not a melee weapon.
+        BuildSpec bow = BuildSpec.builder("T", FIGHTER, 3, AbilityScores.allTens(), LONGBOW).twoHanded(true)
+                .fightingStyle(FightingStyle.GREAT_WEAPON).build();
+        assertThat(featureIds(bow)).isEmpty();
+        // Another style, or none, does not bring the feature.
+        assertThat(featureIds(BuildSpec.builder("T", FIGHTER, 3, AbilityScores.allTens(), GREATSWORD).fightingStyle(FightingStyle.DEFENSE)
+                .armor(CHAIN_MAIL).build())).isEmpty();
+        assertThat(featureIds(BuildSpec.builder("T", FIGHTER, 3, AbilityScores.allTens(), GREATSWORD).build())).isEmpty();
+    }
+
+    @Test
+    void twoWeaponFightingDoesNothing() {
+        BuildSpec with = base().armor(CHAIN_MAIL).fightingStyle(FightingStyle.TWO_WEAPON).build();
+        BuildSpec without = base().armor(CHAIN_MAIL).build();
+        assertThat(CharacterCompiler.fightingStyles(with)).isEmpty();
+        assertThat(CharacterCompiler.armorClass(with)).isEqualTo(CharacterCompiler.armorClass(without));
+        assertThat(CharacterCompiler.weaponAttack(with)).isEqualTo(CharacterCompiler.weaponAttack(without));
+        assertThat(featureIds(with)).isEmpty();
+    }
+
+    /** "You gain another Fighting Style feat of your choice." at Champion level 7: the first that does something. */
+    @Test
+    void aChampionHasASecondStyleFromLevelSeven() {
+        // Great Weapon Fighting on a greatsword in armor: Defense joins it.
+        BuildSpec.Builder gwf = BuildSpec.builder("T", CHAMPION, 7, AbilityScores.allTens(), GREATSWORD).subclass("champion")
+                .armor(CHAIN_MAIL).fightingStyle(FightingStyle.GREAT_WEAPON);
+        assertThat(CharacterCompiler.fightingStyles(gwf.build())).containsExactlyInAnyOrder(FightingStyle.GREAT_WEAPON, FightingStyle.DEFENSE);
+        assertThat(CharacterCompiler.armorClass(gwf.build())).isEqualTo(16 + 1);
+        assertThat(featureIds(gwf.build())).containsExactly("great-weapon-fighting");
+        // Defense on a greatsword: Great Weapon Fighting joins it. Defense on a longbow: Archery.
+        BuildSpec defense = BuildSpec.builder("T", CHAMPION, 7, AbilityScores.allTens(), GREATSWORD).subclass("champion")
+                .armor(CHAIN_MAIL).fightingStyle(FightingStyle.DEFENSE).build();
+        assertThat(CharacterCompiler.fightingStyles(defense)).containsExactlyInAnyOrder(FightingStyle.GREAT_WEAPON, FightingStyle.DEFENSE);
+        BuildSpec archer = BuildSpec.builder("T", CHAMPION, 7, AbilityScores.allTens(), LONGBOW).subclass("champion")
+                .armor(CHAIN_MAIL).fightingStyle(FightingStyle.DEFENSE).build();
+        assertThat(CharacterCompiler.fightingStyles(archer)).containsExactlyInAnyOrder(FightingStyle.ARCHERY, FightingStyle.DEFENSE);
+        assertThat(CharacterCompiler.weaponAttack(archer).attackBonus()).isEqualTo(3 + 2); // proficiency +3 at level 7, Archery +2
+        // A longsword and shield: Defense is all that does something.
+        BuildSpec shield = BuildSpec.builder("T", CHAMPION, 7, AbilityScores.allTens(), LONGSWORD).subclass("champion")
+                .armor(CHAIN_MAIL).shield(true).fightingStyle(FightingStyle.DEFENSE).build();
+        assertThat(CharacterCompiler.fightingStyles(shield)).containsExactly(FightingStyle.DEFENSE);
+        assertThat(CharacterCompiler.armorClass(shield)).isEqualTo(16 + 2 + 1);
+    }
+
+    @Test
+    void theSecondStyleNeedsTheChampionAndItsLevel() {
+        BuildSpec levelSix = BuildSpec.builder("T", CHAMPION, 6, AbilityScores.allTens(), GREATSWORD).subclass("champion")
+                .armor(CHAIN_MAIL).fightingStyle(FightingStyle.GREAT_WEAPON).build();
+        assertThat(CharacterCompiler.fightingStyles(levelSix)).containsExactly(FightingStyle.GREAT_WEAPON);
+        assertThat(CharacterCompiler.armorClass(levelSix)).isEqualTo(16);
+        BuildSpec notChampion = BuildSpec.builder("T", CHAMPION, 7, AbilityScores.allTens(), GREATSWORD).subclass("battle-master")
+                .armor(CHAIN_MAIL).fightingStyle(FightingStyle.GREAT_WEAPON).build();
+        assertThat(CharacterCompiler.fightingStyles(notChampion)).containsExactly(FightingStyle.GREAT_WEAPON);
+    }
+
+    /** The longsword is a martial weapon: a class proficient with simple weapons only attacks with Strength alone. */
+    @Test
     void aNonProficientWeaponDropsTheProficiencyBonus() {
-        assertThat(CharacterCompiler.weaponAttack(base().weaponProficient(false).build()).attackBonus()).isEqualTo(3);
+        ClassTraining simpleOnly = new ClassTraining(Set.of(), Set.of(WeaponInfo.Category.SIMPLE), Set.of());
+        ClassInfo untrained = new ClassInfo("fighter", 10, List.of(Ability.STR, Ability.CON), List.of(), simpleOnly, Map.of());
+        BuildSpec spec = BuildSpec.builder("T", untrained, 3, AbilityScores.of(16, 14, 14, 10, 10, 10), LONGSWORD).build();
+        assertThat(CharacterCompiler.weaponAttack(spec).attackBonus()).isEqualTo(3);
+        assertThat(CharacterCompiler.weaponAttack(base().build()).attackBonus()).isEqualTo(3 + 2);
+    }
+
+    /** A weapon the class is proficient with by name counts as much as one of a category it is proficient with. */
+    @Test
+    void aWeaponNamedInTheTrainingIsProficient() {
+        ClassTraining simpleAndLongsword = new ClassTraining(Set.of(), Set.of(WeaponInfo.Category.SIMPLE), Set.of("Longsword"));
+        ClassInfo rogueLike = new ClassInfo("rogue", 8, List.of(Ability.DEX, Ability.INT), List.of(), simpleAndLongsword, Map.of());
+        BuildSpec.Builder spec = BuildSpec.builder("T", rogueLike, 3, AbilityScores.of(16, 14, 14, 10, 10, 10), LONGSWORD);
+        assertThat(CharacterCompiler.weaponAttack(spec.build()).attackBonus()).isEqualTo(3 + 2);
+        BuildSpec axe = BuildSpec.builder("T", rogueLike, 3, AbilityScores.of(16, 14, 14, 10, 10, 10), GREATAXE).build();
+        assertThat(CharacterCompiler.weaponAttack(axe).attackBonus()).isEqualTo(3);
+    }
+
+    // ---- Speed ---------------------------------------------------------------------------------
+
+    /** Chain mail asks for Strength 13, plate for 15: a wearer below that is 10 feet slower. */
+    @Test
+    void armorThatAsksForMoreStrengthThanTheWearerHasSlowsItByTenFeet() {
+        ArmorInfo plate = new ArmorInfo("Plate Armor", ArmorInfo.Category.HEAVY, 18, false, 0, 15, 150_000);
+        assertThat(CharacterCompiler.speedFt(plate, AbilityScores.of(15, 10, 10, 10, 10, 10))).isEqualTo(30);
+        assertThat(CharacterCompiler.speedFt(plate, AbilityScores.of(14, 10, 10, 10, 10, 10))).isEqualTo(20);
+        assertThat(CharacterCompiler.speedFt(BREASTPLATE, AbilityScores.of(8, 10, 10, 10, 10, 10))).isEqualTo(30);
+        assertThat(CharacterCompiler.speedFt(null, AbilityScores.of(8, 10, 10, 10, 10, 10))).isEqualTo(30);
+        Combatant slow = CharacterCompiler.compile(
+                BuildSpec.builder("T", FIGHTER, 3, AbilityScores.of(14, 14, 14, 10, 10, 10), LONGSWORD).armor(plate).build());
+        assertThat(slow.speedFt()).isEqualTo(20);
+        assertThat(slow.ac()).isEqualTo(18);
+        assertThat(CharacterCompiler.compile(base().armor(plate).build()).speedFt()).isEqualTo(30);
     }
 
     // ---- compileBuild --------------------------------------------------------------------------

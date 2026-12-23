@@ -5,13 +5,24 @@ import org.omnomnom.dnd.sim.domain.combat.Feature;
 import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
 
 /**
- * Martial Arts and Flurry of Blows (Monk): one free bonus-action unarmed strike each turn and, when the monk can
- * spare a Focus point, Flurry of Blows spends one for a second bonus strike. To avoid starving Stunning Strike (which
- * also costs Focus), the monk flurries only while it holds more than one point, keeping one in reserve.
+ * Martial Arts and Flurry of Blows (Monk): one free bonus-action unarmed strike each turn, or, when the monk can spare
+ * a Focus point, Flurry of Blows for the strikes its level gives in place of that one. To avoid starving Stunning
+ * Strike (which also costs Focus), the monk flurries only while it holds more than one point, keeping one in reserve.
+ *
+ * <p>The seed's text: "Bonus Unarmed Strike. You can make an Unarmed Strike as a Bonus Action." (Martial Arts);
+ * "Flurry of Blows. You can expend 1 Focus Point to make two Unarmed Strikes as a Bonus Action." (Monk's Focus);
+ * "You can expend 1 Focus Point to use Flurry of Blows and make three Unarmed Strikes with it instead of two."
+ * (Heightened Focus).
  */
 public final class MartialArtsFeature implements Feature {
 
+    private final int flurryStrikes;
     private boolean flurryThisTurn;
+
+    /** @param flurryStrikes the Unarmed Strikes a Flurry of Blows makes at the monk's level */
+    public MartialArtsFeature(int flurryStrikes) {
+        this.flurryStrikes = flurryStrikes;
+    }
 
     @Override
     public String id() {
@@ -26,6 +37,6 @@ public final class MartialArtsFeature implements Feature {
 
     @Override
     public int bonusAttackActions(Combatant self) {
-        return 1 + (flurryThisTurn ? 1 : 0);
+        return flurryThisTurn ? flurryStrikes : 1;
     }
 }

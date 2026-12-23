@@ -2,6 +2,7 @@ package org.omnomnom.dnd.sim.domain.content;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.content.equipment.ArmorInfo;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponInfo;
@@ -24,8 +25,17 @@ public interface ContentSource {
     /** An armor by equipment name (for example {@code "Chain Mail"}). Throws if the armor is unknown. */
     ArmorInfo armor(String name);
 
-    /** A class's hit die and saving-throw proficiencies by slug. Throws if the class is unknown. */
+    /** A class's hit die, saving-throw proficiencies, feat levels and training by slug. Throws if the class is unknown. */
     ClassInfo classInfo(String slug);
+
+    /** The slugs of the spells on a class's spell list (for example {@code "mage-armor"}); empty for a class with none. */
+    Set<String> spellList(String slug);
+
+    /**
+     * The rules text of a class or subclass feature by its slug (for example {@code "fiend-patron-fiend-spells"}).
+     * Throws if the feature is unknown.
+     */
+    String featureText(String featureSlug);
 
     /** Level-dependent feature values (rage, sneak attack, extra attacks) for a class at a level. */
     BuildProgression progression(String slug, int level);

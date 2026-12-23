@@ -121,7 +121,9 @@ These are details a straight translation would get wrong.
 10. **JSON numerics.** `Infinity` appears in crowding distance only inside NSGA-II and never in the report;
     keep it out of the serialized form (Jackson would reject it).
 11. **Catalog scope.** The catalog is per level (3/5/11/17) and holds eight weapons and four armors plus
-    fixed caster packages. Build all four eagerly at startup into immutable objects.
+    fixed caster packages. Build all four eagerly at startup into immutable objects. (The service's catalog has
+    since gained scale mail, half plate, splint and plate, and its heroes no longer match the TypeScript ones: see
+    [../hero-builds.md](../hero-builds.md).)
 
 ## Spec versus code (from `status.md`, relevant to the contract)
 

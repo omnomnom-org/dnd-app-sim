@@ -71,6 +71,16 @@ Not every stat block is played in full. Each monster carries a fidelity tier and
 `GET /api/v1/content/monsters`. See [docs/monster-fidelity.md](docs/monster-fidelity.md) for what is modelled, the
 assumptions made and the plan for the rest.
 
+### Hero builds
+
+A hero is built from the seed's rules: a background and an Ability Score Improvement at every level its class grants
+a feat, shields and weapons its class is proficient with, the best armor it is trained for, can afford at its level
+and is strong enough for, the fighting styles and class numbers the seed states, and for a caster a package of spells
+from its class's list or its subclass's text. The optimizer's builds and the reference party's fillers are assembled
+the same way. See [docs/hero-builds.md](docs/hero-builds.md) for the rules, what makes a build legal and the known
+gaps (no feats beyond Ability Score Improvement, no fighting with two weapons, armor budgets that are the simulator's
+assumption). Stored reports made before that work are not comparable with those made after it.
+
 ## Deployment (Cloudflare Containers)
 
 The service runs as a Cloudflare Container behind the Worker in `worker/` (scaffolded from

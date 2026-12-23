@@ -22,6 +22,8 @@ import org.omnomnom.dnd.sim.domain.grid.Cell;
  * @param shortRestSlots Pact Magic: slots recharge on a Short Rest (Warlock)
  * @param extraHp extra HP added to the computed maximum (Draconic Resilience: +1 per level)
  * @param unarmoredAcAbility when unarmored, AC is 10 + Dex + this ability's modifier (Draconic Resilience); may be null
+ * @param mageArmor the caster has Mage Armor on its class's spell list and casts it before the first fight whenever it
+ *     wears no armor and the spell would raise its Armor Class
  */
 public record CasterBuildSpec(
         String id,
@@ -43,7 +45,8 @@ public record CasterBuildSpec(
         List<FeatureFactory> features,
         boolean shortRestSlots,
         int extraHp,
-        Ability unarmoredAcAbility) {
+        Ability unarmoredAcAbility,
+        boolean mageArmor) {
 
     public static Builder builder(
             String name, ClassInfo classInfo, int level, AbilityScores abilities, WeaponInfo weapon, Ability spellAbility) {
@@ -71,6 +74,7 @@ public record CasterBuildSpec(
         private boolean shortRestSlots;
         private int extraHp;
         private Ability unarmoredAcAbility;
+        private boolean mageArmor;
 
         private Builder(String name, ClassInfo classInfo, int level, AbilityScores abilities, WeaponInfo weapon, Ability spellAbility) {
             this.name = name;
@@ -95,11 +99,12 @@ public record CasterBuildSpec(
         public Builder shortRestSlots(boolean v) { this.shortRestSlots = v; return this; }
         public Builder extraHp(int v) { this.extraHp = v; return this; }
         public Builder unarmoredAcAbility(Ability v) { this.unarmoredAcAbility = v; return this; }
+        public Builder mageArmor(boolean v) { this.mageArmor = v; return this; }
 
         public CasterBuildSpec build() {
             return new CasterBuildSpec(id, name, side, classInfo, subclass, level, abilities, weapon, armor, shield,
                     spellAbility, cantrips, spells, slots, position, resources, features, shortRestSlots, extraHp,
-                    unarmoredAcAbility);
+                    unarmoredAcAbility, mageArmor);
         }
     }
 }

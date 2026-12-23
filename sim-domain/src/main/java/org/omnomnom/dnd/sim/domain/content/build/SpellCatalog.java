@@ -44,6 +44,16 @@ public final class SpellCatalog {
     public static final Spell PRODUCE_FLAME = new Spell("produce-flame", "Produce Flame", 0, CastingTime.ACTION, 60, false,
             SpellKind.AttackDamage.of(Spell.cantripDice(1, 8), DamageType.FIRE));
 
+    /**
+     * Starry Wisp (Bard and Druid cantrip). The seed: "Make a ranged spell attack against the target. On a hit, the
+     * target takes 1d8 Radiant damage, and until the end of your next turn, it emits Dim Light in a 10-foot radius and
+     * can't benefit from the Invisible condition. Cantrip Upgrade. The damage increases by 1d8 when you reach levels 5
+     * (2d8), 11 (3d8), and 17 (4d8)." Range 60 feet. The light and the bar on invisibility have nothing to act on here:
+     * the arena is lit and no creature is ever Invisible.
+     */
+    public static final Spell STARRY_WISP = new Spell("starry-wisp", "Starry Wisp", 0, CastingTime.ACTION, 60, false,
+            SpellKind.AttackDamage.of(Spell.cantripDice(1, 8), DamageType.RADIANT));
+
     // ---- Level 1 -------------------------------------------------------------------------------
 
     public static final Spell GUIDING_BOLT = new Spell("guiding-bolt", "Guiding Bolt", 1, CastingTime.ACTION, 120, false,
@@ -66,6 +76,17 @@ public final class SpellCatalog {
     public static final Spell MOONBEAM = new Spell("moonbeam", "Moonbeam", 2, CastingTime.ACTION, 120, true,
             SpellKind.SaveDamage.of(Ability.CON, Spell.upcastDice(2, 2, 10), DamageType.RADIANT, SpellKind.OnSuccess.HALF)
                     .withAoe(5, false));
+
+    /**
+     * Mind Spike (Warlock, Sorcerer and Wizard). The seed: "The target makes a Wisdom saving throw, taking 3d8 Psychic
+     * damage on a failed save or half as much damage on a successful one. On a failed save, you also always know the
+     * target's location until the spell ends ... the target can't become hidden from you, and if it has the Invisible
+     * condition, it gains no benefit from that condition against you." and "The damage increases by 1d8 for each spell
+     * slot level above 2." Range 120 feet, concentration. What a failed save does beyond damage has nothing to act on
+     * here: every creature is in view, none hides and none is ever Invisible.
+     */
+    public static final Spell MIND_SPIKE = new Spell("mind-spike", "Mind Spike", 2, CastingTime.ACTION, 120, true,
+            SpellKind.SaveDamage.of(Ability.WIS, Spell.upcastDice(2, 3, 8), DamageType.PSYCHIC, SpellKind.OnSuccess.HALF));
 
     // ---- Level 3 -------------------------------------------------------------------------------
 
@@ -115,8 +136,8 @@ public final class SpellCatalog {
     private static final Map<String, Spell> BY_ID = new LinkedHashMap<>();
 
     static {
-        for (Spell s : List.of(FIRE_BOLT, RAY_OF_FROST, ELDRITCH_BLAST, SACRED_FLAME, PRODUCE_FLAME, GUIDING_BOLT,
-                BURNING_HANDS, SCORCHING_RAY, MOONBEAM, FIREBALL, CURE_WOUNDS, HEALING_WORD, HOLD_PERSON,
+        for (Spell s : List.of(FIRE_BOLT, RAY_OF_FROST, ELDRITCH_BLAST, SACRED_FLAME, PRODUCE_FLAME, STARRY_WISP, GUIDING_BOLT,
+                BURNING_HANDS, SCORCHING_RAY, MOONBEAM, MIND_SPIKE, FIREBALL, CURE_WOUNDS, HEALING_WORD, HOLD_PERSON,
                 HYPNOTIC_PATTERN, BLESS, HASTE)) {
             BY_ID.put(s.id(), s);
         }

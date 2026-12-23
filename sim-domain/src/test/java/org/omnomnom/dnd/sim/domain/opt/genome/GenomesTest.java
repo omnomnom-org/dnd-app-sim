@@ -4,7 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 
 import java.util.Arrays;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.omnomnom.dnd.sim.adapter.out.content.SqliteContentSource;
@@ -72,20 +74,74 @@ class GenomesTest {
 
     @Test
     void nonBarbariansGetArmorIfTheyHadNone() {
+        // At level 3 a hero has 100 GP for armor. With Strength 17 and Dexterity 15 (+2) scale mail (14 + 2) and chain
+        // mail (16) give the same, and scale mail comes first in the catalog.
         Genome g = Genomes.repair(genome(BuildClass.FIGHTER, IDENTITY, "Longsword", null, true, false, null), catalog);
-        assertThat(g.armorName()).isEqualTo("Chain Mail");
+        assertThat(g.armorName()).isEqualTo("Scale Mail");
+        assertThat(Genomes.repair(genome(BuildClass.PALADIN, IDENTITY, "Longsword", null, true, false, null), catalog).armorName())
+                .isEqualTo("Scale Mail");
+        // With Dexterity 13 (+1) chain mail is one better.
+        assertThat(Genomes.repair(genome(BuildClass.FIGHTER, List.of(0, 2, 1, 3, 4, 5), "Longsword", null, true, false, null), catalog)
+                .armorName()).isEqualTo("Chain Mail");
         Genome rogue = Genomes.repair(genome(BuildClass.ROGUE, IDENTITY, "Rapier", null, false, false, null), catalog);
         assertThat(rogue.armorName()).isEqualTo("Studded Leather Armor");
     }
 
+    /** The seed gives the Fighting Style feature to the fighter at level 1 and to the paladin and the ranger at level 2. */
     @Test
-    void onlyFightersKeepAFightingStyleAndAlwaysHaveOne() {
+    void fighterPaladinAndRangerAlwaysHaveAStyleAndNoOtherClassDoes() {
+        for (BuildClass c : BuildClass.MARTIAL_CLASSES) {
+            Genome g = Genomes.repair(genome(c, IDENTITY, "Longsword", null, false, false, FightingStyle.ARCHERY), catalog);
+            boolean hasFeature = c == BuildClass.FIGHTER || c == BuildClass.PALADIN || c == BuildClass.RANGER;
+            if (hasFeature) {
+                assertThat(g.fightingStyle()).as(c.code()).isEqualTo(FightingStyle.DEFENSE);
+            } else {
+                assertThat(g.fightingStyle()).as(c.code()).isNull();
+            }
+        }
         assertThat(Genomes.repair(genome(BuildClass.FIGHTER, IDENTITY, "Longsword", "Chain Mail", true, false, null), catalog).fightingStyle())
                 .isEqualTo(FightingStyle.DEFENSE);
-        assertThat(Genomes.repair(genome(BuildClass.FIGHTER, IDENTITY, "Longsword", "Chain Mail", true, false, FightingStyle.ARCHERY), catalog)
+    }
+
+    @Test
+    void aStyleIsKeptOnlyWhereItDoesSomething() {
+        // Archery with a bow, not with a sword.
+        assertThat(Genomes.repair(genome(BuildClass.RANGER, IDENTITY, "Longbow", null, false, true, FightingStyle.ARCHERY), catalog)
                 .fightingStyle()).isEqualTo(FightingStyle.ARCHERY);
-        assertThat(Genomes.repair(genome(BuildClass.ROGUE, IDENTITY, "Rapier", "Chain Mail", false, false, FightingStyle.ARCHERY), catalog)
-                .fightingStyle()).isNull();
+        assertThat(Genomes.repair(genome(BuildClass.FIGHTER, IDENTITY, "Longsword", "Chain Mail", true, false, FightingStyle.ARCHERY), catalog)
+                .fightingStyle()).isEqualTo(FightingStyle.DEFENSE);
+        // Great Weapon Fighting with a two-handed melee weapon or a versatile one in two hands; not with a shield, not with a bow.
+        assertThat(Genomes.repair(genome(BuildClass.PALADIN, IDENTITY, "Greatsword", null, false, true, FightingStyle.GREAT_WEAPON), catalog)
+                .fightingStyle()).isEqualTo(FightingStyle.GREAT_WEAPON);
+        assertThat(Genomes.repair(genome(BuildClass.FIGHTER, IDENTITY, "Longsword", null, false, true, FightingStyle.GREAT_WEAPON), catalog)
+                .fightingStyle()).isEqualTo(FightingStyle.GREAT_WEAPON);
+        assertThat(Genomes.repair(genome(BuildClass.FIGHTER, IDENTITY, "Longsword", null, true, true, FightingStyle.GREAT_WEAPON), catalog)
+                .fightingStyle()).isEqualTo(FightingStyle.DEFENSE);
+        assertThat(Genomes.repair(genome(BuildClass.FIGHTER, IDENTITY, "Longsword", null, false, false, FightingStyle.GREAT_WEAPON), catalog)
+                .fightingStyle()).isEqualTo(FightingStyle.DEFENSE);
+        assertThat(Genomes.repair(genome(BuildClass.FIGHTER, IDENTITY, "Longbow", null, false, true, FightingStyle.GREAT_WEAPON), catalog)
+                .fightingStyle()).isEqualTo(FightingStyle.DEFENSE);
+        // Defense in any armor.
+        assertThat(Genomes.repair(genome(BuildClass.RANGER, IDENTITY, "Longbow", null, false, true, FightingStyle.DEFENSE), catalog)
+                .fightingStyle()).isEqualTo(FightingStyle.DEFENSE);
+    }
+
+    /** No build fights with two weapons, so the style would do nothing: it gives way to Defense and is never drawn. */
+    @Test
+    void twoWeaponFightingIsNeverKeptOrDrawn() {
+        for (String weapon : List.of("Shortsword", "Handaxe", "Longsword", "Longbow", "Greatsword")) {
+            assertThat(Genomes.repair(genome(BuildClass.FIGHTER, IDENTITY, weapon, null, false, false, FightingStyle.TWO_WEAPON), catalog)
+                    .fightingStyle()).as(weapon).isEqualTo(FightingStyle.DEFENSE);
+        }
+        LabeledRandom rng = new LabeledRandom(31);
+        Set<FightingStyle> seen = EnumSet.noneOf(FightingStyle.class);
+        Genome g = Genomes.randomGenome(catalog, rng, "base", List.of(BuildClass.FIGHTER));
+        for (int i = 0; i < 2_000; i++) {
+            seen.add(Genomes.randomGenome(catalog, rng, "r:" + i, List.of(BuildClass.FIGHTER, BuildClass.PALADIN, BuildClass.RANGER)).fightingStyle());
+            g = Genomes.mutate(g, catalog, rng, "m:" + i, List.of(BuildClass.FIGHTER, BuildClass.PALADIN, BuildClass.RANGER));
+            seen.add(g.fightingStyle());
+        }
+        assertThat(seen).containsExactlyInAnyOrder(FightingStyle.ARCHERY, FightingStyle.DEFENSE, FightingStyle.GREAT_WEAPON);
     }
 
     @Test
@@ -160,8 +216,8 @@ class GenomesTest {
     void theMonkIgnoresEvolvedGearAndFightsWithItsUnarmedStrike() {
         Combatant monk = Genomes.build(genome(BuildClass.MONK, IDENTITY, "Greataxe", "Chain Mail", true, true, FightingStyle.ARCHERY), catalog, "hero");
         assertThat(monk.attacks().get(0).name()).isEqualTo("Unarmed Strike");
-        assertThat(monk.attacks().get(0).damage().sides()).isEqualTo(4); // level 3
-        // 10 + Dex 14 (+2) + Wis 10 (0): no armor or shield
+        assertThat(monk.attacks().get(0).damage().sides()).isEqualTo(6); // the Martial Arts die of levels 1 to 4
+        // 10 + Dex 15 (+2) + Wis 10 (0): no armor or shield
         assertThat(monk.ac()).isEqualTo(12);
     }
 

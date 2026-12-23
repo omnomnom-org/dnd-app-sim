@@ -103,8 +103,21 @@ until the D1 report store lands.
 
 `GenomeInput` requires only `classSlug`. The CLI filled the rest from a seeded random genome and then
 called `repair`; the API keeps that behavior and echoes the effective `Genome` so callers see what ran.
-Illegal combinations (a shield with a two-handed weapon, a barbarian in armor) are repaired, not
-rejected, matching the optimizer, which relies on repair as its legality validator.
+Illegal combinations are repaired, not rejected, matching the optimizer, which relies on repair as its
+legality validator: a shield with a two-handed weapon, a barbarian in armor, armor or a shield the class
+is not trained for (a rogue in chain mail gets studded leather), a weapon the class is not proficient
+with (a rogue's longbow becomes a shortbow), a fighting style on a class without the feature or one that
+does nothing for the build (it becomes `defense`; `two-weapon` always does, since no build fights with two
+weapons yet). See [../hero-builds.md](../hero-builds.md).
+
+`abilityAssignment` gives the scores a hero starts from. The hero that fights has a background (+2 and
++1) and an Ability Score Improvement for every feat level of its class up to the request's level on top,
+and a report's or an evaluation's `description` shows those scores.
+
+**Results made before the hero-builds change are not comparable with results made after it**: every hero
+number moved. A report says nothing about the rules that made it (`version` is the format's version, and
+the optional `engine` object of the schema is not filled in), and it is stored under the key of its
+request, so asking again replaces it.
 
 ## Limits (proposed, `sim.limits.*`)
 
@@ -199,6 +212,11 @@ of thread timing.
   `(day, seed, d, i)`. The same seed reproduces a result; different seeds sample different days.
 - **Encounter seeding**: run `i` uses `(seed, map + enemy slugs, i)`, never the party, so two parties facing the same
   enemies under one seed get identical enemy rolls.
+- **Armor**: a `GenomeInput` that names armor its class may wear keeps it. One that names none, or armor its class is
+  not trained for, gets the best armor its class is trained for, its level can pay for and it is strong enough for;
+  armor is never drawn from `seed`. See [../hero-builds.md](../hero-builds.md#the-armor-a-hero-wears).
+- **Fighting style**: from level 7 a fighter has every style that does something for its build (the Champion's
+  second style), so its genome is echoed with `defense` whichever style was sent. The hero is the same.
 - **Null policy**: `Genome.armorName` is always present (null means unarmored); `fightingStyle`, `MemberStats.genome`,
   `EvalResponse.ci` and the optional scenario fields are omitted when unset.
 - **Contract check**: `OpenApiConformanceTest` validates real responses (all 20 event kinds, all content lists,

@@ -37,6 +37,14 @@ tracked automatically; diff `sim/` and `docs/sim/` against it before each phase.
   went with those comparisons (see [What pins the engine](#what-pins-the-engine)). What the service's monsters
   needed has no TypeScript counterpart: `domain.grid.Area`, `combat.SaveAction` and its resolver,
   `ai.SaveActionTactics`, and the `ability` and `recharge` events. See [monster-fidelity.md](monster-fidelity.md).
+- Heroes depart from the TypeScript engine as well, on the build side. A TypeScript hero kept the standard array at
+  every level, could keep armor its class cannot wear and was always proficient with its weapon; its bard cast Bless
+  and Haste from level 3 and its warlock had nothing to spend a Pact Magic slot on. Here a hero has a background and
+  Ability Score Improvements, gear its class may use, armor that follows from its class, scores and level (it is no
+  longer a gene), the class numbers the seed states and a spell package from its class's list and its subclass's
+  text, and the reference party's fillers are assembled the way evolved builds are (`content.build.ClassKit`). What
+  has no TypeScript counterpart: `AbilityProgression`, `ArmorChoice`, `ClassKit`, `ClassTraining`, `MageArmor`, the
+  `Feature` hook for Great Weapon Fighting. See [hero-builds.md](hero-builds.md).
 
 ## Port map
 
@@ -112,11 +120,11 @@ the reason new behaviour had to be switched on by data only the service's monste
 | --- | --- | --- | --- |
 | `EncounterGoldenTest` | `scenarios.json` | `golden/encounters.json` | 9 hand-written fights, event for event (895 events, all 18 kinds the TypeScript engine has), and every final state |
 | `SweepGoldenTest` | `sweep.json.gz` | `golden/sweep.json` | 360 generated fights (14,278 events): rounds, winner, number of events and a SHA-256 of each fight |
-| `BuildSweepGoldenTest` | `build-sweep.json.gz` | `golden/build-sweep.json` | 220 generated fights of content-built combatants (9,498 events, all 20 kinds), the same way |
+| `BuildSweepGoldenTest` | `build-sweep.json.gz` | `golden/build-sweep.json` | 220 generated fights of content-built combatants (9,705 events, all 20 kinds), the same way |
 | `EvaluatorGoldenTest` | `eval-input.json` | `golden/eval.json` | the solo and party evaluators for 24 caster heroes: every metric, interval and run count |
 | `OptimizerGoldenTest` | `opt-input.json` | `golden/opt.json` | 90 chains of genome operators, 192 builds through the solo evaluator, the NSGA-II sort and crowding cores on 6 sets of points, five NSGA-II runs with their reports, the adventuring day for 64 builds, the anchor |
 | `SqliteContentSourceTest` (the monster tests) | the seeds | `golden/monsters.json` in `sim-content` | all 341 compiled monster templates by SHA-256 of every field of a template except the parameters of its traits (of a trait the engine plays, only the id), three of them in full |
-| `SqliteContentSourceTest` (the seed tables) | the seeds | `golden/content.json` in `sim-content` | every weapon (38) and armor (13) of the seed, the 12 classes, class progression and spell slots for every class at levels 1-19, experience points by challenge rating |
+| `SqliteContentSourceTest` (the seed tables) | the seeds | `golden/content.json` in `sim-content` | every weapon (38) and armor (13) of the seed with the Strength it asks for, the 12 classes with their feat levels, training and feature levels, class progression (the Martial Arts die included) and spell slots for every class at levels 1-19, experience points by challenge rating |
 
 - **Hand-written fights**: spells, stateful test features and 9 scenarios. Five exercise the engine through a small
   scripted "plan" interpreter (melee with resistances and crits; casters with control, buffs, healing and aura; a
@@ -135,8 +143,10 @@ the reason new behaviour had to be switched on by data only the service's monste
   attack, sneak attack, divine smite, martial arts, stunning strike, Wild Shape, Dark One's Blessing, Hunter's Mark,
   aura, Colossus Slayer), the spell catalog, the six reference fillers and compiled SRD monsters, driven by the
   tactical AI. A changed AC, hit-point total, slot count or feature rider anywhere diverges a fight. The monsters
-  bring Multiattack routines, legendary options, save actions and Recharge rolls into these fights (219 `ability`,
-  98 `recharge` and 100 `legendary` events).
+  bring Multiattack routines, legendary options, save actions and Recharge rolls into these fights (231 `ability`,
+  107 `recharge` and 93 `legendary` events). The recipes are written out in the input (scores, gear, spells) and are
+  compiled as written; they are not all characters the rules allow (a rogue in chain mail, a level 3 bard with
+  Bless), which pins the compilers and not the legality of builds (see [hero-builds.md](hero-builds.md)).
 - **Evaluators**: the heroes are 6 caster classes at levels 3, 5, 11 and 17, built from recipes, run through the real
   catalog, scenario library and reference parties.
 - **Optimizer**: 90 chained random, mutate, mutate and crossover steps, genome for genome (the same labelled
@@ -146,15 +156,18 @@ the reason new behaviour had to be switched on by data only the service's monste
   adventuring day for 64 builds; and the anchor.
 - **What the optimizer runs and days hold.** The first three runs (level 3 twice, level 11, one with a class
   restriction) and the days of 16 builds at levels 3 and 11 are the inputs the comparison with the TypeScript engine
-  used. Against the monsters the service plays they hold little: the two runs at level 3 each end with one build
-  repeated, the run at level 11 ends with three builds all of rank 0, and none of the 16 builds clears a day. Two runs
-  and 48 days were therefore added. The run at level 3 (seed 11) ends with 8 builds on ranks 0, 1 and 2; the run at
-  level 5 (seed 1) with 7 builds on ranks 0 and 1, five of them on the front, an order that both rescorings change,
-  and annotated day rates of 0 and 1/3. Of the 48 level-5 builds given a day, 30 never clear it, 15 clear it on one
-  to three days of four and 3 on all four. `OptimizerGoldenTest` checks that the recorded file still has runs with
-  several builds on more than one rank and days that are cleared and days that are not. **Which inputs give such
-  outcomes depends on the scenario library: when the library is re-tuned, choose the run specs and the day cases
-  again** (`runSpecs` and the day cases in `tools/reference/gen-opt.mts`, and `opt-input.json`). What a report entry
+  used. They hold little: the first run at level 3 ends with three builds and one of them on the front, the other
+  two end with every build on rank 0, and none of the 16 builds clears a day. Two runs and 48 days were therefore
+  added. The run at level 3 (seed 1) ends with 5 builds on ranks 0 and 1, two of them on the front; the run at
+  level 5 (seed 1, two generations) with 11 builds on ranks 0 and 1, four of them on the front, an order that both
+  rescorings change, and annotated day rates of 0, 1/3, 2/3 and 1. Of the 48 level-5 builds given a day, 32 never
+  clear it, 12 clear it on some of its days and 4 on all of them. `OptimizerGoldenTest` checks that the recorded
+  file still has runs with several builds on more than one rank and days that are cleared and days that are not.
+  **Which inputs give such outcomes depends on the scenario library and on the heroes: when either changes, choose
+  the run specs and the day cases again** (`runSpecs` and the day cases in `tools/reference/gen-opt.mts`, and
+  `opt-input.json`). The hero-builds change did, twice: at level 5 a run of six generations ended with every build on
+  the front, so the fifth run now stops after two; and with armor no longer a gene the level 3 run of seed 11 did the
+  same, so the fourth run has seed 1. What a report entry
   carries and how much a short rest heals also have unit tests that depend on no fight (`ReportsTest` on a
   population made by hand, `CampaignTest`).
 - **Seed tables**: what the content source reads from the seed, which is the source of truth for content. A synced
@@ -322,7 +335,9 @@ Beyond the port: monster fidelity, fix pass, phase 1 (attack routines, legendary
 immunities, Regeneration, the generated mechanics file, fidelity tiers on the API) and phase 2 (actions that force a
 saving throw for damage, area shapes on the grid, Recharge and uses a day, legendary save options, the turn policy's
 choice between a save action and attacks, the `ability` and `recharge` events) are done; see
-[monster-fidelity.md](monster-fidelity.md) for phases 3 and 4.
+[monster-fidelity.md](monster-fidelity.md) for phases 3 and 4. The first package of hero correctness (ability scores,
+armor and its legality, class numbers, legal spell packages, the fillers) is done; see
+[hero-builds.md](hero-builds.md) for what it covers and what is left.
 
 Tests still waiting on later ports: the "casting in the engine" block of `spell.spec.ts` and the `buff`, `control`
 and `metamagic` specs use the spell catalog and/or the tactical AI. The golden scenarios already cover the same
