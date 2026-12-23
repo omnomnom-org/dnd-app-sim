@@ -195,7 +195,7 @@ public final class OptimizerGoldens {
 
             Map<String, Object> config = new LinkedHashMap<>();
             run.get("config").properties().forEach(e -> config.put(e.getKey(), e.getValue().asInt()));
-            Reports.Report report = Reports.build(result, config, level);
+            Reports.Report report = Reports.build(result, config, cat);
 
             ObjectNode entry = out.addObject();
             entry.put(LEVEL, level);

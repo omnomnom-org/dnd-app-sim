@@ -127,7 +127,8 @@ final class WeaponAttackResolver {
 
     /**
      * Primary damage, then each extra rider (the profile's, then those the attacker's features add on a hit), each
-     * mitigated by its own type. A crit doubles the dice of every component but never the flat bonuses.
+     * mitigated by its own type. A crit doubles the dice of every component but never the flat bonuses. A feature of
+     * the attacker may set a lowest face for the weapon's own dice (Great Weapon Fighting); the riders roll as they are.
      */
     private int rollDamage(Hit hit) {
         Combatant self = hit.self();
@@ -141,17 +142,21 @@ final class WeaponAttackResolver {
             components.addAll(f.onHit(onHit));
         }
 
-        int dealt = rollMitigated(profile.damage(), profile.damageType(), crit, dmgStream, target);
+        int minimumFace = 1;
+        for (Feature f : self.features()) {
+            minimumFace = Math.max(minimumFace, f.minimumWeaponDamageDie(self, profile));
+        }
+        int dealt = rollMitigated(profile.damage(), minimumFace, profile.damageType(), crit, dmgStream, target);
         for (ExtraDamage extra : components) {
-            dealt += rollMitigated(extra.damage(), extra.type(), crit, dmgStream, target);
+            dealt += rollMitigated(extra.damage(), 1, extra.type(), crit, dmgStream, target);
         }
         return dealt;
     }
 
-    private static int rollMitigated(Dice dice, DamageType type, boolean crit, Rng stream, Combatant target) {
-        int raw = dice.roll(stream);
+    private static int rollMitigated(Dice dice, int minimumFace, DamageType type, boolean crit, Rng stream, Combatant target) {
+        int raw = dice.roll(stream, minimumFace);
         if (crit) {
-            raw += dice.withoutBonus().roll(stream);
+            raw += dice.withoutBonus().roll(stream, minimumFace);
         }
         int dealt = DamageMitigation.applyResponse(raw, target.damageResponseFor(type));
         target.noteDamage(type, dealt);

@@ -73,6 +73,10 @@ Before writing a loop, a ternary ladder or a string constant, look for the helpe
 - `ResourceIds`, `Gear`, `Objectives` and `MonsterSlugs`: named ids and equipment names, not string literals. The
   engine must not look a feature up by id - a class ability answers through its `Feature` hook (`allySaveBonus`,
   `resistsDamage`, ...) or a resource pool, so adding one never means editing `Roster` or `TacticalPolicy`.
+- `ClassKit` (`domain.content.build`): the one way a hero is assembled, for the optimizer's builds and the reference
+  party's fillers alike. A class number, a proficiency rule or a spell package goes there or into the compilers it
+  calls, never into `Genomes` or `Fillers` alone, and a rule comes from the seed with its sentence quoted beside the
+  number (see [docs/hero-builds.md](docs/hero-builds.md)).
 - `Stats` and the per-run `record` pattern in `SoloEvaluator` / `PartyEvaluator`: collect one record per run, then summarize,
   rather than parallel lists. When summing doubles, keep a left-to-right fold (`reduce(0, Double::sum)`): `DoubleStream.sum()`
   uses compensated summation and can differ in the last bits, which the golden tests would catch.

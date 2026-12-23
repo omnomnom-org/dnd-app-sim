@@ -284,6 +284,34 @@ class SimulateApiTest {
 
     // ---- eval and campaign -----------------------------------------------------------------------
 
+    /** The armor of the genome the service answers an evaluation of {@code genome} at {@code level} with. */
+    private String armorOf(int level, String genome) throws Exception {
+        return json(send("/api/v1/simulate/eval", "{\"level\":" + level + ",\"genome\":{" + genome + "},\"runs\":1,\"seed\":5}")
+                .andExpect(status().isOk())).get("genome").get("armorName").asString();
+    }
+
+    /**
+     * A build that names no armor gets the best its class, level and Strength allow (chain mail at 3, splint at 5, plate
+     * at 11 for a Strength fighter); one that names armor its class may wear keeps it; one that names armor it may not
+     * wear does not.
+     */
+    @Test
+    void armorFollowsFromTheBuildUnlessTheCallerNamesALegalOne() throws Exception {
+        String fighter = "\"classSlug\":\"fighter\",\"abilityAssignment\":[0,2,1,5,3,4],\"weaponName\":\"Greatsword\",\"shield\":false,"
+                + "\"twoHanded\":true";
+        assertThat(armorOf(3, fighter)).isEqualTo("Chain Mail");
+        assertThat(armorOf(5, fighter)).isEqualTo("Splint Armor");
+        assertThat(armorOf(11, fighter)).isEqualTo("Plate Armor");
+        // The armor follows the scores the caller gave, not those of the random genome the request seed fills gaps from.
+        String archer = "\"classSlug\":\"fighter\",\"abilityAssignment\":[5,0,1,4,2,3],\"weaponName\":\"Longbow\",\"shield\":false,"
+                + "\"twoHanded\":true";
+        assertThat(armorOf(11, archer)).isEqualTo("Studded Leather Armor");
+        assertThat(armorOf(11, fighter + ",\"armorName\":\"Studded Leather Armor\"")).isEqualTo("Studded Leather Armor");
+        assertThat(armorOf(3, fighter + ",\"armorName\":\"Plate Armor\"")).isEqualTo("Plate Armor");
+        String rogue = "\"classSlug\":\"rogue\",\"abilityAssignment\":[5,0,1,3,2,4],\"weaponName\":\"Rapier\",\"shield\":false,\"twoHanded\":false";
+        assertThat(armorOf(11, rogue + ",\"armorName\":\"Plate Armor\"")).isEqualTo("Studded Leather Armor");
+    }
+
     @Test
     void soloEvaluation() throws Exception {
         JsonNode r = json(send("/api/v1/simulate/eval",
@@ -439,9 +467,10 @@ class SimulateApiTest {
 
     @Test
     void theCampaignSeedChoosesTheDays() {
-        // A fully specified genome, so the seed only affects the days.
-        String genome = "{\"classSlug\":\"barbarian\",\"abilityAssignment\":[0,2,1,3,4,5],\"weaponName\":\"Greataxe\",\"armorName\":null,"
-                + "\"shield\":false,\"twoHanded\":true}";
+        // A fully specified genome, so the seed only affects the days. A rogue, because it clears some days of this
+        // library and not others; a build that clears every day, or none, would give the same answer for every seed.
+        String genome = "{\"classSlug\":\"rogue\",\"abilityAssignment\":[5,0,1,3,2,4],\"weaponName\":\"Rapier\","
+                + "\"armorName\":\"Studded Leather Armor\",\"shield\":false,\"twoHanded\":false}";
         java.util.function.LongFunction<String> day = seed -> {
             try {
                 JsonNode r = json(send("/api/v1/simulate/campaign", "{\"level\":5,\"genome\":" + genome + ",\"days\":6,\"seed\":" + seed + "}")

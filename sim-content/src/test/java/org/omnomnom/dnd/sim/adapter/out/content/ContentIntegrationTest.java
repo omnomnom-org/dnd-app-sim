@@ -220,13 +220,14 @@ class ContentIntegrationTest {
     void fillersHaveTheirFrozenRecipes() {
         Map<Role, Fillers.Filler> fillers = Fillers.load(source, 5);
         Combatant tank = fillers.get(Role.TANK).make("t", Side.PARTY, new Cell(0, 0));
-        assertThat(tank.ac()).isEqualTo(16 + 2 + 1); // chain mail, shield, Defense style
-        assertThat(tank.extraAttacks()).isZero(); // fillers carry no progression table except rogue/ranger
+        assertThat(tank.ac()).isEqualTo(17 + 2 + 1); // splint (what 500 GP buys at level 5), shield, Defense style
+        assertThat(tank.extraAttacks()).isEqualTo(1); // every filler has its class table: a fighter's Extra Attack at level 5
         Combatant healer = fillers.get(Role.HEALER).make("h", Side.PARTY, new Cell(0, 0));
         assertThat(healer.spells().stream().map(s -> s.id())).containsExactly("cure-wounds", "healing-word", "guiding-bolt");
+        // The wizard's package at level 5, as an evolved wizard has it.
         Combatant controller = fillers.get(Role.CONTROLLER).make("c", Side.PARTY, new Cell(0, 0));
         assertThat(controller.spells().stream().map(s -> s.id()))
-                .containsExactly("hypnotic-pattern", "hold-person", "fireball", "scorching-ray");
+                .containsExactly("burning-hands", "scorching-ray", "fireball", "hold-person", "hypnotic-pattern");
         Combatant ranger = fillers.get(Role.SUSTAINED_DPS).make("r", Side.PARTY, new Cell(0, 0));
         assertThat(ranger.extraAttacks()).isEqualTo(1);
         assertThat(ranger.features().stream().map(f -> f.id())).containsExactly("hunters-mark", "colossus-slayer");

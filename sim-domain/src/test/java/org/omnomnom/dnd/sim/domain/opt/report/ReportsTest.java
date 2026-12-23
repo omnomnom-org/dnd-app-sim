@@ -124,15 +124,18 @@ class ReportsTest {
 
     @Test
     void describeSummarizesClassGearAndTopAbilities() {
-        String text = Reports.describe(new Genome(BuildClass.BARBARIAN, List.of(0, 1, 2, 3, 4, 5), "Greatsword", null, false, true, null), 3);
-        assertThat(text).isEqualTo("L3 barbarian — Greatsword (2H), unarmored — STR 15, DEX 14");
+        // Strength 15 and Dexterity 14 from the array, +2 and +1 from the background; no feat before level 4.
+        String text = Reports.describe(new Genome(BuildClass.BARBARIAN, List.of(0, 1, 2, 3, 4, 5), "Greatsword", null, false, true, null),
+                catalog3);
+        assertThat(text).isEqualTo("L3 barbarian — Greatsword (2H), unarmored — STR 17, DEX 15");
     }
 
     @Test
     void describeListsShieldArmorAndFightingStyle() {
         String text = Reports.describe(new Genome(BuildClass.FIGHTER, List.of(2, 1, 0, 3, 4, 5), "Longsword", "Chain Mail", true, false,
-                FightingStyle.DEFENSE), 11);
-        assertThat(text).isEqualTo("L11 fighter — Longsword, shield, Chain Mail, defense — CON 15, DEX 14");
+                FightingStyle.DEFENSE), catalog5);
+        // Constitution 15 and Dexterity 14, the background's +2 and +1, and the fighter's feat at level 4 on Constitution.
+        assertThat(text).isEqualTo("L5 fighter — Longsword, shield, Chain Mail, defense — CON 19, DEX 15");
     }
 
     // ---- buildReport -----------------------------------------------------------------------------
@@ -142,7 +145,7 @@ class ReportsTest {
         Map<String, Object> config = new LinkedHashMap<>();
         config.put("level", 3);
         config.put("scenarioId", "l3-goblins");
-        Reports.Report report = Reports.build(RESULT, config, 3);
+        Reports.Report report = Reports.build(RESULT, config, catalog3);
         assertThat(report.version()).isEqualTo(Reports.VERSION);
         assertThat(report.runKey()).matches("[0-9a-f]{8}");
         assertThat(report.objectiveNames()).containsExactly("reliability", "offense", "survival", "efficiency", "control", "support");
@@ -152,7 +155,7 @@ class ReportsTest {
 
     @Test
     void anEntryCarriesTheRankOfItsIndividual() {
-        Reports.Report report = Reports.build(RESULT, Map.of(), 3);
+        Reports.Report report = Reports.build(RESULT, Map.of(), catalog3);
         assertThat(rankByBuild(report.leaderboard())).containsOnly(
                 Map.entry("fighter", 0), Map.entry("barbarian", 0), Map.entry("rogue", 0),
                 Map.entry("ranger", 1), Map.entry("paladin", 2), Map.entry("monk", 3));
@@ -161,7 +164,7 @@ class ReportsTest {
 
     @Test
     void theBoundsOfAnObjectiveSpanTheWholePopulationNotOnlyTheFront() {
-        Reports.Report report = Reports.build(RESULT, Map.of(), 3);
+        Reports.Report report = Reports.build(RESULT, Map.of(), catalog3);
         // The monk is the worst at everything and far from the front.
         assertThat(report.objectiveBounds().get("reliability")).containsExactly(0.2, 0.9);
         assertThat(report.objectiveBounds().get("offense")).containsExactly(10, 60);
@@ -171,7 +174,7 @@ class ReportsTest {
 
     @Test
     void theLeaderboardIsSortedAndDeduplicated() {
-        Reports.Report report = Reports.build(RESULT, Map.of(), 3);
+        Reports.Report report = Reports.build(RESULT, Map.of(), catalog3);
         for (int i = 1; i < report.leaderboard().size(); i++) {
             assertThat(report.leaderboard().get(i - 1).weightedScore()).isGreaterThanOrEqualTo(report.leaderboard().get(i).weightedScore());
         }
@@ -182,15 +185,15 @@ class ReportsTest {
 
     @Test
     void theLeaderboardSizeIsHonored() {
-        List<Reports.Entry> topThree = Reports.build(RESULT, Map.of(), 3, Reports.equalWeights(), 3).leaderboard();
-        assertThat(topThree).hasSize(3);
+        List<Reports.Entry> topThree = Reports.build(RESULT, Map.of(), catalog3, Reports.equalWeights(), 3).leaderboard();
         // The three kept are the three that score highest among all six.
-        assertThat(topThree).containsExactlyElementsOf(Reports.build(RESULT, Map.of(), 3).leaderboard().subList(0, 3));
+        assertThat(topThree).hasSize(3)
+                .containsExactlyElementsOf(Reports.build(RESULT, Map.of(), catalog3).leaderboard().subList(0, 3));
     }
 
     @Test
     void rescoreReweightsWithoutResimulatingAndKeepsTheBuilds() {
-        Reports.Report report = Reports.build(RESULT, Map.of(), 3);
+        Reports.Report report = Reports.build(RESULT, Map.of(), catalog3);
         Reports.Report survival = Reports.rescore(report, w("reliability", 0, "offense", 0, "survival", 3, "efficiency", 0));
         assertThat(survival.leaderboard()).hasSameSizeAs(report.leaderboard());
         // The rogue keeps the most Hit Points and leads under these weights; under equal weights the bruiser does.
@@ -230,7 +233,7 @@ class ReportsTest {
 
     @Test
     void roleReweightingShiftsTheRankingTowardTheRolesAxis() {
-        Reports.Report base = Reports.build(RESULT, Map.of(), 3);
+        Reports.Report base = Reports.build(RESULT, Map.of(), catalog3);
         Reports.Entry tankTop = Reports.rescore(base, RolePresets.weights("tank")).leaderboard().get(0);
         Reports.Entry dpsTop = Reports.rescore(base, RolePresets.weights("sustained-dps")).leaderboard().get(0);
         assertThat(tankTop.genome()).isEqualTo(FIGHTER);
@@ -296,7 +299,7 @@ class ReportsTest {
     void annotationAddsCampaignViabilityAndLeavesTheOriginalAlone() {
         Nsga2.Result run = Nsga2.run(catalog5, new LabeledRandom(42),
                 Nsga2.Options.defaults().withPopulation(12).withGenerations(4).withEvalRuns(6));
-        Reports.Report report = Reports.build(run, Map.of("level", 5), 5);
+        Reports.Report report = Reports.build(run, Map.of("level", 5), catalog5);
         assertThat(report.leaderboard().get(0).campaignDayWinRate()).isNull();
         Reports.Report annotated = Campaign.annotate(report, catalog5, 6, 0.5);
         for (Reports.Entry e : java.util.stream.Stream.concat(annotated.paretoFront().stream(), annotated.leaderboard().stream()).toList()) {

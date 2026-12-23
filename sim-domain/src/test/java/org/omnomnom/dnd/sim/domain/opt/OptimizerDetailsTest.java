@@ -82,7 +82,7 @@ class OptimizerDetailsTest {
     @Test
     void theDefaultLeaderboardHoldsTwentyBuilds() {
         Nsga2.Result big = Nsga2.run(catalog3, new LabeledRandom(5), Nsga2.Options.defaults().withPopulation(40).withGenerations(1).withEvalRuns(1));
-        Reports.Report report = Reports.build(big, Map.of(), 3);
+        Reports.Report report = Reports.build(big, Map.of(), catalog3);
         assertThat(big.population().stream().map(i -> Genomes.key(i.genome())).distinct().count()).isGreaterThan(21);
         assertThat(report.leaderboard()).hasSize(20);
     }

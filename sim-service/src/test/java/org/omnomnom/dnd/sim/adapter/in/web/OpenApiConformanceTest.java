@@ -103,7 +103,9 @@ class OpenApiConformanceTest {
         // then rolls to get the breath back (recharge); the nalfeshnee uses its Horror Nimbus as a bonus action; the
         // lich spends its legendary actions on Disrupt Life.
         // (The young dragon has no legendary actions in its stat block; the adult one does, and attacks with them.)
-        // The last fight is there for the opportunity attack: three heroes among six goblins.
+        // The fight of a wizard and a monk against trolls is there for the control: Hypnotic Pattern and Stunning Strike
+        // each cost a troll its turn. The last fight is there for the opportunity attack: three heroes among six goblins,
+        // with the first seed for which one of the goblins' strikes at a hero walking away lands (seed 2).
         Set<String> seen = new TreeSet<>();
         Set<String> costs = new TreeSet<>();
         Set<Boolean> recharged = new TreeSet<>();
@@ -127,8 +129,11 @@ class OpenApiConformanceTest {
             """
             {"level":11,"party":[{"type":"build","genome":{"classSlug":"fighter"}}],"enemies":[{"monsterSlug":"nalfeshnee","count":1}],"runs":1,"seed":5,"includeLog":true}""",
             """
+            {"level":11,"party":[{"type":"build","genome":{"classSlug":"wizard"}},{"type":"build","genome":{"classSlug":"monk"}}],
+             "enemies":[{"monsterSlug":"troll","count":2}],"runs":1,"seed":3,"includeLog":true}""",
+            """
             {"level":5,"party":[{"type":"build","genome":{"classSlug":"fighter"}},{"type":"filler","role":"tank"},{"type":"filler","role":"sustained-dps"}],
-             "enemies":[{"monsterSlug":"goblin-warrior","count":6}],"runs":1,"seed":1,"includeLog":true}"""
+             "enemies":[{"monsterSlug":"goblin-warrior","count":6}],"runs":1,"seed":2,"includeLog":true}"""
         };
         for (String b : bodies) {
             JsonNode r = send("/api/v1/simulate/encounter", b, 200);

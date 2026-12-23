@@ -3,6 +3,7 @@ package org.omnomnom.dnd.sim.testsupport;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.TreeMap;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.AttackRoutine;
@@ -251,6 +252,8 @@ public final class ContentJson {
         n.put("baseAc", a.baseAc());
         n.put("addsDex", a.addsDex());
         putNullable(n, "dexCap", a.dexCap());
+        putNullable(n, "strengthRequirement", a.strengthRequirement());
+        n.put("costCp", a.costCp());
         return n;
     }
 
@@ -260,6 +263,16 @@ public final class ContentJson {
         n.put("hitDieSides", c.hitDieSides());
         ArrayNode saves = n.putArray("saveProficiencies");
         c.saveProficiencies().forEach(a -> saves.add(a.code()));
+        ArrayNode featLevels = n.putArray("featLevels");
+        c.featLevels().forEach(featLevels::add);
+        ArrayNode armor = n.putArray("armorTraining");
+        c.training().armor().stream().sorted().forEach(a -> armor.add(a.name().toLowerCase(Locale.ROOT)));
+        ArrayNode categories = n.putArray("weaponCategories");
+        c.training().weaponCategories().stream().sorted().forEach(w -> categories.add(w.name().toLowerCase(Locale.ROOT)));
+        ArrayNode weapons = n.putArray("weapons");
+        c.training().weapons().stream().sorted().forEach(weapons::add);
+        ObjectNode features = n.putObject("featureLevels");
+        new TreeMap<>(c.featureLevels()).forEach(features::put);
         return n;
     }
 }

@@ -21,21 +21,39 @@ public final class CasterCompiler {
 
     private CasterCompiler() {}
 
-    /** AC from armor (with its Dex cap) or unarmored, plus a shield. */
+    /** AC from armor (with its Dex cap), or unarmored with Mage Armor when the caster casts it, plus a shield. */
     static int casterAc(CasterBuildSpec spec) {
         int dexMod = spec.abilities().modifier(Ability.DEX);
         int ac;
         if (spec.armor() != null) {
             ac = spec.armor().baseAc() + spec.armor().dexBonus(dexMod);
-        } else if (spec.unarmoredAcAbility() != null) {
-            ac = 10 + dexMod + spec.abilities().modifier(spec.unarmoredAcAbility());
+        } else if (castsMageArmor(spec)) {
+            ac = MageArmor.armorClass(dexMod);
         } else {
-            ac = 10 + dexMod;
+            ac = unarmoredAc(spec);
         }
         return ac + (spec.shield() ? 2 : 0);
     }
 
-    /** A simple backup weapon attack (the caster rarely uses it, but may). */
+    /** Armor Class without armor and without Mage Armor: 10 + Dex, plus the ability Draconic Resilience adds. */
+    private static int unarmoredAc(CasterBuildSpec spec) {
+        int ac = 10 + spec.abilities().modifier(Ability.DEX);
+        return spec.unarmoredAcAbility() == null ? ac : ac + spec.abilities().modifier(spec.unarmoredAcAbility());
+    }
+
+    /**
+     * Whether the caster starts the day by casting Mage Armor: it has the spell, wears no armor, has a level 1 slot,
+     * and the spell gives a higher Armor Class than it has without (a sorcerer whose Draconic Resilience is at least as
+     * good keeps its slot).
+     */
+    static boolean castsMageArmor(CasterBuildSpec spec) {
+        return spec.mageArmor()
+                && spec.armor() == null
+                && MageArmor.canBeCastWith(spec.slots())
+                && MageArmor.armorClass(spec.abilities().modifier(Ability.DEX)) > unarmoredAc(spec);
+    }
+
+    /** A backup weapon attack (the caster rarely uses it, but may); the proficiency bonus needs proficiency with the weapon. */
     static AttackProfile backupAttack(CasterBuildSpec spec) {
         WeaponInfo w = spec.weapon();
         Ability ability;
@@ -50,7 +68,7 @@ public final class CasterCompiler {
                 w.range() == AttackKind.MELEE ? 5 : null,
                 w.range() == AttackKind.RANGED ? w.rangeNormalFt() : null,
                 null,
-                abilityMod + CoreRules.proficiencyBonus(spec.level()),
+                abilityMod + (spec.classInfo().training().isProficientWith(w) ? CoreRules.proficiencyBonus(spec.level()) : 0),
                 Dice.of(w.diceCount(), w.diceSides(), abilityMod),
                 w.damageType(), List.of(), null, false);
     }
@@ -58,6 +76,7 @@ public final class CasterCompiler {
     /** Compile a caster build into a {@link Combatant} with spellcasting. */
     public static Combatant compile(CasterBuildSpec spec) {
         int conMod = spec.abilities().modifier(Ability.CON);
+        List<SpellcastingSpec.Slot> slots = castsMageArmor(spec) ? MageArmor.slotsAfterCasting(spec.slots()) : spec.slots();
         return new Combatant(CombatantSpec.builder(
                         spec.id() != null ? spec.id() : spec.classInfo().slug(),
                         spec.name(), spec.side(), spec.level(), spec.abilities(), casterAc(spec),
@@ -66,7 +85,8 @@ public final class CasterCompiler {
                 .attacks(List.of(backupAttack(spec)))
                 .resources(spec.resources())
                 .features(spec.features())
-                .spellcasting(new SpellcastingSpec(spec.spellAbility(), spec.slots(), spec.cantrips(), spec.spells(), spec.shortRestSlots()))
+                .spellcasting(new SpellcastingSpec(spec.spellAbility(), slots, spec.cantrips(), spec.spells(), spec.shortRestSlots()))
+                .speedFt(CharacterCompiler.speedFt(spec.armor(), spec.abilities()))
                 .position(spec.position())
                 .build());
     }
