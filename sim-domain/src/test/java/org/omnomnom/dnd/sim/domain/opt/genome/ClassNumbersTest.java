@@ -94,9 +94,9 @@ class ClassNumbersTest {
         assertThat(weapon(archer).attackBonus()).isEqualTo(3 + 2 + 2);
         Combatant defender = hero(BuildClass.RANGER, DEXTERITY_FIRST, "Longbow", false, true, FightingStyle.DEFENSE, 3);
         assertThat(weapon(defender).attackBonus()).isEqualTo(3 + 2);
-        // Studded leather 12 + Dexterity 3, and 1 more with Defense.
-        assertThat(archer.ac()).isEqualTo(15);
-        assertThat(defender.ac()).isEqualTo(16);
+        // Scale mail 14 + 2 of its Dexterity 3 (studded leather would give 15), and 1 more with Defense.
+        assertThat(archer.ac()).isEqualTo(16);
+        assertThat(defender.ac()).isEqualTo(17);
         // Dexterity 20 at level 11 (+5), proficiency +4, Archery +2; damage 1d8 + 5.
         Combatant eleven = hero(BuildClass.RANGER, DEXTERITY_FIRST, "Longbow", false, true, FightingStyle.ARCHERY, 11);
         assertThat(weapon(eleven).attackBonus()).isEqualTo(5 + 4 + 2);

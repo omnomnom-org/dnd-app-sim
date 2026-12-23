@@ -97,14 +97,14 @@ class CasterPackagesTest {
 
     /**
      * A caster's armor is no part of its package: it is the best its class is trained for that the level can pay for.
-     * A cleric (light and medium, Dexterity 12, +1) wears a chain shirt at level 3, a breastplate at 5 and half plate
-     * from 11, always with its shield; a bard, a warlock and a druid (light) studded leather; a wizard and a sorcerer none.
+     * A cleric (light and medium, Dexterity 13, +1) wears scale mail at levels 3 and 5 and half plate from 11, always
+     * with its shield; a bard, a warlock and a druid (light) studded leather; a wizard and a sorcerer none.
      */
     @Test
     void aCasterWearsTheBestArmorItsClassLevelAndStrengthAllow() {
         AbilityScores base = Genomes.abilitiesFrom(CASTING_STAT_FIRST); // Strength 8, Dexterity 13, Constitution 14
-        Map<Integer, String> clericArmor = Map.of(3, "Chain Shirt", 5, "Breastplate", 11, "Half-Plate Armor", 17, "Half-Plate Armor");
-        Map<Integer, Integer> clericAc = Map.of(3, 13 + 1 + 2, 5, 14 + 1 + 2, 11, 15 + 1 + 2, 17, 15 + 1 + 2);
+        Map<Integer, String> clericArmor = Map.of(3, "Scale Mail", 5, "Scale Mail", 11, "Half-Plate Armor", 17, "Half-Plate Armor");
+        Map<Integer, Integer> clericAc = Map.of(3, 14 + 1 + 2, 5, 14 + 1 + 2, 11, 15 + 1 + 2, 17, 15 + 1 + 2);
         for (int level : LEVELS) {
             MartialCatalog catalog = CATALOGS.get(level);
             assertThat(catalog.kitFor(BuildClass.CLERIC).armorFor(base).name()).as("level %d", level).isEqualTo(clericArmor.get(level));

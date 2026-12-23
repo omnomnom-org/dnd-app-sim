@@ -212,13 +212,16 @@ class FillersTest {
     }
 
     /**
-     * The healer (cleric: light and medium armor, Dexterity 10) wears a chain shirt (13), a breastplate (14) from
-     * level 5 and half plate (15) from 11, with its shield; the bard, light armor only, studded leather (12 + Dexterity).
+     * The healer (cleric: light and medium armor, Dexterity 10) wears scale mail (14) at levels 3 and 5 and half plate
+     * (15) from 11, with its shield; the bard, light armor only, studded leather (12 + Dexterity). The ranger at level
+     * 3 (Dexterity 17, +3) is better off in scale mail (14 + 2) than in studded leather (15); from level 5 it is not.
      */
     @Test
     void theCastersWearWhatTheirClassAndLevelAllow() {
-        assertThat(filler(Role.HEALER, 3).ac()).isEqualTo(13 + 2);
+        assertThat(filler(Role.HEALER, 3).ac()).isEqualTo(14 + 2);
         assertThat(filler(Role.HEALER, 5).ac()).isEqualTo(14 + 2);
+        assertThat(filler(Role.SUSTAINED_DPS, 3).ac()).isEqualTo(14 + 2);
+        assertThat(filler(Role.SUSTAINED_DPS, 5).ac()).isEqualTo(12 + 4);
         assertThat(filler(Role.HEALER, 11).ac()).isEqualTo(15 + 2);
         assertThat(filler(Role.HEALER, 17).ac()).isEqualTo(15 + 2);
         // Dexterity 14 +1 (background) = 15 at level 3.

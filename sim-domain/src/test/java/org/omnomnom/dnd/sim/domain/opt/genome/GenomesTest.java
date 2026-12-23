@@ -72,11 +72,15 @@ class GenomesTest {
 
     @Test
     void nonBarbariansGetArmorIfTheyHadNone() {
-        // At level 3 a hero has 100 GP for armor: chain mail is the best a Strength 17 fighter or paladin can buy.
+        // At level 3 a hero has 100 GP for armor. With Strength 17 and Dexterity 15 (+2) scale mail (14 + 2) and chain
+        // mail (16) give the same, and scale mail comes first in the catalog.
         Genome g = Genomes.repair(genome(BuildClass.FIGHTER, IDENTITY, "Longsword", null, true, false, null), catalog);
-        assertThat(g.armorName()).isEqualTo("Chain Mail");
+        assertThat(g.armorName()).isEqualTo("Scale Mail");
         assertThat(Genomes.repair(genome(BuildClass.PALADIN, IDENTITY, "Longsword", null, true, false, null), catalog).armorName())
-                .isEqualTo("Chain Mail");
+                .isEqualTo("Scale Mail");
+        // With Dexterity 13 (+1) chain mail is one better.
+        assertThat(Genomes.repair(genome(BuildClass.FIGHTER, List.of(0, 2, 1, 3, 4, 5), "Longsword", null, true, false, null), catalog)
+                .armorName()).isEqualTo("Chain Mail");
         Genome rogue = Genomes.repair(genome(BuildClass.ROGUE, IDENTITY, "Rapier", null, false, false, null), catalog);
         assertThat(rogue.armorName()).isEqualTo("Studded Leather Armor");
     }
