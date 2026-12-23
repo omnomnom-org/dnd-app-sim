@@ -53,7 +53,7 @@ public final class Reachable {
         int right = (int) Math.max(start.x(), Math.min(grid.width() - 1L, (long) start.x() + most));
         int bottom = (int) Math.max(start.y(), Math.min(grid.height() - 1L, (long) start.y() + most));
         Patch patch = passage.patch(left, top, right - left + 1, bottom - top + 1);
-        WalkTable walks = new WalkTable(patch, patch.index(start.x(), start.y()), most, zones, grid.cellFt());
+        WalkTable walks = new WalkTable(patch, patch.index(start.x(), start.y()), most, zones, grid);
         return new Reachable(passage, start, patch, walks);
     }
 

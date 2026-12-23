@@ -65,6 +65,9 @@ final class WalkOracle {
     private final List<Zone> zones;
     private final int cellFt;
 
+    /** For each zone, the cells it covers, each asked of {@link Zone#covers} once: the walks ask millions of times. */
+    private final List<Set<Cell>> covered = new ArrayList<>();
+
     /** For each cell a walk ends on, by the feet the walk spends, the least such a walk can do. */
     private final Map<Cell, TreeMap<Integer, Least>> table = new HashMap<>();
 
@@ -77,6 +80,11 @@ final class WalkOracle {
         this.budgetFt = budgetFt;
         this.zones = zones;
         this.cellFt = passage.grid().cellFt();
+        for (Zone zone : zones) {
+            Set<Cell> cells = new HashSet<>();
+            domain().stream().filter(cell -> zone.covers(cell, passage.grid())).forEach(cells::add);
+            covered.add(cells);
+        }
     }
 
     /** Brute force: every walk from {@code start} that spends no more than the budget, each walked to its end. */
@@ -152,8 +160,8 @@ final class WalkOracle {
     /** What one step adds: the zones it leaves, and whether it is diagonal. */
     private Least step(Cell from, Cell to) {
         int exits = 0;
-        for (Zone zone : zones) {
-            if (zone.covers(from, cellFt) && !zone.covers(to, cellFt)) {
+        for (Set<Cell> cells : covered) {
+            if (cells.contains(from) && !cells.contains(to)) {
                 exits++;
             }
         }

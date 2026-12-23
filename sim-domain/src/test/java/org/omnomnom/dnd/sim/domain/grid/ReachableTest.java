@@ -351,6 +351,30 @@ class ReachableTest {
     }
 
     @Test
+    void aReachDoesNotCrossAWall() {
+        Sketch sketch = Sketch.of(
+                "..Z....",
+                "#######",
+                "S12345T");
+
+        // by distance alone the first five cells of the bottom row are within 10 ft of Z; no walk of two steps joins them
+        assertThat(sketch.reachable(SPEED, sketch.zones('Z', 10)).toward(sketch.target(), 5))
+                .isEqualTo(new Approach(Optional.of(sketch.walk()), sketch.cell('5'), 25, 0, true));
+    }
+
+    @Test
+    void aReachComesThroughADoorwayAsFarAsItsLengthAllows() {
+        Sketch sketch = Sketch.of(
+                "..Z....",
+                "##.####",
+                "S12345T");
+
+        // through the doorway the reach covers the three cells below it, the 1, the 2 and the 3: the step onto the 4 leaves it
+        assertThat(sketch.reachable(SPEED, sketch.zones('Z', 10)).toward(sketch.target(), 5))
+                .isEqualTo(new Approach(Optional.of(sketch.walk()), sketch.cell('5'), 25, 1, true));
+    }
+
+    @Test
     void steppingOntoTheCentreOfAZoneLeavesIt() {
         Sketch file = Sketch.of("S.Z..T");
         List<Zone> zones = file.zones('Z', 5);

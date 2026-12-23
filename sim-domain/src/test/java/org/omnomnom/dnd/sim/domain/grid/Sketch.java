@@ -16,7 +16,7 @@ import java.util.TreeMap;
  *   <li>{@code S} the cell the creature stands on, unmarked;</li>
  *   <li>{@code T} the target, an opponent, so {@code blocked};</li>
  *   <li>{@code 1} to {@code 9} the cells of the expected walk in the order they are stepped onto, on open ground;</li>
- *   <li>any other capital letter names a cell of open ground.</li>
+ *   <li>any other letter names a cell of open ground.</li>
  * </ul>
  */
 final class Sketch {
