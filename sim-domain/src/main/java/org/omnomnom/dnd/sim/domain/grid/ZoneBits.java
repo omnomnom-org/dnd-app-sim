@@ -59,7 +59,8 @@ final class ZoneBits {
         for (int d = 0; d < Patch.NEIGHBOURS; d++) {
             long x = (long) zone.center().x() + Patch.dx(d);
             long y = (long) zone.center().y() + Patch.dy(d);
-            if (patch.holds(x, y) && zone.covers((int) x, (int) y, grid)) {
+            // one step from the centre the zone covers every cell that is not a wall: no way round is to be found
+            if (patch.holds(x, y) && !grid.at((int) x, (int) y).wall()) {
                 cover(patch.index((int) x, (int) y), bit);
             }
         }

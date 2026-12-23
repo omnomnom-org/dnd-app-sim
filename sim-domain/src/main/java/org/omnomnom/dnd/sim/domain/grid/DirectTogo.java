@@ -42,8 +42,11 @@ final class DirectTogo {
     /** For each index, 0 while no walk from it to a goal is known, else one more than the least known, in cells. */
     private final int[] stillToGo;
 
-    /** For each sum in play (by its remainder), the cells that were given it, and how many they are. */
-    private final int[][] met = new int[RING][16];
+    /**
+     * For each sum in play (by its remainder), the cells that were given it, each with the movement it was given in
+     * the high half, and how many they are.
+     */
+    private final long[][] met = new long[RING][16];
 
     private final int[] count = new int[RING];
     private int waiting;
@@ -91,10 +94,8 @@ final class DirectTogo {
         return fenced;
     }
 
-    /** How many steps a cell lies from the rectangle of the wanted cells; 0 inside it. */
-    private long away(int cell) {
-        long x = patch.x(cell);
-        long y = patch.y(cell);
+    /** How many steps the cell at ({@code x}, {@code y}) lies from the rectangle of the wanted cells; 0 inside it. */
+    private long away(long x, long y) {
         long across = Math.max(left - x, x - right);
         long down = Math.max(top - y, y - bottom);
         return Math.max(0, Math.max(across, down));
@@ -104,7 +105,7 @@ final class DirectTogo {
     private long[] nearestFirst(int[] goals) {
         long[] sorted = new long[goals.length];
         for (int i = 0; i < goals.length; i++) {
-            sorted[i] = away(goals[i]) << Integer.SIZE | goals[i];
+            sorted[i] = away(patch.x(goals[i]), patch.y(goals[i])) << Integer.SIZE | goals[i];
         }
         Arrays.sort(sorted);
         return sorted;
@@ -135,8 +136,8 @@ final class DirectTogo {
         int[] found = NONE;
         int n = 0;
         for (int i = 0; i < count[slot]; i++) {
-            int cell = met[slot][i];
-            int still = (int) (sum - away(cell));
+            int cell = (int) met[slot][i];
+            int still = (int) (met[slot][i] >>> Integer.SIZE);
             if (stillToGo[cell] == still + 1) {
                 if (wanted[cell]) {
                     found = n == found.length ? Arrays.copyOf(found, Math.max(8, 2 * n)) : found;
@@ -154,11 +155,13 @@ final class DirectTogo {
     /** A walk that stands next to {@code cell} gets to a goal by stepping onto it, for what that step costs more. */
     private void spread(int cell, int still) {
         int more = still + patch.cost(cell);
+        long x = patch.x(cell);
+        long y = patch.y(cell);
         for (int d = 0; d < Patch.NEIGHBOURS; d++) {
             int from = cell + offset[d];
             boolean asked = patch.cost(from) != 0 || wanted[from];
             if (asked && (stillToGo[from] == 0 || stillToGo[from] > more + 1)) {
-                give(from, more, more + away(from));
+                give(from, more, more + away(x + Patch.dx(d), y + Patch.dy(d)));
             }
             fenced |= patch.beyond(from);
         }
@@ -170,7 +173,7 @@ final class DirectTogo {
         if (count[slot] == met[slot].length) {
             met[slot] = Arrays.copyOf(met[slot], 2 * count[slot]);
         }
-        met[slot][count[slot]++] = cell;
+        met[slot][count[slot]++] = (long) still << Integer.SIZE | cell;
         waiting++;
     }
 }

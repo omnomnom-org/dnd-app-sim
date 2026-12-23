@@ -48,15 +48,18 @@ final class DirectWalk {
     private final int start;
     private final int most;
 
-    /** For each index, one more than the least movement a kept walk spends to the cell; 0 while none is kept. */
-    private final int[] spent;
+    /**
+     * For each index, one more than the least movement a kept walk spends to the cell; 0 while none is kept. Null,
+     * like the lists below, until a walk is worth starting.
+     */
+    private int[] spent;
 
-    private final KeptWalks kept;
+    private KeptWalks kept;
 
     /** The walks that wait, as a heap with the least first, and the cell each ends on. */
-    private long[] waiting = new long[64];
+    private long[] waiting;
 
-    private int[] cells = new int[64];
+    private int[] cells;
     private int count;
 
     private boolean[] ends;
@@ -79,8 +82,6 @@ final class DirectWalk {
         this.offset = patch.offsets();
         this.start = start;
         this.most = most;
-        this.spent = new int[patch.size()];
-        this.kept = new KeptWalks(patch, zones, 64);
     }
 
     /**
@@ -107,8 +108,12 @@ final class DirectWalk {
         this.targetY = target.y();
         this.slack = slack;
         this.mostExits = unprovoked ? 0 : Long.MAX_VALUE;
-        long ahead = ahead(start);
+        long ahead = ahead(patch.x(start) - targetX, patch.y(start) - targetY);
         if (ahead <= most) {
+            spent = new int[patch.size()];
+            kept = new KeptWalks(patch, zones, 32);
+            waiting = new long[32];
+            cells = new int[32];
             push(ahead << 2 * FIELD, start);
         }
         while (count > 0 && inPlay(waiting[0])) {
@@ -125,11 +130,12 @@ final class DirectWalk {
         return best < 0 || walk >>> FIELD == bestWalk >>> FIELD;
     }
 
-    /** How much movement a walk from the cell must at least still spend to end on one of the ends, in cells. */
-    private long ahead(int cell) {
-        long across = Math.abs(patch.x(cell) - targetX);
-        long down = Math.abs(patch.y(cell) - targetY);
-        return Math.max(0, Math.max(across, down) - slack);
+    /**
+     * How much movement a walk must at least still spend to end on one of the ends, in cells, from a cell that lies
+     * {@code across} columns and {@code down} rows from the target.
+     */
+    private long ahead(long across, long down) {
+        return Math.max(0, Math.max(Math.abs(across), Math.abs(down)) - slack);
     }
 
     /** Keeps the walk if it is worth keeping, and then takes it for an end or tries it a step on. */
@@ -153,21 +159,23 @@ final class DirectWalk {
     private void spread(int cell, int amount, long exits, long diagonals) {
         stepEvaluations += Patch.NEIGHBOURS;
         boolean leaves = zones.covers(cell);
+        long across = patch.x(cell) - targetX;
+        long down = patch.y(cell) - targetY;
         for (int d = 0; d < Patch.NEIGHBOURS; d++) {
             int to = cell + offset[d];
             int further = amount + patch.cost(to);
             if (further != amount && further <= most && (spent[to] == 0 || spent[to] - 1 > further)) {
                 long left = leaves ? exits + zones.left(cell, to) : exits;
-                arrive(to, further, left, d < Patch.STRAIGHT ? diagonals : diagonals + 1);
+                long inAll = further + ahead(across + Patch.dx(d), down + Patch.dy(d));
+                arrive(to, left, inAll, (d < Patch.STRAIGHT ? diagonals : diagonals + 1) << FIELD | further);
             }
         }
     }
 
     /** Lets a walk wait that has stepped onto a cell, unless it leaves a zone it may not or cannot end in time. */
-    private void arrive(int cell, int amount, long exits, long diagonals) {
-        long inAll = amount + ahead(cell);
+    private void arrive(int cell, long exits, long inAll, long turnedAndSpent) {
         if (exits <= mostExits && inAll <= most) {
-            push(exits << 3 * FIELD | inAll << 2 * FIELD | diagonals << FIELD | amount, cell);
+            push(exits << 3 * FIELD | inAll << 2 * FIELD | turnedAndSpent, cell);
         }
     }
 
@@ -222,14 +230,19 @@ final class DirectWalk {
         return best >= 0;
     }
 
+    /** Whether the search was made. */
+    boolean sought() {
+        return ends != null;
+    }
+
     /**
-     * Whether the search, having found no walk, shows that none within the budget gets to the cell at all. That is so
-     * for a cell no farther from the target than the ends may be: a walk to it could not have been left out for
-     * ending too late, since from there it need spend nothing more, so had there been one it would have been kept.
-     * False when the search was not made.
+     * Whether the search was made and kept no walk to the cell. When it found no walk to an end, that shows of a
+     * cell no farther from the target than the ends may be that no walk within the budget gets to it at all: a walk
+     * to it could not have been left out for ending too late, since from there it need spend nothing more, so had
+     * there been one it would have been kept.
      */
-    boolean rulesOut(int cell) {
-        return ends != null && spent[cell] == 0 && ahead(cell) == 0;
+    boolean keptNone(int cell) {
+        return ends != null && (spent == null || spent[cell] == 0);
     }
 
     /** The index of the end the best walk leads to. */
