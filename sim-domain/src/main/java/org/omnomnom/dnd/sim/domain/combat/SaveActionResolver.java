@@ -125,9 +125,9 @@ final class SaveActionResolver {
         Set<String> rolledFor = new HashSet<>();
         for (SaveAction action : listed(self.spec())) {
             boolean spent = !uses.isAvailable(action);
-            if (action.usage() instanceof SaveAction.Usage.Recharge recharge && spent && rolledFor.add(action.name())) {
+            if (action.usage() instanceof SaveAction.Usage.Recharge(int min) && spent && rolledFor.add(action.name())) {
                 int d6 = Dice.rollDie(ctx.rng().stream(self.id() + ":recharge:" + action.name()), RECHARGE_DIE);
-                boolean recharged = d6 >= recharge.min();
+                boolean recharged = d6 >= min;
                 if (recharged) {
                     uses.recharge(action);
                 }

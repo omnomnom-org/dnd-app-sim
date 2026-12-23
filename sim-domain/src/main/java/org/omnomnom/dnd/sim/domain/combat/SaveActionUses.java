@@ -27,7 +27,7 @@ final class SaveActionUses {
         return switch (action.usage()) {
             case SaveAction.Usage.AtWill atWill -> true;
             case SaveAction.Usage.Recharge recharge -> used == 0;
-            case SaveAction.Usage.PerDay perDay -> used < perDay.uses();
+            case SaveAction.Usage.PerDay(int uses) -> used < uses;
         };
     }
 

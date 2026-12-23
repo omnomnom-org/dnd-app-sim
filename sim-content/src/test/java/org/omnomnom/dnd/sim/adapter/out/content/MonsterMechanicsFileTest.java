@@ -611,8 +611,9 @@ class MonsterMechanicsFileTest {
     void refusesAFileThatNamesARowTwice() {
         String twice = "{'monsters':{'m':{'saves':{'A':{'section':'action','shape':'cone','sizeFt':30,'onSuccess':'half'},"
                 + "'A':{'section':'action','shape':'line','sizeFt':60,'widthFt':5,'onSuccess':'none'}}}}}";
-        assertThatThrownBy(() -> MonsterMechanicsFile.read(
-                        new java.io.ByteArrayInputStream(twice.replace('\'', '"').getBytes(StandardCharsets.UTF_8))))
+        java.io.InputStream twiceAsBytes =
+                new java.io.ByteArrayInputStream(twice.replace('\'', '"').getBytes(StandardCharsets.UTF_8));
+        assertThatThrownBy(() -> MonsterMechanicsFile.read(twiceAsBytes))
                 .isInstanceOf(RuntimeException.class).hasMessageContaining("Duplicate");
         String once = "{'monsters':{'m':{'saves':{'A':{'section':'action','shape':'cone','sizeFt':30,'onSuccess':'half'}}}}}";
         assertThat(MonsterMechanicsFile.read(new java.io.ByteArrayInputStream(once.replace('\'', '"').getBytes(StandardCharsets.UTF_8)))

@@ -534,11 +534,12 @@ class LegendarySaveActionTest {
         SaveAction burst = burst(8);
         LegendaryOption option = LegendaryOption.of(burst, true);
         assertThat(option).isEqualTo(new LegendaryOption(BURST, List.of(), 0, false, burst, true));
-        assertThat(POUNCE).isEqualTo(new LegendaryOption("Pounce", List.of(CLAW), 20, true, null, false));
+        assertThat(new LegendaryOption("Pounce", List.of(CLAW), 20, true, null, false)).isEqualTo(POUNCE);
 
         assertThatThrownBy(() -> new LegendaryOption("Nothing", List.of(), 0, false))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new LegendaryOption("Both", List.of(CLAW), 0, false, burst, false))
+        List<AttackProfile> claw = List.of(CLAW);
+        assertThatThrownBy(() -> new LegendaryOption("Both", claw, 0, false, burst, false))
                 .isInstanceOf(IllegalArgumentException.class);
         // A save action is used from where the boss stands.
         assertThatThrownBy(() -> new LegendaryOption(BURST, List.of(), 20, true, burst, false))

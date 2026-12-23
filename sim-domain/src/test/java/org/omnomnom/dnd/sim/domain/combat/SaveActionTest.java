@@ -270,7 +270,8 @@ class SaveActionTest {
                 () -> new Usage.Recharge(1),
                 () -> new Usage.Recharge(7),
                 () -> new Usage.PerDay(0));
-        assertThat(malformed).allSatisfy(made -> assertThatThrownBy(made).isInstanceOf(IllegalArgumentException.class));
+        assertThat(malformed).isNotEmpty()
+                .allSatisfy(made -> assertThatThrownBy(made).isInstanceOf(IllegalArgumentException.class));
 
         assertThat(against(FIRE_BREATH, 1).dc()).isEqualTo(1);
         assertThat(new Usage.Recharge(2).min()).isEqualTo(2);
@@ -766,8 +767,8 @@ class SaveActionTest {
             seen.add(api.resources().action());
         }, dragon(breath), hero);
         assertThat(seen).hasSize(11).endsWith(true).startsWith(List.of("h0"), List.of(breath));
-        assertThat(log.events()).allMatch(e -> e instanceof CombatEvent.Initiative || e instanceof CombatEvent.Round
-                || e instanceof CombatEvent.Turn);
+        assertThat(log.events()).isNotEmpty().allMatch(
+                e -> e instanceof CombatEvent.Initiative || e instanceof CombatEvent.Round || e instanceof CombatEvent.Turn);
         assertThat(hero.hp()).isEqualTo(HERO_HP);
 
         // In a fight where it is then used, the damage is still the first roll of its stream.
@@ -960,8 +961,7 @@ class SaveActionTest {
         long back = rolls.stream().filter(CombatEvent.Recharge::recharged).count();
 
         // The dragon breathes the moment it can, so the breath is spent at the start of every turn but the first.
-        assertThat(rolls).hasSize(rounds - 1);
-        assertThat(rolls).allMatch(r -> r.recharged() == r.d6() >= RECHARGE_MIN);
+        assertThat(rolls).hasSize(rounds - 1).allMatch(r -> r.recharged() == r.d6() >= RECHARGE_MIN);
         assertThat(uses(log)).hasSize((int) back + 1);
         // "Recharge 5-6" comes back on 2 faces of 6. Over 2,999 rolls the share has a standard deviation of
         // sqrt(1/3 * 2/3 / 2999) = 0.0086, so 0.04 is more than four of them, while a threshold off by one gives

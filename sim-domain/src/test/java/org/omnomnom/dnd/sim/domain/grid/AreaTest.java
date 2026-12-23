@@ -244,7 +244,7 @@ class AreaTest {
     void anEvenWidthLineCountsTheSameSideWhicheverWayItPoints() {
         // An aim whose length is a whole number of cells (5 or 13 here) has cell centres exactly one cell from its
         // axis. Each row names the one where cross is +5 or +13, which a 10 ft line counts, and the one where it is -5
-        // or -13, which it does not: for (4, 3) and (1, 2) cross is 4*2 - 3*1 = 5, for (4, 3) and (3, 1) it is 4*1 - 3*3.
+        // or -13, which it does not: with the aim (4, 3), cross is 4*2 - 3*1 = 5 at (1, 2) and 4*1 - 3*3 = -5 at (3, 1).
         record Edge(Cell aim, Cell counted, Cell notCounted) {}
         List<Edge> edges = List.of(
                 new Edge(Cell.of(3, 4), Cell.of(1, 3), Cell.of(2, 1)),
