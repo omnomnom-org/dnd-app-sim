@@ -8,10 +8,12 @@ import java.util.Arrays;
  * from the goals and nearest first, and stops at the first of the wanted cells it meets, so it never looks farther
  * from the goals than the nearest of them lies.
  *
- * <p>The patch may be a window cut from a larger grid. The search then says whether it came to stand beside ground
- * the window cut off ({@link Patch#beyond}). If it did not, no walk that leaves the window can be shorter than what
- * it found, and its answer is the answer for the whole grid; if it did, a walk round the outside might be, and the
- * caller must ask again with a larger window.
+ * <p>The patch may be a window cut from a larger grid. The search then says whether, before it met the wanted cells,
+ * it came to stand beside ground the window cut off ({@link Patch#beyond}). A walk that leaves the window and comes
+ * back comes back through such a place, and costs more than the walk still to do from there. So if the search stood
+ * beside no such ground while it was nearer the goals than the cells it found, no walk round the outside is as short
+ * as what it found, and its answer is the answer for the whole grid; if it did, one might be, and the caller must ask
+ * again with a larger window.
  */
 final class Togo {
 
@@ -25,8 +27,8 @@ final class Togo {
      *
      * @param nearest the wanted cells with the least movement still to spend, in no particular order; empty when no
      *     walk across the patch leads from any wanted cell to a goal
-     * @param fenced whether the search stood beside ground the patch cut off, so that its answer may not hold for
-     *     the grid as a whole
+     * @param fenced whether the search, before it found these, stood beside ground the patch cut off, so that its
+     *     answer may not hold for the grid as a whole
      */
     record Found(int[] nearest, boolean fenced) {}
 
@@ -72,11 +74,11 @@ final class Togo {
             int[] cells = met[amount % RING];
             int settled = settle(cells, amount);
             int[] found = wantedAmong(cells, settled);
-            for (int i = 0; i < settled; i++) {
-                spread(cells[i], amount);
-            }
             if (found.length > 0) {
                 return found;
+            }
+            for (int i = 0; i < settled; i++) {
+                spread(cells[i], amount);
             }
             amount++;
         }
