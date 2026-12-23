@@ -2,6 +2,7 @@ package org.omnomnom.dnd.sim.domain.combat;
 
 import java.util.EnumMap;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -27,7 +28,9 @@ import org.omnomnom.dnd.sim.domain.grid.Cell;
  *     which case effects limited to a creature type are not held back
  * @param conditionImmunities conditions this creature can never have
  * @param routines the ways it may spend its Attack action (a monster's Multiattack); empty to repeat the best weapon
- * @param legendaryOptions what it may do with a legendary action; empty to use its strongest weapon in place
+ * @param legendaryOptions what it may do with a legendary action; empty to use its strongest weapon in place. Save
+ *     actions among them that share a name, with each other or with one of {@code saveActions}, share their uses, and
+ *     so must have the same usage limit
  * @param saveActions the actions and bonus actions that force saving throws for damage (a breath weapon), each under
  *     a name of its own; those that cost a legendary action belong to a {@link LegendaryOption}
  */
@@ -73,6 +76,24 @@ public record CombatantSpec(
         }
         if (saveActions.stream().map(SaveAction::name).distinct().count() < saveActions.size()) {
             throw new IllegalArgumentException("two save actions of one creature cannot have the same name");
+        }
+        requireOneLimitForEachName(saveActions, legendaryOptions);
+    }
+
+    /**
+     * Save actions of one name are one action as far as their uses go, whether the creature's own or a legendary
+     * option's, so they cannot be limited differently.
+     */
+    private static void requireOneLimitForEachName(List<SaveAction> own, List<LegendaryOption> options) {
+        Map<String, SaveAction.Usage> limits = new HashMap<>();
+        own.forEach(action -> limits.put(action.name(), action.usage()));
+        for (LegendaryOption option : options) {
+            SaveAction action = option.saveAction();
+            SaveAction.Usage known = action == null ? null : limits.putIfAbsent(action.name(), action.usage());
+            if (known != null && !known.equals(action.usage())) {
+                throw new IllegalArgumentException(
+                        "save actions of one name on one creature must have the same usage limit: " + action.name());
+            }
         }
     }
 
