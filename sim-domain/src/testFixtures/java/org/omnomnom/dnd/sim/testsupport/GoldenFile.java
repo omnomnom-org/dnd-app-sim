@@ -18,8 +18,9 @@ import tools.jackson.databind.node.ObjectNode;
  * inputs and compares the result with the committed file, so any change in behaviour fails a test. The recorder of
  * each module ({@code ./gradlew recordGoldenFiles}) builds the documents with the code the tests use and writes them.
  *
- * <p>Nothing is compared loosely: text, booleans and whole numbers must be equal, and so must fractions, bit for bit.
- * The engine computes them with operations that give the same result on every machine.
+ * <p>Nothing is compared with a tolerance: text, booleans and numbers must be equal. Two numbers are equal as
+ * numbers, so 0.0 equals -0.0 and a whole number is the same written with or without a fraction. The engine computes
+ * fractions with operations that give the same result on every machine.
  */
 public final class GoldenFile {
 

@@ -440,7 +440,9 @@ test harness.
   `LegendaryActionsTest`, `LegendarySaveActionTest`, `SaveActionTest`, `AreaTest`, `CreatureTypeAndImmunityTest`,
   `StatusEffectsImmunityTest`, `RegenerationTest`: the behaviour in the compiler, the policy and the engine.
 - The golden tests ([porting.md](porting.md#what-pins-the-engine)) hold every compiled template to a recorded hash of
-  everything it holds, and 220 fights between content-built heroes and compiled monsters to a recorded hash each.
+  every field except the parameters of its traits (of Regeneration only the id is hashed; its amount and what stops
+  it are held by `RegenerationTest` and the fights), and 220 fights between content-built heroes and compiled
+  monsters to a recorded hash each.
 - `OpenApiConformanceTest` drives fights through the service that between them log all 20 event kinds, `ability`
   with each of its three costs and `recharge` among them, and checks every event against the contract.
 

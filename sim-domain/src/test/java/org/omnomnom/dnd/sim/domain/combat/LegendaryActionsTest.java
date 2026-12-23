@@ -105,6 +105,10 @@ class LegendaryActionsTest {
         assertThat(withoutOptions.legendaryActions(0).build().legendaryActions()).isZero();
     }
 
+    /**
+     * Reachable only while two creatures can share a cell, which is a known defect of movement. When that is fixed
+     * this test goes, and the golden fights in which it happens ({@code sweep-123} for one) are recorded again.
+     */
     @Test
     void aBossDoesNotStrikeInMeleeAnOpponentStandingOnItsOwnCell() {
         Combatant b = boss(3);
