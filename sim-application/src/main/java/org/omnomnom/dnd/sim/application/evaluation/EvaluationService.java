@@ -122,7 +122,7 @@ public final class EvaluationService {
         SimLimits.require(runs, limits.evalRunsPerScenario(), "runs", "runs per scenario");
         long seed = cmd.seed() != null ? cmd.seed() : Seeds.randomSeed();
         Genome genome = GenomeResolver.resolve(cmd.genome(), level.martial(), seed, "genome");
-        String description = Reports.describe(genome, cmd.level());
+        String description = Reports.describe(genome, level.martial());
         List<String> warnings = new ArrayList<>();
 
         if (cmd.context() == Context.PARTY) {

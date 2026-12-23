@@ -35,8 +35,9 @@ public final class Fillers {
         Combatant make(String id, Side side, Cell position);
     }
 
-    private static AbilityScores scores(int str, int dex, int con, int intel, int wis, int cha) {
-        return AbilityScores.of(str, dex, con, intel, wis, cha);
+    /** A filler's scores at a level: its standard array, then the background and increases every hero gets. */
+    private static AbilityScores scores(ClassInfo classInfo, int level, AbilityScores base) {
+        return AbilityProgression.at(base, classInfo.featLevels(), level);
     }
 
     /**
@@ -67,34 +68,41 @@ public final class Fillers {
         List<SpellcastingSpec.Slot> wizardSlots = source.spellSlots("wizard", level);
         List<SpellcastingSpec.Slot> bardSlots = source.spellSlots("bard", level);
 
+        AbilityScores tankScores = scores(fighter, level, AbilityScores.of(15, 13, 14, 10, 12, 8));
+        AbilityScores rangerScores = scores(ranger, level, AbilityScores.of(10, 15, 14, 8, 13, 12));
+        AbilityScores rogueScores = scores(rogue, level, AbilityScores.of(10, 15, 13, 12, 14, 8));
+        AbilityScores clericScores = scores(cleric, level, AbilityScores.of(13, 10, 14, 8, 15, 12));
+        AbilityScores wizardScores = scores(wizard, level, AbilityScores.of(8, 14, 14, 15, 12, 10));
+        AbilityScores bardScores = scores(bard, level, AbilityScores.of(8, 14, 13, 10, 12, 15));
+
         Map<Role, Filler> out = new EnumMap<>(Role.class);
         out.put(Role.TANK, filler(Role.TANK, (id, side, pos) -> CharacterCompiler.compile(
-                BuildSpec.builder("Fighter (Tank)", fighter, level, scores(15, 13, 14, 10, 12, 8), longsword)
+                BuildSpec.builder("Fighter (Tank)", fighter, level, tankScores, longsword)
                         .id(id).side(side).subclass("champion").armor(chainMail).shield(true)
                         .fightingStyle(FightingStyle.DEFENSE).position(pos).build())));
         out.put(Role.SUSTAINED_DPS, filler(Role.SUSTAINED_DPS, (id, side, pos) -> CharacterCompiler.compile(
-                BuildSpec.builder("Ranger (Sustained DPS)", ranger, level, scores(10, 15, 14, 8, 13, 12), longbow)
+                BuildSpec.builder("Ranger (Sustained DPS)", ranger, level, rangerScores, longbow)
                         .id(id).side(side).subclass("hunter").armor(studded).fightingStyle(FightingStyle.ARCHERY)
                         .progression(rangerProgression).position(pos).build())));
         out.put(Role.BURST, filler(Role.BURST, (id, side, pos) -> CharacterCompiler.compile(
-                BuildSpec.builder("Rogue (Burst)", rogue, level, scores(10, 15, 13, 12, 14, 8), rapier)
+                BuildSpec.builder("Rogue (Burst)", rogue, level, rogueScores, rapier)
                         .id(id).side(side).subclass("thief").armor(studded)
                         .progression(rogueProgression).position(pos).build())));
         out.put(Role.HEALER, filler(Role.HEALER, (id, side, pos) -> CasterCompiler.compile(
-                CasterBuildSpec.builder("Cleric (Healer)", cleric, level, scores(13, 10, 14, 8, 15, 12), mace, Ability.WIS)
+                CasterBuildSpec.builder("Cleric (Healer)", cleric, level, clericScores, mace, Ability.WIS)
                         .id(id).side(side).subclass("life-domain").armor(scaleMail).shield(true)
                         .cantrips(List.of(SpellCatalog.SACRED_FLAME))
                         .spells(List.of(SpellCatalog.CURE_WOUNDS, SpellCatalog.HEALING_WORD, SpellCatalog.GUIDING_BOLT))
                         .slots(clericSlots).position(pos).build())));
         out.put(Role.CONTROLLER, filler(Role.CONTROLLER, (id, side, pos) -> CasterCompiler.compile(
-                CasterBuildSpec.builder("Wizard (Controller)", wizard, level, scores(8, 14, 14, 15, 12, 10), dagger, Ability.INT)
+                CasterBuildSpec.builder("Wizard (Controller)", wizard, level, wizardScores, dagger, Ability.INT)
                         .id(id).side(side).subclass("evoker")
                         .cantrips(List.of(SpellCatalog.FIRE_BOLT))
                         .spells(List.of(SpellCatalog.HYPNOTIC_PATTERN, SpellCatalog.HOLD_PERSON, SpellCatalog.FIREBALL,
                                 SpellCatalog.SCORCHING_RAY))
                         .slots(wizardSlots).position(pos).build())));
         out.put(Role.BUFFER, filler(Role.BUFFER, (id, side, pos) -> CasterCompiler.compile(
-                CasterBuildSpec.builder("Bard (Buffer)", bard, level, scores(8, 14, 13, 10, 12, 15), rapier, Ability.CHA)
+                CasterBuildSpec.builder("Bard (Buffer)", bard, level, bardScores, rapier, Ability.CHA)
                         .id(id).side(side).armor(leather)
                         .spells(List.of(SpellCatalog.BLESS, SpellCatalog.HASTE))
                         .slots(bardSlots).position(pos).build())));

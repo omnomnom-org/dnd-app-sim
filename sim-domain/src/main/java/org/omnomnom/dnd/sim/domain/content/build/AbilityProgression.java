@@ -1,0 +1,101 @@
+package org.omnomnom.dnd.sim.domain.content.build;
+
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import org.omnomnom.dnd.sim.domain.core.Ability;
+import org.omnomnom.dnd.sim.domain.core.AbilityScores;
+
+/**
+ * How a hero's ability scores grow from the scores it was given at creation: a background, then an Ability Score
+ * Improvement at every level at which its class grants a feat. Which scores rise is a fixed function of the scores
+ * themselves, not a choice of the build: the hero always raises what it is best at. It becomes a choice when feats
+ * are modelled.
+ *
+ * <p>The rules, from the seed: the Ability Score Improvement feat reads "Increase one ability score of your choice by
+ * 2, or increase two ability scores of your choice by 1. This feat can't increase an ability score above 20." A
+ * background raises one score by 2 and another by 1.
+ */
+public final class AbilityProgression {
+
+    /** No feat or background raises a score above this. */
+    public static final int MAX_SCORE = 20;
+
+    private AbilityProgression() {}
+
+    /**
+     * The scores of a hero at a level.
+     *
+     * @param base the scores at creation, before the background
+     * @param featLevels the levels at which the hero's class grants a feat
+     */
+    public static AbilityScores at(AbilityScores base, List<Integer> featLevels, int level) {
+        Map<Ability, Integer> scores = toMap(base);
+        applyBackground(scores);
+        long feats = featLevels.stream().filter(l -> l <= level).count();
+        for (long i = 0; i < feats; i++) {
+            applyImprovement(scores);
+        }
+        return fromMap(scores);
+    }
+
+    /** A background fitted to the hero: +2 to its highest score and +1 to its second highest. */
+    private static void applyBackground(Map<Ability, Integer> scores) {
+        List<Ability> ranked = ranked(scores, Integer.MAX_VALUE);
+        raise(scores, ranked.get(0), 2);
+        raise(scores, ranked.get(1), 1);
+    }
+
+    /**
+     * One Ability Score Improvement: +2 to the highest score below 20, or, when that score is 19, +1 to it and +1 to
+     * the next highest below 20. A hero with every score at 20 gains nothing.
+     */
+    private static void applyImprovement(Map<Ability, Integer> scores) {
+        List<Ability> ranked = ranked(scores, MAX_SCORE - 1);
+        if (ranked.isEmpty()) {
+            return;
+        }
+        Ability best = ranked.get(0);
+        if (scores.get(best) <= MAX_SCORE - 2) {
+            raise(scores, best, 2);
+            return;
+        }
+        raise(scores, best, 1);
+        if (ranked.size() > 1) {
+            raise(scores, ranked.get(1), 1);
+        }
+    }
+
+    /**
+     * The abilities whose score is at most {@code ceiling}, highest score first. Equal scores keep the order in which a
+     * build assigns its scores: Strength, Dexterity, Constitution, Intelligence, Wisdom, Charisma.
+     */
+    private static List<Ability> ranked(Map<Ability, Integer> scores, int ceiling) {
+        List<Ability> out = new ArrayList<>();
+        for (Ability a : Ability.values()) {
+            if (scores.get(a) <= ceiling) {
+                out.add(a);
+            }
+        }
+        out.sort((a, b) -> Integer.compare(scores.get(b), scores.get(a))); // stable: ties keep the order above
+        return out;
+    }
+
+    private static void raise(Map<Ability, Integer> scores, Ability ability, int by) {
+        scores.put(ability, Math.min(MAX_SCORE, scores.get(ability) + by));
+    }
+
+    private static Map<Ability, Integer> toMap(AbilityScores scores) {
+        Map<Ability, Integer> out = new EnumMap<>(Ability.class);
+        for (Ability a : Ability.values()) {
+            out.put(a, scores.get(a));
+        }
+        return out;
+    }
+
+    private static AbilityScores fromMap(Map<Ability, Integer> s) {
+        return AbilityScores.of(s.get(Ability.STR), s.get(Ability.DEX), s.get(Ability.CON), s.get(Ability.INT), s.get(Ability.WIS),
+                s.get(Ability.CHA));
+    }
+}

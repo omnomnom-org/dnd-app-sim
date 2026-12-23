@@ -44,6 +44,9 @@ public final class SqliteContentSource implements ContentSource, AutoCloseable {
             "Reach", WeaponProperty.REACH,
             "Range", WeaponProperty.RANGE);
 
+    private static final String ASI_FEATURE = "Ability Score Improvement";
+    private static final String ASI_AGAIN = "You gain this feature again at";
+
     private final Connection conn;
 
     private SqliteContentSource(Connection conn) {
@@ -225,7 +228,61 @@ public final class SqliteContentSource implements ContentSource, AutoCloseable {
                 rs -> new Head(rs.getInt("classID"), rs.getInt("h")), slug);
         List<Ability> saves = query("SELECT abilityID FROM ClassSavingThrow WHERE classID = ?",
                 rs -> ContentIds.abilityById(rs.getInt("abilityID")), c.id());
-        return new ClassInfo(slug, c.hitDie(), saves);
+        return new ClassInfo(slug, c.hitDie(), saves, featLevels(c.id(), slug));
+    }
+
+    /**
+     * The levels at which a class grants a feat. The seed has one "Ability Score Improvement" row a class, at the
+     * first such level, whose text ends "You gain this feature again at Fighter levels 6, 8, 12, 14, and 16.", and one
+     * "Epic Boon" row. Text in any other form is refused rather than guessed at.
+     */
+    private List<Integer> featLevels(int classId, String slug) {
+        record Row(int level, String text) {}
+        String sql = "SELECT level l, featureDescription d FROM ClassFeature WHERE classID = ? AND subclassID IS NULL AND featureName = ?";
+        RowMapper<Row> mapper = rs -> new Row(rs.getInt("l"), rs.getString("d"));
+        List<Row> improvements = query(sql, mapper, classId, ASI_FEATURE);
+        List<Row> boons = query(sql, mapper, classId, "Epic Boon");
+        if (improvements.size() != 1 || boons.size() != 1) {
+            throw unreadable(slug, "expected one '" + ASI_FEATURE + "' row and one 'Epic Boon' row");
+        }
+        Row first = improvements.get(0);
+        int again = first.text().indexOf(ASI_AGAIN);
+        if (again < 0) {
+            throw unreadable(slug, "the '" + ASI_FEATURE + "' text does not say when the feature is gained again");
+        }
+        List<Integer> levels = new ArrayList<>();
+        levels.add(first.level());
+        levels.addAll(wholeNumbersIn(first.text().substring(again + ASI_AGAIN.length())));
+        levels.add(boons.get(0).level());
+        for (int i = 1; i < levels.size(); i++) {
+            if (levels.get(i) <= levels.get(i - 1) || levels.get(i) > 20) {
+                throw unreadable(slug, "feat levels out of order: " + levels);
+            }
+        }
+        return levels;
+    }
+
+    private static IllegalStateException unreadable(String slug, String problem) {
+        return new IllegalStateException("seed, class " + slug + ": " + problem);
+    }
+
+    /** Every run of digits in a text, as numbers, in order. */
+    private static List<Integer> wholeNumbersIn(String text) {
+        List<Integer> out = new ArrayList<>();
+        int i = 0;
+        while (i < text.length()) {
+            if (!Character.isDigit(text.charAt(i))) {
+                i++;
+                continue;
+            }
+            int end = i;
+            while (end < text.length() && Character.isDigit(text.charAt(end))) {
+                end++;
+            }
+            out.add(Integer.parseInt(text.substring(i, end)));
+            i = end;
+        }
+        return out;
     }
 
     /** One {@code ClassLevelValue} cell as text, or null. */

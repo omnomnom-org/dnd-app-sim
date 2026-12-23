@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Set;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
+import org.omnomnom.dnd.sim.domain.content.build.AbilityProgression;
 import org.omnomnom.dnd.sim.domain.content.build.BuildSpec;
 import org.omnomnom.dnd.sim.domain.content.build.CasterBuildSpec;
 import org.omnomnom.dnd.sim.domain.content.build.CasterCompiler;
@@ -35,13 +36,25 @@ public final class Genomes {
 
     private static final List<FightingStyle> FIGHTING_STYLES = List.of(FightingStyle.values());
 
-    /** The six ability scores under an assignment permutation (str, dex, con, int, wis, cha order). */
+    /**
+     * The six ability scores a build starts from under an assignment permutation (str, dex, con, int, wis, cha order):
+     * the standard array, before the background and the increases a hero gains with levels.
+     */
     public static AbilityScores abilitiesFrom(List<Integer> assignment) {
         int[] a = new int[6];
         for (int i = 0; i < 6; i++) {
             a[i] = STANDARD_ARRAY[assignment.get(i)];
         }
         return AbilityScores.of(a[0], a[1], a[2], a[3], a[4], a[5]);
+    }
+
+    /**
+     * The ability scores of the hero a genome compiles to at the catalog's level: the assigned standard array, raised
+     * by a background and by an Ability Score Improvement at each level its class grants a feat.
+     */
+    public static AbilityScores abilitiesAt(Genome g, MartialCatalog catalog) {
+        return AbilityProgression.at(
+                abilitiesFrom(g.abilityAssignment()), catalog.classByName(g.classSlug()).featLevels(), catalog.level());
     }
 
     private static <T> T pick(List<T> list, Rng rng) {
@@ -171,7 +184,7 @@ public final class Genomes {
 
     /** Compile a genome into a party-side combatant with the given id. */
     public static Combatant build(Genome g, MartialCatalog catalog, String id) {
-        AbilityScores abilities = abilitiesFrom(g.abilityAssignment());
+        AbilityScores abilities = abilitiesAt(g, catalog);
         int level = catalog.level();
         BuildClass c = g.classSlug();
         String name = c.code() + " hero";
