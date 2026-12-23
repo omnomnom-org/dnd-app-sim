@@ -22,7 +22,8 @@ import java.util.concurrent.atomic.AtomicLong;
  * that is the diagonal steps first, then the straight ones. Nothing depends on the order of the zones or of the marks.
  *
  * <p>Cost. Finding the walks ({@link #from}) looks no farther than the budget allows: it follows the budget and not
- * the size of the grid. {@link #routeTo} and {@link #arrive} look only at what was found. {@link #toward} and
+ * the size of the grid. {@link #within} answers for a smaller budget without searching again. {@link #routeTo} and
+ * {@link #arrive} look only at what was found. {@link #toward} and
  * {@link #towardWithoutExits} do the same when the creature can arrive; when it cannot, they search outward from the
  * target, and what that costs is said there.
  */
@@ -102,6 +103,25 @@ public final class Reachable {
     private static int mostCells(Grid grid, int budgetFt) {
         long useful = 2L * grid.width() * grid.height();
         return (int) Math.max(0, Math.min(budgetFt / grid.cellFt(), Math.min(useful, Integer.MAX_VALUE - 1)));
+    }
+
+    /**
+     * The answers for a smaller budget, from the walks already found: every answer of the result is the answer
+     * {@link #from} would give for the same passage, start and zones with {@code budgetFt}, and no search is made
+     * again. One search with the largest budget a turn can have (a Dash, say) so serves every smaller one.
+     *
+     * <p>This holds because a walk is kept or dropped on the strength of walks that spend less movement, never more:
+     * the walks found that spend no more than {@code budgetFt} are exactly the walks a search with that budget finds.
+     *
+     * @throws IllegalArgumentException when {@code budgetFt} holds more steps than the budget this answers for
+     */
+    public Reachable within(int budgetFt) {
+        int cells = mostCells(passage.grid(), budgetFt);
+        if (cells > limit) {
+            throw new IllegalArgumentException("walks were found for " + limit * (long) passage.grid().cellFt()
+                    + " ft of movement, which cannot answer for " + budgetFt + " ft");
+        }
+        return new Reachable(passage, start, patch, walks, cells, grounds, windowing);
     }
 
     /**
@@ -192,8 +212,9 @@ public final class Reachable {
     }
 
     /**
-     * How many steps the search weighed to find the walks. The contract allows eight for every cell of the grid and
-     * every cell's worth of budget; the tests hold the search to that, and to far less where no zone is about.
+     * How many steps the search weighed to find the walks, whatever smaller budget this answers for. The contract
+     * allows eight for every cell of the grid and every cell's worth of budget; the tests hold the search to that,
+     * and to far less where no zone is about.
      */
     long stepEvaluations() {
         return walks.stepEvaluations();
