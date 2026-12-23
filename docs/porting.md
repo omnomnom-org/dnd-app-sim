@@ -110,9 +110,9 @@ the reason new behaviour had to be switched on by data only the service's monste
 
 | Test | Inputs | Golden file | Compared |
 | --- | --- | --- | --- |
-| `EncounterGoldenTest` | `scenarios.json` | `golden/encounters.json` | 9 hand-written fights, event for event (895 events, all 18 kinds the TypeScript engine has), and every final state |
-| `SweepGoldenTest` | `sweep.json.gz` | `golden/sweep.json` | 360 generated fights (14,278 events): rounds, winner, number of events and a SHA-256 of each fight |
-| `BuildSweepGoldenTest` | `build-sweep.json.gz` | `golden/build-sweep.json` | 220 generated fights of content-built combatants (9,498 events, all 20 kinds), the same way |
+| `EncounterGoldenTest` | `scenarios.json` | `golden/encounters.json` | 9 hand-written fights, event for event (911 events, all 18 kinds the TypeScript engine has), and every final state |
+| `SweepGoldenTest` | `sweep.json.gz` | `golden/sweep.json` | 360 generated fights (14,537 events): rounds, winner, number of events and a SHA-256 of each fight |
+| `BuildSweepGoldenTest` | `build-sweep.json.gz` | `golden/build-sweep.json` | 220 generated fights of content-built combatants (9,593 events, all 20 kinds), the same way |
 | `EvaluatorGoldenTest` | `eval-input.json` | `golden/eval.json` | the solo and party evaluators for 24 caster heroes: every metric, interval and run count |
 | `OptimizerGoldenTest` | `opt-input.json` | `golden/opt.json` | 90 chains of genome operators, 192 builds through the solo evaluator, the NSGA-II sort and crowding cores on 6 sets of points, five NSGA-II runs with their reports, the adventuring day for 64 builds, the anchor |
 | `SqliteContentSourceTest` (the monster tests) | the seeds | `golden/monsters.json` in `sim-content` | all 341 compiled monster templates by SHA-256 of every field of a template except the parameters of its traits (of a trait the engine plays, only the id), three of them in full |
@@ -135,8 +135,8 @@ the reason new behaviour had to be switched on by data only the service's monste
   attack, sneak attack, divine smite, martial arts, stunning strike, Wild Shape, Dark One's Blessing, Hunter's Mark,
   aura, Colossus Slayer), the spell catalog, the six reference fillers and compiled SRD monsters, driven by the
   tactical AI. A changed AC, hit-point total, slot count or feature rider anywhere diverges a fight. The monsters
-  bring Multiattack routines, legendary options, save actions and Recharge rolls into these fights (219 `ability`,
-  98 `recharge` and 100 `legendary` events).
+  bring Multiattack routines, legendary options, save actions and Recharge rolls into these fights (221 `ability`,
+  100 `recharge` and 97 `legendary` events).
 - **Evaluators**: the heroes are 6 caster classes at levels 3, 5, 11 and 17, built from recipes, run through the real
   catalog, scenario library and reference parties.
 - **Optimizer**: 90 chained random, mutate, mutate and crossover steps, genome for genome (the same labelled
@@ -146,15 +146,20 @@ the reason new behaviour had to be switched on by data only the service's monste
   adventuring day for 64 builds; and the anchor.
 - **What the optimizer runs and days hold.** The first three runs (level 3 twice, level 11, one with a class
   restriction) and the days of 16 builds at levels 3 and 11 are the inputs the comparison with the TypeScript engine
-  used. Against the monsters the service plays they hold little: the two runs at level 3 each end with one build
-  repeated, the run at level 11 ends with three builds all of rank 0, and none of the 16 builds clears a day. Two runs
-  and 48 days were therefore added. The run at level 3 (seed 11) ends with 8 builds on ranks 0, 1 and 2; the run at
-  level 5 (seed 1) with 7 builds on ranks 0 and 1, five of them on the front, an order that both rescorings change,
-  and annotated day rates of 0 and 1/3. Of the 48 level-5 builds given a day, 30 never clear it, 15 clear it on one
-  to three days of four and 3 on all four. `OptimizerGoldenTest` checks that the recorded file still has runs with
-  several builds on more than one rank and days that are cleared and days that are not. **Which inputs give such
-  outcomes depends on the scenario library: when the library is re-tuned, choose the run specs and the day cases
-  again** (`runSpecs` and the day cases in `tools/reference/gen-opt.mts`, and `opt-input.json`). What a report entry
+  used. Against the monsters the service plays they hold little: the two runs at level 3 end with two builds and with
+  one, the run at level 11 ends with three builds all of rank 0, and none of the 16 builds clears a day. Two runs
+  and 48 days were therefore added. The run at level 3 (seed 16) ends with 4 builds on ranks 0 and 1, two of them on
+  the front, in an order that both rescorings change; the run at level 5 (seed 6, four generations) with 10 builds on
+  ranks 0 and 1, seven of them on the front, an order that both rescorings change, and annotated day rates of 0, 2/3
+  and 1. Of the 48 level-5 builds given a day, 33 never clear it, 13 clear it on one to three days of four and 2 on
+  all four. `OptimizerGoldenTest` checks that the recorded file still has runs with several builds on more than one
+  rank and days that are cleared and days that are not. **Which inputs give such outcomes depends on the scenario
+  library and on how the engine plays a fight: when either changes, choose the run specs and the day cases again**
+  (`runSpecs` and the day cases in `tools/reference/gen-opt.mts`, and `opt-input.json`). The two added runs were
+  chosen again when creatures began to walk cell by cell and to keep to one cell each (they were seed 11 at level 3,
+  and seed 1 with six generations at level 5): the old ones then ended with every build on the front. A run spec is
+  plain data that the script copies into `opt-input.json`, so the two were changed in both by hand, without
+  the TypeScript checkout the script otherwise needs. What a report entry
   carries and how much a short rest heals also have unit tests that depend on no fight (`ReportsTest` on a
   population made by hand, `CampaignTest`).
 - **Seed tables**: what the content source reads from the seed, which is the source of truth for content. A synced
@@ -214,7 +219,9 @@ $RUN tools/reference/gen-opt.mts           # opt-input.json: inputs drawn with t
 `--experimental-transform-types` (not just strip) is needed because the class-feature sources use TypeScript
 parameter properties. `register-ts.mjs` is a tiny resolve hook: the upstream sources use extensionless imports
 (bundler-style), which Node's ESM loader cannot follow on its own. `gen-scenarios.py` is deterministic (fixed seed,
-timestamp-free gzip) and needs no TypeScript; a different Python minor version may draw different `random`
+timestamp-free gzip) and needs no TypeScript. It gives every creature a cell of its own that is not a wall, since the
+engine refuses a fight that starts otherwise: a creature drawn onto a wall or a taken cell is shifted to the free
+cell beside it without drawing a random number (11 fights of the sweep); a different Python minor version may draw different `random`
 sequences, in which case the inputs change. An input that changes is a reason to record the golden files again, and
 is explained in the pull request like any other re-recording.
 

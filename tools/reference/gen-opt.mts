@@ -61,14 +61,19 @@ for (let c = 0; c < 6; c++) {
 
 // ---- input: the NSGA-II runs ------------------------------------------------------------------------------------
 // The first three are the runs the comparison with the TypeScript engine used. With the monsters the Java service
-// plays, the two at level 3 end with a single build and no run ends with a rank but 0, so the last two were added:
-// they end with several builds on more than one rank. Choose such runs again when the scenario library is re-tuned.
+// plays, the two at level 3 end with one or two builds and no run ends with a rank but 0, so the last two were added:
+// they end with several builds on more than one rank. Choose such runs again when the scenario library is re-tuned
+// or the engine plays fights differently. They were chosen again when creatures began to walk cell by cell and to
+// keep to one cell each: at level 3 the first seed from the old one upward that still gives such a run (16, was 11);
+// at level 5 four generations in place of six, because after six every build of a run stood on the front for every
+// seed from 1 to 20, and the first seed whose run also has an order both rescorings change and builds that clear a
+// day (6, was 1).
 const runSpecs = [
   { level: 3, seed: 42, populationSize: 12, generations: 4, evalRuns: 2, classes: null as string[] | null },
   { level: 3, seed: 7, populationSize: 10, generations: 3, evalRuns: 2, classes: ['fighter', 'barbarian', 'wizard', 'cleric'] },
   { level: 11, seed: 99, populationSize: 8, generations: 2, evalRuns: 2, classes: null },
-  { level: 3, seed: 11, populationSize: 16, generations: 6, evalRuns: 2, classes: null },
-  { level: 5, seed: 1, populationSize: 16, generations: 6, evalRuns: 8, classes: null },
+  { level: 3, seed: 16, populationSize: 16, generations: 6, evalRuns: 2, classes: null },
+  { level: 5, seed: 6, populationSize: 16, generations: 4, evalRuns: 8, classes: null },
 ];
 const runs = runSpecs.map((spec) => ({
   spec,
