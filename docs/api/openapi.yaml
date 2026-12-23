@@ -681,7 +681,7 @@ components:
         genome:
           $ref: '#/components/schemas/Genome'
           description: Effective (repaired) genome, for build members.
-        avgDamageDealt: { type: number, description: 'Attacks, opportunity attacks, spells and legendary actions.' }
+        avgDamageDealt: { type: number, description: 'Attacks, opportunity attacks, spells, legendary actions and abilities that force a saving throw.' }
         avgHealingDone: { type: number }
         avgBuffAssists: { type: number }
         avgActionsDenied: { type: number }
@@ -721,8 +721,9 @@ components:
     # ---- combat events ----------------------------------------------------
     CombatEvent:
       description: |
-        One logged combat event. `kind` discriminates. Field names and meanings match
-        the TypeScript `CombatEvent` union in `sim/src/combat/encounter.ts`.
+        One logged combat event. `kind` discriminates. There are 20 kinds. For 18 of them the
+        field names and meanings match the TypeScript `CombatEvent` union in
+        `sim/src/combat/encounter.ts`; `ability` and `recharge` are this service's own.
       oneOf:
         - $ref: '#/components/schemas/InitiativeEvent'
         - $ref: '#/components/schemas/RoundEvent'
@@ -741,6 +742,8 @@ components:
         - $ref: '#/components/schemas/LegendaryEvent'
         - $ref: '#/components/schemas/BuffAppliedEvent'
         - $ref: '#/components/schemas/BuffBoostEvent'
+        - $ref: '#/components/schemas/AbilityEvent'
+        - $ref: '#/components/schemas/RechargeEvent'
         - $ref: '#/components/schemas/EndEvent'
       discriminator:
         propertyName: kind
@@ -762,6 +765,8 @@ components:
           legendary: '#/components/schemas/LegendaryEvent'
           buffApplied: '#/components/schemas/BuffAppliedEvent'
           buffBoost: '#/components/schemas/BuffBoostEvent'
+          ability: '#/components/schemas/AbilityEvent'
+          recharge: '#/components/schemas/RechargeEvent'
           end: '#/components/schemas/EndEvent'
     InitiativeEvent:
       type: object
@@ -906,6 +911,29 @@ components:
         buff: { type: string }
         beneficiary: { type: string }
         amount: { type: integer }
+    AbilityEvent:
+      type: object
+      description: |
+        A creature used an action that forces saving throws for damage (a breath weapon). Logged
+        after everything the damage caused (`down`, `death`, `concentrationBroken`).
+      required: [kind, source, ability, cost, targets, damage]
+      properties:
+        kind: { const: ability }
+        source: { type: string }
+        ability: { type: string, description: "The action's name in the stat block." }
+        cost: { type: string, enum: [action, bonus-action, legendary], description: What the creature paid to use it. }
+        targets: { type: integer, minimum: 1, description: How many creatures had to save. }
+        damage: { type: integer, minimum: 0, description: The damage dealt to all of them together. }
+    RechargeEvent:
+      type: object
+      description: A creature rolled at the start of its turn to get a spent Recharge action back.
+      required: [kind, id, ability, d6, recharged]
+      properties:
+        kind: { const: recharge }
+        id: { type: string }
+        ability: { type: string, description: "The action's name in the stat block." }
+        d6: { type: integer, minimum: 1, maximum: 6 }
+        recharged: { type: boolean, description: 'Whether the roll was high enough, so the action can be used again.' }
     EndEvent:
       type: object
       required: [kind, round, winner]

@@ -29,7 +29,8 @@ public record EncounterResult(
      * Per-combatant means over all runs, attributed from the event log.
      *
      * @param genome the effective (repaired) genome for build members, else null
-     * @param avgDamageDealt attacks, opportunity attacks, spells and legendary actions
+     * @param avgDamageDealt attacks, opportunity attacks, spells, legendary actions and abilities that force a saving
+     *     throw
      * @param avgHpFracRetained 0 when downed
      * @param survivalRate fraction of runs the combatant was not dead
      */

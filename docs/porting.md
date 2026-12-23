@@ -106,7 +106,7 @@ together.
   casters with control, buffs, healing and aura; a legendary boss with death saves and Lay on Hands; terrain with
   opportunity attacks, Hunter's Mark and Quickened Spell; concentration under heavy hits). Four put the **real
   tactical AI** in charge of every combatant on both sides. The Java log must match the TypeScript log **event for
-  event** (895 events, all 18 kinds); a mismatch prints the first differing event.
+  event** (895 events, all 18 kinds the TypeScript engine has); a mismatch prints the first differing event.
 - **Generated sweep** (`sweep.json.gz`, `SweepParityTest`): 360 small seeded fights with varied levels, spell
   loadouts, slot counts, wounds, positions, grid sizes and starting conditions, all AI-driven. The AI is a pure
   function of state, so hundreds of varied states probe its decision boundaries far better than a few set pieces.

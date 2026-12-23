@@ -10,6 +10,9 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import org.junit.jupiter.api.Test;
+import org.omnomnom.dnd.sim.application.encounter.EncounterResult;
+import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
+import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.testsupport.OpenApiSchema;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -97,7 +100,10 @@ class OpenApiConformanceTest {
 
     @Test
     void everyEventKindIsExercisedAndConforms() throws Exception {
-        // Casters, a healer and a legendary boss between them produce most of the 18 kinds; collect across a few fights.
+        // Casters, a healer and a legendary boss between them produce most of the 18 kinds a fight through the service
+        // can produce today; collect across a few fights. The other two of the 20 kinds, ability and recharge, come from
+        // save actions (breath weapons), which no monster of the service carries yet: see
+        // theSaveActionEventKindsConform below.
         // (The young dragon of the library scenario has no legendary actions in its stat block; the adult one does.)
         Set<String> seen = new TreeSet<>();
         String[] bodies = {
@@ -119,6 +125,44 @@ class OpenApiConformanceTest {
             r.get("log").get("events").forEach(e -> seen.add(e.get("kind").asString()));
         }
         assertThat(seen).contains("initiative", "round", "turn", "move", "attack", "spell", "down", "end", "legendary");
+    }
+
+    /**
+     * The {@code ability} and {@code recharge} kinds are logged when a creature uses a save action (a breath weapon). The
+     * engine can do that, but the monsters the service compiles do not carry save actions yet, so no request can put
+     * these two kinds in a response and {@link #everyEventKindIsExercisedAndConforms} cannot see them. Until it can,
+     * events built by hand are serialised here with the service's own mapper, as part of a log, and checked against the
+     * contract. Once compiled monsters carry save actions, produce both kinds in a real fight in that test and drop this
+     * one.
+     */
+    @Test
+    void theSaveActionEventKindsConform() throws Exception {
+        CombatEvent used = new CombatEvent.AbilityUse("dragon", "Fire Breath", "action", 2, 31);
+        CombatEvent bonus = new CombatEvent.AbilityUse("dragon", "Snort", "bonus-action", 1, 0);
+        CombatEvent legendary = new CombatEvent.AbilityUse("dragon", "Freezing Burst", "legendary", 3, 21);
+        CombatEvent rolled = new CombatEvent.Recharge("dragon", "Fire Breath", 5, true);
+        CombatEvent missed = new CombatEvent.Recharge("dragon", "Fire Breath", 1, false);
+        JsonNode log = mapper.readTree(mapper.writeValueAsString(
+                new EncounterResult.CombatLog(0, 3, Side.ENEMY, List.of(used, bonus, legendary, rolled, missed))));
+        conforms(log, "CombatLog");
+
+        JsonNode events = log.get("events");
+        assertThat(events.get(0)).isEqualTo(mapper.readTree(
+                "{\"kind\":\"ability\",\"source\":\"dragon\",\"ability\":\"Fire Breath\",\"cost\":\"action\",\"targets\":2,\"damage\":31}"));
+        assertThat(events.get(3)).isEqualTo(mapper.readTree(
+                "{\"kind\":\"recharge\",\"id\":\"dragon\",\"ability\":\"Fire Breath\",\"d6\":5,\"recharged\":true}"));
+
+        // The schemas are not so loose that anything passes: a cost the engine never logs, a die face a d6 does not
+        // have, a missing property.
+        assertThat(OpenApiSchema.violations(mapper.readTree(
+                "{\"kind\":\"ability\",\"source\":\"d\",\"ability\":\"b\",\"cost\":\"reaction\",\"targets\":1,\"damage\":3}"), "CombatEvent"))
+                .anyMatch(e -> e.contains("reaction"));
+        assertThat(OpenApiSchema.violations(mapper.readTree(
+                "{\"kind\":\"recharge\",\"id\":\"d\",\"ability\":\"b\",\"d6\":7,\"recharged\":true}"), "CombatEvent"))
+                .anyMatch(e -> e.contains("above 6"));
+        assertThat(OpenApiSchema.violations(mapper.readTree(
+                "{\"kind\":\"recharge\",\"id\":\"d\",\"ability\":\"b\",\"d6\":3}"), "CombatEvent"))
+                .anyMatch(e -> e.contains("missing required property recharged"));
     }
 
     @Test
