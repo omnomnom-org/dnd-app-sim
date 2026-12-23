@@ -20,7 +20,11 @@ import org.omnomnom.dnd.sim.application.error.NotFoundException;
 import org.omnomnom.dnd.sim.application.error.UnprocessableException;
 import org.omnomnom.dnd.sim.application.execution.SimulationExecutor;
 import org.omnomnom.dnd.sim.domain.opt.genome.BuildClass;
+import org.omnomnom.dnd.sim.domain.core.RulesVersion;
+import org.omnomnom.dnd.sim.domain.opt.report.Engine;
 import org.omnomnom.dnd.sim.domain.opt.report.Reports;
+import org.omnomnom.dnd.sim.domain.scenario.LibraryVersion;
+import org.omnomnom.dnd.sim.testsupport.TestReports;
 import org.omnomnom.dnd.sim.testsupport.InMemoryReportStore;
 
 class JobServiceTest {
@@ -245,9 +249,24 @@ class JobServiceTest {
         assertThat(done.reportId()).isEqualTo(reportId);
         assertThat(done.progress()).isEqualTo(new JobView.Progress("campaign", 1, 1));
         Reports.Report report = store.find(reportId).orElseThrow().report();
+        assertThat(report.engine()).isEqualTo(Engine.current());
         assertThat(report.leaderboard()).allSatisfy(e -> assertThat(e.campaignDayWinRate()).isBetween(0.0, 1.0));
         assertThat(report.paretoFront()).allSatisfy(e -> assertThat(e.campaignDayWinRate()).isBetween(0.0, 1.0));
         assertThat(store.size()).isEqualTo(1); // overwritten, not duplicated
+    }
+
+    @Test
+    void aReportMadeByAnotherEngineIsNotAnnotated() {
+        store.save(TestReports.reportWithoutEngine("0000aaaa", 0.5));
+        store.save(TestReports.report("0000bbbb", 0.5, new Engine(Engine.NAME, RulesVersion.CURRENT + 1, LibraryVersion.CURRENT)));
+        store.save(TestReports.report("0000cccc", 0.5, new Engine(Engine.NAME, RulesVersion.CURRENT, LibraryVersion.CURRENT + 1)));
+        for (String id : List.of("0000aaaa", "0000bbbb", "0000cccc")) {
+            assertThatThrownBy(() -> jobs.startReportCampaign(id, 1, 1L))
+                    .isInstanceOfSatisfying(ConflictException.class, e -> assertThat(e.code()).isEqualTo("report-outdated"));
+        }
+        // Nothing was started and nothing was written: the three reports are as they were stored.
+        assertThat(store.find("0000aaaa").orElseThrow().report().engine()).isNull();
+        assertThat(store.find("0000bbbb").orElseThrow().report().leaderboard().get(0).campaignDayWinRate()).isNull();
     }
 
     @Test

@@ -8,6 +8,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.omnomnom.dnd.sim.adapter.out.content.SqliteContentSource;
 import org.omnomnom.dnd.sim.testsupport.GoldenFile;
+import org.omnomnom.dnd.sim.testsupport.GoldenStamp;
 import tools.jackson.databind.JsonNode;
 
 /**
@@ -41,9 +42,9 @@ class OptimizerGoldenTest {
     }
 
     @Test
-    void theGoldenFileHoldsTheSixPartsAndNothingElse() {
+    void theGoldenFileHoldsItsStampTheSixPartsAndNothingElse() {
         assertThat(recorded.propertyNames()).containsExactly(
-                OptimizerGoldens.OPERATORS, OptimizerGoldens.BUILDS, OptimizerGoldens.SORT_CASES, OptimizerGoldens.RUNS,
+                GoldenStamp.MEMBER, OptimizerGoldens.OPERATORS, OptimizerGoldens.BUILDS, OptimizerGoldens.SORT_CASES, OptimizerGoldens.RUNS,
                 OptimizerGoldens.CAMPAIGN_CASES, OptimizerGoldens.ANCHORS);
     }
 

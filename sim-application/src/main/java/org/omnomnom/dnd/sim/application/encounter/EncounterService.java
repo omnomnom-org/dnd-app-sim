@@ -27,6 +27,7 @@ import org.omnomnom.dnd.sim.domain.grid.Grid;
 import org.omnomnom.dnd.sim.domain.opt.evaluation.Stats;
 import org.omnomnom.dnd.sim.domain.opt.genome.Genome;
 import org.omnomnom.dnd.sim.domain.opt.genome.Genomes;
+import org.omnomnom.dnd.sim.domain.opt.report.Engine;
 import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
 import org.omnomnom.dnd.sim.domain.rng.Seeds;
 import org.omnomnom.dnd.sim.domain.scenario.MapLayout;
@@ -302,7 +303,7 @@ public final class EncounterService {
         int runs = cmd.runs();
         List<EncounterResult.MemberStats> members = accs.values().stream().map(a -> a.averagedOver(runs)).toList();
         return new EncounterResult(seed, cmd.level(), arena.mapId(), runs, cmd.roundCap(), Stats.wilsonInterval(totals.wins, runs),
-                totals.rounds / runs, totals.roundsEffective / runs, members, log);
+                totals.rounds / runs, totals.roundsEffective / runs, members, log, Engine.current());
     }
 
     /** One accumulator per party member, then per enemy slot, in that order. */

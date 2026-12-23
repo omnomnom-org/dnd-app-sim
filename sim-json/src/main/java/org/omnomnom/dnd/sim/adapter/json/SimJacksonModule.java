@@ -64,6 +64,8 @@ public final class SimJacksonModule extends SimpleModule {
         setMixInAnnotation(Genome.class, GenomeMixin.class);
         setMixInAnnotation(JobView.class, OmitNulls.class);
         setMixInAnnotation(Reports.Entry.class, OmitNulls.class);
+        // A report stored before versions existed has no engine, and is served without one rather than with null.
+        setMixInAnnotation(Reports.Report.class, OmitNulls.class);
         setMixInAnnotation(ReportStore.Summary.class, OmitNulls.class);
         setMixInAnnotation(ContentService.EnemyView.class, OmitNulls.class);
         setMixInAnnotation(ContentService.ScenarioView.class, OmitNulls.class);

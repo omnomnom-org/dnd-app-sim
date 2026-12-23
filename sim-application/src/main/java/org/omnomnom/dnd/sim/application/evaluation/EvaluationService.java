@@ -19,6 +19,7 @@ import org.omnomnom.dnd.sim.domain.opt.evaluation.PartyEvaluator;
 import org.omnomnom.dnd.sim.domain.opt.evaluation.SoloEvaluator;
 import org.omnomnom.dnd.sim.domain.opt.genome.Genome;
 import org.omnomnom.dnd.sim.domain.opt.genome.Genomes;
+import org.omnomnom.dnd.sim.domain.opt.report.Engine;
 import org.omnomnom.dnd.sim.domain.opt.report.Reports;
 import org.omnomnom.dnd.sim.domain.opt.report.RolePresets;
 import org.omnomnom.dnd.sim.domain.rng.Seeds;
@@ -61,6 +62,7 @@ public final class EvaluationService {
      * @param objectives the named objective vector, higher is better
      * @param ci present for the solo context only
      * @param metrics what the objectives do not show: real rounds, and for a party how its other members ended
+     * @param engine the rules and libraries that played the fights
      */
     public record EvalOutcome(
             String description,
@@ -73,6 +75,7 @@ public final class EvaluationService {
             Map<String, Double> objectives,
             Confidence ci,
             Metrics metrics,
+            Engine engine,
             List<String> warnings) {}
 
     public record Confidence(Interval damage, Interval hpRetained) {}
@@ -92,7 +95,9 @@ public final class EvaluationService {
 
     public record CampaignCommand(int level, GenomeInput genome, int days, double shortRestHealFraction, Long seed) {}
 
-    public record CampaignOutcome(long seed, Genome genome, Interval dayWinRate, double avgEncountersCleared, int encountersPerDay, int days) {}
+    /** @param engine the rules and libraries that played the days */
+    public record CampaignOutcome(
+            long seed, Genome genome, Interval dayWinRate, double avgEncountersCleared, int encountersPerDay, int days, Engine engine) {}
 
     private final ContentCatalogs catalogs;
     private final SimulationExecutor executor;
@@ -145,7 +150,8 @@ public final class EvaluationService {
                     id -> Genomes.build(genome, level.martial(), id), level.partyHarness(), heroRoleFor(cmd.role()), PartyTemplate.ALL, runs));
             return new EvalOutcome(description, cmd.level(), Context.PARTY, seed, genome, r.runs(), r.winRateCi(),
                     named(Objectives.of(r)), null,
-                    new Metrics(r.avgRounds(), r.avgRoundsEffective(), null, r.avgAlliesAliveFrac(), r.avgAlliesStandingFrac()), warnings);
+                    new Metrics(r.avgRounds(), r.avgRoundsEffective(), null, r.avgAlliesAliveFrac(), r.avgAlliesStandingFrac()),
+                    Engine.current(), warnings);
         }
         if (cmd.role() != null && RolePresets.PARTY_ONLY.contains(cmd.role())) {
             warnings.add("role '" + cmd.role() + "' draws on control and support, which only carry signal in the party context");
@@ -153,7 +159,7 @@ public final class EvaluationService {
         EvalResult r = executor.call(() -> SoloEvaluator.evaluate(id -> Genomes.build(genome, level.martial(), id), level.martial().scenarios(), runs));
         return new EvalOutcome(description, cmd.level(), Context.SOLO, seed, genome, r.runs(), r.ci().winRate(), named(Objectives.of(r)),
                 new Confidence(r.ci().damage(), r.ci().hpRetained()),
-                new Metrics(r.avgRounds(), r.avgRoundsEffective(), r.avgHpFracOnWin(), null, null), warnings);
+                new Metrics(r.avgRounds(), r.avgRoundsEffective(), r.avgHpFracOnWin(), null, null), Engine.current(), warnings);
     }
 
     public CampaignOutcome campaign(CampaignCommand cmd) {
@@ -162,7 +168,7 @@ public final class EvaluationService {
         long seed = cmd.seed() != null ? cmd.seed() : Seeds.randomSeed();
         Genome genome = GenomeResolver.resolve(cmd.genome(), level.martial(), seed, "genome");
         Campaign.Result r = executor.call(() -> Campaign.evaluateAdventuringDay(genome, level.martial(), cmd.days(), cmd.shortRestHealFraction(), seed));
-        return new CampaignOutcome(seed, genome, r.dayWinRateCi(), r.avgEncountersCleared(), r.encountersPerDay(), r.days());
+        return new CampaignOutcome(seed, genome, r.dayWinRateCi(), r.avgEncountersCleared(), r.encountersPerDay(), r.days(), Engine.current());
     }
 
     static Map<String, Double> named(double[] objectives) {

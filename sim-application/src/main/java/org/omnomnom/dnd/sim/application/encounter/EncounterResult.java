@@ -4,6 +4,7 @@ import java.util.List;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.domain.opt.evaluation.Interval;
+import org.omnomnom.dnd.sim.domain.opt.report.Engine;
 import org.omnomnom.dnd.sim.domain.opt.genome.Genome;
 
 /**
@@ -12,6 +13,7 @@ import org.omnomnom.dnd.sim.domain.opt.genome.Genome;
  * @param avgRoundsEffective a loss counts as the round cap
  * @param members every combatant, party first then enemies
  * @param log one run's full event log, or null when not requested
+ * @param engine the rules and libraries that played the runs
  */
 public record EncounterResult(
         long seed,
@@ -23,7 +25,8 @@ public record EncounterResult(
         double avgRounds,
         double avgRoundsEffective,
         List<MemberStats> members,
-        CombatLog log) {
+        CombatLog log,
+        Engine engine) {
 
     /**
      * Per-combatant means over all runs, attributed from the event log.

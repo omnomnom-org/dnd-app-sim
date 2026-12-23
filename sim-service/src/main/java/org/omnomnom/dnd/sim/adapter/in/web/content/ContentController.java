@@ -6,6 +6,7 @@ import jakarta.validation.constraints.Min;
 import java.util.List;
 import org.omnomnom.dnd.sim.adapter.in.web.validation.ValidLevel;
 import org.omnomnom.dnd.sim.application.content.ContentService;
+import org.omnomnom.dnd.sim.domain.opt.report.Engine;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -20,6 +21,11 @@ class ContentController {
 
     ContentController(ContentService content) {
         this.content = content;
+    }
+
+    @GetMapping("/engine")
+    Engine engine() {
+        return content.engine();
     }
 
     @GetMapping("/classes")

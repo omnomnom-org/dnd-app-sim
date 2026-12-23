@@ -8,6 +8,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.omnomnom.dnd.sim.domain.core.RulesVersion;
+import org.omnomnom.dnd.sim.domain.scenario.LibraryVersion;
+import org.omnomnom.dnd.sim.testsupport.OpenApiSchema;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -28,6 +31,16 @@ class ContentApiTest {
 
     private JsonNode fetch(String url) throws Exception {
         return mapper.readTree(mvc.perform(get(url)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+    }
+
+    @Test
+    void theEngineNamesTheRulesAndTheLibrariesItPlays() throws Exception {
+        JsonNode engine = fetch("/api/v1/content/engine");
+        OpenApiSchema.assertConforms(engine, "Engine");
+        assertThat(engine.propertyNames()).containsExactly("name", "rulesVersion", "libraryVersion");
+        assertThat(engine.get("name").asString()).isEqualTo("dnd-app-sim");
+        assertThat(engine.get("rulesVersion").asInt()).isEqualTo(RulesVersion.CURRENT);
+        assertThat(engine.get("libraryVersion").asInt()).isEqualTo(LibraryVersion.CURRENT);
     }
 
     @Test

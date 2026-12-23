@@ -132,7 +132,11 @@ public final class Campaign {
         return annotate(report, catalog, days, shortRestHealFraction, null);
     }
 
-    /** As above, with a root seed for the days (null for upstream's seeding); see {@link #evaluateAdventuringDay}. */
+    /**
+     * As above, with a root seed for the days (null for upstream's seeding); see {@link #evaluateAdventuringDay}. The
+     * day rates are played by the running engine and written beside the report's stored numbers, so the caller has to
+     * make sure the report was made by the running engine: the report keeps the engine it has.
+     */
     public static Reports.Report annotate(Reports.Report report, MartialCatalog catalog, int days, double shortRestHealFraction, Long seed) {
         Map<String, Double> cache = new HashMap<>();
         UnaryOperator<List<Reports.Entry>> annotateAll = entries -> entries.stream()
@@ -144,6 +148,7 @@ public final class Campaign {
                 })
                 .toList();
         return new Reports.Report(report.version(), report.runKey(), report.config(), report.objectiveNames(),
-                report.objectiveBounds(), report.weights(), annotateAll.apply(report.paretoFront()), annotateAll.apply(report.leaderboard()));
+                report.objectiveBounds(), report.weights(), annotateAll.apply(report.paretoFront()), annotateAll.apply(report.leaderboard()),
+                report.engine());
     }
 }

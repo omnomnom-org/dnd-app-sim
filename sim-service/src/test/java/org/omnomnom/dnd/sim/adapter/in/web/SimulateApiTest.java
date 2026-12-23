@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import org.junit.jupiter.api.Test;
+import org.omnomnom.dnd.sim.domain.core.RulesVersion;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -53,6 +54,7 @@ class SimulateApiTest {
         assertThat(r.get("roundCap").asInt()).isEqualTo(50);
         assertThat(r.get("winRate").has("point")).isTrue();
         assertThat(r.get("winRate").has("halfWidth")).isFalse();
+        assertThat(r.get("engine").get("rulesVersion").asInt()).isEqualTo(RulesVersion.CURRENT);
 
         JsonNode members = r.get("members");
         assertThat(members).hasSize(3); // hero + 2 goblins, party first
@@ -355,6 +357,17 @@ class SimulateApiTest {
         assertThat(metrics.propertyNames()).containsExactly("avgRounds", "avgRoundsEffective", "avgHpFracOnWin");
         assertThat(metrics.get("avgRounds").asDouble()).isBetween(1.0, metrics.get("avgRoundsEffective").asDouble());
         assertThat(metrics.get("avgHpFracOnWin").asDouble()).isBetween(0.0, 1.0);
+    }
+
+    @Test
+    void anEvaluationAndADayNameTheEngineThatPlayedThem() throws Exception {
+        JsonNode running = json(mvc.perform(MockMvcRequestBuilders.get("/api/v1/content/engine")).andExpect(status().isOk()));
+        JsonNode eval = json(send("/api/v1/simulate/eval", "{\"level\":3,\"genome\":{\"classSlug\":\"monk\"},\"runs\":1,\"seed\":5}")
+                .andExpect(status().isOk()));
+        assertThat(eval.get("engine")).isEqualTo(running);
+        JsonNode day = json(send("/api/v1/simulate/campaign", "{\"level\":3,\"genome\":{\"classSlug\":\"monk\"},\"days\":1,\"seed\":5}")
+                .andExpect(status().isOk()));
+        assertThat(day.get("engine")).isEqualTo(running);
     }
 
     @Test

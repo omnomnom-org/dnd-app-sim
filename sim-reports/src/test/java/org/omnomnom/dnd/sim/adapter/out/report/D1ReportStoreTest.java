@@ -2,6 +2,7 @@ package org.omnomnom.dnd.sim.adapter.out.report;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 import java.net.http.HttpClient;
 import java.time.Clock;
@@ -14,6 +15,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.omnomnom.dnd.sim.application.report.ReportStore;
+import org.omnomnom.dnd.sim.domain.opt.report.Engine;
 import org.omnomnom.dnd.sim.testsupport.TestMapper;
 import org.omnomnom.dnd.sim.testsupport.TestReports;
 
@@ -73,6 +75,18 @@ class D1ReportStoreTest {
         assertThat(stored.savedAt()).isEqualTo(now);
         assertThat(d1.column("SELECT top_description FROM sim_report")).singleElement().asString().startsWith("L3 fighter");
         assertThat(d1.column("SELECT saved_at FROM sim_report")).containsExactly("2026-10-08T12:00:00.000Z");
+    }
+
+    /** A row stored before versions existed has a body without an engine: it is read and listed, with no migration. */
+    @Test
+    void aReportWithoutAnEngineIsReadAndListedBesideOneThatHasIt() throws Exception {
+        store.save(TestReports.reportWithoutEngine("0000aaaa", 0.5));
+        store.save(TestReports.report("0000bbbb", 0.5));
+        assertThat(d1.column("SELECT body FROM sim_report WHERE id = '0000aaaa'")).singleElement().asString().doesNotContain("engine");
+        assertThat(store.find("0000aaaa").orElseThrow().report().engine()).isNull();
+        assertThat(store.find("0000bbbb").orElseThrow().report().engine()).isEqualTo(Engine.current());
+        assertThat(store.list(10, null).items()).extracting(ReportStore.Summary::id, ReportStore.Summary::engine)
+                .containsExactlyInAnyOrder(tuple("0000aaaa", null), tuple("0000bbbb", Engine.current()));
     }
 
     @Test

@@ -149,7 +149,7 @@ public final class FilesystemReportStore implements ReportStore {
             Reports.Report r = mapper.readValue(file(e.id()), Reports.Report.class);
             Top top = r.leaderboard().isEmpty() ? null
                     : new Top(r.leaderboard().get(0).description(), r.leaderboard().get(0).weightedScore());
-            return Optional.of(new Summary(e.id(), e.savedAt(), r.config(), top));
+            return Optional.of(new Summary(e.id(), e.savedAt(), r.config(), top, r.engine()));
         } catch (RuntimeException ex) {
             LOG.warn("skipping unreadable report file {}: {}", e.id(), ex.toString());
             return Optional.empty();

@@ -14,6 +14,7 @@ import org.omnomnom.dnd.sim.domain.content.monster.MonsterTemplate;
 import org.omnomnom.dnd.sim.domain.core.Coded;
 import org.omnomnom.dnd.sim.domain.opt.genome.BuildClass;
 import org.omnomnom.dnd.sim.domain.opt.genome.MartialCatalog;
+import org.omnomnom.dnd.sim.domain.opt.report.Engine;
 import org.omnomnom.dnd.sim.domain.opt.report.Reports;
 import org.omnomnom.dnd.sim.domain.opt.report.RolePresets;
 import org.omnomnom.dnd.sim.domain.scenario.MapLayout;
@@ -65,6 +66,11 @@ public final class ContentService {
 
     public ContentService(ContentCatalogs catalogs) {
         this.catalogs = catalogs;
+    }
+
+    /** The rules and scenario libraries this service plays, for a client that holds results made earlier. */
+    public Engine engine() {
+        return Engine.current();
     }
 
     public List<ClassView> classes(int level) {
