@@ -600,6 +600,6 @@ class ClassFeaturesTest {
         }
         List<Integer> crits = log.of(CombatEvent.Attack.class).stream().filter(CombatEvent.Attack::crit).map(CombatEvent.Attack::damage).toList();
         // Four dice on a critical hit, each at least 3.
-        assertThat(crits).hasSizeGreaterThan(200).allMatch(d -> d >= 12).contains(12, 13);
+        assertThat(crits).isNotEmpty().hasSizeGreaterThan(200).allMatch(d -> d >= 12).contains(12, 13);
     }
 }

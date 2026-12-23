@@ -304,18 +304,19 @@ class CasterPackagesTest {
                 .containsExactly("cure-wounds", "healing-word", "hold-person", "hypnotic-pattern");
         assertThat(ids(BETWEEN_CHECKPOINTS.get("bard 6").spells()))
                 .containsExactly("cure-wounds", "healing-word", "hold-person", "hypnotic-pattern", "bless", "haste");
-        assertThat(ids(BETWEEN_CHECKPOINTS.get("bard 4").spells())).doesNotContain("bless", "haste");
+        assertThat(ids(BETWEEN_CHECKPOINTS.get("bard 4").spells())).containsExactly("cure-wounds", "healing-word", "hold-person");
     }
 
     /** A spell that neither the class list nor the subclass text gives is not legal, whoever holds it. */
     @Test
     void theLegalityCheckRefusesWhatTheSeedDoesNotGive() {
-        assertThat(subclassSpells(BuildClass.WARLOCK, 3)).doesNotContain("fireball");
+        assertThat(subclassSpells(BuildClass.WARLOCK, 3)).containsExactlyInAnyOrder("burning-hands", "scorching-ray");
         assertThat(subclassSpells(BuildClass.WARLOCK, 5)).contains("fireball").doesNotContain("haste", "bless");
         assertThat(subclassSpells(BuildClass.BARD, 5)).isEmpty();
         assertThat(subclassSpells(BuildClass.BARD, 6)).contains("bless", "haste");
         assertThat(subclassSpells(BuildClass.WIZARD, 17)).isEmpty();
-        assertThat(SPELL_LISTS.get("warlock")).doesNotContain("burning-hands", "scorching-ray", "fireball");
+        assertThat(SPELL_LISTS.get("warlock")).contains("hold-person", "mind-spike", "hypnotic-pattern")
+                .doesNotContain("burning-hands", "scorching-ray", "fireball");
         assertThat(SPELL_LISTS.get("cleric")).contains("bless");
         assertThat(SPELL_LISTS.get("wizard")).contains("haste");
     }
@@ -351,7 +352,7 @@ class CasterPackagesTest {
             assertThat(ids(CATALOGS.get(level).casterPackageFor(BuildClass.BARD).spells()))
                     .containsExactly("cure-wounds", "healing-word", "hold-person", "hypnotic-pattern", "bless", "haste");
         }
-        assertThat(SPELL_LISTS.get("bard")).doesNotContain("bless", "haste");
+        assertThat(SPELL_LISTS.get("bard")).contains("cure-wounds", "healing-word", "starry-wisp").doesNotContain("bless", "haste");
     }
 
     /**

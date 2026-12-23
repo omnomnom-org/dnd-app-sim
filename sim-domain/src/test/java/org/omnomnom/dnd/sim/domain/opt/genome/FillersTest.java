@@ -146,7 +146,7 @@ class FillersTest {
         assertThat(checked).isGreaterThan(40);
         assertThat(MAGICAL_DISCOVERIES_TEXT)
                 .contains("You learn two spells of your choice. These spells can come from the Cleric, Druid, or Wizard spell list");
-        assertThat(SPELL_LISTS.get("bard")).doesNotContain("bless", "haste");
+        assertThat(SPELL_LISTS.get("bard")).contains("cure-wounds", "healing-word", "starry-wisp").doesNotContain("bless", "haste");
     }
 
     /** The kit that assembles fillers and evolved builds refuses gear the class may not use, so no filler can hold any. */

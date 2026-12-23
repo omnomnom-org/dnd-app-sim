@@ -4,7 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 
 import java.util.Arrays;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.omnomnom.dnd.sim.adapter.out.content.SqliteContentSource;
@@ -132,7 +134,7 @@ class GenomesTest {
                     .fightingStyle()).as(weapon).isEqualTo(FightingStyle.DEFENSE);
         }
         LabeledRandom rng = new LabeledRandom(31);
-        java.util.Set<FightingStyle> seen = java.util.EnumSet.noneOf(FightingStyle.class);
+        Set<FightingStyle> seen = EnumSet.noneOf(FightingStyle.class);
         Genome g = Genomes.randomGenome(catalog, rng, "base", List.of(BuildClass.FIGHTER));
         for (int i = 0; i < 2_000; i++) {
             seen.add(Genomes.randomGenome(catalog, rng, "r:" + i, List.of(BuildClass.FIGHTER, BuildClass.PALADIN, BuildClass.RANGER)).fightingStyle());

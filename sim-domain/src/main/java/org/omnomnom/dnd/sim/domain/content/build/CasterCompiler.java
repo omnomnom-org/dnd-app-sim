@@ -38,7 +38,7 @@ public final class CasterCompiler {
     /** Armor Class without armor and without Mage Armor: 10 + Dex, plus the ability Draconic Resilience adds. */
     private static int unarmoredAc(CasterBuildSpec spec) {
         int ac = 10 + spec.abilities().modifier(Ability.DEX);
-        return spec.unarmoredAcAbility() != null ? ac + spec.abilities().modifier(spec.unarmoredAcAbility()) : ac;
+        return spec.unarmoredAcAbility() == null ? ac : ac + spec.abilities().modifier(spec.unarmoredAcAbility());
     }
 
     /**

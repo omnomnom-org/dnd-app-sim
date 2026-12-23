@@ -3,6 +3,7 @@ package org.omnomnom.dnd.sim.testsupport;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.TreeMap;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.AttackRoutine;
@@ -271,7 +272,7 @@ public final class ContentJson {
         ArrayNode weapons = n.putArray("weapons");
         c.training().weapons().stream().sorted().forEach(weapons::add);
         ObjectNode features = n.putObject("featureLevels");
-        new java.util.TreeMap<>(c.featureLevels()).forEach(features::put);
+        new TreeMap<>(c.featureLevels()).forEach(features::put);
         return n;
     }
 }

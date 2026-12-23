@@ -111,7 +111,7 @@ class ClassNumbersTest {
         Combatant greatsword = hero(BuildClass.PALADIN, List.of(0, 4, 2, 5, 3, 1), "Greatsword", false, true, FightingStyle.GREAT_WEAPON, 3);
         assertThat(greatsword.ac()).isEqualTo(16);
         assertThat(featureIds(greatsword)).contains("great-weapon-fighting");
-        assertThat(featureIds(paladin)).doesNotContain("great-weapon-fighting");
+        assertThat(featureIds(paladin)).isNotEmpty().doesNotContain("great-weapon-fighting");
     }
 
     @Test
