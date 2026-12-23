@@ -40,6 +40,7 @@ import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
 import org.omnomnom.dnd.sim.domain.grid.GridMath;
 import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
+import org.omnomnom.dnd.sim.testsupport.Walks;
 
 /**
  * End to end against the real seeds: ports of {@code caster.spec.ts} and {@code walking-skeleton.spec.ts} (seeds ->
@@ -117,13 +118,8 @@ class ContentIntegrationTest {
         AttackProfile weapon = self.attacks().stream().filter(w -> w.kind() == org.omnomnom.dnd.sim.domain.combat.AttackKind.MELEE)
                 .findFirst().orElse(self.attacks().get(0));
         int reach = weapon.reachFtOrDefault();
-        if (GridMath.distanceFt(self.position(), target.position()) > reach) {
-            int steps = Math.max(1, reach / 5);
-            // A cell adjacent to the target on the line from the mover, so it ends in reach.
-            int x = target.position().x() - Integer.signum(target.position().x() - self.position().x()) * steps;
-            int y = target.position().y() - Integer.signum(target.position().y() - self.position().y()) * steps;
-            api.moveTo(new Cell(x, y));
-        }
+        // To the nearest free cell from which the weapon reaches, as far as this turn's movement goes.
+        Walks.toward(api, target.position(), reach);
         if (GridMath.distanceFt(self.position(), target.position()) <= reach) {
             api.attack(target, weapon);
         }

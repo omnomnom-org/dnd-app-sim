@@ -1,6 +1,7 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
 import java.util.OptionalInt;
@@ -8,12 +9,15 @@ import org.junit.jupiter.api.Test;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
+import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
+import org.omnomnom.dnd.sim.domain.grid.Route;
 import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
+import org.omnomnom.dnd.sim.testsupport.Walks;
 
 /** Port of {@code sim/src/combat/encounter.spec.ts}. */
 class EncounterTest {
@@ -176,7 +180,7 @@ class EncounterTest {
                 .build());
         TurnPolicy flee = api -> {
             if (api.self().id().equals("mover")) {
-                api.moveTo(new Cell(0, 5));
+                Walks.to(api, new Cell(0, 5));
             }
         };
         EventLog log = new EventLog();
@@ -190,11 +194,12 @@ class EncounterTest {
     void aMoveCostsDoubleThroughDifficultTerrainAndCanBeRefused() {
         Grid g = Grid.builder(12, 12).fillRect(1, 0, 1, 1, null, true).build();
         Combatant h = new Combatant(heroSpec("hero", new Cell(0, 0)).attacks(List.of()).build());
-        boolean[] moved = new boolean[1];
+        MoveOutcome[] moved = new MoveOutcome[1];
+        Route straight = new Route(Walks.line(new Cell(0, 0), new Cell(6, 0)));
         TurnPolicy policy = api -> {
             // Speed 30 -> 6 normal steps, but moving 6 straight with one difficult cell costs 35 > 30.
             if (api.self().id().equals("hero")) {
-                moved[0] = api.moveTo(new Cell(6, 0));
+                moved[0] = api.move(straight);
             }
         };
         Encounter e = enc(g, List.of(h, new Combatant(dummySpec("dummy", new Cell(11, 11)).build())), 1)
@@ -202,8 +207,158 @@ class EncounterTest {
                 .build();
         e.rollInitiative();
         e.runRound();
-        assertThat(moved[0]).isFalse();
+        assertThat(moved[0]).isEqualTo(MoveOutcome.REFUSED);
         assertThat(h.position()).isEqualTo(new Cell(0, 0));
+    }
+
+    // ---- who may start where -------------------------------------------------------------------
+
+    @Test
+    void aFightInWhichTwoCreaturesStartOnOneCellIsRefused() {
+        Combatant first = new Combatant(heroSpec("first", new Cell(3, 4)).build());
+        Combatant second = new Combatant(dummySpec("second", new Cell(3, 4)).build());
+        Encounter.Builder shared = enc(Grid.open(10, 10), List.of(first, second), 1);
+
+        assertThatThrownBy(shared::build)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("second")
+                .hasMessageContaining("first")
+                .hasMessageContaining("(3, 4)");
+    }
+
+    @Test
+    void aFightInWhichACreatureStartsOnAWallOrOffTheGridIsRefused() {
+        Grid walled = Grid.builder(10, 10).wall(new Cell(3, 4)).build();
+        Combatant onTheWall = new Combatant(heroSpec("on-the-wall", new Cell(3, 4)).build());
+        Combatant offTheGrid = new Combatant(heroSpec("off-the-grid", new Cell(10, 2)).build());
+        Combatant other = new Combatant(dummySpec("other", new Cell(1, 0)).build());
+        Encounter.Builder wall = enc(walled, List.of(other, onTheWall), 1);
+        Encounter.Builder outside = enc(walled, List.of(other, offTheGrid), 1);
+
+        assertThatThrownBy(wall::build)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("on-the-wall")
+                .hasMessageContaining("(3, 4)");
+        assertThatThrownBy(outside::build)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("off-the-grid")
+                .hasMessageContaining("(10, 2)");
+    }
+
+    @Test
+    void aDeadCreatureTakesUpNoCellAtTheStartAndADownedOneDoes() {
+        Grid walled = Grid.builder(10, 10).wall(new Cell(5, 5)).build();
+        Combatant living = new Combatant(heroSpec("living", new Cell(3, 4)).build());
+        Combatant dead = new Combatant(dummySpec("dead", new Cell(3, 4)).build());
+        dead.setDead(true);
+        Combatant deadInTheWall = new Combatant(dummySpec("dead-in-the-wall", new Cell(5, 5)).build());
+        deadInTheWall.setDead(true);
+        assertThat(enc(walled, List.of(living, dead, deadInTheWall, dummy()), 1).build().combatants()).hasSize(4);
+
+        Combatant downed = new Combatant(dummySpec("downed", new Cell(3, 4)).build());
+        downed.takeDamage(7);
+        Encounter.Builder withTheDowned = enc(walled, List.of(living, downed), 1);
+        assertThatThrownBy(withTheDowned::build).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("downed");
+    }
+
+    // ---- one reaction a round ------------------------------------------------------------------
+
+    /** A mover that goes first and a guard that goes last, next to each other, with a bystander to keep the fight going. */
+    private static List<Combatant> moverGuardAndBystander() {
+        Combatant mover = new Combatant(CombatantSpec.builder("mover", "Mover", Side.PARTY, 5,
+                        AbilityScores.of(10, 40, 10, 10, 10, 10), 1, 200)
+                .position(new Cell(6, 5))
+                .build());
+        AttackProfile claw = AttackProfile.builder("claw", AttackKind.MELEE, 20, Dice.of(0, 1, 4), DamageType.SLASHING).reachFt(5).build();
+        Combatant guard = new Combatant(CombatantSpec.builder("guard", "Guard", Side.ENEMY, 5,
+                        AbilityScores.of(10, 1, 10, 10, 10, 10), 10, 100)
+                .attacks(List.of(claw))
+                .position(new Cell(5, 5))
+                .build());
+        Combatant bystander = new Combatant(dummySpec("bystander", new Cell(11, 11)).build());
+        return List.of(mover, guard, bystander);
+    }
+
+    private static final Route OUT_AND_BACK = new Route(List.of(new Cell(6, 5), new Cell(7, 5), new Cell(6, 5)));
+
+    @Test
+    void aReactionIsBackAtTheStartOfTheReactorsTurnEvenATurnItLoses() {
+        List<Combatant> all = moverGuardAndBystander();
+        Combatant guard = all.get(1);
+        int[] turn = new int[1];
+        // Round 1: the mover steps out of the guard's reach and back, is struck, and then stuns the guard, which so
+        // loses its turn. Round 2: the stun is lifted and the mover steps out again, before the guard's next turn.
+        TurnPolicy outAndBack = api -> {
+            turn[0]++;
+            if (turn[0] == 2) {
+                guard.removeCondition(Condition.STUNNED);
+            }
+            api.move(OUT_AND_BACK);
+            if (turn[0] == 1) {
+                guard.addCondition(Condition.STUNNED);
+            }
+        };
+        EventLog log = new EventLog();
+        Encounter e = enc(Grid.open(12, 12), all, 3).policyFor(c -> c.id().equals("mover") ? outAndBack : TurnPolicy.IDLE).sink(log).build();
+        e.rollInitiative();
+        e.runRound();
+        assertThat(log.of(CombatEvent.Opportunity.class)).hasSize(1);
+        assertThat(log.of(CombatEvent.Turn.class)).as("the guard lost its turn").extracting(CombatEvent.Turn::id).doesNotContain("guard");
+
+        e.runRound();
+
+        assertThat(log.of(CombatEvent.Opportunity.class)).hasSize(2).allMatch(o -> o.attacker().equals("guard") && o.hit());
+    }
+
+    @Test
+    void aReactionIsBackAtTheStartOfATurnTheReactorSpendsDying() {
+        List<Combatant> all = moverGuardAndBystander();
+        Combatant guard = all.get(1);
+        int[] turn = new int[1];
+        // Round 1: the mover is struck, then drops the guard, which lies stable through its own turn. Round 2: the
+        // guard is healed and the mover steps out of its reach again, before the guard's next turn.
+        TurnPolicy outAndBack = api -> {
+            turn[0]++;
+            if (turn[0] == 2) {
+                guard.heal(10);
+            }
+            api.move(OUT_AND_BACK);
+            if (turn[0] == 1) {
+                guard.takeDamage(100);
+                guard.stabilize();
+            }
+        };
+        EventLog log = new EventLog();
+        Encounter e = enc(Grid.open(12, 12), all, 3).policyFor(c -> c.id().equals("mover") ? outAndBack : TurnPolicy.IDLE).sink(log).build();
+        e.rollInitiative();
+        e.runRound();
+        e.runRound();
+
+        assertThat(log.of(CombatEvent.Opportunity.class)).hasSize(2).allMatch(o -> o.attacker().equals("guard") && o.hit());
+    }
+
+    @Test
+    void withinOneRoundAReactorStrikesOnlyOnceHoweverManyTurnsOthersTake() {
+        List<Combatant> all = moverGuardAndBystander();
+        Combatant second = new Combatant(CombatantSpec.builder("second", "Mover", Side.PARTY, 5,
+                        AbilityScores.of(10, 30, 10, 10, 10, 10), 1, 200)
+                .position(new Cell(5, 6))
+                .build());
+        Route secondOutAndBack = new Route(List.of(new Cell(5, 6), new Cell(5, 7), new Cell(5, 6)));
+        EventLog log = new EventLog();
+        Encounter e = enc(Grid.open(12, 12), List.of(all.get(0), second, all.get(1), all.get(2)), 3)
+                .policyFor(c -> switch (c.id()) {
+                    case "mover" -> api -> api.move(OUT_AND_BACK);
+                    case "second" -> api -> api.move(secondOutAndBack);
+                    default -> TurnPolicy.IDLE;
+                })
+                .sink(log)
+                .build();
+        e.rollInitiative();
+        e.runRound();
+
+        assertThat(log.of(CombatEvent.Opportunity.class))
+                .containsExactly(new CombatEvent.Opportunity("guard", "mover", true, 4));
     }
 
     // ---- death saves ---------------------------------------------------------------------------
@@ -221,20 +376,6 @@ class EncounterTest {
         e.rollInitiative();
         e.runRound();
         assertThat(log.of(CombatEvent.DeathSave.class)).anyMatch(x -> x.id().equals("downed"));
-    }
-
-    // ---- linePath ------------------------------------------------------------------------------
-
-    @Test
-    void linePathStepsOneCellAtATimeToTheDestination() {
-        assertThat(Encounter.linePath(new Cell(0, 0), new Cell(3, 2)))
-                .containsExactly(new Cell(0, 0), new Cell(1, 1), new Cell(2, 2), new Cell(3, 2));
-    }
-
-    @Test
-    void linePathLengthIsChebyshevDistancePlusOne() {
-        assertThat(Encounter.linePath(new Cell(0, 0), new Cell(0, 0))).hasSize(1);
-        assertThat(Encounter.linePath(new Cell(0, 0), new Cell(5, 0))).hasSize(6);
     }
 
     // ---- API guard rails (not covered upstream) -----------------------------------------------

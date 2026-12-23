@@ -56,11 +56,11 @@ class ClassFeaturesTest {
     }
 
     static OnHitContext ctx(Combatant self, Combatant target, AttackProfile weapon) {
-        return new OnHitContext(self, target, weapon, false, Advantage.NORMAL, false);
+        return new OnHitContext(self, target, weapon, false, Advantage.NORMAL, false, false);
     }
 
     static OnHitContext ctx(Combatant self, Combatant target, AttackProfile weapon, Advantage adv, boolean allyAdjacent) {
-        return new OnHitContext(self, target, weapon, false, adv, allyAdjacent);
+        return new OnHitContext(self, target, weapon, false, adv, allyAdjacent, false);
     }
 
     // ---- Rage ----------------------------------------------------------------------------------

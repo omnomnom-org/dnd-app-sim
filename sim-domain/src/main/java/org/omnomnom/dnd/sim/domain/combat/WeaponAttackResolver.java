@@ -19,11 +19,24 @@ import org.omnomnom.dnd.sim.domain.rng.Rng;
  */
 final class WeaponAttackResolver {
 
-    /** Where a weapon attack came from; only {@code ACTION} attacks are logged as {@code Attack} events. */
+    /**
+     * Where a weapon attack came from. Only {@code ACTION} attacks are logged as {@code Attack} events: an opportunity
+     * attack and a legendary attack are logged by whoever asked for them, as events of their own.
+     */
     enum Source {
         ACTION,
-        OPPORTUNITY
+        /** An attack made as a Reaction, at a creature walking out of reach. */
+        OPPORTUNITY,
+        /** An attack a boss makes with a legendary action, between other creatures' turns. */
+        LEGENDARY
     }
+
+    /**
+     * One attack that hit, as its riders need to know it.
+     *
+     * @param adv the advantage state the attack roll was made with
+     */
+    private record Hit(Combatant self, Combatant target, AttackProfile profile, boolean crit, Advantage adv, Source source) {}
 
     /** What the attacker's and target's features add to an attack: net advantage and a flat to-hit bonus. */
     private record FeatureMods(Advantage advantage, int toHit) {}
@@ -65,7 +78,8 @@ final class WeaponAttackResolver {
         }
 
         boolean crit = result.crit() || Conditions.isAutoCritTarget(target, within5);
-        int dealt = rollDamage(self, target, profile, crit, adv);
+        Hit hit = new Hit(self, target, profile, crit, adv, source);
+        int dealt = rollDamage(hit);
 
         boolean wasConscious = target.isConscious();
         DamageOutcome outcome = target.takeDamage(dealt, crit);
@@ -74,7 +88,7 @@ final class WeaponAttackResolver {
         }
         damage.settle(self, target, wasConscious, outcome, dealt);
 
-        applyOnHitEffects(self, target, profile, crit, adv);
+        applyOnHitEffects(hit);
         return OptionalInt.of(dealt);
     }
 
@@ -115,10 +129,14 @@ final class WeaponAttackResolver {
      * Primary damage, then each extra rider (the profile's, then those the attacker's features add on a hit), each
      * mitigated by its own type. A crit doubles the dice of every component but never the flat bonuses.
      */
-    private int rollDamage(Combatant self, Combatant target, AttackProfile profile, boolean crit, Advantage adv) {
+    private int rollDamage(Hit hit) {
+        Combatant self = hit.self();
+        Combatant target = hit.target();
+        AttackProfile profile = hit.profile();
+        boolean crit = hit.crit();
         var dmgStream = ctx.rng().stream(self.id() + ":" + profile.name() + ":" + target.id() + ":dmg");
         List<ExtraDamage> components = new ArrayList<>(profile.extraDamage());
-        OnHitContext onHit = onHitContext(self, target, profile, crit, adv);
+        OnHitContext onHit = onHitContext(hit);
         for (Feature f : self.features()) {
             components.addAll(f.onHit(onHit));
         }
@@ -145,12 +163,14 @@ final class WeaponAttackResolver {
      * failure the condition is applied and attributed to the attacker (feeding the control metric). A target immune
      * to the condition makes no save.
      */
-    private void applyOnHitEffects(Combatant self, Combatant target, AttackProfile profile, boolean crit, Advantage adv) {
+    private void applyOnHitEffects(Hit hit) {
+        Combatant self = hit.self();
+        Combatant target = hit.target();
         if (!target.isConscious()) {
             return;
         }
         for (Feature f : self.features()) {
-            f.onHitEffect(onHitContext(self, target, profile, crit, adv)).ifPresent(effect -> {
+            f.onHitEffect(onHitContext(hit)).ifPresent(effect -> {
                 if (target.isImmuneTo(effect.condition())) {
                     return;
                 }
@@ -163,8 +183,11 @@ final class WeaponAttackResolver {
         }
     }
 
-    private OnHitContext onHitContext(Combatant self, Combatant target, AttackProfile profile, boolean crit, Advantage adv) {
-        return new OnHitContext(self, target, profile, crit, adv, ctx.roster().hasAdjacentAlly(self, target));
+    /** What a feature is told about the hit; who stands beside the target is looked up at the moment of asking. */
+    private OnHitContext onHitContext(Hit hit) {
+        return new OnHitContext(
+                hit.self(), hit.target(), hit.profile(), hit.crit(), hit.adv(),
+                ctx.roster().hasAdjacentAlly(hit.self(), hit.target()), hit.source() == Source.OPPORTUNITY);
     }
 
     /** Combine two advantage sources under the no-stacking rule. */

@@ -21,6 +21,7 @@ import org.omnomnom.dnd.sim.domain.grid.Area;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
 import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
+import org.omnomnom.dnd.sim.testsupport.Walks;
 
 /**
  * Legendary options that are a save action, and options that can be taken once a round. Nobody acts on their own turn
@@ -95,8 +96,18 @@ class LegendarySaveActionTest {
 
     /** So many rounds in which nobody acts on their own turn. */
     private static EventLog idleRounds(int rounds, Combatant... all) {
+        return idleRounds(rounds, () -> { /* nothing is set up by hand */ }, all);
+    }
+
+    /**
+     * {@link #idleRounds(int, Combatant...)} with the creatures rearranged by hand once the fight is built. No fight
+     * starts with two creatures on one cell and the engine never puts two there, so a test of what a save action does
+     * to creatures on one cell starts them apart and moves them together here.
+     */
+    private static EventLog idleRounds(int rounds, Runnable byHand, Combatant... all) {
         EventLog log = new EventLog();
         Encounter e = encounter(log, all);
+        byHand.run();
         for (int i = 0; i < rounds; i++) {
             e.runRound();
         }
@@ -142,16 +153,21 @@ class LegendarySaveActionTest {
     @Test
     void aSingleTargetOptionIsWorthOneCreatureHoweverManyShareTheCell() {
         Cell next = new Cell(11, 10);
+        Cell apart = new Cell(0, 0);
+        // Two heroes on one cell. Only a fight set up by hand can look like this: the second starts elsewhere and is
+        // put on the cell once the fight is built.
         // 8 on one hero is worth less than a claw's 11, though two heroes stand on the cell it is aimed at.
         Combatant b = boss(3, POUNCE, LegendaryOption.of(bolt(8), false));
-        EventLog claws = idleRounds(1, b, hero("first", next, FAILS), hero("second", next, FAILS));
+        Combatant alsoThere = hero("second", apart, FAILS);
+        EventLog claws = idleRounds(1, () -> alsoThere.setPosition(next), b, hero("first", next, FAILS), alsoThere);
         assertThat(uses(claws)).isEmpty();
         assertThat(claws.of(CombatEvent.Legendary.class)).hasSize(2);
 
         // 12 is worth more than the claw, and it lands on one of them: the first in the roster.
         Combatant first = hero("first", next, FAILS);
-        Combatant second = hero("second", next, FAILS);
-        EventLog bolts = idleRounds(1, boss(3, POUNCE, LegendaryOption.of(bolt(12), false)), first, second);
+        Combatant second = hero("second", apart, FAILS);
+        EventLog bolts =
+                idleRounds(1, () -> second.setPosition(next), boss(3, POUNCE, LegendaryOption.of(bolt(12), false)), first, second);
         assertThat(uses(bolts)).containsExactly(burstOn(1, 12), burstOn(1, 12));
         assertThat(bolts.of(CombatEvent.Legendary.class)).isEmpty();
         assertThat(first.hp()).isEqualTo(HERO_HP - 24);
@@ -412,8 +428,8 @@ class LegendarySaveActionTest {
     void anOptionForOnceARoundThatCameToNothingIsStillThereToTake() {
         LegendaryOption pounceOnce = new LegendaryOption("Pounce", List.of(CLAW), 20, true, null, true);
         Combatant b = boss(3, pounceOnce);
-        // The nearest hero is 20 ft away, within a pounce, but a wall stands where the boss would have to go. The
-        // other hero acts later in the round (its Dexterity sees to that) and walks up to the boss.
+        // The nearest hero is 20 ft away, within a pounce, but walls stand on every cell from which a claw would reach
+        // it. The other hero acts later in the round (its Dexterity sees to that) and walks up to the boss.
         Combatant behindTheWall = new Combatant(CombatantSpec.builder("behind-the-wall", "Hero", Side.PARTY, 11,
                         AbilityScores.of(10, 40, 10, 10, 10, 10), 16, HERO_HP)
                 .position(new Cell(14, 10))
@@ -423,14 +439,14 @@ class LegendarySaveActionTest {
                 .position(new Cell(10, 16))
                 .build());
         EventLog log = new EventLog();
-        Grid walled = Grid.builder(30, 30).wall(new Cell(12, 10)).build();
+        Grid walled = Grid.builder(30, 30).fillRect(13, 9, 3, 3, true, null).setTerrain(new Cell(14, 10), false, null).build();
         Encounter e = Encounter.builder(walled, List.of(b, behindTheWall, walker), new LabeledRandom(5))
-                .policyFor(c -> c == walker ? api -> api.moveTo(new Cell(10, 11)) : TurnPolicy.IDLE)
+                .policyFor(c -> c == walker ? api -> Walks.to(api, new Cell(10, 11)) : TurnPolicy.IDLE)
                 .sink(log)
                 .build();
         e.rollInitiative();
         e.runRound();
-        // The pounce on the hero behind the wall came to nothing: the boss did not move and kept its legendary
+        // The pounce on the hero behind the walls came to nothing: the boss did not move and kept its legendary
         // action. So the option was not taken, and after the walker's turn the boss claws the walker with it.
         assertThat(log.of(CombatEvent.Move.class)).extracting(CombatEvent.Move::id).containsExactly("walker");
         assertThat(log.of(CombatEvent.Legendary.class)).hasSize(1).allMatch(l -> l.target().equals("walker"));
