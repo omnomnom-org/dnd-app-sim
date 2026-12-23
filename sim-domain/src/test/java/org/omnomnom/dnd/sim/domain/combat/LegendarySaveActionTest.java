@@ -191,14 +191,13 @@ class LegendarySaveActionTest {
 
     // ---- limits --------------------------------------------------------------------------------
 
-    @Test
-    void aSpentSaveActionIsNotAnOptionUntilItIsBack() {
-        // Recharge 2-6 is rolled at the start of the boss's next turn and no sooner. What it will roll is read from the
-        // stream the engine names for it.
-        LegendaryOption burst = LegendaryOption.of(limitedTo(burst(20), new Usage.Recharge(2)), false);
-        boolean comesBack = Dice.rollDie(new LabeledRandom(5).stream(BOSS + ":recharge:" + BURST), 6) >= 2;
-        Combatant b = boss(3, burst, POUNCE);
-        EventLog log = idleRounds(2, b, hero("h0", new Cell(9, 10), FAILS), hero("h1", new Cell(11, 10), FAILS));
+    /**
+     * What happens over two rounds to a boss with a claw and a burst that comes back on {@code min} or more: each
+     * round, each burst, each claw, and each roll for the burst as "back" or "not back".
+     */
+    private static List<String> twoRoundsWithABurstThatComesBackOn(int min) {
+        LegendaryOption burst = LegendaryOption.of(limitedTo(burst(20), new Usage.Recharge(min)), false);
+        EventLog log = idleRounds(2, boss(3, burst, POUNCE), hero("h0", new Cell(9, 10), FAILS), hero("h1", new Cell(11, 10), FAILS));
         List<String> happened = new ArrayList<>();
         for (CombatEvent event : log.events()) {
             switch (event) {
@@ -211,12 +210,59 @@ class LegendarySaveActionTest {
                 }
             }
         }
-        // The burst (40 for two) beats a claw while it is there; spent, the boss falls back on the claw.
-        if (comesBack) {
-            assertThat(happened).containsExactly("round", "burst", "claw", "round", "back", "burst", "claw");
-        } else {
-            assertThat(happened).containsExactly("round", "burst", "claw", "round", "not back", "claw", "claw");
-        }
+        return happened;
+    }
+
+    @Test
+    void aSpentSaveActionIsNotAnOptionUntilItIsBack() {
+        // The one roll of these two rounds, at the start of the boss's second turn, read from the stream the engine
+        // names for it. With this seed it is neither a 1 nor a 6, so it brings back a burst that needs a 2 and leaves
+        // spent one that needs a 6.
+        int d6 = Dice.rollDie(new LabeledRandom(5).stream(BOSS + ":recharge:" + BURST), 6);
+        assertThat(d6).isBetween(2, 5);
+        // The burst (40 for two) beats a claw while it is there; spent, the boss falls back on the claw. It is rolled
+        // for at the start of the boss's next turn and no sooner.
+        assertThat(twoRoundsWithABurstThatComesBackOn(2)).containsExactly("round", "burst", "claw", "round", "back", "burst", "claw");
+        assertThat(twoRoundsWithABurstThatComesBackOn(6)).containsExactly("round", "burst", "claw", "round", "not back", "claw", "claw");
+    }
+
+    @Test
+    void theBossesOwnActionsRollBeforeThoseOfItsOptionsEachInTheOrderListed() {
+        String breath = "Breath";
+        String gust = "Gust";
+        Usage recharge = new Usage.Recharge(6);
+        SaveAction own = new SaveAction(breath, Cost.ACTION, new Area.Emanation(10), Ability.CON, 15, Dice.of(0, 1, 5),
+                DamageType.COLD, List.of(), false, false, recharge);
+        // The gust is listed before the burst, and the burst, worth more, is spent before the gust.
+        Combatant b = new Combatant(bossSpec(3,
+                        LegendaryOption.of(named(limitedTo(burst(8), recharge), gust), false),
+                        LegendaryOption.of(limitedTo(burst(20), recharge), false))
+                .saveActions(List.of(own))
+                .build());
+        EventLog log = new EventLog();
+        int[] turn = {0};
+        Encounter e = Encounter.builder(Grid.open(30, 30),
+                        List.of(b, hero("h0", new Cell(9, 10), FAILS), hero("h1", new Cell(11, 10), FAILS)), new LabeledRandom(5))
+                // The boss holds its own breath for a round, so it is the last of the three to be spent.
+                .policyFor(c -> c == b
+                        ? api -> {
+                            if (turn[0]++ > 0) {
+                                api.useSaveAction(own, THRONE);
+                            }
+                        }
+                        : TurnPolicy.IDLE)
+                .sink(log)
+                .build();
+        e.rollInitiative();
+        e.runRound();
+        assertThat(uses(log)).extracting(CombatEvent.AbilityUse::ability).containsExactly(BURST, gust);
+        assertThat(log.of(CombatEvent.Recharge.class)).isEmpty();
+        e.runRound();
+        e.runRound();
+        // Second turn: the two options' actions, as listed. Third turn: all three are spent, whatever came back in
+        // between having been used again at once, and the boss's own action rolls first.
+        assertThat(log.of(CombatEvent.Recharge.class)).extracting(CombatEvent.Recharge::ability)
+                .containsExactly(gust, BURST, breath, gust, BURST);
     }
 
     @Test
@@ -428,6 +474,31 @@ class LegendarySaveActionTest {
         e.runRound();
         assertThat(log.of(CombatEvent.Recharge.class)).containsExactly(new CombatEvent.Recharge(BOSS, BURST, d6, false));
         assertThat(uses(log)).hasSize(1);
+    }
+
+    @Test
+    void actionsOfOneNameOnOneCreatureHaveTheSameLimit() {
+        SaveAction ownOnceADay = new SaveAction(BURST, Cost.ACTION, new Area.Emanation(10), Ability.CON, 15, Dice.of(0, 1, 8),
+                DamageType.COLD, List.of(), false, false, new Usage.PerDay(1));
+        LegendaryOption atWill = LegendaryOption.of(burst(8), false);
+        LegendaryOption onceADay = LegendaryOption.of(limitedTo(burst(8), new Usage.PerDay(1)), false);
+        LegendaryOption recharging = LegendaryOption.of(limitedTo(burst(20), new Usage.Recharge(5)), false);
+        LegendaryOption rechargingOnSix = LegendaryOption.of(limitedTo(burst(20), new Usage.Recharge(6)), false);
+
+        // An own action against an option of its name.
+        CombatantSpec.Builder ownAgainstOption = bossSpec(3, recharging).saveActions(List.of(ownOnceADay));
+        assertThatThrownBy(ownAgainstOption::build).isInstanceOf(IllegalArgumentException.class).hasMessageContaining(BURST);
+        CombatantSpec.Builder ownAgainstLaterOption = bossSpec(3, POUNCE, onceADay, atWill).saveActions(List.of(ownOnceADay));
+        assertThatThrownBy(ownAgainstLaterOption::build).isInstanceOf(IllegalArgumentException.class);
+        // Two options of one name, also when only the threshold differs.
+        assertThatThrownBy(bossSpec(3, atWill, onceADay)::build).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(bossSpec(3, recharging, rechargingOnSix)::build).isInstanceOf(IllegalArgumentException.class);
+
+        // The same limit is fine, and so are different limits under different names.
+        assertThat(bossSpec(3, onceADay, POUNCE).saveActions(List.of(ownOnceADay)).build().legendaryOptions()).hasSize(2);
+        assertThat(bossSpec(3, recharging, recharging).build().legendaryOptions()).hasSize(2);
+        LegendaryOption aftershock = LegendaryOption.of(named(limitedTo(burst(8), new Usage.Recharge(5)), "Aftershock"), false);
+        assertThat(bossSpec(3, aftershock, onceADay).saveActions(List.of(ownOnceADay)).build().saveActions()).hasSize(1);
     }
 
     // ---- what an option may be -----------------------------------------------------------------

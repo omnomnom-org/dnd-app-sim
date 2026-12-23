@@ -18,7 +18,8 @@ import org.omnomnom.dnd.sim.domain.rng.Rng;
  * Resolves a {@link SaveAction} (a breath weapon, a burst, a gaze): who the area catches, the damage rolled once and
  * shared, each victim's saving throw against the fixed DC, and the limit the use counts against. It follows a hero's
  * save-for-damage spell in {@link SpellResolver}, without a spell slot, except that every victim saves before any of
- * them is hurt.
+ * them is hurt: damage and what follows from it (dropping, death, concentration checks) are applied victim by victim
+ * in roster order, after all the saves against the action itself.
  *
  * <p>What each creature has used up, and who has become immune to what, belongs to the fight and is kept here, not on
  * the {@link Combatant}: a fight is one day for a monster, so a new {@link Encounter} starts every creature with its
@@ -35,10 +36,7 @@ final class SaveActionResolver {
     private final FightContext ctx;
     private final Rolls rolls;
     private final DamageApplier applier;
-    /** What answers for a creature that has used nothing yet. Only ever read. */
-    private static final SaveActionUses NOTHING_USED = new SaveActionUses();
-
-    /** What each creature has used up, by creature id, from its first use of a save action. */
+    /** What each creature has used up, by creature id, from its first use of a save action; nothing for it until then. */
     private final Map<String, SaveActionUses> usesById = new HashMap<>();
 
     SaveActionResolver(FightContext ctx, Rolls rolls, DamageApplier applier) {
@@ -47,19 +45,18 @@ final class SaveActionResolver {
         this.applier = applier;
     }
 
-    /** What {@code self} has used up so far, to read. */
-    private SaveActionUses usesOf(Combatant self) {
-        return usesById.getOrDefault(self.id(), NOTHING_USED);
-    }
-
     /** What {@code self} has used up, to add to. */
     private SaveActionUses recordOf(Combatant self) {
         return usesById.computeIfAbsent(self.id(), id -> new SaveActionUses());
     }
 
-    /** Whether the action's limit lets {@code self} use it now (its cost is another matter). */
+    /**
+     * Whether the action's limit lets {@code self} use it now (its cost is another matter). A creature that has used
+     * nothing yet has every action ready.
+     */
     boolean isAvailable(Combatant self, SaveAction action) {
-        return usesOf(self).isAvailable(action);
+        SaveActionUses uses = usesById.get(self.id());
+        return uses == null || uses.isAvailable(action);
     }
 
     /** The action and bonus-action save actions of {@code self} whose limits let it use them now, in its own order. */
@@ -77,9 +74,10 @@ final class SaveActionResolver {
         Area area = action.area();
         Cell origin = self.position();
         int cellFt = ctx.grid().cellFt();
-        SaveActionUses uses = usesOf(self);
+        // Nobody is immune to anything of a creature that has used nothing yet.
+        SaveActionUses uses = usesById.get(self.id());
         return ctx.roster().consciousOpponents(self).stream()
-                .filter(o -> area.covers(origin, aim, o.position(), cellFt) && !uses.isImmune(action, o))
+                .filter(o -> area.covers(origin, aim, o.position(), cellFt) && (uses == null || !uses.isImmune(action, o)))
                 .toList();
     }
 
