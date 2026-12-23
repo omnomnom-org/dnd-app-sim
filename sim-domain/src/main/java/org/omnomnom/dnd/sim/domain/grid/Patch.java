@@ -47,6 +47,19 @@ final class Patch {
         }
     }
 
+    static int dx(int direction) {
+        return DX[direction];
+    }
+
+    static int dy(int direction) {
+        return DY[direction];
+    }
+
+    /** Whether the rectangle holds the cell at ({@code x}, {@code y}). */
+    boolean holds(long x, long y) {
+        return x >= left && y >= top && x - left < width && y - top < height;
+    }
+
     /** Makes a cell one that can be entered and stopped on, at double cost on difficult ground. */
     void open(int index, boolean difficult) {
         code[index] = (byte) (STOP | (difficult ? 2 : 1));

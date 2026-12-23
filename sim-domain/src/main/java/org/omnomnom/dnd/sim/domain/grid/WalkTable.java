@@ -76,9 +76,9 @@ final class WalkTable {
      * @param start the index of the cell the walks start on
      * @param most the most movement a walk may spend, in cells
      * @param zones the zones whose exits count, each as often as it is listed
-     * @param cellFt the width of a cell
+     * @param grid the grid the zones lie on
      */
-    WalkTable(Patch patch, int start, int most, List<Zone> zones, int cellFt) {
+    WalkTable(Patch patch, int start, int most, List<Zone> zones, Grid grid) {
         this.patch = patch;
         this.start = start;
         this.size = patch.size();
@@ -95,7 +95,7 @@ final class WalkTable {
             waiting[slot] = new int[size];
         }
         for (int z = 0; z < zones.size(); z++) {
-            cover(zones.get(z), zones.get(z).reachFt() / cellFt, z);
+            cover(zones.get(z), grid, z);
         }
         Arrays.fill(bound, Long.MAX_VALUE);
         arrive(start, 0, SOME);
@@ -107,30 +107,45 @@ final class WalkTable {
     // ---- zones ---------------------------------------------------------------------------------------
 
     /**
-     * Gives the cells of the patch that a zone covers the zone's bit: {@link Zone#covers} for a zone that reaches
-     * {@code reach} whole cells from its centre, which is every cell that near but the centre.
+     * Gives the cells of the patch that a zone covers the zone's bit. A zone that reaches one cell is asked about the
+     * eight cells round its centre; a longer one works its cover out once.
      */
-    private void cover(Zone zone, int reach, int bit) {
-        if (reach < 1) {
+    private void cover(Zone zone, Grid grid, int bit) {
+        int reach = zone.reachFt() / grid.cellFt();
+        Cell center = zone.center();
+        long columns = Math.min(patch.right(), (long) center.x() + reach) - Math.max(patch.left(), (long) center.x() - reach);
+        long rows = Math.min(patch.bottom(), (long) center.y() + reach) - Math.max(patch.top(), (long) center.y() - reach);
+        if (reach < 1 || columns < 0 || rows < 0) {
             return;
         }
-        Cell center = zone.center();
-        int firstX = (int) Math.max(patch.left(), (long) center.x() - reach);
-        int lastX = (int) Math.min(patch.right(), (long) center.x() + reach);
-        int lastY = (int) Math.min(patch.bottom(), (long) center.y() + reach);
-        for (int y = (int) Math.max(patch.top(), (long) center.y() - reach); y <= lastY; y++) {
-            for (int x = firstX; x <= lastX; x++) {
-                if (x != center.x() || y != center.y()) {
-                    if (zoned == null) {
-                        zoned = new boolean[size];
-                        inside = new long[Math.multiplyExact(size, words)];
-                    }
-                    int cell = patch.index(x, y);
-                    inside[cell * words + bit / Long.SIZE] |= 1L << bit;
-                    zoned[cell] = true;
+        if (reach == 1) {
+            for (int d = 0; d < Patch.NEIGHBOURS; d++) {
+                long x = (long) center.x() + Patch.dx(d);
+                long y = (long) center.y() + Patch.dy(d);
+                if (patch.holds(x, y) && zone.covers((int) x, (int) y, grid)) {
+                    cover(patch.index((int) x, (int) y), bit);
+                }
+            }
+            return;
+        }
+        Zone.Cover cover = Zone.Cover.of(zone, grid);
+        for (int row = 0; row < cover.height(); row++) {
+            for (int column = 0; column < cover.width(); column++) {
+                int cell = patch.index(cover.left() + column, cover.top() + row);
+                if (cell >= 0 && cover.covers(cover.left() + column, cover.top() + row)) {
+                    cover(cell, bit);
                 }
             }
         }
+    }
+
+    private void cover(int cell, int bit) {
+        if (zoned == null) {
+            zoned = new boolean[size];
+            inside = new long[Math.multiplyExact(size, words)];
+        }
+        inside[cell * words + bit / Long.SIZE] |= 1L << bit;
+        zoned[cell] = true;
     }
 
     /** How many zones cover {@code from} and not {@code to}: the zones a step from the one to the other leaves. */
