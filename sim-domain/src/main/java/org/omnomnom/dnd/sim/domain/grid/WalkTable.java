@@ -295,7 +295,7 @@ final class WalkTable {
         if (keptAmount[placeA - 1] != keptAmount[placeB - 1]) {
             return keptAmount[placeA - 1] < keptAmount[placeB - 1];
         }
-        return entryA != entryB ? entryA < entryB : a < b;
+        return entryA == entryB ? a < b : entryA < entryB;
     }
 
     /**

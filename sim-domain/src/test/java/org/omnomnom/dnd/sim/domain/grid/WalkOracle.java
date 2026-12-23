@@ -62,7 +62,6 @@ final class WalkOracle {
     private final Passage passage;
     private final Cell start;
     private final int budgetFt;
-    private final List<Zone> zones;
     private final int cellFt;
 
     /** For each zone, the cells it covers, each asked of {@link Zone#covers} once: the walks ask millions of times. */
@@ -78,7 +77,6 @@ final class WalkOracle {
         this.passage = passage;
         this.start = start;
         this.budgetFt = budgetFt;
-        this.zones = zones;
         this.cellFt = passage.grid().cellFt();
         for (Zone zone : zones) {
             Set<Cell> cells = new HashSet<>();
@@ -114,7 +112,7 @@ final class WalkOracle {
         if (feet > budgetFt) {
             return;
         }
-        record(at, feet, soFar, directions, steps);
+        keep(at, feet, soFar, directions, steps);
         for (int d = 0; d < ORDER.size(); d++) {
             Cell to = Cell.of(at.x() + ORDER.get(d).x(), at.y() + ORDER.get(d).y());
             if (passage.canEnter(to)) {
@@ -125,7 +123,7 @@ final class WalkOracle {
         }
     }
 
-    private void record(Cell at, int feet, Least soFar, int[] directions, int steps) {
+    private void keep(Cell at, int feet, Least soFar, int[] directions, int steps) {
         TreeMap<Integer, Least> byFeet = table.computeIfAbsent(at, c -> new TreeMap<>());
         Map<Integer, int[]> walks = lowestWalk.computeIfAbsent(at, c -> new HashMap<>());
         int[] backwards = new int[steps];

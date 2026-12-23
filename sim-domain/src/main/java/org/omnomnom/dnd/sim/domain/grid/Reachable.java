@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Where a creature can get to with a movement budget, and the best walk to each such cell.
@@ -86,10 +87,10 @@ public final class Reachable {
         Objects.requireNonNull(zones, "zones");
         Grid grid = passage.grid();
         int most = mostCells(grid, budgetFt);
-        int left = (int) Math.min(start.x(), Math.max(0L, (long) start.x() - most));
-        int top = (int) Math.min(start.y(), Math.max(0L, (long) start.y() - most));
-        int right = (int) Math.max(start.x(), Math.min(grid.width() - 1L, (long) start.x() + most));
-        int bottom = (int) Math.max(start.y(), Math.min(grid.height() - 1L, (long) start.y() + most));
+        int left = lowEdge(start.x(), most);
+        int top = lowEdge(start.y(), most);
+        int right = highEdge(start.x(), most, grid.width());
+        int bottom = highEdge(start.y(), most, grid.height());
         Patch patch = passage.patch(left, top, right - left + 1, bottom - top + 1);
         WalkTable walks = new WalkTable(patch, patch.index(start.x(), start.y()), most, zones, grid);
         return new Reachable(passage, start, patch, walks, most, new Grounds(passage), windowing);
@@ -101,8 +102,31 @@ public final class Reachable {
      * a larger budget changes nothing.
      */
     private static int mostCells(Grid grid, int budgetFt) {
-        long useful = 2L * grid.width() * grid.height();
-        return (int) Math.max(0, Math.min(budgetFt / grid.cellFt(), Math.min(useful, Integer.MAX_VALUE - 1)));
+        long asked = budgetFt / grid.cellFt();
+        if (asked <= 0) {
+            return 0;
+        }
+        long useful = Math.min(2L * grid.width() * grid.height(), Integer.MAX_VALUE - 1L);
+        return (int) Math.min(asked, useful);
+    }
+
+    /**
+     * The first column or row of the window a search works in: {@code most} cells before the start and not off the
+     * grid. A start that is itself before the grid keeps its own, so that the window always holds the start.
+     */
+    private static int lowEdge(int at, int most) {
+        if (at <= 0) {
+            return at;
+        }
+        return (int) Math.max(0L, (long) at - most);
+    }
+
+    /** The last column or row of that window, on a side of the grid that is {@code size} cells long. */
+    private static int highEdge(int at, int most, int size) {
+        if (at >= size - 1) {
+            return at;
+        }
+        return (int) Math.min(size - 1L, (long) at + most);
     }
 
     /**
@@ -444,8 +468,8 @@ public final class Reachable {
     private static final class Grounds {
 
         private final Passage passage;
-        private volatile Patch withOthers;
-        private volatile Patch alone;
+        private final AtomicReference<Patch> withOthers = new AtomicReference<>();
+        private final AtomicReference<Patch> alone = new AtomicReference<>();
         private final AtomicLong cells = new AtomicLong();
 
         Grounds(Passage passage) {
@@ -457,7 +481,8 @@ public final class Reachable {
         }
 
         Patch of(boolean nobodyElse, Box window) {
-            Patch kept = nobodyElse ? alone : withOthers;
+            AtomicReference<Patch> keeper = nobodyElse ? alone : withOthers;
+            Patch kept = keeper.get();
             int left = (int) window.left();
             int top = (int) window.top();
             if (kept != null && kept.spans(left, top, window.width(), window.height())) {
@@ -467,11 +492,7 @@ public final class Reachable {
             Patch built = way.patch(left, top, window.width(), window.height());
             built.fence(passage.grid());
             cells.addAndGet(window.area());
-            if (nobodyElse) {
-                alone = built;
-            } else {
-                withOthers = built;
-            }
+            keeper.set(built);
             return built;
         }
     }
