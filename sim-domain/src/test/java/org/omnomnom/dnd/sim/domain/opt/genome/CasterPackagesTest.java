@@ -267,14 +267,12 @@ class CasterPackagesTest {
         assertThat(canAffect(SpellCatalog.MIND_SPIKE, goblin)).isTrue();
     }
 
+    /** Mind Spike is the package's one damage spell; its damage is Psychic (see {@link #mindSpikeIsWhatTheSeedSays}). */
     private static boolean canAffect(Spell spell, Combatant monster) {
-        return switch (spell.kind()) {
-            case SpellKind.Control control -> Conditions.isSusceptibleTo(monster, control);
-            case SpellKind.SaveDamage save -> monster.damageResponseFor(save.damageType()) != DamageResponse.IMMUNE;
-            case SpellKind.AttackDamage attack -> monster.damageResponseFor(attack.damageType()) != DamageResponse.IMMUNE;
-            case SpellKind.Heal heal -> false;
-            case SpellKind.Buff buff -> false;
-        };
+        if (spell.kind() instanceof SpellKind.Control control) {
+            return Conditions.isSusceptibleTo(monster, control);
+        }
+        return spell == SpellCatalog.MIND_SPIKE && monster.damageResponseFor(DamageType.PSYCHIC) != DamageResponse.IMMUNE;
     }
 
     /** Starry Wisp: a ranged spell attack for 1d8 Radiant at 60 feet, a die more at levels 5, 11 and 17. */

@@ -557,7 +557,7 @@ class ClassFeaturesTest {
         List<Integer> styled = greatswordHits(List.of(GreatWeaponFightingFeature::new), AttackKind.MELEE);
         // 2d6: every total from 2 to 12 turns up in 400 rounds; with the style nothing below 3 + 3.
         assertThat(plain).hasSizeGreaterThan(300).contains(2, 3, 4, 5, 12);
-        assertThat(styled).hasSameSizeAs(plain).contains(6, 7, 12).allMatch(d -> d >= 6);
+        assertThat(styled).isNotEmpty().hasSameSizeAs(plain).contains(6, 7, 12).allMatch(d -> d >= 6);
         // The same dice were drawn: each hit is the plain hit with its low dice raised, never lower and at most 4 higher.
         for (int i = 0; i < plain.size(); i++) {
             assertThat(styled.get(i) - plain.get(i)).isBetween(0, 4);
