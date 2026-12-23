@@ -52,7 +52,7 @@ class MonsterCompilerTest {
 
     @Test
     void mapsTheStatBlockScalars() {
-        MonsterTemplate t = MonsterCompiler.compile(GOBLIN_MINION);
+        MonsterTemplate t = MonsterCompiler.compileLegacy(GOBLIN_MINION);
         assertThat(t.ac()).isEqualTo(12);
         assertThat(t.maxHp()).isEqualTo(7);
         assertThat(t.cr()).isEqualTo(0.125);
@@ -62,12 +62,12 @@ class MonsterCompilerTest {
 
     @Test
     void speedDefaultsToThirtyWithoutAWalkRow() {
-        assertThat(MonsterCompiler.compile(RUG).speedFt()).isEqualTo(30);
+        assertThat(MonsterCompiler.compileLegacy(RUG).speedFt()).isEqualTo(30);
     }
 
     @Test
     void compilesAnAttackActionIntoAProfile() {
-        MonsterTemplate t = MonsterCompiler.compile(GOBLIN_MINION);
+        MonsterTemplate t = MonsterCompiler.compileLegacy(GOBLIN_MINION);
         assertThat(t.attacks()).hasSize(1); // only the action attack, not the bonus action
         var dagger = t.attacks().get(0);
         assertThat(dagger.name()).isEqualTo("Dagger");
@@ -82,12 +82,12 @@ class MonsterCompilerTest {
 
     @Test
     void skipsNonAttackActions() {
-        assertThat(MonsterCompiler.compile(GOBLIN_MINION).attacks()).noneMatch(a -> a.name().equals("Nimble Escape"));
+        assertThat(MonsterCompiler.compileLegacy(GOBLIN_MINION).attacks()).noneMatch(a -> a.name().equals("Nimble Escape"));
     }
 
     @Test
     void capturesASecondDamageRowAsAnExtraRider() {
-        var smother = MonsterCompiler.compile(RUG).attacks().get(0);
+        var smother = MonsterCompiler.compileLegacy(RUG).attacks().get(0);
         assertThat(smother.extraDamage()).hasSize(1);
         assertThat(smother.extraDamage().get(0).type()).isEqualTo(DamageType.BLUDGEONING);
         assertThat(smother.extraDamage().get(0).damage().mean()).isEqualTo(10); // 2d6+3
@@ -97,7 +97,7 @@ class MonsterCompilerTest {
     void flatDamageWithoutDiceBecomesAFlatBonus() {
         MonsterSource flat = new MonsterSource(GOBLIN_MINION.monster(), GOBLIN_MINION.actions(),
                 List.of(new DamageRow(410, 0, null, null, null, 7, 8)));
-        var dmg = MonsterCompiler.compile(flat).attacks().get(0).damage();
+        var dmg = MonsterCompiler.compileLegacy(flat).attacks().get(0).damage();
         assertThat(dmg.count()).isZero();
         assertThat(dmg.bonus()).isEqualTo(7);
         assertThat(dmg.mean()).isEqualTo(7);
@@ -107,7 +107,7 @@ class MonsterCompilerTest {
     void diceWithoutABonusRollWithAZeroBonus() {
         MonsterSource plain = new MonsterSource(GOBLIN_MINION.monster(), GOBLIN_MINION.actions(),
                 List.of(new DamageRow(410, 0, 1, 6, null, 4, 8)));
-        var dmg = MonsterCompiler.compile(plain).attacks().get(0).damage();
+        var dmg = MonsterCompiler.compileLegacy(plain).attacks().get(0).damage();
         assertThat(dmg.bonus()).isZero();
         assertThat(dmg.mean()).isEqualTo(3.5);
     }
@@ -115,7 +115,7 @@ class MonsterCompilerTest {
     @Test
     void anActionWithNoDamageRowsIsNotAnAttack() {
         MonsterSource none = new MonsterSource(GOBLIN_MINION.monster(), GOBLIN_MINION.actions(), List.of());
-        assertThat(MonsterCompiler.compile(none).attacks()).isEmpty();
+        assertThat(MonsterCompiler.compileLegacy(none).attacks()).isEmpty();
     }
 
     @Test
@@ -123,7 +123,7 @@ class MonsterCompilerTest {
         MonsterSource archer = new MonsterSource(GOBLIN_MINION.monster(),
                 List.of(new ActionRow(410, "action", "Bow", "ranged", 4, null, 80, 320)),
                 GOBLIN_MINION.damage());
-        var bow = MonsterCompiler.compile(archer).attacks().get(0);
+        var bow = MonsterCompiler.compileLegacy(archer).attacks().get(0);
         assertThat(bow.kind()).isEqualTo(AttackKind.RANGED);
         assertThat(bow.reachFt()).isNull();
         assertThat(bow.rangeFt()).isEqualTo(80);
@@ -131,7 +131,7 @@ class MonsterCompilerTest {
 
     @Test
     void mapsSavesToExplicitBonusesAndDefensesToResponses() {
-        MonsterTemplate t = MonsterCompiler.compile(with(GOBLIN_MINION,
+        MonsterTemplate t = MonsterCompiler.compileLegacy(with(GOBLIN_MINION,
                 List.of(new SaveRow(2, 4)), // Dex +4
                 List.of(new DefenseRow("resistance", 4, null), // fire
                         new DefenseRow("immunity", 9, null), // poison
@@ -146,7 +146,7 @@ class MonsterCompilerTest {
 
     @Test
     void acceptsAHandAuthoredMultiattackOverride() {
-        MonsterTemplate t = MonsterCompiler.compile(GOBLIN_MINION,
+        MonsterTemplate t = MonsterCompiler.compileLegacy(GOBLIN_MINION,
                 new MonsterOverrides(List.of(new MonsterTemplate.MultiattackEntry("Dagger", 2)), 0));
         assertThat(t.multiattack()).containsExactly(new MonsterTemplate.MultiattackEntry("Dagger", 2));
     }
@@ -164,7 +164,7 @@ class MonsterCompilerTest {
 
     @Test
     void spawnedCombatantUsesItsExplicitSaveBonus() {
-        MonsterTemplate t = MonsterCompiler.compile(with(GOBLIN_MINION, List.of(new SaveRow(3, 5)), List.of()));
+        MonsterTemplate t = MonsterCompiler.compileLegacy(with(GOBLIN_MINION, List.of(new SaveRow(3, 5)), List.of()));
         Combatant c = MonsterCompiler.spawn(t, new Placement("g1", Side.ENEMY, new Cell(3, 3)));
         assertThat(c.saveBonus(Ability.CON)).isEqualTo(5); // override, not ability + proficiency
         assertThat(c.ac()).isEqualTo(12);
@@ -174,15 +174,15 @@ class MonsterCompilerTest {
 
     @Test
     void multiattackBecomesExtraAttacks() {
-        MonsterTemplate troll = MonsterCompiler.compile(GOBLIN_MINION, MonsterMultiattack.overridesFor("troll"));
+        MonsterTemplate troll = MonsterCompiler.compileLegacy(GOBLIN_MINION, MonsterMultiattack.overridesFor("troll"));
         assertThat(MonsterCompiler.spawn(troll, new Placement("t", Side.ENEMY, new Cell(0, 0))).extraAttacks()).isEqualTo(2);
-        MonsterTemplate plain = MonsterCompiler.compile(GOBLIN_MINION);
+        MonsterTemplate plain = MonsterCompiler.compileLegacy(GOBLIN_MINION);
         assertThat(MonsterCompiler.spawn(plain, new Placement("t", Side.ENEMY, new Cell(0, 0))).extraAttacks()).isZero();
     }
 
     @Test
     void spawningTwiceGivesIndependentCombatants() {
-        MonsterTemplate t = MonsterCompiler.compile(GOBLIN_MINION);
+        MonsterTemplate t = MonsterCompiler.compileLegacy(GOBLIN_MINION);
         Combatant a = MonsterCompiler.spawn(t, new Placement("a", Side.ENEMY, new Cell(0, 0)));
         Combatant b = MonsterCompiler.spawn(t, new Placement("b", Side.ENEMY, new Cell(1, 0)));
         a.takeDamage(5);
@@ -192,7 +192,7 @@ class MonsterCompilerTest {
 
     @Test
     void aCompiledGoblinCanFightInTheEngine() {
-        MonsterTemplate t = MonsterCompiler.compile(GOBLIN_MINION,
+        MonsterTemplate t = MonsterCompiler.compileLegacy(GOBLIN_MINION,
                 new MonsterOverrides(List.of(new MonsterTemplate.MultiattackEntry("Dagger", 1)), 0));
         Combatant g = MonsterCompiler.spawn(t, new Placement("g1", Side.ENEMY, new Cell(1, 0)));
         // A sturdy hero (a re-statted goblin) that attacks the goblin should win and the goblin should die.
@@ -200,7 +200,7 @@ class MonsterCompilerTest {
                 new MonsterRow("hero", "Hero", 18, 40, 8, 15, 10, 10, 8, 8, 0.125),
                 List.of(new ActionRow(410, "action", "Dagger", "melee_or_ranged", 8, 5, 20, 60)),
                 List.of(new DamageRow(410, 0, 2, 6, 4, 11, 12)));
-        Combatant hero = MonsterCompiler.spawn(MonsterCompiler.compile(heroSrc), new Placement("hero", Side.PARTY, new Cell(0, 0)));
+        Combatant hero = MonsterCompiler.spawn(MonsterCompiler.compileLegacy(heroSrc), new Placement("hero", Side.PARTY, new Cell(0, 0)));
         TurnPolicy attack = api -> {
             var targets = api.enemies();
             if (!targets.isEmpty() && !api.self().attacks().isEmpty()) {

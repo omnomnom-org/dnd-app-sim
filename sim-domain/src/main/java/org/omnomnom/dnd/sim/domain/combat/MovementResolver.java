@@ -27,6 +27,11 @@ final class MovementResolver {
      * passed through mid-path).
      */
     boolean moveTo(Combatant self, Cell dest, TurnResources resources) {
+        return moveTo(self, dest, resources, true);
+    }
+
+    /** As {@link #moveTo(Combatant, Cell, TurnResources)}; a move that does not provoke (a teleport) draws no attacks. */
+    boolean moveTo(Combatant self, Cell dest, TurnResources resources, boolean provokes) {
         if (!ctx.grid().isPassable(dest)) {
             return false;
         }
@@ -36,7 +41,7 @@ final class MovementResolver {
         }
 
         // Enemies who had the mover within reach before the move may take an opportunity attack.
-        List<Combatant> provoked = ctx.roster().consciousOpponents(self).stream()
+        List<Combatant> provoked = !provokes ? List.<Combatant>of() : ctx.roster().consciousOpponents(self).stream()
                 .filter(e -> Conditions.canReact(e) && hasMeleeReach(e, self.position()) && !hasMeleeReach(e, dest))
                 .toList();
 

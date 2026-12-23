@@ -88,10 +88,11 @@ public final class SpellCatalog {
 
     /**
      * Hypnotic Pattern, approximated as Incapacitated (the charmed + incapacitated effect): an under-estimate, since a
-     * hit does not end it here, only the repeat save does. A 30-foot cube is modeled as a 15-foot radius.
+     * hit does not end it here, only the repeat save does. A 30-foot cube is modeled as a 15-foot radius. The effect
+     * rides on the Charmed condition, so a creature immune to Charmed is unaffected.
      */
     public static final Spell HYPNOTIC_PATTERN = new Spell("hypnotic-pattern", "Hypnotic Pattern", 3, CastingTime.ACTION, 120, true,
-            new SpellKind.Control(Ability.WIS, Condition.INCAPACITATED, 10, true, 15, null));
+            new SpellKind.Control(Ability.WIS, Condition.INCAPACITATED, 10, true, 15, null, Condition.CHARMED));
 
     // ---- Buffs ---------------------------------------------------------------------------------
 

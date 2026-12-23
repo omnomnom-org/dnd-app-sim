@@ -8,6 +8,7 @@ import java.util.Set;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
+import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageResponse;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Side;
@@ -22,6 +23,11 @@ import org.omnomnom.dnd.sim.domain.grid.Cell;
  * @param extraAttacks extra weapon attacks granted by Extra Attack
  * @param spellcasting null for non-casters
  * @param legendaryActions legendary actions per round (a boss acting between other creatures' turns)
+ * @param creatureType the creature type in lower case ({@code "humanoid"}, {@code "giant"}); null when unknown, in
+ *     which case effects limited to a creature type are not held back
+ * @param conditionImmunities conditions this creature can never have
+ * @param routines the ways it may spend its Attack action (a monster's Multiattack); empty to repeat the best weapon
+ * @param legendaryOptions the attacks it may make with a legendary action; empty to use its strongest weapon in place
  */
 public record CombatantSpec(
         String id,
@@ -42,7 +48,11 @@ public record CombatantSpec(
         int extraAttacks,
         List<ResourceSpec> resources,
         SpellcastingSpec spellcasting,
-        int legendaryActions) {
+        int legendaryActions,
+        String creatureType,
+        Set<Condition> conditionImmunities,
+        List<AttackRoutine> routines,
+        List<LegendaryOption> legendaryOptions) {
 
     public CombatantSpec {
         saveProficiencies = saveProficiencies.isEmpty() ? Set.of() : Set.copyOf(EnumSet.copyOf(saveProficiencies));
@@ -51,6 +61,9 @@ public record CombatantSpec(
         attacks = List.copyOf(attacks);
         features = List.copyOf(features);
         resources = List.copyOf(resources);
+        conditionImmunities = conditionImmunities.isEmpty() ? Set.of() : Set.copyOf(EnumSet.copyOf(conditionImmunities));
+        routines = List.copyOf(routines);
+        legendaryOptions = List.copyOf(legendaryOptions);
     }
 
     public static Builder builder(String id, String name, Side side, int level, AbilityScores abilities, int ac, int maxHp) {
@@ -71,6 +84,10 @@ public record CombatantSpec(
         b.resources = resources;
         b.spellcasting = spellcasting;
         b.legendaryActions = legendaryActions;
+        b.creatureType = creatureType;
+        b.conditionImmunities = conditionImmunities;
+        b.routines = routines;
+        b.legendaryOptions = legendaryOptions;
         return b;
     }
 
@@ -94,6 +111,10 @@ public record CombatantSpec(
         private List<ResourceSpec> resources = List.of();
         private SpellcastingSpec spellcasting;
         private int legendaryActions;
+        private String creatureType;
+        private Set<Condition> conditionImmunities = Set.of();
+        private List<AttackRoutine> routines = List.of();
+        private List<LegendaryOption> legendaryOptions = List.of();
 
         private Builder(String id, String name, Side side, int level, AbilityScores abilities, int ac, int maxHp) {
             this.id = id;
@@ -195,11 +216,31 @@ public record CombatantSpec(
             return this;
         }
 
+        public Builder creatureType(String v) {
+            this.creatureType = v;
+            return this;
+        }
+
+        public Builder conditionImmunities(Set<Condition> v) {
+            this.conditionImmunities = v;
+            return this;
+        }
+
+        public Builder routines(List<AttackRoutine> v) {
+            this.routines = v;
+            return this;
+        }
+
+        public Builder legendaryOptions(List<LegendaryOption> v) {
+            this.legendaryOptions = v;
+            return this;
+        }
+
         public CombatantSpec build() {
             return new CombatantSpec(
                     id, name, side, level, size, abilities, ac, maxHp, speedFt, saveProficiencies, saveBonuses,
                     damageResponses, position, attacks, features, extraAttacks, resources, spellcasting,
-                    legendaryActions);
+                    legendaryActions, creatureType, conditionImmunities, routines, legendaryOptions);
         }
     }
 }

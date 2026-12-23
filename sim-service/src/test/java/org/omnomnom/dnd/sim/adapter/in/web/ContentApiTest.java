@@ -113,7 +113,7 @@ class ContentApiTest {
                 withAttack++;
             }
         }
-        assertThat(withAttack).isEqualTo(321); // 341 compiled, 321 with a usable attack
+        assertThat(withAttack).isEqualTo(337); // 341 compiled, 337 with a usable attack
     }
 
     @Test

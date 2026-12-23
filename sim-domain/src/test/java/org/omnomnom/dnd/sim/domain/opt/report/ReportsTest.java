@@ -34,7 +34,7 @@ class ReportsTest {
     @BeforeAll
     static void open() {
         try (SqliteContentSource source = SqliteContentSource.open()) {
-            MonsterCatalog monsters = MonsterCatalog.load(source);
+            MonsterCatalog monsters = MonsterCatalog.loadLegacy(source);
             catalog3 = MartialCatalog.load(source, monsters, 3);
             catalog5 = MartialCatalog.load(source, monsters, 5);
         }

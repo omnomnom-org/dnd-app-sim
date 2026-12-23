@@ -5,10 +5,10 @@ import java.util.Map;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterTemplate.MultiattackEntry;
 
 /**
- * Monster Multiattack counts and legendary actions, hand-authored from the 2024 SRD stat blocks because the structured
- * data stores a single attack per action and the Multiattack trait lives in prose. Centralized so every loader
- * compiles a monster with the same overrides; a monster with no entry simply attacks once. Counts are a fidelity-tier
- * approximation (the common bruiser pattern), as upstream.
+ * The TypeScript reference engine's hand-authored Multiattack counts and legendary actions, kept exactly as upstream
+ * has them (including where they depart from the stat blocks) for {@link MonsterCompiler#compileLegacy}. The service
+ * does not use them: it reads every monster's Multiattack and legendary actions from the transcribed stat blocks.
+ * A monster with no entry simply attacks once.
  */
 public final class MonsterMultiattack {
 
