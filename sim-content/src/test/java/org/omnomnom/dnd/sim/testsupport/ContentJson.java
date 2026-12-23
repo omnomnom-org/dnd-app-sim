@@ -1,25 +1,38 @@
 package org.omnomnom.dnd.sim.testsupport;
 
 import java.util.Comparator;
+import java.util.List;
 import java.util.Locale;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
+import org.omnomnom.dnd.sim.domain.combat.AttackRoutine;
 import org.omnomnom.dnd.sim.domain.combat.ExtraDamage;
+import org.omnomnom.dnd.sim.domain.combat.LegendaryOption;
+import org.omnomnom.dnd.sim.domain.combat.SaveAction;
 import org.omnomnom.dnd.sim.domain.content.ClassInfo;
 import org.omnomnom.dnd.sim.domain.content.equipment.ArmorInfo;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponInfo;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterTemplate;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
+import org.omnomnom.dnd.sim.domain.core.Condition;
+import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
+import org.omnomnom.dnd.sim.domain.grid.Area;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
- * Renders Java content objects in the JSON shape of the TypeScript objects they correspond to, for the parity tests.
- * Optional TypeScript properties (those that are {@code undefined}) are omitted; SQL NULLs stay explicit nulls.
+ * Renders content objects as JSON for the golden files of {@code sim-content}: a compiled monster in full, and
+ * weapons, armor and classes as the content source reads them from the seed. A column that is NULL in the seed is an
+ * explicit null.
  */
 public final class ContentJson {
+
+    private static final String NAME = "name";
+    private static final String DAMAGE = "damage";
+    private static final String TYPE = "type";
+    private static final String SHAPE = "shape";
 
     private ContentJson() {}
 
@@ -27,13 +40,18 @@ public final class ContentJson {
         return TestJson.MAPPER.createObjectNode();
     }
 
-    /** Whole-number doubles print as integers, as JavaScript does ({@code 2}, not {@code 2.0}). */
+    /** Whole-number doubles print as integers ({@code 2}, not {@code 2.0}). */
     private static void putNumber(ObjectNode n, String key, double v) {
         if (v == Math.rint(v) && Math.abs(v) < 1e15) {
             n.put(key, (long) v);
         } else {
             n.put(key, v);
         }
+    }
+
+    /** A number as text, a whole number without a fraction ({@code "2"}, {@code "0.125"}). */
+    public static String number(double v) {
+        return v == Math.rint(v) && Math.abs(v) < 1e15 ? Long.toString((long) v) : Double.toString(v);
     }
 
     private static void putNullable(ObjectNode n, String key, Integer v) {
@@ -68,53 +86,147 @@ public final class ContentJson {
 
     private static ObjectNode attack(AttackProfile a) {
         ObjectNode n = obj();
-        n.put("name", a.name());
-        n.put("kind", a.kind() == AttackKind.MELEE ? "melee" : "ranged");
+        n.put(NAME, a.name());
+        n.put("kind", kind(a));
         putIfPresent(n, "reachFt", a.reachFt());
         putIfPresent(n, "rangeFt", a.rangeFt());
         putIfPresent(n, "rangeLongFt", a.rangeLongFt());
         n.put("attackBonus", a.attackBonus());
-        n.set("damage", dice(a.damage()));
+        n.set(DAMAGE, dice(a.damage()));
         n.put("damageType", a.damageType().code());
         if (!a.extraDamage().isEmpty()) {
             ArrayNode extras = n.putArray("extraDamage");
             for (ExtraDamage e : a.extraDamage()) {
                 ObjectNode en = extras.addObject();
-                en.set("damage", dice(e.damage()));
-                en.put("type", e.type().code());
+                en.set(DAMAGE, dice(e.damage()));
+                en.put(TYPE, e.type().code());
             }
+        }
+        putIfPresent(n, "critRange", a.critRange());
+        if (a.finesse()) {
+            n.put("finesse", true);
         }
         return n;
     }
 
+    private static String kind(AttackProfile a) {
+        return a.kind() == AttackKind.MELEE ? "melee" : "ranged";
+    }
+
+    /**
+     * Everything a compiled monster holds. Of a trait the engine plays only its id is written: its numbers are in the
+     * mechanics file, which has a test of its own.
+     */
     public static ObjectNode toJson(MonsterTemplate t) {
         ObjectNode n = obj();
         n.put("slug", t.slug());
-        n.put("name", t.name());
+        n.put(NAME, t.name());
         putNumber(n, "cr", t.cr());
         n.put("ac", t.ac());
         n.put("maxHp", t.maxHp());
         n.set("abilities", abilities(t.abilities()));
         n.put("speedFt", t.speedFt());
+        // The template's maps have no order of their own; written in the order of the enums, the JSON is always the same.
         ObjectNode saves = n.putObject("saveBonuses");
-        t.saveBonuses().forEach((k, v) -> saves.put(k.code(), v));
+        for (Ability ability : Ability.values()) {
+            if (t.saveBonuses().containsKey(ability)) {
+                saves.put(ability.code(), t.saveBonuses().get(ability));
+            }
+        }
         ObjectNode responses = n.putObject("damageResponses");
-        t.damageResponses().forEach((k, v) -> responses.put(k.code(), v.name().toLowerCase(Locale.ROOT)));
+        for (DamageType type : DamageType.values()) {
+            if (t.damageResponses().containsKey(type)) {
+                responses.put(type.code(), t.damageResponses().get(type).name().toLowerCase(Locale.ROOT));
+            }
+        }
         ArrayNode attacks = n.putArray("attacks");
         t.attacks().forEach(a -> attacks.add(attack(a)));
-        ArrayNode multi = n.putArray("multiattack");
-        t.multiattack().forEach(m -> {
-            ObjectNode mn = multi.addObject();
-            mn.put("action", m.action());
-            mn.put("count", m.count());
-        });
         n.put("legendaryActions", t.legendaryActions());
+        n.put("creatureType", t.creatureType());
+        ArrayNode immunities = n.putArray("conditionImmunities");
+        for (Condition condition : Condition.values()) {
+            if (t.conditionImmunities().contains(condition)) {
+                immunities.add(condition.code());
+            }
+        }
+        ArrayNode routines = n.putArray("routines");
+        for (AttackRoutine routine : t.routines()) {
+            ArrayNode slots = routines.addArray();
+            routine.slots().forEach(slot -> slots.add(attackRefs(t, slot.options())));
+        }
+        ArrayNode options = n.putArray("legendaryOptions");
+        for (LegendaryOption option : t.legendaryOptions()) {
+            ObjectNode on = options.addObject();
+            on.put(NAME, option.name());
+            on.set("attacks", attackRefs(t, option.attacks()));
+            on.put("moveFt", option.moveFt());
+            on.put("provokes", option.provokes());
+            on.put("oncePerRound", option.oncePerRound());
+            if (option.saveAction() != null) {
+                on.set("saveAction", saveAction(option.saveAction()));
+            }
+        }
+        ArrayNode features = n.putArray("features");
+        t.features().forEach(f -> features.add(f.create().id()));
+        ObjectNode fidelity = n.putObject("fidelity");
+        fidelity.put("tier", t.fidelity().tier().code());
+        ArrayNode gaps = fidelity.putArray("gaps");
+        t.fidelity().gaps().forEach(g -> gaps.addObject().put("section", g.section()).put(NAME, g.name()));
+        ArrayNode saveActions = n.putArray("saveActions");
+        t.saveActions().forEach(a -> saveActions.add(saveAction(a)));
         return n;
+    }
+
+    /**
+     * The attacks a routine or a legendary option uses. An attack the template lists is written as its name and kind,
+     * which tell its profiles apart; any other attack is written out in full.
+     */
+    private static ArrayNode attackRefs(MonsterTemplate t, List<AttackProfile> profiles) {
+        ArrayNode out = TestJson.MAPPER.createArrayNode();
+        for (AttackProfile profile : profiles) {
+            if (t.attacks().contains(profile)) {
+                out.add(profile.name() + " (" + kind(profile) + ")");
+            } else {
+                out.add(attack(profile));
+            }
+        }
+        return out;
+    }
+
+    private static ObjectNode saveAction(SaveAction a) {
+        ObjectNode n = obj();
+        n.put(NAME, a.name());
+        n.put("cost", a.cost().code());
+        n.set("area", area(a.area()));
+        n.put("save", a.save().code());
+        n.put("dc", a.dc());
+        n.set(DAMAGE, dice(a.damage()));
+        n.put("damageType", a.damageType().code());
+        ArrayNode extras = n.putArray("extraDamage");
+        a.extraDamage().forEach(e -> extras.addObject().put(TYPE, e.type().code()).set(DAMAGE, dice(e.damage())));
+        n.put("halfOnSuccess", a.halfOnSuccess());
+        n.put("immuneOnSuccess", a.immuneOnSuccess());
+        n.set("usage", switch (a.usage()) {
+            case SaveAction.Usage.AtWill() -> obj().put(TYPE, "at-will");
+            case SaveAction.Usage.Recharge(int min) -> obj().put(TYPE, "recharge").put("min", min);
+            case SaveAction.Usage.PerDay(int uses) -> obj().put(TYPE, "per-day").put("uses", uses);
+        });
+        return n;
+    }
+
+    private static ObjectNode area(Area area) {
+        return switch (area) {
+            case Area.Cone(int lengthFt) -> obj().put(SHAPE, "cone").put("lengthFt", lengthFt);
+            case Area.Line(int lengthFt, int widthFt) -> obj().put(SHAPE, "line").put("lengthFt", lengthFt).put("widthFt", widthFt);
+            case Area.Emanation(int radiusFt) -> obj().put(SHAPE, "emanation").put("radiusFt", radiusFt);
+            case Area.Sphere(int radiusFt, int rangeFt) -> obj().put(SHAPE, "sphere").put("radiusFt", radiusFt).put("rangeFt", rangeFt);
+            case Area.Single(int rangeFt) -> obj().put(SHAPE, "single").put("rangeFt", rangeFt);
+        };
     }
 
     public static ObjectNode toJson(WeaponInfo w) {
         ObjectNode n = obj();
-        n.put("name", w.name());
+        n.put(NAME, w.name());
         n.put("category", w.category().name().toLowerCase(Locale.ROOT));
         n.put("range", w.range() == AttackKind.MELEE ? "melee" : "ranged");
         n.put("diceCount", w.diceCount());
@@ -134,7 +246,7 @@ public final class ContentJson {
 
     public static ObjectNode toJson(ArmorInfo a) {
         ObjectNode n = obj();
-        n.put("name", a.name());
+        n.put(NAME, a.name());
         n.put("category", a.category().name().toLowerCase(Locale.ROOT));
         n.put("baseAc", a.baseAc());
         n.put("addsDex", a.addsDex());

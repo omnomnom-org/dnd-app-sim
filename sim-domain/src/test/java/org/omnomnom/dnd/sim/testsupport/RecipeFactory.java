@@ -31,7 +31,6 @@ import org.omnomnom.dnd.sim.domain.content.equipment.WeaponProperty;
 import org.omnomnom.dnd.sim.domain.content.feature.DarkOnesBlessingFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.WildShapeFeature;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterCompiler;
-import org.omnomnom.dnd.sim.domain.content.monster.MonsterMultiattack;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterTemplate;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
@@ -45,7 +44,7 @@ import tools.jackson.databind.JsonNode;
 
 /**
  * Builds combatants from the build-sweep "recipes" through the real content layer (the seed data, the compilers, the
- * fillers and the class features). Mirrors {@code makeFromRecipe} in {@code tools/reference/gen-encounters.mts}.
+ * fillers and the class features). {@code tools/reference/gen-scenarios.py} writes the recipes.
  */
 public final class RecipeFactory {
 
@@ -56,7 +55,7 @@ public final class RecipeFactory {
     public RecipeFactory(ContentSource source) {
         this.source = source;
         source.monsterSources().forEach(
-                s -> monsters.put(s.monster().monsterSlug(), MonsterCompiler.compileLegacy(s, MonsterMultiattack.overridesFor(s.monster().monsterSlug()))));
+                s -> monsters.put(s.monster().monsterSlug(), MonsterCompiler.compile(s)));
     }
 
     public static boolean isRecipe(JsonNode c) {

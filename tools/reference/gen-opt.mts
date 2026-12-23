@@ -1,6 +1,11 @@
-// Runs the ORIGINAL TypeScript optimizer pieces (genome operators, buildFromGenome through the solo evaluator, NSGA-II,
-// reports, campaign, anchor) and writes their results to sim-domain/src/test/resources/reference/opt-expected.json.
-// OptimizerParityTest reproduces them in Java and must agree draw for draw.
+// Writes sim-domain/src/test/resources/reference/opt-input.json, the inputs of OptimizerGoldenTest, with the ORIGINAL
+// TypeScript optimizer: the classes each chain of genome operators is limited to, genomes drawn by the TypeScript
+// randomGenome, synthetic points with ties for the NSGA-II sort, the NSGA-II run specs, and the vectors to normalize
+// against the anchor. What this engine's optimizer makes of them is compared with its own golden file
+// (golden/opt.json), not with TypeScript.
+//
+// It used to write the TypeScript results for these inputs as well. The golden file replaced them when the comparison
+// with the TypeScript engine was retired; they are no longer written.
 //
 //   DND_APP_DIR=/path/to/dnd-app node --experimental-transform-types --import ./tools/reference/register-ts.mjs \
 //     tools/reference/gen-opt.mts
@@ -16,12 +21,7 @@ const { Random } = await load('rng/rng.ts');
 const { buildSeedDatabase } = await load('content/load-db.ts');
 const { loadMartialCatalog } = await load('opt/catalog.ts');
 const genomeMod = await load('opt/genome.ts');
-const { evaluate } = await load('opt/evaluate.ts');
-const nsga = await load('opt/nsga2.ts');
-const reports = await load('opt/reports.ts');
-const campaign = await load('opt/campaign.ts');
 const anchor = await load('opt/anchor.ts');
-const roles = await load('opt/roles.ts');
 
 const root = resolve(import.meta.dirname, '../../sim-domain/src/test/resources/reference');
 const db = buildSeedDatabase();
@@ -30,25 +30,13 @@ const catalogFor = (level: number) => {
   if (!catalogs.has(level)) catalogs.set(level, loadMartialCatalog(db, level));
   return catalogs.get(level);
 };
-const inf = (x: number) => (x === Infinity ? 'inf' : x);
 const genomeJson = (g: any) => ({ ...g }); // undefined fields are dropped by JSON.stringify
 
-// ---- genome operators: chained so each step feeds the next ----------------------------------------------------
-const cat3 = catalogFor(3);
-const opsRandom = new Random(20261010);
-const operators: any[] = [];
+// ---- input: the classes each of the 90 operator chains is limited to (every third chain a subset) -----------------
 const subset = ['fighter', 'wizard', 'monk'];
-for (let i = 0; i < 90; i++) {
-  const classes = i % 3 === 2 ? subset : undefined;
-  const g = genomeMod.randomGenome(cat3, opsRandom, `r:${i}`, classes);
-  const m = genomeMod.mutate(g, cat3, opsRandom, `m:${i}`, classes);
-  const m2 = genomeMod.mutate(m, cat3, opsRandom, `m2:${i}`, classes);
-  const g2 = genomeMod.randomGenome(cat3, opsRandom, `r2:${i}`);
-  const x = genomeMod.crossover(g, g2, cat3, opsRandom, `x:${i}`);
-  operators.push({ classes: classes ?? null, g: genomeJson(g), m: genomeJson(m), m2: genomeJson(m2), g2: genomeJson(g2), x: genomeJson(x), keys: [g, m, x].map(genomeMod.genomeKey) });
-}
+const operators = Array.from({ length: 90 }, (_, i) => ({ classes: i % 3 === 2 ? subset : null }));
 
-// ---- every class at every checkpoint, through buildFromGenome and the solo evaluator -----------------------------
+// ---- input: a genome of every class at every checkpoint ----------------------------------------------------------
 const builds: any[] = [];
 const buildRandom = new Random(20261011);
 for (const level of [3, 5, 11, 17]) {
@@ -56,82 +44,58 @@ for (const level of [3, 5, 11, 17]) {
   for (const cls of genomeMod.BUILD_CLASSES) {
     for (let i = 0; i < 4; i++) {
       const g = genomeMod.randomGenome(catalog, buildRandom, `b:${level}:${cls}:${i}`, [cls]);
-      const r = evaluate(g, catalog, { runs: 2 });
-      builds.push({ level, genome: genomeJson(g), key: genomeMod.genomeKey(g), result: r });
+      builds.push({ level, genome: genomeJson(g) });
     }
   }
 }
 
-// ---- pure NSGA-II cores on synthetic points (with ties) ----------------------------------------------------------
+// ---- input: synthetic points with ties, for the NSGA-II sort and crowding cores ----------------------------------
 const sortRandom = new Random(20261012);
 const sortCases: any[] = [];
 for (let c = 0; c < 6; c++) {
   const rng = sortRandom.stream(`pts:${c}`);
   const n = 12 + c * 7;
   const points = Array.from({ length: n }, () => Array.from({ length: 6 }, () => Math.floor(rng() * (c % 2 === 0 ? 4 : 50))));
-  const fronts = nsga.fastNonDominatedSort(points);
-  sortCases.push({ points, fronts, crowding: fronts.map((f: number[]) => nsga.crowdingDistances(points, f).map(inf)) });
+  sortCases.push({ points });
 }
 
-// ---- NSGA-II runs with reports, rescoring and campaign annotation ----------------------------------------------
-const individualJson = (ind: any) => ({
-  key: genomeMod.genomeKey(ind.genome),
-  genome: genomeJson(ind.genome),
-  objectives: ind.objectives,
-  rank: ind.rank,
-  crowding: inf(ind.crowding),
-  fitness: ind.result.fitness,
-});
-const runs: any[] = [];
+// ---- input: the NSGA-II runs ------------------------------------------------------------------------------------
+// The first three are the runs the comparison with the TypeScript engine used. With the monsters the Java service
+// plays, the two at level 3 end with a single build and no run ends with a rank but 0, so the last two were added:
+// they end with several builds on more than one rank. Choose such runs again when the scenario library is re-tuned.
 const runSpecs = [
   { level: 3, seed: 42, populationSize: 12, generations: 4, evalRuns: 2, classes: null as string[] | null },
   { level: 3, seed: 7, populationSize: 10, generations: 3, evalRuns: 2, classes: ['fighter', 'barbarian', 'wizard', 'cleric'] },
   { level: 11, seed: 99, populationSize: 8, generations: 2, evalRuns: 2, classes: null },
+  { level: 3, seed: 11, populationSize: 16, generations: 6, evalRuns: 2, classes: null },
+  { level: 5, seed: 1, populationSize: 16, generations: 6, evalRuns: 8, classes: null },
 ];
-for (const spec of runSpecs) {
-  const catalog = catalogFor(spec.level);
-  const result = nsga.runNsga2(catalog, new Random(spec.seed), {
-    populationSize: spec.populationSize,
-    generations: spec.generations,
-    eval: { runs: spec.evalRuns },
-    classes: spec.classes ?? undefined,
-  });
-  const config = { level: spec.level, seed: spec.seed, populationSize: spec.populationSize, generations: spec.generations, evalRuns: spec.evalRuns };
-  const report = reports.buildReport(result, config);
-  const tank = reports.rescore(report, roles.roleWeights('tank'));
-  const healer = reports.rescore(report, roles.roleWeights('healer'));
-  const annotated = campaign.annotateCampaignViability(report, catalog, { days: 3 });
-  runs.push({
-    spec,
-    config,
-    front: result.front.map(individualJson),
-    population: result.population.map(individualJson),
-    report,
-    rescored: { tank, healer },
-    annotated,
-  });
-  console.log(`nsga2 L${spec.level} seed ${spec.seed}: front ${result.front.length}, population ${result.population.length}`);
-}
+const runs = runSpecs.map((spec) => ({
+  spec,
+  config: { level: spec.level, seed: spec.seed, populationSize: spec.populationSize, generations: spec.generations, evalRuns: spec.evalRuns },
+}));
 
-// ---- campaign and anchor ----------------------------------------------------------------------------------------
+// ---- input: the builds for the adventuring day, and the vectors to normalize against the anchor ------------------
 const campaignCases: any[] = [];
 const campRandom = new Random(20261013);
 for (const level of [3, 11]) {
   const catalog = catalogFor(level);
   for (const cls of ['fighter', 'barbarian', 'wizard', 'warlock', 'sorcerer', 'monk', 'paladin', 'druid']) {
     const g = genomeMod.randomGenome(catalog, campRandom, `c:${level}:${cls}`, [cls]);
-    campaignCases.push({ level, genome: genomeJson(g), result: campaign.evaluateAdventuringDay(g, catalog, { days: 4 }) });
+    campaignCases.push({ level, genome: genomeJson(g) });
   }
 }
+// At levels 3 and 11 almost no build clears a day against the monsters the Java service plays. At level 5 some do
+// and some do not, so the 48 level-5 builds above are given an adventuring day as well.
+for (const b of builds) {
+  if (b.level === 5) campaignCases.push({ level: 5, genome: b.genome });
+}
 const anchors = [3, 11].map((level) => {
-  const catalog = catalogFor(level);
-  const a = anchor.computeAnchor(catalog, undefined, { runs: 2 });
-  const vectors = [a, [0.5, 40, 0.3, -20, 1, 0], [1, 0, 0, -50, 0, 3]];
-  return { level, anchor: a, normalized: vectors.map((v) => anchor.normalizeAgainstAnchor(v, a)), vectors };
+  // The first vector is the anchor the TypeScript engine computes; here it is only a vector like the other two.
+  const a = anchor.computeAnchor(catalogFor(level), undefined, { runs: 2 });
+  return { level, vectors: [a, [0.5, 40, 0.3, -20, 1, 0], [1, 0, 0, -50, 0, 3]] };
 });
 
-writeFileSync(
-  join(root, 'opt-expected.json'),
-  JSON.stringify({ source: 'Zr0AM/dnd-app@8db9df32179604057009203c9effa5bc91c9dd6f', operators, builds, sortCases, runs, campaignCases, anchors }) + '\n',
-);
-console.log('wrote opt-expected.json:', operators.length, 'operator chains,', builds.length, 'builds,', campaignCases.length, 'campaign cases');
+const source = 'Zr0AM/dnd-app@8db9df32179604057009203c9effa5bc91c9dd6f';
+writeFileSync(join(root, 'opt-input.json'), JSON.stringify({ source, operators, builds, sortCases, runs, campaignCases, anchors }) + '\n');
+console.log('wrote opt-input.json:', operators.length, 'operator chains,', builds.length, 'builds,', sortCases.length, 'sort cases,', runs.length, 'runs,', campaignCases.length, 'campaign cases');

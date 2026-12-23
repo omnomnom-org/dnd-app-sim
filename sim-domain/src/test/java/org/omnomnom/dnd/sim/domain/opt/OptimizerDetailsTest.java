@@ -33,7 +33,7 @@ class OptimizerDetailsTest {
     @BeforeAll
     static void open() {
         try (SqliteContentSource source = SqliteContentSource.open()) {
-            MonsterCatalog monsters = MonsterCatalog.loadLegacy(source);
+            MonsterCatalog monsters = MonsterCatalog.load(source);
             catalog3 = MartialCatalog.load(source, monsters, 3);
             catalog5 = MartialCatalog.load(source, monsters, 5);
         }
@@ -47,10 +47,10 @@ class OptimizerDetailsTest {
         return m;
     }
 
-    // ---- run keys: the first four values were produced by the TypeScript runKey on the same config -----------------
+    // ---- run keys: the first four values are what the TypeScript runKey gave for the same text when the port was made
 
     @Test
-    void runKeysMatchTheTypeScriptForEqualConfigText() {
+    void theRunKeyOfAConfigTextStaysTheSame() {
         assertThat(Reports.runKey(Reports.canonicalJson(map()))).isEqualTo("27565fad");
         assertThat(Reports.runKey(Reports.canonicalJson(map("a", 1, "b", 2)))).isEqualTo("1507871b");
         assertThat(Reports.runKey(Reports.canonicalJson(map("level", 3, "xs", List.of(1, 2, 3))))).isEqualTo("b2803d71");

@@ -248,7 +248,7 @@ public final class Nsga2 {
     public record Result(List<Individual> front, List<Individual> population, int generations) {}
 
     /** Assign rank (front index) and crowding distance to every individual in place. */
-    private static List<List<Integer>> assignRanksAndCrowding(List<Individual> pop) {
+    static List<List<Integer>> assignRanksAndCrowding(List<Individual> pop) {
         List<double[]> points = pop.stream().map(ind -> ind.objectives).toList();
         List<List<Integer>> fronts = fastNonDominatedSort(points);
         for (int rank = 0; rank < fronts.size(); rank++) {

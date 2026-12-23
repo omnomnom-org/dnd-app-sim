@@ -22,6 +22,7 @@ import org.omnomnom.dnd.sim.domain.opt.genome.Genome;
 import org.omnomnom.dnd.sim.domain.opt.genome.Genomes;
 import org.omnomnom.dnd.sim.domain.opt.genome.MartialCatalog;
 import org.omnomnom.dnd.sim.domain.opt.search.Nsga2;
+import org.omnomnom.dnd.sim.domain.opt.search.TestPopulations;
 import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
 
 /** Ports of {@code reports.spec.ts}, {@code roles.spec.ts} and {@code campaign.spec.ts}. */
@@ -29,17 +30,47 @@ class ReportsTest {
 
     static MartialCatalog catalog3;
     static MartialCatalog catalog5;
-    static Nsga2.Result result;
 
     @BeforeAll
     static void open() {
         try (SqliteContentSource source = SqliteContentSource.open()) {
-            MonsterCatalog monsters = MonsterCatalog.loadLegacy(source);
+            MonsterCatalog monsters = MonsterCatalog.load(source);
             catalog3 = MartialCatalog.load(source, monsters, 3);
             catalog5 = MartialCatalog.load(source, monsters, 5);
         }
-        result = Nsga2.run(catalog3, new LabeledRandom(42),
-                Nsga2.Options.defaults().withPopulation(16).withGenerations(6).withEvalRuns(8));
+    }
+
+    // ---- a population made by hand: who dominates whom is chosen here, so no fight decides what these tests see ----
+
+    private static Genome build(BuildClass buildClass, String weapon) {
+        return new Genome(buildClass, List.of(0, 1, 2, 3, 4, 5), weapon, null, false, false, null);
+    }
+
+    private static final Genome FIGHTER = build(BuildClass.FIGHTER, "Longsword");
+    private static final Genome BRUISER = build(BuildClass.BARBARIAN, "Greataxe");
+    private static final Genome ROGUE = build(BuildClass.ROGUE, "Rapier");
+    private static final Genome RANGER = build(BuildClass.RANGER, "Longbow");
+    private static final Genome PALADIN = build(BuildClass.PALADIN, "Longsword");
+    private static final Genome MONK = build(BuildClass.MONK, "Shortsword");
+
+    /**
+     * Seven individuals, six builds. The fighter, the bruiser and the rogue are each best at something, so none
+     * dominates another (rank 0). The fighter dominates the ranger (rank 1), the ranger the paladin (rank 2), the
+     * paladin the monk (rank 3). The fighter is in the population twice, as an elite that survived a generation is.
+     */
+    static final Nsga2.Result RESULT = TestPopulations.of(
+            new TestPopulations.Member(FIGHTER, 0.9, 40, 0.6, -5, 0),
+            new TestPopulations.Member(BRUISER, 0.8, 60, 0.3, -4, 0),
+            new TestPopulations.Member(ROGUE, 0.7, 30, 0.8, -6, 0),
+            new TestPopulations.Member(RANGER, 0.6, 35, 0.5, -6, 0),
+            new TestPopulations.Member(PALADIN, 0.5, 20, 0.4, -8, 0),
+            new TestPopulations.Member(MONK, 0.2, 10, 0.1, -9, 0),
+            new TestPopulations.Member(FIGHTER, 0.9, 40, 0.6, -5, 0));
+
+    private static Map<String, Integer> rankByBuild(List<Reports.Entry> entries) {
+        Map<String, Integer> ranks = new LinkedHashMap<>();
+        entries.forEach(e -> ranks.put(e.genome().classSlug().code(), e.rank()));
+        return ranks;
     }
 
     private static Map<String, Double> w(Object... pairs) {
@@ -111,35 +142,60 @@ class ReportsTest {
         Map<String, Object> config = new LinkedHashMap<>();
         config.put("level", 3);
         config.put("scenarioId", "l3-goblins");
-        Reports.Report report = Reports.build(result, config, 3);
+        Reports.Report report = Reports.build(RESULT, config, 3);
         assertThat(report.version()).isEqualTo(Reports.VERSION);
         assertThat(report.runKey()).matches("[0-9a-f]{8}");
         assertThat(report.objectiveNames()).containsExactly("reliability", "offense", "survival", "efficiency", "control", "support");
-        assertThat(report.paretoFront()).isNotEmpty();
+        assertThat(report.paretoFront()).hasSize(4).allMatch(e -> e.rank() == 0);
         assertThat(report.leaderboard()).isNotEmpty().hasSizeLessThanOrEqualTo(20);
-        assertThat(report.paretoFront()).allMatch(e -> e.rank() == 0);
+    }
+
+    @Test
+    void anEntryCarriesTheRankOfItsIndividual() {
+        Reports.Report report = Reports.build(RESULT, Map.of(), 3);
+        assertThat(rankByBuild(report.leaderboard())).containsOnly(
+                Map.entry("fighter", 0), Map.entry("barbarian", 0), Map.entry("rogue", 0),
+                Map.entry("ranger", 1), Map.entry("paladin", 2), Map.entry("monk", 3));
+        assertThat(rankByBuild(report.paretoFront())).containsOnlyKeys("fighter", "barbarian", "rogue");
+    }
+
+    @Test
+    void theBoundsOfAnObjectiveSpanTheWholePopulationNotOnlyTheFront() {
+        Reports.Report report = Reports.build(RESULT, Map.of(), 3);
+        // The monk is the worst at everything and far from the front.
+        assertThat(report.objectiveBounds().get("reliability")).containsExactly(0.2, 0.9);
+        assertThat(report.objectiveBounds().get("offense")).containsExactly(10, 60);
+        assertThat(report.objectiveBounds().get("survival")).containsExactly(0.1, 0.8);
+        assertThat(report.objectiveBounds().get("efficiency")).containsExactly(-9, -4);
     }
 
     @Test
     void theLeaderboardIsSortedAndDeduplicated() {
-        Reports.Report report = Reports.build(result, Map.of(), 3);
+        Reports.Report report = Reports.build(RESULT, Map.of(), 3);
         for (int i = 1; i < report.leaderboard().size(); i++) {
             assertThat(report.leaderboard().get(i - 1).weightedScore()).isGreaterThanOrEqualTo(report.leaderboard().get(i).weightedScore());
         }
         List<String> keys = report.leaderboard().stream().map(Reports.Entry::key).toList();
-        assertThat(new HashSet<>(keys)).hasSameSizeAs(keys);
+        // Seven individuals, one of them a repeat: six entries.
+        assertThat(new HashSet<>(keys)).hasSameSizeAs(keys).hasSize(6);
     }
 
     @Test
     void theLeaderboardSizeIsHonored() {
-        assertThat(Reports.build(result, Map.of(), 3, Reports.equalWeights(), 3).leaderboard()).hasSize(3);
+        List<Reports.Entry> topThree = Reports.build(RESULT, Map.of(), 3, Reports.equalWeights(), 3).leaderboard();
+        assertThat(topThree).hasSize(3);
+        // The three kept are the three that score highest among all six.
+        assertThat(topThree).containsExactlyElementsOf(Reports.build(RESULT, Map.of(), 3).leaderboard().subList(0, 3));
     }
 
     @Test
     void rescoreReweightsWithoutResimulatingAndKeepsTheBuilds() {
-        Reports.Report report = Reports.build(result, Map.of(), 3);
+        Reports.Report report = Reports.build(RESULT, Map.of(), 3);
         Reports.Report survival = Reports.rescore(report, w("reliability", 0, "offense", 0, "survival", 3, "efficiency", 0));
         assertThat(survival.leaderboard()).hasSameSizeAs(report.leaderboard());
+        // The rogue keeps the most Hit Points and leads under these weights; under equal weights the bruiser does.
+        assertThat(survival.leaderboard().get(0).genome()).isEqualTo(ROGUE);
+        assertThat(report.leaderboard().get(0).genome()).isEqualTo(BRUISER);
         double top = survival.leaderboard().get(0).objectives().get("survival");
         survival.leaderboard().forEach(e -> assertThat(top).isGreaterThanOrEqualTo(e.objectives().get("survival")));
         assertThat(survival.leaderboard().stream().map(Reports.Entry::key)).containsExactlyInAnyOrderElementsOf(
@@ -174,11 +230,13 @@ class ReportsTest {
 
     @Test
     void roleReweightingShiftsTheRankingTowardTheRolesAxis() {
-        Reports.Report base = Reports.build(result, Map.of(), 3);
+        Reports.Report base = Reports.build(RESULT, Map.of(), 3);
         Reports.Entry tankTop = Reports.rescore(base, RolePresets.weights("tank")).leaderboard().get(0);
         Reports.Entry dpsTop = Reports.rescore(base, RolePresets.weights("sustained-dps")).leaderboard().get(0);
-        assertThat(tankTop.objectives().get("survival")).isGreaterThanOrEqualTo(dpsTop.objectives().get("survival"));
-        assertThat(dpsTop.objectives().get("offense")).isGreaterThanOrEqualTo(tankTop.objectives().get("offense"));
+        assertThat(tankTop.genome()).isEqualTo(FIGHTER);
+        assertThat(dpsTop.genome()).isEqualTo(BRUISER);
+        assertThat(tankTop.objectives().get("survival")).isGreaterThan(dpsTop.objectives().get("survival"));
+        assertThat(dpsTop.objectives().get("offense")).isGreaterThan(tankTop.objectives().get("offense"));
     }
 
     // ---- anchor ----------------------------------------------------------------------------------

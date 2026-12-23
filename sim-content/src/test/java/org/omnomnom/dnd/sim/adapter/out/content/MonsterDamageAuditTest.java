@@ -541,8 +541,8 @@ class MonsterDamageAuditTest {
     private static MonsterTemplate withoutSaveActions(MonsterTemplate t) {
         return new MonsterTemplate(
                 t.slug(), t.name(), t.cr(), t.ac(), t.maxHp(), t.abilities(), t.speedFt(), t.saveBonuses(), t.damageResponses(),
-                t.attacks(), t.multiattack(), t.legendaryActions(), t.creatureType(), t.conditionImmunities(), t.routines(),
-                t.legendaryOptions(), t.features(), t.fidelity());
+                t.attacks(), t.legendaryActions(), t.creatureType(), t.conditionImmunities(), t.routines(),
+                t.legendaryOptions(), t.features(), t.fidelity(), List.of());
     }
 
     // ---- the turns of a fight --------------------------------------------------------------------
