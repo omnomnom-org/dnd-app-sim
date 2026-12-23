@@ -83,6 +83,9 @@ public final class Reachable {
         private final Windowing windowing;
         private final AtomicReference<WalkTable> all = new AtomicReference<>();
 
+        /** How many steps the searches that head for a target have weighed. */
+        private final AtomicLong weighed = new AtomicLong();
+
         Search(Patch patch, int start, int most, ZoneBits zones, Grounds grounds, Windowing windowing) {
             this.patch = patch;
             this.start = start;
@@ -354,6 +357,14 @@ public final class Reachable {
     }
 
     /**
+     * How many steps the searches that head for a target have weighed so far, for this and every other answer from
+     * the same search. The tests hold it to a few for each cell of the walk found.
+     */
+    long headedStepEvaluations() {
+        return search.weighed.get();
+    }
+
+    /**
      * How many cells the views of the ground hold that the searches for the walk still to do have laid out so far,
      * for this and every other answer from the same search. The tests hold it to the windows, not the grid.
      */
@@ -408,6 +419,7 @@ public final class Reachable {
         }
         DirectWalk walk = new DirectWalk(patch, search.zones, search.start, limit);
         boolean found = walk.seek(ends, target, (long) reach + nearest.amount, unprovoked);
+        search.weighed.addAndGet(walk.stepEvaluations());
         return found ? Optional.of(approach(walk, false)) : Optional.empty();
     }
 
@@ -460,6 +472,7 @@ public final class Reachable {
         DirectWalk walk = new DirectWalk(patch, search.zones, search.start, limit);
         if (any) {
             walk.seek(ends, target, reach, unprovoked);
+            search.weighed.addAndGet(walk.stepEvaluations());
         }
         return walk;
     }

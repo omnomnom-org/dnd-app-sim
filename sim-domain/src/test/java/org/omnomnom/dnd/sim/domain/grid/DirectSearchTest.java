@@ -368,6 +368,41 @@ class DirectSearchTest {
         assertThat(Reachable.from(sketch.passage(), away, SPEED, List.of()).arrive(sketch.target(), 5)).isEmpty();
     }
 
+    // ---- what heading for a target costs -----------------------------------------------------------
+
+    /**
+     * On open ground the search follows the straight walk and little else: it weighs the eight steps from each cell
+     * of the walk but the last, whether the walk arrives or only closes up. The walks to every cell would weigh
+     * eight for each of the 169 cells within six steps.
+     */
+    @Test
+    void onOpenGroundTheSearchWeighsTheStepsFromTheCellsOfTheWalkAndNoOthers() {
+        Passage open = Passage.builder(Grid.open(30, 30)).build();
+        Cell start = Cell.of(2, 15);
+        Reachable arriving = Reachable.from(open, start, SPEED, List.of());
+        Reachable closingUp = Reachable.from(open, start, SPEED, List.of());
+
+        assertThat(arriving.toward(Cell.of(8, 15), 5).feet()).isEqualTo(25);
+        assertThat(closingUp.toward(Cell.of(20, 15), 5).feet()).isEqualTo(30);
+
+        assertThat(arriving.headedStepEvaluations()).isEqualTo(5 * 8);
+        assertThat(closingUp.headedStepEvaluations()).isEqualTo(6 * 8);
+        assertThat(arriving.foundAll() || closingUp.foundAll()).isFalse();
+    }
+
+    /** A target the budget cannot reach even in steps is ruled out for arriving without a step weighed. */
+    @Test
+    void aTargetTooFarInStepsIsRuledOutWithoutASearch() {
+        Passage open = Passage.builder(Grid.open(30, 30)).build();
+        Reachable reachable = Reachable.from(open, Cell.of(2, 15), SPEED, List.of());
+
+        assertThat(reachable.arrive(Cell.of(20, 15), 5)).isEmpty();
+        assertThat(reachable.arrive(Cell.of(10, 15), 5)).isEmpty();
+
+        assertThat(reachable.headedStepEvaluations()).isZero();
+        assertThat(reachable.foundAll()).isFalse();
+    }
+
     // ---- where the walks to every cell are still found ---------------------------------------------
 
     /**
@@ -422,7 +457,12 @@ class DirectSearchTest {
                 .isEqualTo(new Approach(
                         Optional.of(new Route(List.of(Cell.of(0, 0), Cell.of(1, 0), Cell.of(2, 0)))), Cell.of(2, 0), 10, 0, true));
         assertThat(reachable.foundAll()).isTrue();
-        assertThat(reachable.within(5 * 4095).foundAll()).isTrue();
+        Reachable oneTooMany = Reachable.from(passage, Cell.of(0, 0), 5 * 4096, List.of());
+        assertThat(oneTooMany.toward(Cell.of(3, 0), 5)).isEqualTo(approach);
+        assertThat(oneTooMany.foundAll()).as("4,096 cells' worth is one more than packs").isTrue();
+        Reachable most = Reachable.from(passage, Cell.of(0, 0), 5 * 4095, List.of());
+        assertThat(most.toward(Cell.of(3, 0), 5)).isEqualTo(approach);
+        assertThat(most.foundAll()).as("4,095 cells' worth packs").isFalse();
         assertThat(Reachable.from(passage, Cell.of(0, 0), 5 * 4095, List.of()).arrive(Cell.of(3, 0), 5)).contains(approach);
     }
 }
