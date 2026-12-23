@@ -77,7 +77,14 @@ public record MonsterSource(
         }
     }
 
-    /** {@code attackKind} is {@code melee}, {@code ranged}, {@code melee_or_ranged}, or null for a non-attack. */
+    /**
+     * {@code attackKind} is {@code melee}, {@code ranged}, {@code melee_or_ranged}, or null for a non-attack.
+     *
+     * @param saveAbilityID the ability of the saving throw the action forces; null when it forces none
+     * @param saveDc the DC of that saving throw; null when it forces none
+     * @param rechargeMin the lowest d6 roll that recharges the action (5 for "Recharge 5-6"); null when it has no Recharge
+     * @param usesPerDay how often the action can be used in a day; null when it is not limited that way
+     */
     public record ActionRow(
             int monsterActionID,
             String actionSection,
@@ -86,7 +93,26 @@ public record MonsterSource(
             Integer attackBonus,
             Integer attackReachFt,
             Integer attackRangeFt,
-            Integer attackRangeLongFt) {}
+            Integer attackRangeLongFt,
+            Integer saveAbilityID,
+            Integer saveDc,
+            Integer rechargeMin,
+            Integer usesPerDay) {
+
+        /** A row that forces no saving throw and can be used at will. */
+        public ActionRow(
+                int monsterActionID,
+                String actionSection,
+                String actionName,
+                String attackKind,
+                Integer attackBonus,
+                Integer attackReachFt,
+                Integer attackRangeFt,
+                Integer attackRangeLongFt) {
+            this(monsterActionID, actionSection, actionName, attackKind, attackBonus, attackReachFt, attackRangeFt,
+                    attackRangeLongFt, null, null, null, null);
+        }
+    }
 
     public record DamageRow(
             int monsterActionID,

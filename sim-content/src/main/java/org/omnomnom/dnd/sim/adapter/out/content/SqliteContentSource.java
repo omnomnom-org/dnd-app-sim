@@ -127,12 +127,15 @@ public final class SqliteContentSource implements ContentSource, AutoCloseable {
             var actions = query(
                     """
                     SELECT monsterActionID, actionSection, actionName, attackKind, attackBonus,
-                           attackReachFt, attackRangeFt, attackRangeLongFt
+                           attackReachFt, attackRangeFt, attackRangeLongFt,
+                           saveAbilityID, saveDc, actionRechargeMin, actionUsesPerDay
                     FROM MonsterAction WHERE monsterID = ? ORDER BY sortOrder""",
                     rs -> new MonsterSource.ActionRow(
                             rs.getInt("monsterActionID"), rs.getString("actionSection"), rs.getString("actionName"),
                             rs.getString("attackKind"), nullableInt(rs, "attackBonus"), nullableInt(rs, "attackReachFt"),
-                            nullableInt(rs, "attackRangeFt"), nullableInt(rs, "attackRangeLongFt")),
+                            nullableInt(rs, "attackRangeFt"), nullableInt(rs, "attackRangeLongFt"),
+                            nullableInt(rs, "saveAbilityID"), nullableInt(rs, "saveDc"),
+                            nullableInt(rs, "actionRechargeMin"), nullableInt(rs, "actionUsesPerDay")),
                     h.id());
             var damage = query(
                     """
