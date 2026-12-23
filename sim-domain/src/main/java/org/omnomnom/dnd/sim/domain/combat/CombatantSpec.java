@@ -28,9 +28,9 @@ import org.omnomnom.dnd.sim.domain.grid.Cell;
  *     which case effects limited to a creature type are not held back
  * @param conditionImmunities conditions this creature can never have
  * @param routines the ways it may spend its Attack action (a monster's Multiattack); empty to repeat the best weapon
- * @param legendaryOptions what it may do with a legendary action; empty to use its strongest weapon in place. Save
- *     actions among them that share a name, with each other or with one of {@code saveActions}, share their uses, and
- *     so must have the same usage limit
+ * @param legendaryOptions what it may do with a legendary action; a creature with legendary actions has at least one.
+ *     Save actions among them that share a name, with each other or with one of {@code saveActions}, share their
+ *     uses, and so must have the same usage limit
  * @param saveActions the actions and bonus actions that force saving throws for damage (a breath weapon), each under
  *     a name of its own; those that cost a legendary action belong to a {@link LegendaryOption}
  */
@@ -71,6 +71,9 @@ public record CombatantSpec(
         routines = List.copyOf(routines);
         legendaryOptions = List.copyOf(legendaryOptions);
         saveActions = List.copyOf(saveActions);
+        if (legendaryActions > 0 && legendaryOptions.isEmpty()) {
+            throw new IllegalArgumentException("a creature with legendary actions needs something to spend them on: a legendary option");
+        }
         if (saveActions.stream().anyMatch(a -> a.cost() == SaveAction.Cost.LEGENDARY)) {
             throw new IllegalArgumentException("a save action that costs a legendary action belongs to a legendary option");
         }

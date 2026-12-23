@@ -121,9 +121,10 @@ the reason new behaviour had to be switched on by data only the service's monste
   legendary boss with death saves and Lay on Hands; terrain with opportunity attacks, Hunter's Mark and Quickened
   Spell; concentration under heavy hits). Four put the **real tactical AI** in charge. A mismatch prints the first
   differing event. No combatant of these fights or of the generated sweep is a monster: all are stat blocks written
-  out in the input. Those with legendary actions among them (two hand-written bosses, and the bosses of 88 fights of
-  the sweep) have no legendary options, and the engine keeps a simple rule for such a combatant (one attack with its
-  strongest weapon on the nearest opponent in reach) that no compiled monster uses.
+  out in the input. The input gives a boss a number of legendary actions and nothing else (two hand-written bosses,
+  and the bosses of 88 fights of the sweep). The test harness turns that into one legendary option, an attack with
+  the boss's strongest weapon from where it stands, so these bosses go through the same legendary rule as a compiled
+  monster.
 - **Generated sweep**: small seeded fights with varied levels, spell loadouts, slot counts, wounds, positions, grid
   sizes and starting conditions, all AI-driven. The AI is a pure function of state, so hundreds of varied states probe
   its decision boundaries far better than a few set pieces.

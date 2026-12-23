@@ -13,13 +13,10 @@ import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.GridMath;
 
 /**
- * Legendary actions: a boss acting at the end of other creatures' turns. A boss whose stat block was compiled into
- * {@link LegendaryOption}s uses those (the named attack, after the move the option allows, or the option's save action
- * from where it stands) and, as the rules require, only while it can act. Every compiled monster that has legendary
- * actions has options. A combatant built by hand with legendary actions and no options, as the bosses of the
- * hand-written golden fights are, gets an approximation: one attack with its strongest weapon against the nearest
- * opponent already in reach, even while incapacitated. Legendary options that are neither an attack nor a save action
- * are not modelled.
+ * Legendary actions: a boss acting at the end of other creatures' turns. It spends one legendary action on one of its
+ * {@link LegendaryOption}s (the named attack, after the move the option allows, or the option's save action from where
+ * it stands) and, as the rules require, only while it can act. Legendary options that are neither an attack nor a save
+ * action are not modelled.
  */
 final class LegendaryActions {
 
@@ -70,9 +67,7 @@ final class LegendaryActions {
     }
 
     private void act(Combatant boss) {
-        if (boss.spec().legendaryOptions().isEmpty()) {
-            attackWithStrongestWeapon(boss);
-        } else if (Conditions.canAct(boss)) {
+        if (Conditions.canAct(boss)) {
             nearestOpponent(boss).ifPresent(target -> useBestOption(boss, target));
         }
     }
@@ -80,8 +75,6 @@ final class LegendaryActions {
     private Optional<Combatant> nearestOpponent(Combatant boss) {
         return Picks.firstMax(ctx.roster().consciousOpponents(boss), t -> -ctx.distanceFt(boss, t));
     }
-
-    // ---- compiled legendary options ------------------------------------------------------------
 
     /**
      * Use the option worth the most: an attack on {@code target} from where the boss can get to, or a save action
@@ -171,22 +164,6 @@ final class LegendaryActions {
         }
         TurnResources budget = new TurnResources(plan.option().moveFt(), 0);
         return resolvers.movement().moveTo(boss, plan.moveTo(), budget, plan.option().provokes());
-    }
-
-    // ---- the approximation for a hand-built boss without options -------------------------------
-
-    private void attackWithStrongestWeapon(Combatant boss) {
-        AttackProfile weapon = Picks.firstMax(boss.activeAttacks(), w -> w.damage().mean()).orElse(null);
-        if (weapon == null) {
-            return;
-        }
-        Optional<Combatant> nearest = nearestOpponent(boss);
-        if (nearest.isEmpty() || ctx.distanceFt(boss, nearest.get()) > reachFt(weapon) || !boss.spendLegendary()) {
-            return;
-        }
-        Combatant target = nearest.get();
-        int dealt = resolvers.weapons().resolve(boss, target, weapon, WeaponAttackResolver.Source.OPPORTUNITY).orElse(0);
-        ctx.log(new CombatEvent.Legendary(boss.id(), target.id(), dealt));
     }
 
     /** How far a weapon reaches: its melee reach, else its longest stated range, else the standard 5 ft. */

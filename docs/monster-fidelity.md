@@ -399,10 +399,12 @@ compiler, its hand-written overrides and the template fields only it filled are 
 monsters the service uses. A change to a rule, to a hero or to the turn policy is now made together with a
 re-recording of the golden files it moves, explained in the pull request.
 
-One piece of engine behaviour is still reached by no monster: a combatant that has legendary actions but no legendary
-options makes one attack with its strongest weapon on the nearest opponent in reach. Every compiled monster with
-legendary actions has options. Two bosses of the hand-written golden fights and the bosses of 88 fights of the
-generated sweep are built by hand without options, and they keep this rule.
+The engine has one legendary behaviour: a creature spends a legendary action on one of its legendary options, and
+only while it can act. A combatant with legendary actions and no option to spend them on is refused when it is built
+(`CombatantSpec`). The reference engine let such a boss make one attack with its strongest weapon, even while it was
+Paralyzed or otherwise unable to act; that approximation is deleted. The hand-built bosses of the golden fights (two
+hand-written, and those of 88 fights of the generated sweep) are given that attack as a real legendary option by the
+test harness.
 
 ## How it is checked
 

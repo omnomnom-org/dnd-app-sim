@@ -25,6 +25,7 @@ import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageResponse;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
+import org.omnomnom.dnd.sim.domain.core.Picks;
 import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
@@ -280,7 +281,11 @@ final class ScenarioRunner {
         }
         b.features(features);
         b.extraAttacks(c.path("extraAttacks").asInt(0));
-        b.legendaryActions(c.path("legendaryActions").asInt(0));
+        int legendaryActions = c.path("legendaryActions").asInt(0);
+        b.legendaryActions(legendaryActions);
+        if (legendaryActions > 0) {
+            b.legendaryOptions(List.of(legendaryAttack(attacks)));
+        }
         if (c.has("speedFt")) b.speedFt(c.get("speedFt").asInt());
 
         if (c.has("saveProficiencies")) {
@@ -322,6 +327,16 @@ final class ScenarioRunner {
         }
         c.path("conditions").forEach(cond -> combatant.addCondition(Condition.fromCode(cond.asString())));
         return combatant;
+    }
+
+    /**
+     * What a hand-written boss spends its legendary actions on. The scenarios give a boss a number of legendary actions
+     * and nothing else, which stands for one attack with its strongest weapon from where it stands.
+     */
+    private static LegendaryOption legendaryAttack(List<AttackProfile> attacks) {
+        AttackProfile strongest = Picks.firstMax(attacks, a -> a.damage().mean())
+                .orElseThrow(() -> new IllegalArgumentException("a boss with legendary actions needs an attack"));
+        return new LegendaryOption("Legendary attack", List.of(strongest), 0, false);
     }
 
     private static Grid makeGrid(JsonNode g) {
