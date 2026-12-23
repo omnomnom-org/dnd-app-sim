@@ -27,6 +27,10 @@ tracked automatically; diff `sim/` and `docs/sim/` against it before each phase.
   The service itself runs on a JVM host, not on D1/Workers. `application-local.yaml` (profile `local`) uses the
   filesystem report store and needs no credentials.
 - Seed SQL is copied from `dnd-app/docs/db` by a sync script (Phase 3), not a submodule.
+- Monsters are the one place the service deliberately departs from the TypeScript engine. The service compiles them
+  with `MonsterCompiler.compile`, which plays Multiattacks, legendary attack options, creature types, condition
+  immunities and Regeneration and grades how complete each monster is. `compileLegacy` and `MonsterCatalog.loadLegacy`
+  keep the reference behaviour for the parity tests below. See [monster-fidelity.md](monster-fidelity.md).
 
 ## Port map
 
@@ -226,6 +230,10 @@ decided by the endpoint); the rate limiter's client table growing without bound 
 | `application` use cases and REST: encounter, eval, campaign, content, errors | done (Phase 10) |
 | jobs (optimize, report campaign), report endpoints, report stores (filesystem, Cloudflare D1) | done (Phase 10b) |
 | hardening: operator limits, API-key authentication, rate limiting, profiling | done (Phase 11) |
+
+Beyond the port: monster fidelity, fix pass and phase 1 (attack routines, legendary attacks, creature types, condition
+immunities, Regeneration, the generated mechanics file, fidelity tiers on the API) are done; see
+[monster-fidelity.md](monster-fidelity.md) for phases 2 to 4.
 
 Tests still waiting on later ports: the "casting in the engine" block of `spell.spec.ts` and the `buff`, `control`
 and `metamagic` specs use the spell catalog and/or the tactical AI. The data-driven parity scenarios already cover
