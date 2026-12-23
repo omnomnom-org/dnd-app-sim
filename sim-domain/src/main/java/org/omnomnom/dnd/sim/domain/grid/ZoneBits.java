@@ -11,6 +11,7 @@ final class ZoneBits {
 
     private final Patch patch;
     private final int size;
+    private final int count;
 
     /** How many machine words it takes to give every zone a bit. */
     private final int words;
@@ -28,6 +29,7 @@ final class ZoneBits {
     ZoneBits(Patch patch, List<Zone> zones, Grid grid) {
         this.patch = patch;
         this.size = patch.size();
+        this.count = zones.size();
         this.words = (zones.size() + Long.SIZE - 1) / Long.SIZE;
         for (int z = 0; z < zones.size(); z++) {
             cover(zones.get(z), grid, z);
@@ -81,6 +83,11 @@ final class ZoneBits {
         }
         inside[cell * words + bit / Long.SIZE] |= 1L << bit;
         zoned[cell] = true;
+    }
+
+    /** How many zones there are, each counted as often as it was listed. */
+    int count() {
+        return count;
     }
 
     /** Whether any zone covers the cell, so that a step from it can leave one. */

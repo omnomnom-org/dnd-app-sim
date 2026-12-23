@@ -49,25 +49,68 @@ public final class Reachable {
         }
     }
 
+    /**
+     * What the answers for every budget share: the ground round the start, the zones on it, and the walks to every
+     * cell, which are found the first time an answer needs them and then kept.
+     */
+    private static final class Search {
+
+        private final Patch patch;
+        private final int start;
+        private final int most;
+        private final ZoneBits zones;
+        private final Grounds grounds;
+        private final Windowing windowing;
+        private final AtomicReference<WalkTable> all = new AtomicReference<>();
+
+        Search(Patch patch, int start, int most, ZoneBits zones, Grounds grounds, Windowing windowing) {
+            this.patch = patch;
+            this.start = start;
+            this.most = most;
+            this.zones = zones;
+            this.grounds = grounds;
+            this.windowing = windowing;
+        }
+
+        /** Whether the walks to every cell have been found. */
+        boolean foundAll() {
+            return all.get() != null;
+        }
+
+        /** The walks to every cell. Two threads that ask at once each find them, and they find the same. */
+        WalkTable all() {
+            WalkTable found = all.get();
+            if (found == null) {
+                found = new WalkTable(patch, start, most, zones);
+                all.set(found);
+            }
+            return found;
+        }
+    }
+
     private final Passage passage;
     private final Cell start;
     private final Patch patch;
-    private final WalkTable walks;
+    private final Search search;
 
     /** The budget this answers for, in cells. */
     private final int limit;
 
+    /** Whether a question about a target is answered by heading for it, where that can be done. */
+    private final boolean direct;
+
     private final Grounds grounds;
     private final Windowing windowing;
 
-    private Reachable(Passage passage, Cell start, Patch patch, WalkTable walks, int limit, Grounds grounds, Windowing windowing) {
+    private Reachable(Passage passage, Cell start, Search search, int limit, boolean direct) {
         this.passage = passage;
         this.start = start;
-        this.patch = patch;
-        this.walks = walks;
+        this.patch = search.patch;
+        this.search = search;
         this.limit = limit;
-        this.grounds = grounds;
-        this.windowing = windowing;
+        this.direct = direct;
+        this.grounds = search.grounds;
+        this.windowing = search.windowing;
     }
 
     /**
@@ -92,8 +135,31 @@ public final class Reachable {
         int right = highEdge(start.x(), most, grid.width());
         int bottom = highEdge(start.y(), most, grid.height());
         Patch patch = passage.patch(left, top, right - left + 1, bottom - top + 1);
-        WalkTable walks = new WalkTable(patch, patch.index(start.x(), start.y()), most, new ZoneBits(patch, zones, grid));
-        return new Reachable(passage, start, patch, walks, most, new Grounds(passage), windowing);
+        ZoneBits covered = new ZoneBits(patch, zones, grid);
+        Search search = new Search(patch, patch.index(start.x(), start.y()), most, covered, new Grounds(passage), windowing);
+        return new Reachable(passage, start, search, most, true);
+    }
+
+    /**
+     * The same answers, every one of them from the walks to every cell, found first: the plain way, which the
+     * headed-for answers must agree with.
+     */
+    Reachable thorough() {
+        return new Reachable(passage, start, search, limit, false);
+    }
+
+    /** Whether the walks to every cell have been found, for this or any other answer from the same search. */
+    boolean foundAll() {
+        return search.foundAll();
+    }
+
+    private WalkTable walks() {
+        return search.all();
+    }
+
+    /** Whether a question about a target is to be answered by heading for it. */
+    private boolean heads() {
+        return direct && !search.foundAll() && DirectWalk.packs(limit, search.zones.count());
     }
 
     /**
@@ -145,7 +211,7 @@ public final class Reachable {
             throw new IllegalArgumentException("walks were found for " + limit * (long) passage.grid().cellFt()
                     + " ft of movement, which cannot answer for " + budgetFt + " ft");
         }
-        return new Reachable(passage, start, patch, walks, cells, grounds, windowing);
+        return new Reachable(passage, start, search, cells, direct);
     }
 
     /**
@@ -155,13 +221,13 @@ public final class Reachable {
      */
     public boolean canStopOn(Cell c) {
         int index = patch.index(c.x(), c.y());
-        return index >= 0 && walks.holds(index, limit);
+        return index >= 0 && walks().holds(index, limit);
     }
 
     /** The best walk to {@code c}; empty for the creature's own cell and for a cell it cannot end its move on. */
     public Optional<Route> routeTo(Cell c) {
         int index = patch.index(c.x(), c.y());
-        return index >= 0 && walks.holds(index, limit) ? route(index) : Optional.empty();
+        return index >= 0 && walks().holds(index, limit) ? route(index) : Optional.empty();
     }
 
     /**
@@ -171,7 +237,11 @@ public final class Reachable {
      * @param rangeFt how far from the target the creature may stand to act on it; less than one cell counts as one
      */
     public Optional<Approach> arrive(Cell target, int rangeFt) {
-        int goal = bestGoal(target, goalReach(passage.grid(), rangeFt), false);
+        int reach = goalReach(passage.grid(), rangeFt);
+        if (heads()) {
+            return arriving(target, reach, false).map(walk -> approach(walk, true));
+        }
+        int goal = bestGoal(target, reach, false);
         return goal < 0 ? Optional.empty() : Optional.of(approach(goal, true));
     }
 
@@ -227,6 +297,12 @@ public final class Reachable {
 
     private Approach toward(Cell target, int rangeFt, boolean unprovoked) {
         int reach = goalReach(passage.grid(), rangeFt);
+        if (heads()) {
+            Optional<Approach> headed = headed(target, reach, unprovoked);
+            if (headed.isPresent()) {
+                return headed.get();
+            }
+        }
         int goal = bestGoal(target, reach, unprovoked);
         if (goal >= 0) {
             return approach(goal, true);
@@ -237,7 +313,7 @@ public final class Reachable {
                 nearer = nearest(tier, target, reach, unprovoked);
             }
         }
-        return approach(nearer < 0 ? walks.start() : nearer, false);
+        return approach(nearer < 0 ? walks().start() : nearer, false);
     }
 
     /**
@@ -246,7 +322,7 @@ public final class Reachable {
      * and to far less where no zone is about.
      */
     long stepEvaluations() {
-        return walks.stepEvaluations();
+        return walks().stepEvaluations();
     }
 
     /**
@@ -255,6 +331,48 @@ public final class Reachable {
      */
     long groundCells() {
         return grounds.cells();
+    }
+
+    // ---- heading for the target ----------------------------------------------------------------------
+
+    /**
+     * {@link #toward} by heading for the target; empty when that way cannot say, and the walks to every cell must.
+     */
+    private Optional<Approach> headed(Cell target, int reach, boolean unprovoked) {
+        return arriving(target, reach, unprovoked).map(walk -> approach(walk, true));
+    }
+
+    /** The best walk to a goal cell the creature can end on, found by heading for the target; empty for none. */
+    private Optional<DirectWalk> arriving(Cell target, int reach, boolean unprovoked) {
+        Box near = Box.round(target, reach).within(Box.of(patch));
+        boolean[] ends = new boolean[patch.size()];
+        boolean any = false;
+        for (int row = 0; row < near.height(); row++) {
+            for (int column = 0; column < near.width(); column++) {
+                int x = (int) near.left() + column;
+                int y = (int) near.top() + row;
+                int index = patch.index(x, y);
+                if (isGoal(x, y, target, reach) && (index == search.start || patch.canStop(index))) {
+                    ends[index] = true;
+                    any = true;
+                }
+            }
+        }
+        DirectWalk walk = new DirectWalk(patch, search.zones, search.start, limit);
+        return any && walk.seek(ends, target, reach, unprovoked) ? Optional.of(walk) : Optional.empty();
+    }
+
+    private Approach approach(DirectWalk walk, boolean arrives) {
+        int feet = walk.amount() * passage.grid().cellFt();
+        int exits = Math.toIntExact(walk.exits());
+        if (walk.end() == search.start) {
+            return new Approach(Optional.empty(), start, feet, exits, arrives);
+        }
+        List<Cell> cells = new ArrayList<>();
+        for (int step : walk.walk()) {
+            cells.add(patch.cell(step));
+        }
+        return new Approach(Optional.of(new Route(cells)), patch.cell(walk.end()), feet, exits, arrives);
     }
 
     // ---- goal cells ----------------------------------------------------------------------------------
@@ -282,7 +400,7 @@ public final class Reachable {
 
     /** Whether the cell is one the creature can get to, by a walk that leaves no zone when {@code unprovoked}. */
     private boolean wants(int index, boolean unprovoked) {
-        return walks.holds(index, limit) && (!unprovoked || walks.exits(index, limit) == 0);
+        return walks().holds(index, limit) && (!unprovoked || walks().exits(index, limit) == 0);
     }
 
     /** Of the goal cells the creature can get to, the one whose walk it {@linkplain WalkTable#prefers prefers}; or -1. */
@@ -303,7 +421,7 @@ public final class Reachable {
     }
 
     private boolean prefers(int index, int best) {
-        return best < 0 || walks.prefers(index, best, limit);
+        return best < 0 || walks().prefers(index, best, limit);
     }
 
     // ---- getting nearer ------------------------------------------------------------------------------
@@ -500,17 +618,17 @@ public final class Reachable {
     // ---- answers -------------------------------------------------------------------------------------
 
     private Approach approach(int index, boolean arrives) {
-        Cell destination = index == walks.start() ? start : patch.cell(index);
-        int feet = walks.amount(index, limit) * passage.grid().cellFt();
-        return new Approach(route(index), destination, feet, Math.toIntExact(walks.exits(index, limit)), arrives);
+        Cell destination = index == walks().start() ? start : patch.cell(index);
+        int feet = walks().amount(index, limit) * passage.grid().cellFt();
+        return new Approach(route(index), destination, feet, Math.toIntExact(walks().exits(index, limit)), arrives);
     }
 
     private Optional<Route> route(int index) {
-        if (index == walks.start()) {
+        if (index == walks().start()) {
             return Optional.empty();
         }
         List<Cell> cells = new ArrayList<>();
-        for (int step : walks.walk(index, limit)) {
+        for (int step : walks().walk(index, limit)) {
             cells.add(patch.cell(step));
         }
         return Optional.of(new Route(cells));
