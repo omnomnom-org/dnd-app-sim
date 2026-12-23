@@ -19,6 +19,7 @@ import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.content.ClassTraining;
 import org.omnomnom.dnd.sim.domain.content.build.CasterPackage;
+import org.omnomnom.dnd.sim.domain.content.build.ClassKit;
 import org.omnomnom.dnd.sim.domain.content.build.Fillers;
 import org.omnomnom.dnd.sim.domain.content.build.MageArmor;
 import org.omnomnom.dnd.sim.domain.content.build.Role;
@@ -45,6 +46,8 @@ class CasterPackagesTest {
     static final Map<Integer, Map<Role, Fillers.Filler>> FILLERS = new LinkedHashMap<>();
     static final Map<String, Set<String>> SPELL_LISTS = new HashMap<>();
     static MonsterCatalog MONSTERS;
+    /** The warlock's and the bard's packages at levels that are not checkpoints, keyed "class level". */
+    static final Map<String, CasterPackage> BETWEEN_CHECKPOINTS = new HashMap<>();
     static String FIEND_SPELLS_TEXT;
     static String MAGICAL_DISCOVERIES_TEXT;
     static int MAGICAL_DISCOVERIES_LEVEL;
@@ -60,6 +63,10 @@ class CasterPackagesTest {
             }
             for (BuildClass c : BuildClass.ALL_CLASSES) {
                 SPELL_LISTS.put(c.code(), source.spellList(c.code()));
+            }
+            for (int level : new int[] {2, 4, 5, 6}) {
+                BETWEEN_CHECKPOINTS.put("warlock " + level, ClassKit.load(source, "warlock", level).casterPackage());
+                BETWEEN_CHECKPOINTS.put("bard " + level, ClassKit.load(source, "bard", level).casterPackage());
             }
             FIEND_SPELLS_TEXT = source.featureText("fiend-patron-fiend-spells");
             MAGICAL_DISCOVERIES_TEXT = source.featureText("lore-magical-discoveries");
@@ -280,6 +287,24 @@ class CasterPackagesTest {
         }
         assertThat(hero(BuildClass.WIZARD, CASTING_STAT_FIRST, 5).spells()).isNotEmpty();
         assertThat(hero(BuildClass.PALADIN, CASTING_STAT_FIRST, 5).spells()).isNotEmpty();
+    }
+
+    /**
+     * The levels are the seed's and not the first level a slot would allow. A level 2 warlock has slots for Burning
+     * Hands and no patron yet (the table starts at 3); a level 5 bard has slots for Bless and Haste and learns them at 6.
+     */
+    @Test
+    void subclassSpellsArriveAtTheLevelTheSeedGives() {
+        assertThat(ids(BETWEEN_CHECKPOINTS.get("warlock 2").spells())).isEmpty();
+        assertThat(BETWEEN_CHECKPOINTS.get("warlock 2").slots()).isNotEmpty();
+        assertThat(ids(BETWEEN_CHECKPOINTS.get("warlock 4").spells()))
+                .containsExactly("hold-person", "mind-spike", "burning-hands", "scorching-ray");
+        assertThat(ids(BETWEEN_CHECKPOINTS.get("warlock 5").spells())).contains("fireball");
+        assertThat(ids(BETWEEN_CHECKPOINTS.get("bard 5").spells()))
+                .containsExactly("cure-wounds", "healing-word", "hold-person", "hypnotic-pattern");
+        assertThat(ids(BETWEEN_CHECKPOINTS.get("bard 6").spells()))
+                .containsExactly("cure-wounds", "healing-word", "hold-person", "hypnotic-pattern", "bless", "haste");
+        assertThat(ids(BETWEEN_CHECKPOINTS.get("bard 4").spells())).doesNotContain("bless", "haste");
     }
 
     /** A spell that neither the class list nor the subclass text gives is not legal, whoever holds it. */

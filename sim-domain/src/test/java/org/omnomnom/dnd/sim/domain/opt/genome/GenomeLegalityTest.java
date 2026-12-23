@@ -352,6 +352,24 @@ class GenomeLegalityTest {
     }
 
     /**
+     * A barbarian is trained for light and medium armor and wears none (Unarmored Defense), named or not; a monk is
+     * trained for none.
+     */
+    @Test
+    void aBarbarianAndAMonkStayUnarmored() {
+        for (MartialCatalog catalog : ARMOR_CATALOGS.values()) {
+            AbilityScores base = Genomes.abilitiesFrom(IDENTITY);
+            assertThat(catalog.classByName(BuildClass.BARBARIAN).training().armor()).isNotEmpty();
+            assertThat(catalog.kitFor(BuildClass.BARBARIAN).armorFor(base)).isNull();
+            assertThat(catalog.kitFor(BuildClass.MONK).armorFor(base)).isNull();
+            for (BuildClass c : List.of(BuildClass.BARBARIAN, BuildClass.MONK)) {
+                assertThat(Genomes.repair(new Genome(c, IDENTITY, "Shortsword", "Chain Shirt", false, false, null), catalog).armorName())
+                        .as("%s at %d", c.code(), catalog.level()).isNull();
+            }
+        }
+    }
+
+    /**
      * A genome handed in from outside (the API, a stored report) that names armor its class may wear keeps it, the
      * Speed penalty and all; the fixed benchmark keeps its chain mail at every level. An operator does not keep it.
      */

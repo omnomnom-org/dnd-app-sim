@@ -301,6 +301,10 @@ class SimulateApiTest {
         assertThat(armorOf.apply(3, fighter)).isEqualTo("Chain Mail");
         assertThat(armorOf.apply(5, fighter)).isEqualTo("Splint Armor");
         assertThat(armorOf.apply(11, fighter)).isEqualTo("Plate Armor");
+        // The armor follows the scores the caller gave, not those of the random genome the request seed fills gaps from.
+        String archer = "\"classSlug\":\"fighter\",\"abilityAssignment\":[5,0,1,4,2,3],\"weaponName\":\"Longbow\",\"shield\":false,"
+                + "\"twoHanded\":true";
+        assertThat(armorOf.apply(11, archer)).isEqualTo("Studded Leather Armor");
         assertThat(armorOf.apply(11, fighter + ",\"armorName\":\"Studded Leather Armor\"")).isEqualTo("Studded Leather Armor");
         assertThat(armorOf.apply(3, fighter + ",\"armorName\":\"Plate Armor\"")).isEqualTo("Plate Armor");
         String rogue = "\"classSlug\":\"rogue\",\"abilityAssignment\":[5,0,1,3,2,4],\"weaponName\":\"Rapier\",\"shield\":false,\"twoHanded\":false";
