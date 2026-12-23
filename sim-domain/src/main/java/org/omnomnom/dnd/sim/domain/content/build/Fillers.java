@@ -4,8 +4,8 @@ import java.util.EnumMap;
 import java.util.Map;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.content.ContentSource;
-import org.omnomnom.dnd.sim.domain.content.equipment.ArmorInfo;
 import org.omnomnom.dnd.sim.domain.content.equipment.Gear;
+import org.omnomnom.dnd.sim.domain.content.equipment.WeaponInfo;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
@@ -17,11 +17,12 @@ import org.omnomnom.dnd.sim.domain.grid.Cell;
  *
  * <p>A filler is a legal character of its class at its level, assembled by the same {@link ClassKit} an evolved build
  * is: it has the background and the Ability Score Improvements of its levels, its class's table values (Extra Attack
- * among them), armor and weapons its class may use, and for a caster its class's spell package at that level.
+ * among them), the armor the rule gives its class, scores and level ({@link ClassKit#armorFor}), weapons its class is
+ * proficient with, and for a caster its class's spell package at that level.
  *
- * <p>The full role set is buildable: Tank (Fighter/Champion in plate with a shield), Sustained-DPS (Hunter Ranger
- * archer), Burst (Rogue/Thief), Healer (Cleric/Life), Controller (Wizard/Evoker) and Buffer (Bard/Lore, which has kept
- * the role's name although the bard list holds no buff the engine plays: it heals and controls).
+ * <p>The full role set is buildable: Tank (Fighter/Champion with a longsword and shield), Sustained-DPS (Hunter Ranger
+ * archer), Burst (Rogue/Thief), Healer (Cleric/Life), Controller (Wizard/Evoker) and Buffer (Bard/Lore, which heals
+ * and controls and, from the level of Magical Discoveries, casts Bless and Haste).
  */
 public final class Fillers {
 
@@ -42,10 +43,9 @@ public final class Fillers {
      * fillers hold no reference to the source and can be used (concurrently) after it is closed.
      */
     public static Map<Role, Filler> load(ContentSource source, int level) {
-        ArmorInfo studded = source.armor(Gear.STUDDED_LEATHER_ARMOR);
-        Loadout swordAndBoard = new Loadout(source.weapon(Gear.LONGSWORD), false, source.armor(Gear.PLATE_ARMOR), true, FightingStyle.DEFENSE);
-        Loadout archer = new Loadout(source.weapon(Gear.LONGBOW), false, studded, false, FightingStyle.ARCHERY);
-        Loadout duelist = new Loadout(source.weapon(Gear.RAPIER), false, studded, false, null);
+        Carried swordAndBoard = new Carried(source.weapon(Gear.LONGSWORD), true, FightingStyle.DEFENSE);
+        Carried archer = new Carried(source.weapon(Gear.LONGBOW), false, FightingStyle.ARCHERY);
+        Carried duelist = new Carried(source.weapon(Gear.RAPIER), false, null);
 
         Map<Role, Filler> out = new EnumMap<>(Role.class);
         out.put(Role.TANK, martial(Role.TANK, ClassKit.load(source, "fighter", level), "Fighter (Tank)",
@@ -63,7 +63,11 @@ public final class Fillers {
         return out;
     }
 
-    private static Filler martial(Role role, ClassKit kit, String name, AbilityScores base, Loadout loadout) {
+    /** What a martial filler carries besides its armor, which follows from its class, scores and level like any hero's. */
+    private record Carried(WeaponInfo weapon, boolean shield, FightingStyle style) {}
+
+    private static Filler martial(Role role, ClassKit kit, String name, AbilityScores base, Carried carried) {
+        Loadout loadout = new Loadout(carried.weapon(), false, kit.armorFor(base), carried.shield(), carried.style());
         return filler(role, kit, (id, side, position) -> kit.martial(id, name, side, position, base, loadout));
     }
 

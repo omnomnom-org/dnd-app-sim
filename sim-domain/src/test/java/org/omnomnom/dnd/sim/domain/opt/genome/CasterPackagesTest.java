@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -26,6 +27,7 @@ import org.omnomnom.dnd.sim.domain.content.monster.MonsterCatalog;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterCompiler;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterTemplate;
 import org.omnomnom.dnd.sim.domain.core.Ability;
+import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.DamageResponse;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Side;
@@ -43,6 +45,9 @@ class CasterPackagesTest {
     static final Map<Integer, Map<Role, Fillers.Filler>> FILLERS = new LinkedHashMap<>();
     static final Map<String, Set<String>> SPELL_LISTS = new HashMap<>();
     static MonsterCatalog MONSTERS;
+    static String FIEND_SPELLS_TEXT;
+    static String MAGICAL_DISCOVERIES_TEXT;
+    static int MAGICAL_DISCOVERIES_LEVEL;
 
     @BeforeAll
     static void open() {
@@ -56,6 +61,9 @@ class CasterPackagesTest {
             for (BuildClass c : BuildClass.ALL_CLASSES) {
                 SPELL_LISTS.put(c.code(), source.spellList(c.code()));
             }
+            FIEND_SPELLS_TEXT = source.featureText("fiend-patron-fiend-spells");
+            MAGICAL_DISCOVERIES_TEXT = source.featureText("lore-magical-discoveries");
+            MAGICAL_DISCOVERIES_LEVEL = source.classInfo("bard").featureLevels().get("lore-magical-discoveries");
         }
     }
 
@@ -67,18 +75,39 @@ class CasterPackagesTest {
     // ---- armor, shield and weapon -------------------------------------------------------------------------------
 
     @Test
-    void everyPackageWearsAndWieldsWhatItsClassMayUse() {
+    void everyPackageWieldsWhatItsClassMayUse() {
         for (int level : LEVELS) {
             for (BuildClass c : BuildClass.CASTER_CLASSES) {
                 CasterPackage pkg = CATALOGS.get(level).casterPackageFor(c);
                 ClassTraining training = CATALOGS.get(level).classByName(c).training();
                 assertThat(training.isProficientWith(pkg.weapon())).as("%s weapon %s", c.code(), pkg.weapon().name()).isTrue();
-                if (pkg.armor() != null) {
-                    assertThat(training.canWear(pkg.armor())).as("%s armor %s", c.code(), pkg.armor().name()).isTrue();
-                }
                 if (pkg.shield()) {
                     assertThat(training.canUseShield()).as("%s shield", c.code()).isTrue();
                 }
+            }
+        }
+    }
+
+    /**
+     * A caster's armor is no part of its package: it is the best its class is trained for that the level can pay for.
+     * A cleric (light and medium, Dexterity 12, +1) wears a chain shirt at level 3, a breastplate at 5 and half plate
+     * from 11, always with its shield; a bard, a warlock and a druid (light) studded leather; a wizard and a sorcerer none.
+     */
+    @Test
+    void aCasterWearsTheBestArmorItsClassLevelAndStrengthAllow() {
+        AbilityScores base = Genomes.abilitiesFrom(CASTING_STAT_FIRST); // Strength 8, Dexterity 13, Constitution 14
+        Map<Integer, String> clericArmor = Map.of(3, "Chain Shirt", 5, "Breastplate", 11, "Half-Plate Armor", 17, "Half-Plate Armor");
+        Map<Integer, Integer> clericAc = Map.of(3, 13 + 1 + 2, 5, 14 + 1 + 2, 11, 15 + 1 + 2, 17, 15 + 1 + 2);
+        for (int level : LEVELS) {
+            MartialCatalog catalog = CATALOGS.get(level);
+            assertThat(catalog.kitFor(BuildClass.CLERIC).armorFor(base).name()).as("level %d", level).isEqualTo(clericArmor.get(level));
+            assertThat(hero(BuildClass.CLERIC, CASTING_STAT_FIRST, level).ac()).as("level %d", level).isEqualTo(clericAc.get(level));
+            for (BuildClass light : List.of(BuildClass.BARD, BuildClass.WARLOCK, BuildClass.DRUID)) {
+                assertThat(catalog.kitFor(light).armorFor(base).name()).as("%s at %d", light.code(), level).isEqualTo("Studded Leather Armor");
+                assertThat(hero(light, CASTING_STAT_FIRST, level).ac()).as("%s at %d", light.code(), level).isEqualTo(12 + 1);
+            }
+            for (BuildClass none : List.of(BuildClass.WIZARD, BuildClass.SORCERER)) {
+                assertThat(catalog.kitFor(none).armorFor(base)).as("%s at %d", none.code(), level).isNull();
             }
         }
     }
@@ -101,8 +130,8 @@ class CasterPackagesTest {
 
     /**
      * The seed has Mage Armor on the sorcerer's and the wizard's list and on no other, and a package has the spell
-     * exactly when its class does. Both of those packages wear no armor; armor would rule the spell out when the hero
-     * is compiled.
+     * exactly when its class does. Neither class is trained for any armor; armor would rule the spell out when the
+     * hero is compiled.
      */
     @Test
     void onlyAClassWithMageArmorOnItsListHasIt() {
@@ -113,7 +142,7 @@ class CasterPackagesTest {
                 CasterPackage pkg = CATALOGS.get(level).casterPackageFor(c);
                 assertThat(pkg.mageArmor()).as("%s at %d", c.code(), level).isEqualTo(onList);
                 if (onList) {
-                    assertThat(pkg.armor()).as("%s at %d", c.code(), level).isNull();
+                    assertThat(CATALOGS.get(level).classByName(c).training().armor()).as("%s at %d", c.code(), level).isEmpty();
                 }
             }
         }
@@ -169,37 +198,101 @@ class CasterPackagesTest {
         return spells.stream().map(Spell::id).toList();
     }
 
-    /** No package holds a spell that is not on its class's list in the seed, at any level. */
+    /**
+     * The spell ids a hero of a class may hold at a level beyond its class's list, by the seed's subclass text.
+     *
+     * <p>The Fiend patron's table gives a warlock Burning Hands and Scorching Ray from level 3 and Fireball from level
+     * 5 ("always prepared"). The College of Lore's Magical Discoveries lets a bard learn two spells of the cleric,
+     * druid or wizard list from the level of the feature. Both texts are held against the seed here.
+     */
+    private static Set<String> subclassSpells(BuildClass c, int level) {
+        Set<String> out = new HashSet<>();
+        if (c == BuildClass.WARLOCK) {
+            assertThat(FIEND_SPELLS_TEXT).contains("always have the listed spells prepared")
+                    .contains("3 | Burning Hands, Command, Scorching Ray, Suggestion").contains("5 | Fireball, Stinking Cloud");
+            if (level >= 3) {
+                out.addAll(List.of("burning-hands", "scorching-ray"));
+            }
+            if (level >= 5) {
+                out.add("fireball");
+            }
+        }
+        if (c == BuildClass.BARD && level >= MAGICAL_DISCOVERIES_LEVEL) {
+            assertThat(MAGICAL_DISCOVERIES_TEXT)
+                    .contains("You learn two spells of your choice. These spells can come from the Cleric, Druid, or Wizard spell list");
+            out.addAll(SPELL_LISTS.get("cleric"));
+            out.addAll(SPELL_LISTS.get("druid"));
+            out.addAll(SPELL_LISTS.get("wizard"));
+        }
+        return out;
+    }
+
+    /** Every spell is on the class's list or given by the subclass's text; a bard holds at most two that are not on its list. */
+    private static void assertLegalSpells(BuildClass c, int level, List<String> held) {
+        Set<String> classList = SPELL_LISTS.get(c.code());
+        Set<String> allowed = new HashSet<>(classList);
+        allowed.addAll(subclassSpells(c, level));
+        assertThat(allowed).as("%s at level %d", c.code(), level).containsAll(held);
+        if (c == BuildClass.BARD) {
+            assertThat(held.stream().filter(id -> !classList.contains(id)).count()).as("off-list bard spells at level %d", level)
+                    .isLessThanOrEqualTo(2);
+        }
+        if (c != BuildClass.BARD && c != BuildClass.WARLOCK) {
+            assertThat(classList).as("%s at level %d", c.code(), level).containsAll(held);
+        }
+    }
+
+    /**
+     * No package holds a spell its class may not have: every spell is on the class's list in the seed or is one the
+     * seed's text gives the subclass built here (the Fiend patron's always-prepared spells, the Lore bard's two
+     * Magical Discoveries), at any level.
+     */
     @Test
-    void everySpellOfEveryPackageIsOnItsClassListInTheSeed() {
+    void everySpellOfEveryPackageIsOneTheSeedGivesItsClass() {
         int checked = 0;
         for (int level : LEVELS) {
             MartialCatalog catalog = CATALOGS.get(level);
             for (BuildClass c : BuildClass.CASTER_CLASSES) {
                 CasterPackage pkg = catalog.casterPackageFor(c);
-                assertThat(SPELL_LISTS.get(c.code())).as("%s at level %d", c.code(), level)
-                        .containsAll(ids(pkg.cantrips())).containsAll(ids(pkg.spells()));
-                checked += pkg.cantrips().size() + pkg.spells().size();
+                List<String> held = new ArrayList<>(ids(pkg.cantrips()));
+                held.addAll(ids(pkg.spells()));
+                assertLegalSpells(c, level, held);
+                checked += held.size();
             }
             SpellcastingSpec paladin = catalog.gishSpellcastingFor(BuildClass.PALADIN);
             assertThat(SPELL_LISTS.get("paladin")).containsAll(ids(paladin.cantrips())).containsAll(ids(paladin.spells()));
             checked += paladin.spells().size();
         }
-        assertThat(checked).isGreaterThan(60);
+        assertThat(checked).isGreaterThan(70);
+        assertThat(MAGICAL_DISCOVERIES_LEVEL).isEqualTo(6);
     }
 
-    /** The same for the hero each class compiles to: what it can cast in a fight is on its class's list. */
+    /** The same for the hero each class compiles to: what it can cast in a fight is what the seed gives its class. */
     @Test
-    void everyCompiledHeroCastsOnlySpellsOfItsClassList() {
+    void everyCompiledHeroCastsOnlySpellsTheSeedGivesItsClass() {
         for (int level : LEVELS) {
             for (BuildClass c : BuildClass.ALL_CLASSES) {
                 Combatant hero = hero(c, CASTING_STAT_FIRST, level);
-                assertThat(SPELL_LISTS.get(c.code())).as("%s at level %d", c.code(), level)
-                        .containsAll(ids(hero.cantrips())).containsAll(ids(hero.spells()));
+                List<String> held = new ArrayList<>(ids(hero.cantrips()));
+                held.addAll(ids(hero.spells()));
+                assertLegalSpells(c, level, held);
             }
         }
         assertThat(hero(BuildClass.WIZARD, CASTING_STAT_FIRST, 5).spells()).isNotEmpty();
         assertThat(hero(BuildClass.PALADIN, CASTING_STAT_FIRST, 5).spells()).isNotEmpty();
+    }
+
+    /** A spell that neither the class list nor the subclass text gives is not legal, whoever holds it. */
+    @Test
+    void theLegalityCheckRefusesWhatTheSeedDoesNotGive() {
+        assertThat(subclassSpells(BuildClass.WARLOCK, 3)).doesNotContain("fireball");
+        assertThat(subclassSpells(BuildClass.WARLOCK, 5)).contains("fireball").doesNotContain("haste", "bless");
+        assertThat(subclassSpells(BuildClass.BARD, 5)).isEmpty();
+        assertThat(subclassSpells(BuildClass.BARD, 6)).contains("bless", "haste");
+        assertThat(subclassSpells(BuildClass.WIZARD, 17)).isEmpty();
+        assertThat(SPELL_LISTS.get("warlock")).doesNotContain("burning-hands", "scorching-ray", "fireball");
+        assertThat(SPELL_LISTS.get("cleric")).contains("bless");
+        assertThat(SPELL_LISTS.get("wizard")).contains("haste");
     }
 
     /** A package holds no spell above the highest slot its class has at the level. */
@@ -218,25 +311,35 @@ class CasterPackagesTest {
                 .containsExactly("burning-hands", "scorching-ray", "fireball", "hold-person", "hypnotic-pattern");
     }
 
-    /** Bless and Haste are not bard spells. The bard heals, holds and, from level 5, casts Hypnotic Pattern. */
+    /**
+     * Bless and Haste are not bard spells. The bard heals, holds and, from level 5, casts Hypnotic Pattern; from the
+     * level of Magical Discoveries (6, so at 11 and 17 here) the Lore bard has learned Bless and Haste.
+     */
     @Test
-    void theBardCastsBardSpells() {
+    void theBardCastsBardSpellsAndItsTwoMagicalDiscoveries() {
         CasterPackage three = CATALOGS.get(3).casterPackageFor(BuildClass.BARD);
         assertThat(ids(three.cantrips())).containsExactly("starry-wisp");
         assertThat(ids(three.spells())).containsExactly("cure-wounds", "healing-word", "hold-person");
-        for (int level : new int[] {5, 11, 17}) {
+        assertThat(ids(CATALOGS.get(5).casterPackageFor(BuildClass.BARD).spells()))
+                .containsExactly("cure-wounds", "healing-word", "hold-person", "hypnotic-pattern");
+        for (int level : new int[] {11, 17}) {
             assertThat(ids(CATALOGS.get(level).casterPackageFor(BuildClass.BARD).spells()))
-                    .containsExactly("cure-wounds", "healing-word", "hold-person", "hypnotic-pattern");
+                    .containsExactly("cure-wounds", "healing-word", "hold-person", "hypnotic-pattern", "bless", "haste");
         }
         assertThat(SPELL_LISTS.get("bard")).doesNotContain("bless", "haste");
     }
 
+    /**
+     * Mind Spike and Hypnotic Pattern are warlock spells; Burning Hands and Scorching Ray (from level 3) and Fireball
+     * (from level 5) are the Fiend patron's always-prepared spells that the engine plays.
+     */
     @Test
     void theWarlocksPactSlotsHaveSpellsToGoTo() {
-        assertThat(ids(CATALOGS.get(3).casterPackageFor(BuildClass.WARLOCK).spells())).containsExactly("hold-person", "mind-spike");
+        assertThat(ids(CATALOGS.get(3).casterPackageFor(BuildClass.WARLOCK).spells()))
+                .containsExactly("hold-person", "mind-spike", "burning-hands", "scorching-ray");
         for (int level : new int[] {5, 11, 17}) {
             assertThat(ids(CATALOGS.get(level).casterPackageFor(BuildClass.WARLOCK).spells()))
-                    .containsExactly("hold-person", "mind-spike", "hypnotic-pattern");
+                    .containsExactly("hold-person", "mind-spike", "hypnotic-pattern", "burning-hands", "scorching-ray", "fireball");
         }
     }
 

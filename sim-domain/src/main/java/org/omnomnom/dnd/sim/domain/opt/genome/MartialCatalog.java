@@ -7,6 +7,7 @@ import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.content.BuildProgression;
 import org.omnomnom.dnd.sim.domain.content.ClassInfo;
 import org.omnomnom.dnd.sim.domain.content.ContentSource;
+import org.omnomnom.dnd.sim.domain.content.build.ArmorChoice;
 import org.omnomnom.dnd.sim.domain.content.build.CasterPackage;
 import org.omnomnom.dnd.sim.domain.content.build.ClassKit;
 import org.omnomnom.dnd.sim.domain.content.equipment.ArmorInfo;
@@ -18,29 +19,13 @@ import org.omnomnom.dnd.sim.domain.scenario.ScenarioLibrary;
 
 /**
  * The options a {@link Genome} draws from, resolved from the content source once at a given level and immutable
- * afterwards (safe to share across threads): the eight weapons, six armors, the kit each class is built from (class
+ * afterwards (safe to share across threads): the eight weapons, seven armors, the kit each class is built from (class
  * data, caster packages, the Paladin's gish spells) and the scenario library the builds are scored against.
  */
 public final class MartialCatalog {
 
     private static final List<String> WEAPON_NAMES =
             List.of(Gear.GREATAXE, Gear.GREATSWORD, Gear.LONGSWORD, Gear.RAPIER, Gear.SHORTSWORD, Gear.HANDAXE, Gear.LONGBOW, Gear.SHORTBOW);
-    private static final List<String> ARMOR_NAMES = List.of(
-            Gear.STUDDED_LEATHER_ARMOR, Gear.CHAIN_SHIRT, Gear.BREASTPLATE, Gear.CHAIN_MAIL, Gear.SPLINT_ARMOR, Gear.PLATE_ARMOR);
-
-    /**
-     * The armor a martial wears when its genome names none it may wear: the heaviest its class is trained for among the
-     * catalog's armors for fighter and paladin (equipment has no price here), light armor for rogue and ranger. Barbarian
-     * and monk fight unarmored and have no entry.
-     */
-    private static final Map<BuildClass, String> DEFAULT_ARMOR = new EnumMap<>(BuildClass.class);
-
-    static {
-        DEFAULT_ARMOR.put(BuildClass.FIGHTER, Gear.PLATE_ARMOR);
-        DEFAULT_ARMOR.put(BuildClass.ROGUE, Gear.STUDDED_LEATHER_ARMOR);
-        DEFAULT_ARMOR.put(BuildClass.RANGER, Gear.STUDDED_LEATHER_ARMOR);
-        DEFAULT_ARMOR.put(BuildClass.PALADIN, Gear.PLATE_ARMOR);
-    }
 
     private final int level;
     private final List<WeaponInfo> weapons;
@@ -60,7 +45,7 @@ public final class MartialCatalog {
     /** Resolve the catalog for a hero level (3, 5, 11 or 17 are the supported checkpoints). */
     public static MartialCatalog load(ContentSource source, MonsterCatalog monsters, int level) {
         List<WeaponInfo> weapons = WEAPON_NAMES.stream().map(source::weapon).toList();
-        List<ArmorInfo> armors = ARMOR_NAMES.stream().map(source::armor).toList();
+        List<ArmorInfo> armors = ArmorChoice.CATALOG.stream().map(source::armor).toList();
         Map<BuildClass, ClassKit> kits = new EnumMap<>(BuildClass.class);
         for (BuildClass c : BuildClass.ALL_CLASSES) {
             ClassKit kit = ClassKit.load(source, c.code(), level);
@@ -106,11 +91,6 @@ public final class MartialCatalog {
 
     public String subclassFor(BuildClass c) {
         return kitFor(c).subclass();
-    }
-
-    /** The armor a martial of this class wears when its genome names none it may wear; null for a class that wears none. */
-    public String defaultArmorFor(BuildClass martial) {
-        return DEFAULT_ARMOR.get(martial);
     }
 
     /** The class table's values at the catalog's level; all zero for a caster. */
