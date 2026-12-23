@@ -7,6 +7,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BiFunction;
 
 /**
  * Where a creature can get to with a movement budget, and the best walk to each such cell.
@@ -239,7 +240,8 @@ public final class Reachable {
     public Optional<Approach> arrive(Cell target, int rangeFt) {
         int reach = goalReach(passage.grid(), rangeFt);
         if (heads()) {
-            return arriving(target, reach, false).map(walk -> approach(walk, true));
+            DirectWalk walk = arriving(target, reach, false);
+            return walk.found() ? Optional.of(approach(walk, true)) : Optional.empty();
         }
         int goal = bestGoal(target, reach, false);
         return goal < 0 ? Optional.empty() : Optional.of(approach(goal, true));
@@ -337,13 +339,71 @@ public final class Reachable {
 
     /**
      * {@link #toward} by heading for the target; empty when that way cannot say, and the walks to every cell must.
+     *
+     * <p>When the creature cannot arrive, the cell to close up to is looked for in two steps. First the cells nearest
+     * a goal cell are found among all the cells the creature might get to: its own, and every cell it may stop on
+     * that lies within its budget in steps and that the search for an arrival has not shown to be out of reach.
+     * Those are at least the cells it can get to, so no cell it can get to is nearer than the cells found. Then the
+     * best walk to one of the cells found is looked for. If there is one, it is the answer: the cells found that the
+     * creature can get to are then the nearest of all it can get to, and the walk is the best to any of them. If
+     * there is none, the nearest cell it can get to lies farther off than this way has looked, and only the walks to
+     * every cell can say where.
      */
     private Optional<Approach> headed(Cell target, int reach, boolean unprovoked) {
-        return arriving(target, reach, unprovoked).map(walk -> approach(walk, true));
+        DirectWalk arriving = arriving(target, reach, unprovoked);
+        if (arriving.found()) {
+            return Optional.of(approach(arriving, true));
+        }
+        Grid grid = passage.grid();
+        Box mine = Box.round(start, limit).within(Box.of(patch)).within(new Box(-1, -1, grid.width(), grid.height()));
+        for (Tier tier : Tier.values()) {
+            Optional<Nearest> nearest = inWindows(tier, target, reach, mine, (ground, goals) -> {
+                DirectTogo found = DirectTogo.nearest(ground, goals, maybe(ground, mine, arriving), mine.edges());
+                return new Nearest(ground, found.cells(), found.amount(), found.fenced());
+            });
+            if (nearest.isPresent() && nearest.get().cells.length > 0) {
+                return nearer(nearest.get(), target, reach, unprovoked);
+            }
+        }
+        return Optional.of(new Approach(Optional.empty(), start, 0, 0, false));
     }
 
-    /** The best walk to a goal cell the creature can end on, found by heading for the target; empty for none. */
-    private Optional<DirectWalk> arriving(Cell target, int reach, boolean unprovoked) {
+    /** The best walk to one of the cells found nearest, found by heading for them; empty when no walk gets to any. */
+    private Optional<Approach> nearer(Nearest nearest, Cell target, int reach, boolean unprovoked) {
+        boolean[] ends = new boolean[patch.size()];
+        for (int cell : nearest.cells) {
+            ends[patch.index(nearest.ground.x(cell), nearest.ground.y(cell))] = true;
+        }
+        DirectWalk walk = new DirectWalk(patch, search.zones, search.start, limit);
+        boolean found = walk.seek(ends, target, (long) reach + nearest.amount, unprovoked);
+        return found ? Optional.of(approach(walk, false)) : Optional.empty();
+    }
+
+    /**
+     * For each index of {@code ground}, whether it is a cell the creature might get to: its own cell, and every cell
+     * of {@code mine} it may stop on that the search for an arrival has not shown to be out of reach.
+     */
+    private boolean[] maybe(Patch ground, Box mine, DirectWalk arriving) {
+        boolean[] wanted = new boolean[ground.size()];
+        for (int row = 0; row < mine.height(); row++) {
+            for (int column = 0; column < mine.width(); column++) {
+                int x = (int) mine.left() + column;
+                int y = (int) mine.top() + row;
+                int index = patch.index(x, y);
+                int there = ground.index(x, y);
+                if (there >= 0 && (index == search.start || patch.canStop(index) && !arriving.rulesOut(index))) {
+                    wanted[there] = true;
+                }
+            }
+        }
+        return wanted;
+    }
+
+    /**
+     * The search for the best walk to a goal cell the creature can end on, made by heading for the target. It is not
+     * made at all when no goal cell in reach of the budget can be ended on.
+     */
+    private DirectWalk arriving(Cell target, int reach, boolean unprovoked) {
         Box near = Box.round(target, reach).within(Box.of(patch));
         boolean[] ends = new boolean[patch.size()];
         boolean any = false;
@@ -359,7 +419,10 @@ public final class Reachable {
             }
         }
         DirectWalk walk = new DirectWalk(patch, search.zones, search.start, limit);
-        return any && walk.seek(ends, target, reach, unprovoked) ? Optional.of(walk) : Optional.empty();
+        if (any) {
+            walk.seek(ends, target, reach, unprovoked);
+        }
+        return walk;
     }
 
     private Approach approach(DirectWalk walk, boolean arrives) {
@@ -442,11 +505,50 @@ public final class Reachable {
      */
     private int nearest(Tier tier, Cell target, int reach, boolean unprovoked) {
         Grid grid = passage.grid();
+        Box mine = Box.of(patch).within(new Box(-1, -1, grid.width(), grid.height()));
+        return inWindows(tier, target, reach, mine, (ground, goals) -> {
+                    Togo.Found found = Togo.nearest(ground, goals, wanted(ground, unprovoked));
+                    return new Nearest(ground, found.nearest(), 0, found.fenced());
+                })
+                .map(this::best)
+                .orElse(-1);
+    }
+
+    /** What a search for the walk still to do found, in the window it was made in. */
+    private static final class Nearest {
+
+        private final Patch ground;
+
+        /** The cells asked about from which the walk still to do is shortest, as indexes of {@code ground}. */
+        private final int[] cells;
+
+        /** The walk still to do from them, in cells, where the search says. */
+        private final int amount;
+
+        private final boolean fenced;
+
+        Nearest(Patch ground, int[] cells, int amount, boolean fenced) {
+            this.ground = ground;
+            this.cells = cells;
+            this.amount = amount;
+            this.fenced = fenced;
+        }
+    }
+
+    /**
+     * Makes a search for the walk still to do by {@code tier} in a window: the cells of {@code mine} and the goal
+     * cells with room round them. The window is widened, and the search made again, for as long as the search says
+     * that a way round the outside of the window could be shorter than what it found. Empty when there is nothing to
+     * search between: no goal cell on the grid, or none of the creature's cells.
+     *
+     * @param how the search, given the ground of the window and the goal cells on it
+     */
+    private Optional<Nearest> inWindows(Tier tier, Cell target, int reach, Box mine, BiFunction<Patch, int[], Nearest> how) {
+        Grid grid = passage.grid();
         Box all = new Box(-1, -1, grid.width(), grid.height());
         Box goals = Box.round(target, reach).within(new Box(0, 0, grid.width() - 1L, grid.height() - 1L));
-        Box mine = Box.of(patch).within(all);
         if (goals.isEmpty() || mine.isEmpty()) {
-            return -1;
+            return Optional.empty();
         }
         Box both = mine.with(goals);
         long room = mine.gapTo(goals) + windowing.room();
@@ -459,9 +561,9 @@ public final class Reachable {
             if (tier == Tier.ANY_GOAL) {
                 ground = ground.copy();
             }
-            Togo.Found found = Togo.nearest(ground, goals(tier, ground, target, reach), wanted(ground, unprovoked));
-            if (!found.fenced() || window.equals(all)) {
-                return best(found, ground);
+            Nearest found = how.apply(ground, goals(tier, ground, target, reach));
+            if (!found.fenced || window.equals(all)) {
+                return Optional.of(found);
             }
             room = windowing.next(room);
         }
@@ -515,11 +617,11 @@ public final class Reachable {
         return wanted;
     }
 
-    /** Of the cells a search of {@code ground} found nearest, the one whose walk the creature prefers; or -1. */
-    private int best(Togo.Found found, Patch ground) {
+    /** Of the cells a search found nearest, the one whose walk the creature prefers; or -1. */
+    private int best(Nearest found) {
         int best = -1;
-        for (int cell : found.nearest()) {
-            int index = patch.index(ground.x(cell), ground.y(cell));
+        for (int cell : found.cells) {
+            int index = patch.index(found.ground.x(cell), found.ground.y(cell));
             if (prefers(index, best)) {
                 best = index;
             }
@@ -565,6 +667,11 @@ public final class Reachable {
         Box with(Box other) {
             return new Box(
                     Math.min(left, other.left), Math.min(top, other.top), Math.max(right, other.right), Math.max(bottom, other.bottom));
+        }
+
+        /** The first column, the first row, the last column and the last row. */
+        long[] edges() {
+            return new long[] {left, top, right, bottom};
         }
 
         Box grownBy(long cells) {

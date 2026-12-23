@@ -217,6 +217,21 @@ final class DirectWalk {
 
     // ---- what it found -------------------------------------------------------------------------------
 
+    /** Whether the search found a walk to one of the ends. False before it is made. */
+    boolean found() {
+        return best >= 0;
+    }
+
+    /**
+     * Whether the search, having found no walk, shows that none within the budget gets to the cell at all. That is so
+     * for a cell no farther from the target than the ends may be: a walk to it could not have been left out for
+     * ending too late, since from there it need spend nothing more, so had there been one it would have been kept.
+     * False when the search was not made.
+     */
+    boolean rulesOut(int cell) {
+        return ends != null && spent[cell] == 0 && ahead(cell) == 0;
+    }
+
     /** The index of the end the best walk leads to. */
     int end() {
         return best;
