@@ -15,6 +15,7 @@ import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.content.BuildProgression;
 import org.omnomnom.dnd.sim.domain.content.ClassInfo;
 import org.omnomnom.dnd.sim.domain.content.ContentSource;
+import org.omnomnom.dnd.sim.domain.content.build.MageArmor;
 import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.content.equipment.ArmorInfo;
 import org.omnomnom.dnd.sim.domain.content.equipment.Gear;
@@ -31,14 +32,15 @@ import org.omnomnom.dnd.sim.domain.scenario.ScenarioLibrary;
 
 /**
  * The options a {@link Genome} draws from, resolved from the content source once at a given level and immutable
- * afterwards (safe to share across threads): the eight weapons, four armors, class data, caster packages, the Paladin's
+ * afterwards (safe to share across threads): the eight weapons, six armors, class data, caster packages, the Paladin's
  * gish spells and the scenario library the builds are scored against.
  */
 public final class MartialCatalog {
 
     private static final List<String> WEAPON_NAMES =
             List.of(Gear.GREATAXE, Gear.GREATSWORD, Gear.LONGSWORD, Gear.RAPIER, Gear.SHORTSWORD, Gear.HANDAXE, Gear.LONGBOW, Gear.SHORTBOW);
-    private static final List<String> ARMOR_NAMES = List.of(Gear.STUDDED_LEATHER_ARMOR, Gear.CHAIN_SHIRT, Gear.BREASTPLATE, Gear.CHAIN_MAIL);
+    private static final List<String> ARMOR_NAMES = List.of(
+            Gear.STUDDED_LEATHER_ARMOR, Gear.CHAIN_SHIRT, Gear.BREASTPLATE, Gear.CHAIN_MAIL, Gear.SPLINT_ARMOR, Gear.PLATE_ARMOR);
 
     /** The SRD subclass each class takes at level 3. */
     private static final Map<BuildClass, String> SUBCLASS = new EnumMap<>(BuildClass.class);
@@ -58,16 +60,18 @@ public final class MartialCatalog {
         SUBCLASS.put(BuildClass.DRUID, "circle-of-the-land");
     }
 
-    /** A sensible default armor for a non-barbarian martial (barbarian and monk fight unarmored). */
+    /**
+     * The armor a martial wears when its genome names none it may wear: the heaviest its class is trained for among the
+     * catalog's armors for fighter and paladin (equipment has no price here), light armor for rogue and ranger. Barbarian
+     * and monk fight unarmored and have no entry.
+     */
     private static final Map<BuildClass, String> DEFAULT_ARMOR = new EnumMap<>(BuildClass.class);
 
     static {
-        DEFAULT_ARMOR.put(BuildClass.FIGHTER, Gear.CHAIN_MAIL);
-        DEFAULT_ARMOR.put(BuildClass.BARBARIAN, Gear.CHAIN_MAIL);
+        DEFAULT_ARMOR.put(BuildClass.FIGHTER, Gear.PLATE_ARMOR);
         DEFAULT_ARMOR.put(BuildClass.ROGUE, Gear.STUDDED_LEATHER_ARMOR);
         DEFAULT_ARMOR.put(BuildClass.RANGER, Gear.STUDDED_LEATHER_ARMOR);
-        DEFAULT_ARMOR.put(BuildClass.PALADIN, Gear.CHAIN_MAIL);
-        DEFAULT_ARMOR.put(BuildClass.MONK, Gear.STUDDED_LEATHER_ARMOR);
+        DEFAULT_ARMOR.put(BuildClass.PALADIN, Gear.PLATE_ARMOR);
     }
 
     private final int level;
@@ -152,7 +156,7 @@ public final class MartialCatalog {
                 ability = Ability.CHA;
                 cantrips = List.of();
                 spells = List.of(SpellCatalog.BLESS, SpellCatalog.HASTE); // the buffer package
-                weaponName = Gear.RAPIER;
+                weaponName = Gear.DAGGER; // a bard is proficient with simple weapons only
                 armorName = Gear.LEATHER_ARMOR;
             }
             case SORCERER -> {
@@ -190,9 +194,10 @@ public final class MartialCatalog {
             }
             default -> throw new IllegalArgumentException("not a caster: " + c);
         }
+        boolean mageArmor = armorName == null && source.spellList(c.code()).contains(MageArmor.SPELL_ID);
         return new CasterPackage(
                 ability, cantrips, spells, source.weapon(weaponName), armorName == null ? null : source.armor(armorName), shield,
-                source.spellSlots(c.code(), level), resources, features, extraHp, unarmoredAc, shortRestSlots);
+                source.spellSlots(c.code(), level), resources, features, extraHp, unarmoredAc, shortRestSlots, mageArmor);
     }
 
     public int level() {
@@ -229,6 +234,7 @@ public final class MartialCatalog {
         return SUBCLASS.get(c);
     }
 
+    /** The armor a martial of this class wears when its genome names none it may wear; null for a class that wears none. */
     public String defaultArmorFor(BuildClass martial) {
         return DEFAULT_ARMOR.get(martial);
     }

@@ -6,14 +6,18 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.content.BuildProgression;
 import org.omnomnom.dnd.sim.domain.content.ClassInfo;
+import org.omnomnom.dnd.sim.domain.content.ClassTraining;
 import org.omnomnom.dnd.sim.domain.content.ContentIds;
 import org.omnomnom.dnd.sim.domain.content.ContentSource;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics;
@@ -43,6 +47,17 @@ public final class SqliteContentSource implements ContentSource, AutoCloseable {
             "Loading", WeaponProperty.LOADING,
             "Reach", WeaponProperty.REACH,
             "Range", WeaponProperty.RANGE);
+
+    private static final Map<String, Set<ArmorInfo.Category>> ARMOR_CATEGORIES_BY_TEXT = Map.of(
+            "light armor", Set.of(ArmorInfo.Category.LIGHT),
+            "medium armor", Set.of(ArmorInfo.Category.MEDIUM),
+            "heavy armor", Set.of(ArmorInfo.Category.HEAVY),
+            "all armor", Set.of(ArmorInfo.Category.LIGHT, ArmorInfo.Category.MEDIUM, ArmorInfo.Category.HEAVY),
+            "shields", Set.of(ArmorInfo.Category.SHIELD));
+
+    private static final Map<String, WeaponInfo.Category> WEAPON_CATEGORY_BY_TEXT = Map.of(
+            "simple weapons", WeaponInfo.Category.SIMPLE,
+            "martial weapons", WeaponInfo.Category.MARTIAL);
 
     private static final String ASI_FEATURE = "Ability Score Improvement";
     private static final String ASI_AGAIN = "You gain this feature again at";
@@ -211,13 +226,14 @@ public final class SqliteContentSource implements ContentSource, AutoCloseable {
     public synchronized ArmorInfo armor(String name) {
         return queryOne(
                 """
-                SELECT e.equipmentName n, ar.armorCategory c, ar.armorBaseAc b, ar.armorAddsDex ad, ar.armorDexCap dc
+                SELECT e.equipmentName n, ar.armorCategory c, ar.armorBaseAc b, ar.armorAddsDex ad, ar.armorDexCap dc,
+                       ar.armorStrengthReq sr
                 FROM Armor ar JOIN Equipment e USING (equipmentID) WHERE e.equipmentName = ?""",
                 "armor not found: " + name,
                 rs -> new ArmorInfo(
                         rs.getString("n"),
-                        ArmorInfo.Category.valueOf(rs.getString("c").toUpperCase(java.util.Locale.ROOT)),
-                        rs.getInt("b"), rs.getInt("ad") == 1, nullableInt(rs, "dc")),
+                        ArmorInfo.Category.valueOf(rs.getString("c").toUpperCase(Locale.ROOT)),
+                        rs.getInt("b"), rs.getInt("ad") == 1, nullableInt(rs, "dc"), nullableInt(rs, "sr")),
                 name);
     }
 
@@ -228,7 +244,60 @@ public final class SqliteContentSource implements ContentSource, AutoCloseable {
                 rs -> new Head(rs.getInt("classID"), rs.getInt("h")), slug);
         List<Ability> saves = query("SELECT abilityID FROM ClassSavingThrow WHERE classID = ?",
                 rs -> ContentIds.abilityById(rs.getInt("abilityID")), c.id());
-        return new ClassInfo(slug, c.hitDie(), saves, featLevels(c.id(), slug));
+        return new ClassInfo(slug, c.hitDie(), saves, featLevels(c.id(), slug), training(c.id(), slug));
+    }
+
+    /**
+     * What a class may wear and wield, from the seed's proficiency rows. An armor row names a category ("Light Armor",
+     * "All armor", "Shields"); a weapon row names a category ("Simple Weapons") or a weapon. The seed stores the
+     * rogue's and the monk's single weapons ("Rapiers", "Hand crossbows") as rows of kind {@code tool}: a row of that
+     * kind that names a weapon of the seed is read as the weapon proficiency it is, and any other is a tool.
+     */
+    private ClassTraining training(int classId, String slug) {
+        record Row(String kind, String text) {}
+        List<Row> rows = query("SELECT proficiencyKind k, proficiencyText t FROM ClassProficiency WHERE classID = ?",
+                rs -> new Row(rs.getString("k"), rs.getString("t")), classId);
+        Map<String, String> weaponNames = new HashMap<>();
+        query("SELECT e.equipmentName n FROM Weapon w JOIN Equipment e USING (equipmentID)", rs -> rs.getString("n"))
+                .forEach(name -> weaponNames.put(name.toLowerCase(Locale.ROOT), name));
+
+        Set<ArmorInfo.Category> armor = EnumSet.noneOf(ArmorInfo.Category.class);
+        Set<WeaponInfo.Category> categories = EnumSet.noneOf(WeaponInfo.Category.class);
+        Set<String> weapons = new HashSet<>();
+        for (Row row : rows) {
+            String text = row.text().toLowerCase(Locale.ROOT);
+            if (row.kind().equals("armor")) {
+                armor.addAll(armorCategories(slug, text));
+                continue;
+            }
+            WeaponInfo.Category category = WEAPON_CATEGORY_BY_TEXT.get(text);
+            String weapon = weaponNamed(text, weaponNames);
+            if (category != null) {
+                categories.add(category);
+            } else if (weapon != null) {
+                weapons.add(weapon);
+            } else if (row.kind().equals("weapon")) {
+                throw unreadable(slug, "unknown weapon proficiency '" + row.text() + "'");
+            }
+        }
+        return new ClassTraining(armor, categories, weapons);
+    }
+
+    private static Set<ArmorInfo.Category> armorCategories(String slug, String text) {
+        Set<ArmorInfo.Category> categories = ARMOR_CATEGORIES_BY_TEXT.get(text);
+        if (categories == null) {
+            throw unreadable(slug, "unknown armor training '" + text + "'");
+        }
+        return categories;
+    }
+
+    /** The seed's name of the weapon a proficiency text names in the singular or the plural, or null if it names none. */
+    private static String weaponNamed(String text, Map<String, String> weaponNames) {
+        String exact = weaponNames.get(text);
+        if (exact != null || !text.endsWith("s")) {
+            return exact;
+        }
+        return weaponNames.get(text.substring(0, text.length() - 1));
     }
 
     /**
@@ -353,6 +422,15 @@ public final class SqliteContentSource implements ContentSource, AutoCloseable {
                 WHERE classID = (SELECT classID FROM Class WHERE classSlug = ?) AND level = ? AND slots > 0
                 ORDER BY spellLevel""",
                 rs -> new SpellcastingSpec.Slot(rs.getInt("spellLevel"), rs.getInt("slots")), slug, level);
+    }
+
+    @Override
+    public synchronized Set<String> spellList(String slug) {
+        return Set.copyOf(query(
+                """
+                SELECT s.spellSlug g FROM SpellClass sc JOIN Spell s USING (spellID)
+                WHERE sc.classID = (SELECT classID FROM Class WHERE classSlug = ?)""",
+                rs -> rs.getString("g"), slug));
     }
 
     @Override

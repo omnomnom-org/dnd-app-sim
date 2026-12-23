@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
@@ -12,6 +13,7 @@ import org.omnomnom.dnd.sim.domain.combat.Feature;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.content.BuildProgression;
 import org.omnomnom.dnd.sim.domain.content.ClassInfo;
+import org.omnomnom.dnd.sim.domain.content.ClassTraining;
 import org.omnomnom.dnd.sim.domain.content.equipment.ArmorInfo;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponInfo;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponProperty;
@@ -183,9 +185,42 @@ class CharacterCompilerTest {
         assertThat(CharacterCompiler.weaponAttack(level2).critRange()).isEqualTo(20);
     }
 
+    /** The longsword is a martial weapon: a class proficient with simple weapons only attacks with Strength alone. */
     @Test
     void aNonProficientWeaponDropsTheProficiencyBonus() {
-        assertThat(CharacterCompiler.weaponAttack(base().weaponProficient(false).build()).attackBonus()).isEqualTo(3);
+        ClassTraining simpleOnly = new ClassTraining(Set.of(), Set.of(WeaponInfo.Category.SIMPLE), Set.of());
+        ClassInfo untrained = new ClassInfo("fighter", 10, List.of(Ability.STR, Ability.CON), List.of(), simpleOnly);
+        BuildSpec spec = BuildSpec.builder("T", untrained, 3, AbilityScores.of(16, 14, 14, 10, 10, 10), LONGSWORD).build();
+        assertThat(CharacterCompiler.weaponAttack(spec).attackBonus()).isEqualTo(3);
+        assertThat(CharacterCompiler.weaponAttack(base().build()).attackBonus()).isEqualTo(3 + 2);
+    }
+
+    /** A weapon the class is proficient with by name counts as much as one of a category it is proficient with. */
+    @Test
+    void aWeaponNamedInTheTrainingIsProficient() {
+        ClassTraining simpleAndLongsword = new ClassTraining(Set.of(), Set.of(WeaponInfo.Category.SIMPLE), Set.of("Longsword"));
+        ClassInfo rogueLike = new ClassInfo("rogue", 8, List.of(Ability.DEX, Ability.INT), List.of(), simpleAndLongsword);
+        BuildSpec.Builder spec = BuildSpec.builder("T", rogueLike, 3, AbilityScores.of(16, 14, 14, 10, 10, 10), LONGSWORD);
+        assertThat(CharacterCompiler.weaponAttack(spec.build()).attackBonus()).isEqualTo(3 + 2);
+        BuildSpec axe = BuildSpec.builder("T", rogueLike, 3, AbilityScores.of(16, 14, 14, 10, 10, 10), GREATAXE).build();
+        assertThat(CharacterCompiler.weaponAttack(axe).attackBonus()).isEqualTo(3);
+    }
+
+    // ---- Speed ---------------------------------------------------------------------------------
+
+    /** Chain mail asks for Strength 13, plate for 15: a wearer below that is 10 feet slower. */
+    @Test
+    void armorThatAsksForMoreStrengthThanTheWearerHasSlowsItByTenFeet() {
+        ArmorInfo plate = new ArmorInfo("Plate Armor", ArmorInfo.Category.HEAVY, 18, false, 0, 15);
+        assertThat(CharacterCompiler.speedFt(plate, AbilityScores.of(15, 10, 10, 10, 10, 10))).isEqualTo(30);
+        assertThat(CharacterCompiler.speedFt(plate, AbilityScores.of(14, 10, 10, 10, 10, 10))).isEqualTo(20);
+        assertThat(CharacterCompiler.speedFt(BREASTPLATE, AbilityScores.of(8, 10, 10, 10, 10, 10))).isEqualTo(30);
+        assertThat(CharacterCompiler.speedFt(null, AbilityScores.of(8, 10, 10, 10, 10, 10))).isEqualTo(30);
+        Combatant slow = CharacterCompiler.compile(
+                BuildSpec.builder("T", FIGHTER, 3, AbilityScores.of(14, 14, 14, 10, 10, 10), LONGSWORD).armor(plate).build());
+        assertThat(slow.speedFt()).isEqualTo(20);
+        assertThat(slow.ac()).isEqualTo(18);
+        assertThat(CharacterCompiler.compile(base().armor(plate).build()).speedFt()).isEqualTo(30);
     }
 
     // ---- compileBuild --------------------------------------------------------------------------

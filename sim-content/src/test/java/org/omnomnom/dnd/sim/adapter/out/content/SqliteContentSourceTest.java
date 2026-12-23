@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -12,8 +14,10 @@ import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.content.BuildProgression;
 import org.omnomnom.dnd.sim.domain.content.ClassInfo;
+import org.omnomnom.dnd.sim.domain.content.ClassTraining;
 import org.omnomnom.dnd.sim.domain.content.ContentIds;
 import org.omnomnom.dnd.sim.domain.content.MonsterSource;
+import org.omnomnom.dnd.sim.domain.content.equipment.ArmorInfo;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponInfo;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponProperty;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterCompiler;
@@ -189,6 +193,79 @@ class SqliteContentSourceTest {
             };
             assertThat(source.classInfo(slug).featLevels()).as(slug).isEqualTo(expected);
         }
+    }
+
+    /** The seed's proficiency rows, class by class. "All armor" is light, medium and heavy; shields are a row of their own. */
+    @Test
+    void armorTrainingComesFromTheSeedsProficiencyRows() {
+        var light = ArmorInfo.Category.LIGHT;
+        var medium = ArmorInfo.Category.MEDIUM;
+        var heavy = ArmorInfo.Category.HEAVY;
+        var shield = ArmorInfo.Category.SHIELD;
+        Map<String, Set<ArmorInfo.Category>> expected = Map.ofEntries(
+                Map.entry("barbarian", Set.of(light, medium, shield)),
+                Map.entry("bard", Set.of(light)),
+                Map.entry("cleric", Set.of(light, medium, shield)),
+                Map.entry("druid", Set.of(light, shield)),
+                Map.entry("fighter", Set.of(light, medium, heavy, shield)),
+                Map.entry("monk", Set.of()),
+                Map.entry("paladin", Set.of(light, medium, heavy, shield)),
+                Map.entry("ranger", Set.of(light, medium, shield)),
+                Map.entry("rogue", Set.of(light)),
+                Map.entry("sorcerer", Set.of()),
+                Map.entry("warlock", Set.of(light)),
+                Map.entry("wizard", Set.of()));
+        assertThat(expected).hasSize(ContentGoldens.CLASS_SLUGS.size());
+        expected.forEach((slug, armor) -> assertThat(source.classInfo(slug).training().armor()).as(slug).isEqualTo(armor));
+    }
+
+    /**
+     * Every class is proficient with simple weapons; four with martial weapons as well. The rogue's and the monk's
+     * single weapons are rows of kind "tool" in the seed ("Rapiers", "Hand crossbows") and are read as weapons.
+     */
+    @Test
+    void weaponProficienciesComeFromTheSeedsProficiencyRows() {
+        for (String slug : ContentGoldens.CLASS_SLUGS) {
+            ClassTraining training = source.classInfo(slug).training();
+            boolean martial = List.of("barbarian", "fighter", "paladin", "ranger").contains(slug);
+            assertThat(training.weaponCategories()).as(slug).isEqualTo(
+                    martial ? Set.of(WeaponInfo.Category.SIMPLE, WeaponInfo.Category.MARTIAL) : Set.of(WeaponInfo.Category.SIMPLE));
+            Set<String> named = switch (slug) {
+                case "rogue" -> Set.of("Longsword", "Rapier", "Scimitar", "Shortsword", "Whip", "Hand Crossbow");
+                case "monk" -> Set.of("Scimitar", "Shortsword", "Hand Crossbow");
+                default -> Set.of();
+            };
+            assertThat(training.weapons()).as(slug).isEqualTo(named);
+        }
+        ClassTraining rogue = source.classInfo("rogue").training();
+        assertThat(rogue.isProficientWith(source.weapon("Rapier"))).isTrue();
+        assertThat(rogue.isProficientWith(source.weapon("Shortbow"))).isTrue(); // a simple weapon
+        assertThat(rogue.isProficientWith(source.weapon("Longbow"))).isFalse();
+        assertThat(rogue.isProficientWith(source.weapon("Greataxe"))).isFalse();
+        assertThat(source.classInfo("bard").training().isProficientWith(source.weapon("Rapier"))).isFalse();
+        assertThat(rogue.canUseShield()).isFalse();
+        assertThat(rogue.canWear(source.armor("Studded Leather Armor"))).isTrue();
+        assertThat(rogue.canWear(source.armor("Chain Shirt"))).isFalse();
+    }
+
+    @Test
+    void heavyArmorCarriesTheStrengthItAsksFor() {
+        assertThat(source.armor("Plate Armor")).isEqualTo(new ArmorInfo("Plate Armor", ArmorInfo.Category.HEAVY, 18, false, 0, 15));
+        assertThat(source.armor("Splint Armor")).isEqualTo(new ArmorInfo("Splint Armor", ArmorInfo.Category.HEAVY, 17, false, 0, 15));
+        assertThat(source.armor("Chain Mail").strengthRequirement()).isEqualTo(13);
+        assertThat(source.armor("Breastplate").strengthRequirement()).isNull();
+        assertThat(source.armor("Studded Leather Armor").strengthRequirement()).isNull();
+    }
+
+    @Test
+    void classSpellListsComeFromTheSeed() {
+        assertThat(source.spellList("wizard")).contains("mage-armor", "fireball", "fire-bolt").doesNotContain("cure-wounds", "bless");
+        assertThat(source.spellList("sorcerer")).contains("mage-armor");
+        assertThat(source.spellList("bard")).contains("cure-wounds", "healing-word", "hold-person", "hypnotic-pattern", "vicious-mockery")
+                .doesNotContain("bless", "haste", "mage-armor");
+        assertThat(source.spellList("warlock")).contains("eldritch-blast", "hex", "hold-person").doesNotContain("fireball");
+        assertThat(source.spellList("paladin")).contains("bless", "cure-wounds");
+        assertThat(source.spellList("fighter")).isEmpty();
     }
 
     @Test

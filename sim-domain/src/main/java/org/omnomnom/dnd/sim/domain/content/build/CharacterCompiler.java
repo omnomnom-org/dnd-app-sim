@@ -12,6 +12,7 @@ import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
 import org.omnomnom.dnd.sim.domain.combat.ResourceSpec;
 import org.omnomnom.dnd.sim.domain.content.BuildProgression;
 import org.omnomnom.dnd.sim.domain.content.ClassInfo;
+import org.omnomnom.dnd.sim.domain.content.equipment.ArmorInfo;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponInfo;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponProperty;
 import org.omnomnom.dnd.sim.domain.content.feature.AuraOfProtectionFeature;
@@ -24,6 +25,7 @@ import org.omnomnom.dnd.sim.domain.content.feature.RecklessAttackFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.SneakAttackFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.StunningStrikeFeature;
 import org.omnomnom.dnd.sim.domain.core.Ability;
+import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.CoreRules;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
 
@@ -35,6 +37,9 @@ import org.omnomnom.dnd.sim.domain.dice.Dice;
  * Martial Arts, ...). It is pure: it takes resolved data objects so it can be tested without a database.
  */
 public final class CharacterCompiler {
+
+    private static final int BASE_SPEED_FT = 30;
+    private static final int TOO_HEAVY_ARMOR_SPEED_PENALTY_FT = 10;
 
     private CharacterCompiler() {}
 
@@ -74,6 +79,16 @@ public final class CharacterCompiler {
         return ac;
     }
 
+    /**
+     * Walking Speed in feet: 30, less 10 in armor that asks for more Strength than the wearer has. The seed gives the
+     * Strength each armor asks for (13 for chain mail, 15 for splint and plate) but holds no text for what falling
+     * short does; the reduction by 10 feet is the 2024 rule as this project's owner states it, not read from the seed.
+     */
+    public static int speedFt(ArmorInfo armor, AbilityScores abilities) {
+        boolean tooHeavy = armor != null && armor.isTooHeavyFor(abilities.get(Ability.STR));
+        return tooHeavy ? BASE_SPEED_FT - TOO_HEAVY_ARMOR_SPEED_PENALTY_FT : BASE_SPEED_FT;
+    }
+
     /** The ability used for a weapon's attack and damage (Str, Dex, or the better for Finesse). */
     public static Ability weaponAbility(BuildSpec spec) {
         if (spec.weapon().range() == AttackKind.RANGED) {
@@ -85,14 +100,17 @@ public final class CharacterCompiler {
         return Ability.STR;
     }
 
-    /** Build the weapon attack profile (to-hit, damage, crit range). */
+    /**
+     * Build the weapon attack profile (to-hit, damage, crit range). The proficiency bonus is added only for a weapon the
+     * class is proficient with.
+     */
     public static AttackProfile weaponAttack(BuildSpec spec) {
         int pb = CoreRules.proficiencyBonus(spec.level());
         Ability ability = weaponAbility(spec);
         int abilityMod = spec.abilities().modifier(ability);
         WeaponInfo weapon = spec.weapon();
 
-        int toHit = abilityMod + (spec.weaponProficient() ? pb : 0);
+        int toHit = abilityMod + (spec.classInfo().training().isProficientWith(weapon) ? pb : 0);
         if (spec.fightingStyle() == FightingStyle.ARCHERY && weapon.range() == AttackKind.RANGED) {
             toHit += 2;
         }
@@ -213,6 +231,7 @@ public final class CharacterCompiler {
                 .features(built.features())
                 .resources(built.resources())
                 .extraAttacks(spec.progression().extraAttacks())
+                .speedFt(speedFt(spec.armor(), spec.abilities()))
                 .position(spec.position());
         if (spec.spellcasting() != null) {
             b.spellcasting(spec.spellcasting());

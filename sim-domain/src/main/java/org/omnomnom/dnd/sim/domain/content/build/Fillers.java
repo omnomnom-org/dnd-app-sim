@@ -67,6 +67,7 @@ public final class Fillers {
         List<SpellcastingSpec.Slot> clericSlots = source.spellSlots("cleric", level);
         List<SpellcastingSpec.Slot> wizardSlots = source.spellSlots("wizard", level);
         List<SpellcastingSpec.Slot> bardSlots = source.spellSlots("bard", level);
+        boolean wizardHasMageArmor = source.spellList(wizard.slug()).contains(MageArmor.SPELL_ID);
 
         AbilityScores tankScores = scores(fighter, level, AbilityScores.of(15, 13, 14, 10, 12, 8));
         AbilityScores rangerScores = scores(ranger, level, AbilityScores.of(10, 15, 14, 8, 13, 12));
@@ -96,13 +97,13 @@ public final class Fillers {
                         .slots(clericSlots).position(pos).build())));
         out.put(Role.CONTROLLER, filler(Role.CONTROLLER, (id, side, pos) -> CasterCompiler.compile(
                 CasterBuildSpec.builder("Wizard (Controller)", wizard, level, wizardScores, dagger, Ability.INT)
-                        .id(id).side(side).subclass("evoker")
+                        .id(id).side(side).subclass("evoker").mageArmor(wizardHasMageArmor)
                         .cantrips(List.of(SpellCatalog.FIRE_BOLT))
                         .spells(List.of(SpellCatalog.HYPNOTIC_PATTERN, SpellCatalog.HOLD_PERSON, SpellCatalog.FIREBALL,
                                 SpellCatalog.SCORCHING_RAY))
                         .slots(wizardSlots).position(pos).build())));
         out.put(Role.BUFFER, filler(Role.BUFFER, (id, side, pos) -> CasterCompiler.compile(
-                CasterBuildSpec.builder("Bard (Buffer)", bard, level, bardScores, rapier, Ability.CHA)
+                CasterBuildSpec.builder("Bard (Buffer)", bard, level, bardScores, dagger, Ability.CHA)
                         .id(id).side(side).armor(leather)
                         .spells(List.of(SpellCatalog.BLESS, SpellCatalog.HASTE))
                         .slots(bardSlots).position(pos).build())));

@@ -73,7 +73,9 @@ class GenomesTest {
     @Test
     void nonBarbariansGetArmorIfTheyHadNone() {
         Genome g = Genomes.repair(genome(BuildClass.FIGHTER, IDENTITY, "Longsword", null, true, false, null), catalog);
-        assertThat(g.armorName()).isEqualTo("Chain Mail");
+        assertThat(g.armorName()).isEqualTo("Plate Armor");
+        assertThat(Genomes.repair(genome(BuildClass.PALADIN, IDENTITY, "Longsword", null, true, false, null), catalog).armorName())
+                .isEqualTo("Plate Armor");
         Genome rogue = Genomes.repair(genome(BuildClass.ROGUE, IDENTITY, "Rapier", null, false, false, null), catalog);
         assertThat(rogue.armorName()).isEqualTo("Studded Leather Armor");
     }
@@ -161,7 +163,7 @@ class GenomesTest {
         Combatant monk = Genomes.build(genome(BuildClass.MONK, IDENTITY, "Greataxe", "Chain Mail", true, true, FightingStyle.ARCHERY), catalog, "hero");
         assertThat(monk.attacks().get(0).name()).isEqualTo("Unarmed Strike");
         assertThat(monk.attacks().get(0).damage().sides()).isEqualTo(4); // level 3
-        // 10 + Dex 14 (+2) + Wis 10 (0): no armor or shield
+        // 10 + Dex 15 (+2) + Wis 10 (0): no armor or shield
         assertThat(monk.ac()).isEqualTo(12);
     }
 

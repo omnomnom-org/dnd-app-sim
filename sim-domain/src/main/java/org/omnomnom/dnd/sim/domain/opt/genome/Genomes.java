@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Set;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
+import org.omnomnom.dnd.sim.domain.content.ClassTraining;
 import org.omnomnom.dnd.sim.domain.content.build.AbilityProgression;
 import org.omnomnom.dnd.sim.domain.content.build.BuildSpec;
 import org.omnomnom.dnd.sim.domain.content.build.CasterBuildSpec;
@@ -85,28 +86,24 @@ public final class Genomes {
     }
 
     /**
-     * Make a genome legal: barbarians go unarmored (Unarmored Defense), others pick armor they are allowed; a
-     * two-handed weapon cannot be paired with a shield; a versatile weapon is two-handed only without a shield.
-     * Casters keep their fixed package, so their genome is returned unchanged.
+     * Make a genome legal for its class, the same way every time. A weapon the class is not proficient with gives way to
+     * the first weapon of the same kind (melee or ranged) in the catalog that it is proficient with. Armor the class is
+     * not trained for gives way to the class's default armor; a barbarian (Unarmored Defense) and a class trained for no
+     * armor wear none. A shield is dropped by a class not trained for shields. A two-handed weapon cannot be paired
+     * with a shield; a versatile weapon is two-handed only without a shield. Casters keep their fixed package, so their
+     * genome is returned unchanged.
      */
     public static Genome repair(Genome g, MartialCatalog catalog) {
         if (g.classSlug().isCaster()) {
             return g;
         }
-        WeaponInfo weapon = catalog.weaponByName(g.weaponName());
+        ClassTraining training = catalog.classByName(g.classSlug()).training();
+        WeaponInfo weapon = proficientWeapon(catalog.weaponByName(g.weaponName()), training, catalog);
         boolean isTwoHandedWeapon = weapon.properties().contains(WeaponProperty.TWO_HANDED);
         boolean isVersatile = weapon.versatileDiceCount() != null;
 
-        String armorName = g.armorName();
-        boolean shield = g.shield();
+        boolean shield = g.shield() && training.canUseShield();
         boolean twoHanded = g.twoHanded();
-
-        if (g.classSlug() == BuildClass.BARBARIAN) {
-            armorName = null; // Unarmored Defense
-        } else if (armorName == null) {
-            armorName = catalog.defaultArmorFor(g.classSlug());
-        }
-
         if (isTwoHandedWeapon) {
             shield = false;
             twoHanded = true;
@@ -117,7 +114,30 @@ public final class Genomes {
         }
 
         FightingStyle style = styleFor(g);
-        return new Genome(g.classSlug(), g.abilityAssignment(), g.weaponName(), armorName, shield, twoHanded, style);
+        return new Genome(g.classSlug(), g.abilityAssignment(), weapon.name(), legalArmor(g, training, catalog), shield, twoHanded, style);
+    }
+
+    /** The weapon itself if the class is proficient with it, else the catalog's first of its kind that the class is. */
+    private static WeaponInfo proficientWeapon(WeaponInfo weapon, ClassTraining training, MartialCatalog catalog) {
+        if (training.isProficientWith(weapon)) {
+            return weapon;
+        }
+        List<WeaponInfo> proficient = catalog.weapons().stream().filter(training::isProficientWith).toList();
+        return proficient.stream().filter(w -> w.range() == weapon.range()).findFirst()
+                .or(() -> proficient.stream().findFirst())
+                .orElseThrow(() -> new IllegalStateException("no weapon in the catalog the class is proficient with"));
+    }
+
+    /** The genome's armor if its class may wear it, else the class's default armor; null for a build that wears none. */
+    private static String legalArmor(Genome g, ClassTraining training, MartialCatalog catalog) {
+        if (g.classSlug() == BuildClass.BARBARIAN) {
+            return null; // Unarmored Defense
+        }
+        if (g.armorName() != null && training.canWear(catalog.armorByName(g.armorName()))) {
+            return g.armorName();
+        }
+        String fallback = catalog.defaultArmorFor(g.classSlug());
+        return fallback != null && training.canWear(catalog.armorByName(fallback)) ? fallback : null;
     }
 
     /** Only fighters carry a fighting style; one without a pick defaults to Defense. */
@@ -182,8 +202,12 @@ public final class Genomes {
                 props, null, null, null, null);
     }
 
-    /** Compile a genome into a party-side combatant with the given id. */
-    public static Combatant build(Genome g, MartialCatalog catalog, String id) {
+    /**
+     * Compile a genome into a party-side combatant with the given id. The genome is repaired first, so a genome from
+     * anywhere (a stored report, a caller that skipped {@link #repair}) still compiles to a hero its class allows.
+     */
+    public static Combatant build(Genome genome, MartialCatalog catalog, String id) {
+        Genome g = repair(genome, catalog);
         AbilityScores abilities = abilitiesAt(g, catalog);
         int level = catalog.level();
         BuildClass c = g.classSlug();
@@ -198,6 +222,7 @@ public final class Genomes {
                     .resources(pkg.resources()).features(pkg.features())
                     .shortRestSlots(pkg.shortRestSlots()).extraHp(pkg.extraHp())
                     .unarmoredAcAbility(pkg.unarmoredAcAbility())
+                    .mageArmor(pkg.mageArmor())
                     .build());
         }
 
