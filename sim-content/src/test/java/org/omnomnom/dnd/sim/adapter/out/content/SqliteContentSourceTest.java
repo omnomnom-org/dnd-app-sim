@@ -334,6 +334,17 @@ class SqliteContentSourceTest {
             }
             assertThat(text(conn, "SELECT spellDescription FROM Spell WHERE spellSlug = ?", "mage-armor"))
                     .contains("the target's base AC becomes 13 plus its Dexterity modifier");
+            assertThat(text(conn, "SELECT spellLevel || ' ' || spellRange || ' ' || spellConcentration || ' ' || spellDescription"
+                    + " FROM Spell WHERE spellSlug = ?", "starry-wisp"))
+                    .startsWith("0 60 feet 0 ")
+                    .contains("Make a ranged spell attack against the target. On a hit, the target takes 1d8 Radiant damage")
+                    .contains("The damage increases by 1d8 when you reach levels 5 (2d8), 11 (3d8), and 17 (4d8).");
+            assertThat(text(conn, "SELECT spellLevel || ' ' || spellRange || ' ' || spellConcentration || ' ' || spellDescription || ' '"
+                    + " || spellHigherLevel FROM Spell WHERE spellSlug = ?", "mind-spike"))
+                    .startsWith("2 120 feet 1 ")
+                    .contains("The target makes a Wisdom saving throw, taking 3d8 Psychic damage on a failed save or half as much damage"
+                            + " on a successful one.")
+                    .contains("The damage increases by 1d8 for each spell slot level above 2.");
             // The fighting styles of the seed are these four; it has no Dueling.
             try (java.sql.Statement st = conn.createStatement();
                     java.sql.ResultSet rs = st.executeQuery("SELECT featName FROM Feat WHERE featCategory = 'fighting_style' ORDER BY featName")) {

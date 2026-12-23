@@ -13,6 +13,7 @@ public final class Gear {
     public static final String SHORTBOW = "Shortbow";
     public static final String DAGGER = "Dagger";
     public static final String MACE = "Mace";
+    public static final String LIGHT_CROSSBOW = "Light Crossbow";
 
     public static final String LEATHER_ARMOR = "Leather Armor";
     public static final String STUDDED_LEATHER_ARMOR = "Studded Leather Armor";

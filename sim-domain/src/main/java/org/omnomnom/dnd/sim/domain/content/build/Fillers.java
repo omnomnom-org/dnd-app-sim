@@ -57,6 +57,7 @@ public final class Fillers {
         WeaponInfo rapier = source.weapon(Gear.RAPIER);
         WeaponInfo mace = source.weapon(Gear.MACE);
         WeaponInfo dagger = source.weapon(Gear.DAGGER);
+        WeaponInfo lightCrossbow = source.weapon(Gear.LIGHT_CROSSBOW);
         ArmorInfo chainMail = source.armor(Gear.CHAIN_MAIL);
         ArmorInfo studded = source.armor(Gear.STUDDED_LEATHER_ARMOR);
         ArmorInfo scaleMail = source.armor(Gear.SCALE_MAIL);
@@ -103,7 +104,7 @@ public final class Fillers {
                                 SpellCatalog.SCORCHING_RAY))
                         .slots(wizardSlots).position(pos).build())));
         out.put(Role.BUFFER, filler(Role.BUFFER, (id, side, pos) -> CasterCompiler.compile(
-                CasterBuildSpec.builder("Bard (Buffer)", bard, level, bardScores, dagger, Ability.CHA)
+                CasterBuildSpec.builder("Bard (Buffer)", bard, level, bardScores, lightCrossbow, Ability.CHA)
                         .id(id).side(side).armor(leather)
                         .spells(List.of(SpellCatalog.BLESS, SpellCatalog.HASTE))
                         .slots(bardSlots).position(pos).build())));

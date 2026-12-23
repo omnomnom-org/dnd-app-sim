@@ -2,6 +2,7 @@ package org.omnomnom.dnd.sim.domain.opt.genome;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -11,13 +12,25 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.omnomnom.dnd.sim.adapter.out.content.SqliteContentSource;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
+import org.omnomnom.dnd.sim.domain.combat.Conditions;
+import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
+import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
+import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.content.ClassTraining;
 import org.omnomnom.dnd.sim.domain.content.build.Fillers;
 import org.omnomnom.dnd.sim.domain.content.build.MageArmor;
 import org.omnomnom.dnd.sim.domain.content.build.Role;
+import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterCatalog;
+import org.omnomnom.dnd.sim.domain.content.monster.MonsterCompiler;
+import org.omnomnom.dnd.sim.domain.content.monster.MonsterTemplate;
+import org.omnomnom.dnd.sim.domain.core.Ability;
+import org.omnomnom.dnd.sim.domain.core.DamageResponse;
+import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Side;
+import org.omnomnom.dnd.sim.domain.dice.Dice;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
+import org.omnomnom.dnd.sim.domain.scenario.PartyScenarios;
 
 /** The fixed packages casters are built from, checked against what the seed lets each class use. */
 class CasterPackagesTest {
@@ -28,11 +41,13 @@ class CasterPackagesTest {
     static final Map<Integer, MartialCatalog> CATALOGS = new LinkedHashMap<>();
     static final Map<Integer, Map<Role, Fillers.Filler>> FILLERS = new LinkedHashMap<>();
     static final Map<String, Set<String>> SPELL_LISTS = new HashMap<>();
+    static MonsterCatalog MONSTERS;
 
     @BeforeAll
     static void open() {
         try (SqliteContentSource source = SqliteContentSource.open()) {
             MonsterCatalog monsters = MonsterCatalog.load(source);
+            MONSTERS = monsters;
             for (int level : LEVELS) {
                 CATALOGS.put(level, MartialCatalog.load(source, monsters, level));
                 FILLERS.put(level, Fillers.load(source, level));
@@ -67,16 +82,18 @@ class CasterPackagesTest {
         }
     }
 
-    /** A bard is proficient with simple weapons only, so it carries a dagger, not the rapier it used to. */
+    /** A bard is proficient with simple weapons only, so it carries a light crossbow, not the rapier it used to. */
     @Test
     void theBardCarriesASimpleWeapon() {
-        assertThat(CATALOGS.get(3).casterPackageFor(BuildClass.BARD).weapon().name()).isEqualTo("Dagger");
-        // Dexterity 14 +1 from the background (+2), proficiency +2 at level 3.
+        assertThat(CATALOGS.get(3).casterPackageFor(BuildClass.BARD).weapon().name()).isEqualTo("Light Crossbow");
+        // Dexterity 14 +1 from the background (+2), proficiency +2 at level 3; 1d8 + 2 at 80 feet.
         Combatant bard = hero(BuildClass.BARD, List.of(5, 1, 2, 4, 3, 0), 3);
-        assertThat(bard.attacks().get(0).name()).isEqualTo("Dagger");
+        assertThat(bard.attacks().get(0).name()).isEqualTo("Light Crossbow");
         assertThat(bard.attacks().get(0).attackBonus()).isEqualTo(2 + 2);
+        assertThat(bard.attacks().get(0).damage()).isEqualTo(Dice.of(1, 8, 2));
+        assertThat(bard.attacks().get(0).rangeFt()).isEqualTo(80);
         Combatant filler = FILLERS.get(3).get(Role.BUFFER).make("f", Side.PARTY, new Cell(0, 0));
-        assertThat(filler.attacks().get(0).name()).isEqualTo("Dagger");
+        assertThat(filler.attacks().get(0).name()).isEqualTo("Light Crossbow");
     }
 
     // ---- Mage Armor ---------------------------------------------------------------------------------------------
@@ -143,5 +160,157 @@ class CasterPackagesTest {
         assertThat(hero(BuildClass.CLERIC, CASTING_STAT_FIRST, 5).slotCount(1)).isEqualTo(4);
         assertThat(hero(BuildClass.BARD, CASTING_STAT_FIRST, 5).slotCount(1)).isEqualTo(4);
         assertThat(hero(BuildClass.DRUID, CASTING_STAT_FIRST, 5).slotCount(1)).isEqualTo(4);
+    }
+
+    // ---- spells -------------------------------------------------------------------------------------------------
+
+    private static List<String> ids(List<Spell> spells) {
+        return spells.stream().map(Spell::id).toList();
+    }
+
+    /** No package holds a spell that is not on its class's list in the seed, at any level. */
+    @Test
+    void everySpellOfEveryPackageIsOnItsClassListInTheSeed() {
+        int checked = 0;
+        for (int level : LEVELS) {
+            MartialCatalog catalog = CATALOGS.get(level);
+            for (BuildClass c : BuildClass.CASTER_CLASSES) {
+                CasterPackage pkg = catalog.casterPackageFor(c);
+                assertThat(SPELL_LISTS.get(c.code())).as("%s at level %d", c.code(), level)
+                        .containsAll(ids(pkg.cantrips())).containsAll(ids(pkg.spells()));
+                checked += pkg.cantrips().size() + pkg.spells().size();
+            }
+            SpellcastingSpec paladin = catalog.gishSpellcastingFor(BuildClass.PALADIN);
+            assertThat(SPELL_LISTS.get("paladin")).containsAll(ids(paladin.cantrips())).containsAll(ids(paladin.spells()));
+            checked += paladin.spells().size();
+        }
+        assertThat(checked).isGreaterThan(60);
+    }
+
+    /** The same for the hero each class compiles to: what it can cast in a fight is on its class's list. */
+    @Test
+    void everyCompiledHeroCastsOnlySpellsOfItsClassList() {
+        for (int level : LEVELS) {
+            for (BuildClass c : BuildClass.ALL_CLASSES) {
+                Combatant hero = hero(c, CASTING_STAT_FIRST, level);
+                assertThat(SPELL_LISTS.get(c.code())).as("%s at level %d", c.code(), level)
+                        .containsAll(ids(hero.cantrips())).containsAll(ids(hero.spells()));
+            }
+        }
+        assertThat(hero(BuildClass.WIZARD, CASTING_STAT_FIRST, 5).spells()).isNotEmpty();
+        assertThat(hero(BuildClass.PALADIN, CASTING_STAT_FIRST, 5).spells()).isNotEmpty();
+    }
+
+    /** A package holds no spell above the highest slot its class has at the level. */
+    @Test
+    void everySpellOfAPackageHasASlotAtItsLevel() {
+        for (int level : LEVELS) {
+            for (BuildClass c : BuildClass.CASTER_CLASSES) {
+                CasterPackage pkg = CATALOGS.get(level).casterPackageFor(c);
+                int highest = pkg.slots().stream().mapToInt(SpellcastingSpec.Slot::level).max().orElseThrow();
+                assertThat(pkg.spells()).as("%s at level %d", c.code(), level).isNotEmpty().allMatch(spell -> spell.level() <= highest);
+            }
+        }
+        // A level 3 wizard has slots of levels 1 and 2: no Fireball and no Hypnotic Pattern yet.
+        assertThat(ids(CATALOGS.get(3).casterPackageFor(BuildClass.WIZARD).spells())).containsExactly("burning-hands", "scorching-ray", "hold-person");
+        assertThat(ids(CATALOGS.get(5).casterPackageFor(BuildClass.WIZARD).spells()))
+                .containsExactly("burning-hands", "scorching-ray", "fireball", "hold-person", "hypnotic-pattern");
+    }
+
+    /** Bless and Haste are not bard spells. The bard heals, holds and, from level 5, casts Hypnotic Pattern. */
+    @Test
+    void theBardCastsBardSpells() {
+        CasterPackage three = CATALOGS.get(3).casterPackageFor(BuildClass.BARD);
+        assertThat(ids(three.cantrips())).containsExactly("starry-wisp");
+        assertThat(ids(three.spells())).containsExactly("cure-wounds", "healing-word", "hold-person");
+        for (int level : new int[] {5, 11, 17}) {
+            assertThat(ids(CATALOGS.get(level).casterPackageFor(BuildClass.BARD).spells()))
+                    .containsExactly("cure-wounds", "healing-word", "hold-person", "hypnotic-pattern");
+        }
+        assertThat(SPELL_LISTS.get("bard")).doesNotContain("bless", "haste");
+    }
+
+    @Test
+    void theWarlocksPactSlotsHaveSpellsToGoTo() {
+        assertThat(ids(CATALOGS.get(3).casterPackageFor(BuildClass.WARLOCK).spells())).containsExactly("hold-person", "mind-spike");
+        for (int level : new int[] {5, 11, 17}) {
+            assertThat(ids(CATALOGS.get(level).casterPackageFor(BuildClass.WARLOCK).spells()))
+                    .containsExactly("hold-person", "mind-spike", "hypnotic-pattern");
+        }
+    }
+
+    /**
+     * At every level, against every monster of that level's solo and party libraries, the warlock holds a spell it
+     * can cast with a Pact Magic slot and that can affect the monster: damage the monster is not immune to, or a
+     * condition that can take hold of it.
+     */
+    @Test
+    void theWarlockHasASlotSpellForEveryMonsterOfTheLibraries() {
+        int monstersChecked = 0;
+        for (int level : LEVELS) {
+            MartialCatalog catalog = CATALOGS.get(level);
+            CasterPackage pkg = catalog.casterPackageFor(BuildClass.WARLOCK);
+            List<MonsterTemplate> library = new ArrayList<>();
+            catalog.scenarios().forEach(scenario -> library.addAll(scenario.plan()));
+            PartyScenarios.load(MONSTERS, 4, level).forEach(scenario -> library.addAll(scenario.plan()));
+            for (MonsterTemplate monster : library) {
+                Combatant spawned = MonsterCompiler.spawn(monster, new MonsterCompiler.Placement("m", Side.ENEMY, new Cell(0, 0)));
+                assertThat(pkg.spells()).as("level %d against %s", level, monster.slug()).anyMatch(spell -> canAffect(spell, spawned));
+                monstersChecked++;
+            }
+        }
+        assertThat(monstersChecked).isGreaterThan(40);
+        // Hold Person alone, the package of old, affects none of them: no monster of the libraries is a Humanoid.
+        Combatant goblin = MonsterCompiler.spawn(MONSTERS.find("goblin-warrior"), new MonsterCompiler.Placement("m", Side.ENEMY, new Cell(0, 0)));
+        assertThat(canAffect(SpellCatalog.HOLD_PERSON, goblin)).isFalse();
+        assertThat(canAffect(SpellCatalog.MIND_SPIKE, goblin)).isTrue();
+    }
+
+    private static boolean canAffect(Spell spell, Combatant monster) {
+        return switch (spell.kind()) {
+            case SpellKind.Control control -> Conditions.isSusceptibleTo(monster, control);
+            case SpellKind.SaveDamage save -> monster.damageResponseFor(save.damageType()) != DamageResponse.IMMUNE;
+            case SpellKind.AttackDamage attack -> monster.damageResponseFor(attack.damageType()) != DamageResponse.IMMUNE;
+            case SpellKind.Heal heal -> false;
+            case SpellKind.Buff buff -> false;
+        };
+    }
+
+    /** Starry Wisp: a ranged spell attack for 1d8 Radiant at 60 feet, a die more at levels 5, 11 and 17. */
+    @Test
+    void starryWispIsWhatTheSeedSays() {
+        Spell wisp = SpellCatalog.STARRY_WISP;
+        assertThat(wisp.level()).isZero();
+        assertThat(wisp.rangeFt()).isEqualTo(60);
+        assertThat(wisp.concentration()).isFalse();
+        assertThat(wisp.action()).isEqualTo(Spell.CastingTime.ACTION);
+        SpellKind.AttackDamage kind = (SpellKind.AttackDamage) wisp.kind();
+        assertThat(kind.damageType()).isEqualTo(DamageType.RADIANT);
+        assertThat(kind.rays()).isEqualTo(1);
+        assertThat(kind.addSpellMod()).isFalse();
+        assertThat(kind.damage().at(0, 4)).isEqualTo(Dice.of(1, 8));
+        assertThat(kind.damage().at(0, 5)).isEqualTo(Dice.of(2, 8));
+        assertThat(kind.damage().at(0, 11)).isEqualTo(Dice.of(3, 8));
+        assertThat(kind.damage().at(0, 17)).isEqualTo(Dice.of(4, 8));
+        assertThat(SpellCatalog.byId("starry-wisp")).isSameAs(wisp);
+    }
+
+    /** Mind Spike: level 2, 120 feet, concentration; a Wisdom save for 3d8 Psychic, half on a success, 1d8 more a slot level. */
+    @Test
+    void mindSpikeIsWhatTheSeedSays() {
+        Spell spike = SpellCatalog.MIND_SPIKE;
+        assertThat(spike.level()).isEqualTo(2);
+        assertThat(spike.rangeFt()).isEqualTo(120);
+        assertThat(spike.concentration()).isTrue();
+        assertThat(spike.action()).isEqualTo(Spell.CastingTime.ACTION);
+        SpellKind.SaveDamage kind = (SpellKind.SaveDamage) spike.kind();
+        assertThat(kind.save()).isEqualTo(Ability.WIS);
+        assertThat(kind.damageType()).isEqualTo(DamageType.PSYCHIC);
+        assertThat(kind.onSuccess()).isEqualTo(SpellKind.OnSuccess.HALF);
+        assertThat(kind.aoeRadiusFt()).isNull();
+        assertThat(kind.damage().at(2, 3)).isEqualTo(Dice.of(3, 8));
+        assertThat(kind.damage().at(3, 5)).isEqualTo(Dice.of(4, 8));
+        assertThat(kind.damage().at(5, 17)).isEqualTo(Dice.of(6, 8));
+        assertThat(SpellCatalog.byId("mind-spike")).isSameAs(spike);
     }
 }
