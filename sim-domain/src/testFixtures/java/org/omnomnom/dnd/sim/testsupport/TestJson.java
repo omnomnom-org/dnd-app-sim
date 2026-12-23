@@ -9,7 +9,7 @@ import java.util.TreeMap;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
-/** JSON helpers shared by the cross-language parity tests. */
+/** JSON helpers shared by the golden tests and the tests that compare with the TypeScript reference. */
 public final class TestJson {
 
     public static final ObjectMapper MAPPER = new ObjectMapper();

@@ -11,12 +11,14 @@ import org.omnomnom.dnd.sim.domain.content.equipment.WeaponInfo;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterTemplate;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
+import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
- * Renders Java content objects in the JSON shape of the TypeScript objects they correspond to, for the parity tests.
+ * Renders Java content objects in the JSON shape of the TypeScript objects they correspond to, for the golden file of
+ * the compiled monsters and the tests that compare the loaders with the TypeScript ones.
  * Optional TypeScript properties (those that are {@code undefined}) are omitted; SQL NULLs stay explicit nulls.
  */
 public final class ContentJson {
@@ -96,10 +98,19 @@ public final class ContentJson {
         n.put("maxHp", t.maxHp());
         n.set("abilities", abilities(t.abilities()));
         n.put("speedFt", t.speedFt());
+        // The template's maps have no order of their own; written in the order of the enums, the JSON is always the same.
         ObjectNode saves = n.putObject("saveBonuses");
-        t.saveBonuses().forEach((k, v) -> saves.put(k.code(), v));
+        for (Ability ability : Ability.values()) {
+            if (t.saveBonuses().containsKey(ability)) {
+                saves.put(ability.code(), t.saveBonuses().get(ability));
+            }
+        }
         ObjectNode responses = n.putObject("damageResponses");
-        t.damageResponses().forEach((k, v) -> responses.put(k.code(), v.name().toLowerCase(Locale.ROOT)));
+        for (DamageType type : DamageType.values()) {
+            if (t.damageResponses().containsKey(type)) {
+                responses.put(type.code(), t.damageResponses().get(type).name().toLowerCase(Locale.ROOT));
+            }
+        }
         ArrayNode attacks = n.putArray("attacks");
         t.attacks().forEach(a -> attacks.add(attack(a)));
         ArrayNode multi = n.putArray("multiattack");

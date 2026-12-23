@@ -19,13 +19,13 @@ import org.omnomnom.dnd.sim.domain.content.equipment.ArmorInfo;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponInfo;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponProperty;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterCompiler;
-import org.omnomnom.dnd.sim.domain.content.monster.MonsterMultiattack;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterTemplate;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.testsupport.ContentJson;
+import org.omnomnom.dnd.sim.testsupport.GoldenFile;
 import org.omnomnom.dnd.sim.testsupport.TestJson;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ArrayNode;
@@ -33,9 +33,10 @@ import tools.jackson.databind.node.ObjectNode;
 
 /**
  * Checks the seed-backed content source against the real data (a port of {@code srd-monsters.spec.ts} and the
- * loader assertions in {@code walking-skeleton.spec.ts}) and against what the TypeScript loaders produce from the same
- * seeds ({@code tools/reference/gen-content.mts}): all 341 compiled monsters by hash, every weapon and armor, the
- * 12 classes, and class progression and spell slots at levels 1-19.
+ * loader assertions in {@code walking-skeleton.spec.ts}), the compiled monsters against the golden file
+ * {@code golden/monsters.json} (all 341 by hash, three in full), and the loaders against what the TypeScript loaders
+ * produce from the same seeds ({@code tools/reference/gen-content.mts}): every weapon and armor, the 12 classes, and
+ * class progression and spell slots at levels 1-19.
  */
 class SqliteContentSourceTest {
 
@@ -43,15 +44,15 @@ class SqliteContentSourceTest {
     static List<MonsterSource> sources;
     static List<MonsterTemplate> templates;
     static JsonNode ref;
+    static JsonNode golden;
 
     @BeforeAll
     static void load() throws Exception {
         source = SqliteContentSource.open();
         sources = source.monsterSources();
-        templates = sources.stream()
-                .map(s -> MonsterCompiler.compileLegacy(s, MonsterMultiattack.overridesFor(s.monster().monsterSlug())))
-                .toList();
+        templates = MonsterGoldens.templates(source);
         ref = TestJson.load("/reference/content.json");
+        golden = GoldenFile.load(MonsterGoldens.FILE);
     }
 
     @AfterAll
@@ -190,32 +191,39 @@ class SqliteContentSourceTest {
         assertThatThrownBy(() -> source.classInfo("artificer-of-doom")).hasMessageContaining("class not found");
     }
 
-    // ---- parity with the TypeScript loaders ----------------------------------------------------
+    // ---- the compiled monsters against the golden file -----------------------------------------
 
     @Test
-    void everyMonsterTemplateMatchesTheTypeScriptCompilerByHash() {
-        JsonNode want = ref.get("monsterHashes");
+    void everyMonsterTemplateMatchesTheGoldenFileByHash() {
+        JsonNode want = golden.get(MonsterGoldens.HASHES);
         assertThat(want.size()).isEqualTo(341);
+        assertThat(templates.stream().map(MonsterTemplate::slug)).containsExactlyElementsOf(want.propertyNames());
         List<String> mismatches = new ArrayList<>();
         for (MonsterTemplate t : templates) {
-            String got = TestJson.sha256(TestJson.canonical(ContentJson.toJson(t)));
-            if (!got.equals(want.get(t.slug()).asString())) {
+            if (!MonsterGoldens.hash(t).equals(want.get(t.slug()).asString())) {
                 mismatches.add(t.slug());
             }
         }
-        assertThat(mismatches).as("monsters whose compiled template differs from TypeScript").isEmpty();
+        assertThat(mismatches)
+                .as(GoldenFile.mismatch(MonsterGoldens.FILE, "monsters whose compiled template is not the one recorded"))
+                .isEmpty();
     }
 
     @Test
-    void readableExampleTemplatesMatchTheTypeScriptOutputExactly() {
-        JsonNode examples = ref.get("examples");
+    void readableExampleTemplatesMatchTheGoldenFileExactly() {
+        JsonNode examples = golden.get(MonsterGoldens.EXAMPLES);
+        assertThat(examples.propertyNames()).containsExactlyElementsOf(MonsterGoldens.EXAMPLE_SLUGS);
         for (MonsterTemplate t : templates) {
             if (examples.has(t.slug())) {
-                assertSameJson(ContentJson.toJson(t), examples.get(t.slug()), t.slug());
+                assertThat(TestJson.canonical(ContentJson.toJson(t)))
+                        .as(GoldenFile.mismatch(MonsterGoldens.FILE, t.slug()))
+                        .isEqualTo(TestJson.canonical(examples.get(t.slug())));
             }
         }
         assertThat(examples.size()).isEqualTo(3);
     }
+
+    // ---- parity with the TypeScript loaders ----------------------------------------------------
 
     @Test
     void allWeaponsMatchTheTypeScriptLoader() {

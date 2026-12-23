@@ -20,7 +20,7 @@ import org.omnomnom.dnd.sim.domain.scenario.PartyTemplate;
 import org.omnomnom.dnd.sim.domain.scenario.Scenario;
 import org.omnomnom.dnd.sim.domain.scenario.ScenarioLibrary;
 
-/** Edge cases and invariants of the evaluators that the reference-parity comparison does not reach. */
+/** Edge cases and invariants of the evaluators that the comparison with the golden file does not reach. */
 class EvaluatorTest {
 
     static SqliteContentSource source;

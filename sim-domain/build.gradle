@@ -11,3 +11,15 @@ dependencies {
     // Optimizer, evaluator, scenario and build-sweep tests run on the real seed catalog.
     testImplementation project(':sim-content')
 }
+
+// Runs the engine on the inputs in src/test/resources/reference and writes what it produces to src/test/resources/golden,
+// which the golden tests compare with. Record again only when the engine is meant to behave differently, and commit the
+// result: a re-recorded golden file is a behaviour change that must be explained in the pull request. With
+// --args='--fight <name>' it records nothing and writes that fight's full log to build/golden/<name>.json.
+tasks.register('recordGoldenFiles', JavaExec) {
+    group = 'build setup'
+    description = 'Records src/test/resources/golden from what the engine produces now.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'org.omnomnom.dnd.sim.testsupport.GoldenFileRecorder'
+    args layout.projectDirectory.dir('src/test/resources/golden').asFile.path
+}

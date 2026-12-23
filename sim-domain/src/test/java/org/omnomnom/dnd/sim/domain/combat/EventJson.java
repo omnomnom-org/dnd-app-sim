@@ -8,7 +8,7 @@ import tools.jackson.databind.node.ObjectNode;
 /**
  * The JSON shape of each {@link CombatEvent}, matching the TypeScript log and {@code docs/api/openapi.yaml}. Test-only
  * for now; the web adapter will produce the same shape. The {@code ability} and {@code recharge} kinds are not in the
- * TypeScript log: no fight of the parity fixtures produces them.
+ * TypeScript log: no fight of the golden files produces them.
  */
 final class EventJson {
 

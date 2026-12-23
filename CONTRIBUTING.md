@@ -44,6 +44,7 @@ Thanks for contributing. This document describes how changes get into the reposi
 - Add a dependency only when it is needed, and declare its version in `gradle/libs.versions.toml`.
 - Update documentation (`README.md`, `docs/`) when behaviour, configuration or APIs change.
 - Do not edit generated or synced files by hand. The seed SQL in `sim-content` comes from `scripts/sync-seeds.sh`, and `monster-mechanics.json` from `./gradlew :sim-content:generateMonsterMechanics` (change the generator or its overrides file, regenerate, and commit the result).
+- The golden files under `src/test/resources/golden` record what the engine does on fixed fights, evaluations, optimizer runs and compiled monsters, and the golden tests fail when it does anything else. If a golden test fails for a change that was not meant to alter behaviour, fix the code. If the change is meant to alter behaviour, record the files again with `./gradlew recordGoldenFiles`, commit them with the change, and explain in the pull request what changed in them and why: a re-recorded golden file is a behaviour change. See [docs/porting.md](docs/porting.md#what-pins-the-engine).
 - When you model more of the monster stat blocks, follow [docs/monster-fidelity.md](docs/monster-fidelity.md): a row is played, set aside with a reason, or listed as a gap, and new engine behaviour is switched on by data so that legacy templates still match the reference engine.
 
 ### Static analysis
@@ -74,7 +75,7 @@ Before writing a loop, a ternary ladder or a string constant, look for the helpe
   `resistsDamage`, ...) or a resource pool, so adding one never means editing `Roster` or `TacticalPolicy`.
 - `Stats` and the per-run `record` pattern in `SoloEvaluator` / `PartyEvaluator`: collect one record per run, then summarize,
   rather than parallel lists. When summing doubles, keep a left-to-right fold (`reduce(0, Double::sum)`): `DoubleStream.sum()`
-  uses compensated summation and can differ in the last bits, which the parity tests would catch.
+  uses compensated summation and can differ in the last bits, which the golden tests would catch.
 
 ## Before you open a PR
 
