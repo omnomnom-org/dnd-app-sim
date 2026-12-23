@@ -2,6 +2,7 @@ package org.omnomnom.dnd.sim.domain.scenario;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -159,6 +160,49 @@ class EncounterRuleTest {
                 .contains("solo-l5-swarm-low", "solo-l5-mixed-low", "solo-l5-single-moderate", "solo-l5-pack-moderate");
         assertThat(EncounterRule.soloLibrary(full, 11, ScenarioLibrary.DIFFICULTIES)).hasSize(12);
         assertThat(EncounterRule.soloLibrary(full, 17, ScenarioLibrary.DIFFICULTIES)).hasSize(12);
+    }
+
+    private static List<List<Difficulty>> everySetOfDifficulties() {
+        List<List<Difficulty>> sets = new ArrayList<>();
+        Difficulty[] all = Difficulty.values();
+        for (int mask = 1; mask < 1 << all.length; mask++) {
+            List<Difficulty> set = new ArrayList<>();
+            for (int i = 0; i < all.length; i++) {
+                if ((mask & 1 << i) != 0) {
+                    set.add(all[i]);
+                }
+            }
+            sets.add(set);
+        }
+        return sets;
+    }
+
+    /**
+     * The rule once had a second check, against an encounter with exactly the monsters of an earlier one. It could never
+     * decide anything, so it is gone: two difficulties of one shape that take the same monsters spend the same XP, which
+     * is within the lower budget, so the honest label already leaves the higher one out; and two shapes never take the
+     * same monsters, their counts differ. Held here for every level, a lone hero and parties of one to six, every set
+     * of difficulties, and two rosters.
+     */
+    @Test
+    void noLibraryHoldsTwoEncountersOfTheSameMonsters() {
+        List<List<Plan>> libraries = new ArrayList<>();
+        for (MonsterRoster roster : List.of(full, small)) {
+            for (int level = 1; level <= 20; level++) {
+                for (List<Difficulty> set : everySetOfDifficulties()) {
+                    libraries.add(EncounterRule.soloLibrary(roster, level, set));
+                    for (int partySize = 1; partySize <= 6; partySize++) {
+                        libraries.add(EncounterRule.partyLibrary(roster, level, partySize, set));
+                    }
+                }
+            }
+        }
+        assertThat(libraries).hasSize(2 * 20 * 15 * 7);
+        assertThat(libraries.stream().mapToInt(List::size).sum()).isGreaterThan(20_000);
+        for (List<Plan> library : libraries) {
+            assertThat(library.stream().map(plan -> plan.groups().stream().map(g -> g.count() + " " + g.monster().slug()).toList()))
+                    .as(ids(library).toString()).doesNotHaveDuplicates();
+        }
     }
 
     @Test

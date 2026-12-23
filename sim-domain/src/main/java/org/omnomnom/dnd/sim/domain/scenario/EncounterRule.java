@@ -3,11 +3,9 @@ package org.omnomnom.dnd.sim.domain.scenario;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.TreeMap;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterTemplate;
 import org.omnomnom.dnd.sim.domain.scenario.MonsterRoster.Kind;
@@ -28,9 +26,11 @@ import org.omnomnom.dnd.sim.domain.scenario.MonsterRoster.Kind;
  *   <li>A monster with legendary actions stands alone or leads; it never fills a pack.
  * </ul>
  *
- * <p>Two checks decide whether an encounter becomes a scenario. Its label has to be honest: it must spend more XP than
- * the budget of the difficulty one step down, or it is left out rather than called harder than it is. And it must
- * not be the twin of an earlier encounter of its library, monster for monster.
+ * <p>One check decides whether an encounter becomes a scenario. Its label has to be honest: it must spend more XP than
+ * the budget of the difficulty one step down, or it is left out rather than called harder than it is. That also keeps
+ * a library free of twins: two difficulties of one shape that take the same monsters spend the same XP, which is
+ * within the lower budget, so the higher label is not honest; and no two shapes can take the same monsters, their
+ * counts differ.
  */
 public final class EncounterRule {
 
@@ -166,34 +166,23 @@ public final class EncounterRule {
     private static List<Plan> library(MonsterRoster roster, int level, boolean solo, int partySize, List<Difficulty> difficulties) {
         List<Difficulty> ascending = difficulties.stream().sorted(Comparator.naturalOrder()).toList();
         List<Plan> out = new ArrayList<>();
-        Set<Map<String, Integer>> seen = new HashSet<>();
         for (Shape shape : solo ? SOLO_SHAPES : PARTY_SHAPES) {
             for (Difficulty difficulty : ascending) {
-                scenario(roster, level, solo, partySize, shape, difficulty, seen).ifPresent(out::add);
+                scenario(roster, level, solo, partySize, shape, difficulty).ifPresent(out::add);
             }
         }
         return List.copyOf(out);
     }
 
-    /**
-     * The scenario of a shape and a difficulty, or empty if the budget affords no such encounter or one of the two
-     * checks leaves it out.
-     *
-     * @param seen the monsters of every encounter of the library so far, which this one is added to: an earlier
-     *     encounter makes a twin even if it was itself left out
-     */
-    private static Optional<Plan> scenario(MonsterRoster roster, int level, boolean solo, int partySize, Shape shape, Difficulty difficulty,
-            Set<Map<String, Integer>> seen) {
+    /** The scenario of a shape and a difficulty, or empty if the budget affords no such encounter or its label would not be honest. */
+    private static Optional<Plan> scenario(MonsterRoster roster, int level, boolean solo, int partySize, Shape shape, Difficulty difficulty) {
         int budget = XpBudget.of(level, difficulty, partySize);
         List<Pick> picks = picks(roster, shape, budget, solo, partySize, difficulty.rotation());
         if (picks.isEmpty()) {
             return Optional.empty();
         }
-        Map<String, Integer> monsters = new TreeMap<>();
-        picks.forEach(p -> monsters.merge(p.entry().monster().slug(), p.count(), Integer::sum));
         int xp = picks.stream().mapToInt(Pick::xp).sum();
-        boolean twin = !seen.add(monsters);
-        if (twin || !honest(level, difficulty, partySize, xp)) {
+        if (!honest(level, difficulty, partySize, xp)) {
             return Optional.empty();
         }
         String map = solo ? soloMap(shape) : Maps.PARTY_FIELD_ID;
