@@ -7,7 +7,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Stream;
-import org.omnomnom.dnd.sim.application.error.UnprocessableException;
 import org.omnomnom.dnd.sim.domain.content.equipment.ArmorInfo;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponInfo;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterFidelity;
@@ -94,23 +93,22 @@ public final class ContentService {
         return out;
     }
 
-    /** The party sizes the encounter endpoint takes, and so the sizes a party scenario can be listed for. */
+    /**
+     * The party sizes the encounter endpoint takes, and so the sizes a party scenario can be listed for. The web
+     * adapter holds a request to them and answers any other size with {@code 400 invalid-request}, as it does a bad
+     * level: that is the one refusal there is.
+     */
     public static final int MIN_PARTY_SIZE = 1;
     public static final int MAX_PARTY_SIZE = 6;
-
-    /** The size the party scenarios are listed for when the caller names none: the four of the R4 reference party. */
-    public static final int DEFAULT_PARTY_SIZE = 4;
 
     /**
      * The solo scenarios of a level, then its party scenarios as they are sized for a party of {@code partySize}: a
      * party scenario's enemies follow from the party's budget, so they are listed for one size at a time.
+     *
+     * @param partySize from {@link #MIN_PARTY_SIZE} to {@link #MAX_PARTY_SIZE}
      */
     public List<ScenarioView> scenarios(int level, int partySize) {
         ContentCatalogs.LevelContent content = catalogs.level(level);
-        if (partySize < MIN_PARTY_SIZE || partySize > MAX_PARTY_SIZE) {
-            throw new UnprocessableException("invalid-party-size",
-                    "partySize must be from " + MIN_PARTY_SIZE + " to " + MAX_PARTY_SIZE, "partySize");
-        }
         Stream<ScenarioView> solo = content.martial().scenarios().stream()
                 .map(s -> new ScenarioView(s.id(), level, "solo", s.difficulty().code(), s.shape().code(), s.mapId(), s.xp(), s.budget(), 1,
                         enemies(s.plan())));

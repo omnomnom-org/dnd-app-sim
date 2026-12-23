@@ -2,6 +2,7 @@ package org.omnomnom.dnd.sim.adapter.in.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -259,7 +260,18 @@ class ContentApiTest {
         mvc.perform(get("/api/v1/content/classes?level=abc")).andExpect(status().isBadRequest());
         mvc.perform(get("/api/v1/content/monsters?limit=0")).andExpect(status().isBadRequest());
         mvc.perform(get("/api/v1/content/monsters?limit=401")).andExpect(status().isBadRequest());
-        mvc.perform(get("/api/v1/content/scenarios?level=3&partySize=0")).andExpect(status().isBadRequest());
-        mvc.perform(get("/api/v1/content/scenarios?level=3&partySize=7")).andExpect(status().isBadRequest());
+    }
+
+    /** A party size outside 1 to 6 has one answer, the one a bad level has: 400 with the field named. */
+    @Test
+    void aPartySizeOutsideOneToSixIs400() throws Exception {
+        for (String size : new String[] {"0", "7", "-1", "x"}) {
+            mvc.perform(get("/api/v1/content/scenarios?level=3&partySize=" + size)).andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("invalid-request"))
+                    .andExpect(content().string(org.hamcrest.Matchers.containsString("partySize")));
+        }
+        for (String size : new String[] {"1", "6"}) {
+            mvc.perform(get("/api/v1/content/scenarios?level=3&partySize=" + size)).andExpect(status().isOk());
+        }
     }
 }

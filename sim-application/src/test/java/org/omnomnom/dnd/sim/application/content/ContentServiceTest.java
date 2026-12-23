@@ -1,14 +1,12 @@
 package org.omnomnom.dnd.sim.application.content;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.omnomnom.dnd.sim.adapter.out.content.SqliteContentSource;
-import org.omnomnom.dnd.sim.application.error.UnprocessableException;
 
 class ContentServiceTest {
 
@@ -124,14 +122,6 @@ class ContentServiceTest {
                     assertThat(s.enemies()).containsExactly(new ContentService.EnemyView("troll", 1));
                 });
         assertThat(content.scenarios(11, 4)).hasSize(12 + 6);
-    }
-
-    @Test
-    void aPartySizeTheEncounterEndpointDoesNotTakeIsRefused() {
-        for (int size : new int[] {0, 7}) {
-            assertThatThrownBy(() -> content.scenarios(11, size))
-                    .isInstanceOfSatisfying(UnprocessableException.class, e -> assertThat(e.code()).isEqualTo("invalid-party-size"));
-        }
     }
 
     @Test
