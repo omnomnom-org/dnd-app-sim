@@ -287,7 +287,8 @@ the class's list or named by the subclass feature's text, and both are read from
   other three by nobody.
 - **Disadvantage on Stealth** (scale mail, half plate, padded armor, the heavy armors) is not modelled.
 - **A caster's gear named through the API is ignored**, armor included: a caster is built from its package and wears
-  the armor of the rule. The genome echoed for it shows the gear fields as they were sent or drawn.
+  the armor of the rule. The genome echoed for it shows the gear fields of the genome drawn for its class, never the
+  ones that were sent.
 - **One hero can still have two keys**, so the optimizer can evaluate and list it twice. A monk fights with its
   Unarmed Strike whatever weapon its genome names (`monk|520341|Handaxe` and `monk|520341|Shortbow` are one hero).
   At level 17 two ability assignments that swap the 15 and the 14 reach the same capped scores (both 20), for every
