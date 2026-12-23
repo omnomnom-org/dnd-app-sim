@@ -15,6 +15,7 @@ import org.omnomnom.dnd.sim.domain.opt.evaluation.EvalResult;
 import org.omnomnom.dnd.sim.domain.opt.evaluation.Objectives;
 import org.omnomnom.dnd.sim.domain.opt.genome.Genome;
 import org.omnomnom.dnd.sim.domain.opt.genome.Genomes;
+import org.omnomnom.dnd.sim.domain.opt.genome.MartialCatalog;
 import org.omnomnom.dnd.sim.domain.opt.search.Nsga2;
 import org.omnomnom.dnd.sim.domain.rng.Seeds;
 
@@ -63,9 +64,14 @@ public final class Reports {
             List<Entry> paretoFront,
             List<Entry> leaderboard) {}
 
-    /** A short human-readable summary of a build at a level, for example {@code L3 fighter — Longsword, ... — STR 15, CON 14}. */
-    public static String describe(Genome g, int level) {
-        AbilityScores ab = Genomes.abilitiesFrom(g.abilityAssignment());
+    /**
+     * A short human-readable summary of a build at the catalog's level, for example
+     * {@code L3 fighter — Longsword, ... — STR 17, CON 15}. The two scores are the hero's two highest at that level,
+     * with its background and the increases of its levels counted in.
+     */
+    public static String describe(Genome g, MartialCatalog catalog) {
+        int level = catalog.level();
+        AbilityScores ab = Genomes.abilitiesAt(g, catalog);
         List<Ability> order = new ArrayList<>(List.of(Ability.values()));
         order.sort((a, b) -> Integer.compare(ab.get(b), ab.get(a))); // stable: ties keep str..cha order
         String top = order.stream()
@@ -112,15 +118,20 @@ public final class Reports {
         return total > 0 ? sum / total : 0;
     }
 
-    public static Report build(Nsga2.Result result, Map<String, Object> config, int level) {
-        return build(result, config, level, equalWeights(), 20);
+    public static Report build(Nsga2.Result result, Map<String, Object> config, MartialCatalog catalog) {
+        return build(result, config, catalog, equalWeights(), 20);
     }
 
-    /** Build the report from an NSGA-II result. */
-    public static Report build(Nsga2.Result result, Map<String, Object> config, int level, Map<String, Double> weights, int leaderboardSize) {
+    /**
+     * Build the report from an NSGA-II result.
+     *
+     * @param catalog the catalog the run was made with; it gives the level and the scores each build is described by
+     */
+    public static Report build(
+            Nsga2.Result result, Map<String, Object> config, MartialCatalog catalog, Map<String, Double> weights, int leaderboardSize) {
         List<Nsga2.Individual> pop = result.population();
         Map<String, double[]> bounds = objectiveBounds(pop);
-        Function<Nsga2.Individual, Entry> toEntry = ind -> entryOf(ind, level, bounds, weights);
+        Function<Nsga2.Individual, Entry> toEntry = ind -> entryOf(ind, catalog, bounds, weights);
         Comparator<Entry> byScore = FloatOrder.descendingBy(Entry::weightedScore);
 
         // De-duplicate by genome key for the leaderboard (the population can repeat elites); the first occurrence wins.
@@ -148,7 +159,7 @@ public final class Reports {
         return bounds;
     }
 
-    private static Entry entryOf(Nsga2.Individual ind, int level, Map<String, double[]> bounds, Map<String, Double> weights) {
+    private static Entry entryOf(Nsga2.Individual ind, MartialCatalog catalog, Map<String, double[]> bounds, Map<String, Double> weights) {
         Map<String, Double> objectives = new LinkedHashMap<>();
         for (int i = 0; i < Objectives.NAMES.size(); i++) {
             objectives.put(Objectives.NAMES.get(i), ind.objective(i));
@@ -158,7 +169,7 @@ public final class Reports {
                 Genomes.key(ind.genome()),
                 ind.rank(),
                 ind.genome(),
-                describe(ind.genome(), level),
+                describe(ind.genome(), catalog),
                 new Metrics(r.winRate(), r.avgDamageDealt(), r.avgHpFracRetained(), r.avgRounds(), r.runs()),
                 objectives,
                 weightedScore(ind.objectives(), bounds, weights),

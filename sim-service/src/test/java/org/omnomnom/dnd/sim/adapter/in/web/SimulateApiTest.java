@@ -437,9 +437,10 @@ class SimulateApiTest {
 
     @Test
     void theCampaignSeedChoosesTheDays() {
-        // A fully specified genome, so the seed only affects the days.
-        String genome = "{\"classSlug\":\"barbarian\",\"abilityAssignment\":[0,2,1,3,4,5],\"weaponName\":\"Greataxe\",\"armorName\":null,"
-                + "\"shield\":false,\"twoHanded\":true}";
+        // A fully specified genome, so the seed only affects the days. A rogue, because it clears some days of this
+        // library and not others; a build that clears every day, or none, would give the same answer for every seed.
+        String genome = "{\"classSlug\":\"rogue\",\"abilityAssignment\":[5,0,1,3,2,4],\"weaponName\":\"Rapier\","
+                + "\"armorName\":\"Studded Leather Armor\",\"shield\":false,\"twoHanded\":false}";
         java.util.function.LongFunction<String> day = seed -> {
             try {
                 JsonNode r = json(send("/api/v1/simulate/campaign", "{\"level\":5,\"genome\":" + genome + ",\"days\":6,\"seed\":" + seed + "}")

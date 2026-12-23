@@ -175,6 +175,22 @@ class SqliteContentSourceTest {
         assertThat(source.armor("Chain Mail").baseAc()).isEqualTo(16);
     }
 
+    /**
+     * The seed's "Ability Score Improvement" row of each class names the levels in its text, and "Epic Boon" is a row
+     * of its own at level 19. The fighter has two more feat levels than the others and the rogue one.
+     */
+    @Test
+    void featLevelsComeFromTheSeedsFeatureText() {
+        for (String slug : ContentGoldens.CLASS_SLUGS) {
+            List<Integer> expected = switch (slug) {
+                case "fighter" -> List.of(4, 6, 8, 12, 14, 16, 19);
+                case "rogue" -> List.of(4, 8, 10, 12, 16, 19);
+                default -> List.of(4, 8, 12, 16, 19);
+            };
+            assertThat(source.classInfo(slug).featLevels()).as(slug).isEqualTo(expected);
+        }
+    }
+
     @Test
     void barbarianProgressionAtLevelThreeComesFromTheSeeds() {
         BuildProgression p = source.progression("barbarian", 3);

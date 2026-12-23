@@ -260,6 +260,8 @@ public final class ContentJson {
         n.put("hitDieSides", c.hitDieSides());
         ArrayNode saves = n.putArray("saveProficiencies");
         c.saveProficiencies().forEach(a -> saves.add(a.code()));
+        ArrayNode featLevels = n.putArray("featLevels");
+        c.featLevels().forEach(featLevels::add);
         return n;
     }
 }
