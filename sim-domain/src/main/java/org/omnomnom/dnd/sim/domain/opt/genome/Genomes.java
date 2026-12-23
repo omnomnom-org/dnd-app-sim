@@ -19,7 +19,6 @@ import org.omnomnom.dnd.sim.domain.content.equipment.WeaponProperty;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Side;
-import org.omnomnom.dnd.sim.domain.core.Tiers;
 import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
 import org.omnomnom.dnd.sim.domain.rng.Rng;
 
@@ -35,7 +34,15 @@ public final class Genomes {
     /** The 2024 standard array, assigned to the six abilities by a permutation. */
     private static final int[] STANDARD_ARRAY = {15, 14, 13, 12, 10, 8};
 
-    private static final List<FightingStyle> FIGHTING_STYLES = List.of(FightingStyle.values());
+    /**
+     * The styles a genome may draw. Two-Weapon Fighting is left out until a build can fight with two weapons: it would
+     * do nothing, and a style that does nothing misleads the search.
+     */
+    private static final List<FightingStyle> SELECTABLE_STYLES =
+            List.of(FightingStyle.ARCHERY, FightingStyle.DEFENSE, FightingStyle.GREAT_WEAPON);
+
+    /** What the seed's "Fighting Style" feature of a class is called after the class's slug. */
+    private static final String FIGHTING_STYLE_FEATURE = "-fighting-style";
 
     /**
      * The six ability scores a build starts from under an assignment permutation (str, dex, con, int, wis, cha order):
@@ -79,7 +86,7 @@ public final class Genomes {
         BuildClass classSlug = pick(classPool(classes), rng);
         List<Integer> assignment = shuffle(List.of(0, 1, 2, 3, 4, 5), rng);
         WeaponInfo weapon = pick(catalog.weapons(), rng);
-        FightingStyle style = classSlug == BuildClass.FIGHTER ? pick(FIGHTING_STYLES, rng) : null;
+        FightingStyle style = hasFightingStyle(classSlug, catalog) ? pick(SELECTABLE_STYLES, rng) : null;
         Genome g = new Genome(classSlug, assignment, weapon.name(), null, false,
                 weapon.properties().contains(WeaponProperty.TWO_HANDED), style);
         return repair(g, catalog);
@@ -90,8 +97,10 @@ public final class Genomes {
      * the first weapon of the same kind (melee or ranged) in the catalog that it is proficient with. Armor the class is
      * not trained for gives way to the class's default armor; a barbarian (Unarmored Defense) and a class trained for no
      * armor wear none. A shield is dropped by a class not trained for shields. A two-handed weapon cannot be paired
-     * with a shield; a versatile weapon is two-handed only without a shield. Casters keep their fixed package, so their
-     * genome is returned unchanged.
+     * with a shield; a versatile weapon is two-handed only without a shield. A class that has the Fighting Style
+     * feature at the catalog's level keeps a style that does something for its weapon and armor and otherwise takes
+     * Defense; a class without the feature has no style. Casters keep their fixed package, so their genome is
+     * returned unchanged.
      */
     public static Genome repair(Genome g, MartialCatalog catalog) {
         if (g.classSlug().isCaster()) {
@@ -113,8 +122,9 @@ public final class Genomes {
             twoHanded = false; // versatile: two-handed only makes sense without a shield
         }
 
-        FightingStyle style = styleFor(g);
-        return new Genome(g.classSlug(), g.abilityAssignment(), weapon.name(), legalArmor(g, training, catalog), shield, twoHanded, style);
+        String armorName = legalArmor(g, training, catalog);
+        FightingStyle style = legalStyle(g, weapon, twoHanded, armorName != null, catalog);
+        return new Genome(g.classSlug(), g.abilityAssignment(), weapon.name(), armorName, shield, twoHanded, style);
     }
 
     /** The weapon itself if the class is proficient with it, else the catalog's first of its kind that the class is. */
@@ -140,12 +150,27 @@ public final class Genomes {
         return fallback != null && training.canWear(catalog.armorByName(fallback)) ? fallback : null;
     }
 
-    /** Only fighters carry a fighting style; one without a pick defaults to Defense. */
-    private static FightingStyle styleFor(Genome g) {
-        if (g.classSlug() != BuildClass.FIGHTER) {
+    /** Whether the class has the Fighting Style feature at the catalog's level (per the seed: fighter 1, paladin and ranger 2). */
+    private static boolean hasFightingStyle(BuildClass c, MartialCatalog catalog) {
+        return catalog.classByName(c).hasFeature(c.code() + FIGHTING_STYLE_FEATURE, catalog.level());
+    }
+
+    /**
+     * The genome's style if its class has the feature and the style does something for the build; else Defense (the
+     * style the seed recommends, which helps any build in armor), or failing that the first style that does something.
+     */
+    private static FightingStyle legalStyle(Genome g, WeaponInfo weapon, boolean twoHanded, boolean armored, MartialCatalog catalog) {
+        if (!hasFightingStyle(g.classSlug(), catalog)) {
             return null;
         }
-        return g.fightingStyle() != null ? g.fightingStyle() : FightingStyle.DEFENSE;
+        FightingStyle pick = g.fightingStyle();
+        if (pick != null && pick.doesSomethingFor(weapon, twoHanded, armored)) {
+            return pick;
+        }
+        if (FightingStyle.DEFENSE.doesSomethingFor(weapon, twoHanded, armored)) {
+            return FightingStyle.DEFENSE;
+        }
+        return SELECTABLE_STYLES.stream().filter(style -> style.doesSomethingFor(weapon, twoHanded, armored)).findFirst().orElse(null);
     }
 
     /** The class pool a random pick draws from: the restriction if there is one, else every class. */
@@ -175,7 +200,7 @@ public final class Genomes {
             case 3 -> new Genome(g.classSlug(), g.abilityAssignment(), g.weaponName(), g.armorName(), !g.shield(), g.twoHanded(), g.fightingStyle());
             case 4 -> new Genome(g.classSlug(), g.abilityAssignment(), g.weaponName(), g.armorName(), g.shield(), !g.twoHanded(), g.fightingStyle());
             default -> new Genome(g.classSlug(), g.abilityAssignment(), g.weaponName(), g.armorName(), g.shield(), g.twoHanded(),
-                    pick(FIGHTING_STYLES, rng));
+                    pick(SELECTABLE_STYLES, rng));
         };
         return repair(next, catalog);
     }
@@ -194,11 +219,13 @@ public final class Genomes {
         return repair(new Genome(classSlug, assignment, weapon, armor, shield, twoHanded, style), catalog);
     }
 
-    /** The Monk's unarmed strike: the Martial Arts die scales with level, Dex-based (finesse). */
-    static WeaponInfo monkUnarmedStrike(int level) {
-        int sides = Tiers.pick(level, 4, Tiers.from(5, 6), Tiers.from(11, 8), Tiers.from(17, 10));
+    /**
+     * The Monk's unarmed strike: one Martial Arts die, the die of the monk's level in the seed's class table, with
+     * Dexterity or Strength, whichever is better (finesse).
+     */
+    static WeaponInfo monkUnarmedStrike(int martialArtsDie) {
         Set<WeaponProperty> props = EnumSet.of(WeaponProperty.FINESSE);
-        return new WeaponInfo("Unarmed Strike", WeaponInfo.Category.SIMPLE, AttackKind.MELEE, 1, sides, DamageType.BLUDGEONING,
+        return new WeaponInfo("Unarmed Strike", WeaponInfo.Category.SIMPLE, AttackKind.MELEE, 1, martialArtsDie, DamageType.BLUDGEONING,
                 props, null, null, null, null);
     }
 
@@ -230,7 +257,7 @@ public final class Genomes {
         // are ignored in favor of the monk kit.
         if (c == BuildClass.MONK) {
             return CharacterCompiler.compile(BuildSpec.builder("monk hero", catalog.classByName(c), level, abilities,
-                            monkUnarmedStrike(level))
+                            monkUnarmedStrike(catalog.progressionFor(c).martialArtsDie()))
                     .id(id).side(Side.PARTY).subclass(catalog.subclassFor(c))
                     .unarmoredDefense(UnarmoredDefense.MONK)
                     .progression(catalog.progressionFor(c))

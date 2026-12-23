@@ -244,7 +244,10 @@ public final class SqliteContentSource implements ContentSource, AutoCloseable {
                 rs -> new Head(rs.getInt("classID"), rs.getInt("h")), slug);
         List<Ability> saves = query("SELECT abilityID FROM ClassSavingThrow WHERE classID = ?",
                 rs -> ContentIds.abilityById(rs.getInt("abilityID")), c.id());
-        return new ClassInfo(slug, c.hitDie(), saves, featLevels(c.id(), slug), training(c.id(), slug));
+        Map<String, Integer> featureLevels = new HashMap<>();
+        query("SELECT featureSlug g, level l FROM ClassFeature WHERE classID = ?",
+                rs -> featureLevels.put(rs.getString("g"), rs.getInt("l")), c.id());
+        return new ClassInfo(slug, c.hitDie(), saves, featLevels(c.id(), slug), training(c.id(), slug), featureLevels);
     }
 
     /**
@@ -411,7 +414,19 @@ public final class SqliteContentSource implements ContentSource, AutoCloseable {
                 }
             }
         }
-        return new BuildProgression(rageUses, rageDamage, sneakDice, extraAttacksFor(slug, level));
+        return new BuildProgression(rageUses, rageDamage, sneakDice, extraAttacksFor(slug, level), martialArtsDie(slug, level));
+    }
+
+    /** The faces of the Martial Arts die in the monk's table ("d8" is 8); 0 for a class whose table has no such column. */
+    private int martialArtsDie(String slug, int level) {
+        String cell = classValue(slug, level, "martialArtsDie");
+        if (cell == null) {
+            return 0;
+        }
+        if (!cell.startsWith("d") || cell.length() < 2 || !cell.substring(1).chars().allMatch(Character::isDigit)) {
+            throw unreadable(slug, "Martial Arts die '" + cell + "' at level " + level);
+        }
+        return Integer.parseInt(cell.substring(1));
     }
 
     @Override

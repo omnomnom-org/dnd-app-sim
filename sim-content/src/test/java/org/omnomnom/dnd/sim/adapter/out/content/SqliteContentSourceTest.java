@@ -268,6 +268,94 @@ class SqliteContentSourceTest {
         assertThat(source.spellList("fighter")).isEmpty();
     }
 
+    /** The monk's class table: the Martial Arts die is a d6, then a d8 from level 5, a d10 from 11 and a d12 from 17. */
+    @Test
+    void theMartialArtsDieComesFromTheMonksTable() {
+        for (int level = 1; level <= 20; level++) {
+            int expected = level >= 17 ? 12 : level >= 11 ? 10 : level >= 5 ? 8 : 6;
+            assertThat(source.progression("monk", level).martialArtsDie()).as("level %d", level).isEqualTo(expected);
+        }
+        assertThat(source.progression("fighter", 5).martialArtsDie()).isZero();
+        assertThat(source.progression("rogue", 5).martialArtsDie()).isZero();
+    }
+
+    /** The levels the builds read by feature slug, and that a feature of another class or level is not had. */
+    @Test
+    void featureLevelsComeFromTheSeedsFeatureRows() {
+        ClassInfo fighter = source.classInfo("fighter");
+        assertThat(fighter.featureLevels())
+                .containsEntry("fighter-fighting-style", 1)
+                .containsEntry("champion-improved-critical", 3)
+                .containsEntry("champion-additional-fighting-style", 7)
+                .containsEntry("champion-superior-critical", 15);
+        assertThat(source.classInfo("paladin").featureLevels()).containsEntry("paladin-fighting-style", 2);
+        assertThat(source.classInfo("ranger").featureLevels()).containsEntry("ranger-fighting-style", 2);
+        assertThat(source.classInfo("monk").featureLevels()).containsEntry("monk-heightened-focus", 10).containsEntry("monk-monks-focus", 2);
+        assertThat(fighter.hasFeature("champion-superior-critical", 14)).isFalse();
+        assertThat(fighter.hasFeature("champion-superior-critical", 15)).isTrue();
+        assertThat(fighter.hasFeature("monk-heightened-focus", 20)).isFalse();
+        for (String slug : List.of("barbarian", "rogue", "monk", "wizard", "cleric", "bard", "sorcerer", "warlock", "druid")) {
+            assertThat(source.classInfo(slug).featureLevels()).as(slug).doesNotContainKey(slug + "-fighting-style");
+        }
+    }
+
+    /**
+     * The numbers the builds take from the text of a feature or a feat are written in the code beside a quotation of
+     * that text. This holds each quotation against the seed, so a changed text is noticed.
+     */
+    @Test
+    void theRulesTextTheBuildsQuoteIsTheSeeds() throws Exception {
+        Map<String, String> features = Map.of(
+                "champion-improved-critical", "can score a Critical Hit on a roll of 19 or 20 on the d20",
+                "champion-superior-critical", "can now score a Critical Hit on a roll of 18-20 on the d20",
+                "champion-additional-fighting-style", "You gain another Fighting Style feat of your choice.",
+                "monk-martial-arts", "Bonus Unarmed Strike. You can make an Unarmed Strike as a Bonus Action.",
+                "monk-monks-focus", "Flurry of Blows. You can expend 1 Focus Point to make two Unarmed Strikes as a Bonus Action.",
+                "monk-heightened-focus", "make three Unarmed Strikes with it instead of two",
+                "draconic-sorcery-draconic-resilience", "your base Armor Class equals 10 plus your Dexterity and Charisma modifiers");
+        Map<String, String> feats = Map.of(
+                "Ability Score Improvement",
+                "Increase one ability score of your choice by 2, or increase two ability scores of your choice by 1. This feat can't increase"
+                        + " an ability score above 20.",
+                "Archery", "You gain a +2 bonus to attack rolls you make with Ranged weapons.",
+                "Defense", "While you're wearing Light, Medium, or Heavy armor, you gain a +1 bonus to Armor Class.",
+                "Great Weapon Fighting",
+                "When you roll damage for an attack you make with a Melee weapon that you are holding with two hands, you can treat any 1 or"
+                        + " 2 on a damage die as a 3. The weapon must have the Two-Handed or Versatile property to gain this benefit.",
+                "Two Weapon Fighting", "When you make an extra attack as a result of using a weapon that has the Light property");
+        try (java.sql.Connection conn = SeedDatabase.open()) {
+            for (var feature : features.entrySet()) {
+                assertThat(text(conn, "SELECT featureDescription FROM ClassFeature WHERE featureSlug = ?", feature.getKey()))
+                        .as(feature.getKey()).contains(feature.getValue());
+            }
+            for (var feat : feats.entrySet()) {
+                assertThat(text(conn, "SELECT featDescription FROM Feat WHERE featName = ?", feat.getKey())).as(feat.getKey())
+                        .contains(feat.getValue());
+            }
+            assertThat(text(conn, "SELECT spellDescription FROM Spell WHERE spellSlug = ?", "mage-armor"))
+                    .contains("the target's base AC becomes 13 plus its Dexterity modifier");
+            // The fighting styles of the seed are these four; it has no Dueling.
+            try (java.sql.Statement st = conn.createStatement();
+                    java.sql.ResultSet rs = st.executeQuery("SELECT featName FROM Feat WHERE featCategory = 'fighting_style' ORDER BY featName")) {
+                List<String> styles = new ArrayList<>();
+                while (rs.next()) {
+                    styles.add(rs.getString(1));
+                }
+                assertThat(styles).containsExactly("Archery", "Defense", "Great Weapon Fighting", "Two Weapon Fighting");
+            }
+        }
+    }
+
+    private static String text(java.sql.Connection conn, String sql, String key) throws java.sql.SQLException {
+        try (java.sql.PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, key);
+            try (java.sql.ResultSet rs = ps.executeQuery()) {
+                assertThat(rs.next()).as(key).isTrue();
+                return rs.getString(1);
+            }
+        }
+    }
+
     @Test
     void barbarianProgressionAtLevelThreeComesFromTheSeeds() {
         BuildProgression p = source.progression("barbarian", 3);

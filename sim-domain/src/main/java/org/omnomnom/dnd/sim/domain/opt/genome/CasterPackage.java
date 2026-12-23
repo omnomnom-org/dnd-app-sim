@@ -17,8 +17,8 @@ import org.omnomnom.dnd.sim.domain.core.Ability;
  * @param extraHp Draconic Resilience: +1 per level
  * @param unarmoredAcAbility Draconic Resilience: 10 + Dex + this ability when unarmored; may be null
  * @param shortRestSlots Pact Magic: slots recharge on a short rest (Warlock)
- * @param mageArmor the class has Mage Armor on its spell list and the package wears no armor, so the hero casts it
- *     before the first fight when it raises its Armor Class
+ * @param mageArmor the class has Mage Armor on its spell list, so a hero that wears no armor casts it before the
+ *     first fight when it raises its Armor Class
  */
 public record CasterPackage(
         Ability spellAbility,

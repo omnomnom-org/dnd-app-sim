@@ -269,6 +269,8 @@ public final class ContentJson {
         c.training().weaponCategories().stream().sorted().forEach(w -> categories.add(w.name().toLowerCase(Locale.ROOT)));
         ArrayNode weapons = n.putArray("weapons");
         c.training().weapons().stream().sorted().forEach(weapons::add);
+        ObjectNode features = n.putObject("featureLevels");
+        new java.util.TreeMap<>(c.featureLevels()).forEach(features::put);
         return n;
     }
 }

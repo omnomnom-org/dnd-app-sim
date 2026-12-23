@@ -154,11 +154,14 @@ class HeroScoresTest {
     /** Armor adds the Dexterity modifier of the raised score, up to the armor's cap. */
     @Test
     void armorClassFollowsDexterityAndItsCaps() {
-        // Dexterity 15: at level 11 it is 20 (+5). Studded leather adds all of it; a breastplate no more than 2.
+        // Dexterity 15: at level 11 it is 20 (+5). Studded leather adds all of it; a breastplate no more than 2. The
+        // ranger's style, with none chosen, is Defense: 1 more in any armor.
         List<Integer> dexFirst = List.of(3, 0, 1, 4, 2, 5);
-        assertThat(hero(BuildClass.RANGER, dexFirst, "Longbow", "Studded Leather Armor", false, true, 11).ac()).isEqualTo(12 + 5);
-        assertThat(hero(BuildClass.RANGER, dexFirst, "Longbow", "Breastplate", false, true, 11).ac()).isEqualTo(14 + 2);
-        assertThat(hero(BuildClass.RANGER, dexFirst, "Longbow", "Studded Leather Armor", false, true, 3).ac()).isEqualTo(12 + 3);
+        assertThat(hero(BuildClass.RANGER, dexFirst, "Longbow", "Studded Leather Armor", false, true, 11).ac()).isEqualTo(12 + 5 + 1);
+        assertThat(hero(BuildClass.RANGER, dexFirst, "Longbow", "Breastplate", false, true, 11).ac()).isEqualTo(14 + 2 + 1);
+        assertThat(hero(BuildClass.RANGER, dexFirst, "Longbow", "Studded Leather Armor", false, true, 3).ac()).isEqualTo(12 + 3 + 1);
+        // A rogue has no style: the armor and the Dexterity alone.
+        assertThat(hero(BuildClass.ROGUE, dexFirst, "Rapier", "Studded Leather Armor", false, false, 11).ac()).isEqualTo(12 + 5);
     }
 
     /** A paladin's spell save DC and its aura read Charisma: 14 +1 (background) +1 (level 8) +2 (12) +2 (16) = 20 at level 17. */

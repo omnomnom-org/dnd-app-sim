@@ -194,7 +194,7 @@ public final class MartialCatalog {
             }
             default -> throw new IllegalArgumentException("not a caster: " + c);
         }
-        boolean mageArmor = armorName == null && source.spellList(c.code()).contains(MageArmor.SPELL_ID);
+        boolean mageArmor = source.spellList(c.code()).contains(MageArmor.SPELL_ID);
         return new CasterPackage(
                 ability, cantrips, spells, source.weapon(weaponName), armorName == null ? null : source.armor(armorName), shield,
                 source.spellSlots(c.code(), level), resources, features, extraHp, unarmoredAc, shortRestSlots, mageArmor);
