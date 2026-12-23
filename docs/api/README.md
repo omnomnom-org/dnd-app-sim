@@ -82,6 +82,12 @@ until the D1 report store lands.
   engine does not play. A client should show the tier wherever it shows a result against that monster. See
   [../monster-fidelity.md](../monster-fidelity.md).
 - A regenerating monster logs a `heal` event with itself as source and target at the start of its turn.
+- A monster that uses an action that forces saving throws for damage (a breath weapon) logs one `ability` event for
+  the use: its cost, how many creatures had to save and the damage to all of them together. There is no event for a
+  single saving throw yet. While a Recharge action is spent, the monster logs a `recharge` event with its d6 at the
+  start of each of its turns, before the `turn` event.
+- A gap with the section `on-fail` names a save action that is played for its damage and does something more that is
+  not played (a condition on a failed save, a push).
 - `includeLog` returns one run's `CombatEvent[]`, selected by `logRun`. There are 20 event kinds: 18 mirror
   `sim/src/combat/encounter.ts`, and `ability` (a creature used an action that forces saving throws for
   damage, such as a breath weapon) and `recharge` (it rolled to get such an action back) are this
@@ -193,10 +199,10 @@ of thread timing.
   enemies under one seed get identical enemy rolls.
 - **Null policy**: `Genome.armorName` is always present (null means unarmored); `fightingStyle`, `MemberStats.genome`,
   `EvalResponse.ci` and the optional scenario fields are omitted when unset.
-- **Contract check**: `OpenApiConformanceTest` validates real responses (every event kind seen, all content lists,
-  problem bodies) against `openapi.yaml`, so the document and the service cannot drift unnoticed. The `ability` and
-  `recharge` events are the exception for now: no monster the service compiles uses a save action yet, so the test
-  serialises hand-built events of those two kinds with the service's mapper and validates that.
+- **Contract check**: `OpenApiConformanceTest` validates real responses (all 20 event kinds, all content lists,
+  problem bodies) against `openapi.yaml`, so the document and the service cannot drift unnoticed. The fights it runs
+  include a young red dragon, a nalfeshnee and a lich, so `ability` is seen with each of its costs (`action`,
+  `bonus-action`, `legendary`) and `recharge` with a roll that failed and one that did not.
 - **Jobs** (`optimize`, `reports/{id}/campaign`) run on the bounded simulation executor; a full queue is `429` with
   `Retry-After`. Cancelling a queued job is immediate; a running job stops at the next generation boundary and reports
   `cancelled` once it has. Cancelling a finished job is `409 job-finished`. Jobs are in memory (a restart loses them);

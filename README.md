@@ -54,9 +54,10 @@ DND_APP_DIR=/path/to/dnd-app scripts/sync-seeds.sh
 ### Monster mechanics
 
 The seed holds each monster action as a row of prose. How a monster uses them (its Multiattack, its legendary actions,
-Regeneration) is transcribed from that prose into `sim-content/src/main/resources/mechanics/monster-mechanics.json` by a
-generator, never parsed while the service runs. Regenerate and commit the file after syncing the seeds or changing the
-generator or its hand-authored overrides; a test fails if the committed file is stale.
+where a breath weapon lands and what a successful save does, Regeneration) is transcribed from that prose into
+`sim-content/src/main/resources/mechanics/monster-mechanics.json` by a generator, never parsed while the service runs.
+Regenerate and commit the file after syncing the seeds or changing the generator or its hand-authored overrides; a test
+fails if the committed file is stale.
 
 ```bash
 ./gradlew :sim-content:generateMonsterMechanics
