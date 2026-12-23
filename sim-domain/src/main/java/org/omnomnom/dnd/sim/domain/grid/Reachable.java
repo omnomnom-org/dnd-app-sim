@@ -92,7 +92,7 @@ public final class Reachable {
         int right = highEdge(start.x(), most, grid.width());
         int bottom = highEdge(start.y(), most, grid.height());
         Patch patch = passage.patch(left, top, right - left + 1, bottom - top + 1);
-        WalkTable walks = new WalkTable(patch, patch.index(start.x(), start.y()), most, zones, grid);
+        WalkTable walks = new WalkTable(patch, patch.index(start.x(), start.y()), most, new ZoneBits(patch, zones, grid));
         return new Reachable(passage, start, patch, walks, most, new Grounds(passage), windowing);
     }
 
