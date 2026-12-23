@@ -6,7 +6,7 @@
     "classSlug": "paladin",
     "abilityAssignment": [3,0,5,1,2,4],
     "weaponName": "Handaxe",
-    "armorName": "Studded Leather Armor",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": false,
     "fightingStyle": "defense"
@@ -15,7 +15,7 @@
     "classSlug": "paladin",
     "abilityAssignment": [3,0,5,1,2,4],
     "weaponName": "Handaxe",
-    "armorName": "Studded Leather Armor",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": false,
     "fightingStyle": "defense"
@@ -24,7 +24,7 @@
     "classSlug": "paladin",
     "abilityAssignment": [3,0,5,1,2,4],
     "weaponName": "Handaxe",
-    "armorName": "Studded Leather Armor",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": false,
     "fightingStyle": "defense"
@@ -34,23 +34,19 @@
     "classSlug": "paladin",
     "abilityAssignment": [3,5,4,0,2,1],
     "weaponName": "Longbow",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": true,
     "fightingStyle": "defense"
    },
-   "keys": [
-    "paladin|305124|Handaxe|Studded Leather Armor|-|1H|defense",
-    "paladin|305124|Handaxe|Studded Leather Armor|-|1H|defense",
-    "paladin|354021|Longbow|Chain Shirt|-|2H|defense"
-   ]
+   "keys": ["paladin|305124|Handaxe|Scale Mail|-|1H|defense","paladin|305124|Handaxe|Scale Mail|-|1H|defense","paladin|354021|Longbow|Scale Mail|-|2H|defense"]
   },
   {
    "g": {
     "classSlug": "fighter",
     "abilityAssignment": [3,2,0,1,4,5],
     "weaponName": "Greataxe",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": true,
     "fightingStyle": "great-weapon"
@@ -59,7 +55,7 @@
     "classSlug": "fighter",
     "abilityAssignment": [3,2,0,1,4,5],
     "weaponName": "Shortsword",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": false,
     "fightingStyle": "defense"
@@ -68,7 +64,7 @@
     "classSlug": "fighter",
     "abilityAssignment": [3,2,0,1,4,5],
     "weaponName": "Greataxe",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": true,
     "fightingStyle": "defense"
@@ -77,7 +73,7 @@
     "classSlug": "paladin",
     "abilityAssignment": [4,3,5,2,1,0],
     "weaponName": "Greatsword",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": true,
     "fightingStyle": "defense"
@@ -86,15 +82,15 @@
     "classSlug": "paladin",
     "abilityAssignment": [4,3,5,2,1,0],
     "weaponName": "Greataxe",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": true,
     "fightingStyle": "defense"
    },
    "keys": [
-    "fighter|320145|Greataxe|Chain Shirt|-|2H|great-weapon",
-    "fighter|320145|Shortsword|Chain Shirt|-|1H|defense",
-    "paladin|435210|Greataxe|Chain Shirt|-|2H|defense"
+    "fighter|320145|Greataxe|Scale Mail|-|2H|great-weapon",
+    "fighter|320145|Shortsword|Scale Mail|-|1H|defense",
+    "paladin|435210|Greataxe|Scale Mail|-|2H|defense"
    ]
   },
   {
@@ -126,7 +122,7 @@
     "classSlug": "ranger",
     "abilityAssignment": [2,0,3,1,5,4],
     "weaponName": "Shortsword",
-    "armorName": "Studded Leather Armor",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": false,
     "fightingStyle": "defense"
@@ -135,7 +131,7 @@
     "classSlug": "ranger",
     "abilityAssignment": [2,0,3,1,5,4],
     "weaponName": "Longbow",
-    "armorName": "Studded Leather Armor",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": true,
     "fightingStyle": "defense"
@@ -144,7 +140,7 @@
     "classSlug": "paladin",
     "abilityAssignment": [2,0,3,1,5,4],
     "weaponName": "Longbow",
-    "armorName": "Chain Mail",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": true,
     "fightingStyle": "defense"
@@ -153,7 +149,7 @@
     "classSlug": "paladin",
     "abilityAssignment": [3,5,2,4,0,1],
     "weaponName": "Rapier",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": false,
     "fightingStyle": "defense"
@@ -162,16 +158,12 @@
     "classSlug": "paladin",
     "abilityAssignment": [3,5,2,4,0,1],
     "weaponName": "Shortsword",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": false,
     "fightingStyle": "defense"
    },
-   "keys": [
-    "ranger|203154|Shortsword|Studded Leather Armor|-|1H|defense",
-    "ranger|203154|Longbow|Studded Leather Armor|-|2H|defense",
-    "paladin|352401|Shortsword|Chain Shirt|-|1H|defense"
-   ]
+   "keys": ["ranger|203154|Shortsword|Scale Mail|-|1H|defense","ranger|203154|Longbow|Scale Mail|-|2H|defense","paladin|352401|Shortsword|Scale Mail|-|1H|defense"]
   },
   {
    "g": {"classSlug":"sorcerer","abilityAssignment":[1,3,4,5,0,2],"weaponName":"Handaxe","armorName":null,"shield":false,"twoHanded":false},
@@ -194,7 +186,7 @@
     "classSlug": "fighter",
     "abilityAssignment": [4,5,0,1,3,2],
     "weaponName": "Greataxe",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": true,
     "fightingStyle": "great-weapon"
@@ -203,7 +195,7 @@
     "classSlug": "fighter",
     "abilityAssignment": [4,5,0,1,3,2],
     "weaponName": "Greataxe",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": true,
     "fightingStyle": "defense"
@@ -212,7 +204,7 @@
     "classSlug": "fighter",
     "abilityAssignment": [4,5,0,1,3,2],
     "weaponName": "Shortbow",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": true,
     "fightingStyle": "defense"
@@ -221,7 +213,7 @@
     "classSlug": "paladin",
     "abilityAssignment": [4,2,5,0,1,3],
     "weaponName": "Rapier",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": false,
     "fightingStyle": "defense"
@@ -230,12 +222,12 @@
     "classSlug": "paladin",
     "abilityAssignment": [4,5,0,1,3,2],
     "weaponName": "Rapier",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": false,
     "fightingStyle": "defense"
    },
-   "keys": ["fighter|450132|Greataxe|Chain Shirt|-|2H|great-weapon","fighter|450132|Greataxe|Chain Shirt|-|2H|defense","paladin|450132|Rapier|Chain Shirt|-|1H|defense"]
+   "keys": ["fighter|450132|Greataxe|Scale Mail|-|2H|great-weapon","fighter|450132|Greataxe|Scale Mail|-|2H|defense","paladin|450132|Rapier|Scale Mail|-|1H|defense"]
   },
   {
    "g": {"classSlug":"rogue","abilityAssignment":[1,2,3,0,4,5],"weaponName":"Longsword","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
@@ -245,7 +237,7 @@
     "classSlug": "fighter",
     "abilityAssignment": [3,0,4,2,1,5],
     "weaponName": "Shortsword",
-    "armorName": "Studded Leather Armor",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": false,
     "fightingStyle": "defense"
@@ -262,7 +254,7 @@
     "classSlug": "fighter",
     "abilityAssignment": [3,4,0,2,5,1],
     "weaponName": "Longsword",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": false,
     "fightingStyle": "defense"
@@ -271,7 +263,7 @@
     "classSlug": "fighter",
     "abilityAssignment": [3,4,0,2,5,1],
     "weaponName": "Longsword",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": false,
     "fightingStyle": "defense"
@@ -280,7 +272,7 @@
     "classSlug": "fighter",
     "abilityAssignment": [3,4,0,2,5,1],
     "weaponName": "Handaxe",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": false,
     "fightingStyle": "defense"
@@ -289,7 +281,7 @@
     "classSlug": "paladin",
     "abilityAssignment": [1,0,4,5,3,2],
     "weaponName": "Longsword",
-    "armorName": "Chain Mail",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": false,
     "fightingStyle": "defense"
@@ -298,12 +290,12 @@
     "classSlug": "paladin",
     "abilityAssignment": [3,4,0,2,5,1],
     "weaponName": "Longsword",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": false,
     "fightingStyle": "defense"
    },
-   "keys": ["fighter|340251|Longsword|Chain Shirt|-|1H|defense","fighter|340251|Longsword|Chain Shirt|-|1H|defense","paladin|340251|Longsword|Chain Shirt|-|1H|defense"]
+   "keys": ["fighter|340251|Longsword|Scale Mail|-|1H|defense","fighter|340251|Longsword|Scale Mail|-|1H|defense","paladin|340251|Longsword|Scale Mail|-|1H|defense"]
   },
   {
    "g": {"classSlug":"warlock","abilityAssignment":[0,4,1,3,5,2],"weaponName":"Longbow","armorName":null,"shield":false,"twoHanded":true},
@@ -337,7 +329,7 @@
     "classSlug": "fighter",
     "abilityAssignment": [3,0,1,4,5,2],
     "weaponName": "Longbow",
-    "armorName": "Studded Leather Armor",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": true,
     "fightingStyle": "defense"
@@ -362,7 +354,7 @@
     "classSlug": "ranger",
     "abilityAssignment": [0,5,1,4,2,3],
     "weaponName": "Longbow",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": true,
     "fightingStyle": "defense"
@@ -371,7 +363,7 @@
     "classSlug": "ranger",
     "abilityAssignment": [0,5,1,4,2,3],
     "weaponName": "Longbow",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": true,
     "fightingStyle": "defense"
@@ -380,14 +372,14 @@
     "classSlug": "ranger",
     "abilityAssignment": [0,5,1,4,2,3],
     "weaponName": "Longbow",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": true,
     "fightingStyle": "defense"
    },
    "g2": {"classSlug":"warlock","abilityAssignment":[3,1,0,5,2,4],"weaponName":"Handaxe","armorName":null,"shield":false,"twoHanded":false},
    "x": {"classSlug":"warlock","abilityAssignment":[3,1,0,5,2,4],"weaponName":"Longbow","armorName":null,"shield":false,"twoHanded":true},
-   "keys": ["ranger|051423|Longbow|Chain Shirt|-|2H|defense","ranger|051423|Longbow|Chain Shirt|-|2H|defense","warlock|310524"]
+   "keys": ["ranger|051423|Longbow|Scale Mail|-|2H|defense","ranger|051423|Longbow|Scale Mail|-|2H|defense","warlock|310524"]
   },
   {
    "g": {"classSlug":"monk","abilityAssignment":[5,0,4,1,2,3],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
@@ -465,7 +457,7 @@
     "classSlug": "fighter",
     "abilityAssignment": [1,0,2,3,5,4],
     "weaponName": "Longbow",
-    "armorName": "Chain Mail",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": true,
     "fightingStyle": "defense"
@@ -497,7 +489,7 @@
     "classSlug": "paladin",
     "abilityAssignment": [3,2,5,1,4,0],
     "weaponName": "Handaxe",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": false,
     "fightingStyle": "defense"
@@ -550,7 +542,7 @@
     "classSlug": "ranger",
     "abilityAssignment": [0,4,5,1,3,2],
     "weaponName": "Greataxe",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": true,
     "fightingStyle": "defense"
@@ -559,7 +551,7 @@
     "classSlug": "ranger",
     "abilityAssignment": [0,4,5,1,3,2],
     "weaponName": "Greataxe",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": true,
     "fightingStyle": "defense"
@@ -568,7 +560,7 @@
     "classSlug": "ranger",
     "abilityAssignment": [0,4,5,1,3,2],
     "weaponName": "Greataxe",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": true,
     "fightingStyle": "defense"
@@ -577,7 +569,7 @@
     "classSlug": "fighter",
     "abilityAssignment": [4,5,1,0,2,3],
     "weaponName": "Longsword",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": false,
     "fightingStyle": "defense"
@@ -586,12 +578,12 @@
     "classSlug": "ranger",
     "abilityAssignment": [0,4,5,1,3,2],
     "weaponName": "Longsword",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": false,
     "fightingStyle": "defense"
    },
-   "keys": ["ranger|045132|Greataxe|Chain Shirt|-|2H|defense","ranger|045132|Greataxe|Chain Shirt|-|2H|defense","ranger|045132|Longsword|Chain Shirt|-|1H|defense"]
+   "keys": ["ranger|045132|Greataxe|Scale Mail|-|2H|defense","ranger|045132|Greataxe|Scale Mail|-|2H|defense","ranger|045132|Longsword|Scale Mail|-|1H|defense"]
   },
   {
    "g": {"classSlug":"sorcerer","abilityAssignment":[5,2,3,4,0,1],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":true},
@@ -606,7 +598,7 @@
     "classSlug": "fighter",
     "abilityAssignment": [2,1,4,0,5,3],
     "weaponName": "Longsword",
-    "armorName": "Chain Mail",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": false,
     "fightingStyle": "defense"
@@ -615,7 +607,7 @@
     "classSlug": "fighter",
     "abilityAssignment": [2,1,4,0,5,3],
     "weaponName": "Longsword",
-    "armorName": "Chain Mail",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": false,
     "fightingStyle": "defense"
@@ -624,14 +616,14 @@
     "classSlug": "fighter",
     "abilityAssignment": [2,1,4,0,5,3],
     "weaponName": "Longsword",
-    "armorName": "Chain Mail",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": true,
     "fightingStyle": "defense"
    },
    "g2": {"classSlug":"barbarian","abilityAssignment":[0,1,2,3,5,4],"weaponName":"Handaxe","armorName":null,"shield":false,"twoHanded":false},
    "x": {"classSlug":"barbarian","abilityAssignment":[2,1,4,0,5,3],"weaponName":"Longsword","armorName":null,"shield":false,"twoHanded":false},
-   "keys": ["fighter|214053|Longsword|Chain Mail|-|1H|defense","fighter|214053|Longsword|Chain Mail|-|1H|defense","barbarian|214053|Longsword|-|-|1H|-"]
+   "keys": ["fighter|214053|Longsword|Scale Mail|-|1H|defense","fighter|214053|Longsword|Scale Mail|-|1H|defense","barbarian|214053|Longsword|-|-|1H|-"]
   },
   {
    "g": {"classSlug":"cleric","abilityAssignment":[2,1,5,3,4,0],"weaponName":"Longbow","armorName":null,"shield":false,"twoHanded":true},
@@ -662,7 +654,7 @@
     "classSlug": "fighter",
     "abilityAssignment": [2,1,0,5,4,3],
     "weaponName": "Greataxe",
-    "armorName": "Chain Mail",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": true,
     "fightingStyle": "defense"
@@ -671,7 +663,7 @@
     "classSlug": "fighter",
     "abilityAssignment": [2,1,0,5,4,3],
     "weaponName": "Handaxe",
-    "armorName": "Chain Mail",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": false,
     "fightingStyle": "defense"
@@ -680,7 +672,7 @@
     "classSlug": "fighter",
     "abilityAssignment": [2,1,0,5,4,3],
     "weaponName": "Longsword",
-    "armorName": "Chain Mail",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": false,
     "fightingStyle": "defense"
@@ -689,7 +681,7 @@
     "classSlug": "ranger",
     "abilityAssignment": [4,0,1,2,3,5],
     "weaponName": "Greatsword",
-    "armorName": "Studded Leather Armor",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": true,
     "fightingStyle": "defense"
@@ -698,16 +690,12 @@
     "classSlug": "ranger",
     "abilityAssignment": [4,0,1,2,3,5],
     "weaponName": "Greataxe",
-    "armorName": "Studded Leather Armor",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": true,
     "fightingStyle": "defense"
    },
-   "keys": [
-    "fighter|210543|Greataxe|Chain Mail|-|2H|defense",
-    "fighter|210543|Handaxe|Chain Mail|-|1H|defense",
-    "ranger|401235|Greataxe|Studded Leather Armor|-|2H|defense"
-   ]
+   "keys": ["fighter|210543|Greataxe|Scale Mail|-|2H|defense","fighter|210543|Handaxe|Scale Mail|-|1H|defense","ranger|401235|Greataxe|Scale Mail|-|2H|defense"]
   },
   {
    "g": {"classSlug":"monk","abilityAssignment":[4,1,0,2,3,5],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
@@ -722,7 +710,7 @@
     "classSlug": "ranger",
     "abilityAssignment": [3,2,4,1,5,0],
     "weaponName": "Greatsword",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": true,
     "fightingStyle": "great-weapon"
@@ -731,7 +719,7 @@
     "classSlug": "ranger",
     "abilityAssignment": [3,2,4,1,5,0],
     "weaponName": "Greatsword",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": true,
     "fightingStyle": "great-weapon"
@@ -740,7 +728,7 @@
     "classSlug": "ranger",
     "abilityAssignment": [3,2,4,1,5,0],
     "weaponName": "Greatsword",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": true,
     "fightingStyle": "great-weapon"
@@ -748,8 +736,8 @@
    "g2": {"classSlug":"rogue","abilityAssignment":[4,3,0,5,2,1],"weaponName":"Longsword","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
    "x": {"classSlug":"rogue","abilityAssignment":[4,3,0,5,2,1],"weaponName":"Longsword","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
    "keys": [
-    "ranger|324150|Greatsword|Chain Shirt|-|2H|great-weapon",
-    "ranger|324150|Greatsword|Chain Shirt|-|2H|great-weapon",
+    "ranger|324150|Greatsword|Scale Mail|-|2H|great-weapon",
+    "ranger|324150|Greatsword|Scale Mail|-|2H|great-weapon",
     "rogue|430521|Longsword|Studded Leather Armor|-|2H|-"
    ]
   },
@@ -760,7 +748,7 @@
     "classSlug": "fighter",
     "abilityAssignment": [5,2,3,1,4,0],
     "weaponName": "Greataxe",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": true,
     "fightingStyle": "defense"
@@ -814,7 +802,7 @@
     "classSlug": "ranger",
     "abilityAssignment": [3,5,1,0,2,4],
     "weaponName": "Shortbow",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": true,
     "fightingStyle": "defense"
@@ -823,7 +811,7 @@
     "classSlug": "ranger",
     "abilityAssignment": [3,5,1,0,2,4],
     "weaponName": "Shortbow",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": true,
     "fightingStyle": "defense"
@@ -834,12 +822,12 @@
     "classSlug": "ranger",
     "abilityAssignment": [3,5,1,0,2,4],
     "weaponName": "Shortbow",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": true,
     "fightingStyle": "defense"
    },
-   "keys": ["ranger|351024|Shortbow|Chain Shirt|-|2H|defense","ranger|351024|Shortbow|Chain Shirt|-|2H|defense","ranger|351024|Shortbow|Chain Shirt|-|2H|defense"]
+   "keys": ["ranger|351024|Shortbow|Scale Mail|-|2H|defense","ranger|351024|Shortbow|Scale Mail|-|2H|defense","ranger|351024|Shortbow|Scale Mail|-|2H|defense"]
   },
   {
    "g": {
@@ -886,7 +874,7 @@
     "classSlug": "paladin",
     "abilityAssignment": [4,2,5,1,0,3],
     "weaponName": "Rapier",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": false,
     "fightingStyle": "defense"
@@ -895,7 +883,7 @@
     "classSlug": "fighter",
     "abilityAssignment": [4,2,5,1,0,3],
     "weaponName": "Rapier",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": false,
     "fightingStyle": "defense"
@@ -904,7 +892,7 @@
     "classSlug": "fighter",
     "abilityAssignment": [4,2,5,1,0,3],
     "weaponName": "Rapier",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": true,
     "twoHanded": false,
     "fightingStyle": "defense"
@@ -922,12 +910,12 @@
     "classSlug": "fighter",
     "abilityAssignment": [4,2,5,1,0,3],
     "weaponName": "Shortbow",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": true,
     "fightingStyle": "defense"
    },
-   "keys": ["paladin|425103|Rapier|Chain Shirt|-|1H|defense","fighter|425103|Rapier|Chain Shirt|-|1H|defense","fighter|425103|Shortbow|Chain Shirt|-|2H|defense"]
+   "keys": ["paladin|425103|Rapier|Scale Mail|-|1H|defense","fighter|425103|Rapier|Scale Mail|-|1H|defense","fighter|425103|Shortbow|Scale Mail|-|2H|defense"]
   },
   {
    "g": {"classSlug":"sorcerer","abilityAssignment":[4,1,0,3,2,5],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
@@ -942,7 +930,7 @@
     "classSlug": "fighter",
     "abilityAssignment": [3,4,2,5,0,1],
     "weaponName": "Handaxe",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": false,
     "fightingStyle": "defense"
@@ -951,7 +939,7 @@
     "classSlug": "fighter",
     "abilityAssignment": [3,5,2,4,0,1],
     "weaponName": "Handaxe",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": false,
     "fightingStyle": "defense"
@@ -960,7 +948,7 @@
     "classSlug": "fighter",
     "abilityAssignment": [3,5,2,4,0,1],
     "weaponName": "Handaxe",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": true,
     "twoHanded": false,
     "fightingStyle": "defense"
@@ -970,19 +958,19 @@
     "classSlug": "fighter",
     "abilityAssignment": [4,3,0,2,5,1],
     "weaponName": "Greatsword",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": true,
     "fightingStyle": "defense"
    },
-   "keys": ["fighter|342501|Handaxe|Chain Shirt|-|1H|defense","fighter|352401|Handaxe|Chain Shirt|-|1H|defense","fighter|430251|Greatsword|Chain Shirt|-|2H|defense"]
+   "keys": ["fighter|342501|Handaxe|Scale Mail|-|1H|defense","fighter|352401|Handaxe|Scale Mail|-|1H|defense","fighter|430251|Greatsword|Scale Mail|-|2H|defense"]
   },
   {
    "g": {
     "classSlug": "fighter",
     "abilityAssignment": [0,1,5,2,3,4],
     "weaponName": "Shortsword",
-    "armorName": "Chain Mail",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": false,
     "fightingStyle": "defense"
@@ -991,7 +979,7 @@
     "classSlug": "fighter",
     "abilityAssignment": [0,1,5,2,3,4],
     "weaponName": "Greatsword",
-    "armorName": "Chain Mail",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": true,
     "fightingStyle": "defense"
@@ -1000,14 +988,14 @@
     "classSlug": "fighter",
     "abilityAssignment": [0,1,5,2,3,4],
     "weaponName": "Greataxe",
-    "armorName": "Chain Mail",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": true,
     "fightingStyle": "defense"
    },
    "g2": {"classSlug":"barbarian","abilityAssignment":[5,2,1,0,3,4],"weaponName":"Greatsword","armorName":null,"shield":false,"twoHanded":true},
    "x": {"classSlug":"barbarian","abilityAssignment":[0,1,5,2,3,4],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
-   "keys": ["fighter|015234|Shortsword|Chain Mail|-|1H|defense","fighter|015234|Greatsword|Chain Mail|-|2H|defense","barbarian|015234|Shortsword|-|-|1H|-"]
+   "keys": ["fighter|015234|Shortsword|Scale Mail|-|1H|defense","fighter|015234|Greatsword|Scale Mail|-|2H|defense","barbarian|015234|Shortsword|-|-|1H|-"]
   },
   {
    "g": {"classSlug":"sorcerer","abilityAssignment":[0,5,3,4,1,2],"weaponName":"Rapier","armorName":null,"shield":false,"twoHanded":false},
@@ -1022,7 +1010,7 @@
     "classSlug": "fighter",
     "abilityAssignment": [4,5,2,0,3,1],
     "weaponName": "Longbow",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": true,
     "fightingStyle": "defense"
@@ -1034,12 +1022,12 @@
     "classSlug": "fighter",
     "abilityAssignment": [4,5,2,0,3,1],
     "weaponName": "Shortbow",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": true,
     "fightingStyle": "defense"
    },
-   "keys": ["fighter|452031|Longbow|Chain Shirt|-|2H|defense","monk|452031|Shortbow|-|-|2H|-","fighter|452031|Shortbow|Chain Shirt|-|2H|defense"]
+   "keys": ["fighter|452031|Longbow|Scale Mail|-|2H|defense","monk|452031|Shortbow|-|-|2H|-","fighter|452031|Shortbow|Scale Mail|-|2H|defense"]
   },
   {
    "g": {"classSlug":"rogue","abilityAssignment":[2,5,0,4,1,3],"weaponName":"Rapier","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
@@ -1065,7 +1053,7 @@
     "classSlug": "paladin",
     "abilityAssignment": [5,2,3,0,4,1],
     "weaponName": "Shortbow",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": true,
     "fightingStyle": "defense"
@@ -1087,7 +1075,7 @@
     "classSlug": "fighter",
     "abilityAssignment": [3,2,4,5,0,1],
     "weaponName": "Rapier",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": false,
     "fightingStyle": "defense"
@@ -1096,7 +1084,7 @@
     "classSlug": "fighter",
     "abilityAssignment": [4,2,3,5,0,1],
     "weaponName": "Rapier",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": false,
     "fightingStyle": "defense"
@@ -1105,7 +1093,7 @@
     "classSlug": "fighter",
     "abilityAssignment": [2,0,1,3,4,5],
     "weaponName": "Longsword",
-    "armorName": "Chain Mail",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": false,
     "fightingStyle": "defense"
@@ -1114,19 +1102,19 @@
     "classSlug": "fighter",
     "abilityAssignment": [3,2,4,5,0,1],
     "weaponName": "Rapier",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": false,
     "fightingStyle": "defense"
    },
-   "keys": ["cleric|324501","fighter|324501|Rapier|Chain Shirt|-|1H|defense","fighter|324501|Rapier|Chain Shirt|-|1H|defense"]
+   "keys": ["cleric|324501","fighter|324501|Rapier|Scale Mail|-|1H|defense","fighter|324501|Rapier|Scale Mail|-|1H|defense"]
   },
   {
    "g": {
     "classSlug": "fighter",
     "abilityAssignment": [3,0,5,4,2,1],
     "weaponName": "Longsword",
-    "armorName": "Studded Leather Armor",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": false,
     "fightingStyle": "defense"
@@ -1135,7 +1123,7 @@
     "classSlug": "fighter",
     "abilityAssignment": [3,0,5,4,2,1],
     "weaponName": "Longsword",
-    "armorName": "Studded Leather Armor",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": true,
     "fightingStyle": "defense"
@@ -1144,14 +1132,14 @@
     "classSlug": "fighter",
     "abilityAssignment": [3,0,4,5,2,1],
     "weaponName": "Longsword",
-    "armorName": "Studded Leather Armor",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": true,
     "fightingStyle": "defense"
    },
    "g2": {"classSlug":"druid","abilityAssignment":[2,1,3,4,5,0],"weaponName":"Greatsword","armorName":null,"shield":false,"twoHanded":true},
    "x": {"classSlug":"druid","abilityAssignment":[2,1,3,4,5,0],"weaponName":"Greatsword","armorName":null,"shield":false,"twoHanded":false},
-   "keys": ["fighter|305421|Longsword|Studded Leather Armor|-|1H|defense","fighter|305421|Longsword|Studded Leather Armor|-|2H|defense","druid|213450"]
+   "keys": ["fighter|305421|Longsword|Scale Mail|-|1H|defense","fighter|305421|Longsword|Scale Mail|-|2H|defense","druid|213450"]
   },
   {
    "g": {"classSlug":"barbarian","abilityAssignment":[0,4,5,2,3,1],"weaponName":"Shortbow","armorName":null,"shield":false,"twoHanded":true},
@@ -1168,7 +1156,7 @@
     "classSlug": "ranger",
     "abilityAssignment": [2,3,1,4,5,0],
     "weaponName": "Shortbow",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": true,
     "fightingStyle": "defense"
@@ -1177,7 +1165,7 @@
     "classSlug": "ranger",
     "abilityAssignment": [4,2,5,1,0,3],
     "weaponName": "Greatsword",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": true,
     "fightingStyle": "defense"
@@ -1186,12 +1174,12 @@
     "classSlug": "ranger",
     "abilityAssignment": [2,3,1,4,5,0],
     "weaponName": "Shortbow",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": true,
     "fightingStyle": "defense"
    },
-   "keys": ["monk|231450|Shortbow|-|-|2H|-","monk|231450|Shortbow|-|-|2H|-","ranger|231450|Shortbow|Chain Shirt|-|2H|defense"]
+   "keys": ["monk|231450|Shortbow|-|-|2H|-","monk|231450|Shortbow|-|-|2H|-","ranger|231450|Shortbow|Scale Mail|-|2H|defense"]
   },
   {
    "g": {"classSlug":"wizard","abilityAssignment":[3,5,0,1,4,2],"weaponName":"Longbow","armorName":null,"shield":false,"twoHanded":true},
@@ -1201,7 +1189,7 @@
     "classSlug": "fighter",
     "abilityAssignment": [5,4,1,2,3,0],
     "weaponName": "Shortsword",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": false,
     "fightingStyle": "defense"
@@ -1217,7 +1205,7 @@
     "classSlug": "ranger",
     "abilityAssignment": [5,3,1,2,4,0],
     "weaponName": "Greatsword",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": true,
     "fightingStyle": "defense"
@@ -1226,19 +1214,19 @@
     "classSlug": "ranger",
     "abilityAssignment": [0,5,1,3,2,4],
     "weaponName": "Greataxe",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": true,
     "fightingStyle": "defense"
    },
-   "keys": ["wizard|051324","wizard|051324","ranger|051324|Greataxe|Chain Shirt|-|2H|defense"]
+   "keys": ["wizard|051324","wizard|051324","ranger|051324|Greataxe|Scale Mail|-|2H|defense"]
   },
   {
    "g": {
     "classSlug": "ranger",
     "abilityAssignment": [4,1,3,0,2,5],
     "weaponName": "Longbow",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": true,
     "fightingStyle": "defense"
@@ -1250,12 +1238,12 @@
     "classSlug": "ranger",
     "abilityAssignment": [2,5,1,3,4,0],
     "weaponName": "Greatsword",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": true,
     "fightingStyle": "defense"
    },
-   "keys": ["ranger|413025|Longbow|Chain Shirt|-|2H|defense","bard|413025","ranger|251340|Greatsword|Chain Shirt|-|2H|defense"]
+   "keys": ["ranger|413025|Longbow|Scale Mail|-|2H|defense","bard|413025","ranger|251340|Greatsword|Scale Mail|-|2H|defense"]
   },
   {
    "g": {"classSlug":"monk","abilityAssignment":[5,1,4,0,3,2],"weaponName":"Handaxe","armorName":null,"shield":false,"twoHanded":false},
@@ -1264,7 +1252,7 @@
     "classSlug": "fighter",
     "abilityAssignment": [5,1,4,0,3,2],
     "weaponName": "Shortsword",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": false,
     "fightingStyle": "defense"
@@ -1281,7 +1269,7 @@
     "classSlug": "paladin",
     "abilityAssignment": [4,5,0,1,3,2],
     "weaponName": "Shortbow",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": true,
     "fightingStyle": "defense"
@@ -1294,7 +1282,7 @@
     "classSlug": "paladin",
     "abilityAssignment": [3,0,4,1,2,5],
     "weaponName": "Greataxe",
-    "armorName": "Studded Leather Armor",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": true,
     "fightingStyle": "defense"
@@ -1303,7 +1291,7 @@
     "classSlug": "paladin",
     "abilityAssignment": [3,0,4,1,2,5],
     "weaponName": "Greataxe",
-    "armorName": "Studded Leather Armor",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": true,
     "fightingStyle": "defense"
@@ -1319,7 +1307,7 @@
     "twoHanded": true,
     "fightingStyle": "defense"
    },
-   "keys": ["paladin|304125|Greataxe|Studded Leather Armor|-|2H|defense","paladin|304125|Greataxe|Studded Leather Armor|-|2H|defense","warlock|304125"]
+   "keys": ["paladin|304125|Greataxe|Scale Mail|-|2H|defense","paladin|304125|Greataxe|Scale Mail|-|2H|defense","warlock|304125"]
   },
   {
    "g": {"classSlug":"wizard","abilityAssignment":[1,4,0,3,5,2],"weaponName":"Shortbow","armorName":null,"shield":false,"twoHanded":true},
@@ -1358,7 +1346,7 @@
     "classSlug": "paladin",
     "abilityAssignment": [5,0,1,2,4,3],
     "weaponName": "Shortsword",
-    "armorName": "Studded Leather Armor",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": false,
     "fightingStyle": "defense"
@@ -1367,7 +1355,7 @@
    "m2": {"classSlug":"druid","abilityAssignment":[5,0,1,2,4,3],"weaponName":"Shortsword","armorName":null,"shield":true,"twoHanded":false,"fightingStyle":"defense"},
    "g2": {"classSlug":"cleric","abilityAssignment":[4,1,3,5,2,0],"weaponName":"Longbow","armorName":null,"shield":false,"twoHanded":true},
    "x": {"classSlug":"cleric","abilityAssignment":[5,0,1,2,4,3],"weaponName":"Longbow","armorName":null,"shield":false,"twoHanded":false},
-   "keys": ["paladin|501243|Shortsword|Studded Leather Armor|-|1H|defense","druid|501243","cleric|501243"]
+   "keys": ["paladin|501243|Shortsword|Scale Mail|-|1H|defense","druid|501243","cleric|501243"]
   },
   {
    "g": {"classSlug":"warlock","abilityAssignment":[2,0,4,5,1,3],"weaponName":"Greatsword","armorName":null,"shield":false,"twoHanded":true},
@@ -1413,7 +1401,7 @@
     "classSlug": "paladin",
     "abilityAssignment": [2,0,4,1,5,3],
     "weaponName": "Longsword",
-    "armorName": "Chain Mail",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": false,
     "fightingStyle": "defense"
@@ -1422,12 +1410,12 @@
     "classSlug": "paladin",
     "abilityAssignment": [2,0,4,1,5,3],
     "weaponName": "Rapier",
-    "armorName": "Chain Mail",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": false,
     "fightingStyle": "defense"
    },
-   "keys": ["wizard|143205","wizard|143205","paladin|204153|Rapier|Chain Mail|-|1H|defense"]
+   "keys": ["wizard|143205","wizard|143205","paladin|204153|Rapier|Scale Mail|-|1H|defense"]
   },
   {
    "g": {"classSlug":"sorcerer","abilityAssignment":[0,3,1,2,4,5],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":true},
@@ -1453,7 +1441,7 @@
     "classSlug": "ranger",
     "abilityAssignment": [1,0,3,4,2,5],
     "weaponName": "Handaxe",
-    "armorName": "Studded Leather Armor",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": false,
     "fightingStyle": "defense"
@@ -1462,12 +1450,12 @@
     "classSlug": "ranger",
     "abilityAssignment": [0,4,2,1,5,3],
     "weaponName": "Greataxe",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": true,
     "fightingStyle": "defense"
    },
-   "keys": ["druid|042153","druid|042153","ranger|042153|Greataxe|Chain Shirt|-|2H|defense"]
+   "keys": ["druid|042153","druid|042153","ranger|042153|Greataxe|Scale Mail|-|2H|defense"]
   },
   {
    "g": {"classSlug":"wizard","abilityAssignment":[2,5,1,4,3,0],"weaponName":"Longbow","armorName":null,"shield":false,"twoHanded":true},
@@ -1485,7 +1473,7 @@
     "classSlug": "fighter",
     "abilityAssignment": [5,4,1,3,2,0],
     "weaponName": "Greatsword",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": true,
     "fightingStyle": "great-weapon"
@@ -1494,12 +1482,12 @@
     "classSlug": "fighter",
     "abilityAssignment": [2,0,4,3,1,5],
     "weaponName": "Shortbow",
-    "armorName": "Chain Mail",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": true,
     "fightingStyle": "defense"
    },
-   "keys": ["druid|204315","cleric|204315","fighter|204315|Shortbow|Chain Mail|-|2H|defense"]
+   "keys": ["druid|204315","cleric|204315","fighter|204315|Shortbow|Scale Mail|-|2H|defense"]
   },
   {
    "g": {"classSlug":"wizard","abilityAssignment":[1,2,3,4,0,5],"weaponName":"Handaxe","armorName":null,"shield":false,"twoHanded":false},
@@ -1522,7 +1510,7 @@
     "classSlug": "fighter",
     "abilityAssignment": [3,2,5,1,4,0],
     "weaponName": "Longbow",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": true,
     "fightingStyle": "defense"
@@ -1531,7 +1519,7 @@
     "classSlug": "fighter",
     "abilityAssignment": [3,2,5,1,4,0],
     "weaponName": "Longbow",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": true,
     "fightingStyle": "defense"
@@ -1540,7 +1528,7 @@
     "classSlug": "fighter",
     "abilityAssignment": [3,2,5,1,4,0],
     "weaponName": "Longbow",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": true,
     "fightingStyle": "archery"
@@ -1549,7 +1537,7 @@
     "classSlug": "paladin",
     "abilityAssignment": [3,2,4,5,0,1],
     "weaponName": "Shortbow",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": true,
     "fightingStyle": "defense"
@@ -1558,19 +1546,19 @@
     "classSlug": "fighter",
     "abilityAssignment": [3,2,4,5,0,1],
     "weaponName": "Longbow",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": true,
     "fightingStyle": "defense"
    },
-   "keys": ["fighter|325140|Longbow|Chain Shirt|-|2H|defense","fighter|325140|Longbow|Chain Shirt|-|2H|defense","fighter|324501|Longbow|Chain Shirt|-|2H|defense"]
+   "keys": ["fighter|325140|Longbow|Scale Mail|-|2H|defense","fighter|325140|Longbow|Scale Mail|-|2H|defense","fighter|324501|Longbow|Scale Mail|-|2H|defense"]
   },
   {
    "g": {
     "classSlug": "ranger",
     "abilityAssignment": [0,2,5,1,4,3],
     "weaponName": "Greataxe",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": true,
     "fightingStyle": "defense"
@@ -1579,7 +1567,7 @@
     "classSlug": "ranger",
     "abilityAssignment": [0,2,5,1,4,3],
     "weaponName": "Greataxe",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": true,
     "fightingStyle": "great-weapon"
@@ -1588,7 +1576,7 @@
     "classSlug": "ranger",
     "abilityAssignment": [0,2,5,1,4,3],
     "weaponName": "Greataxe",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": true,
     "fightingStyle": "great-weapon"
@@ -1598,12 +1586,12 @@
     "classSlug": "ranger",
     "abilityAssignment": [1,3,2,0,4,5],
     "weaponName": "Greataxe",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": true,
     "fightingStyle": "defense"
    },
-   "keys": ["ranger|025143|Greataxe|Chain Shirt|-|2H|defense","ranger|025143|Greataxe|Chain Shirt|-|2H|great-weapon","ranger|132045|Greataxe|Chain Shirt|-|2H|defense"]
+   "keys": ["ranger|025143|Greataxe|Scale Mail|-|2H|defense","ranger|025143|Greataxe|Scale Mail|-|2H|great-weapon","ranger|132045|Greataxe|Scale Mail|-|2H|defense"]
   },
   {
    "g": {"classSlug":"rogue","abilityAssignment":[3,2,4,1,0,5],"weaponName":"Handaxe","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
@@ -1621,7 +1609,7 @@
     "classSlug": "fighter",
     "abilityAssignment": [2,0,1,3,4,5],
     "weaponName": "Rapier",
-    "armorName": "Chain Mail",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": false,
     "fightingStyle": "defense"
@@ -1666,7 +1654,7 @@
     "classSlug": "fighter",
     "abilityAssignment": [3,1,2,4,0,5],
     "weaponName": "Longbow",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": true,
     "fightingStyle": "defense"
@@ -1675,7 +1663,7 @@
     "classSlug": "fighter",
     "abilityAssignment": [3,1,2,4,0,5],
     "weaponName": "Rapier",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": false,
     "fightingStyle": "defense"
@@ -1684,7 +1672,7 @@
     "classSlug": "fighter",
     "abilityAssignment": [3,1,2,4,0,5],
     "weaponName": "Rapier",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": true,
     "twoHanded": false,
     "fightingStyle": "defense"
@@ -1699,14 +1687,14 @@
     "twoHanded": false,
     "fightingStyle": "defense"
    },
-   "keys": ["fighter|312405|Longbow|Chain Shirt|-|2H|defense","fighter|312405|Rapier|Chain Shirt|-|1H|defense","fighter|251034|Longsword|Chain Mail|-|1H|defense"]
+   "keys": ["fighter|312405|Longbow|Scale Mail|-|2H|defense","fighter|312405|Rapier|Scale Mail|-|1H|defense","fighter|251034|Longsword|Chain Mail|-|1H|defense"]
   },
   {
    "g": {
     "classSlug": "fighter",
     "abilityAssignment": [4,1,0,5,3,2],
     "weaponName": "Rapier",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": false,
     "fightingStyle": "defense"
@@ -1715,7 +1703,7 @@
     "classSlug": "fighter",
     "abilityAssignment": [4,1,0,5,3,2],
     "weaponName": "Longbow",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": true,
     "fightingStyle": "defense"
@@ -1724,14 +1712,14 @@
     "classSlug": "fighter",
     "abilityAssignment": [4,2,0,5,3,1],
     "weaponName": "Longbow",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": true,
     "fightingStyle": "defense"
    },
    "g2": {"classSlug":"monk","abilityAssignment":[0,4,3,1,5,2],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
    "x": {"classSlug":"monk","abilityAssignment":[4,1,0,5,3,2],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
-   "keys": ["fighter|410532|Rapier|Chain Shirt|-|1H|defense","fighter|410532|Longbow|Chain Shirt|-|2H|defense","monk|410532|Shortsword|-|-|1H|-"]
+   "keys": ["fighter|410532|Rapier|Scale Mail|-|1H|defense","fighter|410532|Longbow|Scale Mail|-|2H|defense","monk|410532|Shortsword|-|-|1H|-"]
   },
   {
    "g": {
@@ -1750,12 +1738,12 @@
     "classSlug": "fighter",
     "abilityAssignment": [1,0,4,5,3,2],
     "weaponName": "Longsword",
-    "armorName": "Chain Mail",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": false,
     "fightingStyle": "defense"
    },
-   "keys": ["fighter|145230|Handaxe|Chain Mail|-|1H|defense","warlock|145230","fighter|104532|Longsword|Chain Mail|-|1H|defense"]
+   "keys": ["fighter|145230|Handaxe|Chain Mail|-|1H|defense","warlock|145230","fighter|104532|Longsword|Scale Mail|-|1H|defense"]
   },
   {
    "g": {"classSlug":"cleric","abilityAssignment":[1,0,3,4,2,5],"weaponName":"Longbow","armorName":null,"shield":false,"twoHanded":true},
@@ -1797,7 +1785,7 @@
     "classSlug": "paladin",
     "abilityAssignment": [3,2,5,0,1,4],
     "weaponName": "Handaxe",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": false,
     "fightingStyle": "defense"
@@ -1806,12 +1794,12 @@
     "classSlug": "paladin",
     "abilityAssignment": [3,5,4,2,1,0],
     "weaponName": "Rapier",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": false,
     "fightingStyle": "defense"
    },
-   "keys": ["wizard|354210","warlock|354210","paladin|354210|Rapier|Chain Shirt|-|1H|defense"]
+   "keys": ["wizard|354210","warlock|354210","paladin|354210|Rapier|Scale Mail|-|1H|defense"]
   },
   {
    "g": {"classSlug":"bard","abilityAssignment":[3,4,2,1,0,5],"weaponName":"Greatsword","armorName":null,"shield":false,"twoHanded":true},
@@ -1829,7 +1817,7 @@
     "classSlug": "paladin",
     "abilityAssignment": [4,1,0,2,5,3],
     "weaponName": "Rapier",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": false,
     "fightingStyle": "defense"
@@ -1838,12 +1826,12 @@
     "classSlug": "paladin",
     "abilityAssignment": [4,1,0,2,5,3],
     "weaponName": "Longsword",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": false,
     "fightingStyle": "defense"
    },
-   "keys": ["wizard|024531","wizard|024531","paladin|410253|Longsword|Chain Shirt|-|1H|defense"]
+   "keys": ["wizard|024531","wizard|024531","paladin|410253|Longsword|Scale Mail|-|1H|defense"]
   },
   {
    "g": {"classSlug":"rogue","abilityAssignment":[5,1,3,4,0,2],"weaponName":"Shortbow","armorName":"Studded Leather Armor","shield":false,"twoHanded":true},
@@ -1861,7 +1849,7 @@
     "classSlug": "fighter",
     "abilityAssignment": [4,1,2,3,5,0],
     "weaponName": "Longsword",
-    "armorName": "Chain Shirt",
+    "armorName": "Scale Mail",
     "shield": false,
     "twoHanded": false,
     "fightingStyle": "defense"
@@ -2443,19 +2431,19 @@
    "level": 3,
    "key": "cleric|401235",
    "result": {
-    "fitness": 54.48,
-    "winRate": 0.5,
-    "avgHpFracOnWin": 0.5000000000000001,
-    "avgHpFracRetained": 0.25000000000000006,
-    "avgDamageDealt": 32.4,
-    "avgRounds": 5.2,
-    "avgRoundsEffective": 28.0,
+    "fitness": 64.39944444444444,
+    "winRate": 0.6,
+    "avgHpFracOnWin": 0.5069444444444445,
+    "avgHpFracRetained": 0.3041666666666667,
+    "avgDamageDealt": 38.5,
+    "avgRounds": 6.7,
+    "avgRoundsEffective": 23.5,
     "avgActionsDenied": 0.0,
     "runs": 10,
     "ci": {
-     "winRate": {"point":0.5,"lo":0.23659308901147935,"hi":0.7634069109885206,"halfWidth":0.26340691098852065},
-     "damage": {"point":32.4,"lo":16.05599455365876,"hi":48.744005446341234,"halfWidth":16.34400544634124},
-     "hpRetained": {"point":0.25000000000000006,"lo":0.03531050701474461,"hi":0.4646894929852555,"halfWidth":0.21468949298525544}
+     "winRate": {"point":0.6,"lo":0.3126737679211953,"hi":0.831819671473593,"halfWidth":0.2595729517761989},
+     "damage": {"point":38.5,"lo":21.352959599780785,"hi":55.64704040021921,"halfWidth":17.147040400219215},
+     "hpRetained": {"point":0.3041666666666667,"lo":0.09505493168870513,"hi":0.5132784016446282,"halfWidth":0.20911173497796157}
     }
    }
   },
@@ -2463,19 +2451,19 @@
    "level": 3,
    "key": "cleric|521340",
    "result": {
-    "fitness": 33.885555555555555,
-    "winRate": 0.3,
-    "avgHpFracOnWin": 0.4305555555555556,
-    "avgHpFracRetained": 0.12916666666666668,
-    "avgDamageDealt": 28.2,
-    "avgRounds": 4.2,
-    "avgRoundsEffective": 36.4,
+    "fitness": 43.740833333333335,
+    "winRate": 0.4,
+    "avgHpFracOnWin": 0.4270833333333333,
+    "avgHpFracRetained": 0.17083333333333334,
+    "avgDamageDealt": 30.4,
+    "avgRounds": 5.3,
+    "avgRoundsEffective": 32.6,
     "avgActionsDenied": 0.0,
     "runs": 10,
     "ci": {
-     "winRate": {"point":0.3,"lo":0.10779126655639398,"hi":0.6032218546540291,"halfWidth":0.24771529404881756},
-     "damage": {"point":28.2,"lo":11.061549584656614,"hi":45.33845041534339,"halfWidth":17.138450415343385},
-     "hpRetained": {"point":0.12916666666666668,"lo":-0.06426086212888982,"hi":0.3225941954622232,"halfWidth":0.1934275287955565}
+     "winRate": {"point":0.4,"lo":0.1681803285264069,"hi":0.6873262320788047,"halfWidth":0.2595729517761989},
+     "damage": {"point":30.4,"lo":13.443321994642943,"hi":47.356678005357054,"halfWidth":16.956678005357055},
+     "hpRetained": {"point":0.17083333333333334,"lo":-0.024120575641457115,"hi":0.36578724230812376,"halfWidth":0.19495390897479045}
     }
    }
   },
@@ -2483,10 +2471,10 @@
    "level": 3,
    "key": "cleric|451023",
    "result": {
-    "fitness": 32.15,
+    "fitness": 32.56666666666666,
     "winRate": 0.3,
-    "avgHpFracOnWin": 0.25,
-    "avgHpFracRetained": 0.075,
+    "avgHpFracOnWin": 0.2916666666666667,
+    "avgHpFracRetained": 0.0875,
     "avgDamageDealt": 23.2,
     "avgRounds": 3.5,
     "avgRoundsEffective": 36.4,
@@ -2495,7 +2483,7 @@
     "ci": {
      "winRate": {"point":0.3,"lo":0.10779126655639398,"hi":0.6032218546540291,"halfWidth":0.24771529404881756},
      "damage": {"point":23.2,"lo":4.719434416850508,"hi":41.68056558314949,"halfWidth":18.48056558314949},
-     "hpRetained": {"point":0.075,"lo":-0.038420212971554776,"hi":0.18842021297155476,"halfWidth":0.11342021297155477}
+     "hpRetained": {"point":0.0875,"lo":-0.026993152736564524,"hi":0.2019931527365645,"halfWidth":0.11449315273656452}
     }
    }
   },
@@ -2503,19 +2491,19 @@
    "level": 3,
    "key": "cleric|405213",
    "result": {
-    "fitness": 45.00333333333334,
-    "winRate": 0.4,
-    "avgHpFracOnWin": 0.5333333333333333,
-    "avgHpFracRetained": 0.21333333333333332,
-    "avgDamageDealt": 27.5,
-    "avgRounds": 3.3,
-    "avgRoundsEffective": 31.6,
+    "fitness": 54.15333333333333,
+    "winRate": 0.5,
+    "avgHpFracOnWin": 0.4533333333333333,
+    "avgHpFracRetained": 0.22666666666666666,
+    "avgDamageDealt": 36.1,
+    "avgRounds": 3.8,
+    "avgRoundsEffective": 27.1,
     "avgActionsDenied": 0.0,
     "runs": 10,
     "ci": {
-     "winRate": {"point":0.4,"lo":0.1681803285264069,"hi":0.6873262320788047,"halfWidth":0.2595729517761989},
-     "damage": {"point":27.5,"lo":12.838066045539218,"hi":42.16193395446078,"halfWidth":14.661933954460782},
-     "hpRetained": {"point":0.21333333333333332,"lo":0.0055447368968697675,"hi":0.4211219297697969,"halfWidth":0.20778859643646355}
+     "winRate": {"point":0.5,"lo":0.23659308901147935,"hi":0.7634069109885206,"halfWidth":0.26340691098852065},
+     "damage": {"point":36.1,"lo":19.902241719766565,"hi":52.29775828023344,"halfWidth":16.197758280233437},
+     "hpRetained": {"point":0.22666666666666666,"lo":0.023120982811538793,"hi":0.4302123505217945,"halfWidth":0.20354568385512786}
     }
    }
   },
@@ -7236,198 +7224,182 @@
    "seed": 7,
    "front": [
     {
-     "key": "wizard|351042",
-     "genome": {"classSlug":"wizard","abilityAssignment":[3,5,1,0,4,2],"weaponName":"Longsword","armorName":null,"shield":false,"twoHanded":false},
-     "objectives": [0.6,32.7,0.165,-21.4,0.0,0.0],
-     "rank": 0,
-     "crowding": "inf",
-     "fitness": 62.51
-    },
-    {
      "key": "cleric|423105",
      "genome": {"classSlug":"cleric","abilityAssignment":[4,2,3,1,0,5],"weaponName":"Handaxe","armorName":null,"shield":false,"twoHanded":false},
-     "objectives": [0.5,37.4,0.15238095238095237,-26.8,0.0,0.0],
+     "objectives": [0.6,38.2,0.19523809523809527,-22.5,0.0,0.0],
      "rank": 0,
      "crowding": "inf",
-     "fitness": 52.677619047619054
+     "fitness": 62.87396825396825
     },
     {
-     "key": "cleric|423105",
-     "genome": {"classSlug":"cleric","abilityAssignment":[4,2,3,1,0,5],"weaponName":"Longbow","armorName":null,"shield":false,"twoHanded":true},
-     "objectives": [0.5,37.4,0.15238095238095237,-26.8,0.0,0.0],
+     "key": "cleric|120435",
+     "genome": {"classSlug":"cleric","abilityAssignment":[1,2,0,4,3,5],"weaponName":"Longbow","armorName":null,"shield":false,"twoHanded":true},
+     "objectives": [0.5,37.1,0.2148148148148148,-28.1,0.0,0.0],
      "rank": 0,
      "crowding": "inf",
-     "fitness": 52.677619047619054
+     "fitness": 53.6162962962963
     },
     {
-     "key": "wizard|351042",
+     "key": "wizard|120435",
      "genome": {
       "classSlug": "wizard",
-      "abilityAssignment": [3,5,1,0,4,2],
+      "abilityAssignment": [1,2,0,4,3,5],
       "weaponName": "Longsword",
       "armorName": null,
       "shield": false,
       "twoHanded": true,
       "fightingStyle": "defense"
      },
-     "objectives": [0.6,32.7,0.165,-21.4,0.0,0.0],
+     "objectives": [0.7,36.5,0.2434782608695652,-16.7,0.0,0.0],
      "rank": 0,
      "crowding": "inf",
-     "fitness": 62.51
-    },
-    {
-     "key": "wizard|423105",
-     "genome": {"classSlug":"wizard","abilityAssignment":[4,2,3,1,0,5],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
-     "objectives": [0.5,34.3,0.15882352941176472,-25.9,0.0,0.0],
-     "rank": 0,
-     "crowding": 1.9823639612408581,
-     "fitness": 52.976470588235294
-    },
-    {
-     "key": "wizard|423105",
-     "genome": {
-      "classSlug": "wizard",
-      "abilityAssignment": [4,2,3,1,0,5],
-      "weaponName": "Shortsword",
-      "armorName": null,
-      "shield": false,
-      "twoHanded": false,
-      "fightingStyle": "defense"
-     },
-     "objectives": [0.5,34.3,0.15882352941176472,-25.9,0.0,0.0],
-     "rank": 0,
-     "crowding": 1.0176360387591419,
-     "fitness": 52.976470588235294
+     "fitness": 73.22826086956522
     },
     {
      "key": "cleric|423105",
-     "genome": {"classSlug":"cleric","abilityAssignment":[4,2,3,1,0,5],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
-     "objectives": [0.5,37.4,0.15238095238095237,-26.8,0.0,0.0],
+     "genome": {"classSlug":"cleric","abilityAssignment":[4,2,3,1,0,5],"weaponName":"Longbow","armorName":null,"shield":false,"twoHanded":true},
+     "objectives": [0.6,38.2,0.19523809523809527,-22.5,0.0,0.0],
      "rank": 0,
-     "crowding": 0.0,
-     "fitness": 52.677619047619054
+     "crowding": "inf",
+     "fitness": 62.87396825396825
     },
     {
-     "key": "wizard|351042",
-     "genome": {"classSlug":"wizard","abilityAssignment":[3,5,1,0,4,2],"weaponName":"Longsword","armorName":null,"shield":false,"twoHanded":false},
-     "objectives": [0.6,32.7,0.165,-21.4,0.0,0.0],
+     "key": "cleric|513420",
+     "genome": {"classSlug":"cleric","abilityAssignment":[5,1,3,4,2,0],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
+     "objectives": [0.6,37.2,0.21428571428571427,-24.1,0.0,0.0],
      "rank": 0,
-     "crowding": 0.0,
-     "fitness": 62.51
+     "crowding": "inf",
+     "fitness": 63.00142857142857
+    },
+    {
+     "key": "cleric|120435",
+     "genome": {"classSlug":"cleric","abilityAssignment":[1,2,0,4,3,5],"weaponName":"Shortsword","armorName":null,"shield":true,"twoHanded":false},
+     "objectives": [0.5,37.1,0.2148148148148148,-28.1,0.0,0.0],
+     "rank": 0,
+     "crowding": 1.503882887391838,
+     "fitness": 53.6162962962963
+    },
+    {
+     "key": "cleric|513420",
+     "genome": {"classSlug":"cleric","abilityAssignment":[5,1,3,4,2,0],"weaponName":"Handaxe","armorName":null,"shield":false,"twoHanded":false},
+     "objectives": [0.6,37.2,0.21428571428571427,-24.1,0.0,0.0],
+     "rank": 0,
+     "crowding": 0.8045505078019464,
+     "fitness": 63.00142857142857
     },
     {
      "key": "cleric|423105",
-     "genome": {"classSlug":"cleric","abilityAssignment":[4,2,3,1,0,5],"weaponName":"Longsword","armorName":null,"shield":false,"twoHanded":true},
-     "objectives": [0.5,37.4,0.15238095238095237,-26.8,0.0,0.0],
+     "genome": {"classSlug":"cleric","abilityAssignment":[4,2,3,1,0,5],"weaponName":"Longbow","armorName":null,"shield":false,"twoHanded":true},
+     "objectives": [0.6,38.2,0.19523809523809527,-22.5,0.0,0.0],
      "rank": 0,
      "crowding": 0.0,
-     "fitness": 52.677619047619054
+     "fitness": 62.87396825396825
     },
     {
-     "key": "wizard|351042",
-     "genome": {"classSlug":"wizard","abilityAssignment":[3,5,1,0,4,2],"weaponName":"Longsword","armorName":null,"shield":false,"twoHanded":false},
-     "objectives": [0.6,32.7,0.165,-21.4,0.0,0.0],
+     "key": "cleric|513420",
+     "genome": {"classSlug":"cleric","abilityAssignment":[5,1,3,4,2,0],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
+     "objectives": [0.6,37.2,0.21428571428571427,-24.1,0.0,0.0],
      "rank": 0,
      "crowding": 0.0,
-     "fitness": 62.51
+     "fitness": 63.00142857142857
+    },
+    {
+     "key": "cleric|513420",
+     "genome": {"classSlug":"cleric","abilityAssignment":[5,1,3,4,2,0],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
+     "objectives": [0.6,37.2,0.21428571428571427,-24.1,0.0,0.0],
+     "rank": 0,
+     "crowding": 0.0,
+     "fitness": 63.00142857142857
     }
    ],
    "population": [
     {
-     "key": "wizard|351042",
-     "genome": {"classSlug":"wizard","abilityAssignment":[3,5,1,0,4,2],"weaponName":"Longsword","armorName":null,"shield":false,"twoHanded":false},
-     "objectives": [0.6,32.7,0.165,-21.4,0.0,0.0],
-     "rank": 0,
-     "crowding": "inf",
-     "fitness": 62.51
-    },
-    {
      "key": "cleric|423105",
      "genome": {"classSlug":"cleric","abilityAssignment":[4,2,3,1,0,5],"weaponName":"Handaxe","armorName":null,"shield":false,"twoHanded":false},
-     "objectives": [0.5,37.4,0.15238095238095237,-26.8,0.0,0.0],
+     "objectives": [0.6,38.2,0.19523809523809527,-22.5,0.0,0.0],
      "rank": 0,
      "crowding": "inf",
-     "fitness": 52.677619047619054
+     "fitness": 62.87396825396825
     },
     {
-     "key": "cleric|423105",
-     "genome": {"classSlug":"cleric","abilityAssignment":[4,2,3,1,0,5],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
-     "objectives": [0.5,37.4,0.15238095238095237,-26.8,0.0,0.0],
-     "rank": 0,
-     "crowding": 0.0,
-     "fitness": 52.677619047619054
-    },
-    {
-     "key": "wizard|351042",
-     "genome": {"classSlug":"wizard","abilityAssignment":[3,5,1,0,4,2],"weaponName":"Longsword","armorName":null,"shield":false,"twoHanded":false},
-     "objectives": [0.6,32.7,0.165,-21.4,0.0,0.0],
-     "rank": 0,
-     "crowding": 0.0,
-     "fitness": 62.51
-    },
-    {
-     "key": "wizard|423105",
-     "genome": {
-      "classSlug": "wizard",
-      "abilityAssignment": [4,2,3,1,0,5],
-      "weaponName": "Shortsword",
-      "armorName": null,
-      "shield": false,
-      "twoHanded": false,
-      "fightingStyle": "defense"
-     },
-     "objectives": [0.5,34.3,0.15882352941176472,-25.9,0.0,0.0],
-     "rank": 0,
-     "crowding": 1.0176360387591419,
-     "fitness": 52.976470588235294
-    },
-    {
-     "key": "wizard|423105",
-     "genome": {"classSlug":"wizard","abilityAssignment":[4,2,3,1,0,5],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
-     "objectives": [0.5,34.3,0.15882352941176472,-25.9,0.0,0.0],
-     "rank": 0,
-     "crowding": 1.9823639612408581,
-     "fitness": 52.976470588235294
-    },
-    {
-     "key": "cleric|423105",
-     "genome": {"classSlug":"cleric","abilityAssignment":[4,2,3,1,0,5],"weaponName":"Longsword","armorName":null,"shield":false,"twoHanded":true},
-     "objectives": [0.5,37.4,0.15238095238095237,-26.8,0.0,0.0],
-     "rank": 0,
-     "crowding": 0.0,
-     "fitness": 52.677619047619054
-    },
-    {
-     "key": "wizard|351042",
-     "genome": {"classSlug":"wizard","abilityAssignment":[3,5,1,0,4,2],"weaponName":"Longsword","armorName":null,"shield":false,"twoHanded":false},
-     "objectives": [0.6,32.7,0.165,-21.4,0.0,0.0],
-     "rank": 0,
-     "crowding": 0.0,
-     "fitness": 62.51
-    },
-    {
-     "key": "cleric|423105",
-     "genome": {"classSlug":"cleric","abilityAssignment":[4,2,3,1,0,5],"weaponName":"Longbow","armorName":null,"shield":false,"twoHanded":true},
-     "objectives": [0.5,37.4,0.15238095238095237,-26.8,0.0,0.0],
+     "key": "cleric|120435",
+     "genome": {"classSlug":"cleric","abilityAssignment":[1,2,0,4,3,5],"weaponName":"Longbow","armorName":null,"shield":false,"twoHanded":true},
+     "objectives": [0.5,37.1,0.2148148148148148,-28.1,0.0,0.0],
      "rank": 0,
      "crowding": "inf",
-     "fitness": 52.677619047619054
+     "fitness": 53.6162962962963
     },
     {
-     "key": "wizard|351042",
+     "key": "wizard|120435",
      "genome": {
       "classSlug": "wizard",
-      "abilityAssignment": [3,5,1,0,4,2],
+      "abilityAssignment": [1,2,0,4,3,5],
       "weaponName": "Longsword",
       "armorName": null,
       "shield": false,
       "twoHanded": true,
       "fightingStyle": "defense"
      },
-     "objectives": [0.6,32.7,0.165,-21.4,0.0,0.0],
+     "objectives": [0.7,36.5,0.2434782608695652,-16.7,0.0,0.0],
      "rank": 0,
      "crowding": "inf",
-     "fitness": 62.51
+     "fitness": 73.22826086956522
+    },
+    {
+     "key": "cleric|423105",
+     "genome": {"classSlug":"cleric","abilityAssignment":[4,2,3,1,0,5],"weaponName":"Longbow","armorName":null,"shield":false,"twoHanded":true},
+     "objectives": [0.6,38.2,0.19523809523809527,-22.5,0.0,0.0],
+     "rank": 0,
+     "crowding": 0.0,
+     "fitness": 62.87396825396825
+    },
+    {
+     "key": "cleric|513420",
+     "genome": {"classSlug":"cleric","abilityAssignment":[5,1,3,4,2,0],"weaponName":"Handaxe","armorName":null,"shield":false,"twoHanded":false},
+     "objectives": [0.6,37.2,0.21428571428571427,-24.1,0.0,0.0],
+     "rank": 0,
+     "crowding": 0.8045505078019464,
+     "fitness": 63.00142857142857
+    },
+    {
+     "key": "cleric|120435",
+     "genome": {"classSlug":"cleric","abilityAssignment":[1,2,0,4,3,5],"weaponName":"Shortsword","armorName":null,"shield":true,"twoHanded":false},
+     "objectives": [0.5,37.1,0.2148148148148148,-28.1,0.0,0.0],
+     "rank": 0,
+     "crowding": 1.503882887391838,
+     "fitness": 53.6162962962963
+    },
+    {
+     "key": "cleric|513420",
+     "genome": {"classSlug":"cleric","abilityAssignment":[5,1,3,4,2,0],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
+     "objectives": [0.6,37.2,0.21428571428571427,-24.1,0.0,0.0],
+     "rank": 0,
+     "crowding": 0.0,
+     "fitness": 63.00142857142857
+    },
+    {
+     "key": "cleric|513420",
+     "genome": {"classSlug":"cleric","abilityAssignment":[5,1,3,4,2,0],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
+     "objectives": [0.6,37.2,0.21428571428571427,-24.1,0.0,0.0],
+     "rank": 0,
+     "crowding": 0.0,
+     "fitness": 63.00142857142857
+    },
+    {
+     "key": "cleric|423105",
+     "genome": {"classSlug":"cleric","abilityAssignment":[4,2,3,1,0,5],"weaponName":"Longbow","armorName":null,"shield":false,"twoHanded":true},
+     "objectives": [0.6,38.2,0.19523809523809527,-22.5,0.0,0.0],
+     "rank": 0,
+     "crowding": "inf",
+     "fitness": 62.87396825396825
+    },
+    {
+     "key": "cleric|513420",
+     "genome": {"classSlug":"cleric","abilityAssignment":[5,1,3,4,2,0],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
+     "objectives": [0.6,37.2,0.21428571428571427,-24.1,0.0,0.0],
+     "rank": 0,
+     "crowding": "inf",
+     "fitness": 63.00142857142857
     }
    ],
    "report": {
@@ -7435,151 +7407,159 @@
     "runKey": "cb4b6e73",
     "config": {"level":3,"seed":7,"populationSize":10,"generations":3,"evalRuns":2},
     "objectiveNames": ["reliability","offense","survival","efficiency","control","support"],
-    "objectiveBounds": {"reliability":[0.5,0.6],"offense":[32.7,37.4],"survival":[0.15238095238095237,0.165],"efficiency":[-26.8,-21.4],"control":[0.0,0.0],"support":[0.0,0.0]},
+    "objectiveBounds": {
+     "reliability": [0.5,0.7],
+     "offense": [36.5,38.2],
+     "survival": [0.19523809523809527,0.2434782608695652],
+     "efficiency": [-28.1,-16.7],
+     "control": [0.0,0.0],
+     "support": [0.0,0.0]
+    },
     "weights": {"reliability":1.0,"offense":1.0,"survival":1.0,"efficiency":1.0,"control":1.0,"support":1.0},
     "paretoFront": [
      {
-      "key": "wizard|351042",
-      "rank": 0,
-      "genome": {"classSlug":"wizard","abilityAssignment":[3,5,1,0,4,2],"weaponName":"Longsword","armorName":null,"shield":false,"twoHanded":false},
-      "description": "L3 wizard — Longsword, unarmored — INT 17, CON 15",
-      "metrics": {"winRate":0.6,"avgDamageDealt":32.7,"avgHpFracRetained":0.165,"avgRounds":2.4,"runs":10},
-      "objectives": {"reliability":0.6,"offense":32.7,"survival":0.165,"efficiency":-21.4,"control":0.0,"support":0.0},
-      "weightedScore": 0.6666666666666666
-     },
-     {
-      "key": "wizard|351042",
+      "key": "wizard|120435",
       "rank": 0,
       "genome": {
        "classSlug": "wizard",
-       "abilityAssignment": [3,5,1,0,4,2],
+       "abilityAssignment": [1,2,0,4,3,5],
        "weaponName": "Longsword",
        "armorName": null,
        "shield": false,
        "twoHanded": true,
        "fightingStyle": "defense"
       },
-      "description": "L3 wizard — Longsword (2H), unarmored, defense — INT 17, CON 15",
-      "metrics": {"winRate":0.6,"avgDamageDealt":32.7,"avgHpFracRetained":0.165,"avgRounds":2.4,"runs":10},
-      "objectives": {"reliability":0.6,"offense":32.7,"survival":0.165,"efficiency":-21.4,"control":0.0,"support":0.0},
+      "description": "L3 wizard — Longsword (2H), unarmored, defense — CON 17, STR 15",
+      "metrics": {"winRate":0.7,"avgDamageDealt":36.5,"avgHpFracRetained":0.2434782608695652,"avgRounds":2.5,"runs":10},
+      "objectives": {"reliability":0.7,"offense":36.5,"survival":0.2434782608695652,"efficiency":-16.7,"control":0.0,"support":0.0},
       "weightedScore": 0.6666666666666666
-     },
-     {
-      "key": "wizard|351042",
-      "rank": 0,
-      "genome": {"classSlug":"wizard","abilityAssignment":[3,5,1,0,4,2],"weaponName":"Longsword","armorName":null,"shield":false,"twoHanded":false},
-      "description": "L3 wizard — Longsword, unarmored — INT 17, CON 15",
-      "metrics": {"winRate":0.6,"avgDamageDealt":32.7,"avgHpFracRetained":0.165,"avgRounds":2.4,"runs":10},
-      "objectives": {"reliability":0.6,"offense":32.7,"survival":0.165,"efficiency":-21.4,"control":0.0,"support":0.0},
-      "weightedScore": 0.6666666666666666
-     },
-     {
-      "key": "wizard|351042",
-      "rank": 0,
-      "genome": {"classSlug":"wizard","abilityAssignment":[3,5,1,0,4,2],"weaponName":"Longsword","armorName":null,"shield":false,"twoHanded":false},
-      "description": "L3 wizard — Longsword, unarmored — INT 17, CON 15",
-      "metrics": {"winRate":0.6,"avgDamageDealt":32.7,"avgHpFracRetained":0.165,"avgRounds":2.4,"runs":10},
-      "objectives": {"reliability":0.6,"offense":32.7,"survival":0.165,"efficiency":-21.4,"control":0.0,"support":0.0},
-      "weightedScore": 0.6666666666666666
-     },
-     {
-      "key": "wizard|423105",
-      "rank": 0,
-      "genome": {"classSlug":"wizard","abilityAssignment":[4,2,3,1,0,5],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
-      "description": "L3 wizard — Shortsword, unarmored — WIS 17, INT 15",
-      "metrics": {"winRate":0.5,"avgDamageDealt":34.3,"avgHpFracRetained":0.15882352941176472,"avgRounds":2.0,"runs":10},
-      "objectives": {"reliability":0.5,"offense":34.3,"survival":0.15882352941176472,"efficiency":-25.9,"control":0.0,"support":0.0},
-      "weightedScore": 0.3362726731265237
-     },
-     {
-      "key": "wizard|423105",
-      "rank": 0,
-      "genome": {
-       "classSlug": "wizard",
-       "abilityAssignment": [4,2,3,1,0,5],
-       "weaponName": "Shortsword",
-       "armorName": null,
-       "shield": false,
-       "twoHanded": false,
-       "fightingStyle": "defense"
-      },
-      "description": "L3 wizard — Shortsword, unarmored, defense — WIS 17, INT 15",
-      "metrics": {"winRate":0.5,"avgDamageDealt":34.3,"avgHpFracRetained":0.15882352941176472,"avgRounds":2.0,"runs":10},
-      "objectives": {"reliability":0.5,"offense":34.3,"survival":0.15882352941176472,"efficiency":-25.9,"control":0.0,"support":0.0},
-      "weightedScore": 0.3362726731265237
      },
      {
       "key": "cleric|423105",
       "rank": 0,
       "genome": {"classSlug":"cleric","abilityAssignment":[4,2,3,1,0,5],"weaponName":"Handaxe","armorName":null,"shield":false,"twoHanded":false},
       "description": "L3 cleric — Handaxe, unarmored — WIS 17, INT 15",
-      "metrics": {"winRate":0.5,"avgDamageDealt":37.4,"avgHpFracRetained":0.15238095238095237,"avgRounds":3.7,"runs":10},
-      "objectives": {"reliability":0.5,"offense":37.4,"survival":0.15238095238095237,"efficiency":-26.8,"control":0.0,"support":0.0},
-      "weightedScore": 0.3333333333333333
+      "metrics": {"winRate":0.6,"avgDamageDealt":38.2,"avgHpFracRetained":0.19523809523809527,"avgRounds":3.8,"runs":10},
+      "objectives": {"reliability":0.6,"offense":38.2,"survival":0.19523809523809527,"efficiency":-22.5,"control":0.0,"support":0.0},
+      "weightedScore": 0.4985380116959064
      },
      {
       "key": "cleric|423105",
       "rank": 0,
       "genome": {"classSlug":"cleric","abilityAssignment":[4,2,3,1,0,5],"weaponName":"Longbow","armorName":null,"shield":false,"twoHanded":true},
       "description": "L3 cleric — Longbow (2H), unarmored — WIS 17, INT 15",
-      "metrics": {"winRate":0.5,"avgDamageDealt":37.4,"avgHpFracRetained":0.15238095238095237,"avgRounds":3.7,"runs":10},
-      "objectives": {"reliability":0.5,"offense":37.4,"survival":0.15238095238095237,"efficiency":-26.8,"control":0.0,"support":0.0},
-      "weightedScore": 0.3333333333333333
+      "metrics": {"winRate":0.6,"avgDamageDealt":38.2,"avgHpFracRetained":0.19523809523809527,"avgRounds":3.8,"runs":10},
+      "objectives": {"reliability":0.6,"offense":38.2,"survival":0.19523809523809527,"efficiency":-22.5,"control":0.0,"support":0.0},
+      "weightedScore": 0.4985380116959064
      },
      {
       "key": "cleric|423105",
       "rank": 0,
-      "genome": {"classSlug":"cleric","abilityAssignment":[4,2,3,1,0,5],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
-      "description": "L3 cleric — Shortsword, unarmored — WIS 17, INT 15",
-      "metrics": {"winRate":0.5,"avgDamageDealt":37.4,"avgHpFracRetained":0.15238095238095237,"avgRounds":3.7,"runs":10},
-      "objectives": {"reliability":0.5,"offense":37.4,"survival":0.15238095238095237,"efficiency":-26.8,"control":0.0,"support":0.0},
-      "weightedScore": 0.3333333333333333
+      "genome": {"classSlug":"cleric","abilityAssignment":[4,2,3,1,0,5],"weaponName":"Longbow","armorName":null,"shield":false,"twoHanded":true},
+      "description": "L3 cleric — Longbow (2H), unarmored — WIS 17, INT 15",
+      "metrics": {"winRate":0.6,"avgDamageDealt":38.2,"avgHpFracRetained":0.19523809523809527,"avgRounds":3.8,"runs":10},
+      "objectives": {"reliability":0.6,"offense":38.2,"survival":0.19523809523809527,"efficiency":-22.5,"control":0.0,"support":0.0},
+      "weightedScore": 0.4985380116959064
      },
      {
-      "key": "cleric|423105",
+      "key": "cleric|513420",
       "rank": 0,
-      "genome": {"classSlug":"cleric","abilityAssignment":[4,2,3,1,0,5],"weaponName":"Longsword","armorName":null,"shield":false,"twoHanded":true},
-      "description": "L3 cleric — Longsword (2H), unarmored — WIS 17, INT 15",
-      "metrics": {"winRate":0.5,"avgDamageDealt":37.4,"avgHpFracRetained":0.15238095238095237,"avgRounds":3.7,"runs":10},
-      "objectives": {"reliability":0.5,"offense":37.4,"survival":0.15238095238095237,"efficiency":-26.8,"control":0.0,"support":0.0},
-      "weightedScore": 0.3333333333333333
+      "genome": {"classSlug":"cleric","abilityAssignment":[5,1,3,4,2,0],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
+      "description": "L3 cleric — Shortsword, unarmored — CHA 17, DEX 15",
+      "metrics": {"winRate":0.6,"avgDamageDealt":37.2,"avgHpFracRetained":0.21428571428571427,"avgRounds":5.7,"runs":10},
+      "objectives": {"reliability":0.6,"offense":37.2,"survival":0.21428571428571427,"efficiency":-24.1,"control":0.0,"support":0.0},
+      "weightedScore": 0.44291528071208913
+     },
+     {
+      "key": "cleric|513420",
+      "rank": 0,
+      "genome": {"classSlug":"cleric","abilityAssignment":[5,1,3,4,2,0],"weaponName":"Handaxe","armorName":null,"shield":false,"twoHanded":false},
+      "description": "L3 cleric — Handaxe, unarmored — CHA 17, DEX 15",
+      "metrics": {"winRate":0.6,"avgDamageDealt":37.2,"avgHpFracRetained":0.21428571428571427,"avgRounds":5.7,"runs":10},
+      "objectives": {"reliability":0.6,"offense":37.2,"survival":0.21428571428571427,"efficiency":-24.1,"control":0.0,"support":0.0},
+      "weightedScore": 0.44291528071208913
+     },
+     {
+      "key": "cleric|513420",
+      "rank": 0,
+      "genome": {"classSlug":"cleric","abilityAssignment":[5,1,3,4,2,0],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
+      "description": "L3 cleric — Shortsword, unarmored — CHA 17, DEX 15",
+      "metrics": {"winRate":0.6,"avgDamageDealt":37.2,"avgHpFracRetained":0.21428571428571427,"avgRounds":5.7,"runs":10},
+      "objectives": {"reliability":0.6,"offense":37.2,"survival":0.21428571428571427,"efficiency":-24.1,"control":0.0,"support":0.0},
+      "weightedScore": 0.44291528071208913
+     },
+     {
+      "key": "cleric|513420",
+      "rank": 0,
+      "genome": {"classSlug":"cleric","abilityAssignment":[5,1,3,4,2,0],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
+      "description": "L3 cleric — Shortsword, unarmored — CHA 17, DEX 15",
+      "metrics": {"winRate":0.6,"avgDamageDealt":37.2,"avgHpFracRetained":0.21428571428571427,"avgRounds":5.7,"runs":10},
+      "objectives": {"reliability":0.6,"offense":37.2,"survival":0.21428571428571427,"efficiency":-24.1,"control":0.0,"support":0.0},
+      "weightedScore": 0.44291528071208913
+     },
+     {
+      "key": "cleric|120435",
+      "rank": 0,
+      "genome": {"classSlug":"cleric","abilityAssignment":[1,2,0,4,3,5],"weaponName":"Longbow","armorName":null,"shield":false,"twoHanded":true},
+      "description": "L3 cleric — Longbow (2H), unarmored — CON 17, STR 15",
+      "metrics": {"winRate":0.5,"avgDamageDealt":37.1,"avgHpFracRetained":0.2148148148148148,"avgRounds":6.8,"runs":10},
+      "objectives": {"reliability":0.5,"offense":37.1,"survival":0.2148148148148148,"efficiency":-28.1,"control":0.0,"support":0.0},
+      "weightedScore": 0.293126501912162
+     },
+     {
+      "key": "cleric|120435",
+      "rank": 0,
+      "genome": {"classSlug":"cleric","abilityAssignment":[1,2,0,4,3,5],"weaponName":"Shortsword","armorName":null,"shield":true,"twoHanded":false},
+      "description": "L3 cleric — Shortsword, shield, unarmored — CON 17, STR 15",
+      "metrics": {"winRate":0.5,"avgDamageDealt":37.1,"avgHpFracRetained":0.2148148148148148,"avgRounds":6.8,"runs":10},
+      "objectives": {"reliability":0.5,"offense":37.1,"survival":0.2148148148148148,"efficiency":-28.1,"control":0.0,"support":0.0},
+      "weightedScore": 0.293126501912162
      }
     ],
     "leaderboard": [
      {
-      "key": "wizard|351042",
-      "rank": 0,
-      "genome": {"classSlug":"wizard","abilityAssignment":[3,5,1,0,4,2],"weaponName":"Longsword","armorName":null,"shield":false,"twoHanded":false},
-      "description": "L3 wizard — Longsword, unarmored — INT 17, CON 15",
-      "metrics": {"winRate":0.6,"avgDamageDealt":32.7,"avgHpFracRetained":0.165,"avgRounds":2.4,"runs":10},
-      "objectives": {"reliability":0.6,"offense":32.7,"survival":0.165,"efficiency":-21.4,"control":0.0,"support":0.0},
-      "weightedScore": 0.6666666666666666
-     },
-     {
-      "key": "wizard|423105",
+      "key": "wizard|120435",
       "rank": 0,
       "genome": {
        "classSlug": "wizard",
-       "abilityAssignment": [4,2,3,1,0,5],
-       "weaponName": "Shortsword",
+       "abilityAssignment": [1,2,0,4,3,5],
+       "weaponName": "Longsword",
        "armorName": null,
        "shield": false,
-       "twoHanded": false,
+       "twoHanded": true,
        "fightingStyle": "defense"
       },
-      "description": "L3 wizard — Shortsword, unarmored, defense — WIS 17, INT 15",
-      "metrics": {"winRate":0.5,"avgDamageDealt":34.3,"avgHpFracRetained":0.15882352941176472,"avgRounds":2.0,"runs":10},
-      "objectives": {"reliability":0.5,"offense":34.3,"survival":0.15882352941176472,"efficiency":-25.9,"control":0.0,"support":0.0},
-      "weightedScore": 0.3362726731265237
+      "description": "L3 wizard — Longsword (2H), unarmored, defense — CON 17, STR 15",
+      "metrics": {"winRate":0.7,"avgDamageDealt":36.5,"avgHpFracRetained":0.2434782608695652,"avgRounds":2.5,"runs":10},
+      "objectives": {"reliability":0.7,"offense":36.5,"survival":0.2434782608695652,"efficiency":-16.7,"control":0.0,"support":0.0},
+      "weightedScore": 0.6666666666666666
      },
      {
       "key": "cleric|423105",
       "rank": 0,
       "genome": {"classSlug":"cleric","abilityAssignment":[4,2,3,1,0,5],"weaponName":"Handaxe","armorName":null,"shield":false,"twoHanded":false},
       "description": "L3 cleric — Handaxe, unarmored — WIS 17, INT 15",
-      "metrics": {"winRate":0.5,"avgDamageDealt":37.4,"avgHpFracRetained":0.15238095238095237,"avgRounds":3.7,"runs":10},
-      "objectives": {"reliability":0.5,"offense":37.4,"survival":0.15238095238095237,"efficiency":-26.8,"control":0.0,"support":0.0},
-      "weightedScore": 0.3333333333333333
+      "metrics": {"winRate":0.6,"avgDamageDealt":38.2,"avgHpFracRetained":0.19523809523809527,"avgRounds":3.8,"runs":10},
+      "objectives": {"reliability":0.6,"offense":38.2,"survival":0.19523809523809527,"efficiency":-22.5,"control":0.0,"support":0.0},
+      "weightedScore": 0.4985380116959064
+     },
+     {
+      "key": "cleric|513420",
+      "rank": 0,
+      "genome": {"classSlug":"cleric","abilityAssignment":[5,1,3,4,2,0],"weaponName":"Handaxe","armorName":null,"shield":false,"twoHanded":false},
+      "description": "L3 cleric — Handaxe, unarmored — CHA 17, DEX 15",
+      "metrics": {"winRate":0.6,"avgDamageDealt":37.2,"avgHpFracRetained":0.21428571428571427,"avgRounds":5.7,"runs":10},
+      "objectives": {"reliability":0.6,"offense":37.2,"survival":0.21428571428571427,"efficiency":-24.1,"control":0.0,"support":0.0},
+      "weightedScore": 0.44291528071208913
+     },
+     {
+      "key": "cleric|120435",
+      "rank": 0,
+      "genome": {"classSlug":"cleric","abilityAssignment":[1,2,0,4,3,5],"weaponName":"Longbow","armorName":null,"shield":false,"twoHanded":true},
+      "description": "L3 cleric — Longbow (2H), unarmored — CON 17, STR 15",
+      "metrics": {"winRate":0.5,"avgDamageDealt":37.1,"avgHpFracRetained":0.2148148148148148,"avgRounds":6.8,"runs":10},
+      "objectives": {"reliability":0.5,"offense":37.1,"survival":0.2148148148148148,"efficiency":-28.1,"control":0.0,"support":0.0},
+      "weightedScore": 0.293126501912162
      }
     ]
    },
@@ -7589,151 +7569,159 @@
      "runKey": "cb4b6e73",
      "config": {"level":3,"seed":7,"populationSize":10,"generations":3,"evalRuns":2},
      "objectiveNames": ["reliability","offense","survival","efficiency","control","support"],
-     "objectiveBounds": {"reliability":[0.5,0.6],"offense":[32.7,37.4],"survival":[0.15238095238095237,0.165],"efficiency":[-26.8,-21.4],"control":[0.0,0.0],"support":[0.0,0.0]},
+     "objectiveBounds": {
+      "reliability": [0.5,0.7],
+      "offense": [36.5,38.2],
+      "survival": [0.19523809523809527,0.2434782608695652],
+      "efficiency": [-28.1,-16.7],
+      "control": [0.0,0.0],
+      "support": [0.0,0.0]
+     },
      "weights": {"reliability":2.0,"offense":1.0,"survival":3.0,"efficiency":1.0},
      "paretoFront": [
       {
-       "key": "wizard|351042",
-       "rank": 0,
-       "genome": {"classSlug":"wizard","abilityAssignment":[3,5,1,0,4,2],"weaponName":"Longsword","armorName":null,"shield":false,"twoHanded":false},
-       "description": "L3 wizard — Longsword, unarmored — INT 17, CON 15",
-       "metrics": {"winRate":0.6,"avgDamageDealt":32.7,"avgHpFracRetained":0.165,"avgRounds":2.4,"runs":10},
-       "objectives": {"reliability":0.6,"offense":32.7,"survival":0.165,"efficiency":-21.4,"control":0.0,"support":0.0},
-       "weightedScore": 0.8571428571428571
-      },
-      {
-       "key": "wizard|351042",
+       "key": "wizard|120435",
        "rank": 0,
        "genome": {
         "classSlug": "wizard",
-        "abilityAssignment": [3,5,1,0,4,2],
+        "abilityAssignment": [1,2,0,4,3,5],
         "weaponName": "Longsword",
         "armorName": null,
         "shield": false,
         "twoHanded": true,
         "fightingStyle": "defense"
        },
-       "description": "L3 wizard — Longsword (2H), unarmored, defense — INT 17, CON 15",
-       "metrics": {"winRate":0.6,"avgDamageDealt":32.7,"avgHpFracRetained":0.165,"avgRounds":2.4,"runs":10},
-       "objectives": {"reliability":0.6,"offense":32.7,"survival":0.165,"efficiency":-21.4,"control":0.0,"support":0.0},
+       "description": "L3 wizard — Longsword (2H), unarmored, defense — CON 17, STR 15",
+       "metrics": {"winRate":0.7,"avgDamageDealt":36.5,"avgHpFracRetained":0.2434782608695652,"avgRounds":2.5,"runs":10},
+       "objectives": {"reliability":0.7,"offense":36.5,"survival":0.2434782608695652,"efficiency":-16.7,"control":0.0,"support":0.0},
        "weightedScore": 0.8571428571428571
       },
       {
-       "key": "wizard|351042",
+       "key": "cleric|513420",
        "rank": 0,
-       "genome": {"classSlug":"wizard","abilityAssignment":[3,5,1,0,4,2],"weaponName":"Longsword","armorName":null,"shield":false,"twoHanded":false},
-       "description": "L3 wizard — Longsword, unarmored — INT 17, CON 15",
-       "metrics": {"winRate":0.6,"avgDamageDealt":32.7,"avgHpFracRetained":0.165,"avgRounds":2.4,"runs":10},
-       "objectives": {"reliability":0.6,"offense":32.7,"survival":0.165,"efficiency":-21.4,"control":0.0,"support":0.0},
-       "weightedScore": 0.8571428571428571
+       "genome": {"classSlug":"cleric","abilityAssignment":[5,1,3,4,2,0],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
+       "description": "L3 cleric — Shortsword, unarmored — CHA 17, DEX 15",
+       "metrics": {"winRate":0.6,"avgDamageDealt":37.2,"avgHpFracRetained":0.21428571428571427,"avgRounds":5.7,"runs":10},
+       "objectives": {"reliability":0.6,"offense":37.2,"survival":0.21428571428571427,"efficiency":-24.1,"control":0.0,"support":0.0},
+       "weightedScore": 0.4210273221554263
       },
       {
-       "key": "wizard|351042",
+       "key": "cleric|513420",
        "rank": 0,
-       "genome": {"classSlug":"wizard","abilityAssignment":[3,5,1,0,4,2],"weaponName":"Longsword","armorName":null,"shield":false,"twoHanded":false},
-       "description": "L3 wizard — Longsword, unarmored — INT 17, CON 15",
-       "metrics": {"winRate":0.6,"avgDamageDealt":32.7,"avgHpFracRetained":0.165,"avgRounds":2.4,"runs":10},
-       "objectives": {"reliability":0.6,"offense":32.7,"survival":0.165,"efficiency":-21.4,"control":0.0,"support":0.0},
-       "weightedScore": 0.8571428571428571
+       "genome": {"classSlug":"cleric","abilityAssignment":[5,1,3,4,2,0],"weaponName":"Handaxe","armorName":null,"shield":false,"twoHanded":false},
+       "description": "L3 cleric — Handaxe, unarmored — CHA 17, DEX 15",
+       "metrics": {"winRate":0.6,"avgDamageDealt":37.2,"avgHpFracRetained":0.21428571428571427,"avgRounds":5.7,"runs":10},
+       "objectives": {"reliability":0.6,"offense":37.2,"survival":0.21428571428571427,"efficiency":-24.1,"control":0.0,"support":0.0},
+       "weightedScore": 0.4210273221554263
       },
       {
-       "key": "wizard|423105",
+       "key": "cleric|513420",
        "rank": 0,
-       "genome": {"classSlug":"wizard","abilityAssignment":[4,2,3,1,0,5],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
-       "description": "L3 wizard — Shortsword, unarmored — WIS 17, INT 15",
-       "metrics": {"winRate":0.5,"avgDamageDealt":34.3,"avgHpFracRetained":0.15882352941176472,"avgRounds":2.0,"runs":10},
-       "objectives": {"reliability":0.5,"offense":34.3,"survival":0.15882352941176472,"efficiency":-25.9,"control":0.0,"support":0.0},
-       "weightedScore": 0.2912462455877581
+       "genome": {"classSlug":"cleric","abilityAssignment":[5,1,3,4,2,0],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
+       "description": "L3 cleric — Shortsword, unarmored — CHA 17, DEX 15",
+       "metrics": {"winRate":0.6,"avgDamageDealt":37.2,"avgHpFracRetained":0.21428571428571427,"avgRounds":5.7,"runs":10},
+       "objectives": {"reliability":0.6,"offense":37.2,"survival":0.21428571428571427,"efficiency":-24.1,"control":0.0,"support":0.0},
+       "weightedScore": 0.4210273221554263
       },
       {
-       "key": "wizard|423105",
+       "key": "cleric|513420",
        "rank": 0,
-       "genome": {
-        "classSlug": "wizard",
-        "abilityAssignment": [4,2,3,1,0,5],
-        "weaponName": "Shortsword",
-        "armorName": null,
-        "shield": false,
-        "twoHanded": false,
-        "fightingStyle": "defense"
-       },
-       "description": "L3 wizard — Shortsword, unarmored, defense — WIS 17, INT 15",
-       "metrics": {"winRate":0.5,"avgDamageDealt":34.3,"avgHpFracRetained":0.15882352941176472,"avgRounds":2.0,"runs":10},
-       "objectives": {"reliability":0.5,"offense":34.3,"survival":0.15882352941176472,"efficiency":-25.9,"control":0.0,"support":0.0},
-       "weightedScore": 0.2912462455877581
+       "genome": {"classSlug":"cleric","abilityAssignment":[5,1,3,4,2,0],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
+       "description": "L3 cleric — Shortsword, unarmored — CHA 17, DEX 15",
+       "metrics": {"winRate":0.6,"avgDamageDealt":37.2,"avgHpFracRetained":0.21428571428571427,"avgRounds":5.7,"runs":10},
+       "objectives": {"reliability":0.6,"offense":37.2,"survival":0.21428571428571427,"efficiency":-24.1,"control":0.0,"support":0.0},
+       "weightedScore": 0.4210273221554263
       },
       {
        "key": "cleric|423105",
        "rank": 0,
        "genome": {"classSlug":"cleric","abilityAssignment":[4,2,3,1,0,5],"weaponName":"Handaxe","armorName":null,"shield":false,"twoHanded":false},
        "description": "L3 cleric — Handaxe, unarmored — WIS 17, INT 15",
-       "metrics": {"winRate":0.5,"avgDamageDealt":37.4,"avgHpFracRetained":0.15238095238095237,"avgRounds":3.7,"runs":10},
-       "objectives": {"reliability":0.5,"offense":37.4,"survival":0.15238095238095237,"efficiency":-26.8,"control":0.0,"support":0.0},
-       "weightedScore": 0.14285714285714285
+       "metrics": {"winRate":0.6,"avgDamageDealt":38.2,"avgHpFracRetained":0.19523809523809527,"avgRounds":3.8,"runs":10},
+       "objectives": {"reliability":0.6,"offense":38.2,"survival":0.19523809523809527,"efficiency":-22.5,"control":0.0,"support":0.0},
+       "weightedScore": 0.355889724310777
       },
       {
        "key": "cleric|423105",
        "rank": 0,
        "genome": {"classSlug":"cleric","abilityAssignment":[4,2,3,1,0,5],"weaponName":"Longbow","armorName":null,"shield":false,"twoHanded":true},
        "description": "L3 cleric — Longbow (2H), unarmored — WIS 17, INT 15",
-       "metrics": {"winRate":0.5,"avgDamageDealt":37.4,"avgHpFracRetained":0.15238095238095237,"avgRounds":3.7,"runs":10},
-       "objectives": {"reliability":0.5,"offense":37.4,"survival":0.15238095238095237,"efficiency":-26.8,"control":0.0,"support":0.0},
-       "weightedScore": 0.14285714285714285
+       "metrics": {"winRate":0.6,"avgDamageDealt":38.2,"avgHpFracRetained":0.19523809523809527,"avgRounds":3.8,"runs":10},
+       "objectives": {"reliability":0.6,"offense":38.2,"survival":0.19523809523809527,"efficiency":-22.5,"control":0.0,"support":0.0},
+       "weightedScore": 0.355889724310777
       },
       {
        "key": "cleric|423105",
        "rank": 0,
-       "genome": {"classSlug":"cleric","abilityAssignment":[4,2,3,1,0,5],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
-       "description": "L3 cleric — Shortsword, unarmored — WIS 17, INT 15",
-       "metrics": {"winRate":0.5,"avgDamageDealt":37.4,"avgHpFracRetained":0.15238095238095237,"avgRounds":3.7,"runs":10},
-       "objectives": {"reliability":0.5,"offense":37.4,"survival":0.15238095238095237,"efficiency":-26.8,"control":0.0,"support":0.0},
-       "weightedScore": 0.14285714285714285
+       "genome": {"classSlug":"cleric","abilityAssignment":[4,2,3,1,0,5],"weaponName":"Longbow","armorName":null,"shield":false,"twoHanded":true},
+       "description": "L3 cleric — Longbow (2H), unarmored — WIS 17, INT 15",
+       "metrics": {"winRate":0.6,"avgDamageDealt":38.2,"avgHpFracRetained":0.19523809523809527,"avgRounds":3.8,"runs":10},
+       "objectives": {"reliability":0.6,"offense":38.2,"survival":0.19523809523809527,"efficiency":-22.5,"control":0.0,"support":0.0},
+       "weightedScore": 0.355889724310777
       },
       {
-       "key": "cleric|423105",
+       "key": "cleric|120435",
        "rank": 0,
-       "genome": {"classSlug":"cleric","abilityAssignment":[4,2,3,1,0,5],"weaponName":"Longsword","armorName":null,"shield":false,"twoHanded":true},
-       "description": "L3 cleric — Longsword (2H), unarmored — WIS 17, INT 15",
-       "metrics": {"winRate":0.5,"avgDamageDealt":37.4,"avgHpFracRetained":0.15238095238095237,"avgRounds":3.7,"runs":10},
-       "objectives": {"reliability":0.5,"offense":37.4,"survival":0.15238095238095237,"efficiency":-26.8,"control":0.0,"support":0.0},
-       "weightedScore": 0.14285714285714285
+       "genome": {"classSlug":"cleric","abilityAssignment":[1,2,0,4,3,5],"weaponName":"Longbow","armorName":null,"shield":false,"twoHanded":true},
+       "description": "L3 cleric — Longbow (2H), unarmored — CON 17, STR 15",
+       "metrics": {"winRate":0.5,"avgDamageDealt":37.1,"avgHpFracRetained":0.2148148148148148,"avgRounds":6.8,"runs":10},
+       "objectives": {"reliability":0.5,"offense":37.1,"survival":0.2148148148148148,"efficiency":-28.1,"control":0.0,"support":0.0},
+       "weightedScore": 0.2243420973539628
+      },
+      {
+       "key": "cleric|120435",
+       "rank": 0,
+       "genome": {"classSlug":"cleric","abilityAssignment":[1,2,0,4,3,5],"weaponName":"Shortsword","armorName":null,"shield":true,"twoHanded":false},
+       "description": "L3 cleric — Shortsword, shield, unarmored — CON 17, STR 15",
+       "metrics": {"winRate":0.5,"avgDamageDealt":37.1,"avgHpFracRetained":0.2148148148148148,"avgRounds":6.8,"runs":10},
+       "objectives": {"reliability":0.5,"offense":37.1,"survival":0.2148148148148148,"efficiency":-28.1,"control":0.0,"support":0.0},
+       "weightedScore": 0.2243420973539628
       }
      ],
      "leaderboard": [
       {
-       "key": "wizard|351042",
-       "rank": 0,
-       "genome": {"classSlug":"wizard","abilityAssignment":[3,5,1,0,4,2],"weaponName":"Longsword","armorName":null,"shield":false,"twoHanded":false},
-       "description": "L3 wizard — Longsword, unarmored — INT 17, CON 15",
-       "metrics": {"winRate":0.6,"avgDamageDealt":32.7,"avgHpFracRetained":0.165,"avgRounds":2.4,"runs":10},
-       "objectives": {"reliability":0.6,"offense":32.7,"survival":0.165,"efficiency":-21.4,"control":0.0,"support":0.0},
-       "weightedScore": 0.8571428571428571
-      },
-      {
-       "key": "wizard|423105",
+       "key": "wizard|120435",
        "rank": 0,
        "genome": {
         "classSlug": "wizard",
-        "abilityAssignment": [4,2,3,1,0,5],
-        "weaponName": "Shortsword",
+        "abilityAssignment": [1,2,0,4,3,5],
+        "weaponName": "Longsword",
         "armorName": null,
         "shield": false,
-        "twoHanded": false,
+        "twoHanded": true,
         "fightingStyle": "defense"
        },
-       "description": "L3 wizard — Shortsword, unarmored, defense — WIS 17, INT 15",
-       "metrics": {"winRate":0.5,"avgDamageDealt":34.3,"avgHpFracRetained":0.15882352941176472,"avgRounds":2.0,"runs":10},
-       "objectives": {"reliability":0.5,"offense":34.3,"survival":0.15882352941176472,"efficiency":-25.9,"control":0.0,"support":0.0},
-       "weightedScore": 0.2912462455877581
+       "description": "L3 wizard — Longsword (2H), unarmored, defense — CON 17, STR 15",
+       "metrics": {"winRate":0.7,"avgDamageDealt":36.5,"avgHpFracRetained":0.2434782608695652,"avgRounds":2.5,"runs":10},
+       "objectives": {"reliability":0.7,"offense":36.5,"survival":0.2434782608695652,"efficiency":-16.7,"control":0.0,"support":0.0},
+       "weightedScore": 0.8571428571428571
+      },
+      {
+       "key": "cleric|513420",
+       "rank": 0,
+       "genome": {"classSlug":"cleric","abilityAssignment":[5,1,3,4,2,0],"weaponName":"Handaxe","armorName":null,"shield":false,"twoHanded":false},
+       "description": "L3 cleric — Handaxe, unarmored — CHA 17, DEX 15",
+       "metrics": {"winRate":0.6,"avgDamageDealt":37.2,"avgHpFracRetained":0.21428571428571427,"avgRounds":5.7,"runs":10},
+       "objectives": {"reliability":0.6,"offense":37.2,"survival":0.21428571428571427,"efficiency":-24.1,"control":0.0,"support":0.0},
+       "weightedScore": 0.4210273221554263
       },
       {
        "key": "cleric|423105",
        "rank": 0,
        "genome": {"classSlug":"cleric","abilityAssignment":[4,2,3,1,0,5],"weaponName":"Handaxe","armorName":null,"shield":false,"twoHanded":false},
        "description": "L3 cleric — Handaxe, unarmored — WIS 17, INT 15",
-       "metrics": {"winRate":0.5,"avgDamageDealt":37.4,"avgHpFracRetained":0.15238095238095237,"avgRounds":3.7,"runs":10},
-       "objectives": {"reliability":0.5,"offense":37.4,"survival":0.15238095238095237,"efficiency":-26.8,"control":0.0,"support":0.0},
-       "weightedScore": 0.14285714285714285
+       "metrics": {"winRate":0.6,"avgDamageDealt":38.2,"avgHpFracRetained":0.19523809523809527,"avgRounds":3.8,"runs":10},
+       "objectives": {"reliability":0.6,"offense":38.2,"survival":0.19523809523809527,"efficiency":-22.5,"control":0.0,"support":0.0},
+       "weightedScore": 0.355889724310777
+      },
+      {
+       "key": "cleric|120435",
+       "rank": 0,
+       "genome": {"classSlug":"cleric","abilityAssignment":[1,2,0,4,3,5],"weaponName":"Longbow","armorName":null,"shield":false,"twoHanded":true},
+       "description": "L3 cleric — Longbow (2H), unarmored — CON 17, STR 15",
+       "metrics": {"winRate":0.5,"avgDamageDealt":37.1,"avgHpFracRetained":0.2148148148148148,"avgRounds":6.8,"runs":10},
+       "objectives": {"reliability":0.5,"offense":37.1,"survival":0.2148148148148148,"efficiency":-28.1,"control":0.0,"support":0.0},
+       "weightedScore": 0.2243420973539628
       }
      ]
     },
@@ -7742,151 +7730,159 @@
      "runKey": "cb4b6e73",
      "config": {"level":3,"seed":7,"populationSize":10,"generations":3,"evalRuns":2},
      "objectiveNames": ["reliability","offense","survival","efficiency","control","support"],
-     "objectiveBounds": {"reliability":[0.5,0.6],"offense":[32.7,37.4],"survival":[0.15238095238095237,0.165],"efficiency":[-26.8,-21.4],"control":[0.0,0.0],"support":[0.0,0.0]},
+     "objectiveBounds": {
+      "reliability": [0.5,0.7],
+      "offense": [36.5,38.2],
+      "survival": [0.19523809523809527,0.2434782608695652],
+      "efficiency": [-28.1,-16.7],
+      "control": [0.0,0.0],
+      "support": [0.0,0.0]
+     },
      "weights": {"reliability":2.0,"offense":0.0,"survival":1.0,"efficiency":1.0,"support":3.0},
      "paretoFront": [
       {
-       "key": "wizard|351042",
-       "rank": 0,
-       "genome": {"classSlug":"wizard","abilityAssignment":[3,5,1,0,4,2],"weaponName":"Longsword","armorName":null,"shield":false,"twoHanded":false},
-       "description": "L3 wizard — Longsword, unarmored — INT 17, CON 15",
-       "metrics": {"winRate":0.6,"avgDamageDealt":32.7,"avgHpFracRetained":0.165,"avgRounds":2.4,"runs":10},
-       "objectives": {"reliability":0.6,"offense":32.7,"survival":0.165,"efficiency":-21.4,"control":0.0,"support":0.0},
-       "weightedScore": 0.7857142857142857
-      },
-      {
-       "key": "wizard|351042",
+       "key": "wizard|120435",
        "rank": 0,
        "genome": {
         "classSlug": "wizard",
-        "abilityAssignment": [3,5,1,0,4,2],
+        "abilityAssignment": [1,2,0,4,3,5],
         "weaponName": "Longsword",
         "armorName": null,
         "shield": false,
         "twoHanded": true,
         "fightingStyle": "defense"
        },
-       "description": "L3 wizard — Longsword (2H), unarmored, defense — INT 17, CON 15",
-       "metrics": {"winRate":0.6,"avgDamageDealt":32.7,"avgHpFracRetained":0.165,"avgRounds":2.4,"runs":10},
-       "objectives": {"reliability":0.6,"offense":32.7,"survival":0.165,"efficiency":-21.4,"control":0.0,"support":0.0},
+       "description": "L3 wizard — Longsword (2H), unarmored, defense — CON 17, STR 15",
+       "metrics": {"winRate":0.7,"avgDamageDealt":36.5,"avgHpFracRetained":0.2434782608695652,"avgRounds":2.5,"runs":10},
+       "objectives": {"reliability":0.7,"offense":36.5,"survival":0.2434782608695652,"efficiency":-16.7,"control":0.0,"support":0.0},
        "weightedScore": 0.7857142857142857
       },
       {
-       "key": "wizard|351042",
+       "key": "cleric|513420",
        "rank": 0,
-       "genome": {"classSlug":"wizard","abilityAssignment":[3,5,1,0,4,2],"weaponName":"Longsword","armorName":null,"shield":false,"twoHanded":false},
-       "description": "L3 wizard — Longsword, unarmored — INT 17, CON 15",
-       "metrics": {"winRate":0.6,"avgDamageDealt":32.7,"avgHpFracRetained":0.165,"avgRounds":2.4,"runs":10},
-       "objectives": {"reliability":0.6,"offense":32.7,"survival":0.165,"efficiency":-21.4,"control":0.0,"support":0.0},
-       "weightedScore": 0.7857142857142857
+       "genome": {"classSlug":"cleric","abilityAssignment":[5,1,3,4,2,0],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
+       "description": "L3 cleric — Shortsword, unarmored — CHA 17, DEX 15",
+       "metrics": {"winRate":0.6,"avgDamageDealt":37.2,"avgHpFracRetained":0.21428571428571427,"avgRounds":5.7,"runs":10},
+       "objectives": {"reliability":0.6,"offense":37.2,"survival":0.21428571428571427,"efficiency":-24.1,"control":0.0,"support":0.0},
+       "weightedScore": 0.4636752826271687
       },
       {
-       "key": "wizard|351042",
+       "key": "cleric|513420",
        "rank": 0,
-       "genome": {"classSlug":"wizard","abilityAssignment":[3,5,1,0,4,2],"weaponName":"Longsword","armorName":null,"shield":false,"twoHanded":false},
-       "description": "L3 wizard — Longsword, unarmored — INT 17, CON 15",
-       "metrics": {"winRate":0.6,"avgDamageDealt":32.7,"avgHpFracRetained":0.165,"avgRounds":2.4,"runs":10},
-       "objectives": {"reliability":0.6,"offense":32.7,"survival":0.165,"efficiency":-21.4,"control":0.0,"support":0.0},
-       "weightedScore": 0.7857142857142857
+       "genome": {"classSlug":"cleric","abilityAssignment":[5,1,3,4,2,0],"weaponName":"Handaxe","armorName":null,"shield":false,"twoHanded":false},
+       "description": "L3 cleric — Handaxe, unarmored — CHA 17, DEX 15",
+       "metrics": {"winRate":0.6,"avgDamageDealt":37.2,"avgHpFracRetained":0.21428571428571427,"avgRounds":5.7,"runs":10},
+       "objectives": {"reliability":0.6,"offense":37.2,"survival":0.21428571428571427,"efficiency":-24.1,"control":0.0,"support":0.0},
+       "weightedScore": 0.4636752826271687
       },
       {
-       "key": "wizard|423105",
+       "key": "cleric|513420",
        "rank": 0,
-       "genome": {"classSlug":"wizard","abilityAssignment":[4,2,3,1,0,5],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
-       "description": "L3 wizard — Shortsword, unarmored — WIS 17, INT 15",
-       "metrics": {"winRate":0.5,"avgDamageDealt":34.3,"avgHpFracRetained":0.15882352941176472,"avgRounds":2.0,"runs":10},
-       "objectives": {"reliability":0.5,"offense":34.3,"survival":0.15882352941176472,"efficiency":-25.9,"control":0.0,"support":0.0},
-       "weightedScore": 0.31103007240632125
+       "genome": {"classSlug":"cleric","abilityAssignment":[5,1,3,4,2,0],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
+       "description": "L3 cleric — Shortsword, unarmored — CHA 17, DEX 15",
+       "metrics": {"winRate":0.6,"avgDamageDealt":37.2,"avgHpFracRetained":0.21428571428571427,"avgRounds":5.7,"runs":10},
+       "objectives": {"reliability":0.6,"offense":37.2,"survival":0.21428571428571427,"efficiency":-24.1,"control":0.0,"support":0.0},
+       "weightedScore": 0.4636752826271687
       },
       {
-       "key": "wizard|423105",
+       "key": "cleric|513420",
        "rank": 0,
-       "genome": {
-        "classSlug": "wizard",
-        "abilityAssignment": [4,2,3,1,0,5],
-        "weaponName": "Shortsword",
-        "armorName": null,
-        "shield": false,
-        "twoHanded": false,
-        "fightingStyle": "defense"
-       },
-       "description": "L3 wizard — Shortsword, unarmored, defense — WIS 17, INT 15",
-       "metrics": {"winRate":0.5,"avgDamageDealt":34.3,"avgHpFracRetained":0.15882352941176472,"avgRounds":2.0,"runs":10},
-       "objectives": {"reliability":0.5,"offense":34.3,"survival":0.15882352941176472,"efficiency":-25.9,"control":0.0,"support":0.0},
-       "weightedScore": 0.31103007240632125
+       "genome": {"classSlug":"cleric","abilityAssignment":[5,1,3,4,2,0],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
+       "description": "L3 cleric — Shortsword, unarmored — CHA 17, DEX 15",
+       "metrics": {"winRate":0.6,"avgDamageDealt":37.2,"avgHpFracRetained":0.21428571428571427,"avgRounds":5.7,"runs":10},
+       "objectives": {"reliability":0.6,"offense":37.2,"survival":0.21428571428571427,"efficiency":-24.1,"control":0.0,"support":0.0},
+       "weightedScore": 0.4636752826271687
       },
       {
        "key": "cleric|423105",
        "rank": 0,
        "genome": {"classSlug":"cleric","abilityAssignment":[4,2,3,1,0,5],"weaponName":"Handaxe","armorName":null,"shield":false,"twoHanded":false},
        "description": "L3 cleric — Handaxe, unarmored — WIS 17, INT 15",
-       "metrics": {"winRate":0.5,"avgDamageDealt":37.4,"avgHpFracRetained":0.15238095238095237,"avgRounds":3.7,"runs":10},
-       "objectives": {"reliability":0.5,"offense":37.4,"survival":0.15238095238095237,"efficiency":-26.8,"control":0.0,"support":0.0},
-       "weightedScore": 0.21428571428571427
+       "metrics": {"winRate":0.6,"avgDamageDealt":38.2,"avgHpFracRetained":0.19523809523809527,"avgRounds":3.8,"runs":10},
+       "objectives": {"reliability":0.6,"offense":38.2,"survival":0.19523809523809527,"efficiency":-22.5,"control":0.0,"support":0.0},
+       "weightedScore": 0.4273182957393483
       },
       {
        "key": "cleric|423105",
        "rank": 0,
        "genome": {"classSlug":"cleric","abilityAssignment":[4,2,3,1,0,5],"weaponName":"Longbow","armorName":null,"shield":false,"twoHanded":true},
        "description": "L3 cleric — Longbow (2H), unarmored — WIS 17, INT 15",
-       "metrics": {"winRate":0.5,"avgDamageDealt":37.4,"avgHpFracRetained":0.15238095238095237,"avgRounds":3.7,"runs":10},
-       "objectives": {"reliability":0.5,"offense":37.4,"survival":0.15238095238095237,"efficiency":-26.8,"control":0.0,"support":0.0},
-       "weightedScore": 0.21428571428571427
+       "metrics": {"winRate":0.6,"avgDamageDealt":38.2,"avgHpFracRetained":0.19523809523809527,"avgRounds":3.8,"runs":10},
+       "objectives": {"reliability":0.6,"offense":38.2,"survival":0.19523809523809527,"efficiency":-22.5,"control":0.0,"support":0.0},
+       "weightedScore": 0.4273182957393483
       },
       {
        "key": "cleric|423105",
        "rank": 0,
-       "genome": {"classSlug":"cleric","abilityAssignment":[4,2,3,1,0,5],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
-       "description": "L3 cleric — Shortsword, unarmored — WIS 17, INT 15",
-       "metrics": {"winRate":0.5,"avgDamageDealt":37.4,"avgHpFracRetained":0.15238095238095237,"avgRounds":3.7,"runs":10},
-       "objectives": {"reliability":0.5,"offense":37.4,"survival":0.15238095238095237,"efficiency":-26.8,"control":0.0,"support":0.0},
-       "weightedScore": 0.21428571428571427
+       "genome": {"classSlug":"cleric","abilityAssignment":[4,2,3,1,0,5],"weaponName":"Longbow","armorName":null,"shield":false,"twoHanded":true},
+       "description": "L3 cleric — Longbow (2H), unarmored — WIS 17, INT 15",
+       "metrics": {"winRate":0.6,"avgDamageDealt":38.2,"avgHpFracRetained":0.19523809523809527,"avgRounds":3.8,"runs":10},
+       "objectives": {"reliability":0.6,"offense":38.2,"survival":0.19523809523809527,"efficiency":-22.5,"control":0.0,"support":0.0},
+       "weightedScore": 0.4273182957393483
       },
       {
-       "key": "cleric|423105",
+       "key": "cleric|120435",
        "rank": 0,
-       "genome": {"classSlug":"cleric","abilityAssignment":[4,2,3,1,0,5],"weaponName":"Longsword","armorName":null,"shield":false,"twoHanded":true},
-       "description": "L3 cleric — Longsword (2H), unarmored — WIS 17, INT 15",
-       "metrics": {"winRate":0.5,"avgDamageDealt":37.4,"avgHpFracRetained":0.15238095238095237,"avgRounds":3.7,"runs":10},
-       "objectives": {"reliability":0.5,"offense":37.4,"survival":0.15238095238095237,"efficiency":-26.8,"control":0.0,"support":0.0},
-       "weightedScore": 0.21428571428571427
+       "genome": {"classSlug":"cleric","abilityAssignment":[1,2,0,4,3,5],"weaponName":"Longbow","armorName":null,"shield":false,"twoHanded":true},
+       "description": "L3 cleric — Longbow (2H), unarmored — CON 17, STR 15",
+       "metrics": {"winRate":0.5,"avgDamageDealt":37.1,"avgHpFracRetained":0.2148148148148148,"avgRounds":6.8,"runs":10},
+       "objectives": {"reliability":0.5,"offense":37.1,"survival":0.2148148148148148,"efficiency":-28.1,"control":0.0,"support":0.0},
+       "weightedScore": 0.27225969071462625
+      },
+      {
+       "key": "cleric|120435",
+       "rank": 0,
+       "genome": {"classSlug":"cleric","abilityAssignment":[1,2,0,4,3,5],"weaponName":"Shortsword","armorName":null,"shield":true,"twoHanded":false},
+       "description": "L3 cleric — Shortsword, shield, unarmored — CON 17, STR 15",
+       "metrics": {"winRate":0.5,"avgDamageDealt":37.1,"avgHpFracRetained":0.2148148148148148,"avgRounds":6.8,"runs":10},
+       "objectives": {"reliability":0.5,"offense":37.1,"survival":0.2148148148148148,"efficiency":-28.1,"control":0.0,"support":0.0},
+       "weightedScore": 0.27225969071462625
       }
      ],
      "leaderboard": [
       {
-       "key": "wizard|351042",
-       "rank": 0,
-       "genome": {"classSlug":"wizard","abilityAssignment":[3,5,1,0,4,2],"weaponName":"Longsword","armorName":null,"shield":false,"twoHanded":false},
-       "description": "L3 wizard — Longsword, unarmored — INT 17, CON 15",
-       "metrics": {"winRate":0.6,"avgDamageDealt":32.7,"avgHpFracRetained":0.165,"avgRounds":2.4,"runs":10},
-       "objectives": {"reliability":0.6,"offense":32.7,"survival":0.165,"efficiency":-21.4,"control":0.0,"support":0.0},
-       "weightedScore": 0.7857142857142857
-      },
-      {
-       "key": "wizard|423105",
+       "key": "wizard|120435",
        "rank": 0,
        "genome": {
         "classSlug": "wizard",
-        "abilityAssignment": [4,2,3,1,0,5],
-        "weaponName": "Shortsword",
+        "abilityAssignment": [1,2,0,4,3,5],
+        "weaponName": "Longsword",
         "armorName": null,
         "shield": false,
-        "twoHanded": false,
+        "twoHanded": true,
         "fightingStyle": "defense"
        },
-       "description": "L3 wizard — Shortsword, unarmored, defense — WIS 17, INT 15",
-       "metrics": {"winRate":0.5,"avgDamageDealt":34.3,"avgHpFracRetained":0.15882352941176472,"avgRounds":2.0,"runs":10},
-       "objectives": {"reliability":0.5,"offense":34.3,"survival":0.15882352941176472,"efficiency":-25.9,"control":0.0,"support":0.0},
-       "weightedScore": 0.31103007240632125
+       "description": "L3 wizard — Longsword (2H), unarmored, defense — CON 17, STR 15",
+       "metrics": {"winRate":0.7,"avgDamageDealt":36.5,"avgHpFracRetained":0.2434782608695652,"avgRounds":2.5,"runs":10},
+       "objectives": {"reliability":0.7,"offense":36.5,"survival":0.2434782608695652,"efficiency":-16.7,"control":0.0,"support":0.0},
+       "weightedScore": 0.7857142857142857
+      },
+      {
+       "key": "cleric|513420",
+       "rank": 0,
+       "genome": {"classSlug":"cleric","abilityAssignment":[5,1,3,4,2,0],"weaponName":"Handaxe","armorName":null,"shield":false,"twoHanded":false},
+       "description": "L3 cleric — Handaxe, unarmored — CHA 17, DEX 15",
+       "metrics": {"winRate":0.6,"avgDamageDealt":37.2,"avgHpFracRetained":0.21428571428571427,"avgRounds":5.7,"runs":10},
+       "objectives": {"reliability":0.6,"offense":37.2,"survival":0.21428571428571427,"efficiency":-24.1,"control":0.0,"support":0.0},
+       "weightedScore": 0.4636752826271687
       },
       {
        "key": "cleric|423105",
        "rank": 0,
        "genome": {"classSlug":"cleric","abilityAssignment":[4,2,3,1,0,5],"weaponName":"Handaxe","armorName":null,"shield":false,"twoHanded":false},
        "description": "L3 cleric — Handaxe, unarmored — WIS 17, INT 15",
-       "metrics": {"winRate":0.5,"avgDamageDealt":37.4,"avgHpFracRetained":0.15238095238095237,"avgRounds":3.7,"runs":10},
-       "objectives": {"reliability":0.5,"offense":37.4,"survival":0.15238095238095237,"efficiency":-26.8,"control":0.0,"support":0.0},
-       "weightedScore": 0.21428571428571427
+       "metrics": {"winRate":0.6,"avgDamageDealt":38.2,"avgHpFracRetained":0.19523809523809527,"avgRounds":3.8,"runs":10},
+       "objectives": {"reliability":0.6,"offense":38.2,"survival":0.19523809523809527,"efficiency":-22.5,"control":0.0,"support":0.0},
+       "weightedScore": 0.4273182957393483
+      },
+      {
+       "key": "cleric|120435",
+       "rank": 0,
+       "genome": {"classSlug":"cleric","abilityAssignment":[1,2,0,4,3,5],"weaponName":"Longbow","armorName":null,"shield":false,"twoHanded":true},
+       "description": "L3 cleric — Longbow (2H), unarmored — CON 17, STR 15",
+       "metrics": {"winRate":0.5,"avgDamageDealt":37.1,"avgHpFracRetained":0.2148148148148148,"avgRounds":6.8,"runs":10},
+       "objectives": {"reliability":0.5,"offense":37.1,"survival":0.2148148148148148,"efficiency":-28.1,"control":0.0,"support":0.0},
+       "weightedScore": 0.27225969071462625
       }
      ]
     }
@@ -7896,83 +7892,32 @@
     "runKey": "cb4b6e73",
     "config": {"level":3,"seed":7,"populationSize":10,"generations":3,"evalRuns":2},
     "objectiveNames": ["reliability","offense","survival","efficiency","control","support"],
-    "objectiveBounds": {"reliability":[0.5,0.6],"offense":[32.7,37.4],"survival":[0.15238095238095237,0.165],"efficiency":[-26.8,-21.4],"control":[0.0,0.0],"support":[0.0,0.0]},
+    "objectiveBounds": {
+     "reliability": [0.5,0.7],
+     "offense": [36.5,38.2],
+     "survival": [0.19523809523809527,0.2434782608695652],
+     "efficiency": [-28.1,-16.7],
+     "control": [0.0,0.0],
+     "support": [0.0,0.0]
+    },
     "weights": {"reliability":1.0,"offense":1.0,"survival":1.0,"efficiency":1.0,"control":1.0,"support":1.0},
     "paretoFront": [
      {
-      "key": "wizard|351042",
-      "rank": 0,
-      "genome": {"classSlug":"wizard","abilityAssignment":[3,5,1,0,4,2],"weaponName":"Longsword","armorName":null,"shield":false,"twoHanded":false},
-      "description": "L3 wizard — Longsword, unarmored — INT 17, CON 15",
-      "metrics": {"winRate":0.6,"avgDamageDealt":32.7,"avgHpFracRetained":0.165,"avgRounds":2.4,"runs":10},
-      "objectives": {"reliability":0.6,"offense":32.7,"survival":0.165,"efficiency":-21.4,"control":0.0,"support":0.0},
-      "weightedScore": 0.6666666666666666,
-      "campaignDayWinRate": 0.0
-     },
-     {
-      "key": "wizard|351042",
+      "key": "wizard|120435",
       "rank": 0,
       "genome": {
        "classSlug": "wizard",
-       "abilityAssignment": [3,5,1,0,4,2],
+       "abilityAssignment": [1,2,0,4,3,5],
        "weaponName": "Longsword",
        "armorName": null,
        "shield": false,
        "twoHanded": true,
        "fightingStyle": "defense"
       },
-      "description": "L3 wizard — Longsword (2H), unarmored, defense — INT 17, CON 15",
-      "metrics": {"winRate":0.6,"avgDamageDealt":32.7,"avgHpFracRetained":0.165,"avgRounds":2.4,"runs":10},
-      "objectives": {"reliability":0.6,"offense":32.7,"survival":0.165,"efficiency":-21.4,"control":0.0,"support":0.0},
+      "description": "L3 wizard — Longsword (2H), unarmored, defense — CON 17, STR 15",
+      "metrics": {"winRate":0.7,"avgDamageDealt":36.5,"avgHpFracRetained":0.2434782608695652,"avgRounds":2.5,"runs":10},
+      "objectives": {"reliability":0.7,"offense":36.5,"survival":0.2434782608695652,"efficiency":-16.7,"control":0.0,"support":0.0},
       "weightedScore": 0.6666666666666666,
-      "campaignDayWinRate": 0.0
-     },
-     {
-      "key": "wizard|351042",
-      "rank": 0,
-      "genome": {"classSlug":"wizard","abilityAssignment":[3,5,1,0,4,2],"weaponName":"Longsword","armorName":null,"shield":false,"twoHanded":false},
-      "description": "L3 wizard — Longsword, unarmored — INT 17, CON 15",
-      "metrics": {"winRate":0.6,"avgDamageDealt":32.7,"avgHpFracRetained":0.165,"avgRounds":2.4,"runs":10},
-      "objectives": {"reliability":0.6,"offense":32.7,"survival":0.165,"efficiency":-21.4,"control":0.0,"support":0.0},
-      "weightedScore": 0.6666666666666666,
-      "campaignDayWinRate": 0.0
-     },
-     {
-      "key": "wizard|351042",
-      "rank": 0,
-      "genome": {"classSlug":"wizard","abilityAssignment":[3,5,1,0,4,2],"weaponName":"Longsword","armorName":null,"shield":false,"twoHanded":false},
-      "description": "L3 wizard — Longsword, unarmored — INT 17, CON 15",
-      "metrics": {"winRate":0.6,"avgDamageDealt":32.7,"avgHpFracRetained":0.165,"avgRounds":2.4,"runs":10},
-      "objectives": {"reliability":0.6,"offense":32.7,"survival":0.165,"efficiency":-21.4,"control":0.0,"support":0.0},
-      "weightedScore": 0.6666666666666666,
-      "campaignDayWinRate": 0.0
-     },
-     {
-      "key": "wizard|423105",
-      "rank": 0,
-      "genome": {"classSlug":"wizard","abilityAssignment":[4,2,3,1,0,5],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
-      "description": "L3 wizard — Shortsword, unarmored — WIS 17, INT 15",
-      "metrics": {"winRate":0.5,"avgDamageDealt":34.3,"avgHpFracRetained":0.15882352941176472,"avgRounds":2.0,"runs":10},
-      "objectives": {"reliability":0.5,"offense":34.3,"survival":0.15882352941176472,"efficiency":-25.9,"control":0.0,"support":0.0},
-      "weightedScore": 0.3362726731265237,
-      "campaignDayWinRate": 0.0
-     },
-     {
-      "key": "wizard|423105",
-      "rank": 0,
-      "genome": {
-       "classSlug": "wizard",
-       "abilityAssignment": [4,2,3,1,0,5],
-       "weaponName": "Shortsword",
-       "armorName": null,
-       "shield": false,
-       "twoHanded": false,
-       "fightingStyle": "defense"
-      },
-      "description": "L3 wizard — Shortsword, unarmored, defense — WIS 17, INT 15",
-      "metrics": {"winRate":0.5,"avgDamageDealt":34.3,"avgHpFracRetained":0.15882352941176472,"avgRounds":2.0,"runs":10},
-      "objectives": {"reliability":0.5,"offense":34.3,"survival":0.15882352941176472,"efficiency":-25.9,"control":0.0,"support":0.0},
-      "weightedScore": 0.3362726731265237,
       "campaignDayWinRate": 0.0
      },
      {
@@ -7980,9 +7925,9 @@
       "rank": 0,
       "genome": {"classSlug":"cleric","abilityAssignment":[4,2,3,1,0,5],"weaponName":"Handaxe","armorName":null,"shield":false,"twoHanded":false},
       "description": "L3 cleric — Handaxe, unarmored — WIS 17, INT 15",
-      "metrics": {"winRate":0.5,"avgDamageDealt":37.4,"avgHpFracRetained":0.15238095238095237,"avgRounds":3.7,"runs":10},
-      "objectives": {"reliability":0.5,"offense":37.4,"survival":0.15238095238095237,"efficiency":-26.8,"control":0.0,"support":0.0},
-      "weightedScore": 0.3333333333333333,
+      "metrics": {"winRate":0.6,"avgDamageDealt":38.2,"avgHpFracRetained":0.19523809523809527,"avgRounds":3.8,"runs":10},
+      "objectives": {"reliability":0.6,"offense":38.2,"survival":0.19523809523809527,"efficiency":-22.5,"control":0.0,"support":0.0},
+      "weightedScore": 0.4985380116959064,
       "campaignDayWinRate": 0.0
      },
      {
@@ -7990,59 +7935,99 @@
       "rank": 0,
       "genome": {"classSlug":"cleric","abilityAssignment":[4,2,3,1,0,5],"weaponName":"Longbow","armorName":null,"shield":false,"twoHanded":true},
       "description": "L3 cleric — Longbow (2H), unarmored — WIS 17, INT 15",
-      "metrics": {"winRate":0.5,"avgDamageDealt":37.4,"avgHpFracRetained":0.15238095238095237,"avgRounds":3.7,"runs":10},
-      "objectives": {"reliability":0.5,"offense":37.4,"survival":0.15238095238095237,"efficiency":-26.8,"control":0.0,"support":0.0},
-      "weightedScore": 0.3333333333333333,
+      "metrics": {"winRate":0.6,"avgDamageDealt":38.2,"avgHpFracRetained":0.19523809523809527,"avgRounds":3.8,"runs":10},
+      "objectives": {"reliability":0.6,"offense":38.2,"survival":0.19523809523809527,"efficiency":-22.5,"control":0.0,"support":0.0},
+      "weightedScore": 0.4985380116959064,
       "campaignDayWinRate": 0.0
      },
      {
       "key": "cleric|423105",
       "rank": 0,
-      "genome": {"classSlug":"cleric","abilityAssignment":[4,2,3,1,0,5],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
-      "description": "L3 cleric — Shortsword, unarmored — WIS 17, INT 15",
-      "metrics": {"winRate":0.5,"avgDamageDealt":37.4,"avgHpFracRetained":0.15238095238095237,"avgRounds":3.7,"runs":10},
-      "objectives": {"reliability":0.5,"offense":37.4,"survival":0.15238095238095237,"efficiency":-26.8,"control":0.0,"support":0.0},
-      "weightedScore": 0.3333333333333333,
+      "genome": {"classSlug":"cleric","abilityAssignment":[4,2,3,1,0,5],"weaponName":"Longbow","armorName":null,"shield":false,"twoHanded":true},
+      "description": "L3 cleric — Longbow (2H), unarmored — WIS 17, INT 15",
+      "metrics": {"winRate":0.6,"avgDamageDealt":38.2,"avgHpFracRetained":0.19523809523809527,"avgRounds":3.8,"runs":10},
+      "objectives": {"reliability":0.6,"offense":38.2,"survival":0.19523809523809527,"efficiency":-22.5,"control":0.0,"support":0.0},
+      "weightedScore": 0.4985380116959064,
       "campaignDayWinRate": 0.0
      },
      {
-      "key": "cleric|423105",
+      "key": "cleric|513420",
       "rank": 0,
-      "genome": {"classSlug":"cleric","abilityAssignment":[4,2,3,1,0,5],"weaponName":"Longsword","armorName":null,"shield":false,"twoHanded":true},
-      "description": "L3 cleric — Longsword (2H), unarmored — WIS 17, INT 15",
-      "metrics": {"winRate":0.5,"avgDamageDealt":37.4,"avgHpFracRetained":0.15238095238095237,"avgRounds":3.7,"runs":10},
-      "objectives": {"reliability":0.5,"offense":37.4,"survival":0.15238095238095237,"efficiency":-26.8,"control":0.0,"support":0.0},
-      "weightedScore": 0.3333333333333333,
+      "genome": {"classSlug":"cleric","abilityAssignment":[5,1,3,4,2,0],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
+      "description": "L3 cleric — Shortsword, unarmored — CHA 17, DEX 15",
+      "metrics": {"winRate":0.6,"avgDamageDealt":37.2,"avgHpFracRetained":0.21428571428571427,"avgRounds":5.7,"runs":10},
+      "objectives": {"reliability":0.6,"offense":37.2,"survival":0.21428571428571427,"efficiency":-24.1,"control":0.0,"support":0.0},
+      "weightedScore": 0.44291528071208913,
+      "campaignDayWinRate": 0.0
+     },
+     {
+      "key": "cleric|513420",
+      "rank": 0,
+      "genome": {"classSlug":"cleric","abilityAssignment":[5,1,3,4,2,0],"weaponName":"Handaxe","armorName":null,"shield":false,"twoHanded":false},
+      "description": "L3 cleric — Handaxe, unarmored — CHA 17, DEX 15",
+      "metrics": {"winRate":0.6,"avgDamageDealt":37.2,"avgHpFracRetained":0.21428571428571427,"avgRounds":5.7,"runs":10},
+      "objectives": {"reliability":0.6,"offense":37.2,"survival":0.21428571428571427,"efficiency":-24.1,"control":0.0,"support":0.0},
+      "weightedScore": 0.44291528071208913,
+      "campaignDayWinRate": 0.0
+     },
+     {
+      "key": "cleric|513420",
+      "rank": 0,
+      "genome": {"classSlug":"cleric","abilityAssignment":[5,1,3,4,2,0],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
+      "description": "L3 cleric — Shortsword, unarmored — CHA 17, DEX 15",
+      "metrics": {"winRate":0.6,"avgDamageDealt":37.2,"avgHpFracRetained":0.21428571428571427,"avgRounds":5.7,"runs":10},
+      "objectives": {"reliability":0.6,"offense":37.2,"survival":0.21428571428571427,"efficiency":-24.1,"control":0.0,"support":0.0},
+      "weightedScore": 0.44291528071208913,
+      "campaignDayWinRate": 0.0
+     },
+     {
+      "key": "cleric|513420",
+      "rank": 0,
+      "genome": {"classSlug":"cleric","abilityAssignment":[5,1,3,4,2,0],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
+      "description": "L3 cleric — Shortsword, unarmored — CHA 17, DEX 15",
+      "metrics": {"winRate":0.6,"avgDamageDealt":37.2,"avgHpFracRetained":0.21428571428571427,"avgRounds":5.7,"runs":10},
+      "objectives": {"reliability":0.6,"offense":37.2,"survival":0.21428571428571427,"efficiency":-24.1,"control":0.0,"support":0.0},
+      "weightedScore": 0.44291528071208913,
+      "campaignDayWinRate": 0.0
+     },
+     {
+      "key": "cleric|120435",
+      "rank": 0,
+      "genome": {"classSlug":"cleric","abilityAssignment":[1,2,0,4,3,5],"weaponName":"Longbow","armorName":null,"shield":false,"twoHanded":true},
+      "description": "L3 cleric — Longbow (2H), unarmored — CON 17, STR 15",
+      "metrics": {"winRate":0.5,"avgDamageDealt":37.1,"avgHpFracRetained":0.2148148148148148,"avgRounds":6.8,"runs":10},
+      "objectives": {"reliability":0.5,"offense":37.1,"survival":0.2148148148148148,"efficiency":-28.1,"control":0.0,"support":0.0},
+      "weightedScore": 0.293126501912162,
+      "campaignDayWinRate": 0.0
+     },
+     {
+      "key": "cleric|120435",
+      "rank": 0,
+      "genome": {"classSlug":"cleric","abilityAssignment":[1,2,0,4,3,5],"weaponName":"Shortsword","armorName":null,"shield":true,"twoHanded":false},
+      "description": "L3 cleric — Shortsword, shield, unarmored — CON 17, STR 15",
+      "metrics": {"winRate":0.5,"avgDamageDealt":37.1,"avgHpFracRetained":0.2148148148148148,"avgRounds":6.8,"runs":10},
+      "objectives": {"reliability":0.5,"offense":37.1,"survival":0.2148148148148148,"efficiency":-28.1,"control":0.0,"support":0.0},
+      "weightedScore": 0.293126501912162,
       "campaignDayWinRate": 0.0
      }
     ],
     "leaderboard": [
      {
-      "key": "wizard|351042",
-      "rank": 0,
-      "genome": {"classSlug":"wizard","abilityAssignment":[3,5,1,0,4,2],"weaponName":"Longsword","armorName":null,"shield":false,"twoHanded":false},
-      "description": "L3 wizard — Longsword, unarmored — INT 17, CON 15",
-      "metrics": {"winRate":0.6,"avgDamageDealt":32.7,"avgHpFracRetained":0.165,"avgRounds":2.4,"runs":10},
-      "objectives": {"reliability":0.6,"offense":32.7,"survival":0.165,"efficiency":-21.4,"control":0.0,"support":0.0},
-      "weightedScore": 0.6666666666666666,
-      "campaignDayWinRate": 0.0
-     },
-     {
-      "key": "wizard|423105",
+      "key": "wizard|120435",
       "rank": 0,
       "genome": {
        "classSlug": "wizard",
-       "abilityAssignment": [4,2,3,1,0,5],
-       "weaponName": "Shortsword",
+       "abilityAssignment": [1,2,0,4,3,5],
+       "weaponName": "Longsword",
        "armorName": null,
        "shield": false,
-       "twoHanded": false,
+       "twoHanded": true,
        "fightingStyle": "defense"
       },
-      "description": "L3 wizard — Shortsword, unarmored, defense — WIS 17, INT 15",
-      "metrics": {"winRate":0.5,"avgDamageDealt":34.3,"avgHpFracRetained":0.15882352941176472,"avgRounds":2.0,"runs":10},
-      "objectives": {"reliability":0.5,"offense":34.3,"survival":0.15882352941176472,"efficiency":-25.9,"control":0.0,"support":0.0},
-      "weightedScore": 0.3362726731265237,
+      "description": "L3 wizard — Longsword (2H), unarmored, defense — CON 17, STR 15",
+      "metrics": {"winRate":0.7,"avgDamageDealt":36.5,"avgHpFracRetained":0.2434782608695652,"avgRounds":2.5,"runs":10},
+      "objectives": {"reliability":0.7,"offense":36.5,"survival":0.2434782608695652,"efficiency":-16.7,"control":0.0,"support":0.0},
+      "weightedScore": 0.6666666666666666,
       "campaignDayWinRate": 0.0
      },
      {
@@ -8050,9 +8035,29 @@
       "rank": 0,
       "genome": {"classSlug":"cleric","abilityAssignment":[4,2,3,1,0,5],"weaponName":"Handaxe","armorName":null,"shield":false,"twoHanded":false},
       "description": "L3 cleric — Handaxe, unarmored — WIS 17, INT 15",
-      "metrics": {"winRate":0.5,"avgDamageDealt":37.4,"avgHpFracRetained":0.15238095238095237,"avgRounds":3.7,"runs":10},
-      "objectives": {"reliability":0.5,"offense":37.4,"survival":0.15238095238095237,"efficiency":-26.8,"control":0.0,"support":0.0},
-      "weightedScore": 0.3333333333333333,
+      "metrics": {"winRate":0.6,"avgDamageDealt":38.2,"avgHpFracRetained":0.19523809523809527,"avgRounds":3.8,"runs":10},
+      "objectives": {"reliability":0.6,"offense":38.2,"survival":0.19523809523809527,"efficiency":-22.5,"control":0.0,"support":0.0},
+      "weightedScore": 0.4985380116959064,
+      "campaignDayWinRate": 0.0
+     },
+     {
+      "key": "cleric|513420",
+      "rank": 0,
+      "genome": {"classSlug":"cleric","abilityAssignment":[5,1,3,4,2,0],"weaponName":"Handaxe","armorName":null,"shield":false,"twoHanded":false},
+      "description": "L3 cleric — Handaxe, unarmored — CHA 17, DEX 15",
+      "metrics": {"winRate":0.6,"avgDamageDealt":37.2,"avgHpFracRetained":0.21428571428571427,"avgRounds":5.7,"runs":10},
+      "objectives": {"reliability":0.6,"offense":37.2,"survival":0.21428571428571427,"efficiency":-24.1,"control":0.0,"support":0.0},
+      "weightedScore": 0.44291528071208913,
+      "campaignDayWinRate": 0.0
+     },
+     {
+      "key": "cleric|120435",
+      "rank": 0,
+      "genome": {"classSlug":"cleric","abilityAssignment":[1,2,0,4,3,5],"weaponName":"Longbow","armorName":null,"shield":false,"twoHanded":true},
+      "description": "L3 cleric — Longbow (2H), unarmored — CON 17, STR 15",
+      "metrics": {"winRate":0.5,"avgDamageDealt":37.1,"avgHpFracRetained":0.2148148148148148,"avgRounds":6.8,"runs":10},
+      "objectives": {"reliability":0.5,"offense":37.1,"survival":0.2148148148148148,"efficiency":-28.1,"control":0.0,"support":0.0},
+      "weightedScore": 0.293126501912162,
       "campaignDayWinRate": 0.0
      }
     ]
@@ -8721,238 +8726,310 @@
    "seed": 1,
    "front": [
     {
-     "key": "barbarian|031542|Greataxe|-|-|2H|-",
-     "genome": {"classSlug":"barbarian","abilityAssignment":[0,3,1,5,4,2],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":true},
-     "objectives": [0.9,49.2,0.359375,-9.1,0.0,0.0],
-     "rank": 0,
-     "crowding": "inf",
-     "fitness": 93.53305555555556
-    },
-    {
-     "key": "barbarian|031542|Greataxe|-|-|2H|-",
-     "genome": {"classSlug":"barbarian","abilityAssignment":[0,3,1,5,4,2],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":true},
-     "objectives": [0.9,49.2,0.359375,-9.1,0.0,0.0],
-     "rank": 0,
-     "crowding": "inf",
-     "fitness": 93.53305555555556
-    },
-    {
-     "key": "paladin|231540|Shortsword|Chain Mail|S|1H|defense",
+     "key": "paladin|023451|Rapier|Chain Mail|S|1H|defense",
      "genome": {
       "classSlug": "paladin",
-      "abilityAssignment": [2,3,1,5,4,0],
-      "weaponName": "Shortsword",
+      "abilityAssignment": [0,2,3,4,5,1],
+      "weaponName": "Rapier",
       "armorName": "Chain Mail",
       "shield": true,
       "twoHanded": false,
       "fightingStyle": "defense"
      },
-     "objectives": [0.8,53.6,0.4321428571428571,-15.5,0.0,0.0],
+     "objectives": [0.9,53.7,0.32800000000000007,-9.9,0.0,0.0],
      "rank": 0,
      "crowding": "inf",
-     "fitness": 84.6117857142857
+     "fitness": 93.08444444444444
     },
     {
-     "key": "paladin|231540|Shortsword|Chain Mail|S|1H|defense",
-     "genome": {
-      "classSlug": "paladin",
-      "abilityAssignment": [2,3,1,5,4,0],
-      "weaponName": "Shortsword",
-      "armorName": "Chain Mail",
-      "shield": true,
-      "twoHanded": false,
-      "fightingStyle": "defense"
-     },
-     "objectives": [0.8,53.6,0.4321428571428571,-15.5,0.0,0.0],
-     "rank": 0,
-     "crowding": "inf",
-     "fitness": 84.6117857142857
-    },
-    {
-     "key": "paladin|031542|Shortsword|Chain Mail|-|1H|defense",
+     "key": "paladin|031542|Shortsword|Chain Mail|S|1H|defense",
      "genome": {
       "classSlug": "paladin",
       "abilityAssignment": [0,3,1,5,4,2],
       "weaponName": "Shortsword",
       "armorName": "Chain Mail",
-      "shield": false,
+      "shield": true,
       "twoHanded": false,
       "fightingStyle": "defense"
      },
-     "objectives": [0.8,57.0,0.3071428571428572,-14.7,0.0,0.0],
+     "objectives": [0.9,57.5,0.4642857142857143,-10.4,0.0,0.0],
      "rank": 0,
      "crowding": "inf",
-     "fitness": 83.18928571428572
+     "fitness": 94.50873015873016
+    },
+    {
+     "key": "paladin|023451|Rapier|Chain Mail|S|1H|defense",
+     "genome": {
+      "classSlug": "paladin",
+      "abilityAssignment": [0,2,3,4,5,1],
+      "weaponName": "Rapier",
+      "armorName": "Chain Mail",
+      "shield": true,
+      "twoHanded": false,
+      "fightingStyle": "defense"
+     },
+     "objectives": [0.9,53.7,0.32800000000000007,-9.9,0.0,0.0],
+     "rank": 0,
+     "crowding": "inf",
+     "fitness": 93.08444444444444
     }
    ],
    "population": [
     {
-     "key": "barbarian|031542|Greataxe|-|-|2H|-",
-     "genome": {"classSlug":"barbarian","abilityAssignment":[0,3,1,5,4,2],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":true},
-     "objectives": [0.9,49.2,0.359375,-9.1,0.0,0.0],
-     "rank": 0,
-     "crowding": "inf",
-     "fitness": 93.53305555555556
-    },
-    {
-     "key": "barbarian|031542|Greataxe|-|-|2H|-",
-     "genome": {"classSlug":"barbarian","abilityAssignment":[0,3,1,5,4,2],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":true},
-     "objectives": [0.9,49.2,0.359375,-9.1,0.0,0.0],
-     "rank": 0,
-     "crowding": "inf",
-     "fitness": 93.53305555555556
-    },
-    {
-     "key": "paladin|231540|Shortsword|Chain Mail|S|1H|defense",
+     "key": "paladin|023451|Rapier|Chain Mail|S|1H|defense",
      "genome": {
       "classSlug": "paladin",
-      "abilityAssignment": [2,3,1,5,4,0],
-      "weaponName": "Shortsword",
+      "abilityAssignment": [0,2,3,4,5,1],
+      "weaponName": "Rapier",
       "armorName": "Chain Mail",
       "shield": true,
       "twoHanded": false,
       "fightingStyle": "defense"
      },
-     "objectives": [0.8,53.6,0.4321428571428571,-15.5,0.0,0.0],
+     "objectives": [0.9,53.7,0.32800000000000007,-9.9,0.0,0.0],
      "rank": 0,
      "crowding": "inf",
-     "fitness": 84.6117857142857
+     "fitness": 93.08444444444444
     },
     {
-     "key": "paladin|231540|Shortsword|Chain Mail|S|1H|defense",
-     "genome": {
-      "classSlug": "paladin",
-      "abilityAssignment": [2,3,1,5,4,0],
-      "weaponName": "Shortsword",
-      "armorName": "Chain Mail",
-      "shield": true,
-      "twoHanded": false,
-      "fightingStyle": "defense"
-     },
-     "objectives": [0.8,53.6,0.4321428571428571,-15.5,0.0,0.0],
-     "rank": 0,
-     "crowding": "inf",
-     "fitness": 84.6117857142857
-    },
-    {
-     "key": "paladin|031542|Shortsword|Chain Mail|-|1H|defense",
+     "key": "paladin|031542|Shortsword|Chain Mail|S|1H|defense",
      "genome": {
       "classSlug": "paladin",
       "abilityAssignment": [0,3,1,5,4,2],
       "weaponName": "Shortsword",
       "armorName": "Chain Mail",
-      "shield": false,
+      "shield": true,
       "twoHanded": false,
       "fightingStyle": "defense"
      },
-     "objectives": [0.8,57.0,0.3071428571428572,-14.7,0.0,0.0],
+     "objectives": [0.9,57.5,0.4642857142857143,-10.4,0.0,0.0],
      "rank": 0,
      "crowding": "inf",
-     "fitness": 83.18928571428572
+     "fitness": 94.50873015873016
     },
     {
-     "key": "barbarian|201453|Shortsword|-|-|1H|-",
-     "genome": {"classSlug":"barbarian","abilityAssignment":[2,0,1,4,5,3],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
-     "objectives": [0.8,43.8,0.35,-14.6,0.0,0.0],
-     "rank": 1,
-     "crowding": "inf",
-     "fitness": 83.765
-    },
-    {
-     "key": "warlock|231540",
-     "genome": {"classSlug":"warlock","abilityAssignment":[2,3,1,5,4,0],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
-     "objectives": [0.7,36.9,0.37083333333333335,-16.8,0.0,0.0],
-     "rank": 1,
-     "crowding": "inf",
-     "fitness": 75.03761904761905
-    },
-    {
-     "key": "warlock|201453",
-     "genome": {
-      "classSlug": "warlock",
-      "abilityAssignment": [2,0,1,4,5,3],
-      "weaponName": "Shortsword",
-      "armorName": null,
-      "shield": false,
-      "twoHanded": false,
-      "fightingStyle": "defense"
-     },
-     "objectives": [0.7,33.6,0.37916666666666665,-17.2,0.0,0.0],
-     "rank": 1,
-     "crowding": "inf",
-     "fitness": 75.11666666666667
-    },
-    {
-     "key": "paladin|201453|Shortsword|Chain Mail|-|1H|defense",
+     "key": "paladin|023451|Rapier|Chain Mail|S|1H|defense",
      "genome": {
       "classSlug": "paladin",
-      "abilityAssignment": [2,0,1,4,5,3],
-      "weaponName": "Shortsword",
+      "abilityAssignment": [0,2,3,4,5,1],
+      "weaponName": "Rapier",
       "armorName": "Chain Mail",
-      "shield": false,
+      "shield": true,
       "twoHanded": false,
       "fightingStyle": "defense"
      },
-     "objectives": [0.8,55.0,0.3071428571428572,-14.8,0.0,0.0],
+     "objectives": [0.9,53.7,0.32800000000000007,-9.9,0.0,0.0],
+     "rank": 0,
+     "crowding": "inf",
+     "fitness": 93.08444444444444
+    },
+    {
+     "key": "paladin|512043|Shortsword|Scale Mail|S|1H|defense",
+     "genome": {
+      "classSlug": "paladin",
+      "abilityAssignment": [5,1,2,0,4,3],
+      "weaponName": "Shortsword",
+      "armorName": "Scale Mail",
+      "shield": true,
+      "twoHanded": false,
+      "fightingStyle": "defense"
+     },
+     "objectives": [0.8,55.8,0.4160000000000001,-14.9,0.0,0.0],
      "rank": 1,
      "crowding": "inf",
-     "fitness": 83.17928571428573
+     "fitness": 84.49000000000001
     },
     {
-     "key": "warlock|231540",
-     "genome": {"classSlug":"warlock","abilityAssignment":[2,3,1,5,4,0],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":true},
-     "objectives": [0.7,36.9,0.37083333333333335,-16.8,0.0,0.0],
+     "key": "paladin|231540|Shortsword|Chain Mail|S|1H|defense",
+     "genome": {
+      "classSlug": "paladin",
+      "abilityAssignment": [2,3,1,5,4,0],
+      "weaponName": "Shortsword",
+      "armorName": "Chain Mail",
+      "shield": true,
+      "twoHanded": false,
+      "fightingStyle": "defense"
+     },
+     "objectives": [0.8,53.6,0.4321428571428571,-15.5,0.0,0.0],
+     "rank": 1,
+     "crowding": "inf",
+     "fitness": 84.6117857142857
+    },
+    {
+     "key": "paladin|023451|Shortsword|Chain Mail|S|1H|defense",
+     "genome": {
+      "classSlug": "paladin",
+      "abilityAssignment": [0,2,3,4,5,1],
+      "weaponName": "Shortsword",
+      "armorName": "Chain Mail",
+      "shield": true,
+      "twoHanded": false,
+      "fightingStyle": "defense"
+     },
+     "objectives": [0.9,57.5,0.4120000000000001,-10.4,0.0,0.0],
+     "rank": 1,
+     "crowding": "inf",
+     "fitness": 93.92777777777778
+    },
+    {
+     "key": "paladin|231540|Shortsword|Chain Mail|S|1H|defense",
+     "genome": {
+      "classSlug": "paladin",
+      "abilityAssignment": [2,3,1,5,4,0],
+      "weaponName": "Shortsword",
+      "armorName": "Chain Mail",
+      "shield": true,
+      "twoHanded": false,
+      "fightingStyle": "defense"
+     },
+     "objectives": [0.8,53.6,0.4321428571428571,-15.5,0.0,0.0],
      "rank": 1,
      "crowding": 0.0,
-     "fitness": 75.03761904761905
+     "fitness": 84.6117857142857
     },
     {
-     "key": "warlock|231540",
-     "genome": {"classSlug":"warlock","abilityAssignment":[2,3,1,5,4,0],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":false},
-     "objectives": [0.7,36.9,0.37083333333333335,-16.8,0.0,0.0],
+     "key": "paladin|023451|Shortsword|Chain Mail|S|1H|defense",
+     "genome": {
+      "classSlug": "paladin",
+      "abilityAssignment": [0,2,3,4,5,1],
+      "weaponName": "Shortsword",
+      "armorName": "Chain Mail",
+      "shield": true,
+      "twoHanded": false,
+      "fightingStyle": "defense"
+     },
+     "objectives": [0.9,57.5,0.4120000000000001,-10.4,0.0,0.0],
+     "rank": 1,
+     "crowding": "inf",
+     "fitness": 93.92777777777778
+    },
+    {
+     "key": "paladin|512043|Shortsword|Scale Mail|S|1H|defense",
+     "genome": {
+      "classSlug": "paladin",
+      "abilityAssignment": [5,1,2,0,4,3],
+      "weaponName": "Shortsword",
+      "armorName": "Scale Mail",
+      "shield": true,
+      "twoHanded": false,
+      "fightingStyle": "defense"
+     },
+     "objectives": [0.8,55.8,0.4160000000000001,-14.9,0.0,0.0],
      "rank": 1,
      "crowding": 0.0,
-     "fitness": 75.03761904761905
+     "fitness": 84.49000000000001
     },
     {
-     "key": "warlock|231540",
-     "genome": {"classSlug":"warlock","abilityAssignment":[2,3,1,5,4,0],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
-     "objectives": [0.7,36.9,0.37083333333333335,-16.8,0.0,0.0],
+     "key": "paladin|512043|Shortsword|Scale Mail|S|1H|defense",
+     "genome": {
+      "classSlug": "paladin",
+      "abilityAssignment": [5,1,2,0,4,3],
+      "weaponName": "Shortsword",
+      "armorName": "Scale Mail",
+      "shield": true,
+      "twoHanded": false,
+      "fightingStyle": "defense"
+     },
+     "objectives": [0.8,55.8,0.4160000000000001,-14.9,0.0,0.0],
      "rank": 1,
      "crowding": 0.0,
-     "fitness": 75.03761904761905
+     "fitness": 84.49000000000001
     },
     {
-     "key": "warlock|231540",
-     "genome": {"classSlug":"warlock","abilityAssignment":[2,3,1,5,4,0],"weaponName":"Shortsword","armorName":null,"shield":true,"twoHanded":true},
-     "objectives": [0.7,36.9,0.37083333333333335,-16.8,0.0,0.0],
+     "key": "paladin|512043|Shortsword|Scale Mail|S|1H|defense",
+     "genome": {
+      "classSlug": "paladin",
+      "abilityAssignment": [5,1,2,0,4,3],
+      "weaponName": "Shortsword",
+      "armorName": "Scale Mail",
+      "shield": true,
+      "twoHanded": false,
+      "fightingStyle": "defense"
+     },
+     "objectives": [0.8,55.8,0.4160000000000001,-14.9,0.0,0.0],
      "rank": 1,
      "crowding": 0.0,
-     "fitness": 75.03761904761905
+     "fitness": 84.49000000000001
     },
     {
-     "key": "warlock|231540",
-     "genome": {"classSlug":"warlock","abilityAssignment":[2,3,1,5,4,0],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":true},
-     "objectives": [0.7,36.9,0.37083333333333335,-16.8,0.0,0.0],
+     "key": "paladin|512043|Shortsword|Scale Mail|S|1H|defense",
+     "genome": {
+      "classSlug": "paladin",
+      "abilityAssignment": [5,1,2,0,4,3],
+      "weaponName": "Shortsword",
+      "armorName": "Scale Mail",
+      "shield": true,
+      "twoHanded": false,
+      "fightingStyle": "defense"
+     },
+     "objectives": [0.8,55.8,0.4160000000000001,-14.9,0.0,0.0],
      "rank": 1,
      "crowding": 0.0,
-     "fitness": 75.03761904761905
+     "fitness": 84.49000000000001
     },
     {
-     "key": "warlock|231540",
-     "genome": {"classSlug":"warlock","abilityAssignment":[2,3,1,5,4,0],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
-     "objectives": [0.7,36.9,0.37083333333333335,-16.8,0.0,0.0],
+     "key": "paladin|512043|Shortsword|Scale Mail|S|1H|defense",
+     "genome": {
+      "classSlug": "paladin",
+      "abilityAssignment": [5,1,2,0,4,3],
+      "weaponName": "Shortsword",
+      "armorName": "Scale Mail",
+      "shield": true,
+      "twoHanded": false,
+      "fightingStyle": "defense"
+     },
+     "objectives": [0.8,55.8,0.4160000000000001,-14.9,0.0,0.0],
      "rank": 1,
      "crowding": 0.0,
-     "fitness": 75.03761904761905
+     "fitness": 84.49000000000001
     },
     {
-     "key": "warlock|231540",
-     "genome": {"classSlug":"warlock","abilityAssignment":[2,3,1,5,4,0],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":false},
-     "objectives": [0.7,36.9,0.37083333333333335,-16.8,0.0,0.0],
+     "key": "paladin|512043|Shortsword|Scale Mail|S|1H|defense",
+     "genome": {
+      "classSlug": "paladin",
+      "abilityAssignment": [5,1,2,0,4,3],
+      "weaponName": "Shortsword",
+      "armorName": "Scale Mail",
+      "shield": true,
+      "twoHanded": false,
+      "fightingStyle": "defense"
+     },
+     "objectives": [0.8,55.8,0.4160000000000001,-14.9,0.0,0.0],
      "rank": 1,
-     "crowding": 2.2073631551116684,
-     "fitness": 75.03761904761905
+     "crowding": 0.0,
+     "fitness": 84.49000000000001
+    },
+    {
+     "key": "paladin|231540|Shortsword|Chain Mail|S|1H|defense",
+     "genome": {
+      "classSlug": "paladin",
+      "abilityAssignment": [2,3,1,5,4,0],
+      "weaponName": "Shortsword",
+      "armorName": "Chain Mail",
+      "shield": true,
+      "twoHanded": false,
+      "fightingStyle": "defense"
+     },
+     "objectives": [0.8,53.6,0.4321428571428571,-15.5,0.0,0.0],
+     "rank": 1,
+     "crowding": "inf",
+     "fitness": 84.6117857142857
+    },
+    {
+     "key": "paladin|512043|Shortsword|Scale Mail|S|1H|defense",
+     "genome": {
+      "classSlug": "paladin",
+      "abilityAssignment": [5,1,2,0,4,3],
+      "weaponName": "Shortsword",
+      "armorName": "Scale Mail",
+      "shield": true,
+      "twoHanded": false,
+      "fightingStyle": "defense"
+     },
+     "objectives": [0.8,55.8,0.4160000000000001,-14.9,0.0,0.0],
+     "rank": 1,
+     "crowding": "inf",
+     "fitness": 84.49000000000001
     }
    ],
    "report": {
@@ -8961,98 +9038,139 @@
     "config": {"level":3,"seed":1,"populationSize":16,"generations":6,"evalRuns":2},
     "objectiveNames": ["reliability","offense","survival","efficiency","control","support"],
     "objectiveBounds": {
-     "reliability": [0.7,0.9],
-     "offense": [33.6,57.0],
-     "survival": [0.3071428571428572,0.4321428571428571],
-     "efficiency": [-17.2,-9.1],
+     "reliability": [0.8,0.9],
+     "offense": [53.6,57.5],
+     "survival": [0.32800000000000007,0.4642857142857143],
+     "efficiency": [-15.5,-9.9],
      "control": [0.0,0.0],
      "support": [0.0,0.0]
     },
     "weights": {"reliability":1.0,"offense":1.0,"survival":1.0,"efficiency":1.0,"control":1.0,"support":1.0},
     "paretoFront": [
      {
-      "key": "barbarian|031542|Greataxe|-|-|2H|-",
-      "rank": 0,
-      "genome": {"classSlug":"barbarian","abilityAssignment":[0,3,1,5,4,2],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":true},
-      "description": "L3 barbarian — Greataxe (2H), unarmored — STR 17, CON 15",
-      "metrics": {"winRate":0.9,"avgDamageDealt":49.2,"avgHpFracRetained":0.359375,"avgRounds":4.6,"runs":10},
-      "objectives": {"reliability":0.9,"offense":49.2,"survival":0.359375,"efficiency":-9.1,"control":0.0,"support":0.0},
-      "weightedScore": 0.6807539682539682
-     },
-     {
-      "key": "barbarian|031542|Greataxe|-|-|2H|-",
-      "rank": 0,
-      "genome": {"classSlug":"barbarian","abilityAssignment":[0,3,1,5,4,2],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":true},
-      "description": "L3 barbarian — Greataxe (2H), unarmored — STR 17, CON 15",
-      "metrics": {"winRate":0.9,"avgDamageDealt":49.2,"avgHpFracRetained":0.359375,"avgRounds":4.6,"runs":10},
-      "objectives": {"reliability":0.9,"offense":49.2,"survival":0.359375,"efficiency":-9.1,"control":0.0,"support":0.0},
-      "weightedScore": 0.6807539682539682
-     },
-     {
-      "key": "paladin|231540|Shortsword|Chain Mail|S|1H|defense",
-      "rank": 0,
-      "genome": {
-       "classSlug": "paladin",
-       "abilityAssignment": [2,3,1,5,4,0],
-       "weaponName": "Shortsword",
-       "armorName": "Chain Mail",
-       "shield": true,
-       "twoHanded": false,
-       "fightingStyle": "defense"
-      },
-      "description": "L3 paladin — Shortsword, shield, Chain Mail, defense — CHA 17, CON 15",
-      "metrics": {"winRate":0.8,"avgDamageDealt":53.6,"avgHpFracRetained":0.4321428571428571,"avgRounds":7.9,"runs":10},
-      "objectives": {"reliability":0.8,"offense":53.6,"survival":0.4321428571428571,"efficiency":-15.5,"control":0.0,"support":0.0},
-      "weightedScore": 0.5940962329851219
-     },
-     {
-      "key": "paladin|231540|Shortsword|Chain Mail|S|1H|defense",
-      "rank": 0,
-      "genome": {
-       "classSlug": "paladin",
-       "abilityAssignment": [2,3,1,5,4,0],
-       "weaponName": "Shortsword",
-       "armorName": "Chain Mail",
-       "shield": true,
-       "twoHanded": false,
-       "fightingStyle": "defense"
-      },
-      "description": "L3 paladin — Shortsword, shield, Chain Mail, defense — CHA 17, CON 15",
-      "metrics": {"winRate":0.8,"avgDamageDealt":53.6,"avgHpFracRetained":0.4321428571428571,"avgRounds":7.9,"runs":10},
-      "objectives": {"reliability":0.8,"offense":53.6,"survival":0.4321428571428571,"efficiency":-15.5,"control":0.0,"support":0.0},
-      "weightedScore": 0.5940962329851219
-     },
-     {
-      "key": "paladin|031542|Shortsword|Chain Mail|-|1H|defense",
+      "key": "paladin|031542|Shortsword|Chain Mail|S|1H|defense",
       "rank": 0,
       "genome": {
        "classSlug": "paladin",
        "abilityAssignment": [0,3,1,5,4,2],
        "weaponName": "Shortsword",
        "armorName": "Chain Mail",
-       "shield": false,
+       "shield": true,
        "twoHanded": false,
        "fightingStyle": "defense"
       },
-      "description": "L3 paladin — Shortsword, Chain Mail, defense — STR 17, CON 15",
-      "metrics": {"winRate":0.8,"avgDamageDealt":57.0,"avgHpFracRetained":0.3071428571428572,"avgRounds":6.5,"runs":10},
-      "objectives": {"reliability":0.8,"offense":57.0,"survival":0.3071428571428572,"efficiency":-14.7,"control":0.0,"support":0.0},
-      "weightedScore": 0.4681069958847737
+      "description": "L3 paladin — Shortsword, shield, Chain Mail, defense — STR 17, CON 15",
+      "metrics": {"winRate":0.9,"avgDamageDealt":57.5,"avgHpFracRetained":0.4642857142857143,"avgRounds":6.5,"runs":10},
+      "objectives": {"reliability":0.9,"offense":57.5,"survival":0.4642857142857143,"efficiency":-10.4,"control":0.0,"support":0.0},
+      "weightedScore": 0.8184523809523809
+     },
+     {
+      "key": "paladin|023451|Rapier|Chain Mail|S|1H|defense",
+      "rank": 0,
+      "genome": {
+       "classSlug": "paladin",
+       "abilityAssignment": [0,2,3,4,5,1],
+       "weaponName": "Rapier",
+       "armorName": "Chain Mail",
+       "shield": true,
+       "twoHanded": false,
+       "fightingStyle": "defense"
+      },
+      "description": "L3 paladin — Rapier, shield, Chain Mail, defense — STR 17, CHA 15",
+      "metrics": {"winRate":0.9,"avgDamageDealt":53.7,"avgHpFracRetained":0.32800000000000007,"avgRounds":5.6,"runs":10},
+      "objectives": {"reliability":0.9,"offense":53.7,"survival":0.32800000000000007,"efficiency":-9.9,"control":0.0,"support":0.0},
+      "weightedScore": 0.5042735042735044
+     },
+     {
+      "key": "paladin|023451|Rapier|Chain Mail|S|1H|defense",
+      "rank": 0,
+      "genome": {
+       "classSlug": "paladin",
+       "abilityAssignment": [0,2,3,4,5,1],
+       "weaponName": "Rapier",
+       "armorName": "Chain Mail",
+       "shield": true,
+       "twoHanded": false,
+       "fightingStyle": "defense"
+      },
+      "description": "L3 paladin — Rapier, shield, Chain Mail, defense — STR 17, CHA 15",
+      "metrics": {"winRate":0.9,"avgDamageDealt":53.7,"avgHpFracRetained":0.32800000000000007,"avgRounds":5.6,"runs":10},
+      "objectives": {"reliability":0.9,"offense":53.7,"survival":0.32800000000000007,"efficiency":-9.9,"control":0.0,"support":0.0},
+      "weightedScore": 0.5042735042735044
      }
     ],
     "leaderboard": [
      {
-      "key": "barbarian|031542|Greataxe|-|-|2H|-",
+      "key": "paladin|031542|Shortsword|Chain Mail|S|1H|defense",
       "rank": 0,
-      "genome": {"classSlug":"barbarian","abilityAssignment":[0,3,1,5,4,2],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":true},
-      "description": "L3 barbarian — Greataxe (2H), unarmored — STR 17, CON 15",
-      "metrics": {"winRate":0.9,"avgDamageDealt":49.2,"avgHpFracRetained":0.359375,"avgRounds":4.6,"runs":10},
-      "objectives": {"reliability":0.9,"offense":49.2,"survival":0.359375,"efficiency":-9.1,"control":0.0,"support":0.0},
-      "weightedScore": 0.6807539682539682
+      "genome": {
+       "classSlug": "paladin",
+       "abilityAssignment": [0,3,1,5,4,2],
+       "weaponName": "Shortsword",
+       "armorName": "Chain Mail",
+       "shield": true,
+       "twoHanded": false,
+       "fightingStyle": "defense"
+      },
+      "description": "L3 paladin — Shortsword, shield, Chain Mail, defense — STR 17, CON 15",
+      "metrics": {"winRate":0.9,"avgDamageDealt":57.5,"avgHpFracRetained":0.4642857142857143,"avgRounds":6.5,"runs":10},
+      "objectives": {"reliability":0.9,"offense":57.5,"survival":0.4642857142857143,"efficiency":-10.4,"control":0.0,"support":0.0},
+      "weightedScore": 0.8184523809523809
+     },
+     {
+      "key": "paladin|023451|Shortsword|Chain Mail|S|1H|defense",
+      "rank": 1,
+      "genome": {
+       "classSlug": "paladin",
+       "abilityAssignment": [0,2,3,4,5,1],
+       "weaponName": "Shortsword",
+       "armorName": "Chain Mail",
+       "shield": true,
+       "twoHanded": false,
+       "fightingStyle": "defense"
+      },
+      "description": "L3 paladin — Shortsword, shield, Chain Mail, defense — STR 17, CHA 15",
+      "metrics": {"winRate":0.9,"avgDamageDealt":57.5,"avgHpFracRetained":0.4120000000000001,"avgRounds":6.5,"runs":10},
+      "objectives": {"reliability":0.9,"offense":57.5,"survival":0.4120000000000001,"efficiency":-10.4,"control":0.0,"support":0.0},
+      "weightedScore": 0.7545110811620246
+     },
+     {
+      "key": "paladin|023451|Rapier|Chain Mail|S|1H|defense",
+      "rank": 0,
+      "genome": {
+       "classSlug": "paladin",
+       "abilityAssignment": [0,2,3,4,5,1],
+       "weaponName": "Rapier",
+       "armorName": "Chain Mail",
+       "shield": true,
+       "twoHanded": false,
+       "fightingStyle": "defense"
+      },
+      "description": "L3 paladin — Rapier, shield, Chain Mail, defense — STR 17, CHA 15",
+      "metrics": {"winRate":0.9,"avgDamageDealt":53.7,"avgHpFracRetained":0.32800000000000007,"avgRounds":5.6,"runs":10},
+      "objectives": {"reliability":0.9,"offense":53.7,"survival":0.32800000000000007,"efficiency":-9.9,"control":0.0,"support":0.0},
+      "weightedScore": 0.5042735042735044
+     },
+     {
+      "key": "paladin|512043|Shortsword|Scale Mail|S|1H|defense",
+      "rank": 1,
+      "genome": {
+       "classSlug": "paladin",
+       "abilityAssignment": [5,1,2,0,4,3],
+       "weaponName": "Shortsword",
+       "armorName": "Scale Mail",
+       "shield": true,
+       "twoHanded": false,
+       "fightingStyle": "defense"
+      },
+      "description": "L3 paladin — Shortsword, shield, Scale Mail, defense — INT 17, DEX 15",
+      "metrics": {"winRate":0.8,"avgDamageDealt":55.8,"avgHpFracRetained":0.4160000000000001,"avgRounds":7.1,"runs":10},
+      "objectives": {"reliability":0.8,"offense":55.8,"survival":0.4160000000000001,"efficiency":-14.9,"control":0.0,"support":0.0},
+      "weightedScore": 0.3861579545541809
      },
      {
       "key": "paladin|231540|Shortsword|Chain Mail|S|1H|defense",
-      "rank": 0,
+      "rank": 1,
       "genome": {
        "classSlug": "paladin",
        "abilityAssignment": [2,3,1,5,4,0],
@@ -9065,76 +9183,7 @@
       "description": "L3 paladin — Shortsword, shield, Chain Mail, defense — CHA 17, CON 15",
       "metrics": {"winRate":0.8,"avgDamageDealt":53.6,"avgHpFracRetained":0.4321428571428571,"avgRounds":7.9,"runs":10},
       "objectives": {"reliability":0.8,"offense":53.6,"survival":0.4321428571428571,"efficiency":-15.5,"control":0.0,"support":0.0},
-      "weightedScore": 0.5940962329851219
-     },
-     {
-      "key": "paladin|031542|Shortsword|Chain Mail|-|1H|defense",
-      "rank": 0,
-      "genome": {
-       "classSlug": "paladin",
-       "abilityAssignment": [0,3,1,5,4,2],
-       "weaponName": "Shortsword",
-       "armorName": "Chain Mail",
-       "shield": false,
-       "twoHanded": false,
-       "fightingStyle": "defense"
-      },
-      "description": "L3 paladin — Shortsword, Chain Mail, defense — STR 17, CON 15",
-      "metrics": {"winRate":0.8,"avgDamageDealt":57.0,"avgHpFracRetained":0.3071428571428572,"avgRounds":6.5,"runs":10},
-      "objectives": {"reliability":0.8,"offense":57.0,"survival":0.3071428571428572,"efficiency":-14.7,"control":0.0,"support":0.0},
-      "weightedScore": 0.4681069958847737
-     },
-     {
-      "key": "paladin|201453|Shortsword|Chain Mail|-|1H|defense",
-      "rank": 1,
-      "genome": {
-       "classSlug": "paladin",
-       "abilityAssignment": [2,0,1,4,5,3],
-       "weaponName": "Shortsword",
-       "armorName": "Chain Mail",
-       "shield": false,
-       "twoHanded": false,
-       "fightingStyle": "defense"
-      },
-      "description": "L3 paladin — Shortsword, Chain Mail, defense — DEX 17, CON 15",
-      "metrics": {"winRate":0.8,"avgDamageDealt":55.0,"avgHpFracRetained":0.3071428571428572,"avgRounds":6.6,"runs":10},
-      "objectives": {"reliability":0.8,"offense":55.0,"survival":0.3071428571428572,"efficiency":-14.8,"control":0.0,"support":0.0},
-      "weightedScore": 0.4518043684710351
-     },
-     {
-      "key": "barbarian|201453|Shortsword|-|-|1H|-",
-      "rank": 1,
-      "genome": {"classSlug":"barbarian","abilityAssignment":[2,0,1,4,5,3],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
-      "description": "L3 barbarian — Shortsword, unarmored — DEX 17, CON 15",
-      "metrics": {"winRate":0.8,"avgDamageDealt":43.8,"avgHpFracRetained":0.35,"avgRounds":6.1,"runs":10},
-      "objectives": {"reliability":0.8,"offense":43.8,"survival":0.35,"efficiency":-14.6,"control":0.0,"support":0.0},
-      "weightedScore": 0.433290372179261
-     },
-     {
-      "key": "warlock|231540",
-      "rank": 1,
-      "genome": {"classSlug":"warlock","abilityAssignment":[2,3,1,5,4,0],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
-      "description": "L3 warlock — Shortsword, unarmored — CHA 17, CON 15",
-      "metrics": {"winRate":0.7,"avgDamageDealt":36.9,"avgHpFracRetained":0.37083333333333335,"avgRounds":2.6,"runs":10},
-      "objectives": {"reliability":0.7,"offense":36.9,"survival":0.37083333333333335,"efficiency":-16.8,"control":0.0,"support":0.0},
-      "weightedScore": 0.28332202776647214
-     },
-     {
-      "key": "warlock|201453",
-      "rank": 1,
-      "genome": {
-       "classSlug": "warlock",
-       "abilityAssignment": [2,0,1,4,5,3],
-       "weaponName": "Shortsword",
-       "armorName": null,
-       "shield": false,
-       "twoHanded": false,
-       "fightingStyle": "defense"
-      },
-      "description": "L3 warlock — Shortsword, unarmored, defense — DEX 17, CON 15",
-      "metrics": {"winRate":0.7,"avgDamageDealt":33.6,"avgHpFracRetained":0.37916666666666665,"avgRounds":3.0,"runs":10},
-      "objectives": {"reliability":0.7,"offense":33.6,"survival":0.37916666666666665,"efficiency":-17.2,"control":0.0,"support":0.0},
-      "weightedScore": 0.26269841269841265
+      "weightedScore": 0.29402515723270434
      }
     ]
    },
@@ -9145,89 +9194,139 @@
      "config": {"level":3,"seed":1,"populationSize":16,"generations":6,"evalRuns":2},
      "objectiveNames": ["reliability","offense","survival","efficiency","control","support"],
      "objectiveBounds": {
-      "reliability": [0.7,0.9],
-      "offense": [33.6,57.0],
-      "survival": [0.3071428571428572,0.4321428571428571],
-      "efficiency": [-17.2,-9.1],
+      "reliability": [0.8,0.9],
+      "offense": [53.6,57.5],
+      "survival": [0.32800000000000007,0.4642857142857143],
+      "efficiency": [-15.5,-9.9],
       "control": [0.0,0.0],
       "support": [0.0,0.0]
      },
      "weights": {"reliability":2.0,"offense":1.0,"survival":3.0,"efficiency":1.0},
      "paretoFront": [
       {
-       "key": "paladin|231540|Shortsword|Chain Mail|S|1H|defense",
-       "rank": 0,
-       "genome": {
-        "classSlug": "paladin",
-        "abilityAssignment": [2,3,1,5,4,0],
-        "weaponName": "Shortsword",
-        "armorName": "Chain Mail",
-        "shield": true,
-        "twoHanded": false,
-        "fightingStyle": "defense"
-       },
-       "description": "L3 paladin — Shortsword, shield, Chain Mail, defense — CHA 17, CON 15",
-       "metrics": {"winRate":0.8,"avgDamageDealt":53.6,"avgHpFracRetained":0.4321428571428571,"avgRounds":7.9,"runs":10},
-       "objectives": {"reliability":0.8,"offense":53.6,"survival":0.4321428571428571,"efficiency":-15.5,"control":0.0,"support":0.0},
-       "weightedScore": 0.7235110568443902
-      },
-      {
-       "key": "paladin|231540|Shortsword|Chain Mail|S|1H|defense",
-       "rank": 0,
-       "genome": {
-        "classSlug": "paladin",
-        "abilityAssignment": [2,3,1,5,4,0],
-        "weaponName": "Shortsword",
-        "armorName": "Chain Mail",
-        "shield": true,
-        "twoHanded": false,
-        "fightingStyle": "defense"
-       },
-       "description": "L3 paladin — Shortsword, shield, Chain Mail, defense — CHA 17, CON 15",
-       "metrics": {"winRate":0.8,"avgDamageDealt":53.6,"avgHpFracRetained":0.4321428571428571,"avgRounds":7.9,"runs":10},
-       "objectives": {"reliability":0.8,"offense":53.6,"survival":0.4321428571428571,"efficiency":-15.5,"control":0.0,"support":0.0},
-       "weightedScore": 0.7235110568443902
-      },
-      {
-       "key": "barbarian|031542|Greataxe|-|-|2H|-",
-       "rank": 0,
-       "genome": {"classSlug":"barbarian","abilityAssignment":[0,3,1,5,4,2],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":true},
-       "description": "L3 barbarian — Greataxe (2H), unarmored — STR 17, CON 15",
-       "metrics": {"winRate":0.9,"avgDamageDealt":49.2,"avgHpFracRetained":0.359375,"avgRounds":4.6,"runs":10},
-       "objectives": {"reliability":0.9,"offense":49.2,"survival":0.359375,"efficiency":-9.1,"control":0.0,"support":0.0},
-       "weightedScore": 0.702891156462585
-      },
-      {
-       "key": "barbarian|031542|Greataxe|-|-|2H|-",
-       "rank": 0,
-       "genome": {"classSlug":"barbarian","abilityAssignment":[0,3,1,5,4,2],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":true},
-       "description": "L3 barbarian — Greataxe (2H), unarmored — STR 17, CON 15",
-       "metrics": {"winRate":0.9,"avgDamageDealt":49.2,"avgHpFracRetained":0.359375,"avgRounds":4.6,"runs":10},
-       "objectives": {"reliability":0.9,"offense":49.2,"survival":0.359375,"efficiency":-9.1,"control":0.0,"support":0.0},
-       "weightedScore": 0.702891156462585
-      },
-      {
-       "key": "paladin|031542|Shortsword|Chain Mail|-|1H|defense",
+       "key": "paladin|031542|Shortsword|Chain Mail|S|1H|defense",
        "rank": 0,
        "genome": {
         "classSlug": "paladin",
         "abilityAssignment": [0,3,1,5,4,2],
         "weaponName": "Shortsword",
         "armorName": "Chain Mail",
-        "shield": false,
+        "shield": true,
         "twoHanded": false,
         "fightingStyle": "defense"
        },
-       "description": "L3 paladin — Shortsword, Chain Mail, defense — STR 17, CON 15",
-       "metrics": {"winRate":0.8,"avgDamageDealt":57.0,"avgHpFracRetained":0.3071428571428572,"avgRounds":6.5,"runs":10},
-       "objectives": {"reliability":0.8,"offense":57.0,"survival":0.3071428571428572,"efficiency":-14.7,"control":0.0,"support":0.0},
-       "weightedScore": 0.32980599647266323
+       "description": "L3 paladin — Shortsword, shield, Chain Mail, defense — STR 17, CON 15",
+       "metrics": {"winRate":0.9,"avgDamageDealt":57.5,"avgHpFracRetained":0.4642857142857143,"avgRounds":6.5,"runs":10},
+       "objectives": {"reliability":0.9,"offense":57.5,"survival":0.4642857142857143,"efficiency":-10.4,"control":0.0,"support":0.0},
+       "weightedScore": 0.9872448979591837
+      },
+      {
+       "key": "paladin|023451|Rapier|Chain Mail|S|1H|defense",
+       "rank": 0,
+       "genome": {
+        "classSlug": "paladin",
+        "abilityAssignment": [0,2,3,4,5,1],
+        "weaponName": "Rapier",
+        "armorName": "Chain Mail",
+        "shield": true,
+        "twoHanded": false,
+        "fightingStyle": "defense"
+       },
+       "description": "L3 paladin — Rapier, shield, Chain Mail, defense — STR 17, CHA 15",
+       "metrics": {"winRate":0.9,"avgDamageDealt":53.7,"avgHpFracRetained":0.32800000000000007,"avgRounds":5.6,"runs":10},
+       "objectives": {"reliability":0.9,"offense":53.7,"survival":0.32800000000000007,"efficiency":-9.9,"control":0.0,"support":0.0},
+       "weightedScore": 0.4322344322344323
+      },
+      {
+       "key": "paladin|023451|Rapier|Chain Mail|S|1H|defense",
+       "rank": 0,
+       "genome": {
+        "classSlug": "paladin",
+        "abilityAssignment": [0,2,3,4,5,1],
+        "weaponName": "Rapier",
+        "armorName": "Chain Mail",
+        "shield": true,
+        "twoHanded": false,
+        "fightingStyle": "defense"
+       },
+       "description": "L3 paladin — Rapier, shield, Chain Mail, defense — STR 17, CHA 15",
+       "metrics": {"winRate":0.9,"avgDamageDealt":53.7,"avgHpFracRetained":0.32800000000000007,"avgRounds":5.6,"runs":10},
+       "objectives": {"reliability":0.9,"offense":53.7,"survival":0.32800000000000007,"efficiency":-9.9,"control":0.0,"support":0.0},
+       "weightedScore": 0.4322344322344323
       }
      ],
      "leaderboard": [
       {
-       "key": "paladin|231540|Shortsword|Chain Mail|S|1H|defense",
+       "key": "paladin|031542|Shortsword|Chain Mail|S|1H|defense",
        "rank": 0,
+       "genome": {
+        "classSlug": "paladin",
+        "abilityAssignment": [0,3,1,5,4,2],
+        "weaponName": "Shortsword",
+        "armorName": "Chain Mail",
+        "shield": true,
+        "twoHanded": false,
+        "fightingStyle": "defense"
+       },
+       "description": "L3 paladin — Shortsword, shield, Chain Mail, defense — STR 17, CON 15",
+       "metrics": {"winRate":0.9,"avgDamageDealt":57.5,"avgHpFracRetained":0.4642857142857143,"avgRounds":6.5,"runs":10},
+       "objectives": {"reliability":0.9,"offense":57.5,"survival":0.4642857142857143,"efficiency":-10.4,"control":0.0,"support":0.0},
+       "weightedScore": 0.9872448979591837
+      },
+      {
+       "key": "paladin|023451|Shortsword|Chain Mail|S|1H|defense",
+       "rank": 1,
+       "genome": {
+        "classSlug": "paladin",
+        "abilityAssignment": [0,2,3,4,5,1],
+        "weaponName": "Shortsword",
+        "armorName": "Chain Mail",
+        "shield": true,
+        "twoHanded": false,
+        "fightingStyle": "defense"
+       },
+       "description": "L3 paladin — Shortsword, shield, Chain Mail, defense — STR 17, CHA 15",
+       "metrics": {"winRate":0.9,"avgDamageDealt":57.5,"avgHpFracRetained":0.4120000000000001,"avgRounds":6.5,"runs":10},
+       "objectives": {"reliability":0.9,"offense":57.5,"survival":0.4120000000000001,"efficiency":-10.4,"control":0.0,"support":0.0},
+       "weightedScore": 0.8228244127839818
+      },
+      {
+       "key": "paladin|023451|Rapier|Chain Mail|S|1H|defense",
+       "rank": 0,
+       "genome": {
+        "classSlug": "paladin",
+        "abilityAssignment": [0,2,3,4,5,1],
+        "weaponName": "Rapier",
+        "armorName": "Chain Mail",
+        "shield": true,
+        "twoHanded": false,
+        "fightingStyle": "defense"
+       },
+       "description": "L3 paladin — Rapier, shield, Chain Mail, defense — STR 17, CHA 15",
+       "metrics": {"winRate":0.9,"avgDamageDealt":53.7,"avgHpFracRetained":0.32800000000000007,"avgRounds":5.6,"runs":10},
+       "objectives": {"reliability":0.9,"offense":53.7,"survival":0.32800000000000007,"efficiency":-9.9,"control":0.0,"support":0.0},
+       "weightedScore": 0.4322344322344323
+      },
+      {
+       "key": "paladin|512043|Shortsword|Scale Mail|S|1H|defense",
+       "rank": 1,
+       "genome": {
+        "classSlug": "paladin",
+        "abilityAssignment": [5,1,2,0,4,3],
+        "weaponName": "Shortsword",
+        "armorName": "Scale Mail",
+        "shield": true,
+        "twoHanded": false,
+        "fightingStyle": "defense"
+       },
+       "description": "L3 paladin — Shortsword, shield, Scale Mail, defense — INT 17, DEX 15",
+       "metrics": {"winRate":0.8,"avgDamageDealt":55.8,"avgHpFracRetained":0.4160000000000001,"avgRounds":7.1,"runs":10},
+       "objectives": {"reliability":0.8,"offense":55.8,"survival":0.4160000000000001,"efficiency":-14.9,"control":0.0,"support":0.0},
+       "weightedScore": 0.3726217627834879
+      },
+      {
+       "key": "paladin|231540|Shortsword|Chain Mail|S|1H|defense",
+       "rank": 1,
        "genome": {
         "classSlug": "paladin",
         "abilityAssignment": [2,3,1,5,4,0],
@@ -9240,85 +9339,7 @@
        "description": "L3 paladin — Shortsword, shield, Chain Mail, defense — CHA 17, CON 15",
        "metrics": {"winRate":0.8,"avgDamageDealt":53.6,"avgHpFracRetained":0.4321428571428571,"avgRounds":7.9,"runs":10},
        "objectives": {"reliability":0.8,"offense":53.6,"survival":0.4321428571428571,"efficiency":-15.5,"control":0.0,"support":0.0},
-       "weightedScore": 0.7235110568443902
-      },
-      {
-       "key": "barbarian|031542|Greataxe|-|-|2H|-",
-       "rank": 0,
-       "genome": {"classSlug":"barbarian","abilityAssignment":[0,3,1,5,4,2],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":true},
-       "description": "L3 barbarian — Greataxe (2H), unarmored — STR 17, CON 15",
-       "metrics": {"winRate":0.9,"avgDamageDealt":49.2,"avgHpFracRetained":0.359375,"avgRounds":4.6,"runs":10},
-       "objectives": {"reliability":0.9,"offense":49.2,"survival":0.359375,"efficiency":-9.1,"control":0.0,"support":0.0},
-       "weightedScore": 0.702891156462585
-      },
-      {
-       "key": "barbarian|201453|Shortsword|-|-|1H|-",
-       "rank": 1,
-       "genome": {"classSlug":"barbarian","abilityAssignment":[2,0,1,4,5,3],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
-       "description": "L3 barbarian — Shortsword, unarmored — DEX 17, CON 15",
-       "metrics": {"winRate":0.8,"avgDamageDealt":43.8,"avgHpFracRetained":0.35,"avgRounds":6.1,"runs":10},
-       "objectives": {"reliability":0.8,"offense":43.8,"survival":0.35,"efficiency":-14.6,"control":0.0,"support":0.0},
-       "weightedScore": 0.3979223598271216
-      },
-      {
-       "key": "paladin|031542|Shortsword|Chain Mail|-|1H|defense",
-       "rank": 0,
-       "genome": {
-        "classSlug": "paladin",
-        "abilityAssignment": [0,3,1,5,4,2],
-        "weaponName": "Shortsword",
-        "armorName": "Chain Mail",
-        "shield": false,
-        "twoHanded": false,
-        "fightingStyle": "defense"
-       },
-       "description": "L3 paladin — Shortsword, Chain Mail, defense — STR 17, CON 15",
-       "metrics": {"winRate":0.8,"avgDamageDealt":57.0,"avgHpFracRetained":0.3071428571428572,"avgRounds":6.5,"runs":10},
-       "objectives": {"reliability":0.8,"offense":57.0,"survival":0.3071428571428572,"efficiency":-14.7,"control":0.0,"support":0.0},
-       "weightedScore": 0.32980599647266323
-      },
-      {
-       "key": "paladin|201453|Shortsword|Chain Mail|-|1H|defense",
-       "rank": 1,
-       "genome": {
-        "classSlug": "paladin",
-        "abilityAssignment": [2,0,1,4,5,3],
-        "weaponName": "Shortsword",
-        "armorName": "Chain Mail",
-        "shield": false,
-        "twoHanded": false,
-        "fightingStyle": "defense"
-       },
-       "description": "L3 paladin — Shortsword, Chain Mail, defense — DEX 17, CON 15",
-       "metrics": {"winRate":0.8,"avgDamageDealt":55.0,"avgHpFracRetained":0.3071428571428572,"avgRounds":6.6,"runs":10},
-       "objectives": {"reliability":0.8,"offense":55.0,"survival":0.3071428571428572,"efficiency":-14.8,"control":0.0,"support":0.0},
-       "weightedScore": 0.31583231583231586
-      },
-      {
-       "key": "warlock|201453",
-       "rank": 1,
-       "genome": {
-        "classSlug": "warlock",
-        "abilityAssignment": [2,0,1,4,5,3],
-        "weaponName": "Shortsword",
-        "armorName": null,
-        "shield": false,
-        "twoHanded": false,
-        "fightingStyle": "defense"
-       },
-       "description": "L3 warlock — Shortsword, unarmored, defense — DEX 17, CON 15",
-       "metrics": {"winRate":0.7,"avgDamageDealt":33.6,"avgHpFracRetained":0.37916666666666665,"avgRounds":3.0,"runs":10},
-       "objectives": {"reliability":0.7,"offense":33.6,"survival":0.37916666666666665,"efficiency":-17.2,"control":0.0,"support":0.0},
-       "weightedScore": 0.24693877551020402
-      },
-      {
-       "key": "warlock|231540",
-       "rank": 1,
-       "genome": {"classSlug":"warlock","abilityAssignment":[2,3,1,5,4,0],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
-       "description": "L3 warlock — Shortsword, unarmored — CHA 17, CON 15",
-       "metrics": {"winRate":0.7,"avgDamageDealt":36.9,"avgHpFracRetained":0.37083333333333335,"avgRounds":2.6,"runs":10},
-       "objectives": {"reliability":0.7,"offense":36.9,"survival":0.37083333333333335,"efficiency":-16.8,"control":0.0,"support":0.0},
-       "weightedScore": 0.24556854080663598
+       "weightedScore": 0.3274932614555254
       }
      ]
     },
@@ -9328,98 +9349,122 @@
      "config": {"level":3,"seed":1,"populationSize":16,"generations":6,"evalRuns":2},
      "objectiveNames": ["reliability","offense","survival","efficiency","control","support"],
      "objectiveBounds": {
-      "reliability": [0.7,0.9],
-      "offense": [33.6,57.0],
-      "survival": [0.3071428571428572,0.4321428571428571],
-      "efficiency": [-17.2,-9.1],
+      "reliability": [0.8,0.9],
+      "offense": [53.6,57.5],
+      "survival": [0.32800000000000007,0.4642857142857143],
+      "efficiency": [-15.5,-9.9],
       "control": [0.0,0.0],
       "support": [0.0,0.0]
      },
      "weights": {"reliability":2.0,"offense":0.0,"survival":1.0,"efficiency":1.0,"support":3.0},
      "paretoFront": [
       {
-       "key": "barbarian|031542|Greataxe|-|-|2H|-",
-       "rank": 0,
-       "genome": {"classSlug":"barbarian","abilityAssignment":[0,3,1,5,4,2],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":true},
-       "description": "L3 barbarian — Greataxe (2H), unarmored — STR 17, CON 15",
-       "metrics": {"winRate":0.9,"avgDamageDealt":49.2,"avgHpFracRetained":0.359375,"avgRounds":4.6,"runs":10},
-       "objectives": {"reliability":0.9,"offense":49.2,"survival":0.359375,"efficiency":-9.1,"control":0.0,"support":0.0},
-       "weightedScore": 0.7025510204081632
-      },
-      {
-       "key": "barbarian|031542|Greataxe|-|-|2H|-",
-       "rank": 0,
-       "genome": {"classSlug":"barbarian","abilityAssignment":[0,3,1,5,4,2],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":true},
-       "description": "L3 barbarian — Greataxe (2H), unarmored — STR 17, CON 15",
-       "metrics": {"winRate":0.9,"avgDamageDealt":49.2,"avgHpFracRetained":0.359375,"avgRounds":4.6,"runs":10},
-       "objectives": {"reliability":0.9,"offense":49.2,"survival":0.359375,"efficiency":-9.1,"control":0.0,"support":0.0},
-       "weightedScore": 0.7025510204081632
-      },
-      {
-       "key": "paladin|231540|Shortsword|Chain Mail|S|1H|defense",
-       "rank": 0,
-       "genome": {
-        "classSlug": "paladin",
-        "abilityAssignment": [2,3,1,5,4,0],
-        "weaponName": "Shortsword",
-        "armorName": "Chain Mail",
-        "shield": true,
-        "twoHanded": false,
-        "fightingStyle": "defense"
-       },
-       "description": "L3 paladin — Shortsword, shield, Chain Mail, defense — CHA 17, CON 15",
-       "metrics": {"winRate":0.8,"avgDamageDealt":53.6,"avgHpFracRetained":0.4321428571428571,"avgRounds":7.9,"runs":10},
-       "objectives": {"reliability":0.8,"offense":53.6,"survival":0.4321428571428571,"efficiency":-15.5,"control":0.0,"support":0.0},
-       "weightedScore": 0.5299823633156967
-      },
-      {
-       "key": "paladin|231540|Shortsword|Chain Mail|S|1H|defense",
-       "rank": 0,
-       "genome": {
-        "classSlug": "paladin",
-        "abilityAssignment": [2,3,1,5,4,0],
-        "weaponName": "Shortsword",
-        "armorName": "Chain Mail",
-        "shield": true,
-        "twoHanded": false,
-        "fightingStyle": "defense"
-       },
-       "description": "L3 paladin — Shortsword, shield, Chain Mail, defense — CHA 17, CON 15",
-       "metrics": {"winRate":0.8,"avgDamageDealt":53.6,"avgHpFracRetained":0.4321428571428571,"avgRounds":7.9,"runs":10},
-       "objectives": {"reliability":0.8,"offense":53.6,"survival":0.4321428571428571,"efficiency":-15.5,"control":0.0,"support":0.0},
-       "weightedScore": 0.5299823633156967
-      },
-      {
-       "key": "paladin|031542|Shortsword|Chain Mail|-|1H|defense",
+       "key": "paladin|031542|Shortsword|Chain Mail|S|1H|defense",
        "rank": 0,
        "genome": {
         "classSlug": "paladin",
         "abilityAssignment": [0,3,1,5,4,2],
         "weaponName": "Shortsword",
         "armorName": "Chain Mail",
-        "shield": false,
+        "shield": true,
         "twoHanded": false,
         "fightingStyle": "defense"
        },
-       "description": "L3 paladin — Shortsword, Chain Mail, defense — STR 17, CON 15",
-       "metrics": {"winRate":0.8,"avgDamageDealt":57.0,"avgHpFracRetained":0.3071428571428572,"avgRounds":6.5,"runs":10},
-       "objectives": {"reliability":0.8,"offense":57.0,"survival":0.3071428571428572,"efficiency":-14.7,"control":0.0,"support":0.0},
-       "weightedScore": 0.40123456790123463
+       "description": "L3 paladin — Shortsword, shield, Chain Mail, defense — STR 17, CON 15",
+       "metrics": {"winRate":0.9,"avgDamageDealt":57.5,"avgHpFracRetained":0.4642857142857143,"avgRounds":6.5,"runs":10},
+       "objectives": {"reliability":0.9,"offense":57.5,"survival":0.4642857142857143,"efficiency":-10.4,"control":0.0,"support":0.0},
+       "weightedScore": 0.7729591836734694
+      },
+      {
+       "key": "paladin|023451|Rapier|Chain Mail|S|1H|defense",
+       "rank": 0,
+       "genome": {
+        "classSlug": "paladin",
+        "abilityAssignment": [0,2,3,4,5,1],
+        "weaponName": "Rapier",
+        "armorName": "Chain Mail",
+        "shield": true,
+        "twoHanded": false,
+        "fightingStyle": "defense"
+       },
+       "description": "L3 paladin — Rapier, shield, Chain Mail, defense — STR 17, CHA 15",
+       "metrics": {"winRate":0.9,"avgDamageDealt":53.7,"avgHpFracRetained":0.32800000000000007,"avgRounds":5.6,"runs":10},
+       "objectives": {"reliability":0.9,"offense":53.7,"survival":0.32800000000000007,"efficiency":-9.9,"control":0.0,"support":0.0},
+       "weightedScore": 0.6428571428571429
+      },
+      {
+       "key": "paladin|023451|Rapier|Chain Mail|S|1H|defense",
+       "rank": 0,
+       "genome": {
+        "classSlug": "paladin",
+        "abilityAssignment": [0,2,3,4,5,1],
+        "weaponName": "Rapier",
+        "armorName": "Chain Mail",
+        "shield": true,
+        "twoHanded": false,
+        "fightingStyle": "defense"
+       },
+       "description": "L3 paladin — Rapier, shield, Chain Mail, defense — STR 17, CHA 15",
+       "metrics": {"winRate":0.9,"avgDamageDealt":53.7,"avgHpFracRetained":0.32800000000000007,"avgRounds":5.6,"runs":10},
+       "objectives": {"reliability":0.9,"offense":53.7,"survival":0.32800000000000007,"efficiency":-9.9,"control":0.0,"support":0.0},
+       "weightedScore": 0.6428571428571429
       }
      ],
      "leaderboard": [
       {
-       "key": "barbarian|031542|Greataxe|-|-|2H|-",
+       "key": "paladin|031542|Shortsword|Chain Mail|S|1H|defense",
        "rank": 0,
-       "genome": {"classSlug":"barbarian","abilityAssignment":[0,3,1,5,4,2],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":true},
-       "description": "L3 barbarian — Greataxe (2H), unarmored — STR 17, CON 15",
-       "metrics": {"winRate":0.9,"avgDamageDealt":49.2,"avgHpFracRetained":0.359375,"avgRounds":4.6,"runs":10},
-       "objectives": {"reliability":0.9,"offense":49.2,"survival":0.359375,"efficiency":-9.1,"control":0.0,"support":0.0},
-       "weightedScore": 0.7025510204081632
+       "genome": {
+        "classSlug": "paladin",
+        "abilityAssignment": [0,3,1,5,4,2],
+        "weaponName": "Shortsword",
+        "armorName": "Chain Mail",
+        "shield": true,
+        "twoHanded": false,
+        "fightingStyle": "defense"
+       },
+       "description": "L3 paladin — Shortsword, shield, Chain Mail, defense — STR 17, CON 15",
+       "metrics": {"winRate":0.9,"avgDamageDealt":57.5,"avgHpFracRetained":0.4642857142857143,"avgRounds":6.5,"runs":10},
+       "objectives": {"reliability":0.9,"offense":57.5,"survival":0.4642857142857143,"efficiency":-10.4,"control":0.0,"support":0.0},
+       "weightedScore": 0.7729591836734694
+      },
+      {
+       "key": "paladin|023451|Shortsword|Chain Mail|S|1H|defense",
+       "rank": 1,
+       "genome": {
+        "classSlug": "paladin",
+        "abilityAssignment": [0,2,3,4,5,1],
+        "weaponName": "Shortsword",
+        "armorName": "Chain Mail",
+        "shield": true,
+        "twoHanded": false,
+        "fightingStyle": "defense"
+       },
+       "description": "L3 paladin — Shortsword, shield, Chain Mail, defense — STR 17, CHA 15",
+       "metrics": {"winRate":0.9,"avgDamageDealt":57.5,"avgHpFracRetained":0.4120000000000001,"avgRounds":6.5,"runs":10},
+       "objectives": {"reliability":0.9,"offense":57.5,"survival":0.4120000000000001,"efficiency":-10.4,"control":0.0,"support":0.0},
+       "weightedScore": 0.7181523552817354
+      },
+      {
+       "key": "paladin|023451|Rapier|Chain Mail|S|1H|defense",
+       "rank": 0,
+       "genome": {
+        "classSlug": "paladin",
+        "abilityAssignment": [0,2,3,4,5,1],
+        "weaponName": "Rapier",
+        "armorName": "Chain Mail",
+        "shield": true,
+        "twoHanded": false,
+        "fightingStyle": "defense"
+       },
+       "description": "L3 paladin — Rapier, shield, Chain Mail, defense — STR 17, CHA 15",
+       "metrics": {"winRate":0.9,"avgDamageDealt":53.7,"avgHpFracRetained":0.32800000000000007,"avgRounds":5.6,"runs":10},
+       "objectives": {"reliability":0.9,"offense":53.7,"survival":0.32800000000000007,"efficiency":-9.9,"control":0.0,"support":0.0},
+       "weightedScore": 0.6428571428571429
       },
       {
        "key": "paladin|231540|Shortsword|Chain Mail|S|1H|defense",
-       "rank": 0,
+       "rank": 1,
        "genome": {
         "classSlug": "paladin",
         "abilityAssignment": [2,3,1,5,4,0],
@@ -9432,76 +9477,24 @@
        "description": "L3 paladin — Shortsword, shield, Chain Mail, defense — CHA 17, CON 15",
        "metrics": {"winRate":0.8,"avgDamageDealt":53.6,"avgHpFracRetained":0.4321428571428571,"avgRounds":7.9,"runs":10},
        "objectives": {"reliability":0.8,"offense":53.6,"survival":0.4321428571428571,"efficiency":-15.5,"control":0.0,"support":0.0},
-       "weightedScore": 0.5299823633156967
+       "weightedScore": 0.3234501347708894
       },
       {
-       "key": "barbarian|201453|Shortsword|-|-|1H|-",
-       "rank": 1,
-       "genome": {"classSlug":"barbarian","abilityAssignment":[2,0,1,4,5,3],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
-       "description": "L3 barbarian — Shortsword, unarmored — DEX 17, CON 15",
-       "metrics": {"winRate":0.8,"avgDamageDealt":43.8,"avgHpFracRetained":0.35,"avgRounds":6.1,"runs":10},
-       "objectives": {"reliability":0.8,"offense":43.8,"survival":0.35,"efficiency":-14.6,"control":0.0,"support":0.0},
-       "weightedScore": 0.45197782816830434
-      },
-      {
-       "key": "paladin|031542|Shortsword|Chain Mail|-|1H|defense",
-       "rank": 0,
-       "genome": {
-        "classSlug": "paladin",
-        "abilityAssignment": [0,3,1,5,4,2],
-        "weaponName": "Shortsword",
-        "armorName": "Chain Mail",
-        "shield": false,
-        "twoHanded": false,
-        "fightingStyle": "defense"
-       },
-       "description": "L3 paladin — Shortsword, Chain Mail, defense — STR 17, CON 15",
-       "metrics": {"winRate":0.8,"avgDamageDealt":57.0,"avgHpFracRetained":0.3071428571428572,"avgRounds":6.5,"runs":10},
-       "objectives": {"reliability":0.8,"offense":57.0,"survival":0.3071428571428572,"efficiency":-14.7,"control":0.0,"support":0.0},
-       "weightedScore": 0.40123456790123463
-      },
-      {
-       "key": "paladin|201453|Shortsword|Chain Mail|-|1H|defense",
+       "key": "paladin|512043|Shortsword|Scale Mail|S|1H|defense",
        "rank": 1,
        "genome": {
         "classSlug": "paladin",
-        "abilityAssignment": [2,0,1,4,5,3],
+        "abilityAssignment": [5,1,2,0,4,3],
         "weaponName": "Shortsword",
-        "armorName": "Chain Mail",
-        "shield": false,
+        "armorName": "Scale Mail",
+        "shield": true,
         "twoHanded": false,
         "fightingStyle": "defense"
        },
-       "description": "L3 paladin — Shortsword, Chain Mail, defense — DEX 17, CON 15",
-       "metrics": {"winRate":0.8,"avgDamageDealt":55.0,"avgHpFracRetained":0.3071428571428572,"avgRounds":6.6,"runs":10},
-       "objectives": {"reliability":0.8,"offense":55.0,"survival":0.3071428571428572,"efficiency":-14.8,"control":0.0,"support":0.0},
-       "weightedScore": 0.39947089947089953
-      },
-      {
-       "key": "warlock|201453",
-       "rank": 1,
-       "genome": {
-        "classSlug": "warlock",
-        "abilityAssignment": [2,0,1,4,5,3],
-        "weaponName": "Shortsword",
-        "armorName": null,
-        "shield": false,
-        "twoHanded": false,
-        "fightingStyle": "defense"
-       },
-       "description": "L3 warlock — Shortsword, unarmored, defense — DEX 17, CON 15",
-       "metrics": {"winRate":0.7,"avgDamageDealt":33.6,"avgHpFracRetained":0.37916666666666665,"avgRounds":3.0,"runs":10},
-       "objectives": {"reliability":0.7,"offense":33.6,"survival":0.37916666666666665,"efficiency":-17.2,"control":0.0,"support":0.0},
-       "weightedScore": 0.2965986394557823
-      },
-      {
-       "key": "warlock|231540",
-       "rank": 1,
-       "genome": {"classSlug":"warlock","abilityAssignment":[2,3,1,5,4,0],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
-       "description": "L3 warlock — Shortsword, unarmored — CHA 17, CON 15",
-       "metrics": {"winRate":0.7,"avgDamageDealt":36.9,"avgHpFracRetained":0.37083333333333335,"avgRounds":2.6,"runs":10},
-       "objectives": {"reliability":0.7,"offense":36.9,"survival":0.37083333333333335,"efficiency":-16.8,"control":0.0,"support":0.0},
-       "weightedScore": 0.29412950365331314
+       "description": "L3 paladin — Shortsword, shield, Scale Mail, defense — INT 17, DEX 15",
+       "metrics": {"winRate":0.8,"avgDamageDealt":55.8,"avgHpFracRetained":0.4160000000000001,"avgRounds":7.1,"runs":10},
+       "objectives": {"reliability":0.8,"offense":55.8,"survival":0.4160000000000001,"efficiency":-14.9,"control":0.0,"support":0.0},
+       "weightedScore": 0.32183502331750313
       }
      ]
     }
@@ -9512,104 +9505,146 @@
     "config": {"level":3,"seed":1,"populationSize":16,"generations":6,"evalRuns":2},
     "objectiveNames": ["reliability","offense","survival","efficiency","control","support"],
     "objectiveBounds": {
-     "reliability": [0.7,0.9],
-     "offense": [33.6,57.0],
-     "survival": [0.3071428571428572,0.4321428571428571],
-     "efficiency": [-17.2,-9.1],
+     "reliability": [0.8,0.9],
+     "offense": [53.6,57.5],
+     "survival": [0.32800000000000007,0.4642857142857143],
+     "efficiency": [-15.5,-9.9],
      "control": [0.0,0.0],
      "support": [0.0,0.0]
     },
     "weights": {"reliability":1.0,"offense":1.0,"survival":1.0,"efficiency":1.0,"control":1.0,"support":1.0},
     "paretoFront": [
      {
-      "key": "barbarian|031542|Greataxe|-|-|2H|-",
-      "rank": 0,
-      "genome": {"classSlug":"barbarian","abilityAssignment":[0,3,1,5,4,2],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":true},
-      "description": "L3 barbarian — Greataxe (2H), unarmored — STR 17, CON 15",
-      "metrics": {"winRate":0.9,"avgDamageDealt":49.2,"avgHpFracRetained":0.359375,"avgRounds":4.6,"runs":10},
-      "objectives": {"reliability":0.9,"offense":49.2,"survival":0.359375,"efficiency":-9.1,"control":0.0,"support":0.0},
-      "weightedScore": 0.6807539682539682,
-      "campaignDayWinRate": 0.3333333333333333
-     },
-     {
-      "key": "barbarian|031542|Greataxe|-|-|2H|-",
-      "rank": 0,
-      "genome": {"classSlug":"barbarian","abilityAssignment":[0,3,1,5,4,2],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":true},
-      "description": "L3 barbarian — Greataxe (2H), unarmored — STR 17, CON 15",
-      "metrics": {"winRate":0.9,"avgDamageDealt":49.2,"avgHpFracRetained":0.359375,"avgRounds":4.6,"runs":10},
-      "objectives": {"reliability":0.9,"offense":49.2,"survival":0.359375,"efficiency":-9.1,"control":0.0,"support":0.0},
-      "weightedScore": 0.6807539682539682,
-      "campaignDayWinRate": 0.3333333333333333
-     },
-     {
-      "key": "paladin|231540|Shortsword|Chain Mail|S|1H|defense",
-      "rank": 0,
-      "genome": {
-       "classSlug": "paladin",
-       "abilityAssignment": [2,3,1,5,4,0],
-       "weaponName": "Shortsword",
-       "armorName": "Chain Mail",
-       "shield": true,
-       "twoHanded": false,
-       "fightingStyle": "defense"
-      },
-      "description": "L3 paladin — Shortsword, shield, Chain Mail, defense — CHA 17, CON 15",
-      "metrics": {"winRate":0.8,"avgDamageDealt":53.6,"avgHpFracRetained":0.4321428571428571,"avgRounds":7.9,"runs":10},
-      "objectives": {"reliability":0.8,"offense":53.6,"survival":0.4321428571428571,"efficiency":-15.5,"control":0.0,"support":0.0},
-      "weightedScore": 0.5940962329851219,
-      "campaignDayWinRate": 0.0
-     },
-     {
-      "key": "paladin|231540|Shortsword|Chain Mail|S|1H|defense",
-      "rank": 0,
-      "genome": {
-       "classSlug": "paladin",
-       "abilityAssignment": [2,3,1,5,4,0],
-       "weaponName": "Shortsword",
-       "armorName": "Chain Mail",
-       "shield": true,
-       "twoHanded": false,
-       "fightingStyle": "defense"
-      },
-      "description": "L3 paladin — Shortsword, shield, Chain Mail, defense — CHA 17, CON 15",
-      "metrics": {"winRate":0.8,"avgDamageDealt":53.6,"avgHpFracRetained":0.4321428571428571,"avgRounds":7.9,"runs":10},
-      "objectives": {"reliability":0.8,"offense":53.6,"survival":0.4321428571428571,"efficiency":-15.5,"control":0.0,"support":0.0},
-      "weightedScore": 0.5940962329851219,
-      "campaignDayWinRate": 0.0
-     },
-     {
-      "key": "paladin|031542|Shortsword|Chain Mail|-|1H|defense",
+      "key": "paladin|031542|Shortsword|Chain Mail|S|1H|defense",
       "rank": 0,
       "genome": {
        "classSlug": "paladin",
        "abilityAssignment": [0,3,1,5,4,2],
        "weaponName": "Shortsword",
        "armorName": "Chain Mail",
-       "shield": false,
+       "shield": true,
        "twoHanded": false,
        "fightingStyle": "defense"
       },
-      "description": "L3 paladin — Shortsword, Chain Mail, defense — STR 17, CON 15",
-      "metrics": {"winRate":0.8,"avgDamageDealt":57.0,"avgHpFracRetained":0.3071428571428572,"avgRounds":6.5,"runs":10},
-      "objectives": {"reliability":0.8,"offense":57.0,"survival":0.3071428571428572,"efficiency":-14.7,"control":0.0,"support":0.0},
-      "weightedScore": 0.4681069958847737,
+      "description": "L3 paladin — Shortsword, shield, Chain Mail, defense — STR 17, CON 15",
+      "metrics": {"winRate":0.9,"avgDamageDealt":57.5,"avgHpFracRetained":0.4642857142857143,"avgRounds":6.5,"runs":10},
+      "objectives": {"reliability":0.9,"offense":57.5,"survival":0.4642857142857143,"efficiency":-10.4,"control":0.0,"support":0.0},
+      "weightedScore": 0.8184523809523809,
+      "campaignDayWinRate": 0.0
+     },
+     {
+      "key": "paladin|023451|Rapier|Chain Mail|S|1H|defense",
+      "rank": 0,
+      "genome": {
+       "classSlug": "paladin",
+       "abilityAssignment": [0,2,3,4,5,1],
+       "weaponName": "Rapier",
+       "armorName": "Chain Mail",
+       "shield": true,
+       "twoHanded": false,
+       "fightingStyle": "defense"
+      },
+      "description": "L3 paladin — Rapier, shield, Chain Mail, defense — STR 17, CHA 15",
+      "metrics": {"winRate":0.9,"avgDamageDealt":53.7,"avgHpFracRetained":0.32800000000000007,"avgRounds":5.6,"runs":10},
+      "objectives": {"reliability":0.9,"offense":53.7,"survival":0.32800000000000007,"efficiency":-9.9,"control":0.0,"support":0.0},
+      "weightedScore": 0.5042735042735044,
+      "campaignDayWinRate": 0.0
+     },
+     {
+      "key": "paladin|023451|Rapier|Chain Mail|S|1H|defense",
+      "rank": 0,
+      "genome": {
+       "classSlug": "paladin",
+       "abilityAssignment": [0,2,3,4,5,1],
+       "weaponName": "Rapier",
+       "armorName": "Chain Mail",
+       "shield": true,
+       "twoHanded": false,
+       "fightingStyle": "defense"
+      },
+      "description": "L3 paladin — Rapier, shield, Chain Mail, defense — STR 17, CHA 15",
+      "metrics": {"winRate":0.9,"avgDamageDealt":53.7,"avgHpFracRetained":0.32800000000000007,"avgRounds":5.6,"runs":10},
+      "objectives": {"reliability":0.9,"offense":53.7,"survival":0.32800000000000007,"efficiency":-9.9,"control":0.0,"support":0.0},
+      "weightedScore": 0.5042735042735044,
       "campaignDayWinRate": 0.0
      }
     ],
     "leaderboard": [
      {
-      "key": "barbarian|031542|Greataxe|-|-|2H|-",
+      "key": "paladin|031542|Shortsword|Chain Mail|S|1H|defense",
       "rank": 0,
-      "genome": {"classSlug":"barbarian","abilityAssignment":[0,3,1,5,4,2],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":true},
-      "description": "L3 barbarian — Greataxe (2H), unarmored — STR 17, CON 15",
-      "metrics": {"winRate":0.9,"avgDamageDealt":49.2,"avgHpFracRetained":0.359375,"avgRounds":4.6,"runs":10},
-      "objectives": {"reliability":0.9,"offense":49.2,"survival":0.359375,"efficiency":-9.1,"control":0.0,"support":0.0},
-      "weightedScore": 0.6807539682539682,
-      "campaignDayWinRate": 0.3333333333333333
+      "genome": {
+       "classSlug": "paladin",
+       "abilityAssignment": [0,3,1,5,4,2],
+       "weaponName": "Shortsword",
+       "armorName": "Chain Mail",
+       "shield": true,
+       "twoHanded": false,
+       "fightingStyle": "defense"
+      },
+      "description": "L3 paladin — Shortsword, shield, Chain Mail, defense — STR 17, CON 15",
+      "metrics": {"winRate":0.9,"avgDamageDealt":57.5,"avgHpFracRetained":0.4642857142857143,"avgRounds":6.5,"runs":10},
+      "objectives": {"reliability":0.9,"offense":57.5,"survival":0.4642857142857143,"efficiency":-10.4,"control":0.0,"support":0.0},
+      "weightedScore": 0.8184523809523809,
+      "campaignDayWinRate": 0.0
+     },
+     {
+      "key": "paladin|023451|Shortsword|Chain Mail|S|1H|defense",
+      "rank": 1,
+      "genome": {
+       "classSlug": "paladin",
+       "abilityAssignment": [0,2,3,4,5,1],
+       "weaponName": "Shortsword",
+       "armorName": "Chain Mail",
+       "shield": true,
+       "twoHanded": false,
+       "fightingStyle": "defense"
+      },
+      "description": "L3 paladin — Shortsword, shield, Chain Mail, defense — STR 17, CHA 15",
+      "metrics": {"winRate":0.9,"avgDamageDealt":57.5,"avgHpFracRetained":0.4120000000000001,"avgRounds":6.5,"runs":10},
+      "objectives": {"reliability":0.9,"offense":57.5,"survival":0.4120000000000001,"efficiency":-10.4,"control":0.0,"support":0.0},
+      "weightedScore": 0.7545110811620246,
+      "campaignDayWinRate": 0.0
+     },
+     {
+      "key": "paladin|023451|Rapier|Chain Mail|S|1H|defense",
+      "rank": 0,
+      "genome": {
+       "classSlug": "paladin",
+       "abilityAssignment": [0,2,3,4,5,1],
+       "weaponName": "Rapier",
+       "armorName": "Chain Mail",
+       "shield": true,
+       "twoHanded": false,
+       "fightingStyle": "defense"
+      },
+      "description": "L3 paladin — Rapier, shield, Chain Mail, defense — STR 17, CHA 15",
+      "metrics": {"winRate":0.9,"avgDamageDealt":53.7,"avgHpFracRetained":0.32800000000000007,"avgRounds":5.6,"runs":10},
+      "objectives": {"reliability":0.9,"offense":53.7,"survival":0.32800000000000007,"efficiency":-9.9,"control":0.0,"support":0.0},
+      "weightedScore": 0.5042735042735044,
+      "campaignDayWinRate": 0.0
+     },
+     {
+      "key": "paladin|512043|Shortsword|Scale Mail|S|1H|defense",
+      "rank": 1,
+      "genome": {
+       "classSlug": "paladin",
+       "abilityAssignment": [5,1,2,0,4,3],
+       "weaponName": "Shortsword",
+       "armorName": "Scale Mail",
+       "shield": true,
+       "twoHanded": false,
+       "fightingStyle": "defense"
+      },
+      "description": "L3 paladin — Shortsword, shield, Scale Mail, defense — INT 17, DEX 15",
+      "metrics": {"winRate":0.8,"avgDamageDealt":55.8,"avgHpFracRetained":0.4160000000000001,"avgRounds":7.1,"runs":10},
+      "objectives": {"reliability":0.8,"offense":55.8,"survival":0.4160000000000001,"efficiency":-14.9,"control":0.0,"support":0.0},
+      "weightedScore": 0.3861579545541809,
+      "campaignDayWinRate": 0.0
      },
      {
       "key": "paladin|231540|Shortsword|Chain Mail|S|1H|defense",
-      "rank": 0,
+      "rank": 1,
       "genome": {
        "classSlug": "paladin",
        "abilityAssignment": [2,3,1,5,4,0],
@@ -9622,81 +9657,7 @@
       "description": "L3 paladin — Shortsword, shield, Chain Mail, defense — CHA 17, CON 15",
       "metrics": {"winRate":0.8,"avgDamageDealt":53.6,"avgHpFracRetained":0.4321428571428571,"avgRounds":7.9,"runs":10},
       "objectives": {"reliability":0.8,"offense":53.6,"survival":0.4321428571428571,"efficiency":-15.5,"control":0.0,"support":0.0},
-      "weightedScore": 0.5940962329851219,
-      "campaignDayWinRate": 0.0
-     },
-     {
-      "key": "paladin|031542|Shortsword|Chain Mail|-|1H|defense",
-      "rank": 0,
-      "genome": {
-       "classSlug": "paladin",
-       "abilityAssignment": [0,3,1,5,4,2],
-       "weaponName": "Shortsword",
-       "armorName": "Chain Mail",
-       "shield": false,
-       "twoHanded": false,
-       "fightingStyle": "defense"
-      },
-      "description": "L3 paladin — Shortsword, Chain Mail, defense — STR 17, CON 15",
-      "metrics": {"winRate":0.8,"avgDamageDealt":57.0,"avgHpFracRetained":0.3071428571428572,"avgRounds":6.5,"runs":10},
-      "objectives": {"reliability":0.8,"offense":57.0,"survival":0.3071428571428572,"efficiency":-14.7,"control":0.0,"support":0.0},
-      "weightedScore": 0.4681069958847737,
-      "campaignDayWinRate": 0.0
-     },
-     {
-      "key": "paladin|201453|Shortsword|Chain Mail|-|1H|defense",
-      "rank": 1,
-      "genome": {
-       "classSlug": "paladin",
-       "abilityAssignment": [2,0,1,4,5,3],
-       "weaponName": "Shortsword",
-       "armorName": "Chain Mail",
-       "shield": false,
-       "twoHanded": false,
-       "fightingStyle": "defense"
-      },
-      "description": "L3 paladin — Shortsword, Chain Mail, defense — DEX 17, CON 15",
-      "metrics": {"winRate":0.8,"avgDamageDealt":55.0,"avgHpFracRetained":0.3071428571428572,"avgRounds":6.6,"runs":10},
-      "objectives": {"reliability":0.8,"offense":55.0,"survival":0.3071428571428572,"efficiency":-14.8,"control":0.0,"support":0.0},
-      "weightedScore": 0.4518043684710351,
-      "campaignDayWinRate": 0.0
-     },
-     {
-      "key": "barbarian|201453|Shortsword|-|-|1H|-",
-      "rank": 1,
-      "genome": {"classSlug":"barbarian","abilityAssignment":[2,0,1,4,5,3],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
-      "description": "L3 barbarian — Shortsword, unarmored — DEX 17, CON 15",
-      "metrics": {"winRate":0.8,"avgDamageDealt":43.8,"avgHpFracRetained":0.35,"avgRounds":6.1,"runs":10},
-      "objectives": {"reliability":0.8,"offense":43.8,"survival":0.35,"efficiency":-14.6,"control":0.0,"support":0.0},
-      "weightedScore": 0.433290372179261,
-      "campaignDayWinRate": 0.0
-     },
-     {
-      "key": "warlock|231540",
-      "rank": 1,
-      "genome": {"classSlug":"warlock","abilityAssignment":[2,3,1,5,4,0],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
-      "description": "L3 warlock — Shortsword, unarmored — CHA 17, CON 15",
-      "metrics": {"winRate":0.7,"avgDamageDealt":36.9,"avgHpFracRetained":0.37083333333333335,"avgRounds":2.6,"runs":10},
-      "objectives": {"reliability":0.7,"offense":36.9,"survival":0.37083333333333335,"efficiency":-16.8,"control":0.0,"support":0.0},
-      "weightedScore": 0.28332202776647214,
-      "campaignDayWinRate": 0.3333333333333333
-     },
-     {
-      "key": "warlock|201453",
-      "rank": 1,
-      "genome": {
-       "classSlug": "warlock",
-       "abilityAssignment": [2,0,1,4,5,3],
-       "weaponName": "Shortsword",
-       "armorName": null,
-       "shield": false,
-       "twoHanded": false,
-       "fightingStyle": "defense"
-      },
-      "description": "L3 warlock — Shortsword, unarmored, defense — DEX 17, CON 15",
-      "metrics": {"winRate":0.7,"avgDamageDealt":33.6,"avgHpFracRetained":0.37916666666666665,"avgRounds":3.0,"runs":10},
-      "objectives": {"reliability":0.7,"offense":33.6,"survival":0.37916666666666665,"efficiency":-17.2,"control":0.0,"support":0.0},
-      "weightedScore": 0.26269841269841265,
+      "weightedScore": 0.29402515723270434,
       "campaignDayWinRate": 0.0
      }
     ]
