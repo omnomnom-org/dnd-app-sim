@@ -7,6 +7,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.TreeSet;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.omnomnom.dnd.sim.adapter.out.content.SqliteContentSource;
@@ -290,7 +292,13 @@ class GenomeLegalityTest {
         }
         ClassTraining training = catalog.classByName(g.classSlug()).training();
         AbilityScores scores = Genomes.abilitiesAt(g, catalog);
-        int budgetCp = (catalog.level() >= 11 ? 5_000 : catalog.level() >= 5 ? 500 : 100) * 100;
+        int budgetGp = 100;
+        if (catalog.level() >= 11) {
+            budgetGp = 5_000;
+        } else if (catalog.level() >= 5) {
+            budgetGp = 500;
+        }
+        int budgetCp = budgetGp * 100;
         String best = null;
         int bestAc = Integer.MIN_VALUE;
         for (ArmorInfo armor : catalog.armors()) {
@@ -308,7 +316,7 @@ class GenomeLegalityTest {
     @Test
     void everyGenomeAnOperatorMakesWearsTheArmorOfTheRule() {
         int checked = 0;
-        java.util.Set<String> worn = new java.util.TreeSet<>();
+        Set<String> worn = new TreeSet<>();
         for (MartialCatalog catalog : ARMOR_CATALOGS.values()) {
             LabeledRandom random = new LabeledRandom(808 + catalog.level());
             for (int chain = 0; chain < 300; chain++) {

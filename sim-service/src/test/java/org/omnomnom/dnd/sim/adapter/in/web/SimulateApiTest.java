@@ -282,33 +282,32 @@ class SimulateApiTest {
 
     // ---- eval and campaign -----------------------------------------------------------------------
 
+    /** The armor of the genome the service answers an evaluation of {@code genome} at {@code level} with. */
+    private String armorOf(int level, String genome) throws Exception {
+        return json(send("/api/v1/simulate/eval", "{\"level\":" + level + ",\"genome\":{" + genome + "},\"runs\":1,\"seed\":5}")
+                .andExpect(status().isOk())).get("genome").get("armorName").asString();
+    }
+
     /**
-     * A build that names no armor gets the best its class, level and Strength allow (chain mail at 3, plate at 11 for a
-     * Strength fighter); one that names armor its class may wear keeps it; one that names armor it may not wear does not.
+     * A build that names no armor gets the best its class, level and Strength allow (chain mail at 3, splint at 5, plate
+     * at 11 for a Strength fighter); one that names armor its class may wear keeps it; one that names armor it may not
+     * wear does not.
      */
     @Test
     void armorFollowsFromTheBuildUnlessTheCallerNamesALegalOne() throws Exception {
         String fighter = "\"classSlug\":\"fighter\",\"abilityAssignment\":[0,2,1,5,3,4],\"weaponName\":\"Greatsword\",\"shield\":false,"
                 + "\"twoHanded\":true";
-        java.util.function.BiFunction<Integer, String, String> armorOf = (level, genome) -> {
-            try {
-                return json(send("/api/v1/simulate/eval", "{\"level\":" + level + ",\"genome\":{" + genome + "},\"runs\":1,\"seed\":5}")
-                        .andExpect(status().isOk())).get("genome").get("armorName").asString();
-            } catch (Exception e) {
-                throw new AssertionError(e);
-            }
-        };
-        assertThat(armorOf.apply(3, fighter)).isEqualTo("Chain Mail");
-        assertThat(armorOf.apply(5, fighter)).isEqualTo("Splint Armor");
-        assertThat(armorOf.apply(11, fighter)).isEqualTo("Plate Armor");
+        assertThat(armorOf(3, fighter)).isEqualTo("Chain Mail");
+        assertThat(armorOf(5, fighter)).isEqualTo("Splint Armor");
+        assertThat(armorOf(11, fighter)).isEqualTo("Plate Armor");
         // The armor follows the scores the caller gave, not those of the random genome the request seed fills gaps from.
         String archer = "\"classSlug\":\"fighter\",\"abilityAssignment\":[5,0,1,4,2,3],\"weaponName\":\"Longbow\",\"shield\":false,"
                 + "\"twoHanded\":true";
-        assertThat(armorOf.apply(11, archer)).isEqualTo("Studded Leather Armor");
-        assertThat(armorOf.apply(11, fighter + ",\"armorName\":\"Studded Leather Armor\"")).isEqualTo("Studded Leather Armor");
-        assertThat(armorOf.apply(3, fighter + ",\"armorName\":\"Plate Armor\"")).isEqualTo("Plate Armor");
+        assertThat(armorOf(11, archer)).isEqualTo("Studded Leather Armor");
+        assertThat(armorOf(11, fighter + ",\"armorName\":\"Studded Leather Armor\"")).isEqualTo("Studded Leather Armor");
+        assertThat(armorOf(3, fighter + ",\"armorName\":\"Plate Armor\"")).isEqualTo("Plate Armor");
         String rogue = "\"classSlug\":\"rogue\",\"abilityAssignment\":[5,0,1,3,2,4],\"weaponName\":\"Rapier\",\"shield\":false,\"twoHanded\":false";
-        assertThat(armorOf.apply(11, rogue + ",\"armorName\":\"Plate Armor\"")).isEqualTo("Studded Leather Armor");
+        assertThat(armorOf(11, rogue + ",\"armorName\":\"Plate Armor\"")).isEqualTo("Studded Leather Armor");
     }
 
     @Test

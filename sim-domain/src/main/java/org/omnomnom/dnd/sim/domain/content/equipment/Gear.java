@@ -15,10 +15,8 @@ public final class Gear {
     public static final String MACE = "Mace";
     public static final String LIGHT_CROSSBOW = "Light Crossbow";
 
-    public static final String LEATHER_ARMOR = "Leather Armor";
     public static final String STUDDED_LEATHER_ARMOR = "Studded Leather Armor";
     public static final String CHAIN_SHIRT = "Chain Shirt";
-    public static final String SCALE_MAIL = "Scale Mail";
     public static final String BREASTPLATE = "Breastplate";
     public static final String HALF_PLATE_ARMOR = "Half-Plate Armor";
     public static final String CHAIN_MAIL = "Chain Mail";
