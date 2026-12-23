@@ -5,9 +5,9 @@ package org.omnomnom.dnd.sim.domain.scenario;
  * a level. An encounter's budget is the figure times the number of characters; a lone hero is one character.
  *
  * <p><b>This table is an assumption of the simulator, kept in this one place.</b> The seed declares the table
- * ({@code EncounterXpBudget}) and has no rows for it, so the figures were written from memory of the rules. Checked
- * against public write-ups of the 2024 rules on 2026-12-23, and in agreement: level 3 Low 150 and Moderate 225; level
- * 5 Moderate 750 and High 1,100; level 11 High 4,100; level 17 High 11,700; level 20 High 22,000. Not checked against
+ * ({@code EncounterXpBudget}) and has no rows for it, so the figures were written from memory of the rules. Seven
+ * cells were checked against public write-ups of the 2024 rules on 2026-12-23, and agree: level 3 Low 150 and Moderate
+ * 225; level 5 Moderate 750 and High 1,100; level 11 High 4,100; level 17 High 11,700; level 20 High 22,000. Not checked against
  * any source: level 3 High, level 5 Low, levels 11 and 17 Low and Moderate, and every row of a level no library uses
  * (the libraries are built for levels 3, 5, 11 and 17). A test fails the day a synced seed has the rows: read them
  * through the content source then, compare, and delete this table.

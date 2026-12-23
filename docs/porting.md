@@ -197,17 +197,25 @@ inputs and writes the golden files. It builds each file with the code the test c
 always writes the same bytes.
 
 Every golden file of `sim-domain` carries a **stamp**: the rules version and the library version it was recorded
-under, and the SHA-256 of the content of the input it was recorded from (a gzipped input is digested unpacked;
-`libraries.json` has no input). The golden tests compare the stamp, so a constant raised without recording fails. And
-the recorder refuses to write, naming the file and the constant to raise, when
+under, and a digest of what the input it was recorded from holds (`libraries.json` has no input). The digest is of
+the parsed input written in one fixed form, so white space, a newline at the end or the order of an object's members
+change nothing, and a gzipped input is read unpacked. The golden tests compare the stamp, so a constant raised
+without recording fails. And the recorder refuses to write, naming the file and the constant to raise, when
 
 - `libraries.json` would change and `LibraryVersion.CURRENT` is not higher than the stamp's; or
 - another file would change while its input and the library version are those of its stamp and
   `RulesVersion.CURRENT` is not higher than the stamp's: the same input under the same libraries gave another outcome,
-  so the rules changed.
+  so the rules changed; or
+- a file would change that has no stamp on disk: nothing says what it was recorded under. A golden file is recorded
+  for the first time when no file of its name exists.
 
-A file that changes together with its input, or with the library version, needs no higher rules version: whether
-the rules changed as well is then for the author to say. The files of `sim-content` (`monsters.json`,
+It writes every file or none. Changed libraries change the evaluations and optimizer runs that play them, so when
+`libraries.json` is refused that is the one refusal reported: raise the library version and the outcome files are
+written with it. A file that changes together with its input, or with the library version, needs no higher rules
+version: whether the rules changed as well is then for the author to say.
+
+**The guard stops mistakes, not intent.** Whoever deletes a golden file, edits a stamp or changes a value of an
+input can record what they like; the diff of the pull request shows it, and the review is where that is caught. The files of `sim-content` (`monsters.json`,
 `content.json`) are not under this guard; a re-recorded one raises the rules version by the rule of
 [CONTRIBUTING.md](../CONTRIBUTING.md), and the reviewer checks it.
 
@@ -247,10 +255,13 @@ $RUN tools/reference/gen-rng.mts           # rng.json: seeds, streams, d20 and d
 writes is drawn with `Genomes.randomGenome`, so it is a legal character as written. Where an input has to make the
 engine show something (an optimizer run that ends on three fronts, a sweep that logs all 20 kinds of event with at
 least 50 `legendary`, 50 `recharge` and 100 `ability` events), it takes the smallest seed that does and fails, naming
-what it looked for, if none does. The same engine always chooses the same inputs. **Run it when a golden test says
-its inputs no longer hold what they should, not after every change to a fight**: an input that is chosen again
-whenever the engine changes hands the recorder a changed input every time, and its guard on the rules version then
-has nothing to say for these three files.
+what it looked for, if none does. The same engine always chooses the same inputs, and **the committed files are held
+to the generator**: `GoldenInputsTest` generates all three again (about three seconds) and compares what they hold,
+as `MonsterMechanicsFreshnessTest` does for the mechanics file, so an input cannot be edited by hand. **Run the task
+when that test says the generator chooses otherwise now** (a change to the engine or the libraries gave an optimizer
+slot or the sweep another smallest seed) **or a golden test says its inputs no longer hold what they should, and not
+otherwise.** An input that changes hands the recorder a reason for every changed outcome of its own file; the guard
+on the rules version then speaks through the golden files whose inputs stayed, which a changed fight moves as well.
 
 `gen-scenarios.py` is deterministic (fixed seed, timestamp-free gzip) and needs no TypeScript. It gives every
 creature a cell of its own that is not a wall, since the engine refuses a fight that starts otherwise: a creature
@@ -277,9 +288,10 @@ The harness is only as good as the changes it can detect, so each engine/AI port
 plausible bug (flip a comparison, change a constant, drop a branch), confirm a test that compares with the TypeScript
 engine fails, restore. The figures below were measured then, on the comparisons with the TypeScript engine. Those
 comparisons are the golden tests now. For the hand-written fights and the generated sweep the inputs and the
-combatants are what they were, so the figures carry over. For the build sweep, the evaluators and the optimizer the
-inputs are the same but the monsters are the service's, so the old catch rates were not measured on what is pinned
-today. Two samples have been taken on the golden tests since: of 24 hand-made engine mutants 23 were caught, 21 of
+combatants are what they were, so the figures carry over. For the build sweep, the evaluators and the optimizer
+neither the inputs nor the monsters are what they were (the monsters are the service's, and the scenarios package
+chose all three inputs again and built the libraries they are played on), so the old catch rates were not measured on
+what is pinned today. Two samples have been taken on the golden tests since: of 24 hand-made engine mutants 23 were caught, 21 of
 them by a golden test, and the one that survived (how a short rest rounds) has a unit test now; of 14 optimizer
 mutants 13 are caught, and the survivor is the equivalent mutant of the day-clear test named under Phase 9 below.
 For the AI, 33 of 37 mutants are caught. The 4 survivors are *equivalent mutants*, changes that cannot alter behavior with the

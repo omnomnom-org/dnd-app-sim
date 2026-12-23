@@ -3,7 +3,7 @@
 A hero is judged by the fights it is put into. This page says where those fights come from, what they are worth as a
 test, how that is checked, and what to do when a change to the engine moves it.
 
-- The rule and the libraries: `domain.scenario` (`XpBudget`, `Roster`, `EncounterRule`, `ScenarioLibrary`,
+- The rule and the libraries: `domain.scenario` (`XpBudget`, `MonsterRoster`, `EncounterRule`, `ScenarioLibrary`,
   `PartyScenarios`).
 - Every scenario of every library, as recorded: `sim-domain/src/test/resources/golden/libraries.json`.
 - The check against measurement: `ScenarioBandsTest`. The tables below: `./gradlew :sim-domain:scenarioCensus`.
@@ -36,10 +36,10 @@ rating in the seed.
 
 **The table is a stated assumption.** The seed declares the table `EncounterXpBudget` and has no rows for it (a test
 holds that: the day a synced seed has them it fails and says to read them from the seed and delete this table), and
-the figures were written from memory of the 2024 Dungeon Master's Guide. Eight cells were checked against public
+the figures were written from memory of the 2024 Dungeon Master's Guide. **Seven cells were checked** against public
 write-ups of the 2024 rules on 2026-12-23 and agree: level 3 Low 150 and Moderate 225; level 5 Moderate 750 and
-High 1,100; level 11 High 4,100; level 17 High 11,700; level 20 High 22,000 (a party of four at levels 11 and 17 is
-quoted there as 16,400 and 46,800). **Not checked against any source:** level 3 High, level 5 Low, levels 11 and 17
+High 1,100; level 11 High 4,100; level 17 High 11,700; level 20 High 22,000 (the two High figures of levels 11 and 17
+are quoted there for a party of four, as 16,400 and 46,800). **Not checked against any source:** level 3 High, level 5 Low, levels 11 and 17
 Low and Moderate, and every row no library uses (all levels but 3, 5, 11 and 17). One wrong row shifts a whole level,
 so the rest should be checked against the book.
 
@@ -48,7 +48,7 @@ only, who is one character with one turn a round and loses most fights the book 
 
 ### The roster
 
-`Roster` is an ordered list of 59 monsters (21 of fidelity `full`, the others `partial`).
+`MonsterRoster` is an ordered list of 59 monsters (21 of fidelity `full`, the others `partial`).
 It says which monsters the benchmark's world holds; it carries no counts and no difficulty.
 
 | Challenge rating | XP (seed) | Monsters, in roster order (kind; fidelity) |
@@ -123,10 +123,15 @@ An encounter becomes a scenario only with **an honest label**: it must spend mor
 difficulty one step down for the same party (`moderate` more than Low, `high` more than Moderate, `low` more than
 `easy`; `easy` has no floor). Where the challenge ratings are too coarse to spend more, the scenario is left out
 rather than labelled above what it is. That is why level 3 has two `easy` scenarios and not four, and why a party of
-one has four or five party scenarios and not six. (The rule also leaves out an encounter with exactly the monsters
-of an earlier one in the same library. With the honest label checked first this can leave nothing out: two
-difficulties that choose the same monsters spend the same XP, and the higher label is then not honest. It is kept as
-a guard for the day the first check changes.)
+one has four or five party scenarios and not six.
+
+**No library holds two encounters of the same monsters, and no check is needed for it.** Two difficulties of one
+shape that take the same monsters spend the same XP; that XP is within the lower difficulty's budget, which is at
+most the budget one step below the higher difficulty, so the higher label is not honest and the encounter is left
+out. Two shapes never take the same monsters: their counts differ (one; two or three; four or five; a leader with
+lesser followers; and for a party `n` to `1.5 n` against `2 n` to `3 n`). The contract of the rule had a second check
+against such twins; it could never decide anything and was removed. `EncounterRuleTest` holds the property for
+every level from 1 to 20, a lone hero and parties of one to six, every set of difficulties, and two rosters.
 
 A scenario's id is `<kind>-l<level>-<shape>-<difficulty>`: `solo-l5-single-low`, `party-l11-mixed-high`. The ids of
 the hand-written libraries before this rule (`horde`, `boss-young-dragon`, `l3-pair-goblins` and sixteen more) name
@@ -453,7 +458,8 @@ spread:
 
 A party of level 3 lost nearly everything, parties of levels 5 and 11 won nearly everything, level 5 heroes played
 the level 3 list, and at levels 11 and 17 four random builds in ten never won a fight, so the optimizer had nothing to
-climb. On the libraries of the rule, 1, 5, 34 and 43 of 300 random builds never win a solo fight.
+climb. On the libraries of the rule, measured on that same engine, 1, 5, 34 and 43 of 300 random builds never win a
+solo fight.
 
 ### The retired scenarios, for a client that wants one back
 
@@ -511,8 +517,11 @@ What the test measures inside them, at its own run counts:
 | 17 | party, three templates pooled | 0.44 | 0.30 druid | 0.53 reference party | 0.23 | 13 of 13 | 5 of 18 |
 
 The nearest to a limit are the level 17 party library (5 dead cells of 6 allowed) and the level 17 solo library (the
-rogue wins nothing, so 11 of 12 builds are inside where 10 are asked). The test is deterministic: it cannot flicker,
-and it fails only when a change moved a fight.
+rogue wins nothing, so 11 of 12 builds are inside where 10 are asked). **The level 17 dead-cell band has a margin of
+one cell**, and at eight runs a sixth dead cell is within sampling noise of what is measured: the band was fixed when
+at most four cells were dead and was kept as it was. The next change that moves a level 17 fight should expect this
+band to be the first to speak. The test is deterministic: it cannot flicker, and it fails only when a change moved a
+fight.
 
 ### When a band fails
 
@@ -554,10 +563,11 @@ The rule is not tuned, so some of its fights are poor tests. They are listed her
 
 ## What it costs
 
-The solo libraries are two to three times as large as the hand-written ones (10, 10, 12, 12 scenarios where there were
-5, 5, 4, 4), and every default that is "runs a scenario" costs that much more. No default run count was changed.
-Measured on one thread of the development machine, the twelve class builds for the evaluation, seeds 1 and 2 for the
-optimizer run the service starts when a request names no effort (`standard` below level 11, `thorough` from it):
+Both kinds of library are larger than the hand-written ones, and every default that is "runs a scenario" costs that
+much more. No default run count was changed. The solo libraries are two to three times as large (10, 10, 12, 12
+scenarios where there were 5, 5, 4, 4). Measured on one thread of the development machine, the twelve class builds
+for the evaluation, seeds 1 and 2 for the optimizer run the service starts when a request names no effort (`standard`
+below level 11, `thorough` from it):
 
 | Level | | Scenarios | One default solo evaluation | The default optimizer run | Its upper bound | Fights it played (seeds 1, 2) | Seconds (seeds 1, 2) |
 |---|---|---|---|---|---|---|---|
@@ -574,12 +584,31 @@ An optimizer run plays far fewer fights than its upper bound (population x (gene
 because it evaluates each distinct build once; the bound is what `sim.limits.optimize-max-fights` (2,000,000) is
 checked against, and the default run of level 11 or 17 now has a bound of 384,000 where it had 128,000.
 
+**The party side grew more.** A default party evaluation (`POST /simulate/eval` with `context: party`: the three
+reference parties, 12 runs a scenario) plays 18 cells where it played 6, two scenarios a party having become six, and
+the fights of levels 11 and 17 hold up to 18 monsters where they held 3 to 7. That is three times the fights at
+every level and five to six times the time at levels 11 and 17. Measured the same way, each of the twelve class
+builds in the slot of its role:
+
+| Level | | Cells (party and scenario) | One default party evaluation |
+|---|---|---|---|
+| 3 | before | 6 | 72 fights, 147 ms |
+| 3 | after | 18 | 216 fights, 210 ms |
+| 5 | before | 6 | 72 fights, 127 ms |
+| 5 | after | 18 | 216 fights, 241 ms |
+| 11 | before | 6 | 72 fights, 47 ms |
+| 11 | after | 18 | 216 fights, 274 ms |
+| 17 | before | 6 | 72 fights, 58 ms |
+| 17 | after | 18 | 216 fights, 319 ms |
+
 **What would keep the cost level,** for the owner of the project to choose (none of it is done here): 8 runs a solo
 scenario in place of 16 for an evaluation at levels 3 and 5, and 5 or 6 in place of 16 at levels 11 and 17, play the
 80 and 64 fights of before; in the optimizer's presets, 6 evaluation runs in place of 12 for `standard` and 7 in place
-of 20 for `thorough` do the same. Fewer runs on more scenarios is not the same measurement: a win rate over 160 fights
-of ten scenarios is steadier across builds than one over 80 fights of five, and the wider library is what stops a
-build from being fitted to four fights.
+of 20 for `thorough` do the same; 4 runs a party scenario in place of 12 play the 72 fights of a party evaluation of
+before (in about a third of the time measured above, which at levels 11 and 17 is still twice what it was, the fights
+being larger). Fewer runs on more scenarios is not the same measurement: a win rate over 160 fights of ten scenarios
+is steadier across builds than one over 80 fights of five, and the wider library is what stops a build from being
+fitted to four fights.
 
 ## Versions
 
@@ -596,15 +625,17 @@ rescoring keeps it, and the day cannot be added to a report made under other ver
 report stored before versions existed has no `engine` and is treated as outdated. A client comparing two results
 compares their `engine` first; see [api/README.md](api/README.md).
 
-The golden files carry the same two numbers and a digest of the input they were recorded from, and the recorder
-holds the rule: it refuses to record a changed outcome of an unchanged input under an unchanged rules version, and
-changed libraries under an unchanged library version, and names the constant to raise.
+The golden files carry the same two numbers and a digest of what the input they were recorded from holds, and the
+recorder holds the rule: it refuses to record a changed outcome of an unchanged input under an unchanged rules
+version, and changed libraries under an unchanged library version, names the constant to raise, and writes every
+file or none (see [porting.md](porting.md#recording-the-golden-files)).
 
 ## After a change to a fight
 
 1. `./gradlew build`: `ScenarioBandsTest` says whether the libraries still tell heroes apart.
 2. `./gradlew :sim-domain:scenarioCensus`: the tables of this page, in `sim-domain/build/reports/scenario-census.md`.
 3. Raise `RulesVersion.CURRENT`, then `./gradlew recordGoldenFiles`.
-4. Only if a golden test says its inputs no longer hold what they should (an optimizer run that no longer ends on
-   three fronts, a level whose builds all clear the day or none): `./gradlew :sim-domain:chooseGoldenInputs`, then
-   record again. See [porting.md](porting.md).
+4. Only if `GoldenInputsTest` says the committed inputs are no longer what the generator chooses, or a golden test
+   says its inputs no longer hold what they should (an optimizer run that no longer ends on three fronts, a level
+   whose builds all clear the day or none): `./gradlew :sim-domain:chooseGoldenInputs`, then record again. See
+   [porting.md](porting.md#where-the-inputs-come-from).
