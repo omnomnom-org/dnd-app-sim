@@ -8,6 +8,7 @@ import org.omnomnom.dnd.sim.adapter.out.content.SqliteContentSource;
 import org.omnomnom.dnd.sim.domain.combat.FightGoldens;
 import org.omnomnom.dnd.sim.domain.opt.OptimizerGoldens;
 import org.omnomnom.dnd.sim.domain.opt.evaluation.EvaluatorGoldens;
+import org.omnomnom.dnd.sim.domain.scenario.LibraryGoldens;
 
 /**
  * Records this module's golden files: runs the engine on the inputs in {@code src/test/resources/reference} and writes
@@ -51,6 +52,7 @@ public final class GoldenFileRecorder {
         GoldenStamp.write(directory, FightGoldens.BUILD_SWEEP, FightGoldens.buildSweep(source), GoldenStamp.Content.OUTCOMES);
         GoldenStamp.write(directory, EvaluatorGoldens.FILE, new EvaluatorGoldens(source).document(), GoldenStamp.Content.OUTCOMES);
         GoldenStamp.write(directory, OptimizerGoldens.FILE, new OptimizerGoldens(source).document(), GoldenStamp.Content.OUTCOMES);
+        GoldenStamp.write(directory, LibraryGoldens.FILE, LibraryGoldens.document(source), GoldenStamp.Content.LIBRARIES);
     }
 
     private static void writeLogs(List<String> fights, SqliteContentSource source) throws IOException {

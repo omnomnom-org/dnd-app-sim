@@ -21,6 +21,13 @@ public final class PartyScenarios {
 
     private PartyScenarios() {}
 
+    /**
+     * The difficulties of a party's library, the same at every level. At Low the reference party wins nearly
+     * everything, which the rules intend and which tells no build from another. The set is the one knob when a
+     * library stops telling builds apart; see docs/scenarios.md.
+     */
+    public static final List<Difficulty> DIFFICULTIES = List.of(Difficulty.MODERATE, Difficulty.HIGH);
+
     private static final MapLayout MAP = Maps.PARTY_FIELD;
 
     /** Enemy group: {@code perMember} scales with party size, {@code count} is fixed (for example a lone boss). */

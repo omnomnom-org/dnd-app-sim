@@ -17,6 +17,13 @@ public final class ScenarioLibrary {
 
     private ScenarioLibrary() {}
 
+    /**
+     * The difficulties of a lone hero's library, the same at every level. A lone hero is one character with one turn a
+     * round: at High the fights are nearly always lost, and without Easy two builds in five never win one at the high
+     * levels. The set is the one knob when a library stops telling builds apart; see docs/scenarios.md.
+     */
+    public static final List<Difficulty> DIFFICULTIES = List.of(Difficulty.EASY, Difficulty.LOW, Difficulty.MODERATE);
+
     private record Group(String slug, int count) {}
 
     private record Spec(String id, Difficulty difficulty, Shape shape, String mapId, List<Group> enemies) {}
