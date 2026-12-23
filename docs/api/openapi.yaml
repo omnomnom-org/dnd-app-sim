@@ -1168,15 +1168,47 @@ components:
               perMember: { type: integer, description: Count per party member (party scenarios). }
     MonsterInfo:
       type: object
-      required: [slug, name, cr, ac, hp, hasAttack]
+      required: [slug, name, cr, ac, hp, hasAttack, legendaryActions, creatureType, attacksPerTurn, fidelity]
       properties:
         slug: { type: string }
         name: { type: string }
         cr: { type: number }
         ac: { type: integer }
         hp: { type: integer }
-        hasAttack: { type: boolean, description: False for swarms, non-combatants and save-only attackers; these are rejected as enemies. }
-        legendaryActions: { type: integer }
+        hasAttack: { type: boolean, description: False for a monster with no attack roll the engine can make (non-combatants and save-only attackers); these are rejected as enemies. }
+        legendaryActions: { type: integer, description: Legendary actions a round, when at least one of its legendary options is an attack the engine plays; otherwise 0. }
+        creatureType: { type: string, description: 'Creature type in lower case (humanoid, fiend, ...). A spell limited to a type, such as Hold Person, only takes hold of creatures of that type.', examples: [humanoid] }
+        attacksPerTurn: { type: integer, description: The most attacks its Attack action makes (its Multiattack); 0 for a monster without an attack. }
+        fidelity: { $ref: '#/components/schemas/MonsterFidelity' }
+    MonsterFidelity:
+      type: object
+      description: >-
+        How much of the monster's stat block the engine plays, so results against it can be read with the right
+        amount of trust. Every row of the stat block that matters in a fight is either played or listed in `gaps`.
+      required: [tier, gaps]
+      properties:
+        tier:
+          type: string
+          enum: [full, partial, minimal]
+          description: >-
+            `full`: everything that matters in a fight is played. `partial`: every action is played; what is missing
+            is passive or secondary (traits, bonus actions, reactions, legendary options that are not attacks, what a
+            hit does beyond damage). `minimal`: at least one action is not played (a breath weapon, Spellcasting, a
+            Recharge attack, a part of its Multiattack) or the monster cannot attack at all, so fights understate it.
+        gaps:
+          type: array
+          description: The rows the engine does not play.
+          items:
+            type: object
+            required: [section, name]
+            properties:
+              section:
+                type: string
+                enum: [action, multiattack, bonus-action, reaction, legendary-action, trait, on-hit]
+                description: >-
+                  Where the row sits in the stat block. `multiattack` is a part of the Multiattack that is not an
+                  attack roll; `on-hit` is what the named attack does on a hit beyond its damage.
+              name: { type: string, description: The row's name in the stat block., examples: [Fire Breath] }
     WeaponInfo:
       type: object
       required: [name, category, range, damage, damageType, properties]
