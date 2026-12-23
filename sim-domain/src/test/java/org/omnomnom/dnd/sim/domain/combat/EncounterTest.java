@@ -303,7 +303,11 @@ class EncounterTest {
         e.rollInitiative();
         e.runRound();
         assertThat(log.of(CombatEvent.Opportunity.class)).hasSize(1);
-        assertThat(log.of(CombatEvent.Turn.class)).as("the guard lost its turn").extracting(CombatEvent.Turn::id).doesNotContain("guard");
+        assertThat(log.of(CombatEvent.Turn.class))
+                .as("the guard lost its turn")
+                .extracting(CombatEvent.Turn::id)
+                .isNotEmpty()
+                .doesNotContain("guard");
 
         e.runRound();
 

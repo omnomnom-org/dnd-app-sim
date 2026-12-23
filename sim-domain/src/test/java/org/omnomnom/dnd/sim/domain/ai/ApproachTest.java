@@ -288,7 +288,11 @@ class ApproachTest {
         assertThat(mover.hp()).isEqualTo(100);
         assertThat(mover.position()).isEqualTo(new Cell(6, 6));
         assertThat(moves(log)).hasSize(1);
-        assertThat(moves(log).get(0).path()).doesNotContain(new Cell(3, 5), new Cell(4, 5), new Cell(5, 5));
+        assertThat(moves(log).get(0).path())
+                .startsWith(new Cell(1, 5))
+                .endsWith(new Cell(6, 6))
+                .hasSize(6)
+                .doesNotContain(new Cell(3, 5), new Cell(4, 5), new Cell(5, 5));
     }
 
     @Test
