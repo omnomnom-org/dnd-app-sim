@@ -1204,7 +1204,7 @@ components:
         ac: { type: integer }
         hp: { type: integer }
         hasAttack: { type: boolean, description: False for a monster with no attack roll the engine can make (non-combatants and save-only attackers); these are rejected as enemies. }
-        legendaryActions: { type: integer, description: 'Legendary actions a round, when at least one of its legendary options is an attack the engine plays; otherwise 0.' }
+        legendaryActions: { type: integer, description: 'Legendary actions a round, when at least one of its legendary options is an attack or a save action the engine plays; otherwise 0.' }
         creatureType: { type: string, description: 'Creature type in lower case (humanoid, fiend, ...). A spell limited to a type, such as Hold Person, only takes hold of creatures of that type.', examples: [humanoid] }
         attacksPerTurn: { type: integer, description: The most attacks its Attack action makes (its Multiattack); 0 for a monster without an attack. }
         fidelity: { $ref: '#/components/schemas/MonsterFidelity' }
@@ -1220,9 +1220,10 @@ components:
           enum: [full, partial, minimal]
           description: >-
             `full`: everything that matters in a fight is played. `partial`: every action is played; what is missing
-            is passive or secondary (traits, bonus actions, reactions, legendary options that are not attacks, what a
-            hit does beyond damage). `minimal`: at least one action is not played (a breath weapon, Spellcasting, a
-            Recharge attack, a part of its Multiattack) or the monster cannot attack at all, so fights understate it.
+            is passive or secondary (traits, bonus actions, reactions, legendary options the engine does not play,
+            what a hit or a failed save does beyond damage). `minimal`: at least one action is not played (an action
+            that forces a saving throw without dealing damage, Spellcasting, a Recharge attack, a part of its
+            Multiattack) or the monster cannot attack at all, so fights understate it.
         gaps:
           type: array
           description: The rows the engine does not play.
@@ -1232,10 +1233,13 @@ components:
             properties:
               section:
                 type: string
-                enum: [action, multiattack, bonus-action, reaction, legendary-action, trait, on-hit]
+                enum: [action, multiattack, bonus-action, reaction, legendary-action, trait, on-hit, on-fail]
                 description: >-
                   Where the row sits in the stat block. `multiattack` is a part of the Multiattack that is not an
-                  attack roll; `on-hit` is what the named attack does on a hit beyond its damage.
+                  attack roll; `on-hit` is what the named attack does on a hit beyond its damage; `on-fail` is what
+                  the named action that forces a saving throw does beyond its damage, the action itself being played.
+                  For a legendary option that makes an attack and also forces a saving throw, `on-fail` is that saving
+                  throw with whatever it does: the attack is played, the saving throw is not.
               name: { type: string, description: The row's name in the stat block., examples: [Fire Breath] }
     WeaponInfo:
       type: object

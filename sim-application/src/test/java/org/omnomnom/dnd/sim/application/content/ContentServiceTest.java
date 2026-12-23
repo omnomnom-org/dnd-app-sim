@@ -63,7 +63,24 @@ class ContentServiceTest {
         List<ContentService.MonsterView> all = content.monsters(null, null, null, 400, null).items();
         assertThat(all).allMatch(m -> m.creatureType() != null && m.fidelity() != null);
         assertThat(all).filteredOn(m -> !m.hasAttack()).allMatch(m -> m.attacksPerTurn() == 0 && m.fidelity().tier().equals("minimal"));
-        assertThat(all).filteredOn(m -> m.fidelity().tier().equals("full")).allMatch(m -> m.fidelity().gaps().isEmpty()).hasSize(58);
+        assertThat(all).filteredOn(m -> m.fidelity().tier().equals("full")).allMatch(m -> m.fidelity().gaps().isEmpty()).hasSize(68);
+    }
+
+    @Test
+    void aMonsterWhoseSaveActionIsPlayedListsOnlyWhatItDoesBeyondItsDamage() {
+        List<ContentService.MonsterView> all = content.monsters(null, null, null, 400, null).items();
+        // The ghost's Horrific Visage is played; that it also frightens is listed. Possession deals no damage.
+        ContentService.MonsterView ghost = all.stream().filter(m -> m.slug().equals("ghost")).findFirst().orElseThrow();
+        assertThat(ghost.fidelity().gaps())
+                .contains(new ContentService.GapView("on-fail", "Horrific Visage"), new ContentService.GapView("action", "Possession"))
+                .doesNotContain(new ContentService.GapView("action", "Horrific Visage"));
+        assertThat(ghost.fidelity().tier()).isEqualTo("minimal");
+        // The lich's only legendary option the engine plays is a save action, and it counts as attack options do.
+        ContentService.MonsterView lich = all.stream().filter(m -> m.slug().equals("lich")).findFirst().orElseThrow();
+        assertThat(lich.legendaryActions()).isEqualTo(3);
+        // Whether a monster can be an enemy is still about attack rolls.
+        assertThat(all).filteredOn(m -> !m.hasAttack()).extracting(ContentService.MonsterView::slug)
+                .containsExactlyInAnyOrder("seahorse", "shrieker-fungus", "vampire-bat", "vampire-mist");
     }
 
     @Test

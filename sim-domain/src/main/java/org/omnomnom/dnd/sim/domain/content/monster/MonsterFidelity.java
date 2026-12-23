@@ -7,8 +7,9 @@ import org.omnomnom.dnd.sim.domain.core.Coded;
  * How much of a monster's stat block the engine plays, so results against it can be read with the right amount of
  * trust. Every row of the stat block that matters in a fight is either modelled or listed here as a gap.
  *
- * @param gaps the rows the engine does not play: attacks it cannot make, parts of its Multiattack, legendary options,
- *     what its attacks do on a hit beyond damage, then every other row in stat-block order
+ * @param gaps the rows the engine does not play: attacks it cannot make, parts of its Multiattack, legendary options
+ *     (and the saving throw of one that is played as an attack), what its attacks do on a hit beyond damage, what its
+ *     save actions do beyond damage in the transcription's order, then every other row in stat-block order
  */
 public record MonsterFidelity(Tier tier, List<Gap> gaps) {
 
@@ -59,7 +60,19 @@ public record MonsterFidelity(Tier tier, List<Gap> gaps) {
     /** What one of its attacks does on a hit beyond damage. */
     public static final String SECTION_ON_HIT = "on-hit";
 
-    /** Grade a monster from its gaps and whether it has any attack the engine can make. */
+    /**
+     * What the named action that forces a saving throw does beyond its damage (a condition on a failed save, a push).
+     * The action and its damage are played; like {@link #SECTION_ON_HIT} this is secondary. Also the saving throw,
+     * with whatever it does, of a legendary option that the engine plays as the attack it makes.
+     */
+    public static final String SECTION_ON_FAIL = "on-fail";
+
+    /**
+     * Grade a monster from its gaps and whether the engine plays any way it has of dealing damage on its own turn.
+     *
+     * @param canAttack whether it has an attack, or an action or bonus action that forces a saving throw for damage. A
+     *     legendary option alone does not count: a monster with nothing else does nothing on its own turn
+     */
     public static MonsterFidelity of(List<Gap> gaps, boolean canAttack) {
         boolean missingAction = gaps.stream()
                 .anyMatch(g -> g.section().equals(SECTION_ACTION) || g.section().equals(SECTION_MULTIATTACK));
