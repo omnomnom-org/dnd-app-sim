@@ -54,6 +54,11 @@ public final class Grid {
         return inBounds(c) ? terrain[c.y() * width + c.x()] : OUT_OF_BOUNDS;
     }
 
+    /** As {@link #at(Cell)}, for a search that works on coordinates. */
+    TerrainCell at(int x, int y) {
+        return x >= 0 && y >= 0 && x < width && y < height ? terrain[y * width + x] : OUT_OF_BOUNDS;
+    }
+
     public boolean isWall(Cell c) {
         return at(c).wall();
     }
