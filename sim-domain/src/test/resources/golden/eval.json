@@ -27,8 +27,10 @@
     "avgHeroSupport": 0.0,
     "avgHeroActionsDenied": 0.0,
     "avgHeroHpFracRetained": 0.0,
+    "avgRounds": 2.8333333333333335,
     "avgRoundsEffective": 50.0,
     "avgAlliesAliveFrac": 0.9833333333333334,
+    "avgAlliesStandingFrac": 0.0,
     "runs": 12,
     "ci": {"winRate":{"point":0.0,"lo":0.0,"hi":0.2424940095530979,"halfWidth":0.12124700477654896}}
    }
@@ -59,8 +61,10 @@
     "avgHeroSupport": 0.0,
     "avgHeroActionsDenied": 1.0833333333333333,
     "avgHeroHpFracRetained": 0.8627450980392156,
+    "avgRounds": 6.916666666666667,
     "avgRoundsEffective": 6.916666666666667,
     "avgAlliesAliveFrac": 1.0,
+    "avgAlliesStandingFrac": 0.9166666666666666,
     "runs": 12,
     "ci": {"winRate":{"point":1.0,"lo":0.7575059904469021,"hi":1.0,"halfWidth":0.12124700477654893}}
    }
@@ -91,8 +95,10 @@
     "avgHeroSupport": 0.0,
     "avgHeroActionsDenied": 8.166666666666666,
     "avgHeroHpFracRetained": 1.0,
+    "avgRounds": 8.833333333333334,
     "avgRoundsEffective": 8.833333333333334,
     "avgAlliesAliveFrac": 1.0,
+    "avgAlliesStandingFrac": 0.9583333333333334,
     "runs": 12,
     "ci": {"winRate":{"point":1.0,"lo":0.7575059904469021,"hi":1.0,"halfWidth":0.12124700477654893}}
    }
@@ -123,8 +129,10 @@
     "avgHeroSupport": 0.0,
     "avgHeroActionsDenied": 8.25,
     "avgHeroHpFracRetained": 0.6330128205128206,
+    "avgRounds": 9.5,
     "avgRoundsEffective": 16.75,
     "avgAlliesAliveFrac": 1.0,
+    "avgAlliesStandingFrac": 0.7611111111111111,
     "runs": 12,
     "ci": {"winRate":{"point":0.8333333333333334,"lo":0.5519691353881888,"hi":0.9530348582430792,"halfWidth":0.2005328614274452}}
    }
@@ -155,8 +163,10 @@
     "avgHeroSupport": 10.25,
     "avgHeroActionsDenied": 0.0,
     "avgHeroHpFracRetained": 0.0,
+    "avgRounds": 3.25,
     "avgRoundsEffective": 50.0,
     "avgAlliesAliveFrac": 0.9666666666666667,
+    "avgAlliesStandingFrac": 0.0,
     "runs": 12,
     "ci": {"winRate":{"point":0.0,"lo":0.0,"hi":0.2424940095530979,"halfWidth":0.12124700477654896}}
    }
@@ -187,8 +197,10 @@
     "avgHeroSupport": 11.0,
     "avgHeroActionsDenied": 0.0,
     "avgHeroHpFracRetained": 0.9166666666666666,
+    "avgRounds": 6.583333333333333,
     "avgRoundsEffective": 6.583333333333333,
     "avgAlliesAliveFrac": 1.0,
+    "avgAlliesStandingFrac": 1.0,
     "runs": 12,
     "ci": {"winRate":{"point":1.0,"lo":0.7575059904469021,"hi":1.0,"halfWidth":0.12124700477654893}}
    }
@@ -219,8 +231,10 @@
     "avgHeroSupport": 2.75,
     "avgHeroActionsDenied": 0.0,
     "avgHeroHpFracRetained": 1.0,
+    "avgRounds": 9.0,
     "avgRoundsEffective": 9.0,
     "avgAlliesAliveFrac": 1.0,
+    "avgAlliesStandingFrac": 1.0,
     "runs": 12,
     "ci": {"winRate":{"point":1.0,"lo":0.7575059904469021,"hi":1.0,"halfWidth":0.12124700477654893}}
    }
@@ -251,8 +265,10 @@
     "avgHeroSupport": 4.25,
     "avgHeroActionsDenied": 0.0,
     "avgHeroHpFracRetained": 0.7888888888888889,
+    "avgRounds": 9.416666666666666,
     "avgRoundsEffective": 16.333333333333332,
     "avgAlliesAliveFrac": 1.0,
+    "avgAlliesStandingFrac": 0.8166666666666668,
     "runs": 12,
     "ci": {"winRate":{"point":0.8333333333333334,"lo":0.5519691353881888,"hi":0.9530348582430792,"halfWidth":0.2005328614274452}}
    }
@@ -283,8 +299,10 @@
     "avgHeroSupport": 1.0,
     "avgHeroActionsDenied": 0.0,
     "avgHeroHpFracRetained": 0.0,
+    "avgRounds": 3.0,
     "avgRoundsEffective": 50.0,
     "avgAlliesAliveFrac": 0.9833333333333334,
+    "avgAlliesStandingFrac": 0.0,
     "runs": 12,
     "ci": {"winRate":{"point":0.0,"lo":0.0,"hi":0.2424940095530979,"halfWidth":0.12124700477654896}}
    }
@@ -315,8 +333,10 @@
     "avgHeroSupport": 0.8333333333333334,
     "avgHeroActionsDenied": 0.0,
     "avgHeroHpFracRetained": 0.4880952380952381,
+    "avgRounds": 7.333333333333333,
     "avgRoundsEffective": 21.25,
     "avgAlliesAliveFrac": 1.0,
+    "avgAlliesStandingFrac": 0.6333333333333333,
     "runs": 12,
     "ci": {"winRate":{"point":0.6666666666666666,"lo":0.3906220869404939,"hi":0.86187990987514,"halfWidth":0.23562891146732304}}
    }
@@ -347,8 +367,10 @@
     "avgHeroSupport": 4.75,
     "avgHeroActionsDenied": 0.0,
     "avgHeroHpFracRetained": 0.6083333333333334,
+    "avgRounds": 8.916666666666666,
     "avgRoundsEffective": 12.0,
     "avgAlliesAliveFrac": 1.0,
+    "avgAlliesStandingFrac": 0.9166666666666666,
     "runs": 12,
     "ci": {"winRate":{"point":0.9166666666666666,"lo":0.6461200862787544,"hi":0.9851349057603305,"halfWidth":0.16950740974078804}}
    }
@@ -379,8 +401,10 @@
     "avgHeroSupport": 3.1666666666666665,
     "avgHeroActionsDenied": 0.0,
     "avgHeroHpFracRetained": 0.5300546448087432,
+    "avgRounds": 9.75,
     "avgRoundsEffective": 19.0,
     "avgAlliesAliveFrac": 1.0,
+    "avgAlliesStandingFrac": 0.7166666666666667,
     "runs": 12,
     "ci": {"winRate":{"point":0.75,"lo":0.4676946629183366,"hi":0.9110583323051143,"halfWidth":0.22168183469338887}}
    }
@@ -411,8 +435,10 @@
     "avgHeroSupport": 0.0,
     "avgHeroActionsDenied": 0.0,
     "avgHeroHpFracRetained": 0.0,
+    "avgRounds": 2.75,
     "avgRoundsEffective": 50.0,
     "avgAlliesAliveFrac": 1.0,
+    "avgAlliesStandingFrac": 0.0,
     "runs": 12,
     "ci": {"winRate":{"point":0.0,"lo":0.0,"hi":0.2424940095530979,"halfWidth":0.12124700477654896}}
    }
@@ -443,8 +469,10 @@
     "avgHeroSupport": 0.0,
     "avgHeroActionsDenied": 0.0,
     "avgHeroHpFracRetained": 0.9375,
+    "avgRounds": 4.916666666666667,
     "avgRoundsEffective": 4.916666666666667,
     "avgAlliesAliveFrac": 1.0,
+    "avgAlliesStandingFrac": 1.0,
     "runs": 12,
     "ci": {"winRate":{"point":1.0,"lo":0.7575059904469021,"hi":1.0,"halfWidth":0.12124700477654893}}
    }
@@ -475,8 +503,10 @@
     "avgHeroSupport": 0.0,
     "avgHeroActionsDenied": 0.0,
     "avgHeroHpFracRetained": 1.0,
+    "avgRounds": 5.166666666666667,
     "avgRoundsEffective": 5.166666666666667,
     "avgAlliesAliveFrac": 1.0,
+    "avgAlliesStandingFrac": 0.9583333333333334,
     "runs": 12,
     "ci": {"winRate":{"point":1.0,"lo":0.7575059904469021,"hi":1.0,"halfWidth":0.12124700477654893}}
    }
@@ -507,8 +537,10 @@
     "avgHeroSupport": 0.0,
     "avgHeroActionsDenied": 0.0,
     "avgHeroHpFracRetained": 0.75,
+    "avgRounds": 8.0,
     "avgRoundsEffective": 14.5,
     "avgAlliesAliveFrac": 0.9444444444444443,
+    "avgAlliesStandingFrac": 0.7916666666666666,
     "runs": 12,
     "ci": {"winRate":{"point":0.8333333333333334,"lo":0.5519691353881888,"hi":0.9530348582430792,"halfWidth":0.2005328614274452}}
    }
@@ -539,8 +571,10 @@
     "avgHeroSupport": 0.0,
     "avgHeroActionsDenied": 0.0,
     "avgHeroHpFracRetained": 0.0,
+    "avgRounds": 2.8333333333333335,
     "avgRoundsEffective": 50.0,
     "avgAlliesAliveFrac": 1.0,
+    "avgAlliesStandingFrac": 0.0,
     "runs": 12,
     "ci": {"winRate":{"point":0.0,"lo":0.0,"hi":0.2424940095530979,"halfWidth":0.12124700477654896}}
    }
@@ -571,8 +605,10 @@
     "avgHeroSupport": 0.0,
     "avgHeroActionsDenied": 0.0,
     "avgHeroHpFracRetained": 0.6666666666666666,
+    "avgRounds": 7.0,
     "avgRoundsEffective": 21.333333333333332,
     "avgAlliesAliveFrac": 0.9583333333333334,
+    "avgAlliesStandingFrac": 0.638888888888889,
     "runs": 12,
     "ci": {"winRate":{"point":0.6666666666666666,"lo":0.3906220869404939,"hi":0.86187990987514,"halfWidth":0.23562891146732304}}
    }
@@ -603,8 +639,10 @@
     "avgHeroSupport": 0.0,
     "avgHeroActionsDenied": 0.0,
     "avgHeroHpFracRetained": 0.8925120772946861,
+    "avgRounds": 8.333333333333334,
     "avgRoundsEffective": 11.416666666666666,
     "avgAlliesAliveFrac": 1.0,
+    "avgAlliesStandingFrac": 0.875,
     "runs": 12,
     "ci": {"winRate":{"point":0.9166666666666666,"lo":0.6461200862787544,"hi":0.9851349057603305,"halfWidth":0.16950740974078804}}
    }
@@ -635,8 +673,10 @@
     "avgHeroSupport": 0.0,
     "avgHeroActionsDenied": 0.0,
     "avgHeroHpFracRetained": 0.6166666666666667,
+    "avgRounds": 8.25,
     "avgRoundsEffective": 22.5,
     "avgAlliesAliveFrac": 1.0,
+    "avgAlliesStandingFrac": 0.6222222222222222,
     "runs": 12,
     "ci": {"winRate":{"point":0.6666666666666666,"lo":0.3906220869404939,"hi":0.86187990987514,"halfWidth":0.23562891146732304}}
    }
@@ -667,8 +707,10 @@
     "avgHeroSupport": 2.6666666666666665,
     "avgHeroActionsDenied": 0.0,
     "avgHeroHpFracRetained": 0.0,
+    "avgRounds": 3.3333333333333335,
     "avgRoundsEffective": 50.0,
     "avgAlliesAliveFrac": 0.9833333333333334,
+    "avgAlliesStandingFrac": 0.0,
     "runs": 12,
     "ci": {"winRate":{"point":0.0,"lo":0.0,"hi":0.2424940095530979,"halfWidth":0.12124700477654896}}
    }
@@ -699,8 +741,10 @@
     "avgHeroSupport": 5.5,
     "avgHeroActionsDenied": 0.0,
     "avgHeroHpFracRetained": 0.08333333333333333,
+    "avgRounds": 8.75,
     "avgRoundsEffective": 46.916666666666664,
     "avgAlliesAliveFrac": 0.9555555555555556,
+    "avgAlliesStandingFrac": 0.08333333333333333,
     "runs": 12,
     "ci": {"winRate":{"point":0.08333333333333333,"lo":0.014865094239669363,"hi":0.35387991372124555,"halfWidth":0.1695074097407881}}
    }
@@ -731,8 +775,10 @@
     "avgHeroSupport": 0.0,
     "avgHeroActionsDenied": 0.0,
     "avgHeroHpFracRetained": 0.7946859903381642,
+    "avgRounds": 9.583333333333334,
     "avgRoundsEffective": 16.083333333333332,
     "avgAlliesAliveFrac": 0.9583333333333334,
+    "avgAlliesStandingFrac": 0.8333333333333334,
     "runs": 12,
     "ci": {"winRate":{"point":0.8333333333333334,"lo":0.5519691353881888,"hi":0.9530348582430792,"halfWidth":0.2005328614274452}}
    }
@@ -763,8 +809,10 @@
     "avgHeroSupport": 0.0,
     "avgHeroActionsDenied": 0.0,
     "avgHeroHpFracRetained": 0.44953051643192493,
+    "avgRounds": 8.75,
     "avgRoundsEffective": 23.0,
     "avgAlliesAliveFrac": 1.0,
+    "avgAlliesStandingFrac": 0.6333333333333333,
     "runs": 12,
     "ci": {"winRate":{"point":0.6666666666666666,"lo":0.3906220869404939,"hi":0.86187990987514,"halfWidth":0.23562891146732304}}
    }
