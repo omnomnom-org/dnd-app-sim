@@ -107,6 +107,8 @@ class OpenApiConformanceTest {
         Set<String> seen = new TreeSet<>();
         Set<String> costs = new TreeSet<>();
         Set<Boolean> recharged = new TreeSet<>();
+        int opportunityAttacksThatHit = 0;
+        int longestPath = 0;
         String[] bodies = {
             """
             {"level":11,"party":[{"type":"build","genome":{"classSlug":"paladin"}},{"type":"filler","role":"healer"},{"type":"filler","role":"buffer"},
@@ -138,6 +140,13 @@ class OpenApiConformanceTest {
                     costs.add(e.get("cost").asString());
                 } else if (kind.equals("recharge")) {
                     recharged.add(e.get("recharged").asBoolean());
+                } else if (kind.equals("move")) {
+                    JsonNode path = e.get("path");
+                    assertThat(path.get(0)).isEqualTo(e.get("from"));
+                    assertThat(path.get(path.size() - 1)).isEqualTo(e.get("to"));
+                    longestPath = Math.max(longestPath, path.size());
+                } else if (kind.equals("opportunity") && e.get("hit").asBoolean()) {
+                    opportunityAttacksThatHit++;
                 }
             }
         }
@@ -147,6 +156,24 @@ class OpenApiConformanceTest {
         // A save action paid for in each of the three ways, and a Recharge roll that came up short and one that did not.
         assertThat(costs).containsExactly("action", "bonus-action", "legendary");
         assertThat(recharged).containsExactly(false, true);
+        // Every move carries the cells it walked, from its first to its last; some walk several cells. And an
+        // opportunity attack is made while the mover is still in reach, so some of them hit.
+        assertThat(longestPath).isGreaterThan(2);
+        assertThat(opportunityAttacksThatHit).isPositive();
+    }
+
+    /** The schema of a move is not so loose that a move without the cells it walked passes, or with one cell only. */
+    @Test
+    void theMoveSchemaAsksForThePathWalked() throws Exception {
+        String start = "{\"kind\":\"move\",\"id\":\"g\",\"from\":{\"x\":1,\"y\":1},\"to\":{\"x\":2,\"y\":1},\"costFt\":5";
+        assertThat(OpenApiSchema.violations(mapper.readTree(start + ",\"path\":[{\"x\":1,\"y\":1},{\"x\":2,\"y\":1}]}"), "CombatEvent"))
+                .isEmpty();
+        assertThat(OpenApiSchema.violations(mapper.readTree(start + "}"), "CombatEvent"))
+                .anyMatch(e -> e.contains("missing required property path"));
+        assertThat(OpenApiSchema.violations(mapper.readTree(start + ",\"path\":[{\"x\":1,\"y\":1}]}"), "CombatEvent"))
+                .isNotEmpty();
+        assertThat(OpenApiSchema.violations(mapper.readTree(start + ",\"path\":[{\"x\":1,\"y\":1},{\"x\":2}]}"), "CombatEvent"))
+                .isNotEmpty();
     }
 
     /**
