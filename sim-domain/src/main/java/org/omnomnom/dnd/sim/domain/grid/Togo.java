@@ -22,15 +22,33 @@ final class Togo {
 
     private static final int[] NONE = new int[0];
 
-    /**
-     * What a search found.
-     *
-     * @param nearest the wanted cells with the least movement still to spend, in no particular order; empty when no
-     *     walk across the patch leads from any wanted cell to a goal
-     * @param fenced whether the search, before it found these, stood beside ground the patch cut off, so that its
-     *     answer may not hold for the grid as a whole
-     */
-    record Found(int[] nearest, boolean fenced) {}
+    /** What a search found. Nothing compares two of these, so it is a plain holder and not a record of an array. */
+    static final class Found {
+
+        private final int[] nearest;
+        private final boolean fenced;
+
+        Found(int[] nearest, boolean fenced) {
+            this.nearest = nearest;
+            this.fenced = fenced;
+        }
+
+        /**
+         * The wanted cells with the least movement still to spend, in no particular order; empty when no walk across
+         * the patch leads from any wanted cell to a goal.
+         */
+        int[] nearest() {
+            return nearest;
+        }
+
+        /**
+         * Whether the search, before it found these, stood beside ground the patch cut off, so that its answer may
+         * not hold for the grid as a whole.
+         */
+        boolean fenced() {
+            return fenced;
+        }
+    }
 
     private final Patch patch;
     private final boolean[] wanted;
