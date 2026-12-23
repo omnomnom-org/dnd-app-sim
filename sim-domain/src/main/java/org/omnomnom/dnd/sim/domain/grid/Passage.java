@@ -32,9 +32,26 @@ public final class Passage {
     /** Asked by cell, and walked only in the order the marks were made, so nothing depends on hash order. */
     private final Map<Cell, Mark> marks;
 
+    /**
+     * The marks once more, in the order they were made, for a search that lays them out on a patch: the x and the y
+     * of each marked cell, and its mark. A search lays out a patch or two for every question, and walking the map
+     * each time cost more than the search.
+     */
+    private final int[] markedAt;
+
+    private final Mark[] markedAs;
+
     private Passage(Grid grid, Map<Cell, Mark> marks) {
         this.grid = grid;
         this.marks = marks;
+        this.markedAt = new int[2 * marks.size()];
+        this.markedAs = new Mark[marks.size()];
+        int count = 0;
+        for (Map.Entry<Cell, Mark> marked : marks.entrySet()) {
+            markedAt[2 * count] = marked.getKey().x();
+            markedAt[2 * count + 1] = marked.getKey().y();
+            markedAs[count++] = marked.getValue();
+        }
     }
 
     /** Starts a passage over {@code grid} with no cell marked. */
@@ -78,7 +95,9 @@ public final class Passage {
     Patch patch(int left, int top, int width, int height) {
         Patch patch = new Patch(left, top, width, height);
         patch.lay(grid);
-        marks.forEach((cell, mark) -> mark(patch, patch.index(cell.x(), cell.y()), mark));
+        for (int i = 0; i < markedAs.length; i++) {
+            mark(patch, patch.index(markedAt[2 * i], markedAt[2 * i + 1]), markedAs[i]);
+        }
         return patch;
     }
 

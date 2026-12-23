@@ -49,11 +49,10 @@ final class DirectWalk {
     private final int most;
 
     /**
-     * For each index, one more than the least movement a kept walk spends to the cell; 0 while none is kept. Null,
-     * like the lists below, until a walk is worth starting.
+     * The walks kept. The one kept last for a cell is the one that spends the least to it: walks come up for a cell
+     * by the zones they leave, and one that leaves more is kept only if it spends less. Null, like the lists below,
+     * until a walk is worth starting.
      */
-    private int[] spent;
-
     private KeptWalks kept;
 
     /** The walks that wait, as a heap with the least first, and the cell each ends on. */
@@ -110,7 +109,6 @@ final class DirectWalk {
         this.mostExits = unprovoked ? 0 : Long.MAX_VALUE;
         long ahead = ahead(patch.x(start) - targetX, patch.y(start) - targetY);
         if (ahead <= most) {
-            spent = new int[patch.size()];
             kept = new KeptWalks(patch, zones, 32);
             waiting = new long[32];
             cells = new int[32];
@@ -141,10 +139,9 @@ final class DirectWalk {
     /** Keeps the walk if it is worth keeping, and then takes it for an end or tries it a step on. */
     private void settle(int cell, long walk) {
         int amount = (int) (walk & MOST);
-        if (spent[cell] != 0 && spent[cell] - 1 <= amount) {
+        if (!isLess(cell, amount)) {
             return;
         }
-        spent[cell] = amount + 1;
         long exits = walk >>> 3 * FIELD;
         long diagonals = walk >>> FIELD & MOST;
         kept.add(cell, amount, KeptWalks.SOME + (exits << KeptWalks.EXITS_SHIFT) + diagonals);
@@ -156,6 +153,12 @@ final class DirectWalk {
         }
     }
 
+    /** Whether a walk that spends {@code amount} to the cell spends less than every walk kept for it. */
+    private boolean isLess(int cell, int amount) {
+        int last = kept.last(cell);
+        return last == 0 || kept.amount(last) > amount;
+    }
+
     private void spread(int cell, int amount, long exits, long diagonals) {
         stepEvaluations += Patch.NEIGHBOURS;
         boolean leaves = zones.covers(cell);
@@ -164,7 +167,7 @@ final class DirectWalk {
         for (int d = 0; d < Patch.NEIGHBOURS; d++) {
             int to = cell + offset[d];
             int further = amount + patch.cost(to);
-            if (further != amount && further <= most && (spent[to] == 0 || spent[to] - 1 > further)) {
+            if (further != amount && further <= most && isLess(to, further)) {
                 long left = leaves ? exits + zones.left(cell, to) : exits;
                 long inAll = further + ahead(across + Patch.dx(d), down + Patch.dy(d));
                 arrive(to, left, inAll, (d < Patch.STRAIGHT ? diagonals : diagonals + 1) << FIELD | further);
@@ -242,7 +245,7 @@ final class DirectWalk {
      * there been one it would have been kept.
      */
     boolean keptNone(int cell) {
-        return ends != null && (spent == null || spent[cell] == 0);
+        return ends != null && (kept == null || kept.last(cell) == 0);
     }
 
     /** The index of the end the best walk leads to. */

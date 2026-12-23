@@ -356,10 +356,15 @@ public final class Reachable {
         }
         Grid grid = passage.grid();
         Box mine = Box.round(start, limit).within(Box.of(patch)).within(new Box(-1, -1, grid.width(), grid.height()));
+        Box out = arriving.sought() ? Box.round(target, reach) : Box.NONE;
         for (Tier tier : Tier.values()) {
             Optional<Nearest> nearest = inWindows(tier, target, reach, mine, (ground, goals) -> {
-                boolean[] wanted = maybe(ground, mine, arriving, Box.round(target, reach));
-                DirectTogo found = DirectTogo.nearest(ground, goals, wanted, mine.edges());
+                StraightTogo.Asked might = (x, y) -> mightGetTo(x, y, arriving, out);
+                StraightTogo straight = StraightTogo.nearest(ground, goals, might, mine.edges(), target, reach);
+                if (straight.found()) {
+                    return new Nearest(ground, straight.cells(), straight.amount(), false);
+                }
+                DirectTogo found = DirectTogo.nearest(ground, goals, maybe(ground, mine, might), mine.edges());
                 return new Nearest(ground, found.cells(), found.amount(), found.fenced());
             });
             if (nearest.isPresent() && nearest.get().cells.length > 0) {
@@ -381,26 +386,28 @@ public final class Reachable {
     }
 
     /**
-     * For each index of {@code ground}, whether it is a cell the creature might get to: its own cell, and every cell
-     * of {@code mine} it may stop on that the search for an arrival has not shown to be out of reach. That search
-     * shows it of the cells of {@code near}, the cells no farther from the target than a goal cell, that it kept no
-     * walk to ({@link DirectWalk#keptNone}).
+     * Whether the cell at ({@code x}, {@code y}), a cell of the patch within the budget in steps, is one the creature
+     * might get to: its own cell, or a cell it may stop on that the search for an arrival has not shown to be out of
+     * reach. That search shows it of the cells of {@code out}, the cells no farther from the target than a goal cell,
+     * that it kept no walk to ({@link DirectWalk#keptNone}).
      */
-    private boolean[] maybe(Patch ground, Box mine, DirectWalk arriving, Box near) {
+    private boolean mightGetTo(int x, int y, DirectWalk arriving, Box out) {
+        int index = patch.index(x, y);
+        return index == search.start || patch.canStop(index) && !(out.holds(x, y) && arriving.keptNone(index));
+    }
+
+    /** For each index of {@code ground}, whether it is a cell of {@code mine} the creature might get to. */
+    private static boolean[] maybe(Patch ground, Box mine, StraightTogo.Asked might) {
         boolean[] wanted = new boolean[ground.size()];
-        Box out = arriving.sought() ? near : Box.NONE;
         for (int row = 0; row < mine.height(); row++) {
-            int y = (int) mine.top() + row;
-            int index = patch.index((int) mine.left(), y);
-            int there = ground.index((int) mine.left(), y);
-            for (int column = 0; column < mine.width() && there >= 0; column++) {
-                boolean ruledOut = out.holds(mine.left() + column, y) && arriving.keptNone(index + column);
-                wanted[there + column] = patch.canStop(index + column) && !ruledOut;
+            for (int column = 0; column < mine.width(); column++) {
+                int x = (int) mine.left() + column;
+                int y = (int) mine.top() + row;
+                int there = ground.index(x, y);
+                if (there >= 0 && might.about(x, y)) {
+                    wanted[there] = true;
+                }
             }
-        }
-        int own = ground.index(start.x(), start.y());
-        if (own >= 0 && mine.holds(start.x(), start.y())) {
-            wanted[own] = true;
         }
         return wanted;
     }
