@@ -141,13 +141,13 @@ class GenomeLegalityTest {
                 .isEqualTo("Rapier");
     }
 
-    /** In place of heavy armor a ranger gets what the rule gives it: at level 3, with Dexterity 15 (+2), a chain shirt. */
+    /** In place of heavy armor a ranger gets what the rule gives it: at level 3, with Dexterity 15 (+2), scale mail. */
     @Test
     void repairTakesHeavyArmorOffARangerAndLeavesItsShield() {
         MartialCatalog catalog = CATALOGS.get(3);
         for (String heavy : List.of("Chain Mail", "Splint Armor", "Plate Armor")) {
             Genome repaired = Genomes.repair(new Genome(BuildClass.RANGER, IDENTITY, "Rapier", heavy, true, false, null), catalog);
-            assertThat(repaired.armorName()).as(heavy).isEqualTo("Chain Shirt");
+            assertThat(repaired.armorName()).as(heavy).isEqualTo("Scale Mail");
             assertThat(repaired.shield()).isTrue();
         }
         Genome medium = Genomes.repair(new Genome(BuildClass.RANGER, IDENTITY, "Rapier", "Breastplate", true, false, null), catalog);
@@ -158,7 +158,8 @@ class GenomeLegalityTest {
     void fightersAndPaladinsMayWearEveryArmorOfTheCatalog() {
         MartialCatalog catalog = CATALOGS.get(3);
         assertThat(catalog.armors()).extracting(ArmorInfo::name).containsExactly(
-                "Studded Leather Armor", "Chain Shirt", "Breastplate", "Half-Plate Armor", "Chain Mail", "Splint Armor", "Plate Armor");
+                "Studded Leather Armor", "Chain Shirt", "Scale Mail", "Breastplate", "Half-Plate Armor", "Chain Mail", "Splint Armor",
+                "Plate Armor");
         for (ArmorInfo armor : catalog.armors()) {
             for (BuildClass c : List.of(BuildClass.FIGHTER, BuildClass.PALADIN)) {
                 Genome g = Genomes.repair(new Genome(c, IDENTITY, "Longsword", armor.name(), true, false, null), catalog);
@@ -335,13 +336,19 @@ class GenomeLegalityTest {
             }
         }
         assertThat(checked).isEqualTo(4 * 300 * 40);
-        // The budgets show: nothing dearer than chain mail at 3, splint and a breastplate from 5, plate and half plate from 11.
-        assertThat(worn).contains("3 Chain Mail", "3 Studded Leather Armor", "3 Chain Shirt", "5 Splint Armor", "5 Breastplate",
+        // The budgets show: nothing dearer than chain mail at 3, splint from 5, plate and half plate from 11.
+        assertThat(worn).contains("3 Chain Mail", "3 Studded Leather Armor", "3 Scale Mail", "5 Splint Armor", "5 Scale Mail",
                         "11 Plate Armor", "17 Plate Armor", "11 Half-Plate Armor")
-                .doesNotContain("3 Splint Armor", "3 Plate Armor", "3 Breastplate", "3 Half-Plate Armor", "5 Plate Armor", "5 Half-Plate Armor");
+                .doesNotContain("3 Splint Armor", "3 Plate Armor", "3 Half-Plate Armor", "5 Plate Armor", "5 Half-Plate Armor")
+                // Scale mail is never worse than a chain shirt and comes before the breastplate that equals it.
+                .noneMatch(armor -> armor.endsWith("Chain Shirt") || armor.endsWith("Breastplate"));
     }
 
-    /** A Strength fighter wears chain mail at 3, splint at 5 and plate at 11 and 17; a Dexterity fighter never plate. */
+    /**
+     * A Strength fighter wears chain mail at 3, splint at 5 and plate at 11 and 17. A Dexterity fighter never wears
+     * plate: scale mail at 3 (14 + 2 of its +3, against studded leather's 15), and studded leather from level 5, when
+     * its Dexterity gives as much.
+     */
     @Test
     void aFightersArmorFollowsItsLevelAndItsStrength() {
         List<Integer> strengthFirst = List.of(0, 2, 1, 5, 3, 4);
@@ -352,9 +359,10 @@ class GenomeLegalityTest {
             assertThat(fighter.armorName()).as("level %d", catalog.level()).isEqualTo(strong.get(catalog.level()));
             Genome paladin = Genomes.repair(new Genome(BuildClass.PALADIN, strengthFirst, "Longsword", null, true, false, null), catalog);
             assertThat(paladin.armorName()).as("paladin, level %d", catalog.level()).isEqualTo(strong.get(catalog.level()));
-            // Strength 8: too weak for chain mail (13), splint and plate (15). Studded leather with its Dexterity.
+            // Strength 8: too weak for chain mail (13), splint and plate (15).
             Genome archer = Genomes.repair(new Genome(BuildClass.FIGHTER, dexterityFirst, "Longbow", null, false, true, null), catalog);
-            assertThat(archer.armorName()).as("archer, level %d", catalog.level()).isEqualTo("Studded Leather Armor");
+            assertThat(archer.armorName()).as("archer, level %d", catalog.level())
+                    .isEqualTo(catalog.level() == 3 ? "Scale Mail" : "Studded Leather Armor");
             assertThat(Genomes.build(archer, catalog, "hero").speedFt()).isEqualTo(30);
         }
     }

@@ -19,7 +19,7 @@ import org.omnomnom.dnd.sim.domain.scenario.ScenarioLibrary;
 
 /**
  * The options a {@link Genome} draws from, resolved from the content source once at a given level and immutable
- * afterwards (safe to share across threads): the eight weapons, seven armors, the kit each class is built from (class
+ * afterwards (safe to share across threads): the eight weapons, eight armors, the kit each class is built from (class
  * data, caster packages, the Paladin's gish spells) and the scenario library the builds are scored against.
  */
 public final class MartialCatalog {

@@ -262,11 +262,12 @@ class SqliteContentSourceTest {
     @Test
     void armorPricesComeFromTheSeed() {
         Map<String, Integer> gp = Map.of(
-                "Studded Leather Armor", 45, "Chain Shirt", 50, "Breastplate", 400, "Half-Plate Armor", 750,
+                "Studded Leather Armor", 45, "Chain Shirt", 50, "Scale Mail", 50, "Breastplate", 400, "Half-Plate Armor", 750,
                 "Chain Mail", 75, "Splint Armor", 200, "Plate Armor", 1_500);
         gp.forEach((name, price) -> assertThat(source.armor(name).costCp()).as(name).isEqualTo(price * 100));
         assertThat(source.armor("Half-Plate Armor")).isEqualTo(
                 new ArmorInfo("Half-Plate Armor", ArmorInfo.Category.MEDIUM, 15, true, 2, null, 75_000));
+        assertThat(source.armor("Scale Mail")).isEqualTo(new ArmorInfo("Scale Mail", ArmorInfo.Category.MEDIUM, 14, true, 2, null, 5_000));
     }
 
     /** The two subclass features whose text gives a caster spells beyond its class's list. */

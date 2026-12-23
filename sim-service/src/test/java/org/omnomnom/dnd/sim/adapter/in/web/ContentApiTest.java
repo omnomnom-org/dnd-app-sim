@@ -171,18 +171,21 @@ class ContentApiTest {
     @Test
     void armorsListLightToHeavy() throws Exception {
         JsonNode armors = fetch("/api/v1/content/armors?level=3");
-        assertThat(armors).hasSize(7);
-        assertThat(armors.get(3).get("name").asString()).isEqualTo("Half-Plate Armor");
-        assertThat(armors.get(3).get("baseAc").asInt()).isEqualTo(15);
-        assertThat(armors.get(3).get("category").asString()).isEqualTo("medium");
-        assertThat(armors.get(4).get("name").asString()).isEqualTo("Chain Mail");
-        assertThat(armors.get(4).get("baseAc").asInt()).isEqualTo(16);
-        assertThat(armors.get(4).get("category").asString()).isEqualTo("heavy");
-        assertThat(armors.get(5).get("name").asString()).isEqualTo("Splint Armor");
-        assertThat(armors.get(5).get("baseAc").asInt()).isEqualTo(17);
-        assertThat(armors.get(6).get("name").asString()).isEqualTo("Plate Armor");
-        assertThat(armors.get(6).get("baseAc").asInt()).isEqualTo(18);
-        assertThat(armors.get(6).get("category").asString()).isEqualTo("heavy");
+        assertThat(armors).hasSize(8);
+        assertThat(armors.get(2).get("name").asString()).isEqualTo("Scale Mail");
+        assertThat(armors.get(2).get("baseAc").asInt()).isEqualTo(14);
+        assertThat(armors.get(2).get("category").asString()).isEqualTo("medium");
+        assertThat(armors.get(4).get("name").asString()).isEqualTo("Half-Plate Armor");
+        assertThat(armors.get(4).get("baseAc").asInt()).isEqualTo(15);
+        assertThat(armors.get(4).get("category").asString()).isEqualTo("medium");
+        assertThat(armors.get(5).get("name").asString()).isEqualTo("Chain Mail");
+        assertThat(armors.get(5).get("baseAc").asInt()).isEqualTo(16);
+        assertThat(armors.get(5).get("category").asString()).isEqualTo("heavy");
+        assertThat(armors.get(6).get("name").asString()).isEqualTo("Splint Armor");
+        assertThat(armors.get(6).get("baseAc").asInt()).isEqualTo(17);
+        assertThat(armors.get(7).get("name").asString()).isEqualTo("Plate Armor");
+        assertThat(armors.get(7).get("baseAc").asInt()).isEqualTo(18);
+        assertThat(armors.get(7).get("category").asString()).isEqualTo("heavy");
     }
 
     @Test

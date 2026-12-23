@@ -12,19 +12,23 @@ import org.omnomnom.dnd.sim.domain.content.equipment.WeaponInfo;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 
 /**
- * The armor rule on the seed's seven armors, written out here with the seed's numbers: best Armor Class among the
+ * The armor rule on the catalog's eight armors, written out here with the seed's numbers: best Armor Class among the
  * armors the class is trained for, the level's budget pays for and the hero is strong enough for; the first of equals.
  */
 class ArmorChoiceTest {
 
     private static final ArmorInfo STUDDED = new ArmorInfo("Studded Leather Armor", Category.LIGHT, 12, true, null, null, 4_500);
     private static final ArmorInfo CHAIN_SHIRT = new ArmorInfo("Chain Shirt", Category.MEDIUM, 13, true, 2, null, 5_000);
+    private static final ArmorInfo SCALE_MAIL = new ArmorInfo("Scale Mail", Category.MEDIUM, 14, true, 2, null, 5_000);
     private static final ArmorInfo BREASTPLATE = new ArmorInfo("Breastplate", Category.MEDIUM, 14, true, 2, null, 40_000);
     private static final ArmorInfo HALF_PLATE = new ArmorInfo("Half-Plate Armor", Category.MEDIUM, 15, true, 2, null, 75_000);
     private static final ArmorInfo CHAIN_MAIL = new ArmorInfo("Chain Mail", Category.HEAVY, 16, false, 0, 13, 7_500);
     private static final ArmorInfo SPLINT = new ArmorInfo("Splint Armor", Category.HEAVY, 17, false, 0, 15, 20_000);
     private static final ArmorInfo PLATE = new ArmorInfo("Plate Armor", Category.HEAVY, 18, false, 0, 15, 150_000);
-    private static final List<ArmorInfo> CATALOG = List.of(STUDDED, CHAIN_SHIRT, BREASTPLATE, HALF_PLATE, CHAIN_MAIL, SPLINT, PLATE);
+    private static final List<ArmorInfo> CATALOG =
+            List.of(STUDDED, CHAIN_SHIRT, SCALE_MAIL, BREASTPLATE, HALF_PLATE, CHAIN_MAIL, SPLINT, PLATE);
+    /** The catalog as it would be without scale mail, to show what the chain shirt and the breastplate are worth alone. */
+    private static final List<ArmorInfo> WITHOUT_SCALE_MAIL = List.of(STUDDED, CHAIN_SHIRT, BREASTPLATE, HALF_PLATE, CHAIN_MAIL, SPLINT, PLATE);
 
     private static final ClassTraining ALL_ARMOR = training(Category.LIGHT, Category.MEDIUM, Category.HEAVY, Category.SHIELD);
     private static final ClassTraining LIGHT_AND_MEDIUM = training(Category.LIGHT, Category.MEDIUM, Category.SHIELD);
@@ -42,10 +46,12 @@ class ArmorChoiceTest {
         return ArmorChoice.best(CATALOG, training, scores(str, dex), level);
     }
 
+    /** Scale mail stands after the chain shirt and before the breastplate. */
     @Test
-    void theCatalogIsTheSevenArmorsLightestFirst() {
+    void theCatalogIsTheEightArmorsLightestFirst() {
         assertThat(ArmorChoice.CATALOG).containsExactly(
-                "Studded Leather Armor", "Chain Shirt", "Breastplate", "Half-Plate Armor", "Chain Mail", "Splint Armor", "Plate Armor");
+                "Studded Leather Armor", "Chain Shirt", "Scale Mail", "Breastplate", "Half-Plate Armor", "Chain Mail", "Splint Armor",
+                "Plate Armor");
         assertThat(CATALOG).extracting(ArmorInfo::name).containsExactlyElementsOf(ArmorChoice.CATALOG);
     }
 
@@ -79,8 +85,9 @@ class ArmorChoiceTest {
         assertThat(best(ALL_ARMOR, 15, 10, 11)).isEqualTo(PLATE);
         // Strength 12: no heavy armor at all. Dexterity 12 (+1): half plate 16.
         assertThat(best(ALL_ARMOR, 12, 12, 11)).isEqualTo(HALF_PLATE);
+        // At level 3, Dexterity 12 (+1): chain mail 16 with Strength 13, scale mail 14 + 1 without it.
         assertThat(best(ALL_ARMOR, 13, 12, 3)).isEqualTo(CHAIN_MAIL);
-        assertThat(best(ALL_ARMOR, 12, 12, 3)).isEqualTo(CHAIN_SHIRT);
+        assertThat(best(ALL_ARMOR, 12, 12, 3)).isEqualTo(SCALE_MAIL);
     }
 
     /** A Dexterity fighter of level 17 with Strength 8 and Dexterity 20: studded leather 17, not plate. */
@@ -93,20 +100,49 @@ class ArmorChoiceTest {
     /** Of two armors that give the same Armor Class the first in the catalog's order is worn: the lighter one. */
     @Test
     void equalArmorClassGoesToTheFirstInTheCatalog() {
-        // Dexterity 16 (+3): studded 15, chain shirt 13 + 2 = 15.
-        assertThat(best(LIGHT_AND_MEDIUM, 10, 16, 3)).isEqualTo(STUDDED);
-        // Dexterity 14 (+2): studded 14, chain shirt 15.
-        assertThat(best(LIGHT_AND_MEDIUM, 10, 14, 3)).isEqualTo(CHAIN_SHIRT);
-        // Dexterity 18 (+4) at level 5: studded 16, breastplate 16.
+        // Dexterity 18 (+4) at level 3: studded 16, scale mail 14 + 2 = 16.
+        assertThat(best(LIGHT_AND_MEDIUM, 10, 18, 3)).isEqualTo(STUDDED);
+        // Dexterity 16 (+3): studded 15, scale mail 16. Dexterity 14 (+2): studded 14, scale mail 16.
+        assertThat(best(LIGHT_AND_MEDIUM, 10, 16, 3)).isEqualTo(SCALE_MAIL);
+        assertThat(best(LIGHT_AND_MEDIUM, 10, 14, 3)).isEqualTo(SCALE_MAIL);
+        // Dexterity 18 (+4) at level 5: studded 16, scale mail 16, breastplate 16.
         assertThat(best(LIGHT_AND_MEDIUM, 10, 18, 5)).isEqualTo(STUDDED);
-        assertThat(best(LIGHT_AND_MEDIUM, 10, 16, 5)).isEqualTo(BREASTPLATE);
+        // Dexterity 16 (+3) at level 5: scale mail 16 and breastplate 16: scale mail comes first.
+        assertThat(best(LIGHT_AND_MEDIUM, 10, 16, 5)).isEqualTo(SCALE_MAIL);
         // Dexterity 20 (+5) at level 11: studded 17, half plate 17.
         assertThat(best(LIGHT_AND_MEDIUM, 10, 20, 11)).isEqualTo(STUDDED);
         assertThat(best(LIGHT_AND_MEDIUM, 10, 18, 11)).isEqualTo(HALF_PLATE);
-        // Strength 15, Dexterity 14 at level 5: half plate is too dear, breastplate 16, splint 17.
+        // Strength 15, Dexterity 14 at level 5: half plate is too dear, scale mail 16, splint 17.
         assertThat(best(ALL_ARMOR, 15, 14, 5)).isEqualTo(SPLINT);
+        // Strength 13, Dexterity 14: scale mail 16 and chain mail 16: scale mail comes first, at level 3 and at 5.
+        assertThat(best(ALL_ARMOR, 13, 14, 3)).isEqualTo(SCALE_MAIL);
+        assertThat(best(ALL_ARMOR, 13, 14, 5)).isEqualTo(SCALE_MAIL);
+    }
+
+    /**
+     * With scale mail in the catalog the rule gives nobody a chain shirt (one point less at the same price) or a
+     * breastplate (the same Armor Class, later in the catalog), at any Strength, Dexterity or level. Without it each is
+     * worn where scale mail is now.
+     */
+    @Test
+    void scaleMailTakesThePlaceOfTheChainShirtAndTheBreastplate() {
+        int chosen = 0;
+        for (ClassTraining training : List.of(ALL_ARMOR, LIGHT_AND_MEDIUM)) {
+            for (int level : new int[] {1, 3, 5, 10, 11, 17, 20}) {
+                for (int str = 8; str <= 20; str++) {
+                    for (int dex = 8; dex <= 20; dex++) {
+                        assertThat(best(training, str, dex, level)).isNotIn(CHAIN_SHIRT, BREASTPLATE);
+                        chosen++;
+                    }
+                }
+            }
+        }
+        assertThat(chosen).isEqualTo(2 * 7 * 13 * 13);
+        // Dexterity 14 (+2): studded 14, chain shirt 15. Dexterity 16 (+3) at level 5: studded 15, breastplate 16.
+        assertThat(ArmorChoice.best(WITHOUT_SCALE_MAIL, LIGHT_AND_MEDIUM, scores(10, 14), 3)).isEqualTo(CHAIN_SHIRT);
+        assertThat(ArmorChoice.best(WITHOUT_SCALE_MAIL, LIGHT_AND_MEDIUM, scores(10, 16), 5)).isEqualTo(BREASTPLATE);
         // Strength 13, Dexterity 14 at level 5: breastplate 16 and chain mail 16: the breastplate comes first.
-        assertThat(best(ALL_ARMOR, 13, 14, 5)).isEqualTo(BREASTPLATE);
+        assertThat(ArmorChoice.best(WITHOUT_SCALE_MAIL, ALL_ARMOR, scores(13, 14), 5)).isEqualTo(BREASTPLATE);
     }
 
     @Test
