@@ -420,10 +420,11 @@ paths:
       operationId: listArmors
       summary: Armors a genome may name at the level.
       description: |
-        Studded leather, chain shirt, breastplate, half plate, chain mail, splint and
-        plate. Which of them a build may wear depends on its class's armor training. A
-        genome that names none, or armor its class is not trained for, gets the best armor
-        its class is trained for, its level can pay for and it is strong enough for.
+        Studded leather, chain shirt, scale mail, breastplate, half plate, chain mail,
+        splint and plate. Which of them a build may wear depends on its class's armor
+        training. A genome that names none, or armor its class is not trained for, gets
+        the best armor its class is trained for, its level can pay for and it is strong
+        enough for.
       parameters:
         - $ref: '#/components/parameters/LevelQuery'
       responses:
@@ -553,7 +554,9 @@ components:
         A style that does nothing for the build's weapon and armor is repaired to `defense`:
         `archery` needs a ranged weapon, `great-weapon` a melee weapon held in two hands, and
         `two-weapon` does nothing yet (no build fights with two weapons), so it is accepted
-        on input and never returned.
+        on input and never returned. From level 7 a fighter has a second style and with it
+        every style that does something for its build, whichever it names: its genome is
+        then returned with `defense`, so that one hero has one genome.
     PartyRole:
       type: string
       enum: [tank, sustained-dps, burst, healer, controller, buffer]

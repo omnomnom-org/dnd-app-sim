@@ -122,7 +122,7 @@ These are details a straight translation would get wrong.
     keep it out of the serialized form (Jackson would reject it).
 11. **Catalog scope.** The catalog is per level (3/5/11/17) and holds eight weapons and four armors plus
     fixed caster packages. Build all four eagerly at startup into immutable objects. (The service's catalog has
-    since gained half plate, splint and plate, and its heroes no longer match the TypeScript ones: see
+    since gained scale mail, half plate, splint and plate, and its heroes no longer match the TypeScript ones: see
     [../hero-builds.md](../hero-builds.md).)
 
 ## Spec versus code (from `status.md`, relevant to the contract)
