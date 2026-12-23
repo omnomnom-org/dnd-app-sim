@@ -3,6 +3,7 @@ package org.omnomnom.dnd.sim.domain.content.build;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
@@ -84,13 +85,25 @@ public final class CharacterCompiler {
         if (spec.fightingStyle() != null && doesSomething(spec.fightingStyle(), spec)) {
             styles.add(spec.fightingStyle());
         }
-        if (CHAMPION.equals(spec.subclass()) && spec.classInfo().hasFeature(ADDITIONAL_FIGHTING_STYLE, spec.level())) {
-            ADDITIONAL_STYLE_ORDER.stream()
-                    .filter(style -> !styles.contains(style) && doesSomething(style, spec))
-                    .findFirst()
-                    .ifPresent(styles::add);
+        if (hasSecondFightingStyle(spec.classInfo(), spec.subclass(), spec.level())) {
+            nextStyle(styles, spec.weapon(), spec.twoHanded(), spec.armor() != null).ifPresent(styles::add);
         }
         return styles;
+    }
+
+    /** Whether a hero of this class and subclass has a second Fighting Style at the level: the Champion's, from the level the seed gives. */
+    public static boolean hasSecondFightingStyle(ClassInfo classInfo, String subclass, int level) {
+        return CHAMPION.equals(subclass) && classInfo.hasFeature(ADDITIONAL_FIGHTING_STYLE, level);
+    }
+
+    /**
+     * The first style that does something for a build and is not among {@code held}, in the order a Champion takes
+     * its second style (Defense, Great Weapon Fighting, Archery); empty when none is left.
+     */
+    public static Optional<FightingStyle> nextStyle(Set<FightingStyle> held, WeaponInfo weapon, boolean twoHanded, boolean armored) {
+        return ADDITIONAL_STYLE_ORDER.stream()
+                .filter(style -> !held.contains(style) && style.doesSomethingFor(weapon, twoHanded, armored))
+                .findFirst();
     }
 
     private static boolean doesSomething(FightingStyle style, BuildSpec spec) {

@@ -3,6 +3,7 @@ package org.omnomnom.dnd.sim.domain.content.build;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
@@ -109,6 +110,23 @@ public final class ClassKit {
     /** Whether the class has the Fighting Style feature at the kit's level (per the seed: fighter 1, paladin and ranger 2). */
     public boolean hasFightingStyle() {
         return classInfo.hasFeature(classInfo.slug() + FIGHTING_STYLE_FEATURE, level);
+    }
+
+    /**
+     * The one style a build of this class is recorded with once the style it names no longer changes the hero; empty
+     * while the choice still matters. From the level of the Champion's second Fighting Style a fighter has every style
+     * that does something for it, whichever it names: Defense in its armor, and Great Weapon Fighting or Archery by
+     * its weapon (the two never fit one weapon, so there are never more than two). Such a build is recorded with the
+     * first of them in the order the second style is taken, so that one hero has one genome.
+     *
+     * @param twoHanded the build holds a versatile weapon in two hands (a Two-Handed weapon always is)
+     * @param armored the build wears armor
+     */
+    public Optional<FightingStyle> settledStyle(WeaponInfo weapon, boolean twoHanded, boolean armored) {
+        if (!CharacterCompiler.hasSecondFightingStyle(classInfo, subclass(), level)) {
+            return Optional.empty();
+        }
+        return CharacterCompiler.nextStyle(EnumSet.noneOf(FightingStyle.class), weapon, twoHanded, armored);
     }
 
     /** The scores of a hero of this class at this level, from the scores it was created with. */
