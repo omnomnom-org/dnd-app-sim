@@ -167,8 +167,8 @@ public final class Reachable {
     /**
      * The same answers, every one of them read from the walks to every cell, which are found once for all of them:
      * the plain way, which the headed-for answers are held to agree with. It is for a turn that asks many questions
-     * from one cell. Finding every walk costs about what four questions about a target cost with a walk's budget,
-     * and eight with twice that; measured on the library's maps, ten questions a turn cost the same either way.
+     * from one cell. Measured on the library's maps, ten questions about targets in a turn, half of them with twice
+     * the budget, cost the same either way; fewer are cheaper asked directly, more are cheaper read from every walk.
      * {@link #canStopOn} and {@link #routeTo} read from those walks in any case, and once either has been asked,
      * so does every answer.
      */
