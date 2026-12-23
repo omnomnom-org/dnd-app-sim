@@ -1,0 +1,203 @@
+package org.omnomnom.dnd.sim.domain.content.build;
+
+import java.util.EnumSet;
+import java.util.Map;
+import org.omnomnom.dnd.sim.domain.combat.AttackKind;
+import org.omnomnom.dnd.sim.domain.combat.Combatant;
+import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
+import org.omnomnom.dnd.sim.domain.content.BuildProgression;
+import org.omnomnom.dnd.sim.domain.content.ClassInfo;
+import org.omnomnom.dnd.sim.domain.content.ContentSource;
+import org.omnomnom.dnd.sim.domain.content.equipment.WeaponInfo;
+import org.omnomnom.dnd.sim.domain.content.equipment.WeaponProperty;
+import org.omnomnom.dnd.sim.domain.core.AbilityScores;
+import org.omnomnom.dnd.sim.domain.core.DamageType;
+import org.omnomnom.dnd.sim.domain.core.Side;
+import org.omnomnom.dnd.sim.domain.grid.Cell;
+
+/**
+ * What a hero of one class is built from at one level, resolved from the content source once and immutable afterwards
+ * (safe to share across threads): the class data, its fixed subclass, its table values, and for a caster its spell and
+ * gear package. It is the one way a hero is assembled: the builds an optimizer evolves and the reference party's
+ * fillers both come from {@link #martial} and {@link #caster}, so both get the same scores, the same class numbers and
+ * the same legality.
+ */
+public final class ClassKit {
+
+    private static final String BARBARIAN = "barbarian";
+    private static final String MONK = "monk";
+    private static final String PALADIN = "paladin";
+    private static final String FIGHTING_STYLE_FEATURE = "-fighting-style";
+
+    /** The SRD subclass each class takes at level 3. */
+    private static final Map<String, String> SUBCLASS = Map.ofEntries(
+            Map.entry("fighter", "champion"),
+            Map.entry(BARBARIAN, "path-of-the-berserker"),
+            Map.entry("rogue", "thief"),
+            Map.entry("ranger", "hunter"),
+            Map.entry(PALADIN, "oath-of-devotion"),
+            Map.entry(MONK, "warrior-of-the-open-hand"),
+            Map.entry("wizard", "evoker"),
+            Map.entry("cleric", "life-domain"),
+            Map.entry("bard", "college-of-lore"),
+            Map.entry("sorcerer", "draconic-sorcery"),
+            Map.entry("warlock", "fiend-patron"),
+            Map.entry("druid", "circle-of-the-land"));
+
+    private final ClassInfo classInfo;
+    private final int level;
+    private final BuildProgression progression;
+    private final CasterPackage casterPackage;
+    private final SpellcastingSpec gishSpellcasting;
+
+    private ClassKit(ClassInfo classInfo, int level, BuildProgression progression, CasterPackage casterPackage,
+            SpellcastingSpec gishSpellcasting) {
+        this.classInfo = classInfo;
+        this.level = level;
+        this.progression = progression;
+        this.casterPackage = casterPackage;
+        this.gishSpellcasting = gishSpellcasting;
+    }
+
+    /** Resolve the kit of a class at a hero level. Throws if the class is unknown. */
+    public static ClassKit load(ContentSource source, String classSlug, int level) {
+        ClassInfo classInfo = source.classInfo(classSlug);
+        CasterPackage casterPackage = CasterPackages.of(source, classSlug, level);
+        BuildProgression progression = casterPackage == null ? source.progression(classSlug, level) : BuildProgression.NONE;
+        SpellcastingSpec gish = PALADIN.equals(classSlug) ? CasterPackages.paladinSpellcasting(source, classSlug, level) : null;
+        return new ClassKit(classInfo, level, progression, casterPackage, gish);
+    }
+
+    public ClassInfo classInfo() {
+        return classInfo;
+    }
+
+    public int level() {
+        return level;
+    }
+
+    /** The SRD subclass a hero of the class takes. */
+    public String subclass() {
+        return SUBCLASS.get(classInfo.slug());
+    }
+
+    /** The class table's values at the level; all zero for a caster, whose abilities come from its package. */
+    public BuildProgression progression() {
+        return progression;
+    }
+
+    /** Whether heroes of the class are built from a fixed spell and gear package. */
+    public boolean isCaster() {
+        return casterPackage != null;
+    }
+
+    /** The caster's package; null for a martial class. */
+    public CasterPackage casterPackage() {
+        return casterPackage;
+    }
+
+    /** Slots plus a short spell list for a gish (the Paladin), else null. */
+    public SpellcastingSpec gishSpellcasting() {
+        return gishSpellcasting;
+    }
+
+    /** Whether the class has the Fighting Style feature at the kit's level (per the seed: fighter 1, paladin and ranger 2). */
+    public boolean hasFightingStyle() {
+        return classInfo.hasFeature(classInfo.slug() + FIGHTING_STYLE_FEATURE, level);
+    }
+
+    /** The scores of a hero of this class at this level, from the scores it was created with. */
+    public AbilityScores scores(AbilityScores base) {
+        return AbilityProgression.at(base, classInfo.featLevels(), level);
+    }
+
+    /**
+     * A martial hero of the class. A monk fights unarmored with its Unarmed Strike whatever loadout it is handed. For
+     * every other class the loadout must be one the class may use: armor and a shield it is trained for, and a weapon
+     * it is proficient with.
+     *
+     * @param base the scores at creation, before the background and the increases of the levels
+     * @throws IllegalArgumentException if the class is a caster, or may not use the loadout
+     */
+    public Combatant martial(String id, String name, Side side, Cell position, AbilityScores base, Loadout loadout) {
+        if (isCaster()) {
+            throw new IllegalArgumentException(classInfo.slug() + " is built from its caster package");
+        }
+        if (MONK.equals(classInfo.slug())) {
+            return CharacterCompiler.compile(BuildSpec.builder(name, classInfo, level, scores(base), monkUnarmedStrike())
+                    .id(id).side(side).subclass(subclass())
+                    .unarmoredDefense(UnarmoredDefense.MONK)
+                    .progression(progression)
+                    .position(position)
+                    .build());
+        }
+        requireLegal(loadout);
+        BuildSpec.Builder spec = BuildSpec.builder(name, classInfo, level, scores(base), loadout.weapon())
+                .id(id).side(side).subclass(subclass())
+                .twoHanded(loadout.twoHanded())
+                .shield(loadout.shield())
+                .progression(progression)
+                .position(position);
+        if (loadout.armor() != null) {
+            spec.armor(loadout.armor());
+        }
+        if (loadout.style() != null && hasFightingStyle()) {
+            spec.fightingStyle(loadout.style());
+        }
+        if (BARBARIAN.equals(classInfo.slug())) {
+            spec.unarmoredDefense(UnarmoredDefense.BARBARIAN);
+        }
+        if (gishSpellcasting != null) {
+            spec.spellcasting(gishSpellcasting);
+        }
+        return CharacterCompiler.compile(spec.build());
+    }
+
+    /**
+     * A caster hero of the class, from its package.
+     *
+     * @param base the scores at creation, before the background and the increases of the levels
+     * @throws IllegalArgumentException if the class is not a caster
+     */
+    public Combatant caster(String id, String name, Side side, Cell position, AbilityScores base) {
+        if (!isCaster()) {
+            throw new IllegalArgumentException(classInfo.slug() + " has no caster package");
+        }
+        CasterPackage pkg = casterPackage;
+        return CasterCompiler.compile(CasterBuildSpec.builder(name, classInfo, level, scores(base), pkg.weapon(), pkg.spellAbility())
+                .id(id).side(side).subclass(subclass())
+                .armor(pkg.armor()).shield(pkg.shield())
+                .cantrips(pkg.cantrips()).spells(pkg.spells()).slots(pkg.slots())
+                .resources(pkg.resources()).features(pkg.features())
+                .shortRestSlots(pkg.shortRestSlots()).extraHp(pkg.extraHp())
+                .unarmoredAcAbility(pkg.unarmoredAcAbility())
+                .mageArmor(pkg.mageArmor())
+                .position(position)
+                .build());
+    }
+
+    private void requireLegal(Loadout loadout) {
+        if (loadout.armor() != null && !classInfo.training().canWear(loadout.armor())) {
+            throw illegal("armor", loadout.armor().name());
+        }
+        if (loadout.shield() && !classInfo.training().canUseShield()) {
+            throw illegal("a shield", "Shield");
+        }
+        if (!classInfo.training().isProficientWith(loadout.weapon())) {
+            throw illegal("a weapon", loadout.weapon().name());
+        }
+    }
+
+    private IllegalArgumentException illegal(String what, String name) {
+        return new IllegalArgumentException("a " + classInfo.slug() + " may not use " + what + " it is not trained with: " + name);
+    }
+
+    /**
+     * The Monk's unarmed strike: one Martial Arts die, the die of the monk's level in the seed's class table, with
+     * Dexterity or Strength, whichever is better (finesse).
+     */
+    private WeaponInfo monkUnarmedStrike() {
+        return new WeaponInfo("Unarmed Strike", WeaponInfo.Category.SIMPLE, AttackKind.MELEE, 1, progression.martialArtsDie(),
+                DamageType.BLUDGEONING, EnumSet.of(WeaponProperty.FINESSE), null, null, null, null);
+    }
+}
