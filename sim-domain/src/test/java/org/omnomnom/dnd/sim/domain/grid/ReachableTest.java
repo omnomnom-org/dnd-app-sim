@@ -3,6 +3,7 @@ package org.omnomnom.dnd.sim.domain.grid;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 import java.time.Duration;
 import java.util.ArrayList;
@@ -11,7 +12,11 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Random;
 import java.util.Set;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 /**
  * Pins {@link Reachable}: battlefields drawn by hand whose walks are worked out on paper (see {@link Sketch} for how
@@ -285,21 +290,6 @@ class ReachableTest {
     }
 
     @Test
-    void walksRoundOpponentsToTheOneFreeCellBesideTheTarget() {
-        Sketch sketch = Sketch.of(
-                "..234..",
-                ".1ooo5.",
-                ".SoT6..",
-                "..ooo..",
-                ".......");
-
-        // the way round by the south is as good; the last step from the north-east comes first
-        Approach approach = sketch.reachable(SPEED).toward(sketch.target(), 5);
-
-        assertThat(approach).isEqualTo(new Approach(Optional.of(sketch.walk()), sketch.cell('6'), 30, 0, true));
-    }
-
-    @Test
     void closingUpBehindAlliesKeepsTheOpponentsInTheWayInTheWay() {
         Sketch sketch = Sketch.of(
                 "...o.....",
@@ -537,20 +527,6 @@ class ReachableTest {
     // ---- where to go ---------------------------------------------------------------------------------
 
     @Test
-    void stopsTwoCellsAwayWithAReachOfTenFeet() {
-        Sketch sketch = Sketch.of(
-                ".......",
-                ".......",
-                "S1234.T",
-                ".......",
-                ".......");
-
-        Approach approach = sketch.reachable(SPEED).toward(sketch.target(), 10);
-
-        assertThat(approach).isEqualTo(new Approach(Optional.of(sketch.walk()), sketch.cell('4'), 20, 0, true));
-    }
-
-    @Test
     void doesNotMoveWhenItAlreadyStandsInRange() {
         Sketch sketch = Sketch.of(
                 "S.....T",
@@ -623,34 +599,170 @@ class ReachableTest {
         assertThat(reachable.arrive(sketch.target(), 5)).isEmpty();
     }
 
+    /**
+     * Battlefields on which a turn's movement brings the creature to a cell from which it can act, each with the walk
+     * numbered on it: the creature goes to the last number.
+     */
+    static Stream<Arguments> arrivals() {
+        return Stream.of(
+                arguments(
+                        "stops two cells away with a reach of 10 ft",
+                        Sketch.of(
+                                ".......",
+                                ".......",
+                                "S1234.T",
+                                ".......",
+                                "......."),
+                        10),
+                // round by the south is as good; the last step from the north-east comes first
+                arguments(
+                        "walks round opponents to the one free cell beside the target",
+                        Sketch.of(
+                                "..234..",
+                                ".1ooo5.",
+                                ".SoT6..",
+                                "..ooo..",
+                                "......."),
+                        5),
+                // the 3 and the cell left of the T are equally good, 15 ft and two diagonal steps each
+                arguments(
+                        "of two equally good cells the one on the lower row wins",
+                        Sketch.of(
+                                "S....",
+                                ".12..",
+                                "..#3.",
+                                "...T.",
+                                "....."),
+                        5),
+                // the 3 and the cell right of the wall are equally good and on one row
+                arguments(
+                        "of two equally good cells on one row the one in the lower column wins",
+                        Sketch.of(
+                                "..S..",
+                                ".1...",
+                                ".2...",
+                                ".3#..",
+                                "..T.."),
+                        5));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("arrivals")
+    void arrivesByTheWalkDrawn(String what, Sketch sketch, int rangeFt) {
+        Route walk = sketch.walk();
+
+        Approach approach = sketch.reachable(SPEED).toward(sketch.target(), rangeFt);
+
+        assertThat(approach).as(what).isEqualTo(new Approach(Optional.of(walk), walk.end(), walk.steps() * FT, 0, true));
+    }
+
+    // ---- pinned by hand as well as by the random battlefields ------------------------------------------
+
     @Test
-    void ofTwoEquallyGoodCellsTheLowerRowWins() {
-        Sketch sketch = Sketch.of(
-                "S....",
-                ".12..",
-                "..#3.",
-                "...T.",
-                ".....");
+    void aReachOfNineFeetIsAReachOfOneCell() {
+        Sketch file = Sketch.of("o.S1T");
 
-        // the 3 and the cell left of the T are equally good, 15 ft and two diagonal steps each; the 3 is a row higher
-        Approach approach = sketch.reachable(SPEED).toward(sketch.target(), 5);
-
-        assertThat(approach).isEqualTo(new Approach(Optional.of(sketch.walk()), sketch.cell('3'), 15, 0, true));
+        // two cells from the opponent, the creature is outside a reach of 9 ft: nothing is left by walking on
+        assertThat(file.reachable(SPEED, file.zones('o', 9)).toward(file.target(), 5))
+                .isEqualTo(new Approach(Optional.of(file.walk()), file.cell('1'), 5, 0, true));
+        assertThat(file.reachable(SPEED, file.zones('o', 10)).toward(file.target(), 5).exits()).isEqualTo(1);
     }
 
     @Test
-    void ofTwoEquallyGoodCellsOnOneRowTheLowerColumnWins() {
+    void aGoalCellFartherOffIsTakenWhenItsWalkLeavesNoReach() {
         Sketch sketch = Sketch.of(
-                "..S..",
+                "..o.A#",
+                "S...#T",
+                ".12~B#");
+        Cell rough = Cell.of(3, 2);
+        Cell safe = sketch.cell('B');
+        Reachable reachable = sketch.reachable(SPEED, sketch.zones('o', 5));
+
+        // A is 20 ft away and can only be stepped onto out of the opponent's reach; B is 25 ft away, over rough
+        // ground, by a walk that never enters the reach. Fewer reaches left comes before less movement.
+        assertThat(reachable.routeTo(sketch.cell('A'))).isPresent();
+        assertThat(reachable.toward(sketch.target(), 5))
+                .isEqualTo(new Approach(
+                        Optional.of(new Route(List.of(sketch.start(), sketch.cell('1'), sketch.cell('2'), rough, safe))),
+                        safe,
+                        25,
+                        0,
+                        true));
+    }
+
+    @Test
+    void anAllyOnDifficultGroundIsPassedAtTheCostOfTheGround() {
+        Grid grid = Grid.builder(3, 1).difficult(Cell.of(1, 0)).build();
+        Passage passage = Passage.builder(grid).shared(Cell.of(1, 0)).build();
+        Cell start = Cell.of(0, 0);
+        Cell beyond = Cell.of(2, 0);
+
+        assertThat(Reachable.from(passage, start, 10, List.of()).canStopOn(beyond)).isFalse();
+        assertThat(Reachable.from(passage, start, 15, List.of()).routeTo(beyond))
+                .contains(new Route(List.of(start, Cell.of(1, 0), beyond)));
+    }
+
+    @Test
+    void theWalkStillToDoIsToAGoalCellThatIsFreeNotToANearerOneThatIsTaken() {
+        Sketch sketch = Sketch.of(
+                ".....",
+                ".....",
+                ".#T##",
+                ".#aa.",
                 ".1...",
-                ".2...",
-                ".3#..",
-                "..T..");
+                "..S..");
 
-        // the 3 and the cell right of the wall are equally good and on one row
-        Approach approach = sketch.reachable(SPEED).toward(sketch.target(), 5);
+        // the cells south of the target are taken or walled, so the walk still to do goes round the wall's west end
+        // to the cells north of it: 15 ft from the 1, 20 ft from the cell above S, which is nearer the allies
+        Approach approach = sketch.reachable(5).toward(sketch.target(), 5);
 
-        assertThat(approach).isEqualTo(new Approach(Optional.of(sketch.walk()), sketch.cell('3'), 15, 0, true));
+        assertThat(approach).isEqualTo(new Approach(Optional.of(sketch.walk()), sketch.cell('1'), 5, 0, false));
+    }
+
+    @Test
+    void theWalkStillToDoCountsDifficultGroundDoubleWhereItIsSteppedOnto() {
+        Sketch sketch = Sketch.of(
+                ".X...~.",
+                "S####~T",
+                ".1.....");
+
+        // from X the walk still to do is three steps and a fourth onto rough ground, 25 ft; from the 1 it is four
+        // steps on open ground, 20 ft. Counted in steps, or charged for the cell left, the two would be equal.
+        Approach approach = sketch.reachable(5).toward(sketch.target(), 5);
+
+        assertThat(approach).isEqualTo(new Approach(Optional.of(sketch.walk()), sketch.cell('1'), 5, 0, false));
+    }
+
+    @Test
+    void feetAreCountedInTheGridsOwnCells() {
+        Grid wide = Grid.builder(5, 1, 10).build();
+        Cell start = Cell.of(0, 0);
+        Cell target = Cell.of(4, 0);
+        Reachable reachable = Reachable.from(Passage.builder(wide).blocked(target).build(), start, 40, List.of());
+
+        assertThat(reachable.toward(target, 10))
+                .isEqualTo(new Approach(
+                        Optional.of(new Route(List.of(start, Cell.of(1, 0), Cell.of(2, 0), Cell.of(3, 0)))),
+                        Cell.of(3, 0),
+                        30,
+                        0,
+                        true));
+        assertThat(reachable.within(20).toward(target, 10).feet()).isEqualTo(20);
+    }
+
+    @Test
+    void aCreatureWhoseOwnCellIsMarkedStillStaysPutWhenItCannotGetNearer() {
+        Sketch sketch = Sketch.of(
+                "S~...T",
+                "X~....");
+        Passage sharingItsCell =
+                Passage.builder(sketch.grid()).blocked(sketch.start()).blocked(sketch.target()).build();
+
+        // the cell below is as far from the target as its own, and its own cell wins a tie although nothing may enter it
+        Approach approach = Reachable.from(sharingItsCell, sketch.start(), 5, List.of()).toward(sketch.target(), 5);
+
+        assertThat(Reachable.from(sharingItsCell, sketch.start(), 5, List.of()).canStopOn(sketch.cell('X'))).isTrue();
+        assertThat(approach).isEqualTo(new Approach(Optional.empty(), sketch.start(), 0, 0, false));
     }
 
     // ---- walks that are equally good ------------------------------------------------------------------
