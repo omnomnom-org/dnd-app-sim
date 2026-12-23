@@ -460,6 +460,13 @@ opponents.
 **Stored reports from before phase 2 are not comparable with new ones**, as reports from before phase 1 were not
 comparable with those after it.
 
+**The heroes have changed since these tables were measured.** The "tank" and "sustained-dps" builds below are the
+reference party's fillers as they were: standard-array scores at every level, chain mail, a fighter without Extra
+Attack. They now have the scores, armor and class numbers of their level
+([hero-builds.md](hero-builds.md#what-changed-in-the-numbers) has the figures before and after), which makes reports
+from before that change not comparable with new ones either, and makes the party library at levels 5, 11 and 17 far
+easier than the tables here show. The tables stand as the record of what phases 1 and 2 did to the monsters.
+
 ### Phase 1
 
 Summed over all 341 monsters, the damage of one round in which every attack hits, at dice means. Phase 2 does not
@@ -555,7 +562,8 @@ golden files it moves (see [Golden tests](#golden-tests)).
   [Known defect: creatures can share a cell](#known-defect-creatures-can-share-a-cell)); to resolve opportunity
   attacks where the mover leaves a reach; to give every creature one reaction a round; and to let a reaction fire when
   a creature enters a reach or stop a creature whose Speed drops to 0 on the way. Feats that use this, such as
-  Sentinel, need builds to have feats, which they do not today. The phase 2 figures have to be measured again after
+  Sentinel, need builds to have feats, which they do not today (every feat a class grants is spent on Ability Score
+  Improvement: see [hero-builds.md](hero-builds.md)). The phase 2 figures have to be measured again after
   this change. The project owner also wants the plan for it to consider:
   - the Dash action;
   - creatures choosing a path that keeps out of other creatures' reach, so as not to trigger a reaction;
@@ -575,8 +583,9 @@ golden files it moves (see [Golden tests](#golden-tests)).
 Work these phases bring with them:
 
 - **Re-tune the scenario library** and regenerate stored reports. Reports should carry an engine and content version
-  first, so old and new ones cannot be mixed up. The two dragon bosses in particular were tuned for dragons without a
-  breath weapon.
+  first, so old and new ones cannot be mixed up: a report has none today (its `version` is the format's). The two
+  dragon bosses in particular were tuned for dragons without a breath weapon, and the whole library for heroes that
+  never left the standard array ([hero-builds.md](hero-builds.md#what-changed-in-the-numbers)).
 - **New event kinds** for the combat log. `ability` and `recharge` came with phase 2; saving throw and condition
   applied are still to come, with the OpenAPI contract. Until there is a saving-throw event the log does not say who
   saved against a save action, only how many had to and the damage to all of them.

@@ -103,8 +103,21 @@ until the D1 report store lands.
 
 `GenomeInput` requires only `classSlug`. The CLI filled the rest from a seeded random genome and then
 called `repair`; the API keeps that behavior and echoes the effective `Genome` so callers see what ran.
-Illegal combinations (a shield with a two-handed weapon, a barbarian in armor) are repaired, not
-rejected, matching the optimizer, which relies on repair as its legality validator.
+Illegal combinations are repaired, not rejected, matching the optimizer, which relies on repair as its
+legality validator: a shield with a two-handed weapon, a barbarian in armor, armor or a shield the class
+is not trained for (a rogue in chain mail gets studded leather), a weapon the class is not proficient
+with (a rogue's longbow becomes a shortbow), a fighting style on a class without the feature or one that
+does nothing for the build (it becomes `defense`; `two-weapon` always does, since no build fights with two
+weapons yet). See [../hero-builds.md](../hero-builds.md).
+
+`abilityAssignment` gives the scores a hero starts from. The hero that fights has a background (+2 and
++1) and an Ability Score Improvement for every feat level of its class up to the request's level on top,
+and a report's or an evaluation's `description` shows those scores.
+
+**Results made before the hero-builds change are not comparable with results made after it**: every hero
+number moved. A report says nothing about the rules that made it (`version` is the format's version, and
+the optional `engine` object of the schema is not filled in), and it is stored under the key of its
+request, so asking again replaces it.
 
 ## Limits (proposed, `sim.limits.*`)
 

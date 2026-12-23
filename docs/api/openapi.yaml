@@ -418,7 +418,11 @@ paths:
     get:
       tags: [Content]
       operationId: listArmors
-      summary: Armors legal in the genome at the level.
+      summary: Armors a genome may name at the level.
+      description: |
+        Studded leather, chain shirt, breastplate, chain mail, splint and plate. Which of
+        them a build may wear depends on its class's armor training; a genome that names
+        armor its class is not trained for is repaired to the class's default armor.
       parameters:
         - $ref: '#/components/parameters/LevelQuery'
       responses:
@@ -543,6 +547,12 @@ components:
     FightingStyle:
       type: string
       enum: [archery, defense, great-weapon, two-weapon]
+      description: |
+        A Fighting Style feat. Fighter, paladin and ranger have one; other classes have none.
+        A style that does nothing for the build's weapon and armor is repaired to `defense`:
+        `archery` needs a ranged weapon, `great-weapon` a melee weapon held in two hands, and
+        `two-weapon` does nothing yet (no build fights with two weapons), so it is accepted
+        on input and never returned.
     PartyRole:
       type: string
       enum: [tank, sustained-dps, burst, healer, controller, buffer]
@@ -578,14 +588,19 @@ components:
     Genome:
       type: object
       description: |
-        A complete, legal build (the TypeScript `MartialGenome`). Casters and the Monk
-        use a fixed gear/spell package, so their gear fields are ignored.
+        A complete, legal build (the TypeScript `MartialGenome`): its armor, shield and
+        weapon are ones its class is trained with. Casters and the Monk use a fixed
+        gear/spell package, so their gear fields are ignored.
       required: [classSlug, abilityAssignment, weaponName, armorName, shield, twoHanded]
       properties:
         classSlug: { $ref: '#/components/schemas/BuildClass' }
         abilityAssignment:
           type: array
-          description: A permutation of 0..5; the standard array [15,14,13,12,10,8] value each of str,dex,con,int,wis,cha gets.
+          description: |
+            A permutation of 0..5; the standard array [15,14,13,12,10,8] value each of
+            str,dex,con,int,wis,cha starts from. The hero that fights has a background
+            (+2 to the highest, +1 to the second highest) and an Ability Score Improvement
+            at every feat level of its class up to the request's level on top.
           minItems: 6
           maxItems: 6
           items: { type: integer, minimum: 0, maximum: 5 }
@@ -599,7 +614,8 @@ components:
       description: |
         A partial build. Only `classSlug` is required. Omitted fields are filled the way
         the CLI did (random from the request seed), then the genome is repaired to be
-        legal. The effective genome is echoed back in responses.
+        legal for its class (armor, shield and weapon it is trained with, a fighting
+        style that does something). The effective genome is echoed back in responses.
       required: [classSlug]
       properties:
         classSlug: { $ref: '#/components/schemas/BuildClass' }
@@ -1080,7 +1096,7 @@ components:
         key: { type: string, description: 'Stable genome key, used to de-duplicate.' }
         rank: { type: integer, description: Pareto front index (0 = non-dominated). }
         genome: { $ref: '#/components/schemas/Genome' }
-        description: { type: string, description: 'Human summary. Unlike the TypeScript `L?` placeholder, includes the level.' }
+        description: { type: string, description: 'Human summary. Unlike the TypeScript `L?` placeholder, includes the level. The two scores it names are the hero''s two highest at that level, background and Ability Score Improvements counted in.' }
         metrics: { $ref: '#/components/schemas/BuildMetrics' }
         ci:
           type: object
