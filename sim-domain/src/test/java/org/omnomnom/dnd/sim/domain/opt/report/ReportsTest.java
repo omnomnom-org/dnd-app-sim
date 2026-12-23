@@ -183,9 +183,9 @@ class ReportsTest {
     @Test
     void theLeaderboardSizeIsHonored() {
         List<Reports.Entry> topThree = Reports.build(RESULT, Map.of(), 3, Reports.equalWeights(), 3).leaderboard();
-        assertThat(topThree).hasSize(3);
         // The three kept are the three that score highest among all six.
-        assertThat(topThree).containsExactlyElementsOf(Reports.build(RESULT, Map.of(), 3).leaderboard().subList(0, 3));
+        assertThat(topThree).hasSize(3)
+                .containsExactlyElementsOf(Reports.build(RESULT, Map.of(), 3).leaderboard().subList(0, 3));
     }
 
     @Test
