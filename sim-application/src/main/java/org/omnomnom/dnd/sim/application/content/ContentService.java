@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.stream.Stream;
 import org.omnomnom.dnd.sim.domain.content.equipment.ArmorInfo;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponInfo;
+import org.omnomnom.dnd.sim.domain.content.monster.MonsterFidelity;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterTemplate;
 import org.omnomnom.dnd.sim.domain.core.Coded;
 import org.omnomnom.dnd.sim.domain.opt.genome.BuildClass;
@@ -32,7 +33,22 @@ public final class ContentService {
 
     public record ScenarioView(String id, int level, String kind, String difficulty, String shape, String mapId, Integer xp, List<EnemyView> enemies) {}
 
-    public record MonsterView(String slug, String name, double cr, int ac, int hp, boolean hasAttack, int legendaryActions) {}
+    /**
+     * @param creatureType the creature type in lower case ("humanoid", "fiend")
+     * @param attacksPerTurn how many attacks its Attack action makes at most
+     * @param fidelity how much of its stat block the engine plays
+     */
+    public record MonsterView(String slug, String name, double cr, int ac, int hp, boolean hasAttack, int legendaryActions,
+            String creatureType, int attacksPerTurn, FidelityView fidelity) {}
+
+    /**
+     * @param tier {@code full}, {@code partial} or {@code minimal}
+     * @param gaps the rows of the stat block the engine does not play
+     */
+    public record FidelityView(String tier, List<GapView> gaps) {}
+
+    /** @param section where the row sits in the stat block ({@code action}, {@code trait}, {@code on-hit}, ...) */
+    public record GapView(String section, String name) {}
 
     public record MonsterPage(List<MonsterView> items, String nextCursor) {}
 
@@ -106,9 +122,17 @@ public final class ContentService {
                 .toList();
         List<MonsterTemplate> page = matches.subList(0, Math.min(limit, matches.size()));
         String next = matches.size() > limit ? page.get(page.size() - 1).slug() : null;
-        return new MonsterPage(page.stream()
-                .map(t -> new MonsterView(t.slug(), t.name(), t.cr(), t.ac(), t.maxHp(), !t.attacks().isEmpty(), t.legendaryActions()))
-                .toList(), next);
+        return new MonsterPage(page.stream().map(ContentService::view).toList(), next);
+    }
+
+    private static MonsterView view(MonsterTemplate t) {
+        MonsterFidelity fidelity = t.fidelity();
+        return new MonsterView(
+                t.slug(), t.name(), t.cr(), t.ac(), t.maxHp(), !t.attacks().isEmpty(), t.legendaryActions(), t.creatureType(),
+                t.attacks().isEmpty() ? 0 : t.attacksPerTurn(),
+                new FidelityView(
+                        fidelity.tier().code(),
+                        fidelity.gaps().stream().map(g -> new GapView(g.section(), g.name())).toList()));
     }
 
     public List<WeaponView> weapons(int level) {
