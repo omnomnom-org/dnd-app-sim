@@ -22,8 +22,9 @@ import org.omnomnom.dnd.sim.domain.scenario.LibraryGoldens;
  *
  * <p>Record again only when the engine is meant to behave differently, and commit the result with the change: a
  * re-recorded golden file is a behaviour change that must be explained in the pull request. Every file is written under
- * a stamp of the rules version, the library version and its input ({@link GoldenStamp}), and the recorder refuses to
- * write an outcome that changed while its input and both versions did not: raise {@code RulesVersion.CURRENT} first. With {@code --fight} and
+ * a stamp of the rules version, the library version and its input ({@link GoldenStamp}). The recorder writes all the
+ * files or none: it refuses changed libraries under an unchanged library version, and an outcome that changed while
+ * its input and both versions did not, and names the constant to raise. With {@code --fight} and
  * the names of fights nothing is recorded: the full log of each fight is written to {@code build/golden/<name>.json},
  * which is how to see what a fight was on one commit and is on another when its hash has changed.
  */
@@ -46,13 +47,15 @@ public final class GoldenFileRecorder {
         }
     }
 
+    /** The libraries first: what the evaluators and the optimizer make depends on them, and so does what is refused. */
     private static void recordInto(Path directory, SqliteContentSource source) throws IOException {
-        GoldenStamp.write(directory, FightGoldens.ENCOUNTERS, FightGoldens.encounters(), GoldenStamp.Content.OUTCOMES);
-        GoldenStamp.write(directory, FightGoldens.SWEEP, FightGoldens.sweep(), GoldenStamp.Content.OUTCOMES);
-        GoldenStamp.write(directory, FightGoldens.BUILD_SWEEP, FightGoldens.buildSweep(source), GoldenStamp.Content.OUTCOMES);
-        GoldenStamp.write(directory, EvaluatorGoldens.FILE, new EvaluatorGoldens(source).document(), GoldenStamp.Content.OUTCOMES);
-        GoldenStamp.write(directory, OptimizerGoldens.FILE, new OptimizerGoldens(source).document(), GoldenStamp.Content.OUTCOMES);
-        GoldenStamp.write(directory, LibraryGoldens.FILE, LibraryGoldens.document(source), GoldenStamp.Content.LIBRARIES);
+        GoldenStamp.writeAll(directory, List.of(
+                new GoldenStamp.Entry(LibraryGoldens.FILE, LibraryGoldens.document(source), GoldenStamp.Content.LIBRARIES),
+                new GoldenStamp.Entry(FightGoldens.ENCOUNTERS, FightGoldens.encounters(), GoldenStamp.Content.OUTCOMES),
+                new GoldenStamp.Entry(FightGoldens.SWEEP, FightGoldens.sweep(), GoldenStamp.Content.OUTCOMES),
+                new GoldenStamp.Entry(FightGoldens.BUILD_SWEEP, FightGoldens.buildSweep(source), GoldenStamp.Content.OUTCOMES),
+                new GoldenStamp.Entry(EvaluatorGoldens.FILE, new EvaluatorGoldens(source).document(), GoldenStamp.Content.OUTCOMES),
+                new GoldenStamp.Entry(OptimizerGoldens.FILE, new OptimizerGoldens(source).document(), GoldenStamp.Content.OUTCOMES)));
     }
 
     private static void writeLogs(List<String> fights, SqliteContentSource source) throws IOException {
