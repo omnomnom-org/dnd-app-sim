@@ -67,7 +67,11 @@ public final class Reachable {
         return (int) Math.max(0, Math.min(budgetFt / grid.cellFt(), Math.min(useful, Integer.MAX_VALUE - 1)));
     }
 
-    /** Whether the creature can end its move on {@code c}: its own cell, or a cell a walk within the budget stops on. */
+    /**
+     * Whether {@code c} is one of the cells the creature can end its move on: the cell it starts on, always, whatever
+     * the passage says of that cell, and every cell the passage lets it stop on that a walk within the budget reaches.
+     * This is about the creature's move as a whole; {@link Passage#canStop} is about one cell, and knows no start.
+     */
     public boolean canStopOn(Cell c) {
         int index = patch.index(c.x(), c.y());
         return index >= 0 && walks.holds(index);
@@ -86,7 +90,7 @@ public final class Reachable {
      * @param rangeFt how far from the target the creature may stand to act on it; less than one cell counts as one
      */
     public Optional<Approach> arrive(Cell target, int rangeFt) {
-        int goal = bestGoal(target, goalReach(rangeFt));
+        int goal = bestGoal(target, goalReach(passage.grid(), rangeFt));
         return goal < 0 ? Optional.empty() : Optional.of(approach(goal, true));
     }
 
@@ -112,7 +116,7 @@ public final class Reachable {
      * @param rangeFt how far from the target the creature may stand to act on it; less than one cell counts as one
      */
     public Approach toward(Cell target, int rangeFt) {
-        int reach = goalReach(rangeFt);
+        int reach = goalReach(passage.grid(), rangeFt);
         int goal = bestGoal(target, reach);
         if (goal >= 0) {
             return approach(goal, true);
@@ -134,10 +138,25 @@ public final class Reachable {
 
     // ---- goal cells ----------------------------------------------------------------------------------
 
+    /**
+     * Whether a creature standing on {@code cell} could act on {@code target} from {@code rangeFt} away: any cell but
+     * the target's own that is within range of it, a range of less than one cell counting as one. This is the one
+     * definition of a goal cell, for {@link #arrive}, {@link #toward} and anything else that places a creature to act
+     * on a target. It is about distance only: it does not ask whether the cell is ground, or free.
+     */
+    public static boolean isGoal(Grid grid, Cell cell, Cell target, int rangeFt) {
+        return isGoal(cell.x(), cell.y(), target, goalReach(grid, rangeFt));
+    }
+
+    private static boolean isGoal(int x, int y, Cell target, int reach) {
+        long dx = Math.abs((long) x - target.x());
+        long dy = Math.abs((long) y - target.y());
+        return (dx != 0 || dy != 0) && dx <= reach && dy <= reach;
+    }
+
     /** How far a goal cell may be from the target, in cells. */
-    private int goalReach(int rangeFt) {
-        int cellFt = passage.grid().cellFt();
-        return Math.max(rangeFt, cellFt) / cellFt;
+    private static int goalReach(Grid grid, int rangeFt) {
+        return Math.max(rangeFt, grid.cellFt()) / grid.cellFt();
     }
 
     /** Of the goal cells the creature can get to, the one whose walk it {@linkplain WalkTable#prefers prefers}; or -1. */
@@ -148,16 +167,12 @@ public final class Reachable {
         for (int y = (int) Math.max(patch.top(), (long) target.y() - reach); y <= lastY; y++) {
             for (int x = (int) Math.max(patch.left(), (long) target.x() - reach); x <= lastX; x++) {
                 int index = patch.index(x, y);
-                if (walks.holds(index) && !isCell(target, x, y) && (best < 0 || walks.prefers(index, best))) {
+                if (walks.holds(index) && isGoal(x, y, target, reach) && (best < 0 || walks.prefers(index, best))) {
                     best = index;
                 }
             }
         }
         return best;
-    }
-
-    private static boolean isCell(Cell cell, int x, int y) {
-        return cell.x() == x && cell.y() == y;
     }
 
     // ---- getting nearer ------------------------------------------------------------------------------
@@ -190,7 +205,7 @@ public final class Reachable {
         for (int y = firstY; y <= lastY; y++) {
             for (int x = firstX; x <= lastX; x++) {
                 int index = ground.index(x, y);
-                if (ground.canStop(index) && !isCell(target, x, y)) {
+                if (ground.canStop(index) && isGoal(x, y, target, reach)) {
                     goals[count++] = index;
                 }
             }

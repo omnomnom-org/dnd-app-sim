@@ -7,7 +7,7 @@ import java.util.Random;
 /**
  * A battlefield made up from a seed, for the tests that compare {@link Reachable} with {@link WalkOracle}: random
  * walls and difficult ground, in one scene in three a wall across the grid with a doorway that an opponent may stand
- * in, marks of every kind (some cells marked twice, some marks off the grid), zones of several reaches (some centred
+ * in, marks of every kind (some cells marked twice), zones of several reaches (some centred
  * off the grid, some listed twice), a start that is now and then on a wall, on a marked cell or just off the grid,
  * and a budget that is not always a whole number of cells. {@link #symmetric} makes scenes whose walks tie.
  *
@@ -59,7 +59,11 @@ record RandomScene(Passage passage, Cell start, int budgetFt, List<Zone> zones, 
         }
     }
 
-    /** Marks on up to a third of the cells, a few of them off the grid, and half the time an opponent in the doorway. */
+    /**
+     * Marks on up to a third of the cells, and half the time an opponent in the doorway. A mark drawn for a wall or
+     * for a cell off the grid is not made, since a passage refuses it; it is still drawn, so that a seed gives the
+     * scene it always gave.
+     */
     private static Passage marks(Random random, Grid grid, Cell doorway) {
         Passage.Builder marks = Passage.builder(grid);
         if (doorway != null && random.nextBoolean()) {
@@ -67,7 +71,11 @@ record RandomScene(Passage passage, Cell start, int budgetFt, List<Zone> zones, 
         }
         int marked = random.nextInt(grid.width() * grid.height() / 3 + 2);
         for (int i = 0; i < marked; i++) {
-            mark(marks, random.nextInt(6), near(random, grid, random.nextInt(8) == 0 ? 1 : 0));
+            int kind = random.nextInt(6);
+            Cell cell = near(random, grid, random.nextInt(8) == 0 ? 1 : 0);
+            if (grid.isPassable(cell)) {
+                mark(marks, kind, cell);
+            }
         }
         return marks.build();
     }

@@ -15,8 +15,8 @@ import java.util.Objects;
  * </ul>
  *
  * <p>A cell marked more than once keeps its strictest mark: {@code blocked}, then {@code sharedSlow}, then
- * {@code shared}. A mark on a wall or on a cell outside the grid changes nothing that matters: such a cell cannot be
- * entered anyway. A passage never changes once built.
+ * {@code shared}. Only ground a creature can stand on can be marked: a mark on a wall or outside the grid is refused,
+ * as {@link Grid.Builder} refuses terrain outside the grid. A passage never changes once built.
  */
 public final class Passage {
 
@@ -110,23 +110,27 @@ public final class Passage {
             this.grid = grid;
         }
 
-        /** Marks {@code c} as a cell to pass through but not to stop on. */
+        /** Marks {@code c} as a cell to pass through but not to stop on; throws if it is a wall or off the grid. */
         public Builder shared(Cell c) {
             return mark(c, Mark.SHARED);
         }
 
-        /** Marks {@code c} as a cell to pass through at double cost but not to stop on. */
+        /** Marks {@code c} as a cell to pass through at double cost but not to stop on; throws as {@link #shared}. */
         public Builder sharedSlow(Cell c) {
             return mark(c, Mark.SHARED_SLOW);
         }
 
-        /** Marks {@code c} as a cell that may not be entered. */
+        /** Marks {@code c} as a cell that may not be entered; throws as {@link #shared}. */
         public Builder blocked(Cell c) {
             return mark(c, Mark.BLOCKED);
         }
 
         private Builder mark(Cell c, Mark mark) {
-            marks.merge(Objects.requireNonNull(c, "cell"), mark, (old, added) -> old.compareTo(added) >= 0 ? old : added);
+            if (!grid.isPassable(Objects.requireNonNull(c, "cell"))) {
+                throw new IllegalArgumentException(
+                        "only passable ground can be marked, and cell (" + c.x() + ", " + c.y() + ") is a wall or off the grid");
+            }
+            marks.merge(c, mark, (old, added) -> old.compareTo(added) >= 0 ? old : added);
             return this;
         }
 
