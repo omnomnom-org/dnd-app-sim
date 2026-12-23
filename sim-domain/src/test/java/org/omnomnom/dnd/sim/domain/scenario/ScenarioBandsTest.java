@@ -32,7 +32,7 @@ import org.omnomnom.dnd.sim.testsupport.ReferenceBuilds;
  */
 class ScenarioBandsTest {
 
-    /** Runs a scenario: fewer than the evaluators' defaults, enough for bands this wide (see docs/scenarios.md). */
+    /** Runs a scenario: no more than the evaluators' defaults, enough for bands this wide (see docs/scenarios.md). */
     static final int SOLO_RUNS = 16;
     static final int PARTY_RUNS = 8;
 
@@ -119,16 +119,16 @@ class ScenarioBandsTest {
         }
     }
 
-    /** The bands are measured with fewer runs than an evaluation plays by default; the spread is the twelve builds. */
+    /** The bands are measured with no more runs than an evaluation plays by default; the spread is the twelve builds. */
     @Test
-    void theSpreadIsTheTwelveClassBuildsAndTheBandsUseFewerRunsThanAnEvaluation() {
+    void theSpreadIsTheTwelveClassBuildsAndTheBandsUseNoMoreRunsThanAnEvaluation() {
         assertThat(ReferenceBuilds.ALL).extracting(b -> b.genome().classSlug().code())
                 .containsExactly("fighter", "barbarian", "rogue", "ranger", "paladin", "monk", "wizard", "cleric", "bard", "sorcerer",
                         "warlock", "druid");
         assertThat(ReferenceBuilds.ALL).extracting(ReferenceBuilds.Build::name)
                 .containsExactlyElementsOf(ReferenceBuilds.ALL.stream().map(b -> b.genome().classSlug().code()).toList());
-        assertThat(SOLO_RUNS).isLessThan(SoloEvaluator.DEFAULT_RUNS_PER_SCENARIO * 2);
-        assertThat(PARTY_RUNS).isLessThan(PartyEvaluator.DEFAULT_RUNS_PER_SCENARIO);
+        assertThat(SOLO_RUNS).isLessThanOrEqualTo(SoloEvaluator.DEFAULT_RUNS_PER_SCENARIO);
+        assertThat(PARTY_RUNS).isLessThanOrEqualTo(PartyEvaluator.DEFAULT_RUNS_PER_SCENARIO);
     }
 
     /** The summary itself, on a hand-made spread: the figures the bands are asserted on. */

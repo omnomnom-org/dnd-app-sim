@@ -64,6 +64,11 @@ class MonsterRosterTest {
         // The adult red dragon's Spellcasting is not played; the roc flies and walks 20 ft.
         assertThat(MonsterRoster.ineligible(monsters.require("adult-red-dragon"), xpByCr)).hasValueSatisfying(r -> assertThat(r).contains("minimal"));
         assertThat(MonsterRoster.ineligible(monsters.require("roc"), xpByCr)).hasValueSatisfying(r -> assertThat(r).contains("walks 20 ft"));
+        // The limit is 30 ft, not "more than 20": the animated armor walks 25 ft and is out, a monster at 30 ft is in.
+        assertThat(MonsterRoster.ineligible(monsters.require("animated-armor"), xpByCr)).hasValueSatisfying(r -> assertThat(r).contains("walks 25 ft"));
+        assertThat(MonsterRoster.MIN_SPEED_FT).isEqualTo(30);
+        assertThat(monsters.require("owlbear").speedFt()).isGreaterThan(MonsterRoster.MIN_SPEED_FT);
+        assertThat(roster.entries()).extracting(e -> e.monster().speedFt()).contains(MonsterRoster.MIN_SPEED_FT);
         assertThat(MonsterRoster.ineligible(withoutAttacks(monsters.require("owlbear")), xpByCr)).hasValueSatisfying(r -> assertThat(r).contains("no attack"));
         Map<Double, Integer> withoutRatingThree = new HashMap<>(xpByCr);
         withoutRatingThree.remove(3.0);

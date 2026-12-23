@@ -137,7 +137,8 @@ class ScenarioTest {
                     assertThat(e.side()).isEqualTo(Side.ENEMY);
                 }
                 assertThat(enemies.stream().map(Combatant::id)).doesNotHaveDuplicates();
-                assertThat(enemies.stream().map(Combatant::position)).doesNotHaveDuplicates().doesNotContain(s.heroStart());
+                assertThat(enemies.stream().map(Combatant::position)).hasSameSizeAs(enemies).doesNotHaveDuplicates()
+                        .doesNotContain(s.heroStart());
             }
         }
     }
