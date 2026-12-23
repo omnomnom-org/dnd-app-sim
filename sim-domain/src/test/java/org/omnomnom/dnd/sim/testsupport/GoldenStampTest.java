@@ -51,8 +51,8 @@ class GoldenStampTest {
                 "{\"a\":1,\"b\":[1,2],\"c\":{\"x\":\"yz\",\"w\":null}}", // white space inside a text
                 "{\"a\":1,\"b\":[1,2],\"c\":{\"x\":\"y z\"}}", // a member less
                 "{\"a\":1,\"b\":[[1,2]],\"c\":{\"x\":\"y z\",\"w\":null}}")) // nested otherwise
-                .allSatisfy(other -> assertThat(GoldenStamp.digestOf(other)).as(other).isNotEqualTo(GoldenStamp.digestOf(compact)))
-                .hasSize(6);
+                .hasSize(6)
+                .allSatisfy(other -> assertThat(GoldenStamp.digestOf(other)).as(other).isNotEqualTo(GoldenStamp.digestOf(compact)));
         assertThat(Stamp.now(null).input()).isNull();
     }
 
@@ -165,7 +165,7 @@ class GoldenStampTest {
         String stamped = Files.readString(directory.resolve(FILE));
         GoldenFile.write(directory, FILE, document("fights", 1));
         String withoutStamp = Files.readString(directory.resolve(FILE));
-        assertThat(withoutStamp).isNotEqualTo(stamped).doesNotContain(GoldenStamp.MEMBER);
+        assertThat(withoutStamp).isNotEmpty().isNotEqualTo(stamped).doesNotContain(GoldenStamp.MEMBER);
 
         assertThatThrownBy(() -> GoldenStamp.write(directory, FILE, document("fights", 2), Content.OUTCOMES))
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining("has no stamp").hasMessageContaining("Nothing was written");
