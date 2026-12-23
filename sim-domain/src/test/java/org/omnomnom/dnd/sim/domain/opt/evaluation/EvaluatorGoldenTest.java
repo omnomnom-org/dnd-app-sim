@@ -12,8 +12,8 @@ import org.omnomnom.dnd.sim.testsupport.GoldenFile;
 import tools.jackson.databind.JsonNode;
 
 /**
- * Compares the solo and party evaluators with the golden file {@code golden/eval.json} for 24 caster heroes (6 classes
- * at levels 3, 5, 11 and 17) over the real scenario library and reference parties. Every metric, confidence interval
+ * Compares the solo and party evaluators with the golden file {@code golden/eval.json} for 48 heroes (the 12 classes
+ * at levels 3, 5, 11 and 17) over the real scenario libraries and reference parties. Every metric, confidence interval
  * and run count must be what was recorded, so any change to a scenario, a party template, the common-random-number
  * seeding, the metric extraction or the fights themselves shows up.
  */

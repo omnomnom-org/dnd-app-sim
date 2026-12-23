@@ -24,10 +24,10 @@ import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
- * What the golden file {@code golden/eval.json} records: the solo and party evaluators' results for the 24 caster
- * heroes of {@code reference/eval-input.json} (6 classes at levels 3, 5, 11 and 17) over the real scenario library and
- * reference parties. The heroes are built from recipes through the content layer. The golden test and the recorder
- * both build the document here.
+ * What the golden file {@code golden/eval.json} records: the solo and party evaluators' results for the 48 heroes of
+ * {@code reference/eval-input.json} (one build of each of the 12 classes at levels 3, 5, 11 and 17) over the real
+ * scenario libraries and reference parties. A hero is a genome, built as the optimizer and the service build one. The
+ * golden test and the recorder both build the document here.
  */
 public final class EvaluatorGoldens {
 

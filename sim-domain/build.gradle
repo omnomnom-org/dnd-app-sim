@@ -34,3 +34,15 @@ tasks.register('chooseGoldenInputs', JavaExec) {
     mainClass = 'org.omnomnom.dnd.sim.testsupport.GoldenInputs'
     args layout.projectDirectory.dir('src/test/resources/reference').asFile.path
 }
+
+// Measures the scenario libraries with the spread of heroes the band test uses and writes the tables of
+// docs/scenarios.md to build/reports/scenario-census.md. Run it when ScenarioBandsTest fails, or after a change to a
+// fight, to see what moved. -PsoloRuns and -PpartyRuns set the runs a scenario (400 and 200 unless given).
+tasks.register('scenarioCensus', JavaExec) {
+    group = 'verification'
+    description = 'Writes how the reference builds do in every scenario to build/reports/scenario-census.md.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'org.omnomnom.dnd.sim.domain.scenario.ScenarioCensus'
+    args layout.buildDirectory.file('reports/scenario-census.md').get().asFile.path,
+            providers.gradleProperty('soloRuns').getOrElse('400'), providers.gradleProperty('partyRuns').getOrElse('200')
+}

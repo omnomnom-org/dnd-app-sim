@@ -120,9 +120,10 @@ the reason new behaviour had to be switched on by data only the service's monste
 | --- | --- | --- | --- |
 | `EncounterGoldenTest` | `scenarios.json` | `golden/encounters.json` | 9 hand-written fights, event for event (911 events, all 18 kinds the TypeScript engine has), and every final state |
 | `SweepGoldenTest` | `sweep.json.gz` | `golden/sweep.json` | 360 generated fights (14,537 events): rounds, winner, number of events and a SHA-256 of each fight |
-| `BuildSweepGoldenTest` | `build-sweep.json.gz` | `golden/build-sweep.json` | 220 generated fights of content-built combatants (9,808 events, all 20 kinds), the same way |
-| `EvaluatorGoldenTest` | `eval-input.json` | `golden/eval.json` | the solo and party evaluators for 24 caster heroes: every metric, interval and run count |
-| `OptimizerGoldenTest` | `opt-input.json` | `golden/opt.json` | 90 chains of genome operators, 192 builds through the solo evaluator, the NSGA-II sort and crowding cores on 6 sets of points, five NSGA-II runs with their reports, the adventuring day for 64 builds, the anchor |
+| `BuildSweepGoldenTest` | `build-sweep.json.gz` | `golden/build-sweep.json` | 220 chosen fights of content-built combatants (10,315 events, all 20 kinds), the same way; every hero is a legal character |
+| `EvaluatorGoldenTest` | `eval-input.json` | `golden/eval.json` | the solo and party evaluators for 48 heroes, one of each class at each checkpoint level: every metric, interval and run count |
+| `OptimizerGoldenTest` | `opt-input.json` | `golden/opt.json` | 90 chains of genome operators, 192 builds through the solo evaluator, the NSGA-II sort and crowding cores on 6 sets of points, six NSGA-II runs with their reports, the adventuring day for the 192 builds, the anchor |
+| `LibraryGoldenTest` | none: the rule | `golden/libraries.json` | the budget table, the roster with each monster's kind, and every scenario of the solo and party libraries at the four checkpoint levels for parties of one to six, with the day's fights ([scenarios.md](scenarios.md)) |
 | `SqliteContentSourceTest` (the monster tests) | the seeds | `golden/monsters.json` in `sim-content` | all 341 compiled monster templates by SHA-256 of every field of a template except the parameters of its traits (of a trait the engine plays, only the id), three of them in full |
 | `SqliteContentSourceTest` (the seed tables) | the seeds | `golden/content.json` in `sim-content` | every weapon (38) and armor (13) of the seed with the Strength it asks for, the 12 classes with their feat levels, training and feature levels, class progression (the Martial Arts die included) and spell slots for every class at levels 1-19, experience points by challenge rating |
 
@@ -138,40 +139,43 @@ the reason new behaviour had to be switched on by data only the service's monste
 - **Generated sweep**: small seeded fights with varied levels, spell loadouts, slot counts, wounds, positions, grid
   sizes and starting conditions, all AI-driven. The AI is a pure function of state, so hundreds of varied states probe
   its decision boundaries far better than a few set pieces.
-- **Build sweep**: fights whose combatants are *recipes* (class, subclass, level, abilities, gear, spells) built
-  through the content layer: the seed data, the character and caster compilers, every class feature (rage, reckless
-  attack, sneak attack, divine smite, martial arts, stunning strike, Wild Shape, Dark One's Blessing, Hunter's Mark,
-  aura, Colossus Slayer), the spell catalog, the six reference fillers and compiled SRD monsters, driven by the
-  tactical AI. A changed AC, hit-point total, slot count or feature rider anywhere diverges a fight. The monsters
-  bring Multiattack routines, legendary options, save actions and Recharge rolls into these fights (231 `ability`,
-  111 `recharge` and 104 `legendary` events). The recipes are written out in the input (scores, gear, spells) and are
-  compiled as written; they are not all characters the rules allow (a rogue in chain mail, a level 3 bard with
-  Bless), which pins the compilers and not the legality of builds (see [hero-builds.md](hero-builds.md)).
-- **Evaluators**: the heroes are 6 caster classes at levels 3, 5, 11 and 17, built from recipes, run through the real
-  catalog, scenario library and reference parties.
+- **Build sweep**: fights whose combatants are *recipes* built through the content layer: a hero (a genome and a
+  level, built by `Genomes.build` as the optimizer and the service build one), a filler of the reference party or a
+  monster of the seed. They go through the seed data, the class kits and compilers, every class feature (rage,
+  reckless attack, sneak attack, divine smite, martial arts, stunning strike, Wild Shape, Dark One's Blessing,
+  Hunter's Mark, aura, Colossus Slayer), the spell catalog, the six reference fillers and compiled SRD monsters,
+  driven by the tactical AI. A changed AC, hit-point total, slot count or feature rider anywhere diverges a fight.
+  The monsters bring Multiattack routines, legendary options, save actions and Recharge rolls into these fights (178
+  `ability`, 141 `recharge` and 147 `legendary` events). **Every hero is a legal character as it is written**: the
+  395 heroes are genomes drawn by `Genomes.randomGenome`, and `BuildSweepGoldenTest` asserts that each equals its own
+  repair. (Until the scenarios package the sweep held recipes compiled as written that no table would allow, a rogue
+  in chain mail and a level 3 bard with Bless among them.) The monsters of a fight are drawn from every monster of
+  the seed with an attack whose XP lies between a quarter of one character's Low budget and the High budget of four
+  characters of the fight's level; monsters the engine plays only in part are in that pool on purpose.
+- **Evaluators**: the heroes are one build of each of the 12 classes at levels 3, 5, 11 and 17 (the first build of
+  its class and level in the optimizer input), each a genome built by `Genomes.build` and its own repair, in the party
+  slot of its class's role, run through the real catalog, scenario libraries and reference parties.
 - **Optimizer**: 90 chained random, mutate, mutate and crossover steps, genome for genome (the same labelled
-  streams, the same draw order); all 12 classes at 4 checkpoint levels (192 genomes) through `Genomes.build` and the
-  solo evaluator; the NSGA-II sort and crowding cores on tied synthetic points; five full NSGA-II runs with every
-  individual's genome, objectives, rank and crowding, then their reports, role rescoring and campaign annotation; the
-  adventuring day for 64 builds; and the anchor.
-- **What the optimizer runs and days hold.** The first three runs (level 3 twice, level 11, one with a class
-  restriction) and the days of 16 builds at levels 3 and 11 are the inputs the comparison with the TypeScript engine
-  used. They hold little: the first run at level 3 ends with two builds, one of them on the front, the other two
-  end with every build on rank 0, and none of the 16 builds clears a day. Two runs and 48 days were therefore
-  added. The run at level 3 (seed 1) ends with 9 builds on ranks 0 and 1, four of them on the front, in an order
-  that the tank rescoring changes; the run at level 5 (seed 1, two generations) with 10 builds on ranks 0 and 1, six
-  of them on the front, an order that both rescorings change, and annotated day rates of 0, 1/3, 2/3 and 1. Of the
-  48 level-5 builds given a day, 30 never clear it, 14 clear it on some of its days and 4 on all of them.
-  `OptimizerGoldenTest` checks that the recorded file still has runs with several builds on more than one rank and
-  days that are cleared and days that are not. **Which inputs give such outcomes depends on the scenario library, on
-  the heroes and on how the engine plays a fight: when any of them changes, choose the run specs and the day cases
-  again** (`runSpecs` and the day cases in `tools/reference/gen-opt.mts`, and `opt-input.json`). The hero-builds
-  change did, twice: at level 5 a run of six generations ended with every build on the front, so the fifth run now
-  stops after two; and with armor no longer a gene the level 3 run of seed 11 did the same, so the fourth run has
-  seed 1. When creatures began to walk cell by cell and to keep to one cell each, the files were recorded again and
-  the same two runs still ended with builds on more than one rank, so they were kept. What a report entry
-  carries and how much a short rest heals also have unit tests that depend on no fight (`ReportsTest` on a
-  population made by hand, `CampaignTest`).
+  streams, the same draw order); four builds of each of the 12 classes at the 4 checkpoint levels (192 genomes,
+  each drawn for its class and legal as written) through `Genomes.build` and the solo evaluator; the NSGA-II sort and
+  crowding cores on tied synthetic points; six full NSGA-II runs with every individual's genome, objectives, rank
+  and crowding, then their reports, role rescoring and campaign annotation; the adventuring day, eight days each, for
+  all 192 builds; and the anchor.
+- **What the optimizer runs and days hold.** A run that ends with one build, or days nobody clears, hold the
+  optimizer to very little, and which seeds give varied outcomes depends on the scenario library, on the heroes and
+  on how the engine plays a fight. Seeds picked by hand had to be picked again with every such change (three times).
+  They are now chosen by rule: each of six *slots* is recorded under the smallest seed from 1 to 64 that fulfils the
+  slot's condition. Four slots are short runs that must end with four builds, two of them on the front, and three
+  ranks: a random population sorted (levels 3 and 17, no generation) and the first selection of survivors (levels 5
+  and 11, one generation). Measuring 40 seeds a slot showed that **a run of several generations ends with every build
+  on one front whatever the library**: the selection keeps the front. So the two long slots (level 3, four
+  generations, four classes; level 5, six generations) are recorded for the breeding chain and asked only to end with
+  four builds. The seeds chosen are 1, 1, 1, 2, 1 and 1; the short runs end on 10, 6, 5 and 7 ranks. Of the 48 builds
+  a level, 6, 10, 20 and 3 clear the day on some of their eight days at levels 3, 5, 11 and 17. `OptimizerGoldenTest`
+  checks all of this on the recorded file (four runs on three fronts, two long runs with four builds, at every level
+  a build that clears a day and one that never does) and names the task to run when it no longer holds. What a
+  report entry carries and how much a short rest heals also have unit tests that depend on no fight (`ReportsTest`
+  on a population made by hand, `CampaignTest`).
 - **Seed tables**: what the content source reads from the seed, which is the source of truth for content. A synced
   seed that changes a weapon, a class or a slot table changes this file, and is recorded and explained like any other
   change. A flat-damage weapon (the Blowgun) has no dice in the seed and is recorded with none: it deals only the
@@ -191,6 +195,21 @@ the reason new behaviour had to be switched on by data only the service's monste
 `GoldenFileRecorder` (one in the test sources of `sim-domain`, one in those of `sim-content`) runs the engine on the
 inputs and writes the golden files. It builds each file with the code the test compares with, and the same engine
 always writes the same bytes.
+
+Every golden file of `sim-domain` carries a **stamp**: the rules version and the library version it was recorded
+under, and the SHA-256 of the content of the input it was recorded from (a gzipped input is digested unpacked;
+`libraries.json` has no input). The golden tests compare the stamp, so a constant raised without recording fails. And
+the recorder refuses to write, naming the file and the constant to raise, when
+
+- `libraries.json` would change and `LibraryVersion.CURRENT` is not higher than the stamp's; or
+- another file would change while its input and the library version are those of its stamp and
+  `RulesVersion.CURRENT` is not higher than the stamp's: the same input under the same libraries gave another outcome,
+  so the rules changed.
+
+A file that changes together with its input, or with the library version, needs no higher rules version: whether
+the rules changed as well is then for the author to say. The files of `sim-content` (`monsters.json`,
+`content.json`) are not under this guard; a re-recorded one raises the rules version by the rule of
+[CONTRIBUTING.md](../CONTRIBUTING.md), and the reviewer checks it.
 
 **A re-recorded golden file is a behaviour change.** Record again only when the engine is meant to behave
 differently, commit the files with the change, and explain in the pull request what changed in them and why. A
@@ -214,29 +233,40 @@ the test; they are what the TypeScript `runKey` gave for the same text when the 
 
 ### Where the inputs come from
 
-Scripts under `tools/reference/` write `rng.json` and the inputs of the golden tests into
-`sim-domain/src/test/resources/reference/`. The `.mts` scripts run the original TypeScript (Node 22 with
-`--experimental-transform-types`, no install needed) from a checkout of `Zr0AM/dnd-app` at the baseline SHA:
+The inputs are in `sim-domain/src/test/resources/reference/`. They come from three places:
 
 ```bash
-python3 tools/reference/gen-scenarios.py   # inputs: scenarios.json, sweep.json.gz, build-sweep.json.gz, eval-input.json
+./gradlew :sim-domain:chooseGoldenInputs   # opt-input.json, eval-input.json, build-sweep.json.gz: characters and optimizer runs
+python3 tools/reference/gen-scenarios.py   # scenarios.json, sweep.json.gz: fights between stat blocks written out
 export DND_APP_DIR=/path/to/dnd-app
 RUN="node --experimental-transform-types --import ./tools/reference/register-ts.mjs"
 $RUN tools/reference/gen-rng.mts           # rng.json: seeds, streams, d20 and dice rolls (the TypeScript answers)
-$RUN tools/reference/gen-opt.mts           # opt-input.json: inputs drawn with the TypeScript optimizer (genomes, points, run specs)
 ```
 
-`--experimental-transform-types` (not just strip) is needed because the class-feature sources use TypeScript
-parameter properties. `register-ts.mjs` is a tiny resolve hook: the upstream sources use extensionless imports
-(bundler-style), which Node's ESM loader cannot follow on its own. `gen-scenarios.py` is deterministic (fixed seed,
-timestamp-free gzip) and needs no TypeScript. It gives every creature a cell of its own that is not a wall, since the
-engine refuses a fight that starts otherwise: a creature drawn onto a wall or a taken cell is shifted to the free
-cell beside it without drawing a random number (11 fights of the sweep); a different Python minor version may draw different `random`
-sequences, in which case the inputs change. An input that changes is a reason to record the golden files again, and
-is explained in the pull request like any other re-recording.
+**`chooseGoldenInputs`** (`GoldenInputs` in the test sources) needs nothing but this repository. Every hero it
+writes is drawn with `Genomes.randomGenome`, so it is a legal character as written. Where an input has to make the
+engine show something (an optimizer run that ends on three fronts, a sweep that logs all 20 kinds of event with at
+least 50 `legendary`, 50 `recharge` and 100 `ability` events), it takes the smallest seed that does and fails, naming
+what it looked for, if none does. The same engine always chooses the same inputs. **Run it when a golden test says
+its inputs no longer hold what they should, not after every change to a fight**: an input that is chosen again
+whenever the engine changes hands the recorder a changed input every time, and its guard on the rules version then
+has nothing to say for these three files.
+
+`gen-scenarios.py` is deterministic (fixed seed, timestamp-free gzip) and needs no TypeScript. It gives every
+creature a cell of its own that is not a wall, since the engine refuses a fight that starts otherwise: a creature
+drawn onto a wall or a taken cell is shifted to the free cell beside it without drawing a random number (11 fights
+of the sweep); a different Python minor version may draw different `random` sequences, in which case the inputs
+change. An input that changes is a reason to record the golden files again, and is explained in the pull request
+like any other re-recording.
+
+`gen-rng.mts` runs the original TypeScript (Node 22 with `--experimental-transform-types`, no install needed) from a
+checkout of `Zr0AM/dnd-app` at the baseline SHA. `--experimental-transform-types` (not just strip) is needed because
+the class-feature sources use TypeScript parameter properties. `register-ts.mjs` is a tiny resolve hook: the upstream
+sources use extensionless imports (bundler-style), which Node's ESM loader cannot follow on its own.
 
 The scripts that wrote TypeScript answers the golden files replaced (`gen-encounters.mts`, `gen-eval.mts`,
-`gen-content.mts`) are gone with those answers, and `gen-opt.mts` writes inputs only.
+`gen-content.mts`) are gone with those answers. `gen-opt.mts`, which drew the optimizer input with the TypeScript
+optimizer, is gone too: nobody could run it without that application, so its output was being edited by hand.
 
 The seeds are copied, not rebuilt: `scripts/sync-seeds.sh` pins the upstream commit in
 `sim-content/src/main/resources/db/SOURCE`.

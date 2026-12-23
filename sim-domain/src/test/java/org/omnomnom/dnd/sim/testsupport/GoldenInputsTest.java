@@ -1,6 +1,7 @@
 package org.omnomnom.dnd.sim.testsupport;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 import java.util.HashMap;
 import java.util.List;
@@ -71,8 +72,7 @@ class GoldenInputsTest {
     void theSlotsAskFourShortRunsForThreeFrontsAndTwoLongRunsForFourBuilds() {
         assertThat(GoldenInputs.SLOTS).extracting(GoldenInputs.Slot::name).containsExactly("A", "B", "C", "D", "E", "F");
         assertThat(GoldenInputs.SLOTS).filteredOn(GoldenInputs.Slot::threeFronts).extracting(GoldenInputs.Slot::level, GoldenInputs.Slot::generations)
-                .containsExactly(org.assertj.core.api.Assertions.tuple(3, 0), org.assertj.core.api.Assertions.tuple(5, 1),
-                        org.assertj.core.api.Assertions.tuple(11, 1), org.assertj.core.api.Assertions.tuple(17, 0));
+                .containsExactly(tuple(3, 0), tuple(5, 1), tuple(11, 1), tuple(17, 0));
         assertThat(GoldenInputs.SLOTS).filteredOn(s -> !s.threeFronts()).extracting(GoldenInputs.Slot::generations).containsExactly(4, 6);
     }
 
@@ -92,7 +92,7 @@ class GoldenInputsTest {
                     .filter(t -> !t.attacks().isEmpty() && t.cr() >= bound[1] && t.cr() <= bound[2] && xpByCr.containsKey(t.cr())).count();
             assertThat(pool).as("the pool of level %s holds every such monster", bound[0]).hasSize((int) inTheSeed);
         }
-        assertThat(inputs.pool(3)).contains("goblin-warrior", "owlbear").doesNotContain("goblin-minion", "troll");
+        assertThat(inputs.pool(3)).isNotEmpty().contains("goblin-warrior", "owlbear").doesNotContain("goblin-minion", "troll");
     }
 
     @Test
