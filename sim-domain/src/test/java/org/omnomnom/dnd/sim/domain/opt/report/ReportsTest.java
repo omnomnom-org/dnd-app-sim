@@ -295,7 +295,7 @@ class ReportsTest {
     void anAdventuringDayResultIsWellFormedAndDeterministic() {
         Campaign.Result r = Campaign.evaluateAdventuringDay(BARBARIAN, catalog5, 8, 0.5);
         assertThat(r.days()).isEqualTo(8);
-        assertThat(r.encountersPerDay()).isEqualTo(catalog5.scenarios().size());
+        assertThat(r.encountersPerDay()).isEqualTo(catalog5.dayScenarios().size()).isEqualTo(4);
         assertThat(r.dayWinRate()).isBetween(0.0, 1.0);
         assertThat(r.avgEncountersCleared()).isLessThanOrEqualTo(r.encountersPerDay());
         Campaign.Result again = Campaign.evaluateAdventuringDay(BARBARIAN, catalog5, 8, 0.5);

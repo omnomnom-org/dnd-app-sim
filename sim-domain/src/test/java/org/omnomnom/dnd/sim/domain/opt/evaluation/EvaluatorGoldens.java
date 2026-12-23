@@ -80,7 +80,7 @@ public final class EvaluatorGoldens {
         List<Scenario> library = scenarios.computeIfAbsent(level, l -> ScenarioLibrary.load(monsters, source.xpByChallengeRating(), l));
         EvalResult solo = SoloEvaluator.evaluate(hero, library, input.get("soloRuns").asInt());
         PartyEvaluator.Harness harness = harnesses.computeIfAbsent(level,
-                l -> PartyEvaluator.Harness.load(Fillers.load(source, l), monsters, l));
+                l -> PartyEvaluator.Harness.load(Fillers.load(source, l), monsters, source.xpByChallengeRating(), l));
         PartyEvalResult party = PartyEvaluator.evaluate(
                 hero, harness, Role.fromCode(h.get("role").asString()), PartyTemplate.ALL, input.get("partyRuns").asInt());
 

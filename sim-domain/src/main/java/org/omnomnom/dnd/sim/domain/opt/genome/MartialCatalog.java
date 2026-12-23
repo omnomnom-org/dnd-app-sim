@@ -32,6 +32,7 @@ public final class MartialCatalog {
     private final List<ArmorInfo> armors;
     private final Map<BuildClass, ClassKit> kits;
     private final List<Scenario> scenarios;
+    private final List<Scenario> dayScenarios;
 
     private MartialCatalog(int level, List<WeaponInfo> weapons, List<ArmorInfo> armors, Map<BuildClass, ClassKit> kits,
             List<Scenario> scenarios) {
@@ -40,6 +41,7 @@ public final class MartialCatalog {
         this.armors = List.copyOf(armors);
         this.kits = Map.copyOf(kits);
         this.scenarios = List.copyOf(scenarios);
+        this.dayScenarios = ScenarioLibrary.day(scenarios);
     }
 
     /** Resolve the catalog for a hero level (3, 5, 11 or 17 are the supported checkpoints). */
@@ -114,5 +116,10 @@ public final class MartialCatalog {
     /** The scenario library a build is evaluated against. */
     public List<Scenario> scenarios() {
         return scenarios;
+    }
+
+    /** The fights of an adventuring day at the catalog's level: one of each shape of the library, at its lowest difficulty. */
+    public List<Scenario> dayScenarios() {
+        return dayScenarios;
     }
 }

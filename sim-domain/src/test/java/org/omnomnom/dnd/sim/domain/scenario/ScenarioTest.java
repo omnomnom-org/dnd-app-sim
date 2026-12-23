@@ -1,10 +1,10 @@
 package org.omnomnom.dnd.sim.domain.scenario;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -15,11 +15,15 @@ import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
 import org.omnomnom.dnd.sim.domain.content.build.Fillers;
 import org.omnomnom.dnd.sim.domain.content.build.Role;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterCatalog;
+import org.omnomnom.dnd.sim.domain.content.monster.MonsterTemplate;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 
-/** Ports of {@code library.spec.ts} and {@code party.spec.ts}, plus the layouts and XP totals the TypeScript only comments. */
+/**
+ * The maps, the libraries as they are loaded for a level and a party size, the day's fights and party assembly. What
+ * the rule chooses is held by {@code EncounterRuleTest} and, scenario by scenario, by {@code LibraryGoldenTest}.
+ */
 class ScenarioTest {
 
     static SqliteContentSource source;
@@ -73,33 +77,69 @@ class ScenarioTest {
 
     // ---- scenario library ----------------------------------------------------------------------
 
+    private static Scenario solo(int level, String id) {
+        return library.get(level).stream().filter(s -> s.id().equals(id)).findFirst().orElseThrow();
+    }
+
+    private static List<String> slugs(List<MonsterTemplate> plan) {
+        return plan.stream().map(MonsterTemplate::slug).toList();
+    }
+
     @Test
-    void levelThreeHasVariedShapesAndTheDocumentedXp() {
-        List<Scenario> l3 = library.get(3);
-        assertThat(l3.stream().map(Scenario::shape).collect(Collectors.toSet())).contains(Shape.SINGLE, Shape.SWARM, Shape.PACK, Shape.MIXED);
-        assertThat(l3.stream().collect(Collectors.toMap(Scenario::id, Scenario::xp))).containsExactlyInAnyOrderEntriesOf(Map.of(
-                "l3-pair-goblins", 100,
-                "l3-single-bugbear", 200,
-                "l3-swarm-minions", 125,
-                "l3-mixed-hobgoblin", 200,
-                "l3-choke-gnolls", 200));
+    void everyLevelHasItsOwnLibraryInAllFourShapes() {
+        assertThat(library.get(3)).hasSize(10);
+        assertThat(library.get(5)).hasSize(10);
+        assertThat(library.get(11)).hasSize(12);
+        assertThat(library.get(17)).hasSize(12);
+        for (int level : new int[] {3, 5, 11, 17}) {
+            List<Scenario> set = library.get(level);
+            // No level plays another level's encounters: level 5 used to play the level 3 list.
+            assertThat(set).isNotEmpty().allSatisfy(s -> {
+                assertThat(s.id()).isEqualTo("solo-l" + level + "-" + s.shape().code() + "-" + s.difficulty().code());
+                assertThat(s.level()).isEqualTo(level);
+                assertThat(ScenarioLibrary.DIFFICULTIES).contains(s.difficulty());
+                assertThat(s.budget()).isEqualTo(XpBudget.perCharacter(level, s.difficulty()));
+                assertThat(s.xp()).isPositive().isLessThanOrEqualTo(s.budget());
+                assertThat(s.mapId()).isEqualTo(s.shape() == Shape.SINGLE || s.shape() == Shape.SWARM ? "open-field" : "corridor-chokepoint");
+            });
+            assertThat(set).extracting(Scenario::id).doesNotHaveDuplicates();
+            assertThat(set.stream().map(Scenario::shape).collect(Collectors.toSet()))
+                    .containsExactlyInAnyOrder(Shape.SINGLE, Shape.PACK, Shape.SWARM, Shape.MIXED);
+        }
+    }
+
+    @Test
+    void aScenariosXpIsThatOfItsMonstersAndItsLabelIsHonest() {
+        Map<Double, Integer> xpByCr = source.xpByChallengeRating();
+        for (List<Scenario> set : library.values()) {
+            for (Scenario s : set) {
+                assertThat(s.xp()).as(s.id()).isEqualTo(s.plan().stream().mapToInt(t -> xpByCr.get(t.cr())).sum());
+                // More than the budget of the step below, or it would be that step's fight under a harder name.
+                s.difficulty().below().ifPresent(below -> assertThat(s.xp()).as(s.id()).isGreaterThan(XpBudget.perCharacter(s.level(), below)));
+            }
+        }
+        // Three of them written out: 150 XP at level 3 are three goblin warriors, 125 of it five minions; 700 of 750 an owlbear.
+        assertThat(slugs(solo(3, "solo-l3-pack-low").plan())).containsExactly("goblin-warrior", "goblin-warrior", "goblin-warrior");
+        assertThat(solo(3, "solo-l3-swarm-low").xp()).isEqualTo(125);
+        assertThat(slugs(solo(3, "solo-l3-swarm-low").plan())).hasSize(5).containsOnly("goblin-minion");
+        assertThat(slugs(solo(5, "solo-l5-single-moderate").plan())).containsExactly("owlbear");
+        assertThat(slugs(solo(17, "solo-l17-mixed-moderate").plan())).containsExactly("giant-ape", "werebear-human", "werebear-human");
     }
 
     @Test
     void everyScenarioHasEnemiesOnPassableCells() {
         for (List<Scenario> set : library.values()) {
             for (Scenario s : set) {
-                assertThat(s.xp()).isPositive();
                 List<Combatant> enemies = s.spawnEnemies();
-                assertThat(enemies).isNotEmpty();
+                assertThat(enemies).isNotEmpty().hasSizeLessThanOrEqualTo(5);
                 for (Combatant e : enemies) {
                     assertThat(s.grid().isPassable(e.position())).isTrue();
                     assertThat(e.side()).isEqualTo(Side.ENEMY);
                 }
                 assertThat(enemies.stream().map(Combatant::id)).doesNotHaveDuplicates();
+                assertThat(enemies.stream().map(Combatant::position)).doesNotHaveDuplicates().doesNotContain(s.heroStart());
             }
         }
-        library.get(3).forEach(s -> assertThat(s.xp()).isLessThanOrEqualTo(300));
     }
 
     @Test
@@ -113,24 +153,26 @@ class ScenarioTest {
     }
 
     @Test
-    void selectsLevelAppropriateSpecsByCheckpoint() {
-        assertThat(library.get(3)).allMatch(s -> s.id().startsWith("l3-"));
-        assertThat(library.get(5)).allMatch(s -> s.id().startsWith("l3-")); // below 11 reuses the level-3 set
-        assertThat(library.get(11)).allMatch(s -> s.id().startsWith("l11-"));
-        assertThat(library.get(17)).allMatch(s -> s.id().startsWith("l17-"));
-        assertThat(library.get(11)).extracting(Scenario::level).containsOnly(11);
-        for (int level : new int[] {11, 17}) {
-            assertThat(library.get(level).stream().map(Scenario::shape).collect(Collectors.toSet())).contains(Shape.SINGLE);
-        }
-    }
-
-    @Test
     void highChallengeOpponentsKeepTheirMultiattack() {
-        Combatant troll = library.get(11).stream().filter(s -> s.id().equals("l11-single-troll")).findFirst().orElseThrow()
-                .spawnEnemies().get(0);
+        Combatant troll = solo(11, "solo-l11-single-low").spawnEnemies().get(0);
         assertThat(troll.name()).isEqualTo("Troll");
         assertThat(troll.attacks()).isNotEmpty();
         assertThat(troll.extraAttacks()).isEqualTo(2); // Rend x3
+    }
+
+    @Test
+    void theDayIsOneFightOfEachShapeAtTheLowestDifficultyTheLevelHasItAt() {
+        // 75 XP at level 3 buy no swarm and no leader with followers: those two shapes are met at Low.
+        assertThat(ScenarioLibrary.day(library.get(3))).extracting(Scenario::id)
+                .containsExactly("solo-l3-single-easy", "solo-l3-pack-easy", "solo-l3-swarm-low", "solo-l3-mixed-low");
+        for (int level : new int[] {5, 11, 17}) {
+            assertThat(ScenarioLibrary.day(library.get(level))).extracting(Scenario::id).containsExactly(
+                    "solo-l" + level + "-single-easy", "solo-l" + level + "-pack-easy", "solo-l" + level + "-swarm-easy",
+                    "solo-l" + level + "-mixed-easy");
+        }
+        // A library without a shape has a shorter day, and one without scenarios none.
+        assertThat(ScenarioLibrary.day(library.get(5).subList(0, 3))).extracting(Scenario::id).containsExactly("solo-l5-single-easy");
+        assertThat(ScenarioLibrary.day(List.of())).isEmpty();
     }
 
     // ---- party harness -------------------------------------------------------------------------
@@ -181,27 +223,51 @@ class ScenarioTest {
         assertThat(PartyTemplate.ALL.stream().map(t -> t.roles().size())).containsExactly(6, 4, 3);
     }
 
-    @Test
-    void partyScenariosScaleEnemyCountsWithPartySize() {
-        int small = PartyScenarios.load(monsters, 3, 5).stream().filter(s -> s.id().equals("horde")).findFirst().orElseThrow()
-                .spawnEnemies().size();
-        int large = PartyScenarios.load(monsters, 4, 5).stream().filter(s -> s.id().equals("horde")).findFirst().orElseThrow()
-                .spawnEnemies().size();
-        assertThat(small).isEqualTo(15);
-        assertThat(large).isEqualTo(20);
-        // The six-member horde would need 30 cells and exactly fills the map's enemy area.
-        assertThat(PartyScenarios.load(monsters, 6, 5).get(0).spawnEnemies()).hasSize(30);
+    private static List<PartyScenario> party(int size, int level) {
+        return PartyScenarios.load(monsters, source.xpByChallengeRating(), size, level);
+    }
+
+    private static PartyScenario party(int size, int level, String id) {
+        return party(size, level).stream().filter(s -> s.id().equals(id)).findFirst().orElseThrow();
     }
 
     @Test
-    void anOversizedPartyEncounterIsCappedAtTheMapsEnemyCells() {
-        // Seven members would call for 35 goblins; the map has 30 cells.
-        assertThat(PartyScenarios.load(monsters, 7, 5).get(0).spawnEnemies()).hasSize(30);
+    void aPartyEncounterIsSizedForThePartysOwnBudget() {
+        // Level 5 at Moderate is 750 XP a member; a swarm is two to three a member.
+        assertThat(slugs(party(3, 5, "party-l5-swarm-moderate").plan())).hasSize(9).containsOnly("bugbear-warrior");
+        assertThat(slugs(party(4, 5, "party-l5-swarm-moderate").plan())).hasSize(12).containsOnly("bugbear-warrior");
+        assertThat(slugs(party(6, 5, "party-l5-swarm-moderate").plan())).hasSize(18).containsOnly("bugbear-warrior");
+        for (int size = 1; size <= 6; size++) {
+            for (int level : new int[] {3, 5, 11, 17}) {
+                int members = size;
+                assertThat(party(size, level)).isNotEmpty().allSatisfy(s -> {
+                    assertThat(s.id()).isEqualTo("party-l" + level + "-" + s.shape().code() + "-" + s.difficulty().code());
+                    assertThat(s.level()).isEqualTo(level);
+                    assertThat(s.partySize()).isEqualTo(members);
+                    assertThat(PartyScenarios.DIFFICULTIES).contains(s.difficulty());
+                    assertThat(s.budget()).isEqualTo(members * XpBudget.perCharacter(level, s.difficulty()));
+                    assertThat(s.xp()).isPositive().isLessThanOrEqualTo(s.budget());
+                    assertThat(s.plan()).hasSizeLessThanOrEqualTo(18).hasSameSizeAs(s.enemyCells());
+                });
+            }
+        }
+        // Every party of two to six has all six scenarios; a party of one lacks those a leader and one follower cannot make.
+        assertThat(party(2, 3)).hasSize(6);
+        assertThat(party(6, 17)).hasSize(6);
+        assertThat(party(1, 3)).hasSize(4);
+    }
+
+    @Test
+    void aPlanThatDoesNotFitTheMapIsRefusedAndNotCut() {
+        // Sixteen members would call for a swarm of 32 at least, and the party field has 30 enemy cells.
+        Map<Double, Integer> xpByCr = source.xpByChallengeRating();
+        assertThatThrownBy(() -> PartyScenarios.load(monsters, xpByCr, 16, 5)).isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("30 start cells");
     }
 
     @Test
     void partyScenariosSpawnFreshEnemiesOnPassableCells() {
-        PartyScenario s = PartyScenarios.load(monsters, 4, 5).get(0);
+        PartyScenario s = party(4, 5).get(0);
         for (Combatant e : s.spawnEnemies()) {
             assertThat(s.grid().isPassable(e.position())).isTrue();
             assertThat(e.isConscious()).isTrue();
@@ -209,28 +275,23 @@ class ScenarioTest {
     }
 
     @Test
-    void highLevelPartyEncountersHaveALegendaryDragonBossWithFixedAdds() {
-        Set<String> l5 = PartyScenarios.load(monsters, 4, 5).stream().map(PartyScenario::id).collect(Collectors.toSet());
-        assertThat(l5).containsExactlyInAnyOrder("horde", "mixed");
-        assertThat(PartyScenarios.load(monsters, 4, 11).stream().map(PartyScenario::id)).contains("boss-young-dragon");
-        List<PartyScenario> l17 = PartyScenarios.load(monsters, 4, 17);
-        assertThat(l17.stream().map(PartyScenario::id)).contains("boss-adult-dragon");
-
-        Combatant dragon = l17.stream().filter(s -> s.id().equals("boss-adult-dragon")).findFirst().orElseThrow()
-                .spawnEnemies().stream().filter(m -> m.name().equals("Adult Red Dragon")).findFirst().orElseThrow();
+    void aMixedEncounterPlacesItsLeaderFirstAndOnlyALeaderIsLegendary() {
+        // Six level-11 characters at High: an adult white dragon leads eight trolls.
+        PartyScenario mixed = party(6, 11, "party-l11-mixed-high");
+        assertThat(slugs(mixed.plan())).hasSize(9).startsWith("adult-white-dragon").endsWith("troll");
+        Combatant dragon = mixed.spawnEnemies().get(0);
+        assertThat(dragon.id()).isEqualTo("enemy-0");
+        assertThat(dragon.name()).isEqualTo("Adult White Dragon");
         assertThat(dragon.legendaryMax()).isEqualTo(3);
         assertThat(dragon.extraAttacks()).isEqualTo(2); // Rend x3 via Multiattack
-
-        // Fixed boss adds do not balloon with party size; a scaling pack still does.
-        int boss3 = PartyScenarios.load(monsters, 3, 17).stream().filter(s -> s.id().equals("boss-adult-dragon")).findFirst().orElseThrow()
-                .spawnEnemies().size();
-        int boss6 = PartyScenarios.load(monsters, 6, 17).stream().filter(s -> s.id().equals("boss-adult-dragon")).findFirst().orElseThrow()
-                .spawnEnemies().size();
-        assertThat(boss3).isEqualTo(boss6).isEqualTo(3); // dragon + 2 fixed adds
-        int pack3 = PartyScenarios.load(monsters, 3, 11).stream().filter(s -> s.id().equals("troll-pack")).findFirst().orElseThrow()
-                .spawnEnemies().size();
-        int pack6 = PartyScenarios.load(monsters, 6, 11).stream().filter(s -> s.id().equals("troll-pack")).findFirst().orElseThrow()
-                .spawnEnemies().size();
-        assertThat(pack6).isGreaterThan(pack3);
+        for (int size = 1; size <= 6; size++) {
+            for (int level : new int[] {3, 5, 11, 17}) {
+                for (PartyScenario s : party(size, level)) {
+                    List<MonsterTemplate> followers = s.plan().subList(1, s.plan().size());
+                    assertThat(followers.stream().filter(t -> t.legendaryActions() > 0)).as(s.id() + " for " + size).isEmpty();
+                    assertThat(s.plan().get(0).legendaryActions() == 0 || s.shape() == Shape.MIXED).as(s.id() + " for " + size).isTrue();
+                }
+            }
+        }
     }
 }

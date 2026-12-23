@@ -10,8 +10,8 @@ import tools.jackson.databind.node.ObjectNode;
 
 /**
  * What the golden file {@code golden/libraries.json} records: the budget table, the roster with each monster's kind,
- * and every scenario the rule makes for the four checkpoint levels, a lone hero and parties of one to six. A changed
- * scenario anywhere changes this file, and the recorder writes a changed file only under a higher
+ * every scenario the rule makes for the four checkpoint levels, a lone hero and parties of one to six, and the fights
+ * of each level's adventuring day. A changed scenario anywhere changes this file, and the recorder writes a changed file only under a higher
  * {@link LibraryVersion}.
  */
 public final class LibraryGoldens {
@@ -22,6 +22,7 @@ public final class LibraryGoldens {
     static final String ROSTER = "roster";
     static final String SOLO = "solo";
     static final String PARTY = "party";
+    static final String DAY = "day";
 
     /** The levels the service builds libraries for, and the party sizes the encounter endpoint takes. */
     static final List<Integer> LEVELS = List.of(3, 5, 11, 17);
@@ -31,7 +32,8 @@ public final class LibraryGoldens {
 
     /** The document of {@value #FILE}. */
     public static ObjectNode document(ContentSource source) {
-        Roster roster = Roster.load(MonsterCatalog.load(source), source.xpByChallengeRating());
+        MonsterCatalog catalog = MonsterCatalog.load(source);
+        Roster roster = Roster.load(catalog, source.xpByChallengeRating());
         ObjectNode doc = TestJson.MAPPER.createObjectNode();
         ObjectNode budget = doc.putObject(BUDGET);
         for (int level = XpBudget.MIN_LEVEL; level <= XpBudget.MAX_LEVEL; level++) {
@@ -51,9 +53,12 @@ public final class LibraryGoldens {
             m.put("fidelity", e.monster().fidelity().tier().code());
         }
         ObjectNode solo = doc.putObject(SOLO);
+        ObjectNode day = doc.putObject(DAY);
         ObjectNode party = doc.putObject(PARTY);
         for (int level : LEVELS) {
             solo.set(String.valueOf(level), scenarios(EncounterRule.soloLibrary(roster, level, ScenarioLibrary.DIFFICULTIES)));
+            ArrayNode fights = day.putArray(String.valueOf(level));
+            ScenarioLibrary.day(ScenarioLibrary.load(catalog, source.xpByChallengeRating(), level)).forEach(s -> fights.add(s.id()));
             ObjectNode bySize = party.putObject(String.valueOf(level));
             for (int size : PARTY_SIZES) {
                 bySize.set(String.valueOf(size), scenarios(EncounterRule.partyLibrary(roster, level, size, PartyScenarios.DIFFICULTIES)));

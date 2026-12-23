@@ -97,16 +97,16 @@ class LimitsTest {
     @Test
     void optimizationTotalFightsAreCapped() {
         JobService jobs = new JobService(catalogs, executor, new InMemoryReportStore(), Clock.systemUTC(), TIGHT);
-        // 8 x (6 + 1) x 2 x 5 scenarios = 560 fights is fine; the same shape at the level-3 default effort is not.
+        // 8 x (6 + 1) x 2 x 10 scenarios = 1,120 fights is fine; the same shape at the level-3 default effort is not.
         assertThatCode(() -> jobs.cancel(jobs.startOptimization(cmd(8, 6, 2)).id())).doesNotThrowAnyException();
         assertThatThrownBy(() -> jobs.startOptimization(new OptimizeCommand(3, null, null, "thorough", null, false, false, 1L)))
                 .isInstanceOfSatisfying(UnprocessableException.class, e -> assertThat(e.code()).isEqualTo("limit-exceeded"));
-        SimLimits fightsOnly = new SimLimits(5, 4, 3, 128, 100, 64, 559);
+        SimLimits fightsOnly = new SimLimits(5, 4, 3, 128, 100, 64, 1_119);
         JobService small = new JobService(catalogs, executor, new InMemoryReportStore(), Clock.systemUTC(), fightsOnly);
         assertThatThrownBy(() -> small.startOptimization(cmd(8, 6, 2)))
                 .isInstanceOfSatisfying(UnprocessableException.class, e -> {
                     assertThat(e.code()).isEqualTo("limit-exceeded");
-                    assertThat(e.getMessage()).contains("560 fights");
+                    assertThat(e.getMessage()).contains("1120 fights");
                 });
     }
 

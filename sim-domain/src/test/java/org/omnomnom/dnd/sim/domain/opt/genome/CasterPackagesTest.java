@@ -46,6 +46,7 @@ class CasterPackagesTest {
     static final Map<Integer, Map<Role, Fillers.Filler>> FILLERS = new LinkedHashMap<>();
     static final Map<String, Set<String>> SPELL_LISTS = new HashMap<>();
     static MonsterCatalog MONSTERS;
+    static Map<Double, Integer> XP_BY_CR;
     /** The warlock's and the bard's packages at levels that are not checkpoints, keyed "class level". */
     static final Map<String, CasterPackage> BETWEEN_CHECKPOINTS = new HashMap<>();
     static String FIEND_SPELLS_TEXT;
@@ -57,6 +58,7 @@ class CasterPackagesTest {
         try (SqliteContentSource source = SqliteContentSource.open()) {
             MonsterCatalog monsters = MonsterCatalog.load(source);
             MONSTERS = monsters;
+            XP_BY_CR = source.xpByChallengeRating();
             for (int level : LEVELS) {
                 CATALOGS.put(level, MartialCatalog.load(source, monsters, level));
                 FILLERS.put(level, Fillers.load(source, level));
@@ -382,7 +384,7 @@ class CasterPackagesTest {
             CasterPackage pkg = catalog.casterPackageFor(BuildClass.WARLOCK);
             List<MonsterTemplate> library = new ArrayList<>();
             catalog.scenarios().forEach(scenario -> library.addAll(scenario.plan()));
-            PartyScenarios.load(MONSTERS, 4, level).forEach(scenario -> library.addAll(scenario.plan()));
+            PartyScenarios.load(MONSTERS, XP_BY_CR, 4, level).forEach(scenario -> library.addAll(scenario.plan()));
             for (MonsterTemplate monster : library) {
                 Combatant spawned = MonsterCompiler.spawn(monster, new MonsterCompiler.Placement("m", Side.ENEMY, new Cell(0, 0)));
                 assertThat(pkg.spells()).as("level %d against %s", level, monster.slug()).anyMatch(spell -> canAffect(spell, spawned));
@@ -394,14 +396,25 @@ class CasterPackagesTest {
         Combatant goblin = MonsterCompiler.spawn(MONSTERS.find("goblin-warrior"), new MonsterCompiler.Placement("m", Side.ENEMY, new Cell(0, 0)));
         assertThat(canAffect(SpellCatalog.HOLD_PERSON, goblin)).isFalse();
         assertThat(canAffect(SpellCatalog.MIND_SPIKE, goblin)).isTrue();
+        // The libraries built by rule hold a monster neither Mind Spike nor a charm touches: the Fiend's fire is the answer.
+        Combatant golem = MonsterCompiler.spawn(MONSTERS.find("stone-golem"), new MonsterCompiler.Placement("m", Side.ENEMY, new Cell(0, 0)));
+        assertThat(canAffect(SpellCatalog.MIND_SPIKE, golem)).isFalse();
+        assertThat(canAffect(SpellCatalog.byId("hypnotic-pattern"), golem)).isFalse();
+        assertThat(canAffect(SpellCatalog.byId("fireball"), golem)).isTrue();
     }
 
-    /** Mind Spike is the package's one damage spell; its damage is Psychic (see {@link #mindSpikeIsWhatTheSeedSays}). */
+    /**
+     * Whether a spell does anything to a monster: a control spell it is susceptible to, or damage of a type it is not
+     * immune to. Mind Spike deals Psychic damage (see {@link #mindSpikeIsWhatTheSeedSays}); the Fiend patron's spells
+     * deal Fire, which is what the warlock has left against a stone golem, immune to Psychic damage and to charms.
+     */
     private static boolean canAffect(Spell spell, Combatant monster) {
-        if (spell.kind() instanceof SpellKind.Control control) {
-            return Conditions.isSusceptibleTo(monster, control);
-        }
-        return spell == SpellCatalog.MIND_SPIKE && monster.damageResponseFor(DamageType.PSYCHIC) != DamageResponse.IMMUNE;
+        return switch (spell.kind()) {
+            case SpellKind.Control control -> Conditions.isSusceptibleTo(monster, control);
+            case SpellKind.AttackDamage attack -> monster.damageResponseFor(attack.damageType()) != DamageResponse.IMMUNE;
+            case SpellKind.SaveDamage save -> monster.damageResponseFor(save.damageType()) != DamageResponse.IMMUNE;
+            default -> false;
+        };
     }
 
     /** Starry Wisp: a ranged spell attack for 1d8 Radiant at 60 feet, a die more at levels 5, 11 and 17. */

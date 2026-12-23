@@ -33,6 +33,7 @@ import org.omnomnom.dnd.sim.domain.rng.Seeds;
 import org.omnomnom.dnd.sim.domain.scenario.MapLayout;
 import org.omnomnom.dnd.sim.domain.scenario.Maps;
 import org.omnomnom.dnd.sim.domain.scenario.PartyScenarios;
+import org.omnomnom.dnd.sim.domain.scenario.RetiredScenarios;
 
 /**
  * Simulates an encounter once or many times and reports aggregate statistics, optionally with one run's event log.
@@ -48,6 +49,9 @@ public final class EncounterService {
 
     /** The request field validation errors name when the enemies are at fault. */
     private static final String ENEMIES_FIELD = "enemies";
+
+    /** The request field validation errors name when the scenario id is at fault. */
+    private static final String SCENARIO_FIELD = "scenarioId";
 
     private final ContentCatalogs catalogs;
     private final SimulationExecutor executor;
@@ -251,18 +255,30 @@ public final class EncounterService {
         }
     }
 
-    /** A scenario from the party library, else from the hero's solo library, else unknown. */
+    /**
+     * A scenario from the party library as it is sized for this party, else from the hero's solo library, else
+     * unknown: retired, if it is an id of the hand-written libraries that came before the rule.
+     */
     private Arena libraryArena(EncounterCommand cmd, int partySize, ContentCatalogs.LevelContent level) {
         String wanted = cmd.scenarioId();
-        Optional<Arena> party = PartyScenarios.load(catalogs.monsters(), partySize, cmd.level()).stream()
+        Optional<Arena> party = PartyScenarios.load(catalogs.monsters(), catalogs.xpByChallengeRating(), partySize, cmd.level()).stream()
                 .filter(s -> s.id().equals(wanted))
                 .findFirst()
                 .map(s -> {
                     requireMap(cmd.mapId(), Maps.PARTY_FIELD.id());
                     return new Arena(Maps.PARTY_FIELD.id(), s.grid(), s.partyCells(), s.plan(), s.enemyCells());
                 });
-        return party.or(() -> soloLibraryArena(cmd, level)).orElseThrow(() ->
-                new UnprocessableException("unknown-scenario", "unknown scenario at level " + cmd.level() + ": " + wanted, "scenarioId"));
+        return party.or(() -> soloLibraryArena(cmd, level)).orElseThrow(() -> noSuchScenario(wanted, cmd.level(), partySize));
+    }
+
+    private static UnprocessableException noSuchScenario(String wanted, int level, int partySize) {
+        if (RetiredScenarios.isRetired(wanted)) {
+            return new UnprocessableException("retired-scenario", "scenario " + wanted + " was retired: the libraries are now built by"
+                    + " rule for each level and party size. GET /api/v1/content/scenarios lists the present ids; the monsters of"
+                    + " an old scenario can still be sent as enemies", SCENARIO_FIELD);
+        }
+        return new UnprocessableException("unknown-scenario",
+                "unknown scenario at level " + level + " for a party of " + partySize + ": " + wanted, SCENARIO_FIELD);
     }
 
     private static Optional<Arena> soloLibraryArena(EncounterCommand cmd, ContentCatalogs.LevelContent level) {

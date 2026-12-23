@@ -5,7 +5,6 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import java.util.function.Function;
-import org.omnomnom.dnd.sim.application.content.ContentService;
 import org.omnomnom.dnd.sim.application.encounter.EncounterResult;
 import org.omnomnom.dnd.sim.application.evaluation.EvaluationService;
 import org.omnomnom.dnd.sim.application.job.JobView;
@@ -67,8 +66,6 @@ public final class SimJacksonModule extends SimpleModule {
         // A report stored before versions existed has no engine, and is served without one rather than with null.
         setMixInAnnotation(Reports.Report.class, OmitNulls.class);
         setMixInAnnotation(ReportStore.Summary.class, OmitNulls.class);
-        setMixInAnnotation(ContentService.EnemyView.class, OmitNulls.class);
-        setMixInAnnotation(ContentService.ScenarioView.class, OmitNulls.class);
     }
 
     private <E extends Enum<E> & Coded> void addCoded(Class<E> type, Function<String, E> parse) {

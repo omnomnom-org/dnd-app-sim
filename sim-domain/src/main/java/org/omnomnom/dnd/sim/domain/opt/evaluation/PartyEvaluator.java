@@ -38,10 +38,11 @@ public final class PartyEvaluator {
             scenariosByPartySize = Map.copyOf(scenariosByPartySize);
         }
 
-        public static Harness load(Map<Role, Fillers.Filler> fillers, MonsterCatalog monsters, int level) {
+        /** @param xpByCr XP by challenge rating value, from the content source: the encounters are sized by it */
+        public static Harness load(Map<Role, Fillers.Filler> fillers, MonsterCatalog monsters, Map<Double, Integer> xpByCr, int level) {
             Map<Integer, List<PartyScenario>> bySize = new java.util.HashMap<>();
             for (PartyTemplate t : PartyTemplate.ALL) {
-                bySize.computeIfAbsent(t.roles().size(), size -> PartyScenarios.load(monsters, size, level));
+                bySize.computeIfAbsent(t.roles().size(), size -> PartyScenarios.load(monsters, xpByCr, size, level));
             }
             return new Harness(fillers, bySize);
         }

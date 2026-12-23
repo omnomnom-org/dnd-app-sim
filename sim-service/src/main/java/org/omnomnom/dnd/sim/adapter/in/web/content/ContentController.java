@@ -39,8 +39,10 @@ class ContentController {
     }
 
     @GetMapping("/scenarios")
-    List<ContentService.ScenarioView> scenarios(@RequestParam @ValidLevel int level) {
-        return content.scenarios(level);
+    List<ContentService.ScenarioView> scenarios(
+            @RequestParam @ValidLevel int level,
+            @RequestParam(defaultValue = "4") @Min(ContentService.MIN_PARTY_SIZE) @Max(ContentService.MAX_PARTY_SIZE) int partySize) {
+        return content.scenarios(level, partySize);
     }
 
     @GetMapping("/monsters")

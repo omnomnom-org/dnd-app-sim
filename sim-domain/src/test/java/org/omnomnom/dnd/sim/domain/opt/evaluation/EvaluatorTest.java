@@ -16,6 +16,7 @@ import org.omnomnom.dnd.sim.domain.content.build.Role;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterCatalog;
 import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
+import org.omnomnom.dnd.sim.domain.scenario.Difficulty;
 import org.omnomnom.dnd.sim.domain.scenario.MapLayout;
 import org.omnomnom.dnd.sim.domain.scenario.Maps;
 import org.omnomnom.dnd.sim.domain.scenario.PartyScenario;
@@ -23,6 +24,7 @@ import org.omnomnom.dnd.sim.domain.scenario.PartyScenarios;
 import org.omnomnom.dnd.sim.domain.scenario.PartyTemplate;
 import org.omnomnom.dnd.sim.domain.scenario.Scenario;
 import org.omnomnom.dnd.sim.domain.scenario.ScenarioLibrary;
+import org.omnomnom.dnd.sim.domain.scenario.Shape;
 
 /** Edge cases and invariants of the evaluators that the comparison with the golden file does not reach. */
 class EvaluatorTest {
@@ -54,15 +56,15 @@ class EvaluatorTest {
         EvalResult solo = SoloEvaluator.evaluate(tank(), level3.subList(0, 2));
         assertThat(solo.runs()).isEqualTo(2 * 16);
 
-        PartyEvaluator.Harness harness = new PartyEvaluator.Harness(fillers, Map.of(1, PartyScenarios.load(monsters, 1, 5)));
+        PartyEvaluator.Harness harness = new PartyEvaluator.Harness(fillers, Map.of(1, PartyScenarios.load(monsters, source.xpByChallengeRating(), 1, 5)));
         PartyTemplate single = new PartyTemplate("solo", List.of(Role.TANK), Role.TANK, 1);
         PartyEvalResult party = PartyEvaluator.evaluate(tank(), harness, Role.TANK, List.of(single), 12);
-        assertThat(party.runs()).isEqualTo(2 * 12);
+        assertThat(party.runs()).isEqualTo(4 * 12); // a party of one has four of the six party scenarios at level 5
         assertThat(PartyEvaluator.evaluate(tank(), new PartyEvaluator.Harness(fillers, Map.of()))).extracting(PartyEvalResult::runs)
                 .isEqualTo(0);
         // The default evaluation spans all three reference parties, 2 scenarios each, 12 runs each.
-        PartyEvaluator.Harness full = PartyEvaluator.Harness.load(fillers, monsters, 5);
-        assertThat(PartyEvaluator.evaluate(tank(), full).runs()).isEqualTo(3 * 2 * 12);
+        PartyEvaluator.Harness full = PartyEvaluator.Harness.load(fillers, monsters, source.xpByChallengeRating(), 5);
+        assertThat(PartyEvaluator.evaluate(tank(), full).runs()).isEqualTo(3 * 6 * 12);
     }
 
     @Test
@@ -76,9 +78,10 @@ class EvaluatorTest {
 
     @Test
     void oneRunReportsItsOwnOutcome() {
-        // A level-5 Champion tank beats a pair of goblins in the first CRN run.
-        Scenario goblins = level3.get(0);
-        EvalResult r = SoloEvaluator.evaluate(tank(), List.of(goblins), 1);
+        // A level-5 Champion tank beats the first scenario of the level 3 library, one grimlock, in the first CRN run.
+        Scenario grimlock = level3.get(0);
+        assertThat(grimlock.id()).isEqualTo("solo-l3-single-easy");
+        EvalResult r = SoloEvaluator.evaluate(tank(), List.of(grimlock), 1);
         assertThat(r.runs()).isEqualTo(1);
         assertThat(r.winRate()).isEqualTo(1.0);
         assertThat(r.avgHpFracOnWin()).isPositive();
@@ -87,10 +90,10 @@ class EvaluatorTest {
 
     @Test
     void aSoloPartyOfOneHasNoAlliesSoTheyAreAllAlive() {
-        PartyEvaluator.Harness harness = new PartyEvaluator.Harness(fillers, Map.of(1, PartyScenarios.load(monsters, 1, 5)));
+        PartyEvaluator.Harness harness = new PartyEvaluator.Harness(fillers, Map.of(1, PartyScenarios.load(monsters, source.xpByChallengeRating(), 1, 5)));
         PartyTemplate single = new PartyTemplate("solo", List.of(Role.TANK), Role.TANK, 1);
         PartyEvalResult r = PartyEvaluator.evaluate(tank(), harness, Role.TANK, List.of(single), 1);
-        assertThat(r.runs()).isEqualTo(2);
+        assertThat(r.runs()).isEqualTo(4);
         assertThat(r.avgAlliesAliveFrac()).isEqualTo(1.0);
         assertThat(r.winRate()).isBetween(0.0, 1.0);
     }
@@ -100,26 +103,26 @@ class EvaluatorTest {
         // Level-5 characters against the level-17 encounters: the lone ally does not always survive.
         Map<Role, Fillers.Filler> high = fillers;
         PartyTemplate duo = new PartyTemplate("duo", List.of(Role.TANK, Role.HEALER), Role.TANK, 1);
-        PartyEvaluator.Harness harness = new PartyEvaluator.Harness(high, Map.of(2, PartyScenarios.load(monsters, 2, 17)));
+        PartyEvaluator.Harness harness = new PartyEvaluator.Harness(high, Map.of(2, PartyScenarios.load(monsters, source.xpByChallengeRating(), 2, 17)));
         Function<String, Combatant> hero = id -> high.get(Role.TANK).make(id, Side.PARTY, Cell.of(0, 0));
         PartyEvalResult r = PartyEvaluator.evaluate(hero, harness, Role.TANK, List.of(duo), 6);
-        assertThat(r.runs()).isEqualTo(12);
-        // With one ally, the fraction alive is 0 or 1 per run; the adult dragon and giants kill some.
+        assertThat(r.runs()).isEqualTo(6 * 6);
+        // With one ally, the fraction alive is 0 or 1 per run; the level 17 encounters kill some.
         assertThat(r.avgAlliesAliveFrac()).isLessThan(1.0).isGreaterThanOrEqualTo(0.0);
     }
 
     @Test
     void aFullPartyReportsTheFractionOfAlliesAlive() {
-        PartyEvaluator.Harness harness = PartyEvaluator.Harness.load(fillers, monsters, 5);
+        PartyEvaluator.Harness harness = PartyEvaluator.Harness.load(fillers, monsters, source.xpByChallengeRating(), 5);
         PartyEvalResult r = PartyEvaluator.evaluate(tank(), harness, Role.TANK, List.of(PartyTemplate.R4), 1);
-        assertThat(r.runs()).isEqualTo(2);
+        assertThat(r.runs()).isEqualTo(6);
         assertThat(r.avgAlliesAliveFrac()).isBetween(0.0, 1.0);
     }
 
     /** A party scenario on the party field against so many of one monster, for a party of {@code partySize}. */
     private static PartyEvaluator.Harness against(String slug, int count, int partySize) {
         MapLayout map = Maps.PARTY_FIELD;
-        PartyScenario scenario = new PartyScenario("test-" + slug, partySize, map.grid(), map.partyStarts(),
+        PartyScenario scenario = new PartyScenario("test-" + slug, 5, Difficulty.HIGH, Shape.PACK, partySize, 0, 0, map.grid(), map.partyStarts(),
                 Collections.nCopies(count, monsters.require(slug)), map.enemyStarts().subList(0, count));
         return new PartyEvaluator.Harness(fillers, Map.of(partySize, List.of(scenario)));
     }

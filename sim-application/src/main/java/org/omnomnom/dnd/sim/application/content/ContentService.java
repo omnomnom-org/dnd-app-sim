@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Stream;
+import org.omnomnom.dnd.sim.application.error.UnprocessableException;
 import org.omnomnom.dnd.sim.domain.content.equipment.ArmorInfo;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponInfo;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterFidelity;
@@ -21,7 +22,6 @@ import org.omnomnom.dnd.sim.domain.scenario.MapLayout;
 import org.omnomnom.dnd.sim.domain.scenario.Maps;
 import org.omnomnom.dnd.sim.domain.scenario.PartyScenarios;
 import org.omnomnom.dnd.sim.domain.scenario.PartyTemplate;
-import org.omnomnom.dnd.sim.domain.scenario.Scenario;
 
 /** Read-only reference data: the CLI {@code browse} mode, plus monsters, weapons, armors, maps and party templates. */
 public final class ContentService {
@@ -30,9 +30,16 @@ public final class ContentService {
 
     public record RoleView(String name, Map<String, Double> weights, boolean partyOnly) {}
 
-    public record EnemyView(String monsterSlug, Integer count, Integer perMember) {}
+    public record EnemyView(String monsterSlug, int count) {}
 
-    public record ScenarioView(String id, int level, String kind, String difficulty, String shape, String mapId, Integer xp, List<EnemyView> enemies) {}
+    /**
+     * @param budget the XP the encounter could spend: the budget of one character of the level at the difficulty,
+     *     times {@code partySize}
+     * @param xp the XP of its enemies
+     * @param partySize the number of characters it is sized for: 1 for a solo scenario
+     */
+    public record ScenarioView(String id, int level, String kind, String difficulty, String shape, String mapId, int xp, int budget,
+            int partySize, List<EnemyView> enemies) {}
 
     /**
      * @param creatureType the creature type in lower case ("humanoid", "fiend")
@@ -87,28 +94,37 @@ public final class ContentService {
         return out;
     }
 
-    public List<ScenarioView> scenarios(int level) {
-        Stream<ScenarioView> solo = catalogs.level(level).martial().scenarios().stream().map(s -> soloView(s, level));
-        Stream<ScenarioView> party = PartyScenarios.describe(level).stream().map(d -> partyView(d, level));
+    /** The party sizes the encounter endpoint takes, and so the sizes a party scenario can be listed for. */
+    public static final int MIN_PARTY_SIZE = 1;
+    public static final int MAX_PARTY_SIZE = 6;
+
+    /** The size the party scenarios are listed for when the caller names none: the four of the R4 reference party. */
+    public static final int DEFAULT_PARTY_SIZE = 4;
+
+    /**
+     * The solo scenarios of a level, then its party scenarios as they are sized for a party of {@code partySize}: a
+     * party scenario's enemies follow from the party's budget, so they are listed for one size at a time.
+     */
+    public List<ScenarioView> scenarios(int level, int partySize) {
+        ContentCatalogs.LevelContent content = catalogs.level(level);
+        if (partySize < MIN_PARTY_SIZE || partySize > MAX_PARTY_SIZE) {
+            throw new UnprocessableException("invalid-party-size",
+                    "partySize must be from " + MIN_PARTY_SIZE + " to " + MAX_PARTY_SIZE, "partySize");
+        }
+        Stream<ScenarioView> solo = content.martial().scenarios().stream()
+                .map(s -> new ScenarioView(s.id(), level, "solo", s.difficulty().code(), s.shape().code(), s.mapId(), s.xp(), s.budget(), 1,
+                        enemies(s.plan())));
+        Stream<ScenarioView> party = PartyScenarios.load(catalogs.monsters(), catalogs.xpByChallengeRating(), partySize, level).stream()
+                .map(s -> new ScenarioView(s.id(), level, "party", s.difficulty().code(), s.shape().code(), Maps.PARTY_FIELD_ID, s.xp(),
+                        s.budget(), partySize, enemies(s.plan())));
         return Stream.concat(solo, party).toList();
     }
 
-    private static ScenarioView soloView(Scenario s, int level) {
+    /** The monsters of a plan as counts by slug, in placement order. */
+    private static List<EnemyView> enemies(List<MonsterTemplate> plan) {
         Map<String, Integer> counts = new LinkedHashMap<>();
-        s.plan().forEach(t -> counts.merge(t.slug(), 1, Integer::sum));
-        List<EnemyView> enemies = counts.entrySet().stream().map(e -> new EnemyView(e.getKey(), e.getValue(), null)).toList();
-        return new ScenarioView(s.id(), level, "solo", s.difficulty().code(), s.shape().code(), s.mapId(), s.xp(), enemies);
-    }
-
-    private static ScenarioView partyView(PartyScenarios.Description d, int level) {
-        List<EnemyView> enemies = d.enemies().stream()
-                .map(g -> new EnemyView(g.monsterSlug(), positiveOrNull(g.count()), positiveOrNull(g.perMember())))
-                .toList();
-        return new ScenarioView(d.id(), level, "party", null, null, Maps.PARTY_FIELD_ID, null, enemies);
-    }
-
-    private static Integer positiveOrNull(int n) {
-        return n > 0 ? n : null;
+        plan.forEach(t -> counts.merge(t.slug(), 1, Integer::sum));
+        return counts.entrySet().stream().map(e -> new EnemyView(e.getKey(), e.getValue())).toList();
     }
 
     /**

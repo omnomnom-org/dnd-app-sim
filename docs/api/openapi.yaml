@@ -81,7 +81,7 @@ paths:
                     - { type: filler, role: burst }
                     - { type: filler, role: sustained-dps }
                     - { type: filler, role: buffer }
-                  scenarioId: horde
+                  scenarioId: party-l5-swarm-moderate
                   runs: 200
                   seed: 11
       responses:
@@ -126,8 +126,9 @@ paths:
       operationId: simulateCampaign
       summary: Adventuring-day viability for one build (CLI `campaign`, single build).
       description: |
-        Runs the level's solo scenario set in order on one persisted hero with short
-        rests only. To annotate a whole saved report instead, use
+        Runs the level's day on one persisted hero with short rests only: one fight of each
+        solo shape (one monster, pack, swarm, mixed), each at the lowest difficulty at which
+        the level's solo library has that shape. To annotate a whole saved report instead, use
         `POST /api/v1/reports/{reportId}/campaign`.
       requestBody:
         required: true
@@ -380,8 +381,18 @@ paths:
       tags: [Content]
       operationId: listScenarios
       summary: Library scenarios (solo and party) available at the level.
+      description: |
+        No scenario is written by hand. Each is sized by rule from the 2024 XP budget per
+        character for the level and its difficulty, times the party size, with monsters from a
+        fixed roster; see `docs/scenarios.md`. A party scenario's enemies therefore depend on
+        the party size: they are listed for `partySize`, and `POST /simulate/encounter` sizes
+        the scenario for the party it is sent.
       parameters:
         - $ref: '#/components/parameters/LevelQuery'
+        - name: partySize
+          in: query
+          description: 'The party size the party scenarios are listed for.'
+          schema: { type: integer, minimum: 1, maximum: 6, default: 4 }
       responses:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '200':
@@ -561,7 +572,7 @@ components:
     Level:
       type: integer
       enum: [3, 5, 11, 17]
-      description: Checkpoint levels the content and scenarios are authored for.
+      description: 'Checkpoint levels the service builds heroes and scenario libraries for.'
     Seed:
       type: integer
       minimum: 0
@@ -718,7 +729,7 @@ components:
           items: { $ref: '#/components/schemas/EnemyGroup' }
         scenarioId:
           type: string
-          description: A library scenario id. Party scenarios scale their enemy count with party size.
+          description: 'A library scenario id from `/api/v1/content/scenarios`, of the form `<solo|party>-l<level>-<shape>-<difficulty>`. A party scenario is sized for the number of party members sent. An id of the hand-written libraries that came before (`horde`, `l3-pair-goblins`, ...) is answered with `422` and the code `retired-scenario`.'
         map:
           $ref: '#/components/schemas/MapId'
         runs: { type: integer, minimum: 1, maximum: 2000, default: 1 }
@@ -1078,7 +1089,7 @@ components:
         genome: { $ref: '#/components/schemas/Genome' }
         dayWinRate: { $ref: '#/components/schemas/Interval' }
         avgEncountersCleared: { type: number }
-        encountersPerDay: { type: integer }
+        encountersPerDay: { type: integer, description: 'The fights of a day: one of each solo shape of the level, four at every checkpoint level.' }
         days: { type: integer }
         engine: { $ref: '#/components/schemas/Engine' }
 
@@ -1270,22 +1281,28 @@ components:
       type: object
       required: [id, level, kind, mapId, enemies]
       properties:
-        id: { type: string }
+        id: { type: string, description: 'Its kind, level, shape and difficulty, for example `solo-l5-single-low` or `party-l11-mixed-high`.' }
         level: { $ref: '#/components/schemas/Level' }
         kind: { type: string, enum: [solo, party] }
-        difficulty: { type: string, enum: [low, moderate, high], description: Solo scenarios only. }
-        shape: { type: string, description: 'Solo scenarios only: single, pack, swarm, mixed.' }
+        difficulty:
+          type: string
+          enum: [easy, low, moderate, high]
+          description: 'The difficulty whose budget sized the encounter. `low`, `moderate` and `high` are the three of the 2024 rules. `easy` is the simulator''s own step, half the Low budget, and exists for solo scenarios only.'
+        shape: { type: string, description: 'single (one monster, solo only), pack (a few equals), swarm (many equals) or mixed (a leader that takes at most half the budget, with lesser followers).' }
         mapId: { $ref: '#/components/schemas/MapId' }
-        xp: { type: integer, description: Solo scenarios only. }
+        xp: { type: integer, description: 'The XP of the enemies, by challenge rating. Never above `budget`.' }
+        budget: { type: integer, description: 'The XP the encounter could spend: the budget of one character of the level at the difficulty, times `partySize`.' }
+        partySize: { type: integer, description: 'The number of characters the encounter is sized for: 1 for a solo scenario, the `partySize` asked for a party scenario.' }
         enemies:
           type: array
+          description: 'In placement order; the leader of a mixed encounter first.'
           items:
             type: object
             required: [monsterSlug]
             properties:
               monsterSlug: { type: string }
-              count: { type: integer, description: Fixed count. }
-              perMember: { type: integer, description: Count per party member (party scenarios). }
+              count: { type: integer, description: 'How many, for the party size listed.' }
+              perMember: { type: integer, deprecated: true, description: 'No longer returned. Encounters are sized by the party''s budget, not by a count per member.' }
     MonsterInfo:
       type: object
       required: [slug, name, cr, ac, hp, hasAttack, legendaryActions, creatureType, attacksPerTurn, fidelity]
@@ -1388,7 +1405,7 @@ components:
         instance: { type: string }
         code:
           type: string
-          description: 'Stable machine-readable code, for example `unknown-monster`, `over-capacity`, `unsupported-context`, `report-outdated`.'
+          description: 'Stable machine-readable code, for example `unknown-monster`, `over-capacity`, `unsupported-context`, `report-outdated`, `retired-scenario`.'
         errors:
           type: array
           items:
