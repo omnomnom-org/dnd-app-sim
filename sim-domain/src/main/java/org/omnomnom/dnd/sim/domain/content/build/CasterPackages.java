@@ -80,7 +80,7 @@ final class CasterPackages {
 
     /**
      * The spells a subclass's table of always-prepared spells names, each with the class level it is prepared from. The
-     * seed holds the table as text after a header that ends "Level | Spells", one row a level: "3 | Burning Hands,
+     * seed holds the table as text: a header that ends "Level | Spells", then one line a level, "3 | Burning Hands,
      * Command, Scorching Ray, Suggestion". Text in any other form is refused rather than guessed at.
      */
     static Map<String, Integer> alwaysPrepared(String featureText) {
@@ -88,30 +88,18 @@ final class CasterPackages {
         if (header < 0) {
             throw new IllegalStateException("no table of always-prepared spells in: " + featureText);
         }
-        // Split at the bars, a cell holds the spells of one row and, but for the last, the level of the row after it.
-        String[] cells = featureText.substring(header + SPELL_TABLE_HEADER.length()).split("\\|");
         Map<String, Integer> out = new LinkedHashMap<>();
-        int level = levelIn(cells[0]);
-        for (int i = 1; i < cells.length; i++) {
-            String cell = cells[i].strip();
-            boolean last = i == cells.length - 1;
-            int split = last ? cell.length() : Math.max(cell.lastIndexOf(' '), cell.lastIndexOf('\n')) + 1;
-            for (String name : cell.substring(0, split).split(",")) {
-                out.put(name.strip(), level);
+        for (String row : featureText.substring(header + SPELL_TABLE_HEADER.length()).strip().split("\n")) {
+            int bar = row.indexOf('|');
+            String level = bar < 0 ? "" : row.substring(0, bar).strip();
+            if (level.isEmpty() || !level.chars().allMatch(Character::isDigit)) {
+                throw new IllegalStateException("not a row of a table of always-prepared spells: '" + row + "'");
             }
-            if (!last) {
-                level = levelIn(cell.substring(split));
+            for (String name : row.substring(bar + 1).split(",")) {
+                out.put(name.strip(), Integer.parseInt(level));
             }
         }
         return out;
-    }
-
-    private static int levelIn(String text) {
-        String digits = text.strip();
-        if (digits.isEmpty() || !digits.chars().allMatch(Character::isDigit)) {
-            throw new IllegalStateException("not a level in a table of always-prepared spells: '" + text + "'");
-        }
-        return Integer.parseInt(digits);
     }
 
     /** The paladin is a gish: slots plus a buff and a heal. Divine Smite is a feature, not a spell here. */
