@@ -33,7 +33,7 @@ public final class LibraryGoldens {
     /** The document of {@value #FILE}. */
     public static ObjectNode document(ContentSource source) {
         MonsterCatalog catalog = MonsterCatalog.load(source);
-        Roster roster = Roster.load(catalog, source.xpByChallengeRating());
+        MonsterRoster roster = MonsterRoster.load(catalog, source.xpByChallengeRating());
         ObjectNode doc = TestJson.MAPPER.createObjectNode();
         ObjectNode budget = doc.putObject(BUDGET);
         for (int level = XpBudget.MIN_LEVEL; level <= XpBudget.MAX_LEVEL; level++) {
@@ -43,7 +43,7 @@ public final class LibraryGoldens {
             }
         }
         ArrayNode monsters = doc.putArray(ROSTER);
-        for (Roster.Entry e : roster.entries()) {
+        for (MonsterRoster.Entry e : roster.entries()) {
             ObjectNode m = monsters.addObject();
             m.put("slug", e.monster().slug());
             m.put("cr", e.monster().cr());

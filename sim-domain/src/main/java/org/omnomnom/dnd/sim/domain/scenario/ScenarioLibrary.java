@@ -13,7 +13,7 @@ import org.omnomnom.dnd.sim.domain.content.monster.MonsterTemplate;
  * optimizer honest (a build that only beats two goblins should not win overall).
  *
  * <p>No scenario is written by hand. {@link EncounterRule} sizes each from the XP budget of one character of the level
- * asked ({@link XpBudget}) and takes its monsters from the {@link Roster}; the library is built for that level and no
+ * asked ({@link XpBudget}) and takes its monsters from the {@link MonsterRoster}; the library is built for that level and no
  * other, so no level is ever sent to another level's encounters.
  */
 public final class ScenarioLibrary {
@@ -33,7 +33,7 @@ public final class ScenarioLibrary {
      * @param xpByCr XP by challenge rating value, from the content source
      */
     public static List<Scenario> load(MonsterCatalog monsters, Map<Double, Integer> xpByCr, int level) {
-        Roster roster = Roster.load(monsters, xpByCr);
+        MonsterRoster roster = MonsterRoster.load(monsters, xpByCr);
         List<Scenario> out = new ArrayList<>();
         for (EncounterRule.Plan plan : EncounterRule.soloLibrary(roster, level, DIFFICULTIES)) {
             MapLayout layout = Maps.byId(plan.mapId());

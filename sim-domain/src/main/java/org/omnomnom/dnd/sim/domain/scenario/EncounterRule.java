@@ -10,7 +10,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterTemplate;
-import org.omnomnom.dnd.sim.domain.scenario.Roster.Kind;
+import org.omnomnom.dnd.sim.domain.scenario.MonsterRoster.Kind;
 
 /**
  * The rule that sizes every encounter of the scenario libraries. Nothing is typed by hand and nothing is tuned by
@@ -51,7 +51,7 @@ public final class EncounterRule {
     private record Ask(int lowest, int highest, List<Kind> kinds, boolean legendaryAllowed) {}
 
     /** What the rule took from the roster for one group. */
-    record Pick(Roster.Entry entry, int count) {
+    record Pick(MonsterRoster.Entry entry, int count) {
 
         Group group() {
             return new Group(entry.monster(), count);
@@ -92,10 +92,10 @@ public final class EncounterRule {
      *
      * @param xpCeiling only monsters of less XP than this count; {@link Integer#MAX_VALUE} for no ceiling
      */
-    static Optional<Pick> choose(Roster roster, int budget, int lowest, int highest, List<Kind> kinds, int rotation, boolean legendaryAllowed,
+    static Optional<Pick> choose(MonsterRoster roster, int budget, int lowest, int highest, List<Kind> kinds, int rotation, boolean legendaryAllowed,
             int xpCeiling) {
-        Map<Integer, List<Roster.Entry>> allowedByXp = new TreeMap<>();
-        for (Roster.Entry e : roster.entries()) {
+        Map<Integer, List<MonsterRoster.Entry>> allowedByXp = new TreeMap<>();
+        for (MonsterRoster.Entry e : roster.entries()) {
             if ((legendaryAllowed || !e.legendary()) && e.xp() < xpCeiling) {
                 allowedByXp.computeIfAbsent(e.xp(), xp -> new ArrayList<>()).add(e);
             }
@@ -114,7 +114,7 @@ public final class EncounterRule {
             return Optional.empty();
         }
         int count = bestCount;
-        List<Roster.Entry> candidates = allowedByXp.get(bestXp);
+        List<MonsterRoster.Entry> candidates = allowedByXp.get(bestXp);
         return kinds.stream()
                 .map(kind -> candidates.stream().filter(e -> e.kind() == kind).toList())
                 .filter(ofKind -> !ofKind.isEmpty())
@@ -122,7 +122,7 @@ public final class EncounterRule {
                 .map(ofKind -> new Pick(ofKind.get(rotation % ofKind.size()), count));
     }
 
-    private static Optional<Pick> choose(Roster roster, int budget, Ask ask, int rotation, int xpCeiling) {
+    private static Optional<Pick> choose(MonsterRoster roster, int budget, Ask ask, int rotation, int xpCeiling) {
         return choose(roster, budget, ask.lowest(), ask.highest(), ask.kinds(), rotation, ask.legendaryAllowed(), xpCeiling);
     }
 
@@ -135,7 +135,7 @@ public final class EncounterRule {
     }
 
     /** What the rule takes for an encounter of a shape within a budget, a leader first; empty if the budget affords none. */
-    static List<Pick> picks(Roster roster, Shape shape, int budget, boolean solo, int partySize, int rotation) {
+    static List<Pick> picks(MonsterRoster roster, Shape shape, int budget, boolean solo, int partySize, int rotation) {
         if (shape == Shape.SINGLE) {
             return choose(roster, budget, new Ask(1, 1, MELEE_FIRST, true), rotation, Integer.MAX_VALUE).map(List::of).orElse(List.of());
         }
@@ -154,16 +154,16 @@ public final class EncounterRule {
     }
 
     /** A lone hero's library at a level: every shape at every one of the difficulties, less what the two checks leave out. */
-    public static List<Plan> soloLibrary(Roster roster, int level, List<Difficulty> difficulties) {
+    public static List<Plan> soloLibrary(MonsterRoster roster, int level, List<Difficulty> difficulties) {
         return library(roster, level, true, 1, difficulties);
     }
 
     /** A party's library at a level, sized for {@code partySize} members. */
-    public static List<Plan> partyLibrary(Roster roster, int level, int partySize, List<Difficulty> difficulties) {
+    public static List<Plan> partyLibrary(MonsterRoster roster, int level, int partySize, List<Difficulty> difficulties) {
         return library(roster, level, false, partySize, difficulties);
     }
 
-    private static List<Plan> library(Roster roster, int level, boolean solo, int partySize, List<Difficulty> difficulties) {
+    private static List<Plan> library(MonsterRoster roster, int level, boolean solo, int partySize, List<Difficulty> difficulties) {
         List<Difficulty> ascending = difficulties.stream().sorted(Comparator.naturalOrder()).toList();
         List<Plan> out = new ArrayList<>();
         Set<Map<String, Integer>> seen = new HashSet<>();
@@ -182,7 +182,7 @@ public final class EncounterRule {
      * @param seen the monsters of every encounter of the library so far, which this one is added to: an earlier
      *     encounter makes a twin even if it was itself left out
      */
-    private static Optional<Plan> scenario(Roster roster, int level, boolean solo, int partySize, Shape shape, Difficulty difficulty,
+    private static Optional<Plan> scenario(MonsterRoster roster, int level, boolean solo, int partySize, Shape shape, Difficulty difficulty,
             Set<Map<String, Integer>> seen) {
         int budget = XpBudget.of(level, difficulty, partySize);
         List<Pick> picks = picks(roster, shape, budget, solo, partySize, difficulty.rotation());

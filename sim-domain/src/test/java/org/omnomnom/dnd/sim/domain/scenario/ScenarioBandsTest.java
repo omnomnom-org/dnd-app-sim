@@ -79,8 +79,8 @@ class ScenarioBandsTest {
         assertThat(party.deadCells()).as("cells of template and scenario every hero wins or every hero loses, " + at).isLessThanOrEqualTo(6);
     }
 
-    private static Set<Roster.Kind> kinds(List<List<MonsterTemplate>> plans) {
-        return plans.stream().flatMap(List::stream).map(Roster::kindOf).collect(Collectors.toSet());
+    private static Set<MonsterRoster.Kind> kinds(List<List<MonsterTemplate>> plans) {
+        return plans.stream().flatMap(List::stream).map(MonsterRoster::kindOf).collect(Collectors.toSet());
     }
 
     /**
@@ -99,22 +99,22 @@ class ScenarioBandsTest {
         List<Scenario> solo = ScenarioLibrary.load(monsters, xpByCr, level);
         assertThat(solo).extracting(Scenario::shape).containsOnly(Shape.SINGLE, Shape.PACK, Shape.SWARM, Shape.MIXED)
                 .contains(Shape.SINGLE, Shape.PACK, Shape.SWARM, Shape.MIXED);
-        Set<Roster.Kind> soloKinds = kinds(solo.stream().map(Scenario::plan).toList());
-        assertThat(soloKinds).as("solo, level %d", level).contains(Roster.Kind.MELEE, Roster.Kind.RANGED);
+        Set<MonsterRoster.Kind> soloKinds = kinds(solo.stream().map(Scenario::plan).toList());
+        assertThat(soloKinds).as("solo, level %d", level).contains(MonsterRoster.Kind.MELEE, MonsterRoster.Kind.RANGED);
         if (level >= 11) {
-            assertThat(soloKinds).as("solo, level %d", level).contains(Roster.Kind.AREA);
+            assertThat(soloKinds).as("solo, level %d", level).contains(MonsterRoster.Kind.AREA);
         }
         for (PartyTemplate template : PartyTemplate.ALL) {
             List<PartyScenario> party = PartyScenarios.load(monsters, xpByCr, template.roles().size(), level);
             assertThat(party).extracting(PartyScenario::shape).as("%s, level %d", template.id(), level)
                     .containsOnly(Shape.PACK, Shape.SWARM, Shape.MIXED).contains(Shape.PACK, Shape.SWARM, Shape.MIXED);
-            Set<Roster.Kind> partyKinds = kinds(party.stream().map(PartyScenario::plan).toList());
-            assertThat(partyKinds).as("%s, level %d", template.id(), level).contains(Roster.Kind.MELEE, Roster.Kind.RANGED);
+            Set<MonsterRoster.Kind> partyKinds = kinds(party.stream().map(PartyScenario::plan).toList());
+            assertThat(partyKinds).as("%s, level %d", template.id(), level).contains(MonsterRoster.Kind.MELEE, MonsterRoster.Kind.RANGED);
             if (level == LEVEL_WITHOUT_AN_AREA && template.roles().size() == PARTY_SIZE_WITHOUT_AN_AREA) {
                 assertThat(partyKinds).as("%s, level %d: the gap closed, say so in docs/scenarios.md", template.id(), level)
-                        .isNotEmpty().doesNotContain(Roster.Kind.AREA);
+                        .isNotEmpty().doesNotContain(MonsterRoster.Kind.AREA);
             } else {
-                assertThat(partyKinds).as("%s, level %d", template.id(), level).contains(Roster.Kind.AREA);
+                assertThat(partyKinds).as("%s, level %d", template.id(), level).contains(MonsterRoster.Kind.AREA);
             }
         }
     }

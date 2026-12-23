@@ -17,7 +17,7 @@ import org.omnomnom.dnd.sim.domain.grid.Cell;
  *
  * <p>No encounter is written by hand. {@link EncounterRule} sizes each from the XP budget of the party, that is the
  * budget of one character of the level asked times the party size ({@link XpBudget}), and takes its monsters from the
- * {@link Roster}: a pack, a swarm and a leader with followers, each at several difficulties. The same id is the same
+ * {@link MonsterRoster}: a pack, a swarm and a leader with followers, each at several difficulties. The same id is the same
  * kind of fight for every party size, sized for that party; where a budget crosses a challenge rating, parties of
  * different sizes meet different monsters under one id.
  */
@@ -41,7 +41,7 @@ public final class PartyScenarios {
      * @param xpByCr XP by challenge rating value, from the content source
      */
     public static List<PartyScenario> load(MonsterCatalog monsters, Map<Double, Integer> xpByCr, int partySize, int level) {
-        Roster roster = Roster.load(monsters, xpByCr);
+        MonsterRoster roster = MonsterRoster.load(monsters, xpByCr);
         List<PartyScenario> out = new ArrayList<>();
         for (EncounterRule.Plan plan : EncounterRule.partyLibrary(roster, level, partySize, DIFFICULTIES)) {
             List<MonsterTemplate> enemies = plan.monsters();

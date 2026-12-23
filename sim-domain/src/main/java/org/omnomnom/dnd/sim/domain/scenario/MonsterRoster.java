@@ -25,7 +25,7 @@ import org.omnomnom.dnd.sim.domain.content.monster.MonsterTemplate;
  * creature that flies or swims is understated) and its challenge rating has an XP value in the seed. An ineligible
  * monster in the list stops the libraries from being built.
  */
-public final class Roster {
+public final class MonsterRoster {
 
     /** How every message about a monster that cannot be in the roster begins. */
     private static final String ROSTER = "roster: ";
@@ -85,12 +85,12 @@ public final class Roster {
 
     private final List<Entry> entries;
 
-    private Roster(List<Entry> entries) {
+    private MonsterRoster(List<Entry> entries) {
         this.entries = List.copyOf(entries);
     }
 
     /** The roster of {@link #SLUGS}; throws if one of them is unknown or not eligible. */
-    public static Roster load(MonsterCatalog monsters, Map<Double, Integer> xpByCr) {
+    public static MonsterRoster load(MonsterCatalog monsters, Map<Double, Integer> xpByCr) {
         List<MonsterTemplate> templates = new ArrayList<>();
         for (String slug : SLUGS) {
             MonsterTemplate template = monsters.find(slug);
@@ -103,7 +103,7 @@ public final class Roster {
     }
 
     /** A roster of these monsters in this order; throws if one is not eligible, is listed twice or is out of order. */
-    public static Roster of(List<MonsterTemplate> monsters, Map<Double, Integer> xpByCr) {
+    public static MonsterRoster of(List<MonsterTemplate> monsters, Map<Double, Integer> xpByCr) {
         List<Entry> entries = new ArrayList<>();
         Set<String> seen = new HashSet<>();
         double rating = 0;
@@ -121,7 +121,7 @@ public final class Roster {
             rating = monster.cr();
             entries.add(new Entry(monster, xpByCr.get(monster.cr()), kindOf(monster), monster.legendaryActions() > 0));
         }
-        return new Roster(entries);
+        return new MonsterRoster(entries);
     }
 
     /** Why a monster cannot be in the roster, or empty if it can. */

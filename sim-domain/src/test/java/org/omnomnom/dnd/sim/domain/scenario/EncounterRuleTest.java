@@ -12,7 +12,7 @@ import org.omnomnom.dnd.sim.adapter.out.content.SqliteContentSource;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterCatalog;
 import org.omnomnom.dnd.sim.domain.scenario.EncounterRule.Pick;
 import org.omnomnom.dnd.sim.domain.scenario.EncounterRule.Plan;
-import org.omnomnom.dnd.sim.domain.scenario.Roster.Kind;
+import org.omnomnom.dnd.sim.domain.scenario.MonsterRoster.Kind;
 
 /**
  * The rule on a small roster whose XP values are easy to add up: goblin minion 25 (ranged); goblin warrior and
@@ -28,17 +28,17 @@ class EncounterRuleTest {
     private static final int NO_CEILING = Integer.MAX_VALUE;
 
     static SqliteContentSource source;
-    static Roster small;
-    static Roster full;
+    static MonsterRoster small;
+    static MonsterRoster full;
 
     @BeforeAll
     static void open() {
         source = SqliteContentSource.open();
         MonsterCatalog monsters = MonsterCatalog.load(source);
         Map<Double, Integer> xpByCr = source.xpByChallengeRating();
-        small = Roster.of(List.of("goblin-minion", "goblin-warrior", "skeleton", "wolf", "black-bear", "bugbear-warrior", "ogre", "berserker",
+        small = MonsterRoster.of(List.of("goblin-minion", "goblin-warrior", "skeleton", "wolf", "black-bear", "bugbear-warrior", "ogre", "berserker",
                 "black-dragon-wyrmling", "remorhaz", "adult-white-dragon").stream().map(monsters::require).toList(), xpByCr);
-        full = Roster.load(monsters, xpByCr);
+        full = MonsterRoster.load(monsters, xpByCr);
     }
 
     @AfterAll
