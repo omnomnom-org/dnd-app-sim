@@ -1,0 +1,137 @@
+package org.omnomnom.dnd.sim.domain.grid;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Objects;
+
+/**
+ * What one creature may do on each cell at one moment: enter it, stop on it, and what entering it costs. It is the
+ * terrain of a {@link Grid} with marks on the cells other creatures stand on:
+ *
+ * <ul>
+ *   <li>{@code shared}: the creature may pass through the cell and may not stop on it;</li>
+ *   <li>{@code sharedSlow}: the same, and entering the cell costs double;</li>
+ *   <li>{@code blocked}: the creature may not enter the cell.</li>
+ * </ul>
+ *
+ * <p>A cell marked more than once keeps its strictest mark: {@code blocked}, then {@code sharedSlow}, then
+ * {@code shared}. A mark on a wall or on a cell outside the grid changes nothing that matters: such a cell cannot be
+ * entered anyway. A passage never changes once built.
+ */
+public final class Passage {
+
+    /** The marks, from the mildest to the strictest. */
+    private enum Mark {
+        SHARED,
+        SHARED_SLOW,
+        BLOCKED
+    }
+
+    private final Grid grid;
+
+    /** Asked by cell, and walked only in the order the marks were made, so nothing depends on hash order. */
+    private final Map<Cell, Mark> marks;
+
+    private Passage(Grid grid, Map<Cell, Mark> marks) {
+        this.grid = grid;
+        this.marks = marks;
+    }
+
+    /** Starts a passage over {@code grid} with no cell marked. */
+    public static Builder builder(Grid grid) {
+        return new Builder(Objects.requireNonNull(grid, "grid"));
+    }
+
+    /** The grid this passage is over. */
+    public Grid grid() {
+        return grid;
+    }
+
+    /** Whether the creature may step onto {@code c}: passable ground that is not {@code blocked}. */
+    public boolean canEnter(Cell c) {
+        return grid.isPassable(c) && marks.get(c) != Mark.BLOCKED;
+    }
+
+    /** Whether the creature may end a move on {@code c}: a cell it may enter that carries no mark. */
+    public boolean canStop(Cell c) {
+        return grid.isPassable(c) && !marks.containsKey(c);
+    }
+
+    /**
+     * The movement that stepping onto {@code c} costs, in feet: one cell's worth, doubled when the cell is difficult
+     * ground or {@code sharedSlow}. It is doubled once, never twice.
+     */
+    public int costFt(Cell c) {
+        boolean slow = grid.isDifficult(c) || marks.get(c) == Mark.SHARED_SLOW;
+        return slow ? 2 * grid.cellFt() : grid.cellFt();
+    }
+
+    /** The same grid with no cell marked: what the creature could do if nobody else were on the map. */
+    public Passage terrainOnly() {
+        return new Passage(grid, Map.of());
+    }
+
+    /**
+     * The rectangle of {@code width} by {@code height} cells whose first cell is ({@code left}, {@code top}), as a
+     * search sees it under this passage.
+     */
+    Patch patch(int left, int top, int width, int height) {
+        Patch patch = new Patch(left, top, width, height);
+        for (int y = top; y < top + height; y++) {
+            for (int x = left; x < left + width; x++) {
+                TerrainCell terrain = grid.at(x, y);
+                if (!terrain.wall()) {
+                    patch.open(patch.index(x, y), terrain.difficult());
+                }
+            }
+        }
+        marks.forEach((cell, mark) -> mark(patch, patch.index(cell.x(), cell.y()), mark));
+        return patch;
+    }
+
+    private static void mark(Patch patch, int index, Mark mark) {
+        if (index < 0) {
+            return;
+        }
+        switch (mark) {
+            case SHARED -> patch.share(index, false);
+            case SHARED_SLOW -> patch.share(index, true);
+            case BLOCKED -> patch.close(index);
+        }
+    }
+
+    /** Collects the marks of a {@link Passage}. A builder can go on to build further passages. */
+    public static final class Builder {
+
+        private final Grid grid;
+        private final Map<Cell, Mark> marks = new LinkedHashMap<>();
+
+        private Builder(Grid grid) {
+            this.grid = grid;
+        }
+
+        /** Marks {@code c} as a cell to pass through but not to stop on. */
+        public Builder shared(Cell c) {
+            return mark(c, Mark.SHARED);
+        }
+
+        /** Marks {@code c} as a cell to pass through at double cost but not to stop on. */
+        public Builder sharedSlow(Cell c) {
+            return mark(c, Mark.SHARED_SLOW);
+        }
+
+        /** Marks {@code c} as a cell that may not be entered. */
+        public Builder blocked(Cell c) {
+            return mark(c, Mark.BLOCKED);
+        }
+
+        private Builder mark(Cell c, Mark mark) {
+            marks.merge(Objects.requireNonNull(c, "cell"), mark, (old, added) -> old.compareTo(added) >= 0 ? old : added);
+            return this;
+        }
+
+        public Passage build() {
+            return new Passage(grid, new LinkedHashMap<>(marks));
+        }
+    }
+}
