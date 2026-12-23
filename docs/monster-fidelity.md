@@ -377,8 +377,8 @@ measured:
 - **A hero on the monster's own cell cannot be reached.** A cone, a line and an emanation never cover the cell they
   start from, and a melee attack needs its target at least one cell away. A monster with nothing else to use stands
   idle, the fight runs to the round cap, and a fight without a winner counts as a loss for the party. Of 12,276
-  fights, every monster against a party, 16 ended at the round cap without a winner (17 before phase 2). In at least
-  12 of the 16 a monster was seen standing idle with a hero on its cell.
+  fights, every monster against a party, 16 ended at the round cap without a winner (17 before phase 2). In all 16 a
+  monster stood idle for most of the fight with a conscious hero on its own cell.
 
 What an area does on one cell is right and stays as it is once the rule is enforced: it catches everyone there, and a
 single-target action affects one creature. Enforcing the rule is the next change planned. The phase 2 figures under

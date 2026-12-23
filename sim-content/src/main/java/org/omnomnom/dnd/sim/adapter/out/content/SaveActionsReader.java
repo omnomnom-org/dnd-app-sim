@@ -36,9 +36,12 @@ final class SaveActionsReader {
     /** The sections an action that forces a saving throw can sit in, in the gap vocabulary. */
     static final List<String> SECTIONS = List.of("trait", "action", "bonus-action", "reaction", "legendary-action");
 
-    /** Why the engine cannot play an action's damage: the only values {@code unsupported} may have. */
+    /**
+     * Why the engine cannot play an action's damage: the only values {@code unsupported} may have. One reason is the
+     * word that also names the {@code shape} property, so it is that constant.
+     */
     static final List<String> UNSUPPORTED_REASONS = List.of(
-            "no-damage", "grappled", "own-space", "trigger", "target-condition", "preamble", "shape", "sequence");
+            "no-damage", "grappled", "own-space", "trigger", "target-condition", "preamble", SHAPE, "sequence");
 
     /** Every property an entry may have. */
     static final List<String> PROPERTIES = List.of(
@@ -46,7 +49,12 @@ final class SaveActionsReader {
             RIDERS, UNSUPPORTED);
 
     private static final Map<String, Shape> SHAPES = shapes();
-    private static final Pattern RIDER_LABEL = Pattern.compile("[a-z]+(?:-[a-z]+)*");
+    /**
+     * A rider label: lower-case words joined by single hyphens. Every repetition is possessive: no label needs a word
+     * or a hyphen given back, and a possessive repetition is matched in a loop, so a long label cannot overflow the
+     * stack.
+     */
+    private static final Pattern RIDER_LABEL = Pattern.compile("[a-z]++(?:-[a-z]++)*+");
 
     private SaveActionsReader() {}
 

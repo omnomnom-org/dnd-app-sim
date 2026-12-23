@@ -68,11 +68,11 @@ final class SaveActionGrammar {
             List.of(FIRST_FAILURE, SECOND_FAILURE),
             List.of(FAILURE, FAILURE_BY_5));
 
-    /** The opening (group 1), the save (2 and 3), who makes it (4) and the clauses from the first failure on (5). */
-    private static final Pattern TEXT = Pattern.compile(
-            "^(.*?)(Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma) " + SAVING_THROW + " DC (\\d+)(.*?)"
-                    + "((?:First )?Failure: .*)$",
-            Pattern.DOTALL);
+    /** The save a row states: the ability (group 1) and the DC (group 2). The first one in a text is the row's. */
+    private static final Pattern SAVE =
+            Pattern.compile("(Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma) " + SAVING_THROW + " DC (\\d+)");
+    /** The heading a row's clauses start with. */
+    private static final Pattern FIRST_CLAUSE = Pattern.compile("(?:First )?Failure: ");
     private static final Pattern CLAUSE_HEAD =
             Pattern.compile("(First Failure|Second Failure|Failure by 5 or More|Failure or Success|Failure|Success):\\s*");
     /** What a clause heading looks like: capitalised words ending in a colon, where a sentence starts. */
@@ -165,6 +165,17 @@ final class SaveActionGrammar {
      */
     private record Beyond(String text, boolean onlySometimes) {}
 
+    /**
+     * A row's text cut in three at the save it states and at the heading of its first clause.
+     *
+     * @param opening what comes before the save
+     * @param ability the ability of the save
+     * @param dc the DC of the save, as its digits
+     * @param targets who makes the save: what stands between the DC and the first clause
+     * @param clauses the clauses, from the heading of the first on
+     */
+    private record Cut(String opening, String ability, String dc, String targets, String clauses) {}
+
     /** The parts of a row's text: the opening, who makes the save, and each clause by its heading. */
     private record Parts(String opening, String targets, Map<String, String> clauses) {
         String clause(String heading) {
@@ -203,8 +214,8 @@ final class SaveActionGrammar {
 
     /** The ability and DC in the row's text, to hold against the seed's columns. */
     static Header header(String where, String text) {
-        Matcher m = match(where, text);
-        return new Header(m.group(2), Integer.parseInt(m.group(3)));
+        Cut cut = cut(where, text);
+        return new Header(cut.ability(), Integer.parseInt(cut.dc()));
     }
 
     /**
@@ -344,18 +355,25 @@ final class SaveActionGrammar {
 
     // ---- the parts of the text ---------------------------------------------------------------------
 
-    private static Matcher match(String where, String text) {
+    /**
+     * Cut the text at its first save and at the first failure heading after that save's DC. Two searches, each from
+     * left to right and never over the same characters twice, find what one pattern for the whole text could only find
+     * by trying every save against every later character.
+     */
+    private static Cut cut(String where, String text) {
         String plain = text.replace('\u2019', '\'').strip();
-        Matcher m = TEXT.matcher(plain);
-        if (!m.matches() || plain.indexOf(SAVING_THROW) != plain.lastIndexOf(SAVING_THROW)) {
+        Matcher save = SAVE.matcher(plain);
+        Matcher firstClause = FIRST_CLAUSE.matcher(plain);
+        if (!save.find() || !firstClause.find(save.end()) || plain.indexOf(SAVING_THROW) != plain.lastIndexOf(SAVING_THROW)) {
             throw new IllegalStateException("cannot find one saving throw and its failure clause in " + where + ": " + text);
         }
-        return m;
+        return new Cut(plain.substring(0, save.start()), save.group(1), save.group(2),
+                plain.substring(save.end(), firstClause.start()), plain.substring(firstClause.start()));
     }
 
     private static Parts parts(String where, String text) {
-        Matcher m = match(where, text);
-        String rest = m.group(5);
+        Cut cut = cut(where, text);
+        String rest = cut.clauses();
         List<String> headings = new ArrayList<>();
         Map<String, String> clauses = new LinkedHashMap<>();
         Matcher head = CLAUSE_HEAD.matcher(rest);
@@ -367,13 +385,13 @@ final class SaveActionGrammar {
             headings.add(heading);
             clauses.put(heading.equals(FIRST_FAILURE) ? FAILURE : heading, rest.substring(from, more ? head.start() : rest.length()).strip());
         }
-        String targets = m.group(4).strip().replaceFirst("^, ", "").replaceFirst("\\.$", "");
+        String targets = cut.targets().strip().replaceFirst("^, ", "").replaceFirst("\\.$", "");
         boolean unknownHeading = HEADING_LIKE.matcher(targets).find()
                 || clauses.values().stream().anyMatch(clause -> HEADING_LIKE.matcher(clause).find());
         if (unknownHeading || !CLAUSE_SEQUENCES.contains(headings)) {
             throw new IllegalStateException("the clauses of " + where + " are not ones the grammar knows, in an order it knows: " + text);
         }
-        return new Parts(m.group(1).strip(), targets, clauses);
+        return new Parts(cut.opening().strip(), targets, clauses);
     }
 
     // ---- damage ------------------------------------------------------------------------------------

@@ -52,7 +52,8 @@ class MonsterMechanicsTest {
                 List.of(), List.of(), 0, List.of(), Map.of(), Map.of(), Map.of(), Map.of(), null, List.of(), given);
         given.clear();
         assertThat(mechanics.saveActions()).containsExactly(FIRE_BREATH);
-        assertThatThrownBy(() -> mechanics.saveActions().add(FIRE_BREATH)).isInstanceOf(UnsupportedOperationException.class);
+        List<SaveAction> held = mechanics.saveActions();
+        assertThatThrownBy(() -> held.add(FIRE_BREATH)).isInstanceOf(UnsupportedOperationException.class);
 
         List<Integer> positions = new ArrayList<>(List.of(1));
         List<String> riders = new ArrayList<>(List.of("prone"));
@@ -61,8 +62,10 @@ class MonsterMechanicsTest {
         riders.clear();
         assertThat(swallow.conditionalDamage()).containsExactly(1);
         assertThat(swallow.riders()).containsExactly("prone");
-        assertThatThrownBy(() -> swallow.riders().add("other")).isInstanceOf(UnsupportedOperationException.class);
-        assertThatThrownBy(() -> swallow.conditionalDamage().add(0)).isInstanceOf(UnsupportedOperationException.class);
+        List<String> heldRiders = swallow.riders();
+        assertThatThrownBy(() -> heldRiders.add("other")).isInstanceOf(UnsupportedOperationException.class);
+        List<Integer> heldPositions = swallow.conditionalDamage();
+        assertThatThrownBy(() -> heldPositions.add(0)).isInstanceOf(UnsupportedOperationException.class);
     }
 
     @Test
