@@ -19,7 +19,6 @@ import org.omnomnom.dnd.sim.domain.grid.Cell;
  * @param armor null when unarmored
  * @param fightingStyle may be null
  * @param unarmoredDefense may be null
- * @param weaponProficient proficient with the chosen weapon (default true for these martial classes)
  * @param position defaults to the origin
  * @param progression level-dependent feature values resolved from the class tables
  * @param spellcasting optional slots and spell list for a gish (Paladin, Ranger); may be null
@@ -38,7 +37,6 @@ public record BuildSpec(
         boolean shield,
         FightingStyle fightingStyle,
         UnarmoredDefense unarmoredDefense,
-        boolean weaponProficient,
         Cell position,
         BuildProgression progression,
         SpellcastingSpec spellcasting) {
@@ -61,7 +59,6 @@ public record BuildSpec(
         private boolean shield;
         private FightingStyle fightingStyle;
         private UnarmoredDefense unarmoredDefense;
-        private boolean weaponProficient = true;
         private Cell position = new Cell(0, 0);
         private BuildProgression progression = BuildProgression.NONE;
         private SpellcastingSpec spellcasting;
@@ -82,14 +79,13 @@ public record BuildSpec(
         public Builder shield(boolean v) { this.shield = v; return this; }
         public Builder fightingStyle(FightingStyle v) { this.fightingStyle = v; return this; }
         public Builder unarmoredDefense(UnarmoredDefense v) { this.unarmoredDefense = v; return this; }
-        public Builder weaponProficient(boolean v) { this.weaponProficient = v; return this; }
         public Builder position(Cell v) { this.position = v; return this; }
         public Builder progression(BuildProgression v) { this.progression = v; return this; }
         public Builder spellcasting(SpellcastingSpec v) { this.spellcasting = v; return this; }
 
         public BuildSpec build() {
             return new BuildSpec(id, name, side, classInfo, subclass, level, abilities, weapon, twoHanded, armor, shield,
-                    fightingStyle, unarmoredDefense, weaponProficient, position, progression, spellcasting);
+                    fightingStyle, unarmoredDefense, position, progression, spellcasting);
         }
     }
 }
