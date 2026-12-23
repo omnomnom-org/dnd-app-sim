@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import org.omnomnom.dnd.sim.domain.core.Picks;
+import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Passage;
 
 /**
@@ -30,19 +31,44 @@ final class MovementRules {
      */
     static Passage passageFor(FightContext ctx, Combatant mover) {
         Passage.Builder marks = Passage.builder(ctx.grid());
+        ctx.roster().forEach(other -> mark(marks, mover, other));
+        return marks.build();
+    }
+
+    /**
+     * {@link #passageFor} as far as a walk along {@code cells} can ask: it says of each of those cells what
+     * {@code passageFor} says, and nothing of any other cell. Only the creatures standing on the walk's cells are
+     * looked at, which is all a walk needs and far less to work out than the whole map. A creature that stands
+     * elsewhere on a wall or off the grid is therefore not refused here.
+     *
+     * @param cells the cells of the walk, the first being the cell {@code mover} starts on
+     */
+    static Passage passageAlong(FightContext ctx, Combatant mover, List<Cell> cells) {
+        Passage.Builder marks = Passage.builder(ctx.grid());
+        Cell start = cells.getFirst();
         ctx.roster().forEach(other -> {
-            if (other == mover || other.dead()) {
-                return;
-            }
-            if (other.side() == mover.side()) {
-                marks.shared(other.position());
-            } else if (!other.isConscious() || Conditions.isIncapacitated(other)) {
-                marks.sharedSlow(other.position());
-            } else {
-                marks.blocked(other.position());
+            // a cell of the walk lies fewer steps from its first cell than the walk has cells
+            Cell at = other.position();
+            boolean near = Math.abs(at.x() - start.x()) < cells.size() && Math.abs(at.y() - start.y()) < cells.size();
+            if (near && cells.contains(at)) {
+                mark(marks, mover, other);
             }
         });
         return marks.build();
+    }
+
+    /** What {@code other}'s cell is to {@code mover}: the one place that decides it. */
+    private static void mark(Passage.Builder marks, Combatant mover, Combatant other) {
+        if (other == mover || other.dead()) {
+            return;
+        }
+        if (other.side() == mover.side()) {
+            marks.shared(other.position());
+        } else if (!other.isConscious() || Conditions.isIncapacitated(other)) {
+            marks.sharedSlow(other.position());
+        } else {
+            marks.blocked(other.position());
+        }
     }
 
     /**
