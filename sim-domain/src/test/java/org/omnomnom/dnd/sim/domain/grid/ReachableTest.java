@@ -790,6 +790,21 @@ class ReachableTest {
     }
 
     @Test
+    void ofTwoStraightLastStepsRoundACornerNorthComesBeforeWestAndEastBeforeSouth() {
+        Sketch fromTheNorthWest = Sketch.of(
+                "S1.",
+                ".#2",
+                "..3");
+        Sketch fromTheSouthEast = Sketch.of(
+                "32.",
+                ".#1",
+                "..S");
+
+        assertThat(fromTheNorthWest.reachable(SPEED).routeTo(fromTheNorthWest.cell('3'))).contains(fromTheNorthWest.walk());
+        assertThat(fromTheSouthEast.reachable(SPEED).routeTo(fromTheSouthEast.cell('3'))).contains(fromTheSouthEast.walk());
+    }
+
+    @Test
     void ofTwoDiagonalLastStepsTheWesternOneIsTaken() {
         Sketch fromTheNorth = Sketch.of(
                 ".S.",

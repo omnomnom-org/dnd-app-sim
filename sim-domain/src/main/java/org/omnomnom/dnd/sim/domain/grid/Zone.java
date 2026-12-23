@@ -45,9 +45,6 @@ public record Zone(Cell center, int reachFt) {
      */
     static final class Cover {
 
-        private static final int[] DX = {0, -1, 1, 0, -1, 1, -1, 1};
-        private static final int[] DY = {-1, 0, 0, 1, -1, -1, 1, 1};
-
         private final int left;
         private final int top;
         private final int width;
@@ -86,8 +83,8 @@ public record Zone(Cell center, int reachFt) {
         /** Steps from one cell onto each neighbour that is not a wall and not yet reached; returns the new count. */
         private int step(Grid grid, int x, int y, int[] walked, int count) {
             int added = count;
-            for (int d = 0; d < DX.length; d++) {
-                int index = index((long) x + DX[d], (long) y + DY[d]);
+            for (int d = 0; d < Patch.NEIGHBOURS; d++) {
+                int index = index((long) x + Patch.dx(d), (long) y + Patch.dy(d));
                 if (index >= 0 && !reached[index] && !grid.at(left + index % width, top + index / width).wall()) {
                     reached[index] = true;
                     walked[added++] = index;
