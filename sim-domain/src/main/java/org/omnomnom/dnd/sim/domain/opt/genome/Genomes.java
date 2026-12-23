@@ -1,24 +1,17 @@
 package org.omnomnom.dnd.sim.domain.opt.genome;
 
 import java.util.ArrayList;
-import java.util.EnumSet;
 import java.util.List;
-import java.util.Set;
-import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.content.ClassTraining;
-import org.omnomnom.dnd.sim.domain.content.build.AbilityProgression;
-import org.omnomnom.dnd.sim.domain.content.build.BuildSpec;
-import org.omnomnom.dnd.sim.domain.content.build.CasterBuildSpec;
-import org.omnomnom.dnd.sim.domain.content.build.CasterCompiler;
-import org.omnomnom.dnd.sim.domain.content.build.CharacterCompiler;
+import org.omnomnom.dnd.sim.domain.content.build.ClassKit;
 import org.omnomnom.dnd.sim.domain.content.build.FightingStyle;
-import org.omnomnom.dnd.sim.domain.content.build.UnarmoredDefense;
+import org.omnomnom.dnd.sim.domain.content.build.Loadout;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponInfo;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponProperty;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
-import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Side;
+import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
 import org.omnomnom.dnd.sim.domain.rng.Rng;
 
@@ -41,9 +34,6 @@ public final class Genomes {
     private static final List<FightingStyle> SELECTABLE_STYLES =
             List.of(FightingStyle.ARCHERY, FightingStyle.DEFENSE, FightingStyle.GREAT_WEAPON);
 
-    /** What the seed's "Fighting Style" feature of a class is called after the class's slug. */
-    private static final String FIGHTING_STYLE_FEATURE = "-fighting-style";
-
     /**
      * The six ability scores a build starts from under an assignment permutation (str, dex, con, int, wis, cha order):
      * the standard array, before the background and the increases a hero gains with levels.
@@ -61,8 +51,7 @@ public final class Genomes {
      * by a background and by an Ability Score Improvement at each level its class grants a feat.
      */
     public static AbilityScores abilitiesAt(Genome g, MartialCatalog catalog) {
-        return AbilityProgression.at(
-                abilitiesFrom(g.abilityAssignment()), catalog.classByName(g.classSlug()).featLevels(), catalog.level());
+        return catalog.kitFor(g.classSlug()).scores(abilitiesFrom(g.abilityAssignment()));
     }
 
     private static <T> T pick(List<T> list, Rng rng) {
@@ -152,7 +141,7 @@ public final class Genomes {
 
     /** Whether the class has the Fighting Style feature at the catalog's level (per the seed: fighter 1, paladin and ranger 2). */
     private static boolean hasFightingStyle(BuildClass c, MartialCatalog catalog) {
-        return catalog.classByName(c).hasFeature(c.code() + FIGHTING_STYLE_FEATURE, catalog.level());
+        return catalog.kitFor(c).hasFightingStyle();
     }
 
     /**
@@ -220,69 +209,23 @@ public final class Genomes {
     }
 
     /**
-     * The Monk's unarmed strike: one Martial Arts die, the die of the monk's level in the seed's class table, with
-     * Dexterity or Strength, whichever is better (finesse).
-     */
-    static WeaponInfo monkUnarmedStrike(int martialArtsDie) {
-        Set<WeaponProperty> props = EnumSet.of(WeaponProperty.FINESSE);
-        return new WeaponInfo("Unarmed Strike", WeaponInfo.Category.SIMPLE, AttackKind.MELEE, 1, martialArtsDie, DamageType.BLUDGEONING,
-                props, null, null, null, null);
-    }
-
-    /**
-     * Compile a genome into a party-side combatant with the given id. The genome is repaired first, so a genome from
-     * anywhere (a stored report, a caller that skipped {@link #repair}) still compiles to a hero its class allows.
+     * Compile a genome into a party-side combatant with the given id, from the kit of its class: the same assembly the
+     * reference party's fillers go through. The genome is repaired first, so a genome from anywhere (a stored report, a
+     * caller that skipped {@link #repair}) still compiles to a hero its class allows. A caster is built from its
+     * class's package and a monk fights with its Unarmed Strike, so their gear genes are not looked at.
      */
     public static Combatant build(Genome genome, MartialCatalog catalog, String id) {
         Genome g = repair(genome, catalog);
-        AbilityScores abilities = abilitiesAt(g, catalog);
-        int level = catalog.level();
-        BuildClass c = g.classSlug();
-        String name = c.code() + " hero";
-
-        if (c.isCaster()) {
-            CasterPackage pkg = catalog.casterPackageFor(c);
-            return CasterCompiler.compile(CasterBuildSpec.builder(name, catalog.classByName(c), level, abilities, pkg.weapon(), pkg.spellAbility())
-                    .id(id).side(Side.PARTY).subclass(catalog.subclassFor(c))
-                    .armor(pkg.armor()).shield(pkg.shield())
-                    .cantrips(pkg.cantrips()).spells(pkg.spells()).slots(pkg.slots())
-                    .resources(pkg.resources()).features(pkg.features())
-                    .shortRestSlots(pkg.shortRestSlots()).extraHp(pkg.extraHp())
-                    .unarmoredAcAbility(pkg.unarmoredAcAbility())
-                    .mageArmor(pkg.mageArmor())
-                    .build());
+        ClassKit kit = catalog.kitFor(g.classSlug());
+        String name = g.classSlug().code() + " hero";
+        AbilityScores base = abilitiesFrom(g.abilityAssignment());
+        Cell origin = new Cell(0, 0);
+        if (kit.isCaster()) {
+            return kit.caster(id, name, Side.PARTY, origin, base);
         }
-
-        // The Monk fights unarmored (Unarmored Defense) with its unarmed strike, so the evolved weapon, armor and style
-        // are ignored in favor of the monk kit.
-        if (c == BuildClass.MONK) {
-            return CharacterCompiler.compile(BuildSpec.builder("monk hero", catalog.classByName(c), level, abilities,
-                            monkUnarmedStrike(catalog.progressionFor(c).martialArtsDie()))
-                    .id(id).side(Side.PARTY).subclass(catalog.subclassFor(c))
-                    .unarmoredDefense(UnarmoredDefense.MONK)
-                    .progression(catalog.progressionFor(c))
-                    .build());
-        }
-
-        BuildSpec.Builder spec = BuildSpec.builder(name, catalog.classByName(c), level, abilities, catalog.weaponByName(g.weaponName()))
-                .id(id).side(Side.PARTY).subclass(catalog.subclassFor(c))
-                .twoHanded(g.twoHanded())
-                .shield(g.shield())
-                .progression(catalog.progressionFor(c));
-        if (g.armorName() != null) {
-            spec.armor(catalog.armorByName(g.armorName()));
-        }
-        if (g.fightingStyle() != null) {
-            spec.fightingStyle(g.fightingStyle());
-        }
-        if (c == BuildClass.BARBARIAN) {
-            spec.unarmoredDefense(UnarmoredDefense.BARBARIAN);
-        }
-        // A gish (Paladin) also carries spell slots and a short spell list.
-        if (catalog.gishSpellcastingFor(c) != null) {
-            spec.spellcasting(catalog.gishSpellcastingFor(c));
-        }
-        return CharacterCompiler.compile(spec.build());
+        Loadout loadout = new Loadout(catalog.weaponByName(g.weaponName()), g.twoHanded(),
+                g.armorName() == null ? null : catalog.armorByName(g.armorName()), g.shield(), g.fightingStyle());
+        return kit.martial(id, name, Side.PARTY, origin, base, loadout);
     }
 
     /** A stable string key for a genome (for caching and de-duplication). */

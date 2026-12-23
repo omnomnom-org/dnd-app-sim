@@ -1,4 +1,4 @@
-package org.omnomnom.dnd.sim.domain.opt.genome;
+package org.omnomnom.dnd.sim.domain.content.build;
 
 import java.util.List;
 import org.omnomnom.dnd.sim.domain.combat.FeatureFactory;

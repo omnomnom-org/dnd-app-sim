@@ -17,6 +17,7 @@ import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.content.ClassTraining;
+import org.omnomnom.dnd.sim.domain.content.build.CasterPackage;
 import org.omnomnom.dnd.sim.domain.content.build.Fillers;
 import org.omnomnom.dnd.sim.domain.content.build.MageArmor;
 import org.omnomnom.dnd.sim.domain.content.build.Role;
@@ -132,9 +133,9 @@ class CasterPackagesTest {
 
     @Test
     void theWizardFillerHasMageArmorToo() {
-        // Dexterity 14 (+2) at levels 3 and 5.
+        // Dexterity 13 (+1) at levels 3 and 5.
         Combatant filler = FILLERS.get(5).get(Role.CONTROLLER).make("f", Side.PARTY, new Cell(0, 0));
-        assertThat(filler.ac()).isEqualTo(13 + 2);
+        assertThat(filler.ac()).isEqualTo(13 + 1);
         assertThat(filler.slotCount(1)).isEqualTo(3);
     }
 

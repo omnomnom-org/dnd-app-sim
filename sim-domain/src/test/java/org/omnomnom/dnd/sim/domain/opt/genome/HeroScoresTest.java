@@ -79,12 +79,17 @@ class HeroScoresTest {
                 Role.SUSTAINED_DPS, AbilityScores.of(10, 15, 14, 8, 13, 12),
                 Role.BURST, AbilityScores.of(10, 15, 13, 12, 14, 8),
                 Role.HEALER, AbilityScores.of(13, 10, 14, 8, 15, 12),
-                Role.CONTROLLER, AbilityScores.of(8, 14, 14, 15, 12, 10),
+                Role.CONTROLLER, AbilityScores.of(8, 13, 14, 15, 12, 10),
                 Role.BUFFER, AbilityScores.of(8, 14, 13, 10, 12, 15));
         Map<Role, String> classOf = Map.of(Role.TANK, "fighter", Role.SUSTAINED_DPS, "ranger", Role.BURST, "rogue", Role.HEALER, "cleric",
                 Role.CONTROLLER, "wizard", Role.BUFFER, "bard");
+        // Each is the standard array: the wizard's used to hold 14 twice and no 13.
+        for (AbilityScores scores : base.values()) {
+            assertThat(java.util.Arrays.stream(Ability.values()).map(scores::get).sorted().toList()).containsExactly(8, 10, 12, 13, 14, 15);
+        }
         for (int level : LEVELS) {
             for (Role role : Role.values()) {
+                assertThat(FILLERS.get(level).get(role).classSlug()).isEqualTo(classOf.get(role));
                 Combatant filler = FILLERS.get(level).get(role).make("f", Side.PARTY, new Cell(0, 0));
                 assertThat(filler.abilities()).as("%s at level %d", role.code(), level)
                         .isEqualTo(AbilityProgression.at(base.get(role), FEAT_LEVELS.get(classOf.get(role)), level));
