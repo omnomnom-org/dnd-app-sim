@@ -215,6 +215,8 @@ of thread timing.
 - **Armor**: a `GenomeInput` that names armor its class may wear keeps it. One that names none, or armor its class is
   not trained for, gets the best armor its class is trained for, its level can pay for and it is strong enough for;
   armor is never drawn from `seed`. See [../hero-builds.md](../hero-builds.md#the-armor-a-hero-wears).
+- **Fighting style**: from level 7 a fighter has every style that does something for its build (the Champion's
+  second style), so its genome is echoed with `defense` whichever style was sent. The hero is the same.
 - **Null policy**: `Genome.armorName` is always present (null means unarmored); `fightingStyle`, `MemberStats.genome`,
   `EvalResponse.ci` and the optional scenario fields are omitted when unset.
 - **Contract check**: `OpenApiConformanceTest` validates real responses (all 20 event kinds, all content lists,

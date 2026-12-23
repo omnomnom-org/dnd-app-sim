@@ -158,15 +158,16 @@ the reason new behaviour had to be switched on by data only the service's monste
   restriction) and the days of 16 builds at levels 3 and 11 are the inputs the comparison with the TypeScript engine
   used. They hold little: the first run at level 3 ends with three builds and one of them on the front, the other
   two end with every build on rank 0, and none of the 16 builds clears a day. Two runs and 48 days were therefore
-  added. The run at level 3 (seed 11) ends with 7 builds on ranks 0 and 1, three of them on the front; the run at
-  level 5 (seed 1, two generations) with 9 builds on ranks 0, 1 and 2, three of them on the front, an order that both
-  rescorings change, and annotated day rates of 0, 1/3, 2/3 and 1. Of the 48 level-5 builds given a day, 36 never
-  clear it, 8 clear it on one to three days of four and 4 on all four. `OptimizerGoldenTest` checks that the recorded
+  added. The run at level 3 (seed 1) ends with 5 builds on ranks 0 and 1, two of them on the front; the run at
+  level 5 (seed 1, two generations) with 11 builds on ranks 0 and 1, four of them on the front, an order that both
+  rescorings change, and annotated day rates of 0, 1/3, 2/3 and 1. Of the 48 level-5 builds given a day, 32 never
+  clear it, 12 clear it on some of its days and 4 on all of them. `OptimizerGoldenTest` checks that the recorded
   file still has runs with several builds on more than one rank and days that are cleared and days that are not.
   **Which inputs give such outcomes depends on the scenario library and on the heroes: when either changes, choose
   the run specs and the day cases again** (`runSpecs` and the day cases in `tools/reference/gen-opt.mts`, and
-  `opt-input.json`). The hero-builds change did: at level 5 a run of six generations ended with every build on the
-  front, so the fifth run now stops after two. What a report entry
+  `opt-input.json`). The hero-builds change did, twice: at level 5 a run of six generations ended with every build on
+  the front, so the fifth run now stops after two; and with armor no longer a gene the level 3 run of seed 11 did the
+  same, so the fourth run has seed 1. What a report entry
   carries and how much a short rest heals also have unit tests that depend on no fight (`ReportsTest` on a
   population made by hand, `CampaignTest`).
 - **Seed tables**: what the content source reads from the seed, which is the source of truth for content. A synced

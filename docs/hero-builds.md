@@ -16,12 +16,20 @@ lists. A number that stands in prose (a critical hit on "18-20", "three Unarmed 
 is written in the code beside a quotation of the sentence, and `SqliteContentSourceTest` holds every quotation against
 the seed, so a synced seed that changes a sentence fails a test.
 
-Three things are not in the seed and are marked so in the code:
+Four things are not in the seed and are marked so in the code:
 
+- **The background.** +2 to the highest score and +1 to the second highest is an assumption of the simulator: a
+  background chosen to fit the class. It is not a rule read from the seed. The seed has four backgrounds, each with
+  three abilities to raise (Acolyte: Intelligence, Wisdom, Charisma; Criminal: Dexterity, Constitution, Intelligence;
+  Sage: Constitution, Intelligence, Wisdom; Soldier: Strength, Dexterity, Constitution), and they cannot supply every
+  pair: none offers Strength with Charisma (a Strength paladin), Dexterity with Wisdom (a monk), Constitution or
+  Dexterity with Charisma, or Strength with Intelligence or Wisdom.
 - **What the Strength requirement of heavy armor does.** The seed has the numbers (chain mail 13, splint and plate 15)
   and no text for the consequence. The engine takes 10 ft off the wearer's Speed.
-- **What a hero can pay for its armor.** The seed has the price of every armor and nothing on the wealth of a
-  character. The budgets of the armor rule below are an assumption of the simulator.
+- **What a hero can pay for its armor.** The seed has the price of every armor and what a character starts with at
+  level 1 (a class's starting equipment or, in its place, from 50 GP for a druid to 155 GP for a fighter; a
+  background's 50 GP). It has nothing on the wealth of a character of a higher level. The budgets of the armor rule
+  below, one figure for every class, are an assumption of the simulator.
 - **Dueling.** The seed's Fighting Style feats are Archery, Defense, Great Weapon Fighting and Two-Weapon Fighting.
   Dueling is absent because the content lacks it. If the seed gains it, it is built then.
 
@@ -37,7 +45,7 @@ class, array and gear compiles to (`FillersTest` compares them number for number
 
 A genome assigns the standard array (15, 14, 13, 12, 10, 8) to the six abilities. `AbilityProgression` then adds:
 
-1. **A background**: +2 to the highest score and +1 to the second highest.
+1. **A background**: +2 to the highest score and +1 to the second highest (the simulator's assumption, see above).
 2. **An Ability Score Improvement at every level at which the class grants a feat**: +2 to the highest score below 20,
    or, when that score is 19, +1 to it and +1 to the next highest below 20. No score exceeds 20.
 
@@ -97,18 +105,24 @@ The catalog, in its order, with the seed's numbers (the seed has the price in co
 | --- | --- | --- | --- | --- |
 | Studded Leather Armor | light | 12 + Dexterity | | 45 GP |
 | Chain Shirt | medium | 13 + Dexterity (at most 2) | | 50 GP |
+| Scale Mail | medium | 14 + Dexterity (at most 2) | | 50 GP |
 | Breastplate | medium | 14 + Dexterity (at most 2) | | 400 GP |
 | Half-Plate Armor | medium | 15 + Dexterity (at most 2) | | 750 GP |
 | Chain Mail | heavy | 16 | 13 | 75 GP |
 | Splint Armor | heavy | 17 | 15 | 200 GP |
 | Plate Armor | heavy | 18 | 15 | 1,500 GP |
 
+**Scale mail's Disadvantage on Stealth is not modelled** (nothing in the arena hides; the seed marks half plate,
+padded armor and the heavy armors with it too). So scale mail is never worse than a chain shirt at the same price, and
+a breastplate only equals it and stands later in the catalog: **the rule gives nobody a chain shirt or a
+breastplate.** Both stay in the catalog for a build that names them.
+
 **The budgets are an assumption of the simulator, not in the seed.** They stand for the wealth a character of that
 level starts with:
 
 | Hero level | Budget | What it adds |
 | --- | --- | --- |
-| below 5 | 100 GP | what starting equipment can hold: studded leather, chain shirt, chain mail |
+| below 5 | 100 GP | what starting equipment can hold: studded leather, chain shirt, scale mail, chain mail |
 | 5 to 10 | 500 GP | breastplate, splint |
 | 11 and above | 5,000 GP | half plate, plate |
 
@@ -117,14 +131,16 @@ So, at levels 3, 5, 11 and 17:
 | Hero | 3 | 5 | 11 | 17 |
 | --- | --- | --- | --- | --- |
 | Fighter or paladin with Strength first | chain mail | splint | plate | plate |
-| Fighter with Dexterity first (Strength 8 to 12) | studded leather | studded leather | studded leather | studded leather |
-| Ranger with Dexterity first | studded leather | studded leather | studded leather | studded leather |
+| Fighter with Dexterity first (Strength 8 to 12) | scale mail | studded leather | studded leather | studded leather |
+| Ranger with Dexterity first | scale mail | studded leather | studded leather | studded leather |
 | Rogue, bard, warlock, druid | studded leather | studded leather | studded leather | studded leather |
-| Cleric (Dexterity 10 to 13) | chain shirt | breastplate | half plate | half plate |
+| Cleric (Dexterity 10 to 13) | scale mail | scale mail | half plate | half plate |
 | Sorcerer, wizard | none | none | none | none |
 
-(A Dexterity build stays in studded leather because its Dexterity reaches +3 at level 3, +4 at 5 and +5 at 11: the
-medium armor its level can pay for gives the same Armor Class, and equals go to the first in the catalog.)
+(A Dexterity build has +3 at level 3: scale mail gives 14 + 2 and studded leather 12 + 3. From level 5 its Dexterity
+is +4 and from 11 it is +5: studded leather then gives as much as the medium armor its level can pay for, and equals
+go to the first in the catalog. A Strength fighter with Dexterity 14 or 15 wears scale mail at level 3 too, where it
+equals chain mail.)
 
 Who gets the rule's armor:
 
@@ -139,10 +155,8 @@ the client's choice, and a fighter with Strength 8 sent in plate fights in plate
 genome (`Anchor.BENCHMARK`, a fighter in chain mail) keeps its armor at every level for the same reason. A caster's
 gear fields are ignored, as they always were: it wears what the rule gives it.
 
-The cleric wore scale mail at every level before this rule. Scale mail (50 GP, Armor Class 14 + Dexterity, at most 2)
-is in the seed and not in the catalog, so the rule gives a level 3 cleric a chain shirt, one point of Armor Class
-less; from level 5 the breastplate equals it and from 11 half plate is one better. The bard, the warlock and the druid
-wore leather and now wear studded leather, one point more.
+The cleric wore scale mail at every level before this rule and still does at levels 3 and 5; from level 11 half plate
+is one point better. The bard, the warlock and the druid wore leather and now wear studded leather, one point more.
 
 ### Fighting styles
 
@@ -165,6 +179,13 @@ from level 7.
   draws exactly the dice it drew before.
 - The Champion's second style is not a choice: it is the first of Defense, Great Weapon Fighting and Archery that
   the build does not have and that does something for it.
+- **From level 7 a fighter's genome names Defense, whatever style it was given.** With its second style a fighter
+  has every style that does something for it: Defense in its armor, and Great Weapon Fighting or Archery by its
+  weapon (the two never fit one weapon). The style gene then changed the key of a build and not the hero, and the
+  optimizer evaluated and listed one fighter twice. `Genomes.repair` therefore sets the gene to the first style in
+  effect, in the order above: one hero, one key. The hero is the same: a level 11 fighter with a greatsword is
+  recorded as `defense` and has Great Weapon Fighting too. The API echoes such a build with `defense`. A paladin and
+  a ranger have one style and keep the one they name.
 
 ### Class numbers
 
@@ -200,9 +221,12 @@ wears](#the-armor-a-hero-wears) (a wizard and a sorcerer wear none and have Mage
   plays, so below level 6 the bard heals and controls. Magical Discoveries (level 6 in the seed) lets a Lore bard
   "learn two spells of your choice" from "the Cleric, Druid, or Wizard spell list": **it takes Bless (cleric) and
   Haste (wizard), so it has them at levels 11 and 17 and not at 3 and 5.** The filler in the reference party's
-  `buffer` slot is this bard and keeps the role's name. **A bard holding Bless and Haste at once is overstated**: both
-  need concentration and the engine does not yet stop a caster from concentrating on two spells. That comes with the
-  spell-rules package.
+  `buffer` slot is this bard and keeps the role's name.
+- **Concentration is overstated.** The engine does not yet stop a caster from concentrating on two spells at once,
+  and three packages hold more than one spell that needs concentration: the bard (Hold Person, Hypnotic Pattern and,
+  from level 6, Bless and Haste), the warlock (Hold Person, Mind Spike, Hypnotic Pattern) and the wizard (Hold
+  Person, Hypnotic Pattern; it was so before this work). A bard holding Bless and Haste at once is the plainest
+  case. One spell at a time comes with the spell-rules package.
 - The bard's cantrip is Starry Wisp, not Vicious Mockery: the engine cannot play "Disadvantage on the next attack
   roll", and half a spell is not played. Vicious Mockery waits for riders on attack rolls.
 - Starry Wisp and Mind Spike are new in the spell catalog. What each does beyond damage concerns light, hiding and
@@ -221,8 +245,8 @@ wears](#the-armor-a-hero-wears) (a wizard and a sorcerer wear none and have Mage
 | buffer | Bard, Lore | 8 14 13 10 12 15 | the bard package |
 
 A filler's armor is the rule's, like any hero's: the tank wears chain mail at level 3, splint at 5 and plate at 11
-and 17 (Armor Class 19, 20, 21, 21 with its shield and Defense); the healer a chain shirt, a breastplate and half
-plate.
+and 17 (Armor Class 19, 20, 21, 21 with its shield and Defense); the healer scale mail at 3 and 5 and half plate from
+11; the ranger scale mail at level 3 and studded leather from 5.
 
 Three defects went with this: the fighter had no class table and so no Extra Attack at any level; the casters' spell
 lists were the same at every level (a level 3 wizard held Fireball and no spell for its level 1 slots); and the
@@ -238,13 +262,16 @@ wizard's array held 14 twice.
   armor of the rule above; a barbarian and a monk wear none. The optimizer's operators hand every genome to the
   repair without armor, so what they make always wears the rule's;
 - a shield is dropped by a class not trained for shields, and by a build with a two-handed weapon;
-- a style goes to a class that has the feature at the level and only where it does something (see above).
+- a style goes to a class that has the feature at the level and only where it does something, and a fighter's is
+  set to Defense from level 7, where the style it names no longer changes the hero (see above).
 
 `Genomes.build` repairs what it is given, so a genome from a stored report or a caller's own hand compiles to a legal
 hero too, and `ClassKit.martial` refuses armor, a shield or a weapon the class may not use. Casters are built from
 their package whatever their genome's gear genes say. `GenomeLegalityTest` checks 80,000 random and handed-in genomes
 and 120,000 operator steps with a check written apart from the repair, and holds 48,000 more operator steps at the
-four levels to the armor rule, worked out a second time in the test. `CasterPackagesTest` and `FillersTest` hold
+four levels to the armor rule, worked out a second time in the test. `GenomeKeysTest` compiles 31,000 operator-made
+fighters a level and finds no two keys that are one hero at level 11, and at level 17 none that differ in anything
+but the ability assignment (a known gap, below). `CasterPackagesTest` and `FillersTest` hold
 every package, every compiled hero and every filler to what the seed gives its class: a spell is legal when it is on
 the class's list or named by the subclass feature's text, and both are read from the seed by the test.
 
@@ -255,11 +282,25 @@ the class's list or named by the subclass feature's text, and both are read from
 - **Fighting with two weapons** does not exist, so Two-Weapon Fighting is never chosen.
 - **The budgets for armor are the simulator's assumption** (see above), and armor is all that is bought: weapons and
   shields have no price.
-- **Scale mail, ring mail, hide, leather and padded armor** are in the seed and not in the catalog. Scale mail matters:
-  the seed prices it like the chain shirt (50 GP) with one more point of Armor Class (14 + Dexterity, at most 2), so
-  with it in the catalog nobody would wear a chain shirt and a level 3 cleric would have the Armor Class it had.
-- **A bard holding Bless and Haste at once is overstated** until a caster can concentrate on one spell only (the
-  spell-rules package).
+- **Ring mail, hide, leather and padded armor** are in the seed and not in the catalog. Ring mail (heavy, Armor Class
+  14, no Strength asked, 30 GP) would be worn by a fighter or a paladin with Strength 12 or less and Dexterity 8; the
+  other three by nobody.
+- **Disadvantage on Stealth** (scale mail, half plate, padded armor, the heavy armors) is not modelled.
+- **A caster's gear named through the API is ignored**, armor included: a caster is built from its package and wears
+  the armor of the rule. The genome echoed for it shows the gear fields as they were sent or drawn.
+- **One hero can still have two keys**, so the optimizer can evaluate and list it twice. A monk fights with its
+  Unarmed Strike whatever weapon its genome names (`monk|520341|Handaxe` and `monk|520341|Shortbow` are one hero).
+  At level 17 two ability assignments that swap the 15 and the 14 reach the same capped scores (both 20), for every
+  class: in a sample of operator-made level 17 fighters, 4,550 keys are 3,345 heroes. De-duplicating by the compiled
+  hero instead of the genome is later work.
+- **The rogue's longsword.** The seed's proficiency rows give the rogue Longswords beside Rapiers, Scimitars,
+  Shortswords, Whips and Hand crossbows. The longsword is a row left from the 2014 rules: the 2024 text gives the
+  rogue martial weapons with the Finesse or Light property, and the seed's own longsword has neither. The simulator
+  does not patch seed data in code, so a rogue is proficient with a longsword, and the repair turns a rogue's
+  greataxe or greatsword into one (the catalog's first melee weapon it is proficient with): a Strength weapon without
+  Finesse, and so without Sneak Attack. With the row gone it would be the rapier.
+- **Concentration is overstated** for the bard, the warlock and the wizard (see the caster packages) until a caster
+  can concentrate on one spell only (the spell-rules package).
 - **Hex** needs its extra damage on spell attacks (Eldritch Blast), which only weapon attacks have today. It waits for
   the spell-rules package.
 - **Vicious Mockery** waits for riders on attack rolls.
@@ -294,11 +335,11 @@ Held in chain mail at every level, the fighter's "after" is 0.47, 0.96, 0.57 and
 | fighter | 0.32 -> 0.47 | 0.84 -> 0.97 | 0.02 -> 0.70 | 0.00 -> 0.74 |
 | barbarian | 0.70 -> 0.77 | 0.95 -> 1.00 | 0.11 -> 0.55 | 0.07 -> 0.74 |
 | rogue | 0.07 -> 0.15 | 0.22 -> 0.56 | 0.00 -> 0.00 | 0.00 -> 0.00 |
-| ranger | 0.28 -> 0.50 | 0.84 -> 0.97 | 0.01 -> 0.36 | 0.00 -> 0.47 |
+| ranger | 0.28 -> 0.56 | 0.84 -> 0.97 | 0.01 -> 0.36 | 0.00 -> 0.47 |
 | paladin | 0.53 -> 0.67 | 0.95 -> 0.99 | 0.02 -> 0.28 | 0.01 -> 0.27 |
 | monk | 0.15 -> 0.38 | 0.77 -> 0.87 | 0.02 -> 0.62 | 0.10 -> 0.87 |
 | wizard | 0.35 -> 0.50 | 0.89 -> 0.95 | 0.08 -> 0.46 | 0.09 -> 0.55 |
-| cleric | 0.47 -> 0.47 | 0.76 -> 0.84 | 0.07 -> 0.17 | 0.14 -> 0.47 |
+| cleric | 0.47 -> 0.52 | 0.76 -> 0.84 | 0.07 -> 0.17 | 0.14 -> 0.47 |
 | bard | 0.04 -> 0.07 | 0.14 -> 0.47 | 0.00 -> 0.02 | 0.00 -> 0.09 |
 | sorcerer | 0.53 -> 0.60 | 0.97 -> 0.98 | 0.73 -> 0.95 | 0.67 -> 0.92 |
 | warlock | 0.12 -> 0.62 | 0.68 -> 0.98 | 0.00 -> 0.56 | 0.00 -> 0.82 |
@@ -306,14 +347,13 @@ Held in chain mail at every level, the fighter's "after" is 0.47, 0.96, 0.57 and
 
 The rogue still wins nothing at levels 11 and 17: alone it never has Sneak Attack, which is a matter of the turn
 policy and not of the build. The bard alone gains nothing from Bless and Haste: a hero on its own does not cast a buff
-on itself. The level 3 cleric stands still because its better scores are paid for with a point of Armor Class (the
-chain shirt, see above).
+on itself.
 
 The reference party (all fillers, the tank filler in the hero's slot) against the party library, 200 runs a scenario:
 
 | Level | Scenario | R6 | R4 | R3 |
 | --- | --- | --- | --- | --- |
-| 3 | `horde` | 0.00 -> 0.05 | 0.00 -> 0.15 | 0.00 -> 0.26 |
+| 3 | `horde` | 0.00 -> 0.05 | 0.00 -> 0.16 | 0.00 -> 0.26 |
 | 3 | `mixed` | 0.00 -> 0.01 | 0.00 -> 0.00 | 0.00 -> 0.02 |
 | 5 | `horde` | 0.88 -> 1.00 | 0.94 -> 1.00 | 0.99 -> 1.00 |
 | 5 | `mixed` | 0.58 -> 1.00 | 0.86 -> 1.00 | 0.87 -> 1.00 |

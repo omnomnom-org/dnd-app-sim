@@ -13,9 +13,12 @@ import org.omnomnom.dnd.sim.domain.core.AbilityScores;
  * themselves, not a choice of the build: the hero always raises what it is best at. It becomes a choice when feats
  * are modelled.
  *
- * <p>The rules, from the seed: the Ability Score Improvement feat reads "Increase one ability score of your choice by
- * 2, or increase two ability scores of your choice by 1. This feat can't increase an ability score above 20." A
- * background raises one score by 2 and another by 1.
+ * <p>From the seed: the Ability Score Improvement feat reads "Increase one ability score of your choice by 2, or
+ * increase two ability scores of your choice by 1. This feat can't increase an ability score above 20."
+ *
+ * <p>Not from the seed: the background. That it raises the highest score by 2 and the second highest by 1 is an
+ * assumption of the simulator, a background chosen to fit the class. The seed's four backgrounds each offer three
+ * abilities and cannot supply every pair (none has Strength with Charisma, or Dexterity with Wisdom).
  */
 public final class AbilityProgression {
 
