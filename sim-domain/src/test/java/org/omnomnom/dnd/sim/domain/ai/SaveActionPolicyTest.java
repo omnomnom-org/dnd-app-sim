@@ -257,6 +257,29 @@ class SaveActionPolicyTest {
     }
 
     @Test
+    void aSingleTargetActionIsWorthOneCreatureHoweverManyShareTheCell() {
+        // 6 expected of the one creature a single-target action affects, against 10 from the claw: two heroes on one
+        // cell do not make it worth 12.
+        SaveAction sting = over(breath(12), new Area.Single(30));
+        EventLog clawed = round(dragon(20, sting), hero("h0", EAST), hero("h1", EAST));
+        assertThat(deeds(clawed)).containsExactly(CLAW);
+        assertThat(uses(clawed)).isEmpty();
+
+        // The same damage in a cone catches both of them, and is worth 12.
+        EventLog breathed = round(dragon(20, breath(12)), hero("h0", EAST), hero("h1", EAST));
+        assertThat(deeds(breathed)).containsExactly(BREATH);
+        assertThat(uses(breathed)).containsExactly(breathed(2, 24));
+
+        // A single-target action that is worth more than the claw on one creature is used, on one creature.
+        Combatant first = hero("h0", EAST);
+        Combatant second = hero("h1", EAST);
+        EventLog stung = round(dragon(20, over(breath(22), new Area.Single(30))), first, second);
+        assertThat(uses(stung)).containsExactly(breathed(1, 22));
+        assertThat(first.hp()).isEqualTo(STURDY - 22);
+        assertThat(second.hp()).isEqualTo(STURDY);
+    }
+
+    @Test
     void anOpponentCountsForNoMoreThanTheHitPointsItHasLeft() {
         // 6 from the sturdy hero, and from the other no more than it has left: 9, 10 and 11 against the claw's 10.
         assertThat(deeds(round(dragon(20, breath(12)), hero("h0", EAST), hero("h1", FARTHER_EAST, 3, FAILS))))

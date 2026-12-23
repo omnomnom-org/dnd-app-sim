@@ -651,6 +651,66 @@ class SaveActionTest {
     }
 
     @Test
+    void aSingleTargetActionAffectsOneCreatureTheFirstOnTheAimedCell() {
+        SaveAction bolt = over(FIRE_BREATH, new Area.Single(30));
+        // Three heroes share a cell. The one listed first is down, so the next in the roster is the one creature.
+        Combatant downed = hero("downed", EAST, FAILS);
+        downed.setHp(0);
+        downed.stabilize();
+        Combatant zed = hero("zed", EAST, FAILS);
+        Combatant abe = hero("abe", EAST, FAILS);
+        List<List<String>> asked = new ArrayList<>();
+        EventLog log = fight(2, api -> {
+            asked.add(ids(api.saveActionVictims(bolt, EAST)));
+            api.useSaveAction(bolt, EAST);
+        }, dragon(bolt), downed, zed, abe);
+        assertThat(asked).containsExactly(List.of("zed"), List.of("zed"));
+        assertThat(uses(log)).containsExactly(use("action", 1, FLAT), use("action", 1, FLAT));
+        assertThat(zed.hp()).isEqualTo(HERO_HP - 2 * FLAT);
+        assertThat(abe.hp()).isEqualTo(HERO_HP);
+        assertThat(downed.deathFailures()).isZero();
+    }
+
+    @Test
+    void aSingleTargetActionPassesOverACreatureThatIsImmuneToIt() {
+        SaveAction gaze = onASuccess(over(FIRE_BREATH, new Area.Single(30)), true, true);
+        Combatant saver = hero("saver", EAST, SAVES);
+        Combatant failer = hero("failer", EAST, FAILS);
+        List<List<String>> asked = new ArrayList<>();
+        EventLog log = fight(3, api -> {
+            asked.add(ids(api.saveActionVictims(gaze, EAST)));
+            api.useSaveAction(gaze, EAST);
+        }, dragon(gaze), saver, failer);
+        // The saver, first on the cell, saves once and is immune from then on: the other creature on the cell is next.
+        assertThat(asked).containsExactly(List.of("saver"), List.of("failer"), List.of("failer"));
+        assertThat(uses(log)).containsExactly(use("action", 1, 10), use("action", 1, FLAT), use("action", 1, FLAT));
+        assertThat(saver.hp()).isEqualTo(HERO_HP - 10);
+        assertThat(failer.hp()).isEqualTo(HERO_HP - 2 * FLAT);
+    }
+
+    @Test
+    void everyOtherShapeCatchesEveryoneOnACellItCovers() {
+        SaveAction line = named(over(FIRE_BREATH, new Area.Line(30, 5)), "Line");
+        SaveAction emanation = named(over(FIRE_BREATH, new Area.Emanation(15)), "Emanation");
+        SaveAction sphere = named(over(FIRE_BREATH, new Area.Sphere(10, 30)), "Sphere");
+        Combatant zed = hero("zed", EAST, FAILS);
+        Combatant abe = hero("abe", EAST, FAILS);
+        Map<String, List<String>> caught = new LinkedHashMap<>();
+        EventLog log = fight(1, api -> {
+            caught.put("cone", ids(api.saveActionVictims(FIRE_BREATH, EAST)));
+            caught.put("line", ids(api.saveActionVictims(line, EAST)));
+            caught.put("emanation", ids(api.saveActionVictims(emanation, LAIR)));
+            caught.put("sphere", ids(api.saveActionVictims(sphere, EAST)));
+            api.useSaveAction(FIRE_BREATH, EAST);
+        }, dragon(FIRE_BREATH, line, emanation, sphere), zed, abe);
+        List<String> both = List.of("zed", "abe");
+        assertThat(caught).containsExactly(
+                Map.entry("cone", both), Map.entry("line", both), Map.entry("emanation", both), Map.entry("sphere", both));
+        assertThat(uses(log)).containsExactly(use("action", 2, 2 * FLAT));
+        assertThat(List.of(zed, abe)).allSatisfy(h -> assertThat(h.hp()).isEqualTo(HERO_HP - FLAT));
+    }
+
+    @Test
     void nothingIsSpentWhenTheAreaCatchesNobody() {
         SaveAction breath = limitedTo(FIRE_BREATH, new Usage.PerDay(1));
         Combatant hero = hero("h0", EAST, FAILS);
