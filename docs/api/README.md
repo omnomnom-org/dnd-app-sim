@@ -212,6 +212,9 @@ of thread timing.
   `(day, seed, d, i)`. The same seed reproduces a result; different seeds sample different days.
 - **Encounter seeding**: run `i` uses `(seed, map + enemy slugs, i)`, never the party, so two parties facing the same
   enemies under one seed get identical enemy rolls.
+- **Armor**: a `GenomeInput` that names armor its class may wear keeps it. One that names none, or armor its class is
+  not trained for, gets the best armor its class is trained for, its level can pay for and it is strong enough for;
+  armor is never drawn from `seed`. See [../hero-builds.md](../hero-builds.md#the-armor-a-hero-wears).
 - **Null policy**: `Genome.armorName` is always present (null means unarmored); `fightingStyle`, `MemberStats.genome`,
   `EvalResponse.ci` and the optional scenario fields are omitted when unset.
 - **Contract check**: `OpenApiConformanceTest` validates real responses (all 20 event kinds, all content lists,

@@ -39,11 +39,12 @@ tracked automatically; diff `sim/` and `docs/sim/` against it before each phase.
   `ai.SaveActionTactics`, and the `ability` and `recharge` events. See [monster-fidelity.md](monster-fidelity.md).
 - Heroes depart from the TypeScript engine as well, on the build side. A TypeScript hero kept the standard array at
   every level, could keep armor its class cannot wear and was always proficient with its weapon; its bard cast Bless
-  and Haste and its warlock had nothing to spend a Pact Magic slot on. Here a hero has a background and Ability Score
-  Improvements, gear its class may use, the class numbers the seed states and a spell package from its class's list,
-  and the reference party's fillers are assembled the way evolved builds are (`content.build.ClassKit`). What has no
-  TypeScript counterpart: `AbilityProgression`, `ClassKit`, `ClassTraining`, `MageArmor`, the `Feature` hook for Great
-  Weapon Fighting. See [hero-builds.md](hero-builds.md).
+  and Haste from level 3 and its warlock had nothing to spend a Pact Magic slot on. Here a hero has a background and
+  Ability Score Improvements, gear its class may use, armor that follows from its class, scores and level (it is no
+  longer a gene), the class numbers the seed states and a spell package from its class's list and its subclass's
+  text, and the reference party's fillers are assembled the way evolved builds are (`content.build.ClassKit`). What
+  has no TypeScript counterpart: `AbilityProgression`, `ArmorChoice`, `ClassKit`, `ClassTraining`, `MageArmor`, the
+  `Feature` hook for Great Weapon Fighting. See [hero-builds.md](hero-builds.md).
 
 ## Port map
 
@@ -144,8 +145,8 @@ the reason new behaviour had to be switched on by data only the service's monste
   tactical AI. A changed AC, hit-point total, slot count or feature rider anywhere diverges a fight. The monsters
   bring Multiattack routines, legendary options, save actions and Recharge rolls into these fights (231 `ability`,
   107 `recharge` and 93 `legendary` events). The recipes are written out in the input (scores, gear, spells) and are
-  compiled as written; they are not all characters the rules allow (a rogue in chain mail, a bard with Bless), which
-  pins the compilers and not the legality of builds (see [hero-builds.md](hero-builds.md)).
+  compiled as written; they are not all characters the rules allow (a rogue in chain mail, a level 3 bard with
+  Bless), which pins the compilers and not the legality of builds (see [hero-builds.md](hero-builds.md)).
 - **Evaluators**: the heroes are 6 caster classes at levels 3, 5, 11 and 17, built from recipes, run through the real
   catalog, scenario library and reference parties.
 - **Optimizer**: 90 chained random, mutate, mutate and crossover steps, genome for genome (the same labelled
