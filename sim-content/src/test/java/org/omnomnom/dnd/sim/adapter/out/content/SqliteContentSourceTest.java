@@ -324,7 +324,7 @@ class SqliteContentSourceTest {
         assertThat(fighter.hasFeature("champion-superior-critical", 15)).isTrue();
         assertThat(fighter.hasFeature("monk-heightened-focus", 20)).isFalse();
         for (String slug : List.of("barbarian", "rogue", "monk", "wizard", "cleric", "bard", "sorcerer", "warlock", "druid")) {
-            assertThat(source.classInfo(slug).featureLevels()).as(slug).doesNotContainKey(slug + "-fighting-style");
+            assertThat(source.classInfo(slug).featureLevels()).as(slug).isNotEmpty().doesNotContainKey(slug + "-fighting-style");
         }
     }
 

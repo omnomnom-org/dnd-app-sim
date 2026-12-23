@@ -2,6 +2,7 @@ package org.omnomnom.dnd.sim.domain.opt.genome;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -85,7 +86,7 @@ class HeroScoresTest {
                 Role.CONTROLLER, "wizard", Role.BUFFER, "bard");
         // Each is the standard array: the wizard's used to hold 14 twice and no 13.
         for (AbilityScores scores : base.values()) {
-            assertThat(java.util.Arrays.stream(Ability.values()).map(scores::get).sorted().toList()).containsExactly(8, 10, 12, 13, 14, 15);
+            assertThat(Arrays.stream(Ability.values()).map(scores::get).sorted().toList()).containsExactly(8, 10, 12, 13, 14, 15);
         }
         for (int level : LEVELS) {
             for (Role role : Role.values()) {

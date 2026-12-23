@@ -209,7 +209,7 @@ class GenomeLegalityTest {
     void noRandomGenomeAndNoGenomeHandedInIsIllegalAfterRepair() {
         int checked = 0;
         for (MartialCatalog catalog : CATALOGS.values()) {
-            LabeledRandom random = new LabeledRandom(2024 + catalog.level());
+            LabeledRandom random = new LabeledRandom(2024L + catalog.level());
             for (int i = 0; i < 20_000; i++) {
                 assertLegal(Genomes.randomGenome(catalog, random, "random:" + i, null), catalog, "random");
                 assertLegal(Genomes.repair(rawGenome(catalog, random, i), catalog), catalog, "handed in");
@@ -223,7 +223,7 @@ class GenomeLegalityTest {
     void noChainOfOperatorsLeavesAnIllegalGenome() {
         int checked = 0;
         for (MartialCatalog catalog : CATALOGS.values()) {
-            LabeledRandom random = new LabeledRandom(4242 + catalog.level());
+            LabeledRandom random = new LabeledRandom(4242L + catalog.level());
             for (int chain = 0; chain < 1_000; chain++) {
                 Genome a = Genomes.randomGenome(catalog, random, "a:" + chain, null);
                 Genome b = Genomes.randomGenome(catalog, random, "b:" + chain, null);
@@ -319,7 +319,7 @@ class GenomeLegalityTest {
         int checked = 0;
         Set<String> worn = new TreeSet<>();
         for (MartialCatalog catalog : ARMOR_CATALOGS.values()) {
-            LabeledRandom random = new LabeledRandom(808 + catalog.level());
+            LabeledRandom random = new LabeledRandom(808L + catalog.level());
             for (int chain = 0; chain < 300; chain++) {
                 Genome a = Genomes.randomGenome(catalog, random, "a:" + chain, BuildClass.MARTIAL_CLASSES);
                 Genome b = Genomes.randomGenome(catalog, random, "b:" + chain, BuildClass.MARTIAL_CLASSES);
