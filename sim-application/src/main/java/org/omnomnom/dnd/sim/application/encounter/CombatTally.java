@@ -35,6 +35,7 @@ final class CombatTally implements EventSink {
             case CombatEvent.Attack a -> of(a.attacker()).damage += a.damage();
             case CombatEvent.Opportunity o -> of(o.attacker()).damage += o.damage();
             case CombatEvent.Legendary l -> of(l.source()).damage += l.damage();
+            case CombatEvent.AbilityUse a -> of(a.source()).damage += a.damage(); // a breath weapon, whatever it cost
             case CombatEvent.SpellCast s -> {
                 Counts c = of(s.caster());
                 c.damage += s.damage();

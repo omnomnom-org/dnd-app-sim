@@ -28,8 +28,8 @@ import tools.jackson.databind.ser.std.StdSerializer;
 
 /**
  * JSON wiring for the domain types, so the domain itself stays free of Jackson: enums travel as their lowercase codes,
- * combat events carry a {@code kind} discriminator (the TypeScript {@code CombatEvent} union), and intervals drop the
- * derived half-width.
+ * combat events carry a {@code kind} discriminator (the TypeScript {@code CombatEvent} union, plus the two kinds this
+ * engine adds), and intervals drop the derived half-width.
  */
 public final class SimJacksonModule extends SimpleModule {
 
@@ -128,6 +128,8 @@ public final class SimJacksonModule extends SimpleModule {
         @JsonSubTypes.Type(value = CombatEvent.Legendary.class, name = "legendary"),
         @JsonSubTypes.Type(value = CombatEvent.BuffApplied.class, name = "buffApplied"),
         @JsonSubTypes.Type(value = CombatEvent.BuffBoost.class, name = "buffBoost"),
+        @JsonSubTypes.Type(value = CombatEvent.AbilityUse.class, name = "ability"),
+        @JsonSubTypes.Type(value = CombatEvent.Recharge.class, name = "recharge"),
         @JsonSubTypes.Type(value = CombatEvent.End.class, name = "end")
     })
     interface CombatEventMixin {}

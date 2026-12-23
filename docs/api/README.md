@@ -82,11 +82,13 @@ until the D1 report store lands.
   engine does not play. A client should show the tier wherever it shows a result against that monster. See
   [../monster-fidelity.md](../monster-fidelity.md).
 - A regenerating monster logs a `heal` event with itself as source and target at the start of its turn.
-- `includeLog` returns one run's `CombatEvent[]`, selected by `logRun`. The 18 event kinds mirror
-  `sim/src/combat/encounter.ts`. In Java the events are domain records in a sealed interface; the
+- `includeLog` returns one run's `CombatEvent[]`, selected by `logRun`. There are 20 event kinds: 18 mirror
+  `sim/src/combat/encounter.ts`, and `ability` (a creature used an action that forces saving throws for
+  damage, such as a breath weapon) and `recharge` (it rolled to get such an action back) are this
+  service's own. In Java the events are domain records in a sealed interface; the
   `kind` discriminator is added by a Jackson mixin in the web adapter so `domain` stays free of
   Jackson (enforced by ArchUnit).
-- Per-member `avgDamageDealt` counts `attack`, `opportunity`, `spell` and `legendary` events. The
+- Per-member `avgDamageDealt` counts `attack`, `opportunity`, `spell`, `legendary` and `ability` events. The
   TypeScript hero counters omit `legendary`, which undercounts bosses.
 
 ## Genome input
@@ -192,7 +194,9 @@ of thread timing.
 - **Null policy**: `Genome.armorName` is always present (null means unarmored); `fightingStyle`, `MemberStats.genome`,
   `EvalResponse.ci` and the optional scenario fields are omitted when unset.
 - **Contract check**: `OpenApiConformanceTest` validates real responses (every event kind seen, all content lists,
-  problem bodies) against `openapi.yaml`, so the document and the service cannot drift unnoticed.
+  problem bodies) against `openapi.yaml`, so the document and the service cannot drift unnoticed. The `ability` and
+  `recharge` events are the exception for now: no monster the service compiles uses a save action yet, so the test
+  serialises hand-built events of those two kinds with the service's mapper and validates that.
 - **Jobs** (`optimize`, `reports/{id}/campaign`) run on the bounded simulation executor; a full queue is `429` with
   `Retry-After`. Cancelling a queued job is immediate; a running job stops at the next generation boundary and reports
   `cancelled` once it has. Cancelling a finished job is `409 job-finished`. Jobs are in memory (a restart loses them);

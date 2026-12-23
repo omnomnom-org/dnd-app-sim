@@ -27,7 +27,9 @@ import org.omnomnom.dnd.sim.domain.grid.Cell;
  *     which case effects limited to a creature type are not held back
  * @param conditionImmunities conditions this creature can never have
  * @param routines the ways it may spend its Attack action (a monster's Multiattack); empty to repeat the best weapon
- * @param legendaryOptions the attacks it may make with a legendary action; empty to use its strongest weapon in place
+ * @param legendaryOptions what it may do with a legendary action; empty to use its strongest weapon in place
+ * @param saveActions the actions and bonus actions that force saving throws for damage (a breath weapon), each under
+ *     a name of its own; those that cost a legendary action belong to a {@link LegendaryOption}
  */
 public record CombatantSpec(
         String id,
@@ -52,7 +54,8 @@ public record CombatantSpec(
         String creatureType,
         Set<Condition> conditionImmunities,
         List<AttackRoutine> routines,
-        List<LegendaryOption> legendaryOptions) {
+        List<LegendaryOption> legendaryOptions,
+        List<SaveAction> saveActions) {
 
     public CombatantSpec {
         saveProficiencies = saveProficiencies.isEmpty() ? Set.of() : Set.copyOf(EnumSet.copyOf(saveProficiencies));
@@ -64,6 +67,13 @@ public record CombatantSpec(
         conditionImmunities = conditionImmunities.isEmpty() ? Set.of() : Set.copyOf(EnumSet.copyOf(conditionImmunities));
         routines = List.copyOf(routines);
         legendaryOptions = List.copyOf(legendaryOptions);
+        saveActions = List.copyOf(saveActions);
+        if (saveActions.stream().anyMatch(a -> a.cost() == SaveAction.Cost.LEGENDARY)) {
+            throw new IllegalArgumentException("a save action that costs a legendary action belongs to a legendary option");
+        }
+        if (saveActions.stream().map(SaveAction::name).distinct().count() < saveActions.size()) {
+            throw new IllegalArgumentException("two save actions of one creature cannot have the same name");
+        }
     }
 
     public static Builder builder(String id, String name, Side side, int level, AbilityScores abilities, int ac, int maxHp) {
@@ -88,6 +98,7 @@ public record CombatantSpec(
         b.conditionImmunities = conditionImmunities;
         b.routines = routines;
         b.legendaryOptions = legendaryOptions;
+        b.saveActions = saveActions;
         return b;
     }
 
@@ -115,6 +126,7 @@ public record CombatantSpec(
         private Set<Condition> conditionImmunities = Set.of();
         private List<AttackRoutine> routines = List.of();
         private List<LegendaryOption> legendaryOptions = List.of();
+        private List<SaveAction> saveActions = List.of();
 
         private Builder(String id, String name, Side side, int level, AbilityScores abilities, int ac, int maxHp) {
             this.id = id;
@@ -236,11 +248,16 @@ public record CombatantSpec(
             return this;
         }
 
+        public Builder saveActions(List<SaveAction> v) {
+            this.saveActions = v;
+            return this;
+        }
+
         public CombatantSpec build() {
             return new CombatantSpec(
                     id, name, side, level, size, abilities, ac, maxHp, speedFt, saveProficiencies, saveBonuses,
                     damageResponses, position, attacks, features, extraAttacks, resources, spellcasting,
-                    legendaryActions, creatureType, conditionImmunities, routines, legendaryOptions);
+                    legendaryActions, creatureType, conditionImmunities, routines, legendaryOptions, saveActions);
         }
     }
 }

@@ -46,4 +46,31 @@ public interface TurnApi {
 
     /** Place Hunter's Mark on an enemy as a Bonus Action (Ranger). Returns success. */
     boolean markTarget(Combatant target);
+
+    /**
+     * The creature's own save actions (those costing an action or a bonus action) whose limits let it use them now:
+     * every at-will one, each Recharge one that is not spent, each per-day one with uses left, in the order the
+     * creature lists them. Whether the action or bonus action is still there to pay with is for {@link #resources()}.
+     * A save action is known by its name on its creature, so one that a legendary option of the same name has spent
+     * is spent here too.
+     */
+    List<SaveAction> availableSaveActions();
+
+    /**
+     * The creatures {@link #useSaveAction} affects with that aim from where the creature stands: the conscious
+     * opponents whose cells the area covers and that are not immune to the action, in roster order. Empty when the
+     * aim is not allowed. It rolls, spends and logs nothing, and it does not ask whether the action is ready or can
+     * be paid for: see {@link #availableSaveActions()}. Neither the action nor the aim may be null.
+     */
+    List<Combatant> saveActionVictims(SaveAction action, Cell aim);
+
+    /**
+     * Use a save action (a breath weapon) aimed at {@code aim}: the direction of a cone or line, the centre of a
+     * sphere, the one creature a single-target effect lands on; an emanation ignores it. Spends the action (no Extra
+     * Attacks follow) or the bonus action, and counts against the action's Recharge or per-day limit. Returns total
+     * damage dealt, or empty if illegal (not one of the creature's own, spent, its cost already used, an aim that is
+     * not allowed) or if it would affect nobody; nothing is spent or logged then. Neither the action nor the aim may
+     * be null. What is spent lasts for the fight: a new {@link Encounter} starts with every save action ready.
+     */
+    OptionalInt useSaveAction(SaveAction action, Cell aim);
 }

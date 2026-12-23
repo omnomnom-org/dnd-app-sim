@@ -1,0 +1,44 @@
+package org.omnomnom.dnd.sim.application.encounter;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import org.junit.jupiter.api.Test;
+import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
+
+/** What each event adds to a combatant's totals. */
+class CombatTallyTest {
+
+    private static final String DRAGON = "dragon";
+    private static final String BREATH = "Fire Breath";
+
+    @Test
+    void anAbilityUseCountsAsItsSourcesDamageWhateverItCost() {
+        CombatTally tally = new CombatTally();
+        tally.accept(new CombatEvent.AbilityUse(DRAGON, BREATH, "action", 3, 40));
+        tally.accept(new CombatEvent.AbilityUse(DRAGON, "Tail Sweep", "legendary", 1, 7));
+        tally.accept(new CombatEvent.AbilityUse("wyrmling", BREATH, "bonus-action", 1, 5));
+        assertThat(tally.counts(DRAGON).damage).isEqualTo(47.0);
+        assertThat(tally.counts("wyrmling").damage).isEqualTo(5.0);
+        assertThat(tally.counts(DRAGON).healing).isZero();
+    }
+
+    @Test
+    void itAddsToTheDamageOfAttacksAndLegendaryAttacks() {
+        CombatTally tally = new CombatTally();
+        tally.accept(new CombatEvent.Attack(DRAGON, "hero", "Rend", 15, true, false, 13));
+        tally.accept(new CombatEvent.Legendary(DRAGON, "hero", 9));
+        tally.accept(new CombatEvent.AbilityUse(DRAGON, BREATH, "action", 2, 30));
+        assertThat(tally.counts(DRAGON).damage).isEqualTo(52.0);
+    }
+
+    @Test
+    void aRechargeRollCountsForNothing() {
+        CombatTally tally = new CombatTally();
+        tally.accept(new CombatEvent.Recharge(DRAGON, BREATH, 6, true));
+        CombatTally.Counts counts = tally.counts(DRAGON);
+        assertThat(counts.damage).isZero();
+        assertThat(counts.healing).isZero();
+        assertThat(counts.buffAssists).isZero();
+        assertThat(counts.denied).isZero();
+    }
+}
