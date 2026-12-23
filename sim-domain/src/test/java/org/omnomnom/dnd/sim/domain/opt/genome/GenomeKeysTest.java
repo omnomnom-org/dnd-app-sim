@@ -133,7 +133,7 @@ class GenomeKeysTest {
         if (weapon.has(WeaponProperty.TWO_HANDED)) {
             return List.of(true);
         }
-        return weapon.versatileDiceCount() != null ? List.of(false, true) : List.of(false);
+        return weapon.versatileDiceCount() == null ? List.of(false) : List.of(false, true);
     }
 
     private static Combatant fighter(ClassKit kit, AbilityScores base, WeaponInfo weapon, boolean twoHanded, FightingStyle style) {
@@ -208,10 +208,17 @@ class GenomeKeysTest {
                     .isEqualTo(settled ? FightingStyle.DEFENSE : FightingStyle.GREAT_WEAPON);
             assertThat(Genomes.repair(archer, catalog).fightingStyle()).as("level %d", level)
                     .isEqualTo(settled ? FightingStyle.DEFENSE : FightingStyle.ARCHERY);
-            assertThat(Genomes.key(Genomes.repair(greatWeapon, catalog)).equals(Genomes.key(Genomes.repair(defense, catalog))))
-                    .as("one key at level %d", level).isEqualTo(settled);
-            assertThat(sheet(Genomes.build(greatWeapon, catalog, "hero")).equals(sheet(Genomes.build(defense, catalog, "hero"))))
-                    .as("one hero at level %d", level).isEqualTo(settled);
+            String keyOfGreatWeapon = Genomes.key(Genomes.repair(greatWeapon, catalog));
+            String keyOfDefense = Genomes.key(Genomes.repair(defense, catalog));
+            List<Object> heroOfGreatWeapon = sheet(Genomes.build(greatWeapon, catalog, "hero"));
+            List<Object> heroOfDefense = sheet(Genomes.build(defense, catalog, "hero"));
+            if (settled) {
+                assertThat(keyOfGreatWeapon).as("one key at level %d", level).isEqualTo(keyOfDefense);
+                assertThat(heroOfGreatWeapon).as("one hero at level %d", level).isEqualTo(heroOfDefense);
+            } else {
+                assertThat(keyOfGreatWeapon).as("two keys at level %d", level).isNotEqualTo(keyOfDefense);
+                assertThat(heroOfGreatWeapon).as("two heroes at level %d", level).isNotEqualTo(heroOfDefense);
+            }
             assertThat(Genomes.build(greatWeapon, catalog, "hero").features().stream().map(Feature::id).toList())
                     .as("level %d", level).contains("great-weapon-fighting");
             for (BuildClass other : List.of(BuildClass.PALADIN, BuildClass.RANGER)) {
