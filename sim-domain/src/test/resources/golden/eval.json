@@ -1,5 +1,6 @@
 {
  "about": "Recorded from this engine by ./gradlew recordGoldenFiles. Do not edit. Record it again only when the engine is meant to behave differently: that is a behaviour change that must be explained in the pull request.",
+ "stamp": {"rulesVersion":1,"libraryVersion":1,"input":"bfd0dd0f85f09dfb7caf89854c46a62bebd6b3a423efa54c46f5afad75cedb7f"},
  "results": [
   {
    "name": "wizard-3",
