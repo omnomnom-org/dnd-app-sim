@@ -117,7 +117,9 @@ These are details a straight translation would get wrong.
    `melee_or_ranged` monster attacks are modeled as melee; Multiattack is approximated as N-1 extra swings
    of the strongest attack; opportunity attacks compare start-vs-end reach only; area damage is rolled
    once and shared. (The two monster quirks were carried over and have since been dropped: monsters attack in
-   reach or at range and play their Multiattack routines. See [../monster-fidelity.md](../monster-fidelity.md).)
+   reach or at range and play their Multiattack routines. The opportunity-attack quirk has been dropped too: a move
+   is a walk, cell by cell, and the attack is made at the step that leaves a reach. See
+   [../monster-fidelity.md](../monster-fidelity.md).)
 10. **JSON numerics.** `Infinity` appears in crowding distance only inside NSGA-II and never in the report;
     keep it out of the serialized form (Jackson would reject it).
 11. **Catalog scope.** The catalog is per level (3/5/11/17) and holds eight weapons and four armors plus

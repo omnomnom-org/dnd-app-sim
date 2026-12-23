@@ -35,11 +35,11 @@ Set by the phase 2 plan, which the project owner accepted on 2026-12-23:
 Given by the project owner on 2026-12-23, while phase 2 was under review:
 
 7. **Two creatures cannot share a cell.** A creature can move through an occupied cell but cannot end its turn while
-   sharing its cell with another creature. The engine does not enforce this yet: see
-   [Known defect: creatures can share a cell](#known-defect-creatures-can-share-a-cell).
+   sharing its cell with another creature. The engine enforces this now: see
+   [One creature to a cell, and how creatures move](#one-creature-to-a-cell-and-how-creatures-move).
 8. **Movement has to leave room for reactions.** A creature may react when another enters its reach, and feats such
-   as Sentinel stop a creature that is moving. The movement work must be built so that these can be added (see
-   [What is left](#what-is-left)).
+   as Sentinel stop a creature that is moving. A move is now a walk, one cell at a time, with a place for each of
+   these; neither is built yet (see [What is left](#what-is-left)).
 
 ## What the engine plays now
 
@@ -67,8 +67,13 @@ Details that matter when reading results:
 - **Legendary actions.** After another creature's turn a boss that can act spends one legendary action on the option
   worth the most. An attack on the nearest opponent is worth the weapon's average damage. A save option is worth its
   average damage for each opponent it catches with its best aim from where the boss stands. The first of equals in
-  stat-block order wins. "Moves up to half its Speed" is real movement, capped by its speed and provoking opportunity
-  attacks unless the text says otherwise. Options that are neither are listed as gaps.
+  stat-block order wins. "Moves up to half its Speed" is a walk like any other: cell by cell, round walls and other
+  creatures, to the nearest free cell from which the attack reaches, no farther than the option and the boss's own
+  Speed allow, and provoking opportunity attacks on the way unless the text says otherwise. A move that the text
+  makes a teleport lands on the nearest such free cell and provokes nothing. With no free cell to strike from the
+  boss does not move and keeps the legendary action. A boss struck down or held on its walk has spent the legendary
+  action and makes no attack. The target is the nearest opponent by straight distance, whether or not the boss can
+  get to it. Options that are neither an attack nor a save action are listed as gaps.
 - **Save actions.** The creature aims the area, and every opponent in it saves against the DC the stat block prints.
   The damage is rolled once and shared. A failed save takes all of it; a successful one takes half (59 actions) or
   none (35), each damage type halved and rounded down on its own. Resistance, immunity and vulnerability then apply
@@ -258,10 +263,12 @@ A save action lands in one of five shapes (`domain.grid.Area`). The creature sta
   accepted.
 - **Areas catch opponents only.** A dragon does not burn the winter wolves at its side. Unconscious creatures are not
   caught either.
-- **An area catches every opponent on a cell it covers.** A cell should hold one creature. Today it can hold several,
-  which is a defect: see [Known defect: creatures can share a cell](#known-defect-creatures-can-share-a-cell).
-- **A single-target action affects one creature**, whoever else stands on the cell: the first conscious opponent on
-  the aimed cell, in the order of the fight's roster, that is not immune to the action.
+- **An area catches every opponent on a cell it covers.** A cell holds one creature (see
+  [One creature to a cell, and how creatures move](#one-creature-to-a-cell-and-how-creatures-move)), so in a fight
+  that is one opponent a cell. The rule for several on one cell stays as it was, for stat blocks that may share a
+  cell (swarms, and forms of air, fire and water), which are gaps today.
+- **A single-target action affects one creature**: the first conscious opponent on the aimed cell, in the order of
+  the fight's roster, that is not immune to the action.
 - **Every creature is one cell.** A cone starts at the single cell a dragon stands on, whatever its size in the stat
   block.
 - **Walls do not stop an area.** Only movement looks at walls. A breath crosses one as if it were not there. Two solo
@@ -295,8 +302,8 @@ Fire Breath is worth 33.75 a hero against 38.7 for its attacks: it breathes only
 
 Of the 76 monsters with a save action of their own, next to a single target 43 open with it, 32 never use it because
 their attacks are worth more, and the nalfeshnee uses its one as a bonus action. All 43 have a Recharge on the action
-and attack while it is spent. Among three opponents, two of them on one cell and one 10 ft away, 55 open with it and
-20 never use theirs.
+and attack while it is spent. Among three opponents, two in a row beside the monster and one 10 ft away to the side,
+55 open with it and 20 never use theirs.
 
 **Single-target save actions are never chosen today.** 17 of the 77 save actions the monsters have of their own are
 single-target actions, and every one is worth less than its monster's attacks. A single-target action is worth the
@@ -359,30 +366,54 @@ These are choices, not facts from the SRD. Each is visible in the overrides file
 - **Averages.** The damage audit compares dice means (2d6+4 is 11.0), not the rounded-down integers the stat blocks
   print.
 
-## Known defect: creatures can share a cell
+## One creature to a cell, and how creatures move
 
 The rule, as the project owner gives it: two creatures cannot share the same cell. A creature can move through an
-occupied cell but cannot end its turn while sharing its cell with another creature.
+occupied cell but cannot end its turn while sharing its cell with another creature. The engine enforces it.
 
-**The engine does not enforce this rule yet.** Movement looks at walls and the edge of the map, not at who stands on
-a cell, and the turn policy's approach does not look either. Heroes closing in on the same monster often end up on
-one cell, and a hero can end up on the monster's own cell. This is a defect of the engine, not an assumption of the
-simulator. It is older than phase 2 and affects every fight, not only fights with save actions. Two effects were
-measured:
+- **Who occupies a cell.** Every creature that is not dead, so a creature at 0 Hit Points still does. Monsters make
+  death saves in this engine, so a monster that lies stable keeps its cell for the rest of the fight. A fight is
+  refused when two such creatures start on one cell, or one starts on a wall.
+- **Passing through.** A creature walks through its allies freely. It walks through an opponent that is
+  Incapacitated, which includes every opponent at 0 Hit Points, at double cost, and not at all through any other
+  opponent. This is the 2024 rule for a hostile creature's space, confirmed by the project owner ("Enemies block
+  movement unless incapacitated"). It is decided in one method, `MovementRules.passageFor`. The rules for creature
+  size (passing a creature two sizes larger or smaller, or a Tiny one) are not played: every creature is one cell.
+- **Stopping.** No move ends on an occupied cell, a teleport included. A mover cut short on one (see below) is put
+  back on the last free cell it walked over. There is no falling Prone there.
+- **A move is a walk.** It goes one cell at a time along a route, each cell costing 5 ft, or 10 ft on difficult
+  ground or through a creature that is passed at double cost. A diagonal step costs the same and may cut the corner
+  of a wall, as before.
+- **Opportunity attacks.** When a step takes a creature out of the reach of an opponent that can react, the opponent
+  strikes with its strongest melee attack while the mover still stands on the cell it is leaving. Each creature has
+  one reaction a round, back at the start of its own turn. Several opponents strike in the order of the fight's
+  roster. Before this change the attack was resolved after the move, out of reach, and never hit: of 1,852
+  opportunity attacks in the scenario library's fights none dealt damage. They hit now, and carry the attacker's
+  on-hit features (Rage damage, Sneak Attack, Stunning Strike and the rest), except Divine Smite, which cannot follow
+  an attack made as a reaction. Sneak Attack, Colossus Slayer and Stunning Strike reset on their owner's turn only,
+  so an opportunity attack carries them only if the owner's own turn did not: once a round where the rules say once
+  a turn. That understates rogues, rangers and monks a little and is left for the hero work.
+- **A walk cut short.** A mover dropped by a strike lies where it was struck; one whose Speed is 0 after it
+  (Stunned, say) stops there; one that is killed stays. Its turn is then over: it can take no action. Opponents that
+  have not struck yet keep their reactions.
+- **A reach stops at a wall; an ordinary attack does not.** For opportunity attacks a creature's reach covers a cell
+  only if a walk of that length joins the two without crossing a wall. Ordinary attacks, spells and areas still go by
+  distance alone, wall or no wall: sight and cover are not modelled. The two will change together.
+- **How the policy moves, for now.** A creature goes to the nearest free cell from which it can act on its target,
+  by the walk that leaves the fewest reaches, then the shortest. When it cannot get there this turn it goes to the
+  free cell from which the rest of the way is shortest, and when no cell by its target is free it closes up behind
+  the others. It does not yet weigh an opportunity attack against staying where it is: it takes whatever its walk
+  provokes. It does not take the Dash action. Both are the next changes planned.
 
-- **One breath catches heroes that should not be standing together.** An area catches every opponent on a cell it
-  covers. In 1,440 party fights of the scenario library, 23% of the breath uses (362 of 1,581) caught two or more
-  heroes standing on one cell. Results against monsters with area actions, the dragon bosses above all, are therefore
-  harder on the party than they should be.
-- **A hero on the monster's own cell cannot be reached.** A cone, a line and an emanation never cover the cell they
-  start from, and a melee attack needs its target at least one cell away. A monster with nothing else to use stands
-  idle, the fight runs to the round cap, and a fight without a winner counts as a loss for the party. Of 12,276
-  fights, every monster against a party, 16 ended at the round cap without a winner (17 before phase 2). In all 16 a
-  monster stood idle for most of the fight with a conscious hero on its own cell.
+Two figures in this document were measured while creatures could still share a cell, and say what the defect did:
 
-What an area does on one cell is right and stays as it is once the rule is enforced: it catches everyone there, and a
-single-target action affects one creature. Enforcing the rule is the next change planned. The phase 2 figures under
-[What changed in the numbers](#what-changed-in-the-numbers) must be measured again after it.
+- In 1,440 party fights of the scenario library, 23% of the breath uses (362 of 1,581) caught two or more heroes
+  standing on one cell. That cannot happen any more.
+- Of 12,276 fights, every monster against a party, 16 ended at the round cap without a winner, in all of them with a
+  conscious hero on the idle monster's own cell. That cannot happen any more either.
+
+Neither has been measured again yet, and nor have the win rates under
+[What changed in the numbers](#what-changed-in-the-numbers): read them as figures from before this rule.
 
 ## Golden tests
 
@@ -419,11 +450,12 @@ test harness.
     worth more must not be skipped. Each use must hit the one target for damage the printed dice can give: all of it,
     half of it or none. With the test's seeds, 204 turns go to a save action, 161 of them after a Recharge roll
     brought it back.
-  - **The same twelve rounds among three opponents** that fail every save, two of them on one cell and one 10 ft
-    away. A save action is now worth what it deals to all it catches, and each turn must still be the one the rule
-    gives. Every use, legendary actions included, must catch exactly as many as its shape can from where the monster
-    stands, worked out from the transcription: one for a single-target action, both on the shared cell for a cone, a
-    line or a 5 ft emanation or sphere, all three for an emanation or a sphere of 10 ft or more. No single-target
+  - **The same twelve rounds among three opponents** that fail every save, each on a cell of its own: two in a row
+    beside the monster, 5 ft and 10 ft away, and one 10 ft away at a right angle to them. A save action is now worth
+    what it deals to all it catches, and each turn must still be the one the rule gives. Every use, legendary actions
+    included, must catch exactly as many as its shape can from where the monster stands, worked out from the
+    transcription: one for a single-target action, both in the row for a cone or a line of 10 ft or more and for a
+    sphere of 5 ft, all three for an emanation or a sphere of 10 ft or more. No single-target
     action of a monster's own may be used, since by the stat blocks' numbers none is worth more than the attacks.
   - **The attacks alone**: with its save actions taken away, each of the 337 makes the attacks its stat block prints.
     This is the test that would have caught the hezrou attacking once instead of three times.
@@ -501,10 +533,11 @@ Breath, 60 ft cone, DC 21, 17d6, Recharge 5-6) and the winter wolf (Cold Breath,
 5-6). A success halves all three. With its breath played the young red dragon went from `minimal` to `full` and the
 winter wolf from `minimal` to `partial`; the adult red dragon stays `minimal` because of its Spellcasting.
 
-**Read the dragon-boss rows with the known defect in mind**: creatures can share a cell, one breath then catches
-all of them, and that makes these fights harder on the party than they should be (see
-[Known defect: creatures can share a cell](#known-defect-creatures-can-share-a-cell)). The figures must be measured
-again once the rule is enforced.
+**Read the dragon-boss rows as figures from before creatures were kept to one cell each**: when they were measured
+several heroes could stand on one cell, one breath then caught all of them, and that made these fights harder on the
+party than they should be (see
+[One creature to a cell, and how creatures move](#one-creature-to-a-cell-and-how-creatures-move)). The figures have
+not been measured again since the rule was enforced.
 
 The party scenarios at levels 11 and 17, and the one solo row that moved:
 
@@ -548,19 +581,20 @@ ways: its Spellcasting, two of its legendary options and Legendary Resistance ar
 Left over from phase 2. None of it waits on the tests any more: a change to a rule comes with a re-recording of the
 golden files it moves (see [Golden tests](#golden-tests)).
 
-- **Movement and reactions**, the next change planned. Today a move is one jump along a straight line: nothing
-  happens on the way, only enemies that had the mover in reach before the move and not after it get an opportunity
-  attack, nothing reacts to a creature entering reach, and nothing limits a creature to one reaction a round. The work
-  is to walk a move cell by cell; to enforce that two creatures cannot share a cell at the end of a turn (the rule in
-  [Known defect: creatures can share a cell](#known-defect-creatures-can-share-a-cell)); to resolve opportunity
-  attacks where the mover leaves a reach; to give every creature one reaction a round; and to let a reaction fire when
-  a creature enters a reach or stop a creature whose Speed drops to 0 on the way. Feats that use this, such as
-  Sentinel, need builds to have feats, which they do not today. The phase 2 figures have to be measured again after
-  this change. The project owner also wants the plan for it to consider:
+- **Movement and reactions.** Done: a move is a walk cell by cell, two creatures never share a cell, every creature
+  has one reaction a round, and an opportunity attack is made where the mover leaves a reach (see
+  [One creature to a cell, and how creatures move](#one-creature-to-a-cell-and-how-creatures-move)). Still to come,
+  in this order:
+  - the policy weighing an opportunity attack against what the move gains, and choosing another target when its
+    first choice has no free cell beside it;
   - the Dash action;
-  - creatures choosing a path that keeps out of other creatures' reach, so as not to trigger a reaction;
-  - creatures knowing which opponents have already used their reaction this round, and moving accordingly;
-  - creatures that can fly.
+  - the figures of this document measured again.
+
+  Not built, with a place kept for each in the walk: a reaction when a creature enters a reach (Polearm Master) and
+  a feat that stops a mover it hits (Sentinel), which need builds to have feats; reactions to a move that ends (the
+  nalfeshnee's Pursuit); Disengage, and the monsters that Disengage or Dash as a bonus action; more than one reaction
+  a round (the hydra's Reactive Heads); creatures that can fly, and the stat blocks whose movement provokes nothing
+  (Flyby and the like).
 - **Save actions inside a Multiattack**, for the 15 monsters listed under
   [How complete a monster is](#how-complete-a-monster-is). The action is played on a turn of its own; the stat block
   has it used together with attacks.
