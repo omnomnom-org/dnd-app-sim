@@ -20,17 +20,17 @@
     }
    },
    "party": {
-    "winRate": 0.25,
-    "avgHeroDamage": 102.41666666666667,
+    "winRate": 0.0,
+    "avgHeroDamage": 46.333333333333336,
     "avgHeroHealing": 0.0,
     "avgHeroBuffAssists": 0.0,
     "avgHeroSupport": 0.0,
     "avgHeroActionsDenied": 0.0,
-    "avgHeroHpFracRetained": 0.125,
-    "avgRoundsEffective": 38.833333333333336,
+    "avgHeroHpFracRetained": 0.0,
+    "avgRoundsEffective": 50.0,
     "avgAlliesAliveFrac": 0.9833333333333334,
     "runs": 12,
-    "ci": {"winRate":{"point":0.25,"lo":0.08894166769488562,"hi":0.5323053370816633,"halfWidth":0.2216818346933888}}
+    "ci": {"winRate":{"point":0.0,"lo":0.0,"hi":0.2424940095530979,"halfWidth":0.12124700477654896}}
    }
   },
   {
@@ -53,13 +53,13 @@
    },
    "party": {
     "winRate": 1.0,
-    "avgHeroDamage": 365.0833333333333,
+    "avgHeroDamage": 370.75,
     "avgHeroHealing": 0.0,
     "avgHeroBuffAssists": 0.0,
     "avgHeroSupport": 0.0,
-    "avgHeroActionsDenied": 1.0833333333333333,
-    "avgHeroHpFracRetained": 1.0,
-    "avgRoundsEffective": 4.833333333333333,
+    "avgHeroActionsDenied": 2.25,
+    "avgHeroHpFracRetained": 0.9705882352941176,
+    "avgRoundsEffective": 5.083333333333333,
     "avgAlliesAliveFrac": 1.0,
     "runs": 12,
     "ci": {"winRate":{"point":1.0,"lo":0.7575059904469021,"hi":1.0,"halfWidth":0.12124700477654893}}
@@ -85,13 +85,13 @@
    },
    "party": {
     "winRate": 1.0,
-    "avgHeroDamage": 91.5,
+    "avgHeroDamage": 88.5,
     "avgHeroHealing": 0.0,
     "avgHeroBuffAssists": 0.0,
     "avgHeroSupport": 0.0,
-    "avgHeroActionsDenied": 9.5,
+    "avgHeroActionsDenied": 9.333333333333334,
     "avgHeroHpFracRetained": 1.0,
-    "avgRoundsEffective": 9.916666666666666,
+    "avgRoundsEffective": 9.666666666666666,
     "avgAlliesAliveFrac": 1.0,
     "runs": 12,
     "ci": {"winRate":{"point":1.0,"lo":0.7575059904469021,"hi":1.0,"halfWidth":0.12124700477654893}}
@@ -117,13 +117,13 @@
    },
    "party": {
     "winRate": 0.8333333333333334,
-    "avgHeroDamage": 96.33333333333333,
+    "avgHeroDamage": 94.75,
     "avgHeroHealing": 0.0,
     "avgHeroBuffAssists": 0.0,
     "avgHeroSupport": 0.0,
-    "avgHeroActionsDenied": 10.833333333333334,
-    "avgHeroHpFracRetained": 0.75,
-    "avgRoundsEffective": 16.916666666666668,
+    "avgHeroActionsDenied": 10.416666666666666,
+    "avgHeroHpFracRetained": 0.6666666666666666,
+    "avgRoundsEffective": 17.083333333333332,
     "avgAlliesAliveFrac": 1.0,
     "runs": 12,
     "ci": {"winRate":{"point":0.8333333333333334,"lo":0.5519691353881888,"hi":0.9530348582430792,"halfWidth":0.2005328614274452}}
@@ -148,17 +148,17 @@
     }
    },
    "party": {
-    "winRate": 0.08333333333333333,
-    "avgHeroDamage": 18.833333333333332,
-    "avgHeroHealing": 16.0,
+    "winRate": 0.0,
+    "avgHeroDamage": 13.916666666666666,
+    "avgHeroHealing": 11.083333333333334,
     "avgHeroBuffAssists": 0.0,
-    "avgHeroSupport": 16.0,
+    "avgHeroSupport": 11.083333333333334,
     "avgHeroActionsDenied": 0.0,
-    "avgHeroHpFracRetained": 0.08333333333333333,
-    "avgRoundsEffective": 46.75,
-    "avgAlliesAliveFrac": 0.9555555555555556,
+    "avgHeroHpFracRetained": 0.0,
+    "avgRoundsEffective": 50.0,
+    "avgAlliesAliveFrac": 0.9583333333333334,
     "runs": 12,
-    "ci": {"winRate":{"point":0.08333333333333333,"lo":0.014865094239669363,"hi":0.35387991372124555,"halfWidth":0.1695074097407881}}
+    "ci": {"winRate":{"point":0.0,"lo":0.0,"hi":0.2424940095530979,"halfWidth":0.12124700477654896}}
    }
   },
   {
@@ -181,13 +181,13 @@
    },
    "party": {
     "winRate": 0.9166666666666666,
-    "avgHeroDamage": 19.833333333333332,
-    "avgHeroHealing": 3.4166666666666665,
+    "avgHeroDamage": 16.416666666666668,
+    "avgHeroHealing": 4.583333333333333,
     "avgHeroBuffAssists": 0.0,
-    "avgHeroSupport": 3.4166666666666665,
+    "avgHeroSupport": 4.583333333333333,
     "avgHeroActionsDenied": 0.0,
     "avgHeroHpFracRetained": 0.9166666666666666,
-    "avgRoundsEffective": 8.583333333333334,
+    "avgRoundsEffective": 8.333333333333334,
     "avgAlliesAliveFrac": 1.0,
     "runs": 12,
     "ci": {"winRate":{"point":0.9166666666666666,"lo":0.6461200862787544,"hi":0.9851349057603305,"halfWidth":0.16950740974078804}}
@@ -213,13 +213,13 @@
    },
    "party": {
     "winRate": 1.0,
-    "avgHeroDamage": 74.33333333333333,
-    "avgHeroHealing": 3.3333333333333335,
+    "avgHeroDamage": 65.25,
+    "avgHeroHealing": 3.75,
     "avgHeroBuffAssists": 0.0,
-    "avgHeroSupport": 3.3333333333333335,
+    "avgHeroSupport": 3.75,
     "avgHeroActionsDenied": 0.0,
     "avgHeroHpFracRetained": 1.0,
-    "avgRoundsEffective": 9.583333333333334,
+    "avgRoundsEffective": 9.5,
     "avgAlliesAliveFrac": 1.0,
     "runs": 12,
     "ci": {"winRate":{"point":1.0,"lo":0.7575059904469021,"hi":1.0,"halfWidth":0.12124700477654893}}
@@ -245,13 +245,13 @@
    },
    "party": {
     "winRate": 0.8333333333333334,
-    "avgHeroDamage": 97.16666666666667,
-    "avgHeroHealing": 2.6666666666666665,
+    "avgHeroDamage": 94.0,
+    "avgHeroHealing": 2.3333333333333335,
     "avgHeroBuffAssists": 0.0,
-    "avgHeroSupport": 2.6666666666666665,
+    "avgHeroSupport": 2.3333333333333335,
     "avgHeroActionsDenied": 0.0,
-    "avgHeroHpFracRetained": 0.7857142857142857,
-    "avgRoundsEffective": 16.25,
+    "avgHeroHpFracRetained": 0.7888888888888889,
+    "avgRoundsEffective": 16.083333333333332,
     "avgAlliesAliveFrac": 1.0,
     "runs": 12,
     "ci": {"winRate":{"point":0.8333333333333334,"lo":0.5519691353881888,"hi":0.9530348582430792,"halfWidth":0.2005328614274452}}
@@ -277,14 +277,14 @@
    },
    "party": {
     "winRate": 0.0,
-    "avgHeroDamage": 1.3333333333333333,
+    "avgHeroDamage": 0.0,
     "avgHeroHealing": 0.0,
-    "avgHeroBuffAssists": 2.5,
-    "avgHeroSupport": 2.5,
+    "avgHeroBuffAssists": 1.25,
+    "avgHeroSupport": 1.25,
     "avgHeroActionsDenied": 0.0,
     "avgHeroHpFracRetained": 0.0,
     "avgRoundsEffective": 50.0,
-    "avgAlliesAliveFrac": 0.9722222222222223,
+    "avgAlliesAliveFrac": 0.9833333333333334,
     "runs": 12,
     "ci": {"winRate":{"point":0.0,"lo":0.0,"hi":0.2424940095530979,"halfWidth":0.12124700477654896}}
    }
@@ -308,17 +308,17 @@
     }
    },
    "party": {
-    "winRate": 0.75,
-    "avgHeroDamage": 11.75,
+    "winRate": 0.6666666666666666,
+    "avgHeroDamage": 5.166666666666667,
     "avgHeroHealing": 0.0,
-    "avgHeroBuffAssists": 0.8333333333333334,
-    "avgHeroSupport": 0.8333333333333334,
+    "avgHeroBuffAssists": 0.5833333333333334,
+    "avgHeroSupport": 0.5833333333333334,
     "avgHeroActionsDenied": 0.0,
-    "avgHeroHpFracRetained": 0.7083333333333334,
-    "avgRoundsEffective": 16.0,
-    "avgAlliesAliveFrac": 0.9166666666666666,
+    "avgHeroHpFracRetained": 0.6279761904761905,
+    "avgRoundsEffective": 19.416666666666668,
+    "avgAlliesAliveFrac": 1.0,
     "runs": 12,
-    "ci": {"winRate":{"point":0.75,"lo":0.4676946629183366,"hi":0.9110583323051143,"halfWidth":0.22168183469338887}}
+    "ci": {"winRate":{"point":0.6666666666666666,"lo":0.3906220869404939,"hi":0.86187990987514,"halfWidth":0.23562891146732304}}
    }
   },
   {
@@ -404,17 +404,17 @@
     }
    },
    "party": {
-    "winRate": 0.08333333333333333,
-    "avgHeroDamage": 90.5,
+    "winRate": 0.0,
+    "avgHeroDamage": 27.916666666666668,
     "avgHeroHealing": 0.0,
     "avgHeroBuffAssists": 0.0,
     "avgHeroSupport": 0.0,
     "avgHeroActionsDenied": 0.0,
-    "avgHeroHpFracRetained": 0.04710144927536231,
-    "avgRoundsEffective": 46.083333333333336,
-    "avgAlliesAliveFrac": 1.0,
+    "avgHeroHpFracRetained": 0.0,
+    "avgRoundsEffective": 50.0,
+    "avgAlliesAliveFrac": 0.9666666666666667,
     "runs": 12,
-    "ci": {"winRate":{"point":0.08333333333333333,"lo":0.014865094239669363,"hi":0.35387991372124555,"halfWidth":0.1695074097407881}}
+    "ci": {"winRate":{"point":0.0,"lo":0.0,"hi":0.2424940095530979,"halfWidth":0.12124700477654896}}
    }
   },
   {
@@ -437,13 +437,13 @@
    },
    "party": {
     "winRate": 1.0,
-    "avgHeroDamage": 254.75,
+    "avgHeroDamage": 247.33333333333334,
     "avgHeroHealing": 0.0,
     "avgHeroBuffAssists": 0.0,
     "avgHeroSupport": 0.0,
     "avgHeroActionsDenied": 0.0,
     "avgHeroHpFracRetained": 1.0,
-    "avgRoundsEffective": 4.083333333333333,
+    "avgRoundsEffective": 3.9166666666666665,
     "avgAlliesAliveFrac": 1.0,
     "runs": 12,
     "ci": {"winRate":{"point":1.0,"lo":0.7575059904469021,"hi":1.0,"halfWidth":0.12124700477654893}}
@@ -469,13 +469,13 @@
    },
    "party": {
     "winRate": 1.0,
-    "avgHeroDamage": 182.91666666666666,
+    "avgHeroDamage": 182.08333333333334,
     "avgHeroHealing": 0.0,
     "avgHeroBuffAssists": 0.0,
     "avgHeroSupport": 0.0,
     "avgHeroActionsDenied": 0.0,
     "avgHeroHpFracRetained": 1.0,
-    "avgRoundsEffective": 5.25,
+    "avgRoundsEffective": 5.166666666666667,
     "avgAlliesAliveFrac": 1.0,
     "runs": 12,
     "ci": {"winRate":{"point":1.0,"lo":0.7575059904469021,"hi":1.0,"halfWidth":0.12124700477654893}}
@@ -501,13 +501,13 @@
    },
    "party": {
     "winRate": 0.8333333333333334,
-    "avgHeroDamage": 252.75,
+    "avgHeroDamage": 249.16666666666666,
     "avgHeroHealing": 0.0,
     "avgHeroBuffAssists": 0.0,
     "avgHeroSupport": 0.0,
     "avgHeroActionsDenied": 0.0,
-    "avgHeroHpFracRetained": 0.701923076923077,
-    "avgRoundsEffective": 14.916666666666666,
+    "avgHeroHpFracRetained": 0.75,
+    "avgRoundsEffective": 14.666666666666666,
     "avgAlliesAliveFrac": 0.9722222222222223,
     "runs": 12,
     "ci": {"winRate":{"point":0.8333333333333334,"lo":0.5519691353881888,"hi":0.9530348582430792,"halfWidth":0.2005328614274452}}
@@ -533,14 +533,14 @@
    },
    "party": {
     "winRate": 0.0,
-    "avgHeroDamage": 11.666666666666666,
+    "avgHeroDamage": 8.333333333333334,
     "avgHeroHealing": 0.0,
     "avgHeroBuffAssists": 0.0,
     "avgHeroSupport": 0.0,
     "avgHeroActionsDenied": 0.0,
     "avgHeroHpFracRetained": 0.0,
     "avgRoundsEffective": 50.0,
-    "avgAlliesAliveFrac": 0.9555555555555556,
+    "avgAlliesAliveFrac": 1.0,
     "runs": 12,
     "ci": {"winRate":{"point":0.0,"lo":0.0,"hi":0.2424940095530979,"halfWidth":0.12124700477654896}}
    }
@@ -565,13 +565,13 @@
    },
    "party": {
     "winRate": 0.75,
-    "avgHeroDamage": 46.25,
+    "avgHeroDamage": 40.25,
     "avgHeroHealing": 0.0,
     "avgHeroBuffAssists": 0.0,
     "avgHeroSupport": 0.0,
     "avgHeroActionsDenied": 0.0,
     "avgHeroHpFracRetained": 0.75,
-    "avgRoundsEffective": 17.0,
+    "avgRoundsEffective": 16.916666666666668,
     "avgAlliesAliveFrac": 0.9305555555555557,
     "runs": 12,
     "ci": {"winRate":{"point":0.75,"lo":0.4676946629183366,"hi":0.9110583323051143,"halfWidth":0.22168183469338887}}
@@ -597,13 +597,13 @@
    },
    "party": {
     "winRate": 0.9166666666666666,
-    "avgHeroDamage": 84.83333333333333,
+    "avgHeroDamage": 82.41666666666667,
     "avgHeroHealing": 0.0,
     "avgHeroBuffAssists": 0.0,
     "avgHeroSupport": 0.0,
     "avgHeroActionsDenied": 0.0,
     "avgHeroHpFracRetained": 0.8333333333333334,
-    "avgRoundsEffective": 12.0,
+    "avgRoundsEffective": 11.833333333333334,
     "avgAlliesAliveFrac": 1.0,
     "runs": 12,
     "ci": {"winRate":{"point":0.9166666666666666,"lo":0.6461200862787544,"hi":0.9851349057603305,"halfWidth":0.16950740974078804}}
@@ -629,13 +629,13 @@
    },
    "party": {
     "winRate": 0.6666666666666666,
-    "avgHeroDamage": 65.08333333333333,
+    "avgHeroDamage": 64.08333333333333,
     "avgHeroHealing": 0.0,
     "avgHeroBuffAssists": 0.0,
     "avgHeroSupport": 0.0,
     "avgHeroActionsDenied": 0.0,
     "avgHeroHpFracRetained": 0.6166666666666667,
-    "avgRoundsEffective": 22.75,
+    "avgRoundsEffective": 22.666666666666668,
     "avgAlliesAliveFrac": 1.0,
     "runs": 12,
     "ci": {"winRate":{"point":0.6666666666666666,"lo":0.3906220869404939,"hi":0.86187990987514,"halfWidth":0.23562891146732304}}
@@ -660,17 +660,17 @@
     }
    },
    "party": {
-    "winRate": 0.08333333333333333,
-    "avgHeroDamage": 73.08333333333333,
+    "winRate": 0.0,
+    "avgHeroDamage": 46.25,
     "avgHeroHealing": 1.9166666666666667,
     "avgHeroBuffAssists": 0.0,
     "avgHeroSupport": 1.9166666666666667,
     "avgHeroActionsDenied": 0.0,
-    "avgHeroHpFracRetained": 0.08333333333333333,
-    "avgRoundsEffective": 46.75,
-    "avgAlliesAliveFrac": 0.9277777777777777,
+    "avgHeroHpFracRetained": 0.0,
+    "avgRoundsEffective": 50.0,
+    "avgAlliesAliveFrac": 0.9833333333333334,
     "runs": 12,
-    "ci": {"winRate":{"point":0.08333333333333333,"lo":0.014865094239669363,"hi":0.35387991372124555,"halfWidth":0.1695074097407881}}
+    "ci": {"winRate":{"point":0.0,"lo":0.0,"hi":0.2424940095530979,"halfWidth":0.12124700477654896}}
    }
   },
   {
@@ -692,17 +692,17 @@
     }
    },
    "party": {
-    "winRate": 0.75,
-    "avgHeroDamage": 213.08333333333334,
-    "avgHeroHealing": 1.25,
+    "winRate": 0.6666666666666666,
+    "avgHeroDamage": 162.41666666666666,
+    "avgHeroHealing": 2.6666666666666665,
     "avgHeroBuffAssists": 0.0,
-    "avgHeroSupport": 1.25,
+    "avgHeroSupport": 2.6666666666666665,
     "avgHeroActionsDenied": 0.0,
-    "avgHeroHpFracRetained": 0.6893939393939394,
-    "avgRoundsEffective": 18.25,
-    "avgAlliesAliveFrac": 1.0,
+    "avgHeroHpFracRetained": 0.5,
+    "avgRoundsEffective": 23.75,
+    "avgAlliesAliveFrac": 0.9166666666666666,
     "runs": 12,
-    "ci": {"winRate":{"point":0.75,"lo":0.4676946629183366,"hi":0.9110583323051143,"halfWidth":0.22168183469338887}}
+    "ci": {"winRate":{"point":0.6666666666666666,"lo":0.3906220869404939,"hi":0.86187990987514,"halfWidth":0.23562891146732304}}
    }
   },
   {
@@ -725,14 +725,14 @@
    },
    "party": {
     "winRate": 0.8333333333333334,
-    "avgHeroDamage": 135.25,
+    "avgHeroDamage": 102.16666666666667,
     "avgHeroHealing": 0.0,
     "avgHeroBuffAssists": 0.0,
     "avgHeroSupport": 0.0,
     "avgHeroActionsDenied": 0.0,
-    "avgHeroHpFracRetained": 0.7946859903381642,
-    "avgRoundsEffective": 15.416666666666666,
-    "avgAlliesAliveFrac": 1.0,
+    "avgHeroHpFracRetained": 0.753623188405797,
+    "avgRoundsEffective": 16.166666666666668,
+    "avgAlliesAliveFrac": 0.9583333333333334,
     "runs": 12,
     "ci": {"winRate":{"point":0.8333333333333334,"lo":0.5519691353881888,"hi":0.9530348582430792,"halfWidth":0.2005328614274452}}
    }
@@ -757,13 +757,13 @@
    },
    "party": {
     "winRate": 0.75,
-    "avgHeroDamage": 206.41666666666666,
+    "avgHeroDamage": 187.91666666666666,
     "avgHeroHealing": 0.0,
     "avgHeroBuffAssists": 0.0,
     "avgHeroSupport": 0.0,
     "avgHeroActionsDenied": 0.0,
-    "avgHeroHpFracRetained": 0.5223004694835681,
-    "avgRoundsEffective": 20.0,
+    "avgHeroHpFracRetained": 0.42957746478873243,
+    "avgRoundsEffective": 20.416666666666668,
     "avgAlliesAliveFrac": 1.0,
     "runs": 12,
     "ci": {"winRate":{"point":0.75,"lo":0.4676946629183366,"hi":0.9110583323051143,"halfWidth":0.22168183469338887}}

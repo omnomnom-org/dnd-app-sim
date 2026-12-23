@@ -497,19 +497,19 @@
   }
  ],
  "armors": [
-  {"name":"Breastplate","category":"medium","baseAc":14,"addsDex":true,"dexCap":2,"strengthRequirement":null},
-  {"name":"Chain Mail","category":"heavy","baseAc":16,"addsDex":false,"dexCap":0,"strengthRequirement":13},
-  {"name":"Chain Shirt","category":"medium","baseAc":13,"addsDex":true,"dexCap":2,"strengthRequirement":null},
-  {"name":"Half-Plate Armor","category":"medium","baseAc":15,"addsDex":true,"dexCap":2,"strengthRequirement":null},
-  {"name":"Hide Armor","category":"light","baseAc":12,"addsDex":true,"dexCap":2,"strengthRequirement":null},
-  {"name":"Leather Armor","category":"light","baseAc":11,"addsDex":true,"dexCap":null,"strengthRequirement":null},
-  {"name":"Padded Armor","category":"light","baseAc":11,"addsDex":true,"dexCap":null,"strengthRequirement":null},
-  {"name":"Plate Armor","category":"heavy","baseAc":18,"addsDex":false,"dexCap":0,"strengthRequirement":15},
-  {"name":"Ring Mail","category":"heavy","baseAc":14,"addsDex":false,"dexCap":0,"strengthRequirement":null},
-  {"name":"Scale Mail","category":"medium","baseAc":14,"addsDex":true,"dexCap":2,"strengthRequirement":null},
-  {"name":"Shield","category":"shield","baseAc":2,"addsDex":false,"dexCap":null,"strengthRequirement":null},
-  {"name":"Splint Armor","category":"heavy","baseAc":17,"addsDex":false,"dexCap":0,"strengthRequirement":15},
-  {"name":"Studded Leather Armor","category":"light","baseAc":12,"addsDex":true,"dexCap":null,"strengthRequirement":null}
+  {"name":"Breastplate","category":"medium","baseAc":14,"addsDex":true,"dexCap":2,"strengthRequirement":null,"costCp":40000},
+  {"name":"Chain Mail","category":"heavy","baseAc":16,"addsDex":false,"dexCap":0,"strengthRequirement":13,"costCp":7500},
+  {"name":"Chain Shirt","category":"medium","baseAc":13,"addsDex":true,"dexCap":2,"strengthRequirement":null,"costCp":5000},
+  {"name":"Half-Plate Armor","category":"medium","baseAc":15,"addsDex":true,"dexCap":2,"strengthRequirement":null,"costCp":75000},
+  {"name":"Hide Armor","category":"light","baseAc":12,"addsDex":true,"dexCap":2,"strengthRequirement":null,"costCp":1000},
+  {"name":"Leather Armor","category":"light","baseAc":11,"addsDex":true,"dexCap":null,"strengthRequirement":null,"costCp":1000},
+  {"name":"Padded Armor","category":"light","baseAc":11,"addsDex":true,"dexCap":null,"strengthRequirement":null,"costCp":500},
+  {"name":"Plate Armor","category":"heavy","baseAc":18,"addsDex":false,"dexCap":0,"strengthRequirement":15,"costCp":150000},
+  {"name":"Ring Mail","category":"heavy","baseAc":14,"addsDex":false,"dexCap":0,"strengthRequirement":null,"costCp":3000},
+  {"name":"Scale Mail","category":"medium","baseAc":14,"addsDex":true,"dexCap":2,"strengthRequirement":null,"costCp":5000},
+  {"name":"Shield","category":"shield","baseAc":2,"addsDex":false,"dexCap":null,"strengthRequirement":null,"costCp":1000},
+  {"name":"Splint Armor","category":"heavy","baseAc":17,"addsDex":false,"dexCap":0,"strengthRequirement":15,"costCp":20000},
+  {"name":"Studded Leather Armor","category":"light","baseAc":12,"addsDex":true,"dexCap":null,"strengthRequirement":null,"costCp":4500}
  ],
  "classes": [
   {
