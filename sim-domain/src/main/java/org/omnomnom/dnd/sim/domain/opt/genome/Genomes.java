@@ -17,8 +17,9 @@ import org.omnomnom.dnd.sim.domain.rng.Rng;
 
 /**
  * Genome operators: random generation, repair, mutation, uniform crossover, and compiling a genome into a combatant.
- * Every operator draws from one labeled stream in a fixed order, so a seeded run is reproducible and matches the
- * TypeScript sim draw for draw.
+ * Every operator draws from one labeled stream in a fixed order, so a seeded run is reproducible. The draws are those
+ * of the TypeScript sim but for the fighting style: a style is drawn among the three that can do something, and for
+ * every class that has the feature, where the TypeScript sim drew among four and for the fighter alone.
  */
 public final class Genomes {
 
