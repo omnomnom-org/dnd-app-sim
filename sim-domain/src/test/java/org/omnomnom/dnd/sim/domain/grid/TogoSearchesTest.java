@@ -101,7 +101,8 @@ class TogoSearchesTest {
         StraightTogo found =
                 StraightTogo.nearest(patch, goals, (x, y) -> y != 2, new long[] {0, 0, 2, 2}, Cell.of(7, 1), 1);
 
-        // from (2, 0) both cells a step nearer are walls; from (2, 1) the way leads over (3, 2); (2, 2) was not asked
+        // Both cells a step nearer the target than the top cell of the edge are walls. From the middle cell the way
+        // leads over the bottom row, and the bottom cell of the edge was not asked about.
         assertThat(found.found()).isTrue();
         assertThat(found.cells()).containsExactly(patch.index(2, 1));
         assertThat(found.amount()).isEqualTo(4);
