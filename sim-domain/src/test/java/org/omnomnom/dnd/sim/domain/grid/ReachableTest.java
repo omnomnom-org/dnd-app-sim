@@ -2,7 +2,9 @@ package org.omnomnom.dnd.sim.domain.grid;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -297,6 +299,42 @@ class ReachableTest {
         assertThat(approach).isEqualTo(new Approach(Optional.of(sketch.walk()), sketch.cell('6'), 30, 0, true));
     }
 
+    @Test
+    void closingUpBehindAlliesKeepsTheOpponentsInTheWayInTheWay() {
+        Sketch sketch = Sketch.of(
+                "...o.....",
+                "...o.aaa.",
+                "S..o.aTa.",
+                ".1.o.aaa.",
+                "..2o.....",
+                "..3o.....",
+                ".........");
+
+        // every cell beside the target is taken, so the walk still to do is to one of those cells, and it has to go
+        // round the line of opponents by the south: the 3 is the cell nearest that way. With nobody on the map the
+        // cell two to the right of S would be nearest, and that is not where it goes.
+        Approach approach = sketch.reachable(15).toward(sketch.target(), 5);
+
+        assertThat(approach).isEqualTo(new Approach(Optional.of(sketch.walk()), sketch.cell('3'), 15, 0, false));
+    }
+
+    @Test
+    void closingUpOnATargetRingedByOpponentsKeepsTheOtherOpponentsInTheWay() {
+        Sketch sketch = Sketch.of(
+                "...o.....",
+                "...o.ooo.",
+                "S..o.oTo.",
+                ".1.o.ooo.",
+                "..2o.....",
+                "..3o.....",
+                ".........");
+
+        // the cells beside the target cannot even be entered; the walk still to do ends with a step towards one
+        Approach approach = sketch.reachable(15).toward(sketch.target(), 5);
+
+        assertThat(approach).isEqualTo(new Approach(Optional.of(sketch.walk()), sketch.cell('3'), 15, 0, false));
+    }
+
     // ---- reaches -------------------------------------------------------------------------------------
 
     @Test
@@ -321,6 +359,58 @@ class ReachableTest {
 
         assertThat(reachable.toward(sketch.target(), 5))
                 .isEqualTo(new Approach(Optional.of(sketch.walk()), sketch.cell('5'), 25, 1, true));
+    }
+
+    @Test
+    void aWalkThatCannotArriveCanBeAskedForWithoutLeavingAReach() {
+        Sketch sketch = Sketch.of(
+                "........",
+                ".o....T.",
+                "S12X....",
+                "........");
+        Reachable reachable = sketch.reachable(15, sketch.zones('o', 5));
+        Route toTheEdgeOfTheReach = sketch.walk();
+        Route outOfIt = new Route(List.of(sketch.start(), sketch.cell('1'), sketch.cell('2'), sketch.cell('X')));
+
+        // it starts inside the opponent's reach: the cell nearest the target is one step outside it
+        assertThat(reachable.toward(sketch.target(), 5))
+                .isEqualTo(new Approach(Optional.of(outOfIt), sketch.cell('X'), 15, 1, false));
+        // without leaving the reach it still gets 10 ft nearer
+        assertThat(reachable.towardWithoutExits(sketch.target(), 5))
+                .isEqualTo(new Approach(Optional.of(toTheEdgeOfTheReach), sketch.cell('2'), 10, 0, false));
+    }
+
+    @Test
+    void withoutLeavingAReachItMayHaveToStayWhereItIs() {
+        Sketch file = Sketch.of("oS..T");
+        Reachable reachable = file.reachable(SPEED, file.zones('o', 5));
+
+        assertThat(reachable.toward(file.target(), 5).exits()).isEqualTo(1);
+        assertThat(reachable.toward(file.target(), 5).arrives()).isTrue();
+        assertThat(reachable.towardWithoutExits(file.target(), 5))
+                .isEqualTo(new Approach(Optional.empty(), file.start(), 0, 0, false));
+    }
+
+    @Test
+    void withoutLeavingAReachItArrivesWhenAWalkThatLeavesNoneDoes() {
+        Sketch sketch = Sketch.of(
+                ".S.o...T",
+                ".1...56.",
+                "..234...");
+        Reachable roomy = sketch.reachable(SPEED, sketch.zones('o', 5));
+        Reachable fiveFeetShort = sketch.reachable(25, sketch.zones('o', 5));
+
+        assertThat(roomy.towardWithoutExits(sketch.target(), 5))
+                .isEqualTo(roomy.toward(sketch.target(), 5))
+                .isEqualTo(new Approach(Optional.of(sketch.walk()), sketch.cell('6'), 30, 0, true));
+        // with 25 ft only a walk through the reach arrives. Round the reach, the walk gets one step short of the 6:
+        // the cell below the 5 and the 5 itself are equally near, and the first takes one diagonal step fewer
+        Cell belowThe5 = Cell.of(5, 2);
+        List<Cell> roundTheReach = new ArrayList<>(sketch.walk().cells().subList(0, 5));
+        roundTheReach.add(belowThe5);
+        assertThat(fiveFeetShort.toward(sketch.target(), 5).exits()).isEqualTo(1);
+        assertThat(fiveFeetShort.towardWithoutExits(sketch.target(), 5))
+                .isEqualTo(new Approach(Optional.of(new Route(roundTheReach)), belowThe5, 25, 0, false));
     }
 
     @Test
@@ -749,6 +839,32 @@ class ReachableTest {
     }
 
     @Test
+    void aStartAtTheVeryEdgeOfWhatACoordinateCanHoldGetsNowhereAndDoesNotFail() {
+        Passage open = Passage.builder(Grid.open(6, 6)).build();
+        int most = Integer.MAX_VALUE;
+        int least = Integer.MIN_VALUE;
+        for (Cell lost : List.of(Cell.of(most, 3), Cell.of(3, most), Cell.of(most, most), Cell.of(least, 3), Cell.of(least, least))) {
+            Cell beside = Cell.of(lost.x() == most ? most - 1 : lost.x() + 1, lost.y());
+            Approach stay = new Approach(Optional.empty(), lost, 0, 0, false);
+
+            Reachable reachable = assertTimeoutPreemptively(
+                    Duration.ofSeconds(10), () -> Reachable.from(open, lost, SPEED, List.of(new Zone(beside, 10))));
+
+            assertThat(reachable.canStopOn(lost)).as("%s", lost).isTrue();
+            assertThat(reachable.canStopOn(beside)).as("%s", lost).isFalse();
+            assertThat(assertTimeoutPreemptively(Duration.ofSeconds(10), () -> reachable.toward(Cell.of(2, 2), 5)))
+                    .as("%s", lost)
+                    .isEqualTo(stay);
+            assertThat(assertTimeoutPreemptively(Duration.ofSeconds(10), () -> reachable.towardWithoutExits(Cell.of(2, 2), 5)))
+                    .as("%s", lost)
+                    .isEqualTo(stay);
+            assertThat(assertTimeoutPreemptively(Duration.ofSeconds(10), () -> reachable.arrive(beside, 5)))
+                    .as("%s", lost)
+                    .contains(new Approach(Optional.empty(), lost, 0, 0, true));
+        }
+    }
+
+    @Test
     void rejectsMissingArguments() {
         Passage open = Passage.builder(Grid.open(2, 2)).build();
         Cell start = Cell.of(0, 0);
@@ -811,6 +927,12 @@ class ReachableTest {
     }
 
     // ---- against the oracle --------------------------------------------------------------------------
+
+    /**
+     * Windows cut as close as can be, and never given up for the whole grid before they cover it: nearly every search
+     * for a walk still to do then runs into the edge of its window and has to be widened, often several times.
+     */
+    private static final Reachable.Windowing TIGHT_WINDOWS = new Reachable.Windowing(0, 1);
 
     private static final RandomScene.Size SMALL = new RandomScene.Size(3, 5, 2, 6, 5);
     private static final RandomScene.Size SHORT_BUDGET = new RandomScene.Size(4, 7, 0, 2, 5);
@@ -915,33 +1037,42 @@ class ReachableTest {
         assertThat(reachable.stepEvaluations())
                 .as("%s: step evaluations", scenario)
                 .isLessThanOrEqualTo((Math.max(0, scene.budgetFt()) / grid.cellFt() + 1L) * grid.width() * grid.height() * 8);
+        Reachable tight = Reachable.from(scene.passage(), scene.start(), scene.budgetFt(), scene.zones(), TIGHT_WINDOWS);
         for (RandomScene.Aim aim : scene.aims()) {
-            assertApproach(reachable, walks, aim, scenario + ", target " + aim.target() + " at " + aim.rangeFt() + " ft");
+            String aiming = scenario + ", target " + aim.target() + " at " + aim.rangeFt() + " ft";
+            assertApproach(reachable, walks, aim, aiming);
+            assertThat(tight.toward(aim.target(), aim.rangeFt()))
+                    .as("%s, in windows with no room", aiming)
+                    .isEqualTo(reachable.toward(aim.target(), aim.rangeFt()));
+            assertThat(tight.towardWithoutExits(aim.target(), aim.rangeFt()))
+                    .as("%s, in windows with no room, leaving no zone", aiming)
+                    .isEqualTo(reachable.towardWithoutExits(aim.target(), aim.rangeFt()));
         }
     }
 
     private static void assertApproach(Reachable reachable, WalkOracle walks, RandomScene.Aim aim, String scenario) {
-        WalkOracle.Expected expected = walks.toward(aim.target(), aim.rangeFt());
-        WalkOracle.Key key = walks.best(expected.destination());
         for (Cell cell : walks.domain()) {
             assertThat(Reachable.isGoal(walks.grid(), cell, aim.target(), aim.rangeFt()))
                     .as("%s: is %s a goal cell", scenario, cell)
                     .isEqualTo(walks.isGoal(cell, aim.target(), aim.rangeFt()));
         }
+        WalkOracle.Expected expected = walks.toward(aim.target(), aim.rangeFt(), false);
 
         Approach approach = reachable.toward(aim.target(), aim.rangeFt());
 
-        assertThat(approach)
-                .as(scenario)
-                .isEqualTo(new Approach(
-                        reachable.routeTo(expected.destination()),
-                        expected.destination(),
-                        key.feet(),
-                        key.exits(),
-                        expected.arrives()));
+        assertThat(approach).as(scenario).isEqualTo(approachTo(reachable, walks, expected));
         assertThat(reachable.arrive(aim.target(), aim.rangeFt()))
                 .as(scenario)
                 .isEqualTo(expected.goalHeld() ? Optional.of(approach) : Optional.empty());
+        assertThat(reachable.towardWithoutExits(aim.target(), aim.rangeFt()))
+                .as("%s, leaving no zone", scenario)
+                .isEqualTo(approachTo(reachable, walks, walks.toward(aim.target(), aim.rangeFt(), true)));
+    }
+
+    private static Approach approachTo(Reachable reachable, WalkOracle walks, WalkOracle.Expected expected) {
+        WalkOracle.Key key = walks.best(expected.destination());
+        return new Approach(
+                reachable.routeTo(expected.destination()), expected.destination(), key.feet(), key.exits(), expected.arrives());
     }
 
     // ---- cost ----------------------------------------------------------------------------------------
@@ -968,8 +1099,53 @@ class ReachableTest {
         assertThat(reachable.routeTo(Cell.of(506, 494))).contains(new Route(line(start, Cell.of(506, 494))));
         assertThat(reachable.canStopOn(Cell.of(507, 500))).isFalse();
         assertThat(reachable.arrive(Cell.of(503, 500), 5).orElseThrow().destination()).isEqualTo(Cell.of(502, 500));
+        assertThat(reachable.groundCells()).isZero();
         // six cells east is as near as it gets; the walks there that leave no reach end two rows up or two rows down
+        assertThat(reachable.toward(Cell.of(520, 500), 5).destination()).isEqualTo(Cell.of(506, 498));
         assertThat(reachable.toward(Cell.of(900, 500), 5).destination()).isEqualTo(Cell.of(506, 498));
+    }
+
+    /**
+     * The search for the walk still to do follows a window round the creature's cells and the target, not the grid.
+     * Here the target is 14 cells beyond the cells the creature can get to, on a grid of a million: the window is
+     * those cells and the goal cells with 16 cells of room, 60 x 45 cells, laid out once and kept.
+     */
+    @Test
+    void theWalkStillToDoIsSearchedForInAWindowAndNotOverTheGrid() {
+        Grid vast = Grid.open(1000, 1000);
+        Reachable reachable = Reachable.from(Passage.builder(vast).build(), Cell.of(500, 500), SPEED, List.of());
+        Approach sixCellsEast =
+                new Approach(Optional.of(new Route(line(Cell.of(500, 500), Cell.of(506, 500)))), Cell.of(506, 500), 30, 0, false);
+
+        assertThat(reachable.toward(Cell.of(520, 500), 5)).isEqualTo(sixCellsEast);
+        assertThat(reachable.groundCells()).isEqualTo(60 * 45);
+
+        assertThat(reachable.toward(Cell.of(520, 500), 5)).isEqualTo(sixCellsEast);
+        assertThat(reachable.towardWithoutExits(Cell.of(520, 500), 5)).isEqualTo(sixCellsEast);
+        assertThat(reachable.groundCells()).as("the same window is not laid out again").isEqualTo(60 * 45);
+    }
+
+    /**
+     * A window is widened when a walk round its outside could be shorter than what was found inside it. A wall 41
+     * cells long stands between the creature and its target, 4 cells apart: the first window, 23 x 21 cells, shows no
+     * way at all, and the second is the whole grid, in which the way round the wall's north end is found.
+     */
+    @Test
+    void aWindowIsWidenedWhenTheWayRunsRoundItsOutside() {
+        Grid.Builder terrain = Grid.builder(60, 60);
+        for (int y = 10; y <= 50; y++) {
+            terrain.wall(Cell.of(9, y));
+        }
+        Grid grid = terrain.build();
+        Cell start = Cell.of(5, 30);
+        Cell target = Cell.of(13, 30);
+        Reachable reachable = Reachable.from(Passage.builder(grid).blocked(target).build(), start, 15, List.of());
+
+        // round the north end and round the south end are equally long, 190 ft from the row three cells up or down
+        assertThat(reachable.toward(target, 5))
+                .isEqualTo(new Approach(
+                        Optional.of(new Route(line(start, Cell.of(5, 27)))), Cell.of(5, 27), 15, 0, false));
+        assertThat(reachable.groundCells()).isEqualTo(23 * 21 + 62 * 62);
     }
 
     /**

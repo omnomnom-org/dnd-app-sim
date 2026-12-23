@@ -7,11 +7,28 @@ import java.util.Arrays;
  * walk across a {@link Patch} costs that starts on the cell and ends on a goal. The search runs the other way, outward
  * from the goals and nearest first, and stops at the first of the wanted cells it meets, so it never looks farther
  * from the goals than the nearest of them lies.
+ *
+ * <p>The patch may be a window cut from a larger grid. The search then says whether it came to stand beside ground
+ * the window cut off ({@link Patch#beyond}). If it did not, no walk that leaves the window can be shorter than what
+ * it found, and its answer is the answer for the whole grid; if it did, a walk round the outside might be, and the
+ * caller must ask again with a larger window.
  */
 final class Togo {
 
     /** A step costs one or two cells' worth, so cells first met at three amounts in a row are all that is in play. */
     private static final int RING = 3;
+
+    private static final int[] NONE = new int[0];
+
+    /**
+     * What a search found.
+     *
+     * @param nearest the wanted cells with the least movement still to spend, in no particular order; empty when no
+     *     walk across the patch leads from any wanted cell to a goal
+     * @param fenced whether the search stood beside ground the patch cut off, so that its answer may not hold for
+     *     the grid as a whole
+     */
+    record Found(int[] nearest, boolean fenced) {}
 
     private final Patch patch;
     private final boolean[] wanted;
@@ -25,6 +42,7 @@ final class Togo {
 
     private final int[] count = new int[RING];
     private int waiting;
+    private boolean fenced;
 
     private Togo(Patch patch, boolean[] wanted) {
         this.patch = patch;
@@ -35,18 +53,17 @@ final class Togo {
     }
 
     /**
-     * The wanted cells with the least movement still to spend, in no particular order.
+     * Finds the wanted cells with the least movement still to spend.
      *
      * @param goals the indexes of the cells a walk may end on; each can be entered
      * @param wanted for each index of the patch, whether the caller asks about that cell
-     * @return empty when no walk leads from any wanted cell to a goal
      */
-    static int[] nearest(Patch patch, int[] goals, boolean[] wanted) {
+    static Found nearest(Patch patch, int[] goals, boolean[] wanted) {
         Togo search = new Togo(patch, wanted);
         for (int goal : goals) {
             search.give(goal, 0);
         }
-        return search.run();
+        return new Found(search.run(), search.fenced);
     }
 
     private int[] run() {
@@ -55,15 +72,15 @@ final class Togo {
             int[] cells = met[amount % RING];
             int settled = settle(cells, amount);
             int[] found = wantedAmong(cells, settled);
-            if (found.length > 0) {
-                return found;
-            }
             for (int i = 0; i < settled; i++) {
                 spread(cells[i], amount);
             }
+            if (found.length > 0) {
+                return found;
+            }
             amount++;
         }
-        return new int[0];
+        return NONE;
     }
 
     /** Takes the cells given this amount off the ring and moves those that still have it to the front. */
@@ -88,21 +105,26 @@ final class Togo {
                 found[n++] = cells[i];
             }
         }
-        return Arrays.copyOf(found, n);
+        return n == 0 ? NONE : Arrays.copyOf(found, n);
     }
 
     /**
-     * A walk that stands next to {@code cell} gets to a goal by stepping onto it, for what that step costs more. Only
-     * a cell that can be entered is ever spread from: a goal can be, and the search ends at the first wanted cell.
+     * A walk that stands next to {@code cell} gets to a goal by stepping onto it, for what that step costs more. A
+     * cell that cannot be entered is a wanted one a walk can only start from: nothing is spread from it.
      */
     private void spread(int cell, int amount) {
-        int more = amount + patch.cost(cell);
+        int cost = patch.cost(cell);
+        if (cost == 0) {
+            return;
+        }
+        int more = amount + cost;
         for (int d = 0; d < Patch.NEIGHBOURS; d++) {
             int from = cell + offset[d];
             boolean asked = patch.cost(from) != 0 || wanted[from];
             if (asked && (stillToGo[from] == 0 || stillToGo[from] > more + 1)) {
                 give(from, more);
             }
+            fenced |= patch.beyond(from);
         }
     }
 
