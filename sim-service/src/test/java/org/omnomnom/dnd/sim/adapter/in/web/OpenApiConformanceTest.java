@@ -58,6 +58,13 @@ class OpenApiConformanceTest {
     // ---- the checks -------------------------------------------------------------------------------
 
     @Test
+    void noDescriptionInTheContractIsCutShortByAnUnquotedComma() {
+        assertThat(OpenApiSchema.keysWithoutValues())
+                .as("keys of docs/api/openapi.yaml with no value: quote the description they were cut from")
+                .isEmpty();
+    }
+
+    @Test
     void theInterpreterCatchesViolations() throws Exception {
         List<String> errors = new ArrayList<>();
         OpenApiSchema.check(mapper.readTree("{\"point\":1,\"lo\":0,\"hi\":2,\"extra\":true}"), Map.of("$ref", "#/components/schemas/Interval"), "i", errors);

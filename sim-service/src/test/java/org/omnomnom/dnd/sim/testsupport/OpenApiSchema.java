@@ -20,15 +20,41 @@ public final class OpenApiSchema {
 
     private OpenApiSchema() {}
 
-    private static final Map<String, Object> SCHEMAS = load();
+    private static final Map<String, Object> DOCUMENT = load();
 
     @SuppressWarnings("unchecked")
+    private static final Map<String, Object> SCHEMAS =
+            (Map<String, Object>) ((Map<String, Object>) DOCUMENT.get("components")).get("schemas");
+
     private static Map<String, Object> load() {
         try {
-            Map<String, Object> doc = new Yaml().load(Files.readString(Path.of("docs/api/openapi.yaml")));
-            return (Map<String, Object>) ((Map<String, Object>) doc.get("components")).get("schemas");
+            return new Yaml().load(Files.readString(Path.of("docs/api/openapi.yaml")));
         } catch (IOException e) {
             throw new IllegalStateException("cannot read docs/api/openapi.yaml", e);
+        }
+    }
+
+    /**
+     * The places in the contract where a key has no value. Nothing in the contract is meant to: it happens when a
+     * description written inside braces contains a comma and is not quoted, which cuts the description short and turns
+     * the rest of the sentence into a key of its own.
+     */
+    public static List<String> keysWithoutValues() {
+        List<String> found = new ArrayList<>();
+        collectKeysWithoutValues(DOCUMENT, "", found);
+        return found;
+    }
+
+    private static void collectKeysWithoutValues(Object node, String path, List<String> found) {
+        if (node instanceof Map<?, ?> map) {
+            map.forEach((key, value) -> {
+                if (value == null) {
+                    found.add(path + "/" + key);
+                }
+                collectKeysWithoutValues(value, path + "/" + key, found);
+            });
+        } else if (node instanceof List<?> list) {
+            list.forEach(item -> collectKeysWithoutValues(item, path, found));
         }
     }
 
