@@ -22,31 +22,31 @@ final class Togo {
 
     private static final int[] NONE = new int[0];
 
-    /** What a search found. Nothing compares two of these, so it is a plain holder and not a record of an array. */
-    static final class Found {
+    /**
+     * What a search found. Two of these are equal when they hold the same cells in the same order and the same
+     * answer about the fence: a record goes by its array's identity unless told otherwise, so the three methods that
+     * would are written out to go by its content.
+     *
+     * @param nearest the wanted cells with the least movement still to spend, in no particular order; empty when no
+     *     walk across the patch leads from any wanted cell to a goal
+     * @param fenced whether the search, before it found these, stood beside ground the patch cut off, so that its
+     *     answer may not hold for the grid as a whole
+     */
+    record Found(int[] nearest, boolean fenced) {
 
-        private final int[] nearest;
-        private final boolean fenced;
-
-        Found(int[] nearest, boolean fenced) {
-            this.nearest = nearest;
-            this.fenced = fenced;
+        @Override
+        public boolean equals(Object other) {
+            return other instanceof Found(int[] cells, boolean beside) && fenced == beside && Arrays.equals(nearest, cells);
         }
 
-        /**
-         * The wanted cells with the least movement still to spend, in no particular order; empty when no walk across
-         * the patch leads from any wanted cell to a goal.
-         */
-        int[] nearest() {
-            return nearest;
+        @Override
+        public int hashCode() {
+            return 31 * Arrays.hashCode(nearest) + Boolean.hashCode(fenced);
         }
 
-        /**
-         * Whether the search, before it found these, stood beside ground the patch cut off, so that its answer may
-         * not hold for the grid as a whole.
-         */
-        boolean fenced() {
-            return fenced;
+        @Override
+        public String toString() {
+            return "Found[nearest=" + Arrays.toString(nearest) + ", fenced=" + fenced + "]";
         }
     }
 
