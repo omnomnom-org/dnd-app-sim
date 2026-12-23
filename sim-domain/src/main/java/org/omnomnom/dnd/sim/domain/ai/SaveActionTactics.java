@@ -1,0 +1,172 @@
+package org.omnomnom.dnd.sim.domain.ai;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import org.omnomnom.dnd.sim.domain.combat.Combatant;
+import org.omnomnom.dnd.sim.domain.combat.SaveAction;
+import org.omnomnom.dnd.sim.domain.combat.TurnApi;
+import org.omnomnom.dnd.sim.domain.core.Picks;
+import org.omnomnom.dnd.sim.domain.grid.Cell;
+import org.omnomnom.dnd.sim.domain.grid.GridMath;
+
+/**
+ * How the shared policy plays a creature's actions that force saving throws for damage (a breath weapon, a burst, a
+ * gaze): what one is worth, where to aim it, and when to use it rather than attack.
+ *
+ * <p>A save action is valued the way a save-for-damage spell is: the damage one creature is expected to take, with the
+ * policy's assumed chance of a failed save, summed over the opponents the area would catch and capped at what each of
+ * them has left. Who an aim would catch is always asked of the engine ({@link TurnApi#saveActionVictims}) and never
+ * worked out here, so what is valued is what a use would do: an opponent that has become immune to the action counts
+ * for nothing. The aims considered are the cells of the conscious opponents.
+ *
+ * <p>Only a creature with save actions gets anywhere here. For any other, each entry point asks the turn for its
+ * available save actions, finds none and returns, having moved, rolled and changed nothing.
+ *
+ * <p>Known limits of the rule, accepted as they are:
+ * <ul>
+ *   <li>From out of reach an area is valued against one target only, the one the creature would close in on, however
+ *       many it would catch once there.
+ *   <li>The creature's attacks count at their full expected damage even on a turn on which they cannot be made, so a
+ *       save action worth less than they are is passed over for attacks that do not reach.
+ *   <li>A creature does not hold back a limited action (Recharge, so many a day) for a better moment, nor try its
+ *       second-best save action when the best turns out not to be usable.
+ *   <li>A creature with no attacks does not move while its save actions are spent.
+ *   <li>Other creatures gauge a monster's threat by its attacks, not by its save actions.
+ *   <li>A creature that also casts spells, and closes in for a save action it then does not use, can be left with
+ *       nothing to do that turn: a control spell is aimed at the most dangerous enemy rather than at the target the
+ *       creature closed in on, and may be out of range with no movement left. No creature has both spells and save
+ *       actions today.
+ * </ul>
+ */
+final class SaveActionTactics {
+
+    /**
+     * A use of a save action that the creature has in mind.
+     *
+     * @param aim the cell to aim at from where the creature stands; null when no aim catches anybody from there, and
+     *     the creature would have to close in on its target first
+     * @param value the damage it expects of the use
+     */
+    private record Plan(SaveAction action, Cell aim, double value) {
+
+        /** A use that is only hoped for: worth {@code value} once the creature has closed in on its target. */
+        static Plan onceClose(SaveAction action, double value) {
+            return new Plan(action, null, value);
+        }
+
+        boolean catchesSomebodyFromHere() {
+            return aim != null;
+        }
+    }
+
+    private SaveActionTactics() {}
+
+    /**
+     * Spend the turn's action on a save action, if the best of those the creature has ready is worth strictly more
+     * than {@code otherwise}: what it expects of the attacks or the spell it would use instead. The first of equally
+     * good save actions wins. When the action was valued by an aim that catches somebody from where the creature
+     * stands, it is used with that aim from there, without a step, so that what was valued is what happens. Only when
+     * no aim catches anybody from there does the creature first close in on {@code damageTarget}, until the target is
+     * near enough to be aimed at, and then aim as well as it can from where it has got to. There the action is weighed
+     * again: it is used only if that aim is still worth strictly more than {@code otherwise}, so a limited action is
+     * not spent on a bystander worth next to nothing.
+     *
+     * <p>Returns whether a save action was used. When none was (none is ready, none is worth more, or after closing
+     * in no aim is worth more) the action is still there to attack with, though the creature may have moved.
+     */
+    static boolean usedForAction(TurnApi api, Combatant damageTarget, double otherwise) {
+        List<SaveAction> ready = ready(api, SaveAction.Cost.ACTION);
+        if (ready.isEmpty()) {
+            return false;
+        }
+        List<Plan> plans = ready.stream().map(action -> fromHereOrOnceClose(api, action, damageTarget)).toList();
+        Plan best = Picks.firstMax(plans, Plan::value).orElseThrow();
+        if (best.value() <= otherwise) {
+            return false;
+        }
+        Optional<Plan> aimed = best.catchesSomebodyFromHere()
+                ? Optional.of(best)
+                : afterClosingIn(api, best.action(), damageTarget).filter(plan -> plan.value() > otherwise);
+        return aimed.isPresent() && api.useSaveAction(aimed.get().action(), aimed.get().aim()).isPresent();
+    }
+
+    /**
+     * Close in on {@code damageTarget} until it is near enough for the action to be aimed at it, as far as this turn
+     * allows, and take the best aim from there. Empty when no aim catches anybody even then.
+     */
+    private static Optional<Plan> afterClosingIn(TurnApi api, SaveAction action, Combatant damageTarget) {
+        TacticalPolicy.approach(api, damageTarget, action.area().aimedReachFt());
+        return bestAim(api, action);
+    }
+
+    /**
+     * After the action: use the bonus-action save action that is worth the most from where the creature stands, the
+     * first of equals. Nothing happens when none is ready, none catches anybody, or the bonus action is spent.
+     *
+     * <p>The policy comes here only on a turn that got as far as attacking or casting. A turn whose action went to a
+     * heal or a buff ends before this step, as it does before the policy's other bonus-action steps.
+     */
+    static void useForBonusAction(TurnApi api) {
+        List<SaveAction> ready = ready(api, SaveAction.Cost.BONUS_ACTION);
+        if (ready.isEmpty() || !api.resources().bonus()) {
+            return;
+        }
+        List<Plan> plans = ready.stream().map(action -> bestAim(api, action)).flatMap(Optional::stream).toList();
+        Picks.firstMax(plans, Plan::value).ifPresent(best -> api.useSaveAction(best.action(), best.aim()));
+    }
+
+    /** The creature's save actions of that cost whose limits let it use them now, in the order it lists them. */
+    private static List<SaveAction> ready(TurnApi api, SaveAction.Cost cost) {
+        return api.availableSaveActions().stream().filter(action -> action.cost() == cost).toList();
+    }
+
+    /**
+     * What the action is worth before the creature moves: aimed as well as it can be from where the creature stands
+     * or, when no aim catches anybody from there, against {@code damageTarget} alone, as if the approach will bring
+     * that target into the area.
+     */
+    private static Plan fromHereOrOnceClose(TurnApi api, SaveAction action, Combatant damageTarget) {
+        return bestAim(api, action).orElseGet(() -> Plan.onceClose(action, worthOnceClose(api, action, damageTarget)));
+    }
+
+    /**
+     * What the action is expected to do to {@code damageTarget} alone once the creature has closed in on it, given
+     * that no aim catches anybody from where the creature stands. That is nothing when the target is already near
+     * enough to be aimed at: the aim at its own cell did not catch it (it is immune to the action), and going closer
+     * cannot change that.
+     */
+    private static double worthOnceClose(TurnApi api, SaveAction action, Combatant damageTarget) {
+        int distanceFt = GridMath.distanceFt(api.self().position(), damageTarget.position());
+        return distanceFt <= action.area().aimedReachFt() ? 0 : Math.min(perTarget(action), damageTarget.hp());
+    }
+
+    /**
+     * The aim that makes the action worth the most from where the creature stands, among the cells of the conscious
+     * opponents; the first of equally good aims wins. Empty when no aim catches anybody.
+     */
+    private static Optional<Plan> bestAim(TurnApi api, SaveAction action) {
+        double perTarget = perTarget(action);
+        List<Plan> plans = new ArrayList<>();
+        for (Combatant opponent : api.enemies()) {
+            Cell aim = opponent.position();
+            List<Combatant> caught = api.saveActionVictims(action, aim);
+            if (!caught.isEmpty()) {
+                plans.add(new Plan(action, aim, value(caught, perTarget)));
+            }
+        }
+        return Picks.firstMax(plans, Plan::value);
+    }
+
+    /** Each creature caught is worth the damage expected of it, but no more than it has left; summed left to right. */
+    private static double value(List<Combatant> caught, double perTarget) {
+        return caught.stream().mapToDouble(c -> Math.min(perTarget, c.hp())).reduce(0, Double::sum);
+    }
+
+    /** The damage one creature in the area is expected to take, at the policy's assumed chance of a failed save. */
+    private static double perTarget(SaveAction action) {
+        double onSuccess = action.halfOnSuccess() ? 0.5 : 0;
+        return action.averageDamage()
+                * (TacticalPolicy.ASSUMED_SAVE_FAIL + (1 - TacticalPolicy.ASSUMED_SAVE_FAIL) * onSuccess);
+    }
+}

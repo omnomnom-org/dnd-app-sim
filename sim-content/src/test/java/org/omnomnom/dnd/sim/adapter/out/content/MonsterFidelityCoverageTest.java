@@ -6,13 +6,18 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
+import org.omnomnom.dnd.sim.domain.combat.ExtraDamage;
 import org.omnomnom.dnd.sim.domain.combat.LegendaryOption;
+import org.omnomnom.dnd.sim.domain.combat.SaveAction;
+import org.omnomnom.dnd.sim.domain.combat.SaveAction.Cost;
+import org.omnomnom.dnd.sim.domain.combat.SaveAction.Usage;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics;
 import org.omnomnom.dnd.sim.domain.content.MonsterSource;
 import org.omnomnom.dnd.sim.domain.content.MonsterSource.ActionRow;
@@ -21,7 +26,11 @@ import org.omnomnom.dnd.sim.domain.content.monster.MonsterFidelity;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterFidelity.Gap;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterFidelity.Tier;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterTemplate;
+import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.Condition;
+import org.omnomnom.dnd.sim.domain.core.DamageType;
+import org.omnomnom.dnd.sim.domain.dice.Dice;
+import org.omnomnom.dnd.sim.domain.grid.Area;
 
 /**
  * The monsters the service plays, compiled from the bundled seeds: that nothing in a stat block is silently dropped,
@@ -30,6 +39,11 @@ import org.omnomnom.dnd.sim.domain.core.Condition;
 class MonsterFidelityCoverageTest {
 
     private static final String MULTIATTACK = "Multiattack";
+    private static final String SAVE_ACTION = "save action";
+    private static final String LEGENDARY_SAVE_OPTION = "legendary save option";
+    private static final String FIRE_BREATH = "Fire Breath";
+    /** What a save action of a seed section costs, for the sections whose save actions sit on the template itself. */
+    private static final Map<String, Cost> SAVE_COST = Map.of("action", Cost.ACTION, "bonus_action", Cost.BONUS_ACTION);
     private static final Map<String, String> GAP_SECTION = Map.of(
             "trait", MonsterFidelity.SECTION_TRAIT,
             "action", MonsterFidelity.SECTION_ACTION,
@@ -72,7 +86,14 @@ class MonsterFidelityCoverageTest {
             return src.mechanics().routines().isEmpty() ? null : "multiattack";
         }
         if (section.equals(MonsterFidelity.SECTION_LEGENDARY_ACTION)) {
-            return t.legendaryOptions().stream().anyMatch(o -> o.name().equals(row.actionName())) ? "legendary option" : null;
+            return t.legendaryOptions().stream()
+                    .filter(o -> o.name().equals(row.actionName()))
+                    .map(o -> o.saveAction() == null ? "legendary option" : LEGENDARY_SAVE_OPTION)
+                    .findFirst().orElse(null);
+        }
+        Cost cost = SAVE_COST.get(row.actionSection());
+        if (t.saveActions().stream().anyMatch(a -> a.cost() == cost && a.name().equals(row.actionName()))) {
+            return SAVE_ACTION;
         }
         String kind = src.mechanics().rows().stream()
                 .filter(r -> r.section().equals(section) && r.name().equals(row.actionName()))
@@ -87,18 +108,105 @@ class MonsterFidelityCoverageTest {
     @Test
     void everyRowOfEveryStatBlockIsPlayedSetAsideOrListedAsAGap() {
         List<String> dropped = new ArrayList<>();
+        Map<String, Integer> accounted = new TreeMap<>();
         int rows = 0;
         for (MonsterSource src : sources) {
             MonsterTemplate t = catalog.require(src.monster().monsterSlug());
             for (ActionRow row : src.actions()) {
                 rows++;
-                if (accountedFor(row, src, t) == null) {
+                String how = accountedFor(row, src, t);
+                if (how == null) {
                     dropped.add(t.slug() + " / " + row.actionSection() + " / " + row.actionName());
+                } else {
+                    accounted.merge(how, 1, Integer::sum);
                 }
             }
         }
         assertThat(rows).isEqualTo(1392);
         assertThat(dropped).as("stat-block rows the compiler neither plays, sets aside as non-combat, nor lists as a gap").isEmpty();
+        // The rows played as save actions are on the template (76 actions and a bonus action) or among its legendary options.
+        assertThat(accounted).containsEntry(SAVE_ACTION, 77).containsEntry(LEGENDARY_SAVE_OPTION, 17);
+    }
+
+    // ---- actions that force a saving throw for damage ------------------------------------------
+
+    private static String named(MonsterTemplate t, String section, String name) {
+        return t.slug() + " / " + section + " / " + name;
+    }
+
+    /** The save actions the compiler plays, each as monster / section / name. */
+    private static List<String> playedSaveActions() {
+        List<String> played = new ArrayList<>();
+        for (MonsterTemplate t : catalog.all()) {
+            for (SaveAction a : t.saveActions()) {
+                played.add(named(t, a.cost() == Cost.ACTION ? MonsterFidelity.SECTION_ACTION : MonsterFidelity.SECTION_BONUS_ACTION, a.name()));
+            }
+            t.legendaryOptions().stream()
+                    .filter(o -> o.saveAction() != null)
+                    .forEach(o -> played.add(named(t, MonsterFidelity.SECTION_LEGENDARY_ACTION, o.name())));
+        }
+        return played;
+    }
+
+    @Test
+    void everySaveActionTheTranscriptionCanPlayIsPlayed() {
+        // Worked out from the transcription alone: an action, bonus action or legendary action with a shape that the
+        // transcription does not call unsupported. If the compiler refuses one of these (its seed row lacks a DC, its
+        // Recharge is not one a d6 can roll, its area has no size), it shows up here by name instead of going unseen.
+        List<String> playable = new ArrayList<>();
+        Map<String, Integer> bySection = new TreeMap<>();
+        int monsters = 0;
+        for (MonsterSource src : sources) {
+            MonsterTemplate t = catalog.require(src.monster().monsterSlug());
+            int before = playable.size();
+            for (MonsterMechanics.SaveAction save : src.mechanics().saveActions()) {
+                boolean playedSection = List.of(MonsterFidelity.SECTION_ACTION, MonsterFidelity.SECTION_BONUS_ACTION,
+                        MonsterFidelity.SECTION_LEGENDARY_ACTION).contains(save.section());
+                if (playedSection && save.unsupported() == null && save.shape() != null) {
+                    playable.add(named(t, save.section(), save.name()));
+                    bySection.merge(save.section(), 1, Integer::sum);
+                }
+            }
+            monsters += playable.size() > before ? 1 : 0;
+        }
+        assertThat(playedSaveActions()).containsExactlyInAnyOrderElementsOf(playable);
+        assertThat(bySection).containsExactly(
+                Map.entry(MonsterFidelity.SECTION_ACTION, 76),
+                Map.entry(MonsterFidelity.SECTION_BONUS_ACTION, 1),
+                Map.entry(MonsterFidelity.SECTION_LEGENDARY_ACTION, 17));
+        assertThat(monsters).isEqualTo(77);
+    }
+
+    @Test
+    void aPlayedSaveActionIsNotAlsoListedAsMissingAndItsRidersAre() {
+        List<String> expectedRiderGaps = new ArrayList<>();
+        List<String> played = playedSaveActions();
+        for (MonsterSource src : sources) {
+            MonsterTemplate t = catalog.require(src.monster().monsterSlug());
+            for (MonsterMechanics.SaveAction save : src.mechanics().saveActions()) {
+                if (!played.contains(named(t, save.section(), save.name()))) {
+                    continue;
+                }
+                assertThat(t.fidelity().gaps()).as(t.slug()).doesNotContain(gap(save.section(), save.name()));
+                if (!save.riders().isEmpty()) {
+                    expectedRiderGaps.add(named(t, MonsterFidelity.SECTION_ON_FAIL, save.name()));
+                }
+            }
+        }
+        List<String> riderGaps = new ArrayList<>();
+        for (MonsterTemplate t : catalog.all()) {
+            t.fidelity().gaps().stream()
+                    .filter(g -> g.section().equals(MonsterFidelity.SECTION_ON_FAIL))
+                    .forEach(g -> riderGaps.add(named(t, g.section(), g.name())));
+        }
+        assertThat(riderGaps).containsExactlyInAnyOrderElementsOf(expectedRiderGaps).hasSize(41);
+    }
+
+    @Test
+    void legacyTemplatesHaveNoSaveActions() {
+        MonsterCatalog legacy = MonsterCatalog.loadLegacy(source);
+        assertThat(legacy.all()).isNotEmpty()
+                .allMatch(t -> t.saveActions().isEmpty() && t.legendaryOptions().isEmpty() && t.fidelity() == null);
     }
 
     @Test
@@ -130,9 +238,9 @@ class MonsterFidelityCoverageTest {
         // A ratchet. Modelling more of the stat blocks moves monsters up a tier: update the numbers when it does. A
         // change in the other direction means something that was played no longer is.
         assertThat(counts).as("monsters by how completely they are modelled")
-                .containsEntry(Tier.FULL, 58L)
-                .containsEntry(Tier.PARTIAL, 140L)
-                .containsEntry(Tier.MINIMAL, 143L);
+                .containsEntry(Tier.FULL, 68L)
+                .containsEntry(Tier.PARTIAL, 155L)
+                .containsEntry(Tier.MINIMAL, 118L);
         assertThat(catalog.all().stream().filter(t -> !t.attacks().isEmpty())).hasSize(337);
         assertThat(catalog.all().stream().filter(t -> t.attacks().isEmpty()).map(MonsterTemplate::slug))
                 .containsExactlyInAnyOrder("seahorse", "shrieker-fungus", "vampire-bat", "vampire-mist");
@@ -143,10 +251,17 @@ class MonsterFidelityCoverageTest {
         Map<String, Long> bySection = catalog.all().stream()
                 .flatMap(t -> t.fidelity().gaps().stream())
                 .collect(Collectors.groupingBy(Gap::section, Collectors.counting()));
-        assertThat(bySection.keySet()).containsExactlyInAnyOrder(
-                MonsterFidelity.SECTION_ACTION, MonsterFidelity.SECTION_MULTIATTACK, MonsterFidelity.SECTION_BONUS_ACTION,
-                MonsterFidelity.SECTION_REACTION, MonsterFidelity.SECTION_LEGENDARY_ACTION, MonsterFidelity.SECTION_TRAIT,
-                MonsterFidelity.SECTION_ON_HIT);
+        // A ratchet like the tiers, and the table in docs/monster-fidelity.md: 637 gaps. Playing more of a stat block
+        // takes gaps away or moves them to a secondary section (on-hit, on-fail); update the numbers when it does.
+        assertThat(bySection).containsOnly(
+                Map.entry(MonsterFidelity.SECTION_ACTION, 129L),
+                Map.entry(MonsterFidelity.SECTION_MULTIATTACK, 16L),
+                Map.entry(MonsterFidelity.SECTION_BONUS_ACTION, 65L),
+                Map.entry(MonsterFidelity.SECTION_LEGENDARY_ACTION, 43L),
+                Map.entry(MonsterFidelity.SECTION_REACTION, 20L),
+                Map.entry(MonsterFidelity.SECTION_TRAIT, 169L),
+                Map.entry(MonsterFidelity.SECTION_ON_HIT, 154L),
+                Map.entry(MonsterFidelity.SECTION_ON_FAIL, 41L));
     }
 
     // ---- a sample of monsters ------------------------------------------------------------------
@@ -208,10 +323,18 @@ class MonsterFidelityCoverageTest {
         assertThat(young.legendaryActions()).isZero();
         assertThat(young.legendaryOptions()).isEmpty();
         assertThat(routine(young, 0)).containsExactly(List.of("Rend"), List.of("Rend"), List.of("Rend"));
-        assertThat(young.fidelity().tier()).isEqualTo(Tier.MINIMAL);
-        assertThat(young.fidelity().gaps()).containsExactly(gap(MonsterFidelity.SECTION_ACTION, "Fire Breath"));
-        // The reference engine's version keeps its three legendary actions.
-        assertThat(MonsterCatalog.loadLegacy(source).require("young-red-dragon").legendaryActions()).isEqualTo(3);
+        // "Fire Breath (Recharge 5-6). Dexterity Saving Throw: DC 17, each creature in a 30-foot Cone. Failure: 56
+        // (16d6) Fire damage. Success: Half damage."
+        assertThat(young.saveActions()).containsExactly(new SaveAction(
+                FIRE_BREATH, Cost.ACTION, new Area.Cone(30), Ability.DEX, 17, Dice.of(16, 6, 0), DamageType.FIRE, List.of(),
+                true, false, new Usage.Recharge(5)));
+        // With its breath weapon played, nothing of the stat block is missing.
+        assertThat(young.fidelity().gaps()).isEmpty();
+        assertThat(young.fidelity().tier()).isEqualTo(Tier.FULL);
+        // The reference engine's version keeps its three legendary actions, and has no breath weapon.
+        MonsterTemplate legacy = MonsterCatalog.loadLegacy(source).require("young-red-dragon");
+        assertThat(legacy.legendaryActions()).isEqualTo(3);
+        assertThat(legacy.saveActions()).isEmpty();
     }
 
     @Test
@@ -223,13 +346,201 @@ class MonsterFidelityCoverageTest {
         assertThat(pounce.moveFt()).isEqualTo(20); // half of 40 ft
         assertThat(pounce.provokes()).isTrue();
         assertThat(pounce.attacks()).extracting(AttackProfile::name).containsExactly("Rend");
-        // Spellcasting is listed once, as the action it is, though the Multiattack also offers it as a swap.
+        // "Fire Breath (Recharge 5-6). Dexterity Saving Throw: DC 21, each creature in a 60-foot Cone. Failure: 59
+        // (17d6) Fire damage. Success: Half damage."
+        assertThat(adult.saveActions()).containsExactly(new SaveAction(
+                FIRE_BREATH, Cost.ACTION, new Area.Cone(60), Ability.DEX, 21, Dice.of(17, 6, 0), DamageType.FIRE, List.of(),
+                true, false, new Usage.Recharge(5)));
+        // Spellcasting is listed once, as the action it is, though the Multiattack also offers it as a swap. It keeps
+        // the dragon minimal now that its breath weapon is played.
         assertThat(adult.fidelity().gaps()).containsExactly(
                 gap(MonsterFidelity.SECTION_LEGENDARY_ACTION, "Commanding Presence"),
                 gap(MonsterFidelity.SECTION_LEGENDARY_ACTION, "Fiery Rays"),
                 gap(MonsterFidelity.SECTION_TRAIT, "Legendary Resistance"),
-                gap(MonsterFidelity.SECTION_ACTION, "Fire Breath"),
                 gap(MonsterFidelity.SECTION_ACTION, "Spellcasting"));
+        assertThat(adult.fidelity().tier()).isEqualTo(Tier.MINIMAL);
+    }
+
+    private static SaveAction saveAction(MonsterTemplate t, String name) {
+        return t.saveActions().stream().filter(a -> a.name().equals(name)).findFirst().orElseThrow();
+    }
+
+    private static LegendaryOption legendaryOption(MonsterTemplate t, String name) {
+        return t.legendaryOptions().stream().filter(o -> o.name().equals(name)).findFirst().orElseThrow();
+    }
+
+    @Test
+    void theAdultBlackDragonBreathesALineAndSendsInsects() {
+        MonsterTemplate black = catalog.require("adult-black-dragon");
+        // "Acid Breath (Recharge 5-6). Dexterity Saving Throw: DC 18, each creature in a 60-foot-long, 5-footwide Line.
+        // Failure: 54 (12d8) Acid damage. Success: Half damage."
+        assertThat(black.saveActions()).containsExactly(new SaveAction(
+                "Acid Breath", Cost.ACTION, new Area.Line(60, 5), Ability.DEX, 18, Dice.of(12, 8, 0), DamageType.ACID, List.of(),
+                true, false, new Usage.Recharge(5)));
+        // "Cloud of Insects. Dexterity Saving Throw: DC 17, one creature the dragon can see within 120 feet. Failure:
+        // 22 (4d10) Poison damage, and the target has Disadvantage on saving throws to maintain Concentration until
+        // the end of its next turn. Failure or Success: The dragon can't take this action again until the start of
+        // its next turn." No Success clause: a success takes nothing.
+        assertThat(black.legendaryOptions()).extracting(LegendaryOption::name).containsExactly("Cloud of Insects", "Pounce");
+        assertThat(legendaryOption(black, "Cloud of Insects")).isEqualTo(LegendaryOption.of(
+                new SaveAction("Cloud of Insects", Cost.LEGENDARY, new Area.Single(120), Ability.DEX, 17, Dice.of(4, 10, 0),
+                        DamageType.POISON, List.of(), false, false, new Usage.AtWill()),
+                true));
+        assertThat(black.legendaryActions()).isEqualTo(3);
+        assertThat(black.fidelity().gaps()).containsExactly(
+                gap(MonsterFidelity.SECTION_LEGENDARY_ACTION, "Frightful Presence"),
+                gap(MonsterFidelity.SECTION_ON_FAIL, "Cloud of Insects"),
+                gap(MonsterFidelity.SECTION_TRAIT, "Legendary Resistance"),
+                gap(MonsterFidelity.SECTION_ACTION, "Spellcasting"));
+    }
+
+    @Test
+    void theLichDisruptsLifeOnceARound() {
+        MonsterTemplate lich = catalog.require("lich");
+        // "Disrupt Life. Constitution Saving Throw: DC 20, each creature that isn't an Undead in a 20-foot Emanation
+        // originating from the lich. Failure: 31 (9d6) Necrotic damage. Success: Half damage. Failure or Success: The
+        // lich can't take this action again until the start of its next turn."
+        assertThat(lich.legendaryOptions()).containsExactly(LegendaryOption.of(
+                new SaveAction("Disrupt Life", Cost.LEGENDARY, new Area.Emanation(20), Ability.CON, 20, Dice.of(9, 6, 0),
+                        DamageType.NECROTIC, List.of(), true, false, new Usage.AtWill()),
+                true));
+        // None of its legendary options is an attack, so before save actions were played it took no legendary actions.
+        assertThat(lich.legendaryActions()).isEqualTo(3);
+        assertThat(lich.saveActions()).isEmpty();
+        assertThat(lich.fidelity().gaps())
+                .contains(gap(MonsterFidelity.SECTION_LEGENDARY_ACTION, "Deathly Teleport"),
+                        gap(MonsterFidelity.SECTION_LEGENDARY_ACTION, "Frightening Gaze"))
+                .doesNotContain(gap(MonsterFidelity.SECTION_LEGENDARY_ACTION, "Disrupt Life"),
+                        gap(MonsterFidelity.SECTION_ON_FAIL, "Disrupt Life"));
+    }
+
+    @Test
+    void theGhostsVisageSparesWhoeverWithstoodIt() {
+        MonsterTemplate ghost = catalog.require("ghost");
+        // "Horrific Visage. Wisdom Saving Throw: DC 13, each creature in a 60-foot Cone that can see the ghost and
+        // isn't an Undead. Failure: 10 (2d6 + 3) Psychic damage, and the target has the Frightened condition until the
+        // start of the ghost's next turn. Success: The target is immune to this ghost's Horrific Visage for 24 hours."
+        assertThat(ghost.saveActions()).containsExactly(new SaveAction(
+                "Horrific Visage", Cost.ACTION, new Area.Cone(60), Ability.WIS, 13, Dice.of(2, 6, 3), DamageType.PSYCHIC, List.of(),
+                false, true, new Usage.AtWill()));
+        // Being Frightened is what the Visage does beyond its damage; Possession deals none, so it is not played.
+        assertThat(ghost.fidelity().gaps()).containsExactly(
+                gap(MonsterFidelity.SECTION_ON_FAIL, "Horrific Visage"),
+                gap(MonsterFidelity.SECTION_TRAIT, "Incorporeal Movement"),
+                gap(MonsterFidelity.SECTION_ACTION, "Etherealness"),
+                gap(MonsterFidelity.SECTION_ACTION, "Possession"));
+        assertThat(ghost.fidelity().tier()).isEqualTo(Tier.MINIMAL);
+    }
+
+    @Test
+    void saveActionsKeepTheirLimitsAndEveryDamageType() {
+        // Nalfeshnee, a bonus action: "Horror Nimbus (Recharge 5-6). Wisdom Saving Throw: DC 15, each creature in a
+        // 15-foot Emanation originating from the nalfeshnee. Failure: 28 (8d6) Psychic damage, and the target has the
+        // Frightened condition ... Success: The target is immune to this nalfeshnee's Horror Nimbus for 24 hours."
+        assertThat(catalog.require("nalfeshnee").saveActions()).containsExactly(new SaveAction(
+                "Horror Nimbus", Cost.BONUS_ACTION, new Area.Emanation(15), Ability.WIS, 15, Dice.of(8, 6, 0), DamageType.PSYCHIC,
+                List.of(), false, true, new Usage.Recharge(5)));
+        // Vrock: "Stunning Screech (1/Day). Constitution Saving Throw: DC 15, each creature in a 20-foot Emanation
+        // originating from the vrock (demons succeed automatically). Failure: 10 (3d6) Thunder damage, and the target
+        // has the Stunned condition until the end of the vrock's next turn."
+        assertThat(catalog.require("vrock").saveActions()).containsExactly(new SaveAction(
+                "Stunning Screech", Cost.ACTION, new Area.Emanation(20), Ability.CON, 15, Dice.of(3, 6, 0), DamageType.THUNDER,
+                List.of(), false, false, new Usage.PerDay(1)));
+        // Salamander: "Constrict. Strength Saving Throw: DC 15, one Large or smaller creature the salamander can see
+        // within 10 feet. Failure: 11 (2d6 + 4) Bludgeoning damage plus 7 (2d6) Fire damage. The target has the
+        // Grappled condition (escape DC 14), and it has the Restrained condition until the grapple ends."
+        assertThat(saveAction(catalog.require("salamander"), "Constrict")).isEqualTo(new SaveAction(
+                "Constrict", Cost.ACTION, new Area.Single(10), Ability.STR, 15, Dice.of(2, 6, 4), DamageType.BLUDGEONING,
+                List.of(new ExtraDamage(Dice.of(2, 6, 0), DamageType.FIRE)), false, false, new Usage.AtWill()));
+        // Adult bronze dragon, a legendary action it may take any number of times a round: "Thunderclap. Constitution
+        // Saving Throw: DC 17, each creature in a 20-foot-radius Sphere centered on a point the dragon can see within
+        // 90 feet. Failure: 10 (3d6) Thunder damage, and the target has the Deafened condition until the end of its
+        // next turn."
+        assertThat(legendaryOption(catalog.require("adult-bronze-dragon"), "Thunderclap")).isEqualTo(LegendaryOption.of(
+                new SaveAction("Thunderclap", Cost.LEGENDARY, new Area.Sphere(20, 90), Ability.CON, 17, Dice.of(3, 6, 0),
+                        DamageType.THUNDER, List.of(), false, false, new Usage.AtWill()),
+                false));
+    }
+
+    @Test
+    void legendaryOptionsKeepTheirStatBlockOrder() {
+        // The order is the engine's tie-break between options worth the same. The brass dragons list Blazing Light
+        // (not played), Pounce, Scorching Sands; the bronze dragons Guiding Light (not played), Pounce, Thunderclap;
+        // the black dragons Cloud of Insects, Frightful Presence (not played), Pounce.
+        for (String slug : List.of("adult-brass-dragon", "ancient-brass-dragon")) {
+            assertThat(catalog.require(slug).legendaryOptions()).as(slug)
+                    .extracting(LegendaryOption::name).containsExactly("Pounce", "Scorching Sands");
+        }
+        for (String slug : List.of("adult-bronze-dragon", "ancient-bronze-dragon")) {
+            assertThat(catalog.require(slug).legendaryOptions()).as(slug)
+                    .extracting(LegendaryOption::name).containsExactly("Pounce", "Thunderclap");
+        }
+        assertThat(catalog.require("ancient-black-dragon").legendaryOptions())
+                .extracting(LegendaryOption::name).containsExactly("Cloud of Insects", "Pounce");
+        // Everywhere, the options played are the transcribed ones that are played, in the transcription's order.
+        for (MonsterSource src : sources) {
+            MonsterTemplate t = catalog.require(src.monster().monsterSlug());
+            List<String> played = t.legendaryOptions().stream().map(LegendaryOption::name).toList();
+            List<String> transcribed = src.mechanics().legendaryOptions().stream()
+                    .map(MonsterMechanics.LegendaryOption::name).filter(played::contains).toList();
+            assertThat(played).as(t.slug()).isEqualTo(transcribed);
+        }
+    }
+
+    @Test
+    void aSaveActionNamedByAMultiattackIsPlayedOnItsOwnAndStillMissingFromTheMultiattack() {
+        // "The chimera makes one Ram attack, one Bite attack, and one Claw attack. It can replace the Claw attack with
+        // a use of Fire Breath if available." "Fire Breath (Recharge 5-6). Dexterity Saving Throw: DC 15, each creature
+        // in a 15-foot Cone. Failure: 31 (7d8) Fire damage. Success: Half damage."
+        MonsterTemplate chimera = catalog.require("chimera");
+        assertThat(chimera.saveActions()).containsExactly(new SaveAction(
+                FIRE_BREATH, Cost.ACTION, new Area.Cone(15), Ability.DEX, 15, Dice.of(7, 8, 0), DamageType.FIRE, List.of(),
+                true, false, new Usage.Recharge(5)));
+        assertThat(routine(chimera, 0)).containsExactly(List.of("Ram"), List.of("Bite"), List.of("Claw"));
+        assertThat(chimera.fidelity().gaps()).containsExactly(
+                gap(MonsterFidelity.SECTION_MULTIATTACK, FIRE_BREATH),
+                gap(MonsterFidelity.SECTION_ON_HIT, "Bite"),
+                gap(MonsterFidelity.SECTION_ON_HIT, "Ram"));
+        assertThat(chimera.fidelity().tier()).isEqualTo(Tier.MINIMAL);
+
+        // "The behir makes one Bite attack and uses Constrict.": Constrict is played, but not as part of the Multiattack.
+        MonsterTemplate behir = catalog.require("behir");
+        assertThat(behir.saveActions()).extracting(SaveAction::name).containsExactly("Constrict", "Lightning Breath");
+        assertThat(behir.fidelity().gaps()).containsExactly(
+                gap(MonsterFidelity.SECTION_MULTIATTACK, "Constrict"),
+                gap(MonsterFidelity.SECTION_ON_FAIL, "Constrict"),
+                gap(MonsterFidelity.SECTION_BONUS_ACTION, "Swallow"));
+        assertThat(behir.fidelity().tier()).isEqualTo(Tier.MINIMAL);
+
+        // Every monster whose Multiattack names a save action that is played stays minimal.
+        List<String> named = new ArrayList<>();
+        for (MonsterSource src : sources) {
+            MonsterTemplate t = catalog.require(src.monster().monsterSlug());
+            List<String> parts = new ArrayList<>();
+            src.mechanics().routines().forEach(r -> r.steps().forEach(step -> parts.addAll(step.abilities())));
+            src.mechanics().replacements().forEach(r -> parts.addAll(r.abilities()));
+            if (t.saveActions().stream().anyMatch(a -> parts.contains(a.name()))) {
+                named.add(t.slug());
+                assertThat(t.fidelity().tier()).as(t.slug()).isEqualTo(Tier.MINIMAL);
+            }
+        }
+        assertThat(named).containsExactly(
+                "behir", "chain-devil", "chimera", "erinyes", "giant-constrictor-snake", "gladiator", "guardian-naga",
+                "horned-devil", "kraken", "lamia", "marilith", "mummy-lord", "planetar", "salamander", "wight");
+    }
+
+    @Test
+    void aLegendaryOptionThatUsesAnActionByNameIsStillAGap() {
+        // "Storm Bolt. The kraken uses Lightning Strike." and "Glare. The mummy uses Dreadful Glare. ..." have no
+        // saving throw of their own; the actions they name are played on the monster's own turn only.
+        MonsterTemplate kraken = catalog.require("kraken");
+        assertThat(kraken.saveActions()).extracting(SaveAction::name).containsExactly("Lightning Strike");
+        assertThat(kraken.legendaryOptions()).isEmpty();
+        assertThat(kraken.fidelity().gaps()).contains(gap(MonsterFidelity.SECTION_LEGENDARY_ACTION, "Storm Bolt"));
+        MonsterTemplate mummy = catalog.require("mummy-lord");
+        assertThat(mummy.saveActions()).extracting(SaveAction::name).containsExactly("Dreadful Glare");
+        assertThat(mummy.legendaryOptions()).extracting(LegendaryOption::name).containsExactly("Necrotic Strike");
+        assertThat(mummy.fidelity().gaps()).contains(gap(MonsterFidelity.SECTION_LEGENDARY_ACTION, "Glare"));
     }
 
     @Test

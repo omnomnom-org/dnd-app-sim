@@ -1,0 +1,220 @@
+package org.omnomnom.dnd.sim.domain.combat;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.OptionalInt;
+import java.util.Set;
+import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
+import org.omnomnom.dnd.sim.domain.core.DamageType;
+import org.omnomnom.dnd.sim.domain.dice.Dice;
+import org.omnomnom.dnd.sim.domain.grid.Area;
+import org.omnomnom.dnd.sim.domain.grid.Cell;
+import org.omnomnom.dnd.sim.domain.rng.Rng;
+
+/**
+ * Resolves a {@link SaveAction} (a breath weapon, a burst, a gaze): who the area catches, the damage rolled once and
+ * shared, each victim's saving throw against the fixed DC, and the limit the use counts against. It follows a hero's
+ * save-for-damage spell in {@link SpellResolver}, without a spell slot, except that every victim saves before any of
+ * them is hurt: damage and what follows from it (dropping, death, concentration checks) are applied victim by victim
+ * in roster order, after all the saves against the action itself.
+ *
+ * <p>Creatures can share a cell. An area catches every conscious opponent on a cell it covers that is not immune to the
+ * action, with one exception: a {@link Area.Single single-target} action affects exactly one creature, the first of
+ * those on the aimed cell in roster order. {@link #victims} is the one place this is decided, so what the policy
+ * values, what a legendary action is weighed by and what a use does are the same creatures.
+ *
+ * <p>What each creature has used up, and who has become immune to what, belongs to the fight and is kept here, not on
+ * the {@link Combatant}: a fight is one day for a monster, so a new {@link Encounter} starts every creature with its
+ * save actions ready and nobody immune, even over combatants that have fought before. A creature is remembered here
+ * from its first use of a save action; one that never uses one is never recorded, and nothing is rolled for it.
+ */
+final class SaveActionResolver {
+
+    private static final int RECHARGE_DIE = 6;
+
+    /** One component of an action's damage as rolled, before any victim's save or defenses. */
+    private record Rolled(DamageType type, int amount) {}
+
+    private final FightContext ctx;
+    private final Rolls rolls;
+    private final DamageApplier applier;
+    /** What each creature has used up, by creature id, from its first use of a save action; nothing for it until then. */
+    private final Map<String, SaveActionUses> usesById = new HashMap<>();
+
+    SaveActionResolver(FightContext ctx, Rolls rolls, DamageApplier applier) {
+        this.ctx = ctx;
+        this.rolls = rolls;
+        this.applier = applier;
+    }
+
+    /** What {@code self} has used up, to add to. */
+    private SaveActionUses recordOf(Combatant self) {
+        return usesById.computeIfAbsent(self.id(), id -> new SaveActionUses());
+    }
+
+    /**
+     * Whether the action's limit lets {@code self} use it now (its cost is another matter). A creature that has used
+     * nothing yet has every action ready.
+     */
+    boolean isAvailable(Combatant self, SaveAction action) {
+        SaveActionUses uses = usesById.get(self.id());
+        return uses == null || uses.isAvailable(action);
+    }
+
+    /** The action and bonus-action save actions of {@code self} whose limits let it use them now, in its own order. */
+    List<SaveAction> available(Combatant self) {
+        List<SaveAction> own = self.spec().saveActions();
+        return own.isEmpty() ? own : own.stream().filter(a -> isAvailable(self, a)).toList();
+    }
+
+    /**
+     * The creatures a use of the action aimed at {@code aim} affects from where {@code self} stands: the conscious
+     * opponents whose cells the area covers and that are not immune to it, in roster order. A single-target action
+     * affects only the first of them, however many stand on the aimed cell. Empty when the aim is not allowed.
+     * Nothing is rolled, spent or logged.
+     */
+    List<Combatant> victims(Combatant self, SaveAction action, Cell aim) {
+        Area area = action.area();
+        Cell origin = self.position();
+        int cellFt = ctx.grid().cellFt();
+        // Nobody is immune to anything of a creature that has used nothing yet.
+        SaveActionUses uses = usesById.get(self.id());
+        List<Combatant> caught = ctx.roster().consciousOpponents(self).stream()
+                .filter(o -> area.covers(origin, aim, o.position(), cellFt) && (uses == null || !uses.isImmune(action, o)))
+                .toList();
+        return area instanceof Area.Single && caught.size() > 1 ? List.of(caught.get(0)) : caught;
+    }
+
+    /**
+     * {@code self} uses one of its own save actions on its turn, paying with its action (no Extra Attacks follow) or
+     * its bonus action. Total damage dealt, or empty (nothing spent, rolled or logged) when the action is not one of
+     * its own, cannot be paid for, or cannot be {@linkplain #use used}.
+     */
+    OptionalInt useOnTurn(Combatant self, SaveAction action, Cell aim, TurnResources resources) {
+        // Its own save actions cost an action or a bonus action; CombatantSpec admits no other.
+        boolean costsAction = action.cost() == SaveAction.Cost.ACTION;
+        boolean canPay = costsAction ? resources.action : resources.bonus;
+        if (!self.spec().saveActions().contains(action) || !canPay) {
+            return OptionalInt.empty();
+        }
+        OptionalInt dealt = use(self, action, aim);
+        if (dealt.isEmpty()) {
+            return dealt;
+        }
+        if (costsAction) {
+            resources.action = false; // not the Attack action: attacksRemaining stays as it is
+        } else {
+            resources.bonus = false;
+        }
+        return dealt;
+    }
+
+    /**
+     * At the start of {@code self}'s turn each of its spent Recharge actions rolls a d6, from a stream of its own, and
+     * is ready again on its minimum or more. They roll in the order the creature's spec lists them, one roll for each
+     * name, and every roll is logged.
+     */
+    void rechargeAtTurnStart(Combatant self) {
+        SaveActionUses uses = usesById.get(self.id());
+        if (uses == null) {
+            return;
+        }
+        Set<String> rolledFor = new HashSet<>();
+        for (SaveAction action : listed(self.spec())) {
+            boolean spent = !uses.isAvailable(action);
+            if (action.usage() instanceof SaveAction.Usage.Recharge(int min) && spent && rolledFor.add(action.name())) {
+                int d6 = Dice.rollDie(ctx.rng().stream(self.id() + ":recharge:" + action.name()), RECHARGE_DIE);
+                boolean recharged = d6 >= min;
+                if (recharged) {
+                    uses.recharge(action);
+                }
+                ctx.log(new CombatEvent.Recharge(self.id(), action.name(), d6, recharged));
+            }
+        }
+    }
+
+    /** The creature's save actions in the order its spec lists them: its own, then those of its legendary options. */
+    private static List<SaveAction> listed(CombatantSpec spec) {
+        List<SaveAction> listed = new ArrayList<>(spec.saveActions());
+        for (LegendaryOption option : spec.legendaryOptions()) {
+            if (option.saveAction() != null) {
+                listed.add(option.saveAction());
+            }
+        }
+        return listed;
+    }
+
+    // ---- one use -------------------------------------------------------------------------------
+
+    /**
+     * Carry the action out, aimed at {@code aim} from where {@code self} stands, and count the use against its limit.
+     * Whoever calls sees to its cost. Total damage dealt, or empty (nothing spent, rolled or logged) when the action
+     * is spent or would affect nobody with that aim.
+     */
+    OptionalInt use(Combatant self, SaveAction action, Cell aim) {
+        if (!isAvailable(self, action)) {
+            return OptionalInt.empty();
+        }
+        List<Combatant> victims = victims(self, action, aim);
+        if (victims.isEmpty()) {
+            return OptionalInt.empty();
+        }
+        recordOf(self).spend(action);
+        List<Rolled> rolled = rollDamage(self, action);
+        // Every victim saves before anybody is hurt: an aura or a buff that is in place when the action is used helps
+        // them all, whoever the same action drops or shakes out of concentration.
+        boolean[] saved = new boolean[victims.size()];
+        for (int i = 0; i < saved.length; i++) {
+            saved[i] = saves(self, action, victims.get(i));
+        }
+        int total = 0;
+        for (int i = 0; i < saved.length; i++) {
+            total += hurt(self, action, victims.get(i), saved[i], rolled);
+        }
+        ctx.log(new CombatEvent.AbilityUse(self.id(), action.name(), action.cost().code(), victims.size(), total));
+        return OptionalInt.of(total);
+    }
+
+    /** Every component of the damage, rolled once and shared by all the victims (2024 rule). */
+    private List<Rolled> rollDamage(Combatant self, SaveAction action) {
+        Rng stream = ctx.rng().stream(self.id() + ":" + action.name() + ":dmg");
+        List<Rolled> rolled = new ArrayList<>();
+        rolled.add(new Rolled(action.damageType(), action.damage().roll(stream)));
+        for (ExtraDamage extra : action.extraDamage()) {
+            rolled.add(new Rolled(extra.type(), extra.damage().roll(stream)));
+        }
+        return rolled;
+    }
+
+    /** One victim's saving throw, from a stream of its own; a success may make it immune from now on. */
+    private boolean saves(Combatant self, SaveAction action, Combatant victim) {
+        String label = self.id() + ":" + action.name() + ":" + victim.id() + Rolls.SAVE_SUFFIX;
+        boolean saved = rolls.save(label, victim, action.save(), action.name() + ":" + self.id(), action.dc()).success();
+        if (saved && action.immuneOnSuccess()) {
+            recordOf(self).makeImmune(action, victim);
+        }
+        return saved;
+    }
+
+    /**
+     * What one victim takes: on a success each component is halved (rounded down) or dropped, and each is then reduced
+     * by the victim's response to its type. Its features hear of each component; the damage lands as one amount.
+     * Returns the damage dealt.
+     */
+    private int hurt(Combatant self, SaveAction action, Combatant victim, boolean saved, List<Rolled> rolled) {
+        if (saved && !action.halfOnSuccess()) {
+            return 0;
+        }
+        int dealt = 0;
+        for (Rolled component : rolled) {
+            int amount = saved ? component.amount() / 2 : component.amount();
+            int taken = DamageMitigation.applyResponse(amount, victim.damageResponseFor(component.type()));
+            victim.noteDamage(component.type(), taken);
+            dealt += taken;
+        }
+        return dealt > 0 ? applier.applySpellDamage(self, victim, dealt) : 0;
+    }
+}

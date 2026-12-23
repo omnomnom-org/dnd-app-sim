@@ -53,5 +53,39 @@
   "combatForSomeMonsters": {
     "note": "Rows that are non-combat for most monsters but matter for these: a vampire's Shape-Shift turns it into a bat or a cloud of mist with different statistics.",
     "Shape-Shift": ["vampire-bat", "vampire-mist", "vampire-vampire"]
+  },
+
+  "saves": {
+    "note": "Actions that force a saving throw without an attack roll. The generator reads them from their text and stops on what it cannot read; listed here is what the words of a row do not settle.",
+    "sceneSetting": {
+      "note": "Sentences before the saving throw that only describe the action: nothing happens that the engine would have to play first. The generator stops on any other opening it does not know (it knows triggers, moves and the point an area is centred on).",
+      "sentences": [
+        "The devil conjures a fiery chain to bind a creature."
+      ]
+    },
+    "notPlayable": {
+      "note": "Rows that read as an action the engine could play, but that it must not play on their own. The reason given becomes the action's 'unsupported'.",
+      "sphinx-of-valor": {
+        "Third Roar": {
+          "note": "The third step of Roar (3/Day): 'Whenever it roars, the roar has a different effect, as detailed below (the sequence resets when it takes a Long Rest)'. The seed holds the three roars as rows of their own with no usage limit, so read alone this one is 44 (8d10) Thunder damage to every enemy within 500 feet, at will.",
+          "unsupported": "sequence"
+        }
+      }
+    },
+    "byHand": {
+      "note": "Rows the generator stops on, transcribed in the format of the mechanics file (without a section: that is the row's own).",
+      "ghost": {
+        "Possession": {
+          "note": "'Failure: The target is possessed by the ghost ... When the possession ends, the ghost appears in an unoccupied space within 5 feet of the target, and the target is immune to this ghost's Possession for 24 hours. Success: The target is immune to this ghost's Possession for 24 hours.' The generator stops on an immunity told outside a success clause, because it cannot tell it from the one a success gives. Here both are meant: a success makes the target immune at once, a failure once the possession ends. No damage.",
+          "shape": "single", "rangeFt": 5, "onSuccess": "none", "immuneOnSuccess": true, "riders": ["incapacitated"], "unsupported": "no-damage"
+        }
+      },
+      "half-dragon": {
+        "Dragon’s Breath": {
+          "note": "'Failure: 28 (8d6) damage of the type chosen for the Draconic Origin trait': the type depends on the dragon the half-dragon descends from, so the seed has no damage row and there is nothing the engine could roll.",
+          "shape": "cone", "sizeFt": 30, "onSuccess": "half", "unsupported": "no-damage"
+        }
+      }
+    }
   }
 }

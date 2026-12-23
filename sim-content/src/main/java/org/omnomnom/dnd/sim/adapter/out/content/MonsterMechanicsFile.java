@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
+import tools.jackson.core.StreamReadFeature;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -16,7 +17,8 @@ import tools.jackson.databind.json.JsonMapper;
  * Reads {@code mechanics/monster-mechanics.json}: what the prose of each seed stat block says about how the monster
  * fights, transcribed ahead of time by the generator in this module's tests and committed. The seed tables hold each
  * action as one row; this file adds the sentences (Multiattack, legendary actions), says how each attack's damage rows
- * relate to its text, and gives a kind to every other row.
+ * relate to its text, says where each action that forces a saving throw lands and what a success does
+ * ({@link SaveActionsReader}), and gives a kind to every other row.
  */
 final class MonsterMechanicsFile {
 
@@ -40,19 +42,24 @@ final class MonsterMechanicsFile {
                 throw new IllegalStateException(
                         "missing classpath resource " + RESOURCE + " (run ./gradlew :sim-content:generateMonsterMechanics)");
             }
-            return parse(JsonMapper.builder().build().readTree(in));
+            return read(in);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
     }
 
+    /** The mechanics in a file of this format. A property written twice is an error, not the second one winning. */
+    static Map<String, MonsterMechanics> read(InputStream in) {
+        return parse(JsonMapper.builder().enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION).build().readTree(in));
+    }
+
     static Map<String, MonsterMechanics> parse(JsonNode file) {
         Map<String, MonsterMechanics> out = new LinkedHashMap<>();
-        file.path("monsters").properties().forEach(e -> out.put(e.getKey(), mechanics(e.getValue())));
+        file.path("monsters").properties().forEach(e -> out.put(e.getKey(), mechanics(e.getKey(), e.getValue())));
         return out;
     }
 
-    private static MonsterMechanics mechanics(JsonNode m) {
+    private static MonsterMechanics mechanics(String slug, JsonNode m) {
         JsonNode multiattack = m.path("multiattack");
         JsonNode legendary = m.path("legendary");
         Map<String, MonsterMechanics.FlatDamage> flat = new LinkedHashMap<>();
@@ -69,7 +76,8 @@ final class MonsterMechanicsFile {
                 list(multiattack.path("replacements"), MonsterMechanicsFile::replacement),
                 legendary.path("uses").asInt(0),
                 list(legendary.path("options"), MonsterMechanicsFile::legendaryOption),
-                flat, conditional, limited, riders, regeneration(m.path("regeneration")), rows(m));
+                flat, conditional, limited, riders, regeneration(m.path("regeneration")), rows(m),
+                SaveActionsReader.read(slug, m.path("saves")));
     }
 
     private static MonsterMechanics.Regeneration regeneration(JsonNode r) {

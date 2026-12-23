@@ -97,9 +97,16 @@ class OpenApiConformanceTest {
 
     @Test
     void everyEventKindIsExercisedAndConforms() throws Exception {
-        // Casters, a healer and a legendary boss between them produce most of the 18 kinds; collect across a few fights.
-        // (The young dragon of the library scenario has no legendary actions in its stat block; the adult one does.)
+        // Casters, a healer, a ranger and bosses between them produce all 20 kinds in fights through the service;
+        // collect across a few fights. The two kinds that come from a save action take a monster that has one: the
+        // young red dragon of the library scenario breathes fire on its own turn (ability, paid with its action) and
+        // then rolls to get the breath back (recharge); the nalfeshnee uses its Horror Nimbus as a bonus action; the
+        // lich spends its legendary actions on Disrupt Life.
+        // (The young dragon has no legendary actions in its stat block; the adult one does, and attacks with them.)
+        // The last fight is there for the opportunity attack: three heroes among six goblins.
         Set<String> seen = new TreeSet<>();
+        Set<String> costs = new TreeSet<>();
+        Set<Boolean> recharged = new TreeSet<>();
         String[] bodies = {
             """
             {"level":11,"party":[{"type":"build","genome":{"classSlug":"paladin"}},{"type":"filler","role":"healer"},{"type":"filler","role":"buffer"},
@@ -111,14 +118,52 @@ class OpenApiConformanceTest {
             {"level":3,"party":[{"type":"build","genome":{"classSlug":"warlock"}}],"enemies":[{"monsterSlug":"goblin-warrior","count":3}],"runs":1,"seed":4,"includeLog":true}""",
             """
             {"level":11,"party":[{"type":"build","genome":{"classSlug":"fighter"}},{"type":"filler","role":"healer"},{"type":"filler","role":"sustained-dps"}],
-             "enemies":[{"monsterSlug":"adult-red-dragon","count":1}],"runs":1,"seed":5,"includeLog":true}"""
+             "enemies":[{"monsterSlug":"adult-red-dragon","count":1}],"runs":1,"seed":5,"includeLog":true}""",
+            """
+            {"level":17,"party":[{"type":"build","genome":{"classSlug":"fighter"}},{"type":"filler","role":"healer"},{"type":"filler","role":"sustained-dps"}],
+             "enemies":[{"monsterSlug":"lich","count":1}],"runs":1,"seed":5,"includeLog":true}""",
+            """
+            {"level":11,"party":[{"type":"build","genome":{"classSlug":"fighter"}}],"enemies":[{"monsterSlug":"nalfeshnee","count":1}],"runs":1,"seed":5,"includeLog":true}""",
+            """
+            {"level":5,"party":[{"type":"build","genome":{"classSlug":"fighter"}},{"type":"filler","role":"tank"},{"type":"filler","role":"sustained-dps"}],
+             "enemies":[{"monsterSlug":"goblin-warrior","count":6}],"runs":1,"seed":1,"includeLog":true}"""
         };
         for (String b : bodies) {
             JsonNode r = send("/api/v1/simulate/encounter", b, 200);
             conforms(r, "EncounterResponse");
-            r.get("log").get("events").forEach(e -> seen.add(e.get("kind").asString()));
+            for (JsonNode e : r.get("log").get("events")) {
+                String kind = e.get("kind").asString();
+                seen.add(kind);
+                if (kind.equals("ability")) {
+                    costs.add(e.get("cost").asString());
+                } else if (kind.equals("recharge")) {
+                    recharged.add(e.get("recharged").asBoolean());
+                }
+            }
         }
-        assertThat(seen).contains("initiative", "round", "turn", "move", "attack", "spell", "down", "end", "legendary");
+        assertThat(seen).containsExactly(
+                "ability", "attack", "buffApplied", "buffBoost", "concentrationBroken", "controlDenied", "death", "deathSave", "down", "end",
+                "heal", "initiative", "legendary", "marked", "move", "opportunity", "recharge", "round", "spell", "turn");
+        // A save action paid for in each of the three ways, and a Recharge roll that came up short and one that did not.
+        assertThat(costs).containsExactly("action", "bonus-action", "legendary");
+        assertThat(recharged).containsExactly(false, true);
+    }
+
+    /**
+     * The schemas of the two event kinds that come from a save action are not so loose that anything passes: a cost
+     * the engine never logs, a die face a d6 does not have, a missing property.
+     */
+    @Test
+    void theSaveActionEventSchemasRejectWhatTheEngineNeverLogs() throws Exception {
+        assertThat(OpenApiSchema.violations(mapper.readTree(
+                "{\"kind\":\"ability\",\"source\":\"d\",\"ability\":\"b\",\"cost\":\"reaction\",\"targets\":1,\"damage\":3}"), "CombatEvent"))
+                .anyMatch(e -> e.contains("reaction"));
+        assertThat(OpenApiSchema.violations(mapper.readTree(
+                "{\"kind\":\"recharge\",\"id\":\"d\",\"ability\":\"b\",\"d6\":7,\"recharged\":true}"), "CombatEvent"))
+                .anyMatch(e -> e.contains("above 6"));
+        assertThat(OpenApiSchema.violations(mapper.readTree(
+                "{\"kind\":\"recharge\",\"id\":\"d\",\"ability\":\"b\",\"d6\":3}"), "CombatEvent"))
+                .anyMatch(e -> e.contains("missing required property recharged"));
     }
 
     @Test
