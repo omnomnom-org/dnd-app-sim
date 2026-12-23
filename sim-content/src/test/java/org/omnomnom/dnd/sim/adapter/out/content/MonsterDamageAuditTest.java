@@ -444,19 +444,23 @@ class MonsterDamageAuditTest {
             }
         },
         /**
-         * Three: two sharing the next cell to the east, and one 10 ft to the north. A single-target action affects one
-         * creature, however many share the cell. A cone or a line aimed east covers the pair's cell with both of them
-         * on it; the third stands at a right angle to that aim, and aimed at the third it catches the third alone. An
-         * emanation reaches the pair at 5 ft and the third at 10 ft. A sphere centred on the pair's cell reaches the
-         * third when its radius is 10 ft or more: that cell is one step east and two steps north of it.
+         * Three, each on a cell of its own, as in any fight: two in a row to the east, 5 ft and 10 ft away, and one
+         * 10 ft to the north. The monster stands next to the first and never needs to move. A single-target action
+         * affects one creature. A cone or a line aimed east covers the row as far as it is long, so both of the pair
+         * when it is 10 ft or longer; the third stands at a right angle to that aim, and aimed at the third it catches
+         * the third alone. An emanation reaches the first at 5 ft and the other two at 10 ft. A sphere centred on the
+         * first's cell reaches the second, the next cell, whatever its radius, and the third when its radius is 10 ft
+         * or more: that cell is one step west and two steps north of its centre.
          */
-        TWO_ON_ONE_CELL_AND_A_THIRD(List.of(new Cell(5, 4), new Cell(5, 4), new Cell(4, 2))) {
+        TWO_IN_A_ROW_AND_A_THIRD(List.of(new Cell(5, 4), new Cell(6, 4), new Cell(4, 2))) {
             @Override
             int caughtAtBest(MonsterMechanics.SaveAction save) {
+                boolean tenFeetOrMore = save.sizeFt() >= 10;
                 return switch (save.shape()) {
                     case SINGLE -> 1;
-                    case CONE, LINE -> 2;
-                    case EMANATION, SPHERE -> save.sizeFt() >= 10 ? 3 : 2;
+                    case CONE, LINE -> tenFeetOrMore ? 2 : 1;
+                    case EMANATION -> tenFeetOrMore ? 3 : 1;
+                    case SPHERE -> tenFeetOrMore ? 3 : 2;
                 };
             }
         };
@@ -861,12 +865,12 @@ class MonsterDamageAuditTest {
     }
 
     @Test
-    void amongSeveralOpponentsAnAreaCatchesEveryoneOnACellAndASingleTargetActionOne() {
-        // Three opponents that fail every save, two of them on one cell. Every turn is still the one the rule gives,
+    void amongSeveralOpponentsAnAreaCatchesEveryoneItCoversAndASingleTargetActionOne() {
+        // Three opponents that fail every save, two of them in a row. Every turn is still the one the rule gives,
         // an action now being worth what it is expected to deal to all it catches; every use, legendary actions
         // included, catches as many as its shape can from where the monster stands, a single-target action one.
         List<String> differences = new ArrayList<>();
-        Seen seen = auditTurns(Opponents.TWO_ON_ONE_CELL_AND_A_THIRD, false, differences);
+        Seen seen = auditTurns(Opponents.TWO_IN_A_ROW_AND_A_THIRD, false, differences);
         assertThat(differences).as("monsters with a turn or a use that is not what their stat block and the rule give them").isEmpty();
         assertThat(seen.audited()).isEqualTo(337);
         // With two or three opponents to catch, 55 of the 76 monsters with a save action of their own open with it (43

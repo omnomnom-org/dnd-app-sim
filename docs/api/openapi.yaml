@@ -828,13 +828,19 @@ components:
         round: { type: integer }
     MoveEvent:
       type: object
-      required: [kind, id, from, to, costFt]
+      description: 'A creature moved without a reaction interrupting it. A walk is made one cell at a time; when an opportunity attack interrupts it, each stretch is logged as a move of its own, with the opportunity event between them, so the log reads in the order things happened. A creature whose walk was cut short on a cell another creature occupies is put back on the last free cell it crossed, which is logged as one more move of cost 0. A teleport is a move whose path is its two cells alone.'
+      required: [kind, id, from, to, costFt, path]
       properties:
         kind: { const: move }
         id: { type: string }
         from: { $ref: '#/components/schemas/Cell' }
         to: { $ref: '#/components/schemas/Cell' }
-        costFt: { type: integer }
+        costFt: { type: integer, minimum: 0, description: 'The movement the stretch spent, in feet. Difficult ground costs double, and so does the cell of an opponent that is at 0 Hit Points or Incapacitated; the cell of an ally costs no more than the ground it is on. 0 for a creature put back; the distance for a teleport.' }
+        path:
+          type: array
+          description: 'The cells of the stretch in the order they were walked, from `from` to `to` inclusive. Each cell touches the one before it, except in a teleport.'
+          minItems: 2
+          items: { $ref: '#/components/schemas/Cell' }
     AttackEvent:
       type: object
       required: [kind, attacker, target, weapon, d20, hit, crit, damage]
@@ -849,6 +855,7 @@ components:
         damage: { type: integer, minimum: 0 }
     OpportunityEvent:
       type: object
+      description: 'A creature used its reaction to strike at an opponent walking out of its reach. The attack is made while the mover still stands on the cell it is leaving, so it is logged after the move that brought the mover there and before the move that takes it on. Each creature has one reaction a round.'
       required: [kind, attacker, target, hit, damage]
       properties:
         kind: { const: opportunity }

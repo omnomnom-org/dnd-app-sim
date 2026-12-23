@@ -93,7 +93,10 @@ until the D1 report store lands.
 - `includeLog` returns one run's `CombatEvent[]`, selected by `logRun`. There are 20 event kinds: 18 mirror
   `sim/src/combat/encounter.ts`, and `ability` (a creature used an action that forces saving throws for
   damage, such as a breath weapon) and `recharge` (it rolled to get such an action back) are this
-  service's own. In Java the events are domain records in a sealed interface; the
+  service's own. A `move` carries the `path` it walked, from `from` to `to`: a walk that an opportunity attack
+  interrupts is logged as one `move` for each stretch, with the `opportunity` between them, a creature put back off
+  an occupied cell as one more `move` of cost 0, and a teleport as a `move` whose path is its two cells. The
+  TypeScript log has no `path`. In Java the events are domain records in a sealed interface; the
   `kind` discriminator is added by a Jackson mixin in the web adapter so `domain` stays free of
   Jackson (enforced by ArchUnit).
 - Per-member `avgDamageDealt` counts `attack`, `opportunity`, `spell`, `legendary` and `ability` events. The

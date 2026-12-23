@@ -365,8 +365,9 @@ The reference party (all fillers, the tank filler in the hero's slot) against th
 
 **The scenario libraries were tuned against the heroes of before.** The party library at levels 5, 11 and 17 is now
 won almost always, and level 3 still fights the encounters written for level 5. Re-tuning them is separate work, and
-the figures above are measured on an engine in which creatures can still share a cell (see
-[monster-fidelity.md](monster-fidelity.md#known-defect-creatures-can-share-a-cell)).
+the figures above were measured on an engine in which creatures could still share a cell. They have not been
+measured again since creatures walk cell by cell and keep to one cell each (see
+[monster-fidelity.md](monster-fidelity.md#one-creature-to-a-cell-and-how-creatures-move)).
 
 Monsters are untouched: all 341 compiled templates are identical before and after, and the golden files of the
 monsters and of the fights between written-out stat blocks did not change.

@@ -40,10 +40,18 @@ public record Zone(Cell center, int reachFt) {
     }
 
     /**
-     * Every cell a zone that reaches two cells or more covers on a grid, found once by walking outwards from the
-     * centre one step at a time: for a search that asks about many cells.
+     * Every cell this zone covers on {@code grid}, worked out once: for a walk or a search that asks about many
+     * cells, where {@link #covers(Cell, Grid)} would walk a long reach afresh each time. The two always agree.
      */
-    static final class Cover {
+    public Cover cover(Grid grid) {
+        return Cover.of(this, grid);
+    }
+
+    /**
+     * Every cell a zone covers on a grid, found once by walking outwards from the centre one step at a time. It never
+     * changes once made, so it answers for the grid and the zone as they were given.
+     */
+    public static final class Cover {
 
         private final int left;
         private final int top;
@@ -97,6 +105,11 @@ public record Zone(Cell center, int reachFt) {
             long column = x - left;
             long row = y - top;
             return column < 0 || row < 0 || column >= width || row >= height ? -1 : (int) (row * width + column);
+        }
+
+        /** Whether the zone covers {@code c}: what {@link Zone#covers(Cell, Grid)} answers for it. */
+        public boolean covers(Cell c) {
+            return covers(c.x(), c.y());
         }
 
         boolean covers(int x, int y) {

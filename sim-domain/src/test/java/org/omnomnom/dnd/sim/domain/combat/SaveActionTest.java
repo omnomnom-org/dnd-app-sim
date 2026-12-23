@@ -133,12 +133,27 @@ class SaveActionTest {
 
     /** A fight of so many rounds in which the creature called "dragon" takes {@code dragonsTurn} and the rest stand still. */
     private static EventLog fight(int rounds, TurnPolicy dragonsTurn, Combatant... all) {
+        return fight(rounds, dragonsTurn, () -> { /* nothing is set up by hand */ }, all);
+    }
+
+    /**
+     * {@link #fight(int, TurnPolicy, Combatant...)} with the creatures rearranged by hand once the fight is built. No
+     * fight starts with two creatures on one cell and the engine never puts two there, so a test of what an area does
+     * to creatures on one cell starts them apart and moves them together here.
+     */
+    private static EventLog fight(int rounds, TurnPolicy dragonsTurn, Runnable byHand, Combatant... all) {
         EventLog log = new EventLog();
         Encounter e = encounter(log, dragonsTurn, all);
+        byHand.run();
         for (int i = 0; i < rounds; i++) {
             e.runRound();
         }
         return log;
+    }
+
+    /** Puts every creature on {@code cell}: see {@link #fight(int, TurnPolicy, Runnable, Combatant...)}. */
+    private static Runnable allOn(Cell cell, Combatant... crowd) {
+        return () -> List.of(crowd).forEach(c -> c.setPosition(cell));
     }
 
     private static List<CombatEvent.AbilityUse> uses(EventLog log) {
@@ -655,16 +670,17 @@ class SaveActionTest {
     void aSingleTargetActionAffectsOneCreatureTheFirstOnTheAimedCell() {
         SaveAction bolt = over(FIRE_BREATH, new Area.Single(30));
         // Three heroes share a cell. The one listed first is down, so the next in the roster is the one creature.
+        // Only a fight set up by hand can look like this: they start apart and are put on the cell once it is built.
         Combatant downed = hero("downed", EAST, FAILS);
         downed.setHp(0);
         downed.stabilize();
-        Combatant zed = hero("zed", EAST, FAILS);
-        Combatant abe = hero("abe", EAST, FAILS);
+        Combatant zed = hero("zed", new Cell(0, 0), FAILS);
+        Combatant abe = hero("abe", new Cell(1, 0), FAILS);
         List<List<String>> asked = new ArrayList<>();
         EventLog log = fight(2, api -> {
             asked.add(ids(api.saveActionVictims(bolt, EAST)));
             api.useSaveAction(bolt, EAST);
-        }, dragon(bolt), downed, zed, abe);
+        }, allOn(EAST, zed, abe), dragon(bolt), downed, zed, abe);
         assertThat(asked).containsExactly(List.of("zed"), List.of("zed"));
         assertThat(uses(log)).containsExactly(use("action", 1, FLAT), use("action", 1, FLAT));
         assertThat(zed.hp()).isEqualTo(HERO_HP - 2 * FLAT);
@@ -675,13 +691,15 @@ class SaveActionTest {
     @Test
     void aSingleTargetActionPassesOverACreatureThatIsImmuneToIt() {
         SaveAction gaze = onASuccess(over(FIRE_BREATH, new Area.Single(30)), true, true);
+        // Two heroes on one cell. Only a fight set up by hand can look like this: the second starts elsewhere and is
+        // put on the cell once the fight is built.
         Combatant saver = hero("saver", EAST, SAVES);
-        Combatant failer = hero("failer", EAST, FAILS);
+        Combatant failer = hero("failer", new Cell(0, 0), FAILS);
         List<List<String>> asked = new ArrayList<>();
         EventLog log = fight(3, api -> {
             asked.add(ids(api.saveActionVictims(gaze, EAST)));
             api.useSaveAction(gaze, EAST);
-        }, dragon(gaze), saver, failer);
+        }, allOn(EAST, failer), dragon(gaze), saver, failer);
         // The saver, first on the cell, saves once and is immune from then on: the other creature on the cell is next.
         assertThat(asked).containsExactly(List.of("saver"), List.of("failer"), List.of("failer"));
         assertThat(uses(log)).containsExactly(use("action", 1, 10), use("action", 1, FLAT), use("action", 1, FLAT));
@@ -694,8 +712,10 @@ class SaveActionTest {
         SaveAction line = named(over(FIRE_BREATH, new Area.Line(30, 5)), "Line");
         SaveAction emanation = named(over(FIRE_BREATH, new Area.Emanation(15)), "Emanation");
         SaveAction sphere = named(over(FIRE_BREATH, new Area.Sphere(10, 30)), "Sphere");
+        // Two heroes on one cell. Only a fight set up by hand can look like this: the second starts elsewhere and is
+        // put on the cell once the fight is built.
         Combatant zed = hero("zed", EAST, FAILS);
-        Combatant abe = hero("abe", EAST, FAILS);
+        Combatant abe = hero("abe", new Cell(0, 0), FAILS);
         Map<String, List<String>> caught = new LinkedHashMap<>();
         EventLog log = fight(1, api -> {
             caught.put("cone", ids(api.saveActionVictims(FIRE_BREATH, EAST)));
@@ -703,7 +723,7 @@ class SaveActionTest {
             caught.put("emanation", ids(api.saveActionVictims(emanation, LAIR)));
             caught.put("sphere", ids(api.saveActionVictims(sphere, EAST)));
             api.useSaveAction(FIRE_BREATH, EAST);
-        }, dragon(FIRE_BREATH, line, emanation, sphere), zed, abe);
+        }, allOn(EAST, abe), dragon(FIRE_BREATH, line, emanation, sphere), zed, abe);
         List<String> both = List.of("zed", "abe");
         assertThat(caught).containsExactly(
                 Map.entry("cone", both), Map.entry("line", both), Map.entry("emanation", both), Map.entry("sphere", both));

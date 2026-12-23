@@ -1,8 +1,10 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Function;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.EventSink;
@@ -13,8 +15,9 @@ import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
 
 /**
  * The initiative order and turn loop that drives a fight round by round (SRD "The Order of Combat"). It handles
- * initiative, per-turn resources (action, bonus action, movement), movement with opportunity attacks, weapon
- * attacks wired to condition-derived advantage, spellcasting, death saves, legendary actions, and win detection.
+ * initiative, per-turn resources (action, bonus action, movement), movement cell by cell with opportunity attacks,
+ * one reaction a round for each creature, weapon attacks wired to condition-derived advantage, spellcasting, death
+ * saves, legendary actions, and win detection. No two creatures that are not dead ever share a cell.
  *
  * <p>What a creature does on its turn is an injected {@link TurnPolicy}, acting through a restricted
  * {@link TurnApi} that enforces the action economy. Fights are deterministic under a seed: every random draw comes
@@ -38,6 +41,7 @@ public final class Encounter {
 
     private Encounter(Builder b) {
         this.combatants = new ArrayList<>(b.combatants);
+        requireACellEach(b.grid, combatants);
         this.ctx = new FightContext(b.grid, combatants, b.rng, b.sink);
         this.resolvers = TurnActions.Resolvers.create(ctx);
         this.legendary = new LegendaryActions(ctx, resolvers);
@@ -46,6 +50,28 @@ public final class Encounter {
 
     public static Builder builder(Grid grid, List<Combatant> combatants, LabeledRandom rng) {
         return new Builder(grid, combatants, rng);
+    }
+
+    /**
+     * A fight starts with every creature that is not dead on ground it can stand on and that no other such creature
+     * stands on. The engine keeps it so: outside a walk in progress no two creatures that are not dead share a cell.
+     */
+    private static void requireACellEach(Grid grid, List<Combatant> combatants) {
+        Map<Cell, Combatant> standing = new HashMap<>();
+        for (Combatant c : combatants) {
+            if (c.dead()) {
+                continue;
+            }
+            Cell cell = c.position();
+            String where = " starts on cell (" + cell.x() + ", " + cell.y() + "), ";
+            if (!grid.isPassable(cell)) {
+                throw new IllegalArgumentException(c.id() + where + "which is a wall or off the grid");
+            }
+            Combatant first = standing.putIfAbsent(cell, c);
+            if (first != null) {
+                throw new IllegalArgumentException(c.id() + where + "where " + first.id() + " already stands");
+            }
+        }
     }
 
     public static final class Builder {
@@ -73,6 +99,12 @@ public final class Encounter {
             return this;
         }
 
+        /**
+         * The fight, ready to run.
+         *
+         * @throws IllegalArgumentException when a creature that is not dead starts on a wall, off the grid, or on a
+         *     cell another such creature starts on; the message names the creature and the cell
+         */
         public Encounter build() {
             return new Encounter(this);
         }
@@ -137,6 +169,8 @@ public final class Encounter {
     }
 
     private void takeTurn(Combatant c) {
+        // A creature has its reaction back at the start of its own turn, whether or not it can act on it.
+        ctx.reactions().startTurnOf(c);
         // A boss refreshes its legendary actions at the start of its own turn.
         legendary.startTurnOf(c);
         if (c.isDying()) {
@@ -229,13 +263,5 @@ public final class Encounter {
      */
     public static int auraSaveBonus(List<Combatant> combatants, Combatant target, int cellFt) {
         return new Roster(combatants, cellFt).auraSaveBonus(target);
-    }
-
-    /**
-     * A grid path from {@code a} to {@code b} as a sequence of cells (inclusive of both), stepping one cell at a time
-     * toward the destination (diagonals allowed). Length equals the Chebyshev distance plus one.
-     */
-    public static List<Cell> linePath(Cell a, Cell b) {
-        return MovementResolver.linePath(a, b);
     }
 }

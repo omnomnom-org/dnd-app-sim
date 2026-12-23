@@ -11,13 +11,17 @@ import org.omnomnom.dnd.sim.domain.combat.AttackRoutine;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.Conditions;
 import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
+import org.omnomnom.dnd.sim.domain.combat.Threat;
 import org.omnomnom.dnd.sim.domain.combat.TurnApi;
 import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.core.Picks;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
+import org.omnomnom.dnd.sim.domain.grid.Grid;
 import org.omnomnom.dnd.sim.domain.grid.GridMath;
+import org.omnomnom.dnd.sim.domain.grid.Reachable;
+import org.omnomnom.dnd.sim.domain.grid.Zone;
 
 /**
  * The shared tactical AI: one decision-maker every build under test uses, so comparisons are fair (a bad per-build
@@ -27,8 +31,9 @@ import org.omnomnom.dnd.sim.domain.grid.GridMath;
  * that force saving throws for damage (a breath weapon) by {@link SaveActionTactics}.
  *
  * <p>A policy is a pure function of the {@link TurnApi}, so one instance can safely drive any number of concurrent
- * fights. This is a faithful port of {@code sim/src/ai/policy.ts}; ties resolve to the first candidate, exactly as
- * JavaScript's {@code reduce} and stable {@code sort} do there.
+ * fights. It began as a port of {@code sim/src/ai/policy.ts}; ties resolve to the first candidate, exactly as
+ * JavaScript's {@code reduce} and stable {@code sort} do there. How it moves is its own: a creature walks the route
+ * the planner gives it ({@link #approach}), round walls and other creatures, and never onto an occupied cell.
  */
 public final class TacticalPolicy {
 
@@ -180,30 +185,24 @@ public final class TacticalPolicy {
 
     // ---- movement ------------------------------------------------------------------------------
 
-    /** Move {@code steps} cells from {@code from} toward {@code target} along the grid line. */
-    private static Cell stepTowardBy(Cell from, Cell target, int steps) {
-        int x = from.x();
-        int y = from.y();
-        for (int i = 0; i < steps; i++) {
-            x += Integer.signum(target.x() - x);
-            y += Integer.signum(target.y() - y);
-        }
-        return new Cell(x, y);
-    }
-
-    /** Move toward {@code target} until within {@code rangeFt}, as far as this turn allows. */
+    /**
+     * Move toward {@code target} until within {@code rangeFt}, as far as this turn allows: to the nearest free cell
+     * from which the creature can act on the target, or to the free cell from which the walk still to do is shortest.
+     * The walk goes round walls and creatures, by the way that leaves the fewest reaches, and takes whatever it then
+     * provokes. A creature that is already in range, or has no movement left for a step, plans nothing.
+     */
     static void approach(TurnApi api, Combatant target, int rangeFt) {
-        int distCells = GridMath.stepDistance(api.self().position(), target.position());
-        int rangeCells = Math.max(1, rangeFt / 5);
-        int needed = Math.max(0, distCells - rangeCells);
-        if (needed <= 0) {
+        Grid grid = api.grid();
+        Cell position = api.self().position();
+        int movementFt = api.resources().movementFt();
+        if (Reachable.isGoal(grid, position, target.position(), rangeFt) || movementFt < grid.cellFt()) {
             return;
         }
-        int canMove = api.resources().movementFt() / 5;
-        int steps = Math.min(needed, canMove);
-        if (steps > 0) {
-            api.moveTo(stepTowardBy(api.self().position(), target.position(), steps));
-        }
+        List<Zone> zones = api.threats().stream().map(Threat::zone).toList();
+        Reachable.from(api.passage(), position, movementFt, zones)
+                .toward(target.position(), rangeFt)
+                .route()
+                .ifPresent(api::move);
     }
 
     // ---- spell valuation -----------------------------------------------------------------------

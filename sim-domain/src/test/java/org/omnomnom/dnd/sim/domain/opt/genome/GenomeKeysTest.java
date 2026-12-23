@@ -102,7 +102,7 @@ class GenomeKeysTest {
         for (int level : new int[] {11, 17}) {
             MartialCatalog catalog = CATALOGS.get(level);
             Map<String, Genome> byKey = operatorMadeFighters(catalog);
-            assertThat(byKey.size()).as("distinct keys at level %d", level).isGreaterThan(3_000);
+            assertThat(byKey).as("distinct keys at level %d", level).hasSizeGreaterThan(3_000);
             assertThat(byKey.values()).extracting(Genome::fightingStyle).as("level %d", level).containsOnly(FightingStyle.DEFENSE);
             Map<List<Object>, List<Genome>> heroes = byHero(byKey, catalog);
             for (List<Genome> oneHero : heroes.values()) {

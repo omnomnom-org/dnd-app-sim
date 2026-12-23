@@ -8,8 +8,8 @@ import org.omnomnom.dnd.sim.domain.grid.GridMath;
 import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
 
 /**
- * What every part of one fight shares: the grid, the combatants, the seeded random source and the event sink, plus the
- * one counter that spans the whole fight. Like {@link Encounter}, it is single-use and not thread-safe.
+ * What every part of one fight shares: the grid, the combatants, the seeded random source, the event sink and the
+ * reactions, plus the one counter that spans the whole fight. Like {@link Encounter}, it is single-use and not thread-safe.
  */
 final class FightContext {
 
@@ -17,6 +17,7 @@ final class FightContext {
     private final Roster roster;
     private final LabeledRandom rng;
     private final EventSink sink;
+    private final Reactions reactions = new Reactions();
     /** Monotonic counter so each concentration save draws a distinct stream value. */
     private int concentrationSeq;
 
@@ -37,6 +38,11 @@ final class FightContext {
 
     LabeledRandom rng() {
         return rng;
+    }
+
+    /** Who still has a reaction this round. */
+    Reactions reactions() {
+        return reactions;
     }
 
     void log(CombatEvent event) {

@@ -13,8 +13,9 @@ without changes leaves the files byte-identical. After changing an input, record
 
 Plan intent grammar (one string per intent, tried in order every turn; failed actions are ignored). ScenarioRunner
 in the sim-domain tests interprets it:
-    approach:<rangeFt>                 move toward the nearest enemy until within rangeFt (as far as movement allows)
-    retreat:<cells>                    move <cells> straight away from the nearest enemy
+    approach:<rangeFt>                 walk toward the nearest enemy until within rangeFt, as far as movement allows:
+                                       the planner's walk to the nearest free cell in range
+    retreat:<cells>                    walk to the cell <cells> straight away from the nearest enemy, if a walk can end there
     attack:<weaponIndex>:<max>         attack the nearest enemy up to <max> times with that weapon
     cast:<spell>:<slot|->:<rule>:<q|-> cast a spell; slot '-' = spell's own level; 'q' = Quickened Spell
     lay                                Lay on Hands on the weakest wounded ally
@@ -397,6 +398,19 @@ def enemy_member(kind, L, i, pos):
         c[0]["startHp"] = rnd.choice([1, c[0]["maxHp"] // 4, c[0]["maxHp"] // 2])
     return c
 
+def onto_free_ground(members, walls, dx, dy):
+    """Gives every creature a cell of its own that is not a wall: the engine refuses a fight that starts otherwise.
+    A creature drawn onto a wall or onto a cell that is taken is shifted by (dx, dy) until it stands free. No random
+    number is drawn, so every other fight of the sweep stays as it was."""
+    taken = set()
+    for m in members:
+        x, y = m[0]["position"]
+        while [x, y] in walls or (x, y) in taken:
+            x, y = x + dx, y + dy
+        m[0]["position"] = [x, y]
+        taken.add((x, y))
+
+
 PARTY_KINDS = ["fighter", "archer", "ranger", "paladin", "wizard", "cleric", "bard", "sorcerer", "warlock", "gish"]
 ENEMY_KINDS = ["goblin", "goblin", "gobarcher", "orc", "orc", "ogre", "brute", "mage", "boss"]
 sweep = []
@@ -418,6 +432,8 @@ for n in range(300):
     grid = open_grid(W, 10)
     if rnd.random() < 0.3:
         grid["walls"] = [[W // 2, y] for y in range(10) if y not in (4, 5)]
+    # the wall is drawn after the creatures: one that stands where it goes steps east, off it
+    onto_free_ground(members, grid.get("walls", []), 1, 0)
     sc = scenario("sweep-%03d" % n, rnd.randint(1, 2**31), grid, members, cap=3)
     sc["plans"] = {m[0]["id"]: POL for m in members}
     sweep.append(sc)
@@ -439,6 +455,8 @@ for n in range(60):
         members.append(m)
     for i in range(rnd.randint(2, 3)):
         members.append(enemy_member(rnd.choice(["orc", "ogre", "goblin", "brute"]), L, i, [rnd.randint(8, 14), rnd.randint(2, 7)]))
+    # two enemies can be drawn onto one cell: the second steps south, off it
+    onto_free_ground(members, [], 0, 1)
     sc = scenario("sweep-b%02d" % n, rnd.randint(1, 2**31), open_grid(16, 10), members, cap=3)
     sc["plans"] = {m[0]["id"]: POL for m in members}
     sweep.append(sc)

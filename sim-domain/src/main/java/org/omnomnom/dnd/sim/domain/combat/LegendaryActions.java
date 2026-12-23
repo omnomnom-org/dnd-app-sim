@@ -10,29 +10,39 @@ import java.util.Set;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.core.Picks;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
-import org.omnomnom.dnd.sim.domain.grid.GridMath;
+import org.omnomnom.dnd.sim.domain.grid.Route;
 
 /**
  * Legendary actions: a boss acting at the end of other creatures' turns. It spends one legendary action on one of its
  * {@link LegendaryOption}s (the named attack, after the move the option allows, or the option's save action from where
- * it stands) and, as the rules require, only while it can act. Legendary options that are neither an attack nor a save
+ * it stands) and, as the rules require, only while it can act. An option's move is a walk like any other, cell by
+ * cell along a route, or a teleport: see {@link LegendaryMoves}. Legendary options that are neither an attack nor a save
  * action are not modelled.
  */
 final class LegendaryActions {
 
     /**
      * What a boss has decided to do with one legendary action, and the damage it expects of it. An attack is made with
-     * {@code weapon}, after a move to {@code moveTo} if not null, and is worth the weapon's average damage. A save
-     * action ({@code weapon} is null) is aimed at {@code aim} and is worth its average damage for each opponent caught.
+     * {@code weapon}, after the walk {@code walk} or the teleport to {@code teleportTo} when one of them is not null,
+     * and is worth the weapon's average damage. A save action ({@code weapon} is null) is aimed at {@code aim} and is
+     * worth its average damage for each opponent caught.
      */
-    private record Plan(LegendaryOption option, AttackProfile weapon, Cell moveTo, Cell aim, double value) {
+    private record Plan(LegendaryOption option, AttackProfile weapon, Route walk, Cell teleportTo, Cell aim, double value) {
 
-        static Plan attack(LegendaryOption option, AttackProfile weapon, Cell moveTo) {
-            return new Plan(option, weapon, moveTo, null, weapon.averageDamage());
+        static Plan attack(LegendaryOption option, AttackProfile weapon) {
+            return new Plan(option, weapon, null, null, null, weapon.averageDamage());
+        }
+
+        static Plan attackAfterWalk(LegendaryOption option, AttackProfile weapon, Route walk) {
+            return new Plan(option, weapon, walk, null, null, weapon.averageDamage());
+        }
+
+        static Plan attackAfterTeleport(LegendaryOption option, AttackProfile weapon, Cell teleportTo) {
+            return new Plan(option, weapon, null, teleportTo, null, weapon.averageDamage());
         }
 
         static Plan saveAction(LegendaryOption option, Cell aim, int caught) {
-            return new Plan(option, null, null, aim, option.saveAction().averageDamage() * caught);
+            return new Plan(option, null, null, null, aim, option.saveAction().averageDamage() * caught);
         }
     }
 
@@ -83,6 +93,7 @@ final class LegendaryActions {
      */
     private void useBestOption(Combatant boss, Combatant target) {
         Set<LegendaryOption> taken = takenThisRound.getOrDefault(boss.id(), Set.of());
+        LegendaryMoves moves = new LegendaryMoves(ctx, boss);
         List<Plan> plans = new ArrayList<>();
         for (LegendaryOption option : boss.spec().legendaryOptions()) {
             if (taken.contains(option)) {
@@ -92,7 +103,7 @@ final class LegendaryActions {
                 savePlan(boss, option).ifPresent(plans::add);
             }
             for (AttackProfile weapon : option.attacks()) {
-                planFor(boss, target, option, weapon).ifPresent(plans::add);
+                planFor(boss, target, option, weapon, moves).ifPresent(plans::add);
             }
         }
         Optional<Plan> best = Picks.firstMax(plans, Plan::value);
@@ -101,19 +112,26 @@ final class LegendaryActions {
         }
     }
 
-    /** Spend a legendary action on the plan; false when it came to nothing, and the legendary action is kept. */
+    /**
+     * Spend a legendary action on the plan; false when it came to nothing, and the legendary action is kept. A move
+     * that is refused spends nothing. A boss struck down or held on its walk has spent the legendary action and makes
+     * no attack: the move and opportunity events tell what happened, and no Legendary event is logged.
+     */
     private boolean carriedOut(Combatant boss, Combatant target, Plan plan) {
         if (plan.weapon() == null) {
             // Logged as an AbilityUse by the resolver; Legendary stays the event of a legendary attack.
             return resolvers.saveActions().use(boss, plan.option().saveAction(), plan.aim()).isPresent() && boss.spendLegendary();
         }
-        if (!moved(boss, plan) || !boss.spendLegendary()) {
+        MoveOutcome moved = moved(boss, plan);
+        if (moved == MoveOutcome.REFUSED || !boss.spendLegendary()) {
             return false;
         }
-        int dealt = resolvers.weapons()
-                .resolve(boss, target, plan.weapon(), WeaponAttackResolver.Source.OPPORTUNITY)
-                .orElse(0);
-        ctx.log(new CombatEvent.Legendary(boss.id(), target.id(), dealt));
+        if (moved == MoveOutcome.ARRIVED) {
+            int dealt = resolvers.weapons()
+                    .resolve(boss, target, plan.weapon(), WeaponAttackResolver.Source.LEGENDARY)
+                    .orElse(0);
+            ctx.log(new CombatEvent.Legendary(boss.id(), target.id(), dealt));
+        }
         return true;
     }
 
@@ -137,33 +155,44 @@ final class LegendaryActions {
         return resolvers.saveActions().victims(boss, action, aim).size();
     }
 
-    /** How the boss could attack {@code target} with this weapon: from where it stands, or after the option's move. */
-    private Optional<Plan> planFor(Combatant boss, Combatant target, LegendaryOption option, AttackProfile weapon) {
+    /**
+     * How the boss could attack {@code target} with this weapon: from where it stands, or after the option's move. An
+     * option that walks takes the planner's walk to the nearest free cell from which the weapon reaches, round walls
+     * and creatures, and takes whatever that walk provokes; one that teleports lands on the nearest such cell. There
+     * is no plan when no free cell within the option's move lets the weapon reach.
+     */
+    private Optional<Plan> planFor(
+            Combatant boss, Combatant target, LegendaryOption option, AttackProfile weapon, LegendaryMoves moves) {
         int reachFt = reachFt(weapon);
         int distanceFt = ctx.distanceFt(boss, target);
         if (distanceFt <= reachFt) {
             return distanceFt > 0 || weapon.kind() != AttackKind.MELEE
-                    ? Optional.of(Plan.attack(option, weapon, null))
+                    ? Optional.of(Plan.attack(option, weapon))
                     : Optional.empty();
         }
-        int cellFt = ctx.grid().cellFt();
-        int steps = GridMath.stepDistance(boss.position(), target.position()) - Math.max(1, reachFt / cellFt);
-        // Real movement is held back by anything that holds the boss in place; a teleport is not.
-        int budgetFt = option.provokes() ? Math.min(option.moveFt(), Conditions.effectiveSpeedFt(boss)) : option.moveFt();
-        if (steps <= 0 || steps * cellFt > budgetFt) {
-            return Optional.empty();
+        if (option.provokes()) {
+            return moves.walkTo(target.position(), reachFt, walkBudgetFt(boss, option))
+                    .map(walk -> Plan.attackAfterWalk(option, weapon, walk));
         }
-        Cell dest = MovementResolver.linePath(boss.position(), target.position()).get(steps);
-        return Optional.of(Plan.attack(option, weapon, dest));
+        return moves.teleportTo(target.position(), reachFt, option.moveFt())
+                .map(cell -> Plan.attackAfterTeleport(option, weapon, cell));
     }
 
-    /** Make the plan's move, if it has one; false if the way is blocked. */
-    private boolean moved(Combatant boss, Plan plan) {
-        if (plan.moveTo() == null) {
-            return true;
+    /** How far an option that walks lets the boss go: anything that holds the boss in place holds this back too. */
+    private static int walkBudgetFt(Combatant boss, LegendaryOption option) {
+        return Math.min(option.moveFt(), Conditions.effectiveSpeedFt(boss));
+    }
+
+    /** Make the plan's move, if it has one; a plan without one has arrived where it is. */
+    private MoveOutcome moved(Combatant boss, Plan plan) {
+        if (plan.walk() != null) {
+            return resolvers.movement().move(boss, plan.walk(), new TurnResources(walkBudgetFt(boss, plan.option()), 0));
         }
-        TurnResources budget = new TurnResources(plan.option().moveFt(), 0);
-        return resolvers.movement().moveTo(boss, plan.moveTo(), budget, plan.option().provokes());
+        if (plan.teleportTo() != null) {
+            boolean landed = resolvers.movement().teleport(boss, plan.teleportTo(), plan.option().moveFt());
+            return landed ? MoveOutcome.ARRIVED : MoveOutcome.REFUSED;
+        }
+        return MoveOutcome.ARRIVED;
     }
 
     /** How far a weapon reaches: its melee reach, else its longest stated range, else the standard 5 ft. */

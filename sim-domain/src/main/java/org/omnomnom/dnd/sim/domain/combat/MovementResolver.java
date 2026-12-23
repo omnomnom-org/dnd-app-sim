@@ -2,14 +2,18 @@ package org.omnomnom.dnd.sim.domain.combat;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
-import java.util.OptionalInt;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
-import org.omnomnom.dnd.sim.domain.grid.GridMath;
+import org.omnomnom.dnd.sim.domain.grid.Passage;
+import org.omnomnom.dnd.sim.domain.grid.Route;
+import org.omnomnom.dnd.sim.domain.grid.Zone;
 
-/** Movement along a straight line, and the opportunity attacks it provokes. */
+/**
+ * Movement: a walk along a route, one cell at a time, with the opportunity attacks it provokes on the way, and the
+ * teleport. No move ever ends on a cell another creature occupies. What a mover may pass through and who strikes at
+ * it are {@link MovementRules}' to say.
+ */
 final class MovementResolver {
 
     private final FightContext ctx;
@@ -21,84 +25,227 @@ final class MovementResolver {
     }
 
     /**
-     * Straight-line move to {@code dest}. Cost is 5 ft per step, doubled for entering difficult terrain. Fails if any
-     * cell on the path is impassable or the cost exceeds remaining movement. Opportunity attacks are resolved for
-     * enemies the mover leaves the reach of (start-versus-end reach; a known simplification that ignores foes merely
-     * passed through mid-path).
+     * Walks {@code self} along {@code route}, spending {@code resources}' movement cell by cell. The walk is refused,
+     * with nothing changed, spent or logged, when the creature is not conscious or its Speed is 0, the route does not
+     * start where it stands, a cell of the route may not be entered, the last cell may not be stopped on, or the
+     * route costs more than the movement left. Otherwise each step is taken in this order:
+     *
+     * <ol>
+     *   <li><b>Leaving.</b> Each threat whose reach covers the cell stepped from and not the cell stepped onto
+     *       strikes, in roster order, at the mover where it still stands. Who is a threat is settled when the step
+     *       begins. A mover that is dead after a strike stays there. One that is unconscious, or whose Speed is now
+     *       0, ends its walk there; so does one that may no longer enter the next cell. Threats that have not struck
+     *       yet keep their reactions.</li>
+     *   <li><b>The step.</b> The mover is on the next cell and has paid for it.</li>
+     *   <li><b>Entering.</b> Nothing happens yet. A reaction to a creature that comes into a reach (Polearm Master)
+     *       belongs here, with the mover on the cell stepped onto, followed by the same check that it still moves.
+     *       So does what happens when a move ends (the nalfeshnee's Pursuit), after the last step.</li>
+     * </ol>
+     *
+     * <p>A mover whose walk ends on a cell another creature occupies is put back on the latest cell of its walk that
+     * is free. A feature that stops a mover it hits (Sentinel) needs no more than to bring the mover's Speed to 0: the
+     * check after a strike is already there.
      */
-    boolean moveTo(Combatant self, Cell dest, TurnResources resources) {
-        return moveTo(self, dest, resources, true);
+    MoveOutcome move(Combatant self, Route route, TurnResources resources) {
+        Passage passage = MovementRules.passageFor(ctx, self);
+        if (!mayWalk(self, route, resources, passage)) {
+            return MoveOutcome.REFUSED;
+        }
+        return new Walk(self, route.cells(), resources, passage).run();
     }
 
-    /** As {@link #moveTo(Combatant, Cell, TurnResources)}; a move that does not provoke (a teleport) draws no attacks. */
-    boolean moveTo(Combatant self, Cell dest, TurnResources resources, boolean provokes) {
-        if (!ctx.grid().isPassable(dest)) {
+    private static boolean mayWalk(Combatant self, Route route, TurnResources resources, Passage passage) {
+        // Down, dead (a dead creature's Speed is not 0) or held in place. Being Incapacitated is not asked: the condition
+        // takes away actions, bonus actions and reactions, and only a condition that says "Speed 0" stops a walk.
+        if (!self.isConscious() || Conditions.effectiveSpeedFt(self) == 0) {
             return false;
         }
-        OptionalInt cost = pathCostFt(linePath(self.position(), dest));
-        if (cost.isEmpty() || cost.getAsInt() > resources.movementFt) {
+        if (!route.start().equals(self.position()) || !passage.canStop(route.end())) {
             return false;
         }
-
-        // Enemies who had the mover within reach before the move may take an opportunity attack.
-        List<Combatant> provoked = !provokes ? List.<Combatant>of() : ctx.roster().consciousOpponents(self).stream()
-                .filter(e -> Conditions.canReact(e) && hasMeleeReach(e, self.position()) && !hasMeleeReach(e, dest))
-                .toList();
-
-        Cell from = self.position();
-        self.setPosition(dest);
-        resources.movementFt -= cost.getAsInt();
-        ctx.log(new CombatEvent.Move(self.id(), from, dest, cost.getAsInt()));
-
-        provoked.forEach(e -> opportunityAttack(e, self));
-        return true;
-    }
-
-    /** The movement cost of entering every cell after the first, or empty if any of them is impassable. */
-    private OptionalInt pathCostFt(List<Cell> path) {
-        Grid grid = ctx.grid();
-        int cost = 0;
-        for (Cell step : path.subList(1, path.size())) {
-            if (!grid.isPassable(step)) {
-                return OptionalInt.empty();
+        int costFt = 0;
+        List<Cell> cells = route.cells();
+        for (Cell cell : cells.subList(1, cells.size())) {
+            if (!passage.canEnter(cell)) {
+                return false;
             }
-            cost += grid.cellFt() * (grid.isDifficult(step) ? 2 : 1);
+            costFt += passage.costFt(cell);
         }
-        return OptionalInt.of(cost);
-    }
-
-    private static Optional<AttackProfile> firstMelee(Combatant c) {
-        return c.attacks().stream().filter(a -> a.kind() == AttackKind.MELEE).findFirst();
-    }
-
-    private boolean hasMeleeReach(Combatant attacker, Cell targetCell) {
-        int reach = firstMelee(attacker).map(AttackProfile::reachFtOrDefault).orElse(AttackProfile.DEFAULT_REACH_FT);
-        int d = GridMath.distanceFt(attacker.position(), targetCell, ctx.grid().cellFt());
-        return d > 0 && d <= reach;
-    }
-
-    private void opportunityAttack(Combatant attacker, Combatant target) {
-        firstMelee(attacker).ifPresent(profile -> {
-            int dealt = weapons.resolve(attacker, target, profile, WeaponAttackResolver.Source.OPPORTUNITY).orElse(0);
-            ctx.log(new CombatEvent.Opportunity(attacker.id(), target.id(), dealt > 0, dealt));
-        });
+        return costFt <= resources.movementFt;
     }
 
     /**
-     * A grid path from {@code a} to {@code b} as a sequence of cells (inclusive of both), stepping one cell at a time
-     * toward the destination (diagonals allowed). Length equals the Chebyshev distance plus one.
+     * Moves {@code self} to {@code dest} without crossing the ground between. Refused, with nothing changed or
+     * logged, unless {@code dest} is another cell within {@code rangeFt} that a creature can stand on and no creature
+     * occupies. A teleport is not a walk: it provokes nothing and a Speed of 0 does not hold it back.
      */
-    static List<Cell> linePath(Cell a, Cell b) {
-        List<Cell> path = new ArrayList<>();
-        path.add(a);
-        int x = a.x();
-        int y = a.y();
-        int steps = GridMath.stepDistance(a, b);
-        for (int i = 0; i < steps; i++) {
-            x += Integer.signum(b.x() - x);
-            y += Integer.signum(b.y() - y);
-            path.add(new Cell(x, y));
+    boolean teleport(Combatant self, Cell dest, int rangeFt) {
+        Cell from = self.position();
+        int distanceFt = ctx.grid().distanceFt(from, dest);
+        if (distanceFt == 0 || distanceFt > rangeFt || !MovementRules.passageFor(ctx, self).canStop(dest)) {
+            return false;
         }
-        return path;
+        self.setPosition(dest);
+        ctx.log(new CombatEvent.Move(self.id(), from, dest, distanceFt, List.of(from, dest)));
+        return true;
+    }
+
+    /** A threat and the cells its reach covers. */
+    private static final class Reach {
+
+        private final Threat threat;
+        private final Zone zone;
+        private final Grid grid;
+        /** The cover of a reach of two cells or more, which would otherwise be walked afresh for every cell asked. */
+        private final Zone.Cover cover;
+
+        Reach(Threat threat, Grid grid) {
+            this.threat = threat;
+            this.zone = threat.zone();
+            this.grid = grid;
+            this.cover = zone.reachFt() >= 2 * grid.cellFt() ? zone.cover(grid) : null;
+        }
+
+        /** Whether a step from {@code from} onto {@code to} leaves the reach. */
+        boolean isLeftBy(Cell from, Cell to) {
+            return covers(from) && !covers(to);
+        }
+
+        private boolean covers(Cell cell) {
+            return cover == null ? zone.covers(cell, grid) : cover.covers(cell);
+        }
+    }
+
+    /** One walk in progress. */
+    private final class Walk {
+
+        private final Combatant mover;
+        private final List<Cell> cells;
+        private final TurnResources resources;
+        /**
+         * What the mover may do on each cell, and whose reach it can provoke by leaving.
+         *
+         * <p><b>Who strikes on a step is settled when the step begins.</b> The threats of a step are the creatures
+         * that could strike at its start. They are worked out when the walk begins and again once the strikes of a
+         * step are done, for the steps that follow, and never between two strikes of one step. So a creature that
+         * becomes able to react because of a strike on this very step (the mover's concentration breaks and frees it)
+         * does not strike on it, though the step leaves its reach; it may on a later step that leaves its reach.
+         *
+         * <p>Neither the threats nor the passage depends on where the mover stands, and nothing but a strike changes
+         * them on the way. So working them out after each step that had a strike gives every step what working them
+         * out at its start would.
+         */
+        private Passage passage;
+        private List<Reach> reaches;
+        /** The index of the cell the stretch being walked began on, and what the stretch has cost so far. */
+        private int stretchStart;
+        private int stretchCostFt;
+
+        Walk(Combatant mover, List<Cell> cells, TurnResources resources, Passage passage) {
+            this.mover = mover;
+            this.cells = cells;
+            this.resources = resources;
+            this.passage = passage;
+            this.reaches = reaches();
+        }
+
+        MoveOutcome run() {
+            for (int at = 0; at < cells.size() - 1; at++) {
+                if (!leaves(at)) {
+                    return MoveOutcome.STOPPED;
+                }
+                Cell to = cells.get(at + 1);
+                int costFt = passage.costFt(to);
+                mover.setPosition(to);
+                resources.movementFt -= costFt;
+                stretchCostFt += costFt;
+                // Entering: nothing happens yet. A reaction to a creature that comes into a reach is taken at this
+                // point, the mover standing on the cell it has just stepped onto, and is followed by the same check
+                // that the mover still moves.
+            }
+            logStretch(cells.size() - 1);
+            return MoveOutcome.ARRIVED;
+        }
+
+        private List<Reach> reaches() {
+            List<Reach> out = new ArrayList<>();
+            for (Threat threat : MovementRules.threatsTo(ctx, mover)) {
+                out.add(new Reach(threat, ctx.grid()));
+            }
+            return out;
+        }
+
+        /**
+         * The mover is about to step off the cell at index {@code at}: the threats whose reach that leaves strike.
+         * False when the walk ends here instead.
+         */
+        private boolean leaves(int at) {
+            Cell from = cells.get(at);
+            Cell to = cells.get(at + 1);
+            boolean struck = false;
+            for (Reach reach : reaches) {
+                if (reach.isLeftBy(from, to)) {
+                    logStretch(at);
+                    strike(reach.threat);
+                    struck = true;
+                    if (!stillMoving()) {
+                        endOn(at);
+                        return false;
+                    }
+                }
+            }
+            if (struck) {
+                passage = MovementRules.passageFor(ctx, mover);
+                reaches = reaches();
+            }
+            // A cell of the route can close on the way: an opponent that only the mover's own concentration held
+            // down is up again once a strike has broken it, and a creature that is up may not be passed.
+            if (!passage.canEnter(to)) {
+                endOn(at);
+                return false;
+            }
+            return true;
+        }
+
+        /** One opportunity attack, made while the mover still stands on the cell it is leaving. */
+        private void strike(Threat threat) {
+            ctx.reactions().spend(threat.creature());
+            int dealt = weapons.resolve(threat.creature(), mover, threat.weapon(), WeaponAttackResolver.Source.OPPORTUNITY).orElse(0);
+            ctx.log(new CombatEvent.Opportunity(threat.creature().id(), mover.id(), dealt > 0, dealt));
+        }
+
+        private boolean stillMoving() {
+            return mover.isConscious() && Conditions.effectiveSpeedFt(mover) > 0;
+        }
+
+        /**
+         * The walk ends on the cell at index {@code at}. A mover that is not dead and would be left on a cell another
+         * creature occupies falls back to the latest cell of its walk that nobody else occupies; the cell it started
+         * on always is one. That is logged as a move of no cost along those cells backwards: it provokes nothing and
+         * gives no movement back.
+         */
+        private void endOn(int at) {
+            logStretch(at);
+            if (mover.dead() || at == 0 || passage.canStop(cells.get(at))) {
+                return;
+            }
+            int free = at - 1;
+            while (free > 0 && !passage.canStop(cells.get(free))) {
+                free--;
+            }
+            mover.setPosition(cells.get(free));
+            ctx.log(new CombatEvent.Move(
+                    mover.id(), cells.get(at), cells.get(free), 0, cells.subList(free, at + 1).reversed()));
+        }
+
+        /** Logs the cells walked since the last stretch was logged, up to the cell at index {@code at}, if any. */
+        private void logStretch(int at) {
+            if (at > stretchStart) {
+                ctx.log(new CombatEvent.Move(
+                        mover.id(), cells.get(stretchStart), cells.get(at), stretchCostFt, cells.subList(stretchStart, at + 1)));
+                stretchStart = at;
+                stretchCostFt = 0;
+            }
+        }
     }
 }

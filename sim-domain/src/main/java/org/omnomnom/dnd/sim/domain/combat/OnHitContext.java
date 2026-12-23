@@ -7,6 +7,7 @@ import org.omnomnom.dnd.sim.domain.dice.Advantage;
  *
  * @param rollAdvantage the advantage state the attack roll was actually made with
  * @param allyAdjacentToTarget an ally of the attacker (not incapacitated) is within 5 ft of the target
+ * @param reaction the attack was made as a Reaction (an opportunity attack), not on the attacker's own turn
  */
 public record OnHitContext(
         Combatant self,
@@ -14,4 +15,5 @@ public record OnHitContext(
         AttackProfile weapon,
         boolean crit,
         Advantage rollAdvantage,
-        boolean allyAdjacentToTarget) {}
+        boolean allyAdjacentToTarget,
+        boolean reaction) {}

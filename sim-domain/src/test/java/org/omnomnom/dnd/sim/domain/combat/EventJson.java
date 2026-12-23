@@ -48,6 +48,8 @@ final class EventJson {
                 n.set("from", cell(m, e.from()));
                 n.set("to", cell(m, e.to()));
                 n.put("costFt", e.costFt());
+                var path = n.putArray("path");
+                e.path().forEach(c -> path.add(cell(m, c)));
             }
             case CombatEvent.Attack e -> {
                 n.put("kind", "attack");
