@@ -23,11 +23,30 @@ import java.util.function.BiFunction;
  * SE (seen from the cell stepped onto, north being the lower y) is taken, and so on back to the start. On open ground
  * that is the diagonal steps first, then the straight ones. Nothing depends on the order of the zones or of the marks.
  *
- * <p>Cost. Finding the walks ({@link #from}) looks no farther than the budget allows: it follows the budget and not
- * the size of the grid. {@link #within} answers for a smaller budget without searching again. {@link #routeTo} and
- * {@link #arrive} look only at what was found. {@link #toward} and
- * {@link #towardWithoutExits} do the same when the creature can arrive; when it cannot, they search outward from the
- * target, and what that costs is said there.
+ * <p>How the questions are answered, and what they cost. There are two ways, and they give the same answers to the
+ * last cell of a route; the tests hold them to that on thousands of battlefields.
+ *
+ * <ul>
+ *   <li><b>Heading for the target.</b> {@link #arrive}, {@link #toward} and {@link #towardWithoutExits} ask about
+ *       one target, and are answered by a search that goes on with the walk that can still become the best, and
+ *       looks at little but the cells on the way ({@link DirectWalk}). It costs a few cells for each cell of the
+ *       walk it finds; more when the best walk must keep out of a reach, since every walk that leaves no zone and
+ *       could still arrive is tried first. A target the creature cannot arrive at is closed up on the same way
+ *       ({@link #toward} says how), unless the cells nearest the target in steps cannot be got to, which is rare
+ *       and then costs what the other way costs.</li>
+ *   <li><b>The walks to every cell.</b> {@link #canStopOn} and {@link #routeTo} ask about any cell, so the first of
+ *       them finds the best walk to every cell within the budget ({@link WalkTable}), which costs eight steps for
+ *       every cell and more where zones are about. They are kept, every later answer is read from them, and a
+ *       question about a target is then answered from them too.</li>
+ * </ul>
+ *
+ * <p>{@link #from} itself only lays out the ground round the start and the zones on it. So one search made for the
+ * largest budget a turn can have, and {@link #within} for each smaller one, shares that ground between all the
+ * questions of the turn; each question about a target is then a search of its own, and none waits on another.
+ *
+ * <p>An instance and its {@link #within} views may be asked by several threads: nothing is shared between questions
+ * but what never changes once made, and the walks to every cell, which two threads that ask at once each find, and
+ * find the same. Nothing is shared between instances, so fights that run side by side do not see each other.
  */
 public final class Reachable {
 
@@ -115,7 +134,8 @@ public final class Reachable {
     }
 
     /**
-     * Finds every cell the creature on {@code start} can get to with {@code budgetFt} of movement.
+     * Where the creature on {@code start} can get to with {@code budgetFt} of movement. Nothing is searched yet: the
+     * ground round the start is laid out, and each question searches for what it needs.
      *
      * @param passage what the creature may do on each cell; {@code start} itself is not checked against it
      * @param budgetFt the movement to spend; with less than one step's worth the creature gets nowhere
@@ -197,12 +217,14 @@ public final class Reachable {
     }
 
     /**
-     * The answers for a smaller budget, from the walks already found: every answer of the result is the answer
-     * {@link #from} would give for the same passage, start and zones with {@code budgetFt}, and no search is made
-     * again. One search with the largest budget a turn can have (a Dash, say) so serves every smaller one.
+     * The answers for a smaller budget: every answer of the result is the answer {@link #from} would give for the
+     * same passage, start and zones with {@code budgetFt}. It shares the ground laid out and, once they are found,
+     * the walks to every cell, so one search with the largest budget a turn can have (a Dash, say) serves every
+     * smaller one.
      *
-     * <p>This holds because a walk is kept or dropped on the strength of walks that spend less movement, never more:
-     * the walks found that spend no more than {@code budgetFt} are exactly the walks a search with that budget finds.
+     * <p>For the walks to every cell this holds because a walk is kept or dropped on the strength of walks that spend
+     * less movement, never more: the walks found that spend no more than {@code budgetFt} are exactly the walks a
+     * search with that budget finds. A search that heads for a target is simply made with the smaller budget.
      *
      * @throws IllegalArgumentException when {@code budgetFt} holds more steps than the budget this answers for
      */
@@ -233,7 +255,7 @@ public final class Reachable {
 
     /**
      * Where to go to act on {@code target} this turn: {@link #toward} when the creature can end its move within range
-     * of the target, else empty. It looks only at the cells the creature can get to.
+     * of the target, else empty. A target too far off in steps alone costs nothing to rule out.
      *
      * @param rangeFt how far from the target the creature may stand to act on it; less than one cell counts as one
      */
@@ -266,11 +288,15 @@ public final class Reachable {
      * fewest diagonal steps, then the lower y, then the lower x. The creature's own cell wins every such tie, so it
      * never moves without getting nearer.
      *
-     * <p>Cost. A goal cell among the cells the creature can get to is found by looking at those cells only. When
-     * there is none, each of the three rules above that is tried searches outward from the goal cells, nearest first,
-     * and stops at the first cells the creature can get to. The bound: it weighs at most eight steps for each cell
-     * from which a goal cell is nearer than it is from those cells or, when no walk joins them at all, for each cell
-     * a goal cell can be walked to from; never more than eight for each cell of the grid, three times over.
+     * <p>Cost. When the creature cannot arrive, each of the three rules above that is tried looks for the cells
+     * nearest a goal cell, and then for the best walk to one of them. On open ground a walk leads straight from the
+     * creature's nearest cells to a goal cell, and that is all it takes to know them ({@link StraightTogo}): a few
+     * cells for each step between. Otherwise a search runs outward from the goal cells towards the creature
+     * ({@link DirectTogo}) over the cells that lie on some shortest way between the two, and no others. From the
+     * walks to every cell, the search runs evenly outward from the goal cells instead ({@link Togo}). The bound in
+     * every case: at most eight steps weighed for each cell from which a goal cell is nearer than it is from the
+     * creature's cells or, when no walk joins them at all, for each cell a goal cell can be walked to from; never
+     * more than eight for each cell of the grid, three times over.
      *
      * <p>Its work and its memory do not follow the size of the grid as such. They follow a window: the creature's
      * cells and the goal cells, with as many cells of room round them as the gap between them and three more. The
@@ -319,9 +345,9 @@ public final class Reachable {
     }
 
     /**
-     * How many steps the search weighed to find the walks, whatever smaller budget this answers for. The contract
-     * allows eight for every cell of the grid and every cell's worth of budget; the tests hold the search to that,
-     * and to far less where no zone is about.
+     * How many steps the search for the walks to every cell weighed, whatever smaller budget this answers for; it is
+     * made if it has not been. The contract allows eight for every cell of the grid and every cell's worth of budget;
+     * the tests hold the search to that, and to far less where no zone is about.
      */
     long stepEvaluations() {
         return walks().stepEvaluations();
