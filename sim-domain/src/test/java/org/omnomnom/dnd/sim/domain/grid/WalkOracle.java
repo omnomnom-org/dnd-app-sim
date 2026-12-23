@@ -182,6 +182,10 @@ final class WalkOracle {
 
     // ---- what the contract says of the walks ---------------------------------------------------------
 
+    Grid grid() {
+        return passage.grid();
+    }
+
     /** The table itself, for checking one way of building it against the other. */
     Map<Cell, TreeMap<Integer, Least>> table() {
         return table;

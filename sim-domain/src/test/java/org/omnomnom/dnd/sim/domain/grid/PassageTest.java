@@ -139,15 +139,30 @@ class PassageTest {
     }
 
     @Test
-    void noMarkOpensAWallOrACellOffTheGrid() {
+    void refusesAMarkOnAWallOrOffTheGrid() {
         for (BiConsumer<Passage.Builder, Cell> mark : List.of(SHARED, SHARED_SLOW, BLOCKED)) {
-            for (Cell cell : List.of(WALL, OUTSIDE, Cell.of(-1, -1))) {
-                Passage passage = with(mark, cell);
-                assertThat(passage.canEnter(cell)).isFalse();
-                assertThat(passage.canStop(cell)).isFalse();
-                assertThat(passage.canEnter(OPEN)).isTrue();
+            for (Cell cell : List.of(WALL, OUTSIDE, Cell.of(-1, 0), Cell.of(0, 1))) {
+                Passage.Builder builder = Passage.builder(GRID);
+
+                assertThatThrownBy(() -> mark.accept(builder, cell))
+                        .as("%s", cell)
+                        .isInstanceOf(IllegalArgumentException.class)
+                        .hasMessageContaining("(" + cell.x() + ", " + cell.y() + ")");
+                assertThat(builder.build().canEnter(OPEN)).isTrue();
             }
         }
+    }
+
+    @Test
+    void aRefusedMarkLeavesTheBuilderAsItWas() {
+        Passage.Builder builder = Passage.builder(GRID).shared(OPEN);
+
+        assertThatThrownBy(() -> builder.blocked(WALL)).isInstanceOf(IllegalArgumentException.class);
+
+        Passage passage = builder.build();
+        assertThat(passage.canEnter(OPEN)).isTrue();
+        assertThat(passage.canStop(OPEN)).isFalse();
+        assertThat(passage.canStop(ROUGH)).isTrue();
     }
 
     @Test

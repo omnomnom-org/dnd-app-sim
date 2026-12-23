@@ -83,8 +83,8 @@ class RouteTest {
     void rejectsAMissingListOrCell() {
         List<Cell> withAGap = Arrays.asList(c(0, 0), null, c(1, 1));
 
-        assertThatThrownBy(() -> new Route(null)).isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> new Route(withAGap)).isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> new Route(null)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new Route(withAGap)).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test

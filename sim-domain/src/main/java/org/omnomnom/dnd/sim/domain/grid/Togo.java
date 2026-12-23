@@ -50,7 +50,8 @@ final class Togo {
     }
 
     private int[] run() {
-        for (int amount = 0; waiting > 0; amount++) {
+        int amount = 0;
+        while (waiting > 0) {
             int[] cells = met[amount % RING];
             int settled = settle(cells, amount);
             int[] found = wantedAmong(cells, settled);
@@ -60,6 +61,7 @@ final class Togo {
             for (int i = 0; i < settled; i++) {
                 spread(cells[i], amount);
             }
+            amount++;
         }
         return new int[0];
     }

@@ -54,9 +54,7 @@ final class Patch {
 
     /** Makes a cell that can be entered one that cannot be stopped on, at double cost when {@code slow}. */
     void share(int index, boolean slow) {
-        if (code[index] != 0) {
-            code[index] = (byte) (slow ? 2 : code[index] & COST);
-        }
+        code[index] = (byte) (slow ? 2 : code[index] & COST);
     }
 
     /** Makes a cell one that cannot be entered. */

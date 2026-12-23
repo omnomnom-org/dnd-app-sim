@@ -462,6 +462,29 @@ class ReachableTest {
     }
 
     @Test
+    void aGoalCellIsAnyCellButTheTargetsOwnWithinRange() {
+        Grid grid = Grid.open(9, 9);
+        Cell target = Cell.of(4, 4);
+
+        assertThat(Reachable.isGoal(grid, target, target, 5)).isFalse();
+        assertThat(Reachable.isGoal(grid, target, target, 60)).isFalse();
+        assertThat(Reachable.isGoal(grid, Cell.of(5, 5), target, 5)).isTrue();
+        assertThat(Reachable.isGoal(grid, Cell.of(6, 4), target, 5)).isFalse();
+        assertThat(Reachable.isGoal(grid, Cell.of(6, 2), target, 10)).isTrue();
+        assertThat(Reachable.isGoal(grid, Cell.of(7, 4), target, 10)).isFalse();
+        assertThat(Reachable.isGoal(grid, Cell.of(6, 4), target, 9)).isFalse();
+        // a range of less than one cell counts as one cell
+        assertThat(Reachable.isGoal(grid, Cell.of(3, 4), target, 0)).isTrue();
+        assertThat(Reachable.isGoal(grid, Cell.of(3, 4), target, -10)).isTrue();
+        assertThat(Reachable.isGoal(grid, Cell.of(2, 4), target, 0)).isFalse();
+        // distance alone decides: off the grid is as good as on it
+        assertThat(Reachable.isGoal(grid, Cell.of(-1, 0), Cell.of(0, 0), 5)).isTrue();
+        // cells of 10 ft
+        assertThat(Reachable.isGoal(Grid.builder(9, 9, 10).build(), Cell.of(6, 4), target, 15)).isFalse();
+        assertThat(Reachable.isGoal(Grid.builder(9, 9, 10).build(), Cell.of(6, 4), target, 20)).isTrue();
+    }
+
+    @Test
     void theTargetsOwnCellIsNeverWhereToStand() {
         Sketch sketch = Sketch.of("S.X.");
         Cell unoccupied = sketch.cell('X');
@@ -584,6 +607,19 @@ class ReachableTest {
     }
 
     @Test
+    void ofTwoDiagonalLastStepsFromOppositeSidesTheNorthEasternOneIsTakenComingFromTheSouthEastToo() {
+        Sketch sketch = Sketch.of(
+                "..4..",
+                ".5#3.",
+                ".##2.",
+                "...1.",
+                "....S");
+
+        // the mirror image goes round by the south-west; the north-east comes first whichever side the start is on
+        assertThat(sketch.reachable(SPEED).routeTo(sketch.cell('5'))).contains(sketch.walk());
+    }
+
+    @Test
     void aStraightLastStepIsTakenBeforeADiagonalOne() {
         Sketch sketch = Sketch.of(
                 "S..",
@@ -617,6 +653,25 @@ class ReachableTest {
 
         assertThat(reachable.canStopOn(Cell.of(2, 0))).isTrue();
         assertThat(reachable.canStopOn(Cell.of(3, 0))).isFalse();
+    }
+
+    @Test
+    void aBudgetOfTwoCellsWorthForEveryCellOfTheGridIsNotCutShort() {
+        Sketch slog = Sketch.of("S~~X");
+        Cell farEnd = slog.cell('X');
+
+        // three steps over ground that costs double, the last onto open ground: 25 ft on a grid of four cells
+        assertThat(slog.reachable(20).canStopOn(farEnd)).isFalse();
+        assertThat(slog.reachable(25).canStopOn(farEnd)).isTrue();
+
+        Sketch allRough = Sketch.of("S~~~");
+        Cell end = Cell.of(3, 0);
+        Route wholeRow = new Route(List.of(allRough.start(), Cell.of(1, 0), Cell.of(2, 0), end));
+
+        // 30 ft, which is six cells' worth on a grid of four cells: more than one cell's worth a cell
+        assertThat(allRough.reachable(25).canStopOn(end)).isFalse();
+        assertThat(allRough.reachable(30).routeTo(end)).contains(wholeRow);
+        assertThat(allRough.reachable(Integer.MAX_VALUE).routeTo(end)).contains(wholeRow);
     }
 
     @Test
@@ -844,6 +899,11 @@ class ReachableTest {
     private static void assertApproach(Reachable reachable, WalkOracle walks, RandomScene.Aim aim, String scenario) {
         WalkOracle.Expected expected = walks.toward(aim.target(), aim.rangeFt());
         WalkOracle.Key key = walks.best(expected.destination());
+        for (Cell cell : walks.domain()) {
+            assertThat(Reachable.isGoal(walks.grid(), cell, aim.target(), aim.rangeFt()))
+                    .as("%s: is %s a goal cell", scenario, cell)
+                    .isEqualTo(walks.isGoal(cell, aim.target(), aim.rangeFt()));
+        }
 
         Approach approach = reachable.toward(aim.target(), aim.rangeFt());
 
