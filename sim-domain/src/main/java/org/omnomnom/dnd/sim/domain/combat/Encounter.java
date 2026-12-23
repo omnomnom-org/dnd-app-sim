@@ -3,11 +3,9 @@ package org.omnomnom.dnd.sim.domain.combat;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Optional;
 import java.util.function.Function;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.EventSink;
-import org.omnomnom.dnd.sim.domain.core.Picks;
 import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
@@ -33,6 +31,7 @@ public final class Encounter {
     private final List<Combatant> combatants;
     private final FightContext ctx;
     private final TurnActions.Resolvers resolvers;
+    private final LegendaryActions legendary;
     private final Function<Combatant, TurnPolicy> policyFor;
     private int round;
     private List<Combatant> order = List.of();
@@ -41,6 +40,7 @@ public final class Encounter {
         this.combatants = new ArrayList<>(b.combatants);
         this.ctx = new FightContext(b.grid, combatants, b.rng, b.sink);
         this.resolvers = TurnActions.Resolvers.create(ctx);
+        this.legendary = new LegendaryActions(ctx, resolvers);
         this.policyFor = b.policyFor;
     }
 
@@ -145,6 +145,7 @@ public final class Encounter {
             // Start of turn: a dying creature rolls a death save and does nothing else.
             rollDeathSave(c);
         } else {
+            regenerate(c);
             if (Conditions.canAct(c)) {
                 act(c);
             } else {
@@ -152,7 +153,19 @@ public final class Encounter {
             }
             endOfTurn(c);
         }
-        takeLegendaryActions(c);
+        legendary.takeAfterTurnOf(c, combatants);
+    }
+
+    /** Start-of-turn healing from the creature's own features (Regeneration); it happens even on a turn it loses. */
+    private void regenerate(Combatant c) {
+        int amount = 0;
+        for (Feature f : c.features()) {
+            amount += f.startOfTurnHealing(c);
+        }
+        int healed = amount > 0 ? c.heal(amount) : 0;
+        if (healed > 0) {
+            ctx.log(new CombatEvent.Heal(c.id(), c.id(), healed));
+        }
     }
 
     private void rollDeathSave(Combatant c) {
@@ -193,44 +206,6 @@ public final class Encounter {
         c.tickBuffs();
     }
 
-    /**
-     * At the end of {@code justActed}'s turn, each other conscious boss may spend one legendary action to attack its
-     * nearest reachable opponent (a single attack with its strongest weapon). Legendary options beyond a simple
-     * attack (wing buffets, moves, saves) are a documented simplification.
-     */
-    private void takeLegendaryActions(Combatant justActed) {
-        for (Combatant boss : combatants) {
-            if (boss != justActed && boss.isConscious() && boss.legendaryRemaining() > 0) {
-                legendaryAttack(boss);
-            }
-        }
-    }
-
-    private void legendaryAttack(Combatant boss) {
-        AttackProfile weapon = bestAttack(boss);
-        if (weapon == null) {
-            return;
-        }
-        Optional<Combatant> nearest = Picks.firstMax(ctx.roster().consciousOpponents(boss), t -> -ctx.distanceFt(boss, t));
-        if (nearest.isEmpty() || ctx.distanceFt(boss, nearest.get()) > reachFt(weapon) || !boss.spendLegendary()) {
-            return;
-        }
-        Combatant target = nearest.get();
-        int dealt = resolvers.weapons().resolve(boss, target, weapon, WeaponAttackResolver.Source.OPPORTUNITY).orElse(0);
-        ctx.log(new CombatEvent.Legendary(boss.id(), target.id(), dealt));
-    }
-
-    /** How far a weapon reaches: its melee reach, else its longest stated range, else the standard 5 ft. */
-    private static int reachFt(AttackProfile weapon) {
-        if (weapon.kind() == AttackKind.MELEE) {
-            return weapon.reachFtOrDefault();
-        }
-        if (weapon.rangeLongFt() != null) {
-            return weapon.rangeLongFt();
-        }
-        return weapon.rangeFt() != null ? weapon.rangeFt() : AttackProfile.DEFAULT_REACH_FT;
-    }
-
     /** Run the fight to a conclusion (or the round cap). */
     public RunResult run(int maxRounds) {
         if (order.isEmpty()) {
@@ -254,11 +229,6 @@ public final class Encounter {
      */
     public static int auraSaveBonus(List<Combatant> combatants, Combatant target, int cellFt) {
         return new Roster(combatants, cellFt).auraSaveBonus(target);
-    }
-
-    /** A combatant's strongest attack by average damage (for legendary actions), or null. */
-    private static AttackProfile bestAttack(Combatant c) {
-        return Picks.firstMax(c.activeAttacks(), w -> w.damage().mean()).orElse(null);
     }
 
     /**

@@ -19,18 +19,30 @@ import org.omnomnom.dnd.sim.domain.rng.Rng;
 final class StatusEffects {
 
     private final Set<Condition> conditions = EnumSet.noneOf(Condition.class);
+    private final Set<Condition> immunities;
     private final List<ActiveCondition> timed = new ArrayList<>();
     private final List<ActiveBuff> buffs = new ArrayList<>();
 
     private static final Set<Condition> DISABLING =
             EnumSet.of(Condition.PARALYZED, Condition.STUNNED, Condition.INCAPACITATED, Condition.UNCONSCIOUS);
 
+    /** @param immunities the conditions this creature can never have */
+    StatusEffects(Set<Condition> immunities) {
+        this.immunities = immunities;
+    }
+
     boolean has(Condition c) {
         return conditions.contains(c);
     }
 
+    boolean isImmuneTo(Condition c) {
+        return immunities.contains(c);
+    }
+
     void add(Condition c) {
-        conditions.add(c);
+        if (!immunities.contains(c)) {
+            conditions.add(c);
+        }
     }
 
     void remove(Condition c) {
@@ -44,6 +56,9 @@ final class StatusEffects {
 
     /** Apply a condition for a duration, with optional repeat save and concentration link. */
     void applyTimedCondition(TimedConditionSpec spec) {
+        if (immunities.contains(spec.condition())) {
+            return;
+        }
         conditions.add(spec.condition());
         timed.add(new ActiveCondition(
                 spec.condition(), spec.source(), spec.rounds(), spec.repeatSave(), spec.concentrationOwner()));

@@ -65,7 +65,7 @@ class ContentIntegrationTest {
                 ? new org.omnomnom.dnd.sim.domain.content.monster.MonsterOverrides(
                         List.of(new MonsterTemplate.MultiattackEntry(src.actions().get(0).actionName(), 1)), 0)
                 : org.omnomnom.dnd.sim.domain.content.monster.MonsterOverrides.NONE;
-        return MonsterCompiler.compile(src, overrides);
+        return MonsterCompiler.compileLegacy(src, overrides);
     }
 
     // ---- caster.spec.ts ------------------------------------------------------------------------

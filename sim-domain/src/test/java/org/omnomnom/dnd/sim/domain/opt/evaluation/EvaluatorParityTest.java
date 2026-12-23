@@ -42,7 +42,7 @@ class EvaluatorParityTest {
     @BeforeAll
     static void open() {
         source = SqliteContentSource.open();
-        monsters = MonsterCatalog.load(source);
+        monsters = MonsterCatalog.loadLegacy(source);
         recipes = new RecipeFactory(source);
     }
 

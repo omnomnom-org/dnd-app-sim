@@ -43,6 +43,15 @@ public record AttackProfile(
         return critRange != null ? critRange : DEFAULT_CRIT_RANGE;
     }
 
+    /** Average damage of one hit, counting the extra-damage riders. */
+    public double averageDamage() {
+        double avg = damage.mean();
+        for (ExtraDamage e : extraDamage) {
+            avg += e.damage().mean();
+        }
+        return avg;
+    }
+
     public static Builder builder(String name, AttackKind kind, int attackBonus, Dice damage, DamageType damageType) {
         return new Builder(name, kind, attackBonus, damage, damageType);
     }

@@ -291,6 +291,17 @@ class ClassFeaturesTest {
     }
 
     @Test
+    void stunningStrikeSpendsNoFocusOnACreatureThatCannotBeStunned() {
+        StunningStrikeFeature s = new StunningStrikeFeature();
+        Combatant self = monk();
+        Combatant immune = combatant("t", b -> b.conditionImmunities(java.util.Set.of(Condition.STUNNED)));
+        assertThat(s.onHitEffect(ctx(self, immune, FIST))).isEmpty();
+        assertThat(self.resourceCount("focus")).isEqualTo(5);
+        // The strike is still available for a target it can stun.
+        assertThat(s.onHitEffect(ctx(self, combatant("u"), FIST))).isPresent();
+    }
+
+    @Test
     void stunningStrikeDcUsesTheMonksWisdomAndProficiency() {
         Combatant self = new Combatant(CombatantSpec.builder("monk", "monk", Side.PARTY, 5, AbilityScores.of(10, 16, 14, 10, 14, 10), 15, 30)
                 .resources(List.of(new ResourceSpec("focus", 5, Recharge.FULL, null))).build());

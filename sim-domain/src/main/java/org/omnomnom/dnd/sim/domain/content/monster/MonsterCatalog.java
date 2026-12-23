@@ -19,12 +19,24 @@ public final class MonsterCatalog {
         this.bySlug = Map.copyOf(bySlug);
     }
 
-    /** Compile all monsters, applying the Multiattack and legendary-action overrides. */
+    /** Compile all monsters with everything the engine can play of them: what the service uses. */
     public static MonsterCatalog load(ContentSource source) {
         Map<String, MonsterTemplate> out = new LinkedHashMap<>();
         for (MonsterSource src : source.monsterSources()) {
+            out.put(src.monster().monsterSlug(), MonsterCompiler.compile(src));
+        }
+        return new MonsterCatalog(out);
+    }
+
+    /**
+     * Compile all monsters as the TypeScript reference engine does, with its hand-authored Multiattack and
+     * legendary-action overrides. Only the parity tests against that engine use this; it goes when they do.
+     */
+    public static MonsterCatalog loadLegacy(ContentSource source) {
+        Map<String, MonsterTemplate> out = new LinkedHashMap<>();
+        for (MonsterSource src : source.monsterSources()) {
             String slug = src.monster().monsterSlug();
-            out.put(slug, MonsterCompiler.compile(src, MonsterMultiattack.overridesFor(slug)));
+            out.put(slug, MonsterCompiler.compileLegacy(src, MonsterMultiattack.overridesFor(slug)));
         }
         return new MonsterCatalog(out);
     }

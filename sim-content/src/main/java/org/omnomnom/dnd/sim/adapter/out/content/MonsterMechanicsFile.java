@@ -1,0 +1,126 @@
+package org.omnomnom.dnd.sim.adapter.out.content;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import org.omnomnom.dnd.sim.domain.content.MonsterMechanics;
+import org.omnomnom.dnd.sim.domain.core.DamageType;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * Reads {@code mechanics/monster-mechanics.json}: what the prose of each seed stat block says about how the monster
+ * fights, transcribed ahead of time by the generator in this module's tests and committed. The seed tables hold each
+ * action as one row; this file adds the sentences (Multiattack, legendary actions), says how each attack's damage rows
+ * relate to its text, and gives a kind to every other row.
+ */
+final class MonsterMechanicsFile {
+
+    static final String RESOURCE = "/mechanics/monster-mechanics.json";
+
+    private static final String ATTACKS = "attacks";
+    private static final String ABILITIES = "abilities";
+    private static final String COUNT = "count";
+    private static final String HALF_SPEED = "half-speed";
+
+    /** The stat-block sections whose rows the file lists with a kind: the JSON property, and the section it means. */
+    private static final Map<String, String> LISTED_SECTIONS = Map.of(
+            "traits", "trait", "actions", "action", "bonusActions", "bonus-action", "reactions", "reaction");
+
+    private MonsterMechanicsFile() {}
+
+    /** The mechanics of every monster in the bundled file, by slug. */
+    static Map<String, MonsterMechanics> load() {
+        try (InputStream in = MonsterMechanicsFile.class.getResourceAsStream(RESOURCE)) {
+            if (in == null) {
+                throw new IllegalStateException(
+                        "missing classpath resource " + RESOURCE + " (run ./gradlew :sim-content:generateMonsterMechanics)");
+            }
+            return parse(JsonMapper.builder().build().readTree(in));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    static Map<String, MonsterMechanics> parse(JsonNode file) {
+        Map<String, MonsterMechanics> out = new LinkedHashMap<>();
+        file.path("monsters").properties().forEach(e -> out.put(e.getKey(), mechanics(e.getValue())));
+        return out;
+    }
+
+    private static MonsterMechanics mechanics(JsonNode m) {
+        JsonNode multiattack = m.path("multiattack");
+        JsonNode legendary = m.path("legendary");
+        Map<String, MonsterMechanics.FlatDamage> flat = new LinkedHashMap<>();
+        m.path("flatDamage").properties().forEach(e -> flat.put(e.getKey(), new MonsterMechanics.FlatDamage(
+                e.getValue().path("amount").asInt(), DamageType.fromCode(e.getValue().path("type").asString()))));
+        Map<String, List<Integer>> conditional = new LinkedHashMap<>();
+        m.path("conditionalDamage").properties().forEach(e -> conditional.put(e.getKey(), list(e.getValue(), JsonNode::asInt)));
+        Map<String, String> limited = new LinkedHashMap<>();
+        m.path("limitedUse").properties().forEach(e -> limited.put(e.getKey(), e.getValue().asString()));
+        Map<String, List<String>> riders = new LinkedHashMap<>();
+        m.path("riders").properties().forEach(e -> riders.put(e.getKey(), strings(e.getValue())));
+        return new MonsterMechanics(
+                list(multiattack.path("routines"), MonsterMechanicsFile::routine),
+                list(multiattack.path("replacements"), MonsterMechanicsFile::replacement),
+                legendary.path("uses").asInt(0),
+                list(legendary.path("options"), MonsterMechanicsFile::legendaryOption),
+                flat, conditional, limited, riders, regeneration(m.path("regeneration")), rows(m));
+    }
+
+    private static MonsterMechanics.Regeneration regeneration(JsonNode r) {
+        if (!r.isObject()) {
+            return null;
+        }
+        return new MonsterMechanics.Regeneration(
+                r.path("amount").asInt(), list(r.path("stoppedBy"), t -> DamageType.fromCode(t.asString())));
+    }
+
+    private static MonsterMechanics.Routine routine(JsonNode r) {
+        List<MonsterMechanics.Step> steps = list(r.path("steps"), s -> new MonsterMechanics.Step(
+                s.path(COUNT).asInt(1), strings(s.path(ATTACKS)), abilities(s.path(ABILITIES))));
+        return new MonsterMechanics.Routine(steps, r.path("condition").asString(null));
+    }
+
+    private static MonsterMechanics.Replacement replacement(JsonNode r) {
+        return new MonsterMechanics.Replacement(
+                r.path(COUNT).asInt(1), r.path("target").asString(null), strings(r.path(ATTACKS)), abilities(r.path(ABILITIES)));
+    }
+
+    private static MonsterMechanics.LegendaryOption legendaryOption(JsonNode o) {
+        String move = o.path("move").asString("");
+        int teleportFt = o.path("teleportFt").asInt(0);
+        // A teleport, and a move the stat block says does not provoke, draw no opportunity attacks.
+        boolean provokes = move.equals(HALF_SPEED);
+        return new MonsterMechanics.LegendaryOption(
+                o.path("name").asString(), strings(o.path(ATTACKS)), move.startsWith(HALF_SPEED), teleportFt, provokes);
+    }
+
+    /** An ability by the name of its action: a named use, or Spellcasting for a spell cast through it. */
+    private static List<String> abilities(JsonNode abilities) {
+        return list(abilities, a -> a.has("use") ? a.get("use").asString() : "Spellcasting");
+    }
+
+    private static List<MonsterMechanics.Row> rows(JsonNode m) {
+        List<MonsterMechanics.Row> out = new ArrayList<>();
+        for (String property : List.of("traits", "actions", "bonusActions", "reactions")) {
+            m.path(property).properties().forEach(e -> out.add(
+                    new MonsterMechanics.Row(LISTED_SECTIONS.get(property), e.getKey(), e.getValue().asString())));
+        }
+        return out;
+    }
+
+    private static List<String> strings(JsonNode array) {
+        return list(array, JsonNode::asString);
+    }
+
+    private static <T> List<T> list(JsonNode array, java.util.function.Function<JsonNode, T> mapper) {
+        List<T> out = new ArrayList<>();
+        array.forEach(n -> out.add(mapper.apply(n)));
+        return out;
+    }
+}

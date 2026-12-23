@@ -5,6 +5,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.dice.Advantage;
@@ -43,6 +44,20 @@ public final class Conditions {
 
     public static boolean isIncapacitated(Combatant c) {
         return effectiveConditions(c).contains(Condition.INCAPACITATED);
+    }
+
+    /**
+     * Whether a save-or-condition effect can take hold of {@code target} at all: the target is of the creature type
+     * the effect is limited to (Hold Person: Humanoid) and is immune neither to the condition nor to the condition
+     * that carries it. A target whose creature type is not known is not held back by a type limit.
+     */
+    public static boolean isSusceptibleTo(Combatant target, SpellKind.Control effect) {
+        boolean rightType = effect.onlyType() == null
+                || target.creatureType() == null
+                || effect.onlyType().equals(target.creatureType());
+        boolean immune = target.isImmuneTo(effect.condition())
+                || effect.carrier() != null && target.isImmuneTo(effect.carrier());
+        return rightType && !immune;
     }
 
     /** Can the creature take actions and bonus actions? (Not while Incapacitated.) */

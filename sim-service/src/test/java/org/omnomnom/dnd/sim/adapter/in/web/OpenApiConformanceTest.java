@@ -91,6 +91,7 @@ class OpenApiConformanceTest {
     @Test
     void everyEventKindIsExercisedAndConforms() throws Exception {
         // Casters, a healer and a legendary boss between them produce most of the 18 kinds; collect across a few fights.
+        // (The young dragon of the library scenario has no legendary actions in its stat block; the adult one does.)
         Set<String> seen = new TreeSet<>();
         String[] bodies = {
             """
@@ -100,7 +101,10 @@ class OpenApiConformanceTest {
             {"level":5,"party":[{"type":"build","genome":{"classSlug":"ranger"}},{"type":"filler","role":"healer"},{"type":"filler","role":"buffer"},
              {"type":"filler","role":"controller"}],"scenarioId":"horde","runs":3,"seed":8,"includeLog":true}""",
             """
-            {"level":3,"party":[{"type":"build","genome":{"classSlug":"warlock"}}],"enemies":[{"monsterSlug":"goblin-warrior","count":3}],"runs":1,"seed":4,"includeLog":true}"""
+            {"level":3,"party":[{"type":"build","genome":{"classSlug":"warlock"}}],"enemies":[{"monsterSlug":"goblin-warrior","count":3}],"runs":1,"seed":4,"includeLog":true}""",
+            """
+            {"level":11,"party":[{"type":"build","genome":{"classSlug":"fighter"}},{"type":"filler","role":"healer"},{"type":"filler","role":"sustained-dps"}],
+             "enemies":[{"monsterSlug":"adult-red-dragon","count":1}],"runs":1,"seed":5,"includeLog":true}"""
         };
         for (String b : bodies) {
             JsonNode r = send("/api/v1/simulate/encounter", b, 200);

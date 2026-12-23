@@ -135,12 +135,15 @@ final class WeaponAttackResolver {
         if (crit) {
             raw += dice.withoutBonus().roll(stream);
         }
-        return DamageMitigation.applyResponse(raw, target.damageResponseFor(type));
+        int dealt = DamageMitigation.applyResponse(raw, target.damageResponseFor(type));
+        target.noteDamage(type, dealt);
+        return dealt;
     }
 
     /**
      * Save-or-condition riders on a hit (Monk Stunning Strike): each feature that triggers makes the target save; on a
-     * failure the condition is applied and attributed to the attacker (feeding the control metric).
+     * failure the condition is applied and attributed to the attacker (feeding the control metric). A target immune
+     * to the condition makes no save.
      */
     private void applyOnHitEffects(Combatant self, Combatant target, AttackProfile profile, boolean crit, Advantage adv) {
         if (!target.isConscious()) {
@@ -148,6 +151,9 @@ final class WeaponAttackResolver {
         }
         for (Feature f : self.features()) {
             f.onHitEffect(onHitContext(self, target, profile, crit, adv)).ifPresent(effect -> {
+                if (target.isImmuneTo(effect.condition())) {
+                    return;
+                }
                 SaveResult save = rolls.save(
                         self.id() + ":" + f.id() + ":" + target.id() + Rolls.SAVE_SUFFIX, target, effect.save(), f.id(), effect.dc());
                 if (!save.success()) {
