@@ -393,9 +393,14 @@ occupied cell but cannot end its turn while sharing its cell with another creatu
   an attack made as a reaction. Sneak Attack, Colossus Slayer and Stunning Strike reset on their owner's turn only,
   so an opportunity attack carries them only if the owner's own turn did not: once a round where the rules say once
   a turn. That understates rogues, rangers and monks a little and is left for the hero work.
-- **A walk cut short.** A mover dropped by a strike lies where it was struck; one whose Speed is 0 after it
-  (Stunned, say) stops there; one that is killed stays. Its turn is then over: it can take no action. Opponents that
-  have not struck yet keep their reactions.
+- **A walk cut short.** A mover dropped by a strike lies where it was struck; one whose Speed is 0 after it stops
+  there; one that is killed stays. A mover that is down or Incapacitated (Stunned, say) can then take no action for
+  the rest of its turn. One that is merely held in place (Grappled or Restrained: Speed 0) has stopped walking and
+  may still act. Being Incapacitated does not by itself end a walk: the condition takes away actions, bonus actions
+  and reactions, and only the conditions that say "Speed 0" stop movement. A walk also ends before a cell that has
+  closed on the way: a strike that breaks the mover's concentration frees a creature it was holding, which may then
+  no longer be passed. Opponents that have not struck yet keep their reactions. Who strikes on a step is settled
+  when the step begins, so a creature freed by a strike on that step does not strike on it.
 - **A reach stops at a wall; an ordinary attack does not.** For opportunity attacks a creature's reach covers a cell
   only if a walk of that length joins the two without crossing a wall. Ordinary attacks, spells and areas still go by
   distance alone, wall or no wall: sight and cover are not modelled. The two will change together.

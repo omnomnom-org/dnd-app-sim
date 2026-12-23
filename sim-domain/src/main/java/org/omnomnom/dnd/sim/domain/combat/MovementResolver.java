@@ -32,9 +32,10 @@ final class MovementResolver {
      *
      * <ol>
      *   <li><b>Leaving.</b> Each threat whose reach covers the cell stepped from and not the cell stepped onto
-     *       strikes, in roster order, at the mover where it still stands. A mover that is dead after a strike stays
-     *       there. One that is unconscious, or whose Speed is now 0, ends its walk there; so does one that may no
-     *       longer enter the next cell. Threats that have not struck yet keep their reactions.</li>
+     *       strikes, in roster order, at the mover where it still stands. Who is a threat is settled when the step
+     *       begins. A mover that is dead after a strike stays there. One that is unconscious, or whose Speed is now
+     *       0, ends its walk there; so does one that may no longer enter the next cell. Threats that have not struck
+     *       yet keep their reactions.</li>
      *   <li><b>The step.</b> The mover is on the next cell and has paid for it.</li>
      *   <li><b>Entering.</b> Nothing happens yet. A reaction to a creature that comes into a reach (Polearm Master)
      *       belongs here, with the mover on the cell stepped onto, followed by the same check that it still moves.
@@ -54,7 +55,8 @@ final class MovementResolver {
     }
 
     private static boolean mayWalk(Combatant self, Route route, TurnResources resources, Passage passage) {
-        // A creature struck down earlier in its own turn is asked no more of: a dead one's Speed is not 0.
+        // Down, dead (a dead creature's Speed is not 0) or held in place. Being Incapacitated is not asked: the condition
+        // takes away actions, bonus actions and reactions, and only a condition that says "Speed 0" stops a walk.
         if (!self.isConscious() || Conditions.effectiveSpeedFt(self) == 0) {
             return false;
         }
@@ -121,9 +123,17 @@ final class MovementResolver {
         private final List<Cell> cells;
         private final TurnResources resources;
         /**
-         * What the mover may do on each cell, and whose reach it can provoke by leaving. Neither depends on where the
-         * mover stands, and nothing but a strike changes anything on the way, so they are worked out when the walk
-         * begins and again after every strike: that is the same as working them out afresh at every step.
+         * What the mover may do on each cell, and whose reach it can provoke by leaving.
+         *
+         * <p><b>Who strikes on a step is settled when the step begins.</b> The threats of a step are the creatures
+         * that could strike at its start. They are worked out when the walk begins and again once the strikes of a
+         * step are done, for the steps that follow, and never between two strikes of one step. So a creature that
+         * becomes able to react because of a strike on this very step (the mover's concentration breaks and frees it)
+         * does not strike on it, though the step leaves its reach; it may on a later step that leaves its reach.
+         *
+         * <p>Neither the threats nor the passage depends on where the mover stands, and nothing but a strike changes
+         * them on the way. So working them out after each step that had a strike gives every step what working them
+         * out at its start would.
          */
         private Passage passage;
         private List<Reach> reaches;

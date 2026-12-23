@@ -45,12 +45,17 @@ public interface TurnApi {
     List<Threat> threats();
 
     /**
-     * Walk a route cell by cell, spending movement; opponents whose reach it leaves may strike on the way. The route
-     * must start where the creature stands, enter only cells {@link #passage()} lets it enter, end on a cell it may
-     * stop on and cost no more than the movement left, and the creature's Speed must not be 0: otherwise the answer is
-     * {@link MoveOutcome#REFUSED} and nothing is changed, spent or logged. A walk is {@link MoveOutcome#STOPPED} when
-     * a strike on the way drops the creature or holds it where it is; it then stands on the cell it was leaving, or on
-     * the last free cell of its walk if another creature occupies that one, and has spent the movement it walked.
+     * Walk a route cell by cell, spending movement; opponents whose reach it leaves may strike on the way.
+     *
+     * <p>The answer is {@link MoveOutcome#REFUSED}, and nothing is changed, spent or logged, when the creature is not
+     * conscious, when its Speed is 0, or when the route does not start where it stands, enters a cell
+     * {@link #passage()} does not let it enter, ends on a cell it may not stop on or costs more than the movement
+     * left. Being Incapacitated is not among the reasons: it takes away actions, not movement.
+     *
+     * <p>A walk is {@link MoveOutcome#STOPPED} when a strike on the way drops the creature, kills it or brings its
+     * Speed to 0, and when the next cell of the route has closed (a strike broke the creature's concentration and
+     * freed an opponent it held there). The creature then stands on the cell it was leaving, or on the last free cell
+     * of its walk if another creature occupies that one, and has spent the movement it walked.
      */
     MoveOutcome move(Route route);
 

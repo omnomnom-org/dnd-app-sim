@@ -14,7 +14,15 @@ import org.omnomnom.dnd.sim.domain.grid.Route;
  * against that turn's {@link TurnResources}. Anything illegal returns empty (or false) and changes nothing.
  *
  * <p>A turn can end before its policy is done: an opportunity attack on the creature's own walk can drop it or leave
- * it unable to act (Stunned). From then on every action, bonus action and move it asks for is illegal.
+ * it Incapacitated (Stunned, say). From then on every action and bonus action it asks for is illegal: an attack, a
+ * spell, Lay on Hands, Hunter's Mark, a save action. The seed's text of the condition (SRD 5.2.1) is the rule:
+ * "Inactive. You can't take any action, Bonus Action, or Reaction."
+ *
+ * <p>A walk is not in that list. That text says nothing of movement, so being Incapacitated does not by itself stop
+ * a creature walking: a walk is refused, and a walk in progress ends, only when the creature is not conscious or its
+ * Speed is 0, and it is the conditions that say "Speed 0" (Grappled, Restrained, Stunned, Paralyzed, Petrified,
+ * Unconscious) that bring that about. So a creature that is merely held (Speed 0) may still act, and one that is
+ * merely Incapacitated may still walk.
  *
  * @param resolvers the engine parts that carry out movement, attacks, spells and save actions
  */
@@ -98,7 +106,10 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
         return dealt;
     }
 
-    /** Whether the creature can still act this turn: it could when the turn began, and may have been struck since. */
+    /**
+     * Whether the creature can still take an action or a bonus action this turn: it could when the turn began, and
+     * may have been struck down or left Incapacitated since. It is not asked of a walk: see the class comment.
+     */
     private boolean canAct() {
         return Conditions.canAct(self);
     }

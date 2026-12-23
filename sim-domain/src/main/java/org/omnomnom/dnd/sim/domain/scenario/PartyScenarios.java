@@ -101,7 +101,9 @@ public final class PartyScenarios {
         boolean heroPlaced = false;
         for (int i = 0; i < template.roles().size(); i++) {
             Role role = template.roles().get(i);
-            Cell position = partyCells.get(Math.min(i, partyCells.size() - 1)); // extra slots share the last cell
+            // A template with more slots than the map has party cells would put two creatures on the last cell, and
+            // the fight would be refused when it is built. No template is that large: six roles at most, six cells.
+            Cell position = partyCells.get(Math.min(i, partyCells.size() - 1));
             // The hero takes the first slot matching its role; duplicate role slots are filled normally.
             if (role == heroSlot && !heroPlaced) {
                 hero.setPosition(position);

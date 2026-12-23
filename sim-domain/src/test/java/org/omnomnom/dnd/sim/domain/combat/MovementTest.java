@@ -610,6 +610,52 @@ class MovementTest {
                 struck(striker, mover, 60));
     }
 
+    @Test
+    void aCreatureFreedByAStrikeDoesNotStrikeOnThatStepAndMayOnALaterOne() {
+        // Who strikes on a step is settled when the step begins. The mover holds one opponent Paralyzed by its own
+        // concentration; that one and a striker both stand next to it, and its first step leaves both their reaches.
+        // The striker is a threat at that moment and the held one is not. The strike breaks the concentration and
+        // frees the held one at once: it can react, it has its reaction, and it does not strike on this step.
+        Combatant mover = hero("mover", 200, at(5, 5));
+        Combatant striker = foe("striker", at(4, 4), melee("Maul", 5, 60));
+        Combatant held = foe("held", at(4, 6), CLAW);
+        Skirmish skirmish = Skirmish.on(OPEN, mover, striker, held);
+        mover.setConcentratingOn("hold");
+        held.applyTimedCondition(new TimedConditionSpec(Condition.PARALYZED, "mover", 10, null, "mover"));
+        TurnApi turn = skirmish.turnOf(mover, SPEED);
+        assertThat(turn.threats()).extracting(threat -> threat.creature().id()).containsExactly("striker");
+
+        // out of both reaches, back into the freed one's, and out of it again
+        MoveOutcome outcome = turn.move(route(at(5, 5), at(6, 5), at(5, 6), at(6, 6)));
+
+        assertThat(outcome).isEqualTo(MoveOutcome.ARRIVED);
+        assertThat(held.hasCondition(Condition.PARALYZED)).isFalse();
+        assertThat(skirmish.events()).containsExactly(
+                new CombatEvent.ConcentrationBroken("mover"),
+                struck(striker, mover, 60),
+                moved(mover, 10, at(5, 5), at(6, 5), at(5, 6)),
+                struck(held, mover, 4),
+                moved(mover, 5, at(5, 6), at(6, 6)));
+        assertThat(mover.hp()).isEqualTo(200 - 60 - 4);
+    }
+
+    @Test
+    void aCreatureFreedByAStrikeStillHasItsReactionWhenTheWalkEndsWithoutLeavingItsReachAgain() {
+        Combatant mover = hero("mover", 200, at(5, 5));
+        Combatant striker = foe("striker", at(4, 4), melee("Maul", 5, 60));
+        Combatant held = foe("held", at(4, 6), CLAW);
+        Skirmish skirmish = Skirmish.on(OPEN, mover, striker, held);
+        mover.setConcentratingOn("hold");
+        held.applyTimedCondition(new TimedConditionSpec(Condition.PARALYZED, "mover", 10, null, "mover"));
+
+        MoveOutcome outcome = skirmish.turnOf(mover, SPEED).move(route(at(5, 5), at(6, 5), at(7, 5)));
+
+        assertThat(outcome).isEqualTo(MoveOutcome.ARRIVED);
+        assertThat(skirmish.of(CombatEvent.Opportunity.class)).containsExactly(struck(striker, mover, 60));
+        assertThat(Conditions.canReact(held)).as("the held one is free by the time the step is taken").isTrue();
+        assertThat(skirmish.ctx().reactions().available(held)).isTrue();
+    }
+
     // ---- a turn that a strike has ended ---------------------------------------------------------
 
     @Test
@@ -685,6 +731,80 @@ class MovementTest {
         assertThat(next.attack(stunner, mover.attacks().get(0))).isEmpty();
         assertThat(stunner.hp()).isEqualTo(100 - 5);
         assertThat(next.resources().action()).isTrue();
+    }
+
+    // ---- Incapacitated is not held: actions go, the walk stays ------------------------------------
+
+    /**
+     * The seed's text of the condition (SRD 5.2.1): "Inactive. You can't take any action, Bonus Action, or Reaction."
+     * It says nothing of Speed, so a creature that is Incapacitated and not held in place can still be walked.
+     */
+    @Test
+    void aCreatureThatIsIncapacitatedAndHasSpeedLeftCanBeWalkedAndCanTakeNoAction() {
+        Combatant mover = new Combatant(Skirmish.spec("mover", Side.PARTY, 20, at(6, 5)).attacks(List.of(melee("Sword", 5, 5))).build());
+        Combatant guard = foe("guard", at(7, 6));
+        mover.addCondition(Condition.INCAPACITATED);
+        Skirmish skirmish = Skirmish.on(OPEN, mover, guard);
+        TurnApi turn = skirmish.turnOf(mover, SPEED);
+        assertThat(Conditions.isIncapacitated(mover)).isTrue();
+        assertThat(Conditions.effectiveSpeedFt(mover)).isEqualTo(SPEED);
+
+        assertThat(turn.move(route(at(6, 5), at(6, 6), at(6, 7)))).isEqualTo(MoveOutcome.ARRIVED);
+        assertThat(mover.position()).isEqualTo(at(6, 7));
+        assertThat(turn.resources().movementFt()).isEqualTo(SPEED - 10);
+
+        assertThat(turn.attack(guard, mover.attacks().get(0))).isEmpty();
+        assertThat(guard.hp()).isEqualTo(100);
+        assertThat(turn.resources().action()).isTrue();
+    }
+
+    /** Leaves whatever its owner hits Incapacitated and no more than that, with a save nobody here can make. */
+    private static final Feature DAZING_BLOW = new Feature() {
+        @Override
+        public String id() {
+            return "dazing-blow";
+        }
+
+        @Override
+        public Optional<HitEffect> onHitEffect(OnHitContext ctx) {
+            return Optional.of(new HitEffect(Ability.CON, 30, Condition.INCAPACITATED, 2));
+        }
+    };
+
+    @Test
+    void aMoverLeftIncapacitatedByAStrikeWalksOnAndCanTakeNoActionAfterwards() {
+        Combatant mover = new Combatant(Skirmish.spec("mover", Side.PARTY, 20, at(6, 5)).attacks(List.of(melee("Sword", 5, 5))).build());
+        // (named so that its attack roll under the tests' seed is not a natural 1: the hit is asserted below)
+        Combatant dazer = new Combatant(Skirmish.spec("brawler", Side.ENEMY, 100, at(5, 5))
+                .attacks(List.of(CLAW))
+                .features(List.of(FeatureFactory.shared(DAZING_BLOW)))
+                .build());
+        Skirmish skirmish = Skirmish.on(OPEN, mover, dazer);
+        TurnApi turn = skirmish.turnOf(mover, SPEED);
+
+        MoveOutcome outcome = turn.move(route(at(6, 5), at(7, 5), at(8, 5)));
+
+        assertThat(mover.hasCondition(Condition.INCAPACITATED)).isTrue();
+        assertThat(outcome).as("the strike took its actions, not its Speed").isEqualTo(MoveOutcome.ARRIVED);
+        assertThat(mover.position()).isEqualTo(at(8, 5));
+        assertThat(skirmish.events()).containsExactly(struck(dazer, mover, 4), moved(mover, 10, at(6, 5), at(7, 5), at(8, 5)));
+
+        assertThat(turn.move(route(at(8, 5), at(7, 5), at(6, 5)))).as("and it may walk again").isEqualTo(MoveOutcome.ARRIVED);
+        assertThat(turn.attack(dazer, mover.attacks().get(0))).as("but it may not act").isEmpty();
+        assertThat(dazer.hp()).isEqualTo(100);
+    }
+
+    @Test
+    void aCreatureHeldInPlaceButNotIncapacitatedCannotWalkAndCanStillAct() {
+        Combatant mover = new Combatant(Skirmish.spec("mover", Side.PARTY, 20, at(6, 5)).attacks(List.of(melee("Sword", 5, 5))).build());
+        Combatant guard = foe("guard", at(5, 5));
+        mover.addCondition(Condition.GRAPPLED);
+        Skirmish skirmish = Skirmish.on(OPEN, mover, guard);
+        TurnApi turn = skirmish.turnOf(mover, SPEED);
+
+        assertThat(turn.move(route(at(6, 5), at(7, 5)))).isEqualTo(MoveOutcome.REFUSED);
+        assertThat(turn.attack(guard, mover.attacks().get(0))).hasValue(5);
+        assertThat(guard.hp()).isEqualTo(100 - 5);
     }
 
     // ---- teleport -------------------------------------------------------------------------------
