@@ -23,7 +23,8 @@ import org.omnomnom.dnd.sim.domain.grid.GridMath;
  * The shared tactical AI: one decision-maker every build under test uses, so comparisons are fair (a bad per-build
  * AI would make a good build look bad). It is a utility-based action chooser: score candidate targets, pick the
  * best, move into range with the build's best weapon or spell, and use every attack the turn allows. Healing,
- * buffing, Lay on Hands, Hunter's Mark and Quickened cantrips are handled by their own steps.
+ * buffing, Lay on Hands, Hunter's Mark and Quickened cantrips are handled by their own steps, and a monster's actions
+ * that force saving throws for damage (a breath weapon) by {@link SaveActionTactics}.
  *
  * <p>A policy is a pure function of the {@link TurnApi}, so one instance can safely drive any number of concurrent
  * fights. This is a faithful port of {@code sim/src/ai/policy.ts}; ties resolve to the first candidate, exactly as
@@ -33,7 +34,8 @@ public final class TacticalPolicy {
 
     // Rough constants the AI uses to estimate action value without a target's exact AC.
     private static final double ASSUMED_HIT = 0.6;
-    private static final double ASSUMED_SAVE_FAIL = 0.5;
+    /** The chance that a creature fails a saving throw; {@link SaveActionTactics} values save actions with it too. */
+    static final double ASSUMED_SAVE_FAIL = 0.5;
     /** Expected-damage penalty per slot level, so cantrips and weapons win when close. */
     private static final double SLOT_PENALTY = 1.5;
     /** Rounds a control effect is assumed to keep a target locked, for valuation. */
@@ -190,7 +192,7 @@ public final class TacticalPolicy {
     }
 
     /** Move toward {@code target} until within {@code rangeFt}, as far as this turn allows. */
-    private static void approach(TurnApi api, Combatant target, int rangeFt) {
+    static void approach(TurnApi api, Combatant target, int rangeFt) {
         int distCells = GridMath.stepDistance(api.self().position(), target.position());
         int rangeCells = Math.max(1, rangeFt / 5);
         int needed = Math.max(0, distCells - rangeCells);
@@ -532,17 +534,29 @@ public final class TacticalPolicy {
 
         // Sorcerer Metamagic: a quickened cantrip as a bonus action, after the action.
         tryQuickenedCantrip(api, damageTarget);
+
+        // A monster's bonus-action save action, after everything else, from where it now stands. Like the two
+        // bonus-action steps above it is not reached on a turn whose action went to a heal or a buff.
+        SaveActionTactics.useForBonusAction(api);
     }
 
-    /** Cast if a spell beats the weapon; otherwise make weapon attacks. */
+    /**
+     * Cast if a spell beats the weapon; otherwise make weapon attacks. A creature with a save action (a breath weapon)
+     * uses it instead when it is worth more than whichever of the two it would otherwise do; if it then cannot bring
+     * anybody into the area, it does that after all.
+     */
     private static void castOrAttack(
             TurnApi api, TacticsWeights weights, List<Combatant> enemies, Combatant damageTarget, Combatant controlTarget) {
         List<AttackRoutine> routines = routinesOf(api.self());
         AttackProfile weapon = primaryWeapon(api.self());
         double weaponEv = weapon != null || !routines.isEmpty() ? expectedTurnDamage(api.self(), weights) : -1;
         SpellChoice spell = bestSpell(api.self(), damageTarget, controlTarget, enemies);
+        boolean casts = spell != null && spell.ev() > weaponEv;
 
-        if (spell != null && spell.ev() > weaponEv) {
+        if (SaveActionTactics.usedForAction(api, damageTarget, casts ? spell.ev() : weaponEv)) {
+            return;
+        }
+        if (casts) {
             approach(api, spell.target(), spell.rangeFt());
             if (GridMath.distanceFt(api.self().position(), spell.target().position()) <= spell.rangeFt()) {
                 api.castSpell(spell.spell(), spell.target(), spell.slotLevel(), false);
