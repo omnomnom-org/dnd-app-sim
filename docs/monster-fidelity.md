@@ -32,6 +32,15 @@ Set by the phase 2 plan, which the project owner accepted on 2026-12-23:
 6. **Hero defences against save damage wait for the parity tests to be retired**, which is a change of its own (see
    [What is left](#what-is-left)).
 
+Given by the project owner on 2026-12-23, while phase 2 was under review:
+
+7. **Two creatures cannot share a cell.** A creature can move through an occupied cell but cannot end its turn while
+   sharing its cell with another creature. The engine does not enforce this yet: see
+   [Known defect: creatures can share a cell](#known-defect-creatures-can-share-a-cell).
+8. **Movement has to leave room for reactions.** A creature may react when another enters its reach, and feats such
+   as Sentinel stop a creature that is moving. The movement work must be built so that these can be added (see
+   [What is left](#what-is-left)).
+
 ## What the engine plays now
 
 | Mechanic | Before | Now |
@@ -159,8 +168,9 @@ monster, so a client can badge a monster and list what is missing. 337 of the 34
 cannot (seahorse, shrieker fungus, vampire bat form, vampire mist form) are still rejected as enemies. `hasAttack` and
 that rejection are about attack rolls. No monster in the seed has a save action and no attack.
 
-The counts above are a ratchet in `MonsterFidelityCoverageTest`: modelling more moves monsters up, and the numbers are
-updated when that happens. A move in the other direction means something that was played no longer is.
+The tier counts and the gaps by section are a ratchet in `MonsterFidelityCoverageTest`: modelling more moves monsters
+up and takes gaps away, and the numbers are updated when that happens. A move in the other direction means something
+that was played no longer is.
 
 ## The mechanics file
 
@@ -248,8 +258,14 @@ A save action lands in one of five shapes (`domain.grid.Area`). The creature sta
   accepted.
 - **Areas catch opponents only.** A dragon does not burn the winter wolves at its side. Unconscious creatures are not
   caught either.
+- **An area catches every opponent on a cell it covers.** A cell should hold one creature. Today it can hold several,
+  which is a defect: see [Known defect: creatures can share a cell](#known-defect-creatures-can-share-a-cell).
+- **A single-target action affects one creature**, whoever else stands on the cell: the first conscious opponent on
+  the aimed cell, in the order of the fight's roster, that is not immune to the action.
 - **Every creature is one cell.** A cone starts at the single cell a dragon stands on, whatever its size in the stat
   block.
+- **Walls do not stop an area.** Only movement looks at walls. A breath crosses one as if it were not there. Two solo
+  scenarios with winter wolves, `l11-swarm-wolves` and `l11-mixed-troll-wolf`, are on the corridor map.
 
 ## How a monster chooses
 
@@ -279,7 +295,16 @@ Fire Breath is worth 33.75 a hero against 38.7 for its attacks: it breathes only
 
 Of the 76 monsters with a save action of their own, next to a single target 43 open with it, 32 never use it because
 their attacks are worth more, and the nalfeshnee uses its one as a bonus action. All 43 have a Recharge on the action
-and attack while it is spent.
+and attack while it is spent. Among three opponents, two of them on one cell and one 10 ft away, 55 open with it and
+20 never use theirs.
+
+**Single-target save actions are never chosen today.** 17 of the 77 save actions the monsters have of their own are
+single-target actions, and every one is worth less than its monster's attacks. A single-target action is worth the
+same however many opponents there are, so the rule never picks one. Thirteen of them belong in a Multiattack, next to
+attacks, which the engine does not play yet (see [What is left](#what-is-left)). The other four are the constrictor
+snake's Constrict, the couatl's Constrict, the pseudodragon's Sting and the satyr's Mockery. All 17 count as played
+when a monster is graded, and the constrictor snake, the pseudodragon and the satyr moved from `minimal` to `partial`
+on an action they never use. Legendary single-target options are chosen: a legendary action is weighed differently.
 
 Limits of the rule, accepted as they are:
 
@@ -292,6 +317,7 @@ Limits of the rule, accepted as they are:
 - A monster with no attacks does not move while its save actions are spent. No monster in the seed is in that
   position today.
 - Other creatures gauge a monster's threat by its attacks, not by its save actions.
+- The policy aims through walls, because walls do not stop an area (see [Areas](#areas)).
 - A creature that also casts spells, and closes in for a save action it then does not use, can be left with nothing
   to do that turn. No creature has both today.
 - The bonus-action step is reached only on a turn that got as far as attacking or casting. A turn whose action went
@@ -322,13 +348,41 @@ These are choices, not facts from the SRD. Each is visible in the overrides file
   a gap rather than deal the "otherwise" damage to everyone.
 - **What the policy assumes.** A hit chance of 0.6 and a chance of 0.5 that a save fails, for every monster and
   every target (`TacticsWeights`, `TacticalPolicy`). They decide which action a monster picks, not what the dice do.
-- **A creature at 0 Hit Points is out of the fight.** The stat block has a dropped troll rise again at the start of
-  its turn unless it was burned. The simulator's heroes do not know to burn a downed troll, so playing that rule
-  would make trolls far harder than they are at a table. The troll's Regeneration is therefore played while it
-  stands, and a dropped troll stays down (`RegenerationFeature`).
+- **Regeneration stops at 0 Hit Points.** The stat block has a dropped troll rise again at the start of its turn
+  unless it was burned. The simulator's heroes do not know to burn a downed troll, so playing that rule would make
+  trolls far harder than they are at a table. The troll's Regeneration is therefore played while it stands and does
+  nothing for a dropped troll (`RegenerationFeature`). A monster at 0 Hit Points is not simply out of the fight,
+  though. Like every creature in this engine it makes death saving throws on its turns while the fight goes on: it
+  dies on three failures and gets up with 1 Hit Point on a natural 20. A boss that gets up has its legendary actions
+  again.
 - **Initiative.** The seed's initiative-bonus column is also empty; monsters roll with their Dexterity modifier.
 - **Averages.** The damage audit compares dice means (2d6+4 is 11.0), not the rounded-down integers the stat blocks
   print.
+
+## Known defect: creatures can share a cell
+
+The rule, as the project owner gives it: two creatures cannot share the same cell. A creature can move through an
+occupied cell but cannot end its turn while sharing its cell with another creature.
+
+**The engine does not enforce this rule yet.** Movement looks at walls and the edge of the map, not at who stands on
+a cell, and the turn policy's approach does not look either. Heroes closing in on the same monster often end up on
+one cell, and a hero can end up on the monster's own cell. This is a defect of the engine, not an assumption of the
+simulator. It is older than phase 2 and affects every fight, not only fights with save actions. Two effects were
+measured:
+
+- **One breath catches heroes that should not be standing together.** An area catches every opponent on a cell it
+  covers. In 1,440 party fights of the scenario library, 23% of the breath uses (362 of 1,581) caught two or more
+  heroes standing on one cell. Results against monsters with area actions, the dragon bosses above all, are therefore
+  harder on the party than they should be.
+- **A hero on the monster's own cell cannot be reached.** A cone, a line and an emanation never cover the cell they
+  start from, and a melee attack needs its target at least one cell away. A monster with nothing else to use stands
+  idle, the fight runs to the round cap, and a fight without a winner counts as a loss for the party. Of 12,276
+  fights, every monster against a party, 16 ended at the round cap without a winner (17 before phase 2). In at least
+  12 of the 16 a monster was seen standing idle with a hero on its cell.
+
+What an area does on one cell is right and stays as it is once the rule is enforced: it catches everyone there, and a
+single-target action affects one creature. Enforcing the rule is the next change planned. The phase 2 figures under
+[What changed in the numbers](#what-changed-in-the-numbers) must be measured again after it.
 
 ## Legacy mode
 
@@ -360,6 +414,12 @@ they need a replacement first, most likely fixtures recorded from this engine. A
     worth more must not be skipped. Each use must hit the one target for damage the printed dice can give: all of it,
     half of it or none. With the test's seeds, 204 turns go to a save action, 161 of them after a Recharge roll
     brought it back.
+  - **The same twelve rounds among three opponents** that fail every save, two of them on one cell and one 10 ft
+    away. A save action is now worth what it deals to all it catches, and each turn must still be the one the rule
+    gives. Every use, legendary actions included, must catch exactly as many as its shape can from where the monster
+    stands, worked out from the transcription: one for a single-target action, both on the shared cell for a cone, a
+    line or a 5 ft emanation or sphere, all three for an emanation or a sphere of 10 ft or more. No single-target
+    action of a monster's own may be used, since by the stat blocks' numbers none is worth more than the attacks.
   - **The attacks alone**: with its save actions taken away, each of the 337 makes the attacks its stat block prints.
     This is the test that would have caught the hezrou attacking once instead of three times.
   - **Each attack** deals the damage its stat block prints.
@@ -377,11 +437,14 @@ they need a replacement first, most likely fixtures recorded from this engine. A
 - `OpenApiConformanceTest` drives fights through the service that between them log all 20 event kinds, `ability`
   with each of its three costs and `recharge` among them, and checks every event against the contract.
 
-The seed-wide audit plays one target in the next cell. It does not see anything that needs a second target, a target
-at a distance or a target with few Hit Points left: where an area is aimed, how many it catches, closing in. Those
-are covered by `SaveActionPolicyTest` and `AreaTest` on hand-built creatures. No monster uses a once-a-day action in
-the audit either: the only one, the vrock's Stunning Screech, is never worth more than the vrock's attacks against
-one target.
+The seed-wide audit plays opponents that stand still, next to the monster or 10 ft from it. It does not see anything
+that needs a target at a distance, a target with few Hit Points left or opponents that move: closing in, the cap at
+the Hit Points left, an aim chosen among several that are worth different amounts. Those are covered by
+`SaveActionPolicyTest` and `AreaTest` on hand-built creatures. It does not check which option a boss spends its
+legendary actions on after the first round: later rounds only require each legendary use to be of something ready,
+to catch the right number and to deal damage within the dice. No monster uses a once-a-day action in the audit
+either: the only one, the vrock's Stunning Screech, is not worth more than the vrock's attacks even on three
+opponents.
 
 ## What changed in the numbers
 
@@ -429,6 +492,11 @@ Breath, 60 ft cone, DC 21, 17d6, Recharge 5-6) and the winter wolf (Cold Breath,
 5-6). A success halves all three. With its breath played the young red dragon went from `minimal` to `full` and the
 winter wolf from `minimal` to `partial`; the adult red dragon stays `minimal` because of its Spellcasting.
 
+**Read the dragon-boss rows with the known defect in mind**: creatures can share a cell, one breath then catches
+all of them, and that makes these fights harder on the party than they should be (see
+[Known defect: creatures can share a cell](#known-defect-creatures-can-share-a-cell)). The figures must be measured
+again once the rule is enforced.
+
 The party scenarios at levels 11 and 17, and the one solo row that moved:
 
 | Level | Hero | Scenario | Enemies | After phase 1 | Now |
@@ -470,6 +538,15 @@ ways: its Spellcasting, two of its legendary options and Legendary Resistance ar
 
 Left over from phase 2:
 
+- **Movement and reactions**, the next change planned. Today a move is one jump along a straight line: nothing
+  happens on the way, only enemies that had the mover in reach before the move and not after it get an opportunity
+  attack, nothing reacts to a creature entering reach, and nothing limits a creature to one reaction a round. The work
+  is to walk a move cell by cell; to enforce that two creatures cannot share a cell at the end of a turn (the rule in
+  [Known defect: creatures can share a cell](#known-defect-creatures-can-share-a-cell)); to resolve opportunity
+  attacks where the mover leaves a reach; to give every creature one reaction a round; and to let a reaction fire when
+  a creature enters a reach or stop a creature whose Speed drops to 0 on the way. Feats that use this, such as
+  Sentinel, need builds to have feats, which they do not today. The phase 2 figures have to be measured again after
+  this change.
 - **Save actions inside a Multiattack**, for the 15 monsters listed under
   [How complete a monster is](#how-complete-a-monster-is). The action is played on a turn of its own; the stat block
   has it used together with attacks.
