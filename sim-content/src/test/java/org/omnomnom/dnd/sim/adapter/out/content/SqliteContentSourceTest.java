@@ -13,6 +13,7 @@ import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.content.BuildProgression;
 import org.omnomnom.dnd.sim.domain.content.ClassInfo;
+import org.omnomnom.dnd.sim.domain.content.ContentIds;
 import org.omnomnom.dnd.sim.domain.content.MonsterSource;
 import org.omnomnom.dnd.sim.domain.content.equipment.ArmorInfo;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponInfo;
@@ -103,6 +104,62 @@ class SqliteContentSourceTest {
         Combatant c = MonsterCompiler.spawn(any, new MonsterCompiler.Placement("m", Side.ENEMY, new Cell(2, 2)));
         assertThat(c.isConscious()).isTrue();
         assertThat(c.attacks()).isNotEmpty();
+    }
+
+    // ---- the columns of a row that forces a saving throw or is not at will ---------------------
+
+    private static MonsterSource.ActionRow row(String slug, String name) {
+        MonsterSource monster = sources.stream().filter(s -> s.monster().monsterSlug().equals(slug)).findFirst().orElseThrow();
+        return monster.actions().stream().filter(a -> a.actionName().equals(name)).findFirst().orElseThrow();
+    }
+
+    @Test
+    void readsTheSaveAndTheUsageLimitOfARow() {
+        // "Fire Breath (Recharge 5-6). Dexterity Saving Throw: DC 17, ..."
+        MonsterSource.ActionRow breath = row("young-red-dragon", "Fire Breath");
+        assertThat(breath.saveAbilityID()).isEqualTo(2);
+        assertThat(ContentIds.abilityById(breath.saveAbilityID())).isEqualTo(Ability.DEX);
+        assertThat(breath.saveDc()).isEqualTo(17);
+        assertThat(breath.rechargeMin()).isEqualTo(5);
+        assertThat(breath.usesPerDay()).isNull();
+
+        // "Dominate Mind (2/Day). Wisdom Saving Throw: DC 16, ..."
+        MonsterSource.ActionRow dominate = row("aboleth", "Dominate Mind");
+        assertThat(ContentIds.abilityById(dominate.saveAbilityID())).isEqualTo(Ability.WIS);
+        assertThat(dominate.saveDc()).isEqualTo(16);
+        assertThat(dominate.rechargeMin()).isNull();
+        assertThat(dominate.usesPerDay()).isEqualTo(2);
+
+        // "Whirlwind (Recharge 4-6). Strength Saving Throw: DC 13, ..."
+        MonsterSource.ActionRow whirlwind = row("air-elemental", "Whirlwind");
+        assertThat(ContentIds.abilityById(whirlwind.saveAbilityID())).isEqualTo(Ability.STR);
+        assertThat(whirlwind.saveDc()).isEqualTo(13);
+        assertThat(whirlwind.rechargeMin()).isEqualTo(4);
+    }
+
+    @Test
+    void aRowWithoutASaveOrALimitLeavesTheColumnsEmpty() {
+        MonsterSource.ActionRow rend = row("hezrou", "Rend");
+        assertThat(rend.saveAbilityID()).isNull();
+        assertThat(rend.saveDc()).isNull();
+        assertThat(rend.rechargeMin()).isNull();
+        assertThat(rend.usesPerDay()).isNull();
+        // An attack can have a Recharge too: "Rock (Recharge 6)".
+        MonsterSource.ActionRow rock = row("ape", "Rock");
+        assertThat(rock.rechargeMin()).isEqualTo(6);
+        assertThat(rock.saveDc()).isNull();
+    }
+
+    @Test
+    void theSaveAndUsageColumnsAreReadForEveryRow() {
+        List<MonsterSource.ActionRow> rows = sources.stream().flatMap(s -> s.actions().stream()).toList();
+        assertThat(rows).hasSize(1392);
+        assertThat(rows.stream().filter(a -> a.saveDc() != null)).hasSize(322);
+        assertThat(rows.stream().filter(a -> a.saveAbilityID() != null)).hasSize(243);
+        assertThat(rows.stream().filter(a -> a.rechargeMin() != null)).hasSize(88);
+        assertThat(rows.stream().filter(a -> a.usesPerDay() != null)).hasSize(61);
+        assertThat(rows).noneMatch(a -> a.rechargeMin() != null && a.usesPerDay() != null);
+        assertThat(rows.stream().map(MonsterSource.ActionRow::rechargeMin).filter(java.util.Objects::nonNull)).containsOnly(4, 5, 6);
     }
 
     // ---- loader assertions from walking-skeleton.spec.ts ---------------------------------------
