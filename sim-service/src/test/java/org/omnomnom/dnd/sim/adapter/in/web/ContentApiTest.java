@@ -130,12 +130,20 @@ class ContentApiTest {
         assertThat(scout.get("fidelity").get("tier").asString()).isEqualTo("full");
         assertThat(scout.get("fidelity").get("gaps")).isEmpty();
 
-        // The young red dragon follows its stat block: no legendary actions, and its breath weapon is a known gap.
+        // The young red dragon follows its stat block: no legendary actions, and with its breath weapon played
+        // nothing of it is missing.
         JsonNode young = fetch("/api/v1/content/monsters?q=young-red-dragon").get("items").get(0);
         assertThat(young.get("legendaryActions").asInt()).isZero();
-        assertThat(young.get("fidelity").get("tier").asString()).isEqualTo("minimal");
+        assertThat(young.get("fidelity").get("tier").asString()).isEqualTo("full");
+        assertThat(young.get("fidelity").get("gaps")).isEmpty();
         JsonNode adult = fetch("/api/v1/content/monsters?q=adult-red-dragon").get("items").get(0);
         assertThat(adult.get("legendaryActions").asInt()).isEqualTo(3);
+
+        // What a played save action does beyond its damage is a gap of its own section.
+        List<String> ghostGaps = new ArrayList<>();
+        fetch("/api/v1/content/monsters?q=ghost").get("items").get(0).get("fidelity").get("gaps")
+                .forEach(g -> ghostGaps.add(g.get("section").asString() + ": " + g.get("name").asString()));
+        assertThat(ghostGaps).contains("on-fail: Horrific Visage").doesNotContain("action: Horrific Visage");
 
         JsonNode seahorse = fetch("/api/v1/content/monsters?q=seahorse&maxCr=0").get("items").get(0);
         assertThat(seahorse.get("hasAttack").asBoolean()).isFalse();

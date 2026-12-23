@@ -10,9 +10,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import org.junit.jupiter.api.Test;
-import org.omnomnom.dnd.sim.application.encounter.EncounterResult;
-import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
-import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.testsupport.OpenApiSchema;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -100,12 +97,16 @@ class OpenApiConformanceTest {
 
     @Test
     void everyEventKindIsExercisedAndConforms() throws Exception {
-        // Casters, a healer and a legendary boss between them produce most of the 18 kinds a fight through the service
-        // can produce today; collect across a few fights. The other two of the 20 kinds, ability and recharge, come from
-        // save actions (breath weapons), which no monster of the service carries yet: see
-        // theSaveActionEventKindsConform below.
-        // (The young dragon of the library scenario has no legendary actions in its stat block; the adult one does.)
+        // Casters, a healer, a ranger and bosses between them produce all 20 kinds in fights through the service;
+        // collect across a few fights. The two kinds that come from a save action take a monster that has one: the
+        // young red dragon of the library scenario breathes fire on its own turn (ability, paid with its action) and
+        // then rolls to get the breath back (recharge); the nalfeshnee uses its Horror Nimbus as a bonus action; the
+        // lich spends its legendary actions on Disrupt Life.
+        // (The young dragon has no legendary actions in its stat block; the adult one does, and attacks with them.)
+        // The last fight is there for the opportunity attack: three heroes among six goblins.
         Set<String> seen = new TreeSet<>();
+        Set<String> costs = new TreeSet<>();
+        Set<Boolean> recharged = new TreeSet<>();
         String[] bodies = {
             """
             {"level":11,"party":[{"type":"build","genome":{"classSlug":"paladin"}},{"type":"filler","role":"healer"},{"type":"filler","role":"buffer"},
@@ -117,43 +118,43 @@ class OpenApiConformanceTest {
             {"level":3,"party":[{"type":"build","genome":{"classSlug":"warlock"}}],"enemies":[{"monsterSlug":"goblin-warrior","count":3}],"runs":1,"seed":4,"includeLog":true}""",
             """
             {"level":11,"party":[{"type":"build","genome":{"classSlug":"fighter"}},{"type":"filler","role":"healer"},{"type":"filler","role":"sustained-dps"}],
-             "enemies":[{"monsterSlug":"adult-red-dragon","count":1}],"runs":1,"seed":5,"includeLog":true}"""
+             "enemies":[{"monsterSlug":"adult-red-dragon","count":1}],"runs":1,"seed":5,"includeLog":true}""",
+            """
+            {"level":17,"party":[{"type":"build","genome":{"classSlug":"fighter"}},{"type":"filler","role":"healer"},{"type":"filler","role":"sustained-dps"}],
+             "enemies":[{"monsterSlug":"lich","count":1}],"runs":1,"seed":5,"includeLog":true}""",
+            """
+            {"level":11,"party":[{"type":"build","genome":{"classSlug":"fighter"}}],"enemies":[{"monsterSlug":"nalfeshnee","count":1}],"runs":1,"seed":5,"includeLog":true}""",
+            """
+            {"level":5,"party":[{"type":"build","genome":{"classSlug":"fighter"}},{"type":"filler","role":"tank"},{"type":"filler","role":"sustained-dps"}],
+             "enemies":[{"monsterSlug":"goblin-warrior","count":6}],"runs":1,"seed":1,"includeLog":true}"""
         };
         for (String b : bodies) {
             JsonNode r = send("/api/v1/simulate/encounter", b, 200);
             conforms(r, "EncounterResponse");
-            r.get("log").get("events").forEach(e -> seen.add(e.get("kind").asString()));
+            for (JsonNode e : r.get("log").get("events")) {
+                String kind = e.get("kind").asString();
+                seen.add(kind);
+                if (kind.equals("ability")) {
+                    costs.add(e.get("cost").asString());
+                } else if (kind.equals("recharge")) {
+                    recharged.add(e.get("recharged").asBoolean());
+                }
+            }
         }
-        assertThat(seen).contains("initiative", "round", "turn", "move", "attack", "spell", "down", "end", "legendary");
+        assertThat(seen).containsExactly(
+                "ability", "attack", "buffApplied", "buffBoost", "concentrationBroken", "controlDenied", "death", "deathSave", "down", "end",
+                "heal", "initiative", "legendary", "marked", "move", "opportunity", "recharge", "round", "spell", "turn");
+        // A save action paid for in each of the three ways, and a Recharge roll that came up short and one that did not.
+        assertThat(costs).containsExactly("action", "bonus-action", "legendary");
+        assertThat(recharged).containsExactly(false, true);
     }
 
     /**
-     * The {@code ability} and {@code recharge} kinds are logged when a creature uses a save action (a breath weapon). The
-     * engine can do that, but the monsters the service compiles do not carry save actions yet, so no request can put
-     * these two kinds in a response and {@link #everyEventKindIsExercisedAndConforms} cannot see them. Until it can,
-     * events built by hand are serialised here with the service's own mapper, as part of a log, and checked against the
-     * contract. Once compiled monsters carry save actions, produce both kinds in a real fight in that test and drop this
-     * one.
+     * The schemas of the two event kinds that come from a save action are not so loose that anything passes: a cost
+     * the engine never logs, a die face a d6 does not have, a missing property.
      */
     @Test
-    void theSaveActionEventKindsConform() throws Exception {
-        CombatEvent used = new CombatEvent.AbilityUse("dragon", "Fire Breath", "action", 2, 31);
-        CombatEvent bonus = new CombatEvent.AbilityUse("dragon", "Snort", "bonus-action", 1, 0);
-        CombatEvent legendary = new CombatEvent.AbilityUse("dragon", "Freezing Burst", "legendary", 3, 21);
-        CombatEvent rolled = new CombatEvent.Recharge("dragon", "Fire Breath", 5, true);
-        CombatEvent missed = new CombatEvent.Recharge("dragon", "Fire Breath", 1, false);
-        JsonNode log = mapper.readTree(mapper.writeValueAsString(
-                new EncounterResult.CombatLog(0, 3, Side.ENEMY, List.of(used, bonus, legendary, rolled, missed))));
-        conforms(log, "CombatLog");
-
-        JsonNode events = log.get("events");
-        assertThat(events.get(0)).isEqualTo(mapper.readTree(
-                "{\"kind\":\"ability\",\"source\":\"dragon\",\"ability\":\"Fire Breath\",\"cost\":\"action\",\"targets\":2,\"damage\":31}"));
-        assertThat(events.get(3)).isEqualTo(mapper.readTree(
-                "{\"kind\":\"recharge\",\"id\":\"dragon\",\"ability\":\"Fire Breath\",\"d6\":5,\"recharged\":true}"));
-
-        // The schemas are not so loose that anything passes: a cost the engine never logs, a die face a d6 does not
-        // have, a missing property.
+    void theSaveActionEventSchemasRejectWhatTheEngineNeverLogs() throws Exception {
         assertThat(OpenApiSchema.violations(mapper.readTree(
                 "{\"kind\":\"ability\",\"source\":\"d\",\"ability\":\"b\",\"cost\":\"reaction\",\"targets\":1,\"damage\":3}"), "CombatEvent"))
                 .anyMatch(e -> e.contains("reaction"));

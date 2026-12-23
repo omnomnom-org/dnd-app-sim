@@ -17,6 +17,7 @@ import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
 import org.omnomnom.dnd.sim.domain.combat.ExtraDamage;
 import org.omnomnom.dnd.sim.domain.combat.FeatureFactory;
 import org.omnomnom.dnd.sim.domain.combat.LegendaryOption;
+import org.omnomnom.dnd.sim.domain.combat.SaveAction;
 import org.omnomnom.dnd.sim.domain.content.ContentIds;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics;
 import org.omnomnom.dnd.sim.domain.content.MonsterSource;
@@ -40,8 +41,8 @@ import org.omnomnom.dnd.sim.domain.grid.Cell;
  * abilities, saves, damage defenses, speed, attack actions with multi-type damage) it reads the creature type, the
  * condition immunities and the transcription of the prose ({@link MonsterMechanics}): the Multiattack becomes attack
  * routines, legendary attacks become legendary options, a hit deals the damage the text says it always deals (not
- * the damage it deals only under a condition), and every row it cannot play is listed in the template's
- * {@link MonsterFidelity}.
+ * the damage it deals only under a condition), the actions that force a saving throw for damage become save actions
+ * ({@link MonsterSaveActions}), and every row it cannot play is listed in the template's {@link MonsterFidelity}.
  *
  * <p>{@link #compileLegacy} reproduces the TypeScript reference engine instead: structured rows only (every damage row
  * of an attack dealt on every hit), a melee-or-ranged attack used in melee alone, and Multiattack and legendary
@@ -86,12 +87,14 @@ public final class MonsterCompiler {
             }
         }
         List<AttackProfile> attacks = atWill.values().stream().flatMap(List::stream).toList();
+        MonsterSaveActions saves = MonsterSaveActions.compile(src);
+        List<SaveAction> onItsTurn = saves.onItsTurn();
 
-        MonsterTactics tactics = new MonsterTactics(mechanics, atWill);
+        MonsterTactics tactics = new MonsterTactics(mechanics, atWill, saves);
         List<AttackRoutine> routines = tactics.routines();
         List<LegendaryOption> legendary = tactics.legendaryOptions(stats.walkFt());
         gaps.addAll(tactics.gaps());
-        gaps.addAll(rowGaps(mechanics, atWill.keySet()));
+        gaps.addAll(rowGaps(mechanics, atWill.keySet(), saves));
 
         return new MonsterTemplate(
                 m.monsterSlug(), m.monsterName(), m.crValue(), m.monsterAc(), m.monsterHpAvg(), stats.abilities(),
@@ -99,7 +102,7 @@ public final class MonsterCompiler {
                 legendary.isEmpty() ? 0 : mechanics.legendaryUses(),
                 m.creatureType() == null ? null : m.creatureType().toLowerCase(Locale.ROOT),
                 stats.conditionImmunities(), routines, legendary, traits(mechanics),
-                MonsterFidelity.of(withoutRepeats(gaps), !attacks.isEmpty()));
+                MonsterFidelity.of(withoutRepeats(gaps), !attacks.isEmpty() || !onItsTurn.isEmpty()), onItsTurn);
     }
 
     /** The traits the engine plays. */
@@ -111,15 +114,20 @@ public final class MonsterCompiler {
         return List.of(() -> new RegenerationFeature(regeneration.amount(), regeneration.stoppedBy()));
     }
 
-    /** The rows the engine does not play: what attacks do on a hit beyond damage, and every other combat row. */
-    private static List<Gap> rowGaps(MonsterMechanics mechanics, Set<String> atWillAttacks) {
+    /**
+     * The rows the engine does not play: what attacks do on a hit beyond damage, what save actions do beyond damage,
+     * and every other combat row.
+     */
+    private static List<Gap> rowGaps(MonsterMechanics mechanics, Set<String> atWillAttacks, MonsterSaveActions saves) {
         List<Gap> gaps = new ArrayList<>();
         mechanics.riders().keySet().stream()
                 .filter(atWillAttacks::contains)
                 .sorted()
                 .forEach(attack -> gaps.add(new Gap(MonsterFidelity.SECTION_ON_HIT, attack)));
+        gaps.addAll(saves.riderGaps());
         for (MonsterMechanics.Row row : mechanics.rows()) {
-            boolean played = row.kind().equals(MonsterMechanics.REGENERATION) && mechanics.regeneration() != null;
+            boolean played = row.kind().equals(MonsterMechanics.REGENERATION) && mechanics.regeneration() != null
+                    || saves.plays(row.section(), row.name());
             if (!played && !row.kind().equals(MonsterMechanics.NON_COMBAT)) {
                 gaps.add(new Gap(row.section(), row.name()));
             }
@@ -129,7 +137,8 @@ public final class MonsterCompiler {
 
     /**
      * The gaps without repeats: a part of a Multiattack that is also listed as a missing action in its own right is
-     * listed once, as the action.
+     * listed once, as the action. A part that names an action the engine does play on its own (a save action) is not a
+     * repeat: it stays listed as a part of the Multiattack, where the engine does not play it.
      */
     private static List<Gap> withoutRepeats(List<Gap> gaps) {
         List<Gap> out = new ArrayList<>();
@@ -281,7 +290,8 @@ public final class MonsterCompiler {
         return new Statistics(abilities, saveBonuses, responses, conditionImmunities, walk);
     }
 
-    private static List<DamageRow> damageRowsOf(ActionRow action, List<DamageRow> damageRows) {
+    /** The damage rows of one action, in damage-index order. */
+    static List<DamageRow> damageRowsOf(ActionRow action, List<DamageRow> damageRows) {
         return damageRows.stream()
                 .filter(d -> d.monsterActionID() == action.monsterActionID())
                 .sorted(Comparator.comparingInt(DamageRow::damageIndex))
@@ -289,14 +299,14 @@ public final class MonsterCompiler {
     }
 
     /** The damage rows after the first, as extra damage of their own types. */
-    private static List<ExtraDamage> extraDamage(List<DamageRow> rows) {
+    static List<ExtraDamage> extraDamage(List<DamageRow> rows) {
         return rows.subList(1, rows.size()).stream()
                 .map(r -> new ExtraDamage(damageDice(r), ContentIds.damageTypeById(r.damageTypeID())))
                 .toList();
     }
 
     /** A damage row to a Dice term: the dice if present, else a flat average carried in the bonus. */
-    private static Dice damageDice(DamageRow row) {
+    static Dice damageDice(DamageRow row) {
         if (row.damageDiceCount() != null && row.damageDiceCount() != 0
                 && row.damageDiceSides() != null && row.damageDiceSides() != 0) {
             return Dice.of(row.damageDiceCount(), row.damageDiceSides(), row.damageBonus() != null ? row.damageBonus() : 0);
@@ -338,6 +348,7 @@ public final class MonsterCompiler {
                 .conditionImmunities(template.conditionImmunities())
                 .routines(template.routines())
                 .legendaryOptions(template.legendaryOptions())
+                .saveActions(template.saveActions())
                 .features(template.features())
                 .position(placement.position())
                 .build());

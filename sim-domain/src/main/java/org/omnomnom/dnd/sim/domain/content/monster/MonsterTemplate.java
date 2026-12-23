@@ -8,6 +8,7 @@ import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.AttackRoutine;
 import org.omnomnom.dnd.sim.domain.combat.FeatureFactory;
 import org.omnomnom.dnd.sim.domain.combat.LegendaryOption;
+import org.omnomnom.dnd.sim.domain.combat.SaveAction;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.Condition;
@@ -23,9 +24,13 @@ import org.omnomnom.dnd.sim.domain.core.DamageType;
  * @param conditionImmunities conditions the monster can never have; empty for a legacy template
  * @param routines the ways the monster may spend its Attack action; empty for a legacy template, which repeats its
  *     strongest attack
- * @param legendaryOptions the attacks a legendary action may make; empty for a legacy template
+ * @param legendaryOptions what a legendary action may be spent on, each an attack or a save action; empty for a legacy
+ *     template
  * @param features the traits the engine plays (Regeneration); empty for a legacy template
  * @param fidelity how much of the stat block is modelled; null for a legacy template, which is not graded
+ * @param saveActions the actions and bonus actions that force saving throws for damage (a breath weapon), in the
+ *     transcription's order (the seed's sort order, in which the sections come interleaved); empty for a legacy
+ *     template. Those that cost a legendary action are among the {@code legendaryOptions}
  */
 public record MonsterTemplate(
         String slug,
@@ -45,7 +50,8 @@ public record MonsterTemplate(
         List<AttackRoutine> routines,
         List<LegendaryOption> legendaryOptions,
         List<FeatureFactory> features,
-        MonsterFidelity fidelity) {
+        MonsterFidelity fidelity,
+        List<SaveAction> saveActions) {
 
     public MonsterTemplate {
         saveBonuses = Map.copyOf(saveBonuses);
@@ -56,6 +62,31 @@ public record MonsterTemplate(
         routines = List.copyOf(routines);
         legendaryOptions = List.copyOf(legendaryOptions);
         features = List.copyOf(features);
+        saveActions = List.copyOf(saveActions);
+    }
+
+    /** A monster with no action that forces a saving throw for damage. */
+    public MonsterTemplate(
+            String slug,
+            String name,
+            double cr,
+            int ac,
+            int maxHp,
+            AbilityScores abilities,
+            int speedFt,
+            Map<Ability, Integer> saveBonuses,
+            Map<DamageType, DamageResponse> damageResponses,
+            List<AttackProfile> attacks,
+            List<MultiattackEntry> multiattack,
+            int legendaryActions,
+            String creatureType,
+            Set<Condition> conditionImmunities,
+            List<AttackRoutine> routines,
+            List<LegendaryOption> legendaryOptions,
+            List<FeatureFactory> features,
+            MonsterFidelity fidelity) {
+        this(slug, name, cr, ac, maxHp, abilities, speedFt, saveBonuses, damageResponses, attacks, multiattack,
+                legendaryActions, creatureType, conditionImmunities, routines, legendaryOptions, features, fidelity, List.of());
     }
 
     /** Multiattack as an attack name to repeat and how many times. */
