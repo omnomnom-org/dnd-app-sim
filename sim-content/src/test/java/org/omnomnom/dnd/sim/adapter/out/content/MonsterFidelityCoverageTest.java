@@ -205,7 +205,8 @@ class MonsterFidelityCoverageTest {
     @Test
     void legacyTemplatesHaveNoSaveActions() {
         MonsterCatalog legacy = MonsterCatalog.loadLegacy(source);
-        assertThat(legacy.all()).allMatch(t -> t.saveActions().isEmpty() && t.legendaryOptions().isEmpty() && t.fidelity() == null);
+        assertThat(legacy.all()).isNotEmpty()
+                .allMatch(t -> t.saveActions().isEmpty() && t.legendaryOptions().isEmpty() && t.fidelity() == null);
     }
 
     @Test

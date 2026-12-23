@@ -430,7 +430,7 @@ class SaveActionPolicyTest {
     @Test
     void fromOutOfReachTheActionIsValuedAgainstItsTargetAlone() {
         // Two heroes side by side, 45 ft away. Once close the breath would catch both (12 expected), but from where
-        // the dragon stands it counts only the one it goes for (6), less than the claw's 10: it goes in to claw.
+        // the dragon stands it counts only its target (6 expected), less than the claw's 10: it goes in to claw.
         EventLog log = round(dragon(20, breath(12)), hero("h0", FAR), hero("h1", new Cell(19, 11)));
         assertThat(moves(log)).containsExactly(new CombatEvent.Move(DRAGON, LAIR, new Cell(16, 10), 30));
         assertThat(deeds(log)).isEmpty();
@@ -547,7 +547,7 @@ class SaveActionPolicyTest {
     @Test
     void whenAnAimCatchesSomeoneFromWhereItStandsItUsesTheActionThereWithoutAStep() {
         // The wounded hero 50 ft to the west is the one the dragon would go for, and going for it would take the two
-        // heroes to the east out of the cone. They are what the breath was valued for (12 expected, against the
+        // heroes to the east out of the cone. They are what gave the breath its value (12 expected, against the
         // claw's 10): it breathes on them from where it stands.
         Combatant target = hero("target", new Cell(0, 10));
         target.takeDamage(STURDY / 2);

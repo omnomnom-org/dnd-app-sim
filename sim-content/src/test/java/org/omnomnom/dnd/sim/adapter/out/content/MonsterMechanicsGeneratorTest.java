@@ -220,12 +220,15 @@ class MonsterMechanicsGeneratorTest {
         SaveOverrides.of(known).requireMonsters(slugs);
         SaveOverrides.of(NO_OVERRIDES).requireMonsters(slugs);
 
-        assertThatThrownBy(() -> SaveOverrides.of(json("{'byHand':{'test-drake':{}}}")).requireMonsters(slugs))
+        SaveOverrides forADrake = SaveOverrides.of(json("{'byHand':{'test-drake':{}}}"));
+        assertThatThrownBy(() -> forADrake.requireMonsters(slugs))
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining("test-drake");
-        assertThatThrownBy(() -> SaveOverrides.of(json("{'notPlayable':{'test-wyrm':{}}}")).requireMonsters(slugs))
+        SaveOverrides forAWyrm = SaveOverrides.of(json("{'notPlayable':{'test-wyrm':{}}}"));
+        assertThatThrownBy(() -> forAWyrm.requireMonsters(slugs))
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining("test-wyrm");
         // The generator checks this against the seeds before it transcribes anything.
-        assertThatThrownBy(() -> MonsterMechanicsGenerator.generate(json("{'saves':{'byHand':{'test-dragon':{}}}}")))
+        JsonNode forTheTestDragon = json("{'saves':{'byHand':{'test-dragon':{}}}}");
+        assertThatThrownBy(() -> MonsterMechanicsGenerator.generate(forTheTestDragon))
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining("the seeds do not have").hasMessageContaining(SLUG);
     }
 
@@ -245,7 +248,8 @@ class MonsterMechanicsGeneratorTest {
             assertThatThrownBy(() -> SaveOverrides.of(overrides)).as(entry)
                     .isInstanceOf(IllegalStateException.class).hasMessageContaining("is not one of");
         }
-        assertThatThrownBy(() -> SaveOverrides.of(json("{'notPlayable':{'test-dragon':{'Fire Breath':'sequence'}}}")))
+        JsonNode aBareReason = json("{'notPlayable':{'test-dragon':{'Fire Breath':'sequence'}}}");
+        assertThatThrownBy(() -> SaveOverrides.of(aBareReason))
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining("not an object");
         // Every reason of the vocabulary can be given.
         for (String reason : SaveActionsReader.UNSUPPORTED_REASONS) {
@@ -256,6 +260,7 @@ class MonsterMechanicsGeneratorTest {
 
     @Test
     void aHandTranscriptionTheLoaderWouldRefuseStopsTheGenerator() {
+        List<Row> rows = fireBreath();
         for (String entry : List.of(
                 "{'shape':'cube','sizeFt':30,'onSuccess':'half'}", "{'shape':'cone','sizeFt':-3,'onSuccess':'half'}",
                 "{'shape':'cone','sizeFt':30,'onSuccess':'quarter'}", "{'shape':'cone','sizeFt':30,'onSuccess':'half','bogus':1}",
@@ -263,7 +268,7 @@ class MonsterMechanicsGeneratorTest {
                 "{'shape':'cone','sizeFt':30,'onSuccess':'half','unsupported':'banana'}",
                 "{'shape':'cone','sizeFt':30,'rangeFt':60,'onSuccess':'half'}")) {
             JsonNode overrides = json("{'byHand':{'test-dragon':{'Fire Breath':" + entry + "}}}");
-            assertThatThrownBy(() -> saves(SLUG, fireBreath(), overrides)).as(entry).isInstanceOf(IllegalStateException.class);
+            assertThatThrownBy(() -> saves(SLUG, rows, overrides)).as(entry).isInstanceOf(IllegalStateException.class);
         }
     }
 
@@ -271,19 +276,21 @@ class MonsterMechanicsGeneratorTest {
     void aHandTranscriptionCannotChangeTheRowsSection() {
         JsonNode overrides = json(
                 "{'byHand':{'test-dragon':{'Fire Breath':{'section':'trait','shape':'cone','sizeFt':30,'onSuccess':'half'}}}}");
-        assertThatThrownBy(() -> saves(SLUG, fireBreath(), overrides))
+        List<Row> rows = fireBreath();
+        assertThatThrownBy(() -> saves(SLUG, rows, overrides))
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining("section");
     }
 
     @Test
     void aHandTranscriptionMustFitTheSeedsDamageRows() {
         String cone = "'shape':'cone','sizeFt':30,'onSuccess':'half'";
+        List<Row> rows = fireBreath();
         // one seed damage row: it cannot be called no-damage while the row is dealt, nor played when the row is set aside,
         // and there is no second row to set aside
         for (String entry : List.of("{" + cone + ",'unsupported':'no-damage'}", "{" + cone + ",'conditionalDamage':[0]}",
                 "{" + cone + ",'conditionalDamage':[1]}", "{" + cone + ",'conditionalDamage':[0,1],'unsupported':'no-damage'}")) {
             JsonNode overrides = json("{'byHand':{'test-dragon':{'Fire Breath':" + entry + "}}}");
-            assertThatThrownBy(() -> saves(SLUG, fireBreath(), overrides)).as(entry)
+            assertThatThrownBy(() -> saves(SLUG, rows, overrides)).as(entry)
                     .isInstanceOf(IllegalStateException.class).hasMessageContaining("does not fit the seed's 1 damage rows");
         }
         JsonNode fits = json("{'byHand':{'test-dragon':{'Fire Breath':{" + cone + ",'conditionalDamage':[0],"
@@ -294,8 +301,10 @@ class MonsterMechanicsGeneratorTest {
     @Test
     void aHandTranscriptionUsesTheGeneratorsOwnRiderLabels() {
         String cone = "{'byHand':{'test-dragon':{'Fire Breath':{'shape':'cone','sizeFt':30,'onSuccess':'half','riders':";
+        List<Row> rows = fireBreath();
         for (String riders : List.of("['banana']", "['prone','knocked-down']", "['saving-throw']", "['once-per-round']")) {
-            assertThatThrownBy(() -> saves(SLUG, fireBreath(), json(cone + riders + "}}}}"))).as(riders)
+            JsonNode overrides = json(cone + riders + "}}}}");
+            assertThatThrownBy(() -> saves(SLUG, rows, overrides)).as(riders)
                     .isInstanceOf(IllegalStateException.class).hasMessageContaining("no label");
         }
         assertThat(saves(SLUG, fireBreath(), json(cone + "['prone','deafened','other']}}}}")).path(FIRE_BREATH).path("riders"))
@@ -309,7 +318,8 @@ class MonsterMechanicsGeneratorTest {
                 + "'unsupported':'trigger'}}}}";
         for (String section : List.of("trait", "reaction")) {
             List<Row> rows = List.of(saveRow(section, FIRE_BREATH, DEX_17, BREATH_TEXT, FIRE_56));
-            assertThatThrownBy(() -> saves(SLUG, rows, json(playable))).as(section)
+            JsonNode asPlayable = json(playable);
+            assertThatThrownBy(() -> saves(SLUG, rows, asPlayable)).as(section)
                     .isInstanceOf(IllegalStateException.class).hasMessageContaining("as an action to play");
             assertThat(saves(SLUG, rows, json(setOff)).path(FIRE_BREATH).path("unsupported").asString()).isEqualTo("trigger");
         }
@@ -320,7 +330,8 @@ class MonsterMechanicsGeneratorTest {
     void aRowCannotBeBothTranscribedByHandAndCalledNotPlayable() {
         JsonNode overrides = json("{'byHand':{'test-dragon':{'Fire Breath':{'shape':'cone','sizeFt':30,'onSuccess':'half'}}},"
                 + "'notPlayable':{'test-dragon':{'Fire Breath':{'unsupported':'sequence'}}}}");
-        assertThatThrownBy(() -> saves(SLUG, fireBreath(), overrides))
+        List<Row> rows = fireBreath();
+        assertThatThrownBy(() -> saves(SLUG, rows, overrides))
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining("both");
     }
 
@@ -330,7 +341,8 @@ class MonsterMechanicsGeneratorTest {
                 "{'sceneSetting':{'sentences':'The dragon rears its head.'}}", "{'sceneSetting':{'sentence':[]}}",
                 "{'sceneSetting':{'sentences':['The dragon rears its head.','The dragon rears its head.']}}",
                 "{'sceneSetting':{'sentences':[' ']}}", "{'sceneSetting':{'sentences':[7]}}", "[]")) {
-            assertThatThrownBy(() -> SaveOverrides.of(json(saves))).as(saves).isInstanceOf(IllegalStateException.class);
+            JsonNode overrides = json(saves);
+            assertThatThrownBy(() -> SaveOverrides.of(overrides)).as(saves).isInstanceOf(IllegalStateException.class);
         }
     }
 
