@@ -26,11 +26,12 @@ replay_pid*
 # Gradle wrapper jar must be committed
 !gradle/wrapper/gradle-wrapper.jar
 
-# Gradle / build output (anchored: a Java package may be named "build")
+# Gradle / build output (anchored: a Java package may be named "build" or "out", as adapter.out is)
 .gradle/
 /build/
 /*/build/
-out/
+/out/
+/*/out/
 
 # IDEs
 .idea/
