@@ -170,8 +170,14 @@ after a spell of level 1 or higher in the same turn, no such spell can follow a 
 cast as an action can be Quickened. A sorcerer used to cast a levelled spell and then a Quickened cantrip, which
 that forbids. The same two spells are legal the other way round, so that is how the policy casts them: **the
 levelled spell Quickened, then the cantrip with the action.** It is the same slot, the same Sorcery Points and the
-same order of resolution, so a sorcerer's fights are what they were (a test holds three fights to their digests
-from before). After a cantrip or a weapon attack the Quickened cantrip is as before.
+same order of resolution. After a cantrip or a weapon attack the Quickened cantrip follows as before.
+
+**The second spell is aimed when it is cast.** It goes at the creature the sorcerer had in mind to damage. When the
+first spell has dropped that one to 0 Hit Points, or put it to sleep, it goes at the best-scored enemy in its range
+that is neither; at a sleeping one only when every conscious enemy sleeps; and never at a creature at 0 Hit Points.
+When that leaves nobody it is not cast, and what is left of the turn goes to whatever else reaches. Before, it was
+thrown at the fallen. A sorcerer's fight in which that never happens is what it was before the rule (a test holds
+three of them to their digests).
 
 ### Concentration
 
