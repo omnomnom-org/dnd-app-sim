@@ -2,18 +2,25 @@ package org.omnomnom.dnd.sim.domain.combat;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
+import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
+import org.omnomnom.dnd.sim.domain.combat.spell.BuffSpec;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
+import org.omnomnom.dnd.sim.domain.content.feature.StunningStrikeFeature;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
+import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
 
 /**
  * One concentration at a time: a creature that starts a second spell that needs concentration loses the first, a
@@ -28,6 +35,7 @@ class ConcentrationTest {
     private static final String WIZARD = "wizard";
     private static final String HOLD = "hold-person";
     private static final String PATTERN = "hypnotic-pattern";
+    private static final long SEED_OF_A_LAST_AND_FATAL_TURN = 17;
 
     private static Cell at(int x, int y) {
         return new Cell(x, y);
@@ -171,6 +179,55 @@ class ConcentrationTest {
     }
 
     @Test
+    void aCasterStunnedByAHitLosesItsConcentrationThoughItsSaveForTheDamageWasNeverRolled() {
+        Combatant wizard = new Combatant(Skirmish.spec(WIZARD, Side.PARTY, 60, at(2, 5))
+                .saveBonuses(Map.of(Ability.CON, NEVER))
+                .spellcasting(new SpellcastingSpec(Ability.INT, List.of(new SpellcastingSpec.Slot(2, 4)), List.of(), List.of(SpellCatalog.HOLD_PERSON), false))
+                .build());
+        Combatant held = creature("held", Side.ENEMY, at(8, 5), NEVER);
+        // The blow itself does no damage, so nothing but the stun can end the hold.
+        AttackProfile fist = Skirmish.melee("Unarmed Strike", 5, 0);
+        Combatant monk = new Combatant(Skirmish.spec("monk", Side.ENEMY, 60, at(3, 5)).attacks(List.of(fist))
+                .resources(List.of(ResourceSpec.longRest(ResourceIds.FOCUS, 1))).features(List.of(StunningStrikeFeature::new)).build());
+        Skirmish skirmish = Skirmish.on(OPEN, wizard, held, monk);
+        skirmish.turnOf(wizard, SPEED).castSpell(SpellCatalog.HOLD_PERSON, held);
+
+        assertThat(skirmish.turnOf(monk, SPEED).attack(wizard, fist)).hasValue(0);
+
+        assertThat(wizard.hasCondition(Condition.STUNNED)).isTrue();
+        assertThat(wizard.concentratingOn()).isNull();
+        assertThat(Conditions.canAct(held)).isTrue();
+        assertThat(broken(skirmish)).containsExactly(new CombatEvent.ConcentrationBroken(WIZARD));
+        assertThat(skirmish.ctx().nextConcentrationSeq()).isZero();
+    }
+
+    @Test
+    void placingAMarkEndsAnotherConcentrationAndTheMarkCountsAsSomethingSustained() {
+        Combatant ranger = new Combatant(Skirmish.spec(WIZARD, Side.PARTY, 60, at(2, 5))
+                .resources(List.of(ResourceSpec.longRest(ResourceIds.HUNTERS_MARK, 2)))
+                .spellcasting(new SpellcastingSpec(Ability.WIS, List.of(new SpellcastingSpec.Slot(2, 4)), List.of(), List.of(SpellCatalog.HOLD_PERSON), false))
+                .build());
+        Combatant held = creature("held", Side.ENEMY, at(8, 5), NEVER);
+        Combatant prey = creature("prey", Side.ENEMY, at(8, 8), NEVER);
+        Skirmish skirmish = Skirmish.on(OPEN, ranger, held, prey);
+        skirmish.turnOf(ranger, SPEED).castSpell(SpellCatalog.HOLD_PERSON, held);
+
+        assertThat(skirmish.turnOf(ranger, SPEED).markTarget(prey)).isTrue();
+
+        assertThat(Conditions.canAct(held)).isTrue();
+        assertThat(broken(skirmish)).containsExactly(new CombatEvent.ConcentrationBroken(WIZARD));
+        skirmish.resolvers().concentration().settle();
+        assertThat(ranger.concentratingOn()).isEqualTo(ResourceIds.HUNTERS_MARK);
+        assertThat(ranger.markedTarget()).isEqualTo("prey");
+
+        // And the other way round: a spell that needs concentration ends the mark.
+        skirmish.turnOf(ranger, SPEED).castSpell(SpellCatalog.HOLD_PERSON, held);
+        assertThat(ranger.markedTarget()).isNull();
+        assertThat(ranger.concentratingOn()).isEqualTo(HOLD);
+        assertThat(broken(skirmish)).hasSize(2);
+    }
+
+    @Test
     void aCastThatIsRefusedEndsNothing() {
         Combatant wizard = casterOf(WIZARD, Side.PARTY, at(2, 5), SpellCatalog.HOLD_PERSON);
         Combatant held = creature("held", Side.ENEMY, at(8, 5), NEVER);
@@ -220,6 +277,67 @@ class ConcentrationTest {
         concentration.settle();
         assertThat(wizard.concentratingOn()).isNull();
         assertThat(broken(skirmish)).isEmpty();
+    }
+
+    /** A round of a fight in which nobody does anything; {@code wizard} is concentrating on {@code spell}. */
+    private static EventLog idleRound(long seed, Combatant wizard, String spell, Combatant... others) {
+        wizard.setConcentratingOn(spell);
+        List<Combatant> all = new ArrayList<>(List.of(wizard));
+        all.addAll(List.of(others));
+        EventLog log = new EventLog();
+        Encounter fight = Encounter.builder(OPEN, all, new LabeledRandom(seed)).policyFor(c -> TurnPolicy.IDLE).sink(log).build();
+        fight.rollInitiative();
+        fight.runRound();
+        return log;
+    }
+
+    /**
+     * The end of a creature's turn may end the last thing somebody sustains: its last round passes, and the caster is
+     * not concentrating any more, with no event. With a round to go the caster still is.
+     */
+    @ParameterizedTest
+    @ValueSource(ints = {1, 2})
+    void theCasterStopsConcentratingWhenTheRoundsOfWhatItHoldsRunOut(int rounds) {
+        Combatant wizard = casterOf(WIZARD, Side.PARTY, at(2, 5), SpellCatalog.HYPNOTIC_PATTERN);
+        Combatant held = creature("held", Side.ENEMY, at(8, 5), NEVER);
+        held.applyTimedCondition(new TimedConditionSpec(Condition.INCAPACITATED, WIZARD, rounds, null, WIZARD, true, true));
+
+        EventLog log = idleRound(Skirmish.SEED, wizard, PATTERN, held);
+
+        assertThat(wizard.concentratingOn()).isEqualTo(rounds == 1 ? null : PATTERN);
+        assertThat(log.of(CombatEvent.ConcentrationBroken.class)).isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {1, 2})
+    void theCasterStopsConcentratingWhenTheRoundsOfItsBuffRunOut(int rounds) {
+        Combatant bard = casterOf(WIZARD, Side.PARTY, at(2, 5), SpellCatalog.HASTE);
+        Combatant hasted = creature("hasted", Side.PARTY, at(4, 5), NEVER);
+        hasted.applyBuff(new BuffSpec("haste", WIZARD, rounds, null, null, 2, true, WIZARD));
+
+        EventLog log = idleRound(Skirmish.SEED, bard, "haste", hasted, creature("foe", Side.ENEMY, at(20, 5), NEVER));
+
+        assertThat(bard.concentratingOn()).isEqualTo(rounds == 1 ? null : "haste");
+        assertThat(log.of(CombatEvent.ConcentrationBroken.class)).isEmpty();
+    }
+
+    @Test
+    void theCasterStopsConcentratingWhenTheCreatureItHoldsDiesOfADeathSave() {
+        Combatant wizard = casterOf(WIZARD, Side.PARTY, at(2, 5), SpellCatalog.HOLD_PERSON);
+        Combatant held = creature("held", Side.ENEMY, at(8, 5), NEVER);
+        held.applyTimedCondition(new TimedConditionSpec(Condition.PARALYZED, WIZARD, 10, null, WIZARD));
+        // At 0 Hit Points with two death saves failed; with this seed it rolls its third failure, and acts last, so
+        // that no other creature's turn ends between its death and the end of the round.
+        held.takeDamage(200);
+        held.takeDamage(1);
+        held.takeDamage(1);
+        assertThat(held.deathFailures()).isEqualTo(2);
+
+        EventLog log = idleRound(SEED_OF_A_LAST_AND_FATAL_TURN, wizard, HOLD, held, creature("foe", Side.ENEMY, at(20, 5), NEVER));
+
+        assertThat(log.events()).last().isEqualTo(new CombatEvent.Death("held"));
+        assertThat(held.dead()).isTrue();
+        assertThat(wizard.concentratingOn()).isNull();
     }
 
     @Test
