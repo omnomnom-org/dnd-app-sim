@@ -347,8 +347,22 @@ public final class TacticalPolicy {
         return c.availableSlotLevels().stream().filter(l -> l >= level).findFirst().orElse(null);
     }
 
-    /** The heals a caster has to hand: its first cast as a Bonus Action, its first cast as an action, and the slot. */
-    private record Heals(Optional<Spell> bonus, Optional<Spell> action, int slot) {}
+    /**
+     * The heals a caster has to hand, and the slot they are cast with.
+     *
+     * @param bonusHeal its first heal cast as a Bonus Action; null if it has none
+     * @param actionHeal its first heal cast as an action; null if it has none
+     */
+    private record Heals(Spell bonusHeal, Spell actionHeal, int slot) {
+
+        Optional<Spell> bonus() {
+            return Optional.ofNullable(bonusHeal);
+        }
+
+        Optional<Spell> action() {
+            return Optional.ofNullable(actionHeal);
+        }
+    }
 
     /** What the heal step did for one creature in need: nothing, a heal that left the action, or one that took it. */
     private enum Healed {
@@ -376,7 +390,9 @@ public final class TacticalPolicy {
         }
         List<Combatant> inNeed = inNeedOfHealing(self, api.allAllies());
         Heals heals = new Heals(
-                firstCastAt(healSpells, Spell.CastingTime.BONUS), firstCastAt(healSpells, Spell.CastingTime.ACTION), slot);
+                firstCastAt(healSpells, Spell.CastingTime.BONUS).orElse(null),
+                firstCastAt(healSpells, Spell.CastingTime.ACTION).orElse(null),
+                slot);
         for (Combatant patient : inNeed) {
             Healed healed = patient == self ? healSelf(api, heals, weights) : healAlly(api, moves, patient, heals);
             if (healed != Healed.NOBODY) {
