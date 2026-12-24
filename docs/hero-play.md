@@ -333,14 +333,15 @@ scenario and 40 a party scenario:
 
 | | Before | After |
 |---|---|---|
-| Solo, mean of the twelve builds | 0.59 / 0.60 / 0.55 / 0.46 | 0.59 / 0.60 / 0.54 / 0.43 |
+| Solo, mean of the twelve builds | 0.59 / 0.60 / 0.55 / 0.46 | 0.59 / 0.61 / 0.54 / 0.43 |
 | Party, mean of the thirteen heroes | 0.63 / 0.82 / 0.74 / 0.46 | 0.68 / 0.84 / 0.73 / 0.49 |
 
 - **Alone**, no fight of a build without spells moved. The wizard gains at levels 5 and 11 (0.63 to 0.66, 0.53 to
-  0.59) and the warlock at level 5 (0.68 to 0.73): their turns no longer go to patterns that catch nobody. The bard
-  falls from 0.29 to 0.08 at level 17 and the warlock by 0.07 and 0.08 at levels 11 and 17: one monster can no longer
-  be held and hit at once. The cleric loses 0.03 to 0.06 (one slot a turn), and the paladin 0.03 and 0.04 at levels 11
-  and 17 (a smite takes the Bonus Action that Lay on Hands also wants).
+  0.59) and the warlock at level 5 (0.68 to 0.73): their turns no longer go to patterns that catch nobody. The
+  sorcerer gains 0.02, 0.05, 0.01 and 0.03 at the four levels, nearly all of it from a second spell that is no longer
+  thrown at the fallen. The bard falls from 0.29 to 0.10 at level 17 and the warlock by 0.07 and 0.08 at levels 11 and
+  17: one monster can no longer be held and hit at once. The cleric loses 0.03 to 0.06 (one slot a turn), and the
+  paladin 0.03 and 0.04 at levels 11 and 17 (a smite takes the Bonus Action that Lay on Hands also wants).
 - **In a party** the level 3 figure rises mostly because a healer that spends one slot a turn has one left when the
   next ally falls, and for the rest because the wizard casts what reaches. At level 17 it rises because a pattern
   without a repeat save holds whoever is left alone; with the repeat save it would be 0.41. (What-if runs of the same
