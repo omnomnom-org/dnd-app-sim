@@ -21,6 +21,14 @@ import tools.jackson.databind.JsonNode;
  */
 class OptimizerGoldenTest {
 
+    /** What to do when the day of a level is cleared by every build of the input, or by none. */
+    private static final String THE_DAY_TELLS_NOBODY_APART =
+            "The day cases are all 192 builds of the input, so choosing the inputs again changes nothing: this is a finding about"
+                    + " the adventuring day at that level, which no longer tells builds apart. If the change was not meant to move a"
+                    + " fight, fix the code. If it was, run `./gradlew :sim-domain:scenarioCensus`, read which of the day's four fights"
+                    + " stops everybody (or nobody) and take that to the owner of the project: see \"When the day tells nobody apart\""
+                    + " in docs/scenarios.md. Do not change the builds, the days a case plays or this assertion to pass.";
+
     static SqliteContentSource source;
     static OptimizerGoldens goldens;
     static JsonNode recorded;
@@ -54,6 +62,10 @@ class OptimizerGoldenTest {
      * generator of the inputs chooses four runs that end on three fronts (a random population sorted, and the first
      * selection of survivors: a run of several generations ends on one front whatever the library) and gives every
      * build of the input its days.
+     *
+     * <p>The two halves fail differently. A run that no longer holds enough is a matter of the seed, and the generator
+     * chooses another. The days are those of all 192 builds of the input, so there is nothing to choose again: a level
+     * at which every build clears the day, or none does, is a finding about the day at that level.
      */
     @Test
     void theRecordedRunsAndDaysHaveEnoughInThemToHoldTheOptimizer() {
@@ -71,13 +83,13 @@ class OptimizerGoldenTest {
 
         List<JsonNode> days = recorded.get(OptimizerGoldens.CAMPAIGN_CASES).valueStream().toList();
         assertThat(days.stream().filter(c -> dayWinRate(c) == 0).count())
-                .as("builds that never clear the day: " + chooseAgain).isGreaterThanOrEqualTo(5);
+                .as("builds that never clear the day. " + THE_DAY_TELLS_NOBODY_APART).isGreaterThanOrEqualTo(5);
         assertThat(days.stream().filter(c -> dayWinRate(c) > 0).count())
-                .as("builds that clear the day at least once: " + chooseAgain).isGreaterThanOrEqualTo(5);
+                .as("builds that clear the day at least once. " + THE_DAY_TELLS_NOBODY_APART).isGreaterThanOrEqualTo(5);
         for (int level : new int[] {3, 5, 11, 17}) {
             List<JsonNode> atLevel = days.stream().filter(c -> c.get("level").asInt() == level).toList();
             assertThat(atLevel).as("day cases at level %d", level).hasSize(48)
-                    .as("at level %d a build that clears a day and one that never does: %s", level, chooseAgain)
+                    .as("at level %d a build that clears a day and one that never does. %s", level, THE_DAY_TELLS_NOBODY_APART)
                     .anyMatch(c -> dayWinRate(c) > 0).anyMatch(c -> dayWinRate(c) == 0);
         }
     }
