@@ -294,14 +294,18 @@ public final class TacticalPolicy {
      * The best offensive spell to cast, or null. Damage spells are valued against {@code damageTarget} (the
      * wounded/best kill target); control spells against {@code controlTarget} (the most dangerous enemy, who is who
      * you want to lock down). The first of equally valuable choices wins.
+     *
+     * @param slotSpent the turn's one spell slot is spent already, so only cantrips are considered
      */
     private static SpellChoice bestSpell(
-            Combatant self, Combatant damageTarget, Combatant controlTarget, List<Combatant> enemies) {
+            Combatant self, Combatant damageTarget, Combatant controlTarget, List<Combatant> enemies, boolean slotSpent) {
         Stream<SpellChoice> cantrips = self.cantrips().stream()
                 .map(cantrip -> choice(self, cantrip, 0, damageTarget, controlTarget, enemies));
         // Healing and buffs are handled by their own steps (tryHeal / tryBuff). Consider every affordable slot level,
         // so a damage spell upcasts into a higher slot when the extra dice (capped at the target's HP) beat the slot's cost.
+        // A turn has one slot: once it is spent (a Healing Word for a fallen ally), cantrips are what is left.
         Stream<SpellChoice> leveled = self.spells().stream()
+                .filter(spell -> !slotSpent)
                 .filter(spell -> !(spell.kind() instanceof SpellKind.Heal || spell.kind() instanceof SpellKind.Buff))
                 .flatMap(spell -> self.availableSlotLevels().stream()
                         .filter(slot -> slot >= spell.level())
@@ -566,7 +570,7 @@ public final class TacticalPolicy {
      */
     private static boolean tryBuff(TurnApi api, MovementTactics moves, DoubleSupplier otherwise) {
         Combatant self = api.self();
-        if (self.concentratingOn() != null || !api.resources().action()) {
+        if (self.concentratingOn() != null || !api.resources().action() || api.resources().slotSpent()) {
             return false;
         }
         // Creatures that actually attack are worth buffing.
@@ -640,18 +644,26 @@ public final class TacticalPolicy {
     /**
      * Metamagic (Sorcerer): after the main action, spend Sorcery Points to cast a damage cantrip as a Bonus Action - a
      * second spell in the turn. Fires when the caster has a 'sorcery' pool, a free bonus action, a damage cantrip, and
-     * an enemy in range of it.
+     * an enemy in range of it. It follows a cantrip or a weapon attack: a turn whose action went to a levelled spell
+     * was played the other way round by the action step ({@link #castChosen}), and has no Bonus Action left.
      */
     private static void tryQuickenedCantrip(TurnApi api, Combatant damageTarget) {
+        quickenedCantrip(api, damageTarget).ifPresent(cantrip -> api.castSpell(cantrip, damageTarget, 0, true));
+    }
+
+    /**
+     * The cantrip a sorcerer would cast as its second spell of the turn at {@code damageTarget}: its first damage
+     * cantrip, if it has its Bonus Action and the Sorcery Points and the target is in the cantrip's range.
+     */
+    private static Optional<Spell> quickenedCantrip(TurnApi api, Combatant damageTarget) {
         Combatant self = api.self();
         if (!api.resources().bonus() || self.resourceCount(ResourceIds.SORCERY) < ResourceIds.QUICKENED_SPELL_COST) {
-            return;
+            return Optional.empty();
         }
-        self.cantrips().stream()
+        return self.cantrips().stream()
                 .filter(c -> c.kind() instanceof SpellKind.AttackDamage || c.kind() instanceof SpellKind.SaveDamage)
                 .findFirst()
-                .filter(cantrip -> GridMath.distanceFt(self.position(), damageTarget.position()) <= cantrip.rangeFt())
-                .ifPresent(cantrip -> api.castSpell(cantrip, damageTarget, 0, true));
+                .filter(cantrip -> GridMath.distanceFt(self.position(), damageTarget.position()) <= cantrip.rangeFt());
     }
 
     /**
@@ -712,7 +724,7 @@ public final class TacticalPolicy {
         Targets targets = new Targets(enemies, damageTarget, controlTarget);
 
         // A buff (Bless, Haste), if we are not concentrating and it is worth more than what the action would else do.
-        if (tryBuff(api, moves, () -> actionOptions(api.self(), targets, weights).value())) {
+        if (tryBuff(api, moves, () -> actionOptions(api, targets, weights).value())) {
             return;
         }
 
@@ -744,14 +756,14 @@ public final class TacticalPolicy {
     private static void castOrAttack(TurnApi api, MovementTactics moves, Targets targets, TacticsWeights weights) {
         List<AttackRoutine> routines = routinesOf(api.self());
         AttackProfile weapon = primaryWeapon(api.self());
-        ActionOptions options = actionOptions(api.self(), targets, weights);
+        ActionOptions options = actionOptions(api, targets, weights);
         SpellChoice spell = options.spell();
 
         if (SaveActionTactics.usedForAction(api, moves, targets.damage(), options.value())) {
             return;
         }
         if (options.casts()) {
-            cast(api, moves, spell, targets.enemies());
+            cast(api, moves, spell, targets);
         } else if (!routines.isEmpty()) {
             attackWithRoutine(api, moves, routines, targets);
         } else if (weapon != null) {
@@ -778,21 +790,41 @@ public final class TacticalPolicy {
         }
     }
 
-    private static ActionOptions actionOptions(Combatant self, Targets targets, TacticsWeights weights) {
+    private static ActionOptions actionOptions(TurnApi api, Targets targets, TacticsWeights weights) {
+        Combatant self = api.self();
         boolean armed = primaryWeapon(self) != null || !routinesOf(self).isEmpty();
         double weaponEv = armed ? expectedTurnDamage(self, weights) : -1;
-        return new ActionOptions(weaponEv, bestSpell(self, targets.damage(), targets.control(), targets.enemies()));
+        SpellChoice spell = bestSpell(self, targets.damage(), targets.control(), targets.enemies(), api.resources().slotSpent());
+        return new ActionOptions(weaponEv, spell);
     }
 
     /** Close in to the spell's range of its target and cast it from there, or Dash towards a target it cannot reach. */
-    private static void cast(TurnApi api, MovementTactics moves, SpellChoice spell, List<Combatant> enemies) {
+    private static void cast(TurnApi api, MovementTactics moves, SpellChoice spell, Targets targets) {
         int rangeFt = spell.rangeFt();
-        if (moves.closeInOrDash(spell.target(), rangeFt, ft -> ft <= rangeFt, enemies)) {
+        if (moves.closeInOrDash(spell.target(), rangeFt, ft -> ft <= rangeFt, targets.enemies())) {
             return;
         }
         if (GridMath.distanceFt(api.self().position(), spell.target().position()) <= rangeFt) {
-            api.castSpell(spell.spell(), spell.target(), spell.slotLevel(), false);
+            castChosen(api, spell, targets.damage());
         }
+    }
+
+    /**
+     * Cast the spell the action step chose. A sorcerer that would follow a levelled spell with a Quickened cantrip
+     * casts the pair the way Quickened Spell allows it: the levelled spell Quickened, as a Bonus Action, and then the
+     * cantrip with its action. They are the same two spells for the same slot and Sorcery Points, resolved in the
+     * same order; the other order is refused by the engine ({@link TurnApi#castSpell}).
+     */
+    private static void castChosen(TurnApi api, SpellChoice spell, Combatant damageTarget) {
+        Optional<Spell> cantrip = quickenedCantrip(api, damageTarget);
+        boolean levelledAsAnAction = spell.spell().level() > 0 && spell.spell().action() == Spell.CastingTime.ACTION;
+        if (levelledAsAnAction && cantrip.isPresent()) {
+            if (api.castSpell(spell.spell(), spell.target(), spell.slotLevel(), true).isPresent()) {
+                api.castSpell(cantrip.get(), damageTarget, 0, false);
+            }
+            return;
+        }
+        api.castSpell(spell.spell(), spell.target(), spell.slotLevel(), false);
     }
 
     private static void attackWithWeapon(TurnApi api, MovementTactics moves, AttackProfile weapon, Targets targets) {

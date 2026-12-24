@@ -52,7 +52,7 @@ final class SpellResolver {
 
     /** Total damage dealt, or empty if the cast is illegal (nothing is spent in that case). */
     OptionalInt cast(Combatant self, Spell spell, Combatant target, Integer slotLevelArg, TurnResources resources, boolean quickened) {
-        if (!canSpendAction(self, spell, resources, quickened)) {
+        if (!canSpendAction(self, spell, resources, quickened) || !allowedThisTurn(spell, resources, quickened)) {
             return OptionalInt.empty();
         }
         OptionalInt slot = slotLevelFor(self, spell, slotLevelArg);
@@ -90,6 +90,29 @@ final class SpellResolver {
         return spell.action() == Spell.CastingTime.BONUS ? resources.bonus : resources.action;
     }
 
+    /**
+     * What a turn allows of spells beyond the action economy. Neither rule is in the seed, which has the spells and
+     * the class features but not the general rules of spellcasting; both are the 2024 rules as remembered.
+     *
+     * <p><b>One slot a turn</b> (not in the seed): "On a turn, you can expend only one spell slot to cast a spell."
+     * Every spell of level 1 or higher cast here expends a slot, so a second one in a turn is refused; a cantrip
+     * never is.
+     *
+     * <p><b>Quickened Spell</b> (not in the seed, whose Metamagic feature points to options it does not hold): "When
+     * you cast a spell that has a casting time of an action, you can spend 2 Sorcery Points to change the casting
+     * time to a Bonus Action for this casting. You can't modify a spell in this way if you've already cast a level 1+
+     * spell on the current turn, nor can you cast a level 1+ spell on this turn after modifying a spell in this way."
+     * So a levelled spell Quickened and then a cantrip with the action is a legal turn; a levelled spell and then a
+     * Quickened cantrip is not, nor a Quickened cantrip and then a levelled spell.
+     */
+    private static boolean allowedThisTurn(Spell spell, TurnResources resources, boolean quickened) {
+        boolean levelled = spell.level() > 0;
+        if (levelled && (resources.slotSpent || resources.quickened)) {
+            return false;
+        }
+        return !quickened || spell.action() == Spell.CastingTime.ACTION && !resources.levelledSpellCast;
+    }
+
     /** The slot level to cast at (0 for a cantrip), or empty if the caster cannot cast at the requested level. */
     private static OptionalInt slotLevelFor(Combatant self, Spell spell, Integer requested) {
         if (spell.level() == 0) {
@@ -113,10 +136,11 @@ final class SpellResolver {
         };
     }
 
-    /** Pay for the cast: the action, bonus action or Sorcery Points, the slot, and concentration. */
+    /** Pay for the cast: the action, bonus action or Sorcery Points, the slot, and concentration; and note it on the turn. */
     private static void spend(Combatant self, Spell spell, int slotLevel, TurnResources resources, boolean quickened) {
         if (quickened) {
             resources.bonus = false;
+            resources.quickened = true;
             self.spendResource(ResourceIds.SORCERY, ResourceIds.QUICKENED_SPELL_COST);
         } else if (spell.action() == Spell.CastingTime.BONUS) {
             resources.bonus = false;
@@ -125,6 +149,8 @@ final class SpellResolver {
         }
         if (spell.level() > 0) {
             self.spendSlot(slotLevel);
+            resources.slotSpent = true;
+            resources.levelledSpellCast = true;
         }
         if (spell.concentration()) {
             self.setConcentratingOn(spell.id());

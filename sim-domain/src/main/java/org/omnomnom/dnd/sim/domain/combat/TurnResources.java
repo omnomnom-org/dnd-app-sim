@@ -10,6 +10,12 @@ public final class TurnResources {
     int attacksRemaining;
     /** Extra single-attack actions from a buff (Haste) or feature, each good for one weapon attack. */
     int extraAttackActions;
+    /** A spell slot was expended this turn. */
+    boolean slotSpent;
+    /** A spell of level 1 or higher was cast this turn, with or without a slot. */
+    boolean levelledSpellCast;
+    /** A spell was Quickened this turn. */
+    boolean quickened;
 
     TurnResources(int movementFt, int extraAttackActions) {
         this.movementFt = movementFt;
@@ -34,5 +40,20 @@ public final class TurnResources {
 
     public int extraAttackActions() {
         return extraAttackActions;
+    }
+
+    /** Whether a spell slot was expended this turn: no second one can be. */
+    public boolean slotSpent() {
+        return slotSpent;
+    }
+
+    /** Whether a spell of level 1 or higher was cast this turn, with or without a slot. */
+    public boolean levelledSpellCast() {
+        return levelledSpellCast;
+    }
+
+    /** Whether a spell was Quickened this turn. */
+    public boolean quickened() {
+        return quickened;
     }
 }

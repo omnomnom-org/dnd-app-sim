@@ -1,0 +1,202 @@
+package org.omnomnom.dnd.sim.domain.ai;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.ArrayList;
+import java.util.HexFormat;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.omnomnom.dnd.sim.domain.combat.AttackKind;
+import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
+import org.omnomnom.dnd.sim.domain.combat.Combatant;
+import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
+import org.omnomnom.dnd.sim.domain.combat.CombatantTestAccess;
+import org.omnomnom.dnd.sim.domain.combat.Encounter;
+import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
+import org.omnomnom.dnd.sim.domain.combat.ResourceSpec;
+import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
+import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
+import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
+import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
+import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
+import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
+import org.omnomnom.dnd.sim.domain.core.Ability;
+import org.omnomnom.dnd.sim.domain.core.AbilityScores;
+import org.omnomnom.dnd.sim.domain.core.DamageType;
+import org.omnomnom.dnd.sim.domain.core.Side;
+import org.omnomnom.dnd.sim.domain.dice.Dice;
+import org.omnomnom.dnd.sim.domain.grid.Cell;
+import org.omnomnom.dnd.sim.domain.grid.Grid;
+import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
+
+/**
+ * One spell at a time, as the shared policy plays it: what a caster does with the one spell slot of its turn, and how
+ * a sorcerer casts two spells in a turn within the rule of Quickened Spell.
+ */
+class SpellTurnPolicyTest {
+
+    private static final long SEED = 11;
+    private static final Grid FIELD = Grid.open(30, 12);
+    private static final String CASTER = "caster";
+    private static final String ALLY = "ally";
+    private static final String FOE = "foe";
+    private static final String WORD = "Healing Word";
+    private static final String BOLT = "Guiding Bolt";
+    private static final String FLAME = "Sacred Flame";
+    private static final String FIREBALL = "Fireball";
+    private static final String FIRE_BOLT = "Fire Bolt";
+    private static final int POINTS = 6;
+
+    private static final TurnPolicy POLICY = TacticalPolicy.create(new TacticsWeights(2, 1, 0.1, 5, 0.5, 0.25));
+
+    private static Cell at(int x, int y) {
+        return new Cell(x, y);
+    }
+
+    private static AttackProfile sword(int damage) {
+        return AttackProfile.builder("Sword", AttackKind.MELEE, 5, Dice.of(1, 8, damage), DamageType.SLASHING).reachFt(5).build();
+    }
+
+    private static CombatantSpec.Builder spec(String id, Side side, Cell at, int hp) {
+        return CombatantSpec.builder(id, id, side, 5, AbilityScores.of(10, 10, 10, 10, 16, 16), 13, hp).position(at);
+    }
+
+    private static Combatant creature(String id, Side side, Cell at, int hp, AttackProfile... attacks) {
+        return new Combatant(spec(id, side, at, hp).attacks(List.of(attacks)).build());
+    }
+
+    /** A level 5 caster of 60 Hit Points with slots of levels 1 and 3, one cantrip and these spells. */
+    private static CombatantSpec.Builder casterSpec(Cell at, Ability ability, Spell cantrip, Spell... spells) {
+        SpellcastingSpec casting = new SpellcastingSpec(ability,
+                List.of(new SpellcastingSpec.Slot(1, 4), new SpellcastingSpec.Slot(3, 2)), List.of(cantrip), List.of(spells), false);
+        return spec(CASTER, Side.PARTY, at, 60).spellcasting(casting);
+    }
+
+    private static Combatant cleric(Cell at, Spell... spells) {
+        return new Combatant(casterSpec(at, Ability.WIS, SpellCatalog.SACRED_FLAME, spells).build());
+    }
+
+    /** A caster of Charisma with Fire Bolt and six Sorcery Points. */
+    private static Combatant sorcerer(Cell at, Spell... spells) {
+        return new Combatant(casterSpec(at, Ability.CHA, SpellCatalog.FIRE_BOLT, spells)
+                .resources(List.of(ResourceSpec.longRest(ResourceIds.SORCERY, POINTS)))
+                .build());
+    }
+
+    /** One round in which {@code actor} is played by the policy and everybody else stands still. */
+    private static EventLog turn(Combatant actor, Combatant... others) {
+        List<Combatant> all = new ArrayList<>(List.of(actor));
+        all.addAll(List.of(others));
+        EventLog log = new EventLog();
+        Encounter e = Encounter.builder(FIELD, all, new LabeledRandom(SEED))
+                .policyFor(c -> c == actor ? POLICY : TurnPolicy.IDLE).sink(log).build();
+        e.rollInitiative();
+        e.runRound();
+        return log;
+    }
+
+    private static List<String> castBy(EventLog log) {
+        return log.of(CombatEvent.SpellCast.class).stream().filter(s -> s.caster().equals(CASTER)).map(CombatEvent.SpellCast::spell).toList();
+    }
+
+    // ---- one slot a turn ---------------------------------------------------------------------------
+
+    @ParameterizedTest
+    @CsvSource({"0, true", "100, false"})
+    void aHealerThatSpentTheTurnsSlotOnAWordCastsItsCantripAndNotALevelledSpell(int alliesHp, boolean wordFirst) {
+        // With the ally standing, the action goes to Guiding Bolt. With the ally at 0 the word takes the turn's slot,
+        // and the action is the cantrip: before, it was Guiding Bolt all the same, a second slot in one turn.
+        Combatant cleric = cleric(at(1, 5), SpellCatalog.HEALING_WORD, SpellCatalog.GUIDING_BOLT);
+        Combatant ally = creature(ALLY, Side.PARTY, at(5, 5), 100);
+        CombatantTestAccess.setHp(ally, alliesHp);
+        ally.stabilize();
+
+        EventLog log = turn(cleric, ally, creature(FOE, Side.ENEMY, at(11, 5), 100));
+
+        assertThat(castBy(log)).isEqualTo(wordFirst ? List.of(WORD, FLAME) : List.of(BOLT));
+        // One slot is gone either way: the word's, or the bolt's (which the policy casts from a level 3 slot).
+        assertThat(cleric.slotCount(1) + cleric.slotCount(3)).isEqualTo(5);
+    }
+
+    // ---- Quickened Spell ---------------------------------------------------------------------------
+
+    @Test
+    void aSorcererQuickensItsLevelledSpellAndCastsItsCantripWithTheAction() {
+        // Two spells in the turn, the levelled one first: the engine allows that pair only with the levelled spell
+        // Quickened (SpellsOfATurnTest). One slot, two Sorcery Points, and nothing left of the turn.
+        Combatant sorcerer = sorcerer(at(1, 5), SpellCatalog.FIREBALL);
+        Combatant first = creature(FOE, Side.ENEMY, at(13, 5), 200);
+        Combatant second = creature("other", Side.ENEMY, at(14, 5), 200);
+
+        EventLog log = turn(sorcerer, first, second);
+
+        assertThat(castBy(log)).containsExactly(FIREBALL, FIRE_BOLT);
+        assertThat(sorcerer.slotCount(3)).isEqualTo(1);
+        assertThat(sorcerer.resourceCount(ResourceIds.SORCERY)).isEqualTo(POINTS - ResourceIds.QUICKENED_SPELL_COST);
+    }
+
+    @Test
+    void aSorcererWithoutThePointsCastsItsLevelledSpellWithTheActionAndNothingElse() {
+        Combatant sorcerer = sorcerer(at(1, 5), SpellCatalog.FIREBALL);
+        sorcerer.spendResource(ResourceIds.SORCERY, POINTS - 1);
+        Combatant first = creature(FOE, Side.ENEMY, at(13, 5), 200);
+        Combatant second = creature("other", Side.ENEMY, at(14, 5), 200);
+
+        EventLog log = turn(sorcerer, first, second);
+
+        assertThat(castBy(log)).containsExactly(FIREBALL);
+        assertThat(sorcerer.resourceCount(ResourceIds.SORCERY)).isEqualTo(1);
+    }
+
+    @Test
+    void aSorcererWhoseActionIsACantripStillQuickensASecondOne() {
+        // No levelled spell is cast, so a Quickened cantrip after the action's cantrip is within the rule, as before.
+        Combatant sorcerer = sorcerer(at(1, 5));
+
+        EventLog log = turn(sorcerer, creature(FOE, Side.ENEMY, at(13, 5), 200));
+
+        assertThat(castBy(log)).containsExactly(FIRE_BOLT, FIRE_BOLT);
+        assertThat(sorcerer.resourceCount(ResourceIds.SORCERY)).isEqualTo(POINTS - ResourceIds.QUICKENED_SPELL_COST);
+    }
+
+    /**
+     * The sorcerer's fights are the fights they were before the rule: the same two spells of a turn are cast in the
+     * same order from the same streams, only the one that is Quickened changed. The digests are those of this same
+     * fight on the engine before the rule (a sorcerer with Fireball, Scorching Ray and Fire Bolt against four
+     * swordsmen, everybody played by the policy, to the end), so that this is held and not assumed.
+     */
+    @ParameterizedTest
+    @CsvSource({
+        "2, a0147ccc783a51af",
+        "4, 426f032989667206",
+        "6, 222bb70b755cd0f2"
+    })
+    void aSorcerersFightIsTheFightItWasBeforeTheRuleOfQuickenedSpell(long seed, String digestBefore) {
+        assertThat(digest(sorcerersFight(seed))).isEqualTo(digestBefore);
+    }
+
+    static List<CombatEvent> sorcerersFight(long seed) {
+        Combatant sorcerer = sorcerer(at(2, 5), SpellCatalog.FIREBALL, SpellCatalog.SCORCHING_RAY);
+        List<Combatant> all = new ArrayList<>(List.of(sorcerer));
+        for (int i = 0; i < 4; i++) {
+            all.add(creature("swordsman-" + i, Side.ENEMY, at(16 + i % 2, 3 + i), 45, sword(3)));
+        }
+        EventLog log = new EventLog();
+        Encounter.builder(FIELD, all, new LabeledRandom(seed)).policyFor(c -> TacticalPolicy.DEFAULT).sink(log).build().run(20);
+        return log.events();
+    }
+
+    static String digest(List<CombatEvent> events) {
+        try {
+            byte[] hash = MessageDigest.getInstance("SHA-256").digest(events.toString().getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(hash).substring(0, 16);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+}
