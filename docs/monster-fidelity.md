@@ -481,8 +481,8 @@ test harness.
   every field except the parameters of its traits (of Regeneration only the id is hashed; its amount and what stops
   it are held by `RegenerationTest` and the fights), and 220 fights between content-built heroes and compiled
   monsters to a recorded hash each.
-- `OpenApiConformanceTest` drives fights through the service that between them log all 20 event kinds, `ability`
-  with each of its three costs and `recharge` among them, and checks every event against the contract.
+- `OpenApiConformanceTest` drives fights through the service that between them log all 21 event kinds, `ability`
+  with each of its three costs, `recharge` and `dash` among them, and checks every event against the contract.
 
 The seed-wide audit plays opponents that stand still, next to the monster or 10 ft from it. It does not see anything
 that needs a target at a distance, a target with few Hit Points left or opponents that move: closing in, the cap at

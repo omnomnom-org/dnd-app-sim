@@ -550,6 +550,7 @@ class MovementPolicyTest {
         assertThat(movesOf(log, MOVER)).isEmpty();
         assertThat(log.of(CombatEvent.Opportunity.class)).isEmpty();
         assertThat(attackedBy(log, MOVER)).isEmpty();
+        assertThat(log.of(CombatEvent.Dash.class)).as("nor does it Dash, for all that the prey is 50 ft off").isEmpty();
     }
 
     @Test

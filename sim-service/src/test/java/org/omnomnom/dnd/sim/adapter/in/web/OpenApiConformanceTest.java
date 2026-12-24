@@ -98,19 +98,22 @@ class OpenApiConformanceTest {
 
     @Test
     void everyEventKindIsExercisedAndConforms() throws Exception {
-        // Casters, a healer, a ranger and bosses between them produce all 20 kinds in fights through the service;
+        // Casters, a healer, a ranger and bosses between them produce all 21 kinds in fights through the service;
         // collect across a few fights. The two kinds that come from a save action take a monster that has one: the
         // young red dragon with its two winter wolves breathes fire on its own turn (ability, paid with its action) and
         // then rolls to get the breath back (recharge); the nalfeshnee uses its Horror Nimbus as a bonus action; the
         // lich spends its legendary actions on Disrupt Life.
         // (The young dragon has no legendary actions in its stat block; the adult one does, and attacks with them.)
         // The fight of a wizard and a monk against trolls is there for the control: Hypnotic Pattern and Stunning Strike
-        // each cost a troll its turn. The last fight is there for the opportunity attack: three heroes among six goblins,
-        // with the first seed for which one of the goblins' strikes at a hero walking away lands (seed 2).
+        // each cost a troll its turn. The last fight is there for the opportunity attack: three heroes among eight
+        // goblins, one of them a barbarian with the Hit Points to walk out of a goblin's reach, with the first seed for
+        // which one of the goblins' strikes at a hero walking away lands (seed 2). A Dash is in several of the fights:
+        // whoever starts too far off to attack on the first turn takes one.
         Set<String> seen = new TreeSet<>();
         Set<String> costs = new TreeSet<>();
         Set<Boolean> recharged = new TreeSet<>();
         int opportunityAttacksThatHit = 0;
+        int dashes = 0;
         int longestPath = 0;
         String[] bodies = {
             """
@@ -134,8 +137,8 @@ class OpenApiConformanceTest {
             {"level":11,"party":[{"type":"build","genome":{"classSlug":"wizard"}},{"type":"build","genome":{"classSlug":"monk"}}],
              "enemies":[{"monsterSlug":"troll","count":2}],"runs":1,"seed":3,"includeLog":true}""",
             """
-            {"level":5,"party":[{"type":"build","genome":{"classSlug":"fighter"}},{"type":"filler","role":"tank"},{"type":"filler","role":"sustained-dps"}],
-             "enemies":[{"monsterSlug":"goblin-warrior","count":6}],"runs":1,"seed":2,"includeLog":true}"""
+            {"level":5,"party":[{"type":"build","genome":{"classSlug":"barbarian"}},{"type":"filler","role":"tank"},{"type":"filler","role":"sustained-dps"}],
+             "enemies":[{"monsterSlug":"goblin-warrior","count":8}],"runs":1,"seed":2,"includeLog":true}"""
         };
         for (String b : bodies) {
             JsonNode r = send("/api/v1/simulate/encounter", b, 200);
@@ -154,12 +157,14 @@ class OpenApiConformanceTest {
                     longestPath = Math.max(longestPath, path.size());
                 } else if (kind.equals("opportunity") && e.get("hit").asBoolean()) {
                     opportunityAttacksThatHit++;
+                } else if (kind.equals("dash")) {
+                    dashes++;
                 }
             }
         }
         assertThat(seen).containsExactly(
-                "ability", "attack", "buffApplied", "buffBoost", "concentrationBroken", "controlDenied", "death", "deathSave", "down", "end",
-                "heal", "initiative", "legendary", "marked", "move", "opportunity", "recharge", "round", "spell", "turn");
+                "ability", "attack", "buffApplied", "buffBoost", "concentrationBroken", "controlDenied", "dash", "death", "deathSave", "down",
+                "end", "heal", "initiative", "legendary", "marked", "move", "opportunity", "recharge", "round", "spell", "turn");
         // A save action paid for in each of the three ways, and a Recharge roll that came up short and one that did not.
         assertThat(costs).containsExactly("action", "bonus-action", "legendary");
         assertThat(recharged).containsExactly(false, true);
@@ -167,6 +172,7 @@ class OpenApiConformanceTest {
         // opportunity attack is made while the mover is still in reach, so some of them hit.
         assertThat(longestPath).isGreaterThan(2);
         assertThat(opportunityAttacksThatHit).isPositive();
+        assertThat(dashes).isGreaterThan(1);
     }
 
     /** The schema of a move is not so loose that a move without the cells it walked passes, or with one cell only. */

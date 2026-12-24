@@ -3,8 +3,10 @@ package org.omnomnom.dnd.sim.domain.ai;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.IntPredicate;
 import java.util.function.Predicate;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
+import org.omnomnom.dnd.sim.domain.combat.Conditions;
 import org.omnomnom.dnd.sim.domain.combat.Threat;
 import org.omnomnom.dnd.sim.domain.combat.TurnApi;
 import org.omnomnom.dnd.sim.domain.core.Picks;
@@ -18,8 +20,8 @@ import org.omnomnom.dnd.sim.domain.grid.Zone;
 
 /**
  * How the shared policy moves a creature on its turn: which walk it takes towards a target, which opportunity attacks
- * it will take on the way, and whom it attacks when it will not walk to the creature it would rather attack. One of
- * these is made for a turn and handed to every step of it.
+ * it will take on the way, whom it attacks when it will not walk to the creature it would rather attack, and when it
+ * takes the Dash action. One of these is made for a turn and handed to every step of it.
  *
  * <p><b>The walk.</b> Among the walks that fit its movement, the planner gives the one that leaves the fewest reaches
  * and then the shortest, so a creature spends extra movement to go round a reach when it has it. A creature whose
@@ -43,12 +45,19 @@ import org.omnomnom.dnd.sim.domain.grid.Zone;
  * when that one is in hand; else the best of those that are, which includes whoever it is next to, so a creature in
  * melee stays in it rather than be struck leaving; else it closes in on the first as far as it will go.
  *
+ * <p><b>The Dash</b> ({@link #closeInOrDash}). A creature whose target is farther off than its movement, even in a
+ * straight line, cannot use its action on it this turn unless something it has works from short of that range. If
+ * nothing does, the same rule of closing in is asked with the movement a Dash would add, and when the walk it gives
+ * goes farther than the creature could without one, the creature takes the Dash action and walks it. The whole walk
+ * of the turn is then one walk, planned and weighed as one.
+ *
  * <p><b>What it asks of the planner.</b> Laying out the ground costs something and every question is a search, so:
- * a creature in range asks nothing; the ground is laid out once from where the creature stands and serves every
- * question until the creature has walked; a target that the straight distance already puts out of reach is not asked
- * about; and the answer for the creature attacked is kept for the walk to it. After a walk the creature stands
- * elsewhere with less movement and those it passed may have reacted, so what was laid out is dropped. A turn that
- * asks again after walking (a monster that closed in for its breath and did not use it) lays it out again from there.
+ * a creature in range asks nothing; the ground is laid out once from where the creature stands, for the largest
+ * budget the turn can still use, and serves every question until the creature has walked; a target that the straight
+ * distance already puts out of reach is not asked about; and the answer for the creature attacked is kept for the
+ * walk to it. After a walk the creature stands elsewhere with less movement and those it passed may have reacted, so
+ * what was laid out is dropped. A turn that asks again after walking (a monster that closed in for its breath and did
+ * not use it) lays it out again from there.
  *
  * <p>What it does not do: retreat, keep its distance, step back after attacking, spread out, block a doorway on
  * purpose, guard an ally or flank. It does not weigh what a better target is worth against the attack that leaving
@@ -64,9 +73,10 @@ final class MovementTactics {
      *
      * @param threats who would strike at it for leaving their reach, as the turn gave them
      * @param plain where the movement it has left takes it
+     * @param dashing where that movement and a Dash take it; the same as {@code plain} when it cannot Dash
      * @param arrivals the walks into range found so far
      */
-    private record Ground(List<Threat> threats, Reachable plain, List<Arrival> arrivals) {
+    private record Ground(List<Threat> threats, Reachable plain, Reachable dashing, List<Arrival> arrivals) {
 
         Optional<Approach> arrival(Combatant target, int rangeFt) {
             return arrivals.stream().filter(a -> a.target() == target && a.rangeFt() == rangeFt).map(Arrival::approach).findFirst();
@@ -183,17 +193,77 @@ final class MovementTactics {
         if (inRange(target, rangeFt) || api.resources().movementFt() < api.grid().cellFt()) {
             return;
         }
-        plan(target, rangeFt).flatMap(Approach::route).ifPresent(this::walk);
+        plan(target, rangeFt, false).flatMap(Approach::route).ifPresent(this::walk);
     }
 
     /**
-     * The walk towards {@code target} that the creature makes with the movement it has left; empty when it stays
-     * where it is because it will not take what the only walk provokes.
+     * {@link #closeIn}, or the Dash action and a longer walk, for what the creature means to use its action on.
+     * Returns whether it Dashed: its action is then spent, and it attacks nobody this turn.
+     *
+     * <p>It Dashes only when all of this holds: its action is unspent and its Speed is not 0; the target is farther
+     * off than its movement brings it even in a straight line, so that no walk of this turn arrives; nothing it has
+     * works from where its move would end ({@code actsFromFt}); and closing in with the movement of a Dash added
+     * gives a walk that needs more movement than it has without. That walk is planned from where the creature
+     * stands, as one walk, and is held to the same rule as any other: it keeps out of reaches where it can, a safe
+     * advance comes before one that provokes, and it is not made when the creature will not take what it provokes.
+     * A creature that does not Dash closes in as on any other turn.
+     *
+     * @param actsFromFt whether the creature can use its action on the target from this many feet; true of every
+     *     distance shorter than one it is true of
      */
-    private Optional<Approach> plan(Combatant target, int rangeFt) {
+    boolean closeInOrDash(Combatant target, int rangeFt, IntPredicate actsFromFt) {
+        if (inRange(target, rangeFt)) {
+            return false;
+        }
+        int movementFt = api.resources().movementFt();
+        if (!mayDash() || !beyond(target, rangeFt, movementFt)) {
+            closeIn(target, rangeFt);
+            return false;
+        }
+        if (actsAfterItsMove(target, rangeFt, actsFromFt)) {
+            return false;
+        }
+        Optional<Approach> farther = plan(target, rangeFt, true).filter(walk -> walk.feet() > movementFt);
+        Optional<Route> route = farther.flatMap(Approach::route);
+        if (route.isPresent() && api.dash()) {
+            walk(route.get());
+            return true;
+        }
+        closeIn(target, rangeFt);
+        return false;
+    }
+
+    /**
+     * Whether the creature, which cannot arrive this turn, can still use its action from where closing in would
+     * leave it (a monster that throws or shoots when it cannot reach); if so it has closed in. The walk is only
+     * planned when the nearest its movement could bring it in a straight line is near enough for that.
+     */
+    private boolean actsAfterItsMove(Combatant target, int rangeFt, IntPredicate actsFromFt) {
+        Cell position = api.self().position();
+        int cellFt = api.grid().cellFt();
+        int steps = api.resources().movementFt() / cellFt;
+        int nearestFt = (GridMath.stepDistance(position, target.position()) - steps) * GridMath.DEFAULT_CELL_FT;
+        if (!actsFromFt.test(nearestFt)) {
+            return false;
+        }
+        Optional<Route> route = steps > 0 ? plan(target, rangeFt, false).flatMap(Approach::route) : Optional.empty();
+        Cell end = route.map(Route::end).orElse(position);
+        if (!actsFromFt.test(GridMath.distanceFt(end, target.position()))) {
+            return false;
+        }
+        route.ifPresent(this::walk);
+        return true;
+    }
+
+    /**
+     * The walk towards {@code target} that the creature makes, with its movement or with a Dash added to it; empty
+     * when it stays where it is because it will not take what the only walk provokes.
+     */
+    private Optional<Approach> plan(Combatant target, int rangeFt, boolean dashing) {
         Ground here = ground();
-        Reachable within = here.plain();
-        Approach direct = here.arrival(target, rangeFt).orElseGet(() -> within.toward(target.position(), rangeFt));
+        Reachable within = dashing ? here.dashing() : here.plain();
+        Optional<Approach> known = dashing ? Optional.empty() : here.arrival(target, rangeFt);
+        Approach direct = known.orElseGet(() -> within.toward(target.position(), rangeFt));
         if (direct.exits() == 0 || direct.arrives() && acceptable(direct, here.threats())) {
             return Optional.of(direct);
         }
@@ -225,12 +295,21 @@ final class MovementTactics {
         return stepsToRange > movementFt / cellFt;
     }
 
+    /** Whether the engine would let the creature take the Dash action now. */
+    private boolean mayDash() {
+        Combatant self = api.self();
+        return api.resources().action() && Conditions.canAct(self) && Conditions.effectiveSpeedFt(self) > 0;
+    }
+
     private Ground ground() {
         if (ground == null) {
+            Combatant self = api.self();
+            int movementFt = api.resources().movementFt();
+            int dashFt = mayDash() ? Conditions.effectiveSpeedFt(self) : 0;
             List<Threat> threats = api.threats();
             List<Zone> zones = threats.stream().map(Threat::zone).toList();
-            Reachable plain = Reachable.from(api.passage(), api.self().position(), api.resources().movementFt(), zones);
-            ground = new Ground(threats, plain, new ArrayList<>());
+            Reachable dashing = Reachable.from(api.passage(), self.position(), movementFt + dashFt, zones);
+            ground = new Ground(threats, dashing.within(movementFt), dashing, new ArrayList<>());
         }
         return ground;
     }
