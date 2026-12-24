@@ -448,6 +448,26 @@ class HelpPolicyTest {
         assertThat(log.of(CombatEvent.Dash.class)).isEmpty();
     }
 
+    @Test
+    void aHealerThatCouldMakeNoWalkForItsAllyMayStillDash() {
+        // The fallen ally lies walled in, 10 ft off, and the paladin already stands as near as anybody can get: there
+        // is no walk to make for it. Only a walk made for an ally keeps a creature from Dashing. Its opponent is 60 ft
+        // off and has nothing to strike with, so the paladin Dashes up to it.
+        Grid.Builder walled = Grid.builder(30, 12);
+        for (Cell wall : List.of(at(2, 1), at(3, 1), at(4, 1), at(2, 2), at(4, 2), at(2, 3), at(3, 3), at(4, 3))) {
+            walled.wall(wall);
+        }
+        Combatant paladin = paladin(at(5, 2), 0, 5, SpellCatalog.CURE_WOUNDS);
+        Combatant down = ally(ALLY, at(3, 2), 0);
+        Combatant foe = creature(FOE, Side.ENEMY, at(17, 2), 100);
+
+        EventLog log = turn(walled.build(), paladin, down, foe);
+
+        assertThat(log.of(CombatEvent.Dash.class)).containsExactly(new CombatEvent.Dash(HEALER));
+        assertThat(feetBetween(paladin, foe)).isEqualTo(5);
+        assertThat(down.isDying()).isTrue();
+    }
+
     // ---- a creature as its own patient -----------------------------------------------------------
 
     @ParameterizedTest
