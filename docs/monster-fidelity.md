@@ -430,26 +430,72 @@ How the shared policy moves a creature, heroes and monsters alike (`MovementTact
   turn; with none it closes up behind the others and uses whichever of its routines works from there (its Shortbow).
   Hunter's Mark goes on the creature attacked. Spells and save actions keep the targets they had: whom a weapon
   could get at does not change whom a spell is cast at.
-- **The Dash.** A creature whose target is farther off than its movement brings it even in a straight line, and
-  that has nothing that works from where its move would end, takes the Dash action when that gets it farther: it
-  spends its action for extra movement equal to its Speed and walks the whole way as one walk, by the same rules as
-  any other. It attacks nobody that turn, not even with a Haste action; a bonus action is still taken. A monster
-  that can throw or shoot from where its move ends does that instead. A creature with an opponent it can get at
-  attacks that one and does not Dash; nor does one whose action went to a heal, whose Speed is 0, or that will not
-  take what the walk provokes. A legendary move never Dashes. A creature kept from a target within its movement by
-  walls or by other creatures closes in without a Dash, since the Dash is asked about by the straight distance.
+- **The Dash.** The plain move is asked first. A creature that no walk it accepts brings into range (the distance,
+  a wall, a crowd, difficult ground or a strike it will not take keeps it), and that has nothing that works from
+  where its move would end, may take the Dash action: it spends its action for extra movement equal to its Speed and
+  walks the whole way as one walk, by the same rules as any other. It does so only when that walk needs more
+  movement than it has without, and **only when the walk ends out of reach of every opponent that can act**: farther
+  from each, as the crow flies, than that opponent's Speed and the reach of its strongest melee attack together, so
+  that none can walk up and strike it with a plain move. An opponent that cannot act, or that has no melee attack,
+  does not keep it from Dashing. Otherwise it makes its plain move and keeps its action. After a Dash it attacks
+  nobody that turn, not even with a Haste action; a Bonus Action may still follow. A monster that can throw or shoot
+  from where its move ends does that instead. A creature with an opponent it can get at attacks that one and does
+  not Dash; nor does one whose action went to a heal or whose Speed is 0. A legendary move never Dashes.
 
-How often, in the libraries' fights (the fillers as heroes, 40 seeds a scenario at each of the four levels): of
-about 49,600 walks in 2,880 party fights, some 1,400 keep out of a reach they would otherwise have left (about half
-by a longer way, half by another way of the same length) and 1,781 leave one with the strike accepted. What a walk
-would provoke is weighed 7,753 times and found too much 4,248 times. 6,306 times a creature attacks an opponent it
-can get at in place of the one it would rather attack; 177 times it has nobody and stays where it is, and 53 times
-it takes a shorter advance that provokes nothing. There are 11,536 Dashes, at least one in every party fight but
-one, and 6,200 turns on which a creature too far off shoots, throws or reaches from where its move ends instead.
-Opportunity attacks fall from 6,724 (3,351 hit) to 1,956 (1,115 hit). In 10,560 solo fights there are 11,092 Dashes
-and 97 opportunity attacks where there were 225. Raising or lowering the quarter moves how many strikes are taken
-and hardly who wins: at a tenth, a quarter and a half, parties win 0.638, 0.644 and 0.639 of those fights with 760,
-1,956 and 2,977 opportunity attacks made.
+**Why a creature does not Dash up to its opponents.** The first rule was the plain one: a creature whose action
+would otherwise go unused Dashes towards its target. Measured, that hurt the side that did it. The creature that
+wins initiative walks 60 ft ahead of its side, ends beside or near the enemy with no attack made, and is attacked
+by all of them before anybody else arrives. The table gives the share of fights the heroes win on the libraries
+(the twelve reference builds alone, 48 runs a scenario; the reference party and each build in its slot in each
+party template, 32 runs a scenario; 55,296 fights a column, 2,496 a party cell, so one standard error of a party
+cell is about 0.010). "Heroes do not" and "monsters do not" are the same rule with the Dash switched off for one
+side.
+
+| Level, party | No Dash | Dash whenever the action would go unused | heroes do not | monsters do not | Dash out of reach only (the rule) | heroes do not | monsters do not | Under fire, or out of reach | heroes do not | monsters do not |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 3, six | 0.567 | 0.587 | 0.609 | 0.524 | 0.567 | 0.567 | 0.567 | 0.609 | 0.609 | 0.567 |
+| 3, four | 0.552 | 0.617 | 0.647 | 0.508 | 0.552 | 0.552 | 0.552 | 0.642 | 0.647 | 0.547 |
+| 3, three | 0.584 | 0.613 | 0.619 | 0.563 | 0.584 | 0.584 | 0.584 | 0.626 | 0.619 | 0.591 |
+| 5, six | 0.937 | 0.931 | 0.934 | 0.930 | 0.937 | 0.937 | 0.937 | 0.937 | 0.934 | 0.940 |
+| 5, four | 0.737 | 0.715 | 0.746 | 0.679 | 0.737 | 0.737 | 0.737 | 0.741 | 0.746 | 0.737 |
+| 5, three | 0.631 | 0.625 | 0.664 | 0.564 | 0.631 | 0.631 | 0.631 | 0.659 | 0.664 | 0.625 |
+| 11, six | 0.783 | 0.813 | 0.801 | 0.774 | 0.783 | 0.783 | 0.783 | 0.819 | 0.801 | 0.798 |
+| 11, four | 0.690 | 0.663 | 0.736 | 0.615 | 0.690 | 0.690 | 0.690 | 0.744 | 0.736 | 0.694 |
+| 11, three | 0.582 | 0.530 | 0.596 | 0.496 | 0.583 | 0.582 | 0.583 | 0.599 | 0.596 | 0.585 |
+| 17, six | 0.505 | 0.552 | 0.528 | 0.533 | 0.505 | 0.505 | 0.505 | 0.570 | 0.528 | 0.544 |
+| 17, four | 0.464 | 0.466 | 0.483 | 0.450 | 0.465 | 0.464 | 0.465 | 0.502 | 0.483 | 0.480 |
+| 17, three | 0.357 | 0.332 | 0.359 | 0.306 | 0.357 | 0.357 | 0.357 | 0.362 | 0.359 | 0.359 |
+| Mean of the twelve | 0.616 | 0.620 | 0.644 | 0.579 | 0.616 | 0.616 | 0.616 | 0.651 | 0.644 | 0.622 |
+| A lone hero, mean of the four levels | 0.511 | 0.517 | 0.517 | 0.511 | 0.511 | 0.511 | 0.511 | 0.516 | 0.516 | 0.511 |
+
+- **Dash whenever the action would go unused** (146,158 Dashes): with the heroes' Dash off the party wins more in 10
+  of the 12 cells (by up to 7.3 points: a party of four at level 11), and with the monsters' Dash off it wins less
+  in all 12 (by up to 10.9). Each side is better off without its own Dash. Because monsters Dashed more than twice
+  as often as heroes, the two effects left large parties and level 3 ahead and cost a party of three 5.2 points at
+  level 11 and 2.5 at level 17.
+- **Dash out of reach only** (7,421 Dashes): switching it off for either side moves no cell by more than 0.002. It
+  neither helps nor hurts, and that is the rule the policy has. What it leaves is the Dash across a long field to
+  where nobody can yet strike, towards opponents that are slow, held, down or unable to act, and round a wall.
+- **Also when under fire from afar** (a ranged attack, a save action or a spell of some opponent covers the
+  distance; 138,562 Dashes): the heroes' Dash then helps them (the party wins less in 8 of the 12 cells without
+  it, by up to 4.2 points), but the monsters' still hurts the monsters (the party wins less in 11 of the 12 cells
+  when the monsters do not Dash, by up to 9.5 points). The monsters Dash as often under it as under the first rule
+  (113,392 times against 102,909), nearly always because they are under fire: some hero's spell or bow reaches
+  them from the first round. A rule had to stop hurting the side that follows it to be taken, so this one was not.
+
+How often the rest happens, in the libraries' fights (the fillers as heroes, 40 seeds a scenario at each of the
+four levels; before the policy weighed its walks, then now): of about 60,800 walks in 2,880 party fights, some
+1,900 keep out of a reach they would otherwise have left (about half by a longer way, half by another way of the
+same length) and 2,528 leave one with the strike accepted. What a walk would provoke is weighed 9,785 times and
+found too much 4,771 times. 5,456 times a creature attacks an opponent it can get at in place of the one it would
+rather attack; 165 times it has nobody and stays where it is, and 70 times it takes a shorter advance that
+provokes nothing. There are 309 Dashes, in 193 of the fights, and 10,324 turns on which a creature that cannot get
+into range shoots, throws or reaches from where its move ends. Opportunity attacks fall from 6,724 (3,351 hit) to
+2,763 (1,670 hit). In 10,560 solo fights there are 3,884 Dashes and 114 opportunity attacks where there were 225.
+(On the sample of the table above, all but 16 of the 4,659 Dashes of the solo fights are a monster's: a lone hero
+without a melee attack cannot walk up and strike, so the rule lets a monster Dash up to it.) Raising or lowering
+the quarter of its Hit Points that a creature will risk moves how many strikes are taken and hardly who wins:
+measured on the same sample under the first Dash rule, between a tenth and a half no cell moved by more than 0.010.
 
 What the policy does not do:
 
@@ -457,16 +503,23 @@ What the policy does not do:
   breath, take cover, block a doorway on purpose, guard an ally or flank.
 - It does not weigh what a better target is worth against the attack that leaving costs: it only asks whether it
   can afford the attack.
+- A walk is weighed against the creatures that can react when it is planned, and not for the concentration it may
+  cost: a strike that breaks the walker's concentration frees the creatures it held, and they may strike as well.
 - The planner counts the reaches a walk leaves, and the policy the creatures that would strike: a walk that leaves
   one reach twice is passed over for one that leaves it once, though either provokes one strike.
 - A creature whose weapon is worth more than its spells does not fall back on a spell when it cannot reach anybody:
-  it Dashes.
+  it closes in, or Dashes when the rule above lets it.
 - A spell that starts from the caster (Burning Hands) is valued by who stands round the caster and then walked
-  towards the creature the caster would rather hit, with a Dash if that creature is far off.
+  towards the creature the caster would rather hit, out of the reach of an opponent beside it if it can afford
+  that.
+- Only walking Speed is played. Creatures that swim or fly are understated: one whose walking Speed is 5 or 10 ft
+  has nobody it can get at in a turn, and may Dash to and fro as the creature it would rather attack changes.
+- A creature judges a Dash by where its opponents stand now. It does not hold back for its own side to catch up,
+  and it does not Dash to get away.
 - A legendary move goes for the nearest opponent even when it cannot be got to, and takes every opportunity attack.
 - A creature always uses its reaction on the first opportunity attack offered. Nothing else uses reactions yet.
 - Monsters at 0 Hit Points lie on their cells.
-- Nobody takes the Dash action for any other reason, and nobody Disengages.
+- Nobody Disengages.
 
 Two figures in this document were measured while creatures could still share a cell, and say what the defect did:
 
@@ -654,8 +707,8 @@ golden files it moves (see [Golden tests](#golden-tests)).
 
 - **Movement and reactions.** Done: a move is a walk cell by cell, two creatures never share a cell, every creature
   has one reaction a round, an opportunity attack is made where the mover leaves a reach, the policy weighs the
-  opportunity attacks of a walk and attacks an opponent it can get at, and a creature too far off to use its action
-  takes the Dash action (see
+  opportunity attacks of a walk and attacks an opponent it can get at, and a creature that cannot use its action
+  takes the Dash action where the walk ends out of reach of every opponent (see
   [One creature to a cell, and how creatures move](#one-creature-to-a-cell-and-how-creatures-move)). Still to come:
   the figures of this document measured again.
 

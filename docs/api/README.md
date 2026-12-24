@@ -104,7 +104,9 @@ until the D1 report store lands.
   damage, such as a breath weapon), `recharge` (it rolled to get such an action back) and `dash` (it spent its
   action on the Dash action, for extra movement equal to its Speed that turn) are this service's own. A `dash`
   comes before the `move` it pays for, which may then cost up to twice the creature's Speed, and no `attack` by
-  that creature follows on that turn. A `move` carries the `path` it walked, from `from` to `to`: a walk that an
+  that creature follows on that turn; a Bonus Action may (a `spell`, an `ability`). The shared policy takes the
+  Dash seldom: only when the walk ends where no opponent can walk up and strike (see
+  [monster-fidelity.md](../monster-fidelity.md#one-creature-to-a-cell-and-how-creatures-move)). A `move` carries the `path` it walked, from `from` to `to`: a walk that an
   opportunity attack interrupts is logged as one `move` for each stretch, with the `opportunity` between them, a
   creature put back off an occupied cell as one more `move` of cost 0, and a teleport as a `move` whose path is its
   two cells. The TypeScript log has no `path`. In Java the events are domain records in a sealed interface; the
