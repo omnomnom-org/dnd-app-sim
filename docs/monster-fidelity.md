@@ -405,11 +405,68 @@ occupied cell but cannot end its turn while sharing its cell with another creatu
 - **A reach stops at a wall; an ordinary attack does not.** For opportunity attacks a creature's reach covers a cell
   only if a walk of that length joins the two without crossing a wall. Ordinary attacks, spells and areas still go by
   distance alone, wall or no wall: sight and cover are not modelled. The two will change together.
-- **How the policy moves, for now.** A creature goes to the nearest free cell from which it can act on its target,
-  by the walk that leaves the fewest reaches, then the shortest. When it cannot get there this turn it goes to the
-  free cell from which the rest of the way is shortest, and when no cell by its target is free it closes up behind
-  the others. It does not yet weigh an opportunity attack against staying where it is: it takes whatever its walk
-  provokes. It does not take the Dash action. Both are the next changes planned.
+
+How the shared policy moves a creature, heroes and monsters alike (`MovementTactics`; rules version 2):
+
+- **Where it stands.** On the nearest free cell from which its weapon, spell or area reaches: next to the target
+  with a reach of 5 ft, two cells away with 10 ft, where it already is when in range. A creature in range does not
+  move and asks nothing of the planner.
+- **Routing round reaches.** Among the walks that fit its movement a creature takes the one that leaves the fewest
+  reaches, then the shortest. It spends extra movement to stay inside or outside a reach when it has it.
+- **Knowing whose reaction is spent.** A creature whose reaction is spent threatens nobody: others walk past it
+  freely until its next turn. Everybody is taken to know who has reacted, as everybody at a table sees it.
+- **Taking an opportunity attack.** A creature takes one when its walk needs it and the damage it expects from all
+  of them is at most a quarter of the Hit Points it has left. What it expects of a threat is that threat's average
+  damage with its strongest melee attack at the policy's assumed chance to hit (0.6), once for each creature whose
+  reach the walk leaves, however often it leaves it. The quarter is `TacticsWeights.provokeTolerance`; exactly a
+  quarter is accepted. A healthy troll walks past a fighter; a wounded goblin does not.
+- **Refusing one.** It then attacks the best-scored opponent it can get at this turn without a walk it refuses. That
+  includes whoever it is already next to, so a creature in melee stays in it rather than be struck leaving. If there
+  is nobody, it advances as far as it can without leaving a reach, and stays where it is when no such step brings
+  it nearer. A safe partial advance comes before a longer one that provokes, even one it could afford.
+- **An opponent it can get at.** A creature attacks, with its weapon or routine, the opponent it would rather attack
+  when it can bring it into reach this turn; else the best-scored opponent it can, the first of equals in the order
+  of the fight. With all eight cells round a hero taken, the ninth goblin attacks another hero it can get at this
+  turn; with none it closes up behind the others and uses whichever of its routines works from there (its Shortbow).
+  Hunter's Mark goes on the creature attacked. Spells and save actions keep the targets they had: whom a weapon
+  could get at does not change whom a spell is cast at.
+- **The Dash.** A creature whose target is farther off than its movement brings it even in a straight line, and
+  that has nothing that works from where its move would end, takes the Dash action when that gets it farther: it
+  spends its action for extra movement equal to its Speed and walks the whole way as one walk, by the same rules as
+  any other. It attacks nobody that turn, not even with a Haste action; a bonus action is still taken. A monster
+  that can throw or shoot from where its move ends does that instead. A creature with an opponent it can get at
+  attacks that one and does not Dash; nor does one whose action went to a heal, whose Speed is 0, or that will not
+  take what the walk provokes. A legendary move never Dashes. A creature kept from a target within its movement by
+  walls or by other creatures closes in without a Dash, since the Dash is asked about by the straight distance.
+
+How often, in the libraries' fights (the fillers as heroes, 40 seeds a scenario at each of the four levels): of
+about 49,600 walks in 2,880 party fights, some 1,400 keep out of a reach they would otherwise have left (about half
+by a longer way, half by another way of the same length) and 1,781 leave one with the strike accepted. What a walk
+would provoke is weighed 7,753 times and found too much 4,248 times. 6,306 times a creature attacks an opponent it
+can get at in place of the one it would rather attack; 177 times it has nobody and stays where it is, and 53 times
+it takes a shorter advance that provokes nothing. There are 11,536 Dashes, at least one in every party fight but
+one, and 6,200 turns on which a creature too far off shoots, throws or reaches from where its move ends instead.
+Opportunity attacks fall from 6,724 (3,351 hit) to 1,956 (1,115 hit). In 10,560 solo fights there are 11,092 Dashes
+and 97 opportunity attacks where there were 225. Raising or lowering the quarter moves how many strikes are taken
+and hardly who wins: at a tenth, a quarter and a half, parties win 0.638, 0.644 and 0.639 of those fights with 760,
+1,956 and 2,977 opportunity attacks made.
+
+What the policy does not do:
+
+- It does not retreat, keep its distance, kite, or step back after attacking. It does not spread out against a
+  breath, take cover, block a doorway on purpose, guard an ally or flank.
+- It does not weigh what a better target is worth against the attack that leaving costs: it only asks whether it
+  can afford the attack.
+- The planner counts the reaches a walk leaves, and the policy the creatures that would strike: a walk that leaves
+  one reach twice is passed over for one that leaves it once, though either provokes one strike.
+- A creature whose weapon is worth more than its spells does not fall back on a spell when it cannot reach anybody:
+  it Dashes.
+- A spell that starts from the caster (Burning Hands) is valued by who stands round the caster and then walked
+  towards the creature the caster would rather hit, with a Dash if that creature is far off.
+- A legendary move goes for the nearest opponent even when it cannot be got to, and takes every opportunity attack.
+- A creature always uses its reaction on the first opportunity attack offered. Nothing else uses reactions yet.
+- Monsters at 0 Hit Points lie on their cells.
+- Nobody takes the Dash action for any other reason, and nobody Disengages.
 
 Two figures in this document were measured while creatures could still share a cell, and say what the defect did:
 
@@ -596,13 +653,11 @@ Left over from phase 2. None of it waits on the tests any more: a change to a ru
 golden files it moves (see [Golden tests](#golden-tests)).
 
 - **Movement and reactions.** Done: a move is a walk cell by cell, two creatures never share a cell, every creature
-  has one reaction a round, and an opportunity attack is made where the mover leaves a reach (see
-  [One creature to a cell, and how creatures move](#one-creature-to-a-cell-and-how-creatures-move)). Still to come,
-  in this order:
-  - the policy weighing an opportunity attack against what the move gains, and choosing another target when its
-    first choice has no free cell beside it;
-  - the Dash action;
-  - the figures of this document measured again.
+  has one reaction a round, an opportunity attack is made where the mover leaves a reach, the policy weighs the
+  opportunity attacks of a walk and attacks an opponent it can get at, and a creature too far off to use its action
+  takes the Dash action (see
+  [One creature to a cell, and how creatures move](#one-creature-to-a-cell-and-how-creatures-move)). Still to come:
+  the figures of this document measured again.
 
   Not built, with a place kept for each in the walk: a reaction when a creature enters a reach (Polearm Master) and
   a feat that stops a mover it hits (Sentinel), which need builds to have feats (today every feat a class grants is
