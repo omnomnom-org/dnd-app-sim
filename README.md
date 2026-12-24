@@ -52,8 +52,10 @@ DND_APP_DIR=/path/to/dnd-app scripts/sync-seeds.sh
 ```
 
 A sync that changes a weapon, a class table or a monster changes the golden files in `sim-content` and usually those of
-the fights in `sim-domain`: record them again (`./gradlew recordGoldenFiles`) and say in the pull request what moved
-(see [docs/porting.md](docs/porting.md#what-pins-the-engine)).
+the fights in `sim-domain`: raise `RulesVersion.CURRENT`, record them again (`./gradlew recordGoldenFiles`) and say in
+the pull request what moved (see [docs/porting.md](docs/porting.md#what-pins-the-engine)). A sync that moves a roster
+monster's challenge rating or fidelity changes the scenario libraries as well: see
+[docs/scenarios.md](docs/scenarios.md#versions).
 
 ### Monster mechanics
 
@@ -70,6 +72,14 @@ fails if the committed file is stale.
 Not every stat block is played in full. Each monster carries a fidelity tier and a list of what is missing, returned by
 `GET /api/v1/content/monsters`. See [docs/monster-fidelity.md](docs/monster-fidelity.md) for what is modelled, the
 assumptions made and the plan for the rest.
+
+### Scenarios
+
+The fights a hero is judged by are not written by hand. A rule sizes every encounter from the 2024 XP budget of the
+level, a roster of the monsters the engine plays, and four shapes of encounter; a test holds the libraries against
+measurement, and every result names the rules version and the library version that made it. See
+[docs/scenarios.md](docs/scenarios.md) for the rule, what the libraries measure today, what stays weak and what to do
+when a change moves them.
 
 ### Hero builds
 

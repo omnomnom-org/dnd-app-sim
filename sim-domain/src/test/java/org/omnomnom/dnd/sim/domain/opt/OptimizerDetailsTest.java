@@ -100,12 +100,13 @@ class OptimizerDetailsTest {
 
     @Test
     void aSingleDayReportsItsOwnOutcome() {
-        // A rapier barbarian clears the level-5 day under the fixed day-0 seed (found by search), so one day is a 100% rate.
-        Genome rapierBarbarian = new Genome(BuildClass.BARBARIAN, List.of(4, 1, 2, 3, 0, 5), "Rapier", null, false, false, null);
-        Campaign.Result one = Campaign.evaluateAdventuringDay(rapierBarbarian, catalog5, 1, 0.5);
+        // A Dexterity barbarian with a shortsword clears the level-5 day under the fixed day-0 seed (found by search among
+        // random builds, of which few do), so one day is a 100% rate.
+        Genome shortswordBarbarian = new Genome(BuildClass.BARBARIAN, List.of(1, 0, 3, 2, 5, 4), "Shortsword", null, false, false, null);
+        Campaign.Result one = Campaign.evaluateAdventuringDay(shortswordBarbarian, catalog5, 1, 0.5);
         assertThat(one.days()).isEqualTo(1);
         assertThat(one.dayWinRate()).isEqualTo(1.0);
-        assertThat(one.avgEncountersCleared()).isEqualTo(catalog5.scenarios().size());
+        assertThat(one.avgEncountersCleared()).isEqualTo(catalog5.dayScenarios().size()).isEqualTo(4);
         // The benchmark does not clear the level-3 day-0 seed.
         assertThat(Campaign.evaluateAdventuringDay(Anchor.BENCHMARK, catalog3, 1, 0.5).dayWinRate()).isZero();
     }

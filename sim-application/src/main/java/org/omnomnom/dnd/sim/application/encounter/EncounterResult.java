@@ -4,6 +4,7 @@ import java.util.List;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.domain.opt.evaluation.Interval;
+import org.omnomnom.dnd.sim.domain.opt.report.Engine;
 import org.omnomnom.dnd.sim.domain.opt.genome.Genome;
 
 /**
@@ -12,6 +13,7 @@ import org.omnomnom.dnd.sim.domain.opt.genome.Genome;
  * @param avgRoundsEffective a loss counts as the round cap
  * @param members every combatant, party first then enemies
  * @param log one run's full event log, or null when not requested
+ * @param engine the rules and libraries that played the runs
  */
 public record EncounterResult(
         long seed,
@@ -23,7 +25,8 @@ public record EncounterResult(
         double avgRounds,
         double avgRoundsEffective,
         List<MemberStats> members,
-        CombatLog log) {
+        CombatLog log,
+        Engine engine) {
 
     /**
      * Per-combatant means over all runs, attributed from the event log.
@@ -32,7 +35,8 @@ public record EncounterResult(
      * @param avgDamageDealt attacks, opportunity attacks, spells, legendary actions and abilities that force a saving
      *     throw
      * @param avgHpFracRetained 0 when downed
-     * @param survivalRate fraction of runs the combatant was not dead
+     * @param survivalRate fraction of runs the combatant was not dead; one at 0 Hit Points survived
+     * @param standingRate fraction of runs the combatant ended standing: conscious, not dead and above 0 Hit Points
      */
     public record MemberStats(
             String id,
@@ -44,7 +48,8 @@ public record EncounterResult(
             double avgBuffAssists,
             double avgActionsDenied,
             double avgHpFracRetained,
-            double survivalRate) {}
+            double survivalRate,
+            double standingRate) {}
 
     /** The event log of one run. */
     public record CombatLog(int runIndex, int rounds, Side winner, List<CombatEvent> events) {}

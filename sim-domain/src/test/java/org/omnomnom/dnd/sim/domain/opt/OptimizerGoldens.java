@@ -5,10 +5,8 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import org.omnomnom.dnd.sim.domain.content.ContentSource;
-import org.omnomnom.dnd.sim.domain.content.build.FightingStyle;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterCatalog;
 import org.omnomnom.dnd.sim.domain.opt.campaign.Campaign;
 import org.omnomnom.dnd.sim.domain.opt.evaluation.Anchor;
@@ -23,6 +21,7 @@ import org.omnomnom.dnd.sim.domain.opt.report.Reports;
 import org.omnomnom.dnd.sim.domain.opt.report.RolePresets;
 import org.omnomnom.dnd.sim.domain.opt.search.Nsga2;
 import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
+import org.omnomnom.dnd.sim.testsupport.GenomeJson;
 import org.omnomnom.dnd.sim.testsupport.TestJson;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ArrayNode;
@@ -49,6 +48,9 @@ public final class OptimizerGoldens {
     /** The seed of the random streams the operator chains draw from. */
     private static final long OPERATOR_SEED = 20261010;
 
+    /** How many days each build of the day cases plays. */
+    static final int DAYS_A_CASE = 8;
+
     private static final String LEVEL = "level";
     private static final String GENOME = "genome";
     private static final String RESULT = "result";
@@ -56,7 +58,6 @@ public final class OptimizerGoldens {
     private static final String RANK = "rank";
     private static final String OBJECTIVES = "objectives";
     private static final String DAY_WIN_RATE = "dayWinRate";
-    private static final String FIGHTING_STYLE = "fightingStyle";
     /** How an infinite number is written, as JSON has none. */
     private static final String INFINITE = "inf";
 
@@ -80,23 +81,6 @@ public final class OptimizerGoldens {
     }
 
     // ---- reading the inputs --------------------------------------------------------------------
-
-    private static Genome genome(JsonNode n) {
-        List<Integer> assignment = new ArrayList<>();
-        n.get("abilityAssignment").forEach(a -> assignment.add(a.asInt()));
-        return new Genome(
-                BuildClass.fromCode(n.get("classSlug").asString()),
-                assignment,
-                n.get("weaponName").asString(),
-                n.hasNonNull("armorName") ? n.get("armorName").asString() : null,
-                n.get("shield").asBoolean(),
-                n.get("twoHanded").asBoolean(),
-                n.hasNonNull(FIGHTING_STYLE) ? fightingStyle(n.get(FIGHTING_STYLE).asString()) : null);
-    }
-
-    private static FightingStyle fightingStyle(String code) {
-        return FightingStyle.valueOf(code.toUpperCase(Locale.ROOT).replace('-', '_'));
-    }
 
     /** The classes a draw is limited to, or null for any class. */
     private static List<BuildClass> classes(JsonNode n) {
@@ -136,11 +120,11 @@ public final class OptimizerGoldens {
             Genome g2 = Genomes.randomGenome(cat, random, "r2:" + i, null);
             Genome x = Genomes.crossover(g, g2, cat, random, "x:" + i);
             ObjectNode entry = out.addObject();
-            entry.set("g", json(g));
-            entry.set("m", json(m));
-            entry.set("m2", json(m2));
-            entry.set("g2", json(g2));
-            entry.set("x", json(x));
+            entry.set("g", GenomeJson.write(g));
+            entry.set("m", GenomeJson.write(m));
+            entry.set("m2", GenomeJson.write(m2));
+            entry.set("g2", GenomeJson.write(g2));
+            entry.set("x", GenomeJson.write(x));
             entry.putArray("keys").add(Genomes.key(g)).add(Genomes.key(m)).add(Genomes.key(x));
         }
         return out;
@@ -169,7 +153,7 @@ public final class OptimizerGoldens {
         ArrayNode out = TestJson.MAPPER.createArrayNode();
         for (JsonNode b : input.get(BUILDS)) {
             MartialCatalog cat = catalog(b.get(LEVEL).asInt());
-            Genome g = genome(b.get(GENOME));
+            Genome g = GenomeJson.read(b.get(GENOME));
             EvalResult r = SoloEvaluator.evaluate(id -> Genomes.build(g, cat, id), cat.scenarios(), 2);
             ObjectNode entry = out.addObject();
             entry.put(LEVEL, b.get(LEVEL).asInt());
@@ -216,8 +200,8 @@ public final class OptimizerGoldens {
         ArrayNode out = TestJson.MAPPER.createArrayNode();
         for (JsonNode c : input.get(CAMPAIGN_CASES)) {
             MartialCatalog cat = catalog(c.get(LEVEL).asInt());
-            Genome g = genome(c.get(GENOME));
-            Campaign.Result r = Campaign.evaluateAdventuringDay(g, cat, 4, Campaign.DEFAULT_SHORT_REST_HEAL_FRACTION);
+            Genome g = GenomeJson.read(c.get(GENOME));
+            Campaign.Result r = Campaign.evaluateAdventuringDay(g, cat, DAYS_A_CASE, Campaign.DEFAULT_SHORT_REST_HEAL_FRACTION);
             ObjectNode entry = out.addObject();
             entry.put(LEVEL, c.get(LEVEL).asInt());
             entry.put("class", g.classSlug().code());
@@ -277,28 +261,12 @@ public final class OptimizerGoldens {
         return out;
     }
 
-    /** A genome with the property names of the reports; a build without a fighting style has no such property. */
-    static ObjectNode json(Genome g) {
-        ObjectNode n = object();
-        n.put("classSlug", g.classSlug().code());
-        ArrayNode assignment = n.putArray("abilityAssignment");
-        g.abilityAssignment().forEach(assignment::add);
-        n.put("weaponName", g.weaponName());
-        n.put("armorName", g.armorName());
-        n.put("shield", g.shield());
-        n.put("twoHanded", g.twoHanded());
-        if (g.fightingStyle() != null) {
-            n.put(FIGHTING_STYLE, g.fightingStyle().code());
-        }
-        return n;
-    }
-
     private static ArrayNode individuals(List<Nsga2.Individual> individuals) {
         ArrayNode out = TestJson.MAPPER.createArrayNode();
         for (Nsga2.Individual ind : individuals) {
             ObjectNode n = out.addObject();
             n.put(KEY, Genomes.key(ind.genome()));
-            n.set(GENOME, json(ind.genome()));
+            n.set(GENOME, GenomeJson.write(ind.genome()));
             n.set(OBJECTIVES, numbers(ind.objectives()));
             n.put(RANK, ind.rank());
             if (ind.crowding() == Double.POSITIVE_INFINITY) {
@@ -317,7 +285,7 @@ public final class OptimizerGoldens {
             ObjectNode n = out.addObject();
             n.put(KEY, e.key());
             n.put(RANK, e.rank());
-            n.set(GENOME, json(e.genome()));
+            n.set(GENOME, GenomeJson.write(e.genome()));
             n.put("description", e.description());
             ObjectNode metrics = n.putObject("metrics");
             metrics.put("winRate", e.metrics().winRate());

@@ -13,6 +13,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.omnomnom.dnd.sim.application.error.BadRequestException;
 import org.omnomnom.dnd.sim.application.report.ReportStore;
+import org.omnomnom.dnd.sim.domain.opt.report.Engine;
 import org.omnomnom.dnd.sim.domain.opt.report.Reports;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.JsonNode;
@@ -30,6 +31,9 @@ public final class D1ReportStore implements ReportStore {
 
     /** The column (and result field) that holds when a report was saved. */
     private static final String SAVED_AT = "saved_at";
+
+    /** The result field that holds the engine of a stored report, as JSON text, or null. */
+    private static final String ENGINE = "engine";
 
     private static final DateTimeFormatter TIMESTAMP = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'").withZone(ZoneOffset.UTC);
     private static final Pattern ID = FilesystemReportStore.ID;
@@ -114,7 +118,9 @@ public final class D1ReportStore implements ReportStore {
             params.add(id);
         }
         params.add(limit + 1);
-        List<JsonNode> rows = client.query("SELECT id, saved_at, config, top_description, top_score FROM sim_report" + where
+        // The engine is read out of the stored report, so that a report stored before versions existed needs no migration.
+        List<JsonNode> rows = client.query("SELECT id, saved_at, config, top_description, top_score, json_extract(body, '$.engine') AS engine"
+                + " FROM sim_report" + where
                 + " ORDER BY saved_at DESC, id DESC LIMIT ?", params);
         List<Summary> items = new ArrayList<>();
         String next = null;
@@ -126,7 +132,8 @@ public final class D1ReportStore implements ReportStore {
             }
             Map<String, Object> config = mapper.readValue(row.get("config").asString(), new TypeReference<Map<String, Object>>() {});
             Top top = row.path("top_description").isNull() ? null : new Top(row.get("top_description").asString(), row.get("top_score").asDouble());
-            items.add(new Summary(row.get("id").asString(), Instant.parse(row.get(SAVED_AT).asString()), config, top));
+            Engine engine = row.path(ENGINE).isString() ? mapper.readValue(row.get(ENGINE).asString(), Engine.class) : null;
+            items.add(new Summary(row.get("id").asString(), Instant.parse(row.get(SAVED_AT).asString()), config, top, engine));
         }
         return new Page(items, next);
     }

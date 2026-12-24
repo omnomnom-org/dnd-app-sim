@@ -10,9 +10,13 @@ import org.omnomnom.dnd.sim.domain.content.ContentSource;
 import org.omnomnom.dnd.sim.domain.content.build.Fillers;
 import org.omnomnom.dnd.sim.domain.content.build.Role;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterCatalog;
+import org.omnomnom.dnd.sim.domain.opt.genome.Genome;
+import org.omnomnom.dnd.sim.domain.opt.genome.Genomes;
+import org.omnomnom.dnd.sim.domain.opt.genome.MartialCatalog;
 import org.omnomnom.dnd.sim.domain.scenario.PartyTemplate;
 import org.omnomnom.dnd.sim.domain.scenario.Scenario;
 import org.omnomnom.dnd.sim.domain.scenario.ScenarioLibrary;
+import org.omnomnom.dnd.sim.testsupport.GenomeJson;
 import org.omnomnom.dnd.sim.testsupport.RecipeFactory;
 import org.omnomnom.dnd.sim.testsupport.TestJson;
 import tools.jackson.databind.JsonNode;
@@ -20,16 +24,15 @@ import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
- * What the golden file {@code golden/eval.json} records: the solo and party evaluators' results for the 24 caster
- * heroes of {@code reference/eval-input.json} (6 classes at levels 3, 5, 11 and 17) over the real scenario library and
- * reference parties. The heroes are built from recipes through the content layer. The golden test and the recorder
- * both build the document here.
+ * What the golden file {@code golden/eval.json} records: the solo and party evaluators' results for the 48 heroes of
+ * {@code reference/eval-input.json} (one build of each of the 12 classes at levels 3, 5, 11 and 17) over the real
+ * scenario libraries and reference parties. A hero is a genome, built as the optimizer and the service build one. The
+ * golden test and the recorder both build the document here.
  */
 public final class EvaluatorGoldens {
 
     public static final String FILE = "eval.json";
 
-    private static final int[] STANDARD_ARRAY = {15, 14, 13, 12, 10, 8};
     private static final String LEVEL = "level";
     private static final String WIN_RATE = "winRate";
 
@@ -52,25 +55,21 @@ public final class EvaluatorGoldens {
         return input.get("heroes");
     }
 
-    /** The hero as a combatant recipe: the genome's standard-array permutation expanded to ability scores. */
+    /** The hero's genome, as the input writes it. */
+    static Genome genome(JsonNode h) {
+        return GenomeJson.read(h.get("genome"));
+    }
+
+    /** The catalog the heroes of a level are built from. */
+    MartialCatalog catalog(int level) {
+        return recipes.catalog(level);
+    }
+
+    /** The hero as the optimizer and the service build it: a legal character of its class at its level. */
     private Function<String, Combatant> heroFactory(JsonNode h) {
-        ObjectNode caster = TestJson.MAPPER.createObjectNode();
-        caster.put("class", h.get("class").asString());
-        caster.put("subclass", h.get("subclass").asString());
-        caster.put(LEVEL, h.get(LEVEL).asInt());
-        ArrayNode abilities = caster.putArray("abilities");
-        for (JsonNode idx : h.get("assignment")) {
-            abilities.add(STANDARD_ARRAY[idx.asInt()]);
-        }
-        h.get("caster").properties().forEach(e -> caster.set(e.getKey(), e.getValue()));
-        return id -> {
-            ObjectNode c = TestJson.MAPPER.createObjectNode();
-            c.put("id", id);
-            c.put("side", "party");
-            c.putArray("position").add(0).add(0);
-            c.set("caster", caster);
-            return recipes.make(c);
-        };
+        Genome genome = genome(h);
+        MartialCatalog catalog = catalog(h.get(LEVEL).asInt());
+        return id -> Genomes.build(genome, catalog, id);
     }
 
     /** One hero's entry: its name and what the solo and the party evaluator make of it. */
@@ -80,7 +79,7 @@ public final class EvaluatorGoldens {
         List<Scenario> library = scenarios.computeIfAbsent(level, l -> ScenarioLibrary.load(monsters, source.xpByChallengeRating(), l));
         EvalResult solo = SoloEvaluator.evaluate(hero, library, input.get("soloRuns").asInt());
         PartyEvaluator.Harness harness = harnesses.computeIfAbsent(level,
-                l -> PartyEvaluator.Harness.load(Fillers.load(source, l), monsters, l));
+                l -> PartyEvaluator.Harness.load(Fillers.load(source, l), monsters, source.xpByChallengeRating(), l));
         PartyEvalResult party = PartyEvaluator.evaluate(
                 hero, harness, Role.fromCode(h.get("role").asString()), PartyTemplate.ALL, input.get("partyRuns").asInt());
 
@@ -130,8 +129,10 @@ public final class EvaluatorGoldens {
         n.put("avgHeroSupport", r.avgHeroSupport());
         n.put("avgHeroActionsDenied", r.avgHeroActionsDenied());
         n.put("avgHeroHpFracRetained", r.avgHeroHpFracRetained());
+        n.put("avgRounds", r.avgRounds());
         n.put("avgRoundsEffective", r.avgRoundsEffective());
         n.put("avgAlliesAliveFrac", r.avgAlliesAliveFrac());
+        n.put("avgAlliesStandingFrac", r.avgAlliesStandingFrac());
         n.put("runs", r.runs());
         n.putObject("ci").set(WIN_RATE, json(r.winRateCi()));
         return n;

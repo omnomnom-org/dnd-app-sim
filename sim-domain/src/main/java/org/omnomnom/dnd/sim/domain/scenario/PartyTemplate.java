@@ -7,7 +7,8 @@ import org.omnomnom.dnd.sim.domain.content.build.Role;
  * A reference-party template: the roles present, in a fixed order.
  *
  * @param flex the role a hero without a matching slot replaces instead
- * @param weight report weight for aggregation (R6, R4 and R3 are weighted 2:2:1)
+ * @param weight a weight the API serves (2, 2 and 1 for R6, R4 and R3) and nothing applies: the evaluators pool the
+ *     runs of the templates with equal weight
  */
 public record PartyTemplate(String id, List<Role> roles, Role flex, int weight) {
 

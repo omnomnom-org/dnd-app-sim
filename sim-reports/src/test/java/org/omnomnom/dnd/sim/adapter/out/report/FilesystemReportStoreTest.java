@@ -2,6 +2,7 @@ package org.omnomnom.dnd.sim.adapter.out.report;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -15,6 +16,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.omnomnom.dnd.sim.application.report.ReportStore;
+import org.omnomnom.dnd.sim.domain.opt.report.Engine;
 import org.omnomnom.dnd.sim.domain.opt.report.Reports;
 import org.omnomnom.dnd.sim.testsupport.TestMapper;
 import org.omnomnom.dnd.sim.testsupport.TestReports;
@@ -46,6 +48,31 @@ class FilesystemReportStoreTest {
         assertThat(stored.report().leaderboard().get(0).objectives()).isEqualTo(report.leaderboard().get(0).objectives());
         assertThat(stored.report().objectiveBounds().get("offense")).containsExactly(0, 1);
         assertThat(stored.savedAt()).isBetween(Instant.now().minusSeconds(60), Instant.now().plusSeconds(60));
+    }
+
+    @Test
+    void aReportKeepsItsEngineAndTheListShowsIt() {
+        store.save(TestReports.report("0123abcd", 0.75));
+        assertThat(store.find("0123abcd").orElseThrow().report().engine()).isEqualTo(Engine.current());
+        assertThat(store.list(10, null).items()).singleElement().extracting(ReportStore.Summary::engine).isEqualTo(Engine.current());
+    }
+
+    /** A file as the service wrote it before versions existed, and one a later service may write. */
+    @Test
+    void aReportStoredWithoutAnEngineOrWithAnUnknownFieldIsStillRead() throws IOException {
+        String old = TestMapper.mapper().writeValueAsString(TestReports.reportWithoutEngine("0000aaaa", 0.5));
+        assertThat(old).doesNotContain("engine");
+        Files.createDirectories(dir.resolve("reports"));
+        Files.writeString(dir.resolve("reports").resolve("0000aaaa.json"), old);
+        String later = TestMapper.mapper().writeValueAsString(TestReports.report("0000bbbb", 0.5)).replaceFirst("\\{", "{\"notKnownYet\":[1,2],");
+        Files.writeString(dir.resolve("reports").resolve("0000bbbb.json"), later);
+
+        Reports.Report read = store.find("0000aaaa").orElseThrow().report();
+        assertThat(read.engine()).isNull();
+        assertThat(read.leaderboard().get(0).weightedScore()).isEqualTo(0.5);
+        assertThat(store.find("0000bbbb").orElseThrow().report().engine()).isEqualTo(Engine.current());
+        assertThat(store.list(10, null).items()).extracting(ReportStore.Summary::id, ReportStore.Summary::engine)
+                .containsExactlyInAnyOrder(tuple("0000aaaa", null), tuple("0000bbbb", Engine.current()));
     }
 
     @Test

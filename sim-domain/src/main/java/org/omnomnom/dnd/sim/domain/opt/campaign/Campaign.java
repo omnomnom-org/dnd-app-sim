@@ -46,7 +46,8 @@ public final class Campaign {
     }
 
     /**
-     * Run the catalog's scenario set, in order, on one persisted hero per day with a short rest between encounters.
+     * Run the catalog's day ({@code MartialCatalog.dayScenarios}: one fight of each shape of the level's library, at its
+     * lowest difficulty), in order, on one persisted hero per day with a short rest between encounters.
      *
      * @param days simulated days, each a fresh hero running the sequence
      * @param shortRestHealFraction fraction of max HP recovered on each short rest (a hit-dice abstraction)
@@ -61,7 +62,7 @@ public final class Campaign {
      * days while every build under one seed still faces the same enemy rolls (common random numbers).
      */
     public static Result evaluateAdventuringDay(Genome genome, MartialCatalog catalog, int days, double shortRestHealFraction, Long seed) {
-        List<Scenario> scenarios = catalog.scenarios();
+        List<Scenario> scenarios = catalog.dayScenarios();
         int perDay = scenarios.size();
         List<Double> cleared = new ArrayList<>();
         int wins = 0;
@@ -78,7 +79,7 @@ public final class Campaign {
 
     /** One day: a fresh hero runs the scenarios in order, resting briefly between them, until one is not cleared. */
     private static int playDay(Genome genome, MartialCatalog catalog, int day, double shortRestHealFraction, Long seed) {
-        List<Scenario> scenarios = catalog.scenarios();
+        List<Scenario> scenarios = catalog.dayScenarios();
         Combatant hero = Genomes.build(genome, catalog, SoloEvaluator.HERO_ID);
         int clearedCount = 0;
         for (int i = 0; i < scenarios.size(); i++) {
@@ -132,7 +133,11 @@ public final class Campaign {
         return annotate(report, catalog, days, shortRestHealFraction, null);
     }
 
-    /** As above, with a root seed for the days (null for upstream's seeding); see {@link #evaluateAdventuringDay}. */
+    /**
+     * As above, with a root seed for the days (null for upstream's seeding); see {@link #evaluateAdventuringDay}. The
+     * day rates are played by the running engine and written beside the report's stored numbers, so the caller has to
+     * make sure the report was made by the running engine: the report keeps the engine it has.
+     */
     public static Reports.Report annotate(Reports.Report report, MartialCatalog catalog, int days, double shortRestHealFraction, Long seed) {
         Map<String, Double> cache = new HashMap<>();
         UnaryOperator<List<Reports.Entry>> annotateAll = entries -> entries.stream()
@@ -144,6 +149,7 @@ public final class Campaign {
                 })
                 .toList();
         return new Reports.Report(report.version(), report.runKey(), report.config(), report.objectiveNames(),
-                report.objectiveBounds(), report.weights(), annotateAll.apply(report.paretoFront()), annotateAll.apply(report.leaderboard()));
+                report.objectiveBounds(), report.weights(), annotateAll.apply(report.paretoFront()), annotateAll.apply(report.leaderboard()),
+                report.engine());
     }
 }

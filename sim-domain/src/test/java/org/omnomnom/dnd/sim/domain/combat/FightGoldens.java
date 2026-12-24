@@ -8,7 +8,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.TreeMap;
 import java.util.stream.Stream;
 import java.util.zip.GZIPInputStream;
 import org.omnomnom.dnd.sim.domain.content.ContentSource;
@@ -145,6 +147,22 @@ public final class FightGoldens {
             sweep.add(summary(new ScenarioRunner(spells, recipes).run(fight)));
         }
         return doc;
+    }
+
+    /**
+     * How many events of each kind a set of recipe fights logs when the engine plays them. The generator of the golden
+     * inputs uses it to choose a build sweep that exercises every kind of event.
+     */
+    public static Map<String, Integer> eventKinds(JsonNode fights, ContentSource source) throws IOException {
+        JsonNode spells = handWritten().get(SPELLS);
+        RecipeFactory recipes = new RecipeFactory(source);
+        Map<String, Integer> kinds = new TreeMap<>();
+        for (JsonNode fight : fights) {
+            for (ObjectNode event : new ScenarioRunner(spells, recipes).run(fight).events()) {
+                kinds.merge(event.get("kind").asString(), 1, Integer::sum);
+            }
+        }
+        return kinds;
     }
 
     // ---- comparing a sweep ---------------------------------------------------------------------

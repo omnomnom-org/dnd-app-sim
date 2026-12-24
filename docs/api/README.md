@@ -56,7 +56,8 @@ until the D1 report store lands.
 - `GET /reports/{id}` returns the TypeScript `RunReport` (version 1) field for field. Additions are
   optional and additive: per-entry `ci` (the evaluator already computes win-rate, damage and
   HP-retained intervals but the TypeScript report drops them; the D1 `SimResult` design wants them) and
-  top-level `engine`. Readers must ignore unknown fields.
+  top-level `engine`, which every report made from rules version 1 on carries (see "Comparing two results"
+  below). Readers must ignore unknown fields.
 - `reportId` is the `runKey`. Re-running an identical config overwrites, as `sim/out/<runKey>.json`
   did. Whether to keep versions instead is an open question (below).
 - `describeGenome` no longer emits the `L?` placeholder noted in status.md; descriptions include the
@@ -71,7 +72,15 @@ until the D1 report store lands.
   `scenario/party.ts`) is data the client can read from `GET /content/party-templates` and compose;
   the encounter endpoint does not duplicate it.
 - Party members are `build` (a genome) or `filler` (a frozen role build). Enemies are monster slugs
-  with counts, or a library `scenarioId`, never both.
+  with counts, or a library `scenarioId`, never both. A library scenario is built for the request's level
+  and, for a party, for the number of party members: `GET /content/scenarios?level=&partySize=` lists the
+  ids with their monsters, XP and budget (`partySize` 1 to 6, 4 unless given). The ids are
+  `<solo|party>-l<level>-<shape>-<difficulty>`; the ids of the hand-written libraries before them
+  (`horde`, `boss-young-dragon`, `l3-pair-goblins`, ...) are `422 retired-scenario`, and
+  [../scenarios.md](../scenarios.md#the-retired-scenarios-for-a-client-that-wants-one-back) lists their
+  monsters for a client that wants to send them as `enemies`.
+- `MemberStats.survivalRate` counts a member that is not dead, so one at 0 Hit Points survived;
+  `standingRate` counts a member that is conscious at the end.
 - Placement uses the map's deployment cells in order. `open-field` and `corridor-chokepoint` have one
   party start (`heroStart`) and six enemy cells; `party-field` (22x14) has six party and 30 enemy
   cells. Over-capacity is `422 over-capacity`. Single-hero requests default to `open-field`, larger
@@ -118,9 +127,31 @@ weapons yet). See [../hero-builds.md](../hero-builds.md).
 and a report's or an evaluation's `description` shows those scores.
 
 **Results made before the hero-builds change are not comparable with results made after it**: every hero
-number moved. A report says nothing about the rules that made it (`version` is the format's version, and
-the optional `engine` object of the schema is not filled in), and it is stored under the key of its
-request, so asking again replaces it.
+number moved. A report of that time says nothing about the rules that made it (`version` is the format's
+version) and has no `engine`; it is stored under the key of its request, so asking again replaces it.
+
+## Comparing two results
+
+Every result (an encounter, an evaluation, a day, a report) names what made it:
+`engine: {name, rulesVersion, libraryVersion}`. `GET /content/engine` gives the running service's. The
+rules version is raised with any change after which the same fight or build can come out differently, the
+library version when any scenario of a library changes. Neither number means "better", only "different".
+
+1. Both results must have `engine`. A result without one was made before versions existed and is
+   comparable with nothing.
+2. `rulesVersion` must be equal.
+3. `libraryVersion` must be equal, unless both results are encounters given by `enemies` (no library
+   scenario was played).
+4. Otherwise do not compare: fetch `GET /content/engine` and make again whichever result is not current.
+
+A stored report keeps the `engine` that made it. `POST /reports/{id}/rescore` works on any report (it
+re-weights stored numbers and keeps the report's `engine`, or its absence). `POST /reports/{id}/campaign`
+answers `409 report-outdated` for a report whose `engine` is absent or differs from the running one: it
+would play the report's builds under today's rules against today's library and write those days beside
+metrics from other rules. Run the optimization again; the same request gives the same report id.
+
+`ScenarioInfo.difficulty` has a fourth value, `easy`: the simulator's own step for a lone hero, half the
+XP of Low. It is not a difficulty of the 2024 rules. See [../scenarios.md](../scenarios.md).
 
 ## Limits (proposed, `sim.limits.*`)
 
@@ -203,9 +234,10 @@ of thread timing.
 
 - **Status codes**: `400` covers anything the schema forbids (types, bounds, enums, `exactly one of enemies or scenarioId`,
   a build without a genome); `422` covers well-formed requests that cannot be honored. The 422 `code` values in use are
-  `unsupported-level`, `unknown-monster`, `monster-has-no-attacks`, `over-capacity`, `unknown-scenario`, `unknown-map`,
+  `unsupported-level`, `unknown-monster`, `monster-has-no-attacks`, `over-capacity`, `unknown-scenario`,
+  `retired-scenario` (an id of the libraries before the encounter rule), `unknown-map`,
   `map-mismatch`, `duplicate-id`, `reserved-id` (a party id starting with `enemy-`), `invalid-log-run`, `unknown-weapon`, `unknown-armor`, `invalid-ability-assignment`
-  and `unknown-role`. The 400 codes are `invalid-request` (with `errors[]`) and `malformed-json`. Spring's own client errors keep
+  and `unknown-role`; `409 report-outdated` is described under "Comparing two results". The 400 codes are `invalid-request` (with `errors[]`) and `malformed-json`. Spring's own client errors keep
   their status as problems: `404 not-found`, `405 method-not-allowed` (with `Allow`), `415 unsupported-media-type`,
   `406 not-acceptable`; only genuinely unexpected failures are `500 internal-error`, with details kept in the log.
 - **`seed` on `eval`** only completes an under-specified genome (as the CLI's per-seed random genome did). The

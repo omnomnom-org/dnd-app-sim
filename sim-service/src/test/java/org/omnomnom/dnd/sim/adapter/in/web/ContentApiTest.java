@@ -2,12 +2,16 @@ package org.omnomnom.dnd.sim.adapter.in.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.omnomnom.dnd.sim.domain.core.RulesVersion;
+import org.omnomnom.dnd.sim.domain.scenario.LibraryVersion;
+import org.omnomnom.dnd.sim.testsupport.OpenApiSchema;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -28,6 +32,16 @@ class ContentApiTest {
 
     private JsonNode fetch(String url) throws Exception {
         return mapper.readTree(mvc.perform(get(url)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+    }
+
+    @Test
+    void theEngineNamesTheRulesAndTheLibrariesItPlays() throws Exception {
+        JsonNode engine = fetch("/api/v1/content/engine");
+        OpenApiSchema.assertConforms(engine, "Engine");
+        assertThat(engine.propertyNames()).containsExactly("name", "rulesVersion", "libraryVersion");
+        assertThat(engine.get("name").asString()).isEqualTo("dnd-app-sim");
+        assertThat(engine.get("rulesVersion").asInt()).isEqualTo(RulesVersion.CURRENT);
+        assertThat(engine.get("libraryVersion").asInt()).isEqualTo(LibraryVersion.CURRENT);
     }
 
     @Test
@@ -66,27 +80,55 @@ class ContentApiTest {
     @Test
     void scenariosListSoloAndPartyEncounters() throws Exception {
         JsonNode scenarios = fetch("/api/v1/content/scenarios?level=3");
-        assertThat(scenarios).hasSize(5 + 2);
-        JsonNode pair = scenarios.get(0);
-        assertThat(pair.get("id").asString()).isEqualTo("l3-pair-goblins");
-        assertThat(pair.get("kind").asString()).isEqualTo("solo");
-        assertThat(pair.get("difficulty").asString()).isEqualTo("low");
-        assertThat(pair.get("xp").asInt()).isEqualTo(100);
-        assertThat(pair.get("enemies").get(0).get("monsterSlug").asString()).isEqualTo("goblin-warrior");
-        assertThat(pair.get("enemies").get(0).get("count").asInt()).isEqualTo(2);
-        JsonNode horde = scenarios.get(5);
-        assertThat(horde.get("id").asString()).isEqualTo("horde");
-        assertThat(horde.get("kind").asString()).isEqualTo("party");
-        assertThat(horde.get("mapId").asString()).isEqualTo("party-field");
-        assertThat(horde.get("enemies").get(0).get("perMember").asInt()).isEqualTo(5);
-        assertThat(horde.has("count") || horde.get("enemies").get(0).has("count")).isFalse();
-        JsonNode boss = null;
-        for (JsonNode s : fetch("/api/v1/content/scenarios?level=17")) {
-            if (s.get("id").asString().equals("boss-adult-dragon")) {
-                boss = s;
+        assertThat(scenarios).hasSize(10 + 6);
+        scenarios.forEach(s -> OpenApiSchema.assertConforms(s, "ScenarioInfo"));
+        JsonNode grimlock = scenarios.get(0);
+        assertThat(grimlock.get("id").asString()).isEqualTo("solo-l3-single-easy");
+        assertThat(grimlock.get("kind").asString()).isEqualTo("solo");
+        assertThat(grimlock.get("difficulty").asString()).isEqualTo("easy");
+        assertThat(grimlock.get("shape").asString()).isEqualTo("single");
+        assertThat(grimlock.get("xp").asInt()).isEqualTo(50);
+        assertThat(grimlock.get("budget").asInt()).isEqualTo(75);
+        assertThat(grimlock.get("partySize").asInt()).isEqualTo(1);
+        assertThat(grimlock.get("enemies")).hasSize(1);
+        assertThat(grimlock.get("enemies").get(0).get("monsterSlug").asString()).isEqualTo("grimlock");
+        assertThat(grimlock.get("enemies").get(0).get("count").asInt()).isEqualTo(1);
+    }
+
+    /** A party scenario is sized by the party's budget, so it is listed for one party size: four unless another is asked. */
+    @Test
+    void partyScenariosAreListedForThePartySizeAsked() throws Exception {
+        JsonNode pack = fetch("/api/v1/content/scenarios?level=3").get(10);
+        assertThat(pack.get("id").asString()).isEqualTo("party-l3-pack-moderate");
+        assertThat(pack.get("kind").asString()).isEqualTo("party");
+        assertThat(pack.get("mapId").asString()).isEqualTo("party-field");
+        assertThat(pack.get("difficulty").asString()).isEqualTo("moderate");
+        assertThat(pack.get("shape").asString()).isEqualTo("pack");
+        assertThat(pack.get("partySize").asInt()).isEqualTo(4);
+        assertThat(pack.get("budget").asInt()).isEqualTo(4 * 225);
+        assertThat(pack.get("xp").asInt()).isEqualTo(800);
+        assertThat(pack.get("enemies").get(0).get("monsterSlug").asString()).isEqualTo("brown-bear");
+        assertThat(pack.get("enemies").get(0).get("count").asInt()).isEqualTo(4);
+        assertThat(pack.get("enemies").get(0).has("perMember")).isFalse();
+
+        JsonNode forSix = fetch("/api/v1/content/scenarios?level=3&partySize=6");
+        assertThat(forSix).hasSize(10 + 6);
+        assertThat(forSix.get(10).get("id").asString()).isEqualTo("party-l3-pack-moderate");
+        assertThat(forSix.get(10).get("budget").asInt()).isEqualTo(6 * 225);
+        assertThat(forSix.get(10).get("enemies").get(0).get("count").asInt()).isEqualTo(6);
+        // The solo scenarios do not depend on it, and a party of one has fewer party scenarios than the others.
+        assertThat(forSix.get(0)).isEqualTo(fetch("/api/v1/content/scenarios?level=3").get(0));
+        assertThat(fetch("/api/v1/content/scenarios?level=3&partySize=1")).hasSize(10 + 4);
+        // The leader of a mixed encounter comes first: at level 11, for six, an adult white dragon and eight trolls.
+        JsonNode mixed = null;
+        for (JsonNode s : fetch("/api/v1/content/scenarios?level=11&partySize=6")) {
+            if (s.get("id").asString().equals("party-l11-mixed-high")) {
+                mixed = s;
             }
         }
-        assertThat(boss.get("enemies").get(0).get("count").asInt()).isEqualTo(1);
+        assertThat(mixed.get("enemies").get(0).get("monsterSlug").asString()).isEqualTo("adult-white-dragon");
+        assertThat(mixed.get("enemies").get(0).get("count").asInt()).isEqualTo(1);
+        assertThat(mixed.get("enemies").get(1).get("count").asInt()).isEqualTo(8);
     }
 
     @Test
@@ -218,5 +260,18 @@ class ContentApiTest {
         mvc.perform(get("/api/v1/content/classes?level=abc")).andExpect(status().isBadRequest());
         mvc.perform(get("/api/v1/content/monsters?limit=0")).andExpect(status().isBadRequest());
         mvc.perform(get("/api/v1/content/monsters?limit=401")).andExpect(status().isBadRequest());
+    }
+
+    /** A party size outside 1 to 6 has one answer, the one a bad level has: 400 with the field named. */
+    @Test
+    void aPartySizeOutsideOneToSixIs400() throws Exception {
+        for (String size : new String[] {"0", "7", "-1", "x"}) {
+            mvc.perform(get("/api/v1/content/scenarios?level=3&partySize=" + size)).andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("invalid-request"))
+                    .andExpect(content().string(org.hamcrest.Matchers.containsString("partySize")));
+        }
+        for (String size : new String[] {"1", "6"}) {
+            mvc.perform(get("/api/v1/content/scenarios?level=3&partySize=" + size)).andExpect(status().isOk());
+        }
     }
 }
