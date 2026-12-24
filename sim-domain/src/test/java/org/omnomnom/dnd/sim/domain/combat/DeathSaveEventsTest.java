@@ -39,13 +39,13 @@ class DeathSaveEventsTest {
     }
 
     /** A cone of 30 ft for a fixed 20 Fire damage against a Dexterity save nobody here makes, at will, an action. */
-    private static SaveAction breath() {
+    private static SaveAction fireBreath() {
         return new SaveAction(BREATH, SaveAction.Cost.ACTION, new Area.Cone(30), Ability.DEX, 15, Dice.of(0, 1, 20), DamageType.FIRE,
                 List.of(), false, false, new SaveAction.Usage.AtWill());
     }
 
-    private static Combatant dragon(Cell at) {
-        return new Combatant(Skirmish.spec(DRAGON, Side.ENEMY, 300, at).saveActions(List.of(breath())).build());
+    private static Combatant dragonAt(Cell at) {
+        return new Combatant(Skirmish.spec(DRAGON, Side.ENEMY, 300, at).saveActions(List.of(fireBreath())).build());
     }
 
     private static Combatant standing(Cell at) {
@@ -61,11 +61,11 @@ class DeathSaveEventsTest {
 
     @Test
     void damageAtZeroHitPointsLogsADeathSaveFailedWithoutARoll() {
-        Combatant dragon = dragon(at(5, 5));
+        Combatant dragon = dragonAt(at(5, 5));
         Combatant down = dying(at(8, 5), 100);
         Skirmish skirmish = Skirmish.on(OPEN, dragon, standing(at(7, 5)), down);
 
-        skirmish.turnOf(dragon, SPEED).useSaveAction(breath(), at(7, 5));
+        skirmish.turnOf(dragon, SPEED).useSaveAction(fireBreath(), at(7, 5));
 
         CombatEvent.DeathSave failed = CombatEvent.DeathSave.failedByDamage(DOWN);
         assertThat(failed).isEqualTo(new CombatEvent.DeathSave(DOWN, 0, false, CombatEvent.DeathSave.DAMAGE));
@@ -77,12 +77,12 @@ class DeathSaveEventsTest {
 
     @Test
     void damageThatKillsAtZeroHitPointsLogsTheFailureAndThenTheDeath() {
-        Combatant dragon = dragon(at(5, 5));
+        Combatant dragon = dragonAt(at(5, 5));
         // 20 damage is its Hit Point maximum and more: it dies of this one.
         Combatant down = dying(at(8, 5), 15);
         Skirmish skirmish = Skirmish.on(OPEN, dragon, standing(at(7, 5)), down);
 
-        skirmish.turnOf(dragon, SPEED).useSaveAction(breath(), at(7, 5));
+        skirmish.turnOf(dragon, SPEED).useSaveAction(fireBreath(), at(7, 5));
 
         assertThat(down.dead()).isTrue();
         assertThat(skirmish.events()).containsSubsequence(CombatEvent.DeathSave.failedByDamage(DOWN), new CombatEvent.Death(DOWN));
@@ -92,7 +92,7 @@ class DeathSaveEventsTest {
     @ValueSource(ints = {0, 1, 2})
     void oneEventIsLoggedForEachFailureTheDamageCost(int failures) {
         // A critical hit on a creature at 0 Hit Points costs two death saves; damage to a conscious creature none.
-        Combatant dragon = dragon(at(5, 5));
+        Combatant dragon = dragonAt(at(5, 5));
         Combatant down = dying(at(8, 5), 100);
         Skirmish skirmish = Skirmish.on(OPEN, dragon, down);
         DamageApplier applier = new DamageApplier(skirmish.ctx(), new Rolls(skirmish.ctx()));
@@ -106,7 +106,7 @@ class DeathSaveEventsTest {
     void aRolledDeathSaveNamesNoCauseAndShowsItsRoll() {
         Combatant down = dying(at(8, 5), 100);
         EventLog log = new EventLog();
-        Encounter fight = Encounter.builder(OPEN, List.of(down, standing(at(7, 5)), dragon(at(20, 5))), new LabeledRandom(11))
+        Encounter fight = Encounter.builder(OPEN, List.of(down, standing(at(7, 5)), dragonAt(at(20, 5))), new LabeledRandom(11))
                 .policyFor(c -> TurnPolicy.IDLE).sink(log).build();
         fight.rollInitiative();
 
@@ -153,8 +153,8 @@ class DeathSaveEventsTest {
     void theFailuresOfACreatureCanBeCountedFromTheLog(long seed) {
         Combatant down = dying(at(8, 5), 100);
         EventLog log = new EventLog();
-        Encounter fight = Encounter.builder(OPEN, List.of(down, standing(at(7, 5)), dragon(at(5, 5))), new LabeledRandom(seed))
-                .policyFor(c -> c.id().equals(DRAGON) ? api -> api.useSaveAction(breath(), at(7, 5)) : TurnPolicy.IDLE)
+        Encounter fight = Encounter.builder(OPEN, List.of(down, standing(at(7, 5)), dragonAt(at(5, 5))), new LabeledRandom(seed))
+                .policyFor(c -> c.id().equals(DRAGON) ? api -> api.useSaveAction(fireBreath(), at(7, 5)) : TurnPolicy.IDLE)
                 .sink(log).build();
         fight.rollInitiative();
 
