@@ -317,7 +317,8 @@ class SqliteContentSourceTest {
                 .containsEntry("champion-improved-critical", 3)
                 .containsEntry("champion-additional-fighting-style", 7)
                 .containsEntry("champion-superior-critical", 15);
-        assertThat(source.classInfo("paladin").featureLevels()).containsEntry("paladin-fighting-style", 2);
+        assertThat(source.classInfo("paladin").featureLevels()).containsEntry("paladin-fighting-style", 2)
+                .containsEntry("paladin-paladins-smite", 2);
         assertThat(source.classInfo("ranger").featureLevels()).containsEntry("ranger-fighting-style", 2);
         assertThat(source.classInfo("monk").featureLevels()).containsEntry("monk-heightened-focus", 10).containsEntry("monk-monks-focus", 2);
         assertThat(fighter.hasFeature("champion-superior-critical", 14)).isFalse();

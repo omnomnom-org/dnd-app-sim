@@ -226,9 +226,10 @@ you can cast it in this way again."
 
 It stays a rider on the hit, since there is nothing to decide, with the spell's costs. It takes the turn's Bonus
 Action: one smite a turn, none on a turn that used Lay on Hands or a Healing Word, none on an attack made outside
-the paladin's own turn. It takes the turn's spell slot: none after a slot spell that turn. The one free cast a day
-is used first, at the spell's own level, and leaves the turn's slot unspent. A Fiend or an Undead takes one more
-d8. Before, it spent the lowest slot on the first melee hit of every turn and cost nothing else.
+the paladin's own turn. It takes the turn's spell slot: none after a slot spell that turn. The one free cast a day,
+which a paladin has from level 2 (the seed's level for Paladin's Smite), is used first, at the spell's own level, and
+leaves the turn's slot unspent. A Fiend or an Undead takes one more d8. Before, it spent the lowest slot on the first
+melee hit of every turn and cost nothing else.
 
 ### Fall back on what reaches
 

@@ -511,6 +511,34 @@ class ClassFeaturesTest {
         assertThat(log.of(CombatEvent.Attack.class)).anyMatch(a -> a.attacker().equals("pal")); // the action was free
     }
 
+    /**
+     * The smite costs the turn it is cast on, as the engine keeps it: a paladin with three attacks to make smites on
+     * the first and not again, and one that laid its hands on somebody first does not smite at all.
+     */
+    @ParameterizedTest
+    @CsvSource({"false, 1", "true, 0"})
+    void aPaladinSmitesOnceATurnAndNotOnOneThatUsedLayOnHands(boolean laysOnHands, int slotsSpent) {
+        AttackProfile sure = AttackProfile.builder("Mace", AttackKind.MELEE, 30, Dice.of(1, 6, 3), DamageType.BLUDGEONING).reachFt(5).build();
+        Combatant paladin = combatant("pal", b -> b.level(5).extraAttacks(2).maxHp(50).attacks(List.of(sure))
+                .spellcasting(new SpellcastingSpec(Ability.CHA, List.of(new SpellcastingSpec.Slot(1, 4)), List.of(), List.of(), false))
+                .features(List.<FeatureFactory>of(DivineSmiteFeature::new))
+                .resources(List.of(ResourceSpec.longRest("lay-on-hands", 25))).position(new Cell(0, 0)));
+        paladin.takeDamage(10);
+        Combatant foe = combatant("foe", b -> b.side(Side.ENEMY).ac(1).maxHp(300).position(new Cell(1, 0)));
+        TurnPolicy policy = api -> {
+            if (laysOnHands) {
+                assertThat(api.layOnHands(api.self())).isPresent();
+            }
+            alwaysAttack(sure).act(api);
+        };
+        EventLog log = new EventLog();
+        Encounter e = fight(List.of(paladin, foe), 3, c -> c == paladin ? policy : TurnPolicy.IDLE, log);
+        e.rollInitiative();
+        e.runRound();
+        assertThat(log.of(CombatEvent.Attack.class)).hasSize(3).allMatch(CombatEvent.Attack::hit);
+        assertThat(paladin.slotCount(1)).isEqualTo(4 - slotsSpent);
+    }
+
     @Test
     void aRangerMarksATargetAndHitsCarryTheMark() {
         AttackProfile bow = AttackProfile.builder("Longbow", AttackKind.RANGED, 20, Dice.of(1, 8, 3), DamageType.PIERCING).rangeFt(150).build();
