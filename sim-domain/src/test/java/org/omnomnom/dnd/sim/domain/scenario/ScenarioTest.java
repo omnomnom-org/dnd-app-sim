@@ -97,7 +97,7 @@ class ScenarioTest {
             assertThat(set).isNotEmpty().allSatisfy(s -> {
                 assertThat(s.id()).isEqualTo("solo-l" + level + "-" + s.shape().code() + "-" + s.difficulty().code());
                 assertThat(s.level()).isEqualTo(level);
-                assertThat(ScenarioLibrary.DIFFICULTIES).contains(s.difficulty());
+                assertThat(s.difficulty()).isIn(ScenarioLibrary.DIFFICULTIES);
                 assertThat(s.budget()).isEqualTo(XpBudget.perCharacter(level, s.difficulty()));
                 assertThat(s.xp()).isPositive().isLessThanOrEqualTo(s.budget());
                 assertThat(s.mapId()).isEqualTo(s.shape() == Shape.SINGLE || s.shape() == Shape.SWARM ? "open-field" : "corridor-chokepoint");
@@ -245,7 +245,7 @@ class ScenarioTest {
                     assertThat(s.id()).isEqualTo("party-l" + level + "-" + s.shape().code() + "-" + s.difficulty().code());
                     assertThat(s.level()).isEqualTo(level);
                     assertThat(s.partySize()).isEqualTo(members);
-                    assertThat(PartyScenarios.DIFFICULTIES).contains(s.difficulty());
+                    assertThat(s.difficulty()).isIn(PartyScenarios.DIFFICULTIES);
                     assertThat(s.budget()).isEqualTo(members * XpBudget.perCharacter(level, s.difficulty()));
                     assertThat(s.xp()).isPositive().isLessThanOrEqualTo(s.budget());
                     assertThat(s.plan()).hasSizeLessThanOrEqualTo(18).hasSameSizeAs(s.enemyCells());

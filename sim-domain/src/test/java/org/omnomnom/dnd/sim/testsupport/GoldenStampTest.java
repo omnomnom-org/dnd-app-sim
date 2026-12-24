@@ -167,7 +167,8 @@ class GoldenStampTest {
         String withoutStamp = Files.readString(directory.resolve(FILE));
         assertThat(withoutStamp).isNotEmpty().isNotEqualTo(stamped).doesNotContain(GoldenStamp.MEMBER);
 
-        assertThatThrownBy(() -> GoldenStamp.write(directory, FILE, document("fights", 2), Content.OUTCOMES))
+        ObjectNode anotherOutcome = document("fights", 2);
+        assertThatThrownBy(() -> GoldenStamp.write(directory, FILE, anotherOutcome, Content.OUTCOMES))
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining("has no stamp").hasMessageContaining("Nothing was written");
         assertThat(Files.readString(directory.resolve(FILE))).isEqualTo(withoutStamp);
 
@@ -175,7 +176,7 @@ class GoldenStampTest {
         GoldenStamp.write(directory, FILE, document("fights", 1), Content.OUTCOMES);
         assertThat(Files.readString(directory.resolve(FILE))).isEqualTo(stamped);
         Files.delete(directory.resolve(FILE));
-        GoldenStamp.write(directory, FILE, document("fights", 2), Content.OUTCOMES);
+        GoldenStamp.write(directory, FILE, anotherOutcome, Content.OUTCOMES);
         assertThat(Stamp.of(TestJson.MAPPER.readTree(Files.readString(directory.resolve(FILE))))).contains(Stamp.now(GoldenStamp.INPUTS.get(FILE)));
     }
 
@@ -195,24 +196,26 @@ class GoldenStampTest {
         String libraries = Files.readString(directory.resolve(LIBRARIES));
         String evaluation = Files.readString(directory.resolve(EVAL));
 
-        assertThatThrownBy(() -> GoldenStamp.writeAll(directory, libraryAndEvaluation(2, 60), 1, 1))
+        List<GoldenStamp.Entry> otherLibraries = libraryAndEvaluation(2, 60);
+        assertThatThrownBy(() -> GoldenStamp.writeAll(directory, otherLibraries, 1, 1))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining(LIBRARIES + ": the scenario libraries changed. Raise LibraryVersion.CURRENT above 1")
                 .hasMessageNotContaining("RulesVersion").hasMessageNotContaining(EVAL);
         // Raising the rules version, which the wrong message asked for, records nothing either.
-        assertThatThrownBy(() -> GoldenStamp.writeAll(directory, libraryAndEvaluation(2, 60), 2, 1))
+        assertThatThrownBy(() -> GoldenStamp.writeAll(directory, otherLibraries, 2, 1))
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining("LibraryVersion.CURRENT above 1")
                 .hasMessageNotContaining("RulesVersion");
         assertThat(Files.readString(directory.resolve(LIBRARIES))).isEqualTo(libraries);
         assertThat(Files.readString(directory.resolve(EVAL))).isEqualTo(evaluation);
 
         // With the library version raised both are written, the outcome under the rules version it had.
-        GoldenStamp.writeAll(directory, libraryAndEvaluation(2, 60), 1, 2);
+        GoldenStamp.writeAll(directory, otherLibraries, 1, 2);
         assertThat(Stamp.of(TestJson.MAPPER.readTree(Files.readString(directory.resolve(LIBRARIES))))).contains(new Stamp(1, 2, null));
         assertThat(Stamp.of(TestJson.MAPPER.readTree(Files.readString(directory.resolve(EVAL)))))
                 .contains(new Stamp(1, 2, Stamp.now(GoldenStamp.INPUTS.get(EVAL)).input()));
         // The same libraries and another evaluation: now it is the rules that changed.
-        assertThatThrownBy(() -> GoldenStamp.writeAll(directory, libraryAndEvaluation(2, 70), 1, 2))
+        List<GoldenStamp.Entry> anotherEvaluation = libraryAndEvaluation(2, 70);
+        assertThatThrownBy(() -> GoldenStamp.writeAll(directory, anotherEvaluation, 1, 2))
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining(EVAL).hasMessageContaining("RulesVersion.CURRENT above 1")
                 .hasMessageNotContaining("LibraryVersion");
     }
