@@ -372,6 +372,7 @@ class MovementPolicyTest {
 
         assertThat(ninth.position()).isEqualTo(at(6, 6));
         assertThat(attackedBy(log, MOVER)).isEmpty();
+        assertThat(log.of(CombatEvent.Dash.class)).as("the step behind the others takes no Dash").isEmpty();
     }
 
     @Test

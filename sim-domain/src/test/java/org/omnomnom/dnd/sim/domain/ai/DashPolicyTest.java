@@ -34,9 +34,11 @@ import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
 import org.omnomnom.dnd.sim.testsupport.Walks;
 
 /**
- * Who takes the Dash action and when: a creature whose action would otherwise go unused because what it means to
- * attack or cast at is too far off for this turn, and that gets farther with a Dash than without. It then attacks
- * nobody. What the action itself does is in {@code DashTest}.
+ * Who takes the Dash action and when: a creature that no walk it accepts brings into range of what it means to attack
+ * or cast at, that has nothing that works from where its move would end, that gets farther with a Dash than without,
+ * and whose Dash would end out of reach of every opponent that can act, so that it does not deliver itself to them.
+ * It then attacks nobody. The prey of these tests has no attack, so a Dash up to it is safe; the tests of who can
+ * walk up and strike put an armed creature on the field. What the action itself does is in {@code DashTest}.
  */
 class DashPolicyTest {
 
@@ -49,6 +51,8 @@ class DashPolicyTest {
     private static final String SHORTBOW = "Shortbow";
     private static final String GUARD = "guard";
     private static final String HASTE = "haste";
+    private static final String PASSAGE = "passage";
+    private static final String THREATS = "threats";
     private static final CombatEvent.Dash DASH = new CombatEvent.Dash(MOVER);
 
     private static final TacticsWeights HALF = new TacticsWeights(2, 1, 0.1, 5, 0.5, 0.25);
@@ -291,17 +295,12 @@ class DashPolicyTest {
         Combatant held = swordsman(at(1, 5));
         held.addCondition(Condition.GRAPPLED);
         List<String> calls = new ArrayList<>();
-        TurnPolicy recording = api -> POLICY.act((TurnApi) Proxy.newProxyInstance(TurnApi.class.getClassLoader(), new Class<?>[] {TurnApi.class},
-                (proxy, method, args) -> {
-                    calls.add(method.getName());
-                    return method.invoke(api, args);
-                }));
 
-        EventLog log = turn(recording, FIELD, held, preyAt(at(13, 5)));
+        EventLog log = turn(recording(calls), FIELD, held, preyAt(at(13, 5)));
 
         assertThat(log.of(CombatEvent.Dash.class)).isEmpty();
         assertThat(movesOf(log, MOVER)).isEmpty();
-        assertThat(calls).contains("enemies").doesNotContain("dash", "passage", "threats", "move");
+        assertThat(calls).contains("enemies").doesNotContain("dash", PASSAGE, THREATS, "move");
     }
 
     /**
@@ -319,17 +318,233 @@ class DashPolicyTest {
         return grid.build();
     }
 
-    @Test
-    void aCreatureKeptFromANearTargetByAWallClosesInWithoutADash() {
-        // The prey is within the mover's movement as the crow flies, so no Dash is asked about, though the walk round
-        // the wall is longer than a move and a Dash would have arrived.
-        Combatant mover = swordsman(at(1, 3));
+    /** The policy, with the name of every call it makes on the turn written down. */
+    private static TurnPolicy recording(List<String> calls) {
+        return api -> POLICY.act((TurnApi) Proxy.newProxyInstance(TurnApi.class.getClassLoader(), new Class<?>[] {TurnApi.class},
+                (proxy, method, args) -> {
+                    calls.add(method.getName());
+                    return method.invoke(api, args);
+                }));
+    }
 
-        EventLog log = turn(POLICY, roundTheWall(), mover, preyAt(at(5, 3)));
+    @Test
+    void aCreatureKeptFromANearTargetByAWallDashesRoundIt() {
+        // The prey is within the mover's movement as the crow flies, so the plain move is asked first. No walk of 30
+        // ft arrives; the way round the wall is 50 ft, which a Dash covers. The ground is laid out a second time for
+        // that, from the passage and the threats the turn gave the first time.
+        Combatant mover = swordsman(at(1, 3));
+        Combatant prey = preyAt(at(5, 3));
+        Grid walled = roundTheWall();
+        List<String> calls = new ArrayList<>();
+
+        EventLog log = turn(recording(calls), walled, mover, prey);
+
+        assertThat(log.of(CombatEvent.Dash.class)).containsExactly(DASH);
+        assertThat(movesOf(log, MOVER)).extracting(CombatEvent.Move::costFt).containsExactly(50);
+        assertThat(walled.distanceFt(mover.position(), prey.position())).isEqualTo(5);
+        assertThat(attacksOf(log, MOVER)).isEmpty();
+        assertThat(calls.stream().filter(PASSAGE::equals)).hasSize(1);
+        assertThat(calls.stream().filter(THREATS::equals)).hasSize(1);
+    }
+
+    @Test
+    void aTargetAMoveAwayAsTheCrowFliesOverDifficultGroundIsDashedTo() {
+        // Seven cells to the prey, six of them difficult ground: 30 ft are three cells, and the six to the cell
+        // beside the prey take the 60 ft of a Dash.
+        Grid.Builder rough = Grid.builder(30, 12);
+        for (int x = 2; x <= 7; x++) {
+            for (int y = 0; y < 12; y++) {
+                rough.difficult(at(x, y));
+            }
+        }
+        Combatant mover = swordsman(at(1, 5));
+
+        EventLog log = turn(POLICY, rough.build(), mover, preyAt(at(8, 5)));
+
+        assertThat(log.of(CombatEvent.Dash.class)).containsExactly(DASH);
+        assertThat(movesOf(log, MOVER)).containsExactly(Walks.straight(MOVER, at(1, 5), at(7, 5), 60));
+    }
+
+    @Test
+    void aTargetWhoseOnlyFreeCellIsALongWayRoundACrowdIsDashedTo() {
+        // A corridor one cell wide with the prey in it and two of the mover's own side between: the cell beyond the
+        // prey is the only one free, and the way to it is out of the west end and round, 55 ft.
+        Grid.Builder grid = Grid.builder(30, 7);
+        for (int x = 1; x <= 7; x++) {
+            grid.wall(at(x, 2)).wall(at(x, 4));
+        }
+        Combatant mover = swordsman(at(1, 3));
+        Combatant first = creature("first", Side.PARTY, at(3, 3), 100);
+        Combatant second = creature("second", Side.PARTY, at(4, 3), 100);
+
+        EventLog log = turn(POLICY, grid.build(), mover, first, second, preyAt(at(5, 3)));
+
+        assertThat(log.of(CombatEvent.Dash.class)).containsExactly(DASH);
+        assertThat(movesOf(log, MOVER)).extracting(CombatEvent.Move::costFt).containsExactly(55);
+        assertThat(mover.position()).isEqualTo(at(6, 3));
+    }
+
+    @Test
+    void aMonsterWithARoutineThatCanArriveByAWalkWithAStrikeItCanAffordDoesSoAndDoesNotDash() {
+        AttackProfile bite = melee("Bite", 5, 6);
+        Combatant wolf = new Combatant(spec(MOVER, Side.ENEMY, at(2, 5), 100).attacks(List.of(bite))
+                .routines(List.of(new AttackRoutine(List.of(new AttackRoutine.Slot(List.of(bite)))))).build());
+        Combatant guard = creature(GUARD, Side.PARTY, at(1, 5), 100, melee("Claw", 5, 8));
+        Combatant hero = creature("hero", Side.PARTY, at(8, 5), 1000);
+        hero.takeDamage(999);
+
+        EventLog log = turn(POLICY, FIELD, wolf, guard, hero);
 
         assertThat(log.of(CombatEvent.Dash.class)).isEmpty();
+        assertThat(log.of(CombatEvent.Opportunity.class)).hasSize(1);
+        assertThat(movesOf(log, MOVER)).extracting(CombatEvent.Move::costFt).containsExactly(25);
+        assertThat(attacksOf(log, MOVER)).extracting(CombatEvent.Attack::target).containsExactly("hero");
+    }
+
+    @Test
+    void aMonsterWithARoutineWalksOutOfReachesItCanAffordThoughADashCouldGoRoundThem() {
+        // Two guards, held where they stand, with their reaches across the way to the prey: the 25 ft walk that arrives
+        // leaves one of the reaches, 4 expected of 100 Hit Points; round both is 35 ft and would take a Dash. The plain
+        // move arrives by a walk the wolf accepts, so no Dash is asked about: it is struck once and bites.
+        AttackProfile bite = melee("Bite", 5, 6);
+        Combatant wolf = new Combatant(spec(MOVER, Side.ENEMY, at(1, 5), 100).attacks(List.of(bite))
+                .routines(List.of(new AttackRoutine(List.of(new AttackRoutine.Slot(List.of(bite)))))).build());
+        Combatant north = creature("north", Side.PARTY, at(4, 4), 100, melee("Claw", 5, 8));
+        Combatant south = creature("south", Side.PARTY, at(4, 6), 100, melee("Claw", 5, 8));
+        north.addCondition(Condition.GRAPPLED);
+        south.addCondition(Condition.GRAPPLED);
+        Combatant hero = creature("hero", Side.PARTY, at(7, 5), 1000);
+        hero.takeDamage(999);
+
+        EventLog log = turn(POLICY, FIELD, wolf, north, south, hero);
+
+        assertThat(log.of(CombatEvent.Dash.class)).isEmpty();
+        assertThat(log.of(CombatEvent.Opportunity.class)).hasSize(1);
+        // the walk is logged in the two stretches the strike cut it into
+        assertThat(movesOf(log, MOVER)).extracting(CombatEvent.Move::costFt).containsExactly(20, 5);
+        assertThat(attacksOf(log, MOVER)).extracting(CombatEvent.Attack::target).containsExactly("hero");
+    }
+
+    /** A caster on its last Hit Points whose spell needs it beside the prey, and two guards whose reaches lie across the way. */
+    private static EventLog pastTwoGuards(boolean guardsHeld) {
+        Spell touch = new Spell("touch", "Touch", 0, Spell.CastingTime.ACTION, 5, false,
+                SpellKind.AttackDamage.of((slot, level) -> flat(30), DamageType.LIGHTNING));
+        SpellcastingSpec casting = new SpellcastingSpec(Ability.CHA, List.of(), List.of(touch), List.of(), false);
+        Combatant caster = new Combatant(spec(MOVER, Side.PARTY, at(1, 5), 8).spellcasting(casting).build());
+        Combatant north = creature("north", Side.ENEMY, at(4, 4), 100, melee("Claw", 5, 8));
+        Combatant south = creature("south", Side.ENEMY, at(4, 6), 100, melee("Claw", 5, 8));
+        if (guardsHeld) {
+            north.addCondition(Condition.GRAPPLED);
+            south.addCondition(Condition.GRAPPLED);
+        }
+        Combatant prey = preyAt(at(8, 5));
+        prey.takeDamage(900);
+        return turn(POLICY, FIELD, caster, north, south, prey);
+    }
+
+    @Test
+    void aCreatureThatWillNotTakeTheStrikesOfTheWalkThatArrivesDashesByTheWayRound() {
+        // Along the row is 30 ft and out of two reaches, 8 expected where 2 are tolerated. Round both reaches is 35 ft
+        // and provokes nothing, which takes a Dash. The guards are held where they stand, so the walk ends out of
+        // their reach.
+        EventLog log = pastTwoGuards(true);
+
+        assertThat(log.of(CombatEvent.Dash.class)).containsExactly(DASH);
+        assertThat(log.of(CombatEvent.Opportunity.class)).isEmpty();
+        assertThat(movesOf(log, MOVER)).extracting(CombatEvent.Move::costFt).containsExactly(35);
+        assertThat(log.of(CombatEvent.SpellCast.class)).isEmpty();
+    }
+
+    @Test
+    void itDoesNotDashByTheWayRoundWhenThatEndsWhereTheGuardsCanWalkUpAndStrike() {
+        // the same with guards free to move: it goes its 30 ft by the way that provokes nothing, and keeps its action
+        EventLog log = pastTwoGuards(false);
+
+        assertThat(log.of(CombatEvent.Dash.class)).isEmpty();
+        assertThat(log.of(CombatEvent.Opportunity.class)).isEmpty();
         assertThat(movesOf(log, MOVER)).extracting(CombatEvent.Move::costFt).containsExactly(30);
+    }
+
+    // ---- a Dash does not deliver a creature to its opponents -------------------------------------
+
+    @Test
+    void aCreatureDoesNotDashUpToATargetThatCanStrikeItAndMakesItsPlainMove() {
+        Combatant mover = swordsman(at(1, 5));
+        Combatant ogre = creature("ogre", Side.ENEMY, at(13, 5), 1000, melee("Club", 5, 8));
+
+        EventLog log = turn(POLICY, FIELD, mover, ogre);
+
+        assertThat(log.of(CombatEvent.Dash.class)).isEmpty();
+        assertThat(movesOf(log, MOVER)).containsExactly(Walks.straight(MOVER, at(1, 5), at(7, 5), 30));
         assertThat(attacksOf(log, MOVER)).isEmpty();
+    }
+
+    /**
+     * Whether the mover Dashes to the cell beside the prey, (12, 5), with {@code watcher} on the field as well. The
+     * prey is nearly down, so it is the one the mover would rather attack, and too far off to be attacked this turn.
+     */
+    private static boolean dashesWith(Combatant watcher) {
+        Combatant mover = swordsman(at(1, 5));
+        Combatant prey = preyAt(at(13, 5));
+        prey.takeDamage(999);
+        EventLog log = turn(POLICY, FIELD, mover, prey, watcher);
+        boolean dashed = !log.of(CombatEvent.Dash.class).isEmpty();
+        assertThat(mover.position()).as("a Dash ends beside the prey, a plain move 30 ft on").isEqualTo(dashed ? at(12, 5) : at(7, 5));
+        return dashed;
+    }
+
+    private static Combatant watcher(Cell at, AttackProfile... attacks) {
+        return creature("watcher", Side.ENEMY, at, 1000, attacks);
+    }
+
+    @Test
+    void theDashIsTakenOnlyWhenItEndsFartherFromEveryOpponentThanItsSpeedAndReach() {
+        // Speed 30 and a reach of 5 ft: 35 ft from where the Dash ends is near enough to walk up and strike, 40 is not
+        assertThat(dashesWith(watcher(at(19, 5), melee("Club", 5, 8)))).isFalse();
+        assertThat(dashesWith(watcher(at(20, 5), melee("Club", 5, 8)))).isTrue();
+        // a reach of 10 ft carries 5 ft farther
+        assertThat(dashesWith(watcher(at(20, 5), melee("Pike", 10, 8)))).isFalse();
+        assertThat(dashesWith(watcher(at(21, 5), melee("Pike", 10, 8)))).isTrue();
+        // as the crow flies, whichever way it lies: 30 ft south of where the Dash ends, 35 ft off on the diagonal
+        assertThat(dashesWith(watcher(at(12, 11), melee("Club", 5, 8)))).isFalse();
+        assertThat(dashesWith(watcher(at(19, 11), melee("Club", 5, 8)))).isFalse();
+        assertThat(dashesWith(watcher(at(20, 11), melee("Club", 5, 8)))).isTrue();
+    }
+
+    @Test
+    void theReachThatCountsIsThatOfTheOpponentsStrongestMeleeAttack() {
+        // a weak pike and a strong club: the club is what it strikes with, and 40 ft is out of its reach
+        assertThat(dashesWith(watcher(at(20, 5), melee("Pike", 10, 2), melee("Club", 5, 8)))).isTrue();
+        assertThat(dashesWith(watcher(at(20, 5), melee("Pike", 10, 8), melee("Club", 5, 2)))).isFalse();
+    }
+
+    @Test
+    void anOpponentsSpeedIsWhatItIsNow() {
+        // two levels of Exhaustion: Speed 20, so 30 ft is out of its reach and 25 is not
+        Combatant tired = watcher(at(18, 5), melee("Club", 5, 8));
+        tired.gainExhaustion(2);
+        Combatant tiredAndNear = watcher(at(17, 5), melee("Club", 5, 8));
+        tiredAndNear.gainExhaustion(2);
+        // held where it stands, it strikes only what is in its reach
+        Combatant held = watcher(at(14, 5), melee("Club", 5, 8));
+        held.addCondition(Condition.GRAPPLED);
+        Combatant heldAndBeside = watcher(at(13, 6), melee("Club", 5, 8));
+        heldAndBeside.addCondition(Condition.GRAPPLED);
+
+        assertThat(dashesWith(tired)).isTrue();
+        assertThat(dashesWith(tiredAndNear)).isFalse();
+        assertThat(dashesWith(held)).isTrue();
+        assertThat(dashesWith(heldAndBeside)).isFalse();
+    }
+
+    @Test
+    void anOpponentThatCannotActOrHasNoMeleeAttackDoesNotKeepItFromDashing() {
+        Combatant stunned = watcher(at(13, 6), melee("Club", 5, 8));
+        stunned.addCondition(Condition.STUNNED);
+
+        assertThat(dashesWith(stunned)).isTrue();
+        assertThat(dashesWith(watcher(at(13, 6), bow(80, 320)))).isTrue();
+        assertThat(dashesWith(watcher(at(13, 6)))).isTrue();
     }
 
     @Test
@@ -382,48 +597,42 @@ class DashPolicyTest {
     }
 
     /**
-     * A dead end, one cell wide, that runs east from (1, 3) and opens onto a field at x = 6. An ogre with a reach of
-     * 15 ft stands at its end with one of the party's own in front of it, so nobody else can get next to the ogre.
+     * One round for the mover four cells south of a prey that has every cell round it taken by the mover's own side:
+     * the nearest it can get is behind them, 10 ft on, with a Dash or without.
      */
-    private static Grid deadEnd() {
-        Grid.Builder grid = Grid.builder(30, 7);
-        for (int x = 0; x <= 5; x++) {
-            grid.wall(at(x, 2)).wall(at(x, 4));
+    private static EventLog behindItsOwnSide(Combatant mover) {
+        Combatant prey = preyAt(at(6, 4));
+        List<Combatant> others = new ArrayList<>(List.of(prey));
+        for (int dy = -1; dy <= 1; dy++) {
+            for (int dx = -1; dx <= 1; dx++) {
+                if (dx != 0 || dy != 0) {
+                    others.add(creature("ally" + others.size(), Side.PARTY, at(6 + dx, 4 + dy), 100));
+                }
+            }
         }
-        return grid.wall(at(0, 3)).build();
+        return turn(POLICY, FIELD, mover, others.toArray(Combatant[]::new));
     }
 
     @Test
     void aCreatureThatGetsNoFartherWithADashThanWithoutDoesNotDash() {
-        // The mover will not provoke at all, and stands on the second of the three cells the ogre reaches: the one
-        // step to the third is as far as it goes, with a Dash or without, and that step takes no Dash.
-        Combatant mover = swordsman(at(3, 3));
-        Combatant ogre = creature("ogre", Side.ENEMY, at(1, 3), 100, melee("Club", 15, 8));
-        Combatant friend = creature("friend", Side.PARTY, at(2, 3), 100);
-        Combatant prey = preyAt(at(14, 3));
-        prey.takeDamage(999);
+        Combatant mover = swordsman(at(6, 8));
 
-        EventLog log = turn(TacticalPolicy.create(new TacticsWeights(2, 1, 0.1, 5, 0.5, 0)), deadEnd(), mover, ogre, friend, prey);
+        EventLog log = behindItsOwnSide(mover);
 
         assertThat(log.of(CombatEvent.Dash.class)).isEmpty();
-        assertThat(log.of(CombatEvent.Opportunity.class)).isEmpty();
-        assertThat(movesOf(log, MOVER)).containsExactly(Walks.straight(MOVER, at(3, 3), at(4, 3), 5));
+        assertThat(movesOf(log, MOVER)).containsExactly(Walks.straight(MOVER, at(6, 8), at(6, 6), 10));
     }
 
     @Test
     void aWalkThatFitsTheMovementLeftExactlyTakesNoDash() {
-        // The same dead end, and a mover so exhausted that its Speed is 5 ft: the one step is all its movement.
-        Combatant mover = swordsman(at(3, 3));
-        mover.gainExhaustion(5);
-        Combatant ogre = creature("ogre", Side.ENEMY, at(1, 3), 100, melee("Club", 15, 8));
-        Combatant friend = creature("friend", Side.PARTY, at(2, 3), 100);
-        Combatant prey = preyAt(at(14, 3));
-        prey.takeDamage(999);
+        // four levels of Exhaustion: Speed 10, and the 10 ft to the cell behind its own side are all its movement
+        Combatant mover = swordsman(at(6, 8));
+        mover.gainExhaustion(4);
 
-        EventLog log = turn(TacticalPolicy.create(new TacticsWeights(2, 1, 0.1, 5, 0.5, 0)), deadEnd(), mover, ogre, friend, prey);
+        EventLog log = behindItsOwnSide(mover);
 
         assertThat(log.of(CombatEvent.Dash.class)).isEmpty();
-        assertThat(movesOf(log, MOVER)).containsExactly(Walks.straight(MOVER, at(3, 3), at(4, 3), 5));
+        assertThat(movesOf(log, MOVER)).containsExactly(Walks.straight(MOVER, at(6, 8), at(6, 6), 10));
     }
 
     // ---- the walk of a Dash ---------------------------------------------------------------------
@@ -432,9 +641,11 @@ class DashPolicyTest {
     void aDashWalkKeepsOutOfReachesLikeAnyOther() {
         // The straight row to the prey passes under a guard and out of its reach; a row lower nothing is left. The
         // mover could not afford the strike (4 expected, 2 tolerated), and has the movement to go round. The guard is
-        // too far off to be attacked this turn itself.
+        // too far off to be attacked this turn itself, and is held where it stands, so that it cannot walk up to
+        // where the Dash ends.
         Combatant mover = creature(MOVER, Side.PARTY, at(1, 5), 8, melee(SWORD, 5, 5));
         Combatant guard = creature(GUARD, Side.ENEMY, at(9, 4), 100, melee("Claw", 5, 8));
+        guard.addCondition(Condition.GRAPPLED);
         Combatant prey = preyAt(at(14, 5));
         prey.takeDamage(999);
 
@@ -461,8 +672,10 @@ class DashPolicyTest {
         return grid.wall(at(0, 3)).build();
     }
 
+    /** The guard in the alcove is held where it stands: it strikes at whoever leaves its reach, and cannot follow. */
     private static EventLog downTheCorridor(int rounds, Combatant mover) {
         Combatant guard = creature(GUARD, Side.ENEMY, at(9, 2), 100_000, melee("Claw", 5, 8));
+        guard.addCondition(Condition.GRAPPLED);
         Combatant prey = preyAt(at(14, 3));
         prey.takeDamage(999);
         return rounds(rounds, corridor(), c -> c == mover ? POLICY : TurnPolicy.IDLE, mover, guard, prey);
@@ -480,16 +693,17 @@ class DashPolicyTest {
     }
 
     @Test
-    void oneThatCannotAffordTheStrikeDashesAsFarAsItCanWithoutLeavingTheReachAndAttacksFromThere() {
-        // On its last Hit Points it stops on the last cell the guard reaches, 45 ft down the corridor, which still
-        // takes a Dash. On the next turn it will not leave that reach, and attacks the guard.
+    void oneThatCannotAffordTheStrikeDoesNotDashToEndInTheGuardsReachAndAttacksTheGuardWhenItGetsThere() {
+        // On its last Hit Points the farthest it will go is the last cell the guard reaches, 45 ft down the corridor.
+        // A Dash would take it there with no attack made and the guard beside it, so it walks its 30 ft, and on the
+        // next turn steps up to the guard and attacks it.
         Combatant mover = creature(MOVER, Side.PARTY, at(1, 3), 8, melee(SWORD, 5, 5));
 
         EventLog log = downTheCorridor(2, mover);
 
-        assertThat(log.of(CombatEvent.Dash.class)).containsExactly(DASH);
+        assertThat(log.of(CombatEvent.Dash.class)).isEmpty();
         assertThat(log.of(CombatEvent.Opportunity.class)).isEmpty();
-        assertThat(movesOf(log, MOVER)).containsExactly(Walks.straight(MOVER, at(1, 3), at(10, 3), 45));
+        assertThat(movesOf(log, MOVER)).extracting(CombatEvent.Move::costFt).containsExactly(30, 5);
         assertThat(attacksOf(log, MOVER)).extracting(CombatEvent.Attack::target).containsExactly(GUARD);
     }
 
