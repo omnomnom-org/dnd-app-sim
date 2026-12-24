@@ -31,7 +31,7 @@ class SpellsOfATurnTest {
     }
 
     /** A caster with four level 1 slots and two of level 3, six Sorcery Points, Fire Bolt and these spells. */
-    private static Combatant caster(Spell... spells) {
+    private static Combatant casterWith(Spell... spells) {
         SpellcastingSpec casting = new SpellcastingSpec(Ability.CHA,
                 List.of(new SpellcastingSpec.Slot(1, 4), new SpellcastingSpec.Slot(3, 2)), List.of(SpellCatalog.FIRE_BOLT), List.of(spells), false);
         return new Combatant(Skirmish.spec(CASTER, Side.PARTY, 40, at(2, 5))
@@ -52,7 +52,7 @@ class SpellsOfATurnTest {
 
     @Test
     void aSecondSlotSpellInATurnIsRefusedAndSpendsNothing() {
-        Combatant caster = caster(SpellCatalog.HEALING_WORD, SpellCatalog.GUIDING_BOLT);
+        Combatant caster = casterWith(SpellCatalog.HEALING_WORD, SpellCatalog.GUIDING_BOLT);
         Combatant ogre = ogre();
         Skirmish skirmish = Skirmish.on(OPEN, caster, ogre);
         TurnApi turn = skirmish.turnOf(caster, SPEED);
@@ -68,7 +68,7 @@ class SpellsOfATurnTest {
 
     @Test
     void aCantripAfterASlotSpellIsAllowed() {
-        Combatant caster = caster(SpellCatalog.HEALING_WORD);
+        Combatant caster = casterWith(SpellCatalog.HEALING_WORD);
         Combatant ogre = ogre();
         Skirmish skirmish = Skirmish.on(OPEN, caster, ogre);
         TurnApi turn = skirmish.turnOf(caster, SPEED);
@@ -81,7 +81,7 @@ class SpellsOfATurnTest {
 
     @Test
     void theTurnKnowsWhatWasCastAndANewTurnStartsClean() {
-        Combatant caster = caster(SpellCatalog.GUIDING_BOLT);
+        Combatant caster = casterWith(SpellCatalog.GUIDING_BOLT);
         Combatant ogre = ogre();
         Skirmish skirmish = Skirmish.on(OPEN, caster, ogre);
         TurnApi first = skirmish.turnOf(caster, SPEED);
@@ -102,7 +102,7 @@ class SpellsOfATurnTest {
 
     @Test
     void aCastRefusedForItsRangeLeavesTheTurnsSlotUnspent() {
-        Combatant caster = caster(SpellCatalog.BURNING_HANDS, SpellCatalog.GUIDING_BOLT);
+        Combatant caster = casterWith(SpellCatalog.BURNING_HANDS, SpellCatalog.GUIDING_BOLT);
         Combatant ogre = ogre();
         Skirmish skirmish = Skirmish.on(OPEN, caster, ogre);
         TurnApi turn = skirmish.turnOf(caster, SPEED);
@@ -119,7 +119,7 @@ class SpellsOfATurnTest {
 
     @Test
     void aQuickenedLevelledSpellAndThenACantripWithTheActionIsALegalTurn() {
-        Combatant caster = caster(SpellCatalog.FIREBALL);
+        Combatant caster = casterWith(SpellCatalog.FIREBALL);
         Combatant ogre = ogre();
         Skirmish skirmish = Skirmish.on(OPEN, caster, ogre);
         TurnApi turn = skirmish.turnOf(caster, SPEED);
@@ -137,7 +137,7 @@ class SpellsOfATurnTest {
 
     @Test
     void aCantripCannotBeQuickenedAfterALevelledSpell() {
-        Combatant caster = caster(SpellCatalog.FIREBALL);
+        Combatant caster = casterWith(SpellCatalog.FIREBALL);
         Combatant ogre = ogre();
         Skirmish skirmish = Skirmish.on(OPEN, caster, ogre);
         TurnApi turn = skirmish.turnOf(caster, SPEED);
@@ -153,7 +153,7 @@ class SpellsOfATurnTest {
 
     @Test
     void noLevelledSpellFollowsAQuickenedCantrip() {
-        Combatant caster = caster(SpellCatalog.FIREBALL);
+        Combatant caster = casterWith(SpellCatalog.FIREBALL);
         Combatant ogre = ogre();
         Skirmish skirmish = Skirmish.on(OPEN, caster, ogre);
         TurnApi turn = skirmish.turnOf(caster, SPEED);
@@ -169,7 +169,7 @@ class SpellsOfATurnTest {
 
     @Test
     void aQuickenedCantripAndThenACantripWithTheActionIsALegalTurn() {
-        Combatant caster = caster();
+        Combatant caster = casterWith();
         Combatant ogre = ogre();
         Skirmish skirmish = Skirmish.on(OPEN, caster, ogre);
         TurnApi turn = skirmish.turnOf(caster, SPEED);
@@ -183,7 +183,7 @@ class SpellsOfATurnTest {
 
     @Test
     void onlyASpellCastAsAnActionCanBeQuickened() {
-        Combatant caster = caster(SpellCatalog.HEALING_WORD);
+        Combatant caster = casterWith(SpellCatalog.HEALING_WORD);
         Skirmish skirmish = Skirmish.on(OPEN, caster, ogre());
         TurnApi turn = skirmish.turnOf(caster, SPEED);
 

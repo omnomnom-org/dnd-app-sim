@@ -19,6 +19,7 @@ import org.omnomnom.dnd.sim.domain.combat.CombatantTestAccess;
 import org.omnomnom.dnd.sim.domain.combat.Encounter;
 import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
 import org.omnomnom.dnd.sim.domain.combat.ResourceSpec;
+import org.omnomnom.dnd.sim.domain.combat.TimedConditionSpec;
 import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
@@ -27,6 +28,7 @@ import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
+import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
@@ -121,6 +123,33 @@ class SpellTurnPolicyTest {
         assertThat(castBy(log)).isEqualTo(wordFirst ? List.of(WORD, FLAME) : List.of(BOLT));
         // One slot is gone either way: the word's, or the bolt's (which the policy casts from a level 3 slot).
         assertThat(cleric.slotCount(1) + cleric.slotCount(3)).isEqualTo(5);
+    }
+
+    // ---- one concentration ----------------------------------------------------------------------
+
+    /**
+     * A caster keeps what holds. Two swordsmen worth holding stand together 60 ft off: a wizard that concentrates on
+     * nothing casts its pattern at them. One that already holds a third creature casts neither the pattern nor Hold
+     * Person, which would end the hold it has, and throws its Fireball at the two.
+     */
+    @ParameterizedTest
+    @CsvSource({"false, Hypnotic Pattern", "true, Fireball"})
+    void aCasterThatHoldsACreatureCastsNoSecondSpellThatNeedsConcentration(boolean holdsOne, String cast) {
+        Combatant wizard = new Combatant(casterSpec(at(1, 5), Ability.INT, SpellCatalog.FIRE_BOLT,
+                SpellCatalog.HYPNOTIC_PATTERN, SpellCatalog.HOLD_PERSON, SpellCatalog.FIREBALL).build());
+        Combatant held = creature("held", Side.ENEMY, at(1, 11), 200);
+        if (holdsOne) {
+            held.applyTimedCondition(new TimedConditionSpec(Condition.PARALYZED, CASTER, 10, null, CASTER));
+            wizard.setConcentratingOn("hold-person");
+        }
+        Combatant first = creature(FOE, Side.ENEMY, at(13, 5), 200, sword(40));
+        Combatant second = creature("other", Side.ENEMY, at(14, 5), 200, sword(40));
+
+        EventLog log = turn(wizard, held, first, second);
+
+        assertThat(castBy(log)).containsExactly(cast);
+        assertThat(log.of(CombatEvent.ConcentrationBroken.class)).isEmpty();
+        assertThat(held.hasCondition(Condition.PARALYZED)).isEqualTo(holdsOne);
     }
 
     // ---- Quickened Spell ---------------------------------------------------------------------------

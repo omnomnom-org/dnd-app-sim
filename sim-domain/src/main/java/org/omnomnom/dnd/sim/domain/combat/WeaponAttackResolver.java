@@ -183,6 +183,7 @@ final class WeaponAttackResolver {
                         self.id() + ":" + f.id() + ":" + target.id() + Rolls.SAVE_SUFFIX, target, effect.save(), f.id(), effect.dc());
                 if (!save.success()) {
                     target.applyTimedCondition(new TimedConditionSpec(effect.condition(), self.id(), effect.rounds(), null, null));
+                    damage.concentration().afterItCannotAct(target);
                 }
             });
         }

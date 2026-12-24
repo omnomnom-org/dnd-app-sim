@@ -31,15 +31,16 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
     /** The parts of a fight that carry out what a turn asks for. */
     record Resolvers(
             FightContext ctx, WeaponAttackResolver weapons, MovementResolver movement, SpellResolver spells,
-            SaveActionResolver saveActions) {
+            SaveActionResolver saveActions, Concentration concentration) {
 
         /** Wire the parts together over one fight's shared context. */
         static Resolvers create(FightContext ctx) {
             Rolls rolls = new Rolls(ctx);
-            DamageApplier applier = new DamageApplier(ctx, rolls);
+            Concentration concentration = new Concentration(ctx, rolls);
+            DamageApplier applier = new DamageApplier(ctx, concentration);
             WeaponAttackResolver weapons = new WeaponAttackResolver(ctx, rolls, applier);
             return new Resolvers(ctx, weapons, new MovementResolver(ctx, weapons), new SpellResolver(ctx, rolls, applier),
-                    new SaveActionResolver(ctx, rolls, applier));
+                    new SaveActionResolver(ctx, rolls, applier), concentration);
         }
     }
 
@@ -199,6 +200,8 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
             return false;
         }
         self.spendResource(ResourceIds.HUNTERS_MARK, 1);
+        // The mark needs concentration: whatever the ranger sustained until now ends first.
+        resolvers.concentration().beforeAnother(self);
         self.setMarkedTarget(target.id());
         self.setConcentratingOn(ResourceIds.HUNTERS_MARK);
         resources.bonus = false;

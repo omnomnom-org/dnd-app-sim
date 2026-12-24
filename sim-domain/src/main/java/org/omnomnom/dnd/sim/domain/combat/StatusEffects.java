@@ -116,6 +116,12 @@ final class StatusEffects {
         }
     }
 
+    /** Whether a timed condition or a buff on this creature is sustained by {@code casterId}'s concentration. */
+    boolean sustainedBy(String casterId) {
+        return timed.stream().anyMatch(t -> casterId.equals(t.concentrationOwner))
+                || buffs.stream().anyMatch(b -> casterId.equals(b.concentrationOwner));
+    }
+
     /** Apply (or refresh) a beneficial buff for a duration. Re-applying the same buff refreshes it (2024 rule). */
     void applyBuff(BuffSpec spec) {
         ActiveBuff buff = new ActiveBuff(spec);

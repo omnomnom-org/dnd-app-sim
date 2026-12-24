@@ -1,7 +1,6 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
 import java.util.List;
-import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.stream.Stream;
 import org.omnomnom.dnd.sim.domain.combat.AttackResolver.AttackParams;
@@ -68,14 +67,19 @@ final class SpellResolver {
         }
 
         Cast cast = new Cast(self, spell, target, slotLevel, dist, ctx.rng().stream(self.id() + ":" + spell.id() + ":dmg"));
-        Optional<Outcome> outcome = resolveKind(cast);
-        if (outcome.isEmpty()) {
-            return OptionalInt.empty();
+        if (spell.kind() instanceof SpellKind.Buff buff && recipients(cast, buff).isEmpty()) {
+            return OptionalInt.empty(); // nobody to place it on: the cast is not made
         }
-
+        // The cast is legal from here on. A spell that needs concentration ends what the caster sustained before its
+        // own effect is placed, so that the new one is not swept away with the old.
+        if (spell.concentration()) {
+            applier.concentration().beforeAnother(self);
+        }
+        Outcome o = resolveKind(cast);
         spend(self, spell, slotLevel, resources, quickened);
-        Outcome o = outcome.get();
         ctx.log(new CombatEvent.SpellCast(self.id(), spell.name(), slotLevel, o.targetsHit(), o.damage(), o.healing()));
+        // A concentration spell that left nothing behind (everybody saved) leaves its caster not concentrating.
+        applier.concentration().settle();
         return OptionalInt.of(o.damage());
     }
 
@@ -125,14 +129,13 @@ final class SpellResolver {
         return OptionalInt.of(slotLevel);
     }
 
-    /** Empty when nothing could be affected and the cast should not consume the slot or action. */
-    private Optional<Outcome> resolveKind(Cast c) {
+    private Outcome resolveKind(Cast c) {
         return switch (c.spell().kind()) {
-            case SpellKind.Heal heal -> Optional.of(heal(c, heal));
-            case SpellKind.AttackDamage ad -> Optional.of(attackDamage(c, ad));
-            case SpellKind.Control ctl -> Optional.of(control(c, ctl));
+            case SpellKind.Heal heal -> heal(c, heal);
+            case SpellKind.AttackDamage ad -> attackDamage(c, ad);
+            case SpellKind.Control ctl -> control(c, ctl);
             case SpellKind.Buff buff -> buff(c, buff);
-            case SpellKind.SaveDamage sd -> Optional.of(saveDamage(c, sd));
+            case SpellKind.SaveDamage sd -> saveDamage(c, sd);
         };
     }
 
@@ -221,6 +224,7 @@ final class SpellResolver {
                         ctl.rounds(),
                         ctl.repeatSaveEndsEffect() ? new RepeatSave(ctl.save(), dc, true) : null,
                         c.concentrationOwner()));
+                applier.concentration().afterItCannotAct(v);
                 affected++;
             }
         }
@@ -231,20 +235,11 @@ final class SpellResolver {
      * Place a beneficial effect on up to maxTargets conscious creatures of the caster's side within range, the caster
      * among them: the chosen target first, then the others in roster order. The caster counts as one of them (the
      * seed's Bless: "You bless up to three creatures within range"; its Haste: "Choose a willing creature that you can
-     * see within range"). The effect refreshes rather than stacks. A buff with no valid recipient is empty so it does
-     * not consume the slot or action.
+     * see within range"). The effect refreshes rather than stacks. A buff with no valid recipient is not cast at all
+     * ({@link #cast}), so it consumes neither slot nor action.
      */
-    private Optional<Outcome> buff(Cast c, SpellKind.Buff buff) {
-        List<Combatant> inRange = ctx.roster().consciousSide(c.self()).stream()
-                .filter(ally -> ctx.distanceFt(c.self(), ally) <= c.spell().rangeFt())
-                .toList();
-        List<Combatant> chosen = Stream.concat(
-                        inRange.stream().filter(ally -> ally == c.target()), inRange.stream().filter(ally -> ally != c.target()))
-                .limit(buff.maxTargets())
-                .toList();
-        if (chosen.isEmpty()) {
-            return Optional.empty();
-        }
+    private Outcome buff(Cast c, SpellKind.Buff buff) {
+        List<Combatant> chosen = recipients(c, buff);
         for (Combatant ally : chosen) {
             ally.applyBuff(new BuffSpec(
                     buff.buffId(),
@@ -257,7 +252,18 @@ final class SpellResolver {
                     c.concentrationOwner()));
             ctx.log(new CombatEvent.BuffApplied(c.self().id(), buff.buffId(), ally.id()));
         }
-        return Optional.of(new Outcome(0, 0, chosen.size()));
+        return new Outcome(0, 0, chosen.size());
+    }
+
+    /** Whom a buff is placed on: the chosen target first, then the others of the caster's side in range, in roster order. */
+    private List<Combatant> recipients(Cast c, SpellKind.Buff buff) {
+        List<Combatant> inRange = ctx.roster().consciousSide(c.self()).stream()
+                .filter(ally -> ctx.distanceFt(c.self(), ally) <= c.spell().rangeFt())
+                .toList();
+        return Stream.concat(
+                        inRange.stream().filter(ally -> ally == c.target()), inRange.stream().filter(ally -> ally != c.target()))
+                .limit(buff.maxTargets())
+                .toList();
     }
 
     private Outcome saveDamage(Cast c, SpellKind.SaveDamage sd) {

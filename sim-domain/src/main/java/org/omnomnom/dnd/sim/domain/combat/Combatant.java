@@ -304,7 +304,7 @@ public final class Combatant {
         this.position = position;
     }
 
-    /** The spell id this creature is concentrating on, or null. */
+    /** The spell id this creature is concentrating on, or null. It is set exactly while the creature sustains something. */
     public String concentratingOn() {
         return concentratingOn;
     }
@@ -499,6 +499,11 @@ public final class Combatant {
      */
     public List<Condition> tickTimedConditions(Rng rng) {
         return effects.tickTimedConditions(rng, this::saveBonus);
+    }
+
+    /** Whether a timed condition or a buff on this creature is sustained by {@code casterId}'s concentration. */
+    public boolean sustainedBy(String casterId) {
+        return effects.sustainedBy(casterId);
     }
 
     /** End all timed conditions sustained by {@code casterId}'s concentration. */

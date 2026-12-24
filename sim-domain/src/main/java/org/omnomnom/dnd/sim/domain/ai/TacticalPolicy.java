@@ -304,8 +304,11 @@ public final class TacticalPolicy {
         // Healing and buffs are handled by their own steps (tryHeal / tryBuff). Consider every affordable slot level,
         // so a damage spell upcasts into a higher slot when the extra dice (capped at the target's HP) beat the slot's cost.
         // A turn has one slot: once it is spent (a Healing Word for a fallen ally), cantrips are what is left.
+        // And a caster keeps what holds: while it concentrates it considers no other spell that needs concentration.
+        boolean concentrating = self.concentratingOn() != null;
         Stream<SpellChoice> leveled = self.spells().stream()
                 .filter(spell -> !slotSpent)
+                .filter(spell -> !(concentrating && spell.concentration()))
                 .filter(spell -> !(spell.kind() instanceof SpellKind.Heal || spell.kind() instanceof SpellKind.Buff))
                 .flatMap(spell -> self.availableSlotLevels().stream()
                         .filter(slot -> slot >= spell.level())
