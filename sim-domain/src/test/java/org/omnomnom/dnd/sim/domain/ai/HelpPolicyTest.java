@@ -1,0 +1,402 @@
+package org.omnomnom.dnd.sim.domain.ai;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.ArrayList;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.omnomnom.dnd.sim.domain.combat.AttackKind;
+import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
+import org.omnomnom.dnd.sim.domain.combat.Combatant;
+import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
+import org.omnomnom.dnd.sim.domain.combat.CombatantTestAccess;
+import org.omnomnom.dnd.sim.domain.combat.Encounter;
+import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
+import org.omnomnom.dnd.sim.domain.combat.ResourceSpec;
+import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
+import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
+import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
+import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
+import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
+import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
+import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
+import org.omnomnom.dnd.sim.domain.core.Ability;
+import org.omnomnom.dnd.sim.domain.core.AbilityScores;
+import org.omnomnom.dnd.sim.domain.core.Condition;
+import org.omnomnom.dnd.sim.domain.core.DamageType;
+import org.omnomnom.dnd.sim.domain.core.Side;
+import org.omnomnom.dnd.sim.domain.dice.Dice;
+import org.omnomnom.dnd.sim.domain.grid.Cell;
+import org.omnomnom.dnd.sim.domain.grid.Grid;
+import org.omnomnom.dnd.sim.domain.grid.GridMath;
+import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
+import org.omnomnom.dnd.sim.testsupport.Walks;
+
+/**
+ * Help that arrives: whom the shared policy heals and with what, how far it walks to do it, when a creature heals or
+ * buffs itself, and that a heal which cannot be delivered never costs the turn. Every weapon here hits on anything
+ * but a natural 1 for a fixed amount, and the policy assumes a hit half the time, so the numbers a rule turns on are
+ * exact.
+ */
+class HelpPolicyTest {
+
+    private static final long SEED = 11;
+    private static final Grid FIELD = Grid.open(30, 12);
+    private static final String HEALER = "healer";
+    private static final String ALLY = "ally";
+    private static final String FOE = "foe";
+    private static final String SWORD = "Sword";
+    private static final String CURE = "Cure Wounds";
+    private static final String WORD = "Healing Word";
+    private static final String FLAME = "Sacred Flame";
+    private static final String BLESS = "bless";
+    private static final String WARD = "ward";
+
+    /** A hit is assumed half the time and a quarter of the Hit Points left may be risked: both exact in binary. */
+    private static final TacticsWeights HALF = new TacticsWeights(2, 1, 0.1, 5, 0.5, 0.25);
+    private static final TurnPolicy POLICY = TacticalPolicy.create(HALF);
+
+    private static Cell at(int x, int y) {
+        return new Cell(x, y);
+    }
+
+    private static AttackProfile sword(int damage) {
+        return AttackProfile.builder(SWORD, AttackKind.MELEE, 50, Dice.of(0, 1, damage), DamageType.SLASHING).reachFt(5).build();
+    }
+
+    private static CombatantSpec.Builder spec(String id, Side side, Cell at, int hp) {
+        return CombatantSpec.builder(id, id, side, 5, AbilityScores.of(10, 10, 10, 10, 16, 10), 15, hp).position(at);
+    }
+
+    private static Combatant creature(String id, Side side, Cell at, int hp, AttackProfile... attacks) {
+        return new Combatant(spec(id, side, at, hp).attacks(List.of(attacks)).build());
+    }
+
+    /** A level 5 creature of 100 Hit Points with Wisdom 16, slots of levels 1 and 3, and these cantrips and spells. */
+    private static CombatantSpec.Builder casterSpec(Cell at, List<Spell> cantrips, Spell... spells) {
+        SpellcastingSpec casting = new SpellcastingSpec(Ability.WIS,
+                List.of(new SpellcastingSpec.Slot(1, 4), new SpellcastingSpec.Slot(3, 2)), cantrips, List.of(spells), false);
+        return spec(HEALER, Side.PARTY, at, 100).spellcasting(casting);
+    }
+
+    /** A caster with no weapon, whose action goes to Sacred Flame when it goes to nothing else. */
+    private static Combatant caster(Cell at, Spell... spells) {
+        return new Combatant(casterSpec(at, List.of(SpellCatalog.SACRED_FLAME), spells).build());
+    }
+
+    /** A paladin: a sword, a pool of Lay on Hands, these spells and no cantrip, so that its action is its sword's. */
+    private static Combatant paladin(Cell at, int pool, int swordDamage, Spell... spells) {
+        return new Combatant(casterSpec(at, List.of(), spells)
+                .attacks(List.of(sword(swordDamage)))
+                .resources(List.of(ResourceSpec.longRest(ResourceIds.LAY_ON_HANDS, pool)))
+                .build());
+    }
+
+    /** An ally of 100 Hit Points that has this many left; at 0 it lies stable, so that it rolls nothing of its own. */
+    private static Combatant ally(String id, Cell at, int hpLeft, AttackProfile... attacks) {
+        Combatant c = creature(id, Side.PARTY, at, 100, attacks);
+        CombatantTestAccess.setHp(c, hpLeft);
+        c.stabilize();
+        return c;
+    }
+
+    /** One round in which {@code actor} is played by the policy and everybody else stands still. */
+    private static EventLog turn(Grid grid, Combatant actor, Combatant... others) {
+        List<Combatant> all = new ArrayList<>(List.of(actor));
+        all.addAll(List.of(others));
+        EventLog log = new EventLog();
+        Encounter e = Encounter.builder(grid, all, new LabeledRandom(SEED))
+                .policyFor(c -> c == actor ? POLICY : TurnPolicy.IDLE).sink(log).build();
+        e.rollInitiative();
+        e.runRound();
+        return log;
+    }
+
+    private static List<String> castBy(EventLog log, String caster) {
+        return log.of(CombatEvent.SpellCast.class).stream().filter(s -> s.caster().equals(caster)).map(CombatEvent.SpellCast::spell).toList();
+    }
+
+    private static List<CombatEvent.Move> movesOf(EventLog log, String id) {
+        return log.of(CombatEvent.Move.class).stream().filter(m -> m.id().equals(id)).toList();
+    }
+
+    private static List<String> attackedBy(EventLog log, String attacker) {
+        return log.of(CombatEvent.Attack.class).stream().filter(a -> a.attacker().equals(attacker)).map(CombatEvent.Attack::target).toList();
+    }
+
+    // ---- a touch that has to be carried ----------------------------------------------------------
+
+    @Test
+    void aHealerWalksToAnAllyAtZeroHitPointsAndTouchesIt() {
+        // 30 ft off: five steps bring the healer beside it, and the heal is cast the same turn.
+        Combatant healer = caster(at(1, 5), SpellCatalog.CURE_WOUNDS);
+        Combatant down = ally(ALLY, at(7, 5), 0);
+
+        EventLog log = turn(FIELD, healer, down, creature(FOE, Side.ENEMY, at(28, 5), 100));
+
+        assertThat(movesOf(log, HEALER)).containsExactly(Walks.straight(HEALER, at(1, 5), at(6, 5), 25));
+        assertThat(castBy(log, HEALER)).containsExactly(CURE);
+        assertThat(down.isConscious()).isTrue();
+    }
+
+    @Test
+    void aHealerThatCannotArriveWalksTowardsTheAllyAndStillUsesItsAction() {
+        // 60 ft off: the healer gets half-way, cannot touch, and casts what it has at the opponent in range. Before,
+        // the heal was attempted from where it stood, refused, and the turn was over.
+        Combatant healer = caster(at(1, 5), SpellCatalog.CURE_WOUNDS);
+        Combatant down = ally(ALLY, at(13, 5), 0);
+
+        EventLog log = turn(FIELD, healer, down, creature(FOE, Side.ENEMY, at(18, 5), 100));
+
+        assertThat(movesOf(log, HEALER)).containsExactly(Walks.straight(HEALER, at(1, 5), at(7, 5), 30));
+        assertThat(castBy(log, HEALER)).containsExactly(FLAME);
+        assertThat(down.isDying()).isTrue();
+        assertThat(healer.slotCount(1)).isEqualTo(4);
+    }
+
+    @Test
+    void aHealingWordInRangeRaisesAnAllyAndLeavesTheAction() {
+        Combatant healer = caster(at(1, 5), SpellCatalog.CURE_WOUNDS, SpellCatalog.HEALING_WORD);
+        Combatant down = ally(ALLY, at(9, 5), 0);
+
+        EventLog log = turn(FIELD, healer, down, creature(FOE, Side.ENEMY, at(12, 5), 100));
+
+        assertThat(castBy(log, HEALER)).containsExactly(WORD, FLAME);
+        assertThat(movesOf(log, HEALER)).isEmpty();
+        assertThat(down.isConscious()).isTrue();
+    }
+
+    @Test
+    void anAllyAtZeroBeyondTheWordIsWalkedToForTheTouch() {
+        // 70 ft off: the word does not carry, so the healer walks for its touch, and is then within the word's range.
+        Combatant healer = caster(at(1, 5), SpellCatalog.CURE_WOUNDS, SpellCatalog.HEALING_WORD);
+        Combatant down = ally(ALLY, at(15, 5), 0);
+
+        EventLog log = turn(FIELD, healer, down, creature(FOE, Side.ENEMY, at(18, 5), 100));
+
+        assertThat(movesOf(log, HEALER)).containsExactly(Walks.straight(HEALER, at(1, 5), at(7, 5), 30));
+        assertThat(castBy(log, HEALER)).containsExactly(WORD, FLAME);
+        assertThat(down.isConscious()).isTrue();
+    }
+
+    @ParameterizedTest
+    @CsvSource({"39, true", "40, false"})
+    void anAllyIsWalkedToBelowTwoFifthsOfItsHitPointsAndNotAtTwoFifths(int hpLeft, boolean healed) {
+        Combatant healer = caster(at(1, 5), SpellCatalog.CURE_WOUNDS);
+        Combatant hurt = ally(ALLY, at(5, 5), hpLeft);
+
+        EventLog log = turn(FIELD, healer, hurt, creature(FOE, Side.ENEMY, at(11, 5), 100));
+
+        assertThat(castBy(log, HEALER)).containsExactly(healed ? CURE : FLAME);
+        assertThat(movesOf(log, HEALER).isEmpty()).isNotEqualTo(healed);
+        assertThat(hurt.hp() > hpLeft).isEqualTo(healed);
+    }
+
+    @Test
+    void aHealerThatWillNotLeaveAReachUsesTheHealThatCarries() {
+        // The guard beside it would strike for 50 if it left, 25 as the policy expects it, and it risks a quarter of
+        // the 50 Hit Points it has left: it will not go. It takes the one step that stays in the guard's reach,
+        // cannot touch, speaks the word instead, and keeps its action.
+        Combatant healer = caster(at(5, 5), SpellCatalog.CURE_WOUNDS, SpellCatalog.HEALING_WORD);
+        CombatantTestAccess.setHp(healer, 50);
+        Combatant guard = creature("guard", Side.ENEMY, at(5, 6), 100, sword(50));
+        Combatant hurt = ally(ALLY, at(10, 5), 30);
+
+        EventLog log = turn(FIELD, healer, hurt, guard);
+
+        assertThat(GridMath.distanceFt(healer.position(), guard.position())).isEqualTo(5);
+        assertThat(log.of(CombatEvent.Opportunity.class)).isEmpty();
+        assertThat(castBy(log, HEALER)).containsExactly(WORD, FLAME);
+        assertThat(hurt.hp()).isGreaterThan(30);
+    }
+
+    // ---- a creature as its own patient -----------------------------------------------------------
+
+    @ParameterizedTest
+    @CsvSource({"39, true", "40, false"})
+    void aPaladinAloneLaysHandsOnItselfBelowTwoFifthsAndAttacksTheSameTurn(int hpLeft, boolean healed) {
+        Combatant paladin = paladin(at(5, 5), 30, 5);
+        CombatantTestAccess.setHp(paladin, hpLeft);
+
+        EventLog log = turn(FIELD, paladin, creature(FOE, Side.ENEMY, at(6, 5), 100));
+
+        assertThat(log.of(CombatEvent.Heal.class)).isEqualTo(healed ? List.of(new CombatEvent.Heal(HEALER, HEALER, 30)) : List.of());
+        assertThat(attackedBy(log, HEALER)).containsExactly(FOE);
+        assertThat(paladin.hp()).isEqualTo(healed ? hpLeft + 30 : hpLeft);
+    }
+
+    @Test
+    void aClericAloneSpeaksAHealingWordToItselfAndThenCasts() {
+        Combatant cleric = caster(at(5, 5), SpellCatalog.CURE_WOUNDS, SpellCatalog.HEALING_WORD);
+        CombatantTestAccess.setHp(cleric, 30);
+
+        EventLog log = turn(FIELD, cleric, creature(FOE, Side.ENEMY, at(8, 5), 100, sword(100)));
+
+        // The word comes before the touch whatever the enemy threatens: it costs no action.
+        assertThat(castBy(log, HEALER)).containsExactly(WORD, FLAME);
+        assertThat(cleric.hp()).isGreaterThan(30);
+    }
+
+    /** A touch on oneself heals 2d8 + 3, 12 on average. The enemy's sword is expected to deal half its damage a round. */
+    @ParameterizedTest
+    @CsvSource({"22, true", "24, true", "26, false"})
+    void theActionGoesToHealingOneselfOnlyWhenTheHealBuysARound(int swordDamage, boolean heals) {
+        Combatant druid = caster(at(5, 5), SpellCatalog.CURE_WOUNDS);
+        CombatantTestAccess.setHp(druid, 30);
+
+        EventLog log = turn(FIELD, druid, creature(FOE, Side.ENEMY, at(8, 5), 100, sword(swordDamage)));
+
+        assertThat(castBy(log, HEALER)).containsExactly(heals ? CURE : FLAME);
+        assertThat(druid.hp() > 30).isEqualTo(heals);
+    }
+
+    @Test
+    void anEnemyThatCannotActThreatensNothingWhenTheHealIsWeighed() {
+        Combatant druid = caster(at(5, 5), SpellCatalog.CURE_WOUNDS);
+        CombatantTestAccess.setHp(druid, 30);
+        Combatant stunned = creature(FOE, Side.ENEMY, at(8, 5), 100, sword(26));
+        stunned.addCondition(Condition.STUNNED);
+
+        EventLog log = turn(FIELD, druid, stunned);
+
+        assertThat(castBy(log, HEALER)).containsExactly(CURE);
+    }
+
+    @Test
+    void anAllyAtZeroIsHealedBeforeTheHealerItself() {
+        Combatant healer = caster(at(1, 5), SpellCatalog.HEALING_WORD);
+        CombatantTestAccess.setHp(healer, 10);
+        Combatant down = ally(ALLY, at(9, 5), 0);
+
+        turn(FIELD, healer, down, creature(FOE, Side.ENEMY, at(12, 5), 100));
+
+        assertThat(down.isConscious()).isTrue();
+        assertThat(healer.hp()).isEqualTo(10);
+    }
+
+    @Test
+    void ofTwoEquallyHurtTheAllyIsHealedBeforeTheHealer() {
+        Combatant healer = caster(at(1, 5), SpellCatalog.HEALING_WORD);
+        CombatantTestAccess.setHp(healer, 30);
+        Combatant hurt = ally(ALLY, at(9, 5), 30);
+
+        turn(FIELD, healer, hurt, creature(FOE, Side.ENEMY, at(12, 5), 100));
+
+        assertThat(hurt.hp()).isGreaterThan(30);
+        assertThat(healer.hp()).isEqualTo(30);
+    }
+
+    @Test
+    void theHealerHealsItselfWhenItIsTheWorseOff() {
+        Combatant healer = caster(at(1, 5), SpellCatalog.HEALING_WORD);
+        CombatantTestAccess.setHp(healer, 20);
+        Combatant hurt = ally(ALLY, at(9, 5), 30);
+
+        turn(FIELD, healer, hurt, creature(FOE, Side.ENEMY, at(12, 5), 100));
+
+        assertThat(healer.hp()).isGreaterThan(20);
+        assertThat(hurt.hp()).isEqualTo(30);
+    }
+
+    // ---- Lay on Hands ----------------------------------------------------------------------------
+
+    @Test
+    void layOnHandsGoesToTheNeediestThePaladinCanTouch() {
+        // The worst off stands 15 ft away and is out of it; of the two in touch the ally is worse off than the paladin.
+        Combatant paladin = paladin(at(5, 5), 50, 5);
+        CombatantTestAccess.setHp(paladin, 30);
+        Combatant near = ally("near", at(6, 5), 20);
+        Combatant far = ally("far", at(8, 5), 10);
+
+        EventLog log = turn(FIELD, paladin, near, far, creature(FOE, Side.ENEMY, at(5, 6), 100));
+
+        assertThat(log.of(CombatEvent.Heal.class)).containsExactly(new CombatEvent.Heal(HEALER, "near", 50));
+        assertThat(far.hp()).isEqualTo(10);
+        assertThat(paladin.hp()).isEqualTo(30);
+    }
+
+    @Test
+    void aPaladinDoesNotWalkToLayOnHands() {
+        Combatant paladin = paladin(at(5, 5), 50, 5);
+        Combatant far = ally("far", at(8, 5), 10);
+
+        EventLog log = turn(FIELD, paladin, far, creature(FOE, Side.ENEMY, at(5, 6), 100));
+
+        assertThat(log.of(CombatEvent.Heal.class)).isEmpty();
+        assertThat(movesOf(log, HEALER)).isEmpty();
+        assertThat(attackedBy(log, HEALER)).containsExactly(FOE);
+    }
+
+    // ---- buffs -----------------------------------------------------------------------------------
+
+    @Test
+    void aPaladinsBlessingCoversItselfBesideTwoAllies() {
+        Combatant paladin = paladin(at(5, 5), 0, 5, SpellCatalog.BLESS);
+        Combatant first = ally("first", at(6, 5), 100, sword(20));
+        Combatant second = ally("second", at(7, 5), 100, sword(20));
+
+        EventLog log = turn(FIELD, paladin, first, second, creature(FOE, Side.ENEMY, at(5, 6), 100));
+
+        assertThat(log.of(CombatEvent.BuffApplied.class).stream().map(CombatEvent.BuffApplied::target))
+                .containsExactlyInAnyOrder(HEALER, "first", "second");
+        assertThat(attackedBy(log, HEALER)).isEmpty();
+    }
+
+    @Test
+    void aPaladinAloneAttacksRatherThanBlessItself() {
+        // Three rounds of a blessing on its own sword are worth 2.1; the swing it would give up is worth 5.
+        Combatant paladin = paladin(at(5, 5), 0, 10, SpellCatalog.BLESS);
+
+        EventLog log = turn(FIELD, paladin, creature(FOE, Side.ENEMY, at(5, 6), 100));
+
+        assertThat(log.of(CombatEvent.BuffApplied.class)).isEmpty();
+        assertThat(attackedBy(log, HEALER)).containsExactly(FOE);
+        assertThat(paladin.slotCount(1)).isEqualTo(4);
+    }
+
+    /**
+     * A ward of +4 Armor Class is worth 2 a round to the policy: 6 over the three rounds a buff is weighed over, 4.5
+     * after the price of a level 1 slot. A sword of 8 is worth 4 at a hit half the time, one of 9 exactly 4.5, one
+     * of 10 is worth 5. The ward is cast only when it is worth more.
+     */
+    @ParameterizedTest
+    @CsvSource({"8, true", "9, false", "10, false"})
+    void aBuffIsCastOnlyWhenItBeatsWhatTheActionWouldOtherwiseDo(int swordDamage, boolean wards) {
+        Spell ward = new Spell(WARD, "Ward", 1, Spell.CastingTime.ACTION, 30, true, new SpellKind.Buff(WARD, 1, 10, null, null, 4, false));
+        Combatant caster = paladin(at(5, 5), 0, swordDamage, ward);
+
+        EventLog log = turn(FIELD, caster, creature(FOE, Side.ENEMY, at(5, 6), 100));
+
+        assertThat(log.of(CombatEvent.BuffApplied.class))
+                .isEqualTo(wards ? List.of(new CombatEvent.BuffApplied(HEALER, WARD, HEALER)) : List.of());
+        assertThat(attackedBy(log, HEALER)).isEqualTo(wards ? List.of() : List.of(FOE));
+    }
+
+    @Test
+    void anArmedCasterWalksIntoRangeOfItsAlliesBeforeItBlesses() {
+        // Its blessing would reach itself from where it stands. It has an ally to bless, 45 ft off: it walks first.
+        Combatant priest = paladin(at(1, 5), 0, 2, SpellCatalog.BLESS);
+        Combatant fighter = ally("fighter", at(10, 5), 100, sword(20));
+
+        EventLog log = turn(FIELD, priest, fighter, creature(FOE, Side.ENEMY, at(28, 5), 100));
+
+        assertThat(movesOf(log, HEALER)).containsExactly(Walks.straight(HEALER, at(1, 5), at(4, 5), 15));
+        assertThat(log.of(CombatEvent.BuffApplied.class))
+                .containsExactly(new CombatEvent.BuffApplied(HEALER, BLESS, "fighter"), new CombatEvent.BuffApplied(HEALER, BLESS, HEALER));
+    }
+
+    @Test
+    void aBlessingIsNotSpentOnItsCasterAloneWhenItsAlliesAreOutOfReach() {
+        // The fighter is 125 ft off: a turn's walk does not bring it into range, and the slot is kept.
+        Combatant priest = paladin(at(1, 5), 0, 2, SpellCatalog.BLESS);
+        Combatant fighter = ally("fighter", at(26, 5), 100, sword(20));
+
+        EventLog log = turn(FIELD, priest, fighter, creature(FOE, Side.ENEMY, at(28, 11), 100));
+
+        assertThat(log.of(CombatEvent.BuffApplied.class)).isEmpty();
+        assertThat(priest.slotCount(1)).isEqualTo(4);
+        assertThat(movesOf(log, HEALER)).isNotEmpty();
+    }
+}
