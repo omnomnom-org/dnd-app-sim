@@ -114,10 +114,10 @@ about an eighth more damage for Bless, a little for Armor Class), is taken over 
 level of the spell, and compared with the expected damage of the creature's Attack action or the value of its best
 spell, whichever it would use. Only a buff worth more is cast. The three rounds are the simulator's assumption.
 
-The value counts every creature the buff could cover, the caster included when it attacks, in range yet or not.
-With an ally to cover in range, or with no ally at all, the buff is cast from where the caster stands. With allies
-to cover and none in range, the caster walks to the strongest first and casts only if that brought one into range:
-it does not spend the spell on itself alone when it has allies.
+The value counts every creature the buff could cover that does not have it already, the caster included when it
+attacks, in range yet or not. With an ally to cover in range, or with no ally at all, the buff is cast from where the
+caster stands. With allies to cover and none in range, the caster walks to the strongest first and casts only if that
+brought one into range: it does not spend the spell on itself alone when it has allies.
 
 **A hero on its own is weighed the same way, and may buff itself.** There is no rule against it; the worth of the
 action decides.
@@ -131,9 +131,11 @@ action decides.
   willing creature that you can see within range"). An attack more each round is worth half the creature's Attack
   action, and +2 Armor Class 1: over three rounds and less 4.5 for the level 3 slot, that beats the turn given up
   for any caster whose weapon is the best use of its action. Of the reference builds only the bard is one: alone it
-  casts Haste on itself in about a quarter of its fights at level 11 and a fifth at level 17 (577 and 447 times in
-  2,400 fights each). It neither helps nor hurts: over 4,800 fights at each level the lone bard wins 0.204 with it
-  and 0.205 when lone casters are forbidden to buff, and 0.287 either way.
+  casts Haste on itself 0.60 times a fight at level 11 and 0.67 times at level 17. **Since rules version 4 that costs
+  it a little:** over 4,800 fights at each level it wins 0.215 and 0.079, and 0.233 and 0.097 when lone casters are
+  forbidden to buff. Under rules version 3 it neither helped nor hurt (0.204 against 0.205, and 0.287 either way), but
+  a caster then counted as concentrating for the rest of the fight once it had cast anything that needs it, and cast
+  Haste 0.24 and 0.19 times a fight. Whether a lone caster should still do it is an open question for the owner.
 
 ### The fallen in an area
 
@@ -243,8 +245,8 @@ chooses again among what it can do **from where it stands**: each cantrip and ea
 that has an enemy within its range, aimed at the best of those in range and valued as usual (an area by everybody
 it would catch, the last-enemy rule by everybody on the field), and its weapon against the best-scored enemy in
 reach. The best is done, weighed as the first choice was; then the creature closes in on what it had chosen, for the
-next turn. When nothing reaches from where it stands but something would from where its plain move ends, it makes that move
-and does it from there. It walks on without acting, or Dashes, only when neither is so. A caster with an opponent
+next turn. When nothing reaches from where it stands but something would from where its plain move ends, it makes that
+move and does it from there. It walks on without acting, or Dashes, only when neither is so. A caster with an opponent
 beside it no longer Dashes away to bring a spell that starts from itself to bear on a far target.
 
 ## Rules that are not in the seed
@@ -309,6 +311,25 @@ condition today (a control spell, a rider on a hit); a monster's save action app
 
 ## What changed in the numbers
 
-Rules version 4 for "one spell at a time"; rules version 3 for "help that arrives". The figures are in [scenarios.md](scenarios.md#what-the-libraries-measure-today); the heroes that
-moved are those with a heal: the paladin, the cleric, the bard and the druid alone, and every party, whose healer now
-arrives.
+The figures are in [scenarios.md](scenarios.md#what-the-libraries-measure-today).
+
+**Help that arrives** (rules version 3) moved the heroes with a heal (the paladin, the cleric, the bard and the druid
+alone) and every party, whose healer now arrives.
+
+**One spell at a time** (rules version 4). Library mean win rates at levels 3 / 5 / 11 / 17, with 200 runs a solo
+scenario and 40 a party scenario:
+
+| | Before | After |
+|---|---|---|
+| Solo, mean of the twelve builds | 0.59 / 0.60 / 0.55 / 0.46 | 0.59 / 0.60 / 0.54 / 0.43 |
+| Party, mean of the thirteen heroes | 0.63 / 0.82 / 0.74 / 0.46 | 0.68 / 0.84 / 0.73 / 0.49 |
+
+- **Alone**, no fight of a build without spells moved. The wizard gains at levels 5 and 11 (0.63 to 0.66, 0.53 to
+  0.59) and the warlock at level 5 (0.68 to 0.73): their turns no longer go to patterns that catch nobody. The bard
+  falls from 0.29 to 0.08 at level 17 and the warlock by 0.07 and 0.08 at levels 11 and 17: one monster can no longer
+  be held and hit at once. The cleric loses 0.03 to 0.06 (one slot a turn), and the paladin 0.03 and 0.04 at levels 11
+  and 17 (a smite takes the Bonus Action that Lay on Hands also wants).
+- **In a party** the level 3 figure rises mostly because a healer that spends one slot a turn has one left when the
+  next ally falls, and for the rest because the wizard casts what reaches. At level 17 it rises because a pattern
+  without a repeat save holds whoever is left alone; with the repeat save it would be 0.41. (What-if runs of the same
+  fights.)
