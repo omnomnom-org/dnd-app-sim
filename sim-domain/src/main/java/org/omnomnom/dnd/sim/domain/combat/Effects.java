@@ -1,5 +1,6 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Predicate;
@@ -120,6 +121,17 @@ final class Effects {
 
     private boolean isBroken(Combatant bearer, EffectSpec effect) {
         return effect.limits().hold() != null && !stillHolds(bearer, effect);
+    }
+
+    /** The creatures that this attack or action of {@code holder} holds, in roster order. */
+    List<Combatant> heldBy(Combatant holder, String name) {
+        List<Combatant> held = new ArrayList<>();
+        ctx.roster().forEach(c -> {
+            if (c.effects().holds().stream().anyMatch(e -> e.source().equals(holder.id()) && e.name().equals(name))) {
+                held.add(c);
+            }
+        });
+        return held;
     }
 
     private boolean stillHolds(Combatant bearer, EffectSpec effect) {

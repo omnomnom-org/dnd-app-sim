@@ -99,6 +99,11 @@ final class StatusEffects {
         return without(conditions, before);
     }
 
+    /** Whether anything of the effect is left for this creature after its condition immunities. */
+    boolean takes(EffectSpec spec) {
+        return spec.against(immunities).isPresent();
+    }
+
     /** The effects in force, in the order they were applied; a copy, so that they can be ended while going through it. */
     List<ActiveEffect> active() {
         return active.isEmpty() ? List.of() : List.copyOf(active);

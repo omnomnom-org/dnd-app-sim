@@ -222,7 +222,7 @@ final class SpellResolver {
         int affected = 0;
         for (Combatant v : victims) {
             if (!savesAgainst(c, v, ctl.save(), dc).success()) {
-                riders.onFailedSave(v, c.self(), c.spell(), ctl);
+                riders.onFailedSpellSave(v, c.self(), c.spell(), ctl);
                 affected++;
             }
         }

@@ -516,6 +516,15 @@ public final class Combatant {
         return !effects.holds().isEmpty();
     }
 
+    /**
+     * Whether {@code attacker} holds this creature in a way that keeps it from aiming that attack at it ("can't be
+     * targeted by the tyrannosaurus's Tail").
+     */
+    public boolean isSparedFrom(Combatant attacker, AttackProfile attack) {
+        return effects.holds().stream()
+                .anyMatch(e -> e.source().equals(attacker.id) && attack.name().equals(e.limits().hold().sparedFrom()));
+    }
+
     /** The ids of the other creatures whose effects stop this one acting (may repeat). */
     public List<String> controlSources() {
         return effects.controlSources().stream().filter(source -> !source.equals(id)).toList();

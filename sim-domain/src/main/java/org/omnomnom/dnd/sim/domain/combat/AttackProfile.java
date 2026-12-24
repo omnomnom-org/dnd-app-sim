@@ -14,6 +14,7 @@ import org.omnomnom.dnd.sim.domain.dice.Dice;
  * @param extraDamage damage riders of other types applied on a hit
  * @param critRange lowest die face that crits (default 20)
  * @param finesse a Finesse weapon (matters for Sneak Attack eligibility)
+ * @param onHit what a hit does beyond damage, in the stat block's order; empty for a hero's weapons
  */
 public record AttackProfile(
         String name,
@@ -26,13 +27,22 @@ public record AttackProfile(
         DamageType damageType,
         List<ExtraDamage> extraDamage,
         Integer critRange,
-        boolean finesse) {
+        boolean finesse,
+        List<Rider> onHit) {
 
     public static final int DEFAULT_REACH_FT = 5;
     public static final int DEFAULT_CRIT_RANGE = 20;
 
     public AttackProfile {
         extraDamage = extraDamage == null ? List.of() : List.copyOf(extraDamage);
+        onHit = List.copyOf(onHit);
+    }
+
+    /** An attack that only deals damage. */
+    public AttackProfile(
+            String name, AttackKind kind, Integer reachFt, Integer rangeFt, Integer rangeLongFt, int attackBonus, Dice damage,
+            DamageType damageType, List<ExtraDamage> extraDamage, Integer critRange, boolean finesse) {
+        this(name, kind, reachFt, rangeFt, rangeLongFt, attackBonus, damage, damageType, extraDamage, critRange, finesse, List.of());
     }
 
     public int reachFtOrDefault() {
@@ -68,6 +78,7 @@ public record AttackProfile(
         private List<ExtraDamage> extraDamage = List.of();
         private Integer critRange;
         private boolean finesse;
+        private List<Rider> onHit = List.of();
 
         private Builder(String name, AttackKind kind, int attackBonus, Dice damage, DamageType damageType) {
             this.name = name;
@@ -107,10 +118,15 @@ public record AttackProfile(
             return this;
         }
 
+        public Builder onHit(Rider... v) {
+            this.onHit = List.of(v);
+            return this;
+        }
+
         public AttackProfile build() {
             return new AttackProfile(
                     name, kind, reachFt, rangeFt, rangeLongFt, attackBonus, damage, damageType, extraDamage,
-                    critRange, finesse);
+                    critRange, finesse, onHit);
         }
     }
 }

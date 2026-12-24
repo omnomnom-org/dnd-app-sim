@@ -46,7 +46,7 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
             WeaponAttackResolver weapons = new WeaponAttackResolver(ctx, rolls, applier, riders);
             return new Resolvers(ctx, weapons, new MovementResolver(ctx, weapons, effects),
                     new SpellResolver(ctx, rolls, applier, riders, effects),
-                    new SaveActionResolver(ctx, rolls, applier), effects, concentration);
+                    new SaveActionResolver(ctx, rolls, applier, riders), effects, concentration);
         }
     }
 

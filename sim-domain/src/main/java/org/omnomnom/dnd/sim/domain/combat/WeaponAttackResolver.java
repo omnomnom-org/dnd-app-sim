@@ -60,14 +60,14 @@ final class WeaponAttackResolver {
     }
 
     /**
-     * Damage dealt (0 on a miss), or empty if the target is out of range.
+     * Damage dealt (0 on a miss), or empty if the target is out of range or held in a way that spares it this attack.
      *
      * @param turn the attacker's own turn, of which a rider on the hit may spend something; null outside it
      */
     OptionalInt resolve(Combatant self, Combatant target, AttackProfile profile, Source source, TurnResources turn) {
         int dist = ctx.distanceFt(self, target);
         Optional<Circumstances> range = rangeCircumstances(profile, dist);
-        if (range.isEmpty()) {
+        if (range.isEmpty() || target.isSparedFrom(self, profile)) {
             return OptionalInt.empty();
         }
 
@@ -173,7 +173,10 @@ final class WeaponAttackResolver {
         return dealt;
     }
 
-    /** What a hit does beyond damage, to a target that is still up: the attacker's features that trigger (Stunning Strike). */
+    /**
+     * What a hit does beyond damage, to a target that is still up, whatever the attack was made as: the attacker's
+     * features that trigger (Stunning Strike), then what its stat block gives the attack.
+     */
     private void applyOnHitEffects(Hit hit) {
         Combatant self = hit.self();
         Combatant target = hit.target();
@@ -183,6 +186,7 @@ final class WeaponAttackResolver {
         for (Feature f : self.features()) {
             f.onHitEffect(onHitContext(hit)).ifPresent(effect -> riders.onHit(self, target, f, effect));
         }
+        riders.onHit(self, target, hit.profile());
     }
 
     /** What a feature is told about the hit; who stands beside the target is looked up at the moment of asking. */

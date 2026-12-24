@@ -109,7 +109,7 @@ public record Limits(
     }
 
     /** Whether any of it limits the bearer by itself. That damage ends an effect does not. */
-    boolean doSomething() {
+    public boolean doSomething() {
         return !equals(NONE) && !equals(NONE.endingOnDamage());
     }
 }

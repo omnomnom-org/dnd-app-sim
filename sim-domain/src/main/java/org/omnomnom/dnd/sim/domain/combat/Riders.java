@@ -1,5 +1,8 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.core.Condition;
@@ -30,12 +33,61 @@ final class Riders {
     }
 
     /** What a control spell does to a creature that failed its save, for its rounds and as long as the caster concentrates. */
-    void onFailedSave(Combatant victim, Combatant caster, Spell spell, SpellKind.Control control) {
+    void onFailedSpellSave(Combatant victim, Combatant caster, Spell spell, SpellKind.Control control) {
         Limits limits = control.speedZero() ? Limits.NONE.withSpeed(Limits.Speed.ZERO) : Limits.NONE;
         impose(victim, EffectSpec.of(caster.id(), spell.name(), new Ending.Rounds(control.rounds()), control.condition())
                 .repeating(control.repeatSaveEndsEffect() ? new RepeatSave(control.save(), caster.spellSaveDc(), true) : null)
                 .limiting(control.endsOnDamage() ? limits.endingOnDamage() : limits)
                 .heldBy(spell.concentration() ? caster.id() : null));
+    }
+
+    /**
+     * What a hit does beyond damage by the monster's stat block, to a target that is still up, in the stat block's
+     * order. One that asks for a saving throw does nothing on a success; all that a hit asks the same save for is
+     * decided by one roll.
+     */
+    void onHit(Combatant attacker, Combatant target, AttackProfile attack) {
+        Map<Rider.Save, Boolean> saved = new HashMap<>();
+        for (Rider rider : attack.onHit()) {
+            Combatant bearer = rider.onAttacker() ? attacker : target;
+            EffectSpec effect = rider.effect(attacker, attack.name(), bearer);
+            if (takesHold(attacker, bearer, effect)
+                    && !(rider.save() != null && saved.computeIfAbsent(rider.save(), save -> saves(attacker, target, attack, save)))) {
+                impose(bearer, effect);
+            }
+        }
+    }
+
+    private boolean saves(Combatant attacker, Combatant target, AttackProfile attack, Rider.Save save) {
+        String label = attacker.id() + ":" + attack.name() + ":rider:" + target.id() + Rolls.SAVE_SUFFIX;
+        return rolls.save(label, target, save.ability(), attack.name() + ":rider:" + attacker.id(), save.dc()).success();
+    }
+
+    /** What a save action does beyond damage to each creature that failed its save and is still up. */
+    void onFailedSave(Combatant victim, Combatant user, SaveAction action) {
+        for (Rider rider : action.onFail()) {
+            EffectSpec effect = rider.effect(user, action.name(), victim);
+            if (takesHold(user, victim, effect)) {
+                impose(victim, effect);
+            }
+        }
+    }
+
+    /**
+     * Whether the effect can come upon {@code bearer} at all: something of it is left after the creature's immunities;
+     * and, for a grip, the attack or action has a limb free and does not hold this creature already. A hit with an
+     * attack all of whose limbs hold somebody deals its damage and holds nobody.
+     */
+    private boolean takesHold(Combatant source, Combatant bearer, EffectSpec effect) {
+        if (!bearer.effects().takes(effect)) {
+            return false;
+        }
+        Limits.Hold hold = effect.limits().hold();
+        if (hold == null) {
+            return true;
+        }
+        List<Combatant> held = effects.heldBy(source, effect.name());
+        return held.size() < hold.limbs() && !held.contains(bearer);
     }
 
     /**

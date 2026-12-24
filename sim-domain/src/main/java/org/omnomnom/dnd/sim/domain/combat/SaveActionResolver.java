@@ -19,7 +19,9 @@ import org.omnomnom.dnd.sim.domain.rng.Rng;
  * shared, each victim's saving throw against the fixed DC, and the limit the use counts against. It follows a hero's
  * save-for-damage spell in {@link SpellResolver}, without a spell slot, except that every victim saves before any of
  * them is hurt: damage and what follows from it (dropping, death, concentration checks) are applied victim by victim
- * in roster order, after all the saves against the action itself.
+ * in roster order, after all the saves against the action itself. What a failed save does beyond damage comes last,
+ * after the damage of them all and after the use is logged, to those that failed and are still up; the action's own
+ * save has decided it, and nothing more is rolled.
  *
  * <p>Creatures can share a cell. An area catches every conscious opponent on a cell it covers that is not immune to the
  * action, with one exception: a {@link Area.Single single-target} action affects exactly one creature, the first of
@@ -41,13 +43,15 @@ final class SaveActionResolver {
     private final FightContext ctx;
     private final Rolls rolls;
     private final DamageApplier applier;
+    private final Riders riders;
     /** What each creature has used up, by creature id, from its first use of a save action; nothing for it until then. */
     private final Map<String, SaveActionUses> usesById = new HashMap<>();
 
-    SaveActionResolver(FightContext ctx, Rolls rolls, DamageApplier applier) {
+    SaveActionResolver(FightContext ctx, Rolls rolls, DamageApplier applier, Riders riders) {
         this.ctx = ctx;
         this.rolls = rolls;
         this.applier = applier;
+        this.riders = riders;
     }
 
     /** What {@code self} has used up, to add to. */
@@ -185,6 +189,11 @@ final class SaveActionResolver {
             hurt(self, action, fallen.get(i), fallenSaved[i], rolled);
         }
         ctx.log(new CombatEvent.AbilityUse(self.id(), action.name(), action.cost().code(), victims.size(), total));
+        for (int i = 0; i < saved.length; i++) {
+            if (!saved[i] && victims.get(i).isConscious()) {
+                riders.onFailedSave(victims.get(i), self, action);
+            }
+        }
         return OptionalInt.of(total);
     }
 
@@ -208,8 +217,11 @@ final class SaveActionResolver {
                 .toList();
     }
 
-    /** Every component of the damage, rolled once and shared by all the victims (2024 rule). */
+    /** Every component of the damage, rolled once and shared by all the victims (2024 rule); nothing for an action without any. */
     private List<Rolled> rollDamage(Combatant self, SaveAction action) {
+        if (!action.dealsDamage()) {
+            return List.of();
+        }
         Rng stream = ctx.rng().stream(self.id() + ":" + action.name() + ":dmg");
         List<Rolled> rolled = new ArrayList<>();
         rolled.add(new Rolled(action.damageType(), action.damage().roll(stream)));
