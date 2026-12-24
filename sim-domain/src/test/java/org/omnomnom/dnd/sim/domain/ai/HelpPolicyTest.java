@@ -114,6 +114,20 @@ class HelpPolicyTest {
         return log;
     }
 
+    /** A fight in which {@code actor} is played by the policy and everybody else stands still, ready for its rounds. */
+    private static Encounter fight(EventLog log, Grid grid, Combatant actor, Combatant... others) {
+        List<Combatant> all = new ArrayList<>(List.of(actor));
+        all.addAll(List.of(others));
+        Encounter e = Encounter.builder(grid, all, new LabeledRandom(SEED))
+                .policyFor(c -> c == actor ? POLICY : TurnPolicy.IDLE).sink(log).build();
+        e.rollInitiative();
+        return e;
+    }
+
+    private static int feetBetween(Combatant a, Combatant b) {
+        return GridMath.distanceFt(a.position(), b.position());
+    }
+
     private static List<String> castBy(EventLog log, String caster) {
         return log.of(CombatEvent.SpellCast.class).stream().filter(s -> s.caster().equals(caster)).map(CombatEvent.SpellCast::spell).toList();
     }
@@ -210,6 +224,70 @@ class HelpPolicyTest {
         assertThat(log.of(CombatEvent.Opportunity.class)).isEmpty();
         assertThat(castBy(log, HEALER)).containsExactly(WORD, FLAME);
         assertThat(hurt.hp()).isGreaterThan(30);
+    }
+
+    // ---- a walk for an ally is not taken back ------------------------------------------------------
+
+    @Test
+    void aHealerWhoseAllyIsMoreThanAMoveAwayGetsNearerEveryRoundAndHealsWhenItArrives() {
+        // 40 ft off, one move and two steps. With its opponent out of reach behind it the paladin used to Dash back
+        // to where it began, every round. A turn that walked for an ally takes no Dash.
+        Combatant paladin = paladin(at(10, 5), 0, 5, SpellCatalog.CURE_WOUNDS);
+        Combatant down = ally(ALLY, at(18, 5), 0);
+        EventLog log = new EventLog();
+        Encounter fight = fight(log, Grid.open(40, 12), paladin, down, creature(FOE, Side.ENEMY, at(4, 5), 100));
+
+        fight.runRound();
+        assertThat(feetBetween(paladin, down)).isEqualTo(10);
+        assertThat(down.isDying()).isTrue();
+        fight.runRound();
+
+        assertThat(feetBetween(paladin, down)).isEqualTo(5);
+        assertThat(down.isConscious()).isTrue();
+        assertThat(castBy(log, HEALER)).containsExactly(CURE);
+        assertThat(log.of(CombatEvent.Dash.class)).isEmpty();
+    }
+
+    @Test
+    void aClericWalkingToAFarAllyStillCastsWhatReachesAndNeverTurnsBack() {
+        // 70 ft off. From where the first move ends its cantrip still reaches the opponent; from where the second
+        // ends, nothing does, and it stays there rather than Dash back. The third round it arrives and heals.
+        Combatant cleric = caster(at(10, 5), SpellCatalog.CURE_WOUNDS);
+        Combatant down = ally(ALLY, at(24, 5), 0);
+        EventLog log = new EventLog();
+        Encounter fight = fight(log, Grid.open(40, 12), cleric, down, creature(FOE, Side.ENEMY, at(4, 5), 100));
+
+        List<Integer> feetAfterEachRound = new ArrayList<>();
+        for (int round = 0; round < 3; round++) {
+            fight.runRound();
+            feetAfterEachRound.add(feetBetween(cleric, down));
+        }
+
+        assertThat(feetAfterEachRound).containsExactly(40, 10, 5);
+        assertThat(castBy(log, HEALER)).containsExactly(FLAME, CURE);
+        assertThat(down.isConscious()).isTrue();
+        assertThat(log.of(CombatEvent.Dash.class)).isEmpty();
+    }
+
+    @Test
+    void aCasterWalkingToAFarAllyToBlessItGetsNearerEveryRoundAndBlessesWhenInRange() {
+        // The fighter is 125 ft off and the blessing carries 30: three moves and a step. The opponent behind the
+        // priest is out of its sword's reach after the first, and it does not Dash back to it.
+        Combatant priest = paladin(at(8, 5), 0, 2, SpellCatalog.BLESS);
+        Combatant fighter = ally("fighter", at(33, 5), 100, sword(20));
+        EventLog log = new EventLog();
+        Encounter fight = fight(log, Grid.open(40, 12), priest, fighter, creature(FOE, Side.ENEMY, at(6, 5), 100));
+
+        List<Integer> feetAfterEachRound = new ArrayList<>();
+        for (int round = 0; round < 4; round++) {
+            fight.runRound();
+            feetAfterEachRound.add(feetBetween(priest, fighter));
+        }
+
+        assertThat(feetAfterEachRound).containsExactly(95, 65, 35, 30);
+        assertThat(log.of(CombatEvent.BuffApplied.class))
+                .containsExactly(new CombatEvent.BuffApplied(HEALER, BLESS, "fighter"), new CombatEvent.BuffApplied(HEALER, BLESS, HEALER));
+        assertThat(log.of(CombatEvent.Dash.class)).isEmpty();
     }
 
     // ---- a creature as its own patient -----------------------------------------------------------

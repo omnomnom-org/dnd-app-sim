@@ -412,8 +412,8 @@ public final class TacticalPolicy {
         }
         if (heals.action().isPresent() && api.resources().action()) {
             Spell heal = heals.action().get();
-            moves.closeIn(ally, heal.rangeFt());
-            if (reaches(api.self(), ally, heal) && api.castSpell(heal, ally, heals.slot(), false).isPresent()) {
+            if (moves.walkToHelp(ally, heal.rangeFt(), Double.POSITIVE_INFINITY, false)
+                    && api.castSpell(heal, ally, heals.slot(), false).isPresent()) {
                 return true;
             }
         }
@@ -554,7 +554,7 @@ public final class TacticalPolicy {
             TurnApi api, MovementTactics moves, List<Combatant> allies, List<Combatant> covered, List<Spell> affordable) {
         Combatant strongest = Picks.firstMax(allies, TacticalPolicy::threatOf).orElseThrow();
         Spell spell = Picks.firstMax(affordable, Spell::level).orElseThrow();
-        moves.closeIn(strongest, spell.rangeFt());
+        moves.walkToHelp(strongest, spell.rangeFt(), Double.POSITIVE_INFINITY, false);
         if (inRangeOf(api.self(), allies, spell).isEmpty()) {
             return Optional.empty();
         }

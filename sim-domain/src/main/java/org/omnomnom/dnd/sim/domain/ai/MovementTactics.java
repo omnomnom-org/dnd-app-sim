@@ -55,7 +55,8 @@ import org.omnomnom.dnd.sim.domain.grid.Zone;
  * has without, and when it ends out of reach of every opponent that can act: farther from each than that opponent
  * could walk and strike. A creature does not Dash to deliver itself: one that would end its Dash where its
  * opponents can get at it makes its plain move and keeps its action. The whole walk of a Dash turn is one walk,
- * planned and weighed as one.
+ * planned and weighed as one. And a creature that has walked for an ally this turn ({@link #walkToHelp}) does not
+ * Dash on it: the Dash would take it back the way it came.
  *
  * <p><b>What it asks of the planner.</b> Laying out the ground costs something and every question is a search, so:
  * a creature in range asks nothing; the ground is laid out once from where the creature stands and serves every
@@ -142,6 +143,9 @@ final class MovementTactics {
      * creature could Dash: the ground is then laid out for the Dash at once.
      */
     private boolean dashInSight;
+
+    /** Whether the creature has walked for an ally this turn ({@link #walkToHelp}): it then does not Dash this turn. */
+    private boolean walkedToHelp;
 
     MovementTactics(TurnApi api, TacticsWeights weights) {
         this.api = api;
@@ -375,6 +379,44 @@ final class MovementTactics {
         return Optional.of(direct).filter(walk -> acceptable(walk, here.threats));
     }
 
+    /**
+     * The walk of a creature that means to help an ally with something it must be near for (a heal that is a touch, a
+     * buff of short range): towards {@code ally} until within {@code rangeFt}, by the rule of {@link #closeIn}, with
+     * two limits of its own.
+     *
+     * <p><b>The walk must be worth the help.</b> It is made only when what the creature expects to suffer on it
+     * ({@link #exposure}) is less than {@code worth}; a walk that leaves no reach is expected to cost nothing and is
+     * always worth it. Whoever asks says what the help is worth; {@link Double#POSITIVE_INFINITY} leaves the rule of
+     * {@link #closeIn} alone to decide.
+     *
+     * <p><b>A turn that walked to help does not Dash.</b> The action step closes in on an opponent, and a creature
+     * that could do nothing to it would otherwise Dash towards it: back along the walk it has just made for its ally,
+     * and the same again next round. So once a creature has walked for an ally it takes no Dash that turn; it may
+     * still attack or cast from where it stands.
+     *
+     * @param onlyIfItArrives make the walk only if it brings the creature within range this turn; otherwise a walk
+     *     that gets it nearer is made as well
+     * @return whether the creature is within range of the ally afterwards
+     */
+    boolean walkToHelp(Combatant ally, int rangeFt, double worth, boolean onlyIfItArrives) {
+        if (inRange(ally, rangeFt)) {
+            return true;
+        }
+        if (api.resources().movementFt() < api.grid().cellFt()) {
+            return false;
+        }
+        Optional<Route> route = plan(ally, rangeFt, false)
+                .filter(walk -> walk.arrives() || !onlyIfItArrives)
+                .flatMap(Approach::route)
+                .filter(steps -> exposure(steps, ground().threats, api.grid(), weights) < worth);
+        if (route.isEmpty()) {
+            return false;
+        }
+        walk(route.get());
+        walkedToHelp = true;
+        return inRange(ally, rangeFt);
+    }
+
     private void walk(Route route) {
         api.move(route);
         laidOut = null;
@@ -397,10 +439,10 @@ final class MovementTactics {
         return stepsToRange > movementFt / cellFt;
     }
 
-    /** Whether the engine would let the creature take the Dash action now. */
+    /** Whether the creature may take the Dash action now: the engine would let it, and it has not walked for an ally. */
     private boolean mayDash() {
         Combatant self = api.self();
-        return api.resources().action() && Conditions.canAct(self) && Conditions.effectiveSpeedFt(self) > 0;
+        return !walkedToHelp && api.resources().action() && Conditions.canAct(self) && Conditions.effectiveSpeedFt(self) > 0;
     }
 
     /**
