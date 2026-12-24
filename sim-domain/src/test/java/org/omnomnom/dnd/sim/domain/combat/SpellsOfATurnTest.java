@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
@@ -179,6 +181,43 @@ class SpellsOfATurnTest {
 
         assertThat(spellsCast(skirmish)).containsExactly(FIRE_BOLT, FIRE_BOLT);
         assertThat(caster.resourceCount(ResourceIds.SORCERY)).isEqualTo(POINTS - ResourceIds.QUICKENED_SPELL_COST);
+    }
+
+    /**
+     * The rule asks for a levelled spell cast, not for a slot spent: a free smite is one. No build of a single class
+     * comes to this, so the turn is made by hand: the smite's Bonus Action is given back, or it alone would stop the
+     * second spell.
+     */
+    @Test
+    void nothingIsQuickenedAfterALevelledSpellThatCostNoSlot() {
+        Combatant caster = casterWith();
+        Combatant ogre = ogre();
+        TurnApi turn = Skirmish.on(OPEN, caster, ogre).turnOf(caster, SPEED);
+        assertThat(turn.resources().castLevelledSpellAsBonusAction(false)).isTrue();
+        turn.resources().bonus = true;
+        assertThat(turn.resources().slotSpent()).isFalse();
+
+        assertThat(turn.castSpell(SpellCatalog.FIRE_BOLT, ogre, 0, true)).isEmpty();
+
+        assertThat(caster.resourceCount(ResourceIds.SORCERY)).isEqualTo(POINTS);
+        assertThat(turn.castSpell(SpellCatalog.FIRE_BOLT, ogre)).isPresent();
+    }
+
+    /** Nor does a smite follow a Quickened spell, free or not; made by hand for the same reasons. */
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void noSmiteFollowsAQuickenedSpell(boolean expendsSlot) {
+        Combatant caster = casterWith();
+        Combatant ogre = ogre();
+        TurnApi turn = Skirmish.on(OPEN, caster, ogre).turnOf(caster, SPEED);
+        assertThat(turn.castSpell(SpellCatalog.FIRE_BOLT, ogre, 0, true)).isPresent();
+        turn.resources().bonus = true;
+
+        assertThat(turn.resources().castLevelledSpellAsBonusAction(expendsSlot)).isFalse();
+
+        assertThat(turn.resources().bonus()).isTrue();
+        assertThat(turn.resources().levelledSpellCast()).isFalse();
+        assertThat(turn.resources().slotSpent()).isFalse();
     }
 
     @Test
