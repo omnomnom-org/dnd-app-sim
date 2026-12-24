@@ -156,7 +156,7 @@ public final class TacticalPolicy {
      */
     private static void attackWithRoutine(TurnApi api, MovementTactics moves, List<AttackRoutine> routines, Targets targets) {
         int rangeFt = routineRangeFt(strongest(routines));
-        Combatant target = moves.weaponTarget(targets.damage(), rangeFt, targets.enemies());
+        Combatant target = moves.weaponTarget(targets.damage(), rangeFt, targets.toAttack());
         if (moves.closeInOrDash(target, rangeFt, ft -> routines.stream().anyMatch(r -> routineDamageAt(r, ft) > 0), targets.enemies())) {
             return;
         }
@@ -243,6 +243,11 @@ public final class TacticalPolicy {
      * by the chance it fails the save.
      */
     private static double controlSpellValue(SpellKind.Control ctl, Combatant target, List<Combatant> enemies) {
+        // A hold that the first hit ends is no gain on the last enemy able to act: there is nobody else to fight
+        // while it stands there, and whoever strikes it frees it.
+        if (ctl.endsOnDamage() && enemies.stream().filter(Conditions::canAct).count() <= 1) {
+            return 0;
+        }
         if (ctl.aoeRadiusFt() == null) {
             return controlValue(ctl, target);
         }
@@ -257,7 +262,16 @@ public final class TacticalPolicy {
             return Math.min(perTarget, target.hp());
         }
         Cell origin = sd.selfOrigin() ? self.position() : target.position();
-        return sum(caughtOrTarget(enemies, origin, sd.aoeRadiusFt(), target), e -> Math.min(perTarget, e.hp()));
+        List<Combatant> caught = caughtOrTarget(enemies, origin, sd.aoeRadiusFt(), target);
+        return sum(caught, e -> Math.min(perTarget, e.hp())) - sum(caught, TacticalPolicy::costOfWaking);
+    }
+
+    /**
+     * What it costs to damage a creature that damage frees (Hypnotic Pattern): the two rounds a control is assumed to
+     * deny, of its damage, and with certainty, since it is held already. Nothing for anybody else.
+     */
+    private static double costOfWaking(Combatant enemy) {
+        return enemy.heldUntilDamaged() ? threatOf(enemy) * ROUNDS_DENIED : 0;
     }
 
     /** Left-to-right sum, so the floating-point result matches an accumulating loop exactly. */
@@ -265,18 +279,21 @@ public final class TacticalPolicy {
         return combatants.stream().mapToDouble(value).reduce(0, Double::sum);
     }
 
-    /** Locking down a creature the effect cannot take hold of (wrong creature type, or immune) is worth nothing. */
+    /**
+     * Locking down a creature the effect cannot take hold of (wrong creature type, or immune) is worth nothing, and
+     * so is locking down one that cannot act as it is: it is held already.
+     */
     private static double controlValue(SpellKind.Control ctl, Combatant t) {
-        if (!Conditions.isSusceptibleTo(t, ctl)) {
+        if (!Conditions.isSusceptibleTo(t, ctl) || !Conditions.canAct(t)) {
             return 0;
         }
         return threatOf(t) * ROUNDS_DENIED * ASSUMED_SAVE_FAIL;
     }
 
-    /** The most dangerous enemy the effect can take hold of, else the most dangerous enemy. */
+    /** The most dangerous enemy that can act and that the effect can take hold of, else the most dangerous enemy. */
     private static Combatant controlTargetFor(SpellKind.Control ctl, List<Combatant> enemies, Combatant mostDangerous) {
-        List<Combatant> susceptible = enemies.stream().filter(e -> Conditions.isSusceptibleTo(e, ctl)).toList();
-        return Picks.firstMax(susceptible, TacticalPolicy::threatOf).orElse(mostDangerous);
+        List<Combatant> worthHolding = enemies.stream().filter(e -> Conditions.isSusceptibleTo(e, ctl) && Conditions.canAct(e)).toList();
+        return Picks.firstMax(worthHolding, TacticalPolicy::threatOf).orElse(mostDangerous);
     }
 
     /** The enemies within the radius of {@code origin}, or just {@code target} if there are none. */
@@ -702,7 +719,7 @@ public final class TacticalPolicy {
         }
         OptionalInt rangeFt = attackRangeFt(self);
         Combatant kill = targets.damage();
-        api.markTarget(rangeFt.isPresent() ? moves.weaponTarget(kill, rangeFt.getAsInt(), targets.enemies()) : kill);
+        api.markTarget(rangeFt.isPresent() ? moves.weaponTarget(kill, rangeFt.getAsInt(), targets.toAttack()) : kill);
     }
 
     // ---- the turn ------------------------------------------------------------------------------
@@ -721,10 +738,12 @@ public final class TacticalPolicy {
             return;
         }
 
-        // The damage target (best to kill) and the control target (most dangerous); the first of equals wins.
-        Combatant damageTarget = Picks.firstMax(enemies, e -> scoreTarget(api.self(), e, weights)).orElseThrow();
+        // The damage target (best to kill) and the control target (most dangerous); the first of equals wins. A
+        // creature that damage would free (Hypnotic Pattern) is left alone while anybody else stands.
+        List<Combatant> toAttack = worthAttacking(enemies);
+        Combatant damageTarget = Picks.firstMax(toAttack, e -> scoreTarget(api.self(), e, weights)).orElseThrow();
         Combatant controlTarget = Picks.firstMax(enemies, TacticalPolicy::threatOf).orElseThrow();
-        Targets targets = new Targets(enemies, damageTarget, controlTarget);
+        Targets targets = new Targets(enemies, toAttack, damageTarget, controlTarget);
 
         // A buff (Bless, Haste), if we are not concentrating and it is worth more than what the action would else do.
         if (tryBuff(api, moves, () -> actionOptions(api, targets, weights).value())) {
@@ -743,8 +762,23 @@ public final class TacticalPolicy {
         SaveActionTactics.useForBonusAction(api);
     }
 
-    /** The opponents of a turn, and the two the policy picked among them before it moved. */
-    private record Targets(List<Combatant> enemies, Combatant damage, Combatant control) {}
+    /**
+     * The opponents of a turn, and the two the policy picked among them before it moved.
+     *
+     * @param toAttack those of {@code enemies} a weapon is turned on: all but the ones that damage would free, or
+     *     all of them when there is nobody else
+     */
+    private record Targets(List<Combatant> enemies, List<Combatant> toAttack, Combatant damage, Combatant control) {}
+
+    /**
+     * The enemies worth attacking: those that are not held by something damage ends (Hypnotic Pattern), since to hit
+     * such a creature is to hand it its turns back. When every enemy is held that way, all of them: one has to be
+     * woken, and the first blow makes it the one everybody then attacks.
+     */
+    private static List<Combatant> worthAttacking(List<Combatant> enemies) {
+        List<Combatant> free = enemies.stream().filter(e -> !e.heldUntilDamaged()).toList();
+        return free.isEmpty() ? enemies : free;
+    }
 
     /**
      * Cast if a spell beats the weapon; otherwise make weapon attacks. A creature with a save action (a breath weapon)
@@ -832,7 +866,7 @@ public final class TacticalPolicy {
 
     private static void attackWithWeapon(TurnApi api, MovementTactics moves, AttackProfile weapon, Targets targets) {
         int rangeFt = weaponRangeFt(weapon);
-        Combatant target = moves.weaponTarget(targets.damage(), rangeFt, targets.enemies());
+        Combatant target = moves.weaponTarget(targets.damage(), rangeFt, targets.toAttack());
         if (moves.closeInOrDash(target, rangeFt, ft -> ft <= rangeFt, targets.enemies())) {
             return;
         }

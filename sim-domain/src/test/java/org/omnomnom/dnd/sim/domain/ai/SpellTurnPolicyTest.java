@@ -152,6 +152,112 @@ class SpellTurnPolicyTest {
         assertThat(held.hasCondition(Condition.PARALYZED)).isEqualTo(holdsOne);
     }
 
+    // ---- creatures that cannot act, and creatures that damage would free ----------------------------
+
+    /** A creature under a pattern cast by somebody else: Incapacitated until it is damaged. */
+    private static Combatant patterned(String id, Cell at, int hp, AttackProfile... attacks) {
+        Combatant c = creature(id, Side.ENEMY, at, hp, attacks);
+        c.applyTimedCondition(new TimedConditionSpec(Condition.INCAPACITATED, "somebody", 10, null, "somebody", true, true));
+        return c;
+    }
+
+    private static Combatant wizard(Cell at, Spell... spells) {
+        return new Combatant(casterSpec(at, Ability.INT, SpellCatalog.FIRE_BOLT, spells).build());
+    }
+
+    private static List<String> attackedBy(EventLog log) {
+        return log.of(CombatEvent.Attack.class).stream().filter(a -> a.attacker().equals(CASTER)).map(CombatEvent.Attack::target).toList();
+    }
+
+    @Test
+    void aControlSpellIsAimedAtACreatureThatCanActAndNotAtTheMoreDangerousOneThatCannot() {
+        Combatant wizard = wizard(at(1, 5), SpellCatalog.HOLD_PERSON);
+        Combatant stunned = creature("stunned", Side.ENEMY, at(9, 3), 200, sword(60));
+        stunned.applyTimedCondition(new TimedConditionSpec(Condition.STUNNED, "somebody", 10, null, null));
+        Combatant free = creature(FOE, Side.ENEMY, at(9, 7), 200, sword(20));
+
+        EventLog log = turn(wizard, stunned, free);
+
+        assertThat(castBy(log)).containsExactly("Hold Person");
+        assertThat(stunned.hasCondition(Condition.PARALYZED)).isFalse();
+        // It was aimed at the one that is up: that one is held unless it saved, and then nothing is sustained.
+        assertThat(free.hasCondition(Condition.PARALYZED)).isEqualTo(wizard.concentratingOn() != null);
+    }
+
+    @Test
+    void noControlSpellIsCastWhenTheOnlyEnemyCannotActAsItIs() {
+        Combatant wizard = wizard(at(1, 5), SpellCatalog.HOLD_PERSON);
+        Combatant stunned = creature(FOE, Side.ENEMY, at(9, 5), 200, sword(60));
+        stunned.applyTimedCondition(new TimedConditionSpec(Condition.STUNNED, "somebody", 10, null, null));
+
+        EventLog log = turn(wizard, stunned);
+
+        assertThat(castBy(log)).containsExactly(FIRE_BOLT);
+    }
+
+    @Test
+    void aPatternIsNotCastAtTheLastEnemyAbleToAct() {
+        // One held monster and nobody else to fight is no gain: the first hit frees it. Two are worth holding
+        // (aCasterThatHoldsACreatureCastsNoSecondSpellThatNeedsConcentration, its first row).
+        Combatant wizard = wizard(at(1, 5), SpellCatalog.HYPNOTIC_PATTERN);
+
+        EventLog log = turn(wizard, creature(FOE, Side.ENEMY, at(13, 5), 200, sword(40)));
+
+        assertThat(castBy(log)).containsExactly(FIRE_BOLT);
+        assertThat(wizard.slotCount(3)).isEqualTo(2);
+    }
+
+    @Test
+    void anAttackerLeavesTheCreatureThatDamageWouldFreeAndGoesForTheOneThatIsUp() {
+        // The patterned one is beside the swordsman and nearly dead: by the score it is the one to kill. It is left
+        // alone while another enemy stands, 15 ft further on.
+        Combatant swordsman = creature(CASTER, Side.PARTY, at(5, 5), 100, sword(5));
+        Combatant held = patterned("held", at(6, 5), 200, sword(10));
+        CombatantTestAccess.setHp(held, 3);
+        Combatant up = creature(FOE, Side.ENEMY, at(9, 5), 200, sword(10));
+
+        EventLog log = turn(swordsman, held, up);
+
+        assertThat(attackedBy(log)).containsExactly(FOE);
+        assertThat(held.heldUntilDamaged()).isTrue();
+    }
+
+    @Test
+    void whenOnlyPatternedEnemiesStandOneOfThemIsAttackedAndTheOtherLeftAsleep() {
+        Combatant swordsman = new Combatant(spec(CASTER, Side.PARTY, at(5, 5), 100).attacks(List.of(sword(5))).extraAttacks(1).build());
+        Combatant first = patterned("first", at(6, 5), 200, sword(10));
+        Combatant second = patterned("second", at(5, 6), 200, sword(10));
+
+        EventLog log = turn(swordsman, first, second);
+
+        // Both swings go to the one the first swing went to, whether or not it landed.
+        assertThat(attackedBy(log)).containsExactly("first", "first");
+        assertThat(second.heldUntilDamaged()).isTrue();
+    }
+
+    /**
+     * A Fireball that would also wake two patterned creatures is thrown only when it is still worth more than the
+     * cantrip. It averages 28, 21 a target at the assumed save; waking a swordsman costs two rounds of its 14.5. With
+     * one creature up beside the two asleep it is worth 63 less 58 for the waking and 4.5 for the slot, 0.5: the
+     * cantrip is cast. With three up it is worth 42 more, and is thrown.
+     */
+    @ParameterizedTest
+    @CsvSource({"1, Fire Bolt", "3, Fireball"})
+    void anAreaIsThrownOverTheSleepingOnlyWhenThoseItCatchesAwakeAreWorthTheWaking(int awake, String cast) {
+        Combatant wizard = wizard(at(1, 5), SpellCatalog.FIREBALL);
+        List<Combatant> others = new ArrayList<>();
+        others.add(patterned("asleep-1", at(14, 4), 200, sword(10)));
+        others.add(patterned("asleep-2", at(14, 6), 200, sword(10)));
+        for (int i = 0; i < awake; i++) {
+            others.add(creature("awake-" + i, Side.ENEMY, at(13, 4 + i), 200, sword(10)));
+        }
+
+        EventLog log = turn(wizard, others.toArray(Combatant[]::new));
+
+        assertThat(castBy(log)).containsExactly(cast);
+        assertThat(others.get(0).heldUntilDamaged()).isEqualTo(awake == 1);
+    }
+
     // ---- Quickened Spell ---------------------------------------------------------------------------
 
     @Test

@@ -60,8 +60,30 @@ final class StatusEffects {
             return;
         }
         conditions.add(spec.condition());
-        timed.add(new ActiveCondition(
-                spec.condition(), spec.source(), spec.rounds(), spec.repeatSave(), spec.concentrationOwner()));
+        timed.add(new ActiveCondition(spec));
+    }
+
+    /** Whether a timed condition that damage would end keeps this creature from acting. */
+    boolean heldUntilDamaged() {
+        return timed.stream().anyMatch(t -> t.endsOnDamage && DISABLING.contains(t.condition));
+    }
+
+    /** Whether a timed condition holds this creature's Speed at 0. */
+    boolean speedHeldAtZero() {
+        return timed.stream().anyMatch(t -> t.speedZero);
+    }
+
+    /** The creature took damage: end every timed condition that damage ends. Returns whether any did. */
+    boolean endConditionsThatDamageEnds() {
+        boolean ended = false;
+        for (ActiveCondition t : new ArrayList<>(timed)) {
+            if (t.endsOnDamage) {
+                timed.remove(t);
+                syncConditionFlag(t.condition);
+                ended = true;
+            }
+        }
+        return ended;
     }
 
     /** The source ids of any active timed conditions that stop this creature acting (may repeat). */
@@ -217,13 +239,17 @@ final class StatusEffects {
         int roundsLeft;
         final RepeatSave repeatSave;
         final String concentrationOwner;
+        final boolean endsOnDamage;
+        final boolean speedZero;
 
-        ActiveCondition(Condition condition, String source, int roundsLeft, RepeatSave repeatSave, String concentrationOwner) {
-            this.condition = condition;
-            this.source = source;
-            this.roundsLeft = roundsLeft;
-            this.repeatSave = repeatSave;
-            this.concentrationOwner = concentrationOwner;
+        ActiveCondition(TimedConditionSpec spec) {
+            this.condition = spec.condition();
+            this.source = spec.source();
+            this.roundsLeft = spec.rounds();
+            this.repeatSave = spec.repeatSave();
+            this.concentrationOwner = spec.concentrationOwner();
+            this.endsOnDamage = spec.endsOnDamage();
+            this.speedZero = spec.speedZero();
         }
     }
 

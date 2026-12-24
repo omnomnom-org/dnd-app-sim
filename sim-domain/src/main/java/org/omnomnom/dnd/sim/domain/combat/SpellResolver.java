@@ -206,8 +206,9 @@ final class SpellResolver {
     }
 
     /**
-     * Save-or-condition: each target saves; on a failure the condition is applied for a duration, repeating the save each
-     * turn to shake it off. A target the effect cannot take hold of (the wrong creature type, or immune to the
+     * Save-or-condition: each target saves; on a failure the condition is applied for a duration. By the spell, the
+     * creature repeats the save each turn to shake it off (Hold Person), or the effect ends when it takes damage and
+     * holds its Speed at 0 meanwhile (Hypnotic Pattern). A target the effect cannot take hold of (the wrong creature type, or immune to the
      * condition) is left alone without a save; the cast is still spent, as the rules have it.
      */
     private Outcome control(Cast c, SpellKind.Control ctl) {
@@ -223,7 +224,9 @@ final class SpellResolver {
                         c.self().id(),
                         ctl.rounds(),
                         ctl.repeatSaveEndsEffect() ? new RepeatSave(ctl.save(), dc, true) : null,
-                        c.concentrationOwner()));
+                        c.concentrationOwner(),
+                        ctl.endsOnDamage(),
+                        ctl.speedZero()));
                 applier.concentration().afterItCannotAct(v);
                 affected++;
             }

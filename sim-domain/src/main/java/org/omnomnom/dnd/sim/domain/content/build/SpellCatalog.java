@@ -108,12 +108,17 @@ public final class SpellCatalog {
             new SpellKind.Control(Ability.WIS, Condition.PARALYZED, 10, true, null, "humanoid"));
 
     /**
-     * Hypnotic Pattern, approximated as Incapacitated (the charmed + incapacitated effect): an under-estimate, since a
-     * hit does not end it here, only the repeat save does. A 30-foot cube is modeled as a 15-foot radius. The effect
-     * rides on the Charmed condition, so a creature immune to Charmed is unaffected.
+     * Hypnotic Pattern by its text (the seed): "Each creature in the area who can see the pattern must succeed on a
+     * Wisdom saving throw or have the Charmed condition for the duration. While Charmed, the creature has the
+     * Incapacitated condition and a Speed of 0. The spell ends for an affected creature if it takes any damage or if
+     * someone else uses an action to shake the creature out of its stupor." So there is no repeat save, damage ends
+     * it and the Speed is 0. The effect rides on the Charmed condition, so a creature immune to Charmed is unaffected.
+     * Nobody shakes anybody awake here, and the 30-foot cube is modelled as a 15-foot radius.
      */
     public static final Spell HYPNOTIC_PATTERN = new Spell("hypnotic-pattern", "Hypnotic Pattern", 3, CastingTime.ACTION, 120, true,
-            new SpellKind.Control(Ability.WIS, Condition.INCAPACITATED, 10, true, 15, null, Condition.CHARMED));
+            new SpellKind.Control(Ability.WIS, Condition.INCAPACITATED, 10, false, 15, null, Condition.CHARMED)
+                    .endingOnDamage()
+                    .withSpeedZero());
 
     // ---- Buffs ---------------------------------------------------------------------------------
 

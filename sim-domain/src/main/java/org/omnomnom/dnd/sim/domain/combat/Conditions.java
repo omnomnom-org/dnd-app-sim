@@ -161,12 +161,13 @@ public final class Conditions {
     }
 
     /**
-     * The creature's effective Speed in feet after conditions: 0 while movement is locked (Grappled, Restrained and
-     * the inert conditions), reduced by 5 per Exhaustion level otherwise. Prone does not zero Speed.
+     * The creature's effective Speed in feet after conditions: 0 while movement is locked (Grappled, Restrained, the
+     * inert conditions, and an effect that says so of itself, as Hypnotic Pattern does), reduced by 5 per Exhaustion
+     * level otherwise. Prone does not zero Speed.
      */
     public static int effectiveSpeedFt(Combatant c) {
         Set<Condition> cond = effectiveConditions(c);
-        if (cond.contains(Condition.GRAPPLED) || cond.contains(Condition.RESTRAINED)
+        if (c.speedHeldAtZero() || cond.contains(Condition.GRAPPLED) || cond.contains(Condition.RESTRAINED)
                 || cond.contains(Condition.PARALYZED) || cond.contains(Condition.PETRIFIED)
                 || cond.contains(Condition.STUNNED) || cond.contains(Condition.UNCONSCIOUS)) {
             return 0;

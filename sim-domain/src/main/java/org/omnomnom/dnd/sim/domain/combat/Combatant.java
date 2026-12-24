@@ -501,6 +501,24 @@ public final class Combatant {
         return effects.tickTimedConditions(rng, this::saveBonus);
     }
 
+    /**
+     * Whether the creature is kept from acting by a timed condition that any damage would end (Hypnotic Pattern): to
+     * hurt it is to free it.
+     */
+    public boolean heldUntilDamaged() {
+        return effects.heldUntilDamaged();
+    }
+
+    /** Whether a timed condition holds this creature's Speed at 0. */
+    public boolean speedHeldAtZero() {
+        return effects.speedHeldAtZero();
+    }
+
+    /** The creature took damage: end every timed condition on it that damage ends. Returns whether any did. */
+    public boolean endConditionsThatDamageEnds() {
+        return effects.endConditionsThatDamageEnds();
+    }
+
     /** Whether a timed condition or a buff on this creature is sustained by {@code casterId}'s concentration. */
     public boolean sustainedBy(String casterId) {
         return effects.sustainedBy(casterId);

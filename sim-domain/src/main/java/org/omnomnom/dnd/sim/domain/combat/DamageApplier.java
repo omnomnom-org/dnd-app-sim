@@ -31,9 +31,11 @@ final class DamageApplier {
 
     /**
      * Follow up damage the caller has already applied: log Down, each death save failed because of it, and Death;
-     * notify the source's features of a kill; and settle the target's concentration. A creature that dropped or
-     * died stops concentrating at once and rolls nothing; one that still stands makes its save. {@code wasConscious}
-     * is the target's state before the damage.
+     * notify the source's features of a kill; end what damage ends on the target; and settle the target's
+     * concentration. A creature that dropped or died stops concentrating at once and rolls nothing; one that still
+     * stands makes its save. {@code wasConscious} is the target's state before the damage.
+     *
+     * @param dealt the damage after resistances, whether Temporary Hit Points soaked it up or not
      */
     void settle(Combatant source, Combatant target, boolean wasConscious, DamageOutcome outcome, int dealt) {
         if (wasConscious && outcome.dropped()) {
@@ -46,9 +48,11 @@ final class DamageApplier {
         if (outcome.died()) {
             ctx.log(new CombatEvent.Death(target.id()));
         }
+        // Damage wakes a creature from whatever damage ends (Hypnotic Pattern), before its own concentration is asked.
+        boolean freed = dealt > 0 && target.endConditionsThatDamageEnds();
         concentration.afterItCannotAct(target);
         concentration.saveAgainstDamage(target, dealt);
-        if (outcome.died()) {
+        if (freed || outcome.died()) {
             concentration.settle();
         }
     }
