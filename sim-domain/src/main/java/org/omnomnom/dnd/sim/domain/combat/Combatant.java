@@ -353,6 +353,7 @@ public final class Combatant {
     /** Restore long-rest (and short-rest) resources and all spell slots. */
     public void longRest() {
         pools.longRest();
+        recoverFromTheFight();
         concentratingOn = null;
         markedTarget = null;
     }
@@ -487,6 +488,14 @@ public final class Combatant {
     /** Put an effect on the creature before a fight; see {@link #addCondition}. */
     public void applyEffect(EffectSpec effect) {
         effects.apply(effect, StatusEffects.BEFORE_THE_FIRST_TURN);
+    }
+
+    /**
+     * The fight is over and an hour or more goes by before the next one: the creature gets up, shakes off what its
+     * opponents did to it and is held by nobody. The names of those opponents mean others in the next fight.
+     */
+    public void recoverFromTheFight() {
+        effects.endAllOfTheFight();
     }
 
     /** The effects and buffs on this creature, for the engine. */

@@ -117,6 +117,12 @@ final class StatusEffects {
         return without(before, conditions);
     }
 
+    /** End what was put on the creature during a fight; what it had before its first stays. */
+    void endAllOfTheFight() {
+        active.removeIf(effect -> effect.since != BEFORE_THE_FIRST_TURN);
+        workOutConditions();
+    }
+
     private void workOutConditions() {
         conditions.clear();
         active.forEach(a -> conditions.addAll(a.spec.conditions()));

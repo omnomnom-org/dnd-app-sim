@@ -22,9 +22,10 @@ import org.omnomnom.dnd.sim.domain.grid.GridMath;
  *
  * <p>A save action is valued the way a hero's spells are: the damage one creature is expected to take, with the policy's
  * assumed chance of a failed save, capped at what the creature has left, and what a failed save does to it beyond
- * damage ({@link #worthBeyondDamage}), summed over the opponents the area would catch. Who an aim would catch is always asked of the engine ({@link TurnApi#saveActionVictims}) and never
- * worked out here, so what is valued is what a use would do: an opponent that has become immune to the action counts
- * for nothing. The aims considered are the cells of the conscious opponents.
+ * damage ({@link #worthBeyondDamage}), summed over the opponents the area would catch. Who an aim would catch is always
+ * asked of the engine ({@link TurnApi#saveActionVictims}) and never worked out here, so what is valued is what a use
+ * would do: an opponent that has become immune to the action counts for nothing. The aims considered are the cells of the
+ * conscious opponents.
  *
  * <p>Only a creature with save actions gets anywhere here. For any other, each entry point asks the turn for its
  * available save actions, finds none and returns, having moved, rolled and changed nothing.

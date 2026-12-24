@@ -22,8 +22,8 @@ import org.omnomnom.dnd.sim.domain.grid.Area;
  * The actions of one stat block that force a saving throw (a breath weapon, a burst, a gaze, a roar), compiled into
  * what the engine plays. The seed row gives the ability, the DC, the damage and how often the action can be used; the
  * transcription of its prose gives the area, what a success does, which of the damage a failed save always deals and
- * what a failed save does beyond damage. One instance holds the save actions of one monster, in the transcription's order: the seed's sort order,
- * which numbers the rows of each section from one, so the sections come interleaved.
+ * what a failed save does beyond damage. One instance holds the save actions of one monster, in the transcription's
+ * order: the seed's sort order, which numbers the rows of each section from one, so the sections come interleaved.
  *
  * <p>An action is played when all of this holds; otherwise it stays the gap it is without this class:
  * <ul>
