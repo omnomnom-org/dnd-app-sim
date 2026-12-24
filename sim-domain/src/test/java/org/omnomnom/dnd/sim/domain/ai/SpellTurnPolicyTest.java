@@ -281,6 +281,109 @@ class SpellTurnPolicyTest {
         assertThat(wizard.slotCount(3)).isEqualTo(2);
     }
 
+    /**
+     * The same when the choice was the weapon: its sword is worth more than its cantrip, and the foe is out of reach
+     * of a move and a swing. From 50 ft the flame reaches at once, so it is cast and the caster closes in after it.
+     * From 80 ft nothing reaches until the caster has made its plain move, and then the flame does: it walks and
+     * casts, and does not Dash up to a foe it could do something to.
+     */
+    @ParameterizedTest
+    @CsvSource({"11, 20", "17, 50"})
+    void aCasterWhoseWeaponCannotReachCastsTheCantripThatDoes(int foeX, int feetAfter) {
+        Combatant cleric = new Combatant(casterSpec(at(1, 5), Ability.WIS, SpellCatalog.SACRED_FLAME).attacks(List.of(sword(20))).build());
+        Combatant foe = creature(FOE, Side.ENEMY, at(foeX, 5), 200);
+
+        EventLog log = turn(cleric, foe);
+
+        assertThat(castBy(log)).containsExactly(FLAME);
+        assertThat(attackedBy(log)).isEmpty();
+        assertThat(log.of(CombatEvent.Dash.class)).isEmpty();
+        assertThat(feetBetween(cleric, foe)).isEqualTo(feetAfter);
+    }
+
+    @Test
+    void aCasterThatAPlainMoveBringsNearEnoughForItsCantripDoesNotDashForItsBestSpell() {
+        // Burning Hands is its best spell and carries 15 ft; Sacred Flame carries 60, and the unarmed foe is 80 ft
+        // off. Nothing reaches from where it stands. A Dash would end 20 ft off with nothing cast.
+        Combatant cleric = cleric(at(1, 5), SpellCatalog.BURNING_HANDS);
+        Combatant foe = creature(FOE, Side.ENEMY, at(17, 5), 200);
+
+        EventLog log = turn(cleric, foe);
+
+        assertThat(castBy(log)).containsExactly(FLAME);
+        assertThat(log.of(CombatEvent.Dash.class)).isEmpty();
+        assertThat(feetBetween(cleric, foe)).isEqualTo(50);
+    }
+
+    @Test
+    void aFallbackHasOneSlotATurnToo() {
+        // The word for the fallen ally took the turn's slot. The sword is the best of what is left and cannot reach;
+        // of what does, Guiding Bolt is worth more than the flame and would be a second slot.
+        Combatant cleric = new Combatant(casterSpec(at(1, 5), Ability.WIS, SpellCatalog.SACRED_FLAME, SpellCatalog.HEALING_WORD,
+                SpellCatalog.GUIDING_BOLT).attacks(List.of(sword(20))).build());
+        Combatant ally = creature(ALLY, Side.PARTY, at(1, 8), 100);
+        CombatantTestAccess.setHp(ally, 0);
+        ally.stabilize();
+
+        EventLog log = turn(cleric, ally, creature(FOE, Side.ENEMY, at(11, 5), 200));
+
+        assertThat(castBy(log)).containsExactly(WORD, FLAME);
+    }
+
+    /**
+     * What a fallback spell is aimed at is somebody in its range; what it is worth is asked of the whole field. The
+     * most dangerous enemy is 140 ft off, out of Hold Person's reach this turn, and the pattern reaches only the
+     * nearer one. That one is worth holding while the far one can act, and not when it is the last that can.
+     */
+    @ParameterizedTest
+    @CsvSource({"false, Hypnotic Pattern", "true, Fire Bolt"})
+    void aFallbackPatternCountsTheEnemiesOutOfItsRangeAmongThoseAbleToAct(boolean farOneStunned, String cast) {
+        Combatant wizard = wizard(at(1, 5), SpellCatalog.HOLD_PERSON, SpellCatalog.HYPNOTIC_PATTERN);
+        // Hold Person carries 60 ft: neither the near one, 95 ft off, nor the far one can be brought into it by a move.
+        Combatant near = creature("near", Side.ENEMY, at(20, 5), 200, sword(30));
+        Combatant far = creature(FOE, Side.ENEMY, at(29, 5), 200, sword(60));
+        if (farOneStunned) {
+            far.applyTimedCondition(new TimedConditionSpec(Condition.STUNNED, "somebody", 10, null, null));
+        }
+
+        EventLog log = turn(wizard, near, far);
+
+        assertThat(castBy(log)).containsExactly(cast);
+    }
+
+    @Test
+    void aFallbackHoldIsAimedAtTheMostDangerousCreatureInRangeThatCanAct() {
+        // The ogre far off is the one it would hold. In range stand a stunned knight, more dangerous than the guard
+        // beside it, and the guard: the guard is held.
+        Combatant wizard = wizard(at(1, 5), SpellCatalog.HOLD_PERSON);
+        Combatant knight = creature("knight", Side.ENEMY, at(9, 3), 200, sword(40));
+        knight.applyTimedCondition(new TimedConditionSpec(Condition.STUNNED, "somebody", 10, null, null));
+        Combatant guard = creature("guard", Side.ENEMY, at(9, 7), 200, sword(20));
+        Combatant ogre = creature(FOE, Side.ENEMY, at(25, 5), 200, sword(80));
+
+        EventLog log = turn(wizard, knight, guard, ogre);
+
+        assertThat(castBy(log)).containsExactly("Hold Person");
+        assertThat(knight.hasCondition(Condition.PARALYZED)).isFalse();
+        assertThat(ogre.hasCondition(Condition.PARALYZED)).isFalse();
+        assertThat(guard.hasCondition(Condition.PARALYZED)).isEqualTo(wizard.concentratingOn() != null);
+    }
+
+    @Test
+    void aFallbackLeavesASleepingCreatureInItsRangeAlone() {
+        // Only the patterned one is within Sacred Flame's 60 ft. The other is up and out of everything's reach, so
+        // nothing is done to the sleeper and the caster walks on.
+        Combatant cleric = cleric(at(1, 5));
+        Combatant asleep = patterned("asleep", at(8, 5), 200, sword(10));
+        Combatant up = creature(FOE, Side.ENEMY, at(26, 5), 200);
+
+        EventLog log = turn(cleric, asleep, up);
+
+        assertThat(castBy(log)).isEmpty();
+        assertThat(asleep.heldUntilDamaged()).isTrue();
+        assertThat(feetBetween(cleric, up)).isLessThan(125);
+    }
+
     @Test
     void aCasterWithNothingThatReachesButItsDaggerStabsTheEnemyBesideIt() {
         // Hold Person is meant for the ogre 100 ft off, too far for this turn. Held, the unarmed goblin beside the

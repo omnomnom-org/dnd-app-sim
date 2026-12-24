@@ -316,30 +316,48 @@ public final class TacticalPolicy {
      */
     private static SpellChoice bestSpell(
             Combatant self, Combatant damageTarget, Combatant controlTarget, List<Combatant> enemies, boolean slotSpent) {
-        Stream<SpellChoice> cantrips = self.cantrips().stream()
-                .map(cantrip -> choice(self, cantrip, 0, damageTarget, controlTarget, enemies));
-        // Healing and buffs are handled by their own steps (tryHeal / tryBuff). Consider every affordable slot level,
-        // so a damage spell upcasts into a higher slot when the extra dice (capped at the target's HP) beat the slot's cost.
-        // A turn has one slot: once it is spent (a Healing Word for a fallen ally), cantrips are what is left.
-        // And a caster keeps what holds: while it concentrates it considers no other spell that needs concentration.
+        List<SpellChoice> choices = castable(self, slotSpent).stream()
+                .map(c -> choice(self, c, damageTarget, controlTarget, enemies))
+                .toList();
+        return Picks.firstMax(choices, SpellChoice::ev).orElse(null);
+    }
+
+    /** A spell and the slot level it would be cast at; 0 for a cantrip. */
+    private record Castable(Spell spell, int slotLevel) {}
+
+    /**
+     * What the creature may cast with its action: its cantrips, then each levelled spell at every slot level it can
+     * pay for, so a damage spell upcasts into a higher slot when the extra dice (capped at the target's HP) beat the
+     * slot's cost. Healing and buffs are handled by their own steps (tryHeal / tryBuff). A turn has one slot: once it
+     * is spent (a Healing Word for a fallen ally), cantrips are what is left. And a caster keeps what holds: while it
+     * concentrates it considers no other spell that needs concentration.
+     */
+    private static List<Castable> castable(Combatant self, boolean slotSpent) {
         boolean concentrating = self.concentratingOn() != null;
-        Stream<SpellChoice> leveled = self.spells().stream()
+        Stream<Castable> cantrips = self.cantrips().stream().map(cantrip -> new Castable(cantrip, 0));
+        Stream<Castable> levelled = self.spells().stream()
                 .filter(spell -> !slotSpent)
                 .filter(spell -> !(concentrating && spell.concentration()))
                 .filter(spell -> !(spell.kind() instanceof SpellKind.Heal || spell.kind() instanceof SpellKind.Buff))
                 .flatMap(spell -> self.availableSlotLevels().stream()
                         .filter(slot -> slot >= spell.level())
-                        .map(slot -> choice(self, spell, slot, damageTarget, controlTarget, enemies)));
-        return Picks.firstMax(Stream.concat(cantrips, leveled).toList(), SpellChoice::ev).orElse(null);
+                        .map(slot -> new Castable(spell, slot)));
+        return Stream.concat(cantrips, levelled).toList();
     }
 
     private static SpellChoice choice(
-            Combatant self, Spell spell, int slotLevel, Combatant damageTarget, Combatant controlTarget, List<Combatant> enemies) {
-        Combatant target = spell.kind() instanceof SpellKind.Control ctl
+            Combatant self, Castable cast, Combatant damageTarget, Combatant controlTarget, List<Combatant> enemies) {
+        Combatant target = cast.spell().kind() instanceof SpellKind.Control ctl
                 ? controlTargetFor(ctl, enemies, controlTarget)
                 : damageTarget;
-        double ev = spellExpectedDamage(self, spell, slotLevel, target, enemies) - slotLevel * SLOT_PENALTY;
-        return new SpellChoice(spell, slotLevel, ev, spell.rangeFt(), target);
+        return aimedAt(self, cast, target, enemies);
+    }
+
+    /** The cast aimed at {@code target}, valued with whomever of {@code enemies} it would catch, less its slot. */
+    private static SpellChoice aimedAt(Combatant self, Castable cast, Combatant target, List<Combatant> enemies) {
+        Spell spell = cast.spell();
+        double ev = spellExpectedDamage(self, spell, cast.slotLevel(), target, enemies) - cast.slotLevel() * SLOT_PENALTY;
+        return new SpellChoice(spell, cast.slotLevel(), ev, spell.rangeFt(), target);
     }
 
     // ---- healing, buffs and class riders -------------------------------------------------------
@@ -658,7 +676,7 @@ public final class TacticalPolicy {
     }
 
     private static List<Combatant> inRangeOf(Combatant self, List<Combatant> allies, Spell s) {
-        return allies.stream().filter(a -> GridMath.distanceFt(self.position(), a.position()) <= s.rangeFt()).toList();
+        return within(self, allies, s.rangeFt());
     }
 
     /**
@@ -845,7 +863,8 @@ public final class TacticalPolicy {
         if (fellBackInsteadOfClosingIn(api, moves, spell.target(), rangeFt, targets, weights)) {
             return;
         }
-        if (moves.closeInOrDash(spell.target(), rangeFt, ft -> ft <= rangeFt, targets.enemies())) {
+        int actsFromFt = Math.max(rangeFt, farthestReachFt(api, spell.target(), targets.enemies()));
+        if (moves.closeInOrDash(spell.target(), rangeFt, ft -> ft <= actsFromFt, targets.enemies())) {
             return;
         }
         if (GridMath.distanceFt(api.self().position(), spell.target().position()) <= rangeFt) {
@@ -895,40 +914,50 @@ public final class TacticalPolicy {
 
     /** Every spell the creature may cast now that has an enemy within its range, aimed at the best of those in range. */
     private static List<SpellChoice> spellsThatReach(TurnApi api, Targets targets, TacticsWeights weights) {
-        Combatant self = api.self();
-        boolean concentrating = self.concentratingOn() != null;
-        Stream<SpellChoice> cantrips = self.cantrips().stream().flatMap(cantrip -> withinReach(self, cantrip, 0, targets, weights).stream());
-        Stream<SpellChoice> levelled = self.spells().stream()
-                .filter(spell -> !api.resources().slotSpent() && !(concentrating && spell.concentration()))
-                .filter(spell -> !(spell.kind() instanceof SpellKind.Heal || spell.kind() instanceof SpellKind.Buff))
-                .flatMap(spell -> self.availableSlotLevels().stream()
-                        .filter(slot -> slot >= spell.level())
-                        .flatMap(slot -> withinReach(self, spell, slot, targets, weights).stream()));
-        return Stream.concat(cantrips, levelled).toList();
+        return castable(api.self(), api.resources().slotSpent()).stream()
+                .flatMap(cast -> withinReach(api.self(), cast, targets, weights).stream())
+                .toList();
     }
 
     /**
-     * The spell aimed at the enemy it would go to among those within its range of the caster: for a control spell
-     * the most dangerous one that can act, else the best-scored one worth attacking. Empty when nobody is in range.
+     * The cast aimed at the enemy it would go to among those within its range of the caster: for a control spell the
+     * most dangerous one that can act, else the best-scored one worth attacking. Empty when nobody worth attacking is
+     * in range. Only the aim is limited by the range: the cast is valued with every enemy, since an area reaches past
+     * the creature it is aimed at, and whether anybody else can act is asked of the whole field.
      */
-    private static Optional<SpellChoice> withinReach(Combatant self, Spell spell, int slotLevel, Targets targets, TacticsWeights weights) {
-        Optional<Combatant> damage = bestWithin(self, targets.toAttack(), spell.rangeFt(), weights);
-        List<Combatant> inRange = targets.enemies().stream()
-                .filter(e -> GridMath.distanceFt(self.position(), e.position()) <= spell.rangeFt())
-                .toList();
-        Optional<Combatant> control = Picks.firstMax(inRange, TacticalPolicy::threatOf);
-        if (damage.isEmpty() || control.isEmpty()) {
-            return Optional.empty();
-        }
-        return Optional.of(choice(self, spell, slotLevel, damage.get(), control.get(), inRange));
+    private static Optional<SpellChoice> withinReach(Combatant self, Castable cast, Targets targets, TacticsWeights weights) {
+        int rangeFt = cast.spell().rangeFt();
+        return bestWithin(self, targets.toAttack(), rangeFt, weights)
+                .map(best -> cast.spell().kind() instanceof SpellKind.Control ctl
+                        ? controlTargetFor(ctl, within(self, targets.enemies(), rangeFt), best)
+                        : best)
+                .map(target -> aimedAt(self, cast, target, targets.enemies()));
+    }
+
+    /**
+     * From how far off the creature could still do something to {@code target} with its action: the longest range
+     * among its weapon and the spells it may cast now that are worth anything against it. A creature that a plain
+     * move brings this near does not Dash: it walks, and falls back on what reaches from there.
+     */
+    private static int farthestReachFt(TurnApi api, Combatant target, List<Combatant> enemies) {
+        Combatant self = api.self();
+        AttackProfile weapon = primaryWeapon(self);
+        int spellFt = castable(self, api.resources().slotSpent()).stream()
+                .map(cast -> aimedAt(self, cast, target, enemies))
+                .filter(choice -> choice.ev() > 0)
+                .mapToInt(SpellChoice::rangeFt)
+                .max()
+                .orElse(0);
+        return weapon == null ? spellFt : Math.max(spellFt, weaponRangeFt(weapon));
     }
 
     /** The best-scored of {@code candidates} within {@code rangeFt} of the creature, the first of equals. */
     private static Optional<Combatant> bestWithin(Combatant self, List<Combatant> candidates, int rangeFt, TacticsWeights weights) {
-        List<Combatant> inRange = candidates.stream()
-                .filter(e -> GridMath.distanceFt(self.position(), e.position()) <= rangeFt)
-                .toList();
-        return Picks.firstMax(inRange, e -> scoreTarget(self, e, weights));
+        return Picks.firstMax(within(self, candidates, rangeFt), e -> scoreTarget(self, e, weights));
+    }
+
+    private static List<Combatant> within(Combatant self, List<Combatant> creatures, int rangeFt) {
+        return creatures.stream().filter(c -> GridMath.distanceFt(self.position(), c.position()) <= rangeFt).toList();
     }
 
     /**
@@ -956,7 +985,8 @@ public final class TacticalPolicy {
         if (fellBackInsteadOfClosingIn(api, moves, target, rangeFt, targets, weights)) {
             return;
         }
-        if (moves.closeInOrDash(target, rangeFt, ft -> ft <= rangeFt, targets.enemies())) {
+        int actsFromFt = farthestReachFt(api, target, targets.enemies());
+        if (moves.closeInOrDash(target, rangeFt, ft -> ft <= actsFromFt, targets.enemies())) {
             return;
         }
         if (GridMath.distanceFt(api.self().position(), target.position()) > rangeFt) {

@@ -236,11 +236,12 @@ melee hit of every turn and cost nothing else.
 When what the action step chose cannot be done this turn (no walk the creature accepts brings its spell or weapon
 to bear), or is not done after all (the target is out of range after the walk, the engine refused), the creature
 chooses again among what it can do **from where it stands**: each cantrip and each levelled spell it may still cast
-that has an enemy within its range, valued as usual against the enemy it would be aimed at among those in range,
-and its weapon against the best-scored enemy in reach. The best is done, if it is worth anything; then the creature
-closes in on what it had chosen, for the next turn. It walks on without acting, or Dashes, only when nothing
-reaches. A caster with an opponent beside it no longer Dashes away to bring a spell that starts from itself to bear
-on a far target.
+that has an enemy within its range, aimed at the best of those in range and valued as usual (an area by everybody
+it would catch, the last-enemy rule by everybody on the field), and its weapon against the best-scored enemy in
+reach. The best is done, if it is worth anything; then the creature closes in on what it had chosen, for the next
+turn. When nothing reaches from where it stands but something would from where its plain move ends, it makes that move
+and does it from there. It walks on without acting, or Dashes, only when neither is so. A caster with an opponent
+beside it no longer Dashes away to bring a spell that starts from itself to bear on a far target.
 
 ## Rules that are not in the seed
 
