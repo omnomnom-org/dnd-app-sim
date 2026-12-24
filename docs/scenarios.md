@@ -590,8 +590,8 @@ The rule is not tuned, so some of its fights are poor tests. They are listed her
 
 Both kinds of library are larger than the hand-written ones, and every default that is "runs a scenario" costs that
 much more. No default run count was changed. (The times and fight counts below were measured under rules version 1.
-Under version 2 a party fight takes about a tenth longer and a lone hero's fight about a twentieth: on a shared
-machine, CPU time of the library's party fights, version 2 against version 1 run alternately eleven times, came
+Under version 2 a party fight takes about a tenth longer and a lone hero's fight between a twentieth and a tenth:
+on a shared machine, CPU time of the library's party fights, version 2 against version 1 run alternately eleven times, came
 out between 1.02 and 1.37 times, and 1.09 by the least-disturbed passes. An optimizer run also evaluates other
 builds.) The solo libraries are two to three times as large (10, 10, 12, 12
 scenarios where there were 5, 5, 4, 4). Measured on one thread of the development machine, the twelve class builds

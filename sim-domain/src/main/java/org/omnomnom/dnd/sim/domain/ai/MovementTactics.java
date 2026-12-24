@@ -95,7 +95,7 @@ final class MovementTactics {
         private final List<Arrival> arrivals = new ArrayList<>();
 
         /** Null until a Dash is asked about. */
-        private Reachable dashing;
+        private Reachable withADash;
 
         /**
          * @param dashFt the movement a Dash would add
@@ -109,8 +109,8 @@ final class MovementTactics {
             this.from = api.self().position();
             this.dashBudgetFt = movementFt + dashFt;
             if (forADashAtOnce) {
-                this.dashing = Reachable.from(passage, from, dashBudgetFt, zones);
-                this.plain = dashing.within(movementFt);
+                this.withADash = Reachable.from(passage, from, dashBudgetFt, zones);
+                this.plain = withADash.within(movementFt);
             } else {
                 this.plain = Reachable.from(passage, from, movementFt, zones);
             }
@@ -118,10 +118,10 @@ final class MovementTactics {
 
         /** Where the movement left and a Dash take the creature: laid out when first asked, if it was not at once. */
         Reachable dashing() {
-            if (dashing == null) {
-                dashing = Reachable.from(passage, from, dashBudgetFt, zones);
+            if (withADash == null) {
+                withADash = Reachable.from(passage, from, dashBudgetFt, zones);
             }
-            return dashing;
+            return withADash;
         }
 
         Optional<Approach> arrival(Combatant target, int rangeFt) {
