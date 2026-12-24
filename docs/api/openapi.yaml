@@ -940,6 +940,10 @@ components:
         from a log: a rolled 1 is two, every other death save that is not a success is one. The count starts again
         when the creature gets up: a rolled 20 puts it back on 1 Hit Point, and a `down` for it starts it from none.
         Three failures, or damage at 0 Hit Points that equals its Hit Point maximum, and a `death` follows.
+        Damage that kills in that second way is logged with one `deathSave` of `cause: damage` like any other,
+        though the engine did not count it as a failure: the creature died of the damage, not of a third failure.
+        At such a `death` a count made from the log is one ahead of the engine's, and only ever for a creature
+        that is dead. A `death` after fewer than three counted failures is damage of the maximum.
       required: [kind, id, d20, success]
       properties:
         kind: { const: deathSave }

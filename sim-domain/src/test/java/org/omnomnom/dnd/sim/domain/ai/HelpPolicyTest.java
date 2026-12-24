@@ -64,7 +64,7 @@ class HelpPolicyTest {
         return new Cell(x, y);
     }
 
-    private static AttackProfile sword(int damage) {
+    private static AttackProfile swordOf(int damage) {
         return AttackProfile.builder(SWORD, AttackKind.MELEE, 50, Dice.of(0, 1, damage), DamageType.SLASHING).reachFt(5).build();
     }
 
@@ -91,13 +91,13 @@ class HelpPolicyTest {
     /** A paladin: a sword, a pool of Lay on Hands, these spells and no cantrip, so that its action is its sword's. */
     private static Combatant paladin(Cell at, int pool, int swordDamage, Spell... spells) {
         return new Combatant(casterSpec(at, List.of(), spells)
-                .attacks(List.of(sword(swordDamage)))
+                .attacks(List.of(swordOf(swordDamage)))
                 .resources(List.of(ResourceSpec.longRest(ResourceIds.LAY_ON_HANDS, pool)))
                 .build());
     }
 
     /** An ally of 100 Hit Points that has this many left; at 0 it lies stable, so that it rolls nothing of its own. */
-    private static Combatant ally(String id, Cell at, int hpLeft, AttackProfile... attacks) {
+    private static Combatant companion(String id, Cell at, int hpLeft, AttackProfile... attacks) {
         Combatant c = creature(id, Side.PARTY, at, 100, attacks);
         CombatantTestAccess.setHp(c, hpLeft);
         c.stabilize();
@@ -148,7 +148,7 @@ class HelpPolicyTest {
     void aHealerWalksToAnAllyAtZeroHitPointsAndTouchesIt() {
         // 30 ft off: five steps bring the healer beside it, and the heal is cast the same turn.
         Combatant healer = caster(at(1, 5), SpellCatalog.CURE_WOUNDS);
-        Combatant down = ally(ALLY, at(7, 5), 0);
+        Combatant down = companion(ALLY, at(7, 5), 0);
 
         EventLog log = turn(FIELD, healer, down, creature(FOE, Side.ENEMY, at(28, 5), 100));
 
@@ -162,7 +162,7 @@ class HelpPolicyTest {
         // 60 ft off: the healer gets half-way, cannot touch, and casts what it has at the opponent in range. Before,
         // the heal was attempted from where it stood, refused, and the turn was over.
         Combatant healer = caster(at(1, 5), SpellCatalog.CURE_WOUNDS);
-        Combatant down = ally(ALLY, at(13, 5), 0);
+        Combatant down = companion(ALLY, at(13, 5), 0);
 
         EventLog log = turn(FIELD, healer, down, creature(FOE, Side.ENEMY, at(18, 5), 100));
 
@@ -175,7 +175,7 @@ class HelpPolicyTest {
     @Test
     void aHealingWordInRangeRaisesAnAllyAndLeavesTheAction() {
         Combatant healer = caster(at(1, 5), SpellCatalog.CURE_WOUNDS, SpellCatalog.HEALING_WORD);
-        Combatant down = ally(ALLY, at(9, 5), 0);
+        Combatant down = companion(ALLY, at(9, 5), 0);
 
         EventLog log = turn(FIELD, healer, down, creature(FOE, Side.ENEMY, at(12, 5), 100));
 
@@ -188,7 +188,7 @@ class HelpPolicyTest {
     void anAllyAtZeroBeyondTheWordIsWalkedToForTheTouch() {
         // 70 ft off: the word does not carry, so the healer walks for its touch, and is then within the word's range.
         Combatant healer = caster(at(1, 5), SpellCatalog.CURE_WOUNDS, SpellCatalog.HEALING_WORD);
-        Combatant down = ally(ALLY, at(15, 5), 0);
+        Combatant down = companion(ALLY, at(15, 5), 0);
 
         EventLog log = turn(FIELD, healer, down, creature(FOE, Side.ENEMY, at(18, 5), 100));
 
@@ -201,7 +201,7 @@ class HelpPolicyTest {
     @CsvSource({"39, true", "40, false"})
     void anAllyIsWalkedToBelowTwoFifthsOfItsHitPointsAndNotAtTwoFifths(int hpLeft, boolean healed) {
         Combatant healer = caster(at(1, 5), SpellCatalog.CURE_WOUNDS);
-        Combatant hurt = ally(ALLY, at(5, 5), hpLeft);
+        Combatant hurt = companion(ALLY, at(5, 5), hpLeft);
 
         EventLog log = turn(FIELD, healer, hurt, creature(FOE, Side.ENEMY, at(11, 5), 100));
 
@@ -217,8 +217,8 @@ class HelpPolicyTest {
         // the one step that stays in the guard's reach, speaks the word from there, and keeps its action.
         Combatant healer = caster(at(5, 5), SpellCatalog.CURE_WOUNDS, SpellCatalog.HEALING_WORD);
         CombatantTestAccess.setHp(healer, 50);
-        Combatant guard = creature(GUARD, Side.ENEMY, at(5, 6), 100, sword(50));
-        Combatant hurt = ally(ALLY, at(18, 5), 30);
+        Combatant guard = creature(GUARD, Side.ENEMY, at(5, 6), 100, swordOf(50));
+        Combatant hurt = companion(ALLY, at(18, 5), 30);
 
         EventLog log = turn(FIELD, healer, hurt, guard);
 
@@ -236,7 +236,7 @@ class HelpPolicyTest {
     void aWordThatReachesAConsciousAllyIsSpokenAndNoWalkIsMadeForTheTouch() {
         // 20 ft off and below two fifths. The touch would take a walk and the action; the word reaches from here.
         Combatant healer = caster(at(1, 5), SpellCatalog.CURE_WOUNDS, SpellCatalog.HEALING_WORD);
-        Combatant hurt = ally(ALLY, at(5, 5), 30);
+        Combatant hurt = companion(ALLY, at(5, 5), 30);
 
         EventLog log = turn(FIELD, healer, hurt, creature(FOE, Side.ENEMY, at(11, 5), 100));
 
@@ -249,7 +249,7 @@ class HelpPolicyTest {
     void aConsciousAllyWithinTouchGetsTheTouchThoughTheWordReachesToo() {
         // Both heals reach from where the healer stands, so no walk is in question: the stronger one is cast.
         Combatant healer = caster(at(4, 5), SpellCatalog.CURE_WOUNDS, SpellCatalog.HEALING_WORD);
-        Combatant hurt = ally(ALLY, at(5, 5), 30);
+        Combatant hurt = companion(ALLY, at(5, 5), 30);
 
         EventLog log = turn(FIELD, healer, hurt, creature(FOE, Side.ENEMY, at(11, 5), 100));
 
@@ -260,7 +260,7 @@ class HelpPolicyTest {
     @Test
     void anAllyAtZeroWithinTouchGetsTheWordAndTheHealerKeepsItsAction() {
         Combatant healer = caster(at(4, 5), SpellCatalog.CURE_WOUNDS, SpellCatalog.HEALING_WORD);
-        Combatant down = ally(ALLY, at(5, 5), 0);
+        Combatant down = companion(ALLY, at(5, 5), 0);
 
         EventLog log = turn(FIELD, healer, down, creature(FOE, Side.ENEMY, at(11, 5), 100));
 
@@ -274,7 +274,7 @@ class HelpPolicyTest {
         // so nothing of its own reaches the ally 20 ft off, and the touch is carried there.
         Combatant paladin = paladin(at(1, 5), 40, 5, SpellCatalog.CURE_WOUNDS, SpellCatalog.HEALING_WORD);
         CombatantTestAccess.setHp(paladin, 30);
-        Combatant hurt = ally(ALLY, at(5, 5), 20);
+        Combatant hurt = companion(ALLY, at(5, 5), 20);
 
         EventLog log = turn(FIELD, paladin, hurt, creature(FOE, Side.ENEMY, at(28, 5), 100));
 
@@ -296,8 +296,8 @@ class HelpPolicyTest {
     @CsvSource({"22, 30, true", "24, 30, false", "24, 0, true"})
     void aConsciousAllyIsWalkedToOnlyWhenTheStrikeOnTheWayCostsLessThanTheHealRestores(int guardsSword, int hpLeft, boolean walks) {
         Combatant healer = caster(at(5, 5), SpellCatalog.CURE_WOUNDS);
-        Combatant guard = creature(GUARD, Side.ENEMY, at(5, 6), 100, sword(guardsSword));
-        Combatant hurt = ally(ALLY, at(10, 5), hpLeft);
+        Combatant guard = creature(GUARD, Side.ENEMY, at(5, 6), 100, swordOf(guardsSword));
+        Combatant hurt = companion(ALLY, at(10, 5), hpLeft);
 
         EventLog log = turn(FIELD, healer, hurt, guard);
 
@@ -314,7 +314,7 @@ class HelpPolicyTest {
     @CsvSource({"12, true", "14, false"})
     void aHealIsWorthNoMoreThanItsPatientHasLost(int guardsSword, boolean walks) {
         Combatant healer = caster(at(5, 5), SpellCatalog.CURE_WOUNDS);
-        Combatant guard = creature(GUARD, Side.ENEMY, at(5, 6), 100, sword(guardsSword));
+        Combatant guard = creature(GUARD, Side.ENEMY, at(5, 6), 100, swordOf(guardsSword));
         Combatant small = creature(ALLY, Side.PARTY, at(10, 5), 10);
         CombatantTestAccess.setHp(small, 3);
 
@@ -331,8 +331,8 @@ class HelpPolicyTest {
         // The fallen ally is 120 ft off: no heal reaches it and no walk arrives this turn. The hurt one 20 ft off is
         // next in need and is healed; the healer does not set out for the fallen one on a turn it healed somebody.
         Combatant healer = caster(at(1, 5), SpellCatalog.CURE_WOUNDS, SpellCatalog.HEALING_WORD);
-        Combatant down = ally("fallen", at(25, 5), 0);
-        Combatant hurt = ally(ALLY, at(5, 5), 30);
+        Combatant down = companion("fallen", at(25, 5), 0);
+        Combatant hurt = companion(ALLY, at(5, 5), 30);
 
         EventLog log = turn(FIELD, healer, down, hurt, creature(FOE, Side.ENEMY, at(11, 5), 100));
 
@@ -347,7 +347,7 @@ class HelpPolicyTest {
         // 100 ft off, and the healer has the word only: it cannot be healed this turn. The healer is next in need.
         Combatant healer = caster(at(1, 5), SpellCatalog.HEALING_WORD);
         CombatantTestAccess.setHp(healer, 10);
-        Combatant down = ally(ALLY, at(21, 5), 0);
+        Combatant down = companion(ALLY, at(21, 5), 0);
 
         EventLog log = turn(FIELD, healer, down, creature(FOE, Side.ENEMY, at(11, 5), 100));
 
@@ -362,9 +362,9 @@ class HelpPolicyTest {
         // itself. That does not keep the touch from the ally beside it, which is next in need.
         Combatant druid = caster(at(5, 5), SpellCatalog.CURE_WOUNDS);
         CombatantTestAccess.setHp(druid, 20);
-        Combatant hurt = ally(ALLY, at(6, 5), 30);
+        Combatant hurt = companion(ALLY, at(6, 5), 30);
 
-        EventLog log = turn(FIELD, druid, hurt, creature(FOE, Side.ENEMY, at(8, 5), 100, sword(26)));
+        EventLog log = turn(FIELD, druid, hurt, creature(FOE, Side.ENEMY, at(8, 5), 100, swordOf(26)));
 
         assertThat(castBy(log, HEALER)).containsExactly(CURE);
         assertThat(hurt.hp()).isGreaterThan(30);
@@ -376,8 +376,8 @@ class HelpPolicyTest {
         // Both are 60 ft off, one each way, and the touch is all the healer has: neither can be healed this turn.
         // It walks towards the one at 0 Hit Points, whichever comes first in the roster, and then casts what it has.
         Combatant healer = caster(at(14, 5), SpellCatalog.CURE_WOUNDS);
-        Combatant hurt = ally(ALLY, at(2, 5), 30);
-        Combatant down = ally("fallen", at(26, 5), 0);
+        Combatant hurt = companion(ALLY, at(2, 5), 30);
+        Combatant down = companion("fallen", at(26, 5), 0);
 
         EventLog log = turn(FIELD, healer, hurt, down, creature(FOE, Side.ENEMY, at(14, 11), 100));
 
@@ -393,7 +393,7 @@ class HelpPolicyTest {
         // 40 ft off, one move and two steps. With its opponent out of reach behind it the paladin used to Dash back
         // to where it began, every round. A turn that walked for an ally takes no Dash.
         Combatant paladin = paladin(at(10, 5), 0, 5, SpellCatalog.CURE_WOUNDS);
-        Combatant down = ally(ALLY, at(18, 5), 0);
+        Combatant down = companion(ALLY, at(18, 5), 0);
         EventLog log = new EventLog();
         Encounter fight = fight(log, Grid.open(40, 12), paladin, down, creature(FOE, Side.ENEMY, at(4, 5), 100));
 
@@ -413,7 +413,7 @@ class HelpPolicyTest {
         // 70 ft off. From where the first move ends its cantrip still reaches the opponent; from where the second
         // ends, nothing does, and it stays there rather than Dash back. The third round it arrives and heals.
         Combatant cleric = caster(at(10, 5), SpellCatalog.CURE_WOUNDS);
-        Combatant down = ally(ALLY, at(24, 5), 0);
+        Combatant down = companion(ALLY, at(24, 5), 0);
         EventLog log = new EventLog();
         Encounter fight = fight(log, Grid.open(40, 12), cleric, down, creature(FOE, Side.ENEMY, at(4, 5), 100));
 
@@ -434,7 +434,7 @@ class HelpPolicyTest {
         // The fighter is 125 ft off and the blessing carries 30: three moves and a step. The opponent behind the
         // priest is out of its sword's reach after the first, and it does not Dash back to it.
         Combatant priest = paladin(at(8, 5), 0, 2, SpellCatalog.BLESS);
-        Combatant fighter = ally(FIGHTER, at(33, 5), 100, sword(20));
+        Combatant fighter = companion(FIGHTER, at(33, 5), 100, swordOf(20));
         EventLog log = new EventLog();
         Encounter fight = fight(log, Grid.open(40, 12), priest, fighter, creature(FOE, Side.ENEMY, at(6, 5), 100));
 
@@ -460,7 +460,7 @@ class HelpPolicyTest {
             walled.wall(wall);
         }
         Combatant paladin = paladin(at(5, 2), 0, 5, SpellCatalog.CURE_WOUNDS);
-        Combatant down = ally(ALLY, at(3, 2), 0);
+        Combatant down = companion(ALLY, at(3, 2), 0);
         Combatant foe = creature(FOE, Side.ENEMY, at(17, 2), 100);
 
         EventLog log = turn(walled.build(), paladin, down, foe);
@@ -492,7 +492,7 @@ class HelpPolicyTest {
         Combatant paladin = paladin(at(5, 5), 5, 5, SpellCatalog.CURE_WOUNDS, SpellCatalog.HEALING_WORD);
         CombatantTestAccess.setHp(paladin, 10);
 
-        EventLog log = turn(FIELD, paladin, creature(FOE, Side.ENEMY, at(6, 5), 100, sword(4)));
+        EventLog log = turn(FIELD, paladin, creature(FOE, Side.ENEMY, at(6, 5), 100, swordOf(4)));
 
         assertThat(log.of(CombatEvent.Heal.class)).containsExactly(new CombatEvent.Heal(HEALER, HEALER, 5));
         assertThat(castBy(log, HEALER)).containsExactly(CURE);
@@ -504,7 +504,7 @@ class HelpPolicyTest {
         Combatant cleric = caster(at(5, 5), SpellCatalog.CURE_WOUNDS, SpellCatalog.HEALING_WORD);
         CombatantTestAccess.setHp(cleric, 30);
 
-        EventLog log = turn(FIELD, cleric, creature(FOE, Side.ENEMY, at(8, 5), 100, sword(100)));
+        EventLog log = turn(FIELD, cleric, creature(FOE, Side.ENEMY, at(8, 5), 100, swordOf(100)));
 
         // The word comes before the touch whatever the enemy threatens: it costs no action.
         assertThat(castBy(log, HEALER)).containsExactly(WORD, FLAME);
@@ -518,7 +518,7 @@ class HelpPolicyTest {
         Combatant druid = caster(at(5, 5), SpellCatalog.CURE_WOUNDS);
         CombatantTestAccess.setHp(druid, 30);
 
-        EventLog log = turn(FIELD, druid, creature(FOE, Side.ENEMY, at(8, 5), 100, sword(swordDamage)));
+        EventLog log = turn(FIELD, druid, creature(FOE, Side.ENEMY, at(8, 5), 100, swordOf(swordDamage)));
 
         assertThat(castBy(log, HEALER)).containsExactly(heals ? CURE : FLAME);
         assertThat(Integer.signum(druid.hp() - 30)).isEqualTo(heals ? 1 : 0);
@@ -528,7 +528,7 @@ class HelpPolicyTest {
     void anEnemyThatCannotActThreatensNothingWhenTheHealIsWeighed() {
         Combatant druid = caster(at(5, 5), SpellCatalog.CURE_WOUNDS);
         CombatantTestAccess.setHp(druid, 30);
-        Combatant stunned = creature(FOE, Side.ENEMY, at(8, 5), 100, sword(26));
+        Combatant stunned = creature(FOE, Side.ENEMY, at(8, 5), 100, swordOf(26));
         stunned.addCondition(Condition.STUNNED);
 
         EventLog log = turn(FIELD, druid, stunned);
@@ -540,7 +540,7 @@ class HelpPolicyTest {
     void anAllyAtZeroIsHealedBeforeTheHealerItself() {
         Combatant healer = caster(at(1, 5), SpellCatalog.HEALING_WORD);
         CombatantTestAccess.setHp(healer, 10);
-        Combatant down = ally(ALLY, at(9, 5), 0);
+        Combatant down = companion(ALLY, at(9, 5), 0);
 
         turn(FIELD, healer, down, creature(FOE, Side.ENEMY, at(12, 5), 100));
 
@@ -552,7 +552,7 @@ class HelpPolicyTest {
     void ofTwoEquallyHurtTheAllyIsHealedBeforeTheHealer() {
         Combatant healer = caster(at(1, 5), SpellCatalog.HEALING_WORD);
         CombatantTestAccess.setHp(healer, 30);
-        Combatant hurt = ally(ALLY, at(9, 5), 30);
+        Combatant hurt = companion(ALLY, at(9, 5), 30);
 
         turn(FIELD, healer, hurt, creature(FOE, Side.ENEMY, at(12, 5), 100));
 
@@ -564,7 +564,7 @@ class HelpPolicyTest {
     void theHealerHealsItselfWhenItIsTheWorseOff() {
         Combatant healer = caster(at(1, 5), SpellCatalog.HEALING_WORD);
         CombatantTestAccess.setHp(healer, 20);
-        Combatant hurt = ally(ALLY, at(9, 5), 30);
+        Combatant hurt = companion(ALLY, at(9, 5), 30);
 
         turn(FIELD, healer, hurt, creature(FOE, Side.ENEMY, at(12, 5), 100));
 
@@ -579,8 +579,8 @@ class HelpPolicyTest {
         // The worst off stands 15 ft away and is out of it; of the two in touch the ally is worse off than the paladin.
         Combatant paladin = paladin(at(5, 5), 50, 5);
         CombatantTestAccess.setHp(paladin, 30);
-        Combatant near = ally("near", at(6, 5), 20);
-        Combatant far = ally("far", at(8, 5), 10);
+        Combatant near = companion("near", at(6, 5), 20);
+        Combatant far = companion("far", at(8, 5), 10);
 
         EventLog log = turn(FIELD, paladin, near, far, creature(FOE, Side.ENEMY, at(5, 6), 100));
 
@@ -592,7 +592,7 @@ class HelpPolicyTest {
     @Test
     void aPaladinDoesNotWalkToLayOnHands() {
         Combatant paladin = paladin(at(5, 5), 50, 5);
-        Combatant far = ally("far", at(8, 5), 10);
+        Combatant far = companion("far", at(8, 5), 10);
 
         EventLog log = turn(FIELD, paladin, far, creature(FOE, Side.ENEMY, at(5, 6), 100));
 
@@ -606,8 +606,8 @@ class HelpPolicyTest {
     @Test
     void aPaladinsBlessingCoversItselfBesideTwoAllies() {
         Combatant paladin = paladin(at(5, 5), 0, 5, SpellCatalog.BLESS);
-        Combatant first = ally("first", at(6, 5), 100, sword(20));
-        Combatant second = ally("second", at(7, 5), 100, sword(20));
+        Combatant first = companion("first", at(6, 5), 100, swordOf(20));
+        Combatant second = companion("second", at(7, 5), 100, swordOf(20));
 
         EventLog log = turn(FIELD, paladin, first, second, creature(FOE, Side.ENEMY, at(5, 6), 100));
 
@@ -659,7 +659,7 @@ class HelpPolicyTest {
     @CsvSource({"10, true", "8, false"})
     void theCastersOwnSwordCountsTowardsWhatABlessingOnItsAlliesIsWorth(int alliesSword, boolean blesses) {
         Combatant paladin = paladin(at(5, 5), 0, 10, SpellCatalog.BLESS);
-        Combatant fighter = ally(FIGHTER, at(6, 5), 100, sword(alliesSword));
+        Combatant fighter = companion(FIGHTER, at(6, 5), 100, swordOf(alliesSword));
 
         EventLog log = turn(FIELD, paladin, fighter, creature(FOE, Side.ENEMY, at(5, 6), 100));
 
@@ -712,7 +712,7 @@ class HelpPolicyTest {
     void anArmedCasterWalksIntoRangeOfItsAlliesBeforeItBlesses() {
         // Its blessing would reach itself from where it stands. It has an ally to bless, 45 ft off: it walks first.
         Combatant priest = paladin(at(1, 5), 0, 2, SpellCatalog.BLESS);
-        Combatant fighter = ally(FIGHTER, at(10, 5), 100, sword(20));
+        Combatant fighter = companion(FIGHTER, at(10, 5), 100, swordOf(20));
 
         EventLog log = turn(FIELD, priest, fighter, creature(FOE, Side.ENEMY, at(28, 5), 100));
 
@@ -725,7 +725,7 @@ class HelpPolicyTest {
     void aBlessingIsNotSpentOnItsCasterAloneWhenItsAlliesAreOutOfReach() {
         // The fighter is 125 ft off: a turn's walk does not bring it into range, and the slot is kept.
         Combatant priest = paladin(at(1, 5), 0, 2, SpellCatalog.BLESS);
-        Combatant fighter = ally(FIGHTER, at(26, 5), 100, sword(20));
+        Combatant fighter = companion(FIGHTER, at(26, 5), 100, swordOf(20));
 
         EventLog log = turn(FIELD, priest, fighter, creature(FOE, Side.ENEMY, at(28, 11), 100));
 

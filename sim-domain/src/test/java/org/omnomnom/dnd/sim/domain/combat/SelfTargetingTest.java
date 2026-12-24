@@ -33,7 +33,7 @@ class SelfTargetingTest {
     }
 
     /** A level 5 caster of 40 Hit Points with slots of levels 1 and 3 and the given spells. */
-    private static Combatant caster(Cell at, Spell... spells) {
+    private static Combatant casterWith(Cell at, Spell... spells) {
         SpellcastingSpec casting = new SpellcastingSpec(Ability.WIS,
                 List.of(new SpellcastingSpec.Slot(1, 4), new SpellcastingSpec.Slot(3, 2)), List.of(), List.of(spells), false);
         return new Combatant(Skirmish.spec(CASTER, Side.PARTY, 40, at).spellcasting(casting).build());
@@ -53,7 +53,7 @@ class SelfTargetingTest {
 
     @Test
     void aHealerCanTouchItself() {
-        Combatant healer = caster(at(5, 5), SpellCatalog.CURE_WOUNDS);
+        Combatant healer = casterWith(at(5, 5), SpellCatalog.CURE_WOUNDS);
         healer.takeDamage(30);
         Skirmish skirmish = Skirmish.on(OPEN, healer, Skirmish.foe("foe", at(15, 5)));
         TurnApi turn = skirmish.turnOf(healer, SPEED);
@@ -69,7 +69,7 @@ class SelfTargetingTest {
 
     @Test
     void aHealerCanSpeakAHealingWordToItselfAndKeepItsAction() {
-        Combatant healer = caster(at(5, 5), SpellCatalog.HEALING_WORD);
+        Combatant healer = casterWith(at(5, 5), SpellCatalog.HEALING_WORD);
         healer.takeDamage(30);
         Skirmish skirmish = Skirmish.on(OPEN, healer, Skirmish.foe("foe", at(15, 5)));
         TurnApi turn = skirmish.turnOf(healer, SPEED);
@@ -85,7 +85,7 @@ class SelfTargetingTest {
 
     @Test
     void aBlessingOnTwoAlliesCoversItsCasterAsTheThird() {
-        Combatant priest = caster(at(5, 5), SpellCatalog.BLESS);
+        Combatant priest = casterWith(at(5, 5), SpellCatalog.BLESS);
         Combatant first = Skirmish.hero("first", 20, at(6, 5));
         Combatant second = Skirmish.hero("second", 20, at(7, 5));
         Skirmish skirmish = Skirmish.on(OPEN, first, priest, second);
@@ -102,7 +102,7 @@ class SelfTargetingTest {
     void theCasterTakesItsPlaceInTheRosterAmongThoseABlessingCovers() {
         // Three creatures at most: the one named, then roster order. The caster stands before two of its three allies
         // in the roster, so it is covered and the last ally is not.
-        Combatant priest = caster(at(5, 5), SpellCatalog.BLESS);
+        Combatant priest = casterWith(at(5, 5), SpellCatalog.BLESS);
         Combatant first = Skirmish.hero("first", 20, at(6, 5));
         Combatant second = Skirmish.hero("second", 20, at(7, 5));
         Combatant third = Skirmish.hero("third", 20, at(8, 5));
@@ -116,7 +116,7 @@ class SelfTargetingTest {
 
     @Test
     void aCasterAloneBlessesItselfOnce() {
-        Combatant priest = caster(at(5, 5), SpellCatalog.BLESS);
+        Combatant priest = casterWith(at(5, 5), SpellCatalog.BLESS);
         Skirmish skirmish = Skirmish.on(OPEN, priest, Skirmish.foe("foe", at(15, 5)));
 
         assertThat(skirmish.turnOf(priest, SPEED).castSpell(SpellCatalog.BLESS, priest)).isPresent();
@@ -127,7 +127,7 @@ class SelfTargetingTest {
 
     @Test
     void hasteCanBeCastOnOneself() {
-        Combatant mage = caster(at(5, 5), SpellCatalog.HASTE);
+        Combatant mage = casterWith(at(5, 5), SpellCatalog.HASTE);
         Combatant ally = Skirmish.hero("ally", 20, at(6, 5));
         Skirmish skirmish = Skirmish.on(OPEN, ally, mage);
         int armorClass = mage.effectiveAc();

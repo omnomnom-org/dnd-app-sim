@@ -107,7 +107,11 @@ until the D1 report store lands.
   for each failure the damage cost. To count a creature's failures from a log, a rolled 1 is two and every other
   `deathSave` that is not a success is one; the count starts again when the creature gets up (a rolled 20) and
   whenever it falls anew (`down`). The `cause` member is new with rules version 3 and absent on a rolled save, so
-  a reader that does not know it still reads every event it knew.
+  a reader that does not know it still reads every event it knew. One case where the count runs ahead: damage at 0
+  Hit Points that equals the creature's Hit Point maximum kills it outright, and is logged with one `deathSave` of
+  `cause: damage` before the `death` although the engine did not count that failure (the creature died of the
+  damage, not of a third failure). So a `death` after fewer than three counted failures is damage of the maximum,
+  and the count is one ahead only for a creature that is dead.
 - A gap with the section `on-fail` names a save action that is played for its damage and does something more that is
   not played (a condition on a failed save, a push).
 - `includeLog` returns one run's `CombatEvent[]`, selected by `logRun`. There are 21 event kinds: 18 mirror

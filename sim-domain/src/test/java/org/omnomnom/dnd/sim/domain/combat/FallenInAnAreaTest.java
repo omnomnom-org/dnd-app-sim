@@ -48,12 +48,12 @@ class FallenInAnAreaTest {
     }
 
     /** A burst of 20 ft radius at 120 ft for a fixed 20 Fire damage against a save of {@code ability}. */
-    private static Spell blast(Ability ability, SpellKind.OnSuccess onSuccess) {
+    private static Spell blastAgainst(Ability ability, SpellKind.OnSuccess onSuccess) {
         return new Spell(BLAST, "Blast", 1, Spell.CastingTime.ACTION, 120, false,
                 SpellKind.SaveDamage.of(ability, (slot, level) -> Dice.of(0, 1, FULL), DamageType.FIRE, onSuccess).withAoe(20, false));
     }
 
-    private static Combatant mage(Cell at, Spell... spells) {
+    private static Combatant mageAt(Cell at, Spell... spells) {
         SpellcastingSpec casting =
                 new SpellcastingSpec(Ability.INT, List.of(new SpellcastingSpec.Slot(1, 4), new SpellcastingSpec.Slot(3, 2)), List.of(), List.of(spells), false);
         return new Combatant(Skirmish.spec(MAGE, Side.PARTY, 40, at).spellcasting(casting).build());
@@ -72,12 +72,12 @@ class FallenInAnAreaTest {
     }
 
     /** A cone of 30 ft for a fixed 20 Fire damage against a save of {@code ability}, at will, an action. */
-    private static SaveAction breath(Ability ability, boolean halfOnSuccess) {
+    private static SaveAction breathAgainst(Ability ability, boolean halfOnSuccess) {
         return new SaveAction(BREATH, SaveAction.Cost.ACTION, new Area.Cone(30), ability, 15, Dice.of(0, 1, FULL), DamageType.FIRE,
                 List.of(), halfOnSuccess, false, new SaveAction.Usage.AtWill());
     }
 
-    private static Combatant dragon(Cell at, SaveAction... actions) {
+    private static Combatant dragonAt(Cell at, SaveAction... actions) {
         return new Combatant(Skirmish.spec(DRAGON, Side.ENEMY, 300, at).saveActions(List.of(actions)).build());
     }
 
@@ -85,8 +85,8 @@ class FallenInAnAreaTest {
 
     @Test
     void aBurstGivesACreatureAtZeroHitPointsAFailedDeathSave() {
-        Spell blast = blast(Ability.CON, SpellKind.OnSuccess.HALF);
-        Combatant mage = mage(at(2, 5), blast);
+        Spell blast = blastAgainst(Ability.CON, SpellKind.OnSuccess.HALF);
+        Combatant mage = mageAt(at(2, 5), blast);
         Combatant up = creature(UP, Side.ENEMY, 100, at(12, 5), Ability.CON, NEVER);
         // It saves, and half the damage is less than its Hit Point maximum: one failed death save, and it lives.
         Combatant down = fallen(DOWN, Side.ENEMY, at(13, 5), Ability.CON, ALWAYS);
@@ -105,8 +105,8 @@ class FallenInAnAreaTest {
 
     @Test
     void aCreatureAtZeroHitPointsFailsADexteritySaveWithoutRolling() {
-        Spell blast = blast(Ability.DEX, SpellKind.OnSuccess.HALF);
-        Combatant mage = mage(at(2, 5), blast);
+        Spell blast = blastAgainst(Ability.DEX, SpellKind.OnSuccess.HALF);
+        Combatant mage = mageAt(at(2, 5), blast);
         Combatant up = creature(UP, Side.ENEMY, 100, at(12, 5), Ability.DEX, NEVER);
         // A roll at +1000 would halve the damage and leave it alive. It takes all 20, its Hit Point maximum and more.
         Combatant down = fallen(DOWN, Side.ENEMY, at(13, 5), Ability.DEX, ALWAYS);
@@ -121,8 +121,8 @@ class FallenInAnAreaTest {
 
     @Test
     void aCreatureAtZeroHitPointsFailsAStrengthSaveWithoutRollingToo() {
-        Spell blast = blast(Ability.STR, SpellKind.OnSuccess.NONE);
-        Combatant mage = mage(at(2, 5), blast);
+        Spell blast = blastAgainst(Ability.STR, SpellKind.OnSuccess.NONE);
+        Combatant mage = mageAt(at(2, 5), blast);
         Combatant up = creature(UP, Side.ENEMY, 100, at(12, 5), Ability.STR, NEVER);
         Combatant down = fallen(DOWN, Side.ENEMY, at(13, 5), Ability.STR, ALWAYS);
         Skirmish skirmish = Skirmish.on(OPEN, mage, up, down);
@@ -134,8 +134,8 @@ class FallenInAnAreaTest {
 
     @Test
     void aSaveOfAnotherAbilityIsRolledAndCanSpareTheFallen() {
-        Spell blast = blast(Ability.WIS, SpellKind.OnSuccess.NONE);
-        Combatant mage = mage(at(2, 5), blast);
+        Spell blast = blastAgainst(Ability.WIS, SpellKind.OnSuccess.NONE);
+        Combatant mage = mageAt(at(2, 5), blast);
         Combatant up = creature(UP, Side.ENEMY, 100, at(12, 5), Ability.WIS, NEVER);
         Combatant down = fallen(DOWN, Side.ENEMY, at(13, 5), Ability.WIS, ALWAYS);
         Skirmish skirmish = Skirmish.on(OPEN, mage, up, down);
@@ -148,8 +148,8 @@ class FallenInAnAreaTest {
 
     @Test
     void aCreatureTheBurstDropsIsNotHitASecondTimeAsOneOfTheFallen() {
-        Spell blast = blast(Ability.DEX, SpellKind.OnSuccess.HALF);
-        Combatant mage = mage(at(2, 5), blast);
+        Spell blast = blastAgainst(Ability.DEX, SpellKind.OnSuccess.HALF);
+        Combatant mage = mageAt(at(2, 5), blast);
         Combatant weak = creature("weak", Side.ENEMY, FRAIL, at(12, 5), Ability.DEX, NEVER);
         Combatant other = creature(UP, Side.ENEMY, 100, at(13, 5), Ability.DEX, NEVER);
         Skirmish skirmish = Skirmish.on(OPEN, mage, weak, other);
@@ -163,8 +163,8 @@ class FallenInAnAreaTest {
 
     @Test
     void aBurstDoesNothingToTheFallenOutsideItNorToItsOwnSide() {
-        Spell blast = blast(Ability.DEX, SpellKind.OnSuccess.HALF);
-        Combatant mage = mage(at(2, 5), blast);
+        Spell blast = blastAgainst(Ability.DEX, SpellKind.OnSuccess.HALF);
+        Combatant mage = mageAt(at(2, 5), blast);
         Combatant up = creature(UP, Side.ENEMY, 100, at(12, 5), Ability.DEX, NEVER);
         Combatant outside = fallen("outside", Side.ENEMY, at(17, 5), Ability.DEX, NEVER); // 25 ft from the centre
         Combatant friend = fallen("friend", Side.PARTY, at(13, 5), Ability.DEX, NEVER);
@@ -182,8 +182,8 @@ class FallenInAnAreaTest {
     @Test
     void aFallenCreatureOnTheRimOfTheBurstIsHurt() {
         // 20 ft from the centre of a burst of 20 ft: inside it, as a creature that stood there would be.
-        Spell blast = blast(Ability.DEX, SpellKind.OnSuccess.HALF);
-        Combatant mage = mage(at(2, 5), blast);
+        Spell blast = blastAgainst(Ability.DEX, SpellKind.OnSuccess.HALF);
+        Combatant mage = mageAt(at(2, 5), blast);
         Combatant up = creature(UP, Side.ENEMY, 100, at(12, 5), Ability.DEX, NEVER);
         Combatant onTheRim = fallen(DOWN, Side.ENEMY, at(16, 5), Ability.DEX, NEVER);
         Skirmish skirmish = Skirmish.on(OPEN, mage, up, onTheRim);
@@ -197,7 +197,7 @@ class FallenInAnAreaTest {
     void aSpellWithoutAnAreaAndAControlSpellLeaveTheFallenAlone() {
         Spell bolt = new Spell("jolt", "Jolt", 1, Spell.CastingTime.ACTION, 120, false,
                 SpellKind.SaveDamage.of(Ability.DEX, (slot, level) -> Dice.of(0, 1, FULL), DamageType.FIRE, SpellKind.OnSuccess.HALF));
-        Combatant mage = mage(at(2, 5), bolt, SpellCatalog.HYPNOTIC_PATTERN);
+        Combatant mage = mageAt(at(2, 5), bolt, SpellCatalog.HYPNOTIC_PATTERN);
         Combatant up = creature(UP, Side.ENEMY, 100, at(12, 5), Ability.WIS, NEVER);
         Combatant down = fallen(DOWN, Side.ENEMY, at(13, 5), Ability.WIS, NEVER);
         Skirmish skirmish = Skirmish.on(OPEN, mage, up, down);
@@ -215,8 +215,8 @@ class FallenInAnAreaTest {
 
     @Test
     void aBreathKillsAFallenCreatureWhoseHitPointMaximumItEquals() {
-        SaveAction breath = breath(Ability.DEX, true);
-        Combatant dragon = dragon(at(5, 5), breath);
+        SaveAction breath = breathAgainst(Ability.DEX, true);
+        Combatant dragon = dragonAt(at(5, 5), breath);
         Combatant up = creature(UP, Side.PARTY, 100, at(7, 5), Ability.DEX, NEVER);
         // At +1000 a rolled save would halve the damage. It is not rolled.
         Combatant down = fallen(DOWN, Side.PARTY, at(8, 5), Ability.DEX, ALWAYS);
@@ -234,8 +234,8 @@ class FallenInAnAreaTest {
 
     @Test
     void aBreathAgainstAnotherSaveIsRolledByTheFallen() {
-        SaveAction breath = breath(Ability.CON, true);
-        Combatant dragon = dragon(at(5, 5), breath);
+        SaveAction breath = breathAgainst(Ability.CON, true);
+        Combatant dragon = dragonAt(at(5, 5), breath);
         Combatant up = creature(UP, Side.PARTY, 100, at(7, 5), Ability.CON, NEVER);
         Combatant saves = fallen("saves", Side.PARTY, at(8, 5), Ability.CON, ALWAYS);
         Combatant fails = fallen("fails", Side.PARTY, at(8, 6), Ability.CON, NEVER);
@@ -256,7 +256,7 @@ class FallenInAnAreaTest {
         // and half the damage would have been a failed death save.
         SaveAction roar = new SaveAction(BREATH, SaveAction.Cost.ACTION, new Area.Cone(30), Ability.CON, 15, Dice.of(0, 1, FULL),
                 DamageType.FIRE, List.of(), true, true, new SaveAction.Usage.AtWill());
-        Combatant dragon = dragon(at(5, 5), roar);
+        Combatant dragon = dragonAt(at(5, 5), roar);
         Combatant up = creature(UP, Side.PARTY, 100, at(7, 5), Ability.CON, NEVER);
         Combatant saver = creature("saver", Side.PARTY, 100, at(8, 5), Ability.CON, ALWAYS);
         Skirmish skirmish = Skirmish.on(OPEN, dragon, up, saver);
@@ -274,8 +274,8 @@ class FallenInAnAreaTest {
 
     @Test
     void aCreatureTheBreathDropsIsNotHitASecondTime() {
-        SaveAction breath = breath(Ability.DEX, true);
-        Combatant dragon = dragon(at(5, 5), breath);
+        SaveAction breath = breathAgainst(Ability.DEX, true);
+        Combatant dragon = dragonAt(at(5, 5), breath);
         Combatant weak = creature("weak", Side.PARTY, FRAIL, at(7, 5), Ability.DEX, NEVER);
         Skirmish skirmish = Skirmish.on(OPEN, dragon, weak);
 
@@ -287,8 +287,8 @@ class FallenInAnAreaTest {
 
     @Test
     void aBreathIsNeverUsedOnTheFallenAlone() {
-        SaveAction breath = breath(Ability.DEX, true);
-        Combatant dragon = dragon(at(5, 5), breath);
+        SaveAction breath = breathAgainst(Ability.DEX, true);
+        Combatant dragon = dragonAt(at(5, 5), breath);
         Combatant down = fallen(DOWN, Side.PARTY, at(7, 5), Ability.DEX, NEVER);
         Combatant away = creature(UP, Side.PARTY, 100, at(5, 11), Ability.DEX, NEVER);
         Skirmish skirmish = Skirmish.on(OPEN, dragon, down, away);
@@ -306,7 +306,7 @@ class FallenInAnAreaTest {
     void anActionWithOneTargetLeavesTheFallenBesideItAlone() {
         SaveAction gaze = new SaveAction(BREATH, SaveAction.Cost.ACTION, new Area.Single(60), Ability.DEX, 15, Dice.of(0, 1, FULL),
                 DamageType.FIRE, List.of(), true, false, new SaveAction.Usage.AtWill());
-        Combatant dragon = dragon(at(5, 5), gaze);
+        Combatant dragon = dragonAt(at(5, 5), gaze);
         Combatant up = creature(UP, Side.PARTY, 100, at(7, 5), Ability.DEX, NEVER);
         Combatant down = fallen(DOWN, Side.PARTY, at(8, 5), Ability.DEX, NEVER);
         Skirmish skirmish = Skirmish.on(OPEN, dragon, up, down);
