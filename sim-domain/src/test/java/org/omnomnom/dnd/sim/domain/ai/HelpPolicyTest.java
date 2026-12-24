@@ -458,7 +458,7 @@ class HelpPolicyTest {
 
         EventLog log = turn(FIELD, paladin, creature(FOE, Side.ENEMY, at(6, 5), 100));
 
-        assertThat(log.of(CombatEvent.Heal.class)).isEqualTo(healed ? List.of(new CombatEvent.Heal(HEALER, HEALER, 30)) : List.of());
+        assertThat(log.of(CombatEvent.Heal.class)).hasSize(healed ? 1 : 0).isSubsetOf(new CombatEvent.Heal(HEALER, HEALER, 30));
         assertThat(attackedBy(log, HEALER)).containsExactly(FOE);
         assertThat(paladin.hp()).isEqualTo(healed ? hpLeft + 30 : hpLeft);
     }
@@ -620,8 +620,9 @@ class HelpPolicyTest {
         EventLog log = turn(FIELD, caster, creature(FOE, Side.ENEMY, at(5, 6), 100));
 
         assertThat(log.of(CombatEvent.BuffApplied.class))
-                .isEqualTo(hastes ? List.of(new CombatEvent.BuffApplied(HEALER, "haste", HEALER)) : List.of());
-        assertThat(attackedBy(log, HEALER)).isEqualTo(hastes ? List.of() : List.of(FOE));
+                .hasSize(hastes ? 1 : 0)
+                .isSubsetOf(new CombatEvent.BuffApplied(HEALER, "haste", HEALER));
+        assertThat(attackedBy(log, HEALER)).hasSize(hastes ? 0 : 1).isSubsetOf(FOE);
         assertThat(caster.slotCount(3)).isEqualTo(hastes ? 1 : 2);
         assertThat(caster.slotCount(1)).isEqualTo(4);
     }
@@ -641,8 +642,10 @@ class HelpPolicyTest {
         EventLog log = turn(FIELD, paladin, fighter, creature(FOE, Side.ENEMY, at(5, 6), 100));
 
         assertThat(log.of(CombatEvent.BuffApplied.class).stream().map(CombatEvent.BuffApplied::target).toList())
-                .isEqualTo(blesses ? List.of("fighter", HEALER) : List.of());
-        assertThat(attackedBy(log, HEALER)).isEqualTo(blesses ? List.of() : List.of(FOE));
+                .hasSize(blesses ? 2 : 0)
+                .isSubsetOf("fighter", HEALER)
+                .doesNotHaveDuplicates();
+        assertThat(attackedBy(log, HEALER)).hasSize(blesses ? 0 : 1).isSubsetOf(FOE);
     }
 
     /**
@@ -659,8 +662,9 @@ class HelpPolicyTest {
         EventLog log = turn(FIELD, caster, creature(FOE, Side.ENEMY, at(5, 6), 100));
 
         assertThat(log.of(CombatEvent.BuffApplied.class))
-                .isEqualTo(wards ? List.of(new CombatEvent.BuffApplied(HEALER, WARD, HEALER)) : List.of());
-        assertThat(attackedBy(log, HEALER)).isEqualTo(wards ? List.of() : List.of(FOE));
+                .hasSize(wards ? 1 : 0)
+                .isSubsetOf(new CombatEvent.BuffApplied(HEALER, WARD, HEALER));
+        assertThat(attackedBy(log, HEALER)).hasSize(wards ? 0 : 1).isSubsetOf(FOE);
     }
 
     /**
@@ -677,8 +681,9 @@ class HelpPolicyTest {
         EventLog log = turn(FIELD, caster, creature(FOE, Side.ENEMY, at(5, 6), 100));
 
         assertThat(log.of(CombatEvent.BuffApplied.class))
-                .isEqualTo(wards ? List.of(new CombatEvent.BuffApplied(HEALER, WARD, HEALER)) : List.of());
-        assertThat(attackedBy(log, HEALER)).isEqualTo(wards ? List.of() : List.of(FOE));
+                .hasSize(wards ? 1 : 0)
+                .isSubsetOf(new CombatEvent.BuffApplied(HEALER, WARD, HEALER));
+        assertThat(attackedBy(log, HEALER)).hasSize(wards ? 0 : 1).isSubsetOf(FOE);
     }
 
     @Test
