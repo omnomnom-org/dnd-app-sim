@@ -6,8 +6,19 @@ description = 'Outbound adapter: the SQLite seed catalog behind the domain Conte
 
 dependencies {
     api project(':sim-domain')
+    implementation libs.jackson.databind
     runtimeOnly libs.sqlite.jdbc
 
     testImplementation testFixtures(project(':sim-domain'))
     testImplementation libs.jackson.databind
+}
+
+// Transcribes the prose of the seed stat blocks into the committed mechanics file the service reads at startup. Run it
+// after the seeds, the generator or its overrides change; MonsterMechanicsFreshnessTest fails until the result is committed.
+tasks.register('generateMonsterMechanics', JavaExec) {
+    group = 'build setup'
+    description = 'Regenerates src/main/resources/mechanics/monster-mechanics.json from the seed stat blocks.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'org.omnomnom.dnd.sim.adapter.out.content.MonsterMechanicsGenerator'
+    args layout.projectDirectory.file('src/main/resources/mechanics/monster-mechanics.json').asFile.path
 }

@@ -64,7 +64,7 @@ Notes:
 | --- | --- | --- |
 | `rng`, `dice`, `grid`, `core` | 4 | deterministic assertions; statistical ones (dice means) use fixed seeds |
 | `combat` | `actor`, `attack`, `aura`, `buff`, `conditions`, `control`, `damage`, `encounter`, `legendary`, `metamagic`, `spell` | direct ports; closed-form probability checks (`chanceAttackHits`, `chanceSaveSucceeds`, ...) are exact |
-| `content` | `caster`, `character`, `martial-features`, `monster`, `srd-monsters`, `walking-skeleton` | `srd-monsters` must reproduce 341 compiled, 321 with a usable attack |
+| `content` | `caster`, `character`, `martial-features`, `monster`, `srd-monsters`, `walking-skeleton` | `srd-monsters` must reproduce 341 compiled, 321 with a usable attack (the reference compiler; the service's own gives 337) |
 | `scenario`, `ai` | `library`, `party`, `policy` | direct |
 | `opt` | `campaign`, `ga`, `genome`, `nsga2`, `party-evaluate`, `reports`, `roles`, `stats` | `nsga2` sort/crowding tests are pure and exact |
 | `cli` | `config`, `flows`, `prompt` (37 tests) | `config` becomes DTO/validator tests; `flows` and `prompt` are not ported |
@@ -116,7 +116,8 @@ These are details a straight translation would get wrong.
 9. **Quirks to carry over deliberately**: monsters have `level 1` (proficiency +2, saves overridden);
    `melee_or_ranged` monster attacks are modeled as melee; Multiattack is approximated as N-1 extra swings
    of the strongest attack; opportunity attacks compare start-vs-end reach only; area damage is rolled
-   once and shared.
+   once and shared. (The two monster quirks now survive only in legacy mode, which the parity tests use; the
+   service plays attack routines. See [../monster-fidelity.md](../monster-fidelity.md).)
 10. **JSON numerics.** `Infinity` appears in crowding distance only inside NSGA-II and never in the report;
     keep it out of the serialized form (Jackson would reject it).
 11. **Catalog scope.** The catalog is per level (3/5/11/17) and holds eight weapons and four armors plus

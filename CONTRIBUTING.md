@@ -43,7 +43,8 @@ Thanks for contributing. This document describes how changes get into the reposi
 - Keep changes minimal and focused. Avoid unrelated reformatting, dead code and commented-out code.
 - Add a dependency only when it is needed, and declare its version in `gradle/libs.versions.toml`.
 - Update documentation (`README.md`, `docs/`) when behaviour, configuration or APIs change.
-- Do not edit generated or synced files by hand. The seed SQL in `sim-content` comes from `scripts/sync-seeds.sh`.
+- Do not edit generated or synced files by hand. The seed SQL in `sim-content` comes from `scripts/sync-seeds.sh`, and `monster-mechanics.json` from `./gradlew :sim-content:generateMonsterMechanics` (change the generator or its overrides file, regenerate, and commit the result).
+- When you model more of the monster stat blocks, follow [docs/monster-fidelity.md](docs/monster-fidelity.md): a row is played, set aside with a reason, or listed as a gap, and new engine behaviour is switched on by data so that legacy templates still match the reference engine.
 
 ### Static analysis
 

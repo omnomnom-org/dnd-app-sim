@@ -89,6 +89,8 @@ public sealed interface SpellKind {
      * @param repeatSaveEndsEffect the victim repeats the save at the end of its turns to end the effect
      * @param aoeRadiusFt area control hitting every enemy within this radius of the aim point; may be null
      * @param onlyType restrict to a creature type (Hold Person: Humanoid); may be null
+     * @param carrier the condition the effect is delivered through when that is not {@code condition} itself
+     *     (Hypnotic Pattern incapacitates a creature by charming it); a creature immune to it is unaffected; may be null
      */
     record Control(
             Ability save,
@@ -96,8 +98,16 @@ public sealed interface SpellKind {
             int rounds,
             boolean repeatSaveEndsEffect,
             Integer aoeRadiusFt,
-            String onlyType)
-            implements SpellKind {}
+            String onlyType,
+            Condition carrier)
+            implements SpellKind {
+
+        /** A control effect delivered through its own condition. */
+        public Control(
+                Ability save, Condition condition, int rounds, boolean repeatSaveEndsEffect, Integer aoeRadiusFt, String onlyType) {
+            this(save, condition, rounds, repeatSaveEndsEffect, aoeRadiusFt, onlyType, null);
+        }
+    }
 
     /**
      * A beneficial effect placed on allies for a duration (Bless, Haste). Each modifier is optional so one kind

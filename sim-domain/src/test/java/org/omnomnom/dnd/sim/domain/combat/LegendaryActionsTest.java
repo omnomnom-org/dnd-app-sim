@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
+import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
@@ -14,7 +15,7 @@ import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
 import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
 
-/** Port of {@code sim/src/combat/legendary.spec.ts}. */
+/** Port of {@code sim/src/combat/legendary.spec.ts}, then the legendary options compiled from stat blocks. */
 class LegendaryActionsTest {
 
     static final AttackProfile CLAW =
@@ -86,5 +87,94 @@ class LegendaryActionsTest {
         assertThat(b.legendaryRemaining()).isEqualTo(1);
         b.refreshLegendary();
         assertThat(b.legendaryRemaining()).isEqualTo(3);
+    }
+
+    // ---- bosses whose stat block was compiled into legendary options ----------------------------
+
+    static final LegendaryOption POUNCE = new LegendaryOption("Pounce", List.of(CLAW), 20, true);
+    static final LegendaryOption BLINK = new LegendaryOption("Blink", List.of(CLAW), 30, false);
+
+    static Combatant bossWith(LegendaryOption... options) {
+        return new Combatant(CombatantSpec.builder("boss", "Boss", Side.ENEMY, 1,
+                        AbilityScores.of(20, 10, 18, 10, 12, 14), 18, 300)
+                .attacks(List.of(CLAW))
+                .legendaryActions(3)
+                .legendaryOptions(List.of(options))
+                .position(new Cell(5, 5))
+                .build());
+    }
+
+    /** One round in which nobody acts on their own turn, so everything the boss does is a legendary action. */
+    private static EventLog idleRound(Combatant boss, Combatant hero) {
+        EventLog log = new EventLog();
+        Encounter e = Encounter.builder(Grid.open(20, 12), List.of(hero, boss), new LabeledRandom(5))
+                .policyFor(c -> TurnPolicy.IDLE)
+                .sink(log)
+                .build();
+        e.rollInitiative();
+        e.runRound();
+        return log;
+    }
+
+    @Test
+    void aBossMovesAsItsOptionAllowsAndThenStrikes() {
+        Combatant b = bossWith(POUNCE);
+        Combatant hero = hero("h0", new Cell(9, 5)); // 20 ft away: three steps bring the claw into reach
+        EventLog log = idleRound(b, hero);
+        assertThat(log.of(CombatEvent.Legendary.class)).hasSize(1).allMatch(x -> x.source().equals("boss") && x.target().equals("h0"));
+        assertThat(b.position()).isEqualTo(new Cell(8, 5));
+        assertThat(log.of(CombatEvent.Move.class)).containsExactly(new CombatEvent.Move("boss", new Cell(5, 5), new Cell(8, 5), 15));
+    }
+
+    @Test
+    void aBossInReachStrikesWithoutMoving() {
+        Combatant b = bossWith(POUNCE);
+        EventLog log = idleRound(b, hero("h0", new Cell(6, 5)));
+        assertThat(log.of(CombatEvent.Legendary.class)).hasSize(1);
+        assertThat(log.of(CombatEvent.Move.class)).isEmpty();
+    }
+
+    @Test
+    void aBossKeepsALegendaryActionItCannotUse() {
+        Combatant b = bossWith(POUNCE);
+        EventLog log = idleRound(b, hero("h0", new Cell(11, 5))); // 30 ft away: more than the 20 ft the option allows
+        assertThat(log.of(CombatEvent.Legendary.class)).isEmpty();
+        assertThat(b.position()).isEqualTo(new Cell(5, 5));
+        assertThat(b.legendaryRemaining()).isEqualTo(3);
+    }
+
+    @Test
+    void aBossThatCannotActTakesNoLegendaryActions() {
+        Combatant b = bossWith(POUNCE);
+        b.addCondition(Condition.STUNNED);
+        assertThat(idleRound(b, hero("h0", new Cell(6, 5))).of(CombatEvent.Legendary.class)).isEmpty();
+    }
+
+    @Test
+    void aHeldBossCanTeleportButNotWalk() {
+        Combatant walker = bossWith(POUNCE);
+        walker.addCondition(Condition.RESTRAINED);
+        assertThat(idleRound(walker, hero("h0", new Cell(8, 5))).of(CombatEvent.Legendary.class)).isEmpty();
+
+        Combatant teleporter = bossWith(BLINK);
+        teleporter.addCondition(Condition.RESTRAINED);
+        assertThat(idleRound(teleporter, hero("h0", new Cell(8, 5))).of(CombatEvent.Legendary.class)).hasSize(1);
+        assertThat(teleporter.position()).isEqualTo(new Cell(7, 5));
+    }
+
+    @Test
+    void aBossUsesTheOptionThatDealsTheMost() {
+        AttackProfile tail = AttackProfile.builder("Tail", AttackKind.MELEE, 20, Dice.of(3, 8, 6), DamageType.BLUDGEONING).reachFt(15).build();
+        Combatant b = new Combatant(CombatantSpec.builder("boss", "Boss", Side.ENEMY, 1,
+                        AbilityScores.of(20, 10, 18, 10, 12, 14), 18, 300)
+                .attacks(List.of(CLAW, tail))
+                .legendaryActions(3)
+                .legendaryOptions(List.of(POUNCE, new LegendaryOption("Tail Swipe", List.of(tail), 0, false)))
+                .position(new Cell(5, 5))
+                .build());
+        // 15 ft away: the tail reaches from where the boss stands and hits harder than a claw after a pounce.
+        EventLog log = idleRound(b, hero("h0", new Cell(8, 5)));
+        assertThat(log.of(CombatEvent.Legendary.class)).hasSize(1);
+        assertThat(log.of(CombatEvent.Move.class)).isEmpty();
     }
 }

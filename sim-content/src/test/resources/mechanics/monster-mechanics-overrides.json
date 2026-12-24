@@ -1,0 +1,57 @@
+{
+  "about": "Hand-authored input to MonsterMechanicsGenerator: what cannot be read from the prose of the seed stat blocks. After changing it run ./gradlew :sim-content:generateMonsterMechanics and commit the regenerated monster-mechanics.json.",
+
+  "legendaryUses": {
+    "note": "The seed column for legendary action uses (Monster.monsterLegendaryUses) is empty for every monster, so the number is authored here. Three per round is the usual figure in the 2024 stat blocks; add a monster to bySlug when its stat block says otherwise.",
+    "default": 3,
+    "bySlug": {}
+  },
+
+  "multiattack": {
+    "hydra": {
+      "note": "'makes as many Bite attacks as it has heads': five heads (Multiple Heads). Losing and regrowing heads is not modelled.",
+      "routines": [{"steps": [{"count": 5, "attacks": ["Bite"]}]}]
+    }
+  },
+
+  "formsSharingOneMultiattack": {
+    "note": "The seeds hold each form of a lycanthrope as its own stat block, all with the same Multiattack text. A form cannot make the attacks it does not have, so those names are dropped from its Multiattack.",
+    "slugs": [
+      "werebear-bear", "werebear-human", "werebear-hybrid",
+      "wereboar-boar", "wereboar-human", "wereboar-hybrid",
+      "wererat-human", "wererat-hybrid", "wererat-rat",
+      "weretiger-human", "weretiger-hybrid", "weretiger-tiger",
+      "werewolf-human", "werewolf-hybrid", "werewolf-wolf"
+    ]
+  },
+
+  "nonCombat": {
+    "note": "Rows with no bearing on a fight in this simulator: an open, dry, lit arena out of direct sunlight, where every creature starts in view and the fight ends when one side is down. Everything not listed here counts as something the engine should model.",
+    "traits": [
+      {"reason": "breathing", "names": ["Amphibious", "Hold Breath", "Limited Amphibiousness", "Water Breathing"]},
+      {"reason": "ways of moving the flat grid does not have", "names": ["Amorphous", "Compression", "Earth Glide", "Ice Walk", "Jumper", "Running Leap", "Spider Climb", "Standing Leap", "Tunneler", "Web Walker"]},
+      {"reason": "senses, light and communication", "names": ["Divine Awareness", "Ethereal Sight", "Illumination", "Inscrutable", "Iron Scent", "Mimicry", "Probing Telepathy", "Sense Magic", "Shark Telepathy", "Shielded Mind", "Speak with Beasts and Plants", "Telepathic Bond", "Transparent", "Treasure Sense", "Vampiric Connection"]},
+      {"reason": "what happens after the fight or between adventures", "names": ["Celestial Restoration", "Demonic Restoration", "Diabolical Restoration", "Eldritch Restoration", "Elemental Restoration", "Exalted Restoration", "Fiendish Restoration", "Hellish Restoration", "Incubus Form", "Spirit Jar", "Succubus Form", "Troll Spawn", "Undead Restoration", "Wishes"]},
+      {"reason": "sunlight, running water, homes and objects, none of which the arena has", "names": ["Forbiddance", "Running Water", "Siege Monster", "Stake to the Heart", "Sunlight", "Sunlight Sensitivity", "Sunlight Weakness", "Vampire Weakness", "Water Susceptibility"]},
+      {"reason": "about equipment, a master or a rider that is not in the fight", "names": ["Bound", "Confer Fire Resistance", "Ephemeral", "Magic Rope", "Soul Bag", "Spell Storing", "Training"]},
+      {"reason": "guards against effects the simulator does not have (shape-changing)", "names": ["Immutable Form"]}
+    ],
+    "actions": [
+      {"reason": "a change of shape that leaves the game statistics as they are", "names": ["Shape-Shift"]},
+      {"reason": "social, investigative or between-fight uses", "names": ["Illusory Appearance", "Nightmare Haunting", "Read Thoughts"]},
+      {"reason": "needs water or an unattended metal object", "names": ["Bubble Dash", "Destroy Metal"]}
+    ],
+    "bonusActions": [
+      {"reason": "a change of shape that leaves the game statistics as they are", "names": ["Shape-Shift"]},
+      {"reason": "light, water or trees the arena does not have", "names": ["Aquatic Charge", "Bubble Dash", "Ignited Illumination", "Tree Stride"]}
+    ],
+    "reactions": [
+      {"reason": "an alarm, underwater ink, or guarding an amulet's wearer who is not in the fight", "names": ["Ink Cloud", "Protection", "Shriek"]}
+    ]
+  },
+
+  "combatForSomeMonsters": {
+    "note": "Rows that are non-combat for most monsters but matter for these: a vampire's Shape-Shift turns it into a bat or a cloud of mist with different statistics.",
+    "Shape-Shift": ["vampire-bat", "vampire-mist", "vampire-vampire"]
+  }
+}

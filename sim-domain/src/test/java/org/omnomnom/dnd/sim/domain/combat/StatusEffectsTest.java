@@ -2,6 +2,7 @@ package org.omnomnom.dnd.sim.domain.combat;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.Set;
 import java.util.function.ToIntFunction;
 import org.junit.jupiter.api.Test;
 import org.omnomnom.dnd.sim.domain.combat.spell.BuffSpec;
@@ -25,7 +26,7 @@ class StatusEffectsTest {
 
     @Test
     void applyTimedConditionSetsTheBaseFlag() {
-        StatusEffects e = new StatusEffects();
+        StatusEffects e = new StatusEffects(Set.of());
         e.applyTimedCondition(timed(Condition.PRONE, 2));
         assertThat(e.has(Condition.PRONE)).isTrue();
         assertThat(e.baseConditions()).containsExactly(Condition.PRONE);
@@ -33,7 +34,7 @@ class StatusEffectsTest {
 
     @Test
     void tickDecrementsAndRemovesAtZeroInOrder() {
-        StatusEffects e = new StatusEffects();
+        StatusEffects e = new StatusEffects(Set.of());
         e.applyTimedCondition(timed(Condition.PRONE, 1));
         e.applyTimedCondition(timed(Condition.FRIGHTENED, 2));
         e.applyTimedCondition(timed(Condition.POISONED, 1));
@@ -46,7 +47,7 @@ class StatusEffectsTest {
 
     @Test
     void successfulRepeatSaveEndsTheConditionEarly() {
-        StatusEffects e = new StatusEffects();
+        StatusEffects e = new StatusEffects(Set.of());
         e.applyTimedCondition(new TimedConditionSpec(
                 Condition.STUNNED, "src", 3, new RepeatSave(Ability.CON, 10, true), null));
         assertThat(e.tickTimedConditions(ScriptedRng.faces(15), NO_BONUS)).containsExactly(Condition.STUNNED);
@@ -55,7 +56,7 @@ class StatusEffectsTest {
 
     @Test
     void failedRepeatSaveLeavesTheCondition() {
-        StatusEffects e = new StatusEffects();
+        StatusEffects e = new StatusEffects(Set.of());
         e.applyTimedCondition(new TimedConditionSpec(
                 Condition.STUNNED, "src", 3, new RepeatSave(Ability.CON, 10, true), null));
         assertThat(e.tickTimedConditions(ScriptedRng.faces(5), NO_BONUS)).isEmpty();
@@ -64,7 +65,7 @@ class StatusEffectsTest {
 
     @Test
     void flagStaysWhileAnotherTimedEntryGrantsTheSameCondition() {
-        StatusEffects e = new StatusEffects();
+        StatusEffects e = new StatusEffects(Set.of());
         e.applyTimedCondition(timed(Condition.PRONE, 1));
         e.applyTimedCondition(timed(Condition.PRONE, 2));
         assertThat(e.tickTimedConditions(UNUSED_RNG, NO_BONUS)).containsExactly(Condition.PRONE);
@@ -75,7 +76,7 @@ class StatusEffectsTest {
 
     @Test
     void endConcentrationConditionsRemovesOnlyTheOwnersEntries() {
-        StatusEffects e = new StatusEffects();
+        StatusEffects e = new StatusEffects(Set.of());
         e.applyTimedCondition(new TimedConditionSpec(Condition.PRONE, "a", 5, null, "caster1"));
         e.applyTimedCondition(new TimedConditionSpec(Condition.FRIGHTENED, "b", 5, null, "caster2"));
         e.applyTimedCondition(new TimedConditionSpec(Condition.POISONED, "c", 5, null, "caster1"));
@@ -87,7 +88,7 @@ class StatusEffectsTest {
 
     @Test
     void reapplyingABuffReplacesInPlace() {
-        StatusEffects e = new StatusEffects();
+        StatusEffects e = new StatusEffects(Set.of());
         e.applyBuff(buff("bless", "c1", 1));
         e.applyBuff(buff("haste", "c2", 3));
         e.applyBuff(buff("bless", "c1", 3));
@@ -100,7 +101,7 @@ class StatusEffectsTest {
 
     @Test
     void tickBuffsReturnsEndedIdsInOrder() {
-        StatusEffects e = new StatusEffects();
+        StatusEffects e = new StatusEffects(Set.of());
         e.applyBuff(buff("a", "c1", 1));
         e.applyBuff(buff("b", "c2", 2));
         e.applyBuff(buff("c", "c3", 1));
@@ -111,7 +112,7 @@ class StatusEffectsTest {
 
     @Test
     void endConcentrationBuffsRemovesOnlyTheOwners() {
-        StatusEffects e = new StatusEffects();
+        StatusEffects e = new StatusEffects(Set.of());
         e.applyBuff(new BuffSpec("a", "c1", 5, null, null, 0, false, "caster1"));
         e.applyBuff(new BuffSpec("b", "c2", 5, null, null, 0, false, "caster2"));
         e.applyBuff(new BuffSpec("c", "c3", 5, null, null, 0, false, "caster1"));

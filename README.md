@@ -51,6 +51,21 @@ into immutable catalogs, and then closed. See [NOTICE](NOTICE) for the SRD attri
 DND_APP_DIR=/path/to/dnd-app scripts/sync-seeds.sh
 ```
 
+### Monster mechanics
+
+The seed holds each monster action as a row of prose. How a monster uses them (its Multiattack, its legendary actions,
+Regeneration) is transcribed from that prose into `sim-content/src/main/resources/mechanics/monster-mechanics.json` by a
+generator, never parsed while the service runs. Regenerate and commit the file after syncing the seeds or changing the
+generator or its hand-authored overrides; a test fails if the committed file is stale.
+
+```bash
+./gradlew :sim-content:generateMonsterMechanics
+```
+
+Not every stat block is played in full. Each monster carries a fidelity tier and a list of what is missing, returned by
+`GET /api/v1/content/monsters`. See [docs/monster-fidelity.md](docs/monster-fidelity.md) for what is modelled, the
+assumptions made and the plan for the rest.
+
 ## Deployment (Cloudflare Containers)
 
 The service runs as a Cloudflare Container behind the Worker in `worker/` (scaffolded from

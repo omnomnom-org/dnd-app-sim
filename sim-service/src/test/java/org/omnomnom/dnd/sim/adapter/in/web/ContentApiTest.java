@@ -113,7 +113,33 @@ class ContentApiTest {
                 withAttack++;
             }
         }
-        assertThat(withAttack).isEqualTo(321); // 341 compiled, 321 with a usable attack
+        assertThat(withAttack).isEqualTo(337); // 341 compiled, 337 with a usable attack
+    }
+
+    @Test
+    void monstersSayHowMuchOfTheirStatBlockIsPlayed() throws Exception {
+        JsonNode hezrou = fetch("/api/v1/content/monsters?q=hezrou").get("items").get(0);
+        assertThat(hezrou.get("creatureType").asString()).isEqualTo("fiend");
+        assertThat(hezrou.get("attacksPerTurn").asInt()).isEqualTo(3);
+        assertThat(hezrou.get("fidelity").get("tier").asString()).isEqualTo("partial");
+        List<String> gaps = new ArrayList<>();
+        hezrou.get("fidelity").get("gaps").forEach(g -> gaps.add(g.get("section").asString() + ": " + g.get("name").asString()));
+        assertThat(gaps).containsExactly("trait: Magic Resistance", "trait: Stench", "bonus-action: Leap");
+
+        JsonNode scout = fetch("/api/v1/content/monsters?q=scout").get("items").get(0);
+        assertThat(scout.get("fidelity").get("tier").asString()).isEqualTo("full");
+        assertThat(scout.get("fidelity").get("gaps")).isEmpty();
+
+        // The young red dragon follows its stat block: no legendary actions, and its breath weapon is a known gap.
+        JsonNode young = fetch("/api/v1/content/monsters?q=young-red-dragon").get("items").get(0);
+        assertThat(young.get("legendaryActions").asInt()).isZero();
+        assertThat(young.get("fidelity").get("tier").asString()).isEqualTo("minimal");
+        JsonNode adult = fetch("/api/v1/content/monsters?q=adult-red-dragon").get("items").get(0);
+        assertThat(adult.get("legendaryActions").asInt()).isEqualTo(3);
+
+        JsonNode seahorse = fetch("/api/v1/content/monsters?q=seahorse&maxCr=0").get("items").get(0);
+        assertThat(seahorse.get("hasAttack").asBoolean()).isFalse();
+        assertThat(seahorse.get("attacksPerTurn").asInt()).isZero();
     }
 
     @Test

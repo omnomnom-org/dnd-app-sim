@@ -31,7 +31,8 @@ public final class StunningStrikeFeature implements Feature {
 
     @Override
     public Optional<HitEffect> onHitEffect(OnHitContext ctx) {
-        if (usedThisTurn || ctx.weapon().kind() != AttackKind.MELEE) {
+        // No Focus is spent on a creature that cannot be Stunned.
+        if (usedThisTurn || ctx.weapon().kind() != AttackKind.MELEE || ctx.target().isImmuneTo(Condition.STUNNED)) {
             return Optional.empty();
         }
         if (!ctx.self().spendResource(ResourceIds.FOCUS, 1)) {
