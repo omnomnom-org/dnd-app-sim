@@ -86,11 +86,11 @@ final class MovementTactics {
     private final TurnApi api;
     private final TacticsWeights weights;
 
-    /** Null until something is asked of the planner, and again once the creature has walked. */
-    private Ground ground;
+    /** What is laid out from where the creature stands; null until the planner is asked, and again once it has walked. */
+    private Ground laidOut;
 
     /** Whom the creature attacks with its weapon or routine this turn; null until it is worked out. */
-    private Combatant weaponTarget;
+    private Combatant attacked;
 
     MovementTactics(TurnApi api, TacticsWeights weights) {
         this.api = api;
@@ -147,10 +147,10 @@ final class MovementTactics {
      * @param enemies the turn's opponents, as {@link TurnApi#enemies()} gave them
      */
     Combatant weaponTarget(Combatant preferred, int rangeFt, List<Combatant> enemies) {
-        if (weaponTarget == null) {
-            weaponTarget = inHand(preferred, rangeFt) ? preferred : bestInHand(preferred, rangeFt, enemies).orElse(preferred);
+        if (attacked == null) {
+            attacked = inHand(preferred, rangeFt) ? preferred : bestInHand(preferred, rangeFt, enemies).orElse(preferred);
         }
-        return weaponTarget;
+        return attacked;
     }
 
     /** The best-scored opponent in hand other than {@code preferred}. Opponents are asked about best first. */
@@ -276,7 +276,7 @@ final class MovementTactics {
 
     private void walk(Route route) {
         api.move(route);
-        ground = null;
+        laidOut = null;
     }
 
     // ---- what is asked of the turn --------------------------------------------------------------
@@ -302,15 +302,15 @@ final class MovementTactics {
     }
 
     private Ground ground() {
-        if (ground == null) {
+        if (laidOut == null) {
             Combatant self = api.self();
             int movementFt = api.resources().movementFt();
             int dashFt = mayDash() ? Conditions.effectiveSpeedFt(self) : 0;
             List<Threat> threats = api.threats();
             List<Zone> zones = threats.stream().map(Threat::zone).toList();
             Reachable dashing = Reachable.from(api.passage(), self.position(), movementFt + dashFt, zones);
-            ground = new Ground(threats, dashing.within(movementFt), dashing, new ArrayList<>());
+            laidOut = new Ground(threats, dashing.within(movementFt), dashing, new ArrayList<>());
         }
-        return ground;
+        return laidOut;
     }
 }
