@@ -100,11 +100,10 @@ class OptimizerDetailsTest {
 
     @Test
     void aSingleDayReportsItsOwnOutcome() {
-        // A sorcerer with a greatsword clears the level-5 day under the fixed day-0 seed, so one day is a 100% rate. It is
-        // the first of 400 random builds that does (Genomes.randomGenome on LabeledRandom(1), labels "search-0" onwards:
-        // the twelfth); 18 of the 400 do. A change to how fights are played can end that: look for the first again.
-        Genome greatswordSorcerer = new Genome(BuildClass.SORCERER, List.of(3, 0, 1, 5, 4, 2), "Greatsword", null, false, true, null);
-        Campaign.Result one = Campaign.evaluateAdventuringDay(greatswordSorcerer, catalog5, 1, 0.5);
+        // A Dexterity barbarian with a shortsword clears the level-5 day under the fixed day-0 seed (found by search among
+        // random builds, of which few do), so one day is a 100% rate.
+        Genome shortswordBarbarian = new Genome(BuildClass.BARBARIAN, List.of(1, 0, 3, 2, 5, 4), "Shortsword", null, false, false, null);
+        Campaign.Result one = Campaign.evaluateAdventuringDay(shortswordBarbarian, catalog5, 1, 0.5);
         assertThat(one.days()).isEqualTo(1);
         assertThat(one.dayWinRate()).isEqualTo(1.0);
         assertThat(one.avgEncountersCleared()).isEqualTo(catalog5.dayScenarios().size()).isEqualTo(4);
