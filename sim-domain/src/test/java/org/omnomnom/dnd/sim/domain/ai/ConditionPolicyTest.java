@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.AttackRoutine;
@@ -170,19 +171,20 @@ class ConditionPolicyTest {
 
     // ---- healing -----------------------------------------------------------------------------------
 
-    @Test
-    void aHealerPassesOverWhoCannotRegainHitPoints() {
+    @ParameterizedTest
+    @ValueSource(ints = {10, 0})
+    void aHealerPassesOverWhoCannotRegainHitPoints(int hitPointsLeft) {
         Combatant cleric = new Combatant(spec("cleric", Side.PARTY, at(5, 5))
                 .spellcasting(new SpellcastingSpec(Ability.WIS, List.of(new SpellcastingSpec.Slot(1, 4)), List.of(), List.of(SpellCatalog.HEALING_WORD), false))
                 .build());
         Combatant stung = new Combatant(spec("stung", Side.PARTY, at(6, 5)).build());
         Combatant hurt = new Combatant(spec("hurt", Side.PARTY, at(7, 5)).build());
-        CombatantTestAccess.setHp(stung, 10);
+        CombatantTestAccess.setHp(stung, hitPointsLeft);
         CombatantTestAccess.setHp(hurt, 100);
         stung.applyEffect(EffectSpec.of(BEAST, "Sting", Ending.OPEN, Condition.POISONED).limiting(Limits.NONE.withoutHealing()));
         EventLog log = roundOf(cleric, stung, hurt, new Combatant(spec(BEAST, Side.ENEMY, at(20, 5)).build()));
         assertThat(log.of(CombatEvent.SpellCast.class)).hasSize(1);
-        assertThat(stung.hp()).isEqualTo(10);
+        assertThat(stung.hp()).isEqualTo(hitPointsLeft);
         assertThat(hurt.hp()).isGreaterThan(100);
     }
 

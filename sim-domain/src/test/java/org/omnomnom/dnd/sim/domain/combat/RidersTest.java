@@ -59,6 +59,19 @@ class RidersTest {
         return ConditionChange.gained(who, c, BEAST, cause);
     }
 
+    @Test
+    void aRiderIsNothingNewOnlyWhenNoConditionOfItIs() {
+        Rider flash = new Rider(Set.of(Condition.BLINDED, Condition.DEAFENED), Until.START_OF_SOURCE_TURN, null, Limits.NONE, null, false);
+        Combatant hero = hero(HERO, 40, 0, 5);
+        assertThat(flash.isNothingNewTo(hero)).isFalse();
+        hero.addCondition(Condition.DEAFENED);
+        assertThat(flash.isNothingNewTo(hero)).as("it would blind it").isFalse();
+        hero.addCondition(Condition.BLINDED);
+        assertThat(flash.isNothingNewTo(hero)).isTrue();
+        // One that only limits is always something.
+        assertThat(new Rider(Set.of(), Until.START_OF_SOURCE_TURN, null, Limits.NONE.withoutReactions(), null, false).isNothingNewTo(hero)).isFalse();
+    }
+
     // ---- on a hit ----------------------------------------------------------------------------------
 
     @Test

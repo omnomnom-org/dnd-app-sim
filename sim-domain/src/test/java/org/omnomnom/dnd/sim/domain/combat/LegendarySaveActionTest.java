@@ -138,6 +138,23 @@ class LegendarySaveActionTest {
         assertThat(b.legendaryRemaining()).isEqualTo(1);
     }
 
+    /** An attack it would have to walk for is no option while it lies there: it does what it can instead. */
+    @Test
+    void aBossThatLiesProneDoesNotCountOnAWalkItCannotMake() {
+        Combatant b = boss(3, POUNCE, LegendaryOption.of(bolt(3), false));
+        Combatant away = hero("away", new Cell(14, 10), FAILS); // 20 ft: a pounce, worth 11, or a bolt, worth 3
+        EventLog upright = idleRounds(1, b, away);
+        assertThat(upright.of(CombatEvent.Legendary.class)).hasSize(1);
+        assertThat(uses(upright)).isEmpty();
+
+        Combatant prone = boss(3, POUNCE, LegendaryOption.of(bolt(3), false));
+        prone.addCondition(Condition.PRONE);
+        EventLog lying = idleRounds(1, prone, hero("away", new Cell(14, 10), FAILS));
+        assertThat(lying.of(CombatEvent.Legendary.class)).isEmpty();
+        assertThat(lying.of(CombatEvent.Move.class)).isEmpty();
+        assertThat(uses(lying)).containsExactly(burstOn(1, 3));
+    }
+
     @Test
     void aBossKeepsToItsAttackWhenTheSaveActionIsWorthLess() {
         Combatant b = boss(3, POUNCE, LegendaryOption.of(burst(8), false));

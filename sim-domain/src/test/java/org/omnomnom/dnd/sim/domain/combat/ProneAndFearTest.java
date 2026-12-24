@@ -103,6 +103,10 @@ class ProneAndFearTest {
         TurnApi turn = skirmish.turnOf(hero, SPEED);
         assertThat(turn.standUp()).isFalse();
         assertThat(turn.resources().movementFt()).isEqualTo(SPEED);
+        // Nor when a wolf has knocked it down as well: it would lie there all the same, and have paid for it.
+        hero.applyEffect(knockedProneBy(WOLF));
+        assertThat(turn.standUp()).isFalse();
+        assertThat(turn.resources().movementFt()).isEqualTo(SPEED);
     }
 
     @Test
