@@ -264,7 +264,7 @@ final class MovementTactics {
         Reachable within = dashing ? here.dashing() : here.plain();
         Optional<Approach> known = dashing ? Optional.empty() : here.arrival(target, rangeFt);
         Approach direct = known.orElseGet(() -> within.toward(target.position(), rangeFt));
-        if (direct.exits() == 0 || direct.arrives() && acceptable(direct, here.threats())) {
+        if (direct.exits() == 0 || (direct.arrives() && acceptable(direct, here.threats()))) {
             return Optional.of(direct);
         }
         Approach safe = within.towardWithoutExits(target.position(), rangeFt);

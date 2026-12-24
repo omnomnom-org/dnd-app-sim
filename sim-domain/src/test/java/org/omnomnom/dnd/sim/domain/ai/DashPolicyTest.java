@@ -45,6 +45,10 @@ class DashPolicyTest {
     private static final String MOVER = "mover";
     private static final String PREY = "prey";
     private static final String SWORD = "Sword";
+    private static final String SCIMITAR = "Scimitar";
+    private static final String SHORTBOW = "Shortbow";
+    private static final String GUARD = "guard";
+    private static final String HASTE = "haste";
     private static final CombatEvent.Dash DASH = new CombatEvent.Dash(MOVER);
 
     private static final TacticsWeights HALF = new TacticsWeights(2, 1, 0.1, 5, 0.5, 0.25);
@@ -59,7 +63,7 @@ class DashPolicyTest {
     }
 
     private static AttackProfile bow(int rangeFt, int longFt) {
-        return AttackProfile.builder("Shortbow", AttackKind.RANGED, 50, flat(4), DamageType.PIERCING).rangeFt(rangeFt).rangeLongFt(longFt).build();
+        return AttackProfile.builder(SHORTBOW, AttackKind.RANGED, 50, flat(4), DamageType.PIERCING).rangeFt(rangeFt).rangeLongFt(longFt).build();
     }
 
     private static CombatantSpec.Builder spec(String id, Side side, Cell at, int hp) {
@@ -75,7 +79,7 @@ class DashPolicyTest {
     }
 
     /** A sturdy creature that does nothing, for the mover to go for. */
-    private static Combatant prey(Cell at) {
+    private static Combatant preyAt(Cell at) {
         return creature(PREY, Side.ENEMY, at, 1000);
     }
 
@@ -113,7 +117,7 @@ class DashPolicyTest {
     @Test
     void aMeleeCreatureSixtyFeetAwayDashesAndEndsNextToItsTargetWithItsActionSpent() {
         Combatant mover = swordsman(at(1, 5));
-        Combatant prey = prey(at(13, 5));
+        Combatant prey = preyAt(at(13, 5));
 
         EventLog log = turn(POLICY, FIELD, mover, prey);
 
@@ -128,7 +132,7 @@ class DashPolicyTest {
     void oneThirtyFeetAwayWalksAndAttacksWithoutADash() {
         Combatant mover = swordsman(at(1, 5));
 
-        EventLog log = turn(POLICY, FIELD, mover, prey(at(7, 5)));
+        EventLog log = turn(POLICY, FIELD, mover, preyAt(at(7, 5)));
 
         assertThat(log.of(CombatEvent.Dash.class)).isEmpty();
         assertThat(movesOf(log, MOVER)).containsExactly(Walks.straight(MOVER, at(1, 5), at(6, 5), 25));
@@ -141,8 +145,8 @@ class DashPolicyTest {
         Combatant justInReach = swordsman(at(1, 5));
         Combatant justBeyond = swordsman(at(1, 5));
 
-        EventLog walked = turn(POLICY, FIELD, justInReach, prey(at(8, 5)));
-        EventLog dashed = turn(POLICY, FIELD, justBeyond, prey(at(9, 5)));
+        EventLog walked = turn(POLICY, FIELD, justInReach, preyAt(at(8, 5)));
+        EventLog dashed = turn(POLICY, FIELD, justBeyond, preyAt(at(9, 5)));
 
         assertThat(walked.of(CombatEvent.Dash.class)).isEmpty();
         assertThat(attacksOf(walked, MOVER)).hasSize(1);
@@ -155,7 +159,7 @@ class DashPolicyTest {
     void aTargetTooFarEvenForADashIsDashedTowardsAsFarAsItGoes() {
         Combatant mover = swordsman(at(1, 5));
 
-        EventLog log = turn(POLICY, FIELD, mover, prey(at(28, 5)));
+        EventLog log = turn(POLICY, FIELD, mover, preyAt(at(28, 5)));
 
         assertThat(log.of(CombatEvent.Dash.class)).containsExactly(DASH);
         assertThat(movesOf(log, MOVER)).containsExactly(Walks.straight(MOVER, at(1, 5), at(13, 5), 60));
@@ -169,8 +173,8 @@ class DashPolicyTest {
         Combatant tooFar = swordsman(at(1, 5));
         tooFar.gainExhaustion(2);
 
-        EventLog arrives = turn(POLICY, FIELD, mover, prey(at(10, 5)));
-        EventLog falls5FtShort = turn(POLICY, FIELD, tooFar, prey(at(11, 5)));
+        EventLog arrives = turn(POLICY, FIELD, mover, preyAt(at(10, 5)));
+        EventLog falls5FtShort = turn(POLICY, FIELD, tooFar, preyAt(at(11, 5)));
 
         assertThat(movesOf(arrives, MOVER)).containsExactly(Walks.straight(MOVER, at(1, 5), at(9, 5), 40));
         assertThat(movesOf(falls5FtShort, MOVER)).containsExactly(Walks.straight(MOVER, at(1, 5), at(9, 5), 40));
@@ -179,7 +183,7 @@ class DashPolicyTest {
 
     @Test
     void aCreatureWithARangedProfileInItsRoutineShootsAndDoesNotDash() {
-        AttackProfile scimitar = melee("Scimitar", 5, 6);
+        AttackProfile scimitar = melee(SCIMITAR, 5, 6);
         AttackProfile shortbow = bow(80, 320);
         AttackRoutine either = new AttackRoutine(List.of(new AttackRoutine.Slot(List.of(scimitar, shortbow))));
         Combatant goblin = new Combatant(spec(MOVER, Side.ENEMY, at(1, 5), 100).attacks(List.of(scimitar, shortbow)).routines(List.of(either)).build());
@@ -190,13 +194,13 @@ class DashPolicyTest {
         // it closes in for the scimitar as far as a move goes, and shoots from there
         assertThat(log.of(CombatEvent.Dash.class)).isEmpty();
         assertThat(movesOf(log, MOVER)).containsExactly(Walks.straight(MOVER, at(1, 5), at(7, 5), 30));
-        assertThat(attacksOf(log, MOVER)).extracting(CombatEvent.Attack::weapon).containsExactly("Shortbow");
+        assertThat(attacksOf(log, MOVER)).extracting(CombatEvent.Attack::weapon).containsExactly(SHORTBOW);
     }
 
     @Test
     void aRoutineWhoseRangedProfileDoesNotCarryFromWhereItsMoveEndsDashes() {
         // a sling that carries 30 ft: after a move the hero is still 70 ft off
-        AttackProfile scimitar = melee("Scimitar", 5, 6);
+        AttackProfile scimitar = melee(SCIMITAR, 5, 6);
         AttackProfile sling = bow(30, 30);
         AttackRoutine either = new AttackRoutine(List.of(new AttackRoutine.Slot(List.of(scimitar, sling))));
         Combatant goblin = new Combatant(spec(MOVER, Side.ENEMY, at(1, 5), 100).attacks(List.of(scimitar, sling)).routines(List.of(either)).build());
@@ -212,7 +216,7 @@ class DashPolicyTest {
     @Test
     void aRoutineThatReachesFromWhereItsMoveEndsButNotFromWhereItStandsWalksAndShoots() {
         // the same sling, and a hero 60 ft off: a move brings it to 30 ft, where the sling carries
-        AttackProfile scimitar = melee("Scimitar", 5, 6);
+        AttackProfile scimitar = melee(SCIMITAR, 5, 6);
         AttackProfile sling = bow(30, 30);
         AttackRoutine either = new AttackRoutine(List.of(new AttackRoutine.Slot(List.of(scimitar, sling))));
         Combatant goblin = new Combatant(spec(MOVER, Side.ENEMY, at(1, 5), 100).attacks(List.of(scimitar, sling)).routines(List.of(either)).build());
@@ -222,14 +226,14 @@ class DashPolicyTest {
 
         assertThat(log.of(CombatEvent.Dash.class)).isEmpty();
         assertThat(movesOf(log, MOVER)).containsExactly(Walks.straight(MOVER, at(1, 5), at(7, 5), 30));
-        assertThat(attacksOf(log, MOVER)).extracting(CombatEvent.Attack::weapon).containsExactly("Shortbow");
+        assertThat(attacksOf(log, MOVER)).extracting(CombatEvent.Attack::weapon).containsExactly(SHORTBOW);
     }
 
     @Test
     void anArcherWhoseBowCarriesAfterAMoveWalksAndShoots() {
         Combatant archer = creature(MOVER, Side.PARTY, at(1, 5), 100, bow(80, 320));
 
-        EventLog log = turn(POLICY, FIELD, archer, prey(at(20, 5)));
+        EventLog log = turn(POLICY, FIELD, archer, preyAt(at(20, 5)));
 
         assertThat(log.of(CombatEvent.Dash.class)).isEmpty();
         assertThat(movesOf(log, MOVER)).containsExactly(Walks.straight(MOVER, at(1, 5), at(4, 5), 15));
@@ -245,8 +249,8 @@ class DashPolicyTest {
         Combatant near = new Combatant(spec(MOVER, Side.PARTY, at(1, 5), 100).attacks(List.of(melee("Dagger", 5, 4))).spellcasting(casting).build());
         Combatant far = new Combatant(spec(MOVER, Side.PARTY, at(1, 5), 100).attacks(List.of(melee("Dagger", 5, 4))).spellcasting(casting).build());
 
-        EventLog cast = turn(POLICY, FIELD, near, prey(at(13, 5)));
-        EventLog dashed = turn(POLICY, FIELD, far, prey(at(14, 5)));
+        EventLog cast = turn(POLICY, FIELD, near, preyAt(at(13, 5)));
+        EventLog dashed = turn(POLICY, FIELD, far, preyAt(at(14, 5)));
 
         assertThat(cast.of(CombatEvent.Dash.class)).isEmpty();
         assertThat(cast.of(CombatEvent.SpellCast.class)).hasSize(1);
@@ -265,7 +269,7 @@ class DashPolicyTest {
         Combatant hurt = creature("hurt", Side.PARTY, at(2, 6), 100);
         hurt.takeDamage(90);
 
-        EventLog log = turn(POLICY, FIELD, healer, hurt, prey(at(13, 5)));
+        EventLog log = turn(POLICY, FIELD, healer, hurt, preyAt(at(13, 5)));
 
         assertThat(log.of(CombatEvent.SpellCast.class)).extracting(CombatEvent.SpellCast::spell).containsExactly("Cure");
         assertThat(log.of(CombatEvent.Dash.class)).isEmpty();
@@ -276,7 +280,7 @@ class DashPolicyTest {
     void aCreatureWithNothingToAttackWithHasNothingInMindAndDoesNotDash() {
         Combatant unarmed = creature(MOVER, Side.PARTY, at(1, 5), 100);
 
-        EventLog log = turn(POLICY, FIELD, unarmed, prey(at(13, 5)));
+        EventLog log = turn(POLICY, FIELD, unarmed, preyAt(at(13, 5)));
 
         assertThat(log.of(CombatEvent.Dash.class)).isEmpty();
         assertThat(movesOf(log, MOVER)).isEmpty();
@@ -293,7 +297,7 @@ class DashPolicyTest {
                     return method.invoke(api, args);
                 }));
 
-        EventLog log = turn(recording, FIELD, held, prey(at(13, 5)));
+        EventLog log = turn(recording, FIELD, held, preyAt(at(13, 5)));
 
         assertThat(log.of(CombatEvent.Dash.class)).isEmpty();
         assertThat(movesOf(log, MOVER)).isEmpty();
@@ -321,7 +325,7 @@ class DashPolicyTest {
         // the wall is longer than a move and a Dash would have arrived.
         Combatant mover = swordsman(at(1, 3));
 
-        EventLog log = turn(POLICY, roundTheWall(), mover, prey(at(5, 3)));
+        EventLog log = turn(POLICY, roundTheWall(), mover, preyAt(at(5, 3)));
 
         assertThat(log.of(CombatEvent.Dash.class)).isEmpty();
         assertThat(movesOf(log, MOVER)).extracting(CombatEvent.Move::costFt).containsExactly(30);
@@ -332,7 +336,7 @@ class DashPolicyTest {
     void aRoutineThatWouldCarryInAStraightLineButNotFromWhereTheWalkEndsDashes() {
         // A sling that carries 30 ft and a hero 55 ft off: a move in a straight line would bring it to 25 ft. The
         // wall sends the walk south instead, to 35 ft from the hero, so there is nothing to shoot with from there.
-        AttackProfile scimitar = melee("Scimitar", 5, 6);
+        AttackProfile scimitar = melee(SCIMITAR, 5, 6);
         AttackProfile sling = bow(30, 30);
         AttackRoutine either = new AttackRoutine(List.of(new AttackRoutine.Slot(List.of(scimitar, sling))));
         Combatant goblin = new Combatant(spec(MOVER, Side.ENEMY, at(1, 1), 100).attacks(List.of(scimitar, sling)).routines(List.of(either)).build());
@@ -371,7 +375,7 @@ class DashPolicyTest {
     void aCreatureThatCannotGetNearerAtAllDoesNotDash() {
         Combatant mover = swordsman(at(3, 3));
 
-        EventLog log = turn(POLICY, pocket(), mover, prey(at(20, 3)));
+        EventLog log = turn(POLICY, pocket(), mover, preyAt(at(20, 3)));
 
         assertThat(log.of(CombatEvent.Dash.class)).isEmpty();
         assertThat(movesOf(log, MOVER)).isEmpty();
@@ -396,7 +400,7 @@ class DashPolicyTest {
         Combatant mover = swordsman(at(3, 3));
         Combatant ogre = creature("ogre", Side.ENEMY, at(1, 3), 100, melee("Club", 15, 8));
         Combatant friend = creature("friend", Side.PARTY, at(2, 3), 100);
-        Combatant prey = prey(at(14, 3));
+        Combatant prey = preyAt(at(14, 3));
         prey.takeDamage(999);
 
         EventLog log = turn(TacticalPolicy.create(new TacticsWeights(2, 1, 0.1, 5, 0.5, 0)), deadEnd(), mover, ogre, friend, prey);
@@ -413,7 +417,7 @@ class DashPolicyTest {
         mover.gainExhaustion(5);
         Combatant ogre = creature("ogre", Side.ENEMY, at(1, 3), 100, melee("Club", 15, 8));
         Combatant friend = creature("friend", Side.PARTY, at(2, 3), 100);
-        Combatant prey = prey(at(14, 3));
+        Combatant prey = preyAt(at(14, 3));
         prey.takeDamage(999);
 
         EventLog log = turn(TacticalPolicy.create(new TacticsWeights(2, 1, 0.1, 5, 0.5, 0)), deadEnd(), mover, ogre, friend, prey);
@@ -430,8 +434,8 @@ class DashPolicyTest {
         // mover could not afford the strike (4 expected, 2 tolerated), and has the movement to go round. The guard is
         // too far off to be attacked this turn itself.
         Combatant mover = creature(MOVER, Side.PARTY, at(1, 5), 8, melee(SWORD, 5, 5));
-        Combatant guard = creature("guard", Side.ENEMY, at(9, 4), 100, melee("Claw", 5, 8));
-        Combatant prey = prey(at(14, 5));
+        Combatant guard = creature(GUARD, Side.ENEMY, at(9, 4), 100, melee("Claw", 5, 8));
+        Combatant prey = preyAt(at(14, 5));
         prey.takeDamage(999);
 
         EventLog log = turn(POLICY, FIELD, mover, guard, prey);
@@ -439,7 +443,7 @@ class DashPolicyTest {
         assertThat(log.of(CombatEvent.Dash.class)).containsExactly(DASH);
         assertThat(log.of(CombatEvent.Opportunity.class)).isEmpty();
         assertThat(movesOf(log, MOVER)).hasSize(1);
-        assertThat(movesOf(log, MOVER).get(0).path()).doesNotContain(at(8, 5), at(9, 5), at(10, 5)).endsWith(at(13, 6));
+        assertThat(movesOf(log, MOVER).get(0).path()).endsWith(at(13, 6)).doesNotContain(at(8, 5), at(9, 5), at(10, 5));
     }
 
     /**
@@ -458,8 +462,8 @@ class DashPolicyTest {
     }
 
     private static EventLog downTheCorridor(int rounds, Combatant mover) {
-        Combatant guard = creature("guard", Side.ENEMY, at(9, 2), 100_000, melee("Claw", 5, 8));
-        Combatant prey = prey(at(14, 3));
+        Combatant guard = creature(GUARD, Side.ENEMY, at(9, 2), 100_000, melee("Claw", 5, 8));
+        Combatant prey = preyAt(at(14, 3));
         prey.takeDamage(999);
         return rounds(rounds, corridor(), c -> c == mover ? POLICY : TurnPolicy.IDLE, mover, guard, prey);
     }
@@ -486,7 +490,7 @@ class DashPolicyTest {
         assertThat(log.of(CombatEvent.Dash.class)).containsExactly(DASH);
         assertThat(log.of(CombatEvent.Opportunity.class)).isEmpty();
         assertThat(movesOf(log, MOVER)).containsExactly(Walks.straight(MOVER, at(1, 3), at(10, 3), 45));
-        assertThat(attacksOf(log, MOVER)).extracting(CombatEvent.Attack::target).containsExactly("guard");
+        assertThat(attacksOf(log, MOVER)).extracting(CombatEvent.Attack::target).containsExactly(GUARD);
     }
 
     // ---- after a Dash ---------------------------------------------------------------------------
@@ -494,8 +498,8 @@ class DashPolicyTest {
     @Test
     void afterADashItMakesNoAttackEvenWithAHasteAction() {
         Combatant mover = swordsman(at(1, 5));
-        mover.applyBuff(new BuffSpec("haste", "bard", 10, null, null, 2, true, null));
-        Combatant prey = prey(at(13, 5));
+        mover.applyBuff(new BuffSpec(HASTE, "bard", 10, null, null, 2, true, null));
+        Combatant prey = preyAt(at(13, 5));
 
         EventLog log = turn(POLICY, FIELD, mover, prey);
 
@@ -510,7 +514,7 @@ class DashPolicyTest {
         AttackProfile bite = melee("Bite", 5, 6);
         Combatant wolf = new Combatant(spec(MOVER, Side.ENEMY, at(1, 5), 100).attacks(List.of(bite))
                 .routines(List.of(new AttackRoutine(List.of(new AttackRoutine.Slot(List.of(bite)))))).build());
-        wolf.applyBuff(new BuffSpec("haste", "bard", 10, null, null, 2, true, null));
+        wolf.applyBuff(new BuffSpec(HASTE, "bard", 10, null, null, 2, true, null));
         Combatant hero = creature("hero", Side.PARTY, at(13, 5), 1000);
 
         EventLog log = turn(POLICY, FIELD, wolf, hero);
@@ -523,9 +527,9 @@ class DashPolicyTest {
     @Test
     void aHastedCreatureInReachStillUsesItsHasteAction() {
         Combatant mover = swordsman(at(1, 5));
-        mover.applyBuff(new BuffSpec("haste", "bard", 10, null, null, 2, true, null));
+        mover.applyBuff(new BuffSpec(HASTE, "bard", 10, null, null, 2, true, null));
 
-        EventLog log = turn(POLICY, FIELD, mover, prey(at(7, 5)));
+        EventLog log = turn(POLICY, FIELD, mover, preyAt(at(7, 5)));
 
         assertThat(log.of(CombatEvent.Dash.class)).isEmpty();
         assertThat(attacksOf(log, MOVER)).hasSize(2);
@@ -534,7 +538,7 @@ class DashPolicyTest {
     @Test
     void itDashesAgainOnTheNextTurnWhenItIsStillTooFarAndAttacksOnceItIsThere() {
         Combatant mover = swordsman(at(1, 5));
-        Combatant prey = prey(at(28, 5));
+        Combatant prey = preyAt(at(28, 5));
 
         EventLog log = rounds(3, FIELD, c -> c == mover ? POLICY : TurnPolicy.IDLE, mover, prey);
 
@@ -563,7 +567,7 @@ class DashPolicyTest {
         assertThat(pounced.of(CombatEvent.Legendary.class)).isNotEmpty();
         assertThat(movesOf(pounced, "boss")).containsExactly(Walks.straight("boss", at(6, 5), at(2, 5), 20));
         assertThat(pounced.of(CombatEvent.Dash.class)).isEmpty();
-        assertThat(stayed.events()).noneMatch(e -> e instanceof CombatEvent.Dash || e instanceof CombatEvent.Move);
+        assertThat(stayed.events()).isNotEmpty().noneMatch(e -> e instanceof CombatEvent.Dash || e instanceof CombatEvent.Move);
     }
 
     @Test

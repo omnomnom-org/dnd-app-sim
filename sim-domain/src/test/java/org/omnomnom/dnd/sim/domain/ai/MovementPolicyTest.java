@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.tuple;
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Function;
 import org.junit.jupiter.api.Test;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
@@ -54,6 +55,11 @@ class MovementPolicyTest {
     private static final String PREY = "prey";
     private static final String SWORD = "Sword";
     private static final String BOW = "Shortbow";
+    private static final String BESIDE = "beside";
+    private static final String DECOY = "decoy";
+    private static final String BLESS = "bless";
+    private static final String PASSAGE = "passage";
+    private static final String THREATS = "threats";
 
     /** A hit is assumed half the time and a quarter of the Hit Points left may be risked: both exact in binary. */
     private static final TacticsWeights HALF = new TacticsWeights(2, 1, 0.1, 5, 0.5, 0.25);
@@ -67,7 +73,7 @@ class MovementPolicyTest {
         return AttackProfile.builder(name, AttackKind.MELEE, 50, flat(damage), DamageType.SLASHING).reachFt(reachFt).build();
     }
 
-    private static AttackProfile bow(int damage) {
+    private static AttackProfile shortbow(int damage) {
         return AttackProfile.builder(BOW, AttackKind.RANGED, 50, flat(damage), DamageType.PIERCING).rangeFt(80).rangeLongFt(320).build();
     }
 
@@ -80,7 +86,7 @@ class MovementPolicyTest {
     }
 
     /** A creature the mover would rather attack than any other: it has 1 Hit Point of 100 left, and no attack. */
-    private static Combatant prey(Side side, Cell at) {
+    private static Combatant preyOf(Side side, Cell at) {
         Combatant prey = creature(PREY, side, at, 100);
         prey.takeDamage(99);
         return prey;
@@ -140,30 +146,30 @@ class MovementPolicyTest {
         // mover could not afford the guard's strike (4 expected, 2 tolerated), and does not have to.
         Combatant mover = creature(MOVER, Side.PARTY, at(1, 5), 8, melee(SWORD, 5, 5));
         Combatant guard = creature(GUARD, Side.ENEMY, at(4, 4), 100, melee("Claw", 5, 8));
-        Combatant prey = prey(Side.ENEMY, at(7, 5));
+        Combatant prey = preyOf(Side.ENEMY, at(7, 5));
 
         EventLog log = turn(POLICY, FIELD, mover, guard, prey);
 
         assertThat(log.of(CombatEvent.Opportunity.class)).isEmpty();
         assertThat(mover.hp()).isEqualTo(8);
         assertThat(movesOf(log, MOVER)).hasSize(1);
-        assertThat(movesOf(log, MOVER).get(0).path()).doesNotContain(at(3, 5), at(4, 5), at(5, 5)).endsWith(at(6, 6));
+        assertThat(movesOf(log, MOVER).get(0).path()).endsWith(at(6, 6)).doesNotContain(at(3, 5), at(4, 5), at(5, 5));
         assertThat(attackedBy(log, MOVER)).containsExactly(PREY);
     }
 
     /** The mover stands next to a guard that claws for 8, and the prey is 30 ft east: every walk to it leaves the reach. */
     private static EventLog besideAGuard(TurnPolicy policy, int moverHp, Combatant guard) {
         Combatant mover = creature(MOVER, Side.PARTY, at(2, 5), moverHp, melee(SWORD, 5, 5));
-        return turn(policy, FIELD, mover, guard, prey(Side.ENEMY, at(8, 5)));
+        return turn(policy, FIELD, mover, guard, preyOf(Side.ENEMY, at(8, 5)));
     }
 
-    private static Combatant guard() {
+    private static Combatant aGuard() {
         return creature(GUARD, Side.ENEMY, at(1, 5), 100, melee("Claw", 5, 8));
     }
 
     @Test
     void aHealthyCreatureLeavesAReachWhenNoWalkKeepsItInside() {
-        EventLog log = besideAGuard(POLICY, 100, guard());
+        EventLog log = besideAGuard(POLICY, 100, aGuard());
 
         assertThat(log.of(CombatEvent.Opportunity.class)).extracting(CombatEvent.Opportunity::attacker, CombatEvent.Opportunity::target)
                 .containsExactly(tuple(GUARD, MOVER));
@@ -172,7 +178,7 @@ class MovementPolicyTest {
 
     @Test
     void theSameCreatureAtLowHitPointsStaysAndAttacksTheOpponentBesideIt() {
-        EventLog log = besideAGuard(POLICY, 10, guard());
+        EventLog log = besideAGuard(POLICY, 10, aGuard());
 
         assertThat(log.of(CombatEvent.Opportunity.class)).isEmpty();
         assertThat(movesOf(log, MOVER)).isEmpty();
@@ -182,8 +188,8 @@ class MovementPolicyTest {
     @Test
     void theAttackIsTakenWhenItIsExpectedToCostExactlyWhatIsToleratedAndRefusedAPointBelow() {
         // The claw is expected to deal 8 at one chance in two: 4. A quarter of 16 Hit Points is 4, of 15 it is 3.75.
-        EventLog equal = besideAGuard(POLICY, 16, guard());
-        EventLog short1 = besideAGuard(POLICY, 15, guard());
+        EventLog equal = besideAGuard(POLICY, 16, aGuard());
+        EventLog short1 = besideAGuard(POLICY, 15, aGuard());
 
         assertThat(equal.of(CombatEvent.Opportunity.class)).hasSize(1);
         assertThat(attackedBy(equal, MOVER)).containsExactly(PREY);
@@ -197,7 +203,7 @@ class MovementPolicyTest {
         Combatant mover = creature(MOVER, Side.PARTY, at(2, 5), 100, melee(SWORD, 5, 5));
         mover.takeDamage(85);
 
-        EventLog log = turn(POLICY, FIELD, mover, guard(), prey(Side.ENEMY, at(8, 5)));
+        EventLog log = turn(POLICY, FIELD, mover, aGuard(), preyOf(Side.ENEMY, at(8, 5)));
 
         assertThat(log.of(CombatEvent.Opportunity.class)).isEmpty();
         assertThat(attackedBy(log, MOVER)).containsExactly(GUARD);
@@ -210,7 +216,7 @@ class MovementPolicyTest {
             Combatant mover = creature(MOVER, Side.PARTY, at(2, 5), hp, melee(SWORD, 5, 5));
             Combatant second = creature("second", Side.ENEMY, at(1, 6), 100, melee("Claw", 5, 8));
 
-            EventLog log = turn(POLICY, FIELD, mover, guard(), second, prey(Side.ENEMY, at(8, 5)));
+            EventLog log = turn(POLICY, FIELD, mover, aGuard(), second, preyOf(Side.ENEMY, at(8, 5)));
 
             assertThat(log.of(CombatEvent.Opportunity.class)).as("%d Hit Points", hp).hasSize(hp == 32 ? 2 : 0);
             assertThat(attackedBy(log, MOVER)).as("%d Hit Points", hp).hasSize(1).doesNotContain(hp == 32 ? GUARD : PREY);
@@ -219,7 +225,7 @@ class MovementPolicyTest {
 
     @Test
     void withAToleranceOfNothingNothingIsEverProvoked() {
-        EventLog log = besideAGuard(TacticalPolicy.create(NEVER), 100_000, guard());
+        EventLog log = besideAGuard(TacticalPolicy.create(NEVER), 100_000, aGuard());
 
         assertThat(log.of(CombatEvent.Opportunity.class)).isEmpty();
         assertThat(movesOf(log, MOVER)).isEmpty();
@@ -231,15 +237,15 @@ class MovementPolicyTest {
         TurnPolicy reckless = TacticalPolicy.create(new TacticsWeights(2, 1, 0.1, 5, 0.5, 1));
 
         // 4 expected: with 4 Hit Points it goes, and is struck; with 3 it stays
-        assertThat(besideAGuard(reckless, 4, guard()).of(CombatEvent.Opportunity.class)).hasSize(1);
-        EventLog stays = besideAGuard(reckless, 3, guard());
+        assertThat(besideAGuard(reckless, 4, aGuard()).of(CombatEvent.Opportunity.class)).hasSize(1);
+        EventLog stays = besideAGuard(reckless, 3, aGuard());
         assertThat(stays.of(CombatEvent.Opportunity.class)).isEmpty();
         assertThat(attackedBy(stays, MOVER)).containsExactly(GUARD);
     }
 
     @Test
     void aGuardThatCannotReactIsWalkedPastFreely() {
-        Combatant stunned = guard();
+        Combatant stunned = aGuard();
         stunned.addCondition(Condition.STUNNED);
 
         EventLog log = besideAGuard(POLICY, 10, stunned);
@@ -255,15 +261,16 @@ class MovementPolicyTest {
         // the guard slow, so that the guard's turn, on which it gets its reaction back, does not come between the two.
         Combatant guard = new Combatant(spec(GUARD, Side.ENEMY, at(1, 5), 100).attacks(List.of(melee("Claw", 5, 8)))
                 .abilities(AbilityScores.of(10, 1, 10, 10, 10, 10)).build());
-        Combatant decoy = new Combatant(spec("decoy", Side.PARTY, at(2, 4), 100).abilities(AbilityScores.of(10, 30, 10, 10, 10, 10)).build());
+        Combatant decoy = new Combatant(spec(DECOY, Side.PARTY, at(2, 4), 100).abilities(AbilityScores.of(10, 30, 10, 10, 10, 10)).build());
         Combatant mover = creature(MOVER, Side.PARTY, at(2, 5), 10, melee(SWORD, 5, 5));
-        Combatant prey = prey(Side.ENEMY, at(8, 5));
+        Combatant prey = preyOf(Side.ENEMY, at(8, 5));
         TurnPolicy runAway = api -> Walks.to(api, at(5, 1));
 
-        EventLog log = rounds(1, FIELD, c -> c == mover ? POLICY : c == decoy ? runAway : TurnPolicy.IDLE, guard, decoy, mover, prey);
+        Map<Combatant, TurnPolicy> played = Map.of(mover, POLICY, decoy, runAway);
+        EventLog log = rounds(1, FIELD, c -> played.getOrDefault(c, TurnPolicy.IDLE), guard, decoy, mover, prey);
 
-        assertThat(log.of(CombatEvent.Turn.class)).extracting(CombatEvent.Turn::id).containsSubsequence("decoy", MOVER, GUARD);
-        assertThat(log.of(CombatEvent.Opportunity.class)).extracting(CombatEvent.Opportunity::target).containsExactly("decoy");
+        assertThat(log.of(CombatEvent.Turn.class)).extracting(CombatEvent.Turn::id).containsSubsequence(DECOY, MOVER, GUARD);
+        assertThat(log.of(CombatEvent.Opportunity.class)).extracting(CombatEvent.Opportunity::target).containsExactly(DECOY);
         assertThat(attackedBy(log, MOVER)).containsExactly(PREY);
     }
 
@@ -337,7 +344,7 @@ class MovementPolicyTest {
     }
 
     private static EventLog theNinth(Combatant ninth, Combatant... otherHeroes) {
-        Combatant hero = prey(Side.PARTY, at(6, 4));
+        Combatant hero = preyOf(Side.PARTY, at(6, 4));
         List<Combatant> others = new ArrayList<>(surrounded(hero));
         others.add(hero);
         others.addAll(List.of(otherHeroes));
@@ -370,8 +377,8 @@ class MovementPolicyTest {
     @Test
     void aMonsterWithARangedProfileInItsRoutineShootsFromTheQueue() {
         AttackProfile scimitar = melee("Scimitar", 5, 6);
-        AttackRoutine either = new AttackRoutine(List.of(new AttackRoutine.Slot(List.of(scimitar, bow(4)))));
-        Combatant ninth = new Combatant(spec(MOVER, Side.ENEMY, at(6, 8), 100).attacks(List.of(scimitar, bow(4))).routines(List.of(either)).build());
+        AttackRoutine either = new AttackRoutine(List.of(new AttackRoutine.Slot(List.of(scimitar, shortbow(4)))));
+        Combatant ninth = new Combatant(spec(MOVER, Side.ENEMY, at(6, 8), 100).attacks(List.of(scimitar, shortbow(4))).routines(List.of(either)).build());
 
         EventLog log = theNinth(ninth);
 
@@ -387,11 +394,11 @@ class MovementPolicyTest {
         AttackRoutine twoClaws = new AttackRoutine(List.of(new AttackRoutine.Slot(List.of(claw)), new AttackRoutine.Slot(List.of(claw))));
         for (int preyX : new int[] {15, 8}) {
             Combatant monster = new Combatant(spec(MOVER, Side.ENEMY, at(2, 5), 100).attacks(List.of(claw)).routines(List.of(twoClaws)).build());
-            Combatant beside = creature("beside", Side.PARTY, at(4, 5), 1000);
+            Combatant beside = creature(BESIDE, Side.PARTY, at(4, 5), 1000);
 
-            EventLog log = turn(POLICY, FIELD, monster, prey(Side.PARTY, at(preyX, 5)), beside);
+            EventLog log = turn(POLICY, FIELD, monster, preyOf(Side.PARTY, at(preyX, 5)), beside);
 
-            assertThat(attackedBy(log, MOVER)).as("the prey at x = %d", preyX).isNotEmpty().containsOnly(preyX == 15 ? "beside" : PREY);
+            assertThat(attackedBy(log, MOVER)).as("the prey at x = %d", preyX).isNotEmpty().containsOnly(preyX == 15 ? BESIDE : PREY);
         }
     }
 
@@ -400,11 +407,11 @@ class MovementPolicyTest {
         // The prey is out of reach this turn. Of the two it can get at, the one beside it is unhurt and the one three
         // cells off is nearly down.
         Combatant mover = creature(MOVER, Side.PARTY, at(2, 5), 100, melee(SWORD, 5, 5));
-        Combatant beside = creature("beside", Side.ENEMY, at(3, 5), 100);
+        Combatant beside = creature(BESIDE, Side.ENEMY, at(3, 5), 100);
         Combatant hurt = creature("hurt", Side.ENEMY, at(5, 8), 100);
         hurt.takeDamage(90);
 
-        EventLog log = turn(POLICY, FIELD, mover, beside, prey(Side.ENEMY, at(15, 11)), hurt);
+        EventLog log = turn(POLICY, FIELD, mover, beside, preyOf(Side.ENEMY, at(15, 11)), hurt);
 
         assertThat(attackedBy(log, MOVER)).containsExactly("hurt");
     }
@@ -415,7 +422,7 @@ class MovementPolicyTest {
             Combatant mover = creature(MOVER, Side.PARTY, at(4, 5), 100, melee(SWORD, 5, 5));
             Combatant north = creature("north", Side.ENEMY, at(4, 3), 100);
             Combatant south = creature("south", Side.ENEMY, at(4, 7), 100);
-            Combatant prey = prey(Side.ENEMY, at(15, 5));
+            Combatant prey = preyOf(Side.ENEMY, at(15, 5));
 
             EventLog log = northFirst ? turn(POLICY, FIELD, mover, prey, north, south) : turn(POLICY, FIELD, mover, prey, south, north);
 
@@ -426,7 +433,7 @@ class MovementPolicyTest {
     @Test
     void itLeavesTheOpponentBesideItForTheOneItWouldRatherAttackWhenItCanAffordTo() {
         // the guard is in hand without a step, and is still not the one attacked
-        EventLog log = besideAGuard(POLICY, 100, guard());
+        EventLog log = besideAGuard(POLICY, 100, aGuard());
 
         assertThat(attackedBy(log, MOVER)).containsExactly(PREY);
     }
@@ -437,10 +444,10 @@ class MovementPolicyTest {
         mover.addCondition(Condition.GRAPPLED);
         List<String> calls = new ArrayList<>();
 
-        EventLog log = turn(recording(POLICY, calls), FIELD, mover, guard(), prey(Side.ENEMY, at(8, 5)));
+        EventLog log = turn(recording(POLICY, calls), FIELD, mover, aGuard(), preyOf(Side.ENEMY, at(8, 5)));
 
         assertThat(attackedBy(log, MOVER)).containsExactly(GUARD);
-        assertThat(calls).contains("attack").doesNotContain("passage", "threats", "move");
+        assertThat(calls).contains("attack").doesNotContain(PASSAGE, THREATS, "move");
     }
 
     @Test
@@ -448,21 +455,21 @@ class MovementPolicyTest {
         // A ranger would rather attack the prey, which is too far off this turn, and attacks the opponent beside it.
         Combatant ranger = new Combatant(spec(MOVER, Side.PARTY, at(2, 5), 100).attacks(List.of(melee(SWORD, 5, 5)))
                 .resources(List.of(ResourceSpec.longRest(ResourceIds.HUNTERS_MARK, 2))).build());
-        Combatant beside = creature("beside", Side.ENEMY, at(3, 5), 100);
+        Combatant beside = creature(BESIDE, Side.ENEMY, at(3, 5), 100);
 
-        EventLog log = turn(POLICY, FIELD, ranger, prey(Side.ENEMY, at(15, 5)), beside);
+        EventLog log = turn(POLICY, FIELD, ranger, preyOf(Side.ENEMY, at(15, 5)), beside);
 
-        assertThat(log.of(CombatEvent.Marked.class)).containsExactly(new CombatEvent.Marked(MOVER, "beside"));
-        assertThat(attackedBy(log, MOVER)).containsExactly("beside");
+        assertThat(log.of(CombatEvent.Marked.class)).containsExactly(new CombatEvent.Marked(MOVER, BESIDE));
+        assertThat(attackedBy(log, MOVER)).containsExactly(BESIDE);
     }
 
     @Test
     void theMarkGoesOnTheCreatureItWouldRatherAttackWhenItCanGetAtIt() {
         Combatant ranger = new Combatant(spec(MOVER, Side.PARTY, at(2, 5), 100).attacks(List.of(melee(SWORD, 5, 5)))
                 .resources(List.of(ResourceSpec.longRest(ResourceIds.HUNTERS_MARK, 2))).build());
-        Combatant beside = creature("beside", Side.ENEMY, at(3, 5), 100);
+        Combatant beside = creature(BESIDE, Side.ENEMY, at(3, 5), 100);
 
-        EventLog log = turn(POLICY, FIELD, ranger, prey(Side.ENEMY, at(8, 5)), beside);
+        EventLog log = turn(POLICY, FIELD, ranger, preyOf(Side.ENEMY, at(8, 5)), beside);
 
         assertThat(log.of(CombatEvent.Marked.class)).containsExactly(new CombatEvent.Marked(MOVER, PREY));
         assertThat(attackedBy(log, MOVER)).containsExactly(PREY);
@@ -479,7 +486,7 @@ class MovementPolicyTest {
         monster.addCondition(Condition.GRAPPLED);
         Combatant near = creature("near", Side.PARTY, at(4, 5), 1000);
 
-        EventLog log = turn(POLICY, FIELD, monster, prey(Side.PARTY, at(15, 5)), near);
+        EventLog log = turn(POLICY, FIELD, monster, preyOf(Side.PARTY, at(15, 5)), near);
 
         assertThat(log.of(CombatEvent.Marked.class)).containsExactly(new CombatEvent.Marked(MOVER, "near"));
         assertThat(attackedBy(log, MOVER)).containsExactly("near");
@@ -514,10 +521,10 @@ class MovementPolicyTest {
     void whatCountsAsOutOfReachAllowsForTheRangeOfTheWeapon() {
         // 100 ft off, and a bow that carries 80: four steps bring the prey into range, so it is the prey the archer
         // shoots, not the unarmed opponent beside it.
-        Combatant archer = creature(MOVER, Side.PARTY, at(1, 5), 100, bow(5));
-        Combatant beside = creature("beside", Side.ENEMY, at(1, 6), 1000);
+        Combatant archer = creature(MOVER, Side.PARTY, at(1, 5), 100, shortbow(5));
+        Combatant beside = creature(BESIDE, Side.ENEMY, at(1, 6), 1000);
 
-        EventLog log = turn(POLICY, Grid.open(30, 12), archer, prey(Side.ENEMY, at(21, 5)), beside);
+        EventLog log = turn(POLICY, Grid.open(30, 12), archer, preyOf(Side.ENEMY, at(21, 5)), beside);
 
         assertThat(movesOf(log, MOVER)).containsExactly(Walks.straight(MOVER, at(1, 5), at(5, 5), 20));
         assertThat(attackedBy(log, MOVER)).containsExactly(PREY);
@@ -526,15 +533,15 @@ class MovementPolicyTest {
     @Test
     void aCasterWalksIntoRangeOfTheAllyItMeansToBuff() {
         // A blessing that carries 30 ft and a fighter 45 ft off: three steps, and the fighter is blessed.
-        Spell bless = new Spell("bless", "Bless", 1, Spell.CastingTime.ACTION, 30, true, new SpellKind.Buff("bless", 3, 10, Dice.of(1, 4), null, 0, false));
+        Spell bless = new Spell(BLESS, "Bless", 1, Spell.CastingTime.ACTION, 30, true, new SpellKind.Buff(BLESS, 3, 10, Dice.of(1, 4), null, 0, false));
         SpellcastingSpec casting = new SpellcastingSpec(Ability.WIS, List.of(new SpellcastingSpec.Slot(1, 2)), List.of(), List.of(bless), false);
         Combatant priest = new Combatant(spec(MOVER, Side.PARTY, at(1, 5), 100).spellcasting(casting).build());
         Combatant fighter = creature("fighter", Side.PARTY, at(10, 5), 100, melee(SWORD, 5, 5));
 
-        EventLog log = turn(POLICY, Grid.open(30, 12), priest, fighter, prey(Side.ENEMY, at(25, 5)));
+        EventLog log = turn(POLICY, Grid.open(30, 12), priest, fighter, preyOf(Side.ENEMY, at(25, 5)));
 
         assertThat(movesOf(log, MOVER)).containsExactly(Walks.straight(MOVER, at(1, 5), at(4, 5), 15));
-        assertThat(log.of(CombatEvent.BuffApplied.class)).containsExactly(new CombatEvent.BuffApplied(MOVER, "bless", "fighter"));
+        assertThat(log.of(CombatEvent.BuffApplied.class)).containsExactly(new CombatEvent.BuffApplied(MOVER, BLESS, "fighter"));
         assertThat(log.of(CombatEvent.Dash.class)).isEmpty();
     }
 
@@ -546,7 +553,7 @@ class MovementPolicyTest {
                 SpellKind.AttackDamage.of((slot, level) -> flat(30), DamageType.FIRE));
         SpellcastingSpec casting = new SpellcastingSpec(Ability.CHA, List.of(), List.of(bolt), List.of(), false);
         Combatant caster = new Combatant(spec(MOVER, Side.PARTY, at(2, 5), 100).attacks(List.of(melee("Dagger", 5, 4))).spellcasting(casting).build());
-        Combatant beside = creature("beside", Side.ENEMY, at(3, 5), 100);
+        Combatant beside = creature(BESIDE, Side.ENEMY, at(3, 5), 100);
         Combatant wounded = creature("wounded", Side.ENEMY, at(15, 5), 100);
         wounded.takeDamage(70);
 
@@ -564,7 +571,7 @@ class MovementPolicyTest {
     @Test
     void aReachOfTenFeetStopsTenFeetOff() {
         Combatant mover = creature(MOVER, Side.PARTY, at(2, 5), 100, melee("Glaive", 10, 5));
-        Combatant prey = prey(Side.ENEMY, at(8, 5));
+        Combatant prey = preyOf(Side.ENEMY, at(8, 5));
 
         EventLog log = turn(POLICY, FIELD, mover, prey);
 
@@ -574,20 +581,20 @@ class MovementPolicyTest {
 
     @Test
     void anArcherInRangeDoesNotMoveAndAsksNothingOfThePlanner() {
-        Combatant archer = creature(MOVER, Side.PARTY, at(2, 5), 100, bow(5));
+        Combatant archer = creature(MOVER, Side.PARTY, at(2, 5), 100, shortbow(5));
         List<String> calls = new ArrayList<>();
 
-        EventLog log = turn(recording(POLICY, calls), FIELD, archer, prey(Side.ENEMY, at(12, 5)), guard());
+        EventLog log = turn(recording(POLICY, calls), FIELD, archer, preyOf(Side.ENEMY, at(12, 5)), aGuard());
 
         assertThat(movesOf(log, MOVER)).isEmpty();
         assertThat(attackedBy(log, MOVER)).containsExactly(PREY);
-        assertThat(calls).contains("attack").doesNotContain("passage", "threats", "move");
+        assertThat(calls).contains("attack").doesNotContain(PASSAGE, THREATS, "move");
     }
 
     @Test
     void theGroundIsLaidOutOnceForATurnThatAsksAboutSeveralOpponentsAndWalksOnce() {
         Combatant ninth = creature(MOVER, Side.ENEMY, at(6, 8), 100, melee(SWORD, 5, 5));
-        Combatant hero = prey(Side.PARTY, at(6, 4));
+        Combatant hero = preyOf(Side.PARTY, at(6, 4));
         List<Combatant> others = new ArrayList<>(surrounded(hero));
         others.addAll(List.of(hero, creature("near", Side.PARTY, at(10, 7), 100), creature("other", Side.PARTY, at(2, 7), 100)));
         List<String> calls = new ArrayList<>();
@@ -595,8 +602,8 @@ class MovementPolicyTest {
         EventLog log = turn(recording(POLICY, calls), FIELD, ninth, others.toArray(Combatant[]::new));
 
         assertThat(attackedBy(log, MOVER)).hasSize(1);
-        assertThat(calls.stream().filter("passage"::equals)).hasSize(1);
-        assertThat(calls.stream().filter("threats"::equals)).hasSize(1);
+        assertThat(calls.stream().filter(PASSAGE::equals)).hasSize(1);
+        assertThat(calls.stream().filter(THREATS::equals)).hasSize(1);
         assertThat(calls.stream().filter("move"::equals)).hasSize(1);
         assertThat(calls.stream().filter("enemies"::equals)).hasSize(1);
     }
@@ -621,7 +628,7 @@ class MovementPolicyTest {
     private static EventLog inTheDeadEnd(Function<Combatant, TurnPolicy> policy, Combatant mover, int ogreReachFt) {
         Combatant ogre = creature("ogre", Side.ENEMY, at(1, 3), 100, melee("Club", ogreReachFt, 8));
         Combatant friend = creature("friend", Side.PARTY, at(2, 3), 100);
-        Combatant prey = prey(Side.ENEMY, at(14, 3));
+        Combatant prey = preyOf(Side.ENEMY, at(14, 3));
         return turn(policy.apply(prey), deadEnd(), mover, ogre, friend, prey);
     }
 
