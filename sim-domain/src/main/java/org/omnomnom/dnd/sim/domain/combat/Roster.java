@@ -37,6 +37,16 @@ final class Roster {
         return combatants.stream().filter(c -> c.side() == self.side() && c.isConscious() && c != self).toList();
     }
 
+    /** The conscious combatants on {@code self}'s side, {@code self} among them, in roster order. */
+    List<Combatant> consciousSide(Combatant self) {
+        return combatants.stream().filter(c -> c.side() == self.side() && c.isConscious()).toList();
+    }
+
+    /** The opponents of {@code self} that lie at 0 Hit Points and are not dead, in roster order. */
+    List<Combatant> fallenOpponents(Combatant self) {
+        return combatants.stream().filter(c -> c.side() != self.side() && c.isDying()).toList();
+    }
+
     /** Allies of {@code self} that are not dead (a dying ally can still be healed), not counting {@code self}. */
     List<Combatant> livingAllies(Combatant self) {
         return combatants.stream().filter(c -> c.side() == self.side() && c.isAlive() && c != self).toList();

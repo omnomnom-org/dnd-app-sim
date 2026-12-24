@@ -166,14 +166,18 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
         return resolvers.spells().cast(self, spell, target, slotLevel, resources, quickened);
     }
 
-    /** Lay on Hands: a Bonus Action that heals {@code target} from the 'lay-on-hands' pool. */
+    /**
+     * Lay on Hands: a Bonus Action that heals {@code target} from the 'lay-on-hands' pool. It is a touch: the target
+     * is the paladin itself or a creature within {@link ResourceIds#LAY_ON_HANDS_REACH_FT} of it.
+     */
     @Override
     public OptionalInt layOnHands(Combatant target) {
         if (!canAct() || !resources.bonus) {
             return OptionalInt.empty();
         }
         int pool = self.resourceCount(ResourceIds.LAY_ON_HANDS);
-        if (pool <= 0 || !target.isAlive()) {
+        boolean touches = resolvers.ctx().distanceFt(self, target) <= ResourceIds.LAY_ON_HANDS_REACH_FT;
+        if (pool <= 0 || !target.isAlive() || !touches) {
             return OptionalInt.empty();
         }
         int missing = Math.max(1, target.maxHp() - target.hp());
