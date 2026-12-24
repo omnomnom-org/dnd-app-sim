@@ -118,9 +118,9 @@ the reason new behaviour had to be switched on by data only the service's monste
 
 | Test | Inputs | Golden file | Compared |
 | --- | --- | --- | --- |
-| `EncounterGoldenTest` | `scenarios.json` | `golden/encounters.json` | 9 hand-written fights, event for event (911 events, all 18 kinds the TypeScript engine has), and every final state |
-| `SweepGoldenTest` | `sweep.json.gz` | `golden/sweep.json` | 360 generated fights (14,537 events): rounds, winner, number of events and a SHA-256 of each fight |
-| `BuildSweepGoldenTest` | `build-sweep.json.gz` | `golden/build-sweep.json` | 220 chosen fights of content-built combatants (10,315 events, all 20 kinds), the same way; every hero is a legal character |
+| `EncounterGoldenTest` | `scenarios.json` | `golden/encounters.json` | 9 hand-written fights, event for event (937 events, all 18 kinds the TypeScript engine has and `dash`), and every final state |
+| `SweepGoldenTest` | `sweep.json.gz` | `golden/sweep.json` | 360 generated fights (14,566 events): rounds, winner, number of events and a SHA-256 of each fight |
+| `BuildSweepGoldenTest` | `build-sweep.json.gz` | `golden/build-sweep.json` | 220 chosen fights of content-built combatants (10,371 events, all 21 kinds), the same way; every hero is a legal character |
 | `EvaluatorGoldenTest` | `eval-input.json` | `golden/eval.json` | the solo and party evaluators for 48 heroes, one of each class at each checkpoint level: every metric, interval and run count |
 | `OptimizerGoldenTest` | `opt-input.json` | `golden/opt.json` | 90 chains of genome operators, 192 builds through the solo evaluator, the NSGA-II sort and crowding cores on 6 sets of points, six NSGA-II runs with their reports, the adventuring day for the 192 builds, the anchor |
 | `LibraryGoldenTest` | none: the rule | `golden/libraries.json` | the budget table, the roster with each monster's kind, the three maps as they are laid out (size, terrain, start cells), and every scenario of the solo and party libraries at the four checkpoint levels for parties of one to six, with the day's fights ([scenarios.md](scenarios.md)) |
@@ -256,7 +256,7 @@ $RUN tools/reference/gen-rng.mts           # rng.json: seeds, streams, d20 and d
 
 **`chooseGoldenInputs`** (`GoldenInputs` in the test sources) needs nothing but this repository. Every hero it
 writes is drawn with `Genomes.randomGenome`, so it is a legal character as written. Where an input has to make the
-engine show something (an optimizer run that ends on three fronts, a sweep that logs all 20 kinds of event with at
+engine show something (an optimizer run that ends on three fronts, a sweep that logs all 21 kinds of event with at
 least 50 `legendary`, 50 `recharge` and 100 `ability` events), it takes the smallest seed that does and fails, naming
 what it looked for, if none does. The same engine always chooses the same inputs, and **the committed files are held
 to the generator**: `GoldenInputsTest` generates all three again (about three seconds) and compares what they hold,
@@ -386,7 +386,15 @@ saving throw for damage, area shapes on the grid, Recharge and uses a day, legen
 choice between a save action and attacks, the `ability` and `recharge` events) are done; see
 [monster-fidelity.md](monster-fidelity.md) for phases 3 and 4. The first package of hero correctness (ability scores,
 armor and its legality, class numbers, legal spell packages, the fillers) is done; see
-[hero-builds.md](hero-builds.md) for what it covers and what is left.
+[hero-builds.md](hero-builds.md) for what it covers and what is left. Movement is done as far as walking goes: a
+move is a walk cell by cell planned on the grid, creatures do not share cells, opportunity attacks are made where a
+reach is left, and the turn policy goes round reaches, takes a strike only when it can afford it, attacks an
+opponent it can get at, and takes the Dash action where the walk ends out of reach of every opponent (the `dash`
+event; rules version 2). How the policy moves, what was measured of the Dash and what the policy does not do is in
+[monster-fidelity.md](monster-fidelity.md#one-creature-to-a-cell-and-how-creatures-move). The policy's movement and
+the Dash were checked with 91 hand-made mutants against their unit tests alone, no golden file: 81 are caught, and
+the 10 left only ask the planner a question whose answer is known, lay the ground out once more or less than
+needed, or change a line that no caller reaches or that cannot matter for any weapon or spell there is.
 
 Tests still waiting on later ports: the "casting in the engine" block of `spell.spec.ts` and the `buff`, `control`
 and `metamagic` specs use the spell catalog and/or the tactical AI. The golden scenarios already cover the same

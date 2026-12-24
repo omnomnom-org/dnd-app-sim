@@ -7,8 +7,8 @@ import tools.jackson.databind.node.ObjectNode;
 
 /**
  * The JSON shape of each {@link CombatEvent}, matching the TypeScript log and {@code docs/api/openapi.yaml}. Test-only
- * for now; the web adapter will produce the same shape. The {@code ability} and {@code recharge} kinds are not in the
- * TypeScript log.
+ * for now; the web adapter will produce the same shape. The {@code ability}, {@code recharge} and {@code dash} kinds are
+ * not in the TypeScript log.
  */
 final class EventJson {
 
@@ -144,6 +144,10 @@ final class EventJson {
                 n.put("ability", e.ability());
                 n.put("d6", e.d6());
                 n.put("recharged", e.recharged());
+            }
+            case CombatEvent.Dash e -> {
+                n.put("kind", "dash");
+                n.put("id", e.id());
             }
             case CombatEvent.End e -> {
                 n.put("kind", "end");

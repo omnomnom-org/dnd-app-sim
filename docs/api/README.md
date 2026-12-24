@@ -99,13 +99,17 @@ until the D1 report store lands.
   start of each of its turns, before the `turn` event.
 - A gap with the section `on-fail` names a save action that is played for its damage and does something more that is
   not played (a condition on a failed save, a push).
-- `includeLog` returns one run's `CombatEvent[]`, selected by `logRun`. There are 20 event kinds: 18 mirror
+- `includeLog` returns one run's `CombatEvent[]`, selected by `logRun`. There are 21 event kinds: 18 mirror
   `sim/src/combat/encounter.ts`, and `ability` (a creature used an action that forces saving throws for
-  damage, such as a breath weapon) and `recharge` (it rolled to get such an action back) are this
-  service's own. A `move` carries the `path` it walked, from `from` to `to`: a walk that an opportunity attack
-  interrupts is logged as one `move` for each stretch, with the `opportunity` between them, a creature put back off
-  an occupied cell as one more `move` of cost 0, and a teleport as a `move` whose path is its two cells. The
-  TypeScript log has no `path`. In Java the events are domain records in a sealed interface; the
+  damage, such as a breath weapon), `recharge` (it rolled to get such an action back) and `dash` (it spent its
+  action on the Dash action, for extra movement equal to its Speed that turn) are this service's own. A `dash`
+  comes before the `move` it pays for, which may then cost up to twice the creature's Speed, and no `attack` by
+  that creature follows on that turn; a Bonus Action may (a `spell`, an `ability`). The shared policy takes the
+  Dash seldom: only when the walk ends where no opponent can walk up and strike (see
+  [monster-fidelity.md](../monster-fidelity.md#one-creature-to-a-cell-and-how-creatures-move)). A `move` carries the `path` it walked, from `from` to `to`: a walk that an
+  opportunity attack interrupts is logged as one `move` for each stretch, with the `opportunity` between them, a
+  creature put back off an occupied cell as one more `move` of cost 0, and a teleport as a `move` whose path is its
+  two cells. The TypeScript log has no `path`. In Java the events are domain records in a sealed interface; the
   `kind` discriminator is added by a Jackson mixin in the web adapter so `domain` stays free of
   Jackson (enforced by ArchUnit).
 - Per-member `avgDamageDealt` counts `attack`, `opportunity`, `spell`, `legendary` and `ability` events. The
@@ -254,7 +258,7 @@ of thread timing.
   second style), so its genome is echoed with `defense` whichever style was sent. The hero is the same.
 - **Null policy**: `Genome.armorName` is always present (null means unarmored); `fightingStyle`, `MemberStats.genome`,
   `EvalResponse.ci` and the optional scenario fields are omitted when unset.
-- **Contract check**: `OpenApiConformanceTest` validates real responses (all 20 event kinds, all content lists,
+- **Contract check**: `OpenApiConformanceTest` validates real responses (all 21 event kinds, all content lists,
   problem bodies) against `openapi.yaml`, so the document and the service cannot drift unnoticed. The fights it runs
   include a young red dragon, a nalfeshnee and a lich, so `ability` is seen with each of its costs (`action`,
   `bonus-action`, `legendary`) and `recharge` with a roll that failed and one that did not.

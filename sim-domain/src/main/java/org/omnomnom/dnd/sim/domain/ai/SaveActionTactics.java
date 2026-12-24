@@ -75,7 +75,7 @@ final class SaveActionTactics {
      * <p>Returns whether a save action was used. When none was (none is ready, none is worth more, or after closing
      * in no aim is worth more) the action is still there to attack with, though the creature may have moved.
      */
-    static boolean usedForAction(TurnApi api, Combatant damageTarget, double otherwise) {
+    static boolean usedForAction(TurnApi api, MovementTactics moves, Combatant damageTarget, double otherwise) {
         List<SaveAction> ready = ready(api, SaveAction.Cost.ACTION);
         if (ready.isEmpty()) {
             return false;
@@ -87,16 +87,17 @@ final class SaveActionTactics {
         }
         Optional<Plan> aimed = best.catchesSomebodyFromHere()
                 ? Optional.of(best)
-                : afterClosingIn(api, best.action(), damageTarget).filter(plan -> plan.value() > otherwise);
+                : afterClosingIn(api, moves, best.action(), damageTarget).filter(plan -> plan.value() > otherwise);
         return aimed.isPresent() && api.useSaveAction(aimed.get().action(), aimed.get().aim()).isPresent();
     }
 
     /**
      * Close in on {@code damageTarget} until it is near enough for the action to be aimed at it, as far as this turn
-     * allows, and take the best aim from there. Empty when no aim catches anybody even then.
+     * allows and the creature will go ({@link MovementTactics#closeIn}), and take the best aim from there. Empty when
+     * no aim catches anybody even then.
      */
-    private static Optional<Plan> afterClosingIn(TurnApi api, SaveAction action, Combatant damageTarget) {
-        TacticalPolicy.approach(api, damageTarget, action.area().aimedReachFt());
+    private static Optional<Plan> afterClosingIn(TurnApi api, MovementTactics moves, SaveAction action, Combatant damageTarget) {
+        moves.closeIn(damageTarget, action.area().aimedReachFt());
         return bestAim(api, action);
     }
 

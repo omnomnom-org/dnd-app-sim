@@ -34,9 +34,10 @@ import org.omnomnom.dnd.sim.domain.scenario.Maps;
 import org.omnomnom.dnd.sim.testsupport.Walks;
 
 /**
- * How the policy closes in on a target: {@link TacticalPolicy#approach} walks the planner's route. It goes round walls
+ * How the policy closes in on a target: {@link MovementTactics#closeIn} walks the planner's route. It goes round walls
  * and creatures, never ends on an occupied cell, keeps out of a reach when it has the movement, takes what the route
- * provokes when it has not, and plans nothing when it does not need to move.
+ * provokes when it has not and can afford it, and plans nothing when it does not need to move. When it will not take
+ * what a walk provokes, and whom it attacks then, is in {@code MovementPolicyTest}.
  */
 class ApproachTest {
 
@@ -110,6 +111,11 @@ class ApproachTest {
         }
 
         @Override
+        public boolean dash() {
+            return api.dash();
+        }
+
+        @Override
         public OptionalInt attack(Combatant target, AttackProfile profile) {
             return api.attack(target, profile);
         }
@@ -155,7 +161,7 @@ class ApproachTest {
         Counting[] asked = new Counting[1];
         TurnPolicy closeIn = api -> {
             asked[0] = new Counting(api);
-            TacticalPolicy.approach(asked[0], target, rangeFt);
+            new MovementTactics(asked[0], TacticsWeights.DEFAULT).closeIn(target, rangeFt);
         };
         Encounter e = Encounter.builder(grid, all, new LabeledRandom(11))
                 .policyFor(c -> c == mover ? closeIn : TurnPolicy.IDLE)
@@ -206,7 +212,7 @@ class ApproachTest {
         Combatant second = creature("second", Side.ENEMY, new Cell(2, 5));
         EventLog log = new EventLog();
         Encounter e = Encounter.builder(Grid.open(12, 12), List.of(first, second, target), new LabeledRandom(11))
-                .policyFor(c -> c == target ? TurnPolicy.IDLE : api -> TacticalPolicy.approach(api, target, 5))
+                .policyFor(c -> c == target ? TurnPolicy.IDLE : api -> new MovementTactics(api, TacticsWeights.DEFAULT).closeIn(target, 5))
                 .sink(log)
                 .build();
         e.rollInitiative();
