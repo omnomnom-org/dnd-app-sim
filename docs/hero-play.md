@@ -117,10 +117,21 @@ With an ally to cover in range, or with no ally at all, the buff is cast from wh
 to cover and none in range, the caster walks to the strongest first and casts only if that brought one into range:
 it does not spend the spell on itself alone when it has allies.
 
-**A hero on its own therefore does not Bless or Haste itself**, and that is measured, not left out. When the rule
-was chosen, on a throwaway copy of the engine, a lone paladin made to cast Bless on itself whenever the spell had
-any value won 0.13, 0.16, 0.03 and 0.03 fewer of its fights at levels 3, 5, 11 and 17 than one that never did: the
-first turn is a quarter of a lone hero's fight. A lone bard still gains nothing from Bless and Haste.
+**A hero on its own is weighed the same way, and may buff itself.** There is no rule against it; the worth of the
+action decides.
+
+- **Bless does not pass.** About an eighth more damage over three rounds, less the slot, is worth less than the
+  swing it costs. That is measured, not left out: when the rule was chosen, on a throwaway copy of the engine, a
+  lone paladin made to cast Bless on itself whenever the spell had any value won 0.13, 0.16, 0.03 and 0.03 fewer of
+  its fights at levels 3, 5, 11 and 17 than one that never did: the first turn is a quarter of a lone hero's fight.
+  No lone hero of the libraries casts Bless.
+- **Haste can pass**, and a caster then casts it on itself: a legal and natural play (the seed's Haste: "Choose a
+  willing creature that you can see within range"). An attack more each round is worth half the creature's Attack
+  action, and +2 Armor Class 1: over three rounds and less 4.5 for the level 3 slot, that beats the turn given up
+  for any caster whose weapon is the best use of its action. Of the reference builds only the bard is one: alone it
+  casts Haste on itself in about a quarter of its fights at level 11 and a fifth at level 17 (577 and 447 times in
+  2,400 fights each). It neither helps nor hurts: over 4,800 fights at each level the lone bard wins 0.204 with it
+  and 0.205 when lone casters are forbidden to buff, and 0.287 either way.
 
 ### The fallen in an area
 
@@ -161,7 +172,8 @@ creature.
   against the touch: it casts the touch.
 - It does not set out for an ally it cannot reach on a turn on which it healed somebody else.
 - It does not choose whom a blessing covers beyond the creature it names: the engine fills the rest in roster order.
-- It does not Bless or Haste a lone caster (above).
+- It has no rule about a lone caster's buffs: Bless on oneself alone never beats the action, Haste sometimes does
+  and is then cast (above).
 - Nobody finishes off the fallen.
 
 ## What changed in the numbers
