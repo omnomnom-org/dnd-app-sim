@@ -110,6 +110,11 @@ class ApproachTest {
         }
 
         @Override
+        public boolean dash() {
+            return api.dash();
+        }
+
+        @Override
         public OptionalInt attack(Combatant target, AttackProfile profile) {
             return api.attack(target, profile);
         }

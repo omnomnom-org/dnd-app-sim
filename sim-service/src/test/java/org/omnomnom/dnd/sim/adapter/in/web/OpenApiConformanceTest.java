@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import org.junit.jupiter.api.Test;
+import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.testsupport.OpenApiSchema;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -180,6 +181,22 @@ class OpenApiConformanceTest {
                 .isNotEmpty();
         assertThat(OpenApiSchema.violations(mapper.readTree(start + ",\"path\":[{\"x\":1,\"y\":1},{\"x\":2}]}"), "CombatEvent"))
                 .isNotEmpty();
+    }
+
+    /**
+     * A Dash as the service's own mapper writes it is what the contract says, and the contract's schema for it is not
+     * so loose that a Dash by nobody, or one that carries something else, passes.
+     */
+    @Test
+    void aDashIsWrittenAsTheContractSaysAndItsSchemaRejectsAnythingElse() throws Exception {
+        JsonNode written = mapper.readTree(mapper.writerFor(CombatEvent.class).writeValueAsString(new CombatEvent.Dash("goblin")));
+
+        assertThat(written).isEqualTo(mapper.readTree("{\"kind\":\"dash\",\"id\":\"goblin\"}"));
+        assertThat(OpenApiSchema.violations(written, "CombatEvent")).isEmpty();
+        assertThat(OpenApiSchema.violations(mapper.readTree("{\"kind\":\"dash\"}"), "CombatEvent"))
+                .anyMatch(e -> e.contains("missing required property id"));
+        assertThat(OpenApiSchema.violations(mapper.readTree("{\"kind\":\"dash\",\"id\":\"goblin\",\"feet\":30}"), "CombatEvent"))
+                .anyMatch(e -> e.contains("feet"));
     }
 
     /**

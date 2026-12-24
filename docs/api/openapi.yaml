@@ -790,9 +790,9 @@ components:
     # ---- combat events ----------------------------------------------------
     CombatEvent:
       description: |
-        One logged combat event. `kind` discriminates. There are 20 kinds. For 18 of them the
+        One logged combat event. `kind` discriminates. There are 21 kinds. For 18 of them the
         field names and meanings match the TypeScript `CombatEvent` union in
-        `sim/src/combat/encounter.ts`; `ability` and `recharge` are this service's own.
+        `sim/src/combat/encounter.ts`; `ability`, `recharge` and `dash` are this service's own.
       oneOf:
         - $ref: '#/components/schemas/InitiativeEvent'
         - $ref: '#/components/schemas/RoundEvent'
@@ -813,6 +813,7 @@ components:
         - $ref: '#/components/schemas/BuffBoostEvent'
         - $ref: '#/components/schemas/AbilityEvent'
         - $ref: '#/components/schemas/RechargeEvent'
+        - $ref: '#/components/schemas/DashEvent'
         - $ref: '#/components/schemas/EndEvent'
       discriminator:
         propertyName: kind
@@ -836,6 +837,7 @@ components:
           buffBoost: '#/components/schemas/BuffBoostEvent'
           ability: '#/components/schemas/AbilityEvent'
           recharge: '#/components/schemas/RechargeEvent'
+          dash: '#/components/schemas/DashEvent'
           end: '#/components/schemas/EndEvent'
     InitiativeEvent:
       type: object
@@ -1010,6 +1012,13 @@ components:
         ability: { type: string, description: "The action's name in the stat block." }
         d6: { type: integer, minimum: 1, maximum: 6 }
         recharged: { type: boolean, description: 'Whether the roll was high enough, so the action can be used again.' }
+    DashEvent:
+      type: object
+      description: 'A creature took the Dash action: it spent its action to gain extra movement equal to its Speed for the turn. The move events that follow in the same turn show where it went. It makes no attack on that turn.'
+      required: [kind, id]
+      properties:
+        kind: { const: dash }
+        id: { type: string }
     EndEvent:
       type: object
       required: [kind, round, winner]
