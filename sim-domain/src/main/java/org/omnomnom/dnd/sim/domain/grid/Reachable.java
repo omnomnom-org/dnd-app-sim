@@ -33,7 +33,7 @@ import java.util.function.BiFunction;
  *       walk it finds; more when the best walk must keep out of a reach, since every walk that leaves no zone and
  *       could still arrive is tried first. A target the creature cannot arrive at is closed up on the same way
  *       ({@link #toward} says how), unless the cells nearest the target in steps cannot be got to, which is rare
- *       and then costs what the other way costs.</li>
+ *       on open maps and then costs what the other way costs on top of the searches already made.</li>
  *   <li><b>The walks to every cell.</b> {@link #canStopOn} and {@link #routeTo} ask about any cell, so the first of
  *       them finds the best walk to every cell within the budget ({@link WalkTable}), which costs eight steps for
  *       every cell and more where zones are about. They are kept, every later answer is read from them, and a
@@ -167,8 +167,9 @@ public final class Reachable {
     /**
      * The same answers, every one of them read from the walks to every cell, which are found once for all of them:
      * the plain way, which the headed-for answers are held to agree with. It is for a turn that asks many questions
-     * from one cell. Measured on the library's maps, ten questions about targets in a turn, half of them with twice
-     * the budget, cost the same either way; fewer are cheaper asked directly, more are cheaper read from every walk.
+     * from one cell. How many that is depends on the scene, the budget and how far off the targets are: in one set
+     * of measurements on the library's maps ten questions in a turn cost the same either way, in another twelve were
+     * still cheaper asked directly. A caller that asks about many targets should measure its own turn.
      * {@link #canStopOn} and {@link #routeTo} read from those walks in any case, and once either has been asked,
      * so does every answer.
      */

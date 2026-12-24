@@ -50,16 +50,20 @@ final class Patch {
         return (byte) (STOP | (terrain.difficult() ? 2 : 1));
     }
 
-    /** Makes every cell of the rectangle that is a cell of {@code grid} what its terrain makes it, nobody standing on it. */
+    /**
+     * Makes every cell of the rectangle that is a cell of {@code grid} what its terrain makes it, nobody standing on
+     * it. A rectangle may lie anywhere a coordinate can, so the rows and columns it shares with the grid are worked
+     * out as longs, and counted as ints only once it is known that it shares any: then they are no more than its own.
+     */
     void lay(Grid grid) {
         long firstColumn = Math.max(0, -(long) left);
         long firstRow = Math.max(0, -(long) top);
         long columns = Math.min(width, (long) grid.width() - left) - firstColumn;
-        long rows = Math.min(height, (long) grid.height() - top);
-        if (columns <= 0) {
+        long rows = Math.min(height, (long) grid.height() - top) - firstRow;
+        if (columns <= 0 || rows <= 0) {
             return;
         }
-        for (int row = (int) firstRow; row < rows; row++) {
+        for (int row = (int) firstRow; row < firstRow + rows; row++) {
             grid.groundOfRow(left + (int) firstColumn, top + row, (int) columns, code, at((int) firstColumn, row));
         }
     }
