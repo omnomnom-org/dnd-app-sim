@@ -105,9 +105,9 @@ final class SaveActionResolver {
             return dealt;
         }
         if (costsAction) {
-            resources.action = false; // not the Attack action: attacksRemaining stays as it is
+            resources.spendAction(); // not the Attack action: attacksRemaining stays as it is
         } else {
-            resources.bonus = false;
+            resources.spendBonus();
         }
         return dealt;
     }

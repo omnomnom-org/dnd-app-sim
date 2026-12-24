@@ -1007,7 +1007,7 @@ class SaveActionTest {
         Encounter e = encounter(log, api -> api.useSaveAction(RECHARGING, EAST), dragon, sturdy("h0", EAST));
         e.runRound();
         if (stunnedBy != null) {
-            dragon.applyTimedCondition(new TimedConditionSpec(Condition.STUNNED, stunnedBy, 5, null, null));
+            dragon.applyEffect(EffectSpec.of(stunnedBy, "Stunning Strike", new Ending.Rounds(5), Condition.STUNNED));
         }
         e.runRound();
         List<CombatEvent> events = log.events();

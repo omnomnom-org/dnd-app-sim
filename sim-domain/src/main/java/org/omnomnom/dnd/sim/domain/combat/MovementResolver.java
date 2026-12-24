@@ -2,7 +2,9 @@ package org.omnomnom.dnd.sim.domain.combat;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
+import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
 import org.omnomnom.dnd.sim.domain.grid.Passage;
@@ -18,25 +20,30 @@ final class MovementResolver {
 
     private final FightContext ctx;
     private final WeaponAttackResolver weapons;
+    private final Effects effects;
 
-    MovementResolver(FightContext ctx, WeaponAttackResolver weapons) {
+    MovementResolver(FightContext ctx, WeaponAttackResolver weapons, Effects effects) {
         this.ctx = ctx;
         this.weapons = weapons;
+        this.effects = effects;
     }
 
     /**
      * Walks {@code self} along {@code route}, spending {@code resources}' movement cell by cell. The walk is refused,
-     * with nothing changed, spent or logged, when the creature is not conscious or its Speed is 0, the route does not
-     * start where it stands, a cell of the route may not be entered, the last cell may not be stopped on, or the
+     * with nothing changed, spent or logged, when the creature is not conscious, its Speed is 0 or it is Prone, the route does
+     * not start where it stands, a cell of the route may not be entered, the last cell may not be stopped on, or the
      * route costs more than the movement left. Otherwise each step is taken in this order:
      *
      * <ol>
+     *   <li><b>Fear.</b> A step that would bring a Frightened creature nearer to what it fears is not taken: the walk
+     *       ends before it. (The seed, Frightened: "You can't willingly move closer to the source of your fear.")</li>
      *   <li><b>Leaving.</b> Each threat whose reach covers the cell stepped from and not the cell stepped onto
      *       strikes, in roster order, at the mover where it still stands. Who is a threat is settled when the step
-     *       begins. A mover that is dead after a strike stays there. One that is unconscious, or whose Speed is now
-     *       0, ends its walk there; so does one that may no longer enter the next cell. Threats that have not struck
+     *       begins. A mover that is dead after a strike stays there. One that is unconscious or Prone, or whose Speed is
+     *       now 0, ends its walk there; so does one that may no longer enter the next cell. Threats that have not struck
      *       yet keep their reactions.</li>
-     *   <li><b>The step.</b> The mover is on the next cell and has paid for it.</li>
+     *   <li><b>The step.</b> The mover is on the next cell and has paid for it. A hold between it and another creature
+     *       breaks if the two are now too far apart.</li>
      *   <li><b>Entering.</b> Nothing happens yet. A reaction to a creature that comes into a reach (Polearm Master)
      *       belongs here, with the mover on the cell stepped onto, followed by the same check that it still moves.
      *       So does what happens when a move ends (the nalfeshnee's Pursuit), after the last step.</li>
@@ -55,9 +62,7 @@ final class MovementResolver {
     }
 
     private static boolean mayWalk(Combatant self, Route route, TurnResources resources, Passage passage) {
-        // Down, dead (a dead creature's Speed is not 0) or held in place. Being Incapacitated is not asked: the condition
-        // takes away actions, bonus actions and reactions, and only a condition that says "Speed 0" stops a walk.
-        if (!self.isConscious() || Conditions.effectiveSpeedFt(self) == 0) {
+        if (!canWalk(self)) {
             return false;
         }
         if (!route.start().equals(self.position()) || !passage.canStop(route.end())) {
@@ -75,18 +80,41 @@ final class MovementResolver {
     }
 
     /**
+     * Not down, dead (a dead creature's Speed is not 0), held in place or Prone. Being Incapacitated is not asked: the
+     * condition takes away actions, bonus actions and reactions, and only a condition that says "Speed 0", or Prone,
+     * stops a walk.
+     */
+    private static boolean canWalk(Combatant c) {
+        return c.isConscious() && !c.hasCondition(Condition.PRONE) && Conditions.effectiveSpeedFt(c) > 0;
+    }
+
+    /** Whether going from one cell to the other brings {@code c} nearer to a creature it is Frightened of and that is not dead. */
+    private boolean comesNearerToItsFear(Combatant c, Cell from, Cell to) {
+        if (!c.hasCondition(Condition.FRIGHTENED)) {
+            return false;
+        }
+        return c.effects().sourcesOf(Condition.FRIGHTENED).stream()
+                .map(ctx.roster()::find).flatMap(Optional::stream)
+                .filter(feared -> !feared.dead())
+                .anyMatch(feared -> ctx.grid().distanceFt(to, feared.position()) < ctx.grid().distanceFt(from, feared.position()));
+    }
+
+    /**
      * Moves {@code self} to {@code dest} without crossing the ground between. Refused, with nothing changed or
      * logged, unless {@code dest} is another cell within {@code rangeFt} that a creature can stand on and no creature
-     * occupies. A teleport is not a walk: it provokes nothing and a Speed of 0 does not hold it back.
+     * occupies, or when it would end nearer to what the creature is Frightened of. A teleport is not a walk: it
+     * provokes nothing and a Speed of 0 does not hold it back.
      */
     boolean teleport(Combatant self, Cell dest, int rangeFt) {
         Cell from = self.position();
         int distanceFt = ctx.grid().distanceFt(from, dest);
-        if (distanceFt == 0 || distanceFt > rangeFt || !MovementRules.passageFor(ctx, self).canStop(dest)) {
+        if (distanceFt == 0 || distanceFt > rangeFt || !MovementRules.passageFor(ctx, self).canStop(dest)
+                || comesNearerToItsFear(self, from, dest)) {
             return false;
         }
         self.setPosition(dest);
         ctx.log(new CombatEvent.Move(self.id(), from, dest, distanceFt, List.of(from, dest)));
+        effects.breakHolds();
         return true;
     }
 
@@ -161,14 +189,22 @@ final class MovementResolver {
 
         MoveOutcome run() {
             for (int at = 0; at < cells.size() - 1; at++) {
+                Cell to = cells.get(at + 1);
+                if (comesNearerToItsFear(mover, cells.get(at), to)) {
+                    endOn(at);
+                    return MoveOutcome.STOPPED;
+                }
                 if (!leaves(at)) {
                     return MoveOutcome.STOPPED;
                 }
-                Cell to = cells.get(at + 1);
                 int costFt = passage.costFt(to);
                 mover.setPosition(to);
-                resources.movementFt -= costFt;
+                resources.spendMovement(costFt);
                 stretchCostFt += costFt;
+                if (effects.aHoldIsBroken()) {
+                    logStretch(at + 1); // so that the log says where the two were too far apart
+                    effects.breakHolds();
+                }
                 // Entering: nothing happens yet. A reaction to a creature that comes into a reach is taken at this
                 // point, the mover standing on the cell it has just stepped onto, and is followed by the same check
                 // that the mover still moves.
@@ -198,7 +234,7 @@ final class MovementResolver {
                     logStretch(at);
                     strike(reach.threat);
                     struck = true;
-                    if (!stillMoving()) {
+                    if (!canWalk(mover)) {
                         endOn(at);
                         return false;
                     }
@@ -224,10 +260,6 @@ final class MovementResolver {
             ctx.log(new CombatEvent.Opportunity(threat.creature().id(), mover.id(), dealt > 0, dealt));
         }
 
-        private boolean stillMoving() {
-            return mover.isConscious() && Conditions.effectiveSpeedFt(mover) > 0;
-        }
-
         /**
          * The walk ends on the cell at index {@code at}. A mover that is not dead and would be left on a cell another
          * creature occupies falls back to the latest cell of its walk that nobody else occupies; the cell it started
@@ -246,6 +278,7 @@ final class MovementResolver {
             mover.setPosition(cells.get(free));
             ctx.log(new CombatEvent.Move(
                     mover.id(), cells.get(at), cells.get(free), 0, cells.subList(free, at + 1).reversed()));
+            effects.breakHolds();
         }
 
         /** Logs the cells walked since the last stretch was logged, up to the cell at index {@code at}, if any. */

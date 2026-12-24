@@ -16,6 +16,7 @@ import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
+import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
 
 /**
  * Hypnotic Pattern by its text: a creature that fails its save is Incapacitated with a Speed of 0 for the duration,
@@ -24,6 +25,7 @@ import org.omnomnom.dnd.sim.domain.grid.Grid;
 class HypnoticPatternTest {
 
     private static final Grid OPEN = Grid.open(30, 12);
+    private static final String TURN_ENDS = "tick";
     private static final int SPEED = 30;
     private static final int NEVER = -1000;
     private static final String WIZARD = "wizard";
@@ -47,7 +49,11 @@ class HypnoticPatternTest {
     private record Scene(Skirmish skirmish, Combatant wizard, Combatant first, Combatant second) {
 
         DamageApplier applier() {
-            return new DamageApplier(skirmish.ctx(), skirmish.resolvers().concentration());
+            return skirmish.applier();
+        }
+
+        void endTurnOfFirst() {
+            skirmish.effects().endOfTurnOf(first, TURN_ENDS);
         }
     }
 
@@ -83,14 +89,18 @@ class HypnoticPatternTest {
     void noSaveIsRepeatedAtTheEndOfAVictimsTurnsAndTheEffectLastsItsTenRounds() {
         Scene scene = patterned();
 
-        // A stream with nothing in it: a roll would fail the test. Nine turns pass and the creature is still held.
+        // Nine turns pass and the creature is still held.
         for (int turn = 0; turn < 9; turn++) {
-            scene.first().tickTimedConditions(ScriptedRng.faces());
+            scene.endTurnOfFirst();
         }
         assertThat(Conditions.canAct(scene.first())).isFalse();
         assertThat(scene.first().heldUntilDamaged()).isTrue();
 
-        assertThat(scene.first().tickTimedConditions(ScriptedRng.faces())).containsExactly(Condition.INCAPACITATED);
+        scene.endTurnOfFirst();
+        assertThat(scene.skirmish().of(CombatEvent.ConditionChange.class)).last().isEqualTo(CombatEvent.ConditionChange.lost(
+                scene.first().id(), Condition.INCAPACITATED, WIZARD, CombatEvent.ConditionChange.ENDED));
+        // Nothing was drawn from the stream its saves would have come from.
+        assertThat(scene.skirmish().ctx().rng().next(TURN_ENDS)).isEqualTo(new LabeledRandom(Skirmish.SEED).next(TURN_ENDS));
         assertThat(Conditions.canAct(scene.first())).isTrue();
         assertThat(scene.first().heldUntilDamaged()).isFalse();
     }
@@ -133,7 +143,7 @@ class HypnoticPatternTest {
     void theSpeedOfACreatureUnderThePatternIsZeroUntilItIsFreed() {
         Scene scene = patterned();
         Combatant incapacitatedOnly = new Combatant(victim("other", at(20, 5)).build());
-        incapacitatedOnly.applyTimedCondition(new TimedConditionSpec(Condition.INCAPACITATED, WIZARD, 10, null, null));
+        incapacitatedOnly.applyEffect(EffectSpec.of(WIZARD, "Hypnotic Pattern", new Ending.Rounds(10), Condition.INCAPACITATED));
 
         assertThat(Conditions.effectiveSpeedFt(scene.first())).isZero();
         // The condition alone does not stop a creature's movement: the spell says so of itself.
@@ -163,7 +173,7 @@ class HypnoticPatternTest {
         skirmish.turnOf(wizard, SPEED).castSpell(SpellCatalog.HOLD_PERSON, held);
         assertThat(held.hasCondition(Condition.PARALYZED)).isTrue();
 
-        new DamageApplier(skirmish.ctx(), skirmish.resolvers().concentration()).applySpellDamage(wizard, held, 5);
+        skirmish.applier().applySpellDamage(wizard, held, 5);
 
         assertThat(held.hasCondition(Condition.PARALYZED)).isTrue();
         assertThat(held.heldUntilDamaged()).isFalse();

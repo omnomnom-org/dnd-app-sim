@@ -4,13 +4,16 @@ import org.omnomnom.dnd.sim.domain.combat.AttackResolver.SaveParams;
 import org.omnomnom.dnd.sim.domain.combat.AttackResolver.SaveResult;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.core.Ability;
+import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.dice.Circumstances;
+import org.omnomnom.dnd.sim.domain.dice.Dice;
 
 /**
  * The rolls that several parts of a fight make the same way: the dice buffs add to attack rolls and saving throws,
  * what bears on every attack roll whatever makes it, and a saving throw itself (the creature's conditions, its ability
- * modifier, buff dice and Aura of Protection). Every saving throw of a fight is made here. Every draw comes from a
- * stream named by its caller, so results do not depend on the order things are rolled in.
+ * modifier, buff dice and Aura of Protection). Every saving throw of a fight is made here, and the one ability check
+ * there is, the escape from a grip. Every draw comes from a stream named by its caller, so results do not depend on
+ * the order things are rolled in.
  */
 final class Rolls {
 
@@ -50,11 +53,30 @@ final class Rolls {
 
     /**
      * What bears on an attack roll by {@code self} against {@code target} whatever the attack is made with, a weapon or
-     * a spell: the conditions of both. What the weapon and the features of the two bring is added by the caller, who
-     * then nets everything once.
+     * a spell: the conditions of both, and what waits for this roll (the Disadvantage on "the next attack roll it
+     * makes", the Advantage on "the next attack roll made against" it), which the roll uses up, hit or miss. So this
+     * is asked once for each attack roll that is made. What the weapon and the features of the two bring is added by
+     * the caller, who then nets everything once.
      */
     Circumstances attackCircumstances(Combatant self, Combatant target) {
-        return Conditions.attackAdvantage(self, target, ctx.distanceFt(self, target) <= MELEE_FT);
+        return Conditions.attackAdvantage(self, target, ctx.distanceFt(self, target) <= MELEE_FT, ctx.roster()::isThere)
+                .and(self.effects().takeForOwnAttack())
+                .and(target.effects().takeForAttackAgainst());
+    }
+
+    /**
+     * {@code creature} tries to break free of a grip: d20 plus the better of its Strength and Dexterity modifiers
+     * against the escape DC. It is an ability check, so a Poisoned creature has Disadvantage on it, and a Frightened
+     * one while what it fears is not dead. No proficiency is added: the simulator does not model skills.
+     *
+     * @param atDisadvantage the grip itself makes escaping harder (the mimic's)
+     */
+    boolean escapes(Combatant creature, int escapeDc, boolean atDisadvantage) {
+        Circumstances check = Circumstances.disadvantageIf(atDisadvantage
+                || creature.hasCondition(Condition.POISONED)
+                || Conditions.fears(creature, ctx.roster()::isThere));
+        int modifier = Math.max(creature.abilityMod(Ability.STR), creature.abilityMod(Ability.DEX));
+        return Dice.rollD20(ctx.rng().stream(creature.id() + ":escape"), check.net()) + modifier >= escapeDc;
     }
 
     /**

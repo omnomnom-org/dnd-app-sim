@@ -1,0 +1,205 @@
+package org.omnomnom.dnd.sim.domain.combat;
+
+import java.util.List;
+import java.util.Set;
+import java.util.function.Predicate;
+import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent.ConditionChange;
+import org.omnomnom.dnd.sim.domain.core.Condition;
+
+/**
+ * The effects of one fight: putting one on a creature, and every way one ends. The effects themselves are on their
+ * bearers ({@link StatusEffects}); during a fight nothing but this class changes them, so every condition a creature
+ * gains or loses is logged here, once, as a {@link ConditionChange}.
+ *
+ * <p><b>When an effect ends.</b>
+ *
+ * <ul>
+ *   <li>A number of rounds is counted at the end of the bearer's own turns, after the save it repeats there
+ *       ({@link #endOfTurnOf}). That count runs on every turn of a creature that is not dead, also of one at 0 Hit Points.
+ *   <li>"Until the start (or the end) of" somebody's "next turn": when that creature's place in the order comes round
+ *       ({@link #turnStarts}, {@link #turnEnds}), whatever has become of it.
+ *   <li>Damage, for an effect that damage ends; the end of the concentration that holds it; standing up, for lying
+ *       Prone; an escape, or a grip that breaks ({@link #breakHolds}), for what holds its bearer.
+ * </ul>
+ */
+final class Effects {
+
+    private final FightContext ctx;
+    private final Rolls rolls;
+
+    Effects(FightContext ctx, Rolls rolls) {
+        this.ctx = ctx;
+        this.rolls = rolls;
+    }
+
+    /** Put an effect on {@code bearer}. The same effect come again has its ending afresh. */
+    void apply(Combatant bearer, EffectSpec effect) {
+        for (Condition gained : bearer.effects().apply(effect, ctx.moment())) {
+            ctx.log(ConditionChange.gained(bearer.id(), gained, effect.source(), effect.name()));
+        }
+        breakHolds(); // the bearer may be holding somebody and be Incapacitated now
+    }
+
+    /** End those of the effects on {@code bearer} that {@code which} names, for this cause. Returns whether there was any. */
+    boolean end(Combatant bearer, Predicate<EffectSpec> which, String cause) {
+        boolean any = false;
+        for (StatusEffects.ActiveEffect effect : bearer.effects().active()) {
+            if (which.test(effect.spec())) {
+                end(bearer, effect, cause);
+                any = true;
+            }
+        }
+        return any;
+    }
+
+    private void end(Combatant bearer, StatusEffects.ActiveEffect effect, String cause) {
+        Set<Condition> lost = bearer.effects().end(effect);
+        lost.forEach(condition -> ctx.log(ConditionChange.lost(bearer.id(), condition, effect.spec().source(), cause)));
+        if (lost.contains(Condition.UNCONSCIOUS) && bearer.isConscious()) {
+            liesProne(bearer);
+        }
+    }
+
+    // ---- lying Prone ---------------------------------------------------------------------------
+
+    /**
+     * Restore Hit Points to {@code target}. A creature that comes back from 0 is up and lies Prone. Returns the Hit
+     * Points restored.
+     */
+    int heal(Combatant target, int amount) {
+        boolean wasDown = target.isDying();
+        int healed = target.heal(amount);
+        if (wasDown && target.isConscious()) {
+            liesProne(target);
+        }
+        return healed;
+    }
+
+    /** {@code c} is no longer Unconscious. The seed: "When this condition ends, you remain Prone." */
+    void liesProne(Combatant c) {
+        apply(c, EffectSpec.of(c.id(), "Unconscious", Ending.OPEN, Condition.PRONE));
+    }
+
+    /** Whether the effect is lying Prone and nothing else, for as long as the creature does not stand up. */
+    private static boolean isLyingProne(EffectSpec effect) {
+        return effect.ending().equals(Ending.OPEN) && effect.conditions().equals(Set.of(Condition.PRONE));
+    }
+
+    /** Whether standing up would end the creature's Prone condition: nothing keeps it down beside its lying there. */
+    boolean canBeStoodUpFrom(Combatant c) {
+        return c.hasCondition(Condition.PRONE)
+                && c.effects().active().stream().map(StatusEffects.ActiveEffect::spec)
+                        .filter(effect -> effect.grants(Condition.PRONE)).allMatch(Effects::isLyingProne);
+    }
+
+    /** The creature stands up. */
+    void standUp(Combatant c) {
+        end(c, Effects::isLyingProne, ConditionChange.STOOD_UP);
+    }
+
+    // ---- holds ---------------------------------------------------------------------------------
+
+    /**
+     * End every hold that cannot go on. Asked whenever that may have changed: a creature has moved, has gained an
+     * effect or has taken damage. A hold breaks when its holder is dead or Incapacitated or is farther away than it
+     * reaches. Not in the seed; the 2024 rules as remembered: "The condition also ends if the grappler has the
+     * Incapacitated condition or if the distance between the Grappled target and the grappler exceeds the grapple's
+     * range." It ends as well when the creature held drops to 0 Hit Points: the monster lets go of what no longer
+     * fights (an assumption of this simulator).
+     */
+    void breakHolds() {
+        ctx.roster().forEach(bearer -> end(bearer, effect -> isBroken(bearer, effect), ConditionChange.LET_GO));
+    }
+
+    /** Whether {@link #breakHolds} would end anything now. */
+    boolean aHoldIsBroken() {
+        boolean[] any = {false};
+        ctx.roster().forEach(bearer -> any[0] |= bearer.effects().holds().stream().anyMatch(effect -> isBroken(bearer, effect)));
+        return any[0];
+    }
+
+    private boolean isBroken(Combatant bearer, EffectSpec effect) {
+        return effect.limits().hold() != null && !stillHolds(bearer, effect);
+    }
+
+    private boolean stillHolds(Combatant bearer, EffectSpec effect) {
+        return bearer.isConscious() && ctx.roster().find(effect.source())
+                .filter(holder -> !holder.dead() && !Conditions.isIncapacitated(holder))
+                .filter(holder -> ctx.distanceFt(holder, bearer) <= effect.limits().hold().reachFt())
+                .isPresent();
+    }
+
+    /**
+     * {@code c} tries to break free of everything that holds it with one check, against the highest of the escape DCs.
+     * Not in the seed; the 2024 rules as remembered: "A Grappled creature can use its action to make a Strength
+     * (Athletics) or Dexterity (Acrobatics) check against the grapple's escape DC, ending the condition on itself on a
+     * success." Returns whether it is free.
+     */
+    boolean escapes(Combatant c) {
+        List<Limits.Hold> holds = c.effects().holds().stream().map(effect -> effect.limits().hold()).toList();
+        int dc = holds.stream().mapToInt(Limits.Hold::escapeDc).max().orElseThrow();
+        boolean free = rolls.escapes(c, dc, holds.stream().anyMatch(Limits.Hold::escapeAtDisadvantage));
+        if (free) {
+            end(c, effect -> effect.limits().hold() != null, ConditionChange.ESCAPED);
+        }
+        return free;
+    }
+
+    // ---- turns ---------------------------------------------------------------------------------
+
+    /** The turn of {@code c} has come round, whatever state it is in. Returns whether an effect on anybody ended. */
+    boolean turnStarts(Combatant c) {
+        ctx.nextMoment();
+        return endEverywhere(effect -> effect.spec().ending().equals(Ending.startOfTurnOf(c.id())));
+    }
+
+    /**
+     * The turn of {@code c} is over, everything of it included. An effect that lasts to the end of the "next turn" of
+     * {@code c} and was applied during this very turn goes on to the end of the one after. Returns whether an effect on
+     * anybody ended.
+     */
+    boolean turnEnds(Combatant c) {
+        int thisTurn = ctx.moment();
+        boolean any = endEverywhere(effect -> effect.spec().ending().equals(Ending.END_OF_THIS_TURN)
+                || effect.spec().ending().equals(Ending.endOfTurnOf(c.id())) && effect.since() != thisTurn);
+        ctx.nextMoment(); // what happens between two turns (a legendary action) is no part of the turn before
+        return any;
+    }
+
+    private boolean endEverywhere(Predicate<StatusEffects.ActiveEffect> which) {
+        boolean[] any = {false};
+        ctx.roster().forEach(bearer -> {
+            for (StatusEffects.ActiveEffect effect : bearer.effects().active()) {
+                if (which.test(effect)) {
+                    end(bearer, effect, ConditionChange.ENDED);
+                    any[0] = true;
+                }
+            }
+        });
+        return any[0];
+    }
+
+    /**
+     * The end of a turn of {@code c}, for the effects on {@code c}, one after the other in the order they were applied:
+     * it repeats the save of an effect that has one, a save like any other ({@link Rolls#save}), and one more of the
+     * rounds an effect lasts is over.
+     *
+     * @param turn names the turn in the random stream the saves are rolled from, which all the saves of the turn share
+     */
+    void endOfTurnOf(Combatant c, String turn) {
+        for (StatusEffects.ActiveEffect effect : c.effects().active()) {
+            boolean saved = effect.spec().repeatSave() != null && repeatsItsSave(c, effect.spec(), turn);
+            boolean ranOut = effect.runsOut();
+            if (saved || ranOut) {
+                end(c, effect, saved ? ConditionChange.SAVED : ConditionChange.ENDED);
+            }
+        }
+    }
+
+    /** Whether the bearer repeats the save and that ends the effect. */
+    private boolean repeatsItsSave(Combatant bearer, EffectSpec effect, String turn) {
+        RepeatSave save = effect.repeatSave();
+        String buffTag = "repeat:" + effect.name() + ":" + effect.source();
+        return rolls.save(turn, bearer, save.ability(), buffTag, save.dc()).success() && save.endsOnSuccess();
+    }
+}

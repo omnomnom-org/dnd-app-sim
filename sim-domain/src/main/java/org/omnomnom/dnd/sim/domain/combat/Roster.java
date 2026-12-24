@@ -1,6 +1,7 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Consumer;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.Side;
@@ -79,6 +80,16 @@ final class Roster {
             }
         }
         return best;
+    }
+
+    /** The creature of that id; empty when it is not in this fight. */
+    Optional<Combatant> find(String id) {
+        return combatants.stream().filter(c -> c.id().equals(id)).findFirst();
+    }
+
+    /** Whether the creature of that id is in the fight and not dead. */
+    boolean isThere(String id) {
+        return find(id).filter(c -> !c.dead()).isPresent();
     }
 
     /** Visit every combatant in list order. */

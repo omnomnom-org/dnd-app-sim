@@ -151,7 +151,10 @@ public final class Encounter {
         return order;
     }
 
-    /** Run one round: every combatant acts in initiative order. */
+    /**
+     * Run one round: every combatant acts in initiative order. The turn of a dead creature comes round as well, for
+     * what lasts until then: the wyvern's poison is over when the wyvern would have acted.
+     */
     public void runRound() {
         if (order.isEmpty()) {
             rollInitiative();
@@ -162,17 +165,21 @@ public final class Encounter {
             if (isOver()) {
                 break;
             }
-            if (!c.dead()) {
-                takeTurn(c);
-            }
+            takeTurn(c);
         }
     }
 
     private void takeTurn(Combatant c) {
+        if (c.dead()) {
+            turnStarts(c);
+            turnEnds(c);
+            return;
+        }
         // A creature has its reaction back at the start of its own turn, whether or not it can act on it.
         ctx.reactions().startTurnOf(c);
         // A boss refreshes its legendary actions at the start of its own turn.
         legendary.startTurnOf(c);
+        turnStarts(c);
         if (c.isDying()) {
             // Start of turn: a dying creature rolls a death save and does nothing else.
             rollDeathSave(c);
@@ -185,9 +192,25 @@ public final class Encounter {
             } else {
                 denyTurn(c);
             }
-            endOfTurn(c);
         }
+        endOfTurn(c);
+        turnEnds(c);
         legendary.takeAfterTurnOf(c, combatants);
+    }
+
+    private void turnStarts(Combatant c) {
+        settleIf(resolvers.effects().turnStarts(c));
+    }
+
+    private void turnEnds(Combatant c) {
+        settleIf(resolvers.effects().turnEnds(c));
+    }
+
+    /** An effect that ended may have been the last thing somebody was concentrating on. */
+    private void settleIf(boolean anEffectEnded) {
+        if (anEffectEnded) {
+            resolvers.concentration().settle();
+        }
     }
 
     /** Start-of-turn healing from the creature's own features (Regeneration); it happens even on a turn it loses. */
@@ -196,7 +219,7 @@ public final class Encounter {
         for (Feature f : c.features()) {
             amount += f.startOfTurnHealing(c);
         }
-        int healed = amount > 0 ? c.heal(amount) : 0;
+        int healed = amount > 0 ? resolvers.effects().heal(c, amount) : 0;
         if (healed > 0) {
             ctx.log(new CombatEvent.Heal(c.id(), c.id(), healed));
         }
@@ -208,6 +231,9 @@ public final class Encounter {
         }
         DeathSaveOutcome out = c.rollDeathSave(ctx.rng().stream("death:" + c.id()));
         ctx.log(CombatEvent.DeathSave.rolled(c.id(), out.d20(), out.success()));
+        if (out.revived()) {
+            resolvers.effects().liesProne(c);
+        }
         if (out.died()) {
             ctx.log(new CombatEvent.Death(c.id()));
             resolvers.concentration().settle();
@@ -231,14 +257,20 @@ public final class Encounter {
         for (Feature f : c.features()) {
             extraAttackActions += f.bonusAttackActions(c);
         }
-        TurnResources resources = new TurnResources(Conditions.effectiveSpeedFt(c), extraAttackActions);
+        TurnResources resources = new TurnResources(
+                Conditions.effectiveSpeedFt(c), extraAttackActions, c.effects().leavesActionOrBonus());
         policyFor.apply(c).act(new TurnActions(c, resources, resolvers));
     }
 
-    /** End-of-turn upkeep: tick timed conditions (repeat saves, durations) and buffs. */
+    /**
+     * End-of-turn upkeep, on every turn of a creature that is not dead, also of one that lost the turn or spent it at
+     * 0 Hit Points: the saves it repeats, the rounds its effects have left, and its buffs.
+     */
     private void endOfTurn(Combatant c) {
-        c.tickTimedConditions(ctx.rng().stream("tick:" + c.id() + ":" + round));
-        c.tickBuffs();
+        if (!c.dead()) {
+            resolvers.effects().endOfTurnOf(c, "tick:" + c.id() + ":" + round);
+            c.tickBuffs();
+        }
         // What ended on this creature may have been the last thing somebody was concentrating on.
         resolvers.concentration().settle();
     }

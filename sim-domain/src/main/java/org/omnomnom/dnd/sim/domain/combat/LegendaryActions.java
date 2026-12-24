@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
+import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.Picks;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Route;
@@ -114,8 +115,8 @@ final class LegendaryActions {
 
     /**
      * Spend a legendary action on the plan; false when it came to nothing, and the legendary action is kept. A move
-     * that is refused spends nothing. A boss struck down or held on its walk has spent the legendary action and makes
-     * no attack: the move and opportunity events tell what happened, and no Legendary event is logged.
+     * that is refused spends nothing. A boss struck down, held or left unable to act on its walk has spent the legendary
+     * action and makes no attack: the move and opportunity events tell what happened, and no Legendary event is logged.
      */
     private boolean carriedOut(Combatant boss, Combatant target, Plan plan) {
         if (plan.weapon() == null) {
@@ -126,7 +127,7 @@ final class LegendaryActions {
         if (moved == MoveOutcome.REFUSED || !boss.spendLegendary()) {
             return false;
         }
-        if (moved == MoveOutcome.ARRIVED) {
+        if (moved == MoveOutcome.ARRIVED && Conditions.canAct(boss)) {
             int dealt = resolvers.weapons()
                     .resolve(boss, target, plan.weapon(), WeaponAttackResolver.Source.LEGENDARY)
                     .orElse(0);
@@ -178,9 +179,12 @@ final class LegendaryActions {
                 .map(cell -> Plan.attackAfterTeleport(option, weapon, cell));
     }
 
-    /** How far an option that walks lets the boss go: anything that holds the boss in place holds this back too. */
+    /**
+     * How far an option that walks lets the boss go: anything that holds the boss in place holds this back too, and a
+     * Prone boss walks nowhere (it stands up on its own turn).
+     */
     private static int walkBudgetFt(Combatant boss, LegendaryOption option) {
-        return Math.min(option.moveFt(), Conditions.effectiveSpeedFt(boss));
+        return boss.hasCondition(Condition.PRONE) ? 0 : Math.min(option.moveFt(), Conditions.effectiveSpeedFt(boss));
     }
 
     /** Make the plan's move, if it has one; a plan without one has arrived where it is. */

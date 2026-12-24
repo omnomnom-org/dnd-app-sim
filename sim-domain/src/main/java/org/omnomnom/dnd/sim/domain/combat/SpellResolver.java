@@ -42,11 +42,15 @@ final class SpellResolver {
     private final FightContext ctx;
     private final Rolls rolls;
     private final DamageApplier applier;
+    private final Riders riders;
+    private final Effects effects;
 
-    SpellResolver(FightContext ctx, Rolls rolls, DamageApplier applier) {
+    SpellResolver(FightContext ctx, Rolls rolls, DamageApplier applier, Riders riders, Effects effects) {
         this.ctx = ctx;
         this.rolls = rolls;
         this.applier = applier;
+        this.riders = riders;
+        this.effects = effects;
     }
 
     /** Total damage dealt, or empty if the cast is illegal (nothing is spent in that case). */
@@ -141,13 +145,13 @@ final class SpellResolver {
     /** Pay for the cast: the action, bonus action or Sorcery Points, the slot, and concentration; and note it on the turn. */
     private static void spend(Combatant self, Spell spell, int slotLevel, TurnResources resources, boolean quickened) {
         if (quickened) {
-            resources.bonus = false;
+            resources.spendBonus();
             resources.quickened = true;
             self.spendResource(ResourceIds.SORCERY, ResourceIds.QUICKENED_SPELL_COST);
         } else if (spell.action() == Spell.CastingTime.BONUS) {
-            resources.bonus = false;
+            resources.spendBonus();
         } else {
-            resources.action = false;
+            resources.spendAction();
         }
         if (spell.level() > 0) {
             self.spendSlot(slotLevel);
@@ -164,7 +168,7 @@ final class SpellResolver {
     /** Target is an ally; restore HP (reviving if at 0). */
     private Outcome heal(Cast c, SpellKind.Heal heal) {
         int amount = heal.dice().at(c.slotLevel(), c.self().level()).roll(c.damageStream()) + (heal.addSpellMod() ? c.spellMod() : 0);
-        return new Outcome(0, c.target().heal(amount), 1);
+        return new Outcome(0, effects.heal(c.target(), amount), 1);
     }
 
     private Outcome attackDamage(Cast c, SpellKind.AttackDamage ad) {
@@ -218,15 +222,7 @@ final class SpellResolver {
         int affected = 0;
         for (Combatant v : victims) {
             if (!savesAgainst(c, v, ctl.save(), dc).success()) {
-                v.applyTimedCondition(new TimedConditionSpec(
-                        ctl.condition(),
-                        c.self().id(),
-                        ctl.rounds(),
-                        ctl.repeatSaveEndsEffect() ? new RepeatSave(ctl.save(), dc, true) : null,
-                        c.concentrationOwner(),
-                        ctl.endsOnDamage(),
-                        ctl.speedZero()));
-                applier.concentration().afterItCannotAct(v);
+                riders.onFailedSave(v, c.self(), c.spell(), ctl);
                 affected++;
             }
         }

@@ -11,6 +11,7 @@ import java.util.Set;
 import java.util.TreeSet;
 import org.junit.jupiter.api.Test;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
+import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.testsupport.OpenApiSchema;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -98,7 +99,7 @@ class OpenApiConformanceTest {
 
     @Test
     void everyEventKindIsExercisedAndConforms() throws Exception {
-        // Casters, a healer, a ranger and bosses between them produce all 21 kinds in fights through the service;
+        // Casters, a healer, a ranger and bosses between them produce all 22 kinds in fights through the service;
         // collect across a few fights. The two kinds that come from a save action take a monster that has one: the
         // young red dragon with its two winter wolves breathes fire on its own turn (ability, paid with its action) and
         // then rolls to get the breath back (recharge); the nalfeshnee uses its Horror Nimbus as a bonus action; the
@@ -172,8 +173,8 @@ class OpenApiConformanceTest {
             }
         }
         assertThat(seen).containsExactly(
-                "ability", "attack", "buffApplied", "buffBoost", "concentrationBroken", "controlDenied", "dash", "death", "deathSave", "down",
-                "end", "heal", "initiative", "legendary", "marked", "move", "opportunity", "recharge", "round", "spell", "turn");
+                "ability", "attack", "buffApplied", "buffBoost", "concentrationBroken", "condition", "controlDenied", "dash", "death", "deathSave",
+                "down", "end", "heal", "initiative", "legendary", "marked", "move", "opportunity", "recharge", "round", "spell", "turn");
         // A save action paid for in each of the three ways, and a Recharge roll that came up short and one that did not.
         assertThat(costs).containsExactly("action", "bonus-action", "legendary");
         assertThat(recharged).containsExactly(false, true);
@@ -214,6 +215,29 @@ class OpenApiConformanceTest {
                 .anyMatch(e -> e.contains("missing required property id"));
         assertThat(OpenApiSchema.violations(mapper.readTree("{\"kind\":\"dash\",\"id\":\"goblin\",\"feet\":30}"), "CombatEvent"))
                 .anyMatch(e -> e.contains("feet"));
+    }
+
+    /**
+     * A condition gained and one lost as the service's own mapper writes them are what the contract says, and the
+     * contract's schema rejects one without a cause and a condition the game does not have.
+     */
+    @Test
+    void aConditionIsWrittenAsTheContractSaysAndItsSchemaRejectsAnythingElse() throws Exception {
+        var writer = mapper.writerFor(CombatEvent.class);
+        JsonNode gained = mapper.readTree(writer.writeValueAsString(CombatEvent.ConditionChange.gained("hero", Condition.PRONE, "wolf", "Bite")));
+        JsonNode lost = mapper.readTree(writer.writeValueAsString(
+                CombatEvent.ConditionChange.lost("hero", Condition.PRONE, "wolf", CombatEvent.ConditionChange.STOOD_UP)));
+
+        String prone = "{\"kind\":\"condition\",\"target\":\"hero\",\"condition\":\"prone\",\"source\":\"wolf\",";
+        assertThat(gained).isEqualTo(mapper.readTree(prone + "\"cause\":\"Bite\",\"applied\":true}"));
+        assertThat(lost).isEqualTo(mapper.readTree(prone + "\"cause\":\"stood-up\",\"applied\":false}"));
+        assertThat(OpenApiSchema.violations(gained, "CombatEvent")).isEmpty();
+        assertThat(OpenApiSchema.violations(lost, "CombatEvent")).isEmpty();
+        assertThat(OpenApiSchema.violations(mapper.readTree(prone + "\"applied\":false}"), "CombatEvent"))
+                .anyMatch(e -> e.contains("missing required property cause"));
+        assertThat(OpenApiSchema.violations(
+                mapper.readTree((prone + "\"cause\":\"Bite\",\"applied\":true}").replace("prone", "sleepy")), "CombatEvent"))
+                .isNotEmpty();
     }
 
     /**

@@ -1,10 +1,12 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
+import java.util.Collections;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.Condition;
@@ -25,6 +27,10 @@ public final class Conditions {
             Condition.PETRIFIED, List.of(Condition.INCAPACITATED),
             Condition.STUNNED, List.of(Condition.INCAPACITATED),
             Condition.UNCONSCIOUS, List.of(Condition.INCAPACITATED, Condition.PRONE)));
+
+    /** The conditions that make a creature Incapacitated, that one among them. */
+    static final Set<Condition> INCAPACITATING = Collections.unmodifiableSet(EnumSet.of(
+            Condition.INCAPACITATED, Condition.PARALYZED, Condition.PETRIFIED, Condition.STUNNED, Condition.UNCONSCIOUS));
 
     private Conditions() {}
 
@@ -74,24 +80,28 @@ public final class Conditions {
         return c.isConscious() && !isIncapacitated(c);
     }
 
-    /** Can the creature take a Reaction? (Not while Incapacitated.) */
+    /** Can the creature take a Reaction? (Not while Incapacitated, nor under an effect that takes its Reactions.) */
     public static boolean canReact(Combatant c) {
-        return c.isConscious() && !isIncapacitated(c);
+        return c.isConscious() && !isIncapacitated(c) && !c.effects().takesReactions();
     }
 
     /**
      * What the conditions of both creatures bring to an attack roll from {@code attacker} against {@code defender}.
      * {@code attackerWithin5} affects Prone (melee versus ranged). Other sources are added by the caller.
+     *
+     * @param stillThere whether the creature of an id is in the fight and not dead: fear of a dead creature is no fear.
+     *     (The seed, Frightened: "You have Disadvantage on ability checks and attack rolls while the source of fear is
+     *     within line of sight". In this arena everybody is in sight.)
      */
-    public static Circumstances attackAdvantage(Combatant attacker, Combatant defender, boolean attackerWithin5) {
+    static Circumstances attackAdvantage(Combatant attacker, Combatant defender, boolean attackerWithin5, Predicate<String> stillThere) {
         Set<Condition> atk = effectiveConditions(attacker);
         Set<Condition> def = effectiveConditions(defender);
         boolean adv = false;
         boolean dis = false;
 
         // The attacker's own condition penalizes its attacks.
-        if (atk.contains(Condition.BLINDED) || atk.contains(Condition.FRIGHTENED) || atk.contains(Condition.POISONED)
-                || atk.contains(Condition.RESTRAINED)) {
+        if (atk.contains(Condition.BLINDED) || atk.contains(Condition.POISONED) || atk.contains(Condition.RESTRAINED)
+                || fears(attacker, stillThere) || isGrappledByAnother(attacker, defender)) {
             dis = true;
         }
         if (atk.contains(Condition.PRONE)) {
@@ -118,6 +128,17 @@ public final class Conditions {
             }
         }
         return new Circumstances(adv, dis);
+    }
+
+    /** Whether the creature is Frightened of a creature that is not dead. */
+    static boolean fears(Combatant c, Predicate<String> stillThere) {
+        return c.hasCondition(Condition.FRIGHTENED) && c.effects().sourcesOf(Condition.FRIGHTENED).stream().anyMatch(stillThere);
+    }
+
+    /** The seed, Grappled: "You have Disadvantage on attack rolls against any target other than the grappler." */
+    private static boolean isGrappledByAnother(Combatant attacker, Combatant defender) {
+        return attacker.hasCondition(Condition.GRAPPLED)
+                && !attacker.effects().sourcesOf(Condition.GRAPPLED).contains(defender.id());
     }
 
     /**
@@ -159,17 +180,18 @@ public final class Conditions {
     }
 
     /**
-     * The creature's effective Speed in feet after conditions: 0 while movement is locked (Grappled, Restrained, the
-     * inert conditions, and an effect that says so of itself, as Hypnotic Pattern does), reduced by 5 per Exhaustion
-     * level otherwise. Prone does not zero Speed.
+     * The creature's effective Speed in feet after its conditions and what else its effects do to it: 0 while movement
+     * is locked (Grappled, Restrained, Paralyzed, Petrified, Unconscious, and an effect that says so of itself, as
+     * Hypnotic Pattern does), else reduced by 5 per Exhaustion level, then halved or lowered by the effects that slow
+     * it. Neither Prone nor Stunned makes the Speed 0: the seed's Stunned has no such sentence.
      */
     public static int effectiveSpeedFt(Combatant c) {
         Set<Condition> cond = effectiveConditions(c);
-        if (c.speedHeldAtZero() || cond.contains(Condition.GRAPPLED) || cond.contains(Condition.RESTRAINED)
+        if (cond.contains(Condition.GRAPPLED) || cond.contains(Condition.RESTRAINED)
                 || cond.contains(Condition.PARALYZED) || cond.contains(Condition.PETRIFIED)
-                || cond.contains(Condition.STUNNED) || cond.contains(Condition.UNCONSCIOUS)) {
+                || cond.contains(Condition.UNCONSCIOUS)) {
             return 0;
         }
-        return Math.max(0, c.speedFt() - 5 * c.exhaustionLevel());
+        return c.effects().slowed(Math.max(0, c.speedFt() - 5 * c.exhaustionLevel()));
     }
 }

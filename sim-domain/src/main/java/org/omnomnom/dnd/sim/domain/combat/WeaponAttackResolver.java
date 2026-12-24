@@ -6,7 +6,6 @@ import java.util.Optional;
 import java.util.OptionalInt;
 import org.omnomnom.dnd.sim.domain.combat.AttackResolver.AttackParams;
 import org.omnomnom.dnd.sim.domain.combat.AttackResolver.AttackResult;
-import org.omnomnom.dnd.sim.domain.combat.AttackResolver.SaveResult;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.dice.Advantage;
@@ -46,11 +45,13 @@ final class WeaponAttackResolver {
     private final FightContext ctx;
     private final Rolls rolls;
     private final DamageApplier damage;
+    private final Riders riders;
 
-    WeaponAttackResolver(FightContext ctx, Rolls rolls, DamageApplier damage) {
+    WeaponAttackResolver(FightContext ctx, Rolls rolls, DamageApplier damage, Riders riders) {
         this.ctx = ctx;
         this.rolls = rolls;
         this.damage = damage;
+        this.riders = riders;
     }
 
     /** An attack made outside the attacker's own turn: a reaction, a legendary action. */
@@ -172,11 +173,7 @@ final class WeaponAttackResolver {
         return dealt;
     }
 
-    /**
-     * Save-or-condition riders on a hit (Monk Stunning Strike): each feature that triggers makes the target save; on a
-     * failure the condition is applied and attributed to the attacker (feeding the control metric). A target immune
-     * to the condition makes no save.
-     */
+    /** What a hit does beyond damage, to a target that is still up: the attacker's features that trigger (Stunning Strike). */
     private void applyOnHitEffects(Hit hit) {
         Combatant self = hit.self();
         Combatant target = hit.target();
@@ -184,17 +181,7 @@ final class WeaponAttackResolver {
             return;
         }
         for (Feature f : self.features()) {
-            f.onHitEffect(onHitContext(hit)).ifPresent(effect -> {
-                if (target.isImmuneTo(effect.condition())) {
-                    return;
-                }
-                SaveResult save = rolls.save(
-                        self.id() + ":" + f.id() + ":" + target.id() + Rolls.SAVE_SUFFIX, target, effect.save(), f.id(), effect.dc());
-                if (!save.success()) {
-                    target.applyTimedCondition(new TimedConditionSpec(effect.condition(), self.id(), effect.rounds(), null, null));
-                    damage.concentration().afterItCannotAct(target);
-                }
-            });
+            f.onHitEffect(onHitContext(hit)).ifPresent(effect -> riders.onHit(self, target, f, effect));
         }
     }
 

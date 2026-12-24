@@ -183,7 +183,7 @@ final class ScenarioRunner {
                 return java.util.Optional.empty();
             }
             effectUsed = true;
-            return java.util.Optional.of(new HitEffect(Ability.CON, 11, Condition.STUNNED, 1));
+            return java.util.Optional.of(new HitEffect(Ability.CON, 11, Condition.STUNNED));
         }
 
         @Override

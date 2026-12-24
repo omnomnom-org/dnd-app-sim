@@ -113,7 +113,7 @@ class ConcentrationTest {
         Skirmish skirmish = Skirmish.on(OPEN, wizard, held, striker);
         skirmish.turnOf(wizard, SPEED).castSpell(SpellCatalog.HOLD_PERSON, held);
 
-        new DamageApplier(skirmish.ctx(), skirmish.resolvers().concentration()).applySpellDamage(striker, wizard, 60);
+        skirmish.applier().applySpellDamage(striker, wizard, 60);
 
         assertThat(wizard.isDying()).isTrue();
         assertThat(wizard.concentratingOn()).isNull();
@@ -133,7 +133,7 @@ class ConcentrationTest {
         Skirmish skirmish = Skirmish.on(OPEN, sturdy, held);
         skirmish.turnOf(sturdy, SPEED).castSpell(SpellCatalog.HOLD_PERSON, held);
 
-        new DamageApplier(skirmish.ctx(), skirmish.resolvers().concentration()).applySpellDamage(held, sturdy, 10);
+        skirmish.applier().applySpellDamage(held, sturdy, 10);
 
         assertThat(sturdy.concentratingOn()).isEqualTo(HOLD);
         assertThat(Conditions.canAct(held)).isFalse();
@@ -142,14 +142,14 @@ class ConcentrationTest {
     }
 
     @Test
-    void aCasterThatIsStunnedLosesItsConcentration() {
+    void aCasterThatIsStunnedByHandLosesItsConcentration() {
         Combatant wizard = casterOf(WIZARD, Side.PARTY, at(2, 5), SpellCatalog.HOLD_PERSON);
         Combatant held = creature("held", Side.ENEMY, at(8, 5), NEVER);
         Skirmish skirmish = Skirmish.on(OPEN, wizard, held);
         skirmish.turnOf(wizard, SPEED).castSpell(SpellCatalog.HOLD_PERSON, held);
         // Nothing in the libraries stuns a concentrating creature yet; the condition is put on it by hand, and the
         // engine is told as it tells itself wherever it applies a condition.
-        wizard.applyTimedCondition(new TimedConditionSpec(Condition.STUNNED, "held", 2, null, null));
+        wizard.applyEffect(EffectSpec.of("held", "Stunning Strike", new Ending.Rounds(2), Condition.STUNNED));
 
         skirmish.resolvers().concentration().afterItCannotAct(wizard);
 
@@ -269,14 +269,18 @@ class ConcentrationTest {
         skirmish.turnOf(wizard, SPEED).castSpell(SpellCatalog.HYPNOTIC_PATTERN, first);
         Concentration concentration = skirmish.resolvers().concentration();
 
-        first.endConcentrationConditions(WIZARD);
+        free(skirmish, first);
         concentration.settle();
         assertThat(wizard.concentratingOn()).isEqualTo(PATTERN);
 
-        second.endConcentrationConditions(WIZARD);
+        free(skirmish, second);
         concentration.settle();
         assertThat(wizard.concentratingOn()).isNull();
         assertThat(broken(skirmish)).isEmpty();
+    }
+
+    private static void free(Skirmish skirmish, Combatant held) {
+        assertThat(skirmish.effects().end(held, effect -> true, CombatEvent.ConditionChange.SAVED)).isTrue();
     }
 
     /** A round of a fight in which nobody does anything; {@code wizard} is concentrating on {@code spell}. */
@@ -300,7 +304,8 @@ class ConcentrationTest {
     void theCasterStopsConcentratingWhenTheRoundsOfWhatItHoldsRunOut(int rounds) {
         Combatant wizard = casterOf(WIZARD, Side.PARTY, at(2, 5), SpellCatalog.HYPNOTIC_PATTERN);
         Combatant held = creature("held", Side.ENEMY, at(8, 5), NEVER);
-        held.applyTimedCondition(new TimedConditionSpec(Condition.INCAPACITATED, WIZARD, rounds, null, WIZARD, true, true));
+        held.applyEffect(EffectSpec.of(WIZARD, "Hypnotic Pattern", new Ending.Rounds(rounds), Condition.INCAPACITATED)
+                .limiting(Limits.NONE.withSpeed(Limits.Speed.ZERO).endingOnDamage()).heldBy(WIZARD));
 
         EventLog log = idleRound(Skirmish.SEED, wizard, PATTERN, held);
 
@@ -325,7 +330,7 @@ class ConcentrationTest {
     void theCasterStopsConcentratingWhenTheCreatureItHoldsDiesOfADeathSave() {
         Combatant wizard = casterOf(WIZARD, Side.PARTY, at(2, 5), SpellCatalog.HOLD_PERSON);
         Combatant held = creature("held", Side.ENEMY, at(8, 5), NEVER);
-        held.applyTimedCondition(new TimedConditionSpec(Condition.PARALYZED, WIZARD, 10, null, WIZARD));
+        held.applyEffect(EffectSpec.of(WIZARD, "Hold Person", new Ending.Rounds(10), Condition.PARALYZED).heldBy(WIZARD));
         // At 0 Hit Points with two death saves failed; with this seed it rolls its third failure, and acts last, so
         // that no other creature's turn ends between its death and the end of the round.
         held.takeDamage(200);
@@ -347,7 +352,7 @@ class ConcentrationTest {
         Skirmish skirmish = Skirmish.on(OPEN, wizard, held);
         skirmish.turnOf(wizard, SPEED).castSpell(SpellCatalog.HOLD_PERSON, held);
 
-        new DamageApplier(skirmish.ctx(), skirmish.resolvers().concentration()).applySpellDamage(wizard, held, 1000);
+        skirmish.applier().applySpellDamage(wizard, held, 1000);
 
         assertThat(held.dead()).isTrue();
         assertThat(wizard.concentratingOn()).isNull();

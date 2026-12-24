@@ -95,7 +95,7 @@ class DeathSaveEventsTest {
         Combatant dragon = dragonAt(at(5, 5));
         Combatant down = dying(at(8, 5), 100);
         Skirmish skirmish = Skirmish.on(OPEN, dragon, down);
-        DamageApplier applier = new DamageApplier(skirmish.ctx(), new Concentration(skirmish.ctx(), new Rolls(skirmish.ctx())));
+        DamageApplier applier = skirmish.applier();
 
         applier.settle(dragon, down, false, new DamageOutcome(0, 0, false, false, failures), 7);
 

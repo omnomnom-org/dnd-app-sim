@@ -83,39 +83,39 @@ class ConditionsTest {
 
     @Test
     void attackAdvantageIsNormalBetweenTwoHealthyCreatures() {
-        assertThat(Conditions.attackAdvantage(plain(), plain(), true).net()).isEqualTo(Advantage.NORMAL);
+        assertThat(Conditions.attackAdvantage(plain(), plain(), true, id -> true).net()).isEqualTo(Advantage.NORMAL);
     }
 
     @Test
     void proneDefenderAdvantageInMeleeDisadvantageAtRange() {
         Combatant def = with(Condition.PRONE);
-        assertThat(Conditions.attackAdvantage(plain(), def, true).net()).isEqualTo(Advantage.ADVANTAGE);
-        assertThat(Conditions.attackAdvantage(plain(), def, false).net()).isEqualTo(Advantage.DISADVANTAGE);
+        assertThat(Conditions.attackAdvantage(plain(), def, true, id -> true).net()).isEqualTo(Advantage.ADVANTAGE);
+        assertThat(Conditions.attackAdvantage(plain(), def, false, id -> true).net()).isEqualTo(Advantage.DISADVANTAGE);
     }
 
     @Test
     void restrainedDefenderGrantsAdvantage() {
-        assertThat(Conditions.attackAdvantage(plain(), with(Condition.RESTRAINED), true).net()).isEqualTo(Advantage.ADVANTAGE);
+        assertThat(Conditions.attackAdvantage(plain(), with(Condition.RESTRAINED), true, id -> true).net()).isEqualTo(Advantage.ADVANTAGE);
     }
 
     @Test
     void blindedAttackerHasDisadvantage() {
-        assertThat(Conditions.attackAdvantage(with(Condition.BLINDED), plain(), true).net()).isEqualTo(Advantage.DISADVANTAGE);
+        assertThat(Conditions.attackAdvantage(with(Condition.BLINDED), plain(), true, id -> true).net()).isEqualTo(Advantage.DISADVANTAGE);
     }
 
     @Test
     void bothSidesAreHandedBackAndOnlyTheCallerNetsThem() {
         // Prone defender in melee (advantage) + poisoned attacker (disadvantage): both are there, and a plain roll.
-        assertThat(Conditions.attackAdvantage(with(Condition.POISONED), with(Condition.PRONE), true))
+        assertThat(Conditions.attackAdvantage(with(Condition.POISONED), with(Condition.PRONE), true, id -> true))
                 .isEqualTo(new Circumstances(true, true));
-        assertThat(Conditions.attackAdvantage(with(Condition.POISONED), with(Condition.PRONE), true).net())
+        assertThat(Conditions.attackAdvantage(with(Condition.POISONED), with(Condition.PRONE), true, id -> true).net())
                 .isEqualTo(Advantage.NORMAL);
     }
 
     @Test
     void invisibleAttackerHasAdvantageAndInvisibleDefenderImposesDisadvantage() {
-        assertThat(Conditions.attackAdvantage(with(Condition.INVISIBLE), plain(), true).net()).isEqualTo(Advantage.ADVANTAGE);
-        assertThat(Conditions.attackAdvantage(plain(), with(Condition.INVISIBLE), true).net()).isEqualTo(Advantage.DISADVANTAGE);
+        assertThat(Conditions.attackAdvantage(with(Condition.INVISIBLE), plain(), true, id -> true).net()).isEqualTo(Advantage.ADVANTAGE);
+        assertThat(Conditions.attackAdvantage(plain(), with(Condition.INVISIBLE), true, id -> true).net()).isEqualTo(Advantage.DISADVANTAGE);
     }
 
     @Test
@@ -173,9 +173,17 @@ class ConditionsTest {
 
     @Test
     void speedIsZeroWhileMovementIsLocked() {
-        for (Condition cond : List.of(Condition.GRAPPLED, Condition.RESTRAINED, Condition.PARALYZED, Condition.STUNNED)) {
-            assertThat(Conditions.effectiveSpeedFt(with(cond))).as(cond.name()).isZero();
+        List<Condition> locking = List.of(
+                Condition.GRAPPLED, Condition.RESTRAINED, Condition.PARALYZED, Condition.PETRIFIED, Condition.UNCONSCIOUS);
+        for (Condition cond : Condition.values()) {
+            assertThat(Conditions.effectiveSpeedFt(with(cond))).as(cond.name()).isEqualTo(locking.contains(cond) ? 0 : 30);
         }
+    }
+
+    /** Unlike the others that make a creature Incapacitated: the seed's Stunned says nothing of the Speed. */
+    @Test
+    void stunnedDoesNotZeroSpeed() {
+        assertThat(Conditions.effectiveSpeedFt(with(Condition.STUNNED))).isEqualTo(30);
     }
 
     @Test

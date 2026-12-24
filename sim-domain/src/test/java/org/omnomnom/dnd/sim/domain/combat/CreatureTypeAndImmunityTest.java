@@ -101,7 +101,7 @@ class CreatureTypeAndImmunityTest {
         assertThat(c.isImmuneTo(Condition.STUNNED)).isTrue();
         assertThat(c.isImmuneTo(Condition.PRONE)).isFalse();
         c.addCondition(Condition.STUNNED);
-        c.applyTimedCondition(new TimedConditionSpec(Condition.POISONED, "caster", 3, null, null));
+        c.applyEffect(EffectSpec.of("caster", "Effect", new Ending.Rounds(3), Condition.POISONED));
         c.addCondition(Condition.PRONE);
         assertThat(c.conditionList()).containsExactly(Condition.PRONE);
         assertThat(Conditions.canAct(c)).isTrue();

@@ -9,7 +9,7 @@ import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
 
 /**
  * What every part of one fight shares: the grid, the combatants, the seeded random source, the event sink and the
- * reactions, plus the one counter that spans the whole fight. Like {@link Encounter}, it is single-use and not thread-safe.
+ * reactions, plus the counters that span the whole fight. Like {@link Encounter}, it is single-use and not thread-safe.
  */
 final class FightContext {
 
@@ -20,6 +20,8 @@ final class FightContext {
     private final Reactions reactions = new Reactions();
     /** Monotonic counter so each concentration save draws a distinct stream value. */
     private int concentrationSeq;
+    /** See {@link #moment}. */
+    private int moment;
 
     FightContext(Grid grid, List<Combatant> combatants, LabeledRandom rng, EventSink sink) {
         this.grid = grid;
@@ -56,5 +58,18 @@ final class FightContext {
     /** The next concentration-save sequence number; the first call returns 0. */
     int nextConcentrationSeq() {
         return concentrationSeq++;
+    }
+
+    /**
+     * Which stretch of the fight this is: every turn is one, and so is what lies between two turns. It tells an effect
+     * applied during the turn in progress from one that was there before.
+     */
+    int moment() {
+        return moment;
+    }
+
+    /** A turn starts, or one is over. */
+    void nextMoment() {
+        moment++;
     }
 }

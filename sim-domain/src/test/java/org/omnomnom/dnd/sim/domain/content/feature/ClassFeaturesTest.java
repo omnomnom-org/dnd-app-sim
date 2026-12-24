@@ -377,7 +377,6 @@ class ClassFeaturesTest {
         assertThat(effect.get().save()).isEqualTo(Ability.CON);
         assertThat(effect.get().condition()).isEqualTo(Condition.STUNNED);
         assertThat(effect.get().dc()).isEqualTo(8 + 2 + 0);
-        assertThat(effect.get().rounds()).isEqualTo(1);
         assertThat(self.resourceCount("focus")).isEqualTo(4);
         assertThat(s.onHitEffect(ctx(self, combatant("t"), FIST))).isEmpty();
         s.onTurnStart(null);
