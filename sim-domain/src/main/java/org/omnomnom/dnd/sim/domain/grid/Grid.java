@@ -14,11 +14,18 @@ public final class Grid {
     private final int cellFt;
     private final TerrainCell[] terrain;
 
+    /** For each cell, row by row: its terrain as a search sees it ({@link Patch#ground}), worked out once. */
+    private final byte[] ground;
+
     private Grid(Builder b) {
         this.width = b.width;
         this.height = b.height;
         this.cellFt = b.cellFt;
         this.terrain = b.terrain.clone();
+        this.ground = new byte[terrain.length];
+        for (int i = 0; i < terrain.length; i++) {
+            ground[i] = Patch.ground(terrain[i]);
+        }
     }
 
     /** A grid with no terrain. */
@@ -57,6 +64,14 @@ public final class Grid {
     /** As {@link #at(Cell)}, for a search that works on coordinates. */
     TerrainCell at(int x, int y) {
         return x >= 0 && y >= 0 && x < width && y < height ? terrain[y * width + x] : OUT_OF_BOUNDS;
+    }
+
+    /**
+     * Copies the terrain of {@code count} cells of row {@code y}, from column {@code x} on, as a search sees it
+     * ({@link Patch#ground}), into {@code into} from {@code at} on. The cells must be cells of the grid.
+     */
+    void groundOfRow(int x, int y, int count, byte[] into, int at) {
+        System.arraycopy(ground, y * width + x, into, at, count);
     }
 
     public boolean isWall(Cell c) {
