@@ -56,7 +56,7 @@ class MonsterRosterTest {
             assertThat(e.xp()).isEqualTo(xpByCr.get(e.monster().cr())).isPositive();
         });
         assertThat(roster.entries()).extracting(e -> e.monster().cr()).isSorted();
-        assertThat(roster.entries()).filteredOn(e -> e.monster().fidelity().tier() == MonsterFidelity.Tier.FULL).hasSize(21);
+        assertThat(roster.entries()).filteredOn(e -> e.monster().fidelity().tier() == MonsterFidelity.Tier.FULL).hasSize(29);
     }
 
     @Test

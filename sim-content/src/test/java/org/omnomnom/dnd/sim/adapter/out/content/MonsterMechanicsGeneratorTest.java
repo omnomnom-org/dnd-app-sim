@@ -46,52 +46,58 @@ class MonsterMechanicsGeneratorTest {
         return List.of(saveRow("action", FIRE_BREATH, DEX_17, BREATH_TEXT, FIRE_56));
     }
 
-    @Test
-    void anAttackThatOnlyDealsDamageHasNoLabels() {
-        assertThat(MonsterMechanicsGenerator.riderLabels("Melee Attack Roll: +7, reach 5 ft. Hit: 13 (2d8 + 4) Slashing damage."))
-                .hasValueSatisfying(labels -> assertThat(labels).isEmpty());
-        assertThat(MonsterMechanicsGenerator.riderLabels(
-                        "Ranged Attack Roll: +9, range 150/600 ft. Hit: 17 (2d10 + 6) Piercing damage plus 7 (2d6) Cold damage."))
-                .hasValueSatisfying(labels -> assertThat(labels).isEmpty());
-        assertThat(MonsterMechanicsGenerator.riderLabels("Melee Attack Roll: +1, reach 5 ft. Hit: 1 (1d4 \u2212 1) Piercing damage."))
-                .hasValueSatisfying(labels -> assertThat(labels).isEmpty());
+    /** What the generator writes for an attack of a tyrannosaurus with this text, with single quotes; null for no attack. */
+    private static String beyondDamage(String attackText) {
+        return MonsterMechanicsGenerator.beyondDamage("tyrannosaurus-rex", attackText).map(o -> o.toString().replace('"', '\'')).orElse(null);
     }
 
     @Test
-    void conditionsAHitImposesAreLabelled() {
-        assertThat(MonsterMechanicsGenerator.riderLabels("Melee Attack Roll: +10, reach 15 ft. Hit: 25 (4d8 + 7) Bludgeoning damage. "
+    void anAttackThatOnlyDealsDamageDoesNothingElse() {
+        assertThat(beyondDamage("Melee Attack Roll: +7, reach 5 ft. Hit: 13 (2d8 + 4) Slashing damage.")).isEqualTo("{}");
+        assertThat(beyondDamage("Ranged Attack Roll: +9, range 150/600 ft. Hit: 17 (2d10 + 6) Piercing damage plus 7 (2d6) Cold damage."))
+                .isEqualTo("{}");
+        assertThat(beyondDamage("Melee Attack Roll: +1, reach 5 ft. Hit: 1 (1d4 \u2212 1) Piercing damage.")).isEqualTo("{}");
+    }
+
+    @Test
+    void conditionsAHitImposesAreReadIntoEffects() {
+        assertThat(beyondDamage("Melee Attack Roll: +10, reach 15 ft. Hit: 25 (4d8 + 7) Bludgeoning damage. "
                         + "If the target is a Huge or smaller creature, it has the Prone condition."))
-                .hasValueSatisfying(labels -> assertThat(labels).containsExactly("prone"));
-        assertThat(MonsterMechanicsGenerator.riderLabels("Melee Attack Roll: +10, reach 10 ft. Hit: 33 (4d12 + 7) Piercing damage. "
+                .isEqualTo("{'onHit':[{'conditions':['prone']}]}");
+        assertThat(beyondDamage("Melee Attack Roll: +10, reach 10 ft. Hit: 33 (4d12 + 7) Piercing damage. "
                         + "If the target is a Large or smaller creature, it has the Grappled condition (escape DC 17). "
                         + "While Grappled, the target has the Restrained condition and can't be targeted by the tyrannosaurus's Tail."))
-                .hasValueSatisfying(labels -> assertThat(labels).containsExactly("grappled", "restrained"));
+                .isEqualTo("{'onHit':[{'conditions':['grappled','restrained'],'escapeDc':17,'sparedFrom':'Tail'}]}");
     }
 
     @Test
     void damageDealtOnlyUnderAConditionIsLabelled() {
-        assertThat(MonsterMechanicsGenerator.riderLabels("Melee Attack Roll: +4, reach 5 ft. Hit: 5 (1d6 + 2) Slashing damage, "
+        assertThat(beyondDamage("Melee Attack Roll: +4, reach 5 ft. Hit: 5 (1d6 + 2) Slashing damage, "
                         + "plus 2 (1d4) Slashing damage if the attack roll had Advantage."))
-                .hasValueSatisfying(labels -> assertThat(labels).containsExactly("extra-damage"));
+                .isEqualTo("{'unread':['extra-damage']}");
     }
 
     @Test
-    void aConditionOnTheAttackRollIsLabelled() {
-        assertThat(MonsterMechanicsGenerator.riderLabels("Melee or Ranged Attack Roll: +4 (with Advantage if the target is Grappled by "
+    void aConditionOnTheAttackRollIsLabelledBesideWhatTheHitDoes() {
+        assertThat(beyondDamage("Melee or Ranged Attack Roll: +4 (with Advantage if the target is Grappled by "
                         + "the bugbear), reach 10 ft. or range 20/60 ft. Hit: 9 (3d4 + 2) Bludgeoning damage."))
-                .hasValueSatisfying(labels -> assertThat(labels).containsExactly("conditional-advantage"));
+                .isEqualTo("{'unread':['conditional-advantage']}");
+        assertThat(beyondDamage("Melee Attack Roll: +5 (with Advantage if the target is Grappled by the ankheg), reach 5 ft. Hit: 10 (2d6 + 3) "
+                        + "Slashing damage plus 3 (1d6) Acid damage. If the target is a Large or smaller creature, it has the Grappled condition "
+                        + "(escape DC 13)."))
+                .isEqualTo("{'onHit':[{'conditions':['grappled'],'escapeDc':13}],'unread':['conditional-advantage']}");
     }
 
     @Test
     void anEffectWithNoKnownWordIsStillLabelled() {
-        assertThat(MonsterMechanicsGenerator.riderLabels("Melee Attack Roll: +7, reach 5 ft. Hit: 14 (2d8 + 5) Piercing damage, and the "
-                        + "target has Disadvantage on the next attack roll it makes before the end of its next turn."))
-                .hasValueSatisfying(labels -> assertThat(labels).containsExactly("other"));
+        assertThat(beyondDamage("Melee Attack Roll: +7, reach 5 ft. Hit: 14 (2d8 + 5) Piercing damage, and the "
+                        + "target forgets its own name until the end of its next turn."))
+                .isEqualTo("{'unread':['other']}");
     }
 
     @Test
     void textThatIsNotAnAttackIsNotRead() {
-        assertThat(MonsterMechanicsGenerator.riderLabels("Dexterity Saving Throw: DC 21, each creature in a 60-foot Cone.")).isEmpty();
+        assertThat(beyondDamage("Dexterity Saving Throw: DC 21, each creature in a 60-foot Cone.")).isNull();
     }
 
     // ---- save actions --------------------------------------------------------------------------
@@ -117,8 +123,8 @@ class MonsterMechanicsGeneratorTest {
 
         assertThat(saves(SLUG, rows, NO_OVERRIDES)).hasToString(("{"
                 + "'Fire Breath':{'section':'action','shape':'cone','sizeFt':30,'onSuccess':'half'},"
-                + "'Tail Sweep':{'section':'bonus-action','shape':'single','rangeFt':10,'onSuccess':'none','riders':['prone'],"
-                + "'unsupported':'no-damage'},"
+                + "'Tail Sweep':{'section':'bonus-action','shape':'single','rangeFt':10,'onSuccess':'none',"
+                + "'onFail':[{'conditions':['prone']}]},"
                 + "'Ember Burst':{'section':'legendary-action','shape':'sphere','sizeFt':10,'rangeFt':60,'onSuccess':'none'}"
                 + "}").replace('\'', '"'));
     }
@@ -199,7 +205,7 @@ class MonsterMechanicsGeneratorTest {
     void callingAnActionNotPlayableThatAlreadyIsNotStopsTheGenerator() {
         JsonNode overrides = json("{'notPlayable':{'test-dragon':{'Tail Sweep':{'unsupported':'sequence'}}}}");
         List<Row> rows = List.of(saveRow("action", "Tail Sweep", new Header("Strength", 15),
-                "Strength Saving Throw: DC 15, one creature within 10 feet. Failure: The target has the Prone condition.", List.of()));
+                "Strength Saving Throw: DC 15, one creature within 10 feet. Failure: The target is pushed up to 10 feet.", List.of()));
         assertThatThrownBy(() -> saves(SLUG, rows, overrides))
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining("need not say").hasMessageContaining("no-damage");
     }
@@ -300,14 +306,14 @@ class MonsterMechanicsGeneratorTest {
 
     @Test
     void aHandTranscriptionUsesTheGeneratorsOwnRiderLabels() {
-        String cone = "{'byHand':{'test-dragon':{'Fire Breath':{'shape':'cone','sizeFt':30,'onSuccess':'half','riders':";
+        String cone = "{'byHand':{'test-dragon':{'Fire Breath':{'shape':'cone','sizeFt':30,'onSuccess':'half','unread':";
         List<Row> rows = fireBreath();
         for (String riders : List.of("['banana']", "['prone','knocked-down']", "['saving-throw']", "['once-per-round']")) {
             JsonNode overrides = json(cone + riders + "}}}}");
             assertThatThrownBy(() -> saves(SLUG, rows, overrides)).as(riders)
                     .isInstanceOf(IllegalStateException.class).hasMessageContaining("no label");
         }
-        assertThat(saves(SLUG, fireBreath(), json(cone + "['prone','deafened','other']}}}}")).path(FIRE_BREATH).path("riders"))
+        assertThat(saves(SLUG, fireBreath(), json(cone + "['prone','deafened','other']}}}}")).path(FIRE_BREATH).path("unread"))
                 .hasToString("[\"prone\",\"deafened\",\"other\"]");
     }
 
@@ -359,7 +365,7 @@ class MonsterMechanicsGeneratorTest {
         // A sentence is needed only by a row that would otherwise stop on it: not by one that is not playable anyway.
         SaveOverrides unneeded = SaveOverrides.of(json("{'sceneSetting':{'sentences':['The dragon rears its head.']}}"));
         List<Row> noDamage = List.of(saveRow("action", "Tail Sweep", new Header("Strength", 15), "The dragon rears its head. "
-                + "Strength Saving Throw: DC 15, one creature within 10 feet. Failure: The target has the Prone condition.", List.of()));
+                + "Strength Saving Throw: DC 15, one creature within 10 feet. Failure: The target is pushed up to 10 feet.", List.of()));
         MonsterMechanicsGenerator.saveActions(SLUG, noDamage, unneeded);
         assertThatThrownBy(unneeded::requireEverySentenceUsed).isInstanceOf(IllegalStateException.class);
 

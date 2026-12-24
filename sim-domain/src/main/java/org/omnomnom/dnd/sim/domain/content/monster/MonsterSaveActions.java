@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Optional;
 import org.omnomnom.dnd.sim.domain.combat.ExtraDamage;
 import org.omnomnom.dnd.sim.domain.combat.LegendaryOption;
+import org.omnomnom.dnd.sim.domain.combat.Rider;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction;
 import org.omnomnom.dnd.sim.domain.content.ContentIds;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics;
@@ -18,19 +19,19 @@ import org.omnomnom.dnd.sim.domain.dice.Dice;
 import org.omnomnom.dnd.sim.domain.grid.Area;
 
 /**
- * The actions of one stat block that force a saving throw for damage (a breath weapon, a burst, a gaze), compiled
- * into what the engine plays. The seed row gives the ability, the DC, the damage and how often the action can be used;
- * the transcription of its prose gives the area, what a success does and which of the damage a failed save always
- * deals. One instance holds the save actions of one monster, in the transcription's order: the seed's sort order,
+ * The actions of one stat block that force a saving throw (a breath weapon, a burst, a gaze, a roar), compiled into
+ * what the engine plays. The seed row gives the ability, the DC, the damage and how often the action can be used; the
+ * transcription of its prose gives the area, what a success does, which of the damage a failed save always deals and
+ * what a failed save does beyond damage. One instance holds the save actions of one monster, in the transcription's order: the seed's sort order,
  * which numbers the rows of each section from one, so the sections come interleaved.
  *
  * <p>An action is played when all of this holds; otherwise it stays the gap it is without this class:
  * <ul>
- *   <li>the transcription says the engine can play its damage and gives it one of the five shapes;</li>
+ *   <li>the transcription says the engine can play it and gives it one of the five shapes;</li>
  *   <li>it is an action, a bonus action, or a legendary option that names no attack (one that names an attack is an
  *       attack option or a gap, see {@link MonsterTactics#legendaryOptions});</li>
  *   <li>the seed has the row, with a save ability and a DC, and at least one damage row is left once the damage dealt
- *       only later or only sometimes is taken out;</li>
+ *       only later or only sometimes is taken out, or a failed save does something else that was read;</li>
  *   <li>the row has one usage limit at most: a row with both a Recharge and uses a day is not played, the engine
  *       having one limit for an action;</li>
  *   <li>the engine accepts the result (an area with a size, a Recharge from 2 to 6, at least one use a day);</li>
@@ -80,10 +81,10 @@ final class MonsterSaveActions {
         return played.stream().anyMatch(p -> p.transcribed().section().equals(section) && p.transcribed().name().equals(name));
     }
 
-    /** One gap for each played save action that does something beyond its damage, in the transcription's order. */
-    List<Gap> riderGaps() {
+    /** One gap for each played save action that does something the transcription could not read, in its order. */
+    List<Gap> onFailGaps() {
         return played.stream()
-                .filter(p -> !p.transcribed().riders().isEmpty())
+                .filter(p -> !p.transcribed().unread().isEmpty())
                 .map(p -> new Gap(MonsterFidelity.SECTION_ON_FAIL, p.transcribed().name()))
                 .toList();
     }
@@ -99,7 +100,8 @@ final class MonsterSaveActions {
         ActionRow seed = row.get();
         List<DamageRow> damage = damageOfAFailedSave(transcribed, MonsterCompiler.damageRowsOf(seed, src.damage()));
         boolean twoLimits = seed.rechargeMin() != null && seed.usesPerDay() != null;
-        if (seed.saveAbilityID() == null || seed.saveDc() == null || damage.isEmpty() || twoLimits) {
+        if (seed.saveAbilityID() == null || seed.saveDc() == null || twoLimits
+                || damage.isEmpty() && transcribed.onFail().isEmpty()) {
             return Optional.empty();
         }
         return accepted(transcribed, cost.get(), seed, damage);
@@ -113,13 +115,16 @@ final class MonsterSaveActions {
     private static Optional<SaveAction> accepted(
             MonsterMechanics.SaveAction transcribed, SaveAction.Cost cost, ActionRow seed, List<DamageRow> damage) {
         Ability save = ContentIds.abilityById(seed.saveAbilityID());
-        Dice dice = MonsterCompiler.damageDice(damage.get(0));
-        DamageType type = ContentIds.damageTypeById(damage.get(0).damageTypeID());
-        List<ExtraDamage> extra = MonsterCompiler.extraDamage(damage);
+        boolean harmless = damage.isEmpty();
+        Dice dice = harmless ? null : MonsterCompiler.damageDice(damage.get(0));
+        DamageType type = harmless ? null : ContentIds.damageTypeById(damage.get(0).damageTypeID());
+        List<ExtraDamage> extra = harmless ? List.of() : MonsterCompiler.extraDamage(damage);
         try {
+            Area area = area(transcribed);
             return Optional.of(new SaveAction(
-                    transcribed.name(), cost, area(transcribed), save, seed.saveDc(), dice, type, extra,
-                    transcribed.halfOnSuccess(), transcribed.immuneOnSuccess(), usage(seed)));
+                    transcribed.name(), cost, area, save, seed.saveDc(), dice, type, extra,
+                    transcribed.halfOnSuccess(), transcribed.immuneOnSuccess(), usage(seed),
+                    MonsterRiders.ofFailedSave(transcribed.onFail(), area.reachFt(), new Rider.Save(save, seed.saveDc()))));
         } catch (IllegalArgumentException refused) {
             return Optional.empty();
         }

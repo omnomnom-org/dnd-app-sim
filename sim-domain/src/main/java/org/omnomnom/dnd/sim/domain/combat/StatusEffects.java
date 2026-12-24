@@ -209,6 +209,11 @@ final class StatusEffects {
         return all(e -> e.limits().hold() != null);
     }
 
+    /** Whether {@code sourceId} holds the creature in a way that keeps it from aiming the attack of that name at it. */
+    boolean sparesFrom(String sourceId, String attackName) {
+        return holds().stream().anyMatch(e -> e.source().equals(sourceId) && attackName.equals(e.limits().hold().sparedFrom()));
+    }
+
     /** What waits for the next attack roll this creature makes. The roll is being made: it is used up. */
     Circumstances takeForOwnAttack() {
         Circumstances own = Circumstances.advantageIf(waits(Limits.NextAttack.OWN_WITH_ADVANTAGE))

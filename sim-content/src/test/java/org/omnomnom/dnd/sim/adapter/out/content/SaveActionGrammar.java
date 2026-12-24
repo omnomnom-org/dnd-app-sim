@@ -11,7 +11,6 @@ import java.util.function.Predicate;
 import java.util.regex.MatchResult;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 import org.omnomnom.dnd.sim.adapter.out.content.MonsterMechanicsGenerator.Damage;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.JsonNodeFactory;
@@ -23,12 +22,13 @@ import tools.jackson.databind.node.ObjectNode;
  * ("Dexterity Saving Throw: DC 17, each creature in a 30-foot Cone."), then clauses headed "Failure:", "Success:" and
  * so on. The seed already holds the ability, the DC, the usage limit and the damage dice as columns; this grammar reads
  * what is only prose: where the action lands, what a success does, which of the seed's damage rows a failed save deals
- * at once, and what else the action does.
+ * at once, and what else the action does. What a failed save does beyond damage is read by {@link EffectGrammar}.
  *
  * <p>The result is the JSON entry the mechanics file holds for the row, in the format {@link SaveActionsReader} reads.
  *
- * <p>{@code unsupported} says why the engine cannot play the action's damage, the first of these that applies:
- * {@code no-damage} (a failed save deals none at once, or the seed has no damage row), {@code grappled} (it targets
+ * <p>{@code unsupported} says why the engine cannot play the action, the first of these that applies: {@code no-damage}
+ * (a failed save deals none at once, or the seed has no damage row, and not every sentence about what it does instead
+ * was read), {@code grappled} (it targets
  * creatures the monster has grappled or swallowed), {@code own-space} (creatures in its own or its destination space),
  * {@code trigger} (it happens in response to something), {@code target-condition} (the target must already be in some
  * state) and {@code preamble} (the monster moves first). Two more reasons are only ever set by the overrides file, on a
@@ -192,8 +192,7 @@ final class SaveActionGrammar {
             Pattern immune) {
 
         static Wording of(String slug) {
-            String word = Arrays.stream(slug.split("-")).map(Pattern::quote).collect(Collectors.joining("|", "(?:", ")"));
-            String it = word + "(?: " + word + ")*";
+            String it = EffectGrammar.namesOf(slug);
             return new Wording(
                     Pattern.compile(" that can see the " + it + "$"),
                     Pattern.compile(" (?:that )?the " + it + " can see"),
@@ -263,13 +262,19 @@ final class SaveActionGrammar {
                 new Beyond(said.get(3), false));
         List<Integer> conditional = conditionalDamage(where, failure.substring(0, dealtEnd), later, seedDamage);
         boolean dealsDamage = conditional.size() < seedDamage.size();
+        // What a plain failure does is read into effects; what is left of it, and all the rest, is only labelled.
+        EffectGrammar.Reading onFailure = EffectGrammar.read(slug, said.get(0));
+        List<String> unread = new ArrayList<>(List.of(String.join(" ", onFailure.unread())));
+        unread.addAll(said.subList(1, said.size()));
+        unread.removeIf(part -> SAYS_NOTHING.matcher(part).matches() || EffectGrammar.saysNothingHere(slug, part));
         if (dealsDamage) {
-            said.stream().filter(part -> SCALES_OR_REPEATS.matcher(part).find()).findFirst().ifPresent(part -> {
+            unread.stream().filter(part -> SCALES_OR_REPEATS.matcher(part).find()).findFirst().ifPresent(part -> {
                 throw new IllegalStateException("cannot read what " + where + " says of how much or how often: " + part);
             });
         }
         Landing landing = landing(where, parts, wording);
-        String unsupported = dealsDamage ? whyNotPlayable(where, section, parts, wording, sceneSetting) : "no-damage";
+        boolean doesSomething = dealsDamage || !onFailure.effects().isEmpty() && unread.isEmpty();
+        String unsupported = doesSomething ? whyNotPlayable(where, section, parts, wording, sceneSetting) : "no-damage";
 
         ObjectNode out = JSON.objectNode();
         out.put(SaveActionsReader.SECTION, section);
@@ -290,10 +295,13 @@ final class SaveActionGrammar {
         if (immuneOnSuccess) {
             out.put(SaveActionsReader.IMMUNE_ON_SUCCESS, true);
         }
-        List<String> riders = riderLabels(said);
-        if (!riders.isEmpty()) {
-            ArrayNode labels = out.putArray(SaveActionsReader.RIDERS);
-            riders.forEach(labels::add);
+        if (!onFailure.effects().isEmpty()) {
+            out.set(SaveActionsReader.ON_FAIL, onFailure.effects());
+        }
+        List<String> left = unreadLabels(unread);
+        if (!left.isEmpty()) {
+            ArrayNode labels = out.putArray(EffectsReader.UNREAD);
+            left.forEach(labels::add);
         }
         if (unsupported != null) {
             out.put(SaveActionsReader.UNSUPPORTED, unsupported);
@@ -501,8 +509,8 @@ final class SaveActionGrammar {
     // ---- whether the engine can play it ------------------------------------------------------------
 
     /**
-     * Why the engine cannot play an action that deals damage, the first reason that applies; null when it can, which
-     * needs every word about its targets to have been read.
+     * Why the engine cannot play an action whose failed save does something it can play, the first reason that applies;
+     * null when it can, which needs every word about its targets to have been read.
      */
     private static String whyNotPlayable(String where, String section, Parts parts, Wording wording, Predicate<String> sceneSetting) {
         String targets = parts.targets();
@@ -558,13 +566,12 @@ final class SaveActionGrammar {
     // ---- what it does beyond damage ----------------------------------------------------------------
 
     /**
-     * What the action does beyond its damage, as labels, from each part of the text that says anything: the rest of
-     * the failure clause, a second failure, a failure by 5 or more, "Failure or Success" and what a success does
-     * besides halving the damage, each without the two sentences that are facts of their own. A part with no known word
-     * in it adds "other".
+     * What the action does beyond its damage and beyond what was read into effects, as labels, from each part of the
+     * text that is left: sentences of the failure clause, a second failure, a failure by 5 or more, "Failure or Success"
+     * and what a success does besides halving the damage, each without the two sentences that are facts of their own. A
+     * part with no known word in it adds "other".
      */
-    private static List<String> riderLabels(List<String> parts) {
-        List<String> said = parts.stream().filter(part -> !SAYS_NOTHING.matcher(part).matches()).toList();
+    private static List<String> unreadLabels(List<String> said) {
         List<String> labels = new ArrayList<>();
         RIDER_WORDS.forEach((label, words) -> {
             if (said.stream().anyMatch(part -> words.matcher(part).find())) {
@@ -579,8 +586,8 @@ final class SaveActionGrammar {
         return labels;
     }
 
-    /** Every label a save action's riders can have. */
-    static Set<String> riderLabels() {
+    /** Every label that what is left unread of a save action can have. */
+    static Set<String> unreadLabels() {
         Set<String> out = new java.util.LinkedHashSet<>(RIDER_WORDS.keySet());
         out.add(OTHER);
         return out;

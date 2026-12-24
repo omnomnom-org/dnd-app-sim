@@ -521,8 +521,7 @@ public final class Combatant {
      * targeted by the tyrannosaurus's Tail").
      */
     public boolean isSparedFrom(Combatant attacker, AttackProfile attack) {
-        return effects.holds().stream()
-                .anyMatch(e -> e.source().equals(attacker.id) && attack.name().equals(e.limits().hold().sparedFrom()));
+        return effects.sparesFrom(attacker.id, attack.name());
     }
 
     /** The ids of the other creatures whose effects stop this one acting (may repeat). */
@@ -537,7 +536,6 @@ public final class Combatant {
     public boolean heldUntilDamaged() {
         return effects.heldUntilDamaged();
     }
-
 
     // ---- buffs ---------------------------------------------------------------------------------
 

@@ -4,27 +4,33 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.AttackRoutine;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.LegendaryOption;
-import org.omnomnom.dnd.sim.domain.content.MonsterMechanics;
+import org.omnomnom.dnd.sim.domain.combat.Limits;
+import org.omnomnom.dnd.sim.domain.combat.RepeatSave;
+import org.omnomnom.dnd.sim.domain.combat.Rider;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.FlatDamage;
+import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.OnHit;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.Replacement;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.Routine;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.Row;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.Step;
-import org.omnomnom.dnd.sim.domain.content.MonsterSource;
+import org.omnomnom.dnd.sim.domain.content.MonsterMechanics;
 import org.omnomnom.dnd.sim.domain.content.MonsterSource.ActionRow;
 import org.omnomnom.dnd.sim.domain.content.MonsterSource.DamageRow;
 import org.omnomnom.dnd.sim.domain.content.MonsterSource.DefenseRow;
 import org.omnomnom.dnd.sim.domain.content.MonsterSource.MonsterRow;
 import org.omnomnom.dnd.sim.domain.content.MonsterSource.SpeedRow;
+import org.omnomnom.dnd.sim.domain.content.MonsterSource;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterCompiler.Placement;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterFidelity.Gap;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterFidelity.Tier;
+import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Side;
@@ -141,13 +147,53 @@ class MonsterMechanicsCompilerTest {
         assertThat(MonsterCompiler.compile(goblin).attacks().get(0).averageDamage()).isEqualTo(3.5 + 2 + 2.5);
 
         MonsterMechanics conditional = new MonsterMechanics(List.of(), List.of(), 0, List.of(), Map.of(),
-                Map.of("Scimitar", List.of(1)), Map.of(), Map.of("Scimitar", List.of("extra-damage")), List.of());
+                Map.of("Scimitar", List.of(1)), Map.of(), Map.of("Scimitar", new OnHit(List.of(), List.of("extra-damage"))), List.of());
         MonsterTemplate t = MonsterCompiler.compile(goblin.withMechanics(conditional));
         assertThat(t.attacks().get(0).averageDamage()).isEqualTo(3.5 + 2);
         assertThat(t.attacks().get(0).extraDamage()).isEmpty();
         // What the hit does beyond its damage is listed, so the template is not called complete.
         assertThat(t.fidelity().gaps()).containsExactly(new Gap(MonsterFidelity.SECTION_ON_HIT, "Scimitar"));
         assertThat(t.fidelity().tier()).isEqualTo(Tier.PARTIAL);
+    }
+
+    /** What was read of a hit goes onto every way the attack can be made; a grip reaches as far as each of them does. */
+    @Test
+    void whatAHitDoesGoesOntoItsProfilesAndOnlyWhatWasNotReadIsAGap() {
+        MonsterSource thrower = new MonsterSource(
+                new MonsterRow("thrower", "Thrower", 15, 10, 8, 15, 10, 10, 8, 8, 0.25, "Fey"),
+                List.of(new ActionRow(1, "action", "Chain", "melee_or_ranged", 4, 10, 30, 60)),
+                List.of(new DamageRow(1, 0, 1, 6, 2, 5, SLASHING)));
+        Rider.Save save = new Rider.Save(Ability.CON, 12);
+        MonsterMechanics.Effect held = new MonsterMechanics.Effect(Set.of(Condition.GRAPPLED), Rider.Until.OPEN, null, false,
+                new MonsterMechanics.Grip(14, 2, false, null), Limits.NONE, false);
+        MonsterMechanics.Effect sickened = new MonsterMechanics.Effect(Set.of(Condition.POISONED), Rider.Until.MINUTE, save, true, null, Limits.NONE, false);
+        for (List<String> unread : List.of(List.<String>of(), List.of("forced-movement"))) {
+            MonsterMechanics m = new MonsterMechanics(List.of(), List.of(), 0, List.of(), Map.of(), Map.of(), Map.of(),
+                    Map.of("Chain", new OnHit(List.of(held, sickened), unread)), List.of());
+            MonsterTemplate t = MonsterCompiler.compile(thrower.withMechanics(m));
+            assertThat(t.attacks()).hasSize(2);
+            Rider poison = new Rider(Set.of(Condition.POISONED), Rider.Until.MINUTE, new RepeatSave(Ability.CON, 12, true), Limits.NONE, save, false);
+            assertThat(t.attacks().get(0).onHit()).containsExactly(gripReaching(10), poison);
+            assertThat(t.attacks().get(1).onHit()).containsExactly(gripReaching(60), poison);
+            assertThat(t.fidelity().gaps()).hasSize(unread.size());
+        }
+    }
+
+    private static Rider gripReaching(int feet) {
+        return new Rider(Set.of(Condition.GRAPPLED), Rider.Until.OPEN, null, Limits.NONE.withHold(new Limits.Hold(14, false, feet, 2, null)), null, false);
+    }
+
+    /** The rakshasa is Vulnerable to the weapons of the blessed, not to every point of a spear. */
+    @Test
+    void aDefenceThatHoldsOnlySometimesIsAGapAndIsNotApplied() {
+        String note = "piercing damage from weapons wielded by creatures under the effect of a bless spell";
+        MonsterSource plain = beast(MonsterMechanics.NONE);
+        MonsterSource noted = new MonsterSource(plain.monster(), plain.actions(), plain.damage(), plain.saves(),
+                List.of(new DefenseRow("vulnerability", PIERCING, null, note), new DefenseRow("immunity", null, 11, null)), plain.speeds(), MonsterMechanics.NONE);
+        MonsterTemplate t = MonsterCompiler.compile(noted);
+        assertThat(t.damageResponses()).isEmpty();
+        assertThat(t.conditionImmunities()).hasSize(1);
+        assertThat(t.fidelity().gaps()).containsExactly(new Gap(MonsterFidelity.SECTION_TRAIT, note));
     }
 
     @Test
