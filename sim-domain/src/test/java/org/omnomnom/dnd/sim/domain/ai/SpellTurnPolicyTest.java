@@ -34,6 +34,7 @@ import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
+import org.omnomnom.dnd.sim.domain.grid.GridMath;
 import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
 
 /**
@@ -256,6 +257,81 @@ class SpellTurnPolicyTest {
 
         assertThat(castBy(log)).containsExactly(cast);
         assertThat(others.get(0).heldUntilDamaged()).isEqualTo(awake == 1);
+    }
+
+    // ---- fall back on what reaches ---------------------------------------------------------------
+
+    private static int feetBetween(Combatant a, Combatant b) {
+        return GridMath.distanceFt(a.position(), b.position());
+    }
+
+    @Test
+    void aCasterWhoseChosenSpellCannotReachCastsWhatDoesAndThenClosesIn() {
+        // Burning Hands from a level 3 slot is its best spell and carries 15 ft; the foe is 70 ft off, more than a
+        // move short. Before, it walked or Dashed and cast nothing. It casts Fire Bolt from where it stands, and
+        // then walks on for the next turn.
+        Combatant wizard = wizard(at(1, 5), SpellCatalog.BURNING_HANDS);
+        Combatant foe = creature(FOE, Side.ENEMY, at(15, 5), 200);
+
+        EventLog log = turn(wizard, foe);
+
+        assertThat(castBy(log)).containsExactly(FIRE_BOLT);
+        assertThat(log.of(CombatEvent.Dash.class)).isEmpty();
+        assertThat(feetBetween(wizard, foe)).isEqualTo(40);
+        assertThat(wizard.slotCount(3)).isEqualTo(2);
+    }
+
+    @Test
+    void aCasterWithNothingThatReachesButItsDaggerStabsTheEnemyBesideIt() {
+        // Hold Person is meant for the ogre 100 ft off, too far for this turn. Held, the unarmed goblin beside the
+        // caster would be worth nothing, and the caster has no cantrip: what reaches is the dagger.
+        Combatant caster = new Combatant(spec(CASTER, Side.PARTY, at(1, 5), 60)
+                .attacks(List.of(sword(1)))
+                .spellcasting(new SpellcastingSpec(Ability.INT, List.of(new SpellcastingSpec.Slot(2, 2)), List.of(),
+                        List.of(SpellCatalog.HOLD_PERSON), false))
+                .build());
+        Combatant goblin = creature("goblin", Side.ENEMY, at(2, 5), 200);
+        Combatant ogre = creature(FOE, Side.ENEMY, at(21, 5), 200, sword(60));
+
+        EventLog log = turn(caster, goblin, ogre);
+
+        assertThat(attackedBy(log)).containsExactly("goblin");
+        assertThat(castBy(log)).isEmpty();
+        assertThat(caster.slotCount(2)).isEqualTo(2);
+    }
+
+    @Test
+    void aCasterWithNothingThatReachesAtAllWalksOnOrDashesAsBefore() {
+        // No cantrip and no weapon: nothing reaches the foe 70 ft off, which has nothing to strike with. The
+        // movement policy's Dash is what is left, and the turn ends on it.
+        Combatant caster = new Combatant(spec(CASTER, Side.PARTY, at(1, 5), 60)
+                .spellcasting(new SpellcastingSpec(Ability.INT, List.of(new SpellcastingSpec.Slot(1, 2)), List.of(),
+                        List.of(SpellCatalog.BURNING_HANDS), false))
+                .build());
+        Combatant foe = creature(FOE, Side.ENEMY, at(15, 5), 200);
+
+        EventLog log = turn(caster, foe);
+
+        assertThat(log.of(CombatEvent.Dash.class)).containsExactly(new CombatEvent.Dash(CASTER));
+        assertThat(castBy(log)).isEmpty();
+        assertThat(feetBetween(caster, foe)).isEqualTo(15);
+    }
+
+    @Test
+    void aCasterBesideAnOpponentDoesNotDashAwayToBringItsOwnFireToBearOnAFarOne() {
+        // The wounded one 50 ft off is the one it would rather burn, and Burning Hands starts from the caster: a move
+        // does not bring it within 15 ft. The swordsman beside the caster is in the fire as the caster stands. It
+        // burns that one; before, it walked or Dashed out of the swordsman's reach and cast nothing.
+        Combatant wizard = wizard(at(5, 5), SpellCatalog.BURNING_HANDS);
+        Combatant beside = creature("beside", Side.ENEMY, at(5, 6), 200, sword(2));
+        Combatant far = creature(FOE, Side.ENEMY, at(15, 5), 200, sword(2));
+        CombatantTestAccess.setHp(far, 5);
+
+        EventLog log = turn(wizard, beside, far);
+
+        assertThat(castBy(log)).containsExactly("Burning Hands");
+        assertThat(log.of(CombatEvent.Dash.class)).isEmpty();
+        assertThat(beside.hp()).isLessThan(200);
     }
 
     // ---- Quickened Spell ---------------------------------------------------------------------------

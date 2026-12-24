@@ -800,11 +800,11 @@ public final class TacticalPolicy {
             return;
         }
         if (options.casts()) {
-            cast(api, moves, spell, targets);
+            cast(api, moves, spell, targets, weights);
         } else if (!routines.isEmpty()) {
             attackWithRoutine(api, moves, routines, targets);
         } else if (weapon != null) {
-            attackWithWeapon(api, moves, weapon, targets);
+            attackWithWeapon(api, moves, weapon, targets, weights);
         }
     }
 
@@ -835,15 +835,100 @@ public final class TacticalPolicy {
         return new ActionOptions(weaponEv, spell);
     }
 
-    /** Close in to the spell's range of its target and cast it from there, or Dash towards a target it cannot reach. */
-    private static void cast(TurnApi api, MovementTactics moves, SpellChoice spell, Targets targets) {
+    /**
+     * Close in to the spell's range of its target and cast it from there. When the spell cannot be brought to bear
+     * this turn, or is not cast after all, the creature falls back on what reaches ({@link #fallBack}); only a
+     * creature with nothing that reaches walks on or Dashes as the movement policy has it.
+     */
+    private static void cast(TurnApi api, MovementTactics moves, SpellChoice spell, Targets targets, TacticsWeights weights) {
         int rangeFt = spell.rangeFt();
+        if (fellBackInsteadOfClosingIn(api, moves, spell.target(), rangeFt, targets, weights)) {
+            return;
+        }
         if (moves.closeInOrDash(spell.target(), rangeFt, ft -> ft <= rangeFt, targets.enemies())) {
             return;
         }
         if (GridMath.distanceFt(api.self().position(), spell.target().position()) <= rangeFt) {
             castChosen(api, spell, targets.damage());
         }
+        if (api.resources().action()) {
+            fallBack(api, targets, weights);
+        }
+    }
+
+    /**
+     * What the action step chose cannot be done to {@code target} this turn: no walk the creature accepts brings it
+     * within {@code rangeFt}. If something else reaches from where the creature stands, it does that with its action,
+     * and then closes in on the target with the movement it has, for the next turn. It does not Dash away from an
+     * opponent it could have done something to. Returns whether that is what happened.
+     */
+    private static boolean fellBackInsteadOfClosingIn(
+            TurnApi api, MovementTactics moves, Combatant target, int rangeFt, Targets targets, TacticsWeights weights) {
+        if (moves.reachesThisTurn(target, rangeFt) || !fallBack(api, targets, weights)) {
+            return false;
+        }
+        moves.closeIn(target, rangeFt);
+        return true;
+    }
+
+    /**
+     * Fall back on what reaches: the action step chose something and could not do it, and the action is unspent.
+     * The creature chooses again among what it can do from where it stands: each cantrip and each levelled spell it
+     * can pay for (not a second slot this turn, and no second spell that needs concentration) that has an enemy
+     * within its range, valued as usual against the enemy it would be aimed at among those in range; and its weapon,
+     * against the best-scored enemy it can attack without moving. The best is done, the first of equals, if it is
+     * worth anything. Returns whether the action was spent.
+     */
+    private static boolean fallBack(TurnApi api, Targets targets, TacticsWeights weights) {
+        Combatant self = api.self();
+        Optional<SpellChoice> spell = Picks.firstMax(spellsThatReach(api, targets, weights), SpellChoice::ev).filter(s -> s.ev() > 0);
+        AttackProfile weapon = primaryWeapon(self);
+        Optional<Combatant> inReach = weapon == null ? Optional.empty() : bestWithin(self, targets.toAttack(), weaponRangeFt(weapon), weights);
+        double weaponEv = inReach.isPresent() ? expectedTurnDamage(self, weights) : -1;
+        if (spell.isPresent() && spell.get().ev() > weaponEv) {
+            castChosen(api, spell.get(), spell.get().target());
+        } else if (inReach.isPresent()) {
+            strike(api, weapon, inReach.get());
+        }
+        return !api.resources().action();
+    }
+
+    /** Every spell the creature may cast now that has an enemy within its range, aimed at the best of those in range. */
+    private static List<SpellChoice> spellsThatReach(TurnApi api, Targets targets, TacticsWeights weights) {
+        Combatant self = api.self();
+        boolean concentrating = self.concentratingOn() != null;
+        Stream<SpellChoice> cantrips = self.cantrips().stream().flatMap(cantrip -> withinReach(self, cantrip, 0, targets, weights).stream());
+        Stream<SpellChoice> levelled = self.spells().stream()
+                .filter(spell -> !api.resources().slotSpent() && !(concentrating && spell.concentration()))
+                .filter(spell -> !(spell.kind() instanceof SpellKind.Heal || spell.kind() instanceof SpellKind.Buff))
+                .flatMap(spell -> self.availableSlotLevels().stream()
+                        .filter(slot -> slot >= spell.level())
+                        .flatMap(slot -> withinReach(self, spell, slot, targets, weights).stream()));
+        return Stream.concat(cantrips, levelled).toList();
+    }
+
+    /**
+     * The spell aimed at the enemy it would go to among those within its range of the caster: for a control spell
+     * the most dangerous one that can act, else the best-scored one worth attacking. Empty when nobody is in range.
+     */
+    private static Optional<SpellChoice> withinReach(Combatant self, Spell spell, int slotLevel, Targets targets, TacticsWeights weights) {
+        Optional<Combatant> damage = bestWithin(self, targets.toAttack(), spell.rangeFt(), weights);
+        List<Combatant> inRange = targets.enemies().stream()
+                .filter(e -> GridMath.distanceFt(self.position(), e.position()) <= spell.rangeFt())
+                .toList();
+        Optional<Combatant> control = Picks.firstMax(inRange, TacticalPolicy::threatOf);
+        if (damage.isEmpty() || control.isEmpty()) {
+            return Optional.empty();
+        }
+        return Optional.of(choice(self, spell, slotLevel, damage.get(), control.get(), inRange));
+    }
+
+    /** The best-scored of {@code candidates} within {@code rangeFt} of the creature, the first of equals. */
+    private static Optional<Combatant> bestWithin(Combatant self, List<Combatant> candidates, int rangeFt, TacticsWeights weights) {
+        List<Combatant> inRange = candidates.stream()
+                .filter(e -> GridMath.distanceFt(self.position(), e.position()) <= rangeFt)
+                .toList();
+        return Picks.firstMax(inRange, e -> scoreTarget(self, e, weights));
     }
 
     /**
@@ -864,15 +949,25 @@ public final class TacticalPolicy {
         api.castSpell(spell.spell(), spell.target(), spell.slotLevel(), false);
     }
 
-    private static void attackWithWeapon(TurnApi api, MovementTactics moves, AttackProfile weapon, Targets targets) {
+    private static void attackWithWeapon(
+            TurnApi api, MovementTactics moves, AttackProfile weapon, Targets targets, TacticsWeights weights) {
         int rangeFt = weaponRangeFt(weapon);
         Combatant target = moves.weaponTarget(targets.damage(), rangeFt, targets.toAttack());
+        if (fellBackInsteadOfClosingIn(api, moves, target, rangeFt, targets, weights)) {
+            return;
+        }
         if (moves.closeInOrDash(target, rangeFt, ft -> ft <= rangeFt, targets.enemies())) {
             return;
         }
         if (GridMath.distanceFt(api.self().position(), target.position()) > rangeFt) {
+            fallBack(api, targets, weights);
             return;
         }
+        strike(api, weapon, target);
+    }
+
+    /** Attack {@code target}, which is in range, with every attack the turn has. */
+    private static void strike(TurnApi api, AttackProfile weapon, Combatant target) {
         // Drain the Attack action, its Extra Attacks, then any buff-granted extra attack action (Haste), so a hasted
         // striker actually uses the extra swing.
         var dmg = api.attack(target, weapon);
