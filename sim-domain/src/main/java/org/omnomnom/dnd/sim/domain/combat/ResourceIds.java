@@ -12,6 +12,12 @@ public final class ResourceIds {
     public static final String LAY_ON_HANDS = "lay-on-hands";
     public static final String FOCUS = "focus";
     public static final String SORCERY = "sorcery";
+
+    /**
+     * The Paladin's one cast of Divine Smite a day that expends no slot. The seed, Paladin's Smite: "you can cast it
+     * without expending a spell slot, but you must finish a Long Rest before you can cast it in this way again."
+     */
+    public static final String FREE_DIVINE_SMITE = "divine-smite";
     public static final String WILD_SHAPE = "wild-shape";
 
     /**

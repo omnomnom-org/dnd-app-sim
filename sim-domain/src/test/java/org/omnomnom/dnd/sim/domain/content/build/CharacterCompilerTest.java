@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.Feature;
+import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.content.BuildProgression;
 import org.omnomnom.dnd.sim.domain.content.ClassInfo;
@@ -441,6 +442,27 @@ class CharacterCompilerTest {
         Combatant slotless = CharacterCompiler.compile(
                 BuildSpec.builder("P", paladinClass, 2, AbilityScores.allTens(), LONGSWORD).build());
         assertThat(slotless.features()).noneMatch(f -> f.id().equals("divine-smite"));
+    }
+
+    @Test
+    void thePaladinsOneFreeSmiteADayComesWithPaladinsSmiteAndNotWithItsFirstSlots() {
+        // The seed gives a paladin slots from level 1 and Paladin's Smite from level 2.
+        ClassInfo paladinClass = new ClassInfo("paladin", 10, List.of(Ability.WIS, Ability.CHA), List.of(), ClassTraining.EVERYTHING,
+                Map.of("paladin-paladins-smite", 2));
+        SpellcastingSpec slots = new SpellcastingSpec(Ability.CHA, List.of(new SpellcastingSpec.Slot(1, 2)), List.of(), List.of(), false);
+        Combatant one = CharacterCompiler.compile(
+                BuildSpec.builder("P", paladinClass, 1, AbilityScores.allTens(), LONGSWORD).spellcasting(slots).build());
+        Combatant two = CharacterCompiler.compile(
+                BuildSpec.builder("P", paladinClass, 2, AbilityScores.allTens(), LONGSWORD).spellcasting(slots).build());
+
+        assertThat(one.resourceCount(ResourceIds.FREE_DIVINE_SMITE)).isZero();
+        assertThat(two.resourceCount(ResourceIds.FREE_DIVINE_SMITE)).isEqualTo(1);
+        // It comes back on a long rest only.
+        two.spendResource(ResourceIds.FREE_DIVINE_SMITE, 1);
+        two.shortRest();
+        assertThat(two.resourceCount(ResourceIds.FREE_DIVINE_SMITE)).isZero();
+        two.longRest();
+        assertThat(two.resourceCount(ResourceIds.FREE_DIVINE_SMITE)).isEqualTo(1);
     }
 
     @Test

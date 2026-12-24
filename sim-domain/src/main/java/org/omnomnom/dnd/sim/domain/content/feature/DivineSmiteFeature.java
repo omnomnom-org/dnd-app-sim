@@ -1,26 +1,36 @@
 package org.omnomnom.dnd.sim.domain.content.feature;
 
 import java.util.List;
+import java.util.Locale;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.ExtraDamage;
 import org.omnomnom.dnd.sim.domain.combat.Feature;
 import org.omnomnom.dnd.sim.domain.combat.OnHitContext;
+import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
 
 /**
- * Divine Smite (Paladin): once per turn, on a melee hit, spend the lowest available spell slot to deal radiant damage
- * - 2d8, plus 1d8 per slot level above 1st. It is a Bonus Action taken right after the hit, so it cannot follow an
- * attack made as a Reaction: an opportunity attack carries no smite and spends no slot.
+ * Divine Smite (Paladin), the spell of the seed: level 1, casting time "Bonus Action, which you take immediately
+ * after hitting a target with a Melee weapon or an Unarmed Strike"; 2d8 Radiant damage, 1d8 more for each slot level
+ * above 1, and "The damage increases by 1d8 if the target is a Fiend or an Undead."
  *
- * <p>Documented simplification (as upstream): it fires on the first melee hit of the turn that has a slot to spend (it
- * does not hold the smite for a later crit), and the extra damage against fiends and undead is omitted (combatants
- * carry no creature type). Heal and buff steps run before attacks, so those spells get first call on the slots.
+ * <p>It is cast on a hit, so there is no decision to hand a policy and it stays a rider on the hit. But it is a spell
+ * and costs what one costs. It takes the turn's Bonus Action, so it is cast once a turn at most, never on a turn
+ * whose Bonus Action went elsewhere (Lay on Hands, a Healing Word), and never on an attack made outside the paladin's
+ * own turn (an opportunity attack). It expends the lowest slot the paladin has, and a turn has one slot: no smite
+ * after a slot spell that turn. Once a day it costs no slot (the seed, Paladin's Smite: "you can cast it without
+ * expending a spell slot, but you must finish a Long Rest before you can cast it in this way again"): that cast is
+ * used first, at the spell's own level, and leaves the turn's slot unspent.
+ *
+ * <p>Documented simplification (as upstream): it fires on the first melee hit of the turn it can be cast on (it does
+ * not hold the smite for a later crit). Heal and buff steps run before attacks, so those spells get first call on the
+ * slots and on the Bonus Action.
  */
 public final class DivineSmiteFeature implements Feature {
 
-    private boolean usedThisTurn;
+    private static final List<String> SMITTEN_HARDER = List.of("fiend", "undead");
 
     @Override
     public String id() {
@@ -28,21 +38,28 @@ public final class DivineSmiteFeature implements Feature {
     }
 
     @Override
-    public void onTurnStart(Combatant self) {
-        usedThisTurn = false;
-    }
-
-    @Override
     public List<ExtraDamage> onHit(OnHitContext ctx) {
-        if (usedThisTurn || ctx.reaction() || ctx.weapon().kind() != AttackKind.MELEE) {
+        if (ctx.turn() == null || ctx.reaction() || ctx.weapon().kind() != AttackKind.MELEE) {
             return List.of();
         }
-        List<Integer> levels = ctx.self().availableSlotLevels();
-        if (levels.isEmpty() || !ctx.self().spendSlot(levels.get(0))) {
-            return List.of();
+        Combatant self = ctx.self();
+        int slotLevel;
+        if (self.resourceCount(ResourceIds.FREE_DIVINE_SMITE) > 0) {
+            if (!ctx.turn().castLevelledSpellAsBonusAction(false)) {
+                return List.of();
+            }
+            self.spendResource(ResourceIds.FREE_DIVINE_SMITE, 1);
+            slotLevel = 1;
+        } else {
+            List<Integer> levels = self.availableSlotLevels();
+            if (levels.isEmpty() || !ctx.turn().castLevelledSpellAsBonusAction(true)) {
+                return List.of();
+            }
+            slotLevel = levels.get(0);
+            self.spendSlot(slotLevel);
         }
-        usedThisTurn = true;
-        int diceCount = 2 + Math.max(0, levels.get(0) - 1);
+        String type = ctx.target().creatureType();
+        int diceCount = 2 + (slotLevel - 1) + (type != null && SMITTEN_HARDER.contains(type.toLowerCase(Locale.ROOT)) ? 1 : 0);
         return List.of(new ExtraDamage(Dice.of(diceCount, 8), DamageType.RADIANT));
     }
 }

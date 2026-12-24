@@ -493,6 +493,12 @@ class SaveActionTest {
         assertThat(regrowsAfter(FIRE_BREATH, SAVES, DamageResponse.NORMAL)).isFalse();
     }
 
+    /** A creature concentrates only while it sustains something, so the blessing is really on it. */
+    private static void concentrateOnABlessingOfItsOwn(Combatant c) {
+        c.applyBuff(new BuffSpec("bless", c.id(), 10, null, null, 0, false, c.id()));
+        c.setConcentratingOn("bless");
+    }
+
     @Test
     void theDamageDropsKillsAndBreaksConcentrationLikeAnyOther() {
         List<String> kills = new ArrayList<>();
@@ -513,9 +519,9 @@ class SaveActionTest {
         // 21 damage leaves a creature of 10 Hit Points 11 below zero, which is more than its maximum: it dies outright.
         Combatant frail = new Combatant(heroSpec("frail", new Cell(7, 5), FAILS).maxHp(10).build());
         Combatant caster = new Combatant(heroSpec("caster", EAST, FAILS).saveBonuses(Map.of(Ability.DEX, FAILS, Ability.CON, FAILS)).build());
-        caster.setConcentratingOn("bless");
+        concentrateOnABlessingOfItsOwn(caster);
         Combatant steady = new Combatant(heroSpec("steady", new Cell(9, 5), FAILS).saveBonuses(Map.of(Ability.DEX, FAILS, Ability.CON, SAVES)).build());
-        steady.setConcentratingOn("bless");
+        concentrateOnABlessingOfItsOwn(steady);
 
         EventLog log = fight(1, api -> api.useSaveAction(FIRE_BREATH, EAST), dragon, wounded, frail, caster, steady);
         assertThat(wounded.isDying()).isTrue();

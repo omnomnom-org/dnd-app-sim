@@ -1,21 +1,24 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
-import org.omnomnom.dnd.sim.domain.combat.AttackResolver.SaveResult;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
-import org.omnomnom.dnd.sim.domain.core.Ability;
 
 /**
  * What happens to a creature once damage lands, whatever dealt it: the Down and Death events, the death saves a
- * creature at 0 Hit Points fails by it, the killer's on-kill features, and the target's concentration check.
+ * creature at 0 Hit Points fails by it, the killer's on-kill features, and what the damage does to the target's
+ * concentration and to whoever was concentrating on something that held it.
  */
 final class DamageApplier {
 
     private final FightContext ctx;
-    private final Rolls rolls;
+    private final Concentration concentration;
 
-    DamageApplier(FightContext ctx, Rolls rolls) {
+    DamageApplier(FightContext ctx, Concentration concentration) {
         this.ctx = ctx;
-        this.rolls = rolls;
+        this.concentration = concentration;
+    }
+
+    Concentration concentration() {
+        return concentration;
     }
 
     /** Apply spell damage to a target and log any down/death. */
@@ -28,8 +31,11 @@ final class DamageApplier {
 
     /**
      * Follow up damage the caller has already applied: log Down, each death save failed because of it, and Death;
-     * notify the source's features of a kill; and make the target's concentration check. {@code wasConscious} is the
-     * target's state before the damage.
+     * notify the source's features of a kill; end what damage ends on the target; and settle the target's
+     * concentration. A creature that dropped or died stops concentrating at once and rolls nothing; one that still
+     * stands makes its save. {@code wasConscious} is the target's state before the damage.
+     *
+     * @param dealt the damage after resistances, whether Temporary Hit Points soaked it up or not
      */
     void settle(Combatant source, Combatant target, boolean wasConscious, DamageOutcome outcome, int dealt) {
         if (wasConscious && outcome.dropped()) {
@@ -42,37 +48,19 @@ final class DamageApplier {
         if (outcome.died()) {
             ctx.log(new CombatEvent.Death(target.id()));
         }
-        checkConcentration(target, dealt);
+        // Damage wakes a creature from whatever damage ends (Hypnotic Pattern), before its own concentration is asked.
+        boolean freed = dealt > 0 && target.endConditionsThatDamageEnds();
+        concentration.afterItCannotAct(target);
+        concentration.saveAgainstDamage(target, dealt);
+        if (freed || outcome.died()) {
+            concentration.settle();
+        }
     }
 
     /** Notify the killer's features that it dropped {@code victim} (Warlock Dark One's Blessing). */
     private void fireOnKill(Combatant killer, Combatant victim) {
         for (Feature f : killer.features()) {
             f.onKill(killer, victim);
-        }
-    }
-
-    /**
-     * A creature that takes damage while concentrating makes a Constitution save (DC 10 or half the damage, whichever
-     * is higher). On a failure its concentration ends and every effect it was sustaining is removed.
-     */
-    private void checkConcentration(Combatant target, int dealt) {
-        if (dealt <= 0 || target.concentratingOn() == null || !target.isConscious()) {
-            return;
-        }
-        int dc = Math.max(10, dealt / 2);
-        // The stream label uses the counter before it is incremented; the buff tag sees the incremented value,
-        // matching the TypeScript argument evaluation order.
-        int seq = ctx.nextConcentrationSeq();
-        SaveResult save = rolls.save(target.id() + ":conc:" + seq, target, Ability.CON, "conc:" + (seq + 1), dc);
-        if (!save.success()) {
-            target.setConcentratingOn(null);
-            target.setMarkedTarget(null); // Hunter's Mark drops with concentration
-            ctx.roster().forEach(c -> {
-                c.endConcentrationConditions(target.id());
-                c.endConcentrationBuffs(target.id());
-            });
-            ctx.log(new CombatEvent.ConcentrationBroken(target.id()));
         }
     }
 }

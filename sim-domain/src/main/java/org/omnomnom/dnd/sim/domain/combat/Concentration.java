@@ -1,0 +1,104 @@
+package org.omnomnom.dnd.sim.domain.combat;
+
+import org.omnomnom.dnd.sim.domain.combat.AttackResolver.SaveResult;
+import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
+import org.omnomnom.dnd.sim.domain.core.Ability;
+
+/**
+ * Concentration over one fight: a creature concentrates on one effect at a time, and what it sustains ends with its
+ * concentration.
+ *
+ * <p><b>When it ends</b> ({@link #end}, logged as {@code ConcentrationBroken}):
+ *
+ * <ul>
+ *   <li>the caster fails the Constitution save against damage ({@link #saveAgainstDamage});
+ *   <li>the caster starts another spell that needs concentration ({@link #beforeAnother}). Not in the seed, which
+ *       has no general rules of spellcasting; the 2024 rules as remembered: "You lose Concentration on an effect the
+ *       moment you start casting a spell that requires Concentration";
+ *   <li>the caster drops to 0 Hit Points, dies, or gains a condition that makes it Incapacitated
+ *       ({@link #afterItCannotAct}). The seed, Incapacitated: "No Concentration. Your Concentration is broken.";
+ *       Unconscious: "You have the Incapacitated and Prone conditions".
+ * </ul>
+ *
+ * <p><b>What "concentrating" means.</b> {@link Combatant#concentratingOn()} is non-null exactly while the creature
+ * sustains something: a timed condition or a buff on a creature that is not dead, or a mark. When the last of those
+ * ends by itself (a held creature saves, the rounds run out, the creature dies) the caster is no longer concentrating,
+ * and nothing is logged: its concentration was not broken, the spell is over ({@link #settle}).
+ */
+final class Concentration {
+
+    private final FightContext ctx;
+    private final Rolls rolls;
+
+    Concentration(FightContext ctx, Rolls rolls) {
+        this.ctx = ctx;
+        this.rolls = rolls;
+    }
+
+    /** End {@code caster}'s concentration: whatever it sustains on anybody is removed, and the end is logged. */
+    void end(Combatant caster) {
+        caster.setConcentratingOn(null);
+        caster.setMarkedTarget(null); // Hunter's Mark drops with concentration
+        ctx.roster().forEach(c -> {
+            c.endConcentrationConditions(caster.id());
+            c.endConcentrationBuffs(caster.id());
+        });
+        ctx.log(new CombatEvent.ConcentrationBroken(caster.id()));
+    }
+
+    /**
+     * A conscious creature that takes damage while concentrating makes a Constitution save (DC 10 or half the damage,
+     * whichever is higher). On a failure its concentration ends.
+     */
+    void saveAgainstDamage(Combatant target, int dealt) {
+        if (dealt <= 0 || target.concentratingOn() == null || !target.isConscious()) {
+            return;
+        }
+        int dc = Math.max(10, dealt / 2);
+        // The stream label uses the counter before it is incremented; the buff tag sees the incremented value,
+        // matching the TypeScript argument evaluation order.
+        int seq = ctx.nextConcentrationSeq();
+        SaveResult save = rolls.save(target.id() + ":conc:" + seq, target, Ability.CON, "conc:" + (seq + 1), dc);
+        if (!save.success()) {
+            end(target);
+        }
+    }
+
+    /** The caster is about to place another effect that needs concentration: what it sustained until now ends first. */
+    void beforeAnother(Combatant caster) {
+        if (caster.concentratingOn() != null) {
+            end(caster);
+        }
+    }
+
+    /**
+     * The creature may have just dropped to 0 Hit Points, died or become Incapacitated: if it can no longer act, its
+     * concentration ends. Nothing is rolled.
+     */
+    void afterItCannotAct(Combatant creature) {
+        if (creature.concentratingOn() != null && !Conditions.canAct(creature)) {
+            end(creature);
+        }
+    }
+
+    /**
+     * Make "concentrating" mean "sustaining" again for everybody, after something may have ended by itself: a cast
+     * that left nothing behind, an end-of-turn tick, a creature that was freed or died. No event.
+     */
+    void settle() {
+        ctx.roster().forEach(caster -> {
+            if (caster.concentratingOn() != null && !sustainsSomething(caster)) {
+                caster.setConcentratingOn(null);
+            }
+        });
+    }
+
+    private boolean sustainsSomething(Combatant caster) {
+        if (caster.markedTarget() != null) {
+            return true;
+        }
+        boolean[] sustains = {false};
+        ctx.roster().forEach(c -> sustains[0] |= !c.dead() && c.sustainedBy(caster.id()));
+        return sustains[0];
+    }
+}
