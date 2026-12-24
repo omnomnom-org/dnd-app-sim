@@ -169,6 +169,32 @@ class SpellTurnPolicyTest {
         assertThat(held.hasCondition(Condition.PARALYZED)).isEqualTo(holdsOne);
     }
 
+    @Test
+    void twoCastersOfOneBuffDoNotTakeItFromEachOtherInTurn() {
+        // Three swordsmen are worth blessing, and two clerics can do it. The first that acts does. The second would
+        // give them nothing they do not have, and the first, left sustaining nothing, would bless them again: it
+        // casts its flame, and so does the first from then on.
+        List<Combatant> all = new ArrayList<>();
+        for (int i = 0; i < 3; i++) {
+            all.add(creature("swordsman-" + i, Side.PARTY, at(4, 4 + i), 100, sword(60)));
+        }
+        all.add(cleric(at(1, 5), SpellCatalog.BLESS));
+        all.add(new Combatant(spec("other", Side.PARTY, at(1, 7), 60).spellcasting(new SpellcastingSpec(Ability.WIS,
+                List.of(new SpellcastingSpec.Slot(1, 4)), List.of(SpellCatalog.SACRED_FLAME), List.of(SpellCatalog.BLESS), false)).build()));
+        all.add(creature(FOE, Side.ENEMY, at(9, 5), 500));
+        EventLog log = new EventLog();
+        Encounter fight = Encounter.builder(FIELD, all, new LabeledRandom(SEED))
+                .policyFor(c -> c.spells().isEmpty() ? TurnPolicy.IDLE : POLICY).sink(log).build();
+        fight.rollInitiative();
+        for (int round = 0; round < 3; round++) {
+            fight.runRound();
+        }
+
+        List<String> cast = log.of(CombatEvent.SpellCast.class).stream().map(CombatEvent.SpellCast::spell).toList();
+        assertThat(cast).containsExactly("Bless", FLAME, FLAME, FLAME, FLAME, FLAME);
+        assertThat(log.of(CombatEvent.ConcentrationBroken.class)).isEmpty();
+    }
+
     // ---- creatures that cannot act, and creatures that damage would free ----------------------------
 
     /** A creature under a pattern cast by somebody else: Incapacitated until it is damaged. */

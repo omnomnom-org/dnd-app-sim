@@ -557,13 +557,15 @@ public final class TacticalPolicy {
     /**
      * Estimated value of casting {@code spell} (a buff) now, with the allies it would cover. Allies are ranked by
      * threat and capped at the spell's target count; the per-ally benefit credits an extra attack (Haste), a to-hit
-     * rider (Bless, about +12% hit) and a small survivability bump for +AC.
+     * rider (Bless, about +12% hit) and a small survivability bump for +AC. A creature that has the buff already is
+     * not one of them: a buff does not stack, so a second cast gives it nothing and only takes the buff over from
+     * the caster that sustains it, which would then cast it again.
      */
     private static BuffValue buffValue(Spell spell, List<Combatant> alliesInRange) {
         if (!(spell.kind() instanceof SpellKind.Buff kind)) {
             return new BuffValue(0, List.of());
         }
-        List<Combatant> sorted = new ArrayList<>(alliesInRange);
+        List<Combatant> sorted = new ArrayList<>(alliesInRange.stream().filter(a -> !a.hasBuff(kind.buffId())).toList());
         sorted.sort((a, b) -> Double.compare(threatOf(b), threatOf(a)));
         List<Combatant> ranked = sorted.size() > kind.maxTargets() ? sorted.subList(0, kind.maxTargets()) : sorted;
         double value = 0;

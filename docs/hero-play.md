@@ -194,6 +194,10 @@ the fight.
 **The policy keeps what holds.** While it concentrates a caster considers no other spell that needs concentration:
 not in the action step, not in the buff step, not in the mark step. It never drops one effect for another.
 
+**A buff is worth nothing on a creature that has it.** The same buff does not stack: a second Bless takes the first
+over, and the first caster is left sustaining nothing. Two casters of one buff would otherwise take it from each other
+in turn, for as long as they had slots, and do nothing else.
+
 ### Creatures that cannot act, and Hypnotic Pattern
 
 **No control on those who cannot act.** A control spell is worth nothing on a creature that cannot act as it is,
