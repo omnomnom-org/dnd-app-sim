@@ -13,6 +13,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
+import org.omnomnom.dnd.sim.domain.combat.AttackRoutine;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
 import org.omnomnom.dnd.sim.domain.combat.CombatantTestAccess;
@@ -126,6 +127,21 @@ class SpellTurnPolicyTest {
         assertThat(cleric.slotCount(1) + cleric.slotCount(3)).isEqualTo(5);
     }
 
+    @Test
+    void aHealerThatSpentTheTurnsSlotDoesNotWalkTowardsAnAllyItCouldNotBless() {
+        // The word reaches the fallen swordsman 45 ft off, who is then the ally worth blessing. Bless carries 30 ft and
+        // would be a second slot: the healer stays where it is and casts its cantrip.
+        Combatant cleric = cleric(at(1, 5), SpellCatalog.HEALING_WORD, SpellCatalog.BLESS);
+        Combatant ally = creature(ALLY, Side.PARTY, at(10, 5), 100, sword(60));
+        CombatantTestAccess.setHp(ally, 0);
+        ally.stabilize();
+
+        EventLog log = turn(cleric, ally, creature(FOE, Side.ENEMY, at(12, 5), 100));
+
+        assertThat(castBy(log)).containsExactly(WORD, FLAME);
+        assertThat(cleric.position()).isEqualTo(at(1, 5));
+    }
+
     // ---- one concentration ----------------------------------------------------------------------
 
     /**
@@ -221,6 +237,33 @@ class SpellTurnPolicyTest {
 
         assertThat(attackedBy(log)).containsExactly(FOE);
         assertThat(held.heldUntilDamaged()).isTrue();
+    }
+
+    /**
+     * The one that is up is out of reach this turn. The patterned one beside the attacker is left alone all the same,
+     * by a weapon and by a stat block's routine, and a ranger marks the one that is up: the attacker walks up to it.
+     */
+    @ParameterizedTest
+    @CsvSource({"false, false", "true, false", "false, true"})
+    void anAttackerThatCannotReachTheOneThatIsUpStillDoesNotWakeTheSleeping(boolean routine, boolean marks) {
+        AttackProfile blade = sword(5);
+        CombatantSpec.Builder build = spec(CASTER, Side.PARTY, at(5, 5), 100).attacks(List.of(blade));
+        if (routine) {
+            build.routines(List.of(new AttackRoutine(List.of(new AttackRoutine.Slot(List.of(blade))))));
+        }
+        if (marks) {
+            build.resources(List.of(ResourceSpec.longRest(ResourceIds.HUNTERS_MARK, 1)));
+        }
+        Combatant attacker = new Combatant(build.build());
+        Combatant held = patterned("held", at(6, 5), 200, sword(10));
+        Combatant up = creature(FOE, Side.ENEMY, at(20, 5), 200, sword(10));
+
+        EventLog log = turn(attacker, held, up);
+
+        assertThat(attackedBy(log)).isEmpty();
+        assertThat(held.heldUntilDamaged()).isTrue();
+        assertThat(feetBetween(attacker, up)).isLessThan(75);
+        assertThat(attacker.markedTarget()).isEqualTo(marks ? FOE : null);
     }
 
     @Test
@@ -403,13 +446,50 @@ class SpellTurnPolicyTest {
         assertThat(caster.slotCount(2)).isEqualTo(2);
     }
 
+    /**
+     * What a fallback is worth is weighed as the first choice was: a spell has to be worth more than the weapon, and a
+     * flame that averages 9, made good half the time, is worth just what a blow of 9 is that lands as often.
+     */
+    @Test
+    void aFallbackTakesTheWeaponWhenTheSpellIsWorthNoMore() {
+        AttackProfile mace = AttackProfile.builder("Mace", AttackKind.MELEE, 5, Dice.of(0, 1, 9), DamageType.BLUDGEONING).reachFt(5).build();
+        Combatant caster = new Combatant(casterSpec(at(1, 5), Ability.WIS, SpellCatalog.SACRED_FLAME, SpellCatalog.HOLD_PERSON)
+                .attacks(List.of(mace)).build());
+        // Hold Person is meant for the ogre, out of its reach this turn; it is worth nothing on the unarmed goblin.
+        Combatant goblin = creature("goblin", Side.ENEMY, at(2, 5), 200);
+        Combatant ogre = creature(FOE, Side.ENEMY, at(21, 5), 200, sword(60));
+
+        EventLog log = turn(caster, goblin, ogre);
+
+        assertThat(attackedBy(log)).containsExactly("goblin");
+        assertThat(castBy(log)).isEmpty();
+    }
+
+    @Test
+    void anUnarmedCasterFallsBackOnASpellThatFallsJustShortOfItsSlotAsItWouldHaveChosenIt() {
+        // One Hit Point is all there is to burn beside it, for a slot weighed at 1.5. It has nothing else to do, and
+        // the action step would cast at such a target too.
+        Combatant caster = new Combatant(spec(CASTER, Side.PARTY, at(5, 5), 60)
+                .spellcasting(new SpellcastingSpec(Ability.INT, List.of(new SpellcastingSpec.Slot(1, 2)), List.of(),
+                        List.of(SpellCatalog.BURNING_HANDS), false))
+                .build());
+        Combatant beside = creature("beside", Side.ENEMY, at(5, 6), 1);
+        Combatant far = creature(FOE, Side.ENEMY, at(20, 5), 200, sword(30));
+
+        EventLog log = turn(caster, beside, far);
+
+        assertThat(castBy(log)).containsExactly("Burning Hands");
+        assertThat(log.of(CombatEvent.Dash.class)).isEmpty();
+    }
+
     @Test
     void aCasterWithNothingThatReachesAtAllWalksOnOrDashesAsBefore() {
         // No cantrip and no weapon: nothing reaches the foe 70 ft off, which has nothing to strike with. The
-        // movement policy's Dash is what is left, and the turn ends on it.
+        // movement policy's Dash is what is left, and the turn ends on it. A plain move would bring the foe within
+        // Hold Person's 60 ft, but holding a creature that does nothing is worth nothing and keeps nobody from a Dash.
         Combatant caster = new Combatant(spec(CASTER, Side.PARTY, at(1, 5), 60)
-                .spellcasting(new SpellcastingSpec(Ability.INT, List.of(new SpellcastingSpec.Slot(1, 2)), List.of(),
-                        List.of(SpellCatalog.BURNING_HANDS), false))
+                .spellcasting(new SpellcastingSpec(Ability.INT, List.of(new SpellcastingSpec.Slot(2, 2)), List.of(),
+                        List.of(SpellCatalog.BURNING_HANDS, SpellCatalog.HOLD_PERSON), false))
                 .build());
         Combatant foe = creature(FOE, Side.ENEMY, at(15, 5), 200);
 

@@ -44,6 +44,11 @@ public final class TacticalPolicy {
     static final double ASSUMED_SAVE_FAIL = 0.5;
     /** Expected-damage penalty per slot level, so cantrips and weapons win when close. */
     private static final double SLOT_PENALTY = 1.5;
+    /**
+     * What an attack is worth to a creature with nothing to attack with: less than nothing, so that it still casts a
+     * spell that falls just short of the price of its slot.
+     */
+    private static final double NO_ATTACK = -1;
     /** Rounds a control effect is assumed to keep a target locked, for valuation. */
     private static final double ROUNDS_DENIED = 2;
     /** A creature below this fraction of its HP is worth a heal. */
@@ -829,7 +834,7 @@ public final class TacticalPolicy {
     /**
      * What a creature's action can go to, valued: its weapon or routine, and its best spell.
      *
-     * @param weaponEv the expected damage of its Attack action; -1 for a creature with nothing to attack with
+     * @param weaponEv the expected damage of its Attack action; {@link #NO_ATTACK} for a creature with nothing to attack with
      * @param spell the best spell to cast; null for a creature with none
      */
     private record ActionOptions(double weaponEv, SpellChoice spell) {
@@ -848,7 +853,7 @@ public final class TacticalPolicy {
     private static ActionOptions actionOptions(TurnApi api, Targets targets, TacticsWeights weights) {
         Combatant self = api.self();
         boolean armed = primaryWeapon(self) != null || !routinesOf(self).isEmpty();
-        double weaponEv = armed ? expectedTurnDamage(self, weights) : -1;
+        double weaponEv = armed ? expectedTurnDamage(self, weights) : NO_ATTACK;
         SpellChoice spell = bestSpell(self, targets.damage(), targets.control(), targets.enemies(), api.resources().slotSpent());
         return new ActionOptions(weaponEv, spell);
     }
@@ -895,17 +900,17 @@ public final class TacticalPolicy {
      * The creature chooses again among what it can do from where it stands: each cantrip and each levelled spell it
      * can pay for (not a second slot this turn, and no second spell that needs concentration) that has an enemy
      * within its range, valued as usual against the enemy it would be aimed at among those in range; and its weapon,
-     * against the best-scored enemy it can attack without moving. The best is done, the first of equals, if it is
-     * worth anything. Returns whether the action was spent.
+     * against the best-scored enemy it can attack without moving. The better of the two is done, by the same measure
+     * as the first time ({@link ActionOptions#casts}). Returns whether the action was spent.
      */
     private static boolean fallBack(TurnApi api, Targets targets, TacticsWeights weights) {
         Combatant self = api.self();
-        Optional<SpellChoice> spell = Picks.firstMax(spellsThatReach(api, targets, weights), SpellChoice::ev).filter(s -> s.ev() > 0);
+        SpellChoice spell = Picks.firstMax(spellsThatReach(api, targets, weights), SpellChoice::ev).orElse(null);
         AttackProfile weapon = primaryWeapon(self);
         Optional<Combatant> inReach = weapon == null ? Optional.empty() : bestWithin(self, targets.toAttack(), weaponRangeFt(weapon), weights);
-        double weaponEv = inReach.isPresent() ? expectedTurnDamage(self, weights) : -1;
-        if (spell.isPresent() && spell.get().ev() > weaponEv) {
-            castChosen(api, spell.get(), spell.get().target());
+        double weaponEv = inReach.isPresent() ? expectedTurnDamage(self, weights) : NO_ATTACK;
+        if (new ActionOptions(weaponEv, spell).casts()) {
+            castChosen(api, spell, spell.target());
         } else if (inReach.isPresent()) {
             strike(api, weapon, inReach.get());
         }
@@ -936,7 +941,7 @@ public final class TacticalPolicy {
 
     /**
      * From how far off the creature could still do something to {@code target} with its action: the longest range
-     * among its weapon and the spells it may cast now that are worth anything against it. A creature that a plain
+     * among its weapon and the spells it would cast at it if it had nothing better to do. A creature that a plain
      * move brings this near does not Dash: it walks, and falls back on what reaches from there.
      */
     private static int farthestReachFt(TurnApi api, Combatant target, List<Combatant> enemies) {
@@ -944,7 +949,7 @@ public final class TacticalPolicy {
         AttackProfile weapon = primaryWeapon(self);
         int spellFt = castable(self, api.resources().slotSpent()).stream()
                 .map(cast -> aimedAt(self, cast, target, enemies))
-                .filter(choice -> choice.ev() > 0)
+                .filter(choice -> choice.ev() > NO_ATTACK)
                 .mapToInt(SpellChoice::rangeFt)
                 .max()
                 .orElse(0);
