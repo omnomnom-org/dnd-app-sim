@@ -225,12 +225,15 @@ class RidersTest {
         Combatant beast = beast(jaws, tail);
         Combatant held = hero("held", 40, 0, 4);
         Combatant free = hero("free", 40, 0, 6);
-        TurnApi turn = Skirmish.on(OPEN, held, free, beast).turnOf(beast, SPEED);
+        Combatant itsMate = new Combatant(Skirmish.spec("mate", Side.ENEMY, 100, at(4, 5)).attacks(List.of(jaws, tail)).build());
+        Skirmish skirmish = Skirmish.on(OPEN, held, free, beast, itsMate);
+        TurnApi turn = skirmish.turnOf(beast, SPEED);
         turn.attack(held, jaws);
         assertThat(turn.attack(held, tail)).isEmpty();
         assertThat(held.hp()).isEqualTo(35);
         assertThat(turn.attack(free, tail)).hasValue(7);
         assertThat(turn.attack(held, jaws)).hasValue(5);
+        assertThat(skirmish.turnOf(itsMate, SPEED).attack(held, tail)).as("the tail of another").hasValue(7);
     }
 
     // ---- on a failed save ------------------------------------------------------------------------------

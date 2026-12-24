@@ -71,7 +71,7 @@ class ContentServiceTest {
         List<ContentService.MonsterView> all = content.monsters(null, null, null, 400, null).items();
         // The ghost's Horrific Visage is played, and that it also frightens. Possession is not read.
         ContentService.MonsterView ghost = all.stream().filter(m -> m.slug().equals("ghost")).findFirst().orElseThrow();
-        assertThat(ghost.fidelity().gaps())
+        assertThat(ghost.fidelity().gaps()).isNotEmpty()
                 .contains(new ContentService.GapView("action", "Possession"))
                 .noneMatch(g -> g.name().equals("Horrific Visage"));
         assertThat(ghost.fidelity().tier()).isEqualTo("minimal");
