@@ -154,6 +154,49 @@ class MovementRulesTest {
         assertThat(passage.canEnter(at(6, 6))).isFalse();
     }
 
+    // ---- the passage along a walk ---------------------------------------------------------------
+
+    /**
+     * A walk asks about its own cells only, so its passage is worked out from the creatures standing on them. On
+     * every one of those cells it must say what the passage for the whole map says, whoever stands there.
+     */
+    @Test
+    void thePassageAlongAWalkSaysOfTheWalksCellsWhatThePassageOfTheWholeMapSays() {
+        Combatant mover = mover();
+        Combatant down = foe("down", at(3, 3));
+        down.takeDamage(down.maxHp());
+        Combatant dead = hero("dead", 20, at(4, 4));
+        dead.takeDamage(1000);
+        Skirmish skirmish = Skirmish.on(
+                OPEN, mover, hero("ally", 20, at(2, 2)), down, dead, foe("opponent", THERE), foe("elsewhere", at(8, 2)));
+        List<Cell> walk = List.of(at(1, 1), at(2, 2), at(3, 3), at(4, 4), THERE, at(6, 6));
+
+        Passage along = MovementRules.passageAlong(skirmish.ctx(), mover, walk);
+        Passage whole = MovementRules.passageFor(skirmish.ctx(), mover);
+
+        for (Cell cell : walk) {
+            assertThat(along.canEnter(cell)).as("can enter %s", cell).isEqualTo(whole.canEnter(cell));
+            assertThat(along.canStop(cell)).as("can stop on %s", cell).isEqualTo(whole.canStop(cell));
+            assertThat(along.costFt(cell)).as("cost of %s", cell).isEqualTo(whole.costFt(cell));
+        }
+        assertThat(walk.stream().filter(whole::canStop)).containsExactly(at(1, 1), at(4, 4), at(6, 6));
+        assertThat(along.costFt(at(3, 3))).as("a downed opponent's cell").isEqualTo(2 * CELL_FT);
+        assertThat(along.canEnter(THERE)).as("an opponent's cell").isFalse();
+    }
+
+    /** Nobody off the walk is looked at: a creature elsewhere leaves no mark, where the whole map's passage has one. */
+    @Test
+    void thePassageAlongAWalkSaysNothingOfTheCellsOffIt() {
+        Combatant mover = mover();
+        Skirmish skirmish = Skirmish.on(OPEN, mover, foe("beside", at(2, 1)), foe("far", at(8, 8)));
+
+        Passage along = MovementRules.passageAlong(skirmish.ctx(), mover, List.of(at(1, 1), at(1, 2), at(1, 3)));
+
+        assertThat(along.canEnter(at(2, 1))).isTrue();
+        assertThat(along.canEnter(at(8, 8))).isTrue();
+        assertThat(MovementRules.passageFor(skirmish.ctx(), mover).canEnter(at(2, 1))).isFalse();
+    }
+
     // ---- what a creature strikes with -----------------------------------------------------------
 
     @Test

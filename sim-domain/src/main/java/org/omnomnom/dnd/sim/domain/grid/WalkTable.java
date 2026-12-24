@@ -1,7 +1,6 @@
 package org.omnomnom.dnd.sim.domain.grid;
 
 import java.util.Arrays;
-import java.util.List;
 
 /**
  * The walks from one cell across a {@link Patch} that a planner can need, kept by the movement they spend. For a cell
@@ -21,14 +20,6 @@ import java.util.List;
  */
 final class WalkTable {
 
-    /** For each direction, the direction that points back. */
-    private static final int[] OPPOSITE = {3, 2, 1, 0, 7, 6, 5, 4};
-
-    /** An entry is 0 for "no walk", else this much above (zones left, diagonal steps) packed as two halves of a long. */
-    private static final long SOME = 1;
-
-    private static final int EXITS_SHIFT = 32;
-
     /** A step costs one or two cells' worth, so walks of three amounts in a row are all that wait at one time. */
     private static final int RING = 3;
 
@@ -39,14 +30,7 @@ final class WalkTable {
     /** What a step in each direction adds to an index of the patch. */
     private final int[] offset;
 
-    /** How many machine words it takes to give every zone a bit. */
-    private final int words;
-
-    /** For each index, in {@link #words} words: a bit for every zone that covers the cell. Null while none does. */
-    private long[] inside;
-
-    /** For each index: whether any zone covers the cell, so that a step from it can leave one. Null while none does. */
-    private boolean[] zoned;
+    private final ZoneBits zones;
 
     /** For each index: an entry of this much or more is no better than a walk already kept for the cell. */
     private final long[] bound;
@@ -60,111 +44,32 @@ final class WalkTable {
     private final int[] count = new int[RING];
     private int waitingInAll;
 
-    /** The walks kept, as parallel lists: the amount spent, the entry, and one more than the walk kept before it. */
-    private int[] keptAmount;
-
-    private long[] keptEntry;
-    private int[] keptBefore;
-    private int kept;
-
-    /** For each index, one more than the place in the lists of the last walk kept for the cell; 0 for none. */
-    private final int[] last;
+    private final KeptWalks kept;
 
     private long stepEvaluations;
 
     /**
      * @param start the index of the cell the walks start on
      * @param most the most movement a walk may spend, in cells
-     * @param zones the zones whose exits count, each as often as it is listed
-     * @param grid the grid the zones lie on
+     * @param zones which zones cover each cell of the patch
      */
-    WalkTable(Patch patch, int start, int most, List<Zone> zones, Grid grid) {
+    WalkTable(Patch patch, int start, int most, ZoneBits zones) {
         this.patch = patch;
         this.start = start;
         this.size = patch.size();
         this.offset = patch.offsets();
-        this.words = (zones.size() + Long.SIZE - 1) / Long.SIZE;
+        this.zones = zones;
         this.bound = new long[size];
         this.arrived = new long[RING * size];
-        this.last = new int[size];
-        int cells = (patch.right() - patch.left() + 1) * (patch.bottom() - patch.top() + 1);
-        this.keptAmount = new int[cells];
-        this.keptEntry = new long[cells];
-        this.keptBefore = new int[cells];
+        this.kept = new KeptWalks(patch, zones, patch.width() * patch.height());
         for (int slot = 0; slot < RING; slot++) {
             waiting[slot] = new int[size];
         }
-        for (int z = 0; z < zones.size(); z++) {
-            cover(zones.get(z), grid, z);
-        }
         Arrays.fill(bound, Long.MAX_VALUE);
-        arrive(start, 0, SOME);
+        arrive(start, 0, KeptWalks.SOME);
         for (int amount = 0; amount <= most && waitingInAll > 0; amount++) {
             settle(amount, most);
         }
-    }
-
-    // ---- zones ---------------------------------------------------------------------------------------
-
-    /**
-     * Gives the cells of the patch that a zone covers the zone's bit. A zone that reaches one cell is asked about the
-     * eight cells round its centre; a longer one works its cover out once.
-     */
-    private void cover(Zone zone, Grid grid, int bit) {
-        int reach = zone.reachFt() / grid.cellFt();
-        Cell center = zone.center();
-        long columns = Math.min(patch.right(), (long) center.x() + reach) - Math.max(patch.left(), (long) center.x() - reach);
-        long rows = Math.min(patch.bottom(), (long) center.y() + reach) - Math.max(patch.top(), (long) center.y() - reach);
-        if (reach < 1 || columns < 0 || rows < 0) {
-            return;
-        }
-        if (reach == 1) {
-            coverBeside(zone, grid, bit);
-        } else {
-            coverAll(Zone.Cover.of(zone, grid), bit);
-        }
-    }
-
-    private void coverBeside(Zone zone, Grid grid, int bit) {
-        for (int d = 0; d < Patch.NEIGHBOURS; d++) {
-            long x = (long) zone.center().x() + Patch.dx(d);
-            long y = (long) zone.center().y() + Patch.dy(d);
-            if (patch.holds(x, y) && zone.covers((int) x, (int) y, grid)) {
-                cover(patch.index((int) x, (int) y), bit);
-            }
-        }
-    }
-
-    private void coverAll(Zone.Cover cover, int bit) {
-        for (int row = 0; row < cover.height(); row++) {
-            for (int column = 0; column < cover.width(); column++) {
-                int cell = patch.index(cover.left() + column, cover.top() + row);
-                if (cell >= 0 && cover.covers(cover.left() + column, cover.top() + row)) {
-                    cover(cell, bit);
-                }
-            }
-        }
-    }
-
-    private void cover(int cell, int bit) {
-        if (zoned == null) {
-            zoned = new boolean[size];
-            inside = new long[Math.multiplyExact(size, words)];
-        }
-        inside[cell * words + bit / Long.SIZE] |= 1L << bit;
-        zoned[cell] = true;
-    }
-
-    /** How many zones cover {@code from} and not {@code to}: the zones a step from the one to the other leaves. */
-    private long zonesLeft(int from, int to) {
-        if (inside == null) {
-            return 0;
-        }
-        long exits = 0;
-        for (int w = 0; w < words; w++) {
-            exits += Long.bitCount(inside[from * words + w] & ~inside[to * words + w]);
-        }
-        return exits;
     }
 
     // ---- the search ----------------------------------------------------------------------------------
@@ -181,7 +86,8 @@ final class WalkTable {
             long entry = arrived[slot * size + cell];
             arrived[slot * size + cell] = 0;
             if (entry < bound[cell]) {
-                keep(cell, amount, entry);
+                kept.add(cell, amount, entry);
+                bound[cell] = (KeptWalks.exitsOf(entry) << KeptWalks.EXITS_SHIFT) + KeptWalks.SOME;
                 if (amount < most) {
                     spread(cell, amount, entry, most);
                 }
@@ -189,27 +95,14 @@ final class WalkTable {
         }
     }
 
-    private void keep(int cell, int amount, long entry) {
-        if (kept == keptAmount.length) {
-            keptAmount = Arrays.copyOf(keptAmount, 2 * kept);
-            keptEntry = Arrays.copyOf(keptEntry, 2 * kept);
-            keptBefore = Arrays.copyOf(keptBefore, 2 * kept);
-        }
-        keptAmount[kept] = amount;
-        keptEntry[kept] = entry;
-        keptBefore[kept] = last[cell];
-        last[cell] = ++kept;
-        bound[cell] = (exitsOf(entry) << EXITS_SHIFT) + SOME;
-    }
-
     private void spread(int cell, int amount, long entry, int most) {
         stepEvaluations += Patch.NEIGHBOURS;
-        boolean leaves = zoned != null && zoned[cell];
+        boolean leaves = zones.covers(cell);
         for (int d = 0; d < Patch.NEIGHBOURS; d++) {
             int to = cell + offset[d];
             long onward = entry + (d < Patch.STRAIGHT ? 0 : 1);
             if (leaves) {
-                onward += zonesLeft(cell, to) << EXITS_SHIFT;
+                onward += zones.left(cell, to) << KeptWalks.EXITS_SHIFT;
             }
             if (onward < bound[to]) {
                 int spent = amount + patch.cost(to);
@@ -232,15 +125,6 @@ final class WalkTable {
         }
     }
 
-    /** What the step from {@code cell} in direction {@code d} adds to an entry. */
-    private long step(int cell, int d) {
-        return (zonesLeft(cell, cell + offset[d]) << EXITS_SHIFT) + (d < Patch.STRAIGHT ? 0 : 1);
-    }
-
-    private static long exitsOf(long entry) {
-        return (entry - SOME) >>> EXITS_SHIFT;
-    }
-
     // ---- what it found -------------------------------------------------------------------------------
 
     int start() {
@@ -254,9 +138,9 @@ final class WalkTable {
      * the walks within a limit are exactly those a search with that limit for a budget would have kept.
      */
     private int place(int cell, int limit) {
-        int place = last[cell];
-        while (place != 0 && keptAmount[place - 1] > limit) {
-            place = keptBefore[place - 1];
+        int place = kept.last(cell);
+        while (place != 0 && kept.amount(place) > limit) {
+            place = kept.before(place);
         }
         return place;
     }
@@ -271,12 +155,12 @@ final class WalkTable {
 
     /** The movement the best walk to the cell within {@code limit} spends, in cells. */
     int amount(int cell, int limit) {
-        return keptAmount[place(cell, limit) - 1];
+        return kept.amount(place(cell, limit));
     }
 
     /** How many times the best walk to the cell within {@code limit} leaves a zone. */
     long exits(int cell, int limit) {
-        return exitsOf(keptEntry[place(cell, limit) - 1]);
+        return KeptWalks.exitsOf(kept.entry(place(cell, limit)));
     }
 
     /**
@@ -287,13 +171,13 @@ final class WalkTable {
     boolean prefers(int a, int b, int limit) {
         int placeA = place(a, limit);
         int placeB = place(b, limit);
-        long entryA = keptEntry[placeA - 1];
-        long entryB = keptEntry[placeB - 1];
-        if (exitsOf(entryA) != exitsOf(entryB)) {
-            return exitsOf(entryA) < exitsOf(entryB);
+        long entryA = kept.entry(placeA);
+        long entryB = kept.entry(placeB);
+        if (KeptWalks.exitsOf(entryA) != KeptWalks.exitsOf(entryB)) {
+            return KeptWalks.exitsOf(entryA) < KeptWalks.exitsOf(entryB);
         }
-        if (keptAmount[placeA - 1] != keptAmount[placeB - 1]) {
-            return keptAmount[placeA - 1] < keptAmount[placeB - 1];
+        if (kept.amount(placeA) != kept.amount(placeB)) {
+            return kept.amount(placeA) < kept.amount(placeB);
         }
         return entryA == entryB ? a < b : entryA < entryB;
     }
@@ -305,52 +189,7 @@ final class WalkTable {
      */
     int[] walk(int cell, int limit) {
         int place = place(cell, limit);
-        int amount = keptAmount[place - 1];
-        long entry = keptEntry[place - 1];
-        int[] back = new int[amount + 1];
-        int steps = 0;
-        int at = cell;
-        while (amount > 0) {
-            back[steps++] = at;
-            amount -= patch.cost(at);
-            int d = lastStep(at, amount, entry);
-            at += offset[d];
-            entry -= step(at, OPPOSITE[d]);
-        }
-        int[] walk = new int[steps + 1];
-        walk[0] = at;
-        for (int i = 1; i <= steps; i++) {
-            walk[i] = back[steps - i];
-        }
-        return walk;
-    }
-
-    /**
-     * The first direction in which a neighbour lies from which a kept walk, having spent {@code earlier}, steps onto
-     * the cell to make {@code entry}. There always is one: an entry is kept only when such a walk made it.
-     */
-    private int lastStep(int cell, int earlier, long entry) {
-        int d = 0;
-        while (!makes(cell + offset[d], OPPOSITE[d], earlier, entry)) {
-            d++;
-        }
-        return d;
-    }
-
-    /** Whether a walk kept for {@code from} with this amount spent makes {@code entry} by a step in direction {@code d}. */
-    private boolean makes(int from, int d, int amount, long entry) {
-        long before = keptEntry(from, amount);
-        return before != 0 && before + step(from, d) == entry;
-    }
-
-    /** The entry of the walk kept for the cell with this amount spent, or 0 when there is none. */
-    private long keptEntry(int cell, int amount) {
-        for (int place = last[cell]; place != 0; place = keptBefore[place - 1]) {
-            if (keptAmount[place - 1] == amount) {
-                return keptEntry[place - 1];
-            }
-        }
-        return 0;
+        return kept.walk(cell, kept.amount(place), kept.entry(place));
     }
 
     /** How many steps the search weighed: eight for each walk it kept that had movement left. */
