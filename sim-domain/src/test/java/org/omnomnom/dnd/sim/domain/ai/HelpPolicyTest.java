@@ -607,6 +607,63 @@ class HelpPolicyTest {
     }
 
     /**
+     * A lone caster is weighed like any other, and Haste can pass where Bless does not: an attack more each round
+     * and +2 Armor Class are worth half the sword and 1 a round, so over three rounds and less the 4.5 of a level 3
+     * slot, one and a half swords less 1.5. The swing given up is worth half the sword. A sword of 1 is not worth
+     * hasting (0 against 0.5); one of 2 is (1.5 against 1), and so is the sword of 10 that would not bless itself.
+     */
+    @ParameterizedTest
+    @CsvSource({"1, false", "2, true", "10, true"})
+    void aLoneCasterHastesItselfWhenThatBeatsItsSwordAndNeverBlessesItself(int swordDamage, boolean hastes) {
+        Combatant caster = paladin(at(5, 5), 0, swordDamage, SpellCatalog.BLESS, SpellCatalog.HASTE);
+
+        EventLog log = turn(FIELD, caster, creature(FOE, Side.ENEMY, at(5, 6), 100));
+
+        assertThat(log.of(CombatEvent.BuffApplied.class))
+                .isEqualTo(hastes ? List.of(new CombatEvent.BuffApplied(HEALER, "haste", HEALER)) : List.of());
+        assertThat(attackedBy(log, HEALER)).isEqualTo(hastes ? List.of() : List.of(FOE));
+        assertThat(caster.slotCount(3)).isEqualTo(hastes ? 1 : 2);
+        assertThat(caster.slotCount(1)).isEqualTo(4);
+    }
+
+    /**
+     * The caster's own sword counts towards what a blessing is worth when it has allies too. A blessing is worth
+     * 0.12 of a sword a round: over three rounds and less the 1.5 of its slot, 0.36 of the swords it covers less
+     * 1.5. The paladin's swing is worth 5. With an ally's sword of 10 beside its own 10 the blessing is worth 5.7 and
+     * is cast; on the ally's alone it would be worth 2.1. With an ally's sword of 8 it is worth 4.98, and is not.
+     */
+    @ParameterizedTest
+    @CsvSource({"10, true", "8, false"})
+    void theCastersOwnSwordCountsTowardsWhatABlessingOnItsAlliesIsWorth(int alliesSword, boolean blesses) {
+        Combatant paladin = paladin(at(5, 5), 0, 10, SpellCatalog.BLESS);
+        Combatant fighter = ally("fighter", at(6, 5), 100, sword(alliesSword));
+
+        EventLog log = turn(FIELD, paladin, fighter, creature(FOE, Side.ENEMY, at(5, 6), 100));
+
+        assertThat(log.of(CombatEvent.BuffApplied.class).stream().map(CombatEvent.BuffApplied::target).toList())
+                .isEqualTo(blesses ? List.of("fighter", HEALER) : List.of());
+        assertThat(attackedBy(log, HEALER)).isEqualTo(blesses ? List.of() : List.of(FOE));
+    }
+
+    /**
+     * The price of a slot is 1.5 for each level of the spell. A ward of +4 Armor Class that is a level 3 spell is
+     * worth 6 over three rounds and 1.5 after its slot: more than a sword of 2 (worth 1), not more than one of 3
+     * (worth 1.5). Priced as a level 1 spell it would beat both.
+     */
+    @ParameterizedTest
+    @CsvSource({"2, true", "3, false"})
+    void aBuffOfAHigherLevelPaysForItsSlotByTheLevel(int swordDamage, boolean wards) {
+        Spell ward = new Spell(WARD, "Ward", 3, Spell.CastingTime.ACTION, 30, true, new SpellKind.Buff(WARD, 1, 10, null, null, 4, false));
+        Combatant caster = paladin(at(5, 5), 0, swordDamage, ward);
+
+        EventLog log = turn(FIELD, caster, creature(FOE, Side.ENEMY, at(5, 6), 100));
+
+        assertThat(log.of(CombatEvent.BuffApplied.class))
+                .isEqualTo(wards ? List.of(new CombatEvent.BuffApplied(HEALER, WARD, HEALER)) : List.of());
+        assertThat(attackedBy(log, HEALER)).isEqualTo(wards ? List.of() : List.of(FOE));
+    }
+
+    /**
      * A ward of +4 Armor Class is worth 2 a round to the policy: 6 over the three rounds a buff is weighed over, 4.5
      * after the price of a level 1 slot. A sword of 8 is worth 4 at a hit half the time, one of 9 exactly 4.5, one
      * of 10 is worth 5. The ward is cast only when it is worth more.
