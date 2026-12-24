@@ -16,6 +16,7 @@ import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
 import org.omnomnom.dnd.sim.domain.combat.Encounter;
 import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
 import org.omnomnom.dnd.sim.domain.combat.ResourceSpec;
+import org.omnomnom.dnd.sim.domain.combat.SaveAction;
 import org.omnomnom.dnd.sim.domain.combat.Threat;
 import org.omnomnom.dnd.sim.domain.combat.TurnApi;
 import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
@@ -30,6 +31,7 @@ import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
+import org.omnomnom.dnd.sim.domain.grid.Area;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
 import org.omnomnom.dnd.sim.domain.grid.Route;
@@ -121,6 +123,13 @@ class MovementPolicyTest {
                     calls.add(method.getName());
                     return method.invoke(api, args);
                 }));
+    }
+
+    @Test
+    void aCreatureRisksAQuarterOfItsHitPointsUnlessToldOtherwise() {
+        assertThat(TacticsWeights.DEFAULT.provokeTolerance()).isEqualTo(0.25);
+        assertThat(new TacticsWeights(2, 1, 0.1, 5, 0.6)).isEqualTo(new TacticsWeights(2, 1, 0.1, 5, 0.6, 0.25)).isEqualTo(TacticsWeights.DEFAULT);
+        assertThat(new TacticsWeights(2, 1, 0.1, 5, 0.6, 0.5)).isNotEqualTo(TacticsWeights.DEFAULT);
     }
 
     // ---- round a reach, through it, or not at all -----------------------------------------------
@@ -373,6 +382,20 @@ class MovementPolicyTest {
     }
 
     @Test
+    void aMonsterWithARoutineAttacksTheOpponentItCanGetAtAndTheOneItWouldRatherAttackWhenItCan() {
+        AttackProfile claw = melee("Claw", 10, 6);
+        AttackRoutine twoClaws = new AttackRoutine(List.of(new AttackRoutine.Slot(List.of(claw)), new AttackRoutine.Slot(List.of(claw))));
+        for (int preyX : new int[] {15, 8}) {
+            Combatant monster = new Combatant(spec(MOVER, Side.ENEMY, at(2, 5), 100).attacks(List.of(claw)).routines(List.of(twoClaws)).build());
+            Combatant beside = creature("beside", Side.PARTY, at(4, 5), 1000);
+
+            EventLog log = turn(POLICY, FIELD, monster, prey(Side.PARTY, at(preyX, 5)), beside);
+
+            assertThat(attackedBy(log, MOVER)).as("the prey at x = %d", preyX).isNotEmpty().containsOnly(preyX == 15 ? "beside" : PREY);
+        }
+    }
+
+    @Test
     void amongThoseItCanGetAtItTakesTheBestScoredNotTheNearest() {
         // The prey is out of reach this turn. Of the two it can get at, the one beside it is unhurt and the one three
         // cells off is nearly down.
@@ -443,6 +466,76 @@ class MovementPolicyTest {
 
         assertThat(log.of(CombatEvent.Marked.class)).containsExactly(new CombatEvent.Marked(MOVER, PREY));
         assertThat(attackedBy(log, MOVER)).containsExactly(PREY);
+    }
+
+    @Test
+    void aMonsterThatMarksGoesByTheRangeOfItsRoutineNotOfABareWeapon() {
+        // Held in place, with a claw that reaches 10 ft: the opponent two cells off is in reach of the routine, and so
+        // is the creature it marks and attacks. At a weapon's 5 ft it would have nobody, and mark the prey.
+        AttackProfile claw = melee("Claw", 10, 6);
+        Combatant monster = new Combatant(spec(MOVER, Side.ENEMY, at(2, 5), 100).attacks(List.of(claw))
+                .routines(List.of(new AttackRoutine(List.of(new AttackRoutine.Slot(List.of(claw))))))
+                .resources(List.of(ResourceSpec.longRest(ResourceIds.HUNTERS_MARK, 2))).build());
+        monster.addCondition(Condition.GRAPPLED);
+        Combatant near = creature("near", Side.PARTY, at(4, 5), 1000);
+
+        EventLog log = turn(POLICY, FIELD, monster, prey(Side.PARTY, at(15, 5)), near);
+
+        assertThat(log.of(CombatEvent.Marked.class)).containsExactly(new CombatEvent.Marked(MOVER, "near"));
+        assertThat(attackedBy(log, MOVER)).containsExactly("near");
+    }
+
+    @Test
+    void theCreatureMarkedIsTheCreatureItGoesOnToAttackEvenWhenTheTurnMovesInBetween() {
+        // A hunter with a breath it would rather use on the prey. It marks the opponent it can get at, then walks
+        // towards the prey for its breath, which reaches nobody. Whom it attacks was settled when it marked: with its
+        // action unspent it makes for the creature it marked again, and does not turn on the prey. (No creature has
+        // both a mark and a save action today; this is what "one creature, worked out once" means if one ever does.)
+        SaveAction breath = new SaveAction("Breath", SaveAction.Cost.ACTION, new Area.Cone(15), Ability.DEX, 15, flat(40), DamageType.FIRE,
+                List.of(), false, false, new SaveAction.Usage.AtWill());
+        Combatant hunter = new Combatant(spec(MOVER, Side.ENEMY, at(8, 5), 100).attacks(List.of(melee(SWORD, 5, 5)))
+                .saveActions(List.of(breath)).resources(List.of(ResourceSpec.longRest(ResourceIds.HUNTERS_MARK, 2))).build());
+        Combatant marked = creature("marked", Side.PARTY, at(4, 5), 1000);
+        Combatant sturdyPrey = creature(PREY, Side.PARTY, at(22, 5), 1000);
+        sturdyPrey.takeDamage(900);
+        Grid field = Grid.open(30, 12);
+
+        EventLog log = turn(POLICY, field, hunter, sturdyPrey, marked);
+
+        assertThat(log.of(CombatEvent.Marked.class)).containsExactly(new CombatEvent.Marked(MOVER, "marked"));
+        assertThat(log.of(CombatEvent.AbilityUse.class)).isEmpty();
+        assertThat(attackedBy(log, MOVER)).isEmpty();
+        // 30 ft east for the breath, then back west with a Dash, towards the creature it marked
+        assertThat(movesOf(log, MOVER)).extracting(CombatEvent.Move::to).containsExactly(at(14, 5), at(8, 5));
+        assertThat(log.of(CombatEvent.Dash.class)).hasSize(1);
+    }
+
+    @Test
+    void whatCountsAsOutOfReachAllowsForTheRangeOfTheWeapon() {
+        // 100 ft off, and a bow that carries 80: four steps bring the prey into range, so it is the prey the archer
+        // shoots, not the unarmed opponent beside it.
+        Combatant archer = creature(MOVER, Side.PARTY, at(1, 5), 100, bow(5));
+        Combatant beside = creature("beside", Side.ENEMY, at(1, 6), 1000);
+
+        EventLog log = turn(POLICY, Grid.open(30, 12), archer, prey(Side.ENEMY, at(21, 5)), beside);
+
+        assertThat(movesOf(log, MOVER)).containsExactly(Walks.straight(MOVER, at(1, 5), at(5, 5), 20));
+        assertThat(attackedBy(log, MOVER)).containsExactly(PREY);
+    }
+
+    @Test
+    void aCasterWalksIntoRangeOfTheAllyItMeansToBuff() {
+        // A blessing that carries 30 ft and a fighter 45 ft off: three steps, and the fighter is blessed.
+        Spell bless = new Spell("bless", "Bless", 1, Spell.CastingTime.ACTION, 30, true, new SpellKind.Buff("bless", 3, 10, Dice.of(1, 4), null, 0, false));
+        SpellcastingSpec casting = new SpellcastingSpec(Ability.WIS, List.of(new SpellcastingSpec.Slot(1, 2)), List.of(), List.of(bless), false);
+        Combatant priest = new Combatant(spec(MOVER, Side.PARTY, at(1, 5), 100).spellcasting(casting).build());
+        Combatant fighter = creature("fighter", Side.PARTY, at(10, 5), 100, melee(SWORD, 5, 5));
+
+        EventLog log = turn(POLICY, Grid.open(30, 12), priest, fighter, prey(Side.ENEMY, at(25, 5)));
+
+        assertThat(movesOf(log, MOVER)).containsExactly(Walks.straight(MOVER, at(1, 5), at(4, 5), 15));
+        assertThat(log.of(CombatEvent.BuffApplied.class)).containsExactly(new CombatEvent.BuffApplied(MOVER, "bless", "fighter"));
+        assertThat(log.of(CombatEvent.Dash.class)).isEmpty();
     }
 
     @Test

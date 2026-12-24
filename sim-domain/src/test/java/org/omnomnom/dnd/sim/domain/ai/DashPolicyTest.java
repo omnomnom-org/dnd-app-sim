@@ -2,6 +2,7 @@ package org.omnomnom.dnd.sim.domain.ai;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
@@ -13,6 +14,7 @@ import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
 import org.omnomnom.dnd.sim.domain.combat.Encounter;
 import org.omnomnom.dnd.sim.domain.combat.LegendaryOption;
+import org.omnomnom.dnd.sim.domain.combat.TurnApi;
 import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
@@ -281,14 +283,66 @@ class DashPolicyTest {
     }
 
     @Test
-    void aCreatureHeldInPlaceDoesNotDash() {
+    void aCreatureHeldInPlaceDoesNotDashAndAsksNothingOfThePlanner() {
         Combatant held = swordsman(at(1, 5));
         held.addCondition(Condition.GRAPPLED);
+        List<String> calls = new ArrayList<>();
+        TurnPolicy recording = api -> POLICY.act((TurnApi) Proxy.newProxyInstance(TurnApi.class.getClassLoader(), new Class<?>[] {TurnApi.class},
+                (proxy, method, args) -> {
+                    calls.add(method.getName());
+                    return method.invoke(api, args);
+                }));
 
-        EventLog log = turn(POLICY, FIELD, held, prey(at(13, 5)));
+        EventLog log = turn(recording, FIELD, held, prey(at(13, 5)));
 
         assertThat(log.of(CombatEvent.Dash.class)).isEmpty();
         assertThat(movesOf(log, MOVER)).isEmpty();
+        assertThat(calls).contains("enemies").doesNotContain("dash", "passage", "threats", "move");
+    }
+
+    /**
+     * A wall three cells east of the mover, shut but for its south end, and behind it a wall along the row above the
+     * gap: the way round is 50 ft to a creature that stands 20 ft off.
+     */
+    private static Grid roundTheWall() {
+        Grid.Builder grid = Grid.builder(30, 7);
+        for (int y = 0; y <= 5; y++) {
+            grid.wall(at(3, y));
+        }
+        for (int x = 4; x <= 7; x++) {
+            grid.wall(at(x, 5));
+        }
+        return grid.build();
+    }
+
+    @Test
+    void aCreatureKeptFromANearTargetByAWallClosesInWithoutADash() {
+        // The prey is within the mover's movement as the crow flies, so no Dash is asked about, though the walk round
+        // the wall is longer than a move and a Dash would have arrived.
+        Combatant mover = swordsman(at(1, 3));
+
+        EventLog log = turn(POLICY, roundTheWall(), mover, prey(at(5, 3)));
+
+        assertThat(log.of(CombatEvent.Dash.class)).isEmpty();
+        assertThat(movesOf(log, MOVER)).extracting(CombatEvent.Move::costFt).containsExactly(30);
+        assertThat(attacksOf(log, MOVER)).isEmpty();
+    }
+
+    @Test
+    void aRoutineThatWouldCarryInAStraightLineButNotFromWhereTheWalkEndsDashes() {
+        // A sling that carries 30 ft and a hero 55 ft off: a move in a straight line would bring it to 25 ft. The
+        // wall sends the walk south instead, to 35 ft from the hero, so there is nothing to shoot with from there.
+        AttackProfile scimitar = melee("Scimitar", 5, 6);
+        AttackProfile sling = bow(30, 30);
+        AttackRoutine either = new AttackRoutine(List.of(new AttackRoutine.Slot(List.of(scimitar, sling))));
+        Combatant goblin = new Combatant(spec(MOVER, Side.ENEMY, at(1, 1), 100).attacks(List.of(scimitar, sling)).routines(List.of(either)).build());
+        Combatant hero = creature("hero", Side.PARTY, at(12, 1), 1000);
+
+        EventLog log = turn(POLICY, roundTheWall(), goblin, hero);
+
+        assertThat(log.of(CombatEvent.Dash.class)).containsExactly(DASH);
+        assertThat(movesOf(log, MOVER)).extracting(CombatEvent.Move::costFt).containsExactly(60);
+        assertThat(attacksOf(log, MOVER)).isEmpty();
     }
 
     @Test
@@ -349,6 +403,22 @@ class DashPolicyTest {
 
         assertThat(log.of(CombatEvent.Dash.class)).isEmpty();
         assertThat(log.of(CombatEvent.Opportunity.class)).isEmpty();
+        assertThat(movesOf(log, MOVER)).containsExactly(Walks.straight(MOVER, at(3, 3), at(4, 3), 5));
+    }
+
+    @Test
+    void aWalkThatFitsTheMovementLeftExactlyTakesNoDash() {
+        // The same dead end, and a mover so exhausted that its Speed is 5 ft: the one step is all its movement.
+        Combatant mover = swordsman(at(3, 3));
+        mover.gainExhaustion(5);
+        Combatant ogre = creature("ogre", Side.ENEMY, at(1, 3), 100, melee("Club", 15, 8));
+        Combatant friend = creature("friend", Side.PARTY, at(2, 3), 100);
+        Combatant prey = prey(at(14, 3));
+        prey.takeDamage(999);
+
+        EventLog log = turn(TacticalPolicy.create(new TacticsWeights(2, 1, 0.1, 5, 0.5, 0)), deadEnd(), mover, ogre, friend, prey);
+
+        assertThat(log.of(CombatEvent.Dash.class)).isEmpty();
         assertThat(movesOf(log, MOVER)).containsExactly(Walks.straight(MOVER, at(3, 3), at(4, 3), 5));
     }
 
@@ -432,6 +502,21 @@ class DashPolicyTest {
         assertThat(mover.hasExtraAttackAction()).isTrue();
         assertThat(log.of(CombatEvent.Dash.class)).containsExactly(DASH);
         assertThat(FIELD.distanceFt(mover.position(), prey.position())).isEqualTo(5);
+        assertThat(attacksOf(log, MOVER)).isEmpty();
+    }
+
+    @Test
+    void afterADashAMonsterWithARoutineMakesNoAttackWithAHasteActionEither() {
+        AttackProfile bite = melee("Bite", 5, 6);
+        Combatant wolf = new Combatant(spec(MOVER, Side.ENEMY, at(1, 5), 100).attacks(List.of(bite))
+                .routines(List.of(new AttackRoutine(List.of(new AttackRoutine.Slot(List.of(bite)))))).build());
+        wolf.applyBuff(new BuffSpec("haste", "bard", 10, null, null, 2, true, null));
+        Combatant hero = creature("hero", Side.PARTY, at(13, 5), 1000);
+
+        EventLog log = turn(POLICY, FIELD, wolf, hero);
+
+        assertThat(log.of(CombatEvent.Dash.class)).containsExactly(DASH);
+        assertThat(FIELD.distanceFt(wolf.position(), hero.position())).isEqualTo(5);
         assertThat(attacksOf(log, MOVER)).isEmpty();
     }
 

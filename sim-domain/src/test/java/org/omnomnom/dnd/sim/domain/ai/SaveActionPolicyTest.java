@@ -476,6 +476,17 @@ class SaveActionPolicyTest {
         assertThat(moves(log)).extracting(CombatEvent.Move::costFt).containsExactly(30, 30, 10);
     }
 
+    @Test
+    void aDragonThatClosedInForItsBreathAndCouldNotUseItDashesOnFromWhereItStands() {
+        // 100 ft away with nothing but a claw to fall back on: it walks its 30 ft for the cone, which reaches nobody,
+        // and with its action still unspent Dashes 30 ft more from where that walk left it.
+        EventLog log = fight(1, POLICY, dragon(20, breath(30)), hero("h0", new Cell(30, 10)));
+        assertThat(moves(log)).containsExactly(
+                Walks.straight(DRAGON, LAIR, new Cell(16, 10), 30), Walks.straight(DRAGON, new Cell(16, 10), new Cell(22, 10), 30));
+        assertThat(log.of(CombatEvent.Dash.class)).containsExactly(new CombatEvent.Dash(DRAGON));
+        assertThat(deeds(log)).isEmpty();
+    }
+
     /** A 15 ft cone for 30 that comes back on a 6: expected to deal 15, against 10 from a claw or a rock for 20. */
     private static final SaveAction RARE_BREATH = limitedTo(over(breath(30), new Area.Cone(15)), new Usage.Recharge(6));
 
