@@ -1,22 +1,28 @@
 package org.omnomnom.dnd.sim.domain.ai;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
+import org.omnomnom.dnd.sim.domain.combat.Conditions;
+import org.omnomnom.dnd.sim.domain.combat.Rider;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction;
 import org.omnomnom.dnd.sim.domain.combat.TurnApi;
+import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.Picks;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.GridMath;
 
 /**
- * How the shared policy plays a creature's actions that force saving throws for damage (a breath weapon, a burst, a
- * gaze): what one is worth, where to aim it, and when to use it rather than attack.
+ * How the shared policy plays a creature's actions that force saving throws (a breath weapon, a burst, a gaze, a roar):
+ * what one is worth, where to aim it, and when to use it rather than attack.
  *
- * <p>A save action is valued the way a save-for-damage spell is: the damage one creature is expected to take, with the
- * policy's assumed chance of a failed save, summed over the opponents the area would catch and capped at what each of
- * them has left. Who an aim would catch is always asked of the engine ({@link TurnApi#saveActionVictims}) and never
+ * <p>A save action is valued the way a hero's spells are: the damage one creature is expected to take, with the policy's
+ * assumed chance of a failed save, capped at what the creature has left, and what a failed save does to it beyond
+ * damage ({@link #worthBeyondDamage}), summed over the opponents the area would catch. Who an aim would catch is always asked of the engine ({@link TurnApi#saveActionVictims}) and never
  * worked out here, so what is valued is what a use would do: an opponent that has become immune to the action counts
  * for nothing. The aims considered are the cells of the conscious opponents.
  *
@@ -33,6 +39,8 @@ import org.omnomnom.dnd.sim.domain.grid.GridMath;
  *       second-best save action when the best turns out not to be usable.
  *   <li>A creature with no attacks does not move while its save actions are spent.
  *   <li>Other creatures gauge a monster's threat by its attacks, not by its save actions.
+ *   <li>An action whose failed save only slows its victims, takes their Reactions or leaves them one of their action and
+ *       their Bonus Action is worth nothing beside its damage, and one without damage is then not used.
  *   <li>A creature that also casts spells, and closes in for a save action it then does not use, can be left with
  *       nothing to do that turn: a control spell is aimed at the most dangerous enemy rather than at the target the
  *       creature closed in on, and may be out of range with no movement left. No creature has both spells and save
@@ -41,12 +49,19 @@ import org.omnomnom.dnd.sim.domain.grid.GridMath;
  */
 final class SaveActionTactics {
 
+    /** The conditions that put a creature's attacks at a Disadvantage or give others Advantage against it. */
+    private static final Set<Condition> HINDERING = EnumSet.of(
+            Condition.BLINDED, Condition.FRIGHTENED, Condition.POISONED, Condition.PRONE, Condition.RESTRAINED);
+
+    /** How much of a creature's output such a condition takes: Disadvantage costs about 0.4 of a 0.6 chance to hit. */
+    private static final double SHARE_HINDERED = 0.4;
+
     /**
      * A use of a save action that the creature has in mind.
      *
      * @param aim the cell to aim at from where the creature stands; null when no aim catches anybody from there, and
      *     the creature would have to close in on its target first
-     * @param value the damage it expects of the use
+     * @param value what it expects of the use, in damage
      */
     private record Plan(SaveAction action, Cell aim, double value) {
 
@@ -82,8 +97,8 @@ final class SaveActionTactics {
         }
         List<Plan> plans = ready.stream().map(action -> fromHereOrOnceClose(api, action, damageTarget)).toList();
         Plan best = Picks.firstMax(plans, Plan::value).orElseThrow();
-        if (best.value() <= otherwise) {
-            return false;
+        if (best.value() <= Math.max(0, otherwise)) {
+            return false; // nor is an action used that would do nothing, by a creature with nothing better to do
         }
         Optional<Plan> aimed = best.catchesSomebodyFromHere()
                 ? Optional.of(best)
@@ -113,7 +128,8 @@ final class SaveActionTactics {
         if (ready.isEmpty() || !api.resources().bonus()) {
             return;
         }
-        List<Plan> plans = ready.stream().map(action -> bestAim(api, action)).flatMap(Optional::stream).toList();
+        List<Plan> plans = ready.stream().map(action -> bestAim(api, action)).flatMap(Optional::stream)
+                .filter(plan -> plan.value() > 0).toList();
         Picks.firstMax(plans, Plan::value).ifPresent(best -> api.useSaveAction(best.action(), best.aim()));
     }
 
@@ -139,7 +155,7 @@ final class SaveActionTactics {
      */
     private static double worthOnceClose(TurnApi api, SaveAction action, Combatant damageTarget) {
         int distanceFt = GridMath.distanceFt(api.self().position(), damageTarget.position());
-        return distanceFt <= action.area().aimedReachFt() ? 0 : Math.min(perTarget(action), damageTarget.hp());
+        return distanceFt <= action.area().aimedReachFt() ? 0 : worth(action, damageTarget);
     }
 
     /**
@@ -147,21 +163,48 @@ final class SaveActionTactics {
      * opponents; the first of equally good aims wins. Empty when no aim catches anybody.
      */
     private static Optional<Plan> bestAim(TurnApi api, SaveAction action) {
-        double perTarget = perTarget(action);
         List<Plan> plans = new ArrayList<>();
         for (Combatant opponent : api.enemies()) {
             Cell aim = opponent.position();
             List<Combatant> caught = api.saveActionVictims(action, aim);
             if (!caught.isEmpty()) {
-                plans.add(new Plan(action, aim, value(caught, perTarget)));
+                plans.add(new Plan(action, aim, caught.stream().mapToDouble(c -> worth(action, c)).reduce(0, Double::sum)));
             }
         }
         return Picks.firstMax(plans, Plan::value);
     }
 
-    /** Each creature caught is worth the damage expected of it, but no more than it has left; summed left to right. */
-    private static double value(List<Combatant> caught, double perTarget) {
-        return caught.stream().mapToDouble(c -> Math.min(perTarget, c.hp())).reduce(0, Double::sum);
+    /** What one creature caught is worth: the damage expected of it, but no more than it has left, and the rest. */
+    private static double worth(SaveAction action, Combatant victim) {
+        return Math.min(perTarget(action), victim.hp()) + worthBeyondDamage(action, victim);
+    }
+
+    /**
+     * What a failed save does to the creature beyond damage, in damage prevented, as the policy values a control spell:
+     * the creature's own output for the turns the effect lasts (one for an effect that ends with somebody's next turn,
+     * else the two a control is assumed to deny), at the assumed chance that it fails. All of that output is denied by
+     * an effect that keeps it from acting, two fifths by one that puts its attacks at a Disadvantage or gives others
+     * Advantage against it, nothing by any other; and nothing by conditions it has already or is immune to.
+     */
+    private static double worthBeyondDamage(SaveAction action, Combatant victim) {
+        double worth = 0;
+        for (Rider rider : action.onFail()) {
+            if (!rider.isNothingNewTo(victim)) {
+                worth += TacticalPolicy.ASSUMED_SAVE_FAIL * turns(rider) * shareDenied(rider) * TacticalPolicy.threatOf(victim);
+            }
+        }
+        return worth;
+    }
+
+    private static double turns(Rider rider) {
+        return rider.until() == Rider.Until.MINUTE || rider.until() == Rider.Until.OPEN ? TacticalPolicy.ROUNDS_DENIED : 1;
+    }
+
+    private static double shareDenied(Rider rider) {
+        if (!Collections.disjoint(rider.conditions(), Conditions.INCAPACITATING)) {
+            return 1;
+        }
+        return Collections.disjoint(rider.conditions(), HINDERING) ? 0 : SHARE_HINDERED;
     }
 
     /** The damage one creature in the area is expected to take, at the policy's assumed chance of a failed save. */

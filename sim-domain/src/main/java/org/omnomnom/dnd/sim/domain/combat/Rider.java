@@ -80,4 +80,9 @@ public record Rider(
         };
         return new EffectSpec(source.id(), name, conditions, ending, repeatSave, limits, null);
     }
+
+    /** Whether it gives conditions and none of them is new to {@code creature}, which has it or is immune to it. */
+    public boolean isNothingNewTo(Combatant creature) {
+        return !conditions.isEmpty() && conditions.stream().allMatch(c -> creature.isImmuneTo(c) || creature.hasCondition(c));
+    }
 }

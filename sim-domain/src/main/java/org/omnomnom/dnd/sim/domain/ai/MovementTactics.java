@@ -11,6 +11,7 @@ import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.Conditions;
 import org.omnomnom.dnd.sim.domain.combat.Threat;
 import org.omnomnom.dnd.sim.domain.combat.TurnApi;
+import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.Picks;
 import org.omnomnom.dnd.sim.domain.grid.Approach;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
@@ -98,11 +99,11 @@ final class MovementTactics {
         private Reachable withADash;
 
         /**
+         * @param movementFt the movement the creature can walk with
          * @param dashFt the movement a Dash would add
          * @param forADashAtOnce lay the ground out for the Dash now, and read the plain move from it
          */
-        Ground(TurnApi api, int dashFt, boolean forADashAtOnce) {
-            int movementFt = api.resources().movementFt();
+        Ground(TurnApi api, int movementFt, int dashFt, boolean forADashAtOnce) {
             this.threats = api.threats();
             this.zones = threats.stream().map(Threat::zone).toList();
             this.passage = api.passage();
@@ -203,7 +204,7 @@ final class MovementTactics {
      */
     Combatant weaponTarget(Combatant preferred, int rangeFt, List<Combatant> enemies) {
         if (attacked == null) {
-            dashInSight = mayDash() && beyond(preferred, rangeFt, api.resources().movementFt());
+            dashInSight = mayDash() && beyond(preferred, rangeFt, movementFt());
             attacked = inHand(preferred, rangeFt) ? preferred : bestInHand(preferred, rangeFt, enemies).orElse(preferred);
         }
         return attacked;
@@ -211,7 +212,7 @@ final class MovementTactics {
 
     /** The best-scored opponent in hand other than {@code preferred}. Opponents are asked about best first. */
     private Optional<Combatant> bestInHand(Combatant preferred, int rangeFt, List<Combatant> enemies) {
-        int movementFt = api.resources().movementFt();
+        int movementFt = movementFt();
         List<Combatant> others = new ArrayList<>(enemies.stream()
                 .filter(e -> e != preferred && !beyond(e, rangeFt, movementFt))
                 .toList());
@@ -238,7 +239,7 @@ final class MovementTactics {
         if (inRange(opponent, rangeFt)) {
             return true;
         }
-        if (beyond(opponent, rangeFt, api.resources().movementFt())) {
+        if (beyond(opponent, rangeFt, movementFt())) {
             return false;
         }
         Ground here = ground();
@@ -254,7 +255,7 @@ final class MovementTactics {
      * will go: see the class comment. A creature in range, or without movement for a step, asks nothing and stays.
      */
     void closeIn(Combatant target, int rangeFt) {
-        if (inRange(target, rangeFt) || api.resources().movementFt() < api.grid().cellFt()) {
+        if (inRange(target, rangeFt) || movementFt() < api.grid().cellFt()) {
             return;
         }
         plan(target, rangeFt, false).flatMap(Approach::route).ifPresent(this::walk);
@@ -289,7 +290,7 @@ final class MovementTactics {
             closeIn(target, rangeFt);
             return false;
         }
-        dashInSight = beyond(target, rangeFt, api.resources().movementFt());
+        dashInSight = beyond(target, rangeFt, movementFt());
         if (dashInSight && !actsFromFt.test(nearestFt(target))) {
             if (dashes(target, rangeFt, enemies)) {
                 return true;
@@ -307,7 +308,7 @@ final class MovementTactics {
 
     /** The plain move towards {@code target}, planned and not yet made; empty when the creature stays where it is. */
     private Optional<Approach> plainMove(Combatant target, int rangeFt) {
-        return api.resources().movementFt() < api.grid().cellFt() ? Optional.empty() : plan(target, rangeFt, false);
+        return movementFt() < api.grid().cellFt() ? Optional.empty() : plan(target, rangeFt, false);
     }
 
     /**
@@ -325,7 +326,7 @@ final class MovementTactics {
     /** The nearest the movement left could bring the creature to {@code target}, in a straight line, in feet. */
     private int nearestFt(Combatant target) {
         int cellFt = api.grid().cellFt();
-        return (GridMath.stepDistance(api.self().position(), target.position()) - api.resources().movementFt() / cellFt) * cellFt;
+        return (GridMath.stepDistance(api.self().position(), target.position()) - movementFt() / cellFt) * cellFt;
     }
 
     /**
@@ -334,7 +335,7 @@ final class MovementTactics {
      * did.
      */
     private boolean dashes(Combatant target, int rangeFt, List<Combatant> enemies) {
-        int movementFt = api.resources().movementFt();
+        int movementFt = movementFt();
         Optional<Route> route = plan(target, rangeFt, true)
                 .filter(walk -> walk.feet() > movementFt && worthADash(walk.destination(), enemies))
                 .flatMap(Approach::route);
@@ -410,7 +411,7 @@ final class MovementTactics {
         if (inRange(ally, rangeFt)) {
             return true;
         }
-        if (api.resources().movementFt() < api.grid().cellFt()) {
+        if (movementFt() < api.grid().cellFt()) {
             return false;
         }
         Optional<Route> route = plan(ally, rangeFt, false)
@@ -425,10 +426,33 @@ final class MovementTactics {
         return inRange(ally, rangeFt);
     }
 
+    /** Walk the route. A creature knocked down on the way stands up again at once if it can, and goes no further. */
     private void walk(Route route) {
         api.move(route);
+        api.standUp();
+        planAfresh();
+    }
+
+    /** What was laid out no longer holds: the creature stands elsewhere, or has the movement now that it had not before. */
+    private void planAfresh() {
         laidOut = null;
         dashInSight = false;
+    }
+
+    /**
+     * The creature has just broken free of what held it: it has its movement, and whom it can get at with it is worked
+     * out anew. It stands up if it lies Prone, and closes in on that creature; its action is spent.
+     */
+    void afterEscaping(Combatant preferred, int rangeFt, List<Combatant> enemies) {
+        api.standUp();
+        planAfresh();
+        attacked = null;
+        closeIn(weaponTarget(preferred, rangeFt, enemies), rangeFt);
+    }
+
+    /** The movement the creature can walk with: none while it lies Prone, since it does not crawl. */
+    private int movementFt() {
+        return api.self().hasCondition(Condition.PRONE) ? 0 : api.resources().movementFt();
     }
 
     // ---- what is asked of the turn --------------------------------------------------------------
@@ -450,7 +474,8 @@ final class MovementTactics {
     /** Whether the creature may take the Dash action now: the engine would let it, and it has not walked for an ally. */
     private boolean mayDash() {
         Combatant self = api.self();
-        return !walkedToHelp && api.resources().action() && Conditions.canAct(self) && Conditions.effectiveSpeedFt(self) > 0;
+        return !walkedToHelp && api.resources().action() && Conditions.canAct(self) && Conditions.effectiveSpeedFt(self) > 0
+                && !self.hasCondition(Condition.PRONE);
     }
 
     /**
@@ -461,7 +486,7 @@ final class MovementTactics {
     private Ground ground() {
         if (laidOut == null) {
             int dashFt = mayDash() ? Conditions.effectiveSpeedFt(api.self()) : 0;
-            laidOut = new Ground(api, dashFt, dashInSight);
+            laidOut = new Ground(api, movementFt(), dashFt, dashInSight);
         }
         return laidOut;
     }

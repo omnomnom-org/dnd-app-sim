@@ -138,7 +138,9 @@ final class LegendaryActions {
 
     /**
      * How the boss could use the option's save action from where it stands: aimed at the cell of the opponent that
-     * makes it catch the most opponents, the first of equals. Empty when the action is spent or catches nobody.
+     * makes it catch the most opponents, the first of equals. Empty when the action is spent or catches nobody. An
+     * action without damage is worth nothing beside an attack, so it is used when there is no attack to make; and only
+     * on somebody it does something new to.
      */
     private Optional<Plan> savePlan(Combatant boss, LegendaryOption option) {
         SaveAction action = option.saveAction();
@@ -151,9 +153,14 @@ final class LegendaryActions {
                 .map(aim -> Plan.saveAction(option, aim, caught(boss, action, aim)));
     }
 
-    /** How many opponents the save action affects when the boss aims it at {@code aim}. */
+    /**
+     * How many opponents the save action affects when the boss aims it at {@code aim}; for an action without damage,
+     * those it does something new to.
+     */
     private int caught(Combatant boss, SaveAction action, Cell aim) {
-        return resolvers.saveActions().victims(boss, action, aim).size();
+        return (int) resolvers.saveActions().victims(boss, action, aim).stream()
+                .filter(victim -> action.dealsDamage() || !action.onFail().stream().allMatch(rider -> rider.isNothingNewTo(victim)))
+                .count();
     }
 
     /**

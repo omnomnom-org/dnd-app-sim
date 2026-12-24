@@ -29,7 +29,7 @@ public final class Conditions {
             Condition.UNCONSCIOUS, List.of(Condition.INCAPACITATED, Condition.PRONE)));
 
     /** The conditions that make a creature Incapacitated, that one among them. */
-    static final Set<Condition> INCAPACITATING = Collections.unmodifiableSet(EnumSet.of(
+    public static final Set<Condition> INCAPACITATING = Collections.unmodifiableSet(EnumSet.of(
             Condition.INCAPACITATED, Condition.PARALYZED, Condition.PETRIFIED, Condition.STUNNED, Condition.UNCONSCIOUS));
 
     private Conditions() {}
