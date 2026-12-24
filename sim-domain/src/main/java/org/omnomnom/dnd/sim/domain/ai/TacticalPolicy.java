@@ -1,6 +1,7 @@
 package org.omnomnom.dnd.sim.domain.ai;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -320,21 +321,22 @@ public final class TacticalPolicy {
     // ---- healing, buffs and class riders -------------------------------------------------------
 
     /**
-     * Whom a heal goes to: the first of {@code allies} at 0 Hit Points; else, of the conscious ones among them and the
-     * healer itself that are below {@link #BADLY_HURT_FRACTION} of their Hit Points, the one with the lowest fraction,
-     * an ally before the healer and the allies in the order given when the fractions are equal; else null. A healer
-     * can be its own target: the seed's Cure Wounds heals "A creature you touch", its Healing Word "A creature of your
-     * choice that you can see within range", and its Lay On Hands "a creature (which could be yourself)".
+     * Who is in need of a heal, the neediest first: the {@code allies} at 0 Hit Points in the order given; then, of
+     * the conscious ones among them and the healer itself that are below {@link #BADLY_HURT_FRACTION} of their Hit
+     * Points, the one with the lowest fraction first, an ally before the healer and the allies in the order given
+     * when the fractions are equal. A healer can be its own patient: the seed's Cure Wounds heals "A creature you
+     * touch", its Healing Word "A creature of your choice that you can see within range", and its Lay On Hands "a
+     * creature (which could be yourself)".
      */
-    private static Combatant healTarget(Combatant self, List<Combatant> allies) {
-        List<Combatant> hurt = new ArrayList<>(allies);
-        hurt.add(self);
-        return allies.stream()
-                .filter(Combatant::isDying)
-                .findFirst()
-                .orElseGet(() -> Picks.firstMin(
-                        hurt.stream().filter(a -> a.isConscious() && hpFraction(a) < BADLY_HURT_FRACTION).toList(),
-                        TacticalPolicy::hpFraction).orElse(null));
+    private static List<Combatant> inNeedOfHealing(Combatant self, List<Combatant> allies) {
+        List<Combatant> conscious = new ArrayList<>(allies);
+        conscious.add(self);
+        List<Combatant> inNeed = new ArrayList<>(allies.stream().filter(Combatant::isDying).toList());
+        conscious.stream()
+                .filter(a -> a.isConscious() && hpFraction(a) < BADLY_HURT_FRACTION)
+                .sorted(Comparator.comparingDouble(TacticalPolicy::hpFraction))
+                .forEach(inNeed::add);
+        return inNeed;
     }
 
     private static double hpFraction(Combatant c) {
@@ -348,46 +350,62 @@ public final class TacticalPolicy {
     /** The heals a caster has to hand: its first cast as a Bonus Action, its first cast as an action, and the slot. */
     private record Heals(Optional<Spell> bonus, Optional<Spell> action, int slot) {}
 
+    /** What the heal step did for one creature in need: nothing, a heal that left the action, or one that took it. */
+    private enum Healed {
+        NOBODY,
+        KEEPING_THE_ACTION,
+        WITH_THE_ACTION
+    }
+
     /**
-     * The heal step: if the caster has a heal spell and a slot, and somebody needs it ({@link #healTarget}), the heal
-     * that can be delivered this turn is cast; see {@link #healSelf} and {@link #healAlly}. Returns whether the
-     * turn's action was spent on it, which is so only when a cast spent it: a heal that cannot be delivered never
-     * ends the turn.
+     * The heal step: a caster with a heal spell and a slot heals the neediest creature it can heal this turn
+     * ({@link #inNeedOfHealing}, {@link #healSelf}, {@link #healAlly}). A creature it cannot heal this turn does not
+     * stand in the way of the next: an ally out of range of every heal, with no walk to it that the caster will make,
+     * is passed over for the next in need, the caster itself included. When nobody can be healed this turn the caster
+     * walks towards the neediest ally ({@link #walkTowards}), to heal it on a later turn.
+     *
+     * <p>Returns whether the turn's action was spent, which is so only when a cast spent it: a heal that cannot be
+     * delivered never ends the turn.
      */
     private static boolean tryHeal(TurnApi api, MovementTactics moves, TacticsWeights weights) {
         Combatant self = api.self();
         List<Spell> healSpells = spellsOfKind(self, SpellKind.Heal.class);
-        if (healSpells.isEmpty()) {
-            return false;
-        }
-        Combatant target = healTarget(self, api.allAllies());
         Integer slot = firstSlotAtLeast(self, 1);
-        if (target == null || slot == null) {
+        if (healSpells.isEmpty() || slot == null) {
             return false;
         }
+        List<Combatant> inNeed = inNeedOfHealing(self, api.allAllies());
         Heals heals = new Heals(
                 firstCastAt(healSpells, Spell.CastingTime.BONUS), firstCastAt(healSpells, Spell.CastingTime.ACTION), slot);
-        return target == self ? healSelf(api, heals, weights) : healAlly(api, moves, target, heals);
+        for (Combatant patient : inNeed) {
+            Healed healed = patient == self ? healSelf(api, heals, weights) : healAlly(api, moves, patient, heals);
+            if (healed != Healed.NOBODY) {
+                return healed == Healed.WITH_THE_ACTION;
+            }
+        }
+        inNeed.stream().filter(patient -> patient != self).findFirst().ifPresent(ally -> walkTowards(api, moves, ally, heals));
+        return false;
     }
 
     /**
-     * The caster heals itself. With a Bonus Action heal it does, and keeps its action. Otherwise it spends its action
-     * on a heal only when the heal buys a round: its average is at least what the enemies that can act are expected
-     * to deal in a round ({@link #threatOf} at the assumed chance to hit, summed).
+     * The caster heals itself. With a Bonus Action heal it does, and keeps its action; the cast is refused, and
+     * nothing spent, when its Bonus Action is gone. Otherwise it spends its action on a heal only when the heal buys
+     * a round: its average is at least what the enemies that can act are expected to deal in a round
+     * ({@link #threatOf} at the assumed chance to hit, summed).
      */
-    private static boolean healSelf(TurnApi api, Heals heals, TacticsWeights weights) {
+    private static Healed healSelf(TurnApi api, Heals heals, TacticsWeights weights) {
         Combatant self = api.self();
-        if (heals.bonus().isPresent() && api.resources().bonus()) {
-            api.castSpell(heals.bonus().get(), self, heals.slot(), false);
-            return false;
+        if (castBonusHeal(api, self, heals)) {
+            return Healed.KEEPING_THE_ACTION;
         }
-        if (heals.action().isEmpty() || !api.resources().action()) {
-            return false;
+        if (heals.action().isEmpty()) {
+            return Healed.NOBODY;
         }
         Spell heal = heals.action().get();
         double expectedDamage = sum(api.enemies().stream().filter(Conditions::canAct).toList(),
                 e -> threatOf(e) * weights.assumedHitChance());
-        return healAverage(self, heal, heals.slot()) >= expectedDamage && api.castSpell(heal, self, heals.slot(), false).isPresent();
+        boolean healed = healAverage(self, heal, heals.slot()) >= expectedDamage && api.castSpell(heal, self, heals.slot(), false).isPresent();
+        return healed ? Healed.WITH_THE_ACTION : Healed.NOBODY;
     }
 
     /** What a heal spell restores on average at a slot: its dice and, where the spell adds it, the caster's modifier. */
@@ -400,37 +418,68 @@ public final class TacticalPolicy {
     }
 
     /**
-     * The caster heals an ally, with the heal that reaches. An ally at 0 Hit Points that a Bonus Action heal reaches
-     * from where the caster stands gets that one, and the caster keeps its action. Otherwise the caster closes in on
-     * the ally for its action heal (a touch: it walks, by {@link MovementTactics#closeIn}, only where it will go) and
-     * casts it if it arrives. If it has none or does not arrive, a Bonus Action heal that reaches from where it now
-     * stands is cast. Otherwise nothing is, and the turn goes on from there.
+     * The caster heals an ally this turn if it can, with the first of these that applies:
+     *
+     * <ol>
+     *   <li>an ally at 0 Hit Points that a Bonus Action heal reaches gets that one, and the caster keeps its action;
+     *   <li>an ally the action heal reaches from where the caster stands gets that one;
+     *   <li>a Bonus Action heal that reaches is cast, and the caster keeps its action: a heal that reaches is used
+     *       before one that must be walked for;
+     *   <li>the caster walks to the ally for its action heal (a touch) and casts it, if the walk brings it there this
+     *       turn and is one it will make ({@link #worthAWalk}, {@link MovementTactics#walkToHelp}).
+     * </ol>
+     *
+     * <p>Otherwise the ally is not healed this turn, and the caster has not moved. Whether a heal reaches, and
+     * whether the action or Bonus Action it takes is left, is the engine's to say: a cast it refuses spends nothing.
      */
-    private static boolean healAlly(TurnApi api, MovementTactics moves, Combatant ally, Heals heals) {
+    private static Healed healAlly(TurnApi api, MovementTactics moves, Combatant ally, Heals heals) {
         if (ally.isDying() && castBonusHeal(api, ally, heals)) {
-            return false;
+            return Healed.KEEPING_THE_ACTION;
         }
+        if (castActionHeal(api, ally, heals)) {
+            return Healed.WITH_THE_ACTION;
+        }
+        if (castBonusHeal(api, ally, heals)) {
+            return Healed.KEEPING_THE_ACTION;
+        }
+        boolean walkedAndHealed = heals.action().isPresent()
+                && api.resources().action()
+                && moves.walkToHelp(ally, heals.action().get().rangeFt(), worthAWalk(api.self(), ally, heals.action().get(), heals.slot()), true)
+                && castActionHeal(api, ally, heals);
+        return walkedAndHealed ? Healed.WITH_THE_ACTION : Healed.NOBODY;
+    }
+
+    /**
+     * What a walk for a heal may cost the caster. For a conscious ally, less than the heal is expected to restore:
+     * its average, or what the ally has lost if that is less. A caster does not take a strike worth more than the
+     * heal it carries. For an ally at 0 Hit Points nothing is set against the walk here, and the movement policy's
+     * tolerance alone decides.
+     */
+    private static double worthAWalk(Combatant self, Combatant ally, Spell heal, int slot) {
+        return ally.isDying() ? Double.POSITIVE_INFINITY : Math.min(healAverage(self, heal, slot), (double) ally.maxHp() - ally.hp());
+    }
+
+    /**
+     * Nobody can be healed this turn: the caster with an action heal walks towards the neediest ally as far as it
+     * will go, and casts a Bonus Action heal if the walk has brought that into range. Its action is left for the rest
+     * of the turn, though not for a Dash ({@link MovementTactics#walkToHelp}).
+     */
+    private static void walkTowards(TurnApi api, MovementTactics moves, Combatant ally, Heals heals) {
         if (heals.action().isPresent() && api.resources().action()) {
             Spell heal = heals.action().get();
-            if (moves.walkToHelp(ally, heal.rangeFt(), Double.POSITIVE_INFINITY, false)
-                    && api.castSpell(heal, ally, heals.slot(), false).isPresent()) {
-                return true;
-            }
+            moves.walkToHelp(ally, heal.rangeFt(), worthAWalk(api.self(), ally, heal, heals.slot()), false);
         }
         castBonusHeal(api, ally, heals);
-        return false;
     }
 
-    /** Cast the Bonus Action heal on {@code ally} if the caster has one, has its Bonus Action and the heal reaches. */
-    private static boolean castBonusHeal(TurnApi api, Combatant ally, Heals heals) {
-        return heals.bonus().isPresent()
-                && api.resources().bonus()
-                && reaches(api.self(), ally, heals.bonus().get())
-                && api.castSpell(heals.bonus().get(), ally, heals.slot(), false).isPresent();
+    /** Cast the Bonus Action heal on {@code patient}, if the caster has one and the engine allows the cast. */
+    private static boolean castBonusHeal(TurnApi api, Combatant patient, Heals heals) {
+        return heals.bonus().isPresent() && api.castSpell(heals.bonus().get(), patient, heals.slot(), false).isPresent();
     }
 
-    private static boolean reaches(Combatant self, Combatant target, Spell spell) {
-        return GridMath.distanceFt(self.position(), target.position()) <= spell.rangeFt();
+    /** Cast the action heal on {@code ally}, if the caster has one and the engine allows the cast. */
+    private static boolean castActionHeal(TurnApi api, Combatant ally, Heals heals) {
+        return heals.action().isPresent() && api.castSpell(heals.action().get(), ally, heals.slot(), false).isPresent();
     }
 
     private static Optional<Spell> firstCastAt(List<Spell> spells, Spell.CastingTime time) {
@@ -589,7 +638,7 @@ public final class TacticalPolicy {
 
     /**
      * Lay on Hands (Paladin): a Bonus Action top-up from the healing pool, costing no spell slot, for whoever needs it
-     * ({@link #healTarget}) among the allies the paladin can touch and the paladin itself. It does not walk for it.
+     * most ({@link #inNeedOfHealing}) among the allies the paladin can touch and the paladin itself. It does not walk for it.
      * It uses only the bonus action, so the paladin still takes its action normally this turn.
      */
     private static void tryLayOnHands(TurnApi api) {
@@ -600,10 +649,7 @@ public final class TacticalPolicy {
         List<Combatant> withinTouch = api.allAllies().stream()
                 .filter(a -> GridMath.distanceFt(self.position(), a.position()) <= ResourceIds.LAY_ON_HANDS_REACH_FT)
                 .toList();
-        Combatant target = healTarget(self, withinTouch);
-        if (target != null) {
-            api.layOnHands(target);
-        }
+        inNeedOfHealing(self, withinTouch).stream().findFirst().ifPresent(api::layOnHands);
     }
 
     /**

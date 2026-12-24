@@ -31,9 +31,13 @@ A turn whose action went to a heal or a buff ends there.
 
 ### Who is healed
 
-An ally at 0 Hit Points first, the first of them in the order of the fight's roster. Otherwise the creature with
-the lowest fraction of its Hit Points among the conscious allies **and the healer itself** that are below two
-fifths; of two equally hurt an ally comes before the healer. Nobody at two fifths or more is healed.
+The creatures in need, the neediest first: the allies at 0 Hit Points, in the order of the fight's roster; then,
+among the conscious allies **and the healer itself** that are below two fifths of their Hit Points, the lowest
+fraction first, an ally before the healer when two are equally hurt. Nobody at two fifths or more is healed.
+
+**The heal goes to the neediest of them that can be healed this turn.** One that cannot (an ally out of range of
+every heal, with no walk to it that the healer will make this turn) does not stand in the way of the next, the
+healer itself included; nor does a healer that will not spend its action on itself (below).
 
 A healer can be its own patient because the seed says so:
 
@@ -50,26 +54,45 @@ A healer can be its own patient because the seed says so:
 ### The heal step: the heal that can be delivered
 
 The slot is the lowest the caster has. "Bonus heal" is its first heal spell cast as a Bonus Action (Healing Word),
-"action heal" its first cast as an action (Cure Wounds, a touch).
+"action heal" its first cast as an action (Cure Wounds, a touch). For each creature in need, in order, until one
+is healed:
 
-1. **The patient is the caster.** With a bonus heal and its Bonus Action it casts that and keeps its action.
-   Otherwise it spends its action on a heal only when **the heal buys a round**: the heal's average (its dice at
-   that slot and the caster's modifier) is at least what the enemies are expected to deal in a round, which is the
-   sum, over the conscious enemies that can act, of the damage of a full Attack action at the policy's assumed
-   chance to hit. Otherwise it does not heal.
-2. **An ally at 0 Hit Points that a bonus heal reaches** from where the caster stands gets it, and the caster keeps
-   its action.
-3. **Otherwise the caster walks to the ally for its action heal** and casts it if it arrives. It walks as it walks
-   towards anything else ([monster-fidelity.md](monster-fidelity.md), "How the policy moves"): round reaches where
-   it can, through one only when it can afford the opportunity attack, and part of the way when it cannot arrive.
-4. **Otherwise** (it has no action heal, or did not arrive) a bonus heal that reaches from where it now stands is
-   cast, and the caster keeps its action.
-5. **Otherwise nothing is cast and the turn goes on** from where the caster stands: it attacks or casts.
+- **The patient is the caster.** With a bonus heal and its Bonus Action it casts that and keeps its action.
+  Otherwise it spends its action on a heal only when **the heal buys a round**: the heal's average (its dice at
+  that slot and the caster's modifier) is at least what the enemies are expected to deal in a round, which is the
+  sum, over the conscious enemies that can act, of the damage of a full Attack action at the policy's assumed
+  chance to hit. Otherwise it does not heal itself.
+- **The patient is an ally.** The first of these that applies:
+  1. An ally at 0 Hit Points that a bonus heal reaches gets it, and the caster keeps its action.
+  2. An ally the action heal reaches from where the caster stands gets that.
+  3. **A heal that reaches is used before one that must be walked for**: a bonus heal that reaches is cast, and
+     the caster stays where it is and keeps its action.
+  4. The caster walks to the ally for its action heal and casts it, if the walk brings it there this turn and is
+     one it will make. It walks as it walks towards anything else ([monster-fidelity.md](monster-fidelity.md),
+     "How the policy moves"): round reaches where it can, through one only when it can afford the opportunity
+     attack. And **a walk for a heal must be worth the heal**: for a conscious ally it is made only when what the
+     caster expects to suffer on it (the movement policy's exposure of the route) is less than what the heal is
+     expected to restore, which is its average or what the ally has lost, whichever is less. For an ally at 0 Hit
+     Points the movement policy's tolerance alone decides.
+
+**When nobody can be healed this turn** the caster with an action heal walks towards the neediest ally as far as it
+will go, casts a bonus heal if the walk has brought that into range, and has the rest of its turn where it stands:
+it attacks or casts from there.
+
+**A creature that walked for an ally does not Dash that turn.** The action step would otherwise close in on an
+opponent, find nothing it can do to it, and Dash towards it: back along the walk just made, and the same again the
+next round. This holds for the walk of the buff step too.
 
 **The action counts as spent only when a cast spent it.** Before this rule the heal was attempted from where the
 healer stood and the turn ended whether or not the engine had refused it: the cleric of the reference party lost a
-sixth to a third of all its turns to an ally it could not touch (16, 25, 34 and 35% at levels 3, 5, 11 and 17),
+sixth to a third of all its turns to an ally it could not touch (17, 26, 34 and 34% at levels 3, 5, 11 and 17),
 and no hero ever healed itself.
+
+**What the rules for walking cost and save.** Measured over the party library (37,440 fights) when they were
+chosen: without "a heal that reaches first", nine walks in ten for a conscious ally were made although the healer's
+own Healing Word reached it, and 19 in 20 of the Hit Points lost on such walks were lost on those. The rule moves no
+party mean by more than 0.006 (level 3, down: a word restores less than a touch for the same slot). "Worth the
+heal" stops about one strike in seven of those that remain.
 
 ### Lay on Hands
 
@@ -132,6 +155,9 @@ creature.
 - It does not walk to an ally for Lay on Hands.
 - A healer walking to an ally does not turn back when an opportunity attack it accepted hurts it more than it
   expected; like any walk, it ends where it is stopped.
+- When both its heals reach a conscious ally from where it stands, it does not weigh the word and its action
+  against the touch: it casts the touch.
+- It does not set out for an ally it cannot reach on a turn on which it healed somebody else.
 - It does not choose whom a blessing covers beyond the creature it names: the engine fills the rest in roster order.
 - It does not Bless or Haste a lone caster (above).
 - Nobody finishes off the fallen.

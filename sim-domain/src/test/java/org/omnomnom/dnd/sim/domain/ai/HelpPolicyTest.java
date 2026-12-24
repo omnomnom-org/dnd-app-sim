@@ -204,26 +204,184 @@ class HelpPolicyTest {
         EventLog log = turn(FIELD, healer, hurt, creature(FOE, Side.ENEMY, at(11, 5), 100));
 
         assertThat(castBy(log, HEALER)).containsExactly(healed ? CURE : FLAME);
-        assertThat(movesOf(log, HEALER).isEmpty()).isNotEqualTo(healed);
-        assertThat(hurt.hp() > hpLeft).isEqualTo(healed);
+        assertThat(feetBetween(healer, hurt)).isEqualTo(healed ? 5 : 20);
+        assertThat(Integer.signum(hurt.hp() - hpLeft)).isEqualTo(healed ? 1 : 0);
     }
 
     @Test
-    void aHealerThatWillNotLeaveAReachUsesTheHealThatCarries() {
+    void aHealerThatWillNotLeaveAReachGoesAsFarAsItMayAndSpeaksTheWordFromThere() {
         // The guard beside it would strike for 50 if it left, 25 as the policy expects it, and it risks a quarter of
-        // the 50 Hit Points it has left: it will not go. It takes the one step that stays in the guard's reach,
-        // cannot touch, speaks the word instead, and keeps its action.
+        // the 50 Hit Points it has left: it will not go. Its ally is 65 ft off, five feet beyond the word. It takes
+        // the one step that stays in the guard's reach, speaks the word from there, and keeps its action.
         Combatant healer = caster(at(5, 5), SpellCatalog.CURE_WOUNDS, SpellCatalog.HEALING_WORD);
         CombatantTestAccess.setHp(healer, 50);
         Combatant guard = creature("guard", Side.ENEMY, at(5, 6), 100, sword(50));
-        Combatant hurt = ally(ALLY, at(10, 5), 30);
+        Combatant hurt = ally(ALLY, at(18, 5), 30);
 
         EventLog log = turn(FIELD, healer, hurt, guard);
 
-        assertThat(GridMath.distanceFt(healer.position(), guard.position())).isEqualTo(5);
+        assertThat(movesOf(log, HEALER)).hasSize(1);
+        assertThat(feetBetween(healer, guard)).isEqualTo(5);
+        assertThat(feetBetween(healer, hurt)).isEqualTo(60);
         assertThat(log.of(CombatEvent.Opportunity.class)).isEmpty();
         assertThat(castBy(log, HEALER)).containsExactly(WORD, FLAME);
         assertThat(hurt.hp()).isGreaterThan(30);
+    }
+
+    // ---- a heal that reaches comes before one that must be carried --------------------------------
+
+    @Test
+    void aWordThatReachesAConsciousAllyIsSpokenAndNoWalkIsMadeForTheTouch() {
+        // 20 ft off and below two fifths. The touch would take a walk and the action; the word reaches from here.
+        Combatant healer = caster(at(1, 5), SpellCatalog.CURE_WOUNDS, SpellCatalog.HEALING_WORD);
+        Combatant hurt = ally(ALLY, at(5, 5), 30);
+
+        EventLog log = turn(FIELD, healer, hurt, creature(FOE, Side.ENEMY, at(11, 5), 100));
+
+        assertThat(castBy(log, HEALER)).containsExactly(WORD, FLAME);
+        assertThat(movesOf(log, HEALER)).isEmpty();
+        assertThat(hurt.hp()).isGreaterThan(30);
+    }
+
+    @Test
+    void aConsciousAllyWithinTouchGetsTheTouchThoughTheWordReachesToo() {
+        // Both heals reach from where the healer stands, so no walk is in question: the stronger one is cast.
+        Combatant healer = caster(at(4, 5), SpellCatalog.CURE_WOUNDS, SpellCatalog.HEALING_WORD);
+        Combatant hurt = ally(ALLY, at(5, 5), 30);
+
+        EventLog log = turn(FIELD, healer, hurt, creature(FOE, Side.ENEMY, at(11, 5), 100));
+
+        assertThat(castBy(log, HEALER)).containsExactly(CURE);
+        assertThat(hurt.hp()).isGreaterThan(30);
+    }
+
+    @Test
+    void anAllyAtZeroWithinTouchGetsTheWordAndTheHealerKeepsItsAction() {
+        Combatant healer = caster(at(4, 5), SpellCatalog.CURE_WOUNDS, SpellCatalog.HEALING_WORD);
+        Combatant down = ally(ALLY, at(5, 5), 0);
+
+        EventLog log = turn(FIELD, healer, down, creature(FOE, Side.ENEMY, at(11, 5), 100));
+
+        assertThat(castBy(log, HEALER)).containsExactly(WORD, FLAME);
+        assertThat(down.isConscious()).isTrue();
+    }
+
+    @Test
+    void aHealerWhoseBonusActionIsSpentWalksForTheTouchThoughItsWordWouldReach() {
+        // The paladin lays hands on itself first, which takes its Bonus Action: the word cannot be spoken this turn,
+        // so nothing of its own reaches the ally 20 ft off, and the touch is carried there.
+        Combatant paladin = paladin(at(1, 5), 40, 5, SpellCatalog.CURE_WOUNDS, SpellCatalog.HEALING_WORD);
+        CombatantTestAccess.setHp(paladin, 30);
+        Combatant hurt = ally(ALLY, at(5, 5), 20);
+
+        EventLog log = turn(FIELD, paladin, hurt, creature(FOE, Side.ENEMY, at(28, 5), 100));
+
+        assertThat(log.of(CombatEvent.Heal.class)).containsExactly(new CombatEvent.Heal(HEALER, HEALER, 40));
+        assertThat(movesOf(log, HEALER)).containsExactly(Walks.straight(HEALER, at(1, 5), at(4, 5), 15));
+        assertThat(castBy(log, HEALER)).containsExactly(CURE);
+        assertThat(hurt.hp()).isGreaterThan(20);
+    }
+
+    // ---- a walk for a heal must be worth the heal ---------------------------------------------------
+
+    /**
+     * A touch restores 12 on average. Leaving the guard's reach is expected to cost half its sword: 11 for a sword of
+     * 22, 12 for one of 24. The healer has all its 100 Hit Points and would risk 25 of them, so only the worth of the
+     * heal holds it back: for a conscious ally the walk is made when it costs less than the heal restores. For an
+     * ally at 0 Hit Points the worth of the heal is not asked.
+     */
+    @ParameterizedTest
+    @CsvSource({"22, 30, true", "24, 30, false", "24, 0, true"})
+    void aConsciousAllyIsWalkedToOnlyWhenTheStrikeOnTheWayCostsLessThanTheHealRestores(int guardsSword, int hpLeft, boolean walks) {
+        Combatant healer = caster(at(5, 5), SpellCatalog.CURE_WOUNDS);
+        Combatant guard = creature("guard", Side.ENEMY, at(5, 6), 100, sword(guardsSword));
+        Combatant hurt = ally(ALLY, at(10, 5), hpLeft);
+
+        EventLog log = turn(FIELD, healer, hurt, guard);
+
+        assertThat(log.of(CombatEvent.Opportunity.class)).hasSize(walks ? 1 : 0);
+        assertThat(castBy(log, HEALER)).containsExactly(walks ? CURE : FLAME);
+        assertThat(feetBetween(healer, hurt)).isEqualTo(walks ? 5 : 25);
+    }
+
+    /**
+     * A heal restores no more than was lost. An ally of 10 Hit Points with 3 left can get 7 back, not the 12 a touch
+     * averages: the walk is made past a sword of 12, expected to cost 6, and not past one of 14, expected to cost 7.
+     */
+    @ParameterizedTest
+    @CsvSource({"12, true", "14, false"})
+    void aHealIsWorthNoMoreThanItsPatientHasLost(int guardsSword, boolean walks) {
+        Combatant healer = caster(at(5, 5), SpellCatalog.CURE_WOUNDS);
+        Combatant guard = creature("guard", Side.ENEMY, at(5, 6), 100, sword(guardsSword));
+        Combatant small = creature(ALLY, Side.PARTY, at(10, 5), 10);
+        CombatantTestAccess.setHp(small, 3);
+
+        EventLog log = turn(FIELD, healer, small, guard);
+
+        assertThat(log.of(CombatEvent.Opportunity.class)).hasSize(walks ? 1 : 0);
+        assertThat(castBy(log, HEALER)).containsExactly(walks ? CURE : FLAME);
+    }
+
+    // ---- nobody out of reach stands in the way of the next ----------------------------------------
+
+    @Test
+    void anAllyAtZeroOutOfReachDoesNotKeepTheHealFromOneThatCanBeHealed() {
+        // The fallen ally is 120 ft off: no heal reaches it and no walk arrives this turn. The hurt one 20 ft off is
+        // next in need and is healed; the healer does not set out for the fallen one on a turn it healed somebody.
+        Combatant healer = caster(at(1, 5), SpellCatalog.CURE_WOUNDS, SpellCatalog.HEALING_WORD);
+        Combatant down = ally("fallen", at(25, 5), 0);
+        Combatant hurt = ally(ALLY, at(5, 5), 30);
+
+        EventLog log = turn(FIELD, healer, down, hurt, creature(FOE, Side.ENEMY, at(11, 5), 100));
+
+        assertThat(castBy(log, HEALER)).containsExactly(WORD, FLAME);
+        assertThat(hurt.hp()).isGreaterThan(30);
+        assertThat(down.isDying()).isTrue();
+        assertThat(movesOf(log, HEALER)).isEmpty();
+    }
+
+    @Test
+    void aHealerHealsItselfWhenTheAllyAtZeroCannotBeReached() {
+        // 100 ft off, and the healer has the word only: it cannot be healed this turn. The healer is next in need.
+        Combatant healer = caster(at(1, 5), SpellCatalog.HEALING_WORD);
+        CombatantTestAccess.setHp(healer, 10);
+        Combatant down = ally(ALLY, at(21, 5), 0);
+
+        EventLog log = turn(FIELD, healer, down, creature(FOE, Side.ENEMY, at(11, 5), 100));
+
+        assertThat(castBy(log, HEALER)).containsExactly(WORD, FLAME);
+        assertThat(healer.hp()).isGreaterThan(10);
+        assertThat(down.isDying()).isTrue();
+    }
+
+    @Test
+    void aHealerThatWillNotSpendItsActionOnItselfHealsTheNextInNeed() {
+        // The druid is the worse off, and against a sword of 26 its touch does not buy a round: it does not heal
+        // itself. That does not keep the touch from the ally beside it, which is next in need.
+        Combatant druid = caster(at(5, 5), SpellCatalog.CURE_WOUNDS);
+        CombatantTestAccess.setHp(druid, 20);
+        Combatant hurt = ally(ALLY, at(6, 5), 30);
+
+        EventLog log = turn(FIELD, druid, hurt, creature(FOE, Side.ENEMY, at(8, 5), 100, sword(26)));
+
+        assertThat(castBy(log, HEALER)).containsExactly(CURE);
+        assertThat(hurt.hp()).isGreaterThan(30);
+        assertThat(druid.hp()).isEqualTo(20);
+    }
+
+    @Test
+    void whenNobodyCanBeHealedTheHealerSetsOutForTheNeediestAlly() {
+        // Both are 60 ft off, one each way, and the touch is all the healer has: neither can be healed this turn.
+        // It walks towards the one at 0 Hit Points, whichever comes first in the roster, and then casts what it has.
+        Combatant healer = caster(at(14, 5), SpellCatalog.CURE_WOUNDS);
+        Combatant hurt = ally(ALLY, at(2, 5), 30);
+        Combatant down = ally("fallen", at(26, 5), 0);
+
+        EventLog log = turn(FIELD, healer, hurt, down, creature(FOE, Side.ENEMY, at(14, 11), 100));
+
+        assertThat(movesOf(log, HEALER)).containsExactly(Walks.straight(HEALER, at(14, 5), at(20, 5), 30));
+        assertThat(castBy(log, HEALER)).containsExactly(FLAME);
+        assertThat(log.of(CombatEvent.Dash.class)).isEmpty();
     }
 
     // ---- a walk for an ally is not taken back ------------------------------------------------------
@@ -306,6 +464,20 @@ class HelpPolicyTest {
     }
 
     @Test
+    void aPaladinThatLaidHandsOnItselfStillReachesItsOwnTouch() {
+        // Lay on Hands takes the Bonus Action, and its 5 points leave the paladin at 15 of 100: still in need. The
+        // word wants the Bonus Action that is gone; the touch is worth the action against a sword of 4 (12 for 2).
+        Combatant paladin = paladin(at(5, 5), 5, 5, SpellCatalog.CURE_WOUNDS, SpellCatalog.HEALING_WORD);
+        CombatantTestAccess.setHp(paladin, 10);
+
+        EventLog log = turn(FIELD, paladin, creature(FOE, Side.ENEMY, at(6, 5), 100, sword(4)));
+
+        assertThat(log.of(CombatEvent.Heal.class)).containsExactly(new CombatEvent.Heal(HEALER, HEALER, 5));
+        assertThat(castBy(log, HEALER)).containsExactly(CURE);
+        assertThat(attackedBy(log, HEALER)).isEmpty();
+    }
+
+    @Test
     void aClericAloneSpeaksAHealingWordToItselfAndThenCasts() {
         Combatant cleric = caster(at(5, 5), SpellCatalog.CURE_WOUNDS, SpellCatalog.HEALING_WORD);
         CombatantTestAccess.setHp(cleric, 30);
@@ -327,7 +499,7 @@ class HelpPolicyTest {
         EventLog log = turn(FIELD, druid, creature(FOE, Side.ENEMY, at(8, 5), 100, sword(swordDamage)));
 
         assertThat(castBy(log, HEALER)).containsExactly(heals ? CURE : FLAME);
-        assertThat(druid.hp() > 30).isEqualTo(heals);
+        assertThat(Integer.signum(druid.hp() - 30)).isEqualTo(heals ? 1 : 0);
     }
 
     @Test
