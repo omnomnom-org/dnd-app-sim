@@ -32,7 +32,8 @@ import org.omnomnom.dnd.sim.domain.grid.GridMath;
  * fights. It began as a port of {@code sim/src/ai/policy.ts}; ties resolve to the first candidate, exactly as
  * JavaScript's {@code reduce} and stable {@code sort} do there. How it moves is its own, and is in
  * {@link MovementTactics}: a creature walks round walls, other creatures and reaches, takes an opportunity attack only
- * when it can afford it, attacks an opponent it can get at, and Dashes when its action would otherwise go unused.
+ * when it can afford it, attacks an opponent it can get at, and Dashes when its action would otherwise go unused and
+ * the Dash does not deliver it to its opponents.
  */
 public final class TacticalPolicy {
 
@@ -150,12 +151,12 @@ public final class TacticalPolicy {
      * Attack with a stat block's routines: pick the opponent to attack ({@link MovementTactics#weaponTarget}), close
      * in for the strongest routine, then make whichever routine does the most from where the creature ended up, each
      * attack with its strongest usable profile (so a creature that cannot reach its target throws or shoots instead of
-     * doing nothing). A creature that can do neither this turn Dashes towards its target, and then attacks nobody.
+     * doing nothing). A creature that can do neither this turn may Dash towards its target, and then attacks nobody.
      */
     private static void attackWithRoutine(TurnApi api, MovementTactics moves, List<AttackRoutine> routines, Targets targets) {
         int rangeFt = routineRangeFt(strongest(routines));
         Combatant target = moves.weaponTarget(targets.damage(), rangeFt, targets.enemies());
-        if (moves.closeInOrDash(target, rangeFt, ft -> routines.stream().anyMatch(r -> routineDamageAt(r, ft) > 0))) {
+        if (moves.closeInOrDash(target, rangeFt, ft -> routines.stream().anyMatch(r -> routineDamageAt(r, ft) > 0), targets.enemies())) {
             return;
         }
         int distanceFt = GridMath.distanceFt(api.self().position(), target.position());
@@ -672,9 +673,9 @@ public final class TacticalPolicy {
      * anybody into the area, it does that after all.
      *
      * <p>Whichever it means to do, it closes in for it on the creature it has in mind: the spell's target at the
-     * spell's range, or the opponent it attacks at its routine's or weapon's range. When that creature is too far off
-     * for anything to be done to it this turn, the action goes to a Dash instead ({@link MovementTactics#closeInOrDash}),
-     * and nothing more is done with it: no attack follows a Dash, not even one a Haste action would pay for.
+     * spell's range, or the opponent it attacks at its routine's or weapon's range. When nothing can be done to that
+     * creature this turn, the action may go to a Dash instead ({@link MovementTactics#closeInOrDash}), and nothing
+     * more is done with it: no attack follows a Dash, not even one a Haste action would pay for.
      */
     private static void castOrAttack(TurnApi api, MovementTactics moves, Targets targets, TacticsWeights weights) {
         List<AttackRoutine> routines = routinesOf(api.self());
@@ -686,7 +687,7 @@ public final class TacticalPolicy {
             return;
         }
         if (options.casts()) {
-            cast(api, moves, spell);
+            cast(api, moves, spell, targets.enemies());
         } else if (!routines.isEmpty()) {
             attackWithRoutine(api, moves, routines, targets);
         } else if (weapon != null) {
@@ -719,10 +720,10 @@ public final class TacticalPolicy {
         return new ActionOptions(weaponEv, bestSpell(self, targets.damage(), targets.control(), targets.enemies()));
     }
 
-    /** Close in to the spell's range of its target and cast it from there, or Dash towards a target too far off. */
-    private static void cast(TurnApi api, MovementTactics moves, SpellChoice spell) {
+    /** Close in to the spell's range of its target and cast it from there, or Dash towards a target it cannot reach. */
+    private static void cast(TurnApi api, MovementTactics moves, SpellChoice spell, List<Combatant> enemies) {
         int rangeFt = spell.rangeFt();
-        if (moves.closeInOrDash(spell.target(), rangeFt, ft -> ft <= rangeFt)) {
+        if (moves.closeInOrDash(spell.target(), rangeFt, ft -> ft <= rangeFt, enemies)) {
             return;
         }
         if (GridMath.distanceFt(api.self().position(), spell.target().position()) <= rangeFt) {
@@ -733,7 +734,7 @@ public final class TacticalPolicy {
     private static void attackWithWeapon(TurnApi api, MovementTactics moves, AttackProfile weapon, Targets targets) {
         int rangeFt = weaponRangeFt(weapon);
         Combatant target = moves.weaponTarget(targets.damage(), rangeFt, targets.enemies());
-        if (moves.closeInOrDash(target, rangeFt, ft -> ft <= rangeFt)) {
+        if (moves.closeInOrDash(target, rangeFt, ft -> ft <= rangeFt, targets.enemies())) {
             return;
         }
         if (GridMath.distanceFt(api.self().position(), target.position()) > rangeFt) {
