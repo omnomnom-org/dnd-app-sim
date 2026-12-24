@@ -60,6 +60,16 @@ class MonsterRosterTest {
     }
 
     @Test
+    void anAreaMonsterIsOneThatHurtsWithASavingThrow() {
+        assertThat(MonsterRoster.kindOf(monsters.require("winter-wolf"))).isEqualTo(MonsterRoster.Kind.AREA);
+        // The dretch's Fetid Cloud poisons and the dust mephit's Blinding Breath blinds: neither does any damage.
+        assertThat(monsters.require("dretch").saveActions()).isNotEmpty();
+        assertThat(MonsterRoster.kindOf(monsters.require("dretch"))).isEqualTo(MonsterRoster.Kind.MELEE);
+        assertThat(monsters.require("dust-mephit").saveActions()).isNotEmpty();
+        assertThat(MonsterRoster.kindOf(monsters.require("dust-mephit"))).isEqualTo(MonsterRoster.Kind.MELEE);
+    }
+
+    @Test
     void aMonsterTheEngineUnderstatesIsNotEligible() {
         // The adult red dragon's Spellcasting is not played; the roc flies and walks 20 ft.
         assertThat(MonsterRoster.ineligible(monsters.require("adult-red-dragon"), xpByCr)).hasValueSatisfying(r -> assertThat(r).contains("minimal"));

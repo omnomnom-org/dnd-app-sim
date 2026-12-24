@@ -98,7 +98,7 @@ public final class MonsterCompiler {
                 legendary.isEmpty() ? 0 : mechanics.legendaryUses(),
                 m.creatureType() == null ? null : m.creatureType().toLowerCase(Locale.ROOT),
                 stats.conditionImmunities(), routines, legendary, traits(mechanics),
-                MonsterFidelity.of(withoutRepeats(gaps), !attacks.isEmpty() || !onItsTurn.isEmpty()), onItsTurn);
+                MonsterFidelity.of(withoutRepeats(gaps), !attacks.isEmpty() || onItsTurn.stream().anyMatch(SaveAction::dealsDamage)), onItsTurn);
     }
 
     /** The traits the engine plays. */

@@ -27,7 +27,7 @@ import tools.jackson.databind.ser.std.StdSerializer;
 
 /**
  * JSON wiring for the domain types, so the domain itself stays free of Jackson: enums travel as their lowercase codes,
- * combat events carry a {@code kind} discriminator (the TypeScript {@code CombatEvent} union, plus the two kinds this
+ * combat events carry a {@code kind} discriminator (the TypeScript {@code CombatEvent} union, plus the kinds this
  * engine adds), and intervals drop the derived half-width.
  */
 public final class SimJacksonModule extends SimpleModule {

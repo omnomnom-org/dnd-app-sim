@@ -1,6 +1,5 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Predicate;
@@ -123,15 +122,12 @@ final class Effects {
         return effect.limits().hold() != null && !stillHolds(bearer, effect);
     }
 
-    /** The creatures that this attack or action of {@code holder} holds, in roster order. */
-    List<Combatant> heldBy(Combatant holder, String name) {
-        List<Combatant> held = new ArrayList<>();
-        ctx.roster().forEach(c -> {
-            if (c.effects().holds().stream().anyMatch(e -> e.source().equals(holder.id()) && e.name().equals(name))) {
-                held.add(c);
-            }
-        });
-        return held;
+    /** How many creatures this attack or action of {@code holder} holds. */
+    long countHeldBy(Combatant holder, String name) {
+        long[] held = {0};
+        ctx.roster().forEach(c -> held[0] += c.effects().holds().stream()
+                .anyMatch(e -> e.source().equals(holder.id()) && e.name().equals(name)) ? 1 : 0);
+        return held[0];
     }
 
     private boolean stillHolds(Combatant bearer, EffectSpec effect) {
@@ -172,10 +168,8 @@ final class Effects {
      */
     boolean turnEnds(Combatant c) {
         int thisTurn = ctx.moment();
-        boolean any = endEverywhere(effect -> effect.spec().ending().equals(Ending.END_OF_THIS_TURN)
+        return endEverywhere(effect -> effect.spec().ending().equals(Ending.END_OF_THIS_TURN)
                 || effect.spec().ending().equals(Ending.endOfTurnOf(c.id())) && effect.since() != thisTurn);
-        ctx.nextMoment(); // what happens between two turns (a legendary action) is no part of the turn before
-        return any;
     }
 
     private boolean endEverywhere(Predicate<StatusEffects.ActiveEffect> which) {

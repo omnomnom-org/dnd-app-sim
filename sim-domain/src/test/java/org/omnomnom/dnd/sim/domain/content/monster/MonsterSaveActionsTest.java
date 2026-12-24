@@ -754,6 +754,16 @@ class MonsterSaveActionsTest {
     }
 
     @Test
+    void aMonsterThatOnlyRoarsCannotAttack() {
+        // The roar is played, and nothing is missing, but the monster hurts nobody.
+        MonsterTemplate t = MonsterCompiler.compile(monster(List.of(BREATH_ROW), List.of(),
+                mechanics(prose().noneOnSuccess().onFail(effect(Condition.FRIGHTENED, Rider.Until.START_OF_SOURCE_TURN, false, null)))));
+        assertThat(t.saveActions()).hasSize(1);
+        assertThat(t.fidelity().gaps()).isEmpty();
+        assertThat(t.fidelity().tier()).isEqualTo(Tier.MINIMAL);
+    }
+
+    @Test
     void aLegendarySaveOptionAloneDoesNotMakeAMonsterAbleToAttack() {
         // It has a legendary option the engine plays and no gap, but nothing to do on its own turn.
         MonsterTemplate t = MonsterCompiler.compile(monster(

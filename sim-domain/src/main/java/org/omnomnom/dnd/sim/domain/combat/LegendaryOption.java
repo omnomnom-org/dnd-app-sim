@@ -4,7 +4,7 @@ import java.util.List;
 
 /**
  * One thing a creature may do with a legendary action: make one attack, optionally after a move ("The dragon moves up
- * to half its Speed, and it makes one Rend attack"), or use an action that forces saving throws for damage from where
+ * to half its Speed, and it makes one Rend attack"), or use an action that forces saving throws from where
  * it stands. Legendary options that do anything else are not modelled.
  *
  * @param name the option's name in the stat block

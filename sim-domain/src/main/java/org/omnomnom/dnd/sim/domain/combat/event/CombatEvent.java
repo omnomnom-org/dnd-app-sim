@@ -98,8 +98,9 @@ public sealed interface CombatEvent {
     record BuffBoost(String source, String buff, String beneficiary, int amount) implements CombatEvent {}
 
     /**
-     * A creature used an action that forces saving throws for damage (a breath weapon). Logged after everything the
-     * damage caused. An area also hurts the opponents that lie in it at 0 Hit Points: they are in neither figure
+     * A creature used an action that forces saving throws (a breath weapon, a roar), or tried to break free of what
+     * holds it ({@code "Escape"}, with no target and no damage). Logged after everything the damage caused and before
+     * the conditions that a failed save brings. An area also hurts the opponents that lie in it at 0 Hit Points: they are in neither figure
      * here, and what it did to them is in their {@link DeathSave} and {@link Death} events.
      *
      * @param ability the action's name

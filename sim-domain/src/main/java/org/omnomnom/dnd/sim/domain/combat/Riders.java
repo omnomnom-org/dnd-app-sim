@@ -1,7 +1,6 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
@@ -75,8 +74,9 @@ final class Riders {
 
     /**
      * Whether the effect can come upon {@code bearer} at all: something of it is left after the creature's immunities;
-     * and, for a grip, the attack or action has a limb free and does not hold this creature already. A hit with an
-     * attack all of whose limbs hold somebody deals its damage and holds nobody.
+     * and, for a grip, the attack or action has a limb free. A hit with an attack all of whose limbs hold somebody deals
+     * its damage and holds nobody. (Seizing with a free limb what it holds already is the same effect come again: it
+     * changes nothing and takes no second limb.)
      */
     private boolean takesHold(Combatant source, Combatant bearer, EffectSpec effect) {
         if (!bearer.effects().takes(effect)) {
@@ -86,8 +86,7 @@ final class Riders {
         if (hold == null) {
             return true;
         }
-        List<Combatant> held = effects.heldBy(source, effect.name());
-        return held.size() < hold.limbs() && !held.contains(bearer);
+        return effects.countHeldBy(source, effect.name()) < hold.limbs();
     }
 
     /**

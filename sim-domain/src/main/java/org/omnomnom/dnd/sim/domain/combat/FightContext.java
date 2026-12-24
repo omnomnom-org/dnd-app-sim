@@ -61,14 +61,14 @@ final class FightContext {
     }
 
     /**
-     * Which stretch of the fight this is: every turn is one, and so is what lies between two turns. It tells an effect
-     * applied during the turn in progress from one that was there before.
+     * Which stretch of the fight this is: every turn begins one, which goes on to the start of the next. It tells an
+     * effect applied during the turn in progress from one that was there before.
      */
     int moment() {
         return moment;
     }
 
-    /** A turn starts, or one is over. */
+    /** A turn starts. */
     void nextMoment() {
         moment++;
     }
