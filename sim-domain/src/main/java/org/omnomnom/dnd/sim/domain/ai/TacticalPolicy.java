@@ -3,6 +3,7 @@ package org.omnomnom.dnd.sim.domain.ai;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.function.ToDoubleFunction;
 import java.util.stream.Stream;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
@@ -11,17 +12,13 @@ import org.omnomnom.dnd.sim.domain.combat.AttackRoutine;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.Conditions;
 import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
-import org.omnomnom.dnd.sim.domain.combat.Threat;
 import org.omnomnom.dnd.sim.domain.combat.TurnApi;
 import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.core.Picks;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
-import org.omnomnom.dnd.sim.domain.grid.Grid;
 import org.omnomnom.dnd.sim.domain.grid.GridMath;
-import org.omnomnom.dnd.sim.domain.grid.Reachable;
-import org.omnomnom.dnd.sim.domain.grid.Zone;
 
 /**
  * The shared tactical AI: one decision-maker every build under test uses, so comparisons are fair (a bad per-build
@@ -32,8 +29,9 @@ import org.omnomnom.dnd.sim.domain.grid.Zone;
  *
  * <p>A policy is a pure function of the {@link TurnApi}, so one instance can safely drive any number of concurrent
  * fights. It began as a port of {@code sim/src/ai/policy.ts}; ties resolve to the first candidate, exactly as
- * JavaScript's {@code reduce} and stable {@code sort} do there. How it moves is its own: a creature walks the route
- * the planner gives it ({@link #approach}), round walls and other creatures, and never onto an occupied cell.
+ * JavaScript's {@code reduce} and stable {@code sort} do there. How it moves is its own, and is in
+ * {@link MovementTactics}: a creature walks round walls, other creatures and reaches, takes an opportunity attack only
+ * when it can afford it, and attacks an opponent it can get at.
  */
 public final class TacticalPolicy {
 
@@ -140,14 +138,21 @@ public final class TacticalPolicy {
         return routine.slots().stream().mapToInt(s -> weaponRangeFt(bestOption(s))).min().orElseThrow();
     }
 
+    /** The routine that does the most if every attack hits; the first of equals wins. */
+    private static AttackRoutine strongest(List<AttackRoutine> routines) {
+        return Picks.firstMax(routines, TacticalPolicy::routineDamage).orElseThrow();
+    }
+
     /**
-     * Attack with a stat block's routines: close in for the strongest routine, then make whichever routine does the
-     * most from where the creature ended up, each attack with its strongest usable profile (so a creature that cannot
-     * reach its target throws or shoots instead of doing nothing).
+     * Attack with a stat block's routines: pick the opponent to attack ({@link MovementTactics#weaponTarget}), close
+     * in for the strongest routine, then make whichever routine does the most from where the creature ended up, each
+     * attack with its strongest usable profile (so a creature that cannot reach its target throws or shoots instead of
+     * doing nothing).
      */
-    private static void attackWithRoutine(TurnApi api, List<AttackRoutine> routines, Combatant target) {
-        AttackRoutine strongest = Picks.firstMax(routines, TacticalPolicy::routineDamage).orElseThrow();
-        approach(api, target, routineRangeFt(strongest));
+    private static void attackWithRoutine(TurnApi api, MovementTactics moves, List<AttackRoutine> routines, Targets targets) {
+        int rangeFt = routineRangeFt(strongest(routines));
+        Combatant target = moves.weaponTarget(targets.damage(), rangeFt, targets.enemies());
+        moves.closeIn(target, rangeFt);
         int distanceFt = GridMath.distanceFt(api.self().position(), target.position());
         AttackRoutine chosen = Picks.firstMax(routines, r -> routineDamageAt(r, distanceFt)).orElseThrow();
         for (AttackRoutine.Slot slot : chosen.slots()) {
@@ -183,26 +188,17 @@ public final class TacticalPolicy {
         return weapon.rangeFt() != null ? weapon.rangeFt() : 5;
     }
 
-    // ---- movement ------------------------------------------------------------------------------
-
     /**
-     * Move toward {@code target} until within {@code rangeFt}, as far as this turn allows: to the nearest free cell
-     * from which the creature can act on the target, or to the free cell from which the walk still to do is shortest.
-     * The walk goes round walls and creatures, by the way that leaves the fewest reaches, and takes whatever it then
-     * provokes. A creature that is already in range, or has no movement left for a step, plans nothing.
+     * How close the creature must be to attack the way it means to: for its strongest routine when it has routines,
+     * else for its primary weapon. Empty for a creature with neither.
      */
-    static void approach(TurnApi api, Combatant target, int rangeFt) {
-        Grid grid = api.grid();
-        Cell position = api.self().position();
-        int movementFt = api.resources().movementFt();
-        if (Reachable.isGoal(grid, position, target.position(), rangeFt) || movementFt < grid.cellFt()) {
-            return;
+    private static OptionalInt attackRangeFt(Combatant self) {
+        List<AttackRoutine> routines = routinesOf(self);
+        if (!routines.isEmpty()) {
+            return OptionalInt.of(routineRangeFt(strongest(routines)));
         }
-        List<Zone> zones = api.threats().stream().map(Threat::zone).toList();
-        Reachable.from(api.passage(), position, movementFt, zones)
-                .toward(target.position(), rangeFt)
-                .route()
-                .ifPresent(api::move);
+        AttackProfile weapon = primaryWeapon(self);
+        return weapon == null ? OptionalInt.empty() : OptionalInt.of(weaponRangeFt(weapon));
     }
 
     // ---- spell valuation -----------------------------------------------------------------------
@@ -411,7 +407,7 @@ public final class TacticalPolicy {
      * valuable buff. Buffs are concentration, so this fires once and then the buffer acts normally while the effect
      * holds. Returns true if the turn's action was spent casting.
      */
-    private static boolean tryBuff(TurnApi api) {
+    private static boolean tryBuff(TurnApi api, MovementTactics moves) {
         Combatant self = api.self();
         if (self.concentratingOn() != null || !api.resources().action()) {
             return false;
@@ -425,7 +421,8 @@ public final class TacticalPolicy {
             return false;
         }
 
-        Optional<BuffPlan> plan = bestBuffInRange(self, combatants, affordable).or(() -> approachForBuff(api, combatants, affordable));
+        Optional<BuffPlan> plan =
+                bestBuffInRange(self, combatants, affordable).or(() -> approachForBuff(api, moves, combatants, affordable));
         if (plan.isEmpty()) {
             return false;
         }
@@ -445,10 +442,11 @@ public final class TacticalPolicy {
     }
 
     /** Nobody in range: approach the strongest ally for the highest-level affordable buff, then retry. */
-    private static Optional<BuffPlan> approachForBuff(TurnApi api, List<Combatant> combatants, List<Spell> affordable) {
+    private static Optional<BuffPlan> approachForBuff(
+            TurnApi api, MovementTactics moves, List<Combatant> combatants, List<Spell> affordable) {
         Combatant strongest = Picks.firstMax(combatants, TacticalPolicy::threatOf).orElseThrow();
         Spell spell = Picks.firstMax(affordable, Spell::level).orElseThrow();
-        approach(api, strongest, spell.rangeFt());
+        moves.closeIn(strongest, spell.rangeFt());
         return planFor(spell, buffValue(spell, inRangeOf(api.self(), combatants, spell)));
     }
 
@@ -493,11 +491,13 @@ public final class TacticalPolicy {
     }
 
     /**
-     * Hunter's Mark (Ranger): place the mark on the kill target as a Bonus Action when the ranger has a free use and
-     * isn't already concentrating, so its hits carry the extra damage. The free-use pool is the capability: content
-     * grants it only alongside the feature that makes the mark deal damage.
+     * Hunter's Mark (Ranger): place the mark as a Bonus Action when the ranger has a free use and isn't already
+     * concentrating, so its hits carry the extra damage. The mark goes on the creature the ranger will attack this
+     * turn with its weapon or routine ({@link MovementTactics#weaponTarget}), which is worked out only on a turn on
+     * which it marks; a ranger with nothing to attack with marks the kill target. The free-use pool is the capability:
+     * content grants it only alongside the feature that makes the mark deal damage.
      */
-    private static void tryMark(TurnApi api, Combatant damageTarget) {
+    private static void tryMark(TurnApi api, MovementTactics moves, Targets targets) {
         Combatant self = api.self();
         if (self.concentratingOn() != null || !api.resources().bonus()) {
             return;
@@ -505,16 +505,19 @@ public final class TacticalPolicy {
         if (self.resourceCount(ResourceIds.HUNTERS_MARK) <= 0) {
             return;
         }
-        api.markTarget(damageTarget);
+        OptionalInt rangeFt = attackRangeFt(self);
+        Combatant kill = targets.damage();
+        api.markTarget(rangeFt.isPresent() ? moves.weaponTarget(kill, rangeFt.getAsInt(), targets.enemies()) : kill);
     }
 
     // ---- the turn ------------------------------------------------------------------------------
 
     private static void act(TurnApi api, TacticsWeights weights) {
+        MovementTactics moves = new MovementTactics(api, weights);
         // Lay on Hands first: a free bonus-action top-up that keeps the action open. Healing then takes priority when an
         // ally is down or badly hurt, and after that establishing a buff (Bless/Haste) if we are not concentrating.
         tryLayOnHands(api);
-        if (tryHeal(api) || tryBuff(api)) {
+        if (tryHeal(api) || tryBuff(api, moves)) {
             return;
         }
 
@@ -527,9 +530,10 @@ public final class TacticalPolicy {
         Combatant damageTarget = Picks.firstMax(enemies, e -> scoreTarget(api.self(), e, weights)).orElseThrow();
         Combatant controlTarget = Picks.firstMax(enemies, TacticalPolicy::threatOf).orElseThrow();
 
-        // Hunter's Mark on the kill target (bonus action), before attacking.
-        tryMark(api, damageTarget);
-        castOrAttack(api, weights, enemies, damageTarget, controlTarget);
+        // Hunter's Mark on the creature it will attack (bonus action), before attacking.
+        Targets targets = new Targets(enemies, damageTarget, controlTarget);
+        tryMark(api, moves, targets);
+        castOrAttack(api, moves, targets, weights);
 
         // Sorcerer Metamagic: a quickened cantrip as a bonus action, after the action.
         tryQuickenedCantrip(api, damageTarget);
@@ -539,37 +543,46 @@ public final class TacticalPolicy {
         SaveActionTactics.useForBonusAction(api);
     }
 
+    /** The opponents of a turn, and the two the policy picked among them before it moved. */
+    private record Targets(List<Combatant> enemies, Combatant damage, Combatant control) {}
+
     /**
      * Cast if a spell beats the weapon; otherwise make weapon attacks. A creature with a save action (a breath weapon)
      * uses it instead when it is worth more than whichever of the two it would otherwise do; if it then cannot bring
      * anybody into the area, it does that after all.
      */
-    private static void castOrAttack(
-            TurnApi api, TacticsWeights weights, List<Combatant> enemies, Combatant damageTarget, Combatant controlTarget) {
+    private static void castOrAttack(TurnApi api, MovementTactics moves, Targets targets, TacticsWeights weights) {
         List<AttackRoutine> routines = routinesOf(api.self());
         AttackProfile weapon = primaryWeapon(api.self());
         double weaponEv = weapon != null || !routines.isEmpty() ? expectedTurnDamage(api.self(), weights) : -1;
-        SpellChoice spell = bestSpell(api.self(), damageTarget, controlTarget, enemies);
+        SpellChoice spell = bestSpell(api.self(), targets.damage(), targets.control(), targets.enemies());
         boolean casts = spell != null && spell.ev() > weaponEv;
 
-        if (SaveActionTactics.usedForAction(api, damageTarget, casts ? spell.ev() : weaponEv)) {
+        if (SaveActionTactics.usedForAction(api, moves, targets.damage(), casts ? spell.ev() : weaponEv)) {
             return;
         }
         if (casts) {
-            approach(api, spell.target(), spell.rangeFt());
-            if (GridMath.distanceFt(api.self().position(), spell.target().position()) <= spell.rangeFt()) {
-                api.castSpell(spell.spell(), spell.target(), spell.slotLevel(), false);
-            }
+            cast(api, moves, spell);
         } else if (!routines.isEmpty()) {
-            attackWithRoutine(api, routines, damageTarget);
+            attackWithRoutine(api, moves, routines, targets);
         } else if (weapon != null) {
-            attackWithWeapon(api, weapon, damageTarget);
+            attackWithWeapon(api, moves, weapon, targets);
         }
     }
 
-    private static void attackWithWeapon(TurnApi api, AttackProfile weapon, Combatant target) {
+    /** Close in to the spell's range of its target and cast it from there. */
+    private static void cast(TurnApi api, MovementTactics moves, SpellChoice spell) {
+        int rangeFt = spell.rangeFt();
+        moves.closeIn(spell.target(), rangeFt);
+        if (GridMath.distanceFt(api.self().position(), spell.target().position()) <= rangeFt) {
+            api.castSpell(spell.spell(), spell.target(), spell.slotLevel(), false);
+        }
+    }
+
+    private static void attackWithWeapon(TurnApi api, MovementTactics moves, AttackProfile weapon, Targets targets) {
         int rangeFt = weaponRangeFt(weapon);
-        approach(api, target, rangeFt);
+        Combatant target = moves.weaponTarget(targets.damage(), rangeFt, targets.enemies());
+        moves.closeIn(target, rangeFt);
         if (GridMath.distanceFt(api.self().position(), target.position()) > rangeFt) {
             return;
         }

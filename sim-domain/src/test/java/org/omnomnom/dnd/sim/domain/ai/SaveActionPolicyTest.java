@@ -480,11 +480,13 @@ class SaveActionPolicyTest {
     void afterClosingInItDoesNotSpendTheActionOnLessThanItsAttacksAreWorth() {
         // The wounded hero 75 ft away is the one the dragon goes for, and worth the breath. A turn's movement does not
         // bring that hero into the cone, only a bystander worth as many points as it has Hit Points: 1, or 10, which
-        // is no more than the rock is worth. The dragon throws its rock.
+        // is no more than the rock is worth. The dragon throws its rock. The bystander stands at the far end of the
+        // cone, 15 ft from where the dragon stops and out of reach of its claw: a dragon that cannot get at the hero
+        // it goes for claws an opponent it has in reach (MovementPolicyTest), and this test is about the breath.
         for (int bystanderHp : new int[] {1, 10}) {
             Combatant target = hero("target", new Cell(25, 10));
             target.takeDamage(900);
-            Combatant bystander = hero("bystander", new Cell(18, 10), bystanderHp, FAILS);
+            Combatant bystander = hero("bystander", new Cell(19, 10), bystanderHp, FAILS);
             EventLog log = fight(1, NO_FINISH_BONUS, clawOrRockDragon(20, RARE_BREATH), target, bystander);
             assertThat(moves(log)).containsExactly(Walks.straight(DRAGON, LAIR, new Cell(16, 10), 30));
             assertThat(deeds(log)).as("bystander with %d", bystanderHp).containsExactly(ROCK);
