@@ -904,6 +904,11 @@ components:
         damage: { type: integer, minimum: 0 }
     SpellEvent:
       type: object
+      description: >
+        A creature cast a spell. Logged after everything its damage caused (`down`, `death`, `deathSave`,
+        `concentrationBroken`). An area spell that deals damage also hurts the opponents that lie in the area at
+        0 Hit Points: each fails a death save (a `deathSave` event with `cause: damage`) and may die of it. They
+        are not counted in `targets`, and what they take is not in `damage`, which is Hit Points lost.
       required: [kind, caster, spell, slotLevel, targets, damage, healing]
       properties:
         kind: { const: spell }
@@ -927,12 +932,25 @@ components:
         id: { type: string }
     DeathSaveEvent:
       type: object
+      description: >
+        A death save of a creature at 0 Hit Points. Either it was rolled at the start of the creature's turn, or it
+        was failed without a roll because the creature took damage: that one has `cause: damage` and a `d20` of 0,
+        and is logged once for each failure the damage cost, with the `down` and `death` events the same damage
+        caused (after the `attack` that dealt it, before the `spell` or `ability`). To count a creature's failures
+        from a log: a rolled 1 is two, every other death save that is not a success is one. The count starts again
+        when the creature gets up: a rolled 20 puts it back on 1 Hit Point, and a `down` for it starts it from none.
+        Three failures, or damage at 0 Hit Points that equals its Hit Point maximum, and a `death` follows.
+        Damage that kills in that second way is logged with one `deathSave` of `cause: damage` like any other,
+        though the engine did not count it as a failure: the creature died of the damage, not of a third failure.
+        At such a `death` a count made from the log is one ahead of the engine's, and only ever for a creature
+        that is dead. A `death` after fewer than three counted failures is damage of the maximum.
       required: [kind, id, d20, success]
       properties:
         kind: { const: deathSave }
         id: { type: string }
-        d20: { type: integer }
-        success: { type: boolean }
+        d20: { type: integer, minimum: 0, maximum: 20, description: 'The roll. 0 when nothing was rolled: the failure came of damage (`cause`).' }
+        success: { type: boolean, description: Never true for a failure caused by damage. }
+        cause: { type: string, enum: [damage], description: 'Present only on a death save failed without a roll: the creature took damage at 0 Hit Points. Absent on a save that was rolled.' }
     ControlDeniedEvent:
       type: object
       required: [kind, victim, source]
@@ -993,14 +1011,17 @@ components:
       type: object
       description: |
         A creature used an action that forces saving throws for damage (a breath weapon). Logged
-        after everything the damage caused (`down`, `death`, `concentrationBroken`).
+        after everything the damage caused (`down`, `death`, `deathSave`, `concentrationBroken`).
+        An area also hurts the opponents that lie in it at 0 Hit Points: each fails a death save
+        (a `deathSave` event with `cause: damage`) and may die of it. They are not counted in
+        `targets`, and what they take is not in `damage`, which is Hit Points lost.
       required: [kind, source, ability, cost, targets, damage]
       properties:
         kind: { const: ability }
         source: { type: string }
         ability: { type: string, description: "The action's name in the stat block." }
         cost: { type: string, enum: [action, bonus-action, legendary], description: What the creature paid to use it. }
-        targets: { type: integer, minimum: 1, description: How many creatures had to save. }
+        targets: { type: integer, minimum: 1, description: 'How many conscious creatures had to save. The creatures at 0 Hit Points in the area are not counted.' }
         damage: { type: integer, minimum: 0, description: The damage dealt to all of them together. }
     RechargeEvent:
       type: object

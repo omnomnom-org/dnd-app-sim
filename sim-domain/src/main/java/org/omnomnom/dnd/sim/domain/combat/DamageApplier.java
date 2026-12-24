@@ -5,8 +5,8 @@ import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 
 /**
- * What happens to a creature once damage lands, whatever dealt it: the Down and Death events, the killer's on-kill
- * features, and the target's concentration check.
+ * What happens to a creature once damage lands, whatever dealt it: the Down and Death events, the death saves a
+ * creature at 0 Hit Points fails by it, the killer's on-kill features, and the target's concentration check.
  */
 final class DamageApplier {
 
@@ -27,13 +27,17 @@ final class DamageApplier {
     }
 
     /**
-     * Follow up damage the caller has already applied: log Down and Death, notify the source's features of a kill, and
-     * make the target's concentration check. {@code wasConscious} is the target's state before the damage.
+     * Follow up damage the caller has already applied: log Down, each death save failed because of it, and Death;
+     * notify the source's features of a kill; and make the target's concentration check. {@code wasConscious} is the
+     * target's state before the damage.
      */
     void settle(Combatant source, Combatant target, boolean wasConscious, DamageOutcome outcome, int dealt) {
         if (wasConscious && outcome.dropped()) {
             ctx.log(new CombatEvent.Down(target.id()));
             fireOnKill(source, target);
+        }
+        for (int failure = 0; failure < outcome.deathSaveFailures(); failure++) {
+            ctx.log(CombatEvent.DeathSave.failedByDamage(target.id()));
         }
         if (outcome.died()) {
             ctx.log(new CombatEvent.Death(target.id()));

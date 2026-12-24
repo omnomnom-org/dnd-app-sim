@@ -14,6 +14,12 @@ public final class ResourceIds {
     public static final String SORCERY = "sorcery";
     public static final String WILD_SHAPE = "wild-shape";
 
+    /**
+     * How far Lay on Hands reaches. The seed: "As a Bonus Action, you can touch a creature (which could be yourself)".
+     * A touch is the 5 feet of an unarmed reach.
+     */
+    public static final int LAY_ON_HANDS_REACH_FT = 5;
+
     /** Sorcery Points a Quickened Spell costs (Sorcerer Metamagic). */
     public static final int QUICKENED_SPELL_COST = 2;
 

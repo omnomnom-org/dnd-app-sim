@@ -489,7 +489,7 @@ class DashPolicyTest {
         prey.takeDamage(999);
         EventLog log = turn(POLICY, FIELD, mover, prey, watcher);
         boolean dashed = !log.of(CombatEvent.Dash.class).isEmpty();
-        assertThat(mover.position()).as("a Dash ends beside the prey, a plain move 30 ft on").isEqualTo(dashed ? at(12, 5) : at(7, 5));
+        assertThat(mover.position()).as("a Dash ends beside the prey, a plain move 30 ft on").isEqualTo(at(dashed ? 12 : 7, 5));
         return dashed;
     }
 
