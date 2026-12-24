@@ -280,6 +280,12 @@ and Prone conditions"), Hypnotic Pattern's text, and Divine Smite's casting time
 Also not in the seed and not built: the Constitution save against damage is DC 10 or half the damage "up to a
 maximum DC of 30"; the engine has no cap.
 
+**In the seed and not built yet: how Haste ends.** "When the spell ends, the target is Incapacitated and has a Speed of
+0 until the end of its next turn, as a wave of lethargy washes over it." Here a hasted creature just stops being
+hasted, whether the rounds ran out, the caster dropped or its concentration broke, so Haste is worth a little more than
+it should be. It is to come with the package after this one, which has conditions with an ending of their own to build
+it on.
+
 **Where this stops short, for the conditions work that follows.** Hypnotic Pattern is modelled as the Incapacitated
 condition for a time, with "ends on damage" and "Speed 0" carried by that one effect; the Charmed condition is
 only asked about for immunity and is not on the creature. A condition with a source and an ending of its own, what

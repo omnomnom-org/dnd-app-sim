@@ -374,6 +374,8 @@ class SqliteContentSourceTest {
             assertThat(text(conn, "SELECT featureDescription FROM ClassFeature WHERE featureSlug = ?", "paladin-paladins-smite"))
                     .contains("you can cast it without expending a spell slot, but you must finish a Long Rest before you can cast it in"
                             + " this way again.");
+            assertThat(text(conn, "SELECT spellDescription FROM Spell WHERE spellSlug = ?", "haste"))
+                    .contains("When the spell ends, the target is Incapacitated and has a Speed of 0 until the end of its next turn");
             assertThat(text(conn, "SELECT conditionDescription FROM Condition WHERE conditionSlug = ?", "incapacitated"))
                     .contains("Your Concentration is broken.");
             assertThat(text(conn, "SELECT conditionDescription FROM Condition WHERE conditionSlug = ?", "unconscious"))
