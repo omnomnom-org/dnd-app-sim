@@ -205,7 +205,8 @@ the parsed input written in one fixed form, so white space, a newline at the end
 change nothing, and a gzipped input is read unpacked. The golden tests compare the stamp, so a constant raised
 without recording fails. And the recorder refuses to write, naming the file and the constant to raise, when
 
-- `libraries.json` would change and `LibraryVersion.CURRENT` is not higher than the stamp's; or
+- `libraries.json` would change and `LibraryVersion.CURRENT` is not higher than the stamp's (a monster of the roster
+  whose fidelity tier alone changed stands in the scenarios it stood in: that asks for a higher rules version); or
 - another file would change while its input and the library version are those of its stamp and
   `RulesVersion.CURRENT` is not higher than the stamp's: the same input under the same libraries gave another outcome,
   so the rules changed; or

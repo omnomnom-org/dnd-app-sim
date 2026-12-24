@@ -905,8 +905,8 @@ Work these phases bring with them:
 
 - **The scenario libraries follow fidelity now.** They are built by rule from a roster that holds only monsters of
   fidelity `full` or `partial` that walk 30 ft or more ([scenarios.md](scenarios.md#the-roster)), so the adult red
-  dragon, which is `minimal`, is in no library any more. A monster whose fidelity changes enters or leaves the
-  roster, and that raises the library version; any change to how a monster is played raises the rules version, which
+  dragon, which is `minimal`, is in no library any more. A monster that enters or leaves the
+  roster for its fidelity raises the library version (one that stays on it and is only graded higher does not); any change to how a monster is played raises the rules version, which
   every result now carries. A content hash on results is still open.
 - **New event kinds** for the combat log. `ability` and `recharge` came with phase 2 and `condition` with rules
   version 5; a saving throw is still to come, with the OpenAPI contract. Until there is a saving-throw event the log
