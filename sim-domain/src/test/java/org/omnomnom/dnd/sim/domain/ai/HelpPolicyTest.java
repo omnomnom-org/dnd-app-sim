@@ -47,6 +47,8 @@ class HelpPolicyTest {
     private static final String HEALER = "healer";
     private static final String ALLY = "ally";
     private static final String FOE = "foe";
+    private static final String FIGHTER = "fighter";
+    private static final String GUARD = "guard";
     private static final String SWORD = "Sword";
     private static final String CURE = "Cure Wounds";
     private static final String WORD = "Healing Word";
@@ -215,7 +217,7 @@ class HelpPolicyTest {
         // the one step that stays in the guard's reach, speaks the word from there, and keeps its action.
         Combatant healer = caster(at(5, 5), SpellCatalog.CURE_WOUNDS, SpellCatalog.HEALING_WORD);
         CombatantTestAccess.setHp(healer, 50);
-        Combatant guard = creature("guard", Side.ENEMY, at(5, 6), 100, sword(50));
+        Combatant guard = creature(GUARD, Side.ENEMY, at(5, 6), 100, sword(50));
         Combatant hurt = ally(ALLY, at(18, 5), 30);
 
         EventLog log = turn(FIELD, healer, hurt, guard);
@@ -294,7 +296,7 @@ class HelpPolicyTest {
     @CsvSource({"22, 30, true", "24, 30, false", "24, 0, true"})
     void aConsciousAllyIsWalkedToOnlyWhenTheStrikeOnTheWayCostsLessThanTheHealRestores(int guardsSword, int hpLeft, boolean walks) {
         Combatant healer = caster(at(5, 5), SpellCatalog.CURE_WOUNDS);
-        Combatant guard = creature("guard", Side.ENEMY, at(5, 6), 100, sword(guardsSword));
+        Combatant guard = creature(GUARD, Side.ENEMY, at(5, 6), 100, sword(guardsSword));
         Combatant hurt = ally(ALLY, at(10, 5), hpLeft);
 
         EventLog log = turn(FIELD, healer, hurt, guard);
@@ -312,7 +314,7 @@ class HelpPolicyTest {
     @CsvSource({"12, true", "14, false"})
     void aHealIsWorthNoMoreThanItsPatientHasLost(int guardsSword, boolean walks) {
         Combatant healer = caster(at(5, 5), SpellCatalog.CURE_WOUNDS);
-        Combatant guard = creature("guard", Side.ENEMY, at(5, 6), 100, sword(guardsSword));
+        Combatant guard = creature(GUARD, Side.ENEMY, at(5, 6), 100, sword(guardsSword));
         Combatant small = creature(ALLY, Side.PARTY, at(10, 5), 10);
         CombatantTestAccess.setHp(small, 3);
 
@@ -432,7 +434,7 @@ class HelpPolicyTest {
         // The fighter is 125 ft off and the blessing carries 30: three moves and a step. The opponent behind the
         // priest is out of its sword's reach after the first, and it does not Dash back to it.
         Combatant priest = paladin(at(8, 5), 0, 2, SpellCatalog.BLESS);
-        Combatant fighter = ally("fighter", at(33, 5), 100, sword(20));
+        Combatant fighter = ally(FIGHTER, at(33, 5), 100, sword(20));
         EventLog log = new EventLog();
         Encounter fight = fight(log, Grid.open(40, 12), priest, fighter, creature(FOE, Side.ENEMY, at(6, 5), 100));
 
@@ -444,7 +446,7 @@ class HelpPolicyTest {
 
         assertThat(feetAfterEachRound).containsExactly(95, 65, 35, 30);
         assertThat(log.of(CombatEvent.BuffApplied.class))
-                .containsExactly(new CombatEvent.BuffApplied(HEALER, BLESS, "fighter"), new CombatEvent.BuffApplied(HEALER, BLESS, HEALER));
+                .containsExactly(new CombatEvent.BuffApplied(HEALER, BLESS, FIGHTER), new CombatEvent.BuffApplied(HEALER, BLESS, HEALER));
         assertThat(log.of(CombatEvent.Dash.class)).isEmpty();
     }
 
@@ -657,13 +659,13 @@ class HelpPolicyTest {
     @CsvSource({"10, true", "8, false"})
     void theCastersOwnSwordCountsTowardsWhatABlessingOnItsAlliesIsWorth(int alliesSword, boolean blesses) {
         Combatant paladin = paladin(at(5, 5), 0, 10, SpellCatalog.BLESS);
-        Combatant fighter = ally("fighter", at(6, 5), 100, sword(alliesSword));
+        Combatant fighter = ally(FIGHTER, at(6, 5), 100, sword(alliesSword));
 
         EventLog log = turn(FIELD, paladin, fighter, creature(FOE, Side.ENEMY, at(5, 6), 100));
 
         assertThat(log.of(CombatEvent.BuffApplied.class).stream().map(CombatEvent.BuffApplied::target).toList())
                 .hasSize(blesses ? 2 : 0)
-                .isSubsetOf("fighter", HEALER)
+                .isSubsetOf(FIGHTER, HEALER)
                 .doesNotHaveDuplicates();
         assertThat(attackedBy(log, HEALER)).hasSize(blesses ? 0 : 1).isSubsetOf(FOE);
     }
@@ -710,20 +712,20 @@ class HelpPolicyTest {
     void anArmedCasterWalksIntoRangeOfItsAlliesBeforeItBlesses() {
         // Its blessing would reach itself from where it stands. It has an ally to bless, 45 ft off: it walks first.
         Combatant priest = paladin(at(1, 5), 0, 2, SpellCatalog.BLESS);
-        Combatant fighter = ally("fighter", at(10, 5), 100, sword(20));
+        Combatant fighter = ally(FIGHTER, at(10, 5), 100, sword(20));
 
         EventLog log = turn(FIELD, priest, fighter, creature(FOE, Side.ENEMY, at(28, 5), 100));
 
         assertThat(movesOf(log, HEALER)).containsExactly(Walks.straight(HEALER, at(1, 5), at(4, 5), 15));
         assertThat(log.of(CombatEvent.BuffApplied.class))
-                .containsExactly(new CombatEvent.BuffApplied(HEALER, BLESS, "fighter"), new CombatEvent.BuffApplied(HEALER, BLESS, HEALER));
+                .containsExactly(new CombatEvent.BuffApplied(HEALER, BLESS, FIGHTER), new CombatEvent.BuffApplied(HEALER, BLESS, HEALER));
     }
 
     @Test
     void aBlessingIsNotSpentOnItsCasterAloneWhenItsAlliesAreOutOfReach() {
         // The fighter is 125 ft off: a turn's walk does not bring it into range, and the slot is kept.
         Combatant priest = paladin(at(1, 5), 0, 2, SpellCatalog.BLESS);
-        Combatant fighter = ally("fighter", at(26, 5), 100, sword(20));
+        Combatant fighter = ally(FIGHTER, at(26, 5), 100, sword(20));
 
         EventLog log = turn(FIELD, priest, fighter, creature(FOE, Side.ENEMY, at(28, 11), 100));
 
