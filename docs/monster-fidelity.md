@@ -8,8 +8,10 @@ Multiattacks, legendary actions, breath weapons, traits, creature types, conditi
 trace, so results against most monsters understated them and nothing said so.
 
 The work is a fix pass plus four phases. **The fix pass, phase 1 (attack routines and legendary attacks) and phase 2
-(actions that force a saving throw for damage, with real areas) are done** and described here. Phases 3 and 4 are
-planned in [What is left](#what-is-left).
+(actions that force a saving throw for damage, with real areas) are done** and described here. Of phase 3 the first of
+three packages is done: **what a hit and a failed save do beyond damage** (rules version 5; see
+[Conditions](#conditions-what-a-hit-and-a-failed-save-do)). The rest of phase 3, and phase 4, are planned in
+[What is left](#what-is-left).
 
 ## Decisions
 
@@ -26,7 +28,8 @@ Set by the phase 2 plan, which the project owner accepted on 2026-12-23:
 
 4. **Save actions are played for their damage.** An action that forces a saving throw and deals damage is played,
    whatever else it does; what it does beyond damage is listed as a gap. Actions that deal no damage, traits and
-   reactions stay gaps.
+   reactions stay gaps. (Since rules version 5 what it does beyond damage is played too, as far as its text is read,
+   and an action without damage is played when all of its text is.)
 5. **Areas catch opponents only, and every creature is one cell.** There is no friendly fire, as for hero spells, and
    no creature size.
 6. **Hero defences against save damage are a change of their own** (see [What is left](#what-is-left)). They change
@@ -47,10 +50,12 @@ Given by the project owner on 2026-12-23, while phase 2 was under review:
 | --- | --- | --- |
 | Multiattack | 10 monsters, by hand, repeating one attack | All 188 monsters with one, as the named attacks in order, with the choices and swaps the text allows |
 | Attacks that can be made in reach or at range | Melee only | Both; the monster uses whichever it can from where it stands |
-| Legendary actions | 1 monster (wrongly); a free attack with no movement | 28 monsters: the options that are an attack, with the move or teleport the option allows, and the 17 options that force a saving throw for damage |
-| Actions that force a saving throw for damage (a breath weapon, a burst, a gaze) | Not played | 94 of them on 77 monsters: 76 actions, 1 bonus action, 17 legendary options |
+| Legendary actions | 1 monster (wrongly); a free attack with no movement | 29 monsters: the options that are an attack, with the move or teleport the option allows, and 18 options that force a saving throw |
+| Actions that force a saving throw (a breath weapon, a burst, a gaze, a roar) | Not played | 107 of them on 86 monsters: 86 actions, 3 bonus actions, 18 legendary options; 13 of them deal no damage |
+| What a hit does beyond damage | Not played | 70 attacks on 65 monsters: 64 give a condition (26 Grappled, 20 Prone, 12 Poisoned and others), the others slow, take Reactions or bear on the next attack roll |
+| What a failed save does beyond damage | Not played | 37 of the 107 save actions |
 | Areas of effect | A radius around a point, for hero spells | Monsters place cones, lines, emanations, spheres and single-target effects on the grid |
-| Recharge and uses a day | Not read | Played for save actions: 57 have a Recharge, 1 is once a day, 36 are at will |
+| Recharge and uses a day | Not read | Played for save actions: 59 have a Recharge, 3 are once a day, 45 are at will |
 | Creature type | Not read | Read; a spell limited to a type (Hold Person) takes hold only of that type |
 | Condition immunities | Loaded, then dropped | Enforced for every source of a condition; the AI does not spend a spell on an immune target |
 | Damage that is a plain number ("1 Piercing damage") | Left out, so 17 beasts could not attack | Restored (22 attacks) |
@@ -76,26 +81,90 @@ Details that matter when reading results:
   get to it. Options that are neither an attack nor a save action are listed as gaps.
 - **Save actions.** The creature aims the area, and every opponent in it saves against the DC the stat block prints.
   The damage is rolled once and shared. A failed save takes all of it; a successful one takes half (59 actions) or
-  none (35), each damage type halved and rounded down on its own. Resistance, immunity and vulnerability then apply
-  to each damage type. All the saves are made before any damage is applied, so a paladin's aura or a buff that is up
-  when the breath comes helps every victim, even if the breath then drops the paladin or breaks the caster's
-  concentration.
+  none (the other 48, the 13 without damage among them), each damage type halved and rounded down on its own.
+  Resistance, immunity and vulnerability then apply to each damage type. All the saves are made before any damage is
+  applied, so a paladin's aura or a buff that is up when the breath comes helps every victim, even if the breath then
+  drops the paladin or breaks the caster's concentration.
 - **Recharge and uses a day.** Every limited action starts a fight ready. Using a Recharge action spends it. At the
   start of each of its turns, also a turn it loses to a condition, the creature rolls a d6 for each spent one and has
   it back on the printed number or more. Uses a day count down and do not come back: a fight is one day.
-- **Once a round.** 15 of the 17 legendary save options say the creature "can't take this action again until the
+- **Once a round.** 16 of the 18 legendary save options say the creature "can't take this action again until the
   start of its next turn". Such an option is left out until the boss's own turn has started again.
-- **Immunity after a success.** A creature that saves against the ghost's Horrific Visage or the nalfeshnee's Horror
-  Nimbus is immune to that action of that monster for the rest of the fight (the text says 24 hours).
+- **Immunity after a success.** A creature that saves against the ghost's Horrific Visage, the nalfeshnee's Horror
+  Nimbus, the mummy's Dreadful Glare or the cloaker's Moan is immune to that action of that monster for the rest of
+  the fight (the text says 24 hours).
 - **In the log.** A use is an `ability` event: who, which action, what it cost (`action`, `bonus-action` or
   `legendary`), how many creatures had to save, and the damage to all of them together. A Recharge roll is a
   `recharge` event with the d6 and whether the action came back. Damage from an `ability` event counts in
-  `avgDamageDealt`.
+  `avgDamageDealt`. A condition gained or lost is a `condition` event of its own (see
+  [Conditions](#conditions-what-a-hit-and-a-failed-save-do)).
 - **Regeneration** heals at the start of each of the creature's turns, including turns it loses to a condition. A
   troll's stops for its next turn after it takes Acid or Fire damage. It works only while the creature stands: see
   [Assumptions](#assumptions).
 - **Goblins got weaker.** Their extra 1d4 needs Advantage on the attack roll, which the engine does not grant them,
   so a hit averages 5.5 where the reference engine dealt 8.
+
+## Conditions: what a hit and a failed save do
+
+"The target has the Grappled condition (escape DC 17). While Grappled, the target has the Restrained condition." Until
+rules version 5 a monster's hit was its damage and nothing else, and no monster gave anybody a condition. The rules of
+this section are the engine's: they hold for heroes and monsters alike, whoever caused the condition.
+
+**An effect** (`EffectSpec`) is what one use of one ability of one creature puts on another: conditions, limits, or
+both, with one ending. A creature has a condition exactly while some effect on it grants it, so a hero that two monsters
+have poisoned stays Poisoned until both effects are over. The same effect come again does not stack: it has its ending
+afresh.
+
+**When an effect ends:**
+
+| The text | Ends |
+| --- | --- |
+| "until the start (the end) of the wyvern's next turn", "... of its next turn" | When that creature's place in the order comes round, whatever has become of it: the poison of a wyvern that has died in between is over when the wyvern would have acted. The end of the "next turn" of a creature whose turn it is now is the end of the one after |
+| "before the end of this turn" | With the turn in progress |
+| "for 1 minute" | After ten of the victim's own turns |
+| "repeats the save at the end of each of its turns" | On a success; it is a save like any other, with Bless and an aura |
+| "until the grapple ends" | With the hold (below) |
+| Prone | When the creature stands up |
+| "for 1 hour", "for 10 minutes" | Not in this fight |
+
+**What each condition does** is the text of the seed:
+
+- **Advantage and Disadvantage are gathered first and netted once.** Three sources of Disadvantage and one of Advantage
+  make a plain roll (`Circumstances`; the sentence is not in the seed, see [Assumptions](#assumptions)). Until rules
+  version 5 the engine netted them source by source, and a third one counted again.
+- **Saving throws know the conditions.** A creature that is Paralyzed, Stunned, Petrified or Unconscious fails a
+  Strength or Dexterity save without a roll; a Restrained one makes a Dexterity save with Disadvantage.
+- **Prone.** Disadvantage on its own attacks; Advantage on attacks against it from within 5 ft, Disadvantage from
+  farther away. It cannot walk, and stands up for half its Speed, which it cannot with less left or at Speed 0.
+  Crawling is not played. A mover knocked down by an opportunity attack stops where it was struck. **A creature that
+  comes back from 0 Hit Points lies Prone** (the seed, Unconscious: "When this condition ends, you remain Prone"), by a
+  heal, by Regeneration or by a natural 20.
+- **Grappled.** Speed 0, and Disadvantage on attacks against anybody but the creature that holds it.
+- **Frightened.** Disadvantage on attacks and on the escape check while what it fears is not dead, and no step that
+  brings it nearer to that. In this arena everything is in sight.
+- **Stunned** no longer makes the Speed 0: the seed's text has no such sentence.
+- **Incapacitated**, by any road, ends concentration.
+
+**Holds.** The attack or action holds with one limb, or with as many as its text gives it (the chuul two, the aboleth
+four, the kraken ten); with all of them full its hits deal their damage and hold nobody more, and it never holds one
+creature twice. A hold ends the moment the holder is dead or Incapacitated, the two are farther apart than the attack
+reaches, or the creature held drops to 0 Hit Points. The creature held may spend its action to break free: one check,
+the better of Strength and Dexterity, against the highest of the escape DCs that hold it (an `ability` event `Escape`
+with no target and no damage). It loses the action either way; if it is free it has its movement. The tyrannosaurus and
+the giant crocodile cannot aim their Tail at what their jaws hold.
+
+**Limits** come from the texts too: a Speed that is 0, halved or lower by some feet, no Reactions, no regaining of Hit
+Points (a heal gives 0, a natural 20 on a death save is a plain success), one of an action and a Bonus Action a turn, and
+Advantage or Disadvantage on the next attack roll by or against a creature, which that roll uses up, hit or miss.
+
+**In what order.** A hit deals its damage first; a target that it drops gets nothing more. Some hits ask for a saving
+throw (the ghoul's claw): it is rolled once, and a success stops all of it. A save action hurts everybody it catches,
+is logged, and then does the rest to those that failed and are still up. Every way of making an attack does it:
+on its own turn, as an opportunity attack, as a legendary action.
+
+**In the log.** Each condition gained or lost is one `condition` event: who, which condition, by whom, the attack or
+action that gave it or how it ended (`ended`, `saved`, `stood-up`, `escaped`, `let-go`, `damage`), and `applied`. Only a
+change is logged: a second Poisoned on a poisoned creature is not. Limits are not logged.
 
 ## How complete a monster is
 
@@ -112,61 +181,70 @@ Each template is graded from its gaps:
 
 | Tier | Meaning | Monsters |
 | --- | --- | --- |
-| `full` | Nothing that matters in a fight is missing. | 68 |
-| `partial` | Every action is played. What is missing is passive or secondary: traits, bonus actions, reactions, legendary options the engine does not play, what a hit or a failed save does beyond damage. | 155 |
-| `minimal` | At least one action is not played (an action that forces a saving throw without dealing damage, Spellcasting, a Recharge attack, part of its Multiattack), or the monster cannot attack at all. Fights understate it. | 118 |
+| `full` | Nothing that matters in a fight is missing. | 92 |
+| `partial` | Every action is played. What is missing is passive or secondary: traits, bonus actions, reactions, legendary options the engine does not play, a sentence about what a hit or a failed save does that is not read. | 133 |
+| `minimal` | At least one action is not played (an action that forces a saving throw, deals no damage and does something that is not read, Spellcasting, a Recharge attack, part of its Multiattack), or the monster cannot attack at all. Fights understate it. | 116 |
 
-Before phase 2 the counts were 58, 140 and 143.
+Before phase 2 the counts were 58, 140 and 143, and after it 68, 155 and 118.
 
-Gap sections are `action`, `multiattack`, `bonus-action`, `reaction`, `legendary-action`, `trait`, `on-hit` (what the
-named attack does on a hit beyond its damage, such as knocking Prone) and `on-fail` (what the named save action does
-beyond its damage, such as Frightened on a failed save; the action itself is played). `on-fail` grades like `on-hit`:
-it makes a monster `partial`, not `minimal`. The compiler also lists under `on-fail` the saving throw of a legendary
-option that makes an attack and forces a saving throw as well, and plays the attack; no stat block in the seed has
-such an option today.
+Gap sections are `action`, `multiattack`, `bonus-action`, `reaction`, `legendary-action`, `trait`, `on-hit` (the text
+of the named attack holds a sentence about a hit that is not read, such as a curse) and `on-fail` (the same of the
+named save action and a failed save; the action itself is played). **A sentence is read whole or not at all, and what
+is read is played even when another sentence beside it is not**: the tarrasque's Bite grapples, and is a gap because
+it also restrains and forbids teleporting, in one sentence that is not read. `on-fail` grades like `on-hit`: it makes
+a monster `partial`, not `minimal`. The compiler also lists under `on-fail` the saving throw of a legendary option
+that makes an attack and forces a saving throw as well, and plays the attack; no stat block in the seed has such an
+option today.
 
-The 341 monsters have 637 gaps (675 before phase 2):
+The 341 monsters have 533 gaps:
 
-| Section | Before phase 2 | Now |
-| --- | --- | --- |
-| `action` | 205 | 129 |
-| `multiattack` | 1 | 16 |
-| `bonus-action` | 66 | 65 |
-| `legendary-action` | 60 | 43 |
-| `reaction` | 20 | 20 |
-| `trait` | 169 | 169 |
-| `on-hit` | 154 | 154 |
-| `on-fail` | 0 | 41 |
+| Section | Before phase 2 | After phase 2 | Now |
+| --- | --- | --- | --- |
+| `action` | 205 | 129 | 119 |
+| `multiattack` | 1 | 16 | 22 |
+| `bonus-action` | 66 | 65 | 58 |
+| `legendary-action` | 60 | 43 | 42 |
+| `reaction` | 20 | 20 | 20 |
+| `trait` | 169 | 169 | 171 |
+| `on-hit` | 154 | 154 | 84 |
+| `on-fail` | 0 | 41 | 17 |
+| all | 675 | 637 | 533 |
 
-The seed has 187 rows that force a saving throw without an attack roll. 94 are played. The other 93 stay gaps:
+Five of the `bonus-action` gaps that went are Leap, which is set aside as a way of moving that the flat grid does not
+have. The two `trait` gaps that came are damage defences with a condition of their own, which the compiler does not
+apply: the rakshasa's Vulnerability to Piercing damage "from weapons wielded by creatures under the effect of a bless
+spell", which every Piercing hit used to have, and the half-dragon's Resistance to the damage type of its origin.
+
+The seed has 187 rows that force a saving throw without an attack roll. 107 are played. The other 80 stay gaps:
 
 | Why not played | Rows |
 | --- | --- |
-| A failed save deals no damage at once, or the seed has no damage row for it | 66 |
-| It happens in response to something: the monster dying (five Death Bursts and the balor's Death Throes) or a reaction (the stone giant's Deflect Missile) | 7 |
+| A failed save deals no damage at once, or the seed has no damage row for it, and what it does is not all read | 46 |
+| It happens in response to something: the monster dying (five Death Bursts and the balor's Death Throes), a reaction (the stone giant's Deflect Missile), or a creature that starts its turn near the monster or sees it (two Stenches, a Fear Aura, a Vile Appearance) | 11 |
 | The target must already be in some state: Prone, Charmed by the monster, or willing, Grappled, Incapacitated or Restrained | 7 |
 | It targets creatures in the monster's own space | 6 |
-| It targets creatures the monster has grappled or swallowed | 5 |
+| It targets creatures the monster has grappled or swallowed | 6 |
+| It is one step of an action the seed stores as rows of their own (the sphinx of valor's three Roars) | 3 |
 | The monster teleports first (the solar's Radiant Teleport) | 1 |
-| It is one step of an action the seed stores as rows of their own (the sphinx of valor's Roar) | 1 |
 
 Three more things stay gaps although a save action is involved:
 
 - **A save action inside a Multiattack.** "The behir makes one Bite attack and uses Constrict." Constrict is played,
   but on a turn of its own, never together with the Bite. The Multiattack part stays a `multiattack` gap and the
-  monster stays `minimal`. This is why `multiattack` gaps rose from 1 to 16: they used to be listed once, under the
-  missing action. The 15 monsters are the behir, chain devil, chimera, erinyes, giant constrictor snake, gladiator,
-  guardian naga, horned devil, kraken, lamia, marilith, mummy lord, planetar, salamander and wight.
+  monster stays `minimal`. This is why `multiattack` gaps rose from 1 to 16 and then to 22: they used to be listed once,
+  under the missing action. The 21 monsters are the behir, chain devil, chimera, the young, adult and ancient copper
+  dragon, doppelganger, erinyes, giant constrictor snake, gladiator, guardian naga, horned devil, kraken, lamia, lion,
+  marilith, mummy, mummy lord, planetar, salamander and wight.
 - **A legendary option that uses a save action by name.** The kraken's Storm Bolt ("uses Lightning Strike") and the
   mummy lord's Glare have no saving throw text of their own. The actions they name are played on the monster's own
   turn only.
-- **What a save action does beyond damage.** 41 of the 94 played actions do something more (Prone, Restrained,
-  Frightened, a push). Each is one `on-fail` gap.
+- **What a save action does beyond damage and is not read.** 17 of the 107 played actions do something more (a push, a
+  lower Hit Point maximum, a banishment, Disadvantage on saves to keep concentration). Each is one `on-fail` gap.
 
-28 monsters now take legendary actions, one more than after phase 1. The newcomer is the lich: none of its options is
-an attack, but Disrupt Life is a save action. Next to a single target 21 of the 28 are best off attacking and 7 use a
-save option (the adult and ancient black, brass and copper dragons, and the lich). 32 stat blocks have legendary
-actions; the other four have no option the engine plays.
+29 monsters take legendary actions. The lich and the solar have no option that is an attack, but Disrupt Life and
+Blinding Gaze are save actions. Next to a single target 21 of the 29 are best off attacking and 8 use a save option (the
+adult and ancient black, brass and copper dragons, the lich and the solar). 32 stat blocks have legendary actions; the
+other three have no option the engine plays.
 
 `GET /api/v1/content/monsters` returns `creatureType`, `attacksPerTurn` and `fidelity { tier, gaps[] }` for each
 monster, so a client can badge a monster and list what is missing. 337 of the 341 monsters can attack; the four that
@@ -207,10 +285,49 @@ For each monster the file holds, where they apply:
 | `flatDamage` | Plain-number damage the seed's damage table leaves out |
 | `conditionalDamage` | Which of the seed's damage rows a hit deals only under a condition |
 | `limitedUse` | Attacks that are not at will ("Recharge 5-6") |
-| `riders` | What each attack does on a hit beyond damage, as short labels |
+| `effects` | What each attack does on a hit beyond damage: `onHit`, a list of effects, and `unread`, a short label for each thing that was not read |
 | `regeneration` | Hit Points a turn, and the damage types that stop it |
-| `saves` | For each row that forces a saving throw without an attack roll: its section, the shape and size of the area, what a success does, which damage rows a failed save does not deal at once, the once-a-round and immune-after-a-success facts, what it does beyond damage, and why the engine cannot play it, if it cannot |
+| `saves` | For each row that forces a saving throw without an attack roll: its section, the shape and size of the area, what a success does, which damage rows a failed save does not deal at once, the once-a-round and immune-after-a-success facts, what it does beyond damage (`onFail`, a list of effects, and `unread`), and why the engine cannot play it, if it cannot |
 | `traits`, `actions`, `bonusActions`, `reactions` | Every other row, with a kind: `non-combat`, `save`, `spell`, `regeneration` or `other` |
+
+**Effects.** An effect of `onHit` or `onFail` holds the properties that apply, and nothing else:
+
+| Property | Holds |
+| --- | --- |
+| `conditions` | The conditions it gives |
+| `until` | `start-of-source-turn`, `end-of-source-turn`, `start-of-target-turn`, `end-of-target-turn`, `end-of-this-turn` or `minute`; without it the effect has no ending of its own |
+| `save` | The saving throw a hit asks for first (`ability`, `dc`); never in `onFail`, whose save is the action's |
+| `repeat` | The save is repeated at the end of each of the victim's turns |
+| `escapeDc`, `limbs`, `escapeAtDisadvantage`, `sparedFrom` | A hold: the DC of the escape, how many creatures it can hold (one when left out), whether escaping is harder (the mimic), the attack that cannot be aimed at the creature held |
+| `speed` | `zero`, `halved` or the feet taken off as a negative number |
+| `noReactions`, `noHealing`, `actionOrBonus` | True for the limits of those names |
+| `nextAttack`, `nextAttackAgainst`, `ownNextAttack` | `disadvantage` on the victim's next attack roll; `advantage` on the next attack roll against it; `advantage` on the monster's own next one |
+
+The compiler takes how far a hold reaches from the attack or the action, and the save that is repeated from the one that
+was failed. **What is read** (`EffectGrammar`): each sentence is read whole or handed back whole, and one that depends on
+the sentence before it only when that one was read.
+
+| The seed's sentence (N a number, C a condition) | Read as |
+| --- | --- |
+| "it has the Prone condition" | Prone until it stands up |
+| "it has the Grappled condition (escape DC N)", also "from one of two pincers", "from all eight tentacles" | A hold with one limb, or with the number after "one of" |
+| "..., and it has the Restrained condition until the grapple ends"; "While Grappled, the target has the Restrained condition", also "and can't be targeted by the tyrannosaurus's Tail"; "Ability checks made to escape this grapple have Disadvantage" | Part of the hold |
+| "it has the C (and C) condition until the start (end) of the monster's (its) next turn"; "... for 1 minute" | The conditions, to that ending |
+| "... for 1 hour", "... for 10 minutes" and longer | The conditions, for the fight |
+| "... and repeats the save at the end of each of its turns, ending the effect on itself on a success", also as a sentence of its own; "After 1 minute, it succeeds automatically" | `repeat`; `minute` |
+| "While Poisoned, the target has the Paralyzed condition"; "While Poisoned (Until this poison ends), the target can't regain Hit Points" | Part of the poison |
+| "it is subjected to the following effect. Constitution Saving Throw: DC N. Failure: ..." on a hit | The effect with a save before it |
+| "its Speed decreases by N feet (is halved, is 0) until the end of ... next turn"; "it can't take Reactions until ..."; "it can take either an action or a Bonus Action on its turn, not both" | The limits |
+| "it has Disadvantage on the next attack roll it makes before the end of its next turn"; "the next attack roll made against the target before the start of the worg's next turn has Advantage"; "the pirate has Advantage on the next attack roll it makes before the end of this turn" | What waits for the next attack roll |
+| "If the target is a Large or smaller creature, ...", "If the target is a creature, ..." | Nothing: every hero is one |
+| "Being underwater doesn't grant Resistance to this Fire damage"; "If the target is a flammable object ..."; "The spear magically returns ..." | Nothing: no bearing on a fight in this arena |
+
+Not read, so still a label and a gap: a charge ("moved 20+ feet straight toward"), pushes and pulls, "First Failure",
+"Failure by 5 or More", damage at the start of later turns, Charmed, Petrified, Unconscious and Invisible, curses, the
+Hit Point maximum, swallowing, attaching, burning, webs, and penalties to Armor Class, to saves and to checks.
+
+An effect can also be written by hand in the overrides file, with a note, under `effects`; the generator stops when the
+stat block has no such attack. None is today.
 
 **Save actions.** The seed already has the save ability, the DC, the Recharge or uses a day and the damage dice of
 these rows as columns, and the compiler takes them from there. Only what is prose is transcribed. The grammar
@@ -228,12 +345,12 @@ It stops, rather than fall back on a default, on:
 A limit on targets that every hero meets is read and ignored: "that isn't an Undead", "one Large or smaller creature",
 "(demons succeed automatically)". A cylinder is transcribed as a sphere of its radius.
 
-Three rows are settled by hand in the overrides file, each with a note giving the reason. The ghost's Possession and
+Five rows are settled by hand in the overrides file, each with a note giving the reason. The ghost's Possession and
 the half-dragon's Dragon's Breath are the two rows the generator stops on; they are transcribed by hand, and neither
-deals damage the engine could roll. The sphinx of valor's Third Roar reads as playable but is one step of Roar
-(3/Day), so it is marked as not playable. The file also names one opening sentence that only sets the scene (the
-chain devil's). The loader is strict as well: an unknown property, an unknown reason for not playing a row or a size
-that does not fit the shape is an error that names the monster and the row.
+deals damage the engine could roll. The sphinx of valor's First, Second and Third Roar read as playable but are the
+steps of one Roar (3/Day), so they are marked as not playable. The file also names one opening sentence that only sets
+the scene (the chain devil's). The loader is strict as well: an unknown property, an unknown reason for not playing a
+row or a size that does not fit the shape is an error that names the monster and the row.
 
 ## Areas
 
@@ -241,11 +358,11 @@ A save action lands in one of five shapes (`domain.grid.Area`). The creature sta
 
 | Shape | Covers | Played actions |
 | --- | --- | --- |
-| Cone | Cells within its length of the creature, in the direction of the aim, where the cone is as wide as the cell is far away | 30 |
+| Cone | Cells within its length of the creature, in the direction of the aim, where the cone is as wide as the cell is far away | 35 |
 | Line | Cells within its length, in the direction of the aim, inside a band of its width | 24 |
-| Emanation | Every cell within its radius of the creature; the aim does not matter | 5 |
+| Emanation | Every cell within its radius of the creature; the aim does not matter | 8 |
 | Sphere | Every cell within its radius of a point the creature picks within range; a cylinder is a sphere here | 10 |
-| Single | One creature within range | 25 |
+| Single | One creature within range | 30 |
 
 - **Distance** is the grid's rule everywhere: every square is 5 ft, diagonals included.
 - **A cell is in or out as a whole**, judged at its centre. The creature's own cell is never covered by its cone, line
@@ -286,7 +403,14 @@ monster's attacks in the same place and the same way a caster weighs a spell aga
 
 - **What a save action is worth.** For each opponent the area would catch: the action's average damage, times 0.75
   when a success halves it and 0.5 when a success takes none (the policy assumes half of all saves fail), but no more
-  than the Hit Points that opponent has left. The opponents' amounts are added up.
+  than the Hit Points that opponent has left; and what a failed save does to it beyond damage. The opponents' amounts
+  are added up.
+- **What a condition is worth** is the damage it is expected to prevent, as for a hero's control spell: the opponent's
+  own expected damage in a turn, times the chance of 0.5 that it fails, times the turns the effect lasts (1 when it ends
+  with somebody's next turn, else 2), times how much of that damage it takes away: all of it for a condition that keeps
+  the opponent from acting; 0.4 for Blinded, Frightened, Poisoned, Prone and Restrained; nothing for Grappled or
+  Deafened, a slower Speed or no Reactions. It is worth nothing on an opponent that has all of its conditions already or
+  is immune to them, and an action worth nothing is not used.
 - **Where it aims.** It tries the cell of each conscious opponent as the aim and takes the aim worth the most, the
   first of equals. Who an aim would catch is asked of the engine, so a creature that has become immune to the action
   counts for nothing.
@@ -298,25 +422,31 @@ monster's attacks in the same place and the same way a caster weighs a spell aga
   monster then closes in until that target is near enough to aim at, takes the best aim from there, and uses the
   action only if it is still worth strictly more than the attacks. If it is not, it attacks after all.
 - **Bonus actions.** After its action a monster uses the bonus-action save action worth the most that catches
-  somebody from where it stands. Only the nalfeshnee has one.
+  somebody from where it stands. The nalfeshnee, the cloaker and the bugbear stalker have one.
+- **Standing up and breaking free.** A creature that lies Prone and can stand up does so before anything else. One that
+  is held attacks or casts from where it is held if it can; only when it could do nothing to anybody does it spend its
+  action to break free, and then it closes in with its movement. (In the prototype of this work, breaking free first won
+  no more often.) This holds for heroes too.
+- **An attack that the target is spared** (the Tail of the tyrannosaurus, at what its jaws hold) goes to the best other
+  opponent it can be made at from there, or is lost.
 
 The young red dragon shows the rule. Fire Breath averages 56 and a success halves it, so it is worth 42 for each
 hero in the cone. Three Rends average 49.5, worth 29.7 at the assumed chance of a hit. The dragon breathes whenever
 the breath is ready, even on one hero, as long as that hero has 30 Hit Points or more left. The adult brass dragon's
 Fire Breath is worth 33.75 a hero against 38.7 for its attacks: it breathes only when the cone catches at least two.
 
-Of the 76 monsters with a save action of their own, next to a single target 43 open with it, 32 never use it because
-their attacks are worth more, and the nalfeshnee uses its one as a bonus action. All 43 have a Recharge on the action
-and attack while it is spent. Among three opponents, two in a row beside the monster and one 10 ft away to the side,
-55 open with it and 20 never use theirs.
+84 monsters have a save action of their own. In the audit (below) their opponents do nothing, so to hinder them is worth
+nothing and only damage counts: next to a single target 43 open with it, 40 never use it because their attacks are
+worth more, and the nalfeshnee uses its one as a bonus action. All 43 have a limit on the action and attack while it is
+spent. Among three opponents, two in a row beside the monster and one 10 ft away to the side, 55 open with it and 28
+never use theirs.
 
-**Single-target save actions are never chosen today.** 17 of the 77 save actions the monsters have of their own are
-single-target actions, and every one is worth less than its monster's attacks. A single-target action is worth the
-same however many opponents there are, so the rule never picks one. Thirteen of them belong in a Multiattack, next to
-attacks, which the engine does not play yet (see [What is left](#what-is-left)). The other four are the constrictor
-snake's Constrict, the couatl's Constrict, the pseudodragon's Sting and the satyr's Mockery. All 17 count as played
-when a monster is graded, and the constrictor snake, the pseudodragon and the satyr moved from `minimal` to `partial`
-on an action they never use. Legendary single-target options are chosen: a legendary action is weighed differently.
+**By their damage alone, single-target save actions are never worth it.** 21 of the 89 save actions the monsters have of
+their own are single-target actions, and every one deals less than its monster's attacks. Most of them belong in a
+Multiattack, next to attacks, which the engine does not play yet (see [What is left](#what-is-left)). What they do
+beyond damage can make them worth more than the attacks against an opponent that hits hard. All 21 count as played when
+a monster is graded, also those a fight may never show. Legendary single-target options are chosen: a legendary action
+is weighed differently.
 
 Limits of the rule, accepted as they are:
 
@@ -328,14 +458,20 @@ Limits of the rule, accepted as they are:
   when the best turns out not to be usable.
 - A monster with no attacks does not move while its save actions are spent. No monster in the seed is in that
   position today.
-- Other creatures gauge a monster's threat by its attacks, not by its save actions.
+- Other creatures gauge a monster's threat by its attacks, not by its save actions, nor by what its hits do beyond
+  damage. No monster prefers an attack for what it does beyond damage either: a routine is weighed by damage alone.
+- A copper dragon never uses its Slowing Breath: it deals no damage, and a limit is worth nothing by the rule above.
+- Nobody weighs whom to attack, or with what, by who lies Prone, is held or is Poisoned: a creature shoots at one that
+  lies Prone, with Disadvantage, though another would be easier to hit. Nobody lies down on purpose, keeps away from
+  the creature that poisoned it, or drags what it holds.
 - The policy aims through walls, because walls do not stop an area (see [Areas](#areas)).
 - A creature that also casts spells, and closes in for a save action it then does not use, can be left with nothing
   to do that turn. No creature has both today.
 - The bonus-action step is reached only on a turn that got as far as attacking or casting. A turn whose action went
   to a heal or a buff ends before it.
 - A legendary action is chosen by a simpler rule (see [What the engine plays now](#what-the-engine-plays-now)): full
-  average damage on both sides, with no chance of a hit or a failed save and no cap at the Hit Points left.
+  average damage on both sides, with no chance of a hit or a failed save and no cap at the Hit Points left. An option
+  without damage is used only when there is no attack to make, and only on somebody it does something new to.
 
 ## Assumptions
 
@@ -360,6 +496,26 @@ These are choices, not facts from the SRD. Each is visible in the overrides file
   a gap rather than deal the "otherwise" damage to everyone.
 - **What the policy assumes.** A hit chance of 0.6 and a chance of 0.5 that a save fails, for every monster and
   every target (`TacticsWeights`, `TacticalPolicy`). They decide which action a monster picks, not what the dice do.
+- **Rules around conditions that are not in the seed.** The seed has the text of every condition, not the general rules
+  around them. These are the 2024 rules as remembered, quoted in the code beside "not in the seed", and **the owner of
+  the project is asked to check them against the book**:
+
+  | Rule | The sentence | Where |
+  | --- | --- | --- |
+  | Advantage and Disadvantage | "If circumstances cause a roll to have both Advantage and Disadvantage, you are considered to have neither of them, and you roll one d20. This is true even if multiple circumstances impose Disadvantage and only one grants Advantage or vice versa." | `Circumstances` |
+  | The same condition twice | "If multiple effects impose the same condition on you, each instance of the condition has its own duration, but the condition's effects don't get worse." | `EffectSpec` |
+  | Escaping a grapple | "A Grappled creature can use its action to make a Strength (Athletics) or Dexterity (Acrobatics) check against the grapple's escape DC, ending the condition on itself on a success." | `Effects.escapes` |
+  | When a grapple ends | "The condition also ends if the grappler has the Incapacitated condition or if the distance between the Grappled target and the grappler exceeds the grapple's range." | `Effects.breakHolds` |
+
+- **Holds.** A hold does not drag: a creature that holds another may walk, and the hold breaks when it is too far away.
+  It ends when the creature held drops to 0 Hit Points. A bite, a claw or a pseudopod whose text gives no number holds
+  one creature. An escape is a check without proficiency: the simulator does not model skills.
+- **A creature that cannot act loses the whole turn**, its movement too, also one that is Stunned and whose Speed the
+  text leaves alone: the policy has nothing to walk for.
+- **An effect that lasts ten minutes or an hour lasts the fight**, and nothing that a fight did to a hero goes with it
+  into the next fight of an adventuring day.
+- **The ghoul's exception is ignored.** Its claw does not paralyze "an Undead or elf": the engine does not know a hero's
+  species.
 - **Regeneration stops at 0 Hit Points.** The stat block has a dropped troll rise again at the start of its turn
   unless it was burned. The simulator's heroes do not know to burn a downed troll, so playing that rule would make
   trolls far harder than they are at a table. The troll's Regeneration is therefore played while it stands and does
@@ -567,7 +723,8 @@ test harness.
     ready, or the attacks the stat block prints when it was not. A spent action must not be used before a `recharge`
     event brings it back, every spent Recharge action must roll at the start of each turn, and a ready action that is
     worth more must not be skipped. Each use must hit the one target for damage the printed dice can give: all of it,
-    half of it or none. With the test's seeds, 204 turns go to a save action, 161 of them after a Recharge roll
+    half of it or none. Against the target that the tyrannosaurus or the giant crocodile holds, their Tail is
+    expected to be lost. With the test's seeds, 204 turns go to a save action, 161 of them after a Recharge roll
     brought it back.
   - **The same twelve rounds among three opponents** that fail every save, each on a cell of its own: two in a row
     beside the monster, 5 ft and 10 ft away, and one 10 ft away at a right angle to them. A save action is now worth
@@ -578,15 +735,25 @@ test harness.
     action of a monster's own may be used, since by the stat blocks' numbers none is worth more than the attacks.
   - **The attacks alone**: with its save actions taken away, each of the 337 makes the attacks its stat block prints.
     This is the test that would have caught the hezrou attacking once instead of three times.
-  - **Each attack** deals the damage its stat block prints.
-  - **Each of the 94 save actions** is what its stat block prints: section, ability, DC, each damage component, area,
-    usage limit, what a success does, and the stat block's order.
+  - **Each attack** deals the damage its stat block prints, and does beyond damage what was transcribed of it, in reach
+    and at range alike.
+  - **Each of the 107 save actions** is what its stat block prints: section, ability, DC, each damage component, area,
+    usage limit, what a success does, what a failure does beyond damage, and the stat block's order.
   - **Legendary actions**: every legendary creature in reach spends its legendary action on the option worth the
     most, an attack or a save option.
+- `MonsterConditionAuditTest` puts each monster next to a creature that cannot fall and has it make every attack it has,
+  and use every save action it has, over and over, once against a creature that fails every save and once against one
+  that makes them all, which stands up and tries to break free on its own turns. After every hit and every failed save
+  the log must show exactly the conditions the text gives, in order, that the creature does not have yet, and after
+  everything else none.
 - `MonsterFidelityCoverageTest`: the row accounting and the tier ratchet described above, that every save action the
   transcription can play is played and none is also listed as missing, and spot checks of known monsters.
-- `MonsterMechanicsFileTest`, `MonsterMechanicsGeneratorTest`, `MultiattackGrammarTest`, `SaveActionGrammarTest`: the
-  file, the generator and the grammars.
+- `MonsterMechanicsFileTest`, `MonsterMechanicsGeneratorTest`, `MultiattackGrammarTest`, `SaveActionGrammarTest`,
+  `EffectGrammarTest`: the file, the generator and the grammars. The last holds every sentence of the table above with a
+  stat block that has it, and that one word more leaves a sentence unread, whole.
+- `CircumstancesTest`, `RollCircumstancesTest`, `EffectsTest`, `ProneAndFearTest`, `HoldsAndLimitsTest`, `RidersTest`,
+  `ConditionPolicyTest`: the rules of [Conditions](#conditions-what-a-hit-and-a-failed-save-do) in the engine and what
+  the policy makes of them; and the 400 walks of `MovementFuzzTest`, some of whose blows knock down or paralyze.
 - `MonsterMechanicsCompilerTest`, `MonsterSaveActionsTest`, `AttackRoutinePolicyTest`, `SaveActionPolicyTest`,
   `LegendaryActionsTest`, `LegendarySaveActionTest`, `SaveActionTest`, `AreaTest`, `CreatureTypeAndImmunityTest`,
   `StatusEffectsImmunityTest`, `RegenerationTest`: the behaviour in the compiler, the policy and the engine.
@@ -594,8 +761,8 @@ test harness.
   every field except the parameters of its traits (of Regeneration only the id is hashed; its amount and what stops
   it are held by `RegenerationTest` and the fights), and 220 fights between content-built heroes and compiled
   monsters to a recorded hash each.
-- `OpenApiConformanceTest` drives fights through the service that between them log all 21 event kinds, `ability`
-  with each of its three costs, `recharge` and `dash` among them, and checks every event against the contract.
+- `OpenApiConformanceTest` drives fights through the service that between them log all 22 event kinds, `ability` with
+  each of its three costs, `recharge`, `dash` and `condition` among them, and checks every event against the contract.
 
 The seed-wide audit plays opponents that stand still, next to the monster or 10 ft from it. It does not see anything
 that needs a target at a distance, a target with few Hit Points left or opponents that move: closing in, the cap at
@@ -607,6 +774,9 @@ either: the only one, the vrock's Stunning Screech, is not worth more than the v
 opponents.
 
 ## What changed in the numbers
+
+**What conditions changed** (rules version 5) is in [scenarios.md](scenarios.md#what-conditions-changed), measured on the
+libraries of today. The tables of this section are older.
 
 **Stored reports from before phase 2 are not comparable with new ones**, as reports from before phase 1 were not
 comparable with those after it.
@@ -702,7 +872,7 @@ ways: its Spellcasting, two of its legendary options and Legendary Resistance ar
 
 | Phase | Adds |
 | --- | --- |
-| 3. Conditions and defences | What hits do beyond damage (156 attacks: Prone, Grappled, Poisoned and others); what save actions do beyond damage (41), and the 66 saving-throw rows that deal no damage; Legendary Resistance and Magic Resistance; Pack Tactics; the rest of the traits |
+| 3. Conditions and defences | Done: conditions with a source and an ending, and what hits and failed saves do as far as their text is read ([Conditions](#conditions-what-a-hit-and-a-failed-save-do)). Next, in packages of their own: monsters that die at 0 Hit Points, Legendary Resistance and Magic Resistance, Pack Tactics and the other traits that change a roll, Parry and Riposte, damage that needs Advantage; then save actions inside a Multiattack, charges, pushes and pulls, swallowing, auras |
 | 4. Spellcasting | The spells that Multiattacks and legendary actions name, then the Spellcasting actions (57 rows) |
 
 Left over from phase 2. None of it waits on the tests any more: a change to a rule comes with a re-recording of the
@@ -721,12 +891,11 @@ golden files it moves (see [Golden tests](#golden-tests)).
   nalfeshnee's Pursuit); Disengage, and the monsters that Disengage or Dash as a bonus action; more than one reaction
   a round (the hydra's Reactive Heads); creatures that can fly, and the stat blocks whose movement provokes nothing
   (Flyby and the like).
-- **Save actions inside a Multiattack**, for the 15 monsters listed under
+- **Save actions inside a Multiattack**, for the 21 monsters listed under
   [How complete a monster is](#how-complete-a-monster-is). The action is played on a turn of its own; the stat block
   has it used together with attacks.
 - **Hero defences against save damage.** Evasion (rogues, monks), Danger Sense (barbarians) and Indomitable
-  (fighters) are not modelled, and neither are the condition rules for saving throws (a Restrained creature's
-  Disadvantage on Dexterity saves, a Paralyzed creature's automatic failure). They change what heroes roll, which
+  (fighters) are not modelled. They change what heroes roll, which
   nothing forbids any more (see [Golden tests](#golden-tests)). Until they are modelled, results against breath
   weapons are biased against rogues, monks, barbarians and fighters.
 - **The limits of the choosing rule** listed under [How a monster chooses](#how-a-monster-chooses), and legendary
@@ -739,9 +908,9 @@ Work these phases bring with them:
   dragon, which is `minimal`, is in no library any more. A monster whose fidelity changes enters or leaves the
   roster, and that raises the library version; any change to how a monster is played raises the rules version, which
   every result now carries. A content hash on results is still open.
-- **New event kinds** for the combat log. `ability` and `recharge` came with phase 2; saving throw and condition
-  applied are still to come, with the OpenAPI contract. Until there is a saving-throw event the log does not say who
-  saved against a save action, only how many had to and the damage to all of them.
+- **New event kinds** for the combat log. `ability` and `recharge` came with phase 2 and `condition` with rules
+  version 5; a saving throw is still to come, with the OpenAPI contract. Until there is a saving-throw event the log
+  does not say who saved against a save action, only how many had to and the damage to all of them.
 - **Check the legendary uses** against the SRD and fill in the initiative bonuses.
 
 Out of scope for all four phases: flight, creature size, friendly fire, lair actions and summoned creatures. After

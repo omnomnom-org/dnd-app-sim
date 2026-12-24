@@ -790,7 +790,7 @@ components:
     # ---- combat events ----------------------------------------------------
     CombatEvent:
       description: |
-        One logged combat event. `kind` discriminates. There are 21 kinds. For 18 of them the
+        One logged combat event. `kind` discriminates. There are 22 kinds. For 18 of them the
         field names and meanings match the TypeScript `CombatEvent` union in
         `sim/src/combat/encounter.ts`; `ability`, `recharge`, `dash` and `condition` are this service's own.
       oneOf:
