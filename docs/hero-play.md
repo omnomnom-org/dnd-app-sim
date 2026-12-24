@@ -130,6 +130,8 @@ opponents that lie in them at 0 Hit Points:
 - such a creature **fails a Strength or Dexterity save without rolling** (the seed, Unconscious: "You automatically
   fail Strength and Dexterity saving throws.") and rolls any other save;
 - the damage is a failed death save, and death when it equals the creature's Hit Point maximum;
+- **the log says so**: a `DeathSave` event with the cause `damage` and no roll for each failure, before the `Death`
+  if it kills, so that a reader of the log can count a creature's failures ([api/README.md](api/README.md));
 - it removes no Hit Points, so it is **not part of the damage the event reports** (the offense objective sums that)
   and the creature is not among the event's targets;
 - **nothing is aimed at the fallen**: the lists the policies plan with hold conscious creatures only, so no aim

@@ -115,6 +115,7 @@ class OpenApiConformanceTest {
         Set<Boolean> recharged = new TreeSet<>();
         int opportunityAttacksThatHit = 0;
         int dashes = 0;
+        int deathSavesFailedByDamage = 0;
         int longestPath = 0;
         String[] bodies = {
             """
@@ -163,6 +164,10 @@ class OpenApiConformanceTest {
                     opportunityAttacksThatHit++;
                 } else if (kind.equals("dash")) {
                     dashes++;
+                } else if (kind.equals("deathSave") && e.has("cause")) {
+                    assertThat(e.get("cause").asString()).isEqualTo("damage");
+                    assertThat(e.get("d20").asInt()).isZero();
+                    deathSavesFailedByDamage++;
                 }
             }
         }
@@ -177,6 +182,8 @@ class OpenApiConformanceTest {
         assertThat(longestPath).isGreaterThan(2);
         assertThat(opportunityAttacksThatHit).isPositive();
         assertThat(dashes).isGreaterThan(1);
+        // In these fights a creature at 0 Hit Points was caught in an area, and failed a death save by its damage.
+        assertThat(deathSavesFailedByDamage).isPositive();
     }
 
     /** The schema of a move is not so loose that a move without the cells it walked passes, or with one cell only. */
@@ -207,6 +214,31 @@ class OpenApiConformanceTest {
                 .anyMatch(e -> e.contains("missing required property id"));
         assertThat(OpenApiSchema.violations(mapper.readTree("{\"kind\":\"dash\",\"id\":\"goblin\",\"feet\":30}"), "CombatEvent"))
                 .anyMatch(e -> e.contains("feet"));
+    }
+
+    /**
+     * A death save failed because of damage as the service's own mapper writes it is what the contract says: the kind
+     * a reader already knows, no roll, and the cause. A rolled one is written as it always was, with no cause at all.
+     * And the schema is not so loose that another cause passes, or a roll no d20 shows.
+     */
+    @Test
+    void aDeathSaveFailedByDamageIsWrittenAsTheContractSaysAndARolledOneIsUnchanged() throws Exception {
+        var writer = mapper.writerFor(CombatEvent.class);
+        JsonNode byDamage = mapper.readTree(writer.writeValueAsString(CombatEvent.DeathSave.failedByDamage("hero")));
+        JsonNode rolled = mapper.readTree(writer.writeValueAsString(CombatEvent.DeathSave.rolled("hero", 7, false)));
+
+        assertThat(byDamage).isEqualTo(mapper.readTree("{\"kind\":\"deathSave\",\"id\":\"hero\",\"d20\":0,\"success\":false,\"cause\":\"damage\"}"));
+        assertThat(rolled).isEqualTo(mapper.readTree("{\"kind\":\"deathSave\",\"id\":\"hero\",\"d20\":7,\"success\":false}"));
+        assertThat(OpenApiSchema.violations(byDamage, "CombatEvent")).isEmpty();
+        assertThat(OpenApiSchema.violations(rolled, "CombatEvent")).isEmpty();
+        assertThat(OpenApiSchema.violations(mapper.readTree(
+                "{\"kind\":\"deathSave\",\"id\":\"hero\",\"d20\":0,\"success\":false,\"cause\":\"poison\"}"), "CombatEvent"))
+                .anyMatch(e -> e.contains("poison"));
+        assertThat(OpenApiSchema.violations(mapper.readTree(
+                "{\"kind\":\"deathSave\",\"id\":\"hero\",\"d20\":21,\"success\":true}"), "CombatEvent"))
+                .anyMatch(e -> e.contains("above 20"));
+        assertThat(OpenApiSchema.violations(mapper.readTree("{\"kind\":\"deathSave\",\"id\":\"hero\",\"success\":false,\"cause\":\"damage\"}"), "CombatEvent"))
+                .anyMatch(e -> e.contains("missing required property d20"));
     }
 
     /**

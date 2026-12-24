@@ -97,6 +97,7 @@ class FallenInAnAreaTest {
         assertThat(down.deathFailures()).isEqualTo(1);
         assertThat(down.stable()).isFalse();
         assertThat(down.dead()).isFalse();
+        assertThat(skirmish.of(CombatEvent.DeathSave.class)).containsExactly(CombatEvent.DeathSave.failedByDamage(DOWN));
         // The cast reports the creature that stood, and nothing of the one that lay there.
         assertThat(skirmish.of(CombatEvent.SpellCast.class)).containsExactly(new CombatEvent.SpellCast(MAGE, "Blast", 1, 1, FULL, 0));
         assertThat(up.hp()).isEqualTo(100 - FULL);
@@ -179,6 +180,20 @@ class FallenInAnAreaTest {
     }
 
     @Test
+    void aFallenCreatureOnTheRimOfTheBurstIsHurt() {
+        // 20 ft from the centre of a burst of 20 ft: inside it, as a creature that stood there would be.
+        Spell blast = blast(Ability.DEX, SpellKind.OnSuccess.HALF);
+        Combatant mage = mage(at(2, 5), blast);
+        Combatant up = creature(UP, Side.ENEMY, 100, at(12, 5), Ability.DEX, NEVER);
+        Combatant onTheRim = fallen(DOWN, Side.ENEMY, at(16, 5), Ability.DEX, NEVER);
+        Skirmish skirmish = Skirmish.on(OPEN, mage, up, onTheRim);
+
+        skirmish.turnOf(mage, SPEED).castSpell(blast, up);
+
+        assertThat(onTheRim.dead()).isTrue();
+    }
+
+    @Test
     void aSpellWithoutAnAreaAndAControlSpellLeaveTheFallenAlone() {
         Spell bolt = new Spell("jolt", "Jolt", 1, Spell.CastingTime.ACTION, 120, false,
                 SpellKind.SaveDamage.of(Ability.DEX, (slot, level) -> Dice.of(0, 1, FULL), DamageType.FIRE, SpellKind.OnSuccess.HALF));
@@ -232,6 +247,29 @@ class FallenInAnAreaTest {
         assertThat(saves.dead()).isFalse();
         assertThat(saves.deathFailures()).isEqualTo(1);
         assertThat(fails.dead()).isTrue();
+    }
+
+    @Test
+    void aFallenCreatureThatBecameImmuneToTheActionIsNotHurtByIt() {
+        // It saved while it stood, which made it immune to this action for the rest of the fight. Lying in the same
+        // cone at 0 Hit Points later it takes nothing: had it been caught, it would have rolled the save, made it,
+        // and half the damage would have been a failed death save.
+        SaveAction roar = new SaveAction(BREATH, SaveAction.Cost.ACTION, new Area.Cone(30), Ability.CON, 15, Dice.of(0, 1, FULL),
+                DamageType.FIRE, List.of(), true, true, new SaveAction.Usage.AtWill());
+        Combatant dragon = dragon(at(5, 5), roar);
+        Combatant up = creature(UP, Side.PARTY, 100, at(7, 5), Ability.CON, NEVER);
+        Combatant saver = creature("saver", Side.PARTY, 100, at(8, 5), Ability.CON, ALWAYS);
+        Skirmish skirmish = Skirmish.on(OPEN, dragon, up, saver);
+        skirmish.turnOf(dragon, SPEED).useSaveAction(roar, at(7, 5));
+        assertThat(saver.hp()).isEqualTo(100 - FULL / 2);
+        saver.setHp(0);
+        saver.stabilize();
+
+        assertThat(skirmish.turnOf(dragon, SPEED).useSaveAction(roar, at(7, 5))).hasValue(FULL);
+
+        assertThat(saver.stable()).isTrue();
+        assertThat(saver.deathFailures()).isZero();
+        assertThat(skirmish.of(CombatEvent.DeathSave.class)).isEmpty();
     }
 
     @Test
