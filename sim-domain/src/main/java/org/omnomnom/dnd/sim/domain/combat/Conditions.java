@@ -8,14 +8,14 @@ import java.util.Set;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.Condition;
-import org.omnomnom.dnd.sim.domain.dice.Advantage;
+import org.omnomnom.dnd.sim.domain.dice.Circumstances;
 
 /**
  * Mechanical effects of the 15 conditions (SRD Rules Glossary), reduced to the queries the engine needs: how a
  * condition changes attack rolls, saves, speed, the ability to act, and critical hits.
  *
- * <p>The 2024 advantage rule: advantage and disadvantage do not stack, and any single source of each cancels the
- * other to a normal roll. Helpers collect whether any source grants each, then net them.
+ * <p>Whatever bears on a roll is handed back as {@link Circumstances}, never netted here: the caller adds the sources
+ * that are not conditions, and nets them all once.
  */
 public final class Conditions {
 
@@ -79,18 +79,11 @@ public final class Conditions {
         return c.isConscious() && !isIncapacitated(c);
     }
 
-    private static Advantage net(boolean advantage, boolean disadvantage) {
-        if (advantage == disadvantage) {
-            return Advantage.NORMAL;
-        }
-        return advantage ? Advantage.ADVANTAGE : Advantage.DISADVANTAGE;
-    }
-
     /**
-     * The advantage state of an attack roll from {@code attacker} against {@code defender}, from conditions alone.
-     * {@code attackerWithin5} affects Prone (melee versus ranged). Other sources are layered in by the caller.
+     * What the conditions of both creatures bring to an attack roll from {@code attacker} against {@code defender}.
+     * {@code attackerWithin5} affects Prone (melee versus ranged). Other sources are added by the caller.
      */
-    public static Advantage attackAdvantage(Combatant attacker, Combatant defender, boolean attackerWithin5) {
+    public static Circumstances attackAdvantage(Combatant attacker, Combatant defender, boolean attackerWithin5) {
         Set<Condition> atk = effectiveConditions(attacker);
         Set<Condition> def = effectiveConditions(defender);
         boolean adv = false;
@@ -124,7 +117,7 @@ public final class Conditions {
                 dis = true;
             }
         }
-        return net(adv, dis);
+        return new Circumstances(adv, dis);
     }
 
     /**
@@ -139,7 +132,10 @@ public final class Conditions {
         return def.contains(Condition.PARALYZED) || def.contains(Condition.UNCONSCIOUS);
     }
 
-    /** Does the creature automatically fail a save of this ability? (Str/Dex while inert.) */
+    /**
+     * Whether the creature fails a save of this ability without a roll. The seed, of Paralyzed, Petrified, Stunned and
+     * Unconscious alike: "You automatically fail Strength and Dexterity saving throws."
+     */
     public static boolean autoFailsSave(Combatant c, Ability ability) {
         if (ability != Ability.STR && ability != Ability.DEX) {
             return false;
@@ -149,10 +145,12 @@ public final class Conditions {
                 || cond.contains(Condition.STUNNED) || cond.contains(Condition.UNCONSCIOUS);
     }
 
-    /** Advantage state of a saving throw from conditions (Restrained gives Dex disadvantage). */
-    public static Advantage saveAdvantage(Combatant c, Ability ability) {
-        boolean dis = ability == Ability.DEX && effectiveConditions(c).contains(Condition.RESTRAINED);
-        return net(false, dis);
+    /**
+     * What the creature's conditions bring to its saving throw. The seed, Restrained: "You have Disadvantage on
+     * Dexterity saving throws."
+     */
+    public static Circumstances saveAdvantage(Combatant c, Ability ability) {
+        return Circumstances.disadvantageIf(ability == Ability.DEX && effectiveConditions(c).contains(Condition.RESTRAINED));
     }
 
     /** The flat penalty Exhaustion applies to every D20 Test: -2 per level. */

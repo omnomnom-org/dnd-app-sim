@@ -174,8 +174,7 @@ final class SaveActionResolver {
         }
         boolean[] fallenSaved = new boolean[fallen.size()];
         for (int i = 0; i < fallenSaved.length; i++) {
-            Combatant down = fallen.get(i);
-            fallenSaved[i] = !Conditions.autoFailsSave(down, action.save()) && saves(self, action, down);
+            fallenSaved[i] = saves(self, action, fallen.get(i));
         }
         int total = 0;
         for (int i = 0; i < saved.length; i++) {
@@ -191,11 +190,10 @@ final class SaveActionResolver {
 
     /**
      * The opponents that lie at 0 Hit Points, not dead, in the area of a use aimed at {@code aim}, in roster order:
-     * an area hurts them too. Such a creature fails a Strength or Dexterity save without rolling (the seed's
-     * Unconscious: "You automatically fail Strength and Dexterity saving throws") and rolls any other; the damage is
-     * a failed death save, or death when it equals its Hit Point maximum. None for an action with a single target:
-     * nobody aims at the fallen. They are no part of {@link #victims}, so no aim is chosen for them and an action is
-     * never used on them alone.
+     * an area hurts them too. Such a creature is Unconscious and saves like one ({@link Rolls#save}): it fails a
+     * Strength or Dexterity save without rolling and rolls any other. The damage is a failed death save, or death when
+     * it equals its Hit Point maximum. None for an action with a single target: nobody aims at the fallen. They are no
+     * part of {@link #victims}, so no aim is chosen for them and an action is never used on them alone.
      */
     private List<Combatant> fallenIn(Combatant self, SaveAction action, Cell aim) {
         Area area = action.area();

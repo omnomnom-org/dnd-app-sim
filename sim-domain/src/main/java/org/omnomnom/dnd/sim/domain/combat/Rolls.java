@@ -4,16 +4,20 @@ import org.omnomnom.dnd.sim.domain.combat.AttackResolver.SaveParams;
 import org.omnomnom.dnd.sim.domain.combat.AttackResolver.SaveResult;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.core.Ability;
+import org.omnomnom.dnd.sim.domain.dice.Circumstances;
 
 /**
- * The rolls that several parts of a fight make the same way: the dice buffs add to attack rolls and saving throws, and
- * a saving throw itself (ability modifier, buff dice and Aura of Protection). Every draw comes from a stream named by
- * its caller, so results do not depend on the order things are rolled in.
+ * The rolls that several parts of a fight make the same way: the dice buffs add to attack rolls and saving throws,
+ * what bears on every attack roll whatever makes it, and a saving throw itself (the creature's conditions, its ability
+ * modifier, buff dice and Aura of Protection). Every saving throw of a fight is made here. Every draw comes from a
+ * stream named by its caller, so results do not depend on the order things are rolled in.
  */
 final class Rolls {
 
     /** Ends the stream label of a saving throw, keeping each save's draws distinct and reproducible. */
     static final String SAVE_SUFFIX = ":save";
+
+    private static final int MELEE_FT = 5;
 
     private final FightContext ctx;
 
@@ -45,12 +49,26 @@ final class Rolls {
     }
 
     /**
-     * {@code saver} rolls a saving throw against {@code dc}: d20 from the stream {@code streamLabel}, plus its modifier
-     * for {@code ability}, its buff dice (drawn from streams keyed by {@code buffTag}) and any Aura of Protection.
+     * What bears on an attack roll by {@code self} against {@code target} whatever the attack is made with, a weapon or
+     * a spell: the conditions of both. What the weapon and the features of the two bring is added by the caller, who
+     * then nets everything once.
+     */
+    Circumstances attackCircumstances(Combatant self, Combatant target) {
+        return Conditions.attackAdvantage(self, target, ctx.distanceFt(self, target) <= MELEE_FT);
+    }
+
+    /**
+     * {@code saver} makes a saving throw against {@code dc}: d20 from the stream {@code streamLabel}, plus its modifier
+     * for {@code ability}, its buff dice (drawn from streams keyed by {@code buffTag}) and any Aura of Protection, with
+     * the Disadvantage its conditions give it. A creature whose conditions make it fail such a save does so without a
+     * roll: no stream is drawn from, the buff dice included.
      */
     SaveResult save(String streamLabel, Combatant saver, Ability ability, String buffTag, int dc) {
+        if (Conditions.autoFailsSave(saver, ability)) {
+            return SaveResult.FAILED_WITHOUT_A_ROLL;
+        }
         var stream = ctx.rng().stream(streamLabel);
         int bonus = saver.saveBonus(ability) + buffSaveBonus(saver, buffTag) + ctx.roster().auraSaveBonus(saver);
-        return AttackResolver.resolveSave(stream, SaveParams.of(bonus, dc));
+        return AttackResolver.resolveSave(stream, new SaveParams(bonus, dc, Conditions.saveAdvantage(saver, ability).net()));
     }
 }

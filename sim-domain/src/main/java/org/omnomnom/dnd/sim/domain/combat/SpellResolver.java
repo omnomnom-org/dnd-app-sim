@@ -27,7 +27,7 @@ final class SpellResolver {
     private record Outcome(int damage, int healing, int targetsHit) {}
 
     /** The facts of one cast that every kind's handler needs. */
-    private record Cast(Combatant self, Spell spell, Combatant target, int slotLevel, int distanceFt, Rng damageStream) {
+    private record Cast(Combatant self, Spell spell, Combatant target, int slotLevel, Rng damageStream) {
 
         String concentrationOwner() {
             return spell.concentration() ? self.id() : null;
@@ -61,12 +61,11 @@ final class SpellResolver {
         int slotLevel = slot.getAsInt();
 
         // Range check against the primary target's cell.
-        int dist = ctx.distanceFt(self, target);
-        if (dist > spell.rangeFt()) {
+        if (ctx.distanceFt(self, target) > spell.rangeFt()) {
             return OptionalInt.empty();
         }
 
-        Cast cast = new Cast(self, spell, target, slotLevel, dist, ctx.rng().stream(self.id() + ":" + spell.id() + ":dmg"));
+        Cast cast = new Cast(self, spell, target, slotLevel, ctx.rng().stream(self.id() + ":" + spell.id() + ":dmg"));
         if (spell.kind() instanceof SpellKind.Buff buff && recipients(cast, buff).isEmpty()) {
             return OptionalInt.empty(); // nobody to place it on: the cast is not made
         }
@@ -191,7 +190,7 @@ final class SpellResolver {
         var atkStream = ctx.rng().stream(self.id() + ":" + c.spell().id() + ":" + target.id() + ":atk:" + ray);
         AttackResult result = AttackResolver.resolveAttack(atkStream, AttackParams.of(
                         self.spellAttackBonus() + buffToHit, target.effectiveAc())
-                .withAdvantage(Conditions.attackAdvantage(self, target, c.distanceFt() <= 5)));
+                .withAdvantage(rolls.attackCircumstances(self, target).net()));
         if (!result.hit()) {
             return 0;
         }
@@ -304,15 +303,13 @@ final class SpellResolver {
     }
 
     /**
-     * An area also catches the opponents that lie in it at 0 Hit Points. Such a creature fails a Strength or Dexterity
-     * save without rolling (the seed's Unconscious: "You automatically fail Strength and Dexterity saving throws") and
-     * rolls any other save; the damage is a failed death save, or death when it equals the creature's Hit Point
-     * maximum. It removes no Hit Points, so it is not part of the cast's damage and the creature is not one of its
-     * targets.
+     * An area also catches the opponents that lie in it at 0 Hit Points. Such a creature is Unconscious and saves like
+     * one ({@link Rolls#save}): it fails a Strength or Dexterity save without rolling. The damage is a failed death
+     * save, or death when it equals the creature's Hit Point maximum. It removes no Hit Points, so it is not part of
+     * the cast's damage and the creature is not one of its targets.
      */
     private void hurtTheFallen(Cast c, SpellKind.SaveDamage sd, Combatant victim, int rolled, int dc) {
-        boolean saved = !Conditions.autoFailsSave(victim, sd.save()) && savesAgainst(c, victim, sd.save(), dc).success();
-        int dealt = damageAfterSave(sd, victim, rolled, saved);
+        int dealt = damageAfterSave(sd, victim, rolled, savesAgainst(c, victim, sd.save(), dc).success());
         if (dealt > 0) {
             victim.noteDamage(sd.damageType(), dealt);
             applier.applySpellDamage(c.self(), victim, dealt);

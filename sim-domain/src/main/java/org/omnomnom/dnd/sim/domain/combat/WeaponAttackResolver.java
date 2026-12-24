@@ -10,6 +10,7 @@ import org.omnomnom.dnd.sim.domain.combat.AttackResolver.SaveResult;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.dice.Advantage;
+import org.omnomnom.dnd.sim.domain.dice.Circumstances;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
 import org.omnomnom.dnd.sim.domain.rng.Rng;
 
@@ -39,8 +40,8 @@ final class WeaponAttackResolver {
     private record Hit(
             Combatant self, Combatant target, AttackProfile profile, boolean crit, Advantage adv, Source source, TurnResources turn) {}
 
-    /** What the attacker's and target's features add to an attack: net advantage and a flat to-hit bonus. */
-    private record FeatureMods(Advantage advantage, int toHit) {}
+    /** What the attacker's and target's features bring to an attack roll, and a flat to-hit bonus. */
+    private record FeatureMods(Circumstances circumstances, int toHit) {}
 
     private final FightContext ctx;
     private final Rolls rolls;
@@ -64,15 +65,15 @@ final class WeaponAttackResolver {
      */
     OptionalInt resolve(Combatant self, Combatant target, AttackProfile profile, Source source, TurnResources turn) {
         int dist = ctx.distanceFt(self, target);
-        Optional<Advantage> rangePenalty = rangePenalty(profile, dist);
-        if (rangePenalty.isEmpty()) {
+        Optional<Circumstances> range = rangeCircumstances(profile, dist);
+        if (range.isEmpty()) {
             return OptionalInt.empty();
         }
 
         boolean within5 = dist <= 5;
-        Advantage condAdv = Conditions.attackAdvantage(self, target, within5);
         FeatureMods mods = featureMods(self, target, profile);
-        Advantage adv = combineAdvantage(combineAdvantage(condAdv, rangePenalty.get()), mods.advantage());
+        // Every source of Advantage and Disadvantage is in before the two are netted, once.
+        Advantage adv = rolls.attackCircumstances(self, target).and(range.get()).and(mods.circumstances()).net();
 
         int buffToHit = rolls.buffAttackBonus(self, profile.name() + ":" + target.id());
         var stream = ctx.rng().stream(self.id() + ":" + profile.name() + ":" + target.id());
@@ -102,17 +103,17 @@ final class WeaponAttackResolver {
         return OptionalInt.of(dealt);
     }
 
-    /** The advantage penalty for the distance (disadvantage beyond normal range), or empty if out of reach or range. */
-    private static Optional<Advantage> rangePenalty(AttackProfile profile, int dist) {
+    /** What the distance brings to the roll (Disadvantage beyond normal range), or empty if out of reach or range. */
+    private static Optional<Circumstances> rangeCircumstances(AttackProfile profile, int dist) {
         if (profile.kind() == AttackKind.MELEE) {
-            return dist > profile.reachFtOrDefault() || dist == 0 ? Optional.empty() : Optional.of(Advantage.NORMAL);
+            return dist > profile.reachFtOrDefault() || dist == 0 ? Optional.empty() : Optional.of(Circumstances.NONE);
         }
         int normal = profile.rangeFt() != null ? profile.rangeFt() : 0;
         int max = profile.rangeLongFt() != null ? profile.rangeLongFt() : normal;
         if (dist > max) {
             return Optional.empty();
         }
-        return Optional.of(dist > normal ? Advantage.DISADVANTAGE : Advantage.NORMAL);
+        return Optional.of(Circumstances.disadvantageIf(dist > normal));
     }
 
     /**
@@ -130,9 +131,7 @@ final class WeaponAttackResolver {
             toHit += mods.toHit();
         }
         hasAdvantage |= target.features().stream().anyMatch(f -> f.grantsAttackersAdvantage(target));
-        Advantage advantage = combineAdvantage(
-                hasAdvantage ? Advantage.ADVANTAGE : Advantage.NORMAL, hasDisadvantage ? Advantage.DISADVANTAGE : Advantage.NORMAL);
-        return new FeatureMods(advantage, toHit);
+        return new FeatureMods(new Circumstances(hasAdvantage, hasDisadvantage), toHit);
     }
 
     /**
@@ -204,15 +203,5 @@ final class WeaponAttackResolver {
         return new OnHitContext(
                 hit.self(), hit.target(), hit.profile(), hit.crit(), hit.adv(),
                 ctx.roster().hasAdjacentAlly(hit.self(), hit.target()), hit.source() == Source.OPPORTUNITY, hit.turn());
-    }
-
-    /** Combine two advantage sources under the no-stacking rule. */
-    static Advantage combineAdvantage(Advantage a, Advantage b) {
-        boolean adv = a == Advantage.ADVANTAGE || b == Advantage.ADVANTAGE;
-        boolean dis = a == Advantage.DISADVANTAGE || b == Advantage.DISADVANTAGE;
-        if (adv == dis) {
-            return Advantage.NORMAL;
-        }
-        return adv ? Advantage.ADVANTAGE : Advantage.DISADVANTAGE;
     }
 }
