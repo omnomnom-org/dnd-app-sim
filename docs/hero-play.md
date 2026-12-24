@@ -119,23 +119,20 @@ attacks, in range yet or not. With an ally to cover in range, or with no ally at
 caster stands. With allies to cover and none in range, the caster walks to the strongest first and casts only if that
 brought one into range: it does not spend the spell on itself alone when it has allies.
 
-**A hero on its own is weighed the same way, and may buff itself.** There is no rule against it; the worth of the
-action decides.
+**A hero with no ally to cover is weighed the same way, and may bless itself, but does not cast Haste on itself.**
 
 - **Bless does not pass.** About an eighth more damage over three rounds, less the slot, is worth less than the
   swing it costs. That is measured, not left out: when the rule was chosen, on a throwaway copy of the engine, a
   lone paladin made to cast Bless on itself whenever the spell had any value won 0.13, 0.16, 0.03 and 0.03 fewer of
   its fights at levels 3, 5, 11 and 17 than one that never did: the first turn is a quarter of a lone hero's fight.
   No lone hero of the libraries casts Bless.
-- **Haste can pass**, and a caster then casts it on itself: a legal and natural play (the seed's Haste: "Choose a
-  willing creature that you can see within range"). An attack more each round is worth half the creature's Attack
-  action, and +2 Armor Class 1: over three rounds and less 4.5 for the level 3 slot, that beats the turn given up
-  for any caster whose weapon is the best use of its action. Of the reference builds only the bard is one: alone it
-  casts Haste on itself 0.60 times a fight at level 11 and 0.67 times at level 17. **Since rules version 4 that costs
-  it a little:** over 4,800 fights at each level it wins 0.215 and 0.079, and 0.233 and 0.097 when lone casters are
-  forbidden to buff. Under rules version 3 it neither helped nor hurt (0.204 against 0.205, and 0.287 either way), but
-  a caster then counted as concentrating for the rest of the fight once it had cast anything that needs it, and cast
-  Haste 0.24 and 0.19 times a fight. Whether a lone caster should still do it is an open question for the owner.
+- **Haste would pass, and is left out by a rule of its own.** By the estimate an attack more each round, worth half the
+  creature's Attack action, and +2 Armor Class, worth 1, beat the turn given up over three rounds and less 4.5 for the
+  level 3 slot, for any caster whose weapon is the best use of its action. Measured it does not: of the reference
+  builds only the bard is such a caster, and over 4,800 fights at each level the lone bard that hastes itself wins
+  0.215 at level 11 and 0.079 at level 17, and 0.233 and 0.097 when it does not. A creature concentrates on one effect
+  at a time, and the Haste takes the place of a control spell. (Under rules version 3, when a second effect could be
+  laid over the first, it made no difference.) With an ally to cover, Haste goes where it is worth most, as before.
 
 ### The fallen in an area
 
@@ -296,8 +293,8 @@ condition today (a control spell, a rider on a hit); a monster's save action app
   against the touch: it casts the touch.
 - It does not set out for an ally it cannot reach on a turn on which it healed somebody else.
 - It does not choose whom a blessing covers beyond the creature it names: the engine fills the rest in roster order.
-- It has no rule about a lone caster's buffs: Bless on oneself alone never beats the action, Haste sometimes does
-  and is then cast (above).
+- A caster with no ally to cover does not cast Haste on itself (above). Nothing keeps it from a blessing on itself,
+  which never beats its action in the libraries.
 - Nobody finishes off the fallen.
 - A caster never ends one concentration to start a better one, and never recasts a pattern on the creatures that
   saved while it holds the others.

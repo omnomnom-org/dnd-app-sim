@@ -601,10 +601,11 @@ public final class TacticalPolicy {
      * <p><b>Whether it is worth the action.</b> A buff helps for as long as it lasts and costs the turn it is cast on,
      * so it is weighed over {@link #BUFF_ROUNDS} rounds, less the price of its slot, against {@code otherwise}: the
      * value of the attack or spell the action would go to. It is cast only when it is worth more. The value is that
-     * of covering every creature it could, in range yet or not. A caster on its own is weighed the same way, and
-     * there is no rule against it buffing itself: a blessing on its own rolls is worth less than the turn it costs,
-     * so it attacks; Haste, an attack more each round, is worth more than the turn to any caster whose weapon is its
-     * best action, and that caster casts it on itself.
+     * of covering every creature it could, in range yet or not. A caster with no ally to cover is weighed the same way,
+     * and may bless itself if that is ever worth its turn, but <b>does not cast Haste on itself</b>
+     * ({@link #hastes}): the value above says that an attack more each round pays for the turn and the slot, and
+     * measured it does not. A lone bard that does it wins less at levels 11 and 17, since the Haste takes the place
+     * of a control spell in the one concentration it has.
      *
      * <p><b>Where it is cast from.</b> With an ally it would cover in range, or with no ally to cover at all, from
      * where the caster stands. With allies to cover and none of them in range, it closes in on the strongest first,
@@ -626,6 +627,7 @@ public final class TacticalPolicy {
         }
         List<Spell> affordable = spellsOfKind(self, SpellKind.Buff.class).stream()
                 .filter(s -> firstSlotAtLeast(self, s.level()) != null)
+                .filter(s -> !(allies.isEmpty() && hastes(s)))
                 .toList();
         if (covered.isEmpty() || affordable.isEmpty() || !worthTheAction(affordable, covered, otherwise)) {
             return false;
@@ -641,6 +643,11 @@ public final class TacticalPolicy {
         Spell spell = plan.get().spell();
         var cast = api.castSpell(spell, plan.get().target(), firstSlotAtLeast(self, spell.level()), false);
         return cast.isPresent() && spell.action() == Spell.CastingTime.ACTION;
+    }
+
+    /** Whether the spell is Haste, by what it does: it grants one more attack each round. */
+    private static boolean hastes(Spell spell) {
+        return spell.kind() instanceof SpellKind.Buff buff && buff.extraAttackAction();
     }
 
     /** Whether the best of the buffs, over the rounds a buff is assumed to help and less its slot, beats {@code otherwise}. */
