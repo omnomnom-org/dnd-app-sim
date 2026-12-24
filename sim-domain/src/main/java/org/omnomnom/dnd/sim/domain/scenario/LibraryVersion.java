@@ -5,7 +5,7 @@ package org.omnomnom.dnd.sim.domain.scenario;
  * different library versions faced different encounters and are not comparable.
  *
  * <p>Raise {@link #CURRENT} when any scenario of any library changes for some level or party size: an id, a monster, a
- * count, a map, a budget, the day's list. A change to the rules that leaves every scenario as it is does not raise
+ * count, a budget, the day's list, or a map, whether a scenario moves to another or one is laid out otherwise. A change to the rules that leaves every scenario as it is does not raise
  * it. The recorder of the golden files refuses to record changed libraries under an unchanged library version.
  */
 public final class LibraryVersion {

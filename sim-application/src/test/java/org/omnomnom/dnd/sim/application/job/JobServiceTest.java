@@ -258,8 +258,8 @@ class JobServiceTest {
     @Test
     void aReportMadeByAnotherEngineIsNotAnnotated() {
         store.save(TestReports.reportWithoutEngine("0000aaaa", 0.5));
-        store.save(TestReports.report("0000bbbb", 0.5, new Engine(Engine.NAME, RulesVersion.CURRENT + 1, LibraryVersion.CURRENT)));
-        store.save(TestReports.report("0000cccc", 0.5, new Engine(Engine.NAME, RulesVersion.CURRENT, LibraryVersion.CURRENT + 1)));
+        store.save(TestReports.report("0000bbbb", 0.5, new Engine(Engine.PRODUCER, RulesVersion.CURRENT + 1, LibraryVersion.CURRENT)));
+        store.save(TestReports.report("0000cccc", 0.5, new Engine(Engine.PRODUCER, RulesVersion.CURRENT, LibraryVersion.CURRENT + 1)));
         for (String id : List.of("0000aaaa", "0000bbbb", "0000cccc")) {
             assertThatThrownBy(() -> jobs.startReportCampaign(id, 1, 1L))
                     .isInstanceOfSatisfying(ConflictException.class, e -> assertThat(e.code()).isEqualTo("report-outdated"));

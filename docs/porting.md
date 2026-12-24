@@ -123,7 +123,7 @@ the reason new behaviour had to be switched on by data only the service's monste
 | `BuildSweepGoldenTest` | `build-sweep.json.gz` | `golden/build-sweep.json` | 220 chosen fights of content-built combatants (10,315 events, all 20 kinds), the same way; every hero is a legal character |
 | `EvaluatorGoldenTest` | `eval-input.json` | `golden/eval.json` | the solo and party evaluators for 48 heroes, one of each class at each checkpoint level: every metric, interval and run count |
 | `OptimizerGoldenTest` | `opt-input.json` | `golden/opt.json` | 90 chains of genome operators, 192 builds through the solo evaluator, the NSGA-II sort and crowding cores on 6 sets of points, six NSGA-II runs with their reports, the adventuring day for the 192 builds, the anchor |
-| `LibraryGoldenTest` | none: the rule | `golden/libraries.json` | the budget table, the roster with each monster's kind, and every scenario of the solo and party libraries at the four checkpoint levels for parties of one to six, with the day's fights ([scenarios.md](scenarios.md)) |
+| `LibraryGoldenTest` | none: the rule | `golden/libraries.json` | the budget table, the roster with each monster's kind, the three maps as they are laid out (size, terrain, start cells), and every scenario of the solo and party libraries at the four checkpoint levels for parties of one to six, with the day's fights ([scenarios.md](scenarios.md)) |
 | `SqliteContentSourceTest` (the monster tests) | the seeds | `golden/monsters.json` in `sim-content` | all 341 compiled monster templates by SHA-256 of every field of a template except the parameters of its traits (of a trait the engine plays, only the id), three of them in full |
 | `SqliteContentSourceTest` (the seed tables) | the seeds | `golden/content.json` in `sim-content` | every weapon (38) and armor (13) of the seed with the Strength it asks for, the 12 classes with their feat levels, training and feature levels, class progression (the Martial Arts die included) and spell slots for every class at levels 1-19, experience points by challenge rating |
 
@@ -173,7 +173,10 @@ the reason new behaviour had to be switched on by data only the service's monste
   four builds. The seeds chosen are 1, 1, 1, 2, 1 and 1; the short runs end on 10, 6, 5 and 7 ranks. Of the 48 builds
   a level, 6, 10, 20 and 3 clear the day on some of their eight days at levels 3, 5, 11 and 17. `OptimizerGoldenTest`
   checks all of this on the recorded file (four runs on three fronts, two long runs with four builds, at every level
-  a build that clears a day and one that never does) and names the task to run when it no longer holds. What a
+  a build that clears a day and one that never does). When a run no longer holds what it should, it names the task
+  that chooses another seed. When a level's builds all clear the day or none does there is nothing to choose again,
+  the day cases being every build of the input: that is a finding about the day, and
+  [scenarios.md](scenarios.md#when-the-day-tells-nobody-apart) says what to do with it. What a
   report entry carries and how much a short rest heals also have unit tests that depend on no fight (`ReportsTest`
   on a population made by hand, `CampaignTest`).
 - **Seed tables**: what the content source reads from the seed, which is the source of truth for content. A synced

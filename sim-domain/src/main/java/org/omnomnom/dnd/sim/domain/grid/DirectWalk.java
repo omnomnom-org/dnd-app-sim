@@ -37,7 +37,7 @@ final class DirectWalk {
      */
     private static final int FIELD = 12;
 
-    private static final long MOST = (1L << FIELD) - 1;
+    private static final long FIELD_MASK = (1L << FIELD) - 1;
 
     /** The bits left over for the zones left. */
     private static final int EXITS_FIELD = Long.SIZE - 1 - 3 * FIELD;
@@ -88,7 +88,7 @@ final class DirectWalk {
      * a waiting walk is packed into. A walk leaves at most every zone on every step.
      */
     static boolean packs(int most, int zones) {
-        return most <= MOST && (long) most * zones < 1L << EXITS_FIELD;
+        return most <= FIELD_MASK && (long) most * zones < 1L << EXITS_FIELD;
     }
 
     /**
@@ -138,12 +138,12 @@ final class DirectWalk {
 
     /** Keeps the walk if it is worth keeping, and then takes it for an end or tries it a step on. */
     private void settle(int cell, long walk) {
-        int amount = (int) (walk & MOST);
+        int amount = (int) (walk & FIELD_MASK);
         if (!isLess(cell, amount)) {
             return;
         }
         long exits = walk >>> 3 * FIELD;
-        long diagonals = walk >>> FIELD & MOST;
+        long diagonals = walk >>> FIELD & FIELD_MASK;
         kept.add(cell, amount, KeptWalks.SOME + (exits << KeptWalks.EXITS_SHIFT) + diagonals);
         if (!ends[cell]) {
             spread(cell, amount, exits, diagonals);
@@ -255,7 +255,7 @@ final class DirectWalk {
 
     /** The movement the best walk spends, in cells. */
     int amount() {
-        return (int) (bestWalk & MOST);
+        return (int) (bestWalk & FIELD_MASK);
     }
 
     /** How many times the best walk leaves a zone. */

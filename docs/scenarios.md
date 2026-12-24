@@ -5,7 +5,8 @@ test, how that is checked, and what to do when a change to the engine moves it.
 
 - The rule and the libraries: `domain.scenario` (`XpBudget`, `MonsterRoster`, `EncounterRule`, `ScenarioLibrary`,
   `PartyScenarios`).
-- Every scenario of every library, as recorded: `sim-domain/src/test/resources/golden/libraries.json`.
+- Every scenario of every library and every map as it is laid out, as recorded:
+  `sim-domain/src/test/resources/golden/libraries.json`.
 - The check against measurement: `ScenarioBandsTest`. The tables below: `./gradlew :sim-domain:scenarioCensus`.
 
 ## The rule
@@ -536,6 +537,25 @@ fight.
 **Never** edit the roster, a count, a map or one scenario to pass a band, and never widen a band in the change that
 moved the numbers. A library that is tuned to the heroes of the day is what this rule replaced.
 
+### When the day tells nobody apart
+
+`OptimizerGoldenTest` asks that at each level some build of the golden input clears the adventuring day on some of
+its days and some build never does. The builds are all 192 of the input (48 a level, a fixed seed), so **choosing the
+inputs again changes nothing here**: the generator has no choice to make. A level at which every build clears the
+day, or none does, is a finding about the day at that level, and it is the likeliest of these checks to speak: at
+level 17 only 3 of 48 builds clear a day today.
+
+1. If the change was not meant to move a fight, the test has found a bug: fix the code.
+2. If it was, run `./gradlew :sim-domain:scenarioCensus` and read "The adventuring day" (the day's four fights and
+   which class builds clear a day) against the solo table of that level: it shows which of the four fights stops
+   everybody, or nobody.
+3. Take that to the owner of the project with the change. The day has no knob of its own: it is one fight of each
+   solo shape at the lowest difficulty the level has, with a short rest between fights, and what may change is that
+   rule or what a short rest restores, by the owner's decision. A changed rule of the day changes
+   `ScenarioLibrary.day`, raises `LibraryVersion.CURRENT`, and is recorded.
+
+Do not change the builds, the number of days a case plays or the assertion to make it pass.
+
 ## What stays weak
 
 The rule is not tuned, so some of its fights are poor tests. They are listed here and not repaired by hand.
@@ -617,7 +637,9 @@ Two results are comparable only if they were made by the same rules on the same 
 - `RulesVersion.CURRENT` (1): raised with any change after which the same fight, evaluation, build or
   compiled monster can come out differently.
 - `LibraryVersion.CURRENT` (2): raised when any scenario of any library changes for some level or party
-  size, the day's list included. It was 1 for the hand-written libraries.
+  size, the day's list included, and when a map changes: `libraries.json` records each map's size, terrain and start
+  cells, so a moved wall or start cell is seen there and the recorder asks for this constant, not the other. It was 1
+  for the hand-written libraries.
 
 Every result of the API carries them as `engine` (`name`, `rulesVersion`, `libraryVersion`), and
 `GET /api/v1/content/engine` gives those of the running service. A stored report keeps the engine that made it:
@@ -635,7 +657,9 @@ file or none (see [porting.md](porting.md#recording-the-golden-files)).
 1. `./gradlew build`: `ScenarioBandsTest` says whether the libraries still tell heroes apart.
 2. `./gradlew :sim-domain:scenarioCensus`: the tables of this page, in `sim-domain/build/reports/scenario-census.md`.
 3. Raise `RulesVersion.CURRENT`, then `./gradlew recordGoldenFiles`.
-4. Only if `GoldenInputsTest` says the committed inputs are no longer what the generator chooses, or a golden test
-   says its inputs no longer hold what they should (an optimizer run that no longer ends on three fronts, a level
-   whose builds all clear the day or none): `./gradlew :sim-domain:chooseGoldenInputs`, then record again. See
+4. Only if `GoldenInputsTest` says the committed inputs are no longer what the generator chooses, or
+   `OptimizerGoldenTest` says a recorded optimizer run no longer ends on three fronts:
+   `./gradlew :sim-domain:chooseGoldenInputs`, then record again. See
    [porting.md](porting.md#where-the-inputs-come-from).
+5. If `OptimizerGoldenTest` says that at some level every build clears the day or none does, choosing the inputs
+   again does not help: see "When the day tells nobody apart" above.

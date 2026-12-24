@@ -47,8 +47,11 @@ public final class EncounterRule {
     /** So many of one monster. */
     public record Group(MonsterTemplate monster, int count) {}
 
-    /** How many monsters a group may hold, and which. */
-    private record Ask(int lowest, int highest, List<Kind> kinds, boolean legendaryAllowed) {}
+    /**
+     * What a group of an encounter may be: how many monsters, of which kinds in order of preference, and whether a
+     * monster with legendary actions may be among them.
+     */
+    record Ask(int lowest, int highest, List<Kind> kinds, boolean legendaryAllowed) {}
 
     /** What the rule took from the roster for one group. */
     record Pick(MonsterRoster.Entry entry, int count) {
@@ -90,13 +93,13 @@ public final class EncounterRule {
      * most XP spent, and of equal spend the bigger monster; then the roster's monster of that XP of the first wanted
      * kind that has any, at the rotation's index among them. Empty if nothing fits.
      *
+     * @param ask the range of counts, the kinds wanted in order, and whether a legendary monster may be taken
      * @param xpCeiling only monsters of less XP than this count; {@link Integer#MAX_VALUE} for no ceiling
      */
-    static Optional<Pick> choose(MonsterRoster roster, int budget, int lowest, int highest, List<Kind> kinds, int rotation, boolean legendaryAllowed,
-            int xpCeiling) {
+    static Optional<Pick> choose(MonsterRoster roster, int budget, Ask ask, int rotation, int xpCeiling) {
         Map<Integer, List<MonsterRoster.Entry>> allowedByXp = new TreeMap<>();
         for (MonsterRoster.Entry e : roster.entries()) {
-            if ((legendaryAllowed || !e.legendary()) && e.xp() < xpCeiling) {
+            if ((ask.legendaryAllowed() || !e.legendary()) && e.xp() < xpCeiling) {
                 allowedByXp.computeIfAbsent(e.xp(), xp -> new ArrayList<>()).add(e);
             }
         }
@@ -104,8 +107,8 @@ public final class EncounterRule {
         int bestCount = 0;
         for (int xp : allowedByXp.keySet()) {
             // The most this XP value can spend within the range. The values ascend, so an equal spend goes to the bigger monster.
-            int count = Math.min(highest, budget / xp);
-            if (count >= lowest && count * xp >= bestCount * bestXp) {
+            int count = Math.min(ask.highest(), budget / xp);
+            if (count >= ask.lowest() && count * xp >= bestCount * bestXp) {
                 bestXp = xp;
                 bestCount = count;
             }
@@ -115,15 +118,11 @@ public final class EncounterRule {
         }
         int count = bestCount;
         List<MonsterRoster.Entry> candidates = allowedByXp.get(bestXp);
-        return kinds.stream()
+        return ask.kinds().stream()
                 .map(kind -> candidates.stream().filter(e -> e.kind() == kind).toList())
                 .filter(ofKind -> !ofKind.isEmpty())
                 .findFirst()
                 .map(ofKind -> new Pick(ofKind.get(rotation % ofKind.size()), count));
-    }
-
-    private static Optional<Pick> choose(MonsterRoster roster, int budget, Ask ask, int rotation, int xpCeiling) {
-        return choose(roster, budget, ask.lowest(), ask.highest(), ask.kinds(), rotation, ask.legendaryAllowed(), xpCeiling);
     }
 
     /** What the equals of a pack or a swarm, or the lesser monsters of a mixed encounter, may be. */

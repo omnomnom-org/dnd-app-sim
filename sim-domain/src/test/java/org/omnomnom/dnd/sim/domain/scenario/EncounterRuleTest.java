@@ -11,6 +11,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.omnomnom.dnd.sim.adapter.out.content.SqliteContentSource;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterCatalog;
+import org.omnomnom.dnd.sim.domain.scenario.EncounterRule.Ask;
 import org.omnomnom.dnd.sim.domain.scenario.EncounterRule.Pick;
 import org.omnomnom.dnd.sim.domain.scenario.EncounterRule.Plan;
 import org.omnomnom.dnd.sim.domain.scenario.MonsterRoster.Kind;
@@ -62,39 +63,39 @@ class EncounterRuleTest {
     @Test
     void theMostXpWithinTheBudgetAndTheCountRangeWins() {
         // 2 or 3 of one monster within 150: three goblin warriors spend it all; two black bears would be 200.
-        assertThat(describe(EncounterRule.choose(small, 150, 2, 3, RANGED_FIRST, 0, false, NO_CEILING))).isEqualTo("3 goblin-warrior");
+        assertThat(describe(EncounterRule.choose(small, 150, new Ask(2, 3, RANGED_FIRST, false), 0, NO_CEILING))).isEqualTo("3 goblin-warrior");
         // Within 1,000 the count stays in its range: two ogres (900), not four bugbears (800) and not one of anything.
-        assertThat(describe(EncounterRule.choose(small, 1000, 2, 3, RANGED_FIRST, 0, false, NO_CEILING))).isEqualTo("2 ogre");
+        assertThat(describe(EncounterRule.choose(small, 1000, new Ask(2, 3, RANGED_FIRST, false), 0, NO_CEILING))).isEqualTo("2 ogre");
         // One XP short of two ogres: three bugbear warriors (600).
-        assertThat(describe(EncounterRule.choose(small, 899, 2, 3, RANGED_FIRST, 0, false, NO_CEILING))).isEqualTo("3 bugbear-warrior");
+        assertThat(describe(EncounterRule.choose(small, 899, new Ask(2, 3, RANGED_FIRST, false), 0, NO_CEILING))).isEqualTo("3 bugbear-warrior");
         // The budget is a limit that may be met exactly and never passed.
-        assertThat(describe(EncounterRule.choose(small, 900, 2, 2, RANGED_FIRST, 0, false, NO_CEILING))).isEqualTo("2 ogre");
+        assertThat(describe(EncounterRule.choose(small, 900, new Ask(2, 2, RANGED_FIRST, false), 0, NO_CEILING))).isEqualTo("2 ogre");
     }
 
     @Test
     void ofEqualSpendTheBiggerMonsterWins() {
         // 100 XP as four minions, two goblin warriors or one black bear: the bear.
-        assertThat(describe(EncounterRule.choose(small, 100, 1, 4, MELEE_FIRST, 0, false, NO_CEILING))).isEqualTo("1 black-bear");
+        assertThat(describe(EncounterRule.choose(small, 100, new Ask(1, 4, MELEE_FIRST, false), 0, NO_CEILING))).isEqualTo("1 black-bear");
         // With at least two, the bear is out: two of the 50s, not four of the 25s.
-        assertThat(describe(EncounterRule.choose(small, 100, 2, 4, MELEE_FIRST, 0, false, NO_CEILING))).isEqualTo("2 wolf");
+        assertThat(describe(EncounterRule.choose(small, 100, new Ask(2, 4, MELEE_FIRST, false), 0, NO_CEILING))).isEqualTo("2 wolf");
     }
 
     @Test
     void theKindWantedAndTheRotationChooseAmongMonstersOfOneXp() {
-        assertThat(describe(EncounterRule.choose(small, 450, 1, 1, MELEE_FIRST, 0, false, NO_CEILING))).isEqualTo("1 berserker");
-        assertThat(describe(EncounterRule.choose(small, 450, 1, 1, RANGED_FIRST, 0, false, NO_CEILING))).isEqualTo("1 ogre");
-        assertThat(describe(EncounterRule.choose(small, 450, 1, 1, AREA_FIRST, 0, false, NO_CEILING))).isEqualTo("1 black-dragon-wyrmling");
+        assertThat(describe(EncounterRule.choose(small, 450, new Ask(1, 1, MELEE_FIRST, false), 0, NO_CEILING))).isEqualTo("1 berserker");
+        assertThat(describe(EncounterRule.choose(small, 450, new Ask(1, 1, RANGED_FIRST, false), 0, NO_CEILING))).isEqualTo("1 ogre");
+        assertThat(describe(EncounterRule.choose(small, 450, new Ask(1, 1, AREA_FIRST, false), 0, NO_CEILING))).isEqualTo("1 black-dragon-wyrmling");
         // No area monster at 50 XP: the next kind wanted. Two ranged ones there: the rotation takes them in turn.
-        assertThat(describe(EncounterRule.choose(small, 50, 1, 1, AREA_FIRST, 0, false, NO_CEILING))).isEqualTo("1 goblin-warrior");
-        assertThat(describe(EncounterRule.choose(small, 50, 1, 1, AREA_FIRST, 1, false, NO_CEILING))).isEqualTo("1 skeleton");
-        assertThat(describe(EncounterRule.choose(small, 50, 1, 1, AREA_FIRST, 2, false, NO_CEILING))).isEqualTo("1 goblin-warrior");
-        assertThat(describe(EncounterRule.choose(small, 50, 1, 1, MELEE_FIRST, 3, false, NO_CEILING))).isEqualTo("1 wolf");
+        assertThat(describe(EncounterRule.choose(small, 50, new Ask(1, 1, AREA_FIRST, false), 0, NO_CEILING))).isEqualTo("1 goblin-warrior");
+        assertThat(describe(EncounterRule.choose(small, 50, new Ask(1, 1, AREA_FIRST, false), 1, NO_CEILING))).isEqualTo("1 skeleton");
+        assertThat(describe(EncounterRule.choose(small, 50, new Ask(1, 1, AREA_FIRST, false), 2, NO_CEILING))).isEqualTo("1 goblin-warrior");
+        assertThat(describe(EncounterRule.choose(small, 50, new Ask(1, 1, MELEE_FIRST, false), 3, NO_CEILING))).isEqualTo("1 wolf");
     }
 
     @Test
     void aLegendaryMonsterStandsAloneOrLeadsAndNeverFillsAPack() {
-        assertThat(describe(EncounterRule.choose(small, 30_000, 2, 3, MELEE_FIRST, 0, false, NO_CEILING))).isEqualTo("3 remorhaz");
-        assertThat(describe(EncounterRule.choose(small, 30_000, 2, 3, MELEE_FIRST, 0, true, NO_CEILING))).isEqualTo("3 adult-white-dragon");
+        assertThat(describe(EncounterRule.choose(small, 30_000, new Ask(2, 3, MELEE_FIRST, false), 0, NO_CEILING))).isEqualTo("3 remorhaz");
+        assertThat(describe(EncounterRule.choose(small, 30_000, new Ask(2, 3, MELEE_FIRST, true), 0, NO_CEILING))).isEqualTo("3 adult-white-dragon");
         assertThat(describe(EncounterRule.picks(small, Shape.SINGLE, 12_000, true, 1, 0))).isEqualTo("[1 adult-white-dragon]");
         assertThat(describe(EncounterRule.picks(small, Shape.PACK, 30_000, true, 1, 0))).isEqualTo("[3 remorhaz]");
         assertThat(describe(EncounterRule.picks(small, Shape.SWARM, 60_000, true, 1, 0))).isEqualTo("[5 remorhaz]");
@@ -103,11 +104,11 @@ class EncounterRuleTest {
 
     @Test
     void nothingFitsABudgetBelowTheCheapestMonsterOrBelowTheCeiling() {
-        assertThat(EncounterRule.choose(small, 24, 1, 5, MELEE_FIRST, 0, true, NO_CEILING)).isEmpty();
-        assertThat(EncounterRule.choose(small, 99, 4, 5, MELEE_FIRST, 0, true, NO_CEILING)).isEmpty();
+        assertThat(EncounterRule.choose(small, 24, new Ask(1, 5, MELEE_FIRST, true), 0, NO_CEILING)).isEmpty();
+        assertThat(EncounterRule.choose(small, 99, new Ask(4, 5, MELEE_FIRST, true), 0, NO_CEILING)).isEmpty();
         // Under a ceiling of 50 only the 25s count; under 25, nothing.
-        assertThat(describe(EncounterRule.choose(small, 1000, 1, 3, MELEE_FIRST, 0, true, 50))).isEqualTo("3 goblin-minion");
-        assertThat(EncounterRule.choose(small, 1000, 1, 3, MELEE_FIRST, 0, true, 25)).isEmpty();
+        assertThat(describe(EncounterRule.choose(small, 1000, new Ask(1, 3, MELEE_FIRST, true), 0, 50))).isEqualTo("3 goblin-minion");
+        assertThat(EncounterRule.choose(small, 1000, new Ask(1, 3, MELEE_FIRST, true), 0, 25)).isEmpty();
         assertThat(EncounterRule.picks(small, Shape.SWARM, 99, true, 1, 0)).isEmpty();
     }
 
