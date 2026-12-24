@@ -8,16 +8,17 @@ import org.omnomnom.dnd.sim.domain.scenario.LibraryVersion;
  * both carry one, the rules versions are equal and, where a library scenario was played, the library versions are
  * equal too. Neither number says that one result is better, only that the two were not made the same way.
  *
- * @param name the producer, always {@value #NAME}
+ * @param name the producer, always {@value #PRODUCER}
  * @param rulesVersion see {@link RulesVersion}
  * @param libraryVersion see {@link LibraryVersion}
  */
 public record Engine(String name, int rulesVersion, int libraryVersion) {
 
-    public static final String NAME = "dnd-app-sim";
+    /** What every result of this simulator names as its producer. */
+    public static final String PRODUCER = "dnd-app-sim";
 
     /** The engine that is running. */
     public static Engine current() {
-        return new Engine(NAME, RulesVersion.CURRENT, LibraryVersion.CURRENT);
+        return new Engine(PRODUCER, RulesVersion.CURRENT, LibraryVersion.CURRENT);
     }
 }
