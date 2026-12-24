@@ -116,7 +116,7 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
         if (!canAct() || !target.isConscious() || funding == Funding.NONE) {
             return OptionalInt.empty();
         }
-        OptionalInt dealt = resolvers.weapons().resolve(self, target, profile, WeaponAttackResolver.Source.ACTION);
+        OptionalInt dealt = resolvers.weapons().resolve(self, target, profile, WeaponAttackResolver.Source.ACTION, resources);
         if (dealt.isPresent()) {
             pay(funding);
         }

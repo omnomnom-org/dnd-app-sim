@@ -36,7 +36,8 @@ final class WeaponAttackResolver {
      *
      * @param adv the advantage state the attack roll was made with
      */
-    private record Hit(Combatant self, Combatant target, AttackProfile profile, boolean crit, Advantage adv, Source source) {}
+    private record Hit(
+            Combatant self, Combatant target, AttackProfile profile, boolean crit, Advantage adv, Source source, TurnResources turn) {}
 
     /** What the attacker's and target's features add to an attack: net advantage and a flat to-hit bonus. */
     private record FeatureMods(Advantage advantage, int toHit) {}
@@ -51,8 +52,17 @@ final class WeaponAttackResolver {
         this.damage = damage;
     }
 
-    /** Damage dealt (0 on a miss), or empty if the target is out of range. */
+    /** An attack made outside the attacker's own turn: a reaction, a legendary action. */
     OptionalInt resolve(Combatant self, Combatant target, AttackProfile profile, Source source) {
+        return resolve(self, target, profile, source, null);
+    }
+
+    /**
+     * Damage dealt (0 on a miss), or empty if the target is out of range.
+     *
+     * @param turn the attacker's own turn, of which a rider on the hit may spend something; null outside it
+     */
+    OptionalInt resolve(Combatant self, Combatant target, AttackProfile profile, Source source, TurnResources turn) {
         int dist = ctx.distanceFt(self, target);
         Optional<Advantage> rangePenalty = rangePenalty(profile, dist);
         if (rangePenalty.isEmpty()) {
@@ -78,7 +88,7 @@ final class WeaponAttackResolver {
         }
 
         boolean crit = result.crit() || Conditions.isAutoCritTarget(target, within5);
-        Hit hit = new Hit(self, target, profile, crit, adv, source);
+        Hit hit = new Hit(self, target, profile, crit, adv, source, turn);
         int dealt = rollDamage(hit);
 
         boolean wasConscious = target.isConscious();
@@ -193,7 +203,7 @@ final class WeaponAttackResolver {
     private OnHitContext onHitContext(Hit hit) {
         return new OnHitContext(
                 hit.self(), hit.target(), hit.profile(), hit.crit(), hit.adv(),
-                ctx.roster().hasAdjacentAlly(hit.self(), hit.target()), hit.source() == Source.OPPORTUNITY);
+                ctx.roster().hasAdjacentAlly(hit.self(), hit.target()), hit.source() == Source.OPPORTUNITY, hit.turn());
     }
 
     /** Combine two advantage sources under the no-stacking rule. */

@@ -262,9 +262,11 @@ public final class CharacterCompiler {
     }
 
     private static void grantPaladin(BuildSpec spec, Granted granted) {
-        // Divine Smite (a slot-fueled radiant rider on a melee hit) once it has slots.
+        // Divine Smite (a spell cast on a melee hit, for the Bonus Action and a slot) once it has slots, and with it
+        // the one cast a day that expends no slot (Paladin's Smite).
         if (spec.spellcasting() != null && !spec.spellcasting().slots().isEmpty()) {
             granted.features.add(DivineSmiteFeature::new);
+            granted.resources.add(ResourceSpec.longRest(ResourceIds.FREE_DIVINE_SMITE, 1));
         }
         // Lay on Hands: a healing pool of 5 HP per level (a Bonus Action to spend).
         granted.resources.add(new ResourceSpec(ResourceIds.LAY_ON_HANDS, 5 * spec.level(), null, Recharge.FULL));
