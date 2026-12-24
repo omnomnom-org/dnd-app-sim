@@ -91,6 +91,10 @@ the same way. See [docs/hero-builds.md](docs/hero-builds.md) for the rules, what
 gaps (no feats beyond Ability Score Improvement, no fighting with two weapons, armor budgets that are the simulator's
 assumption). Stored reports made before that work are not comparable with those made after it.
 
+What a hero then does with its turn (whom it heals and how it gets there, when it heals or buffs itself, what an
+area does to the fallen) is in [docs/hero-play.md](docs/hero-play.md), with where each rule comes from and what the
+turn policy deliberately does not do.
+
 ## Deployment (Cloudflare Containers)
 
 The service runs as a Cloudflare Container behind the Worker in `worker/` (scaffolded from

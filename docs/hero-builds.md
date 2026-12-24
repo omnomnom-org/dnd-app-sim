@@ -1,6 +1,7 @@
 # Hero builds
 
-What a hero is built from, which rules it follows, what makes a build legal, and what is still missing.
+What a hero is built from, which rules it follows, what makes a build legal, and what is still missing. What a hero
+does with its turn once it is built is in [hero-play.md](hero-play.md).
 
 The engine was ported with heroes that never left the standard array, wore chain mail at best, kept armor their class
 cannot wear after a change of class, and cast spells their class does not have. The first package of "hero
