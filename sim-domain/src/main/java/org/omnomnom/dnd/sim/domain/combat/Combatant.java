@@ -343,11 +343,23 @@ public final class Combatant {
         pools.shortRest();
     }
 
-    /** Restore long-rest (and short-rest) resources and all spell slots. */
+    /** Restore long-rest (and short-rest) resources and all spell slots; nothing it was concentrating on outlasts it. */
     public void longRest() {
         pools.longRest();
+        endConcentrationWithTheFight();
+    }
+
+    /**
+     * The fight this creature was in is over, and what its concentration sustained ends with it: it concentrates on
+     * nothing, it has marked nobody, and no effect of its own that needs concentration is left on it. A creature that
+     * goes from one fight into the next (the adventuring day) would otherwise begin it with a Haste nobody sustains,
+     * which no damage could end. What others placed on it is theirs to end.
+     */
+    public void endConcentrationWithTheFight() {
         concentratingOn = null;
         markedTarget = null;
+        effects.endConcentrationConditions(spec.id());
+        effects.endConcentrationBuffs(spec.id());
     }
 
     // ---- legendary actions ---------------------------------------------------------------------

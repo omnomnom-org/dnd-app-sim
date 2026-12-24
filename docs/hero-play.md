@@ -193,6 +193,9 @@ no event is logged. Before, the field was set by the first such spell and never 
 was rolled, and failed, over nothing, and the buff and mark steps were told "already concentrating" for the rest of
 the fight.
 
+**It ends with the fight.** A hero that goes from one fight of an adventuring day into the next, or takes a long rest,
+sustains nothing any more: no effect of its own that needs concentration is left on it, and its mark is gone.
+
 **The policy keeps what holds.** While it concentrates a caster considers no other spell that needs concentration:
 not in the action step, not in the buff step, not in the mark step. It never drops one effect for another.
 
