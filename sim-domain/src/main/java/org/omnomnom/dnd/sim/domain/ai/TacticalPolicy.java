@@ -450,11 +450,11 @@ public final class TacticalPolicy {
 
     /** What a heal spell restores on average at a slot: its dice and, where the spell adds it, the caster's modifier. */
     private static double healAverage(Combatant self, Spell spell, int slot) {
-        if (!(spell.kind() instanceof SpellKind.Heal heal)) {
+        if (!(spell.kind() instanceof SpellKind.Heal(var dice, var addSpellMod))) {
             return 0;
         }
-        int modifier = heal.addSpellMod() && self.spellAbility() != null ? self.abilityMod(self.spellAbility()) : 0;
-        return heal.dice().at(slot, self.level()).mean() + modifier;
+        int modifier = addSpellMod && self.spellAbility() != null ? self.abilityMod(self.spellAbility()) : 0;
+        return dice.at(slot, self.level()).mean() + modifier;
     }
 
     /**
