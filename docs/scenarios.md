@@ -204,11 +204,11 @@ rate over the scenarios it played.
 
 ## What the libraries measure today
 
-Rules version 10, library version 2; 400 runs a solo scenario and 200 a party
+Rules version 11, library version 2; 400 runs a solo scenario and 200 a party
 scenario, with the evaluators' own seeds. These tables are the output of `./gradlew :sim-domain:scenarioCensus`,
 unedited; the same engine prints them again to the digit. A *dead cell* is a scenario (for a party: a scenario of one
 template) that every hero of the spread wins at least 0.95 of, or every hero at most 0.05 of: it tells no two heroes
-apart.
+apart. Rules version 11 changed [the day](#what-the-day-changed) and no fight, so all of them but the day's are those of version 10.
 
 **At these runs the mean of the level 5 party library is above the ceiling of its band:** 0.855, where the band ends at 0.85.
 [`ScenarioBandsTest`](#the-bands) plays 8 runs a scenario, measures 0.840 and passes; no band, roster, count or difficulty was
@@ -470,14 +470,14 @@ heroes at level 5 lands before the owner of the project has decided the librarie
 
 ### The day
 
-16 days a build, the default short rest.
+16 days a build, a short rest with Hit Dice before every fight but the first.
 
 | Level | The day's fights | Builds that clear a day | Day win rate of each build |
 |---|---|---|---|
-| 3 | solo-l3-single-easy, solo-l3-pack-easy, solo-l3-swarm-low, solo-l3-mixed-low | 7 of 12 | fighter 0.06, barbarian 0.13, rogue 0.19, ranger 0.00, paladin 0.19, monk 0.13, wizard 0.00, cleric 0.00, bard 0.00, sorcerer 0.06, warlock 0.63, druid 0.00 |
-| 5 | solo-l5-single-easy, solo-l5-pack-easy, solo-l5-swarm-easy, solo-l5-mixed-easy | 8 of 12 | fighter 0.38, barbarian 0.44, rogue 0.06, ranger 0.06, paladin 0.56, monk 0.38, wizard 0.00, cleric 0.00, bard 0.00, sorcerer 0.06, warlock 0.31, druid 0.00 |
-| 11 | solo-l11-single-easy, solo-l11-pack-easy, solo-l11-swarm-easy, solo-l11-mixed-easy | 10 of 12 | fighter 0.94, barbarian 1.00, rogue 0.69, ranger 0.56, paladin 0.75, monk 0.81, wizard 0.69, cleric 0.00, bard 0.00, sorcerer 0.88, warlock 1.00, druid 0.19 |
-| 17 | solo-l17-single-easy, solo-l17-pack-easy, solo-l17-swarm-easy, solo-l17-mixed-easy | 7 of 12 | fighter 0.88, barbarian 0.81, rogue 0.13, ranger 0.19, paladin 0.13, monk 0.75, wizard 0.00, cleric 0.00, bard 0.00, sorcerer 0.00, warlock 0.75, druid 0.00 |
+| 3 | solo-l3-single-easy, solo-l3-pack-easy, solo-l3-swarm-low, solo-l3-mixed-low | 7 of 12 | fighter 0.00, barbarian 0.06, rogue 0.13, ranger 0.00, paladin 0.13, monk 0.06, wizard 0.06, cleric 0.00, bard 0.00, sorcerer 0.06, warlock 0.63, druid 0.00 |
+| 5 | solo-l5-single-easy, solo-l5-pack-easy, solo-l5-swarm-easy, solo-l5-mixed-easy | 9 of 12 | fighter 0.25, barbarian 0.38, rogue 0.19, ranger 0.06, paladin 0.56, monk 0.19, wizard 0.13, cleric 0.00, bard 0.00, sorcerer 0.13, warlock 0.31, druid 0.00 |
+| 11 | solo-l11-single-easy, solo-l11-pack-easy, solo-l11-swarm-easy, solo-l11-mixed-easy | 10 of 12 | fighter 0.81, barbarian 0.94, rogue 0.56, ranger 0.31, paladin 0.75, monk 0.88, wizard 0.69, cleric 0.00, bard 0.00, sorcerer 0.88, warlock 1.00, druid 0.25 |
+| 17 | solo-l17-single-easy, solo-l17-pack-easy, solo-l17-swarm-easy, solo-l17-mixed-easy | 7 of 12 | fighter 0.63, barbarian 0.31, rogue 0.13, ranger 0.00, paladin 0.06, monk 0.75, wizard 0.06, cleric 0.00, bard 0.00, sorcerer 0.00, warlock 0.63, druid 0.00 |
 
 ### What conditions changed
 
@@ -661,7 +661,7 @@ new field `taken`. It changes what a [short rest](#the-adventuring-day) gives ba
 
 | Level | Before | With Hit Dice in place of half the maximum | And the recoveries |
 |---|---|---|---|
-| 3 | 0.12 / 2.18 | 0.09 / 2.11 | 0.09 / 2.13 |
+| 3 | 0.12 / 2.20 | 0.09 / 2.13 | 0.09 / 2.14 |
 | 5 | 0.21 / 2.58 | 0.20 / 2.54 | 0.20 / 2.58 |
 | 11 | 0.62 / 3.25 | 0.57 / 3.21 | 0.59 / 3.23 |
 | 17 | 0.30 / 2.59 | 0.20 / 2.50 | 0.20 / 2.51 |
@@ -671,7 +671,7 @@ new field `taken`. It changes what a [short rest](#the-adventuring-day) gives ba
   the ranger, the barbarian, the paladin and the rogue lose 0.06 to 0.08 and nobody else more than 0.05; at levels 3 and 5 nobody loses
   more than 0.08.
 - **Who gains are the three casters with a recovery,** and little: the wizard has 0.00 before and 0.02 after at level 3, 0.01 and 0.04 at level
-  5; the sorcerer 0.10 and 0.13 at level 5, 0.96 and 0.98 at 11. At level 11 the druid wins 0.17 (0.14 before; 0.09 with Hit Dice alone)
+  5; the sorcerer 0.10 and 0.13 at level 5, 0.96 and 0.98 at 11. At level 11 the druid wins 0.17 (0.13 before; 0.10 with Hit Dice alone)
   and the wizard 0.68 (0.68; 0.59). At level 17 a recovery decides next to nothing.
 - **Holding a recovery until its pick is the full amount** is worth a little to the wizard from level 11 on: used at the first rest at which
   anything was expended it won 0.64 of its days at level 11 and 0.04 at 17, in place of 0.68 and 0.05. The sorcerer wins 0.98 at level 11
@@ -683,16 +683,16 @@ credited with. Each build alone, 16 runs a scenario:
 
 | Level | What was counted before, for each Hit Point taken away | Order of the builds by offense, now | Who moved |
 |---|---|---|---|
-| 3 | 1.11 (bard) to 1.78 (paladin) | paladin, sorcerer, barbarian, rogue, druid, wizard, warlock, cleric, ranger, monk, fighter, bard | rogue 2nd to 4th, sorcerer 4th to 2nd, druid 7th to 5th, wizard 9th to 6th, warlock 5th to 7th, cleric 6th to 8th, ranger 8th to 9th |
-| 5 | 1.09 (bard) to 1.39 (sorcerer) | sorcerer, barbarian, paladin, warlock, wizard, ranger, monk, fighter, rogue, druid, cleric, bard | paladin 2nd to 3rd, barbarian 3rd to 2nd |
+| 3 | 1.11 (bard) to 1.78 (paladin) | paladin, sorcerer, barbarian, rogue, druid, wizard, warlock, cleric, ranger, monk, fighter, bard | sorcerer 5th to 2nd, wizard 9th to 6th, rogue 2nd to 4th, druid, warlock, cleric and ranger one down |
+| 5 | 1.09 (bard) to 1.39 (sorcerer) | sorcerer, barbarian, paladin, warlock, wizard, ranger, monk, fighter, druid, rogue, cleric, bard | barbarian 3rd to 2nd, paladin 2nd to 3rd; druid 10th to 9th, rogue 9th to 10th |
 | 11 | 1.05 (bard) to 1.22 (rogue) | sorcerer, paladin, fighter, monk, barbarian, warlock, rogue, wizard, ranger, druid, cleric, bard | rogue 5th to 7th, barbarian and warlock one up |
 | 17 | 1.03 (bard) to 1.20 (rogue) | sorcerer, druid, monk, warlock, barbarian, wizard, fighter, rogue, paladin, ranger, cleric, bard | rogue 3rd to 8th, the five between them one up |
 
 **What counts as support.** The Hit Points a hero restored, and in place of a count of the attacks its buffs touched the Hit Points of those that
 would have missed without the die, and of those that Haste gave. In a party that is the paladin's Bless, and from level 11 the bard's Bless
-and Haste: 6.3, 6.0, 12.0 and 6.3 Hit Points a fight for the paladin at the four levels (it touched 5.3, 5.8, 7.2 and 6.3 attacks), and 17.0 and
+and Haste: 6.2, 6.0, 11.7 and 6.3 Hit Points a fight for the paladin at the four levels (it touched 5.2, 5.8, 7.1 and 6.3 attacks), and 17.0 and
 5.4 for the bard at levels 11 and 17 (2.4 and 0.6). So the paladin is third of the four builds with any support at level 3, where it was fourth,
-and the bard second at level 11, where it was third.
+and the bard second at level 11, where it was fourth.
 
 A hero's own attack that its own buff turned into a hit counts on both axes, as offense and as support: at level 17 about half of what the
 paladin's Bless was worth came from its own blows. Of two dice on one attack each is judged with the other in place, so where either alone
@@ -804,8 +804,8 @@ moved the numbers. A library that is tuned to the heroes of the day is what this
 its days and some build never does. The builds are all 192 of the input (48 a level, a fixed seed), so **choosing the
 inputs again changes nothing here**: the generator has no choice to make. A level at which every build clears the
 day, or none does, is a finding about the day at that level, and it is the likeliest of these checks to speak: only
-4 of 48 builds clear a day at level 3 today and 5 of 48 at level 17 (11 and 24 at levels 5 and 11; it was 2 of 48 at level 17
-under rules version 5).
+5 of 48 builds clear a day at level 3 today and 3 of 48 at level 17, all three of them monks (12 and 21 at levels 5 and 11). At level 17
+it was 5 of 48 under rules version 10, before a short rest gave back Hit Dice in place of half the maximum, and 2 under version 5.
 
 1. If the change was not meant to move a fight, the test has found a bug: fix the code.
 2. If it was, run `./gradlew :sim-domain:scenarioCensus` and read "The adventuring day" (the day's four fights and
@@ -939,7 +939,7 @@ fitted to four fights.
 
 Two results are comparable only if they were made by the same rules on the same libraries. Two constants say so:
 
-- `RulesVersion.CURRENT` (10): raised with any change after which the same fight, evaluation, build or
+- `RulesVersion.CURRENT` (11): raised with any change after which the same fight, evaluation, build or
   compiled monster can come out differently. It was 1 until the turn policy weighed opportunity attacks, attacked
   an opponent it can get at, and took the Dash action where that does not deliver it to its opponents; and 2 until
   help arrived: a healer that walks to the ally it heals, a creature that heals itself, a buff that covers its
@@ -953,8 +953,10 @@ Two results are comparable only if they were made by the same rules on the same 
   ([What traits, reactions and dying changed](#what-traits-reactions-and-dying-changed)); 7 until every martial hero had a second
   weapon and chose one for each attack ([What the second weapon changed](#what-the-second-weapon-changed)); 8 until a monster's
   save action could be a part of its Multiattack, and monsters charged, rampaged and teleported
-  ([What routines and moves changed](#what-routines-and-moves-changed)); and 9 until a druid took the form of a Beast by the seed's text,
-  and whoever attacks by a routine made the attack that Haste gives ([What Wild Shape changed](#what-wild-shape-changed)).
+  ([What routines and moves changed](#what-routines-and-moves-changed)); 9 until a druid took the form of a Beast by the seed's text,
+  and whoever attacks by a routine made the attack that Haste gives ([What Wild Shape changed](#what-wild-shape-changed)); and 10 until a
+  short rest gave back Hit Dice and a class's own recovery, and offense and support were counted in the Hit Points that were taken away
+  and restored ([What the day changed](#what-the-day-changed)).
 - `LibraryVersion.CURRENT` (2): raised when any scenario of any library changes for some level or party
   size, the day's list included, and when a map changes: `libraries.json` records each map's size, terrain and start
   cells, so a moved wall or start cell is seen there and the recorder asks for this constant, not the other. It was 1
