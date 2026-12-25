@@ -559,7 +559,7 @@ reactions, and die at 0 Hit Points. For heroes that means as well:
 - A druid takes no form for the Temporary Hit Points alone, for the Armor Class or the Speed, or to get nearer to somebody it cannot
   attack this turn, not even for a lion's Roar, which carries farther than its claws. It does not count the Advantage a lion has beside
   an ally (Pack Tactics) when it chooses. It has one form of the several it knows. A Frightened druid does not reckon with the ground it may not cross towards what it fears: now and then it takes the
-  form and then gets at nobody (in fights of random monsters 12 of 5,632 forms bit nobody on their first turn, some of them for this reason).
+  form and then gets at nobody (in fights of random monsters 6 of 5,899 forms did nothing on their first turn, some of them for this reason).
 - No event of a fight's log says that a druid takes a form or leaves it: whoever reads the log sees its attacks change, and not where its
   Temporary Hit Points and its other Armor Class come from.
 - Nobody plays what else a use of Wild Shape pays for: Land's Aid (damage and a heal in an area), Nature's Sanctuary, Wild Companion,
@@ -619,5 +619,5 @@ same runs, against rules version 5:
 **A second weapon** (rules version 8) moved every hero that fights with weapons, and every party, whose tank and rogue no longer stand
 behind the others with nothing to do: [scenarios.md](scenarios.md#what-the-second-weapon-changed) has the figures.
 
-**Wild Shape by the text** (rules version 10) moved the druid and nobody else: alone it wins 0.12 to 0.17 less at every level, and its party
-0.02 to 0.05 less from level 5 on, but 0.04 more at level 3: [scenarios.md](scenarios.md#what-wild-shape-changed).
+**Wild Shape by the text** (rules version 10) moved the druid and nobody else: alone it wins 0.04 less at level 3 and 0.12 to 0.17 less from
+level 5 on, and its party 0.02 to 0.05 less from level 5 on, but 0.04 more at level 3: [scenarios.md](scenarios.md#what-wild-shape-changed).
