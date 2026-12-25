@@ -49,7 +49,7 @@ only, who is one character with one turn a round and loses most fights the book 
 
 ### The roster
 
-`MonsterRoster` is an ordered list of 59 monsters (46 of fidelity `full`, the others `partial`).
+`MonsterRoster` is an ordered list of 59 monsters (48 of fidelity `full`, the others `partial`).
 It says which monsters the benchmark's world holds; it carries no counts and no difficulty.
 
 | Challenge rating | XP (seed) | Monsters, in roster order (kind; fidelity) |
@@ -68,11 +68,11 @@ It says which monsters the benchmark's world holds; it carries no counts and no 
 | 9 | 5,000 | `fire-giant` (ranged; full), `young-blue-dragon` (area; full), `bone-devil` (melee; full) |
 | 10 | 5,900 | `young-red-dragon` (area; full), `stone-golem` (ranged; partial) |
 | 11 | 7,200 | `remorhaz` (melee; partial) |
-| 13 | 10,000 | `adult-white-dragon` (area; partial; legendary) |
+| 13 | 10,000 | `adult-white-dragon` (area; full; legendary) |
 | 15 | 13,000 | `purple-worm` (melee; partial) |
 | 16 | 15,000 | `iron-golem` (area; full) |
 | 19 | 22,000 | `balor` (melee; full) |
-| 20 | 25,000 | `ancient-white-dragon` (area; partial; legendary) |
+| 20 | 25,000 | `ancient-white-dragon` (area; full; legendary) |
 
 - **Eligibility is checked when the libraries are built**, and a monster that fails stops the service from starting:
   fidelity `full` or `partial`, never `minimal` (see [monster-fidelity.md](monster-fidelity.md)); at least one attack;
@@ -85,7 +85,9 @@ It says which monsters the benchmark's world holds; it carries no counts and no 
 - **The roster is never edited to move a win rate.** It changes when a monster's fidelity changes (one that becomes
   `minimal` must leave; one that becomes playable may be appended at the end of its rating), and such a change raises
   the library version.
-- Ratings 12, 14, 17 and 18 have no eligible monster today. The rule takes the next rating down.
+- Ratings 12, 14, 17 and 18 have no monster on the roster. The rule takes the next rating down. Since the dragons'
+  spells are played, ratings 14 (the adult black and copper dragons) and 17 (the adult gold and red ones) have monsters
+  that are eligible; none has been added.
 
 ### Shapes: the head-count
 
