@@ -1364,7 +1364,8 @@ public final class TacticalPolicy {
      * uses it instead when it is worth more than whichever of the two it would otherwise do; if it then cannot bring
      * anybody into the area, it does that after all. Its attacks then count for what they do this turn
      * ({@link #attacksThisTurn}): a dragon does not walk past the fighter beside it, its breath unspent, for the sake of
-     * claws that would be worth more at a wizard it cannot reach.
+     * claws that would be worth more at a wizard it cannot reach. A spell on itself, the action of a monster that can make itself
+     * Invisible, is weighed against all of that.
      *
      * <p>Whichever it means to do, it closes in for it on the creature it has in mind: the spell's target at the
      * spell's range, or the opponent it attacks at its routine's or weapon's range. When nothing can be done to that
@@ -1377,8 +1378,12 @@ public final class TacticalPolicy {
         ActionOptions options = actionOptions(api, targets, weights);
         SpellChoice spell = options.spell();
 
-        if (SaveActionTactics.usedForAction(api, moves, targets.damage(),
-                () -> options.casts() ? spell.ev() : attacksThisTurn(api, moves, targets))) {
+        DoubleSupplier otherwise = () -> options.casts() ? spell.ev() : attacksThisTurn(api, moves, targets);
+        if (LegendaryTactics.castOnItself(api, () -> Math.max(otherwise.getAsDouble(), SaveActionTactics.worthForAction(api, targets.damage())))) {
+            closeInForTheNextTurn(api, moves, targets, weights);
+            return;
+        }
+        if (SaveActionTactics.usedForAction(api, moves, targets.damage(), otherwise)) {
             return;
         }
         if (options.casts()) {

@@ -27,6 +27,16 @@ final class MovementResolver {
         this.effects = effects;
     }
 
+    /** How {@code self} may cross the grid right now ({@link TurnApi#passage}). */
+    Passage passageOf(Combatant self) {
+        return MovementRules.passageFor(ctx, self);
+    }
+
+    /** Who would strike at {@code self} if it walked out of their reach now ({@link TurnApi#threats}). */
+    List<Threat> threatsTo(Combatant self) {
+        return MovementRules.threatsTo(ctx, self);
+    }
+
     /**
      * Walks {@code self} along {@code route}, spending {@code resources}' movement cell by cell. The walk is refused,
      * with nothing changed, spent or logged, when the creature is not conscious, its Speed is 0 or it is Prone, the route does

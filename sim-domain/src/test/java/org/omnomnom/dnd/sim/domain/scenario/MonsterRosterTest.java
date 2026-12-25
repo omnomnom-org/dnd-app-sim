@@ -44,7 +44,7 @@ class MonsterRosterTest {
     private static MonsterTemplate withoutAttacks(MonsterTemplate t) {
         return new MonsterTemplate(t.slug(), t.name(), t.cr(), t.ac(), t.maxHp(), t.abilities(), t.speedFt(), t.saveBonuses(),
                 t.damageResponses(), List.of(), t.legendaryActions(), t.creatureType(), t.conditionImmunities(), t.routines(),
-                t.legendaryOptions(), t.features(), t.fidelity(), t.saveActions(), t.specialMoves());
+                t.legendaryOptions(), t.features(), t.fidelity(), t.saveActions(), t.specialMoves(), t.selfSpells());
     }
 
     @Test

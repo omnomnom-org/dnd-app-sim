@@ -77,12 +77,12 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
 
     @Override
     public Passage passage() {
-        return MovementRules.passageFor(resolvers.ctx(), self);
+        return resolvers.movement().passageOf(self);
     }
 
     @Override
     public List<Threat> threats() {
-        return MovementRules.threatsTo(resolvers.ctx(), self);
+        return resolvers.movement().threatsTo(self);
     }
 
     @Override
@@ -282,6 +282,11 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
     @Override
     public boolean moveMark(Combatant target) {
         return canAct() && BonusActions.moveMark(self, target, resources, resolvers.ctx());
+    }
+
+    @Override
+    public boolean castOnItself(SelfSpell spell) {
+        return canAct() && resolvers.castOnItself(self, spell, resources);
     }
 
     @Override

@@ -6,6 +6,7 @@ import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.MoveOutcome;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction;
+import org.omnomnom.dnd.sim.domain.combat.SelfSpell;
 import org.omnomnom.dnd.sim.domain.combat.SpecialMove;
 import org.omnomnom.dnd.sim.domain.combat.Threat;
 import org.omnomnom.dnd.sim.domain.combat.TurnApi;
@@ -203,6 +204,11 @@ record ActionFirst(TurnApi turn) implements TurnApi {
     @Override
     public List<SpecialMove> availableMoves() {
         return turn.availableMoves();
+    }
+
+    @Override
+    public boolean castOnItself(SelfSpell spell) {
+        return turn.castOnItself(spell);
     }
 
     @Override

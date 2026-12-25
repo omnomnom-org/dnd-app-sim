@@ -163,6 +163,33 @@ class SelfSpellTest {
         assertThat(hidden.dragon.concentratingOn()).isEqualTo(UNSEEN);
     }
 
+    // ---- with the action -----------------------------------------------------------------------------
+
+    @Test
+    void itTakesTheActionAndIsLoggedAsACast() {
+        Combatant dragon = new Combatant(dragonSpec().selfSpells(List.of(INVISIBILITY)).build());
+        Skirmish skirmish = Skirmish.on(OPEN, dragon, new Combatant(heroSpec(HERO, 3).build()));
+        TurnApi turn = skirmish.turnOf(dragon, SPEED);
+
+        assertThat(turn.castOnItself(INVISIBILITY)).isTrue();
+        assertThat(turn.resources().action()).isFalse();
+        assertThat(dragon.hasCondition(Condition.INVISIBLE)).isTrue();
+        assertThat(skirmish.of(CombatEvent.SpellCast.class)).containsExactly(new CombatEvent.SpellCast(DRAGON, UNSEEN, 2, 1, 0, 0, 0, null));
+        assertThat(turn.castOnItself(INVISIBILITY)).as("without an action").isFalse();
+        assertThat(skirmish.of(CombatEvent.SpellCast.class)).hasSize(1);
+    }
+
+    @Test
+    void nobodyCastsWhatItDoesNotHaveOrWhenItCannotAct() {
+        Combatant without = new Combatant(dragonSpec().build());
+        assertThat(Skirmish.on(OPEN, without).turnOf(without, SPEED).castOnItself(INVISIBILITY)).isFalse();
+
+        Combatant stunned = new Combatant(dragonSpec().selfSpells(List.of(INVISIBILITY)).build());
+        stunned.addCondition(Condition.STUNNED);
+        assertThat(Skirmish.on(OPEN, stunned).turnOf(stunned, SPEED).castOnItself(INVISIBILITY)).isFalse();
+        assertThat(stunned.hasCondition(Condition.INVISIBLE)).isFalse();
+    }
+
     // ---- as a legendary option -----------------------------------------------------------------------
 
     private static EventLog round(LegendaryOption first, LegendaryOption second, int heroX) {

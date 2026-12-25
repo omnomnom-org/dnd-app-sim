@@ -22,6 +22,7 @@ import org.omnomnom.dnd.sim.domain.combat.Rider;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction.Cost;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction.Usage;
+import org.omnomnom.dnd.sim.domain.combat.SelfSpell;
 import org.omnomnom.dnd.sim.domain.combat.SpellMark;
 import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
@@ -97,6 +98,7 @@ class SpellWorthPolicyTest {
         return switch (event) {
             case CombatEvent.Attack attack -> attack.weapon();
             case CombatEvent.SpellCast cast -> cast.spell();
+            case CombatEvent.AbilityUse use -> use.ability();
             default -> "";
         };
     }
@@ -224,6 +226,39 @@ class SpellWorthPolicyTest {
                 .policyFor(c -> c == dragon ? TacticalPolicy.DEFAULT : TurnPolicy.IDLE).sink(log).build().runRound();
         assertThat(log.of(CombatEvent.SpellCast.class)).hasSize(1).allMatch(cast -> cast.targets() == 1);
         assertThat(free.hasCondition(Condition.PARALYZED)).isTrue();
+    }
+
+    // ---- hiding ------------------------------------------------------------------------------------
+
+    private static final SelfSpell HIDING = new SelfSpell(SPELL, SpellMark.heldAt(2), new Rider(
+            Set.of(Condition.INVISIBLE), Rider.Until.OPEN, null, Limits.NONE.endingOn(Limits.EndedBy.OWN_DEED), null, true));
+
+    /** The axe hits two fifths of 0.6 less often: 12 of its 50. When it is hidden already, the dragon claws, which ends that. */
+    @Test
+    void aSpellOnItselfIsWorthWhatItSparesAndIsNotCastTwice() {
+        assertThat(deeds(3, FIELD, dragon(23).selfSpells(List.of(HIDING)), threatening(HERO, NEAR))).containsExactly(SPELL, "Claw", SPELL);
+        assertThat(deeds(3, FIELD, dragon(24).selfSpells(List.of(HIDING)), threatening(HERO, NEAR))).containsOnly("Claw");
+    }
+
+    /** It has to be worth more than a breath too, and is not when there is nobody to hide from. */
+    @Test
+    void whateverElseTheActionCouldDoCounts() {
+        SaveAction breath = new SaveAction("Breath", Cost.ACTION, new Area.Cone(30), Ability.WIS, 15, flat(24), DamageType.ACID, List.of(),
+                false, false, new Usage.AtWill(), List.of(), null, null);
+        assertThat(deeds(1, FIELD, dragon(1).selfSpells(List.of(HIDING)).saveActions(List.of(breath)), threatening(HERO, NEAR)))
+                .containsExactly("Breath");
+        assertThat(deeds(1, FIELD, dragon(1).selfSpells(List.of(HIDING)), hero(HERO, NEAR))).containsExactly("Claw");
+    }
+
+    /** Its movement is still there, and it comes near for its next turn. */
+    @Test
+    void aCreatureThatHidesClosesIn() {
+        Combatant dragon = new Combatant(dragon(1).selfSpells(List.of(HIDING)).build());
+        Combatant hero = new Combatant(threatening(HERO, new Cell(27, 20)).build());
+        Encounter.builder(FIELD, List.of(dragon, hero), new LabeledRandom(5))
+                .policyFor(c -> c == dragon ? TacticalPolicy.DEFAULT : TurnPolicy.IDLE).build().runRound();
+        assertThat(dragon.hasCondition(Condition.INVISIBLE)).isTrue();
+        assertThat(dragon.position()).isEqualTo(new Cell(25, 20));
     }
 
     // ---- running and groveling ---------------------------------------------------------------------

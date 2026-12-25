@@ -475,8 +475,13 @@ doubled by a critical hit.
 - **With a legendary action**, where the option says so: "Fiery Rays. The dragon uses Spellcasting to cast Scorching Ray
   (level 2 version)." 29 options of 25 monsters, among them 21 that can be taken once a round.
 - **With the whole action**, any spell of the action Spellcasting that forces a saving throw. A spell with an attack
-  roll is not cast that way: a dragon's is worth less than the three attacks it would take the place of. Nor is
-  Invisibility, which is a gap for a monster that has no legendary option to cast it with.
+  roll is not cast that way: a dragon's is worth less than the three attacks it would take the place of.
+  **Invisibility** takes the whole action of a monster that has it at will: the blue dragons, the archmage, the lich and
+  the green hag. It is weighed against whatever else the action could do, and only the hag, whose claws are weak, hides
+  about once a fight; a blue dragon does in one fight of fifty. A monster that has it once or twice a day (the mage, the
+  djinni, the efreeti, the rakshasa) does not cast it, because nothing counts the uses of a spell on oneself; it is a gap
+  there. For the archmage and the hag it is the only spell of their lists that is played, and that is not enough for the
+  action Spellcasting to count as played: it stays their gap.
 
 A spell with so many uses a day has one count, however it is cast. An attack has no count in the engine, so a spell with
 an attack roll is played only when it is cast at will, as all of the dragons' are.
@@ -544,7 +549,7 @@ read. `on-fail` grades like `on-hit`: it makes a monster `partial`, not `minimal
 `on-fail` the saving throw of a legendary option that makes an attack and forces a saving throw as well, and plays the
 attack; no stat block in the seed has such an option today.
 
-The 341 monsters have 245 gaps:
+The 341 monsters have 244 gaps:
 
 | Section | Before phase 2 | After phase 2 | With conditions | With traits and reactions | With routines and moves | With longer effects | Now, with spells |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -554,10 +559,10 @@ The 341 monsters have 245 gaps:
 | `legendary-action` | 60 | 43 | 42 | 42 | 40 | 40 | 12 |
 | `reaction` | 20 | 20 | 20 | 12 | 12 | 12 | 12 |
 | `trait` | 169 | 169 | 171 | 63 | 63 | 59 | 56 |
-| `spell` | 0 | 0 | 0 | 0 | 0 | 0 | 14 |
+| `spell` | 0 | 0 | 0 | 0 | 0 | 0 | 13 |
 | `on-hit` | 154 | 154 | 84 | 63 | 63 | 36 | 36 |
 | `on-fail` | 0 | 41 | 17 | 17 | 18 | 13 | 5 |
-| all | 675 | 637 | 533 | 396 | 358 | 305 | 245 |
+| all | 675 | 637 | 533 | 396 | 358 | 305 | 244 |
 
 Five of the `bonus-action` gaps that conditions took away are Leap, which is set aside as a way of moving that the flat grid
 does not have. The two `trait` gaps that came with them are damage defences with a condition of their own, which the compiler does not
@@ -585,8 +590,9 @@ actions do something more: the kraken's throw, the wight's lower Hit Point maxim
 
 32 monsters take legendary actions, all that have any. The lich and the solar have no option that is an attack, but
 Disrupt Life and Blinding Gaze are save actions; the vampire as a bat and as mist has only the spell of Beguile. With
-their spells left out, 21 of the 32 are best off attacking next to a single target and 9 use a save option (the adult
-and ancient black, brass and copper dragons, the lich and the solar, and the kraken with its Storm Bolt).
+their spells left out, 23 of the 32 are best off attacking next to a single target that does nothing and 6 use a save
+option (the adult and ancient black and brass dragons, the lich, and the kraken with its Storm Bolt); the solar keeps its
+legendary actions there, because to blind such a target takes nothing from it.
 
 `GET /api/v1/content/monsters` returns `creatureType`, `attacksPerTurn` and `fidelity { tier, gaps[] }` for each
 monster, so a client can badge a monster and list what is missing. 337 of the 341 monsters can attack; the four that
@@ -1563,8 +1569,9 @@ golden files it moves (see [Golden tests](#golden-tests)).
   a round (the hydra's Reactive Heads); creatures that can fly, and the stat blocks whose movement provokes nothing
   (Flyby and the like).
 - **Known of spells, and not built.** The adult and the ancient blue dragon cast the Invisibility of Cloaked Flight and
-  do not make the flight that goes with it, which is their one gap. No monster casts Invisibility with its whole action.
-  Heroes cannot dispel a dragon's spell or counter it, and nobody spreads out against a cone.
+  do not make the flight that goes with it, which is their one gap. No monster casts Invisibility on anybody else, or
+  with a number of uses a day. Heroes cannot dispel a dragon's spell or counter it, and nobody spreads out against a
+  cone.
 - **Known of routines and moves, and not built.** The centaur trooper's Trampling Charge, the roc's Swoop, the frost
   giant's War Cry, the Dash, the Disengage and the Hide that a Bonus Action buys (the goblins, the big cats, the spy,
   the assassin, the vampire spawn), Prowl, Vanish and Shape-Shift are gaps, and so are the twelve legendary options that

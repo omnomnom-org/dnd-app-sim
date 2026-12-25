@@ -37,6 +37,16 @@ record Resolvers(
                 : weapons.attackOnItsTurn(self, target, profile, turn, ofHaste);
     }
 
+    /** Cast one of its own spells on itself with the action; false when it is none of those, or the action is spent. */
+    boolean castOnItself(Combatant self, SelfSpell spell, TurnResources turn) {
+        if (!turn.action || !self.spec().selfSpells().contains(spell)) {
+            return false;
+        }
+        turn.spendAction();
+        monsterSpells.castOnItself(self, spell, SaveAction.Cost.ACTION);
+        return true;
+    }
+
     /** Whether {@code runner}, once it runs from {@code feared}, has a way that takes it farther off. */
     boolean hasSomewhereToRun(Combatant runner, Combatant feared) {
         return compulsions.wayFrom(List.of(feared), runner).isPresent();

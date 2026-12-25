@@ -179,6 +179,12 @@ public interface TurnApi extends Outlook {
     boolean moveMark(Combatant target);
 
     /**
+     * Spend the action on casting one of the creature's own spells on itself ({@link CombatantSpec#selfSpells}); false when it has no
+     * such spell or cannot take the action.
+     */
+    boolean castOnItself(SelfSpell spell);
+
+    /**
      * The creature's own save actions (those costing an action or a bonus action) whose limits let it use them now:
      * every at-will one, each Recharge one that is not spent, each per-day one with uses left, in the order the
      * creature lists them. Whether the action or bonus action is still there to pay with is for {@link #resources()}.

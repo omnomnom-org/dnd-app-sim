@@ -9,6 +9,7 @@ import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.AttackRoutine;
 import org.omnomnom.dnd.sim.domain.combat.LegendaryOption;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction;
+import org.omnomnom.dnd.sim.domain.combat.SelfSpell;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.ListedSpell;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.Replacement;
@@ -140,12 +141,25 @@ class MonsterSpellListTest {
                 Tier.PARTIAL, List.of(new Gap(MonsterFidelity.SECTION_LEGENDARY_ACTION, "Cloaked Flight"))));
     }
 
+    /** At will it takes the whole action; and a list of which nothing else is cast is still not played. */
+    @Test
+    void aSpellOnItselfTakesTheWholeActionAndMakesNoCasterOfAMonster() {
+        MonsterTemplate caster = caster(casts(null, atWill(UNSEEN), atWill(SPIKE)), List.of());
+        assertThat(caster.selfSpells()).extracting(SelfSpell::name).containsExactly("Invisibility");
+        assertThat(caster.fidelity()).isEqualTo(new MonsterFidelity(Tier.FULL, List.of()));
+
+        MonsterTemplate hides = caster(casts(null, atWill(UNSEEN), atWill(WISH)), List.of());
+        assertThat(hides.selfSpells()).hasSize(1);
+        assertThat(hides.fidelity().gaps()).containsExactly(MonsterSpellList.NO_SPELL_AT_ALL);
+        assertThat(hides.fidelity().tier()).isEqualTo(Tier.MINIMAL);
+    }
+
     @Test
     void whatIsNotPlayedIsAGapOfItsOwnBesideWhatIs() {
-        MonsterTemplate t = caster(casts(10, atWill(WISH), atWill(SPIKE), atWill(UNSEEN), atWill(RAYS)), List.of(WISH, SPIKE),
+        MonsterTemplate t = caster(casts(10, atWill(WISH), atWill(SPIKE), new ListedSpell(UNSEEN, 2), atWill(RAYS)), List.of(WISH, SPIKE),
                 option("Hope", false, new SpellOption(WISH, false, null, false)));
 
-        // Nobody makes it Invisible or throws the rays: neither its Multiattack nor an option names them.
+        // Nobody counts how often it makes itself Invisible, and nobody throws the rays: neither its Multiattack nor an option names them.
         assertThat(t.fidelity().gaps()).containsExactly(
                 unplayed(WISH), new Gap(MonsterFidelity.SECTION_LEGENDARY_ACTION, "Hope"), unplayed(UNSEEN), unplayed(RAYS));
         assertThat(t.fidelity().tier()).isEqualTo(Tier.PARTIAL);

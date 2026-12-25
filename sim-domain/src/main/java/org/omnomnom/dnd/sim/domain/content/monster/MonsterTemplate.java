@@ -9,6 +9,7 @@ import org.omnomnom.dnd.sim.domain.combat.AttackRoutine;
 import org.omnomnom.dnd.sim.domain.combat.FeatureFactory;
 import org.omnomnom.dnd.sim.domain.combat.LegendaryOption;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction;
+import org.omnomnom.dnd.sim.domain.combat.SelfSpell;
 import org.omnomnom.dnd.sim.domain.combat.SpecialMove;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
@@ -30,6 +31,7 @@ import org.omnomnom.dnd.sim.domain.core.DamageType;
  *     transcription's order (the seed's sort order, in which the sections come interleaved). Those that cost a
  *     legendary action are among the {@code legendaryOptions}
  * @param specialMoves the actions and bonus actions that move it (a charge, a teleport), in the transcription's order
+ * @param selfSpells the spells of its action Spellcasting that it casts on itself, at will
  */
 public record MonsterTemplate(
         String slug,
@@ -50,7 +52,8 @@ public record MonsterTemplate(
         List<FeatureFactory> features,
         MonsterFidelity fidelity,
         List<SaveAction> saveActions,
-        List<SpecialMove> specialMoves) {
+        List<SpecialMove> specialMoves,
+        List<SelfSpell> selfSpells) {
 
     public MonsterTemplate {
         saveBonuses = Map.copyOf(saveBonuses);
@@ -62,6 +65,7 @@ public record MonsterTemplate(
         features = List.copyOf(features);
         saveActions = List.copyOf(saveActions);
         specialMoves = List.copyOf(specialMoves);
+        selfSpells = List.copyOf(selfSpells);
     }
 
     /**

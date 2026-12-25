@@ -13,6 +13,7 @@ import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
 import org.omnomnom.dnd.sim.domain.combat.Encounter;
 import org.omnomnom.dnd.sim.domain.combat.MoveOutcome;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction;
+import org.omnomnom.dnd.sim.domain.combat.SelfSpell;
 import org.omnomnom.dnd.sim.domain.combat.SpecialMove;
 import org.omnomnom.dnd.sim.domain.combat.Threat;
 import org.omnomnom.dnd.sim.domain.combat.TurnApi;
@@ -209,6 +210,11 @@ class ApproachTest {
         @Override
         public boolean teleport(SpecialMove.Teleport teleport, Cell cell) {
             return api.teleport(teleport, cell);
+        }
+
+        @Override
+        public boolean castOnItself(SelfSpell spell) {
+            return api.castOnItself(spell);
         }
 
         @Override

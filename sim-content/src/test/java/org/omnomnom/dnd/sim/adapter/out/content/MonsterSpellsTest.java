@@ -59,7 +59,8 @@ class MonsterSpellsTest {
     }
 
     private static List<String> withTheWholeAction(MonsterTemplate t) {
-        return t.saveActions().stream().filter(a -> a.spell() != null).map(MonsterSpellsTest::words).toList();
+        return Stream.concat(t.saveActions().stream().filter(a -> a.spell() != null).map(MonsterSpellsTest::words),
+                t.selfSpells().stream().map(spell -> spell.name() + " " + spell.mark().level())).toList();
     }
 
     /** "Fiery Rays: Scorching Ray 2 (+12), once". */
@@ -87,8 +88,8 @@ class MonsterSpellsTest {
     @CsvSource(delimiter = '|', textBlock = """
             adult-black-dragon    | Acid Arrow 3 (+9)      | Fear 3 (DC 17); Vitriolic Sphere 4 (DC 17) 1/day | Frightful Presence: Fear 3 (DC 17), once
             ancient-black-dragon  | Acid Arrow 4 (+13)     | Fear 3 (DC 21); Vitriolic Sphere 4 (DC 21) 1/day | Frightful Presence: Fear 3 (DC 21), once
-            adult-blue-dragon     | Shatter 2 (DC 18)      | Shatter 2 (DC 18)    | Cloaked Flight: Invisibility 2, once; Sonic Boom: Shatter 2 (DC 18), once
-            ancient-blue-dragon   | Shatter 3 (DC 22)      | Shatter 3 (DC 22)    | Cloaked Flight: Invisibility 2, once; Sonic Boom: Shatter 3 (DC 22), once
+            adult-blue-dragon     | Shatter 2 (DC 18)      | Shatter 2 (DC 18); Invisibility 2    | Cloaked Flight: Invisibility 2, once; Sonic Boom: Shatter 2 (DC 18), once
+            ancient-blue-dragon   | Shatter 3 (DC 22)      | Shatter 3 (DC 22); Invisibility 2    | Cloaked Flight: Invisibility 2, once; Sonic Boom: Shatter 3 (DC 22), once
             adult-brass-dragon    | Scorching Ray 2 (+8)   |                      | Blazing Light: Scorching Ray 2 (+8)
             ancient-brass-dragon  | Scorching Ray 3 (+12)  |                      | Blazing Light: Scorching Ray 3 (+12)
             adult-bronze-dragon   | Guiding Bolt 2 (+10)   |                      | Guiding Light: Guiding Bolt 2 (+10)
@@ -149,9 +150,12 @@ class MonsterSpellsTest {
             }
         }
         assertThat(casters).containsExactlyInAnyOrder(
+                // These two only hide, and that is not enough for a list of spells to count as played.
+                "archmage: Invisibility 2 / ",
+                "green-hag: Invisibility 2 / ",
                 "cultist-fanatic: Command 1 (DC 12) 2/day / Hold Person",
                 "guardian-naga: Flame Strike 5 (DC 16) 1/day / Cure Wounds, True Seeing",
-                "lich: Fireball 3 (DC 20); Frightening Gaze: Fear 3 (DC 20), once / Invisibility, Lightning Bolt, Animate Dead, "
+                "lich: Fireball 3 (DC 20); Frightening Gaze: Fear 3 (DC 20), once; Invisibility 2 / Lightning Bolt, Animate Dead, "
                         + "Dimension Door, Chain Lightning, Finger of Death, Power Word Kill",
                 "mage: Fireball 3 (DC 14) 2/day / Mage Armor, Invisibility, Cone of Cold, Fly",
                 "mummy-lord: Dread Command: Command 2 (DC 17), once / ",

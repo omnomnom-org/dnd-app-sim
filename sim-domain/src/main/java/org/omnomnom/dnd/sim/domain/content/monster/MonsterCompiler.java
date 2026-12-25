@@ -105,7 +105,7 @@ public final class MonsterCompiler {
                 m.creatureType() == null ? null : m.creatureType().toLowerCase(Locale.ROOT),
                 stats.conditionImmunities(), routines, legendary, features.factories(),
                 MonsterFidelity.of(withoutRepeats(gaps), !attacks.isEmpty() || onItsTurn.stream().anyMatch(SaveAction::dealsDamage)), onItsTurn,
-                moves.moves());
+                moves.moves(), spells.onItself());
     }
 
     /**
@@ -331,6 +331,7 @@ public final class MonsterCompiler {
                 .legendaryOptions(template.legendaryOptions())
                 .saveActions(template.saveActions())
                 .specialMoves(template.specialMoves())
+                .selfSpells(template.selfSpells())
                 .features(template.features())
                 .diesAtZero(true)
                 .position(placement.position())

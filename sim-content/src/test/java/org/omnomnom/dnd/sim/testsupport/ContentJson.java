@@ -207,6 +207,10 @@ public final class ContentJson {
             ArrayNode moves = n.putArray("specialMoves");
             t.specialMoves().forEach(m -> moves.add(specialMove(t, m)));
         }
+        if (!t.selfSpells().isEmpty()) {
+            ArrayNode spells = n.putArray("selfSpells");
+            t.selfSpells().forEach(spell -> spells.add(spell.toString()));
+        }
         return n;
     }
 

@@ -134,6 +134,7 @@ class MonsterFidelityCoverageTest {
     private static boolean everySpellIsCastOrAGap(MonsterSource src, MonsterTemplate t) {
         Set<String> cast = new TreeSet<>();
         t.saveActions().forEach(a -> cast.add(a.name()));
+        t.selfSpells().forEach(spell -> cast.add(spell.name()));
         t.routines().forEach(r -> r.slots().forEach(s -> s.options().forEach(a -> cast.add(a.name()))));
         for (LegendaryOption option : t.legendaryOptions()) {
             option.attacks().forEach(a -> cast.add(a.name()));
@@ -318,14 +319,14 @@ class MonsterFidelityCoverageTest {
         Map<String, Long> bySection = catalog.all().stream()
                 .flatMap(t -> t.fidelity().gaps().stream())
                 .collect(Collectors.groupingBy(Gap::section, Collectors.counting()));
-        // A ratchet like the tiers, and the table in docs/monster-fidelity.md: 245 gaps. Playing more of a stat block
+        // A ratchet like the tiers, and the table in docs/monster-fidelity.md: 244 gaps. Playing more of a stat block
         // takes gaps away or moves them to a secondary section (on-hit, on-fail); update the numbers when it does.
         assertThat(bySection).containsOnly(
                 Map.entry(MonsterFidelity.SECTION_ACTION, 63L),
                 Map.entry(MonsterFidelity.SECTION_MULTIATTACK, 1L),
                 Map.entry(MonsterFidelity.SECTION_BONUS_ACTION, 46L),
                 Map.entry(MonsterFidelity.SECTION_LEGENDARY_ACTION, 12L),
-                Map.entry(MonsterFidelity.SECTION_SPELL, 14L),
+                Map.entry(MonsterFidelity.SECTION_SPELL, 13L),
                 Map.entry(MonsterFidelity.SECTION_REACTION, 12L),
                 Map.entry(MonsterFidelity.SECTION_TRAIT, 56L),
                 Map.entry(MonsterFidelity.SECTION_ON_HIT, 36L),

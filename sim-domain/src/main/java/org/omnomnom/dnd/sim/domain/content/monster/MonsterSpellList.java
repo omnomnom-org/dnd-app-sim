@@ -7,6 +7,7 @@ import java.util.stream.Stream;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.LegendaryOption;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction;
+import org.omnomnom.dnd.sim.domain.combat.SelfSpell;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterFidelity.Gap;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterSpellCatalog.Casting;
@@ -14,11 +15,12 @@ import org.omnomnom.dnd.sim.domain.content.monster.MonsterSpellCatalog.Played;
 
 /**
  * What one monster casts: the spells of its action Spellcasting, as {@link MonsterSpellCatalog} has them, with the DC, the bonus to
- * hit and the limits of its stat block. It casts them in three ways:
+ * hit and the limits of its stat block. It casts them in four ways:
  * <ul>
  *   <li>one that forces saving throws is a save action of its own that takes the whole action;</li>
  *   <li>one that its Multiattack names may take the place of an attack ({@link MonsterTactics#routines});</li>
- *   <li>one that a legendary option casts is what that option does.</li>
+ *   <li>one that a legendary option casts is what that option does;</li>
+ *   <li>one on itself takes the whole action, if it can cast it at will.</li>
  * </ul>
  * However it is cast, a spell with a number of uses a day has one count: the uses of a save action go by its name. An attack has no
  * such limit in the engine, so a spell with an attack roll is played only when it is cast at will. And no monster spends its whole
@@ -68,6 +70,12 @@ final class MonsterSpellList {
         return known.stream().flatMap(k -> saved(k.played()).stream()).toList();
     }
 
+    /** The spells it can spend its action on to cast them on itself. One with so many uses a day is left out: nothing here counts them. */
+    List<SelfSpell> onItself() {
+        return known.stream().filter(k -> k.usage() instanceof SaveAction.Usage.AtWill).map(Known::played)
+                .filter(Played.OnItself.class::isInstance).map(played -> ((Played.OnItself) played).spell()).toList();
+    }
+
     /** The attack that a spell named by the Multiattack is, if it is one that the engine plays. */
     Optional<AttackProfile> attack(MonsterMechanics.Spell spell) {
         return known(spell).filter(k -> k.usage() instanceof SaveAction.Usage.AtWill)
@@ -108,10 +116,14 @@ final class MonsterSpellList {
         });
     }
 
-    /** Whether the row is the one that lists the spells and some spell of it is played, or all of them are set aside. */
+    /**
+     * Whether the row is the one that lists the spells and some spell of it is played, or all of them are set aside. To hide with
+     * the whole action is not enough: an archmage whose cold and lightning are missing is no caster yet for making itself Invisible.
+     */
     boolean plays(MonsterMechanics.Row row) {
         MonsterMechanics.Spellcasting list = mechanics.spellcasting();
-        return isTheRow(row) && list != null && (list.spells().isEmpty() || list.spells().stream().anyMatch(s -> isCast(s.spell())));
+        return isTheRow(row) && list != null
+                && (list.spells().isEmpty() || list.spells().stream().map(MonsterMechanics.ListedSpell::spell).anyMatch(this::isCastInAnotherWay));
     }
 
     private static boolean isTheRow(MonsterMechanics.Row row) {
@@ -125,8 +137,13 @@ final class MonsterSpellList {
                 .map(spell -> new Gap(MonsterFidelity.SECTION_SPELL, spell.name())).toList();
     }
 
-    /** Whether the monster has a way to cast it: with its action, or where its Multiattack or a legendary option names it. */
+    /** Whether the monster has a way to cast it. */
     private boolean isCast(MonsterMechanics.Spell spell) {
+        return isCastInAnotherWay(spell) || onItself().stream().anyMatch(own -> own.name().equals(spell.name()));
+    }
+
+    /** Whether it has one beside making it its whole action to cast it on itself: at others, or where its Multiattack or an option names it. */
+    private boolean isCastInAnotherWay(MonsterMechanics.Spell spell) {
         boolean inTheMultiattack = attack(spell).isPresent() && namedByTheMultiattack().anyMatch(spell::equals);
         return action(spell).isPresent() || inTheMultiattack || mechanics.legendaryOptions().stream()
                 .anyMatch(o -> o.cast() != null && o.cast().spell().name().equals(spell.name()) && legendaryOption(o).isPresent());

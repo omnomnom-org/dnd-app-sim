@@ -1,6 +1,7 @@
 package org.omnomnom.dnd.sim.domain.ai;
 
 import java.util.Optional;
+import java.util.function.DoubleSupplier;
 import java.util.function.ToDoubleFunction;
 import org.omnomnom.dnd.sim.domain.combat.Aim;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
@@ -9,7 +10,9 @@ import org.omnomnom.dnd.sim.domain.combat.Conditions;
 import org.omnomnom.dnd.sim.domain.combat.Outlook;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction;
 import org.omnomnom.dnd.sim.domain.combat.SelfSpell;
+import org.omnomnom.dnd.sim.domain.combat.TurnApi;
 import org.omnomnom.dnd.sim.domain.core.Condition;
+import org.omnomnom.dnd.sim.domain.core.Picks;
 import org.omnomnom.dnd.sim.domain.grid.Area;
 
 /**
@@ -47,6 +50,16 @@ final class LegendaryTactics {
         boolean another = spell.mark().concentration() && self.concentratingOn() != null;
         boolean hides = spell.effect().conditions().contains(Condition.INVISIBLE) && !spell.effect().isNothingNewTo(self);
         return hides && !another ? sparedByHiding(outlook) : 0;
+    }
+
+    /**
+     * On the creature's own turn: spend the action on the best of its spells on itself, if that is worth something and strictly more
+     * than whatever else the action could do.
+     */
+    static boolean castOnItself(TurnApi api, DoubleSupplier otherwise) {
+        Optional<SelfSpell> best = Picks.firstMax(api.self().spec().selfSpells(), spell -> worthOf(api, spell));
+        double worth = best.map(spell -> worthOf(api, spell)).orElse(0.0);
+        return worth > 0 && worth > otherwise.getAsDouble() && api.castOnItself(best.get());
     }
 
     /** What a deed would cost a creature that hides behind a spell of its own; 0 for any other. */
