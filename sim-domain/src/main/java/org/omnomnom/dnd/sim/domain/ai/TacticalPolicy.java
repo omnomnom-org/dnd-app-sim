@@ -1273,7 +1273,7 @@ public final class TacticalPolicy {
         }
 
         // A buff (Bless, Haste), if we are not concentrating and it is worth more than what the action would else do.
-        if (tryBuff(api, moves, () -> actionOptions(api, targets, weights).value())) {
+        if (tryBuff(api, moves, () -> doneThisTurn(api, moves, targets, actionOptions(api, targets, weights)))) {
             return;
         }
 
@@ -1389,7 +1389,7 @@ public final class TacticalPolicy {
         SpellChoice spell = options.spell();
 
         if (SaveActionTactics.usedForAction(api, moves, targets.damage(),
-                () -> options.casts() ? spell.ev() : attacksThisTurn(api, moves, targets))) {
+                () -> doneThisTurn(api, moves, targets, options))) {
             walkOn(api, moves, targets, weights);
             return;
         }
@@ -1400,6 +1400,14 @@ public final class TacticalPolicy {
         } else if (weapon != null) {
             attackWithWeapon(api, moves, weapon, targets, weights);
         }
+    }
+
+    /**
+     * What the action will do this turn if it goes to neither a save action nor a buff: the spell the creature would cast, or
+     * its attacks as far as it gets to make them ({@link #attacksThisTurn}).
+     */
+    private static double doneThisTurn(TurnApi api, MovementTactics moves, Targets targets, ActionOptions options) {
+        return options.casts() ? options.spell().ev() : attacksThisTurn(api, moves, targets);
     }
 
     /**
