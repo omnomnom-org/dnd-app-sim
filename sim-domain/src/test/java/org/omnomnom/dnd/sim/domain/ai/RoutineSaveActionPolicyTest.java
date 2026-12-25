@@ -354,6 +354,23 @@ class RoutineSaveActionPolicyTest {
         return hero;
     }
 
+    /**
+     * The Jaws drop the wounded hero 10 ft away, and the Fang, which reaches 5 ft, is left with the frail one at hand. The Glare in
+     * the Fang's place is then for that one too, though it reaches a third who has more to lose.
+     */
+    @Test
+    void onceTheTargetHasDroppedWhatCatchesOneCreatureIsForWhomTheAttackGoesOnWith() {
+        AttackProfile fang = SureBlow.even(AC, "Fang", AttackKind.MELEE, 10, DamageType.PIERCING).reachFt(5).build();
+        List<AttackRoutine> routines = List.of(routine(attack(claw("Tail", 60))),
+                routine(attack(claw("Jaws", 20)), attackOr(fang, action("Glare", new Area.Single(60), 80, new Usage.AtWill()))));
+        Combatant frail = hero("frail", new Cell(10, 11), 12);
+        Combatant sturdy = hero("sturdy", new Cell(10, 18));
+
+        assertThat(deeds(1, beast(routines), hurt(hero("wounded", new Cell(12, 10)), STURDY - 5), frail, sturdy))
+                .containsExactly("Jaws at wounded", "[Glare on 1]");
+        assertThat(List.of(frail.isConscious(), sturdy.hp() == STURDY)).containsExactly(false, true);
+    }
+
     /** The bite drops the first hero: the save action goes at the other, and so does the last claw. */
     @Test
     void eachPartIsWeighedAgainstWhoeverStillStands() {

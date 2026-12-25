@@ -537,10 +537,10 @@ public final class TacticalPolicy {
         return SpellReach.holds(ctl, t) ? worthOfATurn(t) * ROUNDS_DENIED * SpellReach.chanceToFailASave(t) : 0;
     }
 
-    /** The most dangerous enemy that can act and that the effect can take hold of, else the most dangerous enemy. */
-    private static Combatant controlTargetFor(SpellKind.Control ctl, List<Combatant> enemies, Combatant mostDangerous) {
+    /** The most dangerous enemy that can act and that the effect can take hold of, else {@code other}, on whom it is worth nothing. */
+    private static Combatant controlTargetFor(SpellKind.Control ctl, List<Combatant> enemies, Combatant other) {
         List<Combatant> worthHolding = enemies.stream().filter(e -> SpellReach.holds(ctl, e)).toList();
-        return Picks.firstMax(worthHolding, TacticalPolicy::worthOfATurn).orElse(mostDangerous);
+        return Picks.firstMax(worthHolding, TacticalPolicy::worthOfATurn).orElse(other);
     }
 
     /** The enemies within the radius of {@code origin}, or just {@code target} if there are none. */
@@ -605,7 +605,7 @@ public final class TacticalPolicy {
 
     private static SpellChoice choice(Combatant self, Castable cast, Targets targets, Footing here) {
         Combatant target = cast.spell().kind() instanceof SpellKind.Control ctl
-                ? controlTargetFor(ctl, targets.enemies(), targets.control())
+                ? controlTargetFor(ctl, targets.enemies(), targets.damage())
                 : targets.damage();
         return aimedAt(self, cast, target, targets.enemies(), here);
     }
@@ -1188,12 +1188,11 @@ public final class TacticalPolicy {
             return;
         }
 
-        // The damage target (best to kill) and the control target (most dangerous); the first of equals wins. A
-        // creature that damage would free (Hypnotic Pattern) is left alone while anybody else stands.
+        // Best to kill; the first of equals wins. A creature that damage would free (Hypnotic Pattern) is left alone while
+        // anybody else stands.
         List<Combatant> toAttack = worthAttacking(enemies);
         Combatant damageTarget = Picks.firstMax(toAttack, e -> scoreTarget(api.self(), e, weights)).orElseThrow();
-        Combatant controlTarget = Picks.firstMax(enemies, TacticalPolicy::worthOfATurn).orElseThrow();
-        Targets targets = new Targets(enemies, toAttack, damageTarget, controlTarget);
+        Targets targets = new Targets(enemies, toAttack, damageTarget);
 
         // A buff (Bless, Haste), if we are not concentrating and it is worth more than what the action would else do.
         if (tryBuff(api, moves, () -> actionOptions(api, targets, weights).value())) {
@@ -1259,12 +1258,13 @@ public final class TacticalPolicy {
     }
 
     /**
-     * The opponents of a turn, and the two the policy picked among them before it moved.
+     * The opponents of a turn, and the one the policy picked among them before it moved.
      *
      * @param toAttack those of {@code enemies} a weapon is turned on: all but the ones that damage would free, or
      *     all of them when there is nobody else
+     * @param damage the best to kill of those
      */
-    private record Targets(List<Combatant> enemies, List<Combatant> toAttack, Combatant damage, Combatant control) {}
+    private record Targets(List<Combatant> enemies, List<Combatant> toAttack, Combatant damage) {}
 
     /**
      * The enemies worth attacking: those that are not held by something damage ends (Hypnotic Pattern), since to hit
