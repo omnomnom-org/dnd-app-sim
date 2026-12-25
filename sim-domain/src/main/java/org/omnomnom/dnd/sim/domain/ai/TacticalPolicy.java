@@ -92,7 +92,10 @@ public final class TacticalPolicy {
         return Picks.firstMax(c.activeAttacks(), here::worth).orElse(null);
     }
 
-    /** A crude estimate of a creature's damage output per turn, to gauge threat: that of its attacks. */
+    /**
+     * What a turn of the creature's attacks deals when they all hit: what a Haste or a Bless on it has to work with. What there
+     * is to fear of it is {@link #worthOfATurn}.
+     */
     public static double threatOf(Combatant c) {
         return turnDamage(c, Footing.FREE, ATTACKS_ONLY);
     }
@@ -430,8 +433,8 @@ public final class TacticalPolicy {
     }
 
     /**
-     * Value control as damage prevented: a locked enemy denies ~its own output for the rounds it stays locked, weighted
-     * by the chance it fails the save.
+     * Value control as damage prevented: a locked enemy loses its turns ({@link #worthOfATurn}) for the rounds it stays
+     * locked, weighted by the chance it fails the save.
      */
     private static double controlSpellValue(SpellKind.Control ctl, Combatant target, List<Combatant> enemies) {
         // A hold that the first hit ends is no gain on the last enemy able to act: there is nobody else to fight
@@ -485,10 +488,10 @@ public final class TacticalPolicy {
 
     /**
      * What it costs to damage a creature that damage frees (Hypnotic Pattern): the two rounds a control is assumed to
-     * deny, of its damage, and with certainty, since it is held already. Nothing for anybody else.
+     * deny, of what its turns are worth, and with certainty, since it is held already. Nothing for anybody else.
      */
     private static double costOfWaking(Combatant enemy) {
-        return enemy.heldUntilDamaged() ? threatOf(enemy) * ROUNDS_DENIED : 0;
+        return enemy.heldUntilDamaged() ? worthOfATurn(enemy) * ROUNDS_DENIED : 0;
     }
 
     /** Left-to-right sum, so the floating-point result matches an accumulating loop exactly. */
@@ -498,13 +501,13 @@ public final class TacticalPolicy {
 
     /** Locking down a creature that the effect cannot take hold of, or that is held already, is worth nothing. */
     private static double controlValue(SpellKind.Control ctl, Combatant t) {
-        return SpellReach.holds(ctl, t) ? threatOf(t) * ROUNDS_DENIED * SpellReach.chanceToFailASave(t) : 0;
+        return SpellReach.holds(ctl, t) ? worthOfATurn(t) * ROUNDS_DENIED * SpellReach.chanceToFailASave(t) : 0;
     }
 
     /** The most dangerous enemy that can act and that the effect can take hold of, else the most dangerous enemy. */
     private static Combatant controlTargetFor(SpellKind.Control ctl, List<Combatant> enemies, Combatant mostDangerous) {
         List<Combatant> worthHolding = enemies.stream().filter(e -> SpellReach.holds(ctl, e)).toList();
-        return Picks.firstMax(worthHolding, TacticalPolicy::threatOf).orElse(mostDangerous);
+        return Picks.firstMax(worthHolding, TacticalPolicy::worthOfATurn).orElse(mostDangerous);
     }
 
     /** The enemies within the radius of {@code origin}, or just {@code target} if there are none. */
@@ -665,8 +668,8 @@ public final class TacticalPolicy {
     /**
      * The caster heals itself. With a Bonus Action heal it does, and keeps its action; the cast is refused, and
      * nothing spent, when its Bonus Action is gone. Otherwise it spends its action on a heal only when the heal buys
-     * a round: its average is at least what the enemies that can act are expected to deal in a round if they all
-     * attack the caster.
+     * a round: its average is at least what the enemies that can act are expected to deal in a round if they all go for
+     * the caster, each with its attacks or with its best damage spell.
      */
     private static Healed healSelf(TurnApi api, Heals heals) {
         Combatant self = api.self();
@@ -678,9 +681,15 @@ public final class TacticalPolicy {
         }
         Spell heal = heals.action().get();
         double expectedDamage = sum(api.enemies().stream().filter(Conditions::canAct).toList(),
-                e -> expectedTurnDamage(e, Footing.FREE.against(self)));
+                e -> expectedTurnAt(self, e));
         boolean healed = healAverage(self, heal, heals.slot()) >= expectedDamage && api.castSpell(heal, self, heals.slot(), false).isPresent();
         return healed ? Healed.WITH_THE_ACTION : Healed.NOBODY;
+    }
+
+    /** What {@code enemy} is expected to deal in a turn that it spends on {@code victim}. */
+    private static double expectedTurnAt(Combatant victim, Combatant enemy) {
+        double cast = bestCast(enemy, Footing.chanceToHit(enemy.spellAttackBonus(), victim));
+        return Math.max(cast, expectedTurnDamage(enemy, Footing.FREE.against(victim)));
     }
 
     /** What a heal spell restores on average at a slot: its dice and, where the spell adds it, the caster's modifier. */
@@ -1136,7 +1145,7 @@ public final class TacticalPolicy {
         // creature that damage would free (Hypnotic Pattern) is left alone while anybody else stands.
         List<Combatant> toAttack = worthAttacking(enemies);
         Combatant damageTarget = Picks.firstMax(toAttack, e -> scoreTarget(api.self(), e, weights)).orElseThrow();
-        Combatant controlTarget = Picks.firstMax(enemies, TacticalPolicy::threatOf).orElseThrow();
+        Combatant controlTarget = Picks.firstMax(enemies, TacticalPolicy::worthOfATurn).orElseThrow();
         Targets targets = new Targets(enemies, toAttack, damageTarget, controlTarget);
 
         // A buff (Bless, Haste), if we are not concentrating and it is worth more than what the action would else do.

@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.within;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -13,7 +14,12 @@ import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
+import org.omnomnom.dnd.sim.domain.combat.EffectSpec;
 import org.omnomnom.dnd.sim.domain.combat.Encounter;
+import org.omnomnom.dnd.sim.domain.combat.Ending;
+import org.omnomnom.dnd.sim.domain.combat.Limits;
+import org.omnomnom.dnd.sim.domain.combat.Rider;
+import org.omnomnom.dnd.sim.domain.combat.SaveAction;
 import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
@@ -22,15 +28,17 @@ import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
+import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Side;
+import org.omnomnom.dnd.sim.domain.grid.Area;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
 import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
 
 /**
- * What a turn of a creature is worth, by which the others choose whom to attack: the more of its attacks, six in ten of which
- * hit, and of the damage spell that is expected to do most to one creature.
+ * What a turn of a creature is worth, by which the others choose whom to attack and whose turns to deny: the more of its
+ * attacks, six in ten of which hit, and of the damage spell that is expected to do most to one creature.
  */
 class WorthOfATurnTest {
 
@@ -41,7 +49,11 @@ class WorthOfATurnTest {
     private static final String FIGHTER = "fighter";
 
     private static CombatantSpec.Builder hero(String id, int x, int y) {
-        return CombatantSpec.builder(id, id, Side.PARTY, 5, AbilityScores.of(10, 10, 10, 16, 10, 16), AC, 100).position(new Cell(x, y));
+        return creature(id, Side.PARTY, x, y);
+    }
+
+    private static CombatantSpec.Builder creature(String id, Side side, int x, int y) {
+        return CombatantSpec.builder(id, id, side, 5, AbilityScores.of(10, 10, 10, 16, 10, 16), AC, 100).position(new Cell(x, y));
     }
 
     private static AttackProfile sword(int damage) {
@@ -116,14 +128,18 @@ class WorthOfATurnTest {
     // ---- whom it is attacked for ---------------------------------------------------------------
 
     private static List<String> attackedBy(Combatant monster, Combatant... heroes) {
-        List<Combatant> all = new ArrayList<>(List.of(monster));
-        all.addAll(List.of(heroes));
+        return turnOf(monster, heroes).of(CombatEvent.Attack.class).stream().map(CombatEvent.Attack::target).toList();
+    }
+
+    private static EventLog turnOf(Combatant actor, Combatant... others) {
+        List<Combatant> all = new ArrayList<>(List.of(actor));
+        all.addAll(List.of(others));
         EventLog log = new EventLog();
         Encounter fight = Encounter.builder(Grid.open(20, 12), all, new LabeledRandom(11))
-                .policyFor(c -> c == monster ? TacticalPolicy.DEFAULT : TurnPolicy.IDLE).sink(log).build();
+                .policyFor(c -> c == actor ? TacticalPolicy.DEFAULT : TurnPolicy.IDLE).sink(log).build();
         fight.rollInitiative();
         fight.runRound();
-        return log.of(CombatEvent.Attack.class).stream().map(CombatEvent.Attack::target).toList();
+        return log;
     }
 
     private static Combatant monster() {
@@ -145,5 +161,57 @@ class WorthOfATurnTest {
         Combatant farOff = caster(hero(WIZARD, 3, 5), 3, List.of(), SpellCatalog.FIREBALL);
 
         assertThat(attackedBy(monster(), farOff, giantslayer)).containsExactly("giantslayer");
+    }
+
+    // ---- what it is worth to deny ---------------------------------------------------------------
+
+    /** The knight has the better arm and the mage the better turn, until its slot of level 3 is spent. */
+    @ParameterizedTest
+    @CsvSource({"3, mage", "2, knight"})
+    void aHoldGoesToWhoeverHasTheBetterTurn(int highestSlot, String held) {
+        Combatant cleric = caster(hero("cleric", 5, 5), 2, List.of(), SpellCatalog.HOLD_PERSON);
+        Map<Ability, Integer> neverSaves = Map.of(Ability.WIS, -50);
+        Combatant knight = new Combatant(creature("knight", Side.ENEMY, 9, 4).attacks(List.of(sword(30))).saveBonuses(neverSaves).build());
+        Combatant mage = caster(creature("mage", Side.ENEMY, 9, 6).saveBonuses(neverSaves), highestSlot, List.of(),
+                SpellCatalog.SCORCHING_RAY, SpellCatalog.FIREBALL);
+
+        turnOf(cleric, knight, mage);
+
+        assertThat(List.of(knight, mage)).filteredOn(c -> c.hasCondition(Condition.PARALYZED)).extracting(Combatant::id).containsExactly(held);
+    }
+
+    /**
+     * A Roar that stuns for a turn whoever fails the save, half of them, against a claw that hits six times in ten. The
+     * wizard's turn is worth 21 with its Fireball and 6.6 without: the Roar 10.5 or 3.3, and a claw for 17 or 18 just less or
+     * just more than 10.5.
+     */
+    @ParameterizedTest
+    @CsvSource({"3, 17, true", "3, 18, false", "0, 17, false", "0, 5, true", "0, 6, false"})
+    void anActionThatStunsIsWorthTheTurnsItDenies(int highestSlot, int claw, boolean roars) {
+        SaveAction roar = new SaveAction("Roar", SaveAction.Cost.ACTION, new Area.Emanation(30), Ability.WIS, 15, null, null, List.of(),
+                false, false, new SaveAction.Usage.AtWill(), List.of(Rider.of(Condition.STUNNED, Rider.Until.END_OF_SOURCE_TURN)), null);
+        Combatant beast = new Combatant(creature("beast", Side.ENEMY, 6, 5).attacks(List.of(sword(claw))).saveActions(List.of(roar)).build());
+
+        EventLog log = turnOf(beast, wizard(highestSlot));
+
+        assertThat(log.of(CombatEvent.AbilityUse.class)).hasSize(roars ? 1 : 0);
+        assertThat(log.of(CombatEvent.Attack.class)).hasSize(roars ? 0 : 1);
+    }
+
+    /**
+     * A Fireball at a fighter that would wake the wizard asleep beside it does 42 for a slot of 4.5. It costs the two rounds
+     * the wizard would have slept: 42 while that one has a Fireball itself, and 13.2 when it has its Fire Bolt left.
+     */
+    @ParameterizedTest
+    @CsvSource({"3, Fire Bolt", "0, Fireball"})
+    void aSleepingCasterIsLeftAsleepForWhatItWouldCast(int sleepersSlots, String cast) {
+        Combatant mage = caster(creature("mage", Side.ENEMY, 15, 5), 3, List.of(SpellCatalog.FIRE_BOLT), SpellCatalog.FIREBALL);
+        Combatant sleeper = wizard(sleepersSlots);
+        sleeper.applyEffect(EffectSpec.of("mage", "Hypnotic Pattern", new Ending.Rounds(10), Condition.INCAPACITATED)
+                .limiting(Limits.NONE.withSpeed(Limits.Speed.ZERO).endingOnDamage()).heldBy("mage"));
+
+        EventLog log = turnOf(mage, fighter(6, 6), sleeper);
+
+        assertThat(log.of(CombatEvent.SpellCast.class)).extracting(CombatEvent.SpellCast::spell).containsExactly(cast);
     }
 }

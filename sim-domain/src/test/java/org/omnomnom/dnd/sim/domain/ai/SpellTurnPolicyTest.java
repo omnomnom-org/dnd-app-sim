@@ -313,17 +313,17 @@ class SpellTurnPolicyTest {
 
     /**
      * A Fireball that would also wake two patterned creatures is thrown only when it is still worth more than the
-     * cantrip. It averages 28, 21 a target at the assumed save; waking a swordsman costs two rounds of its 14.5. With
-     * one creature up beside the two asleep it is worth 63 less 58 for the waking and 4.5 for the slot, 0.5: the
-     * cantrip is cast. With three up it is worth 42 more, and is thrown.
+     * cantrip. It averages 28, 21 a target at the assumed save; waking a swordsman costs two rounds of its 24.5, six
+     * in ten of which hit. With one creature up beside the two asleep it is worth 63 less 58.8 for the waking and 4.5 for the
+     * slot, less than nothing: the cantrip is cast. With three up it is worth 42 more, and is thrown.
      */
     @ParameterizedTest
     @CsvSource({"1, Fire Bolt", "3, Fireball"})
     void anAreaIsThrownOverTheSleepingOnlyWhenThoseItCatchesAwakeAreWorthTheWaking(int awake, String cast) {
         Combatant wizard = wizard(at(1, 5), SpellCatalog.FIREBALL);
         List<Combatant> others = new ArrayList<>();
-        others.add(patterned("asleep-1", at(14, 4), 200, sword(10)));
-        others.add(patterned("asleep-2", at(14, 6), 200, sword(10)));
+        others.add(patterned("asleep-1", at(14, 4), 200, sword(20)));
+        others.add(patterned("asleep-2", at(14, 6), 200, sword(20)));
         for (int i = 0; i < awake; i++) {
             others.add(creature("awake-" + i, Side.ENEMY, at(13, 4 + i), 200, sword(10)));
         }

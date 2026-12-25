@@ -360,9 +360,9 @@ class ConditionPolicyTest {
                 false, false, new SaveAction.Usage.AtWill(), List.of(riders), null);
     }
 
-    /** A hero whose attack deals 40: that is its threat. */
+    /** A hero whose axe deals 50 six times in ten: its turn is worth 30. */
     private static Combatant threatening(String id, Cell at, Condition... immunities) {
-        return new Combatant(spec(id, Side.PARTY, at, melee("Axe", 5, 40)).conditionImmunities(Set.of(immunities)).build());
+        return new Combatant(spec(id, Side.PARTY, at, melee("Axe", 5, 50)).conditionImmunities(Set.of(immunities)).build());
     }
 
     /** Whether a beast with a claw for this much damage, expected to hit half the time, roars instead. */
@@ -375,14 +375,14 @@ class ConditionPolicyTest {
     }
 
     /**
-     * Half the time the save fails; the effect lasts one turn or counts as two; it is worth all of the 40 the hero deals,
-     * or two fifths of it. The beast roars when that is strictly more than half its claw.
+     * Half the time the save fails; the effect lasts one turn or counts as two; it is worth all of the 30 the hero is
+     * expected to deal, or two fifths of it. The beast roars when that is strictly more than half its claw.
      */
     @ParameterizedTest
     @CsvSource({
-        "FRIGHTENED, START_OF_SOURCE_TURN, 16", "POISONED, END_OF_TARGET_TURN, 16", "BLINDED, END_OF_SOURCE_TURN, 16",
-        "PRONE, OPEN, 32", "RESTRAINED, MINUTE, 32",
-        "INCAPACITATED, START_OF_SOURCE_TURN, 40", "PARALYZED, MINUTE, 80", "STUNNED, END_OF_SOURCE_TURN, 40"
+        "FRIGHTENED, START_OF_SOURCE_TURN, 12", "POISONED, END_OF_TARGET_TURN, 12", "BLINDED, END_OF_SOURCE_TURN, 12",
+        "PRONE, OPEN, 24", "RESTRAINED, MINUTE, 24",
+        "INCAPACITATED, START_OF_SOURCE_TURN, 30", "PARALYZED, MINUTE, 60", "STUNNED, END_OF_SOURCE_TURN, 30"
     })
     void anActionThatOnlyHindersIsUsedWhenItIsWorthMoreThanTheAttacks(Condition condition, Until until, int clawWorthTheSame) {
         SaveAction roar = roar(Cost.ACTION, null, Rider.of(condition, until));
@@ -393,11 +393,11 @@ class ConditionPolicyTest {
     @Test
     void everyCreatureCaughtCountsAndSoDoesTheDamage() {
         SaveAction roar = roar(Cost.ACTION, null, Rider.of(Condition.FRIGHTENED, Until.START_OF_SOURCE_TURN));
-        assertThat(roars(31, roar, threatening(HERO, at(11, 10)), threatening("second", at(9, 10)))).isTrue();
-        assertThat(roars(32, roar, threatening(HERO, at(11, 10)), threatening("second", at(9, 10)))).isFalse();
+        assertThat(roars(23, roar, threatening(HERO, at(11, 10)), threatening("second", at(9, 10)))).isTrue();
+        assertThat(roars(24, roar, threatening(HERO, at(11, 10)), threatening("second", at(9, 10)))).isFalse();
         SaveAction thunder = roar(Cost.ACTION, Dice.of(0, 1, 10), Rider.of(Condition.FRIGHTENED, Until.START_OF_SOURCE_TURN));
-        assertThat(roars(25, thunder, threatening(HERO, at(11, 10)))).isTrue();
-        assertThat(roars(26, thunder, threatening(HERO, at(11, 10)))).isFalse();
+        assertThat(roars(21, thunder, threatening(HERO, at(11, 10)))).isTrue();
+        assertThat(roars(22, thunder, threatening(HERO, at(11, 10)))).isFalse();
     }
 
     @Test

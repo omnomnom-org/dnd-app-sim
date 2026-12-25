@@ -28,6 +28,7 @@ import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Side;
+import org.omnomnom.dnd.sim.domain.dice.Dice;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
 import org.omnomnom.dnd.sim.domain.grid.GridMath;
@@ -522,6 +523,39 @@ class HelpPolicyTest {
 
         assertThat(castBy(log, HEALER)).containsExactly(heals ? CURE : FLAME);
         assertThat(Integer.signum(druid.hp() - 30)).isEqualTo(heals ? 1 : 0);
+    }
+
+    /** What a caster is expected to do to the healer is weighed too: 12 of the touch against 21 of a Fireball, and 6.6 of a Fire Bolt. */
+    @ParameterizedTest
+    @CsvSource({"3, false", "0, true"})
+    void theActionGoesToHealingOneselfOnlyWhenTheHealBuysARoundOfSpells(int slotOfLevel3, boolean heals) {
+        Combatant druid = caster(at(5, 5), SpellCatalog.CURE_WOUNDS);
+        CombatantTestAccess.setHp(druid, 30);
+        SpellcastingSpec casting = new SpellcastingSpec(Ability.WIS, List.of(new SpellcastingSpec.Slot(3, slotOfLevel3)),
+                List.of(SpellCatalog.FIRE_BOLT), List.of(SpellCatalog.FIREBALL), false);
+
+        EventLog log = turn(FIELD, druid, new Combatant(spec(FOE, Side.ENEMY, at(8, 5), 100).spellcasting(casting).build()));
+
+        assertThat(castBy(log, HEALER)).containsExactly(heals ? CURE : FLAME);
+    }
+
+    /**
+     * A ray for 18 at a spell attack bonus of 6 is expected to do 10.8 to a healer in armour of 15, and 13.5 to one of 12. With
+     * a sword for 15 beside it the enemy does one or the other, not both.
+     */
+    @ParameterizedTest
+    @CsvSource({"15, true", "12, false"})
+    void aSpellAttackOnTheHealerIsWeighedByItsArmorClass(int armorClass, boolean heals) {
+        Combatant druid = new Combatant(casterSpec(at(5, 5), List.of(SpellCatalog.SACRED_FLAME), SpellCatalog.CURE_WOUNDS).ac(armorClass).build());
+        CombatantTestAccess.setHp(druid, 30);
+        Spell ray = new Spell("ray", "Ray", 0, Spell.CastingTime.ACTION, 60, false,
+                SpellKind.AttackDamage.of((slot, level) -> Dice.of(0, 1, 18), DamageType.FIRE));
+        Combatant foe = new Combatant(spec(FOE, Side.ENEMY, at(8, 5), 100).attacks(List.of(swordOf(15)))
+                .spellcasting(new SpellcastingSpec(Ability.WIS, List.of(), List.of(ray), List.of(), false)).build());
+
+        EventLog log = turn(FIELD, druid, foe);
+
+        assertThat(castBy(log, HEALER)).containsExactly(heals ? CURE : FLAME);
     }
 
     @Test

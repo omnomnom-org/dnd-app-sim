@@ -50,7 +50,7 @@ import org.omnomnom.dnd.sim.domain.grid.GridMath;
  *   <li>A creature does not hold back a limited action (Recharge, so many a day) for a better moment, nor try its
  *       second-best save action when the best turns out not to be usable.
  *   <li>A creature with no attacks does not move while its save actions are spent.
- *   <li>Other creatures gauge a monster's threat by its attacks, not by its save actions.
+ *   <li>Other creatures gauge what there is to fear of a monster by its attacks and its damage spells, not by its save actions.
  *   <li>An action whose failed save only slows its victims, takes their Reactions or leaves them one of their action and
  *       their Bonus Action is worth nothing beside its damage, and one without damage is then not used.
  *   <li>A creature that also casts spells, and closes in for a save action it then does not use, can be left with
@@ -268,11 +268,11 @@ final class SaveActionTactics {
 
     /**
      * What a failed save does to the creature beyond damage, in damage prevented, as the policy values a control spell:
-     * the creature's own output for the turns the effect lasts (one for an effect that ends with somebody's next turn,
-     * else the two a control is assumed to deny), at the assumed chance that it fails. All of that output is denied by
-     * an effect that keeps it from acting, two fifths by one that puts its attacks at a Disadvantage or gives others
-     * Advantage against it, nothing by any other; and nothing by conditions it has already or is immune to, nor on a
-     * creature that cannot act as it is: its turns are denied already.
+     * what its turns are worth ({@link TacticalPolicy#worthOfATurn}) while the effect lasts (one for an effect that ends with
+     * somebody's next turn, else the two a control is assumed to deny), at the assumed chance that it fails. All of that is
+     * denied by an effect that keeps it from acting, two fifths by one that puts its attacks at a Disadvantage or gives
+     * others Advantage against it, nothing by any other; and nothing by conditions it has already or is immune to, nor on
+     * a creature that cannot act as it is: its turns are denied already.
      */
     private static double worthBeyondDamage(SaveAction action, Combatant victim) {
         if (!Conditions.canAct(victim)) {
@@ -281,7 +281,7 @@ final class SaveActionTactics {
         double worth = 0;
         for (Rider rider : action.onFail()) {
             if (!rider.isNothingNewTo(victim)) {
-                worth += TacticalPolicy.ASSUMED_SAVE_FAIL * turns(rider) * shareDenied(rider) * TacticalPolicy.threatOf(victim);
+                worth += TacticalPolicy.ASSUMED_SAVE_FAIL * turns(rider) * shareDenied(rider) * TacticalPolicy.worthOfATurn(victim);
             }
         }
         return worth;
