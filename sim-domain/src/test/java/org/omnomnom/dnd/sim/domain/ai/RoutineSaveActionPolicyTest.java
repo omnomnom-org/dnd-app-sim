@@ -21,6 +21,7 @@ import org.omnomnom.dnd.sim.domain.combat.SaveAction.Usage;
 import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
+import org.omnomnom.dnd.sim.domain.combat.spell.BuffSpec;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.Condition;
@@ -138,6 +139,56 @@ class RoutineSaveActionPolicyTest {
         assertThat(deeds(2, beast(List.of(routine)), hero("a", EAST)))
                 .containsExactly("Bite at a", "[Breath on 1]", "Bite at a", "Bite at a", "Claw at a", "Bite at a");
     }
+
+    // ---- an attack beside the routine ----------------------------------------------------------
+
+    private static Combatant hasted(Combatant creature) {
+        creature.applyBuff(new BuffSpec("haste", BEAST, 10, null, null, 2, true, null, false));
+        return creature;
+    }
+
+    /** Haste gives "one attack only": it is the best one, and never the Breath, however much more that would do. */
+    @Test
+    void whatHasteGivesIsOneAttackAfterTheRoutine() {
+        List<AttackRoutine> routines = List.of(routine(attack(CLAW), attackOr(BITE, breath(100)), attack(CLAW)));
+
+        assertThat(deeds(1, beast(routines), hero("a", EAST))).containsExactly("Claw at a", "[Breath on 1]", "Claw at a");
+        assertThat(deeds(1, hasted(beast(routines)), hero("a", EAST))).containsExactly("Claw at a", "[Breath on 1]", "Claw at a", "Bite at a");
+    }
+
+    /** Two Claws take the first; the third goes at whoever else is in reach, and nobody walks for it. */
+    @Test
+    void theAttackBesideTheRoutineGoesAtWhoeverIsLeftInReach() {
+        List<AttackRoutine> routines = List.of(routine(attack(CLAW), attack(CLAW)));
+
+        assertThat(deeds(1, hasted(beast(routines)), hero("a", EAST, 40), hero("b", new Cell(9, 10))))
+                .containsExactly("Claw at a", "Claw at a", "Claw at b");
+        assertThat(deeds(1, hasted(beast(routines)), hero("a", EAST, 40), hero("b", new Cell(7, 10))))
+                .containsExactly("Claw at a", "Claw at a");
+    }
+
+    /** The Tail reaches 10 ft and the Fang 5: the Fang is lost, and the Tail comes once more and not twice. */
+    @Test
+    void anAttackOfTheRoutineThatIsLostIsNotMadeUpFor() {
+        AttackProfile fang = AttackProfile.builder("Fang", AttackKind.MELEE, 50, Dice.of(0, 1, 5), DamageType.PIERCING).reachFt(5).build();
+        Combatant rooted = new Combatant(beast(List.of(routine(attack(CLAW), attack(fang), attack(fang)))).spec().toBuilder().speedFt(0).build());
+
+        assertThat(deeds(1, hasted(rooted), hero("a", new Cell(12, 10)))).containsExactly("Claw at a", "Claw at a");
+    }
+
+    @Test
+    void afterADashNoAttackFollows() {
+        assertThat(deeds(1, hasted(beast(List.of(routine(attack(CLAW))))), hero("a", new Cell(30, 10)))).containsExactly("Dash");
+    }
+
+    /** A creature that only ever uses save actions has nothing to make one attack with. */
+    @Test
+    void aCreatureWithoutAnAttackMakesNone() {
+        assertThat(deeds(1, hasted(beast(List.of(routine(use(breath(10)), use(breath(10)))))), hero("a", EAST)))
+                .containsExactly("[Breath on 1]", "[Breath on 1]");
+    }
+
+    // ---- which routine, and whether at all -----------------------------------------------------
 
     /** Alone the breath would beat the bite. With the bite before it, it is worth more still. */
     @Test

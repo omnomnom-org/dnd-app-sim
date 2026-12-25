@@ -28,7 +28,7 @@ final class SpecialMoves {
 
     /** The moves of {@code self} whose limits let it make them now, in its own order. */
     List<SpecialMove> available(Combatant self) {
-        List<SpecialMove> own = self.spec().specialMoves();
+        List<SpecialMove> own = self.statBlock().specialMoves();
         return own.isEmpty() ? own : own.stream().filter(move -> uses.isAvailable(self, move)).toList();
     }
 

@@ -13,6 +13,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
+import org.omnomnom.dnd.sim.domain.combat.AttackRoutine;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
 import org.omnomnom.dnd.sim.domain.combat.EffectSpec;
@@ -120,6 +121,20 @@ class WorthOfATurnTest {
                 SpellCatalog.HASTE, SpellCatalog.HEX);
 
         assertThat(TacticalPolicy.worthOfATurn(enchanter)).isCloseTo(2.4, within(CLOSE));
+    }
+
+    /** In the form of a Beast a druid casts nothing, whatever slots it has: it is worth the Beast's attacks until it leaves the form. */
+    @Test
+    void aDruidInTheFormOfABeastIsWorthItsAttacks() {
+        Combatant druid = caster(hero("druid", 5, 5), 3, List.of(SpellCatalog.FIRE_BOLT), SpellCatalog.FIREBALL);
+        AttackProfile rend = SureBlow.usual(AC, "Rend", AttackKind.MELEE, 7, DamageType.SLASHING).reachFt(5).build();
+        AttackRoutine.Slot one = new AttackRoutine.Slot(List.of(rend));
+
+        druid.enterForm(creature("lion", Side.PARTY, 5, 5).attacks(List.of(rend)).extraAttacks(1).routines(List.of(new AttackRoutine(List.of(one, one)))).build());
+        assertThat(TacticalPolicy.worthOfATurn(druid)).isCloseTo(8.4, within(CLOSE));
+
+        druid.clearForm();
+        assertThat(TacticalPolicy.worthOfATurn(druid)).isCloseTo(21, within(CLOSE));
     }
 
     /** One that knows only spells it has no slot for is worth its weapon too. */

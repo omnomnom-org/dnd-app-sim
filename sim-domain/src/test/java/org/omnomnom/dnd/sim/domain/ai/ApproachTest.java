@@ -152,6 +152,16 @@ class ApproachTest {
         }
 
         @Override
+        public boolean takeForm() {
+            return api.takeForm();
+        }
+
+        @Override
+        public boolean leaveForm() {
+            return api.leaveForm();
+        }
+
+        @Override
         public boolean startLastingFeature() {
             return api.startLastingFeature();
         }
@@ -184,6 +194,11 @@ class ApproachTest {
         @Override
         public List<SaveAction> availableSaveActions() {
             return api.availableSaveActions();
+        }
+
+        @Override
+        public boolean isReady(SaveAction action) {
+            return api.isReady(action);
         }
 
         @Override

@@ -298,8 +298,16 @@ public final class MonsterCompiler {
      * says of rising again (the troll): a hero does not know to burn a troll that lies there.
      */
     public static Combatant spawn(MonsterTemplate template, Placement placement) {
+        return new Combatant(statBlock(template, placement));
+    }
+
+    /**
+     * What a creature of this kind is made from. It is also the stat block a druid fights with in the form of the Beast
+     * (Wild Shape), so that a form has the numbers the monster has.
+     */
+    public static CombatantSpec statBlock(MonsterTemplate template, Placement placement) {
         int extraAttacks = Math.max(0, template.longestRoutine() - 1);
-        return new Combatant(CombatantSpec.builder(
+        return CombatantSpec.builder(
                         placement.id(), template.name(), placement.side(),
                         1, // monsters have no character level; proficiency comes from save overrides
                         template.abilities(), template.ac(), template.maxHp())
@@ -318,6 +326,6 @@ public final class MonsterCompiler {
                 .features(template.features())
                 .diesAtZero(true)
                 .position(placement.position())
-                .build());
+                .build();
     }
 }

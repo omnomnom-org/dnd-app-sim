@@ -542,7 +542,7 @@ monster's attacks in the same place and the same way a caster weighs a spell aga
 - **An action or a Bonus Action, not both** (the dretch's Fetid Cloud). A creature under that limit keeps its action: it
   takes no Bonus Action while its action is there, with one exception, a heal for an ally at 0 Hit Points. One whose
   action had no use asks once more for what it gave up for it: a monster for a save action that costs a Bonus Action, a
-  hero for Lay on Hands or a heal, or else for its Rage or Wild Shape (since rules version 7). All steps before the action
+  hero for Lay on Hands or a heal, or else for its Rage (since rules version 7). All steps before the action
   go through one place that holds this (`ActionFirst`). A monk's strikes with Martial Arts are its Bonus Action, so it has
   none then.
 - **Where it aims.** It tries the cell of each conscious opponent as the aim and takes the aim worth the most, the
@@ -705,7 +705,8 @@ more of
 - **its attacks**: its strongest routine or its Attack action, at a chance to hit of 0.6, for nobody in particular is attacked;
 - **its best damage spell**: of its cantrips and of the damage spells it has a slot for, each from the highest slot it has left. A spell
   attack counts its average damage times its rays at the same 0.6, a spell with a saving throw three quarters of its average, or
-  half when a success avoids it all. One creature is caught, whatever Hit Points it has.
+  half when a success avoids it all. One creature is caught, whatever Hit Points it has. A druid in the form of a Beast casts nothing,
+  and is worth the Beast's attacks until it leaves the form.
 
 A wizard of level 5 with a slot for its Fireball is worth 21 a turn, and 2.1 with its weapon, which was all that counted before
 there was this measure; a fighter of that level is worth 13.2. When the slots are spent the wizard counts for its cantrip. The

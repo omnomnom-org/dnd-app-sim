@@ -183,6 +183,17 @@ final class SaveActionTactics {
         return readyAmong(api, actions).stream().mapToDouble(action -> fromHereOrOnceClose(api, action, target).value()).max().orElse(0);
     }
 
+    /**
+     * What the best of these actions is worth in place of an attack at {@code target}, before the creature moves and as
+     * {@link #usedInRoutine} would then aim it: one that catches a single creature at {@code target}, from here or once the creature
+     * has closed in, any other as {@link #worthOnceCloseTo} has it. 0 when none is ready.
+     */
+    static double worthInPlaceOfAnAttackAt(TurnApi api, List<SaveAction> actions, Combatant target) {
+        return readyAmong(api, actions).stream()
+                .mapToDouble(action -> isForOne(action) ? worthTo(api, action, target) : fromHereOrOnceClose(api, action, target).value())
+                .max().orElse(0);
+    }
+
     /** Whether one of these actions is ready and would do something to {@code target} from this many feet. */
     static boolean works(TurnApi api, List<SaveAction> actions, int distanceFt, Combatant target) {
         return readyAmong(api, actions).stream()
@@ -216,7 +227,7 @@ final class SaveActionTactics {
 
     /** Those of {@code actions} whose limits let the creature use them now. The engine is not asked about none. */
     private static List<SaveAction> readyAmong(TurnApi api, List<SaveAction> actions) {
-        return actions.isEmpty() ? List.of() : actions.stream().filter(api.availableSaveActions()::contains).toList();
+        return actions.isEmpty() ? List.of() : actions.stream().filter(api::isReady).toList();
     }
 
     // ---- what one is worth ---------------------------------------------------------------------
