@@ -400,13 +400,23 @@ class HarmlessDamagePolicyTest {
         assertThat(does(bugbear, hero)).containsExactly(HAMMER);
     }
 
-    /** Held by another, it is not held by this one; and whoever cannot be Grappled, or gives no Advantage for it, is struck. */
+    /** Grappled by another bugbear, the hero is not Grappled by this one, and gives it no Advantage: it takes hold as well. */
+    @Test
+    void whomAnotherHoldsItGrabsAllTheSame() {
+        Combatant bugbear = new Combatant(bugbear(AttackWhen.TARGET_HELD));
+        Combatant hero = new Combatant(spec("hero", Side.PARTY, BESIDE).build());
+        Combatant other = new Combatant(spec("other", Side.ENEMY, new Cell(7, 5)).build());
+        hero.applyEffect(EffectSpec.of(other.id(), GRAB, Ending.OPEN, Condition.GRAPPLED)
+                .limiting(Limits.NONE.withHold(new Limits.Hold(12, false, 10, 1, null))));
+        assertThat(does(bugbear, hero, other)).containsExactly(GRAB);
+        assertThat(hero.isHeldBy(bugbear)).isTrue();
+        assertThat(hero.isHeldBy(other)).isTrue();
+        assertThat(does(bugbear, hero, other)).containsExactly(HAMMER);
+    }
+
+    /** Whoever cannot be Grappled, or gives no Advantage for it, is struck. */
     @Test
     void itGrabsOnlyForTheAdvantageItGets() {
-        Combatant heldByAnother = new Combatant(spec("hero", Side.PARTY, BESIDE).build());
-        heldByAnother.applyEffect(EffectSpec.of("other", "Bite", Ending.OPEN, Condition.RESTRAINED)
-                .limiting(Limits.NONE.withHold(new Limits.Hold(12, false, 500, 1, null))));
-        assertThat(heldByAnother.isHeldBy(new Combatant(bugbear(null)))).isFalse();
         assertThat(does(new Combatant(bugbear(null)), new Combatant(spec("hero", Side.PARTY, BESIDE).build()))).containsExactly(HAMMER);
         assertThat(does(new Combatant(bugbear(AttackWhen.FIRST_ROUND)), new Combatant(spec("hero", Side.PARTY, BESIDE).build()))).containsExactly(HAMMER);
         Combatant cannotBeHeld = new Combatant(spec("hero", Side.PARTY, BESIDE).conditionImmunities(Set.of(Condition.GRAPPLED)).build());

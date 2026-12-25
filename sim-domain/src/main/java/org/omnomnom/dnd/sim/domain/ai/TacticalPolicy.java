@@ -16,6 +16,7 @@ import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.Conditions;
 import org.omnomnom.dnd.sim.domain.combat.Feature;
 import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
+import org.omnomnom.dnd.sim.domain.combat.Rider;
 import org.omnomnom.dnd.sim.domain.combat.TurnApi;
 import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
@@ -163,7 +164,8 @@ public final class TacticalPolicy {
     /**
      * The one of these attacks with which the creature takes hold of {@code target}, when another of them has Advantage
      * against a creature it holds (the bugbear's Grab, for its Light Hammer; the mimic's Pseudopod, for its Bite). Empty
-     * when none has, when it holds the target already, and when the hold would do nothing to the target.
+     * when none has, when it holds the target already, and when the target is immune to the hold. That somebody else holds
+     * the target is no reason not to: the Advantage is only against whom the creature holds itself.
      */
     private static Optional<AttackProfile> holdFirst(Combatant self, List<AttackProfile> attacks, Combatant target) {
         boolean gains = attacks.stream().anyMatch(attack -> attack.advantageWhen() == AttackWhen.TARGET_HELD);
@@ -172,8 +174,13 @@ public final class TacticalPolicy {
         }
         return attacks.stream()
                 .filter(attack -> attack.advantageWhen() != AttackWhen.TARGET_HELD)
-                .filter(attack -> attack.onHit().stream().anyMatch(rider -> rider.limits().hold() != null && !rider.isNothingNewTo(target)))
+                .filter(attack -> attack.onHit().stream().anyMatch(rider -> takesHoldOf(target, rider)))
                 .findFirst();
+    }
+
+    /** Whether this part of a hit is a hold, and of a kind that {@code target} is not immune to. */
+    private static boolean takesHoldOf(Combatant target, Rider rider) {
+        return rider.limits().hold() != null && !rider.conditions().stream().allMatch(target::isImmuneTo);
     }
 
     /** What the routine is worth against a target at this distance, counting only the attacks that can be made from here. */
