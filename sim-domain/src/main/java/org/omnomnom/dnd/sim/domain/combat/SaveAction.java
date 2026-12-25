@@ -124,14 +124,17 @@ public record SaveAction(
         return damage != null;
     }
 
-    /** Average damage to one creature that fails its save: the mean of every component; 0 when it deals none. */
-    public double averageDamage() {
+    /**
+     * Average damage to {@code victim} when it fails its save: the mean of every component whose type can hurt it; 0 when
+     * the action deals none.
+     */
+    public double averageDamageTo(Combatant victim) {
         if (!dealsDamage()) {
             return 0;
         }
-        double avg = damage.mean();
+        double avg = victim.isUnhurtBy(damageType) ? 0 : damage.mean();
         for (ExtraDamage e : extraDamage) {
-            avg += e.damage().mean();
+            avg += victim.isUnhurtBy(e.type()) ? 0 : e.damage().mean();
         }
         return avg;
     }

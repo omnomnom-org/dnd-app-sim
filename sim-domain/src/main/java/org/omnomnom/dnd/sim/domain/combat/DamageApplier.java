@@ -68,7 +68,7 @@ final class DamageApplier {
         Set<DamageType> types = EnumSet.noneOf(DamageType.class);
         for (Damage.Component component : damage.components()) {
             DamageType type = component.type();
-            if (absorbs(target, type)) {
+            if (target.absorbs(type)) {
                 absorbed += component.amount();
                 continue;
             }
@@ -83,10 +83,6 @@ final class DamageApplier {
         int left = target.hp() + target.tempHp();
         boolean staysUp = wasConscious && dealt >= left && staysUp(target, dealt, types, damage.critical());
         return new Landed(wasConscious, target.takeDamage(staysUp ? left - 1 : dealt, damage.critical()), dealt, absorbed);
-    }
-
-    private static boolean absorbs(Combatant target, DamageType type) {
-        return target.features().stream().anyMatch(f -> f.absorbs(type));
     }
 
     /** Whether a creature that this damage would bring to 0 Hit Points keeps 1, by a save that a feature gives it. */

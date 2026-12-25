@@ -72,17 +72,18 @@ final class MovementRules {
     }
 
     /**
-     * The attack {@code c} makes as an opportunity attack: the strongest of the melee attacks it can make right now
-     * (a Wild Shape form strikes with the form's attack), the first of equals; empty when it has none.
+     * The attack {@code c} makes on {@code mover} as an opportunity attack: of the melee attacks it can make right now (a
+     * Wild Shape form strikes with the form's attack) the one that deals it the most, the first of equals; empty when it
+     * has none.
      */
-    static Optional<AttackProfile> opportunityWeapon(Combatant c) {
+    static Optional<AttackProfile> opportunityWeapon(Combatant c, Combatant mover) {
         List<AttackProfile> melee = new ArrayList<>();
         for (AttackProfile attack : c.activeAttacks()) {
             if (attack.kind() == AttackKind.MELEE) {
                 melee.add(attack);
             }
         }
-        return Picks.firstMax(melee, AttackProfile::averageDamage);
+        return Picks.firstMax(melee, weapon -> weapon.averageDamageTo(mover));
     }
 
     /**
@@ -100,7 +101,7 @@ final class MovementRules {
         List<Threat> threats = new ArrayList<>();
         ctx.roster().forEach(other -> {
             if (other.side() != mover.side() && ctx.reactions().available(other) && Conditions.canReact(other)) {
-                opportunityWeapon(other).ifPresent(weapon -> threats.add(new Threat(other, weapon)));
+                opportunityWeapon(other, mover).ifPresent(weapon -> threats.add(new Threat(other, weapon)));
             }
         });
         return threats;

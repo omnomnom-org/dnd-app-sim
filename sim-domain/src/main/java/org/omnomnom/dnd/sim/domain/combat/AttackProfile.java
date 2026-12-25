@@ -71,6 +71,15 @@ public record AttackProfile(
         return avg;
     }
 
+    /** Average damage of one hit on {@code target}: a component of a type that cannot hurt it counts nothing. */
+    public double averageDamageTo(Combatant target) {
+        double avg = target.isUnhurtBy(damageType) ? 0 : damage.mean();
+        for (ExtraDamage e : extraDamage) {
+            avg += target.isUnhurtBy(e.type()) ? 0 : e.damage().mean();
+        }
+        return avg;
+    }
+
     public static Builder builder(String name, AttackKind kind, int attackBonus, Dice damage, DamageType damageType) {
         return new Builder(name, kind, attackBonus, damage, damageType);
     }

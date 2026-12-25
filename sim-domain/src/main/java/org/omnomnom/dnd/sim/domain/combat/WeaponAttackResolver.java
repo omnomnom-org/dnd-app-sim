@@ -141,8 +141,7 @@ final class WeaponAttackResolver {
     }
 
     private AttackSituation situation(Combatant self, Combatant target) {
-        boolean held = target.effects().holds().stream().anyMatch(hold -> hold.source().equals(self.id()));
-        return new AttackSituation(ctx.roster().hasAdjacentAlly(self, target), held, ctx.round());
+        return new AttackSituation(ctx.roster().hasAdjacentAlly(self, target), target.isHeldBy(self), ctx.round());
     }
 
     /**

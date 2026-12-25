@@ -292,7 +292,8 @@ class MonsterSaveActionsTest {
         assertThat(a.extraDamage()).containsExactly(
                 new ExtraDamage(Dice.of(3, 8, 0), DamageType.FIRE), new ExtraDamage(Dice.of(0, 1, 9), DamageType.COLD));
         // The Bite's damage row is not the breath's.
-        assertThat(a.averageDamage()).isEqualTo(11.0 + 13.5 + 9.0);
+        Combatant anybody = MonsterCompiler.spawn(compile(BREATH_ROW, prose()), new Placement("d", Side.ENEMY, new Cell(0, 0)));
+        assertThat(a.averageDamageTo(anybody)).isEqualTo(11.0 + 13.5 + 9.0);
     }
 
     @Test

@@ -281,6 +281,8 @@ class MovementPolicyTest {
         return new Threat(creature(id, Side.ENEMY, at, 100, weapon), weapon);
     }
 
+    private static final Combatant WALKER = creature("walker", Side.PARTY, at(2, 5), 100, melee("Sword", 5, 1));
+
     private static Route route(Cell... cells) {
         return new Route(List.of(cells));
     }
@@ -291,9 +293,9 @@ class MovementPolicyTest {
         // along row 5: out of the first reach, nowhere near the second, into the third and no farther
         Route walk = route(at(2, 5), at(3, 5), at(4, 5), at(5, 5));
 
-        assertThat(MovementTactics.exposure(walk, threats, FIELD, HALF)).isEqualTo(4.0);
-        assertThat(MovementTactics.exposure(walk, threats, FIELD, TacticsWeights.DEFAULT)).isEqualTo(0.6 * 8);
-        assertThat(MovementTactics.exposure(walk, List.of(), FIELD, HALF)).isZero();
+        assertThat(MovementTactics.exposure(WALKER, walk, threats, FIELD, HALF)).isEqualTo(4.0);
+        assertThat(MovementTactics.exposure(WALKER, walk, threats, FIELD, TacticsWeights.DEFAULT)).isEqualTo(0.6 * 8);
+        assertThat(MovementTactics.exposure(WALKER, walk, List.of(), FIELD, HALF)).isZero();
     }
 
     @Test
@@ -301,7 +303,7 @@ class MovementPolicyTest {
         List<Threat> threats = List.of(threat("twice", at(4, 4), 5, 8));
         Route outInAndOut = route(at(3, 5), at(2, 6), at(3, 6), at(4, 5), at(5, 6), at(6, 6));
 
-        assertThat(MovementTactics.exposure(outInAndOut, threats, FIELD, HALF)).isEqualTo(4.0);
+        assertThat(MovementTactics.exposure(WALKER, outInAndOut, threats, FIELD, HALF)).isEqualTo(4.0);
     }
 
     @Test
@@ -311,8 +313,8 @@ class MovementPolicyTest {
         Route walk = route(at(2, 5), at(3, 5));
         TacticsWeights tenth = new TacticsWeights(2, 1, 0.1, 5, 0.1, 0.25);
 
-        assertThat(MovementTactics.exposure(walk, threats, FIELD, tenth)).isEqualTo(0.1 * 1 + 0.1 * 2 + 0.1 * 3);
-        assertThat(MovementTactics.exposure(walk, threats.reversed(), FIELD, tenth)).isEqualTo(0.1 * 3 + 0.1 * 2 + 0.1 * 1);
+        assertThat(MovementTactics.exposure(WALKER, walk, threats, FIELD, tenth)).isEqualTo(0.1 * 1 + 0.1 * 2 + 0.1 * 3);
+        assertThat(MovementTactics.exposure(WALKER, walk, threats.reversed(), FIELD, tenth)).isEqualTo(0.1 * 3 + 0.1 * 2 + 0.1 * 1);
     }
 
     @Test
@@ -322,9 +324,9 @@ class MovementPolicyTest {
                 .wall(at(3, 6)).wall(at(3, 7)).build();
         List<Threat> threats = List.of(threat("long", at(2, 3), 10, 8));
 
-        assertThat(MovementTactics.exposure(route(at(4, 3), at(5, 3), at(6, 3)), threats, Grid.open(12, 8), HALF)).isEqualTo(4.0);
-        assertThat(MovementTactics.exposure(route(at(4, 3), at(5, 3), at(6, 3)), threats, walled, HALF)).isZero();
-        assertThat(MovementTactics.exposure(route(at(3, 3), at(4, 3)), threats, Grid.open(12, 8), HALF)).as("still inside").isZero();
+        assertThat(MovementTactics.exposure(WALKER, route(at(4, 3), at(5, 3), at(6, 3)), threats, Grid.open(12, 8), HALF)).isEqualTo(4.0);
+        assertThat(MovementTactics.exposure(WALKER, route(at(4, 3), at(5, 3), at(6, 3)), threats, walled, HALF)).isZero();
+        assertThat(MovementTactics.exposure(WALKER, route(at(3, 3), at(4, 3)), threats, Grid.open(12, 8), HALF)).as("still inside").isZero();
     }
 
     // ---- whom it attacks ------------------------------------------------------------------------

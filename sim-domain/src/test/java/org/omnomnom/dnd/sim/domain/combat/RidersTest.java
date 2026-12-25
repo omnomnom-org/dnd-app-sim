@@ -294,7 +294,7 @@ class RidersTest {
 
         assertThat(skirmish.turnOf(beast, SPEED).useSaveAction(roar, beast.position())).hasValue(0);
 
-        assertThat(roar.averageDamage()).isZero();
+        assertThat(roar.averageDamageTo(fails)).isZero();
         assertThat(fails.hp() + saves.hp()).isEqualTo(80);
         assertThat(skirmish.events()).containsExactly(
                 new CombatEvent.AbilityUse(BEAST, ROAR, "action", 2, 0), gained("fails", Condition.FRIGHTENED, ROAR));

@@ -465,6 +465,16 @@ public final class Combatant {
         return DamageResponse.NORMAL;
     }
 
+    /** Whether the creature takes nothing of damage of that type and regains it as Hit Points (Fire Absorption). */
+    public boolean absorbs(DamageType type) {
+        return features.stream().anyMatch(f -> f.absorbs(type));
+    }
+
+    /** Whether damage of that type cannot hurt the creature: it is immune to it, or absorbs it. */
+    public boolean isUnhurtBy(DamageType type) {
+        return damageResponseFor(type) == DamageResponse.IMMUNE || absorbs(type);
+    }
+
     /** Tell the creature's features that it took {@code dealt} damage of {@code type} (after resistances). */
     public void noteDamage(DamageType type, int dealt) {
         if (dealt > 0) {
@@ -542,6 +552,11 @@ public final class Combatant {
     /** Whether something holds this creature that it could try to escape from. */
     public boolean isHeld() {
         return !effects.holds().isEmpty();
+    }
+
+    /** Whether {@code holder} is what holds this creature, with whatever attack or action. */
+    public boolean isHeldBy(Combatant holder) {
+        return effects.holds().stream().anyMatch(hold -> hold.source().equals(holder.id));
     }
 
     /**

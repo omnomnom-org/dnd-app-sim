@@ -204,13 +204,13 @@ class MovementRulesTest {
         Combatant armed = foe("armed", THERE,
                 melee("Dagger", 5, 2), ranged("Longbow", 30), melee("Greataxe", 5, 9), melee("Halberd", 10, 9));
 
-        assertThat(MovementRules.opportunityWeapon(armed)).map(AttackProfile::name).contains("Greataxe");
+        assertThat(MovementRules.opportunityWeapon(armed, mover())).map(AttackProfile::name).contains("Greataxe");
     }
 
     @Test
     void aCreatureWithNoMeleeAttackHasNoOpportunityWeapon() {
-        assertThat(MovementRules.opportunityWeapon(foe("archer", THERE, ranged("Longbow", 30)))).isEmpty();
-        assertThat(MovementRules.opportunityWeapon(foe("unarmed", THERE))).isEmpty();
+        assertThat(MovementRules.opportunityWeapon(foe("archer", THERE, ranged("Longbow", 30)), mover())).isEmpty();
+        assertThat(MovementRules.opportunityWeapon(foe("unarmed", THERE), mover())).isEmpty();
     }
 
     @Test
@@ -219,7 +219,7 @@ class MovementRulesTest {
         AttackProfile bite = melee("Bite", 5, 1);
         druid.enterForm(new ActiveForm(12, bite));
 
-        assertThat(MovementRules.opportunityWeapon(druid)).contains(bite);
+        assertThat(MovementRules.opportunityWeapon(druid, mover())).contains(bite);
     }
 
     // ---- who strikes at a mover -----------------------------------------------------------------
