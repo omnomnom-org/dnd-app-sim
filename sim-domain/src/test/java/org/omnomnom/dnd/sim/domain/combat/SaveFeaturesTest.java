@@ -267,6 +267,21 @@ class SaveFeaturesTest {
         assertThat(fighter.resourceCount(ResourceIds.INDOMITABLE)).isEqualTo(3);
     }
 
+    /** Whoever has turned to stone for good gets nothing of a breath but its damage: 20 of its 40 are no reason with 100 Hit Points. */
+    @Test
+    void whoIsOfStoneRollsNothingAgainForACondition() {
+        Asked asked = new Asked();
+        Combatant fighter = aHero(NEVER, asked, new IndomitableFeature(LEVEL));
+        fighter.applyEffect(EffectSpec.of("medusa", "Gaze", Ending.OPEN, Condition.PETRIFIED));
+        SaveAction breath = breath(Ability.CON, 40, Rider.of(Condition.RESTRAINED, Rider.Until.OPEN));
+        Combatant dragon = new Combatant(Skirmish.spec("dragon", Side.ENEMY, 100, at(5, 5)).saveActions(List.of(breath)).build());
+        Skirmish skirmish = Skirmish.on(OPEN, fighter, Skirmish.hero("ally", 200, at(7, 5)), dragon);
+        assertThat(skirmish.turnOf(dragon, SPEED).useSaveAction(breath, at(7, 5))).isPresent();
+        assertThat(asked.saves).containsExactly(SavingThrow.against(Ability.CON, 15).withDamageAtStake(20));
+        assertThat(fighter.hp()).isEqualTo(80);
+        assertThat(fighter.resourceCount(ResourceIds.INDOMITABLE)).isEqualTo(3);
+    }
+
     /** A save against losing one's concentration is one like the others, for which Danger Sense does nothing. */
     @Test
     void concentrationIsWorthAReroll() {
