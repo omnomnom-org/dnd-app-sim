@@ -12,12 +12,16 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.OptionalInt;
 import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
+import java.util.function.BiPredicate;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.omnomnom.dnd.sim.domain.combat.AfterCharge;
+import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.AttackRoutine;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
@@ -25,12 +29,14 @@ import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
 import org.omnomnom.dnd.sim.domain.combat.EffectSpec;
 import org.omnomnom.dnd.sim.domain.combat.Encounter;
 import org.omnomnom.dnd.sim.domain.combat.Ending;
+import org.omnomnom.dnd.sim.domain.combat.ForcedMove;
 import org.omnomnom.dnd.sim.domain.combat.LegendaryOption;
 import org.omnomnom.dnd.sim.domain.combat.Limits;
 import org.omnomnom.dnd.sim.domain.combat.MoveOutcome;
 import org.omnomnom.dnd.sim.domain.combat.Rider;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction.TargetState;
+import org.omnomnom.dnd.sim.domain.combat.TurnApi;
 import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent.ConditionChange;
@@ -65,6 +71,9 @@ class MonsterConditionAuditTest {
     private static final Cell MONSTERS_CELL = new Cell(4, 4);
     private static final Cell VICTIMS_CELL = new Cell(5, 4);
     private static final int ROUNDS = 12;
+    /** How many cells there are in a row, and a Speed with which one gets up and walks from one end to the other. */
+    private static final int WIDTH = 10;
+    private static final int A_LONG_WAY = 1000;
     /** A bonus to every saving throw that no DC can beat or, taken off, that no roll can make up for. */
     private static final int BEYOND_ANY_DC = 1000;
 
@@ -109,14 +118,18 @@ class MonsterConditionAuditTest {
         }
         Combatant monster = MonsterCompiler.spawn(t, new MonsterCompiler.Placement(MONSTER, Side.ENEMY, MONSTERS_CELL));
         Combatant victim = new Combatant(CombatantSpec.builder(VICTIM, VICTIM, Side.PARTY, 1, AbilityScores.allTens(), 10, 1_000_000)
-                .saveBonuses(saves).position(VICTIMS_CELL).build());
+                .saveBonuses(saves).speedFt(A_LONG_WAY).position(VICTIMS_CELL).build());
         EventLog log = new EventLog();
-        // The victim gets up and tries to get free, so that it can be knocked down and seized again.
+        // The victim gets up, tries to get free and comes back, so that it can be knocked down, seized and pushed again.
         TurnPolicy struggles = api -> {
             api.standUp();
             api.escape();
+            int x = api.self().position().x();
+            if (x > VICTIMS_CELL.x()) {
+                api.move(new Route(IntStream.rangeClosed(0, x - VICTIMS_CELL.x()).mapToObj(step -> new Cell(x - step, VICTIMS_CELL.y())).toList()));
+            }
         };
-        Encounter fight = Encounter.builder(Grid.open(10, 10), List.of(monster, victim), new LabeledRandom(3))
+        Encounter fight = Encounter.builder(Grid.open(WIDTH, 10), List.of(monster, victim), new LabeledRandom(3))
                 .policyFor(c -> c == monster ? monsters : struggles).sink(log).build();
         fight.rollInitiative();
         for (int round = 0; round < ROUNDS; round++) {
@@ -134,7 +147,10 @@ class MonsterConditionAuditTest {
         private final Set<String> holding = new HashSet<>();
         /** What comes over the victim when an effect it has is over because it failed the save of it again, by what gave it. */
         private final Map<String, Effect> secondStages = new HashMap<>();
+        /** The column the victim stands in; it never leaves the row it shares with the monster. */
+        private int column = VICTIMS_CELL.x();
         int gained;
+        int moved;
         int withoutEffect;
 
         Reading(String slug, List<String> differences) {
@@ -160,6 +176,33 @@ class MonsterConditionAuditTest {
             return out;
         }
 
+        /** Where these effects take the victim: straight along the row, to the edge or beside the monster at the farthest. */
+        private int columnAfter(List<Effect> effects, boolean victimSaves) {
+            int to = column;
+            for (Effect effect : effects) {
+                if (effect.move() != null && !(effect.save() != null && victimSaves)) {
+                    int cells = effect.move().ft() / 5;
+                    to = effect.move().way() == ForcedMove.Way.AWAY
+                            ? Math.min(WIDTH - 1, to + cells)
+                            : Math.max(MONSTERS_CELL.x() + 1, to - cells);
+                }
+            }
+            return to;
+        }
+
+        /** The victim has been pushed or pulled, in one move that costs it nothing, as far as {@code to}; or not at all. */
+        private int followMove(List<CombatEvent> events, int next, int to) {
+            CombatEvent event = next < events.size() ? events.get(next) : null;
+            boolean movedNow = event instanceof CombatEvent.Move move && move.id().equals(VICTIM) && move.costFt() == 0
+                    && move.from().equals(new Cell(column, VICTIMS_CELL.y())) && move.to().equals(new Cell(to, VICTIMS_CELL.y()));
+            if (movedNow != (to != column)) {
+                differences.add(slug + ": the text takes the victim from column " + column + " to " + to + ", the log shows " + event);
+            }
+            column = to;
+            moved += movedNow ? 1 : 0;
+            return movedNow ? next + 1 : next;
+        }
+
         /** The first stage of an effect in two is over, and not by a success: the second comes, with the name of the first. */
         private List<ConditionChange> secondStageAfter(ConditionChange lost) {
             if (!lost.cause().equals(ConditionChange.ENDED) || secondStages.size() != 1) {
@@ -174,10 +217,15 @@ class MonsterConditionAuditTest {
             for (int i = 0; i < events.size(); i++) {
                 CombatEvent event = events.get(i);
                 List<ConditionChange> due = List.of();
-                if (event instanceof CombatEvent.Attack attack && attack.attacker().equals(MONSTER) && attack.hit()) {
-                    due = expected(attack.weapon(), onHit.getOrDefault(attack.weapon(), List.of()), victimSaves);
+                List<Effect> effects = List.of();
+                if (event instanceof CombatEvent.Move(var who, var from, var to, var costFt, var path) && who.equals(VICTIM)) {
+                    column = to.x();
+                } else if (event instanceof CombatEvent.Attack attack && attack.attacker().equals(MONSTER) && attack.hit()) {
+                    effects = onHit.getOrDefault(attack.weapon(), List.of());
+                    due = expected(attack.weapon(), effects, victimSaves);
                 } else if (event instanceof CombatEvent.AbilityUse use && use.source().equals(MONSTER)) {
-                    due = victimSaves ? List.of() : expected(use.ability(), onFail.getOrDefault(use.ability(), List.of()), false);
+                    effects = victimSaves ? List.of() : onFail.getOrDefault(use.ability(), List.of());
+                    due = expected(use.ability(), effects, false);
                 } else if (event instanceof ConditionChange change && !change.applied()) {
                     has.remove(change.condition());
                     if (change.cause().equals(ConditionChange.ESCAPED)) {
@@ -185,6 +233,7 @@ class MonsterConditionAuditTest {
                     }
                     due = secondStageAfter(change);
                 }
+                i = followMove(events, i + 1, columnAfter(effects, victimSaves)) - 1;
                 List<ConditionChange> seen = new ArrayList<>();
                 while (i + 1 < events.size() && events.get(i + 1) instanceof ConditionChange change && change.applied()) {
                     seen.add(change);
@@ -229,6 +278,7 @@ class MonsterConditionAuditTest {
         int monsters = 0;
         int attacksWithEffects = 0;
         int gained = 0;
+        int moved = 0;
         for (MonsterSource src : sources) {
             MonsterTemplate t = catalog.require(src.monster().monsterSlug());
             if (t.attacks().isEmpty()) {
@@ -244,6 +294,7 @@ class MonsterConditionAuditTest {
                 Reading reading = new Reading(t.slug(), differences);
                 reading.follow(fight(with(t, List.of()), everyAttack(t), victimSaves), onHit, Map.of(), victimSaves);
                 gained += reading.gained;
+                moved += reading.moved;
             }
             attacksWithEffects += (int) onHit.values().stream().filter(e -> e.stream().anyMatch(x -> !x.conditions().isEmpty())).count();
             monsters++;
@@ -251,8 +302,10 @@ class MonsterConditionAuditTest {
         assertThat(differences).isEmpty();
         assertThat(monsters).isEqualTo(337);
         // The attacks that give a condition, and enough of them seen to come off.
-        assertThat(attacksWithEffects).isEqualTo(66);
+        assertThat(attacksWithEffects).isEqualTo(67);
         assertThat(gained).isGreaterThan(500);
+        // Three attacks push: the fire giant's, the satyr's and the tough boss's. A creature beside the monster is not pulled.
+        assertThat(moved).isGreaterThan(30);
     }
 
     /**
@@ -325,11 +378,62 @@ class MonsterConditionAuditTest {
         assertThat(tooSlow).as("it swims 40 ft and walks 5").containsExactly("giant-seahorse");
     }
 
+    /** The victim stands as far off as the attack or the action reaches; how far one use takes it, and whether it then lies Prone. */
+    private static String pulled(MonsterTemplate t, int reachFt, BiPredicate<TurnApi, Combatant> use) {
+        for (int seed = 1; seed < 100; seed++) {
+            Combatant monster = MonsterCompiler.spawn(t, new MonsterCompiler.Placement(MONSTER, Side.ENEMY, new Cell(0, 4)));
+            Combatant victim = new Combatant(CombatantSpec.builder(VICTIM, VICTIM, Side.PARTY, 1, AbilityScores.allTens(), 5, 1_000_000)
+                    .position(new Cell(reachFt / 5, 4)).build());
+            boolean[] used = {false};
+            Encounter fight = Encounter.builder(Grid.open(40, 10), List.of(monster, victim), new LabeledRandom(seed))
+                    .policyFor(c -> c == monster ? api -> used[0] = use.test(api, victim) : TurnPolicy.IDLE).build();
+            fight.rollInitiative();
+            fight.runRound();
+            int feet = reachFt - 5 * victim.position().x();
+            if (used[0] && feet > 0) {
+                return feet + " ft" + (victim.hasCondition(Condition.PRONE) ? ", Prone" : "");
+            }
+        }
+        throw new AssertionError(t.slug() + " never pulled anybody");
+    }
+
+    /** The merrow's harpoon can be thrust as well as thrown: at a creature beside it, which goes nowhere. */
+    @Test
+    void whatPullsBringsItsVictimAsFarAsTheTextSays() {
+        Map<String, String> pulls = new TreeMap<>();
+        for (MonsterTemplate t : catalog.all()) {
+            for (AttackProfile attack : t.attacks().stream().filter(a -> a.onHit().stream().anyMatch(MonsterConditionAuditTest::pulls)).toList()) {
+                int reachFt = attack.kind() == AttackKind.MELEE ? attack.reachFtOrDefault() : attack.rangeFt();
+                if (reachFt > 5) {
+                    pulls.put(t.slug() + " / " + attack.name() + " from " + reachFt + " ft",
+                            pulled(with(t, List.of()), reachFt, (api, victim) -> api.attack(victim, attack).orElse(0) > 0));
+                }
+            }
+            for (SaveAction action : t.saveActions()) {
+                if (action.onFail().stream().anyMatch(MonsterConditionAuditTest::pulls)) {
+                    int reachFt = action.area().aimedReachFt();
+                    pulls.put(t.slug() + " / " + action.name() + " from " + reachFt + " ft",
+                            pulled(with(t, List.of(action)), reachFt, (api, victim) -> api.useSaveAction(action, victim.position()).isPresent()));
+                }
+            }
+        }
+        assertThat(pulls).containsOnly(
+                Map.entry("balor / Flame Whip from 30 ft", "25 ft, Prone"),
+                Map.entry("chain-devil / Conjure Infernal Chain from 60 ft", "30 ft"),
+                Map.entry("merrow / Harpoon from 20 ft", "15 ft"),
+                Map.entry("shambling-mound / Charged Tendril from 10 ft", "5 ft"));
+    }
+
+    private static boolean pulls(Rider rider) {
+        return rider.move() != null && rider.move().way() == ForcedMove.Way.TOWARD;
+    }
+
     @Test
     void everyFailedSaveIsFollowedByTheConditionsTheTextGivesAndASuccessByNone() {
         List<String> differences = new ArrayList<>();
         int actions = 0;
         int gainedByFailing = 0;
+        Set<String> push = new TreeSet<>();
         for (MonsterSource src : sources) {
             MonsterTemplate t = catalog.require(src.monster().monsterSlug());
             for (SaveAction action : asActions(t)) {
@@ -350,12 +454,18 @@ class MonsterConditionAuditTest {
                     } else {
                         gainedByFailing += reading.gained;
                     }
+                    if (reading.moved > 0) {
+                        push.add(t.slug() + " / " + action.name());
+                    }
                 }
                 actions++;
             }
         }
         assertThat(differences).isEmpty();
-        assertThat(actions).isEqualTo(127);
+        assertThat(actions).isEqualTo(131);
         assertThat(gainedByFailing).isGreaterThan(100);
+        assertThat(push).containsExactly("adult-bronze-dragon / Repulsion Breath", "adult-silver-dragon / Cold Gale",
+                "ancient-bronze-dragon / Repulsion Breath", "ancient-silver-dragon / Cold Gale", "bronze-dragon-wyrmling / Repulsion Breath",
+                "young-bronze-dragon / Repulsion Breath");
     }
 }

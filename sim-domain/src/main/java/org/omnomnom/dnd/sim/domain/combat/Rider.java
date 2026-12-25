@@ -21,10 +21,11 @@ import org.omnomnom.dnd.sim.domain.core.Condition;
  * @param then the second stage of an effect that has two: what takes the place of this when its bearer, at the end of its next
  *     turn, fails {@code repeatSave}, which it then repeats that once; null for none
  * @param charge the walk that a hit has to follow on to do this; null when it does it every time, and always for a save action
+ * @param move how it moves the creature, before anything else that it does; null when it leaves it where it is
  */
 public record Rider(
         Set<Condition> conditions, Until until, RepeatSave repeatSave, Limits limits, Save save, boolean onAttacker, Rider then,
-        AfterCharge charge) {
+        AfterCharge charge, ForcedMove move) {
 
     /** The rounds of the minute that a stat block says an effect lasts. */
     private static final int ROUNDS_OF_A_MINUTE = 10;
@@ -50,8 +51,8 @@ public record Rider(
         Set<Condition> inOrder = EnumSet.noneOf(Condition.class);
         inOrder.addAll(conditions);
         conditions = Collections.unmodifiableSet(inOrder);
-        if (conditions.isEmpty() && !limits.doSomething()) {
-            throw new IllegalArgumentException("a rider that gives no condition and limits nothing does nothing");
+        if (move == null && conditions.isEmpty() && !limits.doSomething()) {
+            throw new IllegalArgumentException("a rider that gives no condition, limits nothing and moves nobody does nothing");
         }
         if (then != null && (repeatSave == null || then.then != null)) {
             throw new IllegalArgumentException("a second stage follows on a save that the first one has, and is the last");
@@ -60,7 +61,12 @@ public record Rider(
 
     /** What does all it does at once. */
     public Rider(Set<Condition> conditions, Until until, RepeatSave repeatSave, Limits limits, Save save, boolean onAttacker) {
-        this(conditions, until, repeatSave, limits, save, onAttacker, null, null);
+        this(conditions, until, repeatSave, limits, save, onAttacker, null, null, null);
+    }
+
+    /** A push or a pull and nothing else. */
+    public static Rider of(ForcedMove move) {
+        return new Rider(Set.of(), Until.OPEN, null, Limits.NONE, null, false, null, null, move);
     }
 
     /** One condition and nothing else. */
@@ -70,17 +76,27 @@ public record Rider(
 
     /** The same, when the creature hit fails this save. */
     public Rider after(Save v) {
-        return new Rider(conditions, until, repeatSave, limits, v, onAttacker, then, charge);
+        return new Rider(conditions, until, repeatSave, limits, v, onAttacker, then, charge, move);
     }
 
     /** The same, as the first of two stages: the save it has is made once, and a failure brings {@code second}. */
     public Rider followedBy(Rider second) {
-        return new Rider(conditions, until, repeatSave, limits, save, onAttacker, second, charge);
+        return new Rider(conditions, until, repeatSave, limits, save, onAttacker, second, charge, move);
     }
 
     /** The same, when the hit follows on this charge. */
     public Rider when(AfterCharge v) {
-        return new Rider(conditions, until, repeatSave, limits, save, onAttacker, then, v);
+        return new Rider(conditions, until, repeatSave, limits, save, onAttacker, then, v, move);
+    }
+
+    /** The same, once it has moved the creature. */
+    public Rider moving(ForcedMove v) {
+        return new Rider(conditions, until, repeatSave, limits, save, onAttacker, then, charge, v);
+    }
+
+    /** Whether anything of it stays with the creature: a condition or a limit. A push or a pull alone is over at once. */
+    boolean leavesAnEffect() {
+        return !conditions.isEmpty() || limits.doSomething();
     }
 
     /**

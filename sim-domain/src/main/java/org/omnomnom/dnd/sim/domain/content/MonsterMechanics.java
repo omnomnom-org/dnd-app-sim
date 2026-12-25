@@ -5,6 +5,7 @@ import java.util.Map;
 import java.util.Set;
 import org.omnomnom.dnd.sim.domain.combat.AfterCharge;
 import org.omnomnom.dnd.sim.domain.combat.AttackWhen;
+import org.omnomnom.dnd.sim.domain.combat.ForcedMove;
 import org.omnomnom.dnd.sim.domain.combat.HitWhen;
 import org.omnomnom.dnd.sim.domain.combat.Limits;
 import org.omnomnom.dnd.sim.domain.combat.Rider;
@@ -208,26 +209,32 @@ public record MonsterMechanics(
      * @param then its second stage: its bearer repeats the save once, at the end of its next turn, and what a failure then
      *     brings in the place of this ("Second Failure"); null for an effect that has none
      * @param after the charge that a hit has to follow on; null for an effect that every hit has, and for a failed save
+     * @param move how the creature is pushed or pulled first; null for an effect that leaves it where it is
      */
     public record Effect(
             Set<Condition> conditions, Rider.Until until, Rider.Save save, boolean repeats, Grip grip, Limits limits,
-            boolean onAttacker, Effect then, AfterCharge after) {
+            boolean onAttacker, Effect then, AfterCharge after, ForcedMove move) {
 
         /** What does all it does at once. */
         public Effect(
                 Set<Condition> conditions, Rider.Until until, Rider.Save save, boolean repeats, Grip grip, Limits limits,
                 boolean onAttacker) {
-            this(conditions, until, save, repeats, grip, limits, onAttacker, null, null);
+            this(conditions, until, save, repeats, grip, limits, onAttacker, null, null, null);
         }
 
         /** The same, as the first of two stages. */
         public Effect followedBy(Effect second) {
-            return new Effect(conditions, until, save, repeats, grip, limits, onAttacker, second, after);
+            return new Effect(conditions, until, save, repeats, grip, limits, onAttacker, second, after, move);
         }
 
         /** The same, on a hit that follows on this charge. */
         public Effect after(AfterCharge charge) {
-            return new Effect(conditions, until, save, repeats, grip, limits, onAttacker, then, charge);
+            return new Effect(conditions, until, save, repeats, grip, limits, onAttacker, then, charge, move);
+        }
+
+        /** The same, once the creature has been pushed or pulled. */
+        public Effect moving(ForcedMove first) {
+            return new Effect(conditions, until, save, repeats, grip, limits, onAttacker, then, after, first);
         }
     }
 

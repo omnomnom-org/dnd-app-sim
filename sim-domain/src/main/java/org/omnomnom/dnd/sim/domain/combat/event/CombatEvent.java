@@ -28,9 +28,9 @@ public sealed interface CombatEvent {
     /**
      * A creature moved without a reaction interrupting it. A walk that is struck on the way is logged as one of these
      * for each stretch, with the strike between them, so the log reads in the order things happened. A mover put back
-     * off an occupied cell is one more, of no cost.
+     * off an occupied cell is one more, of no cost, and so is a creature that another one pushes or pulls.
      *
-     * @param costFt the movement the stretch spent; 0 for a mover put back, the distance for a teleport
+     * @param costFt the movement the stretch spent; 0 for a mover put back or a creature pushed or pulled, the distance for a teleport
      * @param path the cells of the stretch in the order they were walked, from {@code from} to {@code to} inclusive;
      *     the two cells alone for a teleport
      */

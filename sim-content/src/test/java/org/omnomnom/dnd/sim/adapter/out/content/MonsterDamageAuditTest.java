@@ -28,6 +28,7 @@ import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.AttackRoutine;
 import org.omnomnom.dnd.sim.domain.combat.AttackWhen;
+import org.omnomnom.dnd.sim.domain.combat.ForcedMove;
 import org.omnomnom.dnd.sim.domain.combat.HitWhen;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
@@ -349,7 +350,7 @@ class MonsterDamageAuditTest {
         Limits.Hold hold = e.grip() == null ? null : new Limits.Hold(
                 e.grip().escapeDc(), e.grip().escapeAtDisadvantage(), reachFt, e.grip().limbs(), e.grip().sparedFrom());
         String then = e.then() == null ? "" : " and then " + printedEffect(e.then(), reachFt);
-        return effect(e.conditions(), e.until(), e.repeats() || e.then() != null, e.save(), e.onAttacker(), e.limits(), hold) + then + after(e.after());
+        return effect(e.conditions(), e.until(), e.repeats() || e.then() != null, e.save(), e.onAttacker(), e.limits(), hold) + then + after(e.after()) + moves(e.move());
     }
 
     /** The same as it was compiled. */
@@ -360,7 +361,11 @@ class MonsterDamageAuditTest {
     private static String compiledEffect(Rider r) {
         String then = r.then() == null ? "" : " and then " + compiledEffect(r.then());
         return effect(r.conditions(), r.until(), r.repeatSave() != null, r.save(), r.onAttacker(), r.limits().withHold(null), r.limits().hold()) + then
-                + after(r.charge());
+                + after(r.charge()) + moves(r.move());
+    }
+
+    private static String moves(ForcedMove move) {
+        return move == null ? "" : " moved " + move.ft() + " ft " + move.way();
     }
 
     private static String after(AfterCharge charge) {
@@ -596,6 +601,21 @@ class MonsterDamageAuditTest {
         }
 
         abstract int caughtAtBest(MonsterMechanics.SaveAction save);
+
+        /**
+         * Where the audited fights take place: open ground with a wall behind each opponent, or another opponent, so that a push
+         * leaves it where it stands. (How far one goes in the open is in {@code MonsterConditionAuditTest}.)
+         */
+        Grid ground() {
+            Grid.Builder ground = Grid.builder(10, 10);
+            for (Cell cell : cells) {
+                Cell behind = new Cell(cell.x() + Integer.signum(cell.x() - MONSTERS_CELL.x()), cell.y() + Integer.signum(cell.y() - MONSTERS_CELL.y()));
+                if (!cells.contains(behind)) {
+                    ground.wall(behind);
+                }
+            }
+            return ground.build();
+        }
     }
 
     // ---- what the engine plays -----------------------------------------------------------------
@@ -681,7 +701,7 @@ class MonsterDamageAuditTest {
             }
             all.add(opponent);
         }
-        return playedBy(all, seed, rounds, TacticalPolicy.DEFAULT);
+        return playedBy(opponents.ground(), all, seed, rounds, TacticalPolicy.DEFAULT);
     }
 
     /** A creature that no damage of these fights fells and nothing turns to stone, which would end the fight as well. */
@@ -695,8 +715,12 @@ class MonsterDamageAuditTest {
 
     /** The log of a fight in which the first creature plays by {@code policy} and nobody else does anything. */
     private static List<CombatEvent> playedBy(List<Combatant> all, long seed, int rounds, TurnPolicy policy) {
+        return playedBy(Grid.open(10, 10), all, seed, rounds, policy);
+    }
+
+    private static List<CombatEvent> playedBy(Grid ground, List<Combatant> all, long seed, int rounds, TurnPolicy policy) {
         EventLog log = new EventLog();
-        Encounter e = Encounter.builder(Grid.open(10, 10), all, new LabeledRandom(seed))
+        Encounter e = Encounter.builder(ground, all, new LabeledRandom(seed))
                 .policyFor(c -> c == all.get(0) ? policy : TurnPolicy.IDLE)
                 .sink(log)
                 .build();
@@ -1265,7 +1289,7 @@ class MonsterDamageAuditTest {
         String swords = "Withering Sword, Withering Sword, Withering Sword, [Entangling Rope (Requires Magic Rope)]";
         String blades = "Pact Blade, Pact Blade, Pact Blade, Pact Blade, Pact Blade, Pact Blade, [Constrict]";
         String rends = "Rend, Rend, Rend";
-        assertThat(turns).hasSize(31)
+        assertThat(turns).hasSize(34)
                 // A part of its own, at will: every turn, after the attacks.
                 .containsEntry("aboleth", twice("Tentacle, Tentacle, [Consume Memories]"))
                 .containsEntry("chain-devil", twice("Chain, Chain, [Conjure Infernal Chain]"))
@@ -1299,6 +1323,10 @@ class MonsterDamageAuditTest {
                 .containsEntry("ancient-silver-dragon", List.of("Rend, Rend, [Paralyzing Breath]", "[Cold Breath]"))
                 .containsEntry("adult-silver-dragon", List.of("Rend, Rend, [Paralyzing Breath]", "[Cold Breath]"))
                 .containsEntry("young-silver-dragon", List.of("Rend, Rend, [Paralyzing Breath]", "[Cold Breath]"))
+                // A breath that pushes the opponent away and knocks it down, after the attacks it can still be reached with.
+                .containsEntry("ancient-bronze-dragon", List.of("Rend, Rend, [Repulsion Breath]", "[Lightning Breath]"))
+                .containsEntry("adult-bronze-dragon", List.of("Rend, Rend, [Repulsion Breath]", "[Lightning Breath]"))
+                .containsEntry("young-bronze-dragon", List.of("Rend, Rend, [Repulsion Breath]", "[Lightning Breath]"))
                 // "It can replace two attacks with a use of Sleep Breath."
                 .containsEntry("young-brass-dragon", List.of("Rend, [Sleep Breath]", "[Fire Breath]"))
                 .containsEntry("horned-devil", twice("Searing Fork, Searing Fork, Searing Fork"))
@@ -1555,7 +1583,7 @@ class MonsterDamageAuditTest {
             }
         }
         assertThat(differences).isEmpty();
-        assertThat(withEffects).isEqualTo(88);
+        assertThat(withEffects).isEqualTo(95);
     }
 
     @Test
@@ -1592,8 +1620,8 @@ class MonsterDamageAuditTest {
                 differences.add(t.slug() + ": stat block order " + printedOrder + ", compiled " + compiledOrder);
             }
         }
-        // 101 actions, 8 bonus actions, 18 legendary actions and two legendary options that use an action by name.
-        assertThat(audited).isEqualTo(129);
+        // 105 actions, 8 bonus actions, 18 legendary actions and two legendary options that use an action by name.
+        assertThat(audited).isEqualTo(133);
         assertThat(differences).isEmpty();
     }
 

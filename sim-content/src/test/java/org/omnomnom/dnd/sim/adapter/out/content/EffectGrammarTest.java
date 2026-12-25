@@ -61,6 +61,12 @@ class EffectGrammarTest {
             frost-giant | Great Bow | [{'until':'end-of-target-turn','speed':-10}]
             merfolk-skirmisher | Ocean Spear | [{'until':'end-of-target-turn','speed':-10}]
             balor | Lightning Blade | [{'until':'start-of-source-turn','noReactions':true}]
+            balor | Flame Whip | [{'move':{'way':'toward','ft':25},'conditions':['prone']}]
+            fire-giant | Hammer Throw | [{'move':{'way':'away','ft':15},'until':'end-of-target-turn','nextAttack':'disadvantage'}]
+            merrow | Harpoon | [{'move':{'way':'toward','ft':15}}]
+            satyr | Hooves | [{'move':{'way':'away','ft':10}}]
+            shambling-mound | Charged Tendril | [{'move':{'way':'toward','ft':5}}]
+            tough-boss | Warhammer | [{'move':{'way':'away','ft':10}}]
             """)
     void readsWhatAHitDoes(String slug, String name, String effects) {
         assertThat(attack(slug, name)).isEqualTo(effects);
@@ -96,6 +102,13 @@ class EffectGrammarTest {
                 .isEqualTo("[{'until':'end-of-target-turn','speed':'zero'}]");
         assertThat(failure("steam-mephit", ", and the target's Speed decreases by 10 feet until the end of the mephit's next turn."))
                 .isEqualTo("[{'until':'end-of-source-turn','speed':-10}]");
+        assertThat(failure("adult-bronze-dragon", "The target is pushed up to 60 feet straight away from the dragon and has the Prone condition."))
+                .isEqualTo("[{'move':{'way':'away','ft':60},'conditions':['prone']}]");
+        assertThat(failure("adult-silver-dragon", ", and the target is pushed up to 30 feet straight away from the dragon."))
+                .isEqualTo("[{'move':{'way':'away','ft':30}}]");
+        assertThat(failure("chain-devil", ", and the target has the Restrained condition until the end of the devil's next turn, at which point the "
+                        + "chain disappears. If the target is Large or smaller, the devil moves the target up to 30 feet straight toward itself."))
+                .isEqualTo("[{'conditions':['restrained'],'until':'end-of-source-turn'},{'move':{'way':'toward','ft':30}}]");
         assertThat(failure("ghast", "The target has the Poisoned condition until the start of its next turn."))
                 .isEqualTo("[{'conditions':['poisoned'],'until':'start-of-target-turn'}]");
     }
@@ -111,6 +124,7 @@ class EffectGrammarTest {
     @ValueSource(strings = {
         "Being underwater doesn't grant Resistance to this Fire damage.",
         "If the target is a flammable object that isn't being worn or carried, it starts burning.",
+        "The chain disappears.",
         "Hit or Miss: The spear magically returns to the salamander's hand immediately after a ranged attack.",
         "Hit or Miss: The sword magically returns to the salamander's hand or hovers within 5 feet of the salamander immediately after a ranged attack."})
     void someSentencesSayNothingInThisArena(String sentence) {
@@ -128,8 +142,14 @@ class EffectGrammarTest {
         "If the target is a Small or smaller creature and the balor moved 20+ feet straight toward it immediately before the hit, the target has the Prone condition.",
         "If the target is a Large or smaller creature and the balor moved 20+ feet immediately before the hit, the target has the Prone condition.",
         "If the target is a Large or smaller creature and the balor moved 30+ feet straight toward it immediately before the hit, the target has the Prone condition, and the balor can make one Bite attack against it.",
-        "If the target is a Huge or smaller creature, the balor pulls the target up to 25 feet straight toward itself, and the target has the Prone condition.",
-        "The target is pushed up to 15 feet straight away from the balor and has Disadvantage on the next attack roll it makes before the end of its next turn.",
+        "If the target is a Small or smaller creature, the balor pulls the target up to 25 feet straight toward itself.",
+        "If the target is a Huge or smaller creature, the wyvern pulls the target up to 25 feet straight toward itself.",
+        "The balor pulls the target up to 25 feet straight toward itself, and the target has the Stunned condition.",
+        "The balor pulls the target up to 25 feet toward itself.",
+        "The balor can push the target up to 10 feet straight away from itself.",
+        "The target is pushed up to 15 feet straight away from the balor and has Disadvantage on the next attack roll it makes.",
+        "The target is pushed up to 15 feet straight away from the balor and has the Stunned condition.",
+        "The target is pushed up to 15 feet in a direction of the balor's choice.",
         "The target has the Poisoned condition.",
         "The target has the Poisoned condition until the start of the wyvern's next turn.",
         "The target has the Poisoned condition until the balor dies.",
@@ -142,7 +162,7 @@ class EffectGrammarTest {
         "This effect ends for the target if it takes damage or a creature within 5 feet of it takes an action to wake it.",
         "The target is cursed for 1 hour.",
         "The target has the Restrained condition until the web is destroyed.",
-        "The target has the Restrained condition until the end of the balor's next turn, at which point the chain disappears.",
+        "The target has the Restrained condition until the end of the balor's next turn, at which point the chain explodes.",
         "The target has the Frightened condition for 1 minute, until it takes damage.",
         "The target has the Grappled condition (escape DC 14) from one of many tentacles.",
         "While Poisoned, the target can't regain Hit Points.",

@@ -19,6 +19,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.omnomnom.dnd.sim.domain.combat.AfterCharge;
 import org.omnomnom.dnd.sim.domain.combat.AttackWhen;
+import org.omnomnom.dnd.sim.domain.combat.ForcedMove;
 import org.omnomnom.dnd.sim.domain.combat.Limits;
 import org.omnomnom.dnd.sim.domain.combat.Rider;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics;
@@ -80,6 +81,14 @@ class MonsterMechanicsFileTest {
     /** A save action that deals its damage and nothing else, and that the engine can play. */
     private static Effect gives(Rider.Until until, Condition... conditions) {
         return new Effect(Set.of(conditions), until, null, false, null, Limits.NONE, false);
+    }
+
+    private static Effect moves(ForcedMove move) {
+        return gives(Rider.Until.OPEN).moving(move);
+    }
+
+    private static ForcedMove pushed(int ft) {
+        return new ForcedMove(ForcedMove.Way.AWAY, ft);
     }
 
     /** A Speed that is lower until the end of the target's next turn. */
@@ -369,7 +378,8 @@ class MonsterMechanicsFileTest {
                 LEGENDARY_ACTION, "Freezing Burst", Shape.SPHERE, 30, 0, 120, false, List.of(), true, false,
                 List.of(slows(Limits.Speed.ZERO)), List.of(), null, false, null));
         assertThat(save("adult-silver-dragon", "Cold Gale")).isEqualTo(new SaveAction(
-                LEGENDARY_ACTION, "Cold Gale", Shape.LINE, 60, 10, 0, true, List.of(), true, false, List.of(), List.of("forced-movement"), null, false, null));
+                LEGENDARY_ACTION, "Cold Gale", Shape.LINE, 60, 10, 0, true, List.of(), true, false,
+                List.of(moves(pushed(30))), List.of(), null, false, null));
         assertThat(save("adult-brass-dragon", "Scorching Sands")).isEqualTo(new SaveAction(
                 LEGENDARY_ACTION, "Scorching Sands", Shape.SINGLE, 0, 0, 120, false, List.of(), true, false,
                 List.of(slows(Limits.Speed.HALVED)), List.of(), null, false, null));
@@ -401,7 +411,8 @@ class MonsterMechanicsFileTest {
                 List.of(gives(Rider.Until.START_OF_TARGET_TURN, Condition.FRIGHTENED)), List.of(), "trigger", false, null));
         // creatures in its own space
         assertThat(save("air-elemental", "Whirlwind")).isEqualTo(new SaveAction(
-                ACTION, "Whirlwind", null, 0, 0, 0, true, List.of(), false, false, List.of(), List.of("prone", "forced-movement"), "own-space", false, null));
+                ACTION, "Whirlwind", null, 0, 0, 0, true, List.of(), false, false,
+                List.of(gives(Rider.Until.OPEN, Condition.PRONE).moving(pushed(20))), List.of(), "own-space", false, null));
         // what happens when it dies is played; what the trigger of a reaction sets off is not
         assertThat(save("magmin", "Death Burst")).isEqualTo(new SaveAction(
                 TRAIT, "Death Burst", Shape.EMANATION, 10, 0, 0, true, List.of(), false, false, List.of(), List.of(), null, true, null));
@@ -463,7 +474,8 @@ class MonsterMechanicsFileTest {
                 ACTION, "Possession", Shape.SINGLE, 0, 0, 5, false, List.of(), false, true, List.of(), List.of("incapacitated"), NO_DAMAGE, false, null));
         // Its opening sentence is listed as scene-setting.
         assertThat(save("chain-devil", "Conjure Infernal Chain")).isEqualTo(new SaveAction(
-                ACTION, "Conjure Infernal Chain", Shape.SINGLE, 0, 0, 60, false, List.of(), false, false, List.of(), List.of("restrained", "other"), null, false, null));
+                ACTION, "Conjure Infernal Chain", Shape.SINGLE, 0, 0, 60, false, List.of(), false, false,
+                List.of(gives(Rider.Until.END_OF_SOURCE_TURN, Condition.RESTRAINED), moves(new ForcedMove(ForcedMove.Way.TOWARD, 30))), List.of(), null, false, null));
         // The third step of Roar (3/Day), which the seed holds as a row of its own with no limit.
         assertThat(save("sphinx-of-valor", "Third Roar")).isEqualTo(new SaveAction(
                 ACTION, "Third Roar", Shape.EMANATION, 500, 0, 0, true, List.of(), false, false,
@@ -490,20 +502,20 @@ class MonsterMechanicsFileTest {
                 Map.entry("CONE", 55L), Map.entry("SINGLE", 55L), Map.entry("EMANATION", 26L), Map.entry("LINE", 24L),
                 Map.entry("SPHERE", 11L), Map.entry(NONE, 16L));
         assertThat(count(s -> Objects.requireNonNullElse(s.unsupported(), NONE))).containsOnly(
-                Map.entry(NONE, 133L), Map.entry(NO_DAMAGE, 34L), Map.entry("trigger", 5L), Map.entry("target-condition", 4L),
+                Map.entry(NONE, 137L), Map.entry(NO_DAMAGE, 30L), Map.entry("trigger", 5L), Map.entry("target-condition", 4L),
                 Map.entry("own-space", 6L), Map.entry("grappled", 1L), Map.entry("preamble", 1L), Map.entry("sequence", 3L));
         assertThat(count(SaveAction::section)).containsOnly(
                 Map.entry(ACTION, 136L), Map.entry(LEGENDARY_ACTION, 22L), Map.entry(BONUS_ACTION, 15L), Map.entry(TRAIT, 12L),
                 Map.entry(REACTION, 2L));
         Map<String, Long> playable = allSaveActions().stream().filter(s -> s.unsupported() == null)
                 .collect(Collectors.groupingBy(SaveAction::section, Collectors.counting()));
-        assertThat(playable).containsOnly(Map.entry(ACTION, 101L), Map.entry(LEGENDARY_ACTION, 18L), Map.entry(BONUS_ACTION, 8L), Map.entry(TRAIT, 6L));
+        assertThat(playable).containsOnly(Map.entry(ACTION, 105L), Map.entry(LEGENDARY_ACTION, 18L), Map.entry(BONUS_ACTION, 8L), Map.entry(TRAIT, 6L));
         assertThat(allSaveActions().stream().filter(SaveAction::halfOnSuccess)).hasSize(80);
-        // Read to the end, of the 133 the engine can play: 65 that deal damage and nothing else (the lich's Disrupt Life
-        // only says that it cannot be taken again this round, the dragon turtle's breath only what water does not do), 25
-        // that do something else as well, and 26 that deal no damage.
+        // Read to the end, of the 137 the engine can play: 65 that deal damage and nothing else (the lich's Disrupt Life
+        // only says that it cannot be taken again this round, the dragon turtle's breath only what water does not do), 28
+        // that do something else as well, and 30 that deal no damage.
         List<SaveAction> read = allSaveActions().stream().filter(s -> s.unsupported() == null && s.unread().isEmpty()).toList();
-        assertThat(read).hasSize(116);
+        assertThat(read).hasSize(123);
         assertThat(read.stream().filter(s -> s.onFail().isEmpty())).hasSize(65);
     }
 
@@ -577,7 +589,7 @@ class MonsterMechanicsFileTest {
                     }
                 }
             }
-            assertThat(playable).hasSize(133).contains("young-red-dragon / Fire Breath", "lich / Disrupt Life");
+            assertThat(playable).hasSize(137).contains("young-red-dragon / Fire Breath", "lich / Disrupt Life");
         }
     }
 

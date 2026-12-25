@@ -8,8 +8,8 @@ public enum MoveOutcome {
      */
     REFUSED,
     /**
-     * The walk was cut short. A strike on the way dropped the creature, killed it, brought its Speed to 0 or knocked it
-     * Prone; or the next cell of the route closed, because a strike broke the creature's concentration and so freed an
+     * The walk was cut short. A strike on the way dropped the creature, killed it, brought its Speed to 0, knocked it
+     * Prone or pushed or pulled it somewhere else; or the next cell of the route closed, because a strike broke the creature's concentration and so freed an
      * opponent it was holding there; or the next step would have brought a Frightened creature nearer to what it fears.
      * The creature has spent the movement it walked.
      */

@@ -233,11 +233,13 @@ final class SaveActionResolver {
             total += hasHitPoints ? dealt : 0;
         }
         ctx.log(new CombatEvent.AbilityUse(self.id(), action.name(), action.cost().code(), victims.size(), total));
+        List<Combatant> failed = new ArrayList<>();
         for (int i = 0; i < saved.length; i++) {
             if (!saved[i] && victims.get(i).isConscious()) {
-                riders.onFailedSave(victims.get(i), self, action);
+                failed.add(victims.get(i));
             }
         }
+        riders.onFailedSave(failed, self, action);
         return total;
     }
 

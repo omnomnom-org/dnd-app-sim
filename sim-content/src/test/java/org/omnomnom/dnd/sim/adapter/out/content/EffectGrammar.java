@@ -30,9 +30,9 @@ import tools.jackson.databind.node.ObjectNode;
  * not read, nor is anything after it.
  *
  * <p>The simulator's heroes are Medium Humanoids in an open, dry arena without loose objects. So a limit such a creature
- * always meets ("If the target is a Large or smaller creature") is no condition, and four sentences say nothing here:
- * what being underwater does not do, what happens to objects, a thrown weapon that comes back by itself, and the balor's
- * new body in the Abyss. The
+ * always meets ("If the target is a Large or smaller creature") is no condition, and five sentences say nothing here:
+ * what being underwater does not do, what happens to objects, a thrown weapon that comes back by itself, the balor's
+ * new body in the Abyss, and the chain devil's conjured chain that is gone when it holds nobody. The
  * ghoul's exception for elves is such a limit as well: the engine does not know a hero's species.
  */
 final class EffectGrammar {
@@ -51,8 +51,8 @@ final class EffectGrammar {
     /** What joins the first sentence to the damage before it, and the full stop at the end. */
     private static final Pattern JOINT = Pattern.compile("^(?:\\.\\s*|, and |, )");
     private static final Pattern ALWAYS_MET = Pattern.compile(
-            "^If the target is a (?:(?:Medium|Large|Huge|Gargantuan) or smaller creature|creature|creature that isn't an Undead or elf"
-                    + "|non-Undead creature), ");
+            "^If the target is (?:(?:a )?(?:Medium|Large|Huge|Gargantuan) or smaller(?: creature)?|a creature|a creature that isn't an Undead or elf"
+                    + "|a non-Undead creature), ");
 
     private static final String IT = "(?:[Tt]he target|[Tt]he creature|[Ii]t)";
     private static final String CONDITION = "(Blinded|Charmed|Deafened|Frightened|Grappled|Incapacitated|Invisible|Paralyzed"
@@ -116,7 +116,13 @@ final class EffectGrammar {
                 (m, g) -> g.last("escapeDc").put(EffectsReader.ESCAPE_AT_DISADVANTAGE, true));
         rule(monster, WhenGrammar.CHARGED, (m, g) -> g.charged(m));
         rule(monster, IT + " has the Prone condition", (m, g) -> g.add().putArray(EffectsReader.CONDITIONS).add("prone"));
-        rule(monster, IT + " has the " + CONDITIONS + " until the " + A_NEXT_TURN, (m, g) -> g.conditions(m).put(EffectsReader.UNTIL, until(m, 3)));
+        rule(monster, IT + " is pushed up to (\\d+) feet straight away from the @(?: and has (?:(the Prone condition)"
+                        + "|(Disadvantage on the next attack roll it makes before the end of its next turn)))?", (m, g) -> g.pushed(m));
+        rule(monster, "the @ pushes the target up to (\\d+) feet straight away from itself", (m, g) -> g.moved(EffectsReader.AWAY, m));
+        rule(monster, "the @ (?:pulls the target(?: up to)?|moves the target up to) (\\d+) feet straight toward itself(, and the target has the Prone condition)?",
+                (m, g) -> g.pulled(m));
+        rule(monster, IT + " has the " + CONDITIONS + " until the " + A_NEXT_TURN + "(?:, at which point the chain disappears)?",
+                (m, g) -> g.conditions(m).put(EffectsReader.UNTIL, until(m, 3)));
         rule(monster, IT + " has the " + CONDITIONS + " for (1 minute|(?:\\d+|an?) hours?|\\d\\d+ minutes)", (m, g) -> g.lasting(m));
         rule(monster, IT + " has the " + CONDITIONS, (m, g) -> g.withoutAnEnding(m));
         rule(monster, IT + " has the " + CONDITIONS + ",?(?: and it| and) repeats the save at the end of each of its turns, ending the effect on itself on a success",
@@ -149,6 +155,7 @@ final class EffectGrammar {
         rule(monster, "Being underwater doesn't grant Resistance to this [A-Z][a-z]+ damage", (m, g) -> { });
         rule(monster, "If the @ dies outside the Abyss, it gains a new body instantly, reviving with all its Hit Points somewhere in the Abyss",
                 (m, g) -> { });
+        rule(monster, "The chain disappears", (m, g) -> { });
         rule(monster, "If the target is a flammable object that isn't being worn or carried, it starts burning", (m, g) -> { });
         rule(monster, "Hit or Miss: The [a-z]+ magically returns to the @'s hand(?: or hovers within \\d+ feet of the @)? immediately after a ranged attack",
                 (m, g) -> { });
@@ -366,6 +373,29 @@ final class EffectGrammar {
         ObjectNode effect = add();
         effect.putArray(EffectsReader.CONDITIONS).add("prone");
         effect.set(EffectsReader.AFTER, WhenGrammar.charge(m.group(1)));
+    }
+
+    /** An effect that begins with a push or a pull of as many feet as group 1 says. */
+    private ObjectNode moved(String way, Matcher m) {
+        ObjectNode effect = add();
+        effect.putObject(EffectsReader.MOVE).put(EffectsReader.WAY, way).put(EffectsReader.FT, Integer.parseInt(m.group(1)));
+        return effect;
+    }
+
+    private void pushed(Matcher m) {
+        ObjectNode effect = moved(EffectsReader.AWAY, m);
+        if (m.group(2) != null) {
+            effect.putArray(EffectsReader.CONDITIONS).add("prone");
+        } else if (m.group(3) != null) {
+            effect.put(EffectsReader.UNTIL, "end-of-target-turn").put(EffectsReader.NEXT_ATTACK, "disadvantage");
+        }
+    }
+
+    private void pulled(Matcher m) {
+        ObjectNode effect = moved(EffectsReader.TOWARD, m);
+        if (m.group(2) != null) {
+            effect.putArray(EffectsReader.CONDITIONS).add("prone");
+        }
     }
 
     private void grip(Matcher m) {

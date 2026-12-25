@@ -9,6 +9,7 @@ import java.util.Set;
 import java.util.regex.Pattern;
 import org.omnomnom.dnd.sim.domain.combat.AfterCharge;
 import org.omnomnom.dnd.sim.domain.combat.AttackWhen;
+import org.omnomnom.dnd.sim.domain.combat.ForcedMove;
 import org.omnomnom.dnd.sim.domain.combat.HitWhen;
 import org.omnomnom.dnd.sim.domain.combat.Limits;
 import org.omnomnom.dnd.sim.domain.combat.Rider;
@@ -39,6 +40,8 @@ import tools.jackson.databind.JsonNode;
  *       spends an action on it);
  *   <li>{@code after}: the hit has to follow on a charge, <code>{"chargeFt": 20}</code>; never on a failed save, which follows
  *       on none, nor on a second stage;
+ *   <li>{@code move}: the creature is pushed or pulled before anything else of it, <code>{"way": "away", "ft": 60}</code>, the way
+ *       being {@code away} from the monster or {@code toward} it; an effect that has this may have nothing else;
  *   <li>{@code escapeDc}, and with it {@code limbs} (how many creatures the attack can hold at a time, when that is more
  *       than one), {@code escapeAtDisadvantage} and {@code sparedFrom} (an attack that cannot be aimed at who is held);
  *   <li>{@code speed}: {@code zero}, {@code halved} or a negative number of feet; {@code noReactions};
@@ -57,6 +60,11 @@ final class EffectsReader {
     static final String ENDS_ON = "endsOn";
     static final String AFTER = "after";
     static final String CHARGE_FT = "chargeFt";
+    static final String MOVE = "move";
+    static final String WAY = "way";
+    static final String FT = "ft";
+    static final String AWAY = "away";
+    static final String TOWARD = "toward";
     static final String ESCAPE_DC = "escapeDc";
     static final String LIMBS = "limbs";
     static final String ESCAPE_AT_DISADVANTAGE = "escapeAtDisadvantage";
@@ -84,8 +92,8 @@ final class EffectsReader {
     private static final String DISADVANTAGE = "disadvantage";
 
     private static final Set<String> PROPERTIES = Set.of(
-            CONDITIONS, UNTIL, SAVE, REPEAT, THEN, ENDS_ON, AFTER, ESCAPE_DC, LIMBS, ESCAPE_AT_DISADVANTAGE, SPARED_FROM, SPEED, NO_REACTIONS,
-            NO_HEALING, ACTION_OR_BONUS, NEXT_ATTACK, NEXT_ATTACK_AGAINST, OWN_NEXT_ATTACK);
+            CONDITIONS, UNTIL, SAVE, REPEAT, THEN, ENDS_ON, AFTER, MOVE, ESCAPE_DC, LIMBS, ESCAPE_AT_DISADVANTAGE, SPARED_FROM, SPEED,
+            NO_REACTIONS, NO_HEALING, ACTION_OR_BONUS, NEXT_ATTACK, NEXT_ATTACK_AGAINST, OWN_NEXT_ATTACK);
 
     private static final Map<String, Rider.Until> ENDINGS = Map.of(
             "start-of-source-turn", Rider.Until.START_OF_SOURCE_TURN,
@@ -96,6 +104,8 @@ final class EffectsReader {
             MINUTE, Rider.Until.MINUTE);
 
     private static final Map<String, Limits.EndedBy> EARLY_ENDINGS = Map.of(DAMAGE, Limits.EndedBy.DAMAGE, WAKING, Limits.EndedBy.WAKING);
+
+    private static final Map<String, ForcedMove.Way> WAYS = Map.of(AWAY, ForcedMove.Way.AWAY, TOWARD, ForcedMove.Way.TOWARD);
 
     /**
      * A label of something unread: lower-case words joined by single hyphens. Every repetition is possessive: no label
@@ -187,11 +197,23 @@ final class EffectsReader {
         Grip grip = grip(e, conditions);
         Limits limits = limits(e);
         boolean waits = limits.nextAttack() != Limits.NextAttack.NOTHING;
-        if (conditions.isEmpty() && !limits.doSomething() || waits && !conditions.isEmpty()) {
+        if (conditions.isEmpty() && !limits.doSomething() && !e.has(MOVE) || waits && !conditions.isEmpty()) {
             throw wrong("an effect that does nothing, or something beside what waits for an attack roll:", e);
         }
         return new Effect(conditions, until(e), save(e), flag(e, REPEAT), grip, limits, e.has(OWN_NEXT_ATTACK), secondStage(e),
-                e.has(AFTER) ? charge(e.get(AFTER)) : null);
+                e.has(AFTER) ? charge(e.get(AFTER)) : null, move(e.path(MOVE)));
+    }
+
+    /** How the creature is pushed or pulled; null when it is not. */
+    private ForcedMove move(JsonNode move) {
+        if (move.isMissingNode()) {
+            return null;
+        }
+        ForcedMove.Way way = move.path(WAY).isString() ? WAYS.get(move.path(WAY).stringValue()) : null;
+        if (way == null || move.size() != 2) {
+            throw wrong(MOVE, move);
+        }
+        return new ForcedMove(way, whole(move, FT, 1));
     }
 
     /** A charge that has to come before a hit. */

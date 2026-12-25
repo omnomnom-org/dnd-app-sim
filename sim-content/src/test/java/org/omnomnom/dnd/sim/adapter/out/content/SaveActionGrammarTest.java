@@ -280,8 +280,14 @@ class SaveActionGrammarTest {
 
     @Test
     void anActionWithoutDamageOnAFailureIsNotPlayed() {
-        assertThat(seed("adult-bronze-dragon", "Repulsion Breath")).hasToString(json("{'section':'action','shape':'cone',"
+        String repulsion = CONE + "Failure: The target is pushed up to 60 feet %s and has the Prone condition.";
+        assertThat(invented(repulsion.formatted("in a direction of the dragon's choice"))).hasToString(json("{'section':'action','shape':'cone',"
                 + "'sizeFt':30,'onSuccess':'none','unread':['prone','forced-movement'],'unsupported':'no-damage'}"));
+        // The adult bronze dragon's Repulsion Breath is read to its last word, and that is something to play.
+        String played = json("{'section':'action','shape':'cone','sizeFt':30,'onSuccess':'none',"
+                + "'onFail':[{'move':{'way':'away','ft':60},'conditions':['prone']}]}");
+        assertThat(invented(repulsion.formatted("straight away from the dragon"))).hasToString(played);
+        assertThat(seed("adult-bronze-dragon", "Repulsion Breath")).hasToString(played);
     }
 
     @Test
@@ -405,7 +411,7 @@ class SaveActionGrammarTest {
     void anActionInTheMonstersOwnOrDestinationSpaceIsNotPlayed() {
         // "one Medium or smaller creature in the elemental's space"
         assertThat(seed("air-elemental", "Whirlwind")).hasToString(json("{'section':'action','onSuccess':'half',"
-                + "'unread':['prone','forced-movement'],'unsupported':'own-space'}"));
+                + "'onFail':[{'move':{'way':'away','ft':20},'conditions':['prone']}],'unsupported':'own-space'}"));
         // "Each creature whose space the centaur enters is targeted once by the following effect", before a save with no targets.
         assertThat(unsupported(seed("centaur-trooper", "Trampling Charge"))).isEqualTo(OWN_SPACE);
         // "each creature whose space the cube enters for the first time during this move"
@@ -508,9 +514,10 @@ class SaveActionGrammarTest {
                 + "dragon.", FIRE_10);
         assertThat(pushed).hasToString(json(
                 "{'section':'action','shape':'cone','sizeFt':30,'onSuccess':'half','unread':['forced-movement']}"));
-        // "Success: The chain disappears.", once the overrides call the opening sentence scene-setting.
+        // "Success: The chain disappears." says nothing here, once the overrides call the opening sentence scene-setting.
         assertThat(seed("chain-devil", "Conjure Infernal Chain", opening -> true)).hasToString(json(
-                "{'section':'action','shape':'single','rangeFt':60,'onSuccess':'none','unread':['restrained','other']}"));
+                "{'section':'action','shape':'single','rangeFt':60,'onSuccess':'none',"
+                        + "'onFail':[{'conditions':['restrained'],'until':'end-of-source-turn'},{'move':{'way':'toward','ft':30}}]}"));
     }
 
     @Test
