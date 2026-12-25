@@ -142,7 +142,7 @@ class EvaluatorTest {
 
     @Test
     void aPartyThatWinsWithAMemberDownHasFewerAlliesStandingThanAlive() {
-        PartyEvalResult r = PartyEvaluator.evaluate(tank(), against("owlbear", 4, 4), Role.TANK, List.of(PartyTemplate.R4), 12);
+        PartyEvalResult r = PartyEvaluator.evaluate(tank(), against("owlbear", 5, 4), Role.TANK, List.of(PartyTemplate.R4), 12);
         assertThat(r.winRate()).isGreaterThan(0.5);
         assertThat(r.avgAlliesStandingFrac()).isLessThan(r.avgAlliesAliveFrac()).isGreaterThan(0.0);
         assertThat(r.avgAlliesAliveFrac()).isLessThanOrEqualTo(1.0);
