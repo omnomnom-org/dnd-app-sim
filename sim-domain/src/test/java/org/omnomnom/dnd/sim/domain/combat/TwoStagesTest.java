@@ -342,12 +342,15 @@ class TwoStagesTest {
         Combatant friend = Skirmish.hero("friend", 20, at(3, 3));
         Combatant distant = Skirmish.hero("distant", 20, at(4, 2));
         Combatant pinned = Skirmish.hero("pinned", 20, at(2, 3));
-        Skirmish skirmish = Skirmish.on(OPEN, hero, friend, distant, pinned, dragon);
+        Combatant stunned = Skirmish.hero("stunned", 20, at(3, 2));
+        stunned.addCondition(Condition.STUNNED);
+        Skirmish skirmish = Skirmish.on(OPEN, hero, friend, distant, pinned, stunned, dragon);
         skirmish.effects().apply(hero, from(dragon, hero, ASLEEP, BREATH));
         skirmish.effects().apply(pinned, EffectSpec.of(DRAGON, GAZE, Ending.OPEN, Condition.PARALYZED).limiting(Limits.NONE.endingOnDamage()));
 
         assertThat(skirmish.turnOf(distant, SPEED).wake(hero)).isFalse();
         assertThat(skirmish.turnOf(friend, SPEED).wake(pinned)).isFalse();
+        assertThat(skirmish.turnOf(stunned, SPEED).wake(hero)).as("by one that cannot act").isFalse();
         TurnApi spent = skirmish.turnOf(friend, SPEED);
         assertThat(spent.dash()).isTrue();
         assertThat(spent.wake(hero)).isFalse();

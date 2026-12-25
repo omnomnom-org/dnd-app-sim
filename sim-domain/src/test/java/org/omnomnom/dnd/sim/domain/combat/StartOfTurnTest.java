@@ -274,6 +274,19 @@ class StartOfTurnTest {
         assertThat(log.of(CombatEvent.Death.class)).containsExactly(new CombatEvent.Death(HERO));
     }
 
+    /** Of two poisons the first one kills: the other one has nobody left to hurt, and nothing of it is logged. */
+    @Test
+    void whatIsLeftOfTheTurnsCostsComesUponNobodyOnceTheFirstHasKilled() {
+        Combatant hero = new Combatant(hero(50).build());
+        Skirmish skirmish = with(hero, POISON, SPORES);
+        skirmish.effects().apply(hero, POISON.effect(devil, "Bite", hero));
+        hero.setHp(0);
+        hero.setDeathFailures(2);
+        skirmish.resolvers().startOfTurn().comesTo(hero);
+        assertThat(hero.dead()).isTrue();
+        assertThat(skirmish.of(CombatEvent.AbilityUse.class)).containsExactly(cost(SPORES, 0, 0));
+    }
+
     /** 15 Hit Points at the start of each of its turns. */
     private record Regenerating() implements Feature {
 
