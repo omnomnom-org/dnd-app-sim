@@ -55,13 +55,18 @@ final class MovementResolver {
      */
     MoveOutcome move(Combatant self, Route route, TurnResources resources) {
         Passage passage = MovementRules.passageAlong(ctx, self, route.cells());
-        if (!mayWalk(self, route, resources, passage)) {
+        if (!mayWalk(self, route, resources.movementFt, passage)) {
             return MoveOutcome.REFUSED;
         }
         return new Walk(self, route.cells(), resources, passage).run();
     }
 
-    private static boolean mayWalk(Combatant self, Route route, TurnResources resources, Passage passage) {
+    /** Whether {@link #move} would begin this walk with so much movement. */
+    boolean mayWalk(Combatant self, Route route, int movementFt) {
+        return mayWalk(self, route, movementFt, MovementRules.passageAlong(ctx, self, route.cells()));
+    }
+
+    private static boolean mayWalk(Combatant self, Route route, int movementFt, Passage passage) {
         if (!canWalk(self)) {
             return false;
         }
@@ -76,7 +81,7 @@ final class MovementResolver {
             }
             costFt += passage.costFt(cell);
         }
-        return costFt <= resources.movementFt;
+        return costFt <= movementFt;
     }
 
     /**
@@ -106,16 +111,22 @@ final class MovementResolver {
      * provokes nothing and a Speed of 0 does not hold it back.
      */
     boolean teleport(Combatant self, Cell dest, int rangeFt) {
-        Cell from = self.position();
-        int distanceFt = ctx.grid().distanceFt(from, dest);
-        if (distanceFt == 0 || distanceFt > rangeFt || !MovementRules.passageFor(ctx, self).canStop(dest)
-                || comesNearerToItsFear(self, from, dest)) {
+        if (!mayTeleport(self, dest, rangeFt)) {
             return false;
         }
+        Cell from = self.position();
         self.setPosition(dest);
-        ctx.log(new CombatEvent.Move(self.id(), from, dest, distanceFt, List.of(from, dest)));
+        ctx.log(new CombatEvent.Move(self.id(), from, dest, ctx.grid().distanceFt(from, dest), List.of(from, dest)));
         effects.breakHolds();
         return true;
+    }
+
+    /** Whether {@link #teleport} would take the creature there. */
+    boolean mayTeleport(Combatant self, Cell dest, int rangeFt) {
+        Cell from = self.position();
+        int distanceFt = ctx.grid().distanceFt(from, dest);
+        return distanceFt > 0 && distanceFt <= rangeFt && MovementRules.passageFor(ctx, self).canStop(dest)
+                && !comesNearerToItsFear(self, from, dest);
     }
 
     /** A threat and the cells its reach covers. */

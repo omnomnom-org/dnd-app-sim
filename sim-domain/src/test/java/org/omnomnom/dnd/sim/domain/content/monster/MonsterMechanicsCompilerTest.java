@@ -386,9 +386,9 @@ class MonsterMechanicsCompilerTest {
     @Test
     void legendaryAttacksBecomeOptionsAndTheRestGaps() {
         MonsterMechanics m = new MonsterMechanics(List.of(), List.of(), 3,
-                List.of(new MonsterMechanics.LegendaryOption("Pounce", List.of(BITE), true, 0, true),
-                        new MonsterMechanics.LegendaryOption("Blink", List.of(CLAW), false, 30, false),
-                        new MonsterMechanics.LegendaryOption("Frightful Presence", List.of(), false, 0, false)),
+                List.of(new MonsterMechanics.LegendaryOption("Pounce", List.of(BITE), true, 0, true, null, false),
+                        new MonsterMechanics.LegendaryOption("Blink", List.of(CLAW), false, 30, false, null, false),
+                        new MonsterMechanics.LegendaryOption("Frightful Presence", List.of(), false, 0, false, null, false)),
                 Map.of(), Map.of(), Map.of(), Map.of(), List.of());
         MonsterTemplate t = MonsterCompiler.compile(beast(m));
         assertThat(t.legendaryActions()).isEqualTo(3);
@@ -406,7 +406,7 @@ class MonsterMechanicsCompilerTest {
     @Test
     void halfSpeedIsRoundedDownToAWholeCell() {
         MonsterMechanics m = new MonsterMechanics(List.of(), List.of(), 3,
-                List.of(new MonsterMechanics.LegendaryOption("Pounce", List.of(BITE), true, 0, true)),
+                List.of(new MonsterMechanics.LegendaryOption("Pounce", List.of(BITE), true, 0, true, null, false)),
                 Map.of(), Map.of(), Map.of(), Map.of(), List.of());
         MonsterSource slow = new MonsterSource(beast(m).monster(), ACTIONS, DAMAGE, List.of(), List.of(),
                 List.of(new SpeedRow("walk", 30)), m);
@@ -419,7 +419,7 @@ class MonsterMechanicsCompilerTest {
     @Test
     void aMonsterWhoseLegendaryActionsAreNotAttacksTakesNone() {
         MonsterMechanics m = new MonsterMechanics(List.of(), List.of(), 3,
-                List.of(new MonsterMechanics.LegendaryOption("Frightful Presence", List.of(), false, 0, false)),
+                List.of(new MonsterMechanics.LegendaryOption("Frightful Presence", List.of(), false, 0, false, null, false)),
                 Map.of(), Map.of(), Map.of(), Map.of(), List.of());
         MonsterTemplate t = MonsterCompiler.compile(beast(m));
         assertThat(t.legendaryActions()).isZero();

@@ -173,6 +173,12 @@ public interface TurnApi {
     List<SaveAction> availableSaveActions();
 
     /**
+     * Whether the limit of this save action lets the creature use it now, one of its own or one of a Beast whose form it might take:
+     * what it has used up is remembered by the action's name whatever form it is in.
+     */
+    boolean isReady(SaveAction action);
+
+    /**
      * The creatures {@link #useSaveAction} affects with that aim from where the creature stands: the conscious
      * opponents whose cells the area covers and that are not immune to the action, in roster order. Creatures can
      * share a cell: an area catches all of them there, but a single-target action only the first. Empty when the
@@ -190,4 +196,46 @@ public interface TurnApi {
      * be null. What is spent lasts for the fight: a new {@link Encounter} starts with every save action ready.
      */
     OptionalInt useSaveAction(SaveAction action, Cell aim);
+
+    /**
+     * Use a save action as one part of the creature's attack routine ("The behir makes one Bite attack and uses Constrict"), in
+     * place of an attack. It is paid for as {@link #attack} is: with the Attack action, and after that with the attacks that
+     * action has left, so the routine goes on after it. An attack that something else gives (Haste) does not pay for it. In all
+     * else it is {@link #useSaveAction}: the same limits, the same victims, the same answer. Empty, with nothing spent
+     * or logged, also when no routine of the creature has a part that may be this action.
+     */
+    OptionalInt useInRoutine(SaveAction action, Cell aim);
+
+    /**
+     * The creature's {@link SpecialMove}s whose limits let it make them now, in the order it lists them. As with
+     * {@link #availableSaveActions()}, whether what they cost is still there is for {@link #resources()}.
+     */
+    List<SpecialMove> availableMoves();
+
+    /**
+     * Spend the Bonus Action for more movement this turn: the creature's Speed as it is now, or half of it rounded down. False,
+     * with nothing changed or logged, when it cannot act or has no Bonus Action left, when its Speed is 0 or it lies Prone, and
+     * when the charge is not one of its own.
+     */
+    boolean charge(SpecialMove.Charge charge);
+
+    /**
+     * Spend the Bonus Action, on a turn on which an attack of the creature's has damaged a creature that was Bloodied before
+     * it, for a walk of up to half its Speed and the rampage's attack at {@code target}. The walk is one of its own, not of the
+     * turn's movement, and provokes as {@link #move} does; when it is cut short out of reach, or leaves the creature unable to
+     * act, the attack is lost. False, with nothing changed, spent or logged, when it cannot act, has no Bonus Action left or has
+     * damaged no such creature this turn, when the rampage is not its own or is used up, when {@code target} is down or would
+     * be out of reach, and when the walk is one that {@link #move} would refuse with that much movement.
+     *
+     * @param walk the walk to where it attacks from; null to attack from where it stands
+     */
+    boolean rampage(SpecialMove.Rampage rampage, Combatant target, Route walk);
+
+    /**
+     * Teleport to {@code cell}, for the action or the Bonus Action the move costs (after the action no Extra Attack follows).
+     * It crosses nothing, provokes nothing and gets the creature out of whatever holds it. False, with nothing changed, spent or
+     * logged, when the creature cannot act or cannot pay, when the move is not its own or not ready, and when the cell is out of
+     * range or not free to stand on, or nearer to what the creature is Frightened of.
+     */
+    boolean teleport(SpecialMove.Teleport teleport, Cell cell);
 }

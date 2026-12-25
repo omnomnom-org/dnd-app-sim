@@ -29,6 +29,7 @@ final class MonsterMechanicsFile {
     private static final String ATTACKS = "attacks";
     private static final String ABILITIES = "abilities";
     private static final String COUNT = "count";
+    private static final String USE = "use";
     private static final String HALF_SPEED = "half-speed";
 
     /** The stat-block sections whose rows the file lists with a kind: the JSON property, and the section it means. */
@@ -111,12 +112,13 @@ final class MonsterMechanicsFile {
         // A teleport, and a move the stat block says does not provoke, draw no opportunity attacks.
         boolean provokes = move.equals(HALF_SPEED);
         return new MonsterMechanics.LegendaryOption(
-                o.path("name").asString(), strings(o.path(ATTACKS)), move.startsWith(HALF_SPEED), teleportFt, provokes);
+                o.path("name").asString(), strings(o.path(ATTACKS)), move.startsWith(HALF_SPEED), teleportFt, provokes,
+                o.path(USE).asString(null), o.path(SaveActionsReader.ONCE_PER_ROUND).asBoolean(false));
     }
 
     /** An ability by the name of its action: a named use, or Spellcasting for a spell cast through it. */
     private static List<String> abilities(JsonNode abilities) {
-        return list(abilities, a -> a.has("use") ? a.get("use").asString() : "Spellcasting");
+        return list(abilities, a -> a.has(USE) ? a.get(USE).asString() : "Spellcasting");
     }
 
     private static List<MonsterMechanics.Row> rows(String slug, JsonNode m) {

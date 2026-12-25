@@ -30,8 +30,9 @@ On its turn a creature goes through these steps in order; most do nothing for mo
 | Steady Aim | whether a rogue stays where it is and aims (since rules version 6) | Bonus Action, its movement |
 | Mark | whether Hunter's Mark or Hex is cast, or moved to another creature | Bonus Action; to cast it a free use or a slot |
 | Wild Shape | whether a druid that has no slot left takes the form of a Beast for its attacks, or leaves it (since rules version 10) | Bonus Action; to take a form a use |
-| Action | a spell, a weapon or routine, or a monster's save action; it closes in for it, falls back on what reaches, or Dashes | action; for a sorcerer's levelled spell the Bonus Action and Sorcery Points, and the action for its cantrip |
+| Action | a spell, a weapon or routine, or a monster's save action; it closes in for it (a monster also with a charge or a teleport, or takes hold with a Bonus Action first, since rules version 9), falls back on what reaches, or Dashes | action; for a sorcerer's levelled spell the Bonus Action and Sorcery Points, and the action for its cantrip |
 | Break free | a creature that is held and has used its action for nothing tries to escape, and then closes in | action |
+| Rampage | a monster that has hurt a Bloodied creature walks on and attacks once more (since rules version 9) | Bonus Action, a use |
 | Quickened cantrip | a sorcerer's second spell of a turn whose action was a cantrip or a weapon | Bonus Action, Sorcery Points |
 | Bonus save action | a monster's save action that costs a Bonus Action | Bonus Action |
 
@@ -332,7 +333,9 @@ fighter, paladin or monk with more than one attack, and on up to one in eight of
   it can bring that weapon to on a walk it would make for any attack. With none of those either it uses its other weapon: from where it
   stands, else after a walk that brings somebody into its range. Otherwise the attacks are lost, and it stays.
 - **A stat block's routine**, so the monsters gain by the rule as well: each attack that is left goes to the best-scored
-  hero that attack reaches from where the monster stands. It does not walk for it.
+  hero that attack reaches from where the monster stands. It does not walk for it. The attack that Haste gives comes after the
+  routine and by the same rule, for a monster as for a druid in the form of a Beast: any one attack of the stat block, the best
+  from where it stands, and never a save action. (Until rules version 10 a creature with a routine did not make it.)
 - **The rays of a spell**: the other enemies in the spell's range, best-scored first.
 
 A creature held by something damage would end is passed over while anybody else is up, here as everywhere. And **no spell
@@ -427,17 +430,21 @@ Since rules version 10 a druid is played by the seed's text ([which Beast](hero-
   Hit Points, takes another form or leaves it for a Bonus Action.
 
 **When it takes the form.** A druid of the Circle of the Land is a caster, and in a form it cannot cast. So it keeps its own form
-while a slot is left for a spell it knows. After that it takes the form, with its action still there, when the Beast's action is
+while a slot is left for a spell it knows. A slot that only heals is one only while the druid has a living ally, at 0 Hit Points or
+not: a druid that is alone, or the last of its party, still heals itself when it is badly hurt and the heal outlasts a round, but does not keep
+its form for that. After that it takes the form, with its action still there, when the Beast's action is
 expected to do more than its best cantrip: the attacks against whom it could get at this turn with the Beast's Speed, the cantrip
 from where it stands. Both count the average damage, nothing of a type that cannot hurt the target and no more than the target has
 left; and the cantrip counts for less with an enemy at arm's length ([above](#shooting-beside-an-enemy)). The chance to hit is the
 policy's 0.6 for the cantrip. For the Beast it is a face of the d20 less for each point that its attack bonus is below the druid's
-spell attack bonus, which grows with the druid while the Beast's does not. By the same comparison a druid in a form leaves it, when
-it gets at nobody and its cantrip does.
+spell attack bonus, which grows with the druid while the Beast's does not. **The Beast's action counts for what it then is:** a lion "can
+replace one attack with a use of Roar", so where the Roar at its target is worth more than one of its two attacks, as at whoever hits hard and can be
+Frightened, the Roar and the other attack are weighed, by the same rule by which the Beast [then plays its
+routine](monster-fidelity.md#routines-and-moves). By the same comparison a druid in a form leaves it, when it gets at nobody and its cantrip does.
 
 So at levels 3 and 5 a druid without a slot bites whomever it can get at (a giant venomous snake's Bite of 11 against a Produce Flame
-of 4.5 and 9). At level 11 it becomes a lion only when an enemy stands beside it or fire is no use, and at level 17 only when fire is
-no use: 2 x 7.5 at +5 against 18 at about +11.
+of 4.5 and 9). For its attacks it becomes a lion at level 11 only when an enemy stands beside it or fire is no use, and at level 17 only when fire is
+no use: 2 x 7.5 at +5 against 18 at about +11. Otherwise it does for a Roar at somebody whose turn is worth a great deal.
 
 ## Rules that are not in the seed
 
@@ -558,8 +565,11 @@ reactions, and die at 0 Hit Points. For heroes that means as well:
 - After falling back on what reaches, a creature still closes in on what it had chosen, by the movement policy's
   rules, and may take an opportunity attack it can afford on the way.
 - A druid takes no form for the Temporary Hit Points alone, for the Armor Class or the Speed, or to get nearer to somebody it cannot
-  attack this turn, and does not count the Advantage a lion has beside an ally (Pack Tactics) when it chooses. It has one form of
-  the several it knows.
+  attack this turn, not even for a lion's Roar, which carries farther than its claws. It does not count the Advantage a lion has beside
+  an ally (Pack Tactics) when it chooses. It has one form of the several it knows. A Frightened druid does not reckon with the ground it may not cross towards what it fears: now and then it takes the
+  form and then gets at nobody (in fights of random monsters 6 of 5,899 forms did nothing on their first turn, some of them for this reason).
+- No event of a fight's log says that a druid takes a form or leaves it: whoever reads the log sees its attacks change, and not where its
+  Temporary Hit Points and its other Armor Class come from.
 - Nobody plays what else a use of Wild Shape pays for: Land's Aid (damage and a heal in an area), Nature's Sanctuary, Wild Companion,
   and the slot and the use that Wild Resurgence exchanges. A form does not last from one fight of a day into the next, though by the
   text it lasts for hours.
@@ -617,5 +627,5 @@ same runs, against rules version 5:
 **A second weapon** (rules version 8) moved every hero that fights with weapons, and every party, whose tank and rogue no longer stand
 behind the others with nothing to do: [scenarios.md](scenarios.md#what-the-second-weapon-changed) has the figures.
 
-**Wild Shape by the text** (rules version 10) moved the druid and nobody else: alone it wins 0.12 to 0.17 less at every level, and its party
-0.02 to 0.05 less from level 5 on, but 0.04 more at level 3: [scenarios.md](scenarios.md#what-wild-shape-changed).
+**Wild Shape by the text** (rules version 10) moved the druid and nobody else: alone it wins 0.04 less at level 3 and 0.12 to 0.17 less from
+level 5 on, and its party 0.02 to 0.05 less from level 5 on, but 0.04 more at level 3: [scenarios.md](scenarios.md#what-wild-shape-changed).

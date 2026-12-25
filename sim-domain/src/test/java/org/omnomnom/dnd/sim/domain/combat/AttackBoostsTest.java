@@ -226,7 +226,7 @@ class AttackBoostsTest {
     @Test
     void theAttackOfAHasteCountsThoughItEndedTheHaste() {
         SaveAction burst = new SaveAction("Death Burst", SaveAction.Cost.ON_DEATH, new Area.Emanation(5), Ability.DEX, 30,
-                Dice.of(0, 1, 30), DamageType.FIRE, List.of(), true, false, new SaveAction.Usage.AtWill(), List.of());
+                Dice.of(0, 1, 30), DamageType.FIRE, List.of(), true, false, new SaveAction.Usage.AtWill(), List.of(), null);
         Combatant mephit = new Combatant(Skirmish.spec("mephit", Side.ENEMY, 2 * DAMAGE, at(6, 5)).diesAtZero(true)
                 .features(List.of(() -> new MonsterTraits.DeathBurst(burst))).build());
         Combatant quick = Skirmish.hero("quick", 100, at(5, 5));

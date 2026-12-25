@@ -12,6 +12,7 @@ import java.util.regex.MatchResult;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.omnomnom.dnd.sim.adapter.out.content.MonsterMechanicsGenerator.Damage;
+import org.omnomnom.dnd.sim.domain.combat.SaveAction.TargetState;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.JsonNodeFactory;
 import tools.jackson.databind.node.ObjectNode;
@@ -29,10 +30,15 @@ import tools.jackson.databind.node.ObjectNode;
  * <p>{@code unsupported} says why the engine cannot play the action, the first of these that applies: {@code no-damage}
  * (a failed save deals none at once, or the seed has no damage row, and not every sentence about what it does instead
  * was read), {@code grappled} (it targets
- * creatures the monster has grappled or swallowed), {@code own-space} (creatures in its own or its destination space),
+ * creatures the monster has grappled or swallowed, and says more about them than that), {@code own-space} (creatures in its own or its destination space),
  * {@code trigger} (it happens in response to something, other than the monster's death, which {@code onDeath} says), {@code target-condition} (the target must already be in some
- * state) and {@code preamble} (the monster moves first). Two more reasons are only ever set by the overrides file, on a
+ * state, other than the two below) and {@code preamble} (the monster moves first). Two more reasons are only ever set by the overrides file, on a
  * row that reads as playable: {@code shape} and {@code sequence}.
+ *
+ * <p>{@code targetNeeds} is the state a target must be in, for the two the engine asks for: "one creature within 5 feet that has
+ * the Prone condition", and "one creature" or "each creature Grappled by the" monster. "Charmed or Grappled by the aboleth" is read as
+ * the second, for nothing the engine plays charms. Whom the monster holds is within the reach of the attack that took hold, or
+ * the hold is over: where the text gives no distance, that reach is written.
  *
  * <p>Nothing is guessed, and unread wording never becomes a default. An action counts as one the engine can play
  * ({@code unsupported} absent) only when every word about who it targets and everything before the save has been read.
@@ -116,6 +122,7 @@ final class SaveActionGrammar {
     private static final Pattern SPHERE = Pattern.compile("(\\d+)-foot-radius(?: Sphere|, \\d+-foot-high Cylinder)");
     private static final Pattern WITHIN = Pattern.compile("within (\\d+) feet");
     private static final String ONE = "one ";
+    private static final String SINGLE = "single";
     private static final String THAT_POINT = "centered on that point";
     private static final String OTHER = "other";
     private static final String TRAIT = "trait";
@@ -134,6 +141,7 @@ final class SaveActionGrammar {
             Pattern.compile("(?<=^one )Medium (?=creature\\b)"));
 
     private static final Pattern GRAPPLED = Pattern.compile("(?:Grappled|swallowed) by ");
+    private static final Pattern PRONE = Pattern.compile("^(one creature within \\d+ feet) that has the Prone condition$");
     private static final Pattern OWN_SPACE = Pattern.compile("in the (?:[a-z'-]+ )*space|whose space the ");
     private static final Pattern TRIGGERED_OPENING = Pattern.compile("^Trigger:|when it dies");
     private static final Pattern TRIGGERED_TARGET = Pattern.compile("starts its turn");
@@ -177,6 +185,29 @@ final class SaveActionGrammar {
      */
     private record Cut(String opening, String ability, String dc, String targets, String clauses) {}
 
+    /**
+     * What the text asks of a target.
+     *
+     * @param state the state the target must be in, as the file has it; null when it asks for none that the engine knows
+     * @param targets who makes the save, without the words about that state
+     */
+    private record Needs(TargetState state, String targets) {
+
+        static Needs of(String targets, Wording wording) {
+            Matcher prone = PRONE.matcher(targets);
+            if (prone.matches()) {
+                return new Needs(TargetState.PRONE, prone.group(1));
+            }
+            Matcher held = wording.held().matcher(targets);
+            return held.matches() ? new Needs(TargetState.HELD_BY_SELF, held.group(1)) : new Needs(null, targets);
+        }
+
+        /** Whether it is about creatures the monster holds, and does not say within how many feet. */
+        boolean heldAtNoDistance() {
+            return state == TargetState.HELD_BY_SELF && !WITHIN.matcher(targets).find();
+        }
+    }
+
     /** The parts of a row's text: the opening, who makes the save, and each clause by its heading. */
     private record Parts(String opening, String targets, Map<String, String> clauses) {
         String clause(String heading) {
@@ -190,7 +221,7 @@ final class SaveActionGrammar {
      */
     private record Wording(
             Pattern targetSeesIt, Pattern itSees, Pattern onlyAShape, Pattern point, Pattern aimsAtAPoint, Pattern notAgain,
-            Pattern immune, Pattern explodes) {
+            Pattern immune, Pattern explodes, Pattern held) {
 
         static Wording of(String slug) {
             String it = EffectGrammar.namesOf(slug);
@@ -207,7 +238,8 @@ final class SaveActionGrammar {
                     Pattern.compile("The " + it + " [a-z ]+ at a point it can see within \\d+ feet\\."),
                     Pattern.compile("The " + it + " can't take this action again until the start of its next turn\\."),
                     Pattern.compile("The target is immune to this " + it + "'s ([A-Za-z' -]+?) for (?:the next )?24 hours\\."),
-                    Pattern.compile("The " + it + " explodes when it dies\\."));
+                    Pattern.compile("The " + it + " explodes when it dies\\."),
+                    Pattern.compile("^((?:one|each) creature(?: within \\d+ feet)?)(?: that is Charmed or)? Grappled by the " + it + "$"));
         }
     }
 
@@ -226,11 +258,12 @@ final class SaveActionGrammar {
      * @param name the row's name
      * @param section the row's section in the gap vocabulary ("action", "bonus-action", ...)
      * @param seedDamage the damage rows the seed holds for the row, in damage-index order
+     * @param holdReachFt how far the attack reaches with which the monster takes hold of a creature; 0 when it has none
      * @param sceneSetting whether an opening only describes the action, as the overrides file says
      * @throws IllegalStateException when the text is not in a shape this grammar reads
      */
     static ObjectNode read(
-            String slug, String name, String section, String text, List<Damage> seedDamage, Predicate<String> sceneSetting) {
+            String slug, String name, String section, String text, List<Damage> seedDamage, int holdReachFt, Predicate<String> sceneSetting) {
         String where = slug + " / " + name;
         if (!SaveActionsReader.SECTIONS.contains(section)) {
             throw new IllegalStateException(where + " is in a section a save action cannot be in: " + section);
@@ -274,10 +307,12 @@ final class SaveActionGrammar {
                 throw new IllegalStateException("cannot read what " + where + " says of how much or how often: " + part);
             });
         }
-        Landing landing = landing(where, parts, wording);
+        Needs needs = Needs.of(parts.targets(), wording);
+        Landing named = landing(where, parts, wording);
         boolean doesSomething = dealsDamage || !onFailure.effects().isEmpty() && unread.isEmpty();
         boolean onDeath = section.equals(TRAIT) && wording.explodes().matcher(parts.opening()).matches();
-        String unsupported = doesSomething ? whyNotPlayable(where, section, parts, wording, sceneSetting) : "no-damage";
+        String unsupported = doesSomething ? whyNotPlayable(where, section, parts, needs, wording, sceneSetting) : "no-damage";
+        Landing landing = unsupported == null && needs.heldAtNoDistance() ? amongTheHeld(where, needs, holdReachFt) : named;
 
         ObjectNode out = JSON.objectNode();
         out.put(SaveActionsReader.SECTION, section);
@@ -310,6 +345,9 @@ final class SaveActionGrammar {
             out.put(SaveActionsReader.UNSUPPORTED, unsupported);
         } else if (onDeath) {
             out.put(SaveActionsReader.ON_DEATH, true);
+        }
+        if (unsupported == null && needs.state() != null) {
+            out.put(SaveActionsReader.TARGET_NEEDS, needs.state().code());
         }
         return out;
     }
@@ -474,7 +512,7 @@ final class SaveActionGrammar {
         List<Landing> named = new ArrayList<>(areas(where, parts.targets(), parts, wording));
         if (parts.targets().startsWith(ONE)) {
             WITHIN.matcher(parts.targets()).results()
-                    .forEach(within -> named.add(new Landing("single", 0, 0, Integer.parseInt(within.group(1)))));
+                    .forEach(within -> named.add(new Landing(SINGLE, 0, 0, Integer.parseInt(within.group(1)))));
         }
         if (named.isEmpty()) {
             named.addAll(areas(where, parts.opening(), parts, wording));
@@ -483,6 +521,14 @@ final class SaveActionGrammar {
             throw new IllegalStateException("cannot tell which of the shapes it names is where " + where + " lands: " + named);
         }
         return named.isEmpty() ? Landing.NOWHERE : named.get(0);
+    }
+
+    /** Where the creatures are that the monster holds: one of them, or each, within the reach of what holds them. */
+    private static Landing amongTheHeld(String where, Needs needs, int holdReachFt) {
+        if (holdReachFt <= 0) {
+            throw new IllegalStateException(where + " is about creatures the monster holds, and none of its attacks takes hold");
+        }
+        return needs.targets().startsWith(ONE) ? new Landing(SINGLE, 0, 0, holdReachFt) : new Landing("emanation", holdReachFt, 0, 0);
     }
 
     /** Every area a text names. */
@@ -517,8 +563,9 @@ final class SaveActionGrammar {
      * Why the engine cannot play an action whose failed save does something it can play, the first reason that applies;
      * null when it can, which needs every word about its targets to have been read.
      */
-    private static String whyNotPlayable(String where, String section, Parts parts, Wording wording, Predicate<String> sceneSetting) {
-        String targets = parts.targets();
+    private static String whyNotPlayable(
+            String where, String section, Parts parts, Needs needs, Wording wording, Predicate<String> sceneSetting) {
+        String targets = needs.targets();
         String opening = parts.opening();
         if (GRAPPLED.matcher(targets).find() || GRAPPLED.matcher(opening).find()) {
             return "grappled";
@@ -541,7 +588,7 @@ final class SaveActionGrammar {
             core = aside.matcher(core).replaceAll("");
         }
         core = wording.itSees().matcher(wording.targetSeesIt().matcher(core).replaceAll("")).replaceAll("");
-        if (!wording.onlyAShape().matcher(core).matches()) {
+        if (!needs.heldAtNoDistance() && !wording.onlyAShape().matcher(core).matches()) {
             throw new IllegalStateException("cannot read every word about who " + where + " targets: " + targets);
         }
         if (!onDeath && (section.equals(TRAIT) || section.equals("reaction"))) {

@@ -1,6 +1,6 @@
 {
  "about": "Recorded from this engine by ./gradlew recordGoldenFiles. Do not edit. Record it again only when the engine is meant to behave differently: that is a behaviour change that must be explained in the pull request.",
- "stamp": {"rulesVersion":8,"libraryVersion":2},
+ "stamp": {"rulesVersion":10,"libraryVersion":2},
  "budget": {
   "1": {"easy":25,"low":50,"moderate":75,"high":100},
   "2": {"easy":50,"low":100,"moderate":150,"high":200},
@@ -32,7 +32,7 @@
   {"slug":"wolf","cr":0.25,"xp":50,"kind":"melee","legendary":false,"fidelity":"full"},
   {"slug":"grimlock","cr":0.25,"xp":50,"kind":"melee","legendary":false,"fidelity":"full"},
   {"slug":"hobgoblin-warrior","cr":0.5,"xp":100,"kind":"ranged","legendary":false,"fidelity":"full"},
-  {"slug":"gnoll-warrior","cr":0.5,"xp":100,"kind":"ranged","legendary":false,"fidelity":"partial"},
+  {"slug":"gnoll-warrior","cr":0.5,"xp":100,"kind":"ranged","legendary":false,"fidelity":"full"},
   {"slug":"black-bear","cr":0.5,"xp":100,"kind":"melee","legendary":false,"fidelity":"full"},
   {"slug":"scout","cr":0.5,"xp":100,"kind":"ranged","legendary":false,"fidelity":"full"},
   {"slug":"worg","cr":0.5,"xp":100,"kind":"melee","legendary":false,"fidelity":"full"},

@@ -12,12 +12,10 @@ import java.util.stream.Stream;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.AttackRoutine;
-import org.omnomnom.dnd.sim.domain.combat.AttackWhen;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.Conditions;
 import org.omnomnom.dnd.sim.domain.combat.Feature;
 import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
-import org.omnomnom.dnd.sim.domain.combat.Rider;
 import org.omnomnom.dnd.sim.domain.combat.TurnApi;
 import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
@@ -95,24 +93,24 @@ public final class TacticalPolicy {
         return Picks.firstMax(c.activeAttacks(), here::worth).orElse(null);
     }
 
-    /** A crude estimate of a creature's damage output per turn, to gauge threat. */
+    /** A crude estimate of a creature's damage output per turn, to gauge threat: that of its attacks. */
     public static double threatOf(Combatant c) {
-        return turnDamage(c, Footing.FREE);
+        return turnDamage(c, Footing.FREE, ATTACKS_ONLY);
     }
 
-    /** The attacker's expected damage this turn with its Attack action. */
+    /** The attacker's expected damage this turn with the attacks of its Attack action. */
     private static double expectedTurnDamage(Combatant self, Footing here, TacticsWeights weights) {
-        return turnDamage(self, here) * weights.assumedHitChance();
+        return turnDamage(self, here, ATTACKS_ONLY) * weights.assumedHitChance();
     }
 
     /**
      * What a full Attack action is worth if every attack hits: the strongest attack routine for a creature that
      * has routines, else the primary weapon once per attack; 0 for a creature with nothing to attack with.
      */
-    private static double turnDamage(Combatant c, Footing here) {
+    private static double turnDamage(Combatant c, Footing here, ToDoubleFunction<AttackRoutine.Slot> insteadOfAnAttack) {
         List<AttackRoutine> routines = routinesOf(c);
         if (!routines.isEmpty()) {
-            return routines.stream().mapToDouble(r -> routineDamage(r, here)).max().orElse(0);
+            return worthOfTheBest(routines, here, insteadOfAnAttack);
         }
         AttackProfile w = primaryWeapon(c, here);
         if (w == null) {
@@ -133,14 +131,52 @@ public final class TacticalPolicy {
         return Picks.firstMax(slot.options(), TacticalPolicy::weaponAverageDamage).orElseThrow();
     }
 
-    /** What a routine is worth if every attack hits with the profile that is worth most. */
-    private static double routineDamage(AttackRoutine routine, Footing here) {
-        return routine.slots().stream().mapToDouble(s -> worthOfBest(s.options().stream(), here)).reduce(0, Double::sum);
+    /** The save actions that a part of a routine may be in place of an attack count for nothing. */
+    private static final ToDoubleFunction<AttackRoutine.Slot> ATTACKS_ONLY = slot -> 0;
+
+    /** What the strongest of these routines is worth ({@link #routineDamage}). A Beast's are weighed so too, before a druid takes its form. */
+    static double worthOfTheBest(List<AttackRoutine> routines, Footing here, ToDoubleFunction<AttackRoutine.Slot> insteadOfAnAttack) {
+        return routines.stream().mapToDouble(r -> routineDamage(r, here, insteadOfAnAttack)).max().orElse(0);
+    }
+
+    /**
+     * What a routine is worth if every attack hits with the profile that is worth most. A part that may be a save action
+     * counts for the more of the two.
+     *
+     * @param insteadOfAnAttack what a save action in the place of the attack is worth, on the same scale
+     */
+    private static double routineDamage(AttackRoutine routine, Footing here, ToDoubleFunction<AttackRoutine.Slot> insteadOfAnAttack) {
+        // A loop, not a stream: whoever weighs a target asks for its threat, many times a turn.
+        double sum = 0;
+        for (AttackRoutine.Slot slot : routine.slots()) {
+            sum += Math.max(worthOfBest(slot.options(), here), insteadOfAnAttack.applyAsDouble(slot));
+        }
+        return sum;
+    }
+
+    /**
+     * What the best save action of a part of a routine is worth from where the creature stands, on the scale of
+     * {@link #routineDamage}: what is expected of it over the chance to hit that every attack there is still to be
+     * multiplied with. In place of an attack that can be made at {@code target} it is weighed against that one
+     * ({@link SaveActionTactics#usedInRoutine}).
+     */
+    private static ToDoubleFunction<AttackRoutine.Slot> savesFromHere(TurnApi api, Combatant target, TacticsWeights weights) {
+        int distanceFt = GridMath.distanceFt(api.self().position(), target.position());
+        return slot -> SaveActionTactics.worthFromHere(api, slot.saveActions(), reaches(slot, distanceFt) ? target : null) / weights.assumedHitChance();
+    }
+
+    /** The same before the creature has moved: one that catches nobody yet counts for what it will do to {@code target}. */
+    private static ToDoubleFunction<AttackRoutine.Slot> savesOnceClose(TurnApi api, Combatant target, TacticsWeights weights) {
+        return slot -> SaveActionTactics.worthOnceCloseTo(api, slot.saveActions(), target) / weights.assumedHitChance();
     }
 
     /** What the best of these attacks is worth; 0 when there is none. */
-    private static double worthOfBest(Stream<AttackProfile> options, Footing here) {
-        return options.mapToDouble(here::worth).max().orElse(0);
+    private static double worthOfBest(List<AttackProfile> options, Footing here) {
+        double best = 0;
+        for (AttackProfile option : options) {
+            best = Math.max(best, here.worth(option));
+        }
+        return best;
     }
 
     /** Whether an attack can be made at this distance: within reach, or within the longest range of a ranged attack. */
@@ -155,40 +191,23 @@ public final class TacticalPolicy {
     /**
      * The profile of a slot that the creature attacks {@code target} with from where it stands, if any: of those that are
      * usable at that distance, and that the target is not spared by being held, the one with which it takes hold
-     * ({@link #holdFirst}), else the strongest.
+     * ({@link HoldTactics#attackThatHolds}), else the strongest.
+     *
+     * @param enemies the standing opponents of the creature, whoever it holds among them
      */
-    private static Optional<AttackProfile> bestAgainst(Combatant self, AttackRoutine.Slot slot, Combatant target, Footing here) {
+    private static Optional<AttackProfile> bestAgainst(
+            Combatant self, AttackRoutine.Slot slot, Combatant target, List<Combatant> enemies, Footing here) {
         int distanceFt = GridMath.distanceFt(self.position(), target.position());
         List<AttackProfile> usable = slot.options().stream().filter(o -> usableAt(o, distanceFt) && !target.isSparedFrom(self, o)).toList();
-        return holdFirst(self, usable, target).or(() -> Picks.firstMax(usable, here.against(target)::worth));
-    }
-
-    /**
-     * The one of these attacks with which the creature takes hold of {@code target}, when another of them has Advantage
-     * against a creature it holds (the bugbear's Grab, for its Light Hammer; the mimic's Pseudopod, for its Bite). Empty
-     * when none has, when it holds the target already, and when the target is immune to the hold. That somebody else holds
-     * the target is no reason not to: the Advantage is only against whom the creature holds itself.
-     */
-    private static Optional<AttackProfile> holdFirst(Combatant self, List<AttackProfile> attacks, Combatant target) {
-        boolean gains = attacks.stream().anyMatch(attack -> attack.advantageWhen() == AttackWhen.TARGET_HELD);
-        if (!gains || target.isHeldBy(self)) {
-            return Optional.empty();
-        }
-        return attacks.stream()
-                .filter(attack -> attack.advantageWhen() != AttackWhen.TARGET_HELD)
-                .filter(attack -> attack.onHit().stream().anyMatch(rider -> takesHoldOf(target, rider)))
-                .findFirst();
-    }
-
-    /** Whether this part of a hit is a hold, and of a kind that {@code target} is not immune to. */
-    private static boolean takesHoldOf(Combatant target, Rider rider) {
-        return rider.limits().hold() != null && !rider.conditions().stream().allMatch(target::isImmuneTo);
+        return HoldTactics.attackThatHolds(self, usable, target, enemies).or(() -> Picks.firstMax(usable, here.against(target)::worth));
     }
 
     /** What the routine is worth against a target at this distance, counting only the attacks that can be made from here. */
-    private static double routineDamageAt(AttackRoutine routine, int distanceFt, Footing here) {
+    private static double routineDamageAt(
+            AttackRoutine routine, int distanceFt, Footing here, ToDoubleFunction<AttackRoutine.Slot> insteadOfAnAttack) {
         return routine.slots().stream()
-                .mapToDouble(s -> worthOfBest(s.options().stream().filter(o -> usableAt(o, distanceFt)), here))
+                .mapToDouble(s -> Math.max(
+                        worthOfBest(s.options().stream().filter(o -> usableAt(o, distanceFt)).toList(), here), insteadOfAnAttack.applyAsDouble(s)))
                 .reduce(0, Double::sum);
     }
 
@@ -199,19 +218,36 @@ public final class TacticalPolicy {
 
     /**
      * How close the creature must be to make every attack of its strongest routine with the strongest profile: the routine
-     * that is worth most if every attack hits, the first of equals.
+     * whose attacks are worth most if they all hit, the first of equals. A part of it that is never an attack asks for the
+     * range of its save action.
      */
     static int routineRangeFt(List<AttackRoutine> routines) {
-        AttackRoutine strongest = Picks.firstMax(routines, r -> routineDamage(r, Footing.FREE)).orElseThrow();
-        return strongest.slots().stream().mapToInt(s -> weaponRangeFt(bestOption(s))).min().orElseThrow();
+        AttackRoutine strongest = Picks.firstMax(routines, r -> routineDamage(r, Footing.FREE, ATTACKS_ONLY)).orElseThrow();
+        return strongest.slots().stream().mapToInt(TacticalPolicy::rangeFt).min().orElseThrow();
+    }
+
+    private static int rangeFt(AttackRoutine.Slot slot) {
+        return slot.options().isEmpty()
+                ? slot.saveActions().stream().mapToInt(action -> action.area().aimedReachFt()).max().orElseThrow()
+                : weaponRangeFt(bestOption(slot));
     }
 
     /**
-     * Attack with a stat block's routines: pick the opponent to attack ({@link MovementTactics#weaponTarget}), close
-     * in for the strongest routine, then make whichever routine does the most from where the creature ended up, each
-     * attack with its strongest usable profile (so a creature that cannot reach its target throws or shoots instead of
-     * doing nothing). A creature that can do neither this turn may Dash towards its target, and then attacks nobody.
-     * An attack that cannot be made at the target any more goes to somebody else ({@link #routineTarget}).
+     * Attack with a stat block's routines: pick the opponent to attack ({@link MovementTactics#weaponTarget}), with a charge or
+     * a teleport first when there is none to be had by walking ({@link SpecialMoveTactics#comeWithin}), close in for the
+     * strongest routine, then make whichever routine does the most from where the creature ended up, each attack with its
+     * strongest usable profile (so a creature that cannot reach its target throws or shoots instead of doing nothing). A
+     * creature that can do neither this turn may Dash towards its target, and then attacks nobody. An attack that cannot be
+     * made at the target any more goes to somebody else ({@link #routineTarget}).
+     *
+     * <p>A part of the routine that may be a save action is that one when it is ready and is expected to do more than the attack
+     * at the assumed chance to hit; of equals the attack. One that catches a single creature is weighed against whom the attack
+     * would be made at, an area aimed as well as it can be from where the creature then stands.
+     * The parts are played in the stat block's order, and the save action takes the place of one of them only.
+     *
+     * <p>A creature that may take hold of its target with a Bonus Action, and gains by it, does so before it attacks
+     * ({@link HoldTactics#takeHold}). One that Haste gives an attack more makes it after the routine
+     * ({@link #attackBesideTheRoutine}).
      *
      * <p>What an attack is worth is weighed where the creature then stands ({@link Footing}): with an enemy at arm's length a
      * bow is worth less than usual, so an archer strikes a target in its blade's reach with the blade. Whom it attacks and how
@@ -220,22 +256,50 @@ public final class TacticalPolicy {
     private static void attackWithRoutine(
             TurnApi api, MovementTactics moves, List<AttackRoutine> routines, Targets targets, TacticsWeights weights) {
         int rangeFt = routineRangeFt(routines);
-        Combatant target = moves.weaponTarget(targets.damage(), rangeFt, targets.toAttack());
+        Combatant target = SpecialMoveTactics.comeWithin(api, moves, targets.damage(), rangeFt, targets.toAttack(), weights);
         boolean dashed = moves.closeInOrDash(target, rangeFt,
-                ft -> routines.stream().anyMatch(r -> routineDamageAt(r, ft, Footing.FREE) > 0), targets.enemies());
+                ft -> routines.stream().anyMatch(r -> doesSomethingFrom(api, r, ft, target)), targets.enemies());
         if (dashed) {
             return;
         }
         Combatant self = api.self();
         int distanceFt = GridMath.distanceFt(self.position(), target.position());
+        HoldTactics.takeHold(api, self.activeAttacks().stream().filter(attack -> usableAt(attack, distanceFt)).toList(), target);
         Footing afterTheWalk = Footing.of(api, weights).against(target);
-        AttackRoutine chosen = Picks.firstMax(routines, r -> routineDamageAt(r, distanceFt, afterTheWalk)).orElseThrow();
+        ToDoubleFunction<AttackRoutine.Slot> saves = savesFromHere(api, target, weights);
+        AttackRoutine chosen = Picks.firstMax(routines, r -> routineDamageAt(r, distanceFt, afterTheWalk, saves)).orElseThrow();
         for (AttackRoutine.Slot slot : chosen.slots()) {
             // Asked for each attack: the one before may have dropped the enemy beside the creature.
             Footing now = Footing.of(api, weights);
-            routineTarget(self, slot, target, targets.enemies(), weights)
-                    .ifPresent(at -> api.attack(at, bestAgainst(self, slot, at, now).orElseThrow()));
+            Optional<Combatant> at = routineTarget(self, slot, target, targets.enemies(), weights);
+            Optional<AttackProfile> weapon = at.flatMap(victim -> bestAgainst(self, slot, victim, targets.enemies(), now));
+            double attack = weapon.isEmpty() ? 0 : now.against(at.get()).worth(weapon.get()) * weights.assumedHitChance();
+            if (!SaveActionTactics.usedInRoutine(api, slot.saveActions(), at.orElse(null), attack) && weapon.isPresent()) {
+                api.attack(at.get(), weapon.get());
+            }
         }
+        attackBesideTheRoutine(api, target, targets, weights);
+    }
+
+    /**
+     * After the routine, the attack that Haste gives ("one attack only"), if it is there. It may be any one attack of the stat block,
+     * since only a Multiattack says how attacks are combined: the one worth the most from where the creature stands, at whomever an
+     * attack of the routine would go. It is never a save action, and the creature does not walk for it.
+     */
+    private static void attackBesideTheRoutine(TurnApi api, Combatant target, Targets targets, TacticsWeights weights) {
+        Combatant self = api.self();
+        int more = self.activeAttacks().isEmpty() ? 0 : api.resources().extraAttackActions();
+        for (int made = 0; made < more; made++) {
+            AttackRoutine.Slot anyWeapon = new AttackRoutine.Slot(self.activeAttacks());
+            routineTarget(self, anyWeapon, target, targets.enemies(), weights).ifPresent(at ->
+                    bestAgainst(self, anyWeapon, at, targets.enemies(), Footing.of(api, weights)).ifPresent(weapon -> api.attack(at, weapon)));
+        }
+    }
+
+    /** Whether some part of the routine can be done to {@code target} from this far off, as an attack or as a save action. */
+    private static boolean doesSomethingFrom(TurnApi api, AttackRoutine routine, int distanceFt, Combatant target) {
+        return routineDamageAt(routine, distanceFt, Footing.FREE, ATTACKS_ONLY) > 0
+                || routine.slots().stream().anyMatch(s -> SaveActionTactics.works(api, s.saveActions(), distanceFt, target));
     }
 
     /**
@@ -252,7 +316,7 @@ public final class TacticalPolicy {
     private static Optional<Combatant> routineTarget(
             Combatant self, AttackRoutine.Slot slot, Combatant target, List<Combatant> enemies, TacticsWeights weights) {
         if (target.isConscious()) {
-            if (bestAgainst(self, slot, target, Footing.FREE).isPresent()) {
+            if (bestAgainst(self, slot, target, enemies, Footing.FREE).isPresent()) {
                 return Optional.of(target);
             }
             if (!reaches(slot, GridMath.distanceFt(self.position(), target.position()))) {
@@ -260,7 +324,7 @@ public final class TacticalPolicy {
             }
         }
         List<Combatant> others = worthAttacking(standing(enemies)).stream()
-                .filter(e -> bestAgainst(self, slot, e, Footing.FREE).isPresent()).toList();
+                .filter(e -> bestAgainst(self, slot, e, enemies, Footing.FREE).isPresent()).toList();
         return Picks.firstMax(others, e -> scoreTarget(self, e, weights));
     }
 
@@ -1079,6 +1143,8 @@ public final class TacticalPolicy {
             castOrAttack(api, moves, targets, weights);
         }
         breakFree(api, moves, targets);
+        // A rampage goes on from an attack, so it comes after the action and before what else a Bonus Action could do.
+        SpecialMoveTactics.rampage(turn, moves);
         bonusActionInsteadOfTheAction(turn);
 
         // Sorcerer Metamagic: a quickened cantrip as a bonus action, after the action.
@@ -1136,7 +1202,7 @@ public final class TacticalPolicy {
      * such a creature is to hand it its turns back. When every enemy is held that way, all of them: one has to be
      * woken, and the first blow makes it the one everybody then attacks.
      */
-    private static List<Combatant> worthAttacking(List<Combatant> enemies) {
+    static List<Combatant> worthAttacking(List<Combatant> enemies) {
         List<Combatant> free = enemies.stream().filter(e -> !e.heldUntilDamaged()).toList();
         return free.isEmpty() ? enemies : free;
     }
@@ -1172,7 +1238,8 @@ public final class TacticalPolicy {
     /**
      * What a creature's action can go to, valued: its weapon or routine, and its best spell.
      *
-     * @param weaponEv the expected damage of its Attack action; {@link #NO_ATTACK} for a creature with nothing to attack with
+     * @param weaponEv what is expected of its Attack action, save actions that are a part of its routine included;
+     *     {@link #NO_ATTACK} for a creature with nothing to attack with
      * @param spell the best spell to cast; null for a creature with none
      */
     private record ActionOptions(double weaponEv, SpellChoice spell) {
@@ -1192,7 +1259,10 @@ public final class TacticalPolicy {
         Combatant self = api.self();
         boolean armed = primaryWeapon(self) != null || !routinesOf(self).isEmpty();
         Footing here = Footing.of(api, weights);
-        double weaponEv = armed ? expectedTurnDamage(self, here.against(targets.damage()), weights) : NO_ATTACK;
+        Combatant target = targets.damage();
+        double weaponEv = armed
+                ? turnDamage(self, here.against(target), savesOnceClose(api, target, weights)) * weights.assumedHitChance()
+                : NO_ATTACK;
         SpellChoice spell = bestSpell(self, targets, here, api.resources().slotSpent());
         return new ActionOptions(weaponEv, spell);
     }

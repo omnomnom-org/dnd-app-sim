@@ -132,6 +132,26 @@ class MonsterMechanicsGeneratorTest {
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining("the seeds do not have").hasMessageContaining(SLUG);
     }
 
+    /** What the generator writes for one legendary action of a stat block that has a Fire Breath, with single quotes. */
+    private static String legendary(String text) {
+        List<Row> rows = List.of(fireBreath().get(0), saveRow("legendary_action", "Again", null, text, List.of()));
+        return MonsterMechanicsGenerator.legendary(SLUG, rows, json("{'legendaryUses':{'default':3}}"))
+                .map(o -> o.path("options").get(0).toString().replace('"', '\'')).orElseThrow();
+    }
+
+    /** "The kraken uses Lightning Strike." Whatever more the text says, or an action the stat block lacks, leaves it unread. */
+    @Test
+    void aLegendaryActionThatUsesAnActionByNameIsReadAsItsUse() {
+        assertThat(legendary("The dragon uses Fire Breath.")).isEqualTo("{'name':'Again','use':'Fire Breath'}");
+        assertThat(legendary("The dragon uses Fire Breath. The dragon can't take this action again until the start of its next turn."))
+                .isEqualTo("{'name':'Again','use':'Fire Breath','oncePerRound':true}");
+        String unread = "{'name':'Again'}";
+        assertThat(legendary("The dragon uses Ice Breath.")).isEqualTo(unread);
+        assertThat(legendary("The dragon uses Spellcasting to cast Fear.")).isEqualTo(unread);
+        assertThat(legendary("If the dragon is Bloodied, it uses Fire Breath.")).isEqualTo(unread);
+        assertThat(legendary("The dragon uses Fire Breath and regains 5 (1d10) Hit Points.")).isEqualTo(unread);
+    }
+
     @Test
     void textThatIsNotAnAttackIsNotRead() {
         assertThat(beyondDamage("Dexterity Saving Throw: DC 21, each creature in a 60-foot Cone.")).isNull();

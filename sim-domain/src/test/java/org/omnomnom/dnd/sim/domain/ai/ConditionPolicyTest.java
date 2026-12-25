@@ -355,7 +355,7 @@ class ConditionPolicyTest {
 
     private static SaveAction roar(Cost cost, Dice damage, Rider... riders) {
         return new SaveAction(ROAR, cost, new Area.Emanation(30), Ability.WIS, 15, damage, damage == null ? null : DamageType.THUNDER, List.of(),
-                false, false, new SaveAction.Usage.AtWill(), List.of(riders));
+                false, false, new SaveAction.Usage.AtWill(), List.of(riders), null);
     }
 
     /** A hero whose attack deals 40: that is its threat. */

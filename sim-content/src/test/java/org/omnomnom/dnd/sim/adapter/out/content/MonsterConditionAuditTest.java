@@ -16,8 +16,12 @@ import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.AttackRoutine;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
+import org.omnomnom.dnd.sim.domain.combat.EffectSpec;
 import org.omnomnom.dnd.sim.domain.combat.Encounter;
+import org.omnomnom.dnd.sim.domain.combat.Ending;
 import org.omnomnom.dnd.sim.domain.combat.LegendaryOption;
+import org.omnomnom.dnd.sim.domain.combat.Limits;
+import org.omnomnom.dnd.sim.domain.combat.SaveAction.TargetState;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction;
 import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
@@ -75,16 +79,18 @@ class MonsterConditionAuditTest {
     private static MonsterTemplate with(MonsterTemplate t, List<SaveAction> saveActions) {
         return new MonsterTemplate(
                 t.slug(), t.name(), t.cr(), t.ac(), t.maxHp(), t.abilities(), t.speedFt(), t.saveBonuses(), t.damageResponses(), t.attacks(), 0,
-                t.creatureType(), t.conditionImmunities(), t.routines(), List.of(), t.features(), t.fidelity(), saveActions);
+                t.creatureType(), t.conditionImmunities(), MonsterDamageAuditTest.attacksOf(t.routines()), List.of(), t.features(), t.fidelity(), saveActions,
+                t.specialMoves());
     }
 
-    /** Every save action the monster has, its legendary ones as actions, so that it can use them on its own turn. */
+    /**
+     * Every save action the monster has, its legendary ones as actions, so that it can use them on its own turn. A legendary
+     * option that uses one of the monster's own actions is that action again.
+     */
     private static List<SaveAction> asActions(MonsterTemplate t) {
         List<SaveAction> all = new ArrayList<>(t.saveActions());
         t.legendaryOptions().stream().map(LegendaryOption::saveAction).filter(a -> a != null).forEach(all::add);
-        return all.stream().map(a -> new SaveAction(
-                a.name(), SaveAction.Cost.ACTION, a.area(), a.save(), a.dc(), a.damage(), a.damageType(), a.extraDamage(), a.halfOnSuccess(), a.immuneOnSuccess(),
-                a.usage(), a.onFail())).toList();
+        return all.stream().map(a -> a.at(SaveAction.Cost.ACTION)).distinct().toList();
     }
 
     private static List<CombatEvent> fight(MonsterTemplate t, TurnPolicy monsters, boolean victimSaves) {
@@ -169,6 +175,16 @@ class MonsterConditionAuditTest {
         }
     }
 
+    /** The victim lies Prone, or in the monster's grip, when the action asks for that. */
+    private static void putInTheStateFor(SaveAction action, Combatant victim) {
+        if (action.targetNeeds() == TargetState.PRONE) {
+            victim.addCondition(Condition.PRONE);
+        } else if (action.targetNeeds() == TargetState.HELD_BY_SELF) {
+            victim.applyEffect(EffectSpec.of(MONSTER, "a grip", Ending.OPEN, Condition.GRAPPLED)
+                    .limiting(Limits.NONE.withHold(new Limits.Hold(BEYOND_ANY_DC, false, 5, 1, null))));
+        }
+    }
+
     /** Attacks with each of its attacks in turn, a different one first each round, as often as it may. */
     private static TurnPolicy everyAttack(MonsterTemplate t) {
         int[] next = {0};
@@ -223,7 +239,10 @@ class MonsterConditionAuditTest {
             for (SaveAction action : asActions(t)) {
                 Map<String, List<Effect>> onFail = Map.of(action.name(), src.mechanics().saveActions().stream()
                         .filter(s -> s.name().equals(action.name())).findFirst().orElseThrow().onFail());
-                TurnPolicy uses = api -> api.useSaveAction(action, VICTIMS_CELL);
+                TurnPolicy uses = api -> {
+                    putInTheStateFor(action, api.enemies().get(0));
+                    api.useSaveAction(action, VICTIMS_CELL);
+                };
                 for (boolean victimSaves : new boolean[] {false, true}) {
                     List<CombatEvent> log = fight(with(t, List.of(action)), uses, victimSaves);
                     assertThat(log.stream().filter(e -> e instanceof CombatEvent.AbilityUse(var who, var what, var cost, var targets, var damage, var taken)
@@ -240,7 +259,7 @@ class MonsterConditionAuditTest {
             }
         }
         assertThat(differences).isEmpty();
-        assertThat(actions).isEqualTo(107);
+        assertThat(actions).isEqualTo(115);
         assertThat(gainedByFailing).isGreaterThan(100);
     }
 }
