@@ -139,9 +139,12 @@ public final class TacticalPolicy {
      * @param insteadOfAnAttack what a save action in the place of the attack is worth, on the same scale
      */
     private static double routineDamage(AttackRoutine routine, Footing here, ToDoubleFunction<AttackRoutine.Slot> insteadOfAnAttack) {
-        return routine.slots().stream()
-                .mapToDouble(s -> Math.max(worthOfBest(s.options().stream(), here), insteadOfAnAttack.applyAsDouble(s)))
-                .reduce(0, Double::sum);
+        // A loop, not a stream: whoever weighs a target asks for its threat, many times a turn.
+        double sum = 0;
+        for (AttackRoutine.Slot slot : routine.slots()) {
+            sum += Math.max(worthOfBest(slot.options(), here), insteadOfAnAttack.applyAsDouble(slot));
+        }
+        return sum;
     }
 
     /**
@@ -159,8 +162,12 @@ public final class TacticalPolicy {
     }
 
     /** What the best of these attacks is worth; 0 when there is none. */
-    private static double worthOfBest(Stream<AttackProfile> options, Footing here) {
-        return options.mapToDouble(here::worth).max().orElse(0);
+    private static double worthOfBest(List<AttackProfile> options, Footing here) {
+        double best = 0;
+        for (AttackProfile option : options) {
+            best = Math.max(best, here.worth(option));
+        }
+        return best;
     }
 
     /** Whether an attack can be made at this distance: within reach, or within the longest range of a ranged attack. */
@@ -191,7 +198,7 @@ public final class TacticalPolicy {
             AttackRoutine routine, int distanceFt, Footing here, ToDoubleFunction<AttackRoutine.Slot> insteadOfAnAttack) {
         return routine.slots().stream()
                 .mapToDouble(s -> Math.max(
-                        worthOfBest(s.options().stream().filter(o -> usableAt(o, distanceFt)), here), insteadOfAnAttack.applyAsDouble(s)))
+                        worthOfBest(s.options().stream().filter(o -> usableAt(o, distanceFt)).toList(), here), insteadOfAnAttack.applyAsDouble(s)))
                 .reduce(0, Double::sum);
     }
 
