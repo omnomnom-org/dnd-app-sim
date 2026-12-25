@@ -8,7 +8,8 @@ import org.omnomnom.dnd.sim.domain.combat.TurnApi;
  * What the attacks of a creature are worth where it stands now, when it chooses among them. A ranged attack made with an
  * enemy at arm's length has Disadvantage ({@link TurnApi#isBeset}): two rolls that must both hit. So it counts for its usual
  * value times the policy's assumed chance to hit, and a blade a little weaker than the bow is the better choice. One rule
- * for heroes and monsters, for weapons and for spells with an attack roll.
+ * for heroes and monsters, for weapons, for the options of a stat block's routine and for cantrips with an attack roll. A
+ * levelled spell is not weighed so: it has the price of its slot set against it.
  *
  * <p>It weighs close combat and no other source of Disadvantage, and it is asked anew whenever the creature may stand
  * elsewhere or an enemy beside it may have dropped.

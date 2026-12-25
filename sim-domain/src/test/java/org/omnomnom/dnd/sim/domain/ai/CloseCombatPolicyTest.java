@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.AttackRoutine;
@@ -24,6 +25,7 @@ import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
+import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.content.feature.SteadyAimFeature;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
@@ -270,11 +272,31 @@ class CloseCombatPolicyTest {
         assertThat(deeds(caster(List.of(), aBolt(0, 120), aFlame(8)), hero("hero", x, 100, 5))).containsExactly(spell);
     }
 
-    /** A levelled spell with an attack roll is one as well: 6 less 1.5 for its slot against 4 of the Flame, and 2.1 there. */
+    /**
+     * A levelled spell is worth what it always is: 6 less 1.5 for its slot, against 4 of the Flame or a blade of 7, which is
+     * expected to deal 4.2. At Disadvantage it would be 2.1.
+     */
     @ParameterizedTest
-    @CsvSource({"6, Flame", "10, Bolt"})
-    void aLevelledSpellWithAnAttackRollIsWorthLessThereToo(int x, String spell) {
-        assertThat(deeds(caster(List.of(), aBolt(1, 120), aFlame(8)), hero("hero", x, 100, 5))).containsExactly(spell);
+    @ValueSource(ints = {BESIDE, OFF})
+    void aLevelledSpellWithAnAttackRollIsWorthWhatItAlwaysIs(int x) {
+        assertThat(deeds(caster(List.of(), aBolt(1, 120), aFlame(8)), hero("hero", x, 100, 5))).containsExactly(BOLT);
+        assertThat(deeds(caster(List.of(aBlade(7)), aBolt(1, 120)), hero("hero", x, 100, 5))).containsExactly(BOLT);
+    }
+
+    /**
+     * A cleric of level 5 spends its slot on a Guiding Bolt (8.4 less 1.5 for the slot) and not its action on a Sacred Flame
+     * (4.5), wherever the enemy stands. Without a slot it has two cantrips: at a distance the Starry Wisp is worth 5.4, and
+     * beside an enemy 3.24.
+     */
+    @ParameterizedTest
+    @CsvSource({"6, 1, Guiding Bolt", "10, 1, Guiding Bolt", "6, 0, Sacred Flame", "10, 0, Starry Wisp"})
+    void aClericBesideAnEnemyStillSpendsItsSlotButWeighsItsCantrips(int x, int slots, String spell) {
+        Combatant cleric = new Combatant(spec(ACTOR, Side.ENEMY, at(5), 100)
+                .spellcasting(new SpellcastingSpec(Ability.WIS, List.of(new SpellcastingSpec.Slot(1, slots)),
+                        List.of(SpellCatalog.SACRED_FLAME, SpellCatalog.STARRY_WISP), List.of(SpellCatalog.GUIDING_BOLT), false))
+                .build());
+
+        assertThat(deeds(cleric, hero("hero", x, 100, 5))).containsExactly(spell);
     }
 
     /**
@@ -285,6 +307,12 @@ class CloseCombatPolicyTest {
     @CsvSource({"7, Blade at near", "5, Bolt"})
     void theFallBackWeighsItAsWell(int bladeDeals, String deed) {
         assertThat(fallingBack(aBlade(bladeDeals), aBolt(0, 30))).containsExactly(deed);
+    }
+
+    /** A levelled Bolt keeps its worth in the fallback as well: 4.5 against 4.2 of the blade. */
+    @Test
+    void theFallBackKeepsTheWorthOfALevelledSpell() {
+        assertThat(fallingBack(aBlade(7), aBolt(1, 30))).containsExactly(BOLT);
     }
 
     /** And so with a bow, 3.6 against 4 of the Flame. */

@@ -435,12 +435,15 @@ public final class TacticalPolicy {
 
     /**
      * The cast aimed at {@code target}, valued with whomever of {@code enemies} it would catch, less its slot. Every spell with
-     * an attack roll is a ranged attack, and is worth less with an enemy at arm's length ({@link Footing}).
+     * an attack roll is a ranged attack, and a cantrip that has one is worth less with an enemy at arm's length
+     * ({@link Footing}). A levelled spell is worth what it usually is there too: the price of its slot is a flat guess at what
+     * the slot would do later, and marked down against that the spell would stay uncast to the end of the fight.
      */
     private static SpellChoice aimedAt(Combatant self, Castable cast, Combatant target, List<Combatant> enemies, Footing here) {
         Spell spell = cast.spell();
         double usual = spellExpectedDamage(self, spell, cast.slotLevel(), target, enemies);
-        double worth = spell.kind() instanceof SpellKind.AttackDamage ? here.ranged(usual) : usual;
+        boolean attackCantrip = cast.slotLevel() == 0 && spell.kind() instanceof SpellKind.AttackDamage;
+        double worth = attackCantrip ? here.ranged(usual) : usual;
         double ev = worth - cast.slotLevel() * SLOT_PENALTY;
         return new SpellChoice(spell, cast.slotLevel(), ev, spell.rangeFt(), target);
     }
@@ -878,7 +881,7 @@ public final class TacticalPolicy {
         }
         if (self.resourceCount(mark.id()) > 0) {
             api.castSpell(mark, markTarget(api, moves, targets, weights));
-        } else if (!api.resources().slotSpent() && worthItsSlot(self, mark, targets, Footing.of(api, weights))) {
+        } else if (!api.resources().slotSpent() && worthItsSlot(self, mark, targets)) {
             api.castSpell(mark, markTarget(api, moves, targets, weights), firstSlotAtLeast(self, mark.level()), false);
         }
     }
@@ -906,7 +909,7 @@ public final class TacticalPolicy {
      * expected to deal a turn, rounded up, and at most {@link #MOST_ROUNDS_OF_A_MARK}. For a caster with no attack cantrip it
      * is worth nothing.
      */
-    private static boolean worthItsSlot(Combatant self, Spell mark, Targets targets, Footing here) {
+    private static boolean worthItsSlot(Combatant self, Spell mark, Targets targets) {
         Integer slot = firstSlotAtLeast(self, mark.level());
         Optional<CantripAttack> attack = bestCantripAttack(self);
         if (slot == null || attack.isEmpty() || !(mark.kind() instanceof SpellKind.Mark kind)) {
@@ -918,7 +921,7 @@ public final class TacticalPolicy {
         double worth = attack.get().rolls() * ASSUMED_HIT * perHit * rounds - slot * SLOT_PENALTY;
         double other = castable(self, false).stream()
                 .filter(cast -> cast.slotLevel() > 0)
-                .mapToDouble(cast -> choice(self, cast, targets, here).ev())
+                .mapToDouble(cast -> choice(self, cast, targets, Footing.FREE).ev())
                 .max()
                 .orElse(0);
         return worth > Math.max(0, other);
