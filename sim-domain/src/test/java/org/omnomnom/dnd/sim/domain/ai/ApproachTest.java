@@ -197,6 +197,11 @@ class ApproachTest {
         }
 
         @Override
+        public boolean isReady(SaveAction action) {
+            return api.isReady(action);
+        }
+
+        @Override
         public List<Combatant> saveActionVictims(SaveAction action, Cell aim) {
             return api.saveActionVictims(action, aim);
         }

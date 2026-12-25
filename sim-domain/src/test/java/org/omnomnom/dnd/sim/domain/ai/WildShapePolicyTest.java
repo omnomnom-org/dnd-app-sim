@@ -6,7 +6,9 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.UnaryOperator;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -23,6 +25,8 @@ import org.omnomnom.dnd.sim.domain.combat.Ending;
 import org.omnomnom.dnd.sim.domain.combat.Limits;
 import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
 import org.omnomnom.dnd.sim.domain.combat.ResourceSpec;
+import org.omnomnom.dnd.sim.domain.combat.Rider;
+import org.omnomnom.dnd.sim.domain.combat.SaveAction;
 import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
@@ -38,6 +42,7 @@ import org.omnomnom.dnd.sim.domain.core.DamageResponse;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
+import org.omnomnom.dnd.sim.domain.grid.Area;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
 import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
@@ -54,6 +59,7 @@ class WildShapePolicyTest {
     private static final String FOE_ID = "foe";
     private static final String BITES_IT = "Bite at foe";
     private static final String FLAME = "Flame";
+    private static final String ROARS = "Roar";
     private static final List<SpellcastingSpec.Slot> NO_SLOT = List.of();
     private static final TacticsWeights WEIGHTS = new TacticsWeights(2, 1, 0.1, 5, 0.6);
     /** Beside the druid, which stands on cell 5. */
@@ -125,18 +131,26 @@ class WildShapePolicyTest {
     }
 
     private static List<String> deeds(TurnPolicy policy, Combatant druid, Combatant... others) {
+        return deeds(1, policy, druid, others);
+    }
+
+    private static List<String> deeds(int rounds, TurnPolicy policy, Combatant druid, Combatant... others) {
         List<Combatant> all = new ArrayList<>(List.of(druid));
         all.addAll(List.of(others));
         EventLog log = new EventLog();
         Encounter e = Encounter.builder(FIELD, all, new LabeledRandom(11)).policyFor(c -> c == druid ? policy : TurnPolicy.IDLE).sink(log).build();
         e.rollInitiative();
-        e.runRound();
+        for (int round = 0; round < rounds; round++) {
+            e.runRound();
+        }
         List<String> deeds = new ArrayList<>();
         for (CombatEvent event : log.events()) {
             if (event instanceof CombatEvent.Attack attack) {
                 deeds.add(attack.weapon() + " at " + attack.target());
             } else if (event instanceof CombatEvent.SpellCast cast) {
                 deeds.add(cast.spell());
+            } else if (event instanceof CombatEvent.AbilityUse use) {
+                deeds.add(use.ability());
             }
         }
         return deeds;
@@ -246,6 +260,84 @@ class WildShapePolicyTest {
     @CsvSource({"5, Flame", "7, Bite at foe"})
     void moreThanTheTargetHasLeftIsWorthNoMore(int hp, String deed) {
         assertThat(deeds(aDruid(aBeast(30)), aFoe(NEAR, hp, spec -> spec))).containsExactly(deed);
+    }
+
+    // ---- a part of the routine that is a save action ---------------------------------------------
+
+    /** Who fails has Disadvantage until the turn after: half of the times, two fifths of what it deals. */
+    private static SaveAction aRoar(SaveAction.Usage usage) {
+        return new SaveAction(ROARS, SaveAction.Cost.ACTION, new Area.Single(15), Ability.WIS, 11, null, null, List.of(), false, false, usage,
+                List.of(Rider.of(Condition.FRIGHTENED, Rider.Until.START_OF_SOURCE_TURN)), null);
+    }
+
+    /** "The lion makes two Rend attacks. It can replace one attack with a use of Roar." */
+    private static CombatantSpec aLion(int attackBonus, int damage, SaveAction roar) {
+        AttackProfile bite = aBite(attackBonus, damage);
+        AttackRoutine routine = new AttackRoutine(List.of(new AttackRoutine.Slot(List.of(bite), List.of(roar)), new AttackRoutine.Slot(List.of(bite))));
+        return spec("lion", Side.PARTY, 0, 10).attacks(List.of(bite)).extraAttacks(1).saveActions(List.of(roar)).routines(List.of(routine)).build();
+    }
+
+    private static CombatantSpec aLion(int damage) {
+        return aLion(SPELL_ATTACK, damage, aRoar(new SaveAction.Usage.AtWill()));
+    }
+
+    private static UnaryOperator<CombatantSpec.Builder> dealing(int damage) {
+        return spec -> spec.attacks(List.of(aBite(0, damage)));
+    }
+
+    /**
+     * Two Bites of 4 are worth 4.8, less than the Flame's 6. A Roar at a foe that deals 20 is worth 4 in place of one of them:
+     * with the other that is 6.4, and at one that deals 17 it is 5.8. Two Bites of 6 are worth more than the Flame by themselves, and are
+     * made when the Roar is worth less than one of them.
+     */
+    @ParameterizedTest
+    @CsvSource({"4, 20, Roar, Bite at foe", "4, 17, Flame,", "6, 17, Bite at foe, Bite at foe", "6, 19, Roar, Bite at foe"})
+    void theBeastIsWeighedByWhatItWillDoARoarIncluded(int damage, int foeDeals, String first, String second) {
+        Combatant druid = aDruid(aLion(damage));
+
+        assertThat(deeds(druid, aFoe(NEAR, 100, dealing(foeDeals)))).isEqualTo(Stream.of(first, second).filter(Objects::nonNull).toList());
+        assertThat(druid.activeForm() != null).isEqualTo(!FLAME.equals(first));
+    }
+
+    /**
+     * It roars at whom it attacks. That somebody else near it would be worth a Roar is no reason to take the form: two Bites of 2 are
+     * worth 2.4 and the Flame, beside an enemy, 3.6. With the dangerous one alone it roars and bites.
+     */
+    @Test
+    void aRoarAtSomebodyElseIsNotCounted() {
+        Combatant wounded = aFoe(BESIDE);
+        wounded.takeDamage(90);
+        Combatant dangerous = new Combatant(spec("dangerous", Side.ENEMY, 7, 100).attacks(List.of(aBite(0, 16))).build());
+
+        assertThat(deeds(aDruid(aLion(2)), wounded, dangerous)).containsExactly(FLAME);
+        assertThat(deeds(aDruid(aLion(2)), aFoe(BESIDE, 100, dealing(16)))).containsExactly(ROARS, BITES_IT);
+    }
+
+    /**
+     * Two points less to hit than the druid's spells leave 5 of a Bite of 10, and a Roar at a foe that deals 27 is worth 5.4: more
+     * than that Bite and less than the 6 it would be worth at the druid's own bonus. It roars, as it was weighed.
+     */
+    @Test
+    void inTheFormABiteIsWorthWhatItWasBefore() {
+        CombatantSpec clumsy = aLion(SPELL_ATTACK - 2, 10, aRoar(new SaveAction.Usage.AtWill()));
+
+        assertThat(deeds(aDruid(clumsy), aFoe(NEAR, 100, dealing(27)))).containsExactly(ROARS, BITES_IT);
+        assertThat(deeds(aDruid(clumsy), aFoe(NEAR, 100, dealing(24)))).containsExactly(BITES_IT, BITES_IT);
+    }
+
+    /** What the Beast has used up does not count, also before the druid is that Beast again. */
+    @Test
+    void aRoarThatIsUsedUpIsNotCounted() {
+        CombatantSpec lion = aLion(SPELL_ATTACK, 2, aRoar(new SaveAction.Usage.PerDay(1)));
+        Combatant druid = new Combatant(druidSpec(lion, NO_SLOT).resources(List.of(ResourceSpec.longRest(ResourceIds.WILD_SHAPE, 2))).build());
+        Combatant foe = aFoe(BESIDE, 100, dealing(40));
+        TurnPolicy everyTurn = TacticalPolicy.create(WEIGHTS);
+        TurnPolicy thenItLeaves = turn -> {
+            everyTurn.act(turn);
+            turn.self().clearForm();
+        };
+
+        assertThat(deeds(2, thenItLeaves, druid, foe)).containsExactly(ROARS, BITES_IT, FLAME);
     }
 
     // ---- whom it can get at ---------------------------------------------------------------------

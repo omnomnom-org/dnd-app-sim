@@ -110,7 +110,7 @@ public final class TacticalPolicy {
     private static double turnDamage(Combatant c, Footing here, ToDoubleFunction<AttackRoutine.Slot> insteadOfAnAttack) {
         List<AttackRoutine> routines = routinesOf(c);
         if (!routines.isEmpty()) {
-            return routines.stream().mapToDouble(r -> routineDamage(r, here, insteadOfAnAttack)).max().orElse(0);
+            return worthOfTheBest(routines, here, insteadOfAnAttack);
         }
         AttackProfile w = primaryWeapon(c, here);
         if (w == null) {
@@ -133,6 +133,11 @@ public final class TacticalPolicy {
 
     /** The save actions that a part of a routine may be in place of an attack count for nothing. */
     private static final ToDoubleFunction<AttackRoutine.Slot> ATTACKS_ONLY = slot -> 0;
+
+    /** What the strongest of these routines is worth ({@link #routineDamage}). A Beast's are weighed so too, before a druid takes its form. */
+    static double worthOfTheBest(List<AttackRoutine> routines, Footing here, ToDoubleFunction<AttackRoutine.Slot> insteadOfAnAttack) {
+        return routines.stream().mapToDouble(r -> routineDamage(r, here, insteadOfAnAttack)).max().orElse(0);
+    }
 
     /**
      * What a routine is worth if every attack hits with the profile that is worth most. A part that may be a save action

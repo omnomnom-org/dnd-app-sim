@@ -173,6 +173,12 @@ public interface TurnApi {
     List<SaveAction> availableSaveActions();
 
     /**
+     * Whether the limit of this save action lets the creature use it now, one of its own or one of a Beast whose form it might take:
+     * what it has used up is remembered by the action's name whatever form it is in.
+     */
+    boolean isReady(SaveAction action);
+
+    /**
      * The creatures {@link #useSaveAction} affects with that aim from where the creature stands: the conscious
      * opponents whose cells the area covers and that are not immune to the action, in roster order. Creatures can
      * share a cell: an area catches all of them there, but a single-target action only the first. Empty when the

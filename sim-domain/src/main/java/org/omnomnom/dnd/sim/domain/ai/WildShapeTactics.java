@@ -4,7 +4,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.DoubleSupplier;
 import org.omnomnom.dnd.sim.domain.combat.ActiveForm;
-import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.AttackRoutine;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
@@ -19,19 +18,16 @@ import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
  * Beast, and takes the form when those are worth more to it on this turn: against whom it can get at with the Beast's Speed,
  * against the best cantrip from where it stands. By the same comparison it leaves the form.
  *
- * <p>Both are the damage expected of the action, by the measure the policy has for all attacks, up to the Hit Points the target
- * has left. The chance to hit is the one place where the two differ: a cantrip hits with the druid's spell attack bonus, which
- * grows with it, and the Beast with the bonus in its stat block, which does not. So the policy's one assumed chance to hit is
- * taken for the cantrip, and each point the Beast has less costs it a face of the d20.
+ * <p>Both are what is expected of the action, by the measures the policy has for all attacks, up to the Hit Points the target
+ * has left. The Beast's action is weighed by the function that weighs and plays every stat block's routine
+ * ({@link TacticalPolicy#worthOfTheBest}), so what it is taken for is what it then does: a lion that would roar at its target in
+ * place of one of its two attacks counts for the Roar and the other. A cantrip hits with the druid's spell attack bonus, the Beast
+ * with the bonus in its stat block, and {@link Footing} makes the difference between them, here and when the Beast attacks.
  *
  * <p>Not weighed: the Temporary Hit Points and the Armor Class that come with the form, and Advantage (Pack Tactics). A druid
- * whose attacks would not reach anybody this turn takes no form to get nearer.
+ * whose attacks would not reach anybody this turn takes no form to get nearer, nor for a Roar alone.
  */
 final class WildShapeTactics {
-
-    private static final double ONE_FACE = 0.05;
-    private static final double LEAST_CHANCE = ONE_FACE;
-    private static final double BEST_CHANCE = 1 - ONE_FACE;
 
     private WildShapeTactics() {}
 
@@ -91,19 +87,8 @@ final class WildShapeTactics {
         if (!there.reachesThisTurn(target, rangeFt)) {
             return 0;
         }
-        Footing footing = Footing.of(api, weights).against(target);
-        double expected = routines.stream()
-                .mapToDouble(routine -> routine.slots().stream().mapToDouble(slot -> expected(slot, self, footing, weights)).sum())
-                .max().orElse(0);
-        return Math.min(expected, target.hp());
-    }
-
-    private static double expected(AttackRoutine.Slot slot, Combatant self, Footing footing, TacticsWeights weights) {
-        return slot.options().stream().mapToDouble(attack -> footing.worth(attack) * chanceToHit(attack, self, weights)).max().orElse(0);
-    }
-
-    private static double chanceToHit(AttackProfile attack, Combatant self, TacticsWeights weights) {
-        int morePoints = attack.attackBonus() - self.spellAttackBonus();
-        return Math.clamp(weights.assumedHitChance() + ONE_FACE * morePoints, LEAST_CHANCE, BEST_CHANCE);
+        double ifEveryAttackHits = TacticalPolicy.worthOfTheBest(routines, Footing.of(api, weights).asABeast().against(target),
+                slot -> SaveActionTactics.worthInPlaceOfAnAttackAt(api, slot.saveActions(), target) / weights.assumedHitChance());
+        return Math.min(ifEveryAttackHits * weights.assumedHitChance(), target.hp());
     }
 }

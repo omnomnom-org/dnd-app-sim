@@ -191,6 +191,11 @@ record ActionFirst(TurnApi turn) implements TurnApi {
     }
 
     @Override
+    public boolean isReady(SaveAction action) {
+        return turn.isReady(action);
+    }
+
+    @Override
     public List<Combatant> saveActionVictims(SaveAction action, Cell aim) {
         return turn.saveActionVictims(action, aim);
     }

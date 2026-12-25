@@ -284,6 +284,11 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
     }
 
     @Override
+    public boolean isReady(SaveAction action) {
+        return resolvers.saveActions().isAvailable(self, action);
+    }
+
+    @Override
     public List<Combatant> saveActionVictims(SaveAction action, Cell aim) {
         return resolvers.saveActions().victims(self, action, aim);
     }

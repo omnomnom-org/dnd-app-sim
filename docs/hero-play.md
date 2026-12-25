@@ -435,12 +435,14 @@ expected to do more than its best cantrip: the attacks against whom it could get
 from where it stands. Both count the average damage, nothing of a type that cannot hurt the target and no more than the target has
 left; and the cantrip counts for less with an enemy at arm's length ([above](#shooting-beside-an-enemy)). The chance to hit is the
 policy's 0.6 for the cantrip. For the Beast it is a face of the d20 less for each point that its attack bonus is below the druid's
-spell attack bonus, which grows with the druid while the Beast's does not. By the same comparison a druid in a form leaves it, when
-it gets at nobody and its cantrip does.
+spell attack bonus, which grows with the druid while the Beast's does not. **The Beast's action counts for what it then is:** a lion "can
+replace one attack with a use of Roar", so where the Roar at its target is worth more than one of its two attacks, as at whoever hits hard and can be
+Frightened, the Roar and the other attack are weighed, by the same rule by which the Beast [then plays its
+routine](monster-fidelity.md#routines-and-moves). By the same comparison a druid in a form leaves it, when it gets at nobody and its cantrip does.
 
 So at levels 3 and 5 a druid without a slot bites whomever it can get at (a giant venomous snake's Bite of 11 against a Produce Flame
-of 4.5 and 9). At level 11 it becomes a lion only when an enemy stands beside it or fire is no use, and at level 17 only when fire is
-no use: 2 x 7.5 at +5 against 18 at about +11.
+of 4.5 and 9). For its attacks it becomes a lion at level 11 only when an enemy stands beside it or fire is no use, and at level 17 only when fire is
+no use: 2 x 7.5 at +5 against 18 at about +11. Otherwise it does for a Roar at somebody whose turn is worth a great deal.
 
 ## Rules that are not in the seed
 
@@ -553,8 +555,8 @@ reactions, and die at 0 Hit Points. For heroes that means as well:
 - After falling back on what reaches, a creature still closes in on what it had chosen, by the movement policy's
   rules, and may take an opportunity attack it can afford on the way.
 - A druid takes no form for the Temporary Hit Points alone, for the Armor Class or the Speed, or to get nearer to somebody it cannot
-  attack this turn, and does not count the Advantage a lion has beside an ally (Pack Tactics) when it chooses. It has one form of
-  the several it knows. A Frightened druid does not reckon with the ground it may not cross towards what it fears: now and then it takes the
+  attack this turn, not even for a lion's Roar, which carries farther than its claws. It does not count the Advantage a lion has beside
+  an ally (Pack Tactics) when it chooses. It has one form of the several it knows. A Frightened druid does not reckon with the ground it may not cross towards what it fears: now and then it takes the
   form and then gets at nobody (in fights of random monsters 12 of 5,632 forms bit nobody on their first turn, some of them for this reason).
 - No event of a fight's log says that a druid takes a form or leaves it: whoever reads the log sees its attacks change, and not where its
   Temporary Hit Points and its other Armor Class come from.
