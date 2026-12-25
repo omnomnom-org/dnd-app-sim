@@ -22,10 +22,14 @@ import org.omnomnom.dnd.sim.testsupport.ReferenceBuilds;
 
 /**
  * Nothing of one fight is left in the next: a hero that has fought, has left the fight and has everything back that it can
- * spend plays the next fight event by event as one that has never fought. This holds what no other test does: a feature that
- * remembers something ({@code RageFeature}, {@code RecklessAttackFeature}) and is not told that the fight is over.
+ * spend is as one that has never fought, and plays the next fight event by event as that one. This holds what no other test
+ * does: a feature that remembers something ({@code RageFeature}, {@code RecklessAttackFeature}) and is not told that the fight
+ * is over. A new one that keeps anything ends it with the fight, or is named here.
  */
 class RestedHeroTest {
+
+    /** What a feature remembers for a turn and sets anew when the next turn begins, before anybody asks. */
+    private static final String OF_THE_TURN = ".*\\.(usedThisTurn|strikesThisTurn|flurryToPay)";
 
     @ParameterizedTest
     @ValueSource(ints = {3, 5, 11, 17})
@@ -43,7 +47,10 @@ class RestedHeroTest {
                             Combatant fresh = Genomes.build(build.genome(), catalog, "hero");
                             fresh.grantTempHp(rested.tempHp());
                             rest(fresh);
+                            rested.setPosition(fresh.position());
 
+                            assertThat(rested).as("%s, level %d, after round %d of %s", build.name(), level, rounds, fight.id())
+                                    .usingRecursiveComparison().ignoringFieldsMatchingRegexes(OF_THE_TURN).isEqualTo(fresh);
                             assertThat(play(rested, fight, 50, "second")).as("%s, level %d, %s cut off in round %d", build.name(), level, fight.id(), rounds)
                                     .isEqualTo(play(fresh, fight, 50, "second"));
                             compared++;
