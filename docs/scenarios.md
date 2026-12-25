@@ -529,6 +529,33 @@ The means hide moves both ways. Each of these was measured by taking that one ca
   wolf with two ogres (level 11), and **Magic Resistance** 0.04 from the one that meets a hezrou (level 17). No scenario without one
   of the causes named here moved by 0.05.
 
+### What the second weapon changed
+
+Rules version 8 gave every martial hero the second weapon of its class ([hero-builds.md](hero-builds.md#the-second-weapon)) and let
+whoever attacks with weapons choose among them for every attack ([hero-play.md](hero-play.md#which-weapon)). No monster of the
+libraries plays differently: all have routines. Library mean win rates at levels 3 / 5 / 11 / 17, measured with 200 runs a solo
+scenario and 40 a party scenario, the same fights on both engines:
+
+| | Before | After | Fights with another winner |
+|---|---|---|---|
+| Solo, mean of the twelve builds | 0.61 / 0.60 / 0.56 / 0.44 | 0.63 / 0.61 / 0.58 / 0.45 | 3 / 4 / 2 / 2 % |
+| Party, mean of the thirteen heroes | 0.67 / 0.81 / 0.73 / 0.47 | 0.75 / 0.85 / 0.79 / 0.51 | 15 / 7 / 9 / 7 % |
+
+- **In a party, two fillers no longer stand by.** The rogue, with a rapier alone, made no attack on a quarter of its turns, and
+  the tank on a quarter; both walked behind the others towards enemies whom nobody could get at. Now the rogue shoots, aimed, on
+  every turn, and the tank throws a javelin where it cannot strike (it still has no attack on one turn in sixteen). At level 5, where
+  it was taken apart with 200 runs, the rogue's bow is worth 0.021 of the mean and the javelins 0.022. The most is gained against few
+  strong enemies that a line of heroes hides: the four hydras of level 11 against a party of four (0.67 to 0.88).
+- **Alone, the rogue gains most,** 0.70 / 0.50 / 0.55 / 0.44 where it was 0.57 / 0.33 / 0.40 / 0.35: it aims and shoots while the enemy
+  comes, and draws its rapier when it is there. The barbarian gains 0.02 at level 5, the monk 0.02 and 0.01 at levels 5 and 17. The
+  other five that fight alone with weapons and the casters move by 0.01 or not at all, but for one:
+- **The lone ranger** strikes with its shortsword whoever has come up to it, and never shoots beside an enemy. It wins more at
+  level 3 (0.54, 0.53 before) and **less at level 5** (0.61, 0.66 before), 11 (0.48, 0.49) and 17 (0.41, 0.42). About half of
+  that is that the blade goes at whoever is in its reach, where the bow went on with the enemy it had begun on: with the blade only
+  for the enemy it has chosen it would win 0.64 and 0.49 at levels 5 and 11 (a what-if run of the same fights). The rest is probably
+  the policy's scale, which counts a shot at Disadvantage as 0.6 of its worth, where Archery makes it nearer to 0.7. In a party, whose
+  others stand in front, the ranger gains 0.03 to 0.05.
+
 ### Against the libraries before the rule
 
 The hand-written libraries, measured on the same engine (the movement walk package, before this one) with the same

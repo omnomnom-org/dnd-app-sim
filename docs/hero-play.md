@@ -566,3 +566,6 @@ same runs, against rules version 5:
   same fights.)
 - The lethargy after a Haste moves no mean by more than 0.002, and a Haste still pays: without it the party's mean at
   level 11 would be 0.72.
+
+**A second weapon** (rules version 8) moved every hero that fights with weapons, and every party, whose tank and rogue no longer stand
+behind the others with nothing to do: [scenarios.md](scenarios.md#what-the-second-weapon-changed) has the figures.
