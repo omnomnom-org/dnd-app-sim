@@ -1351,7 +1351,8 @@ public final class TacticalPolicy {
      * that it uses within its normal range only, here as everywhere.
      */
     private static int utmostRangeFt(AttackProfile weapon) {
-        return weapon.isInHand() && weapon.rangeLongFt() != null ? weapon.rangeLongFt() : weaponRangeFt(weapon);
+        boolean atLongRange = weapon.isInHand() && weapon.rangeLongFt() != null;
+        return atLongRange ? weapon.rangeLongFt() : weaponRangeFt(weapon);
     }
 
     /** What the Attack action is expected to deal if it goes to this attack from where the creature stands; to its routine, if it has one. */

@@ -1,6 +1,7 @@
 package org.omnomnom.dnd.sim.domain.opt.genome;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -153,15 +154,10 @@ class SecondWeaponsTest {
      */
     @Test
     void eachWeaponUsesTheAbilityThatIsItsOwn() {
-        List<AttackProfile> swordFirst = strong("Longsword").attacks();
-        List<AttackProfile> bowFirst = strong("Longbow").attacks();
-
-        assertThat(swordFirst).extracting(AttackProfile::name).containsExactly("Longsword", "Longbow");
-        assertThat(swordFirst).extracting(AttackProfile::attackBonus).containsExactly(3 + 4, 3 + 1);
-        assertThat(swordFirst).extracting(AttackProfile::damage).containsExactly(Dice.of(1, 8, 4), Dice.of(1, 8, 1));
-        assertThat(bowFirst).extracting(AttackProfile::name).containsExactly("Longbow", "Shortsword");
-        assertThat(bowFirst).extracting(AttackProfile::attackBonus).containsExactly(3 + 1, 3 + 4);
-        assertThat(bowFirst).extracting(AttackProfile::damage).containsExactly(Dice.of(1, 8, 1), Dice.of(1, 6, 4));
+        assertThat(strong("Longsword").attacks()).extracting(AttackProfile::name, AttackProfile::attackBonus, AttackProfile::damage)
+                .containsExactly(tuple("Longsword", 3 + 4, Dice.of(1, 8, 4)), tuple("Longbow", 3 + 1, Dice.of(1, 8, 1)));
+        assertThat(strong("Longbow").attacks()).extracting(AttackProfile::name, AttackProfile::attackBonus, AttackProfile::damage)
+                .containsExactly(tuple("Longbow", 3 + 1, Dice.of(1, 8, 1)), tuple("Shortsword", 3 + 4, Dice.of(1, 6, 4)));
     }
 
     private static Combatant strong(String weapon) {
@@ -180,9 +176,8 @@ class SecondWeaponsTest {
         List<AttackProfile> attacks = Genomes.build(new Genome(BuildClass.BARBARIAN, STRENGTH_FIRST, "Handaxe", null, true, false, null),
                 CATALOGS.get(5), "hero").attacks();
 
-        assertThat(attacks).extracting(AttackProfile::kind).containsExactly(AttackKind.MELEE, AttackKind.RANGED);
-        assertThat(attacks).extracting(AttackProfile::isInHand).containsExactly(true, false);
-        assertThat(attacks).extracting(AttackProfile::damage).containsOnly(Dice.of(1, 6, 4));
+        assertThat(attacks).extracting(AttackProfile::kind, AttackProfile::isInHand, AttackProfile::damage)
+                .containsExactly(tuple(AttackKind.MELEE, true, Dice.of(1, 6, 4)), tuple(AttackKind.RANGED, false, Dice.of(1, 6, 4)));
     }
 
     @Test

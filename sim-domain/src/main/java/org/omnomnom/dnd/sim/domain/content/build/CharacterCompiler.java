@@ -40,7 +40,8 @@ import org.omnomnom.dnd.sim.domain.dice.Dice;
  *
  * <p>Scope: single-class martial builds with correct Hit Points, Armor Class, saving throws, the attack of the main weapon
  * and of the one carried beside it, the fighting styles that do something for the main weapon, and the class features that
- * attach to them (Rage, Sneak Attack, Steady Aim, Divine Smite, Martial Arts, ...). It is pure: it takes resolved data objects so it can be tested without a database.
+ * attach to them (Rage, Sneak Attack, Steady Aim, Divine Smite, Martial Arts, ...). It is pure: it takes resolved data
+ * objects so it can be tested without a database.
  */
 public final class CharacterCompiler {
 
@@ -206,7 +207,8 @@ public final class CharacterCompiler {
             toHit += 2;
         }
 
-        boolean useVersatile = hold == AttackProfile.Hold.IN_HAND && spec.twoHanded() && weapon.versatileDiceCount() != null && weapon.versatileDiceSides() != null;
+        boolean useVersatile = hold == AttackProfile.Hold.IN_HAND && spec.twoHanded()
+                && weapon.versatileDiceCount() != null && weapon.versatileDiceSides() != null;
         int count = useVersatile ? weapon.versatileDiceCount() : weapon.diceCount();
         int sides = useVersatile ? weapon.versatileDiceSides() : weapon.diceSides();
         Dice damage = Dice.of(count, sides, abilityMod);
