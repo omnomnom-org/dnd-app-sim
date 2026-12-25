@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Predicate;
+import java.util.stream.Stream;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.AttackRoutine;
@@ -44,8 +45,8 @@ import org.omnomnom.dnd.sim.domain.grid.Cell;
  * condition immunities and the transcription of the prose ({@link MonsterMechanics}): the Multiattack becomes attack
  * routines, legendary attacks become legendary options, a hit deals the damage the text says it always deals (not
  * the damage it deals only under a condition) and does what else was read of its text ({@link MonsterRiders}), the
- * actions that force a saving throw become save actions ({@link MonsterSaveActions}), those that move the monster special
- * moves ({@link MonsterMoves}), and every row it cannot play is listed in the template's {@link MonsterFidelity}.
+ * actions that force a saving throw become save actions ({@link MonsterSaveActions}), its spells attacks, save actions and
+ * legendary options ({@link MonsterSpellList}), those that move the monster special moves ({@link MonsterMoves}), and every row it cannot play is listed in the template's {@link MonsterFidelity}.
  */
 public final class MonsterCompiler {
 
@@ -84,15 +85,16 @@ public final class MonsterCompiler {
         }
         List<AttackProfile> attacks = atWill.values().stream().flatMap(List::stream).toList();
         MonsterSaveActions saves = MonsterSaveActions.compile(src);
-        List<SaveAction> onItsTurn = saves.onItsTurn();
+        MonsterSpellList spells = MonsterSpellList.compile(mechanics);
+        List<SaveAction> onItsTurn = Stream.concat(saves.onItsTurn().stream(), spells.onItsTurn().stream()).toList();
 
-        MonsterTactics tactics = new MonsterTactics(mechanics, atWill, saves);
+        MonsterTactics tactics = new MonsterTactics(mechanics, atWill, saves, spells);
         List<AttackRoutine> routines = tactics.routines();
         List<LegendaryOption> legendary = tactics.legendaryOptions(stats.walkFt());
         gaps.addAll(tactics.gaps());
         MonsterFeatures features = MonsterFeatures.compile(src, atWill, saves);
         MonsterMoves moves = MonsterMoves.compile(src, atWill);
-        gaps.addAll(rowGaps(mechanics, atWill.keySet(), saves, row -> features.plays(row) || moves.plays(row)));
+        gaps.addAll(rowGaps(mechanics, atWill.keySet(), saves, spells, row -> features.plays(row) || moves.plays(row)));
         src.defenses().stream().map(MonsterSource.DefenseRow::defenseNote).filter(Objects::nonNull)
                 .forEach(note -> gaps.add(new Gap(MonsterFidelity.SECTION_TRAIT, note)));
 
@@ -110,10 +112,11 @@ public final class MonsterCompiler {
      * The rows the engine does not play: what attacks do on a hit and what save actions do beyond damage, as far as the
      * transcription could not read it, and every other combat row.
      *
-     * @param plays whether a row is played as something else than a save action: a feature or a move
+     * @param plays whether a row is played as something else than a save action or the spells: a feature or a move
      */
     private static List<Gap> rowGaps(
-            MonsterMechanics mechanics, Set<String> atWillAttacks, MonsterSaveActions saves, Predicate<MonsterMechanics.Row> plays) {
+            MonsterMechanics mechanics, Set<String> atWillAttacks, MonsterSaveActions saves, MonsterSpellList spells,
+            Predicate<MonsterMechanics.Row> plays) {
         List<Gap> gaps = new ArrayList<>();
         mechanics.onHit().entrySet().stream()
                 .filter(attack -> atWillAttacks.contains(attack.getKey()) && !attack.getValue().unread().isEmpty())
@@ -123,7 +126,9 @@ public final class MonsterCompiler {
         gaps.addAll(saves.onFailGaps());
         for (MonsterMechanics.Row row : mechanics.rows()) {
             boolean played = plays.test(row) || saves.plays(row.section(), row.name());
-            if (!played && !row.kind().equals(MonsterMechanics.NON_COMBAT)) {
+            if (spells.plays(row)) {
+                gaps.addAll(spells.gaps());
+            } else if (!played && !row.kind().equals(MonsterMechanics.NON_COMBAT)) {
                 gaps.add(new Gap(row.section(), row.name()));
             }
         }
@@ -132,14 +137,17 @@ public final class MonsterCompiler {
 
     /**
      * The gaps without repeats: a part of a Multiattack that is also listed as a missing action in its own right is
-     * listed once, as the action. (A part that names a save action the engine plays is a part of the routine, and none
-     * of the gaps: {@link MonsterTactics}.)
+     * listed once, as the action, and so is a spell of it when the monster casts none. (A part that names a save action the engine
+     * plays is a part of the routine, and none of the gaps: {@link MonsterTactics}.)
      */
     private static List<Gap> withoutRepeats(List<Gap> gaps) {
         List<Gap> out = new ArrayList<>();
         for (Gap gap : gaps) {
-            boolean alsoAnAction = gap.section().equals(MonsterFidelity.SECTION_MULTIATTACK)
-                    && gaps.contains(new Gap(MonsterFidelity.SECTION_ACTION, gap.name()));
+            boolean alsoAnAction = switch (gap.section()) {
+                case MonsterFidelity.SECTION_MULTIATTACK -> gaps.contains(new Gap(MonsterFidelity.SECTION_ACTION, gap.name()));
+                case MonsterFidelity.SECTION_SPELL -> gaps.contains(MonsterSpellList.NO_SPELL_AT_ALL);
+                default -> false;
+            };
             if (!alsoAnAction && !out.contains(gap)) {
                 out.add(gap);
             }

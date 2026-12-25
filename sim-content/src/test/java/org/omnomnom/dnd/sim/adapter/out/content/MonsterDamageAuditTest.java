@@ -35,6 +35,7 @@ import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
 import org.omnomnom.dnd.sim.domain.combat.EffectSpec;
 import org.omnomnom.dnd.sim.domain.combat.Encounter;
 import org.omnomnom.dnd.sim.domain.combat.Ending;
+import org.omnomnom.dnd.sim.domain.combat.LegendaryOption;
 import org.omnomnom.dnd.sim.domain.combat.Limits;
 import org.omnomnom.dnd.sim.domain.combat.Rider;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction;
@@ -84,6 +85,10 @@ import org.omnomnom.dnd.sim.domain.rng.Rng;
  *
  * <p>The opponents are Blinded, so that a monster beside them shoots as well as it strikes and the turn is the best its stat
  * block has. Beside one that sees it a shot is worth less to the policy; that turn is audited by itself.
+ *
+ * <p>Nobody casts a spell here: every monster is played as it is without its spells ({@link #withoutSpells}), which leaves all
+ * that this audit reads of a stat block as it was before monsters cast. What a spell does is held to its text by
+ * {@link MonsterSpellCatalogTest}, and where a monster casts it by {@link MonsterSpellsTest}.
  */
 class MonsterDamageAuditTest {
 
@@ -115,13 +120,31 @@ class MonsterDamageAuditTest {
 
     static SqliteContentSource source;
     static List<MonsterSource> sources;
-    static MonsterCatalog catalog;
+    static Map<String, MonsterTemplate> monsters;
 
     @BeforeAll
     static void load() {
         source = SqliteContentSource.open();
         sources = source.monsterSources();
-        catalog = MonsterCatalog.load(source);
+        monsters = MonsterCatalog.load(source).all().stream().collect(Collectors.toMap(MonsterTemplate::slug, MonsterDamageAuditTest::withoutSpells));
+    }
+
+    private static MonsterTemplate monster(String slug) {
+        return Objects.requireNonNull(monsters.get(slug), slug);
+    }
+
+    /** The compiled monster without what it casts, in its routines, among its own actions and among its legendary options. */
+    private static MonsterTemplate withoutSpells(MonsterTemplate t) {
+        List<AttackRoutine> routines = t.routines().stream().map(r -> new AttackRoutine(r.slots().stream().map(slot -> new AttackRoutine.Slot(
+                slot.options().stream().filter(a -> a.casting() == null).toList(),
+                slot.saveActions().stream().filter(a -> a.spell() == null).toList())).toList())).toList();
+        List<LegendaryOption> options = t.legendaryOptions().stream()
+                .filter(o -> o.onItself() == null && (o.saveAction() == null || o.saveAction().spell() == null)
+                        && o.attacks().stream().allMatch(a -> a.casting() == null)).toList();
+        return new MonsterTemplate(
+                t.slug(), t.name(), t.cr(), t.ac(), t.maxHp(), t.abilities(), t.speedFt(), t.saveBonuses(), t.damageResponses(),
+                t.attacks(), options.isEmpty() ? 0 : t.legendaryActions(), t.creatureType(), t.conditionImmunities(), routines,
+                options, t.features(), t.fidelity(), t.saveActions().stream().filter(a -> a.spell() == null).toList(), t.specialMoves());
     }
 
     @AfterAll
@@ -1146,7 +1169,7 @@ class MonsterDamageAuditTest {
             audited++;
             // A monster with a save action ready may use that instead (see the next test); what its attacks are is
             // seen when it has none. For a monster that has none anyway this is the monster as the service plays it.
-            Played played = play(withoutSaveActions(catalog.require(src.monster().monsterSlug())), false);
+            Played played = play(withoutSaveActions(monster(src.monster().monsterSlug())), false);
             double printed = AttackTurn.of(src, attacks).of(false, played.holdsItsTarget(), Opponents.ONE);
             double dealt = played.onItsTurn().stream().mapToDouble(attacks::get).sum();
             if (Math.abs(dealt - printed) > TOLERANCE) {
@@ -1211,7 +1234,7 @@ class MonsterDamageAuditTest {
             }
             // Each monster fights with a seed of its own, so that the Recharge rolls differ between monsters whose
             // actions have the same name.
-            List<CombatEvent> log = fight(catalog.require(src.monster().monsterSlug()), opponents, targetSaveBonuses, seeing, i, ROUNDS);
+            List<CombatEvent> log = fight(monster(src.monster().monsterSlug()), opponents, targetSaveBonuses, seeing, i, ROUNDS);
             TurnAudit audit = new TurnAudit(src, attacks, opponents, targetSaves).follow(log);
             if (audit.difference != null) {
                 differences.add(src.monster().monsterSlug() + " against " + opponents + (targetSaves ? " that save: " : " that fail: ") + audit.difference);
@@ -1285,7 +1308,7 @@ class MonsterDamageAuditTest {
     @Test
     void aMultiattackUsesItsSaveActionWhenItIsReadyAndTheAttackItReplacesWhenNot() {
         Map<String, List<String>> turns = new TreeMap<>();
-        catalog.all().stream()
+        monsters.values().stream()
                 .filter(t -> t.routines().stream().flatMap(r -> r.slots().stream()).anyMatch(slot -> !slot.saveActions().isEmpty()))
                 .forEach(t -> turns.put(t.slug(), firstTurnsAgainstADangerousOpponent(t)));
 
@@ -1364,7 +1387,7 @@ class MonsterDamageAuditTest {
     @Test
     void whatTramplesAProneCreatureDoesSoAfterItsAttacks() {
         for (String slug : List.of("elephant", "gorgon", "mammoth")) {
-            Combatant monster = MonsterCompiler.spawn(catalog.require(slug), new MonsterCompiler.Placement(MONSTER, Side.ENEMY, MONSTERS_CELL));
+            Combatant monster = MonsterCompiler.spawn(monster(slug), new MonsterCompiler.Placement(MONSTER, Side.ENEMY, MONSTERS_CELL));
             Combatant prone = target("target", new Cell(5, 4), everySave(-BEYOND_ANY_DC));
             prone.addCondition(Condition.PRONE);
             List<String> deeds = new ArrayList<>();
@@ -1448,7 +1471,7 @@ class MonsterDamageAuditTest {
         List<String> differences = new ArrayList<>();
         for (MonsterSource src : sources) {
             Map<String, Double> printed = printedAttacks(src);
-            MonsterTemplate t = catalog.require(src.monster().monsterSlug());
+            MonsterTemplate t = monster(src.monster().monsterSlug());
             Map<String, Double> compiled = new LinkedHashMap<>();
             t.attacks().forEach(a -> compiled.merge(a.name(), a.averageDamage(), Math::max));
             if (!compiled.equals(printed)) {
@@ -1469,7 +1492,7 @@ class MonsterDamageAuditTest {
         Map<String, List<Double>> compiled = new TreeMap<>();
         for (MonsterSource src : sources) {
             String slug = src.monster().monsterSlug();
-            for (AttackProfile attack : catalog.require(slug).attacks()) {
+            for (AttackProfile attack : monster(slug).attacks()) {
                 for (AttackProfile.Conditional now : attack.conditionalDamage()) {
                     double more = now.damage().damage().mean() - (now.instead() ? attack.damage().mean() : 0);
                     compiled.put(slug + " / " + attack.name() + " " + words(now.when()), List.of(attack.averageDamage(), attack.averageDamage() + more));
@@ -1513,7 +1536,7 @@ class MonsterDamageAuditTest {
 
     /** The damage of the first scimitar hits of a goblin, one a fight, that were no critical hits. */
     private static List<Integer> hitsOfTheScimitar(boolean targetProne) {
-        MonsterTemplate goblin = catalog.require("goblin-warrior");
+        MonsterTemplate goblin = monster("goblin-warrior");
         AttackProfile scimitar = goblin.attacks().stream().filter(a -> a.name().equals("Scimitar")).findFirst().orElseThrow();
         List<Integer> dealt = new ArrayList<>();
         for (int seed = 0; seed < 200; seed++) {
@@ -1536,7 +1559,7 @@ class MonsterDamageAuditTest {
      */
     @Test
     void aPackFightsWithAdvantageBesideAnAllyThatStands() {
-        List<MonsterTemplate> packs = catalog.all().stream()
+        List<MonsterTemplate> packs = monsters.values().stream()
                 .filter(t -> t.features().stream().anyMatch(f -> f.create().id().equals("pack-tactics"))).toList();
         assertThat(packs).hasSize(20);
         int bettered = 0;
@@ -1575,7 +1598,7 @@ class MonsterDamageAuditTest {
         List<String> differences = new ArrayList<>();
         int withEffects = 0;
         for (MonsterSource src : sources) {
-            for (AttackProfile attack : catalog.require(src.monster().monsterSlug()).attacks()) {
+            for (AttackProfile attack : monster(src.monster().monsterSlug()).attacks()) {
                 MonsterMechanics.OnHit text = src.mechanics().onHit().get(attack.name());
                 List<String> printed = text == null ? List.of() : printedEffects(text.effects(), reachFt(attack));
                 List<String> compiled = compiledEffects(attack.onHit());
@@ -1594,7 +1617,7 @@ class MonsterDamageAuditTest {
         List<String> differences = new ArrayList<>();
         int audited = 0;
         for (MonsterSource src : sources) {
-            MonsterTemplate t = catalog.require(src.monster().monsterSlug());
+            MonsterTemplate t = monster(src.monster().monsterSlug());
             // The stat block's side: the ability, the DC, the dice and their types and the usage limit from the seed
             // rows; the area, what a success does and the once-a-round limit from the transcription.
             Map<String, String> printed = new TreeMap<>();
@@ -1644,7 +1667,7 @@ class MonsterDamageAuditTest {
             // turn. An attack is logged as a Legendary event, a save action as an AbilityUse that cost a legendary
             // action.
             String expected = printed.map(LegendaryChoice::describe).orElse(NOTHING);
-            List<String> spent = play(catalog.require(src.monster().monsterSlug()), true).legendary();
+            List<String> spent = play(monster(src.monster().monsterSlug()), true).legendary();
             String played = spent.isEmpty() ? NOTHING : String.join(", ", spent);
             if (!played.equals(expected)) {
                 differences.add(src.monster().monsterSlug() + ": stat block " + expected + ", played " + played);

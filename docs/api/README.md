@@ -166,7 +166,9 @@ until the D1 report store lands.
   damage, not of a third failure). So a `death` after fewer than three counted failures is damage of the maximum,
   and the count is one ahead only for a creature that is dead.
 - A gap with the section `on-fail` names a save action that is played and does something more on a failed save that is
-  not (a push, a curse); one with the section `on-hit` says the same of an attack.
+  not (a push, a curse); one with the section `on-hit` says the same of an attack. A gap with the section `spell` is a
+  spell that the monster lists and never casts here, while it casts others of its list; one that casts none of them has the
+  gap `action` / `Spellcasting` instead.
 - `includeLog` returns one run's `CombatEvent[]`, selected by `logRun`. There are 22 event kinds: 18 mirror
   `sim/src/combat/encounter.ts`, and `ability` (a creature used a named ability that is neither an attack nor a spell,
   such as a breath weapon, a Charge or Steady Aim), `recharge` (it rolled to get such an action back), `dash` (it

@@ -114,12 +114,13 @@ class MonsterConditionAuditTest {
 
     /**
      * Every save action the monster has, its legendary ones as actions, so that it can use them on its own turn. A legendary
-     * option that uses one of the monster's own actions is that action again.
+     * option that uses one of the monster's own actions is that action again. Without its spells: what they do has its text in the
+     * seed's spells, and is read there ({@link MonsterSpellCatalogTest}).
      */
     private static List<SaveAction> asActions(MonsterTemplate t) {
         List<SaveAction> all = new ArrayList<>(t.saveActions());
         t.legendaryOptions().stream().map(LegendaryOption::saveAction).filter(a -> a != null).forEach(all::add);
-        return all.stream().map(a -> a.at(SaveAction.Cost.ACTION)).distinct().toList();
+        return all.stream().filter(a -> a.spell() == null).map(a -> a.at(SaveAction.Cost.ACTION)).distinct().toList();
     }
 
     private static List<CombatEvent> fight(MonsterTemplate t, TurnPolicy monsters, boolean victimSaves) {

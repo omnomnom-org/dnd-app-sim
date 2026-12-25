@@ -1431,9 +1431,9 @@ components:
           description: >-
             `full`: everything that matters in a fight is played. `partial`: every action is played; what is missing
             is passive or secondary (traits, bonus actions, reactions, legendary options the engine does not play,
-            what a hit or a failed save does beyond damage). `minimal`: at least one action is not played (an action
-            that forces a saving throw without dealing damage, Spellcasting, a Recharge attack, a part of its
-            Multiattack) or the monster cannot attack at all, so fights understate it.
+            some spells of its list, what a hit or a failed save does beyond damage). `minimal`: at least one action is
+            not played (an action that forces a saving throw without dealing damage, Spellcasting of which no spell is
+            played, a Recharge attack, a part of its Multiattack) or the monster cannot attack at all, so fights understate it.
         gaps:
           type: array
           description: The rows the engine does not play.
@@ -1443,14 +1443,15 @@ components:
             properties:
               section:
                 type: string
-                enum: [action, multiattack, bonus-action, reaction, legendary-action, trait, on-hit, on-fail]
+                enum: [action, multiattack, bonus-action, reaction, legendary-action, trait, spell, on-hit, on-fail]
                 description: >-
                   Where the row sits in the stat block. `multiattack` is a part of the Multiattack that is neither an
                   attack roll nor a save action the engine plays; `on-hit` is what the named attack does on a hit
                   beyond its damage; `on-fail` is what the named action that forces a saving throw does beyond its damage, the action itself being played.
                   For a legendary option that makes an attack and also forces a saving throw, `on-fail` is that saving
-                  throw with whatever it does: the attack is played, the saving throw is not.
-              name: { type: string, description: The row's name in the stat block., examples: [Fire Breath] }
+                  throw with whatever it does: the attack is played, the saving throw is not. `spell` is a spell of the
+                  action Spellcasting that is not played while others of its list are; its name is the spell's.
+              name: { type: string, description: The name of the row in the stat block or of the spell., examples: [Fire Breath] }
     WeaponInfo:
       type: object
       required: [name, category, range, damage, damageType, properties]

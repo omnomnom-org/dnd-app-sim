@@ -9,7 +9,8 @@ import org.omnomnom.dnd.sim.domain.core.Coded;
  *
  * @param gaps the rows the engine does not play: attacks it cannot make, parts of its Multiattack, legendary options
  *     (and the saving throw of one that is played as an attack), what its attacks do on a hit beyond damage, what its
- *     save actions do beyond damage in the transcription's order, then every other row in stat-block order
+ *     save actions do beyond damage in the transcription's order, then every other row in stat-block order, with the spells it
+ *     does not cast in the place of the row that lists them
  */
 public record MonsterFidelity(Tier tier, List<Gap> gaps) {
 
@@ -56,6 +57,12 @@ public record MonsterFidelity(Tier tier, List<Gap> gaps) {
     public static final String SECTION_REACTION = "reaction";
     public static final String SECTION_LEGENDARY_ACTION = "legendary-action";
     public static final String SECTION_TRAIT = "trait";
+
+    /**
+     * A spell with a bearing on a fight that the monster lists and never casts here, while it casts others of its list. (One that
+     * casts none of them has its action Spellcasting for a gap.)
+     */
+    public static final String SECTION_SPELL = "spell";
 
     /** What one of its attacks does on a hit beyond damage and the transcription could not read; what it could is played. */
     public static final String SECTION_ON_HIT = "on-hit";

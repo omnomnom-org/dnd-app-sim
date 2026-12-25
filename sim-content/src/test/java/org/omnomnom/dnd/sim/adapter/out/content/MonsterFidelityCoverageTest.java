@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
@@ -50,6 +51,8 @@ class MonsterFidelityCoverageTest {
     private static final String SAVE_ACTION = "save action";
     private static final String LEGENDARY_SAVE_OPTION = "legendary save option";
     private static final String SPECIAL_MOVE = "special move";
+    private static final String SPELLS = "spells";
+    private static final String SPELLCASTING = "Spellcasting";
     private static final String FIRE_BREATH = "Fire Breath";
     /** What a save action of a seed section costs, for the sections whose save actions sit on the template itself. */
     private static final Map<String, Cost> SAVE_COST = Map.of("action", Cost.ACTION, "bonus_action", Cost.BONUS_ACTION);
@@ -107,6 +110,9 @@ class MonsterFidelityCoverageTest {
         if (t.saveActions().stream().anyMatch(a -> a.cost() == cost && a.name().equals(row.actionName()))) {
             return SAVE_ACTION;
         }
+        if (row.actionName().equals(SPELLCASTING)) {
+            return everySpellIsCastOrAGap(src, t) ? SPELLS : null;
+        }
         String kind = src.mechanics().rows().stream()
                 .filter(r -> r.section().equals(section) && r.name().equals(row.actionName()))
                 .map(MonsterMechanics.Row::kind)
@@ -122,6 +128,20 @@ class MonsterFidelityCoverageTest {
             return t.features().stream().anyMatch(f -> f.create().id().equals(played)) ? section : null;
         }
         return kind.equals(MonsterMechanics.NON_COMBAT) ? kind : null;
+    }
+
+    /** Whether each spell of its list is cast somewhere, listed as a gap or set aside by name. */
+    private static boolean everySpellIsCastOrAGap(MonsterSource src, MonsterTemplate t) {
+        Set<String> cast = new TreeSet<>();
+        t.saveActions().forEach(a -> cast.add(a.name()));
+        t.routines().forEach(r -> r.slots().forEach(s -> s.options().forEach(a -> cast.add(a.name()))));
+        for (LegendaryOption option : t.legendaryOptions()) {
+            option.attacks().forEach(a -> cast.add(a.name()));
+            Optional.ofNullable(option.saveAction()).ifPresent(a -> cast.add(a.name()));
+            Optional.ofNullable(option.onItself()).ifPresent(spell -> cast.add(spell.name()));
+        }
+        return src.mechanics().spellcasting().spells().stream().map(listed -> listed.spell().name())
+                .allMatch(name -> cast.contains(name) != t.fidelity().gaps().contains(gap(MonsterFidelity.SECTION_SPELL, name)));
     }
 
     private static boolean moves(String kind, SpecialMove move) {
@@ -167,8 +187,10 @@ class MonsterFidelityCoverageTest {
         assertThat(rows).isEqualTo(1392);
         assertThat(dropped).as("stat-block rows the compiler neither plays, sets aside as non-combat, nor lists as a gap").containsExactly(STRAY_ROW);
         // The rows played as save actions are on the template (106 actions, 8 bonus actions) or among its legendary options:
-        // 18 with a saving throw of their own, and two that use one of the 106 by name.
-        assertThat(accounted).containsEntry(SAVE_ACTION, 114).containsEntry(LEGENDARY_SAVE_OPTION, 20)
+        // 18 with a saving throw of their own, two that use one of the 106 by name, and 19 that cast a spell with one.
+        assertThat(accounted).containsEntry(SAVE_ACTION, 114).containsEntry(LEGENDARY_SAVE_OPTION, 39)
+                // Of the 48 lists of spells: those of the 18 dragons, the mage, the lich, the guardian naga and the cultist fanatic.
+                .containsEntry(SPELLS, 22)
                 // 34 + 34 + 1 + 20 + 3 + 1 + 1 + 2 + 2 + 4 of the traits by their kinds, six bursts, four auras with a save and four that
                 // burn (the fire elemental's is a gap, for the creatures it sets on fire), four that regenerate.
                 .containsEntry(MonsterFidelity.SECTION_TRAIT, 120).containsEntry(MonsterFidelity.SECTION_REACTION, 8)
@@ -182,11 +204,14 @@ class MonsterFidelityCoverageTest {
         return t.slug() + " / " + section + " / " + name;
     }
 
-    /** The save actions the compiler plays, each as monster / section / name. A legendary option that uses one by name is none. */
+    /**
+     * The save actions the compiler plays, each as monster / section / name. A legendary option that uses one by name is none, and
+     * neither is a spell ({@link MonsterSpellsTest}).
+     */
     private static List<String> playedSaveActions() {
         List<String> played = new ArrayList<>();
         for (MonsterTemplate t : catalog.all()) {
-            for (SaveAction a : t.saveActions()) {
+            for (SaveAction a : t.saveActions().stream().filter(a -> a.spell() == null).toList()) {
                 played.add(named(t, a.cost() == Cost.ACTION ? MonsterFidelity.SECTION_ACTION : MonsterFidelity.SECTION_BONUS_ACTION, a.name()));
             }
             t.legendaryOptions().stream()
@@ -279,9 +304,9 @@ class MonsterFidelityCoverageTest {
         // A ratchet. Modelling more of the stat blocks moves monsters up a tier: update the numbers when it does. A
         // change in the other direction means something that was played no longer is.
         assertThat(counts).as("monsters by how completely they are modelled")
-                .containsEntry(Tier.FULL, 175L)
-                .containsEntry(Tier.PARTIAL, 76L)
-                .containsEntry(Tier.MINIMAL, 90L);
+                .containsEntry(Tier.FULL, 185L)
+                .containsEntry(Tier.PARTIAL, 86L)
+                .containsEntry(Tier.MINIMAL, 70L);
         assertThat(catalog.all().stream().filter(t -> !t.attacks().isEmpty())).hasSize(337);
         assertThat(catalog.all().stream().filter(t -> t.attacks().isEmpty()).map(MonsterTemplate::slug))
                 .containsExactlyInAnyOrder("seahorse", "shrieker-fungus", "vampire-bat", "vampire-mist");
@@ -292,13 +317,14 @@ class MonsterFidelityCoverageTest {
         Map<String, Long> bySection = catalog.all().stream()
                 .flatMap(t -> t.fidelity().gaps().stream())
                 .collect(Collectors.groupingBy(Gap::section, Collectors.counting()));
-        // A ratchet like the tiers, and the table in docs/monster-fidelity.md: 300 gaps. Playing more of a stat block
+        // A ratchet like the tiers, and the table in docs/monster-fidelity.md: 272 gaps. Playing more of a stat block
         // takes gaps away or moves them to a secondary section (on-hit, on-fail); update the numbers when it does.
         assertThat(bySection).containsOnly(
-                Map.entry(MonsterFidelity.SECTION_ACTION, 98L),
+                Map.entry(MonsterFidelity.SECTION_ACTION, 76L),
                 Map.entry(MonsterFidelity.SECTION_MULTIATTACK, 1L),
                 Map.entry(MonsterFidelity.SECTION_BONUS_ACTION, 46L),
-                Map.entry(MonsterFidelity.SECTION_LEGENDARY_ACTION, 39L),
+                Map.entry(MonsterFidelity.SECTION_LEGENDARY_ACTION, 12L),
+                Map.entry(MonsterFidelity.SECTION_SPELL, 21L),
                 Map.entry(MonsterFidelity.SECTION_REACTION, 12L),
                 Map.entry(MonsterFidelity.SECTION_TRAIT, 55L),
                 Map.entry(MonsterFidelity.SECTION_ON_HIT, 36L),
@@ -436,23 +462,19 @@ class MonsterFidelityCoverageTest {
     void theAdultRedDragonPounces() {
         MonsterTemplate adult = catalog.require("adult-red-dragon");
         assertThat(adult.legendaryActions()).isEqualTo(3);
-        assertThat(adult.legendaryOptions()).extracting(LegendaryOption::name).containsExactly("Pounce");
-        LegendaryOption pounce = adult.legendaryOptions().get(0);
+        assertThat(adult.legendaryOptions()).extracting(LegendaryOption::name).containsExactly("Commanding Presence", "Fiery Rays", "Pounce");
+        LegendaryOption pounce = legendaryOption(adult, "Pounce");
         assertThat(pounce.moveFt()).isEqualTo(20); // half of 40 ft
         assertThat(pounce.provokes()).isTrue();
         assertThat(pounce.attacks()).extracting(AttackProfile::name).containsExactly("Rend");
         // "Fire Breath (Recharge 5-6). Dexterity Saving Throw: DC 21, each creature in a 60-foot Cone. Failure: 59
         // (17d6) Fire damage. Success: Half damage."
-        assertThat(adult.saveActions()).containsExactly(new SaveAction(
+        assertThat(saveAction(adult, FIRE_BREATH)).isEqualTo(new SaveAction(
                 FIRE_BREATH, Cost.ACTION, new Area.Cone(60), Ability.DEX, 21, Dice.of(17, 6, 0), DamageType.FIRE, List.of(),
                 true, false, new Usage.Recharge(5), List.of(), null, null));
-        // Spellcasting is listed once, as the action it is, though the Multiattack also offers it as a swap. It keeps
-        // the dragon minimal now that its breath weapon is played.
-        assertThat(adult.fidelity().gaps()).containsExactly(
-                gap(MonsterFidelity.SECTION_LEGENDARY_ACTION, "Commanding Presence"),
-                gap(MonsterFidelity.SECTION_LEGENDARY_ACTION, "Fiery Rays"),
-                gap(MonsterFidelity.SECTION_ACTION, "Spellcasting"));
-        assertThat(adult.fidelity().tier()).isEqualTo(Tier.MINIMAL);
+        // Its breath comes before its spells, which are played too ({@link MonsterSpellsTest}).
+        assertThat(adult.saveActions()).extracting(SaveAction::name).containsExactly(FIRE_BREATH, "Command", "Fireball");
+        assertThat(adult.fidelity()).isEqualTo(new MonsterFidelity(Tier.FULL, List.of()));
     }
 
     private static SaveAction saveAction(MonsterTemplate t, String name) {
@@ -468,23 +490,20 @@ class MonsterFidelityCoverageTest {
         MonsterTemplate black = catalog.require("adult-black-dragon");
         // "Acid Breath (Recharge 5-6). Dexterity Saving Throw: DC 18, each creature in a 60-foot-long, 5-footwide Line.
         // Failure: 54 (12d8) Acid damage. Success: Half damage."
-        assertThat(black.saveActions()).containsExactly(new SaveAction(
+        assertThat(saveAction(black, "Acid Breath")).isEqualTo(new SaveAction(
                 "Acid Breath", Cost.ACTION, new Area.Line(60, 5), Ability.DEX, 18, Dice.of(12, 8, 0), DamageType.ACID, List.of(),
                 true, false, new Usage.Recharge(5), List.of(), null, null));
         // "Cloud of Insects. Dexterity Saving Throw: DC 17, one creature the dragon can see within 120 feet. Failure:
         // 22 (4d10) Poison damage, and the target has Disadvantage on saving throws to maintain Concentration until
         // the end of its next turn. Failure or Success: The dragon can't take this action again until the start of
         // its next turn." No Success clause: a success takes nothing.
-        assertThat(black.legendaryOptions()).extracting(LegendaryOption::name).containsExactly("Cloud of Insects", "Pounce");
+        assertThat(black.legendaryOptions()).extracting(LegendaryOption::name).containsExactly("Cloud of Insects", "Frightful Presence", "Pounce");
         assertThat(legendaryOption(black, "Cloud of Insects")).isEqualTo(LegendaryOption.of(
                 new SaveAction("Cloud of Insects", Cost.LEGENDARY, new Area.Single(120), Ability.DEX, 17, Dice.of(4, 10, 0),
                         DamageType.POISON, List.of(), false, false, new Usage.AtWill(), List.of(), null, null),
                 true));
         assertThat(black.legendaryActions()).isEqualTo(3);
-        assertThat(black.fidelity().gaps()).containsExactly(
-                gap(MonsterFidelity.SECTION_LEGENDARY_ACTION, "Frightful Presence"),
-                gap(MonsterFidelity.SECTION_ON_FAIL, "Cloud of Insects"),
-                gap(MonsterFidelity.SECTION_ACTION, "Spellcasting"));
+        assertThat(black.fidelity().gaps()).containsExactly(gap(MonsterFidelity.SECTION_ON_FAIL, "Cloud of Insects"));
     }
 
     @Test
@@ -493,16 +512,16 @@ class MonsterFidelityCoverageTest {
         // "Disrupt Life. Constitution Saving Throw: DC 20, each creature that isn't an Undead in a 20-foot Emanation
         // originating from the lich. Failure: 31 (9d6) Necrotic damage. Success: Half damage. Failure or Success: The
         // lich can't take this action again until the start of its next turn."
-        assertThat(lich.legendaryOptions()).containsExactly(LegendaryOption.of(
+        assertThat(lich.legendaryOptions()).extracting(LegendaryOption::name).containsExactly("Disrupt Life", "Frightening Gaze");
+        assertThat(legendaryOption(lich, "Disrupt Life")).isEqualTo(LegendaryOption.of(
                 new SaveAction("Disrupt Life", Cost.LEGENDARY, new Area.Emanation(20), Ability.CON, 20, Dice.of(9, 6, 0),
                         DamageType.NECROTIC, List.of(), true, false, new Usage.AtWill(), List.of(), null, null),
                 true));
         // None of its legendary options is an attack, so before save actions were played it took no legendary actions.
         assertThat(lich.legendaryActions()).isEqualTo(3);
-        assertThat(lich.saveActions()).isEmpty();
+        assertThat(lich.saveActions()).extracting(SaveAction::name).containsExactly("Fireball");
         assertThat(lich.fidelity().gaps())
-                .contains(gap(MonsterFidelity.SECTION_LEGENDARY_ACTION, "Deathly Teleport"),
-                        gap(MonsterFidelity.SECTION_LEGENDARY_ACTION, "Frightening Gaze"))
+                .contains(gap(MonsterFidelity.SECTION_LEGENDARY_ACTION, "Deathly Teleport"))
                 .doesNotContain(gap(MonsterFidelity.SECTION_LEGENDARY_ACTION, "Disrupt Life"),
                         gap(MonsterFidelity.SECTION_ON_FAIL, "Disrupt Life"));
     }
@@ -570,19 +589,17 @@ class MonsterFidelityCoverageTest {
 
     @Test
     void legendaryOptionsKeepTheirStatBlockOrder() {
-        // The order is the engine's tie-break between options worth the same. The brass dragons list Blazing Light
-        // (not played), Pounce, Scorching Sands; the bronze dragons Guiding Light (not played), Pounce, Thunderclap;
-        // the black dragons Cloud of Insects, Frightful Presence (not played), Pounce.
+        // The order is the engine's tie-break between options worth the same.
         for (String slug : List.of("adult-brass-dragon", "ancient-brass-dragon")) {
             assertThat(catalog.require(slug).legendaryOptions()).as(slug)
-                    .extracting(LegendaryOption::name).containsExactly("Pounce", "Scorching Sands");
+                    .extracting(LegendaryOption::name).containsExactly("Blazing Light", "Pounce", "Scorching Sands");
         }
         for (String slug : List.of("adult-bronze-dragon", "ancient-bronze-dragon")) {
             assertThat(catalog.require(slug).legendaryOptions()).as(slug)
-                    .extracting(LegendaryOption::name).containsExactly("Pounce", "Thunderclap");
+                    .extracting(LegendaryOption::name).containsExactly("Guiding Light", "Pounce", "Thunderclap");
         }
         assertThat(catalog.require("ancient-black-dragon").legendaryOptions())
-                .extracting(LegendaryOption::name).containsExactly("Cloud of Insects", "Pounce");
+                .extracting(LegendaryOption::name).containsExactly("Cloud of Insects", "Frightful Presence", "Pounce");
         // Everywhere, the options played are the transcribed ones that are played, in the transcription's order.
         for (MonsterSource src : sources) {
             MonsterTemplate t = catalog.require(src.monster().monsterSlug());
@@ -644,7 +661,7 @@ class MonsterFidelityCoverageTest {
                     .forEach(r -> r.steps().forEach(step -> parts.addAll(step.abilities())));
             src.mechanics().replacements().forEach(r -> parts.addAll(r.abilities()));
             Set<String> played = t.routines().stream().flatMap(r -> r.slots().stream()).flatMap(s -> s.saveActions().stream())
-                    .map(SaveAction::name).collect(Collectors.toCollection(TreeSet::new));
+                    .filter(a -> a.spell() == null).map(SaveAction::name).collect(Collectors.toCollection(TreeSet::new));
             if (!played.isEmpty()) {
                 named.add(t.slug());
             }
