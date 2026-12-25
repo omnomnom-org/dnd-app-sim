@@ -160,7 +160,7 @@ public final class MonsterCompiler {
             out.add(new AttackProfile(
                     action.actionName(), AttackKind.MELEE, reachFt(action), null, null,
                     action.attackBonus(), hit.dice(), hit.type(), hit.extra(), null, false, MonsterRiders.of(effects, reachFt(action)),
-                    advantageWhen, hit.sometimes()));
+                    advantageWhen, hit.sometimes(), null));
         }
         boolean atRange = action.attackKind().equals(RANGED)
                 || action.attackKind().equals(MELEE_OR_RANGED) && action.attackRangeFt() != null;
@@ -168,7 +168,7 @@ public final class MonsterCompiler {
             out.add(new AttackProfile(
                     action.actionName(), AttackKind.RANGED, null, action.attackRangeFt(), action.attackRangeLongFt(),
                     action.attackBonus(), hit.dice(), hit.type(), hit.extra(), null, false, MonsterRiders.of(effects, longestRangeFt(action)),
-                    advantageWhen, hit.sometimes()));
+                    advantageWhen, hit.sometimes(), null));
         }
         return out;
     }

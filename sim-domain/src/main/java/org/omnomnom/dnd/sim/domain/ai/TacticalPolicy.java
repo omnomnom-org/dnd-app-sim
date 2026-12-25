@@ -1366,7 +1366,7 @@ public final class TacticalPolicy {
     }
 
     private static boolean hasAttacksLeft(TurnApi api) {
-        return api.resources().attacksRemaining() > 0 || api.resources().extraAttackActions() > 0;
+        return api.self().activeAttacks().stream().anyMatch(api.resources()::pays);
     }
 
     /**

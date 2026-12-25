@@ -12,6 +12,7 @@ public final class Gear {
     public static final String LONGBOW = "Longbow";
     public static final String SHORTBOW = "Shortbow";
     public static final String DAGGER = "Dagger";
+    public static final String JAVELIN = "Javelin";
     public static final String MACE = "Mace";
     public static final String LIGHT_CROSSBOW = "Light Crossbow";
 

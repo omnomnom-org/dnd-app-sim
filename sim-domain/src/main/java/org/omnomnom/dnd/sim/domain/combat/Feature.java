@@ -79,7 +79,7 @@ public interface Feature {
         return 1;
     }
 
-    /** Extra single-attack actions the feature grants for this turn (Monk Martial Arts). */
+    /** Strikes the feature gives for this turn beside the action (Monk Martial Arts), each made hand to hand, not shot or thrown. */
     default int bonusAttackActions(Combatant self) {
         return 0;
     }

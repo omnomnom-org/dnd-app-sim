@@ -544,6 +544,10 @@ class DashPolicyTest {
 
         assertThat(dashesWith(stunned)).isTrue();
         assertThat(dashesWith(watcher(at(13, 6), bow(80, 320)))).isTrue();
+        // nor an archer that carries a sword, which it does not hold
+        AttackProfile carried = AttackProfile.builder(SWORD, AttackKind.MELEE, 50, flat(8), DamageType.SLASHING).reachFt(5)
+                .wielding(Ability.DEX, AttackProfile.Hold.STOWED).build();
+        assertThat(dashesWith(watcher(at(13, 6), bow(80, 320), carried))).isTrue();
         assertThat(dashesWith(watcher(at(13, 6)))).isTrue();
     }
 

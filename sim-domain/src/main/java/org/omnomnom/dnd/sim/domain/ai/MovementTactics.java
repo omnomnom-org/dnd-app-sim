@@ -369,9 +369,9 @@ final class MovementTactics {
      * else arrives: measured on the libraries, the side that Dashed whenever its action would otherwise go unused
      * lost more fights for it. So a creature Dashes only when the walk ends beyond the reach of every opponent that
      * can act: farther from each, as the crow flies, than that opponent's Speed and the reach of its strongest melee
-     * attack together, so that none can walk up and strike it with a plain move. An opponent with no melee attack, or
-     * one that cannot act, does not keep it from Dashing. It is read off straight distances and asks the planner
-     * nothing.
+     * attack together, so that none can walk up and strike it with a plain move. An opponent with no melee attack, an
+     * archer with a sword at its side (it shoots and does not walk up), or one that cannot act, does not keep it from
+     * Dashing. It is read off straight distances and asks the planner nothing.
      */
     private boolean worthADash(Cell end, List<Combatant> enemies) {
         Grid grid = api.grid();
@@ -380,7 +380,7 @@ final class MovementTactics {
 
     /** Whether a plain move brings {@code opponent} within reach of a creature this many feet off, as the crow flies. */
     private static boolean walksUpAndStrikes(Combatant opponent, int distanceFt) {
-        List<AttackProfile> melee = opponent.activeAttacks().stream().filter(a -> a.kind() == AttackKind.MELEE).toList();
+        List<AttackProfile> melee = opponent.activeAttacks().stream().filter(a -> a.kind() == AttackKind.MELEE && a.isInHand()).toList();
         return Picks.firstMax(melee, AttackProfile::averageDamage)
                 .filter(weapon -> distanceFt <= Conditions.effectiveSpeedFt(opponent) + weapon.reachFtOrDefault())
                 .isPresent();
