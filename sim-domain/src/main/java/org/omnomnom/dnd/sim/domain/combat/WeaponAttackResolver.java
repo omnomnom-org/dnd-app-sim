@@ -1,6 +1,7 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
 import java.util.Optional;
+import java.util.OptionalInt;
 import org.omnomnom.dnd.sim.domain.combat.AttackResolver.AttackParams;
 import org.omnomnom.dnd.sim.domain.combat.AttackResolver.AttackResult;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
@@ -28,6 +29,9 @@ final class WeaponAttackResolver {
     /** What the attacker's features and the attack itself bring to an attack roll, and a flat to-hit bonus. */
     private record FeatureMods(Circumstances circumstances, int toHit) {}
 
+    /** The id of the buff that gives one more attack a turn. */
+    private static final String HASTE = "haste";
+
     private final FightContext ctx;
     private final Rolls rolls;
     private final DamageApplier damage;
@@ -40,6 +44,23 @@ final class WeaponAttackResolver {
         this.riders = riders;
     }
 
+    /**
+     * An attack of the attacker's own turn: the damage dealt (0 on a miss), or empty if there was none.
+     *
+     * @param ofHaste whether Haste gives this attack, which is then logged as worth what it took to whoever cast the spell
+     */
+    OptionalInt attackOnItsTurn(Combatant self, Combatant target, AttackProfile profile, TurnResources turn, boolean ofHaste) {
+        Optional<Dealt> dealt = resolve(self, target, profile, Source.ACTION, turn);
+        if (dealt.isEmpty()) {
+            return OptionalInt.empty();
+        }
+        String hastedBy = ofHaste ? self.buffSourceFor(HASTE) : null;
+        if (hastedBy != null) {
+            ctx.log(new CombatEvent.BuffBoost(hastedBy, HASTE, self.id(), 1, dealt.get().taken()));
+        }
+        return OptionalInt.of(dealt.get().damage());
+    }
+
     /** An attack made outside the attacker's own turn: a reaction, a legendary action. */
     Optional<Dealt> resolve(Combatant self, Combatant target, AttackProfile profile, Source source) {
         return resolve(self, target, profile, source, null);
@@ -50,7 +71,7 @@ final class WeaponAttackResolver {
      *
      * @param turn the attacker's own turn, of which a rider on the hit may spend something; null outside it
      */
-    Optional<Dealt> resolve(Combatant self, Combatant target, AttackProfile profile, Source source, TurnResources turn) {
+    private Optional<Dealt> resolve(Combatant self, Combatant target, AttackProfile profile, Source source, TurnResources turn) {
         int dist = ctx.distanceFt(self, target);
         Optional<Circumstances> range = rangeCircumstances(self, profile, dist);
         if (range.isEmpty() || target.isSparedFrom(self, profile)) {

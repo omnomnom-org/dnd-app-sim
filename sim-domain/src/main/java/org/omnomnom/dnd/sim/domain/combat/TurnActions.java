@@ -1,7 +1,6 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
 import java.util.List;
-import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.function.BooleanSupplier;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
@@ -187,13 +186,12 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
         if (!canAct() || !target.isConscious() || funding == Funding.NONE) {
             return OptionalInt.empty();
         }
-        Optional<Dealt> dealt = resolvers.weapons().resolve(self, target, profile, WeaponAttackResolver.Source.ACTION, resources);
-        if (dealt.isEmpty()) {
-            return OptionalInt.empty();
+        OptionalInt dealt = resolvers.weapons().attackOnItsTurn(self, target, profile, resources, funding == Funding.EXTRA_ACTION);
+        if (dealt.isPresent()) {
+            pay(funding);
+            mayWalkAgain();
         }
-        pay(funding, dealt.get());
-        mayWalkAgain();
-        return OptionalInt.of(dealt.get().damage());
+        return dealt;
     }
 
     /**
@@ -217,20 +215,13 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
         return resources.extraAttackActions > 0 ? Funding.EXTRA_ACTION : Funding.BONUS_STRIKE;
     }
 
-    /** @param dealt what the attack did that is paid for */
-    private void pay(Funding funding, Dealt dealt) {
+    private void pay(Funding funding) {
         switch (funding) {
             case ACTION -> {
                 resources.spendAction();
                 resources.attacksRemaining = self.extraAttacks();
             }
-            case EXTRA_ACTION -> {
-                resources.extraAttackActions -= 1; // one attack only, no Extra Attack chain
-                String source = self.buffSourceFor("haste");
-                if (source != null) {
-                    resolvers.ctx().log(new CombatEvent.BuffBoost(source, "haste", self.id(), 1, dealt.taken()));
-                }
-            }
+            case EXTRA_ACTION -> resources.extraAttackActions -= 1; // one attack only, no Extra Attack chain
             case EXTRA_ATTACK -> resources.attacksRemaining -= 1;
             case BONUS_STRIKE -> {
                 resources.bonusStrikes -= 1;
