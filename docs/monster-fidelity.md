@@ -69,8 +69,8 @@ Details that matter when reading results:
   use. When the target drops, each attack that is left goes to another hero it reaches from where the monster stands
   (since rules version 6; before, the turn stopped there): see [hero-play.md](hero-play.md#the-rest-of-the-attacks).
 - **Shooting beside a hero.** A monster's ranged attack has Disadvantage while a hero that can act stands within 5 ft of
-  it (since rules version 6), and counts for 0.6 of what it deals when the monster picks among its attacks: it uses its blade
-  on a target the blade reaches unless the bow is that much stronger. It does not step back or turn on another hero for that
+  it (since rules version 6), and counts for 0.6 of what it deals when the monster picks among its attacks. So the 20
+  monsters whose best turn is a volley all strike a hero beside them instead. It does not step back or turn on another hero for that
   ([hero-play.md](hero-play.md#shooting-beside-an-enemy)).
 - **Swaps.** "It can replace one attack with a Tail attack" widens the weakest attack of the routine, or the attack
   the text names. The monster then takes the stronger of the two.
