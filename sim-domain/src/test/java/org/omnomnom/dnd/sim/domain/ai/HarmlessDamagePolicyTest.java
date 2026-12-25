@@ -295,6 +295,15 @@ class HarmlessDamagePolicyTest {
         assertThat(does(new Combatant(wizard), rakshasa(BESIDE))).isEmpty();
     }
 
+    /** Nor is a second cantrip of the turn paid for that it is sure to save against. */
+    @Test
+    void aSorcererQuickensNothingAtWhatMagicCannotReach() {
+        CombatantSpec sorcerer = caster(melee(STAFF, 1, DamageType.BLUDGEONING), List.of(SpellCatalog.SACRED_FLAME))
+                .resources(List.of(ResourceSpec.longRest(ResourceIds.SORCERY, 6))).build();
+        assertThat(does(new Combatant(sorcerer), foe("ogre", BESIDE))).containsExactly("Sacred Flame", "Sacred Flame");
+        assertThat(does(new Combatant(sorcerer), rakshasa(BESIDE))).containsExactly(STAFF);
+    }
+
     /** The most dangerous enemy cannot be held by magic: the spell goes at the one that can. */
     @Test
     void aSpellThatHoldsGoesAtWhomItCanHold() {
