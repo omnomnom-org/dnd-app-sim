@@ -16,7 +16,7 @@ import org.omnomnom.dnd.sim.domain.grid.Landing;
  *
  * <p><b>A charge or a teleport</b> is for a turn on which the creature could attack nobody by walking ({@link #comeWithin}): no
  * opponent is in hand, as {@link MovementTactics#weaponTarget} has it. A creature that can walk up to somebody else attacks that
- * one and keeps the move. A charge is made whether or not it then brings anybody in reach. A teleport is made only to a cell
+ * one and keeps the move. A charge is made whether or not it then brings anybody in reach, as long as it makes the walk longer. A teleport is made only to a cell
  * from which it does. One that costs the action leaves no attack this turn; the creature then stands where the next turn needs
  * it.
  *
@@ -46,7 +46,8 @@ final class SpecialMoveTactics {
         Comparator<Combatant> bestFirst = Comparator.comparingDouble(e -> -TacticalPolicy.scoreTarget(api.self(), e, weights));
         List<Combatant> targets = Stream.concat(Stream.of(target), enemies.stream().filter(e -> e != target).sorted(bestFirst)).toList();
         boolean moved = ready.stream().anyMatch(move -> switch (move) {
-            case SpecialMove.Charge charge -> api.charge(charge);
+            case SpecialMove.Charge charge ->
+                    moves.walksFartherWith(charge.feet(Conditions.effectiveSpeedFt(api.self())), target, rangeFt, enemies) && api.charge(charge);
             case SpecialMove.Teleport teleport -> targets.stream().anyMatch(near -> teleports(api, teleport, near, rangeFt));
             case SpecialMove.Rampage rampage -> false;
         });

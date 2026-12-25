@@ -2,6 +2,7 @@ package org.omnomnom.dnd.sim.domain.ai;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
@@ -27,6 +28,7 @@ import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
+import org.omnomnom.dnd.sim.domain.grid.GridMath;
 import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
 
 /** When the policy makes a creature's special moves: a beast with one Rend a turn, a reach of 5 ft and a Speed of 30 ft. */
@@ -129,6 +131,30 @@ class SpecialMovePolicyTest {
     @Test
     void afterAChargeItLooksAtTheGroundAgain() {
         assertThat(deedsOn(wall(6, 15), POLICY, 1, beast(CHARGE), hero("a", 30))).containsExactly("Charge", "to 25", "Rend at a");
+    }
+
+    /** Behind a closed wall there is nowhere to go; and round the hero its own friends stand, so that it gets no nearer than they leave it. */
+    @Test
+    void aChargeThatBringsItNoNearerIsNotMade() {
+        assertThat(deedsOn(wall(0, 19), POLICY, 2, beast(CHARGE), hero("a", 40))).isEmpty();
+        assertThat(deeds(2, hemmedIn(hero("a", 35)))).containsExactly("to 25");
+        // The one it would rather have is out of its way; another it gets at with the charge alone.
+        Combatant fresh = hero("fresh", 0);
+        fresh.setPosition(new Cell(HOME.x(), HOME.y() + 9));
+        assertThat(deeds(1, hemmedIn(hurt(hero("hurt", 35), 900), fresh))).containsExactly("Charge", "to 0", "Rend at fresh");
+    }
+
+    /** A beast that charges, these heroes, and the friends of the beast's that stand all round the first of them. */
+    private static Combatant[] hemmedIn(Combatant... heroes) {
+        List<Combatant> all = new ArrayList<>(List.of(beast(CHARGE)));
+        all.addAll(List.of(heroes));
+        Cell hero = heroes[0].position();
+        for (Cell cell : GridMath.cellsWithin(hero, 5)) {
+            if (!cell.equals(hero)) {
+                all.add(new Combatant(CombatantSpec.builder("friend" + all.size(), "Friend", Side.ENEMY, 5, AbilityScores.allTens(), 15, STURDY).position(cell).build()));
+            }
+        }
+        return all.toArray(Combatant[]::new);
     }
 
     /** The map with a wall 15 ft to the east of where the beast begins, from one row to another. */

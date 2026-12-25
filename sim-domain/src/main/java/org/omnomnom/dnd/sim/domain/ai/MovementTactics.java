@@ -223,6 +223,21 @@ final class MovementTactics {
     }
 
     /**
+     * Whether {@code moreFt} of movement beside what it has left would take the creature farther: within {@code rangeFt} of one of
+     * {@code enemies}, none of whom it has in hand without, or on a longer walk towards {@code preferred} than it makes now. A
+     * creature that is shut in, or stands as near as it can get, gains nothing by it.
+     */
+    boolean walksFartherWith(int moreFt, Combatant preferred, int rangeFt, List<Combatant> enemies) {
+        Ground farther = new Ground(api, movementFt() + moreFt, 0, false);
+        return enemies.stream().anyMatch(enemy -> afterAWalk(farther, enemy, rangeFt).isPresent())
+                || feet(planned(farther, farther.plain, Optional.empty(), preferred, rangeFt)) > feet(plan(preferred, rangeFt, false));
+    }
+
+    private static int feet(Optional<Approach> walk) {
+        return walk.map(Approach::feet).orElse(0);
+    }
+
+    /**
      * An opponent that can be attacked with a walk of its own.
      *
      * @param walk the walk to where it is attacked from; null when it can be attacked from where the creature stands
@@ -432,7 +447,11 @@ final class MovementTactics {
     private Optional<Approach> plan(Combatant target, int rangeFt, boolean dashing) {
         Ground here = ground();
         Reachable within = dashing ? here.dashing() : here.plain;
-        Optional<Approach> known = dashing ? Optional.empty() : here.arrival(target, rangeFt);
+        return planned(here, within, dashing ? Optional.empty() : here.arrival(target, rangeFt), target, rangeFt);
+    }
+
+    /** The same on ground that is laid out, with the movement of {@code within}; {@code known} is the walk that arrives, if it was asked for before. */
+    private Optional<Approach> planned(Ground here, Reachable within, Optional<Approach> known, Combatant target, int rangeFt) {
         Approach direct = known.orElseGet(() -> within.toward(target.position(), rangeFt));
         if (direct.exits() == 0 || (direct.arrives() && acceptable(direct, here.threats))) {
             return Optional.of(direct);

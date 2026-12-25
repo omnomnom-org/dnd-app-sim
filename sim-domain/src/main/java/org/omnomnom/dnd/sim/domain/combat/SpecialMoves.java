@@ -42,7 +42,7 @@ final class SpecialMoves {
             return false;
         }
         use(self, charge, SaveAction.Cost.BONUS_ACTION, turn);
-        turn.movementFt += charge.halfSpeed() ? speedFt / 2 : speedFt;
+        turn.movementFt += charge.feet(speedFt);
         return true;
     }
 
