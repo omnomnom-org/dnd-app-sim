@@ -3,6 +3,7 @@ package org.omnomnom.dnd.sim.domain.opt.evaluation;
 /**
  * A hero's metrics inside the reference parties.
  *
+ * @param avgHeroDamage mean Hit Points the hero took away per fight, temporary ones included: offense, as {@link EvalResult} has it
  * @param avgHeroBuffAssists mean buff assists the hero delivered (boosted ally attacks plus Haste attacks)
  * @param avgHeroSupport healing done plus buff assists
  * @param avgHeroActionsDenied mean enemy actions the hero denied via control conditions

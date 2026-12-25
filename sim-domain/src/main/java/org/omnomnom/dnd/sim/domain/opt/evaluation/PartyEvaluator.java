@@ -86,7 +86,7 @@ public final class PartyEvaluator {
                 .run(ROUND_CAP);
         boolean won = res.winner() == Side.PARTY;
         double heroHp = hero.isConscious() ? (double) hero.hp() / hero.maxHp() : 0;
-        return new Run(won, tally.damage(), tally.healing(), tally.buffAssists(), tally.actionsDenied(), heroHp, res.rounds(),
+        return new Run(won, tally.taken(), tally.healing(), tally.buffAssists(), tally.actionsDenied(), heroHp, res.rounds(),
                 won ? res.rounds() : ROUND_CAP, fractionOfAllies(party, hero, Combatant::isAlive),
                 fractionOfAllies(party, hero, Combatant::isConscious));
     }

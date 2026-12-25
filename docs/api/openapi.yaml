@@ -1131,7 +1131,7 @@ components:
           $ref: '#/components/schemas/Objectives'
         ci:
           type: object
-          description: Present for solo context only (the party evaluator reports a win-rate CI only).
+          description: 'Present for solo context only (the party evaluator reports a win-rate CI only). `damage` is the interval of the offense objective, in Hit Points taken away.'
           properties:
             damage: { $ref: '#/components/schemas/Interval' }
             hpRetained: { $ref: '#/components/schemas/Interval' }
@@ -1152,7 +1152,16 @@ components:
         avgAlliesStandingFrac: { type: number, description: 'Party only. Mean share of the other party members that were standing when the fight ended, that is conscious: not dead and above 0 Hit Points, whatever conditions they had.' }
     Objectives:
       type: object
-      description: Named objective vector, all oriented so higher is better (efficiency is negative effective rounds).
+      description: |
+        Named objective vector, all oriented so higher is better.
+
+        - `reliability`: the share of the fights won.
+        - `offense`: mean Hit Points the hero took away in a fight, temporary ones included. 30 damage to a creature that has 4
+          Hit Points left counts 4. Before rules version 11 it was the damage in full.
+        - `survival`: mean fraction of its Hit Points the hero ended a fight with.
+        - `efficiency`: minus the mean rounds, a loss counted as the round cap.
+        - `control`: mean actions denied to enemies.
+        - `support`: 0 alone; see the party evaluator.
       propertyNames: { $ref: '#/components/schemas/ObjectiveName' }
       additionalProperties: { type: number }
     CampaignRequest:
@@ -1243,7 +1252,7 @@ components:
       required: [winRate, avgDamageDealt, avgHpFracRetained, avgRounds, runs]
       properties:
         winRate: { type: number }
-        avgDamageDealt: { type: number }
+        avgDamageDealt: { type: number, description: 'Mean Hit Points the hero took away in a fight, temporary ones included: the offense objective. Since rules version 11; before it, the damage in full, also beyond the Hit Points a target had left.' }
         avgHpFracRetained: { type: number }
         avgRounds: { type: number }
         runs: { type: integer }

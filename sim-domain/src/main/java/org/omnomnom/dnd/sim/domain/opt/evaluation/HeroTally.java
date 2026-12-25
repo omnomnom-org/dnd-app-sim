@@ -10,7 +10,7 @@ import org.omnomnom.dnd.sim.domain.combat.event.EventSink;
 final class HeroTally implements EventSink {
 
     private final String id;
-    private double damage;
+    private double taken;
     private double healing;
     private int denied;
     private int buffAssists;
@@ -22,12 +22,13 @@ final class HeroTally implements EventSink {
     @Override
     public void accept(CombatEvent event) {
         switch (event) {
-            case CombatEvent.Attack a when a.attacker().equals(id) -> damage += a.damage();
-            case CombatEvent.Opportunity o when o.attacker().equals(id) -> damage += o.damage();
+            case CombatEvent.Attack a when a.attacker().equals(id) -> taken += a.taken();
+            case CombatEvent.Opportunity o when o.attacker().equals(id) -> taken += o.taken();
             case CombatEvent.SpellCast s when s.caster().equals(id) -> {
-                damage += s.damage();
+                taken += s.taken();
                 healing += s.healing();
             }
+            case CombatEvent.AbilityUse u when u.source().equals(id) -> taken += u.taken();
             case CombatEvent.Heal h when h.source().equals(id) -> healing += h.amount(); // Lay on Hands
             case CombatEvent.ControlDenied c when c.source().equals(id) -> denied++;
             case CombatEvent.BuffBoost b when b.source().equals(id) -> buffAssists++;
@@ -37,9 +38,12 @@ final class HeroTally implements EventSink {
         }
     }
 
-    /** Damage dealt by attacks, opportunity attacks and spells. */
-    double damage() {
-        return damage;
+    /**
+     * The Hit Points its attacks, opportunity attacks, spells and abilities took away, temporary ones included. Damage beyond
+     * what a target had left counts for nothing: it brought nobody nearer to the end of the fight.
+     */
+    double taken() {
+        return taken;
     }
 
     /** Healing from spells and Lay on Hands. */

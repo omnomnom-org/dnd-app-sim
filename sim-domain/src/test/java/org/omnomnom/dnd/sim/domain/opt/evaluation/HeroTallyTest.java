@@ -1,0 +1,145 @@
+package org.omnomnom.dnd.sim.domain.opt.evaluation;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeSet;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.omnomnom.dnd.sim.adapter.out.content.SqliteContentSource;
+import org.omnomnom.dnd.sim.domain.ai.TacticalPolicy;
+import org.omnomnom.dnd.sim.domain.combat.Combatant;
+import org.omnomnom.dnd.sim.domain.combat.Encounter;
+import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
+import org.omnomnom.dnd.sim.domain.combat.event.EventSink;
+import org.omnomnom.dnd.sim.domain.content.build.Fillers;
+import org.omnomnom.dnd.sim.domain.content.build.Role;
+import org.omnomnom.dnd.sim.domain.content.monster.MonsterCatalog;
+import org.omnomnom.dnd.sim.domain.grid.Grid;
+import org.omnomnom.dnd.sim.domain.opt.genome.Genomes;
+import org.omnomnom.dnd.sim.domain.opt.genome.MartialCatalog;
+import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
+import org.omnomnom.dnd.sim.domain.rng.Seeds;
+import org.omnomnom.dnd.sim.domain.scenario.PartyScenario;
+import org.omnomnom.dnd.sim.domain.scenario.PartyScenarios;
+import org.omnomnom.dnd.sim.domain.scenario.PartyTemplate;
+import org.omnomnom.dnd.sim.domain.scenario.Scenario;
+import org.omnomnom.dnd.sim.testsupport.ReferenceBuilds;
+
+/** What counts as a hero's work in a fight: of one event, and over whole fights against what its enemies really lost. */
+class HeroTallyTest {
+
+    private static final String HERO = "hero";
+    private static final String OTHER = "other";
+
+    private static HeroTally of(CombatEvent... events) {
+        HeroTally tally = new HeroTally(HERO);
+        List.of(events).forEach(tally::accept);
+        return tally;
+    }
+
+    @Test
+    void theHitPointsTakenCountAndNotTheDamage() {
+        assertThat(of(new CombatEvent.Attack(HERO, OTHER, "Maul", 15, true, false, 30, 4)).taken()).isEqualTo(4);
+        assertThat(of(new CombatEvent.Opportunity(HERO, OTHER, true, 30, 5)).taken()).isEqualTo(5);
+        assertThat(of(new CombatEvent.SpellCast(HERO, "Fireball", 3, 3, 90, 41, 0)).taken()).isEqualTo(41);
+        assertThat(of(new CombatEvent.AbilityUse(HERO, "Roar", "action", 2, 60, 7)).taken()).isEqualTo(7);
+    }
+
+    @Test
+    void whatOthersDoIsTheirs() {
+        HeroTally tally = of(
+                new CombatEvent.Attack(OTHER, HERO, "Maul", 15, true, false, 30, 30),
+                new CombatEvent.Opportunity(OTHER, HERO, true, 30, 30),
+                new CombatEvent.SpellCast(OTHER, "Fireball", 3, 3, 90, 90, 12),
+                new CombatEvent.AbilityUse(OTHER, "Roar", "action", 2, 60, 60),
+                new CombatEvent.Heal(OTHER, HERO, 9));
+        assertThat(tally.taken()).isZero();
+        assertThat(tally.healing()).isZero();
+    }
+
+    /** Follows the Hit Points of the enemies from event to event: what they lose, whoever took it, and never what they regain. */
+    private static final class Watch implements EventSink {
+        private final Map<String, HeroTally> party = new HashMap<>();
+        private final List<Combatant> enemies;
+        private final int[] left;
+        private int lost;
+
+        Watch(List<Combatant> party, List<Combatant> enemies) {
+            party.forEach(c -> this.party.put(c.id(), new HeroTally(c.id())));
+            this.enemies = enemies;
+            this.left = enemies.stream().mapToInt(c -> c.hp() + c.tempHp()).toArray();
+        }
+
+        @Override
+        public void accept(CombatEvent event) {
+            party.values().forEach(tally -> tally.accept(event));
+            for (int i = 0; i < left.length; i++) {
+                int now = enemies.get(i).hp() + enemies.get(i).tempHp();
+                lost += Math.max(0, left[i] - now);
+                left[i] = now;
+            }
+        }
+
+        double taken() {
+            return party.values().stream().mapToDouble(HeroTally::taken).sum();
+        }
+    }
+
+    private static Watch play(Scenario scenario, Combatant hero, long seed) {
+        hero.setPosition(scenario.heroStart());
+        return play(scenario.grid(), List.of(hero), scenario.spawnEnemies(), seed);
+    }
+
+    private static Watch play(Grid grid, List<Combatant> party, List<Combatant> enemies, long seed) {
+        List<Combatant> all = new ArrayList<>(party);
+        all.addAll(enemies);
+        Watch watch = new Watch(party, enemies);
+        Encounter.builder(grid, all, new LabeledRandom(seed)).policyFor(c -> TacticalPolicy.DEFAULT).sink(watch).build().run(50);
+        return watch;
+    }
+
+    /**
+     * Fights of the libraries with new seeds, every class of hero in turn, alone and in the reference parties: what the
+     * party is credited with is what its enemies lost, to the Hit Point, in every fight.
+     */
+    @ParameterizedTest
+    @ValueSource(ints = {3, 5, 11, 17})
+    void aPartyIsCreditedWithWhatItsEnemiesLost(int level) {
+        try (SqliteContentSource source = SqliteContentSource.open()) {
+            MonsterCatalog monsters = MonsterCatalog.load(source);
+            MartialCatalog catalog = MartialCatalog.load(source, monsters, level);
+            Map<Role, Fillers.Filler> fillers = Fillers.load(source, level);
+            int fights = 0;
+            TreeSet<String> withLosses = new TreeSet<>();
+            for (int i = 0; i < 5; i++) {
+                for (ReferenceBuilds.Build b : ReferenceBuilds.ALL) {
+                    long seed = Seeds.seedFrom("tally", level, b.name(), i);
+                    Scenario scenario = catalog.scenarios().get((int) (seed % catalog.scenarios().size()));
+                    Watch solo = play(scenario, Genomes.build(b.genome(), catalog, HERO), seed);
+                    assertThat(solo.taken()).as("%s in %s, seed %d", b.name(), scenario.id(), seed).isEqualTo(solo.lost);
+                    if (solo.lost > 0) {
+                        withLosses.add(b.name());
+                    }
+                    fights++;
+                }
+                PartyTemplate template = PartyTemplate.ALL.get(i % PartyTemplate.ALL.size());
+                ReferenceBuilds.Build b = ReferenceBuilds.ALL.get(i);
+                for (PartyScenario scenario : PartyScenarios.load(monsters, source.xpByChallengeRating(), template.roles().size(), level)) {
+                    long seed = Seeds.seedFrom("tally-party", level, scenario.id(), i);
+                    List<Combatant> party = PartyScenarios.assemble(
+                            fillers, template, Genomes.build(b.genome(), catalog, HERO), b.role(), scenario.partyCells());
+                    Watch watch = play(scenario.grid(), party, scenario.spawnEnemies(), seed);
+                    assertThat(watch.taken()).as("%s with %s, seed %d", b.name(), scenario.id(), seed).isEqualTo(watch.lost);
+                    fights++;
+                }
+            }
+            assertThat(fights).isEqualTo(5 * (12 + 6));
+            assertThat(withLosses).as("heroes that took something away").hasSize(12);
+        }
+    }
+}
