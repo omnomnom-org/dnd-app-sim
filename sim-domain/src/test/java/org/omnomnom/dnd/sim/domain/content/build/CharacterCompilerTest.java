@@ -8,6 +8,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
@@ -404,6 +406,34 @@ class CharacterCompilerTest {
         assertThat(slow.speedFt()).isEqualTo(20);
         assertThat(slow.ac()).isEqualTo(18);
         assertThat(CharacterCompiler.compile(base().armor(plate).build()).speedFt()).isEqualTo(30);
+    }
+
+    /** Fast Movement and Roving: "while you aren't wearing Heavy armor", and from the level of the feature. */
+    @ParameterizedTest
+    @CsvSource({"barbarian,barbarian-fast-movement", "ranger,ranger-roving"})
+    void aBarbarianAndARangerAreTenFeetFasterOutOfHeavyArmor(String slug, String feature) {
+        ClassInfo fast = new ClassInfo(slug, 10, List.of(), List.of(), ClassTraining.EVERYTHING, Map.of(feature, 5));
+        ArmorInfo splint = new ArmorInfo("Splint Armor", ArmorInfo.Category.HEAVY, 17, false, 0, 15, 20_000);
+        AbilityScores strong = AbilityScores.of(16, 14, 14, 10, 10, 10);
+        assertThat(CharacterCompiler.speedFt(BuildSpec.builder("T", fast, 4, strong, LONGSWORD).build())).isEqualTo(30);
+        assertThat(CharacterCompiler.speedFt(BuildSpec.builder("T", fast, 5, strong, LONGSWORD).build())).isEqualTo(40);
+        assertThat(CharacterCompiler.speedFt(BuildSpec.builder("T", fast, 5, strong, LONGSWORD).armor(BREASTPLATE).shield(true).build()))
+                .isEqualTo(40);
+        assertThat(CharacterCompiler.speedFt(BuildSpec.builder("T", fast, 5, strong, LONGSWORD).armor(splint).build())).isEqualTo(30);
+        assertThat(CharacterCompiler.compile(BuildSpec.builder("T", fast, 5, strong, LONGSWORD).build()).speedFt()).isEqualTo(40);
+    }
+
+    /** Unarmored Movement: "while you aren't wearing armor or wielding a Shield". */
+    @Test
+    void aMonkIsFasterWithoutArmorAndWithoutAShield() {
+        BuildProgression atEleven = new BuildProgression(0, 0, 0, 1, 10, 0, 20);
+        AbilityScores nimble = AbilityScores.of(10, 16, 14, 10, 16, 10);
+        assertThat(CharacterCompiler.speedFt(BuildSpec.builder("T", FIGHTER, 11, nimble, LONGSWORD).progression(atEleven).build()))
+                .isEqualTo(50);
+        assertThat(CharacterCompiler.speedFt(
+                BuildSpec.builder("T", FIGHTER, 11, nimble, LONGSWORD).progression(atEleven).shield(true).build())).isEqualTo(30);
+        assertThat(CharacterCompiler.speedFt(
+                BuildSpec.builder("T", FIGHTER, 11, nimble, LONGSWORD).progression(atEleven).armor(BREASTPLATE).build())).isEqualTo(30);
     }
 
     // ---- compileBuild --------------------------------------------------------------------------
