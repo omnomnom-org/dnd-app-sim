@@ -28,7 +28,7 @@ final class SpecialMoves {
 
     /** The moves of {@code self} whose limits let it make them now, in its own order. */
     List<SpecialMove> available(Combatant self) {
-        List<SpecialMove> own = self.spec().specialMoves();
+        List<SpecialMove> own = self.statBlock().specialMoves();
         return own.isEmpty() ? own : own.stream().filter(move -> uses.isAvailable(self, move)).toList();
     }
 
@@ -69,7 +69,7 @@ final class SpecialMoves {
             movement.move(self, walk, new TurnResources(halfSpeedFt, 0));
         }
         if (Conditions.canAct(self)) {
-            weapons.resolve(self, target, rampage.attack(), WeaponAttackResolver.Source.ACTION, turn);
+            weapons.attackOnItsTurn(self, target, rampage.attack(), turn, false);
         }
         return true;
     }
@@ -91,6 +91,6 @@ final class SpecialMoves {
             turn.spendBonus();
         }
         uses.spend(self, move);
-        ctx.log(new CombatEvent.AbilityUse(self.id(), move.name(), cost.code(), 0, 0));
+        ctx.log(CombatEvent.AbilityUse.harmless(self.id(), move.name(), cost.code()));
     }
 }

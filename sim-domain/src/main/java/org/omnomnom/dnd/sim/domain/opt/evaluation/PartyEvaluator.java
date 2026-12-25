@@ -20,8 +20,8 @@ import org.omnomnom.dnd.sim.domain.scenario.PartyTemplate;
 
 /**
  * Runs a hero inside the reference parties against party-scaled encounters, under common random numbers, and
- * attributes metrics to the hero, including the support signal (healing plus buff assists) and control that a solo
- * evaluation cannot produce. Aggregated across the party templates (R6, R4, R3).
+ * attributes metrics to the hero, including the support signal (Hit Points restored, and those its buffs took away) and
+ * control that a solo evaluation cannot produce. Aggregated across the party templates (R6, R4, R3).
  */
 public final class PartyEvaluator {
 
@@ -67,7 +67,7 @@ public final class PartyEvaluator {
 
     /** What one fight contributes to the evaluation, attributed to the hero. */
     private record Run(
-            boolean won, double damage, double healing, double assists, double denied, double heroHp, double rounds,
+            boolean won, double damage, double healing, double assists, double boosted, double denied, double heroHp, double rounds,
             double roundsEffective, double alliesAlive, double alliesStanding) {}
 
     private static Run fight(
@@ -86,7 +86,7 @@ public final class PartyEvaluator {
                 .run(ROUND_CAP);
         boolean won = res.winner() == Side.PARTY;
         double heroHp = hero.isStillStanding() ? (double) hero.hp() / hero.maxHp() : 0;
-        return new Run(won, tally.damage(), tally.healing(), tally.buffAssists(), tally.actionsDenied(), heroHp, res.rounds(),
+        return new Run(won, tally.taken(), tally.healing(), tally.buffAssists(), tally.boosted(), tally.actionsDenied(), heroHp, res.rounds(),
                 won ? res.rounds() : ROUND_CAP, fractionOfAllies(party, hero, Combatant::isAlive),
                 fractionOfAllies(party, hero, Combatant::isStillStanding));
     }
@@ -106,13 +106,14 @@ public final class PartyEvaluator {
         int count = runs.size();
         int winCount = (int) runs.stream().filter(Run::won).count();
         double avgHealing = Stats.mean(Samples.column(runs, Run::healing));
-        double avgAssists = Stats.mean(Samples.column(runs, Run::assists));
+        double avgBoosted = Stats.mean(Samples.column(runs, Run::boosted));
         return new PartyEvalResult(
                 count > 0 ? (double) winCount / count : 0,
                 Stats.mean(Samples.column(runs, Run::damage)),
                 avgHealing,
-                avgAssists,
-                avgHealing + avgAssists,
+                Stats.mean(Samples.column(runs, Run::assists)),
+                avgBoosted,
+                avgHealing + avgBoosted,
                 Stats.mean(Samples.column(runs, Run::denied)),
                 Stats.mean(Samples.column(runs, Run::heroHp)),
                 Stats.mean(Samples.column(runs, Run::rounds)),

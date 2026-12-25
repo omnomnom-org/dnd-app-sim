@@ -16,13 +16,17 @@ import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.function.ToDoubleFunction;
+import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.omnomnom.dnd.sim.domain.ai.TacticalPolicy;
-import org.omnomnom.dnd.sim.domain.ai.TacticsWeights;
 import org.omnomnom.dnd.sim.domain.combat.AfterCharge;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
@@ -106,8 +110,11 @@ class MonsterDamageAuditTest {
     private static final String NOTHING = "nothing";
     private static final double TOLERANCE = 1e-9;
 
-    /** The chance of a hit the policy assumes when it estimates what a turn of attacks will do. */
-    private static final double ASSUMED_HIT = TacticsWeights.DEFAULT.assumedHitChance();
+    /**
+     * How much harder to hit an opponent is than the bonus of the monster's surest attack: that one hits it six times in ten,
+     * and any other less often. An easier opponent would hide the save actions, which are then never worth more than the attacks.
+     */
+    private static final int ABOVE_THE_BONUS = 9;
     /**
      * The chance of a failed saving throw the policy assumes when it values a save action. The policy keeps the figure
      * to itself ({@code TacticalPolicy.ASSUMED_SAVE_FAIL} is not public), so it is repeated here.
@@ -155,16 +162,77 @@ class MonsterDamageAuditTest {
     // ---- what the stat block says ---------------------------------------------------------------
 
     /**
+     * The at-will attacks of a stat block, by name, against one opponent.
+     *
+     * @param damage the average damage of a hit
+     * @param chance the chance that it hits, with what Advantage or Disadvantage it has
+     */
+    private record Attacks(Map<String, Double> damage, Map<String, Double> chance) {
+
+        /** The attacks against an opponent of this Armor Class: a 20 always hits, and a 1 never does. */
+        static Attacks at(MonsterSource src, int armorClass) {
+            Map<String, Double> damage = printedAttacks(src);
+            Map<String, Double> chance = new HashMap<>();
+            src.actions().stream().filter(a -> a.actionSection().equals(ACTION) && damage.containsKey(a.actionName()))
+                    .forEach(a -> chance.put(a.actionName(), Math.clamp(21L - armorClass + a.attackBonus(), 1, 19) / 20.0));
+            return new Attacks(damage, chance);
+        }
+
+        /** What is expected of the attack; nothing is known of one that the stat block does not print. */
+        double worth(String name) {
+            return damage.containsKey(name) ? damage.get(name) * chance.get(name) : Double.NaN;
+        }
+
+        /** The most that {@code value} gives for any of these attacks; empty when the monster has none of them. */
+        OptionalDouble most(List<String> names, ToDoubleFunction<String> value) {
+            return names.stream().filter(damage::containsKey).mapToDouble(value).max();
+        }
+
+        /** The same where these have Advantage: one of two rolls has to hit. */
+        Attacks withAdvantage(Set<String> names) {
+            return with(names, p -> p * (2 - p));
+        }
+
+        /** Beside an opponent that sees the monster an attack that can only be made at range has Disadvantage: both rolls have to hit. */
+        Attacks besideAnEnemy(MonsterSource src) {
+            return with(shots(src), p -> p * p);
+        }
+
+        /** The attacks but those that can only be made at range. */
+        Attacks blades(MonsterSource src) {
+            Map<String, Double> blades = new LinkedHashMap<>(damage);
+            blades.keySet().removeAll(shots(src));
+            return new Attacks(blades, chance);
+        }
+
+        private static Set<String> shots(MonsterSource src) {
+            return src.actions().stream().filter(a -> a.actionSection().equals(ACTION) && RANGED.equals(a.attackKind()))
+                    .map(ActionRow::actionName).collect(Collectors.toSet());
+        }
+
+        private Attacks with(Set<String> names, UnaryOperator<Double> bearing) {
+            Map<String, Double> now = new HashMap<>(chance);
+            names.forEach(name -> now.computeIfPresent(name, (attack, p) -> bearing.apply(p)));
+            return new Attacks(damage, now);
+        }
+    }
+
+    /**
      * One part of a routine.
      *
-     * @param damage what it deals at best as an attack; 0 for a part that is never one
+     * @param damage what it deals at best as an attack that hits; 0 for a part that is never one
+     * @param worth what is expected at best of it as an attack
      * @param attacks the attacks it may be made with
      * @param uses the actions of the stat block that it may be instead, played or not
      */
-    private record Slot(double damage, List<String> attacks, List<String> uses) {
+    private record Slot(double damage, double worth, List<String> attacks, List<String> uses) {
 
-        Slot orInstead(double otherDamage, List<String> otherUses) {
-            return new Slot(Math.max(damage, otherDamage), attacks, Stream.concat(uses.stream(), otherUses.stream()).toList());
+        static Slot of(List<String> names, List<String> uses, Attacks attacks) {
+            return new Slot(attacks.most(names, attacks.damage()::get).orElse(0), attacks.most(names, attacks::worth).orElse(0), names, uses);
+        }
+
+        Slot orInstead(Slot other) {
+            return new Slot(Math.max(damage, other.damage), Math.max(worth, other.worth), attacks, Stream.concat(uses.stream(), other.uses.stream()).toList());
         }
     }
 
@@ -224,43 +292,25 @@ class MonsterDamageAuditTest {
         return out;
     }
 
-    /**
-     * What each of the attacks is worth beside an opponent that sees the monster, by the policy's rule: one that can only be made at
-     * range would have Disadvantage, and counts for its damage times the assumed chance of a hit.
-     */
-    private static Map<String, Double> worthBesideAnEnemy(MonsterSource src, Map<String, Double> attacks) {
-        Map<String, Double> out = new LinkedHashMap<>(attacks);
-        src.actions().stream().filter(a -> a.actionSection().equals(ACTION) && RANGED.equals(a.attackKind()))
-                .forEach(a -> out.computeIfPresent(a.actionName(), (name, damage) -> damage * ASSUMED_HIT));
-        return out;
-    }
-
-    /** The attacks but those that can only be made at range. */
-    private static Map<String, Double> blades(MonsterSource src, Map<String, Double> attacks) {
-        Map<String, Double> out = new LinkedHashMap<>(attacks);
-        src.actions().stream().filter(a -> a.actionSection().equals(ACTION) && RANGED.equals(a.attackKind())).forEach(a -> out.remove(a.actionName()));
-        return out;
-    }
-
     private static OptionalDouble strongest(List<String> names, Map<String, Double> attacks) {
         return names.stream().filter(attacks::containsKey).mapToDouble(attacks::get).max();
     }
 
     /** The parts with one in place of the last {@code count}, which deal no more than the others in the one stat block that says so. */
-    private static List<Slot> oneForSeveral(List<Slot> slots, Replacement swap, Map<String, Double> attacks) {
+    private static List<Slot> oneForSeveral(List<Slot> slots, Replacement swap, Attacks attacks) {
         List<Slot> parts = new ArrayList<>(slots.subList(0, slots.size() - swap.count()));
-        parts.add(new Slot(strongest(swap.attacks(), attacks).orElse(0), swap.attacks(), swap.abilities()));
+        parts.add(Slot.of(swap.attacks(), swap.abilities(), attacks));
         return parts;
     }
 
     /** The parts of one Multiattack alternative, after the swaps of single attacks the stat block allows, each at its best. */
-    private static List<Slot> slots(Routine routine, List<Replacement> replacements, Map<String, Double> attacks) {
+    private static List<Slot> slots(Routine routine, List<Replacement> replacements, Attacks attacks) {
         List<Slot> slots = new ArrayList<>();
         for (Step step : routine.steps()) {
-            slots.addAll(Collections.nCopies(step.count(), new Slot(strongest(step.attacks(), attacks).orElse(0), step.attacks(), step.abilities())));
+            slots.addAll(Collections.nCopies(step.count(), Slot.of(step.attacks(), step.abilities(), attacks)));
         }
         for (Replacement swap : replacements.stream().filter(swap -> swap.count() <= 1).toList()) {
-            double with = strongest(swap.attacks(), attacks).orElse(0);
+            Slot with = Slot.of(swap.attacks(), swap.abilities(), attacks);
             // The monster gives up the attacks that deal the least (or the one the stat block names).
             List<Integer> order = new ArrayList<>();
             for (int i = 0; i < slots.size(); i++) {
@@ -271,28 +321,28 @@ class MonsterDamageAuditTest {
             // Of equals the last: it strikes first and asks for the save when it is done.
             order.sort(Comparator.comparingDouble((Integer i) -> slots.get(i).damage()).thenComparing(Comparator.reverseOrder()));
             int count = swap.target() != null || swap.count() == 0 ? order.size() : Math.min(swap.count(), order.size());
-            order.subList(0, count).forEach(i -> slots.set(i, slots.get(i).orInstead(with, swap.abilities())));
+            order.subList(0, count).forEach(i -> slots.set(i, slots.get(i).orInstead(with)));
         }
         return slots;
     }
 
     /** The ways the monster may spend its Attack action: each Multiattack alternative, and one attack with the strongest of them. */
-    private static List<List<Slot>> printedRoutines(MonsterSource src, Map<String, Double> attacks) {
+    private static List<List<Slot>> printedRoutines(MonsterSource src, Attacks attacks) {
         List<List<Slot>> routines = new ArrayList<>();
         for (Routine routine : src.mechanics().routines().stream().filter(routine -> routine.condition() == null).toList()) {
             List<Slot> slots = slots(routine, src.mechanics().replacements(), attacks);
             routines.add(slots);
             src.mechanics().replacements().stream().filter(swap -> swap.count() > 1).forEach(swap -> routines.add(oneForSeveral(slots, swap, attacks)));
         }
-        List<String> any = List.copyOf(attacks.keySet());
-        routines.add(List.of(new Slot(strongest(any, attacks).orElse(0), any, List.of())));
+        List<String> any = List.copyOf(attacks.damage().keySet());
+        routines.add(List.of(Slot.of(any, List.of(), attacks)));
         return routines;
     }
 
-    /** The most a turn's attacks deal if all of them hit: the best Multiattack alternative, or the best single attack. */
-    private static double printedTurn(MonsterSource src, Map<String, Double> attacks) {
+    /** The most that is expected of a turn's attacks: the best Multiattack alternative, or the best single attack. */
+    private static double printedTurn(MonsterSource src, Attacks attacks) {
         return printedRoutines(src, attacks).stream()
-                .mapToDouble(routine -> routine.stream().mapToDouble(Slot::damage).sum()).max().orElseThrow();
+                .mapToDouble(routine -> routine.stream().mapToDouble(Slot::worth).sum()).max().orElseThrow();
     }
 
     /**
@@ -653,28 +703,27 @@ class MonsterDamageAuditTest {
     private record Played(List<String> onItsTurn, List<String> legendary, boolean holdsItsTarget) {}
 
     /**
-     * What the attacks of a turn deal if all of them hit, as the stat block and the policy's rule give them.
+     * What is expected of the attacks of a turn, as the stat block and the policy's rule give them.
      *
      * @param usual the strongest attacks the monster can make in a turn
      * @param lostOnATargetHeld what of that a lone target is spared while the monster holds it: the attack that the text
      *     says cannot be aimed at it ("can't be targeted by the tyrannosaurus's Tail"); nothing for every other monster
      * @param takingHold what a turn deals with which the monster takes hold: that of an attack that holds, where another
      *     has "Advantage if the target is Grappled by" the monster; the usual for a monster without the two
-     * @param whileHolding what the strongest attacks are worth at a target the monster holds, one that has Advantage against it
-     *     counting for {@link #ADVANTAGE} times its damage; the usual for a monster without such an attack
-     * @param gainByHolding the attacks that have it
+     * @param whileHolding what the strongest attacks are worth at a target the monster holds, against which some have Advantage;
+     *     the usual for a monster without such an attack
+     * @param attacks what each attack is worth at a target it does not hold
+     * @param atOneHeld and at one that it holds
      * @param quickHold the save action that holds and costs a Bonus Action, where the monster gains by it; null for every other
      */
-    private record AttackTurn(double usual, double lostOnATargetHeld, double takingHold, double whileHolding, Set<String> gainByHolding, String quickHold) {
+    private record AttackTurn(double usual, double lostOnATargetHeld, double takingHold, double whileHolding, Attacks attacks, Attacks atOneHeld,
+            String quickHold) {
 
-        /** One of two rolls has to hit: at the assumed chance p, p(2 - p) in place of p. */
-        private static final double ADVANTAGE = 2 - ASSUMED_HIT;
-
-        static AttackTurn of(MonsterSource src, Map<String, Double> attacks) {
+        static AttackTurn of(MonsterSource src, Attacks attacks) {
             Map<String, MonsterMechanics.OnHit> onHit = src.mechanics().onHit();
             double lost = onHit.values().stream().flatMap(h -> h.effects().stream())
                     .filter(e -> e.grip() != null && e.grip().sparedFrom() != null)
-                    .mapToDouble(e -> attacks.get(e.grip().sparedFrom())).sum();
+                    .mapToDouble(e -> attacks.worth(e.grip().sparedFrom())).sum();
             double usual = printedTurn(src, attacks);
             Set<String> gainers = onHit.entrySet().stream().filter(h -> h.getValue().advantageWhen() == AttackWhen.TARGET_HELD)
                     .map(Map.Entry::getKey).collect(Collectors.toSet());
@@ -682,13 +731,12 @@ class MonsterDamageAuditTest {
             // The two that have both attacks have no Multiattack: their turn is one attack.
             OptionalDouble hold = onHit.entrySet().stream()
                     .filter(h -> gains && h.getValue().advantageWhen() == null && h.getValue().effects().stream().anyMatch(e -> e.grip() != null))
-                    .mapToDouble(h -> attacks.get(h.getKey())).findFirst();
-            Map<String, Double> withAdvantage = new HashMap<>(attacks);
-            gainers.forEach(name -> withAdvantage.computeIfPresent(name, (attack, damage) -> damage * ADVANTAGE));
+                    .mapToDouble(h -> attacks.worth(h.getKey())).findFirst();
+            Attacks atOneHeld = attacks.withAdvantage(gainers);
             String quick = src.mechanics().saveActions().stream()
                     .filter(save -> gains && save.section().equals(BONUS_ACTION) && save.onFail().stream().anyMatch(e -> e.grip() != null))
                     .map(MonsterMechanics.SaveAction::name).findFirst().orElse(null);
-            return new AttackTurn(usual, lost, hold.orElse(usual), printedTurn(src, withAdvantage), gainers, quick);
+            return new AttackTurn(usual, lost, hold.orElse(usual), printedTurn(src, atOneHeld), attacks, atOneHeld, quick);
         }
 
         /** Of a turn whose attacks began with nobody held by the monster, or with a target it holds, and that ended so. */
@@ -697,9 +745,9 @@ class MonsterDamageAuditTest {
             return begun - (holdsAfter && opponents == Opponents.ONE ? lostOnATargetHeld : 0);
         }
 
-        /** What the attack counts for in such a turn: its damage, and more with Advantage against the target it holds. */
-        double worth(String weapon, double damage, boolean holds) {
-            return holds && gainByHolding.contains(weapon) ? damage * ADVANTAGE : damage;
+        /** What is expected of the attack in such a turn: more with Advantage against the target it holds. */
+        double worth(String weapon, boolean holds) {
+            return (holds ? atOneHeld : attacks).worth(weapon);
         }
     }
 
@@ -710,15 +758,16 @@ class MonsterDamageAuditTest {
     /**
      * The log of a fight between the monster and opponents that cannot fall and do nothing.
      *
+     * @param armorClass the opponents' Armor Class
      * @param targetSaveBonuses the opponents' saving-throw bonuses; where empty they save with an ability score of 10
      * @param seeing whether the opponents see; if not, they are Blinded throughout
      */
-    private static List<CombatEvent> fight(MonsterTemplate template, Opponents opponents, Map<Ability, Integer> targetSaveBonuses,
+    private static List<CombatEvent> fight(MonsterTemplate template, Opponents opponents, int armorClass, Map<Ability, Integer> targetSaveBonuses,
             boolean seeing, long seed, int rounds) {
         Combatant monster = MonsterCompiler.spawn(template, new MonsterCompiler.Placement(MONSTER, Side.ENEMY, MONSTERS_CELL));
         List<Combatant> all = new ArrayList<>(List.of(monster));
         for (Cell cell : opponents.cells) {
-            Combatant opponent = target(all.size() == 1 ? "target" : "target-" + all.size(), cell, targetSaveBonuses);
+            Combatant opponent = target(all.size() == 1 ? "target" : "target-" + all.size(), cell, armorClass, targetSaveBonuses);
             if (!seeing) {
                 opponent.addCondition(Condition.BLINDED);
             }
@@ -727,9 +776,13 @@ class MonsterDamageAuditTest {
         return playedBy(opponents.ground(), all, seed, rounds, TacticalPolicy.DEFAULT);
     }
 
-    /** A creature that no damage of these fights fells and nothing turns to stone, which would end the fight as well. */
+    /** An opponent that is easy to hit, that no damage of these fights fells and nothing turns to stone, which would end the fight as well. */
     private static Combatant target(String id, Cell cell, Map<Ability, Integer> saveBonuses) {
-        return new Combatant(CombatantSpec.builder(id, "Target", Side.PARTY, 1, AbilityScores.of(10, 10, 10, 10, 10, 10), 10, 1_000_000)
+        return target(id, cell, 10, saveBonuses);
+    }
+
+    private static Combatant target(String id, Cell cell, int armorClass, Map<Ability, Integer> saveBonuses) {
+        return new Combatant(CombatantSpec.builder(id, "Target", Side.PARTY, 1, AbilityScores.of(10, 10, 10, 10, 10, 10), armorClass, 1_000_000)
                 .saveBonuses(saveBonuses)
                 .conditionImmunities(Set.of(Condition.PETRIFIED))
                 .position(cell)
@@ -757,12 +810,25 @@ class MonsterDamageAuditTest {
         return log.events().stream().filter(event -> !(event instanceof CombatEvent.AbilityUse use && use.cost().equals(CombatEvent.AbilityUse.NO_COST))).toList();
     }
 
-    private static Played play(MonsterTemplate template, boolean seeing) {
+    /** The Armor Class that {@link #ABOVE_THE_BONUS} gives the opponents of a creature with these attack bonuses. */
+    private static int armorClassAgainst(IntStream attackBonuses) {
+        return attackBonuses.max().orElse(0) + ABOVE_THE_BONUS;
+    }
+
+    private static int armorClassAgainst(MonsterSource src) {
+        return ABOVE_THE_BONUS + surestBonus(src);
+    }
+
+    private static int surestBonus(MonsterSource src) {
+        return src.actions().stream().filter(a -> a.actionSection().equals(ACTION) && a.attackBonus() != null).mapToInt(ActionRow::attackBonus).max().orElse(0);
+    }
+
+    private static Played play(MonsterTemplate template, int armorClass, boolean seeing) {
         List<String> onItsTurn = new ArrayList<>();
         List<String> legendary = new ArrayList<>();
         boolean itsTurn = false;
         boolean holds = false;
-        for (CombatEvent event : fight(template, Opponents.ONE, Map.of(), seeing, 7, 1)) {
+        for (CombatEvent event : fight(template, Opponents.ONE, armorClass, Map.of(), seeing, 7, 1)) {
             holds |= seizes(event);
             if (event instanceof CombatEvent.Turn turn) {
                 itsTurn = turn.id().equals(MONSTER);
@@ -811,8 +877,8 @@ class MonsterDamageAuditTest {
      * <p>The rule, for a monster whose opponents have plenty of Hit Points left: a save action is expected to deal
      * {@link PrintedSave#expected} to each opponent it catches at best ({@link Opponents#caughtAtBest}). Of the save
      * actions that cost an action and are ready, take the one expected to deal the most, the first of equals in
-     * stat-block order; use it if that is strictly more than the attacks of the turn are expected to deal (all of
-     * them, times the assumed chance of a hit), and make those attacks if not. Then use the bonus-action save action
+     * stat-block order; use it if that is strictly more than the attacks of the turn are expected to deal (the damage
+     * of each times the chance that it hits), and make those attacks if not. Then use the bonus-action save action
      * expected to deal the most, if one is ready. An action the opponents have become immune to is worth nothing and
      * is not used.
      *
@@ -830,7 +896,7 @@ class MonsterDamageAuditTest {
      */
     private static final class TurnAudit {
 
-        private final Map<String, Double> attacks;
+        private final Attacks attacks;
         private final AttackTurn attackTurn;
         /** The ways to spend the Attack action, when a save action is a part of one; empty for every other monster. */
         private final List<List<Slot>> routines;
@@ -862,11 +928,11 @@ class MonsterDamageAuditTest {
         private double dealt;
 
         /**
-         * @param attacks the average damage of each attack the stat block prints
+         * @param attacks the attacks the stat block prints, against these opponents
          * @param opponents who the monster fights
          * @param targetSaves whether the opponents make every save (true) or fail every save (false)
          */
-        TurnAudit(MonsterSource src, Map<String, Double> attacks, Opponents opponents, boolean targetSaves) {
+        TurnAudit(MonsterSource src, Attacks attacks, Opponents opponents, boolean targetSaves) {
             this.attacks = attacks;
             this.attackTurn = AttackTurn.of(src, attacks);
             this.saves = printedSaves(src);
@@ -972,7 +1038,7 @@ class MonsterDamageAuditTest {
 
         private double worthNow(List<Slot> routine) {
             return routine.stream()
-                    .mapToDouble(part -> Math.max(part.damage() * ASSUMED_HIT, part.uses().stream().mapToDouble(this::worthNow).max().orElse(0)))
+                    .mapToDouble(part -> Math.max(part.worth(), part.uses().stream().mapToDouble(this::worthNow).max().orElse(0)))
                     .sum();
         }
 
@@ -1038,7 +1104,7 @@ class MonsterDamageAuditTest {
             }
             // What the rule gives it, from what is ready as the turn starts.
             boolean heldBefore = holds();
-            Optional<String> action = best(ACTION, (heldBefore ? attackTurn.whileHolding() : attackTurn.usual()) * ASSUMED_HIT);
+            Optional<String> action = best(ACTION, heldBefore ? attackTurn.whileHolding() : attackTurn.usual());
             // A hold that its attacks gain by comes before them, whatever it costs.
             Optional<String> hold = Optional.ofNullable(attackTurn.quickHold()).filter(name -> !heldBefore && action.isEmpty() && ready(name));
             // What it did. Any other bonus action comes last, and what is best then depends on whom the action knocked down.
@@ -1069,7 +1135,7 @@ class MonsterDamageAuditTest {
                         + (inOrder ? "" : ", its bonus action not in its place"));
             }
             action.ifPresent(this::wentTo);
-            turnsOfAttacks += action.isEmpty() && !attacks.isEmpty() ? 1 : 0;
+            turnsOfAttacks += action.isEmpty() && !attacks.damage().isEmpty() ? 1 : 0;
             turnsWaitingForOne += action.isEmpty() && waiting ? 1 : 0;
             bonusActionUses += bonus.isPresent() ? 1 : 0;
         }
@@ -1081,7 +1147,7 @@ class MonsterDamageAuditTest {
         private void turnOfParts(int round, List<CombatEvent> events, boolean waiting) {
             List<Slot> routine = Picks.firstMax(routines, this::worthNow).orElseThrow();
             Optional<String> alone = best(ACTION, worthNow(routine));
-            List<Slot> toCome = alone.isPresent() ? List.of(new Slot(0, List.of(), List.of(alone.get()))) : routine;
+            List<Slot> toCome = alone.isPresent() ? List.of(new Slot(0, 0, List.of(), List.of(alone.get()))) : routine;
             List<String> played = new ArrayList<>();
             List<String> expected = new ArrayList<>();
             int part = 0;
@@ -1120,15 +1186,15 @@ class MonsterDamageAuditTest {
 
         /** What a part of a routine is now: the action it uses, an attack for so much, or nothing. */
         private Optional<String> expected(Slot part) {
-            return bestOf(part.uses(), part.damage() * ASSUMED_HIT)
-                    .or(() -> part.damage() > 0 ? Optional.of(anAttackFor(part.damage())) : Optional.empty());
+            return bestOf(part.uses(), part.worth())
+                    .or(() -> part.worth() > 0 ? Optional.of(anAttackFor(part.worth())) : Optional.empty());
         }
 
         /** In the same words, what the monster did in an event of its turn; empty for an event that is no deed of its. */
         private Optional<String> deed(CombatEvent event) {
             return switch (event) {
                 case CombatEvent.Attack attack when attack.attacker().equals(MONSTER) ->
-                        Optional.of(anAttackFor(attacks.getOrDefault(attack.weapon(), Double.NaN)));
+                        Optional.of(anAttackFor(attacks.worth(attack.weapon())));
                 case CombatEvent.AbilityUse use when use.source().equals(MONSTER) -> Optional.of(use.ability());
                 default -> Optional.empty();
             };
@@ -1142,7 +1208,7 @@ class MonsterDamageAuditTest {
         private void did(CombatEvent event, List<String> weapons, List<String> used) {
             if (event instanceof CombatEvent.Attack attack && attack.attacker().equals(MONSTER)) {
                 weapons.add(attack.weapon());
-                dealt += attackTurn.worth(attack.weapon(), attacks.getOrDefault(attack.weapon(), Double.NaN), holds());
+                dealt += attackTurn.worth(attack.weapon(), holds());
             } else if (event instanceof CombatEvent.AbilityUse use && use.source().equals(MONSTER)) {
                 note(use);
                 used.add(paidWith(use.ability(), use.cost()));
@@ -1166,16 +1232,17 @@ class MonsterDamageAuditTest {
         List<String> differences = new ArrayList<>();
         int audited = 0;
         for (MonsterSource src : sources) {
-            Map<String, Double> attacks = printedAttacks(src);
-            if (attacks.isEmpty()) {
+            int armorClass = armorClassAgainst(src);
+            Attacks attacks = Attacks.at(src, armorClass);
+            if (attacks.damage().isEmpty()) {
                 continue;
             }
             audited++;
             // A monster with a save action ready may use that instead (see the next test); what its attacks are is
             // seen when it has none. For a monster that has none anyway this is the monster as the service plays it.
-            Played played = play(withoutSaveActions(monster(src.monster().monsterSlug())), false);
+            Played played = play(withoutSaveActions(monster(src.monster().monsterSlug())), armorClass, false);
             double printed = AttackTurn.of(src, attacks).of(false, played.holdsItsTarget(), Opponents.ONE);
-            double dealt = played.onItsTurn().stream().mapToDouble(attacks::get).sum();
+            double dealt = played.onItsTurn().stream().mapToDouble(attacks::worth).sum();
             if (Math.abs(dealt - printed) > TOLERANCE) {
                 differences.add(src.monster().monsterSlug() + ": stat block " + printed + ", played " + dealt + " " + played.onItsTurn());
             }
@@ -1223,22 +1290,25 @@ class MonsterDamageAuditTest {
      * its turns to be the one its stat block and the policy's rule give it. Returns what was seen on the way.
      *
      * @param opponents who each monster fights
+     * @param aboveTheBonus their Armor Class, counted from the monster's best attack bonus
      * @param targetSaves whether the opponents make every save or fail every save
      * @param seeing whether they see the monster, and so hinder its shots
      */
-    private static Seen auditTurns(Opponents opponents, boolean targetSaves, boolean seeing, List<String> differences) {
+    private static Seen auditTurns(Opponents opponents, int aboveTheBonus, boolean targetSaves, boolean seeing, List<String> differences) {
         Seen seen = new Seen(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
         Map<Ability, Integer> targetSaveBonuses = everySave(targetSaves ? BEYOND_ANY_DC : -BEYOND_ANY_DC);
         for (int i = 0; i < sources.size(); i++) {
             MonsterSource src = sources.get(i);
-            Map<String, Double> attacks = seeing ? worthBesideAnEnemy(src, printedAttacks(src)) : printedAttacks(src);
+            int armorClass = surestBonus(src) + aboveTheBonus;
+            Attacks inTheOpen = Attacks.at(src, armorClass);
+            Attacks attacks = seeing ? inTheOpen.besideAnEnemy(src) : inTheOpen;
             boolean hasOneOfItsOwn = printedSaves(src).values().stream().anyMatch(s -> !s.section().equals(LEGENDARY_ACTION));
-            if (attacks.isEmpty() && !hasOneOfItsOwn) {
+            if (attacks.damage().isEmpty() && !hasOneOfItsOwn) {
                 continue;
             }
             // Each monster fights with a seed of its own, so that the Recharge rolls differ between monsters whose
             // actions have the same name.
-            List<CombatEvent> log = fight(monster(src.monster().monsterSlug()), opponents, targetSaveBonuses, seeing, i, ROUNDS);
+            List<CombatEvent> log = fight(monster(src.monster().monsterSlug()), opponents, armorClass, targetSaveBonuses, seeing, i, ROUNDS);
             TurnAudit audit = new TurnAudit(src, attacks, opponents, targetSaves).follow(log);
             if (audit.difference != null) {
                 differences.add(src.monster().monsterSlug() + " against " + opponents + (targetSaves ? " that save: " : " that fail: ") + audit.difference);
@@ -1264,10 +1334,10 @@ class MonsterDamageAuditTest {
         // an action now being worth what it is expected to deal to all it catches; every use, legendary actions
         // included, catches as many as its shape can from where the monster stands, a single-target action one.
         List<String> differences = new ArrayList<>();
-        Seen seen = auditTurns(Opponents.TWO_IN_A_ROW_AND_A_THIRD, false, false, differences);
+        Seen seen = auditTurns(Opponents.TWO_IN_A_ROW_AND_A_THIRD, ABOVE_THE_BONUS, false, false, differences);
         assertThat(differences).as("monsters with a turn or a use that is not what their stat block and the rule give them").isEmpty();
         assertThat(seen.audited()).isEqualTo(337);
-        // With two or three opponents to catch, 54 of the 94 monsters with a save action of their own open with it (42
+        // With two or three opponents to catch, 54 of the 94 monsters with a save action of their own open with it (43
         // do against one), 12 use one as a part of their Multiattack, the behir among both, and 27 never use theirs: nine
         // whose only one is a single-target action for damage, four whose area is still worth less than their attacks, eleven
         // whose only one deals no damage, and three that trample a Prone creature, which nobody here is. These opponents do
@@ -1290,10 +1360,10 @@ class MonsterDamageAuditTest {
         List<String> worthLess = new ArrayList<>();
         List<String> worthMore = new ArrayList<>();
         for (MonsterSource src : sources) {
-            double attackTurn = printedTurn(src, printedAttacks(src));
+            double attackTurn = printedTurn(src, Attacks.at(src, armorClassAgainst(src)));
             printedSaves(src).forEach((name, save) -> {
                 if (save.section().equals(ACTION) && save.transcribed().shape() == MonsterMechanics.Shape.SINGLE) {
-                    (save.expected() > attackTurn * ASSUMED_HIT ? worthMore : worthLess).add(src.monster().monsterSlug() + " / " + name);
+                    (save.expected() > attackTurn ? worthMore : worthLess).add(src.monster().monsterSlug() + " / " + name);
                 }
             });
         }
@@ -1378,9 +1448,11 @@ class MonsterDamageAuditTest {
     private static List<String> firstTurnsAgainstADangerousOpponent(MonsterTemplate t) {
         AttackProfile doom = AttackProfile.builder("Doom", AttackKind.MELEE, 0, Dice.of(0, 1, 1000), DamageType.FORCE).build();
         Combatant monster = MonsterCompiler.spawn(t, new MonsterCompiler.Placement(MONSTER, Side.ENEMY, MONSTERS_CELL));
-        Combatant dangerous = new Combatant(target("target", new Cell(5, 4), everySave(-BEYOND_ANY_DC)).spec().toBuilder().attacks(List.of(doom)).build());
+        int armorClass = armorClassAgainst(t.attacks().stream().mapToInt(AttackProfile::attackBonus));
+        Combatant dangerous = new Combatant(target("target", new Cell(5, 4), armorClass, everySave(-BEYOND_ANY_DC)).spec().toBuilder().attacks(List.of(doom)).build());
         List<List<String>> turns = new ArrayList<>();
-        for (CombatEvent event : playedBy(List.of(monster, dangerous), 7, 2, TacticalPolicy.DEFAULT)) {
+        // With this seed every attack hits that has to take hold of the opponent for the action after it.
+        for (CombatEvent event : playedBy(List.of(monster, dangerous), 13, 2, TacticalPolicy.DEFAULT)) {
             switch (event) {
                 case CombatEvent.Round round -> turns.add(new ArrayList<>());
                 case CombatEvent.Attack attack -> turns.getLast().add(attack.weapon());
@@ -1414,28 +1486,28 @@ class MonsterDamageAuditTest {
     @Test
     void everyTurnIsTheOneItsStatBlockAndThePolicysRuleGiveIt() {
         List<String> differences = new ArrayList<>();
-        Seen failing = auditTurns(Opponents.ONE, false, false, differences);
-        Seen saving = auditTurns(Opponents.ONE, true, false, differences);
+        Seen failing = auditTurns(Opponents.ONE, ABOVE_THE_BONUS, false, false, differences);
+        Seen saving = auditTurns(Opponents.ONE, ABOVE_THE_BONUS, true, false, differences);
         assertThat(differences).as("monsters with a turn that is not the one their stat block and the policy's rule give them").isEmpty();
 
         for (Seen seen : List.of(failing, saving)) {
             // No monster has a save action of its own and no attack. 94 monsters have one (113 save actions: the behir, the
-            // gorgon, the kraken and the brass, copper, gold and silver dragons have two). Next to one target 42 open with theirs, 11
-            // use one as a part of their Multiattack, the behir among both, 40 never use theirs, their attacks being worth more by the rule or
-            // nobody lying Prone, and the nalfeshnee and the bugbear stalker use their one as a bonus action.
+            // gorgon, the kraken and the brass, copper, gold and silver dragons have two). Next to one target 43 open with theirs, 11
+            // use one as a part of their Multiattack, the behir among both, 39 never use theirs, their attacks being worth more
+            // by the rule or nobody lying Prone, and the nalfeshnee and the bugbear stalker use their one as a bonus action.
             assertThat(seen.audited()).isEqualTo(337);
             assertThat(seen.withASaveActionOfTheirOwn()).isEqualTo(94);
-            assertThat(seen.openingWithASaveAction()).isEqualTo(42);
+            assertThat(seen.openingWithASaveAction()).isEqualTo(43);
             assertThat(seen.usingOneInARoutine()).isEqualTo(11);
-            assertThat(seen.neverUsingTheirs()).isEqualTo(40);
-            // Every monster but one was also seen making the attacks its stat block prints, as the service plays it: all 42
+            assertThat(seen.neverUsingTheirs()).isEqualTo(39);
+            // Every monster but one was also seen making the attacks its stat block prints, as the service plays it: all 43
             // have a limit on their save action, and attack while it is spent. The guardian naga may spit in place of
             // each of its bites, at will, and that is worth more.
             assertThat(seen.makingTheirAttacks()).isEqualTo(336);
-            // The limits were at work: the 42 spent more turns attacking for want of their save action than using
+            // The limits were at work: the 43 spent more turns attacking for want of their save action than using
             // it, and most of the uses were of a Recharge action that had come back. One of them, the ankheg, leaves its
             // spray unused while it holds the target: its Bite has Advantage then and is worth more.
-            assertThat(seen.turnsOnASaveAction() + seen.turnsWaitingForOne()).isBetween(41 * ROUNDS, 42 * ROUNDS - 1);
+            assertThat(seen.turnsOnASaveAction() + seen.turnsWaitingForOne()).isBetween(42 * ROUNDS, 43 * ROUNDS - 1);
             assertThat(seen.turnsWaitingForOne()).isGreaterThan(seen.turnsOnASaveAction());
             assertThat(seen.usesAfterARecharge()).isGreaterThan(100);
         }
@@ -1446,31 +1518,42 @@ class MonsterDamageAuditTest {
         assertThat(saving.bonusActionUses()).isEqualTo(1 + ROUNDS);
     }
 
+    /** The same against opponents whom the surest attack hits 19 times in 20, and 6 times: which turn is best is not the same there. */
+    @ParameterizedTest
+    @ValueSource(ints = {2, 15})
+    void everyTurnIsTheOneTheRuleGivesAgainstOthersThatAreEasierAndHarderToHit(int aboveTheBonus) {
+        List<String> differences = new ArrayList<>();
+        Seen seeing = auditTurns(Opponents.ONE, aboveTheBonus, false, true, differences);
+        Seen several = auditTurns(Opponents.TWO_IN_A_ROW_AND_A_THIRD, aboveTheBonus, false, false, differences);
+        assertThat(differences).as("monsters with a turn that is not the one their stat block and the policy's rule give them").isEmpty();
+        assertThat(List.of(seeing.audited(), several.audited())).containsOnly(337);
+    }
+
     /**
-     * Beside an opponent that sees it a monster makes the attacks that are worth most there, a shot counting for 0.6 of its damage,
-     * and uses a save action that beats those.
+     * Beside an opponent that sees it a monster makes the attacks that are worth most there, a shot having to hit with
+     * two rolls, and uses a save action that beats those.
      */
     @Test
     void besideAnOpponentThatSeesItAMonsterMakesTheAttacksThatAreWorthMostThere() {
         List<String> differences = new ArrayList<>();
-        Seen seen = auditTurns(Opponents.ONE, false, true, differences);
+        Seen seen = auditTurns(Opponents.ONE, ABOVE_THE_BONUS, false, true, differences);
         assertThat(differences).as("monsters with a turn that is not the one their stat block and the policy's rule give them").isEmpty();
         assertThat(seen.audited()).isEqualTo(337);
 
-        // 20 monsters shoot in their best turn when nobody hinders it, and every one of them has blades that are worth more here.
+        // 14 monsters shoot in their best turn when nobody hinders it, and every one of them has blades that are worth more here.
         List<String> shootAtBest = new ArrayList<>();
         List<String> shootHereToo = new ArrayList<>();
         for (MonsterSource src : sources) {
-            Map<String, Double> attacks = printedAttacks(src);
-            double here = printedTurn(src, worthBesideAnEnemy(src, attacks));
+            Attacks attacks = Attacks.at(src, armorClassAgainst(src));
+            double here = printedTurn(src, attacks.besideAnEnemy(src));
             if (here < printedTurn(src, attacks)) {
                 shootAtBest.add(src.monster().monsterSlug());
-                if (printedTurn(src, blades(src, attacks)) < here) {
+                if (printedTurn(src, attacks.blades(src)) < here) {
                     shootHereToo.add(src.monster().monsterSlug());
                 }
             }
         }
-        assertThat(shootAtBest).hasSize(20);
+        assertThat(shootAtBest).hasSize(14);
         assertThat(shootHereToo).isEmpty();
     }
 
@@ -1675,7 +1758,7 @@ class MonsterDamageAuditTest {
             // turn. An attack is logged as a Legendary event, a save action as an AbilityUse that cost a legendary
             // action.
             String expected = printed.map(LegendaryChoice::describe).orElse(NOTHING);
-            List<String> spent = play(monster(src.monster().monsterSlug()), true).legendary();
+            List<String> spent = play(monster(src.monster().monsterSlug()), armorClassAgainst(src), true).legendary();
             String played = spent.isEmpty() ? NOTHING : String.join(", ", spent);
             if (!played.equals(expected)) {
                 differences.add(src.monster().monsterSlug() + ": stat block " + expected + ", played " + played);

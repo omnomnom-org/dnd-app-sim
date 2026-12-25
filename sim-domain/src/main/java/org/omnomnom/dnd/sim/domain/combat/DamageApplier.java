@@ -52,26 +52,35 @@ final class DamageApplier {
      * @param dealt the damage after its defenses, whether Temporary Hit Points soaked it up or not
      * @param absorbed the damage it takes nothing of and regains as Hit Points
      */
-    record Landed(boolean wasConscious, DamageOutcome outcome, int dealt, int absorbed) {}
+    record Landed(boolean wasConscious, DamageOutcome outcome, int dealt, int absorbed) {
 
-    /** The damage lands and is followed up at once: that of a spell or of a save action. Returns the damage dealt. */
-    int deal(Combatant source, Combatant target, Damage damage) {
-        Landed landed = land(target, damage);
+        Dealt toDealt() {
+            return new Dealt(dealt, outcome.taken());
+        }
+    }
+
+    /** The damage lands and is followed up at once: that of a spell or of a save action. */
+    Dealt deal(Combatant source, Combatant target, Damage damage) {
+        return followUp(source, target, land(target, damage));
+    }
+
+    /** Follow up damage of a spell or a save action that has landed: nothing follows damage of which nothing was left. */
+    Dealt followUp(Combatant source, Combatant target, Landed landed) {
         if (landed.dealt() > 0 || landed.absorbed() > 0) {
             settle(source, target, landed);
         }
-        return landed.dealt();
+        return landed.toDealt();
     }
 
     /**
      * {@code target} loses Hit Points without taking damage: nothing that reduces damage or that damage sets off has a part in it,
-     * and dropping to 0 is dropping. Returns the Hit Points lost.
+     * and dropping to 0 is dropping. What it lost is all that it was dealt.
      */
-    int drain(Combatant source, Combatant target, int amount) {
+    Dealt drain(Combatant source, Combatant target, int amount) {
         boolean wasConscious = target.isConscious();
         DamageOutcome outcome = target.loseHitPoints(amount);
         settle(source, target, new Landed(wasConscious, outcome, 0, 0));
-        return outcome.hpLost();
+        return new Dealt(outcome.hpLost(), outcome.hpLost());
     }
 
     /**

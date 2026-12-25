@@ -1,6 +1,7 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
 import org.omnomnom.dnd.sim.domain.combat.AttackResolver.SaveParams;
@@ -33,11 +34,22 @@ final class Rolls {
     }
 
     /**
-     * Roll what is added to an attack roll by {@code self} and what is taken off it beside its own bonus: the dice of its buffs,
-     * and those of the effects that lessen its attack rolls. {@code tag} keeps the streams distinct per attack.
+     * Roll what the attacker's buffs add to an attack roll (Bless's +1d4). Whoever makes the attack logs it, when it knows what
+     * the attack came to. {@code tag} keeps the stream distinct per attack.
      */
-    int diceOnAttack(Combatant self, String tag) {
-        return buffAttackBonus(self, tag) - rolled(self, "less-atk", tag, self.effects().lesseningAttacksAndChecks(), Limits.Penalties::attacksAndChecks);
+    AttackBoosts attackBoosts(Combatant self, String tag) {
+        List<BuffBonus> buffs = self.buffAttackBonuses();
+        if (buffs.isEmpty()) {
+            return AttackBoosts.NONE;
+        }
+        return new AttackBoosts(buffs.stream()
+                .map(b -> new AttackBoosts.Die(b, b.dice().roll(ctx.rng().stream(self.id() + ":buff-atk:" + b.id() + ":" + tag)), false))
+                .toList());
+    }
+
+    /** Roll what the effects on {@code self} take off one of its attack rolls. {@code tag} keeps the streams distinct per attack. */
+    int offAttack(Combatant self, String tag) {
+        return rolled(self, "less-atk", tag, self.effects().lesseningAttacksAndChecks(), Limits.Penalties::attacksAndChecks);
     }
 
     /**
@@ -57,17 +69,6 @@ final class Rolls {
             sum += dice.apply(effect.limits().penalties()).roll(ctx.rng().stream(self.id() + ":" + off + ":" + effect.name() + ":" + tag));
         }
         return sum;
-    }
-
-    /** Roll the attacker's buff bonus to an attack roll (Bless's +1d4), logging the assist against the buff's caster. */
-    private int buffAttackBonus(Combatant self, String tag) {
-        int bonus = 0;
-        for (BuffBonus b : self.buffAttackBonuses()) {
-            int rolled = b.dice().roll(ctx.rng().stream(self.id() + ":buff-atk:" + b.id() + ":" + tag));
-            bonus += rolled;
-            ctx.log(new CombatEvent.BuffBoost(b.source(), b.id(), self.id(), rolled));
-        }
-        return bonus;
     }
 
     /** Roll the defender's buff bonus to a saving throw (Bless's +1d4). */
@@ -179,7 +180,7 @@ final class Rolls {
         for (Feature f : saver.features()) {
             Optional<String> spent = f.turnFailedSave();
             if (spent.isPresent()) {
-                ctx.log(new CombatEvent.AbilityUse(saver.id(), spent.get(), CombatEvent.AbilityUse.NO_COST, 0, 0));
+                ctx.log(CombatEvent.AbilityUse.harmless(saver.id(), spent.get(), CombatEvent.AbilityUse.NO_COST));
                 return true;
             }
         }

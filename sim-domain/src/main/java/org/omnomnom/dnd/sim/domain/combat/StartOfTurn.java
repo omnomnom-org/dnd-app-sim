@@ -45,9 +45,11 @@ final class StartOfTurn {
         }
         Combatant source = ctx.roster().find(effect.source()).orElse(bearer);
         int amount = ongoing.dice().roll(ctx.rng().stream(source.id() + ":" + effect.name() + ":ongoing:" + bearer.id()));
-        int lost = ongoing.type() == null
+        Dealt dealt = ongoing.type() == null
                 ? applier.drain(source, bearer, amount)
                 : applier.deal(source, bearer, Damage.of(ongoing.type(), amount));
-        ctx.log(new CombatEvent.AbilityUse(source.id(), effect.name(), CombatEvent.AbilityUse.NO_COST, up ? 1 : 0, up ? lost : 0));
+        Dealt felt = up ? dealt : Dealt.NOTHING;
+        ctx.log(new CombatEvent.AbilityUse(
+                source.id(), effect.name(), CombatEvent.AbilityUse.NO_COST, up ? 1 : 0, felt.damage(), felt.taken()));
     }
 }

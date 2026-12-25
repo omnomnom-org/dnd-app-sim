@@ -44,7 +44,7 @@ import org.omnomnom.dnd.sim.domain.scenario.Maps;
  */
 class MovementFuzzTest {
 
-    private static final int FIGHTS = 400;
+    private static final int FIGHTS = 1200;
     private static final int ROUND_CAP = 30;
 
     /** Leaves what its owner hits with the condition, on a failed Constitution save against 13. */
@@ -94,7 +94,7 @@ class MovementFuzzTest {
         public void accept(CombatEvent event) {
             if (event instanceof CombatEvent.Move move) {
                 check(move);
-            } else if (event instanceof CombatEvent.Opportunity(String attacker, String target, boolean hit, int damage)) {
+            } else if (event instanceof CombatEvent.Opportunity(String attacker, String target, boolean hit, int damage, int taken)) {
                 assertThat(byId.get(attacker).side()).as("seed %d: %s strikes an opponent", seed, attacker).isNotEqualTo(byId.get(target).side());
                 assertThat(hit).as("seed %d: a strike that hits deals damage, and one that deals damage hit", seed).isEqualTo(damage > 0);
                 seen.strikes++;

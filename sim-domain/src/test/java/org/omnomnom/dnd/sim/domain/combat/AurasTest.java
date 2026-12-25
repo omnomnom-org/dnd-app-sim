@@ -63,7 +63,7 @@ class AurasTest {
     }
 
     private static CombatEvent.AbilityUse asked(String who, int targets) {
-        return new CombatEvent.AbilityUse(who, STENCH, "none", targets, 0);
+        return new CombatEvent.AbilityUse(who, STENCH, "none", targets, 0, 0);
     }
 
     @Test
@@ -148,7 +148,7 @@ class AurasTest {
                 false, true, new SaveAction.Usage.AtWill(), List.of(Rider.of(Condition.FRIGHTENED, Until.START_OF_TARGET_TURN)), null, null);
         Skirmish skirmish = Skirmish.on(OPEN, hero, ghast(GHAST, 5, () -> new MonsterTraits.Emanates(fear, false)));
         starts(skirmish, hero);
-        assertThat(skirmish.events()).containsExactly(new CombatEvent.AbilityUse(GHAST, "Fear Aura", "none", 0, 0));
+        assertThat(skirmish.events()).containsExactly(new CombatEvent.AbilityUse(GHAST, "Fear Aura", "none", 0, 0, 0));
         assertThat(hero.conditionList()).containsExactly(Condition.PETRIFIED);
     }
 

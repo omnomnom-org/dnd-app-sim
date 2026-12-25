@@ -170,9 +170,23 @@ public interface TurnApi {
 
     /**
      * Spend the Bonus Action to start the first of the creature's features that lasts, takes one to start and is not going
-     * on (a barbarian's Rage, a druid's Wild Shape). Returns whether one was started; nothing is spent otherwise.
+     * on (a barbarian's Rage). Returns whether one was started; nothing is spent otherwise.
      */
     boolean startLastingFeature();
+
+    /**
+     * Spend the Bonus Action to take the form of a Beast that one of the creature's features offers ({@link
+     * Feature#formToTake}, a druid's Wild Shape), in the place of any it has. The Beast's Speed is then its Speed, for this
+     * turn as well: what it has moved already counts against it. Returns whether it took the form; nothing is spent
+     * otherwise.
+     */
+    boolean takeForm();
+
+    /**
+     * Spend the Bonus Action to have its own form again. The seed, Wild Shape: "You can also leave the form early as a Bonus
+     * Action." Its Speed changes as in {@link #takeForm}. Returns whether it left a form; nothing is spent otherwise.
+     */
+    boolean leaveForm();
 
     /**
      * Move the mark the creature concentrates on (Hunter's Mark, Hex) to {@code target} as a Bonus Action, when the creature
@@ -191,6 +205,12 @@ public interface TurnApi {
      * is spent here too.
      */
     List<SaveAction> availableSaveActions();
+
+    /**
+     * Whether the limit of this save action lets the creature use it now, one of its own or one of a Beast whose form it might take:
+     * what it has used up is remembered by the action's name whatever form it is in.
+     */
+    boolean isReady(SaveAction action);
 
     /**
      * The creatures {@link #useSaveAction} affects with that aim from where the creature stands: the conscious

@@ -26,7 +26,7 @@ import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
-import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
+import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.DamageResponse;
@@ -40,6 +40,8 @@ import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
 /** When the policy marks a creature with Hunter's Mark or Hex, whom, and when it moves the mark. */
 class MarkPolicyTest {
 
+    /** Everybody's Armor Class. By what the policy counts {@link SureBlow#usual} hits it six times in ten. */
+    private static final int AC = 15;
     private static final long SEED = 11;
     private static final Grid FIELD = Grid.open(40, 12);
     private static final String ACTOR = "actor";
@@ -54,11 +56,11 @@ class MarkPolicyTest {
     }
 
     private static AttackProfile sword(int damage) {
-        return AttackProfile.builder("Sword", AttackKind.MELEE, 20, Dice.of(0, 1, damage), DamageType.SLASHING).reachFt(5).build();
+        return SureBlow.usual(AC, "Sword", AttackKind.MELEE, damage, DamageType.SLASHING).reachFt(5).build();
     }
 
     private static CombatantSpec.Builder spec(String id, Side side, Cell at, int hp) {
-        return CombatantSpec.builder(id, id, side, 5, AbilityScores.of(10, 10, 10, 10, 10, 16), 1, hp).position(at);
+        return CombatantSpec.builder(id, id, side, 5, AbilityScores.of(10, 10, 10, 10, 10, 16), AC, hp).position(at);
     }
 
     private static Combatant foe(String id, Cell at, int hp, int damage) {
@@ -241,10 +243,25 @@ class MarkPolicyTest {
     @ParameterizedTest
     @CsvSource({"83, Hex", "85, Ruin"})
     void theRoundsOfAHexAreCountedUpToTen(int damage, String first) {
-        Spell ruin = new Spell("ruin", "Ruin", 3, Spell.CastingTime.ACTION, 120, false,
-                SpellKind.SaveDamage.of(Ability.WIS, (slot, level) -> Dice.of(0, 1, damage), DamageType.PSYCHIC, SpellKind.OnSuccess.NONE));
+        assertThat(casts(turn(warlock(ruin(damage)), foe(NEXT, at(12, 5), 1000, 5)))).startsWith(first);
+    }
 
-        assertThat(casts(turn(warlock(ruin), foe(NEXT, at(12, 5), 1000, 5)))).startsWith(first);
+    /** A spell of level 3 that deals this much to whoever fails its save, and nothing else. */
+    private static Spell ruin(int damage) {
+        return new Spell("ruin", "Ruin", 3, Spell.CastingTime.ACTION, 120, false,
+                SpellKind.SaveDamage.of(Ability.WIS, (slot, level) -> Dice.of(0, 1, damage), DamageType.PSYCHIC, SpellKind.OnSuccess.NONE));
+    }
+
+    /**
+     * The blasts hit an Armor Class of 10 0.85 of the time and one of 20 0.35 of it, and only a hit adds the die: in ten rounds
+     * 59.5 against somebody in rags and 24.5 against somebody in plate. The other spell is worth 41.5 to either.
+     */
+    @ParameterizedTest
+    @CsvSource({"10, Hex", "20, Ruin"})
+    void aHexIsWorthLessTheHarderItsTargetIsToHit(int armorClass, String first) {
+        Combatant target = new Combatant(foe(NEXT, at(12, 5), 1000, 5).spec().toBuilder().ac(armorClass).build());
+
+        assertThat(casts(turn(warlock(ruin(83)), target))).startsWith(first);
     }
 
     /**

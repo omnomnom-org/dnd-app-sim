@@ -154,8 +154,8 @@ final class LegendaryActions {
                     .filter(o -> o != target).sorted(Comparator.comparingInt(o -> ctx.distanceFt(boss, o))).toList();
             resolvers.monsterSpells().cast(boss, target, weapon, others, SaveAction.Cost.LEGENDARY, null);
         } else {
-            int dealt = resolvers.weapons().resolve(boss, target, weapon, WeaponAttackResolver.Source.LEGENDARY).orElse(0);
-            ctx.log(new CombatEvent.Legendary(boss.id(), target.id(), dealt));
+            Dealt dealt = resolvers.weapons().resolve(boss, target, weapon, WeaponAttackResolver.Source.LEGENDARY).orElse(Dealt.NOTHING);
+            ctx.log(new CombatEvent.Legendary(boss.id(), target.id(), dealt.damage(), dealt.taken()));
         }
     }
 

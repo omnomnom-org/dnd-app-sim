@@ -42,7 +42,7 @@ class SelfSpellTest {
     private static final Rider INVISIBLE = new Rider(
             Set.of(Condition.INVISIBLE), Until.OPEN, null, Limits.NONE.endingOn(Limits.EndedBy.OWN_DEED), null, true);
     private static final SelfSpell INVISIBILITY = new SelfSpell(UNSEEN, SpellMark.heldAt(2), INVISIBLE);
-    private static final CombatEvent CAST = new CombatEvent.SpellCast(DRAGON, UNSEEN, 2, 1, 0, 0, "legendary");
+    private static final CombatEvent CAST = new CombatEvent.SpellCast(DRAGON, UNSEEN, 2, 1, 0, 0, 0, "legendary");
     private static final CombatEvent SEEN_AGAIN = ConditionChange.lost(DRAGON, Condition.INVISIBLE, DRAGON, ConditionChange.ENDED);
 
     private static final SaveAction BREATH = cone("Breath", null);

@@ -264,8 +264,10 @@ final class MovementResolver {
         /** One opportunity attack, made while the mover still stands on the cell it is leaving. */
         private void strike(Threat threat) {
             ctx.reactions().spend(threat.creature());
-            int dealt = weapons.resolve(threat.creature(), mover, threat.weapon(), WeaponAttackResolver.Source.OPPORTUNITY).orElse(0);
-            ctx.log(new CombatEvent.Opportunity(threat.creature().id(), mover.id(), dealt > 0, dealt));
+            Dealt dealt = weapons.resolve(threat.creature(), mover, threat.weapon(), WeaponAttackResolver.Source.OPPORTUNITY)
+                    .orElse(Dealt.NOTHING);
+            ctx.log(new CombatEvent.Opportunity(
+                    threat.creature().id(), mover.id(), dealt.damage() > 0, dealt.damage(), dealt.taken()));
         }
 
         /**

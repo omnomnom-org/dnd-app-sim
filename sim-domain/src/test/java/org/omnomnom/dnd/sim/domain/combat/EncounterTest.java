@@ -382,7 +382,7 @@ class EncounterTest {
         e.runRound();
 
         assertThat(log.of(CombatEvent.Opportunity.class))
-                .containsExactly(new CombatEvent.Opportunity("guard", "mover", true, 4));
+                .containsExactly(new CombatEvent.Opportunity("guard", "mover", true, 4, 4));
     }
 
     // ---- death saves ---------------------------------------------------------------------------

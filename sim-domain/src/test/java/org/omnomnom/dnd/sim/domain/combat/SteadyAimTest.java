@@ -8,9 +8,9 @@ import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
-import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.content.feature.SneakAttackFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.SteadyAimFeature;
+import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Side;
@@ -89,7 +89,7 @@ class SteadyAimTest {
 
         assertThat(turn.resources().bonus()).isFalse();
         assertThat(turn.resources().action()).isTrue();
-        assertThat(skirmish.events()).containsExactly(new CombatEvent.AbilityUse(ROGUE, "Steady Aim", "bonus-action", 0, 0));
+        assertThat(skirmish.events()).containsExactly(CombatEvent.AbilityUse.harmless(ROGUE, "Steady Aim", "bonus-action"));
         assertThat(turn.steadyAim()).as("a second time, without the Bonus Action").isFalse();
         assertThat(skirmish.events()).hasSize(1);
     }

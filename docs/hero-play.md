@@ -11,7 +11,8 @@ creature as the target of its own help), **one spell at a time** (the one spell 
 concentration, Hypnotic Pattern by its text, Divine Smite as a spell, and what a creature does when what it chose cannot
 be done), **the Attack action** (Steady Aim, where the attacks go when their target drops, Hunter's Mark and Hex,
 shooting beside an enemy, Vicious Mockery, and how Haste ends) and **a second weapon** ([which weapon](#which-weapon) an attack is
-made with, and when a hero throws; [which one a class carries](hero-builds.md#the-second-weapon) is a matter of the build).
+made with, and when a hero throws; [which one a class carries](hero-builds.md#the-second-weapon) is a matter of the build). After
+them comes the druid's [Wild Shape](#wild-shape).
 
 ## The steps of a turn
 
@@ -20,15 +21,16 @@ On its turn a creature goes through these steps in order; most do nothing for mo
 
 | Step | What it decides | Costs |
 |---|---|---|
-| Rage, Wild Shape | a barbarian or a druid that can begin one does (since rules version 7) | Bonus Action, a use |
+| Rage | a barbarian that can begin one does (since rules version 7) | Bonus Action, a use |
 | Stand up | a creature that lies Prone gets up when it can (since rules version 5) | half its Speed |
 | Lay on Hands | whether the paladin heals somebody it can touch, itself included | Bonus Action, the pool |
 | Heal | whether a heal spell is cast, on whom, and whether the caster walks to deliver it | Bonus Action or action, a slot |
-| Targets | whom the creature would rather damage, and whom it would rather hold | nothing |
+| Targets | whom the creature would rather damage | nothing |
 | Wake an ally | whether an ally that sleeps a dragon's sleep, or is under a Hypnotic Pattern, is freed in place of what the action would otherwise do, and whether the creature walks to it (since rules versions 12 and 15; see [Waking an ally](monster-fidelity.md#how-a-monster-chooses)) | action |
 | Buff | whether a buff is cast in place of what the action would otherwise do | action, a slot |
 | Steady Aim | whether a rogue stays where it is and aims (since rules version 6) | Bonus Action, its movement |
 | Mark | whether Hunter's Mark or Hex is cast, or moved to another creature | Bonus Action; to cast it a free use or a slot |
+| Wild Shape | whether a druid that has no slot left takes the form of a Beast for its attacks, or leaves it (since rules version 10) | Bonus Action; to take a form a use |
 | Action | a spell, a weapon or routine, or a monster's save action; it closes in for it (a monster also with a charge or a teleport, or takes hold with a Bonus Action first, since rules version 9), falls back on what reaches, or Dashes | action; for a sorcerer's levelled spell the Bonus Action and Sorcery Points, and the action for its cantrip |
 | Break free | a creature that is held and has used its action for nothing tries to escape, and then closes in | action |
 | Rampage | a monster that has hurt a Bloodied creature walks on and attacks once more (since rules version 9) | Bonus Action, a use |
@@ -71,9 +73,10 @@ is healed:
 
 - **The patient is the caster.** With a bonus heal and its Bonus Action it casts that and keeps its action.
   Otherwise it spends its action on a heal only when **the heal buys a round**: the heal's average (its dice at
-  that slot and the caster's modifier) is at least what the enemies are expected to deal in a round, which is the
-  sum, over the conscious enemies that can act, of the damage of a full Attack action at the policy's assumed
-  chance to hit. Otherwise it does not heal itself.
+  that slot and the caster's modifier) is at least what the enemies are expected to deal in a round if they all go
+  for the caster. That is the sum, over the conscious enemies that can act, of the more of two: a full Attack action,
+  every attack at its [chance to hit](monster-fidelity.md#the-chance-to-hit) the caster's Armor Class, and the enemy's
+  best damage spell at the caster. Otherwise it does not heal itself.
 - **The patient is an ally.** The first of these that applies:
   1. An ally at 0 Hit Points that a bonus heal reaches gets it, and the caster keeps its action.
   2. An ally the action heal reaches from where the caster stands gets that.
@@ -154,8 +157,8 @@ opponents that lie in them at 0 Hit Points:
 - the damage is a failed death save, and death when it equals the creature's Hit Point maximum;
 - **the log says so**: a `DeathSave` event with the cause `damage` and no roll for each failure, before the `Death`
   if it kills, so that a reader of the log can count a creature's failures ([api/README.md](api/README.md));
-- it removes no Hit Points, so it is **not part of the damage the event reports** (the offense objective sums that)
-  and the creature is not among the event's targets;
+- it removes no Hit Points, so it is **not part of the damage the event reports**, nor of what the event says it took (the offense
+  objective sums that) and the creature is not among the event's targets;
 - **nothing is aimed at the fallen**: the lists the policies plan with hold conscious creatures only, so no aim
   moves because somebody lies there, and nothing is ever used on the fallen alone. A creature the area itself drops
   is not hit a second time.
@@ -236,10 +239,11 @@ be is not in the seed; the 5 ft are those of a brass dragon's Sleep Breath.
 
 The policy plays the creatures that damage would free accordingly:
 
-- **Whom to attack.** The best-scored enemy that is not held that way; a held one only when every enemy is.
+- **Whom to attack.** The [best-scored](monster-fidelity.md#whom-a-creature-attacks) enemy that is not held that way; a
+  held one only when every enemy is.
 - **Areas.** From the value of an area that deals damage is taken, for each such creature it would catch, two
-  rounds of that creature's damage: the two rounds a control is assumed to deny, with certainty, since it is held
-  already.
+  rounds of what [a turn of that creature is worth](monster-fidelity.md#what-a-turn-is-worth): the two rounds a control
+  is assumed to deny, with certainty, since it is held already.
 - **The last enemy.** A control spell that damage ends is worth nothing when at most one enemy can act: one held
   monster and nobody else to fight is no gain.
 - **Freeing one's own** (since rules version 15). When an ally is worth the action is under
@@ -292,12 +296,13 @@ first and aimed only from the next turn on; since it has the bow (rules version 
 ### Which weapon
 
 Since rules version 8 every martial hero has two ([hero-builds.md](hero-builds.md#the-second-weapon)). What follows holds for every
-creature that attacks with weapons and has no routine: the heroes, a druid's beast form, a creature written by hand. A monster of
-the seed plays its routine ([how a monster chooses](monster-fidelity.md#how-a-monster-chooses)).
+creature that attacks with weapons and has no routine: the heroes, a creature written by hand. A monster of the seed plays its
+routine ([how a monster chooses](monster-fidelity.md#how-a-monster-chooses)), and so does a druid in the form of a Beast.
 
 **Each attack is made with the weapon that is worth most against that creature from where the attacker stands.** A weapon is worth
-the average damage it would do to it, so nothing when the damage cannot hurt it, and 0.6 of that when it is shot or thrown beside an
-enemy ([below](#shooting-beside-an-enemy)). It must carry to the target. Nothing ties the attacks of one action to one weapon: a
+the average damage it would do to it, so nothing when the damage cannot hurt it, times [the chance that it
+hits](monster-fidelity.md#the-chance-to-hit) that creature's Armor Class, which is less when it is shot or thrown beside an enemy
+([below](#shooting-beside-an-enemy)). So an attack bonus counts: Archery's +2, or a weapon of another ability. It must carry to the target. Nothing ties the attacks of one action to one weapon: a
 fighter that has dropped the orc beside it with its sword may throw a javelin at the next one with the attack it has left.
 
 **A fighter closes in before it throws.** The creature goes, as before, at whom its main weapon can be brought to this turn, by a walk
@@ -338,7 +343,14 @@ fighter, paladin or monk with more than one attack, and on up to one in eight of
   it can bring that weapon to on a walk it would make for any attack. With none of those either it uses its other weapon: from where it
   stands, else after a walk that brings somebody into its range. Otherwise the attacks are lost, and it stays.
 - **A stat block's routine**, so the monsters gain by the rule as well: each attack that is left goes to the best-scored
-  hero that attack reaches from where the monster stands. It does not walk for it.
+  hero that attack reaches from where the monster stands. It does not walk for it. So does an attack that does not reach the target
+  while the target still stands (before, it was lost): a claw of 5 ft after a bite of 10, or all of them
+  when an Opportunity Attack stopped the walk. An attack that reaches the target goes at the target. That is rare, for a monster
+  closes in until all its attacks reach: it changed 3 of 3,069 fights of two monsters of a kind against the four fillers, a monster's
+  attacks in 1 of 14,976 of a party on the library, and none of 25,344 of a lone hero. A hero's attacks were never lost so: each one after the
+  first is made at the target or else at somebody else. The attack that Haste gives comes after the
+  routine and by the same rule, for a monster as for a druid in the form of a Beast: any one attack of the stat block, the best
+  from where it stands, and never a save action. (Until rules version 10 a creature with a routine did not make it.)
 - **The rays of a spell**: the other enemies in the spell's range, best-scored first.
 
 A creature held by something damage would end is passed over while anybody else is up, here as everywhere. And **no spell
@@ -363,7 +375,7 @@ moved is still on it.
 **The policy** marks the creature the turn's attacks will go at: the weapon's target, or the damage target of a caster. It
 moves a mark whose creature is down and leaves one alone whose creature stands. A ranger casts Hunter's Mark whenever it
 concentrates on nothing and has a use left. **A warlock casts Hex only when it is worth more than the slot's best other
-use**: its attack rolls a turn (the beams of Eldritch Blast), at the assumed 0.6 to hit, times 3.5 (but no more than one
+use**: its attack rolls a turn (the beams of Eldritch Blast), at their chance to hit the target, times 3.5 (but no more than one
 average hit leaves the target), times the rounds the fight has left (the enemies' Hit Points over what the blasts are
 expected to deal, rounded up, at most ten), less 1.5 for each level of the slot. The other use is the best value among its
 levelled spells. Cast in every fight it cost the warlock wins, when it was tried.
@@ -378,8 +390,9 @@ A ranged attack roll (a bow, a thrown weapon, every spell attack there is here) 
 conscious, not Incapacitated and not Blinded stands within 5 ft of whoever makes it, whomever it is aimed at. The rule holds for heroes
 and monsters alike and is not in the seed (below).
 
-**So whoever chooses among its attacks weighs it.** With an enemy at arm's length a ranged attack counts for 0.6 of its usual
-worth, the policy's assumed chance to hit: two rolls that must both hit. That holds for each attack of a stat block's routine
+**So whoever chooses among its attacks weighs it.** With an enemy at arm's length a ranged attack is worth its usual worth times
+its chance to hit once more: two rolls that must both hit. A shot that hits six times in ten loses four tenths of its worth, and
+one that hits nine times in ten only one tenth. That holds for each attack of a stat block's routine
 (the longsword or the longbow), for one weapon against another, for a cantrip with an attack roll against the weapon and against
 the other spells, and for what a creature falls back on. A spell that asks for a saving throw is worth what it always is. So a
 Gnoll Warrior beside a hero uses its Rend, a point weaker than its Bone Bow. No other source of Disadvantage is weighed.
@@ -391,24 +404,27 @@ throws about half of its Guiding Bolts beside an enemy, at Disadvantage.
 
 **The blade does not choose the target.** Whom a creature attacks, and how near it goes, is settled as if nobody stood beside it; then
 it takes the weapon that is worth more against that one from where it stands. So an archer strikes with its blade when the enemy it
-means to attack is the one beside it (since rules version 8 a ranger has a shortsword for it: 1d6 is worth more than its longbow's 1d8 at
-0.6), and shoots past the enemy beside it, at Disadvantage, at one that its blade does not reach. That holds for a monster with
-a routine and for a hero alike. A lone ranger with only its bow made over six in ten of its shots beside an enemy; now it is about one in ten.
+means to attack is the one beside it and the blade is worth more there, and shoots past the enemy beside it, at Disadvantage, at one
+that its blade does not reach. (Since rules version 8 a ranger has a shortsword for it. Its longbow's 1d8 hits more often, by
+Archery's +2. Where the blade would hit six times in ten the bow, with two rolls, hits 0.49 of the time, and the blade is worth more;
+where the blade would hit seven times in ten or more, the bow is, even with an enemy at arm's length.) That holds for a monster with
+a routine and for a hero alike. A lone ranger with only its bow made over six in ten of its shots beside an enemy. With a blade it was one in ten as long as
+every attack was taken to hit 0.6 of the time; weighed by the true chances it is five to six in ten once more, against the many
+monsters that are easy to hit, and the ranger wins a little more for it.
 One exception: a caster settles before it walks whether it throws its cantrip or draws its weapon. So a low-level wizard whose Fire Bolt
 is marked down where it stands may take its dagger to another enemy.
 
 **Nobody steps away first or Disengages.** To step back before shooting is the next thing for the movement policy.
 
-**The weapon is chosen after the walk.** So a druid whose beast form ends on the way, by an opportunity attack for instance,
-strikes with its mace; before rules version 6 it still used the form's Bite.
+**The weapon is chosen after the walk**, from where the creature then stands.
 
 ### Vicious Mockery
 
 The bard knows it beside Starry Wisp. "The target must succeed on a Wisdom saving throw or take 1d6 Psychic damage and have
 Disadvantage on the next attack roll it makes before the end of its next turn." The next attack roll uses it up, whatever it
 is made with; what is not used is gone when the creature's next turn ends. The policy adds to its damage a fifth of the
-average damage of the target's strongest attack (half fail the save, and Disadvantage takes about 0.4 of a 0.6 chance to
-hit) and picks the cantrip that is worth more.
+average damage of the target's strongest attack (half fail the save, and Disadvantage takes about 0.4 of a chance to hit of 0.6,
+which is assumed here because nobody knows at whom the attack will go) and picks the cantrip that is worth more.
 
 ### How Haste ends
 
@@ -418,6 +434,37 @@ the caster's concentration breaks or goes to another spell, and when the caster 
 begins another spell that needs concentration is struck by it at once: the spell comes to nothing. A Haste that another
 caster takes over has not ended, and the end of a fight imposes nothing. The policy does not reckon with it when it weighs
 a Haste.
+
+## Wild Shape
+
+Since rules version 10 a druid is played by the seed's text ([which Beast](hero-builds.md#the-druids-beast) it takes the form of is a matter of the build):
+
+- **It costs a Bonus Action and a use**, and gives "a number of Temporary Hit Points equal to your Druid level". A druid has 2, 2, 3
+  and 4 uses at levels 3, 5, 11 and 17, and gets one back on a Short Rest.
+- **The Beast's stat block takes the place of its own**: Armor Class, Speed, Strength, Dexterity and Constitution, attacks, traits,
+  actions, defenses. It keeps its Hit Points, level, creature type, Intelligence, Wisdom, Charisma and features. It keeps its saving
+  throw proficiencies on the scores it then has, and has the stat block's modifier where that is higher. The Speed is the Beast's
+  for that turn too, less what the druid has moved.
+- **It casts nothing in the form**, not even a cantrip. What it concentrates on goes on.
+- **The form does not end with its Temporary Hit Points**, nor they with it. It ends when the druid is Incapacitated, drops to 0
+  Hit Points, takes another form or leaves it for a Bonus Action.
+
+**When it takes the form.** A druid of the Circle of the Land is a caster, and in a form it cannot cast. So it keeps its own form
+while a slot is left for a spell it knows. A slot that only heals is one only while the druid has a living ally, at 0 Hit Points or
+not: a druid that is alone, or the last of its party, still heals itself when it is badly hurt and the heal outlasts a round, but does not keep
+its form for that. After that it takes the form, with its action still there, when the Beast's action is
+expected to do more than its best cantrip: the attacks against whom it could get at this turn with the Beast's Speed, the cantrip
+from where it stands. Both count the average damage, nothing of a type that cannot hurt the target and no more than the target has
+left; and the cantrip counts for less with an enemy at arm's length ([above](#shooting-beside-an-enemy)). The chance to hit is
+[that of the attack bonus against the target's Armor Class](monster-fidelity.md#the-chance-to-hit), for the cantrip the druid's spell
+attack bonus, which grows with the druid, and for the Beast the one in its stat block, which does not. **The Beast's action counts for what it then is:** a lion "can
+replace one attack with a use of Roar", so where the Roar at its target is worth more than one of its two attacks, as at whoever hits hard and can be
+Frightened, the Roar and the other attack are weighed, by the same rule by which the Beast [then plays its
+routine](monster-fidelity.md#routines-and-moves). By the same comparison a druid in a form leaves it, when it gets at nobody and its cantrip does.
+
+So at levels 3 and 5 a druid without a slot bites whomever it can get at (a giant venomous snake's Bite of 11 against a Produce Flame
+of 4.5 and 9). For its attacks it becomes a lion at level 11 only when an enemy with an Armor Class of 14 or more stands beside it or fire is
+no use, and at level 17 only when fire is no use: 2 x 7.5 at +5 against 18 at about +11. Otherwise it does for a Roar at somebody whose turn is worth a great deal.
 
 ## Rules that are not in the seed
 
@@ -438,6 +485,14 @@ The other two packages rest on six more. Each is quoted in the code beside the w
 | Shooting beside an enemy | "When you make a ranged attack roll with a weapon, a spell, or some other means, you have Disadvantage on the roll if you are within 5 feet of an enemy who can see you and doesn't have the Incapacitated condition." | `Rolls.rangedInCloseCombat` |
 | Moving between attacks | "If you move on your turn and make multiple attacks with the Attack action, you can use some or all of your movement to move between those attacks." | `TacticalPolicy.nextTarget` |
 | Advantage and Disadvantage cancel, however many there are of each | "If circumstances cause a roll to have both Advantage and Disadvantage, you are considered to have neither of them, and you roll one d20. This is true even if multiple circumstances impose Disadvantage and only one grants Advantage or vice versa." | `Circumstances` |
+
+The adventuring day rests on two more (since rules version 11), quoted in `HitDice` the same way; the seed has the size of each class's
+Hit Die and what a class feature gives back "when you finish a Short Rest", not what either of them is:
+
+| Rule | The sentence, as remembered |
+|---|---|
+| Short Rest | "A Short Rest is a 1-hour period of downtime" |
+| Hit Dice at a Short Rest | "you can expend one or more of your Hit Point Dice to regain Hit Points. For each Hit Point Die you expend in this way, roll the die and add your Constitution modifier to it. You regain Hit Points equal to the total (minimum of 1 Hit Point). You can decide to expend an additional Hit Point Die after each roll." |
 
 What is the seed's in "one spell at a time": that concentration ends for a creature that is Incapacitated ("No
 Concentration. Your Concentration is broken.") and that a creature at 0 Hit Points is ("You have the Incapacitated
@@ -471,16 +526,15 @@ heroes that means as well:
   aura of a paladin in that state is out.
 - A hero with "either an action or a Bonus Action, not both" keeps its action: it does not mark, move a mark or take
   Steady Aim, heal itself with a word or a touch, or Quicken a spell, and a monk has no strikes beside its action. Only an ally at 0 Hit Points is
-  worth it. A hero whose action had no use asks for its touch, its word, its Rage or its form once more (since rules
-  version 7).
+  worth it. A hero whose action had no use asks for its touch, its word or its Rage once more (since rules version 7).
 
 **Since rules version 7** ([monster-fidelity.md](monster-fidelity.md#traits-reactions-and-dying)) the monsters have traits and
 reactions, and die at 0 Hit Points. For heroes that means as well:
 
 - **Rage and Wild Shape cost the Bonus Action** the seed gives them ("You can enter it as a Bonus Action", "As a Bonus Action,
-  you shape-shift into a Beast form"). A barbarian and a druid begin the first turn on which they can with it, before anything
-  else: nothing else that the builds of today do with a Bonus Action competes with it (the druid's heal, Cure Wounds, is an
-  action). Before, both began by themselves at the start of the turn and cost nothing.
+  you shape-shift into a Beast form"). A barbarian begins the first turn on which it can with it, before anything else: nothing
+  else that a barbarian does with a Bonus Action competes with it. Before, both began by themselves at the start of the turn and
+  cost nothing. (A druid began its first turn with a form as well, until it was played [by the text](#wild-shape).)
 - **Both end when their owner is Incapacitated**: a Rage ("it ends early if you ... have the Incapacitated condition"; from
   level 15 only when it falls Unconscious) and a form, whose Temporary Hit Points stay. Each can be begun again while uses
   are left. A Rage does not last from one fight of a day to the next.
@@ -535,8 +589,15 @@ reactions, and die at 0 Hit Points. For heroes that means as well:
 - Weapon Mastery is not built (tried, the rapier's Vex added nothing to a rogue that aims).
 - After falling back on what reaches, a creature still closes in on what it had chosen, by the movement policy's
   rules, and may take an opportunity attack it can afford on the way.
-- A druid in a Wild Shape form is not kept from casting by the engine; that was so before, and the fallback does
-  not change it.
+- A druid takes no form for the Temporary Hit Points alone, for the Armor Class or the Speed, or to get nearer to somebody it cannot
+  attack this turn, not even for a lion's Roar, which carries farther than its claws. It does not count the Advantage a lion has beside
+  an ally (Pack Tactics) when it chooses. It has one form of the several it knows. A Frightened druid does not reckon with the ground it may not cross towards what it fears: now and then it takes the
+  form and then gets at nobody (in fights of random monsters 6 of 5,899 forms did nothing on their first turn, some of them for this reason).
+- No event of a fight's log says that a druid takes a form or leaves it: whoever reads the log sees its attacks change, and not where its
+  Temporary Hit Points and its other Armor Class come from.
+- Nobody plays what else a use of Wild Shape pays for: Land's Aid (damage and a heal in an area), Nature's Sanctuary, Wild Companion,
+  and the slot and the use that Wild Resurgence exchanges. A form does not last from one fight of a day into the next, though by the
+  text it lasts for hours.
 
 ## What changed in the numbers
 
@@ -590,3 +651,10 @@ same runs, against rules version 5:
 
 **A second weapon** (rules version 8) moved every hero that fights with weapons, and every party, whose tank and rogue no longer stand
 behind the others with nothing to do: [scenarios.md](scenarios.md#what-the-second-weapon-changed) has the figures.
+
+**Wild Shape by the text** (rules version 10) moved the druid and nobody else: alone it wins 0.04 less at level 3 and 0.12 to 0.17 less from
+level 5 on, and its party 0.02 to 0.05 less from level 5 on, but 0.04 more at level 3: [scenarios.md](scenarios.md#what-wild-shape-changed).
+
+**The chance to hit and the casters' spells** (rules version 14) moved the parties, for monsters now go for a party's casters: 0.16, 0.09, 0.13 and 0.06 less
+at levels 3, 5, 11 and 17. Alone the warlock and the wizard gain, and the others hardly move:
+[scenarios.md](scenarios.md#what-the-chance-to-hit-and-the-casters-spells-changed).

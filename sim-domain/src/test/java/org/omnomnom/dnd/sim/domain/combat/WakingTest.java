@@ -15,7 +15,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent.ConditionChange;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
-import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
+import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageResponse;
@@ -93,7 +93,7 @@ class WakingTest {
         assertThat(Conditions.effectiveSpeedFt(sleeper)).isEqualTo(SPEED);
         assertThat(wizard.concentratingOn()).as("nobody is left under the spell").isNull();
         assertThat(skirmish.events().subList(before, skirmish.events().size())).containsExactly(
-                new CombatEvent.AbilityUse("helper", "Wake", "action", 0, 0),
+                new CombatEvent.AbilityUse("helper", "Wake", "action", 0, 0, 0),
                 ConditionChange.lost("sleeper", Condition.INCAPACITATED, WIZARD, ConditionChange.WOKEN));
         assertThat(turn.wake(sleeper)).isFalse();
     }

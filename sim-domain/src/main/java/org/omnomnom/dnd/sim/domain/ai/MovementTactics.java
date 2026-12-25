@@ -34,8 +34,8 @@ import org.omnomnom.dnd.sim.domain.grid.Zone;
  * everybody is taken to know who has reacted, as everybody at a table sees it.
  *
  * <p><b>What a walk risks</b> ({@link #exposure}). Each threat whose reach the walk leaves is expected to deal its
- * weapon's average damage at the policy's assumed chance to hit, however often the walk leaves that reach, since a
- * creature has one reaction. A walk is <b>acceptable</b> when that, summed over the threats, is at most
+ * weapon's average damage times the chance that it hits, however often the walk leaves that reach, since a creature has one
+ * reaction. A walk is <b>acceptable</b> when that, summed over the threats, is at most
  * {@link TacticsWeights#provokeTolerance()} of the Hit Points the creature has left. A healthy troll walks past a
  * fighter; a wounded goblin does not.
  *
@@ -133,6 +133,8 @@ final class MovementTactics {
 
     private final TurnApi api;
     private final TacticsWeights weights;
+    /** What the creature could walk further than it can; 0 except to ask what it could do with another Speed. */
+    private final int furtherFt;
 
     /** What is laid out from where the creature stands; null until the planner is asked, and again once it has walked. */
     private Ground laidOut;
@@ -150,22 +152,32 @@ final class MovementTactics {
     private boolean walkedToHelp;
 
     MovementTactics(TurnApi api, TacticsWeights weights) {
+        this(api, weights, 0);
+    }
+
+    /**
+     * The movement of the creature if its Speed were another: to be asked where it could get, not to walk with.
+     *
+     * @param furtherFt how much further it could then walk; negative for less far
+     */
+    MovementTactics(TurnApi api, TacticsWeights weights, int furtherFt) {
         this.api = api;
         this.weights = weights;
+        this.furtherFt = furtherFt;
     }
 
     // ---- what a walk risks ---------------------------------------------------------------------
 
     /**
      * The damage a creature expects from walking {@code route}: for each of {@code threats}, in order, whose reach
-     * the walk leaves at least once, its weapon's average damage to the creature at the assumed chance to hit; summed left
-     * to right.
+     * the walk leaves at least once, its weapon's average damage to the creature times its chance to hit it; summed left to
+     * right.
      */
-    static double exposure(Combatant walker, Route route, List<Threat> threats, Grid grid, TacticsWeights weights) {
+    static double exposure(Combatant walker, Route route, List<Threat> threats, Grid grid) {
         double expected = 0;
         for (Threat threat : threats) {
             if (leaves(route, threat.zone(), grid)) {
-                expected += weights.assumedHitChance() * threat.weapon().averageDamageTo(walker);
+                expected += Footing.chanceToHit(threat.weapon().attackBonus(), walker) * threat.weapon().averageDamageTo(walker);
             }
         }
         return expected;
@@ -189,7 +201,7 @@ final class MovementTactics {
         if (approach.exits() == 0 || approach.route().isEmpty()) {
             return true;
         }
-        double expected = exposure(api.self(), approach.route().get(), threats, api.grid(), weights);
+        double expected = exposure(api.self(), approach.route().get(), threats, api.grid());
         return expected <= weights.provokeTolerance() * api.self().hp();
     }
 
@@ -205,11 +217,20 @@ final class MovementTactics {
      * @param enemies the turn's opponents, as {@link TurnApi#enemies()} gave them
      */
     Combatant weaponTarget(Combatant preferred, int rangeFt, List<Combatant> enemies) {
-        if (attacked == null) {
-            dashInSight = mayDash() && beyond(preferred, rangeFt, movementFt());
-            attacked = inHand(preferred, rangeFt) ? preferred : bestInHand(preferred, rangeFt, enemies).orElse(preferred);
-        }
+        attacked = wouldAttack(preferred, rangeFt, enemies);
         return attacked;
+    }
+
+    /**
+     * Whom {@link #weaponTarget} would name from where the creature stands. It settles nothing: a creature that weighs its
+     * attacks against something else may still walk elsewhere first, and then attack somebody else.
+     */
+    Combatant wouldAttack(Combatant preferred, int rangeFt, List<Combatant> enemies) {
+        if (attacked != null) {
+            return attacked;
+        }
+        dashInSight = mayDash() && beyond(preferred, rangeFt, movementFt());
+        return inHand(preferred, rangeFt) ? preferred : bestInHand(preferred, rangeFt, enemies).orElse(preferred);
     }
 
     /**
@@ -332,6 +353,17 @@ final class MovementTactics {
         plan(target, rangeFt, false).flatMap(Approach::route).ifPresent(this::walk);
     }
 
+    /** How far from {@code target} the creature will stand once it has closed in on it ({@link #closeIn}), in feet. */
+    int distanceOnceClosedIn(Combatant target, int rangeFt) {
+        Optional<Approach> plain = inRange(target, rangeFt) ? Optional.empty() : plainMove(target, rangeFt);
+        return api.grid().distanceFt(endOf(plain), target.position());
+    }
+
+    /** Where the creature stands after this plain move, or without one. */
+    private Cell endOf(Optional<Approach> plain) {
+        return plain.map(Approach::destination).orElse(api.self().position());
+    }
+
     /**
      * Make the plain move towards {@code target} if the creature can use its action from where that ends, though it does not
      * bring it within {@code rangeFt}: a fighter that cannot come to blows this turn walks as near as it can and throws.
@@ -341,7 +373,7 @@ final class MovementTactics {
      */
     boolean closeInIf(Combatant target, int rangeFt, Predicate<Cell> actsFrom) {
         Optional<Approach> plain = plainMove(target, rangeFt);
-        if (!actsFrom.test(plain.map(Approach::destination).orElse(api.self().position()))) {
+        if (!actsFrom.test(endOf(plain))) {
             return false;
         }
         plain.flatMap(Approach::route).ifPresent(this::walk);
@@ -406,8 +438,7 @@ final class MovementTactics {
         if (plain.filter(Approach::arrives).isPresent()) {
             return true;
         }
-        Cell end = plain.map(Approach::destination).orElse(api.self().position());
-        return actsFromFt.test(api.grid().distanceFt(end, target.position()));
+        return actsFromFt.test(api.grid().distanceFt(endOf(plain), target.position()));
     }
 
     /** The nearest the movement left could bring the creature to {@code target}, in a straight line, in feet. */
@@ -508,7 +539,7 @@ final class MovementTactics {
         Optional<Route> route = plan(ally, rangeFt, false)
                 .filter(walk -> walk.arrives() || !onlyIfItArrives)
                 .flatMap(Approach::route)
-                .filter(steps -> isWorth(worth, exposure(api.self(), steps, ground().threats, api.grid(), weights)));
+                .filter(steps -> isWorth(worth, exposure(api.self(), steps, ground().threats, api.grid())));
         if (route.isEmpty()) {
             return false;
         }
@@ -535,6 +566,12 @@ final class MovementTactics {
         dashInSight = false;
     }
 
+    /** The creature has another form, and so another Speed and other attacks: whom it can get at with them is worked out anew. */
+    void afterAChangeOfForm() {
+        planAfresh();
+        attacked = null;
+    }
+
     /**
      * The creature's action is spent, and it has just broken free of what held it, or walked to an ally: whom it can get at
      * with the movement it has now is worked out anew. It stands up if it lies Prone, and closes in on that creature.
@@ -546,7 +583,7 @@ final class MovementTactics {
 
     /** The movement the creature can walk with: none while it lies Prone, since it does not crawl. */
     private int movementFt() {
-        return api.self().hasCondition(Condition.PRONE) ? 0 : api.resources().movementFt();
+        return api.self().hasCondition(Condition.PRONE) ? 0 : api.resources().movementFt() + furtherFt;
     }
 
     // ---- what is asked of the turn --------------------------------------------------------------

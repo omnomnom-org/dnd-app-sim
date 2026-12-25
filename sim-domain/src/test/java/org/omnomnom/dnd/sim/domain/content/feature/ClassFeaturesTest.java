@@ -9,7 +9,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.omnomnom.dnd.sim.domain.ai.TacticalPolicy;
-import org.omnomnom.dnd.sim.domain.combat.ActiveForm;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
@@ -30,8 +29,7 @@ import org.omnomnom.dnd.sim.domain.combat.TurnResources;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
-import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
-import org.omnomnom.dnd.sim.domain.content.feature.WildShapeFeature.BeastForm;
+import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.Condition;
@@ -188,6 +186,17 @@ class ClassFeaturesTest {
         assertThat(r.grantsAttackersAdvantage(null)).isTrue();
         r.onTurnStart(null);
         assertThat(r.grantsAttackersAdvantage(null)).isFalse();
+    }
+
+    /** "until the start of your next turn": after an hour's rest nobody has Advantage against the barbarian for its last blow. */
+    @Test
+    void recklessDoesNotLastFromOneFightToTheNext() {
+        Combatant barb = combatant("barb", b -> b.features(List.of(RecklessAttackFeature::new)));
+        RecklessAttackFeature reckless = (RecklessAttackFeature) barb.features().get(0);
+        reckless.outgoingAttack(barb, combatant("t"), GREATAXE);
+        assertThat(reckless.grantsAttackersAdvantage(barb)).isTrue();
+        barb.leaveTheFight();
+        assertThat(reckless.grantsAttackersAdvantage(barb)).isFalse();
     }
 
     @Test
@@ -756,48 +765,6 @@ class ClassFeaturesTest {
     }
 
     @Test
-    void wildShapeAssumesABeastFormAndReformsWhenSpent() {
-        AttackProfile bite = AttackProfile.builder("Bite", AttackKind.MELEE, 5, Dice.of(2, 6, 2), DamageType.PIERCING).reachFt(5).build();
-        WildShapeFeature w = new WildShapeFeature(new BeastForm(10, 13, bite));
-        Combatant druid = combatant("druid", b -> b.ac(11).maxHp(40)
-                .resources(List.of(new ResourceSpec("wild-shape", 2, Recharge.FULL, null))));
-        w.startAsBonusAction(druid); // forms
-        assertThat(druid.tempHp()).isEqualTo(10);
-        assertThat(druid.effectiveAc()).isEqualTo(13);
-        assertThat(druid.activeAttacks().get(0).name()).isEqualTo("Bite");
-        assertThat(druid.resourceCount("wild-shape")).isEqualTo(1);
-        w.startAsBonusAction(druid); // still buffered: no re-form, no use spent
-        assertThat(druid.resourceCount("wild-shape")).isEqualTo(1);
-        druid.takeDamage(10); // buffer chewed through: the form ends
-        assertThat(druid.tempHp()).isZero();
-        assertThat(druid.effectiveAc()).isEqualTo(11);
-        assertThat(druid.activeAttacks()).isEmpty();
-        w.startAsBonusAction(druid);
-        assertThat(druid.tempHp()).isEqualTo(10);
-        assertThat(druid.effectiveAc()).isEqualTo(13);
-        assertThat(druid.resourceCount("wild-shape")).isZero();
-        druid.takeDamage(10); // out of charges: no more forms
-        w.startAsBonusAction(druid);
-        assertThat(druid.tempHp()).isZero();
-    }
-
-    @Test
-    void anIncapacitatedDruidLeavesItsFormKeepsTheTempHpAndCanTakeAnother() {
-        AttackProfile bite = AttackProfile.builder("Bite", AttackKind.MELEE, 5, Dice.of(2, 6, 2), DamageType.PIERCING).reachFt(5).build();
-        WildShapeFeature w = new WildShapeFeature(new BeastForm(10, 13, bite));
-        Combatant druid = combatant("druid", b -> b.ac(11).maxHp(40)
-                .resources(List.of(new ResourceSpec("wild-shape", 2, Recharge.FULL, null))));
-        w.startAsBonusAction(druid);
-        druid.takeDamage(4);
-        w.onIncapacitated(druid);
-        assertThat(druid.activeForm()).isNull();
-        assertThat(druid.effectiveAc()).isEqualTo(11);
-        assertThat(druid.tempHp()).isEqualTo(6);
-        assertThat(w.startAsBonusAction(druid)).isTrue();
-        assertThat(druid.tempHp()).as("the larger pool, not the sum").isEqualTo(10);
-    }
-
-    @Test
     void darkOnesBlessingGrantsTempHpEqualToChaPlusLevelWhenTheWarlockDropsAnEnemy() {
         Combatant warlock = combatant("lock", b -> b.level(5).features(List.of(FeatureFactory.shared(new DarkOnesBlessingFeature()))));
         // Cha 10 => +0, so max(1, 0 + 5) = 5.
@@ -809,16 +776,6 @@ class ClassFeaturesTest {
     void auraOfProtectionIsAMarkerFeature() {
         assertThat(new AuraOfProtectionFeature().id()).isEqualTo("aura-of-protection");
         assertThat(new AuraOfProtectionFeature().id()).isEqualTo(AuraOfProtectionFeature.FEATURE_ID);
-    }
-
-    @Test
-    void activeFormRecordIsExposedForInspection() {
-        AttackProfile bite = AttackProfile.builder("Bite", AttackKind.MELEE, 5, Dice.of(2, 6, 2), DamageType.PIERCING).build();
-        Combatant druid = combatant("druid");
-        druid.enterForm(new ActiveForm(14, bite));
-        assertThat(druid.activeForm().ac()).isEqualTo(14);
-        druid.clearForm();
-        assertThat(druid.activeForm()).isNull();
     }
 
     // ---- Great Weapon Fighting ------------------------------------------------------------------
@@ -839,7 +796,10 @@ class ClassFeaturesTest {
     /** The damage of every hit a 2d6 + 0 attacker lands on a foe that cannot fall, over many rounds. */
     private static List<Integer> greatswordHits(List<FeatureFactory> features, AttackKind kind) {
         AttackProfile.Builder sword = AttackProfile.builder("Greatsword", kind, 30, Dice.of(2, 6, 0), DamageType.SLASHING);
-        AttackProfile profile = kind == AttackKind.MELEE ? sword.reachFt(5).build() : sword.rangeFt(60).build();
+        return hitsWith((kind == AttackKind.MELEE ? sword.reachFt(5) : sword.rangeFt(60)).build(), features);
+    }
+
+    private static List<Integer> hitsWith(AttackProfile profile, List<FeatureFactory> features) {
         Combatant attacker = combatant("gwf", b -> b.attacks(List.of(profile)).features(features).position(new Cell(0, 0)));
         Combatant foe = combatant("foe", b -> b.side(Side.ENEMY).ac(1).maxHp(100_000).position(new Cell(1, 0)));
         TurnPolicy swing = api -> {
@@ -883,6 +843,16 @@ class ClassFeaturesTest {
         assertThat(withRider).isNotEmpty().allMatch(d -> d >= 7).contains(7);
         List<Integer> ranged = greatswordHits(List.of(GreatWeaponFightingFeature::new), AttackKind.RANGED);
         assertThat(ranged).isNotEmpty().contains(2, 3);
+    }
+
+    /** A javelin is a Melee weapon, and nobody holds it with two hands: it has neither the Two-Handed nor the Versatile property. */
+    @Test
+    void greatWeaponFightingDoesNothingForAThrownJavelin() {
+        AttackProfile javelin = AttackProfile.builder("Javelin", AttackKind.RANGED, 30, Dice.of(1, 6, 0), DamageType.PIERCING)
+                .rangeFt(30).wielding(Ability.STR, AttackProfile.Hold.THROWN).build();
+
+        assertThat(javelin.isMeleeWeapon()).isTrue();
+        assertThat(hitsWith(javelin, List.of(GreatWeaponFightingFeature::new))).contains(1, 2).isEqualTo(hitsWith(javelin, List.of()));
     }
 
     @Test

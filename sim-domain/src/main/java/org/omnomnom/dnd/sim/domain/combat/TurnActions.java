@@ -117,7 +117,7 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
             return false;
         }
         resources.spendAction();
-        resolvers.ctx().log(new CombatEvent.AbilityUse(self.id(), ESCAPE, SaveAction.Cost.ACTION.code(), 0, 0));
+        resolvers.ctx().log(CombatEvent.AbilityUse.harmless(self.id(), ESCAPE, SaveAction.Cost.ACTION.code()));
         boolean free = resolvers.effects().escapes(self);
         mayWalkAgain();
         return free;
@@ -131,7 +131,7 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
             return false;
         }
         resources.spendAction();
-        resolvers.ctx().log(new CombatEvent.AbilityUse(self.id(), WAKE, SaveAction.Cost.ACTION.code(), 0, 0));
+        resolvers.ctx().log(CombatEvent.AbilityUse.harmless(self.id(), WAKE, SaveAction.Cost.ACTION.code()));
         resolvers.wake(ally);
         return true;
     }
@@ -183,8 +183,8 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
     /**
      * The first attack spends the Attack action and grants the Extra Attack(s); further attacks in the same action draw
      * from attacksRemaining. Once both are spent, a Haste-style extra action can fund one more single weapon attack, and
-     * then come the strikes of Martial Arts, which are made hand to hand ({@link TurnResources#pays}). Neither of the two pays
-     * for a spell.
+     * then come the strikes of Martial Arts, which are made hand to hand ({@link TurnResources#pays}). The seed sets no order
+     * between these two; this one spends what is free before what may cost a Focus Point. Neither of the two pays for a spell.
      */
     @Override
     public OptionalInt attack(Combatant target, AttackProfile profile, List<Combatant> thenAt) {
@@ -193,7 +193,7 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
             return OptionalInt.empty();
         }
         boolean bloodied = target.isBloodied();
-        OptionalInt dealt = resolvers.attack(self, target, profile, thenAt, resources);
+        OptionalInt dealt = resolvers.attack(self, target, profile, thenAt, resources, funding == Funding.EXTRA_ACTION);
         if (dealt.isPresent()) {
             if (bloodied && dealt.getAsInt() > 0) {
                 resources.hasHurtTheBloodied();
@@ -237,13 +237,7 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
                 resources.spendAction();
                 resources.attacksRemaining = self.extraAttacks();
             }
-            case EXTRA_ACTION -> {
-                resources.extraAttackActions -= 1; // one attack only, no Extra Attack chain
-                String source = self.buffSourceFor("haste");
-                if (source != null) {
-                    resolvers.ctx().log(new CombatEvent.BuffBoost(source, "haste", self.id(), 1));
-                }
-            }
+            case EXTRA_ACTION -> resources.extraAttackActions -= 1; // one attack only, no Extra Attack chain
             case EXTRA_ATTACK -> resources.attacksRemaining -= 1;
             case BONUS_STRIKE -> resources.payBonusStrike(self);
             case NONE -> throw new IllegalStateException("an attack that is not funded cannot be paid for");
@@ -271,6 +265,16 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
     }
 
     @Override
+    public boolean takeForm() {
+        return canAct() && BonusActions.takeForm(self, resources);
+    }
+
+    @Override
+    public boolean leaveForm() {
+        return canAct() && BonusActions.leaveForm(self, resources);
+    }
+
+    @Override
     public boolean moveMark(Combatant target) {
         return canAct() && BonusActions.moveMark(self, target, resources, resolvers.ctx());
     }
@@ -278,6 +282,11 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
     @Override
     public List<SaveAction> availableSaveActions() {
         return resolvers.saveActions().available(self);
+    }
+
+    @Override
+    public boolean isReady(SaveAction action) {
+        return resolvers.saveActions().isAvailable(self, action);
     }
 
     @Override

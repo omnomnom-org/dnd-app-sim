@@ -47,7 +47,7 @@ class EndOfTurnTest {
     }
 
     private static CombatEvent.AbilityUse burnt(int targets, int damage) {
-        return new CombatEvent.AbilityUse(BALOR, FIRE_AURA, "none", targets, damage);
+        return new CombatEvent.AbilityUse(BALOR, FIRE_AURA, "none", targets, damage, damage);
     }
 
     private static List<CombatEvent> endOfTurn(Combatant... all) {

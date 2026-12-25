@@ -5,6 +5,7 @@ import java.util.Objects;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
+import org.omnomnom.dnd.sim.domain.rng.Rng;
 
 /**
  * A weapon or natural attack a creature can make. Optional fields are {@code null} when absent, matching the
@@ -113,6 +114,16 @@ public record AttackProfile(
     /** Whether the attack is a spell that the creature casts. */
     public boolean isASpell() {
         return casting != null;
+    }
+
+    /** Whether it is a spell that does half of its damage to a target that it misses. */
+    boolean hurtsOnAMiss() {
+        return isASpell() && casting.halfOnMiss();
+    }
+
+    /** One roll of its damage, as it comes at a target that it does not hit. */
+    Damage rollDamage(Rng stream) {
+        return Damage.of(damageType, damage.roll(stream));
     }
 
     /** How many attack rolls the attack makes: one, unless it is a spell that makes more. */

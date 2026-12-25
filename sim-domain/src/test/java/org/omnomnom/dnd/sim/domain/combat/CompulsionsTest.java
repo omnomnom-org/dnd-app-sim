@@ -95,7 +95,7 @@ class CompulsionsTest {
         EventLog log = rounds(2, api -> api.useSaveAction(GROVEL, List.of(at(8, 5), at(6, 5), at(7, 5))),
                 api -> acted.add(api.self().id() + (api.self().hasCondition(Condition.PRONE) ? " lying" : "")), dragon, one, two, three);
 
-        assertThat(log.of(CombatEvent.SpellCast.class)).containsExactly(new CombatEvent.SpellCast(DRAGON, COMMAND, 2, 2, 0, 0));
+        assertThat(log.of(CombatEvent.SpellCast.class)).containsExactly(new CombatEvent.SpellCast(DRAGON, COMMAND, 2, 2, 0, 0, 0));
         assertThat(log.of(CombatEvent.ControlDenied.class)).containsExactlyInAnyOrder(denied("one"), denied("two"));
         assertThat(log.of(ConditionChange.class)).containsExactlyInAnyOrder(
                 ConditionChange.gained("one", Condition.PRONE, DRAGON, COMMAND), ConditionChange.gained("two", Condition.PRONE, DRAGON, COMMAND));

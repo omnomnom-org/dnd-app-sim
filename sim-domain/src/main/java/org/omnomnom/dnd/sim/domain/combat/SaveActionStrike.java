@@ -1,13 +1,11 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
-import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
-import org.omnomnom.dnd.sim.domain.rng.Rng;
 
 /**
  * What one use of a {@link SaveAction} does to those it catches, whoever they are ({@link SaveActionResolver} says who): the damage
@@ -43,10 +41,10 @@ final class SaveActionStrike {
      *
      * @param failed the victims that failed their save and are still up
      * @param hurt the victims that took damage
-     * @param damage the damage they took, all together
+     * @param dealt what it did to them, all together
      * @param saved whoever succeeded, those among them that were in no state to fight
      */
-    record Toll(List<Combatant> failed, Set<Combatant> hurt, int damage, List<Combatant> saved) {}
+    record Toll(List<Combatant> failed, Set<Combatant> hurt, Dealt dealt, List<Combatant> saved) {}
 
     /**
      * What an attack bursts into: the saves, the damage and the effects. Whoever calls logs it as a part of what the attack was.
@@ -66,7 +64,8 @@ final class SaveActionStrike {
         }
         Toll toll = strike(self, action, victims, fallen);
         if (action.spell() == null) {
-            ctx.log(new CombatEvent.AbilityUse(self.id(), action.name(), action.cost().code(), victims.size(), toll.damage()));
+            ctx.log(new CombatEvent.AbilityUse(self.id(), action.name(), action.cost().code(), victims.size(),
+                    toll.dealt().damage(), toll.dealt().taken()));
             riders.onFailedSave(toll.failed(), self, action);
             return toll;
         }
@@ -76,7 +75,7 @@ final class SaveActionStrike {
             applier.concentration().on(self, action.name());
         }
         int targets = action.dealsDamage() ? toll.hurt().size() : toll.failed().size();
-        ctx.log(action.spell().castBy(self, action.name(), action.cost(), targets, toll.damage()));
+        ctx.log(action.spell().castBy(self, action.name(), action.cost(), targets, toll.dealt()));
         return toll;
     }
 
@@ -87,7 +86,10 @@ final class SaveActionStrike {
      *     hurt: a creature this use drops is not hit twice
      */
     private Toll strike(Combatant self, SaveAction action, List<Combatant> victims, List<Combatant> fallen) {
-        Damage rolled = rollDamage(self, action);
+        Damage rolled = action.rollDamage(ctx.rng().stream(self.id() + ":" + action.name() + ":dmg"));
+        if (action.dealsDamage()) {
+            rolled = rolled.less(rolls.offDamage(self, action.name()));
+        }
         // Every victim saves before anybody is hurt: an aura or a buff that is in place when the action is used helps
         // them all, whoever the same action drops or shakes out of concentration.
         boolean[] saved = new boolean[victims.size()];
@@ -98,20 +100,20 @@ final class SaveActionStrike {
         for (int i = 0; i < fallenSaved.length; i++) {
             fallenSaved[i] = saves(self, action, fallen.get(i));
         }
-        int total = 0;
+        Dealt total = Dealt.NOTHING;
         Set<Combatant> hurt = new HashSet<>();
         for (int i = 0; i < saved.length; i++) {
-            int dealt = hurt(self, action, victims.get(i), saved[i], rolled);
-            total += dealt;
-            if (dealt > 0) {
+            Dealt dealt = hurt(self, action, victims.get(i), saved[i], rolled);
+            total = total.plus(dealt);
+            if (dealt.damage() > 0) {
                 hurt.add(victims.get(i));
             }
         }
         // What a creature at 0 Hit Points takes removes none: it is not part of the damage dealt. Nor are the fallen counted.
         for (int i = 0; i < fallenSaved.length; i++) {
             boolean hasHitPoints = fallen.get(i).isConscious();
-            int dealt = hurt(self, action, fallen.get(i), fallenSaved[i], rolled);
-            total += hasHitPoints ? dealt : 0;
+            Dealt dealt = hurt(self, action, fallen.get(i), fallenSaved[i], rolled);
+            total = hasHitPoints ? total.plus(dealt) : total;
         }
         List<Combatant> failed = IntStream.range(0, saved.length).filter(i -> !saved[i]).mapToObj(victims::get)
                 .filter(Combatant::isConscious).toList();
@@ -119,20 +121,6 @@ final class SaveActionStrike {
                 IntStream.range(0, saved.length).filter(i -> saved[i]).mapToObj(victims::get),
                 IntStream.range(0, fallenSaved.length).filter(i -> fallenSaved[i]).mapToObj(fallen::get)).toList();
         return new Toll(failed, hurt, total, succeeded);
-    }
-
-    /** Every component of the damage, rolled once and shared by all the victims (2024 rule); nothing for an action without any. */
-    private Damage rollDamage(Combatant self, SaveAction action) {
-        if (!action.dealsDamage()) {
-            return new Damage(List.of(), false);
-        }
-        Rng stream = ctx.rng().stream(self.id() + ":" + action.name() + ":dmg");
-        List<Damage.Component> rolled = new ArrayList<>();
-        rolled.add(new Damage.Component(action.damageType(), action.damage().roll(stream)));
-        for (ExtraDamage extra : action.extraDamage()) {
-            rolled.add(new Damage.Component(extra.type(), extra.damage().roll(stream)));
-        }
-        return new Damage(rolled, false).less(rolls.offDamage(self, action.name()));
     }
 
     /** One victim's saving throw, from a stream of its own. */
@@ -145,14 +133,14 @@ final class SaveActionStrike {
 
     /**
      * What one victim takes: on a success each component is halved (rounded down) or dropped, and each is then reduced
-     * by the victim's response to its type. What a spell does later to one that failed is noted. Returns the damage dealt.
+     * by the victim's response to its type. What a spell does later to one that failed is noted.
      */
-    private int hurt(Combatant self, SaveAction action, Combatant victim, boolean saved, Damage rolled) {
+    private Dealt hurt(Combatant self, SaveAction action, Combatant victim, boolean saved, Damage rolled) {
         if (!saved && action.spell() != null) {
             later.after(self, victim, action.name(), action.spell());
         }
         if (saved && !action.halfOnSuccess()) {
-            return 0;
+            return Dealt.NOTHING;
         }
         return applier.deal(self, victim, saved ? rolled.halved() : rolled);
     }

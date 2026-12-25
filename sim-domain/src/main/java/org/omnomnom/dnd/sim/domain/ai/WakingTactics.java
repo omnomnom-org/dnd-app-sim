@@ -21,11 +21,11 @@ final class WakingTactics {
     /** How near a creature has to be to wake another. */
     private static final int REACH_FT = 5;
 
-    /** An ally that waking gives a turn, and what it is expected to do with it. */
+    /** An ally that waking gives a turn, and what it is expected to do with it to the foe that the creature itself would go for. */
     private record Sleeper(Combatant ally, double worth, int distanceFt) {
 
-        static Sleeper of(Combatant ally, Combatant self) {
-            return new Sleeper(ally, TacticalPolicy.threatOf(ally), GridMath.distanceFt(self.position(), ally.position()));
+        static Sleeper of(Combatant ally, Combatant self, Combatant foe) {
+            return new Sleeper(ally, TacticalPolicy.expectedTurnAt(foe, ally), GridMath.distanceFt(self.position(), ally.position()));
         }
     }
 
@@ -36,16 +36,17 @@ final class WakingTactics {
      * walks to one that is not beside it when the walk brings it there this turn and is expected to cost it nothing, or less than
      * what it gains ({@link MovementTactics#walkToHelp}); else the next one is asked about. Returns whether the action went to it.
      *
+     * @param foe whom the creature itself would go for
      * @param ownAction what the creature's own action is expected to do; asked for only when somebody can be woken
      */
-    static boolean wokeAnAlly(TurnApi api, MovementTactics moves, DoubleSupplier ownAction) {
+    static boolean wokeAnAlly(TurnApi api, MovementTactics moves, Combatant foe, DoubleSupplier ownAction) {
         List<Combatant> asleep = api.allies().stream().filter(api::wakingGivesATurn).filter(ally -> !bringsItBack(api, ally)).toList();
         if (asleep.isEmpty()) {
             return false;
         }
         double own = Math.max(0, ownAction.getAsDouble());
         List<Sleeper> worthIt = asleep.stream()
-                .map(ally -> Sleeper.of(ally, api.self()))
+                .map(ally -> Sleeper.of(ally, api.self(), foe))
                 .filter(sleeper -> sleeper.worth() >= own)
                 .sorted(Comparator.comparingDouble(Sleeper::worth).reversed().thenComparingInt(Sleeper::distanceFt))
                 .toList();

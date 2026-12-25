@@ -14,7 +14,7 @@ import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent.ConditionChange;
 import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
-import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
+import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
@@ -208,7 +208,7 @@ class ProneAndFearTest {
         Combatant hero = heroOfSpeed(SPEED);
         Skirmish skirmish = Skirmish.on(OPEN, hero, wolf);
         skirmish.effects().apply(hero, EffectSpec.of(WOLF, "Sleep", Ending.OPEN, Condition.UNCONSCIOUS).limiting(Limits.NONE.endingOnDamage()));
-        assertThat(skirmish.applier().deal(wolf, hero, Damage.of(DamageType.FORCE, 1))).isEqualTo(1);
+        assertThat(skirmish.applier().deal(wolf, hero, Damage.of(DamageType.FORCE, 1)).damage()).isEqualTo(1);
         assertThat(hero.conditionList()).containsExactly(Condition.PRONE);
         assertThat(skirmish.of(ConditionChange.class)).containsExactly(
                 ConditionChange.gained(HERO, Condition.UNCONSCIOUS, WOLF, "Sleep"),

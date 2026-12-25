@@ -455,7 +455,7 @@ class MonsterConditionAuditTest {
                 asking.add(t.slug() + " / " + aura.name());
                 for (boolean victimSaves : new boolean[] {false, true}) {
                     long asked = fight(t, TurnPolicy.IDLE, victimSaves).stream()
-                            .filter(e -> e.equals(new CombatEvent.AbilityUse(MONSTER, aura.name(), NO_COST, 1, 0))).count();
+                            .filter(e -> e.equals(new CombatEvent.AbilityUse(MONSTER, aura.name(), NO_COST, 1, 0, 0))).count();
                     assertThat(asked).as(t.slug()).isEqualTo(victimSaves && aura.immuneOnSuccess() ? 1 : ROUNDS);
                 }
             }
@@ -570,7 +570,7 @@ class MonsterConditionAuditTest {
                 };
                 for (boolean victimSaves : new boolean[] {false, true}) {
                     List<CombatEvent> log = fight(with(t, List.of(action)), uses, victimSaves);
-                    assertThat(log.stream().filter(e -> e instanceof CombatEvent.AbilityUse(var who, var what, var cost, var targets, var damage)
+                    assertThat(log.stream().filter(e -> e instanceof CombatEvent.AbilityUse(var who, var what, var cost, var targets, var damage, var taken)
                             && who.equals(MONSTER) && what.equals(action.name()))).as(t.slug() + " / " + action.name()).isNotEmpty();
                     Reading reading = new Reading(src, differences);
                     reading.follow(log, Map.of(), onFail, victimSaves);

@@ -9,7 +9,7 @@ import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
-import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
+import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
@@ -99,7 +99,7 @@ class FallenInAnAreaTest {
         assertThat(down.dead()).isFalse();
         assertThat(skirmish.of(CombatEvent.DeathSave.class)).containsExactly(CombatEvent.DeathSave.failedByDamage(DOWN));
         // The cast reports the creature that stood, and nothing of the one that lay there.
-        assertThat(skirmish.of(CombatEvent.SpellCast.class)).containsExactly(new CombatEvent.SpellCast(MAGE, "Blast", 1, 1, FULL, 0));
+        assertThat(skirmish.of(CombatEvent.SpellCast.class)).containsExactly(new CombatEvent.SpellCast(MAGE, "Blast", 1, 1, FULL, FULL, 0));
         assertThat(up.hp()).isEqualTo(100 - FULL);
     }
 
@@ -228,7 +228,7 @@ class FallenInAnAreaTest {
 
         assertThat(down.dead()).isTrue();
         // One creature had to save and 20 damage was dealt: the fallen one is in neither figure.
-        assertThat(skirmish.of(CombatEvent.AbilityUse.class)).containsExactly(new CombatEvent.AbilityUse(DRAGON, BREATH, "action", 1, FULL));
+        assertThat(skirmish.of(CombatEvent.AbilityUse.class)).containsExactly(new CombatEvent.AbilityUse(DRAGON, BREATH, "action", 1, FULL, FULL));
         assertThat(skirmish.of(CombatEvent.Death.class)).containsExactly(new CombatEvent.Death(DOWN));
     }
 

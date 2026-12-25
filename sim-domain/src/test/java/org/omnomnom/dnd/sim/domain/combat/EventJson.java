@@ -60,6 +60,7 @@ final class EventJson {
                 n.put("hit", e.hit());
                 n.put("crit", e.crit());
                 n.put("damage", e.damage());
+                n.put("taken", e.taken());
             }
             case CombatEvent.Opportunity e -> {
                 n.put("kind", "opportunity");
@@ -67,6 +68,7 @@ final class EventJson {
                 n.put("target", e.target());
                 n.put("hit", e.hit());
                 n.put("damage", e.damage());
+                n.put("taken", e.taken());
             }
             case CombatEvent.SpellCast e -> {
                 n.put("kind", "spell");
@@ -75,6 +77,7 @@ final class EventJson {
                 n.put("slotLevel", e.slotLevel());
                 n.put("targets", e.targets());
                 n.put("damage", e.damage());
+                n.put("taken", e.taken());
                 n.put("healing", e.healing());
                 if (e.cost() != null) {
                     n.put("cost", e.cost());
@@ -122,6 +125,7 @@ final class EventJson {
                 n.put("source", e.source());
                 n.put("target", e.target());
                 n.put("damage", e.damage());
+                n.put("taken", e.taken());
             }
             case CombatEvent.BuffApplied e -> {
                 n.put("kind", "buffApplied");
@@ -135,6 +139,7 @@ final class EventJson {
                 n.put("buff", e.buff());
                 n.put("beneficiary", e.beneficiary());
                 n.put("amount", e.amount());
+                n.put("taken", e.taken());
             }
             case CombatEvent.AbilityUse e -> {
                 n.put("kind", "ability");
@@ -143,6 +148,7 @@ final class EventJson {
                 n.put("cost", e.cost());
                 n.put("targets", e.targets());
                 n.put("damage", e.damage());
+                n.put("taken", e.taken());
             }
             case CombatEvent.Recharge e -> {
                 n.put("kind", "recharge");

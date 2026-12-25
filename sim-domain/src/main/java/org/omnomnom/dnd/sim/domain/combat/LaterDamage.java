@@ -30,6 +30,13 @@ final class LaterDamage {
         }
     }
 
+    /** The same for an attack that hit, which does nothing later unless it is a spell. */
+    void afterAHit(Combatant source, Combatant target, AttackProfile attack) {
+        if (attack.isASpell()) {
+            after(source, target, attack.name(), attack.casting().mark());
+        }
+    }
+
     /**
      * The turn of {@code c} comes to its end. The damage is logged as what an effect costs a creature at the start of its turn is
      * ({@link StartOfTurn}): after all it caused, with a creature at 0 Hit Points, for which it is a failed death save, in neither figure.
@@ -40,9 +47,10 @@ final class LaterDamage {
             if (!c.dead()) {
                 boolean up = c.isConscious();
                 int amount = now.damage().damage().roll(ctx.rng().stream(now.source().id() + ":" + now.spell() + ":later:" + c.id()));
-                int dealt = applier.deal(now.source(), c, Damage.of(now.damage().type(), amount));
+                Dealt dealt = applier.deal(now.source(), c, Damage.of(now.damage().type(), amount));
+                Dealt felt = up ? dealt : Dealt.NOTHING;
                 ctx.log(new CombatEvent.AbilityUse(
-                        now.source().id(), now.spell(), CombatEvent.AbilityUse.NO_COST, up ? 1 : 0, up ? dealt : 0));
+                        now.source().id(), now.spell(), CombatEvent.AbilityUse.NO_COST, up ? 1 : 0, felt.damage(), felt.taken()));
             }
         }
     }

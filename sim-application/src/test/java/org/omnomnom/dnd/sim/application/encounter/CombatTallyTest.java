@@ -14,9 +14,9 @@ class CombatTallyTest {
     @Test
     void anAbilityUseCountsAsItsSourcesDamageWhateverItCost() {
         CombatTally tally = new CombatTally();
-        tally.accept(new CombatEvent.AbilityUse(DRAGON, BREATH, "action", 3, 40));
-        tally.accept(new CombatEvent.AbilityUse(DRAGON, "Tail Sweep", "legendary", 1, 7));
-        tally.accept(new CombatEvent.AbilityUse("wyrmling", BREATH, "bonus-action", 1, 5));
+        tally.accept(new CombatEvent.AbilityUse(DRAGON, BREATH, "action", 3, 40, 40));
+        tally.accept(new CombatEvent.AbilityUse(DRAGON, "Tail Sweep", "legendary", 1, 7, 7));
+        tally.accept(new CombatEvent.AbilityUse("wyrmling", BREATH, "bonus-action", 1, 5, 5));
         assertThat(tally.counts(DRAGON).damage).isEqualTo(47.0);
         assertThat(tally.counts("wyrmling").damage).isEqualTo(5.0);
         assertThat(tally.counts(DRAGON).healing).isZero();
@@ -25,9 +25,9 @@ class CombatTallyTest {
     @Test
     void itAddsToTheDamageOfAttacksAndLegendaryAttacks() {
         CombatTally tally = new CombatTally();
-        tally.accept(new CombatEvent.Attack(DRAGON, "hero", "Rend", 15, true, false, 13));
-        tally.accept(new CombatEvent.Legendary(DRAGON, "hero", 9));
-        tally.accept(new CombatEvent.AbilityUse(DRAGON, BREATH, "action", 2, 30));
+        tally.accept(new CombatEvent.Attack(DRAGON, "hero", "Rend", 15, true, false, 13, 13));
+        tally.accept(new CombatEvent.Legendary(DRAGON, "hero", 9, 5));
+        tally.accept(new CombatEvent.AbilityUse(DRAGON, BREATH, "action", 2, 30, 30));
         assertThat(tally.counts(DRAGON).damage).isEqualTo(52.0);
     }
 
@@ -35,8 +35,8 @@ class CombatTallyTest {
     @Test
     void aCastCountsOnceWhateverItCost() {
         CombatTally tally = new CombatTally();
-        tally.accept(new CombatEvent.SpellCast(DRAGON, "Scorching Ray", 3, 2, 21, 0));
-        tally.accept(new CombatEvent.SpellCast(DRAGON, "Scorching Ray", 3, 1, 14, 0, "legendary"));
+        tally.accept(new CombatEvent.SpellCast(DRAGON, "Scorching Ray", 3, 2, 21, 21, 0));
+        tally.accept(new CombatEvent.SpellCast(DRAGON, "Scorching Ray", 3, 1, 14, 14, 0, "legendary"));
         assertThat(tally.counts(DRAGON).damage).isEqualTo(35.0);
         assertThat(tally.counts(DRAGON).healing).isZero();
     }

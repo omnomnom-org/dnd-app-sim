@@ -16,7 +16,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent.ConditionChange;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
-import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
+import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.Condition;
@@ -162,7 +162,7 @@ class HoldsAndLimitsTest {
         assertThat(turn.resources().movementFt()).isEqualTo(SPEED);
         assertThat(hero.conditionList()).isEmpty();
         assertThat(skirmish.events()).endsWith(
-                new CombatEvent.AbilityUse(HERO, "Escape", "action", 0, 0),
+                CombatEvent.AbilityUse.harmless(HERO, "Escape", "action"),
                 ConditionChange.lost(HERO, Condition.GRAPPLED, WORM, ConditionChange.ESCAPED),
                 ConditionChange.lost(HERO, Condition.RESTRAINED, WORM, ConditionChange.ESCAPED));
         assertThat(turn.escape()).as("free, and without an action").isFalse();
@@ -176,7 +176,7 @@ class HoldsAndLimitsTest {
         assertThat(turn.resources().action()).isFalse();
         assertThat(turn.resources().movementFt()).isZero();
         assertThat(hero.isHeld()).isTrue();
-        assertThat(skirmish.events()).last().isEqualTo(new CombatEvent.AbilityUse(HERO, "Escape", "action", 0, 0));
+        assertThat(skirmish.events()).last().isEqualTo(CombatEvent.AbilityUse.harmless(HERO, "Escape", "action"));
     }
 
     @Test
@@ -493,7 +493,7 @@ class HoldsAndLimitsTest {
         fight.turnOf(mage, SPEED).castSpell(SpellCatalog.HOLD_PERSON, held);
         assertThat(held.hasCondition(Condition.PARALYZED)).isTrue();
 
-        new Riders(new Rolls(fight.ctx()), fight.effects(), fight.resolvers().concentration(), new ForcedMovement(fight.ctx(), fight.effects()))
+        new Riders(new Rolls(fight.ctx()), fight.effects(), fight.resolvers().concentration(), new ForcedMovement(fight.ctx(), fight.effects()), null)
                 .impose(mage, EffectSpec.of(WORM, "Touch", Ending.startOfTurnOf(WORM), Condition.PARALYZED));
 
         assertThat(mage.concentratingOn()).isNull();

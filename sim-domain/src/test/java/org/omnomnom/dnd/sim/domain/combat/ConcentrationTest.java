@@ -13,8 +13,8 @@ import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
 import org.omnomnom.dnd.sim.domain.combat.spell.BuffSpec;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
-import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.content.feature.StunningStrikeFeature;
+import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
@@ -86,7 +86,7 @@ class ConcentrationTest {
         assertThat(wizard.concentratingOn()).isEqualTo(PATTERN);
         // The hold ended before the pattern was cast: its end is in the log before the cast.
         assertThat(skirmish.events()).containsSubsequence(
-                new CombatEvent.ConcentrationBroken(WIZARD), new CombatEvent.SpellCast(WIZARD, "Hypnotic Pattern", 3, 2, 0, 0));
+                new CombatEvent.ConcentrationBroken(WIZARD), new CombatEvent.SpellCast(WIZARD, "Hypnotic Pattern", 3, 2, 0, 0, 0));
     }
 
     @Test

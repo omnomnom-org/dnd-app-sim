@@ -7,6 +7,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.DoubleSupplier;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.Conditions;
 import org.omnomnom.dnd.sim.domain.combat.Limits;
@@ -32,7 +33,8 @@ import org.omnomnom.dnd.sim.domain.grid.GridMath;
  *
  * <p>One that is a part of the creature's Multiattack is used in its place in that routine, when it is worth more than the
  * attack it takes the place of ({@link #usedInRoutine}). There one that does something to a single creature is for the creature
- * that the attack would be made at, and for nobody else, as long as that attack can be made: a creature that has begun on one
+ * that the attack would be made at, and for nobody else, unless that attack does not reach whom the creature goes for or can be
+ * made at nobody: a creature that has begun on one
  * opponent does not turn to a fresh one because there is more left of it to hurt. Used alone, instead of all attacks, it has to be worth more than the
  * whole routine, itself included.
  *
@@ -43,8 +45,8 @@ import org.omnomnom.dnd.sim.domain.grid.GridMath;
  * <ul>
  *   <li>From out of reach an area is valued against one target only, the one the creature would close in on, however
  *       many it would catch once there.
- *   <li>The creature's attacks count at their full expected damage even on a turn on which they cannot be made, so a
- *       save action worth less than they are is passed over for attacks that do not reach.
+ *   <li>Against a save action used alone the creature's attacks count for whom it gets to on foot, not for whom a teleport
+ *       would bring it to.
  *   <li>A part of a routine that does something to only one creature is not saved up for whom the rest of the routine is
  *       about to leave Prone or Grappled: each part is weighed as things stand when its turn comes.
  *   <li>An effect that ends with the creature's own current turn still counts as being there, so that a gaze that frightens
@@ -52,7 +54,7 @@ import org.omnomnom.dnd.sim.domain.grid.GridMath;
  *   <li>A creature does not hold back a limited action (Recharge, so many a day) for a better moment, nor try its
  *       second-best save action when the best turns out not to be usable.
  *   <li>A creature with no attacks does not move while its save actions are spent.
- *   <li>Other creatures gauge a monster's threat by its attacks, not by its save actions.
+ *   <li>Other creatures gauge what there is to fear of a monster by its attacks and its damage spells, not by its save actions.
  *   <li>An action whose failed save only slows its victims, takes their Reactions or leaves them one of their action and
  *       their Bonus Action is worth nothing beside its damage, and one without damage is then not used. The same goes for one
  *       that lowers their Armor Class, their attack rolls or their saves to keep a concentration.
@@ -93,30 +95,33 @@ final class SaveActionTactics {
     private SaveActionTactics() {}
 
     /**
-     * Spend the turn's action on a save action, if the best of those the creature has ready is worth strictly more
-     * than {@code otherwise}: what it expects of the attacks or the spell it would use instead. The first of equally
+     * Spend the turn's action on a save action, if the best of those the creature has ready is worth something, and strictly
+     * more than what it would do {@code otherwise}. The first of equally
      * good save actions wins. When the action was valued by an aim that catches somebody from where the creature
      * stands, it is used with that aim from there, without a step, so that what was valued is what happens. Only when
      * no aim catches anybody from there does the creature first close in on {@code damageTarget}, until the target is
      * near enough to be aimed at, and then aim as well as it can from where it has got to. There the action is weighed
-     * again: it is used only if that aim is still worth strictly more than {@code otherwise}, so a limited action is
-     * not spent on a bystander worth next to nothing.
+     * again, against what the creature would otherwise do from there: a limited action is not spent on a bystander worth
+     * less than an attack.
      *
      * <p>Returns whether a save action was used. When none was (none is ready, none is worth more, or after closing
      * in no aim is worth more) the action is still there to attack with, though the creature may have moved.
+     *
+     * @param otherwise what the creature expects this turn, from where it stands when it is asked, of the attacks or the spell it
+     *     would use instead; asked only when a save action might be used
      */
-    static boolean usedForAction(TurnApi api, MovementTactics moves, Combatant damageTarget, double otherwise) {
+    static boolean usedForAction(TurnApi api, MovementTactics moves, Combatant damageTarget, DoubleSupplier otherwise) {
         List<SaveAction> ready = ready(api, SaveAction.Cost.ACTION);
         if (ready.isEmpty()) {
             return false;
         }
         Plan best = bestOf(api, ready, damageTarget).orElseThrow();
-        if (best.value() <= Math.max(0, otherwise)) {
-            return false; // nor is an action used that would do nothing, by a creature with nothing better to do
+        if (!isWorthMoreThan(otherwise, best)) {
+            return false;
         }
         Optional<Plan> aimed = best.catchesSomebodyFromHere()
                 ? Optional.of(best)
-                : afterClosingIn(api, moves, best.action(), damageTarget).filter(plan -> plan.value() > otherwise);
+                : afterClosingIn(api, moves, best.action(), damageTarget).filter(plan -> isWorthMoreThan(otherwise, plan));
         return aimed.isPresent() && api.useSaveAction(aimed.get().action(), aimed.get().aims()).isPresent();
     }
 
@@ -128,6 +133,11 @@ final class SaveActionTactics {
     /** What the best of the save actions that {@link #usedForAction} would weigh is worth; 0 when none is ready. */
     static double worthForAction(TurnApi api, Combatant damageTarget) {
         return bestOf(api, ready(api, SaveAction.Cost.ACTION), damageTarget).map(Plan::value).orElse(0.0);
+    }
+
+    /** Nor is an action used that would do nothing, by a creature with nothing better to do. */
+    private static boolean isWorthMoreThan(DoubleSupplier otherwise, Plan plan) {
+        return plan.value() > 0 && plan.value() > otherwise.getAsDouble();
     }
 
     /**
@@ -165,7 +175,8 @@ final class SaveActionTactics {
      * is strictly more than {@code otherwise}. One that catches a single creature is aimed at {@code attacked}, any other as well
      * as it can be. Returns whether one was used.
      *
-     * @param attacked whom the attack would be made at; null when none can be made, and then every action is aimed as well as it can be
+     * @param attacked whom the attack would be made at; null when none can be made at whom the creature goes for, and then every action
+     *     is aimed as well as it can be
      * @param otherwise what is expected of the attack; 0 when none can be made
      */
     static boolean usedInRoutine(TurnApi api, List<SaveAction> actions, Combatant attacked, double otherwise) {
@@ -191,6 +202,17 @@ final class SaveActionTactics {
      */
     static double worthOnceCloseTo(TurnApi api, List<SaveAction> actions, Combatant target) {
         return readyAmong(api, actions).stream().mapToDouble(action -> fromHereOrOnceClose(api, action, target).value()).max().orElse(0);
+    }
+
+    /**
+     * What the best of these actions is worth in place of an attack at {@code target}, before the creature moves and as
+     * {@link #usedInRoutine} would then aim it: one that catches a single creature at {@code target}, from here or once the creature
+     * has closed in, any other as {@link #worthOnceCloseTo} has it. 0 when none is ready.
+     */
+    static double worthInPlaceOfAnAttackAt(TurnApi api, List<SaveAction> actions, Combatant target) {
+        return readyAmong(api, actions).stream()
+                .mapToDouble(action -> isForOne(action) ? worthTo(api, action, target) : fromHereOrOnceClose(api, action, target).value())
+                .max().orElse(0);
     }
 
     /** Whether one of these actions is ready and would do something to {@code target} from this many feet. */
@@ -231,7 +253,7 @@ final class SaveActionTactics {
 
     /** Those of {@code actions} whose limits let the creature use them now. The engine is not asked about none. */
     private static List<SaveAction> readyAmong(TurnApi api, List<SaveAction> actions) {
-        return actions.isEmpty() ? List.of() : actions.stream().filter(api.availableSaveActions()::contains).toList();
+        return actions.isEmpty() ? List.of() : actions.stream().filter(api::isReady).toList();
     }
 
     // ---- what one is worth ---------------------------------------------------------------------
@@ -293,11 +315,12 @@ final class SaveActionTactics {
 
     /**
      * What a failed save does to the creature beyond damage, in damage prevented, as the policy values a control spell:
-     * the creature's own output for the turns the effect lasts (one for an effect that ends with somebody's next turn,
-     * else the two a control is assumed to deny), at the assumed chance that it fails. All of that output is denied by
-     * an effect that keeps it from acting or has it grovel or run, two fifths by one that puts its attacks at a Disadvantage or gives
-     * others Advantage against it, nothing by any other; one that weakens it denies what {@link #weakening} says. Nothing is denied by
-     * conditions it has already or is immune to, nor on a creature that cannot act as it is: its turns are denied already.
+     * what its turns are worth ({@link TacticalPolicy#worthOfATurn}) while the effect lasts (one for an effect that ends with
+     * somebody's next turn, else the two a control is assumed to deny), at the assumed chance that it fails. All of that is
+     * denied by an effect that keeps it from acting or has it grovel or run, two fifths by one that puts its attacks at a
+     * Disadvantage or gives others Advantage against it, nothing by any other; one that weakens it denies what {@link #weakening}
+     * says. Nothing is denied by conditions it has already or is immune to, nor on a creature that cannot act as it is: its turns
+     * are denied already.
      */
     private static double worthBeyondDamage(SaveAction action, Combatant victim) {
         if (!Conditions.canAct(victim)) {
@@ -306,7 +329,7 @@ final class SaveActionTactics {
         double worth = 0;
         for (Rider rider : action.onFail()) {
             if (!rider.isNothingNewTo(victim)) {
-                double denied = shareDenied(rider) * TacticalPolicy.threatOf(victim) + weakening(rider.limits().penalties(), victim);
+                double denied = shareDenied(rider) * TacticalPolicy.worthOfATurn(victim) + weakening(rider.limits().penalties(), victim);
                 worth += TacticalPolicy.ASSUMED_SAVE_FAIL * turns(rider) * denied;
             }
         }
@@ -314,12 +337,13 @@ final class SaveActionTactics {
     }
 
     /**
-     * What an effect takes off a turn of the creature's output by weakening it: two fifths of it when it hinders the Strength of one
-     * that strikes with Strength, and what comes off a damage roll once for each attack it makes.
+     * What an effect takes off a turn of the creature's attacks by weakening it, at the assumed chance that they hit: two fifths of
+     * them when it hinders the Strength of one that strikes with Strength, and what comes off a damage roll for each of them.
      */
     private static double weakening(Limits.Penalties penalties, Combatant victim) {
         double hindered = penalties.strength() && TacticalPolicy.strikesWithStrength(victim) ? SHARE_HINDERED * TacticalPolicy.threatOf(victim) : 0;
-        return hindered + (penalties.damage() == null ? 0 : penalties.damage().mean() * TacticalPolicy.attacksOf(victim));
+        double lessDamage = penalties.damage() == null ? 0 : penalties.damage().mean() * TacticalPolicy.attacksOf(victim);
+        return (hindered + lessDamage) * TacticalPolicy.ASSUMED_HIT;
     }
 
     private static double turns(Rider rider) {

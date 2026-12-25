@@ -62,7 +62,7 @@ final class SaveActionResolver {
 
     /** The action and bonus-action save actions of {@code self} whose limits let it use them now, in its own order. */
     List<SaveAction> available(Combatant self) {
-        List<SaveAction> own = self.spec().saveActions();
+        List<SaveAction> own = self.statBlock().saveActions();
         return own.isEmpty() ? own : own.stream().filter(a -> isAvailable(self, a)).toList();
     }
 
@@ -116,7 +116,7 @@ final class SaveActionResolver {
         // Its own save actions cost an action or a bonus action; CombatantSpec admits no other.
         boolean costsAction = action.cost() == SaveAction.Cost.ACTION;
         boolean canPay = costsAction ? resources.action : resources.bonus;
-        if (!self.spec().saveActions().contains(action) || !canPay) {
+        if (!self.statBlock().saveActions().contains(action) || !canPay) {
             return OptionalInt.empty();
         }
         OptionalInt dealt = use(self, action, aims);
@@ -137,13 +137,13 @@ final class SaveActionResolver {
      * that may be this action, or it cannot be {@linkplain #use used}.
      */
     OptionalInt useInRoutine(Combatant self, SaveAction action, List<Cell> aims) {
-        boolean inARoutine = self.spec().routines().stream().anyMatch(routine -> routine.mayUse(action));
+        boolean inARoutine = self.statBlock().routines().stream().anyMatch(routine -> routine.mayUse(action));
         return inARoutine ? use(self, action, aims) : OptionalInt.empty();
     }
 
     /**
      * At the start of {@code self}'s turn each of its spent Recharge actions and moves rolls a d6, from a stream of its own, and
-     * is ready again on its minimum or more. They roll in the order the creature's spec lists them, one roll for each
+     * is ready again on its minimum or more. They roll in the order the creature's stat block lists them, one roll for each
      * name, and every roll is logged.
      */
     void rechargeAtTurnStart(Combatant self) {
@@ -152,7 +152,7 @@ final class SaveActionResolver {
             return;
         }
         Set<String> rolledFor = new HashSet<>();
-        for (Limited action : listed(self.spec())) {
+        for (Limited action : listed(self.statBlock())) {
             boolean spent = !uses.isAvailable(action);
             if (action.usage() instanceof SaveAction.Usage.Recharge(int min) && spent && rolledFor.add(action.name())) {
                 int d6 = Dice.rollDie(ctx.rng().stream(self.id() + ":recharge:" + action.name()), RECHARGE_DIE);
@@ -166,7 +166,7 @@ final class SaveActionResolver {
     }
 
     /**
-     * What may have a limit, in the order the creature's spec lists it: its own save actions, those of its legendary options,
+     * What may have a limit, in the order the stat block lists it: its own save actions, those of its legendary options,
      * then its special moves.
      */
     private static List<Limited> listed(CombatantSpec spec) {
@@ -246,7 +246,7 @@ final class SaveActionResolver {
         if (action.immuneOnSuccess()) {
             toll.saved().forEach(victim -> recordOf(self).makeImmune(action, victim));
         }
-        return toll.damage();
+        return toll.dealt().damage();
     }
 
     /**

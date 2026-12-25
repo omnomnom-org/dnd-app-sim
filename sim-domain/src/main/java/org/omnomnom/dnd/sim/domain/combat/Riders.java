@@ -19,12 +19,14 @@ final class Riders {
     private final Effects effects;
     private final Concentration concentration;
     private final ForcedMovement forced;
+    private final LaterDamage later;
 
-    Riders(Rolls rolls, Effects effects, Concentration concentration, ForcedMovement forced) {
+    Riders(Rolls rolls, Effects effects, Concentration concentration, ForcedMovement forced, LaterDamage later) {
         this.rolls = rolls;
         this.effects = effects;
         this.concentration = concentration;
         this.forced = forced;
+        this.later = later;
     }
 
     /**
@@ -64,7 +66,8 @@ final class Riders {
      * What a hit does beyond damage by the monster's stat block, in the stat block's order: to a target that is still
      * up, and to the monster itself whatever became of the target. What asks for a saving throw is not done on a success;
      * all that a hit asks the same save for is decided by one roll. A push or a pull comes before the rest of what the same
-     * sentence does. What a spell attack does, a spell has done ({@link #effect}).
+     * sentence does. What a spell attack does, a spell has done ({@link #effect}), and what it still does later is noted, whatever
+     * became of the target.
      */
     void onHit(Combatant attacker, Combatant target, AttackProfile attack, AttackSituation situation) {
         Map<Rider.Save, Boolean> saved = new HashMap<>();
@@ -78,6 +81,7 @@ final class Riders {
                 carryOut(attacker, bearer, rider, staysWithIt ? effect : null);
             }
         }
+        later.afterAHit(attacker, target, attack);
     }
 
     /** @param effect what stays with {@code bearer}; null when nothing does */

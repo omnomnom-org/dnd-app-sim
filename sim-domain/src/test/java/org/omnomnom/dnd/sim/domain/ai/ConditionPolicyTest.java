@@ -34,8 +34,8 @@ import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent.ConditionChange;
 import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
-import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.content.feature.RageFeature;
+import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.Condition;
@@ -50,12 +50,14 @@ import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
 /**
  * What the policy does about conditions: a creature stands up first, breaks free only when it could do nothing else,
  * heals nobody who cannot be healed, and uses an action that only frightens or poisons when that is worth more than
- * its attacks. Damage is a flat amount and the assumed chance to hit is one half, so what is compared is exact.
+ * its attacks. Damage is a flat amount and an attack is expected to hit half the time, so what is compared is exact.
  */
 class ConditionPolicyTest {
 
+    /** Everybody's Armor Class. By what the policy counts {@link SureBlow#even} hits it half the time. */
+    private static final int AC = 15;
     private static final Grid OPEN = Grid.open(30, 20);
-    private static final TurnPolicy POLICY = TacticalPolicy.create(new TacticsWeights(2, 1, 0.1, 5, 0.5));
+    private static final TurnPolicy POLICY = TacticalPolicy.DEFAULT;
     private static final String HERO = "hero";
     private static final String BEAST = "beast";
     private static final String ROAR = "Roar";
@@ -67,11 +69,11 @@ class ConditionPolicyTest {
     }
 
     private static AttackProfile melee(String name, int reachFt, int damage) {
-        return AttackProfile.builder(name, AttackKind.MELEE, 50, Dice.of(0, 1, damage), DamageType.SLASHING).reachFt(reachFt).build();
+        return SureBlow.even(AC, name, AttackKind.MELEE, damage, DamageType.SLASHING).reachFt(reachFt).build();
     }
 
     private static CombatantSpec.Builder spec(String id, Side side, Cell at, AttackProfile... attacks) {
-        return CombatantSpec.builder(id, id, side, 5, AbilityScores.allTens(), 1, STURDY).position(at).attacks(List.of(attacks))
+        return CombatantSpec.builder(id, id, side, 5, AbilityScores.allTens(), AC, STURDY).position(at).attacks(List.of(attacks))
                 .saveBonuses(Map.of(Ability.WIS, FAILS));
     }
 
@@ -112,12 +114,12 @@ class ConditionPolicyTest {
     @Test
     void aCreatureKnockedDownOnItsWalkStandsUpAgainWhenItHasTheMovement() {
         Combatant hero = new Combatant(spec(HERO, Side.PARTY, at(5, 5), melee("Sword", 5, 10)).build());
-        AttackProfile hook = AttackProfile.builder("Hook", AttackKind.MELEE, 50, Dice.of(0, 1, 1), DamageType.SLASHING).reachFt(5)
+        AttackProfile hook = SureBlow.even(AC, "Hook", AttackKind.MELEE, 1, DamageType.SLASHING).reachFt(5)
                 .onHit(Rider.of(Condition.PRONE, Until.OPEN)).build();
         // The guard is held until damaged, so the hero goes for the other one and takes the guard's strike on the way.
         Combatant guard = new Combatant(spec("guard", Side.ENEMY, at(4, 5), hook).build());
         guard.applyEffect(EffectSpec.of("wizard", "Fear", Ending.OPEN, Condition.CHARMED));
-        Combatant prey = new Combatant(CombatantSpec.builder("prey", "prey", Side.ENEMY, 5, AbilityScores.allTens(), 1, 5).position(at(8, 5)).build());
+        Combatant prey = new Combatant(CombatantSpec.builder("prey", "prey", Side.ENEMY, 5, AbilityScores.allTens(), AC, 5).position(at(8, 5)).build());
         EventLog log = roundOf(hero, guard, prey);
         assertThat(log.of(CombatEvent.Opportunity.class)).hasSize(1);
         assertThat(log.of(ConditionChange.class)).containsExactly(
@@ -154,7 +156,7 @@ class ConditionPolicyTest {
         CombatantSpec beast = spec(BEAST, Side.ENEMY, at(5, 5), claw)
                 .routines(List.of(new AttackRoutine(List.of(new AttackRoutine.Slot(List.of(claw)))))).build();
         Combatant sturdy = new Combatant(spec("sturdy", Side.PARTY, at(6, 5)).build());
-        CombatantSpec frail = CombatantSpec.builder("frail", "frail", Side.PARTY, 5, AbilityScores.allTens(), 1, 5).position(at(5, 8)).build();
+        CombatantSpec frail = CombatantSpec.builder("frail", "frail", Side.PARTY, 5, AbilityScores.allTens(), AC, 5).position(at(5, 8)).build();
         assertThat(roundOf(new Combatant(beast), sturdy, new Combatant(frail)).of(CombatEvent.Attack.class))
                 .extracting(CombatEvent.Attack::target).containsExactly("frail");
         assertThat(roundOf(keptProne(beast), sturdy, new Combatant(frail)).of(CombatEvent.Attack.class))
@@ -305,7 +307,7 @@ class ConditionPolicyTest {
         hero.applyEffect(grip(escapeDc));
         hero.applyEffect(EffectSpec.of(BEAST, "Tail", Ending.OPEN, Condition.PRONE));
         EventLog log = roundOf(hero, new Combatant(spec(BEAST, Side.ENEMY, at(8, 5)).build()));
-        assertThat(log.of(CombatEvent.AbilityUse.class)).containsExactly(new CombatEvent.AbilityUse(HERO, "Escape", "action", 0, 0));
+        assertThat(log.of(CombatEvent.AbilityUse.class)).containsExactly(CombatEvent.AbilityUse.harmless(HERO, "Escape", "action"));
         assertThat(log.of(CombatEvent.Attack.class)).isEmpty();
         assertThat(log.of(CombatEvent.Dash.class)).isEmpty();
         assertThat(hero.isHeld()).isEqualTo(!getsFree);
@@ -317,7 +319,7 @@ class ConditionPolicyTest {
 
     @Test
     void theAttackAHeldCreatureIsSparedGoesToSomebodyElseOrIsLost() {
-        AttackProfile bite = AttackProfile.builder("Bite", AttackKind.MELEE, 50, Dice.of(0, 1, 30), DamageType.PIERCING).reachFt(10)
+        AttackProfile bite = SureBlow.even(AC, "Bite", AttackKind.MELEE, 30, DamageType.PIERCING).reachFt(10)
                 .onHit(new Rider(Set.of(Condition.GRAPPLED), Until.OPEN, null,
                         Limits.NONE.withHold(new Limits.Hold(17, false, 10, 1, "Tail")), null, false)).build();
         AttackProfile tail = melee("Tail", 15, 20);
@@ -359,9 +361,9 @@ class ConditionPolicyTest {
                 false, false, new SaveAction.Usage.AtWill(), List.of(riders), null, null);
     }
 
-    /** A hero whose attack deals 40: that is its threat. */
+    /** A hero whose axe deals 50 six times in ten: its turn is worth 30. */
     private static Combatant threatening(String id, Cell at, Condition... immunities) {
-        return new Combatant(spec(id, Side.PARTY, at, melee("Axe", 5, 40)).conditionImmunities(Set.of(immunities)).build());
+        return new Combatant(spec(id, Side.PARTY, at, melee("Axe", 5, 50)).conditionImmunities(Set.of(immunities)).build());
     }
 
     /** Whether a beast with a claw for this much damage, expected to hit half the time, roars instead. */
@@ -374,14 +376,14 @@ class ConditionPolicyTest {
     }
 
     /**
-     * Half the time the save fails; the effect lasts one turn or counts as two; it is worth all of the 40 the hero deals,
-     * or two fifths of it. The beast roars when that is strictly more than half its claw.
+     * Half the time the save fails; the effect lasts one turn or counts as two; it is worth all of the 30 the hero is
+     * expected to deal, or two fifths of it. The beast roars when that is strictly more than half its claw.
      */
     @ParameterizedTest
     @CsvSource({
-        "FRIGHTENED, START_OF_SOURCE_TURN, 16", "POISONED, END_OF_TARGET_TURN, 16", "BLINDED, END_OF_SOURCE_TURN, 16",
-        "PRONE, OPEN, 32", "RESTRAINED, MINUTE, 32",
-        "INCAPACITATED, START_OF_SOURCE_TURN, 40", "PARALYZED, MINUTE, 80", "STUNNED, END_OF_SOURCE_TURN, 40"
+        "FRIGHTENED, START_OF_SOURCE_TURN, 12", "POISONED, END_OF_TARGET_TURN, 12", "BLINDED, END_OF_SOURCE_TURN, 12",
+        "PRONE, OPEN, 24", "RESTRAINED, MINUTE, 24",
+        "INCAPACITATED, START_OF_SOURCE_TURN, 30", "PARALYZED, MINUTE, 60", "STUNNED, END_OF_SOURCE_TURN, 30"
     })
     void anActionThatOnlyHindersIsUsedWhenItIsWorthMoreThanTheAttacks(Condition condition, Until until, int clawWorthTheSame) {
         SaveAction roar = roar(Cost.ACTION, null, Rider.of(condition, until));
@@ -395,19 +397,19 @@ class ConditionPolicyTest {
     }
 
     /**
-     * Half the time the save fails, and the breath counts for two turns: it is worth two fifths of the 40 a hit of a hero deals that
-     * strikes with Strength, and what comes off each of its damage rolls, which is 5 on average.
+     * Half the time the save fails, and the breath counts for two turns. Of each attack of a hero, which hits six times in ten, it
+     * takes two fifths of the 40 when that one strikes with Strength, and what comes off its damage roll, which is 5 on average.
      */
     @ParameterizedTest
     @CsvSource({
-        "MELEE, 1d9, 0, 42", "MELEE, 1d9, 1, 84", "MELEE, , 1, 64", "RANGED, 1d9, 0, 10", "RANGED, 1d9, 1, 20"
+        "MELEE, 1d9, 0, 26", "MELEE, 1d9, 1, 51", "MELEE, , 1, 39", "RANGED, 1d9, 0, 6", "RANGED, 1d9, 1, 12"
     })
-    void aBreathThatWeakensIsWorthTheStrengthAndTheDamageItTakes(AttackKind kind, String dice, int extraAttacks, int clawWorthTheSame) {
+    void aBreathThatWeakensIsWorthTheStrengthAndTheDamageItTakes(AttackKind kind, String dice, int extraAttacks, int clawWorthMore) {
         SaveAction breath = weakeningBreath(dice == null ? null : Dice.of(1, 9));
         AttackProfile weapon = AttackProfile.builder("Weapon", kind, 5, Dice.of(0, 1, 40), DamageType.SLASHING).rangeFt(60).build();
         Supplier<Combatant> hero = () -> new Combatant(spec(HERO, Side.PARTY, at(11, 10), weapon).extraAttacks(extraAttacks).build());
-        assertThat(roars(clawWorthTheSame, breath, hero.get())).isFalse();
-        assertThat(roars(clawWorthTheSame - 1, breath, hero.get())).isTrue();
+        assertThat(roars(clawWorthMore, breath, hero.get())).isFalse();
+        assertThat(roars(clawWorthMore - 1, breath, hero.get())).isTrue();
     }
 
     /** Neither does it to an archer that loses nothing but its Strength, nor to one with nothing to attack with. */
@@ -421,11 +423,11 @@ class ConditionPolicyTest {
     @Test
     void everyCreatureCaughtCountsAndSoDoesTheDamage() {
         SaveAction roar = roar(Cost.ACTION, null, Rider.of(Condition.FRIGHTENED, Until.START_OF_SOURCE_TURN));
-        assertThat(roars(31, roar, threatening(HERO, at(11, 10)), threatening("second", at(9, 10)))).isTrue();
-        assertThat(roars(32, roar, threatening(HERO, at(11, 10)), threatening("second", at(9, 10)))).isFalse();
+        assertThat(roars(23, roar, threatening(HERO, at(11, 10)), threatening("second", at(9, 10)))).isTrue();
+        assertThat(roars(24, roar, threatening(HERO, at(11, 10)), threatening("second", at(9, 10)))).isFalse();
         SaveAction thunder = roar(Cost.ACTION, Dice.of(0, 1, 10), Rider.of(Condition.FRIGHTENED, Until.START_OF_SOURCE_TURN));
-        assertThat(roars(25, thunder, threatening(HERO, at(11, 10)))).isTrue();
-        assertThat(roars(26, thunder, threatening(HERO, at(11, 10)))).isFalse();
+        assertThat(roars(21, thunder, threatening(HERO, at(11, 10)))).isTrue();
+        assertThat(roars(22, thunder, threatening(HERO, at(11, 10)))).isFalse();
     }
 
     @Test

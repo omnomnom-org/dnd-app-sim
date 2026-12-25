@@ -15,7 +15,10 @@ import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile.Hold;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
+import org.omnomnom.dnd.sim.domain.combat.EffectSpec;
 import org.omnomnom.dnd.sim.domain.combat.Encounter;
+import org.omnomnom.dnd.sim.domain.combat.Ending;
+import org.omnomnom.dnd.sim.domain.combat.Limits;
 import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
 import org.omnomnom.dnd.sim.domain.combat.ResourceSpec;
 import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
@@ -23,16 +26,15 @@ import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
 import org.omnomnom.dnd.sim.domain.combat.spell.BuffSpec;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
-import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.content.feature.MartialArtsFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.SteadyAimFeature;
+import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageResponse;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Side;
-import org.omnomnom.dnd.sim.domain.dice.Dice;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
 import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
@@ -44,6 +46,8 @@ import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
  */
 class SecondWeaponPolicyTest {
 
+    /** Everybody's Armor Class. By what the policy counts {@link SureBlow#usual} hits it six times in ten. */
+    private static final int AC = 12;
     private static final long SEED = 11;
     private static final Grid FIELD = Grid.open(40, 12);
     private static final String HERO = "hero";
@@ -56,7 +60,7 @@ class SecondWeaponPolicyTest {
     }
 
     private static AttackProfile.Builder weapon(String name, AttackKind kind, int damage, DamageType type) {
-        return AttackProfile.builder(name, kind, 20, Dice.of(0, 1, damage), type);
+        return SureBlow.usual(AC, name, kind, damage, type);
     }
 
     private static AttackProfile sword() {
@@ -76,7 +80,7 @@ class SecondWeaponPolicyTest {
     }
 
     private static CombatantSpec.Builder spec(String id, Side side, Cell at, int hp) {
-        return CombatantSpec.builder(id, id, side, 5, AbilityScores.allTens(), 1, hp).position(at);
+        return CombatantSpec.builder(id, id, side, 5, AbilityScores.allTens(), AC, hp).position(at);
     }
 
     private static CombatantSpec.Builder fighter(Cell at, int attacks) {
@@ -127,7 +131,9 @@ class SecondWeaponPolicyTest {
                 case CombatEvent.Attack attack -> deeds.add(attack.weapon() + " at " + attack.target());
                 case CombatEvent.Dash dash -> deeds.add("Dash of " + dash.id());
                 case CombatEvent.AbilityUse use -> deeds.add(use.ability());
-                default -> { }
+                default -> {
+                    // What becomes of a deed, and what others do, is not asked here.
+                }
             }
         }
         return deeds;
@@ -170,6 +176,16 @@ class SecondWeaponPolicyTest {
         Combatant idle = new Combatant(spec(FAR, Side.ENEMY, at(x, 5), TOUGH).build());
 
         assertThat(deeds(turn(FIELD, fighter(at(1, 5), 1), idle))).containsExactly(first, second);
+    }
+
+    /** A javelin would carry to the sleeper from where a walk ends. Nobody wakes it for that, so the hero Dashes for the one that is up. */
+    @Test
+    void aSleeperIsNoReasonToWalkInPlaceOfADash() {
+        Combatant sleeper = foe(NEAR, at(9, 9), TOUGH);
+        sleeper.applyEffect(EffectSpec.of("caster", "Hypnotic Pattern", Ending.OPEN, Condition.INCAPACITATED).limiting(Limits.NONE.endingOnDamage()));
+        Combatant idle = new Combatant(spec(FAR, Side.ENEMY, at(20, 5), TOUGH).build());
+
+        assertThat(deeds(turn(FIELD, fighter(at(1, 5), 1), sleeper, idle))).containsExactly("Dash of hero", "walks 60");
     }
 
     /** The way to the enemy behind the wall leads away from it: it throws from where it stands and then goes. */
@@ -233,16 +249,20 @@ class SecondWeaponPolicyTest {
         assertThat(deeds(log)).containsExactly("walks 15", "Sword at near", "Javelin at far");
     }
 
-    private static CombatantSpec.Builder monk() {
+    private static CombatantSpec.Builder monk(int daggerDeals) {
         AttackProfile fist = weapon("Fist", AttackKind.MELEE, 7, DamageType.BLUDGEONING).reachFt(5).wielding(Ability.DEX, Hold.IN_HAND).build();
-        AttackProfile dagger = weapon("Dagger", AttackKind.RANGED, 7, DamageType.PIERCING).rangeFt(20).rangeLongFt(60)
+        AttackProfile dagger = weapon("Dagger", AttackKind.RANGED, daggerDeals, DamageType.PIERCING).rangeFt(20).rangeLongFt(60)
                 .wielding(Ability.DEX, Hold.THROWN).build();
         return spec(HERO, Side.PARTY, at(1, 5), 60).attacks(List.of(fist, dagger)).extraAttacks(1)
                 .features(List.of(() -> new MartialArtsFeature(2)));
     }
 
     private static Combatant monkWithFocus() {
-        return new Combatant(monk().resources(List.of(ResourceSpec.longRest(ResourceIds.FOCUS, 5))).build());
+        return monkWithFocus(7);
+    }
+
+    private static Combatant monkWithFocus(int daggerDeals) {
+        return new Combatant(monk(daggerDeals).resources(List.of(ResourceSpec.longRest(ResourceIds.FOCUS, 5))).build());
     }
 
     /**
@@ -280,11 +300,43 @@ class SecondWeaponPolicyTest {
         assertThat(hasted.resourceCount(ResourceIds.FOCUS)).isEqualTo(5);
     }
 
+    /**
+     * The attack of Haste goes before the strikes of Martial Arts: whoever drops with the third blow costs no Focus Point, for no
+     * Flurry has begun. The seed leaves the order open. Haste "gains an additional action on each of its turns", and the strike is
+     * made "as a Bonus Action"; neither waits for the other or for the Attack action.
+     */
+    @ParameterizedTest
+    @CsvSource({"21, 3, 5", "22, 4, 4"})
+    void theAttackThatHasteGivesComesBeforeAFlurry(int hp, int blows, int focusLeft) {
+        Combatant hasted = monkWithFocus();
+        hasted.applyBuff(new BuffSpec("haste", "bard", 10, null, null, 2, true, null, false));
+
+        assertThat(deeds(turn(FIELD, hasted, foe(NEAR, at(2, 5), hp)))).hasSize(blows).containsOnly("Fist at near");
+        assertThat(hasted.resourceCount(ResourceIds.FOCUS)).isEqualTo(focusLeft);
+    }
+
+    /** A dagger that deals 13 is worth more than a fist even thrown at arm's length; the strikes that are left are made by hand. */
+    @Test
+    void theStrikesOfMartialArtsAreMadeByHandThoughADaggerWereWorthMore() {
+        assertThat(deeds(turn(FIELD, monkWithFocus(13), foe(FAR, at(2, 5), TOUGH))))
+                .containsExactly("Dagger at far", "Dagger at far", "Fist at far", "Fist at far");
+    }
+
     // ---- an archer -----------------------------------------------------------------------------
 
     @Test
     void anArcherWithNobodyBesideItShoots() {
         assertThat(deeds(turn(FIELD, archer(at(5, 5), 1), foe(FAR, at(10, 5), TOUGH)))).containsExactly("Longbow at far");
+    }
+
+    /** Held, it attacks from where it stands within the normal range of the bow, 150 ft. At long range it begins no Attack action. */
+    @ParameterizedTest
+    @CsvSource({"31, Longbow at far", "32, "})
+    void anArcherThatIsHeldShootsWithinTheNormalRange(int x, String deed) {
+        Combatant archer = new Combatant(archer(at(1, 5), 1).build());
+        archer.addCondition(Condition.RESTRAINED);
+
+        assertThat(deeds(turn(FIELD, archer, foe(FAR, at(x, 5), TOUGH)))).containsExactlyElementsOf(Stream.ofNullable(deed).toList());
     }
 
     /**

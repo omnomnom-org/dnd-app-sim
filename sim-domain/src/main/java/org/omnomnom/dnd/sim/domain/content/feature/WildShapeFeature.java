@@ -1,29 +1,27 @@
 package org.omnomnom.dnd.sim.domain.content.feature;
 
-import org.omnomnom.dnd.sim.domain.combat.ActiveForm;
-import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
+import java.util.Optional;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
+import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
 import org.omnomnom.dnd.sim.domain.combat.Feature;
 import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
 
 /**
- * Wild Shape (Druid). As a Bonus Action, while it has a use, the druid assumes a beast form: it gains the form's Hit Points
- * as temporary HP and takes on the form's Armor Class and natural attack until that pool is gone, then re-forms if a
- * use remains. It leaves the form as well when it is Incapacitated (the seed: "You stay in that form ... until you use
- * Wild Shape again, have the Incapacitated condition, or die"), and keeps the temporary HP that are left.
+ * Wild Shape (Druid). For a Bonus Action and a use of the feature the druid takes the form of a Beast, and "gain[s] a number
+ * of Temporary Hit Points equal to [its] Druid level". It fights with the Beast's stat block and casts nothing ({@link
+ * Combatant#enterForm}); what it concentrates on goes on. "You stay in that form ... until you use Wild Shape again, have the
+ * Incapacitated condition, or die": the form outlasts the Temporary Hit Points, and they outlast the form.
  *
- * <p>Documented simplifications (as upstream): one representative form rather than the beast catalog, and
- * spellcasting is not suppressed while shaped.
+ * <p>Not played: the other forms a druid knows (it has the one that attacks best), and that a form lasts hours, from one
+ * fight into the next.
  */
 public final class WildShapeFeature implements Feature {
 
-    /** A beast form: its own HP (as temp HP), Armor Class and natural attack. */
-    public record BeastForm(int hp, int ac, AttackProfile attack) {}
+    private final CombatantSpec beast;
 
-    private final BeastForm form;
-
-    public WildShapeFeature(BeastForm form) {
-        this.form = form;
+    /** @param beast the stat block of the Beast the druid takes the form of */
+    public WildShapeFeature(CombatantSpec beast) {
+        this.beast = beast;
     }
 
     @Override
@@ -32,12 +30,17 @@ public final class WildShapeFeature implements Feature {
     }
 
     @Override
-    public boolean startAsBonusAction(Combatant self) {
-        if (self.activeForm() != null || !self.spendResource(ResourceIds.WILD_SHAPE, 1)) {
+    public Optional<CombatantSpec> formToTake(Combatant self) {
+        return self.resourceCount(ResourceIds.WILD_SHAPE) > 0 ? Optional.of(beast) : Optional.empty();
+    }
+
+    @Override
+    public boolean takeForm(Combatant self) {
+        if (!self.spendResource(ResourceIds.WILD_SHAPE)) {
             return false;
         }
-        self.grantTempHp(form.hp());
-        self.enterForm(new ActiveForm(form.ac(), form.attack()));
+        self.enterForm(beast);
+        self.grantTempHp(self.level());
         return true;
     }
 

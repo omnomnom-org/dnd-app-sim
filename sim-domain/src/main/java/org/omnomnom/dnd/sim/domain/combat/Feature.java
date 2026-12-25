@@ -31,10 +31,23 @@ public interface Feature {
     default void onAnyTurnStart() {}
 
     /**
-     * Start something of the owner's that lasts and that it takes a Bonus Action to start (Rage, Wild Shape), if it is not
-     * going on and can be started. Returns whether it did, and so whether the Bonus Action is spent.
+     * Start something of the owner's that lasts and that it takes a Bonus Action to start (Rage), if it is not going on and
+     * can be started. Returns whether it did, and so whether the Bonus Action is spent.
      */
     default boolean startAsBonusAction(Combatant self) {
+        return false;
+    }
+
+    /** The stat block of the Beast whose form the owner could take now, for a Bonus Action (Wild Shape); empty for none. */
+    default Optional<CombatantSpec> formToTake(Combatant self) {
+        return Optional.empty();
+    }
+
+    /**
+     * Take that form ({@link #formToTake}), pay for it and give what comes with it. Returns whether the owner did, and so
+     * whether the Bonus Action is spent.
+     */
+    default boolean takeForm(Combatant self) {
         return false;
     }
 
@@ -44,8 +57,15 @@ public interface Feature {
      */
     default void onIncapacitated(Combatant self) {}
 
-    /** The fight is over and an hour or more goes by before the owner's next one: what does not last that long is over (Rage). */
+    /** The fight is over and an hour or more goes by before the owner's next one: what does not last that long is over (Rage, Reckless Attack). */
     default void onFightOver(Combatant self) {}
+
+    /**
+     * The owner finishes a Short Rest: it may take back what the feature gives back then beyond its own pool (Arcane Recovery).
+     *
+     * @param lastOfTheDay whether no other Short Rest follows before the day ends, so that what is held now is held for nothing
+     */
+    default void onShortRest(Combatant self, boolean lastOfTheDay) {}
 
     /** Modify the owner's attack against {@code target} with {@code weapon}. */
     default OutgoingAttackMods outgoingAttack(Combatant self, Combatant target, AttackProfile weapon) {

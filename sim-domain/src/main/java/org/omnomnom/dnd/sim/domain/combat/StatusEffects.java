@@ -34,7 +34,7 @@ final class StatusEffects {
 
     /** Granted by the effects below; kept so that asking costs nothing. */
     private final Set<Condition> conditions = EnumSet.noneOf(Condition.class);
-    private final Set<Condition> immunities;
+    private Set<Condition> immunities;
     /** In the order they were applied, which is the order their repeat saves are rolled in (one for all of one name). */
     private final List<ActiveEffect> active = new ArrayList<>();
     private final List<ActiveBuff> buffs = new ArrayList<>();
@@ -95,6 +95,11 @@ final class StatusEffects {
         Set<Condition> now = copyOf(immunities);
         now.add(Condition.POISONED);
         return now;
+    }
+
+    /** From now on these are the conditions the creature can never have: it has taken the form of a Beast or left it. */
+    void immuneTo(Set<Condition> conditions) {
+        immunities = conditions;
     }
 
     /** The conditions the effects grant, without the implicit unconscious / exhaustion the facade adds. */

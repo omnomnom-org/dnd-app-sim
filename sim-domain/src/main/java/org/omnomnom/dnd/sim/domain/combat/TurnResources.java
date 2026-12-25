@@ -113,6 +113,11 @@ public final class TurnResources {
         }
     }
 
+    /** The creature has a form of another Speed from now on: what it has moved this turn counts against the new one. */
+    void speedChanges(int fromFt, int toFt) {
+        movementFt = Math.max(0, movementFt + toFt - fromFt);
+    }
+
     /** An attack of the creature's has just damaged one that was Bloodied already. */
     void hasHurtTheBloodied() {
         hurtTheBloodied = true;

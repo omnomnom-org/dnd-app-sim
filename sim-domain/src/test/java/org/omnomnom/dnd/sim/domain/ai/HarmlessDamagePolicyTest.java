@@ -35,8 +35,8 @@ import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
-import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterTraits;
+import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.Condition;
@@ -55,6 +55,8 @@ import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
  */
 class HarmlessDamagePolicyTest {
 
+    /** Everybody's Armor Class. By what the policy counts {@link SureBlow#usual} hits it six times in ten. */
+    private static final int AC = 12;
     private static final Grid FIELD = Grid.open(30, 12);
     private static final Cell HERE = new Cell(5, 5);
     private static final Cell BESIDE = new Cell(6, 5);
@@ -66,11 +68,11 @@ class HarmlessDamagePolicyTest {
     private static final String GRAB = "Grab";
 
     private static AttackProfile melee(String name, int damage, DamageType type) {
-        return AttackProfile.builder(name, AttackKind.MELEE, 50, Dice.of(0, 1, damage), type).reachFt(5).build();
+        return SureBlow.usual(AC, name, AttackKind.MELEE, damage, type).reachFt(5).build();
     }
 
     private static CombatantSpec.Builder spec(String id, Side side, Cell at, AttackProfile... attacks) {
-        return CombatantSpec.builder(id, id, side, 5, AbilityScores.allTens(), 1, 1000).position(at).attacks(List.of(attacks));
+        return CombatantSpec.builder(id, id, side, 5, AbilityScores.allTens(), AC, 1000).position(at).attacks(List.of(attacks));
     }
 
     private static Combatant foe(String id, Cell at, DamageType... immuneTo) {
@@ -127,7 +129,7 @@ class HarmlessDamagePolicyTest {
     /** Of a weapon with two kinds of damage only the part that hurts counts; and one with nothing better swings all the same. */
     @Test
     void eachPartOfAHitIsWeighedByItsOwnType() {
-        AttackProfile flaming = AttackProfile.builder("Flaming Sword", AttackKind.MELEE, 50, Dice.of(0, 1, 5), DamageType.SLASHING).reachFt(5)
+        AttackProfile flaming = SureBlow.usual(AC, "Flaming Sword", AttackKind.MELEE, 5, DamageType.SLASHING).reachFt(5)
                 .extraDamage(List.of(new ExtraDamage(Dice.of(0, 1, 10), DamageType.FIRE))).build();
         Combatant salamander = foe("salamander", BESIDE, DamageType.FIRE);
         assertThat(flaming.averageDamageTo(salamander)).isEqualTo(5);
@@ -154,8 +156,8 @@ class HarmlessDamagePolicyTest {
     @ParameterizedTest
     @ValueSource(ints = {6, 12})
     void ofTwoRoutinesItTakesTheOneThatHurtsTheTarget(int x) {
-        AttackProfile spit = AttackProfile.builder("Spit", AttackKind.RANGED, 50, Dice.of(0, 1, 30), DamageType.POISON).rangeFt(60).build();
-        AttackProfile rock = AttackProfile.builder("Rock", AttackKind.RANGED, 50, Dice.of(0, 1, 4), DamageType.BLUDGEONING).rangeFt(60).build();
+        AttackProfile spit = SureBlow.usual(AC, "Spit", AttackKind.RANGED, 30, DamageType.POISON).rangeFt(60).build();
+        AttackProfile rock = SureBlow.usual(AC, "Rock", AttackKind.RANGED, 4, DamageType.BLUDGEONING).rangeFt(60).build();
         CombatantSpec beast = spec("beast", Side.PARTY, HERE, spit, rock)
                 .routines(List.of(routine(spit), routine(rock))).build();
         assertThat(does(new Combatant(beast), foe("ogre", new Cell(x, 5)))).containsExactly("Spit");
@@ -352,7 +354,7 @@ class HarmlessDamagePolicyTest {
     }
 
     private static Combatant weak(String id, Cell at, DamageType... immuneTo) {
-        CombatantSpec.Builder weak = CombatantSpec.builder(id, id, Side.ENEMY, 5, AbilityScores.allTens(), 1, 5).position(at);
+        CombatantSpec.Builder weak = CombatantSpec.builder(id, id, Side.ENEMY, 5, AbilityScores.allTens(), AC, 5).position(at);
         for (DamageType type : immuneTo) {
             weak.damageResponses(Map.of(type, DamageResponse.IMMUNE));
         }
@@ -451,8 +453,8 @@ class HarmlessDamagePolicyTest {
             Limits.NONE.withHold(new Limits.Hold(12, false, 10, 1, null)), null, false);
 
     private static CombatantSpec bugbear(AttackWhen hammersAdvantage) {
-        AttackProfile grab = AttackProfile.builder(GRAB, AttackKind.MELEE, 50, Dice.of(0, 1, 9), DamageType.BLUDGEONING).reachFt(10).onHit(HOLD).build();
-        AttackProfile hammer = AttackProfile.builder(HAMMER, AttackKind.MELEE, 50, Dice.of(0, 1, 10), DamageType.BLUDGEONING).reachFt(10)
+        AttackProfile grab = SureBlow.usual(AC, GRAB, AttackKind.MELEE, 9, DamageType.BLUDGEONING).reachFt(10).onHit(HOLD).build();
+        AttackProfile hammer = SureBlow.usual(AC, HAMMER, AttackKind.MELEE, 10, DamageType.BLUDGEONING).reachFt(10)
                 .advantageWhen(hammersAdvantage).build();
         return spec("bugbear", Side.ENEMY, HERE, hammer, grab)
                 .routines(List.of(new AttackRoutine(List.of(new AttackRoutine.Slot(List.of(hammer, grab)))))).build();
@@ -523,8 +525,8 @@ class HarmlessDamagePolicyTest {
 
     /** A bugbear stalker: a Javelin of 13, a Morningstar of 12 with Advantage against whom it holds, and a grapple nobody is safe from. */
     private static CombatantSpec stalker(AttackWhen morningstarsAdvantage, Rider... onFail) {
-        AttackProfile javelin = AttackProfile.builder(JAVELIN, AttackKind.MELEE, 50, Dice.of(0, 1, 13), DamageType.PIERCING).reachFt(10).build();
-        AttackProfile morningstar = AttackProfile.builder(MORNINGSTAR, AttackKind.MELEE, 50, Dice.of(0, 1, 12), DamageType.PIERCING).reachFt(10)
+        AttackProfile javelin = SureBlow.usual(AC, JAVELIN, AttackKind.MELEE, 13, DamageType.PIERCING).reachFt(10).build();
+        AttackProfile morningstar = SureBlow.usual(AC, MORNINGSTAR, AttackKind.MELEE, 12, DamageType.PIERCING).reachFt(10)
                 .advantageWhen(morningstarsAdvantage).build();
         AttackRoutine.Slot either = new AttackRoutine.Slot(List.of(javelin, morningstar));
         return spec("stalker", Side.ENEMY, HERE, javelin, morningstar).routines(List.of(new AttackRoutine(List.of(either, either)))).extraAttacks(1)
@@ -601,7 +603,7 @@ class HarmlessDamagePolicyTest {
     void aHoldIsForAWeaponThatReachesTheTarget() {
         CombatantSpec stalker = stalker(AttackWhen.TARGET_HELD, HOLD);
         AttackProfile javelin = stalker.attacks().getFirst();
-        AttackProfile shorter = AttackProfile.builder(MORNINGSTAR, AttackKind.MELEE, 50, Dice.of(0, 1, 12), DamageType.PIERCING).reachFt(5)
+        AttackProfile shorter = SureBlow.usual(AC, MORNINGSTAR, AttackKind.MELEE, 12, DamageType.PIERCING).reachFt(5)
                 .advantageWhen(AttackWhen.TARGET_HELD).build();
         AttackRoutine.Slot either = new AttackRoutine.Slot(List.of(javelin, shorter));
         CombatantSpec shortArmed = stalker.toBuilder().attacks(List.of(javelin, shorter)).routines(List.of(new AttackRoutine(List.of(either, either)))).build();

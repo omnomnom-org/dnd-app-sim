@@ -14,7 +14,7 @@ import org.omnomnom.dnd.sim.domain.combat.Rider.Until;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
-import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
+import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageResponse;
@@ -57,7 +57,12 @@ class StartOfTurnTest {
     }
 
     private static CombatEvent.AbilityUse cost(String name, int targets, int damage) {
-        return new CombatEvent.AbilityUse(DEVIL, name, "none", targets, damage);
+        return cost(name, targets, damage, damage);
+    }
+
+    /** @param taken the Hit Points it lost by it: of the damage only what it had left */
+    private static CombatEvent.AbilityUse cost(String name, int targets, int damage, int taken) {
+        return new CombatEvent.AbilityUse(DEVIL, name, "none", targets, damage, taken);
     }
 
     private Skirmish with(Combatant hero, Rider rider, String name) {

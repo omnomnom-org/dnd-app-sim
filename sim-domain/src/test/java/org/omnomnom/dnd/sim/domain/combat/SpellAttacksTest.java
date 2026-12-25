@@ -11,7 +11,7 @@ import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
-import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
+import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
@@ -68,7 +68,7 @@ class SpellAttacksTest {
         assertThat(next.hp()).isEqualTo(100 - 2 * EACH);
         assertThat(List.of(tooFar.hp(), ally.hp(), after.hp())).containsOnly(100);
         assertThat(down.deathFailures()).isZero();
-        assertThat(cast(skirmish)).isEqualTo(new CombatEvent.SpellCast(MAGE, "Rays", 2, 2, RAYS * EACH, 0));
+        assertThat(cast(skirmish)).isEqualTo(new CombatEvent.SpellCast(MAGE, "Rays", 2, 2, RAYS * EACH, RAYS * EACH, 0));
     }
 
     /** The first ray drops one, the second the next, and the third goes at the one after that. */

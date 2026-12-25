@@ -2,6 +2,7 @@ package org.omnomnom.dnd.sim.domain.ai;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
+import static org.assertj.core.api.Assertions.within;
 
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
@@ -9,6 +10,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.AttackRoutine;
@@ -26,7 +29,7 @@ import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
-import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
+import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.Condition;
@@ -50,6 +53,8 @@ import org.omnomnom.dnd.sim.testsupport.Walks;
  */
 class MovementPolicyTest {
 
+    /** Everybody's Armor Class. By what the policy counts {@link SureBlow#even} hits it half the time. */
+    private static final int AC = 15;
     private static final long SEED = 11;
     private static final Grid FIELD = Grid.open(16, 12);
     private static final String MOVER = "mover";
@@ -63,24 +68,22 @@ class MovementPolicyTest {
     private static final String PASSAGE = "passage";
     private static final String THREATS = "threats";
 
-    /** A hit is assumed half the time and a quarter of the Hit Points left may be risked: both exact in binary. */
-    private static final TacticsWeights HALF = new TacticsWeights(2, 1, 0.1, 5, 0.5, 0.25);
-    private static final TurnPolicy POLICY = TacticalPolicy.create(HALF);
+    private static final TurnPolicy POLICY = TacticalPolicy.DEFAULT;
 
     private static Dice flat(int damage) {
         return Dice.of(0, 1, damage);
     }
 
     private static AttackProfile melee(String name, int reachFt, int damage) {
-        return AttackProfile.builder(name, AttackKind.MELEE, 50, flat(damage), DamageType.SLASHING).reachFt(reachFt).build();
+        return SureBlow.even(AC, name, AttackKind.MELEE, damage, DamageType.SLASHING).reachFt(reachFt).build();
     }
 
     private static AttackProfile shortbow(int damage) {
-        return AttackProfile.builder(BOW, AttackKind.RANGED, 50, flat(damage), DamageType.PIERCING).rangeFt(80).rangeLongFt(320).build();
+        return SureBlow.even(AC, BOW, AttackKind.RANGED, damage, DamageType.PIERCING).rangeFt(80).rangeLongFt(320).build();
     }
 
     private static CombatantSpec.Builder spec(String id, Side side, Cell at, int hp) {
-        return CombatantSpec.builder(id, id, side, 5, AbilityScores.allTens(), 15, hp).position(at);
+        return CombatantSpec.builder(id, id, side, 5, AbilityScores.allTens(), AC, hp).position(at);
     }
 
     private static Combatant creature(String id, Side side, Cell at, int hp, AttackProfile... attacks) {
@@ -136,8 +139,8 @@ class MovementPolicyTest {
     @Test
     void aCreatureRisksAQuarterOfItsHitPointsUnlessToldOtherwise() {
         assertThat(TacticsWeights.DEFAULT.provokeTolerance()).isEqualTo(0.25);
-        assertThat(new TacticsWeights(2, 1, 0.1, 5, 0.6)).isEqualTo(new TacticsWeights(2, 1, 0.1, 5, 0.6, 0.25)).isEqualTo(TacticsWeights.DEFAULT);
-        assertThat(new TacticsWeights(2, 1, 0.1, 5, 0.6, 0.5)).isNotEqualTo(TacticsWeights.DEFAULT);
+        assertThat(new TacticsWeights(2, 1, 0.1, 5)).isEqualTo(new TacticsWeights(2, 1, 0.1, 5, 0.25)).isEqualTo(TacticsWeights.DEFAULT);
+        assertThat(new TacticsWeights(2, 1, 0.1, 5, 0.5)).isNotEqualTo(TacticsWeights.DEFAULT);
     }
 
     // ---- round a reach, through it, or not at all -----------------------------------------------
@@ -236,7 +239,7 @@ class MovementPolicyTest {
 
     @Test
     void aToleranceOfOneLetsItWalkThroughWhatItExpectsToSurvive() {
-        TurnPolicy reckless = TacticalPolicy.create(new TacticsWeights(2, 1, 0.1, 5, 0.5, 1));
+        TurnPolicy reckless = TacticalPolicy.create(new TacticsWeights(2, 1, 0.1, 5, 1));
 
         // 4 expected: with 4 Hit Points it goes, and is struck; with 3 it stays
         assertThat(besideAGuard(reckless, 4, aGuard()).of(CombatEvent.Opportunity.class)).hasSize(1);
@@ -295,9 +298,33 @@ class MovementPolicyTest {
         // along row 5: out of the first reach, nowhere near the second, into the third and no farther
         Route walk = route(at(2, 5), at(3, 5), at(4, 5), at(5, 5));
 
-        assertThat(MovementTactics.exposure(WALKER, walk, threats, FIELD, HALF)).isEqualTo(4.0);
-        assertThat(MovementTactics.exposure(WALKER, walk, threats, FIELD, TacticsWeights.DEFAULT)).isEqualTo(0.6 * 8);
-        assertThat(MovementTactics.exposure(WALKER, walk, List.of(), FIELD, HALF)).isZero();
+        assertThat(MovementTactics.exposure(WALKER, walk, threats, FIELD)).isEqualTo(4.0);
+        assertThat(MovementTactics.exposure(WALKER, walk, List.of(), FIELD)).isZero();
+    }
+
+    private static Combatant armoured(int armorClass) {
+        return new Combatant(spec("walker", Side.PARTY, at(2, 5), 100).ac(armorClass).build());
+    }
+
+    /** The strike is expected to do what the guard's bonus does against the walker's armour: 8 at half the rolls is 4. */
+    @ParameterizedTest
+    @CsvSource({"15, 4", "19, 2.4", "11, 5.6", "40, 0.4", "0, 7.6"})
+    void aStrikeIsTheLessARiskTheHarderTheWalkerIsToHit(int armorClass, double expected) {
+        List<Threat> threats = List.of(threat("left", at(2, 4), 5, 8));
+
+        assertThat(MovementTactics.exposure(armoured(armorClass), route(at(2, 5), at(3, 5), at(4, 5)), threats, FIELD))
+                .isCloseTo(expected, within(1e-12));
+    }
+
+    /** With 10 Hit Points it risks 2.5: 4 are too many for it, and in armour that lets one blow in four through 2 are not. */
+    @ParameterizedTest
+    @CsvSource({"15, guard", "20, prey"})
+    void aCreatureInGoodArmourWalksPastAGuardThatAnotherStaysWith(int armorClass, String attacked) {
+        Combatant mover = new Combatant(spec(MOVER, Side.PARTY, at(2, 5), 10).ac(armorClass).attacks(List.of(melee(SWORD, 5, 5))).build());
+
+        EventLog log = turn(POLICY, FIELD, mover, aGuard(), preyOf(Side.ENEMY, at(8, 5)));
+
+        assertThat(attackedBy(log, MOVER)).containsExactly(attacked);
     }
 
     @Test
@@ -306,7 +333,7 @@ class MovementPolicyTest {
         Combatant proof = new Combatant(CombatantSpec.builder("proof", "Proof", Side.PARTY, 5, AbilityScores.allTens(), 10, 100)
                 .position(at(2, 5)).damageResponses(Map.of(claws, DamageResponse.IMMUNE)).build());
 
-        assertThat(MovementTactics.exposure(proof, route(at(2, 5), at(3, 5), at(4, 5)), List.of(threat("left", at(2, 4), 5, 8)), FIELD, HALF)).isZero();
+        assertThat(MovementTactics.exposure(proof, route(at(2, 5), at(3, 5), at(4, 5)), List.of(threat("left", at(2, 4), 5, 8)), FIELD)).isZero();
     }
 
     @Test
@@ -314,18 +341,18 @@ class MovementPolicyTest {
         List<Threat> threats = List.of(threat("twice", at(4, 4), 5, 8));
         Route outInAndOut = route(at(3, 5), at(2, 6), at(3, 6), at(4, 5), at(5, 6), at(6, 6));
 
-        assertThat(MovementTactics.exposure(WALKER, outInAndOut, threats, FIELD, HALF)).isEqualTo(4.0);
+        assertThat(MovementTactics.exposure(WALKER, outInAndOut, threats, FIELD)).isEqualTo(4.0);
     }
 
     @Test
     void whatIsRiskedIsSummedInTheOrderOfTheThreats() {
-        // 0.1 + 0.2 + 0.3 and 0.3 + 0.2 + 0.1 differ in the last place: the sum follows the order given
+        // at a chance of 0.1, 0.1 + 0.2 + 0.3 and 0.3 + 0.2 + 0.1 differ in the last place: the sum follows the order given
         List<Threat> threats = List.of(threat("a", at(1, 4), 5, 1), threat("b", at(1, 5), 5, 2), threat("c", at(1, 6), 5, 3));
         Route walk = route(at(2, 5), at(3, 5));
-        TacticsWeights tenth = new TacticsWeights(2, 1, 0.1, 5, 0.1, 0.25);
+        Combatant armoured = armoured(AC + 8);
 
-        assertThat(MovementTactics.exposure(WALKER, walk, threats, FIELD, tenth)).isEqualTo(0.1 * 1 + 0.1 * 2 + 0.1 * 3);
-        assertThat(MovementTactics.exposure(WALKER, walk, threats.reversed(), FIELD, tenth)).isEqualTo(0.1 * 3 + 0.1 * 2 + 0.1 * 1);
+        assertThat(MovementTactics.exposure(armoured, walk, threats, FIELD)).isEqualTo(0.1 * 1 + 0.1 * 2 + 0.1 * 3);
+        assertThat(MovementTactics.exposure(armoured, walk, threats.reversed(), FIELD)).isEqualTo(0.1 * 3 + 0.1 * 2 + 0.1 * 1);
     }
 
     @Test
@@ -335,9 +362,9 @@ class MovementPolicyTest {
                 .wall(at(3, 6)).wall(at(3, 7)).build();
         List<Threat> threats = List.of(threat("long", at(2, 3), 10, 8));
 
-        assertThat(MovementTactics.exposure(WALKER, route(at(4, 3), at(5, 3), at(6, 3)), threats, Grid.open(12, 8), HALF)).isEqualTo(4.0);
-        assertThat(MovementTactics.exposure(WALKER, route(at(4, 3), at(5, 3), at(6, 3)), threats, walled, HALF)).isZero();
-        assertThat(MovementTactics.exposure(WALKER, route(at(3, 3), at(4, 3)), threats, Grid.open(12, 8), HALF)).as("still inside").isZero();
+        assertThat(MovementTactics.exposure(WALKER, route(at(4, 3), at(5, 3), at(6, 3)), threats, Grid.open(12, 8))).isEqualTo(4.0);
+        assertThat(MovementTactics.exposure(WALKER, route(at(4, 3), at(5, 3), at(6, 3)), threats, walled)).isZero();
+        assertThat(MovementTactics.exposure(WALKER, route(at(3, 3), at(4, 3)), threats, Grid.open(12, 8))).as("still inside").isZero();
     }
 
     // ---- whom it attacks ------------------------------------------------------------------------
@@ -642,7 +669,7 @@ class MovementPolicyTest {
         return grid.wall(at(0, 3)).build();
     }
 
-    private static final TacticsWeights NEVER = new TacticsWeights(2, 1, 0.1, 5, 0.5, 0);
+    private static final TacticsWeights NEVER = new TacticsWeights(2, 1, 0.1, 5, 0);
 
     /** One round in the dead end, the mover on the ogre's second cell and played by {@code policy}. */
     private static EventLog inTheDeadEnd(Function<Combatant, TurnPolicy> policy, Combatant mover, int ogreReachFt) {
@@ -686,7 +713,7 @@ class MovementPolicyTest {
     void aSafeAdvanceIsPreferredToALongerOneThatProvokesEvenWhenItCouldAffordTheStrike() {
         // The same, for a mover that tolerates the ogre's strike: no walk arrives this turn, so it takes the step
         // that provokes nothing rather than the six that provoke.
-        EventLog log = inTheDeadEnd(closingIn(HALF), inTheOgresReach(), 15);
+        EventLog log = inTheDeadEnd(closingIn(TacticsWeights.DEFAULT), inTheOgresReach(), 15);
 
         assertThat(movesOf(log, MOVER)).containsExactly(Walks.straight(MOVER, at(3, 3), at(4, 3), 5));
         assertThat(log.of(CombatEvent.Opportunity.class)).isEmpty();
@@ -696,7 +723,7 @@ class MovementPolicyTest {
     void withNoSafeAdvanceItWalksOutOfTheReachTowardsATargetItCannotReachYetWhenItCanAffordTheStrike() {
         Combatant mover = inTheOgresReach();
 
-        EventLog log = inTheDeadEnd(closingIn(HALF), mover, 10);
+        EventLog log = inTheDeadEnd(closingIn(TacticsWeights.DEFAULT), mover, 10);
 
         assertThat(log.of(CombatEvent.Opportunity.class)).hasSize(1);
         assertThat(mover.position()).isEqualTo(at(9, 3));

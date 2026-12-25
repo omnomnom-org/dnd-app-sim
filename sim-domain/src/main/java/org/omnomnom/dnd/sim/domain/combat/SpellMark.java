@@ -41,8 +41,8 @@ public record SpellMark(int level, boolean concentration, ExtraDamage later) {
      * @param name the name of the attack or the save action that carries the mark
      * @param targets how many creatures it did something to
      */
-    CombatEvent castBy(Combatant caster, String name, SaveAction.Cost cost, int targets, int damage) {
+    CombatEvent castBy(Combatant caster, String name, SaveAction.Cost cost, int targets, Dealt dealt) {
         String legendary = cost == SaveAction.Cost.LEGENDARY ? cost.code() : null;
-        return new CombatEvent.SpellCast(caster.id(), name, level, targets, damage, 0, legendary);
+        return new CombatEvent.SpellCast(caster.id(), name, level, targets, dealt.damage(), dealt.taken(), 0, legendary);
     }
 }

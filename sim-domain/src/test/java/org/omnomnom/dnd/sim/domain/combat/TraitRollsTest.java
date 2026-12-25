@@ -22,8 +22,8 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
-import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterTraits;
+import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.Condition;
@@ -405,7 +405,7 @@ class TraitRollsTest {
 
     // ---- Legendary Resistance ---------------------------------------------------------------------------
 
-    private static final CombatEvent.AbilityUse RESISTED = new CombatEvent.AbilityUse(GOLEM, "Legendary Resistance", "none", 0, 0);
+    private static final CombatEvent.AbilityUse RESISTED = CombatEvent.AbilityUse.harmless(GOLEM, "Legendary Resistance", "none");
 
     @Test
     void legendaryResistanceTurnsAsManyFailuresAsItHasUsesAndNoneAgainstDamageAlone() {

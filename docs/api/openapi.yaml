@@ -748,7 +748,7 @@ components:
         genome:
           $ref: '#/components/schemas/Genome'
           description: Effective (repaired) genome, for build members.
-        avgDamageDealt: { type: number, description: 'Attacks, opportunity attacks, spells, legendary actions and abilities that force a saving throw.' }
+        avgDamageDealt: { type: number, description: 'Attacks, opportunity attacks, spells, legendary actions and abilities that force a saving throw: the `damage` of the events, in full, also beyond the Hit Points a target had left.' }
         avgHealingDone: { type: number }
         avgBuffAssists: { type: number }
         avgActionsDenied: { type: number }
@@ -884,7 +884,7 @@ components:
           items: { $ref: '#/components/schemas/Cell' }
     AttackEvent:
       type: object
-      required: [kind, attacker, target, weapon, d20, hit, crit, damage]
+      required: [kind, attacker, target, weapon, d20, hit, crit, damage, taken]
       properties:
         kind: { const: attack }
         attacker: { type: string }
@@ -894,16 +894,18 @@ components:
         hit: { type: boolean }
         crit: { type: boolean }
         damage: { type: integer, minimum: 0 }
+        taken: { type: integer, minimum: 0, description: 'The Hit Points the target lost by it, temporary ones included. Never more than `damage`, which counts the damage in full however few Hit Points were left.' }
     OpportunityEvent:
       type: object
       description: 'A creature used its reaction to strike at an opponent walking out of its reach. The attack is made while the mover still stands on the cell it is leaving, so it is logged after the move that brought the mover there and before the move that takes it on. Each creature has one reaction a round.'
-      required: [kind, attacker, target, hit, damage]
+      required: [kind, attacker, target, hit, damage, taken]
       properties:
         kind: { const: opportunity }
         attacker: { type: string }
         target: { type: string }
         hit: { type: boolean }
         damage: { type: integer, minimum: 0 }
+        taken: { type: integer, minimum: 0, description: 'The Hit Points the target lost by it, temporary ones included. Never more than `damage`, which counts the damage in full however few Hit Points were left.' }
     SpellEvent:
       type: object
       description: >
@@ -913,8 +915,8 @@ components:
         `concentrationBroken`). For a spell with attack rolls `targets` counts the creatures it damaged, more than one
         when its rays went on to others. An area spell that deals damage also hurts the opponents that lie in the area at
         0 Hit Points: each fails a death save (a `deathSave` event with `cause: damage`) and may die of it. They
-        are not counted in `targets`, and what they take is not in `damage`, which is Hit Points lost.
-      required: [kind, caster, spell, slotLevel, targets, damage, healing]
+        are not counted in `targets`, and what they take is in neither `damage` nor `taken`: they have no Hit Points to lose.
+      required: [kind, caster, spell, slotLevel, targets, damage, taken, healing]
       properties:
         kind: { const: spell }
         caster: { type: string }
@@ -922,6 +924,7 @@ components:
         slotLevel: { type: integer, minimum: 0 }
         targets: { type: integer, minimum: 0 }
         damage: { type: integer, minimum: 0 }
+        taken: { type: integer, minimum: 0, description: 'The Hit Points the creatures it hurt lost by it, temporary ones included. Never more than `damage`, which counts the damage in full however few Hit Points were left.' }
         healing: { type: integer, minimum: 0 }
         cost: { type: string, const: legendary, description: 'There only when a boss paid for the cast with a legendary action, between the turns of others.' }
     DownEvent:
@@ -1001,12 +1004,13 @@ components:
     LegendaryEvent:
       type: object
       description: A legendary action; a boss attacked between other creatures' turns.
-      required: [kind, source, target, damage]
+      required: [kind, source, target, damage, taken]
       properties:
         kind: { const: legendary }
         source: { type: string }
         target: { type: string }
         damage: { type: integer, minimum: 0 }
+        taken: { type: integer, minimum: 0, description: 'The Hit Points the target lost by it, temporary ones included. Never more than `damage`, which counts the damage in full however few Hit Points were left.' }
     BuffAppliedEvent:
       type: object
       required: [kind, source, buff, target]
@@ -1017,13 +1021,15 @@ components:
         target: { type: string }
     BuffBoostEvent:
       type: object
-      required: [kind, source, buff, beneficiary, amount]
+      description: 'A buff added to an attack roll, hit or miss, or gave a creature an attack. One for a die is logged before the event of the attack it was added to; one for an attack that Haste gave comes after it.'
+      required: [kind, source, buff, beneficiary, amount, taken]
       properties:
         kind: { const: buffBoost }
         source: { type: string }
         buff: { type: string }
         beneficiary: { type: string }
-        amount: { type: integer }
+        amount: { type: integer, description: 'What the buff added to the attack roll; 1 for an attack it gave (Haste).' }
+        taken: { type: integer, minimum: 0, description: 'The Hit Points the target lost by the buff, temporary ones included: those the attack took if it would have missed without what the buff added, or if the buff gave the attack; else 0. The event of the attack has them in its `taken` too.' }
     AbilityEvent:
       type: object
       description: |
@@ -1041,8 +1047,9 @@ components:
         - what a monster's spell still does to a creature at the end of its next turn (`Acid Arrow`, `Vitriolic Sphere`),
           with the name of the spell and cost `none`; its `spell` event came with the cast
         - what an effect costs its bearer at the start of its turn (a poison, an infernal wound), with the name of the
-          attack or action it came with and cost `none`. `source` is whoever caused it, and `damage` the Hit Points
-          the bearer lost. Logged after everything the loss caused;
+          attack or action it came with and cost `none`. `source` is whoever caused it. A poison's `damage` is what
+          the bearer's defenses left of it and `taken` the Hit Points it lost by it; a wound that costs Hit Points
+          without damage has those it lost in both. Logged after everything the loss caused;
         - `Escape`: an action spent on breaking free, with 0 targets and 0 damage;
         - `Wake`: an action spent on waking an ally or shaking it out of a Hypnotic Pattern, with 0 targets and 0 damage;
         - a rogue's `Steady Aim`, with 0 targets and 0 damage;
@@ -1055,8 +1062,8 @@ components:
 
         An area also hurts the opponents that lie in it at 0 Hit Points: each fails a death save
         (a `deathSave` event with `cause: damage`) and may die of it. They are not counted in
-        `targets`, and what they take is not in `damage`, which is Hit Points lost.
-      required: [kind, source, ability, cost, targets, damage]
+        `targets`, and what they take is in neither `damage` nor `taken`: they have no Hit Points to lose.
+      required: [kind, source, ability, cost, targets, damage, taken]
       properties:
         kind: { const: ability }
         source: { type: string }
@@ -1064,6 +1071,7 @@ components:
         cost: { type: string, enum: [action, bonus-action, legendary, reaction, none], description: What the creature paid to use it. }
         targets: { type: integer, minimum: 0, description: 'How many conscious creatures had to save, or were struck back at; 0 for an ability that does neither. The creatures at 0 Hit Points in the area are not counted.' }
         damage: { type: integer, minimum: 0, description: The damage dealt to all of them together. }
+        taken: { type: integer, minimum: 0, description: 'The Hit Points they lost by it, temporary ones included. Never more than `damage`, which counts the damage in full however few Hit Points were left.' }
     RechargeEvent:
       type: object
       description: A creature rolled at the start of its turn to get a spent Recharge action back.
@@ -1143,7 +1151,7 @@ components:
           $ref: '#/components/schemas/Objectives'
         ci:
           type: object
-          description: Present for solo context only (the party evaluator reports a win-rate CI only).
+          description: 'Present for solo context only (the party evaluator reports a win-rate CI only). `damage` is the interval of the offense objective, in Hit Points taken away.'
           properties:
             damage: { $ref: '#/components/schemas/Interval' }
             hpRetained: { $ref: '#/components/schemas/Interval' }
@@ -1162,9 +1170,22 @@ components:
         avgHpFracOnWin: { type: number, description: 'Solo only. Mean Hit Point fraction the hero kept in the fights it won.' }
         avgAlliesAliveFrac: { type: number, description: 'Party only. Mean share of the other party members that were not dead when the fight ended. A member at 0 Hit Points is alive, so this stays near 1 even when the party is wiped out.' }
         avgAlliesStandingFrac: { type: number, description: 'Party only. Mean share of the other party members that were standing when the fight ended, that is conscious: not dead and above 0 Hit Points, whatever conditions they had.' }
+        avgBuffAssists: { type: number, description: 'Party only. How many attack rolls the hero''s buffs were added to and how many attacks its Haste gave, whatever came of them: a mean count, and no part of the support objective.' }
+        avgBuffTaken: { type: number, description: 'Party only. Mean Hit Points taken away by attacks that would have missed without the hero''s buff or that its Haste gave. The support objective is this and the Hit Points the hero restored.' }
     Objectives:
       type: object
-      description: Named objective vector, all oriented so higher is better (efficiency is negative effective rounds).
+      description: |
+        Named objective vector, all oriented so higher is better.
+
+        - `reliability`: the share of the fights won.
+        - `offense`: mean Hit Points the hero took away in a fight, temporary ones included. 30 damage to a creature that has 4
+          Hit Points left counts 4. Before rules version 11 it was the damage in full.
+        - `survival`: mean fraction of its Hit Points the hero ended a fight with.
+        - `efficiency`: minus the mean rounds, a loss counted as the round cap.
+        - `control`: mean actions denied to enemies.
+        - `support`: 0 for a hero alone. In a party the mean Hit Points it restored, plus those that attacks took away which would
+          have missed without a buff of the hero's or which its Haste gave. Before rules version 11 the second part was a count
+          of the attacks its buffs were added to; that count is `metrics.avgBuffAssists`.
       propertyNames: { $ref: '#/components/schemas/ObjectiveName' }
       additionalProperties: { type: number }
     CampaignRequest:
@@ -1174,7 +1195,12 @@ components:
         level: { $ref: '#/components/schemas/Level' }
         genome: { $ref: '#/components/schemas/GenomeInput' }
         days: { type: integer, minimum: 1, maximum: 100, default: 16 }
-        shortRestHealFrac: { type: number, minimum: 0, maximum: 1, default: 0.5 }
+        shortRestHealFrac:
+          type: number
+          minimum: 0
+          maximum: 1
+          deprecated: true
+          description: 'Accepted and without effect since rules version 11: at a short rest the hero spends its Hit Dice. Before it, the share of its Hit Point maximum that every short rest gave back (0.5 by default).'
         seed:
           $ref: '#/components/schemas/Seed'
           description: Completes an under-specified genome and seeds the simulated days. Drawn and echoed when omitted.
@@ -1255,7 +1281,7 @@ components:
       required: [winRate, avgDamageDealt, avgHpFracRetained, avgRounds, runs]
       properties:
         winRate: { type: number }
-        avgDamageDealt: { type: number }
+        avgDamageDealt: { type: number, description: 'Mean Hit Points the hero took away in a fight, temporary ones included: the offense objective. Since rules version 11; before it, the damage in full, also beyond the Hit Points a target had left.' }
         avgHpFracRetained: { type: number }
         avgRounds: { type: number }
         runs: { type: integer }

@@ -12,6 +12,7 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 import org.omnomnom.dnd.sim.domain.combat.Limits.Penalties;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
+import org.omnomnom.dnd.sim.domain.combat.spell.BuffSpec;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
@@ -101,11 +102,25 @@ class PenaltiesTest {
         List<Integer> expected = new ArrayList<>();
         List<Integer> taken = new ArrayList<>();
         for (int i = 0; i < ROLLS; i++) {
-            expected.add(-Dice.of(1, 6).roll(same.stream("hero:less-atk:Giggling Magic:Blow:ogre")));
-            taken.add(rolls.diceOnAttack(hero, "Blow:ogre"));
+            expected.add(Dice.of(1, 6).roll(same.stream("hero:less-atk:Giggling Magic:Blow:ogre")));
+            taken.add(rolls.offAttack(hero, "Blow:ogre"));
         }
         assertThat(taken).isEqualTo(expected);
         assertThat(new HashSet<>(expected)).as("a roll each time").hasSizeGreaterThan(2);
+    }
+
+    /** The die of a Bless made the difference when the roll, with what comes off it, would have missed without it. */
+    @Test
+    void aBlessIsWorthTheHitItMakesOfARollThatSomethingComesOff() {
+        Combatant hero = burdened(aHero(), OFF_ATTACKS_AND_CHECKS);
+        hero.applyBuff(new BuffSpec("bless", "priest", 10, Dice.of(0, 1, 4), null, 0, false, null, false));
+        Combatant target = ofArmorClass(15);
+        Skirmish skirmish = Skirmish.on(OPEN, hero, target);
+        TurnApi turn = skirmish.turnOf(hero, SPEED);
+        IntStream.range(0, ROLLS).forEach(i -> turn.attack(target, blow("Blow " + i, Ability.STR)));
+        List<CombatEvent.Attack> attacks = skirmish.of(CombatEvent.Attack.class);
+        List<Integer> worth = attacks.stream().map(a -> a.d20() + 5 - 3 + 4 >= 15 && a.d20() + 5 - 3 < 15 && !a.crit() ? 1 : 0).toList();
+        assertThat(skirmish.of(CombatEvent.BuffBoost.class)).extracting(CombatEvent.BuffBoost::taken).isEqualTo(worth).contains(0, 1);
     }
 
     /** Of what one name does only the worst counts, whichever of the two came first; what two names do adds up. */
@@ -115,10 +130,10 @@ class PenaltiesTest {
         burden(hero, "ancient", GIGGLING, new Penalties(0, Dice.of(0, 1, 4), false, false, null));
         burden(hero, "a third", GIGGLING, OFF_ATTACKS_AND_CHECKS);
         Rolls rolls = new Rolls(Skirmish.on(OPEN, hero, ogre).ctx());
-        assertThat(rolls.diceOnAttack(hero, "x")).isEqualTo(-4);
+        assertThat(rolls.offAttack(hero, "x")).isEqualTo(4);
 
         burden(hero, DRAGON, "Another Name", OFF_ATTACKS_AND_CHECKS);
-        assertThat(rolls.diceOnAttack(hero, "x")).isEqualTo(-7);
+        assertThat(rolls.offAttack(hero, "x")).isEqualTo(7);
         assertThat(rolls.offDamage(hero, "x")).as("damage is another matter").isZero();
     }
 

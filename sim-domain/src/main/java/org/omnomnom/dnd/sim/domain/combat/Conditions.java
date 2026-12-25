@@ -186,12 +186,17 @@ public final class Conditions {
      * it. Neither Prone nor Stunned makes the Speed 0: the seed's Stunned has no such sentence.
      */
     public static int effectiveSpeedFt(Combatant c) {
+        return effectiveSpeedFt(c, c.speedFt());
+    }
+
+    /** What its effective Speed would be with this Speed in the place of its own: what holds or slows it does so all the same. */
+    public static int effectiveSpeedFt(Combatant c, int speedFt) {
         Set<Condition> cond = effectiveConditions(c);
         if (cond.contains(Condition.GRAPPLED) || cond.contains(Condition.RESTRAINED)
                 || cond.contains(Condition.PARALYZED) || cond.contains(Condition.PETRIFIED)
                 || cond.contains(Condition.UNCONSCIOUS)) {
             return 0;
         }
-        return c.effects().slowed(Math.max(0, c.speedFt() - 5 * c.exhaustionLevel()));
+        return c.effects().slowed(Math.max(0, speedFt - 5 * c.exhaustionLevel()));
     }
 }

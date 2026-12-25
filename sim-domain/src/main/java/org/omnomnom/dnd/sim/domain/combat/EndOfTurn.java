@@ -44,16 +44,17 @@ final class EndOfTurn {
             return;
         }
         Damage rolled = Damage.of(aura.type(), aura.damage().roll(ctx.rng().stream(owner.id() + ":" + aura.name() + ":dmg")));
-        int total = 0;
+        Dealt total = Dealt.NOTHING;
         for (Combatant c : standing) {
-            total += applier.deal(owner, c, rolled);
+            total = total.plus(applier.deal(owner, c, rolled));
         }
         for (Combatant c : fallen) {
             boolean hasHitPoints = c.isConscious(); // it is of stone
-            int dealt = applier.deal(owner, c, rolled);
-            total += hasHitPoints ? dealt : 0;
+            Dealt dealt = applier.deal(owner, c, rolled);
+            total = hasHitPoints ? total.plus(dealt) : total;
         }
-        ctx.log(new CombatEvent.AbilityUse(owner.id(), aura.name(), CombatEvent.AbilityUse.NO_COST, standing.size(), total));
+        ctx.log(new CombatEvent.AbilityUse(
+                owner.id(), aura.name(), CombatEvent.AbilityUse.NO_COST, standing.size(), total.damage(), total.taken()));
     }
 
     private List<Combatant> within(Combatant owner, DamageAura aura, List<Combatant> opponents) {

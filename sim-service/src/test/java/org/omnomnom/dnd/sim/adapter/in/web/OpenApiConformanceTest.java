@@ -20,6 +20,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 /**
  * Checks real responses against {@code docs/api/openapi.yaml}, the contract the service was designed from: every
@@ -102,7 +103,8 @@ class OpenApiConformanceTest {
         // Casters, a healer, a ranger and bosses between them produce all 22 kinds in fights through the service;
         // collect across a few fights. The two kinds that come from a save action take a monster that has one: the
         // young red dragon with its two winter wolves breathes fire on its own turn (ability, paid with its action) and
-        // then rolls to get the breath back (recharge); the nalfeshnee uses its Horror Nimbus as a bonus action; the
+        // then rolls to get the breath back (recharge), and with this seed the paladin lays its hands on the party's
+        // controller (heal); the nalfeshnee uses its Horror Nimbus as a bonus action; the
         // lich spends its legendary actions on Disrupt Life.
         // (The young dragon has no legendary actions in its stat block; the adult one does, and attacks with them.)
         // The fight of a wizard and a monk against trolls is there for the control: Hypnotic Pattern and Stunning Strike
@@ -124,7 +126,7 @@ class OpenApiConformanceTest {
             """
             {"level":11,"party":[{"type":"build","genome":{"classSlug":"paladin"}},{"type":"filler","role":"healer"},{"type":"filler","role":"buffer"},
              {"type":"filler","role":"controller"},{"type":"filler","role":"sustained-dps"}],
-             "enemies":[{"monsterSlug":"young-red-dragon","count":1},{"monsterSlug":"winter-wolf","count":2}],"runs":4,"seed":21,"includeLog":true,"logRun":1}""",
+             "enemies":[{"monsterSlug":"young-red-dragon","count":1},{"monsterSlug":"winter-wolf","count":2}],"runs":4,"seed":14,"includeLog":true,"logRun":1}""",
             """
             {"level":5,"party":[{"type":"build","genome":{"classSlug":"ranger"}},{"type":"filler","role":"healer"},{"type":"filler","role":"buffer"},
              {"type":"filler","role":"controller"}],"enemies":[{"monsterSlug":"goblin-warrior","count":20}],"runs":3,"seed":8,"includeLog":true}""",
@@ -286,6 +288,26 @@ class OpenApiConformanceTest {
                 .anyMatch(e -> e.contains("missing required property d20"));
     }
 
+    /** Damage in full and the Hit Points it took, as the service's own mapper writes them, and never the one without the other. */
+    @Test
+    void anEventWithDamageSaysWhatItTookAsTheContractSays() throws Exception {
+        var writer = mapper.writerFor(CombatEvent.class);
+        List<CombatEvent> events = List.of(
+                new CombatEvent.Attack("a", "b", "Maul", 15, true, false, 30, 4),
+                new CombatEvent.Opportunity("a", "b", true, 30, 4),
+                new CombatEvent.SpellCast("a", "Fireball", 3, 2, 30, 4, 0),
+                new CombatEvent.AbilityUse("a", "Fire Breath", "action", 1, 30, 4),
+                new CombatEvent.Legendary("a", "b", 30, 4));
+        for (CombatEvent event : events) {
+            JsonNode written = mapper.readTree(writer.writeValueAsString(event));
+            assertThat(written.get("damage").asInt()).isEqualTo(30);
+            assertThat(written.get("taken").asInt()).isEqualTo(4);
+            assertThat(OpenApiSchema.violations(written, "CombatEvent")).isEmpty();
+            ((ObjectNode) written).remove("taken");
+            assertThat(OpenApiSchema.violations(written, "CombatEvent")).anyMatch(e -> e.contains("missing required property taken"));
+        }
+    }
+
     /**
      * A cast paid for with a legendary action as the service's own mapper writes it is what the contract says: the kind a reader
      * already knows, and what it cost. One on the caster's own turn is written as it always was, with no cost at all.
@@ -294,10 +316,10 @@ class OpenApiConformanceTest {
     void aLegendaryCastIsWrittenAsTheContractSaysAndAnyOtherIsUnchanged() throws Exception {
         var writer = mapper.writerFor(CombatEvent.class);
         JsonNode legendary = mapper.readTree(writer.writeValueAsString(
-                new CombatEvent.SpellCast("dragon", "Fireball", 5, 3, 60, 0, "legendary")));
-        JsonNode own = mapper.readTree(writer.writeValueAsString(new CombatEvent.SpellCast("dragon", "Fireball", 5, 3, 60, 0)));
+                new CombatEvent.SpellCast("dragon", "Fireball", 5, 3, 60, 60, 0, "legendary")));
+        JsonNode own = mapper.readTree(writer.writeValueAsString(new CombatEvent.SpellCast("dragon", "Fireball", 5, 3, 60, 60, 0)));
 
-        String cast = "{\"kind\":\"spell\",\"caster\":\"dragon\",\"spell\":\"Fireball\",\"slotLevel\":5,\"targets\":3,\"damage\":60,\"healing\":0";
+        String cast = "{\"kind\":\"spell\",\"caster\":\"dragon\",\"spell\":\"Fireball\",\"slotLevel\":5,\"targets\":3,\"damage\":60,\"taken\":60,\"healing\":0";
         assertThat(legendary).isEqualTo(mapper.readTree(cast + ",\"cost\":\"legendary\"}"));
         assertThat(own).isEqualTo(mapper.readTree(cast + "}"));
         assertThat(OpenApiSchema.violations(legendary, "CombatEvent")).isEmpty();

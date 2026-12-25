@@ -40,7 +40,7 @@ final class MonsterSpells {
         if (held) {
             concentration.on(self, spell.name());
         }
-        ctx.log(spell.mark().castBy(self, spell.name(), cost, 1, 0));
+        ctx.log(spell.mark().castBy(self, spell.name(), cost, 1, Dealt.NOTHING));
     }
 
     /**
@@ -57,25 +57,25 @@ final class MonsterSpells {
         if (!canBeAttacked(self, target, spell)) {
             return OptionalInt.empty();
         }
-        int total = 0;
+        Dealt total = Dealt.NOTHING;
         Set<Combatant> hurt = new HashSet<>();
         Optional<Combatant> at = Optional.of(target);
         // A caster that something it set off has struck down casts no more of it.
         for (int roll = 0; roll < spell.casting().rolls() && at.isPresent() && Conditions.canAct(self); roll++) {
-            int dealt = attacks.resolve(self, at.get(), spell, WeaponAttackResolver.Source.SPELL, turn).orElse(0);
-            total += dealt;
-            if (dealt > 0) {
+            Dealt dealt = attacks.resolve(self, at.get(), spell, WeaponAttackResolver.Source.SPELL, turn).orElse(Dealt.NOTHING);
+            total = total.plus(dealt);
+            if (dealt.damage() > 0) {
                 hurt.add(at.get());
             }
             at = at.filter(Combatant::isInTheFight).or(() -> thenAt.stream().filter(next -> canBeAttacked(self, next, spell)).findFirst());
         }
         if (spell.casting().burst() != null) {
             SaveActionStrike.Toll burst = saveActions.burst(self, spell.casting().burst(), target.position());
-            total += burst.damage();
+            total = total.plus(burst.dealt());
             hurt.addAll(burst.hurt());
         }
         ctx.log(spell.casting().mark().castBy(self, spell.name(), cost, hurt.size(), total));
-        return OptionalInt.of(total);
+        return OptionalInt.of(total.damage());
     }
 
     /** Nobody throws a spell at the fallen, at a friend or at whoever has charmed it. */

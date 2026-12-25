@@ -15,22 +15,26 @@ record Resolvers(
         Effects effects = new Effects(ctx, rolls);
         Concentration concentration = new Concentration(ctx, rolls, effects);
         DamageApplier applier = new DamageApplier(ctx, rolls, concentration, effects);
-        Riders riders = new Riders(rolls, effects, concentration, new ForcedMovement(ctx, effects));
         LaterDamage later = new LaterDamage(ctx, applier);
+        Riders riders = new Riders(rolls, effects, concentration, new ForcedMovement(ctx, effects), later);
         SaveActionResolver saveActions = new SaveActionResolver(ctx, new SaveActionStrike(ctx, rolls, applier, riders, later));
         applier.atDeath(saveActions::useAtDeath);
-        WeaponAttackResolver weapons = new WeaponAttackResolver(ctx, rolls, applier, riders, later);
+        WeaponAttackResolver weapons = new WeaponAttackResolver(ctx, rolls, applier, riders);
         MovementResolver movement = new MovementResolver(ctx, weapons, effects);
         return new Resolvers(ctx, weapons, movement, new SpellResolver(ctx, rolls, applier, riders, effects),
                 saveActions, new SpecialMoves(ctx, movement, weapons, saveActions), effects, concentration,
                 new StartOfTurn(ctx, applier, saveActions), new EndOfTurn(ctx, applier, later), new MonsterSpells(ctx, weapons, saveActions, riders, concentration), new Compulsions(ctx, effects));
     }
 
-    /** An attack that {@code self} makes with its action: with a weapon, or a spell of its stat block, whose further rolls go on. */
-    OptionalInt attack(Combatant self, Combatant target, AttackProfile profile, List<Combatant> thenAt, TurnResources turn) {
+    /**
+     * An attack that {@code self} makes with its action: with a weapon, or a spell of its stat block, whose further rolls go on.
+     *
+     * @param ofHaste whether Haste gives this attack, which is then no spell
+     */
+    OptionalInt attack(Combatant self, Combatant target, AttackProfile profile, List<Combatant> thenAt, TurnResources turn, boolean ofHaste) {
         return profile.isASpell()
                 ? monsterSpells.cast(self, target, profile, thenAt, SaveAction.Cost.ACTION, turn)
-                : weapons.resolve(self, target, profile, WeaponAttackResolver.Source.ACTION, turn);
+                : weapons.attackOnItsTurn(self, target, profile, turn, ofHaste);
     }
 
     /** Somebody wakes {@code c}, which may have been the last that a spell held, and its caster was concentrating on. */

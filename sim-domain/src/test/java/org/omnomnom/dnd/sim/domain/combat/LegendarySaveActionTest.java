@@ -119,7 +119,7 @@ class LegendarySaveActionTest {
     }
 
     private static CombatEvent.AbilityUse burstOn(int targets, int damage) {
-        return new CombatEvent.AbilityUse(BOSS, BURST, "legendary", targets, damage);
+        return new CombatEvent.AbilityUse(BOSS, BURST, "legendary", targets, damage, damage);
     }
 
     // ---- a boss that is charmed ------------------------------------------------------------------

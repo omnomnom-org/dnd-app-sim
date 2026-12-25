@@ -141,7 +141,7 @@ class StoneAndCharmTest {
 
         assertThat(hero.hp()).isEqualTo(40 - FULL / 2);
         assertThat(skirmish.of(CombatEvent.AbilityUse.class))
-                .containsExactly(new CombatEvent.AbilityUse(MEDUSA, BREATH, "action", 1, FULL + FULL / 2));
+                .containsExactly(new CombatEvent.AbilityUse(MEDUSA, BREATH, "action", 1, FULL + FULL / 2, FULL + FULL / 2));
     }
 
     // ---- charm -----------------------------------------------------------------------------------------

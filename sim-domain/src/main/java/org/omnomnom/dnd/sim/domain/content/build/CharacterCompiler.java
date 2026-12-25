@@ -330,7 +330,8 @@ public final class CharacterCompiler {
     /**
      * Martial Arts (free bonus unarmed strike; Flurry of Blows makes two strikes, three from the level of Heightened
      * Focus) and, from level 2, Focus Points fuelling Stunning Strike (available once the monk can make two attacks,
-     * at 5).
+     * at 5). Uncanny Metabolism (level 2, once a day: at Initiative all expended Focus Points back, and Hit Points with them) is
+     * not played: with a Short Rest before every fight of a day no point is expended when Initiative is rolled.
      */
     private static void grantMonk(BuildSpec spec, Granted granted) {
         int flurryStrikes = spec.classInfo().hasFeature(HEIGHTENED_FOCUS, spec.level()) ? 3 : 2;

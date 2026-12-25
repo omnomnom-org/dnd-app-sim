@@ -37,14 +37,10 @@ public final class Combatant {
     private final AbilityScores abilities;
     private final int ac;
     private final int maxHp;
-    private final int speedFt;
     private final int proficiencyBonus;
     private final Set<Ability> saveProf;
     private final Map<Ability, Integer> saveOverride;
-    private final Map<DamageType, DamageResponse> damageResponses;
-    private final List<AttackProfile> attacks;
     private final List<Feature> features;
-    private final int extraAttacks;
     private final ResourcePools pools;
 
     // Spellcasting (null / empty for non-casters).
@@ -72,15 +68,11 @@ public final class Combatant {
         this.ac = spec.ac();
         this.maxHp = spec.maxHp();
         this.vitals = new Vitals(spec.maxHp(), spec.diesAtZero());
-        this.speedFt = spec.speedFt();
         this.proficiencyBonus = CoreRules.proficiencyBonus(spec.level());
         this.saveProf = spec.saveProficiencies();
         this.saveOverride = spec.saveBonuses();
-        this.damageResponses = spec.damageResponses();
         this.position = spec.position();
-        this.attacks = spec.attacks();
         this.features = spec.features().stream().map(FeatureFactory::create).toList();
-        this.extraAttacks = spec.extraAttacks();
         SpellcastingSpec sc = spec.spellcasting();
         if (sc != null) {
             this.spellAbility = sc.ability();
@@ -102,6 +94,14 @@ public final class Combatant {
      */
     public CombatantSpec spec() {
         return spec;
+    }
+
+    /**
+     * The stat block the creature fights with now: that of the Beast whose form it has, else its own. What it has whatever
+     * its form is (Hit Points, level, creature type, spells) is read from the creature itself.
+     */
+    public CombatantSpec statBlock() {
+        return activeForm == null ? spec : activeForm.beast();
     }
 
     /** The creature type in lower case ({@code "humanoid"}), or null when it is not known. */
@@ -130,7 +130,7 @@ public final class Combatant {
     }
 
     public AbilityScores abilities() {
-        return abilities;
+        return activeForm == null ? abilities : activeForm.abilities();
     }
 
     public int ac() {
@@ -142,7 +142,7 @@ public final class Combatant {
     }
 
     public int speedFt() {
-        return speedFt;
+        return statBlock().speedFt();
     }
 
     public int proficiencyBonus() {
@@ -150,27 +150,36 @@ public final class Combatant {
     }
 
     public Map<DamageType, DamageResponse> damageResponses() {
-        return damageResponses;
+        return statBlock().damageResponses();
     }
 
     public List<AttackProfile> attacks() {
-        return attacks;
+        return spec.attacks();
     }
 
-    /** This combatant's own feature instances. */
+    /** This combatant's own feature instances and, while it has the form of a Beast, the Beast's traits after them. */
     public List<Feature> features() {
-        return features;
+        return activeForm == null ? features : activeForm.features();
     }
 
     public int extraAttacks() {
-        return extraAttacks;
+        return statBlock().extraAttacks();
     }
 
     public int abilityMod(Ability ability) {
-        return abilities.modifier(ability);
+        return abilities().modifier(ability);
     }
 
+    /**
+     * In the form of a Beast the creature keeps its proficiencies, on the scores it then has. The seed, Wild Shape: "If a skill
+     * or saving throw modifier in the Beast's stat block is higher than yours, use the one in the stat block."
+     */
     public int saveBonus(Ability ability) {
+        int own = ownSaveBonus(ability);
+        return activeForm == null ? own : Math.max(own, activeForm.saveBonus(ability));
+    }
+
+    private int ownSaveBonus(Ability ability) {
         Integer override = saveOverride.get(ability);
         if (override != null) {
             return override;
@@ -286,12 +295,7 @@ public final class Combatant {
      * at 0 HP, where a crit inflicts two death-save failures.
      */
     public DamageOutcome takeDamage(int amount, boolean critical) {
-        boolean bodyHit = isConscious() && amount > 0;
         DamageOutcome outcome = vitals.takeDamage(amount, critical);
-        // A Wild Shape form ends when its (temporary) Hit Points are used up.
-        if (bodyHit && activeForm != null && vitals.tempHp() == 0) {
-            activeForm = null;
-        }
         return dropping(outcome);
     }
 
@@ -390,9 +394,29 @@ public final class Combatant {
         return pools.spendResource(id, n);
     }
 
-    /** Restore short-rest resources (and Pact Magic slots, for a Warlock). */
+    /** How many uses of a resource are spent (0 if there is no such pool). */
+    public int resourceSpent(String id) {
+        return pools.resourceSpent(id);
+    }
+
+    /** Get back up to {@code n} spent uses of a resource; returns how many there were to get back. */
+    public int regainResource(String id, int n) {
+        return pools.regainResource(id, n);
+    }
+
+    /** A Short Rest after which no other is to come this day, as far as the creature knows. */
     public void shortRest() {
+        shortRest(true);
+    }
+
+    /**
+     * Restore short-rest resources (and Pact Magic slots, for a Warlock), and then what its features give back at a Short Rest.
+     *
+     * @param lastOfTheDay whether it is the day's last: a feature that works once a day may wait for a better rest until then
+     */
+    public void shortRest(boolean lastOfTheDay) {
         pools.shortRest();
+        features().forEach(f -> f.onShortRest(this, lastOfTheDay));
     }
 
     /** Restore long-rest (and short-rest) resources and all spell slots; nothing of the fight before outlasts it. */
@@ -415,7 +439,7 @@ public final class Combatant {
         markedTarget = null;
         effects.endAllOfTheFight(id);
         effects.endConcentrationBuffs(id);
-        features.forEach(f -> f.onFightOver(this));
+        features().forEach(f -> f.onFightOver(this));
     }
 
     // ---- legendary actions ---------------------------------------------------------------------
@@ -473,9 +497,24 @@ public final class Combatant {
         return pools.availableSlotLevels();
     }
 
+    /** The highest spell level that currently has a slot; 0 when there is none. */
+    public int highestSlotLevel() {
+        return pools.highestSlotLevel();
+    }
+
     /** Spend one slot of the given level; returns whether a slot was available. */
     public boolean spendSlot(int level) {
         return pools.spendSlot(level);
+    }
+
+    /** How many slots of a given spell level are expended. */
+    public int slotsExpended(int level) {
+        return pools.slotsExpended(level);
+    }
+
+    /** Get back one expended slot of the given level; returns whether there was one. */
+    public boolean regainSlot(int level) {
+        return pools.regainSlot(level);
     }
 
     /** Restore all spell slots (a long rest). */
@@ -492,14 +531,14 @@ public final class Combatant {
      * seed: "Resist Damage. You have Resistance to all damage."
      */
     public DamageResponse damageResponseFor(DamageType type) {
-        DamageResponse base = damageResponses.getOrDefault(type, DamageResponse.NORMAL);
+        DamageResponse base = damageResponses().getOrDefault(type, DamageResponse.NORMAL);
         if (base != DamageResponse.IMMUNE && effects.has(Condition.PETRIFIED)) {
             return base == DamageResponse.VULNERABLE ? DamageResponse.RESISTANT_AND_VULNERABLE : DamageResponse.RESISTANT;
         }
         if (base != DamageResponse.NORMAL) {
             return base;
         }
-        for (Feature f : features) {
+        for (Feature f : features()) {
             if (f.resistsDamage(this, type)) {
                 return DamageResponse.RESISTANT;
             }
@@ -509,7 +548,7 @@ public final class Combatant {
 
     /** Whether the creature takes nothing of damage of that type and regains it as Hit Points (Fire Absorption). */
     public boolean absorbs(DamageType type) {
-        for (Feature f : features) {
+        for (Feature f : features()) {
             if (f.absorbs(type)) {
                 return true;
             }
@@ -522,7 +561,7 @@ public final class Combatant {
      * resistant and not immune, so none is asked ({@link #damageResponseFor}): a policy asks this for every attack it weighs.
      */
     public boolean isUnhurtBy(DamageType type) {
-        return damageResponses.get(type) == DamageResponse.IMMUNE || absorbs(type);
+        return damageResponses().get(type) == DamageResponse.IMMUNE || absorbs(type);
     }
 
     /**
@@ -530,7 +569,7 @@ public final class Combatant {
      * forces, and the attack rolls of spells miss it (Greater Magic Resistance).
      */
     public boolean isProofAgainstMagic() {
-        for (Feature f : features) {
+        for (Feature f : features()) {
             if (f.isProofAgainstMagic()) {
                 return true;
             }
@@ -541,7 +580,7 @@ public final class Combatant {
     /** Tell the creature's features that it took {@code dealt} damage of {@code type} (after resistances). */
     public void noteDamage(DamageType type, int dealt) {
         if (dealt > 0) {
-            features.forEach(f -> f.onDamageTaken(this, type, dealt));
+            features().forEach(f -> f.onDamageTaken(this, type, dealt));
         }
     }
 
@@ -695,10 +734,12 @@ public final class Combatant {
         return effects.buffAcBonus();
     }
 
-    /** Armor Class including active buffs (Haste's +2), what the effects on it take off, and any Wild Shape form. */
+    /**
+     * Armor Class now: that of its own stat block or of the Beast's whose form it has, active buffs (Haste's +2), and what the
+     * effects on it take off.
+     */
     public int effectiveAc() {
-        int base = activeForm != null ? activeForm.ac() : ac;
-        return base + buffAcBonus() - effects.acPenalty();
+        return statBlock().ac() + buffAcBonus() - effects.acPenalty();
     }
 
     /** Whether a buff grants an extra action usable for a single weapon attack. */
@@ -728,23 +769,34 @@ public final class Combatant {
 
     // ---- Wild Shape ----------------------------------------------------------------------------
 
-    /** The active Wild Shape form, or null when not shaped. */
+    /** The form of a Beast that the creature has taken; null while it has its own. */
     public ActiveForm activeForm() {
         return activeForm;
     }
 
-    /** Assume a Wild Shape beast form (overrides AC and attack until its HP is gone). */
-    public void enterForm(ActiveForm form) {
-        this.activeForm = form;
+    /**
+     * Take the form of a Beast, in the place of any the creature has. The seed: "You stay in that form ... until you use Wild
+     * Shape again, have the Incapacitated condition, or die": it does not end with the Temporary Hit Points it came with.
+     */
+    public void enterForm(CombatantSpec beast) {
+        activeForm = ActiveForm.of(beast, abilities, features);
+        effects.immuneTo(beast.conditionImmunities());
     }
 
+    /** The creature has its own form again, if it had another. It keeps the Temporary Hit Points it has left. */
     public void clearForm() {
-        this.activeForm = null;
+        activeForm = null;
+        effects.immuneTo(spec.conditionImmunities());
     }
 
-    /** The attacks to use right now: the Wild Shape form's natural attack, or the base set. */
+    /** Whether the form the creature has lets it cast. The seed, Wild Shape: "No Spellcasting. You can't cast spells". */
+    public boolean canCastSpells() {
+        return activeForm == null;
+    }
+
+    /** The attacks to use right now: its own, or those of the Beast whose form it has. */
     public List<AttackProfile> activeAttacks() {
-        return activeForm != null ? List.of(activeForm.attack()) : attacks;
+        return statBlock().attacks();
     }
 
 }

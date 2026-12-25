@@ -331,7 +331,7 @@ class TwoStagesTest {
         assertThat(hero.conditionList()).containsExactly(Condition.PRONE);
         assertThat(skirmish.events()).containsExactly(
                 gained(Condition.UNCONSCIOUS, BREATH),
-                new CombatEvent.AbilityUse("friend", "Wake", "action", 0, 0),
+                CombatEvent.AbilityUse.harmless("friend", "Wake", "action"),
                 lost(Condition.UNCONSCIOUS, ConditionChange.WOKEN),
                 ConditionChange.gained(HERO, Condition.PRONE, HERO, "Unconscious"));
     }

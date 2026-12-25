@@ -16,6 +16,8 @@ import org.omnomnom.dnd.sim.domain.content.build.Role;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterCatalog;
 import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
+import org.omnomnom.dnd.sim.domain.opt.genome.Genomes;
+import org.omnomnom.dnd.sim.domain.opt.genome.MartialCatalog;
 import org.omnomnom.dnd.sim.domain.scenario.Difficulty;
 import org.omnomnom.dnd.sim.domain.scenario.MapLayout;
 import org.omnomnom.dnd.sim.domain.scenario.Maps;
@@ -25,6 +27,7 @@ import org.omnomnom.dnd.sim.domain.scenario.PartyTemplate;
 import org.omnomnom.dnd.sim.domain.scenario.Scenario;
 import org.omnomnom.dnd.sim.domain.scenario.ScenarioLibrary;
 import org.omnomnom.dnd.sim.domain.scenario.Shape;
+import org.omnomnom.dnd.sim.testsupport.ReferenceBuilds;
 
 /** Edge cases and invariants of the evaluators that the comparison with the golden file does not reach. */
 class EvaluatorTest {
@@ -159,13 +162,32 @@ class EvaluatorTest {
         assertThat(r.avgAlliesAliveFrac()).isEqualTo(1.0);
     }
 
+    /**
+     * The bard of level 11 helps few attacks, with Bless and Haste, and each of them takes much: how many they were and what they
+     * were worth cannot be taken for one another. The worth is what counts as support, beside the Hit Points it restored.
+     */
+    @Test
+    void supportIsWhatTheHeroRestoredAndWhatItsBuffsWereWorth() {
+        ReferenceBuilds.Build bard = ReferenceBuilds.ALL.stream().filter(b -> b.name().equals("bard")).findFirst().orElseThrow();
+        MartialCatalog catalog = MartialCatalog.load(source, monsters, 11);
+        PartyEvaluator.Harness harness = PartyEvaluator.Harness.load(Fillers.load(source, 11), monsters, source.xpByChallengeRating(), 11);
+
+        PartyEvalResult r = PartyEvaluator.evaluate(id -> Genomes.build(bard.genome(), catalog, id), harness, bard.role(), PartyTemplate.ALL, 2);
+
+        assertThat(r.avgHeroBuffAssists()).isPositive();
+        assertThat(r.avgHeroBoosted()).as("the Hit Points, not the count").isGreaterThan(3 * r.avgHeroBuffAssists());
+        assertThat(r.avgHeroHealing()).isPositive();
+        assertThat(r.avgHeroSupport()).isEqualTo(r.avgHeroHealing() + r.avgHeroBoosted());
+    }
+
     @Test
     void objectivesAreOrientedHigherIsBetterInTheDocumentedOrder() {
         EvalResult solo = new EvalResult(0, 0.5, 0, 0.4, 30, 6, 9, 2, 10, null);
         assertThat(Objectives.of(solo)).containsExactly(0.5, 30, 0.4, -9, 2, 0);
         // Real rounds (6) and the share of allies standing (0.25) are reported and are no objective.
-        PartyEvalResult party = new PartyEvalResult(0.5, 30, 4, 3, 7, 2, 0.4, 6, 9, 1, 0.25, 10, null);
-        assertThat(Objectives.of(party)).containsExactly(0.5, 30, 0.4, -9, 2, 7);
+        // Nor is the count of buffed attacks (3); support is the 4 Hit Points restored and the 5 that buffs took.
+        PartyEvalResult party = new PartyEvalResult(0.5, 30, 4, 3, 5, 9, 2, 0.4, 6, 9, 1, 0.25, 10, null);
+        assertThat(Objectives.of(party)).containsExactly(0.5, 30, 0.4, -9, 2, 9);
         assertThat(Objectives.NAMES).containsExactly("reliability", "offense", "survival", "efficiency", "control", "support");
     }
 }

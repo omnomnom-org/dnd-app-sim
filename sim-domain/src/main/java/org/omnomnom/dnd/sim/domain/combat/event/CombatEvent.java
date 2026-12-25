@@ -40,24 +40,30 @@ public sealed interface CombatEvent {
         }
     }
 
-    record Attack(String attacker, String target, String weapon, int d20, boolean hit, boolean crit, int damage)
+    /**
+     * @param damage the damage after the target's defenses, whether it had that many Hit Points left or not
+     * @param taken the Hit Points the target lost by it, temporary ones included: never more than {@code damage}
+     */
+    record Attack(String attacker, String target, String weapon, int d20, boolean hit, boolean crit, int damage, int taken)
             implements CombatEvent {}
 
-    record Opportunity(String attacker, String target, boolean hit, int damage) implements CombatEvent {}
+    /** An opportunity attack; {@code damage} and {@code taken} as of an {@link Attack}. */
+    record Opportunity(String attacker, String target, boolean hit, int damage, int taken) implements CombatEvent {}
 
     /**
-     * A creature cast a spell, logged after everything it caused: a hero from a slot, a monster by its stat block.
+     * A creature cast a spell, logged after everything it caused: a hero from a slot, a monster by its stat block. {@code damage}
+     * and {@code taken} are as of an {@link Attack}, summed over the creatures it hurt.
      *
      * @param slotLevel the level it was cast at; 0 for a cantrip
      * @param targets how many creatures it did something to
      * @param cost {@code "legendary"} when a legendary action paid for it; null for one that is cast on the caster's own turn
      */
-    record SpellCast(String caster, String spell, int slotLevel, int targets, int damage, int healing, String cost)
+    record SpellCast(String caster, String spell, int slotLevel, int targets, int damage, int taken, int healing, String cost)
             implements CombatEvent {
 
         /** A spell cast on the caster's own turn. */
-        public SpellCast(String caster, String spell, int slotLevel, int targets, int damage, int healing) {
-            this(caster, spell, slotLevel, targets, damage, healing, null);
+        public SpellCast(String caster, String spell, int slotLevel, int targets, int damage, int taken, int healing) {
+            this(caster, spell, slotLevel, targets, damage, taken, healing, null);
         }
     }
 
@@ -101,14 +107,20 @@ public sealed interface CombatEvent {
     /** The Ranger placed Hunter's Mark on a target. */
     record Marked(String source, String target) implements CombatEvent {}
 
-    /** A legendary action: a boss attacked between other creatures' turns. */
-    record Legendary(String source, String target, int damage) implements CombatEvent {}
+    /** A legendary action: a boss attacked between other creatures' turns; {@code damage} and {@code taken} as of an {@link Attack}. */
+    record Legendary(String source, String target, int damage, int taken) implements CombatEvent {}
 
     /** A buff was placed on an ally. {@code source} is the caster, {@code target} the recipient. */
     record BuffApplied(String source, String buff, String target) implements CombatEvent {}
 
-    /** A buff materially helped the recipient (boosted roll or extra attack). */
-    record BuffBoost(String source, String buff, String beneficiary, int amount) implements CombatEvent {}
+    /**
+     * A buff added to an attack roll of the recipient, or gave it an attack.
+     *
+     * @param amount what it added to the attack roll; 1 for an attack it gave
+     * @param taken the Hit Points the target lost by it, temporary ones included: those the attack took if it would have missed
+     *     without what the buff added, or if the buff gave it; else 0. They are in {@code taken} of the attack's event too
+     */
+    record BuffBoost(String source, String buff, String beneficiary, int amount, int taken) implements CombatEvent {}
 
     /**
      * A creature used a named ability that is neither an attack nor a spell: an action that forces saving throws (a breath
@@ -124,14 +136,20 @@ public sealed interface CombatEvent {
      * @param cost what it was paid with: {@code "action"}, {@code "bonus-action"}, {@code "legendary"}, {@link #REACTION} or
      *     {@link #NO_COST}
      * @param targets how many conscious creatures had to save
-     * @param damage the Hit Points the damage took from all of them together
+     * @param damage the damage to all of them together, after the defenses of each
+     * @param taken the Hit Points they lost by it together, temporary ones included
      */
-    record AbilityUse(String source, String ability, String cost, int targets, int damage) implements CombatEvent {
+    record AbilityUse(String source, String ability, String cost, int targets, int damage, int taken) implements CombatEvent {
 
         /** The {@code cost} of what a creature pays for with its Reaction. */
         public static final String REACTION = "reaction";
         /** The {@code cost} of what costs a creature nothing of its turn. */
         public static final String NO_COST = "none";
+
+        /** A use that hurts nobody: an attempt to break free, Steady Aim, a Legendary Resistance. */
+        public static AbilityUse harmless(String source, String ability, String cost) {
+            return new AbilityUse(source, ability, cost, 0, 0, 0);
+        }
     }
 
     /**

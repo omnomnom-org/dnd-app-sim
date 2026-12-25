@@ -12,7 +12,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
-import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
+import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
@@ -158,7 +158,7 @@ class AfterChargeTest {
         Combatant boar = boar(5, 5);
         Skirmish skirmish = skirmish(boar, hero);
         skirmish.turnOf(boar, SPEED).move(along(5, 9));
-        assertThat(skirmish.resolvers().weapons().resolve(boar, hero, GORE, WeaponAttackResolver.Source.LEGENDARY)).hasValue(3);
+        assertThat(skirmish.resolvers().weapons().resolve(boar, hero, GORE, WeaponAttackResolver.Source.LEGENDARY)).hasValue(new Dealt(3, 3));
         assertCharged(skirmish.turnOf(boar, SPEED), false);
     }
 

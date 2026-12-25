@@ -102,7 +102,7 @@ class MonsterSpellsTest {
         assertThat(next.hp()).isEqualTo(100 - 2 * EACH);
         assertThat(List.of(tooFar.hp(), friend.hp(), after.hp())).containsOnly(100);
         assertThat(down.deathFailures()).isZero();
-        assertThat(skirmish.of(CombatEvent.SpellCast.class)).containsExactly(new CombatEvent.SpellCast(DRAGON, RAYS, 2, 2, 3 * EACH, 0));
+        assertThat(skirmish.of(CombatEvent.SpellCast.class)).containsExactly(new CombatEvent.SpellCast(DRAGON, RAYS, 2, 2, 3 * EACH, 3 * EACH, 0));
         assertThat(skirmish.of(CombatEvent.Attack.class)).as("one cast and no attacks").isEmpty();
     }
 
@@ -218,7 +218,7 @@ class MonsterSpellsTest {
     }
 
     private static CombatEvent.AbilityUse later(String ability, int targets, int damage) {
-        return new CombatEvent.AbilityUse(DRAGON, ability, CombatEvent.AbilityUse.NO_COST, targets, damage);
+        return new CombatEvent.AbilityUse(DRAGON, ability, CombatEvent.AbilityUse.NO_COST, targets, damage, damage);
     }
 
     @Test
@@ -236,7 +236,7 @@ class MonsterSpellsTest {
         turn(skirmish, target);
         turn(skirmish, target);
         assertThat(target.hp()).isEqualTo(84);
-        assertThat(skirmish.events()).containsExactly(new CombatEvent.SpellCast(DRAGON, ARROW, 3, 1, 11, 0), later(ARROW, 1, 5));
+        assertThat(skirmish.events()).containsExactly(new CombatEvent.SpellCast(DRAGON, ARROW, 3, 1, 11, 11, 0), later(ARROW, 1, 5));
     }
 
     @Test
@@ -289,6 +289,18 @@ class MonsterSpellsTest {
         assertThat(skirmish.of(CombatEvent.AbilityUse.class)).containsExactly(later("Sphere", 1, 5), later(ARROW, 1, 60), later("Sphere", 0, 0));
     }
 
+    /** What it does later takes no more than there is left. */
+    @Test
+    void theLogSaysWhatWasTakenAtOnceAndLater() {
+        Combatant target = hero("target", 6, 14);
+        Combatant dragon = dragon();
+        Skirmish skirmish = Skirmish.on(OPEN, dragon, target);
+        skirmish.turnOf(dragon, SPEED).attack(target, arrow(20));
+        turn(skirmish, target);
+        assertThat(skirmish.events()).containsExactly(new CombatEvent.SpellCast(DRAGON, ARROW, 3, 1, 11, 11, 0), new CombatEvent.Down("target"),
+                new CombatEvent.AbilityUse(DRAGON, ARROW, CombatEvent.AbilityUse.NO_COST, 1, 5, 3));
+    }
+
     /** In a fight: the target is hit before its turn, which it loses, and is hurt at the end of it. */
     @Test
     void aTurnThatIsLostEndsAllTheSame() {
@@ -296,8 +308,8 @@ class MonsterSpellsTest {
         target.effects().apply(EffectSpec.of("boss", HOLD, Ending.OPEN, Condition.STUNNED), 0);
         EventLog log = roundOfABoss(new LegendaryOption("Arrow", List.of(arrow(20)), 0, false), hero("first", 30, 100), target);
         assertThat(log.events().subList(log.events().size() - 3, log.events().size())).containsExactly(
-                new CombatEvent.SpellCast("boss", ARROW, 3, 1, 11, 0, "legendary"), new CombatEvent.ControlDenied("target", "boss"),
-                new CombatEvent.AbilityUse("boss", ARROW, CombatEvent.AbilityUse.NO_COST, 1, 5));
+                new CombatEvent.SpellCast("boss", ARROW, 3, 1, 11, 11, 0, "legendary"), new CombatEvent.ControlDenied("target", "boss"),
+                new CombatEvent.AbilityUse("boss", ARROW, CombatEvent.AbilityUse.NO_COST, 1, 5, 5));
         assertThat(target.hp()).isEqualTo(100 - 11 - 5);
     }
 
@@ -327,7 +339,7 @@ class MonsterSpellsTest {
         assertThat(down.deathFailures()).isEqualTo(1);
         assertThat(skirmish.turnOf(dragon, SPEED).attack(target, shard(NEVER))).hasValue(9 + 9);
         assertThat(skirmish.of(CombatEvent.SpellCast.class)).containsExactly(
-                new CombatEvent.SpellCast(DRAGON, "Shard", 1, 2, 24, 0), new CombatEvent.SpellCast(DRAGON, "Shard", 1, 2, 18, 0));
+                new CombatEvent.SpellCast(DRAGON, "Shard", 1, 2, 24, 24, 0), new CombatEvent.SpellCast(DRAGON, "Shard", 1, 2, 18, 18, 0));
         assertThat(skirmish.of(CombatEvent.AbilityUse.class)).isEmpty();
     }
 
@@ -341,7 +353,7 @@ class MonsterSpellsTest {
         Skirmish skirmish = Skirmish.on(OPEN, dragon, target, beside);
         assertThat(skirmish.turnOf(dragon, SPEED).attack(target, shard(20))).hasValue(6 + 9);
         assertThat(target.deathFailures()).isEqualTo(1);
-        assertThat(skirmish.events()).last().isEqualTo(new CombatEvent.SpellCast(DRAGON, "Shard", 1, 2, 15, 0));
+        assertThat(skirmish.events()).last().isEqualTo(new CombatEvent.SpellCast(DRAGON, "Shard", 1, 2, 15, 15, 0));
     }
 
     // ---- a save action that is a spell ---------------------------------------------------------------
@@ -375,9 +387,9 @@ class MonsterSpellsTest {
         Skirmish skirmish = Skirmish.on(OPEN, dragon, weak, strong);
         assertThat(skirmish.turnOf(dragon, SPEED).useSaveAction(blast(Cost.ACTION), weak.position())).hasValue(60);
         assertThat(skirmish.events()).containsExactly(
-                new CombatEvent.Down("weak"), new CombatEvent.SpellCast(DRAGON, BLAST, 3, 2, 60, 0));
+                new CombatEvent.Down("weak"), new CombatEvent.SpellCast(DRAGON, BLAST, 3, 2, 60, 50, 0));
         skirmish.turnOf(dragon, SPEED).useSaveAction(hold(Cost.ACTION), strong.position());
-        assertThat(skirmish.events()).last().isEqualTo(new CombatEvent.SpellCast(DRAGON, HOLD, 5, 0, 0, 0));
+        assertThat(skirmish.events()).last().isEqualTo(new CombatEvent.SpellCast(DRAGON, HOLD, 5, 0, 0, 0, 0));
         assertThat(skirmish.of(CombatEvent.AbilityUse.class)).isEmpty();
     }
 
@@ -398,7 +410,7 @@ class MonsterSpellsTest {
         assertThat(turn.saveActionVictims(blast(Cost.ACTION), List.of(one.position(), beyond.position()))).as("an area has one aim").containsExactly(one, two, three);
         assertThat(turn.useSaveAction(holdTwo, List.of(beyond.position()))).isEmpty();
         turn.useSaveAction(holdTwo, List.of(three.position(), one.position()));
-        assertThat(skirmish.events()).last().isEqualTo(new CombatEvent.SpellCast(DRAGON, HOLD, 6, 2, 0, 0));
+        assertThat(skirmish.events()).last().isEqualTo(new CombatEvent.SpellCast(DRAGON, HOLD, 6, 2, 0, 0, 0));
         assertThat(two.conditionList()).isEmpty();
         assertThatThrownBy(() -> new Area.Single(60, 0)).hasMessageContaining("one or more");
     }
@@ -414,7 +426,7 @@ class MonsterSpellsTest {
         skirmish.turnOf(dragon, SPEED).useSaveAction(hold(Cost.ACTION), one.position());
         assertThat(dragon.concentratingOn()).isEqualTo(HOLD);
         assertThat(skirmish.events()).containsExactly(
-                ConditionChange.gained("one", Condition.PARALYZED, DRAGON, HOLD), new CombatEvent.SpellCast(DRAGON, HOLD, 5, 1, 0, 0));
+                ConditionChange.gained("one", Condition.PARALYZED, DRAGON, HOLD), new CombatEvent.SpellCast(DRAGON, HOLD, 5, 1, 0, 0, 0));
 
         // The next one ends the first.
         skirmish.turnOf(dragon, SPEED).useSaveAction(hold(Cost.ACTION), two.position());
@@ -422,7 +434,7 @@ class MonsterSpellsTest {
         assertThat(two.conditionList()).containsExactly(Condition.PARALYZED);
         assertThat(skirmish.events().subList(2, 6)).containsExactly(
                 new CombatEvent.ConcentrationBroken(DRAGON), ConditionChange.lost("one", Condition.PARALYZED, DRAGON, ConditionChange.ENDED),
-                ConditionChange.gained("two", Condition.PARALYZED, DRAGON, HOLD), new CombatEvent.SpellCast(DRAGON, HOLD, 5, 1, 0, 0));
+                ConditionChange.gained("two", Condition.PARALYZED, DRAGON, HOLD), new CombatEvent.SpellCast(DRAGON, HOLD, 5, 1, 0, 0, 0));
 
         // A blow of which no roll of a d20 saves the concentration.
         skirmish.applier().deal(two, dragon, Damage.of(DamageType.FIRE, 100));
@@ -476,7 +488,7 @@ class MonsterSpellsTest {
         Combatant near = hero("near", 7, EACH);
         Combatant next = hero("next", 9, 100);
         EventLog log = roundOfABoss(new LegendaryOption("Fiery Rays", List.of(THREE_RAYS), 0, false), far, near, next);
-        assertThat(log.of(CombatEvent.SpellCast.class)).containsExactly(new CombatEvent.SpellCast("boss", RAYS, 2, 2, 3 * EACH, 0, "legendary"));
+        assertThat(log.of(CombatEvent.SpellCast.class)).containsExactly(new CombatEvent.SpellCast("boss", RAYS, 2, 2, 3 * EACH, 3 * EACH, 0, "legendary"));
         assertThat(log.of(CombatEvent.Legendary.class)).isEmpty();
         assertThat(next.hp()).isEqualTo(100 - 2 * EACH);
         assertThat(far.hp()).isEqualTo(100);
@@ -485,7 +497,7 @@ class MonsterSpellsTest {
     @Test
     void soDoesALegendarySaveActionThatIsASpell() {
         EventLog log = roundOfABoss(LegendaryOption.of(blast(Cost.LEGENDARY), false), hero("hero", 7, 100, NEVER));
-        assertThat(log.of(CombatEvent.SpellCast.class)).containsExactly(new CombatEvent.SpellCast("boss", BLAST, 3, 1, 40, 0, "legendary"));
+        assertThat(log.of(CombatEvent.SpellCast.class)).containsExactly(new CombatEvent.SpellCast("boss", BLAST, 3, 1, 40, 40, 0, "legendary"));
         assertThat(log.of(CombatEvent.AbilityUse.class)).isEmpty();
     }
 
