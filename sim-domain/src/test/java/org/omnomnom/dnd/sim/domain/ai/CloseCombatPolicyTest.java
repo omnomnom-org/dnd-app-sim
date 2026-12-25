@@ -14,13 +14,17 @@ import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.AttackRoutine;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
+import org.omnomnom.dnd.sim.domain.combat.EffectSpec;
 import org.omnomnom.dnd.sim.domain.combat.Encounter;
+import org.omnomnom.dnd.sim.domain.combat.Ending;
+import org.omnomnom.dnd.sim.domain.combat.Limits;
 import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
+import org.omnomnom.dnd.sim.domain.content.feature.SteadyAimFeature;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.Condition;
@@ -58,7 +62,11 @@ class CloseCombatPolicyTest {
     }
 
     private static AttackProfile blade(int damage) {
-        return AttackProfile.builder(BLADE, AttackKind.MELEE, 20, flat(damage), DamageType.SLASHING).reachFt(5).build();
+        return blade(damage, 5);
+    }
+
+    private static AttackProfile blade(int damage, int reachFt) {
+        return AttackProfile.builder(BLADE, AttackKind.MELEE, 20, flat(damage), DamageType.SLASHING).reachFt(reachFt).build();
     }
 
     private static AttackProfile bow() {
@@ -88,10 +96,14 @@ class CloseCombatPolicyTest {
 
     /** A creature with these weapons and no routine, that knows these spells and has a slot of level 1. */
     private static Combatant caster(List<AttackProfile> weapons, Spell... known) {
+        return new Combatant(casterSpec(weapons, known).build());
+    }
+
+    private static CombatantSpec.Builder casterSpec(List<AttackProfile> weapons, Spell... known) {
         List<Spell> cantrips = Arrays.stream(known).filter(s -> s.level() == 0).toList();
         List<Spell> levelled = Arrays.stream(known).filter(s -> s.level() > 0).toList();
-        return new Combatant(spec(ACTOR, Side.ENEMY, at(5), 100).attacks(weapons)
-                .spellcasting(new SpellcastingSpec(Ability.CHA, List.of(new SpellcastingSpec.Slot(1, 1)), cantrips, levelled, false)).build());
+        return spec(ACTOR, Side.ENEMY, at(5), 100).attacks(weapons)
+                .spellcasting(new SpellcastingSpec(Ability.CHA, List.of(new SpellcastingSpec.Slot(1, 1)), cantrips, levelled, false));
     }
 
     private static Spell bolt(int level, int rangeFt) {
@@ -174,13 +186,22 @@ class CloseCombatPolicyTest {
         assertThat(deeds(monster(shots, cuts), hero("hero", x, 100, 5))).containsExactly(weapon + " at hero", weapon + " at hero");
     }
 
-    /** The blade drops the hero beside it; nobody stands beside it any more, and the attack that is left is a shot. */
+    /** The blade drops the hero beside it. The next is in its reach of 10 ft too, but nobody hinders a shot any more. */
     @Test
     void theNextAttackIsWeighedAnewWhenTheEnemyBesideItHasDropped() {
-        AttackRoutine.Slot either = any(bow(), blade(9));
+        AttackRoutine.Slot either = any(bow(), blade(9, 10));
 
-        assertThat(deeds(monster(new AttackRoutine(List.of(either, either))), hero(NEAR, BESIDE, 5, 30), hero(FAR, OFF, 100, 1)))
+        assertThat(deeds(monster(new AttackRoutine(List.of(either, either))), hero(NEAR, BESIDE, 5, 30), hero(FAR, 7, 100, 1)))
                 .containsExactly("Blade at near", "Bow at far");
+    }
+
+    /** Under a limit of either an action or a Bonus Action it chooses in the same way. */
+    @Test
+    void anArcherWithOneOfTheTwoWeighsItAsWell() {
+        Combatant archer = monster(new AttackRoutine(List.of(any(bow(), blade(9)))));
+        archer.applyEffect(EffectSpec.of("dretch", "Fetid Cloud", Ending.OPEN).limiting(Limits.NONE.withActionOrBonus()));
+
+        assertThat(deeds(archer, hero(NEAR, BESIDE, 100, 5))).containsExactly("Blade at near");
     }
 
     /** The dangerous hero is out of the blade's reach: it is shot at all the same, and nobody walks up to it with the blade. */
@@ -200,6 +221,39 @@ class CloseCombatPolicyTest {
         Combatant archer = new Combatant(spec(ACTOR, Side.ENEMY, at(5), 100).attacks(List.of(bow(), blade(bladeDeals))).build());
 
         assertThat(deeds(archer, hero("hero", x, 100, 5))).containsExactly(weapon + " at hero");
+    }
+
+    /** The dangerous hero is out of the blade's reach: the creature without a routine shoots at it all the same too. */
+    @Test
+    void aCreatureWithoutARoutineShootsPastTheEnemyBesideItToo() {
+        Combatant archer = new Combatant(spec(ACTOR, Side.ENEMY, at(5), 100).attacks(List.of(bow(), blade(9))).build());
+
+        assertThat(deeds(archer, hero(NEAR, BESIDE, 100, 1), hero(FAR, OFF, 100, 40))).containsExactly("Bow at far");
+    }
+
+    /** Whoever has aimed attacks with the weapon that is worth more from there against the enemy it has aimed at. */
+    @ParameterizedTest
+    @CsvSource({"1, Blade at near", "40, Bow at far"})
+    void aRogueThatHasAimedAttacksWithTheWeaponThatIsWorthMoreThere(int farOneDeals, String deed) {
+        Combatant rogue = new Combatant(spec(ACTOR, Side.ENEMY, at(5), 100).attacks(List.of(bow(), blade(9)))
+                .features(List.of(SteadyAimFeature::new)).build());
+
+        EventLog log = log(0.6, rogue, hero(NEAR, BESIDE, 100, 5), hero(FAR, OFF, 100, farOneDeals));
+
+        assertThat(log.of(CombatEvent.AbilityUse.class)).hasSize(1);
+        assertThat(deeds(log)).containsExactly(deed);
+    }
+
+    /** A bow against the Flame, which is worth 4: 6 with nobody beside it, and 3.6 there, whether or not a routine has the shot. */
+    @ParameterizedTest
+    @CsvSource({"6, false, Flame", "10, false, Bow at hero", "6, true, Flame", "10, true, Bow at hero"})
+    void aShotIsWorthLessThereThanASpellThatAsksForASavingThrow(int x, boolean routine, String deed) {
+        CombatantSpec.Builder archer = casterSpec(List.of(bow()), flame(8));
+        if (routine) {
+            archer.routines(List.of(new AttackRoutine(List.of(any(bow())))));
+        }
+
+        assertThat(deeds(new Combatant(archer.build()), hero("hero", x, 100, 5))).containsExactly(deed);
     }
 
     /** A cantrip with an attack roll against the blade: 10 at Disadvantage against 7, and 10 against 7 with nobody beside it. */
@@ -230,10 +284,19 @@ class CloseCombatPolicyTest {
     @ParameterizedTest
     @CsvSource({"7, Blade at near", "5, Bolt"})
     void theFallBackWeighsItAsWell(int bladeDeals, String deed) {
+        assertThat(fallingBack(blade(bladeDeals), bolt(0, 30))).containsExactly(deed);
+    }
+
+    /** And so with a bow, 3.6 against 4 of the Flame. */
+    @Test
+    void theFallBackWeighsAShotAsWell() {
+        assertThat(fallingBack(bow(), flame(8))).containsExactly(FLAME);
+    }
+
+    private static List<String> fallingBack(AttackProfile weapon, Spell cantrip) {
         Spell hold = new Spell("hold", "Hold", 0, Spell.CastingTime.ACTION, 5, false,
                 new SpellKind.Control(Ability.WIS, Condition.PARALYZED, 10, true, null, "giant"));
         Combatant giant = new Combatant(spec(FAR, Side.PARTY, at(25), 100).attacks(List.of(blade(60))).creatureType("giant").build());
-
-        assertThat(deeds(caster(List.of(blade(bladeDeals)), bolt(0, 30), hold), hero(NEAR, BESIDE, 100, 1), giant)).containsExactly(deed);
+        return deeds(caster(List.of(weapon), cantrip, hold), hero(NEAR, BESIDE, 100, 1), giant);
     }
 }

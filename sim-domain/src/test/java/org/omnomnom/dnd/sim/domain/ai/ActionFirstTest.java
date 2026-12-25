@@ -1,0 +1,87 @@
+package org.omnomnom.dnd.sim.domain.ai;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.BiPredicate;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.omnomnom.dnd.sim.domain.combat.Combatant;
+import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
+import org.omnomnom.dnd.sim.domain.combat.EffectSpec;
+import org.omnomnom.dnd.sim.domain.combat.Encounter;
+import org.omnomnom.dnd.sim.domain.combat.Ending;
+import org.omnomnom.dnd.sim.domain.combat.Limits;
+import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
+import org.omnomnom.dnd.sim.domain.combat.ResourceSpec;
+import org.omnomnom.dnd.sim.domain.combat.TurnApi;
+import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
+import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
+import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
+import org.omnomnom.dnd.sim.domain.content.feature.SteadyAimFeature;
+import org.omnomnom.dnd.sim.domain.core.Ability;
+import org.omnomnom.dnd.sim.domain.core.AbilityScores;
+import org.omnomnom.dnd.sim.domain.core.Side;
+import org.omnomnom.dnd.sim.domain.grid.Cell;
+import org.omnomnom.dnd.sim.domain.grid.Grid;
+import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
+
+/**
+ * What a creature that has its action or a Bonus Action is refused while its action is there: whatever takes the Bonus Action. The
+ * same creature without that limit does each of these things.
+ */
+class ActionFirstTest {
+
+    /** What is tried on a turn, at the creature that stands there; whether it was done. */
+    private interface Deed extends BiPredicate<TurnApi, Combatant> {}
+
+    private static Arguments deed(String name, Deed deed) {
+        return Arguments.of(name, deed);
+    }
+
+    private static Stream<Arguments> deeds() {
+        return Stream.of(
+                deed("a Quickened cantrip", (api, foe) -> api.castSpell(SpellCatalog.FIRE_BOLT, foe, 0, true).isPresent()),
+                deed("a Quickened cantrip whose rays go on", (api, foe) ->
+                        api.castSpell(SpellCatalog.FIRE_BOLT, foe, 0, true, List.of(foe)).isPresent()),
+                deed("a spell that is a Bonus Action", (api, foe) -> api.castSpell(SpellCatalog.HEX, foe).isPresent()),
+                deed("moving a mark", (api, foe) -> {
+                    api.self().setConcentratingOn(SpellCatalog.HUNTERS_MARK.id());
+                    api.self().setMarkedTarget("gone");
+                    return api.moveMark(foe);
+                }),
+                deed("Steady Aim", (api, foe) -> api.steadyAim()));
+    }
+
+    private static CombatantSpec.Builder spec(String id, Side side, Cell at) {
+        return CombatantSpec.builder(id, id, side, 5, AbilityScores.allTens(), 1, 100).position(at);
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("deeds")
+    void whatTakesTheBonusActionIsRefusedWhileTheActionIsThere(String name, Deed deed) {
+        for (boolean oneOfTheTwo : new boolean[] {false, true}) {
+            Combatant hero = new Combatant(spec("hero", Side.PARTY, new Cell(5, 5)).features(List.of(SteadyAimFeature::new))
+                    .spellcasting(new SpellcastingSpec(Ability.CHA, List.of(new SpellcastingSpec.Slot(1, 1)), List.of(SpellCatalog.FIRE_BOLT),
+                            List.of(SpellCatalog.HEX, SpellCatalog.HUNTERS_MARK), false))
+                    .resources(List.of(ResourceSpec.longRest(ResourceIds.SORCERY, 2))).build());
+            Combatant foe = new Combatant(spec("foe", Side.ENEMY, new Cell(9, 5)).build());
+            if (oneOfTheTwo) {
+                hero.applyEffect(EffectSpec.of("dretch", "Fetid Cloud", Ending.OPEN).limiting(Limits.NONE.withActionOrBonus()));
+            }
+            List<Boolean> done = new ArrayList<>();
+            Encounter e = Encounter.builder(Grid.open(20, 12), List.of(hero, foe), new LabeledRandom(1)).policyFor(c -> c == foe ? TurnPolicy.IDLE : api -> {
+                done.add(deed.test(ActionFirst.of(api), foe));
+                done.add(api.resources().action());
+                done.add(api.resources().bonus());
+            }).build();
+            e.rollInitiative();
+            e.runRound();
+
+            assertThat(done).as("done, the action there, the Bonus Action there").containsExactly(!oneOfTheTwo, true, oneOfTheTwo);
+        }
+    }
+}

@@ -236,6 +236,19 @@ class MarkPolicyTest {
     }
 
     /**
+     * The same against a spell with an attack roll, worth 48 less 4.5. With the enemy beside the warlock it counts for 28.8 less
+     * 4.5, and the ten rounds of the Hex for more.
+     */
+    @ParameterizedTest
+    @CsvSource({"12, Lance", "6, Hex"})
+    void theOtherSpellIsWeighedWhereTheWarlockStands(int x, String first) {
+        Spell lance = new Spell("lance", "Lance", 3, Spell.CastingTime.ACTION, 120, false,
+                SpellKind.AttackDamage.of((slot, level) -> Dice.of(0, 1, 80), DamageType.FORCE));
+
+        assertThat(casts(turn(warlock(lance), foe(NEXT, at(x, 5), 1000, 5)))).startsWith(first);
+    }
+
+    /**
      * What the die adds to a hit is no more than what a hit leaves the damage target: nothing to a creature of 8 Hit Points,
      * however many others stand behind it. To one of 10 it adds 1.5, and that pays because the rounds are counted by the Hit
      * Points of all the enemies: the 10 alone would be one round's work.

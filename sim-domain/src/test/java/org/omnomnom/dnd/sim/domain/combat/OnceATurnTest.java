@@ -7,6 +7,7 @@ import static org.omnomnom.dnd.sim.domain.combat.Skirmish.melee;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -14,10 +15,12 @@ import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
 import org.omnomnom.dnd.sim.domain.content.feature.ColossusSlayerFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.SneakAttackFeature;
+import org.omnomnom.dnd.sim.domain.content.feature.StunningStrikeFeature;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
+import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
 import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
 
@@ -34,10 +37,13 @@ class OnceATurnTest {
     private static final AttackProfile RAPIER = AttackProfile.builder("Rapier", AttackKind.MELEE, 20, Dice.of(0, 1, BLOW), DamageType.PIERCING)
             .reachFt(5).finesse(true).build();
 
-    /** The hero makes two attacks a turn. A friend stands beside each of the foes, and makes none. */
-    private static Combatant hero(FeatureFactory feature) {
-        return new Combatant(Skirmish.spec(HERO, Side.PARTY, 100, at(5, 5)).attacks(List.of(RAPIER)).extraAttacks(1)
-                .features(List.of(feature)).build());
+    /** The hero is the first to act and makes two attacks a turn. A friend stands beside each of the foes, and makes none. */
+    private static CombatantSpec.Builder hero(FeatureFactory feature) {
+        return quick(at(5, 5)).attacks(List.of(RAPIER)).extraAttacks(1).features(List.of(feature));
+    }
+
+    private static CombatantSpec.Builder quick(Cell at) {
+        return CombatantSpec.builder(HERO, HERO, Side.PARTY, 5, AbilityScores.of(10, 60, 10, 10, 10, 10), 16, 90).position(at);
     }
 
     private static Combatant friend() {
@@ -104,11 +110,21 @@ class OnceATurnTest {
     @ParameterizedTest
     @MethodSource("features")
     void whatWasDoneOnItsOwnTurnIsDoneAgainWithAReactionOnAnothers(FeatureFactory feature) {
-        Combatant hero = hero(feature);
+        List<List<Integer>> turns = hitsByTurn(twiceAndThenAsOneGoes(new Combatant(hero(feature).build())));
+
+        assertThat(turns).hasSize(3);
+        assertThat(turns).allSatisfy(hits -> {
+            assertThat(hits.get(0)).as("the first hit of a turn").isGreaterThan(BLOW);
+            assertThat(hits.subList(1, hits.size())).as("the other hits of the turn").allMatch(dealt -> dealt == BLOW);
+        });
+        assertThat(turns.stream().map(List::size)).as("its own turn, the foe's, and its own again").containsExactly(2, 1, 2);
+    }
+
+    /** The hero strikes one foe twice on each of its turns; on its first turn the other foe walks away from the hero. */
+    private static EventLog twiceAndThenAsOneGoes(Combatant hero) {
         Combatant stays = foe("stays", 4);
         Combatant goes = foe("goes", 6);
-
-        EventLog log = fight(c -> api -> {
+        return fight(c -> api -> {
             if (c == hero) {
                 api.attack(stays, RAPIER);
                 api.attack(stays, RAPIER);
@@ -116,15 +132,17 @@ class OnceATurnTest {
                 api.move(Skirmish.route(at(5, 6), at(5, 7), at(5, 8)));
             }
         }, hero, friend(), stays, goes);
+    }
 
-        assertThat(log.of(CombatEvent.Opportunity.class)).hasSize(1);
-        List<List<Integer>> turns = hitsByTurn(log);
-        assertThat(turns).hasSize(3);
-        assertThat(turns).allSatisfy(hits -> {
-            assertThat(hits.get(0)).as("the first hit of a turn").isGreaterThan(BLOW);
-            assertThat(hits.subList(1, hits.size())).as("the other hits of the turn").allMatch(dealt -> dealt == BLOW);
-        });
-        assertThat(turns.stream().map(List::size)).containsExactlyInAnyOrder(2, 2, 1);
+    /** Two turns of its own and one strike on a foe's: a Focus Point each. */
+    @Test
+    void aMonkSpendsAFocusPointOnAnothersTurnToo() {
+        Combatant monk = new Combatant(hero(StunningStrikeFeature::new).resources(List.of(ResourceSpec.longRest(ResourceIds.FOCUS, 9))).build());
+
+        EventLog log = twiceAndThenAsOneGoes(monk);
+
+        assertThat(hitsByTurn(log).stream().map(List::size)).containsExactly(2, 1, 2);
+        assertThat(monk.resourceCount(ResourceIds.FOCUS)).isEqualTo(9 - 3);
     }
 
     /**
@@ -141,8 +159,7 @@ class OnceATurnTest {
                 .features(List.of(FeatureFactory.shared(new Exposed())))
                 .legendaryOptions(List.of(new LegendaryOption("Pounce", List.of(claw), 20, true))).build());
         boss.takeDamage(1);
-        Combatant hero = new Combatant(CombatantSpec.builder(HERO, HERO, Side.PARTY, 5, AbilityScores.of(10, 60, 10, 10, 10, 10), 16, 90)
-                .attacks(List.of(whip)).features(List.of(feature)).position(at(2, 5)).build());
+        Combatant hero = new Combatant(quick(at(2, 5)).attacks(List.of(whip)).features(List.of(feature)).build());
 
         EventLog log = fight(c -> api -> {
             if (c == hero) {

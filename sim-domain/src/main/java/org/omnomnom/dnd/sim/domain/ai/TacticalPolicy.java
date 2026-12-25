@@ -964,8 +964,7 @@ public final class TacticalPolicy {
         if (self.features().stream().noneMatch(Feature::steadyAim) || !attacksWithItsWeapon(api, targets, weights)) {
             return Optional.empty();
         }
-        AttackProfile weapon = primaryWeapon(self, Footing.of(api, weights));
-        return bestInReach(self, weapon, targets.toAttack(), weights).filter(target -> api.steadyAim());
+        return bestInReach(self, primaryWeapon(self), targets.toAttack(), weights).filter(target -> api.steadyAim());
     }
 
     /** Whether the action of the turn is there and would go to the creature's weapon: not to a spell, a routine or a save action. */
@@ -1021,7 +1020,7 @@ public final class TacticalPolicy {
         // Hunter's Mark or Hex on the creature it will attack (bonus action), before attacking.
         tryMark(api, moves, targets, weights);
         if (aimedAt.isPresent()) {
-            strike(api, moves, primaryWeapon(api.self(), Footing.of(api, weights)), aimedAt.get(), targets, weights);
+            strike(api, moves, weaponAgainst(api, aimedAt.get(), weights), aimedAt.get(), targets, weights);
         } else {
             castOrAttack(api, moves, targets, weights);
         }
