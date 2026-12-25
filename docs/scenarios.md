@@ -568,8 +568,9 @@ on both engines:
 ### What routines and moves changed
 
 Rules version 9 made save actions parts of a monster's Multiattack, and gave monsters charges, rampages and teleports
-([monster-fidelity.md](monster-fidelity.md#routines-and-moves)). No hero plays differently, and three monsters of the roster do in
-these fights: the gnoll warrior has its Rampage, the troll its Charge and the balor its Teleport. (The mammoth's Trample is a fourth,
+([monster-fidelity.md](monster-fidelity.md#routines-and-moves)). No hero plays differently, and four monsters of the roster do in
+these fights: the gnoll warrior has its Rampage, the troll its Charge, the balor its Teleport, and the bugbear warrior swings its hammer
+at the next hero when its one hand already holds somebody. (The mammoth's Trample is a fifth,
 and nobody lies Prone before a mammoth.) Library mean win rates at levels 3 / 5 / 11 / 17, at the runs of the tables above; the
 fights with another winner were measured with 48 runs a solo scenario and 16 a party scenario, the same fights on both engines:
 
@@ -588,9 +589,11 @@ heroes. Taking one move away at a time brings the fights of that monster back to
 - **Trolls charge,** nearly every one of them once a fight, and are upon the heroes sooner. The adult white
   dragon with eight trolls is beaten 0.08 of the time (0.20 before) and in one round less, the young red dragon with three trolls by a
   party of three 0.64 (0.75).
-- **The balor** teleports where it would have walked, in one fight of its scenario in two: with four stone golems it is beaten 0.08 of
+- **The balor** teleports where it would have walked, in two fights of its scenario in three: with four stone golems it is beaten 0.08 of
   the time (0.11).
-- **Level 5 has none of the three,** so its party library stays above the ceiling of its band at 200 runs, at 0.857.
+- **The bugbear warrior** changes no mean. It goes on in another way in a quarter of the fights of `party-l3-swarm-high` and in one in twelve of
+  `party-l5-swarm-moderate`, and hardly ever wins or loses one by it.
+- **Of the four, level 5 has the bugbear warrior alone,** so its party library stays above the ceiling of its band at 200 runs, at 0.857.
 
 ### Against the libraries before the rule
 
@@ -778,8 +781,8 @@ out between 1.02 and 1.37 times, and 1.09 by the least-disturbed passes. Under v
 seventh more CPU time than under version 4: 63 s against 55 s for 29,952 fights, run alternately. Under version 7 a party fight takes about what it did under
 version 6, and a lone hero's a tenth to a fifth more: 0.96 and 1.09 times by the medians of seven alternate runs, 1.09 and
 1.21 times by the least-disturbed ones. Under version 8 both take about what they did under version 7: 1.04 and 1.01 times by the medians of
-five alternate runs, 0.99 times by the least-disturbed ones. Under version 9 a party fight takes 1.04 times and a lone hero's 1.07 times
-what it did under version 8, by the medians of five alternate runs and by the least-disturbed ones alike. An optimizer run also evaluates other builds.) The solo libraries are two to three times as large (10, 10, 12, 12
+five alternate runs, 0.99 times by the least-disturbed ones. Under version 9 both take about what they did under
+version 8: medians of 1.04 and 1.07 times in one series on a busy machine, 0.98 and 1.03 in another. An optimizer run also evaluates other builds.) The solo libraries are two to three times as large (10, 10, 12, 12
 scenarios where there were 5, 5, 4, 4). Measured on one thread of the development machine, the twelve class builds
 for the evaluation, seeds 1 and 2 for the optimizer run the service starts when a request names no effort (`standard`
 below level 11, `thorough` from it):
