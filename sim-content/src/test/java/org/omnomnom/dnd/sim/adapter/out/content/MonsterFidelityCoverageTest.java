@@ -186,9 +186,9 @@ class MonsterFidelityCoverageTest {
         }
         assertThat(rows).isEqualTo(1392);
         assertThat(dropped).as("stat-block rows the compiler neither plays, sets aside as non-combat, nor lists as a gap").containsExactly(STRAY_ROW);
-        // The rows played as save actions are on the template (106 actions, 8 bonus actions) or among its legendary options:
-        // 18 with a saving throw of their own, two that use one of the 106 by name, and 19 that cast a spell with one.
-        assertThat(accounted).containsEntry(SAVE_ACTION, 114).containsEntry(LEGENDARY_SAVE_OPTION, 39)
+        // The rows played as save actions are on the template (110 actions, 8 bonus actions) or among its legendary options:
+        // 18 with a saving throw of their own, two that use one of the 110 by name, and 19 that cast a spell with one.
+        assertThat(accounted).containsEntry(SAVE_ACTION, 118).containsEntry(LEGENDARY_SAVE_OPTION, 39)
                 // Of the 48 lists of spells: those of the 18 dragons, the mage, the lich, the guardian naga and the cultist fanatic.
                 .containsEntry(SPELLS, 22)
                 // 34 + 34 + 1 + 20 + 3 + 1 + 1 + 2 + 2 + 4 of the traits by their kinds, six bursts, four auras with a save and four that
@@ -244,7 +244,7 @@ class MonsterFidelityCoverageTest {
         }
         assertThat(playedSaveActions()).containsExactlyInAnyOrderElementsOf(playable);
         assertThat(bySection).containsExactly(
-                Map.entry(MonsterFidelity.SECTION_ACTION, 106),
+                Map.entry(MonsterFidelity.SECTION_ACTION, 110),
                 Map.entry(MonsterFidelity.SECTION_BONUS_ACTION, 8),
                 Map.entry(MonsterFidelity.SECTION_LEGENDARY_ACTION, 18));
         assertThat(monsters).isEqualTo(96);
@@ -272,7 +272,7 @@ class MonsterFidelityCoverageTest {
                     .filter(g -> g.section().equals(MonsterFidelity.SECTION_ON_FAIL))
                     .forEach(g -> riderGaps.add(named(t, g.section(), g.name())));
         }
-        assertThat(riderGaps).containsExactlyInAnyOrderElementsOf(expectedRiderGaps).hasSize(13);
+        assertThat(riderGaps).containsExactlyInAnyOrderElementsOf(expectedRiderGaps).hasSize(7);
     }
 
     @Test
@@ -304,9 +304,9 @@ class MonsterFidelityCoverageTest {
         // A ratchet. Modelling more of the stat blocks moves monsters up a tier: update the numbers when it does. A
         // change in the other direction means something that was played no longer is.
         assertThat(counts).as("monsters by how completely they are modelled")
-                .containsEntry(Tier.FULL, 185L)
-                .containsEntry(Tier.PARTIAL, 86L)
-                .containsEntry(Tier.MINIMAL, 70L);
+                .containsEntry(Tier.FULL, 193L)
+                .containsEntry(Tier.PARTIAL, 82L)
+                .containsEntry(Tier.MINIMAL, 66L);
         assertThat(catalog.all().stream().filter(t -> !t.attacks().isEmpty())).hasSize(337);
         assertThat(catalog.all().stream().filter(t -> t.attacks().isEmpty()).map(MonsterTemplate::slug))
                 .containsExactlyInAnyOrder("seahorse", "shrieker-fungus", "vampire-bat", "vampire-mist");
@@ -317,10 +317,10 @@ class MonsterFidelityCoverageTest {
         Map<String, Long> bySection = catalog.all().stream()
                 .flatMap(t -> t.fidelity().gaps().stream())
                 .collect(Collectors.groupingBy(Gap::section, Collectors.counting()));
-        // A ratchet like the tiers, and the table in docs/monster-fidelity.md: 272 gaps. Playing more of a stat block
+        // A ratchet like the tiers, and the table in docs/monster-fidelity.md: 262 gaps. Playing more of a stat block
         // takes gaps away or moves them to a secondary section (on-hit, on-fail); update the numbers when it does.
         assertThat(bySection).containsOnly(
-                Map.entry(MonsterFidelity.SECTION_ACTION, 76L),
+                Map.entry(MonsterFidelity.SECTION_ACTION, 72L),
                 Map.entry(MonsterFidelity.SECTION_MULTIATTACK, 1L),
                 Map.entry(MonsterFidelity.SECTION_BONUS_ACTION, 46L),
                 Map.entry(MonsterFidelity.SECTION_LEGENDARY_ACTION, 12L),
@@ -328,7 +328,7 @@ class MonsterFidelityCoverageTest {
                 Map.entry(MonsterFidelity.SECTION_REACTION, 12L),
                 Map.entry(MonsterFidelity.SECTION_TRAIT, 55L),
                 Map.entry(MonsterFidelity.SECTION_ON_HIT, 36L),
-                Map.entry(MonsterFidelity.SECTION_ON_FAIL, 13L));
+                Map.entry(MonsterFidelity.SECTION_ON_FAIL, 7L));
     }
 
     // ---- a sample of monsters ------------------------------------------------------------------
@@ -500,10 +500,12 @@ class MonsterFidelityCoverageTest {
         assertThat(black.legendaryOptions()).extracting(LegendaryOption::name).containsExactly("Cloud of Insects", "Frightful Presence", "Pounce");
         assertThat(legendaryOption(black, "Cloud of Insects")).isEqualTo(LegendaryOption.of(
                 new SaveAction("Cloud of Insects", Cost.LEGENDARY, new Area.Single(120), Ability.DEX, 17, Dice.of(4, 10, 0),
-                        DamageType.POISON, List.of(), false, false, new Usage.AtWill(), List.of(), null, null),
+                        DamageType.POISON, List.of(), false, false, new Usage.AtWill(),
+                        List.of(new Rider(Set.of(), Rider.Until.END_OF_TARGET_TURN, null,
+                                Limits.NONE.withPenalties(new Limits.Penalties(0, null, true, false, null)), null, false)), null, null),
                 true));
         assertThat(black.legendaryActions()).isEqualTo(3);
-        assertThat(black.fidelity().gaps()).containsExactly(gap(MonsterFidelity.SECTION_ON_FAIL, "Cloud of Insects"));
+        assertThat(black.fidelity().gaps()).isEmpty();
     }
 
     @Test
@@ -671,10 +673,12 @@ class MonsterFidelityCoverageTest {
             assertThat(parts).as(t.slug()).allMatch(part -> t.fidelity().gaps().stream().anyMatch(g -> g.name().equals(part)));
         }
         assertThat(named).containsExactly(
-                "aboleth", "adult-brass-dragon", "adult-bronze-dragon", "adult-copper-dragon", "adult-silver-dragon", "ancient-brass-dragon",
-                "ancient-bronze-dragon", "ancient-copper-dragon", "ancient-silver-dragon", "behir", "chain-devil", "chimera", "chuul", "doppelganger", "erinyes", "giant-constrictor-snake", "glabrezu",
-                "gladiator", "guardian-naga", "horned-devil", "kraken", "lamia", "lion", "marilith", "mummy", "mummy-lord", "pirate", "planetar",
-                "salamander", "wight", "young-brass-dragon", "young-bronze-dragon", "young-copper-dragon", "young-silver-dragon");
+                "aboleth", "adult-brass-dragon", "adult-bronze-dragon", "adult-copper-dragon", "adult-gold-dragon", "adult-silver-dragon",
+                "ancient-brass-dragon", "ancient-bronze-dragon", "ancient-copper-dragon", "ancient-gold-dragon", "ancient-silver-dragon",
+                "behir", "chain-devil", "chimera", "chuul", "doppelganger", "erinyes", "giant-constrictor-snake", "glabrezu", "gladiator",
+                "guardian-naga", "horned-devil", "kraken", "lamia", "lion", "marilith", "mummy", "mummy-lord", "pirate", "planetar",
+                "salamander", "wight", "young-brass-dragon", "young-bronze-dragon", "young-copper-dragon", "young-gold-dragon",
+                "young-silver-dragon");
     }
 
     @Test

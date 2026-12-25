@@ -587,7 +587,7 @@ class MonsterConditionAuditTest {
             }
         }
         assertThat(differences).isEmpty();
-        assertThat(actions).isEqualTo(132);
+        assertThat(actions).isEqualTo(136);
         assertThat(gainedByFailing).isGreaterThan(100);
         assertThat(push).containsExactly("adult-bronze-dragon / Repulsion Breath", "adult-silver-dragon / Cold Gale",
                 "ancient-bronze-dragon / Repulsion Breath", "ancient-silver-dragon / Cold Gale", "bronze-dragon-wyrmling / Repulsion Breath",

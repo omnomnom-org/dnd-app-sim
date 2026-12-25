@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -386,6 +387,35 @@ class ConditionPolicyTest {
         SaveAction roar = roar(Cost.ACTION, null, Rider.of(condition, until));
         assertThat(roars(clawWorthTheSame, roar, threatening(HERO, at(11, 10)))).isFalse();
         assertThat(roars(clawWorthTheSame - 1, roar, threatening(HERO, at(11, 10)))).isTrue();
+    }
+
+    private static SaveAction weakeningBreath(Dice offDamage) {
+        return roar(Cost.ACTION, null, new Rider(Set.of(), Until.MINUTE, null,
+                Limits.NONE.withPenalties(new Limits.Penalties(0, null, false, true, offDamage)), null, false));
+    }
+
+    /**
+     * Half the time the save fails, and the breath counts for two turns: it is worth two fifths of the 40 a hit of a hero deals that
+     * strikes with Strength, and what comes off each of its damage rolls, which is 5 on average.
+     */
+    @ParameterizedTest
+    @CsvSource({
+        "MELEE, 1d9, 0, 42", "MELEE, 1d9, 1, 84", "MELEE, , 1, 64", "RANGED, 1d9, 0, 10", "RANGED, 1d9, 1, 20"
+    })
+    void aBreathThatWeakensIsWorthTheStrengthAndTheDamageItTakes(AttackKind kind, String dice, int extraAttacks, int clawWorthTheSame) {
+        SaveAction breath = weakeningBreath(dice == null ? null : Dice.of(1, 9));
+        AttackProfile weapon = AttackProfile.builder("Weapon", kind, 5, Dice.of(0, 1, 40), DamageType.SLASHING).rangeFt(60).build();
+        Supplier<Combatant> hero = () -> new Combatant(spec(HERO, Side.PARTY, at(11, 10), weapon).extraAttacks(extraAttacks).build());
+        assertThat(roars(clawWorthTheSame, breath, hero.get())).isFalse();
+        assertThat(roars(clawWorthTheSame - 1, breath, hero.get())).isTrue();
+    }
+
+    /** Neither does it to an archer that loses nothing but its Strength, nor to one with nothing to attack with. */
+    @Test
+    void aBreathThatWeakensIsWorthNothingAgainstWhomItTakesNothingFrom() {
+        AttackProfile bow = AttackProfile.builder("Bow", AttackKind.RANGED, 5, Dice.of(0, 1, 40), DamageType.PIERCING).rangeFt(60).build();
+        assertThat(roars(1, weakeningBreath(null), new Combatant(spec(HERO, Side.PARTY, at(11, 10), bow).build()))).isFalse();
+        assertThat(roars(1, weakeningBreath(Dice.of(1, 9)), new Combatant(spec(HERO, Side.PARTY, at(11, 10)).build()))).isFalse();
     }
 
     @Test

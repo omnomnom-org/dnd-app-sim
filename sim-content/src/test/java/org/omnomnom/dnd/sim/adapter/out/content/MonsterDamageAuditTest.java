@@ -923,8 +923,12 @@ class MonsterDamageAuditTest {
         /** How many opponents the action catches now, aimed as well as it can be: of those in the state it asks for. */
         private int caughtAtBest(PrintedSave save) {
             int anybody = opponents.caughtAtBest(save.transcribed());
-            TargetState needs = save.transcribed().targetNeeds();
-            return needs == null ? anybody : Math.min(anybody, inState.get(needs).size());
+            return switch (save.transcribed().targetNeeds()) {
+                case null -> anybody;
+                // These opponents make every save, or none and stay under it.
+                case NOT_UNDER_IT -> targetSaves || !uses.containsKey(save.row().actionName()) ? anybody : 0;
+                case TargetState needs -> Math.min(anybody, inState.get(needs).size());
+            };
         }
 
         private void differs(String what) {
@@ -1293,7 +1297,7 @@ class MonsterDamageAuditTest {
                 }
             });
         }
-        // 25 of the 106 actions; six of them (the lion's Roar, the glares of the mummies and the quasit, the chuul's
+        // 25 of the 110 actions; six of them (the lion's Roar, the glares of the mummies and the quasit, the chuul's
         // tentacles, the pirate's panache) deal no damage at all. Four are for a creature the monster holds.
         assertThat(worthMore).isEmpty();
         assertThat(worthLess).hasSize(25);
@@ -1315,7 +1319,7 @@ class MonsterDamageAuditTest {
         String swords = "Withering Sword, Withering Sword, Withering Sword, [Entangling Rope (Requires Magic Rope)]";
         String blades = "Pact Blade, Pact Blade, Pact Blade, Pact Blade, Pact Blade, Pact Blade, [Constrict]";
         String rends = "Rend, Rend, Rend";
-        assertThat(turns).hasSize(34)
+        assertThat(turns).hasSize(37)
                 // A part of its own, at will: every turn, after the attacks.
                 .containsEntry("aboleth", twice("Tentacle, Tentacle, [Consume Memories]"))
                 .containsEntry("chain-devil", twice("Chain, Chain, [Conjure Infernal Chain]"))
@@ -1349,6 +1353,10 @@ class MonsterDamageAuditTest {
                 .containsEntry("ancient-silver-dragon", List.of("Rend, Rend, [Paralyzing Breath]", "[Cold Breath]"))
                 .containsEntry("adult-silver-dragon", List.of("Rend, Rend, [Paralyzing Breath]", "[Cold Breath]"))
                 .containsEntry("young-silver-dragon", List.of("Rend, Rend, [Paralyzing Breath]", "[Cold Breath]"))
+                // A breath that weakens it, after the attacks; then it is under it.
+                .containsEntry("ancient-gold-dragon", List.of("Rend, Rend, [Weakening Breath]", "[Fire Breath]"))
+                .containsEntry("adult-gold-dragon", List.of("Rend, Rend, [Weakening Breath]", "[Fire Breath]"))
+                .containsEntry("young-gold-dragon", List.of("Rend, Rend, [Weakening Breath]", "[Fire Breath]"))
                 // A breath that pushes the opponent away and knocks it down, after the attacks it can still be reached with.
                 .containsEntry("ancient-bronze-dragon", List.of("Rend, Rend, [Repulsion Breath]", "[Lightning Breath]"))
                 .containsEntry("adult-bronze-dragon", List.of("Rend, Rend, [Repulsion Breath]", "[Lightning Breath]"))
@@ -1411,8 +1419,8 @@ class MonsterDamageAuditTest {
         assertThat(differences).as("monsters with a turn that is not the one their stat block and the policy's rule give them").isEmpty();
 
         for (Seen seen : List.of(failing, saving)) {
-            // No monster has a save action of its own and no attack. 94 monsters have one (109 save actions: the behir, the
-            // gorgon, the kraken and the brass, copper and silver dragons have two). Next to one target 42 open with theirs, 11
+            // No monster has a save action of its own and no attack. 94 monsters have one (113 save actions: the behir, the
+            // gorgon, the kraken and the brass, copper, gold and silver dragons have two). Next to one target 42 open with theirs, 11
             // use one as a part of their Multiattack, the behir among both, 40 never use theirs, their attacks being worth more by the rule or
             // nobody lying Prone, and the nalfeshnee and the bugbear stalker use their one as a bonus action.
             assertThat(seen.audited()).isEqualTo(337);
@@ -1646,8 +1654,8 @@ class MonsterDamageAuditTest {
                 differences.add(t.slug() + ": stat block order " + printedOrder + ", compiled " + compiledOrder);
             }
         }
-        // 106 actions, 8 bonus actions, 18 legendary actions and two legendary options that use an action by name.
-        assertThat(audited).isEqualTo(134);
+        // 110 actions, 8 bonus actions, 18 legendary actions and two legendary options that use an action by name.
+        assertThat(audited).isEqualTo(138);
         assertThat(differences).isEmpty();
     }
 

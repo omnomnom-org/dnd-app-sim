@@ -128,10 +128,7 @@ class MonsterSpellsTest {
                 gaps.put(t.slug(), its);
             }
         }
-        // The gold dragons' Weakening Breath is an action and no spell.
-        assertThat(gaps).containsOnly(
-                Map.entry("adult-blue-dragon", List.of("Cloaked Flight")), Map.entry("ancient-blue-dragon", List.of("Cloaked Flight")),
-                Map.entry("adult-gold-dragon", List.of("Weakening Breath")), Map.entry("ancient-gold-dragon", List.of("Weakening Breath")));
+        assertThat(gaps).containsOnly(Map.entry("adult-blue-dragon", List.of("Cloaked Flight")), Map.entry("ancient-blue-dragon", List.of("Cloaked Flight")));
     }
 
     /**

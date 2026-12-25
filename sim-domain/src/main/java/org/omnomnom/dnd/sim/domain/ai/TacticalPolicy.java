@@ -97,6 +97,21 @@ public final class TacticalPolicy {
         return turnDamage(c, Footing.FREE, ATTACKS_ONLY);
     }
 
+    /** How many attacks the creature makes with its Attack action: those of its longest routine if it has any; 0 when it has nothing to attack with. */
+    static int attacksOf(Combatant c) {
+        List<AttackRoutine> routines = routinesOf(c);
+        if (!routines.isEmpty()) {
+            return routines.stream().mapToInt(r -> r.slots().size()).max().orElse(0);
+        }
+        return primaryWeapon(c) == null ? 0 : 1 + c.extraAttacks();
+    }
+
+    /** Whether the attack that is worth most to the creature is one with Strength. */
+    static boolean strikesWithStrength(Combatant c) {
+        AttackProfile weapon = primaryWeapon(c);
+        return weapon != null && weapon.usesStrength() && !weapon.isASpell();
+    }
+
     /** The attacker's expected damage this turn with the attacks of its Attack action. */
     private static double expectedTurnDamage(Combatant self, Footing here, TacticsWeights weights) {
         return turnDamage(self, here, ATTACKS_ONLY) * weights.assumedHitChance();

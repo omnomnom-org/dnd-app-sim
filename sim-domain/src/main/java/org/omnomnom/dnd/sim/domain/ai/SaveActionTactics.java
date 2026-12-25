@@ -54,7 +54,8 @@ import org.omnomnom.dnd.sim.domain.grid.GridMath;
  *   <li>A creature with no attacks does not move while its save actions are spent.
  *   <li>Other creatures gauge a monster's threat by its attacks, not by its save actions.
  *   <li>An action whose failed save only slows its victims, takes their Reactions or leaves them one of their action and
- *       their Bonus Action is worth nothing beside its damage, and one without damage is then not used.
+ *       their Bonus Action is worth nothing beside its damage, and one without damage is then not used. The same goes for one
+ *       that lowers their Armor Class, their attack rolls or their saves to keep a concentration.
  *   <li>A creature that also casts spells, and closes in for a save action it then does not use, can be left with
  *       nothing to do that turn: a control spell is aimed at the most dangerous enemy rather than at the target the
  *       creature closed in on, and may be out of range with no movement left. No creature has both spells and save
@@ -294,9 +295,9 @@ final class SaveActionTactics {
      * What a failed save does to the creature beyond damage, in damage prevented, as the policy values a control spell:
      * the creature's own output for the turns the effect lasts (one for an effect that ends with somebody's next turn,
      * else the two a control is assumed to deny), at the assumed chance that it fails. All of that output is denied by
-     * an effect that keeps it from acting or has it grovel or run, two fifths by one that puts its attacks at a Disadvantage or gives others
-     * Advantage against it, nothing by any other; and nothing by conditions it has already or is immune to, nor on a
-     * creature that cannot act as it is: its turns are denied already.
+     * an effect that keeps it from acting or has it grovel or run, two fifths by one that puts its attacks at a Disadvantage or gives
+     * others Advantage against it, nothing by any other; one that weakens it denies what {@link #weakening} says. Nothing is denied by
+     * conditions it has already or is immune to, nor on a creature that cannot act as it is: its turns are denied already.
      */
     private static double worthBeyondDamage(SaveAction action, Combatant victim) {
         if (!Conditions.canAct(victim)) {
@@ -305,10 +306,20 @@ final class SaveActionTactics {
         double worth = 0;
         for (Rider rider : action.onFail()) {
             if (!rider.isNothingNewTo(victim)) {
-                worth += TacticalPolicy.ASSUMED_SAVE_FAIL * turns(rider) * shareDenied(rider) * TacticalPolicy.threatOf(victim);
+                double denied = shareDenied(rider) * TacticalPolicy.threatOf(victim) + weakening(rider.limits().penalties(), victim);
+                worth += TacticalPolicy.ASSUMED_SAVE_FAIL * turns(rider) * denied;
             }
         }
         return worth;
+    }
+
+    /**
+     * What an effect takes off a turn of the creature's output by weakening it: two fifths of it when it hinders the Strength of one
+     * that strikes with Strength, and what comes off a damage roll once for each attack it makes.
+     */
+    private static double weakening(Limits.Penalties penalties, Combatant victim) {
+        double hindered = penalties.strength() && TacticalPolicy.strikesWithStrength(victim) ? SHARE_HINDERED * TacticalPolicy.threatOf(victim) : 0;
+        return hindered + (penalties.damage() == null ? 0 : penalties.damage().mean() * TacticalPolicy.attacksOf(victim));
     }
 
     private static double turns(Rider rider) {

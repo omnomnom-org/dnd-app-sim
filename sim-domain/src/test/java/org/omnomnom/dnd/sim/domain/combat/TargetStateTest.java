@@ -95,6 +95,24 @@ class TargetStateTest {
         assertThat(far.stable()).isTrue();
     }
 
+    /** "Each creature that isn't currently affected by this breath": by this creature's use of it, for as long as the effect lasts. */
+    @Test
+    void aBreathPassesOverWhoIsUnderItAndTakesThemAgainOnceTheyAreFree() {
+        SaveAction breath = action("Weakening Breath", Cost.ACTION, new Area.Emanation(10), TargetState.NOT_UNDER_IT);
+        assertThat(skirmish.turnOf(otyugh, SPEED).saveActionVictims(breath, near.position())).containsExactly(near, far);
+        weaken(near, otyugh, breath.name());
+        weaken(far, ally, breath.name());
+        weaken(far, otyugh, TENTACLE);
+        assertThat(skirmish.turnOf(otyugh, SPEED).saveActionVictims(breath, near.position())).containsExactly(far);
+        skirmish.effects().end(near, e -> true, CombatEvent.ConditionChange.SAVED);
+        assertThat(breath.mayTarget(otyugh, near)).isTrue();
+    }
+
+    private void weaken(Combatant target, Combatant source, String name) {
+        skirmish.effects().apply(target, EffectSpec.of(source.id(), name, Ending.OPEN)
+                .limiting(Limits.NONE.withPenalties(new Limits.Penalties(0, null, false, true, Dice.of(1, 6)))));
+    }
+
     @Test
     void anActionThatAsksForNothingTakesEverybody() {
         SaveAction roar = action("Roar", Cost.ACTION, new Area.Emanation(10), null);

@@ -167,6 +167,16 @@ final class EffectGrammar {
         rule(monster, IT + " can't take Reactions until the " + A_NEXT_TURN,
                 (m, g) -> g.add().put(EffectsReader.UNTIL, until(m, 1)).put(EffectsReader.NO_REACTIONS, true));
         rule(monster, "(?:the target's|its) Speed (?:decreases by (\\d+) feet|is (halved|0)) until the " + A_NEXT_TURN, (m, g) -> g.slowed(m));
+        rule(monster, "Until the end of its next turn, the target rolls (\\d+d\\d+) whenever it makes an ability check or attack roll and subtracts the number "
+                + "rolled from the D20 Test", (m, g) -> g.penalizing("end-of-target-turn").put(EffectsReader.ATTACKS_AND_CHECKS, m.group(1)));
+        rule(monster, IT + " takes a [\u2212-](\\d+) penalty to AC until the " + A_NEXT_TURN,
+                (m, g) -> g.penalizing(until(m, 2)).put(EffectsReader.AC, Integer.parseInt(m.group(1))));
+        rule(monster, IT + " has Disadvantage on saving throws to maintain Concentration until the " + A_NEXT_TURN,
+                (m, g) -> g.penalizing(until(m, 1)).put(EffectsReader.CONCENTRATION, EffectsReader.DISADVANTAGE));
+        rule(monster, IT + " has Disadvantage on Strength-based D20 Tests and subtracts " + ROLLED + " from its damage rolls\\. It " + REPEATS, (m, g) -> {
+            ObjectNode effect = g.add().put(EffectsReader.REPEAT, true);
+            effect.putObject(EffectsReader.PENALTIES).put(EffectsReader.STRENGTH, EffectsReader.DISADVANTAGE).put(EffectsReader.DAMAGE, m.group(1));
+        });
         rule(monster, IT + " has Disadvantage on the next attack roll it makes before the end of its next turn",
                 (m, g) -> g.add().put(EffectsReader.UNTIL, "end-of-target-turn").put(EffectsReader.NEXT_ATTACK, "disadvantage"));
         rule(monster, "the next attack roll made against the target before the start of the @'s next turn has Advantage",
@@ -353,6 +363,11 @@ final class EffectGrammar {
             effect.set(EffectsReader.SAVE, save.deepCopy());
         }
         return effect;
+    }
+
+    /** An effect that takes something off its bearer's Armor Class or rolls until then; what it takes is still to be put in. */
+    private ObjectNode penalizing(String until) {
+        return add().put(EffectsReader.UNTIL, until).putObject(EffectsReader.PENALTIES);
     }
 
     private Optional<ObjectNode> last() {

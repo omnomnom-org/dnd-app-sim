@@ -78,7 +78,9 @@ public record SaveAction(
         /** "One creature Grappled by the" creature that uses the action: it holds the target, with whatever attack or action. */
         HELD_BY_SELF("held-by-self"),
         /** "Any Beast or Humanoid that ... can see" the creature. One whose type is not known counts as such a one. */
-        BEAST_OR_HUMANOID_THAT_SEES("beast-or-humanoid-that-sees");
+        BEAST_OR_HUMANOID_THAT_SEES("beast-or-humanoid-that-sees"),
+        /** "Each creature that isn't currently affected by this breath": by what this creature's use of the action has put on it. */
+        NOT_UNDER_IT("not-under-it");
 
         private final String code;
 
@@ -91,12 +93,13 @@ public record SaveAction(
             return code;
         }
 
-        private boolean holds(Combatant self, Combatant target) {
+        private boolean holds(Combatant self, Combatant target, String action) {
             return switch (this) {
                 case PRONE -> target.hasCondition(Condition.PRONE);
                 case HELD_BY_SELF -> target.isHeldBy(self);
                 case BEAST_OR_HUMANOID_THAT_SEES -> isBeastOrHumanoid(target.creatureType())
                         && !target.hasCondition(Condition.BLINDED) && !target.hasCondition(Condition.UNCONSCIOUS);
+                case NOT_UNDER_IT -> !target.effects().isUnder(self.id(), action);
             };
         }
 
@@ -175,7 +178,7 @@ public record SaveAction(
 
     /** Whether {@code target} is in the state the action asks of its targets when {@code self} uses it. */
     public boolean mayTarget(Combatant self, Combatant target) {
-        return targetNeeds == null || targetNeeds.holds(self, target);
+        return targetNeeds == null || targetNeeds.holds(self, target, name);
     }
 
     /** Whether it is a spell that its user concentrates on. */
