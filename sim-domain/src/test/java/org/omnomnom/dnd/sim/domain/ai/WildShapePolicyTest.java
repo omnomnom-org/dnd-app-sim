@@ -233,9 +233,13 @@ class WildShapePolicyTest {
         assertThat(deeds).containsOnly(deed);
     }
 
-    /** Two points less to hit are 0.5 of 12 against 0.6 of 10, and two more 0.7 of 8 or 9. */
+    /**
+     * Two points less to hit are 0.5 of 12 against 0.6 of 10, and two more 0.7 of 8 or 9. A natural 20 hits and a natural 1 misses,
+     * so fifteen points less leave 0.05 of 119 or 121, and nine more are 0.95 of 6 or 7.
+     */
     @ParameterizedTest
-    @CsvSource({"1, 12, Flame", "1, 13, Bite at foe", "5, 8, Flame", "5, 9, Bite at foe"})
+    @CsvSource({"1, 12, Flame", "1, 13, Bite at foe", "5, 8, Flame", "5, 9, Bite at foe",
+        "-12, 119, Flame", "-12, 121, Bite at foe", "12, 6, Flame", "12, 7, Bite at foe"})
     void theBeastHitsWithTheBonusInItsStatBlock(int attackBonus, int damage, String deed) {
         assertThat(deeds(aDruid(beast(OWN_SPEED, 1, aBite(attackBonus, damage))), aFoe(NEAR))).containsExactly(deed);
     }
