@@ -1,0 +1,297 @@
+package org.omnomnom.dnd.sim.domain.ai;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.omnomnom.dnd.sim.domain.combat.AttackKind;
+import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
+import org.omnomnom.dnd.sim.domain.combat.AttackProfile.Hold;
+import org.omnomnom.dnd.sim.domain.combat.Combatant;
+import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
+import org.omnomnom.dnd.sim.domain.combat.Encounter;
+import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
+import org.omnomnom.dnd.sim.domain.combat.ResourceSpec;
+import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
+import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
+import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
+import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
+import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
+import org.omnomnom.dnd.sim.domain.content.feature.MartialArtsFeature;
+import org.omnomnom.dnd.sim.domain.content.feature.SteadyAimFeature;
+import org.omnomnom.dnd.sim.domain.core.Ability;
+import org.omnomnom.dnd.sim.domain.core.AbilityScores;
+import org.omnomnom.dnd.sim.domain.core.Condition;
+import org.omnomnom.dnd.sim.domain.core.DamageResponse;
+import org.omnomnom.dnd.sim.domain.core.DamageType;
+import org.omnomnom.dnd.sim.domain.core.Side;
+import org.omnomnom.dnd.sim.domain.dice.Dice;
+import org.omnomnom.dnd.sim.domain.grid.Cell;
+import org.omnomnom.dnd.sim.domain.grid.Grid;
+import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
+
+/**
+ * What a hero with two weapons does with them: which it uses, on whom, and whether it walks first. The sword here deals 9, the
+ * javelin 7 out to 30 ft (120 at long range), the longbow 9 and the shortsword beside it 7. With an enemy at arm's length a
+ * shot or a throw counts for 0.6 of that.
+ */
+class SecondWeaponPolicyTest {
+
+    private static final long SEED = 11;
+    private static final Grid FIELD = Grid.open(40, 12);
+    private static final String HERO = "hero";
+    private static final String NEAR = "near";
+    private static final String FAR = "far";
+    private static final int TOUGH = 500;
+
+    private static Cell at(int x, int y) {
+        return new Cell(x, y);
+    }
+
+    private static AttackProfile.Builder weapon(String name, AttackKind kind, int damage, DamageType type) {
+        return AttackProfile.builder(name, kind, 20, Dice.of(0, 1, damage), type);
+    }
+
+    private static AttackProfile sword() {
+        return weapon("Sword", AttackKind.MELEE, 9, DamageType.SLASHING).reachFt(5).wielding(Ability.STR, Hold.IN_HAND).build();
+    }
+
+    private static AttackProfile javelin() {
+        return weapon("Javelin", AttackKind.RANGED, 7, DamageType.PIERCING).rangeFt(30).rangeLongFt(120).wielding(Ability.STR, Hold.THROWN).build();
+    }
+
+    private static AttackProfile longbow() {
+        return weapon("Longbow", AttackKind.RANGED, 9, DamageType.PIERCING).rangeFt(150).rangeLongFt(600).wielding(Ability.DEX, Hold.IN_HAND).build();
+    }
+
+    private static AttackProfile shortsword() {
+        return weapon("Shortsword", AttackKind.MELEE, 7, DamageType.PIERCING).reachFt(5).wielding(Ability.DEX, Hold.STOWED).build();
+    }
+
+    private static CombatantSpec.Builder spec(String id, Side side, Cell at, int hp) {
+        return CombatantSpec.builder(id, id, side, 5, AbilityScores.allTens(), 1, hp).position(at);
+    }
+
+    private static CombatantSpec.Builder fighter(Cell at, int attacks) {
+        return spec(HERO, Side.PARTY, at, 60).attacks(List.of(sword(), javelin())).extraAttacks(attacks - 1);
+    }
+
+    private static CombatantSpec.Builder archer(Cell at, int attacks) {
+        return spec(HERO, Side.PARTY, at, 60).attacks(List.of(longbow(), shortsword())).extraAttacks(attacks - 1);
+    }
+
+    private static Combatant foe(String id, Cell at, int hp) {
+        return foe(id, at, hp, 1);
+    }
+
+    /** An opponent whose club deals {@code damage}; the more, the rather it is attacked. */
+    private static Combatant foe(String id, Cell at, int hp, int damage) {
+        return new Combatant(spec(id, Side.ENEMY, at, hp).attacks(List.of(weapon("Club", AttackKind.MELEE, damage, DamageType.BLUDGEONING)
+                .reachFt(5).build())).build());
+    }
+
+    private static Combatant friend(String id, Cell at) {
+        return new Combatant(spec(id, Side.PARTY, at, 60).build());
+    }
+
+    /** One round in which the hero is played by the policy and everybody else stands still. */
+    private static EventLog turn(Grid grid, CombatantSpec.Builder hero, Combatant... others) {
+        Combatant actor = new Combatant(hero.build());
+        return turn(grid, actor, others);
+    }
+
+    private static EventLog turn(Grid grid, Combatant actor, Combatant... others) {
+        List<Combatant> all = new ArrayList<>(List.of(actor));
+        all.addAll(List.of(others));
+        EventLog log = new EventLog();
+        Encounter e = Encounter.builder(grid, all, new LabeledRandom(SEED))
+                .policyFor(c -> c == actor ? TacticalPolicy.DEFAULT : TurnPolicy.IDLE).sink(log).build();
+        e.rollInitiative();
+        e.runRound();
+        return log;
+    }
+
+    /** What the hero did, in order: its walks by their feet, its attacks by weapon and target, a Dash and an aim by name. */
+    private static List<String> deeds(EventLog log) {
+        List<String> deeds = new ArrayList<>();
+        for (CombatEvent event : log.events()) {
+            switch (event) {
+                case CombatEvent.Move move -> deeds.add("walks " + move.costFt());
+                case CombatEvent.Attack attack -> deeds.add(attack.weapon() + " at " + attack.target());
+                case CombatEvent.Dash dash -> deeds.add("Dash of " + dash.id());
+                case CombatEvent.AbilityUse use -> deeds.add(use.ability());
+                default -> { }
+            }
+        }
+        return deeds;
+    }
+
+    // ---- a hero that fights hand to hand --------------------------------------------------------
+
+    @Test
+    void withAFreePathItWalksUpAndStrikes() {
+        assertThat(deeds(turn(FIELD, fighter(at(1, 5), 2), foe(FAR, at(6, 5), TOUGH)))).containsExactly("walks 20", "Sword at far", "Sword at far");
+    }
+
+    /** A corridor that ends behind the enemy, with a friend in the last cell before it: nobody else can stand beside it. */
+    @Test
+    void withTheWayClosedItWalksAsNearAsItCanAndThrows() {
+        Grid.Builder corridor = Grid.builder(12, 7).wall(at(7, 3));
+        for (int x = 0; x <= 7; x++) {
+            corridor.wall(at(x, 2)).wall(at(x, 4));
+        }
+
+        EventLog log = turn(corridor.build(), fighter(at(1, 3), 2), friend("friend", at(5, 3)), foe(FAR, at(6, 3), TOUGH));
+
+        assertThat(deeds(log)).containsExactly("walks 15", "Javelin at far", "Javelin at far");
+    }
+
+    /** 60 ft off: its move ends 30 ft away, the javelin's range. 65 ft off nothing carries from there, and it Dashes as before. */
+    @ParameterizedTest
+    @CsvSource({"13, walks 30, Javelin at far", "14, Dash of hero, walks 60"})
+    void itThrowsBeforeItWouldDash(int x, String first, String second) {
+        Combatant idle = new Combatant(spec(FAR, Side.ENEMY, at(x, 5), TOUGH).build());
+
+        assertThat(deeds(turn(FIELD, fighter(at(1, 5), 1), idle))).containsExactly(first, second);
+    }
+
+    /** The way to the enemy behind the wall leads away from it: it throws from where it stands and then goes. */
+    @Test
+    void whatCarriesOnlyFromWhereItStandsIsDoneBeforeTheWalk() {
+        Grid.Builder walled = Grid.builder(30, 12);
+        for (int x = 0; x <= 10; x++) {
+            walled.wall(at(x, 5));
+        }
+
+        EventLog log = turn(walled.build(), fighter(at(1, 3), 1), foe(FAR, at(0, 8), TOUGH));
+
+        assertThat(deeds(log)).containsExactly("Javelin at far", "walks 30");
+    }
+
+    @Test
+    void heldInPlaceItThrows() {
+        Combatant hero = new Combatant(fighter(at(1, 5), 1).build());
+        hero.addCondition(Condition.RESTRAINED);
+
+        assertThat(deeds(turn(FIELD, hero, foe(FAR, at(6, 5), TOUGH)))).containsExactly("Javelin at far");
+    }
+
+    /** A throw at arm's length counts for 0.6; and with an enemy there that cannot act, for all it is worth, which is less than the sword. */
+    @ParameterizedTest
+    @CsvSource({"true", "false"})
+    void besideAnEnemyItStrikesAndDoesNotThrow(boolean stunned) {
+        Combatant near = foe(NEAR, at(6, 5), TOUGH);
+        if (stunned) {
+            near.addCondition(Condition.STUNNED);
+        }
+
+        assertThat(deeds(turn(FIELD, fighter(at(5, 5), 2), near))).containsExactly("Sword at near", "Sword at near");
+    }
+
+    // ---- the attacks that are left --------------------------------------------------------------
+
+    @Test
+    void whenItsTargetHasDroppedItWalksToTheNextBeforeItThrows() {
+        EventLog log = turn(FIELD, fighter(at(5, 5), 2), foe(NEAR, at(6, 5), 5), foe(FAR, at(11, 5), TOUGH));
+
+        assertThat(deeds(log)).containsExactly("Sword at near", "walks 25", "Sword at far");
+    }
+
+    /** With 15 ft of movement left a walk brings the sword to one 20 ft off, and the javelin to one 45 ft off. Nobody farther off is walked to. */
+    @ParameterizedTest
+    @CsvSource({"12, walks 15, Sword at far", "13, , Javelin at far", "14, , Javelin at far", "15, walks 5, Javelin at far",
+            "17, walks 15, Javelin at far", "18, , "})
+    void andThrowsWhenItCannotWalkThere(int x, String walk, String attack) {
+        EventLog log = turn(FIELD, fighter(at(5, 5), 2), foe(NEAR, at(9, 5), 5), foe(FAR, at(x, 5), TOUGH));
+
+        List<String> expected = Stream.of("walks 15", "Sword at near", walk, attack).filter(Objects::nonNull).toList();
+        assertThat(deeds(log)).containsExactlyElementsOf(expected);
+    }
+
+    /** What Martial Arts gives beside the action is a strike: after two daggers thrown it is lost. */
+    @Test
+    void aMonkDoesNotThrowWithTheStrikesOfMartialArts() {
+        AttackProfile fist = weapon("Fist", AttackKind.MELEE, 7, DamageType.BLUDGEONING).reachFt(5).wielding(Ability.DEX, Hold.IN_HAND).build();
+        AttackProfile dagger = weapon("Dagger", AttackKind.RANGED, 7, DamageType.PIERCING).rangeFt(20).rangeLongFt(60)
+                .wielding(Ability.DEX, Hold.THROWN).build();
+        CombatantSpec.Builder monk = spec(HERO, Side.PARTY, at(1, 5), 60).attacks(List.of(fist, dagger)).extraAttacks(1)
+                .features(List.of(() -> new MartialArtsFeature(2)));
+
+        assertThat(deeds(turn(FIELD, monk, foe(FAR, at(11, 5), TOUGH)))).containsExactly("walks 30", "Dagger at far", "Dagger at far");
+        assertThat(deeds(turn(FIELD, monk, foe(FAR, at(6, 5), TOUGH)))).containsExactly("walks 20", "Fist at far", "Fist at far", "Fist at far");
+    }
+
+    // ---- an archer -----------------------------------------------------------------------------
+
+    @Test
+    void anArcherShootsWhenItIsFreeAndStrikesWhenItIsBeset() {
+        assertThat(deeds(turn(FIELD, archer(at(5, 5), 1), foe(FAR, at(10, 5), TOUGH)))).containsExactly("Longbow at far");
+        assertThat(deeds(turn(FIELD, archer(at(5, 5), 1), foe(NEAR, at(6, 5), TOUGH), foe(FAR, at(10, 5), TOUGH, 40)))).containsExactly("Shortsword at near");
+    }
+
+    /** Each attack asks again: the blade until the one beside it drops, then the bow, or the blade once more for another beside it. */
+    @Test
+    void eachAttackIsMadeWithWhatIsWorthMostThen() {
+        assertThat(deeds(turn(FIELD, archer(at(5, 5), 2), foe(NEAR, at(6, 5), 5), foe(FAR, at(10, 5), TOUGH)))).containsExactly("Shortsword at near", "Longbow at far");
+        assertThat(deeds(turn(FIELD, archer(at(5, 5), 2), foe(NEAR, at(6, 5), 5), foe("other", at(4, 5), TOUGH), foe(FAR, at(10, 5), TOUGH, 40))))
+                .containsExactly("Shortsword at near", "Shortsword at other");
+    }
+
+    /** The mark goes on the creature the turn's attacks go at: the one beside the ranger, not the one it would shoot at. */
+    @Test
+    void theMarkGoesOnTheOneTheBladeStrikes() {
+        CombatantSpec.Builder ranger = archer(at(5, 5), 1)
+                .spellcasting(new SpellcastingSpec(Ability.WIS, List.of(), List.of(), List.of(SpellCatalog.HUNTERS_MARK), false))
+                .resources(List.of(ResourceSpec.longRest(ResourceIds.HUNTERS_MARK, 2)));
+
+        EventLog log = turn(FIELD, ranger, foe(NEAR, at(6, 5), TOUGH), foe(FAR, at(10, 5), TOUGH, 40));
+
+        assertThat(log.of(CombatEvent.Marked.class)).extracting(CombatEvent.Marked::target).containsExactly(NEAR);
+        assertThat(deeds(log)).containsExactly("Shortsword at near");
+    }
+
+    // ---- a rogue that aims ---------------------------------------------------------------------
+
+    /** The shortbow it carries, within its normal range only: 80 ft. From 85 it walks, and shoots from there. */
+    @ParameterizedTest
+    @CsvSource({"6, Rapier at foe", "16, Shortbow at foe", "21, Shortbow at foe"})
+    void aRogueAimsWithTheRapierAtOneBesideItAndWithTheBowAtOneFartherOff(int x, String deed) {
+        assertThat(deeds(turn(FIELD, rogue(), foe("foe", at(x, 5), TOUGH)))).containsExactly("Steady Aim", deed);
+    }
+
+    @Test
+    void aRogueDoesNotAimPastTheNormalRangeOfTheBowItCarries() {
+        assertThat(deeds(turn(FIELD, rogue(), foe("foe", at(22, 5), TOUGH)))).containsExactly("walks 30", "Shortbow at foe");
+    }
+
+    @Test
+    void aRogueWithSomebodyBesideItStrikesThatOne() {
+        assertThat(deeds(turn(FIELD, rogue(), foe(NEAR, at(6, 5), TOUGH), foe(FAR, at(9, 5), TOUGH, 40)))).containsExactly("Steady Aim", "Rapier at near");
+    }
+
+    private static CombatantSpec.Builder rogue() {
+        AttackProfile rapier = weapon("Rapier", AttackKind.MELEE, 8, DamageType.PIERCING).reachFt(5).finesse(true).wielding(Ability.DEX, Hold.IN_HAND).build();
+        AttackProfile shortbow = weapon("Shortbow", AttackKind.RANGED, 7, DamageType.PIERCING).rangeFt(80).rangeLongFt(320).wielding(Ability.DEX, Hold.STOWED).build();
+        return spec(HERO, Side.PARTY, at(5, 5), 60).attacks(List.of(rapier, shortbow)).features(List.of(SteadyAimFeature::new));
+    }
+
+    // ---- what hurts whom -----------------------------------------------------------------------
+
+    private static Combatant immune(Cell at, DamageType type) {
+        return new Combatant(spec(FAR, Side.ENEMY, at, TOUGH).damageResponses(Map.of(type, DamageResponse.IMMUNE)).build());
+    }
+
+    /** No sword hurts the first, and it is thrown at; no javelin hurts the second, and it is walked up to and Dashed at. */
+    @Test
+    void aWeaponThatCannotHurtTheTargetIsNotUsedWhileAnotherCan() {
+        assertThat(deeds(turn(FIELD, fighter(at(1, 5), 1), immune(at(6, 5), DamageType.SLASHING)))).containsExactly("Javelin at far");
+        assertThat(deeds(turn(FIELD, fighter(at(1, 5), 1), immune(at(10, 5), DamageType.PIERCING)))).containsExactly("Dash of hero", "walks 40");
+        assertThat(deeds(turn(FIELD, fighter(at(1, 5), 1), immune(at(2, 5), DamageType.SLASHING)))).containsExactly("Javelin at far");
+    }
+}

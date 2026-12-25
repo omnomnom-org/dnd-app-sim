@@ -279,6 +279,22 @@ final class MovementTactics {
     }
 
     /**
+     * Make the plain move towards {@code target} if the creature can use its action from where that ends, though it does not
+     * bring it within {@code rangeFt}: a fighter that cannot come to blows this turn walks as near as it can and throws.
+     * Returns whether it can; if not, it has not moved.
+     *
+     * @param actsFrom whether the creature can do something with its action from this cell
+     */
+    boolean closeInIf(Combatant target, int rangeFt, Predicate<Cell> actsFrom) {
+        Optional<Approach> plain = plainMove(target, rangeFt);
+        if (!actsFrom.test(plain.map(Approach::destination).orElse(api.self().position()))) {
+            return false;
+        }
+        plain.flatMap(Approach::route).ifPresent(this::walk);
+        return true;
+    }
+
+    /**
      * {@link #closeIn}, or the Dash action and a longer walk, for what the creature means to use its action on.
      * Returns whether it Dashed: its action is then spent, and it attacks nobody this turn.
      *
