@@ -27,6 +27,7 @@ import org.omnomnom.dnd.sim.domain.content.feature.MartialArtsFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.RageFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.RecklessAttackFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.SneakAttackFeature;
+import org.omnomnom.dnd.sim.domain.content.feature.SteadyAimFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.StunningStrikeFeature;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
@@ -54,6 +55,8 @@ public final class CharacterCompiler {
     private static final String ADDITIONAL_FIGHTING_STYLE = "champion-additional-fighting-style";
     /** Seed: "You can expend 1 Focus Point to use Flurry of Blows and make three Unarmed Strikes with it instead of two." */
     private static final String HEIGHTENED_FOCUS = "monk-heightened-focus";
+    /** Seed: "As a Bonus Action, you give yourself Advantage on your next attack roll on the current turn." */
+    private static final String STEADY_AIM = "rogue-steady-aim";
     /** The paladin feature that makes one Divine Smite a day free: "you can cast it without expending a spell slot". */
     private static final String PALADINS_SMITE = "paladin-paladins-smite";
 
@@ -250,6 +253,9 @@ public final class CharacterCompiler {
         int dice = spec.progression().sneakAttackDice();
         if (dice > 0) {
             granted.features.add(() -> new SneakAttackFeature(dice));
+        }
+        if (spec.classInfo().hasFeature(STEADY_AIM, spec.level())) {
+            granted.features.add(SteadyAimFeature::new);
         }
     }
 

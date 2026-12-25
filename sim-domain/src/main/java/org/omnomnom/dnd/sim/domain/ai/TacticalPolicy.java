@@ -13,6 +13,7 @@ import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.AttackRoutine;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.Conditions;
+import org.omnomnom.dnd.sim.domain.combat.Feature;
 import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
 import org.omnomnom.dnd.sim.domain.combat.TurnApi;
 import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
@@ -27,7 +28,7 @@ import org.omnomnom.dnd.sim.domain.grid.GridMath;
  * AI would make a good build look bad). It is a utility-based action chooser: score candidate targets, pick the
  * best, move into range with the build's best weapon or spell, and use every attack the turn allows. Before all of
  * that a creature that lies Prone stands up; after it, one that is held and could do nothing tries to break free.
- * Healing, buffing, Lay on Hands, Hunter's Mark and Quickened cantrips are handled by their own steps, and a monster's
+ * Healing, buffing, Lay on Hands, Steady Aim, Hunter's Mark and Quickened cantrips are handled by their own steps, and a monster's
  * actions that force saving throws (a breath weapon, a roar) by {@link SaveActionTactics}.
  *
  * <p>A policy is a pure function of the {@link TurnApi}, so one instance can safely drive any number of concurrent
@@ -803,6 +804,37 @@ public final class TacticalPolicy {
         api.markTarget(rangeFt.isPresent() ? moves.weaponTarget(kill, rangeFt.getAsInt(), targets.toAttack()) : kill);
     }
 
+    /**
+     * Steady Aim (Rogue): a creature that has it and means to attack with its weapon takes it when some enemy can be
+     * attacked from where it stands, and attacks the best-scored of those without moving. That is the enemy it would
+     * rather attack than any other if that one can be attacked from there; and if it is not, the creature stays all the
+     * same: it does not weigh a better target it would have to walk to against the Advantage. When nobody can be attacked
+     * from where it stands it does not aim, and closes in as any other creature does. Returns whom it aimed at; the engine
+     * refuses it to a creature that has moved or has spent its Bonus Action ({@link TurnApi#steadyAim}).
+     */
+    private static Optional<Combatant> trySteadyAim(TurnApi api, Targets targets, TacticsWeights weights) {
+        Combatant self = api.self();
+        if (self.features().stream().noneMatch(Feature::steadyAim) || !attacksWithItsWeapon(api, targets, weights)) {
+            return Optional.empty();
+        }
+        return bestInReach(self, primaryWeapon(self), targets.toAttack(), weights).filter(target -> api.steadyAim());
+    }
+
+    /** Whether the action of the turn is there and would go to the creature's weapon: not to a spell, a routine or a save action. */
+    private static boolean attacksWithItsWeapon(TurnApi api, Targets targets, TacticsWeights weights) {
+        Combatant self = api.self();
+        return api.resources().action() && primaryWeapon(self) != null && routinesOf(self).isEmpty() && self.spec().saveActions().isEmpty()
+                && !actionOptions(api, targets, weights).casts();
+    }
+
+    /** The best-scored of {@code candidates} that the creature can attack with the weapon from where it stands, the first of equals. */
+    private static Optional<Combatant> bestInReach(
+            Combatant self, AttackProfile weapon, List<Combatant> candidates, TacticsWeights weights) {
+        List<Combatant> inReach = candidates.stream()
+                .filter(e -> usableAt(weapon, GridMath.distanceFt(self.position(), e.position()))).toList();
+        return Picks.firstMax(inReach, e -> scoreTarget(self, e, weights));
+    }
+
     // ---- the turn ------------------------------------------------------------------------------
 
     private static void act(TurnApi api, TacticsWeights weights) {
@@ -834,9 +866,15 @@ public final class TacticalPolicy {
             return;
         }
 
+        // Steady Aim (bonus action) at somebody it can attack from where it stands; it then attacks that one.
+        Optional<Combatant> aimedAt = trySteadyAim(api, targets, weights);
         // Hunter's Mark on the creature it will attack (bonus action), before attacking.
         tryMark(api, moves, targets);
-        castOrAttack(api, moves, targets, weights);
+        if (aimedAt.isPresent()) {
+            strike(api, primaryWeapon(api.self()), aimedAt.get());
+        } else {
+            castOrAttack(api, moves, targets, weights);
+        }
         breakFree(api, moves, targets);
 
         // Sorcerer Metamagic: a quickened cantrip as a bonus action, after the action.

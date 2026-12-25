@@ -52,6 +52,15 @@ public interface Feature {
         return 0;
     }
 
+    /**
+     * Whether the owner can take Steady Aim (Rogue): a Bonus Action for Advantage on its next attack roll of the turn,
+     * if it has not moved. What it costs and does is the engine's ({@link TurnApi#steadyAim}); the feature only says that
+     * its owner has it.
+     */
+    default boolean steadyAim() {
+        return false;
+    }
+
     /** The owner reduced {@code victim} to 0 HP this attack or spell (Warlock Dark One's Blessing). */
     default void onKill(Combatant self, Combatant victim) {}
 

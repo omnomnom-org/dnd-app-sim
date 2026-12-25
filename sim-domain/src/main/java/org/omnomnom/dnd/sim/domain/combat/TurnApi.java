@@ -82,6 +82,14 @@ public interface TurnApi {
      */
     boolean dash();
 
+    /**
+     * Take Steady Aim (Rogue) as a Bonus Action: Advantage on the creature's next attack roll of this turn, whatever it
+     * is made with, and a Speed of 0 until the turn ends, so that it neither walks, Dashes nor stands up after it. False,
+     * with nothing spent or logged, when the creature does not have the feature, cannot act, has no Bonus Action left or
+     * has moved this turn.
+     */
+    boolean steadyAim();
+
     /** Make a weapon attack with an action. Returns the damage dealt, or empty if illegal. */
     OptionalInt attack(Combatant target, AttackProfile profile);
 

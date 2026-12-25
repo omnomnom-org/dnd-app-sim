@@ -30,6 +30,8 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
 
     /** What an attempt to break free is called in the log. */
     static final String ESCAPE = "Escape";
+    /** What Steady Aim is called in the log, and the effects it is made of. */
+    static final String STEADY_AIM = "Steady Aim";
 
     /** The parts of a fight that carry out what a turn asks for. */
     record Resolvers(
@@ -144,6 +146,26 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
         resources.spendAction();
         resources.movementFt += speedFt;
         resolvers.ctx().log(new CombatEvent.Dash(self.id()));
+        return true;
+    }
+
+    /**
+     * Steady Aim. The seed: "As a Bonus Action, you give yourself Advantage on your next attack roll on the current turn.
+     * You can use this feature only if you haven't moved during this turn, and after you use it, your Speed is 0 until the
+     * end of the current turn." Both are effects on the creature itself that end with the turn; the Advantage is used up
+     * by the attack roll if one is made before.
+     */
+    @Override
+    public boolean steadyAim() {
+        if (!canAct() || !resources.bonus || resources.moved() || self.features().stream().noneMatch(Feature::steadyAim)) {
+            return false;
+        }
+        resources.spendBonus();
+        resolvers.ctx().log(new CombatEvent.AbilityUse(self.id(), STEADY_AIM, SaveAction.Cost.BONUS_ACTION.code(), 0, 0));
+        EffectSpec untilTheTurnEnds = EffectSpec.of(self.id(), STEADY_AIM, Ending.END_OF_THIS_TURN);
+        resolvers.effects().apply(self, untilTheTurnEnds.limiting(Limits.NONE.withNextAttack(Limits.NextAttack.OWN_WITH_ADVANTAGE)));
+        resolvers.effects().apply(self, untilTheTurnEnds.limiting(Limits.NONE.withSpeed(Limits.Speed.ZERO)));
+        resources.workOutMovementAfresh(0);
         return true;
     }
 

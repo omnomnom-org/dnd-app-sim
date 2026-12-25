@@ -126,6 +126,11 @@ class ApproachTest {
         }
 
         @Override
+        public boolean steadyAim() {
+            return api.steadyAim();
+        }
+
+        @Override
         public OptionalInt attack(Combatant target, AttackProfile profile) {
             return api.attack(target, profile);
         }

@@ -98,12 +98,13 @@ public sealed interface CombatEvent {
     record BuffBoost(String source, String buff, String beneficiary, int amount) implements CombatEvent {}
 
     /**
-     * A creature used an action that forces saving throws (a breath weapon, a roar), or tried to break free of what
-     * holds it ({@code "Escape"}, with no target and no damage). Logged after everything the damage caused and before
-     * the conditions that a failed save brings. An area also hurts the opponents that lie in it at 0 Hit Points: they are in neither figure
-     * here, and what it did to them is in their {@link DeathSave} and {@link Death} events.
+     * A creature used a named ability that is neither an attack nor a spell: an action that forces saving throws (a breath
+     * weapon, a roar); an attempt to break free of what holds it ({@code "Escape"}); or a rogue's {@code "Steady Aim"}.
+     * The last two have no target and no damage. It is logged after everything the damage caused and before the
+     * conditions that a failed save brings. An area also hurts the opponents that lie in it at 0 Hit Points: they are in
+     * neither figure here, and what it did to them is in their {@link DeathSave} and {@link Death} events.
      *
-     * @param ability the action's name
+     * @param ability the ability's name
      * @param cost what it was paid with: {@code "action"}, {@code "bonus-action"} or {@code "legendary"}
      * @param targets how many conscious creatures had to save
      * @param damage the Hit Points the damage took from all of them together

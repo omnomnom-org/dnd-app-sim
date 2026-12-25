@@ -466,6 +466,16 @@ class CharacterCompilerTest {
     }
 
     @Test
+    void aRogueHasSteadyAimFromTheLevelTheSeedGivesIt() {
+        ClassInfo rogue = new ClassInfo("rogue", 8, List.of(Ability.DEX, Ability.INT), List.of(), ClassTraining.EVERYTHING,
+                Map.of("rogue-steady-aim", 3));
+        Combatant two = CharacterCompiler.compile(BuildSpec.builder("R", rogue, 2, AbilityScores.allTens(), RAPIER).build());
+        Combatant three = CharacterCompiler.compile(BuildSpec.builder("R", rogue, 3, AbilityScores.allTens(), RAPIER).build());
+        assertThat(two.features()).noneMatch(Feature::steadyAim);
+        assertThat(three.features()).anyMatch(Feature::steadyAim);
+    }
+
+    @Test
     void auraOfProtectionComesOnlineAtLevelSix() {
         ClassInfo paladinClass = new ClassInfo("paladin", 10, List.of(Ability.WIS, Ability.CHA));
         Combatant five = CharacterCompiler.compile(BuildSpec.builder("P", paladinClass, 5, AbilityScores.allTens(), LONGSWORD).build());
