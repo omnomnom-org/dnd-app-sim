@@ -1102,9 +1102,10 @@ public final class TacticalPolicy {
         Targets targets = new Targets(enemies, toAttack, damageTarget, controlTarget);
 
         // An ally that sleeps, if that one is worth more awake than what the action would else do, a breath included.
-        if (WakingTactics.wokeAnAlly(api, moves,
-                () -> Math.max(actionOptions(api, targets, weights).value(), SaveActionTactics.worthForAction(api, targets.damage())))) {
-            return;
+        boolean wokeAnAlly = WakingTactics.wokeAnAlly(api, moves,
+                () -> Math.max(actionOptions(api, targets, weights).value(), SaveActionTactics.worthForAction(api, targets.damage())));
+        if (wokeAnAlly) {
+            closeInForTheNextTurn(api, moves, targets, weights);
         }
 
         // A buff (Bless, Haste), if we are not concentrating and it is worth more than what the action would else do.
@@ -1118,7 +1119,7 @@ public final class TacticalPolicy {
         tryMark(api, moves, targets, weights);
         if (aimed.isPresent()) {
             strike(api, moves, aimed.get(), targets, weights);
-        } else {
+        } else if (!wokeAnAlly) {
             castOrAttack(api, moves, targets, weights);
         }
         breakFree(api, moves, targets);
@@ -1135,6 +1136,24 @@ public final class TacticalPolicy {
     }
 
     /**
+     * The creature's action went to an ally. It closes in with the movement it has left, to be there for its next turn: on whom
+     * its spell would go at, to the range of the spell, or on whom it would attack, to the range of its weapon or routine.
+     */
+    private static void closeInForTheNextTurn(TurnApi api, MovementTactics moves, Targets targets, TacticsWeights weights) {
+        ActionOptions options = actionOptions(api, targets, weights);
+        if (options.casts()) {
+            moves.closeIn(options.spell().target(), options.spell().rangeFt());
+        } else {
+            closeInAnew(api, moves, targets);
+        }
+    }
+
+    /** Close in on whom the creature would attack from where it now stands, with its action spent. */
+    private static void closeInAnew(TurnApi api, MovementTactics moves, Targets targets) {
+        attackRangeFt(api.self(), targets.damage()).ifPresent(rangeFt -> moves.closeInAnew(targets.damage(), rangeFt, targets.toAttack()));
+    }
+
+    /**
      * A creature that something holds, and whose action is still there after the action step, tries to break free with
      * it: from where it is held it could do nothing to anybody. If it does, it closes in with the movement it then has.
      * A creature that can attack or cast from where it is held does that and stays held. Measured, that wins as often
@@ -1142,7 +1161,7 @@ public final class TacticalPolicy {
      */
     private static void breakFree(TurnApi api, MovementTactics moves, Targets targets) {
         if (api.self().isHeld() && api.resources().action() && api.escape()) {
-            attackRangeFt(api.self(), targets.damage()).ifPresent(rangeFt -> moves.afterEscaping(targets.damage(), rangeFt, targets.toAttack()));
+            closeInAnew(api, moves, targets);
         }
     }
 

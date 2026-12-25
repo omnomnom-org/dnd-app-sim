@@ -94,6 +94,12 @@ public interface TurnApi {
     boolean wakingGivesATurn(Combatant ally);
 
     /**
+     * Whether the next turn of {@code first} starts before the next turn of {@code second}. The creature whose turn this is has
+     * its next one after everybody else's. The order of initiative is open to all.
+     */
+    boolean actsBefore(Combatant first, Combatant second);
+
+    /**
      * Take the Dash action: for the rest of this turn the creature has extra movement equal to its Speed as it is now.
      * It spends the action, so no Extra Attack follows it. False, with nothing changed or logged, when the action is
      * already spent, the creature's Speed is 0, or the creature can no longer act.

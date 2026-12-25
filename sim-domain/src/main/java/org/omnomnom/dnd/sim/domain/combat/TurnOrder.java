@@ -38,6 +38,11 @@ final class TurnOrder {
         };
     }
 
+    /** Whether the next turn of {@code first} starts before that of {@code second}. */
+    boolean isNextBefore(Combatant first, Combatant second) {
+        return turnsUntil(first.id()) < turnsUntil(second.id());
+    }
+
     /** How many turns from now the next turn of that creature starts; a whole round for the creature whose turn this is. */
     private int turnsUntil(String id) {
         int at = ids.indexOf(id);

@@ -143,8 +143,8 @@ final class SaveActionTactics {
      * After the action: use the bonus-action save action that is worth the most from where the creature stands, the
      * first of equals. Nothing happens when none is ready, none catches anybody, or the bonus action is spent.
      *
-     * <p>The policy comes here only on a turn that got as far as attacking or casting. A turn whose action went to a
-     * heal or a buff ends before this step, as it does before the policy's other bonus-action steps.
+     * <p>The policy comes here only on a turn that got as far as attacking or casting, or whose action woke an ally. A turn whose
+     * action went to a heal or a buff ends before this step, as it does before the policy's other bonus-action steps.
      */
     static void useForBonusAction(TurnApi api) {
         List<SaveAction> ready = ready(api, SaveAction.Cost.BONUS_ACTION);

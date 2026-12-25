@@ -700,17 +700,22 @@ monster's attacks in the same place and the same way a caster weighs a spell aga
   is held attacks or casts from where it is held if it can; only when it could do nothing to anybody does it spend its
   action to break free, and then it closes in with its movement. (In the prototype of this work, breaking free first won
   no more often.) This holds for heroes too.
-- **Waking an ally** (since rules version 12; the walk, the Hypnotic Pattern and whom it leaves since rules version 15).
-  When somebody's action can end what keeps an ally from acting (a brass dragon's sleep, a Hypnotic Pattern), a creature
-  spends its action on it if one turn of that ally's attacks is worth at least as much as what its own action, a breath
-  included, is expected to do: the ally goes on acting after that turn, so one of two equals wakes the other. It takes
-  the ally worth most, the nearest of equals, and walks to one that is farther off when the walk brings it there this
-  turn and is expected to cost it nothing, or less than what is gained, as a healer does. It leaves an ally that has its
-  next turn anyway, because what holds it is over by then or because damage comes to it at the start of that turn, and
-  one that loses that turn to something else as well (`TurnApi.wakingGivesATurn`). A hit that may wake it before is not
-  waited for, and no turn after the next is counted, nor that the caster may cast its pattern anew. Heroes and monsters
-  do so alike, a wolf as well as a mage. An ally counts for its attacks alone, as everywhere: a wizard asleep is worth
-  its dagger.
+- **Waking an ally** (since rules version 12; the walk, the Hypnotic Pattern and whom it leaves since rules version 15). When
+  somebody's action can end what keeps an ally from acting (a brass dragon's sleep, a Hypnotic Pattern), a creature spends
+  its action on it if one turn of that ally's attacks is worth at least as much as what its own action, a breath included, is
+  expected to do: the ally goes on acting after that turn, so one of two equals wakes the other. It takes the ally worth
+  most, the nearest of equals, and walks to one that is farther off when the walk brings it there this turn and is expected
+  to cost it nothing, or less than what is gained, as a healer does. It leaves an ally that has its next turn anyway, because
+  what holds it is over by then or because damage comes to it at the start of that turn, and one that loses that turn to
+  something else as well (`TurnApi.wakingGivesATurn`). A hit that may wake it before is not waited for, and no turn after the
+  next is counted. **The last one that a caster holds stays asleep when the caster acts before it does** and has a slot left
+  for the spell: waking the last ends the concentration, and the pattern would come again, on everybody, before the ally has
+  done anything (`WakingTactics.bringsItBack`). While somebody else is held the caster keeps its concentration, and a
+  dragon's sleep needs none; both are woken whoever is next. Heroes and monsters do so alike, a wolf as well as a mage. An
+  ally counts for its attacks alone, as everywhere: a wizard asleep is worth its dagger. The two are weighed on different
+  scales until the package on what a turn is worth brings one for both: the ally's attacks count as if every one hit, the
+  creature's own action at its chance to hit (0.6), so an ally worth six tenths of the creature is woken. Only the action is
+  spent: with the movement it has left the creature closes in for its next turn, and it keeps its Bonus Action.
 - **Damage that cannot hurt the target counts nothing** (since rules version 7). Whatever deals it, a component of a type
   the target is immune to or absorbs is worth 0: when a creature picks its weapon or routine, weighs a spell or a save
   action, counts whom an area would catch, picks a legendary option or the weapon of an opportunity attack, and works out
@@ -836,6 +841,8 @@ These are choices, not facts from the SRD. Each is visible in the overrides file
   without finding out: a player knows it of a red dragon. Heroes and monsters choose by it ([How a monster
   chooses](#how-a-monster-chooses)). It helps parties: without it single scenarios are won up to 0.29 less often, those with a
   red dragon or remorhazes. Resistances, Magic Resistance and Legendary Resistance are not known.
+- **Everybody knows how many spell slots a caster has left**, and the order of initiative. Whether an ally that a caster holds is
+  worth waking is decided by both (since rules version 15).
 - **Rules around conditions that are not in the seed.** The seed has the text of every condition, not the general rules
   around them. These are the 2024 rules as remembered, quoted in the code beside "not in the seed", and **the owner of
   the project is asked to check them against the book**:
@@ -1263,7 +1270,7 @@ ways: its Spellcasting and two of its legendary options are gaps (Legendary Resi
 
 | Phase | Adds |
 | --- | --- |
-| 3. Conditions and defences | Done: conditions with a source and an ending, and what hits and failed saves do as far as their text is read ([Conditions](#conditions-what-a-hit-and-a-failed-save-do)); monsters that die at 0 Hit Points, and the traits and reactions many stat blocks share ([Traits, reactions and dying](#traits-reactions-and-dying)); save actions inside a Multiattack, charges, rampages and teleports ([Routines and moves](#routines-and-moves)); effects in two stages, charges before a hit, pushes and pulls, damage that goes on the auras a turn starts in and what burns around a monster at the end of its turns ([Longer effects](#longer-effects)). Next: swallowing and engulfing, curses and the Hit Point maximum, what only lowers a number |
+| 3. Conditions and defences | Done: conditions with a source and an ending, and what hits and failed saves do as far as their text is read ([Conditions](#conditions-what-a-hit-and-a-failed-save-do)); monsters that die at 0 Hit Points, and the traits and reactions many stat blocks share ([Traits, reactions and dying](#traits-reactions-and-dying)); save actions inside a Multiattack, charges, rampages and teleports ([Routines and moves](#routines-and-moves)); effects in two stages, charges before a hit, pushes and pulls, damage that goes on, the auras a turn starts in, and what burns around a monster at the end of its turns ([Longer effects](#longer-effects)). Next: swallowing and engulfing, curses and the Hit Point maximum, what only lowers a number |
 | 4. Spellcasting | The spells that Multiattacks and legendary actions name, then the Spellcasting actions (57 rows) |
 
 Left over from phase 2. None of it waits on the tests any more: a change to a rule comes with a re-recording of the

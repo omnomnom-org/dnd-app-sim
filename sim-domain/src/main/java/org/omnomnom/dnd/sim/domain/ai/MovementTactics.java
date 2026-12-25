@@ -536,10 +536,10 @@ final class MovementTactics {
     }
 
     /**
-     * The creature has just broken free of what held it: it has its movement, and whom it can get at with it is worked
-     * out anew. It stands up if it lies Prone, and closes in on that creature; its action is spent.
+     * The creature's action is spent, and it has just broken free of what held it, or walked to an ally: whom it can get at
+     * with the movement it has now is worked out anew. It stands up if it lies Prone, and closes in on that creature.
      */
-    void afterEscaping(Combatant preferred, int rangeFt, List<Combatant> enemies) {
+    void closeInAnew(Combatant preferred, int rangeFt, List<Combatant> enemies) {
         api.standUp();
         closeIn(weaponTargetAnew(preferred, rangeFt, enemies), rangeFt);
     }

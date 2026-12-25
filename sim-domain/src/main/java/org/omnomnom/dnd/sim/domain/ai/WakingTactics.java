@@ -14,7 +14,7 @@ import org.omnomnom.dnd.sim.domain.grid.GridMath;
  * <p>The ally has to be worth at least as much in one turn as what the creature's own action is expected to do. That ally goes on
  * acting after it, so between two equals waking gains; but what else would end the effect later, and when, nobody knows, so only
  * the next turn is counted. An ally that has its next turn anyway, or loses it to something else as well, is left as it is
- * ({@link TurnApi#wakingGivesATurn}).
+ * ({@link TurnApi#wakingGivesATurn}), and so is one that would be asleep again by then ({@link #bringsItBack}).
  */
 final class WakingTactics {
 
@@ -39,7 +39,7 @@ final class WakingTactics {
      * @param ownAction what the creature's own action is expected to do; asked for only when somebody can be woken
      */
     static boolean wokeAnAlly(TurnApi api, MovementTactics moves, DoubleSupplier ownAction) {
-        List<Combatant> asleep = api.allies().stream().filter(api::wakingGivesATurn).toList();
+        List<Combatant> asleep = api.allies().stream().filter(api::wakingGivesATurn).filter(ally -> !bringsItBack(api, ally)).toList();
         if (asleep.isEmpty()) {
             return false;
         }
@@ -55,5 +55,24 @@ final class WakingTactics {
             }
         }
         return false;
+    }
+
+    /**
+     * Whether waking {@code ally} would only bring on the spell that keeps it asleep once more, on everybody: the ally is the last
+     * that its caster holds, so that waking it ends the caster's concentration; the caster has its turn before the ally has; and it
+     * has a slot left for the spell. How many slots a caster has left is known to everybody.
+     */
+    private static boolean bringsItBack(TurnApi api, Combatant ally) {
+        return api.enemies().stream()
+                .filter(ally::isKeptAsleepBy)
+                .filter(caster -> api.allies().stream().noneMatch(other -> other != ally && other.isKeptAsleepBy(caster)))
+                .anyMatch(caster -> api.actsBefore(caster, ally) && canCastItAgain(caster));
+    }
+
+    /** Whether the caster has a slot left for the spell that it concentrates on. */
+    private static boolean canCastItAgain(Combatant caster) {
+        return caster.spells().stream()
+                .filter(spell -> spell.id().equals(caster.concentratingOn()))
+                .anyMatch(spell -> caster.availableSlotLevels().stream().anyMatch(slot -> slot >= spell.level()));
     }
 }

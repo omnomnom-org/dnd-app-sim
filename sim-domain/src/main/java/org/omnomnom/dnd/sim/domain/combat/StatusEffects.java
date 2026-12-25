@@ -198,6 +198,11 @@ final class StatusEffects {
         return any(e -> e.limits().endedBy().contains(Limits.EndedBy.WAKING));
     }
 
+    /** Whether an effect that waking ends is on this creature for as long as the caster of that id concentrates on it. */
+    boolean isKeptAsleepBy(String casterId) {
+        return any(e -> e.limits().endedBy().contains(Limits.EndedBy.WAKING) && casterId.equals(e.concentrationOwner()));
+    }
+
     /** Whether the creature is Petrified by something that nothing of a fight ends: no time, no save. */
     boolean isStoneForGood() {
         return has(Condition.PETRIFIED)
