@@ -186,7 +186,10 @@ final class SpellResolver {
         return new Outcome(total, 0, total > 0 ? 1 : 0);
     }
 
-    /** One spell attack roll; damage dealt on a hit, else 0. */
+    /**
+     * One spell attack roll; damage dealt on a hit, else 0. Every spell with an attack roll is a ranged spell attack in the
+     * seed, so an enemy beside the caster hinders it; a melee spell attack would have to say so of itself.
+     */
     private int fireRay(Cast c, SpellKind.AttackDamage ad, Dice damage, int perBeamBonus, int ray) {
         Combatant self = c.self();
         Combatant target = c.target();
@@ -194,7 +197,7 @@ final class SpellResolver {
         var atkStream = ctx.rng().stream(self.id() + ":" + c.spell().id() + ":" + target.id() + ":atk:" + ray);
         AttackResult result = AttackResolver.resolveAttack(atkStream, AttackParams.of(
                         self.spellAttackBonus() + buffToHit, target.effectiveAc())
-                .withAdvantage(rolls.attackCircumstances(self, target).net()));
+                .withAdvantage(rolls.attackCircumstances(self, target).and(rolls.rangedInCloseCombat(self)).net()));
         if (!result.hit()) {
             return 0;
         }

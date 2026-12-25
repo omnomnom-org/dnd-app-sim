@@ -235,4 +235,21 @@ class SteadyAimTest {
 
         assertThat(aimed.attack(ogre, rapier).orElseThrow()).isGreaterThanOrEqualTo(1 + sneakDice);
     }
+
+    /** A bow with the ogre beside the archer: the two cancel, the roll is plain and no Sneak Attack rides on it. */
+    @Test
+    void besideAnEnemyAnAimedShotIsAPlainRollWithNoSneakAttack() {
+        Combatant rogue = new Combatant(rogueSpec().features(List.of(() -> new SneakAttackFeature(40), SteadyAimFeature::new)).build());
+        Combatant ogre = new Combatant(Skirmish.spec(OGRE, Side.ENEMY, 2000, at(3, 5)).build());
+        Skirmish skirmish = Skirmish.on(OPEN, rogue, ogre);
+        List<Integer> expected = new ArrayList<>();
+        for (int i = 0; i < 8; i++) {
+            TurnApi turn = skirmish.turnOf(rogue, SPEED);
+            assertThat(turn.steadyAim()).isTrue();
+            assertThat(turn.attack(ogre, Skirmish.ranged("Bow " + i, 1))).hasValue(1);
+            expected.add(faces(rogue, "Bow " + i, ogre).plain());
+            skirmish.effects().turnEnds(rogue);
+        }
+        assertThat(rolledBy(rogue, skirmish)).containsExactlyElementsOf(expected);
+    }
 }
