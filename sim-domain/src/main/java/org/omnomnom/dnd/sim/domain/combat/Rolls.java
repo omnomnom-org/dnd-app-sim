@@ -69,10 +69,10 @@ final class Rolls {
      * makes it: a weapon that shoots or is thrown, or a spell. Not in the seed; the 2024 rule as remembered: "When you
      * make a ranged attack roll with a weapon, a spell, or some other means, you have Disadvantage on the roll if you are
      * within 5 feet of an enemy who can see you and doesn't have the Incapacitated condition." In this arena everybody
-     * is in sight.
+     * is in sight, so an enemy sees unless it is Blinded.
      */
     Circumstances rangedInCloseCombat(Combatant self) {
-        return Circumstances.disadvantageIf(ctx.roster().hasOpponentBeside(self));
+        return Circumstances.disadvantageIf(ctx.roster().hasWatchfulOpponentBeside(self));
     }
 
     /**

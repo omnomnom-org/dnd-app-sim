@@ -63,11 +63,12 @@ final class Roster {
                         && GridMath.distanceFt(c.position(), target.position(), cellFt) <= ADJACENT_FT);
     }
 
-    /** An opponent of {@code creature} that is conscious and not Incapacitated is within 5 ft of it. */
-    boolean hasOpponentBeside(Combatant creature) {
+    /** An opponent of {@code creature} that is conscious, not Incapacitated and not Blinded is within 5 ft of it. */
+    boolean hasWatchfulOpponentBeside(Combatant creature) {
         return combatants.stream()
                 .anyMatch(c -> c.side() != creature.side()
                         && Conditions.canAct(c)
+                        && !c.hasCondition(Condition.BLINDED)
                         && GridMath.distanceFt(c.position(), creature.position(), cellFt) <= ADJACENT_FT);
     }
 

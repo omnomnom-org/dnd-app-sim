@@ -169,6 +169,18 @@ class AttackActionPolicyTest {
         assertThat(asleep.heldUntilDamaged()).isTrue();
     }
 
+    /** Under the dretch's stench it has its action or its Bonus Action, not both: it attacks. */
+    @Test
+    void aRogueWithOneOfActionAndBonusActionAttacksWithoutAiming() {
+        Combatant rogue = rogue(at(5, 5), melee("Rapier", 5, 4));
+        rogue.applyEffect(EffectSpec.of("dretch", "Fetid Cloud", Ending.OPEN).limiting(Limits.NONE.withActionOrBonus()));
+
+        EventLog log = turn(rogue, foe(NEAR, at(6, 5), 100, 1));
+
+        assertThat(abilities(log)).isEmpty();
+        assertThat(attacked(log)).containsExactly(NEAR);
+    }
+
     /** Prone beside its enemy it stands up, which is no step, and aims. */
     @Test
     void aRogueThatStoodUpAims() {

@@ -12,7 +12,10 @@ import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
 import org.omnomnom.dnd.sim.domain.combat.CombatantTestAccess;
+import org.omnomnom.dnd.sim.domain.combat.EffectSpec;
 import org.omnomnom.dnd.sim.domain.combat.Encounter;
+import org.omnomnom.dnd.sim.domain.combat.Ending;
+import org.omnomnom.dnd.sim.domain.combat.Limits;
 import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
 import org.omnomnom.dnd.sim.domain.combat.ResourceSpec;
 import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
@@ -147,6 +150,18 @@ class MarkPolicyTest {
         ranger.setConcentratingOn("bless");
 
         assertThat(casts(turn(ranger, foe(NEXT, at(6, 6), 100, 5)))).isEmpty();
+    }
+
+    /** With its action or its Bonus Action, not both, it attacks and marks nobody. */
+    @Test
+    void aRangerWithOneOfActionAndBonusActionAttacksWithoutMarking() {
+        Combatant ranger = ranger(1);
+        ranger.applyEffect(EffectSpec.of("dretch", "Fetid Cloud", Ending.OPEN).limiting(Limits.NONE.withActionOrBonus()));
+
+        EventLog log = turn(ranger, foe(NEXT, at(6, 6), 100, 5));
+
+        assertThat(casts(log)).isEmpty();
+        assertThat(log.of(CombatEvent.Attack.class)).hasSize(1);
     }
 
     // ---- Hex ---------------------------------------------------------------------------------------

@@ -841,7 +841,8 @@ public final class TacticalPolicy {
      *   <li>A creature that concentrates on its mark moves it when the creature marked is down, for nothing but the Bonus
      *       Action, and does nothing while that one stands. A Hex cannot be moved on the turn on which its creature dropped:
      *       the engine refuses it, and nothing else is tried.
-     *   <li>One that concentrates on something else keeps that.
+     *   <li>One that concentrates on something else keeps that; and one that has only one of its action and its Bonus Action
+     *       this turn attacks or casts in place of marking.
      *   <li>Otherwise a mark that a free use pays for is cast; a ranger out of uses marks no more.
      *   <li>A mark that costs a slot is cast when it is worth more than the slot's best other use ({@link #worthItsSlot}).
      * </ul>
@@ -849,7 +850,7 @@ public final class TacticalPolicy {
     private static void tryMark(TurnApi api, MovementTactics moves, Targets targets, TacticsWeights weights) {
         Combatant self = api.self();
         Optional<Spell> known = spellsOfKind(self, SpellKind.Mark.class).stream().findFirst();
-        if (known.isEmpty() || !api.resources().bonus()) {
+        if (known.isEmpty() || !api.resources().bonus() || api.resources().actionOrBonus()) {
             return;
         }
         Spell mark = known.get();
@@ -941,12 +942,14 @@ public final class TacticalPolicy {
      * attacked from where it stands, and attacks the best-scored of those without moving. That is the enemy it would
      * rather attack than any other if that one can be attacked from there; and if it is not, the creature stays all the
      * same: it does not weigh a better target it would have to walk to against the Advantage. When nobody can be attacked
-     * from where it stands it does not aim, and closes in as any other creature does. Returns whom it aimed at; the engine
+     * from where it stands it does not aim, and closes in as any other creature does. Nor does one aim that has only one of
+     * its action and its Bonus Action this turn: it attacks. Returns whom it aimed at; the engine
      * refuses it to a creature that has moved or has spent its Bonus Action ({@link TurnApi#steadyAim}).
      */
     private static Optional<Combatant> trySteadyAim(TurnApi api, Targets targets, TacticsWeights weights) {
         Combatant self = api.self();
-        if (self.features().stream().noneMatch(Feature::steadyAim) || !attacksWithItsWeapon(api, targets, weights)) {
+        if (self.features().stream().noneMatch(Feature::steadyAim) || api.resources().actionOrBonus()
+                || !attacksWithItsWeapon(api, targets, weights)) {
             return Optional.empty();
         }
         return bestInReach(self, primaryWeapon(self), targets.toAttack(), weights).filter(target -> api.steadyAim());

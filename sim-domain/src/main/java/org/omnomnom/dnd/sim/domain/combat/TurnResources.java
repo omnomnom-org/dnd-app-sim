@@ -70,6 +70,11 @@ public final class TurnResources {
         return bonus;
     }
 
+    /** Whether the creature has only one of the two this turn: whichever it takes first takes the other with it. */
+    public boolean actionOrBonus() {
+        return actionOrBonus;
+    }
+
     public int movementFt() {
         return movementFt;
     }

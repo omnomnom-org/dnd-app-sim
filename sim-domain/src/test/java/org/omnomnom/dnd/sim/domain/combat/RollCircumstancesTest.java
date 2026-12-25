@@ -144,13 +144,15 @@ class RollCircumstancesTest {
     }
 
     @Test
-    void neitherAnEnemyThatCannotActNorOneThatIsDownNorAnAllyHindersAShot() {
+    void neitherAnEnemyThatCannotActNorOneThatCannotSeeNorOneThatIsDownNorAnAllyHindersAShot() {
         Combatant stunned = Skirmish.foe("stunned", at(3, 2));
         stunned.addCondition(Condition.STUNNED);
+        Combatant blinded = Skirmish.foe("blinded", at(3, 3));
+        blinded.addCondition(Condition.BLINDED);
         Combatant fallen = Skirmish.foe("fallen", at(1, 2));
         fallen.takeDamage(fallen.hp());
         assertThat(fallen.isDying()).isTrue();
-        assertShotsRolled(PLAIN, attacker(), stunned, fallen, Skirmish.hero("ally", 40, at(2, 3)));
+        assertShotsRolled(PLAIN, attacker(), stunned, blinded, fallen, Skirmish.hero("ally", 40, at(2, 3)));
     }
 
     @Test
