@@ -171,8 +171,9 @@ the reason new behaviour had to be switched on by data only the service's monste
   and 11, one generation). Measuring 40 seeds a slot showed that **a run of several generations ends with every build
   on one front whatever the library**: the selection keeps the front. So the two long slots (level 3, four
   generations, four classes; level 5, six generations) are recorded for the breeding chain and asked only to end with
-  four builds. The seeds chosen are all 1; the short runs end on 7, 5, 7 and 9 ranks. Of the 48 builds
-  a level, 4, 11, 24 and 5 clear the day on some of their eight days at levels 3, 5, 11 and 17. `OptimizerGoldenTest`
+  four builds. The seeds chosen are 1, but for the long run at level 3, which takes 3: under 1 and 2 it ends with three
+  builds. The short runs end on 8, 4, 6 and 9 ranks. Of the 48 builds
+  a level, 5, 12, 21 and 3 clear the day on some of their eight days at levels 3, 5, 11 and 17. `OptimizerGoldenTest`
   checks all of this on the recorded file (four runs on three fronts, two long runs with four builds, at every level
   a build that clears a day and one that never does). When a run no longer holds what it should, it names the task
   that chooses another seed. When a level's builds all clear the day or none does there is nothing to choose again,
