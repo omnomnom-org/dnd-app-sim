@@ -222,6 +222,23 @@ class AttackBoostsTest {
         assertThat(skirmish.events()).last().isEqualTo(new BuffBoost("bard", "haste", "quick", 1, worth));
     }
 
+    /**
+     * The knight is stone for a while, which halves the blow: that half is what the die was worth. The attacker is Poisoned, so that it
+     * rolls once against it and not twice.
+     */
+    @Test
+    void aDieIsWorthWhatStoneLeavesOfTheBlow() {
+        Combatant knight = new Combatant(armored(1).build());
+        Skirmish skirmish = Skirmish.on(OPEN, hero, knight);
+        hero.addCondition(Condition.POISONED);
+        skirmish.effects().apply(knight, EffectSpec.of("gorgon", "Petrifying Breath", new Ending.Rounds(3), Condition.PETRIFIED));
+
+        assertThat(skirmish.turnOf(hero, SPEED).attack(knight, SWORD)).hasValue(DAMAGE / 2);
+
+        assertThat(skirmish.of(BuffBoost.class)).containsExactly(blessed(DAMAGE / 2));
+        assertThat(knight.hp()).isEqualTo(100 - DAMAGE / 2);
+    }
+
     /** The blow kills what bursts, the burst downs the bard, and with the bard its Haste ends: the blow was a gift of Haste. */
     @Test
     void theAttackOfAHasteCountsThoughItEndedTheHaste() {
