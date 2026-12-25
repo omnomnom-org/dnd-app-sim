@@ -178,6 +178,9 @@ final class StatusEffects {
     // ---- what the effects come to --------------------------------------------------------------
 
     private boolean any(Predicate<EffectSpec> of) {
+        if (active.isEmpty()) { // asked of everybody at every step, and mostly there are none: no iterator for those
+            return false;
+        }
         for (ActiveEffect a : active) {
             if (of.test(a.spec)) {
                 return true;

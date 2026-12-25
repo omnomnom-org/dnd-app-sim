@@ -49,7 +49,7 @@ record Resolvers(
 
     /** Whether {@code runner}, once it runs from {@code feared}, has a way that takes it farther off. */
     boolean hasSomewhereToRun(Combatant runner, Combatant feared) {
-        return compulsions.wayFrom(List.of(feared), runner).isPresent();
+        return compulsions.hasAWayFrom(List.of(feared), runner);
     }
 
     /** Somebody wakes {@code c}, which may have been the last that a spell held, and its caster was concentrating on. */

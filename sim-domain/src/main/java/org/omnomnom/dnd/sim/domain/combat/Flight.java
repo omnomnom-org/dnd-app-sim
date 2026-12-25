@@ -1,9 +1,13 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Deque;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 import java.util.stream.Stream;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
@@ -29,7 +33,8 @@ final class Flight {
     private final Grid grid;
     private final Cell start;
     private final Passage passage;
-    private final List<Zone.Cover> reaches;
+    /** The reaches that it may leave on the way: worked out for the walk alone. */
+    private final Supplier<List<Zone.Cover>> reaches;
     private final List<Cell> feared;
     private final List<Cell> from;
 
@@ -38,7 +43,7 @@ final class Flight {
         this.grid = ctx.grid();
         this.start = runner.position();
         this.passage = MovementRules.passageFor(ctx, runner);
-        this.reaches = MovementRules.threatsTo(ctx, runner).stream().map(threat -> threat.zone().cover(grid)).toList();
+        this.reaches = () -> MovementRules.threatsTo(ctx, runner).stream().map(threat -> threat.zone().cover(grid)).toList();
         this.feared = Stream.concat(MovementRules.fearedBy(ctx, runner).stream(), from.stream()).distinct().map(Combatant::position).toList();
         this.from = from.stream().map(Combatant::position).toList();
     }
@@ -54,16 +59,45 @@ final class Flight {
             Arrays.fill(spent, NO_WALK);
         }
         costs[0][index(start)] = 0;
+        List<Zone.Cover> covers = reaches.get();
         End best = null;
         for (int spent = 0; spent <= steps; spent++) {
             for (int at = 0; at < costs[spent].length; at++) {
                 if (costs[spent][at] != NO_WALK) {
                     best = better(best, new End(at, spent, offFt(cell(at)), costs[spent][at]));
-                    goOn(cell(at), spent, costs, before);
+                    Cell here = cell(at);
+                    int soFar = spent;
+                    forEachStep(here, to -> step(here, to, soFar, covers, costs, before));
                 }
             }
         }
         return best == null ? Optional.empty() : Optional.of(walk(best.at(), best.spent(), before));
+    }
+
+    /**
+     * Whether {@link #farthest} would find a walk. It asks for no attack and no way back, and is over at the first cell that is
+     * farther off than the one the creature stands on, which mostly is the next.
+     */
+    boolean leadsAnywhere(int budgetFt) {
+        int hereFt = offFt(start);
+        int[] spentFt = new int[grid.width() * grid.height()];
+        Arrays.fill(spentFt, NO_WALK);
+        spentFt[index(start)] = 0;
+        Deque<Cell> next = new ArrayDeque<>(List.of(start));
+        while (!next.isEmpty()) {
+            Cell at = next.remove();
+            if (offFt(at) > hereFt && passage.canStop(at)) {
+                return true;
+            }
+            forEachStep(at, to -> {
+                int thenFt = spentFt[index(at)] + passage.costFt(to);
+                if (thenFt <= budgetFt && thenFt < spentFt[index(to)]) {
+                    spentFt[index(to)] = thenFt;
+                    next.add(to);
+                }
+            });
+        }
+        return false;
     }
 
     /** Where a walk can end, how far off that is, and what it cost beside its movement. */
@@ -78,22 +112,22 @@ final class Flight {
         return (farther || safer || straighter) && passage.canStop(cell(next.at())) ? next : best;
     }
 
-    /** Every step that can be taken next by a walk that is on {@code at} and has spent {@code spent}. */
-    private void goOn(Cell at, int spent, int[][] costs, int[][] before) {
+    /** Every step that a walk can take from {@code at}. */
+    private void forEachStep(Cell at, Consumer<Cell> step) {
         for (int dy = -1; dy <= 1; dy++) {
             for (int dx = -1; dx <= 1; dx++) {
                 Cell to = new Cell(at.x() + dx, at.y() + dy);
                 if (!to.equals(at) && passage.canEnter(to) && !comesNearer(at, to)) {
-                    step(at, to, spent, costs, before);
+                    step.accept(to);
                 }
             }
         }
     }
 
     /** The walk to {@code at} goes on to {@code to}: noted unless it spends too much or another that spends as much is as good. */
-    private void step(Cell at, Cell to, int spent, int[][] costs, int[][] before) {
+    private void step(Cell at, Cell to, int spent, List<Zone.Cover> covers, int[][] costs, int[][] before) {
         int then = spent + passage.costFt(to) / grid.cellFt();
-        int left = (int) reaches.stream().filter(r -> r.covers(at) && !r.covers(to)).count();
+        int left = (int) covers.stream().filter(r -> r.covers(at) && !r.covers(to)).count();
         boolean diagonal = at.x() != to.x() && at.y() != to.y();
         int cost = costs[spent][index(at)] + left * EXIT + (diagonal ? DIAGONAL : 0);
         if (then < costs.length && cost < costs[then][index(to)]) {
