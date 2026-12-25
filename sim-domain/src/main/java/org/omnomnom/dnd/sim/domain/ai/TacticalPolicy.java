@@ -925,17 +925,14 @@ public final class TacticalPolicy {
     }
 
     /**
-     * Whom a mark goes on: the creature the attacks of the turn will go at. For a creature whose action goes to a weapon that
-     * is the one it will attack ({@link #attackInMind}), and for one with routines likewise
-     * ({@link MovementTactics#weaponTarget}); for one that casts, or has nothing to attack with, the damage target.
+     * Whom a mark goes on: the creature the attacks of the turn will go at. For a creature whose action goes to its weapon or
+     * routine that is the one it will attack ({@link MovementTactics#weaponTarget}); for one that casts, or has nothing to
+     * attack with, the damage target.
      */
     private static Combatant markTarget(TurnApi api, MovementTactics moves, Targets targets, TacticsWeights weights) {
         OptionalInt rangeFt = attackRangeFt(api.self(), targets.damage());
-        if (rangeFt.isEmpty() || actionOptions(api, targets, weights).casts()) {
-            return targets.damage();
-        }
-        return routinesOf(api.self()).isEmpty()
-                ? attackInMind(api, moves, weaponAgainst(api.self(), targets.damage()), targets, weights).target()
+        return rangeFt.isEmpty() || actionOptions(api, targets, weights).casts()
+                ? targets.damage()
                 : moves.weaponTarget(targets.damage(), rangeFt.getAsInt(), targets.toAttack());
     }
 
@@ -1233,8 +1230,7 @@ public final class TacticalPolicy {
         List<Combatant> enemies = standing(targets.enemies());
         List<Combatant> toAttack = worthAttacking(enemies);
         SpellChoice spell = Picks.firstMax(spellsThatReach(api, enemies, toAttack, weights), SpellChoice::ev).orElse(null);
-        Optional<WeaponAttack> attack = attackFromHere(api, toAttack, TacticalPolicy::weaponRangeFt, weights)
-                .map(usual -> orTheBlade(api, usual, toAttack, weights));
+        Optional<WeaponAttack> attack = attackFromHere(api, toAttack, TacticalPolicy::weaponRangeFt, weights);
         double weaponEv = attack.map(a -> expectedTurnDamage(api, a, weights)).orElse(NO_ATTACK);
         if (new ActionOptions(weaponEv, spell).casts()) {
             return castChosen(api, spell, spell.target(), enemies, weights);
@@ -1408,36 +1404,10 @@ public final class TacticalPolicy {
     }
 
     /**
-     * {@code attack}, or a strike in its place: a creature that would shoot or throw with an enemy at arm's length strikes
-     * instead when it has a blade that is worth more from here, at the best-scored of {@code candidates} in the blade's reach.
-     */
-    private static WeaponAttack orTheBlade(TurnApi api, WeaponAttack attack, List<Combatant> candidates, TacticsWeights weights) {
-        if (attack.weapon().kind() == AttackKind.MELEE || !api.isBeset()) {
-            return attack;
-        }
-        List<WeaponAttack> strikes = api.self().activeAttacks().stream()
-                .filter(blade -> blade.kind() == AttackKind.MELEE)
-                .flatMap(blade -> bestFor(api.self(), blade, weaponRangeFt(blade), candidates, weights).stream()
-                        .map(target -> new WeaponAttack(blade, target)))
-                .toList();
-        Footing here = Footing.of(api, weights);
-        return Picks.firstMax(strikes, strike -> strike.worth(here)).filter(strike -> strike.worth(here) > attack.worth(here)).orElse(attack);
-    }
-
-    /**
-     * The attack the creature has in mind for its turn, before it moves: with {@code weapon}, the one that does the most to
-     * the damage target, at whom that one goes this turn ({@link MovementTactics#weaponTarget}), or the blade
-     * ({@link #orTheBlade}).
-     */
-    private static WeaponAttack attackInMind(
-            TurnApi api, MovementTactics moves, AttackProfile weapon, Targets targets, TacticsWeights weights) {
-        Combatant target = moves.weaponTarget(targets.damage(), weaponRangeFt(weapon), targets.toAttack());
-        return orTheBlade(api, new WeaponAttack(weapon, target), targets.toAttack(), weights);
-    }
-
-    /**
-     * Attack with a weapon. The creature closes in for the attack it has in mind ({@link #attackInMind}) and makes it, with
-     * whichever weapon is worth most against that creature from there.
+     * Attack with {@code weapon}, the one that does the most to the damage target, or with another. The creature closes in
+     * with that weapon on whom it goes at this turn ({@link MovementTactics#weaponTarget}), and attacks that one with
+     * whichever weapon is worth most against it from there: an archer beset by the very enemy it means to attack strikes it
+     * with its blade, and shoots past anybody else.
      *
      * <p>When no walk it accepts brings that weapon to anybody this turn, it walks as near as it can all the same, and then
      * does what it can from there: it throws a javelin or shoots. When nothing carries from there either, it does what it can
@@ -1445,9 +1415,8 @@ public final class TacticalPolicy {
      */
     private static void attackWithWeapon(
             TurnApi api, MovementTactics moves, AttackProfile weapon, Targets targets, TacticsWeights weights) {
-        WeaponAttack inMind = attackInMind(api, moves, weapon, targets, weights);
-        Combatant target = inMind.target();
-        int rangeFt = weaponRangeFt(inMind.weapon());
+        int rangeFt = weaponRangeFt(weapon);
+        Combatant target = moves.weaponTarget(targets.damage(), rangeFt, targets.toAttack());
         if (!moves.reachesThisTurn(target, rangeFt)
                 && moves.closeInIf(target, rangeFt, end -> carriesFrom(api, end, targets.toAttack()))) {
             fallBack(api, moves, targets, weights);
@@ -1515,8 +1484,7 @@ public final class TacticalPolicy {
         List<Combatant> candidates = worthAttacking(standing(targets.enemies()));
         List<AttackProfile> weapons = self.activeAttacks().stream().filter(api.resources()::pays).toList();
         AttackProfile main = Picks.firstMax(weapons, Footing.FREE::worth).orElseThrow();
-        Optional<WeaponAttack> fromHere = attackFromHere(api, candidates, TacticalPolicy::utmostRangeFt, weights)
-                .map(usual -> orTheBlade(api, usual, candidates, weights));
+        Optional<WeaponAttack> fromHere = attackFromHere(api, candidates, TacticalPolicy::utmostRangeFt, weights);
         if (candidates.stream().anyMatch(e -> threatens(self, main, self.position(), utmostRangeFt(main), e))) {
             return fromHere;
         }

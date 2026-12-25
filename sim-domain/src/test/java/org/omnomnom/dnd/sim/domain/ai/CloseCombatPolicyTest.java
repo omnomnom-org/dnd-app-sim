@@ -279,17 +279,12 @@ class CloseCombatPolicyTest {
         assertThat(deeds(archer, hero("hero", x, 100, 5))).containsExactly(weapon + " at hero");
     }
 
-    /**
-     * The dangerous hero is out of the blade's reach. A creature without a routine shoots past the one beside it only when a
-     * shot at Disadvantage is worth more than its blade: 6 against 5, and not against 7. (One with a routine shoots past it
-     * either way: {@link #whomItAttacksAndWhereItStandsDoNotChange}.)
-     */
-    @ParameterizedTest
-    @CsvSource({"5, Bow at far", "6, Bow at far", "7, Blade at near"})
-    void aCreatureWithoutARoutineStrikesTheEnemyBesideItWhenItsBladeIsWorthMore(int bladeDeals, String deed) {
-        Combatant archer = new Combatant(spec(ACTOR, Side.ENEMY, at(5), 100).attacks(List.of(aBow(), aBlade(bladeDeals))).build());
+    /** The dangerous hero is out of the blade's reach: the creature without a routine shoots at it all the same too. */
+    @Test
+    void aCreatureWithoutARoutineShootsPastTheEnemyBesideItToo() {
+        Combatant archer = new Combatant(spec(ACTOR, Side.ENEMY, at(5), 100).attacks(List.of(aBow(), aBlade(9))).build());
 
-        assertThat(deeds(archer, hero(NEAR, BESIDE, 100, 1), hero(FAR, OFF, 100, 40))).containsExactly(deed);
+        assertThat(deeds(archer, hero(NEAR, BESIDE, 100, 1), hero(FAR, OFF, 100, 40))).containsExactly("Bow at far");
     }
 
     /** Whoever has aimed attacks with the weapon that is worth more from there against the enemy it has aimed at. */

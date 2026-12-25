@@ -261,30 +261,33 @@ class SecondWeaponPolicyTest {
     // ---- an archer -----------------------------------------------------------------------------
 
     @Test
-    void anArcherShootsWhenItIsFreeAndStrikesWhenItIsBeset() {
+    void anArcherWithNobodyBesideItShoots() {
         assertThat(deeds(turn(FIELD, archer(at(5, 5), 1), foe(FAR, at(10, 5), TOUGH)))).containsExactly("Longbow at far");
-        assertThat(deeds(turn(FIELD, archer(at(5, 5), 1), foe(NEAR, at(6, 5), TOUGH), foe(FAR, at(10, 5), TOUGH, 40)))).containsExactly("Shortsword at near");
     }
 
-    /** Each attack asks again: the blade until the one beside it drops, then the bow, or the blade once more for another beside it. */
-    @Test
-    void eachAttackIsMadeWithWhatIsWorthMostThen() {
-        assertThat(deeds(turn(FIELD, archer(at(5, 5), 2), foe(NEAR, at(6, 5), 5), foe(FAR, at(10, 5), TOUGH)))).containsExactly("Shortsword at near", "Longbow at far");
-        assertThat(deeds(turn(FIELD, archer(at(5, 5), 2), foe(NEAR, at(6, 5), 5), foe("other", at(4, 5), TOUGH), foe(FAR, at(10, 5), TOUGH, 40))))
-                .containsExactly("Shortsword at near", "Shortsword at other");
-    }
-
-    /** The mark goes on the creature the turn's attacks go at: the one beside the ranger, not the one it would shoot at. */
-    @Test
-    void theMarkGoesOnTheOneTheBladeStrikes() {
+    /**
+     * Beset, it goes at whom it would go at anyway, and Hunter's Mark on the same one: with the blade when that is the enemy
+     * beside it, and with the bow when it is the one farther off, although a shot at that one is worth less than the blade here.
+     */
+    @ParameterizedTest
+    @CsvSource({"40, 1, near, Shortsword at near", "1, 40, far, Longbow at far"})
+    void aBesetArcherDrawsItsBladeForTheOneItMeansToAttackAndForNobodyElse(int nearDeals, int farDeals, String marked, String deed) {
         CombatantSpec.Builder ranger = archer(at(5, 5), 1)
                 .spellcasting(new SpellcastingSpec(Ability.WIS, List.of(), List.of(), List.of(SpellCatalog.HUNTERS_MARK), false))
                 .resources(List.of(ResourceSpec.longRest(ResourceIds.HUNTERS_MARK, 2)));
 
-        EventLog log = turn(FIELD, ranger, foe(NEAR, at(6, 5), TOUGH), foe(FAR, at(10, 5), TOUGH, 40));
+        EventLog log = turn(FIELD, ranger, foe(NEAR, at(6, 5), TOUGH, nearDeals), foe(FAR, at(10, 5), TOUGH, farDeals));
 
-        assertThat(log.of(CombatEvent.Marked.class)).extracting(CombatEvent.Marked::target).containsExactly(NEAR);
-        assertThat(deeds(log)).containsExactly("Shortsword at near");
+        assertThat(log.of(CombatEvent.Marked.class)).extracting(CombatEvent.Marked::target).containsExactly(marked);
+        assertThat(deeds(log)).containsExactly(deed);
+    }
+
+    /** Each attack asks again: the blade until the one beside it drops, then the bow, or the blade once more for another beside it. */
+    @ParameterizedTest
+    @CsvSource({"1, 40, Longbow at far", "40, 1, Shortsword at other"})
+    void eachAttackIsMadeWithWhatIsWorthMostThen(int otherDeals, int farDeals, String second) {
+        assertThat(deeds(turn(FIELD, archer(at(5, 5), 2), foe(NEAR, at(6, 5), 5, 100), foe("other", at(4, 5), TOUGH, otherDeals),
+                foe(FAR, at(10, 5), TOUGH, farDeals)))).containsExactly("Shortsword at near", second);
     }
 
     // ---- a rogue that aims ---------------------------------------------------------------------

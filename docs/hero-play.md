@@ -377,15 +377,15 @@ level) is a flat guess at what the slot would do later. A Guiding Bolt marked do
 lone cleric's fight, and cost it 0.06, 0.04 and 0.06 of its fights at levels 5, 11 and 17 when it was tried. So a cleric
 throws about half of its Guiding Bolts beside an enemy, at Disadvantage.
 
-**A hero that would shoot or throw beside an enemy draws its blade instead** when a strike at somebody in the blade's reach is worth
-more than the shot at the enemy it would rather attack (since rules version 8). A ranger's shortsword (1d6) is, against its longbow (1d8)
-at 0.6, so it strikes whoever has come up to it. Before, a lone ranger had only its bow and made over six in ten of its shots beside an
-enemy; now it makes hardly any there. A monster with a routine does not turn to somebody else for this: whom it attacks is settled as
-if nobody stood beside it, so a monster archer still shoots past the hero beside it at one its blade does not reach.
+**The blade does not choose the target.** Whom a creature attacks, and how near it goes, is settled as if nobody stood beside it; then
+it takes the weapon that is worth more against that one from where it stands. So an archer strikes with its blade when the enemy it
+means to attack is the one beside it (since rules version 8 a ranger has a shortsword for it: 1d6 is worth more than its longbow's 1d8 at
+0.6), and shoots past the enemy beside it, at Disadvantage, at one that its blade does not reach. That holds for a monster with
+a routine and for a hero alike. A lone ranger with only its bow made over six in ten of its shots beside an enemy; now it is about one in ten.
+One exception: a caster settles before it walks whether it throws its cantrip or draws its weapon. So a low-level wizard whose Fire Bolt
+is marked down where it stands may take its dagger to another enemy.
 
-**Nobody steps away first or Disengages.** To step back before shooting is the next thing for the movement policy. How near a creature
-goes is settled as if nobody stood beside it, with one exception: a caster settles before it walks whether it throws its cantrip or draws its
-weapon. So a low-level wizard whose Fire Bolt is marked down where it stands may take its dagger to another enemy.
+**Nobody steps away first or Disengages.** To step back before shooting is the next thing for the movement policy.
 
 **The weapon is chosen after the walk.** So a druid whose beast form ends on the way, by an opportunity attack for instance,
 strikes with its mace; before rules version 6 it still used the form's Bite.
@@ -501,7 +501,7 @@ reactions, and die at 0 Hit Points. For heroes that means as well:
   stays. It aims at long range too, where the aim only makes up for the distance. It does not hide or use the rest of
   Cunning Action, and it does not step away after its attack.
 - Nobody steps away from an enemy before shooting: a lone ranger that is caught draws its shortsword and stays, though it could step
-  back on nearly every such turn.
+  back on nearly every such turn. Nor does an archer turn to the enemy beside it, for its blade, when it would rather attack another.
 - A hero does not hold back to throw: whoever can walk up and strike does, though the enemy would have had to come to it.
 - A monk decides on its Flurry, and spends the Focus Point, at the start of its turn, also on one on which it then only throws.
 - A ranger does not favour the creature it has marked: when it would rather attack another, it does, and leaves the die (from
