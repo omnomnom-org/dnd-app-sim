@@ -958,7 +958,7 @@ span was 0.11 and 0.12). It was at 0.48 with 3 dead cells under rules version 10
 monsters see in a caster](#what-the-chance-to-hit-and-the-casters-spells-changed) 0.37 with 6. **Whatever makes the heroes of level 17 more alike, monsters stronger or heroes weaker must
 expect this band to fail.** Nothing was changed to keep it: no roster, count, difficulty or band.
 
-**The level 5 party library is nearly full again,** and at 200 runs over the brim in one place: a mean of 0.82 with 2 dead cells at the test's runs, and 0.841 with 7 at 200, where the
+**The level 5 party library is nearly full again,** and at 200 runs over the brim in one place: a mean of 0.82 with 2 dead cells at the test's runs, and 0.840 with 7 at 200, where the
 band has a ceiling of 0.85 and allows 6. Those seven are fights that every hero of the spread wins at least 0.95 of the time: owlbears, bugbears and polar bears with their
 leader, against six and against four, and the young black dragon with its berserkers against six. Under rules version 14 it was 0.76 with 2 (0.77 and 2 at 200 runs),
 before that 0.840 with 5 (0.855 at 200 runs, above the ceiling), 0.842 and 5 under version 9, 0.843 and 5 under version 8, 0.80 and 4 under version 7,
