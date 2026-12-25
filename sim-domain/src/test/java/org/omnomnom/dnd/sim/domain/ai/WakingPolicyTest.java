@@ -265,7 +265,7 @@ class WakingPolicyTest {
         }
         EventLog log = roundOf(helper, asleep(SLEEPER, at(4, 5), 100), beast(at(6, 5), 1));
         assertThat(woken(log)).containsExactly(SLEEPER);
-        assertThat(log.of(CombatEvent.Attack.class)).allMatch(attack -> !attack.weapon().equals("Axe"));
+        assertThat(log.of(CombatEvent.Attack.class)).isEmpty();
         return log;
     }
 
