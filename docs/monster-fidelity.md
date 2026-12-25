@@ -221,7 +221,7 @@ some 9 to 13% of the monsters a party dropped got up again on a natural 20.
 | Magic Resistance | Advantage on a save that a spell forces, the repeated ones of its effect too; not on one against a feature such as Stunning Strike |
 | Greater Magic Resistance (the rakshasa) | It succeeds on such a save, and spell attacks miss it, all without a roll |
 | Agile | Its walk provokes no opportunity attack |
-| Nimble Escape, Cunning Action, Deathless Agility (bonus actions) | With the last two it may Dash for its Bonus Action (since rules version 17). The engine would let it Disengage for it with all three, and no policy does yet. It does not hide, so the first two stay gaps |
+| Nimble Escape, Cunning Action, Deathless Agility (bonus actions) | It Disengages for its Bonus Action, and with the last two may Dash for it (since rules version 17; see [Stepping away](#stepping-away)). It does not hide, so the first two stay gaps |
 
 **Legendary Resistance.** "If the dragon fails a saving throw, it can choose to succeed instead", three, four or six times a
 day, and a fight is a day. **The monster spends it whenever it fails a save with a condition at stake, or a limit on what it may do on its turns**
@@ -698,8 +698,7 @@ monster's attacks in the same place and the same way a caster weighs a spell aga
   no more often.) This holds for heroes too.
 - **Walking on after a save action** (since rules version 17). A monster whose action went to it, from where it stood or after a walk, and that fights hand to hand
   closes in with the movement it has left on whom it goes for, as it does after any other action. A dragon that has breathed stood still before. One
-  that fights from afar, an archer or a caster, has no business there: it goes no nearer than 30 ft to whom it attacks, or has a damage spell that carries 30 ft
-  and does at least as much as its attacks.
+  that fights from afar, an archer or a caster, has no business there: it [steps away](#stepping-away).
 - **Waking an ally** (since rules version 12). When an ally within 5 ft sleeps a sleep that somebody can end, a creature
   wakes the one whose turn is expected to do the most to the opponent that the creature itself would go for, if that is at
   least what its own action is worth. A turn is what it is to a healer that weighs its enemies: the attacks, each at its chance
@@ -1167,11 +1166,35 @@ without a melee attack cannot walk up and strike, so the rule lets a monster Das
 the quarter of its Hit Points that a creature will risk moves how many strikes are taken and hardly who wins:
 measured on the same sample under the first Dash rule, between a tenth and a half no cell moved by more than 0.010.
 
+### Stepping away
+
+Since rules version 17, for heroes and monsters alike (`SteppingAway`). **Once its action is spent, a creature that has no business hand to hand walks
+out of the way with the movement it has left.** Two kinds do:
+
+- **Whoever fights from afar**: an archer, which goes no nearer than 30 ft to whom it attacks; and a caster, which has a damage spell that carries 30 ft and
+  does at least as much as its attacks. A creature with a javelin beside a better sword is neither. In the libraries that is, of the
+  monsters, the gnoll and the hobgoblin warrior, the bandit captain, the knight and the iron golem; of the heroes the ranger, the wizard, the sorcerer, the
+  warlock, the bard, the druid and the cleric, whatever armor it wears.
+- **Whoever hits and runs**: it has a way to Disengage for a Bonus Action, still has that Bonus Action, and has struck somebody hand to hand this turn. The tiger and the goblins do
+  ("Nimble Escape. The goblin takes the Disengage or Hide action"), and so do the other big cats, the spy, the assassin and the vampire spawn. Of the heroes the rogue and the monk could, but the
+  one takes its aim and the other its strikes for that Bonus Action.
+
+**Where to.** Each opponent is a danger on the cells it could walk to and strike at with a plain move, as the crow flies: as great a one as [its
+turn](#what-a-turn-is-worth) is expected to do to the creature. One that cannot act is none, and one that itself fights from afar is none that a few steps would change. The creature goes where
+the sum is least, by the shortest walk there is; so **it goes no farther than it has to**. If nobody can get at it, or no walk
+makes it safer, it stays where it is. It leaves no reach that would bring it a strike, unless it Disengages, which it does only when that is safer than the best walk without.
+
+**Who does not.** One that holds somebody, for the hold would end; one whose action found nothing to do, for it has just walked up; and whoever fights
+hand to hand: a monster that has struck stays, though it has movement left.
+
+A creature stays, too, when no straight walk away would shake anybody off: a wizard does not run from a wolf 10 ft off, which walks 40 ft where it walks 30. "As far off as it can get" in
+place of "no farther than it has to" was measured too. It makes no difference that shows: at 48 runs a scenario the parties win between 0.003 less and 0.002 more. What a
+player would do decided: one that walks no farther than it has to stays in range of its friends, their heals and its next target.
+
 What the policy does not do:
 
-- It does not retreat, keep its distance, kite, or step back after attacking, nor step away from an enemy before it
-  shoots, though a ranged attack beside one has Disadvantage since rules version 6: that is its next item. It does not spread out against a
-  breath, take cover, block a doorway on purpose, guard an ally or flank.
+- It does not step away from an enemy *before* it shoots, though a ranged attack beside one has Disadvantage since rules version 6; what it does
+  after its action is [Stepping away](#stepping-away). It does not spread out against a breath, take cover, block a doorway on purpose, guard an ally or flank.
 - It does not weigh what a better target is worth against the attack that leaving costs: it only asks whether it
   can afford the attack.
 - A walk is weighed against the creatures that can react when it is planned, and not for the concentration it may
@@ -1188,7 +1211,7 @@ What the policy does not do:
   and it does not Dash to get away.
 - A legendary move goes for the nearest opponent even when it cannot be got to, and takes every opportunity attack.
 - A creature always uses its reaction on the first opportunity attack offered, and a parrier on the first hit it can turn.
-- Nobody Disengages, though the engine has the action, and has it for a Bonus Action for whoever may.
+- Nobody takes the Disengage *action*: it would cost the attack. For a Bonus Action some do ([Stepping away](#stepping-away)).
 
 Two figures in this document were measured while creatures could still share a cell, and say what the defect did:
 
@@ -1425,7 +1448,7 @@ golden files it moves (see [Golden tests](#golden-tests)).
   Not built, with a place kept for each in the walk: a reaction when a creature enters a reach (Polearm Master) and
   a feat that stops a mover it hits (Sentinel), which need builds to have feats (today every feat a class grants is
   spent on Ability Score Improvement: see [hero-builds.md](hero-builds.md)); reactions to a move that ends (the
-  nalfeshnee's Pursuit); a creature that Disengages; more than one reaction
+  nalfeshnee's Pursuit); more than one reaction
   a round (the hydra's Reactive Heads); creatures that can fly, and the stat blocks whose movement provokes nothing
   (Flyby and the like).
 - **Known of routines and moves, and not built.** The centaur trooper's Trampling Charge, the roc's Swoop, the frost giant's War

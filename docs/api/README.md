@@ -105,6 +105,8 @@ until the D1 report store lands.
   `legendary` attack they come before it, as `down` and `death` do.
 - A held creature that spends its action to break free logs an `ability` event named `Escape` with 0 `targets` and 0
   `damage`; if it comes off, `condition` events with the cause `escaped` follow.
+- A creature that takes the Disengage action for its Bonus Action (since rules version 17) logs an `ability` event named `Disengage` at the cost `bonus-action`, with 0 `targets` and 0
+  `damage`, before the `move` it is for.
 - A rogue that takes Steady Aim logs an `ability` event of that name at the cost `bonus-action`, with 0 `targets` and 0
   `damage`; the attack it aimed for follows.
 - A creature that casts Hunter's Mark or Hex logs a `spell` event and then `marked`; one that moves its mark to another

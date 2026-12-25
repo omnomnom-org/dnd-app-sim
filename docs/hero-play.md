@@ -37,8 +37,9 @@ On its turn a creature goes through these steps in order; most do nothing for mo
 | Rampage | a monster that has hurt a Bloodied creature walks on and attacks once more (since rules version 9) | Bonus Action, a use |
 | Quickened cantrip | a sorcerer's second spell of a turn whose action was a cantrip or a weapon | Bonus Action, Sorcery Points |
 | Bonus save action | a monster's save action that costs a Bonus Action | Bonus Action |
+| Step away | a caster or an archer walks out of the way, and so does whoever has struck and can Disengage for a Bonus Action (since rules version 17; see [Stepping away](monster-fidelity.md#stepping-away)) | the movement it has left; to Disengage the Bonus Action |
 
-A turn whose action went to a heal, a buff or a sleeper ends there.
+A turn whose action went to a heal, a buff or a sleeper goes from there to the last step.
 
 ## Help that arrives
 
@@ -268,7 +269,8 @@ chooses again among what it can do **from where it stands**: each cantrip and ea
 that has an enemy within its range, aimed at the best of those in range and valued as usual (an area by everybody
 it would catch, the last-enemy rule by everybody on the field), and its weapons ([which one](#which-weapon), at the
 best-scored enemy that one carries to). The best is done, weighed as the first choice was; then the creature closes in on what it had chosen, for the
-next turn. When nothing reaches from where it stands but something would from where its plain move ends, it makes that
+next turn, unless what it had chosen was a weapon and it [fights from afar](monster-fidelity.md#stepping-away): a cleric whose Sacred Flame has
+reached does not walk up for its mace. When nothing reaches from where it stands but something would from where its plain move ends, it makes that
 move and does it from there. It walks on without acting, or Dashes, only when neither is so. A caster with an opponent
 beside it no longer Dashes away to bring a spell that starts from itself to bear on a far target.
 
@@ -434,7 +436,8 @@ monsters that are easy to hit, and the ranger wins a little more for it.
 One exception: a caster settles before it walks whether it throws its cantrip or draws its weapon. So a low-level wizard whose Fire Bolt
 is marked down where it stands may take its dagger to another enemy.
 
-**Nobody steps away first or Disengages.** To step back before shooting is the next thing for the movement policy.
+**Nobody steps away before it shoots.** An archer walks out of the way once its action is spent (since rules version 17: see
+[Stepping away](monster-fidelity.md#stepping-away)), so it is caught less often to begin with.
 
 **The weapon is chosen after the walk**, from where the creature then stands.
 
@@ -648,9 +651,10 @@ reactions, and die at 0 Hit Points. For heroes that means as well:
   order of the steps decides (heal, then action; the smite takes what is left).
 - It does not hold a smite for a critical hit, and does not upcast Hold Person at several creatures.
 - A rogue does not weigh a better target it would have to walk to against the Advantage it has where it stands: it
-  stays. It aims at long range too, where the aim only makes up for the distance. It does not hide or use the rest of
-  Cunning Action, and it does not step away after its attack.
-- Nobody steps away from an enemy before shooting: a lone ranger that is caught draws its shortsword and stays, though it could step
+  stays. It aims at long range too, where the aim only makes up for the distance. It does not hide. A rogue that aims cannot step away after its
+  attack, for the aim costs its movement and its Bonus Action, and it aims on nearly every turn; nor does a monk, whose strikes cost the Bonus Action.
+  Neither weighs the one against the other.
+- Nobody steps away from an enemy *before* shooting: a lone ranger that is caught draws its shortsword and stays, though it could step
   back on nearly every such turn. Nor does an archer turn to the enemy beside it, for its blade, when it would rather attack another.
 - A hero does not hold back to throw: whoever can walk up and strike does, though the enemy would have had to come to it.
 - A hero does not walk a second time in a turn before it throws: one that was held and is freed by its own first attack throws the rest
