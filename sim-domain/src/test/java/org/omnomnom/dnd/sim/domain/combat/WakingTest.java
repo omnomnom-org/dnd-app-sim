@@ -40,12 +40,13 @@ class WakingTest {
 
     private final Combatant helper = Skirmish.foe("helper", at(11, 5), Skirmish.melee("Bite", 5, 3));
     private final Combatant sleeper = new Combatant(Skirmish.spec("sleeper", Side.ENEMY, 100, at(12, 5)).saveBonuses(Map.of(Ability.WIS, -1000))
-            .damageResponses(Map.of(DamageType.COLD, DamageResponse.IMMUNE)).build());
+            .damageResponses(Map.of(DamageType.COLD, DamageResponse.IMMUNE)).creatureType("humanoid").build());
     private final Combatant early = Skirmish.foe(EARLY, at(20, 1));
     private final Combatant between = Skirmish.foe(BETWEEN, at(20, 3));
     private final Combatant later = Skirmish.foe(LATER, at(20, 5));
     private final Combatant wizard = new Combatant(Skirmish.spec(WIZARD, Side.PARTY, 60, at(2, 5)).spellcasting(new SpellcastingSpec(
-            Ability.INT, List.of(new SpellcastingSpec.Slot(3, 4)), List.of(), List.of(SpellCatalog.HYPNOTIC_PATTERN), false)).build());
+            Ability.INT, List.of(new SpellcastingSpec.Slot(3, 4)), List.of(),
+            List.of(SpellCatalog.HYPNOTIC_PATTERN, SpellCatalog.HOLD_PERSON), false)).build());
     private final Skirmish skirmish = Skirmish.on(OPEN, helper, sleeper, early, between, later, wizard);
 
     /** It is the helper's turn, one before the sleeper's but for that of the creature between them. */
@@ -102,6 +103,17 @@ class WakingTest {
         skirmish.effects().apply(sleeper, EffectSpec.of(WIZARD, "Hold Person", new Ending.Rounds(10), Condition.PARALYZED));
         assertThat(wakingHelps()).isFalse();
         assertThat(skirmish.turnOf(helper, SPEED).wake(sleeper)).isFalse();
+    }
+
+    /** The spell itself, as a hero casts it: "At the end of each of its turns, the target repeats the save", and nothing else ends it. */
+    @Test
+    void aHoldPersonIsNotShakenOff() {
+        skirmish.turnOf(wizard, SPEED).castSpell(SpellCatalog.HOLD_PERSON, sleeper, 3, false);
+        assertThat(sleeper.hasCondition(Condition.PARALYZED)).isTrue();
+        assertThat(wizard.concentratingOn()).isEqualTo(SpellCatalog.HOLD_PERSON.id());
+        assertThat(wakingHelps()).isFalse();
+        assertThat(skirmish.turnOf(helper, SPEED).wake(sleeper)).isFalse();
+        assertThat(sleeper.hasCondition(Condition.PARALYZED)).isTrue();
     }
 
     // ---- whether it gives it a turn --------------------------------------------------------------------------
