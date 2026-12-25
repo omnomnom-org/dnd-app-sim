@@ -17,8 +17,8 @@ import org.omnomnom.dnd.sim.domain.dice.Dice;
  * @param finesse a Finesse weapon (matters for Sneak Attack eligibility)
  * @param onHit what a hit does beyond damage, in the stat block's order; empty for a hero's weapons
  * @param advantageWhen when the attack rolls with Advantage by its own text; null for one that never does
- * @param conditionalDamage damage that a hit deals only at certain times, in the stat block's order. No value of the attack
- *     counts it: neither {@link #averageDamage} nor what the policy makes of that
+ * @param conditionalDamage damage that a hit deals only at certain times, in the stat block's order. The averages of
+ *     the attack do not count it; what a turn is worth does, as far as it is known beforehand ({@link DamageOnTop})
  * @param wielding how the creature has the weapon, where the text of its features asks for that; null for an attack that is
  *     part of the creature, as a stat block's are taken to be
  */

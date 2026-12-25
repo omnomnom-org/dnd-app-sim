@@ -87,7 +87,7 @@ final class WildShapeTactics {
         if (!there.reachesThisTurn(target, rangeFt)) {
             return 0;
         }
-        double worth = TacticalPolicy.worthOfTheBest(routines, Footing.of(api).against(target),
+        double worth = TacticalPolicy.worthOfTheBest(self, routines, Footing.of(api).against(target),
                 slot -> SaveActionTactics.worthInPlaceOfAnAttackAt(api, slot.saveActions(), target));
         return Math.min(worth, target.hp());
     }

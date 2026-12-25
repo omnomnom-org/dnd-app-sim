@@ -86,6 +86,16 @@ public interface Feature {
     }
 
     /**
+     * What {@link #onHit} is going to add to the owner's hits with {@code weapon} on {@code target} on a whole turn of its own, as
+     * things stand: what it has a use, a slot or a Bonus Action for, and no more. By this others judge how dangerous the owner is, and
+     * the owner what its attacks are worth. Whether it has been used this turn already is not asked, since what is judged is a turn
+     * from its beginning. Must be side-effect-free.
+     */
+    default List<AddedDamage> addsOnItsTurn(Combatant self, AttackProfile weapon, Combatant target) {
+        return List.of();
+    }
+
+    /**
      * A save-or-condition effect imposed when the owner hits (Stunning Strike). The feature decides whether it
      * triggers (spending resources or once-per-turn state); the encounter rolls the save and applies it.
      */

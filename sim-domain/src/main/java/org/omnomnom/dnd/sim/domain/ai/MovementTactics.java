@@ -273,7 +273,7 @@ final class MovementTactics {
         int budgetFt = api.self().hasCondition(Condition.PRONE) ? 0 : walkFt;
         Ground here = new Ground(api, budgetFt, 0, false);
         return enemies.stream()
-                .sorted(Comparator.comparingDouble(e -> -TacticalPolicy.scoreTarget(api.self(), e, weights)))
+                .sorted(Comparator.comparingDouble(e -> -TacticalPolicy.scoreTarget(api, e, weights)))
                 .map(enemy -> inRange(enemy, rangeFt) ? Optional.of(new Attackable(enemy, null)) : afterAWalk(here, enemy, rangeFt))
                 .flatMap(Optional::stream)
                 .findFirst();
@@ -309,7 +309,7 @@ final class MovementTactics {
                 .filter(e -> e != preferred && !beyond(e, rangeFt, movementFt))
                 .toList());
         while (!others.isEmpty()) {
-            Combatant best = Picks.firstMax(others, e -> TacticalPolicy.scoreTarget(api.self(), e, weights)).orElseThrow();
+            Combatant best = Picks.firstMax(others, e -> TacticalPolicy.scoreTarget(api, e, weights)).orElseThrow();
             if (inHand(best, rangeFt)) {
                 return Optional.of(best);
             }
