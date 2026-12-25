@@ -601,8 +601,8 @@ heroes that means as well:
 - A hero that cannot act helps nobody: a Paralyzed or Stunned ally beside the target gives no Sneak Attack, and the
   aura of a paladin in that state is out.
 - A hero with "either an action or a Bonus Action, not both" keeps its action: it does not mark, move a mark or take
-  Steady Aim, heal itself with a word or a touch, or Quicken a spell, and a monk has no strikes beside its action. Only an ally at 0 Hit Points is
-  worth it. A hero whose action had no use asks for its touch, its word or its Rage once more (since rules version 7).
+  Steady Aim, heal itself with a word or a touch, or Quicken a spell; a monk has no strikes beside its action, and a paladin does not smite (since rules version 16). Only an ally at 0 Hit Points is
+  worth it, and costs the attack of a Haste as well. A hero whose action had no use asks for its touch, its word or its Rage once more (since rules version 7).
 
 **Since rules version 7** ([monster-fidelity.md](monster-fidelity.md#traits-reactions-and-dying)) the monsters have traits and
 reactions, and die at 0 Hit Points. For heroes that means as well:
@@ -755,21 +755,6 @@ at levels 3, 5, 11 and 17. Alone the warlock and the wizard gain, and the others
 of it by Deflect Attacks), and every party with a wizard in it, for a Shield stops what the monsters now send at the casters: 0.10, 0.07, 0.10 and 0.03 more:
 [scenarios.md](scenarios.md#what-the-heroes-reactions-and-saves-changed).
 
-**What a hit adds** (rules version 16) moved the barbarian and the paladin, and every party that has one of them, a rogue, a ranger or a
-warlock that curses. The mean win rates at levels 3 / 5 / 11 / 17, before and after, with 48 runs a solo scenario and 16 a party scenario:
-
-| | Before | After |
-|---|---|---|
-| Solo, mean of the twelve builds | 0.68 / 0.67 / 0.64 / 0.49 | 0.69 / 0.67 / 0.66 / 0.51 |
-| the barbarian alone | 0.74 / 0.77 / 0.75 / 0.68 | 0.87 / 0.86 / 0.91 / 0.80 |
-| the paladin alone | 0.87 / 0.84 / 0.76 / 0.49 | 0.87 / 0.84 / 0.86 / 0.56 |
-| Party, mean of the thirteen heroes | 0.68 / 0.83 / 0.75 / 0.43 | 0.66 / 0.84 / 0.77 / 0.44 |
-| the barbarian's parties | 0.73 / 0.88 / 0.73 / 0.39 | 0.78 / 0.88 / 0.81 / 0.51 |
-| the paladin's parties | 0.82 / 0.85 / 0.72 / 0.39 | 0.85 / 0.90 / 0.80 / 0.45 |
-
-- **Alone** it is what they deal; nobody has a choice whom to attack. A fighter, a monk and the casters but the warlock fight to the last event as before.
-- **In a party** monsters stay with the tank. At level 11 casters are the target of 0.22 of the monsters' attacks where a barbarian stands in front (0.43
-  before), of 0.25 where a paladin does (0.63) and of 0.23 with the fighter of the reference party (0.27).
-- **At level 3 the parties with a rogue lose.** With its Sneak Attack it is worth nearly twice the fighter's turn, with a quarter fewer Hit Points and an
-  Armor Class 4 lower: of the attacks on the reference party of four it draws 0.19 where it drew 0.08, and it is the fighter and the wizard who are spared. Were the Sneak Attack
-  not counted, the mean at level 3 would be 0.69; at level 11 it would be 0.76, for there it is as well that monsters go for the rogue and not for the wizard.
+**What a hit adds** (rules version 16) moved the barbarian and the paladin: alone the barbarian wins 0.13 / 0.09 / 0.14 / 0.13 more at levels 3, 5, 11 and 17, and the paladin
+0.10 and 0.07 more from level 11 on; and monsters stay with them in a party, which wins 0.14 more behind a paladin at level 11 and 0.10 more behind a barbarian at level 17. A
+level 3 party with a rogue in it loses 0.02 to 0.04: [scenarios.md](scenarios.md#what-the-tanks-damage-changed).

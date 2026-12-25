@@ -655,7 +655,8 @@ monster's attacks in the same place and the same way a caster weighs a spell aga
   action had no use asks once more for what it gave up for it: a monster for a save action that costs a Bonus Action, a
   hero for Lay on Hands or a heal, or else for its Rage (since rules version 7). All steps before the action
   go through one place that holds this (`ActionFirst`). A monk's strikes with Martial Arts are its Bonus Action, so it has
-  none then.
+  none then. Nor has a paladin its smite, which it would cast on a hit before the attack's action counts as spent, and the
+  attack of a Haste is an action as well: it is gone with the Bonus Action (both since rules version 16, in `TurnResources`).
 - **Where it aims.** It tries the cell of each conscious opponent as the aim and takes the aim worth the most, the
   first of equals. Who an aim would catch is asked of the engine, so a creature that has become immune to the action
   counts for nothing.
@@ -1274,8 +1275,9 @@ its move in a fight.
 
 **What conditions changed** (rules version 5), **what the Attack action changed** (rules version 6), **what traits, reactions and
 dying changed** (rules version 7), **what routines and moves changed** (rules version 9), **what [the chance to hit and the
-casters' spells](scenarios.md#what-the-chance-to-hit-and-the-casters-spells-changed) changed** (rules version 14) and **what [the heroes'
-reactions and saves](scenarios.md#what-the-heroes-reactions-and-saves-changed) changed** (rules version 15) are in
+casters' spells](scenarios.md#what-the-chance-to-hit-and-the-casters-spells-changed) changed** (rules version 14), **what [the heroes'
+reactions and saves](scenarios.md#what-the-heroes-reactions-and-saves-changed) changed** (rules version 15) and **what [the tanks'
+damage](scenarios.md#what-the-tanks-damage-changed) changed** (rules version 16) are in
 [scenarios.md](scenarios.md#what-conditions-changed), measured on the libraries of today. The tables of this section are older.
 
 **Stored reports from before phase 2 are not comparable with new ones**, as reports from before phase 1 were not
