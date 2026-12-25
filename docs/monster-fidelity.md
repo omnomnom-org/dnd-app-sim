@@ -795,13 +795,14 @@ monster's attacks in the same place and the same way a caster weighs a spell aga
   own expected damage in a turn, times the chance of 0.5 that it fails, times the turns the effect lasts (1 when it ends
   with somebody's next turn, else 2), times how much of that damage it takes away: all of it for a condition that keeps
   the opponent from acting, for one that has it grovel (Command), and for one that has it run (Fear) if it has somewhere
-  to run to (`TurnApi.hasSomewhereToRun`); 0.4 for Blinded, Frightened,
-  Poisoned, Prone and Restrained (of a caster's spells too, though most of these conditions do nothing to a spell that
-  asks for a saving throw); nothing for Grappled or Deafened, a slower Speed or no Reactions. Weakening Breath takes away
-  0.4 of the attacks of an opponent whose best attack uses Strength, and the mean of its die for each attack of any
-  opponent, both at the assumed chance of 0.6 that an attack hits; the other penalties to rolls and to the Armor Class
-  count nothing. It is worth nothing on an opponent that has all of its conditions already or is immune to them, nor on
-  one that cannot act as it is, and an action worth nothing is not used.
+  to run to (`TurnApi.hasSomewhereToRun`); 0.4 of its **attacks** for Blinded, Frightened, Poisoned, Prone and
+  Restrained, and nothing of a spell or a breath that asks for a saving throw, which these conditions do not hinder
+  (`TacticalPolicy.worthOfItsAttacks`: the more of its weapons and of its best spell with an attack roll; since rules
+  version 15); nothing for Grappled or Deafened, a slower Speed or no Reactions. Weakening Breath takes away 0.4 of the
+  attacks of an opponent whose best attack uses Strength, and the mean of its die for each attack of any opponent, both
+  at the assumed chance of 0.6 that an attack hits; the other penalties to rolls and to the Armor Class count nothing.
+  It is worth nothing on an opponent that has all of its conditions already or is immune to them, nor on one that cannot
+  act as it is, and an action worth nothing is not used.
 - **An action or a Bonus Action, not both** (the dretch's Fetid Cloud). A creature under that limit keeps its action: it
   takes no Bonus Action while its action is there, with one exception, a heal for an ally at 0 Hit Points. One whose
   action had no use asks once more for what it gave up for it: a monster for a save action that costs a Bonus Action, a
@@ -857,9 +858,9 @@ monster's attacks in the same place and the same way a caster weighs a spell aga
   whose turn is over, and waits for one whose turn is still to come. (On its own turn everybody else comes before its
   next.) And **a boss that hides behind a spell of its own** (Invisibility, which its own attack, damage or spell would
   end) takes an option that ends it only when that is worth more than what the hiding still spares it: 0.4 of the
-  attacks of each opponent that can act and has a turn before the boss's next, at the assumed chance of 0.6 that they
-  hit. That is also what the spell is worth when it weighs casting it, 0 while it concentrates on another. On its own
-  turn a hidden boss acts as ever.
+  attacks, with a weapon or a spell, of each opponent that can act and has a turn before the boss's next, at the assumed
+  chance of 0.6 that they hit. That is also what the spell is worth when it weighs casting it, 0 while it concentrates
+  on another. On its own turn a hidden boss acts as ever.
 - **A legendary option for one creature goes at whom it takes the most from, whatever that one has left.** What it is
   worth beside the other options ends at the victim's last Hit Points, but not the choice of the victim: a kraken would
   else leave a hero with 20 Hit Points standing and strike at one that can lose all of the 24.75 it expects of its Storm
@@ -1035,8 +1036,10 @@ there was this measure; a fighter of that level is worth 13.2. When the slots ar
 measure decides
 
 - whom a creature attacks (above);
-- what a control spell is worth: two turns of whom it holds, at the chance that the save fails; and what a failed save against a
-  save action is worth beyond its damage;
+- what a control spell is worth: two turns of whom it holds, at the chance that the save fails; and what a failed save
+  against a save action is worth beyond its damage, where it takes the whole turn. A condition that only hinders attacks
+  takes its share of the attacks, of a weapon or a spell, and not of the turn of a caster whose best spell asks for a
+  save;
 - what waking a creature costs that damage would free ([hero-play.md](hero-play.md#creatures-that-cannot-act-and-hypnotic-pattern)).
 
 A round of the enemies, when a healer asks whether a heal of its own buys one, is counted the same way but at the healer's own

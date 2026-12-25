@@ -307,11 +307,12 @@ final class SaveActionTactics {
 
     /**
      * What a failed save does to the creature beyond damage, in damage prevented, as the policy values a control spell:
-     * what its turns are worth ({@link TacticalPolicy#worthOfATurn(Outlook, Combatant)}) while the effect lasts ({@link #turns}), at the assumed chance that
-     * it fails. All of that is denied by an effect that keeps it from acting, or has it grovel or run with somewhere to run to, two
-     * fifths by one that puts its attacks at a Disadvantage or gives others Advantage against it, nothing by any other; one that
-     * weakens it denies what {@link #weakening} says. Nothing is denied by conditions it has already or is immune to, nor on a
-     * creature that cannot act as it is: its turns are denied already.
+     * what its turns are worth while the effect lasts ({@link #turns}), at the assumed chance that it fails. An effect that keeps it
+     * from acting, or has it grovel or run with somewhere to run to, denies whole turns ({@link TacticalPolicy#worthOfATurn(Outlook,
+     * Combatant)}). One that puts its attacks at a Disadvantage or gives others Advantage against it denies two fifths of its attacks,
+     * of those with a weapon or a spell ({@link TacticalPolicy#worthOfItsAttacks}), and nothing of a spell that asks for a save. One that
+     * weakens it denies what {@link #weakening} says, and any other nothing. Nothing is denied by conditions it has already or is
+     * immune to, nor on a creature that cannot act as it is: its turns are denied already.
      */
     private static double worthBeyondDamage(Outlook outlook, SaveAction action, Combatant victim) {
         if (!Conditions.canAct(victim)) {
@@ -320,8 +321,7 @@ final class SaveActionTactics {
         double worth = 0;
         for (Rider rider : action.onFail()) {
             if (!rider.isNothingNewTo(victim)) {
-                double denied = shareDenied(outlook, rider, victim) * TacticalPolicy.worthOfATurn(outlook, victim)
-                        + weakening(rider.limits().penalties(), victim);
+                double denied = denied(outlook, rider, victim) + weakening(rider.limits().penalties(), victim);
                 worth += TacticalPolicy.ASSUMED_SAVE_FAIL * turns(outlook, rider, victim) * denied;
             }
         }
@@ -351,11 +351,12 @@ final class SaveActionTactics {
         };
     }
 
-    private static double shareDenied(Outlook outlook, Rider rider, Combatant victim) {
+    /** What the effect denies of one turn of the creature. */
+    private static double denied(Outlook outlook, Rider rider, Combatant victim) {
         if (!Collections.disjoint(rider.conditions(), Conditions.INCAPACITATING) || takesTheTurn(outlook, rider.limits().compulsion(), victim)) {
-            return 1;
+            return TacticalPolicy.worthOfATurn(outlook, victim);
         }
-        return Collections.disjoint(rider.conditions(), HINDERING) ? 0 : SHARE_HINDERED;
+        return Collections.disjoint(rider.conditions(), HINDERING) ? 0 : SHARE_HINDERED * TacticalPolicy.worthOfItsAttacks(victim);
     }
 
     private static boolean takesTheTurn(Outlook outlook, Limits.Compulsion compulsion, Combatant victim) {

@@ -68,16 +68,16 @@ final class LegendaryTactics {
     }
 
     /**
-     * What being Invisible spares a creature until its next turn: two fifths of the attacks of each opponent that still has a turn
-     * before that and can act on it, at the assumed chance that they hit. A spell that asks for a saving throw finds it all the same.
+     * What being Invisible spares a creature until its next turn: two fifths of the attacks, with a weapon or a spell, of each opponent
+     * that still has a turn before that and can act on it. A spell that asks for a saving throw finds it all the same.
      */
     private static double sparedByHiding(Outlook outlook) {
         double attacks = 0;
         for (Combatant opponent : outlook.enemies()) {
             if (Conditions.canAct(opponent) && outlook.actsBefore(opponent, outlook.self())) {
-                attacks += TacticalPolicy.threatOf(opponent);
+                attacks += TacticalPolicy.worthOfItsAttacks(opponent);
             }
         }
-        return attacks * TacticalPolicy.ASSUMED_HIT * SaveActionTactics.SHARE_HINDERED;
+        return attacks * SaveActionTactics.SHARE_HINDERED;
     }
 }

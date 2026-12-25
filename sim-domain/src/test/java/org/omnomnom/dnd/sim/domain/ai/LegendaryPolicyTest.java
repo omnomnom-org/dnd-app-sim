@@ -27,6 +27,9 @@ import org.omnomnom.dnd.sim.domain.combat.SpellMark;
 import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
+import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
+import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
+import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.Condition;
@@ -273,6 +276,20 @@ class LegendaryPolicyTest {
         stunned.addCondition(Condition.STUNNED);
         Combatant unarmed = new Combatant(unarmed(LAST, LATE, WEST, STURDY).build());
         assertThat(deeds(1, new Combatant(dragon(1, hide()).build()), new Combatant(minion().build()), stunned, unarmed)).isEmpty();
+    }
+
+    /** A ray is an attack like any other, and from a spell that asks for a save nobody is hidden. */
+    @ParameterizedTest
+    @CsvSource({"true, minion: Unseen", "false, "})
+    void itHidesFromTheAttackOfASpellAndNotFromASave(boolean ray, String deed) {
+        SpellKind kind = ray
+                ? SpellKind.AttackDamage.of((slot, level) -> Dice.of(0, 1, 50), DamageType.FIRE)
+                : SpellKind.SaveDamage.of(Ability.DEX, (slot, level) -> Dice.of(0, 1, 50), DamageType.FIRE, SpellKind.OnSuccess.HALF);
+        Spell spell = new Spell("spell", "Spell", 0, Spell.CastingTime.ACTION, 60, false, kind);
+        Combatant wizard = new Combatant(unarmed(FIRST, 55, EAST, STURDY)
+                .spellcasting(new SpellcastingSpec(Ability.INT, List.of(), List.of(spell), List.of(), false)).build());
+        assertThat(deeds(1, new Combatant(dragon(1, hide()).build()), new Combatant(minion().build()), wizard))
+                .isEqualTo(deed == null ? List.of() : List.of(deed));
     }
 
     /** To hide it would have to let go of the hero that it holds. */

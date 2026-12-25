@@ -241,6 +241,29 @@ class WorthOfATurnTest {
         assertThat(log.of(CombatEvent.Attack.class)).hasSize(roars ? 0 : 1);
     }
 
+    /** A Glare that frightens for a minute whoever fails, half of them: worth two fifths of two turns of the victim's attacks, half the time. */
+    private static boolean glaresRatherThanClaws(int claw, Combatant victim) {
+        SaveAction glare = new SaveAction("Glare", SaveAction.Cost.ACTION, new Area.Emanation(30), Ability.WIS, 15, null, null, List.of(),
+                false, false, new SaveAction.Usage.AtWill(), List.of(Rider.of(Condition.FRIGHTENED, Rider.Until.MINUTE)), null, null);
+        Combatant beast = new Combatant(creature("beast", Side.ENEMY, 6, 5).attacks(List.of(sword(claw))).saveActions(List.of(glare)).build());
+        return turnOf(beast, victim).of(CombatEvent.Attack.class).isEmpty();
+    }
+
+    /**
+     * Fear takes nothing from a Fireball, which asks for a save: of a wizard that has nothing else there is the staff to spoil, 2.4 a
+     * turn. A Fire Bolt is an attack, 6.6, and so are the four rays that the slot of the Fireball would pay for, 16.8. The glare is
+     * worth two fifths of that, and the claw it is weighed against hits six times in ten.
+     */
+    @ParameterizedTest
+    @CsvSource({"Fireball, 1, 2", "Fire Bolt, 4, 5", "Scorching Ray, 11, 12"})
+    void whatHindersAttacksIsWorthNothingAgainstASpellThatAsksForASave(String best, int less, int more) {
+        List<Spell> cantrips = best.equals("Fireball") ? List.of() : List.of(SpellCatalog.FIRE_BOLT);
+        Spell[] spells = best.equals("Scorching Ray") ? new Spell[] {SpellCatalog.FIREBALL, SpellCatalog.SCORCHING_RAY} : new Spell[] {SpellCatalog.FIREBALL};
+
+        assertThat(glaresRatherThanClaws(less, caster(hero(WIZARD, 5, 5), 3, cantrips, spells))).isTrue();
+        assertThat(glaresRatherThanClaws(more, caster(hero(WIZARD, 5, 5), 3, cantrips, spells))).isFalse();
+    }
+
     /**
      * A Fireball at a fighter that would wake the wizard asleep beside it does 42 for a slot of 4.5. It costs the two rounds
      * the wizard would have slept: 42 while that one has a Fireball itself, and 13.2 when it has its Fire Bolt left.
@@ -340,6 +363,17 @@ class WorthOfATurnTest {
 
         assertThat(log.of(CombatEvent.AbilityUse.class)).extracting(CombatEvent.AbilityUse::source).containsExactly(DRAKE);
         assertThat(List.of(knight, drake)).filteredOn(c -> c.hasCondition(Condition.PARALYZED)).extracting(Combatant::id).containsExactly(held);
+    }
+
+    /** Nor does fear take anything from a breath: the drake that bites for 6 a turn and breathes for 30 is glared at for its bite. */
+    @Test
+    void whatHindersAttacksIsWorthNothingAgainstABreath() {
+        assertThat(glaresRatherThanClaws(3, drakeThatBreathes())).isTrue();
+        assertThat(glaresRatherThanClaws(5, drakeThatBreathes())).isFalse();
+    }
+
+    private static Combatant drakeThatBreathes() {
+        return new Combatant(hero(DRAKE, 5, 5).attacks(List.of(sword(10))).saveActions(List.of(breath(40))).build());
     }
 
     /** Whom to attack is asked of its attacks and the spells it has slots for alone: the knight, though the drake breathes for more. */

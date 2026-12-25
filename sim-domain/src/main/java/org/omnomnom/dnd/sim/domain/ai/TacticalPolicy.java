@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.function.DoubleSupplier;
+import java.util.function.Predicate;
 import java.util.function.ToDoubleFunction;
 import java.util.function.ToIntFunction;
 import java.util.stream.Stream;
@@ -154,6 +155,14 @@ public final class TacticalPolicy {
     }
 
     /**
+     * What there is of a turn of the creature for something that hinders its attacks to take a share of: the more of its attacks
+     * and of its best spell with an attack roll. A spell or a breath that asks for a save is hindered by nothing of the kind.
+     */
+    static double worthOfItsAttacks(Combatant c) {
+        return Math.max(threatOf(c), bestCast(c, SpellKind.AttackDamage.class::isInstance, 1)) * ASSUMED_HIT;
+    }
+
+    /**
      * What a turn of the creature is worth, whoever it is spent on: the more of its attacks ({@link #threatOf}) at the assumed
      * chance to hit and of its best damage spell ({@link #bestCast}). What it knows and which slots it has left counts as known.
      * One creature is taken to be caught by an area, whatever Hit Points it has, and the price of a slot is the caster's
@@ -168,27 +177,32 @@ public final class TacticalPolicy {
      * Spell attacks and weapons are on it without rounding, so that two creatures that are as dangerous as each other are equal.
      */
     private static double dangerOf(Combatant c) {
-        return Math.max(threatOf(c), bestCast(c, 1));
+        return Math.max(threatOf(c), bestCast(c, ANY_SPELL, 1));
     }
+
+    private static final Predicate<SpellKind> ANY_SPELL = kind -> true;
 
     /**
      * What the creature's best damage spell is worth against one other, on the scale of {@link #threatOf}: of its cantrips and
      * of the spells it has a slot for, each from the highest slot it has left. A creature that has none, or no slot for one,
      * casts nothing.
      *
+     * @param counts which of its spells are asked about
      * @param hits how the chance that its spell attacks hit compares with the assumed one: 1 for nobody in particular
      */
-    private static double bestCast(Combatant c, double hits) {
+    private static double bestCast(Combatant c, Predicate<SpellKind> counts, double hits) {
         if (!c.canCastSpells()) {
             return 0;
         }
         double best = 0;
         for (Spell cantrip : c.cantrips()) {
-            best = Math.max(best, worthOfACast(c, cantrip, 0, hits));
+            if (counts.test(cantrip.kind())) {
+                best = Math.max(best, worthOfACast(c, cantrip, 0, hits));
+            }
         }
         int highest = c.highestSlotLevel();
         for (Spell spell : c.spells()) {
-            if (spell.level() <= highest) {
+            if (spell.level() <= highest && counts.test(spell.kind())) {
                 best = Math.max(best, worthOfACast(c, spell, highest, hits));
             }
         }
@@ -791,7 +805,7 @@ public final class TacticalPolicy {
         if (enemy.isCharmedBy(victim)) {
             return 0;
         }
-        double cast = bestCast(enemy, Footing.chanceToHit(enemy.spellAttackBonus(), victim) / ASSUMED_HIT) * ASSUMED_HIT;
+        double cast = bestCast(enemy, ANY_SPELL, Footing.chanceToHit(enemy.spellAttackBonus(), victim) / ASSUMED_HIT) * ASSUMED_HIT;
         return Math.max(cast, expectedTurnDamage(enemy, Footing.FREE.against(victim)));
     }
 
