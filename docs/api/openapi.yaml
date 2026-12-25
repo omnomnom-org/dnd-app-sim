@@ -1017,13 +1017,15 @@ components:
         target: { type: string }
     BuffBoostEvent:
       type: object
-      required: [kind, source, buff, beneficiary, amount]
+      description: 'A buff added to an attack roll, hit or miss, or gave a creature an attack. One for a die is logged before the event of the attack it was added to; one for an attack that Haste gave comes after it.'
+      required: [kind, source, buff, beneficiary, amount, taken]
       properties:
         kind: { const: buffBoost }
         source: { type: string }
         buff: { type: string }
         beneficiary: { type: string }
-        amount: { type: integer }
+        amount: { type: integer, description: 'What the buff added to the attack roll; 1 for an attack it gave (Haste).' }
+        taken: { type: integer, minimum: 0, description: 'The Hit Points the target lost by the buff, temporary ones included: those the attack took if it would have missed without what the buff added, or if the buff gave the attack; else 0. The event of the attack has them in its `taken` too.' }
     AbilityEvent:
       type: object
       description: |
@@ -1150,6 +1152,8 @@ components:
         avgHpFracOnWin: { type: number, description: 'Solo only. Mean Hit Point fraction the hero kept in the fights it won.' }
         avgAlliesAliveFrac: { type: number, description: 'Party only. Mean share of the other party members that were not dead when the fight ended. A member at 0 Hit Points is alive, so this stays near 1 even when the party is wiped out.' }
         avgAlliesStandingFrac: { type: number, description: 'Party only. Mean share of the other party members that were standing when the fight ended, that is conscious: not dead and above 0 Hit Points, whatever conditions they had.' }
+        avgBuffAssists: { type: number, description: 'Party only. How many attack rolls the hero''s buffs were added to and how many attacks its Haste gave, whatever came of them: a mean count, and no part of the support objective.' }
+        avgBuffTaken: { type: number, description: 'Party only. Mean Hit Points taken away by attacks that would have missed without the hero''s buff or that its Haste gave. The support objective is this and the Hit Points the hero restored.' }
     Objectives:
       type: object
       description: |
@@ -1161,7 +1165,9 @@ components:
         - `survival`: mean fraction of its Hit Points the hero ended a fight with.
         - `efficiency`: minus the mean rounds, a loss counted as the round cap.
         - `control`: mean actions denied to enemies.
-        - `support`: 0 alone; see the party evaluator.
+        - `support`: 0 for a hero alone. In a party the mean Hit Points it restored, plus those that attacks took away which would
+          have missed without a buff of the hero's or which its Haste gave. Before rules version 11 the second part was a count
+          of the attacks its buffs were added to; that count is `metrics.avgBuffAssists`.
       propertyNames: { $ref: '#/components/schemas/ObjectiveName' }
       additionalProperties: { type: number }
     CampaignRequest:

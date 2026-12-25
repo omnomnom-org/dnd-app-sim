@@ -164,8 +164,9 @@ class EvaluatorTest {
         EvalResult solo = new EvalResult(0, 0.5, 0, 0.4, 30, 6, 9, 2, 10, null);
         assertThat(Objectives.of(solo)).containsExactly(0.5, 30, 0.4, -9, 2, 0);
         // Real rounds (6) and the share of allies standing (0.25) are reported and are no objective.
-        PartyEvalResult party = new PartyEvalResult(0.5, 30, 4, 3, 7, 2, 0.4, 6, 9, 1, 0.25, 10, null);
-        assertThat(Objectives.of(party)).containsExactly(0.5, 30, 0.4, -9, 2, 7);
+        // Nor is the count of buffed attacks (3); support is the 4 Hit Points restored and the 5 that buffs took.
+        PartyEvalResult party = new PartyEvalResult(0.5, 30, 4, 3, 5, 9, 2, 0.4, 6, 9, 1, 0.25, 10, null);
+        assertThat(Objectives.of(party)).containsExactly(0.5, 30, 0.4, -9, 2, 9);
         assertThat(Objectives.NAMES).containsExactly("reliability", "offense", "survival", "efficiency", "control", "support");
     }
 }

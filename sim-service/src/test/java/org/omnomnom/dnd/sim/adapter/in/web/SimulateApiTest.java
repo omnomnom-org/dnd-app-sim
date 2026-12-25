@@ -412,9 +412,23 @@ class SimulateApiTest {
         assertThat(r.get("objectives").get("support").asDouble()).isPositive();
         assertThat(r.has("ci")).isFalse();
         JsonNode metrics = r.get("metrics");
-        assertThat(metrics.propertyNames()).containsExactly("avgRounds", "avgRoundsEffective", "avgAlliesAliveFrac", "avgAlliesStandingFrac");
+        assertThat(metrics.propertyNames()).containsExactly(
+                "avgRounds", "avgRoundsEffective", "avgAlliesAliveFrac", "avgAlliesStandingFrac", "avgBuffAssists", "avgBuffTaken");
         assertThat(metrics.get("avgAlliesStandingFrac").asDouble()).isBetween(0.0, metrics.get("avgAlliesAliveFrac").asDouble());
         assertThat(metrics.get("avgRoundsEffective").asDouble()).isEqualTo(-r.get("objectives").get("efficiency").asDouble());
+    }
+
+    /** A paladin blesses: how many attacks that helped is told beside the Hit Points it was worth, and only these are support. */
+    @Test
+    void partyEvaluationTellsTheCountOfBuffedAttacksBesideWhatTheyWereWorth() throws Exception {
+        JsonNode r = json(send("/api/v1/simulate/eval",
+                "{\"level\":5,\"genome\":{\"classSlug\":\"paladin\"},\"context\":\"party\",\"role\":\"tank\",\"runs\":3,\"seed\":5}")
+                .andExpect(status().isOk()));
+        double count = r.get("metrics").get("avgBuffAssists").asDouble();
+        double worth = r.get("metrics").get("avgBuffTaken").asDouble();
+        assertThat(count).isPositive();
+        assertThat(worth).isPositive().isNotEqualTo(count);
+        assertThat(r.get("objectives").get("support").asDouble()).isGreaterThanOrEqualTo(worth);
     }
 
     @Test

@@ -191,7 +191,7 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
         if (dealt.isEmpty()) {
             return OptionalInt.empty();
         }
-        pay(funding);
+        pay(funding, dealt.get());
         mayWalkAgain();
         return OptionalInt.of(dealt.get().damage());
     }
@@ -217,7 +217,8 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
         return resources.extraAttackActions > 0 ? Funding.EXTRA_ACTION : Funding.BONUS_STRIKE;
     }
 
-    private void pay(Funding funding) {
+    /** @param dealt what the attack did that is paid for */
+    private void pay(Funding funding, Dealt dealt) {
         switch (funding) {
             case ACTION -> {
                 resources.spendAction();
@@ -227,7 +228,7 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
                 resources.extraAttackActions -= 1; // one attack only, no Extra Attack chain
                 String source = self.buffSourceFor("haste");
                 if (source != null) {
-                    resolvers.ctx().log(new CombatEvent.BuffBoost(source, "haste", self.id(), 1));
+                    resolvers.ctx().log(new CombatEvent.BuffBoost(source, "haste", self.id(), 1, dealt.taken()));
                 }
             }
             case EXTRA_ATTACK -> resources.attacksRemaining -= 1;

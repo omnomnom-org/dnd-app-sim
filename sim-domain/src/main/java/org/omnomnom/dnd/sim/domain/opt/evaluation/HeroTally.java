@@ -14,6 +14,7 @@ final class HeroTally implements EventSink {
     private double healing;
     private int denied;
     private int buffAssists;
+    private double boosted;
 
     HeroTally(String id) {
         this.id = id;
@@ -31,7 +32,10 @@ final class HeroTally implements EventSink {
             case CombatEvent.AbilityUse u when u.source().equals(id) -> taken += u.taken();
             case CombatEvent.Heal h when h.source().equals(id) -> healing += h.amount(); // Lay on Hands
             case CombatEvent.ControlDenied c when c.source().equals(id) -> denied++;
-            case CombatEvent.BuffBoost b when b.source().equals(id) -> buffAssists++;
+            case CombatEvent.BuffBoost b when b.source().equals(id) -> {
+                buffAssists++;
+                boosted += b.taken();
+            }
             default -> {
                 // every other event carries nothing to tally
             }
@@ -56,8 +60,13 @@ final class HeroTally implements EventSink {
         return denied;
     }
 
-    /** Boosted ally attacks and Haste attacks the hero delivered. */
+    /** Attack rolls the hero's buffs added to, whatever came of them, and attacks its Haste gave: how many there were. */
     int buffAssists() {
         return buffAssists;
+    }
+
+    /** The Hit Points those attacks took away that would have missed without the buff, and those of the attacks Haste gave. */
+    double boosted() {
+        return boosted;
     }
 }

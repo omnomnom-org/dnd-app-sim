@@ -69,12 +69,14 @@ final class SpellAttacks {
         if (target.isProofAgainstMagic()) {
             return Dealt.NOTHING;
         }
-        int buffToHit = rolls.buffAttackBonus(self, c.spell().id() + ":" + target.id() + ":" + ray);
+        AttackBoosts boosts = rolls.attackBoosts(self, c.spell().id() + ":" + target.id() + ":" + ray);
+        int ac = target.effectiveAc();
         var atkStream = ctx.rng().stream(self.id() + ":" + c.spell().id() + ":" + target.id() + ":atk:" + ray);
         AttackResult result = AttackResolver.resolveAttack(atkStream, AttackParams.of(
-                        self.spellAttackBonus() + buffToHit, target.effectiveAc())
+                        self.spellAttackBonus() + boosts.total(), ac)
                 .withAdvantage(rolls.attackCircumstances(self, target).and(rolls.rangedInCloseCombat(self)).net()));
         if (!result.hit()) {
+            boosts.log(ctx, self, 0);
             return Dealt.NOTHING;
         }
         int raw = damage.roll(c.damageStream());
@@ -84,7 +86,9 @@ final class SpellAttacks {
         List<Damage.Component> rolled = new ArrayList<>();
         rolled.add(new Damage.Component(ad.damageType(), raw + perBeamBonus));
         Marks.extraDamage(self, target).ifPresent(mark -> rolled.add(markDamage(c, mark, result.crit())));
-        return applier.deal(self, target, new Damage(rolled, result.crit()));
+        DamageApplier.Landed landed = applier.land(target, new Damage(rolled, result.crit()));
+        boosts.judgedBy(result, total -> total >= ac).log(ctx, self, landed.toDealt().taken());
+        return applier.followUp(self, target, landed);
     }
 
     /** What the caster's mark on the target adds to a spell attack that hit it: its dice, twice on a critical hit. */

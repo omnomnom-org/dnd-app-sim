@@ -62,6 +62,22 @@ class HeroTallyTest {
         assertThat(tally.healing()).isZero();
     }
 
+    /** Support is in Hit Points: a boosted attack counts what the boost was worth, and how many there were is counted beside it. */
+    @Test
+    void aBuffCountsWhatItWasWorthAndThatItWasThere() {
+        HeroTally tally = of(
+                new CombatEvent.BuffBoost(HERO, "bless", OTHER, 3, 0),
+                new CombatEvent.BuffBoost(HERO, "bless", OTHER, 2, 11),
+                new CombatEvent.BuffBoost(HERO, "haste", OTHER, 1, 8),
+                new CombatEvent.BuffBoost(OTHER, "bless", HERO, 4, 20),
+                new CombatEvent.SpellCast(HERO, "Cure Wounds", 1, 1, 0, 0, 9),
+                new CombatEvent.Heal(HERO, OTHER, 5));
+        assertThat(tally.boosted()).isEqualTo(19);
+        assertThat(tally.buffAssists()).isEqualTo(3);
+        assertThat(tally.healing()).isEqualTo(14);
+        assertThat(tally.taken()).as("the attacks are in it when they are its own").isZero();
+    }
+
     /** Follows the Hit Points of the enemies from event to event: what they lose, whoever took it, and never what they regain. */
     private static final class Watch implements EventSink {
         private final Map<String, HeroTally> party = new HashMap<>();

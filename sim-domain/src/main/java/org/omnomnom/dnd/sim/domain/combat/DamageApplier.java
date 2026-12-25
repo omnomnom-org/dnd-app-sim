@@ -55,7 +55,11 @@ final class DamageApplier {
 
     /** The damage lands and is followed up at once: that of a spell or of a save action. */
     Dealt deal(Combatant source, Combatant target, Damage damage) {
-        Landed landed = land(target, damage);
+        return followUp(source, target, land(target, damage));
+    }
+
+    /** Follow up damage of a spell or a save action that has landed: nothing follows damage of which nothing was left. */
+    Dealt followUp(Combatant source, Combatant target, Landed landed) {
         if (landed.dealt() > 0 || landed.absorbed() > 0) {
             settle(source, target, landed);
         }

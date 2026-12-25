@@ -63,23 +63,29 @@ final class WeaponAttackResolver {
         // Every source of Advantage and Disadvantage is in before the two are netted, once.
         Advantage adv = rolls.attackCircumstances(self, target).and(range.get()).and(mods.circumstances()).net();
 
-        int buffToHit = rolls.buffAttackBonus(self, profile.name() + ":" + target.id());
+        AttackBoosts boosts = rolls.attackBoosts(self, profile.name() + ":" + target.id());
         var stream = ctx.rng().stream(self.id() + ":" + profile.name() + ":" + target.id());
         AttackResult result = AttackResolver.resolveAttack(stream,
-                new AttackParams(profile.attackBonus() + mods.toHit() + buffToHit, target.effectiveAc(), adv,
+                new AttackParams(profile.attackBonus() + mods.toHit() + boosts.total(), target.effectiveAc(), adv,
                         profile.critRangeOrDefault()));
 
-        if (!result.hit() || parries(target, self, profile, result)) {
+        Optional<Parry> parry = parryOf(target, profile, result);
+        if (!result.hit() || parry.isPresent()) {
+            boosts.log(ctx, self, 0);
+            parry.ifPresent(p -> parried(target, self, p));
             if (source == Source.ACTION) {
                 ctx.log(new CombatEvent.Attack(self.id(), target.id(), profile.name(), result.d20(), false, false, 0, 0));
             }
             return Optional.of(Dealt.NOTHING);
         }
 
+        // Judged before the damage lands: a target that drops can parry nothing.
+        AttackBoosts judged = boosts.judgedBy(result, total -> hitsWith(total, target, profile));
         boolean crit = result.crit() || Conditions.isAutoCritTarget(target, within5);
         WeaponHit hit = new WeaponHit(self, target, profile, crit, adv, situation, source, turn);
         DamageApplier.Landed landed = damage.land(target, hit.rollDamage(ctx));
         Dealt dealt = landed.toDealt();
+        judged.log(ctx, self, dealt.taken());
         if (source == Source.ACTION) {
             ctx.log(new CombatEvent.Attack(
                     self.id(), target.id(), profile.name(), result.d20(), true, crit, dealt.damage(), dealt.taken()));
@@ -91,28 +97,41 @@ final class WeaponAttackResolver {
     }
 
     /**
-     * Whether the target turns the hit into a miss with its Reaction. It parries the first hit that the bonus can turn, and
-     * so has no opportunity attack until its next turn; for one that the bonus would not turn it keeps the Reaction. A
-     * d20 in the attacker's critical range hits whatever the Armor Class. The use is logged before the attack is, with what
-     * the counterattack dealt. That is made as an opportunity attack is, outside the creature's turn.
+     * What the target turns the hit into a miss with, if it can: it parries the first hit that the bonus can turn, and so has
+     * no opportunity attack until its next turn; for one that the bonus would not turn it keeps the Reaction. A d20 in the
+     * attacker's critical range hits whatever the Armor Class.
      */
-    private boolean parries(Combatant target, Combatant attacker, AttackProfile profile, AttackResult result) {
-        if (result.crit() || profile.kind() != AttackKind.MELEE || !Conditions.canReact(target) || !ctx.reactions().available(target)) {
-            return false;
+    private Optional<Parry> parryOf(Combatant target, AttackProfile profile, AttackResult result) {
+        return result.hit() && !result.crit() ? parryAgainst(result.total(), target, profile) : Optional.empty();
+    }
+
+    /** The parry that would turn an attack that hits with this total, if the target has one and its Reaction to spend on it. */
+    private Optional<Parry> parryAgainst(int total, Combatant target, AttackProfile profile) {
+        if (profile.kind() != AttackKind.MELEE || !Conditions.canReact(target) || !ctx.reactions().available(target)) {
+            return Optional.empty();
         }
-        Optional<Parry> parry = target.features().stream().map(Feature::parry).flatMap(Optional::stream)
-                .filter(p -> result.total() < target.effectiveAc() + p.acBonus())
+        return target.features().stream().map(Feature::parry).flatMap(Optional::stream)
+                .filter(p -> total < target.effectiveAc() + p.acBonus())
                 .findFirst();
-        parry.ifPresent(p -> {
-            ctx.reactions().spend(target);
-            Optional<Dealt> countered = p.counter() == null
-                    ? Optional.empty()
-                    : resolve(target, attacker, p.counter(), Source.OPPORTUNITY);
-            Dealt back = countered.orElse(Dealt.NOTHING);
-            ctx.log(new CombatEvent.AbilityUse(
-                    target.id(), p.name(), CombatEvent.AbilityUse.REACTION, countered.isPresent() ? 1 : 0, back.damage(), back.taken()));
-        });
-        return parry.isPresent();
+    }
+
+    /** Whether an attack that is no Critical Hit would hit with this total: it reaches the Armor Class, and no parry turns it. */
+    private boolean hitsWith(int total, Combatant target, AttackProfile profile) {
+        return total >= target.effectiveAc() && parryAgainst(total, target, profile).isEmpty();
+    }
+
+    /**
+     * The target parries. The use is logged before the attack is, with what the counterattack dealt. That is made as an
+     * opportunity attack is, outside the creature's turn.
+     */
+    private void parried(Combatant target, Combatant attacker, Parry parry) {
+        ctx.reactions().spend(target);
+        Optional<Dealt> countered = parry.counter() == null
+                ? Optional.empty()
+                : resolve(target, attacker, parry.counter(), Source.OPPORTUNITY);
+        Dealt back = countered.orElse(Dealt.NOTHING);
+        ctx.log(new CombatEvent.AbilityUse(
+                target.id(), parry.name(), CombatEvent.AbilityUse.REACTION, countered.isPresent() ? 1 : 0, back.damage(), back.taken()));
     }
 
     /**

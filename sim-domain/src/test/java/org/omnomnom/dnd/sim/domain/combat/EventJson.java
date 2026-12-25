@@ -135,6 +135,7 @@ final class EventJson {
                 n.put("buff", e.buff());
                 n.put("beneficiary", e.beneficiary());
                 n.put("amount", e.amount());
+                n.put("taken", e.taken());
             }
             case CombatEvent.AbilityUse e -> {
                 n.put("kind", "ability");

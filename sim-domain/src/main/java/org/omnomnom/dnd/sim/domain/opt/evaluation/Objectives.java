@@ -5,7 +5,7 @@ import java.util.List;
 /**
  * The six-axis objective vector NSGA-II optimizes, all oriented so higher is better: reliability (win rate), offense
  * (Hit Points taken away), survival (HP retained), efficiency (negative rounds, fewer is better), control (enemy actions denied) and
- * support (healing plus buff assists given to allies).
+ * support (Hit Points restored, and those its buffs took away through the attacks they helped).
  */
 public final class Objectives {
 

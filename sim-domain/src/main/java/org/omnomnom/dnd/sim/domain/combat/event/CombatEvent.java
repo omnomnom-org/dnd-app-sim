@@ -100,8 +100,14 @@ public sealed interface CombatEvent {
     /** A buff was placed on an ally. {@code source} is the caster, {@code target} the recipient. */
     record BuffApplied(String source, String buff, String target) implements CombatEvent {}
 
-    /** A buff materially helped the recipient (boosted roll or extra attack). */
-    record BuffBoost(String source, String buff, String beneficiary, int amount) implements CombatEvent {}
+    /**
+     * A buff added to an attack roll of the recipient, or gave it an attack.
+     *
+     * @param amount what it added to the attack roll; 1 for an attack it gave
+     * @param taken the Hit Points the target lost by it, temporary ones included: those the attack took if it would have missed
+     *     without what the buff added, or if the buff gave it; else 0. They are in {@code taken} of the attack's event too
+     */
+    record BuffBoost(String source, String buff, String beneficiary, int amount, int taken) implements CombatEvent {}
 
     /**
      * A creature used a named ability that is neither an attack nor a spell: an action that forces saving throws (a breath

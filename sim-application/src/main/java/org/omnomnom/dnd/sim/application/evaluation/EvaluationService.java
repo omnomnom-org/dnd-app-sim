@@ -89,9 +89,14 @@ public final class EvaluationService {
      * @param avgAlliesAliveFrac party only: mean share of the hero's allies not dead at the end; one at 0 Hit Points
      *     is alive
      * @param avgAlliesStandingFrac party only: mean share of the hero's allies standing at the end, that is conscious
+     * @param avgBuffAssists party only: mean count of attack rolls the hero's buffs added to and attacks its Haste gave,
+     *     whatever came of them; no part of the support objective
+     * @param avgBuffTaken party only: mean Hit Points those attacks took away that would have missed, or not been made, without
+     *     the buff; a part of the support objective, the rest being the Hit Points the hero restored
      */
     public record Metrics(
-            double avgRounds, double avgRoundsEffective, Double avgHpFracOnWin, Double avgAlliesAliveFrac, Double avgAlliesStandingFrac) {}
+            double avgRounds, double avgRoundsEffective, Double avgHpFracOnWin, Double avgAlliesAliveFrac, Double avgAlliesStandingFrac,
+            Double avgBuffAssists, Double avgBuffTaken) {}
 
     public record CampaignCommand(int level, GenomeInput genome, int days, double shortRestHealFraction, Long seed) {}
 
@@ -150,7 +155,8 @@ public final class EvaluationService {
                     id -> Genomes.build(genome, level.martial(), id), level.partyHarness(), heroRoleFor(cmd.role()), PartyTemplate.ALL, runs));
             return new EvalOutcome(description, cmd.level(), Context.PARTY, seed, genome, r.runs(), r.winRateCi(),
                     named(Objectives.of(r)), null,
-                    new Metrics(r.avgRounds(), r.avgRoundsEffective(), null, r.avgAlliesAliveFrac(), r.avgAlliesStandingFrac()),
+                    new Metrics(r.avgRounds(), r.avgRoundsEffective(), null, r.avgAlliesAliveFrac(), r.avgAlliesStandingFrac(),
+                            r.avgHeroBuffAssists(), r.avgHeroBoosted()),
                     Engine.current(), warnings);
         }
         if (cmd.role() != null && RolePresets.PARTY_ONLY.contains(cmd.role())) {
@@ -159,7 +165,7 @@ public final class EvaluationService {
         EvalResult r = executor.call(() -> SoloEvaluator.evaluate(id -> Genomes.build(genome, level.martial(), id), level.martial().scenarios(), runs));
         return new EvalOutcome(description, cmd.level(), Context.SOLO, seed, genome, r.runs(), r.ci().winRate(), named(Objectives.of(r)),
                 new Confidence(r.ci().damage(), r.ci().hpRetained()),
-                new Metrics(r.avgRounds(), r.avgRoundsEffective(), r.avgHpFracOnWin(), null, null), Engine.current(), warnings);
+                new Metrics(r.avgRounds(), r.avgRoundsEffective(), r.avgHpFracOnWin(), null, null, null, null), Engine.current(), warnings);
     }
 
     public CampaignOutcome campaign(CampaignCommand cmd) {
