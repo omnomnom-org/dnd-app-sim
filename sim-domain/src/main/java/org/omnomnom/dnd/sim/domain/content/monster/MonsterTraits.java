@@ -1,18 +1,23 @@
 package org.omnomnom.dnd.sim.domain.content.monster;
 
 import java.util.Optional;
+import java.util.OptionalInt;
+import java.util.Set;
+import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.AttackSituation;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.Conditions;
 import org.omnomnom.dnd.sim.domain.combat.Feature;
 import org.omnomnom.dnd.sim.domain.combat.OutgoingAttackMods;
+import org.omnomnom.dnd.sim.domain.combat.Parry;
+import org.omnomnom.dnd.sim.domain.combat.SaveAction;
 import org.omnomnom.dnd.sim.domain.combat.SavingThrow;
-import org.omnomnom.dnd.sim.domain.combat.AttackKind;
+import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.dice.Circumstances;
 
 /**
- * The traits of monsters that change a roll, each as its stat block puts it. A trait with a state of its own is made afresh
+ * The traits and reactions of monsters that the engine plays, each as its stat block puts it. A trait with a state of its own is made afresh
  * for every creature, like any feature.
  */
 public final class MonsterTraits {
@@ -145,6 +150,66 @@ public final class MonsterTraits {
         @Override
         public boolean imposesAttackersDisadvantage(Combatant self) {
             return !Conditions.isIncapacitated(self);
+        }
+    }
+
+    /**
+     * "If damage reduces the zombie to 0 Hit Points, it makes a Constitution saving throw (DC 5 plus the damage taken) unless
+     * the damage is Radiant or from a Critical Hit. On a successful save, the zombie drops to 1 Hit Point instead." Damage
+     * of several types is Radiant when any part of it is.
+     */
+    public record UndeadFortitude() implements Feature {
+
+        @Override
+        public String id() {
+            return "undead-fortitude";
+        }
+
+        @Override
+        public OptionalInt saveAgainstDropping(Combatant self, int dealt, Set<DamageType> types, boolean critical) {
+            return critical || types.contains(DamageType.RADIANT) ? OptionalInt.empty() : OptionalInt.of(5 + dealt);
+        }
+    }
+
+    /** "Whenever the golem is subjected to Fire damage, it regains a number of Hit Points equal to the Fire damage dealt." */
+    public record Absorption(DamageType type) implements Feature {
+
+        @Override
+        public String id() {
+            return "absorption";
+        }
+
+        @Override
+        public boolean absorbs(DamageType dealt) {
+            return dealt == type;
+        }
+    }
+
+    /** "The mephit explodes when it dies." */
+    public record DeathBurst(SaveAction burst) implements Feature {
+
+        @Override
+        public String id() {
+            return "death-burst";
+        }
+
+        @Override
+        public Optional<SaveAction> onDeath() {
+            return Optional.of(burst);
+        }
+    }
+
+    /** The reactions Parry and Riposte. */
+    public record Parries(Parry how) implements Feature {
+
+        @Override
+        public String id() {
+            return "parry";
+        }
+
+        @Override
+        public Optional<Parry> parry() {
+            return Optional.of(how);
         }
     }
 

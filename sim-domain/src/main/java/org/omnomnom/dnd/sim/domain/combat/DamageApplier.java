@@ -1,7 +1,13 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
+import java.util.EnumSet;
+import java.util.OptionalInt;
+import java.util.Set;
+import java.util.function.Consumer;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent.ConditionChange;
+import org.omnomnom.dnd.sim.domain.core.Ability;
+import org.omnomnom.dnd.sim.domain.core.DamageType;
 
 /**
  * What damage does to a creature, whatever dealt it. All damage of a fight lands here ({@link #land}): what the creature's
@@ -12,13 +18,21 @@ import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent.ConditionChange;
 final class DamageApplier {
 
     private final FightContext ctx;
+    private final Rolls rolls;
     private final Concentration concentration;
     private final Effects effects;
+    private Consumer<Combatant> atDeath = dead -> {};
 
-    DamageApplier(FightContext ctx, Concentration concentration, Effects effects) {
+    DamageApplier(FightContext ctx, Rolls rolls, Concentration concentration, Effects effects) {
         this.ctx = ctx;
+        this.rolls = rolls;
         this.concentration = concentration;
         this.effects = effects;
+    }
+
+    /** What to do last when damage has killed a creature. What that sets off deals damage itself, so it is told afterwards. */
+    void atDeath(Consumer<Combatant> what) {
+        this.atDeath = what;
     }
 
     Concentration concentration() {
@@ -30,13 +44,14 @@ final class DamageApplier {
      *
      * @param wasConscious the creature's state before the damage
      * @param dealt the damage after its defenses, whether Temporary Hit Points soaked it up or not
+     * @param absorbed the damage it takes nothing of and regains as Hit Points
      */
-    record Landed(boolean wasConscious, DamageOutcome outcome, int dealt) {}
+    record Landed(boolean wasConscious, DamageOutcome outcome, int dealt, int absorbed) {}
 
     /** The damage lands and is followed up at once: that of a spell or of a save action. Returns the damage dealt. */
     int deal(Combatant source, Combatant target, Damage damage) {
         Landed landed = land(target, damage);
-        if (landed.dealt() > 0) {
+        if (landed.dealt() > 0 || landed.absorbed() > 0) {
             settle(source, target, landed);
         }
         return landed.dealt();
@@ -44,29 +59,61 @@ final class DamageApplier {
 
     /**
      * The damage lands: each component is reduced by the target's response to its type, its features hear of what is left,
-     * and it loses that many Hit Points at once. Nothing is logged: a weapon attack logs its own event first, and then
-     * has the damage followed up.
+     * and it loses that many Hit Points at once. A component it absorbs does nothing here. Nothing is logged: a weapon
+     * attack logs its own event first, and then has the damage followed up.
      */
     Landed land(Combatant target, Damage damage) {
         int dealt = 0;
+        int absorbed = 0;
+        Set<DamageType> types = EnumSet.noneOf(DamageType.class);
         for (Damage.Component component : damage.components()) {
-            int taken = DamageMitigation.applyResponse(component.amount(), target.damageResponseFor(component.type()));
-            target.noteDamage(component.type(), taken);
+            DamageType type = component.type();
+            if (absorbs(target, type)) {
+                absorbed += component.amount();
+                continue;
+            }
+            int taken = DamageMitigation.applyResponse(component.amount(), target.damageResponseFor(type));
+            target.noteDamage(type, taken);
             dealt += taken;
+            if (taken > 0) {
+                types.add(type);
+            }
         }
         boolean wasConscious = target.isConscious();
-        return new Landed(wasConscious, target.takeDamage(dealt, damage.critical()), dealt);
+        int left = target.hp() + target.tempHp();
+        boolean staysUp = wasConscious && dealt >= left && staysUp(target, dealt, types, damage.critical());
+        return new Landed(wasConscious, target.takeDamage(staysUp ? left - 1 : dealt, damage.critical()), dealt, absorbed);
+    }
+
+    private static boolean absorbs(Combatant target, DamageType type) {
+        return target.features().stream().anyMatch(f -> f.absorbs(type));
+    }
+
+    /** Whether a creature that this damage would bring to 0 Hit Points keeps 1, by a save that a feature gives it. */
+    private boolean staysUp(Combatant target, int dealt, Set<DamageType> types, boolean critical) {
+        for (Feature f : target.features()) {
+            OptionalInt dc = f.saveAgainstDropping(target, dealt, types, critical);
+            if (dc.isPresent()) {
+                String label = target.id() + ":" + f.id();
+                return rolls.save(label + Rolls.SAVE_SUFFIX, target, SavingThrow.against(Ability.CON, dc.getAsInt()), label).success();
+            }
+        }
+        return false;
     }
 
     /**
      * Follow up damage that has landed: log Down, each death save failed because of it, and Death;
      * notify the source's features of a kill; end what damage ends on the target; and settle the target's
      * concentration. A creature that dropped or died stops concentrating at once and rolls nothing; one that still
-     * stands makes its save.
+     * stands makes its save. One that still stands also regains what it absorbed: the damage it did take comes first. Last
+     * comes what happens when the target dies.
      */
     void settle(Combatant source, Combatant target, Landed landed) {
         DamageOutcome outcome = landed.outcome();
         int dealt = landed.dealt();
+        if (landed.absorbed() > 0 && target.isConscious()) {
+            regain(target, landed.absorbed());
+        }
         if (landed.wasConscious() && outcome.dropped()) {
             ctx.log(new CombatEvent.Down(target.id()));
             fireOnKill(source, target);
@@ -84,6 +131,16 @@ final class DamageApplier {
         concentration.saveAgainstDamage(target, dealt);
         if (freed || outcome.died()) {
             concentration.settle();
+        }
+        if (outcome.died()) {
+            atDeath.accept(target);
+        }
+    }
+
+    private void regain(Combatant target, int amount) {
+        int healed = effects.heal(target, amount);
+        if (healed > 0) {
+            ctx.log(new CombatEvent.Heal(target.id(), target.id(), healed));
         }
     }
 

@@ -84,7 +84,7 @@ final class WeaponAttackResolver {
                 new AttackParams(profile.attackBonus() + mods.toHit() + buffToHit, target.effectiveAc(), adv,
                         profile.critRangeOrDefault()));
 
-        if (!result.hit()) {
+        if (!result.hit() || parries(target, self, profile, result)) {
             if (source == Source.ACTION) {
                 ctx.log(new CombatEvent.Attack(self.id(), target.id(), profile.name(), result.d20(), false, false, 0));
             }
@@ -101,6 +101,30 @@ final class WeaponAttackResolver {
 
         applyOnHitEffects(hit);
         return OptionalInt.of(landed.dealt());
+    }
+
+    /**
+     * Whether the target turns the hit into a miss with its Reaction. It parries the first hit that the bonus can turn, and
+     * so has no opportunity attack until its next turn; for one that the bonus would not turn it keeps the Reaction. A
+     * d20 in the attacker's critical range hits whatever the Armor Class. The use is logged before the attack is, with what
+     * the counterattack dealt. That is made as an opportunity attack is, outside the creature's turn.
+     */
+    private boolean parries(Combatant target, Combatant attacker, AttackProfile profile, AttackResult result) {
+        if (result.crit() || profile.kind() != AttackKind.MELEE || !Conditions.canReact(target) || !ctx.reactions().available(target)) {
+            return false;
+        }
+        Optional<Parry> parry = target.features().stream().map(Feature::parry).flatMap(Optional::stream)
+                .filter(p -> result.total() < target.effectiveAc() + p.acBonus())
+                .findFirst();
+        parry.ifPresent(p -> {
+            ctx.reactions().spend(target);
+            OptionalInt countered = p.counter() == null
+                    ? OptionalInt.empty()
+                    : resolve(target, attacker, p.counter(), Source.OPPORTUNITY);
+            ctx.log(new CombatEvent.AbilityUse(
+                    target.id(), p.name(), CombatEvent.AbilityUse.REACTION, countered.isPresent() ? 1 : 0, countered.orElse(0)));
+        });
+        return parry.isPresent();
     }
 
     /** What the distance brings to the roll (Disadvantage beyond normal range), or empty if out of reach or range. */

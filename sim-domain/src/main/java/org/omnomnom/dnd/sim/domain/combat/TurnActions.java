@@ -41,12 +41,14 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
             Rolls rolls = new Rolls(ctx);
             Effects effects = new Effects(ctx, rolls);
             Concentration concentration = new Concentration(ctx, rolls, effects);
-            DamageApplier applier = new DamageApplier(ctx, concentration, effects);
+            DamageApplier applier = new DamageApplier(ctx, rolls, concentration, effects);
             Riders riders = new Riders(rolls, effects, concentration);
+            SaveActionResolver saveActions = new SaveActionResolver(ctx, rolls, applier, riders);
+            applier.atDeath(saveActions::useAtDeath);
             WeaponAttackResolver weapons = new WeaponAttackResolver(ctx, rolls, applier, riders);
             return new Resolvers(ctx, weapons, new MovementResolver(ctx, weapons, effects),
                     new SpellResolver(ctx, rolls, applier, riders, effects),
-                    new SaveActionResolver(ctx, rolls, applier, riders), effects, concentration);
+                    saveActions, effects, concentration);
         }
     }
 

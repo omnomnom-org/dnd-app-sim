@@ -1,6 +1,7 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
 import java.util.List;
+import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.Coded;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
@@ -49,7 +50,9 @@ public record SaveAction(
         ACTION("action"),
         BONUS_ACTION("bonus-action"),
         /** One legendary action, between other creatures' turns. */
-        LEGENDARY("legendary");
+        LEGENDARY("legendary"),
+        /** Nothing: it happens by itself when the creature dies ({@link Feature#onDeath}). */
+        ON_DEATH(CombatEvent.AbilityUse.NO_COST);
 
         private final String code;
 

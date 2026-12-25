@@ -2,6 +2,8 @@ package org.omnomnom.dnd.sim.domain.combat;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalInt;
+import java.util.Set;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.dice.Circumstances;
 
@@ -106,6 +108,33 @@ public interface Feature {
      * and has a use left, the use is spent and the answer is what it is called; else empty.
      */
     default Optional<String> turnFailedSave() {
+        return Optional.empty();
+    }
+
+    /**
+     * The owner is about to drop to 0 Hit Points: the DC of the Constitution save by which it stays up with 1 Hit Point
+     * instead (Undead Fortitude), or empty when it has no such save against this damage.
+     *
+     * @param dealt the damage it takes, after its defenses
+     * @param types what kinds of damage are in that
+     * @param critical it comes of a Critical Hit
+     */
+    default OptionalInt saveAgainstDropping(Combatant self, int dealt, Set<DamageType> types, boolean critical) {
+        return OptionalInt.empty();
+    }
+
+    /** Whether damage of this type does the owner no harm but gives it as many Hit Points back (Fire Absorption). */
+    default boolean absorbs(DamageType type) {
+        return false;
+    }
+
+    /** What happens around the owner at the moment it dies (Death Burst): a save action that costs nothing. */
+    default Optional<SaveAction> onDeath() {
+        return Optional.empty();
+    }
+
+    /** How the owner can turn a hit against it into a miss, as a Reaction (Parry, Riposte). */
+    default Optional<Parry> parry() {
         return Optional.empty();
     }
 

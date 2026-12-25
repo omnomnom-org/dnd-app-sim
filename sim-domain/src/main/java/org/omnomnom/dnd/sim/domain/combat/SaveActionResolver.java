@@ -162,9 +162,33 @@ final class SaveActionResolver {
         if (victims.isEmpty()) {
             return OptionalInt.empty();
         }
-        // Who lies in the area is settled before anybody is hurt: a creature this use drops is not hit twice.
-        List<Combatant> fallen = fallenIn(self, action, aim);
         recordOf(self).spend(action);
+        return OptionalInt.of(carryOut(self, action, victims, fallenIn(self, action, aim)));
+    }
+
+    /**
+     * What happens at the moment {@code dead} dies ("The mephit explodes when it dies"), once, from the cell it died on. It
+     * is nobody's choice, so unlike a {@link #use} it also goes off when all it reaches are opponents at 0 Hit Points.
+     */
+    void useAtDeath(Combatant dead) {
+        for (Feature f : dead.features()) {
+            f.onDeath().ifPresent(action -> {
+                List<Combatant> victims = victims(dead, action, dead.position());
+                List<Combatant> fallen = fallenIn(dead, action, dead.position());
+                if (!victims.isEmpty() || !fallen.isEmpty()) {
+                    carryOut(dead, action, victims, fallen);
+                }
+            });
+        }
+    }
+
+    /**
+     * The saves, the damage and the effects of one use. Returns the damage dealt.
+     *
+     * @param fallen who lies in the area at 0 Hit Points; settled, like the victims, before anybody is hurt: a creature this
+     *     use drops is not hit twice
+     */
+    private int carryOut(Combatant self, SaveAction action, List<Combatant> victims, List<Combatant> fallen) {
         Damage rolled = rollDamage(self, action);
         // Every victim saves before anybody is hurt: an aura or a buff that is in place when the action is used helps
         // them all, whoever the same action drops or shakes out of concentration.
@@ -190,7 +214,7 @@ final class SaveActionResolver {
                 riders.onFailedSave(victims.get(i), self, action);
             }
         }
-        return OptionalInt.of(total);
+        return total;
     }
 
     /**
