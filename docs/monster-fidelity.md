@@ -834,7 +834,8 @@ libraries (a prototype, 24 runs a scenario, the same levels, also before version
 What there is to fear of a creature, and what is gained by taking its turn away, is one measure (`TacticalPolicy.worthOfATurn`): the
 more of
 
-- **its attacks**: its strongest routine or its Attack action, at a chance to hit of 0.6, for nobody in particular is attacked;
+- **its attacks**: its strongest routine or its Attack action, at a chance to hit of 0.6, for nobody in particular is attacked, with
+  [what comes on top of its hits](#what-comes-on-top-of-a-hit);
 - **its best damage spell**: of its cantrips and of the damage spells it has a slot for, each from the highest slot it has left. A spell
   attack counts its average damage times its rays at the same 0.6, a spell with a saving throw three quarters of its average, or
   half when a success avoids it all. One creature is caught, whatever Hit Points it has. A druid in the form of a Beast casts nothing,
@@ -842,7 +843,7 @@ more of
   spells until it has taken it.
 
 A wizard of level 5 with a slot for its Fireball is worth 21 a turn, and 2.1 with its weapon, which was all that counted before
-there was this measure; a fighter of that level is worth 13.2. When the slots are spent the wizard counts for its cantrip. The
+there was this measure; a fighter of that level is worth 13.2, and a barbarian 20.9 while it rages or can begin to and 12.6 when it cannot. When the slots are spent the wizard counts for its cantrip. The
 measure decides
 
 - whom a creature attacks (above);
@@ -854,9 +855,34 @@ A round of the enemies, when a healer asks whether a heal of its own buys one, i
 Armor Class. A Haste, a Bless and a Vicious Mockery work on attacks and still go by the attacks alone, with every one hitting.
 
 **What it does not count:** control, healing and buffs (a bard counts for its Starry Wisp, whatever else it can do); a second creature
-that an area would catch; what a feature adds to a hit, Sneak Attack above all (a rogue of level 17 counts for one
-thrust of its rapier); and breaths and other save actions. Counting the save actions too was tried and moved no mean of the party
+that an area would catch; attacks beyond the Attack action (a monk's bonus strikes, the one of a Haste, a second Quickened spell);
+damage that goes on after the hit; and breaths and other save actions. Counting the save actions too was tried and moved no mean of the party
 libraries by more than 0.02.
+
+### What comes on top of a hit
+
+Until rules version 16 a creature was judged by its weapons as they are, and a barbarian in a Rage or a paladin with its slots looked
+half as dangerous as it was. Now everything counts that [a feature or a mark](hero-play.md#what-a-hit-adds) or [an attack's own
+words](#traits-reactions-and-dying) will add to the hits of a turn that begins now (`DamageOnTop`), **as far as it is really there**:
+
+| What | Counts | For whom |
+| --- | --- | --- |
+| Rage, and Frenzy | in a Rage, or with a use left and a Bonus Action to begin one | everybody |
+| Divine Smite | with the free one or a slot left, and a Bonus Action: the dice of the slot it will take, the lowest | everybody; a Fiend or an Undead one die more |
+| Sneak Attack | for a rogue that can take Steady Aim. A younger one needs a friend beside its target, which is not foreseen | everybody |
+| Colossus Slayer | | whoever has lost Hit Points |
+| Hunter's Mark, Hex | with every hit of a weapon and every ray of a spell | the one that bears it, and nobody else |
+| Radiant Strikes | always, as a part of the weapon | everybody |
+| "if the target is Bloodied" (the blood hawk), "if the target is Grappled" (the mimic) | in place of the usual damage or beside it, as the text has it | whoever is Bloodied, whom the mimic holds |
+| "if the swarm is Bloodied" | the lesser damage | everybody |
+
+What comes with every hit counts for every attack. What comes once a turn counts at the chance that one of the attacks hits: 0.6 for a
+rogue's one, 0.84 for a barbarian's two. What cannot hurt the one that asks counts nothing for it. A creature that asks for itself knows what is
+left of its own turn, and pays for a slot; the slots of another are seen and not priced, as those of a caster are. What depends on the roll (a
+goblin's "if the attack roll had Advantage") or on a run before the blow (a boar's) is not foreseen and does not count.
+
+That is not too much: in the party libraries a rogue has its Sneak Attack on 0.8 of the turns on which it attacks, a barbarian its Frenzy on 0.8
+of them at level 3 and on nearly all at level 11, and a paladin with a slot smites on 0.6 and 0.7 of them.
 
 ### The chance to hit
 
@@ -1382,9 +1408,9 @@ golden files it moves (see [Golden tests](#golden-tests)).
 - **Known of immunities, and not built.**
   - The choice of a *target* does not look at them ([How a monster chooses](#how-a-monster-chooses)). In six fights of mixed
     monsters that would have been worth at most 0.025, and in the libraries nothing.
-  - A weapon is weighed by its own damage. So a paladin counts its Longsword as nothing against a black pudding or an ochre
-    jelly, which are immune to Slashing damage, though the Radiant damage of its Divine Smite would get through. No library
-    has either.
+  - Between two weapons only what comes with every hit is weighed. So a paladin below level 11 takes its Longsword for no better than
+    any other weapon against a black pudding or an ochre jelly, which are immune to Slashing damage, though the Radiant damage of its Divine
+    Smite would get through. No library has either.
 - **Known of traits and reactions, and not built.** Of the 63 `trait` gaps Flyby (7), what a swarm is (7), four Fire
   Auras, four kinds of Incorporeal Movement and three Misty Escapes of the vampires, at 0 Hit Points, are the ones that more
   than two monsters have; the others belong to one or two each. The 12 `reaction` gaps are twelve texts of their own, three of
