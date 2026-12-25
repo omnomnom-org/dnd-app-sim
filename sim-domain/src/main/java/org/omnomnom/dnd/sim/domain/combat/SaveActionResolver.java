@@ -230,7 +230,8 @@ final class SaveActionResolver {
     /** One victim's saving throw, from a stream of its own; a success may make it immune from now on. */
     private boolean saves(Combatant self, SaveAction action, Combatant victim) {
         String label = self.id() + ":" + action.name() + ":" + victim.id() + Rolls.SAVE_SUFFIX;
-        boolean saved = rolls.save(label, victim, action.save(), action.name() + ":" + self.id(), action.dc()).success();
+        SavingThrow asked = SavingThrow.against(action.save(), action.dc()).withConditionAtStake(!action.onFail().isEmpty());
+        boolean saved = rolls.save(label, victim, asked, action.name() + ":" + self.id()).success();
         if (saved && action.immuneOnSuccess()) {
             recordOf(self).makeImmune(action, victim);
         }

@@ -34,11 +34,13 @@ final class WeaponAttackResolver {
      * One attack that hit, as its riders need to know it.
      *
      * @param adv the advantage state the attack roll was made with
+     * @param situation the moment of the roll
      */
     private record Hit(
-            Combatant self, Combatant target, AttackProfile profile, boolean crit, Advantage adv, Source source, TurnResources turn) {}
+            Combatant self, Combatant target, AttackProfile profile, boolean crit, Advantage adv, AttackSituation situation,
+            Source source, TurnResources turn) {}
 
-    /** What the attacker's and target's features bring to an attack roll, and a flat to-hit bonus. */
+    /** What the attacker's features and the attack itself bring to an attack roll, and a flat to-hit bonus. */
     private record FeatureMods(Circumstances circumstances, int toHit) {}
 
     private final FightContext ctx;
@@ -71,7 +73,8 @@ final class WeaponAttackResolver {
         }
 
         boolean within5 = dist <= 5;
-        FeatureMods mods = featureMods(self, target, profile);
+        AttackSituation situation = situation(self, target);
+        FeatureMods mods = featureMods(self, target, profile, situation);
         // Every source of Advantage and Disadvantage is in before the two are netted, once.
         Advantage adv = rolls.attackCircumstances(self, target).and(range.get()).and(mods.circumstances()).net();
 
@@ -89,7 +92,7 @@ final class WeaponAttackResolver {
         }
 
         boolean crit = result.crit() || Conditions.isAutoCritTarget(target, within5);
-        Hit hit = new Hit(self, target, profile, crit, adv, source, turn);
+        Hit hit = new Hit(self, target, profile, crit, adv, situation, source, turn);
         DamageApplier.Landed landed = damage.land(target, rollDamage(hit));
         if (source == Source.ACTION) {
             ctx.log(new CombatEvent.Attack(self.id(), target.id(), profile.name(), result.d20(), true, crit, landed.dealt()));
@@ -113,21 +116,25 @@ final class WeaponAttackResolver {
         return Optional.of(Circumstances.disadvantageIf(dist > normal));
     }
 
+    private AttackSituation situation(Combatant self, Combatant target) {
+        boolean held = target.effects().holds().stream().anyMatch(hold -> hold.source().equals(self.id()));
+        return new AttackSituation(ctx.roster().hasAdjacentAlly(self, target), held, ctx.round());
+    }
+
     /**
-     * Feature-driven modifiers: the attacker's own features (Reckless Attack), the target's features that expose it
-     * (Reckless grants attackers advantage), and any flat to-hit bonus.
+     * What the attack brings of itself ("with Advantage if the target doesn't have all its Hit Points"), what the
+     * attacker's features do (Reckless Attack, Pack Tactics), and any flat to-hit bonus.
      */
-    private static FeatureMods featureMods(Combatant self, Combatant target, AttackProfile profile) {
-        boolean hasAdvantage = false;
+    private static FeatureMods featureMods(Combatant self, Combatant target, AttackProfile profile, AttackSituation situation) {
+        boolean hasAdvantage = profile.advantageWhen() != null && profile.advantageWhen().holds(self, target, situation, Advantage.NORMAL);
         boolean hasDisadvantage = false;
         int toHit = 0;
         for (Feature f : self.features()) {
-            OutgoingAttackMods mods = f.outgoingAttack(self, target, profile);
+            OutgoingAttackMods mods = f.outgoingAttack(self, target, profile, situation);
             hasAdvantage |= mods.advantage();
             hasDisadvantage |= mods.disadvantage();
             toHit += mods.toHit();
         }
-        hasAdvantage |= target.features().stream().anyMatch(f -> f.grantsAttackersAdvantage(target));
         return new FeatureMods(new Circumstances(hasAdvantage, hasDisadvantage), toHit);
     }
 
@@ -135,6 +142,7 @@ final class WeaponAttackResolver {
      * Primary damage, then each extra rider (the profile's, then those the attacker's features add on a hit), each
      * of its own type. A crit doubles the dice of every component but never the flat bonuses. A feature of
      * the attacker may set a lowest face for the weapon's own dice (Great Weapon Fighting); the riders roll as they are.
+     * What the attack deals only at certain times comes last, or in place of its own damage.
      */
     private Damage rollDamage(Hit hit) {
         Combatant self = hit.self();
@@ -152,8 +160,18 @@ final class WeaponAttackResolver {
         for (Feature f : self.features()) {
             minimumFace = Math.max(minimumFace, f.minimumWeaponDamageDie(self, profile));
         }
+        ExtraDamage own = new ExtraDamage(profile.damage(), profile.damageType());
+        for (AttackProfile.Conditional now : profile.conditionalDamage()) {
+            if (now.when().holds(self, target, hit.situation(), hit.adv())) {
+                if (now.instead()) {
+                    own = now.damage();
+                } else {
+                    extras.add(now.damage());
+                }
+            }
+        }
         List<Damage.Component> rolled = new ArrayList<>();
-        rolled.add(new Damage.Component(profile.damageType(), roll(profile.damage(), minimumFace, crit, dmgStream)));
+        rolled.add(new Damage.Component(own.type(), roll(own.damage(), minimumFace, crit, dmgStream)));
         for (ExtraDamage extra : extras) {
             rolled.add(new Damage.Component(extra.type(), roll(extra.damage(), 1, crit, dmgStream)));
         }

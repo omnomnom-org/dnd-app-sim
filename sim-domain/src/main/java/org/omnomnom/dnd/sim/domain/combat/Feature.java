@@ -3,6 +3,7 @@ package org.omnomnom.dnd.sim.domain.combat;
 import java.util.List;
 import java.util.Optional;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
+import org.omnomnom.dnd.sim.domain.dice.Circumstances;
 
 /**
  * The hooks a class feature, feat, or item effect uses to influence combat. A feature belongs to exactly one
@@ -42,6 +43,11 @@ public interface Feature {
         return OutgoingAttackMods.NONE;
     }
 
+    /** As above, for a feature that asks for more of the moment than the two creatures and the weapon (Pack Tactics). */
+    default OutgoingAttackMods outgoingAttack(Combatant self, Combatant target, AttackProfile weapon, AttackSituation situation) {
+        return outgoingAttack(self, target, weapon);
+    }
+
     /** Extra damage components applied when the owner hits. May consume once-per-turn state. */
     default List<ExtraDamage> onHit(OnHitContext ctx) {
         return List.of();
@@ -71,6 +77,37 @@ public interface Feature {
 
     /** The owner reduced {@code victim} to 0 HP this attack or spell (Warlock Dark One's Blessing). */
     default void onKill(Combatant self, Combatant victim) {}
+
+    /** Whether attack rolls against the owner are made with Disadvantage now (Blurred Form). */
+    default boolean imposesAttackersDisadvantage(Combatant self) {
+        return false;
+    }
+
+    /** Whether the owner can walk out of an enemy's reach without provoking an opportunity attack (Agile). */
+    default boolean walksUnprovoking() {
+        return false;
+    }
+
+    /** What the feature brings to a saving throw of the owner's (Magic Resistance). */
+    default Circumstances incomingSave(Combatant self, SavingThrow save) {
+        return Circumstances.NONE;
+    }
+
+    /**
+     * Whether spells cannot touch the owner (Greater Magic Resistance): it succeeds without a roll on every save that magic
+     * forces, and the attack rolls of spells miss it without one.
+     */
+    default boolean isProofAgainstMagic() {
+        return false;
+    }
+
+    /**
+     * The owner has failed a save with a condition at stake. If the feature lets it succeed instead (Legendary Resistance)
+     * and has a use left, the use is spent and the answer is what it is called; else empty.
+     */
+    default Optional<String> turnFailedSave() {
+        return Optional.empty();
+    }
 
     /** Whether attacks against the owner currently have advantage (for example Reckless Attack). */
     default boolean grantsAttackersAdvantage(Combatant self) {

@@ -35,7 +35,7 @@ final class Riders {
     void onFailedSpellSave(Combatant victim, Combatant caster, Spell spell, SpellKind.Control control) {
         Limits limits = control.speedZero() ? Limits.NONE.withSpeed(Limits.Speed.ZERO) : Limits.NONE;
         impose(victim, EffectSpec.of(caster.id(), spell.name(), new Ending.Rounds(control.rounds()), control.condition())
-                .repeating(control.repeatSaveEndsEffect() ? new RepeatSave(control.save(), caster.spellSaveDc(), true) : null)
+                .repeating(control.repeatSaveEndsEffect() ? new RepeatSave(control.save(), caster.spellSaveDc(), true, true) : null)
                 .limiting(control.endsOnDamage() ? limits.endingOnDamage() : limits)
                 .heldBy(spell.concentration() ? caster.id() : null));
     }
@@ -59,7 +59,8 @@ final class Riders {
 
     private boolean saves(Combatant attacker, Combatant target, AttackProfile attack, Rider.Save save) {
         String label = attacker.id() + ":" + attack.name() + ":rider:" + target.id() + Rolls.SAVE_SUFFIX;
-        return rolls.save(label, target, save.ability(), attack.name() + ":rider:" + attacker.id(), save.dc()).success();
+        SavingThrow asked = SavingThrow.against(save.ability(), save.dc()).withConditionAtStake(true);
+        return rolls.save(label, target, asked, attack.name() + ":rider:" + attacker.id()).success();
     }
 
     /** What a save action does beyond damage to each creature that failed its save and is still up. */
@@ -99,7 +100,8 @@ final class Riders {
             return;
         }
         String label = attacker.id() + ":" + feature.id() + ":" + target.id() + Rolls.SAVE_SUFFIX;
-        if (!rolls.save(label, target, effect.save(), feature.id(), effect.dc()).success()) {
+        SavingThrow asked = SavingThrow.against(effect.save(), effect.dc()).withConditionAtStake(true);
+        if (!rolls.save(label, target, asked, feature.id()).success()) {
             impose(target, EffectSpec.of(attacker.id(), feature.id(), Ending.startOfTurnOf(attacker.id()), condition));
         }
     }

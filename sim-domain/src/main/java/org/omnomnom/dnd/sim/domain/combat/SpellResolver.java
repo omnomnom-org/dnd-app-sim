@@ -190,6 +190,9 @@ final class SpellResolver {
     private int fireRay(Cast c, SpellKind.AttackDamage ad, Dice damage, int perBeamBonus, int ray) {
         Combatant self = c.self();
         Combatant target = c.target();
+        if (Rolls.isProofAgainstMagic(target)) {
+            return 0;
+        }
         int buffToHit = rolls.buffAttackBonus(self, c.spell().id() + ":" + target.id() + ":" + ray);
         var atkStream = ctx.rng().stream(self.id() + ":" + c.spell().id() + ":" + target.id() + ":atk:" + ray);
         AttackResult result = AttackResolver.resolveAttack(atkStream, AttackParams.of(
@@ -319,6 +322,7 @@ final class SpellResolver {
 
     private SaveResult savesAgainst(Cast c, Combatant victim, Ability ability, int dc) {
         String label = c.self().id() + ":" + c.spell().id() + ":" + victim.id() + Rolls.SAVE_SUFFIX;
-        return rolls.save(label, victim, ability, c.spell().id() + ":" + c.self().id(), dc);
+        SavingThrow asked = SavingThrow.against(ability, dc).ofMagic(true).withConditionAtStake(c.spell().kind() instanceof SpellKind.Control);
+        return rolls.save(label, victim, asked, c.spell().id() + ":" + c.self().id());
     }
 }

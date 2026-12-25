@@ -90,10 +90,13 @@ final class MovementRules {
      * one that can take a reaction (so is conscious and not Incapacitated), has not used its reaction this round and
      * has a melee attack. Every walk provokes; a teleport is not a walk and never asks.
      *
-     * <p>Whatever later lets a creature move without provoking (Disengage, Flyby) belongs here, as a reason for this
-     * list to be empty or shorter.
+     * <p>Whatever lets a creature move without provoking belongs here, as a reason for this list to be empty or shorter: a
+     * feature of the mover's (Agile), and later Disengage and Flyby.
      */
     static List<Threat> threatsTo(FightContext ctx, Combatant mover) {
+        if (mover.features().stream().anyMatch(Feature::walksUnprovoking)) {
+            return List.of();
+        }
         List<Threat> threats = new ArrayList<>();
         ctx.roster().forEach(other -> {
             if (other.side() != mover.side() && ctx.reactions().available(other) && Conditions.canReact(other)) {

@@ -159,7 +159,7 @@ public final class Encounter {
         if (order.isEmpty()) {
             rollInitiative();
         }
-        round += 1;
+        round = ctx.nextRound();
         ctx.log(new CombatEvent.Round(round));
         for (Combatant c : order) {
             if (isOver()) {

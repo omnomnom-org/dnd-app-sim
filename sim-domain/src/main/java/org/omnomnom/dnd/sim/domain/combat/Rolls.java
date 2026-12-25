@@ -1,5 +1,6 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
+import java.util.Optional;
 import org.omnomnom.dnd.sim.domain.combat.AttackResolver.SaveParams;
 import org.omnomnom.dnd.sim.domain.combat.AttackResolver.SaveResult;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
@@ -53,13 +54,16 @@ final class Rolls {
 
     /**
      * What bears on an attack roll by {@code self} against {@code target} whatever the attack is made with, a weapon or
-     * a spell: the conditions of both, and what waits for this roll (the Disadvantage on "the next attack roll it
+     * a spell: the conditions of both, what the target's features let the attacker or take from it, and what waits for this roll (the Disadvantage on "the next attack roll it
      * makes", the Advantage on "the next attack roll made against" it), which the roll uses up, hit or miss. So this
      * is asked once for each attack roll that is made. What the weapon and the features of the two bring is added by
      * the caller, who then nets everything once.
      */
     Circumstances attackCircumstances(Combatant self, Combatant target) {
         return Conditions.attackAdvantage(self, target, ctx.distanceFt(self, target) <= MELEE_FT, ctx.roster()::isThere)
+                .and(new Circumstances(
+                        target.features().stream().anyMatch(f -> f.grantsAttackersAdvantage(target)),
+                        target.features().stream().anyMatch(f -> f.imposesAttackersDisadvantage(target))))
                 .and(self.effects().takeForOwnAttack())
                 .and(target.effects().takeForAttackAgainst());
     }
@@ -80,17 +84,48 @@ final class Rolls {
     }
 
     /**
-     * {@code saver} makes a saving throw against {@code dc}: d20 from the stream {@code streamLabel}, plus its modifier
-     * for {@code ability}, its buff dice (drawn from streams keyed by {@code buffTag}) and any Aura of Protection, with
-     * the Disadvantage its conditions give it. A creature whose conditions make it fail such a save does so without a
-     * roll: no stream is drawn from, the buff dice included.
+     * {@code saver} makes a saving throw: d20 from the stream {@code streamLabel}, plus its modifier for the ability, its
+     * buff dice (drawn from streams keyed by {@code buffTag}) and any Aura of Protection, with what its conditions and its
+     * features bring to it. A creature that is proof against magic succeeds on a save that a spell forces, and one whose
+     * conditions make it fail such a save fails it, without a roll: no stream is drawn from, the buff dice included.
+     *
+     * <p>A creature that fails where a condition is at stake may have a way to succeed instead (Legendary Resistance). It
+     * takes it, the first time and every time while it lasts; against damage alone it never does. That is a choice of this
+     * simulator, which has nobody to ask: a save falls on other creatures' turns.
      */
-    SaveResult save(String streamLabel, Combatant saver, Ability ability, String buffTag, int dc) {
-        if (Conditions.autoFailsSave(saver, ability)) {
-            return SaveResult.FAILED_WITHOUT_A_ROLL;
+    SaveResult save(String streamLabel, Combatant saver, SavingThrow save, String buffTag) {
+        if (save.magical() && isProofAgainstMagic(saver)) {
+            return SaveResult.SUCCEEDED_WITHOUT_A_ROLL;
         }
+        SaveResult result = Conditions.autoFailsSave(saver, save.ability())
+                ? SaveResult.FAILED_WITHOUT_A_ROLL
+                : roll(streamLabel, saver, save, buffTag);
+        return result.success() || !save.conditionAtStake() || !turnsItsFailure(saver) ? result : result.turned();
+    }
+
+    private SaveResult roll(String streamLabel, Combatant saver, SavingThrow save, String buffTag) {
         var stream = ctx.rng().stream(streamLabel);
-        int bonus = saver.saveBonus(ability) + buffSaveBonus(saver, buffTag) + ctx.roster().auraSaveBonus(saver);
-        return AttackResolver.resolveSave(stream, new SaveParams(bonus, dc, Conditions.saveAdvantage(saver, ability).net()));
+        int bonus = saver.saveBonus(save.ability()) + buffSaveBonus(saver, buffTag) + ctx.roster().auraSaveBonus(saver);
+        Circumstances all = Conditions.saveAdvantage(saver, save.ability());
+        for (Feature f : saver.features()) {
+            all = all.and(f.incomingSave(saver, save));
+        }
+        return AttackResolver.resolveSave(stream, new SaveParams(bonus, save.dc(), all.net()));
+    }
+
+    /** Whether no spell can do anything to the creature: it succeeds on every save one forces, and its attack rolls miss. */
+    static boolean isProofAgainstMagic(Combatant c) {
+        return c.features().stream().anyMatch(Feature::isProofAgainstMagic);
+    }
+
+    private boolean turnsItsFailure(Combatant saver) {
+        for (Feature f : saver.features()) {
+            Optional<String> spent = f.turnFailedSave();
+            if (spent.isPresent()) {
+                ctx.log(new CombatEvent.AbilityUse(saver.id(), spent.get(), CombatEvent.AbilityUse.NO_COST, 0, 0));
+                return true;
+            }
+        }
+        return false;
     }
 }

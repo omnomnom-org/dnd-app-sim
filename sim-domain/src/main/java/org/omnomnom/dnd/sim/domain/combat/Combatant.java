@@ -208,6 +208,14 @@ public final class Combatant {
         return vitals.exhaustionLevel();
     }
 
+    /**
+     * Bloodied: a word of the seed's stat blocks that it does not explain. The 2024 rules as remembered: "A creature is
+     * Bloodied while it has half its Hit Points or fewer remaining."
+     */
+    public boolean isBloodied() {
+        return hp() * 2 <= maxHp;
+    }
+
     /** Alive and above 0 HP (not unconscious). */
     public boolean isConscious() {
         return vitals.isConscious();

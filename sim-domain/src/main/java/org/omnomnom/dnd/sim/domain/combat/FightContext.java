@@ -22,6 +22,7 @@ final class FightContext {
     private int concentrationSeq;
     /** See {@link #moment}. */
     private int moment;
+    private int round;
 
     FightContext(Grid grid, List<Combatant> combatants, LabeledRandom rng, EventSink sink) {
         this.grid = grid;
@@ -58,6 +59,16 @@ final class FightContext {
     /** The next concentration-save sequence number; the first call returns 0. */
     int nextConcentrationSeq() {
         return concentrationSeq++;
+    }
+
+    /** The round of the fight, from 1; 0 before the first. */
+    int round() {
+        return round;
+    }
+
+    /** A round starts. Returns its number. */
+    int nextRound() {
+        return ++round;
     }
 
     /**

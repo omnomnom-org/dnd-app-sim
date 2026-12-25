@@ -15,6 +15,9 @@ import org.omnomnom.dnd.sim.domain.dice.Dice;
  * @param critRange lowest die face that crits (default 20)
  * @param finesse a Finesse weapon (matters for Sneak Attack eligibility)
  * @param onHit what a hit does beyond damage, in the stat block's order; empty for a hero's weapons
+ * @param advantageWhen when the attack rolls with Advantage by its own text; null for one that never does
+ * @param conditionalDamage damage that a hit deals only at certain times, in the stat block's order. No value of the attack
+ *     counts it: neither {@link #averageDamage} nor what the policy makes of that
  */
 public record AttackProfile(
         String name,
@@ -28,7 +31,9 @@ public record AttackProfile(
         List<ExtraDamage> extraDamage,
         Integer critRange,
         boolean finesse,
-        List<Rider> onHit) {
+        List<Rider> onHit,
+        AttackWhen advantageWhen,
+        List<Conditional> conditionalDamage) {
 
     public static final int DEFAULT_REACH_FT = 5;
     public static final int DEFAULT_CRIT_RANGE = 20;
@@ -36,7 +41,18 @@ public record AttackProfile(
     public AttackProfile {
         extraDamage = extraDamage == null ? List.of() : List.copyOf(extraDamage);
         onHit = List.copyOf(onHit);
+        conditionalDamage = List.copyOf(conditionalDamage);
+        if (advantageWhen == AttackWhen.ADVANTAGE) {
+            throw new IllegalArgumentException("an attack cannot have Advantage when it has Advantage: " + name);
+        }
     }
+
+    /**
+     * Damage that a hit deals only at certain times.
+     *
+     * @param instead it takes the place of the attack's own damage ("or 13 (2d12) if"); false when it comes on top ("plus")
+     */
+    public record Conditional(ExtraDamage damage, AttackWhen when, boolean instead) {}
 
     public int reachFtOrDefault() {
         return reachFt != null ? reachFt : DEFAULT_REACH_FT;
@@ -72,6 +88,8 @@ public record AttackProfile(
         private Integer critRange;
         private boolean finesse;
         private List<Rider> onHit = List.of();
+        private AttackWhen advantageWhen;
+        private List<Conditional> conditionalDamage = List.of();
 
         private Builder(String name, AttackKind kind, int attackBonus, Dice damage, DamageType damageType) {
             this.name = name;
@@ -116,10 +134,20 @@ public record AttackProfile(
             return this;
         }
 
+        public Builder advantageWhen(AttackWhen v) {
+            this.advantageWhen = v;
+            return this;
+        }
+
+        public Builder conditionalDamage(List<Conditional> v) {
+            this.conditionalDamage = v;
+            return this;
+        }
+
         public AttackProfile build() {
             return new AttackProfile(
                     name, kind, reachFt, rangeFt, rangeLongFt, attackBonus, damage, damageType, extraDamage,
-                    critRange, finesse, onHit);
+                    critRange, finesse, onHit, advantageWhen, conditionalDamage);
         }
     }
 }

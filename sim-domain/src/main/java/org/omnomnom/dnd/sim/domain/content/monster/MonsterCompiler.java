@@ -167,14 +167,14 @@ public final class MonsterCompiler {
         if (!action.attackKind().equals(RANGED)) {
             out.add(new AttackProfile(
                     action.actionName(), AttackKind.MELEE, reachFt(action), null, null,
-                    action.attackBonus(), hit.dice(), hit.type(), hit.extra(), null, false, MonsterRiders.of(effects, reachFt(action))));
+                    action.attackBonus(), hit.dice(), hit.type(), hit.extra(), null, false, MonsterRiders.of(effects, reachFt(action)), null, List.of()));
         }
         boolean atRange = action.attackKind().equals(RANGED)
                 || action.attackKind().equals(MELEE_OR_RANGED) && action.attackRangeFt() != null;
         if (atRange) {
             out.add(new AttackProfile(
                     action.actionName(), AttackKind.RANGED, null, action.attackRangeFt(), action.attackRangeLongFt(),
-                    action.attackBonus(), hit.dice(), hit.type(), hit.extra(), null, false, MonsterRiders.of(effects, longestRangeFt(action))));
+                    action.attackBonus(), hit.dice(), hit.type(), hit.extra(), null, false, MonsterRiders.of(effects, longestRangeFt(action)), null, List.of()));
         }
         return out;
     }
