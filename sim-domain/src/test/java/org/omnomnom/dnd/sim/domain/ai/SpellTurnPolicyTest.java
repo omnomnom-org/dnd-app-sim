@@ -283,7 +283,8 @@ class SpellTurnPolicyTest {
             build.routines(List.of(new AttackRoutine(List.of(new AttackRoutine.Slot(List.of(blade))))));
         }
         if (marks) {
-            build.resources(List.of(ResourceSpec.longRest(ResourceIds.HUNTERS_MARK, 1)));
+            build.resources(List.of(ResourceSpec.longRest(ResourceIds.HUNTERS_MARK, 1)))
+                    .spellcasting(new SpellcastingSpec(Ability.WIS, List.of(), List.of(), List.of(SpellCatalog.HUNTERS_MARK), false));
         }
         Combatant attacker = new Combatant(build.build());
         Combatant held = patterned("held", at(6, 5), 200, sword(10));

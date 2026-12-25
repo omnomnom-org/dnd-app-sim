@@ -28,8 +28,8 @@ import org.omnomnom.dnd.sim.domain.grid.GridMath;
  * AI would make a good build look bad). It is a utility-based action chooser: score candidate targets, pick the
  * best, move into range with the build's best weapon or spell, and use every attack the turn allows. Before all of
  * that a creature that lies Prone stands up; after it, one that is held and could do nothing tries to break free.
- * Healing, buffing, Lay on Hands, Steady Aim, Hunter's Mark and Quickened cantrips are handled by their own steps, and a monster's
- * actions that force saving throws (a breath weapon, a roar) by {@link SaveActionTactics}.
+ * Healing, buffing, Lay on Hands, Steady Aim, marks (Hunter's Mark, Hex) and Quickened cantrips are handled by their own
+ * steps, and a monster's actions that force saving throws (a breath weapon, a roar) by {@link SaveActionTactics}.
  *
  * <p>A policy is a pure function of the {@link TurnApi}, so one instance can safely drive any number of concurrent
  * fights. It began as a port of {@code sim/src/ai/policy.ts}; ties resolve to the first candidate, exactly as
@@ -60,6 +60,8 @@ public final class TacticalPolicy {
     private static final double BADLY_HURT_FRACTION = 0.4;
     /** Rounds a buff is assumed to go on helping, when it is weighed against what the action would otherwise do. */
     private static final double BUFF_ROUNDS = 3;
+    /** The rounds a mark is assumed to go on helping at most, when it is weighed against the slot it costs. */
+    private static final double MOST_ROUNDS_OF_A_MARK = 10;
 
     /** The default shared policy. */
     public static final TurnPolicy DEFAULT = create(TacticsWeights.DEFAULT);
@@ -275,18 +277,26 @@ public final class TacticalPolicy {
             case SpellKind.AttackDamage ad -> attackDamageValue(self, spell, ad, slotLevel, target);
             case SpellKind.Control ctl -> controlSpellValue(ctl, target, enemies);
             case SpellKind.SaveDamage sd -> saveDamageValue(self, sd, slotLevel, target, enemies);
-            case SpellKind.Heal heal -> 0; // healing and buffs are valued by their own steps
+            case SpellKind.Heal heal -> 0; // healing, buffs and marks are valued by their own steps
             case SpellKind.Buff buff -> 0;
+            case SpellKind.Mark mark -> 0;
         };
     }
 
     private static double attackDamageValue(Combatant self, Spell spell, SpellKind.AttackDamage ad, int slotLevel, Combatant target) {
-        int rays = ad.beams() != null
-                ? ad.beams().applyAsInt(self.level())
-                : Spell.raysAt(ad, slotLevel, Math.max(1, spell.level()));
-        int bonus = ad.addSpellMod() && self.spellAbility() != null ? self.abilityMod(self.spellAbility()) : 0;
-        double dmg = rays * (ad.damage().at(slotLevel, self.level()).mean() + bonus) * ASSUMED_HIT;
+        double dmg = raysOf(self, spell, ad, slotLevel) * averageRay(self, ad, slotLevel) * ASSUMED_HIT;
         return Math.min(dmg, target.hp());
+    }
+
+    /** How many attack rolls the spell makes, by the caster's level or by the slot. */
+    private static int raysOf(Combatant self, Spell spell, SpellKind.AttackDamage ad, int slotLevel) {
+        return ad.beams() != null ? ad.beams().applyAsInt(self.level()) : Spell.raysAt(ad, slotLevel, Math.max(1, spell.level()));
+    }
+
+    /** What one of its rays deals on average when it hits. */
+    private static double averageRay(Combatant self, SpellKind.AttackDamage ad, int slotLevel) {
+        int bonus = ad.addSpellMod() && self.spellAbility() != null ? self.abilityMod(self.spellAbility()) : 0;
+        return ad.damage().at(slotLevel, self.level()).mean() + bonus;
     }
 
     /**
@@ -379,8 +389,8 @@ public final class TacticalPolicy {
     /**
      * What the creature may cast with its action: its cantrips, then each levelled spell at every slot level it can
      * pay for, so a damage spell upcasts into a higher slot when the extra dice (capped at the target's HP) beat the
-     * slot's cost. Healing and buffs are handled by their own steps (tryHeal / tryBuff). A turn has one slot: once it
-     * is spent (a Healing Word for a fallen ally), cantrips are what is left. And a caster keeps what holds: while it
+     * slot's cost. Healing, buffs and marks are handled by their own steps (tryHeal / tryBuff / tryMark). A turn has one
+     * slot: once it is spent (a Healing Word for a fallen ally), cantrips are what is left. And a caster keeps what holds: while it
      * concentrates it considers no other spell that needs concentration.
      */
     private static List<Castable> castable(Combatant self, boolean slotSpent) {
@@ -389,7 +399,7 @@ public final class TacticalPolicy {
         Stream<Castable> levelled = self.spells().stream()
                 .filter(spell -> !slotSpent)
                 .filter(spell -> !(concentrating && spell.concentration()))
-                .filter(spell -> !(spell.kind() instanceof SpellKind.Heal || spell.kind() instanceof SpellKind.Buff))
+                .filter(spell -> !spell.targetsAllies() && !(spell.kind() instanceof SpellKind.Mark))
                 .flatMap(spell -> self.availableSlotLevels().stream()
                         .filter(slot -> slot >= spell.level())
                         .map(slot -> new Castable(spell, slot)));
@@ -814,23 +824,106 @@ public final class TacticalPolicy {
     }
 
     /**
-     * Hunter's Mark (Ranger): place the mark as a Bonus Action when the ranger has a free use and isn't already
-     * concentrating, so its hits carry the extra damage. The mark goes on the creature the ranger will attack this
-     * turn with its weapon or routine ({@link MovementTactics#weaponTarget}), which is worked out only on a turn on
-     * which it marks; a ranger with nothing to attack with marks the kill target. The free-use pool is the capability:
-     * content grants it only alongside the feature that makes the mark deal damage.
+     * The mark step: Hunter's Mark (Ranger) and Hex (Warlock), for a Bonus Action before the attacks that carry it. The mark
+     * goes on the creature the turn's attacks will go at ({@link #markTarget}).
+     *
+     * <ul>
+     *   <li>A creature that concentrates on its mark moves it when the creature marked is down, for nothing but the Bonus
+     *       Action, and does nothing while that one stands. A Hex cannot be moved on the turn on which its creature dropped:
+     *       the engine refuses it, and nothing else is tried.
+     *   <li>One that concentrates on something else keeps that.
+     *   <li>Otherwise a mark that a free use pays for is cast; a ranger out of uses marks no more.
+     *   <li>A mark that costs a slot is cast when it is worth more than the slot's best other use ({@link #worthItsSlot}).
+     * </ul>
      */
-    private static void tryMark(TurnApi api, MovementTactics moves, Targets targets) {
+    private static void tryMark(TurnApi api, MovementTactics moves, Targets targets, TacticsWeights weights) {
         Combatant self = api.self();
-        if (self.concentratingOn() != null || !api.resources().bonus()) {
+        Optional<Spell> known = spellsOfKind(self, SpellKind.Mark.class).stream().findFirst();
+        if (known.isEmpty() || !api.resources().bonus()) {
             return;
         }
-        if (self.resourceCount(ResourceIds.HUNTERS_MARK) <= 0) {
+        Spell mark = known.get();
+        if (self.concentratingOn() != null) {
+            boolean marksTheFallen = self.concentratingOn().equals(mark.id())
+                    && targets.enemies().stream().noneMatch(e -> e.id().equals(self.markedTarget()));
+            if (marksTheFallen) {
+                api.moveMark(markTarget(api, moves, targets, weights));
+            }
             return;
         }
-        OptionalInt rangeFt = attackRangeFt(self);
-        Combatant kill = targets.damage();
-        api.markTarget(rangeFt.isPresent() ? moves.weaponTarget(kill, rangeFt.getAsInt(), targets.toAttack()) : kill);
+        if (self.resourceCount(mark.id()) > 0) {
+            api.castSpell(mark, markTarget(api, moves, targets, weights));
+        } else if (!api.resources().slotSpent() && worthItsSlot(self, mark, targets)) {
+            api.castSpell(mark, markTarget(api, moves, targets, weights), firstSlotAtLeast(self, mark.level()), false);
+        }
+    }
+
+    /**
+     * Whom a mark goes on: the creature the attacks of the turn will go at. For a creature whose action goes to its weapon or
+     * routine that is the one it will attack ({@link MovementTactics#weaponTarget}); for one that casts, or has nothing to
+     * attack with, the damage target.
+     */
+    private static Combatant markTarget(TurnApi api, MovementTactics moves, Targets targets, TacticsWeights weights) {
+        OptionalInt rangeFt = attackRangeFt(api.self());
+        return rangeFt.isEmpty() || actionOptions(api, targets, weights).casts()
+                ? targets.damage()
+                : moves.weaponTarget(targets.damage(), rangeFt.getAsInt(), targets.toAttack());
+    }
+
+    /**
+     * Whether a mark that costs a slot (Hex) is worth it: more than the best the caster's other levelled spells could do with
+     * the slot now, as the action step values them, and more than nothing.
+     *
+     * <p>The mark adds its die to every hit of the caster's cantrip for the rest of the fight. So its worth is the attack rolls
+     * the caster's best attack cantrip makes a turn, at the assumed chance to hit, times what the die adds to a hit, times the
+     * rounds the fight has left, less the price of the slot. A hit adds the die's average, but no more than what one average
+     * hit of the cantrip leaves the damage target. The rounds are the Hit Points of all the enemies over what the cantrip is
+     * expected to deal a turn, rounded up, and at most {@link #MOST_ROUNDS_OF_A_MARK}. For a caster with no attack cantrip it
+     * is worth nothing.
+     */
+    private static boolean worthItsSlot(Combatant self, Spell mark, Targets targets) {
+        Integer slot = firstSlotAtLeast(self, mark.level());
+        Optional<CantripAttack> attack = bestCantripAttack(self);
+        if (slot == null || attack.isEmpty() || !(mark.kind() instanceof SpellKind.Mark kind)) {
+            return false;
+        }
+        double perHit = Math.min(kind.extraDamage().mean(), Math.max(0, targets.damage().hp() - attack.get().perHit()));
+        double hitPoints = sum(targets.enemies(), Combatant::hp);
+        double rounds = Math.min(MOST_ROUNDS_OF_A_MARK, Math.ceil(hitPoints / attack.get().perTurn()));
+        double worth = attack.get().rolls() * ASSUMED_HIT * perHit * rounds - slot * SLOT_PENALTY;
+        double other = castable(self, false).stream()
+                .filter(cast -> cast.slotLevel() > 0)
+                .mapToDouble(cast -> choice(self, cast, targets.damage(), targets.control(), targets.enemies()).ev())
+                .max()
+                .orElse(0);
+        return worth > Math.max(0, other);
+    }
+
+    /**
+     * What an attack cantrip does in a turn.
+     *
+     * @param rolls the attack rolls it makes
+     * @param perHit the average damage of one that hits
+     */
+    private record CantripAttack(int rolls, double perHit) {
+
+        /** What it is expected to deal a turn at the assumed chance to hit. */
+        double perTurn() {
+            return rolls * perHit * ASSUMED_HIT;
+        }
+    }
+
+    /** The caster's cantrip with an attack roll that deals most in a turn, if it has any. */
+    private static Optional<CantripAttack> bestCantripAttack(Combatant self) {
+        List<CantripAttack> attacks = self.cantrips().stream()
+                .filter(cantrip -> cantrip.kind() instanceof SpellKind.AttackDamage)
+                .map(cantrip -> cantripAttack(self, cantrip, (SpellKind.AttackDamage) cantrip.kind()))
+                .toList();
+        return Picks.firstMax(attacks, CantripAttack::perTurn);
+    }
+
+    private static CantripAttack cantripAttack(Combatant self, Spell cantrip, SpellKind.AttackDamage ad) {
+        return new CantripAttack(raysOf(self, cantrip, ad, 0), averageRay(self, ad, 0));
     }
 
     /**
@@ -897,8 +990,8 @@ public final class TacticalPolicy {
 
         // Steady Aim (bonus action) at somebody it can attack from where it stands; it then attacks that one.
         Optional<Combatant> aimedAt = trySteadyAim(api, targets, weights);
-        // Hunter's Mark on the creature it will attack (bonus action), before attacking.
-        tryMark(api, moves, targets);
+        // Hunter's Mark or Hex on the creature it will attack (bonus action), before attacking.
+        tryMark(api, moves, targets, weights);
         if (aimedAt.isPresent()) {
             strike(api, moves, primaryWeapon(api.self()), aimedAt.get(), targets, weights);
         } else {

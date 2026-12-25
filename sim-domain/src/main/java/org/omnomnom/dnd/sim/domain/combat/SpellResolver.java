@@ -14,6 +14,7 @@ import org.omnomnom.dnd.sim.domain.combat.spell.BuffSpec;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.core.Ability;
+import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.GridMath;
@@ -22,7 +23,8 @@ import org.omnomnom.dnd.sim.domain.rng.Rng;
 /**
  * Resolves a spell cast. Cantrips cost the action only; leveled spells also spend a slot (by default the spell's own
  * level). An attack-damage spell makes a spell attack per ray, at one creature or at several; a save-damage spell makes the target (and, for an area
- * spell, every enemy in radius of its cell) roll a save; the other kinds heal, impose a condition or place a buff.
+ * spell, every enemy in radius of its cell) roll a save; the other kinds heal, impose a condition, place a buff or mark a
+ * creature.
  */
 final class SpellResolver {
 
@@ -65,13 +67,14 @@ final class SpellResolver {
             Combatant self, Spell spell, Combatant target, Integer slotLevelArg, TurnResources resources, boolean quickened,
             List<Combatant> thenAt) {
         // Nobody throws a spell at the fallen, as nobody attacks them: only a heal is meant for a creature that is down.
-        if (!spell.targetsAllies() && !target.isConscious()) {
+        if (!spell.targetsAllies() && !target.isConscious() || spell.kind() instanceof SpellKind.Mark && target.side() == self.side()) {
             return OptionalInt.empty();
         }
-        if (!canSpendAction(self, spell, resources, quickened) || !allowedThisTurn(spell, resources, quickened)) {
+        boolean free = castsWithoutASlot(self, spell, slotLevelArg);
+        if (!canSpendAction(self, spell, resources, quickened) || !allowedThisTurn(spell, resources, quickened, free)) {
             return OptionalInt.empty();
         }
-        OptionalInt slot = slotLevelFor(self, spell, slotLevelArg);
+        OptionalInt slot = free ? OptionalInt.of(spell.level()) : slotLevelFor(self, spell, slotLevelArg);
         if (slot.isEmpty()) {
             return OptionalInt.empty();
         }
@@ -92,8 +95,11 @@ final class SpellResolver {
             applier.concentration().beforeAnother(self);
         }
         Outcome o = resolveKind(cast);
-        spend(self, spell, slotLevel, resources, quickened);
+        spend(cast, resources, quickened, free);
         ctx.log(new CombatEvent.SpellCast(self.id(), spell.name(), slotLevel, o.targetsHit(), o.damage(), o.healing()));
+        if (spell.kind() instanceof SpellKind.Mark) {
+            ctx.log(new CombatEvent.Marked(self.id(), target.id()));
+        }
         // A concentration spell that left nothing behind (everybody saved) leaves its caster not concentrating.
         applier.concentration().settle();
         return OptionalInt.of(o.damage());
@@ -115,8 +121,8 @@ final class SpellResolver {
      * the class features but not the general rules of spellcasting; both are the 2024 rules as remembered.
      *
      * <p><b>One slot a turn</b> (not in the seed): "On a turn, you can expend only one spell slot to cast a spell."
-     * Every spell of level 1 or higher cast here expends a slot, so a second one in a turn is refused; a cantrip
-     * never is.
+     * A second spell of level 1 or higher in a turn is refused when it would expend a slot; one that a feature makes free
+     * ({@link #castsWithoutASlot}) and a cantrip never are.
      *
      * <p><b>Quickened Spell</b> (not in the seed, whose Metamagic feature points to options it does not hold): "When
      * you cast a spell that has a casting time of an action, you can spend 2 Sorcery Points to change the casting
@@ -125,12 +131,21 @@ final class SpellResolver {
      * So a levelled spell Quickened and then a cantrip with the action is a legal turn; a levelled spell and then a
      * Quickened cantrip is not, nor a Quickened cantrip and then a levelled spell.
      */
-    private static boolean allowedThisTurn(Spell spell, TurnResources resources, boolean quickened) {
+    private static boolean allowedThisTurn(Spell spell, TurnResources resources, boolean quickened, boolean free) {
         boolean levelled = spell.level() > 0;
-        if (levelled && (resources.slotSpent || resources.quickened)) {
+        if (levelled && (resources.slotSpent && !free || resources.quickened)) {
             return false;
         }
         return !quickened || spell.action() == Spell.CastingTime.ACTION && !resources.levelledSpellCast;
+    }
+
+    /**
+     * Whether a use of the caster's own pays for the cast in place of a slot: it has one left in the pool whose id is the
+     * spell's (the seed, Favored Enemy, of Hunter's Mark: "You can cast it twice without expending a spell slot"). The spell
+     * is then cast at its own level; to cast it higher takes a slot.
+     */
+    private static boolean castsWithoutASlot(Combatant self, Spell spell, Integer requested) {
+        return spell.level() > 0 && self.resourceCount(spell.id()) > 0 && (requested == null || requested == spell.level());
     }
 
     /** The slot level to cast at (0 for a cantrip), or empty if the caster cannot cast at the requested level. */
@@ -152,11 +167,17 @@ final class SpellResolver {
             case SpellKind.Control ctl -> control(c, ctl);
             case SpellKind.Buff buff -> buff(c, buff);
             case SpellKind.SaveDamage sd -> saveDamage(c, sd);
+            case SpellKind.Mark mark -> mark(c);
         };
     }
 
-    /** Pay for the cast: the action, bonus action or Sorcery Points, the slot, and concentration; and note it on the turn. */
-    private static void spend(Combatant self, Spell spell, int slotLevel, TurnResources resources, boolean quickened) {
+    /**
+     * Pay for the cast: the action, bonus action or Sorcery Points, the slot or the use that stands for it, and
+     * concentration; and note it on the turn.
+     */
+    private static void spend(Cast c, TurnResources resources, boolean quickened, boolean free) {
+        Combatant self = c.self();
+        Spell spell = c.spell();
         if (quickened) {
             resources.spendBonus();
             resources.quickened = true;
@@ -167,8 +188,12 @@ final class SpellResolver {
             resources.spendAction();
         }
         if (spell.level() > 0) {
-            self.spendSlot(slotLevel);
-            resources.slotSpent = true;
+            if (free) {
+                self.spendResource(spell.id(), 1);
+            } else {
+                self.spendSlot(c.slotLevel());
+                resources.slotSpent = true;
+            }
             resources.levelledSpellCast = true;
         }
         if (spell.concentration()) {
@@ -236,10 +261,31 @@ final class SpellResolver {
         if (result.crit()) {
             raw += damage.withoutBonus().roll(c.damageStream());
         }
-        raw += perBeamBonus;
-        int dealt = DamageMitigation.applyResponse(raw, target.damageResponseFor(ad.damageType()));
-        target.noteDamage(ad.damageType(), dealt);
+        int dealt = mitigated(raw + perBeamBonus, ad.damageType(), target) + markDamage(c, target, result.crit());
         return applier.applySpellDamage(self, target, dealt);
+    }
+
+    /** What the caster's mark on the target adds to a spell attack that hit it: its dice, twice on a critical hit; else 0. */
+    private static int markDamage(Cast c, Combatant target, boolean crit) {
+        ExtraDamage mark = Marks.extraDamage(c.self(), target).orElse(null);
+        if (mark == null) {
+            return 0;
+        }
+        int raw = mark.damage().roll(c.damageStream()) + (crit ? mark.damage().withoutBonus().roll(c.damageStream()) : 0);
+        return mitigated(raw, mark.type(), target);
+    }
+
+    /** Damage of a type as the target takes it, which its features are told of. */
+    private static int mitigated(int raw, DamageType type, Combatant target) {
+        int dealt = DamageMitigation.applyResponse(raw, target.damageResponseFor(type));
+        target.noteDamage(type, dealt);
+        return dealt;
+    }
+
+    /** The target is the creature the caster has marked now; what that does is in {@link Marks}. */
+    private static Outcome mark(Cast c) {
+        c.self().setMarkedTarget(c.target().id());
+        return new Outcome(0, 0, 1);
     }
 
     /**

@@ -109,6 +109,14 @@ final class CasterPackages {
                 castableWith(slots, List.of(SpellCatalog.BLESS, SpellCatalog.CURE_WOUNDS)), false);
     }
 
+    /**
+     * The ranger always has Hunter's Mark prepared (the seed, Favored Enemy: "You always have the Hunter's Mark spell
+     * prepared."). Its own spell slots are not modelled, so it casts the spell with the free uses of that feature alone.
+     */
+    static SpellcastingSpec rangerSpellcasting() {
+        return new SpellcastingSpec(Ability.WIS, List.of(), List.of(), List.of(SpellCatalog.HUNTERS_MARK), false);
+    }
+
     /** The spells of a list a caster has a slot for at its level: a spell above its highest slot is not prepared. */
     private static List<Spell> castableWith(List<SpellcastingSpec.Slot> slots, List<Spell> spells) {
         int highest = slots.stream().mapToInt(SpellcastingSpec.Slot::level).max().orElse(0);
@@ -164,7 +172,8 @@ final class CasterPackages {
 
     /**
      * The Fiend patron's warlock. Hold Person takes hold of Humanoids only, so Mind Spike and Hypnotic Pattern (both on
-     * the warlock list) are what Pact Magic goes to against anything else. Its patron's spells are always prepared from
+     * the warlock list) are what Pact Magic goes to against anything else, and Hex where its attacks make more of the slot
+     * over the fight. Its patron's spells are always prepared from
      * the warlock level the seed's Fiend Spells table gives each: those of them the engine plays are added.
      *
      * @param fiendSpells the spell names of that table, each with its level
@@ -172,7 +181,8 @@ final class CasterPackages {
     private static void warlock(Draft d, Map<String, Integer> fiendSpells, int level) {
         d.ability = Ability.CHA;
         d.cantrips = List.of(SpellCatalog.ELDRITCH_BLAST); // the workhorse, with Agonizing Blast
-        List<Spell> spells = new ArrayList<>(List.of(SpellCatalog.HOLD_PERSON, SpellCatalog.MIND_SPIKE, SpellCatalog.HYPNOTIC_PATTERN));
+        List<Spell> spells = new ArrayList<>(List.of(SpellCatalog.HOLD_PERSON, SpellCatalog.MIND_SPIKE, SpellCatalog.HYPNOTIC_PATTERN,
+                SpellCatalog.HEX));
         for (Spell played : FIEND_SPELLS_PLAYED) {
             Integer from = fiendSpells.get(played.name());
             if (from != null && from <= level) {

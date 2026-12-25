@@ -139,8 +139,8 @@ final class WeaponAttackResolver {
     }
 
     /**
-     * Primary damage, then each extra rider (the profile's, then those the attacker's features add on a hit), each
-     * mitigated by its own type. A crit doubles the dice of every component but never the flat bonuses. A feature of
+     * Primary damage, then each extra rider (the profile's, then the attacker's mark on the target, then those its features
+     * add on a hit), each mitigated by its own type. A crit doubles the dice of every component but never the flat bonuses. A feature of
      * the attacker may set a lowest face for the weapon's own dice (Great Weapon Fighting); the riders roll as they are.
      */
     private int rollDamage(Hit hit) {
@@ -150,6 +150,7 @@ final class WeaponAttackResolver {
         boolean crit = hit.crit();
         var dmgStream = ctx.rng().stream(self.id() + ":" + profile.name() + ":" + target.id() + ":dmg");
         List<ExtraDamage> components = new ArrayList<>(profile.extraDamage());
+        Marks.extraDamage(self, target).ifPresent(components::add);
         OnHitContext onHit = onHitContext(hit);
         for (Feature f : self.features()) {
             components.addAll(f.onHit(onHit));

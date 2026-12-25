@@ -44,7 +44,7 @@ final class Concentration {
      */
     void end(Combatant caster) {
         caster.setConcentratingOn(null);
-        caster.setMarkedTarget(null); // Hunter's Mark drops with concentration
+        caster.setMarkedTarget(null); // a mark goes with the concentration that holds it
         ctx.log(new CombatEvent.ConcentrationBroken(caster.id()));
         ctx.roster().forEach(c -> {
             effects.end(c, effect -> caster.id().equals(effect.concentrationOwner()), ConditionChange.ENDED);
@@ -54,10 +54,13 @@ final class Concentration {
 
     /**
      * A conscious creature that takes damage while concentrating makes a Constitution save (DC 10 or half the damage,
-     * whichever is higher). On a failure its concentration ends.
+     * whichever is higher). On a failure its concentration ends. A creature whose concentration on that spell damage cannot
+     * break (Relentless Hunter) makes no save.
      */
     void saveAgainstDamage(Combatant target, int dealt) {
-        if (dealt <= 0 || target.concentratingOn() == null || !target.isConscious()) {
+        String spellId = target.concentratingOn();
+        if (dealt <= 0 || spellId == null || !target.isConscious()
+                || target.features().stream().anyMatch(f -> f.keepsConcentration(target, spellId))) {
             return;
         }
         int dc = Math.max(10, dealt / 2);

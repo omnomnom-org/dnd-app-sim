@@ -131,6 +131,16 @@ public sealed interface SpellKind {
     }
 
     /**
+     * A mark on one enemy (Hunter's Mark, Hex). While the caster concentrates on it, every hit it lands on that creature
+     * with an attack roll deals extra damage; when the creature drops to 0 Hit Points the caster can move the mark to
+     * another for a Bonus Action.
+     *
+     * @param extraDamage the dice each hit adds; a critical hit doubles them
+     * @param movedOnALaterTurnOnly the mark cannot be moved on the turn on which its creature dropped (Hex)
+     */
+    record Mark(Dice extraDamage, DamageType damageType, boolean movedOnALaterTurnOnly) implements SpellKind {}
+
+    /**
      * A beneficial effect placed on allies for a duration (Bless, Haste). Each modifier is optional so one kind
      * covers roll-rider buffs (Bless) and action/defence buffs (Haste).
      *

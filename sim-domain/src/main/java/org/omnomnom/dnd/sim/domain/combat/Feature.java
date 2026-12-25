@@ -53,6 +53,14 @@ public interface Feature {
     }
 
     /**
+     * Whether damage cannot break the owner's concentration on the spell of this id (Relentless Hunter, on Hunter's Mark): it
+     * then makes no saving throw for it. What else ends a concentration still does.
+     */
+    default boolean keepsConcentration(Combatant self, String spellId) {
+        return false;
+    }
+
+    /**
      * Whether the owner can take Steady Aim (Rogue): a Bonus Action for Advantage on its next attack roll of the turn,
      * if it has not moved. What it costs and does is the engine's ({@link TurnApi#steadyAim}); the feature only says that
      * its owner has it.

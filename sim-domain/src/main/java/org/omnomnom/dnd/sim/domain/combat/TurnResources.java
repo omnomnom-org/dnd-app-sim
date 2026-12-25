@@ -16,6 +16,8 @@ public final class TurnResources {
     boolean levelledSpellCast;
     /** A spell was Quickened this turn. */
     boolean quickened;
+    /** The creature it had marked was down already when the turn began ({@link Marks}). */
+    boolean markWasLoose;
     /** A walk of this turn took a step, however short the walk was cut. */
     private boolean moved;
     /** What of the movement was spent this turn, in whatever way. */

@@ -393,7 +393,7 @@ class CharacterCompilerTest {
         ClassInfo ranger = new ClassInfo("ranger", 10, List.of(Ability.STR, Ability.DEX));
         Combatant hunter = CharacterCompiler.compile(
                 BuildSpec.builder("H", ranger, 5, AbilityScores.allTens(), LONGBOW).subclass("hunter").build());
-        assertThat(hunter.features().stream().map(Feature::id)).containsExactly("hunters-mark", "colossus-slayer");
+        assertThat(hunter.features().stream().map(Feature::id)).containsExactly("colossus-slayer");
         assertThat(hunter.resourceCount("hunters-mark")).isEqualTo(3); // proficiency bonus at level 5
 
         ClassInfo monk = new ClassInfo("monk", 8, List.of(Ability.STR, Ability.DEX));

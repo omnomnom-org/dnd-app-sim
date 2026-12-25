@@ -273,6 +273,7 @@ class CasterPackagesTest {
             }
             SpellcastingSpec paladin = catalog.gishSpellcastingFor(BuildClass.PALADIN);
             assertThat(SPELL_LISTS.get("paladin")).containsAll(ids(paladin.cantrips())).containsAll(ids(paladin.spells()));
+            assertThat(SPELL_LISTS.get("ranger")).containsAll(ids(catalog.gishSpellcastingFor(BuildClass.RANGER).spells()));
             checked += paladin.spells().size();
         }
         assertThat(checked).isGreaterThan(70);
@@ -296,14 +297,14 @@ class CasterPackagesTest {
 
     /**
      * The levels are the seed's and not the first level a slot would allow. A level 2 warlock has slots for Burning
-     * Hands and no patron yet (the table starts at 3); a level 5 bard has slots for Bless and Haste and learns them at 6.
+     * Hands and no patron yet (the table starts at 3), so Hex is all it casts with them; a level 5 bard has slots for Bless and Haste and learns them at 6.
      */
     @Test
     void subclassSpellsArriveAtTheLevelTheSeedGives() {
-        assertThat(ids(BETWEEN_CHECKPOINTS.get("warlock 2").spells())).isEmpty();
+        assertThat(ids(BETWEEN_CHECKPOINTS.get("warlock 2").spells())).containsExactly("hex");
         assertThat(BETWEEN_CHECKPOINTS.get("warlock 2").slots()).isNotEmpty();
         assertThat(ids(BETWEEN_CHECKPOINTS.get("warlock 4").spells()))
-                .containsExactly("hold-person", "mind-spike", "burning-hands", "scorching-ray");
+                .containsExactly("hold-person", "mind-spike", "hex", "burning-hands", "scorching-ray");
         assertThat(ids(BETWEEN_CHECKPOINTS.get("warlock 5").spells())).contains("fireball");
         assertThat(ids(BETWEEN_CHECKPOINTS.get("bard 5").spells()))
                 .containsExactly("cure-wounds", "healing-word", "hold-person", "hypnotic-pattern");
@@ -361,34 +362,28 @@ class CasterPackagesTest {
     }
 
     /**
-     * Mind Spike and Hypnotic Pattern are warlock spells; Burning Hands and Scorching Ray (from level 3) and Fireball
+     * Mind Spike, Hypnotic Pattern and Hex are warlock spells; Burning Hands and Scorching Ray (from level 3) and Fireball
      * (from level 5) are the Fiend patron's always-prepared spells that the engine plays.
      */
     @Test
     void theWarlocksPactSlotsHaveSpellsToGoTo() {
         assertThat(ids(CATALOGS.get(3).casterPackageFor(BuildClass.WARLOCK).spells()))
-                .containsExactly("hold-person", "mind-spike", "burning-hands", "scorching-ray");
+                .containsExactly("hold-person", "mind-spike", "hex", "burning-hands", "scorching-ray");
         for (int level : new int[] {5, 11, 17}) {
             assertThat(ids(CATALOGS.get(level).casterPackageFor(BuildClass.WARLOCK).spells()))
-                    .containsExactly("hold-person", "mind-spike", "hypnotic-pattern", "burning-hands", "scorching-ray", "fireball");
+                    .containsExactly("hold-person", "mind-spike", "hypnotic-pattern", "hex", "burning-hands", "scorching-ray", "fireball");
         }
     }
-
-    /**
-     * The monsters of the libraries the warlock has no slot spell for, by level: a known gap, written down so that it
-     * is seen when it closes and when a second one appears. The iron golem, which the parties of three and of six meet
-     * at level 17, is immune to fire, to psychic damage and to charms (docs/scenarios.md, "What stays weak").
-     */
-    private static final Map<Integer, Set<String>> NO_SLOT_SPELL_AGAINST = Map.of(17, Set.of("iron-golem"));
 
     /**
      * At every level, against every monster of that level's solo library and of the party libraries of the three
      * reference parties (six, four and three members, who meet different monsters), the warlock holds a spell it can
      * cast with a Pact Magic slot and that can affect the monster: damage the monster is not immune to, or a condition
-     * that can take hold of it. The exceptions are those of {@link #NO_SLOT_SPELL_AGAINST} and no others.
+     * that can take hold of it. Against the iron golem, which the parties of three and of six meet at level 17, that is Hex
+     * and nothing else: it is immune to fire, to psychic damage and to charms.
      */
     @Test
-    void theWarlockHasASlotSpellForEveryMonsterOfTheLibrariesButTheIronGolem() {
+    void theWarlockHasASlotSpellForEveryMonsterOfTheLibraries() {
         int monstersChecked = 0;
         Map<Integer, Set<String>> without = new TreeMap<>();
         for (int level : LEVELS) {
@@ -408,10 +403,11 @@ class CasterPackagesTest {
             }
         }
         assertThat(monstersChecked).isGreaterThan(400);
-        assertThat(without).as("monsters of the libraries the warlock has no slot spell for, by level").isEqualTo(NO_SLOT_SPELL_AGAINST);
+        assertThat(without).as("monsters of the libraries the warlock has no slot spell for, by level").isEmpty();
         assertThat(PartyTemplate.ALL).extracting(party -> party.roles().size()).containsExactly(6, 4, 3);
         Combatant ironGolem = MonsterCompiler.spawn(MONSTERS.find("iron-golem"), new MonsterCompiler.Placement("m", Side.ENEMY, new Cell(0, 0)));
-        assertThat(CATALOGS.get(17).casterPackageFor(BuildClass.WARLOCK).spells()).isNotEmpty().noneMatch(spell -> canAffect(spell, ironGolem));
+        assertThat(CATALOGS.get(17).casterPackageFor(BuildClass.WARLOCK).spells()).filteredOn(spell -> canAffect(spell, ironGolem))
+                .containsExactly(SpellCatalog.HEX);
         // Hold Person alone, the package of old, affects none of them: no monster of the libraries is a Humanoid.
         Combatant goblin = MonsterCompiler.spawn(MONSTERS.find("goblin-warrior"), new MonsterCompiler.Placement("m", Side.ENEMY, new Cell(0, 0)));
         assertThat(canAffect(SpellCatalog.HOLD_PERSON, goblin)).isFalse();
@@ -433,8 +429,23 @@ class CasterPackagesTest {
             case SpellKind.Control control -> Conditions.isSusceptibleTo(monster, control);
             case SpellKind.AttackDamage attack -> monster.damageResponseFor(attack.damageType()) != DamageResponse.IMMUNE;
             case SpellKind.SaveDamage save -> monster.damageResponseFor(save.damageType()) != DamageResponse.IMMUNE;
+            case SpellKind.Mark mark -> monster.damageResponseFor(mark.damageType()) != DamageResponse.IMMUNE;
             default -> false;
         };
+    }
+
+    /** Hunter's Mark and Hex: level 1, a Bonus Action, 90 feet, concentration, 1d6 on every hit; the Hex moves a turn later. */
+    @Test
+    void theTwoMarksAreWhatTheSeedSays() {
+        for (Spell mark : List.of(SpellCatalog.HUNTERS_MARK, SpellCatalog.HEX)) {
+            assertThat(mark.level()).isEqualTo(1);
+            assertThat(mark.rangeFt()).isEqualTo(90);
+            assertThat(mark.concentration()).isTrue();
+            assertThat(mark.action()).isEqualTo(Spell.CastingTime.BONUS);
+            assertThat(SpellCatalog.byId(mark.id())).isSameAs(mark);
+        }
+        assertThat(SpellCatalog.HUNTERS_MARK.kind()).isEqualTo(new SpellKind.Mark(Dice.of(1, 6), DamageType.FORCE, false));
+        assertThat(SpellCatalog.HEX.kind()).isEqualTo(new SpellKind.Mark(Dice.of(1, 6), DamageType.NECROTIC, true));
     }
 
     /** Starry Wisp: a ranged spell attack for 1d8 Radiant at 60 feet, a die more at levels 5, 11 and 17. */

@@ -3,6 +3,7 @@ package org.omnomnom.dnd.sim.domain.content.build;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell.CastingTime;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
@@ -62,6 +63,24 @@ public final class SpellCatalog {
     public static final Spell BURNING_HANDS = new Spell("burning-hands", "Burning Hands", 1, CastingTime.ACTION, 15, false,
             SpellKind.SaveDamage.of(Ability.DEX, Spell.upcastDice(1, 3, 6), DamageType.FIRE, SpellKind.OnSuccess.HALF)
                     .withAoe(15, true));
+
+    /**
+     * Hunter's Mark (Ranger). The seed: "Until the spell ends, you deal an extra 1d6 Force damage to the target whenever you
+     * hit it with an attack roll." and "If the target drops to 0 Hit Points before this spell ends, you can take a Bonus
+     * Action to move the mark to a new creature you can see within range." Bonus Action, 90 feet, concentration. The
+     * Advantage on checks to find the target has nothing to act on here.
+     */
+    public static final Spell HUNTERS_MARK = new Spell(ResourceIds.HUNTERS_MARK, "Hunter's Mark", 1, CastingTime.BONUS, 90, true,
+            new SpellKind.Mark(Dice.of(1, 6), DamageType.FORCE, false));
+
+    /**
+     * Hex (Warlock). The seed: "Until the spell ends, you deal an extra 1d6 Necrotic damage to the target whenever you hit it
+     * with an attack roll." and "If the target drops to 0 Hit Points before this spell ends, you can take a Bonus Action on a
+     * later turn to curse a new creature." Bonus Action, 90 feet, concentration. The Disadvantage on ability checks with a
+     * chosen ability is not played: the one check there is here is the escape from a grip.
+     */
+    public static final Spell HEX = new Spell("hex", "Hex", 1, CastingTime.BONUS, 90, true,
+            new SpellKind.Mark(Dice.of(1, 6), DamageType.NECROTIC, true));
 
     // ---- Level 2 -------------------------------------------------------------------------------
 
@@ -146,7 +165,7 @@ public final class SpellCatalog {
 
     static {
         for (Spell s : List.of(FIRE_BOLT, RAY_OF_FROST, ELDRITCH_BLAST, SACRED_FLAME, PRODUCE_FLAME, STARRY_WISP, GUIDING_BOLT,
-                BURNING_HANDS, SCORCHING_RAY, MOONBEAM, MIND_SPIKE, FIREBALL, CURE_WOUNDS, HEALING_WORD, HOLD_PERSON,
+                BURNING_HANDS, HUNTERS_MARK, HEX, SCORCHING_RAY, MOONBEAM, MIND_SPIKE, FIREBALL, CURE_WOUNDS, HEALING_WORD, HOLD_PERSON,
                 HYPNOTIC_PATTERN, BLESS, HASTE)) {
             BY_ID.put(s.id(), s);
         }

@@ -26,6 +26,7 @@ import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
+import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.Condition;
@@ -451,11 +452,15 @@ class MovementPolicyTest {
         assertThat(calls).contains("attack").doesNotContain(PASSAGE, THREATS, "move");
     }
 
+    /** What a ranger casts: Hunter's Mark, and no slots. */
+    private static final SpellcastingSpec HUNTERS_MARK_ALONE =
+            new SpellcastingSpec(Ability.WIS, List.of(), List.of(), List.of(SpellCatalog.HUNTERS_MARK), false);
+
     @Test
     void theMarkGoesOnTheCreatureAttacked() {
         // A ranger would rather attack the prey, which is too far off this turn, and attacks the opponent beside it.
         Combatant ranger = new Combatant(spec(MOVER, Side.PARTY, at(2, 5), 100).attacks(List.of(melee(SWORD, 5, 5)))
-                .resources(List.of(ResourceSpec.longRest(ResourceIds.HUNTERS_MARK, 2))).build());
+                .resources(List.of(ResourceSpec.longRest(ResourceIds.HUNTERS_MARK, 2))).spellcasting(HUNTERS_MARK_ALONE).build());
         Combatant beside = creature(BESIDE, Side.ENEMY, at(3, 5), 100);
 
         EventLog log = turn(POLICY, FIELD, ranger, preyOf(Side.ENEMY, at(15, 5)), beside);
@@ -467,7 +472,7 @@ class MovementPolicyTest {
     @Test
     void theMarkGoesOnTheCreatureItWouldRatherAttackWhenItCanGetAtIt() {
         Combatant ranger = new Combatant(spec(MOVER, Side.PARTY, at(2, 5), 100).attacks(List.of(melee(SWORD, 5, 5)))
-                .resources(List.of(ResourceSpec.longRest(ResourceIds.HUNTERS_MARK, 2))).build());
+                .resources(List.of(ResourceSpec.longRest(ResourceIds.HUNTERS_MARK, 2))).spellcasting(HUNTERS_MARK_ALONE).build());
         Combatant beside = creature(BESIDE, Side.ENEMY, at(3, 5), 100);
 
         EventLog log = turn(POLICY, FIELD, ranger, preyOf(Side.ENEMY, at(8, 5)), beside);
@@ -483,7 +488,7 @@ class MovementPolicyTest {
         AttackProfile claw = melee("Claw", 10, 6);
         Combatant monster = new Combatant(spec(MOVER, Side.ENEMY, at(2, 5), 100).attacks(List.of(claw))
                 .routines(List.of(new AttackRoutine(List.of(new AttackRoutine.Slot(List.of(claw))))))
-                .resources(List.of(ResourceSpec.longRest(ResourceIds.HUNTERS_MARK, 2))).build());
+                .resources(List.of(ResourceSpec.longRest(ResourceIds.HUNTERS_MARK, 2))).spellcasting(HUNTERS_MARK_ALONE).build());
         monster.addCondition(Condition.GRAPPLED);
         Combatant near = creature("near", Side.PARTY, at(4, 5), 1000);
 
@@ -502,7 +507,7 @@ class MovementPolicyTest {
         SaveAction breath = new SaveAction("Breath", SaveAction.Cost.ACTION, new Area.Cone(15), Ability.DEX, 15, flat(40), DamageType.FIRE,
                 List.of(), false, false, new SaveAction.Usage.AtWill());
         Combatant hunter = new Combatant(spec(MOVER, Side.ENEMY, at(8, 5), 100).attacks(List.of(melee(SWORD, 5, 5)))
-                .saveActions(List.of(breath)).resources(List.of(ResourceSpec.longRest(ResourceIds.HUNTERS_MARK, 2))).build());
+                .saveActions(List.of(breath)).resources(List.of(ResourceSpec.longRest(ResourceIds.HUNTERS_MARK, 2))).spellcasting(HUNTERS_MARK_ALONE).build());
         Combatant marked = creature("marked", Side.PARTY, at(4, 5), 1000);
         Combatant sturdyPrey = creature(PREY, Side.PARTY, at(22, 5), 1000);
         sturdyPrey.takeDamage(900);

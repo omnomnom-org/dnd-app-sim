@@ -146,8 +146,8 @@ class ApproachTest {
         }
 
         @Override
-        public boolean markTarget(Combatant target) {
-            return api.markTarget(target);
+        public boolean moveMark(Combatant target) {
+            return api.moveMark(target);
         }
 
         @Override
