@@ -62,6 +62,17 @@ final class DamageApplier {
         }
     }
 
+    /** What the damage would come to on {@code target}, after its defenses. Nothing lands. */
+    static int wouldDeal(Combatant target, Damage damage) {
+        int dealt = 0;
+        for (Damage.Component component : damage.components()) {
+            if (!target.absorbs(component.type())) {
+                dealt += DamageMitigation.applyResponse(component.amount(), target.damageResponseFor(component.type()));
+            }
+        }
+        return dealt;
+    }
+
     /** The damage lands and is followed up at once: that of a spell or of a save action. */
     Dealt deal(Combatant source, Combatant target, Damage damage) {
         return followUp(source, target, land(target, damage));

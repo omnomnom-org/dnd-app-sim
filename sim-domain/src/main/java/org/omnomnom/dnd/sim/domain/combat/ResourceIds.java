@@ -2,7 +2,7 @@ package org.omnomnom.dnd.sim.domain.combat;
 
 /**
  * The ids of the limited-use resource pools the engine itself reads or spends (see {@link ResourceSpec}): Rage uses,
- * Hunter's Mark free casts, the Lay on Hands pool, Focus and Sorcery Points, and Wild Shape uses. Content builds the
+ * Hunter's Mark free casts, the Lay on Hands pool, Focus and Sorcery Points, Wild Shape and Indomitable uses. Content builds the
  * pools with these ids and the encounter, policy and features spend them, so a typo cannot make them disagree.
  */
 public final class ResourceIds {
@@ -25,6 +25,9 @@ public final class ResourceIds {
      */
     public static final String FREE_DIVINE_SMITE = "divine-smite";
     public static final String WILD_SHAPE = "wild-shape";
+
+    /** The fighter's failed saves of a day that it can roll again. */
+    public static final String INDOMITABLE = "indomitable";
 
     /** The one use a day of Arcane Recovery (wizard) or Natural Recovery (druid): expended slots back at a Short Rest. */
     public static final String SLOT_RECOVERY = "slot-recovery";

@@ -162,10 +162,12 @@ public final class TurnResources {
         return action || attacksRemaining > 0 || extraAttackActions > 0 || bonusStrikes > 0 && weapon.kind() == AttackKind.MELEE;
     }
 
-    /** One of the strikes that a feature of {@code self} gave is made, and the feature is told so. */
+    /** One of the strikes that a feature of {@code self} gave is made, and the feature is told so: it may take back the others. */
     void payBonusStrike(Combatant self) {
         bonusStrikes -= 1;
-        self.features().forEach(f -> f.onBonusStrike(self));
+        for (Feature f : self.features()) {
+            bonusStrikes -= f.onBonusStrike(self);
+        }
     }
 
     /**

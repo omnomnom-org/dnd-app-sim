@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -13,8 +14,11 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.omnomnom.dnd.sim.adapter.out.content.SqliteContentSource;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.Feature;
+import org.omnomnom.dnd.sim.domain.combat.ResourceSpec;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponInfo;
 import org.omnomnom.dnd.sim.domain.content.feature.DeflectAttacksFeature;
+import org.omnomnom.dnd.sim.domain.content.feature.IndomitableFeature;
+import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 
@@ -46,7 +50,8 @@ class HeroDefencesTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"rogue, uncanny-dodge, 5", "monk, deflect, 3"})
+    @CsvSource({"rogue, uncanny-dodge, 5", "monk, deflect, 3", "barbarian, danger-sense, 2", "fighter, indomitable, 9",
+            "monk, disciplined-survivor, 14"})
     void eachFeatureComesAtTheLevelTheSeedGivesAndToNoOtherClass(String slug, String feature, int from) {
         assertThat(levelsWith(slug, feature)).isEqualTo(IntStream.rangeClosed(from, HIGHEST).boxed().toList());
         assertThat(BY_LEVEL.keySet()).filteredOn(other -> !levelsWith(other, feature).isEmpty()).containsExactly(slug);
@@ -55,8 +60,33 @@ class HeroDefencesTest {
     @Test
     void roguesAndMonksEvadeFromSevenAndNobodyElse() {
         List<Integer> fromSeven = IntStream.rangeClosed(7, HIGHEST).boxed().toList();
-        assertThat(BY_LEVEL.keySet()).filteredOn(slug -> !levelsWith(slug, "evasion").isEmpty()).containsExactlyInAnyOrder("rogue", "monk")
-                .allSatisfy(slug -> assertThat(levelsWith(slug, "evasion")).isEqualTo(fromSeven));
+        assertThat(levelsWith("rogue", "evasion")).isEqualTo(fromSeven);
+        assertThat(levelsWith("monk", "evasion")).isEqualTo(fromSeven);
+        assertThat(BY_LEVEL.keySet()).filteredOn(slug -> !levelsWith(slug, "evasion").isEmpty()).containsExactlyInAnyOrder("rogue", "monk");
+    }
+
+    /** "twice before a Long Rest starting at level 13 and three times before a Long Rest starting at level 17", with its level as the bonus. */
+    @ParameterizedTest
+    @CsvSource({"9, 1", "12, 1", "13, 2", "16, 2", "17, 3", "20, 3"})
+    void aFightersIndomitableUses(int level, int uses) {
+        Combatant fighter = hero("fighter", level);
+        assertThat(fighter.resourceCount("indomitable")).isEqualTo(uses);
+        assertThat(fighter.features()).contains(new IndomitableFeature(level));
+        assertThat(fighter.spec().resources()).containsExactly(ResourceSpec.longRest("indomitable", uses));
+    }
+
+    @Test
+    void aRogueOfFifteenAndAMonkOfFourteenAreProficientInMoreSaves() {
+        Set<Ability> two = Set.of(Ability.DEX, Ability.INT);
+        Set<Ability> four = Set.of(Ability.DEX, Ability.INT, Ability.WIS, Ability.CHA);
+        assertThat(hero("rogue", 14).spec().saveProficiencies()).isEqualTo(two);
+        assertThat(hero("rogue", 15).spec().saveProficiencies()).isEqualTo(four);
+        assertThat(hero("monk", 13).spec().saveProficiencies()).isEqualTo(Set.of(Ability.STR, Ability.DEX));
+        assertThat(hero("monk", 14).spec().saveProficiencies()).isEqualTo(Set.of(Ability.values()));
+        // Wisdom 10 (+0): the proficiency bonus of its level is all the save has.
+        assertThat(hero("monk", 13).saveBonus(Ability.WIS)).isZero();
+        assertThat(hero("monk", 14).saveBonus(Ability.WIS)).isEqualTo(5);
+        assertThat(hero("rogue", 15).saveBonus(Ability.CHA)).isEqualTo(5);
     }
 
     @Test

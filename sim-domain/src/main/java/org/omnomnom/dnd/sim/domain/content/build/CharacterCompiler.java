@@ -20,10 +20,13 @@ import org.omnomnom.dnd.sim.domain.content.equipment.WeaponInfo;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponProperty;
 import org.omnomnom.dnd.sim.domain.content.feature.AuraOfProtectionFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.ColossusSlayerFeature;
+import org.omnomnom.dnd.sim.domain.content.feature.DangerSenseFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.DeflectAttacksFeature;
-import org.omnomnom.dnd.sim.domain.content.feature.EvasionFeature;
+import org.omnomnom.dnd.sim.domain.content.feature.DisciplinedSurvivorFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.DivineSmiteFeature;
+import org.omnomnom.dnd.sim.domain.content.feature.EvasionFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.GreatWeaponFightingFeature;
+import org.omnomnom.dnd.sim.domain.content.feature.IndomitableFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.MartialArtsFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.PreciseHunterFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.RageFeature;
@@ -36,6 +39,7 @@ import org.omnomnom.dnd.sim.domain.content.feature.UncannyDodgeFeature;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.CoreRules;
+import org.omnomnom.dnd.sim.domain.core.Tiers;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
 
 /**
@@ -71,6 +75,14 @@ public final class CharacterCompiler {
     private static final String DEFLECT_ATTACKS = "monk-deflect-attacks";
     /** Seed: "You can now use your Deflect Attacks feature against attacks that deal any damage type". */
     private static final String DEFLECT_ENERGY = "monk-deflect-energy";
+    /** Seed: "You have Advantage on Dexterity saving throws unless you have the Incapacitated condition." */
+    private static final String DANGER_SENSE = "barbarian-danger-sense";
+    /** Seed: "If you fail a saving throw, you can reroll it with a bonus equal to your Fighter level." */
+    private static final String INDOMITABLE = "fighter-indomitable";
+    /** Seed: "You gain proficiency in Wisdom and Charisma saving throws." */
+    private static final String SLIPPERY_MIND = "rogue-slippery-mind";
+    /** Seed: "proficiency in all saving throws", and "you can expend 1 Focus Point to reroll" one that failed. */
+    private static final String DISCIPLINED_SURVIVOR = "monk-disciplined-survivor";
     /** Seed: "Taking damage can't break your Concentration on Hunter's Mark." */
     private static final String RELENTLESS_HUNTER = "ranger-relentless-hunter";
     /** Seed: "You have Advantage on attack rolls against the creature currently marked by your Hunter's Mark." */
@@ -270,6 +282,7 @@ public final class CharacterCompiler {
         Granted granted = new Granted();
         switch (spec.classInfo().slug()) {
             case "barbarian" -> grantBarbarian(spec, granted);
+            case "fighter" -> grantFighter(spec, granted);
             case "rogue" -> grantRogue(spec, granted);
             case "ranger" -> grantRanger(spec, granted);
             case "paladin" -> grantPaladin(spec, granted);
@@ -294,6 +307,18 @@ public final class CharacterCompiler {
         }
         if (spec.level() >= 2) {
             granted.features.add(RecklessAttackFeature::new); // Reckless Attack at level 2
+        }
+        if (spec.classInfo().hasFeature(DANGER_SENSE, spec.level())) {
+            granted.features.add(DangerSenseFeature::new);
+        }
+    }
+
+    /** Indomitable. The seed: "twice before a Long Rest starting at level 13 and three times before a Long Rest starting at level 17". */
+    private static void grantFighter(BuildSpec spec, Granted granted) {
+        if (spec.classInfo().hasFeature(INDOMITABLE, spec.level())) {
+            int uses = Tiers.pick(spec.level(), 1, Tiers.from(13, 2), Tiers.from(17, 3));
+            granted.resources.add(ResourceSpec.longRest(ResourceIds.INDOMITABLE, uses));
+            granted.features.add(() -> new IndomitableFeature(spec.level()));
         }
     }
 
@@ -367,6 +392,22 @@ public final class CharacterCompiler {
         if (spec.classInfo().hasFeature(MONK_EVASION, spec.level())) {
             granted.features.add(EvasionFeature::new);
         }
+        if (spec.classInfo().hasFeature(DISCIPLINED_SURVIVOR, spec.level())) {
+            granted.features.add(DisciplinedSurvivorFeature::new);
+        }
+    }
+
+    /** The saves the build is proficient in: those of its class, and what Slippery Mind and Disciplined Survivor add. */
+    private static Set<Ability> saveProficiencies(BuildSpec spec) {
+        if (spec.classInfo().hasFeature(DISCIPLINED_SURVIVOR, spec.level())) {
+            return EnumSet.allOf(Ability.class);
+        }
+        Set<Ability> saves = EnumSet.noneOf(Ability.class);
+        saves.addAll(ClassInfo.saveSet(spec.classInfo()));
+        if (spec.classInfo().hasFeature(SLIPPERY_MIND, spec.level())) {
+            saves.addAll(List.of(Ability.WIS, Ability.CHA));
+        }
+        return saves;
     }
 
     /** Compile a build into a {@link Combatant} placed on the board. */
@@ -377,7 +418,7 @@ public final class CharacterCompiler {
                         spec.id() != null ? spec.id() : spec.classInfo().slug(),
                         spec.name(), spec.side(), spec.level(), spec.abilities(), armorClass(spec),
                         maxHitPoints(spec.classInfo().hitDieSides(), spec.level(), conMod))
-                .saveProficiencies(ClassInfo.saveSet(spec.classInfo()))
+                .saveProficiencies(saveProficiencies(spec))
                 .attacks(weaponAttacks(spec))
                 .features(built.features())
                 .resources(built.resources())

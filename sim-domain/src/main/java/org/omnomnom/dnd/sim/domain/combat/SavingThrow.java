@@ -11,19 +11,46 @@ import org.omnomnom.dnd.sim.domain.core.Ability;
  * @param conditionAtStake a failure brings a condition or a limit on what the creature may do on its turns, or keeps one
  *     going. Damage is not that, and neither is Disadvantage on one attack roll (Vicious Mockery): nobody spends a Legendary
  *     Resistance on either
+ * @param concentrationAtStake a failure ends the creature's concentration
+ * @param damageAtStake the damage a failure lets through, after the creature's defenses; 0 when it is no save against damage
  */
-public record SavingThrow(Ability ability, int dc, boolean magical, boolean conditionAtStake) {
+public record SavingThrow(
+        Ability ability, int dc, boolean magical, boolean conditionAtStake, boolean concentrationAtStake, int damageAtStake) {
 
-    /** A save against damage alone, or against the end of a concentration, that no spell forces. */
+    /**
+     * Damage up to this share of the Hit Points it has left a creature takes sooner than it spends a use of something to roll
+     * again. The policy walks past a blow by the same measure ({@code TacticsWeights.DEFAULT_PROVOKE_TOLERANCE}).
+     */
+    static final double SHARE_OF_HIT_POINTS_TO_BEAR = 0.25;
+
+    /** A save that no spell forces, with nothing said yet of what is at stake. */
     static SavingThrow against(Ability ability, int dc) {
-        return new SavingThrow(ability, dc, false, false);
+        return new SavingThrow(ability, dc, false, false, false, 0);
     }
 
     SavingThrow ofMagic(boolean yes) {
-        return new SavingThrow(ability, dc, yes, conditionAtStake);
+        return new SavingThrow(ability, dc, yes, conditionAtStake, concentrationAtStake, damageAtStake);
     }
 
     SavingThrow withConditionAtStake(boolean yes) {
-        return new SavingThrow(ability, dc, magical, yes);
+        return new SavingThrow(ability, dc, magical, yes, concentrationAtStake, damageAtStake);
+    }
+
+    SavingThrow withConcentrationAtStake() {
+        return new SavingThrow(ability, dc, magical, conditionAtStake, true, damageAtStake);
+    }
+
+    SavingThrow withDamageAtStake(int v) {
+        return new SavingThrow(ability, dc, magical, conditionAtStake, concentrationAtStake, v);
+    }
+
+    /**
+     * Whether {@code saver} spends a use of something to roll this save again once it has failed: for a condition, for its
+     * concentration, and for damage above a quarter of the Hit Points it has left. A creature that has none left spends nothing.
+     * That is a choice of this simulator, which has nobody to ask.
+     */
+    boolean isWorthAReroll(Combatant saver) {
+        return saver.hp() > 0
+                && (conditionAtStake || concentrationAtStake || damageAtStake > SHARE_OF_HIT_POINTS_TO_BEAR * saver.hp());
     }
 }

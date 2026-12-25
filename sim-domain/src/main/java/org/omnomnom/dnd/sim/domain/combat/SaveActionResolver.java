@@ -286,12 +286,15 @@ final class SaveActionResolver {
     /** One victim's saving throw, from a stream of its own; a success may make it immune from now on. */
     private Caught saves(Combatant self, SaveAction action, Combatant victim, Damage rolled) {
         String label = self.id() + ":" + action.name() + ":" + victim.id() + Rolls.SAVE_SUFFIX;
+        boolean evades = victim.evades(action.save());
+        // A creature that is out of the fight gets nothing of the action but its damage.
         SavingThrow asked = SavingThrow.against(action.save(), action.dc())
-                .withConditionAtStake(action.onFail().stream().anyMatch(Rider::weighsMoreThanARoll));
+                .withConditionAtStake(victim.isInTheFight() && action.onFail().stream().anyMatch(Rider::weighsMoreThanARoll))
+                .withDamageAtStake(DamageApplier.wouldDeal(victim, rolled.afterSave(false, action.halfOnSuccess(), evades)));
         boolean saved = rolls.save(label, victim, asked, action.name() + ":" + self.id()).success();
         if (saved && action.immuneOnSuccess()) {
             recordOf(self).makeImmune(action, victim);
         }
-        return new Caught(victim, saved, rolled.afterSave(saved, action.halfOnSuccess(), victim.evades(action.save())));
+        return new Caught(victim, saved, rolled.afterSave(saved, action.halfOnSuccess(), evades));
     }
 }

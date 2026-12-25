@@ -108,8 +108,12 @@ public interface Feature {
     /**
      * The owner has made one of the strikes that {@link #bonusAttackActions} gave it. What they cost (the Focus Point of a
      * Flurry of Blows) is paid now, with the first of them: a turn on which there was nobody to strike costs nothing.
+     *
+     * @return how many of the strikes still to come it does not have after all: those of a Flurry whose point is gone by now
      */
-    default void onBonusStrike(Combatant self) {}
+    default int onBonusStrike(Combatant self) {
+        return 0;
+    }
 
     /**
      * Whether damage cannot break the owner's concentration on the spell of this id (Relentless Hunter, on Hunter's Mark): it
@@ -166,6 +170,15 @@ public interface Feature {
      * and has a use left, the use is spent and the answer is what it is called; else empty.
      */
     default Optional<String> turnFailedSave() {
+        return Optional.empty();
+    }
+
+    /**
+     * The owner has rolled a save and failed it, and more is at stake than it bears ({@link SavingThrow#isWorthAReroll}). If the
+     * feature lets it roll again (Indomitable, Disciplined Survivor) and has a use left, the use is spent and the answer is how;
+     * else empty.
+     */
+    default Optional<SaveReroll> rerollFailedSave(Combatant self) {
         return Optional.empty();
     }
 
