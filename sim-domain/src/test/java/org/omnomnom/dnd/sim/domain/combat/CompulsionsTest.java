@@ -215,7 +215,7 @@ class CompulsionsTest {
         assertThat(chase.turn.resources().bonus()).isTrue();
         assertThat(chase.skirmish.of(CombatEvent.Dash.class)).containsExactly(new CombatEvent.Dash(HERO));
         CombatEvent.Move move = chase.skirmish.of(CombatEvent.Move.class).getFirst();
-        assertThat(move.path()).as("straight on").allMatch(cell -> cell.y() == 5);
+        assertThat(move.path()).as("straight on").isNotEmpty().allMatch(cell -> cell.y() == 5);
     }
 
     @Test
@@ -279,7 +279,7 @@ class CompulsionsTest {
         Chase barred = new Chase(ground.build(), dragon(at(5, 4)), hero(HERO, at(8, 4)), Skirmish.foe("guard", at(10, 1)));
         barred.run();
         assertThat(barred.hero.position().x()).isZero();
-        assertThat(barred.skirmish.of(CombatEvent.Move.class).getFirst().path()).allMatch(cell -> barred.away(cell) >= 15);
+        assertThat(barred.skirmish.of(CombatEvent.Move.class).getFirst().path()).isNotEmpty().allMatch(cell -> barred.away(cell) >= 15);
     }
 
     /** Behind it lie six cells of rubble, which cost double: along them it gets nine cells, around them twelve. */
@@ -289,7 +289,7 @@ class CompulsionsTest {
         Chase chase = new Chase(ground.build(), dragon(at(5, 5)), hero(HERO, at(7, 5)));
         chase.run();
         assertThat(chase.hero.position().x()).isEqualTo(19);
-        assertThat(chase.skirmish.of(CombatEvent.Move.class).getFirst().path()).noneMatch(cell -> cell.y() == 5 && cell.x() >= 9 && cell.x() < 15);
+        assertThat(chase.skirmish.of(CombatEvent.Move.class).getFirst().path()).isNotEmpty().noneMatch(cell -> cell.y() == 5 && cell.x() >= 9 && cell.x() < 15);
     }
 
     /** Of two ways to the same distance it takes the one that nobody strikes at; when there is none it is struck, and runs all the same. */

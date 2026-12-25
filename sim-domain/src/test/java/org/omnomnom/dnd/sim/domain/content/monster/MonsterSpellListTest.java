@@ -94,7 +94,7 @@ class MonsterSpellListTest {
 
         assertThat(t.saveActions()).extracting(a -> a.name() + " " + a.spell().level() + " DC " + a.dc() + " " + a.usage())
                 .containsExactly("Mind Spike 4 DC 18 AtWill[]", "Fireball 3 DC 18 PerDay[uses=1]");
-        assertThat(t.saveActions()).allMatch(a -> a.cost() == SaveAction.Cost.ACTION);
+        assertThat(t.saveActions()).isNotEmpty().allMatch(a -> a.cost() == SaveAction.Cost.ACTION);
         assertThat(t.routines().getFirst().slots()).extracting(AttackRoutine.Slot::saveActions)
                 .containsExactly(List.of(), List.of(), List.of(t.saveActions().getFirst()));
         assertThat(t.fidelity().tier()).isEqualTo(Tier.FULL);
@@ -170,7 +170,7 @@ class MonsterSpellListTest {
     void anAttackThatCanBeCastANumberOfTimesADayIsNotPlayed() {
         // The uses of an attack are not counted.
         MonsterTemplate t = caster(casts(10, new ListedSpell(RAYS, 1), atWill(SPIKE)), List.of(RAYS));
-        assertThat(t.routines().getFirst().slots()).allMatch(s -> s.options().size() == 1);
+        assertThat(t.routines().getFirst().slots()).hasSize(3).allMatch(s -> s.options().size() == 1);
         assertThat(t.fidelity().gaps()).containsExactly(unplayed(RAYS));
     }
 
@@ -189,7 +189,7 @@ class MonsterSpellListTest {
     @Test
     void aMultiattackThatCastsASpellAtAnotherLevelThanTheListDoesNotCastIt() {
         MonsterTemplate t = caster(casts(null, atWill(SPIKE)), List.of(new Spell("Mind Spike", 5)));
-        assertThat(t.routines().getFirst().slots()).allMatch(s -> s.saveActions().isEmpty());
+        assertThat(t.routines().getFirst().slots()).hasSize(3).allMatch(s -> s.saveActions().isEmpty());
         assertThat(t.fidelity().gaps()).containsExactly(unplayed(SPIKE));
     }
 }

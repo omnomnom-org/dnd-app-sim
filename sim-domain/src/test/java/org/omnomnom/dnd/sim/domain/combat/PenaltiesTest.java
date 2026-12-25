@@ -87,8 +87,8 @@ class PenaltiesTest {
         List<CombatEvent.Attack> burdened = twelveBlows(burdened(aHero(), OFF_ATTACKS_AND_CHECKS), ofArmorClass(15), Ability.STR);
 
         assertThat(burdened).extracting(CombatEvent.Attack::d20).isEqualTo(free.stream().map(CombatEvent.Attack::d20).toList());
-        assertThat(free).allSatisfy(a -> assertThat(a.hit()).isEqualTo(a.d20() + 5 >= 15));
-        assertThat(burdened).allSatisfy(a -> assertThat(a.hit()).isEqualTo(a.d20() + 5 - 3 >= 15));
+        assertThat(free).hasSize(ROLLS).allSatisfy(a -> assertThat(a.hit()).isEqualTo(a.d20() + 5 >= 15));
+        assertThat(burdened).hasSize(ROLLS).allSatisfy(a -> assertThat(a.hit()).isEqualTo(a.d20() + 5 - 3 >= 15));
         assertThat(burdened.stream().filter(CombatEvent.Attack::hit).count()).isPositive().isLessThan(free.stream().filter(CombatEvent.Attack::hit).count());
     }
 
@@ -163,9 +163,9 @@ class PenaltiesTest {
 
     @Test
     void onlyAttacksWithStrengthAreHindered() {
-        assertThat(twelveBlows(burdened(aHero(), ON_STRENGTH), ogre, Ability.STR))
+        assertThat(twelveBlows(burdened(aHero(), ON_STRENGTH), ogre, Ability.STR)).hasSize(ROLLS)
                 .allSatisfy(a -> assertThat(a.d20()).isEqualTo(Faces.of("hero:" + a.weapon() + ":ogre").withDisadvantage()));
-        assertThat(twelveBlows(burdened(aHero(), ON_STRENGTH), ogre, Ability.DEX))
+        assertThat(twelveBlows(burdened(aHero(), ON_STRENGTH), ogre, Ability.DEX)).hasSize(ROLLS)
                 .allSatisfy(a -> assertThat(a.d20()).isEqualTo(Faces.of("hero:" + a.weapon() + ":ogre").plain()));
     }
 
