@@ -747,7 +747,8 @@ on a shared machine, CPU time of the library's party fights, version 2 against v
 out between 1.02 and 1.37 times, and 1.09 by the least-disturbed passes. Under version 5 a party fight takes about a
 seventh more CPU time than under version 4: 63 s against 55 s for 29,952 fights, run alternately. Under version 7 a party fight takes about what it did under
 version 6, and a lone hero's a tenth to a fifth more: 0.96 and 1.09 times by the medians of seven alternate runs, 1.09 and
-1.21 times by the least-disturbed ones. An optimizer run also evaluates other builds.) The solo libraries are two to three times as large (10, 10, 12, 12
+1.21 times by the least-disturbed ones. Under version 8 both take about what they did under version 7: 1.04 and 1.01 times by the medians of
+five alternate runs, 0.99 times by the least-disturbed ones. An optimizer run also evaluates other builds.) The solo libraries are two to three times as large (10, 10, 12, 12
 scenarios where there were 5, 5, 4, 4). Measured on one thread of the development machine, the twelve class builds
 for the evaluation, seeds 1 and 2 for the optimizer run the service starts when a request names no effort (`standard`
 below level 11, `thorough` from it):
