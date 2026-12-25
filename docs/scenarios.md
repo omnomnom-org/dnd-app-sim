@@ -858,8 +858,9 @@ to a fifth more: 0.96 and 1.09 times by the medians of seven alternate runs, 1.0
 version 8 both take about what they did under version 7: 1.04 and 1.01 times by the medians of five alternate runs, 0.99 times by
 the least-disturbed ones. Under version 9 both take about what they did under version 8: medians of 1.04 and 1.07 times in one
 series on a busy machine, 0.98 and 1.03 in another. Version 10 takes little more, if any: medians of 1.08 and 1.06 times over seven
-alternate runs on a busy machine, and 0.95 to 1.11 for single heroes whose fights are the same. An optimizer run also evaluates
-other builds.) The solo libraries are two to three times as large (10, 10, 12, 12 scenarios where there were 5, 5, 4, 4). Measured
+alternate runs on a busy machine, and 0.95 to 1.11 for single heroes whose fights are the same. With the chance to hit and the
+casters' spells on top of it both take about the same again: medians of 1.02 and 1.02 times over six and four alternate runs on a busy
+machine; a round takes 1.11 and 1.05 times as long, and fights end sooner. An optimizer run also evaluates other builds.) The solo libraries are two to three times as large (10, 10, 12, 12 scenarios where there were 5, 5, 4, 4). Measured
 on one thread of the development machine, the twelve class builds for the evaluation, seeds 1 and 2 for the optimizer run the
 service starts when a request names no effort (`standard` below level 11, `thorough` from it):
 
