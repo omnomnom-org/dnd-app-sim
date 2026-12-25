@@ -785,7 +785,7 @@ class ClassFeaturesTest {
     /** The damage of every hit a 2d6 + 0 attacker lands on a foe that cannot fall, over many rounds. */
     private static List<Integer> greatswordHits(List<FeatureFactory> features, AttackKind kind) {
         AttackProfile.Builder sword = AttackProfile.builder("Greatsword", kind, 30, Dice.of(2, 6, 0), DamageType.SLASHING);
-        return hitsWith(kind == AttackKind.MELEE ? sword.reachFt(5).build() : sword.rangeFt(60).build(), features);
+        return hitsWith((kind == AttackKind.MELEE ? sword.reachFt(5) : sword.rangeFt(60)).build(), features);
     }
 
     private static List<Integer> hitsWith(AttackProfile profile, List<FeatureFactory> features) {

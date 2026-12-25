@@ -130,7 +130,9 @@ class SecondWeaponPolicyTest {
                 case CombatEvent.Attack attack -> deeds.add(attack.weapon() + " at " + attack.target());
                 case CombatEvent.Dash dash -> deeds.add("Dash of " + dash.id());
                 case CombatEvent.AbilityUse use -> deeds.add(use.ability());
-                default -> { }
+                default -> {
+                    // What becomes of a deed, and what others do, is not asked here.
+                }
             }
         }
         return deeds;
