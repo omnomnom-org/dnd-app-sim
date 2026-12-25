@@ -11,12 +11,10 @@ import java.util.stream.Stream;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.AttackRoutine;
-import org.omnomnom.dnd.sim.domain.combat.AttackWhen;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.Conditions;
 import org.omnomnom.dnd.sim.domain.combat.Feature;
 import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
-import org.omnomnom.dnd.sim.domain.combat.Rider;
 import org.omnomnom.dnd.sim.domain.combat.TurnApi;
 import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
@@ -177,34 +175,15 @@ public final class TacticalPolicy {
     /**
      * The profile of a slot that the creature attacks {@code target} with from where it stands, if any: of those that are
      * usable at that distance, and that the target is not spared by being held, the one with which it takes hold
-     * ({@link #holdFirst}), else the strongest.
+     * ({@link HoldTactics#attackThatHolds}), else the strongest.
+     *
+     * @param enemies the standing opponents of the creature, whoever it holds among them
      */
-    private static Optional<AttackProfile> bestAgainst(Combatant self, AttackRoutine.Slot slot, Combatant target, Footing here) {
+    private static Optional<AttackProfile> bestAgainst(
+            Combatant self, AttackRoutine.Slot slot, Combatant target, List<Combatant> enemies, Footing here) {
         int distanceFt = GridMath.distanceFt(self.position(), target.position());
         List<AttackProfile> usable = slot.options().stream().filter(o -> usableAt(o, distanceFt) && !target.isSparedFrom(self, o)).toList();
-        return holdFirst(self, usable, target).or(() -> Picks.firstMax(usable, here.against(target)::worth));
-    }
-
-    /**
-     * The one of these attacks with which the creature takes hold of {@code target}, when another of them has Advantage
-     * against a creature it holds (the bugbear's Grab, for its Light Hammer; the mimic's Pseudopod, for its Bite). Empty
-     * when none has, when it holds the target already, and when the target is immune to the hold. That somebody else holds
-     * the target is no reason not to: the Advantage is only against whom the creature holds itself.
-     */
-    private static Optional<AttackProfile> holdFirst(Combatant self, List<AttackProfile> attacks, Combatant target) {
-        boolean gains = attacks.stream().anyMatch(attack -> attack.advantageWhen() == AttackWhen.TARGET_HELD);
-        if (!gains || target.isHeldBy(self)) {
-            return Optional.empty();
-        }
-        return attacks.stream()
-                .filter(attack -> attack.advantageWhen() != AttackWhen.TARGET_HELD)
-                .filter(attack -> attack.onHit().stream().anyMatch(rider -> takesHoldOf(target, rider)))
-                .findFirst();
-    }
-
-    /** Whether this part of a hit is a hold, and of a kind that {@code target} is not immune to. */
-    private static boolean takesHoldOf(Combatant target, Rider rider) {
-        return rider.limits().hold() != null && !rider.conditions().stream().allMatch(target::isImmuneTo);
+        return HoldTactics.attackThatHolds(self, usable, target, enemies).or(() -> Picks.firstMax(usable, here.against(target)::worth));
     }
 
     /** What the routine is worth against a target at this distance, counting only the attacks that can be made from here. */
@@ -270,7 +249,7 @@ public final class TacticalPolicy {
             // Asked for each attack: the one before may have dropped the enemy beside the creature.
             Footing now = Footing.of(api, weights);
             Optional<Combatant> at = routineTarget(self, slot, target, targets.enemies(), weights);
-            Optional<AttackProfile> weapon = at.flatMap(victim -> bestAgainst(self, slot, victim, now));
+            Optional<AttackProfile> weapon = at.flatMap(victim -> bestAgainst(self, slot, victim, targets.enemies(), now));
             double attack = weapon.isEmpty() ? 0 : now.against(at.get()).worth(weapon.get()) * weights.assumedHitChance();
             if (!SaveActionTactics.usedInRoutine(api, slot.saveActions(), attack) && weapon.isPresent()) {
                 api.attack(at.get(), weapon.get());
@@ -298,7 +277,7 @@ public final class TacticalPolicy {
     private static Optional<Combatant> routineTarget(
             Combatant self, AttackRoutine.Slot slot, Combatant target, List<Combatant> enemies, TacticsWeights weights) {
         if (target.isConscious()) {
-            if (bestAgainst(self, slot, target, Footing.FREE).isPresent()) {
+            if (bestAgainst(self, slot, target, enemies, Footing.FREE).isPresent()) {
                 return Optional.of(target);
             }
             if (!reaches(slot, GridMath.distanceFt(self.position(), target.position()))) {
@@ -306,7 +285,7 @@ public final class TacticalPolicy {
             }
         }
         List<Combatant> others = worthAttacking(standing(enemies)).stream()
-                .filter(e -> bestAgainst(self, slot, e, Footing.FREE).isPresent()).toList();
+                .filter(e -> bestAgainst(self, slot, e, enemies, Footing.FREE).isPresent()).toList();
         return Picks.firstMax(others, e -> scoreTarget(self, e, weights));
     }
 

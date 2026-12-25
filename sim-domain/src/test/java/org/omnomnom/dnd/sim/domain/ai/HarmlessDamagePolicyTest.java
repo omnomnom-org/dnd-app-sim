@@ -473,8 +473,7 @@ class HarmlessDamagePolicyTest {
     void whomItHoldsInAnotherWayItDoesNotGrab() {
         Combatant bugbear = new Combatant(bugbear(AttackWhen.TARGET_HELD));
         Combatant hero = new Combatant(spec("hero", Side.PARTY, BESIDE).build());
-        hero.applyEffect(EffectSpec.of("bugbear", "Net", Ending.OPEN, Condition.RESTRAINED)
-                .limiting(Limits.NONE.withHold(new Limits.Hold(12, false, 10, 1, null))));
+        hero.applyEffect(heldBy("bugbear", "Net", Condition.RESTRAINED));
         assertThat(does(bugbear, hero)).containsExactly(HAMMER);
     }
 
@@ -484,12 +483,44 @@ class HarmlessDamagePolicyTest {
         Combatant bugbear = new Combatant(bugbear(AttackWhen.TARGET_HELD));
         Combatant hero = new Combatant(spec("hero", Side.PARTY, BESIDE).build());
         Combatant other = new Combatant(spec("other", Side.ENEMY, new Cell(7, 5)).build());
-        hero.applyEffect(EffectSpec.of(other.id(), GRAB, Ending.OPEN, Condition.GRAPPLED)
-                .limiting(Limits.NONE.withHold(new Limits.Hold(12, false, 10, 1, null))));
+        hero.applyEffect(grabbedBy(other.id()));
         assertThat(does(bugbear, hero, other)).containsExactly(GRAB);
         assertThat(hero.isHeldBy(bugbear)).isTrue();
         assertThat(hero.isHeldBy(other)).isTrue();
         assertThat(does(bugbear, hero, other)).containsExactly(HAMMER);
+    }
+
+    /** Its one hand is full: with one hero held, a Grab at another could hold nobody, and the hammer does more. */
+    @Test
+    void withItsHandFullItSwingsItsHammerAtSomebodyElse() {
+        Combatant bugbear = new Combatant(bugbear(AttackWhen.TARGET_HELD));
+        Combatant held = new Combatant(spec("held", Side.PARTY, new Cell(7, 5)).build());
+        Combatant hero = new Combatant(spec("hero", Side.PARTY, BESIDE).build());
+        held.applyEffect(grabbedBy("bugbear"));
+        hero.takeDamage(500); // the more wounded of the two is the one it goes for
+        assertThat(does(bugbear, hero, held)).containsExactly(HAMMER);
+        assertThat(hero.isHeld()).isFalse();
+        assertThat(held.isHeldBy(bugbear)).isTrue();
+    }
+
+    /** What it holds with something else leaves the hand free for the Grab. */
+    @Test
+    void whoIsHeldWithSomethingElseTakesNoHand() {
+        Combatant bugbear = new Combatant(bugbear(AttackWhen.TARGET_HELD));
+        Combatant netted = new Combatant(spec("netted", Side.PARTY, new Cell(7, 5)).build());
+        Combatant hero = new Combatant(spec("hero", Side.PARTY, BESIDE).build());
+        netted.applyEffect(heldBy("bugbear", "Net", Condition.RESTRAINED));
+        hero.takeDamage(500);
+        assertThat(does(bugbear, hero, netted)).containsExactly(GRAB);
+        assertThat(hero.isHeldBy(bugbear)).isTrue();
+    }
+
+    private static EffectSpec grabbedBy(String holder) {
+        return heldBy(holder, GRAB, Condition.GRAPPLED);
+    }
+
+    private static EffectSpec heldBy(String holder, String with, Condition condition) {
+        return EffectSpec.of(holder, with, Ending.OPEN, condition).limiting(Limits.NONE.withHold(new Limits.Hold(12, false, 10, 1, null)));
     }
 
     /** Whoever cannot be Grappled, or gives no Advantage for it, is struck. */
