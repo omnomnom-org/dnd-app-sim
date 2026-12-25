@@ -1,6 +1,6 @@
 {
  "about": "Recorded from this engine by ./gradlew recordGoldenFiles. Do not edit. Record it again only when the engine is meant to behave differently: that is a behaviour change that must be explained in the pull request.",
- "stamp": {"rulesVersion":6,"libraryVersion":2,"input":"3ca3e13840a0f613bfb741f60640eb77e82b99a52b910fb478a120d9c5581918"},
+ "stamp": {"rulesVersion":7,"libraryVersion":2,"input":"3ca3e13840a0f613bfb741f60640eb77e82b99a52b910fb478a120d9c5581918"},
  "results": [
   {
    "name": "fighter-3",
@@ -9,65 +9,65 @@
     "winRate": 0.125,
     "avgHpFracOnWin": 0.44800000000000006,
     "avgHpFracRetained": 0.05600000000000001,
-    "avgDamageDealt": 5.725,
+    "avgDamageDealt": 5.625,
     "avgRounds": 4.9,
     "avgRoundsEffective": 44.4,
     "avgActionsDenied": 0.0,
     "runs": 40,
     "ci": {
      "winRate": {"point":0.125,"lo":0.05459500216399486,"hi":0.26112119967985287,"halfWidth":0.103263098757929},
-     "damage": {"point":5.725,"lo":3.7814534981723007,"hi":7.668546501827699,"halfWidth":1.9435465018276987},
+     "damage": {"point":5.625,"lo":3.7189380783002086,"hi":7.531061921699791,"halfWidth":1.9060619216997912},
      "hpRetained": {"point":0.05600000000000001,"lo":0.002975912027400454,"hi":0.10902408797259956,"halfWidth":0.053024087972599554}
     }
    },
    "party": {
-    "winRate": 0.3888888888888889,
-    "avgHeroDamage": 7.388888888888889,
+    "winRate": 0.3611111111111111,
+    "avgHeroDamage": 8.11111111111111,
     "avgHeroHealing": 0.0,
     "avgHeroBuffAssists": 0.0,
     "avgHeroSupport": 0.0,
     "avgHeroActionsDenied": 0.0,
-    "avgHeroHpFracRetained": 0.24222222222222223,
-    "avgRounds": 6.472222222222222,
-    "avgRoundsEffective": 33.083333333333336,
-    "avgAlliesAliveFrac": 0.9435185185185185,
-    "avgAlliesStandingFrac": 0.37407407407407406,
+    "avgHeroHpFracRetained": 0.22111111111111115,
+    "avgRounds": 6.305555555555555,
+    "avgRoundsEffective": 34.083333333333336,
+    "avgAlliesAliveFrac": 0.9546296296296296,
+    "avgAlliesStandingFrac": 0.3462962962962963,
     "runs": 36,
-    "ci": {"winRate":{"point":0.3888888888888889,"lo":0.24784872971943556,"hi":0.5513554102736486,"halfWidth":0.15175334027710655}}
+    "ci": {"winRate":{"point":0.3611111111111111,"lo":0.22475592858021476,"hi":0.5242492464111406,"halfWidth":0.1497466589154629}}
    }
   },
   {
    "name": "barbarian-3",
    "solo": {
-    "fitness": 54.66896551724138,
-    "winRate": 0.5,
-    "avgHpFracOnWin": 0.506896551724138,
-    "avgHpFracRetained": 0.253448275862069,
-    "avgDamageDealt": 26.125,
-    "avgRounds": 4.0,
-    "avgRoundsEffective": 26.95,
+    "fitness": 52.30806261343013,
+    "winRate": 0.475,
+    "avgHpFracOnWin": 0.5190562613430127,
+    "avgHpFracRetained": 0.24655172413793106,
+    "avgDamageDealt": 25.8,
+    "avgRounds": 3.825,
+    "avgRoundsEffective": 28.025,
     "avgActionsDenied": 0.0,
     "runs": 40,
     "ci": {
-     "winRate": {"point":0.5,"lo":0.35199526826950456,"hi":0.6480047317304954,"halfWidth":0.14800473173049544},
-     "damage": {"point":26.125,"lo":22.08431643491801,"hi":30.16568356508199,"halfWidth":4.04068356508199},
-     "hpRetained": {"point":0.253448275862069,"lo":0.15933353188186805,"hi":0.3475630198422699,"halfWidth":0.09411474398020092}
+     "winRate": {"point":0.475,"lo":0.329354700094151,"hi":0.6250263800287721,"halfWidth":0.14783583996731053},
+     "damage": {"point":25.8,"lo":21.87116177774998,"hi":29.728838222250022,"halfWidth":3.9288382222500227},
+     "hpRetained": {"point":0.24655172413793106,"lo":0.1511392532780092,"hi":0.3419641949978529,"halfWidth":0.09541247085992186}
     }
    },
    "party": {
-    "winRate": 0.5555555555555556,
-    "avgHeroDamage": 25.52777777777778,
+    "winRate": 0.4722222222222222,
+    "avgHeroDamage": 22.02777777777778,
     "avgHeroHealing": 0.0,
     "avgHeroBuffAssists": 0.0,
     "avgHeroSupport": 0.0,
     "avgHeroActionsDenied": 0.0,
-    "avgHeroHpFracRetained": 0.2816091954022988,
-    "avgRounds": 6.527777777777778,
-    "avgRoundsEffective": 25.444444444444443,
-    "avgAlliesAliveFrac": 0.960185185185185,
-    "avgAlliesStandingFrac": 0.5240740740740741,
+    "avgHeroHpFracRetained": 0.23659003831417622,
+    "avgRounds": 6.333333333333333,
+    "avgRoundsEffective": 28.916666666666668,
+    "avgAlliesAliveFrac": 0.9888888888888889,
+    "avgAlliesStandingFrac": 0.46111111111111114,
     "runs": 36,
-    "ci": {"winRate":{"point":0.5555555555555556,"lo":0.39581061637891446,"hi":0.7045873136245434,"halfWidth":0.15438834862281448}}
+    "ci": {"winRate":{"point":0.4722222222222222,"lo":0.31986041408461635,"hi":0.6299406209136547,"halfWidth":0.15504010341451915}}
    }
   },
   {
@@ -89,85 +89,85 @@
     }
    },
    "party": {
-    "winRate": 0.3333333333333333,
-    "avgHeroDamage": 11.222222222222221,
+    "winRate": 0.3888888888888889,
+    "avgHeroDamage": 11.25,
     "avgHeroHealing": 0.0,
     "avgHeroBuffAssists": 0.0,
     "avgHeroSupport": 0.0,
     "avgHeroActionsDenied": 0.0,
-    "avgHeroHpFracRetained": 0.1929012345679012,
-    "avgRounds": 7.722222222222222,
-    "avgRoundsEffective": 35.666666666666664,
-    "avgAlliesAliveFrac": 0.9500000000000001,
-    "avgAlliesStandingFrac": 0.29074074074074074,
+    "avgHeroHpFracRetained": 0.19444444444444442,
+    "avgRounds": 7.666666666666667,
+    "avgRoundsEffective": 33.52777777777778,
+    "avgAlliesAliveFrac": 0.9481481481481483,
+    "avgAlliesStandingFrac": 0.3314814814814815,
     "runs": 36,
-    "ci": {"winRate":{"point":0.3333333333333333,"lo":0.20214618741007417,"hi":0.4966600225795522,"halfWidth":0.14725691758473902}}
+    "ci": {"winRate":{"point":0.3888888888888889,"lo":0.24784872971943556,"hi":0.5513554102736486,"halfWidth":0.15175334027710655}}
    }
   },
   {
    "name": "ranger-3",
    "solo": {
-    "fitness": 43.056309523809524,
-    "winRate": 0.375,
-    "avgHpFracOnWin": 0.6023809523809525,
-    "avgHpFracRetained": 0.22589285714285717,
-    "avgDamageDealt": 22.225,
-    "avgRounds": 4.675,
-    "avgRoundsEffective": 32.925,
+    "fitness": 45.19964285714286,
+    "winRate": 0.4,
+    "avgHpFracOnWin": 0.5669642857142858,
+    "avgHpFracRetained": 0.2267857142857143,
+    "avgDamageDealt": 21.5,
+    "avgRounds": 4.7,
+    "avgRoundsEffective": 31.775,
     "avgActionsDenied": 0.0,
     "runs": 40,
     "ci": {
-     "winRate": {"point":0.375,"lo":0.24222979078963872,"hi":0.5296756098249772,"halfWidth":0.14372290951766925},
-     "damage": {"point":22.225,"lo":18.437022657240906,"hi":26.012977342759097,"halfWidth":3.787977342759095},
-     "hpRetained": {"point":0.22589285714285717,"lo":0.12157340863336154,"hi":0.3302123056523528,"halfWidth":0.10431944850949564}
+     "winRate": {"point":0.4,"lo":0.2634832559197014,"hi":0.5540410645719913,"halfWidth":0.14527890432614496},
+     "damage": {"point":21.5,"lo":17.92918937529131,"hi":25.07081062470869,"halfWidth":3.5708106247086935},
+     "hpRetained": {"point":0.2267857142857143,"lo":0.12264217291098795,"hi":0.3309292556604407,"halfWidth":0.10414354137472637}
     }
    },
    "party": {
-    "winRate": 0.6111111111111112,
-    "avgHeroDamage": 69.30555555555556,
+    "winRate": 0.5833333333333334,
+    "avgHeroDamage": 67.75,
     "avgHeroHealing": 0.0,
     "avgHeroBuffAssists": 0.0,
     "avgHeroSupport": 0.0,
     "avgHeroActionsDenied": 0.0,
-    "avgHeroHpFracRetained": 0.5297619047619048,
-    "avgRounds": 8.416666666666666,
-    "avgRoundsEffective": 24.63888888888889,
-    "avgAlliesAliveFrac": 0.8935185185185185,
-    "avgAlliesStandingFrac": 0.48148148148148145,
+    "avgHeroHpFracRetained": 0.5297619047619047,
+    "avgRounds": 8.222222222222221,
+    "avgRoundsEffective": 25.86111111111111,
+    "avgAlliesAliveFrac": 0.9398148148148149,
+    "avgAlliesStandingFrac": 0.43333333333333335,
     "runs": 36,
-    "ci": {"winRate":{"point":0.6111111111111112,"lo":0.4486445897263513,"hi":0.7521512702805644,"halfWidth":0.15175334027710655}}
+    "ci": {"winRate":{"point":0.5833333333333334,"lo":0.422002514538589,"hi":0.7285943804665977,"halfWidth":0.15329593296400437}}
    }
   },
   {
    "name": "paladin-3",
    "solo": {
-    "fitness": 46.900294117647064,
-    "winRate": 0.425,
-    "avgHpFracOnWin": 0.5435294117647058,
-    "avgHpFracRetained": 0.23099999999999996,
-    "avgDamageDealt": 20.05,
-    "avgRounds": 10.35,
-    "avgRoundsEffective": 33.9,
+    "fitness": 51.89907894736842,
+    "winRate": 0.475,
+    "avgHpFracOnWin": 0.543157894736842,
+    "avgHpFracRetained": 0.2579999999999999,
+    "avgDamageDealt": 20.4,
+    "avgRounds": 10.325,
+    "avgRoundsEffective": 32.2,
     "avgActionsDenied": 0.0,
     "runs": 40,
     "ci": {
-     "winRate": {"point":0.425,"lo":0.2850939246378106,"hi":0.5780493157309589,"halfWidth":0.14647769554657414},
-     "damage": {"point":20.05,"lo":15.527494077185178,"hi":24.572505922814823,"halfWidth":4.522505922814823},
-     "hpRetained": {"point":0.23099999999999996,"lo":0.13607589846969687,"hi":0.32592410153030305,"halfWidth":0.0949241015303031}
+     "winRate": {"point":0.475,"lo":0.329354700094151,"hi":0.6250263800287721,"halfWidth":0.14783583996731053},
+     "damage": {"point":20.4,"lo":15.822911323181774,"hi":24.977088676818223,"halfWidth":4.5770886768182235},
+     "hpRetained": {"point":0.2579999999999999,"lo":0.16218920863985087,"hi":0.3538107913601489,"halfWidth":0.09581079136014901}
     }
    },
    "party": {
     "winRate": 0.5555555555555556,
-    "avgHeroDamage": 10.88888888888889,
-    "avgHeroHealing": 23.13888888888889,
-    "avgHeroBuffAssists": 9.5,
-    "avgHeroSupport": 32.638888888888886,
+    "avgHeroDamage": 11.194444444444445,
+    "avgHeroHealing": 23.88888888888889,
+    "avgHeroBuffAssists": 8.805555555555555,
+    "avgHeroSupport": 32.69444444444444,
     "avgHeroActionsDenied": 0.0,
-    "avgHeroHpFracRetained": 0.42111111111111116,
-    "avgRounds": 7.416666666666667,
-    "avgRoundsEffective": 25.944444444444443,
-    "avgAlliesAliveFrac": 0.974074074074074,
-    "avgAlliesStandingFrac": 0.4972222222222222,
+    "avgHeroHpFracRetained": 0.37222222222222223,
+    "avgRounds": 7.583333333333333,
+    "avgRoundsEffective": 25.805555555555557,
+    "avgAlliesAliveFrac": 0.9694444444444444,
+    "avgAlliesStandingFrac": 0.5,
     "runs": 36,
     "ci": {"winRate":{"point":0.5555555555555556,"lo":0.39581061637891446,"hi":0.7045873136245434,"halfWidth":0.15438834862281448}}
    }
@@ -175,33 +175,33 @@
   {
    "name": "monk-3",
    "solo": {
-    "fitness": 40.518299319727895,
+    "fitness": 40.52079931972789,
     "winRate": 0.35,
     "avgHpFracOnWin": 0.5748299319727891,
     "avgHpFracRetained": 0.2011904761904762,
-    "avgDamageDealt": 23.75,
-    "avgRounds": 2.3,
+    "avgDamageDealt": 23.475,
+    "avgRounds": 2.275,
     "avgRoundsEffective": 33.175,
     "avgActionsDenied": 0.0,
     "runs": 40,
     "ci": {
      "winRate": {"point":0.35,"lo":0.22134528789169125,"hi":0.5049411928458477,"halfWidth":0.14179795247707822},
-     "damage": {"point":23.75,"lo":19.452064911566733,"hi":28.047935088433267,"halfWidth":4.297935088433266},
+     "damage": {"point":23.475,"lo":19.62928093444821,"hi":27.320719065551792,"halfWidth":3.8457190655517923},
      "hpRetained": {"point":0.2011904761904762,"lo":0.0947504804524496,"hi":0.3076304719285028,"halfWidth":0.1064399957380266}
     }
    },
    "party": {
     "winRate": 0.4722222222222222,
-    "avgHeroDamage": 31.805555555555557,
+    "avgHeroDamage": 28.0,
     "avgHeroHealing": 0.0,
     "avgHeroBuffAssists": 0.0,
     "avgHeroSupport": 0.0,
     "avgHeroActionsDenied": 0.0,
-    "avgHeroHpFracRetained": 0.20767195767195767,
-    "avgRounds": 7.222222222222222,
-    "avgRoundsEffective": 29.63888888888889,
-    "avgAlliesAliveFrac": 0.960185185185185,
-    "avgAlliesStandingFrac": 0.4212962962962963,
+    "avgHeroHpFracRetained": 0.23280423280423282,
+    "avgRounds": 7.055555555555555,
+    "avgRoundsEffective": 29.666666666666668,
+    "avgAlliesAliveFrac": 0.9490740740740742,
+    "avgAlliesStandingFrac": 0.38981481481481484,
     "runs": 36,
     "ci": {"winRate":{"point":0.4722222222222222,"lo":0.31986041408461635,"hi":0.6299406209136547,"halfWidth":0.15504010341451915}}
    }
@@ -209,33 +209,33 @@
   {
    "name": "wizard-3",
    "solo": {
-    "fitness": 50.780571895424835,
-    "winRate": 0.45,
-    "avgHpFracOnWin": 0.6013071895424836,
-    "avgHpFracRetained": 0.27058823529411763,
-    "avgDamageDealt": 26.975,
+    "fitness": 48.599679930795844,
+    "winRate": 0.425,
+    "avgHpFracOnWin": 0.6332179930795847,
+    "avgHpFracRetained": 0.2691176470588235,
+    "avgDamageDealt": 26.625,
     "avgRounds": 2.325,
-    "avgRoundsEffective": 28.45,
+    "avgRoundsEffective": 29.625,
     "avgActionsDenied": 0.0,
     "runs": 40,
     "ci": {
-     "winRate": {"point":0.45,"lo":0.3070530771108914,"hi":0.601709083134955,"halfWidth":0.14732800301203178},
-     "damage": {"point":26.975,"lo":22.491573768128575,"hi":31.458426231871428,"halfWidth":4.483426231871428},
-     "hpRetained": {"point":0.27058823529411763,"lo":0.15188785627265036,"hi":0.3892886143155849,"halfWidth":0.11870037902146727}
+     "winRate": {"point":0.425,"lo":0.2850939246378106,"hi":0.5780493157309589,"halfWidth":0.14647769554657414},
+     "damage": {"point":26.625,"lo":22.267921537005932,"hi":30.982078462994068,"halfWidth":4.357078462994068},
+     "hpRetained": {"point":0.2691176470588235,"lo":0.1501242167467875,"hi":0.38811107737085954,"halfWidth":0.11899343031203602}
     }
    },
    "party": {
     "winRate": 0.5555555555555556,
-    "avgHeroDamage": 84.63888888888889,
+    "avgHeroDamage": 78.22222222222223,
     "avgHeroHealing": 0.0,
     "avgHeroBuffAssists": 0.0,
     "avgHeroSupport": 0.0,
     "avgHeroActionsDenied": 0.0,
-    "avgHeroHpFracRetained": 0.5228758169934642,
-    "avgRounds": 6.722222222222222,
-    "avgRoundsEffective": 25.555555555555557,
-    "avgAlliesAliveFrac": 0.9481481481481482,
-    "avgAlliesStandingFrac": 0.5277777777777778,
+    "avgHeroHpFracRetained": 0.5,
+    "avgRounds": 7.25,
+    "avgRoundsEffective": 26.13888888888889,
+    "avgAlliesAliveFrac": 0.9472222222222223,
+    "avgAlliesStandingFrac": 0.4740740740740741,
     "runs": 36,
     "ci": {"winRate":{"point":0.5555555555555556,"lo":0.39581061637891446,"hi":0.7045873136245434,"halfWidth":0.15438834862281448}}
    }
@@ -243,337 +243,201 @@
   {
    "name": "cleric-3",
    "solo": {
-    "fitness": 53.031710526315784,
+    "fitness": 52.87627192982456,
     "winRate": 0.475,
-    "avgHpFracOnWin": 0.6184210526315789,
-    "avgHpFracRetained": 0.29374999999999996,
-    "avgDamageDealt": 27.25,
-    "avgRounds": 6.525,
-    "avgRoundsEffective": 29.125,
+    "avgHpFracOnWin": 0.600877192982456,
+    "avgHpFracRetained": 0.2854166666666666,
+    "avgDamageDealt": 27.375,
+    "avgRounds": 6.325,
+    "avgRoundsEffective": 28.875,
     "avgActionsDenied": 0.0,
     "runs": 40,
     "ci": {
      "winRate": {"point":0.475,"lo":0.329354700094151,"hi":0.6250263800287721,"halfWidth":0.14783583996731053},
-     "damage": {"point":27.25,"lo":21.677255044928746,"hi":32.82274495507126,"halfWidth":5.572744955071254},
-     "hpRetained": {"point":0.29374999999999996,"lo":0.17447218155291222,"hi":0.4130278184470877,"halfWidth":0.11927781844708775}
-    }
-   },
-   "party": {
-    "winRate": 0.5277777777777778,
-    "avgHeroDamage": 24.25,
-    "avgHeroHealing": 21.194444444444443,
-    "avgHeroBuffAssists": 0.0,
-    "avgHeroSupport": 21.194444444444443,
-    "avgHeroActionsDenied": 0.0,
-    "avgHeroHpFracRetained": 0.4826388888888889,
-    "avgRounds": 8.305555555555555,
-    "avgRoundsEffective": 27.52777777777778,
-    "avgAlliesAliveFrac": 0.9157407407407407,
-    "avgAlliesStandingFrac": 0.4407407407407407,
-    "runs": 36,
-    "ci": {"winRate":{"point":0.5277777777777778,"lo":0.3700593790863453,"hi":0.6801395859153836,"halfWidth":0.15504010341451915}}
-   }
-  },
-  {
-   "name": "bard-3",
-   "solo": {
-    "fitness": 24.814285714285717,
-    "winRate": 0.175,
-    "avgHpFracOnWin": 0.7714285714285714,
-    "avgHpFracRetained": 0.13499999999999998,
-    "avgDamageDealt": 8.575,
-    "avgRounds": 4.0,
-    "avgRoundsEffective": 42.5,
-    "avgActionsDenied": 0.0,
-    "runs": 40,
-    "ci": {
-     "winRate": {"point":0.175,"lo":0.08745413698495559,"hi":0.3194999046130458,"halfWidth":0.1160228838140451},
-     "damage": {"point":8.575,"lo":6.164422530136873,"hi":10.985577469863125,"halfWidth":2.410577469863126},
-     "hpRetained": {"point":0.13499999999999998,"lo":0.04137237289759818,"hi":0.22862762710240178,"halfWidth":0.0936276271024018}
-    }
-   },
-   "party": {
-    "winRate": 0.5833333333333334,
-    "avgHeroDamage": 27.25,
-    "avgHeroHealing": 29.666666666666668,
-    "avgHeroBuffAssists": 0.0,
-    "avgHeroSupport": 29.666666666666668,
-    "avgHeroActionsDenied": 0.0,
-    "avgHeroHpFracRetained": 0.5592592592592592,
-    "avgRounds": 8.805555555555555,
-    "avgRoundsEffective": 25.805555555555557,
-    "avgAlliesAliveFrac": 0.9472222222222223,
-    "avgAlliesStandingFrac": 0.549074074074074,
-    "runs": 36,
-    "ci": {"winRate":{"point":0.5833333333333334,"lo":0.422002514538589,"hi":0.7285943804665977,"halfWidth":0.15329593296400437}}
-   }
-  },
-  {
-   "name": "sorcerer-3",
-   "solo": {
-    "fitness": 51.730604575163404,
-    "winRate": 0.45,
-    "avgHpFracOnWin": 0.6928104575163399,
-    "avgHpFracRetained": 0.31176470588235294,
-    "avgDamageDealt": 24.075,
-    "avgRounds": 1.975,
-    "avgRoundsEffective": 28.2,
-    "avgActionsDenied": 0.0,
-    "runs": 40,
-    "ci": {
-     "winRate": {"point":0.45,"lo":0.3070530771108914,"hi":0.601709083134955,"halfWidth":0.14732800301203178},
-     "damage": {"point":24.075,"lo":19.206152118459414,"hi":28.943847881540584,"halfWidth":4.868847881540585},
-     "hpRetained": {"point":0.31176470588235294,"lo":0.17716027514087654,"hi":0.4463691366238294,"halfWidth":0.1346044307414764}
-    }
-   },
-   "party": {
-    "winRate": 0.5277777777777778,
-    "avgHeroDamage": 85.41666666666667,
-    "avgHeroHealing": 0.0,
-    "avgHeroBuffAssists": 0.0,
-    "avgHeroSupport": 0.0,
-    "avgHeroActionsDenied": 0.0,
-    "avgHeroHpFracRetained": 0.46568627450980393,
-    "avgRounds": 7.555555555555555,
-    "avgRoundsEffective": 27.63888888888889,
-    "avgAlliesAliveFrac": 0.9361111111111112,
-    "avgAlliesStandingFrac": 0.4138888888888889,
-    "runs": 36,
-    "ci": {"winRate":{"point":0.5277777777777778,"lo":0.3700593790863453,"hi":0.6801395859153836,"halfWidth":0.15504010341451915}}
-   }
-  },
-  {
-   "name": "warlock-3",
-   "solo": {
-    "fitness": 73.8333950617284,
-    "winRate": 0.675,
-    "avgHpFracOnWin": 0.6728395061728395,
-    "avgHpFracRetained": 0.4541666666666667,
-    "avgDamageDealt": 33.55,
-    "avgRounds": 3.95,
-    "avgRoundsEffective": 18.725,
-    "avgActionsDenied": 0.0,
-    "runs": 40,
-    "ci": {
-     "winRate": {"point":0.675,"lo":0.5201774606620777,"hi":0.7991549784774601,"halfWidth":0.1394887589076912},
-     "damage": {"point":33.55,"lo":28.162292413016534,"hi":38.937707586983464,"halfWidth":5.387707586983464},
-     "hpRetained": {"point":0.4541666666666667,"lo":0.3325164197819976,"hi":0.5758169135513359,"halfWidth":0.12165024688466915}
+     "damage": {"point":27.375,"lo":21.8120125216009,"hi":32.9379874783991,"halfWidth":5.562987478399102},
+     "hpRetained": {"point":0.2854166666666666,"lo":0.1660098875709233,"hi":0.4048234457624099,"halfWidth":0.11940677909574329}
     }
    },
    "party": {
     "winRate": 0.5,
-    "avgHeroDamage": 48.638888888888886,
-    "avgHeroHealing": 0.0,
+    "avgHeroDamage": 24.555555555555557,
+    "avgHeroHealing": 19.583333333333332,
     "avgHeroBuffAssists": 0.0,
-    "avgHeroSupport": 0.0,
+    "avgHeroSupport": 19.583333333333332,
     "avgHeroActionsDenied": 0.0,
-    "avgHeroHpFracRetained": 0.46990740740740744,
-    "avgRounds": 8.583333333333334,
-    "avgRoundsEffective": 28.97222222222222,
-    "avgAlliesAliveFrac": 0.9101851851851852,
-    "avgAlliesStandingFrac": 0.42407407407407405,
+    "avgHeroHpFracRetained": 0.4583333333333333,
+    "avgRounds": 7.888888888888889,
+    "avgRoundsEffective": 28.444444444444443,
+    "avgAlliesAliveFrac": 0.900925925925926,
+    "avgAlliesStandingFrac": 0.4277777777777778,
     "runs": 36,
     "ci": {"winRate":{"point":0.5,"lo":0.3447432529897015,"hi":0.6552567470102986,"halfWidth":0.15525674701029854}}
    }
   },
   {
-   "name": "druid-3",
+   "name": "bard-3",
    "solo": {
-    "fitness": 63.55092995169082,
-    "winRate": 0.575,
-    "avgHpFracOnWin": 0.6473429951690821,
-    "avgHpFracRetained": 0.3722222222222222,
-    "avgDamageDealt": 31.4,
-    "avgRounds": 4.225,
-    "avgRoundsEffective": 24.025,
+    "fitness": 24.150119047619047,
+    "winRate": 0.175,
+    "avgHpFracOnWin": 0.7047619047619047,
+    "avgHpFracRetained": 0.12333333333333332,
+    "avgDamageDealt": 8.325,
+    "avgRounds": 3.975,
+    "avgRoundsEffective": 42.475,
     "avgActionsDenied": 0.0,
     "runs": 40,
     "ci": {
-     "winRate": {"point":0.575,"lo":0.42195068426904103,"hi":0.7149060753621894,"halfWidth":0.1464776955465742},
-     "damage": {"point":31.4,"lo":25.884083092601823,"hi":36.91591690739818,"halfWidth":5.515916907398176},
-     "hpRetained": {"point":0.3722222222222222,"lo":0.2670853087707089,"hi":0.47735913567373545,"halfWidth":0.10513691345151328}
+     "winRate": {"point":0.175,"lo":0.08745413698495559,"hi":0.3194999046130458,"halfWidth":0.1160228838140451},
+     "damage": {"point":8.325,"lo":6.024717017456328,"hi":10.62528298254367,"halfWidth":2.3002829825436715},
+     "hpRetained": {"point":0.12333333333333332,"lo":0.03611291196172017,"hi":0.21055375470494647,"halfWidth":0.08722042137161315}
     }
    },
    "party": {
-    "winRate": 0.4722222222222222,
-    "avgHeroDamage": 26.11111111111111,
-    "avgHeroHealing": 15.416666666666666,
+    "winRate": 0.5555555555555556,
+    "avgHeroDamage": 30.583333333333332,
+    "avgHeroHealing": 29.47222222222222,
     "avgHeroBuffAssists": 0.0,
-    "avgHeroSupport": 15.416666666666666,
+    "avgHeroSupport": 29.47222222222222,
     "avgHeroActionsDenied": 0.0,
-    "avgHeroHpFracRetained": 0.29320987654320985,
-    "avgRounds": 6.833333333333333,
-    "avgRoundsEffective": 29.63888888888889,
-    "avgAlliesAliveFrac": 0.9703703703703704,
-    "avgAlliesStandingFrac": 0.4388888888888889,
+    "avgHeroHpFracRetained": 0.5240740740740741,
+    "avgRounds": 9.277777777777779,
+    "avgRoundsEffective": 27.25,
+    "avgAlliesAliveFrac": 0.9250000000000002,
+    "avgAlliesStandingFrac": 0.4907407407407407,
     "runs": 36,
-    "ci": {"winRate":{"point":0.4722222222222222,"lo":0.31986041408461635,"hi":0.6299406209136547,"halfWidth":0.15504010341451915}}
+    "ci": {"winRate":{"point":0.5555555555555556,"lo":0.39581061637891446,"hi":0.7045873136245434,"halfWidth":0.15438834862281448}}
    }
   },
   {
-   "name": "fighter-5",
+   "name": "sorcerer-3",
    "solo": {
-    "fitness": 18.659166666666668,
-    "winRate": 0.15,
-    "avgHpFracOnWin": 0.4166666666666667,
-    "avgHpFracRetained": 0.0625,
-    "avgDamageDealt": 19.575,
-    "avgRounds": 5.075,
-    "avgRoundsEffective": 43.625,
-    "avgActionsDenied": 0.0,
-    "runs": 40,
-    "ci": {
-     "winRate": {"point":0.15,"lo":0.07061187676107432,"hi":0.29072324495985025,"halfWidth":0.11005568409938796},
-     "damage": {"point":19.575,"lo":14.917335485655332,"hi":24.232664514344666,"halfWidth":4.657664514344668},
-     "hpRetained": {"point":0.0625,"lo":0.010229777579125382,"hi":0.11477022242087462,"halfWidth":0.05227022242087462}
-    }
-   },
-   "party": {
-    "winRate": 0.6111111111111112,
-    "avgHeroDamage": 17.27777777777778,
-    "avgHeroHealing": 0.0,
-    "avgHeroBuffAssists": 0.0,
-    "avgHeroSupport": 0.0,
-    "avgHeroActionsDenied": 0.0,
-    "avgHeroHpFracRetained": 0.2860082304526749,
-    "avgRounds": 6.833333333333333,
-    "avgRoundsEffective": 24.36111111111111,
-    "avgAlliesAliveFrac": 0.9712962962962963,
-    "avgAlliesStandingFrac": 0.5685185185185185,
-    "runs": 36,
-    "ci": {"winRate":{"point":0.6111111111111112,"lo":0.4486445897263513,"hi":0.7521512702805644,"halfWidth":0.15175334027710655}}
-   }
-  },
-  {
-   "name": "barbarian-5",
-   "solo": {
-    "fitness": 56.42444444444444,
-    "winRate": 0.525,
-    "avgHpFracOnWin": 0.4444444444444445,
-    "avgHpFracRetained": 0.23333333333333334,
-    "avgDamageDealt": 50.25,
-    "avgRounds": 5.2,
-    "avgRoundsEffective": 26.625,
-    "avgActionsDenied": 0.0,
-    "runs": 40,
-    "ci": {
-     "winRate": {"point":0.525,"lo":0.3749736199712279,"hi":0.670645299905849,"halfWidth":0.14783583996731053},
-     "damage": {"point":50.25,"lo":42.869375997361296,"hi":57.630624002638704,"halfWidth":7.380624002638704},
-     "hpRetained": {"point":0.23333333333333334,"lo":0.1373592771438864,"hi":0.32930738952278027,"halfWidth":0.09597405618944693}
-    }
-   },
-   "party": {
-    "winRate": 0.8333333333333334,
-    "avgHeroDamage": 47.111111111111114,
-    "avgHeroHealing": 0.0,
-    "avgHeroBuffAssists": 0.0,
-    "avgHeroSupport": 0.0,
-    "avgHeroActionsDenied": 0.0,
-    "avgHeroHpFracRetained": 0.262037037037037,
-    "avgRounds": 6.972222222222222,
-    "avgRoundsEffective": 14.36111111111111,
-    "avgAlliesAliveFrac": 1.0,
-    "avgAlliesStandingFrac": 0.7805555555555556,
-    "runs": 36,
-    "ci": {"winRate":{"point":0.8333333333333334,"lo":0.6810920555117621,"hi":0.9212955245089851,"halfWidth":0.1201017344986115}}
-   }
-  },
-  {
-   "name": "rogue-5",
-   "solo": {
-    "fitness": 14.478421052631578,
-    "winRate": 0.1,
-    "avgHpFracOnWin": 0.48684210526315785,
-    "avgHpFracRetained": 0.04868421052631579,
-    "avgDamageDealt": 15.85,
-    "avgRounds": 3.9,
-    "avgRoundsEffective": 45.25,
-    "avgActionsDenied": 0.0,
-    "runs": 40,
-    "ci": {
-     "winRate": {"point":0.1,"lo":0.039579528407411566,"hi":0.23051775355935938,"halfWidth":0.0954691125759739},
-     "damage": {"point":15.85,"lo":11.508853028462259,"hi":20.19114697153774,"halfWidth":4.34114697153774},
-     "hpRetained": {"point":0.04868421052631579,"lo":-4.747224467357425E-4,"hi":0.09784314349936732,"halfWidth":0.04915893297305153}
-    }
-   },
-   "party": {
-    "winRate": 0.6666666666666666,
-    "avgHeroDamage": 73.36111111111111,
-    "avgHeroHealing": 0.0,
-    "avgHeroBuffAssists": 0.0,
-    "avgHeroSupport": 0.0,
-    "avgHeroActionsDenied": 0.0,
-    "avgHeroHpFracRetained": 0.6096491228070176,
-    "avgRounds": 6.527777777777778,
-    "avgRoundsEffective": 21.416666666666668,
-    "avgAlliesAliveFrac": 0.9907407407407407,
-    "avgAlliesStandingFrac": 0.6481481481481481,
-    "runs": 36,
-    "ci": {"winRate":{"point":0.6666666666666666,"lo":0.5033399774204477,"hi":0.7978538125899257,"halfWidth":0.14725691758473902}}
-   }
-  },
-  {
-   "name": "ranger-5",
-   "solo": {
-    "fitness": 52.54932261208577,
+    "fitness": 54.08518575851393,
     "winRate": 0.475,
-    "avgHpFracOnWin": 0.550682261208577,
-    "avgHpFracRetained": 0.26157407407407407,
-    "avgDamageDealt": 46.5,
-    "avgRounds": 4.575,
-    "avgRoundsEffective": 28.825,
+    "avgHpFracOnWin": 0.6780185758513932,
+    "avgHpFracRetained": 0.3220588235294118,
+    "avgDamageDealt": 24.15,
+    "avgRounds": 1.95,
+    "avgRoundsEffective": 27.025,
     "avgActionsDenied": 0.0,
     "runs": 40,
     "ci": {
      "winRate": {"point":0.475,"lo":0.329354700094151,"hi":0.6250263800287721,"halfWidth":0.14783583996731053},
-     "damage": {"point":46.5,"lo":35.65188424912797,"hi":57.34811575087203,"halfWidth":10.848115750872031},
-     "hpRetained": {"point":0.26157407407407407,"lo":0.15009522960364025,"hi":0.3730529185445079,"halfWidth":0.11147884447043382}
+     "damage": {"point":24.15,"lo":19.263904605396853,"hi":29.036095394603144,"halfWidth":4.886095394603146},
+     "hpRetained": {"point":0.3220588235294118,"lo":0.18829337930182796,"hi":0.4558242677569956,"halfWidth":0.13376544422758382}
     }
    },
    "party": {
     "winRate": 0.6388888888888888,
-    "avgHeroDamage": 59.80555555555556,
+    "avgHeroDamage": 87.11111111111111,
     "avgHeroHealing": 0.0,
     "avgHeroBuffAssists": 0.0,
     "avgHeroSupport": 0.0,
     "avgHeroActionsDenied": 0.0,
-    "avgHeroHpFracRetained": 0.43312757201646085,
-    "avgRounds": 7.861111111111111,
-    "avgRoundsEffective": 23.27777777777778,
-    "avgAlliesAliveFrac": 0.9851851851851853,
-    "avgAlliesStandingFrac": 0.6277777777777778,
+    "avgHeroHpFracRetained": 0.5098039215686274,
+    "avgRounds": 7.527777777777778,
+    "avgRoundsEffective": 23.194444444444443,
+    "avgAlliesAliveFrac": 0.960185185185185,
+    "avgAlliesStandingFrac": 0.4444444444444444,
     "runs": 36,
     "ci": {"winRate":{"point":0.6388888888888888,"lo":0.4757507535888593,"hi":0.7752440714197851,"halfWidth":0.1497466589154629}}
    }
   },
   {
-   "name": "paladin-5",
+   "name": "warlock-3",
    "solo": {
-    "fitness": 35.83801724137931,
-    "winRate": 0.3,
-    "avgHpFracOnWin": 0.6465517241379312,
-    "avgHpFracRetained": 0.19396551724137934,
-    "avgDamageDealt": 27.075,
-    "avgRounds": 6.275,
-    "avgRoundsEffective": 38.05,
+    "fitness": 74.01021604938272,
+    "winRate": 0.675,
+    "avgHpFracOnWin": 0.6882716049382717,
+    "avgHpFracRetained": 0.4645833333333334,
+    "avgDamageDealt": 32.8,
+    "avgRounds": 3.725,
+    "avgRoundsEffective": 18.5,
     "avgActionsDenied": 0.0,
     "runs": 40,
     "ci": {
-     "winRate": {"point":0.3,"lo":0.18074845154920366,"hi":0.45430018943418177,"halfWidth":0.13677586894248905},
-     "damage": {"point":27.075,"lo":20.2969607053702,"hi":33.853039294629795,"halfWidth":6.7780392946297985},
-     "hpRetained": {"point":0.19396551724137934,"lo":0.09499400619120606,"hi":0.2929370282915526,"halfWidth":0.09897151105017328}
+     "winRate": {"point":0.675,"lo":0.5201774606620777,"hi":0.7991549784774601,"halfWidth":0.1394887589076912},
+     "damage": {"point":32.8,"lo":27.504840901763778,"hi":38.095159098236216,"halfWidth":5.295159098236221},
+     "hpRetained": {"point":0.4645833333333334,"lo":0.34210128917992655,"hi":0.5870653774867403,"halfWidth":0.12248204415340684}
+    }
+   },
+   "party": {
+    "winRate": 0.5277777777777778,
+    "avgHeroDamage": 50.333333333333336,
+    "avgHeroHealing": 0.0,
+    "avgHeroBuffAssists": 0.0,
+    "avgHeroSupport": 0.0,
+    "avgHeroActionsDenied": 0.0,
+    "avgHeroHpFracRetained": 0.46412037037037035,
+    "avgRounds": 7.861111111111111,
+    "avgRoundsEffective": 27.88888888888889,
+    "avgAlliesAliveFrac": 0.9444444444444444,
+    "avgAlliesStandingFrac": 0.4574074074074075,
+    "runs": 36,
+    "ci": {"winRate":{"point":0.5277777777777778,"lo":0.3700593790863453,"hi":0.6801395859153836,"halfWidth":0.15504010341451915}}
+   }
+  },
+  {
+   "name": "druid-3",
+   "solo": {
+    "fitness": 71.0757264957265,
+    "winRate": 0.65,
+    "avgHpFracOnWin": 0.6495726495726496,
+    "avgHpFracRetained": 0.4222222222222222,
+    "avgDamageDealt": 32.15,
+    "avgRounds": 4.2,
+    "avgRoundsEffective": 20.7,
+    "avgActionsDenied": 0.0,
+    "runs": 40,
+    "ci": {
+     "winRate": {"point":0.65,"lo":0.4950588071541522,"hi":0.7786547121083087,"halfWidth":0.14179795247707827},
+     "damage": {"point":32.15,"lo":26.61280706836773,"hi":37.68719293163227,"halfWidth":5.5371929316322674},
+     "hpRetained": {"point":0.4222222222222222,"lo":0.3196021709038712,"hi":0.5248422735405732,"halfWidth":0.10262005131835102}
+    }
+   },
+   "party": {
+    "winRate": 0.5277777777777778,
+    "avgHeroDamage": 25.805555555555557,
+    "avgHeroHealing": 19.333333333333332,
+    "avgHeroBuffAssists": 0.0,
+    "avgHeroSupport": 19.333333333333332,
+    "avgHeroActionsDenied": 0.0,
+    "avgHeroHpFracRetained": 0.34259259259259256,
+    "avgRounds": 6.861111111111111,
+    "avgRoundsEffective": 27.47222222222222,
+    "avgAlliesAliveFrac": 0.9814814814814815,
+    "avgAlliesStandingFrac": 0.4898148148148148,
+    "runs": 36,
+    "ci": {"winRate":{"point":0.5277777777777778,"lo":0.3700593790863453,"hi":0.6801395859153836,"halfWidth":0.15504010341451915}}
+   }
+  },
+  {
+   "name": "fighter-5",
+   "solo": {
+    "fitness": 16.18564814814815,
+    "winRate": 0.125,
+    "avgHpFracOnWin": 0.41481481481481486,
+    "avgHpFracRetained": 0.05185185185185186,
+    "avgDamageDealt": 14.45,
+    "avgRounds": 4.625,
+    "avgRoundsEffective": 44.675,
+    "avgActionsDenied": 0.0,
+    "runs": 40,
+    "ci": {
+     "winRate": {"point":0.125,"lo":0.05459500216399486,"hi":0.26112119967985287,"halfWidth":0.103263098757929},
+     "damage": {"point":14.45,"lo":10.459748338653393,"hi":18.440251661346608,"halfWidth":3.990251661346607},
+     "hpRetained": {"point":0.05185185185185186,"lo":0.005790526736314895,"hi":0.09791317696738883,"halfWidth":0.04606132511553696}
     }
    },
    "party": {
     "winRate": 0.6388888888888888,
-    "avgHeroDamage": 25.166666666666668,
-    "avgHeroHealing": 19.694444444444443,
-    "avgHeroBuffAssists": 12.36111111111111,
-    "avgHeroSupport": 32.05555555555556,
+    "avgHeroDamage": 16.27777777777778,
+    "avgHeroHealing": 0.0,
+    "avgHeroBuffAssists": 0.0,
+    "avgHeroSupport": 0.0,
     "avgHeroActionsDenied": 0.0,
-    "avgHeroHpFracRetained": 0.4971264367816092,
-    "avgRounds": 6.277777777777778,
-    "avgRoundsEffective": 22.61111111111111,
+    "avgHeroHpFracRetained": 0.3276748971193416,
+    "avgRounds": 6.75,
+    "avgRoundsEffective": 22.833333333333332,
     "avgAlliesAliveFrac": 0.9907407407407409,
     "avgAlliesStandingFrac": 0.6296296296296295,
     "runs": 36,
@@ -581,101 +445,237 @@
    }
   },
   {
-   "name": "monk-5",
+   "name": "barbarian-5",
    "solo": {
-    "fitness": 43.3995202020202,
-    "winRate": 0.375,
-    "avgHpFracOnWin": 0.6202020202020202,
-    "avgHpFracRetained": 0.23257575757575757,
-    "avgDamageDealt": 35.0,
-    "avgRounds": 3.025,
-    "avgRoundsEffective": 32.8,
-    "avgActionsDenied": 0.4,
+    "fitness": 51.887192982456135,
+    "winRate": 0.475,
+    "avgHpFracOnWin": 0.48771929824561405,
+    "avgHpFracRetained": 0.2316666666666667,
+    "avgDamageDealt": 44.425,
+    "avgRounds": 4.9,
+    "avgRoundsEffective": 28.725,
+    "avgActionsDenied": 0.0,
     "runs": 40,
     "ci": {
-     "winRate": {"point":0.375,"lo":0.24222979078963872,"hi":0.5296756098249772,"halfWidth":0.14372290951766925},
-     "damage": {"point":35.0,"lo":27.49751891001691,"hi":42.502481089983085,"halfWidth":7.502481089983088},
-     "hpRetained": {"point":0.23257575757575757,"lo":0.12284648857265204,"hi":0.3423050265788631,"halfWidth":0.10972926900310553}
+     "winRate": {"point":0.475,"lo":0.329354700094151,"hi":0.6250263800287721,"halfWidth":0.14783583996731053},
+     "damage": {"point":44.425,"lo":36.78723550251718,"hi":52.06276449748282,"halfWidth":7.6377644974828165},
+     "hpRetained": {"point":0.2316666666666667,"lo":0.1336140383370053,"hi":0.32971929499632807,"halfWidth":0.0980526283296614}
     }
    },
    "party": {
-    "winRate": 0.6944444444444444,
-    "avgHeroDamage": 52.833333333333336,
+    "winRate": 0.7777777777777778,
+    "avgHeroDamage": 40.69444444444444,
     "avgHeroHealing": 0.0,
     "avgHeroBuffAssists": 0.0,
     "avgHeroSupport": 0.0,
-    "avgHeroActionsDenied": 0.3333333333333333,
-    "avgHeroHpFracRetained": 0.43602693602693604,
-    "avgRounds": 6.916666666666667,
-    "avgRoundsEffective": 20.583333333333332,
+    "avgHeroActionsDenied": 0.0,
+    "avgHeroHpFracRetained": 0.2685185185185185,
+    "avgRounds": 6.666666666666667,
+    "avgRoundsEffective": 16.305555555555557,
     "avgAlliesAliveFrac": 1.0,
-    "avgAlliesStandingFrac": 0.6759259259259259,
+    "avgAlliesStandingFrac": 0.7638888888888888,
     "runs": 36,
-    "ci": {"winRate":{"point":0.6944444444444444,"lo":0.5314372701821003,"hi":0.819955484830002,"halfWidth":0.14425910732395086}}
+    "ci": {"winRate":{"point":0.7777777777777778,"lo":0.6191529691785765,"hi":0.8828366808387128,"halfWidth":0.13184185583006813}}
+   }
+  },
+  {
+   "name": "rogue-5",
+   "solo": {
+    "fitness": 14.485921052631578,
+    "winRate": 0.1,
+    "avgHpFracOnWin": 0.48684210526315785,
+    "avgHpFracRetained": 0.04868421052631579,
+    "avgDamageDealt": 15.05,
+    "avgRounds": 3.825,
+    "avgRoundsEffective": 45.25,
+    "avgActionsDenied": 0.0,
+    "runs": 40,
+    "ci": {
+     "winRate": {"point":0.1,"lo":0.039579528407411566,"hi":0.23051775355935938,"halfWidth":0.0954691125759739},
+     "damage": {"point":15.05,"lo":10.859869832681568,"hi":19.240130167318434,"halfWidth":4.190130167318434},
+     "hpRetained": {"point":0.04868421052631579,"lo":-4.747224467357425E-4,"hi":0.09784314349936732,"halfWidth":0.04915893297305153}
+    }
+   },
+   "party": {
+    "winRate": 0.6666666666666666,
+    "avgHeroDamage": 68.86111111111111,
+    "avgHeroHealing": 0.0,
+    "avgHeroBuffAssists": 0.0,
+    "avgHeroSupport": 0.0,
+    "avgHeroActionsDenied": 0.0,
+    "avgHeroHpFracRetained": 0.6176900584795322,
+    "avgRounds": 6.055555555555555,
+    "avgRoundsEffective": 21.11111111111111,
+    "avgAlliesAliveFrac": 0.9907407407407407,
+    "avgAlliesStandingFrac": 0.6574074074074074,
+    "runs": 36,
+    "ci": {"winRate":{"point":0.6666666666666666,"lo":0.5033399774204477,"hi":0.7978538125899257,"halfWidth":0.14725691758473902}}
+   }
+  },
+  {
+   "name": "ranger-5",
+   "solo": {
+    "fitness": 43.86777777777778,
+    "winRate": 0.375,
+    "avgHpFracOnWin": 0.6777777777777777,
+    "avgHpFracRetained": 0.25416666666666665,
+    "avgDamageDealt": 37.075,
+    "avgRounds": 4.1,
+    "avgRoundsEffective": 33.0,
+    "avgActionsDenied": 0.0,
+    "runs": 40,
+    "ci": {
+     "winRate": {"point":0.375,"lo":0.24222979078963872,"hi":0.5296756098249772,"halfWidth":0.14372290951766925},
+     "damage": {"point":37.075,"lo":28.23302501707171,"hi":45.916974982928295,"halfWidth":8.841974982928292},
+     "hpRetained": {"point":0.25416666666666665,"lo":0.1368574296016684,"hi":0.3714759037316649,"halfWidth":0.11730923706499825}
+    }
+   },
+   "party": {
+    "winRate": 0.6388888888888888,
+    "avgHeroDamage": 57.27777777777778,
+    "avgHeroHealing": 0.0,
+    "avgHeroBuffAssists": 0.0,
+    "avgHeroSupport": 0.0,
+    "avgHeroActionsDenied": 0.0,
+    "avgHeroHpFracRetained": 0.4758230452674897,
+    "avgRounds": 7.166666666666667,
+    "avgRoundsEffective": 22.916666666666668,
+    "avgAlliesAliveFrac": 0.9944444444444444,
+    "avgAlliesStandingFrac": 0.6194444444444445,
+    "runs": 36,
+    "ci": {"winRate":{"point":0.6388888888888888,"lo":0.4757507535888593,"hi":0.7752440714197851,"halfWidth":0.1497466589154629}}
+   }
+  },
+  {
+   "name": "paladin-5",
+   "solo": {
+    "fitness": 31.073706896551723,
+    "winRate": 0.25,
+    "avgHpFracOnWin": 0.6586206896551724,
+    "avgHpFracRetained": 0.1646551724137931,
+    "avgDamageDealt": 22.9,
+    "avgRounds": 5.125,
+    "avgRoundsEffective": 39.675,
+    "avgActionsDenied": 0.0,
+    "runs": 40,
+    "ci": {
+     "winRate": {"point":0.25,"lo":0.1418711857438798,"hi":0.40193961548535195,"halfWidth":0.13003421487073608},
+     "damage": {"point":22.9,"lo":17.01014909551894,"hi":28.789850904481057,"halfWidth":5.88985090448106},
+     "hpRetained": {"point":0.1646551724137931,"lo":0.0702938057509309,"hi":0.2590165390766553,"halfWidth":0.0943613666628622}
+    }
+   },
+   "party": {
+    "winRate": 0.6666666666666666,
+    "avgHeroDamage": 22.47222222222222,
+    "avgHeroHealing": 20.833333333333332,
+    "avgHeroBuffAssists": 10.805555555555555,
+    "avgHeroSupport": 31.638888888888886,
+    "avgHeroActionsDenied": 0.0,
+    "avgHeroHpFracRetained": 0.5258620689655173,
+    "avgRounds": 6.194444444444445,
+    "avgRoundsEffective": 21.11111111111111,
+    "avgAlliesAliveFrac": 0.9703703703703704,
+    "avgAlliesStandingFrac": 0.6518518518518519,
+    "runs": 36,
+    "ci": {"winRate":{"point":0.6666666666666666,"lo":0.5033399774204477,"hi":0.7978538125899257,"halfWidth":0.14725691758473902}}
+   }
+  },
+  {
+   "name": "monk-5",
+   "solo": {
+    "fitness": 33.71387741046832,
+    "winRate": 0.275,
+    "avgHpFracOnWin": 0.650137741046832,
+    "avgHpFracRetained": 0.17878787878787877,
+    "avgDamageDealt": 30.675,
+    "avgRounds": 2.875,
+    "avgRoundsEffective": 37.175,
+    "avgActionsDenied": 0.375,
+    "runs": 40,
+    "ci": {
+     "winRate": {"point":0.275,"lo":0.16108016177777446,"hi":0.4283495593285342,"halfWidth":0.13363469877537987},
+     "damage": {"point":30.675,"lo":23.980305929405056,"hi":37.369694070594946,"halfWidth":6.694694070594945},
+     "hpRetained": {"point":0.17878787878787877,"lo":0.07370259584207425,"hi":0.28387316173368327,"halfWidth":0.10508528294580452}
+    }
+   },
+   "party": {
+    "winRate": 0.6666666666666666,
+    "avgHeroDamage": 46.69444444444444,
+    "avgHeroHealing": 0.0,
+    "avgHeroBuffAssists": 0.0,
+    "avgHeroSupport": 0.0,
+    "avgHeroActionsDenied": 0.2222222222222222,
+    "avgHeroHpFracRetained": 0.42929292929292934,
+    "avgRounds": 6.416666666666667,
+    "avgRoundsEffective": 21.22222222222222,
+    "avgAlliesAliveFrac": 1.0,
+    "avgAlliesStandingFrac": 0.6425925925925926,
+    "runs": 36,
+    "ci": {"winRate":{"point":0.6666666666666666,"lo":0.5033399774204477,"hi":0.7978538125899257,"halfWidth":0.14725691758473902}}
    }
   },
   {
    "name": "wizard-5",
    "solo": {
-    "fitness": 69.49888888888889,
-    "winRate": 0.625,
-    "avgHpFracOnWin": 0.7288888888888887,
-    "avgHpFracRetained": 0.45555555555555544,
-    "avgDamageDealt": 64.575,
-    "avgRounds": 2.9,
-    "avgRoundsEffective": 20.55,
-    "avgActionsDenied": 0.825,
+    "fitness": 65.33733896940417,
+    "winRate": 0.575,
+    "avgHpFracOnWin": 0.8099838969404187,
+    "avgHpFracRetained": 0.46574074074074073,
+    "avgDamageDealt": 62.725,
+    "avgRounds": 2.625,
+    "avgRoundsEffective": 22.75,
+    "avgActionsDenied": 0.625,
     "runs": 40,
     "ci": {
-     "winRate": {"point":0.625,"lo":0.4703243901750228,"hi":0.7577702092103612,"halfWidth":0.1437229095176692},
-     "damage": {"point":64.575,"lo":53.55708406550187,"hi":75.59291593449814,"halfWidth":11.017915934498133},
-     "hpRetained": {"point":0.45555555555555544,"lo":0.31507452810229547,"hi":0.5960365830088155,"halfWidth":0.14048102745325997}
+     "winRate": {"point":0.575,"lo":0.42195068426904103,"hi":0.7149060753621894,"halfWidth":0.1464776955465742},
+     "damage": {"point":62.725,"lo":51.94360193535417,"hi":73.50639806464584,"halfWidth":10.781398064645835},
+     "hpRetained": {"point":0.46574074074074073,"lo":0.32570073123116683,"hi":0.6057807502503146,"halfWidth":0.1400400095095739}
     }
    },
    "party": {
-    "winRate": 0.8333333333333334,
-    "avgHeroDamage": 213.44444444444446,
+    "winRate": 0.8611111111111112,
+    "avgHeroDamage": 214.41666666666666,
     "avgHeroHealing": 0.0,
     "avgHeroBuffAssists": 0.0,
     "avgHeroSupport": 0.0,
-    "avgHeroActionsDenied": 4.277777777777778,
-    "avgHeroHpFracRetained": 0.7808641975308642,
-    "avgRounds": 7.305555555555555,
-    "avgRoundsEffective": 14.333333333333334,
+    "avgHeroActionsDenied": 4.138888888888889,
+    "avgHeroHpFracRetained": 0.8374485596707819,
+    "avgRounds": 6.916666666666667,
+    "avgRoundsEffective": 13.027777777777779,
     "avgAlliesAliveFrac": 0.9768518518518517,
-    "avgAlliesStandingFrac": 0.7851851851851852,
+    "avgAlliesStandingFrac": 0.8185185185185185,
     "runs": 36,
-    "ci": {"winRate":{"point":0.8333333333333334,"lo":0.6810920555117621,"hi":0.9212955245089851,"halfWidth":0.1201017344986115}}
+    "ci": {"winRate":{"point":0.8611111111111112,"lo":0.7134046947289879,"hi":0.9391818502934882,"halfWidth":0.11288857778225014}}
    }
   },
   {
    "name": "cleric-5",
    "solo": {
-    "fitness": 37.422355072463766,
+    "fitness": 37.73721014492754,
     "winRate": 0.3,
-    "avgHpFracOnWin": 0.7789855072463768,
-    "avgHpFracRetained": 0.23369565217391303,
-    "avgDamageDealt": 31.5,
-    "avgRounds": 3.675,
-    "avgRoundsEffective": 36.575,
+    "avgHpFracOnWin": 0.8079710144927538,
+    "avgHpFracRetained": 0.24239130434782613,
+    "avgDamageDealt": 30.8,
+    "avgRounds": 3.425,
+    "avgRoundsEffective": 36.475,
     "avgActionsDenied": 0.0,
     "runs": 40,
     "ci": {
      "winRate": {"point":0.3,"lo":0.18074845154920366,"hi":0.45430018943418177,"halfWidth":0.13677586894248905},
-     "damage": {"point":31.5,"lo":23.076012499355308,"hi":39.92398750064469,"halfWidth":8.423987500644694},
-     "hpRetained": {"point":0.23369565217391303,"lo":0.11257784427758034,"hi":0.3548134600702457,"halfWidth":0.12111780789633268}
+     "damage": {"point":30.8,"lo":23.065700115884265,"hi":38.53429988411573,"halfWidth":7.734299884115734},
+     "hpRetained": {"point":0.24239130434782613,"lo":0.1208055140412544,"hi":0.36397709465439787,"halfWidth":0.12158579030657173}
     }
    },
    "party": {
     "winRate": 0.7777777777777778,
-    "avgHeroDamage": 55.111111111111114,
-    "avgHeroHealing": 22.36111111111111,
+    "avgHeroDamage": 51.97222222222222,
+    "avgHeroHealing": 22.52777777777778,
     "avgHeroBuffAssists": 0.0,
-    "avgHeroSupport": 22.36111111111111,
+    "avgHeroSupport": 22.52777777777778,
     "avgHeroActionsDenied": 0.0,
-    "avgHeroHpFracRetained": 0.7089371980676329,
-    "avgRounds": 6.25,
-    "avgRoundsEffective": 16.333333333333332,
+    "avgHeroHpFracRetained": 0.7258454106280194,
+    "avgRounds": 6.277777777777778,
+    "avgRoundsEffective": 16.36111111111111,
     "avgAlliesAliveFrac": 0.9620370370370372,
     "avgAlliesStandingFrac": 0.7444444444444445,
     "runs": 36,
@@ -685,99 +685,99 @@
   {
    "name": "bard-5",
    "solo": {
-    "fitness": 38.261806526806524,
-    "winRate": 0.325,
-    "avgHpFracOnWin": 0.6526806526806527,
-    "avgHpFracRetained": 0.2121212121212121,
-    "avgDamageDealt": 26.0,
-    "avgRounds": 7.65,
-    "avgRoundsEffective": 37.475,
-    "avgActionsDenied": 6.125,
+    "fitness": 31.714848484848485,
+    "winRate": 0.25,
+    "avgHpFracOnWin": 0.7484848484848485,
+    "avgHpFracRetained": 0.18712121212121213,
+    "avgDamageDealt": 25.6,
+    "avgRounds": 7.7,
+    "avgRoundsEffective": 39.875,
+    "avgActionsDenied": 6.225,
     "runs": 40,
     "ci": {
-     "winRate": {"point":0.325,"lo":0.20084502152253986,"hi":0.47982253933792235,"halfWidth":0.13948875890769125},
-     "damage": {"point":26.0,"lo":18.45333912323768,"hi":33.546660876762324,"halfWidth":7.546660876762322},
-     "hpRetained": {"point":0.2121212121212121,"lo":0.10515487760545501,"hi":0.3190875466369692,"halfWidth":0.10696633451575709}
-    }
-   },
-   "party": {
-    "winRate": 0.8055555555555556,
-    "avgHeroDamage": 28.166666666666668,
-    "avgHeroHealing": 25.416666666666668,
-    "avgHeroBuffAssists": 0.0,
-    "avgHeroSupport": 25.416666666666668,
-    "avgHeroActionsDenied": 9.083333333333334,
-    "avgHeroHpFracRetained": 0.7457912457912458,
-    "avgRounds": 8.86111111111111,
-    "avgRoundsEffective": 17.0,
-    "avgAlliesAliveFrac": 0.9814814814814814,
-    "avgAlliesStandingFrac": 0.7685185185185185,
-    "runs": 36,
-    "ci": {"winRate":{"point":0.8055555555555556,"lo":0.649719568678599,"hi":0.9024690463404192,"halfWidth":0.1263747388309101}}
-   }
-  },
-  {
-   "name": "sorcerer-5",
-   "solo": {
-    "fitness": 66.98708333333333,
-    "winRate": 0.6,
-    "avgHpFracOnWin": 0.7239583333333334,
-    "avgHpFracRetained": 0.434375,
-    "avgDamageDealt": 62.5,
-    "avgRounds": 2.525,
-    "avgRoundsEffective": 21.575,
-    "avgActionsDenied": 0.025,
-    "runs": 40,
-    "ci": {
-     "winRate": {"point":0.6,"lo":0.44595893542800863,"hi":0.7365167440802984,"halfWidth":0.1452789043261449},
-     "damage": {"point":62.5,"lo":52.74475749336887,"hi":72.25524250663113,"halfWidth":9.755242506631129},
-     "hpRetained": {"point":0.434375,"lo":0.3027401472936146,"hi":0.5660098527063855,"halfWidth":0.13163485270638542}
+     "winRate": {"point":0.25,"lo":0.1418711857438798,"hi":0.40193961548535195,"halfWidth":0.13003421487073608},
+     "damage": {"point":25.6,"lo":18.57455790089242,"hi":32.62544209910758,"halfWidth":7.025442099107582},
+     "hpRetained": {"point":0.18712121212121213,"lo":0.0801783979872336,"hi":0.2940640262551907,"halfWidth":0.10694281413397853}
     }
    },
    "party": {
     "winRate": 0.7777777777777778,
-    "avgHeroDamage": 221.02777777777777,
-    "avgHeroHealing": 0.0,
+    "avgHeroDamage": 28.166666666666668,
+    "avgHeroHealing": 25.333333333333332,
     "avgHeroBuffAssists": 0.0,
-    "avgHeroSupport": 0.0,
-    "avgHeroActionsDenied": 0.027777777777777776,
-    "avgHeroHpFracRetained": 0.7100694444444444,
-    "avgRounds": 6.833333333333333,
-    "avgRoundsEffective": 16.333333333333332,
-    "avgAlliesAliveFrac": 0.9759259259259261,
-    "avgAlliesStandingFrac": 0.7388888888888889,
+    "avgHeroSupport": 25.333333333333332,
+    "avgHeroActionsDenied": 8.5,
+    "avgHeroHpFracRetained": 0.7146464646464646,
+    "avgRounds": 8.805555555555555,
+    "avgRoundsEffective": 17.97222222222222,
+    "avgAlliesAliveFrac": 0.9814814814814814,
+    "avgAlliesStandingFrac": 0.7407407407407407,
     "runs": 36,
     "ci": {"winRate":{"point":0.7777777777777778,"lo":0.6191529691785765,"hi":0.8828366808387128,"halfWidth":0.13184185583006813}}
    }
   },
   {
-   "name": "warlock-5",
+   "name": "sorcerer-5",
    "solo": {
-    "fitness": 56.22071428571429,
-    "winRate": 0.5,
-    "avgHpFracOnWin": 0.6535714285714286,
-    "avgHpFracRetained": 0.3267857142857143,
-    "avgDamageDealt": 56.275,
-    "avgRounds": 3.15,
-    "avgRoundsEffective": 26.575,
-    "avgActionsDenied": 0.975,
+    "fitness": 55.3471052631579,
+    "winRate": 0.475,
+    "avgHpFracOnWin": 0.8092105263157895,
+    "avgHpFracRetained": 0.384375,
+    "avgDamageDealt": 62.1,
+    "avgRounds": 2.45,
+    "avgRoundsEffective": 27.05,
+    "avgActionsDenied": 0.0,
     "runs": 40,
     "ci": {
-     "winRate": {"point":0.5,"lo":0.35199526826950456,"hi":0.6480047317304954,"halfWidth":0.14800473173049544},
-     "damage": {"point":56.275,"lo":45.71467591735215,"hi":66.83532408264784,"halfWidth":10.560324082647846},
-     "hpRetained": {"point":0.3267857142857143,"lo":0.19692478381245107,"hi":0.45664664475897754,"halfWidth":0.12986093047326322}
+     "winRate": {"point":0.475,"lo":0.329354700094151,"hi":0.6250263800287721,"halfWidth":0.14783583996731053},
+     "damage": {"point":62.1,"lo":52.2218931194917,"hi":71.9781068805083,"halfWidth":9.878106880508298},
+     "hpRetained": {"point":0.384375,"lo":0.24669684044048146,"hi":0.5220531595595186,"halfWidth":0.13767815955951856}
+    }
+   },
+   "party": {
+    "winRate": 0.8333333333333334,
+    "avgHeroDamage": 226.83333333333334,
+    "avgHeroHealing": 0.0,
+    "avgHeroBuffAssists": 0.0,
+    "avgHeroSupport": 0.0,
+    "avgHeroActionsDenied": 0.027777777777777776,
+    "avgHeroHpFracRetained": 0.7256944444444444,
+    "avgRounds": 6.805555555555555,
+    "avgRoundsEffective": 14.13888888888889,
+    "avgAlliesAliveFrac": 0.9851851851851853,
+    "avgAlliesStandingFrac": 0.7944444444444445,
+    "runs": 36,
+    "ci": {"winRate":{"point":0.8333333333333334,"lo":0.6810920555117621,"hi":0.9212955245089851,"halfWidth":0.1201017344986115}}
+   }
+  },
+  {
+   "name": "warlock-5",
+   "solo": {
+    "fitness": 53.763853383458645,
+    "winRate": 0.475,
+    "avgHpFracOnWin": 0.6541353383458647,
+    "avgHpFracRetained": 0.3107142857142857,
+    "avgDamageDealt": 53.25,
+    "avgRounds": 2.775,
+    "avgRoundsEffective": 27.725,
+    "avgActionsDenied": 0.725,
+    "runs": 40,
+    "ci": {
+     "winRate": {"point":0.475,"lo":0.329354700094151,"hi":0.6250263800287721,"halfWidth":0.14783583996731053},
+     "damage": {"point":53.25,"lo":42.20443583049753,"hi":64.29556416950247,"halfWidth":11.045564169502466},
+     "hpRetained": {"point":0.3107142857142857,"lo":0.1831557834582733,"hi":0.4382727879702981,"halfWidth":0.12755850225601242}
     }
    },
    "party": {
     "winRate": 0.8888888888888888,
-    "avgHeroDamage": 168.86111111111111,
+    "avgHeroDamage": 173.69444444444446,
     "avgHeroHealing": 0.0,
     "avgHeroBuffAssists": 0.0,
     "avgHeroSupport": 0.0,
-    "avgHeroActionsDenied": 3.2777777777777777,
+    "avgHeroActionsDenied": 3.1944444444444446,
     "avgHeroHpFracRetained": 0.8888888888888888,
-    "avgRounds": 6.388888888888889,
-    "avgRoundsEffective": 11.416666666666666,
+    "avgRounds": 6.305555555555555,
+    "avgRoundsEffective": 11.277777777777779,
     "avgAlliesAliveFrac": 0.9712962962962963,
     "avgAlliesStandingFrac": 0.8694444444444445,
     "runs": 36,
@@ -787,135 +787,135 @@
   {
    "name": "druid-5",
    "solo": {
-    "fitness": 38.43356643356643,
-    "winRate": 0.325,
-    "avgHpFracOnWin": 0.6433566433566433,
-    "avgHpFracRetained": 0.20909090909090908,
-    "avgDamageDealt": 47.975,
-    "avgRounds": 5.0,
-    "avgRoundsEffective": 35.275,
+    "fitness": 34.48051652892562,
+    "winRate": 0.275,
+    "avgHpFracOnWin": 0.743801652892562,
+    "avgHpFracRetained": 0.20454545454545453,
+    "avgDamageDealt": 44.975,
+    "avgRounds": 4.575,
+    "avgRoundsEffective": 37.3,
     "avgActionsDenied": 0.0,
     "runs": 40,
     "ci": {
-     "winRate": {"point":0.325,"lo":0.20084502152253986,"hi":0.47982253933792235,"halfWidth":0.13948875890769125},
-     "damage": {"point":47.975,"lo":40.36481892324632,"hi":55.585181076753685,"halfWidth":7.610181076753683},
-     "hpRetained": {"point":0.20909090909090908,"lo":0.1035332917612287,"hi":0.31464852642058944,"halfWidth":0.10555761732968037}
+     "winRate": {"point":0.275,"lo":0.16108016177777446,"hi":0.4283495593285342,"halfWidth":0.13363469877537987},
+     "damage": {"point":44.975,"lo":37.41416247801505,"hi":52.53583752198495,"halfWidth":7.56083752198495},
+     "hpRetained": {"point":0.20454545454545453,"lo":0.09607295823072433,"hi":0.31301795086018475,"halfWidth":0.1084724963147302}
     }
    },
    "party": {
-    "winRate": 0.7777777777777778,
-    "avgHeroDamage": 44.22222222222222,
-    "avgHeroHealing": 23.11111111111111,
+    "winRate": 0.7222222222222222,
+    "avgHeroDamage": 44.47222222222222,
+    "avgHeroHealing": 23.86111111111111,
     "avgHeroBuffAssists": 0.0,
-    "avgHeroSupport": 23.11111111111111,
+    "avgHeroSupport": 23.86111111111111,
     "avgHeroActionsDenied": 0.0,
-    "avgHeroHpFracRetained": 0.648989898989899,
-    "avgRounds": 6.833333333333333,
-    "avgRoundsEffective": 16.61111111111111,
-    "avgAlliesAliveFrac": 0.9574074074074075,
-    "avgAlliesStandingFrac": 0.7287037037037037,
+    "avgHeroHpFracRetained": 0.6203703703703702,
+    "avgRounds": 6.611111111111111,
+    "avgRoundsEffective": 19.0,
+    "avgAlliesAliveFrac": 0.9657407407407407,
+    "avgAlliesStandingFrac": 0.6824074074074074,
     "runs": 36,
-    "ci": {"winRate":{"point":0.7777777777777778,"lo":0.6191529691785765,"hi":0.8828366808387128,"halfWidth":0.13184185583006813}}
+    "ci": {"winRate":{"point":0.7222222222222222,"lo":0.560075098694387,"hi":0.8415166213194445,"halfWidth":0.14072076131252875}}
    }
   },
   {
    "name": "fighter-11",
    "solo": {
-    "fitness": 36.128549382716045,
-    "winRate": 0.3125,
-    "avgHpFracOnWin": 0.5382716049382716,
-    "avgHpFracRetained": 0.16820987654320987,
-    "avgDamageDealt": 89.22916666666667,
+    "fitness": 28.4506593714927,
+    "winRate": 0.22916666666666666,
+    "avgHpFracOnWin": 0.6038159371492704,
+    "avgHpFracRetained": 0.1383744855967078,
+    "avgDamageDealt": 83.54166666666667,
     "avgRounds": 5.041666666666667,
-    "avgRoundsEffective": 36.020833333333336,
+    "avgRoundsEffective": 39.625,
     "avgActionsDenied": 0.0,
     "runs": 48,
     "ci": {
-     "winRate": {"point":0.3125,"lo":0.199456833730646,"hi":0.45333071530003416,"halfWidth":0.12693694078469409},
-     "damage": {"point":89.22916666666667,"lo":78.93542795219662,"hi":99.52290538113672,"halfWidth":10.293738714470058},
-     "hpRetained": {"point":0.16820987654320987,"lo":0.08452001602931247,"hi":0.2518997370571073,"halfWidth":0.0836898605138974}
+     "winRate": {"point":0.22916666666666666,"lo":0.13307826208858892,"hi":0.3653926420668379,"halfWidth":0.1161571899891245},
+     "damage": {"point":83.54166666666667,"lo":73.67345903545402,"hi":93.40987429787933,"halfWidth":9.868207631212659},
+     "hpRetained": {"point":0.1383744855967078,"lo":0.06016927376637905,"hi":0.2165796974270366,"halfWidth":0.07820521183032876}
     }
    },
    "party": {
-    "winRate": 0.6388888888888888,
-    "avgHeroDamage": 73.25,
+    "winRate": 0.6666666666666666,
+    "avgHeroDamage": 70.69444444444444,
     "avgHeroHealing": 0.0,
     "avgHeroBuffAssists": 0.0,
     "avgHeroSupport": 0.0,
     "avgHeroActionsDenied": 0.0,
-    "avgHeroHpFracRetained": 0.11248285322359397,
-    "avgRounds": 8.13888888888889,
-    "avgRoundsEffective": 24.02777777777778,
-    "avgAlliesAliveFrac": 0.9592592592592593,
-    "avgAlliesStandingFrac": 0.5962962962962963,
+    "avgHeroHpFracRetained": 0.12277091906721536,
+    "avgRounds": 7.944444444444445,
+    "avgRoundsEffective": 22.694444444444443,
+    "avgAlliesAliveFrac": 0.9629629629629629,
+    "avgAlliesStandingFrac": 0.6,
     "runs": 36,
-    "ci": {"winRate":{"point":0.6388888888888888,"lo":0.4757507535888593,"hi":0.7752440714197851,"halfWidth":0.1497466589154629}}
+    "ci": {"winRate":{"point":0.6666666666666666,"lo":0.5033399774204477,"hi":0.7978538125899257,"halfWidth":0.14725691758473902}}
    }
   },
   {
    "name": "barbarian-11",
    "solo": {
-    "fitness": 24.746662932138282,
-    "winRate": 0.22916666666666666,
-    "avgHpFracOnWin": 0.2227912932138284,
-    "avgHpFracRetained": 0.05105633802816901,
-    "avgDamageDealt": 52.291666666666664,
-    "avgRounds": 3.9791666666666665,
-    "avgRoundsEffective": 39.979166666666664,
+    "fitness": 19.547564553990608,
+    "winRate": 0.16666666666666666,
+    "avgHpFracOnWin": 0.3274647887323944,
+    "avgHpFracRetained": 0.0545774647887324,
+    "avgDamageDealt": 49.895833333333336,
+    "avgRounds": 3.9375,
+    "avgRoundsEffective": 42.625,
     "avgActionsDenied": 0.0,
     "runs": 48,
     "ci": {
-     "winRate": {"point":0.22916666666666666,"lo":0.13307826208858892,"hi":0.3653926420668379,"halfWidth":0.1161571899891245},
-     "damage": {"point":52.291666666666664,"lo":43.1862869340695,"hi":61.39704639926383,"halfWidth":9.105379732597163},
-     "hpRetained": {"point":0.05105633802816901,"lo":0.018327134394945925,"hi":0.0837855416613921,"halfWidth":0.03272920363322308}
+     "winRate": {"point":0.16666666666666666,"lo":0.08695513532041114,"hi":0.29577828517857574,"halfWidth":0.10441157492908229},
+     "damage": {"point":49.895833333333336,"lo":41.6014795752216,"hi":58.19018709144507,"halfWidth":8.294353758111734},
+     "hpRetained": {"point":0.0545774647887324,"lo":0.01889558959574151,"hi":0.09025933998172328,"halfWidth":0.03568187519299089}
     }
    },
    "party": {
-    "winRate": 0.5,
-    "avgHeroDamage": 44.97222222222222,
+    "winRate": 0.4722222222222222,
+    "avgHeroDamage": 35.833333333333336,
     "avgHeroHealing": 0.0,
     "avgHeroBuffAssists": 0.0,
     "avgHeroSupport": 0.0,
     "avgHeroActionsDenied": 0.0,
-    "avgHeroHpFracRetained": 0.08489827856025037,
-    "avgRounds": 7.888888888888889,
-    "avgRoundsEffective": 30.194444444444443,
-    "avgAlliesAliveFrac": 0.9203703703703704,
-    "avgAlliesStandingFrac": 0.44722222222222224,
+    "avgHeroHpFracRetained": 0.05242566510172145,
+    "avgRounds": 7.416666666666667,
+    "avgRoundsEffective": 31.11111111111111,
+    "avgAlliesAliveFrac": 0.9092592592592593,
+    "avgAlliesStandingFrac": 0.3842592592592593,
     "runs": 36,
-    "ci": {"winRate":{"point":0.5,"lo":0.3447432529897015,"hi":0.6552567470102986,"halfWidth":0.15525674701029854}}
+    "ci": {"winRate":{"point":0.4722222222222222,"lo":0.31986041408461635,"hi":0.6299406209136547,"halfWidth":0.15504010341451915}}
    }
   },
   {
    "name": "rogue-11",
    "solo": {
-    "fitness": 29.163556763285023,
-    "winRate": 0.25,
-    "avgHpFracOnWin": 0.4553140096618358,
-    "avgHpFracRetained": 0.11382850241545894,
-    "avgDamageDealt": 86.70833333333333,
-    "avgRounds": 3.8958333333333335,
-    "avgRoundsEffective": 38.854166666666664,
+    "fitness": 24.630163043478262,
+    "winRate": 0.20833333333333334,
+    "avgHpFracOnWin": 0.41739130434782606,
+    "avgHpFracRetained": 0.08695652173913043,
+    "avgDamageDealt": 78.91666666666667,
+    "avgRounds": 3.7708333333333335,
+    "avgRoundsEffective": 40.5625,
     "avgActionsDenied": 0.0,
     "runs": 48,
     "ci": {
-     "winRate": {"point":0.25,"lo":0.1492063361161345,"hi":0.38784372925810573,"halfWidth":0.11931869657098561},
-     "damage": {"point":86.70833333333333,"lo":70.87495350808607,"hi":102.54171315858059,"halfWidth":15.833379825247267},
-     "hpRetained": {"point":0.11382850241545894,"lo":0.04767020641551263,"hi":0.17998679841540527,"halfWidth":0.06615829599994631}
+     "winRate": {"point":0.20833333333333334,"lo":0.11730272904178425,"hi":0.3425890138948294,"halfWidth":0.11264314242652257},
+     "damage": {"point":78.91666666666667,"lo":65.37231259264884,"hi":92.4610207406845,"halfWidth":13.544354074017837},
+     "hpRetained": {"point":0.08695652173913043,"lo":0.03136141261196278,"hi":0.14255163086629807,"halfWidth":0.055595109127167655}
     }
    },
    "party": {
     "winRate": 0.4722222222222222,
-    "avgHeroDamage": 109.22222222222223,
+    "avgHeroDamage": 109.5,
     "avgHeroHealing": 0.0,
     "avgHeroBuffAssists": 0.0,
     "avgHeroSupport": 0.0,
     "avgHeroActionsDenied": 0.0,
-    "avgHeroHpFracRetained": 0.23752012882447662,
-    "avgRounds": 8.222222222222221,
-    "avgRoundsEffective": 30.694444444444443,
-    "avgAlliesAliveFrac": 0.9944444444444444,
-    "avgAlliesStandingFrac": 0.4722222222222222,
+    "avgHeroHpFracRetained": 0.27576489533011267,
+    "avgRounds": 8.333333333333334,
+    "avgRoundsEffective": 30.63888888888889,
+    "avgAlliesAliveFrac": 0.9907407407407409,
+    "avgAlliesStandingFrac": 0.46111111111111114,
     "runs": 36,
     "ci": {"winRate":{"point":0.4722222222222222,"lo":0.31986041408461635,"hi":0.6299406209136547,"halfWidth":0.15504010341451915}}
    }
@@ -923,33 +923,33 @@
   {
    "name": "ranger-11",
    "solo": {
-    "fitness": 41.775,
-    "winRate": 0.375,
-    "avgHpFracOnWin": 0.48666666666666664,
-    "avgHpFracRetained": 0.1825,
-    "avgDamageDealt": 112.95833333333333,
+    "fitness": 33.455,
+    "winRate": 0.2916666666666667,
+    "avgHpFracOnWin": 0.488,
+    "avgHpFracRetained": 0.14233333333333334,
+    "avgDamageDealt": 105.0625,
     "avgRounds": 5.916666666666667,
-    "avgRoundsEffective": 33.666666666666664,
+    "avgRoundsEffective": 37.333333333333336,
     "avgActionsDenied": 0.0,
     "runs": 48,
     "ci": {
-     "winRate": {"point":0.375,"lo":0.252152666774386,"hi":0.5163723659127342,"halfWidth":0.13210984956917407},
-     "damage": {"point":112.95833333333333,"lo":96.48716197107083,"hi":129.42950469559582,"halfWidth":16.47117136226249},
-     "hpRetained": {"point":0.1825,"lo":0.0999077229357612,"hi":0.26509227706423877,"halfWidth":0.0825922770642388}
+     "winRate": {"point":0.2916666666666667,"lo":0.18241578856605184,"hi":0.4317925992458151,"halfWidth":0.12468840533988163},
+     "damage": {"point":105.0625,"lo":88.15209200962616,"hi":121.97290799037384,"halfWidth":16.910407990373837},
+     "hpRetained": {"point":0.14233333333333334,"lo":0.0669364090093696,"hi":0.2177302576572971,"halfWidth":0.07539692432396373}
     }
    },
    "party": {
     "winRate": 0.5277777777777778,
-    "avgHeroDamage": 112.97222222222223,
+    "avgHeroDamage": 114.58333333333333,
     "avgHeroHealing": 0.0,
     "avgHeroBuffAssists": 0.0,
     "avgHeroSupport": 0.0,
     "avgHeroActionsDenied": 0.0,
-    "avgHeroHpFracRetained": 0.2646666666666666,
-    "avgRounds": 8.61111111111111,
-    "avgRoundsEffective": 28.555555555555557,
-    "avgAlliesAliveFrac": 0.9833333333333333,
-    "avgAlliesStandingFrac": 0.4962962962962963,
+    "avgHeroHpFracRetained": 0.31755555555555554,
+    "avgRounds": 8.055555555555555,
+    "avgRoundsEffective": 28.166666666666668,
+    "avgAlliesAliveFrac": 0.9888888888888889,
+    "avgAlliesStandingFrac": 0.5222222222222223,
     "runs": 36,
     "ci": {"winRate":{"point":0.5277777777777778,"lo":0.3700593790863453,"hi":0.6801395859153836,"halfWidth":0.15504010341451915}}
    }
@@ -957,305 +957,305 @@
   {
    "name": "paladin-11",
    "solo": {
-    "fitness": 32.82481261022928,
-    "winRate": 0.2916666666666667,
-    "avgHpFracOnWin": 0.4276895943562611,
-    "avgHpFracRetained": 0.12474279835390949,
-    "avgDamageDealt": 70.27083333333333,
-    "avgRounds": 6.1875,
-    "avgRoundsEffective": 38.270833333333336,
+    "fitness": 27.524431818181817,
+    "winRate": 0.22916666666666666,
+    "avgHpFracOnWin": 0.5151515151515151,
+    "avgHpFracRetained": 0.11805555555555557,
+    "avgDamageDealt": 61.270833333333336,
+    "avgRounds": 5.4375,
+    "avgRoundsEffective": 40.270833333333336,
     "avgActionsDenied": 0.0,
     "runs": 48,
     "ci": {
-     "winRate": {"point":0.2916666666666667,"lo":0.18241578856605184,"hi":0.4317925992458151,"halfWidth":0.12468840533988163},
-     "damage": {"point":70.27083333333333,"lo":56.49859491864506,"hi":84.04307174802159,"halfWidth":13.772238414688266},
-     "hpRetained": {"point":0.12474279835390949,"lo":0.06186767873262228,"hi":0.1876179179751967,"halfWidth":0.06287511962128721}
+     "winRate": {"point":0.22916666666666666,"lo":0.13307826208858892,"hi":0.3653926420668379,"halfWidth":0.1161571899891245},
+     "damage": {"point":61.270833333333336,"lo":49.20689366173539,"hi":73.33477300493128,"halfWidth":12.06393967159794},
+     "hpRetained": {"point":0.11805555555555557,"lo":0.05177772404012472,"hi":0.1843333870709864,"halfWidth":0.06627783151543085}
     }
    },
    "party": {
-    "winRate": 0.4444444444444444,
-    "avgHeroDamage": 21.25,
-    "avgHeroHealing": 50.166666666666664,
-    "avgHeroBuffAssists": 6.666666666666667,
-    "avgHeroSupport": 56.83333333333333,
+    "winRate": 0.4722222222222222,
+    "avgHeroDamage": 19.02777777777778,
+    "avgHeroHealing": 48.138888888888886,
+    "avgHeroBuffAssists": 6.444444444444445,
+    "avgHeroSupport": 54.58333333333333,
     "avgHeroActionsDenied": 0.0,
-    "avgHeroHpFracRetained": 0.07750342935528122,
-    "avgRounds": 7.277777777777778,
-    "avgRoundsEffective": 31.72222222222222,
-    "avgAlliesAliveFrac": 0.9750000000000001,
-    "avgAlliesStandingFrac": 0.39351851851851855,
+    "avgHeroHpFracRetained": 0.08779149519890261,
+    "avgRounds": 7.138888888888889,
+    "avgRoundsEffective": 30.666666666666668,
+    "avgAlliesAliveFrac": 0.9805555555555555,
+    "avgAlliesStandingFrac": 0.425,
     "runs": 36,
-    "ci": {"winRate":{"point":0.4444444444444444,"lo":0.2954126863754566,"hi":0.6041893836210855,"halfWidth":0.15438834862281448}}
+    "ci": {"winRate":{"point":0.4722222222222222,"lo":0.31986041408461635,"hi":0.6299406209136547,"halfWidth":0.15504010341451915}}
    }
   },
   {
    "name": "monk-11",
    "solo": {
-    "fitness": 46.37477836879433,
+    "fitness": 45.67495567375887,
     "winRate": 0.4166666666666667,
-    "avgHpFracOnWin": 0.498936170212766,
-    "avgHpFracRetained": 0.20789007092198583,
-    "avgDamageDealt": 101.47916666666667,
-    "avgRounds": 2.8125,
-    "avgRoundsEffective": 30.5625,
+    "avgHpFracOnWin": 0.4297872340425532,
+    "avgHpFracRetained": 0.17907801418439717,
+    "avgDamageDealt": 99.79166666666667,
+    "avgRounds": 2.8958333333333335,
+    "avgRoundsEffective": 30.604166666666668,
     "avgActionsDenied": 0.6666666666666666,
     "runs": 48,
     "ci": {
      "winRate": {"point":0.4166666666666667,"lo":0.28849667689106706,"hi":0.5571866782336797,"halfWidth":0.13434500067130634},
-     "damage": {"point":101.47916666666667,"lo":87.02321126557655,"hi":115.9351220677568,"halfWidth":14.455955401090117},
-     "hpRetained": {"point":0.20789007092198583,"lo":0.12012588786773747,"hi":0.2956542539762342,"halfWidth":0.08776418305424837}
+     "damage": {"point":99.79166666666667,"lo":85.30371134617032,"hi":114.27962198716303,"halfWidth":14.48795532049636},
+     "hpRetained": {"point":0.17907801418439717,"lo":0.09898662128804159,"hi":0.25916940708075276,"halfWidth":0.08009139289635558}
     }
    },
    "party": {
-    "winRate": 0.5833333333333334,
-    "avgHeroDamage": 160.38888888888889,
+    "winRate": 0.6111111111111112,
+    "avgHeroDamage": 163.77777777777777,
     "avgHeroHealing": 0.0,
     "avgHeroBuffAssists": 0.0,
     "avgHeroSupport": 0.0,
-    "avgHeroActionsDenied": 0.4444444444444444,
-    "avgHeroHpFracRetained": 0.3268321513002364,
-    "avgRounds": 7.472222222222222,
-    "avgRoundsEffective": 25.47222222222222,
-    "avgAlliesAliveFrac": 0.9944444444444444,
-    "avgAlliesStandingFrac": 0.574074074074074,
+    "avgHeroActionsDenied": 0.3888888888888889,
+    "avgHeroHpFracRetained": 0.3475177304964539,
+    "avgRounds": 7.361111111111111,
+    "avgRoundsEffective": 24.22222222222222,
+    "avgAlliesAliveFrac": 1.0,
+    "avgAlliesStandingFrac": 0.6111111111111112,
     "runs": 36,
-    "ci": {"winRate":{"point":0.5833333333333334,"lo":0.422002514538589,"hi":0.7285943804665977,"halfWidth":0.15329593296400437}}
+    "ci": {"winRate":{"point":0.6111111111111112,"lo":0.4486445897263513,"hi":0.7521512702805644,"halfWidth":0.15175334027710655}}
    }
   },
   {
    "name": "wizard-11",
    "solo": {
-    "fitness": 26.765410685805417,
-    "winRate": 0.22916666666666666,
-    "avgHpFracOnWin": 0.4194577352472089,
-    "avgHpFracRetained": 0.09612573099415204,
-    "avgDamageDealt": 84.875,
-    "avgRounds": 3.4583333333333335,
-    "avgRoundsEffective": 39.625,
-    "avgActionsDenied": 0.9375,
+    "fitness": 23.324780701754385,
+    "winRate": 0.1875,
+    "avgHpFracOnWin": 0.49122807017543857,
+    "avgHpFracRetained": 0.09210526315789473,
+    "avgDamageDealt": 82.6875,
+    "avgRounds": 3.375,
+    "avgRoundsEffective": 41.479166666666664,
+    "avgActionsDenied": 0.875,
     "runs": 48,
     "ci": {
-     "winRate": {"point":0.22916666666666666,"lo":0.13307826208858892,"hi":0.3653926420668379,"halfWidth":0.1161571899891245},
-     "damage": {"point":84.875,"lo":64.09589489487367,"hi":105.65410510512633,"halfWidth":20.779105105126337},
-     "hpRetained": {"point":0.09612573099415204,"lo":0.02390557532278427,"hi":0.1683458866655198,"halfWidth":0.07222015567136778}
+     "winRate": {"point":0.1875,"lo":0.10191390905651461,"hi":0.31939867266128563,"halfWidth":0.10874238180238552},
+     "damage": {"point":82.6875,"lo":63.31276031111307,"hi":102.06223968888693,"halfWidth":19.374739688886933},
+     "hpRetained": {"point":0.09210526315789473,"lo":0.021845595758171174,"hi":0.1623649305576183,"halfWidth":0.07025966739972356}
     }
    },
    "party": {
-    "winRate": 0.5833333333333334,
-    "avgHeroDamage": 426.05555555555554,
+    "winRate": 0.6388888888888888,
+    "avgHeroDamage": 446.0,
     "avgHeroHealing": 0.0,
     "avgHeroBuffAssists": 0.0,
     "avgHeroSupport": 0.0,
-    "avgHeroActionsDenied": 6.333333333333333,
-    "avgHeroHpFracRetained": 0.5365497076023392,
-    "avgRounds": 9.305555555555555,
-    "avgRoundsEffective": 26.27777777777778,
-    "avgAlliesAliveFrac": 0.9425925925925926,
-    "avgAlliesStandingFrac": 0.5462962962962963,
+    "avgHeroActionsDenied": 6.194444444444445,
+    "avgHeroHpFracRetained": 0.6140350877192983,
+    "avgRounds": 8.694444444444445,
+    "avgRoundsEffective": 24.0,
+    "avgAlliesAliveFrac": 0.9648148148148148,
+    "avgAlliesStandingFrac": 0.6055555555555556,
     "runs": 36,
-    "ci": {"winRate":{"point":0.5833333333333334,"lo":0.422002514538589,"hi":0.7285943804665977,"halfWidth":0.15329593296400437}}
+    "ci": {"winRate":{"point":0.6388888888888888,"lo":0.4757507535888593,"hi":0.7752440714197851,"halfWidth":0.1497466589154629}}
    }
   },
   {
    "name": "cleric-11",
    "solo": {
-    "fitness": 28.181517763845346,
-    "winRate": 0.22916666666666666,
-    "avgHpFracOnWin": 0.5752351097178684,
-    "avgHpFracRetained": 0.13182471264367818,
-    "avgDamageDealt": 63.208333333333336,
-    "avgRounds": 4.875,
-    "avgRoundsEffective": 39.9375,
+    "fitness": 26.377658045977014,
+    "winRate": 0.20833333333333334,
+    "avgHpFracOnWin": 0.6017241379310345,
+    "avgHpFracRetained": 0.12535919540229887,
+    "avgDamageDealt": 62.604166666666664,
+    "avgRounds": 4.729166666666667,
+    "avgRoundsEffective": 40.666666666666664,
     "avgActionsDenied": 0.0,
     "runs": 48,
     "ci": {
-     "winRate": {"point":0.22916666666666666,"lo":0.13307826208858892,"hi":0.3653926420668379,"halfWidth":0.1161571899891245},
-     "damage": {"point":63.208333333333336,"lo":52.50240023113476,"hi":73.91426643553191,"halfWidth":10.705933102198582},
-     "hpRetained": {"point":0.13182471264367818,"lo":0.05874498233427834,"hi":0.20490444295307803,"halfWidth":0.07307973030939983}
+     "winRate": {"point":0.20833333333333334,"lo":0.11730272904178425,"hi":0.3425890138948294,"halfWidth":0.11264314242652257},
+     "damage": {"point":62.604166666666664,"lo":51.86079810242015,"hi":73.34753523091318,"halfWidth":10.74336856424652},
+     "hpRetained": {"point":0.12535919540229887,"lo":0.051946029578574915,"hi":0.19877236122602282,"halfWidth":0.07341316582372395}
     }
    },
    "party": {
-    "winRate": 0.75,
-    "avgHeroDamage": 94.58333333333333,
-    "avgHeroHealing": 44.916666666666664,
+    "winRate": 0.7777777777777778,
+    "avgHeroDamage": 93.58333333333333,
+    "avgHeroHealing": 42.27777777777778,
     "avgHeroBuffAssists": 0.0,
-    "avgHeroSupport": 44.916666666666664,
+    "avgHeroSupport": 42.27777777777778,
     "avgHeroActionsDenied": 0.0,
-    "avgHeroHpFracRetained": 0.7174329501915708,
-    "avgRounds": 8.666666666666666,
-    "avgRoundsEffective": 19.083333333333332,
-    "avgAlliesAliveFrac": 0.974074074074074,
-    "avgAlliesStandingFrac": 0.7185185185185186,
+    "avgHeroHpFracRetained": 0.7456896551724138,
+    "avgRounds": 8.444444444444445,
+    "avgRoundsEffective": 18.22222222222222,
+    "avgAlliesAliveFrac": 0.9851851851851853,
+    "avgAlliesStandingFrac": 0.7138888888888889,
     "runs": 36,
-    "ci": {"winRate":{"point":0.75,"lo":0.5892954609852031,"hi":0.8624952240303573,"halfWidth":0.13659988152257707}}
+    "ci": {"winRate":{"point":0.7777777777777778,"lo":0.6191529691785765,"hi":0.8828366808387128,"halfWidth":0.13184185583006813}}
    }
   },
   {
    "name": "bard-11",
    "solo": {
-    "fitness": 10.491267730496455,
-    "winRate": 0.0625,
-    "avgHpFracOnWin": 0.46808510638297873,
-    "avgHpFracRetained": 0.02925531914893617,
-    "avgDamageDealt": 27.791666666666668,
-    "avgRounds": 4.395833333333333,
-    "avgRoundsEffective": 47.666666666666664,
-    "avgActionsDenied": 3.9583333333333335,
+    "fitness": 7.990735815602836,
+    "winRate": 0.041666666666666664,
+    "avgHpFracOnWin": 0.425531914893617,
+    "avgHpFracRetained": 0.01773049645390071,
+    "avgDamageDealt": 26.25,
+    "avgRounds": 4.3125,
+    "avgRoundsEffective": 48.416666666666664,
+    "avgActionsDenied": 3.9166666666666665,
     "runs": 48,
     "ci": {
-     "winRate": {"point":0.0625,"lo":0.02148323274107221,"hi":0.16835438166384809,"halfWidth":0.07343557446138793},
-     "damage": {"point":27.791666666666668,"lo":18.998906938522435,"hi":36.584426394810905,"halfWidth":8.792759728144233},
-     "hpRetained": {"point":0.02925531914893617,"lo":-0.0034454566151090812,"hi":0.06195609491298142,"halfWidth":0.03270077576404525}
+     "winRate": {"point":0.041666666666666664,"lo":0.011501893385757703,"hi":0.1397565598003493,"halfWidth":0.0641273332072958},
+     "damage": {"point":26.25,"lo":17.99572176753941,"hi":34.50427823246059,"halfWidth":8.254278232460589},
+     "hpRetained": {"point":0.01773049645390071,"lo":-0.006705954065891563,"hi":0.042166946973692984,"halfWidth":0.024436450519792274}
     }
    },
    "party": {
-    "winRate": 0.8055555555555556,
-    "avgHeroDamage": 78.22222222222223,
-    "avgHeroHealing": 55.138888888888886,
-    "avgHeroBuffAssists": 2.388888888888889,
-    "avgHeroSupport": 57.52777777777777,
-    "avgHeroActionsDenied": 10.027777777777779,
-    "avgHeroHpFracRetained": 0.6944444444444444,
-    "avgRounds": 10.86111111111111,
-    "avgRoundsEffective": 18.86111111111111,
-    "avgAlliesAliveFrac": 0.9611111111111111,
-    "avgAlliesStandingFrac": 0.7962962962962963,
+    "winRate": 0.7777777777777778,
+    "avgHeroDamage": 76.88888888888889,
+    "avgHeroHealing": 49.25,
+    "avgHeroBuffAssists": 2.1666666666666665,
+    "avgHeroSupport": 51.416666666666664,
+    "avgHeroActionsDenied": 9.916666666666666,
+    "avgHeroHpFracRetained": 0.7375886524822695,
+    "avgRounds": 10.25,
+    "avgRoundsEffective": 19.583333333333332,
+    "avgAlliesAliveFrac": 0.9833333333333333,
+    "avgAlliesStandingFrac": 0.7777777777777778,
     "runs": 36,
-    "ci": {"winRate":{"point":0.8055555555555556,"lo":0.649719568678599,"hi":0.9024690463404192,"halfWidth":0.1263747388309101}}
+    "ci": {"winRate":{"point":0.7777777777777778,"lo":0.6191529691785765,"hi":0.8828366808387128,"halfWidth":0.13184185583006813}}
    }
   },
   {
    "name": "sorcerer-11",
    "solo": {
-    "fitness": 68.94252450980392,
+    "fitness": 68.83958333333332,
     "winRate": 0.625,
-    "avgHpFracOnWin": 0.668627450980392,
-    "avgHpFracRetained": 0.417892156862745,
-    "avgDamageDealt": 141.83333333333334,
+    "avgHpFracOnWin": 0.6583333333333332,
+    "avgHpFracRetained": 0.41145833333333326,
+    "avgDamageDealt": 141.875,
     "avgRounds": 2.4375,
     "avgRoundsEffective": 20.145833333333332,
     "avgActionsDenied": 0.0,
     "runs": 48,
     "ci": {
      "winRate": {"point":0.625,"lo":0.48362763408726595,"hi":0.747847333225614,"halfWidth":0.13210984956917404},
-     "damage": {"point":141.83333333333334,"lo":119.45970318014895,"hi":164.20696348651774,"halfWidth":22.37363015318439},
-     "hpRetained": {"point":0.417892156862745,"lo":0.3019890534552162,"hi":0.5337952602702738,"halfWidth":0.11590310340752878}
-    }
-   },
-   "party": {
-    "winRate": 0.75,
-    "avgHeroDamage": 591.0833333333334,
-    "avgHeroHealing": 0.0,
-    "avgHeroBuffAssists": 0.0,
-    "avgHeroSupport": 0.0,
-    "avgHeroActionsDenied": 0.0,
-    "avgHeroHpFracRetained": 0.7316176470588235,
-    "avgRounds": 6.611111111111111,
-    "avgRoundsEffective": 17.194444444444443,
-    "avgAlliesAliveFrac": 0.9601851851851853,
-    "avgAlliesStandingFrac": 0.7037037037037037,
-    "runs": 36,
-    "ci": {"winRate":{"point":0.75,"lo":0.5892954609852031,"hi":0.8624952240303573,"halfWidth":0.13659988152257707}}
-   }
-  },
-  {
-   "name": "warlock-11",
-   "solo": {
-    "fitness": 42.30354267310789,
-    "winRate": 0.375,
-    "avgHpFracOnWin": 0.5136876006441223,
-    "avgHpFracRetained": 0.19263285024154586,
-    "avgDamageDealt": 98.29166666666667,
-    "avgRounds": 3.3333333333333335,
-    "avgRoundsEffective": 32.6875,
-    "avgActionsDenied": 0.5208333333333334,
-    "runs": 48,
-    "ci": {
-     "winRate": {"point":0.375,"lo":0.252152666774386,"hi":0.5163723659127342,"halfWidth":0.13210984956917407},
-     "damage": {"point":98.29166666666667,"lo":73.54338254813129,"hi":123.03995078520205,"halfWidth":24.748284118535384},
-     "hpRetained": {"point":0.19263285024154586,"lo":0.10632044437074338,"hi":0.2789452561123483,"halfWidth":0.08631240587080248}
-    }
-   },
-   "party": {
-    "winRate": 0.6944444444444444,
-    "avgHeroDamage": 296.80555555555554,
-    "avgHeroHealing": 0.0,
-    "avgHeroBuffAssists": 0.0,
-    "avgHeroSupport": 0.0,
-    "avgHeroActionsDenied": 5.916666666666667,
-    "avgHeroHpFracRetained": 0.6223832528180355,
-    "avgRounds": 9.444444444444445,
-    "avgRoundsEffective": 21.47222222222222,
-    "avgAlliesAliveFrac": 0.9694444444444446,
-    "avgAlliesStandingFrac": 0.6592592592592593,
-    "runs": 36,
-    "ci": {"winRate":{"point":0.6944444444444444,"lo":0.5314372701821003,"hi":0.819955484830002,"halfWidth":0.14425910732395086}}
-   }
-  },
-  {
-   "name": "druid-11",
-   "solo": {
-    "fitness": 48.23351449275363,
-    "winRate": 0.4166666666666667,
-    "avgHpFracOnWin": 0.6971014492753624,
-    "avgHpFracRetained": 0.29045893719806765,
-    "avgDamageDealt": 116.60416666666667,
-    "avgRounds": 4.041666666666667,
-    "avgRoundsEffective": 31.041666666666668,
-    "avgActionsDenied": 0.0,
-    "runs": 48,
-    "ci": {
-     "winRate": {"point":0.4166666666666667,"lo":0.28849667689106706,"hi":0.5571866782336797,"halfWidth":0.13434500067130634},
-     "damage": {"point":116.60416666666667,"lo":98.20393450409804,"hi":135.0043988292353,"halfWidth":18.400232162568635},
-     "hpRetained": {"point":0.29045893719806765,"lo":0.18303157318830732,"hi":0.397886301207828,"halfWidth":0.10742736400976031}
+     "damage": {"point":141.875,"lo":119.2163939783713,"hi":164.5336060216287,"halfWidth":22.6586060216287},
+     "hpRetained": {"point":0.41145833333333326,"lo":0.2964718019178049,"hi":0.5264448647488615,"halfWidth":0.11498653141552834}
     }
    },
    "party": {
     "winRate": 0.7777777777777778,
-    "avgHeroDamage": 110.86111111111111,
-    "avgHeroHealing": 58.27777777777778,
+    "avgHeroDamage": 583.0555555555555,
+    "avgHeroHealing": 0.0,
     "avgHeroBuffAssists": 0.0,
-    "avgHeroSupport": 58.27777777777778,
+    "avgHeroSupport": 0.0,
     "avgHeroActionsDenied": 0.0,
-    "avgHeroHpFracRetained": 0.6425120772946861,
-    "avgRounds": 8.222222222222221,
-    "avgRoundsEffective": 17.694444444444443,
-    "avgAlliesAliveFrac": 0.9574074074074075,
-    "avgAlliesStandingFrac": 0.7314814814814814,
+    "avgHeroHpFracRetained": 0.7275326797385621,
+    "avgRounds": 6.5,
+    "avgRoundsEffective": 15.972222222222221,
+    "avgAlliesAliveFrac": 0.9657407407407407,
+    "avgAlliesStandingFrac": 0.7296296296296296,
     "runs": 36,
     "ci": {"winRate":{"point":0.7777777777777778,"lo":0.6191529691785765,"hi":0.8828366808387128,"halfWidth":0.13184185583006813}}
    }
   },
   {
+   "name": "warlock-11",
+   "solo": {
+    "fitness": 42.130575684380034,
+    "winRate": 0.375,
+    "avgHpFracOnWin": 0.4959742351046698,
+    "avgHpFracRetained": 0.18599033816425117,
+    "avgDamageDealt": 91.875,
+    "avgRounds": 3.2916666666666665,
+    "avgRoundsEffective": 32.645833333333336,
+    "avgActionsDenied": 0.6041666666666666,
+    "runs": 48,
+    "ci": {
+     "winRate": {"point":0.375,"lo":0.252152666774386,"hi":0.5163723659127342,"halfWidth":0.13210984956917407},
+     "damage": {"point":91.875,"lo":68.76031981423607,"hi":114.98968018576393,"halfWidth":23.11468018576393},
+     "hpRetained": {"point":0.18599033816425117,"lo":0.09999602754696,"hi":0.2719846487815423,"halfWidth":0.08599431061729117}
+    }
+   },
+   "party": {
+    "winRate": 0.7222222222222222,
+    "avgHeroDamage": 295.55555555555554,
+    "avgHeroHealing": 0.0,
+    "avgHeroBuffAssists": 0.0,
+    "avgHeroSupport": 0.0,
+    "avgHeroActionsDenied": 5.861111111111111,
+    "avgHeroHpFracRetained": 0.6360708534621579,
+    "avgRounds": 8.86111111111111,
+    "avgRoundsEffective": 20.38888888888889,
+    "avgAlliesAliveFrac": 0.976851851851852,
+    "avgAlliesStandingFrac": 0.7027777777777778,
+    "runs": 36,
+    "ci": {"winRate":{"point":0.7222222222222222,"lo":0.560075098694387,"hi":0.8415166213194445,"halfWidth":0.14072076131252875}}
+   }
+  },
+  {
+   "name": "druid-11",
+   "solo": {
+    "fitness": 46.384615751334856,
+    "winRate": 0.3958333333333333,
+    "avgHpFracOnWin": 0.7215865751334859,
+    "avgHpFracRetained": 0.2856280193236715,
+    "avgDamageDealt": 111.70833333333333,
+    "avgRounds": 4.145833333333333,
+    "avgRoundsEffective": 32.104166666666664,
+    "avgActionsDenied": 0.0,
+    "runs": 48,
+    "ci": {
+     "winRate": {"point":0.3958333333333333,"lo":0.270208277741536,"hi":0.5368959161643975,"halfWidth":0.13334381921143074},
+     "damage": {"point":111.70833333333333,"lo":95.08804073530342,"hi":128.32862593136323,"halfWidth":16.620292598029902},
+     "hpRetained": {"point":0.2856280193236715,"lo":0.1760906683526428,"hi":0.39516537029470017,"halfWidth":0.10953735097102868}
+    }
+   },
+   "party": {
+    "winRate": 0.8055555555555556,
+    "avgHeroDamage": 117.94444444444444,
+    "avgHeroHealing": 55.666666666666664,
+    "avgHeroBuffAssists": 0.0,
+    "avgHeroSupport": 55.666666666666664,
+    "avgHeroActionsDenied": 0.0,
+    "avgHeroHpFracRetained": 0.6807568438003222,
+    "avgRounds": 8.055555555555555,
+    "avgRoundsEffective": 16.333333333333332,
+    "avgAlliesAliveFrac": 0.9435185185185185,
+    "avgAlliesStandingFrac": 0.75,
+    "runs": 36,
+    "ci": {"winRate":{"point":0.8055555555555556,"lo":0.649719568678599,"hi":0.9024690463404192,"halfWidth":0.1263747388309101}}
+   }
+  },
+  {
    "name": "fighter-17",
    "solo": {
-    "fitness": 22.825157232704406,
+    "fitness": 22.851375786163526,
     "winRate": 0.20833333333333334,
-    "avgHpFracOnWin": 0.2358490566037736,
-    "avgHpFracRetained": 0.049135220125786166,
-    "avgDamageDealt": 97.20833333333333,
-    "avgRounds": 3.6666666666666665,
+    "avgHpFracOnWin": 0.23867924528301887,
+    "avgHpFracRetained": 0.0497248427672956,
+    "avgDamageDealt": 96.45833333333333,
+    "avgRounds": 3.6875,
     "avgRoundsEffective": 40.770833333333336,
     "avgActionsDenied": 0.0,
     "runs": 48,
     "ci": {
      "winRate": {"point":0.20833333333333334,"lo":0.11730272904178425,"hi":0.3425890138948294,"halfWidth":0.11264314242652257},
-     "damage": {"point":97.20833333333333,"lo":78.39598435221205,"hi":116.0206823144546,"halfWidth":18.812348981121268},
-     "hpRetained": {"point":0.049135220125786166,"lo":0.017581351573375426,"hi":0.08068908867819691,"halfWidth":0.03155386855241074}
+     "damage": {"point":96.45833333333333,"lo":78.10338916810724,"hi":114.81327749855942,"halfWidth":18.354944165226094},
+     "hpRetained": {"point":0.0497248427672956,"lo":0.018427615887440477,"hi":0.08102206964715072,"halfWidth":0.031297226879855124}
     }
    },
    "party": {
     "winRate": 0.3888888888888889,
-    "avgHeroDamage": 116.38888888888889,
+    "avgHeroDamage": 100.08333333333333,
     "avgHeroHealing": 0.0,
     "avgHeroBuffAssists": 0.0,
     "avgHeroSupport": 0.0,
     "avgHeroActionsDenied": 0.0,
-    "avgHeroHpFracRetained": 0.07992662473794548,
-    "avgRounds": 9.36111111111111,
-    "avgRoundsEffective": 36.22222222222222,
-    "avgAlliesAliveFrac": 0.9435185185185185,
-    "avgAlliesStandingFrac": 0.37037037037037035,
+    "avgHeroHpFracRetained": 0.05738993710691825,
+    "avgRounds": 9.444444444444445,
+    "avgRoundsEffective": 36.19444444444444,
+    "avgAlliesAliveFrac": 0.9564814814814816,
+    "avgAlliesStandingFrac": 0.34259259259259256,
     "runs": 36,
     "ci": {"winRate":{"point":0.3888888888888889,"lo":0.24784872971943556,"hi":0.5513554102736486,"halfWidth":0.15175334027710655}}
    }
@@ -1263,35 +1263,35 @@
   {
    "name": "barbarian-17",
    "solo": {
-    "fitness": 9.41866134751773,
+    "fitness": 9.503147163120568,
     "winRate": 0.08333333333333333,
-    "avgHpFracOnWin": 0.15957446808510642,
-    "avgHpFracRetained": 0.013297872340425535,
-    "avgDamageDealt": 70.875,
-    "avgRounds": 5.104166666666667,
-    "avgRoundsEffective": 46.541666666666664,
+    "avgHpFracOnWin": 0.16843971631205676,
+    "avgHpFracRetained": 0.01403664302600473,
+    "avgDamageDealt": 71.39583333333333,
+    "avgRounds": 5.145833333333333,
+    "avgRoundsEffective": 46.5625,
     "avgActionsDenied": 0.0,
     "runs": 48,
     "ci": {
      "winRate": {"point":0.08333333333333333,"lo":0.032883756589523014,"hi":0.1955330190342106,"halfWidth":0.08132463122234379},
-     "damage": {"point":70.875,"lo":58.76585340337092,"hi":82.98414659662909,"halfWidth":12.109146596629083},
-     "hpRetained": {"point":0.013297872340425535,"lo":-0.0010669535992954855,"hi":0.027662698280146558,"halfWidth":0.014364825939721021}
+     "damage": {"point":71.39583333333333,"lo":59.15158645909978,"hi":83.64008020756688,"halfWidth":12.244246874233548},
+     "hpRetained": {"point":0.01403664302600473,"lo":-4.933719084001947E-4,"hi":0.028566657960409653,"halfWidth":0.014530014934404924}
     }
    },
    "party": {
-    "winRate": 0.3333333333333333,
-    "avgHeroDamage": 76.41666666666667,
+    "winRate": 0.3611111111111111,
+    "avgHeroDamage": 72.91666666666667,
     "avgHeroHealing": 0.0,
     "avgHeroBuffAssists": 0.0,
     "avgHeroSupport": 0.0,
     "avgHeroActionsDenied": 0.0,
-    "avgHeroHpFracRetained": 0.09475965327029158,
-    "avgRounds": 9.805555555555555,
-    "avgRoundsEffective": 38.75,
-    "avgAlliesAliveFrac": 0.9814814814814814,
-    "avgAlliesStandingFrac": 0.3240740740740741,
+    "avgHeroHpFracRetained": 0.10145784081954294,
+    "avgRounds": 10.055555555555555,
+    "avgRoundsEffective": 37.888888888888886,
+    "avgAlliesAliveFrac": 0.9759259259259261,
+    "avgAlliesStandingFrac": 0.33240740740740743,
     "runs": 36,
-    "ci": {"winRate":{"point":0.3333333333333333,"lo":0.20214618741007417,"hi":0.4966600225795522,"halfWidth":0.14725691758473902}}
+    "ci": {"winRate":{"point":0.3611111111111111,"lo":0.22475592858021476,"hi":0.5242492464111406,"halfWidth":0.1497466589154629}}
    }
   },
   {
@@ -1313,19 +1313,19 @@
     }
    },
    "party": {
-    "winRate": 0.2777777777777778,
-    "avgHeroDamage": 39.861111111111114,
+    "winRate": 0.25,
+    "avgHeroDamage": 38.916666666666664,
     "avgHeroHealing": 0.0,
     "avgHeroBuffAssists": 0.0,
     "avgHeroSupport": 0.0,
     "avgHeroActionsDenied": 0.0,
-    "avgHeroHpFracRetained": 0.17488262910798122,
-    "avgRounds": 7.805555555555555,
-    "avgRoundsEffective": 40.55555555555556,
-    "avgAlliesAliveFrac": 1.0,
-    "avgAlliesStandingFrac": 0.2685185185185185,
+    "avgHeroHpFracRetained": 0.14671361502347416,
+    "avgRounds": 8.0,
+    "avgRoundsEffective": 41.111111111111114,
+    "avgAlliesAliveFrac": 0.9703703703703704,
+    "avgAlliesStandingFrac": 0.24074074074074078,
     "runs": 36,
-    "ci": {"winRate":{"point":0.2777777777777778,"lo":0.1584833786805556,"hi":0.439924901305613,"halfWidth":0.1407207613125287}}
+    "ci": {"winRate":{"point":0.25,"lo":0.13750477596964275,"hi":0.410704539014797,"halfWidth":0.13659988152257713}}
    }
   },
   {
@@ -1335,31 +1335,31 @@
     "winRate": 0.041666666666666664,
     "avgHpFracOnWin": 0.22513089005235604,
     "avgHpFracRetained": 0.009380453752181502,
-    "avgDamageDealt": 66.91666666666667,
+    "avgDamageDealt": 66.75,
     "avgRounds": 4.979166666666667,
     "avgRoundsEffective": 48.208333333333336,
     "avgActionsDenied": 0.0,
     "runs": 48,
     "ci": {
      "winRate": {"point":0.041666666666666664,"lo":0.011501893385757703,"hi":0.1397565598003493,"halfWidth":0.0641273332072958},
-     "damage": {"point":66.91666666666667,"lo":54.74647544169875,"hi":79.0868578916346,"halfWidth":12.17019122496792},
+     "damage": {"point":66.75,"lo":54.66268658618636,"hi":78.83731341381365,"halfWidth":12.087313413813641},
      "hpRetained": {"point":0.009380453752181502,"lo":-0.008573324060480732,"hi":0.027334231564843735,"halfWidth":0.017953777812662233}
     }
    },
    "party": {
-    "winRate": 0.2777777777777778,
-    "avgHeroDamage": 73.36111111111111,
+    "winRate": 0.25,
+    "avgHeroDamage": 60.25,
     "avgHeroHealing": 0.0,
     "avgHeroBuffAssists": 0.0,
     "avgHeroSupport": 0.0,
     "avgHeroActionsDenied": 0.0,
-    "avgHeroHpFracRetained": 0.19313554392088422,
-    "avgRounds": 9.333333333333334,
-    "avgRoundsEffective": 40.47222222222222,
-    "avgAlliesAliveFrac": 0.9833333333333333,
-    "avgAlliesStandingFrac": 0.2537037037037037,
+    "avgHeroHpFracRetained": 0.16564863292611984,
+    "avgRounds": 8.36111111111111,
+    "avgRoundsEffective": 40.97222222222222,
+    "avgAlliesAliveFrac": 0.9722222222222222,
+    "avgAlliesStandingFrac": 0.25,
     "runs": 36,
-    "ci": {"winRate":{"point":0.2777777777777778,"lo":0.1584833786805556,"hi":0.439924901305613,"halfWidth":0.1407207613125287}}
+    "ci": {"winRate":{"point":0.25,"lo":0.13750477596964275,"hi":0.410704539014797,"halfWidth":0.13659988152257713}}
    }
   },
   {
@@ -1381,87 +1381,87 @@
     }
    },
    "party": {
-    "winRate": 0.3055555555555556,
-    "avgHeroDamage": 19.11111111111111,
-    "avgHeroHealing": 129.86111111111111,
-    "avgHeroBuffAssists": 10.333333333333334,
-    "avgHeroSupport": 140.19444444444446,
+    "winRate": 0.2777777777777778,
+    "avgHeroDamage": 20.805555555555557,
+    "avgHeroHealing": 142.36111111111111,
+    "avgHeroBuffAssists": 9.916666666666666,
+    "avgHeroSupport": 152.27777777777777,
     "avgHeroActionsDenied": 0.0,
-    "avgHeroHpFracRetained": 0.1820234869015357,
-    "avgRounds": 10.166666666666666,
-    "avgRoundsEffective": 39.80555555555556,
-    "avgAlliesAliveFrac": 0.9907407407407407,
-    "avgAlliesStandingFrac": 0.3055555555555556,
+    "avgHeroHpFracRetained": 0.2231255645889792,
+    "avgRounds": 10.444444444444445,
+    "avgRoundsEffective": 40.5,
+    "avgAlliesAliveFrac": 0.9888888888888889,
+    "avgAlliesStandingFrac": 0.2777777777777778,
     "runs": 36,
-    "ci": {"winRate":{"point":0.3055555555555556,"lo":0.1800445151699979,"hi":0.4685627298178997,"halfWidth":0.14425910732395092}}
+    "ci": {"winRate":{"point":0.2777777777777778,"lo":0.1584833786805556,"hi":0.439924901305613,"halfWidth":0.1407207613125287}}
    }
   },
   {
    "name": "monk-17",
    "solo": {
-    "fitness": 66.07418924466337,
+    "fitness": 66.0524014778325,
     "winRate": 0.6041666666666666,
-    "avgHpFracOnWin": 0.6026272577996716,
-    "avgHpFracRetained": 0.3640873015873016,
-    "avgDamageDealt": 158.20833333333334,
-    "avgRounds": 3.6875,
-    "avgRoundsEffective": 22.458333333333332,
-    "avgActionsDenied": 1.1875,
+    "avgHpFracOnWin": 0.6006568144499179,
+    "avgHpFracRetained": 0.36289682539682544,
+    "avgDamageDealt": 157.41666666666666,
+    "avgRounds": 3.7083333333333335,
+    "avgRoundsEffective": 22.479166666666668,
+    "avgActionsDenied": 1.2291666666666667,
     "runs": 48,
     "ci": {
      "winRate": {"point":0.6041666666666666,"lo":0.4631040838356026,"hi":0.729791722258464,"halfWidth":0.1333438192114307},
-     "damage": {"point":158.20833333333334,"lo":133.4811809826261,"hi":182.93548568404057,"halfWidth":24.727152350707232},
-     "hpRetained": {"point":0.3640873015873016,"lo":0.2615621623452161,"hi":0.46661244082938713,"halfWidth":0.1025251392420855}
+     "damage": {"point":157.41666666666666,"lo":132.896703087672,"hi":181.93663024566132,"halfWidth":24.519963578994677},
+     "hpRetained": {"point":0.36289682539682544,"lo":0.2611914469403731,"hi":0.4646022038532778,"halfWidth":0.10170537845645232}
     }
    },
    "party": {
-    "winRate": 0.4166666666666667,
-    "avgHeroDamage": 193.63888888888889,
+    "winRate": 0.4444444444444444,
+    "avgHeroDamage": 201.0,
     "avgHeroHealing": 0.0,
     "avgHeroBuffAssists": 0.0,
     "avgHeroSupport": 0.0,
-    "avgHeroActionsDenied": 1.3611111111111112,
-    "avgHeroHpFracRetained": 0.28544973544973545,
-    "avgRounds": 7.75,
-    "avgRoundsEffective": 33.916666666666664,
+    "avgHeroActionsDenied": 1.4166666666666667,
+    "avgHeroHpFracRetained": 0.31243386243386234,
+    "avgRounds": 7.888888888888889,
+    "avgRoundsEffective": 32.97222222222222,
     "avgAlliesAliveFrac": 1.0,
-    "avgAlliesStandingFrac": 0.4074074074074074,
+    "avgAlliesStandingFrac": 0.42407407407407405,
     "runs": 36,
-    "ci": {"winRate":{"point":0.4166666666666667,"lo":0.27140561953340225,"hi":0.577997485461411,"halfWidth":0.1532959329640044}}
+    "ci": {"winRate":{"point":0.4444444444444444,"lo":0.2954126863754566,"hi":0.6041893836210855,"halfWidth":0.15438834862281448}}
    }
   },
   {
    "name": "wizard-17",
    "solo": {
-    "fitness": 22.699036738351253,
+    "fitness": 22.713620071684588,
     "winRate": 0.1875,
     "avgHpFracOnWin": 0.44802867383512546,
     "avgHpFracRetained": 0.08400537634408602,
-    "avgDamageDealt": 114.10416666666667,
-    "avgRounds": 5.3125,
-    "avgRoundsEffective": 41.604166666666664,
+    "avgDamageDealt": 115.25,
+    "avgRounds": 5.166666666666667,
+    "avgRoundsEffective": 41.583333333333336,
     "avgActionsDenied": 2.5,
     "runs": 48,
     "ci": {
      "winRate": {"point":0.1875,"lo":0.10191390905651461,"hi":0.31939867266128563,"halfWidth":0.10874238180238552},
-     "damage": {"point":114.10416666666667,"lo":84.52143055874515,"hi":143.6869027745882,"halfWidth":29.58273610792152},
+     "damage": {"point":115.25,"lo":85.67283272060777,"hi":144.82716727939223,"halfWidth":29.577167279392228},
      "hpRetained": {"point":0.08400537634408602,"lo":0.021247119360604,"hi":0.14676363332756803,"halfWidth":0.06275825698348202}
     }
    },
    "party": {
-    "winRate": 0.2777777777777778,
-    "avgHeroDamage": 235.63888888888889,
+    "winRate": 0.3333333333333333,
+    "avgHeroDamage": 259.6111111111111,
     "avgHeroHealing": 0.0,
     "avgHeroBuffAssists": 0.0,
     "avgHeroSupport": 0.0,
-    "avgHeroActionsDenied": 13.0,
-    "avgHeroHpFracRetained": 0.2761648745519713,
-    "avgRounds": 10.027777777777779,
-    "avgRoundsEffective": 39.888888888888886,
-    "avgAlliesAliveFrac": 0.950925925925926,
-    "avgAlliesStandingFrac": 0.26296296296296295,
+    "avgHeroActionsDenied": 12.722222222222221,
+    "avgHeroHpFracRetained": 0.26290322580645165,
+    "avgRounds": 9.36111111111111,
+    "avgRoundsEffective": 38.19444444444444,
+    "avgAlliesAliveFrac": 0.9592592592592593,
+    "avgAlliesStandingFrac": 0.29537037037037034,
     "runs": 36,
-    "ci": {"winRate":{"point":0.2777777777777778,"lo":0.1584833786805556,"hi":0.439924901305613,"halfWidth":0.1407207613125287}}
+    "ci": {"winRate":{"point":0.3333333333333333,"lo":0.20214618741007417,"hi":0.4966600225795522,"halfWidth":0.14725691758473902}}
    }
   },
   {
@@ -1471,130 +1471,130 @@
     "winRate": 0.020833333333333332,
     "avgHpFracOnWin": 0.19718309859154928,
     "avgHpFracRetained": 0.0041079812206572764,
-    "avgDamageDealt": 54.020833333333336,
+    "avgDamageDealt": 53.583333333333336,
     "avgRounds": 3.0,
     "avgRoundsEffective": 49.0625,
     "avgActionsDenied": 0.0,
     "runs": 48,
     "ci": {
      "winRate": {"point":0.020833333333333332,"lo":0.003687110936731193,"hi":0.10899218103056246,"halfWidth":0.05265253504691564},
-     "damage": {"point":54.020833333333336,"lo":44.640309178874546,"hi":63.401357487792126,"halfWidth":9.38052415445879},
+     "damage": {"point":53.583333333333336,"lo":44.03917031105185,"hi":63.127496355614824,"halfWidth":9.544163022281484},
      "hpRetained": {"point":0.0041079812206572764,"lo":-0.0039435140845070485,"hi":0.0121594765258216,"halfWidth":0.008051495305164325}
     }
    },
    "party": {
-    "winRate": 0.2777777777777778,
-    "avgHeroDamage": 118.75,
-    "avgHeroHealing": 38.25,
-    "avgHeroBuffAssists": 0.0,
-    "avgHeroSupport": 38.25,
-    "avgHeroActionsDenied": 0.0,
-    "avgHeroHpFracRetained": 0.230829420970266,
-    "avgRounds": 10.11111111111111,
-    "avgRoundsEffective": 40.138888888888886,
-    "avgAlliesAliveFrac": 0.9324074074074075,
-    "avgAlliesStandingFrac": 0.26851851851851855,
-    "runs": 36,
-    "ci": {"winRate":{"point":0.2777777777777778,"lo":0.1584833786805556,"hi":0.439924901305613,"halfWidth":0.1407207613125287}}
-   }
-  },
-  {
-   "name": "bard-17",
-   "solo": {
-    "fitness": -0.3541666666666667,
-    "winRate": 0.0,
-    "avgHpFracOnWin": 0.0,
-    "avgHpFracRetained": 0.0,
-    "avgDamageDealt": 20.604166666666668,
-    "avgRounds": 3.5416666666666665,
-    "avgRoundsEffective": 50.0,
-    "avgActionsDenied": 1.4166666666666667,
-    "runs": 48,
-    "ci": {
-     "winRate": {"point":0.0,"lo":0.0,"hi":0.07410013074848033,"halfWidth":0.03705006537424017},
-     "damage": {"point":20.604166666666668,"lo":14.44874243606548,"hi":26.759590897267856,"halfWidth":6.155424230601189},
-     "hpRetained": {"point":0.0,"lo":0.0,"hi":0.0,"halfWidth":0.0}
-    }
-   },
-   "party": {
     "winRate": 0.3611111111111111,
-    "avgHeroDamage": 61.52777777777778,
-    "avgHeroHealing": 27.583333333333332,
-    "avgHeroBuffAssists": 0.05555555555555555,
-    "avgHeroSupport": 27.63888888888889,
-    "avgHeroActionsDenied": 8.25,
-    "avgHeroHpFracRetained": 0.3386243386243386,
-    "avgRounds": 10.416666666666666,
-    "avgRoundsEffective": 38.30555555555556,
-    "avgAlliesAliveFrac": 0.9796296296296296,
-    "avgAlliesStandingFrac": 0.3333333333333333,
+    "avgHeroDamage": 120.52777777777777,
+    "avgHeroHealing": 35.666666666666664,
+    "avgHeroBuffAssists": 0.0,
+    "avgHeroSupport": 35.666666666666664,
+    "avgHeroActionsDenied": 0.0,
+    "avgHeroHpFracRetained": 0.3223787167449139,
+    "avgRounds": 9.777777777777779,
+    "avgRoundsEffective": 37.5,
+    "avgAlliesAliveFrac": 0.9814814814814815,
+    "avgAlliesStandingFrac": 0.3425925925925926,
     "runs": 36,
     "ci": {"winRate":{"point":0.3611111111111111,"lo":0.22475592858021476,"hi":0.5242492464111406,"halfWidth":0.1497466589154629}}
    }
   },
   {
+   "name": "bard-17",
+   "solo": {
+    "fitness": -0.35208333333333336,
+    "winRate": 0.0,
+    "avgHpFracOnWin": 0.0,
+    "avgHpFracRetained": 0.0,
+    "avgDamageDealt": 19.625,
+    "avgRounds": 3.5208333333333335,
+    "avgRoundsEffective": 50.0,
+    "avgActionsDenied": 1.4166666666666667,
+    "runs": 48,
+    "ci": {
+     "winRate": {"point":0.0,"lo":0.0,"hi":0.07410013074848033,"halfWidth":0.03705006537424017},
+     "damage": {"point":19.625,"lo":13.570294872944281,"hi":25.67970512705572,"halfWidth":6.05470512705572},
+     "hpRetained": {"point":0.0,"lo":0.0,"hi":0.0,"halfWidth":0.0}
+    }
+   },
+   "party": {
+    "winRate": 0.3888888888888889,
+    "avgHeroDamage": 54.69444444444444,
+    "avgHeroHealing": 22.88888888888889,
+    "avgHeroBuffAssists": 0.75,
+    "avgHeroSupport": 23.63888888888889,
+    "avgHeroActionsDenied": 6.416666666666667,
+    "avgHeroHpFracRetained": 0.38148148148148153,
+    "avgRounds": 9.333333333333334,
+    "avgRoundsEffective": 37.111111111111114,
+    "avgAlliesAliveFrac": 0.9888888888888889,
+    "avgAlliesStandingFrac": 0.3888888888888889,
+    "runs": 36,
+    "ci": {"winRate":{"point":0.3888888888888889,"lo":0.24784872971943556,"hi":0.5513554102736486,"halfWidth":0.15175334027710655}}
+   }
+  },
+  {
    "name": "sorcerer-17",
    "solo": {
-    "fitness": 51.29337121212121,
+    "fitness": 51.29753787878788,
     "winRate": 0.4583333333333333,
     "avgHpFracOnWin": 0.5795454545454546,
     "avgHpFracRetained": 0.26562500000000006,
-    "avgDamageDealt": 195.16666666666666,
-    "avgRounds": 3.3541666666666665,
+    "avgDamageDealt": 196.10416666666666,
+    "avgRounds": 3.3125,
     "avgRoundsEffective": 28.458333333333332,
-    "avgActionsDenied": 0.020833333333333332,
+    "avgActionsDenied": 0.041666666666666664,
     "runs": 48,
     "ci": {
      "winRate": {"point":0.4583333333333333,"lo":0.3257524219824218,"hi":0.5970892555799516,"halfWidth":0.1356684167987649},
-     "damage": {"point":195.16666666666666,"lo":156.47071589592025,"hi":233.86261743741306,"halfWidth":38.6959507707464},
+     "damage": {"point":196.10416666666666,"lo":158.27067160837453,"hi":233.9376617249588,"halfWidth":37.833495058292144},
      "hpRetained": {"point":0.26562500000000006,"lo":0.1676565161473209,"hi":0.3635934838526792,"halfWidth":0.09796848385267913}
     }
    },
    "party": {
-    "winRate": 0.2222222222222222,
-    "avgHeroDamage": 310.0833333333333,
+    "winRate": 0.25,
+    "avgHeroDamage": 325.8333333333333,
     "avgHeroHealing": 0.0,
     "avgHeroBuffAssists": 0.0,
     "avgHeroSupport": 0.0,
     "avgHeroActionsDenied": 0.0,
-    "avgHeroHpFracRetained": 0.18108974358974358,
-    "avgRounds": 7.194444444444445,
-    "avgRoundsEffective": 41.52777777777778,
-    "avgAlliesAliveFrac": 0.9537037037037036,
-    "avgAlliesStandingFrac": 0.19444444444444442,
+    "avgHeroHpFracRetained": 0.11778846153846152,
+    "avgRounds": 6.722222222222222,
+    "avgRoundsEffective": 40.388888888888886,
+    "avgAlliesAliveFrac": 0.9703703703703704,
+    "avgAlliesStandingFrac": 0.23148148148148145,
     "runs": 36,
-    "ci": {"winRate":{"point":0.2222222222222222,"lo":0.11716331916128725,"hi":0.38084703082142346,"halfWidth":0.1318418558300681}}
+    "ci": {"winRate":{"point":0.25,"lo":0.13750477596964275,"hi":0.410704539014797,"halfWidth":0.13659988152257713}}
    }
   },
   {
    "name": "warlock-17",
    "solo": {
-    "fitness": 12.692992424242423,
+    "fitness": 13.263257575757576,
     "winRate": 0.08333333333333333,
-    "avgHpFracOnWin": 0.4715909090909091,
-    "avgHpFracRetained": 0.039299242424242424,
-    "avgDamageDealt": 69.5,
-    "avgRounds": 3.5625,
-    "avgRoundsEffective": 46.3125,
+    "avgHpFracOnWin": 0.5284090909090909,
+    "avgHpFracRetained": 0.04403409090909091,
+    "avgDamageDealt": 72.25,
+    "avgRounds": 3.5416666666666665,
+    "avgRoundsEffective": 46.270833333333336,
     "avgActionsDenied": 1.2708333333333333,
     "runs": 48,
     "ci": {
      "winRate": {"point":0.08333333333333333,"lo":0.032883756589523014,"hi":0.1955330190342106,"halfWidth":0.08132463122234379},
-     "damage": {"point":69.5,"lo":47.78003147348237,"hi":91.21996852651763,"halfWidth":21.71996852651763},
-     "hpRetained": {"point":0.039299242424242424,"lo":-0.005245188262221916,"hi":0.08384367311070676,"halfWidth":0.04454443068646434}
+     "damage": {"point":72.25,"lo":50.71374719200975,"hi":93.78625280799025,"halfWidth":21.53625280799025},
+     "hpRetained": {"point":0.04403409090909091,"lo":-0.007327294415160203,"hi":0.09539547623334202,"halfWidth":0.051361385324251115}
     }
    },
    "party": {
     "winRate": 0.3611111111111111,
-    "avgHeroDamage": 157.61111111111111,
+    "avgHeroDamage": 183.02777777777777,
     "avgHeroHealing": 0.0,
     "avgHeroBuffAssists": 0.0,
     "avgHeroSupport": 0.0,
-    "avgHeroActionsDenied": 9.333333333333334,
-    "avgHeroHpFracRetained": 0.32133838383838387,
-    "avgRounds": 10.333333333333334,
-    "avgRoundsEffective": 37.916666666666664,
-    "avgAlliesAliveFrac": 0.974074074074074,
+    "avgHeroActionsDenied": 7.305555555555555,
+    "avgHeroHpFracRetained": 0.34059343434343436,
+    "avgRounds": 9.666666666666666,
+    "avgRoundsEffective": 37.30555555555556,
+    "avgAlliesAliveFrac": 0.9888888888888889,
     "avgAlliesStandingFrac": 0.337962962962963,
     "runs": 36,
     "ci": {"winRate":{"point":0.3611111111111111,"lo":0.22475592858021476,"hi":0.5242492464111406,"halfWidth":0.1497466589154629}}
@@ -1603,35 +1603,35 @@
   {
    "name": "druid-17",
    "solo": {
-    "fitness": 27.35092829705506,
-    "winRate": 0.22916666666666666,
-    "avgHpFracOnWin": 0.4775928297055058,
-    "avgHpFracRetained": 0.10944835680751175,
-    "avgDamageDealt": 131.83333333333334,
-    "avgRounds": 3.4166666666666665,
-    "avgRoundsEffective": 39.479166666666664,
+    "fitness": 25.17972417840376,
+    "winRate": 0.20833333333333334,
+    "avgHpFracOnWin": 0.4690140845070423,
+    "avgHpFracRetained": 0.09771126760563381,
+    "avgDamageDealt": 130.70833333333334,
+    "avgRounds": 3.4375,
+    "avgRoundsEffective": 40.416666666666664,
     "avgActionsDenied": 0.0,
     "runs": 48,
     "ci": {
-     "winRate": {"point":0.22916666666666666,"lo":0.13307826208858892,"hi":0.3653926420668379,"halfWidth":0.1161571899891245},
-     "damage": {"point":131.83333333333334,"lo":108.52770976410599,"hi":155.1389569025607,"halfWidth":23.305623569227354},
-     "hpRetained": {"point":0.10944835680751175,"lo":0.03930323170887769,"hi":0.17959348190614582,"halfWidth":0.07014512509863406}
+     "winRate": {"point":0.20833333333333334,"lo":0.11730272904178425,"hi":0.3425890138948294,"halfWidth":0.11264314242652257},
+     "damage": {"point":130.70833333333334,"lo":107.43615085864758,"hi":153.9805158080191,"halfWidth":23.27218247468576},
+     "hpRetained": {"point":0.09771126760563381,"lo":0.030045820576574928,"hi":0.1653767146346927,"halfWidth":0.06766544702905888}
     }
    },
    "party": {
-    "winRate": 0.2777777777777778,
-    "avgHeroDamage": 87.33333333333333,
-    "avgHeroHealing": 101.22222222222223,
+    "winRate": 0.3055555555555556,
+    "avgHeroDamage": 95.77777777777777,
+    "avgHeroHealing": 85.72222222222223,
     "avgHeroBuffAssists": 0.0,
-    "avgHeroSupport": 101.22222222222223,
+    "avgHeroSupport": 85.72222222222223,
     "avgHeroActionsDenied": 0.0,
-    "avgHeroHpFracRetained": 0.23435054773082944,
-    "avgRounds": 11.13888888888889,
-    "avgRoundsEffective": 40.888888888888886,
-    "avgAlliesAliveFrac": 0.9481481481481483,
-    "avgAlliesStandingFrac": 0.2611111111111111,
+    "avgHeroHpFracRetained": 0.2433489827856025,
+    "avgRounds": 10.0,
+    "avgRoundsEffective": 39.861111111111114,
+    "avgAlliesAliveFrac": 0.9277777777777779,
+    "avgAlliesStandingFrac": 0.27314814814814814,
     "runs": 36,
-    "ci": {"winRate":{"point":0.2777777777777778,"lo":0.1584833786805556,"hi":0.439924901305613,"halfWidth":0.1407207613125287}}
+    "ci": {"winRate":{"point":0.3055555555555556,"lo":0.1800445151699979,"hi":0.4685627298178997,"halfWidth":0.14425910732395092}}
    }
   }
  ]
