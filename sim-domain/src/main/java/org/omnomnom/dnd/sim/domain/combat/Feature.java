@@ -20,7 +20,10 @@ public interface Feature {
 
     String id();
 
-    /** Start of the owner's turn, if it can act on it: reset what lasts from one of its turns to the next. */
+    /**
+     * Start of the owner's turn, whether or not it can act on it, also one at 0 Hit Points: reset what lasts from one of its turns to the
+     * next. What goes on at the start of its turn (a poison, an aura) has come to it by then.
+     */
     default void onTurnStart(Combatant self) {}
 
     /**
@@ -239,7 +242,7 @@ public interface Feature {
 
     /**
      * Hit Points the owner regains at the start of its turn (Regeneration). Asked once at the start of every turn of a
-     * creature that is not dead, whether or not it can act on that turn, and before {@link #onTurnStart}.
+     * creature that is not dead and has Hit Points, whether or not it can act on that turn, and after {@link #onTurnStart}.
      */
     default int startOfTurnHealing(Combatant self) {
         return 0;

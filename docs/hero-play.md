@@ -476,6 +476,10 @@ and a spell's (`HitReactions`):
   with the Reactions in it: a die that carries a blow past a Shield decided it.
 - By the text only Uncanny Dodge needs to see the attacker. Nothing hides a creature here but the conditions Blinded and Invisible.
 
+**"Until the start of your next turn" is over with a turn the creature loses as well**: a Shield comes down, the Reaction is back and the Advantage that a
+Reckless Attack gives everybody ends also when the turn goes to a death save or to a Stun. Before, a barbarian that had struck recklessly, fallen and been healed
+gave it until it acted again.
+
 ### Saves
 
 - **Evasion** (rogue and monk, level 7): on a Dexterity save for half the damage, none on a success and half on a failure, of a spell and of a
