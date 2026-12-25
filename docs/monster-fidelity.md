@@ -138,7 +138,7 @@ afresh.
   farther away. It cannot walk, and stands up for half its Speed, which it cannot with less left or at Speed 0.
   Crawling is not played. A mover knocked down by an opportunity attack stops where it was struck. **A creature that
   comes back from 0 Hit Points lies Prone** (the seed, Unconscious: "When this condition ends, you remain Prone"), by a
-  heal, by Regeneration or by a natural 20.
+  heal or by a natural 20.
 - **Grappled.** Speed 0, and Disadvantage on attacks against anybody but the creature that holds it.
 - **Frightened.** Disadvantage on attacks and on the escape check while what it fears is not dead, and no step that
   brings it nearer to that. In this arena everything is in sight.
@@ -157,7 +157,8 @@ the giant crocodile cannot aim their Tail at what their jaws hold.
 Points (a heal gives 0, a natural 20 on a death save is a plain success), one of an action and a Bonus Action a turn, and
 Advantage or Disadvantage on the next attack roll by or against a creature, which that roll uses up, hit or miss.
 
-**In what order.** A hit deals its damage first; a target that it drops gets nothing more. Some hits ask for a saving
+**In what order.** A hit deals its damage first; a target that it drops gets nothing more (what the text gives the
+attacker itself, as the pirate captain's Rapier does, it gets all the same). Some hits ask for a saving
 throw (the ghoul's claw): it is rolled once, and a success stops all of it. A save action hurts everybody it catches,
 is logged, and then does the rest to those that failed and are still up. Every way of making an attack does it:
 on its own turn, as an opportunity attack, as a legendary action.
@@ -410,7 +411,11 @@ monster's attacks in the same place and the same way a caster weighs a spell aga
   with somebody's next turn, else 2), times how much of that damage it takes away: all of it for a condition that keeps
   the opponent from acting; 0.4 for Blinded, Frightened, Poisoned, Prone and Restrained; nothing for Grappled or
   Deafened, a slower Speed or no Reactions. It is worth nothing on an opponent that has all of its conditions already or
-  is immune to them, and an action worth nothing is not used.
+  is immune to them, nor on one that cannot act as it is, and an action worth nothing is not used.
+- **An action or a Bonus Action, not both** (the dretch's Fetid Cloud). A creature under that limit keeps its action: it
+  takes no Bonus Action while its action is there, with one exception, a heal for an ally at 0 Hit Points. When its
+  action had no use it takes the Bonus Action it has left. All steps before the action go through one place that holds
+  this (`ActionFirst`). A monk's strikes with Martial Arts are its Bonus Action, so it has none then.
 - **Where it aims.** It tries the cell of each conscious opponent as the aim and takes the aim worth the most, the
   first of equals. Who an aim would catch is asked of the engine, so a creature that has become immune to the action
   counts for nothing.
@@ -898,6 +903,19 @@ golden files it moves (see [Golden tests](#golden-tests)).
   (fighters) are not modelled. They change what heroes roll, which
   nothing forbids any more (see [Golden tests](#golden-tests)). Until they are modelled, results against breath
   weapons are biased against rogues, monks, barbarians and fighters.
+- **Known of conditions, and not built.** In the next package of this phase, because they move recorded fights: a creature
+  whose hold ends on its own turn by anything but an escape (it kills what held it) does not get its movement back;
+  the same slowness from several creatures adds up, where the 2024 rules, as remembered, count only the worst of effects
+  of one name. Without a package yet:
+  - A limit that a text ties to a condition ("While Poisoned, the target can't regain Hit Points") binds a creature
+    that is immune to the condition as well. No creature that such an effect can hit today has a condition immunity.
+  - What a *successful* save against Stunning Strike still does (half the Speed, Advantage on the next attack roll against
+    the target).
+  - Rage ends early, and a Wild Shape ends, for an owner that is Incapacitated, by the seed's text. Here both go on, as
+    they always did through a drop to 0 Hit Points.
+  - Initiative is rolled with Disadvantage by a creature that has the Incapacitated condition itself, not by one that is
+    Stunned, Paralyzed or Unconscious when the fight starts. Only recorded fights start with such a creature.
+  - No policy sees more in an attack than its damage: the earth elementals knock each other's targets down.
 - **The limits of the choosing rule** listed under [How a monster chooses](#how-a-monster-chooses), and legendary
   options that use a save action by name (the kraken's Storm Bolt, the mummy lord's Glare).
 
