@@ -339,7 +339,7 @@ class MonsterFidelityCoverageTest {
         // (16d6) Fire damage. Success: Half damage."
         assertThat(young.saveActions()).containsExactly(new SaveAction(
                 FIRE_BREATH, Cost.ACTION, new Area.Cone(30), Ability.DEX, 17, Dice.of(16, 6, 0), DamageType.FIRE, List.of(),
-                true, false, new Usage.Recharge(5)));
+                true, false, new Usage.Recharge(5), List.of()));
         // With its breath weapon played, nothing of the stat block is missing.
         assertThat(young.fidelity().gaps()).isEmpty();
         assertThat(young.fidelity().tier()).isEqualTo(Tier.FULL);
@@ -358,7 +358,7 @@ class MonsterFidelityCoverageTest {
         // (17d6) Fire damage. Success: Half damage."
         assertThat(adult.saveActions()).containsExactly(new SaveAction(
                 FIRE_BREATH, Cost.ACTION, new Area.Cone(60), Ability.DEX, 21, Dice.of(17, 6, 0), DamageType.FIRE, List.of(),
-                true, false, new Usage.Recharge(5)));
+                true, false, new Usage.Recharge(5), List.of()));
         // Spellcasting is listed once, as the action it is, though the Multiattack also offers it as a swap. It keeps
         // the dragon minimal now that its breath weapon is played.
         assertThat(adult.fidelity().gaps()).containsExactly(
@@ -384,7 +384,7 @@ class MonsterFidelityCoverageTest {
         // Failure: 54 (12d8) Acid damage. Success: Half damage."
         assertThat(black.saveActions()).containsExactly(new SaveAction(
                 "Acid Breath", Cost.ACTION, new Area.Line(60, 5), Ability.DEX, 18, Dice.of(12, 8, 0), DamageType.ACID, List.of(),
-                true, false, new Usage.Recharge(5)));
+                true, false, new Usage.Recharge(5), List.of()));
         // "Cloud of Insects. Dexterity Saving Throw: DC 17, one creature the dragon can see within 120 feet. Failure:
         // 22 (4d10) Poison damage, and the target has Disadvantage on saving throws to maintain Concentration until
         // the end of its next turn. Failure or Success: The dragon can't take this action again until the start of
@@ -392,7 +392,7 @@ class MonsterFidelityCoverageTest {
         assertThat(black.legendaryOptions()).extracting(LegendaryOption::name).containsExactly("Cloud of Insects", "Pounce");
         assertThat(legendaryOption(black, "Cloud of Insects")).isEqualTo(LegendaryOption.of(
                 new SaveAction("Cloud of Insects", Cost.LEGENDARY, new Area.Single(120), Ability.DEX, 17, Dice.of(4, 10, 0),
-                        DamageType.POISON, List.of(), false, false, new Usage.AtWill()),
+                        DamageType.POISON, List.of(), false, false, new Usage.AtWill(), List.of()),
                 true));
         assertThat(black.legendaryActions()).isEqualTo(3);
         assertThat(black.fidelity().gaps()).containsExactly(
@@ -410,7 +410,7 @@ class MonsterFidelityCoverageTest {
         // lich can't take this action again until the start of its next turn."
         assertThat(lich.legendaryOptions()).containsExactly(LegendaryOption.of(
                 new SaveAction("Disrupt Life", Cost.LEGENDARY, new Area.Emanation(20), Ability.CON, 20, Dice.of(9, 6, 0),
-                        DamageType.NECROTIC, List.of(), true, false, new Usage.AtWill()),
+                        DamageType.NECROTIC, List.of(), true, false, new Usage.AtWill(), List.of()),
                 true));
         // None of its legendary options is an attack, so before save actions were played it took no legendary actions.
         assertThat(lich.legendaryActions()).isEqualTo(3);
@@ -446,7 +446,7 @@ class MonsterFidelityCoverageTest {
         // Frightened condition ... Success: The target is immune to this nalfeshnee's Horror Nimbus for 24 hours."
         assertThat(catalog.require("nalfeshnee").saveActions()).containsExactly(new SaveAction(
                 "Horror Nimbus", Cost.BONUS_ACTION, new Area.Emanation(15), Ability.WIS, 15, Dice.of(8, 6, 0), DamageType.PSYCHIC,
-                List.of(), false, true, new Usage.Recharge(5)));
+                List.of(), false, true, new Usage.Recharge(5), List.of()));
         // Vrock: "Stunning Screech (1/Day). Constitution Saving Throw: DC 15, each creature in a 20-foot Emanation
         // originating from the vrock (demons succeed automatically). Failure: 10 (3d6) Thunder damage, and the target
         // has the Stunned condition until the end of the vrock's next turn."
@@ -509,7 +509,7 @@ class MonsterFidelityCoverageTest {
         MonsterTemplate chimera = catalog.require("chimera");
         assertThat(chimera.saveActions()).containsExactly(new SaveAction(
                 FIRE_BREATH, Cost.ACTION, new Area.Cone(15), Ability.DEX, 15, Dice.of(7, 8, 0), DamageType.FIRE, List.of(),
-                true, false, new Usage.Recharge(5)));
+                true, false, new Usage.Recharge(5), List.of()));
         assertThat(routine(chimera, 0)).containsExactly(List.of("Ram"), List.of("Bite"), List.of("Claw"));
         assertThat(chimera.fidelity().gaps()).containsExactly(
                 gap(MonsterFidelity.SECTION_MULTIATTACK, FIRE_BREATH),

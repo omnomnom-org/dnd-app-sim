@@ -526,6 +526,11 @@ public final class Combatant {
         return !effects.keepsFromHealing();
     }
 
+    /** Whether an effect leaves the creature one of its action and its Bonus Action on a turn, not both. */
+    public boolean hasOnlyOneOfActionAndBonusAction() {
+        return effects.leavesActionOrBonus();
+    }
+
     /** Whether something holds this creature that it could try to escape from. */
     public boolean isHeld() {
         return !effects.holds().isEmpty();

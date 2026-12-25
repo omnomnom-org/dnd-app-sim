@@ -193,7 +193,7 @@ public final class CharacterCompiler {
                 weapon.name(), kind, reach,
                 melee ? null : weapon.rangeNormalFt(),
                 melee ? null : weapon.rangeLongFt(),
-                toHit, damage, weapon.damageType(), List.of(), critRange, weapon.has(WeaponProperty.FINESSE));
+                toHit, damage, weapon.damageType(), List.of(), critRange, weapon.has(WeaponProperty.FINESSE), List.of());
     }
 
     /**

@@ -74,7 +74,7 @@ class FallenInAnAreaTest {
     /** A cone of 30 ft for a fixed 20 Fire damage against a save of {@code ability}, at will, an action. */
     private static SaveAction breathAgainst(Ability ability, boolean halfOnSuccess) {
         return new SaveAction(BREATH, SaveAction.Cost.ACTION, new Area.Cone(30), ability, 15, Dice.of(0, 1, FULL), DamageType.FIRE,
-                List.of(), halfOnSuccess, false, new SaveAction.Usage.AtWill());
+                List.of(), halfOnSuccess, false, new SaveAction.Usage.AtWill(), List.of());
     }
 
     private static Combatant dragonAt(Cell at, SaveAction... actions) {
@@ -255,7 +255,7 @@ class FallenInAnAreaTest {
         // cone at 0 Hit Points later it takes nothing: had it been caught, it would have rolled the save, made it,
         // and half the damage would have been a failed death save.
         SaveAction roar = new SaveAction(BREATH, SaveAction.Cost.ACTION, new Area.Cone(30), Ability.CON, 15, Dice.of(0, 1, FULL),
-                DamageType.FIRE, List.of(), true, true, new SaveAction.Usage.AtWill());
+                DamageType.FIRE, List.of(), true, true, new SaveAction.Usage.AtWill(), List.of());
         Combatant dragon = dragonAt(at(5, 5), roar);
         Combatant up = creature(UP, Side.PARTY, 100, at(7, 5), Ability.CON, NEVER);
         Combatant saver = creature("saver", Side.PARTY, 100, at(8, 5), Ability.CON, ALWAYS);
@@ -305,7 +305,7 @@ class FallenInAnAreaTest {
     @Test
     void anActionWithOneTargetLeavesTheFallenBesideItAlone() {
         SaveAction gaze = new SaveAction(BREATH, SaveAction.Cost.ACTION, new Area.Single(60), Ability.DEX, 15, Dice.of(0, 1, FULL),
-                DamageType.FIRE, List.of(), true, false, new SaveAction.Usage.AtWill());
+                DamageType.FIRE, List.of(), true, false, new SaveAction.Usage.AtWill(), List.of());
         Combatant dragon = dragonAt(at(5, 5), gaze);
         Combatant up = creature(UP, Side.PARTY, 100, at(7, 5), Ability.DEX, NEVER);
         Combatant down = fallen(DOWN, Side.PARTY, at(8, 5), Ability.DEX, NEVER);

@@ -7,6 +7,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.AttackRoutine;
@@ -171,15 +172,18 @@ class AttackActionPolicyTest {
         assertThat(asleep.heldUntilDamaged()).isTrue();
     }
 
-    /** Under the dretch's stench it has its action or its Bonus Action, not both: it attacks. */
-    @Test
-    void aRogueWithOneOfActionAndBonusActionAttacksWithoutAiming() {
+    /** Under the dretch's Fetid Cloud it has its action or its Bonus Action, not both: it attacks, and does not aim. */
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void aRogueWithOneOfTheTwoAttacksWithoutAiming(boolean oneOfTheTwo) {
         Combatant rogue = rogue(at(5, 5), melee("Rapier", 5, 4));
-        rogue.applyEffect(EffectSpec.of("dretch", "Fetid Cloud", Ending.OPEN).limiting(Limits.NONE.withActionOrBonus()));
+        if (oneOfTheTwo) {
+            rogue.applyEffect(EffectSpec.of("dretch", "Fetid Cloud", Ending.OPEN).limiting(Limits.NONE.withActionOrBonus()));
+        }
 
         EventLog log = turn(rogue, foe(NEAR, at(6, 5), 100, 1));
 
-        assertThat(abilities(log)).isEmpty();
+        assertThat(abilities(log)).isEqualTo(oneOfTheTwo ? List.of() : List.of(AIM));
         assertThat(attacked(log)).containsExactly(NEAR);
     }
 
@@ -409,6 +413,18 @@ class AttackActionPolicyTest {
         assertThat(harmless.hp()).isEqualTo(100);
         assertThat(tooFar.hp()).isEqualTo(100);
         assertThat(asleep.heldUntilDamaged()).isTrue();
+    }
+
+    /** Also for a warlock that has its action or its Bonus Action, not both: the blast is its action. */
+    @Test
+    void theBeamThatIsLeftGoesOnForACreatureWithOneOfTheTwoAsWell() {
+        Combatant warlock = warlock();
+        warlock.applyEffect(EffectSpec.of("dretch", "Fetid Cloud", Ending.OPEN).limiting(Limits.NONE.withActionOrBonus()));
+        Combatant other = foe("other", at(12, 5), 100, 20);
+
+        turn(warlock, wounded(foe(NEAR, at(9, 5), 100, 30), 1), other);
+
+        assertThat(other.hp()).isLessThan(100);
     }
 
     /** With nobody else up, the beam that is left wakes a sleeper: somebody has to be woken next. */

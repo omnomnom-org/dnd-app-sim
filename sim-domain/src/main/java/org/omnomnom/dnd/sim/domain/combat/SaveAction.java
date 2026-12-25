@@ -110,13 +110,6 @@ public record SaveAction(
         require(onFail.stream().allMatch(r -> r.save() == null && !r.onAttacker()), "a failed save has decided what happens, to who failed it");
     }
 
-    /** An action that does nothing but deal damage. */
-    public SaveAction(
-            String name, Cost cost, Area area, Ability save, int dc, Dice damage, DamageType damageType,
-            List<ExtraDamage> extraDamage, boolean halfOnSuccess, boolean immuneOnSuccess, Usage usage) {
-        this(name, cost, area, save, dc, damage, damageType, extraDamage, halfOnSuccess, immuneOnSuccess, usage, List.of());
-    }
-
     private static void require(boolean ok, String otherwise) {
         if (!ok) {
             throw new IllegalArgumentException(otherwise);

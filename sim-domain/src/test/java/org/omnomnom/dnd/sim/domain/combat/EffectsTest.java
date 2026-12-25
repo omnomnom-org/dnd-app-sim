@@ -8,8 +8,8 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent.ConditionChange;
+import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
 import org.omnomnom.dnd.sim.domain.combat.spell.BuffSpec;
 import org.omnomnom.dnd.sim.domain.core.Ability;
@@ -97,6 +97,19 @@ class EffectsTest {
             assertThat(changes(skirmish)).startsWith(gained(Condition.PARALYZED));
             assertThat(changes(skirmish).contains(lost(Condition.PARALYZED, ConditionChange.SAVED))).isEqualTo(bonus == ALWAYS);
         }
+    }
+
+    /** The save at the end of the turn comes before the end of the turn: an effect that would end with it can be shaken off. */
+    @Test
+    void theLastRepeatedSaveIsRolledBeforeTheEffectEndsWithTheTurn() {
+        Combatant saver = heroWith(ALWAYS);
+        saver.applyEffect(EffectSpec.of(WYVERN, STING, Ending.endOfTurnOf(HERO), Condition.POISONED)
+                .repeating(new RepeatSave(Ability.WIS, 15, true)));
+        EventLog log = new EventLog();
+        Encounter fight = Encounter.builder(OPEN, List.of(saver, wyvern), new LabeledRandom(1)).policyFor(c -> TurnPolicy.IDLE).sink(log).build();
+        fight.rollInitiative();
+        fight.runRound();
+        assertThat(log.of(ConditionChange.class)).containsExactly(lost(Condition.POISONED, ConditionChange.SAVED));
     }
 
     /** The d20 the hero rolls at the end of the turn: the first of the stream the turn names. */

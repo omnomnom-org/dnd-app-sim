@@ -53,13 +53,12 @@ final class Roster {
         return combatants.stream().filter(c -> c.side() == self.side() && c.isAlive() && c != self).toList();
     }
 
-    /** An ally of {@code attacker} (not itself, conscious, not incapacitated) is within 5 ft of {@code target}. */
+    /** An ally of {@code attacker} (not itself) that can act ({@link Conditions#canAct}) is within 5 ft of {@code target}. */
     boolean hasAdjacentAlly(Combatant attacker, Combatant target) {
         return combatants.stream()
                 .anyMatch(c -> c != attacker
                         && c.side() == attacker.side()
-                        && c.isConscious()
-                        && !c.hasCondition(Condition.INCAPACITATED)
+                        && Conditions.canAct(c)
                         && GridMath.distanceFt(c.position(), target.position(), cellFt) <= ADJACENT_FT);
     }
 
@@ -74,13 +73,14 @@ final class Roster {
 
     /**
      * The bonus a saving creature gets from allied auras (Aura of Protection): the best - non-stacking, never below
-     * 0 - of what every conscious ally's features grant at the target's distance. Which features answer and how far
-     * they reach is theirs to decide; the engine only keeps the same-side, conscious and best-of rules.
+     * 0 - of what the features of every ally that can act grant at the target's distance. (The seed: "The aura is
+     * inactive while you have the Incapacitated condition.") Which features answer and how far they reach is theirs to
+     * decide; the engine only keeps the same-side, can-act and best-of rules.
      */
     int auraSaveBonus(Combatant target) {
         int best = 0;
         for (Combatant p : combatants) {
-            if (p.side() != target.side() || !p.isConscious()) {
+            if (p.side() != target.side() || !Conditions.canAct(p)) {
                 continue;
             }
             int distanceFt = GridMath.distanceFt(p.position(), target.position(), cellFt);

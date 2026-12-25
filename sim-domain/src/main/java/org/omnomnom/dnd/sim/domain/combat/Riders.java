@@ -51,10 +51,9 @@ final class Riders {
     }
 
     /**
-     * What a hit does beyond damage by the monster's stat block, in the stat block's order: to a target that is still up,
-     * and to the attacker itself also when the hit dropped the target, since its next attack may go to somebody else (the
-     * pirate captain's Rapier). One that asks for a saving throw does nothing on a success; all that a hit asks the same save for is
-     * decided by one roll.
+     * What a hit does beyond damage by the monster's stat block, in the stat block's order: to a target that is still
+     * up, and to the monster itself whatever became of the target. What asks for a saving throw is not done on a success;
+     * all that a hit asks the same save for is decided by one roll.
      */
     void onHit(Combatant attacker, Combatant target, AttackProfile attack) {
         Map<Rider.Save, Boolean> saved = new HashMap<>();

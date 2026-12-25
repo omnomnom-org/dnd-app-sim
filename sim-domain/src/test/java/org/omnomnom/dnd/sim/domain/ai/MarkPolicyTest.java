@@ -7,6 +7,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
@@ -152,16 +153,48 @@ class MarkPolicyTest {
         assertThat(casts(turn(ranger, foe(NEXT, at(6, 6), 100, 5)))).isEmpty();
     }
 
-    /** With its action or its Bonus Action, not both, it attacks and marks nobody. */
-    @Test
-    void aRangerWithOneOfActionAndBonusActionAttacksWithoutMarking() {
-        Combatant ranger = ranger(1);
-        ranger.applyEffect(EffectSpec.of("dretch", "Fetid Cloud", Ending.OPEN).limiting(Limits.NONE.withActionOrBonus()));
+    // ---- an action or a Bonus Action, not both ---------------------------------------------------------
+
+    private static Combatant inTheCloud(boolean inIt, Combatant c) {
+        if (inIt) {
+            c.applyEffect(EffectSpec.of("dretch", "Fetid Cloud", Ending.OPEN).limiting(Limits.NONE.withActionOrBonus()));
+        }
+        return c;
+    }
+
+    /** Under the dretch's Fetid Cloud a mark would cost the attack: it is not cast, and its use is kept. */
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void aRangerWithOneOfTheTwoAttacksWithoutMarking(boolean oneOfTheTwo) {
+        Combatant ranger = inTheCloud(oneOfTheTwo, ranger(1));
 
         EventLog log = turn(ranger, foe(NEXT, at(6, 6), 100, 5));
 
-        assertThat(casts(log)).isEmpty();
+        assertThat(casts(log)).isEqualTo(oneOfTheTwo ? List.of() : List.of(MARK));
+        assertThat(ranger.resourceCount(ResourceIds.HUNTERS_MARK)).isEqualTo(oneOfTheTwo ? 1 : 0);
         assertThat(log.of(CombatEvent.Attack.class)).hasSize(1);
+    }
+
+    /** Nor is one moved: it stays on the fallen creature until the ranger has both again. */
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void aRangerWithOneOfTheTwoAttacksWithoutMovingItsMark(boolean oneOfTheTwo) {
+        Combatant ranger = inTheCloud(oneOfTheTwo, marking(ranger(1), ResourceIds.HUNTERS_MARK, FIRST));
+
+        EventLog log = turn(ranger, fallen(foe(FIRST, at(6, 5), 10, 5)), foe(NEXT, at(6, 6), 100, 5));
+
+        assertThat(marked(log)).isEqualTo(oneOfTheTwo ? List.of() : List.of(NEXT));
+        assertThat(ranger.markedTarget()).isEqualTo(oneOfTheTwo ? FIRST : NEXT);
+        assertThat(log.of(CombatEvent.Attack.class)).hasSize(1);
+    }
+
+    /** A Hex that would pay for its slot is not cast either, and the slot is kept. */
+    @Test
+    void aWarlockWithOneOfTheTwoBlastsWithoutHexing() {
+        Combatant warlock = inTheCloud(true, warlock());
+
+        assertThat(casts(turn(warlock, foe(NEXT, at(12, 5), 100, 5)))).containsExactly(BLAST);
+        assertThat(warlock.slotCount(3)).isEqualTo(2);
     }
 
     // ---- Hex ---------------------------------------------------------------------------------------

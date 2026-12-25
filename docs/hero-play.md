@@ -387,7 +387,13 @@ heroes that means as well:
   loses its turn all the same). What a *successful* save still costs the target by the seed's text, half its Speed and
   Advantage on the next attack roll against it, is not played.
 - A hero that something holds attacks or casts from where it is held if it can, and else spends its action to break free.
-- A hero that cannot regain Hit Points is not healed: the policy passes it over.
+- A hero that cannot regain Hit Points is not healed: the policy passes it over. The hour between two fights of a day is
+  a rest like any other: what the fight did ends before it.
+- A hero that cannot act helps nobody: a Paralyzed or Stunned ally beside the target gives no Sneak Attack, and the
+  aura of a paladin in that state is out.
+- A hero with "either an action or a Bonus Action, not both" keeps its action: it does not mark, move a mark or take
+  Steady Aim, heal itself with a word or a touch, or Quicken a spell, and a monk has no strikes beside its action. Only an ally at 0 Hit Points is
+  worth it.
 
 ## What the policy deliberately does not do
 

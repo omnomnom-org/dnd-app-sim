@@ -70,7 +70,7 @@ public final class TurnResources {
         return bonus;
     }
 
-    /** Whether the creature has only one of the two this turn: whichever it takes first takes the other with it. */
+    /** Whether the creature has one of its action and its Bonus Action this turn, not both: to spend one is to lose the other. */
     public boolean actionOrBonus() {
         return actionOrBonus;
     }
