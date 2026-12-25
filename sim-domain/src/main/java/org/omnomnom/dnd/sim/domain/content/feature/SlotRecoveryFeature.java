@@ -11,7 +11,8 @@ import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
  * or higher. ... Once you use this feature, you can't do so again until you finish a Long Rest."
  *
  * <p>The caster does so at the first Short Rest at which a slot is expended, and takes back the highest that fits first, then
- * the next. What is left over of the combined level is lost, as the feature is used once.
+ * the next. What is left over of the combined level is lost, as the feature is used once. The slot that Mage Armor took before
+ * the first fight is not among those it can get back: the hero is built without it.
  */
 public final class SlotRecoveryFeature implements Feature {
 

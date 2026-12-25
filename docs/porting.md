@@ -178,7 +178,7 @@ the reason new behaviour had to be switched on by data only the service's monste
   the day cases being every build of the input: that is a finding about the day, and
   [scenarios.md](scenarios.md#when-the-day-tells-nobody-apart) says what to do with it. What a
   report entry carries and how much a short rest heals also have unit tests that depend on no fight (`ReportsTest`
-  on a population made by hand, `CampaignTest`).
+  on a population made by hand, `CampaignTest`, `HitDiceTest`).
 - **Seed tables**: what the content source reads from the seed, which is the source of truth for content. A synced
   seed that changes a weapon, a class or a slot table changes this file, and is recorded and explained like any other
   change. A flat-damage weapon (the Blowgun) has no dice in the seed and is recorded with none: it deals only the
@@ -296,7 +296,7 @@ combatants are what they were, so the figures carry over. For the build sweep, t
 neither the inputs nor the monsters are what they were (the monsters are the service's, and the scenarios package
 chose all three inputs again and built the libraries they are played on), so the old catch rates were not measured on
 what is pinned today. Two samples have been taken on the golden tests since: of 24 hand-made engine mutants 23 were caught, 21 of
-them by a golden test, and the one that survived (how a short rest rounds) has a unit test now; of 14 optimizer
+them by a golden test, and the one that survived (how a short rest rounded, before the hero had Hit Dice) got a unit test; of 14 optimizer
 mutants 13 are caught, and the survivor is the equivalent mutant of the day-clear test named under Phase 9 below.
 For the AI, 33 of 37 mutants are caught. The 4 survivors are *equivalent mutants*, changes that cannot alter behavior with the
 real catalog: the `max(1, rangeFt/5)` clamp in `approach` (the shortest upstream spell range is 5 ft), the

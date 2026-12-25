@@ -157,10 +157,30 @@ Ten or twelve fights in a row is no day, so the day is defined on its own: **one
 order single, pack, swarm, mixed, each at the lowest difficulty at which the level's library has that shape**, with a
 short rest before every fight but the first. That is four fights at each of the four levels
 (`MartialCatalog.dayScenarios()`): the four `easy` scenarios at levels 5, 11 and 17, and at level 3
-`solo-l3-single-easy`, `solo-l3-pack-easy`, `solo-l3-swarm-low` and `solo-l3-mixed-low`. How much a short rest heals
-and what Rage and spell slots do across a day are not settled by this page. Of Wild Shape a druid has 2, 2, 3 and 4 uses for the day at
-the four levels, and gets one back at each short rest (until rules version 10, which plays it [by the text](hero-play.md#wild-shape), 2 at every level
-and all of them back).
+`solo-l3-single-easy`, `solo-l3-pack-easy`, `solo-l3-swarm-low` and `solo-l3-mixed-low`.
+
+A short rest is what the 2024 rules make of it (since rules version 11; Short Rests and Hit Dice themselves are
+[not in the seed](hero-play.md#rules-that-are-not-in-the-seed)). The hero takes its own form if it is in another, and then:
+
+- **It spends Hit Dice.** It starts the day with as many as its level, of its class's size (the seed's `classHitDieSides`: 12, 10, 8 or
+  6). It spends one after another while it misses at least what the next one gives on average, the middle of the die and its
+  Constitution modifier. Each heals what it rolls and that modifier, 1 at the least. A die that is spent is gone for the day. So the
+  dice give about the hero's maximum once a day, where before every rest gave back half of it: 1.5 times over the three.
+- **What the seed gives back on a Short Rest comes back:** all of Pact Magic and of the Focus Points, one use of Rage and one of Wild
+  Shape (of which a druid has 2, 2, 3 and 4 a day at the four levels; until rules version 10, which plays it [by the
+  text](hero-play.md#wild-shape), 2 at every level and all of them back).
+- **Once a day, a class's own recovery**, at the first rest at which there is something to get back: a wizard's Arcane Recovery and, from
+  level 6, a druid's Natural Recovery (expended slots of a combined level of at most half its own, rounded up, none of level 6 or more;
+  it takes the highest that fits first), and from level 5 a sorcerer's Sorcerous Restoration (Sorcery Points, half its level, rounded
+  down). It does not wait for a rest at which it could get more, and the slot that [Mage
+  Armor](hero-builds.md#armor-shields-and-weapons) took before the first fight is not one it can get back.
+
+Everything else comes back with the next day: the other spell slots, the paladin's free smite and Lay on Hands, the ranger's free marks.
+A warlock's Magical Cunning and a monk's Uncanny Metabolism are not built, because they would never do anything here: with a short rest
+before every fight no Pact Magic slot and no Focus Point is missing when they could be used.
+
+The dice are rolled from a stream of the day (`hero:hit-dice`, seeded from the day alone), so no fight's rolls depend on what was spent
+before it, and the fights keep the seeds they had.
 
 ## What is measured
 
@@ -593,6 +613,44 @@ The mean of the twelve builds alone falls by 0.01 at every level, that of the th
 
 The figures compare rules version 8 with the same engine and the druid's new rules, without what version 9 gave the monsters. **The tables of
 record above are still those of version 8;** they are printed anew when version 10 is recorded.
+
+### What the day changed
+
+Rules version 11 changes no fight: every event of 16 runs of every library scenario, 22,272 fights, is the same as before but for the
+new field `taken`. It changes what a [short rest](#the-adventuring-day) gives back, and what the evaluators count.
+
+**The day.** Days won and fights cleared of the twelve builds, 400 days each:
+
+| Level | Before | With Hit Dice in place of half the maximum | And the recoveries |
+|---|---|---|---|
+| 3 | 0.12 / 2.18 | 0.09 / 2.11 | 0.09 / 2.13 |
+| 5 | 0.21 / 2.58 | 0.20 / 2.54 | 0.20 / 2.58 |
+| 11 | 0.62 / 3.25 | 0.57 / 3.21 | 0.58 / 3.24 |
+| 17 | 0.30 / 2.59 | 0.20 / 2.50 | 0.20 / 2.51 |
+
+- **Whoever won days wins fewer,** most of all at level 17: the barbarian goes from 0.74 of its days to 0.21, the fighter from 0.82 to 0.50, the
+  warlock from 0.79 to 0.67, the rogue from 0.37 to 0.25, the ranger from 0.10 to 0.02 and the monk from 0.70 to 0.63. At level 11
+  the ranger, the barbarian, the paladin and the rogue lose 0.06 to 0.08 and nobody else more than 0.05; at levels 3 and 5 nobody loses
+  more than 0.08.
+- **Who gains are the three casters with a recovery,** and little: the wizard has 0.00 before and 0.02 after at level 3, 0.01 and 0.04 at level
+  5; the sorcerer 0.10 and 0.13 at level 5, 0.96 and 0.98 at 11. At level 11 the druid wins 0.16 (0.14 before; 0.09 with Hit Dice alone)
+  and the wizard 0.64 (0.68; 0.59). At level 17 a recovery decides next to nothing.
+
+**What counts as offense.** Damage beyond what the target had left counts no more. It was nearly half of what a paladin of level 3 was
+credited with. Each build alone, 16 runs a scenario:
+
+| Level | What was counted before, for each Hit Point taken away | Order of the builds by offense, now | Who moved |
+|---|---|---|---|
+| 3 | 1.11 (bard) to 1.78 (paladin) | paladin, sorcerer, barbarian, rogue, druid, wizard, warlock, cleric, ranger, monk, fighter, bard | rogue 2nd to 4th, sorcerer 4th to 2nd, druid 7th to 5th, wizard 9th to 6th, warlock 5th to 7th, cleric 6th to 8th, ranger 8th to 9th |
+| 5 | 1.09 (bard) to 1.39 (sorcerer) | sorcerer, barbarian, paladin, warlock, wizard, ranger, monk, fighter, rogue, druid, cleric, bard | paladin 2nd to 3rd, barbarian 3rd to 2nd |
+| 11 | 1.05 (bard) to 1.22 (rogue) | sorcerer, paladin, fighter, monk, barbarian, warlock, rogue, wizard, ranger, druid, cleric, bard | rogue 5th to 7th, barbarian and warlock one up |
+| 17 | 1.03 (bard) to 1.20 (rogue) | sorcerer, druid, monk, warlock, barbarian, wizard, fighter, rogue, paladin, ranger, cleric, bard | rogue 3rd to 8th, the five between them one up |
+
+**What counts as support.** The Hit Points a hero restored, and in place of a count of the attacks its buffs touched the Hit Points of those that
+would have missed without the die, and of those that Haste gave. In a party that is the paladin's Bless, and from level 11 the bard's Bless
+and Haste: 6.3, 6.0, 12.0 and 6.4 Hit Points a fight for the paladin at the four levels (it touched 5.3, 5.8, 7.2 and 6.3 attacks), and 17.0 and
+5.4 for the bard at levels 11 and 17 (2.4 and 0.6). So the paladin is third of the four builds with any support at level 3, where it was fourth,
+and the bard second at level 11, where it was third.
 
 ### Against the libraries before the rule
 

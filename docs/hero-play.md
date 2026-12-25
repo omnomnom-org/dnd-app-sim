@@ -152,8 +152,8 @@ opponents that lie in them at 0 Hit Points:
 - the damage is a failed death save, and death when it equals the creature's Hit Point maximum;
 - **the log says so**: a `DeathSave` event with the cause `damage` and no roll for each failure, before the `Death`
   if it kills, so that a reader of the log can count a creature's failures ([api/README.md](api/README.md));
-- it removes no Hit Points, so it is **not part of the damage the event reports** (the offense objective sums that)
-  and the creature is not among the event's targets;
+- it removes no Hit Points, so it is **not part of the damage the event reports**, nor of what the event says it took (the offense
+  objective sums that) and the creature is not among the event's targets;
 - **nothing is aimed at the fallen**: the lists the policies plan with hold conscious creatures only, so no aim
   moves because somebody lies there, and nothing is ever used on the fallen alone. A creature the area itself drops
   is not hit a second time.
@@ -458,6 +458,14 @@ The other two packages rest on six more. Each is quoted in the code beside the w
 | Shooting beside an enemy | "When you make a ranged attack roll with a weapon, a spell, or some other means, you have Disadvantage on the roll if you are within 5 feet of an enemy who can see you and doesn't have the Incapacitated condition." | `Rolls.rangedInCloseCombat` |
 | Moving between attacks | "If you move on your turn and make multiple attacks with the Attack action, you can use some or all of your movement to move between those attacks." | `TacticalPolicy.nextTarget` |
 | Advantage and Disadvantage cancel, however many there are of each | "If circumstances cause a roll to have both Advantage and Disadvantage, you are considered to have neither of them, and you roll one d20. This is true even if multiple circumstances impose Disadvantage and only one grants Advantage or vice versa." | `Circumstances` |
+
+The adventuring day rests on two more (since rules version 11), quoted in `HitDice` the same way; the seed has the size of each class's
+Hit Die and what a class feature gives back "when you finish a Short Rest", not what either of them is:
+
+| Rule | The sentence, as remembered |
+|---|---|
+| Short Rest | "A Short Rest is a 1-hour period of downtime" |
+| Hit Dice at a Short Rest | "you can expend one or more of your Hit Point Dice to regain Hit Points. For each Hit Point Die you expend in this way, roll the die and add your Constitution modifier to it. You regain Hit Points equal to the total (minimum of 1 Hit Point). You can decide to expend an additional Hit Point Die after each roll." |
 
 What is the seed's in "one spell at a time": that concentration ends for a creature that is Incapacitated ("No
 Concentration. Your Concentration is broken.") and that a creature at 0 Hit Points is ("You have the Incapacitated

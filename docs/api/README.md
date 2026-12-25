@@ -156,6 +156,11 @@ until the D1 report store lands.
 - **`damage` and `taken`.** An `attack`, `opportunity`, `spell` or `ability` event carries both: `damage` is what was dealt after
   the target's defenses, and `taken` (new with rules version 11) the Hit Points the target lost by it, temporary ones included. 30 damage
   to a creature that has 4 Hit Points is a `damage` of 30 and a `taken` of 4. A `legendary` event has `damage` alone.
+- **What the optimizer scores is what was taken.** The `offense` objective, and with it `avgDamageDealt` of a report's builds, sums the
+  hero's `taken` since rules version 11: 30 damage to a creature that has 4 Hit Points counts 4. The `support` objective is Hit Points as
+  well: those the hero restored, and `avgBuffTaken`, those that attacks took away which would have missed without its buff or which its
+  Haste gave. `avgBuffAssists` still counts the attacks its buffs touched, and is no part of the objective any more. `efficiency` is
+  unchanged.
 - Per-member `avgDamageDealt` counts the `damage` of `attack`, `opportunity`, `spell`, `legendary` and `ability` events. The
   TypeScript hero counters omit `legendary`, which undercounts bosses.
 
@@ -293,6 +298,9 @@ of thread timing.
   specified genome do not depend on `seed`. The effective genome is echoed; sending it back reproduces the result.
 - **`seed` on `campaign`** completes the genome and also chooses the simulated days: fight `i` of day `d` is seeded from
   `(day, seed, d, i)`. The same seed reproduces a result; different seeds sample different days.
+- **`shortRestHealFrac` on `campaign` is deprecated and does nothing** since rules version 11. It is still accepted, and refused
+  outside 0 to 1, so a client that sends it goes on as before. It was the share of its maximum that every short rest gave the hero back;
+  now the hero spends [Hit Dice](../scenarios.md#the-adventuring-day).
 - **Encounter seeding**: run `i` uses `(seed, map + enemy slugs, i)`, never the party, so two parties facing the same
   enemies under one seed get identical enemy rolls.
 - **Armor**: a `GenomeInput` that names armor its class may wear keeps it. One that names none, or armor its class is
