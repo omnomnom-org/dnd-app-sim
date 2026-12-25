@@ -70,8 +70,8 @@ Details that matter when reading results:
   (since rules version 6; before, the turn stopped there): see [hero-play.md](hero-play.md#the-rest-of-the-attacks).
 - **Shooting beside a hero.** A monster's ranged attack has Disadvantage while a hero that can act stands within 5 ft of
   it (since rules version 6), and counts for 0.6 of what it deals when the monster picks among its attacks. So the 20
-  monsters whose best turn is a volley all strike a hero beside them instead. It does not step back or turn on another hero for that
-  ([hero-play.md](hero-play.md#shooting-beside-an-enemy)).
+  monsters whose best turn is a volley all strike a hero beside them instead. A monster does not step back or
+  turn on another hero for that ([hero-play.md](hero-play.md#shooting-beside-an-enemy)).
 - **Swaps.** "It can replace one attack with a Tail attack" widens the weakest attack of the routine, or the attack
   the text names. The monster then takes the stronger of the two.
 - **Legendary actions.** After another creature's turn a boss that can act spends one legendary action on the option
@@ -534,7 +534,8 @@ These are choices, not facts from the SRD. Each is visible in the overrides file
   nothing for a dropped troll (`RegenerationFeature`). A monster at 0 Hit Points is not simply out of the fight,
   though. Like every creature in this engine it makes death saving throws on its turns while the fight goes on: it
   dies on three failures and gets up with 1 Hit Point on a natural 20. A boss that gets up has its legendary actions
-  again.
+  again. In the libraries' fights 9, 11, 11 and 13% of the monsters a party drops get up at levels 3, 5, 11 and 17, and 5 to 7%
+  of those a lone hero drops (rules version 6).
 - **Initiative.** The seed's initiative-bonus column is also empty; monsters roll with their Dexterity modifier.
 - **Averages.** The damage audit compares dice means (2d6+4 is 11.0), not the rounded-down integers the stat blocks
   print.
@@ -791,8 +792,8 @@ opponents.
 
 ## What changed in the numbers
 
-**What conditions changed** (rules version 5) is in [scenarios.md](scenarios.md#what-conditions-changed), measured on the
-libraries of today. The tables of this section are older.
+**What conditions changed** (rules version 5) and **what the Attack action changed** (rules version 6) are in
+[scenarios.md](scenarios.md#what-conditions-changed), measured on the libraries of today. The tables of this section are older.
 
 **Stored reports from before phase 2 are not comparable with new ones**, as reports from before phase 1 were not
 comparable with those after it.

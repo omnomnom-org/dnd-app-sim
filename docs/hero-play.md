@@ -476,7 +476,8 @@ scenario and 40 a party scenario:
 floor, and of the lone heroes only those of level 17, whom the remorhaz holds:
 [scenarios.md](scenarios.md#what-conditions-changed) has the figures.
 
-**The Attack action** (rules version 6). The same runs, against rules version 5:
+**The Attack action** (rules version 6; [scenarios.md](scenarios.md#what-the-attack-action-changed) has the libraries' side). The
+same runs, against rules version 5:
 
 | | Before | After |
 |---|---|---|
