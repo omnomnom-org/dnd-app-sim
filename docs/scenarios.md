@@ -575,21 +575,22 @@ gone, and the druid cast its spells from inside it. **Its fights are the only on
 
 | | Before | After | Fights with another winner |
 |---|---|---|---|
-| The druid alone | 0.72 / 0.55 / 0.53 / 0.56 | 0.59 / 0.43 / 0.41 / 0.40 | 19 / 16 / 13 / 17 % |
+| The druid alone | 0.72 / 0.55 / 0.53 / 0.56 | 0.67 / 0.43 / 0.41 / 0.40 | 18 / 17 / 13 / 17 % |
 | A party with the druid for its healer | 0.77 / 0.86 / 0.84 / 0.52 | 0.81 / 0.83 / 0.79 / 0.50 | 15 / 6 / 7 / 6 % |
 
-The mean of the twelve builds alone falls by 0.01 at every level, that of the thirteen heroes in a party moves by less than 0.005.
+The mean of the twelve builds alone falls by at most 0.014, that of the thirteen heroes in a party moves by less than 0.005.
 
 - **What it loses is the Temporary Hit Points.** They were 6, 10, 22 and 34 a use, two uses a fight, and cost the druid no spell. By
-  the text a druid that is in a form casts nothing, so it takes none while it has a slot, and gets 3, 5, 11 or 17 when it does.
+  the text a druid that is in a form casts nothing, so it takes none while it has a slot for a spell, and gets 3, 5, 11 or 17 when it does.
 - **At levels 11 and 17 the form is seldom taken.** Produce Flame grows with the druid, and no Beast of Challenge Rating 1 does as much.
   Alone, one fight in eighty at level 11 and none at level 17 comes out otherwise without any Wild Shape. In a party of level 17 it is worth
   0.02, nearly all of it a party of three against remorhazes, which fire does not hurt.
-- **At level 3 the form is worth 0.05 alone and 0.02 in a party** (what-if runs without any Wild Shape: 0.54 and 0.79), with a Bite of 11
-  where the cantrip deals 4.5. That a party with a druid wins 0.04 more than before is for the other half the old form's going:
+- **At level 3 the form is worth 0.13 alone and 0.02 in a party** (what-if runs without any Wild Shape: 0.54 and 0.79), with a Bite of 11
+  where the cantrip deals 4.5. Alone, 0.08 of it comes from not keeping its own form for slots that only heal; in 14,400 fights of a party
+  that changes nothing. That a party with a druid wins 0.04 more than before is for the other half the old form's going:
   the party did better with no Wild Shape at all than with that one. Most is gained in the hard swarm, 0.39 to 0.61 for a party of
   four and 0.33 to 0.47 for one of three.
-- **It clears fewer days:** none at level 3, where it cleared one in 25, and 0.14 at level 11 in place of 0.45 (400 days).
+- **It clears fewer days:** 3 of 400 at level 3, where it cleared one in 25, and 0.14 at level 11 in place of 0.45 (400 days).
 
 The figures compare rules version 8 with the same engine and the druid's new rules, without what version 9 gave the monsters. **The tables of
 record above are still those of version 8;** they are printed anew when version 10 is recorded.

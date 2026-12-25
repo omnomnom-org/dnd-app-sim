@@ -107,6 +107,10 @@ class WildShapePolicyTest {
         return new Combatant(druidSpec(beast, NO_SLOT).build());
     }
 
+    private static Combatant aDruidWithASlot(int level) {
+        return new Combatant(druidSpec(aBeast(50), List.of(new SpellcastingSpec.Slot(level, 1))).build());
+    }
+
     private static Combatant aFoe(int x) {
         return aFoe(x, 100, spec -> spec);
     }
@@ -151,13 +155,47 @@ class WildShapePolicyTest {
         assertThat(druid.resourceCount(ResourceIds.WILD_SHAPE)).isZero();
     }
 
-    /** A slot of level 1 is one for Cure Wounds, one of level 2 or 3 for Moonbeam as well: it stays what it is, however strong the Beast. */
+    /** A slot of level 2 or 3 is one for Moonbeam: it stays what it is, however strong the Beast. */
     @ParameterizedTest
-    @ValueSource(ints = {1, 2, 3})
+    @ValueSource(ints = {2, 3})
     void whileASlotIsLeftForASpellItKeepsItsOwnForm(int slotLevel) {
-        Combatant druid = new Combatant(druidSpec(aBeast(50), List.of(new SpellcastingSpec.Slot(slotLevel, 1))).build());
+        Combatant druid = aDruidWithASlot(slotLevel);
 
         assertThat(deeds(druid, aFoe(NEAR))).hasSize(1).doesNotContain(BITES_IT);
+        assertThat(druid.activeForm()).isNull();
+    }
+
+    /**
+     * A slot of level 1 is one for Cure Wounds alone. It counts while an ally lives that may need it, also one that lies at 0 Hit
+     * Points too far away to be healed this turn; it does not for a druid that is alone or the last of its party.
+     */
+    @ParameterizedTest
+    @CsvSource({"0, Flame", "10, Flame", "20, Bite at foe"})
+    void aSlotThatOnlyHealsCountsWhileAnAllyLives(int damageToTheAlly, String deed) {
+        Combatant druid = aDruidWithASlot(1);
+        Combatant ally = new Combatant(spec("ally", Side.PARTY, 35, 10).build());
+        ally.takeDamage(damageToTheAlly);
+        assertThat(List.of(ally.isConscious(), ally.isAlive())).containsExactly(damageToTheAlly == 0, damageToTheAlly < 20);
+
+        assertThat(deeds(druid, aFoe(NEAR), ally)).containsExactly(deed);
+        assertThat(druid.activeForm() != null).isEqualTo(BITES_IT.equals(deed));
+    }
+
+    @Test
+    void aSlotThatOnlyHealsIsNoneForADruidThatIsAlone() {
+        Combatant druid = aDruidWithASlot(1);
+
+        assertThat(deeds(druid, aFoe(NEAR))).containsExactly(BITES_IT);
+        assertThat(druid.availableSlotLevels()).containsExactly(1);
+    }
+
+    /** Badly hurt by a foe that a heal outlasts, it heals itself all the same before it thinks of the Beast. */
+    @Test
+    void aDruidThatIsAloneStillHealsItselfFirst() {
+        Combatant druid = aDruidWithASlot(1);
+        druid.takeDamage(90);
+
+        assertThat(deeds(druid, aFoe(NEAR))).containsExactly("Cure Wounds");
         assertThat(druid.activeForm()).isNull();
     }
 

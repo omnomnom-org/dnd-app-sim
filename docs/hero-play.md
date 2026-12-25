@@ -427,7 +427,9 @@ Since rules version 10 a druid is played by the seed's text ([which Beast](hero-
   Hit Points, takes another form or leaves it for a Bonus Action.
 
 **When it takes the form.** A druid of the Circle of the Land is a caster, and in a form it cannot cast. So it keeps its own form
-while a slot is left for a spell it knows. After that it takes the form, with its action still there, when the Beast's action is
+while a slot is left for a spell it knows. A slot that only heals is one only while the druid has a living ally, at 0 Hit Points or
+not: a druid that is alone, or the last of its party, still heals itself when it is badly hurt and the heal outlasts a round, but does not keep
+its form for that. After that it takes the form, with its action still there, when the Beast's action is
 expected to do more than its best cantrip: the attacks against whom it could get at this turn with the Beast's Speed, the cantrip
 from where it stands. Both count the average damage, nothing of a type that cannot hurt the target and no more than the target has
 left; and the cantrip counts for less with an enemy at arm's length ([above](#shooting-beside-an-enemy)). The chance to hit is the
