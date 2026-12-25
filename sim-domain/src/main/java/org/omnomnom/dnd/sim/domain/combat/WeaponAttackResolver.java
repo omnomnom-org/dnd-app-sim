@@ -16,14 +16,16 @@ final class WeaponAttackResolver {
 
     /**
      * Where a weapon attack came from. Only {@code ACTION} attacks are logged as {@code Attack} events: an opportunity
-     * attack and a legendary attack are logged by whoever asked for them, as events of their own.
+     * attack, a legendary attack and a spell are logged by whoever asked for them, as events of their own.
      */
     enum Source {
         ACTION,
         /** An attack made as a Reaction, at a creature walking out of reach. */
         OPPORTUNITY,
         /** An attack a boss makes with a legendary action, between other creatures' turns. */
-        LEGENDARY
+        LEGENDARY,
+        /** One roll of a spell that a monster casts, on its turn or with a legendary action. */
+        SPELL
     }
 
     /** What the attacker's features and the attack itself bring to an attack roll, and a flat to-hit bonus. */
@@ -48,7 +50,7 @@ final class WeaponAttackResolver {
 
     /**
      * Damage dealt (0 on a miss), or empty if the target is out of range, held in a way that spares it this attack, or has
-     * charmed the attacker.
+     * charmed the attacker. A spell misses a creature proof against magic without a roll.
      *
      * @param turn the attacker's own turn, of which a rider on the hit may spend something; null outside it
      */
@@ -57,6 +59,9 @@ final class WeaponAttackResolver {
         Optional<Circumstances> range = rangeCircumstances(self, profile, dist);
         if (range.isEmpty() || target.isSparedFrom(self, profile) || self.isCharmedBy(target)) {
             return OptionalInt.empty();
+        }
+        if (profile.isASpell() && target.isProofAgainstMagic()) {
+            return OptionalInt.of(0);
         }
 
         boolean within5 = dist <= 5;

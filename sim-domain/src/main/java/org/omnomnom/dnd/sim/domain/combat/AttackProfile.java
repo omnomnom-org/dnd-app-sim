@@ -1,6 +1,7 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
 import java.util.List;
+import java.util.Objects;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
@@ -21,6 +22,7 @@ import org.omnomnom.dnd.sim.domain.dice.Dice;
  *     counts it: neither {@link #averageDamage} nor what the policy makes of that
  * @param wielding how the creature has the weapon, where the text of its features asks for that; null for an attack that is
  *     part of the creature, as a stat block's are taken to be
+ * @param casting the attack is a spell of that name that the creature casts; null for a weapon or a natural attack
  */
 public record AttackProfile(
         String name,
@@ -37,7 +39,8 @@ public record AttackProfile(
         List<Rider> onHit,
         AttackWhen advantageWhen,
         List<Conditional> conditionalDamage,
-        Wielding wielding) {
+        Wielding wielding,
+        Casting casting) {
 
     public static final int DEFAULT_REACH_FT = 5;
     public static final int DEFAULT_CRIT_RANGE = 20;
@@ -48,6 +51,9 @@ public record AttackProfile(
         conditionalDamage = List.copyOf(conditionalDamage);
         if (advantageWhen == AttackWhen.ADVANTAGE) {
             throw new IllegalArgumentException("an attack cannot have Advantage when it has Advantage: " + name);
+        }
+        if (casting != null && (kind != AttackKind.RANGED || rangeFt == null)) {
+            throw new IllegalArgumentException("a spell attack is a ranged attack with a range: " + name);
         }
     }
 
@@ -75,6 +81,34 @@ public record AttackProfile(
         THROWN
     }
 
+    /**
+     * What an attack is when it is a spell: every one of them in the seed is a ranged spell attack.
+     *
+     * @param rolls how many attack rolls one cast makes ("You hurl three fiery rays"). Each hits, crits and hurts on its own
+     */
+    public record Casting(SpellMark mark, int rolls) {
+
+        public Casting {
+            Objects.requireNonNull(mark, "a spell attack is marked as a spell");
+            if (mark.concentration()) {
+                throw new IllegalArgumentException("no spell attack of a stat block needs concentration");
+            }
+            if (rolls < 1) {
+                throw new IllegalArgumentException("a spell attack makes at least one attack roll, got " + rolls);
+            }
+        }
+    }
+
+    /** Whether the attack is a spell that the creature casts. */
+    public boolean isASpell() {
+        return casting != null;
+    }
+
+    /** How many attack rolls the attack makes: one, unless it is a spell that makes more. */
+    private int rolls() {
+        return casting == null ? 1 : casting.rolls();
+    }
+
     /** Whether the attack uses Strength. One that does not say what it uses does when it is a melee attack. */
     public boolean usesStrength() {
         return wielding == null ? kind == AttackKind.MELEE : wielding.ability() == Ability.STR;
@@ -98,22 +132,22 @@ public record AttackProfile(
         return critRange != null ? critRange : DEFAULT_CRIT_RANGE;
     }
 
-    /** Average damage of one hit, counting the extra-damage riders. */
+    /** Average damage of one hit, counting the extra-damage riders; of a hit with every roll of a spell that makes several. */
     public double averageDamage() {
         double avg = damage.mean();
         for (ExtraDamage e : extraDamage) {
             avg += e.damage().mean();
         }
-        return avg;
+        return avg * rolls();
     }
 
-    /** Average damage of one hit on {@code target}: a component of a type that cannot hurt it counts nothing. */
+    /** The same against {@code target}: a component of a type that cannot hurt it counts nothing. */
     public double averageDamageTo(Combatant target) {
         double avg = target.isUnhurtBy(damageType) ? 0 : damage.mean();
         for (ExtraDamage e : extraDamage) {
             avg += target.isUnhurtBy(e.type()) ? 0 : e.damage().mean();
         }
-        return avg;
+        return avg * rolls();
     }
 
     public static Builder builder(String name, AttackKind kind, int attackBonus, Dice damage, DamageType damageType) {
@@ -136,6 +170,7 @@ public record AttackProfile(
         private AttackWhen advantageWhen;
         private List<Conditional> conditionalDamage = List.of();
         private Wielding wielding;
+        private Casting casting;
 
         private Builder(String name, AttackKind kind, int attackBonus, Dice damage, DamageType damageType) {
             this.name = name;
@@ -195,10 +230,15 @@ public record AttackProfile(
             return this;
         }
 
+        public Builder casting(Casting v) {
+            this.casting = v;
+            return this;
+        }
+
         public AttackProfile build() {
             return new AttackProfile(
                     name, kind, reachFt, rangeFt, rangeLongFt, attackBonus, damage, damageType, extraDamage,
-                    critRange, finesse, onHit, advantageWhen, conditionalDamage, wielding);
+                    critRange, finesse, onHit, advantageWhen, conditionalDamage, wielding, casting);
         }
     }
 }

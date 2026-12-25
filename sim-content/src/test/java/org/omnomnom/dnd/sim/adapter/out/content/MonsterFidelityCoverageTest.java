@@ -423,7 +423,7 @@ class MonsterFidelityCoverageTest {
         // (16d6) Fire damage. Success: Half damage."
         assertThat(young.saveActions()).containsExactly(new SaveAction(
                 FIRE_BREATH, Cost.ACTION, new Area.Cone(30), Ability.DEX, 17, Dice.of(16, 6, 0), DamageType.FIRE, List.of(),
-                true, false, new Usage.Recharge(5), List.of(), null));
+                true, false, new Usage.Recharge(5), List.of(), null, null));
         // With its breath weapon played, nothing of the stat block is missing.
         assertThat(young.fidelity().gaps()).isEmpty();
         assertThat(young.fidelity().tier()).isEqualTo(Tier.FULL);
@@ -442,7 +442,7 @@ class MonsterFidelityCoverageTest {
         // (17d6) Fire damage. Success: Half damage."
         assertThat(adult.saveActions()).containsExactly(new SaveAction(
                 FIRE_BREATH, Cost.ACTION, new Area.Cone(60), Ability.DEX, 21, Dice.of(17, 6, 0), DamageType.FIRE, List.of(),
-                true, false, new Usage.Recharge(5), List.of(), null));
+                true, false, new Usage.Recharge(5), List.of(), null, null));
         // Spellcasting is listed once, as the action it is, though the Multiattack also offers it as a swap. It keeps
         // the dragon minimal now that its breath weapon is played.
         assertThat(adult.fidelity().gaps()).containsExactly(
@@ -467,7 +467,7 @@ class MonsterFidelityCoverageTest {
         // Failure: 54 (12d8) Acid damage. Success: Half damage."
         assertThat(black.saveActions()).containsExactly(new SaveAction(
                 "Acid Breath", Cost.ACTION, new Area.Line(60, 5), Ability.DEX, 18, Dice.of(12, 8, 0), DamageType.ACID, List.of(),
-                true, false, new Usage.Recharge(5), List.of(), null));
+                true, false, new Usage.Recharge(5), List.of(), null, null));
         // "Cloud of Insects. Dexterity Saving Throw: DC 17, one creature the dragon can see within 120 feet. Failure:
         // 22 (4d10) Poison damage, and the target has Disadvantage on saving throws to maintain Concentration until
         // the end of its next turn. Failure or Success: The dragon can't take this action again until the start of
@@ -475,7 +475,7 @@ class MonsterFidelityCoverageTest {
         assertThat(black.legendaryOptions()).extracting(LegendaryOption::name).containsExactly("Cloud of Insects", "Pounce");
         assertThat(legendaryOption(black, "Cloud of Insects")).isEqualTo(LegendaryOption.of(
                 new SaveAction("Cloud of Insects", Cost.LEGENDARY, new Area.Single(120), Ability.DEX, 17, Dice.of(4, 10, 0),
-                        DamageType.POISON, List.of(), false, false, new Usage.AtWill(), List.of(), null),
+                        DamageType.POISON, List.of(), false, false, new Usage.AtWill(), List.of(), null, null),
                 true));
         assertThat(black.legendaryActions()).isEqualTo(3);
         assertThat(black.fidelity().gaps()).containsExactly(
@@ -492,7 +492,7 @@ class MonsterFidelityCoverageTest {
         // lich can't take this action again until the start of its next turn."
         assertThat(lich.legendaryOptions()).containsExactly(LegendaryOption.of(
                 new SaveAction("Disrupt Life", Cost.LEGENDARY, new Area.Emanation(20), Ability.CON, 20, Dice.of(9, 6, 0),
-                        DamageType.NECROTIC, List.of(), true, false, new Usage.AtWill(), List.of(), null),
+                        DamageType.NECROTIC, List.of(), true, false, new Usage.AtWill(), List.of(), null, null),
                 true));
         // None of its legendary options is an attack, so before save actions were played it took no legendary actions.
         assertThat(lich.legendaryActions()).isEqualTo(3);
@@ -512,7 +512,7 @@ class MonsterFidelityCoverageTest {
         // start of the ghost's next turn. Success: The target is immune to this ghost's Horrific Visage for 24 hours."
         assertThat(ghost.saveActions()).containsExactly(new SaveAction(
                 "Horrific Visage", Cost.ACTION, new Area.Cone(60), Ability.WIS, 13, Dice.of(2, 6, 3), DamageType.PSYCHIC, List.of(),
-                false, true, new Usage.AtWill(), List.of(Rider.of(Condition.FRIGHTENED, Rider.Until.START_OF_SOURCE_TURN)), null));
+                false, true, new Usage.AtWill(), List.of(Rider.of(Condition.FRIGHTENED, Rider.Until.START_OF_SOURCE_TURN)), null, null));
         // Possession is not read, so it is not played.
         assertThat(ghost.fidelity().gaps()).containsExactly(
                 gap(MonsterFidelity.SECTION_TRAIT, "Incorporeal Movement"),
@@ -528,7 +528,7 @@ class MonsterFidelityCoverageTest {
         // Frightened condition ... Success: The target is immune to this nalfeshnee's Horror Nimbus for 24 hours."
         assertThat(catalog.require("nalfeshnee").saveActions()).containsExactly(new SaveAction(
                 "Horror Nimbus", Cost.BONUS_ACTION, new Area.Emanation(15), Ability.WIS, 15, Dice.of(8, 6, 0), DamageType.PSYCHIC,
-                List.of(), false, true, new Usage.Recharge(5), List.of(), null));
+                List.of(), false, true, new Usage.Recharge(5), List.of(), null, null));
         // Vrock: "Spores (Recharge 6). Constitution Saving Throw: DC 15, each creature in a 20-foot Emanation ... The target has the
         // Poisoned condition and repeats the save ... While Poisoned, the target takes 5 (1d10) Poison damage at the start of each of its turns."
         SaveAction spores = saveAction(catalog.require("vrock"), "Spores");
@@ -541,14 +541,14 @@ class MonsterFidelityCoverageTest {
         // has the Stunned condition until the end of the vrock's next turn."
         assertThat(catalog.require("vrock").saveActions()).containsExactly(spores, new SaveAction(
                 "Stunning Screech", Cost.ACTION, new Area.Emanation(20), Ability.CON, 15, Dice.of(3, 6, 0), DamageType.THUNDER,
-                List.of(), false, false, new Usage.PerDay(1), List.of(Rider.of(Condition.STUNNED, Rider.Until.END_OF_SOURCE_TURN)), null));
+                List.of(), false, false, new Usage.PerDay(1), List.of(Rider.of(Condition.STUNNED, Rider.Until.END_OF_SOURCE_TURN)), null, null));
         // Salamander: "Constrict. Strength Saving Throw: DC 15, one Large or smaller creature the salamander can see
         // within 10 feet. Failure: 11 (2d6 + 4) Bludgeoning damage plus 7 (2d6) Fire damage. The target has the
         // Grappled condition (escape DC 14), and it has the Restrained condition until the grapple ends."
         assertThat(saveAction(catalog.require("salamander"), "Constrict")).isEqualTo(new SaveAction(
                 "Constrict", Cost.ACTION, new Area.Single(10), Ability.STR, 15, Dice.of(2, 6, 4), DamageType.BLUDGEONING,
                 List.of(new ExtraDamage(Dice.of(2, 6, 0), DamageType.FIRE)), false, false, new Usage.AtWill(),
-                List.of(grip(14, 10, null, Condition.GRAPPLED, Condition.RESTRAINED)), null));
+                List.of(grip(14, 10, null, Condition.GRAPPLED, Condition.RESTRAINED)), null, null));
         // Adult bronze dragon, a legendary action it may take any number of times a round: "Thunderclap. Constitution
         // Saving Throw: DC 17, each creature in a 20-foot-radius Sphere centered on a point the dragon can see within
         // 90 feet. Failure: 10 (3d6) Thunder damage, and the target has the Deafened condition until the end of its
@@ -556,13 +556,13 @@ class MonsterFidelityCoverageTest {
         assertThat(legendaryOption(catalog.require("adult-bronze-dragon"), "Thunderclap")).isEqualTo(LegendaryOption.of(
                 new SaveAction("Thunderclap", Cost.LEGENDARY, new Area.Sphere(20, 90), Ability.CON, 17, Dice.of(3, 6, 0),
                         DamageType.THUNDER, List.of(), false, false, new Usage.AtWill(),
-                        List.of(Rider.of(Condition.DEAFENED, Rider.Until.END_OF_TARGET_TURN)), null),
+                        List.of(Rider.of(Condition.DEAFENED, Rider.Until.END_OF_TARGET_TURN)), null, null),
                 false));
         // Lion, no damage at all: "Roar. Wisdom Saving Throw: DC 11, one creature within 15 feet. Failure: The target has
         // the Frightened condition until the start of the lion's next turn."
         assertThat(catalog.require("lion").saveActions()).containsExactly(new SaveAction(
                 "Roar", Cost.ACTION, new Area.Single(15), Ability.WIS, 11, null, null, List.of(), false, false, new Usage.AtWill(),
-                List.of(Rider.of(Condition.FRIGHTENED, Rider.Until.START_OF_SOURCE_TURN)), null));
+                List.of(Rider.of(Condition.FRIGHTENED, Rider.Until.START_OF_SOURCE_TURN)), null, null));
     }
 
     @Test
@@ -603,7 +603,7 @@ class MonsterFidelityCoverageTest {
         MonsterTemplate chimera = catalog.require("chimera");
         assertThat(chimera.saveActions()).containsExactly(new SaveAction(
                 FIRE_BREATH, Cost.ACTION, new Area.Cone(15), Ability.DEX, 15, Dice.of(7, 8, 0), DamageType.FIRE, List.of(),
-                true, false, new Usage.Recharge(5), List.of(), null));
+                true, false, new Usage.Recharge(5), List.of(), null, null));
         assertThat(routine(chimera, 0)).containsExactly(List.of("Ram"), List.of("Bite"), List.of("Claw"));
         assertThat(usesOf(chimera, 0)).containsExactly(List.of(), List.of(), List.of(FIRE_BREATH));
         assertThat(chimera.fidelity().tier()).isEqualTo(Tier.FULL);

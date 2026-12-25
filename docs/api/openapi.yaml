@@ -907,7 +907,9 @@ components:
     SpellEvent:
       type: object
       description: >
-        A creature cast a spell. Logged after everything its damage caused (`down`, `death`, `deathSave`,
+        A creature cast a spell: a hero, or a monster by its stat block, with its action, in the place of an attack or
+        with a legendary action. One event for each cast, whatever it rolls: a monster's spell logs neither an `attack`
+        nor an `ability`. Logged after everything its damage caused (`down`, `death`, `deathSave`,
         `concentrationBroken`). For a spell with attack rolls `targets` counts the creatures it damaged, more than one
         when its rays went on to others. An area spell that deals damage also hurts the opponents that lie in the area at
         0 Hit Points: each fails a death save (a `deathSave` event with `cause: damage`) and may die of it. They
@@ -921,6 +923,7 @@ components:
         targets: { type: integer, minimum: 0 }
         damage: { type: integer, minimum: 0 }
         healing: { type: integer, minimum: 0 }
+        cost: { type: string, const: legendary, description: 'There only when a boss paid for the cast with a legendary action, between the turns of others.' }
     DownEvent:
       type: object
       required: [kind, id]

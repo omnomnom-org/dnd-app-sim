@@ -45,8 +45,21 @@ public sealed interface CombatEvent {
 
     record Opportunity(String attacker, String target, boolean hit, int damage) implements CombatEvent {}
 
-    record SpellCast(String caster, String spell, int slotLevel, int targets, int damage, int healing)
-            implements CombatEvent {}
+    /**
+     * A creature cast a spell, logged after everything it caused: a hero from a slot, a monster by its stat block.
+     *
+     * @param slotLevel the level it was cast at; 0 for a cantrip
+     * @param targets how many creatures it did something to
+     * @param cost {@code "legendary"} when a legendary action paid for it; null for one that is cast on the caster's own turn
+     */
+    record SpellCast(String caster, String spell, int slotLevel, int targets, int damage, int healing, String cost)
+            implements CombatEvent {
+
+        /** A spell cast on the caster's own turn. */
+        public SpellCast(String caster, String spell, int slotLevel, int targets, int damage, int healing) {
+            this(caster, spell, slotLevel, targets, damage, healing, null);
+        }
+    }
 
     record Down(String id) implements CombatEvent {}
 

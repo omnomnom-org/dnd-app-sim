@@ -100,7 +100,7 @@ class SaveActionPolicyTest {
      */
     private static SaveAction breath(int damage) {
         return new SaveAction(BREATH, Cost.ACTION, new Area.Cone(30), Ability.DEX, 15, flat(damage), DamageType.FIRE,
-                List.of(), false, false, new Usage.AtWill(), List.of(), null);
+                List.of(), false, false, new Usage.AtWill(), List.of(), null, null);
     }
 
     /** A bonus action: every opponent within 10 ft saves or takes a flat amount. */
@@ -110,32 +110,32 @@ class SaveActionPolicyTest {
 
     private static SaveAction named(SaveAction a, String name) {
         return new SaveAction(name, a.cost(), a.area(), a.save(), a.dc(), a.damage(), a.damageType(), a.extraDamage(),
-                a.halfOnSuccess(), a.immuneOnSuccess(), a.usage(), List.of(), null);
+                a.halfOnSuccess(), a.immuneOnSuccess(), a.usage(), List.of(), null, null);
     }
 
     private static SaveAction costing(SaveAction a, Cost cost) {
         return new SaveAction(a.name(), cost, a.area(), a.save(), a.dc(), a.damage(), a.damageType(), a.extraDamage(),
-                a.halfOnSuccess(), a.immuneOnSuccess(), a.usage(), List.of(), null);
+                a.halfOnSuccess(), a.immuneOnSuccess(), a.usage(), List.of(), null, null);
     }
 
     private static SaveAction over(SaveAction a, Area area) {
         return new SaveAction(a.name(), a.cost(), area, a.save(), a.dc(), a.damage(), a.damageType(), a.extraDamage(),
-                a.halfOnSuccess(), a.immuneOnSuccess(), a.usage(), List.of(), null);
+                a.halfOnSuccess(), a.immuneOnSuccess(), a.usage(), List.of(), null, null);
     }
 
     private static SaveAction limitedTo(SaveAction a, Usage usage) {
         return new SaveAction(a.name(), a.cost(), a.area(), a.save(), a.dc(), a.damage(), a.damageType(), a.extraDamage(),
-                a.halfOnSuccess(), a.immuneOnSuccess(), usage, List.of(), null);
+                a.halfOnSuccess(), a.immuneOnSuccess(), usage, List.of(), null, null);
     }
 
     private static SaveAction onASuccess(SaveAction a, boolean half, boolean immune) {
         return new SaveAction(a.name(), a.cost(), a.area(), a.save(), a.dc(), a.damage(), a.damageType(), a.extraDamage(),
-                half, immune, a.usage(), List.of(), null);
+                half, immune, a.usage(), List.of(), null, null);
     }
 
     private static SaveAction withExtra(SaveAction a, int coldDamage) {
         return new SaveAction(a.name(), a.cost(), a.area(), a.save(), a.dc(), a.damage(), a.damageType(),
-                List.of(new ExtraDamage(flat(coldDamage), DamageType.COLD)), a.halfOnSuccess(), a.immuneOnSuccess(), a.usage(), List.of(), null);
+                List.of(new ExtraDamage(flat(coldDamage), DamageType.COLD)), a.halfOnSuccess(), a.immuneOnSuccess(), a.usage(), List.of(), null, null);
     }
 
     /** A creature in the lair that moves 30 ft a turn, with these save actions and no attacks yet. */
@@ -724,7 +724,7 @@ class SaveActionPolicyTest {
 
     private static SaveAction asking(SaveAction a, TargetState needs) {
         return new SaveAction(a.name(), a.cost(), a.area(), a.save(), a.dc(), a.damage(), a.damageType(), a.extraDamage(),
-                a.halfOnSuccess(), a.immuneOnSuccess(), a.usage(), a.onFail(), needs);
+                a.halfOnSuccess(), a.immuneOnSuccess(), a.usage(), a.onFail(), needs, null);
     }
 
     /** "One creature within 5 feet that has the Prone condition": the claw comes first, so what it knocks down is trampled at once. */

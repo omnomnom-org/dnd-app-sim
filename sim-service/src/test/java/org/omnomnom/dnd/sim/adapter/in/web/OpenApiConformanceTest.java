@@ -287,6 +287,26 @@ class OpenApiConformanceTest {
     }
 
     /**
+     * A cast paid for with a legendary action as the service's own mapper writes it is what the contract says: the kind a reader
+     * already knows, and what it cost. One on the caster's own turn is written as it always was, with no cost at all.
+     */
+    @Test
+    void aLegendaryCastIsWrittenAsTheContractSaysAndAnyOtherIsUnchanged() throws Exception {
+        var writer = mapper.writerFor(CombatEvent.class);
+        JsonNode legendary = mapper.readTree(writer.writeValueAsString(
+                new CombatEvent.SpellCast("dragon", "Fireball", 5, 3, 60, 0, "legendary")));
+        JsonNode own = mapper.readTree(writer.writeValueAsString(new CombatEvent.SpellCast("dragon", "Fireball", 5, 3, 60, 0)));
+
+        String cast = "{\"kind\":\"spell\",\"caster\":\"dragon\",\"spell\":\"Fireball\",\"slotLevel\":5,\"targets\":3,\"damage\":60,\"healing\":0";
+        assertThat(legendary).isEqualTo(mapper.readTree(cast + ",\"cost\":\"legendary\"}"));
+        assertThat(own).isEqualTo(mapper.readTree(cast + "}"));
+        assertThat(OpenApiSchema.violations(legendary, "CombatEvent")).isEmpty();
+        assertThat(OpenApiSchema.violations(own, "CombatEvent")).isEmpty();
+        assertThat(OpenApiSchema.violations(mapper.readTree(cast + ",\"cost\":\"action\"}"), "CombatEvent"))
+                .anyMatch(e -> e.contains("action"));
+    }
+
+    /**
      * The schemas of the two event kinds that come from a save action are not so loose that anything passes: a cost
      * the engine never logs, a die face a d6 does not have, a missing property.
      */

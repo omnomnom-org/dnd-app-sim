@@ -1,6 +1,7 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -129,12 +130,21 @@ final class LegendaryActions {
             return false;
         }
         if (moved == MoveOutcome.ARRIVED && Conditions.canAct(boss)) {
-            int dealt = resolvers.weapons()
-                    .resolve(boss, target, plan.weapon(), WeaponAttackResolver.Source.LEGENDARY)
-                    .orElse(0);
-            ctx.log(new CombatEvent.Legendary(boss.id(), target.id(), dealt));
+            attack(boss, target, plan.weapon());
         }
         return true;
+    }
+
+    /** A spell is logged as a cast; of its rolls, those that {@code target} drops before go at the nearest of the others. */
+    private void attack(Combatant boss, Combatant target, AttackProfile weapon) {
+        if (weapon.isASpell()) {
+            List<Combatant> others = ctx.roster().opponentsToFight(boss).stream()
+                    .filter(o -> o != target).sorted(Comparator.comparingInt(o -> ctx.distanceFt(boss, o))).toList();
+            resolvers.monsterSpells().cast(boss, target, weapon, others, SaveAction.Cost.LEGENDARY, null);
+        } else {
+            int dealt = resolvers.weapons().resolve(boss, target, weapon, WeaponAttackResolver.Source.LEGENDARY).orElse(0);
+            ctx.log(new CombatEvent.Legendary(boss.id(), target.id(), dealt));
+        }
     }
 
     /**

@@ -64,17 +64,17 @@ final class Riders {
      * What a hit does beyond damage by the monster's stat block, in the stat block's order: to a target that is still
      * up, and to the monster itself whatever became of the target. What asks for a saving throw is not done on a success;
      * all that a hit asks the same save for is decided by one roll. A push or a pull comes before the rest of what the same
-     * sentence does.
+     * sentence does. What a spell attack does, a spell has done ({@link #effect}).
      */
     void onHit(Combatant attacker, Combatant target, AttackProfile attack, AttackSituation situation) {
         Map<Rider.Save, Boolean> saved = new HashMap<>();
         List<Rider> riders = attack.onHit().stream().filter(rider -> rider.charge() == null || rider.charge().holds(situation)).toList();
         for (Rider rider : riders) {
             Combatant bearer = rider.onAttacker() ? attacker : target;
-            EffectSpec effect = rider.effect(attacker, attack.name(), bearer);
+            EffectSpec effect = effect(rider, attacker, attack.name(), bearer, attack.isASpell() ? attack.casting().mark() : null);
             boolean staysWithIt = bearer.isConscious() && staysWith(attacker, bearer, rider, effect);
             if (bearer.isConscious() && (staysWithIt || rider.move() != null)
-                    && !(rider.save() != null && saved.computeIfAbsent(rider.save(), save -> saves(attacker, target, attack.name(), riders, save)))) {
+                    && !(rider.save() != null && saved.computeIfAbsent(rider.save(), save -> saves(attacker, target, attack, riders, save)))) {
                 carryOut(attacker, bearer, rider, staysWithIt ? effect : null);
             }
         }
@@ -90,11 +90,17 @@ final class Riders {
         }
     }
 
-    private boolean saves(Combatant attacker, Combatant target, String attack, List<Rider> riders, Rider.Save save) {
-        String label = attacker.id() + ":" + attack + ":rider:" + target.id() + Rolls.SAVE_SUFFIX;
+    /** @param spell the mark of the spell that brings the effect; null when an attack or an action of the stat block does */
+    private static EffectSpec effect(Rider rider, Combatant source, String name, Combatant bearer, SpellMark spell) {
+        EffectSpec effect = rider.effect(source, name, bearer);
+        return spell == null ? effect : effect.ofSpell(spell.concentration() ? source.id() : null);
+    }
+
+    private boolean saves(Combatant attacker, Combatant target, AttackProfile attack, List<Rider> riders, Rider.Save save) {
+        String label = attacker.id() + ":" + attack.name() + ":rider:" + target.id() + Rolls.SAVE_SUFFIX;
         boolean conditionAtStake = riders.stream().filter(rider -> save.equals(rider.save())).anyMatch(Rider::weighsMoreThanARoll);
-        SavingThrow asked = SavingThrow.against(save.ability(), save.dc()).withConditionAtStake(conditionAtStake);
-        return rolls.save(label, target, asked, attack + ":rider:" + attacker.id()).success();
+        SavingThrow asked = SavingThrow.against(save.ability(), save.dc()).ofMagic(attack.isASpell()).withConditionAtStake(conditionAtStake);
+        return rolls.save(label, target, asked, attack.name() + ":rider:" + attacker.id()).success();
     }
 
     /**
@@ -109,7 +115,7 @@ final class Riders {
                 : victims;
         for (Combatant victim : inTurn) {
             for (Rider rider : action.onFail()) {
-                EffectSpec effect = rider.effect(user, action.name(), victim);
+                EffectSpec effect = effect(rider, user, action.name(), victim, action.spell());
                 carryOut(user, victim, rider, staysWith(user, victim, rider, effect) ? effect : null);
             }
         }

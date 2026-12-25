@@ -225,7 +225,7 @@ class MonsterSaveActionsTest {
         MonsterTemplate t = compile(BREATH_ROW, prose());
         assertThat(t.saveActions()).containsExactly(new SaveAction(
                 BREATH, Cost.ACTION, new Area.Cone(30), Ability.DEX, 17, Dice.of(16, 6, 0), DamageType.FIRE, List.of(),
-                true, false, new Usage.Recharge(5), List.of(), null));
+                true, false, new Usage.Recharge(5), List.of(), null, null));
         // The action is played, so it is no longer missing, and nothing else of this stat block is.
         assertThat(t.fidelity().gaps()).isEmpty();
         assertThat(t.fidelity().tier()).isEqualTo(Tier.FULL);
@@ -517,7 +517,7 @@ class MonsterSaveActionsTest {
         assertThat(t.saveActions().get(0).cost()).isEqualTo(Cost.ACTION);
         assertThat(t.saveActions().get(1)).isEqualTo(new SaveAction(
                 BURST, Cost.BONUS_ACTION, new Area.Emanation(15), Ability.WIS, 15, Dice.of(8, 6, 0), DamageType.PSYCHIC, List.of(),
-                false, true, new Usage.Recharge(5), List.of(), null));
+                false, true, new Usage.Recharge(5), List.of(), null, null));
         assertThat(t.fidelity().gaps()).isEmpty();
         assertThat(t.legendaryOptions()).isEmpty();
         Combatant spawned = MonsterCompiler.spawn(t, new Placement("d", Side.ENEMY, new Cell(0, 0)));
@@ -545,7 +545,7 @@ class MonsterSaveActionsTest {
         MonsterTemplate t = MonsterCompiler.compile(boss(List.of(option("Teleport"), option(BURST)), burst().oncePerRound()));
         SaveAction expected = new SaveAction(
                 BURST, Cost.LEGENDARY, new Area.Emanation(20), Ability.CON, 20, Dice.of(9, 6, 0), DamageType.COLD, List.of(),
-                true, false, new Usage.AtWill(), List.of(), null);
+                true, false, new Usage.AtWill(), List.of(), null, null);
         assertThat(t.legendaryOptions()).containsExactly(LegendaryOption.of(expected, true));
         // It is not one of the actions of its own turn, and it is no longer a gap; the option that is not played still is.
         assertThat(t.saveActions()).isEmpty();

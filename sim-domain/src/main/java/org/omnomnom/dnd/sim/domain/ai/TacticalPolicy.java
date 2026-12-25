@@ -268,7 +268,7 @@ public final class TacticalPolicy {
             Optional<AttackProfile> weapon = at.flatMap(victim -> bestAgainst(self, slot, victim, targets.enemies(), now));
             double attack = weapon.isEmpty() ? 0 : now.against(at.get()).worth(weapon.get()) * weights.assumedHitChance();
             if (!SaveActionTactics.usedInRoutine(api, slot.saveActions(), at.orElse(null), attack) && weapon.isPresent()) {
-                api.attack(at.get(), weapon.get());
+                api.attack(at.get(), weapon.get(), thenAt(self, weapon.get(), at.get(), targets.enemies(), weights));
             }
         }
     }
@@ -906,7 +906,19 @@ public final class TacticalPolicy {
      */
     private static List<Combatant> thenAt(
             Combatant self, Spell spell, Combatant target, List<Combatant> enemies, TacticsWeights weights) {
-        List<Combatant> others = worthAttacking(standing(enemies).stream().filter(e -> e != target && SpellReach.hurts(spell.kind(), e)).toList());
+        return thenAt(self, target, standing(enemies).stream().filter(e -> SpellReach.hurts(spell.kind(), e)).toList(), weights);
+    }
+
+    /** The same for an attack of a monster's routine: nobody, unless it is a spell. */
+    private static List<Combatant> thenAt(
+            Combatant self, AttackProfile spell, Combatant target, List<Combatant> enemies, TacticsWeights weights) {
+        return spell.isASpell()
+                ? thenAt(self, target, standing(enemies).stream().filter(e -> spell.averageDamageTo(e) > 0 && !e.isProofAgainstMagic()).toList(), weights)
+                : List.of();
+    }
+
+    private static List<Combatant> thenAt(Combatant self, Combatant target, List<Combatant> hurt, TacticsWeights weights) {
+        List<Combatant> others = worthAttacking(hurt.stream().filter(e -> e != target).toList());
         return others.stream().sorted(Comparator.comparingDouble((Combatant e) -> scoreTarget(self, e, weights)).reversed()).toList();
     }
 

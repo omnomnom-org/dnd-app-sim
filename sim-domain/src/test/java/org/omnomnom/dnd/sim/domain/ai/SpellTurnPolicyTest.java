@@ -776,9 +776,11 @@ class SpellTurnPolicyTest {
         return log.events();
     }
 
+    /** Of the events as they were written then: that a cast costs a legendary action was not told yet, and none of these does. */
     static String digest(List<CombatEvent> events) {
+        String asWrittenThen = events.toString().replace(", cost=null]", "]");
         try {
-            byte[] hash = MessageDigest.getInstance("SHA-256").digest(events.toString().getBytes(StandardCharsets.UTF_8));
+            byte[] hash = MessageDigest.getInstance("SHA-256").digest(asWrittenThen.getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(hash).substring(0, 16);
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);

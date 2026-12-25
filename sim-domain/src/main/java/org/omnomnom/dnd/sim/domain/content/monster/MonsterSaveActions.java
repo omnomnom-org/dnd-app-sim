@@ -152,7 +152,7 @@ final class MonsterSaveActions {
                     transcribed.name(), cost, area, save, seed.saveDc(), dice, type, extra,
                     transcribed.halfOnSuccess(), transcribed.immuneOnSuccess(), usage(seed),
                     MonsterRiders.ofFailedSave(transcribed.onFail(), area.reachFt(), new Rider.Save(save, seed.saveDc())),
-                    transcribed.targetNeeds()));
+                    transcribed.targetNeeds(), null));
         } catch (IllegalArgumentException refused) {
             return Optional.empty();
         }

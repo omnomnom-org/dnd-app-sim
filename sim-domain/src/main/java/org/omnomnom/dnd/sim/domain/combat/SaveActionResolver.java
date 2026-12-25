@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.OptionalInt;
 import java.util.Set;
+import java.util.stream.IntStream;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
 import org.omnomnom.dnd.sim.domain.grid.Area;
@@ -21,6 +22,10 @@ import org.omnomnom.dnd.sim.domain.rng.Rng;
  * in roster order, after all the saves against the action itself. What a failed save does beyond damage comes last,
  * after the damage of them all and after the use is logged, to those that failed and are still up; the action's own
  * save has decided it, and nothing more is rolled.
+ *
+ * <p>One that is a spell ({@link SpellMark}) is resolved the same way. Its saves are saves against magic; when it needs
+ * concentration, what its caster concentrated on before ends first; and it is logged as a cast, after everything it
+ * caused.
  *
  * <p>Creatures can share a cell. An area catches every conscious opponent on a cell it covers that is not immune to the
  * action, with one exception: a {@link Area.Single single-target} action affects exactly one creature, the first of
@@ -232,6 +237,9 @@ final class SaveActionResolver {
      *     hurt: a creature this use drops is not hit twice
      */
     private int carryOut(Combatant self, SaveAction action, List<Combatant> victims, List<Combatant> fallen) {
+        if (action.needsConcentration()) {
+            applier.concentration().beforeAnother(self);
+        }
         Damage rolled = rollDamage(self, action);
         // Every victim saves before anybody is hurt: an aura or a buff that is in place when the action is used helps
         // them all, whoever the same action drops or shakes out of concentration.
@@ -244,8 +252,11 @@ final class SaveActionResolver {
             fallenSaved[i] = saves(self, action, fallen.get(i));
         }
         int total = 0;
+        int hurt = 0;
         for (int i = 0; i < saved.length; i++) {
-            total += hurt(self, action, victims.get(i), saved[i], rolled);
+            int dealt = hurt(self, action, victims.get(i), saved[i], rolled);
+            total += dealt;
+            hurt += dealt > 0 ? 1 : 0;
         }
         // What a creature at 0 Hit Points takes removes none: it is not part of the damage dealt. Nor are the fallen counted.
         for (int i = 0; i < fallenSaved.length; i++) {
@@ -253,15 +264,24 @@ final class SaveActionResolver {
             int dealt = hurt(self, action, fallen.get(i), fallenSaved[i], rolled);
             total += hasHitPoints ? dealt : 0;
         }
-        ctx.log(new CombatEvent.AbilityUse(self.id(), action.name(), action.cost().code(), victims.size(), total));
-        List<Combatant> failed = new ArrayList<>();
-        for (int i = 0; i < saved.length; i++) {
-            if (!saved[i] && victims.get(i).isConscious()) {
-                failed.add(victims.get(i));
-            }
+        List<Combatant> failed = IntStream.range(0, saved.length).filter(i -> !saved[i]).mapToObj(victims::get)
+                .filter(Combatant::isConscious).toList();
+        if (action.spell() == null) {
+            ctx.log(new CombatEvent.AbilityUse(self.id(), action.name(), action.cost().code(), victims.size(), total));
+            riders.onFailedSave(failed, self, action);
+        } else {
+            riders.onFailedSave(failed, self, action);
+            hasCast(self, action, action.dealsDamage() ? hurt : failed.size(), total);
         }
-        riders.onFailedSave(failed, self, action);
         return total;
+    }
+
+    /** What is left to do of a cast when its effects have come: its caster concentrates on it, and the log tells of it. */
+    private void hasCast(Combatant self, SaveAction action, int targets, int total) {
+        if (action.needsConcentration()) {
+            applier.concentration().on(self, action.name());
+        }
+        ctx.log(action.spell().castBy(self, action.name(), action.cost(), targets, total));
     }
 
     /**
@@ -306,7 +326,7 @@ final class SaveActionResolver {
     /** One victim's saving throw, from a stream of its own; a success may make it immune from now on. */
     private boolean saves(Combatant self, SaveAction action, Combatant victim) {
         String label = self.id() + ":" + action.name() + ":" + victim.id() + Rolls.SAVE_SUFFIX;
-        SavingThrow asked = SavingThrow.against(action.save(), action.dc())
+        SavingThrow asked = SavingThrow.against(action.save(), action.dc()).ofMagic(action.spell() != null)
                 .withConditionAtStake(action.onFail().stream().anyMatch(Rider::weighsMoreThanARoll));
         boolean saved = rolls.save(label, victim, asked, action.name() + ":" + self.id()).success();
         if (saved && action.immuneOnSuccess()) {

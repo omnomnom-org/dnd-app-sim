@@ -103,6 +103,15 @@ final class Concentration {
     }
 
     /**
+     * {@code caster} concentrates on the spell it has just cast, if that has left anything behind: on nobody's failing the save
+     * it is not concentrating.
+     */
+    void on(Combatant caster, String spell) {
+        caster.setConcentratingOn(spell);
+        settle();
+    }
+
+    /**
      * The creature may have just dropped to 0 Hit Points, died or become Incapacitated: if it can no longer act, its
      * concentration ends, and so does whatever of its features ends with it (Rage, Wild Shape). Nothing is rolled.
      */

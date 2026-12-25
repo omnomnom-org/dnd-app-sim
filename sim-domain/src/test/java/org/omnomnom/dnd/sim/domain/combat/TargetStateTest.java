@@ -40,7 +40,7 @@ class TargetStateTest {
     /** 20 Bludgeoning damage to whoever fails, which is every hero here. */
     private static SaveAction action(String name, Cost cost, Area area, TargetState needs) {
         return new SaveAction(name, cost, area, Ability.CON, 15, Dice.of(0, 1, DAMAGE), DamageType.BLUDGEONING, List.of(), true, false,
-                new Usage.AtWill(), List.of(), needs);
+                new Usage.AtWill(), List.of(), needs, null);
     }
 
     private static Combatant hero(String id, Cell at) {

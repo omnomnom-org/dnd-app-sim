@@ -114,8 +114,19 @@ public interface TurnApi {
      */
     boolean steadyAim();
 
-    /** Make a weapon attack with an action. Returns the damage dealt, or empty if illegal. */
-    OptionalInt attack(Combatant target, AttackProfile profile);
+    /**
+     * Make an attack with an action: with a weapon, or with a spell that is an attack of the creature's stat block
+     * ({@link AttackProfile.Casting}). Returns the damage dealt, or empty if illegal.
+     *
+     * @param thenAt for a spell that makes several attack rolls: when the creature a roll is about to go at has dropped, that
+     *     roll and those after it go at the first of these that can be attacked with it; with none they are lost
+     */
+    OptionalInt attack(Combatant target, AttackProfile profile, List<Combatant> thenAt);
+
+    /** Make an attack all of whose rolls, if it has several, go at {@code target}. */
+    default OptionalInt attack(Combatant target, AttackProfile profile) {
+        return attack(target, profile, List.of());
+    }
 
     /**
      * Cast a spell at a target (or, for a point/area spell, aimed at the target's cell). Spends the action and a slot

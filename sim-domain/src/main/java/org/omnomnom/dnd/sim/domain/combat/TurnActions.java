@@ -40,7 +40,7 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
     record Resolvers(
             FightContext ctx, WeaponAttackResolver weapons, MovementResolver movement, SpellResolver spells,
             SaveActionResolver saveActions, SpecialMoves specialMoves, Effects effects, Concentration concentration,
-            StartOfTurn startOfTurn, EndOfTurn endOfTurn) {
+            StartOfTurn startOfTurn, EndOfTurn endOfTurn, MonsterSpells monsterSpells) {
 
         /** Wire the parts together over one fight's shared context. */
         static Resolvers create(FightContext ctx) {
@@ -55,7 +55,7 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
             MovementResolver movement = new MovementResolver(ctx, weapons, effects);
             return new Resolvers(ctx, weapons, movement, new SpellResolver(ctx, rolls, applier, riders, effects),
                     saveActions, new SpecialMoves(ctx, movement, weapons, saveActions), effects, concentration, new StartOfTurn(ctx, applier, saveActions),
-                    new EndOfTurn(ctx, applier));
+                    new EndOfTurn(ctx, applier), new MonsterSpells(ctx, weapons));
         }
 
         /** Somebody wakes {@code c}, which may have been the last that a spell held, and its caster was concentrating on. */
@@ -207,16 +207,19 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
     /**
      * The first attack spends the Attack action and grants the Extra Attack(s); further attacks in the same action draw
      * from attacksRemaining. Once both are spent, a Haste-style extra action can fund one more single weapon attack, and
-     * then come the strikes of Martial Arts, which are made hand to hand ({@link TurnResources#pays}).
+     * then come the strikes of Martial Arts, which are made hand to hand ({@link TurnResources#pays}). Neither of the two pays
+     * for a spell.
      */
     @Override
-    public OptionalInt attack(Combatant target, AttackProfile profile) {
-        Funding funding = funding(profile);
+    public OptionalInt attack(Combatant target, AttackProfile profile, List<Combatant> thenAt) {
+        Funding funding = profile.isASpell() ? attackAction() : funding(profile);
         if (!canAct() || !target.isInTheFight() || funding == Funding.NONE) {
             return OptionalInt.empty();
         }
         boolean bloodied = target.isBloodied();
-        OptionalInt dealt = resolvers.weapons().resolve(self, target, profile, WeaponAttackResolver.Source.ACTION, resources);
+        OptionalInt dealt = profile.isASpell()
+                ? resolvers.monsterSpells().cast(self, target, profile, thenAt, SaveAction.Cost.ACTION, resources)
+                : resolvers.weapons().resolve(self, target, profile, WeaponAttackResolver.Source.ACTION, resources);
         if (dealt.isPresent()) {
             if (bloodied && dealt.getAsInt() > 0) {
                 resources.hasHurtTheBloodied();

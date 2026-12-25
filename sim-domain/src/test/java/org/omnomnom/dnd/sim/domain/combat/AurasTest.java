@@ -42,7 +42,7 @@ class AurasTest {
 
     private static SaveAction stench(int radiusFt, TargetState needs) {
         return new SaveAction(STENCH, SaveAction.Cost.NOTHING, new Area.Emanation(radiusFt), Ability.CON, 10, null, null, List.of(), false, true,
-                new SaveAction.Usage.AtWill(), List.of(Rider.of(Condition.POISONED, Until.START_OF_TARGET_TURN)), needs);
+                new SaveAction.Usage.AtWill(), List.of(Rider.of(Condition.POISONED, Until.START_OF_TARGET_TURN)), needs, null);
     }
 
     private static Combatant ghast(String id, int x, FeatureFactory aura) {
@@ -145,7 +145,7 @@ class AurasTest {
         Combatant hero = hero(NEVER);
         hero.applyEffect(EffectSpec.of("medusa", "Petrifying Gaze", Ending.OPEN, Condition.PETRIFIED));
         SaveAction fear = new SaveAction("Fear Aura", SaveAction.Cost.NOTHING, new Area.Emanation(10), Ability.CON, 10, null, null, List.of(),
-                false, true, new SaveAction.Usage.AtWill(), List.of(Rider.of(Condition.FRIGHTENED, Until.START_OF_TARGET_TURN)), null);
+                false, true, new SaveAction.Usage.AtWill(), List.of(Rider.of(Condition.FRIGHTENED, Until.START_OF_TARGET_TURN)), null, null);
         Skirmish skirmish = Skirmish.on(OPEN, hero, ghast(GHAST, 5, () -> new MonsterTraits.Emanates(fear, false)));
         starts(skirmish, hero);
         assertThat(skirmish.events()).containsExactly(new CombatEvent.AbilityUse(GHAST, "Fear Aura", "none", 0, 0));

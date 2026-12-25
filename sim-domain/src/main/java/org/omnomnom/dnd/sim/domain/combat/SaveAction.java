@@ -31,6 +31,7 @@ import org.omnomnom.dnd.sim.domain.grid.Area;
  * @param usage how often it can be used
  * @param onFail what a failed save does beyond damage, in the stat block's order
  * @param targetNeeds the state a creature must be in to be a target at all; null for an action that asks for none
+ * @param spell the action is a spell of that name that the creature casts; null when it is none
  */
 public record SaveAction(
         String name,
@@ -45,7 +46,8 @@ public record SaveAction(
         boolean immuneOnSuccess,
         Usage usage,
         List<Rider> onFail,
-        TargetState targetNeeds) implements Limited {
+        TargetState targetNeeds,
+        SpellMark spell) implements Limited {
 
     /** What a creature pays to use a save action. */
     public enum Cost implements Coded {
@@ -162,12 +164,23 @@ public record SaveAction(
      */
     public SaveAction at(Cost otherCost) {
         return new SaveAction(name, otherCost, area, save, dc, damage, damageType, extraDamage, halfOnSuccess, immuneOnSuccess,
-                usage, onFail, targetNeeds);
+                usage, onFail, targetNeeds, spell);
+    }
+
+    /** The same action as a spell that the creature casts. */
+    public SaveAction cast(SpellMark mark) {
+        return new SaveAction(name, cost, area, save, dc, damage, damageType, extraDamage, halfOnSuccess, immuneOnSuccess,
+                usage, onFail, targetNeeds, mark);
     }
 
     /** Whether {@code target} is in the state the action asks of its targets when {@code self} uses it. */
     public boolean mayTarget(Combatant self, Combatant target) {
         return targetNeeds == null || targetNeeds.holds(self, target);
+    }
+
+    /** Whether it is a spell that its user concentrates on. */
+    boolean needsConcentration() {
+        return spell != null && spell.concentration();
     }
 
     /** Whether it deals damage at all. */

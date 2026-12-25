@@ -386,7 +386,7 @@ class HarmlessDamagePolicyTest {
 
     private static SaveAction breath(SaveAction.Cost cost) {
         return new SaveAction("Breath", cost, new Area.Cone(30), Ability.DEX, 15, Dice.of(0, 1, 60), DamageType.FIRE, List.of(), true, false,
-                new Usage.AtWill(), List.of(), null);
+                new Usage.AtWill(), List.of(), null, null);
     }
 
     @Test
@@ -529,7 +529,7 @@ class HarmlessDamagePolicyTest {
         AttackRoutine.Slot either = new AttackRoutine.Slot(List.of(javelin, morningstar));
         return spec("stalker", Side.ENEMY, HERE, javelin, morningstar).routines(List.of(new AttackRoutine(List.of(either, either)))).extraAttacks(1)
                 .saveActions(List.of(new SaveAction(QUICK_GRAPPLE, SaveAction.Cost.BONUS_ACTION, new Area.Single(10), Ability.DEX, 60, null, null,
-                        List.of(), false, false, new Usage.AtWill(), List.of(onFail), null))).build();
+                        List.of(), false, false, new Usage.AtWill(), List.of(onFail), null, null))).build();
     }
 
     /** It takes hold before it attacks, and the weaker weapon, which now has Advantage, is the better one. */

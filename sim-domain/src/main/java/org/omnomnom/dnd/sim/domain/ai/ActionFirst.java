@@ -176,8 +176,8 @@ record ActionFirst(TurnApi turn) implements TurnApi {
     }
 
     @Override
-    public OptionalInt attack(Combatant target, AttackProfile profile) {
-        return turn.attack(target, profile);
+    public OptionalInt attack(Combatant target, AttackProfile profile, List<Combatant> thenAt) {
+        return turn.attack(target, profile, thenAt);
     }
 
     @Override

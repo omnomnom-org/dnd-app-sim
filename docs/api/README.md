@@ -107,6 +107,9 @@ until the D1 report store lands.
   `damage`; if it comes off, `condition` events with the cause `escaped` follow.
 - A rogue that takes Steady Aim logs an `ability` event of that name at the cost `bonus-action`, with 0 `targets` and 0
   `damage`; the attack it aimed for follows.
+- A monster casts the spells of its stat block, and logs a `spell` event for each cast, as a hero does: no `attack` for
+  its attack rolls and no `ability` for its saving throws. Paid for with a legendary action, between the turns of
+  others, the event has a `cost` of `legendary`; else it has no `cost`.
 - A creature that casts Hunter's Mark or Hex logs a `spell` event and then `marked`; one that moves its mark to another
   creature logs `marked` alone.
 - When Haste ends on a creature, whatever ended it, a `condition` event says that the creature is Incapacitated, with the

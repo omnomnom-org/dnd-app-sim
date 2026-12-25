@@ -147,8 +147,8 @@ class ApproachTest {
         }
 
         @Override
-        public OptionalInt attack(Combatant target, AttackProfile profile) {
-            return api.attack(target, profile);
+        public OptionalInt attack(Combatant target, AttackProfile profile, List<Combatant> thenAt) {
+            return api.attack(target, profile, thenAt);
         }
 
         @Override

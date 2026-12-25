@@ -73,6 +73,15 @@ public record EffectSpec(
     }
 
     /**
+     * The same effect, brought by a spell: a save it repeats is one against magic.
+     *
+     * @param casterId the caster whose concentration holds it, in all its stages; null for nobody's
+     */
+    EffectSpec ofSpell(String casterId) {
+        return repeating(repeatSave == null ? null : repeatSave.ofSpell(casterId)).heldBy(casterId);
+    }
+
+    /**
      * What a creature with these condition immunities takes of the effect: all of it but the conditions it is immune
      * to, or nothing when it is immune to them all. What else an effect with conditions does, it does by its text to a creature
      * that has them ("While Poisoned, the target can't regain Hit Points"). A hold is nothing to a creature that cannot be

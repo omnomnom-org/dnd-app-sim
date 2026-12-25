@@ -129,7 +129,7 @@ class WakingPolicyTest {
     void aBreathThatIsReadyCounts(int sleepersDamage, boolean breathes) {
         // At one half to fail the save, 40 or half of it: 30.
         SaveAction breath = new SaveAction(BREATH, SaveAction.Cost.ACTION, new Area.Cone(15), Ability.DEX, 15, Dice.of(0, 1, 40), DamageType.FIRE,
-                List.of(), true, false, new SaveAction.Usage.PerDay(1), List.of(), null);
+                List.of(), true, false, new SaveAction.Usage.PerDay(1), List.of(), null, null);
         Combatant dragon = new Combatant(spec(HERO, Side.PARTY, at(5, 5), 20).saveActions(List.of(breath)).build());
         EventLog log = roundOf(dragon, asleep(SLEEPER, at(4, 5), sleepersDamage), beast(at(6, 5), 1));
         assertThat(log.of(CombatEvent.AbilityUse.class)).extracting(CombatEvent.AbilityUse::ability).containsExactly(breathes ? BREATH : WAKE);
