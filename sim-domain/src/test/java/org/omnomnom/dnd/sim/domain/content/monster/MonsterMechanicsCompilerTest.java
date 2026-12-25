@@ -265,6 +265,19 @@ class MonsterMechanicsCompilerTest {
         }
     }
 
+    /** The cockatrice, and a breath: a second stage follows on the save that the first one was failed at, whoever asked for it. */
+    @Test
+    void aSecondStageFollowsOnTheSaveOfTheFirst() {
+        MonsterMechanics.Effect stone = new MonsterMechanics.Effect(Set.of(Condition.PETRIFIED), Rider.Until.OPEN, null, false, null, Limits.NONE, false);
+        Rider.Save save = new Rider.Save(Ability.CON, 11);
+        MonsterMechanics.Effect stiff = new MonsterMechanics.Effect(Set.of(Condition.RESTRAINED), Rider.Until.OPEN, save, false, null, Limits.NONE, false).followedBy(stone);
+        Rider printed = new Rider(Set.of(Condition.RESTRAINED), Rider.Until.OPEN, new RepeatSave(Ability.CON, 11, true), Limits.NONE, save, false)
+                .followedBy(Rider.of(Condition.PETRIFIED, Rider.Until.OPEN));
+        assertThat(MonsterRiders.of(List.of(stiff), 5)).containsExactly(printed);
+        MonsterMechanics.Effect breath = new MonsterMechanics.Effect(Set.of(Condition.RESTRAINED), Rider.Until.OPEN, null, false, null, Limits.NONE, false).followedBy(stone);
+        assertThat(MonsterRiders.ofFailedSave(List.of(breath), 30, save)).containsExactly(printed.after(null));
+    }
+
     private static Rider gripReaching(int feet) {
         return new Rider(Set.of(Condition.GRAPPLED), Rider.Until.OPEN, null, Limits.NONE.withHold(new Limits.Hold(14, false, feet, 2, null)), null, false);
     }

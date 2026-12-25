@@ -75,6 +75,6 @@ class PlayedDayTest {
         List<Combatant> all = new ArrayList<>(List.of(hero));
         all.addAll(fight.spawnEnemies());
         return Encounter.builder(fight.grid(), all, new LabeledRandom(seed)).policyFor(c -> TacticalPolicy.DEFAULT).build().run(50).winner() == Side.PARTY
-                && hero.isConscious();
+                && hero.isInTheFight();
     }
 }

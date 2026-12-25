@@ -66,6 +66,9 @@ public final class TacticalPolicy {
     /** The rounds a mark is assumed to go on helping at most, when it is weighed against the slot it costs. */
     private static final double MOST_ROUNDS_OF_A_MARK = 10;
 
+    /** From how far off a sleeping ally is woken. */
+    private static final int WAKING_REACH_FT = 5;
+
     /** The default shared policy. */
     public static final TurnPolicy DEFAULT = create(TacticsWeights.DEFAULT);
 
@@ -315,7 +318,7 @@ public final class TacticalPolicy {
      */
     private static Optional<Combatant> routineTarget(
             Combatant self, AttackRoutine.Slot slot, Combatant target, List<Combatant> enemies, TacticsWeights weights) {
-        if (target.isConscious()) {
+        if (target.isInTheFight()) {
             if (bestAgainst(self, slot, target, enemies, Footing.FREE).isPresent()) {
                 return Optional.of(target);
             }
@@ -931,7 +934,7 @@ public final class TacticalPolicy {
      */
     private static Optional<Combatant> followUpTarget(
             Combatant self, Spell cantrip, Combatant damageTarget, List<Combatant> enemies, TacticsWeights weights) {
-        List<Combatant> candidates = damageTarget.isConscious() && !damageTarget.heldUntilDamaged()
+        List<Combatant> candidates = damageTarget.isInTheFight() && !damageTarget.heldUntilDamaged()
                 ? List.of(damageTarget)
                 : worthAttacking(standing(enemies)).stream().filter(e -> SpellReach.hurts(cantrip.kind(), e)).toList();
         return bestWithin(self, candidates, cantrip.rangeFt(), weights);
@@ -949,7 +952,7 @@ public final class TacticalPolicy {
 
     /** Those of the turn's opponents that have not dropped since it began, in the order they were in. */
     private static List<Combatant> standing(List<Combatant> enemies) {
-        return enemies.stream().filter(Combatant::isConscious).toList();
+        return enemies.stream().filter(Combatant::isInTheFight).toList();
     }
 
     /**
@@ -1126,6 +1129,11 @@ public final class TacticalPolicy {
         Combatant controlTarget = Picks.firstMax(enemies, TacticalPolicy::threatOf).orElseThrow();
         Targets targets = new Targets(enemies, toAttack, damageTarget, controlTarget);
 
+        // An ally beside it that sleeps, if that one is worth more awake than what the action would else do.
+        if (wokeAnAlly(api, () -> actionOptions(api, targets, weights).value())) {
+            return;
+        }
+
         // A buff (Bless, Haste), if we are not concentrating and it is worth more than what the action would else do.
         if (tryBuff(api, moves, () -> actionOptions(api, targets, weights).value())) {
             return;
@@ -1153,6 +1161,19 @@ public final class TacticalPolicy {
         // A monster's bonus-action save action, after everything else, from where it now stands. Like the two
         // bonus-action steps above it is not reached on a turn whose action went to a heal or a buff.
         SaveActionTactics.useForBonusAction(turn);
+    }
+
+    /**
+     * The most dangerous of the allies within 5 feet that sleep a sleep somebody else can end, the first of equals, is woken
+     * with the action when its attacks are worth at least what the creature's own action is ({@code otherwise}): an ally awake is
+     * another whole turn. Nobody walks to a sleeper. Returns whether the action went to it, and the turn with it.
+     */
+    private static boolean wokeAnAlly(TurnApi api, DoubleSupplier otherwise) {
+        List<Combatant> asleep = api.allies().stream().filter(Combatant::canBeWoken).toList();
+        return Picks.firstMax(within(api.self(), asleep, WAKING_REACH_FT), TacticalPolicy::threatOf)
+                .filter(ally -> threatOf(ally) >= otherwise.getAsDouble())
+                .filter(api::wake)
+                .isPresent();
     }
 
     /**
@@ -1552,7 +1573,7 @@ public final class TacticalPolicy {
 
     /** Another attack at the creature just attacked, if it stands and one can be made from here. */
     private static Optional<WeaponAttack> again(TurnApi api, Combatant target, TacticsWeights weights) {
-        return target.isConscious() ? attackAt(api, target, TacticalPolicy::utmostRangeFt, weights) : Optional.empty();
+        return target.isInTheFight() ? attackAt(api, target, TacticalPolicy::utmostRangeFt, weights) : Optional.empty();
     }
 
     /**

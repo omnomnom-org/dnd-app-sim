@@ -85,8 +85,8 @@ public record CombatantSpec(
         if (saveActions.stream().anyMatch(a -> a.cost() == SaveAction.Cost.LEGENDARY)) {
             throw new IllegalArgumentException("a save action that costs a legendary action belongs to a legendary option");
         }
-        if (saveActions.stream().anyMatch(a -> a.cost() == SaveAction.Cost.ON_DEATH)) {
-            throw new IllegalArgumentException("what happens when a creature dies is a feature's, not a save action to choose");
+        if (saveActions.stream().anyMatch(a -> a.cost() == SaveAction.Cost.NOTHING)) {
+            throw new IllegalArgumentException("what happens by itself is a feature's, not a save action to choose");
         }
         if (saveActions.stream().map(SaveAction::name).distinct().count() < saveActions.size()) {
             throw new IllegalArgumentException("two save actions of one creature cannot have the same name");

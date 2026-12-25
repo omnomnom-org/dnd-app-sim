@@ -49,7 +49,7 @@ only, who is one character with one turn a round and loses most fights the book 
 
 ### The roster
 
-`MonsterRoster` is an ordered list of 59 monsters (40 of fidelity `full`, the others `partial`).
+`MonsterRoster` is an ordered list of 59 monsters (45 of fidelity `full`, the others `partial`).
 It says which monsters the benchmark's world holds; it carries no counts and no difficulty.
 
 | Challenge rating | XP (seed) | Monsters, in roster order (kind; fidelity) |
@@ -61,11 +61,11 @@ It says which monsters the benchmark's world holds; it carries no counts and no 
 | 2 | 450 | `ogre` (ranged; full), `berserker` (melee; full), `bandit-captain` (ranged; full), `polar-bear` (melee; full), `black-dragon-wyrmling` (area; full) |
 | 3 | 700 | `owlbear` (melee; full), `winter-wolf` (area; full), `knight` (ranged; full), `manticore` (ranged; full), `hell-hound` (area; full) |
 | 4 | 1,100 | `ettin` (melee; full), `guard-captain` (ranged; full), `red-dragon-wyrmling` (area; full), `wereboar-human` (ranged; full) |
-| 5 | 1,800 | `troll` (melee; partial), `hill-giant` (ranged; full), `werebear-human` (ranged; full), `earth-elemental` (ranged; full), `triceratops` (melee; partial) |
-| 6 | 2,300 | `wyvern` (melee; full), `young-white-dragon` (area; full), `mammoth` (melee; partial), `medusa` (ranged; partial) |
+| 5 | 1,800 | `troll` (melee; partial), `hill-giant` (ranged; full), `werebear-human` (ranged; full), `earth-elemental` (ranged; full), `triceratops` (melee; full) |
+| 6 | 2,300 | `wyvern` (melee; full), `young-white-dragon` (area; full), `mammoth` (melee; full), `medusa` (ranged; full) |
 | 7 | 2,900 | `stone-giant` (ranged; partial), `young-black-dragon` (area; full), `shield-guardian` (melee; full), `giant-ape` (area; full) |
-| 8 | 3,900 | `hezrou` (melee; partial), `tyrannosaurus-rex` (melee; full), `frost-giant` (ranged; partial), `young-green-dragon` (area; full), `hydra` (melee; partial) |
-| 9 | 5,000 | `fire-giant` (ranged; partial), `young-blue-dragon` (area; full), `bone-devil` (melee; full) |
+| 8 | 3,900 | `hezrou` (melee; full), `tyrannosaurus-rex` (melee; full), `frost-giant` (ranged; partial), `young-green-dragon` (area; full), `hydra` (melee; partial) |
+| 9 | 5,000 | `fire-giant` (ranged; full), `young-blue-dragon` (area; full), `bone-devil` (melee; full) |
 | 10 | 5,900 | `young-red-dragon` (area; full), `stone-golem` (ranged; partial) |
 | 11 | 7,200 | `remorhaz` (melee; partial) |
 | 13 | 10,000 | `adult-white-dragon` (area; partial; legendary) |
@@ -189,9 +189,9 @@ before it, and the fights keep the seeds they had.
 
 ## What is measured
 
-- **Win rate.** Solo: the hero's side won and the hero is conscious. Party: the party won.
+- **Win rate.** Solo: the hero's side won, so the hero is conscious and not turned [to stone](monster-fidelity.md#longer-effects). Party: the party won.
 - **Allies alive** is the share of the hero's allies that are not dead when the fight ends; an ally at 0 Hit Points
-  counts. **Allies standing** is the share that are conscious. A party that wins with everybody but one on the floor
+  counts, and so does one of stone. **Allies standing** is the share that are conscious and not of stone. A party that wins with everybody but one on the floor
   has allies alive near 1 and allies standing near 0, so the two are reported side by side.
 - **Rounds** is the real mean length of a fight. (`avgRoundsEffective`, which counts a lost fight as 50 rounds, is the
   optimizer's objective and is reported beside it.)
@@ -204,11 +204,12 @@ rate over the scenarios it played.
 
 ## What the libraries measure today
 
-Rules version 11, library version 2; 400 runs a solo scenario and 200 a party
+Rules version 12, library version 2; 400 runs a solo scenario and 200 a party
 scenario, with the evaluators' own seeds. These tables are the output of `./gradlew :sim-domain:scenarioCensus`,
 unedited; the same engine prints them again to the digit. A *dead cell* is a scenario (for a party: a scenario of one
 template) that every hero of the spread wins at least 0.95 of, or every hero at most 0.05 of: it tells no two heroes
-apart. Rules version 11 changed [the day](#what-the-day-changed) and no fight, so all of them but the day's are those of version 10.
+apart. Rules version 12 changed [fights of level 17 alone](#what-longer-effects-changed) and version 11 [the day](#what-the-day-changed) and no
+fight, so the tables of levels 3, 5 and 11 are those of version 10, but for the day's, which are those of version 11.
 
 **At these runs the mean of the level 5 party library is above the ceiling of its band:** 0.855, where the band ends at 0.85.
 [`ScenarioBandsTest`](#the-bands) plays 8 runs a scenario, measures 0.840 and passes; no band, roster, count or difficulty was
@@ -234,11 +235,11 @@ heroes at level 5 lands before the owner of the project has decided the librarie
 | 11 | party R6 | 0.80 | 0.67 barbarian | 0.85 warlock | 0.17 | 13 of 13 | 2 of 6 |
 | 11 | party R4 | 0.79 | 0.61 barbarian | 0.93 warlock | 0.32 | 13 of 13 | 1 of 6 |
 | 11 | party R3 | 0.72 | 0.41 rogue | 0.89 cleric | 0.48 | 13 of 13 | 0 of 6 |
-| 17 | solo | 0.44 | 0.08 bard | 0.61 monk | 0.53 | 12 of 12 | 0 of 12 |
-| 17 | party, three templates pooled | 0.50 | 0.43 sorcerer | 0.59 warlock | 0.17 | 13 of 13 | 4 of 18 |
-| 17 | party R6 | 0.58 | 0.49 barbarian | 0.68 warlock | 0.19 | 13 of 13 | 2 of 6 |
-| 17 | party R4 | 0.54 | 0.40 sorcerer | 0.67 warlock | 0.27 | 13 of 13 | 1 of 6 |
-| 17 | party R3 | 0.39 | 0.31 rogue | 0.48 cleric | 0.17 | 13 of 13 | 1 of 6 |
+| 17 | solo | 0.43 | 0.08 bard | 0.60 monk | 0.51 | 12 of 12 | 0 of 12 |
+| 17 | party, three templates pooled | 0.46 | 0.38 sorcerer | 0.53 warlock | 0.15 | 13 of 13 | 4 of 18 |
+| 17 | party R6 | 0.51 | 0.45 sorcerer | 0.58 warlock | 0.13 | 13 of 13 | 2 of 6 |
+| 17 | party R4 | 0.49 | 0.35 sorcerer | 0.61 warlock | 0.26 | 13 of 13 | 1 of 6 |
+| 17 | party R3 | 0.37 | 0.31 rogue | 0.43 cleric | 0.13 | 13 of 13 | 1 of 6 |
 
 ### Level 3, solo
 
@@ -415,14 +416,14 @@ heroes at level 5 lands before the owner of the project has decided the librarie
 | Scenario | Monsters | XP of budget | Mean win rate | Weakest build | Strongest build | Mean rounds |
 |---|---|---|---|---|---|---|
 | solo-l17-single-easy | 1 triceratops | 1800 of 2250 | 0.93 | 0.27 bard | 1.00 fighter | 4.0 |
-| solo-l17-single-low | 1 hezrou | 3900 of 4500 | 0.56 | 0.00 wizard | 0.99 rogue | 6.3 |
+| solo-l17-single-low | 1 hezrou | 3900 of 4500 | 0.53 | 0.00 wizard | 0.95 paladin | 6.6 |
 | solo-l17-single-moderate | 1 remorhaz | 7200 of 7200 | 0.29 | 0.00 wizard | 0.88 monk | 7.0 |
 | solo-l17-pack-easy | 2 wereboar-human | 2200 of 2250 | 0.92 | 0.38 bard | 1.00 fighter | 6.5 |
 | solo-l17-pack-low | 2 hill-giant | 3600 of 4500 | 0.55 | 0.02 bard | 0.99 sorcerer | 5.2 |
-| solo-l17-pack-moderate | 3 medusa | 6900 of 7200 | 0.03 | 0.00 fighter | 0.21 sorcerer | 3.8 |
+| solo-l17-pack-moderate | 3 medusa | 6900 of 7200 | 0.02 | 0.00 fighter | 0.20 sorcerer | 3.0 |
 | solo-l17-swarm-easy | 5 polar-bear | 2250 of 2250 | 0.74 | 0.08 bard | 1.00 sorcerer | 6.4 |
 | solo-l17-swarm-low | 4 ettin | 4400 of 4500 | 0.21 | 0.00 barbarian | 0.99 sorcerer | 3.8 |
-| solo-l17-swarm-moderate | 4 triceratops | 7200 of 7200 | 0.05 | 0.00 fighter | 0.58 sorcerer | 4.0 |
+| solo-l17-swarm-moderate | 4 triceratops | 7200 of 7200 | 0.05 | 0.00 fighter | 0.58 sorcerer | 3.9 |
 | solo-l17-mixed-easy | 1 red-dragon-wyrmling, 2 bandit-captain | 2000 of 2250 | 0.74 | 0.00 sorcerer | 1.00 barbarian | 7.5 |
 | solo-l17-mixed-low | 1 hill-giant, 2 guard-captain | 4000 of 4500 | 0.20 | 0.01 bard | 0.77 sorcerer | 4.9 |
 | solo-l17-mixed-moderate | 1 giant-ape, 2 werebear-human | 6500 of 7200 | 0.03 | 0.00 fighter | 0.23 sorcerer | 4.0 |
@@ -433,19 +434,19 @@ heroes at level 5 lands before the owner of the project has decided the librarie
 |---|---|---|---|---|---|---|---|---|---|---|
 | R6 | party-l17-pack-moderate | 6 remorhaz | 43200 of 43200 | 1.00 | 1.00 | 1.00 reference party | 1.00 reference party | 10.3 | 1.00 | 1.00 |
 | R6 | party-l17-pack-high | 9 remorhaz | 64800 of 70200 | 0.98 | 0.95 | 0.76 sorcerer | 1.00 bard | 16.0 | 0.99 | 0.95 |
-| R6 | party-l17-swarm-moderate | 18 medusa | 41400 of 43200 | 0.43 | 0.46 | 0.16 barbarian | 0.75 warlock | 9.8 | 0.94 | 0.43 |
+| R6 | party-l17-swarm-moderate | 18 medusa | 41400 of 43200 | 0.05 | 0.05 | 0.01 fighter | 0.20 warlock | 4.5 | 0.99 | 0.04 |
 | R6 | party-l17-swarm-high | 18 frost-giant | 70200 of 70200 | 0.16 | 0.17 | 0.01 sorcerer | 0.41 warlock | 6.2 | 0.98 | 0.16 |
 | R6 | party-l17-mixed-moderate | 1 iron-golem, 7 tyrannosaurus-rex | 42300 of 43200 | 0.90 | 0.87 | 0.77 barbarian | 0.95 paladin | 9.4 | 0.96 | 0.82 |
 | R6 | party-l17-mixed-high | 1 ancient-white-dragon, 9 bone-devil | 70000 of 70200 | 0.00 | 0.00 | 0.00 reference party | 0.00 reference party | 3.0 | 0.94 | 0.00 |
 | R4 | party-l17-pack-moderate | 4 remorhaz | 28800 of 28800 | 1.00 | 1.00 | 0.97 sorcerer | 1.00 reference party | 11.4 | 1.00 | 0.98 |
 | R4 | party-l17-pack-high | 6 remorhaz | 43200 of 46800 | 0.80 | 0.78 | 0.03 sorcerer | 0.99 bard | 16.4 | 0.97 | 0.75 |
-| R4 | party-l17-swarm-moderate | 12 medusa | 27600 of 28800 | 0.35 | 0.40 | 0.10 barbarian | 0.70 warlock | 8.3 | 0.96 | 0.36 |
+| R4 | party-l17-swarm-moderate | 12 medusa | 27600 of 28800 | 0.09 | 0.12 | 0.02 paladin | 0.33 warlock | 5.3 | 0.99 | 0.10 |
 | R4 | party-l17-swarm-high | 12 frost-giant | 46800 of 46800 | 0.03 | 0.04 | 0.00 barbarian | 0.18 warlock | 3.9 | 0.99 | 0.04 |
 | R4 | party-l17-mixed-moderate | 1 purple-worm, 4 tyrannosaurus-rex | 28600 of 28800 | 0.95 | 0.96 | 0.93 sorcerer | 0.99 rogue | 7.5 | 0.99 | 0.90 |
-| R4 | party-l17-mixed-high | 1 balor, 4 stone-golem | 45600 of 46800 | 0.05 | 0.08 | 0.02 barbarian | 0.21 warlock | 5.8 | 0.96 | 0.04 |
+| R4 | party-l17-mixed-high | 1 balor, 4 stone-golem | 45600 of 46800 | 0.05 | 0.06 | 0.01 druid | 0.20 warlock | 5.6 | 0.97 | 0.04 |
 | R3 | party-l17-pack-moderate | 3 remorhaz | 21600 of 21600 | 1.00 | 0.98 | 0.75 sorcerer | 1.00 reference party | 14.3 | 1.00 | 0.95 |
 | R3 | party-l17-pack-high | 4 remorhaz | 28800 of 35100 | 0.86 | 0.77 | 0.04 sorcerer | 0.96 bard | 19.1 | 0.96 | 0.69 |
-| R3 | party-l17-swarm-moderate | 9 medusa | 20700 of 21600 | 0.60 | 0.33 | 0.00 ranger | 0.67 sorcerer | 8.0 | 0.98 | 0.30 |
+| R3 | party-l17-swarm-moderate | 9 medusa | 20700 of 21600 | 0.33 | 0.17 | 0.00 rogue | 0.47 sorcerer | 6.0 | 0.99 | 0.14 |
 | R3 | party-l17-swarm-high | 9 frost-giant | 35100 of 35100 | 0.02 | 0.01 | 0.00 barbarian | 0.03 paladin | 3.2 | 1.00 | 0.01 |
 | R3 | party-l17-mixed-moderate | 1 adult-white-dragon, 4 shield-guardian | 21600 of 21600 | 0.32 | 0.25 | 0.00 bard | 0.78 sorcerer | 6.5 | 0.98 | 0.20 |
 | R3 | party-l17-mixed-high | 1 iron-golem, 4 bone-devil | 35000 of 35100 | 0.00 | 0.01 | 0.00 reference party | 0.12 warlock | 6.4 | 0.99 | 0.01 |
@@ -454,19 +455,19 @@ heroes at level 5 lands before the owner of the project has decided the librarie
 
 | Hero | Solo | Party, pooled | R6 | R4 | R3 |
 |---|---|---|---|---|---|
-| reference party |  | 0.52 | 0.58 | 0.53 | 0.46 |
-| fighter | 0.51 | 0.48 | 0.53 | 0.49 | 0.40 |
-| barbarian | 0.53 | 0.44 | 0.49 | 0.47 | 0.37 |
-| rogue | 0.44 | 0.49 | 0.60 | 0.58 | 0.31 |
-| ranger | 0.42 | 0.49 | 0.58 | 0.56 | 0.32 |
-| paladin | 0.49 | 0.53 | 0.60 | 0.55 | 0.45 |
-| monk | 0.61 | 0.51 | 0.62 | 0.59 | 0.33 |
-| wizard | 0.41 | 0.53 | 0.58 | 0.55 | 0.46 |
-| cleric | 0.33 | 0.54 | 0.59 | 0.54 | 0.48 |
-| bard | 0.08 | 0.51 | 0.60 | 0.62 | 0.33 |
-| sorcerer | 0.58 | 0.43 | 0.50 | 0.40 | 0.37 |
-| warlock | 0.47 | 0.59 | 0.68 | 0.67 | 0.43 |
-| druid | 0.40 | 0.50 | 0.57 | 0.52 | 0.41 |
+| reference party |  | 0.47 | 0.51 | 0.49 | 0.42 |
+| fighter | 0.50 | 0.44 | 0.48 | 0.47 | 0.37 |
+| barbarian | 0.52 | 0.43 | 0.46 | 0.46 | 0.35 |
+| rogue | 0.42 | 0.45 | 0.51 | 0.52 | 0.31 |
+| ranger | 0.42 | 0.44 | 0.51 | 0.49 | 0.32 |
+| paladin | 0.48 | 0.46 | 0.52 | 0.49 | 0.38 |
+| monk | 0.60 | 0.46 | 0.53 | 0.53 | 0.33 |
+| wizard | 0.41 | 0.47 | 0.51 | 0.49 | 0.42 |
+| cleric | 0.33 | 0.48 | 0.51 | 0.49 | 0.43 |
+| bard | 0.08 | 0.47 | 0.52 | 0.57 | 0.33 |
+| sorcerer | 0.58 | 0.38 | 0.45 | 0.35 | 0.34 |
+| warlock | 0.47 | 0.53 | 0.58 | 0.61 | 0.41 |
+| druid | 0.40 | 0.45 | 0.50 | 0.47 | 0.37 |
 
 ### The day
 
@@ -477,7 +478,7 @@ heroes at level 5 lands before the owner of the project has decided the librarie
 | 3 | solo-l3-single-easy, solo-l3-pack-easy, solo-l3-swarm-low, solo-l3-mixed-low | 7 of 12 | fighter 0.00, barbarian 0.06, rogue 0.13, ranger 0.00, paladin 0.13, monk 0.06, wizard 0.06, cleric 0.00, bard 0.00, sorcerer 0.06, warlock 0.63, druid 0.00 |
 | 5 | solo-l5-single-easy, solo-l5-pack-easy, solo-l5-swarm-easy, solo-l5-mixed-easy | 9 of 12 | fighter 0.25, barbarian 0.38, rogue 0.19, ranger 0.06, paladin 0.56, monk 0.19, wizard 0.13, cleric 0.00, bard 0.00, sorcerer 0.13, warlock 0.31, druid 0.00 |
 | 11 | solo-l11-single-easy, solo-l11-pack-easy, solo-l11-swarm-easy, solo-l11-mixed-easy | 10 of 12 | fighter 0.81, barbarian 0.94, rogue 0.56, ranger 0.31, paladin 0.75, monk 0.88, wizard 0.69, cleric 0.00, bard 0.00, sorcerer 0.88, warlock 1.00, druid 0.25 |
-| 17 | solo-l17-single-easy, solo-l17-pack-easy, solo-l17-swarm-easy, solo-l17-mixed-easy | 7 of 12 | fighter 0.63, barbarian 0.31, rogue 0.13, ranger 0.00, paladin 0.06, monk 0.75, wizard 0.06, cleric 0.00, bard 0.00, sorcerer 0.00, warlock 0.63, druid 0.00 |
+| 17 | solo-l17-single-easy, solo-l17-pack-easy, solo-l17-swarm-easy, solo-l17-mixed-easy | 6 of 12 | fighter 0.56, barbarian 0.31, rogue 0.13, ranger 0.00, paladin 0.00, monk 0.69, wizard 0.06, cleric 0.00, bard 0.00, sorcerer 0.00, warlock 0.63, druid 0.00 |
 
 ### What conditions changed
 
@@ -698,6 +699,40 @@ A hero's own attack that its own buff turned into a hit counts on both axes, as 
 paladin's Bless was worth came from its own blows. Of two dice on one attack each is judged with the other in place, so where either alone
 would have done nobody is credited. No build brings two such dice today: only Bless adds one to an attack.
 
+### What longer effects changed
+
+Rules version 12 gave monsters what goes on after a hit or a failed save: sleep, stone and paralysis at the second failure, charm, what a
+charge adds, pushes and pulls, damage at the start of a turn, and auras ([monster-fidelity.md](monster-fidelity.md#longer-effects)). No hero
+plays differently. Six monsters of the roster have some of it, the medusa, the balor, the hezrou, the triceratops, the mammoth and the fire
+giant, and the libraries use the first four, at level 17 alone. **At levels 3, 5 and 11 every event of every fight is what it was.** At level 17,
+the same fights on both engines, at the runs of the tables above (fights with another winner: those of the twelve builds):
+
+| | Before | After | Fights with another winner |
+|---|---|---|---|
+| Solo, mean of the twelve builds | 0.44 | 0.43 | 0.5 % |
+| Party, mean of the thirteen heroes | 0.50 | 0.46 | 4.9 % |
+| `party-l17-swarm-moderate`: 18, 12 and 9 medusas | 0.46, 0.40, 0.33 | 0.05, 0.12, 0.17 | 42, 29 and 15 % |
+| `party-l17-mixed-high`, party of four: a balor and four stone golems | 0.08 | 0.06 | 3 % |
+| `solo-l17-single-low`: a hezrou | 0.56 | 0.53 | 4 % |
+| `solo-l17-pack-moderate`: three medusas | 0.03 | 0.02 | 1.5 % |
+| `solo-l17-single-easy` and `-swarm-moderate`: one and four triceratops | 0.93, 0.05 | 0.93, 0.05 | 0.2 % and none |
+
+- **The medusas took nearly all of it.** Each has a cone of 30 feet as a Bonus Action: a hero that fails a save of DC 13 against it is Restrained,
+  and of stone if it fails again at the end of its next turn. In what-if runs (32 a scenario) the three swarms together are beaten 0.37 of the time
+  before, 0.37 with the gaze taken out again, 0.24 with a gaze that only restrains for a turn, and 0.09 as it is. So about half of the fall is
+  the hero held and half the hero of stone, which nothing brings back in the fight: hardly any ally is dead at the end (0.99 alive), and hardly
+  any is standing. Alone, the monk that beat three of them 0.18 of the time beats them 0.03.
+- **It is the text, and it is harsher here than at a table,** for three reasons that have nothing to do with the gaze: an area catches the
+  opponents of whoever uses it and never its own side, so eighteen medusas gaze through each other at no price; nobody has
+  the Greater Restoration that the seed gives against stone; and heroes neither spread out nor avert their eyes.
+- **The hezrou's Stench** poisons whoever starts a turn beside it and fails a save, which is Disadvantage on its attacks: the lone rogue falls from 0.99 to
+  0.79 against it and the ranger from 0.95 to 0.87; the casters do not notice.
+- **The balor's whip** pulls its target 25 feet and leaves it Prone before the sword. **The triceratops** now does more and knocks down when it comes from
+  20 feet away, and moves nobody's win rate by more than 0.01.
+- **The day** of level 17 begins with a triceratops: 0.19 of the days won and 2.50 fights cleared (0.20 and 2.51 before), the monk 0.59 (0.63) and the fighter
+  0.47 (0.50) over 400 days. The other levels' days are the same. A hero shakes off with [the rest](#the-adventuring-day) whatever the last fight left on
+  it; one that turned to stone as the last enemy fell has not cleared the fight.
+
 ### Against the libraries before the rule
 
 The hand-written libraries, measured on the same engine (the movement walk package, before this one) with the same
@@ -768,7 +803,7 @@ What the test measures inside them, at its own run counts:
 | 11 | solo | 0.56 | 0.15 bard | 0.83 sorcerer | 0.68 | 12 of 12 | 0 of 12 |
 | 11 | party, three templates pooled | 0.77 | 0.65 ranger | 0.88 warlock | 0.24 | 13 of 13 | 2 of 18 |
 | 17 | solo | 0.43 | 0.08 bard | 0.60 monk | 0.53 | 12 of 12 | 0 of 12 |
-| 17 | party, three templates pooled | 0.48 | 0.37 sorcerer | 0.56 warlock | 0.19 | 13 of 13 | 3 of 18 |
+| 17 | party, three templates pooled | 0.44 | 0.35 sorcerer | 0.50 warlock | 0.15 | 13 of 13 | 4 of 18 |
 
 Two libraries stand at a limit. **The level 5 party library is full:** at the test's eight runs its mean is 0.840 against a ceiling
 of 0.85, with 5 dead cells of the 6 allowed; at the 200 runs of the tables above it is 0.855, above the ceiling, with 5. It stood at
@@ -780,7 +815,8 @@ nothing of the kind lands before the owner of the project has decided.
 **The level 5 solo library has the one dead cell it is allowed**, at the test's sixteen runs and at the 400 of the tables above:
 every build beats the single dire wolf at least 0.98 of the time, as under rules version 6. A second fight that every lone hero of
 level 5 wins would fail the band, but none is near: the next is the pair of hobgoblin warriors, which the bard beats 0.70 of the
-time. Next is the level 17 party library, 0.48 (0.50 at 200 runs) against a floor of 0.35. Alone, all twelve builds are inside 0.05
+time. Next is the level 17 party library, 0.44 (0.46 at 200 runs; 0.48 and 0.50 before [the medusas' gaze](#what-longer-effects-changed)) against a
+floor of 0.35, with a span of 0.15 where 0.10 is asked. Alone, all twelve builds are inside 0.05
 to 0.95 at every level, where 10 are asked; the bard at level 17 is the nearest to falling out, at 0.08. At eight runs a cell that
 every hero wins about one time in twenty is dead or not by chance. The test is deterministic: it cannot flicker, and it fails only
 when a change moved a fight.
@@ -850,9 +886,11 @@ The rule is not tuned, so some of its fights are poor tests. They are listed her
   time; now that what is left of a giant's attacks goes to the next hero nobody does more than 0.03. The 12 and 18 frost giants and
   the iron golem with four bone devils are won 0.04, 0.17 and 0.01 of the time, by some heroes 0.12 to 0.41: a Hypnotic Pattern
   holds whoever is left alone for as long as the caster keeps it up.
+- **Medusas in numbers turn a party to stone:** 18, 12 and 9 of them are beaten 0.05, 0.12 and 0.17 of the time at level 17, by the best hero 0.20
+  to 0.47 ([What longer effects changed](#what-longer-effects-changed)).
 - **The party of four at level 17 meets no monster that attacks an area.** Its budget buys remorhazes, medusas, frost
-  giants, a purple worm with tyrannosaurs and a balor with stone golems; none has an action that forces a save on an
-  area, and no difficulty the rule knows gives that party one either. Every other party library, and the solo
+  giants, a purple worm with tyrannosaurs and a balor with stone golems; none has an action that forces a save against damage on an
+  area (the medusa's gaze is a cone, and does no damage), and no difficulty the rule knows gives that party one either. Every other party library, and the solo
   libraries from level 11, hold one. `ScenarioBandsTest` asserts this gap as it is, so that it is seen when it closes.
 - **A lone bard is the weakest build at every level:** 0.25, 0.31, 0.18 and 0.08. Alone it has a crossbow, shot with
   Disadvantage beside an enemy since rules version 6 (it won 0.38 at level 3 before), and Vicious Mockery, which takes few
@@ -889,7 +927,9 @@ to a fifth more: 0.96 and 1.09 times by the medians of seven alternate runs, 1.0
 version 8 both take about what they did under version 7: 1.04 and 1.01 times by the medians of five alternate runs, 0.99 times by
 the least-disturbed ones. Under version 9 both take about what they did under version 8: medians of 1.04 and 1.07 times in one
 series on a busy machine, 0.98 and 1.03 in another. Version 10 takes little more, if any: medians of 1.08 and 1.06 times over seven
-alternate runs on a busy machine, and 0.95 to 1.11 for single heroes whose fights are the same. An optimizer run also evaluates
+alternate runs on a busy machine, and 0.95 to 1.11 for single heroes whose fights are the same. The longer effects of
+version 12, measured on top of version 9, make a party fight take 1.06 times and a lone hero's 1.00 times what it did, by the medians of
+six alternate runs. An optimizer run also evaluates
 other builds.) The solo libraries are two to three times as large (10, 10, 12, 12 scenarios where there were 5, 5, 4, 4). Measured
 on one thread of the development machine, the twelve class builds for the evaluation, seeds 1 and 2 for the optimizer run the
 service starts when a request names no effort (`standard` below level 11, `thorough` from it):
@@ -939,7 +979,7 @@ fitted to four fights.
 
 Two results are comparable only if they were made by the same rules on the same libraries. Two constants say so:
 
-- `RulesVersion.CURRENT` (11): raised with any change after which the same fight, evaluation, build or
+- `RulesVersion.CURRENT` (12): raised with any change after which the same fight, evaluation, build or
   compiled monster can come out differently. It was 1 until the turn policy weighed opportunity attacks, attacked
   an opponent it can get at, and took the Dash action where that does not deliver it to its opponents; and 2 until
   help arrived: a healer that walks to the ally it heals, a creature that heals itself, a buff that covers its
@@ -954,9 +994,10 @@ Two results are comparable only if they were made by the same rules on the same 
   weapon and chose one for each attack ([What the second weapon changed](#what-the-second-weapon-changed)); 8 until a monster's
   save action could be a part of its Multiattack, and monsters charged, rampaged and teleported
   ([What routines and moves changed](#what-routines-and-moves-changed)); 9 until a druid took the form of a Beast by the seed's text,
-  and whoever attacks by a routine made the attack that Haste gives ([What Wild Shape changed](#what-wild-shape-changed)); and 10 until a
+  and whoever attacks by a routine made the attack that Haste gives ([What Wild Shape changed](#what-wild-shape-changed)); 10 until a
   short rest gave back Hit Dice and a class's own recovery, and offense and support were counted in the Hit Points that were taken away
-  and restored ([What the day changed](#what-the-day-changed)).
+  and restored ([What the day changed](#what-the-day-changed)); and 11 until monsters had their longer effects: sleep and stone at a second
+  failure, charges, pushes and pulls, damage that goes on and auras ([What longer effects changed](#what-longer-effects-changed)).
 - `LibraryVersion.CURRENT` (2): raised when any scenario of any library changes for some level or party
   size, the day's list included, and when a map changes: `libraries.json` records each map's size, terrain and start
   cells, so a moved wall or start cell is seen there and the recorder asks for this constant, not the other. It was 1

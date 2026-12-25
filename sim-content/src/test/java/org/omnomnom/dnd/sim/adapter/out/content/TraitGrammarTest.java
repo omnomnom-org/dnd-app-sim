@@ -9,6 +9,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.omnomnom.dnd.sim.adapter.out.content.MonsterMechanicsGenerator.Row;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.JsonNodeFactory;
 
 /** A trait is recognized by its name and by every word of its text, and never by less. */
 class TraitGrammarTest {
@@ -115,11 +116,29 @@ class TraitGrammarTest {
     void damageForAConditionIsReadWithWhatComesAfterIt() {
         WhenGrammar.Sometimes bite = WhenGrammar.damage("mimic", "\u2014or 12 (2d8 + 3) Piercing damage if the target is Grappled by the mimic"
                 + "\u2014plus 4 (1d8) Acid damage. It is sticky.").orElseThrow();
-        assertThat(bite).isEqualTo(new WhenGrammar.Sometimes(new MonsterMechanicsGenerator.Damage(12, "Piercing"), "target-held", true, ". It is sticky."));
+        assertThat(bite).isEqualTo(new WhenGrammar.Sometimes(
+                new MonsterMechanicsGenerator.Damage(12, "Piercing"), JsonNodeFactory.instance.stringNode("target-held"), true, ". It is sticky."));
         WhenGrammar.Sometimes cut = WhenGrammar.damage("goblin", ", plus 2 (1d4) Slashing damage if the attack roll had Advantage.").orElseThrow();
-        assertThat(cut).isEqualTo(new WhenGrammar.Sometimes(new MonsterMechanicsGenerator.Damage(2, "Slashing"), "advantage", false, "."));
+        assertThat(cut).isEqualTo(new WhenGrammar.Sometimes(
+                new MonsterMechanicsGenerator.Damage(2, "Slashing"), JsonNodeFactory.instance.stringNode("advantage"), false, "."));
         assertThat(WhenGrammar.damage("goat", ", or 2 (1d4) Bludgeoning damage if the goat moved 20+ feet straight toward the target.")).isEmpty();
         assertThat(WhenGrammar.damage("goat", ", or 2 (1d4) Bludgeoning damage if the target is Bloodied and the goat is angry.")).isEmpty();
         assertThat(WhenGrammar.damage("goat", ". It bleats.")).isEmpty();
+    }
+
+    /** Either in the place of the damage before it, or in a sentence that says what else the charge does. */
+    @Test
+    void theDamageOfAChargeIsReadWithItsFeet() {
+        MonsterMechanicsGenerator.Damage two = new MonsterMechanicsGenerator.Damage(2, "Bludgeoning");
+        assertThat(WhenGrammar.damage("goat", ", or 2 (1d4) Bludgeoning damage if the goat moved 20+ feet straight toward the target immediately before the hit."))
+                .contains(new WhenGrammar.Sometimes(two, WhenGrammar.charge("20"), true, "."));
+        String charged = ". If the target is a Large or smaller creature and the goat moved 10+ feet straight toward it immediately before the hit, the target "
+                + "takes an extra 2 (1d4) Bludgeoning damage and has the Prone condition. It bleats.";
+        assertThat(WhenGrammar.damage("goat", charged)).contains(new WhenGrammar.Sometimes(two, WhenGrammar.charge("10"), false, charged));
+        assertThat(WhenGrammar.damage("goat", charged.replace("the goat", "the boar"))).isEmpty();
+        assertThat(WhenGrammar.damage("goat", charged.replace("Large or", "Small or"))).isEmpty();
+        assertThat(WhenGrammar.damage("goat", charged.replace("and has the Prone", "and has the Stunned"))).isEmpty();
+        assertThat(WhenGrammar.damage("goat", charged.replace("takes an extra 2 (1d4) Bludgeoning damage and ", ""))).isEmpty();
+        assertThat(WhenGrammar.charge("20")).hasToString("{\"chargeFt\":20}");
     }
 }

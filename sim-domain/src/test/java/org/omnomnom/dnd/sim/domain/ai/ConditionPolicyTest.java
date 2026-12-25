@@ -412,7 +412,7 @@ class ConditionPolicyTest {
     }
 
     @ParameterizedTest
-    @EnumSource(value = Cost.class, mode = EnumSource.Mode.EXCLUDE, names = "ON_DEATH")
+    @EnumSource(value = Cost.class, mode = EnumSource.Mode.EXCLUDE, names = "NOTHING")
     void anActionThatWouldDoNothingNewIsNotUsedForWantOfABetter(Cost cost) {
         SaveAction roar = roar(cost, null, Rider.of(Condition.FRIGHTENED, Until.MINUTE));
         for (boolean frightened : new boolean[] {false, true}) {
@@ -429,5 +429,68 @@ class ConditionPolicyTest {
             EventLog log = roundOf(new Combatant(beast.build()), hero);
             assertThat(log.of(CombatEvent.AbilityUse.class)).hasSize(frightened ? 0 : 1);
         }
+    }
+
+    // ---- waking an ally --------------------------------------------------------------------------------
+
+    private static final String WAKE = "Wake";
+
+    private static EffectSpec sleep() {
+        return EffectSpec.of(BEAST, "Sleep Breath", Ending.OPEN, Condition.UNCONSCIOUS)
+                .limiting(Limits.NONE.endingOnDamage().endingOn(Limits.EndedBy.WAKING));
+    }
+
+    private static Combatant asleep(String id, Cell at, int damage) {
+        Combatant ally = new Combatant(spec(id, Side.PARTY, at, melee("Sword", 5, damage)).build());
+        ally.applyEffect(sleep());
+        return ally;
+    }
+
+    /**
+     * A sleeper's threat is what its attack deals when it hits, the action's worth what the attack is expected to deal: half of
+     * its damage here. So a hero that deals 20 wakes one that deals 10, and not one that deals 9.
+     */
+    @ParameterizedTest
+    @CsvSource({"10, true", "9, false"})
+    void aSleeperIsWokenWhenItIsWorthTheAction(int sleepersDamage, boolean woken) {
+        Combatant hero = new Combatant(spec(HERO, Side.PARTY, at(5, 5), melee("Axe", 5, 20)).build());
+        Combatant sleeper = asleep("sleeper", at(4, 5), sleepersDamage);
+        EventLog log = roundOf(hero, sleeper, new Combatant(spec(BEAST, Side.ENEMY, at(6, 5)).build()));
+        assertThat(log.of(CombatEvent.AbilityUse.class)).hasSize(woken ? 1 : 0).allMatch(use -> use.ability().equals(WAKE));
+        assertThat(log.of(CombatEvent.Attack.class)).hasSize(woken ? 0 : 1);
+        assertThat(sleeper.hasCondition(Condition.UNCONSCIOUS)).isNotEqualTo(woken);
+    }
+
+    /** Of two within reach the more dangerous; one farther off is left asleep, whatever it is worth. */
+    @Test
+    void theMostDangerousSleeperBesideTheCreatureIsWoken() {
+        Combatant hero = new Combatant(spec(HERO, Side.PARTY, at(5, 5), melee("Axe", 5, 20)).build());
+        Combatant weaker = asleep("weaker", at(4, 5), 12);
+        Combatant stronger = asleep("stronger", at(4, 6), 13);
+        Combatant away = asleep("away", at(3, 5), 100);
+        roundOf(hero, weaker, stronger, away, new Combatant(spec(BEAST, Side.ENEMY, at(6, 5)).build()));
+        assertThat(stronger.hasCondition(Condition.UNCONSCIOUS)).isFalse();
+        assertThat(weaker.hasCondition(Condition.UNCONSCIOUS)).isTrue();
+        assertThat(away.hasCondition(Condition.UNCONSCIOUS)).isTrue();
+    }
+
+    /** One that has either an action or a Bonus Action has its action for this. */
+    @Test
+    void aCreatureWithOneOfTheTwoActionsWakesASleeperToo() {
+        Combatant hero = new Combatant(spec(HERO, Side.PARTY, at(5, 5), melee("Axe", 5, 20)).build());
+        hero.applyEffect(EffectSpec.of(BEAST, "Slowing Breath", Ending.OPEN).limiting(Limits.NONE.withActionOrBonus()));
+        Combatant sleeper = asleep("sleeper", at(4, 5), 10);
+        roundOf(hero, sleeper, new Combatant(spec(BEAST, Side.ENEMY, at(6, 5)).build()));
+        assertThat(sleeper.hasCondition(Condition.UNCONSCIOUS)).isFalse();
+    }
+
+    /** A charmed creature with nobody but its charmer to fight stays where it is and does nothing. */
+    @Test
+    void aCreatureCharmedByItsOnlyOpponentDoesNothing() {
+        Combatant hero = new Combatant(spec(HERO, Side.PARTY, at(5, 5), melee("Axe", 5, 20)).build());
+        hero.applyEffect(EffectSpec.of(BEAST, "Charm", Ending.OPEN, Condition.CHARMED));
+        EventLog log = roundOf(hero, new Combatant(spec(BEAST, Side.ENEMY, at(9, 5)).build()));
+        assertThat(log.of(CombatEvent.Attack.class)).isEmpty();
+        assertThat(log.of(CombatEvent.Move.class)).isEmpty();
     }
 }

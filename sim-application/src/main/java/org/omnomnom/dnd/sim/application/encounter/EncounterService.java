@@ -109,11 +109,11 @@ public final class EncounterService {
             healing += counts.healing;
             buffs += counts.buffAssists;
             denied += counts.denied;
-            hpFrac += c.isConscious() ? (double) c.hp() / c.maxHp() : 0;
+            hpFrac += c.isInTheFight() ? (double) c.hp() / c.maxHp() : 0;
             if (!c.dead()) {
                 survived++;
             }
-            if (c.isConscious()) {
+            if (c.isInTheFight()) {
                 standing++;
             }
         }

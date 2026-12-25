@@ -230,6 +230,20 @@ public final class Combatant {
         return vitals.isConscious();
     }
 
+    /**
+     * Conscious, and not turned to stone for good. A creature that is Petrified with nothing to end it in this fight is out of
+     * it, as one at 0 Hit Points is: nobody attacks it and it holds up no end of the fight. It keeps its cell and its Hit
+     * Points, and an area still hurts it.
+     */
+    public boolean isInTheFight() {
+        return isConscious() && !effects.isStoneForGood();
+    }
+
+    /** Whether nothing of a fight ends its Petrified condition. */
+    public boolean isStoneForGood() {
+        return effects.isStoneForGood();
+    }
+
     /** Not dead (may be unconscious at 0 HP). */
     public boolean isAlive() {
         return vitals.isAlive();
@@ -268,6 +282,15 @@ public final class Combatant {
      */
     public DamageOutcome takeDamage(int amount, boolean critical) {
         DamageOutcome outcome = vitals.takeDamage(amount, critical);
+        return dropping(outcome);
+    }
+
+    /** Lose Hit Points without taking damage ("the target loses 5 (1d10) Hit Points"): {@link Vitals#lose}. */
+    DamageOutcome loseHitPoints(int amount) {
+        return dropping(vitals.lose(amount));
+    }
+
+    private DamageOutcome dropping(DamageOutcome outcome) {
         if (outcome.dropped() && !outcome.died()) {
             removeCondition(Condition.UNCONSCIOUS); // represented by isDying()
         }
@@ -485,10 +508,14 @@ public final class Combatant {
     /**
      * The effective response to a damage type, combining static defenses with any feature-granted resistance (for
      * example Rage). Static immunity or vulnerability wins; otherwise a feature resistance upgrades a normal
-     * response to resistant.
+     * response to resistant. A Petrified creature is resistant to all it is not immune to, beside a vulnerability it has. The
+     * seed: "Resist Damage. You have Resistance to all damage."
      */
     public DamageResponse damageResponseFor(DamageType type) {
         DamageResponse base = damageResponses().getOrDefault(type, DamageResponse.NORMAL);
+        if (base != DamageResponse.IMMUNE && effects.has(Condition.PETRIFIED)) {
+            return base == DamageResponse.VULNERABLE ? DamageResponse.RESISTANT_AND_VULNERABLE : DamageResponse.RESISTANT;
+        }
         if (base != DamageResponse.NORMAL) {
             return base;
         }
@@ -639,6 +666,19 @@ public final class Combatant {
      */
     public boolean heldUntilDamaged() {
         return effects.heldUntilDamaged();
+    }
+
+    /** Whether the creature is under an effect that somebody beside it can end by waking it. */
+    public boolean canBeWoken() {
+        return effects.canBeWoken();
+    }
+
+    /**
+     * Whether {@code other} has charmed this creature. The seed, Charmed: "You can't attack the charmer or target the charmer
+     * with damaging abilities or magical effects."
+     */
+    public boolean isCharmedBy(Combatant other) {
+        return effects.charmedBy(other.id);
     }
 
     // ---- buffs ---------------------------------------------------------------------------------

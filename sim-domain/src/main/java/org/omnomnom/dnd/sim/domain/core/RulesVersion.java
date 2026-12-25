@@ -13,7 +13,7 @@ package org.omnomnom.dnd.sim.domain.core;
 public final class RulesVersion {
 
     /** The rules this engine plays. */
-    public static final int CURRENT = 11;
+    public static final int CURRENT = 12;
 
     private RulesVersion() {}
 }

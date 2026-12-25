@@ -3,7 +3,10 @@ package org.omnomnom.dnd.sim.domain.content;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.omnomnom.dnd.sim.domain.combat.AfterCharge;
 import org.omnomnom.dnd.sim.domain.combat.AttackWhen;
+import org.omnomnom.dnd.sim.domain.combat.ForcedMove;
+import org.omnomnom.dnd.sim.domain.combat.HitWhen;
 import org.omnomnom.dnd.sim.domain.combat.Limits;
 import org.omnomnom.dnd.sim.domain.combat.Rider;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction.TargetState;
@@ -123,7 +126,8 @@ public record MonsterMechanics(
     /**
      * A swap a Multiattack allows.
      *
-     * @param count how many attacks may be swapped; 0 for any number
+     * @param count how many attacks may be swapped, each for one of what is named; 0 for any number. More than one are swapped
+     *     together for a single one of it ("It can replace two attacks with a use of Sleep Breath")
      * @param target the attack that may be swapped ("the Bite attack"); null when any attack may be
      * @param attacks the attacks that may be made in their place
      * @param abilities the abilities or spells that may be used in their place
@@ -187,10 +191,10 @@ public record MonsterMechanics(
      * Damage that a hit deals only under a condition.
      *
      * @param row the position of the seed's damage row, in damage-index order
-     * @param when the condition; null for one the engine does not play (a charge), whose damage is never dealt
+     * @param when the condition; null for one the engine does not play, whose damage is never dealt
      * @param instead the row takes the place of the attack's first damage ("or 13 damage if"); false when it is added
      */
-    public record ConditionalDamage(int row, AttackWhen when, boolean instead) {}
+    public record ConditionalDamage(int row, HitWhen when, boolean instead) {}
 
     /**
      * One effect of a hit or of a failed save, as the text of the stat block has it.
@@ -202,10 +206,37 @@ public record MonsterMechanics(
      * @param grip the hold it is; null for one that holds nobody
      * @param limits what else it does to its bearer; without the grip
      * @param onAttacker it comes to the attacker itself ("the pirate has Advantage on the next attack roll it makes")
+     * @param then its second stage: its bearer repeats the save once, at the end of its next turn, and what a failure then
+     *     brings in the place of this ("Second Failure"); null for an effect that has none
+     * @param after the charge that a hit has to follow on; null for an effect that every hit has, and for a failed save
+     * @param move how the creature is pushed or pulled first; null for an effect that leaves it where it is
      */
     public record Effect(
             Set<Condition> conditions, Rider.Until until, Rider.Save save, boolean repeats, Grip grip, Limits limits,
-            boolean onAttacker) {}
+            boolean onAttacker, Effect then, AfterCharge after, ForcedMove move) {
+
+        /** What does all it does at once. */
+        public Effect(
+                Set<Condition> conditions, Rider.Until until, Rider.Save save, boolean repeats, Grip grip, Limits limits,
+                boolean onAttacker) {
+            this(conditions, until, save, repeats, grip, limits, onAttacker, null, null, null);
+        }
+
+        /** The same, as the first of two stages. */
+        public Effect followedBy(Effect second) {
+            return new Effect(conditions, until, save, repeats, grip, limits, onAttacker, second, after, move);
+        }
+
+        /** The same, on a hit that follows on this charge. */
+        public Effect after(AfterCharge charge) {
+            return new Effect(conditions, until, save, repeats, grip, limits, onAttacker, then, charge, move);
+        }
+
+        /** The same, once the creature has been pushed or pulled. */
+        public Effect moving(ForcedMove first) {
+            return new Effect(conditions, until, save, repeats, grip, limits, onAttacker, then, after, first);
+        }
+    }
 
     /**
      * How an effect holds a creature ("escape DC 14, from one of two pincers").
@@ -319,15 +350,35 @@ public record MonsterMechanics(
      * @param unsupported why the engine cannot play this action from the transcription, or null when it can
      * @param onDeath it is no action at all: it happens at the moment the creature dies ("The mephit explodes when it dies")
      * @param targetNeeds the state the text asks of a target ("one creature Grappled by the chuul"); null for none
+     * @param aura it is no action at all: a creature that starts its turn in the area saves ("any creature that starts its turn in a
+     *     5-foot Emanation originating from the ghast"), at the times this says; null for anything else
      */
     public record SaveAction(String section, String name, Shape shape, int sizeFt, int widthFt, int rangeFt,
             boolean halfOnSuccess, List<Integer> conditionalDamage, boolean oncePerRound, boolean immuneOnSuccess,
-            List<Effect> onFail, List<String> unread, String unsupported, boolean onDeath, TargetState targetNeeds) {
+            List<Effect> onFail, List<String> unread, String unsupported, boolean onDeath, TargetState targetNeeds, Aura aura) {
 
         public SaveAction {
             conditionalDamage = List.copyOf(conditionalDamage);
             onFail = List.copyOf(onFail);
             unread = List.copyOf(unread);
+        }
+    }
+
+    /** When the aura around a monster is there, while the monster is up. */
+    public enum Aura implements Coded {
+        ALWAYS("always"),
+        /** "The pit fiend emanates an aura ... while it doesn't have the Incapacitated condition." */
+        UNLESS_INCAPACITATED("unless-incapacitated");
+
+        private final String code;
+
+        Aura(String code) {
+            this.code = code;
+        }
+
+        @Override
+        public String code() {
+            return code;
         }
     }
 

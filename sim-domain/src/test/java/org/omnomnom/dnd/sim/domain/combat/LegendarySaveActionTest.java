@@ -122,6 +122,39 @@ class LegendarySaveActionTest {
         return new CombatEvent.AbilityUse(BOSS, BURST, "legendary", targets, damage, damage);
     }
 
+    // ---- a boss that is charmed ------------------------------------------------------------------
+
+    /** Of two that a cone would catch alike it takes the first, unless that one has charmed it: nothing is aimed at a charmer. */
+    @Test
+    void aCharmedBossAimsNoLegendaryActionAtItsCharmer() {
+        SaveAction a = burst(8);
+        SaveAction cone = new SaveAction(BURST, a.cost(), new Area.Cone(30), a.save(), a.dc(), a.damage(), a.damageType(), a.extraDamage(),
+                a.halfOnSuccess(), a.immuneOnSuccess(), a.usage(), List.of(), null);
+        for (boolean charmed : new boolean[] {false, true}) {
+            Combatant b = boss(1, LegendaryOption.of(cone, false));
+            Combatant charmer = hero("charmer", new Cell(13, 10), FAILS);
+            Combatant other = hero("other", new Cell(6, 10), FAILS);
+            if (charmed) {
+                b.applyEffect(EffectSpec.of("charmer", "Charm", Ending.OPEN, Condition.CHARMED));
+            }
+            EventLog log = idleRounds(1, b, charmer, other);
+            assertThat(uses(log)).containsExactly(burstOn(1, 8));
+            assertThat(charmer.hp()).isEqualTo(charmed ? HERO_HP : HERO_HP - 8);
+            assertThat(other.hp()).isEqualTo(charmed ? HERO_HP - 8 : HERO_HP);
+        }
+    }
+
+    /** Alone with its charmer it does nothing. */
+    @Test
+    void aBossWithNobodyLeftButItsCharmerKeepsItsLegendaryActions() {
+        Combatant b = boss(3, POUNCE, LegendaryOption.of(burst(8), false), LegendaryOption.of(bolt(8), false));
+        b.applyEffect(EffectSpec.of("charmer", "Charm", Ending.OPEN, Condition.CHARMED));
+        EventLog log = idleRounds(1, b, hero("charmer", new Cell(11, 10), FAILS));
+        assertThat(uses(log)).isEmpty();
+        assertThat(log.of(CombatEvent.Legendary.class)).isEmpty();
+        assertThat(b.legendaryRemaining()).isEqualTo(3);
+    }
+
     // ---- choosing between a save action and an attack ------------------------------------------
 
     @Test
