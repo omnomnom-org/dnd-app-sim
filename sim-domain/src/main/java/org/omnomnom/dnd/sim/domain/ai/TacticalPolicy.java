@@ -97,6 +97,53 @@ public final class TacticalPolicy {
         return turnDamage(c, Footing.FREE, ATTACKS_ONLY);
     }
 
+    /**
+     * What a turn of the creature is worth, whoever it is spent on: the more of its attacks ({@link #threatOf}) at the assumed
+     * chance to hit and of its best damage spell ({@link #bestCast}). What it knows and which slots it has left counts as known.
+     * One creature is taken to be caught by an area, whatever Hit Points it has, and the price of a slot is the caster's
+     * affair. What it would do otherwise is not counted: control, healing, breaths, and what a feature adds to a hit.
+     */
+    static double worthOfATurn(Combatant c) {
+        return dangerOf(c) * ASSUMED_HIT;
+    }
+
+    /** The same on the scale of {@link #threatOf}, as if every attack hit: for a creature that casts no damage spell just that. */
+    private static double dangerOf(Combatant c) {
+        return Math.max(threatOf(c), bestCast(c, ASSUMED_HIT) / ASSUMED_HIT);
+    }
+
+    /**
+     * What the creature's best damage spell is expected to deal to one other: of its cantrips and of the spells it has a slot
+     * for, each from the highest slot it has left. A creature that has none, or no slot for one, casts nothing.
+     *
+     * @param chanceToHit the chance that a spell attack of it hits
+     */
+    private static double bestCast(Combatant c, double chanceToHit) {
+        double best = 0;
+        for (Spell cantrip : c.cantrips()) {
+            best = Math.max(best, expectedOfACast(c, cantrip, 0, chanceToHit));
+        }
+        List<Integer> slots = c.availableSlotLevels();
+        int highest = slots.isEmpty() ? 0 : slots.getLast();
+        for (Spell spell : c.spells()) {
+            if (spell.level() <= highest) {
+                best = Math.max(best, expectedOfACast(c, spell, highest, chanceToHit));
+            }
+        }
+        return best;
+    }
+
+    private static double expectedOfACast(Combatant c, Spell spell, int slotLevel, double chanceToHit) {
+        return switch (spell.kind()) {
+            case SpellKind.AttackDamage ad -> raysOf(c, spell, ad, slotLevel) * averageRay(c, ad, slotLevel) * chanceToHit;
+            case SpellKind.SaveDamage sd -> sd.damage().at(slotLevel, c.level()).mean() * shareAfterASave(sd, ASSUMED_SAVE_FAIL);
+            case SpellKind.Control ctl -> 0;
+            case SpellKind.Heal heal -> 0;
+            case SpellKind.Buff buff -> 0;
+            case SpellKind.Mark mark -> 0;
+        };
+    }
+
     /** The damage expected of the attacks of the creature's Attack action at the target of {@code there}. */
     private static double expectedTurnDamage(Combatant self, Footing there) {
         return turnDamage(self, there, ATTACKS_ONLY);
@@ -307,7 +354,7 @@ public final class TacticalPolicy {
     public static double scoreTarget(Combatant self, Combatant target, TacticsWeights weights) {
         double hpFrac = (double) target.hp() / target.maxHp();
         double score = weights.woundedPreference() * (1 - hpFrac);
-        score += weights.threatPreference() * normalizeThreat(threatOf(target));
+        score += weights.threatPreference() * normalizeThreat(dangerOf(target));
         score -= weights.distancePenalty() * (GridMath.distanceFt(self.position(), target.position()) / 5.0);
         if (expectedTurnDamage(self, Footing.FREE.against(target)) >= target.hp()) {
             score += weights.finishBonus();
@@ -421,9 +468,13 @@ public final class TacticalPolicy {
         if (!SpellReach.hurts(sd, target)) {
             return 0;
         }
-        double fails = SpellReach.chanceToFailASave(target);
+        return Math.min(mean * shareAfterASave(sd, SpellReach.chanceToFailASave(target)), target.hp());
+    }
+
+    /** The share of the spell's damage that somebody who fails the save with this chance is expected to take. */
+    private static double shareAfterASave(SpellKind.SaveDamage sd, double fails) {
         double halfOnSuccess = sd.onSuccess() == SpellKind.OnSuccess.HALF ? 0.5 : 0;
-        return Math.min(mean * (fails + (1 - fails) * halfOnSuccess), target.hp());
+        return fails + (1 - fails) * halfOnSuccess;
     }
 
     /** Average damage of the creature's strongest single attack; 0 for one with nothing to attack with. */
