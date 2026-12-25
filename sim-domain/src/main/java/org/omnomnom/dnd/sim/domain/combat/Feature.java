@@ -60,6 +60,9 @@ public interface Feature {
     /** The fight is over and an hour or more goes by before the owner's next one: what does not last that long is over (Rage). */
     default void onFightOver(Combatant self) {}
 
+    /** The owner finishes a Short Rest: it takes back what the feature gives back then beyond its own pool (Arcane Recovery). */
+    default void onShortRest(Combatant self) {}
+
     /** Modify the owner's attack against {@code target} with {@code weapon}. */
     default OutgoingAttackMods outgoingAttack(Combatant self, Combatant target, AttackProfile weapon) {
         return OutgoingAttackMods.NONE;

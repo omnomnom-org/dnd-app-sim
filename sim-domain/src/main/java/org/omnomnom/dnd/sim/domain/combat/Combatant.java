@@ -357,9 +357,15 @@ public final class Combatant {
         return pools.spendResource(id, n);
     }
 
-    /** Restore short-rest resources (and Pact Magic slots, for a Warlock). */
+    /** Get back up to {@code n} spent uses of a resource; returns how many there were to get back. */
+    public int regainResource(String id, int n) {
+        return pools.regainResource(id, n);
+    }
+
+    /** Restore short-rest resources (and Pact Magic slots, for a Warlock), and then what its features give back at a Short Rest. */
     public void shortRest() {
         pools.shortRest();
+        features().forEach(f -> f.onShortRest(this));
     }
 
     /** Restore long-rest (and short-rest) resources and all spell slots; nothing of the fight before outlasts it. */
@@ -443,6 +449,11 @@ public final class Combatant {
     /** Spend one slot of the given level; returns whether a slot was available. */
     public boolean spendSlot(int level) {
         return pools.spendSlot(level);
+    }
+
+    /** Get back one expended slot of the given level; returns whether there was one. */
+    public boolean regainSlot(int level) {
+        return pools.regainSlot(level);
     }
 
     /** Restore all spell slots (a long rest). */
