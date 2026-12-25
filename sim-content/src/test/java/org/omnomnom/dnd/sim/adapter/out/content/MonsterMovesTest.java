@@ -46,6 +46,9 @@ class MonsterMovesTest {
     private static final Usage AT_WILL = new Usage.AtWill();
     private static final Usage ONCE_A_DAY = new Usage.PerDay(1);
 
+    /** With it the first attacks of the gnoll warrior and of the giant hyena miss somebody with an Armor Class of 18. */
+    private static final long A_MISS_FIRST = 1;
+
     static MonsterCatalog catalog;
     static List<MonsterSource> sources;
 
@@ -109,7 +112,11 @@ class MonsterMovesTest {
 
     /** A hero that stands still, this many feet east of the monster, with this share of its Hit Points gone. */
     private static Combatant hero(int feetAway, int hp, int lost) {
-        Combatant hero = new Combatant(CombatantSpec.builder("hero", "hero", Side.PARTY, 10, AbilityScores.allTens(), 5, hp)
+        return hero(feetAway, hp, lost, 5);
+    }
+
+    private static Combatant hero(int feetAway, int hp, int lost, int ac) {
+        Combatant hero = new Combatant(CombatantSpec.builder("hero", "hero", Side.PARTY, 10, AbilityScores.allTens(), ac, hp)
                 .position(new Cell(HOME.x() + feetAway / 5, HOME.y())).build());
         hero.takeDamage(lost);
         return hero;
@@ -180,12 +187,11 @@ class MonsterMovesTest {
         String attack = slug.equals("giant-hyena") ? "Bite" : "Rend";
         List<CombatEvent> healthy = fight(slug, 3, 1, hero(5, 5000, 0));
         assertThat(deeds(healthy)).containsOnly(attack);
-        List<CombatEvent> bloodied = fight(slug, 10, 1, hero(5, 5000, 2500));
+        List<CombatEvent> bloodied = fight(slug, 10, A_MISS_FIRST, hero(5, 5000, 2500, 18));
         int rampage = deeds(bloodied).indexOf("Rampage/bonus-action");
         List<CombatEvent.Attack> before = bloodied.stream().takeWhile(e -> !(e instanceof CombatEvent.AbilityUse))
                 .flatMap(e -> e instanceof CombatEvent.Attack a ? Optional.of(a).stream() : Optional.<CombatEvent.Attack>empty().stream()).toList();
-        assertThat(before).as("missed until the one that hits").isNotEmpty();
-        assertThat(before.subList(0, before.size() - 1)).noneMatch(CombatEvent.Attack::hit);
+        assertThat(before.subList(0, before.size() - 1)).as("missed until the one that hits").isNotEmpty().noneMatch(CombatEvent.Attack::hit);
         assertThat(before.getLast().damage()).isPositive();
         assertThat(deeds(bloodied)).filteredOn("Rampage/bonus-action"::equals).hasSize(1);
         assertThat(deeds(bloodied).get(rampage + 1)).isEqualTo(attack);

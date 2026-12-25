@@ -175,6 +175,24 @@ class RoutineSaveActionPolicyTest {
                 .as("60 ft away its move brings it within 30").containsExactly("[Breath on 1]");
     }
 
+    /**
+     * 90 ft off its walk brings the hero within the 60 ft of the glare. On its next turn there is nothing the glare could do, to a
+     * hero that has become immune or because it is spent: that is no reason to stay within its range and not to Dash.
+     */
+    @Test
+    void aPartThatWouldDoNothingDoesNotKeepItFromADash() {
+        Cell far = new Cell(28, 10);
+        SaveAction glare = new SaveAction("Glare", Cost.ACTION, new Area.Single(60), Ability.WIS, 15, Dice.of(0, 1, 40), DamageType.PSYCHIC,
+                List.of(), false, true, new Usage.AtWill(), List.of(), null);
+        Combatant steadfast = new Combatant(CombatantSpec.builder("a", "a", Side.PARTY, 5, AbilityScores.allTens(), 15, STURDY)
+                .saveBonuses(Map.of(Ability.WIS, 50)).position(far).build());
+        assertThat(deeds(2, beast(List.of(routine(attack(BITE), use(glare)))), steadfast)).containsExactly("[Glare on 1]", "Dash");
+        SaveAction once = action("Gaze", new Area.Single(60), 40, new Usage.PerDay(1));
+        assertThat(deeds(2, beast(List.of(routine(attack(BITE), attackOr(CLAW, once)))), hero("a", far))).containsExactly("[Gaze on 1]", "Dash");
+        SaveAction again = action("Gaze", new Area.Single(60), 40, new Usage.AtWill());
+        assertThat(deeds(2, beast(List.of(routine(attack(BITE), attackOr(CLAW, again)))), hero("a", far))).containsExactly("[Gaze on 1]", "[Gaze on 1]");
+    }
+
     /** A bite reaches 10 ft and the coils 5: it goes near enough for both, and not nearer than its attacks need when the coils only take the place of one. */
     @Test
     void itClosesInForAPartThatIsNeverAnAttack() {

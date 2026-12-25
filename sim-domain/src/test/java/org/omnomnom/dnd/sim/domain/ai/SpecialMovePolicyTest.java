@@ -79,8 +79,12 @@ class SpecialMovePolicyTest {
     }
 
     private static List<String> deedsBy(TurnPolicy policy, int rounds, Combatant... all) {
+        return deedsOn(Grid.open(60, 20), policy, rounds, all);
+    }
+
+    private static List<String> deedsOn(Grid ground, TurnPolicy policy, int rounds, Combatant... all) {
         EventLog log = new EventLog();
-        Encounter e = Encounter.builder(Grid.open(60, 20), List.of(all), new LabeledRandom(SEED))
+        Encounter e = Encounter.builder(ground, List.of(all), new LabeledRandom(SEED))
                 .policyFor(c -> c.id().equals(BEAST) ? policy : TurnPolicy.IDLE).sink(log).build();
         e.rollInitiative();
         for (int round = 0; round < rounds; round++) {
@@ -119,6 +123,21 @@ class SpecialMovePolicyTest {
         assertThat(deeds(1, beast(CHARGE), hurt(hero("hurt", 80), 900), hero("fresh", 30))).containsExactly("to 25", "Rend at fresh");
         assertThat(deeds(1, beast(CHARGE), hurt(hero("hurt", 80), 900), hero("fresh", 45))).containsExactly("Charge", "to 40", "Rend at fresh");
         assertThat(deeds(1, beast(CHARGE), hurt(hero("hurt", 50), 900), hero("fresh", 45))).containsExactly("Charge", "to 45", "Rend at hurt");
+    }
+
+    /** 30 ft off in a straight line and 45 on foot, round a wall 15 ft to the east of it: what it knew of the ground was for 30 ft. */
+    @Test
+    void afterAChargeItLooksAtTheGroundAgain() {
+        assertThat(deedsOn(wall(6, 15), POLICY, 1, beast(CHARGE), hero("a", 30))).containsExactly("Charge", "to 25", "Rend at a");
+    }
+
+    /** The map with a wall 15 ft to the east of where the beast begins, from one row to another. */
+    private static Grid wall(int from, int to) {
+        Grid.Builder ground = Grid.builder(60, 20);
+        for (int y = from; y <= to; y++) {
+            ground.wall(new Cell(HOME.x() + 3, y));
+        }
+        return ground.build();
     }
 
     // ---- teleport ------------------------------------------------------------------------------
