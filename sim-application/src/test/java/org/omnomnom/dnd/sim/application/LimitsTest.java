@@ -82,8 +82,8 @@ class LimitsTest {
         assertThatCode(() -> roomy.evaluate(partyWithinLimit)).doesNotThrowAnyException();
         assertThatThrownBy(() -> roomy.evaluate(soloOverLimit))
                 .isInstanceOf(UnprocessableException.class);
-        assertExceeded(() -> service.campaign(new EvaluationService.CampaignCommand(3, fighter, 4, 0.5, 1L)), "days");
-        assertThatCode(() -> service.campaign(new EvaluationService.CampaignCommand(3, fighter, 3, 0.5, 1L))).doesNotThrowAnyException();
+        assertExceeded(() -> service.campaign(new EvaluationService.CampaignCommand(3, fighter, 4, 1L)), "days");
+        assertThatCode(() -> service.campaign(new EvaluationService.CampaignCommand(3, fighter, 3, 1L))).doesNotThrowAnyException();
     }
 
     @Test

@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.omnomnom.dnd.sim.domain.core.RulesVersion;
 import org.omnomnom.dnd.sim.domain.scenario.LibraryVersion;
@@ -459,6 +460,18 @@ class SimulateApiTest {
         assertThat(r.get("avgEncountersCleared").asDouble()).isBetween(0.0, 4.0);
         send("/api/v1/simulate/campaign", "{\"level\":5,\"genome\":{\"classSlug\":\"barbarian\"},\"days\":0}").andExpect(status().isBadRequest());
         send("/api/v1/simulate/campaign", "{\"level\":5,\"genome\":{\"classSlug\":\"barbarian\"},\"shortRestHealFrac\":1.5}").andExpect(status().isBadRequest());
+    }
+
+    /** The field is still taken, and a value that never was one is still refused: a client that sends it goes on as before. */
+    @Test
+    void theHealingFractionOfAShortRestIsAcceptedAndHasNoEffect() throws Exception {
+        String body = "{\"level\":5,\"genome\":{\"classSlug\":\"barbarian\"},\"days\":8,\"seed\":3%s}";
+        JsonNode without = json(send("/api/v1/simulate/campaign", body.formatted("")).andExpect(status().isOk()));
+        for (String fraction : List.of("0", "0.5", "1")) {
+            assertThat(json(send("/api/v1/simulate/campaign", body.formatted(",\"shortRestHealFrac\":" + fraction)).andExpect(status().isOk())))
+                    .as("shortRestHealFrac %s", fraction).isEqualTo(without);
+        }
+        send("/api/v1/simulate/campaign", body.formatted(",\"shortRestHealFrac\":-0.1")).andExpect(status().isBadRequest());
     }
 
     // ---- defaults and problem bodies (found by mutation testing) ---------------------------------

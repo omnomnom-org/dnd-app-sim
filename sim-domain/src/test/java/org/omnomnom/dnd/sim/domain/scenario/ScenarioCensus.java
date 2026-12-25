@@ -188,7 +188,7 @@ public final class ScenarioCensus {
 
     /** The day of each level: its four fights, and how many of the default number of days each class build clears. */
     private void day() {
-        out.append("## The adventuring day\n\n").append(Campaign.DEFAULT_DAYS).append(" days a build, the default short rest.\n\n");
+        out.append("## The adventuring day\n\n").append(Campaign.DEFAULT_DAYS).append(" days a build, a short rest with Hit Dice before every fight but the first.\n\n");
         header("Level", "The day's fights", "Builds that clear a day", "Day win rate of each build");
         MonsterCatalog monsters = MonsterCatalog.load(source);
         for (int level : LEVELS) {

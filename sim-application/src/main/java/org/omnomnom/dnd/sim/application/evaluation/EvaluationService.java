@@ -98,7 +98,7 @@ public final class EvaluationService {
             double avgRounds, double avgRoundsEffective, Double avgHpFracOnWin, Double avgAlliesAliveFrac, Double avgAlliesStandingFrac,
             Double avgBuffAssists, Double avgBuffTaken) {}
 
-    public record CampaignCommand(int level, GenomeInput genome, int days, double shortRestHealFraction, Long seed) {}
+    public record CampaignCommand(int level, GenomeInput genome, int days, Long seed) {}
 
     /** @param engine the rules and libraries that played the days */
     public record CampaignOutcome(
@@ -173,7 +173,7 @@ public final class EvaluationService {
         SimLimits.require(cmd.days(), limits.campaignDays(), "days", "simulated days");
         long seed = cmd.seed() != null ? cmd.seed() : Seeds.randomSeed();
         Genome genome = GenomeResolver.resolve(cmd.genome(), level.martial(), seed, "genome");
-        Campaign.Result r = executor.call(() -> Campaign.evaluateAdventuringDay(genome, level.martial(), cmd.days(), cmd.shortRestHealFraction(), seed));
+        Campaign.Result r = executor.call(() -> Campaign.evaluateAdventuringDay(genome, level.martial(), cmd.days(), seed));
         return new CampaignOutcome(seed, genome, r.dayWinRateCi(), r.avgEncountersCleared(), r.encountersPerDay(), r.days(), Engine.current());
     }
 

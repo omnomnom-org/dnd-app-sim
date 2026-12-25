@@ -24,9 +24,12 @@ import org.omnomnom.dnd.sim.domain.dice.Dice;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
 import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
+import org.omnomnom.dnd.sim.domain.rng.Seeds;
 
 /** What a hero takes from one fight of an adventuring day into the next, and what a short rest gives back between them. */
 class CampaignTest {
+
+    private static final HitDice NO_DICE = new HitDice(0, 8, () -> 0);
 
     @Test
     void aHeroEntersTheNextFightOfTheDaySustainingNothing() {
@@ -38,7 +41,7 @@ class CampaignTest {
         hero.setMarkedTarget("prey");
         assertThat(hero.effectiveAc()).isEqualTo(17);
 
-        Campaign.rest(hero, 0);
+        Campaign.rest(hero, NO_DICE);
 
         assertThat(hero.hasBuff("haste")).isFalse();
         assertThat(hero.effectiveAc()).isEqualTo(15);
@@ -72,7 +75,7 @@ class CampaignTest {
     void nothingAFightDidToTheHeroGoesWithItIntoTheNext() {
         // The next fight has an enemy-0 of its own: without this it would hold the hero and set the poison's hour.
         Combatant hero = bitten();
-        Campaign.rest(hero, 0);
+        Campaign.rest(hero, NO_DICE);
         assertThat(hero.conditionList()).containsExactly(Condition.DEAFENED);
         assertThat(hero.isHeld()).isFalse();
         assertThat(Conditions.effectiveSpeedFt(hero)).isEqualTo(hero.speedFt());
@@ -85,7 +88,7 @@ class CampaignTest {
         assertThat(hero.hp()).isEqualTo(39);
         hero.takeDamage(30);
         assertThat(hero.heal(5)).as("in the fight").isZero();
-        Campaign.rest(hero, 0.5);
+        Campaign.rest(hero, new HitDice(4, 8, () -> 0.5)); // each a 5
         assertThat(hero.hp()).isEqualTo(9 + 20);
     }
 
@@ -97,18 +100,30 @@ class CampaignTest {
         assertThat(hero.isHeld()).isFalse();
     }
 
+    /** It rests in its own form: its Hit Dice are rolled with its own Constitution, and it enters the next fight as itself. */
     @Test
-    void aShortRestHealsTheFractionOfTheMaximumRoundedDown() {
-        // Half of 27 is 13.5: 13 back, not 14.
-        assertThat(Campaign.shortRestHeal(27, 0.5)).isEqualTo(13);
-        assertThat(Campaign.shortRestHeal(28, 0.5)).isEqualTo(14);
-        assertThat(Campaign.shortRestHeal(45, 0.3)).isEqualTo(13);
-        assertThat(Campaign.shortRestHeal(1, Campaign.DEFAULT_SHORT_REST_HEAL_FRACTION)).isZero();
+    void aHeroRestsInItsOwnForm() {
+        CombatantSpec bear = CombatantSpec.builder("bear", "Bear", Side.PARTY, 5, AbilityScores.of(20, 10, 30, 10, 10, 10), 12, 30).build();
+        Combatant druid = new Combatant(CombatantSpec.builder("hero", "Hero", Side.PARTY, 5, AbilityScores.allTens(), 10, 40).build());
+        druid.enterForm(bear);
+        druid.takeDamage(20);
+
+        Campaign.rest(druid, new HitDice(1, 8, () -> 0));
+
+        assertThat(druid.activeForm()).isNull();
+        assertThat(druid.hp()).as("a 1 and no modifier").isEqualTo(20 + 1);
     }
 
+    /** The day's fights are seeded as they were before the Hit Dice, which have a seed of the day itself. */
     @Test
-    void aShortRestWithNoFractionOrAllOfItHealsNothingOrEverything() {
-        assertThat(Campaign.shortRestHeal(27, 0)).isZero();
-        assertThat(Campaign.shortRestHeal(27, 1)).isEqualTo(27);
+    void theFightsOfADayKeepTheirSeeds() {
+        for (int day = 0; day < 3; day++) {
+            for (int fight = 0; fight < 4; fight++) {
+                assertThat(Campaign.seedFor(null, day, fight)).isEqualTo(Seeds.seedFrom("day", day, fight)).isNotEqualTo(Campaign.seedOf(null, day));
+                assertThat(Campaign.seedFor(9L, day, fight)).isEqualTo(Seeds.seedFrom("day", 9L, day, fight)).isNotEqualTo(Campaign.seedOf(9L, day));
+            }
+        }
+        assertThat(Campaign.seedOf(null, 1)).isNotEqualTo(Campaign.seedOf(null, 2));
+        assertThat(Campaign.seedOf(9L, 1)).isNotEqualTo(Campaign.seedOf(9L, 2)).isNotEqualTo(Campaign.seedOf(8L, 1));
     }
 }
