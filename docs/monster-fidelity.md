@@ -838,7 +838,8 @@ more of
 - **its best damage spell**: of its cantrips and of the damage spells it has a slot for, each from the highest slot it has left. A spell
   attack counts its average damage times its rays at the same 0.6, a spell with a saving throw three quarters of its average, or
   half when a success avoids it all. One creature is caught, whatever Hit Points it has. A druid in the form of a Beast casts nothing,
-  and is worth the Beast's attacks until it leaves the form.
+  and is worth the Beast's attacks until it leaves the form. A Shield is no damage; the slot it would take counts for the damage
+  spells until it has taken it.
 
 A wizard of level 5 with a slot for its Fireball is worth 21 a turn, and 2.1 with its weapon, which was all that counted before
 there was this measure; a fighter of that level is worth 13.2. When the slots are spent the wizard counts for its cantrip. The
@@ -870,8 +871,10 @@ turn's attacks could finish somebody; whether a walk past somebody is worth its 
 walker's own Armor Class; and what a healer has to fear. So a knight swings its Greatsword (+5) and leaves the Heavy Crossbow (+2),
 which deals a little more, and monsters breathe at the well armored and claw the others.
 
-**What it leaves out:** Critical Hits, the die a Bless adds, Steady Aim, what conditions do to a roll, and the reactions that raise an
-Armor Class (Shield, Parry). The chance that a save fails stays at 0.5 for everybody. How near a creature goes is settled by the
+**What it leaves out:** Critical Hits, the die a Bless adds, Steady Aim, what conditions do to a roll, and what the target may still do about
+the hit with its Reaction, be it more Armor Class (Shield, Parry) or less damage ([Uncanny Dodge, Deflect
+Attacks](hero-play.md#a-reaction-to-a-hit)). Once a Shield is up it is Armor Class like any other and counts, and a creature that has used its
+Reaction threatens nobody who walks past it. The chance that a save fails stays at 0.5 for everybody. How near a creature goes is settled by the
 attacks that deal most when they hit. And nobody goes for the one that is easiest to hit for that alone.
 
 ## Assumptions

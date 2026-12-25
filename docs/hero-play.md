@@ -637,8 +637,9 @@ reactions, and die at 0 Hit Points. For heroes that means as well:
   level 1 slot, against a scratch as against a blow that would drop it, though the slot might have been a spell. A monk's Reaction does
   not send the attack on to another creature when nothing of it is left (Deflect Attacks, for a Focus Point): that is not built.
 - The Advantage on Strength *checks* that a Rage gives is not played: a held barbarian escapes no better for it.
-- No policy knows what a target does about a hit or a save. An area is valued against a rogue as against anybody, and a blow at a monk as if nothing
-  deflected it.
+- No policy knows what a target may still do about a hit or a save. An area is valued against a rogue as against anybody, and a blow at a monk as if nothing
+  deflected it. What is done it sees: a Shield that is up, the slot it took, a Reaction that is spent.
+- A caster keeps no slot back for a Shield: the Burning Hands that take its last slot of level 1 cost it no more for that.
 - Weapon Mastery is not built (tried, the rapier's Vex added nothing to a rogue that aims).
 - After falling back on what reaches, a creature still closes in on what it had chosen, by the movement policy's
   rules, and may take an opportunity attack it can afford on the way.
