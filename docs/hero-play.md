@@ -304,6 +304,8 @@ shortbow). At long range the policy uses the weapon in hand alone, when it aims 
 **A creature holds its main weapon between its turns.** So an archer makes no opportunity attack with the shortsword it carries, nor
 does its walking past somebody count as a threat, and whoever decides whether to Dash does not take it for somebody who will walk up
 and strike. The seed has no rule for this; it is the reading that gives a hero no threat it did not have.
+The other way round, a ranger built with a shortsword or a handaxe and no shield shoots its longbow from the first turn, for the bow is
+worth more, and still makes its opportunity attacks with the blade: the engine does not track what was last in hand.
 
 **What Martial Arts and a Flurry of Blows add is hand to hand**: "You can make an Unarmed Strike as a Bonus Action." A monk that throws
 daggers with its Attack action strikes with its bonus strikes only if somebody is beside it. An attack that Haste gives can be
@@ -505,6 +507,8 @@ reactions, and die at 0 Hit Points. For heroes that means as well:
 - Nobody steps away from an enemy before shooting: a lone ranger that is caught draws its shortsword and stays, though it could step
   back on nearly every such turn. Nor does an archer turn to the enemy beside it, for its blade, when it would rather attack another.
 - A hero does not hold back to throw: whoever can walk up and strike does, though the enemy would have had to come to it.
+- A hero does not walk a second time in a turn before it throws: one that was held and is freed by its own first attack throws the rest
+  while Prone, and one whose walk an opportunity attack cut short throws though one more step would bring its blade to somebody.
 - A ranger does not favour the creature it has marked: when it would rather attack another, it does, and leaves the die (from
   level 17 the Advantage too) unused. Nor does it move the mark between two attacks of a turn when the first dropped the creature: it
   moves it at the start of its next turn.
