@@ -107,8 +107,7 @@ final class SaveActionTactics {
         if (ready.isEmpty()) {
             return false;
         }
-        List<Plan> plans = ready.stream().map(action -> fromHereOrOnceClose(api, action, damageTarget)).toList();
-        Plan best = Picks.firstMax(plans, Plan::value).orElseThrow();
+        Plan best = bestOf(api, ready, damageTarget).orElseThrow();
         if (best.value() <= Math.max(0, otherwise)) {
             return false; // nor is an action used that would do nothing, by a creature with nothing better to do
         }
@@ -116,6 +115,16 @@ final class SaveActionTactics {
                 ? Optional.of(best)
                 : afterClosingIn(api, moves, best.action(), damageTarget).filter(plan -> plan.value() > otherwise);
         return aimed.isPresent() && api.useSaveAction(aimed.get().action(), aimed.get().aim()).isPresent();
+    }
+
+    /** The one that is worth most before the creature has moved, the first of equals. */
+    private static Optional<Plan> bestOf(TurnApi api, List<SaveAction> ready, Combatant damageTarget) {
+        return Picks.firstMax(ready.stream().map(action -> fromHereOrOnceClose(api, action, damageTarget)).toList(), Plan::value);
+    }
+
+    /** What the best of the save actions that {@link #usedForAction} would weigh is worth; 0 when none is ready. */
+    static double worthForAction(TurnApi api, Combatant damageTarget) {
+        return bestOf(api, ready(api, SaveAction.Cost.ACTION), damageTarget).map(Plan::value).orElse(0.0);
     }
 
     /**

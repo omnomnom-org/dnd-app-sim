@@ -56,6 +56,12 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
             return new Resolvers(ctx, weapons, movement, new SpellResolver(ctx, rolls, applier, riders, effects),
                     saveActions, new SpecialMoves(ctx, movement, weapons, saveActions), effects, concentration, new StartOfTurn(ctx, applier, saveActions));
         }
+
+        /** Somebody wakes {@code c}, which may have been the last that a spell held, and its caster was concentrating on. */
+        void wake(Combatant c) {
+            effects.wake(c);
+            concentration.settle();
+        }
     }
 
     /** The turn of {@code self} as it begins: what is asked later of the moment it began is noted now. */
@@ -154,8 +160,13 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
         }
         resources.spendAction();
         resolvers.ctx().log(new CombatEvent.AbilityUse(self.id(), WAKE, SaveAction.Cost.ACTION.code(), 0, 0));
-        resolvers.effects().wake(ally);
+        resolvers.wake(ally);
         return true;
+    }
+
+    @Override
+    public boolean wakingGivesATurn(Combatant ally) {
+        return resolvers.effects().wakingGivesATurn(ally);
     }
 
     /**

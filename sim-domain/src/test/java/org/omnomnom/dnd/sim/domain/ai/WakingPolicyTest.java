@@ -1,0 +1,242 @@
+package org.omnomnom.dnd.sim.domain.ai;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.omnomnom.dnd.sim.domain.combat.AttackKind;
+import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
+import org.omnomnom.dnd.sim.domain.combat.Combatant;
+import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
+import org.omnomnom.dnd.sim.domain.combat.EffectSpec;
+import org.omnomnom.dnd.sim.domain.combat.Encounter;
+import org.omnomnom.dnd.sim.domain.combat.Ending;
+import org.omnomnom.dnd.sim.domain.combat.Limits;
+import org.omnomnom.dnd.sim.domain.combat.SaveAction;
+import org.omnomnom.dnd.sim.domain.combat.TurnApi;
+import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
+import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
+import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent.ConditionChange;
+import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
+import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
+import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
+import org.omnomnom.dnd.sim.domain.core.Ability;
+import org.omnomnom.dnd.sim.domain.core.AbilityScores;
+import org.omnomnom.dnd.sim.domain.core.Condition;
+import org.omnomnom.dnd.sim.domain.core.DamageType;
+import org.omnomnom.dnd.sim.domain.core.Side;
+import org.omnomnom.dnd.sim.domain.dice.Dice;
+import org.omnomnom.dnd.sim.domain.grid.Area;
+import org.omnomnom.dnd.sim.domain.grid.Cell;
+import org.omnomnom.dnd.sim.domain.grid.Grid;
+import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
+
+/**
+ * Whom a creature spends its action on to wake. Damage is a flat amount and the assumed chance to hit is one half, so that a
+ * creature whose attack deals 20 expects 10 of its action, and a sleeper is worth what its attack deals when it hits.
+ */
+class WakingPolicyTest {
+
+    private static final Grid OPEN = Grid.open(30, 20);
+    private static final TurnPolicy POLICY = TacticalPolicy.create(new TacticsWeights(2, 1, 0.1, 5, 0.5));
+    private static final String HERO = "hero";
+    private static final String BEAST = "beast";
+    private static final String SLEEPER = "sleeper";
+    private static final String WAKE = "Wake";
+    private static final String BREATH = "Fire Breath";
+    private static final int STURDY = 1000;
+    private static final int FAILS = -50;
+    /** Whoever has these acts first, and after it whoever has the others. */
+    private static final AbilityScores QUICK = new AbilityScores(10, 1000, 10, 10, 10, 10);
+    private static final AbilityScores SECOND = new AbilityScores(10, 500, 10, 10, 10, 10);
+
+    private static Cell at(int x, int y) {
+        return new Cell(x, y);
+    }
+
+    private static AttackProfile melee(int damage) {
+        return AttackProfile.builder("Axe", AttackKind.MELEE, 50, Dice.of(0, 1, damage), DamageType.SLASHING).reachFt(5).build();
+    }
+
+    private static CombatantSpec.Builder spec(String id, Side side, Cell at, int damage) {
+        return CombatantSpec.builder(id, id, side, 5, AbilityScores.allTens(), 1, STURDY).position(at).attacks(List.of(melee(damage)))
+                .saveBonuses(Map.of(Ability.WIS, FAILS, Ability.DEX, FAILS));
+    }
+
+    private static Combatant hero(Cell at) {
+        return new Combatant(spec(HERO, Side.PARTY, at, 20).build());
+    }
+
+    private static Combatant beast(Cell at, int damage) {
+        return new Combatant(spec(BEAST, Side.ENEMY, at, damage).build());
+    }
+
+    private static EffectSpec sleep(Ending until) {
+        return EffectSpec.of(BEAST, "Sleep Breath", until, Condition.UNCONSCIOUS)
+                .limiting(Limits.NONE.endingOnDamage().endingOn(Limits.EndedBy.WAKING));
+    }
+
+    private static Combatant asleep(String id, Cell at, int damage) {
+        Combatant ally = new Combatant(spec(id, Side.PARTY, at, damage).build());
+        ally.applyEffect(sleep(Ending.OPEN));
+        return ally;
+    }
+
+    /** One round in which only {@code active} does anything. */
+    private static EventLog roundOf(Combatant active, Combatant... others) {
+        List<Combatant> all = new ArrayList<>(List.of(active));
+        all.addAll(List.of(others));
+        EventLog log = new EventLog();
+        Encounter fight = Encounter.builder(OPEN, all, new LabeledRandom(7)).policyFor(c -> c == active ? POLICY : TurnPolicy.IDLE).sink(log).build();
+        fight.runRound();
+        return log;
+    }
+
+    private static List<String> woken(EventLog log) {
+        return log.of(ConditionChange.class).stream().filter(c -> ConditionChange.WOKEN.equals(c.cause())).map(ConditionChange::target).toList();
+    }
+
+    // ---- what it is worth ------------------------------------------------------------------------------
+
+    @ParameterizedTest
+    @CsvSource({"11, true", "10, false"})
+    void aSleeperIsWokenWhenItIsWorthMoreThanTheAction(int sleepersDamage, boolean woken) {
+        EventLog log = roundOf(hero(at(5, 5)), asleep(SLEEPER, at(4, 5), sleepersDamage), beast(at(6, 5), 1));
+        assertThat(log.of(CombatEvent.AbilityUse.class)).hasSize(woken ? 1 : 0).allMatch(use -> use.ability().equals(WAKE));
+        assertThat(log.of(CombatEvent.Attack.class)).hasSize(woken ? 0 : 1);
+        assertThat(woken(log)).hasSize(woken ? 1 : 0);
+    }
+
+    /** Neither has anything to attack with: the one is worth nothing, and the other's action is worth no less. */
+    @Test
+    void aCreatureWithNothingToDoLeavesAnotherSuchAsleep() {
+        Combatant bystander = new Combatant(spec(HERO, Side.PARTY, at(5, 5), 1).attacks(List.of()).build());
+        Combatant sleeper = new Combatant(spec(SLEEPER, Side.PARTY, at(4, 5), 1).attacks(List.of()).build());
+        sleeper.applyEffect(sleep(Ending.OPEN));
+        assertThat(woken(roundOf(bystander, sleeper, beast(at(6, 5), 1)))).isEmpty();
+        assertThat(woken(roundOf(bystander, asleep(SLEEPER, at(4, 5), 1), beast(at(6, 5), 1)))).containsExactly(SLEEPER);
+    }
+
+    /** A breath that is ready is a part of what the action could do; one that is spent is not. */
+    @ParameterizedTest
+    @CsvSource({"30, true", "31, false"})
+    void aBreathThatIsReadyCounts(int sleepersDamage, boolean breathes) {
+        // At one half to fail the save, 40 or half of it: 30.
+        SaveAction breath = new SaveAction(BREATH, SaveAction.Cost.ACTION, new Area.Cone(15), Ability.DEX, 15, Dice.of(0, 1, 40), DamageType.FIRE,
+                List.of(), true, false, new SaveAction.Usage.PerDay(1), List.of(), null);
+        Combatant dragon = new Combatant(spec(HERO, Side.PARTY, at(5, 5), 20).saveActions(List.of(breath)).build());
+        EventLog log = roundOf(dragon, asleep(SLEEPER, at(4, 5), sleepersDamage), beast(at(6, 5), 1));
+        assertThat(log.of(CombatEvent.AbilityUse.class)).extracting(CombatEvent.AbilityUse::ability).containsExactly(breathes ? BREATH : WAKE);
+    }
+
+    // ---- whom, and from how far -------------------------------------------------------------------------
+
+    @Test
+    void theOneWorthMostIsWokenAndOfEqualsTheNearest() {
+        Combatant beast = beast(at(6, 5), 1);
+        assertThat(woken(roundOf(hero(at(5, 5)), asleep("weaker", at(4, 5), 12), asleep("stronger", at(4, 6), 13), beast))).containsExactly("stronger");
+        assertThat(woken(roundOf(hero(at(5, 5)), asleep("away", at(2, 5), 13), asleep("beside", at(4, 6), 13), beast))).containsExactly("beside");
+        // The better one is worth the walk.
+        EventLog log = roundOf(hero(at(5, 5)), asleep("away", at(2, 5), 14), asleep("beside", at(5, 6), 13), beast(at(20, 5), 1));
+        assertThat(woken(log)).containsExactly("away");
+        assertThat(log.of(CombatEvent.Move.class)).singleElement().matches(move -> move.costFt() == 10);
+    }
+
+    /** With 30 feet it gets beside one seven cells away, past a strike of the beast. One it cannot get to this turn it does not walk towards. */
+    @ParameterizedTest
+    @CsvSource({"12, true", "13, false"})
+    void itWalksToASleeperThatItReachesThisTurn(int x, boolean reached) {
+        EventLog log = roundOf(hero(at(5, 5)), asleep(SLEEPER, at(x, 5), 50), beast(at(4, 5), 1));
+        assertThat(woken(log)).hasSize(reached ? 1 : 0);
+        assertThat(log.of(CombatEvent.Move.class)).hasSize(reached ? 1 : 0);
+        assertThat(log.of(CombatEvent.Opportunity.class)).hasSize(reached ? 1 : 0);
+        assertThat(log.of(CombatEvent.Attack.class)).hasSize(reached ? 0 : 1);
+    }
+
+    /** The sleeper gives 40, its own action 10. A strike on the way that is expected to cost less than the 30 between them is borne. */
+    @ParameterizedTest
+    @CsvSource({"59, true", "60, false"})
+    void itWalksPastAStrikeThatCostsLessThanWhatIsGained(int strike, boolean goes) {
+        assertThat(woken(roundOf(hero(at(5, 5)), asleep(SLEEPER, at(9, 5), 40), beast(at(4, 5), strike)))).hasSize(goes ? 1 : 0);
+    }
+
+    /** Whoever is worth most cannot be reached, so the next is asked about. */
+    @Test
+    void aSleeperOutOfReachDoesNotStandInTheWayOfTheNext() {
+        assertThat(woken(roundOf(hero(at(5, 5)), asleep("far", at(20, 5), 100), asleep("near", at(4, 5), 11), beast(at(6, 5), 1)))).containsExactly("near");
+    }
+
+    /** One that has either an action or a Bonus Action has its action for this. */
+    @Test
+    void aCreatureWithOneOfTheTwoActionsWakesASleeperToo() {
+        Combatant hero = hero(at(5, 5));
+        hero.applyEffect(EffectSpec.of(BEAST, "Slowing Breath", Ending.OPEN).limiting(Limits.NONE.withActionOrBonus()));
+        assertThat(woken(roundOf(hero, asleep(SLEEPER, at(4, 5), 11), beast(at(6, 5), 1)))).containsExactly(SLEEPER);
+    }
+
+    // ---- whom it would not help ------------------------------------------------------------------------
+
+    /** The beast acts between the two: what lasts to its next turn is over by then, unless it lasts to the end of the sleeper's. */
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void aSleeperThatIsAwakeByItsNextTurnAnywayIsLeft(boolean overByThen) {
+        Combatant hero = new Combatant(CombatantSpec.builder(HERO, HERO, Side.PARTY, 5, QUICK, 1, STURDY).position(at(5, 5)).attacks(List.of(melee(20))).build());
+        Combatant sleeper = new Combatant(spec(SLEEPER, Side.PARTY, at(4, 5), 100).build());
+        Combatant beast = new Combatant(CombatantSpec.builder(BEAST, BEAST, Side.ENEMY, 5, SECOND, 1, STURDY)
+                .position(at(6, 5)).build());
+        sleeper.applyEffect(sleep(overByThen ? Ending.startOfTurnOf(BEAST) : Ending.endOfTurnOf(SLEEPER)));
+        assertThat(woken(roundOf(hero, sleeper, beast))).hasSize(overByThen ? 0 : 1);
+    }
+
+    @Test
+    void aSleeperThatSomethingElseKeepsFromActingIsLeft() {
+        Combatant sleeper = asleep(SLEEPER, at(4, 5), 100);
+        sleeper.applyEffect(EffectSpec.of(BEAST, "Hold", new Ending.Rounds(10), Condition.PARALYZED));
+        EventLog log = roundOf(hero(at(5, 5)), sleeper, beast(at(6, 5), 1));
+        assertThat(woken(log)).isEmpty();
+        assertThat(log.of(CombatEvent.Attack.class)).hasSize(1);
+    }
+
+    // ---- Hypnotic Pattern --------------------------------------------------------------------------------
+
+    /** Whoever casts it, the other side's fighter that is still free shakes the one beside it awake, which has its turn then. */
+    @ParameterizedTest
+    @EnumSource(Side.class)
+    void bothSidesShakeTheirOwnOutOfAHypnoticPattern(Side casters) {
+        Side others = casters == Side.PARTY ? Side.ENEMY : Side.PARTY;
+        SpellcastingSpec casting = new SpellcastingSpec(Ability.INT, List.of(new SpellcastingSpec.Slot(3, 4)), List.of(), List.of(SpellCatalog.HYPNOTIC_PATTERN), false);
+        Combatant caster = new Combatant(CombatantSpec.builder("caster", "caster", casters, 5, QUICK, 1, STURDY).position(at(2, 5)).spellcasting(casting).build());
+        Combatant charmed = new Combatant(spec(SLEEPER, others, at(16, 5), 30).build());
+        Combatant free = new Combatant(CombatantSpec.builder("free", "free", others, 5, SECOND, 1, STURDY)
+                .position(at(15, 5)).attacks(List.of(melee(20))).saveBonuses(Map.of(Ability.WIS, 1000)).build());
+        List<Combatant> all = List.of(caster, charmed, free);
+        EventLog log = new EventLog();
+        TurnPolicy castsIt = turn -> turn.castSpell(SpellCatalog.HYPNOTIC_PATTERN, charmed);
+        Encounter.builder(OPEN, all, new LabeledRandom(7)).policyFor(c -> c == caster ? castsIt : POLICY).sink(log).build().runRound();
+
+        assertThat(woken(log)).containsExactly(SLEEPER);
+        assertThat(caster.concentratingOn()).isNull();
+        assertThat(log.of(CombatEvent.Turn.class)).extracting(CombatEvent.Turn::id).containsExactly("caster", "free", SLEEPER);
+        assertThat(log.of(CombatEvent.ControlDenied.class)).isEmpty();
+    }
+
+    /** It asks nobody about anything when nobody sleeps: what its action is worth is not worked out a second time. */
+    @Test
+    void whatTheActionIsWorthIsAskedOnlyWhenSomebodySleeps() {
+        boolean[] asked = {false};
+        Combatant hero = hero(at(5, 5));
+        TurnPolicy asks = (TurnApi turn) -> assertThat(WakingTactics.wokeAnAlly(turn, new MovementTactics(turn, TacticsWeights.DEFAULT), () -> {
+            asked[0] = true;
+            return 0;
+        })).isFalse();
+        List<Combatant> all = List.of(hero, new Combatant(spec("friend", Side.PARTY, at(4, 5), 30).build()), beast(at(6, 5), 1));
+        Encounter.builder(OPEN, all, new LabeledRandom(7)).policyFor(c -> c == hero ? asks : TurnPolicy.IDLE).build().runRound();
+        assertThat(asked[0]).isFalse();
+    }
+}

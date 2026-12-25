@@ -44,7 +44,7 @@ public record Limits(
     public enum EndedBy {
         /** Any damage to its bearer. */
         DAMAGE,
-        /** Somebody within 5 feet of its bearer who takes an action to wake it. */
+        /** An ally within 5 feet of its bearer who takes an action to wake it. */
         WAKING,
         /** A spell that restores Hit Points to its bearer. */
         HEALING

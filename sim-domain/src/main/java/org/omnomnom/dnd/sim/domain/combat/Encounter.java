@@ -147,6 +147,7 @@ public final class Encounter {
     public List<Combatant> rollInitiative() {
         Initiative.Result rolled = Initiative.roll(combatants, ctx.rng());
         this.order = rolled.order();
+        ctx.turns().is(order);
         ctx.log(rolled.event());
         return order;
     }

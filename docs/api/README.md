@@ -129,7 +129,8 @@ until the D1 report store lands.
   the movement of that turn: the walk after it, all its `move` events together, may cost up to one and a half times the Speed (the
   xorn: twice), and after a `Charge` and a `dash` up to two and a half times (the xorn: three times). A Recharge that such a move
   spends is rolled for with `recharge` events as any other.
-- **Longer effects** (since rules version 12). A creature that wakes a sleeping ally logs an `ability` event named
+- **Longer effects** (since rules version 12). A creature that wakes a sleeping ally, or since rules version 13 shakes one
+  out of a Hypnotic Pattern, logs an `ability` event named
   `Wake` at the cost `action`, with 0 `targets` and 0 `damage`; the `condition` events with the cause `woken` follow.
   **Damage that goes on** (a poison, an infernal wound) is an `ability` event at the start of the turn of the creature
   that bears it: the `source` is whoever caused it, the name that of the attack or action it came with, the cost `none`,

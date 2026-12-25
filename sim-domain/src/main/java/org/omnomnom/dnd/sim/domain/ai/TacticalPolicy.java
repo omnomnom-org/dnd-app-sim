@@ -65,9 +65,6 @@ public final class TacticalPolicy {
     /** The rounds a mark is assumed to go on helping at most, when it is weighed against the slot it costs. */
     private static final double MOST_ROUNDS_OF_A_MARK = 10;
 
-    /** From how far off a sleeping ally is woken. */
-    private static final int WAKING_REACH_FT = 5;
-
     /** The default shared policy. */
     public static final TurnPolicy DEFAULT = create(TacticsWeights.DEFAULT);
 
@@ -1092,8 +1089,9 @@ public final class TacticalPolicy {
         Combatant controlTarget = Picks.firstMax(enemies, TacticalPolicy::threatOf).orElseThrow();
         Targets targets = new Targets(enemies, toAttack, damageTarget, controlTarget);
 
-        // An ally beside it that sleeps, if that one is worth more awake than what the action would else do.
-        if (wokeAnAlly(api, () -> actionOptions(api, targets, weights).value())) {
+        // An ally that sleeps, if that one is worth more awake than what the action would else do, a breath included.
+        if (WakingTactics.wokeAnAlly(api, moves,
+                () -> Math.max(actionOptions(api, targets, weights).value(), SaveActionTactics.worthForAction(api, targets.damage())))) {
             return;
         }
 
@@ -1122,19 +1120,6 @@ public final class TacticalPolicy {
         // A monster's bonus-action save action, after everything else, from where it now stands. Like the two
         // bonus-action steps above it is not reached on a turn whose action went to a heal or a buff.
         SaveActionTactics.useForBonusAction(turn);
-    }
-
-    /**
-     * The most dangerous of the allies within 5 feet that sleep a sleep somebody else can end, the first of equals, is woken
-     * with the action when its attacks are worth at least what the creature's own action is ({@code otherwise}): an ally awake is
-     * another whole turn. Nobody walks to a sleeper. Returns whether the action went to it, and the turn with it.
-     */
-    private static boolean wokeAnAlly(TurnApi api, DoubleSupplier otherwise) {
-        List<Combatant> asleep = api.allies().stream().filter(Combatant::canBeWoken).toList();
-        return Picks.firstMax(within(api.self(), asleep, WAKING_REACH_FT), TacticalPolicy::threatOf)
-                .filter(ally -> threatOf(ally) >= otherwise.getAsDouble())
-                .filter(api::wake)
-                .isPresent();
     }
 
     /**

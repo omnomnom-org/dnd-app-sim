@@ -184,7 +184,7 @@ final class StatusEffects {
         return any(of) ? active.stream().map(ActiveEffect::spec).filter(of).toList() : List.of();
     }
 
-    private static boolean incapacitates(EffectSpec effect) {
+    static boolean incapacitates(EffectSpec effect) {
         return !Collections.disjoint(effect.conditions(), Conditions.INCAPACITATING);
     }
 
