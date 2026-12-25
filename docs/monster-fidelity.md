@@ -702,14 +702,15 @@ monster's attacks in the same place and the same way a caster weighs a spell aga
   no more often.) This holds for heroes too.
 - **Waking an ally** (since rules version 12; the walk, the Hypnotic Pattern and whom it leaves since rules version 15).
   When somebody's action can end what keeps an ally from acting (a brass dragon's sleep, a Hypnotic Pattern), a creature
-  spends its action on it if one turn of that ally's attacks is worth more than what its own action, a breath included,
-  is expected to do. It takes the ally worth most, the nearest of equals, and walks to one that is farther off when the
-  walk brings it there this turn and is expected to cost it less than what is gained, as a healer does. It leaves an ally
-  that has its next turn anyway, because what holds it is over by then or because damage comes to it at the start of that
-  turn, and one that loses that turn to something else as well (`TurnApi.wakingGivesATurn`). A hit that may wake it before
-  is not waited for, and no turn after the next is counted, nor that the caster may cast its pattern anew. Heroes and
-  monsters do so alike, a wolf as well as a mage. An ally counts for its attacks alone, as everywhere: a wizard asleep is
-  worth its dagger.
+  spends its action on it if one turn of that ally's attacks is worth at least as much as what its own action, a breath
+  included, is expected to do: the ally goes on acting after that turn, so one of two equals wakes the other. It takes
+  the ally worth most, the nearest of equals, and walks to one that is farther off when the walk brings it there this
+  turn and is expected to cost it nothing, or less than what is gained, as a healer does. It leaves an ally that has its
+  next turn anyway, because what holds it is over by then or because damage comes to it at the start of that turn, and
+  one that loses that turn to something else as well (`TurnApi.wakingGivesATurn`). A hit that may wake it before is not
+  waited for, and no turn after the next is counted, nor that the caster may cast its pattern anew. Heroes and monsters
+  do so alike, a wolf as well as a mage. An ally counts for its attacks alone, as everywhere: a wizard asleep is worth
+  its dagger.
 - **Damage that cannot hurt the target counts nothing** (since rules version 7). Whatever deals it, a component of a type
   the target is immune to or absorbs is worth 0: when a creature picks its weapon or routine, weighs a spell or a save
   action, counts whom an area would catch, picks a legendary option or the weapon of an opportunity attack, and works out

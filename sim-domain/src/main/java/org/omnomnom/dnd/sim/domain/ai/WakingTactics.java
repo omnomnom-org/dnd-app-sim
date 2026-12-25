@@ -11,9 +11,10 @@ import org.omnomnom.dnd.sim.domain.grid.GridMath;
  * When the shared policy spends a creature's action on freeing an ally of what that ends: a dragon's Sleep Breath, a Hypnotic
  * Pattern. A hero does it for a hero, and a monster for a monster.
  *
- * <p>The ally has to be worth more in one turn than what the creature's own action is expected to do. That ally may have more
- * than one turn out of it: what else would end the effect later, and when, nobody knows, so only the next turn is counted. An
- * ally that has its next turn anyway, or loses it to something else as well, is left as it is ({@link TurnApi#wakingGivesATurn}).
+ * <p>The ally has to be worth at least as much in one turn as what the creature's own action is expected to do. That ally goes on
+ * acting after it, so between two equals waking gains; but what else would end the effect later, and when, nobody knows, so only
+ * the next turn is counted. An ally that has its next turn anyway, or loses it to something else as well, is left as it is
+ * ({@link TurnApi#wakingGivesATurn}).
  */
 final class WakingTactics {
 
@@ -31,9 +32,9 @@ final class WakingTactics {
     private WakingTactics() {}
 
     /**
-     * Wake the ally that is worth most, the nearest of equals, if it is worth more than {@code ownAction}. The creature walks to one
-     * that is not beside it when the walk brings it there this turn and is expected to cost it less than what it gains
-     * ({@link MovementTactics#walkToHelp}); else the next one is asked about. Returns whether the action went to it.
+     * Wake the ally that is worth most, the nearest of equals, if it is worth at least as much as {@code ownAction}. The creature
+     * walks to one that is not beside it when the walk brings it there this turn and is expected to cost it nothing, or less than
+     * what it gains ({@link MovementTactics#walkToHelp}); else the next one is asked about. Returns whether the action went to it.
      *
      * @param ownAction what the creature's own action is expected to do; asked for only when somebody can be woken
      */
@@ -45,7 +46,7 @@ final class WakingTactics {
         double own = Math.max(0, ownAction.getAsDouble());
         List<Sleeper> worthIt = asleep.stream()
                 .map(ally -> Sleeper.of(ally, api.self()))
-                .filter(sleeper -> sleeper.worth() > own)
+                .filter(sleeper -> sleeper.worth() >= own)
                 .sorted(Comparator.comparingDouble(Sleeper::worth).reversed().thenComparingInt(Sleeper::distanceFt))
                 .toList();
         for (Sleeper sleeper : worthIt) {

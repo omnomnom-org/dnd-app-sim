@@ -508,13 +508,18 @@ final class MovementTactics {
         Optional<Route> route = plan(ally, rangeFt, false)
                 .filter(walk -> walk.arrives() || !onlyIfItArrives)
                 .flatMap(Approach::route)
-                .filter(steps -> exposure(api.self(), steps, ground().threats, api.grid(), weights) < worth);
+                .filter(steps -> isWorth(worth, exposure(api.self(), steps, ground().threats, api.grid(), weights)));
         if (route.isEmpty()) {
             return false;
         }
         walk(route.get());
         walkedToHelp = true;
         return inRange(ally, rangeFt);
+    }
+
+    /** Whether help of that worth is worth a walk that is expected to cost so much. */
+    private static boolean isWorth(double worth, double cost) {
+        return cost == 0 || cost < worth;
     }
 
     /** Walk the route. A creature knocked down on the way stands up again at once if it can, and goes no further. */

@@ -105,27 +105,27 @@ class WakingPolicyTest {
     // ---- what it is worth ------------------------------------------------------------------------------
 
     @ParameterizedTest
-    @CsvSource({"11, true", "10, false"})
-    void aSleeperIsWokenWhenItIsWorthMoreThanTheAction(int sleepersDamage, boolean woken) {
+    @CsvSource({"11, true", "10, true", "9, false"})
+    void aSleeperIsWokenWhenItIsWorthAtLeastAsMuchAsTheAction(int sleepersDamage, boolean woken) {
         EventLog log = roundOf(hero(at(5, 5)), asleep(SLEEPER, at(4, 5), sleepersDamage), beast(at(6, 5), 1));
         assertThat(log.of(CombatEvent.AbilityUse.class)).hasSize(woken ? 1 : 0).allMatch(use -> use.ability().equals(WAKE));
         assertThat(log.of(CombatEvent.Attack.class)).hasSize(woken ? 0 : 1);
         assertThat(woken(log)).hasSize(woken ? 1 : 0);
     }
 
-    /** Neither has anything to attack with: the one is worth nothing, and the other's action is worth no less. */
+    /** Neither has anything to attack with: the one is worth nothing, and the other's action is worth no more. */
     @Test
-    void aCreatureWithNothingToDoLeavesAnotherSuchAsleep() {
+    void aCreatureWithNothingToDoWakesWhoeverSleeps() {
         Combatant bystander = new Combatant(spec(HERO, Side.PARTY, at(5, 5), 1).attacks(List.of()).build());
         Combatant sleeper = new Combatant(spec(SLEEPER, Side.PARTY, at(4, 5), 1).attacks(List.of()).build());
         sleeper.applyEffect(sleep(Ending.OPEN));
-        assertThat(woken(roundOf(bystander, sleeper, beast(at(6, 5), 1)))).isEmpty();
+        assertThat(woken(roundOf(bystander, sleeper, beast(at(6, 5), 1)))).containsExactly(SLEEPER);
         assertThat(woken(roundOf(bystander, asleep(SLEEPER, at(4, 5), 1), beast(at(6, 5), 1)))).containsExactly(SLEEPER);
     }
 
     /** A breath that is ready is a part of what the action could do; one that is spent is not. */
     @ParameterizedTest
-    @CsvSource({"30, true", "31, false"})
+    @CsvSource({"29, true", "30, false"})
     void aBreathThatIsReadyCounts(int sleepersDamage, boolean breathes) {
         // At one half to fail the save, 40 or half of it: 30.
         SaveAction breath = new SaveAction(BREATH, SaveAction.Cost.ACTION, new Area.Cone(15), Ability.DEX, 15, Dice.of(0, 1, 40), DamageType.FIRE,
@@ -164,6 +164,13 @@ class WakingPolicyTest {
     @CsvSource({"59, true", "60, false"})
     void itWalksPastAStrikeThatCostsLessThanWhatIsGained(int strike, boolean goes) {
         assertThat(woken(roundOf(hero(at(5, 5)), asleep(SLEEPER, at(9, 5), 40), beast(at(4, 5), strike)))).hasSize(goes ? 1 : 0);
+    }
+
+    /** An equal gains nothing in its next turn: the creature walks to it when that costs nothing, and takes no strike for it. */
+    @ParameterizedTest
+    @CsvSource({"11, true", "4, false"})
+    void itWalksToAnEqualWhenNobodyStrikesAtIt(int beast, boolean goes) {
+        assertThat(woken(roundOf(hero(at(5, 5)), asleep(SLEEPER, at(9, 5), 10), beast(at(beast, 5), 1)))).hasSize(goes ? 1 : 0);
     }
 
     /** Whoever is worth most cannot be reached, so the next is asked about. */
@@ -226,15 +233,15 @@ class WakingPolicyTest {
         assertThat(log.of(CombatEvent.ControlDenied.class)).isEmpty();
     }
 
-    /** An action that would do its own side more harm than good is no worse than none: it is not given up for an ally worth nothing. */
+    /** An action that would do its own side more harm than good is no worse than none: no strike is taken for an ally worth nothing. */
     @Test
-    void nobodyIsWokenForNothing() {
+    void nobodyTakesAStrikeForNothing() {
         boolean[] woke = {true};
         Combatant hero = hero(at(5, 5));
-        Combatant harmless = new Combatant(spec(SLEEPER, Side.PARTY, at(4, 5), 1).attacks(List.of()).build());
+        Combatant harmless = new Combatant(spec(SLEEPER, Side.PARTY, at(9, 5), 1).attacks(List.of()).build());
         harmless.applyEffect(sleep(Ending.OPEN));
         TurnPolicy asks = (TurnApi turn) -> woke[0] = WakingTactics.wokeAnAlly(turn, new MovementTactics(turn, TacticsWeights.DEFAULT), () -> -5);
-        Encounter.builder(OPEN, List.of(hero, harmless, beast(at(6, 5), 1)), new LabeledRandom(7)).policyFor(c -> c == hero ? asks : TurnPolicy.IDLE).build().runRound();
+        Encounter.builder(OPEN, List.of(hero, harmless, beast(at(4, 5), 1)), new LabeledRandom(7)).policyFor(c -> c == hero ? asks : TurnPolicy.IDLE).build().runRound();
         assertThat(woke[0]).isFalse();
     }
 
