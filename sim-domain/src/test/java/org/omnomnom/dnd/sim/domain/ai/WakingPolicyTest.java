@@ -27,6 +27,7 @@ import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent.ConditionChange;
 import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
+import org.omnomnom.dnd.sim.domain.combat.spell.BuffSpec;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
@@ -210,6 +211,16 @@ class WakingPolicyTest {
         assertThat(log.of(CombatEvent.Attack.class)).isEmpty();
     }
 
+    /** An attack that a Haste would pay for is not made, as after a spell. */
+    @Test
+    void whoeverWakesAnAllyAttacksNobodyThoughItIsHasted() {
+        Combatant hero = hero(at(5, 5));
+        hero.applyBuff(new BuffSpec("haste", "bard", 10, null, null, 2, true, null, false));
+        EventLog log = roundOf(hero, asleep(SLEEPER, at(4, 5), 100), beast(at(6, 5), 1));
+        assertThat(woken(log)).containsExactly(SLEEPER);
+        assertThat(log.of(CombatEvent.Attack.class)).isEmpty();
+    }
+
     /** A caster closes in no nearer than its spell needs. */
     @Test
     void aCasterThatWokeAnAllyStaysAtTheRangeOfItsSpell() {
@@ -314,7 +325,8 @@ class WakingPolicyTest {
     private static EventLog twoRoundsOfAPattern(Side casters, int slots, String... order) {
         Side others = casters == Side.PARTY ? Side.ENEMY : Side.PARTY;
         SpellcastingSpec casting = new SpellcastingSpec(
-                Ability.INT, List.of(new SpellcastingSpec.Slot(3, slots)), List.of(), List.of(SpellCatalog.HYPNOTIC_PATTERN), false);
+                Ability.INT, List.of(new SpellcastingSpec.Slot(1, 4), new SpellcastingSpec.Slot(3, slots)), List.of(),
+                List.of(SpellCatalog.HEX, SpellCatalog.HYPNOTIC_PATTERN), false);
         Map<String, CombatantSpec.Builder> specs = Map.of(
                 CASTER, spec(CASTER, casters, at(2, 5), 1).attacks(List.of()).spellcasting(casting),
                 FREE, spec(FREE, others, at(15, 5), 20).saveBonuses(Map.of(Ability.WIS, 1000)),
@@ -376,12 +388,26 @@ class WakingPolicyTest {
         assertThat(denied(log)).containsExactly(SLEEPER, SECOND_SLEEPER, SECOND_SLEEPER);
     }
 
-    /** Everybody knows how many slots a caster has left. One that has none for the pattern cannot cast it anew. */
+    /** Everybody knows how many slots a caster has left. One that has none for the pattern, but for a Hex, cannot cast it anew. */
     @Test
     void theLastSleeperOfACasterThatIsOutOfSlotsIsWoken() {
         EventLog log = twoRoundsOfAPattern(Side.PARTY, 1, FREE, CASTER, SLEEPER);
         assertThat(woken(log)).containsExactly(SLEEPER);
         assertThat(denied(log)).containsExactly(SLEEPER);
+    }
+
+    /** A creature that has either an action or a Bonus Action knows as much. */
+    @Test
+    void aCreatureWithOneOfTheTwoActionsLeavesTheLastSleeperToo() {
+        SpellcastingSpec casting = new SpellcastingSpec(
+                Ability.INT, List.of(new SpellcastingSpec.Slot(3, 4)), List.of(), List.of(SpellCatalog.HYPNOTIC_PATTERN), false);
+        Combatant hero = new Combatant(spec(HERO, Side.PARTY, at(5, 5), 20).abilities(QUICK).build());
+        hero.applyEffect(EffectSpec.of(BEAST, "Slowing Breath", Ending.OPEN).limiting(Limits.NONE.withActionOrBonus()));
+        Combatant caster = new Combatant(spec(BEAST, Side.ENEMY, at(6, 5), 1).abilities(SECOND).spellcasting(casting).build());
+        caster.setConcentratingOn(SpellCatalog.HYPNOTIC_PATTERN.id());
+        Combatant sleeper = new Combatant(spec(SLEEPER, Side.PARTY, at(4, 5), 100).build());
+        sleeper.applyEffect(sleep(Ending.OPEN).heldBy(BEAST));
+        assertThat(woken(roundOf(hero, caster, sleeper))).isEmpty();
     }
 
     /** The pattern goes with its caster: there is nobody left to wake. */
@@ -393,12 +419,17 @@ class WakingPolicyTest {
         assertThat(denied(log)).containsExactly(SLEEPER);
     }
 
-    /** A dragon's sleep needs no concentration: that the dragon is next changes nothing. */
+    /** A dragon's sleep needs no concentration: that the dragon is next changes nothing, though it concentrates on something else. */
     @Test
     void theSleeperOfABreathIsWokenThoughTheDragonIsNext() {
+        SpellcastingSpec casting = new SpellcastingSpec(
+                Ability.CHA, List.of(new SpellcastingSpec.Slot(3, 4)), List.of(), List.of(SpellCatalog.HOLD_PERSON), false);
         Combatant hero = new Combatant(spec(HERO, Side.PARTY, at(5, 5), 20).abilities(QUICK).build());
-        Combatant dragon = new Combatant(spec(BEAST, Side.ENEMY, at(6, 5), 1).abilities(SECOND).build());
-        assertThat(woken(roundOf(hero, dragon, asleep(SLEEPER, at(4, 5), 100)))).containsExactly(SLEEPER);
+        Combatant dragon = new Combatant(spec(BEAST, Side.ENEMY, at(6, 5), 1).abilities(SECOND).spellcasting(casting).build());
+        dragon.setConcentratingOn(SpellCatalog.HOLD_PERSON.id());
+        Combatant sleeper = asleep(SLEEPER, at(4, 5), 100);
+        sleeper.applyEffect(EffectSpec.of(BEAST, "Curse", Ending.OPEN, Condition.POISONED).heldBy(BEAST));
+        assertThat(woken(roundOf(hero, dragon, sleeper))).containsExactly(SLEEPER);
     }
 
     /** An action that would do its own side more harm than good is no worse than none: no strike is taken for an ally worth nothing. */
