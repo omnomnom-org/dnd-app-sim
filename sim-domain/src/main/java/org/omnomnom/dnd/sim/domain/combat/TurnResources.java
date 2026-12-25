@@ -8,8 +8,10 @@ public final class TurnResources {
     int movementFt;
     /** Remaining attacks in the current Attack action (set when the action is spent). */
     int attacksRemaining;
-    /** Extra single-attack actions from a buff (Haste) or feature, each good for one weapon attack. */
+    /** Extra single-attack actions from a buff (Haste), each good for one weapon attack. */
     int extraAttackActions;
+    /** Strikes a feature gives beside the action (Martial Arts), each good for one attack hand to hand. */
+    int bonusStrikes;
     /** A spell slot was expended this turn. */
     boolean slotSpent;
     /** A spell of level 1 or higher was cast this turn, with or without a slot. */
@@ -109,6 +111,21 @@ public final class TurnResources {
 
     public int extraAttackActions() {
         return extraAttackActions;
+    }
+
+    /**
+     * Whether the turn has an attack left that can be made with this weapon: the Attack action or what is left of it, an
+     * extra action that is good for one attack, or, hand to hand, a strike that Martial Arts gives ("You can make an Unarmed
+     * Strike as a Bonus Action"): nobody throws a dagger with that.
+     */
+    public boolean pays(AttackProfile weapon) {
+        return action || attacksRemaining > 0 || extraAttackActions > 0 || bonusStrikes > 0 && weapon.kind() == AttackKind.MELEE;
+    }
+
+    /** One of the strikes that a feature of {@code self} gave is made, and the feature is told so. */
+    void payBonusStrike(Combatant self) {
+        bonusStrikes -= 1;
+        self.features().forEach(f -> f.onBonusStrike(self));
     }
 
     /**

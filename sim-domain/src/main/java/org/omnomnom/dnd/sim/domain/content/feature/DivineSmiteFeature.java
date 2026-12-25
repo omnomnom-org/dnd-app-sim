@@ -2,7 +2,6 @@ package org.omnomnom.dnd.sim.domain.content.feature;
 
 import java.util.List;
 import java.util.Locale;
-import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.ExtraDamage;
 import org.omnomnom.dnd.sim.domain.combat.Feature;
@@ -15,6 +14,8 @@ import org.omnomnom.dnd.sim.domain.dice.Dice;
  * Divine Smite (Paladin), the spell of the seed: level 1, casting time "Bonus Action, which you take immediately
  * after hitting a target with a Melee weapon or an Unarmed Strike"; 2d8 Radiant damage, 1d8 more for each slot level
  * above 1, and "The damage increases by 1d8 if the target is a Fiend or an Undead."
+ *
+ * <p>A javelin is a Melee weapon also when it is thrown, so a hit with one is a hit to smite on, and one with a bow is not.
  *
  * <p>It is cast on a hit, so there is no decision to hand a policy and it stays a rider on the hit. But it is a spell
  * and costs what one costs. It takes the turn's Bonus Action, so it is cast once a turn at most, never on a turn
@@ -39,7 +40,7 @@ public final class DivineSmiteFeature implements Feature {
 
     @Override
     public List<ExtraDamage> onHit(OnHitContext ctx) {
-        if (ctx.turn() == null || ctx.reaction() || ctx.weapon().kind() != AttackKind.MELEE) {
+        if (ctx.turn() == null || ctx.reaction() || !ctx.weapon().isMeleeWeapon()) {
             return List.of();
         }
         Combatant self = ctx.self();

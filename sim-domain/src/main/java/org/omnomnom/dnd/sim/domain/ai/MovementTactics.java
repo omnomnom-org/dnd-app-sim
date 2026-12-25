@@ -333,6 +333,22 @@ final class MovementTactics {
     }
 
     /**
+     * Make the plain move towards {@code target} if the creature can use its action from where that ends, though it does not
+     * bring it within {@code rangeFt}: a fighter that cannot come to blows this turn walks as near as it can and throws.
+     * Returns whether it can; if not, it has not moved.
+     *
+     * @param actsFrom whether the creature can do something with its action from this cell
+     */
+    boolean closeInIf(Combatant target, int rangeFt, Predicate<Cell> actsFrom) {
+        Optional<Approach> plain = plainMove(target, rangeFt);
+        if (!actsFrom.test(plain.map(Approach::destination).orElse(api.self().position()))) {
+            return false;
+        }
+        plain.flatMap(Approach::route).ifPresent(this::walk);
+        return true;
+    }
+
+    /**
      * {@link #closeIn}, or the Dash action and a longer walk, for what the creature means to use its action on.
      * Returns whether it Dashed: its action is then spent, and it attacks nobody this turn.
      *
@@ -423,9 +439,9 @@ final class MovementTactics {
      * else arrives: measured on the libraries, the side that Dashed whenever its action would otherwise go unused
      * lost more fights for it. So a creature Dashes only when the walk ends beyond the reach of every opponent that
      * can act: farther from each, as the crow flies, than that opponent's Speed and the reach of its strongest melee
-     * attack together, so that none can walk up and strike it with a plain move. An opponent with no melee attack, or
-     * one that cannot act, does not keep it from Dashing. It is read off straight distances and asks the planner
-     * nothing.
+     * attack together, so that none can walk up and strike it with a plain move. An opponent with no melee attack, an
+     * archer with a sword at its side (it shoots and does not walk up), or one that cannot act, does not keep it from
+     * Dashing. It is read off straight distances and asks the planner nothing.
      */
     private boolean worthADash(Cell end, List<Combatant> enemies) {
         Grid grid = api.grid();
@@ -434,7 +450,7 @@ final class MovementTactics {
 
     /** Whether a plain move brings {@code opponent} within reach of a creature this many feet off, as the crow flies. */
     private static boolean walksUpAndStrikes(Combatant opponent, int distanceFt) {
-        List<AttackProfile> melee = opponent.activeAttacks().stream().filter(a -> a.kind() == AttackKind.MELEE).toList();
+        List<AttackProfile> melee = opponent.activeAttacks().stream().filter(a -> a.kind() == AttackKind.MELEE && a.isInHand()).toList();
         return Picks.firstMax(melee, AttackProfile::averageDamage)
                 .filter(weapon -> distanceFt <= Conditions.effectiveSpeedFt(opponent) + weapon.reachFtOrDefault())
                 .isPresent();

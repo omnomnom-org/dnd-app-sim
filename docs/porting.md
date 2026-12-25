@@ -146,8 +146,8 @@ the reason new behaviour had to be switched on by data only the service's monste
   reckless attack, sneak attack, divine smite, martial arts, stunning strike, Wild Shape, Dark One's Blessing,
   Hunter's Mark, aura, Colossus Slayer), the spell catalog, the six reference fillers and compiled SRD monsters,
   driven by the tactical AI. A changed AC, hit-point total, slot count or feature rider anywhere diverges a fight.
-  The monsters bring Multiattack routines, legendary options, save actions and Recharge rolls into these fights (204
-  `ability`, 126 `recharge` and 156 `legendary` events; another 63 `ability` events are a rogue's Steady Aim). **Every hero is a legal character as it is written**: the
+  The monsters bring Multiattack routines, legendary options, save actions and Recharge rolls into these fights (196
+  `ability`, 122 `recharge` and 151 `legendary` events; another 133 `ability` events are a rogue's Steady Aim). **Every hero is a legal character as it is written**: the
   395 heroes are genomes drawn by `Genomes.randomGenome`, and `BuildSweepGoldenTest` asserts that each equals its own
   repair. (Until the scenarios package the sweep held recipes compiled as written that no table would allow, a rogue
   in chain mail and a level 3 bard with Bless among them.) The monsters of a fight are drawn from every monster of
@@ -171,8 +171,8 @@ the reason new behaviour had to be switched on by data only the service's monste
   and 11, one generation). Measuring 40 seeds a slot showed that **a run of several generations ends with every build
   on one front whatever the library**: the selection keeps the front. So the two long slots (level 3, four
   generations, four classes; level 5, six generations) are recorded for the breeding chain and asked only to end with
-  four builds. The seeds chosen are all 1; the short runs end on 8, 4, 4 and 10 ranks. Of the 48 builds
-  a level, 4, 11, 24 and 5 clear the day on some of their eight days at levels 3, 5, 11 and 17. `OptimizerGoldenTest`
+  four builds. The seeds chosen are 1, but for the long run of level 3 (3); the short runs end on 8, 5, 4 and 10 ranks. Of the 48 builds
+  a level, 4, 11, 26 and 5 clear the day on some of their eight days at levels 3, 5, 11 and 17. `OptimizerGoldenTest`
   checks all of this on the recorded file (four runs on three fronts, two long runs with four builds, at every level
   a build that clears a day and one that never does). When a run no longer holds what it should, it names the task
   that chooses another seed. When a level's builds all clear the day or none does there is nothing to choose again,

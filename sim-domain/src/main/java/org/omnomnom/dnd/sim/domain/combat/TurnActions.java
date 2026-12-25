@@ -66,6 +66,8 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
         EXTRA_ATTACK,
         /** A Haste-style extra action, good for a single weapon attack. */
         EXTRA_ACTION,
+        /** A strike hand to hand that a feature gives beside the action (Martial Arts). */
+        BONUS_STRIKE,
         NONE
     }
 
@@ -173,11 +175,12 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
 
     /**
      * The first attack spends the Attack action and grants the Extra Attack(s); further attacks in the same action draw
-     * from attacksRemaining. Once both are spent, a Haste-style extra action can fund one more single weapon attack.
+     * from attacksRemaining. Once both are spent, a Haste-style extra action can fund one more single weapon attack, and
+     * then come the strikes of Martial Arts, which are made hand to hand ({@link TurnResources#pays}).
      */
     @Override
     public OptionalInt attack(Combatant target, AttackProfile profile) {
-        Funding funding = funding();
+        Funding funding = funding(profile);
         if (!canAct() || !target.isConscious() || funding == Funding.NONE) {
             return OptionalInt.empty();
         }
@@ -201,14 +204,23 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
         return Conditions.canAct(self);
     }
 
-    private Funding funding() {
+    private Funding funding(AttackProfile weapon) {
+        if (!resources.pays(weapon)) {
+            return Funding.NONE;
+        }
+        Funding attackAction = attackAction();
+        if (attackAction != Funding.NONE) {
+            return attackAction;
+        }
+        return resources.extraAttackActions > 0 ? Funding.EXTRA_ACTION : Funding.BONUS_STRIKE;
+    }
+
+    /** What pays for an attack of the Attack action: the action itself, or what is left of it; {@link Funding#NONE} when neither is there. */
+    private Funding attackAction() {
         if (resources.action) {
             return Funding.ACTION;
         }
-        if (resources.attacksRemaining > 0) {
-            return Funding.EXTRA_ATTACK;
-        }
-        return resources.extraAttackActions > 0 ? Funding.EXTRA_ACTION : Funding.NONE;
+        return resources.attacksRemaining > 0 ? Funding.EXTRA_ATTACK : Funding.NONE;
     }
 
     private void pay(Funding funding) {
@@ -225,6 +237,7 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
                 }
             }
             case EXTRA_ATTACK -> resources.attacksRemaining -= 1;
+            case BONUS_STRIKE -> resources.payBonusStrike(self);
             case NONE -> throw new IllegalStateException("an attack that is not funded cannot be paid for");
         }
     }
@@ -276,9 +289,8 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
 
     @Override
     public OptionalInt useInRoutine(SaveAction action, Cell aim) {
-        Funding funding = funding();
-        boolean paidByTheAttackAction = funding == Funding.ACTION || funding == Funding.EXTRA_ATTACK;
-        if (!canAct() || !paidByTheAttackAction) {
+        Funding funding = attackAction();
+        if (!canAct() || funding == Funding.NONE) {
             return OptionalInt.empty();
         }
         OptionalInt dealt = resolvers.saveActions().useInRoutine(self, action, aim);

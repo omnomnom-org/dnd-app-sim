@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
+import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.Feature;
 import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
@@ -177,6 +178,89 @@ class CharacterCompilerTest {
         assertThat(r.reachFt()).isNull();
         var m = CharacterCompiler.weaponAttack(base().fightingStyle(FightingStyle.ARCHERY).build());
         assertThat(m.attackBonus()).isEqualTo(3 + 2);
+    }
+
+    // ---- the second weapon ----------------------------------------------------------------------
+
+    static final WeaponInfo JAVELIN = weapon("Javelin", AttackKind.MELEE, 1, 6, DamageType.PIERCING, null, null, 30, 120, WeaponProperty.THROWN);
+    static final WeaponInfo DAGGER = weapon("Dagger", AttackKind.MELEE, 1, 4, DamageType.PIERCING, null, null, 20, 60,
+            WeaponProperty.FINESSE, WeaponProperty.LIGHT, WeaponProperty.THROWN);
+    static final WeaponInfo SHORTSWORD = weapon("Shortsword", AttackKind.MELEE, 1, 6, DamageType.PIERCING, null, null, null, null,
+            WeaponProperty.FINESSE, WeaponProperty.LIGHT);
+
+    private static AttackProfile second(BuildSpec.Builder spec, WeaponInfo weapon, boolean thrown) {
+        List<AttackProfile> attacks = CharacterCompiler.compile(spec.secondWeapon(new SecondWeapon(weapon, thrown)).build()).activeAttacks();
+        assertThat(attacks).hasSize(2);
+        assertThat(attacks.get(0)).as("the main weapon comes first and is as it was").isEqualTo(CharacterCompiler.weaponAttack(spec.build()));
+        assertThat(attacks.get(0).isInHand()).isTrue();
+        return attacks.get(1);
+    }
+
+    @Test
+    void aBuildWithoutASecondWeaponHasOneAttack() {
+        assertThat(CharacterCompiler.compile(base().build()).activeAttacks()).containsExactly(CharacterCompiler.weaponAttack(base().build()));
+    }
+
+    /** "If the weapon is a Melee weapon, use the same ability modifier for the attack and damage rolls that you use for a melee attack". */
+    @Test
+    void aThrownWeaponIsARangedAttackWithTheAbilityOfAMeleeOne() {
+        AttackProfile javelin = second(base(), JAVELIN, true);
+        assertThat(javelin.kind()).isEqualTo(AttackKind.RANGED);
+        assertThat(javelin.reachFt()).isNull();
+        assertThat(javelin.rangeFt()).isEqualTo(30);
+        assertThat(javelin.rangeLongFt()).isEqualTo(120);
+        assertThat(javelin.attackBonus()).isEqualTo(3 + 2); // Str +3, prof +2
+        assertThat(javelin.damage()).isEqualTo(Dice.of(1, 6, 3));
+        assertThat(javelin.usesStrength()).isTrue();
+        assertThat(javelin.isMeleeWeapon()).isTrue();
+        assertThat(javelin.isInHand()).isFalse();
+        // a dagger has the better of the two, which here is Dexterity
+        AttackProfile dagger = second(BuildSpec.builder("T", ROGUE, 3, AbilityScores.of(10, 18, 14, 10, 10, 10), RAPIER), DAGGER, true);
+        assertThat(dagger.damage()).isEqualTo(Dice.of(1, 4, 4));
+        assertThat(dagger.usesStrength()).isFalse();
+        assertThat(dagger.finesse()).isTrue();
+    }
+
+    @Test
+    void theBladeAnArcherCarriesIsAMeleeAttackThatIsNotInHand() {
+        AttackProfile blade = second(BuildSpec.builder("T", FIGHTER, 3, AbilityScores.of(10, 16, 14, 10, 10, 10), LONGBOW), SHORTSWORD, false);
+        assertThat(blade.kind()).isEqualTo(AttackKind.MELEE);
+        assertThat(blade.reachFt()).isEqualTo(5);
+        assertThat(blade.rangeFt()).isNull();
+        assertThat(blade.attackBonus()).isEqualTo(3 + 2);
+        assertThat(blade.isInHand()).isFalse();
+    }
+
+    /** "+2 bonus to attack rolls you make with Ranged weapons": an archer's bow has it; its blade and what it throws have not. */
+    @Test
+    void archeryReachesABowAndNoThrownWeapon() {
+        AbilityScores scores = AbilityScores.of(16, 16, 14, 10, 10, 10);
+        BuildSpec.Builder archer = BuildSpec.builder("T", FIGHTER, 3, scores, LONGBOW).fightingStyle(FightingStyle.ARCHERY);
+        assertThat(CharacterCompiler.weaponAttack(archer.build()).attackBonus()).isEqualTo(3 + 2 + 2);
+        assertThat(second(archer, JAVELIN, true).attackBonus()).isEqualTo(3 + 2);
+        assertThat(second(archer, SHORTSWORD, false).attackBonus()).isEqualTo(3 + 2);
+        assertThat(second(archer, LONGBOW, false).attackBonus()).as("a second bow").isEqualTo(3 + 2 + 2);
+    }
+
+    /** The Champion's critical range is for every weapon; the dice of two hands are for the weapon held in them. */
+    @Test
+    void theSecondWeaponCritsLikeTheFirstAndIsHeldInOneHand() {
+        AttackProfile longsword = second(BuildSpec.builder("T", FIGHTER, 3, AbilityScores.of(16, 14, 14, 10, 10, 10), GREATSWORD)
+                .subclass("champion").twoHanded(true), LONGSWORD, false);
+        assertThat(longsword.critRange()).isEqualTo(19);
+        assertThat(longsword.damage()).isEqualTo(Dice.of(1, 8, 3));
+    }
+
+    /** A class proficient with simple weapons only: it has its bonus with the javelin and not with the longsword beside it. */
+    @Test
+    void proficiencyIsAskedForEachWeaponAlone() {
+        ClassTraining simpleOnly = new ClassTraining(Set.of(), Set.of(WeaponInfo.Category.SIMPLE), Set.of());
+        ClassInfo farmer = new ClassInfo("farmer", 8, List.of(), List.of(), simpleOnly, Map.of());
+        WeaponInfo simpleJavelin = new WeaponInfo("Javelin", WeaponInfo.Category.SIMPLE, AttackKind.MELEE, 1, 6, DamageType.PIERCING,
+                EnumSet.of(WeaponProperty.THROWN), null, null, 30, 120);
+        BuildSpec.Builder spec = BuildSpec.builder("T", farmer, 3, AbilityScores.of(16, 10, 14, 10, 10, 10), LONGSWORD);
+        assertThat(second(spec, simpleJavelin, true).attackBonus()).isEqualTo(3 + 2);
+        assertThat(CharacterCompiler.weaponAttack(spec.build()).attackBonus()).isEqualTo(3);
     }
 
     @Test

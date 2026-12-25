@@ -7,6 +7,7 @@ import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.function.DoubleSupplier;
 import java.util.function.ToDoubleFunction;
+import java.util.function.ToIntFunction;
 import java.util.stream.Stream;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
@@ -330,15 +331,15 @@ public final class TacticalPolicy {
     }
 
     /**
-     * How close the creature must be to attack the way it means to: for its strongest routine when it has routines,
-     * else for its primary weapon. Empty for a creature with neither.
+     * How close the creature must be to attack {@code target} the way it means to: for its strongest routine when it has
+     * routines, else for the weapon that does the most to it. Empty for a creature with neither.
      */
-    private static OptionalInt attackRangeFt(Combatant self) {
+    private static OptionalInt attackRangeFt(Combatant self, Combatant target) {
         List<AttackRoutine> routines = routinesOf(self);
         if (!routines.isEmpty()) {
             return OptionalInt.of(routineRangeFt(routines));
         }
-        AttackProfile weapon = primaryWeapon(self);
+        AttackProfile weapon = weaponAgainst(self, target);
         return weapon == null ? OptionalInt.empty() : OptionalInt.of(weaponRangeFt(weapon));
     }
 
@@ -971,7 +972,7 @@ public final class TacticalPolicy {
      * attack with, the damage target.
      */
     private static Combatant markTarget(TurnApi api, MovementTactics moves, Targets targets, TacticsWeights weights) {
-        OptionalInt rangeFt = attackRangeFt(api.self());
+        OptionalInt rangeFt = attackRangeFt(api.self(), targets.damage());
         return rangeFt.isEmpty() || actionOptions(api, targets, weights).casts()
                 ? targets.damage()
                 : moves.weaponTarget(targets.damage(), rangeFt.getAsInt(), targets.toAttack());
@@ -1035,34 +1036,26 @@ public final class TacticalPolicy {
     }
 
     /**
-     * Steady Aim (Rogue): a creature that has it and means to attack with its weapon takes it when some enemy can be
-     * attacked from where it stands, and attacks the best-scored of those without moving. That is the enemy it would
-     * rather attack than any other if that one can be attacked from there; and if it is not, the creature stays all the
-     * same: it does not weigh a better target it would have to walk to against the Advantage. When nobody can be attacked
-     * from where it stands it does not aim, and closes in as any other creature does. Returns whom it aimed at; the engine
-     * refuses it to a creature that has moved or has spent its Bonus Action ({@link TurnApi#steadyAim}).
+     * Steady Aim (Rogue): a creature that has it and means to attack with a weapon takes it when some enemy can be
+     * attacked from where it stands, and attacks without moving ({@link #attackFromHere}): with the rapier when somebody is
+     * beside it, and else with the bow. The Advantage makes up for an enemy at arm's length. What it would have to walk for,
+     * a better target or the better weapon, is not weighed against the Advantage. When nobody can be attacked from where it
+     * stands it does not aim, and closes in as any other creature does. Returns the attack it aimed; the engine refuses it to
+     * a creature that has moved or has spent its Bonus Action ({@link TurnApi#steadyAim}).
      */
-    private static Optional<Combatant> trySteadyAim(TurnApi api, Targets targets, TacticsWeights weights) {
+    private static Optional<WeaponAttack> trySteadyAim(TurnApi api, Targets targets, TacticsWeights weights) {
         Combatant self = api.self();
-        if (self.features().stream().noneMatch(Feature::steadyAim) || !attacksWithItsWeapon(api, targets, weights)) {
+        if (self.features().stream().noneMatch(Feature::steadyAim) || !attacksWithAWeapon(api, targets, weights)) {
             return Optional.empty();
         }
-        return bestInReach(self, primaryWeapon(self), targets.toAttack(), weights).filter(target -> api.steadyAim());
+        return attackFromHere(api, targets.toAttack(), TacticalPolicy::utmostRangeFt, weights).filter(attack -> api.steadyAim());
     }
 
-    /** Whether the action of the turn is there and would go to the creature's weapon: not to a spell, a routine or a save action. */
-    private static boolean attacksWithItsWeapon(TurnApi api, Targets targets, TacticsWeights weights) {
+    /** Whether the action of the turn is there and would go to a weapon: not to a spell, a routine or a save action. */
+    private static boolean attacksWithAWeapon(TurnApi api, Targets targets, TacticsWeights weights) {
         Combatant self = api.self();
         return api.resources().action() && primaryWeapon(self) != null && routinesOf(self).isEmpty() && self.spec().saveActions().isEmpty()
                 && !actionOptions(api, targets, weights).casts();
-    }
-
-    /** The best-scored of {@code candidates} that the creature can attack with the weapon from where it stands, the first of equals. */
-    private static Optional<Combatant> bestInReach(
-            Combatant self, AttackProfile weapon, List<Combatant> candidates, TacticsWeights weights) {
-        List<Combatant> inReach = candidates.stream()
-                .filter(e -> usableAt(weapon, GridMath.distanceFt(self.position(), e.position()))).toList();
-        return Picks.firstMax(inReach, e -> scoreTarget(self, e, weights));
     }
 
     // ---- the turn ------------------------------------------------------------------------------
@@ -1102,11 +1095,11 @@ public final class TacticalPolicy {
         }
 
         // Steady Aim (bonus action) at somebody it can attack from where it stands; it then attacks that one.
-        Optional<Combatant> aimedAt = trySteadyAim(api, targets, weights);
+        Optional<WeaponAttack> aimed = trySteadyAim(api, targets, weights);
         // Hunter's Mark or Hex on the creature it will attack (bonus action), before attacking.
         tryMark(api, moves, targets, weights);
-        if (aimedAt.isPresent()) {
-            strike(api, moves, weaponAgainst(api, aimedAt.get(), weights), aimedAt.get(), targets, weights);
+        if (aimed.isPresent()) {
+            strike(api, moves, aimed.get(), targets, weights);
         } else {
             castOrAttack(api, moves, targets, weights);
         }
@@ -1131,7 +1124,7 @@ public final class TacticalPolicy {
      */
     private static void breakFree(TurnApi api, MovementTactics moves, Targets targets) {
         if (api.self().isHeld() && api.resources().action() && api.escape()) {
-            attackRangeFt(api.self()).ifPresent(rangeFt -> moves.afterEscaping(targets.damage(), rangeFt, targets.toAttack()));
+            attackRangeFt(api.self(), targets.damage()).ifPresent(rangeFt -> moves.afterEscaping(targets.damage(), rangeFt, targets.toAttack()));
         }
     }
 
@@ -1275,8 +1268,8 @@ public final class TacticalPolicy {
      * Fall back on what reaches: the action step chose something and could not do it, and the action is unspent.
      * The creature chooses again among what it can do from where it stands: each cantrip and each levelled spell it
      * can pay for (not a second slot this turn, and no second spell that needs concentration) that has an enemy
-     * within its range, valued as usual against the enemy it would be aimed at among those in range; and its weapon,
-     * against the best-scored enemy it can attack without moving. The better of the two is done, by the same measure
+     * within its range, valued as usual against the enemy it would be aimed at among those in range; and the weapon
+     * attack it can make without moving ({@link #attackFromHere}). The better of the two is done, by the same measure
      * as the first time ({@link ActionOptions#casts}). Who stands and who sleeps is asked anew, since a sorcerer may
      * come here after a Quickened spell that left its cantrip nobody to go at. Returns whether anything was done.
      */
@@ -1285,15 +1278,13 @@ public final class TacticalPolicy {
         List<Combatant> enemies = standing(targets.enemies());
         List<Combatant> toAttack = worthAttacking(enemies);
         SpellChoice spell = Picks.firstMax(spellsThatReach(api, enemies, toAttack, weights), SpellChoice::ev).orElse(null);
-        Footing here = Footing.of(api, weights);
-        AttackProfile weapon = primaryWeapon(self, here.against(targets.damage()));
-        Optional<Combatant> inReach = weapon == null ? Optional.empty() : bestWithin(self, toAttack, weaponRangeFt(weapon), weights);
-        double weaponEv = inReach.isPresent() ? expectedTurnDamage(self, here.against(inReach.get()), weights) : NO_ATTACK;
+        Optional<WeaponAttack> attack = attackFromHere(api, toAttack, TacticalPolicy::weaponRangeFt, weights);
+        double weaponEv = attack.map(a -> expectedTurnDamage(api, a, weights)).orElse(NO_ATTACK);
         if (new ActionOptions(weaponEv, spell).casts()) {
             return castChosen(api, spell, spell.target(), enemies, weights);
         }
-        inReach.ifPresent(target -> strike(api, moves, weapon, target, targets, weights));
-        return inReach.isPresent();
+        attack.ifPresent(first -> strike(api, moves, first, targets, weights));
+        return attack.isPresent();
     }
 
     /** Every spell the creature may cast now that has an enemy within its range, aimed at the best of those in range. */
@@ -1323,19 +1314,23 @@ public final class TacticalPolicy {
 
     /**
      * From how far off the creature could still do something to {@code target} with its action: the longest range
-     * among its weapon and the spells it would cast at it if it had nothing better to do. A creature that a plain
-     * move brings this near does not Dash: it walks, and falls back on what reaches from there.
+     * among its weapons that can hurt it and the spells it would cast at it if it had nothing better to do. A creature that
+     * a plain move brings this near does not Dash: it walks, and falls back on what reaches from there.
      */
     private static int farthestReachFt(TurnApi api, Combatant target, List<Combatant> enemies) {
         Combatant self = api.self();
-        AttackProfile weapon = weaponAgainst(self, target);
+        int weaponFt = self.activeAttacks().stream()
+                .filter(weapon -> isOfUse(self, weapon, target))
+                .mapToInt(TacticalPolicy::weaponRangeFt)
+                .max()
+                .orElse(0);
         int spellFt = castable(self, api.resources().slotSpent()).stream()
                 .map(cast -> aimedAt(self, cast, target, enemies, Footing.FREE))
                 .filter(choice -> choice.ev() > NO_ATTACK)
                 .mapToInt(SpellChoice::rangeFt)
                 .max()
                 .orElse(0);
-        return weapon == null ? spellFt : Math.max(spellFt, weaponRangeFt(weapon));
+        return Math.max(spellFt, weaponFt);
     }
 
     /** The best-scored of {@code candidates} within {@code rangeFt} of the creature, the first of equals. */
@@ -1369,15 +1364,112 @@ public final class TacticalPolicy {
         return true;
     }
 
+    // ---- weapon attacks ------------------------------------------------------------------------
+
+    /** An attack with a weapon: which one, and at whom. */
+    private record WeaponAttack(AttackProfile weapon, Combatant target) {
+
+        /** What a hit is worth on this footing. */
+        double worth(Footing here) {
+            return here.against(target).worth(weapon);
+        }
+    }
+
     /** The weapon that does the most to {@code target}, the first of equals; null for a creature with none. */
     private static AttackProfile weaponAgainst(Combatant self, Combatant target) {
         return primaryWeapon(self, Footing.FREE.against(target));
     }
 
+    /**
+     * Whether it makes sense to attack {@code target} with the weapon: it can hurt it, or nothing the creature has can. Nobody
+     * throws a javelin at what only its sword can hurt.
+     */
+    private static boolean isOfUse(Combatant self, AttackProfile weapon, Combatant target) {
+        Footing there = Footing.FREE.against(target);
+        return there.worth(weapon) > 0 || there.worth(weaponAgainst(self, target)) <= 0;
+    }
+
+    /**
+     * How far off the creature attacks somebody it would not walk to, because it aims or has attacks left: with what it has
+     * in hand as far as that goes at all, as an archer shoots at long range rather than not at all. What it carries beside
+     * that it uses within its normal range only, here as everywhere.
+     */
+    private static int utmostRangeFt(AttackProfile weapon) {
+        boolean atLongRange = weapon.isInHand() && weapon.rangeLongFt() != null;
+        return atLongRange ? weapon.rangeLongFt() : weaponRangeFt(weapon);
+    }
+
+    /** What the Attack action is expected to deal if it goes to this attack from where the creature stands; to its routine, if it has one. */
+    private static double expectedTurnDamage(TurnApi api, WeaponAttack attack, TacticsWeights weights) {
+        Combatant self = api.self();
+        Footing here = Footing.of(api, weights);
+        return routinesOf(self).isEmpty()
+                ? attack.worth(here) * (1 + self.extraAttacks()) * weights.assumedHitChance()
+                : expectedTurnDamage(self, here.against(attack.target()), weights);
+    }
+
+    /**
+     * The attack the creature makes if it stays where it stands. It goes at the best-scored of {@code candidates} that its main
+     * weapon, the one that deals most, carries to; if that carries to nobody, at the best-scored that the next does, and so
+     * on. Whoever it is, it is attacked with the weapon worth most from here ({@link #attackAt}). Empty when nothing carries
+     * to anybody.
+     *
+     * @param rangeFt how far a weapon is used
+     */
+    private static Optional<WeaponAttack> attackFromHere(
+            TurnApi api, List<Combatant> candidates, ToIntFunction<AttackProfile> rangeFt, TacticsWeights weights) {
+        return api.self().activeAttacks().stream()
+                .filter(api.resources()::pays)
+                .sorted(Comparator.comparingDouble(TacticalPolicy::weaponAverageDamage).reversed())
+                .flatMap(weapon -> bestFor(api.self(), weapon, rangeFt.applyAsInt(weapon), candidates, weights).stream())
+                .findFirst()
+                .flatMap(target -> attackAt(api, target, rangeFt, weights));
+    }
+
+    /**
+     * The attack at {@code target} from where the creature stands with the weapon that is worth most there ({@link Footing}),
+     * the first of equals, of those that carry to it, are of use against it, and that the turn has an attack left for.
+     */
+    private static Optional<WeaponAttack> attackAt(
+            TurnApi api, Combatant target, ToIntFunction<AttackProfile> rangeFt, TacticsWeights weights) {
+        Combatant self = api.self();
+        List<AttackProfile> usable = self.activeAttacks().stream()
+                .filter(weapon -> api.resources().pays(weapon) && threatens(self, weapon, self.position(), rangeFt.applyAsInt(weapon), target))
+                .toList();
+        return Picks.firstMax(usable, Footing.of(api, weights).against(target)::worth).map(weapon -> new WeaponAttack(weapon, target));
+    }
+
+    /** The best-scored of {@code candidates} within {@code rangeFt} that the weapon is of use against. */
+    private static Optional<Combatant> bestFor(
+            Combatant self, AttackProfile weapon, int rangeFt, List<Combatant> candidates, TacticsWeights weights) {
+        List<Combatant> inRange = candidates.stream().filter(e -> threatens(self, weapon, self.position(), rangeFt, e)).toList();
+        return Picks.firstMax(inRange, e -> scoreTarget(self, e, weights));
+    }
+
+    /** Whether the weapon, used as far as {@code rangeFt}, carries from this cell to {@code target} and is of use against it. */
+    private static boolean threatens(Combatant self, AttackProfile weapon, Cell from, int rangeFt, Combatant target) {
+        return GridMath.distanceFt(from, target.position()) <= rangeFt && isOfUse(self, weapon, target);
+    }
+
+    /**
+     * Attack with {@code weapon}, the one that does the most to the damage target, or with another. The creature closes in
+     * with that weapon on whom it goes at this turn ({@link MovementTactics#weaponTarget}), and attacks that one with
+     * whichever weapon is worth most against it from there: an archer beset by the very enemy it means to attack strikes it
+     * with its blade, and shoots past anybody else.
+     *
+     * <p>When no walk it accepts brings that weapon to anybody this turn, it walks as near as it can all the same, and then
+     * does what it can from there: it throws a javelin or shoots. When nothing carries from there either, it does what it can
+     * from where it stands before it walks; and only a creature that has nothing to do from either may Dash.
+     */
     private static void attackWithWeapon(
             TurnApi api, MovementTactics moves, AttackProfile weapon, Targets targets, TacticsWeights weights) {
         int rangeFt = weaponRangeFt(weapon);
         Combatant target = moves.weaponTarget(targets.damage(), rangeFt, targets.toAttack());
+        if (!moves.reachesThisTurn(target, rangeFt)
+                && moves.closeInIf(target, rangeFt, end -> carriesFrom(api, end, targets.toAttack()))) {
+            fallBack(api, moves, targets, weights);
+            return;
+        }
         if (fellBackInsteadOfClosingIn(api, moves, target, rangeFt, targets, weights)) {
             return;
         }
@@ -1389,48 +1481,73 @@ public final class TacticalPolicy {
             fallBack(api, moves, targets, weights);
             return;
         }
-        strike(api, moves, weaponAgainst(api, target, weights), target, targets, weights);
+        attackAt(api, target, TacticalPolicy::weaponRangeFt, weights)
+                .ifPresent(first -> strike(api, moves, first, targets, weights));
     }
 
-    /** Of the weapons the creature can attack {@code target} with, one at least, the one worth most from where it stands. */
-    private static AttackProfile weaponAgainst(TurnApi api, Combatant target, TacticsWeights weights) {
-        int distanceFt = GridMath.distanceFt(api.self().position(), target.position());
-        return Picks.firstMax(api.self().activeAttacks().stream().filter(w -> usableAt(w, distanceFt)).toList(), Footing.of(api, weights).against(target)::worth)
-                .orElseThrow();
+    /** Whether some weapon of the creature carries from this cell to one of {@code candidates} that it is of use against. */
+    private static boolean carriesFrom(TurnApi api, Cell from, List<Combatant> candidates) {
+        Combatant self = api.self();
+        return self.activeAttacks().stream()
+                .anyMatch(weapon -> candidates.stream().anyMatch(e -> threatens(self, weapon, from, weaponRangeFt(weapon), e)));
     }
 
     /**
-     * Attack {@code first}, which is in range, and go on with every attack the turn has: those of the Attack action, its
-     * Extra Attacks, then any single attack that Haste or Martial Arts gives. They go to one creature until it drops, and
-     * the rest to the next ({@link #nextTarget}). The seed's Extra Attack ties them to nobody: "You can attack twice instead
-     * of once whenever you take the Attack action".
+     * Make {@code first}, which can be made from here, and go on with every attack the turn has: those of the Attack action,
+     * its Extra Attacks, then any single attack that Haste or Martial Arts gives. They go to one creature until it drops, and
+     * the rest to the next ({@link #nextAttack}). The seed's Extra Attack ties them to nobody: "You can attack twice instead
+     * of once whenever you take the Attack action". Nor does it tie them to one weapon: each is made with the one that is
+     * worth most at that moment.
      */
-    private static void strike(
-            TurnApi api, MovementTactics moves, AttackProfile weapon, Combatant first, Targets targets, TacticsWeights weights) {
-        Optional<Combatant> target = Optional.of(first);
-        while (target.isPresent() && api.attack(target.get(), weapon).isPresent() && hasAttacksLeft(api)) {
-            target = target.filter(Combatant::isConscious).or(() -> nextTarget(api, moves, weapon, targets, weights));
+    private static void strike(TurnApi api, MovementTactics moves, WeaponAttack first, Targets targets, TacticsWeights weights) {
+        Optional<WeaponAttack> attack = Optional.of(first);
+        while (attack.isPresent() && api.attack(attack.get().target(), attack.get().weapon()).isPresent() && hasAttacksLeft(api)) {
+            attack = again(api, attack.get().target(), weights).or(() -> nextAttack(api, moves, targets, weights));
         }
     }
 
     private static boolean hasAttacksLeft(TurnApi api) {
-        return api.resources().attacksRemaining() > 0 || api.resources().extraAttackActions() > 0;
+        return api.self().activeAttacks().stream().anyMatch(api.resources()::pays);
+    }
+
+    /** Another attack at the creature just attacked, if it stands and one can be made from here. */
+    private static Optional<WeaponAttack> again(TurnApi api, Combatant target, TacticsWeights weights) {
+        return target.isConscious() ? attackAt(api, target, TacticalPolicy::utmostRangeFt, weights) : Optional.empty();
     }
 
     /**
-     * The creature attacked has dropped and attacks are left: the next goes to the best-scored enemy the weapon can attack
-     * from where the creature stands. With none there it walks up to another that it can bring in range with the movement it
-     * has left, on a walk it would make for any attack ({@link MovementTactics#closeInOnAnother}). Empty when there is none
-     * either: the attacks are lost, and it does not walk for them.
+     * The creature attacked has dropped, or cannot be attacked with what is left, and attacks are left. If the creature's main
+     * weapon carries to somebody from where it stands, the next is the best attack from there. If not, it walks up to another
+     * that it can bring in the main weapon's range with the movement it has left, on a walk it would make for any attack
+     * ({@link MovementTactics#closeInOnAnother}). Without such a walk it makes the best attack it can from where it stands,
+     * and failing that walks until another of its weapons carries. Empty when there is none of these: the attacks are lost,
+     * and it does not walk for them.
      *
      * <p>Moving between the attacks of one action is not in the seed; the 2024 rule as remembered: "If you move on your turn
      * and make multiple attacks with the Attack action, you can use some or all of your movement to move between those
      * attacks."
      */
-    private static Optional<Combatant> nextTarget(
-            TurnApi api, MovementTactics moves, AttackProfile weapon, Targets targets, TacticsWeights weights) {
+    private static Optional<WeaponAttack> nextAttack(TurnApi api, MovementTactics moves, Targets targets, TacticsWeights weights) {
+        Combatant self = api.self();
         List<Combatant> candidates = worthAttacking(standing(targets.enemies()));
-        return bestInReach(api.self(), weapon, candidates, weights)
-                .or(() -> moves.closeInOnAnother(weaponRangeFt(weapon), candidates));
+        List<AttackProfile> weapons = self.activeAttacks().stream().filter(api.resources()::pays).toList();
+        AttackProfile main = Picks.firstMax(weapons, Footing.FREE::worth).orElseThrow();
+        Optional<WeaponAttack> fromHere = attackFromHere(api, candidates, TacticalPolicy::utmostRangeFt, weights);
+        if (candidates.stream().anyMatch(e -> threatens(self, main, self.position(), utmostRangeFt(main), e))) {
+            return fromHere;
+        }
+        return walkFor(api, moves, main, candidates, weights)
+                .or(() -> fromHere)
+                .or(() -> Picks.firstMax(weapons, TacticalPolicy::weaponRangeFt)
+                        .filter(farthest -> !farthest.equals(main))
+                        .flatMap(farthest -> walkFor(api, moves, farthest, candidates, weights)));
+    }
+
+    /** Walk until the weapon carries to one of {@code candidates} that it is of use against, and attack that one; empty when no walk does. */
+    private static Optional<WeaponAttack> walkFor(
+            TurnApi api, MovementTactics moves, AttackProfile weapon, List<Combatant> candidates, TacticsWeights weights) {
+        List<Combatant> ofUse = candidates.stream().filter(e -> isOfUse(api.self(), weapon, e)).toList();
+        return moves.closeInOnAnother(weaponRangeFt(weapon), ofUse)
+                .flatMap(target -> attackAt(api, target, TacticalPolicy::weaponRangeFt, weights));
     }
 }

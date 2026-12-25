@@ -1,6 +1,7 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
 import java.util.List;
+import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
 
@@ -18,6 +19,8 @@ import org.omnomnom.dnd.sim.domain.dice.Dice;
  * @param advantageWhen when the attack rolls with Advantage by its own text; null for one that never does
  * @param conditionalDamage damage that a hit deals only at certain times, in the stat block's order. No value of the attack
  *     counts it: neither {@link #averageDamage} nor what the policy makes of that
+ * @param wielding how the creature has the weapon, where the text of its features asks for that; null for an attack that is
+ *     part of the creature, as a stat block's are taken to be
  */
 public record AttackProfile(
         String name,
@@ -33,7 +36,8 @@ public record AttackProfile(
         boolean finesse,
         List<Rider> onHit,
         AttackWhen advantageWhen,
-        List<Conditional> conditionalDamage) {
+        List<Conditional> conditionalDamage,
+        Wielding wielding) {
 
     public static final int DEFAULT_REACH_FT = 5;
     public static final int DEFAULT_CRIT_RANGE = 20;
@@ -53,6 +57,38 @@ public record AttackProfile(
      * @param instead it takes the place of the attack's own damage ("or 13 (2d12) if"); false when it comes on top ("plus")
      */
     public record Conditional(ExtraDamage damage, AttackWhen when, boolean instead) {}
+
+    /**
+     * How a creature has the weapon that it attacks with.
+     *
+     * @param ability the ability the attack and damage rolls use
+     */
+    public record Wielding(Ability ability, Hold hold) {}
+
+    /** Where a weapon is between the attacks made with it. */
+    public enum Hold {
+        /** In hand: the creature's main weapon, which it is taken to hold on everybody else's turn. */
+        IN_HAND,
+        /** Carried: drawn for an attack on the creature's own turn, and not in hand on anybody else's. */
+        STOWED,
+        /** A Melee weapon that is thrown. The attack is a ranged attack, and the weapon stays a Melee weapon. */
+        THROWN
+    }
+
+    /** Whether the attack uses Strength. One that does not say what it uses does when it is a melee attack. */
+    public boolean usesStrength() {
+        return wielding == null ? kind == AttackKind.MELEE : wielding.ability() == Ability.STR;
+    }
+
+    /** Whether the weapon is a Melee weapon, in hand or thrown: a bow is not, and a javelin that is thrown is. */
+    public boolean isMeleeWeapon() {
+        return kind == AttackKind.MELEE || wielding != null && wielding.hold() == Hold.THROWN;
+    }
+
+    /** Whether the creature has the weapon in hand when it is not its turn, and so can strike with it as a Reaction. */
+    public boolean isInHand() {
+        return wielding == null || wielding.hold() == Hold.IN_HAND;
+    }
 
     public int reachFtOrDefault() {
         return reachFt != null ? reachFt : DEFAULT_REACH_FT;
@@ -99,6 +135,7 @@ public record AttackProfile(
         private List<Rider> onHit = List.of();
         private AttackWhen advantageWhen;
         private List<Conditional> conditionalDamage = List.of();
+        private Wielding wielding;
 
         private Builder(String name, AttackKind kind, int attackBonus, Dice damage, DamageType damageType) {
             this.name = name;
@@ -153,10 +190,15 @@ public record AttackProfile(
             return this;
         }
 
+        public Builder wielding(Ability ability, Hold hold) {
+            this.wielding = new Wielding(ability, hold);
+            return this;
+        }
+
         public AttackProfile build() {
             return new AttackProfile(
                     name, kind, reachFt, rangeFt, rangeLongFt, attackBonus, damage, damageType, extraDamage,
-                    critRange, finesse, onHit, advantageWhen, conditionalDamage);
+                    critRange, finesse, onHit, advantageWhen, conditionalDamage, wielding);
         }
     }
 }
