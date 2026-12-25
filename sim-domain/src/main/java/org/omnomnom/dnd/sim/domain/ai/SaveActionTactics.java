@@ -389,7 +389,7 @@ final class SaveActionTactics {
     static double feared(Outlook outlook, Combatant creature) {
         double most = 0;
         for (SaveAction action : creature.statBlock().saveActions()) {
-            boolean ofUse = action.cost() == SaveAction.Cost.ACTION && action.targetNeeds() == null && action.dealsDamage();
+            boolean ofUse = action.cost() == SaveAction.Cost.ACTION && action.targetNeeds() == null;
             if (ofUse && outlook.isReady(creature, action)) {
                 most = Math.max(most, expected(action, action.averageDamage(), action.averageLaterDamage()));
             }

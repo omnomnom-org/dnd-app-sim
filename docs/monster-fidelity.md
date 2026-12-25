@@ -1428,6 +1428,9 @@ test harness.
   areas, durations, concentration, and what each level above the spell's own adds. `MonsterSpellsTest` has what each
   dragon and each other caster casts, where and how often, written down from the stat blocks. `MonsterSpellListTest`
   holds the rules between them, and `SpellcastingGrammarTest` what is read.
+- `SpellWorthPolicyTest` holds what a spell is worth to whoever casts it, `LegendaryPolicyTest` which option a boss takes
+  and when it keeps its legendary action, and `SelfSpellTest` what ends a spell on oneself. `DragonChoicesTest` plays the
+  dragons of the seeds: when rays come before a Rend, how many heroes a Fireball is for, and whom the gold one banishes.
 - `PenaltiesTest`, `AwayTest`, `TargetStateTest`: what comes off rolls, who is sent away, and whom a breath spares.
 - `TwoStagesTest`, `StoneAndCharmTest`, `AfterChargeTest`, `ForcedMovementTest`, `StartOfTurnTest`, `AurasTest`:
   the rules of [Longer effects](#longer-effects) in the engine; `WakingTest` has whom waking gives a

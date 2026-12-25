@@ -282,12 +282,13 @@ class LegendaryPolicyTest {
         assertThat(deeds(1, dragon(3, hold, hide()), minion(), hero(FIRST, 55, EAST), hero(LAST, LATE, WEST))).containsExactly("minion: " + GAZE);
     }
 
-    /** A gaze that hurts nobody and is no spell gives nobody away, and so costs nothing; as a spell it would end the hiding. */
+    /** A gaze that hurts nobody and is no spell gives nobody away, and so costs nothing; as a spell it would end the hiding, and so it would if it hurt. */
     @ParameterizedTest
-    @CsvSource({"false, true", "true, false"})
-    void onlyADeedThatEndsTheHidingHasToBeWorthMore(boolean spell, boolean gazes) {
-        LegendaryOption gaze = LegendaryOption.of(gaze(null, spell ? SpellMark.at(1) : null, Rider.of(Condition.FRIGHTENED, Until.END_OF_TARGET_TURN)), true);
-        // Hiding is worth 24 with both to come. Then the gaze is worth two fifths of a turn half the time: 6, and what hiding still spares 12.
+    @CsvSource({"false, 0, true", "true, 0, false", "false, 11, false", "false, 13, true"})
+    void onlyADeedThatEndsTheHidingHasToBeWorthMore(boolean spell, int damage, boolean gazes) {
+        LegendaryOption gaze = LegendaryOption.of(gaze(damage == 0 ? null : Dice.of(0, 1, damage), spell ? SpellMark.at(1) : null,
+                Rider.of(Condition.FRIGHTENED, Until.END_OF_TARGET_TURN)), true);
+        // Hiding is worth 24 with both to come. Then the gaze is worth two fifths of a turn half the time, 6, and half its damage; and what hiding still spares 12.
         List<String> deeds = deeds(1, dragon(2, hide(), gaze), minion(), hero(FIRST, 55, EAST), hero(LAST, LATE, WEST));
         assertThat(deeds).startsWith("minion: " + UNSEEN).element(1).isEqualTo(gazes ? "first: " + GAZE : "last: " + GAZE);
     }

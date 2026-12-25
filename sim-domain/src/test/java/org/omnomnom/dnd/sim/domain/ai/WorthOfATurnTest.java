@@ -303,6 +303,19 @@ class WorthOfATurnTest {
         assertThat(List.of(knight, drake)).filteredOn(c -> c.hasCondition(Condition.PARALYZED)).extracting(Combatant::id).containsExactly(held);
     }
 
+    /** The last it lists is the weakest. */
+    @Test
+    void theBestOfItsBreathsCounts() {
+        SaveAction puff = new SaveAction("Puff", SaveAction.Cost.ACTION, new Area.Single(60), Ability.DEX, 15, Dice.of(0, 1, 5), DamageType.COLD, List.of(),
+                true, false, AT_WILL, List.of(), null, null);
+        Combatant knight = unwise(creature(KNIGHT, Side.ENEMY, 9, 4).attacks(List.of(sword(30))));
+        Combatant drake = unwise(creature(DRAKE, Side.ENEMY, 9, 6).attacks(List.of(sword(10))).saveActions(List.of(breath(25), puff)));
+
+        turnOf(caster(hero("cleric", 5, 5), 2, List.of(), SpellCatalog.HOLD_PERSON), knight, drake);
+
+        assertThat(drake.hasCondition(Condition.PARALYZED)).isTrue();
+    }
+
     private static Combatant unwise(CombatantSpec.Builder creature) {
         return new Combatant(creature.saveBonuses(Map.of(Ability.WIS, -50)).build());
     }

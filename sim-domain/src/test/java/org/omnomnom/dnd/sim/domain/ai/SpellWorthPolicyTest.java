@@ -240,6 +240,27 @@ class SpellWorthPolicyTest {
         assertThat(deeds(3, FIELD, dragon(24).selfSpells(List.of(HIDING)), threatening(HERO, NEAR))).containsOnly("Claw");
     }
 
+    private static SelfSpell withoutConcentration(Condition condition) {
+        return new SelfSpell(SPELL, SpellMark.at(2), new Rider(
+                Set.of(condition), Rider.Until.OPEN, null, Limits.NONE.endingOn(Limits.EndedBy.OWN_DEED), null, true));
+    }
+
+    /** It is not cast twice either; and a creature that concentrates on another spell, whose hero it holds, can hide from the other so. */
+    @Test
+    void oneThatAsksForNoConcentrationGoesBesideAnother() {
+        CombatantSpec.Builder hides = dragon(1).selfSpells(List.of(withoutConcentration(Condition.INVISIBLE)));
+
+        assertThat(deeds(3, FIELD, hides, threatening(HERO, NEAR))).containsExactly(SPELL, "Claw", SPELL);
+        assertThat(deeds(2, FIELD, hides.saveActions(List.of(held(Condition.PARALYZED))), threatening(HERO, NEAR), threatening("other", new Cell(20, 22))))
+                .containsExactly(SPELL, SPELL);
+    }
+
+    /** What it does to its caster otherwise is not weighed. */
+    @Test
+    void aSpellThatHidesNobodyIsNotCast() {
+        assertThat(deeds(1, FIELD, dragon(1).selfSpells(List.of(withoutConcentration(Condition.DEAFENED))), threatening(HERO, NEAR))).containsExactly("Claw");
+    }
+
     /** It has to be worth more than a breath too, and is not when there is nobody to hide from. */
     @Test
     void whateverElseTheActionCouldDoCounts() {
