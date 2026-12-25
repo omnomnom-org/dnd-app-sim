@@ -12,6 +12,7 @@ import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.content.feature.SteadyAimFeature;
+import org.omnomnom.dnd.sim.domain.content.monster.MonsterTraits;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.DamageResponse;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
@@ -97,6 +98,19 @@ class ViciousMockeryTest {
         mock(skirmish, ogre);
         assertThat(ogre.hp()).isEqualTo(ogre.maxHp());
         assertThat(ogre.effects().active()).hasSize(1);
+    }
+
+    /** It is a limit that is at stake, beside the damage: a creature with a Legendary Resistance chooses to succeed, once. */
+    @Test
+    void aLegendaryResistanceTurnsIt() {
+        Combatant dragon = new Combatant(ogreSpec(-1000).features(List.of(() -> new MonsterTraits.LegendaryResistance(1))).build());
+        Skirmish skirmish = Skirmish.on(OPEN, bard, dragon);
+        mock(skirmish, dragon);
+        assertThat(dragon.hp()).isEqualTo(dragon.maxHp());
+        assertThat(dragon.effects().active()).isEmpty();
+        mock(skirmish, dragon);
+        assertThat(dragon.hp()).isLessThan(dragon.maxHp());
+        assertThat(dragon.effects().active()).hasSize(1);
     }
 
     /** An attack it makes as a Reaction before its turn uses it up: the first of its turn is then a plain roll. */

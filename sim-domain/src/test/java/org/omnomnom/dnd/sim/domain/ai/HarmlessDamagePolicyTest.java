@@ -31,6 +31,7 @@ import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
+import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterTraits;
@@ -214,6 +215,18 @@ class HarmlessDamagePolicyTest {
     private static long fireBoltsAfterAKill(CombatantSpec sorcerer, Combatant far) {
         Combatant weak = new Combatant(CombatantSpec.builder("weak", "Weak", Side.ENEMY, 5, AbilityScores.allTens(), 1, 1).position(BESIDE).build());
         return does(new Combatant(sorcerer), weak, foe("hound", new Cell(7, 5), DamageType.FIRE), far).stream().filter(FIRE_BOLT::equals).count();
+    }
+
+    /** The first ray fells the one it is aimed at. The other two pass the hound by, which is nearer, for one they hurt. */
+    @Test
+    void theRaysThatAreLeftGoOnToSomebodyTheyHurt() {
+        Spell rays = new Spell("rays", "Rays", 0, Spell.CastingTime.ACTION, 120, false,
+                SpellKind.AttackDamage.of((slot, level) -> Dice.of(0, 1, 10), DamageType.FIRE).withRays(3));
+        Combatant weak = new Combatant(CombatantSpec.builder("weak", "Weak", Side.ENEMY, 5, AbilityScores.allTens(), 1, 1).position(BESIDE).build());
+        Combatant ogre = foe("ogre", new Cell(12, 5));
+        assertThat(does(new Combatant(caster(null, List.of(rays)).build()), weak, foe("hound", new Cell(7, 5), DamageType.FIRE), ogre)).containsExactly("Rays");
+        assertThat(weak.isConscious()).isFalse();
+        assertThat(ogre.hp()).isLessThan(1000);
     }
 
     /** The second cantrip of a sorcerer is one that hurts, or none. */

@@ -12,10 +12,13 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
+import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
+import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterTraits;
 import org.omnomnom.dnd.sim.domain.core.Ability;
+import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageResponse;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Side;
@@ -266,6 +269,26 @@ class DamageTraitsTest {
         assertThat(hero.isDying()).isTrue();
         assertThat(turn.attack(other, hitting(20, DamageType.SLASHING))).isEmpty();
         assertThat(other.hp()).isEqualTo(100);
+    }
+
+    /** So is its cast: the ray that kills the mephit is the last of the five that a caster struck down by it throws. */
+    @ParameterizedTest
+    @CsvSource({"1, 0", "100, 4"})
+    void whoItDropsThrowsNoMoreRays(int hp, int raysAtTheOther) {
+        Spell rays = new Spell("rays", "Rays", 0, Spell.CastingTime.ACTION, 60, false,
+                SpellKind.AttackDamage.of((slot, level) -> Dice.of(0, 1, 20), DamageType.COLD).withRays(5));
+        Combatant caster = new Combatant(Skirmish.spec(HERO, Side.PARTY, 100, at(5, 5))
+                .spellcasting(new SpellcastingSpec(Ability.INT, List.of(), List.of(rays), List.of(), false)).build());
+        caster.setHp(hp);
+        Combatant mephit = mephit(at(6, 5));
+        mephit.addCondition(Condition.STUNNED);
+        Combatant other = new Combatant(Skirmish.spec("other", Side.ENEMY, 100, at(12, 5)).ac(-100).build());
+        other.addCondition(Condition.BLINDED);
+        Skirmish skirmish = Skirmish.on(OPEN, caster, mephit, other);
+        skirmish.turnOf(caster, SPEED).castSpell(rays, mephit, 0, false, List.of(other));
+        assertThat(mephit.dead()).isTrue();
+        assertThat(caster.isConscious()).isEqualTo(hp > 1);
+        assertThat(100 - other.hp()).isEqualTo(20 * raysAtTheOther);
     }
 
     @Test
