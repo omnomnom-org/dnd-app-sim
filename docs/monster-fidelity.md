@@ -689,7 +689,7 @@ The score is the sum of
 So whoever is nearly down goes first, and among the unhurt the one that deals the most, if it is not far off. A control spell is
 valued against the opponent whose turn is worth most of those it can take hold of. The limit of 3 carries weight: without it
 everybody goes for the caster from wherever they stand, and the party libraries had mean win rates of 0.59 / 0.76 / 0.52 / 0.29 at
-levels 3 / 5 / 11 / 17 (8 runs a scenario, in a prototype), where they have 0.58 / 0.77 / 0.65 / 0.39.
+levels 3 / 5 / 11 / 17 (8 runs a scenario, in a prototype), where they have 0.58 / 0.76 / 0.66 / 0.38.
 
 **A creature without wits would do otherwise.** Everybody chooses so, whatever its Intelligence, and about a third of the monsters
 in the party libraries have a score of 5 or less: remorhazes, hydras, ogres, tigers. The seed has the score and no text that says
