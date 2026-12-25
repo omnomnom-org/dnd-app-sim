@@ -733,11 +733,12 @@ public final class TacticalPolicy {
 
     /**
      * The cantrip a sorcerer would cast as its second spell of the turn: its first damage cantrip, if it has its Bonus
-     * Action and the Sorcery Points.
+     * Action beside its action and the Sorcery Points.
      */
     private static Optional<Spell> secondCantrip(TurnApi api) {
         Combatant self = api.self();
-        if (!api.resources().bonus() || self.resourceCount(ResourceIds.SORCERY) < ResourceIds.QUICKENED_SPELL_COST) {
+        boolean both = api.resources().bonus() && !api.resources().actionOrBonus();
+        if (!both || self.resourceCount(ResourceIds.SORCERY) < ResourceIds.QUICKENED_SPELL_COST) {
             return Optional.empty();
         }
         return self.cantrips().stream()
@@ -805,7 +806,9 @@ public final class TacticalPolicy {
 
     // ---- the turn ------------------------------------------------------------------------------
 
-    private static void act(TurnApi api, TacticsWeights weights) {
+    private static void act(TurnApi turn, TacticsWeights weights) {
+        // Every step up to the action goes through this: no Bonus Action may cost a creature its action.
+        TurnApi api = ActionFirst.of(turn);
         MovementTactics moves = new MovementTactics(api, weights);
         // A creature that lies Prone and can stand up does, before anything else: everything after it is worked out with
         // the movement that is left.
@@ -840,11 +843,11 @@ public final class TacticalPolicy {
         breakFree(api, moves, targets);
 
         // Sorcerer Metamagic: a quickened cantrip as a bonus action, after the action.
-        tryQuickenedCantrip(api, targets, weights);
+        tryQuickenedCantrip(turn, targets, weights);
 
         // A monster's bonus-action save action, after everything else, from where it now stands. Like the two
         // bonus-action steps above it is not reached on a turn whose action went to a heal or a buff.
-        SaveActionTactics.useForBonusAction(api);
+        SaveActionTactics.useForBonusAction(turn);
     }
 
     /**

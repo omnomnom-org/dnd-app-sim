@@ -22,13 +22,15 @@ import org.omnomnom.dnd.sim.domain.combat.Encounter;
 import org.omnomnom.dnd.sim.domain.combat.Ending;
 import org.omnomnom.dnd.sim.domain.combat.LegendaryOption;
 import org.omnomnom.dnd.sim.domain.combat.Limits;
-import org.omnomnom.dnd.sim.domain.combat.Rider;
+import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
+import org.omnomnom.dnd.sim.domain.combat.ResourceSpec;
 import org.omnomnom.dnd.sim.domain.combat.Rider.Until;
-import org.omnomnom.dnd.sim.domain.combat.SaveAction;
+import org.omnomnom.dnd.sim.domain.combat.Rider;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction.Cost;
+import org.omnomnom.dnd.sim.domain.combat.SaveAction;
 import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
-import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent.ConditionChange;
+import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
@@ -120,6 +122,126 @@ class ConditionPolicyTest {
                 ConditionChange.gained(HERO, Condition.PRONE, "guard", "Hook"),
                 ConditionChange.lost(HERO, Condition.PRONE, "guard", ConditionChange.STOOD_UP));
         assertThat(hero.position()).isEqualTo(at(5, 5));
+    }
+
+    /** Something keeps the creature Prone, as Hideous Laughter does: it cannot stand up, and does not crawl. */
+    private static Combatant keptProne(AttackProfile... attacks) {
+        Combatant hero = new Combatant(spec(HERO, Side.PARTY, at(5, 5), attacks).build());
+        hero.applyEffect(EffectSpec.of(BEAST, "Laughter", new Ending.Rounds(5), Condition.PRONE));
+        return hero;
+    }
+
+    @Test
+    void aCreatureThatCannotStandUpDoesNotDash() {
+        CombatantSpec slowFoe = spec(BEAST, Side.ENEMY, at(25, 5), melee("Slam", 5, 5)).speedFt(5).build();
+        Combatant upright = new Combatant(spec(HERO, Side.PARTY, at(5, 5), melee("Sword", 5, 10)).build());
+        assertThat(roundOf(upright, new Combatant(slowFoe)).of(CombatEvent.Dash.class)).hasSize(1);
+
+        EventLog log = roundOf(keptProne(melee("Sword", 5, 10)), new Combatant(slowFoe));
+        assertThat(log.of(CombatEvent.Dash.class)).isEmpty();
+        assertThat(log.of(CombatEvent.Move.class)).isEmpty();
+    }
+
+    @Test
+    void aCreatureThatCannotStandUpAttacksWhomItReachesFromWhereItLies() {
+        Combatant sturdy = new Combatant(spec("sturdy", Side.ENEMY, at(6, 5)).build());
+        CombatantSpec frail = CombatantSpec.builder("frail", "frail", Side.ENEMY, 5, AbilityScores.allTens(), 1, 5).position(at(5, 8)).build();
+        // On its feet it walks over and finishes the frail one off; two steps would do.
+        Combatant upright = new Combatant(spec(HERO, Side.PARTY, at(5, 5), melee("Sword", 5, 10)).build());
+        assertThat(roundOf(upright, sturdy, new Combatant(frail)).of(CombatEvent.Attack.class))
+                .extracting(CombatEvent.Attack::target).containsExactly("frail");
+
+        assertThat(roundOf(keptProne(melee("Sword", 5, 10)), sturdy, new Combatant(frail)).of(CombatEvent.Attack.class))
+                .extracting(CombatEvent.Attack::target).containsExactly("sturdy");
+    }
+
+    // ---- an action or a Bonus Action, not both ----------------------------------------------------------
+
+    /** The dretch's Fetid Cloud: "the creature can take either an action or a Bonus Action on its turn, not both". */
+    private static Combatant inTheCloud(boolean inIt, Combatant c) {
+        if (inIt) {
+            c.applyEffect(EffectSpec.of(BEAST, "Fetid Cloud", Ending.OPEN, Condition.POISONED).limiting(Limits.NONE.withActionOrBonus()));
+        }
+        return c;
+    }
+
+    private static Combatant foeAt(int x) {
+        return new Combatant(spec(BEAST, Side.ENEMY, at(x, 5), melee("Claw", 5, 5)).build());
+    }
+
+    private static Combatant withHitPoints(String id, int x, int hp) {
+        Combatant c = new Combatant(spec(id, Side.PARTY, at(x, 5)).build());
+        CombatantTestAccess.setHp(c, hp);
+        return c;
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void aRangerWithOneOfTheTwoAttacksAndDoesNotMark(boolean oneOfTheTwo) {
+        Combatant ranger = inTheCloud(oneOfTheTwo, new Combatant(spec(HERO, Side.PARTY, at(5, 5), melee("Sword", 5, 10))
+                .resources(List.of(ResourceSpec.longRest(ResourceIds.HUNTERS_MARK, 2))).build()));
+        EventLog log = roundOf(ranger, foeAt(6));
+        assertThat(log.of(CombatEvent.Attack.class)).hasSize(1);
+        assertThat(log.of(CombatEvent.Marked.class)).hasSize(oneOfTheTwo ? 0 : 1);
+        assertThat(ranger.resourceCount(ResourceIds.HUNTERS_MARK)).isEqualTo(oneOfTheTwo ? 2 : 1);
+    }
+
+    /** Lay on Hands and Healing Word, on an ally that is hurt and on one at 0 Hit Points: only the fallen is worth the action. */
+    @ParameterizedTest
+    @CsvSource({"true, true, 0", "true, true, 100", "true, false, 0", "true, false, 100",
+        "false, true, 0", "false, true, 100", "false, false, 0", "false, false, 100"})
+    void aHealAsABonusActionIsWorthTheActionForAFallenAllyOnly(boolean oneOfTheTwo, boolean hands, int alliesHp) {
+        CombatantSpec.Builder build = spec(HERO, Side.PARTY, at(5, 5), melee("Mace", 5, 10));
+        if (hands) {
+            build.resources(List.of(ResourceSpec.longRest(ResourceIds.LAY_ON_HANDS, 50)));
+        } else {
+            build.spellcasting(new SpellcastingSpec(Ability.WIS, List.of(new SpellcastingSpec.Slot(1, 4)), List.of(),
+                    List.of(SpellCatalog.HEALING_WORD), false));
+        }
+        Combatant ally = withHitPoints("ally", 4, alliesHp);
+        EventLog log = roundOf(inTheCloud(oneOfTheTwo, new Combatant(build.build())), ally, foeAt(6));
+        boolean fallen = alliesHp == 0;
+        assertThat(ally.hp() > alliesHp).as("healed").isEqualTo(fallen || !oneOfTheTwo);
+        assertThat(log.of(CombatEvent.Attack.class)).hasSize(fallen && oneOfTheTwo ? 0 : 1);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void aHurtCreatureWithOneOfTheTwoAttacksRatherThanHealItself(boolean oneOfTheTwo) {
+        Combatant paladin = inTheCloud(oneOfTheTwo, new Combatant(spec(HERO, Side.PARTY, at(5, 5), melee("Mace", 5, 10))
+                .resources(List.of(ResourceSpec.longRest(ResourceIds.LAY_ON_HANDS, 50))).build()));
+        CombatantTestAccess.setHp(paladin, 100);
+        EventLog log = roundOf(paladin, foeAt(6));
+        assertThat(log.of(CombatEvent.Attack.class)).hasSize(1);
+        assertThat(paladin.hp()).isEqualTo(oneOfTheTwo ? 100 : 150);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void aSorcererWithOneOfTheTwoCastsItsSpellWithItsAction(boolean oneOfTheTwo) {
+        Combatant sorcerer = inTheCloud(oneOfTheTwo, new Combatant(spec(HERO, Side.PARTY, at(5, 5))
+                .spellcasting(new SpellcastingSpec(Ability.CHA, List.of(new SpellcastingSpec.Slot(3, 2)), List.of(SpellCatalog.FIRE_BOLT),
+                        List.of(SpellCatalog.FIREBALL), false))
+                .resources(List.of(ResourceSpec.longRest(ResourceIds.SORCERY, 6))).build()));
+        EventLog log = roundOf(sorcerer, foeAt(12));
+        assertThat(log.of(CombatEvent.SpellCast.class)).extracting(CombatEvent.SpellCast::spell)
+                .containsExactlyElementsOf(oneOfTheTwo ? List.of("Fireball") : List.of("Fireball", "Fire Bolt"));
+        assertThat(sorcerer.resourceCount(ResourceIds.SORCERY)).isEqualTo(oneOfTheTwo ? 6 : 6 - ResourceIds.QUICKENED_SPELL_COST);
+    }
+
+    /**
+     * A Bonus Action is still there for a creature whose action had no use, and gone for one that has attacked. (At 30 ft
+     * it can neither strike nor Dash: the hero would walk up to it.)
+     */
+    @ParameterizedTest
+    @CsvSource({"true, 6, false", "true, 11, true", "false, 6, true", "false, 11, true"})
+    void aMonsterMoansWhenItsActionHadNoUse(boolean oneOfTheTwo, int heroAt, boolean moans) {
+        SaveAction moan = roar(Cost.BONUS_ACTION, null, Rider.of(Condition.FRIGHTENED, Until.START_OF_SOURCE_TURN));
+        Combatant cloaker = inTheCloud(oneOfTheTwo, new Combatant(
+                spec("cloaker", Side.ENEMY, at(5, 5), melee("Tail", 5, 10)).speedFt(5).saveActions(List.of(moan)).build()));
+        EventLog log = roundOf(cloaker, threatening(HERO, at(heroAt, 5)));
+        assertThat(log.of(CombatEvent.Attack.class)).hasSize(heroAt == 6 ? 1 : 0);
+        assertThat(log.of(CombatEvent.AbilityUse.class)).hasSize(moans ? 1 : 0);
     }
 
     // ---- breaking free -----------------------------------------------------------------------------
@@ -242,6 +364,10 @@ class ConditionPolicyTest {
         Combatant frightened = threatening(HERO, at(11, 10));
         frightened.addCondition(Condition.FRIGHTENED);
         assertThat(roars(1, roar, frightened)).isFalse();
+        // Nor on one that cannot act as it is.
+        Combatant stunned = threatening(HERO, at(11, 10));
+        stunned.addCondition(Condition.STUNNED);
+        assertThat(roars(1, roar, stunned)).isFalse();
     }
 
     @ParameterizedTest

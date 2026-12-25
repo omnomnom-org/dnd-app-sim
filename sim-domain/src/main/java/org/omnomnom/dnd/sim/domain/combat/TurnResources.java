@@ -60,6 +60,11 @@ public final class TurnResources {
         return bonus;
     }
 
+    /** Whether the creature has one of its action and its Bonus Action this turn, not both: to spend one is to lose the other. */
+    public boolean actionOrBonus() {
+        return actionOrBonus;
+    }
+
     public int movementFt() {
         return movementFt;
     }

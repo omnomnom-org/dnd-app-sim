@@ -1,0 +1,144 @@
+package org.omnomnom.dnd.sim.domain.ai;
+
+import java.util.List;
+import java.util.OptionalInt;
+import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
+import org.omnomnom.dnd.sim.domain.combat.Combatant;
+import org.omnomnom.dnd.sim.domain.combat.MoveOutcome;
+import org.omnomnom.dnd.sim.domain.combat.SaveAction;
+import org.omnomnom.dnd.sim.domain.combat.Threat;
+import org.omnomnom.dnd.sim.domain.combat.TurnApi;
+import org.omnomnom.dnd.sim.domain.combat.TurnResources;
+import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
+import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
+import org.omnomnom.dnd.sim.domain.grid.Cell;
+import org.omnomnom.dnd.sim.domain.grid.Grid;
+import org.omnomnom.dnd.sim.domain.grid.Passage;
+import org.omnomnom.dnd.sim.domain.grid.Route;
+
+/**
+ * The turn of a creature that "can take either an action or a Bonus Action on its turn, not both" (the dretch's Fetid
+ * Cloud), as the policy's steps up to the action see it: while the action is there, every Bonus Action is refused, as
+ * the engine refuses one that is not legal. The action is worth more, and the first of the two to be spent takes the
+ * other with it. One thing is worth the action: a heal for an ally at 0 Hit Points.
+ *
+ * <p>Every step before the action goes through here, so a step that spends a Bonus Action keeps the rule without knowing
+ * of it, and a new way to spend one has to be written here to compile. The steps after the action are given the
+ * {@link #turn} itself: an action still there by then has no use.
+ *
+ * @param turn the turn as the engine gives it
+ */
+record ActionFirst(TurnApi turn) implements TurnApi {
+
+    /** The turn as the steps up to the action are to see it: the turn itself for a creature without that limit. */
+    static TurnApi of(TurnApi turn) {
+        return turn.resources().actionOrBonus() ? new ActionFirst(turn) : turn;
+    }
+
+    private boolean keepsItsAction() {
+        return turn.resources().action();
+    }
+
+    // ---- what may cost a Bonus Action ----------------------------------------------------------
+
+    @Override
+    public OptionalInt castSpell(Spell spell, Combatant target, Integer slotLevel, boolean quickened) {
+        boolean asABonusAction = quickened || spell.action() == Spell.CastingTime.BONUS;
+        boolean raisesTheFallen = spell.kind() instanceof SpellKind.Heal && target.isDying();
+        return asABonusAction && keepsItsAction() && !raisesTheFallen
+                ? OptionalInt.empty()
+                : turn.castSpell(spell, target, slotLevel, quickened);
+    }
+
+    @Override
+    public OptionalInt layOnHands(Combatant target) {
+        return keepsItsAction() && !target.isDying() ? OptionalInt.empty() : turn.layOnHands(target);
+    }
+
+    @Override
+    public boolean markTarget(Combatant target) {
+        return !keepsItsAction() && turn.markTarget(target);
+    }
+
+    @Override
+    public OptionalInt useSaveAction(SaveAction action, Cell aim) {
+        return action.cost() == SaveAction.Cost.BONUS_ACTION && keepsItsAction() ? OptionalInt.empty() : turn.useSaveAction(action, aim);
+    }
+
+    // ---- the rest is the turn's ----------------------------------------------------------------
+
+    @Override
+    public Combatant self() {
+        return turn.self();
+    }
+
+    @Override
+    public TurnResources resources() {
+        return turn.resources();
+    }
+
+    @Override
+    public List<Combatant> enemies() {
+        return turn.enemies();
+    }
+
+    @Override
+    public List<Combatant> allies() {
+        return turn.allies();
+    }
+
+    @Override
+    public List<Combatant> allAllies() {
+        return turn.allAllies();
+    }
+
+    @Override
+    public Grid grid() {
+        return turn.grid();
+    }
+
+    @Override
+    public Passage passage() {
+        return turn.passage();
+    }
+
+    @Override
+    public List<Threat> threats() {
+        return turn.threats();
+    }
+
+    @Override
+    public MoveOutcome move(Route route) {
+        return turn.move(route);
+    }
+
+    @Override
+    public boolean standUp() {
+        return turn.standUp();
+    }
+
+    @Override
+    public boolean escape() {
+        return turn.escape();
+    }
+
+    @Override
+    public boolean dash() {
+        return turn.dash();
+    }
+
+    @Override
+    public OptionalInt attack(Combatant target, AttackProfile profile) {
+        return turn.attack(target, profile);
+    }
+
+    @Override
+    public List<SaveAction> availableSaveActions() {
+        return turn.availableSaveActions();
+    }
+
+    @Override
+    public List<Combatant> saveActionVictims(SaveAction action, Cell aim) {
+        return turn.saveActionVictims(action, aim);
+    }
+}

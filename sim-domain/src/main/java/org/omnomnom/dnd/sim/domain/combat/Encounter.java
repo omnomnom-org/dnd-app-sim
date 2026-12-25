@@ -258,7 +258,7 @@ public final class Encounter {
             extraAttackActions += f.bonusAttackActions(c);
         }
         TurnResources resources = new TurnResources(
-                Conditions.effectiveSpeedFt(c), extraAttackActions, c.effects().leavesActionOrBonus());
+                Conditions.effectiveSpeedFt(c), extraAttackActions, c.hasOnlyOneOfActionAndBonusAction());
         policyFor.apply(c).act(new TurnActions(c, resources, resolvers));
     }
 

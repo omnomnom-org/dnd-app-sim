@@ -185,9 +185,13 @@ final class SaveActionTactics {
      * the creature's own output for the turns the effect lasts (one for an effect that ends with somebody's next turn,
      * else the two a control is assumed to deny), at the assumed chance that it fails. All of that output is denied by
      * an effect that keeps it from acting, two fifths by one that puts its attacks at a Disadvantage or gives others
-     * Advantage against it, nothing by any other; and nothing by conditions it has already or is immune to.
+     * Advantage against it, nothing by any other; and nothing by conditions it has already or is immune to, nor on a
+     * creature that cannot act as it is: its turns are denied already.
      */
     private static double worthBeyondDamage(SaveAction action, Combatant victim) {
+        if (!Conditions.canAct(victim)) {
+            return 0;
+        }
         double worth = 0;
         for (Rider rider : action.onFail()) {
             if (!rider.isNothingNewTo(victim)) {
