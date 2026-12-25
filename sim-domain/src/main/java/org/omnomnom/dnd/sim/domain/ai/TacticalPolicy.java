@@ -1660,7 +1660,7 @@ public final class TacticalPolicy {
     private static void attackWithWeapon(
             TurnApi api, MovementTactics moves, AttackProfile weapon, Targets targets, TacticsWeights weights) {
         int rangeFt = weaponRangeFt(weapon);
-        Combatant target = moves.weaponTarget(targets.damage(), rangeFt, targets.toAttack());
+        Combatant target = SpecialMoveTactics.comeWithin(api, moves, targets.damage(), rangeFt, targets.toAttack(), weights);
         if (!moves.reachesThisTurn(target, rangeFt)
                 && moves.closeInIf(target, rangeFt, end -> carriesFrom(api, end, targets.toAttack()))) {
             fallBack(api, moves, targets, weights);
