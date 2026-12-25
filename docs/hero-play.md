@@ -333,7 +333,9 @@ fighter, paladin or monk with more than one attack, and on up to one in eight of
   it can bring that weapon to on a walk it would make for any attack. With none of those either it uses its other weapon: from where it
   stands, else after a walk that brings somebody into its range. Otherwise the attacks are lost, and it stays.
 - **A stat block's routine**, so the monsters gain by the rule as well: each attack that is left goes to the best-scored
-  hero that attack reaches from where the monster stands. It does not walk for it.
+  hero that attack reaches from where the monster stands. It does not walk for it. The attack that Haste gives comes after the
+  routine and by the same rule, for a monster as for a druid in the form of a Beast: any one attack of the stat block, the best
+  from where it stands, and never a save action. (Until rules version 10 a creature with a routine did not make it.)
 - **The rays of a spell**: the other enemies in the spell's range, best-scored first.
 
 A creature held by something damage would end is passed over while anybody else is up, here as everywhere. And **no spell

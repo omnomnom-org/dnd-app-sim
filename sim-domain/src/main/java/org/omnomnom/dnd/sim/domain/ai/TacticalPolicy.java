@@ -246,7 +246,8 @@ public final class TacticalPolicy {
      * The parts are played in the stat block's order, and the save action takes the place of one of them only.
      *
      * <p>A creature that may take hold of its target with a Bonus Action, and gains by it, does so before it attacks
-     * ({@link HoldTactics#takeHold}).
+     * ({@link HoldTactics#takeHold}). One that Haste gives an attack more makes it after the routine
+     * ({@link #attackBesideTheRoutine}).
      *
      * <p>What an attack is worth is weighed where the creature then stands ({@link Footing}): with an enemy at arm's length a
      * bow is worth less than usual, so an archer strikes a target in its blade's reach with the blade. Whom it attacks and how
@@ -276,6 +277,22 @@ public final class TacticalPolicy {
             if (!SaveActionTactics.usedInRoutine(api, slot.saveActions(), at.orElse(null), attack) && weapon.isPresent()) {
                 api.attack(at.get(), weapon.get());
             }
+        }
+        attackBesideTheRoutine(api, target, targets, weights);
+    }
+
+    /**
+     * After the routine, the attack that Haste gives ("one attack only"), if it is there. It may be any one attack of the stat block,
+     * since only a Multiattack says how attacks are combined: the one worth the most from where the creature stands, at whomever an
+     * attack of the routine would go. It is never a save action, and the creature does not walk for it.
+     */
+    private static void attackBesideTheRoutine(TurnApi api, Combatant target, Targets targets, TacticsWeights weights) {
+        Combatant self = api.self();
+        int more = self.activeAttacks().isEmpty() ? 0 : api.resources().extraAttackActions();
+        for (int made = 0; made < more; made++) {
+            AttackRoutine.Slot anyWeapon = new AttackRoutine.Slot(self.activeAttacks());
+            routineTarget(self, anyWeapon, target, targets.enemies(), weights).ifPresent(at ->
+                    bestAgainst(self, anyWeapon, at, targets.enemies(), Footing.of(api, weights)).ifPresent(weapon -> api.attack(at, weapon)));
         }
     }
 

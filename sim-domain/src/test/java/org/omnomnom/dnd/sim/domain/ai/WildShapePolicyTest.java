@@ -30,6 +30,7 @@ import org.omnomnom.dnd.sim.domain.combat.SaveAction;
 import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
+import org.omnomnom.dnd.sim.domain.combat.spell.BuffSpec;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
@@ -456,6 +457,18 @@ class WildShapePolicyTest {
                 .routines(List.of(new AttackRoutine(List.of(new AttackRoutine.Slot(List.of(bite)), new AttackRoutine.Slot(List.of(claw)))))).build();
 
         assertThat(deeds(aDruid(bear), aFoe(NEAR))).containsExactly(BITES_IT, "Claw at foe");
+    }
+
+    /** Haste gives an attack to whoever has it, a Beast too, on the turn it takes the form as on any other. */
+    @ParameterizedTest
+    @CsvSource({"true, 3", "false, 2"})
+    void hasteGivesItOneMoreAttackOfTheBeasts(boolean hasted, int bites) {
+        Combatant druid = aDruid(beast(OWN_SPEED, 2, aBite(SPELL_ATTACK, 11)));
+        if (hasted) {
+            druid.applyBuff(new BuffSpec("haste", "bard", 10, null, null, 2, true, null, false));
+        }
+
+        assertThat(deeds(druid, aFoe(NEAR))).containsExactlyElementsOf(Collections.nCopies(bites, BITES_IT));
     }
 
     /** It has a slot, and cannot cast with it in the form: it does not set out for the ally that lies there. */
