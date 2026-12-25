@@ -235,7 +235,7 @@ class StartOfTurnTest {
             EventLog log = fight(hero, rider, 1, Skirmish.hero("friend", 20, at(3, 3)));
             assertThat(log.of(CombatEvent.Down.class)).containsExactly(new CombatEvent.Down(HERO));
             assertThat(log.of(CombatEvent.DeathSave.class)).isEmpty();
-            assertThat(log.of(CombatEvent.Turn.class)).extracting(CombatEvent.Turn::id).doesNotContain(HERO).contains(DEVIL);
+            assertThat(log.of(CombatEvent.Turn.class)).extracting(CombatEvent.Turn::id).contains(DEVIL).doesNotContain(HERO);
         }
         Combatant wounded = new Combatant(hero(5).build());
         EventLog log = fight(wounded, INFERNAL_WOUND, 2, Skirmish.hero("friend", 20, at(3, 3)));
