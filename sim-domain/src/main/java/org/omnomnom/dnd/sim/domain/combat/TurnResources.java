@@ -71,6 +71,11 @@ public final class TurnResources {
         }
     }
 
+    /** The creature has a form of another Speed from now on: what it has moved this turn counts against the new one. */
+    void speedChanges(int fromFt, int toFt) {
+        movementFt = Math.max(0, movementFt + toFt - fromFt);
+    }
+
     public boolean action() {
         return action;
     }

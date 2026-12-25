@@ -133,23 +133,6 @@ class CombatantStateTest {
         assertThat(boss.legendaryRemaining()).isEqualTo(3);
     }
 
-    // ---- Wild Shape ----------------------------------------------------------------------------
-
-    @Test
-    void wildShapeFormOverridesAcAndAttacksUntilItsTempHpIsGone() {
-        AttackProfile bite = AttackProfile.builder("Bite", AttackKind.MELEE, 5, Dice.of(2, 6, 2), DamageType.PIERCING).build();
-        Combatant druid = make();
-        druid.enterForm(new ActiveForm(13, bite));
-        druid.grantTempHp(8);
-        assertThat(druid.effectiveAc()).isEqualTo(13);
-        assertThat(druid.activeAttacks()).containsExactly(bite);
-
-        druid.takeDamage(8); // temp HP used up
-        assertThat(druid.activeForm()).isNull();
-        assertThat(druid.effectiveAc()).isEqualTo(16);
-        assertThat(druid.hp()).isEqualTo(40);
-    }
-
     // ---- features ------------------------------------------------------------------------------
 
     /** A stateful feature, like Sneak Attack's once-per-turn flag. */

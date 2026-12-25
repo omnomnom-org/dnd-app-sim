@@ -84,7 +84,7 @@ public final class TacticalPolicy {
         return weapon.averageDamage();
     }
 
-    /** The build's best weapon by average damage (its primary), honoring a Wild Shape form; null if it has none. */
+    /** The best weapon by average damage (the primary) of the form the creature has; null if it has none. */
     public static AttackProfile primaryWeapon(Combatant c) {
         return primaryWeapon(c, Footing.FREE);
     }
@@ -122,9 +122,9 @@ public final class TacticalPolicy {
 
     // ---- attack routines -----------------------------------------------------------------------
 
-    /** The attack routines a creature may use right now: none while it is in a Wild Shape form. */
+    /** The attack routines a creature may use right now: its own, or those of the Beast whose form it has. */
     private static List<AttackRoutine> routinesOf(Combatant c) {
-        return c.activeForm() != null ? List.of() : c.spec().routines();
+        return c.statBlock().routines();
     }
 
     /** The strongest profile an attack of a routine may be made with; the first of equals wins. */
@@ -422,9 +422,9 @@ public final class TacticalPolicy {
         return caught.isEmpty() ? List.of(target) : caught;
     }
 
-    /** The spells of one kind the combatant knows, in the order it knows them. */
+    /** The spells of one kind the combatant knows, in the order it knows them; none while its form keeps it from casting. */
     private static <K extends SpellKind> List<Spell> spellsOfKind(Combatant c, Class<K> kind) {
-        return c.spells().stream().filter(s -> kind.isInstance(s.kind())).toList();
+        return c.canCastSpells() ? c.spells().stream().filter(s -> kind.isInstance(s.kind())).toList() : List.of();
     }
 
     /**
@@ -447,9 +447,12 @@ public final class TacticalPolicy {
      * pay for, so a damage spell upcasts into a higher slot when the extra dice (capped at the target's HP) beat the
      * slot's cost. Healing, buffs and marks are handled by their own steps (tryHeal / tryBuff / tryMark). A turn has one
      * slot: once it is spent (a Healing Word for a fallen ally), cantrips are what is left. And a caster keeps what
-     * holds: while it concentrates it considers no other spell that needs concentration.
+     * holds: while it concentrates it considers no other spell that needs concentration. In the form of a Beast it casts nothing.
      */
     private static List<Castable> castable(Combatant self, boolean slotSpent) {
+        if (!self.canCastSpells()) {
+            return List.of();
+        }
         boolean concentrating = self.concentratingOn() != null;
         Stream<Castable> cantrips = self.cantrips().stream().map(cantrip -> new Castable(cantrip, 0));
         Stream<Castable> levelled = self.spells().stream()
@@ -1012,7 +1015,7 @@ public final class TacticalPolicy {
     /** Whether the action of the turn is there and would go to a weapon: not to a spell, a routine or a save action. */
     private static boolean attacksWithAWeapon(TurnApi api, Targets targets, TacticsWeights weights) {
         Combatant self = api.self();
-        return api.resources().action() && primaryWeapon(self) != null && routinesOf(self).isEmpty() && self.spec().saveActions().isEmpty()
+        return api.resources().action() && primaryWeapon(self) != null && routinesOf(self).isEmpty() && self.statBlock().saveActions().isEmpty()
                 && !actionOptions(api, targets, weights).casts();
     }
 

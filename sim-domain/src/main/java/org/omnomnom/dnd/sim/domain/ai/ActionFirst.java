@@ -62,6 +62,16 @@ record ActionFirst(TurnApi turn) implements TurnApi {
     }
 
     @Override
+    public boolean takeForm() {
+        return !keepsItsAction() && turn.takeForm();
+    }
+
+    @Override
+    public boolean leaveForm() {
+        return !keepsItsAction() && turn.leaveForm();
+    }
+
+    @Override
     public boolean moveMark(Combatant target) {
         return !keepsItsAction() && turn.moveMark(target);
     }

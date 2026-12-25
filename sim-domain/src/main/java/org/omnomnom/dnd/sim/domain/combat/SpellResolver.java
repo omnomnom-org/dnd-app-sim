@@ -39,6 +39,9 @@ final class SpellResolver {
     OptionalInt cast(
             Combatant self, Spell spell, Combatant target, Integer slotLevelArg, TurnResources resources, boolean quickened,
             List<Combatant> thenAt) {
+        if (!self.canCastSpells()) {
+            return OptionalInt.empty();
+        }
         // Nobody throws a spell at the fallen, as nobody attacks them: only a heal is meant for a creature that is down.
         if (!spell.targetsAllies() && !target.isConscious() || spell.kind() instanceof SpellKind.Mark && target.side() == self.side()) {
             return OptionalInt.empty();

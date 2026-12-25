@@ -66,7 +66,7 @@ final class SaveActionResolver {
 
     /** The action and bonus-action save actions of {@code self} whose limits let it use them now, in its own order. */
     List<SaveAction> available(Combatant self) {
-        List<SaveAction> own = self.spec().saveActions();
+        List<SaveAction> own = self.statBlock().saveActions();
         return own.isEmpty() ? own : own.stream().filter(a -> isAvailable(self, a)).toList();
     }
 
@@ -97,7 +97,7 @@ final class SaveActionResolver {
         // Its own save actions cost an action or a bonus action; CombatantSpec admits no other.
         boolean costsAction = action.cost() == SaveAction.Cost.ACTION;
         boolean canPay = costsAction ? resources.action : resources.bonus;
-        if (!self.spec().saveActions().contains(action) || !canPay) {
+        if (!self.statBlock().saveActions().contains(action) || !canPay) {
             return OptionalInt.empty();
         }
         OptionalInt dealt = use(self, action, aim);
@@ -123,7 +123,7 @@ final class SaveActionResolver {
             return;
         }
         Set<String> rolledFor = new HashSet<>();
-        for (SaveAction action : listed(self.spec())) {
+        for (SaveAction action : listed(self.statBlock())) {
             boolean spent = !uses.isAvailable(action);
             if (action.usage() instanceof SaveAction.Usage.Recharge(int min) && spent && rolledFor.add(action.name())) {
                 int d6 = Dice.rollDie(ctx.rng().stream(self.id() + ":recharge:" + action.name()), RECHARGE_DIE);

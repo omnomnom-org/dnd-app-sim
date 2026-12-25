@@ -2,6 +2,7 @@ package org.omnomnom.dnd.sim.domain.combat;
 
 import java.util.List;
 import java.util.OptionalInt;
+import java.util.function.BooleanSupplier;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
@@ -274,6 +275,30 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
             return false;
         }
         resources.spendBonus();
+        return true;
+    }
+
+    @Override
+    public boolean takeForm() {
+        return changeForm(() -> self.features().stream().anyMatch(feature -> feature.takeForm(self)));
+    }
+
+    @Override
+    public boolean leaveForm() {
+        return self.activeForm() != null && changeForm(() -> {
+            self.clearForm();
+            return true;
+        });
+    }
+
+    /** Spend the Bonus Action on this change of form, if the creature has one and the change comes about. */
+    private boolean changeForm(BooleanSupplier change) {
+        int speedFt = Conditions.effectiveSpeedFt(self);
+        if (!canAct() || !resources.bonus || !change.getAsBoolean()) {
+            return false;
+        }
+        resources.spendBonus();
+        resources.speedChanges(speedFt, Conditions.effectiveSpeedFt(self));
         return true;
     }
 

@@ -9,7 +9,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.omnomnom.dnd.sim.domain.ai.TacticalPolicy;
-import org.omnomnom.dnd.sim.domain.combat.ActiveForm;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
@@ -31,7 +30,6 @@ import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
-import org.omnomnom.dnd.sim.domain.content.feature.WildShapeFeature.BeastForm;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.Condition;
@@ -756,48 +754,6 @@ class ClassFeaturesTest {
     }
 
     @Test
-    void wildShapeAssumesABeastFormAndReformsWhenSpent() {
-        AttackProfile bite = AttackProfile.builder("Bite", AttackKind.MELEE, 5, Dice.of(2, 6, 2), DamageType.PIERCING).reachFt(5).build();
-        WildShapeFeature w = new WildShapeFeature(new BeastForm(10, 13, bite));
-        Combatant druid = combatant("druid", b -> b.ac(11).maxHp(40)
-                .resources(List.of(new ResourceSpec("wild-shape", 2, Recharge.FULL, null))));
-        w.startAsBonusAction(druid); // forms
-        assertThat(druid.tempHp()).isEqualTo(10);
-        assertThat(druid.effectiveAc()).isEqualTo(13);
-        assertThat(druid.activeAttacks().get(0).name()).isEqualTo("Bite");
-        assertThat(druid.resourceCount("wild-shape")).isEqualTo(1);
-        w.startAsBonusAction(druid); // still buffered: no re-form, no use spent
-        assertThat(druid.resourceCount("wild-shape")).isEqualTo(1);
-        druid.takeDamage(10); // buffer chewed through: the form ends
-        assertThat(druid.tempHp()).isZero();
-        assertThat(druid.effectiveAc()).isEqualTo(11);
-        assertThat(druid.activeAttacks()).isEmpty();
-        w.startAsBonusAction(druid);
-        assertThat(druid.tempHp()).isEqualTo(10);
-        assertThat(druid.effectiveAc()).isEqualTo(13);
-        assertThat(druid.resourceCount("wild-shape")).isZero();
-        druid.takeDamage(10); // out of charges: no more forms
-        w.startAsBonusAction(druid);
-        assertThat(druid.tempHp()).isZero();
-    }
-
-    @Test
-    void anIncapacitatedDruidLeavesItsFormKeepsTheTempHpAndCanTakeAnother() {
-        AttackProfile bite = AttackProfile.builder("Bite", AttackKind.MELEE, 5, Dice.of(2, 6, 2), DamageType.PIERCING).reachFt(5).build();
-        WildShapeFeature w = new WildShapeFeature(new BeastForm(10, 13, bite));
-        Combatant druid = combatant("druid", b -> b.ac(11).maxHp(40)
-                .resources(List.of(new ResourceSpec("wild-shape", 2, Recharge.FULL, null))));
-        w.startAsBonusAction(druid);
-        druid.takeDamage(4);
-        w.onIncapacitated(druid);
-        assertThat(druid.activeForm()).isNull();
-        assertThat(druid.effectiveAc()).isEqualTo(11);
-        assertThat(druid.tempHp()).isEqualTo(6);
-        assertThat(w.startAsBonusAction(druid)).isTrue();
-        assertThat(druid.tempHp()).as("the larger pool, not the sum").isEqualTo(10);
-    }
-
-    @Test
     void darkOnesBlessingGrantsTempHpEqualToChaPlusLevelWhenTheWarlockDropsAnEnemy() {
         Combatant warlock = combatant("lock", b -> b.level(5).features(List.of(FeatureFactory.shared(new DarkOnesBlessingFeature()))));
         // Cha 10 => +0, so max(1, 0 + 5) = 5.
@@ -809,16 +765,6 @@ class ClassFeaturesTest {
     void auraOfProtectionIsAMarkerFeature() {
         assertThat(new AuraOfProtectionFeature().id()).isEqualTo("aura-of-protection");
         assertThat(new AuraOfProtectionFeature().id()).isEqualTo(AuraOfProtectionFeature.FEATURE_ID);
-    }
-
-    @Test
-    void activeFormRecordIsExposedForInspection() {
-        AttackProfile bite = AttackProfile.builder("Bite", AttackKind.MELEE, 5, Dice.of(2, 6, 2), DamageType.PIERCING).build();
-        Combatant druid = combatant("druid");
-        druid.enterForm(new ActiveForm(14, bite));
-        assertThat(druid.activeForm().ac()).isEqualTo(14);
-        druid.clearForm();
-        assertThat(druid.activeForm()).isNull();
     }
 
     // ---- Great Weapon Fighting ------------------------------------------------------------------

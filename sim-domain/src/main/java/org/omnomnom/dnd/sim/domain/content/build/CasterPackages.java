@@ -4,8 +4,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import org.omnomnom.dnd.sim.domain.combat.AttackKind;
-import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
+import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
 import org.omnomnom.dnd.sim.domain.combat.FeatureFactory;
 import org.omnomnom.dnd.sim.domain.combat.Recharge;
 import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
@@ -18,9 +17,6 @@ import org.omnomnom.dnd.sim.domain.content.equipment.Gear;
 import org.omnomnom.dnd.sim.domain.content.feature.DarkOnesBlessingFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.WildShapeFeature;
 import org.omnomnom.dnd.sim.domain.core.Ability;
-import org.omnomnom.dnd.sim.domain.core.CoreRules;
-import org.omnomnom.dnd.sim.domain.core.DamageType;
-import org.omnomnom.dnd.sim.domain.dice.Dice;
 
 /**
  * The fixed spell and gear package of each caster class at a level, and the paladin's short spell list. Every spell is
@@ -66,7 +62,7 @@ final class CasterPackages {
             case "bard" -> bard(d, classInfo.hasFeature(MAGICAL_DISCOVERIES, level));
             case "sorcerer" -> sorcerer(d, level);
             case "warlock" -> warlock(d, alwaysPrepared(source.featureText(FIEND_SPELLS)), level);
-            case "druid" -> druid(d, level, source.progression(classSlug, level).wildShapeUses());
+            case "druid" -> druid(d, BeastForms.bestFor(source, level), source.progression(classSlug, level).wildShapeUses());
             default -> {
                 return null;
             }
@@ -196,16 +192,12 @@ final class CasterPackages {
     }
 
     /** A versatile healer and area caster. */
-    private static void druid(Draft d, int level, int wildShapeUses) {
+    private static void druid(Draft d, CombatantSpec beast, int wildShapeUses) {
         d.ability = Ability.WIS;
         d.cantrips = List.of(SpellCatalog.PRODUCE_FLAME);
         d.spells = List.of(SpellCatalog.CURE_WOUNDS, SpellCatalog.MOONBEAM);
         d.weaponName = Gear.MACE;
-        // A representative mid-tier beast form: its HP (as temp HP), AC and bite.
-        AttackProfile bite = AttackProfile.builder("Bite", AttackKind.MELEE, 2 + CoreRules.proficiencyBonus(level),
-                Dice.of(2, 6, 2), DamageType.PIERCING).reachFt(5).build();
-        WildShapeFeature.BeastForm form = new WildShapeFeature.BeastForm(2 * level, 13, bite);
-        d.features.add(() -> new WildShapeFeature(form));
+        d.features.add(() -> new WildShapeFeature(beast));
         // The seed: "You regain one expended use when you finish a Short Rest, and you regain all expended uses when you
         // finish a Long Rest."
         d.resources.add(new ResourceSpec(ResourceIds.WILD_SHAPE, wildShapeUses, Recharge.of(1), Recharge.FULL));
