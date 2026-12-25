@@ -54,6 +54,8 @@ public final class CharacterCompiler {
     private static final String ADDITIONAL_FIGHTING_STYLE = "champion-additional-fighting-style";
     /** Seed: "You can expend 1 Focus Point to use Flurry of Blows and make three Unarmed Strikes with it instead of two." */
     private static final String HEIGHTENED_FOCUS = "monk-heightened-focus";
+    /** The paladin feature that makes one Divine Smite a day free: "you can cast it without expending a spell slot". */
+    private static final String PALADINS_SMITE = "paladin-paladins-smite";
 
     /** The order in which a Champion takes its second style: the first that it does not have and that does something. */
     private static final List<FightingStyle> ADDITIONAL_STYLE_ORDER =
@@ -262,9 +264,13 @@ public final class CharacterCompiler {
     }
 
     private static void grantPaladin(BuildSpec spec, Granted granted) {
-        // Divine Smite (a slot-fueled radiant rider on a melee hit) once it has slots.
+        // Divine Smite (a spell cast on a melee hit, for the Bonus Action and a slot) once it has slots, and from the
+        // level of Paladin's Smite the one cast a day that expends no slot.
         if (spec.spellcasting() != null && !spec.spellcasting().slots().isEmpty()) {
             granted.features.add(DivineSmiteFeature::new);
+            if (spec.classInfo().hasFeature(PALADINS_SMITE, spec.level())) {
+                granted.resources.add(ResourceSpec.longRest(ResourceIds.FREE_DIVINE_SMITE, 1));
+            }
         }
         // Lay on Hands: a healing pool of 5 HP per level (a Bonus Action to spend).
         granted.resources.add(new ResourceSpec(ResourceIds.LAY_ON_HANDS, 5 * spec.level(), null, Recharge.FULL));

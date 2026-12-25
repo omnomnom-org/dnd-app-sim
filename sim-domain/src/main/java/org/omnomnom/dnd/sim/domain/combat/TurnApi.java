@@ -72,7 +72,11 @@ public interface TurnApi {
     /**
      * Cast a spell at a target (or, for a point/area spell, aimed at the target's cell). Spends the action and a slot
      * (cantrips are free). {@code slotLevel} may be null for the spell's own level. Returns total damage dealt, or
-     * empty if illegal (no slot, out of range, wrong action).
+     * empty if illegal (no slot, out of range, wrong action, a second slot in the turn, or against the rule of
+     * Quickened Spell); nothing is spent then.
+     *
+     * @param quickened cast it as a Bonus Action for Sorcery Points; only a spell cast as an action can be, not after
+     *     a spell of level 1 or higher this turn, and no such spell can follow it
      */
     OptionalInt castSpell(Spell spell, Combatant target, Integer slotLevel, boolean quickened);
 

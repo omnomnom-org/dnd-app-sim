@@ -223,11 +223,11 @@ wears](#the-armor-a-hero-wears) (a wizard and a sorcerer wear none and have Mage
   "learn two spells of your choice" from "the Cleric, Druid, or Wizard spell list": **it takes Bless (cleric) and
   Haste (wizard), so it has them at levels 11 and 17 and not at 3 and 5.** The filler in the reference party's
   `buffer` slot is this bard and keeps the role's name.
-- **Concentration is overstated.** The engine does not yet stop a caster from concentrating on two spells at once,
-  and three packages hold more than one spell that needs concentration: the bard (Hold Person, Hypnotic Pattern and,
-  from level 6, Bless and Haste), the warlock (Hold Person, Mind Spike, Hypnotic Pattern) and the wizard (Hold
-  Person, Hypnotic Pattern; it was so before this work). A bard holding Bless and Haste at once is the plainest
-  case. One spell at a time comes with the spell-rules package.
+- **One concentration at a time.** Three packages hold more than one spell that needs concentration: the bard (Hold
+  Person, Hypnotic Pattern and, from level 6, Bless and Haste), the warlock (Hold Person, Mind Spike, Hypnotic
+  Pattern) and the wizard (Hold Person, Hypnotic Pattern). Since rules version 4 a caster sustains one of them at a
+  time and keeps what holds ([hero-play.md](hero-play.md), "One spell at a time"); before, a bard held Bless and
+  Haste at once.
 - The bard's cantrip is Starry Wisp, not Vicious Mockery: the engine cannot play "Disadvantage on the next attack
   roll", and half a spell is not played. Vicious Mockery waits for riders on attack rolls.
 - Starry Wisp and Mind Spike are new in the spell catalog. What each does beyond damage concerns light, hiding and
@@ -301,8 +301,6 @@ the class's list or named by the subclass feature's text, and both are read from
   does not patch seed data in code, so a rogue is proficient with a longsword, and the repair turns a rogue's
   greataxe or greatsword into one (the catalog's first melee weapon it is proficient with): a Strength weapon without
   Finesse, and so without Sneak Attack. With the row gone it would be the rapier.
-- **Concentration is overstated** for the bard, the warlock and the wizard (see the caster packages) until a caster
-  can concentrate on one spell only (the spell-rules package).
 - **Hex** needs its extra damage on spell attacks (Eldritch Blast), which only weapon attacks have today. It waits for
   the spell-rules package.
 - **Vicious Mockery** waits for riders on attack rolls.

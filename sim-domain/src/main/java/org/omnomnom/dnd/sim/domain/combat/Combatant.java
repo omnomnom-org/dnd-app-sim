@@ -304,7 +304,7 @@ public final class Combatant {
         this.position = position;
     }
 
-    /** The spell id this creature is concentrating on, or null. */
+    /** The spell id this creature is concentrating on, or null. It is set exactly while the creature sustains something. */
     public String concentratingOn() {
         return concentratingOn;
     }
@@ -343,11 +343,23 @@ public final class Combatant {
         pools.shortRest();
     }
 
-    /** Restore long-rest (and short-rest) resources and all spell slots. */
+    /** Restore long-rest (and short-rest) resources and all spell slots; nothing it was concentrating on outlasts it. */
     public void longRest() {
         pools.longRest();
+        endConcentrationWithTheFight();
+    }
+
+    /**
+     * The fight this creature was in is over, and what its concentration sustained ends with it: it concentrates on
+     * nothing, it has marked nobody, and no effect of its own that needs concentration is left on it. A creature that
+     * goes from one fight into the next (the adventuring day) would otherwise begin it with a Haste nobody sustains,
+     * which no damage could end. What others placed on it is theirs to end.
+     */
+    public void endConcentrationWithTheFight() {
         concentratingOn = null;
         markedTarget = null;
+        effects.endConcentrationConditions(spec.id());
+        effects.endConcentrationBuffs(spec.id());
     }
 
     // ---- legendary actions ---------------------------------------------------------------------
@@ -499,6 +511,29 @@ public final class Combatant {
      */
     public List<Condition> tickTimedConditions(Rng rng) {
         return effects.tickTimedConditions(rng, this::saveBonus);
+    }
+
+    /**
+     * Whether the creature is kept from acting by a timed condition that any damage would end (Hypnotic Pattern): to
+     * hurt it is to free it.
+     */
+    public boolean heldUntilDamaged() {
+        return effects.heldUntilDamaged();
+    }
+
+    /** Whether a timed condition holds this creature's Speed at 0. */
+    public boolean speedHeldAtZero() {
+        return effects.speedHeldAtZero();
+    }
+
+    /** The creature took damage: end every timed condition on it that damage ends. Returns whether any did. */
+    public boolean endConditionsThatDamageEnds() {
+        return effects.endConditionsThatDamageEnds();
+    }
+
+    /** Whether a timed condition or a buff on this creature is sustained by {@code casterId}'s concentration. */
+    public boolean sustainedBy(String casterId) {
+        return effects.sustainedBy(casterId);
     }
 
     /** End all timed conditions sustained by {@code casterId}'s concentration. */

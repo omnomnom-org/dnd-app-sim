@@ -511,11 +511,10 @@ What the policy does not do:
   cost: a strike that breaks the walker's concentration frees the creatures it held, and they may strike as well.
 - The planner counts the reaches a walk leaves, and the policy the creatures that would strike: a walk that leaves
   one reach twice is passed over for one that leaves it once, though either provokes one strike.
-- A creature whose weapon is worth more than its spells does not fall back on a spell when it cannot reach anybody:
-  it closes in, or Dashes when the rule above lets it.
-- A spell that starts from the caster (Burning Hands) is valued by who stands round the caster and then walked
-  towards the creature the caster would rather hit, out of the reach of an opponent beside it if it can afford
-  that.
+- A creature that cannot bring what it chose to bear falls back on whatever else reaches
+  ([hero-play.md](hero-play.md#fall-back-on-what-reaches), since rules version 4), and then still walks towards the
+  creature it had chosen, out of the reach of an opponent beside it if it can afford that: it does not weigh staying
+  where it is.
 - Only walking Speed is played. Creatures that swim or fly are understated: one whose walking Speed is 5 or 10 ft
   has nobody it can get at in a turn, and may Dash to and fro as the creature it would rather attack changes.
 - A creature judges a Dash by where its opponents stand now. It does not hold back for its own side to catch up,
