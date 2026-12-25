@@ -150,10 +150,12 @@ public final class TacticalPolicy {
     /**
      * What the best save action of a part of a routine is worth from where the creature stands, on the scale of
      * {@link #routineDamage}: what is expected of it over the chance to hit that every attack there is still to be
-     * multiplied with.
+     * multiplied with. In place of an attack that can be made at {@code target} it is weighed against that one
+     * ({@link SaveActionTactics#usedInRoutine}).
      */
-    private static ToDoubleFunction<AttackRoutine.Slot> savesFromHere(TurnApi api, TacticsWeights weights) {
-        return slot -> SaveActionTactics.worthFromHere(api, slot.saveActions()) / weights.assumedHitChance();
+    private static ToDoubleFunction<AttackRoutine.Slot> savesFromHere(TurnApi api, Combatant target, TacticsWeights weights) {
+        int distanceFt = GridMath.distanceFt(api.self().position(), target.position());
+        return slot -> SaveActionTactics.worthFromHere(api, slot.saveActions(), reaches(slot, distanceFt) ? target : null) / weights.assumedHitChance();
     }
 
     /** The same before the creature has moved: one that catches nobody yet counts for what it will do to {@code target}. */
@@ -231,8 +233,9 @@ public final class TacticalPolicy {
      * creature that can do neither this turn may Dash towards its target, and then attacks nobody. An attack that cannot be
      * made at the target any more goes to somebody else ({@link #routineTarget}).
      *
-     * <p>A part of the routine that may be a save action is that one when it is ready and, aimed as well as it can be from
-     * where the creature then stands, is expected to do more than the attack at the assumed chance to hit; of equals the attack.
+     * <p>A part of the routine that may be a save action is that one when it is ready and is expected to do more than the attack
+     * at the assumed chance to hit; of equals the attack. One that catches a single creature is weighed against whom the attack
+     * would be made at, an area aimed as well as it can be from where the creature then stands.
      * The parts are played in the stat block's order, and the save action takes the place of one of them only.
      *
      * <p>A creature that may take hold of its target with a Bonus Action, and gains by it, does so before it attacks
@@ -255,7 +258,7 @@ public final class TacticalPolicy {
         int distanceFt = GridMath.distanceFt(self.position(), target.position());
         HoldTactics.takeHold(api, self.activeAttacks().stream().filter(attack -> usableAt(attack, distanceFt)).toList(), target);
         Footing afterTheWalk = Footing.of(api, weights).against(target);
-        ToDoubleFunction<AttackRoutine.Slot> saves = savesFromHere(api, weights);
+        ToDoubleFunction<AttackRoutine.Slot> saves = savesFromHere(api, target, weights);
         AttackRoutine chosen = Picks.firstMax(routines, r -> routineDamageAt(r, distanceFt, afterTheWalk, saves)).orElseThrow();
         for (AttackRoutine.Slot slot : chosen.slots()) {
             // Asked for each attack: the one before may have dropped the enemy beside the creature.
@@ -263,7 +266,8 @@ public final class TacticalPolicy {
             Optional<Combatant> at = routineTarget(self, slot, target, targets.enemies(), weights);
             Optional<AttackProfile> weapon = at.flatMap(victim -> bestAgainst(self, slot, victim, targets.enemies(), now));
             double attack = weapon.isEmpty() ? 0 : now.against(at.get()).worth(weapon.get()) * weights.assumedHitChance();
-            if (!SaveActionTactics.usedInRoutine(api, slot.saveActions(), attack) && weapon.isPresent()) {
+            Combatant attacked = weapon.isEmpty() ? null : at.get();
+            if (!SaveActionTactics.usedInRoutine(api, slot.saveActions(), attacked, attack) && weapon.isPresent()) {
                 api.attack(at.get(), weapon.get());
             }
         }

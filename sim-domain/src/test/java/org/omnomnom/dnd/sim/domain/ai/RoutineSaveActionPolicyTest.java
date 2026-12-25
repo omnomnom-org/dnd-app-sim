@@ -194,6 +194,50 @@ class RoutineSaveActionPolicyTest {
         assertThat(beast.position()).isEqualTo(new Cell(14, 10));
     }
 
+    /**
+     * Two heroes in reach, the one it attacks nearly down and the other fresh. The gaze is expected to do 40, but no more than what
+     * is left: it is for the wounded one, and not worth the claw there, however much more it would do to the other.
+     */
+    @Test
+    void whatCatchesOneCreatureIsForTheOneItAttacks() {
+        AttackRoutine routine = routine(attack(BITE), attackOr(CLAW, action("Gaze", new Area.Single(60), 80, new Usage.AtWill())));
+        Combatant dying = hurt(hero("dying", EAST), 961);
+        Combatant fresh = hero("fresh", new Cell(10, 11));
+        assertThat(deeds(1, beast(List.of(routine)), fresh, dying)).as("9 of 39 are left after the bite").containsExactly("Bite at dying", "Claw at dying");
+        assertThat(fresh.hp()).isEqualTo(STURDY);
+        Combatant wounded = hurt(hero("wounded", EAST), 900);
+        assertThat(deeds(1, beast(List.of(routine)), fresh, wounded)).as("70 of 100").containsExactly("Bite at wounded", "[Gaze on 1]");
+        assertThat(wounded.isConscious()).isFalse();
+        assertThat(fresh.hp()).isEqualTo(STURDY);
+    }
+
+    /** An area goes where it does most, and so does a part that is no attack, or whose attack reaches nobody. */
+    @Test
+    void anythingElseIsAimedAsWellAsItCanBe() {
+        Combatant[] heroes = {hero("fresh", new Cell(10, 11)), hurt(hero("dying", EAST), 961)};
+        assertThat(deeds(1, beast(List.of(routine(attack(BITE), attackOr(CLAW, action("Burst", new Area.Sphere(5, 60), 80, new Usage.AtWill()))))), heroes[0], heroes[1]))
+                .containsExactly("Bite at dying", "[Burst on 2]");
+        SaveAction gaze = action("Gaze", new Area.Single(60), 80, new Usage.AtWill());
+        Combatant fresh = hero("fresh", new Cell(10, 11));
+        assertThat(deeds(1, beast(List.of(routine(attack(BITE), use(gaze)))), fresh, hurt(hero("dying", EAST), 961))).containsExactly("Bite at dying", "[Gaze on 1]");
+        assertThat(fresh.hp()).isEqualTo(STURDY - 80);
+    }
+
+    /** What a routine is chosen for is what it will do: 80 to the fresh hero is no reason for the one that goes at the other. */
+    @Test
+    void aRoutineIsChosenByWhatItDoesToTheOneItAttacks() {
+        SaveAction gaze = action("Gaze", new Area.Single(60), 80, new Usage.AtWill());
+        List<AttackRoutine> either = List.of(routine(attackOr(CLAW, gaze)), routine(attack(BITE)));
+        assertThat(deeds(1, beast(either), hero("fresh", new Cell(10, 11)), hurt(hero("dying", EAST), 991))).containsExactly("Bite at dying");
+        // Nor does it turn to the fresh one with the gaze alone: 40 there is no more than the routine that has the gaze is counted for.
+        assertThat(deeds(1, beast(List.of(either.getFirst())), hero("fresh", new Cell(10, 11)), hurt(hero("dying", EAST), 991))).containsExactly("Claw at dying");
+    }
+
+    private static Combatant hurt(Combatant hero, int damage) {
+        hero.takeDamage(damage);
+        return hero;
+    }
+
     /** The bite drops the first hero: the save action goes at the other, and so does the last claw. */
     @Test
     void eachPartIsWeighedAgainstWhoeverStillStands() {
