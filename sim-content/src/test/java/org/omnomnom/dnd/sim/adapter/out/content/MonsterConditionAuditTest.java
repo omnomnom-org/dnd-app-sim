@@ -16,8 +16,12 @@ import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.AttackRoutine;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
+import org.omnomnom.dnd.sim.domain.combat.EffectSpec;
 import org.omnomnom.dnd.sim.domain.combat.Encounter;
+import org.omnomnom.dnd.sim.domain.combat.Ending;
 import org.omnomnom.dnd.sim.domain.combat.LegendaryOption;
+import org.omnomnom.dnd.sim.domain.combat.Limits;
+import org.omnomnom.dnd.sim.domain.combat.SaveAction.TargetState;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction;
 import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
@@ -84,7 +88,7 @@ class MonsterConditionAuditTest {
         t.legendaryOptions().stream().map(LegendaryOption::saveAction).filter(a -> a != null).forEach(all::add);
         return all.stream().map(a -> new SaveAction(
                 a.name(), SaveAction.Cost.ACTION, a.area(), a.save(), a.dc(), a.damage(), a.damageType(), a.extraDamage(), a.halfOnSuccess(), a.immuneOnSuccess(),
-                a.usage(), a.onFail())).toList();
+                a.usage(), a.onFail(), a.targetNeeds())).toList();
     }
 
     private static List<CombatEvent> fight(MonsterTemplate t, TurnPolicy monsters, boolean victimSaves) {
@@ -169,6 +173,16 @@ class MonsterConditionAuditTest {
         }
     }
 
+    /** The victim lies Prone, or in the monster's grip, when the action asks for that. */
+    private static void putInTheStateFor(SaveAction action, Combatant victim) {
+        if (action.targetNeeds() == TargetState.PRONE) {
+            victim.addCondition(Condition.PRONE);
+        } else if (action.targetNeeds() == TargetState.HELD_BY_SELF) {
+            victim.applyEffect(EffectSpec.of(MONSTER, "a grip", Ending.OPEN, Condition.GRAPPLED)
+                    .limiting(Limits.NONE.withHold(new Limits.Hold(BEYOND_ANY_DC, false, 5, 1, null))));
+        }
+    }
+
     /** Attacks with each of its attacks in turn, a different one first each round, as often as it may. */
     private static TurnPolicy everyAttack(MonsterTemplate t) {
         int[] next = {0};
@@ -223,7 +237,10 @@ class MonsterConditionAuditTest {
             for (SaveAction action : asActions(t)) {
                 Map<String, List<Effect>> onFail = Map.of(action.name(), src.mechanics().saveActions().stream()
                         .filter(s -> s.name().equals(action.name())).findFirst().orElseThrow().onFail());
-                TurnPolicy uses = api -> api.useSaveAction(action, VICTIMS_CELL);
+                TurnPolicy uses = api -> {
+                    putInTheStateFor(action, api.enemies().get(0));
+                    api.useSaveAction(action, VICTIMS_CELL);
+                };
                 for (boolean victimSaves : new boolean[] {false, true}) {
                     List<CombatEvent> log = fight(with(t, List.of(action)), uses, victimSaves);
                     assertThat(log.stream().filter(e -> e instanceof CombatEvent.AbilityUse(var who, var what, var cost, var targets, var damage)
@@ -240,7 +257,7 @@ class MonsterConditionAuditTest {
             }
         }
         assertThat(differences).isEmpty();
-        assertThat(actions).isEqualTo(107);
+        assertThat(actions).isEqualTo(115);
         assertThat(gainedByFailing).isGreaterThan(100);
     }
 }

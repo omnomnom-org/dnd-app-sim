@@ -24,7 +24,7 @@ import org.omnomnom.dnd.sim.domain.grid.GridMath;
  * assumed chance of a failed save, capped at what the creature has left, and what a failed save does to it beyond
  * damage ({@link #worthBeyondDamage}), summed over the opponents the area would catch. Who an aim would catch is always
  * asked of the engine ({@link TurnApi#saveActionVictims}) and never worked out here, so what is valued is what a use
- * would do: an opponent that has become immune to the action counts for nothing. The aims considered are the cells of the
+ * would do: an opponent that has become immune to the action, or that is not in the state it asks for, counts for nothing. The aims considered are the cells of the
  * conscious opponents.
  *
  * <p>Only a creature with save actions gets anywhere here. For any other, each entry point asks the turn for its
@@ -152,11 +152,12 @@ final class SaveActionTactics {
      * What the action is expected to do to {@code damageTarget} alone once the creature has closed in on it, given
      * that no aim catches anybody from where the creature stands. That is nothing when the target is already near
      * enough to be aimed at: the aim at its own cell did not catch it (it is immune to the action), and going closer
-     * cannot change that.
+     * cannot change that. Nor does going closer knock the target down or take hold of it, when the action asks for that.
      */
     private static double worthOnceClose(TurnApi api, SaveAction action, Combatant damageTarget) {
         int distanceFt = GridMath.distanceFt(api.self().position(), damageTarget.position());
-        return distanceFt <= action.area().aimedReachFt() ? 0 : worth(action, damageTarget);
+        boolean closerChangesNothing = distanceFt <= action.area().aimedReachFt() || !action.mayTarget(api.self(), damageTarget);
+        return closerChangesNothing ? 0 : worth(action, damageTarget);
     }
 
     /**

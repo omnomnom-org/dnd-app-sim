@@ -192,7 +192,7 @@ class HoldsAndLimitsTest {
 
     private static final AttackProfile KILLING = melee("Sword", REACH, 1000);
     private static final SaveAction KILLING_ROAR = new SaveAction("Roar", SaveAction.Cost.ACTION, new Area.Emanation(10), Ability.WIS, 40,
-            Dice.of(0, 1, 1000), DamageType.THUNDER, List.of(), false, false, new SaveAction.Usage.AtWill(), List.of());
+            Dice.of(0, 1, 1000), DamageType.THUNDER, List.of(), false, false, new SaveAction.Usage.AtWill(), List.of(), null);
 
     private static Combatant armed() {
         return new Combatant(Skirmish.spec(HERO, Side.PARTY, 40, at(5, 5)).attacks(List.of(KILLING)).saveActions(List.of(KILLING_ROAR))

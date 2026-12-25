@@ -131,7 +131,8 @@ final class MonsterSaveActions {
             return Optional.of(new SaveAction(
                     transcribed.name(), cost, area, save, seed.saveDc(), dice, type, extra,
                     transcribed.halfOnSuccess(), transcribed.immuneOnSuccess(), usage(seed),
-                    MonsterRiders.ofFailedSave(transcribed.onFail(), area.reachFt(), new Rider.Save(save, seed.saveDc()))));
+                    MonsterRiders.ofFailedSave(transcribed.onFail(), area.reachFt(), new Rider.Save(save, seed.saveDc())),
+                    transcribed.targetNeeds()));
         } catch (IllegalArgumentException refused) {
             return Optional.empty();
         }

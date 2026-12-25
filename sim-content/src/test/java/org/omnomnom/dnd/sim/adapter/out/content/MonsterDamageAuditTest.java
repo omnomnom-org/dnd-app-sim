@@ -15,6 +15,7 @@ import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -31,6 +32,7 @@ import org.omnomnom.dnd.sim.domain.combat.Ending;
 import org.omnomnom.dnd.sim.domain.combat.Limits;
 import org.omnomnom.dnd.sim.domain.combat.Rider;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction;
+import org.omnomnom.dnd.sim.domain.combat.SaveAction.TargetState;
 import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
@@ -357,13 +359,17 @@ class MonsterDamageAuditTest {
 
     /** The area the transcription describes. */
     private static String printedArea(MonsterMechanics.SaveAction save) {
-        return switch (save.shape()) {
+        return asking(save.targetNeeds()) + switch (save.shape()) {
             case CONE -> cone(save.sizeFt());
             case LINE -> line(save.sizeFt(), save.widthFt());
             case EMANATION -> emanation(save.sizeFt());
             case SPHERE -> sphere(save.sizeFt(), save.rangeFt());
             case SINGLE -> single(save.rangeFt());
         };
+    }
+
+    private static String asking(TargetState needs) {
+        return needs == null ? "" : "of those " + needs.code() + ", ";
     }
 
     private static String cone(int lengthFt) {
@@ -409,7 +415,7 @@ class MonsterDamageAuditTest {
             damage.add(component(a.damage().count(), a.damage().sides(), a.damage().bonus(), a.damageType()));
         }
         a.extraDamage().forEach(e -> damage.add(component(e.damage().count(), e.damage().sides(), e.damage().bonus(), e.type())));
-        String area = switch (a.area()) {
+        String area = asking(a.targetNeeds()) + switch (a.area()) {
             case Area.Cone cone -> cone(cone.lengthFt());
             case Area.Line line -> line(line.lengthFt(), line.widthFt());
             case Area.Emanation emanation -> emanation(emanation.radiusFt());
@@ -701,8 +707,8 @@ class MonsterDamageAuditTest {
         private final Set<String> rolled = new HashSet<>();
         /** The actions the target has become immune to. */
         private final Set<String> immune = new HashSet<>();
-        /** Whether the log says that the monster holds an opponent. */
-        private boolean holds;
+        /** The opponents the log says the monster holds, and those it says lie Prone. */
+        private final Map<TargetState, Set<String>> inState = Map.of(TargetState.HELD_BY_SELF, new HashSet<>(), TargetState.PRONE, new HashSet<>());
         private String difference;
         private int turns;
         private boolean openedWithASaveAction;
@@ -742,6 +748,7 @@ class MonsterDamageAuditTest {
             int i = 0;
             while (i < events.size() && difference == null) {
                 CombatEvent event = events.get(i++);
+                observe(event);
                 if (event instanceof CombatEvent.Recharge roll && roll.id().equals(MONSTER)) {
                     rechargeRoll(roll);
                 } else if (event instanceof CombatEvent.AbilityUse use && use.source().equals(MONSTER)) {
@@ -757,6 +764,33 @@ class MonsterDamageAuditTest {
                 }
             }
             return this;
+        }
+
+        /** Keep up with whom the monster holds and who lies Prone. */
+        private void observe(CombatEvent event) {
+            if (event instanceof CombatEvent.ConditionChange change && !change.target().equals(MONSTER)) {
+                Set<String> those = switch (change.condition()) {
+                    case GRAPPLED -> inState.get(TargetState.HELD_BY_SELF);
+                    case PRONE -> inState.get(TargetState.PRONE);
+                    default -> new HashSet<>();
+                };
+                if (change.applied()) {
+                    those.add(change.target());
+                } else {
+                    those.remove(change.target());
+                }
+            }
+        }
+
+        private boolean holds() {
+            return !inState.get(TargetState.HELD_BY_SELF).isEmpty();
+        }
+
+        /** How many opponents the action catches now, aimed as well as it can be: of those in the state it asks for. */
+        private int caughtAtBest(PrintedSave save) {
+            int anybody = opponents.caughtAtBest(save.transcribed());
+            TargetState needs = save.transcribed().targetNeeds();
+            return needs == null ? anybody : Math.min(anybody, inState.get(needs).size());
         }
 
         private void differs(String what) {
@@ -779,7 +813,7 @@ class MonsterDamageAuditTest {
             String best = null;
             double most = otherwise;
             for (Map.Entry<String, PrintedSave> save : saves.entrySet()) {
-                int caught = opponents.caughtAtBest(save.getValue().transcribed());
+                int caught = caughtAtBest(save.getValue());
                 double value = immune.contains(save.getKey()) ? 0 : save.getValue().expected() * caught;
                 if (save.getValue().section().equals(section) && ready(save.getKey()) && value > most) {
                     best = save.getKey();
@@ -815,11 +849,11 @@ class MonsterDamageAuditTest {
                 differs("used " + name + ", which its stat block does not print as a save action the engine can play");
                 return;
             }
-            int caught = opponents.caughtAtBest(save.transcribed());
+            int caught = caughtAtBest(save);
             int[] bounds = save.bounds(targetSaves);
             if (!ready(name) || immune.contains(name)) {
                 differs("used " + name + " when the log says it was spent, used up, or of no use against an immune target");
-            } else if (use.targets() != caught) {
+            } else if (use.targets() != caught || caught == 0) {
                 differs(name + " caught " + use.targets() + " creature(s); its " + save.transcribed().shape() + " catches " + caught + " at best");
             } else if (use.damage() % caught != 0 || use.damage() < caught * bounds[0] || use.damage() > caught * bounds[1]) {
                 differs(name + " dealt " + use.damage() + " to " + caught + " creature(s); its dice give " + bounds[0] + " to "
@@ -846,32 +880,25 @@ class MonsterDamageAuditTest {
             boolean waiting = saves.entrySet().stream().anyMatch(s -> s.getValue().section().equals(ACTION) && !ready(s.getKey()));
             // What the rule gives it, from what is ready as the turn starts.
             Optional<String> action = best(ACTION, attackTurn.usual() * ASSUMED_HIT);
+            // What it did. Its bonus action comes last, and what is best then depends on whom the action knocked down.
+            boolean heldBefore = holds();
+            int itsBonusAction = 0;
+            while (itsBonusAction < events.size() && !(events.get(itsBonusAction) instanceof CombatEvent.AbilityUse use && costsABonusAction(use))) {
+                itsBonusAction++;
+            }
+            List<String> weapons = new ArrayList<>();
+            List<String> used = new ArrayList<>();
+            events.subList(0, itsBonusAction).forEach(event -> did(event, weapons, used));
             Optional<String> bonus = best(BONUS_ACTION, 0);
+            int before = weapons.size() + used.size();
+            events.subList(itsBonusAction, events.size()).forEach(event -> did(event, weapons, used));
+            boolean actedAfterIt = itsBonusAction < events.size() && weapons.size() + used.size() > before + 1;
+
             List<String> expected = new ArrayList<>();
             action.ifPresent(name -> expected.add(paidWith(name, SaveAction.Cost.ACTION.code())));
             bonus.ifPresent(name -> expected.add(paidWith(name, SaveAction.Cost.BONUS_ACTION.code())));
-
-            // What it did.
-            boolean heldBefore = holds;
-            List<String> weapons = new ArrayList<>();
-            List<String> used = new ArrayList<>();
-            boolean afterItsBonusAction = false;
-            boolean actedAfterIt = false;
-            for (CombatEvent event : events) {
-                holds |= seizes(event);
-                if (event instanceof CombatEvent.Attack attack && attack.attacker().equals(MONSTER)) {
-                    weapons.add(attack.weapon());
-                    actedAfterIt |= afterItsBonusAction;
-                } else if (event instanceof CombatEvent.AbilityUse use && use.source().equals(MONSTER)) {
-                    note(use);
-                    used.add(paidWith(use.ability(), use.cost()));
-                    boolean aBonusAction = use.cost().equals(SaveAction.Cost.BONUS_ACTION.code());
-                    actedAfterIt |= afterItsBonusAction && !aBonusAction;
-                    afterItsBonusAction |= aBonusAction;
-                }
-            }
             // The target does nothing, so what holds it once holds it for good.
-            double expectedOfAttacks = action.isPresent() ? 0 : attackTurn.of(heldBefore, holds, opponents);
+            double expectedOfAttacks = action.isPresent() ? 0 : attackTurn.of(heldBefore, holds(), opponents);
             double dealt = weapons.stream().mapToDouble(weapon -> attacks.getOrDefault(weapon, Double.NaN)).sum();
             boolean same = used.equals(expected) && Math.abs(dealt - expectedOfAttacks) <= TOLERANCE && !actedAfterIt;
             if (!same) {
@@ -884,6 +911,21 @@ class MonsterDamageAuditTest {
             turnsOfAttacks += action.isEmpty() && !attacks.isEmpty() ? 1 : 0;
             turnsWaitingForOne += action.isEmpty() && waiting ? 1 : 0;
             bonusActionUses += bonus.isPresent() ? 1 : 0;
+        }
+
+        /** Take in one event of its turn: an attack by its weapon, a save action by its name and cost. */
+        private void did(CombatEvent event, List<String> weapons, List<String> used) {
+            observe(event);
+            if (event instanceof CombatEvent.Attack attack && attack.attacker().equals(MONSTER)) {
+                weapons.add(attack.weapon());
+            } else if (event instanceof CombatEvent.AbilityUse use && use.source().equals(MONSTER)) {
+                note(use);
+                used.add(paidWith(use.ability(), use.cost()));
+            }
+        }
+
+        private static boolean costsABonusAction(CombatEvent.AbilityUse use) {
+            return use.source().equals(MONSTER) && use.cost().equals(SaveAction.Cost.BONUS_ACTION.code());
         }
 
         private static String paidWith(String name, String cost) {
@@ -999,12 +1041,13 @@ class MonsterDamageAuditTest {
         Seen seen = auditTurns(Opponents.TWO_IN_A_ROW_AND_A_THIRD, false, false, differences);
         assertThat(differences).as("monsters with a turn or a use that is not what their stat block and the rule give them").isEmpty();
         assertThat(seen.audited()).isEqualTo(337);
-        // With two or three opponents to catch, 55 of the 84 monsters with a save action of their own open with it (43
-        // do against one), and 28 never use theirs: 16 whose only one is a single-target action for damage, four whose
-        // area is still worth less than their attacks, and eight whose only one deals no damage. These opponents do
+        // With two or three opponents to catch, 55 of the 91 monsters with a save action of their own open with it (43
+        // do against one), and 35 never use theirs: 18 whose only one is a single-target action for damage, five whose
+        // area is still worth less than their attacks, nine whose only one deals no damage, and three that trample a Prone
+        // creature, which nobody here is. These opponents do
         // nothing, so they are no threat, and to hinder them is worth nothing.
         assertThat(seen.openingWithASaveAction()).isEqualTo(55);
-        assertThat(seen.neverUsingTheirs()).isEqualTo(28);
+        assertThat(seen.neverUsingTheirs()).isEqualTo(35);
         // Single-target actions were used, as legendary actions, each on one creature of the two on the cell; none
         // was used on a monster's own turn (see the next test).
         assertThat(seen.singleTargetUses()).isPositive();
@@ -1014,22 +1057,41 @@ class MonsterDamageAuditTest {
     @Test
     void noSingleTargetActionOfAMonstersOwnIsWorthMoreThanItsAttacks() {
         // By the stat blocks' own numbers. So no monster spends its action on one, whoever shares the target's cell:
-        // the audits above require the attacks on such a turn.
+        // the audits above require the attacks on such a turn. A bonus action takes nothing from the attacks (three trample).
         List<String> worthLess = new ArrayList<>();
         List<String> worthMore = new ArrayList<>();
         for (MonsterSource src : sources) {
             double attackTurn = printedTurn(src, printedAttacks(src));
             printedSaves(src).forEach((name, save) -> {
-                boolean itsOwn = !save.section().equals(LEGENDARY_ACTION);
-                if (itsOwn && save.transcribed().shape() == MonsterMechanics.Shape.SINGLE) {
+                if (save.section().equals(ACTION) && save.transcribed().shape() == MonsterMechanics.Shape.SINGLE) {
                     (save.expected() > attackTurn * ASSUMED_HIT ? worthMore : worthLess).add(src.monster().monsterSlug() + " / " + name);
                 }
             });
         }
-        // 21 of the 89 save actions the monsters have of their own; four of them (the lion's Roar, the mummy's and the
-        // quasit's glares, the bugbear stalker's grapple) deal no damage at all.
+        // 24 of the 91 actions; five of them (the lion's Roar, the glares of the mummies and the quasit, the chuul's
+        // tentacles) deal no damage at all. Four are for a creature the monster holds.
         assertThat(worthMore).isEmpty();
-        assertThat(worthLess).hasSize(21);
+        assertThat(worthLess).hasSize(24);
+    }
+
+    /** "One creature within 5 feet that has the Prone condition": on one that lies there it follows the gores, every turn. */
+    @Test
+    void whatTramplesAProneCreatureDoesSoAfterItsAttacks() {
+        for (String slug : List.of("elephant", "gorgon", "mammoth")) {
+            Combatant monster = MonsterCompiler.spawn(catalog.require(slug), new MonsterCompiler.Placement(MONSTER, Side.ENEMY, MONSTERS_CELL));
+            Combatant prone = target("target", new Cell(5, 4), everySave(-BEYOND_ANY_DC));
+            prone.addCondition(Condition.PRONE);
+            List<String> deeds = new ArrayList<>();
+            for (CombatEvent event : playedBy(List.of(monster, prone), 7, 2, TacticalPolicy.DEFAULT)) {
+                if (event instanceof CombatEvent.Attack attack) {
+                    deeds.add(attack.weapon());
+                } else if (event instanceof CombatEvent.AbilityUse use) {
+                    deeds.add(use.ability() + " (" + use.cost() + ")");
+                }
+            }
+            List<String> turn = slug.equals("gorgon") ? List.of("Gore", "Trample (bonus-action)") : List.of("Gore", "Gore", "Trample (bonus-action)");
+            assertThat(deeds).as(slug).isEqualTo(Stream.concat(turn.stream(), turn.stream()).toList());
+        }
     }
 
     @Test
@@ -1040,13 +1102,13 @@ class MonsterDamageAuditTest {
         assertThat(differences).as("monsters with a turn that is not the one their stat block and the policy's rule give them").isEmpty();
 
         for (Seen seen : List.of(failing, saving)) {
-            // No monster has a save action of its own and no attack. 84 monsters have one (89 save actions: the behir
-            // and the four copper dragons have two). Next to one target 43 open with theirs, 40 never use theirs, their
-            // attacks being worth more by the rule, and the nalfeshnee uses its one as a bonus action.
+            // No monster has a save action of its own and no attack. 91 monsters have one (97 save actions: the behir, the
+            // kraken and the four copper dragons have two). Next to one target 43 open with theirs, 47 never use theirs, their
+            // attacks being worth more by the rule or nobody lying Prone, and the nalfeshnee uses its one as a bonus action.
             assertThat(seen.audited()).isEqualTo(337);
-            assertThat(seen.withASaveActionOfTheirOwn()).isEqualTo(84);
+            assertThat(seen.withASaveActionOfTheirOwn()).isEqualTo(91);
             assertThat(seen.openingWithASaveAction()).isEqualTo(43);
-            assertThat(seen.neverUsingTheirs()).isEqualTo(40);
+            assertThat(seen.neverUsingTheirs()).isEqualTo(47);
             // Every monster was also seen making the attacks its stat block prints, as the service plays it: all 43
             // have a limit on their save action, and attack while it is spent.
             assertThat(seen.makingTheirAttacks()).isEqualTo(337);
@@ -1257,8 +1319,8 @@ class MonsterDamageAuditTest {
                 differences.add(t.slug() + ": stat block order " + printedOrder + ", compiled " + compiledOrder);
             }
         }
-        // 86 actions, 3 bonus actions and 18 legendary actions.
-        assertThat(audited).isEqualTo(107);
+        // 91 actions, 6 bonus actions and 18 legendary actions.
+        assertThat(audited).isEqualTo(115);
         assertThat(differences).isEmpty();
     }
 

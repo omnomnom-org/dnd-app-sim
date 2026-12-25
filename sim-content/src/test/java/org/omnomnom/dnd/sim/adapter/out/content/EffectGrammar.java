@@ -122,6 +122,7 @@ final class EffectGrammar {
                 (m, g) -> g.add().put(EffectsReader.UNTIL, "start-of-source-turn").put(EffectsReader.NEXT_ATTACK_AGAINST, "advantage"));
         rule(monster, "the @ has Advantage on the next attack roll it makes before the end of this turn",
                 (m, g) -> g.add().put(EffectsReader.UNTIL, "end-of-this-turn").put(EffectsReader.OWN_NEXT_ATTACK, "advantage"));
+        rule(monster, "The @ gains the target's memories if the target is a Humanoid and is reduced to 0 Hit Points by this action", (m, g) -> { });
         rule(monster, "Being underwater doesn't grant Resistance to this [A-Z][a-z]+ damage", (m, g) -> { });
         rule(monster, "If the @ dies outside the Abyss, it gains a new body instantly, reviving with all its Hit Points somewhere in the Abyss",
                 (m, g) -> { });

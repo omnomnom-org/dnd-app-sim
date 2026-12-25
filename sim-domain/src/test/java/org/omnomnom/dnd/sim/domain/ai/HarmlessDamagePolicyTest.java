@@ -245,7 +245,7 @@ class HarmlessDamagePolicyTest {
 
     private static SaveAction breath(SaveAction.Cost cost) {
         return new SaveAction("Breath", cost, new Area.Cone(30), Ability.DEX, 15, Dice.of(0, 1, 60), DamageType.FIRE, List.of(), true, false,
-                new Usage.AtWill(), List.of());
+                new Usage.AtWill(), List.of(), null);
     }
 
     @Test

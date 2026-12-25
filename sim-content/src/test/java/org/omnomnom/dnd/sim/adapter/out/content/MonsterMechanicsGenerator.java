@@ -90,6 +90,7 @@ public final class MonsterMechanicsGenerator {
             "^The [a-z' -]+? (?:(moves up to half its Speed)( without provoking Opportunity Attacks)?, and it "
                     + "|can teleport up to (\\d+) feet to an unoccupied space it can see, and it )?"
                     + "makes one " + MultiattackGrammar.NAME + "(?: or " + MultiattackGrammar.NAME + ")? attack\\.$");
+    private static final Pattern REACH = Pattern.compile("\\breach (\\d+) ft\\b");
     private static final Pattern PARENTHETICAL = Pattern.compile("\\s*\\(.*\\)$");
 
     /** What a hit can do beyond damage, as the label to record and the words that give it away. */
@@ -559,7 +560,7 @@ public final class MonsterMechanicsGenerator {
             String section = row.section().replace('_', '-');
             ObjectNode entry = overrides.byHand(slug, row.name())
                     .map(authored -> byHand(where, section, row, authored))
-                    .orElseGet(() -> saveAction(slug, section, row, overrides));
+                    .orElseGet(() -> saveAction(slug, section, row, rows, overrides));
             overrides.notPlayable(slug, row.name()).ifPresent(reason -> {
                 if (entry.has(SaveActionsReader.UNSUPPORTED)) {
                     throw new IllegalStateException(OVERRIDES + " need not say that " + where + " is not playable: it already is "
@@ -609,12 +610,29 @@ public final class MonsterMechanicsGenerator {
     }
 
     /** A save action read from its text, once the save the text states is seen to be the one in the seed's columns. */
-    private static ObjectNode saveAction(String slug, String section, Row row, SaveOverrides overrides) {
+    private static ObjectNode saveAction(String slug, String section, Row row, List<Row> rows, SaveOverrides overrides) {
         String where = slug + " / " + row.name();
         if (row.save() != null && !row.save().equals(SaveActionGrammar.header(where, row.text()))) {
             throw new IllegalStateException("the saving throw in the text of " + where + " is not the seed's: " + row.save());
         }
-        return SaveActionGrammar.read(slug, row.name(), section, row.text(), row.damage(), overrides::sceneSetting);
+        return SaveActionGrammar.read(slug, row.name(), section, row.text(), row.damage(), holdReachFt(slug, rows), overrides::sceneSetting);
+    }
+
+    /** The farthest reach of the attacks with which the monster takes hold of a creature; 0 when none of them does. */
+    static int holdReachFt(String slug, List<Row> rows) {
+        int farthest = 0;
+        for (Row row : rows) {
+            Matcher reach = REACH.matcher(row.text());
+            if (row.isAttack() && reach.find() && takesHold(slug, row.text())) {
+                farthest = Math.max(farthest, Integer.parseInt(reach.group(1)));
+            }
+        }
+        return farthest;
+    }
+
+    private static boolean takesHold(String slug, String attackText) {
+        JsonNode effects = beyondDamage(slug, attackText).map(beyond -> beyond.path(EffectsReader.ON_HIT)).orElse(JSON.arrayNode());
+        return effects.valueStream().anyMatch(effect -> effect.has(EffectsReader.ESCAPE_DC));
     }
 
     // ---- every other row -----------------------------------------------------------------------

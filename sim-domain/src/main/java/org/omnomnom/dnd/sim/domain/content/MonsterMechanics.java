@@ -6,6 +6,7 @@ import java.util.Set;
 import org.omnomnom.dnd.sim.domain.combat.AttackWhen;
 import org.omnomnom.dnd.sim.domain.combat.Limits;
 import org.omnomnom.dnd.sim.domain.combat.Rider;
+import org.omnomnom.dnd.sim.domain.combat.SaveAction.TargetState;
 import org.omnomnom.dnd.sim.domain.core.Coded;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
@@ -294,10 +295,11 @@ public record MonsterMechanics(
      *     two facts above are components of their own and are never among them
      * @param unsupported why the engine cannot play this action from the transcription, or null when it can
      * @param onDeath it is no action at all: it happens at the moment the creature dies ("The mephit explodes when it dies")
+     * @param targetNeeds the state the text asks of a target ("one creature Grappled by the chuul"); null for none
      */
     public record SaveAction(String section, String name, Shape shape, int sizeFt, int widthFt, int rangeFt,
             boolean halfOnSuccess, List<Integer> conditionalDamage, boolean oncePerRound, boolean immuneOnSuccess,
-            List<Effect> onFail, List<String> unread, String unsupported, boolean onDeath) {
+            List<Effect> onFail, List<String> unread, String unsupported, boolean onDeath, TargetState targetNeeds) {
 
         public SaveAction {
             conditionalDamage = List.copyOf(conditionalDamage);
