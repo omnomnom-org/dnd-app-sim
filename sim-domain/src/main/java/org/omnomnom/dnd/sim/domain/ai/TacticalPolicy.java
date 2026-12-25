@@ -218,14 +218,17 @@ public final class TacticalPolicy {
 
     /**
      * Attack with a stat block's routines: pick the opponent to attack ({@link MovementTactics#weaponTarget}), with a charge or
-     * a teleport first when there is none to be had by walking ({@link SpecialMoveTactics#comeWithin}), close in for the strongest routine, then make whichever routine does the most from where the creature ended up, each
-     * attack with its strongest usable profile (so a creature that cannot reach its target throws or shoots instead of
-     * doing nothing). A creature that can do neither this turn may Dash towards its target, and then attacks nobody.
-     * An attack that cannot be made at the target any more goes to somebody else ({@link #routineTarget}).
+     * a teleport first when there is none to be had by walking ({@link SpecialMoveTactics#comeWithin}), close in for the
+     * strongest routine, then make whichever routine does the most from where the creature ended up, each attack with its
+     * strongest usable profile (so a creature that cannot reach its target throws or shoots instead of doing nothing). A
+     * creature that can do neither this turn may Dash towards its target, and then attacks nobody. An attack that cannot be made at the target any more goes to somebody else ({@link #routineTarget}).
      *
      * <p>A part of the routine that may be a save action is that one when it is ready and, aimed as well as it can be from
      * where the creature then stands, is expected to do more than the attack at the assumed chance to hit; of equals the attack.
      * The parts are played in the stat block's order, and the save action takes the place of one of them only.
+     *
+     * <p>A creature that may take hold of its target with a Bonus Action, and gains by it, does so before it attacks
+     * ({@link HoldTactics#takeHold}).
      *
      * <p>What an attack is worth is weighed where the creature then stands ({@link Footing}): with an enemy at arm's length a
      * bow is worth less than usual, so an archer strikes a target in its blade's reach with the blade. Whom it attacks and how
@@ -242,6 +245,7 @@ public final class TacticalPolicy {
         }
         Combatant self = api.self();
         int distanceFt = GridMath.distanceFt(self.position(), target.position());
+        HoldTactics.takeHold(api, self.activeAttacks().stream().filter(attack -> usableAt(attack, distanceFt)).toList(), target);
         Footing afterTheWalk = Footing.of(api, weights).against(target);
         ToDoubleFunction<AttackRoutine.Slot> saves = savesFromHere(api, weights);
         AttackRoutine chosen = Picks.firstMax(routines, r -> routineDamageAt(r, distanceFt, afterTheWalk, saves)).orElseThrow();

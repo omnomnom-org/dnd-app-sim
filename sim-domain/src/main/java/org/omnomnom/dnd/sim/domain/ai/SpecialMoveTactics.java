@@ -25,8 +25,8 @@ import org.omnomnom.dnd.sim.domain.grid.Landing;
  * it tolerates.
  *
  * <p>What it does not do: charge or teleport to a better target than the one it can walk to, away from anybody or out of a hold
- * that leaves it somebody to attack; put a walk and a teleport together to get farther; or save a limited one for later. A use of a save action does
- * not wait for it either: the creature closes in for a breath on foot.
+ * that leaves it somebody to attack; put a walk and a teleport together to get farther; or save a limited one for later. A use
+ * of a save action does not wait for it either: the creature closes in for a breath on foot.
  */
 final class SpecialMoveTactics {
 

@@ -6,7 +6,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -188,5 +190,18 @@ class MonsterMovesTest {
         assertThat(deeds(bloodied)).filteredOn("Rampage/bonus-action"::equals).hasSize(1);
         assertThat(deeds(bloodied).get(rampage + 1)).isEqualTo(attack);
         assertThat(deeds(bloodied)).hasSize(10 + 2);
+    }
+
+    /** Quick Grapple before the attacks; the Morningstar, "with Advantage if the target is Grappled by the bugbear", when it took hold. */
+    @Test
+    void theBugbearStalkerTakesHoldBeforeItAttacks() {
+        Set<String> weapons = new TreeSet<>();
+        for (int seed = 1; seed <= 20; seed++) {
+            List<CombatEvent> events = fight("bugbear-stalker", 1, seed, hero(30, 5000, 0));
+            String weapon = events.stream().anyMatch(CombatEvent.ConditionChange.class::isInstance) ? "Morningstar" : "Javelin";
+            weapons.add(weapon);
+            assertThat(deeds(events)).as("seed " + seed).containsExactly("to 20", "Quick Grapple/bonus-action", weapon, weapon);
+        }
+        assertThat(weapons).as("some save and some do not").hasSize(2);
     }
 }

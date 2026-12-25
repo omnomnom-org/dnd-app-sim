@@ -16,6 +16,7 @@ import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -590,8 +591,15 @@ class MonsterDamageAuditTest {
      *     says cannot be aimed at it ("can't be targeted by the tyrannosaurus's Tail"); nothing for every other monster
      * @param takingHold what a turn deals with which the monster takes hold: that of an attack that holds, where another
      *     has "Advantage if the target is Grappled by" the monster; the usual for a monster without the two
+     * @param whileHolding what the strongest attacks are worth at a target the monster holds, one that has Advantage against it
+     *     counting for {@link #ADVANTAGE} times its damage; the usual for a monster without such an attack
+     * @param gainByHolding the attacks that have it
+     * @param quickHold the save action that holds and costs a Bonus Action, where the monster gains by it; null for every other
      */
-    private record AttackTurn(double usual, double lostOnATargetHeld, double takingHold) {
+    private record AttackTurn(double usual, double lostOnATargetHeld, double takingHold, double whileHolding, Set<String> gainByHolding, String quickHold) {
+
+        /** One of two rolls has to hit: at the assumed chance p, p(2 - p) in place of p. */
+        private static final double ADVANTAGE = 2 - ASSUMED_HIT;
 
         static AttackTurn of(MonsterSource src, Map<String, Double> attacks) {
             Map<String, MonsterMechanics.OnHit> onHit = src.mechanics().onHit();
@@ -599,18 +607,30 @@ class MonsterDamageAuditTest {
                     .filter(e -> e.grip() != null && e.grip().sparedFrom() != null)
                     .mapToDouble(e -> attacks.get(e.grip().sparedFrom())).sum();
             double usual = printedTurn(src, attacks);
-            boolean gains = onHit.values().stream().anyMatch(h -> h.advantageWhen() == AttackWhen.TARGET_HELD);
+            Set<String> gainers = onHit.entrySet().stream().filter(h -> h.getValue().advantageWhen() == AttackWhen.TARGET_HELD)
+                    .map(Map.Entry::getKey).collect(Collectors.toSet());
+            boolean gains = !gainers.isEmpty();
             // The two that have both attacks have no Multiattack: their turn is one attack.
             OptionalDouble hold = onHit.entrySet().stream()
                     .filter(h -> gains && h.getValue().advantageWhen() == null && h.getValue().effects().stream().anyMatch(e -> e.grip() != null))
                     .mapToDouble(h -> attacks.get(h.getKey())).findFirst();
-            return new AttackTurn(usual, lost, hold.orElse(usual));
+            Map<String, Double> withAdvantage = new HashMap<>(attacks);
+            gainers.forEach(name -> withAdvantage.computeIfPresent(name, (attack, damage) -> damage * ADVANTAGE));
+            String quick = src.mechanics().saveActions().stream()
+                    .filter(save -> gains && save.section().equals(BONUS_ACTION) && save.onFail().stream().anyMatch(e -> e.grip() != null))
+                    .map(MonsterMechanics.SaveAction::name).findFirst().orElse(null);
+            return new AttackTurn(usual, lost, hold.orElse(usual), printedTurn(src, withAdvantage), gainers, quick);
         }
 
-        /** Of a turn that began with nobody held by the monster, or with a target it holds, and that ended so. */
+        /** Of a turn whose attacks began with nobody held by the monster, or with a target it holds, and that ended so. */
         double of(boolean heldBefore, boolean holdsAfter, Opponents opponents) {
-            double begun = heldBefore ? usual : takingHold;
+            double begun = heldBefore ? whileHolding : takingHold;
             return begun - (holdsAfter && opponents == Opponents.ONE ? lostOnATargetHeld : 0);
+        }
+
+        /** What the attack counts for in such a turn: its damage, and more with Advantage against the target it holds. */
+        double worth(String weapon, double damage, boolean holds) {
+            return holds && gainByHolding.contains(weapon) ? damage * ADVANTAGE : damage;
         }
     }
 
@@ -718,6 +738,9 @@ class MonsterDamageAuditTest {
      * expected to deal the most, if one is ready. An action the opponents have become immune to is worth nothing and
      * is not used.
      *
+     * <p>A monster with an attack that has Advantage against whom it holds takes hold first, with another attack or with a save
+     * action that costs a Bonus Action; that one comes before its attacks, and the attack then counts for more.
+     *
      * <p>A monster whose Multiattack has such an action in it goes through the parts of its best routine in order. A
      * part is the action when that is ready and expected to deal strictly more than the attack it would else be, and that
      * attack if not; a part that is no attack is passed over when its action is not used. What a part is, is asked when its turn
@@ -757,6 +780,8 @@ class MonsterDamageAuditTest {
         private int singleTargetUses;
         private int turnsOnASingleTarget;
         private int usesInARoutine;
+        /** What the attacks of the turn that is being read have counted for so far. */
+        private double dealt;
 
         /**
          * @param attacks the average damage of each attack the stat block prints
@@ -930,32 +955,36 @@ class MonsterDamageAuditTest {
                 return;
             }
             // What the rule gives it, from what is ready as the turn starts.
-            Optional<String> action = best(ACTION, attackTurn.usual() * ASSUMED_HIT);
-            // What it did. Its bonus action comes last, and what is best then depends on whom the action knocked down.
             boolean heldBefore = holds();
+            Optional<String> action = best(ACTION, (heldBefore ? attackTurn.whileHolding() : attackTurn.usual()) * ASSUMED_HIT);
+            // A hold that its attacks gain by comes before them, whatever it costs.
+            Optional<String> hold = Optional.ofNullable(attackTurn.quickHold()).filter(name -> !heldBefore && action.isEmpty() && ready(name));
+            // What it did. Any other bonus action comes last, and what is best then depends on whom the action knocked down.
             int itsBonusAction = 0;
             while (itsBonusAction < events.size() && !(events.get(itsBonusAction) instanceof CombatEvent.AbilityUse use && costsABonusAction(use))) {
                 itsBonusAction++;
             }
             List<String> weapons = new ArrayList<>();
             List<String> used = new ArrayList<>();
+            dealt = 0;
             events.subList(0, itsBonusAction).forEach(event -> did(event, weapons, used));
-            Optional<String> bonus = best(BONUS_ACTION, 0);
+            Optional<String> bonus = hold.or(() -> best(BONUS_ACTION, 0));
             int before = weapons.size() + used.size();
             events.subList(itsBonusAction, events.size()).forEach(event -> did(event, weapons, used));
             boolean actedAfterIt = itsBonusAction < events.size() && weapons.size() + used.size() > before + 1;
+            boolean inOrder = hold.isPresent() ? before == 0 : !actedAfterIt;
 
             List<String> expected = new ArrayList<>();
             action.ifPresent(name -> expected.add(paidWith(name, SaveAction.Cost.ACTION.code())));
             bonus.ifPresent(name -> expected.add(paidWith(name, SaveAction.Cost.BONUS_ACTION.code())));
             // The target does nothing, so what holds it once holds it for good.
-            double expectedOfAttacks = action.isPresent() ? 0 : attackTurn.of(heldBefore, holds(), opponents);
-            double dealt = weapons.stream().mapToDouble(weapon -> attacks.getOrDefault(weapon, Double.NaN)).sum();
-            boolean same = used.equals(expected) && Math.abs(dealt - expectedOfAttacks) <= TOLERANCE && !actedAfterIt;
+            boolean heldWhenItAttacked = heldBefore || hold.isPresent() && holds();
+            double expectedOfAttacks = action.isPresent() ? 0 : attackTurn.of(heldWhenItAttacked, holds(), opponents);
+            boolean same = used.equals(expected) && Math.abs(dealt - expectedOfAttacks) <= TOLERANCE && inOrder;
             if (!same) {
                 differs("round " + round + ": stat block and rule " + expected + " and attacks for " + expectedOfAttacks
                         + ", played " + used + " and attacks for " + dealt + " " + weapons
-                        + (actedAfterIt ? ", some of it after its bonus action" : ""));
+                        + (inOrder ? "" : ", its bonus action not in its place"));
             }
             action.ifPresent(this::wentTo);
             turnsOfAttacks += action.isEmpty() && !attacks.isEmpty() ? 1 : 0;
@@ -1029,13 +1058,14 @@ class MonsterDamageAuditTest {
 
         /** Take in one event of its turn: an attack by its weapon, a save action by its name and cost. */
         private void did(CombatEvent event, List<String> weapons, List<String> used) {
-            observe(event);
             if (event instanceof CombatEvent.Attack attack && attack.attacker().equals(MONSTER)) {
                 weapons.add(attack.weapon());
+                dealt += attackTurn.worth(attack.weapon(), attacks.getOrDefault(attack.weapon(), Double.NaN), holds());
             } else if (event instanceof CombatEvent.AbilityUse use && use.source().equals(MONSTER)) {
                 note(use);
                 used.add(paidWith(use.ability(), use.cost()));
             }
+            observe(event);
         }
 
         private static boolean costsABonusAction(CombatEvent.AbilityUse use) {
@@ -1156,13 +1186,14 @@ class MonsterDamageAuditTest {
         assertThat(differences).as("monsters with a turn or a use that is not what their stat block and the rule give them").isEmpty();
         assertThat(seen.audited()).isEqualTo(337);
         // With two or three opponents to catch, 54 of the 91 monsters with a save action of their own open with it (42
-        // do against one), 12 use one as a part of their Multiattack, the behir among both, and 25 never use theirs: nine
-        // whose only one is a single-target action for damage, four whose area is still worth less than their attacks, nine
+        // do against one), 12 use one as a part of their Multiattack, the behir among both, and 24 never use theirs: nine
+        // whose only one is a single-target action for damage, four whose area is still worth less than their attacks, eight
         // whose only one deals no damage, and three that trample a Prone creature, which nobody here is. These opponents do
-        // nothing, so they are no threat, and to hinder them is worth nothing.
+        // nothing, so they are no threat, and to hinder them is worth nothing. The bugbear stalker's Quick Grapple deals no
+        // damage either, and is used for the Advantage that its Morningstar then has.
         assertThat(seen.openingWithASaveAction()).isEqualTo(54);
         assertThat(seen.usingOneInARoutine()).isEqualTo(12);
-        assertThat(seen.neverUsingTheirs()).isEqualTo(25);
+        assertThat(seen.neverUsingTheirs()).isEqualTo(24);
         // Single-target actions were used, as legendary actions and in Multiattacks, each on one creature; no turn went to
         // one alone (see the next test).
         assertThat(seen.singleTargetUses()).isPositive();
@@ -1172,7 +1203,8 @@ class MonsterDamageAuditTest {
     @Test
     void noSingleTargetActionOfAMonstersOwnIsWorthMoreThanItsAttacks() {
         // By the stat blocks' own numbers. So no monster spends its whole action on one, whoever shares the target's cell:
-        // the audits above require the attacks on such a turn, and the action only where it is a part of the Multiattack. A bonus action takes nothing from the attacks (three trample).
+        // the audits above require the attacks on such a turn, and the action only where it is a part of the Multiattack.
+        // A bonus action takes nothing from the attacks (three trample).
         List<String> worthLess = new ArrayList<>();
         List<String> worthMore = new ArrayList<>();
         for (MonsterSource src : sources) {
@@ -1289,27 +1321,29 @@ class MonsterDamageAuditTest {
         for (Seen seen : List.of(failing, saving)) {
             // No monster has a save action of its own and no attack. 91 monsters have one (97 save actions: the behir, the
             // kraken and the four copper dragons have two). Next to one target 42 open with theirs, 11 use one as a part of
-            // their Multiattack, the behir among both, 38 never use theirs, their attacks being worth more by the rule or
-            // nobody lying Prone, and the nalfeshnee uses its one as a bonus action.
+            // their Multiattack, the behir among both, 37 never use theirs, their attacks being worth more by the rule or
+            // nobody lying Prone, and the nalfeshnee and the bugbear stalker use their one as a bonus action.
             assertThat(seen.audited()).isEqualTo(337);
             assertThat(seen.withASaveActionOfTheirOwn()).isEqualTo(91);
             assertThat(seen.openingWithASaveAction()).isEqualTo(42);
             assertThat(seen.usingOneInARoutine()).isEqualTo(11);
-            assertThat(seen.neverUsingTheirs()).isEqualTo(38);
+            assertThat(seen.neverUsingTheirs()).isEqualTo(37);
             // Every monster but one was also seen making the attacks its stat block prints, as the service plays it: all 42
             // have a limit on their save action, and attack while it is spent. The guardian naga may spit in place of
             // each of its bites, at will, and that is worth more.
             assertThat(seen.makingTheirAttacks()).isEqualTo(336);
             // The limits were at work: the 42 spent more turns attacking for want of their save action than using
-            // it, and most of the uses were of a Recharge action that had come back.
-            assertThat(seen.turnsOnASaveAction() + seen.turnsWaitingForOne()).isEqualTo(42 * ROUNDS);
+            // it, and most of the uses were of a Recharge action that had come back. One of them, the ankheg, leaves its
+            // spray unused while it holds the target: its Bite has Advantage then and is worth more.
+            assertThat(seen.turnsOnASaveAction() + seen.turnsWaitingForOne()).isBetween(41 * ROUNDS, 42 * ROUNDS - 1);
             assertThat(seen.turnsWaitingForOne()).isGreaterThan(seen.turnsOnASaveAction());
             assertThat(seen.usesAfterARecharge()).isGreaterThan(100);
         }
-        // The one bonus action (the nalfeshnee's Horror Nimbus, Recharge 5-6, immune after a success): it comes back
-        // for a target that keeps failing, and is of no more use against one that has saved.
-        assertThat(failing.bonusActionUses()).isGreaterThan(1);
-        assertThat(saving.bonusActionUses()).isEqualTo(1);
+        // Two bonus actions. The nalfeshnee's Horror Nimbus (Recharge 5-6, immune after a success) comes back for a target
+        // that keeps failing, and is of no more use against one that has saved. The bugbear stalker's Quick Grapple holds the
+        // one that fails for good, and is tried on every turn at the one that saves.
+        assertThat(failing.bonusActionUses()).isGreaterThan(2);
+        assertThat(saving.bonusActionUses()).isEqualTo(1 + ROUNDS);
     }
 
     /**

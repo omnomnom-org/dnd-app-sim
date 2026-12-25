@@ -2,6 +2,7 @@ package org.omnomnom.dnd.sim.domain.ai;
 
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
+import org.omnomnom.dnd.sim.domain.combat.AttackWhen;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.TurnApi;
 
@@ -12,30 +13,40 @@ import org.omnomnom.dnd.sim.domain.combat.TurnApi;
  * for heroes and monsters, for weapons, for the options of a stat block's routine and for cantrips with an attack roll. A
  * levelled spell is not weighed so: it has the price of its slot set against it.
  *
- * <p>It weighs close combat and no other source of Disadvantage, and it is asked anew whenever the creature may stand
- * elsewhere or an enemy beside it may have dropped.
+ * <p>It weighs close combat and no other source of Disadvantage, and one source of Advantage: an attack that has it against
+ * whom the creature holds ({@link AttackWhen#TARGET_HELD}) counts for its usual value times two less the chance to hit, since
+ * one of two rolls has to hit. It is asked anew whenever the creature may stand elsewhere, an enemy beside it may have dropped,
+ * or it may have taken hold of somebody.
  *
+ * @param self the creature; null where nothing is asked of where it stands
  * @param beset the creature's ranged attacks have Disadvantage where it stands
- * @param shareAtDisadvantage what is left of the worth of an attack that has it
+ * @param shareAtDisadvantage what is left of the worth of an attack that has it: the assumed chance to hit
  * @param target whom the attacks would go at: damage of a type that cannot hurt it is worth nothing. Null while that is open
  */
-record Footing(boolean beset, double shareAtDisadvantage, Combatant target) {
+record Footing(Combatant self, boolean beset, double shareAtDisadvantage, Combatant target) {
 
     /** Nobody at arm's length: every attack is worth what it usually is. */
-    static final Footing FREE = new Footing(false, 1, null);
+    static final Footing FREE = new Footing(null, false, 1, null);
 
     static Footing of(TurnApi api, TacticsWeights weights) {
-        return new Footing(api.isBeset(), weights.assumedHitChance(), null);
+        return new Footing(api.self(), api.isBeset(), weights.assumedHitChance(), null);
     }
 
     /** The same footing, for attacks at {@code victim}. */
     Footing against(Combatant victim) {
-        return new Footing(beset, shareAtDisadvantage, victim);
+        return new Footing(self, beset, shareAtDisadvantage, victim);
     }
 
     /** What one hit with the weapon is worth from here: its average damage, riders included, or the share of it. */
     double worth(AttackProfile weapon) {
-        double usual = target == null ? TacticalPolicy.weaponAverageDamage(weapon) : weapon.averageDamageTo(target);
+        if (target == null) {
+            return onThisFooting(weapon, TacticalPolicy.weaponAverageDamage(weapon));
+        }
+        boolean gains = self != null && weapon.advantageWhen() == AttackWhen.TARGET_HELD && target.isHeldBy(self);
+        return onThisFooting(weapon, weapon.averageDamageTo(target)) * (gains ? 2 - shareAtDisadvantage : 1);
+    }
+
+    private double onThisFooting(AttackProfile weapon, double usual) {
         return weapon.kind() == AttackKind.RANGED ? ranged(usual) : usual;
     }
 

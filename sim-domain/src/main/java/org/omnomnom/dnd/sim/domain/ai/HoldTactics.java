@@ -7,10 +7,13 @@ import org.omnomnom.dnd.sim.domain.combat.AttackWhen;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.Limits;
 import org.omnomnom.dnd.sim.domain.combat.Rider;
+import org.omnomnom.dnd.sim.domain.combat.SaveAction;
+import org.omnomnom.dnd.sim.domain.combat.TurnApi;
 
 /**
  * Taking hold first: a creature with an attack that rolls with Advantage against whom it holds ("with Advantage if the target
- * is Grappled by the bugbear") takes hold of its target before it makes that attack. A hold is worth nothing else to the policy.
+ * is Grappled by the bugbear") takes hold of its target before it makes that attack, with an attack of the same action or
+ * with a save action that costs a Bonus Action. A hold is worth nothing else to the policy.
  */
 final class HoldTactics {
 
@@ -34,6 +37,24 @@ final class HoldTactics {
                 .filter(attack -> attack.advantageWhen() != AttackWhen.TARGET_HELD)
                 .filter(attack -> takesHold(self, attack.name(), attack.onHit(), target, enemies))
                 .findFirst();
+    }
+
+    /**
+     * Before the attacks: take hold of {@code target} with a save action that costs a Bonus Action and that catches it from
+     * where the creature stands (the bugbear stalker's Quick Grapple), on the same terms as with an attack. Nothing happens
+     * when there is none, or when none of {@code attacks}, those the creature can make at the target from there, gains by it.
+     */
+    static void takeHold(TurnApi api, List<AttackProfile> attacks, Combatant target) {
+        Combatant self = api.self();
+        if (!api.resources().bonus() || !gainsByHolding(self, attacks, target)) {
+            return;
+        }
+        api.availableSaveActions().stream()
+                .filter(action -> action.cost() == SaveAction.Cost.BONUS_ACTION)
+                .filter(action -> takesHold(self, action.name(), action.onFail(), target, api.enemies()))
+                .filter(action -> api.saveActionVictims(action, target.position()).contains(target))
+                .findFirst()
+                .ifPresent(action -> api.useSaveAction(action, target.position()));
     }
 
     /** Whether one of these attacks would have Advantage against {@code target} if the creature held it, and it does not yet. */
