@@ -639,15 +639,12 @@ Both kinds of library are larger than the hand-written ones, and every default t
 much more. No default run count was changed. (The times and fight counts below were measured under rules version 1.
 Under version 2 a party fight takes about a tenth longer and a lone hero's fight between a twentieth and a tenth:
 on a shared machine, CPU time of the library's party fights, version 2 against version 1 run alternately eleven times, came
-out between 1.02 and 1.37 times, and 1.09 by the least-disturbed passes. An optimizer run also evaluates other
-builds.) The solo libraries are two to three times as large (10, 10, 12, 12
+out between 1.02 and 1.37 times, and 1.09 by the least-disturbed passes. Under version 5 a party fight takes about a
+seventh more CPU time than under version 4: 63 s against 55 s for 29,952 fights, run alternately. An optimizer run also
+evaluates other builds.) The solo libraries are two to three times as large (10, 10, 12, 12
 scenarios where there were 5, 5, 4, 4). Measured on one thread of the development machine, the twelve class builds
 for the evaluation, seeds 1 and 2 for the optimizer run the service starts when a request names no effort (`standard`
 below level 11, `thorough` from it):
-
-Under rules version 5 the library's party fights take about a seventh more CPU time than under version 4 (55 s against
-63 s for 29,952 fights, version 4 and 5 run alternately), a little of it because they last 2% longer: every attack and
-every step has more to ask about.
 
 | Level | | Scenarios | One default solo evaluation | The default optimizer run | Its upper bound | Fights it played (seeds 1, 2) | Seconds (seeds 1, 2) |
 |---|---|---|---|---|---|---|---|
