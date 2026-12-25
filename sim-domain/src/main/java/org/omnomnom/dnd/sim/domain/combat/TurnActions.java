@@ -177,7 +177,8 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
     /**
      * The first attack spends the Attack action and grants the Extra Attack(s); further attacks in the same action draw
      * from attacksRemaining. Once both are spent, a Haste-style extra action can fund one more single weapon attack, and
-     * then come the strikes of Martial Arts, which are made hand to hand ({@link TurnResources#pays}).
+     * then come the strikes of Martial Arts, which are made hand to hand ({@link TurnResources#pays}). The seed sets no order
+     * between these two; this one spends what is free before what may cost a Focus Point.
      */
     @Override
     public OptionalInt attack(Combatant target, AttackProfile profile) {

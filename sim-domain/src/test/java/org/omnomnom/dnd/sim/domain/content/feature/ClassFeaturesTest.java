@@ -785,7 +785,10 @@ class ClassFeaturesTest {
     /** The damage of every hit a 2d6 + 0 attacker lands on a foe that cannot fall, over many rounds. */
     private static List<Integer> greatswordHits(List<FeatureFactory> features, AttackKind kind) {
         AttackProfile.Builder sword = AttackProfile.builder("Greatsword", kind, 30, Dice.of(2, 6, 0), DamageType.SLASHING);
-        AttackProfile profile = kind == AttackKind.MELEE ? sword.reachFt(5).build() : sword.rangeFt(60).build();
+        return hitsWith(kind == AttackKind.MELEE ? sword.reachFt(5).build() : sword.rangeFt(60).build(), features);
+    }
+
+    private static List<Integer> hitsWith(AttackProfile profile, List<FeatureFactory> features) {
         Combatant attacker = combatant("gwf", b -> b.attacks(List.of(profile)).features(features).position(new Cell(0, 0)));
         Combatant foe = combatant("foe", b -> b.side(Side.ENEMY).ac(1).maxHp(100_000).position(new Cell(1, 0)));
         TurnPolicy swing = api -> {
@@ -829,6 +832,16 @@ class ClassFeaturesTest {
         assertThat(withRider).isNotEmpty().allMatch(d -> d >= 7).contains(7);
         List<Integer> ranged = greatswordHits(List.of(GreatWeaponFightingFeature::new), AttackKind.RANGED);
         assertThat(ranged).isNotEmpty().contains(2, 3);
+    }
+
+    /** A javelin is a Melee weapon, and nobody holds it with two hands: it has neither the Two-Handed nor the Versatile property. */
+    @Test
+    void greatWeaponFightingDoesNothingForAThrownJavelin() {
+        AttackProfile javelin = AttackProfile.builder("Javelin", AttackKind.RANGED, 30, Dice.of(1, 6, 0), DamageType.PIERCING)
+                .rangeFt(30).wielding(Ability.STR, AttackProfile.Hold.THROWN).build();
+
+        assertThat(javelin.isMeleeWeapon()).isTrue();
+        assertThat(hitsWith(javelin, List.of(GreatWeaponFightingFeature::new))).contains(1, 2).isEqualTo(hitsWith(javelin, List.of()));
     }
 
     @Test
