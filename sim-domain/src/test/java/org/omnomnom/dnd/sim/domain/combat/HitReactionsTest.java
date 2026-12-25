@@ -277,6 +277,18 @@ class HitReactionsTest {
         assertThat(skirmish.of(CombatEvent.Attack.class)).extracting(CombatEvent.Attack::hit).containsExactly(true);
     }
 
+    /** And so is an opportunity attack, against a monk that walks away and deflects it and against whoever nothing can hurt. A miss is none. */
+    @ParameterizedTest
+    @CsvSource({"true, 20, true", "false, 20, true", "false, -40, false"})
+    void anOpportunityAttackThatDoesNothingHasHit(boolean deflected, int bonus, boolean hit) {
+        AttackProfile club = AttackProfile.builder("Club", AttackKind.MELEE, bonus, Dice.of(0, 1, 5), DamageType.BLUDGEONING).build();
+        Combatant walker = deflected ? aMonk(false)
+                : new Combatant(Skirmish.spec("walker", Side.PARTY, HP, at(6, 5)).damageResponses(Map.of(DamageType.BLUDGEONING, DamageResponse.IMMUNE)).build());
+        Skirmish skirmish = Skirmish.on(OPEN, walker, anOgre(club));
+        skirmish.turnOf(walker, SPEED).move(route(at(6, 5), at(7, 5)));
+        assertThat(skirmish.of(CombatEvent.Opportunity.class)).containsExactly(new CombatEvent.Opportunity("ogre", walker.id(), hit, 0, 0));
+    }
+
     /** Its features hear of the damage it takes, and of none when nothing is left of the hit. */
     @ParameterizedTest
     @CsvSource({"12, false", "13, true"})

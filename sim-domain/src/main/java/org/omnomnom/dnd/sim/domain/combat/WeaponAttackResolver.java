@@ -29,6 +29,11 @@ final class WeaponAttackResolver {
     /** What the attacker's features and the attack itself bring to an attack roll, and a flat to-hit bonus. */
     private record FeatureMods(Circumstances circumstances, int toHit) {}
 
+    /** An attack that was made: whether it hit, and what it did. A hit of which nothing is left (a Deflect Attacks) is one all the same. */
+    record Blow(boolean hit, Dealt dealt) {
+        private static final Blow MISS = new Blow(false, Dealt.NOTHING);
+    }
+
     /** The id of the buff that gives one more attack a turn. */
     private static final String HASTE = "haste";
 
@@ -54,7 +59,7 @@ final class WeaponAttackResolver {
     OptionalInt attackOnItsTurn(Combatant self, Combatant target, AttackProfile profile, TurnResources turn, boolean ofHaste) {
         // Asked before the blow, which may end the spell that gave it: a death burst can down the caster.
         String hastedBy = ofHaste ? self.buffSourceFor(HASTE) : null;
-        Optional<Dealt> dealt = resolve(self, target, profile, Source.ACTION, turn);
+        Optional<Dealt> dealt = blow(self, target, profile, Source.ACTION, turn).map(Blow::dealt);
         if (dealt.isEmpty()) {
             return OptionalInt.empty();
         }
@@ -64,18 +69,23 @@ final class WeaponAttackResolver {
         return OptionalInt.of(dealt.get().damage());
     }
 
-    /** An attack made outside the attacker's own turn: a reaction, a legendary action. */
+    /** What an attack did that is made outside the attacker's own turn: a reaction, a legendary action. As {@link #blow}. */
     Optional<Dealt> resolve(Combatant self, Combatant target, AttackProfile profile, Source source) {
-        return resolve(self, target, profile, source, null);
+        return blow(self, target, profile, source).map(Blow::dealt);
+    }
+
+    /** An attack made outside the attacker's own turn. */
+    Optional<Blow> blow(Combatant self, Combatant target, AttackProfile profile, Source source) {
+        return blow(self, target, profile, source, null);
     }
 
     /**
-     * What it did (nothing on a miss), or empty if the target is out of range, held in a way that spares it this attack, or has
+     * The attack as it was made, or empty if the target is out of range, held in a way that spares it this attack, or has
      * charmed the attacker.
      *
      * @param turn the attacker's own turn, of which a rider on the hit may spend something; null outside it
      */
-    private Optional<Dealt> resolve(Combatant self, Combatant target, AttackProfile profile, Source source, TurnResources turn) {
+    private Optional<Blow> blow(Combatant self, Combatant target, AttackProfile profile, Source source, TurnResources turn) {
         int dist = ctx.distanceFt(self, target);
         Optional<Circumstances> range = rangeCircumstances(self, profile, dist);
         if (range.isEmpty() || target.isSparedFrom(self, profile) || self.isCharmedBy(target)) {
@@ -104,7 +114,7 @@ final class WeaponAttackResolver {
             if (source == Source.ACTION) {
                 ctx.log(new CombatEvent.Attack(self.id(), target.id(), profile.name(), result.d20(), false, false, 0, 0));
             }
-            return Optional.of(Dealt.NOTHING);
+            return Optional.of(Blow.MISS);
         }
 
         // Judged before the damage lands: a target that drops, or uses its Reaction on the damage, can parry nothing.
@@ -121,7 +131,7 @@ final class WeaponAttackResolver {
         damage.settle(self, target, landed);
 
         applyOnHitEffects(hit);
-        return Optional.of(dealt);
+        return Optional.of(new Blow(true, dealt));
     }
 
     /** The target turns the hit into a miss, by the first way it has: it parries, or casts a spell. */

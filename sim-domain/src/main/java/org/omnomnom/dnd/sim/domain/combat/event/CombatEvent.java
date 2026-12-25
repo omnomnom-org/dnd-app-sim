@@ -49,7 +49,7 @@ public sealed interface CombatEvent {
     record Attack(String attacker, String target, String weapon, int d20, boolean hit, boolean crit, int damage, int taken)
             implements CombatEvent {}
 
-    /** An opportunity attack; {@code damage} and {@code taken} as of an {@link Attack}. */
+    /** An opportunity attack; all of it as of an {@link Attack}: one that hits and does no damage is a {@code hit}. */
     record Opportunity(String attacker, String target, boolean hit, int damage, int taken) implements CombatEvent {}
 
     /** A cast; {@code damage} and {@code taken} as of an {@link Attack}, summed over the creatures it hurt. */
