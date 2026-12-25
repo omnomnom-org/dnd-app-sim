@@ -134,7 +134,7 @@ final class SimulateRequests {
             @Min(0) @Max(MAX_SEED) Long seed) {
 
         EvaluationService.CampaignCommand toCommand() {
-            return new EvaluationService.CampaignCommand(level, genome.toInput(), days != null ? days : 16, seed);
+            return new EvaluationService.CampaignCommand(level, genome.toInput(), days == null ? 16 : days, seed);
         }
     }
 

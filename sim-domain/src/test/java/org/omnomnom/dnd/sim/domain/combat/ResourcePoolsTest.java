@@ -82,8 +82,7 @@ class ResourcePoolsTest {
         ResourcePools p = pools();
         assertThat(p.regainResource("rage", 2)).as("none is spent").isZero();
         p.spendResource("rage", 3);
-        assertThat(p.regainResource("rage", 2)).isEqualTo(2);
-        assertThat(p.regainResource("rage", 2)).isEqualTo(1);
+        assertThat(List.of(p.regainResource("rage", 2), p.regainResource("rage", 2))).containsExactly(2, 1);
         assertThat(p.resourceCount("rage")).isEqualTo(3);
         assertThat(p.regainResource("nope", 1)).isZero();
 
@@ -93,8 +92,7 @@ class ResourcePoolsTest {
         pact.spendSlot(1);
         assertThat(pact.regainSlot(1)).isTrue();
         assertThat(pact.slotCount(1)).isEqualTo(1);
-        assertThat(pact.regainSlot(1)).isTrue();
-        assertThat(pact.regainSlot(1)).isFalse();
+        assertThat(List.of(pact.regainSlot(1), pact.regainSlot(1))).containsExactly(true, false);
         assertThat(pact.slotCount(1)).isEqualTo(2);
         assertThat(pact.regainSlot(2)).as("a level it has no slot of").isFalse();
     }

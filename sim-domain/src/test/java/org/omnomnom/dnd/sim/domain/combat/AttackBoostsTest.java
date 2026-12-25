@@ -53,8 +53,8 @@ class AttackBoostsTest {
         return d20 + SWORD.attackBonus();
     }
 
-    /** A knight whose Armor Class is so much above what the blow comes to without the die. */
-    private static CombatantSpec.Builder knight(int missingWithoutTheDie) {
+    /** The knight, whose Armor Class is so much above what the blow comes to without the die. */
+    private static CombatantSpec.Builder armored(int missingWithoutTheDie) {
         return Skirmish.spec(KNIGHT, Side.ENEMY, 100, at(6, 5)).ac(totalWithoutTheDie() + missingWithoutTheDie);
     }
 
@@ -65,7 +65,7 @@ class AttackBoostsTest {
     @ParameterizedTest
     @CsvSource({"-1, 7, 0", "0, 7, 0", "1, 7, 7", "3, 7, 7", "4, 0, 0"})
     void aDieIsWorthTheBlowThatItMadeAHitAndNothingOtherwise(int missingWithoutIt, int damage, int worth) {
-        Combatant knight = new Combatant(knight(missingWithoutIt).build());
+        Combatant knight = new Combatant(armored(missingWithoutIt).build());
         Skirmish skirmish = Skirmish.on(OPEN, hero, knight);
 
         assertThat(skirmish.turnOf(hero, SPEED).attack(knight, SWORD)).hasValue(damage);
@@ -77,7 +77,7 @@ class AttackBoostsTest {
 
     @Test
     void itIsWorthTheHitPointsTakenAndNotTheDamage() {
-        Combatant knight = new Combatant(knight(1).build());
+        Combatant knight = new Combatant(armored(1).build());
         knight.setHp(2);
         knight.grantTempHp(1);
         Skirmish skirmish = Skirmish.on(OPEN, hero, knight);
@@ -92,7 +92,7 @@ class AttackBoostsTest {
     void aCriticalHitNeedsNoDie() {
         AttackProfile keen = AttackProfile.builder("Sword", AttackKind.MELEE, 20, Dice.of(0, 1, DAMAGE), DamageType.SLASHING)
                 .reachFt(5).critRange(2).build();
-        Combatant knight = new Combatant(knight(1).build());
+        Combatant knight = new Combatant(armored(1).build());
         Skirmish skirmish = Skirmish.on(OPEN, hero, knight);
 
         assertThat(skirmish.turnOf(hero, SPEED).attack(knight, keen)).isPresent();
@@ -108,7 +108,7 @@ class AttackBoostsTest {
     @ParameterizedTest
     @CsvSource({"0, 100, 7", "-1, 100, 7", "-2, 100, 0", "0, 5, 5"})
     void aDieThatCarriesABlowPastAParryMadeItAHit(int missingWithoutIt, int hp, int worth) {
-        Combatant knight = new Combatant(knight(missingWithoutIt)
+        Combatant knight = new Combatant(armored(missingWithoutIt)
                 .features(List.of(() -> new MonsterTraits.Parries(new Parry("Parry", 2, null)))).build());
         knight.setHp(hp);
         Skirmish skirmish = Skirmish.on(OPEN, hero, knight);
@@ -121,7 +121,7 @@ class AttackBoostsTest {
 
     @Test
     void aBlowThatIsParriedAllTheSameIsWorthNothing() {
-        Combatant knight = new Combatant(knight(0).features(List.of(() -> new MonsterTraits.Parries(new Parry("Parry", 4, null)))).build());
+        Combatant knight = new Combatant(armored(0).features(List.of(() -> new MonsterTraits.Parries(new Parry("Parry", 4, null)))).build());
         Skirmish skirmish = Skirmish.on(OPEN, hero, knight);
 
         assertThat(skirmish.turnOf(hero, SPEED).attack(knight, SWORD)).hasValue(0);
@@ -133,7 +133,7 @@ class AttackBoostsTest {
     @Test
     void eachOfTwoDiceIsJudgedWithTheOtherInPlace() {
         hero.applyBuff(new BuffSpec("song", "bard", 10, Dice.of(0, 1, 1), null, 0, false, null, false));
-        Combatant knight = new Combatant(knight(DIE).build());
+        Combatant knight = new Combatant(armored(DIE).build());
         Skirmish skirmish = Skirmish.on(OPEN, hero, knight);
 
         skirmish.turnOf(hero, SPEED).attack(knight, SWORD);

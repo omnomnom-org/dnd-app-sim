@@ -1,6 +1,7 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.omnomnom.dnd.sim.domain.combat.Skirmish.at;
 import static org.omnomnom.dnd.sim.domain.combat.Skirmish.foe;
 import static org.omnomnom.dnd.sim.domain.combat.Skirmish.melee;
@@ -60,8 +61,8 @@ class DamageTakenTest {
 
         assertThat(skirmish.turnOf(attacker, SPEED).attack(target, MAUL)).as("what a policy is told").hasValue(BLOW);
 
-        assertThat(skirmish.of(CombatEvent.Attack.class)).extracting(CombatEvent.Attack::damage).containsExactly(BLOW);
-        assertThat(skirmish.of(CombatEvent.Attack.class)).extracting(CombatEvent.Attack::taken).containsExactly(taken);
+        assertThat(skirmish.of(CombatEvent.Attack.class))
+                .extracting(CombatEvent.Attack::damage, CombatEvent.Attack::taken).containsExactly(tuple(BLOW, taken));
         assertThat(hp + tempHp - target.hp() - target.tempHp()).isEqualTo(taken);
     }
 
@@ -74,8 +75,8 @@ class DamageTakenTest {
 
         skirmish.turnOf(attacker, SPEED).attack(target, MAUL);
 
-        assertThat(skirmish.of(CombatEvent.Attack.class)).extracting(CombatEvent.Attack::damage).containsExactly(damage);
-        assertThat(skirmish.of(CombatEvent.Attack.class)).extracting(CombatEvent.Attack::taken).containsExactly(taken);
+        assertThat(skirmish.of(CombatEvent.Attack.class))
+                .extracting(CombatEvent.Attack::damage, CombatEvent.Attack::taken).containsExactly(tuple(damage, taken));
     }
 
     @Test
