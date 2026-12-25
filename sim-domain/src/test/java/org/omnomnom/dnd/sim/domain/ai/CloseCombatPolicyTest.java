@@ -354,30 +354,35 @@ class CloseCombatPolicyTest {
 
     /**
      * It means to hold the giant, which is out of the Hold's reach this turn. The Hold takes no hold of the hero beside it, so it
-     * falls back on what does something to that one, by the same measure: a blade of 7 rather than the Bolt.
+     * falls back on what does something to that one, by the same measure: a blade of 7 rather than the Bolt, whether or not the
+     * blade is part of a routine.
      */
     @ParameterizedTest
-    @CsvSource({"7, Blade at near", "5, Bolt"})
-    void theFallBackWeighsItAsWell(int bladeDeals, String deed) {
-        assertThat(fallingBack(aBlade(bladeDeals), aBolt(0, 30))).containsExactly(deed);
+    @CsvSource({"7, false, Blade at near", "5, false, Bolt", "7, true, Blade at near", "5, true, Bolt"})
+    void theFallBackWeighsItAsWell(int bladeDeals, boolean routine, String deed) {
+        assertThat(fallingBack(aBlade(bladeDeals), aBolt(0, 30), routine)).containsExactly(deed);
     }
 
     /** A levelled Bolt keeps its worth in the fallback as well: 4.5 against 4.2 of the blade. */
     @Test
     void theFallBackKeepsTheWorthOfALevelledSpell() {
-        assertThat(fallingBack(aBlade(7), aBolt(1, 30))).containsExactly(BOLT);
+        assertThat(fallingBack(aBlade(7), aBolt(1, 30), false)).containsExactly(BOLT);
     }
 
     /** And so with a bow, 3.6 against 4 of the Flame. */
     @Test
     void theFallBackWeighsAShotAsWell() {
-        assertThat(fallingBack(aBow(), aFlame(8))).containsExactly(FLAME);
+        assertThat(fallingBack(aBow(), aFlame(8), false)).containsExactly(FLAME);
     }
 
-    private static List<String> fallingBack(AttackProfile weapon, Spell cantrip) {
+    private static List<String> fallingBack(AttackProfile weapon, Spell cantrip, boolean routine) {
         Spell hold = new Spell("hold", "Hold", 0, Spell.CastingTime.ACTION, 5, false,
                 new SpellKind.Control(Ability.WIS, Condition.PARALYZED, 10, true, null, "giant"));
         Combatant giant = new Combatant(spec(FAR, Side.PARTY, at(25), 100).attacks(List.of(aBlade(60))).creatureType("giant").build());
-        return deeds(caster(List.of(weapon), cantrip, hold), hero(NEAR, BESIDE, 100, 1), giant);
+        CombatantSpec.Builder caster = casterSpec(List.of(weapon), cantrip, hold);
+        if (routine) {
+            caster.routines(List.of(new AttackRoutine(List.of(any(weapon)))));
+        }
+        return deeds(new Combatant(caster.build()), hero(NEAR, BESIDE, 100, 1), giant);
     }
 }

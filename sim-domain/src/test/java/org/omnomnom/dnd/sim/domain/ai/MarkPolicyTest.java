@@ -243,10 +243,25 @@ class MarkPolicyTest {
     @ParameterizedTest
     @CsvSource({"83, Hex", "85, Ruin"})
     void theRoundsOfAHexAreCountedUpToTen(int damage, String first) {
-        Spell ruin = new Spell("ruin", "Ruin", 3, Spell.CastingTime.ACTION, 120, false,
-                SpellKind.SaveDamage.of(Ability.WIS, (slot, level) -> Dice.of(0, 1, damage), DamageType.PSYCHIC, SpellKind.OnSuccess.NONE));
+        assertThat(casts(turn(warlock(ruin(damage)), foe(NEXT, at(12, 5), 1000, 5)))).startsWith(first);
+    }
 
-        assertThat(casts(turn(warlock(ruin), foe(NEXT, at(12, 5), 1000, 5)))).startsWith(first);
+    /** A spell of level 3 that deals this much to whoever fails its save, and nothing else. */
+    private static Spell ruin(int damage) {
+        return new Spell("ruin", "Ruin", 3, Spell.CastingTime.ACTION, 120, false,
+                SpellKind.SaveDamage.of(Ability.WIS, (slot, level) -> Dice.of(0, 1, damage), DamageType.PSYCHIC, SpellKind.OnSuccess.NONE));
+    }
+
+    /**
+     * The blasts hit an Armor Class of 10 0.85 of the time and one of 20 0.35 of it, and only a hit adds the die: in ten rounds
+     * 59.5 against somebody in rags and 24.5 against somebody in plate. The other spell is worth 41.5 to either.
+     */
+    @ParameterizedTest
+    @CsvSource({"10, Hex", "20, Ruin"})
+    void aHexIsWorthLessTheHarderItsTargetIsToHit(int armorClass, String first) {
+        Combatant target = new Combatant(foe(NEXT, at(12, 5), 1000, 5).spec().toBuilder().ac(armorClass).build());
+
+        assertThat(casts(turn(warlock(ruin(83)), target))).startsWith(first);
     }
 
     /**
