@@ -29,6 +29,7 @@ import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.Condition;
+import org.omnomnom.dnd.sim.domain.core.DamageResponse;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
@@ -296,6 +297,15 @@ class MovementPolicyTest {
         assertThat(MovementTactics.exposure(WALKER, walk, threats, FIELD, HALF)).isEqualTo(4.0);
         assertThat(MovementTactics.exposure(WALKER, walk, threats, FIELD, TacticsWeights.DEFAULT)).isEqualTo(0.6 * 8);
         assertThat(MovementTactics.exposure(WALKER, walk, List.of(), FIELD, HALF)).isZero();
+    }
+
+    @Test
+    void aStrikeThatCannotHurtTheWalkerIsNoRisk() {
+        DamageType claws = melee("Claw", 5, 8).damageType();
+        Combatant proof = new Combatant(CombatantSpec.builder("proof", "Proof", Side.PARTY, 5, AbilityScores.allTens(), 10, 100)
+                .position(at(2, 5)).damageResponses(Map.of(claws, DamageResponse.IMMUNE)).build());
+
+        assertThat(MovementTactics.exposure(proof, route(at(2, 5), at(3, 5), at(4, 5)), List.of(threat("left", at(2, 4), 5, 8)), FIELD, HALF)).isZero();
     }
 
     @Test

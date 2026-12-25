@@ -165,6 +165,14 @@ class HarmlessDamagePolicyTest {
         assertThat(does(new Combatant(caster(staff, fire, SpellCatalog.FIREBALL).build()), foe("ogre", BESIDE))).containsExactly(FIREBALL);
     }
 
+    /** The same for a cantrip that asks for a save: Sacred Flame, 4.5 Radiant damage on average, and a staff for 1. */
+    @Test
+    void aClericCallsNoFlameOnWhatItDoesNotHurt() {
+        CombatantSpec cleric = caster(melee(STAFF, 1, DamageType.BLUDGEONING), List.of(SpellCatalog.SACRED_FLAME)).build();
+        assertThat(does(new Combatant(cleric), foe("ogre", BESIDE))).containsExactly("Sacred Flame");
+        assertThat(does(new Combatant(cleric), foe("angel", BESIDE, DamageType.RADIANT))).containsExactly(STAFF);
+    }
+
     /** A Fireball over a crowd is worth what it does to those of them it hurts. */
     @ParameterizedTest
     @CsvSource({"false, Fireball", "true, Ray of Frost"})
@@ -174,6 +182,22 @@ class HarmlessDamagePolicyTest {
         // ray 9 for none. Two and three in the ball are always worth more than the ray, and nobody hurt never is.
         Combatant wizard = new Combatant(caster(null, List.of(SpellCatalog.RAY_OF_FROST), SpellCatalog.FIREBALL).build());
         assertThat(does(wizard, foe("a", BESIDE, ward), foe("b", new Cell(7, 5), ward), foe("c", new Cell(8, 5), ward))).containsExactly(cast);
+    }
+
+    /** The first bolt fells the ogre. The second goes at whom it hurts, though the hound is nearer; and at the hound alone not at all. */
+    @Test
+    void theSecondCantripGoesOnToSomebodyItHurts() {
+        ResourceSpec points = ResourceSpec.longRest(ResourceIds.SORCERY, 2);
+        CombatantSpec sorcerer = caster(null, List.of(SpellCatalog.FIRE_BOLT)).resources(List.of(points)).build();
+        Combatant ogre = foe("ogre", new Cell(12, 5));
+        assertThat(fireBoltsAfterAKill(sorcerer, ogre)).isEqualTo(2);
+        assertThat(ogre.hp()).isLessThan(1000);
+        assertThat(fireBoltsAfterAKill(sorcerer, foe("fiend", new Cell(12, 5), DamageType.FIRE))).isEqualTo(1);
+    }
+
+    private static long fireBoltsAfterAKill(CombatantSpec sorcerer, Combatant far) {
+        Combatant weak = new Combatant(CombatantSpec.builder("weak", "Weak", Side.ENEMY, 5, AbilityScores.allTens(), 1, 1).position(BESIDE).build());
+        return does(new Combatant(sorcerer), weak, foe("hound", new Cell(7, 5), DamageType.FIRE), far).stream().filter(FIRE_BOLT::equals).count();
     }
 
     /** The second cantrip of a sorcerer is one that hurts, or none. */
@@ -217,12 +241,38 @@ class HarmlessDamagePolicyTest {
                 .damageResponses(Map.of(DamageType.FIRE, DamageResponse.IMMUNE)).build()))).hasSize(1);
     }
 
+    /** Of two legendary attacks the one that hurts more counts by what it does to this hero. */
+    @Test
+    void aBossTakesTheLegendaryAttackThatHurts() {
+        CombatantSpec boss = spec("boss", Side.ENEMY, HERE).legendaryActions(1).legendaryOptions(List.of(new LegendaryOption("Strike",
+                List.of(melee("Stinger", 12, DamageType.POISON), melee("Claw", 5, DamageType.SLASHING)), 0, false, null, false))).build();
+        assertThat(legendaryOf(boss, new Combatant(spec("hero", Side.PARTY, BESIDE).build())))
+                .extracting(CombatEvent.Legendary::damage).containsExactly(12);
+        assertThat(legendaryOf(boss, new Combatant(spec("hero", Side.PARTY, BESIDE)
+                .damageResponses(Map.of(DamageType.POISON, DamageResponse.IMMUNE)).build())))
+                .extracting(CombatEvent.Legendary::damage).containsExactly(5);
+    }
+
+    /** With nothing else to do it keeps its legendary action: a burst that hurts nobody and does nothing else is not used. */
+    @Test
+    void aBossKeepsALegendaryActionThatHurtsNobody() {
+        CombatantSpec boss = spec("boss", Side.ENEMY, HERE).legendaryActions(1)
+                .legendaryOptions(List.of(LegendaryOption.of(breath(SaveAction.Cost.LEGENDARY), false))).build();
+        assertThat(bossRound(boss, new Combatant(spec("hero", Side.PARTY, BESIDE).build())).of(CombatEvent.AbilityUse.class)).hasSize(1);
+        assertThat(bossRound(boss, new Combatant(spec("hero", Side.PARTY, BESIDE)
+                .damageResponses(Map.of(DamageType.FIRE, DamageResponse.IMMUNE)).build())).of(CombatEvent.AbilityUse.class)).isEmpty();
+    }
+
     private static List<CombatEvent.Legendary> legendaryOf(CombatantSpec boss, Combatant hero) {
+        return bossRound(boss, hero).of(CombatEvent.Legendary.class);
+    }
+
+    private static EventLog bossRound(CombatantSpec boss, Combatant hero) {
         EventLog log = new EventLog();
         Encounter fight = Encounter.builder(FIELD, List.of(new Combatant(boss), hero), new LabeledRandom(7)).policyFor(c -> TurnPolicy.IDLE).sink(log).build();
         fight.rollInitiative();
         fight.runRound();
-        return log.of(CombatEvent.Legendary.class);
+        return log;
     }
 
     // ---- taking hold first -------------------------------------------------------------------------
@@ -245,6 +295,16 @@ class HarmlessDamagePolicyTest {
         Combatant hero = new Combatant(spec("hero", Side.PARTY, BESIDE).build());
         assertThat(does(bugbear, hero)).containsExactly(GRAB);
         assertThat(hero.isHeldBy(bugbear)).isTrue();
+        assertThat(does(bugbear, hero)).containsExactly(HAMMER);
+    }
+
+    /** It has its Advantage already against a hero that it holds in some other way, though the Grab would do something new to it. */
+    @Test
+    void whomItHoldsInAnotherWayItDoesNotGrab() {
+        Combatant bugbear = new Combatant(bugbear(AttackWhen.TARGET_HELD));
+        Combatant hero = new Combatant(spec("hero", Side.PARTY, BESIDE).build());
+        hero.applyEffect(EffectSpec.of("bugbear", "Net", Ending.OPEN, Condition.RESTRAINED)
+                .limiting(Limits.NONE.withHold(new Limits.Hold(12, false, 10, 1, null))));
         assertThat(does(bugbear, hero)).containsExactly(HAMMER);
     }
 
