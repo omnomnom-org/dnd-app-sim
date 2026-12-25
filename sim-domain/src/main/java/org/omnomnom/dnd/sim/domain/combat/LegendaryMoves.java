@@ -5,11 +5,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import org.omnomnom.dnd.sim.domain.core.Picks;
 import org.omnomnom.dnd.sim.domain.grid.Approach;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
-import org.omnomnom.dnd.sim.domain.grid.Grid;
-import org.omnomnom.dnd.sim.domain.grid.GridMath;
+import org.omnomnom.dnd.sim.domain.grid.Landing;
 import org.omnomnom.dnd.sim.domain.grid.Passage;
 import org.omnomnom.dnd.sim.domain.grid.Reachable;
 import org.omnomnom.dnd.sim.domain.grid.Route;
@@ -62,20 +60,10 @@ final class LegendaryMoves {
     }
 
     /**
-     * The cell to teleport to, at most {@code jumpFt} away, to be within {@code rangeFt} of {@code target}: of the
-     * cells a creature can stand on that nobody occupies, the nearest to the boss, then the one with the lower y,
-     * then the lower x. Empty when there is none.
+     * The cell to teleport to, at most {@code jumpFt} away, to be within {@code rangeFt} of {@code target}: the
+     * {@linkplain Landing#nearest nearest} to the boss. Empty when there is none.
      */
     Optional<Cell> teleportTo(Cell target, int rangeFt, int jumpFt) {
-        Grid grid = ctx.grid();
-        Cell from = boss.position();
-        List<Cell> landings = new ArrayList<>();
-        // listed row by row, so the first of the nearest is the one with the lower y, then the lower x
-        for (Cell cell : GridMath.cellsWithin(from, jumpFt, grid.cellFt())) {
-            if (!cell.equals(from) && Reachable.isGoal(grid, cell, target, rangeFt) && passage().canStop(cell)) {
-                landings.add(cell);
-            }
-        }
-        return Picks.firstMin(landings, cell -> grid.distanceFt(from, cell));
+        return Landing.nearest(passage(), boss.position(), jumpFt, target, rangeFt);
     }
 }

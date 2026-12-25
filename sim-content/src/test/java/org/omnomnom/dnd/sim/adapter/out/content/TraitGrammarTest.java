@@ -15,6 +15,7 @@ import tools.jackson.databind.JsonNode;
 class TraitGrammarTest {
 
     private static final String TRAIT = "trait";
+    private static final String BONUS_ACTION = "bonus_action";
     private static final String RESISTS = "If the dragon fails a saving throw, it can choose to succeed instead.";
     private static final String PARRIES = "Trigger: The knight is hit by a melee attack roll while holding a weapon. Response: The knight adds "
             + "2 to its AC against that attack, possibly causing it to miss.";
@@ -39,6 +40,36 @@ class TraitGrammarTest {
         assertThat(read("boar", row(TRAIT, "Bloodied Fury", null, "While Bloodied, the boar has Advantage on attack rolls."))).isEqualTo("'bloodied-fury'");
         assertThat(read("giant-boar", row(TRAIT, "Bloodied Fury", null, "The boar has Advantage on melee attack rolls while it is Bloodied.")))
                 .isEqualTo("'bloodied-melee-fury'");
+    }
+
+    @Test
+    void whatMovesAMonsterIsReadWithHowFar() {
+        assertThat(read("troll", row(BONUS_ACTION, "Charge", null, "The troll moves up to half its Speed straight toward an enemy it can see.")))
+                .isEqualTo("{'kind':'charge','speed':'half'}");
+        assertThat(read("xorn", row(BONUS_ACTION, "Charge", null, "The xorn moves up to its Speed or Burrow Speed straight toward an enemy it can sense.")))
+                .isEqualTo("{'kind':'charge','speed':'full'}");
+        assertThat(read("gnoll-warrior", row(BONUS_ACTION, "Rampage", "1/Day", "Immediately after dealing damage to a creature that is already Bloodied, "
+                + "the gnoll moves up to half its Speed, and it makes one Rend attack."))).isEqualTo("{'kind':'rampage','attack':'Rend'}");
+        assertThat(read("giant-hyena", row(BONUS_ACTION, "Rampage", "1/Day", "Immediately after dealing damage to a creature that was already Bloodied, "
+                + "the hyena can move up to half its Speed, and it makes one Bite attack."))).isEqualTo("{'kind':'rampage','attack':'Bite'}");
+        assertThat(read("blink-dog", row(BONUS_ACTION, "Teleport", "Recharge 4\u20136", "The dog teleports up to 40 feet to an unoccupied space it can see.")))
+                .isEqualTo("{'kind':'teleport','rangeFt':40}");
+        assertThat(read("balor", row(BONUS_ACTION, "Teleport", null, "The balor teleports itself or a willing demon within 10 feet of itself up to 60 feet "
+                + "to an unoccupied space the balor can see."))).isEqualTo("{'kind':'teleport','rangeFt':60}");
+        assertThat(read("nalfeshnee", row("action", "Teleport", null, "The nalfeshnee teleports up to 120 feet to an unoccupied space it can see.")))
+                .isEqualTo("{'kind':'teleport','rangeFt':120}");
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', textBlock = """
+            Charge   | The troll moves up to its Speed straight toward an enemy it can see.
+            Charge   | The troll moves up to half its Speed straight toward an enemy it can see, and makes one Rend attack.
+            Rampage  | Immediately after dealing damage to a creature, the troll moves up to half its Speed, and it makes one Rend attack.
+            Teleport | The troll teleports up to 40 feet to an unoccupied space it can see and has Advantage on its next attack roll.
+            """)
+    void aMoveWithAnotherTextStopsTheGenerator(String name, String text) {
+        Row row = row(BONUS_ACTION, name, null, text);
+        assertThatThrownBy(() -> TraitGrammar.read("troll", row)).isInstanceOf(IllegalStateException.class).hasMessageContaining("troll / " + name);
     }
 
     @Test

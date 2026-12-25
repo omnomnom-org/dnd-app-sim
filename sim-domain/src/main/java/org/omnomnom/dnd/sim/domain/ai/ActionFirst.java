@@ -6,6 +6,7 @@ import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.MoveOutcome;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction;
+import org.omnomnom.dnd.sim.domain.combat.SpecialMove;
 import org.omnomnom.dnd.sim.domain.combat.Threat;
 import org.omnomnom.dnd.sim.domain.combat.TurnApi;
 import org.omnomnom.dnd.sim.domain.combat.TurnResources;
@@ -74,6 +75,22 @@ record ActionFirst(TurnApi turn) implements TurnApi {
     @Override
     public OptionalInt useSaveAction(SaveAction action, Cell aim) {
         return action.cost() == SaveAction.Cost.BONUS_ACTION && keepsItsAction() ? OptionalInt.empty() : turn.useSaveAction(action, aim);
+    }
+
+    @Override
+    public boolean charge(SpecialMove.Charge charge) {
+        return !keepsItsAction() && turn.charge(charge);
+    }
+
+    @Override
+    public boolean rampage(SpecialMove.Rampage rampage, Combatant target, Route walk) {
+        return !keepsItsAction() && turn.rampage(rampage, target, walk);
+    }
+
+    @Override
+    public boolean teleport(SpecialMove.Teleport teleport, Cell cell) {
+        boolean asABonusAction = teleport.cost() == SaveAction.Cost.BONUS_ACTION;
+        return !(asABonusAction && keepsItsAction()) && turn.teleport(teleport, cell);
     }
 
     // ---- the rest is the turn's ----------------------------------------------------------------
@@ -151,6 +168,11 @@ record ActionFirst(TurnApi turn) implements TurnApi {
     @Override
     public OptionalInt attack(Combatant target, AttackProfile profile) {
         return turn.attack(target, profile);
+    }
+
+    @Override
+    public List<SpecialMove> availableMoves() {
+        return turn.availableMoves();
     }
 
     @Override

@@ -233,7 +233,7 @@ public record MonsterMechanics(
         }
     }
 
-    /** A trait or reaction the transcription recognized by its name and its whole text. */
+    /** A trait, a reaction or a {@link Move} the transcription recognized by its name and its whole text. */
     public sealed interface Trait {
 
         /** Those of which the name says it all; the code is the {@link Row#kind()} in the mechanics file. */
@@ -276,6 +276,26 @@ public record MonsterMechanics(
          * @param counter the attack it makes at whom it made miss; null for none
          */
         record Parry(int acBonus, String counter) implements Trait {}
+    }
+
+    /** An action or Bonus Action that moves the creature, recognized the same way. How often it can be used is the seed's to say. */
+    public sealed interface Move extends Trait {
+
+        /**
+         * "The troll moves up to half its Speed straight toward an enemy it can see."
+         *
+         * @param halfSpeed half its Speed; else all of it
+         */
+        record Charge(boolean halfSpeed) implements Move {}
+
+        /**
+         * "Immediately after dealing damage to a creature that is already Bloodied, the gnoll moves up to half its Speed, and
+         * it makes one Rend attack."
+         */
+        record Rampage(String attack) implements Move {}
+
+        /** "The dog teleports up to 40 feet to an unoccupied space it can see." */
+        record Teleport(int rangeFt) implements Move {}
     }
 
     /**

@@ -3,6 +3,7 @@ package org.omnomnom.dnd.sim.domain.combat;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -35,6 +36,8 @@ import org.omnomnom.dnd.sim.domain.grid.Cell;
  *     a name of its own; those that cost a legendary action belong to a {@link LegendaryOption}
  * @param diesAtZero it is dead the moment it drops to 0 Hit Points, as a monster is; false for a creature that lies
  *     dying there and makes death saves, as a hero does
+ * @param specialMoves the ways to move that it has beside its walk (a charge, a teleport), each under a name of its own that no
+ *     save action of the creature has
  */
 public record CombatantSpec(
         String id,
@@ -61,7 +64,8 @@ public record CombatantSpec(
         List<AttackRoutine> routines,
         List<LegendaryOption> legendaryOptions,
         List<SaveAction> saveActions,
-        boolean diesAtZero) {
+        boolean diesAtZero,
+        List<SpecialMove> specialMoves) {
 
     public CombatantSpec {
         saveProficiencies = saveProficiencies.isEmpty() ? Set.of() : Set.copyOf(EnumSet.copyOf(saveProficiencies));
@@ -74,6 +78,7 @@ public record CombatantSpec(
         routines = List.copyOf(routines);
         legendaryOptions = List.copyOf(legendaryOptions);
         saveActions = List.copyOf(saveActions);
+        specialMoves = List.copyOf(specialMoves);
         if (legendaryActions > 0 && legendaryOptions.isEmpty()) {
             throw new IllegalArgumentException("a creature with legendary actions needs something to spend them on: a legendary option");
         }
@@ -86,8 +91,16 @@ public record CombatantSpec(
         if (saveActions.stream().map(SaveAction::name).distinct().count() < saveActions.size()) {
             throw new IllegalArgumentException("two save actions of one creature cannot have the same name");
         }
-        requireOneLimitForEachName(saveActions, legendaryOptions);
         requireItsOwnActions(routines, saveActions);
+        requireNamesOfTheirOwn(specialMoves, limits(saveActions, legendaryOptions).keySet());
+    }
+
+    /** The uses of a move are counted by its name, among those of the save actions. */
+    private static void requireNamesOfTheirOwn(List<SpecialMove> moves, Set<String> taken) {
+        Set<String> names = new HashSet<>(taken);
+        if (!moves.stream().map(SpecialMove::name).allMatch(names::add)) {
+            throw new IllegalArgumentException("a special move has a name of its own among the moves and save actions of a creature");
+        }
     }
 
     /** What a routine uses in place of an attack is one of the creature's own save actions that cost an action. */
@@ -101,9 +114,9 @@ public record CombatantSpec(
 
     /**
      * Save actions of one name are one action as far as their uses go, whether the creature's own or a legendary
-     * option's, so they cannot be limited differently.
+     * option's, so they cannot be limited differently: the limit of each name.
      */
-    private static void requireOneLimitForEachName(List<SaveAction> own, List<LegendaryOption> options) {
+    private static Map<String, SaveAction.Usage> limits(List<SaveAction> own, List<LegendaryOption> options) {
         Map<String, SaveAction.Usage> limits = new HashMap<>();
         own.forEach(action -> limits.put(action.name(), action.usage()));
         for (LegendaryOption option : options) {
@@ -114,6 +127,7 @@ public record CombatantSpec(
                         "save actions of one name on one creature must have the same usage limit: " + action.name());
             }
         }
+        return limits;
     }
 
     public static Builder builder(String id, String name, Side side, int level, AbilityScores abilities, int ac, int maxHp) {
@@ -140,6 +154,7 @@ public record CombatantSpec(
         b.legendaryOptions = legendaryOptions;
         b.saveActions = saveActions;
         b.diesAtZero = diesAtZero;
+        b.specialMoves = specialMoves;
         return b;
     }
 
@@ -169,6 +184,7 @@ public record CombatantSpec(
         private List<LegendaryOption> legendaryOptions = List.of();
         private List<SaveAction> saveActions = List.of();
         private boolean diesAtZero;
+        private List<SpecialMove> specialMoves = List.of();
 
         private Builder(String id, String name, Side side, int level, AbilityScores abilities, int ac, int maxHp) {
             this.id = id;
@@ -300,11 +316,17 @@ public record CombatantSpec(
             return this;
         }
 
+        public Builder specialMoves(List<SpecialMove> v) {
+            this.specialMoves = v;
+            return this;
+        }
+
         public CombatantSpec build() {
             return new CombatantSpec(
                     id, name, side, level, size, abilities, ac, maxHp, speedFt, saveProficiencies, saveBonuses,
                     damageResponses, position, attacks, features, extraAttacks, resources, spellcasting,
-                    legendaryActions, creatureType, conditionImmunities, routines, legendaryOptions, saveActions, diesAtZero);
+                    legendaryActions, creatureType, conditionImmunities, routines, legendaryOptions, saveActions, diesAtZero,
+                    specialMoves);
         }
     }
 }

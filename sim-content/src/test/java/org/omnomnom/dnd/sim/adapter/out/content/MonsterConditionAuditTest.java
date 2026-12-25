@@ -79,7 +79,8 @@ class MonsterConditionAuditTest {
     private static MonsterTemplate with(MonsterTemplate t, List<SaveAction> saveActions) {
         return new MonsterTemplate(
                 t.slug(), t.name(), t.cr(), t.ac(), t.maxHp(), t.abilities(), t.speedFt(), t.saveBonuses(), t.damageResponses(), t.attacks(), 0,
-                t.creatureType(), t.conditionImmunities(), MonsterDamageAuditTest.attacksOf(t.routines()), List.of(), t.features(), t.fidelity(), saveActions);
+                t.creatureType(), t.conditionImmunities(), MonsterDamageAuditTest.attacksOf(t.routines()), List.of(), t.features(), t.fidelity(), saveActions,
+                t.specialMoves());
     }
 
     /**

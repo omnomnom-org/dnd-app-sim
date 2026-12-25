@@ -44,7 +44,7 @@ class MonsterRosterTest {
     private static MonsterTemplate withoutAttacks(MonsterTemplate t) {
         return new MonsterTemplate(t.slug(), t.name(), t.cr(), t.ac(), t.maxHp(), t.abilities(), t.speedFt(), t.saveBonuses(),
                 t.damageResponses(), List.of(), t.legendaryActions(), t.creatureType(), t.conditionImmunities(), t.routines(),
-                t.legendaryOptions(), t.features(), t.fidelity(), t.saveActions());
+                t.legendaryOptions(), t.features(), t.fidelity(), t.saveActions(), t.specialMoves());
     }
 
     @Test
@@ -59,7 +59,7 @@ class MonsterRosterTest {
         assertThat(roster.entries()).extracting(e -> e.monster().cr()).isSorted();
         List<String> full = roster.entries().stream().map(MonsterRoster.Entry::monster)
                 .filter(m -> m.fidelity().tier() == MonsterFidelity.Tier.FULL).map(MonsterTemplate::slug).toList();
-        assertThat(full).hasSize(39);
+        assertThat(full).hasSize(40);
     }
 
     @Test

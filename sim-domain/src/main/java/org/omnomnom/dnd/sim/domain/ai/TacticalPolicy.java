@@ -238,8 +238,8 @@ public final class TacticalPolicy {
     }
 
     /**
-     * Attack with a stat block's routines: pick the opponent to attack ({@link MovementTactics#weaponTarget}), close
-     * in for the strongest routine, then make whichever routine does the most from where the creature ended up, each
+     * Attack with a stat block's routines: pick the opponent to attack ({@link MovementTactics#weaponTarget}), with a charge or
+     * a teleport first when there is none to be had by walking ({@link SpecialMoveTactics#comeWithin}), close in for the strongest routine, then make whichever routine does the most from where the creature ended up, each
      * attack with its strongest usable profile (so a creature that cannot reach its target throws or shoots instead of
      * doing nothing). A creature that can do neither this turn may Dash towards its target, and then attacks nobody.
      * An attack that cannot be made at the target any more goes to somebody else ({@link #routineTarget}).
@@ -255,7 +255,7 @@ public final class TacticalPolicy {
     private static void attackWithRoutine(
             TurnApi api, MovementTactics moves, List<AttackRoutine> routines, Targets targets, TacticsWeights weights) {
         int rangeFt = routineRangeFt(routines);
-        Combatant target = moves.weaponTarget(targets.damage(), rangeFt, targets.toAttack());
+        Combatant target = SpecialMoveTactics.comeWithin(api, moves, targets.damage(), rangeFt, targets.toAttack(), weights);
         boolean dashed = moves.closeInOrDash(target, rangeFt,
                 ft -> routines.stream().anyMatch(r -> doesSomethingFrom(api, r, ft, target)), targets.enemies());
         if (dashed) {
@@ -1117,6 +1117,8 @@ public final class TacticalPolicy {
             castOrAttack(api, moves, targets, weights);
         }
         breakFree(api, moves, targets);
+        // A rampage goes on from an attack, so it comes after the action and before what else a Bonus Action could do.
+        SpecialMoveTactics.rampage(turn, moves);
         bonusActionInsteadOfTheAction(turn);
 
         // Sorcerer Metamagic: a quickened cantrip as a bonus action, after the action.
@@ -1173,7 +1175,7 @@ public final class TacticalPolicy {
      * such a creature is to hand it its turns back. When every enemy is held that way, all of them: one has to be
      * woken, and the first blow makes it the one everybody then attacks.
      */
-    private static List<Combatant> worthAttacking(List<Combatant> enemies) {
+    static List<Combatant> worthAttacking(List<Combatant> enemies) {
         List<Combatant> free = enemies.stream().filter(e -> !e.heldUntilDamaged()).toList();
         return free.isEmpty() ? enemies : free;
     }

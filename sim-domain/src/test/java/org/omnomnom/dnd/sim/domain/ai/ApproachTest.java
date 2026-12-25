@@ -13,6 +13,7 @@ import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
 import org.omnomnom.dnd.sim.domain.combat.Encounter;
 import org.omnomnom.dnd.sim.domain.combat.MoveOutcome;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction;
+import org.omnomnom.dnd.sim.domain.combat.SpecialMove;
 import org.omnomnom.dnd.sim.domain.combat.Threat;
 import org.omnomnom.dnd.sim.domain.combat.TurnApi;
 import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
@@ -158,6 +159,26 @@ class ApproachTest {
         @Override
         public boolean moveMark(Combatant target) {
             return api.moveMark(target);
+        }
+
+        @Override
+        public List<SpecialMove> availableMoves() {
+            return api.availableMoves();
+        }
+
+        @Override
+        public boolean charge(SpecialMove.Charge charge) {
+            return api.charge(charge);
+        }
+
+        @Override
+        public boolean rampage(SpecialMove.Rampage rampage, Combatant target, Route walk) {
+            return api.rampage(rampage, target, walk);
+        }
+
+        @Override
+        public boolean teleport(SpecialMove.Teleport teleport, Cell cell) {
+            return api.teleport(teleport, cell);
         }
 
         @Override

@@ -12,7 +12,7 @@ import tools.jackson.databind.node.JsonNodeFactory;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
- * Reads the traits and reactions the engine plays: each by its name and by its whole text, in which only the monster's own
+ * Reads the traits and reactions the engine plays, and the actions and Bonus Actions that move a monster: each by its name and by its whole text, in which only the monster's own
  * name may differ. A row of such a name with any other text stops the generator, so that a trait never stands for more, or
  * for less, than it says. The result is what the mechanics file holds for the row, in the format {@link TraitsReader} reads.
  */
@@ -31,6 +31,8 @@ final class TraitGrammar {
 
     private static final String TRAIT = "trait";
     private static final String REACTION = "reaction";
+    private static final String ACTION = "action";
+    private static final String BONUS_ACTION = "bonus_action";
     private static final String BLOODIED_FURY = "Bloodied Fury";
     private static final String HIT_WHILE_ARMED = "Trigger: The @ is hit by a melee attack roll while holding a weapon\\. "
             + "Response: The @ adds (\\d+) to its AC against that attack, possibly causing it to miss\\.";
@@ -60,7 +62,16 @@ final class TraitGrammar {
             new Known(REACTION, "Parry", HIT_WHILE_ARMED, TraitGrammar::parry),
             new Known(REACTION, "Riposte", HIT_WHILE_ARMED
                     + " On a miss, the @ makes one ([A-Z][A-Za-z ]+) attack against the triggering creature if within range\\.",
-                    m -> parry(m).put(TraitsReader.COUNTER, m.group(2))));
+                    m -> parry(m).put(TraitsReader.COUNTER, m.group(2))),
+            charge("half its Speed", "see", TraitsReader.HALF),
+            // It is played at its Speed: how fast it digs is not modelled.
+            charge("its Speed or Burrow Speed", "sense", TraitsReader.FULL),
+            new Known(BONUS_ACTION, "Rampage", "Immediately after dealing damage to a creature that (?:is|was) already Bloodied, the @ "
+                    + "(?:moves|can move) up to half its Speed, and it makes one ([A-Z][a-z]+) attack\\.",
+                    m -> of(TraitsReader.RAMPAGE).put(TraitsReader.ATTACK, m.group(1))),
+            // A willing demon that the balor takes with it stays where it is.
+            teleport(BONUS_ACTION, "(?:itself or a willing demon within 10 feet of itself )?"),
+            teleport(ACTION, ""));
 
     private static final Pattern A_DAY = Pattern.compile("(\\d+)/Day");
 
@@ -68,6 +79,16 @@ final class TraitGrammar {
 
     private static Known plain(String name, String text, String kind) {
         return new Known(TRAIT, name, text, m -> JSON.stringNode(kind));
+    }
+
+    private static Known charge(String howFar, String how, String speed) {
+        return new Known(BONUS_ACTION, "Charge", "The @ moves up to " + howFar + " straight toward an enemy it can " + how + "\\.",
+                m -> of(TraitsReader.CHARGE).put(TraitsReader.SPEED, speed));
+    }
+
+    private static Known teleport(String section, String whom) {
+        return new Known(section, "Teleport", "The @ teleports " + whom + "up to (\\d+) feet to an unoccupied space (?:it|the @) can see\\.",
+                m -> of(TraitsReader.TELEPORT).put(TraitsReader.RANGE_FT, Integer.parseInt(m.group(1))));
     }
 
     private static ObjectNode of(String kind) {

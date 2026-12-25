@@ -1,6 +1,7 @@
 package org.omnomnom.dnd.sim.domain.ai;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.IntPredicate;
@@ -209,6 +210,44 @@ final class MovementTactics {
             attacked = inHand(preferred, rangeFt) ? preferred : bestInHand(preferred, rangeFt, enemies).orElse(preferred);
         }
         return attacked;
+    }
+
+    /**
+     * The same worked out anew: the creature stands elsewhere, has movement that it had not before, or is no longer held, so
+     * somebody else may be in hand.
+     */
+    Combatant weaponTargetAnew(Combatant preferred, int rangeFt, List<Combatant> enemies) {
+        planAfresh();
+        attacked = null;
+        return weaponTarget(preferred, rangeFt, enemies);
+    }
+
+    /**
+     * An opponent that can be attacked with a walk of its own.
+     *
+     * @param walk the walk to where it is attacked from; null when it can be attacked from where the creature stands
+     */
+    record Attackable(Combatant target, Route walk) {}
+
+    /**
+     * The best-scored of {@code enemies} that the creature has within {@code rangeFt}, or brings within it by a walk of up to
+     * {@code walkFt} that is not of the turn's movement and that it accepts; the first of equals.
+     */
+    Optional<Attackable> attackableWith(int walkFt, int rangeFt, List<Combatant> enemies) {
+        int budgetFt = api.self().hasCondition(Condition.PRONE) ? 0 : walkFt;
+        Ground here = new Ground(api, budgetFt, 0, false);
+        return enemies.stream()
+                .sorted(Comparator.comparingDouble(e -> -TacticalPolicy.scoreTarget(api.self(), e, weights)))
+                .map(enemy -> inRange(enemy, rangeFt) ? Optional.of(new Attackable(enemy, null)) : afterAWalk(here, enemy, rangeFt))
+                .flatMap(Optional::stream)
+                .findFirst();
+    }
+
+    private Optional<Attackable> afterAWalk(Ground here, Combatant enemy, int rangeFt) {
+        return here.plain.arrive(enemy.position(), rangeFt)
+                .filter(approach -> acceptable(approach, here.threats))
+                .flatMap(Approach::route)
+                .map(walk -> new Attackable(enemy, walk));
     }
 
     /**
@@ -462,9 +501,7 @@ final class MovementTactics {
      */
     void afterEscaping(Combatant preferred, int rangeFt, List<Combatant> enemies) {
         api.standUp();
-        planAfresh();
-        attacked = null;
-        closeIn(weaponTarget(preferred, rangeFt, enemies), rangeFt);
+        closeIn(weaponTargetAnew(preferred, rangeFt, enemies), rangeFt);
     }
 
     /** The movement the creature can walk with: none while it lies Prone, since it does not crawl. */

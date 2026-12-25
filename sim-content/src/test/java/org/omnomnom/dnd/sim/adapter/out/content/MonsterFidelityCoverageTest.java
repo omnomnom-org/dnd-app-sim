@@ -24,6 +24,7 @@ import org.omnomnom.dnd.sim.domain.combat.Rider;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction.Cost;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction.Usage;
+import org.omnomnom.dnd.sim.domain.combat.SpecialMove;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics;
 import org.omnomnom.dnd.sim.domain.content.MonsterSource;
 import org.omnomnom.dnd.sim.domain.content.MonsterSource.ActionRow;
@@ -47,6 +48,7 @@ class MonsterFidelityCoverageTest {
     private static final String MULTIATTACK = "Multiattack";
     private static final String SAVE_ACTION = "save action";
     private static final String LEGENDARY_SAVE_OPTION = "legendary save option";
+    private static final String SPECIAL_MOVE = "special move";
     private static final String FIRE_BREATH = "Fire Breath";
     /** What a save action of a seed section costs, for the sections whose save actions sit on the template itself. */
     private static final Map<String, Cost> SAVE_COST = Map.of("action", Cost.ACTION, "bonus_action", Cost.BONUS_ACTION);
@@ -108,11 +110,22 @@ class MonsterFidelityCoverageTest {
         if (kind.equals(MonsterMechanics.REGENERATION)) {
             return t.features().isEmpty() ? null : "trait";
         }
+        if (t.specialMoves().stream().anyMatch(move -> move.name().equals(row.actionName()) && moves(kind, move))) {
+            return SPECIAL_MOVE;
+        }
         String played = featureOf(row, src);
         if (played != null) {
             return t.features().stream().anyMatch(f -> f.create().id().equals(played)) ? section : null;
         }
         return kind.equals(MonsterMechanics.NON_COMBAT) ? kind : null;
+    }
+
+    private static boolean moves(String kind, SpecialMove move) {
+        return switch (move) {
+            case SpecialMove.Charge charge -> kind.equals("charge");
+            case SpecialMove.Rampage rampage -> kind.equals("rampage");
+            case SpecialMove.Teleport teleport -> kind.equals("teleport");
+        };
     }
 
     /** The id of the feature that a trait or reaction the transcription recognized is played as; null for any other row. */
@@ -150,7 +163,9 @@ class MonsterFidelityCoverageTest {
         // 18 with a saving throw of their own, and two that use one of the 91 by name.
         assertThat(accounted).containsEntry(SAVE_ACTION, 97).containsEntry(LEGENDARY_SAVE_OPTION, 20)
                 // 34 + 34 + 1 + 20 + 3 + 1 + 1 + 2 + 2 + 4 of the traits by their kinds, six bursts, four that regenerate.
-                .containsEntry(MonsterFidelity.SECTION_TRAIT, 112).containsEntry(MonsterFidelity.SECTION_REACTION, 8);
+                .containsEntry(MonsterFidelity.SECTION_TRAIT, 112).containsEntry(MonsterFidelity.SECTION_REACTION, 8)
+                // Two charges, two rampages and four teleports.
+                .containsEntry(SPECIAL_MOVE, 8);
     }
 
     // ---- actions that force a saving throw for damage ------------------------------------------
@@ -256,9 +271,9 @@ class MonsterFidelityCoverageTest {
         // A ratchet. Modelling more of the stat blocks moves monsters up a tier: update the numbers when it does. A
         // change in the other direction means something that was played no longer is.
         assertThat(counts).as("monsters by how completely they are modelled")
-                .containsEntry(Tier.FULL, 134L)
-                .containsEntry(Tier.PARTIAL, 107L)
-                .containsEntry(Tier.MINIMAL, 100L);
+                .containsEntry(Tier.FULL, 138L)
+                .containsEntry(Tier.PARTIAL, 104L)
+                .containsEntry(Tier.MINIMAL, 99L);
         assertThat(catalog.all().stream().filter(t -> !t.attacks().isEmpty())).hasSize(337);
         assertThat(catalog.all().stream().filter(t -> t.attacks().isEmpty()).map(MonsterTemplate::slug))
                 .containsExactlyInAnyOrder("seahorse", "shrieker-fungus", "vampire-bat", "vampire-mist");
@@ -269,12 +284,12 @@ class MonsterFidelityCoverageTest {
         Map<String, Long> bySection = catalog.all().stream()
                 .flatMap(t -> t.fidelity().gaps().stream())
                 .collect(Collectors.groupingBy(Gap::section, Collectors.counting()));
-        // A ratchet like the tiers, and the table in docs/monster-fidelity.md: 366 gaps. Playing more of a stat block
+        // A ratchet like the tiers, and the table in docs/monster-fidelity.md: 358 gaps. Playing more of a stat block
         // takes gaps away or moves them to a secondary section (on-hit, on-fail); update the numbers when it does.
         assertThat(bySection).containsOnly(
-                Map.entry(MonsterFidelity.SECTION_ACTION, 114L),
+                Map.entry(MonsterFidelity.SECTION_ACTION, 113L),
                 Map.entry(MonsterFidelity.SECTION_MULTIATTACK, 1L),
-                Map.entry(MonsterFidelity.SECTION_BONUS_ACTION, 55L),
+                Map.entry(MonsterFidelity.SECTION_BONUS_ACTION, 48L),
                 Map.entry(MonsterFidelity.SECTION_LEGENDARY_ACTION, 40L),
                 Map.entry(MonsterFidelity.SECTION_REACTION, 12L),
                 Map.entry(MonsterFidelity.SECTION_TRAIT, 63L),
@@ -315,8 +330,7 @@ class MonsterFidelityCoverageTest {
         MonsterTemplate troll = catalog.require("troll");
         assertThat(troll.features()).hasSize(1);
         assertThat(routine(troll, 0)).containsExactly(List.of("Rend"), List.of("Rend"), List.of("Rend"));
-        assertThat(troll.fidelity().gaps()).containsExactly(
-                gap(MonsterFidelity.SECTION_TRAIT, "Loathsome Limbs"), gap(MonsterFidelity.SECTION_BONUS_ACTION, "Charge"));
+        assertThat(troll.fidelity().gaps()).containsExactly(gap(MonsterFidelity.SECTION_TRAIT, "Loathsome Limbs"));
         // With its Regeneration played, nothing of the shield guardian that matters in a fight is missing.
         assertThat(catalog.require("shield-guardian").fidelity().tier()).isEqualTo(Tier.FULL);
         assertThat(havingFeature("regeneration")).containsExactlyInAnyOrder("oni", "shield-guardian", "troll", "troll-limb");

@@ -199,7 +199,8 @@ final class MonsterSaveActions {
         };
     }
 
-    private static SaveAction.Usage usage(ActionRow seed) {
+    /** How often the seed says the row can be used. */
+    static SaveAction.Usage usage(ActionRow seed) {
         if (seed.rechargeMin() != null) {
             return new SaveAction.Usage.Recharge(seed.rechargeMin());
         }

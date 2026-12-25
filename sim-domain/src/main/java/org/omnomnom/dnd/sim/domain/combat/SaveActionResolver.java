@@ -60,9 +60,14 @@ final class SaveActionResolver {
      * Whether the action's limit lets {@code self} use it now (its cost is another matter). A creature that has used
      * nothing yet has every action ready.
      */
-    boolean isAvailable(Combatant self, SaveAction action) {
+    boolean isAvailable(Combatant self, Limited action) {
         SaveActionUses uses = usesById.get(self.id());
         return uses == null || uses.isAvailable(action);
+    }
+
+    /** Count one use of an action or a move against its limit. */
+    void spend(Combatant self, Limited action) {
+        recordOf(self).spend(action);
     }
 
     /** The action and bonus-action save actions of {@code self} whose limits let it use them now, in its own order. */
@@ -121,7 +126,7 @@ final class SaveActionResolver {
     }
 
     /**
-     * At the start of {@code self}'s turn each of its spent Recharge actions rolls a d6, from a stream of its own, and
+     * At the start of {@code self}'s turn each of its spent Recharge actions and moves rolls a d6, from a stream of its own, and
      * is ready again on its minimum or more. They roll in the order the creature's spec lists them, one roll for each
      * name, and every roll is logged.
      */
@@ -131,7 +136,7 @@ final class SaveActionResolver {
             return;
         }
         Set<String> rolledFor = new HashSet<>();
-        for (SaveAction action : listed(self.spec())) {
+        for (Limited action : listed(self.spec())) {
             boolean spent = !uses.isAvailable(action);
             if (action.usage() instanceof SaveAction.Usage.Recharge(int min) && spent && rolledFor.add(action.name())) {
                 int d6 = Dice.rollDie(ctx.rng().stream(self.id() + ":recharge:" + action.name()), RECHARGE_DIE);
@@ -144,14 +149,18 @@ final class SaveActionResolver {
         }
     }
 
-    /** The creature's save actions in the order its spec lists them: its own, then those of its legendary options. */
-    private static List<SaveAction> listed(CombatantSpec spec) {
-        List<SaveAction> listed = new ArrayList<>(spec.saveActions());
+    /**
+     * What may have a limit, in the order the creature's spec lists it: its own save actions, those of its legendary options,
+     * then its special moves.
+     */
+    private static List<Limited> listed(CombatantSpec spec) {
+        List<Limited> listed = new ArrayList<>(spec.saveActions());
         for (LegendaryOption option : spec.legendaryOptions()) {
             if (option.saveAction() != null) {
                 listed.add(option.saveAction());
             }
         }
+        listed.addAll(spec.specialMoves());
         return listed;
     }
 
@@ -170,7 +179,7 @@ final class SaveActionResolver {
         if (victims.isEmpty()) {
             return OptionalInt.empty();
         }
-        recordOf(self).spend(action);
+        spend(self, action);
         return OptionalInt.of(carryOut(self, action, victims, fallenIn(self, action, aim)));
     }
 

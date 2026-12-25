@@ -22,6 +22,8 @@ public final class TurnResources {
     boolean markWasLoose;
     /** A walk of this turn took a step, however short the walk was cut. */
     private boolean moved;
+    /** An attack of this turn has damaged a creature that was Bloodied before it. */
+    private boolean hurtTheBloodied;
     /** The creature has one of its action and its Bonus Action this turn, not both. */
     private final boolean actionOrBonus;
 
@@ -67,6 +69,16 @@ public final class TurnResources {
             stuck = false;
             movementFt += speedFt;
         }
+    }
+
+    /** An attack of the creature's has just damaged one that was Bloodied already. */
+    void hasHurtTheBloodied() {
+        hurtTheBloodied = true;
+    }
+
+    /** Whether an attack of this turn has damaged a creature that was Bloodied before it: what lets a gnoll go on a Rampage. */
+    public boolean hurtTheBloodied() {
+        return hurtTheBloodied;
     }
 
     public boolean action() {

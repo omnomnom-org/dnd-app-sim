@@ -11,6 +11,7 @@ import org.omnomnom.dnd.sim.domain.combat.ExtraDamage;
 import org.omnomnom.dnd.sim.domain.combat.LegendaryOption;
 import org.omnomnom.dnd.sim.domain.combat.Rider;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction;
+import org.omnomnom.dnd.sim.domain.combat.SpecialMove;
 import org.omnomnom.dnd.sim.domain.content.ClassInfo;
 import org.omnomnom.dnd.sim.domain.content.equipment.ArmorInfo;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponInfo;
@@ -33,6 +34,7 @@ import tools.jackson.databind.node.ObjectNode;
 public final class ContentJson {
 
     private static final String SAVE_ACTIONS = "saveActions";
+    private static final String USAGE = "usage";
     private static final String ATTACKS = "attacks";
     private static final String NAME = "name";
     private static final String DAMAGE = "damage";
@@ -182,7 +184,21 @@ public final class ContentJson {
         t.fidelity().gaps().forEach(g -> gaps.addObject().put("section", g.section()).put(NAME, g.name()));
         ArrayNode saveActions = n.putArray(SAVE_ACTIONS);
         t.saveActions().forEach(a -> saveActions.add(saveAction(a)));
+        if (!t.specialMoves().isEmpty()) {
+            ArrayNode moves = n.putArray("specialMoves");
+            t.specialMoves().forEach(m -> moves.add(specialMove(t, m)));
+        }
         return n;
+    }
+
+    private static ObjectNode specialMove(MonsterTemplate t, SpecialMove move) {
+        ObjectNode n = obj().put(NAME, move.name()).put(TYPE, move.getClass().getSimpleName().toLowerCase(Locale.ROOT));
+        n.set(USAGE, usage(move.usage()));
+        return switch (move) {
+            case SpecialMove.Charge charge -> n.put("halfSpeed", charge.halfSpeed());
+            case SpecialMove.Rampage rampage -> n.set("attack", attackRefs(t, List.of(rampage.attack())));
+            case SpecialMove.Teleport teleport -> n.put("cost", teleport.cost().code()).put("rangeFt", teleport.rangeFt());
+        };
     }
 
     /** A part of a routine: the attacks it may be, and with them the names of the save actions it may be instead, if any. */
@@ -214,6 +230,14 @@ public final class ContentJson {
         return out;
     }
 
+    private static ObjectNode usage(SaveAction.Usage usage) {
+        return switch (usage) {
+            case SaveAction.Usage.AtWill() -> obj().put(TYPE, "at-will");
+            case SaveAction.Usage.Recharge(int min) -> obj().put(TYPE, "recharge").put("min", min);
+            case SaveAction.Usage.PerDay(int uses) -> obj().put(TYPE, "per-day").put("uses", uses);
+        };
+    }
+
     private static ObjectNode saveAction(SaveAction a) {
         ObjectNode n = obj();
         n.put(NAME, a.name());
@@ -232,11 +256,7 @@ public final class ContentJson {
         }
         n.put("halfOnSuccess", a.halfOnSuccess());
         n.put("immuneOnSuccess", a.immuneOnSuccess());
-        n.set("usage", switch (a.usage()) {
-            case SaveAction.Usage.AtWill() -> obj().put(TYPE, "at-will");
-            case SaveAction.Usage.Recharge(int min) -> obj().put(TYPE, "recharge").put("min", min);
-            case SaveAction.Usage.PerDay(int uses) -> obj().put(TYPE, "per-day").put("uses", uses);
-        });
+        n.set(USAGE, usage(a.usage()));
         return n;
     }
 

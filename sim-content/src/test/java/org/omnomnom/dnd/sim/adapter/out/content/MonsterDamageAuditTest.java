@@ -694,7 +694,7 @@ class MonsterDamageAuditTest {
         return new MonsterTemplate(
                 t.slug(), t.name(), t.cr(), t.ac(), t.maxHp(), t.abilities(), t.speedFt(), t.saveBonuses(), t.damageResponses(),
                 t.attacks(), t.legendaryActions(), t.creatureType(), t.conditionImmunities(), attacksOf(t.routines()),
-                t.legendaryOptions(), t.features(), t.fidelity(), List.of());
+                t.legendaryOptions(), t.features(), t.fidelity(), List.of(), t.specialMoves());
     }
 
     /** The routines without what they use in place of an attack; one that is nothing else is none. */

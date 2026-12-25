@@ -45,7 +45,7 @@ public record SaveAction(
         boolean immuneOnSuccess,
         Usage usage,
         List<Rider> onFail,
-        TargetState targetNeeds) {
+        TargetState targetNeeds) implements Limited {
 
     /** What a creature pays to use a save action. */
     public enum Cost implements Coded {
