@@ -25,7 +25,6 @@ import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Side;
-import org.omnomnom.dnd.sim.domain.dice.Dice;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
 import org.omnomnom.dnd.sim.domain.grid.GridMath;
@@ -34,9 +33,11 @@ import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
 /** When the policy makes a creature's special moves: a beast with one Rend a turn, a reach of 5 ft and a Speed of 30 ft. */
 class SpecialMovePolicyTest {
 
+    /** Everybody's Armor Class. By what the policy counts {@link SureBlow#even} hits it half the time. */
+    private static final int AC = 15;
     private static final String BEAST = "beast";
     /** Few or no other wishes than to finish off the wounded, and a strike on the way is taken only for next to nothing. */
-    private static final TacticsWeights WEIGHTS = new TacticsWeights(2, 1, 0.1, 5, 0.5);
+    private static final TacticsWeights WEIGHTS = TacticsWeights.DEFAULT;
     private static final TurnPolicy POLICY = TacticalPolicy.create(WEIGHTS);
     private static final int STURDY = 1000;
     /** With it no attack roll of these tests comes up a natural 1, which would miss. */
@@ -52,7 +53,7 @@ class SpecialMovePolicyTest {
     }
 
     private static AttackProfile melee(String name, int damage) {
-        return AttackProfile.builder(name, AttackKind.MELEE, 50, Dice.of(0, 1, damage), DamageType.SLASHING).reachFt(5).build();
+        return SureBlow.even(AC, name, AttackKind.MELEE, damage, DamageType.SLASHING).reachFt(5).build();
     }
 
     private static Combatant beast(SpecialMove... moves) {
@@ -63,7 +64,7 @@ class SpecialMovePolicyTest {
 
     /** A hero that stands still, this many feet to the east of where the beast begins. */
     private static Combatant hero(String id, int feetAway, AttackProfile... attacks) {
-        return new Combatant(CombatantSpec.builder(id, id, Side.PARTY, 5, AbilityScores.allTens(), 15, STURDY)
+        return new Combatant(CombatantSpec.builder(id, id, Side.PARTY, 5, AbilityScores.allTens(), AC, STURDY)
                 .position(new Cell(HOME.x() + feetAway / 5, HOME.y())).attacks(List.of(attacks)).build());
     }
 
@@ -151,7 +152,7 @@ class SpecialMovePolicyTest {
         Cell hero = heroes[0].position();
         for (Cell cell : GridMath.cellsWithin(hero, 5)) {
             if (!cell.equals(hero)) {
-                all.add(new Combatant(CombatantSpec.builder("friend" + all.size(), "Friend", Side.ENEMY, 5, AbilityScores.allTens(), 15, STURDY).position(cell).build()));
+                all.add(new Combatant(CombatantSpec.builder("friend" + all.size(), "Friend", Side.ENEMY, 5, AbilityScores.allTens(), AC, STURDY).position(cell).build()));
             }
         }
         return all.toArray(Combatant[]::new);

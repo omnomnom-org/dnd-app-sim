@@ -49,8 +49,8 @@ import org.omnomnom.dnd.sim.domain.grid.Grid;
 import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
 
 /**
- * When a druid takes the form of a Beast. Its Flame deals 10 at +3 to hit, and so is worth 6 at the assumed chance to hit of
- * 0.6; a Bite that hits with +3 as well is worth the same share of its damage.
+ * When a druid takes the form of a Beast. Its Flame deals 10 at +3 to hit, and so is worth 6 against an Armor Class of 12, which
+ * it hits with a 9 or more; a Bite that hits with +3 as well is worth the same share of its damage.
  */
 class WildShapePolicyTest {
 
@@ -63,7 +63,9 @@ class WildShapePolicyTest {
     private static final String ROARS = "Roar";
     private static final String SPRAYS = "Spray";
     private static final List<SpellcastingSpec.Slot> NO_SLOT = List.of();
-    private static final TacticsWeights WEIGHTS = new TacticsWeights(2, 1, 0.1, 5, 0.6);
+    private static final TacticsWeights WEIGHTS = new TacticsWeights(2, 1, 0.1, 5);
+    /** Everybody's Armor Class: the druid's spells and a Bite at its bonus hit it six times in ten. */
+    private static final int AC = SPELL_ATTACK + 9;
     /** Beside the druid, which stands on cell 5. */
     private static final int BESIDE = 6;
     /** 25 ft from it: within its own Speed of 30. */
@@ -78,7 +80,7 @@ class WildShapePolicyTest {
     }
 
     private static CombatantSpec.Builder spec(String id, Side side, int x, int hp) {
-        return CombatantSpec.builder(id, id, side, 5, AbilityScores.allTens(), 1, hp).position(at(x));
+        return CombatantSpec.builder(id, id, side, 5, AbilityScores.allTens(), AC, hp).position(at(x));
     }
 
     private static AttackProfile aBite(int attackBonus, int damage) {
@@ -245,6 +247,16 @@ class WildShapePolicyTest {
         assertThat(deeds(aDruid(beast(OWN_SPEED, 1, aBite(attackBonus, damage))), aFoe(NEAR))).containsExactly(deed);
     }
 
+    /**
+     * A Bite of 13 at two points less to hit. The harder the foe is to hit, the more those points weigh: against an Armor Class of 12
+     * they leave 0.5 of 13 against 0.6 of 10, against one of 20 it is 0.1 against 0.2.
+     */
+    @ParameterizedTest
+    @CsvSource({"12, Bite at foe", "20, Flame"})
+    void whatTheBonusIsWorthDependsOnTheArmorClass(int armorClass, String deed) {
+        assertThat(deeds(aDruid(beast(OWN_SPEED, 1, aBite(SPELL_ATTACK - 2, 13))), aFoe(NEAR, 100, spec -> spec.ac(armorClass)))).containsExactly(deed);
+    }
+
     /** With an enemy at arm's length the Flame is rolled with Disadvantage: it is worth 6 of its 10 there. */
     @ParameterizedTest
     @CsvSource({"6, Flame", "7, Bite at foe"})
@@ -292,12 +304,12 @@ class WildShapePolicyTest {
     }
 
     /**
-     * Two Bites of 4 are worth 4.8, less than the Flame's 6. A Roar at a foe that deals 20 is worth 4 in place of one of them:
-     * with the other that is 6.4, and at one that deals 17 it is 5.8. Two Bites of 6 are worth more than the Flame by themselves, and are
-     * made when the Roar is worth less than one of them.
+     * Two Bites of 4 are worth 4.8, less than the Flame's 6. A Roar at a foe that bites for 33, six times in ten, is worth 4 in place
+     * of one of them: with the other that is 6.4, and at one that bites for 28 it is 5.8. Two Bites of 6 are worth more than the Flame
+     * by themselves, and are made when the Roar is worth less than one of them.
      */
     @ParameterizedTest
-    @CsvSource({"4, 20, Roar, Bite at foe", "4, 17, Flame,", "6, 17, Bite at foe, Bite at foe", "6, 19, Roar, Bite at foe"})
+    @CsvSource({"4, 33, Roar, Bite at foe", "4, 28, Flame,", "6, 28, Bite at foe, Bite at foe", "6, 32, Roar, Bite at foe"})
     void theBeastIsWeighedByWhatItWillDoARoarIncluded(int damage, int foeDeals, String first, String second) {
         Combatant druid = aDruid(aLion(damage));
 
@@ -311,12 +323,12 @@ class WildShapePolicyTest {
      */
     @Test
     void aRoarAtSomebodyElseIsNotCounted() {
-        Combatant wounded = aFoe(BESIDE);
+        Combatant wounded = aFoe(BESIDE, 100, dealing(5));
         wounded.takeDamage(90);
-        Combatant dangerous = new Combatant(spec("dangerous", Side.ENEMY, 7, 100).attacks(List.of(aBite(0, 16))).build());
+        Combatant dangerous = new Combatant(spec("dangerous", Side.ENEMY, 7, 100).attacks(List.of(aBite(0, 21))).build());
 
         assertThat(deeds(aDruid(aLion(2)), wounded, dangerous)).containsExactly(FLAME);
-        assertThat(deeds(aDruid(aLion(2)), aFoe(BESIDE, 100, dealing(16)))).containsExactly(ROARS, BITES_IT);
+        assertThat(deeds(aDruid(aLion(2)), aFoe(BESIDE, 100, dealing(21)))).containsExactly(ROARS, BITES_IT);
     }
 
     /**
@@ -334,15 +346,15 @@ class WildShapePolicyTest {
     }
 
     /**
-     * Two points less to hit than the druid's spells leave 5 of a Bite of 10, and a Roar at a foe that deals 27 is worth 5.4: more
+     * Two points less to hit than the druid's spells leave 5 of a Bite of 10, and a Roar at a foe that bites for 45 is worth 5.4: more
      * than that Bite and less than the 6 it would be worth at the druid's own bonus. It roars, as it was weighed.
      */
     @Test
     void inTheFormABiteIsWorthWhatItWasBefore() {
         CombatantSpec clumsy = aLion(SPELL_ATTACK - 2, 10, aRoar(new SaveAction.Usage.AtWill()));
 
-        assertThat(deeds(aDruid(clumsy), aFoe(NEAR, 100, dealing(27)))).containsExactly(ROARS, BITES_IT);
-        assertThat(deeds(aDruid(clumsy), aFoe(NEAR, 100, dealing(24)))).containsExactly(BITES_IT, BITES_IT);
+        assertThat(deeds(aDruid(clumsy), aFoe(NEAR, 100, dealing(45)))).containsExactly(ROARS, BITES_IT);
+        assertThat(deeds(aDruid(clumsy), aFoe(NEAR, 100, dealing(40)))).containsExactly(BITES_IT, BITES_IT);
     }
 
     /** What the Beast has used up does not count, also before the druid is that Beast again. */

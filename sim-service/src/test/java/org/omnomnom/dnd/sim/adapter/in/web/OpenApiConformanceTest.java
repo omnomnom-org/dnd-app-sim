@@ -103,7 +103,8 @@ class OpenApiConformanceTest {
         // Casters, a healer, a ranger and bosses between them produce all 22 kinds in fights through the service;
         // collect across a few fights. The two kinds that come from a save action take a monster that has one: the
         // young red dragon with its two winter wolves breathes fire on its own turn (ability, paid with its action) and
-        // then rolls to get the breath back (recharge); the nalfeshnee uses its Horror Nimbus as a bonus action; the
+        // then rolls to get the breath back (recharge), and with this seed the paladin lays its hands on the party's
+        // controller (heal); the nalfeshnee uses its Horror Nimbus as a bonus action; the
         // lich spends its legendary actions on Disrupt Life.
         // (The young dragon has no legendary actions in its stat block; the adult one does, and attacks with them.)
         // The fight of a wizard and a monk against trolls is there for the control: Hypnotic Pattern and Stunning Strike
@@ -125,7 +126,7 @@ class OpenApiConformanceTest {
             """
             {"level":11,"party":[{"type":"build","genome":{"classSlug":"paladin"}},{"type":"filler","role":"healer"},{"type":"filler","role":"buffer"},
              {"type":"filler","role":"controller"},{"type":"filler","role":"sustained-dps"}],
-             "enemies":[{"monsterSlug":"young-red-dragon","count":1},{"monsterSlug":"winter-wolf","count":2}],"runs":4,"seed":21,"includeLog":true,"logRun":1}""",
+             "enemies":[{"monsterSlug":"young-red-dragon","count":1},{"monsterSlug":"winter-wolf","count":2}],"runs":4,"seed":14,"includeLog":true,"logRun":1}""",
             """
             {"level":5,"party":[{"type":"build","genome":{"classSlug":"ranger"}},{"type":"filler","role":"healer"},{"type":"filler","role":"buffer"},
              {"type":"filler","role":"controller"}],"enemies":[{"monsterSlug":"goblin-warrior","count":20}],"runs":3,"seed":8,"includeLog":true}""",
