@@ -230,6 +230,16 @@ class RoutineSaveActionPolicyTest {
         assertThat(fresh.hp()).isEqualTo(STURDY);
     }
 
+    /** The claw reaches the one it attacks and the gaze does not: that part is the claw, though the gaze would do more to the hero beside it. */
+    @Test
+    void whatDoesNotReachTheOneItAttacksIsUsedOnNobodyElse() {
+        SaveAction gaze = action("Gaze", new Area.Single(5), 80, new Usage.AtWill());
+        Combatant beside = hero("beside", new Cell(10, 11));
+        Combatant farther = hurt(hero("farther", new Cell(12, 10)), 900);
+        assertThat(deeds(1, beast(List.of(routine(attack(BITE), attackOr(CLAW, gaze)))), beside, farther)).containsExactly("Bite at farther", "Claw at farther");
+        assertThat(beside.hp()).isEqualTo(STURDY);
+    }
+
     /** An area goes where it does most, and so does a part that is no attack, or whose attack reaches nobody. */
     @Test
     void anythingElseIsAimedAsWellAsItCanBe() {
@@ -276,6 +286,12 @@ class RoutineSaveActionPolicyTest {
         Combatant beast = beast(List.of(routine(attack(BITE), use(action("Gaze", new Area.Single(60), 40, new Usage.AtWill())), attack(CLAW))));
         assertThat(deeds(1, beast, hero("a", EAST, 5), hero("b", new Cell(10, 11))))
                 .containsExactly("Bite at a", "[Gaze on 1]", "Claw at b");
+
+        // An action that may take the place of the claw is for the one the claw would now go at.
+        Combatant other = hero("b", new Cell(10, 11));
+        SaveAction gaze = action("Gaze", new Area.Single(60), 80, new Usage.AtWill());
+        assertThat(deeds(1, beast(List.of(routine(attack(BITE), attackOr(CLAW, gaze)))), hero("a", EAST, 5), other)).containsExactly("Bite at a", "[Gaze on 1]");
+        assertThat(other.hp()).isEqualTo(STURDY - 80);
     }
 
     /** What it might do with a save action is not in how dangerous others take a creature to be. */

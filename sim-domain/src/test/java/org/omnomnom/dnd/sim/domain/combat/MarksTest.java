@@ -20,6 +20,7 @@ import org.omnomnom.dnd.sim.domain.content.feature.PreciseHunterFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.RelentlessHunterFeature;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
+import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageResponse;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Side;
@@ -359,14 +360,16 @@ class MarksTest {
         Combatant ally = Skirmish.hero("ally", 40, at(3, 6));
         Combatant alsoDown = foe("also down", 4);
         drop(alsoDown);
+        Combatant charmer = foe("charmer", 6);
+        ranger.applyEffect(EffectSpec.of(charmer.id(), "Charm", Ending.OPEN, Condition.CHARMED));
         Combatant good = foe("good", 20);
-        Skirmish skirmish = Skirmish.on(OPEN, ranger, prey, tooFar, ally, alsoDown, good);
+        Skirmish skirmish = Skirmish.on(OPEN, ranger, prey, tooFar, ally, alsoDown, charmer, good);
         TurnApi without = skirmish.turnOf(ranger, SPEED);
         assertThat(without.moveMark(good)).as("without a mark").isFalse();
         marks(ranger, MARK, prey);
         TurnApi turn = skirmish.turnOf(ranger, SPEED);
 
-        for (Combatant wrong : List.of(tooFar, ally, alsoDown, prey)) {
+        for (Combatant wrong : List.of(tooFar, ally, alsoDown, charmer, prey)) {
             assertThat(turn.moveMark(wrong)).as(wrong.id()).isFalse();
         }
         turn.resources().bonus = false;

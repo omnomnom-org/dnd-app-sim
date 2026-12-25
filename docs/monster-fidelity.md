@@ -547,7 +547,7 @@ the sentence before it only when that one was read.
 | "it is pushed up to N feet straight away from the monster", with Prone or with Disadvantage on the next attack roll; "the monster pulls the target up to N feet straight toward itself" | `move` |
 | "While Poisoned, the target takes N Poison damage at the start of each of its turns"; "it receives an infernal wound ... loses N Hit Points at the start of each of its turns", and how the wound closes | `damage`, `endsOn` |
 | "it is cursed for N hours. Until the curse ends, the target has the C (and C) condition" | The conditions, for the fight |
-| "Being underwater doesn't grant Resistance to this Fire damage"; "If the target is a flammable object ..."; "The spear magically returns ..." | Nothing: no bearing on a fight in this arena |
+| "Being underwater doesn't grant Resistance to this Fire damage"; "If the target is a flammable object ..."; "The spear magically returns ..."; "If the medusa sees its reflection in the Cone, the medusa must make this save" | Nothing: no bearing on a fight in this arena |
 
 Not read, so still a label and a gap: "Failure by 5 or More", a second failure whose effect is not read to its last
 word, a charge into the monster's own space, a throw, Invisible, curses that do anything but give a condition, the Hit
