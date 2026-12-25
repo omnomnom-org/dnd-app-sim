@@ -561,10 +561,10 @@ class MonsterMechanicsFileTest {
         assertThat(playable).containsOnly(Map.entry(ACTION, 110L), Map.entry(LEGENDARY_ACTION, 18L), Map.entry(BONUS_ACTION, 8L), Map.entry(TRAIT, 10L));
         assertThat(allSaveActions().stream().filter(SaveAction::halfOnSuccess)).hasSize(80);
         // Read to the end, of the 146 the engine can play: 65 that deal damage and nothing else (the lich's Disrupt Life
-        // only says that it cannot be taken again this round, the dragon turtle's breath only what water does not do), 35
+        // only says that it cannot be taken again this round, the dragon turtle's breath only what water does not do), 37
         // that do something else as well, and 39 that deal no damage.
         List<SaveAction> read = allSaveActions().stream().filter(s -> s.unsupported() == null && s.unread().isEmpty()).toList();
-        assertThat(read).hasSize(139);
+        assertThat(read).hasSize(141);
         assertThat(read.stream().filter(s -> s.onFail().isEmpty())).hasSize(65);
     }
 
@@ -691,6 +691,8 @@ class MonsterMechanicsFileTest {
                 new Effect(Set.of(Condition.GRAPPLED), Rider.Until.OPEN, null, false, new Grip(14, 2, true, "Tail"), Limits.NONE, false));
         assertThat(bite("{'until':'end-of-target-turn','speed':-10,'noReactions':true,'noHealing':true,'actionOrBonus':true}").limits())
                 .isEqualTo(Limits.NONE.withSpeed(new Limits.Speed.Slower(10)).withoutReactions().withoutHealing().withActionOrBonus());
+        assertThat(bite("{'conditions':['incapacitated'],'until':'start-of-source-turn','away':true}")).isEqualTo(new Effect(
+                Set.of(Condition.INCAPACITATED), Rider.Until.START_OF_SOURCE_TURN, null, false, null, Limits.NONE.sendingAway(), false));
         assertThat(bite("{'speed':'zero'}").limits().speed()).isEqualTo(Limits.Speed.ZERO);
         assertThat(bite("{'speed':'halved'}").limits().speed()).isEqualTo(Limits.Speed.HALVED);
         assertThat(bite("{'nextAttack':'disadvantage'}").limits().nextAttack()).isEqualTo(Limits.NextAttack.OWN_WITH_DISADVANTAGE);
@@ -792,7 +794,9 @@ class MonsterMechanicsFileTest {
         "{'conditions':['grappled'],'sparedFrom':'Tail'}", "{'conditions':['grappled'],'escapeDc':12,'sparedFrom':''}", "{'speed':10}", "{'speed':0}",
         "{'speed':'slow'}", "{'noReactions':'true'}", "{'nextAttack':'advantage'}", "{'nextAttackAgainst':'disadvantage'}", "{'ownNextAttack':true}",
         "{'nextAttack':'disadvantage','conditions':['prone']}", "{'nextAttack':'disadvantage','speed':'zero'}",
-        "{'nextAttack':'disadvantage','nextAttackAgainst':'advantage'}"})
+        "{'nextAttack':'disadvantage','nextAttackAgainst':'advantage'}", "{'until':'start-of-source-turn','away':true}",
+        "{'conditions':['stunned'],'until':'start-of-source-turn','away':true}", "{'conditions':['incapacitated'],'away':true}",
+        "{'conditions':['incapacitated'],'until':'start-of-source-turn','away':'demiplane'}"})
     void refusesAnEffectThatIsNotWhatTheFormatHas(String effect) {
         assertThatThrownBy(() -> bite(effect)).isInstanceOf(IllegalStateException.class).hasMessageContaining("m / Bite");
     }

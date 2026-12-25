@@ -284,8 +284,8 @@ public final class ContentJson {
 
     /**
      * What a hit or a failed save does beyond damage. The limits are written as their record prints itself: they hold
-     * nothing but numbers, flags, names and records of those, in the order they are declared in. That it compels nobody and
-     * takes nothing off a roll goes without saying.
+     * nothing but numbers, flags, names and records of those, in the order they are declared in. That it compels nobody,
+     * takes nothing off a roll and sends nobody away goes without saying.
      */
     private static ArrayNode riders(List<Rider> riders) {
         ArrayNode out = TestJson.MAPPER.createArrayNode();
@@ -296,7 +296,7 @@ public final class ContentJson {
             n.put("until", rider.until().name());
             n.put("repeatSave", String.valueOf(rider.repeatSave()));
             n.put("limits", rider.limits().toString().replace(", compulsion=NONE", "")
-                    .replace(", penalties=" + Limits.Penalties.NONE, ""));
+                    .replace(", penalties=" + Limits.Penalties.NONE, "").replace(", away=false", ""));
             n.put("save", String.valueOf(rider.save()));
             n.put("onAttacker", rider.onAttacker());
         }

@@ -22,7 +22,7 @@ final class ForcedMovement {
 
     /**
      * {@code by} moves {@code moved} cell by cell along the straight line through the two ({@link #onTheLine}), as far as the
-     * move goes. It stops before a wall, the edge of the grid and a cell that another creature occupies that is not dead,
+     * move goes. It stops before a wall, the edge of the grid and a cell that another creature is on that is not dead,
      * friend or foe, and whatever state it is in: the cells of a walker's allies and of an Incapacitated enemy let a walker
      * pass, but this goes nowhere that the creature could not also stay. A pull ends beside {@code by}. A grip that is then
      * too long breaks.
@@ -36,7 +36,7 @@ final class ForcedMovement {
         List<Cell> path = new ArrayList<>(List.of(start));
         while (path.size() <= farthest && distance + away * path.size() > 0) {
             Cell next = onTheLine(source, start, distance + away * path.size());
-            if (!isFree(next)) {
+            if (!ctx.grid().isPassable(next) || !ctx.roster().isFree(next, moved)) {
                 break;
             }
             path.add(next);
@@ -64,14 +64,5 @@ final class ForcedMovement {
     /** {@code dividend / divisor} to the nearest whole number, a half away from zero. */
     private static int rounded(int dividend, int divisor) {
         return Integer.signum(dividend) * ((2 * Math.abs(dividend) + divisor) / (2 * divisor));
-    }
-
-    private boolean isFree(Cell cell) {
-        if (!ctx.grid().isPassable(cell)) {
-            return false;
-        }
-        boolean[] taken = {false};
-        ctx.roster().forEach(other -> taken[0] |= !other.dead() && other.position().equals(cell));
-        return !taken[0];
     }
 }

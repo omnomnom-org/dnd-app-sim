@@ -70,9 +70,9 @@ class StoneAndCharmTest {
         TurnApi friends = skirmish.turnOf(friend, SPEED);
         assertThat(friends.allies()).isEmpty();
         assertThat(friends.allAllies()).as("no heal brings it back").isEmpty();
-        assertThat(skirmish.ctx().roster().anyConscious(Side.PARTY)).isTrue();
+        assertThat(skirmish.ctx().roster().anyStillStanding(Side.PARTY)).isTrue();
         friend.setHp(0);
-        assertThat(skirmish.ctx().roster().anyConscious(Side.PARTY)).isFalse();
+        assertThat(skirmish.ctx().roster().anyStillStanding(Side.PARTY)).isFalse();
     }
 
     /** What a time or a save ends is a condition like another. */

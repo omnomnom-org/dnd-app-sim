@@ -80,11 +80,11 @@ final class SpellResolver {
 
     /**
      * Nobody throws a spell at the fallen, as nobody attacks them: only a heal is meant for a creature that is down. Nor does
-     * anybody mark a friend, or aim a spell at whoever has charmed it.
+     * anybody mark a friend, or aim a spell at whoever has charmed it, or at one that is not here.
      */
     private static boolean mayBeAimedAt(Combatant self, Spell spell, Combatant target) {
         boolean marksAFriend = spell.kind() instanceof SpellKind.Mark && target.side() == self.side();
-        return (spell.targetsAllies() || target.isInTheFight()) && !marksAFriend && !self.isCharmedBy(target);
+        return (spell.targetsAllies() ? !target.isAway() : target.isInTheFight()) && !marksAFriend && !self.isCharmedBy(target);
     }
 
     /**

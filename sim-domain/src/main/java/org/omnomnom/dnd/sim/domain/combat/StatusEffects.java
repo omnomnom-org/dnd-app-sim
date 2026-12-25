@@ -211,6 +211,11 @@ final class StatusEffects {
                 && any(e -> e.grants(Condition.PETRIFIED) && e.ending().equals(Ending.OPEN) && e.repeatSave() == null);
     }
 
+    /** Whether an effect keeps the creature somewhere else. */
+    boolean isAway() {
+        return any(e -> e.limits().away());
+    }
+
     /** Whether an effect of the creature of that id makes this one Charmed. */
     boolean charmedBy(String sourceId) {
         return has(Condition.CHARMED) && any(e -> e.grants(Condition.CHARMED) && e.source().equals(sourceId));

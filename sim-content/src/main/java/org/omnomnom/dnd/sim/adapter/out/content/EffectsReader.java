@@ -52,7 +52,8 @@ import tools.jackson.databind.JsonNode;
  *   <li>{@code escapeDc}, and with it {@code limbs} (how many creatures the attack can hold at a time, when that is more
  *       than one), {@code escapeAtDisadvantage} and {@code sparedFrom} (an attack that cannot be aimed at who is held);
  *   <li>{@code speed}: {@code zero}, {@code halved} or a negative number of feet; {@code noReactions};
- *       {@code noHealing}; {@code actionOrBonus};
+ *       {@code noHealing}; {@code actionOrBonus}; {@code away} (it is somewhere else until
+ *       the effect ends, and Incapacitated there);
  *   <li>{@code penalties}: what it takes off its bearer's Armor Class and rolls ({@link Limits.Penalties}), an object with at least one
  *       of {@code ac} (how much lower), {@code attacksAndChecks} and {@code damage} (the dice off each such roll, "1d6"),
  *       {@code concentration} and {@code strength} (each the word {@code disadvantage}: on the saves to keep its concentration, on every
@@ -114,7 +115,7 @@ final class EffectsReader {
 
     private static final Set<String> PROPERTIES = Set.of(
             CONDITIONS, UNTIL, SAVE, REPEAT, THEN, ENDS_ON, AFTER, MOVE, DAMAGE, ESCAPE_DC, LIMBS, ESCAPE_AT_DISADVANTAGE, SPARED_FROM, SPEED,
-            NO_REACTIONS, NO_HEALING, ACTION_OR_BONUS, PENALTIES, NEXT_ATTACK, NEXT_ATTACK_AGAINST, OWN_NEXT_ATTACK);
+            NO_REACTIONS, NO_HEALING, ACTION_OR_BONUS, AWAY, PENALTIES, NEXT_ATTACK, NEXT_ATTACK_AGAINST, OWN_NEXT_ATTACK);
 
     private static final Map<String, Rider.Until> ENDINGS = Map.of(
             "start-of-source-turn", Rider.Until.START_OF_SOURCE_TURN,
@@ -225,6 +226,9 @@ final class EffectsReader {
         if (conditions.isEmpty() && !limits.doSomething() && !e.has(MOVE) || waits && !conditions.isEmpty()) {
             throw wrong("an effect that does nothing, or something beside what waits for an attack roll:", e);
         }
+        if (limits.away() && !(conditions.contains(Condition.INCAPACITATED) && e.has(UNTIL))) {
+            throw wrong("a creature sent away that could act there, or never comes back:", e);
+        }
         return new Effect(conditions, until(e), save(e), flag(e, REPEAT), grip, limits, e.has(OWN_NEXT_ATTACK), secondStage(e),
                 e.has(AFTER) ? charge(e.get(AFTER)) : null, move(e.path(MOVE)));
     }
@@ -333,6 +337,7 @@ final class EffectsReader {
         limits = flag(e, NO_REACTIONS) ? limits.withoutReactions() : limits;
         limits = flag(e, NO_HEALING) ? limits.withoutHealing() : limits;
         limits = flag(e, ACTION_OR_BONUS) ? limits.withActionOrBonus() : limits;
+        limits = flag(e, AWAY) ? limits.sendingAway() : limits;
         limits = e.has(DAMAGE) ? limits.withOngoing(ongoing(e.get(DAMAGE))) : limits;
         limits = e.has(PENALTIES) ? limits.withPenalties(penalties(e.get(PENALTIES))) : limits;
         for (JsonNode ending : elements(e.path(ENDS_ON), ENDS_ON)) {

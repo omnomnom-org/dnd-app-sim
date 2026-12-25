@@ -63,8 +63,8 @@ public final class SoloEvaluator {
                 .sink(tally)
                 .build()
                 .run(ROUND_CAP);
-        double retained = hero.isInTheFight() ? (double) hero.hp() / hero.maxHp() : 0;
-        boolean won = res.winner() == Side.PARTY && hero.isInTheFight();
+        double retained = hero.isStillStanding() ? (double) hero.hp() / hero.maxHp() : 0;
+        boolean won = res.winner() == Side.PARTY && hero.isStillStanding();
         return new Run(won, retained, tally.damage(), res.rounds(), won ? res.rounds() : ROUND_CAP, tally.actionsDenied());
     }
 

@@ -125,15 +125,15 @@ public final class Encounter {
         return round;
     }
 
-    /** The fight is over when at most one side still has a conscious combatant. */
+    /** The fight is over when at most one side still has a combatant standing, one that is away and will be back among them. */
     public boolean isOver() {
-        return !ctx.roster().anyConscious(Side.PARTY) || !ctx.roster().anyConscious(Side.ENEMY);
+        return !ctx.roster().anyStillStanding(Side.PARTY) || !ctx.roster().anyStillStanding(Side.ENEMY);
     }
 
-    /** The winning side, or null if both or neither side has a conscious combatant. */
+    /** The winning side, or null if both or neither side has a combatant standing. */
     public Side winner() {
-        boolean party = ctx.roster().anyConscious(Side.PARTY);
-        boolean enemy = ctx.roster().anyConscious(Side.ENEMY);
+        boolean party = ctx.roster().anyStillStanding(Side.PARTY);
+        boolean enemy = ctx.roster().anyStillStanding(Side.ENEMY);
         if (party == enemy) {
             return null;
         }

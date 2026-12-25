@@ -272,7 +272,7 @@ class MonsterFidelityCoverageTest {
                     .filter(g -> g.section().equals(MonsterFidelity.SECTION_ON_FAIL))
                     .forEach(g -> riderGaps.add(named(t, g.section(), g.name())));
         }
-        assertThat(riderGaps).containsExactlyInAnyOrderElementsOf(expectedRiderGaps).hasSize(7);
+        assertThat(riderGaps).containsExactlyInAnyOrderElementsOf(expectedRiderGaps).hasSize(5);
     }
 
     @Test
@@ -304,8 +304,8 @@ class MonsterFidelityCoverageTest {
         // A ratchet. Modelling more of the stat blocks moves monsters up a tier: update the numbers when it does. A
         // change in the other direction means something that was played no longer is.
         assertThat(counts).as("monsters by how completely they are modelled")
-                .containsEntry(Tier.FULL, 193L)
-                .containsEntry(Tier.PARTIAL, 82L)
+                .containsEntry(Tier.FULL, 195L)
+                .containsEntry(Tier.PARTIAL, 80L)
                 .containsEntry(Tier.MINIMAL, 66L);
         assertThat(catalog.all().stream().filter(t -> !t.attacks().isEmpty())).hasSize(337);
         assertThat(catalog.all().stream().filter(t -> t.attacks().isEmpty()).map(MonsterTemplate::slug))
@@ -317,7 +317,7 @@ class MonsterFidelityCoverageTest {
         Map<String, Long> bySection = catalog.all().stream()
                 .flatMap(t -> t.fidelity().gaps().stream())
                 .collect(Collectors.groupingBy(Gap::section, Collectors.counting()));
-        // A ratchet like the tiers, and the table in docs/monster-fidelity.md: 262 gaps. Playing more of a stat block
+        // A ratchet like the tiers, and the table in docs/monster-fidelity.md: 260 gaps. Playing more of a stat block
         // takes gaps away or moves them to a secondary section (on-hit, on-fail); update the numbers when it does.
         assertThat(bySection).containsOnly(
                 Map.entry(MonsterFidelity.SECTION_ACTION, 72L),
@@ -328,7 +328,7 @@ class MonsterFidelityCoverageTest {
                 Map.entry(MonsterFidelity.SECTION_REACTION, 12L),
                 Map.entry(MonsterFidelity.SECTION_TRAIT, 55L),
                 Map.entry(MonsterFidelity.SECTION_ON_HIT, 36L),
-                Map.entry(MonsterFidelity.SECTION_ON_FAIL, 7L));
+                Map.entry(MonsterFidelity.SECTION_ON_FAIL, 5L));
     }
 
     // ---- a sample of monsters ------------------------------------------------------------------

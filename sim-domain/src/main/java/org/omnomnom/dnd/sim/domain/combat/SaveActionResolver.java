@@ -217,9 +217,13 @@ final class SaveActionResolver {
 
     /**
      * {@code c} starts its turn: it saves against each aura it stands in, of every opponent above 0 Hit Points in roster order. A
-     * creature at 0 Hit Points starts its turns as well: it saves, and may be immune from then on, but nothing comes upon it.
+     * creature at 0 Hit Points starts its turns as well: it saves, and may be immune from then on, but nothing comes upon it. One
+     * that is away starts them somewhere else.
      */
     void aurasAtTheStartOfTheTurnOf(Combatant c) {
+        if (c.isAway()) {
+            return;
+        }
         for (Combatant owner : ctx.roster().consciousOpponents(c)) {
             for (Feature f : owner.features()) {
                 f.aura(owner).filter(aura -> reaches(owner, aura, c)).ifPresent(aura -> {

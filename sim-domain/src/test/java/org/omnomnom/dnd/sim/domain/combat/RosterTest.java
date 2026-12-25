@@ -65,12 +65,12 @@ class RosterTest {
     }
 
     @Test
-    void anyConsciousTracksTheLiveList() {
-        assertThat(roster.anyConscious(Side.ENEMY)).isTrue();
+    void anyStillStandingTracksTheLiveList() {
+        assertThat(roster.anyStillStanding(Side.ENEMY)).isTrue();
         orc.takeDamage(1000);
         goblin.takeDamage(1000);
-        assertThat(roster.anyConscious(Side.ENEMY)).isFalse();
-        assertThat(roster.anyConscious(Side.PARTY)).isTrue();
+        assertThat(roster.anyStillStanding(Side.ENEMY)).isFalse();
+        assertThat(roster.anyStillStanding(Side.PARTY)).isTrue();
     }
 
     @Test

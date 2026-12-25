@@ -129,6 +129,9 @@ final class EffectGrammar {
         rule(monster, "the @ pushes the target up to (\\d+) feet straight away from itself", (m, g) -> g.moved(EffectsReader.AWAY, m));
         rule(monster, "the @ (?:pulls the target(?: up to)?|moves the target up to) (\\d+) feet straight toward itself(, and the target has the Prone condition)?",
                 (m, g) -> g.pulled(m));
+        rule(monster, IT + " has the Incapacitated condition and is transported to a harmless demiplane until the " + A_NEXT_TURN + ", at which point "
+                        + "it re ?appears in an unoccupied space of the @'s choice within 120 feet of the @",
+                (m, g) -> g.add().put(EffectsReader.UNTIL, until(m, 1)).put(EffectsReader.AWAY, true).putArray(EffectsReader.CONDITIONS).add("incapacitated"));
         rule(monster, IT + " has the " + CONDITIONS + " until the " + A_NEXT_TURN + "(?:, at which point the chain disappears)?",
                 (m, g) -> g.conditions(m).put(EffectsReader.UNTIL, until(m, 3)));
         rule(monster, IT + " has the " + CONDITIONS + " for (1 minute|(?:\\d+|an?) hours?|\\d\\d+ minutes)", (m, g) -> g.lasting(m));

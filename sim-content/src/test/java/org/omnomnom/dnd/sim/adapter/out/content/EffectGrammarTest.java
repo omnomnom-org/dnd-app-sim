@@ -181,6 +181,16 @@ class EffectGrammarTest {
                 .isEqualTo("[{'repeat':true,'penalties':{'strength':'disadvantage','damage':'1d10'},'until':'minute'}]");
     }
 
+    /** Its text is broken in one of the two stat blocks: "at which point it re appears". */
+    @Test
+    void readsThatATargetIsSentAway() {
+        for (String reappears : List.of("reappears", "re appears")) {
+            assertThat(failure("ancient-gold-dragon", ", and the target has the Incapacitated condition and is transported to a harmless demiplane until the "
+                            + "start of the dragon's next turn, at which point it " + reappears + " in an unoccupied space of the dragon's choice within 120 feet "
+                            + "of the dragon.")).isEqualTo("[{'until':'start-of-source-turn','away':true,'conditions':['incapacitated']}]");
+        }
+    }
+
     @Test
     void readsSeveralSentencesIntoEffectsOfTheirOwn() {
         assertThat(failure("wolf", ". If the target is a Medium or smaller creature, it has the Prone condition. The target can't take Reactions "
@@ -239,6 +249,8 @@ class EffectGrammarTest {
         "After 1 minute, it succeeds automatically.",
         "At the end of each of its turns, the target repeats the save, ending the effect on itself on a success.",
         "The target's Speed is halved until it finishes a Short Rest.",
+        "The target has the Incapacitated condition and is transported to a harmless demiplane until the start of the balor's next turn.",
+        "The target is transported to a harmful demiplane until the start of the balor's next turn, at which point it reappears in an unoccupied space of the balor's choice within 120 feet of the balor.",
         "The target takes a -2 penalty to AC.",
         "The target takes a +2 penalty to AC until the end of its next turn.",
         "The target takes a -2 penalty to saving throws until the end of its next turn.",

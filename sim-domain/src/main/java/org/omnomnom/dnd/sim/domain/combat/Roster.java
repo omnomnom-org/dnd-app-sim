@@ -13,7 +13,7 @@ import org.omnomnom.dnd.sim.domain.grid.GridMath;
  * always reflects the current state, and every result keeps the list's order (which seeded results depend on).
  *
  * <p>Whoever is asked for as "conscious" here is in the fight ({@link Combatant#isInTheFight}): a creature turned to stone for
- * good is among the fallen.
+ * good is among the fallen, and one that is away ({@link Combatant#isAway}) is among nobody, wherever its cell is.
  */
 final class Roster {
 
@@ -27,8 +27,9 @@ final class Roster {
         this.cellFt = cellFt;
     }
 
-    boolean anyConscious(Side side) {
-        return combatants.stream().anyMatch(c -> c.side() == side && c.isInTheFight());
+    /** Whether that side has anybody left who stands, or will when it is back. */
+    boolean anyStillStanding(Side side) {
+        return combatants.stream().anyMatch(c -> c.side() == side && c.isStillStanding());
     }
 
     /** Conscious combatants on the other side from {@code self}. */
@@ -53,15 +54,15 @@ final class Roster {
 
     /** The opponents of {@code self} that lie at 0 Hit Points or are of stone, and are not dead, in roster order. */
     List<Combatant> fallenOpponents(Combatant self) {
-        return combatants.stream().filter(c -> c.side() != self.side() && c.isAlive() && !c.isInTheFight()).toList();
+        return combatants.stream().filter(c -> c.side() != self.side() && c.isAlive() && !c.isStillStanding() && !c.isAway()).toList();
     }
 
     /**
      * Allies of {@code self} that are not dead (a dying ally can still be healed) nor turned to stone for good (no heal brings
-     * one back), not counting {@code self}.
+     * one back) nor away, not counting {@code self}.
      */
     List<Combatant> livingAllies(Combatant self) {
-        return combatants.stream().filter(c -> c.side() == self.side() && c.isAlive() && !c.isStoneForGood() && c != self).toList();
+        return combatants.stream().filter(c -> c.side() == self.side() && c.isAlive() && !c.isStoneForGood() && !c.isAway() && c != self).toList();
     }
 
     /** An ally of {@code attacker} (not itself) that can act ({@link Conditions#canAct}) is within 5 ft of {@code target}. */
@@ -86,9 +87,12 @@ final class Roster {
      * The bonus a saving creature gets from allied auras (Aura of Protection): the best - non-stacking, never below
      * 0 - of what the features of every ally that can act grant at the target's distance. (The seed: "The aura is
      * inactive while you have the Incapacitated condition.") Which features answer and how far they reach is theirs to
-     * decide; the engine only keeps the same-side, can-act and best-of rules.
+     * decide; the engine only keeps the same-side, can-act and best-of rules. None reaches a creature that is away.
      */
     int auraSaveBonus(Combatant target) {
+        if (target.isAway()) {
+            return 0;
+        }
         int best = 0;
         for (Combatant p : combatants) {
             if (p.side() != target.side() || !Conditions.canAct(p)) {
@@ -107,9 +111,19 @@ final class Roster {
         return combatants.stream().filter(c -> c.id().equals(id)).findFirst();
     }
 
-    /** Whether the creature of that id is in the fight and not dead. */
+    /** Whether the creature of that id is here and not dead. */
     boolean isThere(String id) {
-        return find(id).filter(c -> !c.dead()).isPresent();
+        return find(id).filter(Roster::isHere).isPresent();
+    }
+
+    /** Whether the creature is on its cell: neither dead nor away. */
+    static boolean isHere(Combatant c) {
+        return !c.dead() && !c.isAway();
+    }
+
+    /** Whether nobody but {@code self} is on the cell, friend or foe and whatever state it is in. */
+    boolean isFree(Cell cell, Combatant self) {
+        return combatants.stream().noneMatch(c -> c != self && c.position().equals(cell) && isHere(c));
     }
 
     /** Visit every combatant in list order. */

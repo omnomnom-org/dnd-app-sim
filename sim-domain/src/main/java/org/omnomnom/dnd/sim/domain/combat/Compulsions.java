@@ -41,7 +41,7 @@ final class Compulsions {
     void flees(TurnActions turn) {
         Combatant c = turn.self();
         List<Combatant> from = c.effects().compelling(Compulsion.FLIGHT).stream()
-                .map(effect -> ctx.roster().find(effect.source())).flatMap(Optional::stream).filter(source -> !source.dead()).distinct().toList();
+                .map(effect -> ctx.roster().find(effect.source())).flatMap(Optional::stream).filter(Roster::isHere).distinct().toList();
         if (from.isEmpty()) {
             return;
         }
