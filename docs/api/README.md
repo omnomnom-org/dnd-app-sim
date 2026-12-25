@@ -105,6 +105,12 @@ until the D1 report store lands.
   they come before it, as `down` and `death` do.
 - A held creature that spends its action to break free logs an `ability` event named `Escape` with 0 `targets` and 0
   `damage`; if it comes off, `condition` events with the cause `escaped` follow.
+- A rogue that takes Steady Aim logs an `ability` event of that name at the cost `bonus-action`, with 0 `targets` and 0
+  `damage`; the attack it aimed for follows.
+- A creature that casts Hunter's Mark or Hex logs a `spell` event and then `marked`; one that moves its mark to another
+  creature logs `marked` alone.
+- When Haste ends on a creature, whatever ended it, a `condition` event says that the creature is Incapacitated, with the
+  spell as its cause. The turn it loses has no `turn` event, and no `controlDenied` either, which names opponents only.
 - A monster that uses an action that forces saving throws (a breath weapon, a roar) logs one `ability` event for
   the use: its cost, how many conscious creatures had to save and the damage to all of them together, which is 0 for an
   action that deals none. There is no
@@ -135,8 +141,8 @@ until the D1 report store lands.
 - A gap with the section `on-fail` names a save action that is played and does something more on a failed save that is
   not (a push, a curse); one with the section `on-hit` says the same of an attack.
 - `includeLog` returns one run's `CombatEvent[]`, selected by `logRun`. There are 22 event kinds: 18 mirror
-  `sim/src/combat/encounter.ts`, and `ability` (a creature used an action that forces saving throws, such as a breath
-  weapon), `recharge` (it rolled to get such an action back), `dash` (it spent its action on the Dash action, for
+  `sim/src/combat/encounter.ts`, and `ability` (a creature used a named ability that is neither an attack nor a spell,
+  such as a breath weapon or Steady Aim), `recharge` (it rolled to get such an action back), `dash` (it spent its action on the Dash action, for
   extra movement equal to its Speed that turn) and `condition` are this service's own. A `dash` comes before the
   `move` it pays for, which may then cost up to twice the creature's Speed, and no `attack` by that creature follows
   on that turn; a Bonus Action may (a `spell`, an `ability`). The shared policy takes the Dash seldom: only when the

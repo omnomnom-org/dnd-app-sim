@@ -30,6 +30,7 @@ public final class ClassKit {
     private static final String BARBARIAN = "barbarian";
     private static final String MONK = "monk";
     private static final String PALADIN = "paladin";
+    private static final String RANGER = "ranger";
     private static final String FIGHTING_STYLE_FEATURE = "-fighting-style";
 
     /** The SRD subclass each class takes at level 3. */
@@ -37,7 +38,7 @@ public final class ClassKit {
             Map.entry("fighter", "champion"),
             Map.entry(BARBARIAN, "path-of-the-berserker"),
             Map.entry("rogue", "thief"),
-            Map.entry("ranger", "hunter"),
+            Map.entry(RANGER, "hunter"),
             Map.entry(PALADIN, "oath-of-devotion"),
             Map.entry(MONK, "warrior-of-the-open-hand"),
             Map.entry("wizard", "evoker"),
@@ -69,7 +70,11 @@ public final class ClassKit {
         ClassInfo classInfo = source.classInfo(classSlug);
         CasterPackage casterPackage = CasterPackages.of(source, classInfo, level);
         BuildProgression progression = casterPackage == null ? source.progression(classSlug, level) : BuildProgression.NONE;
-        SpellcastingSpec gish = PALADIN.equals(classSlug) ? CasterPackages.paladinSpellcasting(source, classSlug, level) : null;
+        SpellcastingSpec gish = switch (classSlug) {
+            case PALADIN -> CasterPackages.paladinSpellcasting(source, classSlug, level);
+            case RANGER -> CasterPackages.rangerSpellcasting();
+            default -> null;
+        };
         List<ArmorInfo> armors = ArmorChoice.CATALOG.stream().map(source::armor).toList();
         return new ClassKit(classInfo, level, progression, casterPackage, gish, armors);
     }
@@ -102,7 +107,7 @@ public final class ClassKit {
         return casterPackage;
     }
 
-    /** Slots plus a short spell list for a gish (the Paladin), else null. */
+    /** The short spell list of a martial class that has one, with its slots (the Paladin) or without (the Ranger); else null. */
     public SpellcastingSpec gishSpellcasting() {
         return gishSpellcasting;
     }

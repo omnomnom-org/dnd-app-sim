@@ -108,9 +108,10 @@ class OpenApiConformanceTest {
         // The fight of a wizard and a monk against trolls is there for the control: Hypnotic Pattern and Stunning Strike
         // each cost a troll its turn. The fight after it is there for the opportunity attack: three heroes among eight
         // goblins, one of them a barbarian with the Hit Points to walk out of a goblin's reach, with the first seed for
-        // which one of the goblins' strikes at a hero walking away lands (seed 9). The last is there for the Dash: two
+        // which one of the goblins' strikes at a hero walking away lands (seed 1). The next is there for the Dash: two
         // heroes and four zombies, which are slow, so that a Dash towards them ends where none can walk up and strike
-        // (seed 1, the first; four Dashes).
+        // (seed 1, the first; four Dashes). The one after it is there for an ability that forces no
+        // save: a rogue takes aim.
         Set<String> seen = new TreeSet<>();
         Set<String> costs = new TreeSet<>();
         Set<String> abilities = new TreeSet<>();
@@ -142,10 +143,12 @@ class OpenApiConformanceTest {
              "enemies":[{"monsterSlug":"troll","count":2}],"runs":1,"seed":3,"includeLog":true}""",
             """
             {"level":5,"party":[{"type":"build","genome":{"classSlug":"barbarian"}},{"type":"filler","role":"tank"},{"type":"filler","role":"sustained-dps"}],
-             "enemies":[{"monsterSlug":"goblin-warrior","count":8}],"runs":1,"seed":9,"includeLog":true}""",
+             "enemies":[{"monsterSlug":"goblin-warrior","count":8}],"runs":1,"seed":1,"includeLog":true}""",
             """
             {"level":5,"party":[{"type":"build","genome":{"classSlug":"fighter"}},{"type":"filler","role":"tank"}],
-             "enemies":[{"monsterSlug":"zombie","count":4}],"runs":1,"seed":1,"includeLog":true}"""));
+             "enemies":[{"monsterSlug":"zombie","count":4}],"runs":1,"seed":1,"includeLog":true}""",
+            """
+            {"level":3,"party":[{"type":"build","genome":{"classSlug":"rogue"}}],"enemies":[{"monsterSlug":"zombie","count":1}],"runs":1,"seed":1,"includeLog":true}"""));
         // What happens at a death, a riposte, a Legendary Resistance, an area over the fallen and a strike at somebody who walks
         // away are in some of these fights.
         for (int seed = 1; seed <= 20; seed++) {
@@ -194,7 +197,7 @@ class OpenApiConformanceTest {
                 "down", "end", "heal", "initiative", "legendary", "marked", "move", "opportunity", "recharge", "round", "spell", "turn");
         // An ability paid for in each of the ways there are, and a Recharge roll that came up short and one that did not.
         assertThat(costs).containsExactly("action", "bonus-action", "legendary", "none", "reaction");
-        assertThat(abilities).contains("Death Burst", "Legendary Resistance", "Riposte");
+        assertThat(abilities).contains("Death Burst", "Legendary Resistance", "Riposte", "Steady Aim");
         assertThat(recharged).containsExactly(false, true);
         // Every move carries the cells it walked, from its first to its last; some walk several cells. And an
         // opportunity attack is made while the mover is still in reach, so some of them hit.

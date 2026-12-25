@@ -53,7 +53,7 @@ final class WeaponAttackResolver {
      */
     OptionalInt resolve(Combatant self, Combatant target, AttackProfile profile, Source source, TurnResources turn) {
         int dist = ctx.distanceFt(self, target);
-        Optional<Circumstances> range = rangeCircumstances(profile, dist);
+        Optional<Circumstances> range = rangeCircumstances(self, profile, dist);
         if (range.isEmpty() || target.isSparedFrom(self, profile)) {
             return OptionalInt.empty();
         }
@@ -113,8 +113,11 @@ final class WeaponAttackResolver {
         return parry.isPresent();
     }
 
-    /** What the distance brings to the roll (Disadvantage beyond normal range), or empty if out of reach or range. */
-    private static Optional<Circumstances> rangeCircumstances(AttackProfile profile, int dist) {
+    /**
+     * What the distances bring to the roll, or empty if the target is out of reach or range: for a ranged attack
+     * Disadvantage beyond normal range, and with an enemy beside the attacker.
+     */
+    private Optional<Circumstances> rangeCircumstances(Combatant self, AttackProfile profile, int dist) {
         if (profile.kind() == AttackKind.MELEE) {
             return dist > profile.reachFtOrDefault() || dist == 0 ? Optional.empty() : Optional.of(Circumstances.NONE);
         }
@@ -123,7 +126,7 @@ final class WeaponAttackResolver {
         if (dist > max) {
             return Optional.empty();
         }
-        return Optional.of(Circumstances.disadvantageIf(dist > normal));
+        return Optional.of(Circumstances.disadvantageIf(dist > normal).and(rolls.rangedInCloseCombat(self)));
     }
 
     private AttackSituation situation(Combatant self, Combatant target) {

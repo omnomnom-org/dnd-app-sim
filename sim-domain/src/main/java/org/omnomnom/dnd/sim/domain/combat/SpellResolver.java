@@ -3,62 +3,51 @@ package org.omnomnom.dnd.sim.domain.combat;
 import java.util.List;
 import java.util.OptionalInt;
 import java.util.stream.Stream;
-import org.omnomnom.dnd.sim.domain.combat.AttackResolver.AttackParams;
-import org.omnomnom.dnd.sim.domain.combat.AttackResolver.AttackResult;
-import org.omnomnom.dnd.sim.domain.combat.AttackResolver.SaveResult;
+import org.omnomnom.dnd.sim.domain.combat.Cast.Outcome;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.spell.BuffSpec;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
-import org.omnomnom.dnd.sim.domain.core.Ability;
-import org.omnomnom.dnd.sim.domain.dice.Dice;
-import org.omnomnom.dnd.sim.domain.grid.Cell;
-import org.omnomnom.dnd.sim.domain.grid.GridMath;
-import org.omnomnom.dnd.sim.domain.rng.Rng;
 
 /**
  * Resolves a spell cast. Cantrips cost the action only; leveled spells also spend a slot (by default the spell's own
- * level). An attack-damage spell makes a spell attack per ray; a save-damage spell makes the target (and, for an area
- * spell, every enemy in radius of its cell) roll a save; the other kinds heal, impose a condition or place a buff.
+ * level). An attack-damage spell makes a spell attack per ray ({@link SpellAttacks}); a save-damage or control spell makes the
+ * target (and, for an area spell, every enemy in radius of its cell) roll a save ({@link SpellSaves}); the other kinds heal,
+ * place a buff or mark a creature.
  */
 final class SpellResolver {
 
-    /** What a cast achieved, for the {@code SpellCast} event. */
-    private record Outcome(int damage, int healing, int targetsHit) {}
-
-    /** The facts of one cast that every kind's handler needs. */
-    private record Cast(Combatant self, Spell spell, Combatant target, int slotLevel, Rng damageStream) {
-
-        String concentrationOwner() {
-            return spell.concentration() ? self.id() : null;
-        }
-
-        /** The caster's spellcasting modifier, or 0 if it has no spellcasting ability. */
-        int spellMod() {
-            return self.spellAbility() != null ? self.abilityMod(self.spellAbility()) : 0;
-        }
-    }
-
     private final FightContext ctx;
-    private final Rolls rolls;
     private final DamageApplier applier;
-    private final Riders riders;
     private final Effects effects;
+    private final SpellAttacks attacks;
+    private final SpellSaves saves;
 
     SpellResolver(FightContext ctx, Rolls rolls, DamageApplier applier, Riders riders, Effects effects) {
         this.ctx = ctx;
-        this.rolls = rolls;
         this.applier = applier;
-        this.riders = riders;
         this.effects = effects;
+        this.attacks = new SpellAttacks(ctx, rolls, applier);
+        this.saves = new SpellSaves(ctx, rolls, applier, riders);
     }
 
-    /** Total damage dealt, or empty if the cast is illegal (nothing is spent in that case). */
-    OptionalInt cast(Combatant self, Spell spell, Combatant target, Integer slotLevelArg, TurnResources resources, boolean quickened) {
-        if (!canSpendAction(self, spell, resources, quickened) || !allowedThisTurn(spell, resources, quickened)) {
+    /**
+     * Total damage dealt, or empty if the cast is illegal (nothing is spent in that case).
+     *
+     * @param thenAt whom the rest of the spell's attack rolls go at when the target has dropped
+     */
+    OptionalInt cast(
+            Combatant self, Spell spell, Combatant target, Integer slotLevelArg, TurnResources resources, boolean quickened,
+            List<Combatant> thenAt) {
+        // Nobody throws a spell at the fallen, as nobody attacks them: only a heal is meant for a creature that is down.
+        if (!spell.targetsAllies() && !target.isConscious() || spell.kind() instanceof SpellKind.Mark && target.side() == self.side()) {
             return OptionalInt.empty();
         }
-        OptionalInt slot = slotLevelFor(self, spell, slotLevelArg);
+        boolean free = castsWithoutASlot(self, spell, slotLevelArg);
+        if (!canSpendAction(self, spell, resources, quickened) || !allowedThisTurn(spell, resources, quickened, free)) {
+            return OptionalInt.empty();
+        }
+        OptionalInt slot = free ? OptionalInt.of(spell.level()) : slotLevelFor(self, spell, slotLevelArg);
         if (slot.isEmpty()) {
             return OptionalInt.empty();
         }
@@ -69,7 +58,7 @@ final class SpellResolver {
             return OptionalInt.empty();
         }
 
-        Cast cast = new Cast(self, spell, target, slotLevel, ctx.rng().stream(self.id() + ":" + spell.id() + ":dmg"));
+        Cast cast = new Cast(self, spell, target, thenAt, slotLevel, ctx.rng().stream(self.id() + ":" + spell.id() + ":dmg"));
         if (spell.kind() instanceof SpellKind.Buff buff && recipients(cast, buff).isEmpty()) {
             return OptionalInt.empty(); // nobody to place it on: the cast is not made
         }
@@ -78,9 +67,13 @@ final class SpellResolver {
         if (spell.concentration()) {
             applier.concentration().beforeAnother(self);
         }
-        Outcome o = resolveKind(cast);
-        spend(self, spell, slotLevel, resources, quickened);
+        // A caster that sustained Haste on itself is Incapacitated by its end: the spell it began is spent on nothing.
+        Outcome o = Conditions.canAct(self) ? resolveKind(cast) : Outcome.NOTHING;
+        spend(cast, resources, quickened, free);
         ctx.log(new CombatEvent.SpellCast(self.id(), spell.name(), slotLevel, o.targetsHit(), o.damage(), o.healing()));
+        if (spell.kind() instanceof SpellKind.Mark && o.targetsHit() > 0) {
+            ctx.log(new CombatEvent.Marked(self.id(), target.id()));
+        }
         // A concentration spell that left nothing behind (everybody saved) leaves its caster not concentrating.
         applier.concentration().settle();
         return OptionalInt.of(o.damage());
@@ -102,8 +95,8 @@ final class SpellResolver {
      * the class features but not the general rules of spellcasting; both are the 2024 rules as remembered.
      *
      * <p><b>One slot a turn</b> (not in the seed): "On a turn, you can expend only one spell slot to cast a spell."
-     * Every spell of level 1 or higher cast here expends a slot, so a second one in a turn is refused; a cantrip
-     * never is.
+     * A second spell of level 1 or higher in a turn is refused when it would expend a slot; one that a feature makes free
+     * ({@link #castsWithoutASlot}) and a cantrip never are.
      *
      * <p><b>Quickened Spell</b> (not in the seed, whose Metamagic feature points to options it does not hold): "When
      * you cast a spell that has a casting time of an action, you can spend 2 Sorcery Points to change the casting
@@ -112,12 +105,21 @@ final class SpellResolver {
      * So a levelled spell Quickened and then a cantrip with the action is a legal turn; a levelled spell and then a
      * Quickened cantrip is not, nor a Quickened cantrip and then a levelled spell.
      */
-    private static boolean allowedThisTurn(Spell spell, TurnResources resources, boolean quickened) {
+    private static boolean allowedThisTurn(Spell spell, TurnResources resources, boolean quickened, boolean free) {
         boolean levelled = spell.level() > 0;
-        if (levelled && (resources.slotSpent || resources.quickened)) {
+        if (levelled && (resources.slotSpent && !free || resources.quickened)) {
             return false;
         }
         return !quickened || spell.action() == Spell.CastingTime.ACTION && !resources.levelledSpellCast;
+    }
+
+    /**
+     * Whether a use of the caster's own pays for the cast in place of a slot: it has one left in the pool whose id is the
+     * spell's (the seed, Favored Enemy, of Hunter's Mark: "You can cast it twice without expending a spell slot"). The spell
+     * is then cast at its own level; to cast it higher takes a slot.
+     */
+    private static boolean castsWithoutASlot(Combatant self, Spell spell, Integer requested) {
+        return spell.level() > 0 && self.resourceCount(spell.id()) > 0 && (requested == null || requested == spell.level());
     }
 
     /** The slot level to cast at (0 for a cantrip), or empty if the caster cannot cast at the requested level. */
@@ -135,15 +137,21 @@ final class SpellResolver {
     private Outcome resolveKind(Cast c) {
         return switch (c.spell().kind()) {
             case SpellKind.Heal heal -> heal(c, heal);
-            case SpellKind.AttackDamage ad -> attackDamage(c, ad);
-            case SpellKind.Control ctl -> control(c, ctl);
+            case SpellKind.AttackDamage ad -> attacks.make(c, ad);
+            case SpellKind.Control ctl -> saves.control(c, ctl);
             case SpellKind.Buff buff -> buff(c, buff);
-            case SpellKind.SaveDamage sd -> saveDamage(c, sd);
+            case SpellKind.SaveDamage sd -> saves.saveDamage(c, sd);
+            case SpellKind.Mark mark -> mark(c);
         };
     }
 
-    /** Pay for the cast: the action, bonus action or Sorcery Points, the slot, and concentration; and note it on the turn. */
-    private static void spend(Combatant self, Spell spell, int slotLevel, TurnResources resources, boolean quickened) {
+    /**
+     * Pay for the cast: the action, bonus action or Sorcery Points, the slot or the use that stands for it, and
+     * concentration; and note it on the turn.
+     */
+    private static void spend(Cast c, TurnResources resources, boolean quickened, boolean free) {
+        Combatant self = c.self();
+        Spell spell = c.spell();
         if (quickened) {
             resources.spendBonus();
             resources.quickened = true;
@@ -154,8 +162,12 @@ final class SpellResolver {
             resources.spendAction();
         }
         if (spell.level() > 0) {
-            self.spendSlot(slotLevel);
-            resources.slotSpent = true;
+            if (free) {
+                self.spendResource(spell.id(), 1);
+            } else {
+                self.spendSlot(c.slotLevel());
+                resources.slotSpent = true;
+            }
             resources.levelledSpellCast = true;
         }
         if (spell.concentration()) {
@@ -171,62 +183,10 @@ final class SpellResolver {
         return new Outcome(0, effects.heal(c.target(), amount), 1);
     }
 
-    private Outcome attackDamage(Cast c, SpellKind.AttackDamage ad) {
-        // Beam count: level-based (Eldritch Blast) or the upcast-ray path.
-        int rays = ad.beams() != null
-                ? ad.beams().applyAsInt(c.self().level())
-                : Spell.raysAt(ad, c.slotLevel(), Math.max(1, c.spell().level()));
-        Dice damage = ad.damage().at(c.slotLevel(), c.self().level());
-        // Agonizing Blast adds the caster's spell modifier to each beam's damage.
-        int perBeamBonus = ad.addSpellMod() ? c.spellMod() : 0;
-        int total = 0;
-        for (int ray = 0; ray < rays && c.target().isConscious(); ray++) {
-            total += fireRay(c, ad, damage, perBeamBonus, ray);
-        }
-        return new Outcome(total, 0, total > 0 ? 1 : 0);
-    }
-
-    /** One spell attack roll; damage dealt on a hit, else 0. */
-    private int fireRay(Cast c, SpellKind.AttackDamage ad, Dice damage, int perBeamBonus, int ray) {
-        Combatant self = c.self();
-        Combatant target = c.target();
-        if (Rolls.isProofAgainstMagic(target)) {
-            return 0;
-        }
-        int buffToHit = rolls.buffAttackBonus(self, c.spell().id() + ":" + target.id() + ":" + ray);
-        var atkStream = ctx.rng().stream(self.id() + ":" + c.spell().id() + ":" + target.id() + ":atk:" + ray);
-        AttackResult result = AttackResolver.resolveAttack(atkStream, AttackParams.of(
-                        self.spellAttackBonus() + buffToHit, target.effectiveAc())
-                .withAdvantage(rolls.attackCircumstances(self, target).net()));
-        if (!result.hit()) {
-            return 0;
-        }
-        int raw = damage.roll(c.damageStream());
-        if (result.crit()) {
-            raw += damage.withoutBonus().roll(c.damageStream());
-        }
-        return applier.deal(self, target, new Damage(List.of(new Damage.Component(ad.damageType(), raw + perBeamBonus)), result.crit()));
-    }
-
-    /**
-     * Save-or-condition: each target saves; on a failure the condition is applied for a duration. By the spell, the
-     * creature repeats the save each turn to shake it off (Hold Person), or the effect ends when it takes damage and
-     * holds its Speed at 0 meanwhile (Hypnotic Pattern). A target the effect cannot take hold of (the wrong creature type, or immune to the
-     * condition) is left alone without a save; the cast is still spent, as the rules have it.
-     */
-    private Outcome control(Cast c, SpellKind.Control ctl) {
-        List<Combatant> victims = victims(c, ctl.aoeRadiusFt(), c.target().position()).stream()
-                .filter(v -> Conditions.isSusceptibleTo(v, ctl))
-                .toList();
-        int dc = c.self().spellSaveDc();
-        int affected = 0;
-        for (Combatant v : victims) {
-            if (!savesAgainst(c, v, ctl.save(), dc).success()) {
-                riders.onFailedSpellSave(v, c.self(), c.spell(), ctl);
-                affected++;
-            }
-        }
-        return new Outcome(0, 0, affected);
+    /** The target is the creature the caster has marked now; what that does is in {@link Marks}. */
+    private static Outcome mark(Cast c) {
+        c.self().setMarkedTarget(c.target().id());
+        return new Outcome(0, 0, 1);
     }
 
     /**
@@ -247,7 +207,8 @@ final class SpellResolver {
                     buff.saveBonusDice(),
                     buff.acBonus(),
                     buff.extraAttackAction(),
-                    c.concentrationOwner()));
+                    c.concentrationOwner(),
+                    buff.endsInLethargy()));
             ctx.log(new CombatEvent.BuffApplied(c.self().id(), buff.buffId(), ally.id()));
         }
         return new Outcome(0, 0, chosen.size());
@@ -262,67 +223,5 @@ final class SpellResolver {
                         inRange.stream().filter(ally -> ally == c.target()), inRange.stream().filter(ally -> ally != c.target()))
                 .limit(buff.maxTargets())
                 .toList();
-    }
-
-    private Outcome saveDamage(Cast c, SpellKind.SaveDamage sd) {
-        Cell origin = sd.selfOrigin() ? c.self().position() : c.target().position();
-        List<Combatant> victims = victims(c, sd.aoeRadiusFt(), origin);
-        // Who lies in the area is settled before anybody is hurt: a creature this spell drops is not hit twice.
-        List<Combatant> fallen = fallenIn(c, sd.aoeRadiusFt(), origin);
-        Dice damage = sd.damage().at(c.slotLevel(), c.self().level());
-        int dc = c.self().spellSaveDc();
-        // Area damage is rolled once and shared (2024 rule).
-        int rolled = damage.roll(c.damageStream());
-        int total = 0;
-        int hit = 0;
-        for (Combatant v : victims) {
-            int dealt = applier.deal(c.self(), v, damageAfterSave(sd, rolled, savesAgainst(c, v, sd.save(), dc).success()));
-            total += dealt;
-            hit += dealt > 0 ? 1 : 0;
-        }
-        for (Combatant v : fallen) {
-            hurtTheFallen(c, sd, v, rolled, dc);
-        }
-        return new Outcome(total, 0, hit);
-    }
-
-    /** What comes at a creature of the rolled damage: all, half or none by its save. */
-    private static Damage damageAfterSave(SpellKind.SaveDamage sd, int rolled, boolean saved) {
-        int amount = rolled;
-        if (saved) {
-            amount = sd.onSuccess() == SpellKind.OnSuccess.HALF ? rolled / 2 : 0;
-        }
-        return Damage.of(sd.damageType(), amount);
-    }
-
-    /**
-     * An area also catches the opponents that lie in it at 0 Hit Points. Such a creature is Unconscious and saves like
-     * one ({@link Rolls#save}): it fails a Strength or Dexterity save without rolling. The damage is a failed death
-     * save, or death when it equals the creature's Hit Point maximum. It removes no Hit Points, so it is not part of
-     * the cast's damage and the creature is not one of its targets.
-     */
-    private void hurtTheFallen(Cast c, SpellKind.SaveDamage sd, Combatant victim, int rolled, int dc) {
-        applier.deal(c.self(), victim, damageAfterSave(sd, rolled, savesAgainst(c, victim, sd.save(), dc).success()));
-    }
-
-    /** The opponents at 0 Hit Points, not dead, within an area spell's radius of {@code origin}; none for a spell without an area. */
-    private List<Combatant> fallenIn(Cast c, Integer aoeRadiusFt, Cell origin) {
-        if (aoeRadiusFt == null) {
-            return List.of();
-        }
-        return ctx.roster().fallenOpponents(c.self()).stream()
-                .filter(v -> GridMath.distanceFt(origin, v.position(), ctx.grid().cellFt()) <= aoeRadiusFt)
-                .toList();
-    }
-
-    /** The primary target alone, or for an area spell every enemy within the radius of {@code origin}. */
-    private List<Combatant> victims(Cast c, Integer aoeRadiusFt, Cell origin) {
-        return aoeRadiusFt != null ? ctx.roster().consciousOpponentsWithin(c.self(), origin, aoeRadiusFt) : List.of(c.target());
-    }
-
-    private SaveResult savesAgainst(Cast c, Combatant victim, Ability ability, int dc) {
-        String label = c.self().id() + ":" + c.spell().id() + ":" + victim.id() + Rolls.SAVE_SUFFIX;
-        SavingThrow asked = SavingThrow.against(ability, dc).ofMagic(true).withConditionAtStake(c.spell().kind() instanceof SpellKind.Control);
-        return rolls.save(label, victim, asked, c.spell().id() + ":" + c.self().id());
     }
 }

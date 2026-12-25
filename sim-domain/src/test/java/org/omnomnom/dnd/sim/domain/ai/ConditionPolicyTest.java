@@ -184,6 +184,7 @@ class ConditionPolicyTest {
     @ValueSource(booleans = {true, false})
     void aRangerWithOneOfTheTwoAttacksAndDoesNotMark(boolean oneOfTheTwo) {
         Combatant ranger = inTheCloud(oneOfTheTwo, new Combatant(spec(HERO, Side.PARTY, at(5, 5), melee("Sword", 5, 10))
+                .spellcasting(new SpellcastingSpec(Ability.WIS, List.of(), List.of(), List.of(SpellCatalog.HUNTERS_MARK), false))
                 .resources(List.of(ResourceSpec.longRest(ResourceIds.HUNTERS_MARK, 2))).build()));
         EventLog log = roundOf(ranger, foeAt(6));
         assertThat(log.of(CombatEvent.Attack.class)).hasSize(1);
@@ -308,7 +309,7 @@ class ConditionPolicyTest {
         assertThat(log.of(CombatEvent.Dash.class)).isEmpty();
         assertThat(hero.isHeld()).isEqualTo(!getsFree);
         assertThat(hero.hasCondition(Condition.PRONE)).isEqualTo(!getsFree);
-        assertThat(hero.position()).isEqualTo(getsFree ? at(7, 5) : at(5, 5));
+        assertThat(hero.position()).isEqualTo(at(getsFree ? 7 : 5, 5));
     }
 
     // ---- a routine and what it holds ----------------------------------------------------------------

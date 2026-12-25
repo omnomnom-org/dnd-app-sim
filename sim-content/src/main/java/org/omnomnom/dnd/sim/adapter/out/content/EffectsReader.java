@@ -120,7 +120,7 @@ final class EffectsReader {
     }
 
     /** What was not read, as labels: absent (none), or an array of different labels. */
-    static List<String> unread(String where, JsonNode labels) {
+    static List<String> unreadLabels(String where, JsonNode labels) {
         EffectsReader reader = new EffectsReader(where);
         List<String> out = new ArrayList<>();
         for (JsonNode label : reader.elements(labels, UNREAD)) {
@@ -142,7 +142,7 @@ final class EffectsReader {
             }
         }
         AttackWhen advantageWhen = entry.has(ADVANTAGE_WHEN) ? AttackWhen.fromCode(entry.get(ADVANTAGE_WHEN).asString("")) : null;
-        OnHit out = new OnHit(effects(entry.path(ON_HIT), ON_HIT), unread(where, entry.path(UNREAD)), advantageWhen);
+        OnHit out = new OnHit(effects(entry.path(ON_HIT), ON_HIT), unreadLabels(where, entry.path(UNREAD)), advantageWhen);
         if (out.effects().isEmpty() && out.unread().isEmpty() && advantageWhen == null) {
             throw wrong("nothing in it:", entry);
         }

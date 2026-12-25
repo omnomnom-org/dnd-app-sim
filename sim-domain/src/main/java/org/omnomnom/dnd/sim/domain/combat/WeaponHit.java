@@ -18,14 +18,15 @@ record WeaponHit(
         WeaponAttackResolver.Source source, TurnResources turn) {
 
     /**
-     * Primary damage, then each extra rider (the profile's, then those the attacker's features add on a hit), each
-     * of its own type. A crit doubles the dice of every component but never the flat bonuses. A feature of
+     * Primary damage, then each extra rider (the profile's, then the attacker's mark on the target, then those its features
+     * add on a hit), each of its own type. A crit doubles the dice of every component but never the flat bonuses. A feature of
      * the attacker may set a lowest face for the weapon's own dice (Great Weapon Fighting); the riders roll as they are.
      * What the attack deals only at certain times comes last, or in place of its own damage.
      */
     Damage rollDamage(FightContext ctx) {
         Rng stream = ctx.rng().stream(self.id() + ":" + profile.name() + ":" + target.id() + ":dmg");
         List<ExtraDamage> extras = new ArrayList<>(profile.extraDamage());
+        Marks.extraDamage(self, target).ifPresent(extras::add);
         OnHitContext onHit = context(ctx);
         for (Feature f : self.features()) {
             extras.addAll(f.onHit(onHit));

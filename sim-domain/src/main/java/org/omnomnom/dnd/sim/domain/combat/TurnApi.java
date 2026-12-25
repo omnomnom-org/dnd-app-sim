@@ -83,19 +83,45 @@ public interface TurnApi {
      */
     boolean dash();
 
+    /**
+     * Whether a ranged attack made from where the creature stands now would have Disadvantage because an enemy stands at arm's
+     * length: a conscious one, neither Incapacitated nor Blinded, within 5 ft. That holds for every ranged attack, with a
+     * weapon or a spell, whomever it is aimed at.
+     */
+    boolean isBeset();
+
+    /**
+     * Take Steady Aim (Rogue) as a Bonus Action: Advantage on the creature's next attack roll of this turn, whatever it
+     * is made with, and a Speed of 0 until the turn ends, so that it neither walks, Dashes nor stands up after it. False,
+     * with nothing spent or logged, when the creature does not have the feature, cannot act, has no Bonus Action left or
+     * has moved this turn.
+     */
+    boolean steadyAim();
+
     /** Make a weapon attack with an action. Returns the damage dealt, or empty if illegal. */
     OptionalInt attack(Combatant target, AttackProfile profile);
 
     /**
      * Cast a spell at a target (or, for a point/area spell, aimed at the target's cell). Spends the action and a slot
-     * (cantrips are free). {@code slotLevel} may be null for the spell's own level. Returns total damage dealt, or
-     * empty if illegal (no slot, out of range, wrong action, a second slot in the turn, or against the rule of
-     * Quickened Spell); nothing is spent then.
+     * (cantrips are free). {@code slotLevel} may be null for the spell's own level. A creature with uses left in a pool that
+     * has the spell's id (the ranger's Hunter's Mark) pays with one of them in place of a slot, unless it asks for a higher
+     * level. Returns total damage dealt, or
+     * empty if illegal (no slot, out of range, wrong action, a second slot in the turn, against the rule of Quickened
+     * Spell, a spell that is neither a heal nor a buff at a creature that is not conscious, or a mark on one of its own side);
+     * nothing is spent then.
      *
      * @param quickened cast it as a Bonus Action for Sorcery Points; only a spell cast as an action can be, not after
      *     a spell of level 1 or higher this turn, and no such spell can follow it
+     * @param thenAt for a spell that makes several attack rolls: when the creature a ray is about to go at is no longer
+     *     conscious, that ray and those after it go at the first of these that is a conscious opponent within the spell's
+     *     range; with none they are lost
      */
-    OptionalInt castSpell(Spell spell, Combatant target, Integer slotLevel, boolean quickened);
+    OptionalInt castSpell(Spell spell, Combatant target, Integer slotLevel, boolean quickened, List<Combatant> thenAt);
+
+    /** Cast a spell whose attack rolls, if it has several, all go at {@code target}. */
+    default OptionalInt castSpell(Spell spell, Combatant target, Integer slotLevel, boolean quickened) {
+        return castSpell(spell, target, slotLevel, quickened, List.of());
+    }
 
     default OptionalInt castSpell(Spell spell, Combatant target) {
         return castSpell(spell, target, null, false);
@@ -114,8 +140,14 @@ public interface TurnApi {
      */
     boolean startLastingFeature();
 
-    /** Place Hunter's Mark on an enemy as a Bonus Action (Ranger). Returns success. */
-    boolean markTarget(Combatant target);
+    /**
+     * Move the mark the creature concentrates on (Hunter's Mark, Hex) to {@code target} as a Bonus Action, when the creature
+     * it marked is no longer conscious. It costs nothing else. False, with nothing changed or logged, when the creature
+     * cannot act, has no Bonus Action left or concentrates on no mark, when the creature it marked still stands, when
+     * {@code target} is not a conscious opponent within the spell's range, or, for a mark that is moved on a later turn only
+     * (Hex), when the creature marked dropped on this very turn.
+     */
+    boolean moveMark(Combatant target);
 
     /**
      * The creature's own save actions (those costing an action or a bonus action) whose limits let it use them now:

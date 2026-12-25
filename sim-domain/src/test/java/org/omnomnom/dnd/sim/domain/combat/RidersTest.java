@@ -15,6 +15,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.omnomnom.dnd.sim.domain.combat.Rider.Until;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent.ConditionChange;
+import org.omnomnom.dnd.sim.domain.content.feature.StunningStrikeFeature;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
@@ -182,6 +183,24 @@ class RidersTest {
         skirmish.turnOf(beast, SPEED).attack(hero, bite(edge));
         skirmish.effects().turnEnds(beast);
         assertThat(beast.effects().active()).isEmpty();
+    }
+
+    /** A monk's hit drops one ogre and leaves the other standing: it spends its Focus Point to stun the second alone. */
+    @Test
+    void whatAFeatureDoesOnAHitIsNotDoneToATargetTheHitDropped() {
+        AttackProfile fist = Skirmish.melee("Unarmed Strike", 5, 5);
+        Combatant monk = new Combatant(Skirmish.spec("monk", Side.PARTY, 40, at(6, 6)).attacks(List.of(fist)).extraAttacks(1)
+                .resources(List.of(ResourceSpec.longRest(ResourceIds.FOCUS, 2))).features(List.of(StunningStrikeFeature::new)).build());
+        Combatant frail = new Combatant(Skirmish.spec("frail", Side.ENEMY, 5, at(5, 6)).saveBonuses(Map.of(Ability.CON, NEVER)).build());
+        Combatant sturdy = new Combatant(Skirmish.spec("sturdy", Side.ENEMY, 40, at(7, 6)).saveBonuses(Map.of(Ability.CON, NEVER)).build());
+        TurnApi turn = Skirmish.on(OPEN, monk, frail, sturdy).turnOf(monk, SPEED);
+
+        assertThat(turn.attack(frail, fist)).hasValue(5);
+        assertThat(frail.isDying()).isTrue();
+        assertThat(monk.resourceCount(ResourceIds.FOCUS)).isEqualTo(2);
+        assertThat(turn.attack(sturdy, fist)).hasValue(5);
+        assertThat(monk.resourceCount(ResourceIds.FOCUS)).isEqualTo(1);
+        assertThat(sturdy.hasCondition(Condition.STUNNED)).isTrue();
     }
 
     @Test

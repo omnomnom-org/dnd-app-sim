@@ -2,7 +2,6 @@ package org.omnomnom.dnd.sim.domain.content.feature;
 
 import java.util.Optional;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
-import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.Feature;
 import org.omnomnom.dnd.sim.domain.combat.HitEffect;
 import org.omnomnom.dnd.sim.domain.combat.OnHitContext;
@@ -11,7 +10,7 @@ import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 
 /**
- * Stunning Strike (Monk): once per turn, on a melee hit, spend 1 Focus to force a Constitution save (DC 8 +
+ * Stunning Strike (Monk): once per turn, whoever's turn it is, on a melee hit, spend 1 Focus to force a Constitution save (DC 8 +
  * proficiency + Wisdom) or the target is Stunned until the start of the monk's next turn. Denying
  * that turn feeds the control metric, attributed to the monk.
  */
@@ -25,7 +24,7 @@ public final class StunningStrikeFeature implements Feature {
     }
 
     @Override
-    public void onTurnStart(Combatant self) {
+    public void onAnyTurnStart() {
         usedThisTurn = false;
     }
 

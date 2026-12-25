@@ -11,7 +11,6 @@ import java.util.function.Predicate;
 import org.omnomnom.dnd.sim.domain.combat.spell.BuffSpec;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.dice.Circumstances;
-import org.omnomnom.dnd.sim.domain.dice.Dice;
 
 /**
  * The effects and buffs on one creature, and the conditions they come to. A creature has a condition exactly while an
@@ -256,7 +255,7 @@ final class StatusEffects {
     /** Whether an effect or a buff on this creature is sustained by {@code casterId}'s concentration. */
     boolean sustainedBy(String casterId) {
         return any(e -> casterId.equals(e.concentrationOwner()))
-                || buffs.stream().anyMatch(b -> casterId.equals(b.concentrationOwner));
+                || buffs.stream().anyMatch(b -> casterId.equals(b.spec.concentrationOwner()));
     }
 
     // ---- buffs ---------------------------------------------------------------------------------
@@ -265,7 +264,7 @@ final class StatusEffects {
     void applyBuff(BuffSpec spec) {
         ActiveBuff buff = new ActiveBuff(spec);
         for (int i = 0; i < buffs.size(); i++) {
-            if (buffs.get(i).id.equals(spec.id())) {
+            if (buffs.get(i).spec.id().equals(spec.id())) {
                 buffs.set(i, buff);
                 return;
             }
@@ -275,7 +274,7 @@ final class StatusEffects {
 
     boolean hasBuff(String id) {
         for (ActiveBuff b : buffs) {
-            if (b.id.equals(id)) {
+            if (b.spec.id().equals(id)) {
                 return true;
             }
         }
@@ -285,16 +284,18 @@ final class StatusEffects {
     /** Dice (with their source) to add to each attack roll, from active buffs. */
     List<BuffBonus> buffAttackBonuses() {
         return buffs.stream()
-                .filter(b -> b.attackBonusDice != null)
-                .map(b -> new BuffBonus(b.attackBonusDice, b.id, b.source))
+                .map(b -> b.spec)
+                .filter(b -> b.attackBonusDice() != null)
+                .map(b -> new BuffBonus(b.attackBonusDice(), b.id(), b.source()))
                 .toList();
     }
 
     /** Dice (with their source) to add to each saving throw, from active buffs. */
     List<BuffBonus> buffSaveBonuses() {
         return buffs.stream()
-                .filter(b -> b.saveBonusDice != null)
-                .map(b -> new BuffBonus(b.saveBonusDice, b.id, b.source))
+                .map(b -> b.spec)
+                .filter(b -> b.saveBonusDice() != null)
+                .map(b -> new BuffBonus(b.saveBonusDice(), b.id(), b.source()))
                 .toList();
     }
 
@@ -302,7 +303,7 @@ final class StatusEffects {
     int buffAcBonus() {
         int sum = 0;
         for (ActiveBuff b : buffs) {
-            sum += b.acBonus;
+            sum += b.spec.acBonus();
         }
         return sum;
     }
@@ -310,7 +311,7 @@ final class StatusEffects {
     /** Whether a buff grants an extra action usable for a single weapon attack. */
     boolean hasExtraAttackAction() {
         for (ActiveBuff b : buffs) {
-            if (b.extraAttackAction) {
+            if (b.spec.extraAttackAction()) {
                 return true;
             }
         }
@@ -319,56 +320,49 @@ final class StatusEffects {
 
     /** The caster ids of buffs currently active on this creature (for attribution). */
     List<String> buffSources() {
-        return buffs.stream().map(b -> b.source).toList();
+        return buffs.stream().map(b -> b.spec.source()).toList();
     }
 
     /** The caster id that granted a specific active buff, or null if not present. */
     String buffSourceFor(String id) {
         for (ActiveBuff b : buffs) {
-            if (b.id.equals(id)) {
-                return b.source;
+            if (b.spec.id().equals(id)) {
+                return b.spec.source();
             }
         }
         return null;
     }
 
-    /** End-of-turn decrement of buff durations; returns the ids that ended. */
-    List<String> tickBuffs() {
-        List<String> ended = new ArrayList<>();
+    /** End-of-turn decrement of buff durations; returns the buffs that ended. */
+    List<BuffSpec> tickBuffs() {
+        List<BuffSpec> ended = new ArrayList<>();
         for (ActiveBuff b : new ArrayList<>(buffs)) {
             b.roundsLeft -= 1;
             if (b.roundsLeft <= 0) {
                 buffs.remove(b);
-                ended.add(b.id);
+                ended.add(b.spec);
             }
         }
         return ended;
     }
 
-    /** End all buffs sustained by {@code casterId}'s concentration. */
-    void endConcentrationBuffs(String casterId) {
-        buffs.removeIf(b -> casterId.equals(b.concentrationOwner));
+    /** End all buffs sustained by {@code casterId}'s concentration; returns them. */
+    List<BuffSpec> endConcentrationBuffs(String casterId) {
+        if (buffs.isEmpty()) {
+            return List.of();
+        }
+        List<BuffSpec> ended = buffs.stream().map(b -> b.spec).filter(b -> casterId.equals(b.concentrationOwner())).toList();
+        buffs.removeIf(b -> casterId.equals(b.spec.concentrationOwner()));
+        return ended;
     }
 
     private static final class ActiveBuff {
-        final String id;
-        final String source;
+        final BuffSpec spec;
         int roundsLeft;
-        final Dice attackBonusDice;
-        final Dice saveBonusDice;
-        final int acBonus;
-        final boolean extraAttackAction;
-        final String concentrationOwner;
 
         ActiveBuff(BuffSpec spec) {
-            this.id = spec.id();
-            this.source = spec.source();
+            this.spec = spec;
             this.roundsLeft = spec.rounds();
-            this.attackBonusDice = spec.attackBonusDice();
-            this.saveBonusDice = spec.saveBonusDice();
-            this.acBonus = spec.acBonus();
-            this.extraAttackAction = spec.extraAttackAction();
-            this.concentrationOwner = spec.concentrationOwner();
         }
     }
 }

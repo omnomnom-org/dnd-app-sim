@@ -101,7 +101,7 @@ class FillersTest {
                 .containsExactly("burning-hands", "scorching-ray", "fireball", "hold-person", "hypnotic-pattern");
         assertThat(ids(filler(Role.BUFFER, 3).spells())).containsExactly("cure-wounds", "healing-word", "hold-person");
         assertThat(ids(filler(Role.BUFFER, 5).spells())).containsExactly("cure-wounds", "healing-word", "hold-person", "hypnotic-pattern");
-        assertThat(ids(filler(Role.BUFFER, 5).cantrips())).containsExactly("starry-wisp");
+        assertThat(ids(filler(Role.BUFFER, 5).cantrips())).containsExactly("starry-wisp", "vicious-mockery");
         // From the level of the Lore bard's Magical Discoveries (6) the buffer has Bless and Haste again.
         assertThat(ids(filler(Role.BUFFER, 11).spells()))
                 .containsExactly("cure-wounds", "healing-word", "hold-person", "hypnotic-pattern", "bless", "haste");

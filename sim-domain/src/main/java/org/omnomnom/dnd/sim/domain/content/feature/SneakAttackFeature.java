@@ -2,7 +2,6 @@ package org.omnomnom.dnd.sim.domain.content.feature;
 
 import java.util.List;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
-import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.ExtraDamage;
 import org.omnomnom.dnd.sim.domain.combat.Feature;
 import org.omnomnom.dnd.sim.domain.combat.OnHitContext;
@@ -10,8 +9,9 @@ import org.omnomnom.dnd.sim.domain.dice.Advantage;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
 
 /**
- * Sneak Attack: once per turn, extra dice on a finesse or ranged weapon hit made with advantage, or with an ally next
- * to the target and no disadvantage. Exact.
+ * Sneak Attack: once per turn, whoever's turn it is, extra dice on a finesse or ranged weapon hit made with advantage, or
+ * with an ally next to the target and no disadvantage. A rogue that dealt it on its own turn deals it again with an
+ * opportunity attack on another creature's.
  */
 public final class SneakAttackFeature implements Feature {
 
@@ -28,7 +28,7 @@ public final class SneakAttackFeature implements Feature {
     }
 
     @Override
-    public void onTurnStart(Combatant self) {
+    public void onAnyTurnStart() {
         usedThisTurn = false;
     }
 

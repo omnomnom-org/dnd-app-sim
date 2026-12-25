@@ -424,8 +424,9 @@ class HoldsAndLimitsTest {
 
         // A roll the other way round leaves it where it is.
         assertThat(own ? rollOf(other, hero) : rollOf(hero, other)).isEqualTo(Circumstances.NONE);
-        assertThat(own ? rollOf(hero, other) : rollOf(other, hero)).isEqualTo(expected);
-        assertThat(own ? rollOf(hero, other) : rollOf(other, hero)).isEqualTo(Circumstances.NONE);
+        Circumstances thisRoll = own ? rollOf(hero, other) : rollOf(other, hero);
+        Circumstances theNext = own ? rollOf(hero, other) : rollOf(other, hero);
+        assertThat(List.of(thisRoll, theNext)).containsExactly(expected, Circumstances.NONE);
         assertThat(hero.effects().active()).isEmpty();
     }
 

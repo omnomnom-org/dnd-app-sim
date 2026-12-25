@@ -69,6 +69,17 @@ final class Rolls {
     }
 
     /**
+     * What an enemy at arm's length brings to a ranged attack roll by {@code self}, whomever it is aimed at and whatever
+     * makes it: a weapon that shoots or is thrown, or a spell. Not in the seed; the 2024 rule as remembered: "When you
+     * make a ranged attack roll with a weapon, a spell, or some other means, you have Disadvantage on the roll if you are
+     * within 5 feet of an enemy who can see you and doesn't have the Incapacitated condition." In this arena everybody
+     * is in sight, so an enemy sees unless it is Blinded.
+     */
+    Circumstances rangedInCloseCombat(Combatant self) {
+        return Circumstances.disadvantageIf(ctx.roster().hasWatchfulOpponentBeside(self));
+    }
+
+    /**
      * {@code creature} tries to break free of a grip: d20 plus the better of its Strength and Dexterity modifiers
      * against the escape DC. It is an ability check, so a Poisoned creature has Disadvantage on it, and a Frightened
      * one while what it fears is not dead. No proficiency is added: the simulator does not model skills.

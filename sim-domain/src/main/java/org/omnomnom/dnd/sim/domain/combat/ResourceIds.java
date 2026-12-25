@@ -8,6 +8,12 @@ package org.omnomnom.dnd.sim.domain.combat;
 public final class ResourceIds {
 
     public static final String RAGE = "rage";
+
+    /**
+     * The ranger's casts of Hunter's Mark that expend no slot, and the id of the spell: a use of the pool that has a spell's
+     * id pays for the spell in place of a slot ({@link TurnApi#castSpell}). The seed, Favored Enemy: "You can cast it twice
+     * without expending a spell slot".
+     */
     public static final String HUNTERS_MARK = "hunters-mark";
     public static final String LAY_ON_HANDS = "lay-on-hands";
     public static final String FOCUS = "focus";

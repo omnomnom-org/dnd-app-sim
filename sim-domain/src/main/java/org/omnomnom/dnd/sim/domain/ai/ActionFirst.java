@@ -41,13 +41,14 @@ record ActionFirst(TurnApi turn) implements TurnApi {
 
     // ---- what may cost a Bonus Action ----------------------------------------------------------
 
+    /** Hunter's Mark and Hex are among the spells this refuses. */
     @Override
-    public OptionalInt castSpell(Spell spell, Combatant target, Integer slotLevel, boolean quickened) {
+    public OptionalInt castSpell(Spell spell, Combatant target, Integer slotLevel, boolean quickened, List<Combatant> thenAt) {
         boolean asABonusAction = quickened || spell.action() == Spell.CastingTime.BONUS;
         boolean raisesTheFallen = spell.kind() instanceof SpellKind.Heal && target.isDying();
         return asABonusAction && keepsItsAction() && !raisesTheFallen
                 ? OptionalInt.empty()
-                : turn.castSpell(spell, target, slotLevel, quickened);
+                : turn.castSpell(spell, target, slotLevel, quickened, thenAt);
     }
 
     @Override
@@ -61,8 +62,13 @@ record ActionFirst(TurnApi turn) implements TurnApi {
     }
 
     @Override
-    public boolean markTarget(Combatant target) {
-        return !keepsItsAction() && turn.markTarget(target);
+    public boolean moveMark(Combatant target) {
+        return !keepsItsAction() && turn.moveMark(target);
+    }
+
+    @Override
+    public boolean steadyAim() {
+        return !keepsItsAction() && turn.steadyAim();
     }
 
     @Override
@@ -95,6 +101,11 @@ record ActionFirst(TurnApi turn) implements TurnApi {
     @Override
     public List<Combatant> allAllies() {
         return turn.allAllies();
+    }
+
+    @Override
+    public boolean isBeset() {
+        return turn.isBeset();
     }
 
     @Override

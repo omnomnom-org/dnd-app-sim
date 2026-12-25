@@ -20,8 +20,15 @@ public interface Feature {
 
     String id();
 
-    /** Start of the owner's turn: reset per-turn state. */
+    /** Start of the owner's turn, if it can act on it: reset what lasts from one of its turns to the next. */
     default void onTurnStart(Combatant self) {}
+
+    /**
+     * Start of a turn in the fight, the owner's or anybody else's: what the owner may do once a turn (Sneak Attack) it may do
+     * again. So a feature used on the owner's own turn can be used once more with a Reaction on another creature's. What
+     * happens between two turns, a boss's legendary action and a strike at it as it moves, belongs to the turn that has just ended.
+     */
+    default void onAnyTurnStart() {}
 
     /**
      * Start something of the owner's that lasts and that it takes a Bonus Action to start (Rage, Wild Shape), if it is not
@@ -75,6 +82,23 @@ public interface Feature {
     /** Extra single-attack actions the feature grants for this turn (Monk Martial Arts). */
     default int bonusAttackActions(Combatant self) {
         return 0;
+    }
+
+    /**
+     * Whether damage cannot break the owner's concentration on the spell of this id (Relentless Hunter, on Hunter's Mark): it
+     * then makes no saving throw for it. What else ends a concentration still does.
+     */
+    default boolean keepsConcentration(Combatant self, String spellId) {
+        return false;
+    }
+
+    /**
+     * Whether the owner can take Steady Aim (Rogue): a Bonus Action for Advantage on its next attack roll of the turn,
+     * if it has not moved. What it costs and does is the engine's ({@link TurnApi#steadyAim}); the feature only says that
+     * its owner has it.
+     */
+    default boolean steadyAim() {
+        return false;
     }
 
     /** The owner reduced {@code victim} to 0 HP this attack or spell (Warlock Dark One's Blessing). */

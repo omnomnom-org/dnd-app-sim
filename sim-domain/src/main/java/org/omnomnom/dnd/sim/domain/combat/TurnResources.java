@@ -18,6 +18,10 @@ public final class TurnResources {
     boolean quickened;
     /** The creature has had a Speed of 0 since the turn began, and so no movement to spend. */
     private boolean stuck;
+    /** The creature it had marked was down already when the turn began ({@link Marks}). */
+    boolean markWasLoose;
+    /** A walk of this turn took a step, however short the walk was cut. */
+    private boolean moved;
     /** The creature has one of its action and its Bonus Action this turn, not both. */
     private final boolean actionOrBonus;
 
@@ -47,6 +51,12 @@ public final class TurnResources {
         movementFt -= ft;
     }
 
+    /** The creature has gone from one cell to the next on a walk. Standing up is no step: it leaves the creature where it is. */
+    void step(int costFt) {
+        spendMovement(costFt);
+        moved = true;
+    }
+
     /**
      * The creature's Speed is this now. One that was 0 when the turn began gives the creature its movement when it no
      * longer is. (One that becomes 0 during the turn takes no movement away, it keeps the creature from spending it: what
@@ -74,6 +84,11 @@ public final class TurnResources {
 
     public int movementFt() {
         return movementFt;
+    }
+
+    /** Whether the creature has moved this turn: a walk took it at least one step. */
+    public boolean moved() {
+        return moved;
     }
 
     public int attacksRemaining() {

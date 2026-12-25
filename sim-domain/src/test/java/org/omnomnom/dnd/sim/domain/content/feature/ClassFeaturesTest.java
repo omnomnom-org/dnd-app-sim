@@ -30,6 +30,7 @@ import org.omnomnom.dnd.sim.domain.combat.TurnResources;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
+import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.content.feature.WildShapeFeature.BeastForm;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
@@ -182,7 +183,7 @@ class ClassFeaturesTest {
         assertThat(first.get(0).damage().count()).isEqualTo(2);
         assertThat(first.get(0).damage().sides()).isEqualTo(6);
         assertThat(s.onHit(ctx(self, target, RAPIER, Advantage.ADVANTAGE, false))).isEmpty();
-        s.onTurnStart(null);
+        s.onAnyTurnStart();
         assertThat(s.onHit(ctx(self, target, RAPIER, Advantage.ADVANTAGE, false))).hasSize(1);
     }
 
@@ -228,7 +229,7 @@ class ClassFeaturesTest {
         assertThat(first.get(0).damage().count()).isEqualTo(1);
         assertThat(first.get(0).damage().sides()).isEqualTo(8);
         assertThat(c.onHit(ctx(self, wounded, LONGBOW))).isEmpty();
-        c.onTurnStart(null);
+        c.onAnyTurnStart();
         assertThat(c.onHit(ctx(self, wounded, LONGBOW))).hasSize(1);
     }
 
@@ -418,7 +419,7 @@ class ClassFeaturesTest {
         assertThat(effect.get().dc()).isEqualTo(8 + 2 + 0);
         assertThat(self.resourceCount("focus")).isEqualTo(4);
         assertThat(s.onHitEffect(ctx(self, combatant("t"), FIST))).isEmpty();
-        s.onTurnStart(null);
+        s.onAnyTurnStart();
         assertThat(s.onHitEffect(ctx(self, combatant("t"), FIST))).isPresent();
     }
 
@@ -449,10 +450,10 @@ class ClassFeaturesTest {
         assertThat(s.onHitEffect(ctx(self, combatant("t"), bow))).isEmpty();
         StunningStrikeFeature fresh = new StunningStrikeFeature();
         for (int i = 0; i < 5; i++) {
-            fresh.onTurnStart(null);
+            fresh.onAnyTurnStart();
             fresh.onHitEffect(ctx(self, combatant("t"), FIST));
         }
-        fresh.onTurnStart(null);
+        fresh.onAnyTurnStart();
         assertThat(self.resourceCount("focus")).isZero();
         assertThat(fresh.onHitEffect(ctx(self, combatant("t"), FIST))).isEmpty();
     }
@@ -602,12 +603,12 @@ class ClassFeaturesTest {
     void aRangerMarksATargetAndHitsCarryTheMark() {
         AttackProfile bow = AttackProfile.builder("Longbow", AttackKind.RANGED, 20, Dice.of(1, 8, 3), DamageType.PIERCING).rangeFt(150).build();
         Combatant ranger = combatant("ranger", b -> b.level(5).attacks(List.of(bow))
-                .features(List.<FeatureFactory>of(HuntersMarkFeature::new))
+                .spellcasting(new SpellcastingSpec(Ability.WIS, List.of(), List.of(), List.of(SpellCatalog.HUNTERS_MARK), false))
                 .resources(List.of(ResourceSpec.longRest("hunters-mark", 3))).position(new Cell(0, 0)));
         Combatant foe = combatant("foe", b -> b.side(Side.ENEMY).ac(1).maxHp(300).position(new Cell(2, 0)));
         TurnPolicy policy = api -> {
             if (api.self().id().equals("ranger")) {
-                api.markTarget(foe);
+                api.castSpell(SpellCatalog.HUNTERS_MARK, foe);
                 api.attack(foe, bow);
             }
         };
@@ -622,15 +623,23 @@ class ClassFeaturesTest {
     }
 
     @Test
-    void huntersMarkAddsOneSixSidedForceDieOnlyToTheMarkedTarget() {
-        HuntersMarkFeature f = new HuntersMarkFeature();
+    void relentlessHunterKeepsTheConcentrationOnHuntersMarkAndOnNothingElse() {
+        RelentlessHunterFeature f = new RelentlessHunterFeature();
+        Combatant ranger = combatant("ranger");
+        assertThat(f.keepsConcentration(ranger, ResourceIds.HUNTERS_MARK)).isTrue();
+        assertThat(f.keepsConcentration(ranger, "hold-person")).isFalse();
+    }
+
+    @Test
+    void preciseHunterGivesAdvantageAgainstTheCreatureHuntersMarkIsOn() {
+        PreciseHunterFeature f = new PreciseHunterFeature();
         Combatant ranger = combatant("ranger");
         ranger.setMarkedTarget("m");
-        var extra = f.onHit(ctx(ranger, combatant("m"), LONGBOW));
-        assertThat(extra).hasSize(1);
-        assertThat(extra.get(0).type()).isEqualTo(DamageType.FORCE);
-        assertThat(extra.get(0).damage().sides()).isEqualTo(6);
-        assertThat(f.onHit(ctx(ranger, combatant("o"), LONGBOW))).isEmpty();
+        ranger.setConcentratingOn(ResourceIds.HUNTERS_MARK);
+        assertThat(f.outgoingAttack(ranger, combatant("m"), LONGBOW).advantage()).isTrue();
+        assertThat(f.outgoingAttack(ranger, combatant("o"), LONGBOW).advantage()).isFalse();
+        ranger.setConcentratingOn("hex");
+        assertThat(f.outgoingAttack(ranger, combatant("m"), LONGBOW).advantage()).isFalse();
     }
 
     @Test
