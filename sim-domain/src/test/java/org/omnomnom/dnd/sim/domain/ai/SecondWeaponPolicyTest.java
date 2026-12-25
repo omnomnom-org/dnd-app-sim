@@ -242,6 +242,10 @@ class SecondWeaponPolicyTest {
                 .features(List.of(() -> new MartialArtsFeature(2)));
     }
 
+    private static Combatant monkWithFocus() {
+        return new Combatant(monk().resources(List.of(ResourceSpec.longRest(ResourceIds.FOCUS, 5))).build());
+    }
+
     /**
      * What Martial Arts gives beside the action is a strike: after two daggers thrown it is lost. A Flurry of Blows costs its
      * Focus Point only where there is somebody to strike: not after two throws, nor after a Dash that brings the monk to nobody.
@@ -250,7 +254,7 @@ class SecondWeaponPolicyTest {
     @CsvSource({"6, walks 20;Fist at far;Fist at far;Fist at far;Fist at far, 4", "11, walks 30;Dagger at far;Dagger at far, 5",
             "30, Dash of hero;walks 60, 5"})
     void aMonkDoesNotThrowWithTheStrikesOfMartialArtsNorPaysForAFlurryItDoesNotMake(int x, String deeds, int focusLeft) {
-        Combatant monk = new Combatant(monk().resources(List.of(ResourceSpec.longRest(ResourceIds.FOCUS, 5))).build());
+        Combatant monk = monkWithFocus();
 
         assertThat(deeds(turn(FIELD, monk, foe(FAR, at(x, 5), TOUGH)))).containsExactly(deeds.split(";"));
         assertThat(monk.resourceCount(ResourceIds.FOCUS)).isEqualTo(focusLeft);
@@ -260,19 +264,21 @@ class SecondWeaponPolicyTest {
     @ParameterizedTest
     @CsvSource({"14, 2, 5", "15, 3, 4"})
     void norForOneWithNobodyLeftToStrike(int hp, int strikes, int focusLeft) {
-        Combatant monk = new Combatant(monk().resources(List.of(ResourceSpec.longRest(ResourceIds.FOCUS, 5))).build());
+        Combatant monk = monkWithFocus();
 
         assertThat(deeds(turn(FIELD, monk, foe(NEAR, at(2, 5), hp)))).hasSize(strikes);
         assertThat(monk.resourceCount(ResourceIds.FOCUS)).isEqualTo(focusLeft);
     }
 
+    /** It is none of the strikes of Martial Arts, so it pays for no Flurry either. */
     @Test
     void theAttackThatHasteGivesCanBeAThrow() {
-        Combatant hasted = new Combatant(monk().build());
+        Combatant hasted = monkWithFocus();
         hasted.applyBuff(new BuffSpec("haste", "bard", 10, null, null, 2, true, null, false));
 
         assertThat(deeds(turn(FIELD, hasted, foe(FAR, at(11, 5), TOUGH))))
                 .containsExactly("walks 30", "Dagger at far", "Dagger at far", "Dagger at far");
+        assertThat(hasted.resourceCount(ResourceIds.FOCUS)).isEqualTo(5);
     }
 
     // ---- an archer -----------------------------------------------------------------------------
@@ -284,7 +290,7 @@ class SecondWeaponPolicyTest {
 
     /**
      * Beset, it goes at whom it would go at anyway, and Hunter's Mark on the same one: with the blade when that is the enemy
-     * beside it, and with the bow when it is the one farther off, although a shot at that one is worth less than the blade here.
+     * beside it, and with the bow when it is the one 75 ft off, although a shot at that one is worth less than the blade here.
      */
     @ParameterizedTest
     @CsvSource({"40, 1, near, Shortsword at near", "1, 40, far, Longbow at far"})
@@ -293,7 +299,7 @@ class SecondWeaponPolicyTest {
                 .spellcasting(new SpellcastingSpec(Ability.WIS, List.of(), List.of(), List.of(SpellCatalog.HUNTERS_MARK), false))
                 .resources(List.of(ResourceSpec.longRest(ResourceIds.HUNTERS_MARK, 2)));
 
-        EventLog log = turn(FIELD, ranger, foe(NEAR, at(6, 5), TOUGH, nearDeals), foe(FAR, at(10, 5), TOUGH, farDeals));
+        EventLog log = turn(FIELD, ranger, foe(NEAR, at(6, 5), TOUGH, nearDeals), foe(FAR, at(20, 5), TOUGH, farDeals));
 
         assertThat(log.of(CombatEvent.Marked.class)).extracting(CombatEvent.Marked::target).containsExactly(marked);
         assertThat(deeds(log)).containsExactly(deed);

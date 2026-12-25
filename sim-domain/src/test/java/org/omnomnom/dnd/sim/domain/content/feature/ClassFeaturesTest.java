@@ -462,11 +462,12 @@ class ClassFeaturesTest {
         Combatant self = monk();
         m.onTurnStart(self);
         assertThat(self.resourceCount("focus")).isEqualTo(5);
+
+        self.spendResource("focus", 4); // what Stunning Strikes between its turns cost it
         m.onTurnStart(self);
-        assertThat(m.bonusAttackActions(self)).isEqualTo(2);
+        assertThat(m.bonusAttackActions(self)).isEqualTo(1);
         m.onBonusStrike(self);
-        m.onBonusStrike(self);
-        assertThat(self.resourceCount("focus")).isEqualTo(4);
+        assertThat(self.resourceCount("focus")).isEqualTo(1);
     }
 
     /** One that begins its turn with two points has both for it: one for Stunning Strike and one for the Flurry after it. */
