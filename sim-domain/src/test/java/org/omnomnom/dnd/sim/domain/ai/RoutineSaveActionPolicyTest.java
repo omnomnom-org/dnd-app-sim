@@ -7,6 +7,8 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.AttackRoutine;
@@ -174,6 +176,16 @@ class RoutineSaveActionPolicyTest {
         Combatant rooted = new Combatant(beast(List.of(routine(attack(CLAW), attack(fang), attack(fang)))).spec().toBuilder().speedFt(0).build());
 
         assertThat(deeds(1, hasted(rooted), hero("a", new Cell(12, 10)))).containsExactly("Claw at a", "Claw at a");
+    }
+
+    /** The Longbow deals the most when it hits. Beside an enemy both of two rolls would have to, and the Bite is worth more. */
+    @ParameterizedTest
+    @CsvSource({"11, Bite at a", "20, Longbow at a"})
+    void theAttackBesideTheRoutineIsTheBestFromWhereTheCreatureStands(int x, String last) {
+        AttackProfile longbow = SureBlow.even(AC, "Longbow", AttackKind.RANGED, 40, DamageType.PIERCING).rangeFt(150).build();
+        Combatant archer = beast(List.of(routine(new Slot(List.of(BITE, longbow)))));
+
+        assertThat(deeds(1, hasted(archer), hero("a", new Cell(x, 10))).getLast()).isEqualTo(last);
     }
 
     @Test
