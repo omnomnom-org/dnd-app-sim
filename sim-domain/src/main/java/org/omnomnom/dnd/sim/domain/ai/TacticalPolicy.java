@@ -283,7 +283,7 @@ public final class TacticalPolicy {
      * strongest routine, then make whichever routine does the most from where the creature ended up, each attack with its
      * strongest usable profile (so a creature that cannot reach its target throws or shoots instead of doing nothing). A
      * creature that can do neither this turn may Dash towards its target, and then attacks nobody. An attack that cannot be
-     * made at the target any more goes to somebody else ({@link #routineTarget}).
+     * made at the target goes to somebody else ({@link #routineTarget}); it has no say in which routine that is.
      *
      * <p>A part of the routine that may be a save action is that one when it is ready and is expected to do more than the
      * attack; of equals the attack. One that catches a single creature is weighed against whom the attack
@@ -318,7 +318,8 @@ public final class TacticalPolicy {
             Optional<Combatant> at = routineTarget(self, slot, target, targets.enemies(), weights);
             Optional<AttackProfile> weapon = at.flatMap(victim -> bestAgainst(self, slot, victim, targets.enemies(), now));
             double attack = weapon.isEmpty() ? 0 : now.against(at.get()).worth(weapon.get());
-            if (!SaveActionTactics.usedInRoutine(api, slot.saveActions(), at.orElse(null), attack) && weapon.isPresent()) {
+            Combatant goneOnWith = isPastReach(self, slot, target) ? null : at.orElse(null);
+            if (!SaveActionTactics.usedInRoutine(api, slot.saveActions(), goneOnWith, attack) && weapon.isPresent()) {
                 api.attack(at.get(), weapon.get());
             }
         }
@@ -334,26 +335,29 @@ public final class TacticalPolicy {
      * Whom one attack of a routine is made at, from where the creature stands; empty when it is lost.
      *
      * <ul>
-     *   <li>While the target stands, the target; an attack that does not reach it is lost. One that it is spared because the
-     *       creature holds it (the tyrannosaurus's tail, once its jaws are shut) goes to the best-scored other opponent it
-     *       can be made at.
-     *   <li>When the target has dropped, the best-scored opponent the attack can be made at. The creature does not walk for
-     *       it. Nothing in the rules ties the attacks of one action to one target.
+     *   <li>While the target stands and the attack can be made at it, the target.
+     *   <li>Otherwise the best-scored opponent the attack can be made at: when the target has dropped, when the attack does not
+     *       reach it (a claw after a bite of 10 ft, or a walk that was cut short), and when the target is spared it because the
+     *       creature holds it (the tyrannosaurus's tail, once its jaws are shut). The creature does not walk for it. Nothing in
+     *       the rules ties the attacks of one action to one target.
      * </ul>
      */
     private static Optional<Combatant> routineTarget(
             Combatant self, AttackRoutine.Slot slot, Combatant target, List<Combatant> enemies, TacticsWeights weights) {
-        if (target.isConscious()) {
-            if (bestAgainst(self, slot, target, enemies, Footing.FREE).isPresent()) {
-                return Optional.of(target);
-            }
-            if (!reaches(slot, GridMath.distanceFt(self.position(), target.position()))) {
-                return Optional.empty();
-            }
+        if (target.isConscious() && bestAgainst(self, slot, target, enemies, Footing.FREE).isPresent()) {
+            return Optional.of(target);
         }
         List<Combatant> others = worthAttacking(standing(enemies)).stream()
                 .filter(e -> bestAgainst(self, slot, e, enemies, Footing.FREE).isPresent()).toList();
         return Picks.firstMax(others, e -> scoreTarget(self, e, weights));
+    }
+
+    /**
+     * Whether the target stands where no attack of this part of a routine reaches it. A save action in the attack's place is then
+     * aimed as well as it can be, and not at whom the attack has to make do with: it may reach the target where the attack does not.
+     */
+    private static boolean isPastReach(Combatant self, AttackRoutine.Slot slot, Combatant target) {
+        return target.isConscious() && !reaches(slot, GridMath.distanceFt(self.position(), target.position()));
     }
 
     /** Score a target for selection; higher is more attractive. */

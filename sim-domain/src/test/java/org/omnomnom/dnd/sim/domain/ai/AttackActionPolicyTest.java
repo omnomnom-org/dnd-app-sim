@@ -20,6 +20,7 @@ import org.omnomnom.dnd.sim.domain.combat.Ending;
 import org.omnomnom.dnd.sim.domain.combat.Limits;
 import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
 import org.omnomnom.dnd.sim.domain.combat.ResourceSpec;
+import org.omnomnom.dnd.sim.domain.combat.Rider;
 import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
@@ -523,22 +524,85 @@ class AttackActionPolicyTest {
         assertThat(other.hp()).isEqualTo(990);
     }
 
-    /**
-     * Held in place, nobody within the 5 ft of its slams, it throws its rock at the hero it would rather attack, 15 ft off. Its
-     * tail reaches 10 ft and so not that hero, who stands: the blow is lost, and does not go to the other, whom it would reach.
-     */
-    @Test
-    void anAttackOfARoutineThatDoesNotReachTheTargetThatStandsIsLost() {
+    /** A monster that is held in place: a rock and a tail that reaches 10 ft, or two slams at whom stands beside it. */
+    private static Combatant monsterHeldInPlace() {
         AttackProfile slam = melee("Slam", 5, 14);
         AttackProfile tail = melee("Tail", 10, 3);
         AttackProfile rock = SureBlow.usual(AC, "Rock", AttackKind.RANGED, 20, DamageType.BLUDGEONING).rangeFt(60).build();
-        Combatant monster = new Combatant(spec(ACTOR, Side.ENEMY, at(5, 5), 100).attacks(List.of(slam, tail, rock)).extraAttacks(1)
+        return new Combatant(spec(ACTOR, Side.ENEMY, at(5, 5), 100).attacks(List.of(slam, tail, rock)).extraAttacks(1)
                 .routines(List.of(routine(slam, slam), routine(rock, tail))).speedFt(0).build());
+    }
 
-        EventLog log = turn(monster, hero("dangerous", at(8, 5), 100, 40), hero("harmless", at(7, 6), 100, 1));
+    /**
+     * It throws its rock at the hero it would rather attack. The tail goes there too when it reaches that hero, who is then 10 ft
+     * off, though another stands as near. From 15 ft it does not, and goes to the best-scored of those it reaches.
+     */
+    @ParameterizedTest
+    @CsvSource({"7, dangerous", "8, dull"})
+    void anAttackOfARoutineThatDoesNotReachTheTargetGoesToSomebodyItReaches(int x, String struckByTheTail) {
+        EventLog log = turn(monsterHeldInPlace(), hero("harmless", at(7, 6), 100, 1), hero("dangerous", at(x, 5), 100, 40),
+                hero("dull", at(7, 4), 100, 2));
 
-        assertThat(attacked(log)).containsExactly("dangerous");
+        assertThat(weapons(log)).containsExactly("Rock", "Tail");
+        assertThat(attacked(log)).containsExactly("dangerous", struckByTheTail);
+    }
+
+    /**
+     * In a corridor the harmless hero stands before the dangerous one, whom it cannot get at with its claw. It goes at the first
+     * with all it has, and its bite does not go past that one to the second, though it would carry that far.
+     */
+    @Test
+    void anAttackThatReachesTheTargetGoesAtTheTarget() {
+        Combatant monster = monster(routine(BITE, CLAW));
+        Combatant harmless = hero("harmless", at(6, 5), 100, 1);
+        Grid corridor = Grid.builder(12, 6).fillRect(0, 0, 12, 5, true, false).build();
+        EventLog log = new EventLog();
+        Encounter e = Encounter.builder(corridor, List.of(monster, harmless, hero("dangerous", at(7, 5), 100, 40)), new LabeledRandom(SEED))
+                .policyFor(c -> c == monster ? TacticalPolicy.DEFAULT : TurnPolicy.IDLE).sink(log).build();
+        e.rollInitiative();
+        e.runRound();
+
+        assertThat(attacked(log)).containsExactly("harmless", "harmless");
+    }
+
+    /** Nobody is within the tail's 10 ft, or only somebody whom the blow would wake: it is lost. */
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void anAttackOfARoutineThatReachesNobodyIsLost(boolean asleepBesideIt) {
+        Combatant other = asleepBesideIt ? asleep(hero("asleep", at(7, 6), 100, 1)) : hero(FAR, at(8, 6), 100, 1);
+
+        EventLog log = turn(monsterHeldInPlace(), hero("dangerous", at(8, 5), 100, 40), other);
+
         assertThat(weapons(log)).containsExactly("Rock");
+        assertThat(attacked(log)).containsExactly("dangerous");
+    }
+
+    /**
+     * On its way to the hero it would rather attack it is struck, and the blow holds it where it is: past the guard, two paces from
+     * that hero. Its claws go at the guard.
+     */
+    @Test
+    void aWalkThatWasCutShortStillLeavesItSomebodyToAttack() {
+        EventLog log = turn(monster(routine(CLAW, CLAW)), guard(Side.PARTY), hero("dangerous", at(9, 5), 100, 40));
+
+        assertThat(log.of(CombatEvent.Opportunity.class)).hasSize(1);
+        assertThat(attacked(log)).containsExactly("guard", "guard");
+    }
+
+    /** The same with the Attack action of a hero, who has a second attack by its Extra Attack. */
+    @Test
+    void norAreTheAttacksOfAHeroLostWhenItsWalkWasCutShort() {
+        EventLog log = turn(new Combatant(fighter(1).position(at(5, 5)).build()), guard(Side.ENEMY), foe("dangerous", at(9, 5), 100, 40));
+
+        assertThat(log.of(CombatEvent.Opportunity.class)).hasSize(1);
+        assertThat(attacked(log)).containsExactly("guard", "guard");
+    }
+
+    /** Beside the actor, on its way east. Its blow holds whom it hits where they are. */
+    private static Combatant guard(Side side) {
+        AttackProfile hook = SureBlow.usual(AC, "Hook", AttackKind.MELEE, 1, DamageType.SLASHING).reachFt(5)
+                .onHit(Rider.of(Condition.RESTRAINED, Rider.Until.OPEN)).build();
+        return new Combatant(spec("guard", side, at(6, 5), 100).attacks(List.of(hook)).build());
     }
 
     /**

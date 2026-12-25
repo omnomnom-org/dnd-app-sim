@@ -14,6 +14,7 @@ import org.omnomnom.dnd.sim.domain.combat.AttackRoutine.Slot;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
 import org.omnomnom.dnd.sim.domain.combat.Encounter;
+import org.omnomnom.dnd.sim.domain.combat.Rider;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction.Cost;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction.Usage;
@@ -242,6 +243,24 @@ class RoutineSaveActionPolicyTest {
         Combatant fresh = hero("fresh", new Cell(10, 11));
         assertThat(deeds(1, beast(List.of(routine(attack(BITE), use(gaze)))), fresh, hurt(hero("dying", EAST), 961))).containsExactly("Bite at dying", "[Gaze on 1]");
         assertThat(fresh.hp()).isEqualTo(STURDY - 80);
+    }
+
+    /**
+     * A blow on its way holds it two paces from the hero it goes for. The bite carries that far; its pincers do not, and would have
+     * to make do with the guard beside it. The gaze in their place does not: it is for the hero, to whom it does most.
+     */
+    @Test
+    void whatCatchesOneCreatureDoesNotMakeDoWithWhomTheAttackIsLeftWith() {
+        AttackProfile pincers = SureBlow.even(AC, "Pincers", AttackKind.MELEE, 20, DamageType.SLASHING).reachFt(5).build();
+        AttackProfile hook = SureBlow.even(18, "Hook", AttackKind.MELEE, 1, DamageType.SLASHING).reachFt(5)
+                .onHit(Rider.of(Condition.RESTRAINED, Rider.Until.OPEN)).build();
+        SaveAction gaze = action("Gaze", new Area.Single(60), 80, new Usage.AtWill());
+        Combatant guard = new Combatant(hero("guard", EAST, 30).spec().toBuilder().attacks(List.of(hook)).build());
+        Combatant target = hurt(hero("target", new Cell(14, 10)), 500);
+
+        assertThat(deeds(1, beast(List.of(routine(attack(BITE), attackOr(pincers, gaze)))), guard, target)).containsExactly("Bite at target", "[Gaze on 1]");
+        assertThat(target.hp()).isEqualTo(STURDY - 500 - 30 - 80);
+        assertThat(guard.hp()).isEqualTo(30);
     }
 
     /** What a routine is chosen for is what it will do: 80 to the fresh hero is no reason for the one that goes at the other. */

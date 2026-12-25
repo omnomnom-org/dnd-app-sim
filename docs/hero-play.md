@@ -334,7 +334,12 @@ fighter, paladin or monk with more than one attack, and on up to one in eight of
   it can bring that weapon to on a walk it would make for any attack. With none of those either it uses its other weapon: from where it
   stands, else after a walk that brings somebody into its range. Otherwise the attacks are lost, and it stays.
 - **A stat block's routine**, so the monsters gain by the rule as well: each attack that is left goes to the best-scored
-  hero that attack reaches from where the monster stands. It does not walk for it.
+  hero that attack reaches from where the monster stands. It does not walk for it. So does an attack that does not reach the target
+  while the target still stands (before, it was lost): a claw of 5 ft after a bite of 10, or all of them
+  when an Opportunity Attack stopped the walk. An attack that reaches the target goes at the target. That is rare, for a monster
+  closes in until all its attacks reach: it changed 3 of 3,069 fights of two monsters of a kind against the four fillers, a monster's
+  attacks in 1 of 14,976 of a party on the library, and none of 25,344 of a lone hero. A hero's attacks were never lost so: each one after the
+  first is made at the target or else at somebody else.
 - **The rays of a spell**: the other enemies in the spell's range, best-scored first.
 
 A creature held by something damage would end is passed over while anybody else is up, here as everywhere. And **no spell

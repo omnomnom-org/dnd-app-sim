@@ -30,7 +30,8 @@ import org.omnomnom.dnd.sim.domain.grid.GridMath;
  *
  * <p>One that is a part of the creature's Multiattack is used in its place in that routine, when it is worth more than the
  * attack it takes the place of ({@link #usedInRoutine}). There one that does something to a single creature is for the creature
- * that the attack would be made at, and for nobody else, as long as that attack can be made: a creature that has begun on one
+ * that the attack would be made at, and for nobody else, unless that attack does not reach whom the creature goes for or can be
+ * made at nobody: a creature that has begun on one
  * opponent does not turn to a fresh one because there is more left of it to hurt. Used alone, instead of all attacks, it has to be worth more than the
  * whole routine, itself included.
  *
@@ -153,7 +154,8 @@ final class SaveActionTactics {
      * is strictly more than {@code otherwise}. One that catches a single creature is aimed at {@code attacked}, any other as well
      * as it can be. Returns whether one was used.
      *
-     * @param attacked whom the attack would be made at; null when none can be made, and then every action is aimed as well as it can be
+     * @param attacked whom the attack would be made at; null when none can be made at whom the creature goes for, and then every action
+     *     is aimed as well as it can be
      * @param otherwise what is expected of the attack; 0 when none can be made
      */
     static boolean usedInRoutine(TurnApi api, List<SaveAction> actions, Combatant attacked, double otherwise) {

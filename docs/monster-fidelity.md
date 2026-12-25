@@ -73,7 +73,8 @@ Details that matter when reading results:
 - **Choosing a routine.** A monster closes in for the routine that deals the most if it can reach a target for it.
   It then plays whichever routine deals the most from where it stands, each attack with the strongest option it can
   use. When the target drops, each attack that is left goes to another hero it reaches from where the monster stands
-  (since rules version 6; before, the turn stopped there): see [hero-play.md](hero-play.md#the-rest-of-the-attacks).
+  (since rules version 6; before, the turn stopped there), and so does one that does not reach a target that stands: see
+  [hero-play.md](hero-play.md#the-rest-of-the-attacks).
 - **Shooting beside a hero.** A monster's ranged attack has Disadvantage while a hero that can act stands within 5 ft of
   it (since rules version 6), and counts for that much less when the monster picks among its attacks: both of two rolls have
   to hit ([The chance to hit](#the-chance-to-hit)). Against an Armor Class 9 above the bonus of their surest attack 14 monsters
@@ -600,8 +601,9 @@ monster's attacks in the same place and the same way a caster weighs a spell aga
   hit (since rules version 9). At a chance of 0.6 that is 1.4 times its usual worth. So a stalker that holds somebody goes on with
   its Morningstar and not with its Javelin, and an ankheg bites what it holds and keeps its Acid Spray. No other source of
   Advantage is weighed.
-- **An attack that the target is spared** (the Tail of the tyrannosaurus, at what its jaws hold) goes to the best other
-  opponent it can be made at from there, or is lost.
+- **An attack that the target is spared** (the Tail of the tyrannosaurus, at what its jaws hold), or that does not reach it, goes
+  to the best other opponent it can be made at from there, or is lost. A save action in the place of one that does not reach the
+  target is not tied to that other opponent: it is aimed as well as it can be, and may reach the target.
 
 The young red dragon shows the rule. Fire Breath averages 56 and a success halves it, so it is worth 42 for each
 hero in the cone. Three Rends average 49.5, and with a bonus of +10 they are worth 32.2 against an Armor Class of 18, which they
