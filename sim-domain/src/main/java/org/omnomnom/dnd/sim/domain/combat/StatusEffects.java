@@ -3,7 +3,9 @@ package org.omnomnom.dnd.sim.domain.combat;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
 import org.omnomnom.dnd.sim.domain.combat.spell.BuffSpec;
@@ -183,17 +185,24 @@ final class StatusEffects {
 
     /**
      * What the effects leave of a Speed of {@code speedFt}: nothing when one of them makes it 0, else half of it,
-     * rounded down to a whole cell, when any halves it, less what each slower one takes; never below 0.
+     * rounded down to a whole cell, when any halves it, less what each slower one takes; never below 0. Of effects of one
+     * name, from however many creatures, only the worst counts. Not in the seed; the 2024 rules as remembered: "when two
+     * or more game features have the same name, only the effects of one of them, the most potent one, apply while the
+     * durations of the effects overlap."
      */
     int slowed(int speedFt) {
         int left = any(e -> e.limits().speed().equals(Limits.Speed.HALVED)) ? speedFt / 2 / CELL_FT * CELL_FT : speedFt;
+        Map<String, Integer> slower = new HashMap<>();
         for (ActiveEffect a : active) {
             if (a.spec.limits().speed() instanceof Limits.Speed.Zero) {
                 return 0;
             }
             if (a.spec.limits().speed() instanceof Limits.Speed.Slower(int ft)) {
-                left -= ft;
+                slower.merge(a.spec.name(), ft, Math::max);
             }
+        }
+        for (int ft : slower.values()) {
+            left -= ft;
         }
         return Math.max(0, left);
     }

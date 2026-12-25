@@ -7,23 +7,31 @@ import org.omnomnom.dnd.sim.domain.combat.ExtraDamage;
 import org.omnomnom.dnd.sim.domain.combat.Feature;
 import org.omnomnom.dnd.sim.domain.combat.OnHitContext;
 import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
+import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
 
 /**
  * Rage: resistance to bludgeoning, piercing and slashing and a damage bonus on melee attacks while raging.
  *
- * <p>Documented simplification (as upstream): Rage auto-activates on the owner's first turn if a use is available and
- * stays active for the rest of the fight, since the extend-each-turn rule almost always keeps it up in combat. The
- * bonus is applied to every melee attack, which assumes Strength-based melee for these builds.
+ * <p>The barbarian enters it as a Bonus Action, when it has a use of it and is not raging. It ends when the barbarian is
+ * Incapacitated (the seed: "it ends early if you ... have the Incapacitated condition"), and does not last from one fight
+ * to the next ("You can maintain a Rage for up to 10 minutes"). From level 15 it takes more to end it, Persistent Rage:
+ * "Your Rage ends early if you have the Unconscious condition (not just the Incapacitated condition)".
+ *
+ * <p>Documented simplification (as upstream): otherwise it stays active, since the extend-each-turn rule almost always
+ * keeps it up in combat. The bonus is applied to every melee attack, which assumes Strength-based melee for these builds.
  */
 public final class RageFeature implements Feature {
 
     private final int damageBonus;
+    private final boolean persistent;
     private boolean raging;
 
-    public RageFeature(int damageBonus) {
+    /** @param persistent the barbarian has Persistent Rage: nothing less than being Unconscious ends its Rage */
+    public RageFeature(int damageBonus, boolean persistent) {
         this.damageBonus = damageBonus;
+        this.persistent = persistent;
     }
 
     @Override
@@ -32,10 +40,22 @@ public final class RageFeature implements Feature {
     }
 
     @Override
-    public void onTurnStart(Combatant self) {
-        if (!raging && self.spendResource(ResourceIds.RAGE, 1)) {
-            raging = true;
+    public boolean startAsBonusAction(Combatant self) {
+        if (raging || !self.spendResource(ResourceIds.RAGE, 1)) {
+            return false;
         }
+        raging = true;
+        return true;
+    }
+
+    @Override
+    public void onIncapacitated(Combatant self) {
+        raging &= persistent && !self.hasCondition(Condition.UNCONSCIOUS);
+    }
+
+    @Override
+    public void onFightOver(Combatant self) {
+        raging = false;
     }
 
     @Override

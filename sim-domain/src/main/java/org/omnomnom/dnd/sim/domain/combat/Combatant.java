@@ -71,7 +71,7 @@ public final class Combatant {
         this.abilities = spec.abilities();
         this.ac = spec.ac();
         this.maxHp = spec.maxHp();
-        this.vitals = new Vitals(spec.maxHp());
+        this.vitals = new Vitals(spec.maxHp(), spec.diesAtZero());
         this.speedFt = spec.speedFt();
         this.proficiencyBonus = CoreRules.proficiencyBonus(spec.level());
         this.saveProf = spec.saveProficiencies();
@@ -206,6 +206,14 @@ public final class Combatant {
 
     public int exhaustionLevel() {
         return vitals.exhaustionLevel();
+    }
+
+    /**
+     * Bloodied: a word of the seed's stat blocks that it does not explain. The 2024 rules as remembered: "A creature is
+     * Bloodied while it has half its Hit Points or fewer remaining."
+     */
+    public boolean isBloodied() {
+        return hp() * 2 <= maxHp;
     }
 
     /** Alive and above 0 HP (not unconscious). */
@@ -370,6 +378,7 @@ public final class Combatant {
         markedTarget = null;
         effects.endAllOfTheFight(id);
         effects.endConcentrationBuffs(id);
+        features.forEach(f -> f.onFightOver(this));
     }
 
     // ---- legendary actions ---------------------------------------------------------------------
@@ -457,6 +466,37 @@ public final class Combatant {
         return DamageResponse.NORMAL;
     }
 
+    /** Whether the creature takes nothing of damage of that type and regains it as Hit Points (Fire Absorption). */
+    public boolean absorbs(DamageType type) {
+        for (Feature f : features) {
+            if (f.absorbs(type)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Whether damage of that type cannot hurt the creature: it is immune to it, or absorbs it. A feature can make a creature
+     * resistant and not immune, so none is asked ({@link #damageResponseFor}): a policy asks this for every attack it weighs.
+     */
+    public boolean isUnhurtBy(DamageType type) {
+        return damageResponses.get(type) == DamageResponse.IMMUNE || absorbs(type);
+    }
+
+    /**
+     * Whether no spell can do more to the creature than what a successful save leaves: it succeeds on every save that magic
+     * forces, and the attack rolls of spells miss it (Greater Magic Resistance).
+     */
+    public boolean isProofAgainstMagic() {
+        for (Feature f : features) {
+            if (f.isProofAgainstMagic()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** Tell the creature's features that it took {@code dealt} damage of {@code type} (after resistances). */
     public void noteDamage(DamageType type, int dealt) {
         if (dealt > 0) {
@@ -534,6 +574,11 @@ public final class Combatant {
     /** Whether something holds this creature that it could try to escape from. */
     public boolean isHeld() {
         return !effects.holds().isEmpty();
+    }
+
+    /** Whether {@code holder} is what holds this creature, with whatever attack or action. */
+    public boolean isHeldBy(Combatant holder) {
+        return effects.holds().stream().anyMatch(hold -> hold.source().equals(holder.id));
     }
 
     /**

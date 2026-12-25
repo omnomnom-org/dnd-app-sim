@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -28,6 +29,7 @@ import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
+import org.omnomnom.dnd.sim.domain.core.DamageResponse;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
@@ -210,6 +212,16 @@ class MarkPolicyTest {
 
         assertThat(casts(log)).isEqualTo(hexes ? List.of(HEX, BLAST) : List.of(BLAST));
         assertThat(marked(log)).isEqualTo(hexes ? List.of(NEXT) : List.of());
+    }
+
+    /** On a creature that Necrotic damage cannot hurt it is worth nothing, nor when the blasts it would add to cannot hurt it. */
+    @ParameterizedTest
+    @CsvSource({"FIRE, true", "NECROTIC, false", "FORCE, false"})
+    void aHexIsNotCastOnACreatureItCannotHurt(DamageType immuneTo, boolean hexes) {
+        Combatant target = new Combatant(spec(NEXT, Side.ENEMY, at(12, 5), 100).attacks(List.of(sword(5)))
+                .damageResponses(Map.of(immuneTo, DamageResponse.IMMUNE)).build());
+
+        assertThat(casts(turn(warlock(), target)).contains(HEX)).isEqualTo(hexes);
     }
 
     /**

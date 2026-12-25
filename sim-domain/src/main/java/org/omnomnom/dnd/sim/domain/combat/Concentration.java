@@ -89,7 +89,7 @@ final class Concentration {
         // The stream label uses the counter before it is incremented; the buff tag sees the incremented value,
         // matching the TypeScript argument evaluation order.
         int seq = ctx.nextConcentrationSeq();
-        SaveResult save = rolls.save(target.id() + ":conc:" + seq, target, Ability.CON, "conc:" + (seq + 1), dc);
+        SaveResult save = rolls.save(target.id() + ":conc:" + seq, target, SavingThrow.against(Ability.CON, dc), "conc:" + (seq + 1));
         if (!save.success()) {
             end(target);
         }
@@ -104,10 +104,14 @@ final class Concentration {
 
     /**
      * The creature may have just dropped to 0 Hit Points, died or become Incapacitated: if it can no longer act, its
-     * concentration ends. Nothing is rolled.
+     * concentration ends, and so does whatever of its features ends with it (Rage, Wild Shape). Nothing is rolled.
      */
     void afterItCannotAct(Combatant creature) {
-        if (creature.concentratingOn() != null && !Conditions.canAct(creature)) {
+        if (Conditions.canAct(creature)) {
+            return;
+        }
+        creature.features().forEach(feature -> feature.onIncapacitated(creature));
+        if (creature.concentratingOn() != null) {
             end(creature);
         }
     }

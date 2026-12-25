@@ -1024,10 +1024,19 @@ components:
     AbilityEvent:
       type: object
       description: |
-        A creature used a named ability that is neither an attack nor a spell: an action that forces
-        saving throws (a breath weapon, a roar), the attempt to break free of a grip (`Escape`) or a rogue's
-        `Steady Aim`. The last two have 0 `targets` and 0 `damage`. Logged
-        after everything the damage caused (`down`, `death`, `deathSave`, `concentrationBroken`).
+        A creature used a named ability that is neither an attack nor a spell, or tried to break free of what
+        holds it:
+
+        - an action that forces saving throws (a breath weapon, a roar), or what happens at its death
+          (`Death Burst`, cost `none`). Logged after everything the damage caused (`down`, `death`,
+          `deathSave`, `concentrationBroken`);
+        - `Escape`: an action spent on breaking free, with 0 targets and 0 damage;
+        - a rogue's `Steady Aim`, with 0 targets and 0 damage;
+        - a parry (`Parry`, `Riposte`; cost `reaction`): the hit it turned into a miss follows as an event of
+          its own. A counterattack counts in `targets` and `damage`: 0 and 0 when there was none;
+        - `Legendary Resistance` (cost `none`): a failed save that the creature chose to succeed on, with 0
+          targets and 0 damage.
+
         An area also hurts the opponents that lie in it at 0 Hit Points: each fails a death save
         (a `deathSave` event with `cause: damage`) and may die of it. They are not counted in
         `targets`, and what they take is not in `damage`, which is Hit Points lost.
@@ -1035,9 +1044,9 @@ components:
       properties:
         kind: { const: ability }
         source: { type: string }
-        ability: { type: string, description: "The ability's name; for a monster's action the name in the stat block." }
-        cost: { type: string, enum: [action, bonus-action, legendary], description: What the creature paid to use it. }
-        targets: { type: integer, minimum: 0, description: 'How many conscious creatures had to save; 0 for an ability that forces no save. The creatures at 0 Hit Points in the area are not counted.' }
+        ability: { type: string, description: "The ability's name (`Escape` for an attempt to break free); for a monster's action the name in the stat block." }
+        cost: { type: string, enum: [action, bonus-action, legendary, reaction, none], description: What the creature paid to use it. }
+        targets: { type: integer, minimum: 0, description: 'How many conscious creatures had to save, or were struck back at; 0 for an ability that does neither. The creatures at 0 Hit Points in the area are not counted.' }
         damage: { type: integer, minimum: 0, description: The damage dealt to all of them together. }
     RechargeEvent:
       type: object

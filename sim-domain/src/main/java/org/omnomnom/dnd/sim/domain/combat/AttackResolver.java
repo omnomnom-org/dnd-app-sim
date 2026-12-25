@@ -39,11 +39,18 @@ public final class AttackResolver {
         }
     }
 
-    /** @param d20 the roll; 0 for a save that failed without one */
+    /** @param d20 the roll; 0 for a save that was decided without one */
     public record SaveResult(int d20, int total, boolean success) {
 
         /** The save of a creature that automatically fails it (Paralyzed, on a Dexterity save): nothing is rolled. */
         static final SaveResult FAILED_WITHOUT_A_ROLL = new SaveResult(0, 0, false);
+        /** The save of a creature that automatically succeeds on it (the rakshasa, against a spell): nothing is rolled. */
+        static final SaveResult SUCCEEDED_WITHOUT_A_ROLL = new SaveResult(0, 0, true);
+
+        /** This save, failed as it was, turned into a success (Legendary Resistance). */
+        SaveResult turned() {
+            return new SaveResult(d20, total, true);
+        }
     }
 
     public static AttackResult resolveAttack(Rng rng, AttackParams params) {

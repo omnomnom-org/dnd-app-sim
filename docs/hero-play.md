@@ -19,6 +19,7 @@ On its turn a creature goes through these steps in order; most do nothing for mo
 
 | Step | What it decides | Costs |
 |---|---|---|
+| Rage, Wild Shape | a barbarian or a druid that can begin one does (since rules version 7) | Bonus Action, a use |
 | Stand up | a creature that lies Prone gets up when it can (since rules version 5) | half its Speed |
 | Lay on Hands | whether the paladin heals somebody it can touch, itself included | Bonus Action, the pool |
 | Heal | whether a heal spell is cast, on whom, and whether the caster walks to deliver it | Bonus Action or action, a slot |
@@ -153,6 +154,9 @@ opponents that lie in them at 0 Hit Points:
 - **nothing is aimed at the fallen**: the lists the policies plan with hold conscious creatures only, so no aim
   moves because somebody lies there, and nothing is ever used on the fallen alone. A creature the area itself drops
   is not hit a second time.
+
+Since rules version 7 only heroes lie at 0 Hit Points: a monster is dead there, so of a hero's own areas nothing of this
+is left ([monster-fidelity.md](monster-fidelity.md#traits-reactions-and-dying)).
 
 Control spells and effects with a single target leave the fallen alone, and nobody attacks a creature at 0 Hit
 Points on purpose: the engine refuses the attack.
@@ -411,7 +415,26 @@ heroes that means as well:
   aura of a paladin in that state is out.
 - A hero with "either an action or a Bonus Action, not both" keeps its action: it does not mark, move a mark or take
   Steady Aim, heal itself with a word or a touch, or Quicken a spell, and a monk has no strikes beside its action. Only an ally at 0 Hit Points is
-  worth it.
+  worth it. A hero whose action had no use asks for its touch, its word, its Rage or its form once more (since rules
+  version 7).
+
+**Since rules version 7** ([monster-fidelity.md](monster-fidelity.md#traits-reactions-and-dying)) the monsters have traits and
+reactions, and die at 0 Hit Points. For heroes that means as well:
+
+- **Rage and Wild Shape cost the Bonus Action** the seed gives them ("You can enter it as a Bonus Action", "As a Bonus Action,
+  you shape-shift into a Beast form"). A barbarian and a druid begin the first turn on which they can with it, before anything
+  else: nothing else that the builds of today do with a Bonus Action competes with it (the druid's heal, Cure Wounds, is an
+  action). Before, both began by themselves at the start of the turn and cost nothing.
+- **Both end when their owner is Incapacitated**: a Rage ("it ends early if you ... have the Incapacitated condition"; from
+  level 15 only when it falls Unconscious) and a form, whose Temporary Hit Points stay. Each can be begun again while uses
+  are left. A Rage does not last from one fight of a day to the next.
+- **A spell or a weapon whose damage cannot hurt the target** counts nothing when the policy chooses, and a damage spell that
+  would hurt nobody is not cast ([how a creature chooses](monster-fidelity.md#how-a-monster-chooses)). Nor is one that cannot
+  reach the rakshasa, which spell attacks miss and which succeeds on every save against a spell: it is hurt with weapons, and
+  with half a Fireball. That heroes know what a creature is immune to, from the first round on, is an
+  [assumption](monster-fidelity.md#assumptions).
+- **The policy does not know** that a dragon can choose to succeed on a save, or that a golem saves with Advantage: it still
+  assumes half of all saves fail.
 
 ## What the policy deliberately does not do
 

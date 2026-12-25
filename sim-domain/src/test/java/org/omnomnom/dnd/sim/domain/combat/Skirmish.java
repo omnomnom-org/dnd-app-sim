@@ -48,7 +48,9 @@ final class Skirmish {
 
     /** What damage goes through in a fight, over this one's concentration and effects. */
     DamageApplier applier() {
-        return new DamageApplier(ctx, resolvers.concentration(), resolvers.effects());
+        DamageApplier applier = new DamageApplier(ctx, new Rolls(ctx), resolvers.concentration(), resolvers.effects());
+        applier.atDeath(resolvers.saveActions()::useAtDeath);
+        return applier;
     }
 
     /** What effects go through in a fight. */

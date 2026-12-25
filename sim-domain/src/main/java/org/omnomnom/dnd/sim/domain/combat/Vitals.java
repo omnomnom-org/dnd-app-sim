@@ -6,10 +6,15 @@ import org.omnomnom.dnd.sim.domain.rng.Rng;
 /**
  * Hit Points, temporary HP, exhaustion and the 0-HP / death-save pipeline of one combatant. Purely internal:
  * condition flags and Wild Shape side effects stay with {@link Combatant}.
+ *
+ * <p>A hero at 0 Hit Points lies dying and makes death saves; a monster is dead there. Not in the seed; the 2024 rules as
+ * remembered: "Monster Death. A monster dies the instant it drops to 0 Hit Points, although a Dungeon Master can ignore this
+ * rule for an individual monster and treat it like a character." This simulator makes no exception.
  */
 final class Vitals {
 
     private final int maxHp;
+    private final boolean diesAtZero;
     private int hp;
     private int tempHp;
     private int exhaustionLevel;
@@ -18,8 +23,10 @@ final class Vitals {
     private boolean stable;
     private boolean dead;
 
-    Vitals(int maxHp) {
+    /** @param diesAtZero the creature is dead at 0 Hit Points and never dying */
+    Vitals(int maxHp, boolean diesAtZero) {
         this.maxHp = maxHp;
+        this.diesAtZero = diesAtZero;
         this.hp = maxHp;
     }
 
@@ -69,6 +76,7 @@ final class Vitals {
     // Package-private mutators for the engine and tests.
     void setHp(int v) {
         this.hp = v;
+        this.dead |= v == 0 && diesAtZero;
     }
 
     void setDead(boolean v) {
@@ -127,6 +135,10 @@ final class Vitals {
         if (overflow >= maxHp) {
             dead = true;
             return new DamageOutcome(maxHp, absorbedByTemp, true, true, 0);
+        }
+        if (diesAtZero) {
+            dead = true;
+            return new DamageOutcome(toHp, absorbedByTemp, true, true, 0);
         }
         // Drop to 0: unconscious, death saves reset.
         deathSuccesses = 0;

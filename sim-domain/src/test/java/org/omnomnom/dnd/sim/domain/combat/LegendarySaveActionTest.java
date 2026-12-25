@@ -195,7 +195,7 @@ class LegendarySaveActionTest {
     void ofTwoOptionsWorthTheSameTheFirstListedWins() {
         // A flat 11 on one hero is worth exactly a claw's average.
         LegendaryOption burst = LegendaryOption.of(burst(11), false);
-        assertThat(burst.saveAction().averageDamage()).isEqualTo(CLAW.averageDamage());
+        assertThat(burst.saveAction().averageDamageTo(hero("h0", new Cell(11, 10), FAILS))).isEqualTo(CLAW.averageDamage());
 
         EventLog attackFirst = idleRounds(1, boss(3, POUNCE, burst), hero("h0", new Cell(11, 10), FAILS));
         assertThat(uses(attackFirst)).isEmpty();

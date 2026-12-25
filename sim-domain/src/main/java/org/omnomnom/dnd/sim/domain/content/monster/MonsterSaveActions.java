@@ -29,7 +29,8 @@ import org.omnomnom.dnd.sim.domain.grid.Area;
  * <ul>
  *   <li>the transcription says the engine can play it and gives it one of the five shapes;</li>
  *   <li>it is an action, a bonus action, or a legendary option that names no attack (one that names an attack is an
- *       attack option or a gap, see {@link MonsterTactics#legendaryOptions});</li>
+ *       attack option or a gap, see {@link MonsterTactics#legendaryOptions}), or a trait that happens when the monster
+ *       dies;</li>
  *   <li>the seed has the row, with a save ability and a DC, and at least one damage row is left once the damage dealt
  *       only later or only sometimes is taken out, or a failed save does something else that was read;</li>
  *   <li>the row has one usage limit at most: a row with both a Recharge and uses a day is not played, the engine
@@ -65,7 +66,13 @@ final class MonsterSaveActions {
 
     /** The save actions the monster uses on its own turn: its actions and bonus actions, in the transcription's order. */
     List<SaveAction> onItsTurn() {
-        return played.stream().map(Played::action).filter(a -> a.cost() != SaveAction.Cost.LEGENDARY).toList();
+        return played.stream().map(Played::action)
+                .filter(a -> a.cost() == SaveAction.Cost.ACTION || a.cost() == SaveAction.Cost.BONUS_ACTION).toList();
+    }
+
+    /** What happens at the moment the monster dies, in the transcription's order. */
+    List<SaveAction> atDeath() {
+        return played.stream().map(Played::action).filter(a -> a.cost() == SaveAction.Cost.ON_DEATH).toList();
     }
 
     /** The legendary option of that name, when it is a save action the engine plays. */
@@ -132,7 +139,8 @@ final class MonsterSaveActions {
 
     /**
      * What using the action costs, by its section. A legendary action is taken through the legendary option of its
-     * name, so it needs that option, and one that makes no attack: an option holds an attack or a save action.
+     * name, so it needs that option, and one that makes no attack: an option holds an attack or a save action. Of the
+     * traits, those are played that happen at the monster's death, and they cost nothing.
      */
     private static Optional<SaveAction.Cost> cost(MonsterMechanics.SaveAction transcribed, MonsterMechanics mechanics) {
         return switch (transcribed.section()) {
@@ -142,6 +150,7 @@ final class MonsterSaveActions {
                     .filter(o -> o.name().equals(transcribed.name()) && o.attacks().isEmpty())
                     .findFirst()
                     .map(o -> SaveAction.Cost.LEGENDARY);
+            case MonsterFidelity.SECTION_TRAIT -> transcribed.onDeath() ? Optional.of(SaveAction.Cost.ON_DEATH) : Optional.empty();
             default -> Optional.empty();
         };
     }

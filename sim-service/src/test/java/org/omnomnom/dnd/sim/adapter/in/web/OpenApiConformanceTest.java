@@ -110,16 +110,17 @@ class OpenApiConformanceTest {
         // goblins, one of them a barbarian with the Hit Points to walk out of a goblin's reach, with the first seed for
         // which one of the goblins' strikes at a hero walking away lands (seed 1). The next is there for the Dash: two
         // heroes and four zombies, which are slow, so that a Dash towards them ends where none can walk up and strike
-        // (seed 1, the first; four Dashes). The last is there for an ability that forces no save: a rogue takes aim.
+        // (seed 1, the first; four Dashes). The one after it is there for an ability that forces no
+        // save: a rogue takes aim.
         Set<String> seen = new TreeSet<>();
-        Set<String> abilities = new TreeSet<>();
         Set<String> costs = new TreeSet<>();
+        Set<String> abilities = new TreeSet<>();
         Set<Boolean> recharged = new TreeSet<>();
         int opportunityAttacksThatHit = 0;
         int dashes = 0;
         int deathSavesFailedByDamage = 0;
         int longestPath = 0;
-        String[] bodies = {
+        List<String> bodies = new ArrayList<>(List.of(
             """
             {"level":11,"party":[{"type":"build","genome":{"classSlug":"paladin"}},{"type":"filler","role":"healer"},{"type":"filler","role":"buffer"},
              {"type":"filler","role":"controller"},{"type":"filler","role":"sustained-dps"}],
@@ -147,8 +148,23 @@ class OpenApiConformanceTest {
             {"level":5,"party":[{"type":"build","genome":{"classSlug":"fighter"}},{"type":"filler","role":"tank"}],
              "enemies":[{"monsterSlug":"zombie","count":4}],"runs":1,"seed":1,"includeLog":true}""",
             """
-            {"level":3,"party":[{"type":"build","genome":{"classSlug":"rogue"}}],"enemies":[{"monsterSlug":"zombie","count":1}],"runs":1,"seed":1,"includeLog":true}"""
-        };
+            {"level":3,"party":[{"type":"build","genome":{"classSlug":"rogue"}}],"enemies":[{"monsterSlug":"zombie","count":1}],"runs":1,"seed":1,"includeLog":true}"""));
+        // What happens at a death, a riposte, a Legendary Resistance, an area over the fallen and a strike at somebody who walks
+        // away are in some of these fights.
+        for (int seed = 1; seed <= 20; seed++) {
+            bodies.add("""
+                    {"level":3,"party":[{"type":"build","genome":{"classSlug":"fighter"}},{"type":"filler","role":"tank"},{"type":"filler","role":"controller"}],
+                     "enemies":[{"monsterSlug":"pirate-captain","count":1},{"monsterSlug":"magma-mephit","count":4}],"runs":1,"seed":%d,"includeLog":true}"""
+                    .formatted(seed));
+            bodies.add("""
+                    {"level":11,"party":[{"type":"build","genome":{"classSlug":"monk"}},{"type":"filler","role":"controller"}],
+                     "enemies":[{"monsterSlug":"adult-white-dragon","count":1}],"runs":1,"seed":%d,"includeLog":true}"""
+                    .formatted(seed));
+            bodies.add("""
+                    {"level":5,"party":[{"type":"build","genome":{"classSlug":"fighter"}},{"type":"filler","role":"tank"},{"type":"filler","role":"sustained-dps"}],
+                     "enemies":[{"monsterSlug":"ogre","count":3}],"runs":1,"seed":%d,"includeLog":true}"""
+                    .formatted(seed));
+        }
         for (String b : bodies) {
             JsonNode r = send("/api/v1/simulate/encounter", b, 200);
             conforms(r, "EncounterResponse");
@@ -156,8 +172,8 @@ class OpenApiConformanceTest {
                 String kind = e.get("kind").asString();
                 seen.add(kind);
                 if (kind.equals("ability")) {
-                    abilities.add(e.get("ability").asString());
                     costs.add(e.get("cost").asString());
+                    abilities.add(e.get("ability").asString());
                 } else if (kind.equals("recharge")) {
                     recharged.add(e.get("recharged").asBoolean());
                 } else if (kind.equals("move")) {
@@ -179,10 +195,10 @@ class OpenApiConformanceTest {
         assertThat(seen).containsExactly(
                 "ability", "attack", "buffApplied", "buffBoost", "concentrationBroken", "condition", "controlDenied", "dash", "death", "deathSave",
                 "down", "end", "heal", "initiative", "legendary", "marked", "move", "opportunity", "recharge", "round", "spell", "turn");
-        // A save action paid for in each of the three ways, and a Recharge roll that came up short and one that did not.
-        assertThat(costs).containsExactly("action", "bonus-action", "legendary");
+        // An ability paid for in each of the ways there are, and a Recharge roll that came up short and one that did not.
+        assertThat(costs).containsExactly("action", "bonus-action", "legendary", "none", "reaction");
+        assertThat(abilities).contains("Death Burst", "Legendary Resistance", "Riposte", "Steady Aim");
         assertThat(recharged).containsExactly(false, true);
-        assertThat(abilities).contains("Steady Aim");
         // Every move carries the cells it walked, from its first to its last; some walk several cells. And an
         // opportunity attack is made while the mover is still in reach, so some of them hit.
         assertThat(longestPath).isGreaterThan(2);
@@ -277,8 +293,8 @@ class OpenApiConformanceTest {
     @Test
     void theSaveActionEventSchemasRejectWhatTheEngineNeverLogs() throws Exception {
         assertThat(OpenApiSchema.violations(mapper.readTree(
-                "{\"kind\":\"ability\",\"source\":\"d\",\"ability\":\"b\",\"cost\":\"reaction\",\"targets\":1,\"damage\":3}"), "CombatEvent"))
-                .anyMatch(e -> e.contains("reaction"));
+                "{\"kind\":\"ability\",\"source\":\"d\",\"ability\":\"b\",\"cost\":\"free\",\"targets\":1,\"damage\":3}"), "CombatEvent"))
+                .anyMatch(e -> e.contains("free"));
         assertThat(OpenApiSchema.violations(mapper.readTree(
                 "{\"kind\":\"recharge\",\"id\":\"d\",\"ability\":\"b\",\"d6\":7,\"recharged\":true}"), "CombatEvent"))
                 .anyMatch(e -> e.contains("above 6"));

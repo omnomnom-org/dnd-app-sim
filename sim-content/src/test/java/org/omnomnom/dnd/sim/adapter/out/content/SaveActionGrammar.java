@@ -30,7 +30,7 @@ import tools.jackson.databind.node.ObjectNode;
  * (a failed save deals none at once, or the seed has no damage row, and not every sentence about what it does instead
  * was read), {@code grappled} (it targets
  * creatures the monster has grappled or swallowed), {@code own-space} (creatures in its own or its destination space),
- * {@code trigger} (it happens in response to something), {@code target-condition} (the target must already be in some
+ * {@code trigger} (it happens in response to something, other than the monster's death, which {@code onDeath} says), {@code target-condition} (the target must already be in some
  * state) and {@code preamble} (the monster moves first). Two more reasons are only ever set by the overrides file, on a
  * row that reads as playable: {@code shape} and {@code sequence}.
  *
@@ -118,6 +118,7 @@ final class SaveActionGrammar {
     private static final String ONE = "one ";
     private static final String THAT_POINT = "centered on that point";
     private static final String OTHER = "other";
+    private static final String TRAIT = "trait";
 
     private static final String CONDITION = "(?:Blinded|Charmed|Deafened|Frightened|Grappled|Incapacitated|Invisible|Paralyzed"
             + "|Petrified|Poisoned|Prone|Restrained|Stunned|Unconscious)";
@@ -189,7 +190,7 @@ final class SaveActionGrammar {
      */
     private record Wording(
             Pattern targetSeesIt, Pattern itSees, Pattern onlyAShape, Pattern point, Pattern aimsAtAPoint, Pattern notAgain,
-            Pattern immune) {
+            Pattern immune, Pattern explodes) {
 
         static Wording of(String slug) {
             String it = EffectGrammar.namesOf(slug);
@@ -205,7 +206,8 @@ final class SaveActionGrammar {
                     Pattern.compile("a point (?:(?:the " + it + "|it) can see )?within (\\d+) feet"),
                     Pattern.compile("The " + it + " [a-z ]+ at a point it can see within \\d+ feet\\."),
                     Pattern.compile("The " + it + " can't take this action again until the start of its next turn\\."),
-                    Pattern.compile("The target is immune to this " + it + "'s ([A-Za-z' -]+?) for (?:the next )?24 hours\\."));
+                    Pattern.compile("The target is immune to this " + it + "'s ([A-Za-z' -]+?) for (?:the next )?24 hours\\."),
+                    Pattern.compile("The " + it + " explodes when it dies\\."));
         }
     }
 
@@ -274,6 +276,7 @@ final class SaveActionGrammar {
         }
         Landing landing = landing(where, parts, wording);
         boolean doesSomething = dealsDamage || !onFailure.effects().isEmpty() && unread.isEmpty();
+        boolean onDeath = section.equals(TRAIT) && wording.explodes().matcher(parts.opening()).matches();
         String unsupported = doesSomething ? whyNotPlayable(where, section, parts, wording, sceneSetting) : "no-damage";
 
         ObjectNode out = JSON.objectNode();
@@ -305,6 +308,8 @@ final class SaveActionGrammar {
         }
         if (unsupported != null) {
             out.put(SaveActionsReader.UNSUPPORTED, unsupported);
+        } else if (onDeath) {
+            out.put(SaveActionsReader.ON_DEATH, true);
         }
         return out;
     }
@@ -521,13 +526,14 @@ final class SaveActionGrammar {
         if (OWN_SPACE.matcher(targets).find() || OWN_SPACE.matcher(opening).find()) {
             return "own-space";
         }
-        if (TRIGGERED_OPENING.matcher(opening).find() || TRIGGERED_TARGET.matcher(targets).find()) {
+        boolean onDeath = section.equals(TRAIT) && wording.explodes().matcher(opening).matches();
+        if (!onDeath && TRIGGERED_OPENING.matcher(opening).find() || TRIGGERED_TARGET.matcher(targets).find()) {
             return "trigger";
         }
         if (TARGET_CONDITION.matcher(targets).find()) {
             return "target-condition";
         }
-        if (actsFirst(where, parts, wording, sceneSetting)) {
+        if (!onDeath && actsFirst(where, parts, wording, sceneSetting)) {
             return "preamble";
         }
         String core = targets;
@@ -538,7 +544,7 @@ final class SaveActionGrammar {
         if (!wording.onlyAShape().matcher(core).matches()) {
             throw new IllegalStateException("cannot read every word about who " + where + " targets: " + targets);
         }
-        if (section.equals("trait") || section.equals("reaction")) {
+        if (!onDeath && (section.equals(TRAIT) || section.equals("reaction"))) {
             throw new IllegalStateException("cannot read what sets off " + where + ", which is a " + section);
         }
         return null;

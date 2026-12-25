@@ -57,6 +57,11 @@ record ActionFirst(TurnApi turn) implements TurnApi {
     }
 
     @Override
+    public boolean startLastingFeature() {
+        return !keepsItsAction() && turn.startLastingFeature();
+    }
+
+    @Override
     public boolean moveMark(Combatant target) {
         return !keepsItsAction() && turn.moveMark(target);
     }

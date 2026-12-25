@@ -3,8 +3,10 @@ package org.omnomnom.dnd.sim.domain.content;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.omnomnom.dnd.sim.domain.combat.AttackWhen;
 import org.omnomnom.dnd.sim.domain.combat.Limits;
 import org.omnomnom.dnd.sim.domain.combat.Rider;
+import org.omnomnom.dnd.sim.domain.core.Coded;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 
@@ -21,8 +23,8 @@ import org.omnomnom.dnd.sim.domain.core.DamageType;
  * @param legendaryOptions what a legendary action may be spent on
  * @param flatDamage attack name to damage a hit always deals that is a plain number with no dice, which the seed
  *     tables leave out ("Hit: 1 Piercing damage")
- * @param conditionalDamage attack name to the positions (in damage-index order) of the seed's damage rows that a hit
- *     deals only under a condition ("plus 2 (1d4) Slashing damage if the attack roll had Advantage")
+ * @param conditionalDamage attack name to the seed's damage rows that a hit deals only under a condition ("plus 2 (1d4)
+ *     Slashing damage if the attack roll had Advantage")
  * @param limitedUse attack name to its usage limit ({@code "Recharge 5-6"}), for attacks that are not at will
  * @param onHit attack name to what a hit does beyond damage (knock Prone, grapple, ...)
  * @param regeneration the Regeneration trait; null for a monster without one
@@ -36,7 +38,7 @@ public record MonsterMechanics(
         int legendaryUses,
         List<LegendaryOption> legendaryOptions,
         Map<String, FlatDamage> flatDamage,
-        Map<String, List<Integer>> conditionalDamage,
+        Map<String, List<ConditionalDamage>> conditionalDamage,
         Map<String, String> limitedUse,
         Map<String, OnHit> onHit,
         Regeneration regeneration,
@@ -60,7 +62,7 @@ public record MonsterMechanics(
             int legendaryUses,
             List<LegendaryOption> legendaryOptions,
             Map<String, FlatDamage> flatDamage,
-            Map<String, List<Integer>> conditionalDamage,
+            Map<String, List<ConditionalDamage>> conditionalDamage,
             Map<String, String> limitedUse,
             Map<String, OnHit> onHit,
             List<Row> rows) {
@@ -74,7 +76,7 @@ public record MonsterMechanics(
             int legendaryUses,
             List<LegendaryOption> legendaryOptions,
             Map<String, FlatDamage> flatDamage,
-            Map<String, List<Integer>> conditionalDamage,
+            Map<String, List<ConditionalDamage>> conditionalDamage,
             Map<String, String> limitedUse,
             Map<String, OnHit> onHit,
             Regeneration regeneration,
@@ -163,13 +165,28 @@ public record MonsterMechanics(
      *
      * @param effects what was read of it, in the order of the text; the engine plays it, whatever else is there
      * @param unread what was not read, as short labels ("forced-movement"); the engine does not play it
+     * @param advantageWhen when the attack rolls with Advantage by its own text; null for one that never does
      */
-    public record OnHit(List<Effect> effects, List<String> unread) {
+    public record OnHit(List<Effect> effects, List<String> unread, AttackWhen advantageWhen) {
         public OnHit {
             effects = List.copyOf(effects);
             unread = List.copyOf(unread);
         }
+
+        /** What an attack that never has Advantage of its own does on a hit. */
+        public OnHit(List<Effect> effects, List<String> unread) {
+            this(effects, unread, null);
+        }
     }
+
+    /**
+     * Damage that a hit deals only under a condition.
+     *
+     * @param row the position of the seed's damage row, in damage-index order
+     * @param when the condition; null for one the engine does not play (a charge), whose damage is never dealt
+     * @param instead the row takes the place of the attack's first damage ("or 13 damage if"); false when it is added
+     */
+    public record ConditionalDamage(int row, AttackWhen when, boolean instead) {}
 
     /**
      * One effect of a hit or of a failed save, as the text of the stat block has it.
@@ -202,8 +219,60 @@ public record MonsterMechanics(
      *
      * @param section {@code trait}, {@code action}, {@code bonus-action} or {@code reaction}
      * @param kind what sort of mechanic it is; {@link #NON_COMBAT} when it has no bearing on a fight here
+     * @param trait what the transcription recognized the row as; null for a row it did not
      */
-    public record Row(String section, String name, String kind) {}
+    public record Row(String section, String name, String kind, Trait trait) {
+
+        /** A row that is none of the traits the transcription knows. */
+        public Row(String section, String name, String kind) {
+            this(section, name, kind, null);
+        }
+    }
+
+    /** A trait or reaction the transcription recognized by its name and its whole text. */
+    public sealed interface Trait {
+
+        /** Those of which the name says it all; the code is the {@link Row#kind()} in the mechanics file. */
+        enum Plain implements Trait, Coded {
+            PACK_TACTICS("pack-tactics"),
+            /** "While Bloodied, the boar has Advantage on attack rolls." */
+            BLOODIED_FURY("bloodied-fury"),
+            /** "The boar has Advantage on melee attack rolls while it is Bloodied." */
+            BLOODIED_MELEE_FURY("bloodied-melee-fury"),
+            /** "While Bloodied, the berserker has Advantage on attack rolls and saving throws." */
+            BLOODIED_FRENZY("bloodied-frenzy"),
+            BLOOD_FRENZY("blood-frenzy"),
+            MAGIC_RESISTANCE("magic-resistance"),
+            GREATER_MAGIC_RESISTANCE("greater-magic-resistance"),
+            BLURRED_FORM("blurred-form"),
+            AGILE("agile"),
+            UNDEAD_FORTITUDE("undead-fortitude");
+
+            private final String code;
+
+            Plain(String code) {
+                this.code = code;
+            }
+
+            @Override
+            public String code() {
+                return code;
+            }
+        }
+
+        /** @param uses how many failed saves a day it can turn into successes */
+        record LegendaryResistance(int uses) implements Trait {}
+
+        /** Damage of that type does the creature no harm and gives it as many Hit Points back. */
+        record Absorption(DamageType type) implements Trait {}
+
+        /**
+         * Parry, or Riposte.
+         *
+         * @param counter the attack it makes at whom it made miss; null for none
+         */
+        record Parry(int acBonus, String counter) implements Trait {}
+    }
 
     /**
      * What the prose of an action that forces a saving throw (and is not an attack roll) says beyond the seed's columns.
@@ -224,10 +293,12 @@ public record MonsterMechanics(
      * @param unread what else the action does beyond dealing its damage, on a failure or a success, as short labels; the
      *     two facts above are components of their own and are never among them
      * @param unsupported why the engine cannot play this action from the transcription, or null when it can
+     * @param onDeath it is no action at all: it happens at the moment the creature dies ("The mephit explodes when it dies")
      */
     public record SaveAction(String section, String name, Shape shape, int sizeFt, int widthFt, int rangeFt,
             boolean halfOnSuccess, List<Integer> conditionalDamage, boolean oncePerRound, boolean immuneOnSuccess,
-            List<Effect> onFail, List<String> unread, String unsupported) {
+            List<Effect> onFail, List<String> unread, String unsupported, boolean onDeath) {
+
         public SaveAction {
             conditionalDamage = List.copyOf(conditionalDamage);
             onFail = List.copyOf(onFail);

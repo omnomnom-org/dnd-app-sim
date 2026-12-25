@@ -1,6 +1,8 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import org.omnomnom.dnd.sim.domain.combat.AttackResolver.AttackParams;
@@ -8,7 +10,6 @@ import org.omnomnom.dnd.sim.domain.combat.AttackResolver.AttackResult;
 import org.omnomnom.dnd.sim.domain.combat.Cast.Outcome;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
-import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
 
 /** The attack rolls of a spell that makes them (Fire Bolt, Scorching Ray, Eldritch Blast): whom each goes at and what it deals. */
@@ -40,7 +41,8 @@ final class SpellAttacks {
         int total = 0;
         Set<Combatant> hit = new HashSet<>();
         Optional<Combatant> at = Optional.of(c.target());
-        for (int ray = 0; ray < rays && at.isPresent(); ray++) {
+        // A caster that what it killed has struck down in its turn casts no more rays.
+        for (int ray = 0; ray < rays && at.isPresent() && Conditions.canAct(c.self()); ray++) {
             int dealt = fireRay(c, at.get(), ad, damage, perBeamBonus, ray);
             total += dealt;
             if (dealt > 0) {
@@ -64,6 +66,9 @@ final class SpellAttacks {
      */
     private int fireRay(Cast c, Combatant target, SpellKind.AttackDamage ad, Dice damage, int perBeamBonus, int ray) {
         Combatant self = c.self();
+        if (target.isProofAgainstMagic()) {
+            return 0;
+        }
         int buffToHit = rolls.buffAttackBonus(self, c.spell().id() + ":" + target.id() + ":" + ray);
         var atkStream = ctx.rng().stream(self.id() + ":" + c.spell().id() + ":" + target.id() + ":atk:" + ray);
         AttackResult result = AttackResolver.resolveAttack(atkStream, AttackParams.of(
@@ -76,24 +81,15 @@ final class SpellAttacks {
         if (result.crit()) {
             raw += damage.withoutBonus().roll(c.damageStream());
         }
-        int dealt = mitigated(raw + perBeamBonus, ad.damageType(), target) + markDamage(c, target, result.crit());
-        return applier.applySpellDamage(self, target, dealt);
+        List<Damage.Component> rolled = new ArrayList<>();
+        rolled.add(new Damage.Component(ad.damageType(), raw + perBeamBonus));
+        Marks.extraDamage(self, target).ifPresent(mark -> rolled.add(markDamage(c, mark, result.crit())));
+        return applier.deal(self, target, new Damage(rolled, result.crit()));
     }
 
-    /** What the caster's mark on the target adds to a spell attack that hit it: its dice, twice on a critical hit; else 0. */
-    private static int markDamage(Cast c, Combatant target, boolean crit) {
-        ExtraDamage mark = Marks.extraDamage(c.self(), target).orElse(null);
-        if (mark == null) {
-            return 0;
-        }
+    /** What the caster's mark on the target adds to a spell attack that hit it: its dice, twice on a critical hit. */
+    private static Damage.Component markDamage(Cast c, ExtraDamage mark, boolean crit) {
         int raw = mark.damage().roll(c.damageStream()) + (crit ? mark.damage().withoutBonus().roll(c.damageStream()) : 0);
-        return mitigated(raw, mark.type(), target);
-    }
-
-    /** Damage of a type as the target takes it, which its features are told of. */
-    private static int mitigated(int raw, DamageType type, Combatant target) {
-        int dealt = DamageMitigation.applyResponse(raw, target.damageResponseFor(type));
-        target.noteDamage(type, dealt);
-        return dealt;
+        return new Damage.Component(mark.type(), raw);
     }
 }

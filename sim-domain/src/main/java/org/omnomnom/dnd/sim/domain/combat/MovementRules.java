@@ -72,17 +72,18 @@ final class MovementRules {
     }
 
     /**
-     * The attack {@code c} makes as an opportunity attack: the strongest of the melee attacks it can make right now
-     * (a Wild Shape form strikes with the form's attack), the first of equals; empty when it has none.
+     * The attack {@code c} makes on {@code mover} as an opportunity attack: of the melee attacks it can make right now (a
+     * Wild Shape form strikes with the form's attack) the one that deals it the most, the first of equals; empty when it
+     * has none.
      */
-    static Optional<AttackProfile> opportunityWeapon(Combatant c) {
+    static Optional<AttackProfile> opportunityWeapon(Combatant c, Combatant mover) {
         List<AttackProfile> melee = new ArrayList<>();
         for (AttackProfile attack : c.activeAttacks()) {
             if (attack.kind() == AttackKind.MELEE) {
                 melee.add(attack);
             }
         }
-        return Picks.firstMax(melee, AttackProfile::averageDamage);
+        return Picks.firstMax(melee, weapon -> weapon.averageDamageTo(mover));
     }
 
     /**
@@ -90,14 +91,17 @@ final class MovementRules {
      * one that can take a reaction (so is conscious and not Incapacitated), has not used its reaction this round and
      * has a melee attack. Every walk provokes; a teleport is not a walk and never asks.
      *
-     * <p>Whatever later lets a creature move without provoking (Disengage, Flyby) belongs here, as a reason for this
-     * list to be empty or shorter.
+     * <p>Whatever lets a creature move without provoking belongs here, as a reason for this list to be empty or shorter: a
+     * feature of the mover's (Agile), and later Disengage and Flyby.
      */
     static List<Threat> threatsTo(FightContext ctx, Combatant mover) {
+        if (mover.features().stream().anyMatch(Feature::walksUnprovoking)) {
+            return List.of();
+        }
         List<Threat> threats = new ArrayList<>();
         ctx.roster().forEach(other -> {
             if (other.side() != mover.side() && ctx.reactions().available(other) && Conditions.canReact(other)) {
-                opportunityWeapon(other).ifPresent(weapon -> threats.add(new Threat(other, weapon)));
+                opportunityWeapon(other, mover).ifPresent(weapon -> threats.add(new Threat(other, weapon)));
             }
         });
         return threats;

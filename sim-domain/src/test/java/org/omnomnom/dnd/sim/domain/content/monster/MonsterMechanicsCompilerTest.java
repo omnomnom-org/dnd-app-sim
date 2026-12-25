@@ -5,28 +5,37 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.AttackRoutine;
+import org.omnomnom.dnd.sim.domain.combat.AttackWhen;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
+import org.omnomnom.dnd.sim.domain.combat.ExtraDamage;
+import org.omnomnom.dnd.sim.domain.combat.Feature;
 import org.omnomnom.dnd.sim.domain.combat.LegendaryOption;
 import org.omnomnom.dnd.sim.domain.combat.Limits;
+import org.omnomnom.dnd.sim.domain.combat.Parry;
 import org.omnomnom.dnd.sim.domain.combat.RepeatSave;
 import org.omnomnom.dnd.sim.domain.combat.Rider;
+import org.omnomnom.dnd.sim.domain.content.MonsterMechanics;
+import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.ConditionalDamage;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.FlatDamage;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.OnHit;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.Replacement;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.Routine;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.Row;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.Step;
-import org.omnomnom.dnd.sim.domain.content.MonsterMechanics;
+import org.omnomnom.dnd.sim.domain.content.MonsterSource;
 import org.omnomnom.dnd.sim.domain.content.MonsterSource.ActionRow;
 import org.omnomnom.dnd.sim.domain.content.MonsterSource.DamageRow;
 import org.omnomnom.dnd.sim.domain.content.MonsterSource.DefenseRow;
 import org.omnomnom.dnd.sim.domain.content.MonsterSource.MonsterRow;
 import org.omnomnom.dnd.sim.domain.content.MonsterSource.SpeedRow;
-import org.omnomnom.dnd.sim.domain.content.MonsterSource;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterCompiler.Placement;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterFidelity.Gap;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterFidelity.Tier;
@@ -34,6 +43,7 @@ import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Side;
+import org.omnomnom.dnd.sim.domain.dice.Dice;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 
 /**
@@ -147,13 +157,89 @@ class MonsterMechanicsCompilerTest {
         assertThat(MonsterCompiler.compile(goblin).attacks().get(0).averageDamage()).isEqualTo(3.5 + 2 + 2.5);
 
         MonsterMechanics conditional = new MonsterMechanics(List.of(), List.of(), 0, List.of(), Map.of(),
-                Map.of("Scimitar", List.of(1)), Map.of(), Map.of("Scimitar", new OnHit(List.of(), List.of("extra-damage"))), List.of());
+                Map.of("Scimitar", List.of(new ConditionalDamage(1, null, false))), Map.of(),
+                Map.of("Scimitar", new OnHit(List.of(), List.of("extra-damage"))), List.of());
         MonsterTemplate t = MonsterCompiler.compile(goblin.withMechanics(conditional));
         assertThat(t.attacks().get(0).averageDamage()).isEqualTo(3.5 + 2);
         assertThat(t.attacks().get(0).extraDamage()).isEmpty();
+        assertThat(t.attacks().get(0).conditionalDamage()).isEmpty();
         // What the hit does beyond its damage is listed, so the template is not called complete.
         assertThat(t.fidelity().gaps()).containsExactly(new Gap(MonsterFidelity.SECTION_ON_HIT, "Scimitar"));
         assertThat(t.fidelity().tier()).isEqualTo(Tier.PARTIAL);
+    }
+
+    /** A condition the engine knows puts the damage on the profile, beside what every hit deals. */
+    @Test
+    void damageForAConditionTheEngineKnowsGoesOntoTheProfile() {
+        MonsterSource goblin = new MonsterSource(
+                new MonsterRow("goblin", "Goblin", 15, 10, 8, 15, 10, 10, 8, 8, 0.25, "Fey"),
+                List.of(new ActionRow(1, "action", "Scimitar", "melee", 4, 5, null, null)),
+                List.of(new DamageRow(1, 0, 1, 6, 2, 5, SLASHING), new DamageRow(1, 1, 1, 4, 0, 2, SLASHING)));
+        MonsterMechanics mechanics = new MonsterMechanics(List.of(), List.of(), 0, List.of(), Map.of(),
+                Map.of("Scimitar", List.of(new ConditionalDamage(1, AttackWhen.ADVANTAGE, false))), Map.of(),
+                Map.of("Scimitar", new OnHit(List.of(), List.of(), AttackWhen.TARGET_HELD)), List.of());
+        MonsterTemplate t = MonsterCompiler.compile(goblin.withMechanics(mechanics));
+        AttackProfile scimitar = t.attacks().get(0);
+        assertThat(scimitar.averageDamage()).isEqualTo(3.5 + 2);
+        assertThat(scimitar.extraDamage()).isEmpty();
+        assertThat(scimitar.conditionalDamage()).containsExactly(new AttackProfile.Conditional(
+                new ExtraDamage(Dice.of(1, 4, 0), DamageType.SLASHING), AttackWhen.ADVANTAGE, false));
+        assertThat(scimitar.advantageWhen()).isEqualTo(AttackWhen.TARGET_HELD);
+        assertThat(t.fidelity().tier()).isEqualTo(Tier.FULL);
+    }
+
+    // ---- traits and reactions --------------------------------------------------------------------------
+
+    private static MonsterTemplate beastWith(Row row) {
+        List<ActionRow> actions = List.of(ACTIONS.get(0), new ActionRow(9, row.section(), row.name(), null, null, null, null, null));
+        MonsterMechanics m = new MonsterMechanics(List.of(), List.of(), 0, List.of(), Map.of(), Map.of(), Map.of(), Map.of(), List.of(row));
+        return MonsterCompiler.compile(new MonsterSource(
+                new MonsterRow("beast", "Beast", 15, 100, 18, 12, 16, 3, 12, 6, 5, "Beast"), actions, List.of(DAMAGE.get(0))).withMechanics(m));
+    }
+
+    private static Stream<Arguments> traits() {
+        return Stream.of(
+                Arguments.of(MonsterMechanics.Trait.Plain.PACK_TACTICS, MonsterTraits.PackTactics.class),
+                Arguments.of(MonsterMechanics.Trait.Plain.BLOODIED_FURY, MonsterTraits.Bloodied.class),
+                Arguments.of(MonsterMechanics.Trait.Plain.BLOODIED_MELEE_FURY, MonsterTraits.Bloodied.class),
+                Arguments.of(MonsterMechanics.Trait.Plain.BLOODIED_FRENZY, MonsterTraits.Bloodied.class),
+                Arguments.of(MonsterMechanics.Trait.Plain.BLOOD_FRENZY, MonsterTraits.BloodFrenzy.class),
+                Arguments.of(MonsterMechanics.Trait.Plain.MAGIC_RESISTANCE, MonsterTraits.MagicResistance.class),
+                Arguments.of(MonsterMechanics.Trait.Plain.GREATER_MAGIC_RESISTANCE, MonsterTraits.GreaterMagicResistance.class),
+                Arguments.of(MonsterMechanics.Trait.Plain.BLURRED_FORM, MonsterTraits.BlurredForm.class),
+                Arguments.of(MonsterMechanics.Trait.Plain.AGILE, MonsterTraits.Agile.class),
+                Arguments.of(MonsterMechanics.Trait.Plain.UNDEAD_FORTITUDE, MonsterTraits.UndeadFortitude.class),
+                Arguments.of(new MonsterMechanics.Trait.LegendaryResistance(3), MonsterTraits.LegendaryResistance.class),
+                Arguments.of(new MonsterMechanics.Trait.Absorption(DamageType.FIRE), MonsterTraits.Absorption.class),
+                Arguments.of(new MonsterMechanics.Trait.Parry(2, null), MonsterTraits.Parries.class),
+                Arguments.of(new MonsterMechanics.Trait.Parry(2, BITE), MonsterTraits.Parries.class));
+    }
+
+    /** Every trait the transcription can name is played as a feature that each creature has for itself, and is no gap. */
+    @ParameterizedTest
+    @MethodSource("traits")
+    void aRecognizedTraitIsAFeatureOfTheTemplate(MonsterMechanics.Trait trait, Class<? extends Feature> feature) {
+        MonsterTemplate t = beastWith(new Row("trait", "Its Trait", "some-kind", trait));
+        assertThat(t.features()).hasSize(1);
+        assertThat(t.features().get(0).create()).isExactlyInstanceOf(feature).isNotSameAs(t.features().get(0).create());
+        assertThat(t.fidelity().gaps()).isEmpty();
+    }
+
+    @Test
+    void aRowWithoutATraitIsAGap() {
+        MonsterTemplate t = beastWith(new Row("trait", "Its Trait", "other"));
+        assertThat(t.features()).isEmpty();
+        assertThat(t.fidelity().gaps()).containsExactly(new Gap("trait", "Its Trait"));
+    }
+
+    /** The counterattack is one of the monster's own melee attacks, or the reaction is not played at all. */
+    @Test
+    void aRiposteWithAnAttackTheMonsterCannotMakeAtWillIsAGap() {
+        MonsterTemplate answers = beastWith(new Row("reaction", "Riposte", "parry", new MonsterMechanics.Trait.Parry(3, BITE)));
+        assertThat(answers.features().get(0).create().parry()).contains(new Parry("Riposte", 3, answers.attacks().get(0)));
+        MonsterTemplate cannot = beastWith(new Row("reaction", "Riposte", "parry", new MonsterMechanics.Trait.Parry(3, "Rapier")));
+        assertThat(cannot.features()).isEmpty();
+        assertThat(cannot.fidelity().gaps()).containsExactly(new Gap("reaction", "Riposte"));
     }
 
     /** What was read of a hit goes onto every way the attack can be made; a grip reaches as far as each of them does. */
@@ -220,6 +306,14 @@ class MonsterMechanicsCompilerTest {
         Combatant spawned = MonsterCompiler.spawn(t, new Placement("b", Side.ENEMY, new Cell(0, 0)));
         assertThat(spawned.extraAttacks()).isEqualTo(2);
         assertThat(spawned.spec().routines()).isEqualTo(t.routines());
+    }
+
+    @Test
+    void aMonsterOnTheBoardIsDeadAtZeroHitPoints() {
+        MonsterTemplate t = MonsterCompiler.compile(beast(multiattack(List.of(), List.of())));
+        Combatant spawned = MonsterCompiler.spawn(t, new Placement("b", Side.ENEMY, new Cell(0, 0)));
+        spawned.takeDamage(t.maxHp());
+        assertThat(spawned.dead()).isTrue();
     }
 
     @Test

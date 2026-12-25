@@ -216,7 +216,7 @@ class RollCircumstancesTest {
     }
 
     private static AttackResolver.SaveResult save(Skirmish skirmish, Combatant saver, Ability ability, int dc) {
-        return new Rolls(skirmish.ctx()).save(SAVE, saver, ability, "tag", dc);
+        return new Rolls(skirmish.ctx()).save(SAVE, saver, SavingThrow.against(ability, dc), "tag");
     }
 
     @Test

@@ -8,11 +8,15 @@ import static org.omnomnom.dnd.sim.domain.combat.Skirmish.melee;
 import static org.omnomnom.dnd.sim.domain.combat.Skirmish.ranged;
 
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.omnomnom.dnd.sim.domain.core.Condition;
+import org.omnomnom.dnd.sim.domain.core.DamageResponse;
+import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Side;
+import org.omnomnom.dnd.sim.domain.dice.Dice;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
 import org.omnomnom.dnd.sim.domain.grid.Passage;
@@ -204,13 +208,23 @@ class MovementRulesTest {
         Combatant armed = foe("armed", THERE,
                 melee("Dagger", 5, 2), ranged("Longbow", 30), melee("Greataxe", 5, 9), melee("Halberd", 10, 9));
 
-        assertThat(MovementRules.opportunityWeapon(armed)).map(AttackProfile::name).contains("Greataxe");
+        assertThat(MovementRules.opportunityWeapon(armed, mover())).map(AttackProfile::name).contains("Greataxe");
+    }
+
+    @Test
+    void theStrongestIsTheOneThatDealsTheMostToTheMover() {
+        AttackProfile stinger = AttackProfile.builder("Stinger", AttackKind.MELEE, 5, Dice.of(0, 1, 12), DamageType.POISON).reachFt(5).build();
+        Combatant armed = foe("armed", THERE, stinger, melee("Claw", 5, 4));
+        Combatant undead = new Combatant(Skirmish.spec("undead", Side.PARTY, 100, at(4, 5)).damageResponses(Map.of(DamageType.POISON, DamageResponse.IMMUNE)).build());
+
+        assertThat(MovementRules.opportunityWeapon(armed, mover())).contains(stinger);
+        assertThat(MovementRules.opportunityWeapon(armed, undead)).map(AttackProfile::name).contains("Claw");
     }
 
     @Test
     void aCreatureWithNoMeleeAttackHasNoOpportunityWeapon() {
-        assertThat(MovementRules.opportunityWeapon(foe("archer", THERE, ranged("Longbow", 30)))).isEmpty();
-        assertThat(MovementRules.opportunityWeapon(foe("unarmed", THERE))).isEmpty();
+        assertThat(MovementRules.opportunityWeapon(foe("archer", THERE, ranged("Longbow", 30)), mover())).isEmpty();
+        assertThat(MovementRules.opportunityWeapon(foe("unarmed", THERE), mover())).isEmpty();
     }
 
     @Test
@@ -219,7 +233,7 @@ class MovementRulesTest {
         AttackProfile bite = melee("Bite", 5, 1);
         druid.enterForm(new ActiveForm(12, bite));
 
-        assertThat(MovementRules.opportunityWeapon(druid)).contains(bite);
+        assertThat(MovementRules.opportunityWeapon(druid, mover())).contains(bite);
     }
 
     // ---- who strikes at a mover -----------------------------------------------------------------

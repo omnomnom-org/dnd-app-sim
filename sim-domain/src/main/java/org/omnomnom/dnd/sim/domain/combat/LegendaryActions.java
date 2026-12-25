@@ -25,25 +25,26 @@ final class LegendaryActions {
     /**
      * What a boss has decided to do with one legendary action, and the damage it expects of it. An attack is made with
      * {@code weapon}, after the walk {@code walk} or the teleport to {@code teleportTo} when one of them is not null,
-     * and is worth the weapon's average damage. A save action ({@code weapon} is null) is aimed at {@code aim} and is
-     * worth its average damage for each opponent caught.
+     * and is worth the weapon's average damage to its target. A save action ({@code weapon} is null) is aimed at {@code aim}
+     * and is worth its average damage to each opponent caught, added up.
      */
     private record Plan(LegendaryOption option, AttackProfile weapon, Route walk, Cell teleportTo, Cell aim, double value) {
 
-        static Plan attack(LegendaryOption option, AttackProfile weapon) {
-            return new Plan(option, weapon, null, null, null, weapon.averageDamage());
+        static Plan attack(LegendaryOption option, AttackProfile weapon, Combatant target) {
+            return new Plan(option, weapon, null, null, null, weapon.averageDamageTo(target));
         }
 
-        static Plan attackAfterWalk(LegendaryOption option, AttackProfile weapon, Route walk) {
-            return new Plan(option, weapon, walk, null, null, weapon.averageDamage());
+        Plan afterWalk(Route route) {
+            return new Plan(option, weapon, route, null, null, value);
         }
 
-        static Plan attackAfterTeleport(LegendaryOption option, AttackProfile weapon, Cell teleportTo) {
-            return new Plan(option, weapon, null, teleportTo, null, weapon.averageDamage());
+        Plan afterTeleport(Cell to) {
+            return new Plan(option, weapon, null, to, null, value);
         }
 
-        static Plan saveAction(LegendaryOption option, Cell aim, int caught) {
-            return new Plan(option, null, null, null, aim, option.saveAction().averageDamage() * caught);
+        static Plan saveAction(LegendaryOption option, Cell aim, List<Combatant> caught) {
+            double value = caught.stream().mapToDouble(option.saveAction()::averageDamageTo).sum();
+            return new Plan(option, null, null, null, aim, value);
         }
     }
 
@@ -147,20 +148,18 @@ final class LegendaryActions {
         if (!resolvers.saveActions().isAvailable(boss, action)) {
             return Optional.empty();
         }
-        return Picks.firstMax(ctx.roster().consciousOpponents(boss), o -> caught(boss, action, o.position()))
+        return Picks.firstMax(ctx.roster().consciousOpponents(boss), o -> caught(boss, action, o.position()).size())
                 .map(Combatant::position)
-                .filter(aim -> caught(boss, action, aim) > 0)
+                .filter(aim -> !caught(boss, action, aim).isEmpty())
                 .map(aim -> Plan.saveAction(option, aim, caught(boss, action, aim)));
     }
 
-    /**
-     * How many opponents the save action affects when the boss aims it at {@code aim}; for an action without damage,
-     * those it does something new to.
-     */
-    private int caught(Combatant boss, SaveAction action, Cell aim) {
-        return (int) resolvers.saveActions().victims(boss, action, aim).stream()
-                .filter(victim -> action.dealsDamage() || !action.onFail().stream().allMatch(rider -> rider.isNothingNewTo(victim)))
-                .count();
+    /** The opponents that the save action, aimed at {@code aim}, can hurt or does something new to. */
+    private List<Combatant> caught(Combatant boss, SaveAction action, Cell aim) {
+        return resolvers.saveActions().victims(boss, action, aim).stream()
+                .filter(victim -> action.averageDamageTo(victim) > 0
+                        || !action.onFail().stream().allMatch(rider -> rider.isNothingNewTo(victim)))
+                .toList();
     }
 
     /**
@@ -173,17 +172,16 @@ final class LegendaryActions {
             Combatant boss, Combatant target, LegendaryOption option, AttackProfile weapon, LegendaryMoves moves) {
         int reachFt = reachFt(weapon);
         int distanceFt = ctx.distanceFt(boss, target);
+        Plan attack = Plan.attack(option, weapon, target);
         if (distanceFt <= reachFt) {
             return distanceFt > 0 || weapon.kind() != AttackKind.MELEE
-                    ? Optional.of(Plan.attack(option, weapon))
+                    ? Optional.of(attack)
                     : Optional.empty();
         }
         if (option.provokes()) {
-            return moves.walkTo(target.position(), reachFt, walkBudgetFt(boss, option))
-                    .map(walk -> Plan.attackAfterWalk(option, weapon, walk));
+            return moves.walkTo(target.position(), reachFt, walkBudgetFt(boss, option)).map(attack::afterWalk);
         }
-        return moves.teleportTo(target.position(), reachFt, option.moveFt())
-                .map(cell -> Plan.attackAfterTeleport(option, weapon, cell));
+        return moves.teleportTo(target.position(), reachFt, option.moveFt()).map(attack::afterTeleport);
     }
 
     /**

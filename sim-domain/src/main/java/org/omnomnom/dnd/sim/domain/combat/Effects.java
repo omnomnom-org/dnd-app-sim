@@ -206,6 +206,7 @@ final class Effects {
     private boolean repeatsItsSave(Combatant bearer, EffectSpec effect, String turn) {
         RepeatSave save = effect.repeatSave();
         String buffTag = "repeat:" + effect.name() + ":" + effect.source();
-        return rolls.save(turn, bearer, save.ability(), buffTag, save.dc()).success() && save.endsOnSuccess();
+        SavingThrow again = SavingThrow.against(save.ability(), save.dc()).ofMagic(save.magical()).withConditionAtStake(save.endsOnSuccess());
+        return rolls.save(turn, bearer, again, buffTag).success() && save.endsOnSuccess();
     }
 }

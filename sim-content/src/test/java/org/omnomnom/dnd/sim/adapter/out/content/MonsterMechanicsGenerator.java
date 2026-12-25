@@ -37,7 +37,7 @@ import tools.jackson.databind.node.ObjectNode;
  * the seed leaves out, and rows for damage dealt only under a condition), what each attack does on a hit beyond
  * damage ({@link EffectGrammar}), and what each action that forces a saving throw says beyond the seed's columns
  * ({@link SaveActionGrammar}).
- * Every other row is listed with a kind, so the monster compiler can report what it does not model. What cannot be
+ * Every other row is listed with a kind, the traits and reactions the engine plays with theirs ({@link TraitGrammar}), so the monster compiler can report what it does not model. What cannot be
  * read from the prose is written by hand in {@code mechanics/monster-mechanics-overrides.json}; a Multiattack or a
  * save action that is neither readable nor overridden stops the generator, so nothing is ever guessed.
  */
@@ -245,7 +245,8 @@ public final class MonsterMechanicsGenerator {
             for (Row row : rows) {
                 boolean listedHere = row.section().equals(section) && !row.isAttack() && !row.name().equals(MULTIATTACK);
                 if (listedHere) {
-                    listed.put(row.name(), row.isRegeneration() ? REGENERATION : kindOf(slug, property, row, overrides));
+                    listed.set(row.name(), TraitGrammar.read(slug, row).orElseGet(() -> JSON.stringNode(
+                            row.isRegeneration() ? REGENERATION : kindOf(slug, property, row, overrides))));
                 }
             }
             setIfPresent(out, property, listed);
@@ -410,7 +411,7 @@ public final class MonsterMechanicsGenerator {
         if (row.usage() != null) {
             notes.limitedUse().put(row.name(), row.usage().replace('\u2013', '-'));
         }
-        damage(where, row, notes);
+        damage(slug, row, notes);
         ObjectNode beyond = beyondDamage(slug, row.text()).orElseThrow(() -> new IllegalStateException(
                 "attack text of " + where + " is not in the shape the generator knows: " + row.text()));
         if (byHand.has(row.name())) {
@@ -447,17 +448,21 @@ public final class MonsterMechanicsGenerator {
     /**
      * Line the damage clauses of an attack's text up with the damage rows the seed holds for it, and note where they
      * part: a plain-number clause the seed has no row for (the hit always deals it, so it is recorded as flat damage),
-     * and a row for damage that is only dealt under a condition (recorded by its position, so the compiler leaves it
-     * out). Anything else that does not line up stops the generator.
+     * and a row for damage that is only dealt under a condition (recorded by its position, with the condition when the
+     * engine plays it; without one the compiler leaves the row out). Anything else that does not line up stops the generator.
      */
-    private static void damage(String where, Row row, AttackNotes notes) {
+    private static void damage(String slug, Row row, AttackNotes notes) {
+        String where = slug + " / " + row.name();
         ArrayNode conditional = JSON.arrayNode();
+        Optional<WhenGrammar.Sometimes> sometimes = ATTACK_TEXT.matcher(row.text()).results().findFirst()
+                .flatMap(attack -> WhenGrammar.damage(slug, attack.group(3).strip()));
         int next = 0;
         for (Clause clause : clauses(row.text())) {
             boolean hasRow = next < row.damage().size() && row.damage().get(next).equals(clause.damage());
             if (hasRow) {
                 if (!clause.alwaysDealt()) {
-                    conditional.add(next);
+                    ObjectNode entry = conditional.addObject().put("row", next);
+                    sometimes.filter(damage -> damage.damage().equals(clause.damage())).ifPresent(damage -> when(entry, damage));
                 }
                 next++;
             } else if (clause.alwaysDealt()) {
@@ -474,6 +479,13 @@ public final class MonsterMechanicsGenerator {
         }
         if (!conditional.isEmpty()) {
             notes.conditionalDamage().set(row.name(), conditional);
+        }
+    }
+
+    private static void when(ObjectNode entry, WhenGrammar.Sometimes damage) {
+        entry.put("when", damage.when());
+        if (damage.instead()) {
+            entry.put("instead", true);
         }
     }
 
@@ -508,12 +520,14 @@ public final class MonsterMechanicsGenerator {
             return Optional.empty();
         }
         List<String> labels = new ArrayList<>();
-        if (m.group(1) != null) {
-            labels.add("conditional-advantage");
-        }
-        EffectGrammar.Reading reading = EffectGrammar.read(slug, m.group(3).strip());
-        labels.addAll(EffectGrammar.labels(reading.unread(), RIDER_WORDS));
         ObjectNode out = JSON.objectNode();
+        if (m.group(1) != null) {
+            WhenGrammar.advantage(slug, m.group(1)).ifPresentOrElse(
+                    when -> out.put(EffectsReader.ADVANTAGE_WHEN, when), () -> labels.add("conditional-advantage"));
+        }
+        String beyond = m.group(3).strip();
+        EffectGrammar.Reading reading = EffectGrammar.read(slug, WhenGrammar.damage(slug, beyond).map(WhenGrammar.Sometimes::rest).orElse(beyond));
+        labels.addAll(EffectGrammar.labels(reading.unread(), RIDER_WORDS));
         if (!reading.effects().isEmpty()) {
             out.set(EffectsReader.ON_HIT, reading.effects());
         }
