@@ -51,7 +51,7 @@ public record Rider(
         if (conditions.isEmpty() && !limits.doSomething()) {
             throw new IllegalArgumentException("a rider that gives no condition and limits nothing does nothing");
         }
-        if (then != null && (repeatSave == null || then.repeatSave != null)) {
+        if (then != null && (repeatSave == null || then.then != null)) {
             throw new IllegalArgumentException("a second stage follows on a save that the first one has, and is the last");
         }
     }

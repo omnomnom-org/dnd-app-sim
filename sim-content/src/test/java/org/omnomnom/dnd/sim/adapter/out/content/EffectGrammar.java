@@ -23,9 +23,10 @@ import tools.jackson.databind.node.ObjectNode;
  * <p>A sentence is read whole or not at all. One that is not a sentence this grammar knows, to its last word, is handed
  * back as it stands, for the caller to label; so nothing is lost and nothing is half-played. A condition whose text does
  * not say how it ends is such a sentence, unless the next one does ("At the end of each of its turns, the target repeats
- * the save"); only Prone needs no ending, since a creature stands up from it. What a heading introduces that is not a
- * plain "Failure:" (a second failure, a failure by 5 or more) belongs to another outcome and is not read, nor is
- * anything after it.
+ * the save"); only Prone needs no ending, since a creature stands up from it. "Second Failure:" is read after an effect
+ * whose bearer repeats the save once, and only together with it: when what the second failure does is not one effect read to
+ * its last word, neither is read. What any other heading introduces (a failure by 5 or more) belongs to another outcome and is
+ * not read, nor is anything after it.
  *
  * <p>The simulator's heroes are Medium Humanoids in an open, dry arena without loose objects. So a limit such a creature
  * always meets ("If the target is a Large or smaller creature") is no condition, and four sentences say nothing here:
@@ -61,7 +62,7 @@ final class EffectGrammar {
     private static final List<String> NUMBERS = List.of("zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten");
 
     /** The conditions the engine does not play yet when a monster brings them about: they stay unread. */
-    private static final List<String> NOT_PLAYED = List.of("Charmed", "Petrified", "Unconscious", "Invisible");
+    private static final List<String> NOT_PLAYED = List.of("Invisible");
 
     /**
      * One sentence of the grammar.
@@ -83,9 +84,29 @@ final class EffectGrammar {
     private ObjectNode save;
     /** A condition whose text has not said yet how it ends; the sentence it stands in. Null when nothing is open. */
     private String withoutAnEnding;
+    /** The first stage of an effect in two, whose second one has not been read yet; its sentence. Null when nothing is open. */
+    private String firstStage;
+    /** What the first stage gives when this reads what a second failure does; null otherwise. */
+    private final String insteadOf;
+    private final String slug;
 
-    private EffectGrammar(String slug) {
+    /** @param insteadOf the condition that a first failure brought, for a text that says what a second one does; else null */
+    private EffectGrammar(String slug, String insteadOf) {
+        this.slug = slug;
+        this.insteadOf = insteadOf;
         String monster = namesOf(slug);
+        rule(monster, IT + " has the " + CONDITIONS + " until the end of its next turn, (?:at which point|when) it repeats the save",
+                (m, g) -> g.firstStage(m).put(EffectsReader.UNTIL, "end-of-target-turn"));
+        rule(monster, IT + " has the " + CONDITIONS + "(?: and|\\. The target) repeats the save at the end of its next turn if it is still " + CONDITION
+                        + ", ending the effect on itself on a success",
+                (m, g) -> m.group(1).equals(m.group(3)) && m.group(2) == null, (m, g) -> g.firstStage(m));
+        rule(monster, IT + " has the " + CONDITION + " condition,? instead of the " + CONDITION + " condition(?:, for \\d+ hours)?",
+                (m, g) -> m.group(2).toLowerCase(Locale.ROOT).equals(g.insteadOf),
+                (m, g) -> g.add().putArray(EffectsReader.CONDITIONS).add(m.group(1).toLowerCase(Locale.ROOT)));
+        rule(monster, "This effect ends for the target if it takes damage or a creature within 5 feet of it takes an action to wake it",
+                (m, g) -> g.lastGives("unconscious"),
+                (m, g) -> g.whileIn("unconscious").putArray(EffectsReader.ENDS_ON).add(EffectsReader.DAMAGE).add(EffectsReader.WAKING));
+        rule(monster, IT + " is cursed for \\d+ hours?\\. Until the curse ends, the target has the " + CONDITIONS, (m, g) -> g.conditions(m));
         rule(monster, IT + " has the Grappled condition \\(escape DC (\\d+)\\)(?: from " + LIMBS + ")?(, and it has the Restrained condition until the grapple ends)?",
                 (m, g) -> g.grip(m));
         rule(monster, "While Grappled, the target has the Restrained condition(?: and can't be targeted by the @'s ([A-Z][A-Za-z ]*))?",
@@ -145,8 +166,8 @@ final class EffectGrammar {
     }
 
     private void rule(String monster, String sentence, BiPredicate<Matcher, EffectGrammar> fits, BiConsumer<Matcher, EffectGrammar> meaning) {
-        // While a condition waits for the sentence that says how it ends, no other sentence fits.
-        rules.add(new Rule(Pattern.compile(sentence.replace("@", monster)), (m, g) -> g.withoutAnEnding == null && fits.test(m, g), meaning));
+        // While a condition waits for the sentence that says how it ends, or for its second stage, no other sentence fits.
+        rules.add(new Rule(Pattern.compile(sentence.replace("@", monster)), (m, g) -> g.withoutAnEnding == null && g.firstStage == null && fits.test(m, g), meaning));
     }
 
     /**
@@ -156,7 +177,11 @@ final class EffectGrammar {
      * @param text everything after the damage, with straight apostrophes
      */
     static Reading read(String slug, String text) {
-        EffectGrammar g = new EffectGrammar(slug);
+        return read(slug, text, null);
+    }
+
+    private static Reading read(String slug, String text, String insteadOf) {
+        EffectGrammar g = new EffectGrammar(slug, insteadOf);
         g.sentences(JOINT.matcher(text.strip()).replaceFirst(""));
         g.leaveUnreadWhatHasNoEnding();
         return new Reading(g.effects, g.unread);
@@ -172,7 +197,8 @@ final class EffectGrammar {
 
     private static final Pattern SAVED_FROM = Pattern.compile(IT + " is subjected to the following effect\\.");
     private static final Pattern THE_SAVE = Pattern.compile("(Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma) Saving Throw: DC (\\d+)\\.");
-    private static final String FAILURE = "Failure: ";
+    private static final Pattern FAILURE = Pattern.compile("^(?:First )?Failure: ");
+    private static final String SECOND_FAILURE = "Second Failure: ";
     /** What a heading looks like that starts a clause of its own. */
     private static final Pattern OTHER_HEADING = Pattern.compile("^(?:First Failure|Second Failure|Failure by \\d+ or More|Success|Failure or Success):");
 
@@ -181,11 +207,15 @@ final class EffectGrammar {
         int at = 0;
         while (at < all.size()) {
             String sentence = ALWAYS_MET.matcher(all.get(at)).replaceFirst("");
+            if (firstStage != null && sentence.startsWith(SECOND_FAILURE)) {
+                secondStage(all, at);
+                return;
+            }
             if (OTHER_HEADING.matcher(sentence).find()) {
                 unread.addAll(all.subList(at, all.size()));
                 return;
             }
-            if (SAVED_FROM.matcher(sentence).matches() && at + 2 < all.size() && all.get(at + 2).startsWith(FAILURE)
+            if (SAVED_FROM.matcher(sentence).matches() && at + 2 < all.size() && FAILURE.matcher(all.get(at + 2)).find()
                     && THE_SAVE.matcher(all.get(at + 1)).matches()) {
                 underASave(all, at);
                 return;
@@ -196,7 +226,8 @@ final class EffectGrammar {
 
     /**
      * A hit that asks for a saving throw: everything from there on is what a failure does. If its first sentence is not
-     * read, all of it is left as it stands, the words about the save included.
+     * read, all of it is left as it stands, the words about the save included; and so it is when it speaks of a first failure
+     * and what was read is not an effect in two stages.
      */
     private void underASave(List<String> all, int at) {
         Matcher m = THE_SAVE.matcher(all.get(at + 1));
@@ -204,15 +235,36 @@ final class EffectGrammar {
         save = JSON.objectNode().put("ability", m.group(1).substring(0, 3).toLowerCase(Locale.ROOT)).put("dc", Integer.parseInt(m.group(2)));
         int before = effects.size();
         List<String> failure = new ArrayList<>(all.subList(at + 2, all.size()));
-        failure.set(0, failure.get(0).substring(FAILURE.length()));
+        boolean firstOfTwo = failure.get(0).startsWith("First");
+        failure.set(0, FAILURE.matcher(failure.get(0)).replaceFirst(""));
         List<String> left = List.copyOf(unread);
         sentences(String.join(" ", failure));
         leaveUnreadWhatHasNoEnding();
-        if (effects.size() == before) {
+        if (effects.size() == before || firstOfTwo && !lastHas(EffectsReader.THEN)) {
+            while (effects.size() > before) {
+                effects.remove(effects.size() - 1);
+            }
             unread.clear();
             unread.addAll(left);
             unread.addAll(all.subList(at, all.size()));
         }
+    }
+
+    /**
+     * What a second failure does, to the end of the text, as the second stage of the effect read last. When it is not one effect
+     * read to the last word, the first stage is not read either.
+     */
+    private void secondStage(List<String> all, int at) {
+        ObjectNode first = (ObjectNode) effects.get(effects.size() - 1);
+        String text = String.join(" ", all.subList(at, all.size())).substring(SECOND_FAILURE.length());
+        Reading second = read(slug, text, first.get(EffectsReader.CONDITIONS).get(0).asString());
+        if (second.effects().size() == 1 && second.unread().isEmpty()) {
+            first.set(EffectsReader.THEN, second.effects().get(0));
+            firstStage = null;
+            return;
+        }
+        leaveUnreadWhatHasNoEnding();
+        unread.addAll(all.subList(at, all.size()));
     }
 
     /** Read the sentence at that place, alone or with the next one; returns how many sentences were dealt with. */
@@ -349,12 +401,23 @@ final class EffectGrammar {
         withoutAnEnding = null;
     }
 
-    /** The next sentence did not say how the condition ends: the sentence that gave it is not read after all. */
+    /** The first of two stages: the save of it is repeated once. What a second failure does has to follow. */
+    private ObjectNode firstStage(Matcher m) {
+        firstStage = m.group() + ".";
+        return conditions(m);
+    }
+
+    /**
+     * The next sentence did not say how the condition ends, or what a second failure does: the sentence that gave it is not
+     * read after all.
+     */
     private void leaveUnreadWhatHasNoEnding() {
-        if (withoutAnEnding != null) {
+        String open = withoutAnEnding != null ? withoutAnEnding : firstStage;
+        if (open != null) {
             effects.remove(effects.size() - 1);
-            unread.add(withoutAnEnding);
+            unread.add(open);
             withoutAnEnding = null;
+            firstStage = null;
         }
     }
 

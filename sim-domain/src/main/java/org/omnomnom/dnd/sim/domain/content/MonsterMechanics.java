@@ -123,7 +123,8 @@ public record MonsterMechanics(
     /**
      * A swap a Multiattack allows.
      *
-     * @param count how many attacks may be swapped; 0 for any number
+     * @param count how many attacks may be swapped, each for one of what is named; 0 for any number. More than one are swapped
+     *     together for a single one of it ("It can replace two attacks with a use of Sleep Breath")
      * @param target the attack that may be swapped ("the Bite attack"); null when any attack may be
      * @param attacks the attacks that may be made in their place
      * @param abilities the abilities or spells that may be used in their place
@@ -202,10 +203,20 @@ public record MonsterMechanics(
      * @param grip the hold it is; null for one that holds nobody
      * @param limits what else it does to its bearer; without the grip
      * @param onAttacker it comes to the attacker itself ("the pirate has Advantage on the next attack roll it makes")
+     * @param then its second stage: its bearer repeats the save once, at the end of its next turn, and what a failure then
+     *     brings in the place of this ("Second Failure"); null for an effect that has none
      */
     public record Effect(
             Set<Condition> conditions, Rider.Until until, Rider.Save save, boolean repeats, Grip grip, Limits limits,
-            boolean onAttacker) {}
+            boolean onAttacker, Effect then) {
+
+        /** What does all it does at once. */
+        public Effect(
+                Set<Condition> conditions, Rider.Until until, Rider.Save save, boolean repeats, Grip grip, Limits limits,
+                boolean onAttacker) {
+            this(conditions, until, save, repeats, grip, limits, onAttacker, null);
+        }
+    }
 
     /**
      * How an effect holds a creature ("escape DC 14, from one of two pincers").

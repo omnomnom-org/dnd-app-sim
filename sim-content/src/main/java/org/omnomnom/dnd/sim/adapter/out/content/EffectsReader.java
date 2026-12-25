@@ -31,6 +31,10 @@ import tools.jackson.databind.JsonNode;
  *       repeated save) or for ten minutes and more;
  *   <li>{@code save}: the ability and DC of the saving throw a hit asks for first; never on a save action, which is one;
  *   <li>{@code repeat}: its bearer repeats the save at the end of each of its turns, and a success ends it;
+ *   <li>{@code then}: its second stage, an effect like this one but without a save and a second stage of its own. Its bearer
+ *       repeats the save once, at the end of its next turn: a success ends it, and a failure brings that in its place;
+ *   <li>{@code endsOn}: what else ends it: {@code damage} (any its bearer takes), {@code waking} (somebody beside its bearer
+ *       spends an action on it);
  *   <li>{@code escapeDc}, and with it {@code limbs} (how many creatures the attack can hold at a time, when that is more
  *       than one), {@code escapeAtDisadvantage} and {@code sparedFrom} (an attack that cannot be aimed at who is held);
  *   <li>{@code speed}: {@code zero}, {@code halved} or a negative number of feet; {@code noReactions};
@@ -45,6 +49,8 @@ final class EffectsReader {
     static final String UNTIL = "until";
     static final String SAVE = "save";
     static final String REPEAT = "repeat";
+    static final String THEN = "then";
+    static final String ENDS_ON = "endsOn";
     static final String ESCAPE_DC = "escapeDc";
     static final String LIMBS = "limbs";
     static final String ESCAPE_AT_DISADVANTAGE = "escapeAtDisadvantage";
@@ -64,13 +70,15 @@ final class EffectsReader {
     static final String MINUTE = "minute";
     static final String ZERO = "zero";
     static final String HALVED = "halved";
+    static final String DAMAGE = "damage";
+    static final String WAKING = "waking";
     private static final String ABILITY = "ability";
     private static final String DC = "dc";
     private static final String ADVANTAGE = "advantage";
     private static final String DISADVANTAGE = "disadvantage";
 
     private static final Set<String> PROPERTIES = Set.of(
-            CONDITIONS, UNTIL, SAVE, REPEAT, ESCAPE_DC, LIMBS, ESCAPE_AT_DISADVANTAGE, SPARED_FROM, SPEED, NO_REACTIONS, NO_HEALING,
+            CONDITIONS, UNTIL, SAVE, REPEAT, THEN, ENDS_ON, ESCAPE_DC, LIMBS, ESCAPE_AT_DISADVANTAGE, SPARED_FROM, SPEED, NO_REACTIONS, NO_HEALING,
             ACTION_OR_BONUS, NEXT_ATTACK, NEXT_ATTACK_AGAINST, OWN_NEXT_ATTACK);
 
     private static final Map<String, Rider.Until> ENDINGS = Map.of(
@@ -80,6 +88,8 @@ final class EffectsReader {
             "end-of-target-turn", Rider.Until.END_OF_TARGET_TURN,
             "end-of-this-turn", Rider.Until.END_OF_THIS_TURN,
             MINUTE, Rider.Until.MINUTE);
+
+    private static final Map<String, Limits.EndedBy> EARLY_ENDINGS = Map.of(DAMAGE, Limits.EndedBy.DAMAGE, WAKING, Limits.EndedBy.WAKING);
 
     /**
      * A label of something unread: lower-case words joined by single hyphens. Every repetition is possessive: no label
@@ -146,7 +156,7 @@ final class EffectsReader {
         if (out.effects().isEmpty() && out.unread().isEmpty() && advantageWhen == null) {
             throw wrong("nothing in it:", entry);
         }
-        if (out.effects().stream().anyMatch(e -> e.repeats() && e.save() == null)) {
+        if (out.effects().stream().anyMatch(e -> (e.repeats() || e.then() != null) && e.save() == null)) {
             throw wrong("a save repeated that was never made:", entry);
         }
         return out;
@@ -174,7 +184,19 @@ final class EffectsReader {
         if (conditions.isEmpty() && !limits.doSomething() || waits && !conditions.isEmpty()) {
             throw wrong("an effect that does nothing, or something beside what waits for an attack roll:", e);
         }
-        return new Effect(conditions, until(e), save(e), flag(e, REPEAT), grip, limits, e.has(OWN_NEXT_ATTACK));
+        return new Effect(conditions, until(e), save(e), flag(e, REPEAT), grip, limits, e.has(OWN_NEXT_ATTACK), secondStage(e));
+    }
+
+    /** What takes the place of the effect when its save is failed again; null for an effect of one stage. */
+    private Effect secondStage(JsonNode e) {
+        if (!e.has(THEN)) {
+            return null;
+        }
+        Effect then = effect(e.get(THEN));
+        if (e.has(REPEAT) || then.save() != null || then.then() != null || then.onAttacker()) {
+            throw wrong("two stages that do not follow on one save:", e);
+        }
+        return then;
     }
 
     private Set<Condition> conditions(JsonNode e) {
@@ -244,6 +266,13 @@ final class EffectsReader {
         limits = flag(e, NO_REACTIONS) ? limits.withoutReactions() : limits;
         limits = flag(e, NO_HEALING) ? limits.withoutHealing() : limits;
         limits = flag(e, ACTION_OR_BONUS) ? limits.withActionOrBonus() : limits;
+        for (JsonNode ending : elements(e.path(ENDS_ON), ENDS_ON)) {
+            Limits.EndedBy cause = ending.isString() ? EARLY_ENDINGS.get(ending.stringValue()) : null;
+            if (cause == null || limits.endedBy().contains(cause)) {
+                throw wrong(ENDS_ON + " with", ending);
+            }
+            limits = limits.endingOn(cause);
+        }
         Limits.NextAttack waits = nextAttack(e);
         if (waits != Limits.NextAttack.NOTHING && limits.doSomething()) {
             throw wrong("something beside what waits for an attack roll:", e);

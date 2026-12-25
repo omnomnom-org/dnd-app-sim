@@ -39,9 +39,7 @@ final class SpellResolver {
     OptionalInt cast(
             Combatant self, Spell spell, Combatant target, Integer slotLevelArg, TurnResources resources, boolean quickened,
             List<Combatant> thenAt) {
-        // Nobody throws a spell at the fallen, as nobody attacks them: only a heal is meant for a creature that is down.
-        boolean forbidden = spell.kind() instanceof SpellKind.Mark && target.side() == self.side() || self.isCharmedBy(target);
-        if (!spell.targetsAllies() && !target.isInTheFight() || forbidden) {
+        if (!mayBeAimedAt(self, spell, target)) {
             return OptionalInt.empty();
         }
         boolean free = castsWithoutASlot(self, spell, slotLevelArg);
@@ -78,6 +76,15 @@ final class SpellResolver {
         // A concentration spell that left nothing behind (everybody saved) leaves its caster not concentrating.
         applier.concentration().settle();
         return OptionalInt.of(o.damage());
+    }
+
+    /**
+     * Nobody throws a spell at the fallen, as nobody attacks them: only a heal is meant for a creature that is down. Nor does
+     * anybody mark a friend, or aim a spell at whoever has charmed it.
+     */
+    private static boolean mayBeAimedAt(Combatant self, Spell spell, Combatant target) {
+        boolean marksAFriend = spell.kind() instanceof SpellKind.Mark && target.side() == self.side();
+        return (spell.targetsAllies() || target.isInTheFight()) && !marksAFriend && !self.isCharmedBy(target);
     }
 
     /**

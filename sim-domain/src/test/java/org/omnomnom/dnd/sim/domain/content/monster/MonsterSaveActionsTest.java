@@ -770,11 +770,29 @@ class MonsterSaveActionsTest {
         // "The drake uses Fire Breath and makes one Bite attack. It can replace one attack with a use of Fire Breath."
         List<Routine> routines = List.of(new Routine(
                 List.of(new Step(1, List.of(BITE), List.of()), new Step(1, List.of(), List.of(BREATH))), null));
-        for (int count : new int[] {0, 1, 2}) {
+        for (int count : new int[] {0, 1}) {
             MonsterTemplate t = MonsterCompiler.compile(multiattacker(
                     routines, List.of(new Replacement(count, null, List.of(), List.of(BREATH))), prose()));
             assertThat(parts(t, 0)).containsExactly("Bite [Fire Breath]", "[Fire Breath]");
         }
+        // Two attacks are what it does not have.
+        MonsterTemplate two = MonsterCompiler.compile(multiattacker(
+                routines, List.of(new Replacement(2, null, List.of(), List.of(BREATH))), prose()));
+        assertThat(two.routines()).hasSize(1);
+        assertThat(parts(two, 0)).containsExactly("Bite", "[Fire Breath]");
+    }
+
+    /** The young brass dragon: "It can replace two attacks with a use of Sleep Breath." One use costs both. */
+    @Test
+    void oneUseThatTakesThePlaceOfTwoAttacksIsARoutineOfItsOwn() {
+        List<Routine> routines = List.of(new Routine(List.of(new Step(3, List.of(BITE), List.of())), null));
+        MonsterTemplate t = MonsterCompiler.compile(multiattacker(
+                routines, List.of(new Replacement(2, null, List.of(), List.of(BREATH))), prose()));
+        assertThat(t.routines()).hasSize(2);
+        assertThat(parts(t, 0)).containsExactly("Bite", "Bite", "Bite");
+        assertThat(parts(t, 1)).containsExactly("Bite", "[Fire Breath]");
+        assertThat(t.fidelity().gaps()).isEmpty();
+        assertThat(t.attacksPerTurn()).isEqualTo(3);
     }
 
     @Test

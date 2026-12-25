@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -123,6 +124,8 @@ class MonsterConditionAuditTest {
         private final Set<Condition> has = EnumSet.noneOf(Condition.class);
         /** The attacks and actions that hold the victim now. */
         private final Set<String> holding = new HashSet<>();
+        /** What comes over the victim when an effect it has is over because it failed the save of it again, by what gave it. */
+        private final Map<String, Effect> secondStages = new HashMap<>();
         int gained;
         int withoutEffect;
 
@@ -138,12 +141,25 @@ class MonsterConditionAuditTest {
             for (Effect effect : effects) {
                 boolean kept = effect.save() != null && victimSaves || effect.grip() != null && !holding.add(name);
                 if (!kept) {
+                    if (effect.then() != null) {
+                        secondStages.put(name, effect.then());
+                    }
                     EnumSet<Condition> given = EnumSet.noneOf(Condition.class);
                     given.addAll(effect.conditions());
                     given.stream().filter(now::add).forEach(c -> out.add(ConditionChange.gained(VICTIM, c, MONSTER, name)));
                 }
             }
             return out;
+        }
+
+        /** The first stage of an effect in two is over, and not by a success: the second comes, with the name of the first. */
+        private List<ConditionChange> secondStageAfter(ConditionChange lost) {
+            if (!lost.cause().equals(ConditionChange.ENDED) || secondStages.size() != 1) {
+                return List.of();
+            }
+            Map.Entry<String, Effect> stage = secondStages.entrySet().iterator().next();
+            secondStages.clear();
+            return expected(stage.getKey(), List.of(stage.getValue()), false);
         }
 
         void follow(List<CombatEvent> events, Map<String, List<Effect>> onHit, Map<String, List<Effect>> onFail, boolean victimSaves) {
@@ -159,6 +175,7 @@ class MonsterConditionAuditTest {
                     if (change.cause().equals(ConditionChange.ESCAPED)) {
                         holding.clear();
                     }
+                    due = secondStageAfter(change);
                 }
                 List<ConditionChange> seen = new ArrayList<>();
                 while (i + 1 < events.size() && events.get(i + 1) instanceof ConditionChange change && change.applied()) {
@@ -209,7 +226,7 @@ class MonsterConditionAuditTest {
             if (t.attacks().isEmpty()) {
                 continue;
             }
-            Map<String, List<Effect>> onHit = new java.util.HashMap<>();
+            Map<String, List<Effect>> onHit = new HashMap<>();
             for (AttackProfile attack : t.attacks()) {
                 OnHit text = src.mechanics().onHit().get(attack.name());
                 onHit.put(attack.name(), text == null ? List.of() : text.effects());
@@ -225,7 +242,7 @@ class MonsterConditionAuditTest {
         assertThat(differences).isEmpty();
         assertThat(monsters).isEqualTo(337);
         // The attacks that give a condition, and enough of them seen to come off.
-        assertThat(attacksWithEffects).isEqualTo(64);
+        assertThat(attacksWithEffects).isEqualTo(66);
         assertThat(gained).isGreaterThan(500);
     }
 
@@ -259,7 +276,7 @@ class MonsterConditionAuditTest {
             }
         }
         assertThat(differences).isEmpty();
-        assertThat(actions).isEqualTo(115);
+        assertThat(actions).isEqualTo(127);
         assertThat(gainedByFailing).isGreaterThan(100);
     }
 }

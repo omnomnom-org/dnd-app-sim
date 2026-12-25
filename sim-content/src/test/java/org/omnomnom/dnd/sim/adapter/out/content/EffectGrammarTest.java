@@ -130,9 +130,14 @@ class EffectGrammarTest {
         "The target has the Poisoned condition.",
         "The target has the Poisoned condition until the start of the wyvern's next turn.",
         "The target has the Poisoned condition until the balor dies.",
-        "The target has the Charmed condition until the start of the balor's next turn.",
-        "The target has the Petrified condition for 24 hours.",
-        "The target has the Charmed and Poisoned conditions for 1 minute.",
+        "The target has the Charmed condition.",
+        "The target has the Invisible condition until the start of the balor's next turn.",
+        "The target has the Petrified condition instead of the Restrained condition.",
+        "The target has the Incapacitated condition until the end of its next turn, at which point it repeats the save.",
+        "The target has the Incapacitated condition until the end of the balor's next turn, at which point it repeats the save.",
+        "The target has the Restrained condition and repeats the save at the end of its next turn if it is still Restrained, ending the effect on itself on a success.",
+        "This effect ends for the target if it takes damage or a creature within 5 feet of it takes an action to wake it.",
+        "The target is cursed for 1 hour.",
         "The target has the Restrained condition until the web is destroyed.",
         "The target has the Restrained condition until the end of the balor's next turn, at which point the chain disappears.",
         "The target has the Frightened condition for 1 minute, until it takes damage.",
@@ -185,6 +190,66 @@ class EffectGrammarTest {
         EffectGrammar.Reading cockatrice = EffectGrammar.read("cockatrice", ". If the target is a creature, it is subjected to the following effect. "
                 + "Constitution Saving Throw: DC 11. First Failure: The target has the Prone condition. Second Failure: The target dies.");
         assertThat(cockatrice.effects()).isEmpty();
+    }
+
+    // ---- two stages ------------------------------------------------------------------------------------
+
+    private static final String DROWSY = "The target has the Incapacitated condition until the end of its next turn, at which point it repeats the save. ";
+    private static final String STIFFENING = "The target has the Restrained condition and repeats the save at the end of its next turn if it is still "
+            + "Restrained, ending the effect on itself on a success. ";
+
+    /** The brass dragons, the silver dragons, the basilisk and its kind; and the cockatrice, whose hit asks for the save. */
+    @Test
+    void readsAFirstFailureTogetherWithTheSecond() {
+        assertThat(reads("brass-dragon-wyrmling", DROWSY + "Second Failure: The target has the Unconscious condition for 1 minute. This effect ends for the "
+                + "target if it takes damage or a creature within 5 feet of it takes an action to wake it."))
+                .isEqualTo(json("[{'conditions':['incapacitated'],'until':'end-of-target-turn',"
+                        + "'then':{'conditions':['unconscious'],'until':'minute','endsOn':['damage','waking']}}]"));
+        assertThat(reads("silver-dragon-wyrmling", DROWSY.replace("at which point", "when") + "Second Failure: The target has the Paralyzed condition, and it "
+                + "repeats the save at the end of each of its turns, ending the effect on itself on a success. After 1 minute, it succeeds automatically."))
+                .isEqualTo(json("[{'conditions':['incapacitated'],'until':'end-of-target-turn',"
+                        + "'then':{'conditions':['paralyzed'],'repeat':true,'until':'minute'}}]"));
+        assertThat(reads("medusa", STIFFENING + "Second Failure: The target has the Petrified condition instead of the Restrained condition."))
+                .isEqualTo(json("[{'conditions':['restrained'],'then':{'conditions':['petrified']}}]"));
+        assertThat(reads("cockatrice", ". If the target is a creature, it is subjected to the following effect. Constitution Saving Throw: DC 11. "
+                + "First Failure: The target has the Restrained condition. The target repeats the save at the end of its next turn if it is still Restrained, "
+                + "ending the effect on itself on a success. Second Failure: The target has the Petrified condition, instead of the Restrained condition, "
+                + "for 24 hours."))
+                .isEqualTo(json("[{'save':{'ability':'con','dc':11},'conditions':['restrained'],'then':{'conditions':['petrified']}}]"));
+    }
+
+    private static String reads(String slug, String text) {
+        EffectGrammar.Reading reading = EffectGrammar.read(slug, text);
+        assertThat(reading.unread()).as(text).isEmpty();
+        return reading.effects().toString();
+    }
+
+    /** One stage is not read without the other: neither when the second is not known to its last word, nor when it is another's. */
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "The target dies.",
+        "The target has the Petrified condition instead of the Poisoned condition.",
+        "The target has the Petrified condition instead of the Restrained condition. The target weighs ten times as much.",
+        "The target has the Restrained condition.",
+        "The target has the Prone condition. The target can't take Reactions until the end of its next turn."})
+    void aFirstStageWhoseSecondIsNotReadIsLeftWithIt(String second) {
+        EffectGrammar.Reading reading = EffectGrammar.read("medusa", STIFFENING + "Second Failure: " + second);
+        assertThat(reading.effects()).isEmpty();
+        assertThat(String.join(" ", reading.unread())).isEqualTo(STIFFENING + "Second Failure: " + second);
+    }
+
+    @Test
+    void whatIsStillTheMatterAtTheEndOfTheTurnIsWhatTheEffectGave() {
+        String another = STIFFENING.replace("still Restrained", "still Poisoned") + "Second Failure: The target has the Petrified condition instead of the "
+                + "Restrained condition.";
+        assertThat(EffectGrammar.read("medusa", another).effects()).isEmpty();
+    }
+
+    /** The lamia: one hour is longer than a fight. */
+    @Test
+    void readsACurseThatIsTwoConditions() {
+        assertThat(reads("lamia", ", and the target is cursed for 1 hour. Until the curse ends, the target has the Charmed and Poisoned conditions."))
+                .isEqualTo(json("[{'conditions':['charmed','poisoned']}]"));
     }
 
     @Test

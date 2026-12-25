@@ -751,9 +751,13 @@ class SaveActionGrammarTest {
     }
 
     @Test
-    void aSecondFailureAndAFailureByFiveOrMoreAreRiders() {
+    void aSecondFailureIsTheSecondStageOfTheFirstAndAFailureByFiveOrMoreIsARider() {
         // "First Failure: ... the Restrained condition ... Second Failure: The target has the Petrified condition ..."
-        assertThat(unread(seed("gorgon", "Petrifying Breath"))).containsExactly("restrained", "petrified");
+        assertThat(unread(seed("gorgon", "Petrifying Breath"))).isEmpty();
+        assertThat(seed("gorgon", "Petrifying Breath").get("onFail"))
+                .hasToString("[{\"conditions\":[\"restrained\"],\"then\":{\"conditions\":[\"petrified\"]}}]");
+        // "If the medusa sees its reflection in the Cone, the medusa must make this save": there are no mirrors here.
+        assertThat(unsupported(seed("medusa", "Petrifying Gaze"))).isNull();
         // "Failure: ... the Poisoned condition for 1 hour. Failure by 5 or More: ... also has the Unconscious condition ..."
         assertThat(unread(seed("pseudodragon", "Sting"))).containsExactly("poisoned", "unconscious");
     }

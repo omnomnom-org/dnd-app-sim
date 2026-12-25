@@ -387,8 +387,8 @@ class MonsterMechanicsFileTest {
     @Test
     void saysWhyAnActionCannotBePlayed() {
         // no damage on a failure
-        assertThat(save("adult-brass-dragon", "Sleep Breath")).isEqualTo(new SaveAction(
-                ACTION, "Sleep Breath", Shape.CONE, 60, 0, 0, false, List.of(), false, false, List.of(), List.of("incapacitated", "unconscious"), NO_DAMAGE, false, null));
+        assertThat(save("adult-gold-dragon", "Weakening Breath")).isEqualTo(new SaveAction(
+                ACTION, "Weakening Breath", Shape.CONE, 60, 0, 0, false, List.of(), false, false, List.of(), List.of("other"), NO_DAMAGE, false, null));
         // "the pit fiend emanates an aura in a 20foot Emanation": the seed's typo is read. It is set off by a turn that starts.
         assertThat(save("pit-fiend", "Fear Aura")).isEqualTo(new SaveAction(
                 TRAIT, "Fear Aura", Shape.EMANATION, 20, 0, 0, false, List.of(), false, true,
@@ -484,20 +484,20 @@ class MonsterMechanicsFileTest {
                 Map.entry("CONE", 55L), Map.entry("SINGLE", 55L), Map.entry("EMANATION", 26L), Map.entry("LINE", 24L),
                 Map.entry("SPHERE", 11L), Map.entry(NONE, 16L));
         assertThat(count(s -> Objects.requireNonNullElse(s.unsupported(), NONE))).containsOnly(
-                Map.entry(NONE, 121L), Map.entry(NO_DAMAGE, 46L), Map.entry("trigger", 5L), Map.entry("target-condition", 4L),
+                Map.entry(NONE, 133L), Map.entry(NO_DAMAGE, 34L), Map.entry("trigger", 5L), Map.entry("target-condition", 4L),
                 Map.entry("own-space", 6L), Map.entry("grappled", 1L), Map.entry("preamble", 1L), Map.entry("sequence", 3L));
         assertThat(count(SaveAction::section)).containsOnly(
                 Map.entry(ACTION, 136L), Map.entry(LEGENDARY_ACTION, 22L), Map.entry(BONUS_ACTION, 15L), Map.entry(TRAIT, 12L),
                 Map.entry(REACTION, 2L));
         Map<String, Long> playable = allSaveActions().stream().filter(s -> s.unsupported() == null)
                 .collect(Collectors.groupingBy(SaveAction::section, Collectors.counting()));
-        assertThat(playable).containsOnly(Map.entry(ACTION, 91L), Map.entry(LEGENDARY_ACTION, 18L), Map.entry(BONUS_ACTION, 6L), Map.entry(TRAIT, 6L));
+        assertThat(playable).containsOnly(Map.entry(ACTION, 101L), Map.entry(LEGENDARY_ACTION, 18L), Map.entry(BONUS_ACTION, 8L), Map.entry(TRAIT, 6L));
         assertThat(allSaveActions().stream().filter(SaveAction::halfOnSuccess)).hasSize(80);
-        // Read to the end, of the 121 the engine can play: 65 that deal damage and nothing else (the lich's Disrupt Life
-        // only says that it cannot be taken again this round, the dragon turtle's breath only what water does not do), 24
-        // that do something else as well, and 14 that deal no damage.
+        // Read to the end, of the 133 the engine can play: 65 that deal damage and nothing else (the lich's Disrupt Life
+        // only says that it cannot be taken again this round, the dragon turtle's breath only what water does not do), 25
+        // that do something else as well, and 26 that deal no damage.
         List<SaveAction> read = allSaveActions().stream().filter(s -> s.unsupported() == null && s.unread().isEmpty()).toList();
-        assertThat(read).hasSize(103);
+        assertThat(read).hasSize(116);
         assertThat(read.stream().filter(s -> s.onFail().isEmpty())).hasSize(65);
     }
 
@@ -571,7 +571,7 @@ class MonsterMechanicsFileTest {
                     }
                 }
             }
-            assertThat(playable).hasSize(121).contains("young-red-dragon / Fire Breath", "lich / Disrupt Life");
+            assertThat(playable).hasSize(133).contains("young-red-dragon / Fire Breath", "lich / Disrupt Life");
         }
     }
 
@@ -638,6 +638,35 @@ class MonsterMechanicsFileTest {
         endings.forEach((word, until) -> assertThat(bite("{'conditions':['prone'],'until':'" + word + "'}").until()).isEqualTo(until));
         assertThat(parse("{'effects':{'Bite':{'unread':['curse']}}}").onHit()).containsOnly(Map.entry(BITE, new OnHit(List.of(), List.of("curse"))));
         assertThat(coneWith("onFail", "[{'conditions':['prone']}]").saveActions().get(0).onFail()).containsExactly(gives(Rider.Until.OPEN, Condition.PRONE));
+    }
+
+    /** "The target has the Incapacitated condition until the end of its next turn, at which point it repeats the save. Second Failure: ..." */
+    @Test
+    void readsTheSecondStageOfAnEffectAndWhatElseEndsIt() {
+        Effect asleep = new Effect(Set.of(Condition.UNCONSCIOUS), Rider.Until.MINUTE, null, false, null,
+                Limits.NONE.endingOn(Limits.EndedBy.DAMAGE).endingOn(Limits.EndedBy.WAKING), false);
+        assertThat(coneWith("onFail", "[{'conditions':['incapacitated'],'until':'end-of-target-turn',"
+                + "'then':{'conditions':['unconscious'],'until':'minute','endsOn':['damage','waking']}}]").saveActions().get(0).onFail())
+                .containsExactly(new Effect(Set.of(Condition.INCAPACITATED), Rider.Until.END_OF_TARGET_TURN, null, false, null, Limits.NONE, false, asleep));
+        // The second may be one with a save of its own to repeat; that of a hit follows on the save the hit asks for.
+        Effect paralyzed = new Effect(Set.of(Condition.PARALYZED), Rider.Until.OPEN, null, true, null, Limits.NONE, false);
+        assertThat(bite("{'conditions':['restrained'],'save':{'ability':'con','dc':11},'then':{'conditions':['paralyzed'],'repeat':true}}"))
+                .isEqualTo(new Effect(Set.of(Condition.RESTRAINED), Rider.Until.OPEN, new Rider.Save(Ability.CON, 11), false, null, Limits.NONE, false, paralyzed));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "{'conditions':['prone'],'then':{'conditions':['restrained']}}",
+        "{'conditions':['prone'],'save':{'ability':'con','dc':11},'then':{}}",
+        "{'conditions':['prone'],'save':{'ability':'con','dc':11},'then':'restrained'}",
+        "{'conditions':['prone'],'save':{'ability':'con','dc':11},'repeat':true,'then':{'conditions':['restrained']}}",
+        "{'conditions':['prone'],'save':{'ability':'con','dc':11},'then':{'conditions':['restrained'],'save':{'ability':'con','dc':11}}}",
+        "{'conditions':['prone'],'save':{'ability':'con','dc':11},'then':{'conditions':['restrained'],'then':{'conditions':['petrified']}}}",
+        "{'conditions':['prone'],'save':{'ability':'con','dc':11},'then':{'ownNextAttack':'advantage'}}",
+        "{'conditions':['prone'],'endsOn':'damage'}", "{'conditions':['prone'],'endsOn':['noise']}", "{'conditions':['prone'],'endsOn':['damage','damage']}",
+        "{'endsOn':['damage']}"})
+    void refusesStagesAndEndingsThatDoNotFitTogether(String effect) {
+        assertThatThrownBy(() -> bite(effect)).isInstanceOf(IllegalStateException.class).hasMessageContaining("m / Bite");
     }
 
     @ParameterizedTest

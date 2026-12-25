@@ -221,7 +221,7 @@ final class SaveActionGrammar {
      */
     private record Wording(
             Pattern targetSeesIt, Pattern itSees, Pattern onlyAShape, Pattern point, Pattern aimsAtAPoint, Pattern notAgain,
-            Pattern immune, Pattern explodes, Pattern held) {
+            Pattern immune, Pattern explodes, Pattern held, Pattern mirror) {
 
         static Wording of(String slug) {
             String it = EffectGrammar.namesOf(slug);
@@ -239,7 +239,8 @@ final class SaveActionGrammar {
                     Pattern.compile("The " + it + " can't take this action again until the start of its next turn\\."),
                     Pattern.compile("The target is immune to this " + it + "'s ([A-Za-z' -]+?) for (?:the next )?24 hours\\."),
                     Pattern.compile("The " + it + " explodes when it dies\\."),
-                    Pattern.compile("^((?:one|each) creature(?: within \\d+ feet)?)(?: that is Charmed or)? Grappled by the " + it + "$"));
+                    Pattern.compile("^((?:one|each) creature(?: within \\d+ feet)?)(?: that is Charmed or)? Grappled by the " + it + "$"),
+                    Pattern.compile("\\. If the " + it + " sees its reflection in the Cone, the " + it + " must make this save$"));
         }
     }
 
@@ -297,10 +298,12 @@ final class SaveActionGrammar {
                 new Beyond(said.get(3), false));
         List<Integer> conditional = conditionalDamage(where, failure.substring(0, dealtEnd), later, seedDamage);
         boolean dealsDamage = conditional.size() < seedDamage.size();
-        // What a plain failure does is read into effects; what is left of it, and all the rest, is only labelled.
-        EffectGrammar.Reading onFailure = EffectGrammar.read(slug, said.get(0));
+        // What a plain failure does is read into effects, and what a second one does after it, as the second stage of it. What
+        // is left of the two, and all the rest, is only labelled.
+        String failures = said.get(1).isEmpty() ? said.get(0) : said.get(0) + " " + SECOND_FAILURE + ": " + said.get(1);
+        EffectGrammar.Reading onFailure = EffectGrammar.read(slug, failures);
         List<String> unread = new ArrayList<>(List.of(String.join(" ", onFailure.unread())));
-        unread.addAll(said.subList(1, said.size()));
+        unread.addAll(said.subList(2, said.size()));
         unread.removeIf(part -> SAYS_NOTHING.matcher(part).matches() || EffectGrammar.saysNothingHere(slug, part));
         if (dealsDamage) {
             unread.stream().filter(part -> SCALES_OR_REPEATS.matcher(part).find()).findFirst().ifPresent(part -> {
@@ -583,7 +586,7 @@ final class SaveActionGrammar {
         if (!onDeath && actsFirst(where, parts, wording, sceneSetting)) {
             return "preamble";
         }
-        String core = targets;
+        String core = wording.mirror().matcher(targets).replaceAll(""); // there are no mirrors here
         for (Pattern aside : NOT_A_CONDITION) {
             core = aside.matcher(core).replaceAll("");
         }
