@@ -357,3 +357,7 @@ scenario and 40 a party scenario:
   next ally falls, and for the rest because the wizard casts what reaches. At level 17 it rises because a pattern
   without a repeat save holds whoever is left alone; with the repeat save it would be 0.41. (What-if runs of the same
   fights.)
+
+**Conditions** (rules version 5) moved every party, mostly by what lying Prone costs a hero that was healed off the
+floor, and of the lone heroes only those of level 17, whom the remorhaz holds:
+[scenarios.md](scenarios.md#what-conditions-changed) has the figures.

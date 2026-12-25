@@ -190,21 +190,21 @@ apart.
 | 3 | party R6 | 0.61 | 0.49 fighter | 0.70 paladin | 0.21 | 13 of 13 | 1 of 6 |
 | 3 | party R4 | 0.62 | 0.46 fighter | 0.79 bard | 0.33 | 13 of 13 | 1 of 6 |
 | 3 | party R3 | 0.66 | 0.39 rogue | 0.82 paladin | 0.43 | 13 of 13 | 1 of 6 |
-| 5 | solo | 0.61 | 0.17 rogue | 0.88 paladin | 0.71 | 12 of 12 | 0 of 10 |
+| 5 | solo | 0.61 | 0.17 rogue | 0.89 sorcerer | 0.72 | 12 of 12 | 0 of 10 |
 | 5 | party, three templates pooled | 0.80 | 0.65 rogue | 0.91 warlock | 0.26 | 13 of 13 | 3 of 18 |
 | 5 | party R6 | 0.92 | 0.88 fighter | 0.98 warlock | 0.10 | 12 of 13 | 3 of 6 |
 | 5 | party R4 | 0.78 | 0.65 fighter | 0.95 warlock | 0.31 | 12 of 13 | 0 of 6 |
 | 5 | party R3 | 0.70 | 0.27 rogue | 0.84 paladin | 0.56 | 13 of 13 | 0 of 6 |
-| 11 | solo | 0.54 | 0.05 rogue | 0.83 sorcerer | 0.78 | 11 of 12 | 0 of 12 |
+| 11 | solo | 0.54 | 0.05 rogue | 0.84 sorcerer | 0.80 | 11 of 12 | 0 of 12 |
 | 11 | party, three templates pooled | 0.74 | 0.59 rogue | 0.87 warlock | 0.28 | 13 of 13 | 1 of 18 |
 | 11 | party R6 | 0.83 | 0.72 barbarian | 0.91 warlock | 0.19 | 13 of 13 | 1 of 6 |
-| 11 | party R4 | 0.72 | 0.53 barbarian | 0.92 warlock | 0.39 | 13 of 13 | 0 of 6 |
-| 11 | party R3 | 0.67 | 0.16 rogue | 0.83 cleric | 0.67 | 13 of 13 | 0 of 6 |
-| 17 | solo | 0.40 | 0.00 rogue | 0.60 sorcerer | 0.60 | 11 of 12 | 0 of 12 |
-| 17 | party, three templates pooled | 0.46 | 0.27 sorcerer | 0.63 warlock | 0.36 | 13 of 13 | 2 of 18 |
-| 17 | party R6 | 0.55 | 0.37 sorcerer | 0.69 warlock | 0.32 | 13 of 13 | 2 of 6 |
-| 17 | party R4 | 0.47 | 0.22 sorcerer | 0.70 warlock | 0.48 | 13 of 13 | 0 of 6 |
-| 17 | party R3 | 0.34 | 0.18 rogue | 0.50 warlock | 0.32 | 13 of 13 | 0 of 6 |
+| 11 | party R4 | 0.73 | 0.53 barbarian | 0.92 warlock | 0.39 | 13 of 13 | 0 of 6 |
+| 11 | party R3 | 0.67 | 0.16 rogue | 0.85 sorcerer | 0.69 | 13 of 13 | 0 of 6 |
+| 17 | solo | 0.40 | 0.00 rogue | 0.63 sorcerer | 0.63 | 11 of 12 | 0 of 12 |
+| 17 | party, three templates pooled | 0.46 | 0.30 sorcerer | 0.63 warlock | 0.33 | 13 of 13 | 2 of 18 |
+| 17 | party R6 | 0.55 | 0.38 sorcerer | 0.69 warlock | 0.31 | 13 of 13 | 2 of 6 |
+| 17 | party R4 | 0.48 | 0.24 sorcerer | 0.70 warlock | 0.45 | 13 of 13 | 0 of 6 |
+| 17 | party R3 | 0.35 | 0.18 rogue | 0.50 warlock | 0.32 | 13 of 13 | 0 of 6 |
 
 ### Level 3, solo
 
@@ -217,8 +217,8 @@ apart.
 | solo-l3-pack-low | 3 goblin-warrior | 150 of 150 | 0.59 | 0.11 rogue | 0.91 paladin | 4.5 |
 | solo-l3-pack-moderate | 2 gnoll-warrior | 200 of 225 | 0.37 | 0.03 rogue | 0.88 paladin | 5.9 |
 | solo-l3-swarm-low | 5 goblin-minion | 125 of 150 | 0.43 | 0.02 rogue | 0.85 paladin | 4.7 |
-| solo-l3-swarm-moderate | 4 grimlock | 200 of 225 | 0.17 | 0.00 rogue | 0.39 paladin | 3.5 |
-| solo-l3-mixed-low | 1 goblin-warrior, 3 goblin-minion | 125 of 150 | 0.54 | 0.06 rogue | 0.90 warlock | 4.3 |
+| solo-l3-swarm-moderate | 4 grimlock | 200 of 225 | 0.18 | 0.00 rogue | 0.42 sorcerer | 3.5 |
+| solo-l3-mixed-low | 1 goblin-warrior, 3 goblin-minion | 125 of 150 | 0.55 | 0.06 rogue | 0.90 warlock | 4.3 |
 | solo-l3-mixed-moderate | 1 gnoll-warrior, 2 skeleton | 200 of 225 | 0.22 | 0.01 rogue | 0.71 paladin | 4.7 |
 
 ### Level 3, party
@@ -226,13 +226,13 @@ apart.
 | Party | Scenario | Monsters | XP of budget | Reference party | Mean of the spread | Weakest hero | Strongest hero | Mean rounds | Allies alive | Allies standing |
 |---|---|---|---|---|---|---|---|---|---|---|
 | R6 | party-l3-pack-moderate | 6 brown-bear | 1200 of 1350 | 1.00 | 1.00 | 1.00 reference party | 1.00 reference party | 3.8 | 1.00 | 0.99 |
-| R6 | party-l3-pack-high | 9 tiger | 1800 of 2400 | 0.66 | 0.74 | 0.53 fighter | 0.88 barbarian | 7.6 | 0.95 | 0.66 |
-| R6 | party-l3-swarm-moderate | 13 gnoll-warrior | 1300 of 1350 | 0.71 | 0.68 | 0.53 fighter | 0.84 paladin | 13.2 | 0.87 | 0.52 |
+| R6 | party-l3-pack-high | 9 tiger | 1800 of 2400 | 0.66 | 0.75 | 0.53 fighter | 0.88 barbarian | 7.6 | 0.95 | 0.66 |
+| R6 | party-l3-swarm-moderate | 13 gnoll-warrior | 1300 of 1350 | 0.71 | 0.68 | 0.53 fighter | 0.84 paladin | 13.2 | 0.87 | 0.51 |
 | R6 | party-l3-swarm-high | 12 bugbear-warrior | 2400 of 2400 | 0.24 | 0.23 | 0.11 fighter | 0.32 paladin | 9.2 | 0.88 | 0.16 |
 | R6 | party-l3-mixed-moderate | 1 black-dragon-wyrmling, 9 worg | 1350 of 1350 | 0.76 | 0.75 | 0.61 fighter | 0.85 barbarian | 7.2 | 0.95 | 0.67 |
 | R6 | party-l3-mixed-high | 1 red-dragon-wyrmling, 6 tiger | 2300 of 2400 | 0.31 | 0.27 | 0.07 warlock | 0.42 paladin | 7.2 | 0.91 | 0.21 |
 | R4 | party-l3-pack-moderate | 4 brown-bear | 800 of 900 | 1.00 | 1.00 | 0.99 druid | 1.00 reference party | 3.6 | 1.00 | 0.98 |
-| R4 | party-l3-pack-high | 6 tiger | 1200 of 1600 | 0.65 | 0.68 | 0.47 fighter | 0.82 barbarian | 7.0 | 0.96 | 0.58 |
+| R4 | party-l3-pack-high | 6 tiger | 1200 of 1600 | 0.65 | 0.68 | 0.47 fighter | 0.82 barbarian | 7.0 | 0.96 | 0.59 |
 | R4 | party-l3-swarm-moderate | 9 gnoll-warrior | 900 of 900 | 0.45 | 0.50 | 0.24 fighter | 0.85 bard | 11.6 | 0.86 | 0.36 |
 | R4 | party-l3-swarm-high | 8 bugbear-warrior | 1600 of 1600 | 0.15 | 0.23 | 0.07 fighter | 0.51 bard | 8.3 | 0.91 | 0.17 |
 | R4 | party-l3-mixed-moderate | 1 black-dragon-wyrmling, 4 worg | 850 of 900 | 0.82 | 0.82 | 0.70 fighter | 0.92 ranger | 5.8 | 0.97 | 0.74 |
@@ -258,7 +258,7 @@ apart.
 | wizard | 0.60 | 0.64 | 0.61 | 0.57 | 0.73 |
 | cleric | 0.63 | 0.65 | 0.62 | 0.58 | 0.76 |
 | bard | 0.38 | 0.67 | 0.60 | 0.79 | 0.62 |
-| sorcerer | 0.68 | 0.70 | 0.65 | 0.65 | 0.80 |
+| sorcerer | 0.70 | 0.70 | 0.65 | 0.65 | 0.79 |
 | warlock | 0.71 | 0.59 | 0.55 | 0.66 | 0.57 |
 | druid | 0.71 | 0.67 | 0.65 | 0.60 | 0.76 |
 
@@ -270,12 +270,12 @@ apart.
 | solo-l5-single-low | 1 berserker | 450 of 500 | 0.90 | 0.28 rogue | 1.00 barbarian | 5.6 |
 | solo-l5-single-moderate | 1 owlbear | 700 of 750 | 0.48 | 0.00 rogue | 0.93 barbarian | 3.2 |
 | solo-l5-pack-easy | 2 hobgoblin-warrior | 200 of 250 | 0.82 | 0.41 rogue | 1.00 sorcerer | 3.4 |
-| solo-l5-pack-low | 2 bugbear-warrior | 400 of 500 | 0.79 | 0.07 rogue | 1.00 barbarian | 4.7 |
-| solo-l5-pack-moderate | 3 bugbear-warrior | 600 of 750 | 0.40 | 0.00 rogue | 0.88 paladin | 4.6 |
-| solo-l5-swarm-easy | 5 grimlock | 250 of 250 | 0.57 | 0.00 rogue | 0.99 sorcerer | 4.3 |
-| solo-l5-swarm-low | 5 black-bear | 500 of 500 | 0.36 | 0.00 rogue | 0.93 sorcerer | 4.2 |
+| solo-l5-pack-low | 2 bugbear-warrior | 400 of 500 | 0.80 | 0.07 rogue | 1.00 barbarian | 4.7 |
+| solo-l5-pack-moderate | 3 bugbear-warrior | 600 of 750 | 0.41 | 0.00 rogue | 0.88 paladin | 4.6 |
+| solo-l5-swarm-easy | 5 grimlock | 250 of 250 | 0.57 | 0.00 rogue | 1.00 sorcerer | 4.3 |
+| solo-l5-swarm-low | 5 black-bear | 500 of 500 | 0.36 | 0.00 rogue | 0.97 sorcerer | 4.2 |
 | solo-l5-mixed-easy | 1 hobgoblin-warrior, 3 skeleton | 250 of 250 | 0.53 | 0.01 rogue | 0.88 paladin | 4.0 |
-| solo-l5-mixed-low | 1 bugbear-warrior, 3 hobgoblin-warrior | 500 of 500 | 0.24 | 0.00 rogue | 0.65 paladin | 3.5 |
+| solo-l5-mixed-low | 1 bugbear-warrior, 3 hobgoblin-warrior | 500 of 500 | 0.25 | 0.00 rogue | 0.65 paladin | 3.5 |
 
 ### Level 5, party
 
@@ -285,20 +285,20 @@ apart.
 | R6 | party-l5-pack-high | 6 ettin | 6600 of 6600 | 0.89 | 0.90 | 0.82 fighter | 0.99 warlock | 6.0 | 0.98 | 0.86 |
 | R6 | party-l5-swarm-moderate | 18 bugbear-warrior | 3600 of 4500 | 1.00 | 1.00 | 0.99 barbarian | 1.00 reference party | 6.9 | 1.00 | 1.00 |
 | R6 | party-l5-swarm-high | 14 ogre | 6300 of 6600 | 0.67 | 0.70 | 0.54 fighter | 0.92 warlock | 9.6 | 0.98 | 0.68 |
-| R6 | party-l5-mixed-moderate | 1 werebear-human, 6 polar-bear | 4500 of 4500 | 1.00 | 1.00 | 0.99 paladin | 1.00 barbarian | 6.0 | 1.00 | 0.99 |
+| R6 | party-l5-mixed-moderate | 1 werebear-human, 6 polar-bear | 4500 of 4500 | 1.00 | 1.00 | 0.99 paladin | 1.00 barbarian | 5.9 | 1.00 | 0.99 |
 | R6 | party-l5-mixed-high | 1 young-black-dragon, 8 berserker | 6500 of 6600 | 0.96 | 0.95 | 0.93 fighter | 0.98 paladin | 9.1 | 0.98 | 0.92 |
 | R4 | party-l5-pack-moderate | 4 owlbear | 2800 of 3000 | 0.98 | 0.98 | 0.95 fighter | 1.00 bard | 6.0 | 1.00 | 0.95 |
 | R4 | party-l5-pack-high | 4 ettin | 4400 of 4400 | 0.62 | 0.72 | 0.52 fighter | 0.92 ranger | 5.5 | 0.97 | 0.66 |
-| R4 | party-l5-swarm-moderate | 12 bugbear-warrior | 2400 of 3000 | 1.00 | 0.98 | 0.91 barbarian | 1.00 ranger | 6.3 | 0.99 | 0.97 |
+| R4 | party-l5-swarm-moderate | 12 bugbear-warrior | 2400 of 3000 | 1.00 | 0.98 | 0.91 barbarian | 1.00 ranger | 6.2 | 0.99 | 0.97 |
 | R4 | party-l5-swarm-high | 9 ogre | 4050 of 4400 | 0.17 | 0.30 | 0.05 fighter | 0.82 warlock | 6.4 | 0.97 | 0.27 |
 | R4 | party-l5-mixed-moderate | 1 red-dragon-wyrmling, 4 polar-bear | 2900 of 3000 | 0.95 | 0.95 | 0.90 fighter | 1.00 warlock | 6.8 | 0.99 | 0.92 |
 | R4 | party-l5-mixed-high | 1 earth-elemental, 5 berserker | 4050 of 4400 | 0.67 | 0.76 | 0.53 fighter | 0.98 warlock | 8.9 | 0.96 | 0.70 |
 | R3 | party-l5-pack-moderate | 3 owlbear | 2100 of 2250 | 0.99 | 0.96 | 0.70 rogue | 1.00 barbarian | 6.0 | 1.00 | 0.94 |
 | R3 | party-l5-pack-high | 3 ettin | 3300 of 3300 | 0.72 | 0.67 | 0.27 rogue | 0.95 barbarian | 6.0 | 0.99 | 0.63 |
-| R3 | party-l5-swarm-moderate | 9 bugbear-warrior | 1800 of 2250 | 0.99 | 0.85 | 0.20 rogue | 1.00 sorcerer | 8.2 | 0.99 | 0.83 |
+| R3 | party-l5-swarm-moderate | 9 bugbear-warrior | 1800 of 2250 | 0.99 | 0.85 | 0.20 rogue | 1.00 sorcerer | 8.1 | 0.99 | 0.84 |
 | R3 | party-l5-swarm-high | 7 ogre | 3150 of 3300 | 0.34 | 0.28 | 0.01 rogue | 0.54 paladin | 6.9 | 0.98 | 0.26 |
 | R3 | party-l5-mixed-moderate | 1 red-dragon-wyrmling, 4 brown-bear | 1900 of 2250 | 0.93 | 0.87 | 0.41 rogue | 1.00 warlock | 6.8 | 0.99 | 0.85 |
-| R3 | party-l5-mixed-high | 1 red-dragon-wyrmling, 3 owlbear | 3200 of 3300 | 0.54 | 0.54 | 0.06 rogue | 0.83 warlock | 9.8 | 0.97 | 0.48 |
+| R3 | party-l5-mixed-high | 1 red-dragon-wyrmling, 3 owlbear | 3200 of 3300 | 0.54 | 0.54 | 0.06 rogue | 0.83 warlock | 9.8 | 0.97 | 0.49 |
 
 ### Level 5, each hero's library mean
 
@@ -314,7 +314,7 @@ apart.
 | wizard | 0.66 | 0.81 | 0.92 | 0.74 | 0.75 |
 | cleric | 0.52 | 0.81 | 0.91 | 0.73 | 0.77 |
 | bard | 0.37 | 0.85 | 0.92 | 0.90 | 0.73 |
-| sorcerer | 0.86 | 0.82 | 0.92 | 0.77 | 0.78 |
+| sorcerer | 0.89 | 0.83 | 0.92 | 0.78 | 0.80 |
 | warlock | 0.74 | 0.91 | 0.98 | 0.95 | 0.80 |
 | druid | 0.61 | 0.80 | 0.92 | 0.73 | 0.75 |
 
@@ -324,15 +324,15 @@ apart.
 |---|---|---|---|---|---|---|
 | solo-l11-single-easy | 1 owlbear | 700 of 950 | 0.90 | 0.32 rogue | 1.00 fighter | 3.2 |
 | solo-l11-single-low | 1 troll | 1800 of 1900 | 0.47 | 0.00 rogue | 1.00 sorcerer | 6.0 |
-| solo-l11-single-moderate | 1 shield-guardian | 2900 of 2900 | 0.20 | 0.00 rogue | 0.72 sorcerer | 6.1 |
+| solo-l11-single-moderate | 1 shield-guardian | 2900 of 2900 | 0.20 | 0.00 rogue | 0.72 sorcerer | 6.0 |
 | solo-l11-pack-easy | 2 bandit-captain | 900 of 950 | 0.84 | 0.04 rogue | 1.00 barbarian | 5.2 |
 | solo-l11-pack-low | 2 knight | 1400 of 1900 | 0.63 | 0.02 rogue | 0.98 paladin | 5.5 |
-| solo-l11-pack-moderate | 2 wereboar-human | 2200 of 2900 | 0.30 | 0.00 rogue | 0.83 paladin | 5.6 |
-| solo-l11-swarm-easy | 4 dire-wolf | 800 of 950 | 0.90 | 0.12 rogue | 1.00 fighter | 5.5 |
-| solo-l11-swarm-low | 4 berserker | 1800 of 1900 | 0.66 | 0.00 rogue | 1.00 sorcerer | 9.6 |
-| solo-l11-swarm-moderate | 4 owlbear | 2800 of 2900 | 0.08 | 0.00 barbarian | 0.65 sorcerer | 3.6 |
+| solo-l11-pack-moderate | 2 wereboar-human | 2200 of 2900 | 0.31 | 0.00 rogue | 0.83 paladin | 5.6 |
+| solo-l11-swarm-easy | 4 dire-wolf | 800 of 950 | 0.90 | 0.12 rogue | 1.00 fighter | 5.4 |
+| solo-l11-swarm-low | 4 berserker | 1800 of 1900 | 0.67 | 0.00 rogue | 1.00 sorcerer | 9.7 |
+| solo-l11-swarm-moderate | 4 owlbear | 2800 of 2900 | 0.09 | 0.00 barbarian | 0.79 sorcerer | 3.6 |
 | solo-l11-mixed-easy | 1 black-dragon-wyrmling, 2 bugbear-warrior | 850 of 950 | 0.86 | 0.07 rogue | 1.00 sorcerer | 5.4 |
-| solo-l11-mixed-low | 1 winter-wolf, 2 ogre | 1600 of 1900 | 0.59 | 0.00 rogue | 0.98 sorcerer | 6.6 |
+| solo-l11-mixed-low | 1 winter-wolf, 2 ogre | 1600 of 1900 | 0.59 | 0.00 rogue | 0.99 sorcerer | 6.6 |
 | solo-l11-mixed-moderate | 1 red-dragon-wyrmling, 2 manticore | 2500 of 2900 | 0.05 | 0.00 rogue | 0.28 paladin | 4.0 |
 
 ### Level 11, party
@@ -342,21 +342,21 @@ apart.
 | R6 | party-l11-pack-moderate | 6 shield-guardian | 17400 of 17400 | 1.00 | 1.00 | 1.00 fighter | 1.00 reference party | 6.3 | 1.00 | 1.00 |
 | R6 | party-l11-pack-high | 6 hydra | 23400 of 24600 | 0.89 | 0.89 | 0.63 barbarian | 0.99 warlock | 7.5 | 0.97 | 0.84 |
 | R6 | party-l11-swarm-moderate | 15 wereboar-human | 16500 of 17400 | 0.95 | 0.91 | 0.77 barbarian | 0.99 paladin | 12.1 | 0.98 | 0.89 |
-| R6 | party-l11-swarm-high | 13 earth-elemental | 23400 of 24600 | 0.77 | 0.78 | 0.55 barbarian | 0.93 warlock | 18.0 | 0.95 | 0.72 |
+| R6 | party-l11-swarm-high | 13 earth-elemental | 23400 of 24600 | 0.77 | 0.78 | 0.55 barbarian | 0.93 warlock | 18.0 | 0.94 | 0.72 |
 | R6 | party-l11-mixed-moderate | 1 remorhaz, 9 ettin | 17100 of 17400 | 0.97 | 0.98 | 0.93 fighter | 1.00 monk | 7.1 | 0.99 | 0.97 |
-| R6 | party-l11-mixed-high | 1 adult-white-dragon, 8 troll | 24400 of 24600 | 0.44 | 0.43 | 0.32 sorcerer | 0.56 monk | 9.1 | 0.91 | 0.38 |
+| R6 | party-l11-mixed-high | 1 adult-white-dragon, 8 troll | 24400 of 24600 | 0.44 | 0.44 | 0.40 barbarian | 0.56 monk | 9.1 | 0.91 | 0.38 |
 | R4 | party-l11-pack-moderate | 4 shield-guardian | 11600 of 11600 | 1.00 | 0.99 | 0.92 barbarian | 1.00 reference party | 6.0 | 0.99 | 0.95 |
-| R4 | party-l11-pack-high | 4 hydra | 15600 of 16400 | 0.62 | 0.71 | 0.44 barbarian | 0.95 warlock | 6.8 | 0.97 | 0.58 |
-| R4 | party-l11-swarm-moderate | 10 wereboar-human | 11000 of 11600 | 0.73 | 0.73 | 0.36 barbarian | 0.92 warlock | 9.3 | 0.98 | 0.70 |
+| R4 | party-l11-pack-high | 4 hydra | 15600 of 16400 | 0.62 | 0.71 | 0.44 barbarian | 0.95 warlock | 6.8 | 0.97 | 0.59 |
+| R4 | party-l11-swarm-moderate | 10 wereboar-human | 11000 of 11600 | 0.73 | 0.74 | 0.36 barbarian | 0.92 warlock | 9.3 | 0.98 | 0.71 |
 | R4 | party-l11-swarm-high | 9 earth-elemental | 16200 of 16400 | 0.17 | 0.31 | 0.05 barbarian | 0.72 warlock | 10.7 | 0.95 | 0.28 |
-| R4 | party-l11-mixed-moderate | 1 young-blue-dragon, 6 ettin | 11600 of 11600 | 0.68 | 0.73 | 0.61 fighter | 0.93 warlock | 6.6 | 0.97 | 0.64 |
+| R4 | party-l11-mixed-moderate | 1 young-blue-dragon, 6 ettin | 11600 of 11600 | 0.68 | 0.73 | 0.61 fighter | 0.93 warlock | 6.5 | 0.97 | 0.64 |
 | R4 | party-l11-mixed-high | 1 remorhaz, 4 wyvern | 16400 of 16400 | 0.85 | 0.88 | 0.74 barbarian | 0.99 monk | 12.5 | 0.98 | 0.84 |
 | R3 | party-l11-pack-moderate | 3 shield-guardian | 8700 of 8700 | 0.99 | 0.96 | 0.60 rogue | 1.00 paladin | 8.2 | 0.99 | 0.94 |
-| R3 | party-l11-pack-high | 3 hydra | 11700 of 12300 | 0.64 | 0.61 | 0.18 rogue | 0.89 sorcerer | 8.3 | 0.99 | 0.56 |
+| R3 | party-l11-pack-high | 3 hydra | 11700 of 12300 | 0.64 | 0.61 | 0.18 rogue | 0.91 sorcerer | 8.3 | 0.99 | 0.56 |
 | R3 | party-l11-swarm-moderate | 7 wereboar-human | 7700 of 8700 | 0.94 | 0.72 | 0.06 rogue | 0.98 druid | 9.4 | 0.99 | 0.70 |
 | R3 | party-l11-swarm-high | 6 earth-elemental | 10800 of 12300 | 0.75 | 0.48 | 0.00 rogue | 0.78 druid | 10.8 | 0.98 | 0.44 |
-| R3 | party-l11-mixed-moderate | 1 young-green-dragon, 4 ettin | 8300 of 8700 | 0.95 | 0.76 | 0.09 rogue | 0.99 sorcerer | 6.6 | 1.00 | 0.73 |
-| R3 | party-l11-mixed-high | 1 young-red-dragon, 3 troll | 11300 of 12300 | 0.49 | 0.49 | 0.03 rogue | 0.93 warlock | 13.1 | 0.97 | 0.46 |
+| R3 | party-l11-mixed-moderate | 1 young-green-dragon, 4 ettin | 8300 of 8700 | 0.95 | 0.76 | 0.09 rogue | 1.00 sorcerer | 6.6 | 1.00 | 0.73 |
+| R3 | party-l11-mixed-high | 1 young-red-dragon, 3 troll | 11300 of 12300 | 0.49 | 0.49 | 0.03 rogue | 0.93 warlock | 13.1 | 0.97 | 0.47 |
 
 ### Level 11, each hero's library mean
 
@@ -371,8 +371,8 @@ apart.
 | monk | 0.68 | 0.72 | 0.90 | 0.83 | 0.44 |
 | wizard | 0.59 | 0.77 | 0.83 | 0.67 | 0.81 |
 | cleric | 0.47 | 0.78 | 0.84 | 0.68 | 0.83 |
-| bard | 0.20 | 0.77 | 0.83 | 0.83 | 0.65 |
-| sorcerer | 0.83 | 0.77 | 0.79 | 0.69 | 0.83 |
+| bard | 0.23 | 0.77 | 0.83 | 0.83 | 0.65 |
+| sorcerer | 0.84 | 0.80 | 0.81 | 0.73 | 0.85 |
 | warlock | 0.54 | 0.87 | 0.91 | 0.92 | 0.79 |
 | druid | 0.56 | 0.81 | 0.86 | 0.76 | 0.82 |
 
@@ -380,18 +380,18 @@ apart.
 
 | Scenario | Monsters | XP of budget | Mean win rate | Weakest build | Strongest build | Mean rounds |
 |---|---|---|---|---|---|---|
-| solo-l17-single-easy | 1 triceratops | 1800 of 2250 | 0.85 | 0.00 rogue | 1.00 fighter | 4.3 |
-| solo-l17-single-low | 1 hezrou | 3900 of 4500 | 0.61 | 0.00 rogue | 0.99 paladin | 6.4 |
+| solo-l17-single-easy | 1 triceratops | 1800 of 2250 | 0.86 | 0.00 rogue | 1.00 fighter | 4.2 |
+| solo-l17-single-low | 1 hezrou | 3900 of 4500 | 0.61 | 0.00 rogue | 0.99 paladin | 6.3 |
 | solo-l17-single-moderate | 1 remorhaz | 7200 of 7200 | 0.21 | 0.00 rogue | 0.77 monk | 7.3 |
 | solo-l17-pack-easy | 2 wereboar-human | 2200 of 2250 | 0.84 | 0.00 rogue | 1.00 sorcerer | 6.7 |
-| solo-l17-pack-low | 2 hill-giant | 3600 of 4500 | 0.54 | 0.00 rogue | 0.98 sorcerer | 5.6 |
-| solo-l17-pack-moderate | 3 medusa | 6900 of 7200 | 0.03 | 0.00 fighter | 0.19 sorcerer | 3.9 |
+| solo-l17-pack-low | 2 hill-giant | 3600 of 4500 | 0.55 | 0.00 rogue | 1.00 sorcerer | 5.5 |
+| solo-l17-pack-moderate | 3 medusa | 6900 of 7200 | 0.03 | 0.00 fighter | 0.27 sorcerer | 3.9 |
 | solo-l17-swarm-easy | 5 polar-bear | 2250 of 2250 | 0.59 | 0.00 rogue | 1.00 sorcerer | 6.7 |
-| solo-l17-swarm-low | 4 ettin | 4400 of 4500 | 0.21 | 0.00 barbarian | 0.98 sorcerer | 3.9 |
-| solo-l17-swarm-moderate | 4 triceratops | 7200 of 7200 | 0.05 | 0.00 fighter | 0.46 sorcerer | 4.1 |
+| solo-l17-swarm-low | 4 ettin | 4400 of 4500 | 0.22 | 0.00 barbarian | 0.99 sorcerer | 3.8 |
+| solo-l17-swarm-moderate | 4 triceratops | 7200 of 7200 | 0.06 | 0.00 fighter | 0.59 sorcerer | 4.1 |
 | solo-l17-mixed-easy | 1 red-dragon-wyrmling, 2 bandit-captain | 2000 of 2250 | 0.61 | 0.00 rogue | 1.00 barbarian | 8.2 |
-| solo-l17-mixed-low | 1 hill-giant, 2 guard-captain | 4000 of 4500 | 0.23 | 0.00 rogue | 0.75 sorcerer | 5.1 |
-| solo-l17-mixed-moderate | 1 giant-ape, 2 werebear-human | 6500 of 7200 | 0.03 | 0.00 fighter | 0.18 sorcerer | 4.1 |
+| solo-l17-mixed-low | 1 hill-giant, 2 guard-captain | 4000 of 4500 | 0.24 | 0.00 rogue | 0.83 sorcerer | 5.1 |
+| solo-l17-mixed-moderate | 1 giant-ape, 2 werebear-human | 6500 of 7200 | 0.03 | 0.00 fighter | 0.23 sorcerer | 4.1 |
 
 ### Level 17, party
 
@@ -400,20 +400,20 @@ apart.
 | R6 | party-l17-pack-moderate | 6 remorhaz | 43200 of 43200 | 1.00 | 1.00 | 0.98 sorcerer | 1.00 reference party | 13.9 | 1.00 | 1.00 |
 | R6 | party-l17-pack-high | 9 remorhaz | 64800 of 70200 | 0.83 | 0.79 | 0.11 sorcerer | 0.99 monk | 20.8 | 0.95 | 0.75 |
 | R6 | party-l17-swarm-moderate | 18 medusa | 41400 of 43200 | 0.33 | 0.42 | 0.16 barbarian | 0.79 warlock | 10.4 | 0.94 | 0.39 |
-| R6 | party-l17-swarm-high | 18 frost-giant | 70200 of 70200 | 0.14 | 0.16 | 0.01 sorcerer | 0.47 warlock | 7.5 | 0.98 | 0.14 |
-| R6 | party-l17-mixed-moderate | 1 iron-golem, 7 tyrannosaurus-rex | 42300 of 43200 | 0.91 | 0.92 | 0.89 druid | 0.96 paladin | 12.4 | 0.96 | 0.87 |
+| R6 | party-l17-swarm-high | 18 frost-giant | 70200 of 70200 | 0.14 | 0.16 | 0.02 sorcerer | 0.47 warlock | 7.5 | 0.98 | 0.14 |
+| R6 | party-l17-mixed-moderate | 1 iron-golem, 7 tyrannosaurus-rex | 42300 of 43200 | 0.91 | 0.92 | 0.89 druid | 0.96 paladin | 12.4 | 0.96 | 0.88 |
 | R6 | party-l17-mixed-high | 1 ancient-white-dragon, 9 bone-devil | 70000 of 70200 | 0.00 | 0.00 | 0.00 reference party | 0.02 monk | 7.0 | 0.82 | 0.00 |
 | R4 | party-l17-pack-moderate | 4 remorhaz | 28800 of 28800 | 1.00 | 0.93 | 0.15 sorcerer | 1.00 fighter | 15.3 | 0.99 | 0.91 |
 | R4 | party-l17-pack-high | 6 remorhaz | 43200 of 46800 | 0.38 | 0.47 | 0.00 sorcerer | 0.94 warlock | 21.4 | 0.88 | 0.39 |
-| R4 | party-l17-swarm-moderate | 12 medusa | 27600 of 28800 | 0.24 | 0.30 | 0.05 barbarian | 0.68 warlock | 8.1 | 0.97 | 0.28 |
+| R4 | party-l17-swarm-moderate | 12 medusa | 27600 of 28800 | 0.24 | 0.31 | 0.05 barbarian | 0.68 warlock | 8.1 | 0.97 | 0.29 |
 | R4 | party-l17-swarm-high | 12 frost-giant | 46800 of 46800 | 0.03 | 0.05 | 0.00 sorcerer | 0.21 warlock | 4.2 | 0.99 | 0.05 |
-| R4 | party-l17-mixed-moderate | 1 purple-worm, 4 tyrannosaurus-rex | 28600 of 28800 | 0.96 | 0.96 | 0.86 sorcerer | 1.00 bard | 9.2 | 0.99 | 0.90 |
-| R4 | party-l17-mixed-high | 1 balor, 4 stone-golem | 45600 of 46800 | 0.08 | 0.13 | 0.02 barbarian | 0.36 warlock | 6.9 | 0.95 | 0.12 |
+| R4 | party-l17-mixed-moderate | 1 purple-worm, 4 tyrannosaurus-rex | 28600 of 28800 | 0.96 | 0.96 | 0.90 sorcerer | 1.00 bard | 9.1 | 0.99 | 0.90 |
+| R4 | party-l17-mixed-high | 1 balor, 4 stone-golem | 45600 of 46800 | 0.08 | 0.14 | 0.02 barbarian | 0.36 warlock | 6.9 | 0.95 | 0.12 |
 | R3 | party-l17-pack-moderate | 3 remorhaz | 21600 of 21600 | 0.97 | 0.89 | 0.21 sorcerer | 1.00 ranger | 16.5 | 0.98 | 0.87 |
 | R3 | party-l17-pack-high | 4 remorhaz | 28800 of 35100 | 0.38 | 0.49 | 0.01 sorcerer | 0.99 warlock | 21.4 | 0.91 | 0.45 |
-| R3 | party-l17-swarm-moderate | 9 medusa | 20700 of 21600 | 0.58 | 0.31 | 0.00 rogue | 0.64 druid | 8.3 | 0.98 | 0.28 |
-| R3 | party-l17-swarm-high | 9 frost-giant | 35100 of 35100 | 0.05 | 0.02 | 0.00 rogue | 0.07 cleric | 3.5 | 1.00 | 0.02 |
-| R3 | party-l17-mixed-moderate | 1 adult-white-dragon, 4 shield-guardian | 21600 of 21600 | 0.41 | 0.32 | 0.00 rogue | 0.68 sorcerer | 7.6 | 0.98 | 0.25 |
+| R3 | party-l17-swarm-moderate | 9 medusa | 20700 of 21600 | 0.58 | 0.32 | 0.00 rogue | 0.65 sorcerer | 8.3 | 0.98 | 0.28 |
+| R3 | party-l17-swarm-high | 9 frost-giant | 35100 of 35100 | 0.05 | 0.02 | 0.00 rogue | 0.07 cleric | 3.6 | 1.00 | 0.02 |
+| R3 | party-l17-mixed-moderate | 1 adult-white-dragon, 4 shield-guardian | 21600 of 21600 | 0.41 | 0.32 | 0.00 rogue | 0.77 sorcerer | 7.6 | 0.98 | 0.26 |
 | R3 | party-l17-mixed-high | 1 iron-golem, 4 bone-devil | 35000 of 35100 | 0.00 | 0.04 | 0.00 reference party | 0.45 warlock | 9.0 | 0.98 | 0.04 |
 
 ### Level 17, each hero's library mean
@@ -429,8 +429,8 @@ apart.
 | monk | 0.56 | 0.50 | 0.62 | 0.56 | 0.31 |
 | wizard | 0.41 | 0.46 | 0.55 | 0.45 | 0.40 |
 | cleric | 0.36 | 0.47 | 0.56 | 0.44 | 0.41 |
-| bard | 0.08 | 0.50 | 0.56 | 0.60 | 0.34 |
-| sorcerer | 0.60 | 0.27 | 0.37 | 0.22 | 0.23 |
+| bard | 0.10 | 0.50 | 0.56 | 0.60 | 0.34 |
+| sorcerer | 0.63 | 0.30 | 0.38 | 0.24 | 0.27 |
 | warlock | 0.49 | 0.63 | 0.69 | 0.70 | 0.50 |
 | druid | 0.51 | 0.47 | 0.57 | 0.49 | 0.35 |
 
@@ -442,21 +442,21 @@ apart.
 |---|---|---|---|
 | 3 | solo-l3-single-easy, solo-l3-pack-easy, solo-l3-swarm-low, solo-l3-mixed-low | 5 of 12 | fighter 0.00, barbarian 0.44, rogue 0.00, ranger 0.00, paladin 0.19, monk 0.00, wizard 0.06, cleric 0.00, bard 0.00, sorcerer 0.06, warlock 0.69, druid 0.00 |
 | 5 | solo-l5-single-easy, solo-l5-pack-easy, solo-l5-swarm-easy, solo-l5-mixed-easy | 6 of 12 | fighter 0.06, barbarian 0.19, rogue 0.00, ranger 0.19, paladin 0.50, monk 0.00, wizard 0.00, cleric 0.00, bard 0.06, sorcerer 0.00, warlock 0.44, druid 0.00 |
-| 11 | solo-l11-single-easy, solo-l11-pack-easy, solo-l11-swarm-easy, solo-l11-mixed-easy | 10 of 12 | fighter 1.00, barbarian 1.00, rogue 0.00, ranger 0.88, paladin 0.94, monk 0.88, wizard 0.69, cleric 0.13, bard 0.00, sorcerer 1.00, warlock 1.00, druid 0.81 |
+| 11 | solo-l11-single-easy, solo-l11-pack-easy, solo-l11-swarm-easy, solo-l11-mixed-easy | 11 of 12 | fighter 1.00, barbarian 1.00, rogue 0.00, ranger 0.88, paladin 0.94, monk 0.88, wizard 0.69, cleric 0.13, bard 0.13, sorcerer 1.00, warlock 1.00, druid 0.81 |
 | 17 | solo-l17-single-easy, solo-l17-pack-easy, solo-l17-swarm-easy, solo-l17-mixed-easy | 5 of 12 | fighter 0.63, barbarian 0.19, rogue 0.00, ranger 0.00, paladin 0.06, monk 0.63, wizard 0.00, cleric 0.00, bard 0.00, sorcerer 0.00, warlock 0.88, druid 0.00 |
 
 ### What conditions changed
 
 Rules version 5 gave monsters what their hits and failed saves do beyond damage, and both sides the rules of the
 conditions ([monster-fidelity.md](monster-fidelity.md#conditions-what-a-hit-and-a-failed-save-do)). Library mean win
-rates at levels 3 / 5 / 11 / 17, at the runs of the tables above; the row between, with the new rules but no monster
-that brings a condition about, was measured with 48 runs a solo scenario and 16 a party scenario and set against the
-same fights of both sides:
+rates at levels 3 / 5 / 11 / 17, at the runs of the tables above. The column between has the new rules and no monster
+that brings a condition about; it, the fights with another winner and the figures below that name it were measured with
+48 runs a solo scenario and 16 a party scenario, the same fights on all three engines:
 
 | | Before | The rules alone | After |
 |---|---|---|---|
 | Solo, mean of the twelve builds | 0.59 / 0.61 / 0.54 / 0.43 | no change | 0.59 / 0.61 / 0.54 / 0.40 |
-| Party, mean of the thirteen heroes | 0.67 / 0.84 / 0.73 / 0.50 | -0.01 / -0.02 / 0.00 / 0.00 | 0.63 / 0.80 / 0.74 / 0.46 |
+| Party, mean of the thirteen heroes | 0.67 / 0.85 / 0.73 / 0.50 | -0.01 / -0.02 / +0.01 / 0.00 | 0.63 / 0.80 / 0.74 / 0.46 |
 | Fights with another winner, solo | | 0 / 0 / 0 / 0 % | 0 / 0 / 1 / 4 % |
 | Fights with another winner, party | | 8 / 4 / 7 / 4 % | 12 / 6 / 11 / 9 % |
 
@@ -539,20 +539,20 @@ What the test measures inside them, at its own run counts:
 | Level | Library | Mean win rate | Weakest hero | Strongest hero | Span | Heroes inside 0.05 to 0.95 | Dead cells |
 |---|---|---|---|---|---|---|---|
 | 3 | solo | 0.59 | 0.28 rogue | 0.86 paladin | 0.58 | 12 of 12 | 0 of 10 |
-| 3 | party, three templates pooled | 0.63 | 0.54 rogue | 0.71 paladin | 0.17 | 13 of 13 | 3 of 18 |
+| 3 | party, three templates pooled | 0.63 | 0.54 rogue | 0.72 sorcerer | 0.17 | 13 of 13 | 3 of 18 |
 | 5 | solo | 0.59 | 0.19 rogue | 0.88 paladin | 0.69 | 12 of 12 | 0 of 10 |
 | 5 | party, three templates pooled | 0.79 | 0.67 rogue | 0.88 warlock | 0.21 | 13 of 13 | 4 of 18 |
-| 11 | solo | 0.54 | 0.07 rogue | 0.84 sorcerer | 0.77 | 12 of 12 | 0 of 12 |
+| 11 | solo | 0.55 | 0.07 rogue | 0.85 sorcerer | 0.78 | 12 of 12 | 0 of 12 |
 | 11 | party, three templates pooled | 0.72 | 0.52 rogue | 0.88 warlock | 0.36 | 13 of 13 | 1 of 18 |
-| 17 | solo | 0.40 | 0.00 rogue | 0.59 sorcerer | 0.59 | 11 of 12 | 0 of 12 |
-| 17 | party, three templates pooled | 0.43 | 0.26 sorcerer | 0.59 warlock | 0.33 | 13 of 13 | 3 of 18 |
+| 17 | solo | 0.40 | 0.00 rogue | 0.61 sorcerer | 0.61 | 11 of 12 | 0 of 12 |
+| 17 | party, three templates pooled | 0.43 | 0.31 sorcerer | 0.59 warlock | 0.28 | 13 of 13 | 3 of 18 |
 
 The nearest to a limit is still **the level 5 party library**: a mean of 0.79 against a ceiling of 0.85, and 4 dead
 cells of the 6 allowed, at the test's eight runs; 0.80 and 3 at the 200 runs of the tables above. Conditions took it
-away from both limits, where it stood at 0.83 and 5 (0.84 and 6 at 200 runs) under rules version 4. A change that
+away from both limits, where it stood at 0.83 and 5 (0.846 and 6 at 200 runs) under rules version 4. A change that
 makes a party of level 5 stronger should still expect this band to be the first to speak, and the one knob does not
 help it: the owner of the project decides then. Next are the two level 17 libraries: the party mean is 0.43 (0.46 at
-200 runs) against a floor of 0.35, and alone the rogue wins nothing and the bard 0.08, so 11 of 12 builds are inside
+200 runs) against a floor of 0.35, and alone the rogue wins nothing and the bard 0.10, so 11 of 12 builds are inside
 where 10 are asked. At eight runs a cell that every hero wins about one time in twenty is dead or not by chance. The
 test is deterministic: it cannot flicker, and it fails only when a change moved a fight.
 
@@ -575,7 +575,7 @@ moved the numbers. A library that is tuned to the heroes of the day is what this
 its days and some build never does. The builds are all 192 of the input (48 a level, a fixed seed), so **choosing the
 inputs again changes nothing here**: the generator has no choice to make. A level at which every build clears the
 day, or none does, is a finding about the day at that level, and it is the likeliest of these checks to speak: at
-level 17 only 2 of 48 builds clear a day today (6, 11 and 27 of 48 at levels 3, 5 and 11; it was 3 of 48 under rules
+level 17 only 2 of 48 builds clear a day today (6, 11 and 26 of 48 at levels 3, 5 and 11; it was 3 of 48 under rules
 version 3).
 
 1. If the change was not meant to move a fight, the test has found a bug: fix the code.
@@ -623,7 +623,7 @@ The rule is not tuned, so some of its fights are poor tests. They are listed her
   area, and no difficulty the rule knows gives that party one either. Every other party library, and the solo
   libraries from level 11, hold one. `ScenarioBandsTest` asserts this gap as it is, so that it is seen when it closes.
 - **A lone rogue wins nothing at level 17** and 0.05 at level 11: alone it never has Sneak Attack. **A lone bard
-  wins 0.20 at level 11 and 0.08 at level 17**, where it won 0.29 until rules version 4: it beat a single monster by
+  wins 0.23 at level 11 and 0.10 at level 17**, where it won 0.29 until rules version 4: it beat a single monster by
   holding it in a Hypnotic Pattern and hitting it all the while, and by the spell's text the first hit frees it. (It
   heals itself since rules version 3, which took it from 0.21 to 0.38 at level 3.) See
   [hero-play.md](hero-play.md) and [hero-builds.md](hero-builds.md). The libraries show it; they do not cause it.
