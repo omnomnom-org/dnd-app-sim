@@ -74,8 +74,22 @@ final class StatusEffects {
         return conditions.contains(c);
     }
 
+    /**
+     * Whether the creature cannot have the condition now: by its nature, or since it is Petrified. The seed, Petrified: "Poison
+     * Immunity. You have Immunity to the Poisoned condition." What poisoned it before stays: a creature of stone does nothing
+     * that it could hinder.
+     */
     boolean isImmuneTo(Condition c) {
-        return immunities.contains(c);
+        return immunities.contains(c) || c == Condition.POISONED && has(Condition.PETRIFIED);
+    }
+
+    private Set<Condition> immunitiesNow() {
+        if (!has(Condition.PETRIFIED)) {
+            return immunities;
+        }
+        Set<Condition> now = copyOf(immunities);
+        now.add(Condition.POISONED);
+        return now;
     }
 
     /** The conditions the effects grant, without the implicit unconscious / exhaustion the facade adds. */
@@ -92,7 +106,7 @@ final class StatusEffects {
      */
     Set<Condition> apply(EffectSpec spec, int moment) {
         Set<Condition> before = copyOf(conditions);
-        spec.against(immunities).ifPresent(felt -> {
+        spec.against(immunitiesNow()).ifPresent(felt -> {
             active.removeIf(a -> a.spec.isTheSameAs(felt));
             active.add(new ActiveEffect(felt, moment));
             workOutConditions();
@@ -102,7 +116,7 @@ final class StatusEffects {
 
     /** Whether anything of the effect is left for this creature after its condition immunities. */
     boolean takes(EffectSpec spec) {
-        return spec.against(immunities).isPresent();
+        return spec.against(immunitiesNow()).isPresent();
     }
 
     /** The effects in force, in the order they were applied; a copy, so that they can be ended while going through it. */
@@ -167,6 +181,22 @@ final class StatusEffects {
     /** Whether an effect that damage would end keeps this creature from acting. */
     boolean heldUntilDamaged() {
         return any(e -> e.limits().endsOnDamage() && incapacitates(e));
+    }
+
+    /** Whether an effect is on this creature that somebody else can end by waking it. */
+    boolean canBeWoken() {
+        return any(e -> e.limits().endedBy().contains(Limits.EndedBy.WAKING));
+    }
+
+    /** Whether the creature is Petrified by something that nothing of a fight ends: no time, no save. */
+    boolean isStoneForGood() {
+        return has(Condition.PETRIFIED)
+                && any(e -> e.grants(Condition.PETRIFIED) && e.ending().equals(Ending.OPEN) && e.repeatSave() == null);
+    }
+
+    /** Whether an effect of the creature of that id makes this one Charmed. */
+    boolean charmedBy(String sourceId) {
+        return has(Condition.CHARMED) && any(e -> e.grants(Condition.CHARMED) && e.source().equals(sourceId));
     }
 
     /** The source ids of the effects that stop this creature acting (may repeat). */

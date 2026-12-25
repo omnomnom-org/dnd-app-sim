@@ -80,13 +80,18 @@ final class SaveActionResolver {
      * The creatures a use of the action aimed at {@code aim} affects from where {@code self} stands: the conscious
      * opponents whose cells the area covers, that are in the state it asks for and that are not immune to it, in roster
      * order. A single-target action affects only the first of them, however many stand on the aimed cell. Empty when the
-     * aim is not allowed. Nothing is rolled, spent or logged.
+     * aim is not allowed, as the cell of a creature that has charmed {@code self} never is (an area aimed at somebody else may
+     * still catch that one). Nothing is rolled, spent or logged.
      */
     List<Combatant> victims(Combatant self, SaveAction action, Cell aim) {
         Area area = action.area();
         Cell origin = self.position();
         int cellFt = ctx.grid().cellFt();
-        List<Combatant> caught = ctx.roster().consciousOpponents(self).stream()
+        List<Combatant> opponents = ctx.roster().consciousOpponents(self);
+        if (opponents.stream().anyMatch(o -> self.isCharmedBy(o) && o.position().equals(aim))) {
+            return List.of();
+        }
+        List<Combatant> caught = opponents.stream()
                 .filter(o -> area.covers(origin, aim, o.position(), cellFt) && isOpenTo(self, action, o)).toList();
         return area instanceof Area.Single && caught.size() > 1 ? List.of(caught.get(0)) : caught;
     }
@@ -202,8 +207,8 @@ final class SaveActionResolver {
     /**
      * The saves, the damage and the effects of one use. Returns the damage dealt.
      *
-     * @param fallen who lies in the area at 0 Hit Points; settled, like the victims, before anybody is hurt: a creature this
-     *     use drops is not hit twice
+     * @param fallen who lies in the area at 0 Hit Points or stands in it as stone; settled, like the victims, before anybody is
+     *     hurt: a creature this use drops is not hit twice
      */
     private int carryOut(Combatant self, SaveAction action, List<Combatant> victims, List<Combatant> fallen) {
         Damage rolled = rollDamage(self, action);
@@ -221,9 +226,11 @@ final class SaveActionResolver {
         for (int i = 0; i < saved.length; i++) {
             total += hurt(self, action, victims.get(i), saved[i], rolled);
         }
-        // What the fallen take removes no Hit Points: it is not part of the damage dealt, and they are not counted.
+        // What a creature at 0 Hit Points takes removes none: it is not part of the damage dealt. Nor are the fallen counted.
         for (int i = 0; i < fallenSaved.length; i++) {
-            hurt(self, action, fallen.get(i), fallenSaved[i], rolled);
+            boolean hasHitPoints = fallen.get(i).isConscious();
+            int dealt = hurt(self, action, fallen.get(i), fallenSaved[i], rolled);
+            total += hasHitPoints ? dealt : 0;
         }
         ctx.log(new CombatEvent.AbilityUse(self.id(), action.name(), action.cost().code(), victims.size(), total));
         for (int i = 0; i < saved.length; i++) {
@@ -235,8 +242,8 @@ final class SaveActionResolver {
     }
 
     /**
-     * The opponents that lie at 0 Hit Points, not dead, in the area of a use aimed at {@code aim}, in roster order:
-     * an area hurts them too. Such a creature is Unconscious and saves like one ({@link Rolls#save}): it fails a
+     * The opponents that lie at 0 Hit Points, not dead, in the area of a use aimed at {@code aim}, in roster order, and those
+     * that are out of the fight as stone: an area hurts them too. One at 0 Hit Points is Unconscious and saves like one ({@link Rolls#save}): it fails a
      * Strength or Dexterity save without rolling and rolls any other. The damage is a failed death save, or death when
      * it equals its Hit Point maximum. None for an action with a single target: nobody aims at the fallen. They are no
      * part of {@link #victims}, so no aim is chosen for them and an action is never used on them alone.

@@ -278,6 +278,7 @@ public final class Encounter {
     private void endOfTurn(Combatant c) {
         if (!c.dead()) {
             resolvers.effects().endOfTurnOf(c, "tick:" + c.id() + ":" + round);
+            resolvers.concentration().afterItCannotAct(c); // the second stage of an effect may have come upon it
             resolvers.concentration().afterBuffs(c, c.tickBuffs());
         }
         // What ended on this creature may have been the last thing somebody was concentrating on.

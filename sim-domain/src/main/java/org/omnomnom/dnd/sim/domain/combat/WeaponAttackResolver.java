@@ -47,14 +47,15 @@ final class WeaponAttackResolver {
     }
 
     /**
-     * Damage dealt (0 on a miss), or empty if the target is out of range or held in a way that spares it this attack.
+     * Damage dealt (0 on a miss), or empty if the target is out of range, held in a way that spares it this attack, or has
+     * charmed the attacker.
      *
      * @param turn the attacker's own turn, of which a rider on the hit may spend something; null outside it
      */
     OptionalInt resolve(Combatant self, Combatant target, AttackProfile profile, Source source, TurnResources turn) {
         int dist = ctx.distanceFt(self, target);
         Optional<Circumstances> range = rangeCircumstances(self, profile, dist);
-        if (range.isEmpty() || target.isSparedFrom(self, profile)) {
+        if (range.isEmpty() || target.isSparedFrom(self, profile) || self.isCharmedBy(target)) {
             return OptionalInt.empty();
         }
 

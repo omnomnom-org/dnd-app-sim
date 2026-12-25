@@ -18,7 +18,9 @@ import org.omnomnom.dnd.sim.domain.core.Condition;
  *       ({@link #endOfTurnOf}). That count runs on every turn of a creature that is not dead, also of one at 0 Hit Points.
  *   <li>"Until the start (or the end) of" somebody's "next turn": when that creature's place in the order comes round
  *       ({@link #turnStarts}, {@link #turnEnds}), whatever has become of it.
- *   <li>Damage, for an effect that damage ends; the end of the concentration that holds it; standing up, for lying
+ *   <li>The save of an effect in two stages, made once, at the end of the bearer's next turn: the effect is over, and on a
+ *       failure the second stage comes in its place.
+ *   <li>Damage, for an effect that damage ends; being woken, for one that ends so; the end of the concentration that holds it; standing up, for lying
  *       Prone; an escape, or a grip that breaks ({@link #breakHolds}), for what holds its bearer.
  * </ul>
  */
@@ -153,6 +155,11 @@ final class Effects {
         return free;
     }
 
+    /** Somebody wakes {@code c}: what is on it that ends so is over. */
+    void wake(Combatant c) {
+        end(c, effect -> effect.limits().endedBy().contains(Limits.EndedBy.WAKING), ConditionChange.WOKEN);
+    }
+
     // ---- turns ---------------------------------------------------------------------------------
 
     /** The turn of {@code c} has come round, whatever state it is in. Returns whether an effect on anybody ended. */
@@ -188,16 +195,24 @@ final class Effects {
     /**
      * The end of a turn of {@code c}, for the effects on {@code c}, one after the other in the order they were applied:
      * it repeats the save of an effect that has one, a save like any other ({@link Rolls#save}), and one more of the
-     * rounds an effect lasts is over.
+     * rounds an effect lasts is over. The first of two stages is over with its save, whatever that comes to; "the end of its
+     * next turn" is not the end of a turn it came in. The second one is on {@code c} from this turn on and has nothing to
+     * repeat in it.
      *
      * @param turn names the turn in the random stream the saves are rolled from, which all the saves of the turn share
      */
     void endOfTurnOf(Combatant c, String turn) {
         for (StatusEffects.ActiveEffect effect : c.effects().active()) {
-            boolean saved = effect.spec().repeatSave() != null && repeatsItsSave(c, effect.spec(), turn);
+            RepeatSave save = effect.spec().repeatSave();
+            boolean again = save != null && (save.then() == null || effect.since() != ctx.moment());
+            boolean saved = again && repeatsItsSave(c, effect.spec(), turn);
+            boolean secondStage = again && !saved && save.then() != null;
             boolean ranOut = effect.runsOut();
-            if (saved || ranOut) {
+            if (saved || secondStage || ranOut) {
                 end(c, effect, saved ? ConditionChange.SAVED : ConditionChange.ENDED);
+            }
+            if (secondStage) {
+                apply(c, save.then());
             }
         }
     }

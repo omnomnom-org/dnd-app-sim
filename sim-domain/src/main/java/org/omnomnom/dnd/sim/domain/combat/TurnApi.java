@@ -77,6 +77,13 @@ public interface TurnApi {
     boolean escape();
 
     /**
+     * Spend the action to wake an ally within 5 feet that is under an effect which that ends (a dragon's Sleep Breath: "This
+     * effect ends for the target if it takes damage or a creature within 5 feet of it takes an action to wake it"). Returns
+     * false, and spends nothing, when there is no action, the ally is too far off or nothing on it can be ended so.
+     */
+    boolean wake(Combatant ally);
+
+    /**
      * Take the Dash action: for the rest of this turn the creature has extra movement equal to its Speed as it is now.
      * It spends the action, so no Extra Attack follows it. False, with nothing changed or logged, when the action is
      * already spent, the creature's Speed is 0, or the creature can no longer act.

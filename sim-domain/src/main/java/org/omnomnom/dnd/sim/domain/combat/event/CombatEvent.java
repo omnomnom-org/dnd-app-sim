@@ -141,7 +141,8 @@ public sealed interface CombatEvent {
      *
      * @param source the creature whose effect granted it; the creature itself when it brought the condition on itself
      * @param cause when it is gained, the name of the attack, action, spell or feature it comes from; when it is lost,
-     *     why: {@link #ENDED}, {@link #SAVED}, {@link #STOOD_UP}, {@link #ESCAPED}, {@link #LET_GO} or {@link #DAMAGE}
+     *     why: {@link #ENDED}, {@link #SAVED}, {@link #STOOD_UP}, {@link #ESCAPED}, {@link #LET_GO}, {@link #WOKEN} or
+     *     {@link #DAMAGE}
      * @param applied whether it was gained; false when it was lost
      */
     record ConditionChange(String target, Condition condition, String source, String cause, boolean applied)
@@ -157,6 +158,8 @@ public sealed interface CombatEvent {
         public static final String ESCAPED = "escaped";
         /** What held it let go: the holder can no longer hold, the two are too far apart, or the creature fell. */
         public static final String LET_GO = "let-go";
+        /** An ally spent its action on waking the creature. */
+        public static final String WOKEN = "woken";
         /** The creature took damage. */
         public static final String DAMAGE = "damage";
 

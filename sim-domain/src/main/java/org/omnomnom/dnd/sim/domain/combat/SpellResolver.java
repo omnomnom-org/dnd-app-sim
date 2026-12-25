@@ -40,7 +40,8 @@ final class SpellResolver {
             Combatant self, Spell spell, Combatant target, Integer slotLevelArg, TurnResources resources, boolean quickened,
             List<Combatant> thenAt) {
         // Nobody throws a spell at the fallen, as nobody attacks them: only a heal is meant for a creature that is down.
-        if (!spell.targetsAllies() && !target.isConscious() || spell.kind() instanceof SpellKind.Mark && target.side() == self.side()) {
+        boolean forbidden = spell.kind() instanceof SpellKind.Mark && target.side() == self.side() || self.isCharmedBy(target);
+        if (!spell.targetsAllies() && !target.isInTheFight() || forbidden) {
             return OptionalInt.empty();
         }
         boolean free = castsWithoutASlot(self, spell, slotLevelArg);
