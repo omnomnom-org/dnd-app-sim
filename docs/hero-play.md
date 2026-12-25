@@ -68,9 +68,10 @@ is healed:
 
 - **The patient is the caster.** With a bonus heal and its Bonus Action it casts that and keeps its action.
   Otherwise it spends its action on a heal only when **the heal buys a round**: the heal's average (its dice at
-  that slot and the caster's modifier) is at least what the enemies are expected to deal in a round, which is the
-  sum, over the conscious enemies that can act, of the damage of a full Attack action at the policy's assumed
-  chance to hit. Otherwise it does not heal itself.
+  that slot and the caster's modifier) is at least what the enemies are expected to deal in a round if they all go
+  for the caster. That is the sum, over the conscious enemies that can act, of the more of two: a full Attack action,
+  every attack at its [chance to hit](monster-fidelity.md#the-chance-to-hit) the caster's Armor Class, and the enemy's
+  best damage spell at the caster. Otherwise it does not heal itself.
 - **The patient is an ally.** The first of these that applies:
   1. An ally at 0 Hit Points that a bonus heal reaches gets it, and the caster keeps its action.
   2. An ally the action heal reaches from where the caster stands gets that.
@@ -232,10 +233,11 @@ meanwhile.
 
 The policy plays the creatures that damage would free accordingly:
 
-- **Whom to attack.** The best-scored enemy that is not held that way; a held one only when every enemy is.
+- **Whom to attack.** The [best-scored](monster-fidelity.md#whom-a-creature-attacks) enemy that is not held that way; a
+  held one only when every enemy is.
 - **Areas.** From the value of an area that deals damage is taken, for each such creature it would catch, two
-  rounds of that creature's damage: the two rounds a control is assumed to deny, with certainty, since it is held
-  already.
+  rounds of what [a turn of that creature is worth](monster-fidelity.md#what-a-turn-is-worth): the two rounds a control
+  is assumed to deny, with certainty, since it is held already.
 - **The last enemy.** A control spell that damage ends is worth nothing when at most one enemy can act: one held
   monster and nobody else to fight is no gain.
 
@@ -289,8 +291,9 @@ creature that attacks with weapons and has no routine: the heroes, a druid's bea
 the seed plays its routine ([how a monster chooses](monster-fidelity.md#how-a-monster-chooses)).
 
 **Each attack is made with the weapon that is worth most against that creature from where the attacker stands.** A weapon is worth
-the average damage it would do to it, so nothing when the damage cannot hurt it, and 0.6 of that when it is shot or thrown beside an
-enemy ([below](#shooting-beside-an-enemy)). It must carry to the target. Nothing ties the attacks of one action to one weapon: a
+the average damage it would do to it, so nothing when the damage cannot hurt it, times [the chance that it
+hits](monster-fidelity.md#the-chance-to-hit) that creature's Armor Class, which is less when it is shot or thrown beside an enemy
+([below](#shooting-beside-an-enemy)). So an attack bonus counts: Archery's +2, or a weapon of another ability. It must carry to the target. Nothing ties the attacks of one action to one weapon: a
 fighter that has dropped the orc beside it with its sword may throw a javelin at the next one with the attack it has left.
 
 **A fighter closes in before it throws.** The creature goes, as before, at whom its main weapon can be brought to this turn, by a walk
@@ -356,7 +359,7 @@ moved is still on it.
 **The policy** marks the creature the turn's attacks will go at: the weapon's target, or the damage target of a caster. It
 moves a mark whose creature is down and leaves one alone whose creature stands. A ranger casts Hunter's Mark whenever it
 concentrates on nothing and has a use left. **A warlock casts Hex only when it is worth more than the slot's best other
-use**: its attack rolls a turn (the beams of Eldritch Blast), at the assumed 0.6 to hit, times 3.5 (but no more than one
+use**: its attack rolls a turn (the beams of Eldritch Blast), at their chance to hit the target, times 3.5 (but no more than one
 average hit leaves the target), times the rounds the fight has left (the enemies' Hit Points over what the blasts are
 expected to deal, rounded up, at most ten), less 1.5 for each level of the slot. The other use is the best value among its
 levelled spells. Cast in every fight it cost the warlock wins, when it was tried.
@@ -371,8 +374,9 @@ A ranged attack roll (a bow, a thrown weapon, every spell attack there is here) 
 conscious, not Incapacitated and not Blinded stands within 5 ft of whoever makes it, whomever it is aimed at. The rule holds for heroes
 and monsters alike and is not in the seed (below).
 
-**So whoever chooses among its attacks weighs it.** With an enemy at arm's length a ranged attack counts for 0.6 of its usual
-worth, the policy's assumed chance to hit: two rolls that must both hit. That holds for each attack of a stat block's routine
+**So whoever chooses among its attacks weighs it.** With an enemy at arm's length a ranged attack is worth its usual worth times
+its chance to hit once more: two rolls that must both hit. A shot that hits six times in ten loses four tenths of its worth, and
+one that hits nine times in ten only one tenth. That holds for each attack of a stat block's routine
 (the longsword or the longbow), for one weapon against another, for a cantrip with an attack roll against the weapon and against
 the other spells, and for what a creature falls back on. A spell that asks for a saving throw is worth what it always is. So a
 Gnoll Warrior beside a hero uses its Rend, a point weaker than its Bone Bow. No other source of Disadvantage is weighed.
@@ -384,9 +388,13 @@ throws about half of its Guiding Bolts beside an enemy, at Disadvantage.
 
 **The blade does not choose the target.** Whom a creature attacks, and how near it goes, is settled as if nobody stood beside it; then
 it takes the weapon that is worth more against that one from where it stands. So an archer strikes with its blade when the enemy it
-means to attack is the one beside it (since rules version 8 a ranger has a shortsword for it: 1d6 is worth more than its longbow's 1d8 at
-0.6), and shoots past the enemy beside it, at Disadvantage, at one that its blade does not reach. That holds for a monster with
-a routine and for a hero alike. A lone ranger with only its bow made over six in ten of its shots beside an enemy; now it is about one in ten.
+means to attack is the one beside it and the blade is worth more there, and shoots past the enemy beside it, at Disadvantage, at one
+that its blade does not reach. (Since rules version 8 a ranger has a shortsword for it. Its longbow's 1d8 hits more often, by
+Archery's +2. Where the blade would hit six times in ten the bow, with two rolls, hits 0.49 of the time, and the blade is worth more;
+where the blade would hit seven times in ten or more, the bow is, even with an enemy at arm's length.) That holds for a monster with
+a routine and for a hero alike. A lone ranger with only its bow made over six in ten of its shots beside an enemy. With a blade it was one in ten as long as
+every attack was taken to hit 0.6 of the time; weighed by the true chances it is five to six in ten once more, against the many
+monsters that are easy to hit, and the ranger wins a little more for it.
 One exception: a caster settles before it walks whether it throws its cantrip or draws its weapon. So a low-level wizard whose Fire Bolt
 is marked down where it stands may take its dagger to another enemy.
 
@@ -400,8 +408,8 @@ strikes with its mace; before rules version 6 it still used the form's Bite.
 The bard knows it beside Starry Wisp. "The target must succeed on a Wisdom saving throw or take 1d6 Psychic damage and have
 Disadvantage on the next attack roll it makes before the end of its next turn." The next attack roll uses it up, whatever it
 is made with; what is not used is gone when the creature's next turn ends. The policy adds to its damage a fifth of the
-average damage of the target's strongest attack (half fail the save, and Disadvantage takes about 0.4 of a 0.6 chance to
-hit) and picks the cantrip that is worth more.
+average damage of the target's strongest attack (half fail the save, and Disadvantage takes about 0.4 of a chance to hit of 0.6,
+which is assumed here because nobody knows at whom the attack will go) and picks the cantrip that is worth more.
 
 ### How Haste ends
 

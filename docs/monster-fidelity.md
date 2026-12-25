@@ -75,8 +75,9 @@ Details that matter when reading results:
   use. When the target drops, each attack that is left goes to another hero it reaches from where the monster stands
   (since rules version 6; before, the turn stopped there): see [hero-play.md](hero-play.md#the-rest-of-the-attacks).
 - **Shooting beside a hero.** A monster's ranged attack has Disadvantage while a hero that can act stands within 5 ft of
-  it (since rules version 6), and counts for 0.6 of what it deals when the monster picks among its attacks. So the 20
-  monsters whose best turn is a volley all strike a hero beside them instead. A monster does not step back or
+  it (since rules version 6), and counts for that much less when the monster picks among its attacks: both of two rolls have
+  to hit ([The chance to hit](#the-chance-to-hit)). Against an Armor Class 9 above the bonus of their surest attack 14 monsters
+  would rather shoot than strike, and all 14 strike a hero that stands beside them. A monster does not step back or
   turn on another hero for that ([hero-play.md](hero-play.md#shooting-beside-an-enemy)).
 - **Swaps.** "It can replace one attack with a Tail attack" widens the weakest attack of the routine, or the attack
   the text names. The monster then takes the stronger of the two.
@@ -533,7 +534,8 @@ monster's attacks in the same place and the same way a caster weighs a spell aga
 - **What a condition is worth** is the damage it is expected to prevent, as for a hero's control spell: the opponent's
   own expected damage in a turn, times the chance of 0.5 that it fails, times the turns the effect lasts (1 when it ends
   with somebody's next turn, else 2), times how much of that damage it takes away: all of it for a condition that keeps
-  the opponent from acting; 0.4 for Blinded, Frightened, Poisoned, Prone and Restrained; nothing for Grappled or
+  the opponent from acting; 0.4 for Blinded, Frightened, Poisoned, Prone and Restrained (of a caster's spells too, though
+  most of these conditions do nothing to a spell that asks for a saving throw); nothing for Grappled or
   Deafened, a slower Speed or no Reactions. It is worth nothing on an opponent that has all of its conditions already or
   is immune to them, nor on one that cannot act as it is, and an action worth nothing is not used.
 - **An action or a Bonus Action, not both** (the dretch's Fetid Cloud). A creature under that limit keeps its action: it
@@ -547,14 +549,14 @@ monster's attacks in the same place and the same way a caster weighs a spell aga
   counts for nothing.
 - **When it uses it.** Of the save actions that cost an action and are ready, it takes the one worth the most, the
   first of equals in stat-block order. It uses that action when it is worth strictly more than its attacks: all the
-  attacks of its strongest routine, times the 0.6 chance of a hit the policy assumes. Otherwise it attacks.
+  attacks of its strongest routine, each times its [chance to hit](#the-chance-to-hit). Otherwise it attacks.
 - **From where.** If an aim catches somebody from where it stands, it uses the action from there without moving, so
   that what was valued is what happens. If none does, the action is valued against the monster's target alone. The
   monster then closes in until that target is near enough to aim at, takes the best aim from there, and uses the
   action only if it is still worth strictly more than the attacks. If it is not, it attacks after all.
 - **Parts of a routine** (since rules version 9). A monster with a save action in its Multiattack goes through the parts in the
   stat block's order. Each is weighed as things stand when its turn comes: it is the save action when that is ready and
-  worth strictly more than the attack it would else be (the attack's damage times 0.6), and the attack if not. **An action that
+  worth strictly more than the attack it would else be (its damage times its chance to hit), and the attack if not. **An action that
   catches one creature is weighed against the creature the attack would be made at, and used on that one or not at all**, so that a
   monster goes on with the opponent it has begun on; an area gets its best aim from where the monster stands, and so does any
   action when the attack reaches nobody. A part of its own is used, with its best aim, whenever it is worth anything. A save action that is also one of the
@@ -584,7 +586,7 @@ monster's attacks in the same place and the same way a caster weighs a spell aga
   (`SpellReach`): a spell attack, a save spell that does nothing on a success and a spell that holds are worth nothing
   against it, and a Fireball the half that a success leaves. Everybody is assumed to know all this ([Assumptions](#assumptions)).
   Resistance is not looked at.
-- **Whom a creature attacks is not chosen by immunities**, with one exception: the bonus for a target that this turn's attacks
+- **[Whom a creature attacks](#whom-a-creature-attacks) is not chosen by immunities**, with one exception: the bonus for a target that this turn's attacks
   could finish is not given when they could not hurt it. So a swordsman may go for a wounded ochre jelly, which no sword
   hurts, and not for the ogre beside it.
 - **Taking hold first** (since rules version 7). A creature with an attack that holds, and another that rolls with
@@ -594,22 +596,25 @@ monster's attacks in the same place and the same way a caster weighs a spell aga
   each take hold of it. That is the bugbear warrior (Grab, then its Light Hammer) and the mimic (Pseudopod, then Bite). Since
   rules version 9 the bugbear stalker does the same with a save action that costs a Bonus Action: Quick Grapple before its
   attacks, on the same terms.
-- **An attack with Advantage against whom it holds** counts for 1.4 of its damage while the creature holds its target (two rolls,
-  one of which has to hit, at the assumed chance of 0.6; since rules version 9). So a stalker that holds somebody goes on with
+- **An attack with Advantage against whom it holds** counts for more while the creature holds its target: one of two rolls has to
+  hit (since rules version 9). At a chance of 0.6 that is 1.4 times its usual worth. So a stalker that holds somebody goes on with
   its Morningstar and not with its Javelin, and an ankheg bites what it holds and keeps its Acid Spray. No other source of
   Advantage is weighed.
 - **An attack that the target is spared** (the Tail of the tyrannosaurus, at what its jaws hold) goes to the best other
   opponent it can be made at from there, or is lost.
 
 The young red dragon shows the rule. Fire Breath averages 56 and a success halves it, so it is worth 42 for each
-hero in the cone. Three Rends average 49.5, worth 29.7 at the assumed chance of a hit. The dragon breathes whenever
-the breath is ready, even on one hero, as long as that hero has 30 Hit Points or more left. The adult brass dragon's
-Fire Breath is worth 33.75 a hero against 38.7 for its attacks: it breathes only when the cone catches at least two.
+hero in the cone. Three Rends average 49.5, and with a bonus of +10 they are worth 32.2 against an Armor Class of 18, which they
+hit 0.65 of the time. So the dragon breathes on such a hero alone whenever the breath is ready, as long as that hero has 33 Hit Points
+or more left; but one with an Armor Class of 14 or less it claws, for that is worth 42.1. The adult brass dragon's Fire Breath is
+worth 33.75 a hero against 45.2 for its attacks at an Armor Class of 18: below an Armor Class of 22 it breathes only when the
+cone catches at least two.
 
 91 monsters have a save action to use on their own turn. In the audit (below) their opponents do nothing, so to hinder them is
-worth nothing and only damage counts: next to a single target 42 open with it as their whole action, 11 use one as a part of their
-Multiattack (the behir does both), 37 never use theirs because their attacks are worth more or nobody lies Prone, and the
-nalfeshnee and the bugbear stalker use theirs as a bonus action. All 42 have a limit on the action and attack while it is spent.
+worth nothing and only damage counts. Next to a single target whose Armor Class is 9 above the bonus of their surest attack, so that
+it hits 0.6 of the time, 43 open with it as their whole action, 11 use one as a part of their
+Multiattack (the behir does both), 36 never use theirs because their attacks are worth more or nobody lies Prone, and the
+nalfeshnee and the bugbear stalker use theirs as a bonus action. All 43 have a limit on the action and attack while it is spent.
 Among three opponents, two in a row beside the monster and one 10 ft away to the side, 54 open with it, 12 use one in a routine and
 24 never use theirs.
 
@@ -622,7 +627,7 @@ single-target options are chosen: a legendary action is weighed differently.
 Five kinds of save action are a part of a routine and lose to the attacks they would replace even against one opponent that hits
 hard and fails every save: the copper dragons' Slowing Breath, which deals no damage and only slows, and a limit is worth nothing
 by the rule above; the horned devil's Infernal Tail, the lamia's Corrupting Touch and the wight's Life Drain, which deal less than
-an attack and do something more that is not read; and the planetar's Holy Burst, which has to catch several.
+an attack and do something more that is not read; and the planetar's Holy Burst, which has to catch several, or one whose Armor Class is 22 or more.
 
 Limits of the rule, accepted as they are:
 
@@ -633,8 +638,8 @@ Limits of the rule, accepted as they are:
 - A part of a routine is not saved up for whom the rest of it is about to leave Prone or held, and an effect that ends with
   the monster's own current turn still counts as being there: a mummy's glare that frightens until the end of its next turn is
   used on the same hero every second turn.
-- A guardian naga spits twice on most turns, since its Poisonous Spittle is worth more than its Bite and has no limit. It bites
-  whoever has less left than the bite is expected to deal.
+- A guardian naga spits twice on most turns at an opponent whose Armor Class is 17 or more, since its Poisonous Spittle is then
+  worth more than its Bite and has no limit. It bites whoever is easier to hit, or has less left than the bite is expected to deal.
 - Lying Prone counts as two fifths of what the victim does on its next turn, though the victim stands up first and loses no more
   than half its movement. So a gladiator gives up a Spear for a Shield Bash that is worth less, and a lone one wins about three
   fights in a hundred fewer for it than if it only used its Spear.
@@ -646,9 +651,10 @@ Limits of the rule, accepted as they are:
   when the best turns out not to be usable.
 - A monster with no attacks does not move while its save actions are spent. No monster in the seed is in that
   position today.
-- Other creatures gauge a monster's threat by its attacks, not by its save actions, nor by what its hits do beyond
-  damage. No monster prefers an attack for what it does beyond damage either, taking hold first apart: a routine is
-  weighed by damage alone, without the damage or the Advantage that depends on the moment.
+- Other creatures gauge a monster by its attacks and its damage spells, not by its save actions, nor by what its hits do beyond
+  damage ([What a turn is worth](#what-a-turn-is-worth)). No monster prefers an attack for what it does beyond damage either,
+  taking hold first apart: a routine is weighed by damage and chance to hit alone, without the damage or the Advantage that
+  depends on the moment.
 - Nobody looks for the moment a trait or an attack needs: a wolf does not go for the hero an ally stands beside, and
   a shark does not turn to the one that bleeds.
 - Nobody weighs a Reaction: a creature that could still strike at somebody walking away parries all the same.
@@ -663,6 +669,75 @@ Limits of the rule, accepted as they are:
 - A legendary action is chosen by a simpler rule (see [What the engine plays now](#what-the-engine-plays-now)): full
   average damage on both sides, with no chance of a hit or a failed save and no cap at the Hit Points left. An option
   without damage is used only when there is no attack to make, and only on somebody it does something new to.
+
+### Whom a creature attacks
+
+Heroes and monsters go by one rule (`TacticalPolicy.scoreTarget`): at the opponent with the highest score, the first of equals.
+The score is the sum of
+
+- twice the share of its Hit Points that it has lost;
+- how dangerous it is: a tenth of what [a turn of it](#what-a-turn-is-worth) would deal if every attack hit, and never more than 3;
+- 5 when the attacks of the creature's own turn are expected to finish it;
+- less 0.1 for each 5 ft between the two.
+
+So whoever is nearly down goes first, and among the unhurt the one that deals the most, if it is not far off. A control spell is
+valued against the opponent whose turn is worth most of those it can take hold of. The limit of 3 carries weight: without it
+everybody goes for the caster from wherever they stand, and the party libraries had mean win rates of 0.59 / 0.76 / 0.52 / 0.29 at
+levels 3 / 5 / 11 / 17 (8 runs a scenario, in a prototype), where they have 0.59 / 0.77 / 0.66 / 0.39.
+
+**A creature without wits would do otherwise.** Everybody chooses so, whatever its Intelligence, and about a third of the monsters
+in the party libraries have a score of 5 or less: remorhazes, hydras, ogres, tigers. The seed has the score and no text that says
+what it does to a creature's choice of whom to attack, so there is no rule for it here. Two were measured in the party
+libraries (a prototype, 24 runs a scenario, the same levels). Without either the same prototype has 0.57 / 0.76 / 0.67 / 0.43 (200 runs):
+
+| Monsters with an Intelligence of 5 or less go | Mean win rate |
+| --- | --- |
+| by weapons alone, blind to spells | 0.62 / 0.82 / 0.72 / 0.46 |
+| by nearness and wounds alone | 0.62 / 0.80 / 0.71 / 0.45 |
+
+### What a turn is worth
+
+What there is to fear of a creature, and what is gained by taking its turn away, is one measure (`TacticalPolicy.worthOfATurn`): the
+more of
+
+- **its attacks**: its strongest routine or its Attack action, at a chance to hit of 0.6, for nobody in particular is attacked;
+- **its best damage spell**: of its cantrips and of the damage spells it has a slot for, each from the highest slot it has left. A spell
+  attack counts its average damage times its rays at the same 0.6, a spell with a saving throw three quarters of its average, or
+  half when a success avoids it all. One creature is caught, whatever Hit Points it has.
+
+A wizard of level 5 with a slot for its Fireball is worth 21 a turn, and 2.1 with its weapon, which was all that counted before
+there was this measure; a fighter of that level is worth 13.2. When the slots are spent the wizard counts for its cantrip. The
+measure decides
+
+- whom a creature attacks (above);
+- what a control spell is worth: two turns of whom it holds, at the chance that the save fails; and what a failed save against a
+  save action is worth beyond its damage;
+- what waking a creature costs that damage would free ([hero-play.md](hero-play.md#creatures-that-cannot-act-and-hypnotic-pattern)).
+
+A round of the enemies, when a healer asks whether a heal of its own buys one, is counted the same way but at the healer's own
+Armor Class. A Haste, a Bless and a Vicious Mockery work on attacks and still go by the attacks alone, with every one hitting.
+
+**What it does not count:** control, healing and buffs (a bard counts for its Starry Wisp, whatever else it can do); a second creature
+that an area would catch; what a feature adds to a hit, Sneak Attack above all (a rogue of level 17 counts for one
+thrust of its rapier); and breaths and other save actions. Counting the save actions too was tried and moved no mean of the party
+libraries by more than 0.02.
+
+### The chance to hit
+
+An attack at somebody in particular is worth its average damage times the chance that it hits (`Footing`), worked out from the attack
+bonus and the Armor Class as the dice will have it: a 20 always hits, a 1 never. With Disadvantage for a ranged attack beside an enemy
+both of two rolls have to hit; with Advantage against whom the creature holds one of two; with both it is one plain roll.
+Until then every attack was taken to hit 0.6 of the time, which is what it does against an Armor Class 9 above its bonus. There
+nothing has changed: 0.6, 0.36 and 0.84.
+
+The chance decides between two weapons, two routines, two attacks of a routine; between attacks, spells and save actions; whether a
+turn's attacks could finish somebody; whether a walk past somebody is worth its opportunity attack, by that one's bonus and the
+walker's own Armor Class; and what a healer has to fear. So a knight swings its Greatsword (+5) and leaves the Heavy Crossbow (+2),
+which deals a little more, and monsters breathe at the well armored and claw the others.
+
+**What it leaves out:** Critical Hits, the die a Bless adds, Steady Aim, what conditions do to a roll, and the reactions that raise an
+Armor Class (Shield, Parry). The chance that a save fails stays at 0.5 for everybody. How near a creature goes is settled by the
+attacks that deal most when they hit. And nobody goes for the one that is easiest to hit for that alone.
 
 ## Assumptions
 
@@ -685,8 +760,15 @@ These are choices, not facts from the SRD. Each is visible in the overrides file
 - **Effects that depend on a Hit Point threshold are not played.** "If the target has 100 Hit Points or fewer ...
   otherwise it takes ..." is damage dealt only sometimes. The engine cannot apply the threshold, so such a row stays
   a gap rather than deal the "otherwise" damage to everyone.
-- **What the policy assumes.** A hit chance of 0.6 and a chance of 0.5 that a save fails, for every monster and
-  every target (`TacticsWeights`, `TacticalPolicy`). They decide which action a monster picks, not what the dice do.
+- **What the policy assumes.** A chance of 0.5 that a save fails, for every monster and every target, and a chance to hit of 0.6
+  where nobody in particular is attacked: when a creature works out what a turn of another is worth (`TacticalPolicy`). They
+  decide which action a creature picks, not what the dice do. Against somebody in particular it [knows the
+  chance](#the-chance-to-hit).
+- **Everybody sees how well armored a creature is**, the 2 that Haste adds included, and knows its own attack bonuses. In a fight one
+  soon learns whether a 14 hits.
+- **Everybody knows who casts, which damage spells it has, and which slots it has left.** Who casts and how hard is seen at a
+  table; the slots are not. It makes no difference: in a prototype that took all slots to be there still, the party libraries
+  had mean win rates of 0.60 / 0.76 / 0.68 / 0.40 at levels 3 / 5 / 11 / 17, and with those that are left 0.59 / 0.76 / 0.67 / 0.40.
 - **Everybody knows what a creature is immune to, what it absorbs and what magic cannot do to it**, from the first round on and
   without finding out: a player knows it of a red dragon. Heroes and monsters choose by it ([How a monster
   chooses](#how-a-monster-chooses)). It helps parties: without it single scenarios are won up to 0.29 less often, those with a
@@ -780,9 +862,10 @@ How the shared policy moves a creature, heroes and monsters alike (`MovementTact
   freely until its next turn. Everybody is taken to know who has reacted, as everybody at a table sees it.
 - **Taking an opportunity attack.** A creature takes one when its walk needs it and the damage it expects from all
   of them is at most a quarter of the Hit Points it has left. What it expects of a threat is that threat's average
-  damage with its strongest melee attack at the policy's assumed chance to hit (0.6), once for each creature whose
-  reach the walk leaves, however often it leaves it. The quarter is `TacticsWeights.provokeTolerance`; exactly a
-  quarter is accepted. A healthy troll walks past a fighter; a wounded goblin does not.
+  damage with its strongest melee attack times the [chance that it hits](#the-chance-to-hit) the walker's Armor Class, once
+  for each creature whose reach the walk leaves, however often it leaves it. So the better the armor, the more walks are
+  made. The quarter is `TacticsWeights.provokeTolerance`; exactly a quarter is accepted. A healthy troll walks past a
+  fighter; a wounded goblin does not.
 - **Refusing one.** It then attacks the best-scored opponent it can get at this turn without a walk it refuses. That
   includes whoever it is already next to, so a creature in melee stays in it rather than be struck leaving. If there
   is nobody, it advances as far as it can without leaving a reach, and stays where it is when no such step brings
@@ -933,8 +1016,9 @@ test harness.
     worth more must not be skipped. Each use must hit the one target for damage the printed dice can give: all of it,
     half of it or none. Against the target that the tyrannosaurus or the giant crocodile holds, their Tail is
     expected to be lost; the bugbear warrior, the bugbear stalker and the mimic are expected to take hold first. A turn with a
-    save action in its Multiattack is checked part by part, in order. With the test's seeds, 197 turns go to a save action
-    alone.
+    save action in its Multiattack is checked part by part, in order. With the test's seeds, 203 turns go to a save action
+    alone. The target's Armor Class is 9 above the bonus of the monster's surest attack, and what each attack is worth is worked out
+    from its own bonus in the seed.
   - **The same twelve rounds among three opponents** that fail every save, each on a cell of its own: two in a row
     beside the monster, 5 ft and 10 ft away, and one 10 ft away at a right angle to them. A save action is now worth
     what it deals to all it catches, and each turn must still be the one the rule gives. Every use, legendary actions
@@ -968,10 +1052,12 @@ test harness.
   stat block that has it, and that one word more leaves a sentence unread, whole.
 - `CircumstancesTest`, `RollCircumstancesTest`, `EffectsTest`, `ProneAndFearTest`, `HoldsAndLimitsTest`, `RidersTest`,
   `ConditionPolicyTest`: the rules of [Conditions](#conditions-what-a-hit-and-a-failed-save-do) in the engine and what
-  the policy makes of them; and the 400 walks of `MovementFuzzTest`, some of whose blows knock down or paralyze.
+  the policy makes of them; and the 1,200 walks of `MovementFuzzTest`, some of whose blows knock down or paralyze.
 - `DyingTest`, `DamageTraitsTest`, `TraitRollsTest`, `ParryTest`, `HarmlessDamagePolicyTest`: the rules of
   [Traits, reactions and dying](#traits-reactions-and-dying) in the engine and in the policy. `TraitGrammarTest` and
   `TraitsReaderTest` hold what is read of a trait, and that one word more stops the generator.
+- `FootingTest`, `ChanceToHitPolicyTest`, `WorthOfATurnTest`: [the chance to hit](#the-chance-to-hit), each choice that turns with the
+  Armor Class at a low and at a high one, and what [a turn is worth](#what-a-turn-is-worth) to whoever chooses by it.
 - `RoutineSaveActionTest`, `RoutineSaveActionPolicyTest`, `SpecialMovesTest`, `SpecialMovePolicyTest`: the rules of
   [Routines and moves](#routines-and-moves) in the engine and in the policy.
 - `MonsterMechanicsCompilerTest`, `MonsterSaveActionsTest`, `AttackRoutinePolicyTest`, `SaveActionPolicyTest`,
