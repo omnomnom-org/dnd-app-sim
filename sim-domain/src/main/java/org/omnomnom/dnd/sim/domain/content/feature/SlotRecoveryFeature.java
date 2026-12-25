@@ -13,10 +13,11 @@ import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
  * slots can have a combined level equal to no more than half your Wizard level (round up), and none of the slots can be level 6
  * or higher. ... Once you use this feature, you can't do so again until you finish a Long Rest."
  *
- * <p>The caster takes back the highest expended slot that fits first, then the next. As it can do so once a day, it holds the
- * feature until as much is expended as it can give back, so that nothing of the combined level is lost, and uses it at the
- * day's last Short Rest in any case. The slot that Mage Armor took before the first fight is not among those it can get back:
- * the hero is built without it.
+ * <p>The caster picks the highest expended slot that fits first, then the next. As it can do so once a day, it holds the
+ * feature until this pick comes to the full combined level, or until the day's last Short Rest, where it takes what the pick
+ * is. So it may wait although smaller slots would make up the full amount: at level 11, where 6 levels can come back, with slots
+ * of level 5, 4 and 2 expended the pick is the 5 alone, and it is held. The slot that Mage Armor took before the first fight is
+ * not among those it can get back: the hero is built without it.
  */
 public final class SlotRecoveryFeature implements Feature {
 

@@ -171,10 +171,12 @@ A short rest is what the 2024 rules make of it (since rules version 11; Short Re
   Shape (of which a druid has 2, 2, 3 and 4 a day at the four levels; until rules version 10, which plays it [by the
   text](hero-play.md#wild-shape), 2 at every level and all of them back).
 - **Once a day, a class's own recovery**: a wizard's Arcane Recovery and, from level 6, a druid's Natural Recovery (expended slots of a
-  combined level of at most half its own, rounded up, none of level 6 or more; it takes the highest that fits first), and from level 5 a
-  sorcerer's Sorcerous Restoration (Sorcery Points, half its level, rounded down). The hero holds it until as much is expended as it can
-  give back, so that nothing of it is lost, and uses it at the day's last rest in any case. The slot that [Mage
-  Armor](hero-builds.md#armor-shields-and-weapons) took before the first fight is not one it can get back.
+  combined level of at most half its own, rounded up, none of level 6 or more), and from level 5 a sorcerer's Sorcerous Restoration
+  (Sorcery Points, half its level, rounded down). A wizard or a druid picks the highest expended slots that fit, and holds the recovery
+  until this pick comes to the full amount; the sorcerer holds its own until it has expended as many points as it can regain. At the
+  day's last rest each takes what there is. So a wizard may wait although smaller slots would make up the amount, and get a level less
+  at the end: at level 11, where 6 levels can come back, with slots of level 5, 4 and 2 expended the pick is the 5 alone. The slot that
+  [Mage Armor](hero-builds.md#armor-shields-and-weapons) took before the first fight is not one it can get back.
 
 Everything else comes back with the next day: the other spell slots, the paladin's free smite and Lay on Hands, the ranger's free marks.
 A warlock's Magical Cunning and a monk's Uncanny Metabolism are not built, because they would never do anything here: with a short rest
@@ -671,7 +673,7 @@ new field `taken`. It changes what a [short rest](#the-adventuring-day) gives ba
 - **Who gains are the three casters with a recovery,** and little: the wizard has 0.00 before and 0.02 after at level 3, 0.01 and 0.04 at level
   5; the sorcerer 0.10 and 0.13 at level 5, 0.96 and 0.98 at 11. At level 11 the druid wins 0.17 (0.14 before; 0.09 with Hit Dice alone)
   and the wizard 0.68 (0.68; 0.59). At level 17 a recovery decides next to nothing.
-- **Holding a recovery until it gives all it can** is worth a little to the wizard from level 11 on: used at the first rest at which
+- **Holding a recovery until its pick is the full amount** is worth a little to the wizard from level 11 on: used at the first rest at which
   anything was expended it won 0.64 of its days at level 11 and 0.04 at 17, in place of 0.68 and 0.05. The sorcerer wins 0.98 at level 11
   either way. The druid there wins 0.17 in place of 0.16, but clears fewer fights a day, 2.40 in place of 2.56. Levels 3 and 5 stay as
   they were.

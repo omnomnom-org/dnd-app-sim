@@ -259,16 +259,17 @@ class CasterPackagesTest {
     }
 
     /**
-     * At a rest that others follow the feature is held until nothing of the combined level (3, 6 and 9 at levels 5, 11 and 17)
-     * would be lost: two slots of level 2 are more than 3 levels expended, but only one of them could come back.
+     * At a rest that others follow the feature is held until the highest expended slots that fit come to the full combined level
+     * (3, 6 and 9 at levels 5, 11 and 17). Two slots of level 2 are more than 3 levels expended, but only one of them could come
+     * back; and with 5, 4 and 2 expended the pick is the 5 and leaves a level over, though the 4 and the 2 would make the 6.
      */
     @ParameterizedTest
     @CsvSource({
         "WIZARD, 5, 2, false", "WIZARD, 5, 1 1, false", "WIZARD, 5, 2 2, false", "WIZARD, 5, 2 1, true", "WIZARD, 5, 3, true",
-        "WIZARD, 5, 3 3, true", "WIZARD, 11, 5, false", "WIZARD, 11, 6 5, false", "WIZARD, 11, 5 1, true", "WIZARD, 11, 3 3, true",
-        "WIZARD, 17, 5 3, false", "WIZARD, 17, 5 4, true", "DRUID, 11, 4, false", "DRUID, 11, 4 2, true"
+        "WIZARD, 5, 3 3, true", "WIZARD, 11, 5, false", "WIZARD, 11, 6 5, false", "WIZARD, 11, 5 4 2, false", "WIZARD, 11, 5 1, true",
+        "WIZARD, 11, 3 3, true", "WIZARD, 17, 5 3, false", "WIZARD, 17, 5 4, true", "DRUID, 11, 4, false", "DRUID, 11, 4 2, true"
     })
-    void theSlotsAreGivenBackWhenNothingOfTheFeatureIsLost(BuildClass c, int level, String spent, boolean used) {
+    void theSlotsAreGivenBackWhenTheHighestThatFitComeToTheFullAmount(BuildClass c, int level, String spent, boolean used) {
         Combatant fresh = hero(c, CASTING_STAT_FIRST, level);
         Combatant caster = hero(c, CASTING_STAT_FIRST, level);
         expend(caster, Arrays.stream(spent.split(" ")).mapToInt(Integer::parseInt).toArray());
