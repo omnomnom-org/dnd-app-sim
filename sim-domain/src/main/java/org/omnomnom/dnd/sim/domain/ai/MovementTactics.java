@@ -503,7 +503,7 @@ final class MovementTactics {
 
     /** The movement the creature can walk with: none while it lies Prone, since it does not crawl. */
     private int movementFt() {
-        return api.self().hasCondition(Condition.PRONE) ? 0 : Math.max(0, api.resources().movementFt() + furtherFt);
+        return api.self().hasCondition(Condition.PRONE) ? 0 : api.resources().movementFt() + furtherFt;
     }
 
     // ---- what is asked of the turn --------------------------------------------------------------

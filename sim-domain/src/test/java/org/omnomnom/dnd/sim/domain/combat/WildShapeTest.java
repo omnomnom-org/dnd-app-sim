@@ -54,7 +54,7 @@ class WildShapeTest {
 
     /** Armor Class 12, Speed 50, two Rends with a reach of 10 ft, a Roar; proof against Poison and never Frightened. */
     private static CombatantSpec.Builder beastSpec() {
-        return CombatantSpec.builder("lion", "Lion", Side.ENEMY, 1, AbilityScores.of(17, 15, 13, 3, 12, 8), 12, 22)
+        return CombatantSpec.builder("lion", "Lion", Side.ENEMY, 1, AbilityScores.of(17, 15, 13, 3, 12, 14), 12, 22)
                 .speedFt(BEAST_SPEED)
                 .creatureType("beast")
                 .attacks(List.of(REND))
@@ -158,7 +158,7 @@ class WildShapeTest {
     @CsvSource({
         "STR, -1, 3", "DEX, 2, 9", // the stat block lists +9
         "CON, 1, 1", // the stat block lists +0, and the Beast's Constitution gives +1
-        "INT, 3, 3", "WIS, 7, 7", "CHA, 0, 0",
+        "INT, 3, 3", "WIS, 7, 7", "CHA, 0, 2", // the Beast's own Charisma gives +2, though the druid keeps its score of 11
     })
     void aSavingThrowIsTheBetterOfItsOwnAndTheStatBlocks(Ability ability, int before, int inTheForm) {
         Combatant druid = aDruid();
@@ -343,6 +343,26 @@ class WildShapeTest {
         assertThat(turn.availableSaveActions()).containsExactly(ROAR);
         assertThat(turn.useSaveAction(OWN_SHOUT, ogre.position())).isEmpty();
         assertThat(turn.useSaveAction(ROAR, ogre.position())).isPresent();
+    }
+
+    /** The Beast's action comes back on its Recharge roll, at the start of a turn in the form. */
+    @Test
+    void theSaveActionOfTheBeastRecharges() {
+        SaveAction spray = new SaveAction("Spray", SaveAction.Cost.ACTION, new Area.Single(30), Ability.DEX, 40, Dice.of(0, 1, 1), DamageType.ACID,
+                List.of(), false, false, new SaveAction.Usage.Recharge(2), List.of());
+        Combatant druid = aDruid();
+        druid.enterForm(beastSpec().saveActions(List.of(spray)).build());
+        Combatant ogre = anOgre();
+        Skirmish skirmish = Skirmish.on(OPEN, druid, ogre);
+        TurnApi turn = skirmish.turnOf(druid, BEAST_SPEED);
+        assertThat(turn.useSaveAction(spray, ogre.position())).isPresent();
+        assertThat(turn.availableSaveActions()).isEmpty();
+
+        for (int turns = 0; turns < 5; turns++) {
+            skirmish.resolvers().saveActions().rechargeAtTurnStart(druid);
+        }
+
+        assertThat(turn.availableSaveActions()).containsExactly(spray);
     }
 
     // ---- when it ends ---------------------------------------------------------------------------

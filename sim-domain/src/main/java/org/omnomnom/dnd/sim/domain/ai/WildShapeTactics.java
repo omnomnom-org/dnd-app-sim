@@ -42,7 +42,7 @@ final class WildShapeTactics {
      */
     static void chooseForm(
             TurnApi api, MovementTactics moves, Combatant preferred, List<Combatant> enemies, DoubleSupplier cantrip, TacticsWeights weights) {
-        if (!api.resources().action() || !api.resources().bonus()) {
+        if (!api.resources().action()) {
             return;
         }
         Combatant self = api.self();

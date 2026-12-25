@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -18,6 +19,8 @@ import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
 import org.omnomnom.dnd.sim.domain.content.MonsterSource;
 import org.omnomnom.dnd.sim.domain.content.build.BeastForms.Limits;
+import org.omnomnom.dnd.sim.domain.content.monster.MonsterCompiler;
+import org.omnomnom.dnd.sim.domain.content.monster.MonsterTemplate;
 
 /** Which Beast a druid takes the form of, and what its class table lets it choose from. */
 class BeastFormsTest {
@@ -100,5 +103,23 @@ class BeastFormsTest {
         assertThat(beast.name()).isEqualTo(name);
         assertThat(List.of(beast.ac(), beast.speedFt(), beast.extraAttacks())).containsExactly(ac, speedFt, extraAttacks);
         assertThat(beast.attacks()).extracting(AttackProfile::attackBonus).containsOnly(attackBonus);
+    }
+
+    /**
+     * What deals the most; of the horse, the panther and the elk, which deal 6.5 each, the one with +6 before those with +5; of
+     * those two the one with the higher Armor Class; and of two that are alike in all of it the first by slug. A ghoul has two
+     * ways to spend its action: the better one, of 18, counts and not the one of 4.5.
+     */
+    @ParameterizedTest
+    @CsvSource({
+        "wolf ape draft-horse, ape",
+        "elk panther draft-horse, draft-horse",
+        "elk panther, panther",
+        "pony camel, camel",
+        "ape ghoul, ghoul",
+    })
+    void amongEqualsTheAttackBonusThenTheArmorClassThenTheSlugDecides(String slugs, String best) {
+        assertThat(BeastForms.best(Stream.of(slugs.split(" ")).map(slug -> MonsterCompiler.compile(kinds.get(slug)))))
+                .map(MonsterTemplate::slug).contains(best);
     }
 }

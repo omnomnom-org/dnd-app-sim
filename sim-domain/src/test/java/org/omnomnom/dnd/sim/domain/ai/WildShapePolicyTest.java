@@ -33,6 +33,7 @@ import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.content.feature.WildShapeFeature;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
+import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageResponse;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Side;
@@ -54,6 +55,7 @@ class WildShapePolicyTest {
     private static final String BITES_IT = "Bite at foe";
     private static final String FLAME = "Flame";
     private static final List<SpellcastingSpec.Slot> NO_SLOT = List.of();
+    private static final TacticsWeights WEIGHTS = new TacticsWeights(2, 1, 0.1, 5, 0.6);
     /** Beside the druid, which stands on cell 5. */
     private static final int BESIDE = 6;
     /** 25 ft from it: within its own Speed of 30. */
@@ -115,10 +117,13 @@ class WildShapePolicyTest {
 
     /** What the druid does on its next turn: its attacks and its casts, in order. */
     private static List<String> deeds(Combatant druid, Combatant... others) {
+        return deeds(TacticalPolicy.create(WEIGHTS), druid, others);
+    }
+
+    private static List<String> deeds(TurnPolicy policy, Combatant druid, Combatant... others) {
         List<Combatant> all = new ArrayList<>(List.of(druid));
         all.addAll(List.of(others));
         EventLog log = new EventLog();
-        TurnPolicy policy = TacticalPolicy.create(new TacticsWeights(2, 1, 0.1, 5, 0.6));
         Encounter e = Encounter.builder(FIELD, all, new LabeledRandom(11)).policyFor(c -> c == druid ? policy : TurnPolicy.IDLE).sink(log).build();
         e.rollInitiative();
         e.runRound();
@@ -146,9 +151,9 @@ class WildShapePolicyTest {
         assertThat(druid.resourceCount(ResourceIds.WILD_SHAPE)).isZero();
     }
 
-    /** A slot of level 1 is one for Cure Wounds, one of level 2 for Moonbeam as well: it stays what it is, however strong the Beast. */
+    /** A slot of level 1 is one for Cure Wounds, one of level 2 or 3 for Moonbeam as well: it stays what it is, however strong the Beast. */
     @ParameterizedTest
-    @ValueSource(ints = {1, 2})
+    @ValueSource(ints = {1, 2, 3})
     void whileASlotIsLeftForASpellItKeepsItsOwnForm(int slotLevel) {
         Combatant druid = new Combatant(druidSpec(aBeast(50), List.of(new SpellcastingSpec.Slot(slotLevel, 1))).build());
 
@@ -217,14 +222,38 @@ class WildShapePolicyTest {
         assertThat(druid.activeForm() != null).isEqualTo(BITES_IT.equals(deed));
     }
 
-    /** The far one is nearly down and the one to attack; the Beast gets only at the other, and is weighed against that. */
+    /** Held, it has no movement in the form of the fastest Beast either. */
     @Test
-    void theFormIsWeighedAgainstWhomItGetsAt() {
-        Combatant wounded = aFoe(16);
-        wounded.takeDamage(90);
-        Combatant other = new Combatant(spec("other", Side.ENEMY, NEAR, 100).build());
+    void aDruidThatIsHeldGetsAtNobodyInTheFormEither() {
+        Combatant druid = aDruid(beast(80, 1, aBite(SPELL_ATTACK, 50)));
+        druid.applyEffect(EffectSpec.of("vine", "Grasp", Ending.OPEN, Condition.GRAPPLED));
 
-        assertThat(deeds(aDruid(aBeast(30)), wounded, other)).containsExactly("Bite at other");
+        assertThat(deeds(druid, aFoe(NEAR))).containsExactly(FLAME);
+    }
+
+    /**
+     * The far one is nearly down and the one to attack; the Beast gets only at the other. So the 5 Hit Points the far one has left
+     * are no measure of the form, and that the other is proof against its Bite is.
+     */
+    @ParameterizedTest
+    @CsvSource({"SLASHING, Bite at other", "PIERCING, Flame"})
+    void theFormIsWeighedAgainstWhomItGetsAt(DamageType immuneTo, String deed) {
+        Combatant wounded = aFoe(16);
+        wounded.takeDamage(95);
+        Combatant other = new Combatant(spec("other", Side.ENEMY, NEAR, 100)
+                .damageResponses(Map.of(immuneTo, DamageResponse.IMMUNE)).build());
+
+        assertThat(deeds(aDruid(aBeast(30)), wounded, other)).containsExactly(deed);
+    }
+
+    /** Neither the Flame nor the Bite does anything to it from here: it closes in as it is. */
+    @Test
+    void itTakesNoFormToGetNearer() {
+        Combatant druid = aDruid(aBeast(50));
+
+        assertThat(deeds(druid, aFoe(20, 100, spec -> spec.damageResponses(Map.of(DamageType.FIRE, DamageResponse.IMMUNE))))).isEmpty();
+        assertThat(druid.activeForm()).isNull();
+        assertThat(druid.position()).isNotEqualTo(at(5));
     }
 
     // ---- what it takes --------------------------------------------------------------------------
@@ -247,7 +276,57 @@ class WildShapePolicyTest {
         assertThat(druid.resourceCount(ResourceIds.WILD_SHAPE)).isEqualTo(1);
     }
 
+    @Test
+    void whoseActionIsSpentTakesNoForm() {
+        Combatant druid = aDruid(aBeast(50));
+        TurnPolicy dashesFirst = turn -> {
+            assertThat(turn.dash()).isTrue();
+            TacticalPolicy.create(WEIGHTS).act(turn);
+        };
+
+        assertThat(deeds(dashesFirst, druid, aFoe(NEAR))).isEmpty();
+        assertThat(druid.resourceCount(ResourceIds.WILD_SHAPE)).isEqualTo(1);
+    }
+
+    /** With its Speed of 30 it gets at the near one alone, and with the Beast's 60 at the far one that it would rather attack. */
+    @Test
+    void whomItAttacksIsWorkedOutAnewInTheForm() {
+        Combatant near = aFoe(NEAR);
+        Combatant far = new Combatant(spec("far", Side.ENEMY, 15, 100).build());
+        List<Combatant> attacked = new ArrayList<>();
+        TurnPolicy asks = turn -> {
+            MovementTactics moves = new MovementTactics(turn, WEIGHTS);
+            attacked.add(moves.weaponTarget(far, 5, turn.enemies()));
+            WildShapeTactics.chooseForm(turn, moves, far, turn.enemies(), () -> 1, WEIGHTS);
+            attacked.add(moves.weaponTarget(far, 5, turn.enemies()));
+        };
+
+        assertThat(deeds(asks, aDruid(beast(60, 1, aBite(SPELL_ATTACK, 11))), near, far)).isEmpty();
+        assertThat(attacked).containsExactly(near, far);
+    }
+
     // ---- in the form ----------------------------------------------------------------------------
+
+    @Test
+    void itPlaysTheRoutineOfTheBeast() {
+        AttackProfile bite = aBite(SPELL_ATTACK, 8);
+        AttackProfile claw = AttackProfile.builder("Claw", AttackKind.MELEE, SPELL_ATTACK, flat(5), DamageType.SLASHING).reachFt(5).build();
+        CombatantSpec bear = spec("bear", Side.PARTY, 0, 10).attacks(List.of(bite, claw)).extraAttacks(1)
+                .routines(List.of(new AttackRoutine(List.of(new AttackRoutine.Slot(List.of(bite)), new AttackRoutine.Slot(List.of(claw)))))).build();
+
+        assertThat(deeds(aDruid(bear), aFoe(NEAR))).containsExactly(BITES_IT, "Claw at foe");
+    }
+
+    /** It has a slot, and cannot cast with it in the form: it does not set out for the ally that lies there. */
+    @Test
+    void itDoesNotWalkToAnAllyThatItCannotHeal() {
+        Combatant druid = new Combatant(druidSpec(aBeast(11), List.of(new SpellcastingSpec.Slot(1, 1))).build());
+        druid.enterForm(aBeast(11));
+        Combatant fallen = new Combatant(spec("fallen", Side.PARTY, 0, 10).build());
+        fallen.takeDamage(10);
+
+        assertThat(deeds(druid, aFoe(NEAR), fallen)).containsExactly(BITES_IT);
+    }
 
     @Test
     void itStaysInTheFormWithoutAnotherUseAsLongAsItGetsAtSomebody() {

@@ -1,8 +1,10 @@
 package org.omnomnom.dnd.sim.domain.content.build;
 
 import java.util.Comparator;
+import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.AttackRoutine;
 import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
@@ -79,13 +81,15 @@ final class BeastForms {
     /** The stat block of the Beast a druid of this level takes the form of. */
     static CombatantSpec bestFor(ContentSource source, int level) {
         Limits limits = limitsAt(source.featureText(WILD_SHAPE), level);
-        MonsterTemplate beast = source.monsterSources().stream()
-                .filter(limits::allow)
-                .map(MonsterCompiler::compile)
-                .min(BY_WORTH)
+        MonsterTemplate beast = best(source.monsterSources().stream().filter(limits::allow).map(MonsterCompiler::compile))
                 .orElseThrow(() -> new IllegalStateException("no Beast for a druid of level " + level + " to take the form of"));
         // Whose side it is on and where it stands are the druid's.
         return MonsterCompiler.statBlock(beast, new MonsterCompiler.Placement(beast.slug(), Side.PARTY, new Cell(0, 0)));
+    }
+
+    /** The best of these by the rule; empty when there are none. */
+    static Optional<MonsterTemplate> best(Stream<MonsterTemplate> beasts) {
+        return beasts.min(BY_WORTH);
     }
 
     /** The average damage of its strongest attack routine if every attack hits; 0 for a Beast without an attack. */
