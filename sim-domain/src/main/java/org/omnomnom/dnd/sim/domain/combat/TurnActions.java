@@ -115,7 +115,7 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
 
     /**
      * Spend the action to break free of whatever holds the creature. It is logged as the use of an ability, whether or
-     * not it comes off; when it does, the creature has its movement back as far as it has not spent it.
+     * not it comes off.
      */
     @Override
     public boolean escape() {
@@ -125,10 +125,16 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
         resources.spendAction();
         resolvers.ctx().log(new CombatEvent.AbilityUse(self.id(), ESCAPE, SaveAction.Cost.ACTION.code(), 0, 0));
         boolean free = resolvers.effects().escapes(self);
-        if (free) {
-            resources.workOutMovementAfresh(Conditions.effectiveSpeedFt(self));
-        }
+        mayWalkAgain();
         return free;
+    }
+
+    /**
+     * What the creature just did may have ended what gave it a Speed of 0: it broke free, killed whoever held it, or broke
+     * the concentration of whoever did. It then has the movement of its Speed, less what it has spent.
+     */
+    private void mayWalkAgain() {
+        resources.speedIs(Conditions.effectiveSpeedFt(self));
     }
 
     /**
@@ -160,6 +166,7 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
         OptionalInt dealt = resolvers.weapons().resolve(self, target, profile, WeaponAttackResolver.Source.ACTION, resources);
         if (dealt.isPresent()) {
             pay(funding);
+            mayWalkAgain();
         }
         return dealt;
     }
@@ -205,7 +212,9 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
         if (!canAct()) {
             return OptionalInt.empty();
         }
-        return resolvers.spells().cast(self, spell, target, slotLevel, resources, quickened);
+        OptionalInt dealt = resolvers.spells().cast(self, spell, target, slotLevel, resources, quickened);
+        mayWalkAgain();
+        return dealt;
     }
 
     /**
@@ -265,6 +274,8 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
         if (!canAct()) {
             return OptionalInt.empty();
         }
-        return resolvers.saveActions().useOnTurn(self, action, aim, resources);
+        OptionalInt dealt = resolvers.saveActions().useOnTurn(self, action, aim, resources);
+        mayWalkAgain();
+        return dealt;
     }
 }

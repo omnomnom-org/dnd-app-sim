@@ -9,11 +9,12 @@ import static org.omnomnom.dnd.sim.domain.combat.Skirmish.route;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
-import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent.ConditionChange;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
+import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent.ConditionChange;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
@@ -24,6 +25,7 @@ import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.domain.dice.Advantage;
 import org.omnomnom.dnd.sim.domain.dice.Circumstances;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
+import org.omnomnom.dnd.sim.domain.grid.Area;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
 import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
 import org.omnomnom.dnd.sim.domain.rng.Rng;
@@ -186,6 +188,63 @@ class HoldsAndLimitsTest {
         assertThat(turn.resources().movementFt()).isEqualTo(SPEED - 10);
     }
 
+    // ---- another end of a Speed of 0 during the creature's own turn ------------------------------------
+
+    private static final AttackProfile KILLING = melee("Sword", REACH, 1000);
+    private static final SaveAction KILLING_ROAR = new SaveAction("Roar", SaveAction.Cost.ACTION, new Area.Emanation(10), Ability.WIS, 40,
+            Dice.of(0, 1, 1000), DamageType.THUNDER, List.of(), false, false, new SaveAction.Usage.AtWill(), List.of());
+
+    private static Combatant armed() {
+        return new Combatant(Skirmish.spec(HERO, Side.PARTY, 40, at(5, 5)).attacks(List.of(KILLING)).saveActions(List.of(KILLING_ROAR))
+                .abilities(AbilityScores.of(10, 10, 10, 10, 1000, 10))
+                .spellcasting(new SpellcastingSpec(Ability.WIS, List.of(), List.of(SpellCatalog.SACRED_FLAME), List.of(), false)).build());
+    }
+
+    @Test
+    void whoKillsItsHolderHasItsMovementBackByWhateverItKilledItWith() {
+        List<Consumer<TurnApi>> ways = List.of(
+                turn -> turn.attack(turn.enemies().getFirst(), KILLING),
+                turn -> turn.useSaveAction(KILLING_ROAR, at(5, 5)),
+                turn -> turn.castSpell(SpellCatalog.SACRED_FLAME, turn.enemies().getFirst()));
+        for (int way = 0; way < ways.size(); way++) {
+            Combatant held = armed();
+            Combatant holder = new Combatant(Skirmish.spec(WORM, Side.ENEMY, 5, at(6, 5)).saveBonuses(Map.of(Ability.DEX, -1000)).build());
+            Skirmish fight = Skirmish.on(OPEN, held, holder, Skirmish.foe("other", at(20, 5)));
+            fight.effects().apply(held, bite(IMPOSSIBLE));
+            TurnApi turn = fight.turnOf(held, Conditions.effectiveSpeedFt(held));
+            assertThat(turn.resources().movementFt()).isZero();
+            ways.get(way).accept(turn);
+            assertThat(holder.isConscious()).as("way %d", way).isFalse();
+            assertThat(turn.resources().movementFt()).as("way %d", way).isEqualTo(SPEED);
+            assertThat(turn.move(route(at(5, 5), at(5, 6)))).isEqualTo(MoveOutcome.ARRIVED);
+        }
+    }
+
+    /** Whoever was held only after it had walked keeps what was left, and no more. */
+    @Test
+    void theMovementIsNotGivenTwice() {
+        Combatant held = armed();
+        Combatant holder = new Combatant(Skirmish.spec(WORM, Side.ENEMY, 5, at(6, 5)).build());
+        Skirmish fight = Skirmish.on(OPEN, held, holder, Skirmish.foe("other", at(20, 5)));
+        TurnApi turn = fight.turnOf(held, SPEED);
+        turn.move(route(at(5, 5), at(5, 6), at(5, 5)));
+        fight.effects().apply(held, bite(IMPOSSIBLE));
+        assertThat(turn.move(route(at(5, 5), at(5, 6)))).isEqualTo(MoveOutcome.REFUSED);
+        turn.attack(holder, KILLING);
+        assertThat(turn.resources().movementFt()).isEqualTo(SPEED - 10);
+    }
+
+    @Test
+    void whoHurtsSomebodyElseStaysWhereItIsHeld() {
+        Combatant held = armed();
+        Combatant bystander = new Combatant(Skirmish.spec("other", Side.ENEMY, 5, at(4, 5)).build());
+        Skirmish fight = Skirmish.on(OPEN, held, worm, bystander);
+        fight.effects().apply(held, bite(IMPOSSIBLE));
+        TurnApi turn = fight.turnOf(held, 0);
+        turn.attack(bystander, KILLING);
+        assertThat(turn.resources().movementFt()).isZero();
+    }
+
     @Test
     void aCreatureThatIsNotHeldOrCannotActDoesNotEscape() {
         assertThat(skirmish.turnOf(hero, SPEED).escape()).isFalse();
@@ -260,15 +319,32 @@ class HoldsAndLimitsTest {
         return EffectSpec.of(source, "Breath", Ending.OPEN).limiting(limits);
     }
 
+    private static EffectSpec slowing(String source, String name, int ft) {
+        return EffectSpec.of(source, name, Ending.OPEN).limiting(Limits.NONE.withSpeed(new Limits.Speed.Slower(ft)));
+    }
+
+    /** "When two or more game features have the same name, only the effects of one of them, the most potent one, apply." */
     @Test
-    void whatSlowsACreatureAddsUpAndHalvingIsOnceAndToAWholeCell() {
+    void ofWhatSlowsACreatureOnlyTheWorstOfOneNameCounts() {
+        Combatant slow = new Combatant(Skirmish.spec(HERO, Side.PARTY, 40, at(5, 5)).speedFt(60).build());
+        slow.applyEffect(slowing("a", "Breath", 10));
+        assertThat(Conditions.effectiveSpeedFt(slow)).isEqualTo(50);
+        slow.applyEffect(slowing("b", "Breath", 15));
+        assertThat(Conditions.effectiveSpeedFt(slow)).as("the worse of the two").isEqualTo(45);
+        slow.applyEffect(slowing("c", "Breath", 10));
+        assertThat(Conditions.effectiveSpeedFt(slow)).isEqualTo(45);
+        slow.applyEffect(slowing("a", "Ray", 10));
+        assertThat(Conditions.effectiveSpeedFt(slow)).as("another name").isEqualTo(35);
+    }
+
+    @Test
+    void halvingIsOnceAndToAWholeCellAndComesBeforeWhatSlows() {
         Combatant slow = new Combatant(Skirmish.spec(HERO, Side.PARTY, 40, at(5, 5)).speedFt(25).build());
-        slow.applyEffect(limited("a", Limits.NONE.withSpeed(new Limits.Speed.Slower(10))));
-        assertThat(Conditions.effectiveSpeedFt(slow)).isEqualTo(15);
-        slow.applyEffect(limited("b", Limits.NONE.withSpeed(new Limits.Speed.Slower(10))));
-        assertThat(Conditions.effectiveSpeedFt(slow)).isEqualTo(5);
+        slow.applyEffect(slowing("a", "Breath", 5));
         slow.applyEffect(limited("c", Limits.NONE.withSpeed(Limits.Speed.HALVED)));
-        assertThat(Conditions.effectiveSpeedFt(slow)).as("10, less 20").isZero();
+        assertThat(Conditions.effectiveSpeedFt(slow)).as("25 halved is 10, less 5").isEqualTo(5);
+        slow.applyEffect(slowing("a", "Ray", 10));
+        assertThat(Conditions.effectiveSpeedFt(slow)).as("never below 0").isZero();
 
         Combatant halved = new Combatant(Skirmish.spec(HERO, Side.PARTY, 40, at(5, 5)).speedFt(30).build());
         halved.applyEffect(limited("a", Limits.NONE.withSpeed(Limits.Speed.HALVED)));

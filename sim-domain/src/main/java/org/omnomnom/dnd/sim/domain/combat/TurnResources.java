@@ -16,8 +16,8 @@ public final class TurnResources {
     boolean levelledSpellCast;
     /** A spell was Quickened this turn. */
     boolean quickened;
-    /** What of the movement was spent this turn, in whatever way. */
-    private int spentFt;
+    /** The creature has had a Speed of 0 since the turn began, and so no movement to spend. */
+    private boolean stuck;
     /** The creature has one of its action and its Bonus Action this turn, not both. */
     private final boolean actionOrBonus;
 
@@ -28,6 +28,7 @@ public final class TurnResources {
     /** @param actionOrBonus the first of the action and the Bonus Action to be spent takes the other with it */
     TurnResources(int movementFt, int extraAttackActions, boolean actionOrBonus) {
         this.movementFt = movementFt;
+        this.stuck = movementFt == 0;
         this.extraAttackActions = extraAttackActions;
         this.actionOrBonus = actionOrBonus;
     }
@@ -44,12 +45,18 @@ public final class TurnResources {
 
     void spendMovement(int ft) {
         movementFt -= ft;
-        spentFt += ft;
     }
 
-    /** The creature's Speed has changed for the rest of the turn: it has that much movement, less what it has spent. */
-    void workOutMovementAfresh(int speedFt) {
-        movementFt = Math.max(0, speedFt - spentFt);
+    /**
+     * The creature's Speed is this now. One that was 0 when the turn began gives the creature its movement when it no
+     * longer is. (One that becomes 0 during the turn takes no movement away, it keeps the creature from spending it: what
+     * is left is there again when that ends.)
+     */
+    void speedIs(int speedFt) {
+        if (stuck && speedFt > 0) {
+            stuck = false;
+            movementFt += speedFt;
+        }
     }
 
     public boolean action() {
