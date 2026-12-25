@@ -15,6 +15,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.omnomnom.dnd.sim.domain.ai.TacticalPolicy;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
+import org.omnomnom.dnd.sim.domain.combat.AttackRoutine;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
 import org.omnomnom.dnd.sim.domain.combat.Encounter;
@@ -23,6 +24,7 @@ import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterCatalog;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterCompiler;
+import org.omnomnom.dnd.sim.domain.content.monster.MonsterTemplate;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
@@ -54,8 +56,8 @@ class DragonChoicesTest {
                 .saveBonuses(Map.of(Ability.WIS, -50)).attacks(List.of(axe)).position(at);
     }
 
-    /** What the dragon does in so many rounds, with whose turn it came after; the heroes do nothing. */
-    private static List<String> deeds(String slug, int rounds, UnaryOperator<CombatantSpec.Builder> as, CombatantSpec.Builder... heroes) {
+    /** So many rounds of the dragon in its lair; the heroes do nothing. */
+    private static EventLog fight(String slug, int rounds, UnaryOperator<CombatantSpec.Builder> as, CombatantSpec.Builder... heroes) {
         Combatant spawned = MonsterCompiler.spawn(catalog.require(slug), new MonsterCompiler.Placement(slug, Side.ENEMY, LAIR));
         List<Combatant> all = new ArrayList<>(List.of(new Combatant(as.apply(spawned.spec().toBuilder()).build())));
         Arrays.stream(heroes).map(CombatantSpec.Builder::build).map(Combatant::new).forEach(all::add);
@@ -65,6 +67,15 @@ class DragonChoicesTest {
         for (int i = 0; i < rounds; i++) {
             fight.runRound();
         }
+        return log;
+    }
+
+    /** What the dragon does in so many rounds, with whose turn it came after. */
+    private static List<String> deeds(String slug, int rounds, UnaryOperator<CombatantSpec.Builder> as, CombatantSpec.Builder... heroes) {
+        return deeds(slug, fight(slug, rounds, as, heroes));
+    }
+
+    private static List<String> deeds(String slug, EventLog log) {
         List<String> deeds = new ArrayList<>();
         String turn = "";
         for (CombatEvent event : log.events()) {
@@ -92,11 +103,32 @@ class DragonChoicesTest {
                 .containsExactly(REND, REND, third);
     }
 
+    /** The dragon with its breaths gone, and of its other save actions this one alone. */
+    private static UnaryOperator<CombatantSpec.Builder> with(String slug, String spell) {
+        MonsterTemplate block = catalog.require(slug);
+        List<AttackRoutine> attacksAlone = block.routines().stream()
+                .map(routine -> new AttackRoutine(routine.slots().stream().map(slot -> new AttackRoutine.Slot(slot.options())).toList())).toList();
+        return dragon -> dragon.routines(attacksAlone).saveActions(block.saveActions().stream().filter(a -> a.name().equals(spell)).toList());
+    }
+
+    /**
+     * Two heroes stand 65 ft away. The silver dragon throws its Ice Storm at them, and as its action is spent it walks its 40 ft: on
+     * its next turn they are in reach of its Rends, which are worth more at an Armor Class of 10.
+     */
+    @Test
+    void theSilverDragonClosesInAfterItsIceStorm() {
+        String slug = "adult-silver-dragon";
+        EventLog log = fight(slug, 2, dragon -> with(slug, "Ice Storm").apply(dragon).legendaryActions(0),
+                hero("one", 1, 10, new Cell(33, 20)), hero("two", 0, 10, new Cell(33, 21)));
+
+        assertThat(deeds(slug, log)).containsExactly("Ice Storm", REND, REND, REND);
+        assertThat(log.of(CombatEvent.Move.class)).extracting(CombatEvent.Move::costFt).startsWith(40);
+    }
+
     /** With its breath gone: three Rends at an Armor Class of 22 are worth 35, and a Fireball 21 for each hero in it. */
     @Test
     void theRedDragonThrowsItsFireballAtTwoAndNotAtOne() {
-        UnaryOperator<CombatantSpec.Builder> withoutItsBreath = dragon -> dragon.saveActions(
-                catalog.require("adult-red-dragon").saveActions().stream().filter(a -> a.name().equals("Fireball")).toList());
+        UnaryOperator<CombatantSpec.Builder> withoutItsBreath = with("adult-red-dragon", "Fireball");
         CombatantSpec.Builder one = hero("one", 1, 22, new Cell(21, 20));
 
         assertThat(onItsTurn("adult-red-dragon", withoutItsBreath, one)).containsExactly(REND, REND, REND);

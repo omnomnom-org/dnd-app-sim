@@ -527,6 +527,38 @@ class SaveActionPolicyTest {
         assertThat(deeds(round(clawOrRockDragon(20, breath(30)), hero("h0", FAR, 5, FAILS)))).containsExactly(ROCK);
     }
 
+    // ---- and after it ----------------------------------------------------------------------------
+
+    /** With its action it does the same 45 ft away, by a breath or by a spell; after the spell it walks its 30 ft for its next turn. */
+    @ParameterizedTest
+    @CsvSource({"true, 30", "false, 0"})
+    void afterASpellItClosesInForItsNextTurn(boolean spell, int walkedFt) {
+        SaveAction storm = over(breath(12), new Area.Sphere(20, 300));
+        EventLog log = round(dragon(20, spell ? storm.cast(SpellMark.at(4)) : storm), hero("h0", FAR));
+        assertThat(moves(log)).extracting(CombatEvent.Move::costFt).isEqualTo(walkedFt == 0 ? List.of() : List.of(walkedFt));
+        assertThat(log.of(CombatEvent.SpellCast.class)).hasSize(spell ? 1 : 0);
+        assertThat(uses(log)).hasSize(spell ? 0 : 1);
+    }
+
+    /** It wanted the wounded one to the east, and has felled that one: the one to walk up to is the one to the west. */
+    @Test
+    void afterASpellItClosesInOnOneThatStillStands() {
+        SaveAction bolt = over(breath(12), new Area.Single(300)).cast(SpellMark.at(2));
+        Combatant wounded = hero("wounded", FAR, 12, FAILS);
+        EventLog log = round(dragon(20, bolt), wounded, hero("sturdy", new Cell(1, 10)));
+        assertThat(wounded.isConscious()).isFalse();
+        assertThat(moves(log)).containsExactly(Walks.straight(DRAGON, LAIR, new Cell(4, 10), 30));
+    }
+
+    /** With nobody left to walk up to it stays. */
+    @Test
+    void afterASpellThatFellsTheLastItStays() {
+        SaveAction bolt = over(breath(12), new Area.Single(300)).cast(SpellMark.at(2));
+        EventLog log = round(dragon(20, bolt), hero("wounded", FAR, 5, FAILS));
+        assertThat(log.of(CombatEvent.SpellCast.class)).hasSize(1);
+        assertThat(moves(log)).isEmpty();
+    }
+
     // ---- against attacks that it will not make -------------------------------------------------
 
     /** 45 ft away the claw reaches nobody this turn, however much it would do: any breath is better than none. */

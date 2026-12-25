@@ -109,25 +109,25 @@ final class SaveActionTactics {
      * again, against what the creature would otherwise do from there: a limited action is not spent on a bystander worth
      * less than an attack.
      *
-     * <p>Returns whether a save action was used. When none was (none is ready, none is worth more, or after closing
+     * <p>Returns the save action that was used. When none was (none is ready, none is worth more, or after closing
      * in no aim is worth more) the action is still there to attack with, though the creature may have moved.
      *
      * @param otherwise what the creature expects this turn, from where it stands when it is asked, of the attacks or the spell it
      *     would use instead; asked only when a save action might be used
      */
-    static boolean usedForAction(TurnApi api, MovementTactics moves, Combatant damageTarget, DoubleSupplier otherwise) {
+    static Optional<SaveAction> usedForAction(TurnApi api, MovementTactics moves, Combatant damageTarget, DoubleSupplier otherwise) {
         List<SaveAction> ready = ready(api, SaveAction.Cost.ACTION);
         if (ready.isEmpty()) {
-            return false;
+            return Optional.empty();
         }
         Plan best = bestOf(api, ready, damageTarget).orElseThrow();
         if (!isWorthMoreThan(otherwise, best)) {
-            return false;
+            return Optional.empty();
         }
         Optional<Plan> aimed = best.catchesSomebodyFromHere()
                 ? Optional.of(best)
                 : afterClosingIn(api, moves, best.action(), damageTarget).filter(plan -> isWorthMoreThan(otherwise, plan));
-        return aimed.isPresent() && api.useSaveAction(aimed.get().action(), aimed.get().aims()).isPresent();
+        return aimed.filter(plan -> api.useSaveAction(plan.action(), plan.aims()).isPresent()).map(Plan::action);
     }
 
     /** The one that is worth most before the creature has moved, the first of equals. */

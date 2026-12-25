@@ -812,9 +812,12 @@ monster's attacks in the same place and the same way a caster weighs a spell aga
   force a saving throw are among the save actions the monster can spend its action on, and one that the Multiattack
   names stands beside the attack it may take the place of. A spell for several creatures (Command from level 2 on) is
   aimed at those it is worth the most against, and at nobody it does nothing to. Damage that comes later counts with the
-  first, at the same chance; so do the half on a miss, at the chance of a miss, and what an Ice Knife bursts into, for its
-  target alone. **While the monster concentrates, a spell that asks for concentration is worth nothing**: it does not end
-  its Fear on two heroes to frighten a third.
+  first, at the same chance; so do the half on a miss, at the chance of a miss, and what an Ice Knife bursts into, for
+  its target alone. **While the monster concentrates, a spell that asks for concentration is worth nothing**: it does
+  not end its Fear on two heroes to frighten a third. **After a spell that took its action a monster closes in** for its
+  next turn with the movement it has left, as it does after its Invisibility and after waking an ally: on its target,
+  or, when the spell has felled that one, on the best of those that stand. A silver dragon that throws its Ice Storm
+  from 65 ft would else have nobody in reach of its claws until then. After a breath it stays where it is.
 - **Where it aims.** It tries the cell of each conscious opponent as the aim and takes the aim worth the most, the
   first of equals. Who an aim would catch is asked of the engine, so a creature that has become immune to the action
   counts for nothing.

@@ -1300,10 +1300,20 @@ public final class TacticalPolicy {
     }
 
     /**
-     * The creature's action went to an ally. It closes in with the movement it has left, to be there for its next turn: on whom
-     * its spell would go at, to the range of the spell, or on whom it would attack, to the range of its weapon or routine.
+     * The creature's action went to an ally, or to a spell of its stat block. It closes in with the movement it has left, to be
+     * there for its next turn: on whom its spell would go at, to the range of the spell, or on whom it would attack, to the range
+     * of its weapon or routine. Whom the spell has felled is nobody to walk up to; with nobody left it stays.
      */
-    private static void closeInForTheNextTurn(TurnApi api, MovementTactics moves, Targets targets, TacticsWeights weights) {
+    private static void closeInForTheNextTurn(TurnApi api, MovementTactics moves, Targets before, TacticsWeights weights) {
+        List<Combatant> enemies = standing(before.enemies());
+        if (enemies.isEmpty()) {
+            return;
+        }
+        List<Combatant> toAttack = worthAttacking(enemies);
+        Combatant target = toAttack.contains(before.damage())
+                ? before.damage()
+                : Picks.firstMax(toAttack, e -> scoreTarget(api.self(), e, weights)).orElseThrow();
+        Targets targets = new Targets(enemies, toAttack, target);
         ActionOptions options = actionOptions(api, targets, weights);
         if (options.casts()) {
             moves.closeIn(options.spell().target(), options.spell().rangeFt());
@@ -1376,7 +1386,8 @@ public final class TacticalPolicy {
      * anybody into the area, it does that after all. Its attacks then count for what they do this turn
      * ({@link #attacksThisTurn}): a dragon does not walk past the fighter beside it, its breath unspent, for the sake of
      * claws that would be worth more at a wizard it cannot reach. A spell on itself, the action of a monster that can make itself
-     * Invisible, is weighed against all of that.
+     * Invisible, is weighed against all of that. After a spell of either kind it closes in for its next turn
+     * ({@link #closeInForTheNextTurn}): one that throws an Ice Storm from 64 ft would else have nobody in reach of its claws until then.
      *
      * <p>Whichever it means to do, it closes in for it on the creature it has in mind: the spell's target at the
      * spell's range, or the opponent it attacks at its routine's or weapon's range. When nothing can be done to that
@@ -1394,7 +1405,11 @@ public final class TacticalPolicy {
             closeInForTheNextTurn(api, moves, targets, weights);
             return;
         }
-        if (SaveActionTactics.usedForAction(api, moves, targets.damage(), otherwise)) {
+        Optional<SaveAction> used = SaveActionTactics.usedForAction(api, moves, targets.damage(), otherwise);
+        if (used.isPresent()) {
+            if (used.get().spell() != null) {
+                closeInForTheNextTurn(api, moves, targets, weights);
+            }
             return;
         }
         if (options.casts()) {
