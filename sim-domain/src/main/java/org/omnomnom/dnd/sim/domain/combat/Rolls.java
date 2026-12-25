@@ -97,7 +97,7 @@ final class Rolls {
 
     /** What hinders the Strength of {@code self} brings to an attack roll it makes with Strength; a spell is not cast with it. */
     Circumstances hinderedStrength(Combatant self, AttackProfile weapon) {
-        return Circumstances.disadvantageIf(!weapon.isASpell() && weapon.usesStrength() && self.effects().hindersStrength());
+        return Circumstances.disadvantageIf(weapon.usesStrength() && self.effects().hindersStrength());
     }
 
     /**

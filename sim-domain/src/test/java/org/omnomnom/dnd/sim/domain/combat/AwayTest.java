@@ -182,6 +182,25 @@ class AwayTest {
         assertThat(skirmish.ctx().roster().isThere(GONE)).isTrue();
     }
 
+    /** Whoever runs from it has nothing to run from. */
+    @Test
+    void nobodyRunsFromWhatIsNotThere() {
+        dragon.applyEffect(EffectSpec.of(GONE, "Fear", Ending.OPEN, Condition.FRIGHTENED).limiting(Limits.NONE.compelling(Limits.Compulsion.FLIGHT)));
+        Cell here = dragon.position();
+        skirmish.resolvers().compulsions().flees(TurnActions.begin(dragon, new TurnResources(SPEED, 0), skirmish.resolvers()));
+        assertThat(dragon.position()).isEqualTo(here);
+        comesRound();
+        skirmish.resolvers().compulsions().flees(TurnActions.begin(dragon, new TurnResources(SPEED, 0), skirmish.resolvers()));
+        assertThat(dragon.position()).isNotEqualTo(here);
+    }
+
+    /** A creature that spends a Legendary Resistance on what limits its turns spends one on this. */
+    @Test
+    void toBeSentAwayIsALimitOnItsTurns() {
+        assertThat(Limits.NONE.sendingAway().limitTurns()).isTrue();
+        assertThat(Limits.NONE.sendingAway().doSomething()).isTrue();
+    }
+
     /** "An aura that a turn starts in", and an ally's aura that would help with a save: neither reaches it. */
     @Test
     void noAuraReachesIt() {

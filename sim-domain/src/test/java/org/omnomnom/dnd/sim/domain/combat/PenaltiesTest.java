@@ -137,8 +137,12 @@ class PenaltiesTest {
             SpellKind.SaveDamage.of(Ability.DEX, (slot, level) -> Dice.of(0, 1, 11), DamageType.FIRE, SpellKind.OnSuccess.HALF).withAoe(20, false));
 
     private static CombatantSpec.Builder caster() {
+        return caster(RAYS, BURST);
+    }
+
+    private static CombatantSpec.Builder caster(Spell... cantrips) {
         return Skirmish.spec(HERO, Side.PARTY, HP, at(2, 2))
-                .spellcasting(new SpellcastingSpec(Ability.INT, List.of(), List.of(RAYS, BURST), List.of(), false));
+                .spellcasting(new SpellcastingSpec(Ability.INT, List.of(), List.of(cantrips), List.of(), false));
     }
 
     private static int raysThatHit(Combatant caster) {
@@ -247,6 +251,28 @@ class PenaltiesTest {
     /** 11 less 3, halved on a success. */
     private static int burstAt(String victim) {
         return Faces.of("hero:burst:" + victim + ":save").plain() >= 11 ? 4 : 8;
+    }
+
+    /** 2 less 3 is nothing, and heals nobody: the sum of an area is what its victims lost. */
+    @Test
+    void aSpellThatRollsLessThanWhatComesOffItDealsNothing() {
+        Spell spark = new Spell("spark", "Spark", 0, Spell.CastingTime.ACTION, 120, false,
+                SpellKind.SaveDamage.of(Ability.DEX, (slot, level) -> Dice.of(0, 1, 2), DamageType.FIRE, SpellKind.OnSuccess.NONE));
+        Combatant hero = burdened(caster(spark), OFF_DAMAGE);
+        ogre.takeDamage(10);
+        assertThat(Skirmish.on(OPEN, hero, ogre).turnOf(hero, SPEED).castSpell(spark, ogre)).hasValue(0);
+        assertThat(ogre.hp()).isEqualTo(HP - 10);
+    }
+
+    /** The arrow of a dragon that misses splashes for half of its damage roll, and that is a damage roll. */
+    @Test
+    void itComesOffWhatAMissStillDoesBeforeTheHalving() {
+        Combatant dragon = burdened(Skirmish.spec(DRAGON, Side.ENEMY, HP, at(12, 2)), OFF_DAMAGE);
+        Combatant hero = new Combatant(aHero().build());
+        AttackProfile arrow = AttackProfile.builder("Arrow", AttackKind.RANGED, -50, Dice.of(0, 1, 11), DamageType.ACID).rangeFt(90)
+                .casting(new AttackProfile.Casting(SpellMark.at(2), 1, true, null)).build();
+        assertThat(arrow.usesStrength()).as("nor is a monster's spell cast with Strength").isFalse();
+        assertThat(Skirmish.on(OPEN, dragon, hero).turnOf(dragon, SPEED).attack(hero, arrow)).hasValue(4);
     }
 
     @Test

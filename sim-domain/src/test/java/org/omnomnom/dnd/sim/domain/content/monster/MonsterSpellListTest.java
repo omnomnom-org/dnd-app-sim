@@ -35,12 +35,18 @@ class MonsterSpellListTest {
     private static final Spell COMMAND = new Spell("Command", 2);
     private static final Spell UNSEEN = new Spell("Invisibility", 2);
     private static final Spell WISH = new Spell("Wish", 9);
+    private static final Routine THREE_RENDS = new Routine(List.of(new Step(3, List.of(REND), List.of())), null);
 
     /** Its Multiattack is three attacks with Rend, any one of which it can replace with a spell of {@code instead}. */
     private static MonsterTemplate caster(Spellcasting row, List<Spell> instead, MonsterMechanics.LegendaryOption... options) {
+        return caster(row, List.of(THREE_RENDS), instead, options);
+    }
+
+    private static MonsterTemplate caster(
+            Spellcasting row, List<Routine> routines, List<Spell> instead, MonsterMechanics.LegendaryOption... options) {
         List<Row> rows = row == null ? List.of() : List.of(new Row("action", "Spellcasting", "spell"));
         MonsterMechanics mechanics = new MonsterMechanics(
-                List.of(new Routine(List.of(new Step(3, List.of(REND), List.of())), null)),
+                routines,
                 List.of(new Replacement(1, null, List.of(), List.of(), instead)),
                 3, List.of(options), Map.of(), Map.of(), Map.of(), Map.of(), null, rows, List.of(), row);
         return MonsterCompiler.compile(new MonsterSource(
@@ -145,6 +151,19 @@ class MonsterSpellListTest {
         assertThat(t.fidelity().tier()).isEqualTo(Tier.PARTIAL);
         assertThat(t.legendaryActions()).isZero();
         assertThat(t.routines().getFirst().slots().getLast().saveActions()).extracting(SaveAction::name).containsExactly("Mind Spike");
+    }
+
+    /** An option that the engine cannot play casts nothing, and neither does an alternative of the Multiattack that it cannot tell the time of. */
+    @Test
+    void aSpellThatOnlyAnUnplayedRowNamesIsNotCast() {
+        assertThat(caster(casts(10, atWill(SPIKE), atWill(WISH)), List.of(), option("Hope", false, new SpellOption(WISH, false, null, false)))
+                .fidelity().gaps()).containsExactly(new Gap(MonsterFidelity.SECTION_LEGENDARY_ACTION, "Hope"), unplayed(WISH));
+
+        String condition = "if it used Shape-Shift this turn";
+        MonsterTemplate shifter = caster(casts(10, atWill(SPIKE), atWill(RAYS)),
+                List.of(THREE_RENDS, new Routine(List.of(new Step(1, List.of(), List.of(), List.of(RAYS))), condition)), List.of());
+        assertThat(shifter.fidelity().gaps()).containsExactly(new Gap(MonsterFidelity.SECTION_MULTIATTACK, condition), unplayed(RAYS));
+        assertThat(shifter.routines()).hasSize(1);
     }
 
     @Test

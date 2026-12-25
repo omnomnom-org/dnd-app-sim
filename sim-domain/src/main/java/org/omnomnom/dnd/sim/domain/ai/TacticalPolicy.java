@@ -109,7 +109,7 @@ public final class TacticalPolicy {
     /** Whether the attack that is worth most to the creature is one with Strength. */
     static boolean strikesWithStrength(Combatant c) {
         AttackProfile weapon = primaryWeapon(c);
-        return weapon != null && weapon.usesStrength() && !weapon.isASpell();
+        return weapon != null && weapon.usesStrength();
     }
 
     /** The attacker's expected damage this turn with the attacks of its Attack action. */
