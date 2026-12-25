@@ -11,7 +11,8 @@ creature as the target of its own help), **one spell at a time** (the one spell 
 concentration, Hypnotic Pattern by its text, Divine Smite as a spell, and what a creature does when what it chose cannot
 be done), **the Attack action** (Steady Aim, where the attacks go when their target drops, Hunter's Mark and Hex,
 shooting beside an enemy, Vicious Mockery, and how Haste ends) and **a second weapon** ([which weapon](#which-weapon) an attack is
-made with, and when a hero throws; [which one a class carries](hero-builds.md#the-second-weapon) is a matter of the build).
+made with, and when a hero throws; [which one a class carries](hero-builds.md#the-second-weapon) is a matter of the build). After
+them comes the druid's [Wild Shape](#wild-shape).
 
 ## The steps of a turn
 
@@ -20,7 +21,7 @@ On its turn a creature goes through these steps in order; most do nothing for mo
 
 | Step | What it decides | Costs |
 |---|---|---|
-| Rage, Wild Shape | a barbarian or a druid that can begin one does (since rules version 7) | Bonus Action, a use |
+| Rage | a barbarian that can begin one does (since rules version 7) | Bonus Action, a use |
 | Stand up | a creature that lies Prone gets up when it can (since rules version 5) | half its Speed |
 | Lay on Hands | whether the paladin heals somebody it can touch, itself included | Bonus Action, the pool |
 | Heal | whether a heal spell is cast, on whom, and whether the caster walks to deliver it | Bonus Action or action, a slot |
@@ -28,6 +29,7 @@ On its turn a creature goes through these steps in order; most do nothing for mo
 | Buff | whether a buff is cast in place of what the action would otherwise do | action, a slot |
 | Steady Aim | whether a rogue stays where it is and aims (since rules version 6) | Bonus Action, its movement |
 | Mark | whether Hunter's Mark or Hex is cast, or moved to another creature | Bonus Action; to cast it a free use or a slot |
+| Wild Shape | whether a druid that has no slot left takes the form of a Beast for its attacks, or leaves it | Bonus Action; to take a form a use |
 | Action | a spell, a weapon or routine, or a monster's save action; it closes in for it, falls back on what reaches, or Dashes | action; for a sorcerer's levelled spell the Bonus Action and Sorcery Points, and the action for its cantrip |
 | Break free | a creature that is held and has used its action for nothing tries to escape, and then closes in | action |
 | Quickened cantrip | a sorcerer's second spell of a turn whose action was a cantrip or a weapon | Bonus Action, Sorcery Points |
@@ -284,8 +286,8 @@ first and aimed only from the next turn on; since it has the bow (rules version 
 ### Which weapon
 
 Since rules version 8 every martial hero has two ([hero-builds.md](hero-builds.md#the-second-weapon)). What follows holds for every
-creature that attacks with weapons and has no routine: the heroes, a druid's beast form, a creature written by hand. A monster of
-the seed plays its routine ([how a monster chooses](monster-fidelity.md#how-a-monster-chooses)).
+creature that attacks with weapons and has no routine: the heroes, a creature written by hand. A monster of the seed plays its
+routine ([how a monster chooses](monster-fidelity.md#how-a-monster-chooses)), and so does a druid in the form of a Beast.
 
 **Each attack is made with the weapon that is worth most against that creature from where the attacker stands.** A weapon is worth
 the average damage it would do to it, so nothing when the damage cannot hurt it, and 0.6 of that when it is shot or thrown beside an
@@ -389,8 +391,7 @@ is marked down where it stands may take its dagger to another enemy.
 
 **Nobody steps away first or Disengages.** To step back before shooting is the next thing for the movement policy.
 
-**The weapon is chosen after the walk.** So a druid whose beast form ends on the way, by an opportunity attack for instance,
-strikes with its mace; before rules version 6 it still used the form's Bite.
+**The weapon is chosen after the walk**, from where the creature then stands.
 
 ### Vicious Mockery
 
@@ -408,6 +409,33 @@ the caster's concentration breaks or goes to another spell, and when the caster 
 begins another spell that needs concentration is struck by it at once: the spell comes to nothing. A Haste that another
 caster takes over has not ended, and the end of a fight imposes nothing. The policy does not reckon with it when it weighs
 a Haste.
+
+## Wild Shape
+
+A druid is played by the seed's text ([which Beast](hero-builds.md#the-druids-beast) it takes the form of is a matter of the build):
+
+- **It costs a Bonus Action and a use**, and gives "a number of Temporary Hit Points equal to your Druid level". A druid has 2, 2, 3
+  and 4 uses at levels 3, 5, 11 and 17, and gets one back on a Short Rest.
+- **The Beast's stat block takes the place of its own**: Armor Class, Speed, Strength, Dexterity and Constitution, attacks, traits,
+  actions, defenses. It keeps its Hit Points, level, creature type, Intelligence, Wisdom, Charisma and features. It keeps its saving
+  throw proficiencies on the scores it then has, and has the stat block's modifier where that is higher. The Speed is the Beast's
+  for that turn too, less what the druid has moved.
+- **It casts nothing in the form**, not even a cantrip. What it concentrates on goes on.
+- **The form does not end with its Temporary Hit Points**, nor they with it. It ends when the druid is Incapacitated, drops to 0
+  Hit Points, takes another form or leaves it for a Bonus Action.
+
+**When it takes the form.** A druid of the Circle of the Land is a caster, and in a form it cannot cast. So it keeps its own form
+while a slot is left for a spell it knows. After that it takes the form, with its action still there, when the Beast's action is
+expected to do more than its best cantrip: the attacks against whom it could get at this turn with the Beast's Speed, the cantrip
+from where it stands. Both count the average damage, nothing of a type that cannot hurt the target and no more than the target has
+left; and the cantrip counts for less with an enemy at arm's length ([above](#shooting-beside-an-enemy)). The chance to hit is the
+policy's 0.6 for the cantrip. For the Beast it is a face of the d20 less for each point that its attack bonus is below the druid's
+spell attack bonus, which grows with the druid while the Beast's does not. By the same comparison a druid in a form leaves it, when
+it gets at nobody and its cantrip does.
+
+So at levels 3 and 5 a druid without a slot bites whomever it can get at (a giant venomous snake's Bite of 11 against a Produce Flame
+of 4.5 and 9). At level 11 it becomes a lion only when an enemy stands beside it or fire is no use, and at level 17 only when fire is
+no use: 2 x 7.5 at +5 against 18 at about +11.
 
 ## Rules that are not in the seed
 
@@ -457,16 +485,15 @@ heroes that means as well:
   aura of a paladin in that state is out.
 - A hero with "either an action or a Bonus Action, not both" keeps its action: it does not mark, move a mark or take
   Steady Aim, heal itself with a word or a touch, or Quicken a spell, and a monk has no strikes beside its action. Only an ally at 0 Hit Points is
-  worth it. A hero whose action had no use asks for its touch, its word, its Rage or its form once more (since rules
-  version 7).
+  worth it. A hero whose action had no use asks for its touch, its word or its Rage once more (since rules version 7).
 
 **Since rules version 7** ([monster-fidelity.md](monster-fidelity.md#traits-reactions-and-dying)) the monsters have traits and
 reactions, and die at 0 Hit Points. For heroes that means as well:
 
 - **Rage and Wild Shape cost the Bonus Action** the seed gives them ("You can enter it as a Bonus Action", "As a Bonus Action,
-  you shape-shift into a Beast form"). A barbarian and a druid begin the first turn on which they can with it, before anything
-  else: nothing else that the builds of today do with a Bonus Action competes with it (the druid's heal, Cure Wounds, is an
-  action). Before, both began by themselves at the start of the turn and cost nothing.
+  you shape-shift into a Beast form"). A barbarian begins the first turn on which it can with it, before anything else: nothing
+  else that a barbarian does with a Bonus Action competes with it. Before, both began by themselves at the start of the turn and
+  cost nothing. (A druid began its first turn with a form as well, until it was played [by the text](#wild-shape).)
 - **Both end when their owner is Incapacitated**: a Rage ("it ends early if you ... have the Incapacitated condition"; from
   level 15 only when it falls Unconscious) and a form, whose Temporary Hit Points stay. Each can be begun again while uses
   are left. A Rage does not last from one fight of a day to the next.
@@ -518,8 +545,12 @@ reactions, and die at 0 Hit Points. For heroes that means as well:
 - Weapon Mastery is not built (tried, the rapier's Vex added nothing to a rogue that aims).
 - After falling back on what reaches, a creature still closes in on what it had chosen, by the movement policy's
   rules, and may take an opportunity attack it can afford on the way.
-- A druid in a Wild Shape form is not kept from casting by the engine; that was so before, and the fallback does
-  not change it.
+- A druid takes no form for the Temporary Hit Points alone, for the Armor Class or the Speed, or to get nearer to somebody it cannot
+  attack this turn, and does not count the Advantage a lion has beside an ally (Pack Tactics) when it chooses. It has one form of
+  the several it knows.
+- Nobody plays what else a use of Wild Shape pays for: Land's Aid (damage and a heal in an area), Nature's Sanctuary, Wild Companion,
+  and the slot and the use that Wild Resurgence exchanges. A form does not last from one fight of a day into the next, though by the
+  text it lasts for hours.
 
 ## What changed in the numbers
 

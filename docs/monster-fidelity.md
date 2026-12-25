@@ -489,7 +489,7 @@ monster's attacks in the same place and the same way a caster weighs a spell aga
 - **An action or a Bonus Action, not both** (the dretch's Fetid Cloud). A creature under that limit keeps its action: it
   takes no Bonus Action while its action is there, with one exception, a heal for an ally at 0 Hit Points. One whose
   action had no use asks once more for what it gave up for it: a monster for a save action that costs a Bonus Action, a
-  hero for Lay on Hands or a heal, or else for its Rage or Wild Shape (since rules version 7). All steps before the action
+  hero for Lay on Hands or a heal, or else for its Rage (since rules version 7). All steps before the action
   go through one place that holds this (`ActionFirst`). A monk's strikes with Martial Arts are its Bonus Action, so it has
   none then.
 - **Where it aims.** It tries the cell of each conscious opponent as the aim and takes the aim worth the most, the

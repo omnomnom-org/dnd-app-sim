@@ -158,7 +158,9 @@ order single, pack, swarm, mixed, each at the lowest difficulty at which the lev
 short rest before every fight but the first. That is four fights at each of the four levels
 (`MartialCatalog.dayScenarios()`): the four `easy` scenarios at levels 5, 11 and 17, and at level 3
 `solo-l3-single-easy`, `solo-l3-pack-easy`, `solo-l3-swarm-low` and `solo-l3-mixed-low`. How much a short rest heals
-and what Rage, Wild Shape and spell slots do across a day are not settled by this page.
+and what Rage and spell slots do across a day are not settled by this page. Of Wild Shape a druid has 2, 2, 3 and 4 uses for the day at
+the four levels, and gets one back at each short rest (before it was played [by the text](hero-play.md#wild-shape), 2 at every level
+and all of them back).
 
 ## What is measured
 
