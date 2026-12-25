@@ -442,6 +442,10 @@ Concentration. Your Concentration is broken.") and that a creature at 0 Hit Poin
 and Prone conditions"), Hypnotic Pattern's text, and Divine Smite's casting time, extra die and free cast.
 `SqliteContentSourceTest` holds each of those against the seed.
 
+Not in the seed either, and built: **how near somebody has to be to shake a creature out of a Hypnotic Pattern.** The
+spell's text names no distance. The engine takes the 5 feet that a brass dragon's Sleep Breath asks for ("a creature within
+5 feet of it takes an action to wake it"; `TurnActions.wake`, since rules version 15).
+
 Also not in the seed and not built: the Constitution save against damage is DC 10 or half the damage "up to a
 maximum DC of 30"; the engine has no cap.
 

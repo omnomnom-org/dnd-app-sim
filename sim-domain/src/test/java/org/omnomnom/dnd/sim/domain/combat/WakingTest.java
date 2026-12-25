@@ -153,6 +153,9 @@ class WakingTest {
         assertThat(skirmish.turnOf(later, SPEED).wakingGivesATurn(sleeper)).isFalse();
         skirmish.effects().apply(sleeper, sleep(Ending.startOfTurnOf(LATER)));
         assertThat(skirmish.turnOf(later, SPEED).wakingGivesATurn(sleeper)).isTrue();
+        // One who has no turn in this fight ends nothing.
+        skirmish.effects().apply(sleeper, sleep(Ending.startOfTurnOf("nobody")));
+        assertThat(skirmish.turnOf(later, SPEED).wakingGivesATurn(sleeper)).isTrue();
     }
 
     /** Whatever else holds it takes the turn all the same, unless that is over by then. */

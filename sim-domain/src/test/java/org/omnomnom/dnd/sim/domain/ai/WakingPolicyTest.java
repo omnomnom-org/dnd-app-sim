@@ -226,6 +226,18 @@ class WakingPolicyTest {
         assertThat(log.of(CombatEvent.ControlDenied.class)).isEmpty();
     }
 
+    /** An action that would do its own side more harm than good is no worse than none: it is not given up for an ally worth nothing. */
+    @Test
+    void nobodyIsWokenForNothing() {
+        boolean[] woke = {true};
+        Combatant hero = hero(at(5, 5));
+        Combatant harmless = new Combatant(spec(SLEEPER, Side.PARTY, at(4, 5), 1).attacks(List.of()).build());
+        harmless.applyEffect(sleep(Ending.OPEN));
+        TurnPolicy asks = (TurnApi turn) -> woke[0] = WakingTactics.wokeAnAlly(turn, new MovementTactics(turn, TacticsWeights.DEFAULT), () -> -5);
+        Encounter.builder(OPEN, List.of(hero, harmless, beast(at(6, 5), 1)), new LabeledRandom(7)).policyFor(c -> c == hero ? asks : TurnPolicy.IDLE).build().runRound();
+        assertThat(woke[0]).isFalse();
+    }
+
     /** It asks nobody about anything when nobody sleeps: what its action is worth is not worked out a second time. */
     @Test
     void whatTheActionIsWorthIsAskedOnlyWhenSomebodySleeps() {
