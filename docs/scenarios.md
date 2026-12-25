@@ -1011,7 +1011,7 @@ before that 0.840 with 5 (0.855 at 200 runs, above the ceiling), 0.842 and 5 und
 to pass its ceiling, at the test's runs or at more.**
 
 **The level 3 solo library is near its ceiling too:** a mean of 0.687 at the test's runs and 0.68 at 400, where 0.70 is allowed (0.674 and 0.67 under rules version 15). The barbarian's Frenzy
-is all of the difference.
+is nearly all of the difference.
 
 **The level 5 solo library has the one dead cell it is allowed**, at the test's sixteen runs and at the 400 of the tables above:
 every build beats the single dire wolf at least 0.98 of the time, as under rules version 6. A second fight that every lone hero of
