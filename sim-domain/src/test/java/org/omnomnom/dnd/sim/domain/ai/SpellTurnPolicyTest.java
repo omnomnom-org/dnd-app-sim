@@ -640,6 +640,31 @@ class SpellTurnPolicyTest {
     }
 
     /**
+     * The sorcerer would hold the ogre 155 ft off, cannot, and falls back on a Quickened Fireball that drops everybody in
+     * range of its bolt. The bolt is not thrown and the action is left, but the fallback was the turn's deed: it walks on
+     * towards the ogre and does not spend the action on a Dash.
+     */
+    @Test
+    void aSorcererWhoseFallbackLeavesItsCantripNobodyDoesNotDash() {
+        Combatant sorcerer = sorcerer(at(1, 5), SpellCatalog.HOLD_PERSON, SpellCatalog.FIREBALL);
+        List<Combatant> goblins = List.of(target("one", at(6, 5), 8, 1), target("two", at(7, 5), 8, 1), target("three", at(6, 6), 8, 1));
+        List<Combatant> all = new ArrayList<>(goblins);
+        all.add(sorcerer);
+        all.add(target("ogre", at(32, 5), 200, 60));
+        EventLog log = new EventLog();
+        Encounter e = Encounter.builder(Grid.open(40, 12), all, new LabeledRandom(SEED))
+                .policyFor(c -> c == sorcerer ? POLICY : TurnPolicy.IDLE).sink(log).build();
+        e.rollInitiative();
+        e.runRound();
+
+        assertThat(castBy(log)).containsExactly(FIREBALL);
+        assertThat(goblins).noneMatch(Combatant::isConscious);
+        assertThat(sorcerer.resourceCount(ResourceIds.SORCERY)).isEqualTo(POINTS - ResourceIds.QUICKENED_SPELL_COST);
+        assertThat(log.of(CombatEvent.Dash.class)).isEmpty();
+        assertThat(log.of(CombatEvent.Move.class)).extracting(CombatEvent.Move::costFt).containsExactly(30);
+    }
+
+    /**
      * The first spell drops the creature it was aimed at, and the bolt goes at the best of the others in its range:
      * the wounded one, not the one that is whole, and not the fallen one.
      */
