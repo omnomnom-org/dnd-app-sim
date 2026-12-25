@@ -1416,7 +1416,7 @@ public final class TacticalPolicy {
             return attack;
         }
         List<WeaponAttack> strikes = api.self().activeAttacks().stream()
-                .filter(blade -> blade.kind() == AttackKind.MELEE && api.resources().pays(blade))
+                .filter(blade -> blade.kind() == AttackKind.MELEE)
                 .flatMap(blade -> bestFor(api.self(), blade, weaponRangeFt(blade), candidates, weights).stream()
                         .map(target -> new WeaponAttack(blade, target)))
                 .toList();

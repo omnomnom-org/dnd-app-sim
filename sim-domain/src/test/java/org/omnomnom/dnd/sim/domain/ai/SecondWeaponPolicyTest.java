@@ -215,6 +215,14 @@ class SecondWeaponPolicyTest {
         assertThat(deeds(log)).containsExactlyElementsOf(expected);
     }
 
+    /** It is 30 ft from the one and 45 from the other, which it would rather attack, and has 15 ft left to walk. */
+    @Test
+    void andThrowsFromWhereItStandsBeforeItWalksForABetterTarget() {
+        EventLog log = turn(FIELD, fighter(at(5, 5), 2), foe(NEAR, at(9, 5), 5), foe(FAR, at(14, 5), TOUGH), foe("farther", at(17, 5), TOUGH, 40));
+
+        assertThat(deeds(log)).containsExactly("walks 15", "Sword at near", "Javelin at far");
+    }
+
     private static CombatantSpec.Builder monk() {
         AttackProfile fist = weapon("Fist", AttackKind.MELEE, 7, DamageType.BLUDGEONING).reachFt(5).wielding(Ability.DEX, Hold.IN_HAND).build();
         AttackProfile dagger = weapon("Dagger", AttackKind.RANGED, 7, DamageType.PIERCING).rangeFt(20).rangeLongFt(60)

@@ -285,7 +285,7 @@ class CloseCombatPolicyTest {
      * either way: {@link #whomItAttacksAndWhereItStandsDoNotChange}.)
      */
     @ParameterizedTest
-    @CsvSource({"5, Bow at far", "7, Blade at near"})
+    @CsvSource({"5, Bow at far", "6, Bow at far", "7, Blade at near"})
     void aCreatureWithoutARoutineStrikesTheEnemyBesideItWhenItsBladeIsWorthMore(int bladeDeals, String deed) {
         Combatant archer = new Combatant(spec(ACTOR, Side.ENEMY, at(5), 100).attacks(List.of(aBow(), aBlade(bladeDeals))).build());
 
