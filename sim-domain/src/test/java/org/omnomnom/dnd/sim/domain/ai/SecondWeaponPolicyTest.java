@@ -242,11 +242,28 @@ class SecondWeaponPolicyTest {
                 .features(List.of(() -> new MartialArtsFeature(2)));
     }
 
-    /** What Martial Arts gives beside the action is a strike: after two daggers thrown it is lost. */
-    @Test
-    void aMonkDoesNotThrowWithTheStrikesOfMartialArts() {
-        assertThat(deeds(turn(FIELD, monk(), foe(FAR, at(11, 5), TOUGH)))).containsExactly("walks 30", "Dagger at far", "Dagger at far");
-        assertThat(deeds(turn(FIELD, monk(), foe(FAR, at(6, 5), TOUGH)))).containsExactly("walks 20", "Fist at far", "Fist at far", "Fist at far");
+    /**
+     * What Martial Arts gives beside the action is a strike: after two daggers thrown it is lost. A Flurry of Blows costs its
+     * Focus Point only where there is somebody to strike: not after two throws, nor after a Dash that brings the monk to nobody.
+     */
+    @ParameterizedTest
+    @CsvSource({"6, walks 20;Fist at far;Fist at far;Fist at far;Fist at far, 4", "11, walks 30;Dagger at far;Dagger at far, 5",
+            "30, Dash of hero;walks 60, 5"})
+    void aMonkDoesNotThrowWithTheStrikesOfMartialArtsNorPaysForAFlurryItDoesNotMake(int x, String deeds, int focusLeft) {
+        Combatant monk = new Combatant(monk().resources(List.of(ResourceSpec.longRest(ResourceIds.FOCUS, 5))).build());
+
+        assertThat(deeds(turn(FIELD, monk, foe(FAR, at(x, 5), TOUGH)))).containsExactly(deeds.split(";"));
+        assertThat(monk.resourceCount(ResourceIds.FOCUS)).isEqualTo(focusLeft);
+    }
+
+    /** Whoever drops with the attacks of the action leaves nobody to flurry at; who stands with one attack more is worth the point. */
+    @ParameterizedTest
+    @CsvSource({"14, 2, 5", "15, 3, 4"})
+    void norForOneWithNobodyLeftToStrike(int hp, int strikes, int focusLeft) {
+        Combatant monk = new Combatant(monk().resources(List.of(ResourceSpec.longRest(ResourceIds.FOCUS, 5))).build());
+
+        assertThat(deeds(turn(FIELD, monk, foe(NEAR, at(2, 5), hp)))).hasSize(strikes);
+        assertThat(monk.resourceCount(ResourceIds.FOCUS)).isEqualTo(focusLeft);
     }
 
     @Test

@@ -85,6 +85,12 @@ public interface Feature {
     }
 
     /**
+     * The owner has made one of the strikes that {@link #bonusAttackActions} gave it. What they cost (the Focus Point of a
+     * Flurry of Blows) is paid now, with the first of them: a turn on which there was nobody to strike costs nothing.
+     */
+    default void onBonusStrike(Combatant self) {}
+
+    /**
      * Whether damage cannot break the owner's concentration on the spell of this id (Relentless Hunter, on Hunter's Mark): it
      * then makes no saving throw for it. What else ends a concentration still does.
      */

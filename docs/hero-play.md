@@ -307,7 +307,9 @@ and strike. The seed has no rule for this; it is the reading that gives a hero n
 
 **What Martial Arts and a Flurry of Blows add is hand to hand**: "You can make an Unarmed Strike as a Bonus Action." A monk that throws
 daggers with its Attack action strikes with its bonus strikes only if somebody is beside it. An attack that Haste gives can be
-either.
+either. **A Flurry costs its Focus Point when the first of its strikes is made**, so a turn on which the monk only walks or throws, or
+whose attacks leave nobody standing in its reach, costs none. (Until rules version 8 the point was gone as the turn began.) Whether it
+will be a Flurry is settled at the start of the turn as before: when the monk has more than one point.
 
 **Not counted:** arrows, how many javelins, handaxes or daggers are left (the seed's lines give 4 to 8), picking them up, and drawing.
 A thrown weapon needs none of the last ("you can draw that weapon as part of the attack"); that a hero changes from a sword to a bow or
@@ -503,7 +505,6 @@ reactions, and die at 0 Hit Points. For heroes that means as well:
 - Nobody steps away from an enemy before shooting: a lone ranger that is caught draws its shortsword and stays, though it could step
   back on nearly every such turn. Nor does an archer turn to the enemy beside it, for its blade, when it would rather attack another.
 - A hero does not hold back to throw: whoever can walk up and strike does, though the enemy would have had to come to it.
-- A monk decides on its Flurry, and spends the Focus Point, at the start of its turn, also on one on which it then only throws.
 - A ranger does not favour the creature it has marked: when it would rather attack another, it does, and leaves the die (from
   level 17 the Advantage too) unused. Nor does it move the mark between two attacks of a turn when the first dropped the creature: it
   moves it at the start of its next turn.

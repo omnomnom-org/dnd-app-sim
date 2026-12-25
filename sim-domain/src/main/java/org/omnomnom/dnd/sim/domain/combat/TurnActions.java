@@ -227,7 +227,10 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
                 }
             }
             case EXTRA_ATTACK -> resources.attacksRemaining -= 1;
-            case BONUS_STRIKE -> resources.bonusStrikes -= 1;
+            case BONUS_STRIKE -> {
+                resources.bonusStrikes -= 1;
+                self.features().forEach(f -> f.onBonusStrike(self));
+            }
             case NONE -> throw new IllegalStateException("an attack that is not funded cannot be paid for");
         }
     }

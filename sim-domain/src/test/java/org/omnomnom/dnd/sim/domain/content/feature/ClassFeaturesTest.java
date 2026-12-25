@@ -430,7 +430,10 @@ class ClassFeaturesTest {
         Combatant self = monk(); // 5 Focus
         m.onTurnStart(self);
         assertThat(m.bonusAttackActions(self)).isEqualTo(3);
-        assertThat(self.resourceCount("focus")).isEqualTo(4);
+        for (int strike = 1; strike <= 3; strike++) {
+            m.onBonusStrike(self);
+            assertThat(self.resourceCount("focus")).as("after strike %d", strike).isEqualTo(4);
+        }
         self.spendResource("focus", 3);
         m.onTurnStart(self);
         assertThat(m.bonusAttackActions(self)).isEqualTo(1);
@@ -442,12 +445,41 @@ class ClassFeaturesTest {
         Combatant self = monk(); // 5 Focus
         m.onTurnStart(self);
         assertThat(m.bonusAttackActions(self)).isEqualTo(2);
+        m.onBonusStrike(self);
         assertThat(self.resourceCount("focus")).isEqualTo(4);
 
         self.spendResource("focus", 3); // drain to a single Focus: no Flurry, keep it for Stunning Strike
         m.onTurnStart(self);
         assertThat(m.bonusAttackActions(self)).isEqualTo(1);
+        m.onBonusStrike(self);
         assertThat(self.resourceCount("focus")).isEqualTo(1);
+    }
+
+    /** The Focus Point is spent with the first strike: a turn without one costs none, and is not made up for on the next. */
+    @Test
+    void aFlurryThatStrikesNobodyCostsNoFocusPoint() {
+        MartialArtsFeature m = new MartialArtsFeature(2);
+        Combatant self = monk();
+        m.onTurnStart(self);
+        assertThat(self.resourceCount("focus")).isEqualTo(5);
+        m.onTurnStart(self);
+        assertThat(m.bonusAttackActions(self)).isEqualTo(2);
+        m.onBonusStrike(self);
+        m.onBonusStrike(self);
+        assertThat(self.resourceCount("focus")).isEqualTo(4);
+    }
+
+    /** One that begins its turn with two points has both for it: one for Stunning Strike and one for the Flurry after it. */
+    @Test
+    void theFlurryIsDecidedAsTheTurnBegins() {
+        MartialArtsFeature m = new MartialArtsFeature(2);
+        Combatant self = monk();
+        self.spendResource("focus", 3);
+        m.onTurnStart(self);
+        self.spendResource("focus", 1);
+        assertThat(m.bonusAttackActions(self)).isEqualTo(2);
+        m.onBonusStrike(self);
+        assertThat(self.resourceCount("focus")).isZero();
     }
 
     /** Its strikes are a Bonus Action: none, and no Focus Point spent, on a turn with "either an action or a Bonus Action". */
@@ -458,6 +490,7 @@ class ClassFeaturesTest {
         self.applyEffect(EffectSpec.of("dretch", "Fetid Cloud", Ending.OPEN, Condition.POISONED).limiting(Limits.NONE.withActionOrBonus()));
         m.onTurnStart(self);
         assertThat(m.bonusAttackActions(self)).isZero();
+        m.onBonusStrike(self);
         assertThat(self.resourceCount("focus")).isEqualTo(5);
     }
 
