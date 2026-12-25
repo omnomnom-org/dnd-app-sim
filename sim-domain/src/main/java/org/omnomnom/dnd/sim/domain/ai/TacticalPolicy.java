@@ -136,20 +136,45 @@ public final class TacticalPolicy {
      * @param hits how the chance that its spell attacks hit compares with the assumed one: 1 for nobody in particular
      */
     private static double bestCast(Combatant c, Combatant victim, double hits) {
+        return bestCast(c, 0, victim, hits);
+    }
+
+    /** @param fromFt how far off the victim is at least: a spell with a shorter range is left out */
+    private static double bestCast(Combatant c, int fromFt, Combatant victim, double hits) {
         if (!c.canCastSpells()) {
             return 0;
         }
         double best = 0;
         for (Spell cantrip : c.cantrips()) {
-            best = Math.max(best, worthOfACast(c, cantrip, 0, victim, hits));
+            if (cantrip.rangeFt() >= fromFt) {
+                best = Math.max(best, worthOfACast(c, cantrip, 0, victim, hits));
+            }
         }
         int highest = c.highestSlotLevel();
         for (Spell spell : c.spells()) {
-            if (spell.level() <= highest) {
+            if (spell.level() <= highest && spell.rangeFt() >= fromFt) {
                 best = Math.max(best, worthOfACast(c, spell, highest, victim, hits));
             }
         }
         return best;
+    }
+
+    /** From how far off an attack or a spell is made "from afar": as far as most creatures walk in a turn. */
+    private static final int AFAR_FT = 30;
+
+    /**
+     * Whether the creature, in the form it has, fights from afar: it goes no nearer to whom it attacks than {@link #AFAR_FT}, an archer, or
+     * has a damage spell that carries that far and does at least as much as its attacks, a caster. It is asked of nobody in particular, of
+     * averages, and with the slots it has left. Whoever carries a javelin beside a better sword does not, nor does one that throws no
+     * better than it strikes and so walks up ({@link #attackRangeFt}).
+     */
+    static boolean fightsFromAfar(Combatant c) {
+        List<AttackRoutine> routines = routinesOf(c);
+        AttackProfile weapon = primaryWeapon(c);
+        int attacksFromFt = routines.isEmpty() ? weapon == null ? 0 : weaponRangeFt(weapon) : routineRangeFt(routines);
+        // The creature itself stands for a victim that is nobody in particular: nobody has marked itself.
+        double cast = bestCast(c, AFAR_FT, c, 1);
+        return attacksFromFt >= AFAR_FT || cast > 0 && cast >= threatOf(c);
     }
 
     private static double worthOfACast(Combatant c, Spell spell, int slotLevel, Combatant victim, double hits) {
@@ -1365,6 +1390,7 @@ public final class TacticalPolicy {
 
         if (SaveActionTactics.usedForAction(api, moves, targets.damage(),
                 () -> options.casts() ? spell.ev() : attacksThisTurn(api, moves, targets))) {
+            walkOn(api, moves, targets, weights);
             return;
         }
         if (options.casts()) {
@@ -1374,6 +1400,22 @@ public final class TacticalPolicy {
         } else if (weapon != null) {
             attackWithWeapon(api, moves, weapon, targets, weights);
         }
+    }
+
+    /**
+     * The action went to a save action from where the creature stood, without a step. One that fights hand to hand then closes in
+     * with its movement on whom it goes for, as it does after any other action, so that it can strike on its next turn. One that
+     * fights from afar has no business there.
+     */
+    private static void walkOn(TurnApi api, MovementTactics moves, Targets targets, TacticsWeights weights) {
+        Combatant self = api.self();
+        List<Combatant> toAttack = worthAttacking(standing(targets.enemies()));
+        if (toAttack.isEmpty() || fightsFromAfar(self)) {
+            return;
+        }
+        Combatant preferred = Picks.firstMax(toAttack, e -> scoreTarget(api, e, weights)).orElseThrow();
+        attackRangeFt(self, preferred)
+                .ifPresent(rangeFt -> moves.closeIn(moves.weaponTargetAnew(preferred, rangeFt, toAttack), rangeFt));
     }
 
     /**
