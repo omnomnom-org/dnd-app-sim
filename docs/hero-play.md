@@ -324,9 +324,19 @@ rolls against the creature currently marked by your Hunter's Mark."
 
 A ranged attack roll (a bow, a thrown weapon, every spell attack there is here) has Disadvantage while an opponent that is
 conscious, not Incapacitated and not Blinded stands within 5 ft of whoever makes it, whomever it is aimed at. The rule holds for heroes
-and monsters alike and is not in the seed (below). **Nobody steps away first, changes weapon or Disengages**: a lone archer
-makes six in ten of its shots, and a lone cleric half of its spell attacks, beside an enemy. To step back before shooting
-is the next thing for the movement policy.
+and monsters alike and is not in the seed (below).
+
+**So whoever chooses among its attacks weighs it.** With an enemy at arm's length a ranged attack counts for 0.6 of its usual
+worth, the policy's assumed chance to hit: two rolls that must both hit. That holds for each attack of a stat block's routine
+(the longsword or the longbow), for one weapon against another, for a spell with an attack roll against the weapon and against
+the other spells, and for what a creature falls back on. A spell that asks for a saving throw is worth what it always is. A
+Gnoll Warrior beside a hero uses its Rend, a point weaker than its Bone Bow, and a lone cleric throws a fifth of its Guiding
+Bolts beside an enemy where it threw half. No other source of Disadvantage is weighed.
+
+**Nobody steps away first or Disengages**, and nobody attacks somebody else for it: whom a creature attacks, and how near it
+goes, is settled as if nobody stood beside it. So an archer still shoots past the hero beside it at one its blade does not reach. A
+lone ranger, which has only its bow, makes over six in ten of its shots beside an enemy. To step back before shooting is the
+next thing for the movement policy.
 
 ### Vicious Mockery
 
@@ -419,7 +429,10 @@ heroes that means as well:
 - A rogue does not weigh a better target it would have to walk to against the Advantage it has where it stands: it
   stays. It aims at long range too, where the aim only makes up for the distance. It does not hide or use the rest of
   Cunning Action, and it does not step away after its attack.
-- Nobody steps away from an enemy before shooting, or takes a blade in place of the bow.
+- Nobody steps away from an enemy before shooting, though a lone ranger could on nearly every such turn.
+- A ranger does not favour the creature it has marked: when it would rather attack another, it does, and leaves the die (from
+  level 17 the Advantage too) unused. Nor does it move the mark between two attacks of a turn when the first dropped the creature: it
+  moves it at the start of its next turn.
 - A caster does not split the rays of a spell between two living targets to save what one ray too many would waste: they
   go on only when the target is down.
 - A mark is not moved to a better target while its creature stands, and a ranger out of free uses marks no more. A mark
@@ -467,16 +480,19 @@ floor, and of the lone heroes only those of level 17, whom the remorhaz holds:
 
 | | Before | After |
 |---|---|---|
-| Solo, mean of the twelve builds | 0.60 / 0.61 / 0.54 / 0.40 | 0.61 / 0.65 / 0.59 / 0.43 |
-| Party, mean of the thirteen heroes | 0.63 / 0.80 / 0.74 / 0.45 | 0.67 / 0.80 / 0.73 / 0.46 |
+| Solo, mean of the twelve builds | 0.60 / 0.61 / 0.54 / 0.40 | 0.60 / 0.64 / 0.58 / 0.43 |
+| Party, mean of the thirteen heroes | 0.63 / 0.80 / 0.74 / 0.45 | 0.65 / 0.81 / 0.73 / 0.46 |
 
-- **Alone**, the rogue wins 0.59 / 0.42 / 0.51 / 0.35 of its fights where it won 0.27 / 0.17 / 0.05 / 0.00: Steady Aim and
-  its Sneak Attack. Whoever makes several attacks gains by those that are no longer lost: the monk 0.12, 0.15, 0.08 and
-  0.04, the barbarian 0.10 and the fighter 0.09 at level 5. The ranger's mark moves, but it shoots beside an enemy more
+- **Alone**, the rogue wins 0.56 / 0.39 / 0.47 / 0.34 of its fights where it won 0.27 / 0.17 / 0.05 / 0.00: Steady Aim and
+  its Sneak Attack. Whoever makes several attacks gains by those that are no longer lost: the monk 0.09, 0.14, 0.07 and
+  0.04, the barbarian 0.10 and the fighter 0.08 at level 5. The ranger's mark moves, but it shoots beside an enemy more
   often than not: 0.50 / 0.68 / 0.52 / 0.41 where it was 0.55 / 0.67 / 0.50 / 0.34. The casters lose by the same rule,
-  the cleric 0.03 to 0.06 and the bard 0.12 at level 3, where it lives by its crossbow.
-- **In a party** the rogue gains most, as a hero (0.52 to 0.64 at level 3) and as a filler. The monsters gain too, since
-  what is left of a routine goes to the next hero: with that rule for the heroes alone the party's mean would be 0.67 /
-  0.81 / 0.77 / 0.48. (What-if runs of the same fights.)
+  the cleric 0.07 to 0.11 and the bard 0.14 at level 3, where it lives by its crossbow. From level 5 on about half
+  of what the cleric loses is the policy's: beside an enemy it finds a Guiding Bolt not worth its slot and throws a Sacred Flame, and alone, with one fight
+  to win, it has no better use for the slot.
+- **In a party** the rogue gains most, as a hero (0.52 to 0.60 at level 3) and as a filler. The monsters gain too, since
+  what is left of a routine goes to the next hero: with that rule for the heroes alone the party's mean would be 0.66 /
+  0.82 / 0.77 / 0.47. That they draw a blade beside a hero costs a party 0.02 at level 3 and nothing above. (What-if runs of the
+  same fights.)
 - The lethargy after a Haste moves no mean by more than 0.002, and a Haste still pays: without it the party's mean at
   level 11 would be 0.72.

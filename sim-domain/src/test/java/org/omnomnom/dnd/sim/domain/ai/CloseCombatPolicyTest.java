@@ -1,0 +1,239 @@
+package org.omnomnom.dnd.sim.domain.ai;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.omnomnom.dnd.sim.domain.combat.AttackKind;
+import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
+import org.omnomnom.dnd.sim.domain.combat.AttackRoutine;
+import org.omnomnom.dnd.sim.domain.combat.Combatant;
+import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
+import org.omnomnom.dnd.sim.domain.combat.Encounter;
+import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
+import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
+import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
+import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
+import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
+import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
+import org.omnomnom.dnd.sim.domain.core.Ability;
+import org.omnomnom.dnd.sim.domain.core.AbilityScores;
+import org.omnomnom.dnd.sim.domain.core.Condition;
+import org.omnomnom.dnd.sim.domain.core.DamageType;
+import org.omnomnom.dnd.sim.domain.core.Side;
+import org.omnomnom.dnd.sim.domain.dice.Dice;
+import org.omnomnom.dnd.sim.domain.grid.Cell;
+import org.omnomnom.dnd.sim.domain.grid.Grid;
+import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
+
+/**
+ * What a creature attacks with when an enemy stands at arm's length: a ranged attack has Disadvantage there and counts for
+ * its usual worth times the assumed chance to hit, 0.6 by default. The bow and the Bolt here deal 10, and so are worth 6.
+ */
+class CloseCombatPolicyTest {
+
+    private static final Grid FIELD = Grid.open(40, 12);
+    private static final String ACTOR = "actor";
+    private static final String NEAR = "near";
+    private static final String FAR = "far";
+    private static final String BLADE = "Blade";
+    private static final String BOW = "Bow";
+    private static final String BOLT = "Bolt";
+    private static final String FLAME = "Flame";
+    /** Beside the actor, and 25 ft from it. */
+    private static final int BESIDE = 6;
+    private static final int OFF = 10;
+
+    private static Cell at(int x) {
+        return new Cell(x, 5);
+    }
+
+    private static Dice flat(int amount) {
+        return Dice.of(0, 1, amount);
+    }
+
+    private static AttackProfile blade(int damage) {
+        return AttackProfile.builder(BLADE, AttackKind.MELEE, 20, flat(damage), DamageType.SLASHING).reachFt(5).build();
+    }
+
+    private static AttackProfile bow() {
+        return AttackProfile.builder(BOW, AttackKind.RANGED, 20, flat(10), DamageType.PIERCING).rangeFt(80).rangeLongFt(320).build();
+    }
+
+    private static CombatantSpec.Builder spec(String id, Side side, Cell at, int hp) {
+        return CombatantSpec.builder(id, id, side, 5, AbilityScores.allTens(), 1, hp).position(at);
+    }
+
+    /** An opponent of the actor whose one attack deals {@code damage}; the more, the rather it is attacked. */
+    private static Combatant hero(String id, int x, int hp, int damage) {
+        return new Combatant(spec(id, Side.PARTY, at(x), hp).attacks(List.of(blade(damage))).build());
+    }
+
+    /** An attack that may be made with any of these. */
+    private static AttackRoutine.Slot any(AttackProfile... options) {
+        return new AttackRoutine.Slot(List.of(options));
+    }
+
+    private static Combatant monster(AttackRoutine... routines) {
+        List<AttackProfile> attacks = Arrays.stream(routines).flatMap(r -> r.slots().stream()).flatMap(s -> s.options().stream())
+                .distinct().toList();
+        return new Combatant(spec(ACTOR, Side.ENEMY, at(5), 100).attacks(attacks).extraAttacks(routines[0].slots().size() - 1)
+                .routines(List.of(routines)).build());
+    }
+
+    /** A creature with these weapons and no routine, that knows these spells and has a slot of level 1. */
+    private static Combatant caster(List<AttackProfile> weapons, Spell... known) {
+        List<Spell> cantrips = Arrays.stream(known).filter(s -> s.level() == 0).toList();
+        List<Spell> levelled = Arrays.stream(known).filter(s -> s.level() > 0).toList();
+        return new Combatant(spec(ACTOR, Side.ENEMY, at(5), 100).attacks(weapons)
+                .spellcasting(new SpellcastingSpec(Ability.CHA, List.of(new SpellcastingSpec.Slot(1, 1)), cantrips, levelled, false)).build());
+    }
+
+    private static Spell bolt(int level, int rangeFt) {
+        return new Spell("bolt", BOLT, level, Spell.CastingTime.ACTION, rangeFt, false,
+                SpellKind.AttackDamage.of((slot, casterLevel) -> flat(10), DamageType.FIRE));
+    }
+
+    /** It asks for a saving throw, half of which are assumed to fail. */
+    private static Spell flame(int damage) {
+        return new Spell("flame", FLAME, 0, Spell.CastingTime.ACTION, 120, false,
+                SpellKind.SaveDamage.of(Ability.WIS, (slot, level) -> flat(damage), DamageType.FIRE, SpellKind.OnSuccess.NONE));
+    }
+
+    /** What the actor does on its turn, played by the policy with this assumed chance to hit: its attacks and casts, in order. */
+    private static List<String> deeds(double assumedHitChance, Combatant actor, Combatant... others) {
+        return deeds(log(assumedHitChance, actor, others));
+    }
+
+    private static List<String> deeds(Combatant actor, Combatant... others) {
+        return deeds(log(0.6, actor, others));
+    }
+
+    private static List<String> deeds(EventLog log) {
+        List<String> deeds = new ArrayList<>();
+        for (CombatEvent event : log.events()) {
+            if (event instanceof CombatEvent.Attack attack) {
+                deeds.add(attack.weapon() + " at " + attack.target());
+            } else if (event instanceof CombatEvent.SpellCast cast) {
+                deeds.add(cast.spell());
+            }
+        }
+        return deeds;
+    }
+
+    private static EventLog log(double assumedHitChance, Combatant actor, Combatant... others) {
+        List<Combatant> all = new ArrayList<>(List.of(actor));
+        all.addAll(List.of(others));
+        EventLog log = new EventLog();
+        TurnPolicy policy = TacticalPolicy.create(new TacticsWeights(2, 1, 0.1, 5, assumedHitChance));
+        Encounter e = Encounter.builder(FIELD, all, new LabeledRandom(11))
+                .policyFor(c -> c == actor ? policy : TurnPolicy.IDLE).sink(log).build();
+        e.rollInitiative();
+        e.runRound();
+        return log;
+    }
+
+    // ---- a stat block's routine ----------------------------------------------------------------
+
+    /** The bow is worth 6 there: a blade of 7 is better, one of 6 is not. At an assumed 0.5 it is worth 5, and 6 is better. */
+    @ParameterizedTest
+    @CsvSource({"0.6, 7, Blade", "0.6, 6, Bow", "0.5, 6, Blade", "0.5, 5, Bow"})
+    void anArcherWithAnEnemyBesideItAttacksWithWhateverIsWorthMoreThere(double assumedHitChance, int bladeDeals, String weapon) {
+        Combatant archer = monster(new AttackRoutine(List.of(any(bow(), blade(bladeDeals)))));
+
+        assertThat(deeds(assumedHitChance, archer, hero(NEAR, BESIDE, 100, 5))).containsExactly(weapon + " at near");
+    }
+
+    @Test
+    void anArcherWithNobodyBesideItShoots() {
+        assertThat(deeds(monster(new AttackRoutine(List.of(any(bow(), blade(9))))), hero(FAR, OFF, 100, 5))).containsExactly("Bow at far");
+    }
+
+    /** An enemy that cannot act or cannot see hinders no shot. */
+    @ParameterizedTest
+    @EnumSource(value = Condition.class, names = {"BLINDED", "INCAPACITATED", "STUNNED"})
+    void anArcherBesideAnEnemyThatDoesNotWatchShoots(Condition condition) {
+        Combatant hero = hero(NEAR, BESIDE, 100, 5);
+        hero.addCondition(condition);
+
+        assertThat(deeds(monster(new AttackRoutine(List.of(any(bow(), blade(9))))), hero)).containsExactly("Bow at near");
+    }
+
+    /** Of two routines the one that is worth more there, though the other is the stronger. */
+    @ParameterizedTest
+    @CsvSource({"6, Blade", "10, Bow"})
+    void ofTwoRoutinesItTakesTheOneThatIsWorthMoreThere(int x, String weapon) {
+        AttackRoutine shots = new AttackRoutine(List.of(any(bow()), any(bow())));
+        AttackRoutine cuts = new AttackRoutine(List.of(any(blade(7)), any(blade(7))));
+
+        assertThat(deeds(monster(shots, cuts), hero("hero", x, 100, 5))).containsExactly(weapon + " at hero", weapon + " at hero");
+    }
+
+    /** The blade drops the hero beside it; nobody stands beside it any more, and the attack that is left is a shot. */
+    @Test
+    void theNextAttackIsWeighedAnewWhenTheEnemyBesideItHasDropped() {
+        AttackRoutine.Slot either = any(bow(), blade(9));
+
+        assertThat(deeds(monster(new AttackRoutine(List.of(either, either))), hero(NEAR, BESIDE, 5, 30), hero(FAR, OFF, 100, 1)))
+                .containsExactly("Blade at near", "Bow at far");
+    }
+
+    /** The dangerous hero is out of the blade's reach: it is shot at all the same, and nobody walks up to it with the blade. */
+    @Test
+    void whomItAttacksAndWhereItStandsDoNotChange() {
+        EventLog log = log(0.6, monster(new AttackRoutine(List.of(any(bow(), blade(9))))), hero(NEAR, BESIDE, 100, 1), hero(FAR, OFF, 100, 40));
+
+        assertThat(deeds(log)).containsExactly("Bow at far");
+        assertThat(log.of(CombatEvent.Move.class)).isEmpty();
+    }
+
+    // ---- weapons and spells --------------------------------------------------------------------
+
+    @ParameterizedTest
+    @CsvSource({"6, 7, Blade", "6, 5, Bow", "10, 9, Bow"})
+    void ofItsWeaponsACreatureWithoutARoutineTakesTheOneThatIsWorthMoreThere(int x, int bladeDeals, String weapon) {
+        Combatant archer = new Combatant(spec(ACTOR, Side.ENEMY, at(5), 100).attacks(List.of(bow(), blade(bladeDeals))).build());
+
+        assertThat(deeds(archer, hero("hero", x, 100, 5))).containsExactly(weapon + " at hero");
+    }
+
+    /** A cantrip with an attack roll against the blade: 10 at Disadvantage against 7, and 10 against 7 with nobody beside it. */
+    @ParameterizedTest
+    @CsvSource({"6, 7, Blade at hero", "6, 5, Bolt", "10, 7, Bolt"})
+    void aCantripWithAnAttackRollIsWorthLessThereThanTheBlade(int x, int bladeDeals, String deed) {
+        assertThat(deeds(caster(List.of(blade(bladeDeals)), bolt(0, 120)), hero("hero", x, 100, 5))).containsExactly(deed);
+    }
+
+    /** Half the saves against the Flame are assumed to fail: 4 of its 8, against 6 of the Bolt and 3.6 of it at Disadvantage. */
+    @ParameterizedTest
+    @CsvSource({"6, Flame", "10, Bolt"})
+    void aSpellThatAsksForASavingThrowIsWorthWhatItAlwaysIs(int x, String spell) {
+        assertThat(deeds(caster(List.of(), bolt(0, 120), flame(8)), hero("hero", x, 100, 5))).containsExactly(spell);
+    }
+
+    /** A levelled spell with an attack roll is one as well: 6 less 1.5 for its slot against 4 of the Flame, and 2.1 there. */
+    @ParameterizedTest
+    @CsvSource({"6, Flame", "10, Bolt"})
+    void aLevelledSpellWithAnAttackRollIsWorthLessThereToo(int x, String spell) {
+        assertThat(deeds(caster(List.of(), bolt(1, 120), flame(8)), hero("hero", x, 100, 5))).containsExactly(spell);
+    }
+
+    /**
+     * It means to hold the giant, which is out of the Hold's reach this turn. The Hold takes no hold of the hero beside it, so it
+     * falls back on what does something to that one, by the same measure: a blade of 7 rather than the Bolt.
+     */
+    @ParameterizedTest
+    @CsvSource({"7, Blade at near", "5, Bolt"})
+    void theFallBackWeighsItAsWell(int bladeDeals, String deed) {
+        Spell hold = new Spell("hold", "Hold", 0, Spell.CastingTime.ACTION, 5, false,
+                new SpellKind.Control(Ability.WIS, Condition.PARALYZED, 10, true, null, "giant"));
+        Combatant giant = new Combatant(spec(FAR, Side.PARTY, at(25), 100).attacks(List.of(blade(60))).creatureType("giant").build());
+
+        assertThat(deeds(caster(List.of(blade(bladeDeals)), bolt(0, 30), hold), hero(NEAR, BESIDE, 100, 1), giant)).containsExactly(deed);
+    }
+}

@@ -354,7 +354,7 @@ Held in chain mail at every level, the fighter's "after" is 0.47, 0.96, 0.57 and
 | druid | 0.49 -> 0.54 | 0.93 -> 0.95 | 0.23 -> 0.35 | 0.25 -> 0.64 |
 
 The rogue still wins nothing at levels 11 and 17: alone it never has Sneak Attack, which is a matter of the turn
-policy and not of the build. The bard alone gains nothing from Bless and Haste: a hero on its own does not cast a buff
+policy and not of the build. (Since rules version 6 it takes [Steady Aim](hero-play.md#steady-aim), and wins.) The bard alone gains nothing from Bless and Haste: a hero on its own does not cast a buff
 on itself.
 
 The reference party (all fillers, the tank filler in the hero's slot) against the party library, 200 runs a scenario:

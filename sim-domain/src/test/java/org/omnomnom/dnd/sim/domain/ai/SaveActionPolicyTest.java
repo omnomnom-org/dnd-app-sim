@@ -338,9 +338,9 @@ class SaveActionPolicyTest {
 
     @Test
     void aSaveActionMustAlsoBeatTheSpellTheCreatureWouldOtherwiseCast() {
-        // The Bolt is expected to deal 18, the claw 10.
-        assertThat(deeds(round(boltCaster(breath(30)), hero("h0", EAST)))).containsExactly(BOLT); // the breath: 15
-        assertThat(deeds(round(boltCaster(breath(40)), hero("h0", EAST)))).containsExactly(BREATH); // 20
+        // The Bolt is expected to deal 18, the claw 10. The hero is not beside it, where the Bolt would be worth less.
+        assertThat(deeds(round(boltCaster(breath(30)), hero("h0", FARTHER_EAST)))).containsExactly(BOLT); // the breath: 15
+        assertThat(deeds(round(boltCaster(breath(40)), hero("h0", FARTHER_EAST)))).containsExactly(BREATH); // 20
     }
 
     // ---- where it aims -------------------------------------------------------------------------

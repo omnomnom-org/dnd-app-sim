@@ -88,6 +88,11 @@ class ApproachTest {
         }
 
         @Override
+        public boolean isBeset() {
+            return api.isBeset();
+        }
+
+        @Override
         public Grid grid() {
             return api.grid();
         }

@@ -83,6 +83,13 @@ public interface TurnApi {
     boolean dash();
 
     /**
+     * Whether a ranged attack made from where the creature stands now would have Disadvantage because an enemy stands at arm's
+     * length: a conscious one, neither Incapacitated nor Blinded, within 5 ft. That holds for every ranged attack, with a
+     * weapon or a spell, whomever it is aimed at.
+     */
+    boolean isBeset();
+
+    /**
      * Take Steady Aim (Rogue) as a Bonus Action: Advantage on the creature's next attack roll of this turn, whatever it
      * is made with, and a Speed of 0 until the turn ends, so that it neither walks, Dashes nor stands up after it. False,
      * with nothing spent or logged, when the creature does not have the feature, cannot act, has no Bonus Action left or

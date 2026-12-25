@@ -908,7 +908,8 @@ components:
       type: object
       description: >
         A creature cast a spell. Logged after everything its damage caused (`down`, `death`, `deathSave`,
-        `concentrationBroken`). An area spell that deals damage also hurts the opponents that lie in the area at
+        `concentrationBroken`). For a spell with attack rolls `targets` counts the creatures it damaged, more than one
+        when its rays went on to others. An area spell that deals damage also hurts the opponents that lie in the area at
         0 Hit Points: each fails a death save (a `deathSave` event with `cause: damage`) and may die of it. They
         are not counted in `targets`, and what they take is not in `damage`, which is Hit Points lost.
       required: [kind, caster, spell, slotLevel, targets, damage, healing]

@@ -99,6 +99,11 @@ record ActionFirst(TurnApi turn) implements TurnApi {
     }
 
     @Override
+    public boolean isBeset() {
+        return turn.isBeset();
+    }
+
+    @Override
     public Grid grid() {
         return turn.grid();
     }

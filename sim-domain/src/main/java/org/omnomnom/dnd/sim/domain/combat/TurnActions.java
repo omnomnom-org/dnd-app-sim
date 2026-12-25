@@ -154,6 +154,11 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
     }
 
     @Override
+    public boolean isBeset() {
+        return resolvers.ctx().roster().hasWatchfulOpponentBeside(self);
+    }
+
+    @Override
     public boolean steadyAim() {
         return canAct() && SteadyAim.take(self, resources, resolvers.effects(), resolvers.ctx());
     }
