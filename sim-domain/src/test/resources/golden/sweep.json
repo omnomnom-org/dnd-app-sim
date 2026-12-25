@@ -1,6 +1,6 @@
 {
  "about": "Recorded from this engine by ./gradlew recordGoldenFiles. Do not edit. Record it again only when the engine is meant to behave differently: that is a behaviour change that must be explained in the pull request.",
- "stamp": {"rulesVersion":15,"libraryVersion":2,"input":"4e06e94f4d13d25b21f51ba9a90ffce99aa75e6ff6e51bd29ff049e4a6c15655"},
+ "stamp": {"rulesVersion":16,"libraryVersion":2,"input":"4e06e94f4d13d25b21f51ba9a90ffce99aa75e6ff6e51bd29ff049e4a6c15655"},
  "sweep": [
   {"name":"sweep-000","rounds":1,"winner":"enemy","events":8,"sha256":"9d0d8cff44eaf2f71eee23ae5075176614220a18e9ccd31fcb1bcedb83d19fc5"},
   {"name":"sweep-001","rounds":2,"winner":"enemy","events":32,"sha256":"f1789c51c493e8c0a045d74d10e7d7a6e912266ca1a11f649d2832c625a0bd7f"},
@@ -116,7 +116,7 @@
   {"name":"sweep-111","rounds":1,"winner":"enemy","events":17,"sha256":"e1dc16823438b1ae4dfbb27f1255f30bdda124541a0052efe32aadc39a008c91"},
   {"name":"sweep-112","rounds":3,"winner":null,"events":36,"sha256":"1bb26dfa9d025366d62fd7acd3cdc97dadf459088c96ec83352117a0316f1cd0"},
   {"name":"sweep-113","rounds":3,"winner":null,"events":39,"sha256":"8b59dd7706f9d0cd4b210c0d6b643c6652d5c296421746f6143ff19dccc0da43"},
-  {"name":"sweep-114","rounds":3,"winner":null,"events":56,"sha256":"6056ac9dbcfb51a4a3151aa443e8dd0dd65d11f396c940ee31131cdcf91cea78"},
+  {"name":"sweep-114","rounds":3,"winner":null,"events":59,"sha256":"10097f6846fb9f37d02d169eba4784192c6241aeec3c7fae1601b8b6565c75b3"},
   {"name":"sweep-115","rounds":3,"winner":null,"events":72,"sha256":"49c920b98a8d43af9b9186af761a913a4a86633b9a5a59760b6246476f281586"},
   {"name":"sweep-116","rounds":2,"winner":"enemy","events":35,"sha256":"1cfc4f5f7df911fd7575953bfad1e556a5df9ecc0a57ec3d56a89d6236110f9b"},
   {"name":"sweep-117","rounds":3,"winner":null,"events":24,"sha256":"3994722ef4fdc98a8d57af64c5d164bd2996643de70b995f9def39bfe8575630"},
@@ -207,7 +207,7 @@
   {"name":"sweep-202","rounds":3,"winner":null,"events":31,"sha256":"0c46264529822ca3844e209d393a10b0a569e697a35ed79f3289010624a28661"},
   {"name":"sweep-203","rounds":2,"winner":"enemy","events":43,"sha256":"80714e5f94128edce1b6046eda999aa2b38549da7a7e66d21925798d4479b86b"},
   {"name":"sweep-204","rounds":2,"winner":"party","events":32,"sha256":"e9bd7df2a301ab4e3fb6b04dc8eb37987aee0a079b79b46425d124e2b9e62a74"},
-  {"name":"sweep-205","rounds":1,"winner":"party","events":21,"sha256":"5f98859d43fd9c0c58b839387c4f77f891e8794fd1cb68c85cc6c8a7c765eec0"},
+  {"name":"sweep-205","rounds":1,"winner":"party","events":20,"sha256":"4b0061e39da59b54b8a5c75a256467b0b9e17f78c4e19ad035c2ebe658905e12"},
   {"name":"sweep-206","rounds":1,"winner":"enemy","events":9,"sha256":"494191619c9f729aab0b02dca214c3b56dede70559c04848f313486ac2c23761"},
   {"name":"sweep-207","rounds":3,"winner":null,"events":58,"sha256":"b0f612d34de9158630a59232b91ff76c00af6df5c15ea249555b6c2fd140d872"},
   {"name":"sweep-208","rounds":3,"winner":"party","events":35,"sha256":"314ac6997a7796a77e379e168fdc29177b59de887284edfe9017b97c7130a4c9"},
