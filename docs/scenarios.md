@@ -78,8 +78,9 @@ It says which monsters the benchmark's world holds; it carries no counts and no 
   fidelity `full` or `partial`, never `minimal` (see [monster-fidelity.md](monster-fidelity.md)); at least one attack;
   a walking speed of 30 ft or more (the engine reads the walking speed only, so a creature that flies or swims would
   be understated); a challenge rating with an XP row in the seed.
-- **A monster's kind is read from its stat block, not typed:** `area` if it has an action that forces a save, else
-  `ranged` if one of its attacks has a range, else `melee`. A monster with legendary actions is `legendary`.
+- **A monster's kind is read from its stat block, not typed:** `area` if it has an action that forces a save for damage and
+  can catch more than one creature (the mammoth's Trample names "one creature" and does not count), else `ranged` if one of
+  its attacks has a range, else `melee`. A monster with legendary actions is `legendary`.
 - **The order is part of the rule:** it breaks ties. By challenge rating, and within a rating as listed.
 - **The roster is never edited to move a win rate.** It changes when a monster's fidelity changes (one that becomes
   `minimal` must leave; one that becomes playable may be appended at the end of its rating), and such a change raises
