@@ -77,6 +77,7 @@ final class WeaponAttackResolver {
         AttackResult result = AttackResolver.resolveAttack(stream,
                 new AttackParams(profile.attackBonus() + mods.toHit() + buffToHit, target.effectiveAc(), adv,
                         profile.critRangeOrDefault()));
+        damage.rolledAgainstBy(self);
 
         if (!result.hit() || parries(target, self, profile, result)) {
             if (source == Source.ACTION) {

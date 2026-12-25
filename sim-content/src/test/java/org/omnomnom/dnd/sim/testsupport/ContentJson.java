@@ -190,6 +190,9 @@ public final class ContentJson {
             if (option.saveAction() != null) {
                 on.set("saveAction", saveAction(option.saveAction()));
             }
+            if (option.onItself() != null) {
+                on.put("onItself", option.onItself().toString());
+            }
         }
         ArrayNode features = n.putArray("features");
         t.features().forEach(f -> features.add(f.create().id()));

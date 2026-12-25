@@ -9,18 +9,38 @@ import java.util.Set;
 /**
  * The spells of monsters that are attacks ({@link AttackProfile.Casting}): each roll is an attack like any other
  * ({@link WeaponAttackResolver}), and all of them together are one cast. Those that force saving throws are save actions
- * ({@link SaveActionResolver}). A hero's spells are {@link SpellResolver}'s.
+ * ({@link SaveActionResolver}). And those that a monster casts on itself ({@link SelfSpell}). A hero's spells are
+ * {@link SpellResolver}'s.
  */
 final class MonsterSpells {
 
     private final FightContext ctx;
     private final WeaponAttackResolver attacks;
     private final SaveActionResolver saveActions;
+    private final Riders riders;
+    private final Concentration concentration;
 
-    MonsterSpells(FightContext ctx, WeaponAttackResolver attacks, SaveActionResolver saveActions) {
+    MonsterSpells(
+            FightContext ctx, WeaponAttackResolver attacks, SaveActionResolver saveActions, Riders riders, Concentration concentration) {
         this.ctx = ctx;
         this.attacks = attacks;
         this.saveActions = saveActions;
+        this.riders = riders;
+        this.concentration = concentration;
+    }
+
+    /** Cast a spell on itself, which ends what another it concentrated on did, and what lasts only until its next spell. */
+    void castOnItself(Combatant self, SelfSpell spell, SaveAction.Cost cost) {
+        boolean held = spell.mark().concentration();
+        if (held) {
+            concentration.beforeAnother(self);
+        }
+        concentration.afterADeedOf(self);
+        riders.impose(self, spell.effect().effect(self, spell.name(), self).ofSpell(held ? self.id() : null));
+        if (held) {
+            concentration.on(self, spell.name());
+        }
+        ctx.log(spell.mark().castBy(self, spell.name(), cost, 1, 0));
     }
 
     /**

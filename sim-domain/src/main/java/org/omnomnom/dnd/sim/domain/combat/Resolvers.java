@@ -23,7 +23,7 @@ record Resolvers(
         MovementResolver movement = new MovementResolver(ctx, weapons, effects);
         return new Resolvers(ctx, weapons, movement, new SpellResolver(ctx, rolls, applier, riders, effects),
                 saveActions, new SpecialMoves(ctx, movement, weapons, saveActions), effects, concentration,
-                new StartOfTurn(ctx, applier, saveActions), new EndOfTurn(ctx, applier, later), new MonsterSpells(ctx, weapons, saveActions), new Compulsions(ctx, effects));
+                new StartOfTurn(ctx, applier, saveActions), new EndOfTurn(ctx, applier, later), new MonsterSpells(ctx, weapons, saveActions, riders, concentration), new Compulsions(ctx, effects));
     }
 
     /** An attack that {@code self} makes with its action: with a weapon, or a spell of its stat block, whose further rolls go on. */

@@ -23,8 +23,8 @@ import org.omnomnom.dnd.sim.domain.core.Picks;
  *       ({@link #turnStarts}, {@link #turnEnds}), whatever has become of it.
  *   <li>The save of an effect in two stages, made once, at the end of the bearer's next turn: the effect is over, and on a
  *       failure the second stage comes in its place.
- *   <li>Damage, for an effect that damage ends; being woken, or being healed by a spell, for one that ends so; the end of the
- *       concentration that holds it; standing up, for lying Prone; an escape, or a grip that breaks ({@link #breakHolds}), for what holds its bearer.
+ *   <li>Damage, for an effect that damage ends; being woken, being healed by a spell, or a deed of its bearer's own, for one that
+ *       ends so; the end of the concentration that holds it; standing up, for lying Prone; an escape, or a grip that breaks ({@link #breakHolds}), for what holds its bearer.
  * </ul>
  */
 final class Effects {

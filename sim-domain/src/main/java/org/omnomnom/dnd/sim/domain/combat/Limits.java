@@ -50,7 +50,12 @@ public record Limits(
         /** An ally within 5 feet of its bearer who takes an action to wake it. */
         WAKING,
         /** A spell that restores Hit Points to its bearer. */
-        HEALING
+        HEALING,
+        /**
+         * What its bearer does itself. The seed, Invisibility: "The spell ends early immediately after the target makes an attack roll,
+         * deals damage, or casts a spell." The spells of a hero do not ask for it: nothing gives a hero such an effect.
+         */
+        OWN_DEED
     }
 
     /** What an effect makes its bearer do on its turns, in the place of what it would. */

@@ -71,6 +71,7 @@ final class SaveActionStrike {
             return toll;
         }
         riders.onFailedSave(toll.failed(), self, action);
+        applier.concentration().afterADeedOf(self);
         if (action.needsConcentration()) {
             applier.concentration().on(self, action.name());
         }

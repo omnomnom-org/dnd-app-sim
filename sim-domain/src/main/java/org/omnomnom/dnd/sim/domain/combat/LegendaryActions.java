@@ -17,10 +17,9 @@ import org.omnomnom.dnd.sim.domain.grid.Route;
 
 /**
  * Legendary actions: a boss acting at the end of other creatures' turns. It spends one legendary action on one of its
- * {@link LegendaryOption}s (the named attack, after the move the option allows, or the option's save action from where
- * it stands) and, as the rules require, only while it can act. An option's move is a walk like any other, cell by
- * cell along a route, or a teleport: see {@link LegendaryMoves}. Legendary options that are neither an attack nor a save
- * action are not modelled.
+ * {@link LegendaryOption}s (the named attack, after the move the option allows, or from where it stands the option's save action
+ * or its spell on the boss itself) and, as the rules require, only while it can act. An option's move is a walk like any other, cell by
+ * cell along a route, or a teleport: see {@link LegendaryMoves}.
  */
 final class LegendaryActions {
 
@@ -28,7 +27,8 @@ final class LegendaryActions {
      * What a boss has decided to do with one legendary action, and the damage it expects of it. An attack is made with
      * {@code weapon}, after the walk {@code walk} or the teleport to {@code teleportTo} when one of them is not null,
      * and is worth the weapon's average damage to its target. A save action ({@code weapon} is null) is aimed at {@code aims},
-     * one for all but a spell for several creatures, and is worth its average damage to each opponent caught, added up.
+     * one for all but a spell for several creatures, and is worth its average damage to each opponent caught, added up. A spell
+     * on the boss itself has neither a weapon nor an aim, and is worth nothing beside what does damage.
      */
     private record Plan(LegendaryOption option, AttackProfile weapon, Route walk, Cell teleportTo, List<Cell> aims, double value) {
 
@@ -47,6 +47,10 @@ final class LegendaryActions {
         static Plan saveAction(LegendaryOption option, List<Cell> aims, List<Combatant> caught) {
             double value = caught.stream().mapToDouble(option.saveAction()::averageDamageTo).sum();
             return new Plan(option, null, null, null, aims, value);
+        }
+
+        static Plan onItself(LegendaryOption option) {
+            return new Plan(option, null, null, null, List.of(), 0);
         }
     }
 
@@ -106,6 +110,9 @@ final class LegendaryActions {
             if (option.saveAction() != null) {
                 savePlan(boss, option).ifPresent(plans::add);
             }
+            if (option.onItself() != null && !option.onItself().effect().isNothingNewTo(boss)) {
+                plans.add(Plan.onItself(option));
+            }
             for (AttackProfile weapon : option.attacks()) {
                 planFor(boss, target, option, weapon, moves).ifPresent(plans::add);
             }
@@ -122,6 +129,10 @@ final class LegendaryActions {
      * action and makes no attack: the move and opportunity events tell what happened, and no Legendary event is logged.
      */
     private boolean carriedOut(Combatant boss, Combatant target, Plan plan) {
+        if (plan.option().onItself() != null) {
+            resolvers.monsterSpells().castOnItself(boss, plan.option().onItself(), SaveAction.Cost.LEGENDARY);
+            return boss.spendLegendary();
+        }
         if (plan.weapon() == null) {
             // Logged as an AbilityUse by the resolver; Legendary stays the event of a legendary attack.
             return resolvers.saveActions().use(boss, plan.option().saveAction(), plan.aims()).isPresent() && boss.spendLegendary();

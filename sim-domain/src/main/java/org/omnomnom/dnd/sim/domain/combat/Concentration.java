@@ -111,6 +111,13 @@ final class Concentration {
         settle();
     }
 
+    /** {@code c} has made an attack roll, dealt damage or cast a spell: what lasted only until then ({@link Limits.EndedBy#OWN_DEED}) is over. */
+    void afterADeedOf(Combatant c) {
+        if (effects.end(c, effect -> effect.limits().endedBy().contains(Limits.EndedBy.OWN_DEED), ConditionChange.ENDED)) {
+            settle();
+        }
+    }
+
     /**
      * The creature may have just dropped to 0 Hit Points, died or become Incapacitated: if it can no longer act, its
      * concentration ends, and so does whatever of its features ends with it (Rage, Wild Shape). Nothing is rolled.
