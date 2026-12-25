@@ -50,8 +50,8 @@ class WildShapePolicyTest {
     private static final Grid FIELD = Grid.open(40, 12);
     private static final int OWN_SPEED = 30;
     private static final int SPELL_ATTACK = 3;
-    private static final String FOE = "foe";
-    private static final String BITE = "Bite at foe";
+    private static final String FOE_ID = "foe";
+    private static final String BITES_IT = "Bite at foe";
     private static final String FLAME = "Flame";
     private static final List<SpellcastingSpec.Slot> NO_SLOT = List.of();
     /** Beside the druid, which stands on cell 5. */
@@ -71,7 +71,7 @@ class WildShapePolicyTest {
         return CombatantSpec.builder(id, id, side, 5, AbilityScores.allTens(), 1, hp).position(at(x));
     }
 
-    private static AttackProfile bite(int attackBonus, int damage) {
+    private static AttackProfile aBite(int attackBonus, int damage) {
         return AttackProfile.builder("Bite", AttackKind.MELEE, attackBonus, flat(damage), DamageType.PIERCING).reachFt(5).build();
     }
 
@@ -83,7 +83,7 @@ class WildShapePolicyTest {
     }
 
     private static CombatantSpec aBeast(int damage) {
-        return beast(OWN_SPEED, 1, bite(SPELL_ATTACK, damage));
+        return beast(OWN_SPEED, 1, aBite(SPELL_ATTACK, damage));
     }
 
     private static Spell aFlame() {
@@ -105,12 +105,12 @@ class WildShapePolicyTest {
         return new Combatant(druidSpec(beast, NO_SLOT).build());
     }
 
-    private static Combatant foe(int x) {
-        return foe(x, 100, spec -> spec);
+    private static Combatant aFoe(int x) {
+        return aFoe(x, 100, spec -> spec);
     }
 
-    private static Combatant foe(int x, int hp, UnaryOperator<CombatantSpec.Builder> with) {
-        return new Combatant(with.apply(spec(FOE, Side.ENEMY, x, hp)).build());
+    private static Combatant aFoe(int x, int hp, UnaryOperator<CombatantSpec.Builder> with) {
+        return new Combatant(with.apply(spec(FOE_ID, Side.ENEMY, x, hp)).build());
     }
 
     /** What the druid does on its next turn: its attacks and its casts, in order. */
@@ -139,7 +139,7 @@ class WildShapePolicyTest {
     void withoutASlotItTakesTheFormThatIsWorthMoreAndAttacksInIt() {
         Combatant druid = aDruid(aBeast(11));
 
-        assertThat(deeds(druid, foe(NEAR))).containsExactly(BITE);
+        assertThat(deeds(druid, aFoe(NEAR))).containsExactly(BITES_IT);
 
         assertThat(druid.activeForm()).isNotNull();
         assertThat(druid.tempHp()).isEqualTo(5);
@@ -152,7 +152,7 @@ class WildShapePolicyTest {
     void whileASlotIsLeftForASpellItKeepsItsOwnForm(int slotLevel) {
         Combatant druid = new Combatant(druidSpec(aBeast(50), List.of(new SpellcastingSpec.Slot(slotLevel, 1))).build());
 
-        assertThat(deeds(druid, foe(NEAR))).hasSize(1).doesNotContain(BITE);
+        assertThat(deeds(druid, aFoe(NEAR))).hasSize(1).doesNotContain(BITES_IT);
         assertThat(druid.activeForm()).isNull();
     }
 
@@ -162,7 +162,7 @@ class WildShapePolicyTest {
                 .spellcasting(new SpellcastingSpec(Ability.WIS, List.of(new SpellcastingSpec.Slot(1, 2)), List.of(aFlame()),
                         List.of(SpellCatalog.MOONBEAM), false)).build());
 
-        assertThat(deeds(druid, foe(NEAR))).containsExactly(BITE);
+        assertThat(deeds(druid, aFoe(NEAR))).containsExactly(BITES_IT);
     }
 
     // ---- what the two are worth -----------------------------------------------------------------
@@ -170,7 +170,7 @@ class WildShapePolicyTest {
     @ParameterizedTest
     @CsvSource({"1, 10, Flame", "1, 11, Bite at foe", "2, 5, Flame", "2, 6, Bite at foe"})
     void theWholeActionOfTheBeastIsWeighedAgainstTheCantrip(int bites, int damage, String deed) {
-        List<String> deeds = deeds(aDruid(beast(OWN_SPEED, bites, bite(SPELL_ATTACK, damage))), foe(NEAR));
+        List<String> deeds = deeds(aDruid(beast(OWN_SPEED, bites, aBite(SPELL_ATTACK, damage))), aFoe(NEAR));
 
         assertThat(deeds).containsOnly(deed);
     }
@@ -179,21 +179,21 @@ class WildShapePolicyTest {
     @ParameterizedTest
     @CsvSource({"1, 12, Flame", "1, 13, Bite at foe", "5, 8, Flame", "5, 9, Bite at foe"})
     void theBeastHitsWithTheBonusInItsStatBlock(int attackBonus, int damage, String deed) {
-        assertThat(deeds(aDruid(beast(OWN_SPEED, 1, bite(attackBonus, damage))), foe(NEAR))).containsExactly(deed);
+        assertThat(deeds(aDruid(beast(OWN_SPEED, 1, aBite(attackBonus, damage))), aFoe(NEAR))).containsExactly(deed);
     }
 
     /** With an enemy at arm's length the Flame is rolled with Disadvantage: it is worth 6 of its 10 there. */
     @ParameterizedTest
     @CsvSource({"6, Flame", "7, Bite at foe"})
     void besideAnEnemyTheCantripIsWorthLess(int damage, String deed) {
-        assertThat(deeds(aDruid(aBeast(damage)), foe(BESIDE))).containsExactly(deed);
+        assertThat(deeds(aDruid(aBeast(damage)), aFoe(BESIDE))).containsExactly(deed);
     }
 
     /** What cannot hurt the target is worth nothing. */
     @ParameterizedTest
     @CsvSource({"FIRE, 1, Bite at foe", "PIERCING, 50, Flame"})
     void theTypeOfTheDamageCounts(DamageType immuneTo, int damage, String deed) {
-        Combatant foe = foe(NEAR, 100, spec -> spec.damageResponses(Map.of(immuneTo, DamageResponse.IMMUNE)));
+        Combatant foe = aFoe(NEAR, 100, spec -> spec.damageResponses(Map.of(immuneTo, DamageResponse.IMMUNE)));
 
         assertThat(deeds(aDruid(aBeast(damage)), foe)).containsExactly(deed);
     }
@@ -202,7 +202,7 @@ class WildShapePolicyTest {
     @ParameterizedTest
     @CsvSource({"5, Flame", "7, Bite at foe"})
     void moreThanTheTargetHasLeftIsWorthNoMore(int hp, String deed) {
-        assertThat(deeds(aDruid(aBeast(30)), foe(NEAR, hp, spec -> spec))).containsExactly(deed);
+        assertThat(deeds(aDruid(aBeast(30)), aFoe(NEAR, hp, spec -> spec))).containsExactly(deed);
     }
 
     // ---- whom it can get at ---------------------------------------------------------------------
@@ -211,16 +211,16 @@ class WildShapePolicyTest {
     @ParameterizedTest
     @CsvSource({"45, 15, Bite at foe", "40, 15, Flame", "45, 16, Flame", "15, 9, Bite at foe", "15, 10, Flame"})
     void itIsTheSpeedOfTheBeastThatDecidesWhomItCanGetAt(int beastSpeedFt, int x, String deed) {
-        Combatant druid = aDruid(beast(beastSpeedFt, 1, bite(SPELL_ATTACK, 11)));
+        Combatant druid = aDruid(beast(beastSpeedFt, 1, aBite(SPELL_ATTACK, 11)));
 
-        assertThat(deeds(druid, foe(x))).containsExactly(deed);
-        assertThat(druid.activeForm() != null).isEqualTo(BITE.equals(deed));
+        assertThat(deeds(druid, aFoe(x))).containsExactly(deed);
+        assertThat(druid.activeForm() != null).isEqualTo(BITES_IT.equals(deed));
     }
 
     /** The far one is nearly down and the one to attack; the Beast gets only at the other, and is weighed against that. */
     @Test
     void theFormIsWeighedAgainstWhomItGetsAt() {
-        Combatant wounded = foe(16);
+        Combatant wounded = aFoe(16);
         wounded.takeDamage(90);
         Combatant other = new Combatant(spec("other", Side.ENEMY, NEAR, 100).build());
 
@@ -234,7 +234,7 @@ class WildShapePolicyTest {
         Combatant druid = aDruid(aBeast(50));
         druid.spendResource(ResourceIds.WILD_SHAPE);
 
-        assertThat(deeds(druid, foe(NEAR))).containsExactly(FLAME);
+        assertThat(deeds(druid, aFoe(NEAR))).containsExactly(FLAME);
     }
 
     /** One that has its action or a Bonus Action would shape and do nothing in the form. */
@@ -243,7 +243,7 @@ class WildShapePolicyTest {
         Combatant druid = aDruid(aBeast(50));
         druid.applyEffect(EffectSpec.of("dretch", "Fetid Cloud", Ending.OPEN).limiting(Limits.NONE.withActionOrBonus()));
 
-        assertThat(deeds(druid, foe(NEAR))).containsExactly(FLAME);
+        assertThat(deeds(druid, aFoe(NEAR))).containsExactly(FLAME);
         assertThat(druid.resourceCount(ResourceIds.WILD_SHAPE)).isEqualTo(1);
     }
 
@@ -255,7 +255,7 @@ class WildShapePolicyTest {
         druid.enterForm(aBeast(11));
         druid.takeDamage(10);
 
-        assertThat(deeds(druid, foe(NEAR))).containsExactly(BITE);
+        assertThat(deeds(druid, aFoe(NEAR))).containsExactly(BITES_IT);
         assertThat(druid.resourceCount(ResourceIds.WILD_SHAPE)).isEqualTo(1);
         assertThat(druid.tempHp()).isZero();
     }
@@ -266,7 +266,7 @@ class WildShapePolicyTest {
         Combatant druid = aDruid(aBeast(50));
         druid.enterForm(aBeast(50));
 
-        assertThat(deeds(druid, foe(15))).containsExactly(FLAME);
+        assertThat(deeds(druid, aFoe(15))).containsExactly(FLAME);
         assertThat(druid.activeForm()).isNull();
     }
 
@@ -277,7 +277,7 @@ class WildShapePolicyTest {
         Combatant druid = aDruid(aBeast(50));
         druid.enterForm(aBeast(50));
 
-        assertThat(deeds(druid, foe(x, 100, spec -> spec.damageResponses(Map.of(immuneTo, DamageResponse.IMMUNE))))).isEmpty();
+        assertThat(deeds(druid, aFoe(x, 100, spec -> spec.damageResponses(Map.of(immuneTo, DamageResponse.IMMUNE))))).isEmpty();
         assertThat(druid.activeForm()).isNotNull();
         assertThat(druid.position()).isNotEqualTo(at(5));
     }
@@ -290,6 +290,6 @@ class WildShapePolicyTest {
         Combatant caster = new Combatant(druidSpec(aBeast(50), NO_SLOT).features(List.of()).build());
         Combatant other = new Combatant(spec("bystander", side, 30, 100).build());
 
-        assertThat(deeds(caster, foe(NEAR), other)).containsExactly(FLAME);
+        assertThat(deeds(caster, aFoe(NEAR), other)).containsExactly(FLAME);
     }
 }

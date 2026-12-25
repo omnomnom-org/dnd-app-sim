@@ -7,6 +7,7 @@ import static org.omnomnom.dnd.sim.domain.combat.Skirmish.melee;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -290,9 +291,7 @@ class WildShapeTest {
         TurnApi turn = skirmish.turnOf(druid, OWN_SPEED);
         assertThat(turn.takeForm()).isTrue();
 
-        assertThat(turn.attack(ogre, REND)).isPresent();
-        assertThat(turn.attack(ogre, REND)).isPresent();
-        assertThat(turn.attack(ogre, REND)).isEmpty();
+        assertThat(Stream.generate(() -> turn.attack(ogre, REND).isPresent()).limit(3)).containsExactly(true, true, false);
 
         assertThat(skirmish.of(CombatEvent.Attack.class)).extracting(CombatEvent.Attack::weapon).containsExactly("Rend", "Rend");
     }

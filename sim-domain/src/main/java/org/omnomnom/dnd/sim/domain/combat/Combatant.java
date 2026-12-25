@@ -101,7 +101,7 @@ public final class Combatant {
      * its form is (Hit Points, level, creature type, spells) is read from the creature itself.
      */
     public CombatantSpec statBlock() {
-        return activeForm != null ? activeForm.beast() : spec;
+        return activeForm == null ? spec : activeForm.beast();
     }
 
     /** The creature type in lower case ({@code "humanoid"}), or null when it is not known. */
@@ -130,7 +130,7 @@ public final class Combatant {
     }
 
     public AbilityScores abilities() {
-        return activeForm != null ? activeForm.abilities() : abilities;
+        return activeForm == null ? abilities : activeForm.abilities();
     }
 
     public int ac() {
@@ -159,7 +159,7 @@ public final class Combatant {
 
     /** This combatant's own feature instances and, while it has the form of a Beast, the Beast's traits after them. */
     public List<Feature> features() {
-        return activeForm != null ? activeForm.features() : features;
+        return activeForm == null ? features : activeForm.features();
     }
 
     public int extraAttacks() {
@@ -176,7 +176,7 @@ public final class Combatant {
      */
     public int saveBonus(Ability ability) {
         int own = ownSaveBonus(ability);
-        return activeForm != null ? Math.max(own, activeForm.saveBonus(ability)) : own;
+        return activeForm == null ? own : Math.max(own, activeForm.saveBonus(ability));
     }
 
     private int ownSaveBonus(Ability ability) {
