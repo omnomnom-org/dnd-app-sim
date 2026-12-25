@@ -141,16 +141,27 @@ class SecondWeaponPolicyTest {
     }
 
     /** A corridor that ends behind the enemy, with a friend in the last cell before it: nobody else can stand beside it. */
-    @Test
-    void withTheWayClosedItWalksAsNearAsItCanAndThrows() {
+    /** A corridor one cell wide in which a friend stands between the hero, 25 ft off, and the only enemy. */
+    private static EventLog withTheWayClosed(CombatantSpec.Builder hero) {
         Grid.Builder corridor = Grid.builder(12, 7).wall(at(7, 3));
         for (int x = 0; x <= 7; x++) {
             corridor.wall(at(x, 2)).wall(at(x, 4));
         }
+        return turn(corridor.build(), hero, friend("friend", at(5, 3)), foe(FAR, at(6, 3), TOUGH));
+    }
 
-        EventLog log = turn(corridor.build(), fighter(at(1, 3), 2), friend("friend", at(5, 3)), foe(FAR, at(6, 3), TOUGH));
+    @Test
+    void withTheWayClosedItWalksAsNearAsItCanAndThrows() {
+        assertThat(deeds(withTheWayClosed(fighter(at(1, 3), 2)))).containsExactly("walks 15", "Javelin at far", "Javelin at far");
+    }
 
-        assertThat(deeds(log)).containsExactly("walks 15", "Javelin at far", "Javelin at far");
+    /** At level 5 a Fire Bolt deals 11 on average: more than one javelin, and less than the two of an Attack action. */
+    @Test
+    void whatItThrowsInTheWholeActionIsWeighedAgainstACantrip() {
+        CombatantSpec.Builder fighter = fighter(at(1, 3), 2)
+                .spellcasting(new SpellcastingSpec(Ability.INT, List.of(), List.of(SpellCatalog.FIRE_BOLT), List.of(), false));
+
+        assertThat(deeds(withTheWayClosed(fighter))).containsExactly("walks 15", "Javelin at far", "Javelin at far");
     }
 
     /** 60 ft off: its move ends 30 ft away, the javelin's range. 65 ft off nothing carries from there, and it Dashes as before. */
@@ -313,5 +324,11 @@ class SecondWeaponPolicyTest {
         assertThat(deeds(turn(FIELD, fighter(at(1, 5), 1), immune(at(6, 5), DamageType.SLASHING)))).containsExactly("Javelin at far");
         assertThat(deeds(turn(FIELD, fighter(at(1, 5), 1), immune(at(10, 5), DamageType.PIERCING)))).containsExactly("Dash of hero", "walks 40");
         assertThat(deeds(turn(FIELD, fighter(at(1, 5), 1), immune(at(2, 5), DamageType.SLASHING)))).containsExactly("Javelin at far");
+    }
+
+    @Test
+    void norDoesItWalkUpToTheNextWithAWeaponThatCannotHurtIt() {
+        assertThat(deeds(turn(FIELD, fighter(at(5, 5), 2), foe(NEAR, at(6, 5), 5), immune(at(11, 5), DamageType.SLASHING))))
+                .containsExactly("Sword at near", "Javelin at far");
     }
 }
