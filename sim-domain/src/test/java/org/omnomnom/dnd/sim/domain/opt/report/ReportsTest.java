@@ -302,15 +302,15 @@ class ReportsTest {
         assertThat(again).isEqualTo(r);
     }
 
-    /** A monk's strikes and its Reaction are there in every fight; a sorcerer wins no fewer single fights, with slots that a day has once. */
+    /** A rogue has nothing that runs out; a sorcerer wins no fewer single fights, with slots that a day has once. */
     @Test
     void aNovaBuildLastsLessOfTheDayThanASustainedOne() {
         Genome sorcerer = reference("sorcerer");
-        Genome monk = reference("monk");
+        Genome rogue = reference("rogue");
         EvalResult novaOne = SoloEvaluator.evaluate(id -> Genomes.build(sorcerer, catalog5, id), catalog5.scenarios(), 16);
-        EvalResult sustainedOne = SoloEvaluator.evaluate(id -> Genomes.build(monk, catalog5, id), catalog5.scenarios(), 16);
+        EvalResult sustainedOne = SoloEvaluator.evaluate(id -> Genomes.build(rogue, catalog5, id), catalog5.scenarios(), 16);
         Campaign.Result novaDay = Campaign.evaluateAdventuringDay(sorcerer, catalog5, 16);
-        Campaign.Result sustainedDay = Campaign.evaluateAdventuringDay(monk, catalog5, 16);
+        Campaign.Result sustainedDay = Campaign.evaluateAdventuringDay(rogue, catalog5, 16);
         assertThat(sustainedOne.winRate()).isGreaterThan(0.4);
         assertThat(novaOne.winRate()).isGreaterThanOrEqualTo(sustainedOne.winRate());
         assertThat(sustainedDay.avgEncountersCleared()).isGreaterThan(novaDay.avgEncountersCleared());
