@@ -5,7 +5,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
+import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 
@@ -46,6 +49,19 @@ class RosterTest {
         assertThat(friend.isAlive()).isTrue();
         assertThat(roster.livingAllies(hero)).containsExactly(friend);
         assertThat(roster.consciousAllies(hero)).isEmpty();
+    }
+
+    /** Sneak Attack asks for it. The seed: "the ally doesn't have the Incapacitated condition", which four others bring. */
+    @ParameterizedTest
+    @EnumSource(value = Condition.class, names = {"INCAPACITATED", "PARALYZED", "PETRIFIED", "STUNNED", "FRIGHTENED"})
+    void anAllyBesideTheTargetHelpsOnlyWhileItCanAct(Condition condition) {
+        assertThat(roster.hasAdjacentAlly(hero, orc)).isTrue();
+        assertThat(roster.hasAdjacentAlly(hero, goblin)).isFalse();
+        friend.addCondition(condition);
+        assertThat(roster.hasAdjacentAlly(hero, orc)).isEqualTo(condition == Condition.FRIGHTENED);
+        friend.removeCondition(condition);
+        friend.takeDamage(10);
+        assertThat(roster.hasAdjacentAlly(hero, orc)).as("down").isFalse();
     }
 
     @Test
