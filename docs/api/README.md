@@ -173,7 +173,8 @@ until the D1 report store lands.
   such as a breath weapon, a Charge or Steady Aim), `recharge` (it rolled to get such an action back), `dash` (it
   spent its action on the Dash action, for extra movement equal to its Speed that turn) and `condition` are this
   service's own. A `dash` comes before the `move` it pays for, which may then cost up to twice the creature's Speed
-  (more after a `Charge`, see above), and no `attack` by that creature follows on that turn; a Bonus Action may (a `spell`, an `ability`). The shared
+  (more after a `Charge`, see above), and no `attack` by that creature follows on that turn; a Bonus Action may (a `spell`, an `ability`). One with the
+  `cost` `bonus-action` (since rules version 17: a monk's or a rogue's) left the action, and attacks follow. The shared
   policy takes the Dash seldom: only when the walk ends where no opponent can walk up and strike (see
   [monster-fidelity.md](../monster-fidelity.md#one-creature-to-a-cell-and-how-creatures-move)). A `move` carries the
   `path` it walked, from `from` to `to`: a walk that an opportunity attack interrupts is logged as one `move` for each

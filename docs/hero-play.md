@@ -124,7 +124,8 @@ The caster counts as one of Bless's three.
 lasts and costs the turn it is cast on. Its value, as the policy already estimated it (an extra attack for Haste,
 about an eighth more damage for Bless, a little for Armor Class), is taken over **three rounds**, less 1.5 for each
 level of the spell, and compared with the expected damage of the creature's Attack action or the value of its best
-spell, whichever it would use. Only a buff worth more is cast. The three rounds are the simulator's assumption.
+spell, whichever it would use; of the attacks those count that it gets to make this turn (since rules version 17), so one that gets to nobody
+gives up nothing. Only a buff worth more is cast. The three rounds are the simulator's assumption.
 
 The value counts every creature the buff could cover that does not have it already, the caster included when it
 attacks, in range yet or not. With an ally to cover in range, or with no ally at all, the buff is cast from where the
