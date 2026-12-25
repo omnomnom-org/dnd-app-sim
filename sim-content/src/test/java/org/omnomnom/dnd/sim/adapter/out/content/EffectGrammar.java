@@ -60,6 +60,11 @@ final class EffectGrammar {
     private static final String CONDITIONS = CONDITION + "(?: and " + CONDITION + ")? conditions?";
     private static final String LIMBS = "(?:one of (two|three|four|five|six|seven|eight|nine|ten) [a-z ]+|(?:both|all [a-z]+)(?: of the @'s)? [a-z ]+)";
     private static final String A_NEXT_TURN = "(start|end) of (the @'s|its|the target's) next turn";
+    /** An amount as a stat block has it, "5 (1d10)". */
+    private static final String ROLLED = "\\d+ \\((\\d+d\\d+)\\)";
+    private static final String EACH_START = " at the start of each of its turns";
+    private static final String REPEATS = "repeats the save at the end of each of its turns, ending the effect on itself on a success";
+    private static final String AN_INFERNAL_WOUND = "infernal wound";
     private static final List<String> NUMBERS = List.of("zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten");
 
     /** The conditions the engine does not play yet when a monster brings them about: they stay unread. */
@@ -125,11 +130,25 @@ final class EffectGrammar {
                 (m, g) -> g.conditions(m).put(EffectsReader.UNTIL, until(m, 3)));
         rule(monster, IT + " has the " + CONDITIONS + " for (1 minute|(?:\\d+|an?) hours?|\\d\\d+ minutes)", (m, g) -> g.lasting(m));
         rule(monster, IT + " has the " + CONDITIONS, (m, g) -> g.withoutAnEnding(m));
-        rule(monster, IT + " has the " + CONDITIONS + ",?(?: and it| and) repeats the save at the end of each of its turns, ending the effect on itself on a success",
+        rule(monster, IT + " has the " + CONDITIONS + ",?(?: and it| and) " + REPEATS,
                 (m, g) -> g.conditions(m).put(EffectsReader.REPEAT, true));
         rules.add(new Rule(
+                Pattern.compile("The wound closes after 1 minute, after a spell restores Hit Points to the target, or after the target or a creature "
+                        + "within 5 feet of it takes an action to stanch the wound, doing so by succeeding on a DC \\d+ Wisdom \\(Medicine\\) check"),
+                (m, g) -> g.withoutAnEnding != null && g.lastHas(EffectsReader.DAMAGE), (m, g) -> g.theWoundCloses()));
+        rules.add(new Rule(
                 Pattern.compile("At the end of each of its turns, the target repeats the save, ending the effect on itself on a success"),
-                (m, g) -> g.withoutAnEnding != null, (m, g) -> g.repeatsTheSave()));
+                (m, g) -> g.withoutAnEnding != null && !g.lastHas(EffectsReader.DAMAGE), (m, g) -> g.repeatsTheSave()));
+        rule(monster, IT + " receives an infernal wound(?: if it doesn't have one)?\\. While wounded, the target loses " + ROLLED + " Hit Points" + EACH_START,
+                (m, g) -> g.wounded(m));
+        rule(monster, IT + " has the Poisoned condition\\. While Poisoned, the target can't regain Hit Points and takes " + ROLLED + " ([A-Z][a-z]+) damage"
+                        + EACH_START + ", and it " + REPEATS, (m, g) -> {
+                    g.add().putArray(EffectsReader.CONDITIONS).add("poisoned");
+                    g.whileIn("poisoned").put(EffectsReader.REPEAT, true).put(EffectsReader.NO_HEALING, true);
+                    g.hurting(m);
+                });
+        rule(monster, "While Poisoned, the target takes " + ROLLED + " ([A-Z][a-z]+) damage" + EACH_START, ABOUT_POISON, (m, g) -> g.hurting(m));
+        rule(monster, "Emptying a flask of Holy Water on the target ends the effect early", (m, g) -> g.lastHas(EffectsReader.DAMAGE), (m, g) -> { });
         rule(monster, "After 1 minute, it succeeds automatically", (m, g) -> g.lastHas(EffectsReader.REPEAT),
                 (m, g) -> g.last(EffectsReader.REPEAT).put(EffectsReader.UNTIL, EffectsReader.MINUTE));
         rule(monster, "While " + CONDITION + ", the target has the " + CONDITION + " condition",
@@ -207,7 +226,8 @@ final class EffectGrammar {
 
     // ---- going through the text ----------------------------------------------------------------------
 
-    private static final Pattern SAVED_FROM = Pattern.compile(IT + " is subjected to the following effect\\.");
+    private static final Pattern SAVED_FROM = Pattern.compile("(If the target is a creature and doesn't already have an infernal wound, )?" + IT
+            + " (?:is subjected to the following effect|must make the following saving throw)\\.");
     private static final Pattern THE_SAVE = Pattern.compile("(Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma) Saving Throw: DC (\\d+)\\.");
     private static final Pattern FAILURE = Pattern.compile("^(?:First )?Failure: ");
     private static final String SECOND_FAILURE = "Second Failure: ";
@@ -227,9 +247,10 @@ final class EffectGrammar {
                 unread.addAll(all.subList(at, all.size()));
                 return;
             }
-            if (SAVED_FROM.matcher(sentence).matches() && at + 2 < all.size() && FAILURE.matcher(all.get(at + 2)).find()
+            Matcher savedFrom = SAVED_FROM.matcher(sentence);
+            if (savedFrom.matches() && at + 2 < all.size() && FAILURE.matcher(all.get(at + 2)).find()
                     && THE_SAVE.matcher(all.get(at + 1)).matches()) {
-                underASave(all, at);
+                underASave(all, at, savedFrom.group(1) != null);
                 return;
             }
             at += readAt(all, at, sentence);
@@ -240,8 +261,11 @@ final class EffectGrammar {
      * A hit that asks for a saving throw: everything from there on is what a failure does. If its first sentence is not
      * read, all of it is left as it stands, the words about the save included; and so it is when it speaks of a first failure
      * and what was read is not an effect in two stages.
+     *
+     * @param unlessWounded a creature with an infernal wound is left out: what follows has to be such a wound, of which a creature
+     *     has one at a time
      */
-    private void underASave(List<String> all, int at) {
+    private void underASave(List<String> all, int at, boolean unlessWounded) {
         Matcher m = THE_SAVE.matcher(all.get(at + 1));
         m.matches();
         save = JSON.objectNode().put("ability", m.group(1).substring(0, 3).toLowerCase(Locale.ROOT)).put("dc", Integer.parseInt(m.group(2)));
@@ -252,7 +276,9 @@ final class EffectGrammar {
         List<String> left = List.copyOf(unread);
         sentences(String.join(" ", failure));
         leaveUnreadWhatHasNoEnding();
-        if (effects.size() == before || firstOfTwo && !lastHas(EffectsReader.THEN)) {
+        boolean something = effects.size() > before;
+        boolean wounds = something && last().filter(e -> e.path(EffectsReader.DAMAGE).has(EffectsReader.WOUND)).isPresent();
+        if (!something || firstOfTwo && !lastHas(EffectsReader.THEN) || unlessWounded && !wounds) {
             while (effects.size() > before) {
                 effects.remove(effects.size() - 1);
             }
@@ -440,6 +466,23 @@ final class EffectGrammar {
 
     private void repeatsTheSave() {
         ((ObjectNode) effects.get(effects.size() - 1)).put(EffectsReader.REPEAT, true);
+        withoutAnEnding = null;
+    }
+
+    /** What the effect read last costs its bearer at the start of its turns: the dice of group 1, of the type of group 2. */
+    private void hurting(Matcher m) {
+        last().orElseThrow().putObject(EffectsReader.DAMAGE)
+                .put(EffectsReader.DICE, m.group(1)).put(EffectsReader.TYPE, m.group(2).toLowerCase(Locale.ROOT));
+    }
+
+    /** A wound that takes the dice of group 1. The next sentence says when it closes. */
+    private void wounded(Matcher m) {
+        add().putObject(EffectsReader.DAMAGE).put(EffectsReader.DICE, m.group(1)).put(EffectsReader.WOUND, AN_INFERNAL_WOUND);
+        withoutAnEnding = m.group() + ".";
+    }
+
+    private void theWoundCloses() {
+        last().orElseThrow().put(EffectsReader.UNTIL, EffectsReader.MINUTE).putArray(EffectsReader.ENDS_ON).add(EffectsReader.HEALING);
         withoutAnEnding = null;
     }
 

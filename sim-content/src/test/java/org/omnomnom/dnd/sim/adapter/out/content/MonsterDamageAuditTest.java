@@ -713,7 +713,10 @@ class MonsterDamageAuditTest {
                 .build());
     }
 
-    /** The log of a fight in which the first creature plays by {@code policy} and nobody else does anything. */
+    /**
+     * The log of a fight in which the first creature plays by {@code policy} and nobody else does anything; without what an effect
+     * costs a creature at the start of its turns, which is no deed of the monster's ({@link MonsterConditionAuditTest} audits it).
+     */
     private static List<CombatEvent> playedBy(List<Combatant> all, long seed, int rounds, TurnPolicy policy) {
         return playedBy(Grid.open(10, 10), all, seed, rounds, policy);
     }
@@ -728,7 +731,7 @@ class MonsterDamageAuditTest {
         for (int round = 0; round < rounds; round++) {
             e.runRound();
         }
-        return log.events();
+        return log.events().stream().filter(event -> !(event instanceof CombatEvent.AbilityUse use && use.cost().equals(CombatEvent.AbilityUse.NO_COST))).toList();
     }
 
     private static Played play(MonsterTemplate template, boolean seeing) {
@@ -1583,7 +1586,7 @@ class MonsterDamageAuditTest {
             }
         }
         assertThat(differences).isEmpty();
-        assertThat(withEffects).isEqualTo(95);
+        assertThat(withEffects).isEqualTo(97);
     }
 
     @Test
@@ -1620,8 +1623,8 @@ class MonsterDamageAuditTest {
                 differences.add(t.slug() + ": stat block order " + printedOrder + ", compiled " + compiledOrder);
             }
         }
-        // 105 actions, 8 bonus actions, 18 legendary actions and two legendary options that use an action by name.
-        assertThat(audited).isEqualTo(133);
+        // 106 actions, 8 bonus actions, 18 legendary actions and two legendary options that use an action by name.
+        assertThat(audited).isEqualTo(134);
         assertThat(differences).isEmpty();
     }
 

@@ -72,6 +72,58 @@ class EffectGrammarTest {
         assertThat(attack(slug, name)).isEqualTo(effects);
     }
 
+    /** The bearded devil's glaive and the pit fiend's bite ask for a save in their own words, and what follows costs Hit Points turn by turn. */
+    @Test
+    void readsWhatAHitCostsAtTheStartOfEachTurn() {
+        assertThat(attack("bearded-devil", "Infernal Glaive")).isEqualTo("[{'save':{'ability':'con','dc':12},"
+                + "'damage':{'dice':'1d10','wound':'infernal wound'},'until':'minute','endsOn':['healing']}]");
+        assertThat(attack("pit-fiend", "Bite")).isEqualTo("[{'save':{'ability':'con','dc':21},'conditions':['poisoned'],'repeat':true,"
+                + "'noHealing':true,'damage':{'dice':'6d6','type':'poison'},'until':'minute'}]");
+    }
+
+    private static final String WOUND = "The target receives an infernal wound. While wounded, the target loses 5 (1d10) Hit Points at the start of each of its turns. ";
+    private static final String WOUND_CLOSES = "The wound closes after 1 minute, after a spell restores Hit Points to the target, or after the target or a "
+            + "creature within 5 feet of it takes an action to stanch the wound, doing so by succeeding on a DC 12 Wisdom (Medicine) check.";
+
+    @Test
+    void readsAWoundWithWhatClosesIt() {
+        String wound = "[{'damage':{'dice':'1d10','wound':'infernal wound'},'until':'minute','endsOn':['healing']}]";
+        assertThat(failure("horned-devil", WOUND + WOUND_CLOSES)).isEqualTo(wound);
+        assertThat(failure("horned-devil", ", and " + WOUND.replace("The target receives an infernal wound", "the target receives an infernal wound if it doesn't have one")
+                + WOUND_CLOSES)).isEqualTo(wound);
+        assertThat(failure("vrock", "The target has the Poisoned condition and repeats the save at the end of each of its turns, ending the effect on itself on "
+                + "a success. While Poisoned, the target takes 5 (1d10) Poison damage at the start of each of its turns. Emptying a flask of Holy Water on the "
+                + "target ends the effect early.")).isEqualTo("[{'conditions':['poisoned'],'repeat':true,'damage':{'dice':'1d10','type':'poison'}}]");
+    }
+
+    /** A wound is not read without what closes it, nor what closes it without a wound; and no other effect's words are a wound's. */
+    @ParameterizedTest
+    @ValueSource(strings = {
+        WOUND,
+        WOUND + "The wound closes after 1 minute.",
+        WOUND_CLOSES,
+        "The target receives an infernal wound. " + WOUND_CLOSES,
+        WOUND + "At the end of each of its turns, the target repeats the save, ending the effect on itself on a success.",
+        "While Poisoned, the target takes 5 (1d10) Poison damage at the start of each of its turns.",
+        "Emptying a flask of Holy Water on the target ends the effect early."})
+    void whatOneSentenceOfAWoundLeavesOpenIsNotGuessed(String text) {
+        EffectGrammar.Reading reading = EffectGrammar.read("horned-devil", text);
+        assertThat(reading.effects()).isEmpty();
+        assertThat(String.join(" ", reading.unread())).isEqualTo(text.strip());
+    }
+
+    /** "If the target ... doesn't already have an infernal wound, it is subjected to the following effect": which has to be one. */
+    @Test
+    void onlyAWoundIsKeptFromTheWounded() {
+        String spared = "If the target is a creature and doesn't already have an infernal wound, it is subjected to the following effect. "
+                + "Constitution Saving Throw: DC 12. Failure: ";
+        assertThat(EffectGrammar.read("bearded-devil", ". " + spared + WOUND + WOUND_CLOSES).unread()).isEmpty();
+        String other = spared + "The target has the Prone condition.";
+        EffectGrammar.Reading reading = EffectGrammar.read("bearded-devil", ". " + other);
+        assertThat(reading.effects()).isEmpty();
+        assertThat(String.join(" ", reading.unread())).isEqualTo(other);
+    }
+
     private static String failure(String slug, String text) {
         EffectGrammar.Reading reading = EffectGrammar.read(slug, text);
         assertThat(reading.unread()).as(text).isEmpty();

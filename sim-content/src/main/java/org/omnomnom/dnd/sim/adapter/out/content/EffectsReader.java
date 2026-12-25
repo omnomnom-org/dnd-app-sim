@@ -6,6 +6,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.omnomnom.dnd.sim.domain.combat.AfterCharge;
 import org.omnomnom.dnd.sim.domain.combat.AttackWhen;
@@ -18,6 +19,8 @@ import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.Grip;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.OnHit;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.Condition;
+import org.omnomnom.dnd.sim.domain.core.DamageType;
+import org.omnomnom.dnd.sim.domain.dice.Dice;
 import tools.jackson.databind.JsonNode;
 
 /**
@@ -37,7 +40,10 @@ import tools.jackson.databind.JsonNode;
  *   <li>{@code then}: its second stage, an effect like this one but without a save and a second stage of its own. Its bearer
  *       repeats the save once, at the end of its next turn: a success ends it, and a failure brings that in its place;
  *   <li>{@code endsOn}: what else ends it: {@code damage} (any its bearer takes), {@code waking} (somebody beside its bearer
- *       spends an action on it);
+ *       spends an action on it), {@code healing} (a spell restores Hit Points to its bearer);
+ *   <li>{@code damage}: what it costs its bearer at the start of each of its turns, <code>{"dice": "1d10", "type": "poison"}</code>;
+ *       without a type the bearer loses the Hit Points and takes no damage. {@code wound} names a wound of which a creature has
+ *       one at a time;
  *   <li>{@code after}: the hit has to follow on a charge, <code>{"chargeFt": 20}</code>; never on a failed save, which follows
  *       on none, nor on a second stage;
  *   <li>{@code move}: the creature is pushed or pulled before anything else of it, <code>{"way": "away", "ft": 60}</code>, the way
@@ -84,7 +90,12 @@ final class EffectsReader {
     static final String MINUTE = "minute";
     static final String ZERO = "zero";
     static final String HALVED = "halved";
+    /** A property, and as a word of {@link #ENDS_ON} any damage to the bearer. */
     static final String DAMAGE = "damage";
+    static final String DICE = "dice";
+    static final String TYPE = "type";
+    static final String WOUND = "wound";
+    static final String HEALING = "healing";
     static final String WAKING = "waking";
     private static final String ABILITY = "ability";
     private static final String DC = "dc";
@@ -92,7 +103,7 @@ final class EffectsReader {
     private static final String DISADVANTAGE = "disadvantage";
 
     private static final Set<String> PROPERTIES = Set.of(
-            CONDITIONS, UNTIL, SAVE, REPEAT, THEN, ENDS_ON, AFTER, MOVE, ESCAPE_DC, LIMBS, ESCAPE_AT_DISADVANTAGE, SPARED_FROM, SPEED,
+            CONDITIONS, UNTIL, SAVE, REPEAT, THEN, ENDS_ON, AFTER, MOVE, DAMAGE, ESCAPE_DC, LIMBS, ESCAPE_AT_DISADVANTAGE, SPARED_FROM, SPEED,
             NO_REACTIONS, NO_HEALING, ACTION_OR_BONUS, NEXT_ATTACK, NEXT_ATTACK_AGAINST, OWN_NEXT_ATTACK);
 
     private static final Map<String, Rider.Until> ENDINGS = Map.of(
@@ -103,7 +114,8 @@ final class EffectsReader {
             "end-of-this-turn", Rider.Until.END_OF_THIS_TURN,
             MINUTE, Rider.Until.MINUTE);
 
-    private static final Map<String, Limits.EndedBy> EARLY_ENDINGS = Map.of(DAMAGE, Limits.EndedBy.DAMAGE, WAKING, Limits.EndedBy.WAKING);
+    private static final Map<String, Limits.EndedBy> EARLY_ENDINGS =
+            Map.of(DAMAGE, Limits.EndedBy.DAMAGE, WAKING, Limits.EndedBy.WAKING, HEALING, Limits.EndedBy.HEALING);
 
     private static final Map<String, ForcedMove.Way> WAYS = Map.of(AWAY, ForcedMove.Way.AWAY, TOWARD, ForcedMove.Way.TOWARD);
 
@@ -113,6 +125,9 @@ final class EffectsReader {
      * overflow the stack.
      */
     private static final Pattern LABEL = Pattern.compile("[a-z]++(?:-[a-z]++)*+");
+
+    /** So many dice of so many sides, neither of which begins with a zero. */
+    private static final Pattern DICE_TERM = Pattern.compile("([1-9]\\d?)d([1-9]\\d?)");
 
     private final String where;
 
@@ -308,6 +323,7 @@ final class EffectsReader {
         limits = flag(e, NO_REACTIONS) ? limits.withoutReactions() : limits;
         limits = flag(e, NO_HEALING) ? limits.withoutHealing() : limits;
         limits = flag(e, ACTION_OR_BONUS) ? limits.withActionOrBonus() : limits;
+        limits = e.has(DAMAGE) ? limits.withOngoing(ongoing(e.get(DAMAGE))) : limits;
         for (JsonNode ending : elements(e.path(ENDS_ON), ENDS_ON)) {
             Limits.EndedBy cause = ending.isString() ? EARLY_ENDINGS.get(ending.stringValue()) : null;
             if (cause == null || limits.endedBy().contains(cause)) {
@@ -320,6 +336,28 @@ final class EffectsReader {
             throw wrong("something beside what waits for an attack roll:", e);
         }
         return limits.withNextAttack(waits);
+    }
+
+    /** What the effect costs its bearer at the start of each of its turns. */
+    private Limits.Ongoing ongoing(JsonNode damage) {
+        Matcher dice = DICE_TERM.matcher(damage.path(DICE).asString(""));
+        JsonNode wound = damage.path(WOUND);
+        int known = 1 + (damage.has(TYPE) ? 1 : 0) + (wound.isMissingNode() ? 0 : 1);
+        boolean named = wound.isMissingNode() || wound.isString() && !wound.stringValue().isBlank();
+        if (!dice.matches() || damage.size() != known || !named) {
+            throw wrong(DAMAGE, damage);
+        }
+        return new Limits.Ongoing(Dice.of(Integer.parseInt(dice.group(1)), Integer.parseInt(dice.group(2))),
+                damage.has(TYPE) ? damageType(damage.get(TYPE)) : null, wound.stringValue(null));
+    }
+
+    private DamageType damageType(JsonNode code) {
+        for (DamageType type : DamageType.values()) {
+            if (code.isString() && type.code().equals(code.stringValue())) {
+                return type;
+            }
+        }
+        throw wrong("a damage type", code);
     }
 
     private Limits.Speed speed(JsonNode e) {

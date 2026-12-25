@@ -294,8 +294,8 @@ class SaveActionGrammarTest {
     void damageThatOnlyComesOnLaterTurnsIsNotDealtByTheSave() {
         // "While Poisoned, the target takes 5 (1d10) Poison damage at the start of each of its turns."
         assertThat(seed("vrock", "Spores")).hasToString(json("{'section':'action','shape':'emanation','sizeFt':20,"
-                + "'onSuccess':'none','conditionalDamage':[0],'onFail':[{'conditions':['poisoned'],'repeat':true}],"
-                + "'unread':['poisoned','extra-damage'],'unsupported':'no-damage'}"));
+                + "'onSuccess':'none','conditionalDamage':[0],"
+                + "'onFail':[{'conditions':['poisoned'],'repeat':true,'damage':{'dice':'1d10','type':'poison'}}]}"));
         // "At the start of each of its turns, the Restrained target takes 21 (6d6) Thunder damage."
         assertThat(seed("djinni", "Create Whirlwind").path("conditionalDamage")).hasToString("[0]");
         // "... the creature takes 6 (1d12) Acid damage at the end of every 10 minutes unless ..."

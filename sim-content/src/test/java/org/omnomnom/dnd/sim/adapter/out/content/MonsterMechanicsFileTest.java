@@ -44,6 +44,7 @@ import org.omnomnom.dnd.sim.domain.content.MonsterSource.ActionRow;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
+import org.omnomnom.dnd.sim.domain.dice.Dice;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -502,20 +503,20 @@ class MonsterMechanicsFileTest {
                 Map.entry("CONE", 55L), Map.entry("SINGLE", 55L), Map.entry("EMANATION", 26L), Map.entry("LINE", 24L),
                 Map.entry("SPHERE", 11L), Map.entry(NONE, 16L));
         assertThat(count(s -> Objects.requireNonNullElse(s.unsupported(), NONE))).containsOnly(
-                Map.entry(NONE, 137L), Map.entry(NO_DAMAGE, 30L), Map.entry("trigger", 5L), Map.entry("target-condition", 4L),
+                Map.entry(NONE, 138L), Map.entry(NO_DAMAGE, 29L), Map.entry("trigger", 5L), Map.entry("target-condition", 4L),
                 Map.entry("own-space", 6L), Map.entry("grappled", 1L), Map.entry("preamble", 1L), Map.entry("sequence", 3L));
         assertThat(count(SaveAction::section)).containsOnly(
                 Map.entry(ACTION, 136L), Map.entry(LEGENDARY_ACTION, 22L), Map.entry(BONUS_ACTION, 15L), Map.entry(TRAIT, 12L),
                 Map.entry(REACTION, 2L));
         Map<String, Long> playable = allSaveActions().stream().filter(s -> s.unsupported() == null)
                 .collect(Collectors.groupingBy(SaveAction::section, Collectors.counting()));
-        assertThat(playable).containsOnly(Map.entry(ACTION, 105L), Map.entry(LEGENDARY_ACTION, 18L), Map.entry(BONUS_ACTION, 8L), Map.entry(TRAIT, 6L));
+        assertThat(playable).containsOnly(Map.entry(ACTION, 106L), Map.entry(LEGENDARY_ACTION, 18L), Map.entry(BONUS_ACTION, 8L), Map.entry(TRAIT, 6L));
         assertThat(allSaveActions().stream().filter(SaveAction::halfOnSuccess)).hasSize(80);
-        // Read to the end, of the 137 the engine can play: 65 that deal damage and nothing else (the lich's Disrupt Life
-        // only says that it cannot be taken again this round, the dragon turtle's breath only what water does not do), 28
-        // that do something else as well, and 30 that deal no damage.
+        // Read to the end, of the 138 the engine can play: 65 that deal damage and nothing else (the lich's Disrupt Life
+        // only says that it cannot be taken again this round, the dragon turtle's breath only what water does not do), 29
+        // that do something else as well, and 31 that deal no damage.
         List<SaveAction> read = allSaveActions().stream().filter(s -> s.unsupported() == null && s.unread().isEmpty()).toList();
-        assertThat(read).hasSize(123);
+        assertThat(read).hasSize(125);
         assertThat(read.stream().filter(s -> s.onFail().isEmpty())).hasSize(65);
     }
 
@@ -589,7 +590,7 @@ class MonsterMechanicsFileTest {
                     }
                 }
             }
-            assertThat(playable).hasSize(137).contains("young-red-dragon / Fire Breath", "lich / Disrupt Life");
+            assertThat(playable).hasSize(138).contains("young-red-dragon / Fire Breath", "lich / Disrupt Life");
         }
     }
 
@@ -670,6 +671,25 @@ class MonsterMechanicsFileTest {
         Effect paralyzed = new Effect(Set.of(Condition.PARALYZED), Rider.Until.OPEN, null, true, null, Limits.NONE, false);
         assertThat(bite("{'conditions':['restrained'],'save':{'ability':'con','dc':11},'then':{'conditions':['paralyzed'],'repeat':true}}"))
                 .isEqualTo(new Effect(Set.of(Condition.RESTRAINED), Rider.Until.OPEN, new Rider.Save(Ability.CON, 11), false, null, Limits.NONE, false).followedBy(paralyzed));
+    }
+
+    /** "While wounded, the target loses 5 (1d10) Hit Points at the start of each of its turns. The wound closes ... after a spell ..." */
+    @Test
+    void readsWhatAnEffectCostsAtTheStartOfEachTurn() {
+        assertThat(bite("{'damage':{'dice':'1d10','wound':'infernal wound'},'until':'minute','endsOn':['healing']}").limits())
+                .isEqualTo(Limits.NONE.withOngoing(new Limits.Ongoing(Dice.of(1, 10), null, "infernal wound")).endingOn(Limits.EndedBy.HEALING));
+        assertThat(bite("{'conditions':['poisoned'],'noHealing':true,'damage':{'dice':'12d6','type':'poison'}}").limits())
+                .isEqualTo(Limits.NONE.withoutHealing().withOngoing(new Limits.Ongoing(Dice.of(12, 6), DamageType.POISON, null)));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "{'damage':{}}", "{'damage':'1d10'}", "{'damage':{'type':'poison'}}", "{'damage':{'dice':10}}", "{'damage':{'dice':'0d10'}}", "{'damage':{'dice':'1d0'}}",
+        "{'damage':{'dice':'1d10+2'}}", "{'damage':{'dice':'1d10','type':'venom'}}", "{'damage':{'dice':'1d10','type':7}}", "{'damage':{'dice':'1d10','wound':''}}",
+        "{'damage':{'dice':'1d10','wound':true}}", "{'damage':{'dice':'1d10','save':'half'}}", "{'damage':{'dice':'1d10'},'nextAttack':'disadvantage'}",
+        "{'endsOn':['healing']}"})
+    void refusesACostThatIsNotWhatTheFormatHas(String effect) {
+        assertThatThrownBy(() -> bite(effect)).isInstanceOf(IllegalStateException.class).hasMessageContaining("m / Bite");
     }
 
     @ParameterizedTest

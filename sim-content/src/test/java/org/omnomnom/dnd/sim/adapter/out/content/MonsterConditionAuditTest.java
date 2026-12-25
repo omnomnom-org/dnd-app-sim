@@ -15,6 +15,8 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.function.BiPredicate;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterAll;
@@ -51,6 +53,7 @@ import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.Side;
+import org.omnomnom.dnd.sim.domain.dice.Dice;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
 import org.omnomnom.dnd.sim.domain.grid.Route;
@@ -76,6 +79,10 @@ class MonsterConditionAuditTest {
     private static final int A_LONG_WAY = 1000;
     /** A bonus to every saving throw that no DC can beat or, taken off, that no roll can make up for. */
     private static final int BEYOND_ANY_DC = 1000;
+
+    /** What a use costs that is no deed of the monster's: what an effect takes at the start of its bearer's turns. */
+    private static final String NO_COST = CombatEvent.AbilityUse.NO_COST;
+    private static final Map<String, List<MonsterMechanicsGenerator.Row>> SEED = MonsterMechanicsGenerator.readStatBlocks();
 
     static SqliteContentSource source;
     static List<MonsterSource> sources;
@@ -223,7 +230,7 @@ class MonsterConditionAuditTest {
                 } else if (event instanceof CombatEvent.Attack attack && attack.attacker().equals(MONSTER) && attack.hit()) {
                     effects = onHit.getOrDefault(attack.weapon(), List.of());
                     due = expected(attack.weapon(), effects, victimSaves);
-                } else if (event instanceof CombatEvent.AbilityUse use && use.source().equals(MONSTER)) {
+                } else if (event instanceof CombatEvent.AbilityUse use && use.source().equals(MONSTER) && !use.cost().equals(NO_COST)) {
                     effects = victimSaves ? List.of() : onFail.getOrDefault(use.ability(), List.of());
                     due = expected(use.ability(), effects, false);
                 } else if (event instanceof ConditionChange change && !change.applied()) {
@@ -302,7 +309,7 @@ class MonsterConditionAuditTest {
         assertThat(differences).isEmpty();
         assertThat(monsters).isEqualTo(337);
         // The attacks that give a condition, and enough of them seen to come off.
-        assertThat(attacksWithEffects).isEqualTo(67);
+        assertThat(attacksWithEffects).isEqualTo(68);
         assertThat(gained).isGreaterThan(500);
         // Three attacks push: the fire giant's, the satyr's and the tough boss's. A creature beside the monster is not pulled.
         assertThat(moved).isGreaterThan(30);
@@ -376,6 +383,58 @@ class MonsterConditionAuditTest {
         assertThat(hurtMore).containsExactly("boar", "elk", "giant-boar", "giant-elk", "giant-goat", "goat", "minotaur-skeleton",
                 "rhinoceros", "triceratops", "warhorse", "wereboar-boar", "wereboar-hybrid");
         assertThat(tooSlow).as("it swims 40 ft and walks 5").containsExactly("giant-seahorse");
+    }
+
+    /** "The target loses 5 (1d10) Hit Points", "the target takes 21 (6d6) Poison damage", each "at the start of each of its turns". */
+    private static final Pattern EACH_TURN = Pattern.compile("(?:takes|loses) \\d+ \\((\\d+)d(\\d+)(?: \\+ \\d+)?\\) (Hit Points|[A-Z][a-z]+ damage) at the start of each of its turns");
+
+    /** What the monster can do with the row of that name: its attack, or its save action. */
+    private static List<Rider> riders(MonsterTemplate t, String name) {
+        return Stream.concat(
+                t.attacks().stream().filter(a -> a.name().equals(name)).flatMap(a -> a.onHit().stream()),
+                t.saveActions().stream().filter(a -> a.name().equals(name)).flatMap(a -> a.onFail().stream())).toList();
+    }
+
+    /** What the log says one of the monster's rows cost the victim at the start of its turns, when it fails every save. */
+    private static List<Integer> costs(MonsterTemplate t, String name) {
+        List<SaveAction> uses = t.saveActions().stream().filter(a -> a.name().equals(name)).toList();
+        TurnPolicy policy = uses.isEmpty() ? everyAttack(t) : api -> api.useSaveAction(uses.getFirst(), VICTIMS_CELL);
+        return fight(with(t, uses), policy, false).stream()
+                .flatMap(e -> e instanceof CombatEvent.AbilityUse use && use.cost().equals(NO_COST) ? Stream.of(use) : Stream.empty())
+                .peek(use -> assertThat(use.ability()).as(t.slug()).isEqualTo(name))
+                .map(CombatEvent.AbilityUse::damage).toList();
+    }
+
+    /** The text of the seed against what the engine takes: whether it is damage, with which dice, and on how many turns. */
+    @Test
+    void whatATextTakesAtTheStartOfEachTurnIsTaken() {
+        List<String> taken = new ArrayList<>();
+        List<String> notPlayed = new ArrayList<>();
+        for (MonsterSource src : sources) {
+            MonsterTemplate t = catalog.require(src.monster().monsterSlug());
+            for (MonsterMechanicsGenerator.Row row : SEED.get(t.slug())) {
+                Matcher text = EACH_TURN.matcher(row.text());
+                if (!text.find()) {
+                    continue;
+                }
+                String where = t.slug() + " / " + row.name();
+                List<Limits.Ongoing> played = riders(t, row.name()).stream().map(r -> r.limits().ongoing()).filter(Objects::nonNull).toList();
+                if (played.isEmpty()) {
+                    notPlayed.add(where);
+                    continue;
+                }
+                int dice = Integer.parseInt(text.group(1));
+                int sides = Integer.parseInt(text.group(2));
+                String type = played.getFirst().type() == null ? "Hit Points" : played.getFirst().type().code() + " damage";
+                assertThat(type).as(where).isEqualToIgnoringCase(text.group(3));
+                assertThat(played).as(where).allSatisfy(ongoing -> assertThat(ongoing.dice()).isEqualTo(Dice.of(dice, sides)));
+                assertThat(costs(t, row.name())).as(where).hasSizeBetween(ROUNDS - 2, ROUNDS).allMatch(cost -> cost >= dice && cost <= dice * sides);
+                taken.add(where);
+            }
+        }
+        assertThat(taken).containsExactly("bearded-devil / Infernal Glaive", "horned-devil / Infernal Tail", "pit-fiend / Bite", "vrock / Spores");
+        // A rug that smothers, a mound that engulfs and a kraken that swallows; the djinni's whirlwind says it in other words.
+        assertThat(notPlayed).containsExactly("animated-rug-of-smothering / Smother", "kraken / Swallow", "shambling-mound / Engulf");
     }
 
     /** The victim stands as far off as the attack or the action reaches; how far one use takes it, and whether it then lies Prone. */
@@ -462,7 +521,7 @@ class MonsterConditionAuditTest {
             }
         }
         assertThat(differences).isEmpty();
-        assertThat(actions).isEqualTo(131);
+        assertThat(actions).isEqualTo(132);
         assertThat(gainedByFailing).isGreaterThan(100);
         assertThat(push).containsExactly("adult-bronze-dragon / Repulsion Breath", "adult-silver-dragon / Cold Gale",
                 "ancient-bronze-dragon / Repulsion Breath", "ancient-silver-dragon / Cold Gale", "bronze-dragon-wyrmling / Repulsion Breath",
