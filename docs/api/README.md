@@ -125,9 +125,10 @@ until the D1 report store lands.
   `Legendary Resistance`** (cost `none`, 0 and 0) says that a saving throw that failed succeeds instead.
 - **What a hero does about a hit** comes before the event of the attack, like a parry. `Uncanny Dodge` and `Deflect Attacks` are `ability` events
   of the creature that was hit, at the cost `reaction`, with 0 `targets` and 0 `damage`; the `damage` of the attack that follows is what was left of
-  it, and may be 0 though it hit. **Shield is a `spell` event** (slot level 1, 1 in `targets`, no damage) **of a creature whose turn it is not**, and the
-  attack after it is a miss. The five points of Armor Class it goes on having until its next turn have no event of their own.
-- **A failed save that is rolled again** logs an `ability` event named `Indomitable` or `Disciplined Survivor` at the cost `none`, 0 and 0.
+  it, and may be 0 though it hit (`hit` says so for an `attack` and an `opportunity`; a `legendary` event has no `hit`, so that a hit for 0 and a miss
+  look alike there). **Shield is a `spell` event** (slot level 1, 1 in `targets`, no damage) **that comes on another creature's turn, or on the caster's
+  own when it walks out of a reach**, and the attack after it is a miss. The five points of Armor Class it goes on having until its next turn have no event of their own.
+- **A failed save that is rolled again** (never a death save) logs an `ability` event named `Indomitable` or `Disciplined Survivor` at the cost `none`, 0 and 0.
   What came of it is in what follows, as for every save.
 - **A barbarian that would drop** while it rages logs `Relentless Rage` (`ability`, cost `none`, 0 and 0). If the save comes off a `heal` with
   itself as source and target follows, and no `down`: what it was hit with took all of its Hit Points but one, and the `heal` is the rise from that

@@ -479,10 +479,14 @@ and a spell's (`HitReactions`):
 | Rogue | 5 | **Uncanny Dodge**: half of the damage, rounded down, of an attacker it can see | "you can take a Reaction to halve the attack's damage against you (round down)" |
 
 - **The first hit of a round is the one** (a choice). A rogue does not wait for a harder blow, for nobody knows whether one comes, and has no
-  opportunity attack after it. The dodge and the deflection come after Resistance and Vulnerability; a hit whose damage the target is
+  opportunity attack after it. A hit whose damage the target is
   immune to takes no Reaction. What of the hit is no damage (a poison, a grip) comes all the same.
-- **A Shield goes up only when it turns the hit into a miss** (a choice): never against a Critical Hit, which hits whatever the Armor Class, and
-  never when 5 is too little. It costs a level 1 slot and never a higher one, which a caster keeps for a spell that does more with it.
+- **The order of the damage is not the book's.** The dodge and the deflection come after Resistance and Vulnerability here. By the book, as
+  remembered, what lowers an attack's damage comes first, Resistance second and Vulnerability third. It makes no difference today, for no rogue
+  or monk resists anything; it has to be turned before one does: a monk that takes 12 off a hit for 28 and resists it is left with 8 by the book, and with 2 here.
+- **A Shield goes up only when it turns the hit into a miss** (a choice): never against a Critical Hit, and
+  never when 5 is too little. By the book a 20 hits whatever the Armor Class; here so does a lower d20 in the attacker's critical range (a 19 of
+  one that scores a Critical Hit on 19), against a Parry too. It costs a level 1 slot and never a higher one, which a caster keeps for a spell that does more with it.
 - **On the caster's own turn** an opportunity attack may hit it. One slot a turn and the rule of [Quickened Spell](#quickened-spell) hold for a
   Shield there too, so a caster that still has its action does not cast it (a choice): the turn's slot is for the spell it means to cast.
 - Bless on the attacker, or any other die of a buff, is credited with a hit only if the roll without it would have missed, and that is asked
@@ -501,10 +505,13 @@ gave it until it acted again.
 - **Slippery Mind** (rogue, level 15): proficiency in Wisdom and Charisma saves. **Disciplined Survivor** (monk, level 14): in all of them.
 - **A failed save rolled again**: the fighter's **Indomitable** (level 9; a day has one, two from level 13, three from 17), which adds
   the fighter's level, and the other half of Disciplined Survivor, for a Focus Point. "You must use the new roll": it is the whole save once more, with the same
-  Advantage or Disadvantage and the same dice of a Bless. **When it is worth a use is a choice**: when a condition or a limit is at stake, or the
-  creature's own concentration, or damage above a quarter of the Hit Points it has left, as it would come after its defenses and
-  Evasion. That is the measure by which a creature walks past a blow. A save that fails without a roll has none to roll again, and nobody at 0 Hit
-  Points spends a use.
+  Advantage or Disadvantage and the same dice of a Bless. **When it is worth a use is a choice**: when the failure brings a condition or a limit that takes
+  more from the creature than half a walk, or ends its own concentration, or lets through damage above a quarter of the Hit Points it has left, as it would come
+  after its defenses and Evasion. The last is the measure by which a creature walks past a blow. **To be knocked Prone is by itself not worth it**: it
+  costs half a walk to get up. Nor is a Speed that is halved for a turn or a few feet less, nor being Deafened, which does nothing here; how far a
+  creature is thrown does not count. A save that fails without a roll has none to roll again, and nobody at 0 Hit
+  Points spends a use. **A death save is a saving throw too, and by the text a fighter could roll one again with Indomitable: that is not built, which is a gap and
+  not a rule.**
 - The monk spends its last Focus Point on a save too. If that happens on its own turn, between the Attack action and the Flurry of Blows it meant to pay
   with that point, it makes the one strike that costs nothing.
 
