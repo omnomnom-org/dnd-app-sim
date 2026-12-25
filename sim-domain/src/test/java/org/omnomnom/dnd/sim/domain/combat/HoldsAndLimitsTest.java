@@ -162,7 +162,7 @@ class HoldsAndLimitsTest {
         assertThat(turn.resources().movementFt()).isEqualTo(SPEED);
         assertThat(hero.conditionList()).isEmpty();
         assertThat(skirmish.events()).endsWith(
-                new CombatEvent.AbilityUse(HERO, "Escape", "action", 0, 0),
+                CombatEvent.AbilityUse.harmless(HERO, "Escape", "action"),
                 ConditionChange.lost(HERO, Condition.GRAPPLED, WORM, ConditionChange.ESCAPED),
                 ConditionChange.lost(HERO, Condition.RESTRAINED, WORM, ConditionChange.ESCAPED));
         assertThat(turn.escape()).as("free, and without an action").isFalse();
@@ -176,7 +176,7 @@ class HoldsAndLimitsTest {
         assertThat(turn.resources().action()).isFalse();
         assertThat(turn.resources().movementFt()).isZero();
         assertThat(hero.isHeld()).isTrue();
-        assertThat(skirmish.events()).last().isEqualTo(new CombatEvent.AbilityUse(HERO, "Escape", "action", 0, 0));
+        assertThat(skirmish.events()).last().isEqualTo(CombatEvent.AbilityUse.harmless(HERO, "Escape", "action"));
     }
 
     @Test

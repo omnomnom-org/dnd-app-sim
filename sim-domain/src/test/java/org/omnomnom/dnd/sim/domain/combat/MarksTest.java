@@ -87,7 +87,7 @@ class MarksTest {
         assertThat(ranger.markedTarget()).isEqualTo(PREY);
         assertThat(ranger.concentratingOn()).isEqualTo(MARK.id());
         assertThat(skirmish.events()).containsExactly(
-                new CombatEvent.SpellCast(CASTER, "Hunter's Mark", 1, 1, 0, 0), new CombatEvent.Marked(CASTER, PREY));
+                new CombatEvent.SpellCast(CASTER, "Hunter's Mark", 1, 1, 0, 0, 0), new CombatEvent.Marked(CASTER, PREY));
     }
 
     @Test
@@ -183,7 +183,7 @@ class MarksTest {
         List<Combatant> all = new ArrayList<>(List.of(attacker, target));
         all.addAll(List.of(others));
         return Skirmish.on(OPEN, all.toArray(Combatant[]::new)).resolvers().weapons()
-                .resolve(attacker, target, melee(SWORD, 5, 0), source).orElseThrow();
+                .resolve(attacker, target, melee(SWORD, 5, 0), source).orElseThrow().damage();
     }
 
     /** The first d6 of the stream a sword's hit on this creature is rolled from. */

@@ -133,7 +133,7 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
             return false;
         }
         resources.spendAction();
-        resolvers.ctx().log(new CombatEvent.AbilityUse(self.id(), ESCAPE, SaveAction.Cost.ACTION.code(), 0, 0));
+        resolvers.ctx().log(CombatEvent.AbilityUse.harmless(self.id(), ESCAPE, SaveAction.Cost.ACTION.code()));
         boolean free = resolvers.effects().escapes(self);
         mayWalkAgain();
         return free;
@@ -186,7 +186,7 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
             return OptionalInt.empty();
         }
         boolean bloodied = target.isBloodied();
-        OptionalInt dealt = resolvers.weapons().resolve(self, target, profile, WeaponAttackResolver.Source.ACTION, resources);
+        OptionalInt dealt = resolvers.weapons().attackOnItsTurn(self, target, profile, resources, funding == Funding.EXTRA_ACTION);
         if (dealt.isPresent()) {
             if (bloodied && dealt.getAsInt() > 0) {
                 resources.hasHurtTheBloodied();
@@ -230,13 +230,7 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
                 resources.spendAction();
                 resources.attacksRemaining = self.extraAttacks();
             }
-            case EXTRA_ACTION -> {
-                resources.extraAttackActions -= 1; // one attack only, no Extra Attack chain
-                String source = self.buffSourceFor("haste");
-                if (source != null) {
-                    resolvers.ctx().log(new CombatEvent.BuffBoost(source, "haste", self.id(), 1));
-                }
-            }
+            case EXTRA_ACTION -> resources.extraAttackActions -= 1; // one attack only, no Extra Attack chain
             case EXTRA_ATTACK -> resources.attacksRemaining -= 1;
             case BONUS_STRIKE -> resources.payBonusStrike(self);
             case NONE -> throw new IllegalStateException("an attack that is not funded cannot be paid for");

@@ -134,7 +134,7 @@ until the D1 report store lands.
 - An area that deals damage (a spell with an area, a breath, an emanation) also hurts the opponents that lie in it at
   0 Hit Points. They fail a Strength or Dexterity save without rolling and roll any other; the damage is a failed
   death save, and death when it equals their Hit Point maximum. They are **not** in the `targets` of the `spell` or
-  `ability` event and what they take is not in its `damage`, which counts Hit Points lost. What happened to them is
+  `ability` event and what they take is in neither its `damage` nor its `taken`. What happened to them is
   in their own events: a `deathSave` with `cause: damage`, and a `death` if it killed.
 - A `deathSave` event is a death save rolled at the start of a turn spent at 0 Hit Points, or one failed without a
   roll because the creature took damage there: the latter has `cause: damage` and a `d20` of 0, and there is one
@@ -161,7 +161,15 @@ until the D1 report store lands.
   and a teleport as a `move` whose path is its two cells. The TypeScript log has no `path`. In Java the events are
   domain records in a sealed interface; the `kind` discriminator is added by a Jackson mixin in the web adapter so
   `domain` stays free of Jackson (enforced by ArchUnit).
-- Per-member `avgDamageDealt` counts `attack`, `opportunity`, `spell`, `legendary` and `ability` events. The
+- **`damage` and `taken`.** Every event with a `damage` (`attack`, `opportunity`, `spell`, `ability`, `legendary`) has a `taken`
+  beside it: `damage` is what was dealt after the target's defenses, and `taken` (new with rules version 11) the Hit Points the target
+  lost by it, temporary ones included. 30 damage to a creature that has 4 Hit Points is a `damage` of 30 and a `taken` of 4.
+- **What the optimizer scores is what was taken.** The `offense` objective, and with it `avgDamageDealt` of a report's builds, sums the
+  hero's `taken` since rules version 11: 30 damage to a creature that has 4 Hit Points counts 4. The `support` objective is Hit Points as
+  well: those the hero restored, and `avgBuffTaken`, those that attacks took away which would have missed without its buff or which its
+  Haste gave. A hero's own attack that its own buff turned into a hit counts in both, in `offense` as its attack and in `support` as its
+  buff. `avgBuffAssists` still counts the attacks its buffs touched, and is no part of the objective any more. `efficiency` is unchanged.
+- Per-member `avgDamageDealt` counts the `damage` of `attack`, `opportunity`, `spell`, `legendary` and `ability` events. The
   TypeScript hero counters omit `legendary`, which undercounts bosses.
 
 ## Genome input
@@ -298,6 +306,9 @@ of thread timing.
   specified genome do not depend on `seed`. The effective genome is echoed; sending it back reproduces the result.
 - **`seed` on `campaign`** completes the genome and also chooses the simulated days: fight `i` of day `d` is seeded from
   `(day, seed, d, i)`. The same seed reproduces a result; different seeds sample different days.
+- **`shortRestHealFrac` on `campaign` is deprecated and does nothing** since rules version 11. It is still accepted, and refused
+  outside 0 to 1, so a client that sends it goes on as before. It was the share of its maximum that every short rest gave the hero back;
+  now the hero spends [Hit Dice](../scenarios.md#the-adventuring-day).
 - **Encounter seeding**: run `i` uses `(seed, map + enemy slugs, i)`, never the party, so two parties facing the same
   enemies under one seed get identical enemy rolls.
 - **Armor**: a `GenomeInput` that names armor its class may wear keeps it. One that names none, or armor its class is

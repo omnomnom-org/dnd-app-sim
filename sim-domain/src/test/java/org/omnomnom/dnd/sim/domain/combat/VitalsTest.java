@@ -24,6 +24,33 @@ class VitalsTest {
         assertThat(v.hp()).isEqualTo(37);
     }
 
+    /** Whether it lies dying, is dead at once as a monster is, or is killed by the damage left over: it had 4 and 3 on top. */
+    @Test
+    void aCreatureThatDropsLosesTheHitPointsItHadAndNotTheDamage() {
+        for (boolean diesAtZero : new boolean[] {false, true}) {
+            for (int damage : new int[] {7, 30, 47, 500}) {
+                Vitals v = new Vitals(40, diesAtZero);
+                v.setHp(4);
+                v.grantTempHp(3);
+                DamageOutcome out = v.takeDamage(damage, false);
+                assertThat(out.dropped()).isTrue();
+                assertThat(out.hpLost()).as("lost to %d damage", damage).isEqualTo(4);
+                assertThat(out.absorbedByTemp()).isEqualTo(3);
+                assertThat(out.taken()).isEqualTo(7);
+            }
+        }
+    }
+
+    @Test
+    void aCreatureThatStandsLosesTheDamageAndOneAtZeroNothing() {
+        Vitals v = vitals();
+        v.grantTempHp(5);
+        assertThat(v.takeDamage(12, false).taken()).isEqualTo(12);
+        v.setHp(0);
+        assertThat(v.takeDamage(12, false).taken()).isZero();
+        assertThat(v.takeDamage(40, false).taken()).isZero();
+    }
+
     @Test
     void droppingToZeroResetsDeathSavesAndClearsStable() {
         Vitals v = vitals();

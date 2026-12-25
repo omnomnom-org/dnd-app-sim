@@ -1,5 +1,6 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
+import java.util.ArrayList;
 import java.util.List;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.core.Ability;
@@ -8,6 +9,7 @@ import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
 import org.omnomnom.dnd.sim.domain.grid.Area;
+import org.omnomnom.dnd.sim.domain.rng.Rng;
 
 /**
  * An action that forces saving throws, for damage, for what a failed save does to a creature, or for both: a breath
@@ -165,6 +167,18 @@ public record SaveAction(
     /** Whether it deals damage at all. */
     public boolean dealsDamage() {
         return damage != null;
+    }
+
+    /** Every component of the damage, rolled once and shared by all the victims (2024 rule); nothing for an action without any. */
+    Damage rollDamage(Rng stream) {
+        List<Damage.Component> rolled = new ArrayList<>();
+        if (dealsDamage()) {
+            rolled.add(new Damage.Component(damageType, damage.roll(stream)));
+            for (ExtraDamage extra : extraDamage) {
+                rolled.add(new Damage.Component(extra.type(), extra.damage().roll(stream)));
+            }
+        }
+        return new Damage(rolled, false);
     }
 
     /**

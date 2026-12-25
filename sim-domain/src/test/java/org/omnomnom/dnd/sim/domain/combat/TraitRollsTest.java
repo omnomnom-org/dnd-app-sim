@@ -405,7 +405,7 @@ class TraitRollsTest {
 
     // ---- Legendary Resistance ---------------------------------------------------------------------------
 
-    private static final CombatEvent.AbilityUse RESISTED = new CombatEvent.AbilityUse(GOLEM, "Legendary Resistance", "none", 0, 0);
+    private static final CombatEvent.AbilityUse RESISTED = CombatEvent.AbilityUse.harmless(GOLEM, "Legendary Resistance", "none");
 
     @Test
     void legendaryResistanceTurnsAsManyFailuresAsItHasUsesAndNoneAgainstDamageAlone() {

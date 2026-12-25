@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -523,6 +524,41 @@ class SqliteContentSourceTest {
         try (java.sql.Connection conn = SeedDatabase.open()) {
             assertThat(text(conn, "SELECT featureDescription FROM ClassFeature WHERE featureSlug = ?", "druid-wild-shape")).contains(quoted);
         }
+    }
+
+    /**
+     * What a class gets back at a Short Rest beyond its own uses, and why two features that give something back are not built.
+     * This holds each quotation in the code against the seed, with the level the feature comes at and the size of the Hit Dice.
+     */
+    @Test
+    void theRulesTextOfTheRecoveriesIsTheSeeds() throws Exception {
+        Map<String, List<String>> features = Map.of(
+                "wizard-arcane-recovery", List.of("When you finish a Short Rest, you can choose expended spell slots to recover.",
+                        "The spell slots can have a combined level equal to no more than half your Wizard level (round up), and none of the"
+                                + " slots can be level 6 or higher.",
+                        "Once you use this feature, you can't do so again until you finish a Long Rest."),
+                "land-natural-recovery", List.of("In addition, when you finish a Short Rest, you can choose expended spell slots to recover."
+                        + " The spell slots can have a combined level that is equal to or less than half your Druid level (round up), and none"
+                        + " of them can be level 6+.",
+                        "Once you recover spell slots with this feature, you can't do so again until you finish a Long Rest."),
+                "sorcerer-sorcerous-restoration", List.of("When you finish a Short Rest, you can regain expended Sorcery Points, but no more"
+                        + " than a number equal to half your Sorcerer level (round down). Once you use this feature, you can't do so again"
+                        + " until you finish a Long Rest."),
+                "warlock-magical-cunning", List.of("You can perform an esoteric rite for 1 minute. At the end of it, you regain expended Pact"
+                        + " Magic spell slots but no more than a number equal to half your maximum (round up)."),
+                "monk-uncanny-metabolism", List.of("When you roll Initiative, you can regain all expended Focus Points."));
+        try (java.sql.Connection conn = SeedDatabase.open()) {
+            for (var feature : features.entrySet()) {
+                // two of the rows have a typographic apostrophe
+                String text = text(conn, "SELECT featureDescription FROM ClassFeature WHERE featureSlug = ?", feature.getKey()).replace('\u2019', '\'');
+                assertThat(text).as(feature.getKey()).contains(feature.getValue());
+            }
+        }
+        assertThat(source.classInfo("wizard").featureLevels()).containsEntry("wizard-arcane-recovery", 1);
+        assertThat(source.classInfo("druid").featureLevels()).containsEntry("land-natural-recovery", 6);
+        assertThat(source.classInfo("sorcerer").featureLevels()).containsEntry("sorcerer-sorcerous-restoration", 5);
+        assertThat(Stream.of("barbarian", "fighter", "bard", "sorcerer").map(slug -> source.classInfo(slug).hitDieSides()))
+                .containsExactly(12, 10, 8, 6);
     }
 
     /**

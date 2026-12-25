@@ -46,15 +46,24 @@ final class DamageApplier {
      * @param dealt the damage after its defenses, whether Temporary Hit Points soaked it up or not
      * @param absorbed the damage it takes nothing of and regains as Hit Points
      */
-    record Landed(boolean wasConscious, DamageOutcome outcome, int dealt, int absorbed) {}
+    record Landed(boolean wasConscious, DamageOutcome outcome, int dealt, int absorbed) {
 
-    /** The damage lands and is followed up at once: that of a spell or of a save action. Returns the damage dealt. */
-    int deal(Combatant source, Combatant target, Damage damage) {
-        Landed landed = land(target, damage);
+        Dealt toDealt() {
+            return new Dealt(dealt, outcome.taken());
+        }
+    }
+
+    /** The damage lands and is followed up at once: that of a spell or of a save action. */
+    Dealt deal(Combatant source, Combatant target, Damage damage) {
+        return followUp(source, target, land(target, damage));
+    }
+
+    /** Follow up damage of a spell or a save action that has landed: nothing follows damage of which nothing was left. */
+    Dealt followUp(Combatant source, Combatant target, Landed landed) {
         if (landed.dealt() > 0 || landed.absorbed() > 0) {
             settle(source, target, landed);
         }
-        return landed.dealt();
+        return landed.toDealt();
     }
 
     /**

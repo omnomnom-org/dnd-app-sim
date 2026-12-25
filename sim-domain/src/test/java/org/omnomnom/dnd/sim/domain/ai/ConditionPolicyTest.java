@@ -304,7 +304,7 @@ class ConditionPolicyTest {
         hero.applyEffect(grip(escapeDc));
         hero.applyEffect(EffectSpec.of(BEAST, "Tail", Ending.OPEN, Condition.PRONE));
         EventLog log = roundOf(hero, new Combatant(spec(BEAST, Side.ENEMY, at(8, 5)).build()));
-        assertThat(log.of(CombatEvent.AbilityUse.class)).containsExactly(new CombatEvent.AbilityUse(HERO, "Escape", "action", 0, 0));
+        assertThat(log.of(CombatEvent.AbilityUse.class)).containsExactly(CombatEvent.AbilityUse.harmless(HERO, "Escape", "action"));
         assertThat(log.of(CombatEvent.Attack.class)).isEmpty();
         assertThat(log.of(CombatEvent.Dash.class)).isEmpty();
         assertThat(hero.isHeld()).isEqualTo(!getsFree);

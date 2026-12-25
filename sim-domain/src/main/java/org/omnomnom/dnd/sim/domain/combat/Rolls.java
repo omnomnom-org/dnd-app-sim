@@ -1,5 +1,6 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
+import java.util.List;
 import java.util.Optional;
 import org.omnomnom.dnd.sim.domain.combat.AttackResolver.SaveParams;
 import org.omnomnom.dnd.sim.domain.combat.AttackResolver.SaveResult;
@@ -30,17 +31,17 @@ final class Rolls {
     }
 
     /**
-     * Roll the attacker's buff bonus to an attack roll (Bless's +1d4), logging the assist against the buff's caster.
-     * {@code tag} keeps the stream distinct per attack.
+     * Roll what the attacker's buffs add to an attack roll (Bless's +1d4). Whoever makes the attack logs it, when it knows what
+     * the attack came to. {@code tag} keeps the stream distinct per attack.
      */
-    int buffAttackBonus(Combatant self, String tag) {
-        int bonus = 0;
-        for (BuffBonus b : self.buffAttackBonuses()) {
-            int rolled = b.dice().roll(ctx.rng().stream(self.id() + ":buff-atk:" + b.id() + ":" + tag));
-            bonus += rolled;
-            ctx.log(new CombatEvent.BuffBoost(b.source(), b.id(), self.id(), rolled));
+    AttackBoosts attackBoosts(Combatant self, String tag) {
+        List<BuffBonus> buffs = self.buffAttackBonuses();
+        if (buffs.isEmpty()) {
+            return AttackBoosts.NONE;
         }
-        return bonus;
+        return new AttackBoosts(buffs.stream()
+                .map(b -> new AttackBoosts.Die(b, b.dice().roll(ctx.rng().stream(self.id() + ":buff-atk:" + b.id() + ":" + tag)), false))
+                .toList());
     }
 
     /** Roll the defender's buff bonus to a saving throw (Bless's +1d4). */
@@ -128,7 +129,7 @@ final class Rolls {
         for (Feature f : saver.features()) {
             Optional<String> spent = f.turnFailedSave();
             if (spent.isPresent()) {
-                ctx.log(new CombatEvent.AbilityUse(saver.id(), spent.get(), CombatEvent.AbilityUse.NO_COST, 0, 0));
+                ctx.log(CombatEvent.AbilityUse.harmless(saver.id(), spent.get(), CombatEvent.AbilityUse.NO_COST));
                 return true;
             }
         }

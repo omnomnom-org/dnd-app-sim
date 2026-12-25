@@ -78,6 +78,28 @@ class ResourcePoolsTest {
     }
 
     @Test
+    void aSpentUseAndAnExpendedSlotComeBackOneByOneAndNeverMoreThanWereSpent() {
+        ResourcePools p = pools();
+        assertThat(p.regainResource("rage", 2)).as("none is spent").isZero();
+        p.spendResource("rage", 3);
+        assertThat(List.of(p.resourceSpent("rage"), p.resourceSpent("channel"), p.resourceSpent("nope"))).containsExactly(3, 0, 0);
+        assertThat(List.of(p.regainResource("rage", 2), p.regainResource("rage", 2))).containsExactly(2, 1);
+        assertThat(p.resourceCount("rage")).isEqualTo(3);
+        assertThat(p.regainResource("nope", 1)).isZero();
+
+        ResourcePools pact = new ResourcePools(List.of(), pactSlots(), 0);
+        assertThat(pact.regainSlot(1)).as("none is expended").isFalse();
+        pact.spendSlot(1);
+        pact.spendSlot(1);
+        assertThat(List.of(pact.slotsExpended(1), pact.slotsExpended(2), pact.slotsExpended(3))).containsExactly(2, 0, 0);
+        assertThat(pact.regainSlot(1)).isTrue();
+        assertThat(pact.slotCount(1)).isEqualTo(1);
+        assertThat(List.of(pact.regainSlot(1), pact.regainSlot(1))).containsExactly(true, false);
+        assertThat(pact.slotCount(1)).isEqualTo(2);
+        assertThat(pact.regainSlot(2)).as("a level it has no slot of").isFalse();
+    }
+
+    @Test
     void longRestRefillsEverything() {
         ResourcePools p = pools();
         p.spendResource("rage", 3);

@@ -15,6 +15,8 @@ import org.omnomnom.dnd.sim.domain.content.ClassInfo;
 import org.omnomnom.dnd.sim.domain.content.ContentSource;
 import org.omnomnom.dnd.sim.domain.content.equipment.Gear;
 import org.omnomnom.dnd.sim.domain.content.feature.DarkOnesBlessingFeature;
+import org.omnomnom.dnd.sim.domain.content.feature.SlotRecoveryFeature;
+import org.omnomnom.dnd.sim.domain.content.feature.SorcerousRestorationFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.WildShapeFeature;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 
@@ -33,6 +35,9 @@ final class CasterPackages {
             List.of(SpellCatalog.BURNING_HANDS, SpellCatalog.SCORCHING_RAY, SpellCatalog.FIREBALL);
     /** The seed's College of Lore feature: "You learn two spells of your choice" from the cleric, druid or wizard list. */
     private static final String MAGICAL_DISCOVERIES = "lore-magical-discoveries";
+    private static final String ARCANE_RECOVERY = "wizard-arcane-recovery";
+    private static final String NATURAL_RECOVERY = "land-natural-recovery";
+    private static final String SORCEROUS_RESTORATION = "sorcerer-sorcerous-restoration";
     private static final List<Spell> MAGICAL_DISCOVERIES_TAKEN = List.of(SpellCatalog.BLESS, SpellCatalog.HASTE);
     private static final String SPELL_TABLE_HEADER = "Level | Spells";
 
@@ -57,12 +62,18 @@ final class CasterPackages {
         String classSlug = classInfo.slug();
         Draft d = new Draft();
         switch (classSlug) {
-            case "wizard" -> wizard(d);
+            case "wizard" -> {
+                wizard(d);
+                recoversSlots(d, classInfo.hasFeature(ARCANE_RECOVERY, level), level);
+            }
             case "cleric" -> cleric(d);
             case "bard" -> bard(d, classInfo.hasFeature(MAGICAL_DISCOVERIES, level));
-            case "sorcerer" -> sorcerer(d, level);
+            case "sorcerer" -> sorcerer(d, classInfo.hasFeature(SORCEROUS_RESTORATION, level), level);
             case "warlock" -> warlock(d, alwaysPrepared(source.featureText(FIEND_SPELLS)), level);
-            case "druid" -> druid(d, BeastForms.bestFor(source, level), source.progression(classSlug, level).wildShapeUses());
+            case "druid" -> {
+                druid(d, BeastForms.bestFor(source, level), source.progression(classSlug, level).wildShapeUses());
+                recoversSlots(d, classInfo.hasFeature(NATURAL_RECOVERY, level), level);
+            }
             default -> {
                 return null;
             }
@@ -119,6 +130,14 @@ final class CasterPackages {
         return spells.stream().filter(spell -> spell.level() <= highest).toList();
     }
 
+    /** Arcane Recovery or Natural Recovery, for a caster that has it at its level: once a day, slots back at a Short Rest. */
+    private static void recoversSlots(Draft d, boolean hasIt, int level) {
+        if (hasIt) {
+            d.resources.add(ResourceSpec.longRest(ResourceIds.SLOT_RECOVERY, 1));
+            d.features.add(() -> new SlotRecoveryFeature(level));
+        }
+    }
+
     private static void wizard(Draft d) {
         d.ability = Ability.INT;
         d.cantrips = List.of(SpellCatalog.FIRE_BOLT, SpellCatalog.RAY_OF_FROST);
@@ -155,19 +174,24 @@ final class CasterPackages {
     }
 
     /** A Draconic blaster and controller. */
-    private static void sorcerer(Draft d, int level) {
+    private static void sorcerer(Draft d, boolean hasSorcerousRestoration, int level) {
         d.ability = Ability.CHA;
         d.cantrips = List.of(SpellCatalog.FIRE_BOLT);
         d.spells = List.of(SpellCatalog.BURNING_HANDS, SpellCatalog.SCORCHING_RAY, SpellCatalog.FIREBALL,
                 SpellCatalog.HOLD_PERSON);
         d.weaponName = Gear.DAGGER;
         d.resources.add(new ResourceSpec(ResourceIds.SORCERY, level, null, Recharge.FULL)); // Sorcery Points = level
+        if (hasSorcerousRestoration) {
+            d.resources.add(ResourceSpec.longRest(ResourceIds.SORCEROUS_RESTORATION, 1));
+            d.features.add(() -> new SorcerousRestorationFeature(level));
+        }
         d.extraHp = level; // Draconic Resilience: +1 per level
         d.unarmoredAc = Ability.CHA; // 10 + Dex + Cha when unarmored
     }
 
     /**
-     * The Fiend patron's warlock. Hold Person takes hold of Humanoids only, so Mind Spike and Hypnotic Pattern (both on
+     * The Fiend patron's warlock. Of Magical Cunning (level 2, a rite of 1 minute, once a day: half the Pact Magic slots back) it
+     * has nothing here: in a day with a Short Rest before every fight all of them are back already. Hold Person takes hold of Humanoids only, so Mind Spike and Hypnotic Pattern (both on
      * the warlock list) are what Pact Magic goes to against anything else, and Hex where its attacks make more of the slot
      * over the fight. Its patron's spells are always prepared from
      * the warlock level the seed's Fiend Spells table gives each: those of them the engine plays are added.
