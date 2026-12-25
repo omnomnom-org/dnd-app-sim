@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -84,8 +85,8 @@ class HarmlessDamagePolicyTest {
         return caster.spellcasting(new SpellcastingSpec(Ability.INT, List.of(new SpellcastingSpec.Slot(3, 2)), cantrips, List.of(spells), false));
     }
 
-    /** What {@code active} does in a round in which everybody else stands still: its attacks and spells by name. */
-    private static List<String> does(Combatant active, Combatant... others) {
+    /** A round in which {@code active} plays and everybody else stands still. */
+    private static EventLog round(Combatant active, Combatant... others) {
         List<Combatant> all = new ArrayList<>(List.of(active));
         all.addAll(List.of(others));
         EventLog log = new EventLog();
@@ -93,6 +94,12 @@ class HarmlessDamagePolicyTest {
                 .policyFor(c -> c == active ? TacticalPolicy.DEFAULT : TurnPolicy.IDLE).sink(log).build();
         fight.rollInitiative();
         fight.runRound();
+        return log;
+    }
+
+    /** What {@code active} does in a round in which everybody else stands still: its attacks and spells by name. */
+    private static List<String> does(Combatant active, Combatant... others) {
+        EventLog log = round(active, others);
         List<String> done = new ArrayList<>();
         for (CombatEvent event : log.events()) {
             if (event instanceof CombatEvent.Attack attack && attack.attacker().equals(active.id())) {
@@ -239,6 +246,62 @@ class HarmlessDamagePolicyTest {
         assertThat(does(new Combatant(fireOnly), foe("hound", BESIDE, DamageType.FIRE))).containsExactly(STAFF);
         CombatantSpec both = caster(staff, List.of(SpellCatalog.FIRE_BOLT, SpellCatalog.RAY_OF_FROST)).resources(List.of(points)).build();
         assertThat(does(new Combatant(both), foe("hound", BESIDE, DamageType.FIRE))).containsExactly(FROST, FROST);
+    }
+
+    // ---- magic that cannot reach its target ----------------------------------------------------------
+
+    /** A creature that succeeds on every save that magic forces, and that the attack rolls of spells miss. */
+    private static Combatant rakshasa(Cell at) {
+        return new Combatant(spec("rakshasa", Side.ENEMY, at).features(List.of(MonsterTraits.GreaterMagicResistance::new)).build());
+    }
+
+    /** Neither an attack roll nor a save that leaves nothing on a success: with a staff for 1 it strikes, whatever its slots. */
+    @ParameterizedTest
+    @CsvSource({"fire-bolt", "sacred-flame", "vicious-mockery", "scorching-ray", "hypnotic-pattern"})
+    void whatMagicCannotReachIsStruckWithTheStaff(String spell) {
+        Spell one = Stream.of(SpellCatalog.FIRE_BOLT, SpellCatalog.SACRED_FLAME, SpellCatalog.VICIOUS_MOCKERY, SpellCatalog.SCORCHING_RAY,
+                SpellCatalog.HYPNOTIC_PATTERN).filter(s -> s.id().equals(spell)).findFirst().orElseThrow();
+        AttackProfile staff = melee(STAFF, 1, DamageType.BLUDGEONING);
+        CombatantSpec bard = (one.level() == 0 ? caster(staff, List.of(one)) : caster(staff, List.of(), one)).build();
+        // Two of them, both armed: Hypnotic Pattern is no use on the last enemy that can act.
+        Combatant ogre = new Combatant(spec("ogre", Side.ENEMY, BESIDE, melee("Club", 30, DamageType.BLUDGEONING)).build());
+        assertThat(does(new Combatant(bard), ogre, foe("goblin", new Cell(20, 5)))).containsExactly(one.name());
+        assertThat(does(new Combatant(bard), proof("rakshasa", BESIDE), proof("other", new Cell(20, 5)))).containsExactly(STAFF);
+    }
+
+    /** One that magic cannot reach, armed like the ogre above. */
+    private static Combatant proof(String id, Cell at) {
+        return new Combatant(spec(id, Side.ENEMY, at, melee("Claw", 30, DamageType.SLASHING))
+                .features(List.of(MonsterTraits.GreaterMagicResistance::new)).build());
+    }
+
+    /**
+     * A Fireball does half to it: 14 on average, and 21 to anybody else at even odds, less 4.5 for the slot. So it is worth
+     * more than a staff for 14 at a chance of 0.6 on either, and more than a staff for 20 only on the ogre.
+     */
+    @ParameterizedTest
+    @CsvSource({"14, Fireball", "20, Staff"})
+    void aFireballIsWorthTheHalfThatASuccessLeaves(int staffDamage, String onTheRakshasa) {
+        CombatantSpec wizard = caster(melee(STAFF, staffDamage, DamageType.BLUDGEONING), List.of(SpellCatalog.FIRE_BOLT), SpellCatalog.FIREBALL).build();
+        assertThat(does(new Combatant(wizard), foe("ogre", BESIDE))).containsExactly(FIREBALL);
+        assertThat(does(new Combatant(wizard), rakshasa(BESIDE))).containsExactly(onTheRakshasa);
+    }
+
+    /** With nothing that reaches it a caster without a weapon does nothing. */
+    @Test
+    void noSlotIsSpentOnWhatMagicCannotReach() {
+        CombatantSpec wizard = caster(null, List.of(SpellCatalog.FIRE_BOLT), SpellCatalog.SCORCHING_RAY).build();
+        assertThat(does(new Combatant(wizard), rakshasa(BESIDE))).isEmpty();
+    }
+
+    /** The most dangerous enemy cannot be held by magic: the spell goes at the one that can. */
+    @Test
+    void aSpellThatHoldsGoesAtWhomItCanHold() {
+        Combatant bandit = new Combatant(spec("bandit", Side.ENEMY, new Cell(9, 5), melee("Sword", 10, DamageType.SLASHING))
+                .saveBonuses(Map.of(Ability.WIS, -50)).build());
+        CombatantSpec bard = caster(melee(STAFF, 1, DamageType.BLUDGEONING), List.of(), SpellCatalog.HOLD_PERSON).build();
+        assertThat(does(new Combatant(bard), proof("rakshasa", BESIDE), bandit)).containsExactly("Hold Person");
+        assertThat(bandit.hasCondition(Condition.PARALYZED)).isTrue();
     }
 
     // ---- save actions and legendary actions ----------------------------------------------------------

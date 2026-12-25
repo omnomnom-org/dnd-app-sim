@@ -484,6 +484,19 @@ public final class Combatant {
         return damageResponses.get(type) == DamageResponse.IMMUNE || absorbs(type);
     }
 
+    /**
+     * Whether no spell can do more to the creature than what a successful save leaves: it succeeds on every save that magic
+     * forces, and the attack rolls of spells miss it (Greater Magic Resistance).
+     */
+    public boolean isProofAgainstMagic() {
+        for (Feature f : features) {
+            if (f.isProofAgainstMagic()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** Tell the creature's features that it took {@code dealt} damage of {@code type} (after resistances). */
     public void noteDamage(DamageType type, int dealt) {
         if (dealt > 0) {

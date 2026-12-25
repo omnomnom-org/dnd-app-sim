@@ -301,7 +301,7 @@ public final class TacticalPolicy {
     /**
      * Expected useful damage of casting {@code spell} at {@code slotLevel}, capped at each target's remaining HP so
      * overkill does not make a big nuke look good against a weak single target (which keeps the AI from wasting
-     * slots), and nothing for a target that damage of its type cannot hurt.
+     * slots), and nothing for a target that it cannot hurt ({@link SpellReach}).
      */
     private static double spellExpectedDamage(
             Combatant self, Spell spell, int slotLevel, Combatant target, List<Combatant> enemies) {
@@ -316,7 +316,7 @@ public final class TacticalPolicy {
     }
 
     private static double attackDamageValue(Combatant self, Spell spell, SpellKind.AttackDamage ad, int slotLevel, Combatant target) {
-        if (target.isUnhurtBy(ad.damageType())) {
+        if (!SpellReach.hurts(ad, target)) {
             return 0;
         }
         double dmg = raysOf(self, spell, ad, slotLevel) * averageRay(self, ad, slotLevel) * ASSUMED_HIT;
@@ -355,16 +355,27 @@ public final class TacticalPolicy {
      * attack roll of a creature that fails (Vicious Mockery), what that is expected to take from its strongest attack.
      */
     private static double saveDamageValue(Combatant self, SpellKind.SaveDamage sd, int slotLevel, Combatant target, List<Combatant> enemies) {
-        double halfOnSuccess = sd.onSuccess() == SpellKind.OnSuccess.HALF ? 0.5 : 0;
-        double perTarget = sd.damage().at(slotLevel, self.level()).mean() * (ASSUMED_SAVE_FAIL + (1 - ASSUMED_SAVE_FAIL) * halfOnSuccess);
+        double mean = sd.damage().at(slotLevel, self.level()).mean();
         if (sd.aoeRadiusFt() == null) {
-            double hindered = sd.hindersNextAttack() ? ASSUMED_SAVE_FAIL * SaveActionTactics.SHARE_HINDERED * strongestAttack(target) : 0;
-            return (target.isUnhurtBy(sd.damageType()) ? 0 : Math.min(perTarget, target.hp())) + hindered;
+            double hindered = sd.hindersNextAttack()
+                    ? SpellReach.chanceToFailASave(target) * SaveActionTactics.SHARE_HINDERED * strongestAttack(target)
+                    : 0;
+            return damageAfterASave(sd, mean, target) + hindered;
         }
         Cell origin = sd.selfOrigin() ? self.position() : target.position();
         List<Combatant> hurt = caughtOrTarget(enemies, origin, sd.aoeRadiusFt(), target).stream()
-                .filter(e -> !e.isUnhurtBy(sd.damageType())).toList();
-        return sum(hurt, e -> Math.min(perTarget, e.hp())) - sum(hurt, TacticalPolicy::costOfWaking);
+                .filter(e -> SpellReach.hurts(sd, e)).toList();
+        return sum(hurt, e -> damageAfterASave(sd, mean, e)) - sum(hurt, TacticalPolicy::costOfWaking);
+    }
+
+    /** What {@code target} is expected to take of the spell's {@code mean} damage: all of it or, on a success, half or none. */
+    private static double damageAfterASave(SpellKind.SaveDamage sd, double mean, Combatant target) {
+        if (!SpellReach.hurts(sd, target)) {
+            return 0;
+        }
+        double fails = SpellReach.chanceToFailASave(target);
+        double halfOnSuccess = sd.onSuccess() == SpellKind.OnSuccess.HALF ? 0.5 : 0;
+        return Math.min(mean * (fails + (1 - fails) * halfOnSuccess), target.hp());
     }
 
     /** Average damage of the creature's strongest single attack; 0 for one with nothing to attack with. */
@@ -386,20 +397,14 @@ public final class TacticalPolicy {
         return combatants.stream().mapToDouble(value).reduce(0, Double::sum);
     }
 
-    /**
-     * Locking down a creature the effect cannot take hold of (wrong creature type, or immune) is worth nothing, and
-     * so is locking down one that cannot act as it is: it is held already.
-     */
+    /** Locking down a creature that the effect cannot take hold of, or that is held already, is worth nothing. */
     private static double controlValue(SpellKind.Control ctl, Combatant t) {
-        if (!Conditions.isSusceptibleTo(t, ctl) || !Conditions.canAct(t)) {
-            return 0;
-        }
-        return threatOf(t) * ROUNDS_DENIED * ASSUMED_SAVE_FAIL;
+        return SpellReach.holds(ctl, t) ? threatOf(t) * ROUNDS_DENIED * SpellReach.chanceToFailASave(t) : 0;
     }
 
     /** The most dangerous enemy that can act and that the effect can take hold of, else the most dangerous enemy. */
     private static Combatant controlTargetFor(SpellKind.Control ctl, List<Combatant> enemies, Combatant mostDangerous) {
-        List<Combatant> worthHolding = enemies.stream().filter(e -> Conditions.isSusceptibleTo(e, ctl) && Conditions.canAct(e)).toList();
+        List<Combatant> worthHolding = enemies.stream().filter(e -> SpellReach.holds(ctl, e)).toList();
         return Picks.firstMax(worthHolding, TacticalPolicy::threatOf).orElse(mostDangerous);
     }
 
@@ -824,19 +829,7 @@ public final class TacticalPolicy {
         if (!both || self.resourceCount(ResourceIds.SORCERY) < ResourceIds.QUICKENED_SPELL_COST) {
             return Optional.empty();
         }
-        return self.cantrips().stream().filter(cantrip -> hurts(cantrip, damageTarget)).findFirst();
-    }
-
-    /** Whether the spell deals damage, and of a type that can hurt {@code target}. */
-    private static boolean hurts(Spell spell, Combatant target) {
-        return switch (spell.kind()) {
-            case SpellKind.AttackDamage ad -> !target.isUnhurtBy(ad.damageType());
-            case SpellKind.SaveDamage sd -> !target.isUnhurtBy(sd.damageType());
-            case SpellKind.Control ctl -> false;
-            case SpellKind.Heal heal -> false;
-            case SpellKind.Buff buff -> false;
-            case SpellKind.Mark mark -> false;
-        };
+        return self.cantrips().stream().filter(cantrip -> SpellReach.hurts(cantrip.kind(), damageTarget)).findFirst();
     }
 
     /**
@@ -853,7 +846,7 @@ public final class TacticalPolicy {
             Combatant self, Spell cantrip, Combatant damageTarget, List<Combatant> enemies, TacticsWeights weights) {
         List<Combatant> candidates = damageTarget.isConscious() && !damageTarget.heldUntilDamaged()
                 ? List.of(damageTarget)
-                : worthAttacking(standing(enemies)).stream().filter(e -> hurts(cantrip, e)).toList();
+                : worthAttacking(standing(enemies)).stream().filter(e -> SpellReach.hurts(cantrip.kind(), e)).toList();
         return bestWithin(self, candidates, cantrip.rangeFt(), weights);
     }
 
@@ -863,7 +856,7 @@ public final class TacticalPolicy {
      */
     private static List<Combatant> thenAt(
             Combatant self, Spell spell, Combatant target, List<Combatant> enemies, TacticsWeights weights) {
-        List<Combatant> others = worthAttacking(standing(enemies).stream().filter(e -> e != target && hurts(spell, e)).toList());
+        List<Combatant> others = worthAttacking(standing(enemies).stream().filter(e -> e != target && SpellReach.hurts(spell.kind(), e)).toList());
         return others.stream().sorted(Comparator.comparingDouble((Combatant e) -> scoreTarget(self, e, weights)).reversed()).toList();
     }
 
@@ -982,7 +975,7 @@ public final class TacticalPolicy {
     /** Of the caster's cantrips with an attack roll that can hurt {@code target}, the one that deals most in a turn. */
     private static Optional<CantripAttack> bestCantripAttack(Combatant self, Combatant target) {
         List<CantripAttack> attacks = self.cantrips().stream()
-                .filter(cantrip -> cantrip.kind() instanceof SpellKind.AttackDamage && hurts(cantrip, target))
+                .filter(cantrip -> cantrip.kind() instanceof SpellKind.AttackDamage && SpellReach.hurts(cantrip.kind(), target))
                 .map(cantrip -> cantripAttack(self, cantrip, (SpellKind.AttackDamage) cantrip.kind()))
                 .toList();
         return Picks.firstMax(attacks, CantripAttack::perTurn);
