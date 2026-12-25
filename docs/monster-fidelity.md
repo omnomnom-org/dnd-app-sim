@@ -69,8 +69,9 @@ Details that matter when reading results:
   use. When the target drops, each attack that is left goes to another hero it reaches from where the monster stands
   (since rules version 6; before, the turn stopped there): see [hero-play.md](hero-play.md#the-rest-of-the-attacks).
 - **Shooting beside a hero.** A monster's ranged attack has Disadvantage while a hero that can act stands within 5 ft of
-  it (since rules version 6). It does not step back or change to a melee attack for that: it takes the option that deals
-  the most, as before.
+  it (since rules version 6), and counts for 0.6 of what it deals when the monster picks among its attacks: it uses its blade
+  on a target the blade reaches unless the bow is that much stronger. It does not step back or turn on another hero for that
+  ([hero-play.md](hero-play.md#shooting-beside-an-enemy)).
 - **Swaps.** "It can replace one attack with a Tail attack" widens the weakest attack of the routine, or the attack
   the text names. The monster then takes the stronger of the two.
 - **Legendary actions.** After another creature's turn a boss that can act spends one legendary action on the option
@@ -562,9 +563,10 @@ occupied cell but cannot end its turn while sharing its cell with another creatu
   roster. Before this change the attack was resolved after the move, out of reach, and never hit: of 1,852
   opportunity attacks in the scenario library's fights none dealt damage. They hit now, and carry the attacker's
   on-hit features (Rage damage, Sneak Attack, Stunning Strike and the rest), except Divine Smite, which cannot follow
-  an attack made as a reaction. Sneak Attack, Colossus Slayer and Stunning Strike reset on their owner's turn only,
-  so an opportunity attack carries them only if the owner's own turn did not: once a round where the rules say once
-  a turn. That understates rogues, rangers and monks a little and is left for the hero work.
+  an attack made as a reaction. Sneak Attack, Colossus Slayer and Stunning Strike are once a turn, on anybody's turn: an
+  opportunity attack carries them whether or not the owner's own turn did (since rules version 6; before, they came back on
+  the owner's turn only). A strike at a boss that moves for a legendary action falls between two turns and counts as the
+  turn before.
 - **A walk cut short.** A mover dropped by a strike lies where it was struck; one whose Speed is 0 after it stops
   there; one that is killed stays. A mover that is down or Incapacitated (Stunned, say) can then take no action for
   the rest of its turn. One that is merely held in place (Grappled or Restrained: Speed 0) has stopped walking and

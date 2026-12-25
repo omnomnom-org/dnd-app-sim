@@ -175,6 +175,7 @@ public final class Encounter {
             turnEnds(c);
             return;
         }
+        combatants.forEach(any -> any.features().forEach(Feature::onAnyTurnStart));
         // A creature has its reaction back at the start of its own turn, whether or not it can act on it.
         ctx.reactions().startTurnOf(c);
         // A boss refreshes its legendary actions at the start of its own turn.

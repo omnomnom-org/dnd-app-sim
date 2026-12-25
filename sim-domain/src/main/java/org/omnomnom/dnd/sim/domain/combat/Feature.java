@@ -17,8 +17,15 @@ public interface Feature {
 
     String id();
 
-    /** Start of the owner's turn: reset per-turn state, auto-activate, etc. */
+    /** Start of the owner's turn, if it can act on it: auto-activate, reset what lasts from one of its turns to the next, etc. */
     default void onTurnStart(Combatant self) {}
+
+    /**
+     * Start of a turn in the fight, the owner's or anybody else's: what the owner may do once a turn (Sneak Attack) it may do
+     * again. So a feature used on the owner's own turn can be used once more with a Reaction on another creature's. What
+     * happens between two turns, a boss's legendary action and a strike at it as it moves, belongs to the turn that has just ended.
+     */
+    default void onAnyTurnStart() {}
 
     /** Modify the owner's attack against {@code target} with {@code weapon}. */
     default OutgoingAttackMods outgoingAttack(Combatant self, Combatant target, AttackProfile weapon) {

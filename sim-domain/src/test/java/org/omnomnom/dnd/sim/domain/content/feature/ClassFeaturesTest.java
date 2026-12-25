@@ -158,7 +158,7 @@ class ClassFeaturesTest {
         assertThat(first.get(0).damage().count()).isEqualTo(2);
         assertThat(first.get(0).damage().sides()).isEqualTo(6);
         assertThat(s.onHit(ctx(self, target, RAPIER, Advantage.ADVANTAGE, false))).isEmpty();
-        s.onTurnStart(null);
+        s.onAnyTurnStart();
         assertThat(s.onHit(ctx(self, target, RAPIER, Advantage.ADVANTAGE, false))).hasSize(1);
     }
 
@@ -204,7 +204,7 @@ class ClassFeaturesTest {
         assertThat(first.get(0).damage().count()).isEqualTo(1);
         assertThat(first.get(0).damage().sides()).isEqualTo(8);
         assertThat(c.onHit(ctx(self, wounded, LONGBOW))).isEmpty();
-        c.onTurnStart(null);
+        c.onAnyTurnStart();
         assertThat(c.onHit(ctx(self, wounded, LONGBOW))).hasSize(1);
     }
 
@@ -394,7 +394,7 @@ class ClassFeaturesTest {
         assertThat(effect.get().dc()).isEqualTo(8 + 2 + 0);
         assertThat(self.resourceCount("focus")).isEqualTo(4);
         assertThat(s.onHitEffect(ctx(self, combatant("t"), FIST))).isEmpty();
-        s.onTurnStart(null);
+        s.onAnyTurnStart();
         assertThat(s.onHitEffect(ctx(self, combatant("t"), FIST))).isPresent();
     }
 
@@ -425,10 +425,10 @@ class ClassFeaturesTest {
         assertThat(s.onHitEffect(ctx(self, combatant("t"), bow))).isEmpty();
         StunningStrikeFeature fresh = new StunningStrikeFeature();
         for (int i = 0; i < 5; i++) {
-            fresh.onTurnStart(null);
+            fresh.onAnyTurnStart();
             fresh.onHitEffect(ctx(self, combatant("t"), FIST));
         }
-        fresh.onTurnStart(null);
+        fresh.onAnyTurnStart();
         assertThat(self.resourceCount("focus")).isZero();
         assertThat(fresh.onHitEffect(ctx(self, combatant("t"), FIST))).isEmpty();
     }
