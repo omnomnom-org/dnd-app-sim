@@ -196,6 +196,16 @@ public interface Feature {
         return Optional.empty();
     }
 
+    /**
+     * How the owner takes less of the damage of an attack roll that has hit it, as a Reaction (Uncanny Dodge, Deflect Attacks).
+     * Asked only when it has a Reaction to take, and the first answer of its features is what it does. Must be side-effect-free.
+     *
+     * @param types what kinds of damage are in what comes at it
+     */
+    default Optional<Blunting> bluntsHit(Combatant self, Combatant attacker, Set<DamageType> types) {
+        return Optional.empty();
+    }
+
     /** Whether attacks against the owner currently have advantage (for example Reckless Attack). */
     default boolean grantsAttackersAdvantage(Combatant self) {
         return false;

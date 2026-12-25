@@ -86,8 +86,9 @@ final class SpellAttacks {
         List<Damage.Component> rolled = new ArrayList<>();
         rolled.add(new Damage.Component(ad.damageType(), raw + perBeamBonus));
         Marks.extraDamage(self, target).ifPresent(mark -> rolled.add(markDamage(c, mark, result.crit())));
-        DamageApplier.Landed landed = applier.land(target, new Damage(rolled, result.crit()));
-        boosts.judgedBy(result, total -> total >= ac).log(ctx, self, landed.toDealt().taken());
+        AttackBoosts judged = boosts.judgedBy(result, total -> total >= ac);
+        DamageApplier.Landed landed = applier.landHit(self, target, new Damage(rolled, result.crit()));
+        judged.log(ctx, self, landed.toDealt().taken());
         return applier.followUp(self, target, landed);
     }
 

@@ -1,0 +1,80 @@
+package org.omnomnom.dnd.sim.domain.combat;
+
+import java.util.EnumSet;
+import java.util.Optional;
+import java.util.Set;
+import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
+import org.omnomnom.dnd.sim.domain.core.DamageType;
+
+/**
+ * What a creature does with its Reaction about an attack roll that has hit it. Every attack roll of a fight comes by here,
+ * whatever it is made with and on whoever's turn: a weapon's, an opportunity attack's, a legendary attack's, a spell's. The
+ * creature is asked twice. Once the roll is known: whether it turns the hit into a miss (Parry). And once the damage is:
+ * whether it takes less of it (Uncanny Dodge, Deflect Attacks).
+ *
+ * <p>It does so the first time in a round that it helps, and has no Reaction left then: neither for the next hit nor for an
+ * opportunity attack, until its own turn starts. That is a choice of this simulator, which has nobody to ask.
+ */
+final class HitReactions {
+
+    private final FightContext ctx;
+
+    HitReactions(FightContext ctx) {
+        this.ctx = ctx;
+    }
+
+    private boolean canReact(Combatant target) {
+        return Conditions.canReact(target) && ctx.reactions().available(target);
+    }
+
+    // ---- the hit becomes a miss ----------------------------------------------------------------
+
+    /**
+     * The parry that would turn an attack that hits with this total into a miss, if the target has one and its Reaction to spend
+     * on it. For a hit that the bonus would not turn it keeps the Reaction. Not to be asked about a d20 in the attacker's critical
+     * range, which hits whatever the Armor Class.
+     */
+    Optional<Parry> parryAgainst(Combatant target, AttackKind kind, int total) {
+        if (kind != AttackKind.MELEE || !canReact(target)) {
+            return Optional.empty();
+        }
+        return target.features().stream().map(Feature::parry).flatMap(Optional::stream)
+                .filter(p -> total < target.effectiveAc() + p.acBonus())
+                .findFirst();
+    }
+
+    /** Whether an attack that is no Critical Hit hits with this total: it reaches the Armor Class, and nothing turns it aside. */
+    boolean letsThrough(Combatant target, AttackKind kind, int total) {
+        return total >= target.effectiveAc() && parryAgainst(target, kind, total).isEmpty();
+    }
+
+    // ---- less of the damage --------------------------------------------------------------------
+
+    /**
+     * What {@code target} takes of the damage of an attack that hit it, once it has used its Reaction on it if it does. The use is
+     * logged before the attack is.
+     *
+     * @param damage as it came at the target
+     * @param dealt what the target's defenses left of that: the Reaction comes after Resistance and Vulnerability
+     */
+    int blunted(Combatant target, Combatant attacker, Damage damage, int dealt) {
+        if (dealt <= 0 || !canReact(target)) {
+            return dealt;
+        }
+        for (Feature f : target.features()) {
+            Optional<Blunting> how = f.bluntsHit(target, attacker, typesOf(damage));
+            if (how.isPresent()) {
+                ctx.reactions().spend(target);
+                ctx.log(CombatEvent.AbilityUse.harmless(target.id(), how.get().name(), CombatEvent.AbilityUse.REACTION));
+                return how.get().leaves(dealt, dice -> dice.roll(ctx.rng().stream(target.id() + ":" + f.id())));
+            }
+        }
+        return dealt;
+    }
+
+    private static Set<DamageType> typesOf(Damage damage) {
+        Set<DamageType> types = EnumSet.noneOf(DamageType.class);
+        damage.components().forEach(component -> types.add(component.type()));
+        return types;
+    }
+}

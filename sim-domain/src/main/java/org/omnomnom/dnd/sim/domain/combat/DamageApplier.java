@@ -1,9 +1,11 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
-import java.util.EnumSet;
+import java.util.EnumMap;
+import java.util.Map;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.IntUnaryOperator;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent.ConditionChange;
 import org.omnomnom.dnd.sim.domain.core.Ability;
@@ -21,6 +23,7 @@ final class DamageApplier {
     private final Rolls rolls;
     private final Concentration concentration;
     private final Effects effects;
+    private final HitReactions reactions;
     private Consumer<Combatant> atDeath = dead -> {};
 
     DamageApplier(FightContext ctx, Rolls rolls, Concentration concentration, Effects effects) {
@@ -28,6 +31,7 @@ final class DamageApplier {
         this.rolls = rolls;
         this.concentration = concentration;
         this.effects = effects;
+        this.reactions = new HitReactions(ctx);
     }
 
     /** What to do last when damage has killed a creature. What that sets off deals damage itself, so it is told afterwards. */
@@ -37,6 +41,11 @@ final class DamageApplier {
 
     Concentration concentration() {
         return concentration;
+    }
+
+    /** What the target of an attack roll does about a hit. */
+    HitReactions reactions() {
+        return reactions;
     }
 
     /**
@@ -83,25 +92,38 @@ final class DamageApplier {
      * attack logs its own event first, and then has the damage followed up.
      */
     Landed land(Combatant target, Damage damage) {
-        int dealt = 0;
+        return land(target, damage, IntUnaryOperator.identity());
+    }
+
+    /** The same for the damage of an attack roll that hit, of which the target may take less with its Reaction. */
+    Landed landHit(Combatant attacker, Combatant target, Damage damage) {
+        return land(target, damage, dealt -> reactions.blunted(target, attacker, damage, dealt));
+    }
+
+    /** @param reaction what is left of the damage, by what the target does about it after its defenses */
+    private Landed land(Combatant target, Damage damage, IntUnaryOperator reaction) {
         int absorbed = 0;
-        Set<DamageType> types = EnumSet.noneOf(DamageType.class);
+        int afterDefenses = 0;
+        Map<DamageType, Integer> taken = new EnumMap<>(DamageType.class);
         for (Damage.Component component : damage.components()) {
             DamageType type = component.type();
             if (target.absorbs(type)) {
                 absorbed += component.amount();
                 continue;
             }
-            int taken = DamageMitigation.applyResponse(component.amount(), target.damageResponseFor(type));
-            target.noteDamage(type, taken);
-            dealt += taken;
-            if (taken > 0) {
-                types.add(type);
+            int amount = DamageMitigation.applyResponse(component.amount(), target.damageResponseFor(type));
+            afterDefenses += amount;
+            if (amount > 0) {
+                taken.merge(type, amount, Integer::sum);
             }
+        }
+        int dealt = reaction.applyAsInt(afterDefenses);
+        if (dealt > 0) {
+            taken.forEach(target::noteDamage);
         }
         boolean wasConscious = target.isConscious();
         int left = target.hp() + target.tempHp();
-        boolean staysUp = wasConscious && dealt >= left && staysUp(target, dealt, types, damage.critical());
+        boolean staysUp = wasConscious && dealt >= left && staysUp(target, dealt, taken.keySet(), damage.critical());
         return new Landed(wasConscious, target.takeDamage(staysUp ? left - 1 : dealt, damage.critical()), dealt, absorbed);
     }
 

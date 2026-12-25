@@ -36,12 +36,14 @@ final class WeaponAttackResolver {
     private final Rolls rolls;
     private final DamageApplier damage;
     private final Riders riders;
+    private final HitReactions reactions;
 
     WeaponAttackResolver(FightContext ctx, Rolls rolls, DamageApplier damage, Riders riders) {
         this.ctx = ctx;
         this.rolls = rolls;
         this.damage = damage;
         this.riders = riders;
+        this.reactions = damage.reactions();
     }
 
     /**
@@ -92,7 +94,10 @@ final class WeaponAttackResolver {
                 new AttackParams(profile.attackBonus() + mods.toHit() + boosts.total(), target.effectiveAc(), adv,
                         profile.critRangeOrDefault()));
 
-        Optional<Parry> parry = parryOf(target, profile, result);
+        // A d20 in the critical range hits whatever the Armor Class.
+        Optional<Parry> parry = result.hit() && !result.crit()
+                ? reactions.parryAgainst(target, profile.kind(), result.total())
+                : Optional.empty();
         if (!result.hit() || parry.isPresent()) {
             boosts.log(ctx, self, 0);
             parry.ifPresent(p -> parried(target, self, p));
@@ -102,11 +107,11 @@ final class WeaponAttackResolver {
             return Optional.of(Dealt.NOTHING);
         }
 
-        // Judged before the damage lands: a target that drops can parry nothing.
-        AttackBoosts judged = boosts.judgedBy(result, total -> hitsWith(total, target, profile));
+        // Judged before the damage lands: a target that drops, or uses its Reaction on the damage, can parry nothing.
+        AttackBoosts judged = boosts.judgedBy(result, total -> reactions.letsThrough(target, profile.kind(), total));
         boolean crit = result.crit() || Conditions.isAutoCritTarget(target, within5);
         WeaponHit hit = new WeaponHit(self, target, profile, crit, adv, situation, source, turn);
-        DamageApplier.Landed landed = damage.land(target, hit.rollDamage(ctx));
+        DamageApplier.Landed landed = damage.landHit(self, target, hit.rollDamage(ctx));
         Dealt dealt = landed.toDealt();
         judged.log(ctx, self, dealt.taken());
         if (source == Source.ACTION) {
@@ -117,30 +122,6 @@ final class WeaponAttackResolver {
 
         applyOnHitEffects(hit);
         return Optional.of(dealt);
-    }
-
-    /**
-     * What the target turns the hit into a miss with, if it can: it parries the first hit that the bonus can turn, and so has
-     * no opportunity attack until its next turn; for one that the bonus would not turn it keeps the Reaction. A d20 in the
-     * attacker's critical range hits whatever the Armor Class.
-     */
-    private Optional<Parry> parryOf(Combatant target, AttackProfile profile, AttackResult result) {
-        return result.hit() && !result.crit() ? parryAgainst(result.total(), target, profile) : Optional.empty();
-    }
-
-    /** The parry that would turn an attack that hits with this total, if the target has one and its Reaction to spend on it. */
-    private Optional<Parry> parryAgainst(int total, Combatant target, AttackProfile profile) {
-        if (profile.kind() != AttackKind.MELEE || !Conditions.canReact(target) || !ctx.reactions().available(target)) {
-            return Optional.empty();
-        }
-        return target.features().stream().map(Feature::parry).flatMap(Optional::stream)
-                .filter(p -> total < target.effectiveAc() + p.acBonus())
-                .findFirst();
-    }
-
-    /** Whether an attack that is no Critical Hit would hit with this total: it reaches the Armor Class, and no parry turns it. */
-    private boolean hitsWith(int total, Combatant target, AttackProfile profile) {
-        return total >= target.effectiveAc() && parryAgainst(total, target, profile).isEmpty();
     }
 
     /**

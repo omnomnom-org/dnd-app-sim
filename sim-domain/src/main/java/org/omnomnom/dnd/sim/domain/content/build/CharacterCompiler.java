@@ -20,6 +20,7 @@ import org.omnomnom.dnd.sim.domain.content.equipment.WeaponInfo;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponProperty;
 import org.omnomnom.dnd.sim.domain.content.feature.AuraOfProtectionFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.ColossusSlayerFeature;
+import org.omnomnom.dnd.sim.domain.content.feature.DeflectAttacksFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.DivineSmiteFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.GreatWeaponFightingFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.MartialArtsFeature;
@@ -30,6 +31,7 @@ import org.omnomnom.dnd.sim.domain.content.feature.RelentlessHunterFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.SneakAttackFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.SteadyAimFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.StunningStrikeFeature;
+import org.omnomnom.dnd.sim.domain.content.feature.UncannyDodgeFeature;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.CoreRules;
@@ -59,6 +61,12 @@ public final class CharacterCompiler {
     private static final String HEIGHTENED_FOCUS = "monk-heightened-focus";
     /** Seed: "As a Bonus Action, you give yourself Advantage on your next attack roll on the current turn." */
     private static final String STEADY_AIM = "rogue-steady-aim";
+    /** Seed: "you can take a Reaction to halve the attack's damage against you". */
+    private static final String UNCANNY_DODGE = "rogue-uncanny-dodge";
+    /** Seed: "you can take a Reaction to reduce the attack's total damage against you". */
+    private static final String DEFLECT_ATTACKS = "monk-deflect-attacks";
+    /** Seed: "You can now use your Deflect Attacks feature against attacks that deal any damage type". */
+    private static final String DEFLECT_ENERGY = "monk-deflect-energy";
     /** Seed: "Taking damage can't break your Concentration on Hunter's Mark." */
     private static final String RELENTLESS_HUNTER = "ranger-relentless-hunter";
     /** Seed: "You have Advantage on attack rolls against the creature currently marked by your Hunter's Mark." */
@@ -293,6 +301,9 @@ public final class CharacterCompiler {
         if (spec.classInfo().hasFeature(STEADY_AIM, spec.level())) {
             granted.features.add(SteadyAimFeature::new);
         }
+        if (spec.classInfo().hasFeature(UNCANNY_DODGE, spec.level())) {
+            granted.features.add(UncannyDodgeFeature::new);
+        }
     }
 
     /** Favored Enemy grants free Hunter's Mark casts (uses = proficiency bonus); two later features ride on the mark. */
@@ -341,6 +352,10 @@ public final class CharacterCompiler {
         }
         if (spec.level() >= 5) {
             granted.features.add(StunningStrikeFeature::new);
+        }
+        if (spec.classInfo().hasFeature(DEFLECT_ATTACKS, spec.level())) {
+            boolean anyType = spec.classInfo().hasFeature(DEFLECT_ENERGY, spec.level());
+            granted.features.add(() -> new DeflectAttacksFeature(spec.level(), anyType));
         }
     }
 
