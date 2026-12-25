@@ -468,12 +468,20 @@ public final class Combatant {
 
     /** Whether the creature takes nothing of damage of that type and regains it as Hit Points (Fire Absorption). */
     public boolean absorbs(DamageType type) {
-        return features.stream().anyMatch(f -> f.absorbs(type));
+        for (Feature f : features) {
+            if (f.absorbs(type)) {
+                return true;
+            }
+        }
+        return false;
     }
 
-    /** Whether damage of that type cannot hurt the creature: it is immune to it, or absorbs it. */
+    /**
+     * Whether damage of that type cannot hurt the creature: it is immune to it, or absorbs it. A feature can make a creature
+     * resistant and not immune, so none is asked ({@link #damageResponseFor}): a policy asks this for every attack it weighs.
+     */
     public boolean isUnhurtBy(DamageType type) {
-        return damageResponseFor(type) == DamageResponse.IMMUNE || absorbs(type);
+        return damageResponses.get(type) == DamageResponse.IMMUNE || absorbs(type);
     }
 
     /** Tell the creature's features that it took {@code dealt} damage of {@code type} (after resistances). */
