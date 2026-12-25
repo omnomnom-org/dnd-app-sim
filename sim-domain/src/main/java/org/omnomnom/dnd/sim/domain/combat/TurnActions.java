@@ -297,4 +297,19 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
         mayWalkAgain();
         return dealt;
     }
+
+    @Override
+    public OptionalInt useInRoutine(SaveAction action, Cell aim) {
+        Funding funding = funding();
+        boolean paidByTheAttackAction = funding == Funding.ACTION || funding == Funding.EXTRA_ATTACK;
+        if (!canAct() || !paidByTheAttackAction) {
+            return OptionalInt.empty();
+        }
+        OptionalInt dealt = resolvers.saveActions().useInRoutine(self, action, aim);
+        if (dealt.isPresent()) {
+            pay(funding);
+            mayWalkAgain();
+        }
+        return dealt;
+    }
 }

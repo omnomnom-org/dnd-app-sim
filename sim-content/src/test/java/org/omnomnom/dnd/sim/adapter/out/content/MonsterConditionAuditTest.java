@@ -79,16 +79,17 @@ class MonsterConditionAuditTest {
     private static MonsterTemplate with(MonsterTemplate t, List<SaveAction> saveActions) {
         return new MonsterTemplate(
                 t.slug(), t.name(), t.cr(), t.ac(), t.maxHp(), t.abilities(), t.speedFt(), t.saveBonuses(), t.damageResponses(), t.attacks(), 0,
-                t.creatureType(), t.conditionImmunities(), t.routines(), List.of(), t.features(), t.fidelity(), saveActions);
+                t.creatureType(), t.conditionImmunities(), MonsterDamageAuditTest.attacksOf(t.routines()), List.of(), t.features(), t.fidelity(), saveActions);
     }
 
-    /** Every save action the monster has, its legendary ones as actions, so that it can use them on its own turn. */
+    /**
+     * Every save action the monster has, its legendary ones as actions, so that it can use them on its own turn. A legendary
+     * option that uses one of the monster's own actions is that action again.
+     */
     private static List<SaveAction> asActions(MonsterTemplate t) {
         List<SaveAction> all = new ArrayList<>(t.saveActions());
         t.legendaryOptions().stream().map(LegendaryOption::saveAction).filter(a -> a != null).forEach(all::add);
-        return all.stream().map(a -> new SaveAction(
-                a.name(), SaveAction.Cost.ACTION, a.area(), a.save(), a.dc(), a.damage(), a.damageType(), a.extraDamage(), a.halfOnSuccess(), a.immuneOnSuccess(),
-                a.usage(), a.onFail(), a.targetNeeds())).toList();
+        return all.stream().map(a -> a.at(SaveAction.Cost.ACTION)).distinct().toList();
     }
 
     private static List<CombatEvent> fight(MonsterTemplate t, TurnPolicy monsters, boolean victimSaves) {

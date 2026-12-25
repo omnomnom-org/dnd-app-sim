@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.AfterAll;
@@ -145,8 +146,9 @@ class MonsterFidelityCoverageTest {
         }
         assertThat(rows).isEqualTo(1392);
         assertThat(dropped).as("stat-block rows the compiler neither plays, sets aside as non-combat, nor lists as a gap").isEmpty();
-        // The rows played as save actions are on the template (91 actions, 6 bonus actions) or among its legendary options.
-        assertThat(accounted).containsEntry(SAVE_ACTION, 97).containsEntry(LEGENDARY_SAVE_OPTION, 18)
+        // The rows played as save actions are on the template (91 actions, 6 bonus actions) or among its legendary options:
+        // 18 with a saving throw of their own, and two that use one of the 91 by name.
+        assertThat(accounted).containsEntry(SAVE_ACTION, 97).containsEntry(LEGENDARY_SAVE_OPTION, 20)
                 // 34 + 34 + 1 + 20 + 3 + 1 + 1 + 2 + 2 + 4 of the traits by their kinds, six bursts, four that regenerate.
                 .containsEntry(MonsterFidelity.SECTION_TRAIT, 112).containsEntry(MonsterFidelity.SECTION_REACTION, 8);
     }
@@ -157,7 +159,7 @@ class MonsterFidelityCoverageTest {
         return t.slug() + " / " + section + " / " + name;
     }
 
-    /** The save actions the compiler plays, each as monster / section / name. */
+    /** The save actions the compiler plays, each as monster / section / name. A legendary option that uses one by name is none. */
     private static List<String> playedSaveActions() {
         List<String> played = new ArrayList<>();
         for (MonsterTemplate t : catalog.all()) {
@@ -165,7 +167,7 @@ class MonsterFidelityCoverageTest {
                 played.add(named(t, a.cost() == Cost.ACTION ? MonsterFidelity.SECTION_ACTION : MonsterFidelity.SECTION_BONUS_ACTION, a.name()));
             }
             t.legendaryOptions().stream()
-                    .filter(o -> o.saveAction() != null)
+                    .filter(o -> o.saveAction() != null && o.saveAction().name().equals(o.name()))
                     .forEach(o -> played.add(named(t, MonsterFidelity.SECTION_LEGENDARY_ACTION, o.name())));
         }
         return played;
@@ -254,9 +256,9 @@ class MonsterFidelityCoverageTest {
         // A ratchet. Modelling more of the stat blocks moves monsters up a tier: update the numbers when it does. A
         // change in the other direction means something that was played no longer is.
         assertThat(counts).as("monsters by how completely they are modelled")
-                .containsEntry(Tier.FULL, 127L)
-                .containsEntry(Tier.PARTIAL, 99L)
-                .containsEntry(Tier.MINIMAL, 115L);
+                .containsEntry(Tier.FULL, 134L)
+                .containsEntry(Tier.PARTIAL, 107L)
+                .containsEntry(Tier.MINIMAL, 100L);
         assertThat(catalog.all().stream().filter(t -> !t.attacks().isEmpty())).hasSize(337);
         assertThat(catalog.all().stream().filter(t -> t.attacks().isEmpty()).map(MonsterTemplate::slug))
                 .containsExactlyInAnyOrder("seahorse", "shrieker-fungus", "vampire-bat", "vampire-mist");
@@ -267,13 +269,13 @@ class MonsterFidelityCoverageTest {
         Map<String, Long> bySection = catalog.all().stream()
                 .flatMap(t -> t.fidelity().gaps().stream())
                 .collect(Collectors.groupingBy(Gap::section, Collectors.counting()));
-        // A ratchet like the tiers, and the table in docs/monster-fidelity.md: 393 gaps. Playing more of a stat block
+        // A ratchet like the tiers, and the table in docs/monster-fidelity.md: 366 gaps. Playing more of a stat block
         // takes gaps away or moves them to a secondary section (on-hit, on-fail); update the numbers when it does.
         assertThat(bySection).containsOnly(
                 Map.entry(MonsterFidelity.SECTION_ACTION, 114L),
-                Map.entry(MonsterFidelity.SECTION_MULTIATTACK, 26L),
+                Map.entry(MonsterFidelity.SECTION_MULTIATTACK, 1L),
                 Map.entry(MonsterFidelity.SECTION_BONUS_ACTION, 55L),
-                Map.entry(MonsterFidelity.SECTION_LEGENDARY_ACTION, 42L),
+                Map.entry(MonsterFidelity.SECTION_LEGENDARY_ACTION, 40L),
                 Map.entry(MonsterFidelity.SECTION_REACTION, 12L),
                 Map.entry(MonsterFidelity.SECTION_TRAIT, 63L),
                 Map.entry(MonsterFidelity.SECTION_ON_HIT, 63L),
@@ -561,8 +563,13 @@ class MonsterFidelityCoverageTest {
         }
     }
 
+    /** For each part of a routine, the names of the save actions it may be. */
+    private static List<List<String>> usesOf(MonsterTemplate t, int index) {
+        return t.routines().get(index).slots().stream().map(s -> s.saveActions().stream().map(SaveAction::name).toList()).toList();
+    }
+
     @Test
-    void aSaveActionNamedByAMultiattackIsPlayedOnItsOwnAndStillMissingFromTheMultiattack() {
+    void aSaveActionThatAMultiattackNamesIsAPartOfItsRoutine() {
         // "The chimera makes one Ram attack, one Bite attack, and one Claw attack. It can replace the Claw attack with
         // a use of Fire Breath if available." "Fire Breath (Recharge 5-6). Dexterity Saving Throw: DC 15, each creature
         // in a 15-foot Cone. Failure: 31 (7d8) Fire damage. Success: Half damage."
@@ -571,28 +578,50 @@ class MonsterFidelityCoverageTest {
                 FIRE_BREATH, Cost.ACTION, new Area.Cone(15), Ability.DEX, 15, Dice.of(7, 8, 0), DamageType.FIRE, List.of(),
                 true, false, new Usage.Recharge(5), List.of(), null));
         assertThat(routine(chimera, 0)).containsExactly(List.of("Ram"), List.of("Bite"), List.of("Claw"));
-        assertThat(chimera.fidelity().gaps()).containsExactly(gap(MonsterFidelity.SECTION_MULTIATTACK, FIRE_BREATH));
-        assertThat(chimera.fidelity().tier()).isEqualTo(Tier.MINIMAL);
+        assertThat(usesOf(chimera, 0)).containsExactly(List.of(), List.of(), List.of(FIRE_BREATH));
+        assertThat(chimera.fidelity().tier()).isEqualTo(Tier.FULL);
 
-        // "The behir makes one Bite attack and uses Constrict.": Constrict is played, but not as part of the Multiattack.
+        // "The behir makes one Bite attack and uses Constrict.": a part that is never an attack, so one attack a turn.
         MonsterTemplate behir = catalog.require("behir");
         assertThat(behir.saveActions()).extracting(SaveAction::name).containsExactly("Constrict", "Lightning Breath");
-        assertThat(behir.fidelity().gaps()).containsExactly(
-                gap(MonsterFidelity.SECTION_MULTIATTACK, "Constrict"),
-                gap(MonsterFidelity.SECTION_BONUS_ACTION, "Swallow"));
-        assertThat(behir.fidelity().tier()).isEqualTo(Tier.MINIMAL);
+        assertThat(routine(behir, 0)).containsExactly(List.of("Bite"), List.of());
+        assertThat(usesOf(behir, 0)).containsExactly(List.of(), List.of("Constrict"));
+        assertThat(behir.attacksPerTurn()).isEqualTo(1);
+        assertThat(behir.fidelity().gaps()).containsExactly(gap(MonsterFidelity.SECTION_BONUS_ACTION, "Swallow"));
 
-        // Every monster whose Multiattack names a save action that is played stays minimal.
+        // "The planetar makes three Radiant Sword attacks or uses Holy Burst twice.": a routine of its own.
+        MonsterTemplate planetar = catalog.require("planetar");
+        assertThat(routine(planetar, 1)).containsExactly(List.of(), List.of());
+        assertThat(usesOf(planetar, 1)).containsExactly(List.of("Holy Burst"), List.of("Holy Burst"));
+        assertThat(planetar.attacksPerTurn()).isEqualTo(3);
+
+        // "The naga makes two Bite attacks. It can replace any attack with a use of Poisonous Spittle."
+        assertThat(usesOf(catalog.require("guardian-naga"), 0)).containsExactly(List.of("Poisonous Spittle"), List.of("Poisonous Spittle"));
+
+        // "The kraken makes two Tentacle attacks and uses Fling, Lightning Strike, or Swallow.": Swallow is not played.
+        MonsterTemplate kraken = catalog.require("kraken");
+        assertThat(usesOf(kraken, 0)).containsExactly(List.of(), List.of(), List.of("Fling", "Lightning Strike"));
+        assertThat(kraken.fidelity().gaps()).contains(gap(MonsterFidelity.SECTION_ACTION, "Swallow"));
+    }
+
+    @Test
+    void everySaveActionThatAMultiattackNamesAndTheEnginePlaysIsInARoutineAndTheRestAreGaps() {
         List<String> named = new ArrayList<>();
         for (MonsterSource src : sources) {
             MonsterTemplate t = catalog.require(src.monster().monsterSlug());
-            List<String> parts = new ArrayList<>();
-            src.mechanics().routines().forEach(r -> r.steps().forEach(step -> parts.addAll(step.abilities())));
+            Set<String> parts = new TreeSet<>();
+            src.mechanics().routines().stream().filter(r -> r.condition() == null)
+                    .forEach(r -> r.steps().forEach(step -> parts.addAll(step.abilities())));
             src.mechanics().replacements().forEach(r -> parts.addAll(r.abilities()));
-            if (t.saveActions().stream().anyMatch(a -> parts.contains(a.name()))) {
+            Set<String> played = t.routines().stream().flatMap(r -> r.slots().stream()).flatMap(s -> s.saveActions().stream())
+                    .map(SaveAction::name).collect(Collectors.toCollection(TreeSet::new));
+            if (!played.isEmpty()) {
                 named.add(t.slug());
-                assertThat(t.fidelity().tier()).as(t.slug()).isEqualTo(Tier.MINIMAL);
             }
+            List<String> its = t.saveActions().stream().map(SaveAction::name).toList();
+            assertThat(played).as(t.slug()).isEqualTo(parts.stream().filter(its::contains).collect(Collectors.toCollection(TreeSet::new)));
+            parts.removeAll(played);
+            assertThat(parts).as(t.slug()).allMatch(part -> t.fidelity().gaps().stream().anyMatch(g -> g.name().equals(part)));
         }
         assertThat(named).containsExactly(
                 "aboleth", "adult-copper-dragon", "ancient-copper-dragon", "behir", "chain-devil", "chimera", "chuul", "doppelganger", "erinyes",
@@ -601,17 +630,20 @@ class MonsterFidelityCoverageTest {
     }
 
     @Test
-    void aLegendaryOptionThatUsesAnActionByNameIsStillAGap() {
-        // "Storm Bolt. The kraken uses Lightning Strike." and "Glare. The mummy uses Dreadful Glare. ..." have no
-        // saving throw of their own; the actions they name are played on the monster's own turn only.
+    void aLegendaryOptionMayUseASaveActionByName() {
+        // "Storm Bolt. The kraken uses Lightning Strike."
         MonsterTemplate kraken = catalog.require("kraken");
-        assertThat(kraken.saveActions()).extracting(SaveAction::name).containsExactly("Fling", "Lightning Strike");
-        assertThat(kraken.legendaryOptions()).isEmpty();
-        assertThat(kraken.fidelity().gaps()).contains(gap(MonsterFidelity.SECTION_LEGENDARY_ACTION, "Storm Bolt"));
+        assertThat(kraken.legendaryOptions()).containsExactly(new LegendaryOption(
+                "Storm Bolt", List.of(), 0, false, saveAction(kraken, "Lightning Strike").at(Cost.LEGENDARY), false));
+        assertThat(kraken.legendaryActions()).isEqualTo(3);
+        assertThat(kraken.fidelity().gaps()).contains(gap(MonsterFidelity.SECTION_LEGENDARY_ACTION, "Toxic Ink"));
+        // "Glare. The mummy uses Dreadful Glare. The mummy can't take this action again until the start of its next turn."
         MonsterTemplate mummy = catalog.require("mummy-lord");
-        assertThat(mummy.saveActions()).extracting(SaveAction::name).containsExactly("Dreadful Glare");
-        assertThat(mummy.legendaryOptions()).extracting(LegendaryOption::name).containsExactly("Necrotic Strike");
-        assertThat(mummy.fidelity().gaps()).contains(gap(MonsterFidelity.SECTION_LEGENDARY_ACTION, "Glare"));
+        assertThat(legendaryOption(mummy, "Glare")).isEqualTo(new LegendaryOption(
+                "Glare", List.of(), 0, false, saveAction(mummy, "Dreadful Glare").at(Cost.LEGENDARY), true));
+        // "If the aboleth has at least one creature Charmed or Grappled, it uses Consume Memories and regains 5 (1d10) Hit
+        // Points.": more than the use of an action.
+        assertThat(catalog.require("aboleth").fidelity().gaps()).contains(gap(MonsterFidelity.SECTION_LEGENDARY_ACTION, "Psychic Drain"));
     }
 
     @Test

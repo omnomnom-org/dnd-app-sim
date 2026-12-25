@@ -125,8 +125,8 @@ public final class MonsterCompiler {
 
     /**
      * The gaps without repeats: a part of a Multiattack that is also listed as a missing action in its own right is
-     * listed once, as the action. A part that names an action the engine does play on its own (a save action) is not a
-     * repeat: it stays listed as a part of the Multiattack, where the engine does not play it.
+     * listed once, as the action. (A part that names a save action the engine plays is a part of the routine, and none
+     * of the gaps: {@link MonsterTactics}.)
      */
     private static List<Gap> withoutRepeats(List<Gap> gaps) {
         List<Gap> out = new ArrayList<>();
@@ -291,7 +291,7 @@ public final class MonsterCompiler {
      * says of rising again (the troll): a hero does not know to burn a troll that lies there.
      */
     public static Combatant spawn(MonsterTemplate template, Placement placement) {
-        int extraAttacks = Math.max(0, template.attacksPerTurn() - 1);
+        int extraAttacks = Math.max(0, template.longestRoutine() - 1);
         return new Combatant(CombatantSpec.builder(
                         placement.id(), template.name(), placement.side(),
                         1, // monsters have no character level; proficiency comes from save overrides

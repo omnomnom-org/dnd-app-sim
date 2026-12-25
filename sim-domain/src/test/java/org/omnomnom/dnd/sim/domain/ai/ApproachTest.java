@@ -174,6 +174,11 @@ class ApproachTest {
         public OptionalInt useSaveAction(SaveAction action, Cell aim) {
             return api.useSaveAction(action, aim);
         }
+
+        @Override
+        public OptionalInt useInRoutine(SaveAction action, Cell aim) {
+            return api.useInRoutine(action, aim);
+        }
     }
 
     /**

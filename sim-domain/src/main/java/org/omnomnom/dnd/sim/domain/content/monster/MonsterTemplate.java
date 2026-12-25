@@ -60,8 +60,16 @@ public record MonsterTemplate(
         saveActions = List.copyOf(saveActions);
     }
 
-    /** How many attacks its Attack action makes: those of its longest routine, and none for a monster without attacks. */
+    /**
+     * How many attacks its Attack action makes at most, and none for a monster without attacks. A part of a routine that is
+     * always a save action ("and uses Constrict") is none.
+     */
     public int attacksPerTurn() {
+        return routines.stream().mapToInt(r -> (int) r.slots().stream().filter(s -> !s.options().isEmpty()).count()).max().orElse(0);
+    }
+
+    /** How many parts its longest routine has, attacks and save actions alike: what its Attack action pays for. */
+    int longestRoutine() {
         return routines.stream().mapToInt(r -> r.slots().size()).max().orElse(0);
     }
 }

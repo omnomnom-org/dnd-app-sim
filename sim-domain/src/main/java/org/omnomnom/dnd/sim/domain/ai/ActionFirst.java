@@ -79,6 +79,11 @@ record ActionFirst(TurnApi turn) implements TurnApi {
     // ---- the rest is the turn's ----------------------------------------------------------------
 
     @Override
+    public OptionalInt useInRoutine(SaveAction action, Cell aim) {
+        return turn.useInRoutine(action, aim);
+    }
+
+    @Override
     public Combatant self() {
         return turn.self();
     }

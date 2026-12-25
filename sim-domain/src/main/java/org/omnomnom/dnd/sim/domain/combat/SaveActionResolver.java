@@ -111,6 +111,16 @@ final class SaveActionResolver {
     }
 
     /**
+     * {@code self} uses a save action in the place of an attack of one of its routines. Whoever calls sees to the cost, that of
+     * the attack. Total damage dealt, or empty (nothing spent, rolled or logged) when no routine of the creature has a part
+     * that may be this action, or it cannot be {@linkplain #use used}.
+     */
+    OptionalInt useInRoutine(Combatant self, SaveAction action, Cell aim) {
+        boolean inARoutine = self.spec().routines().stream().anyMatch(routine -> routine.mayUse(action));
+        return inARoutine ? use(self, action, aim) : OptionalInt.empty();
+    }
+
+    /**
      * At the start of {@code self}'s turn each of its spent Recharge actions rolls a d6, from a stream of its own, and
      * is ready again on its minimum or more. They roll in the order the creature's spec lists them, one roll for each
      * name, and every roll is logged.

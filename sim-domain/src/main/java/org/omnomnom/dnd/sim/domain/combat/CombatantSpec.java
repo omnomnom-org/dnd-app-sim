@@ -87,6 +87,16 @@ public record CombatantSpec(
             throw new IllegalArgumentException("two save actions of one creature cannot have the same name");
         }
         requireOneLimitForEachName(saveActions, legendaryOptions);
+        requireItsOwnActions(routines, saveActions);
+    }
+
+    /** What a routine uses in place of an attack is one of the creature's own save actions that cost an action. */
+    private static void requireItsOwnActions(List<AttackRoutine> routines, List<SaveAction> own) {
+        boolean itsOwn = routines.stream().flatMap(r -> r.slots().stream()).flatMap(s -> s.saveActions().stream())
+                .allMatch(action -> action.cost() == SaveAction.Cost.ACTION && own.contains(action));
+        if (!itsOwn) {
+            throw new IllegalArgumentException("a routine uses the creature's own save actions, those that cost an action");
+        }
     }
 
     /**

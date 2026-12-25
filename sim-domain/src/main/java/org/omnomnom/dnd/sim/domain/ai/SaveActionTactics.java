@@ -24,8 +24,12 @@ import org.omnomnom.dnd.sim.domain.grid.GridMath;
  * assumed chance of a failed save, capped at what the creature has left, and what a failed save does to it beyond
  * damage ({@link #worthBeyondDamage}), summed over the opponents the area would catch. Who an aim would catch is always
  * asked of the engine ({@link TurnApi#saveActionVictims}) and never worked out here, so what is valued is what a use
- * would do: an opponent that has become immune to the action, or that is not in the state it asks for, counts for nothing. The aims considered are the cells of the
- * conscious opponents.
+ * would do: an opponent that has become immune to the action, or that is not in the state it asks for, counts for nothing.
+ * The aims considered are the cells of the conscious opponents.
+ *
+ * <p>One that is a part of the creature's Multiattack is used in its place in that routine, when it is worth more than the
+ * attack it takes the place of ({@link #usedInRoutine}). Used alone, instead of all attacks, it has to be worth more than the
+ * whole routine, itself included.
  *
  * <p>Only a creature with save actions gets anywhere here. For any other, each entry point asks the turn for its
  * available save actions, finds none and returns, having moved, rolled and changed nothing.
@@ -36,6 +40,10 @@ import org.omnomnom.dnd.sim.domain.grid.GridMath;
  *       many it would catch once there.
  *   <li>The creature's attacks count at their full expected damage even on a turn on which they cannot be made, so a
  *       save action worth less than they are is passed over for attacks that do not reach.
+ *   <li>A part of a routine that does something to only one creature is not saved up for whom the rest of the routine is
+ *       about to leave Prone or Grappled: each part is weighed as things stand when its turn comes.
+ *   <li>An effect that ends with the creature's own current turn still counts as being there, so that a gaze that frightens
+ *       until the end of its next turn is used on the same opponent every second turn.
  *   <li>A creature does not hold back a limited action (Recharge, so many a day) for a better moment, nor try its
  *       second-best save action when the best turns out not to be usable.
  *   <li>A creature with no attacks does not move while its save actions are spent.
@@ -133,6 +141,60 @@ final class SaveActionTactics {
                 .filter(plan -> plan.value() > 0).toList();
         Picks.firstMax(plans, Plan::value).ifPresent(best -> api.useSaveAction(best.action(), best.aim()));
     }
+
+    // ---- as a part of a routine ----------------------------------------------------------------
+
+    /**
+     * Use the best of these {@code actions}, those that one part of the creature's attack routine may be, in place of the attack
+     * that part would else be: of those that are ready, the one that is worth the most aimed as well as it can be from
+     * where the creature stands, if that is strictly more than {@code otherwise}. Returns whether one was used.
+     *
+     * @param otherwise what is expected of the attack; 0 when none can be made
+     */
+    static boolean usedInRoutine(TurnApi api, List<SaveAction> actions, double otherwise) {
+        return bestFromHere(api, actions)
+                .filter(best -> best.value() > otherwise)
+                .filter(best -> api.useInRoutine(best.action(), best.aim()).isPresent())
+                .isPresent();
+    }
+
+    /** What the best of these actions is worth from where the creature stands; 0 when none is ready or catches anybody. */
+    static double worthFromHere(TurnApi api, List<SaveAction> actions) {
+        return bestFromHere(api, actions).map(Plan::value).orElse(0.0);
+    }
+
+    /**
+     * What the best of these actions is worth before the creature moves: from where it stands or, for one that catches nobody
+     * from there, against {@code target} alone once the creature has closed in on it. 0 when none is ready.
+     */
+    static double worthOnceCloseTo(TurnApi api, List<SaveAction> actions, Combatant target) {
+        return readyAmong(api, actions).stream().mapToDouble(action -> fromHereOrOnceClose(api, action, target).value()).max().orElse(0);
+    }
+
+    /** Whether one of these actions is ready and would do something to {@code target} from this many feet. */
+    static boolean works(TurnApi api, List<SaveAction> actions, int distanceFt, Combatant target) {
+        return readyAmong(api, actions).stream()
+                .anyMatch(action -> distanceFt <= action.area().aimedReachFt() && worthTo(api, action, target) > 0);
+    }
+
+    /** What the action is worth against {@code target} alone, aimed at it from here or once the creature has closed in on it. */
+    private static double worthTo(TurnApi api, SaveAction action, Combatant target) {
+        return api.saveActionVictims(action, target.position()).contains(target)
+                ? worth(action, target)
+                : worthOnceClose(api, action, target);
+    }
+
+    private static Optional<Plan> bestFromHere(TurnApi api, List<SaveAction> actions) {
+        List<Plan> plans = readyAmong(api, actions).stream().map(action -> bestAim(api, action)).flatMap(Optional::stream).toList();
+        return Picks.firstMax(plans, Plan::value);
+    }
+
+    /** Those of {@code actions} whose limits let the creature use them now. The engine is not asked about none. */
+    private static List<SaveAction> readyAmong(TurnApi api, List<SaveAction> actions) {
+        return actions.isEmpty() ? List.of() : actions.stream().filter(api.availableSaveActions()::contains).toList();
+    }
+
+    // ---- what one is worth ---------------------------------------------------------------------
 
     /** The creature's save actions of that cost whose limits let it use them now, in the order it lists them. */
     private static List<SaveAction> ready(TurnApi api, SaveAction.Cost cost) {

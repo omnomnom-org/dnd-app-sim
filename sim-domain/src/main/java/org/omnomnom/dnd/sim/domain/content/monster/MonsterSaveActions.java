@@ -75,12 +75,26 @@ final class MonsterSaveActions {
         return played.stream().map(Played::action).filter(a -> a.cost() == SaveAction.Cost.ON_DEATH).toList();
     }
 
-    /** The legendary option of that name, when it is a save action the engine plays. */
-    Optional<LegendaryOption> legendaryOption(String name) {
-        return played.stream()
-                .filter(p -> p.action().cost() == SaveAction.Cost.LEGENDARY && p.action().name().equals(name))
-                .map(p -> LegendaryOption.of(p.action(), p.transcribed().oncePerRound()))
-                .findFirst();
+    /** The action of that name in the stat block's action section, when it is a save action the engine plays. */
+    Optional<SaveAction> action(String name) {
+        return named(name, SaveAction.Cost.ACTION).map(Played::action);
+    }
+
+    /**
+     * What the engine plays of a legendary option that makes no attack: the save action it is, or the monster's own save
+     * action that it uses by name, for a legendary action. The second keeps its name and with it its uses, whoever is immune
+     * to it and its line in the log; the option keeps its own. Empty when it is neither.
+     */
+    Optional<LegendaryOption> legendaryOption(MonsterMechanics.LegendaryOption option) {
+        if (option.use() != null) {
+            return action(option.use()).map(used -> new LegendaryOption(
+                    option.name(), List.of(), 0, false, used.at(SaveAction.Cost.LEGENDARY), option.oncePerRound()));
+        }
+        return named(option.name(), SaveAction.Cost.LEGENDARY).map(p -> LegendaryOption.of(p.action(), p.transcribed().oncePerRound()));
+    }
+
+    private Optional<Played> named(String name, SaveAction.Cost cost) {
+        return played.stream().filter(p -> p.action().cost() == cost && p.action().name().equals(name)).findFirst();
     }
 
     /** Whether the row of that section and name is played as a save action. */

@@ -148,6 +148,15 @@ public record SaveAction(
         }
     }
 
+    /**
+     * The same action at another cost: a legendary option "uses" one of the creature's actions. It keeps the name, so the two
+     * share what has been used of it and who is immune to it.
+     */
+    public SaveAction at(Cost otherCost) {
+        return new SaveAction(name, otherCost, area, save, dc, damage, damageType, extraDamage, halfOnSuccess, immuneOnSuccess,
+                usage, onFail, targetNeeds);
+    }
+
     /** Whether {@code target} is in the state the action asks of its targets when {@code self} uses it. */
     public boolean mayTarget(Combatant self, Combatant target) {
         return targetNeeds == null || targetNeeds.holds(self, target);

@@ -21,6 +21,7 @@ import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
 import org.omnomnom.dnd.sim.domain.grid.Area;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
@@ -31,6 +32,8 @@ import tools.jackson.databind.node.ObjectNode;
  */
 public final class ContentJson {
 
+    private static final String SAVE_ACTIONS = "saveActions";
+    private static final String ATTACKS = "attacks";
     private static final String NAME = "name";
     private static final String DAMAGE = "damage";
     private static final String TYPE = "type";
@@ -144,7 +147,7 @@ public final class ContentJson {
                 responses.put(type.code(), t.damageResponses().get(type).name().toLowerCase(Locale.ROOT));
             }
         }
-        ArrayNode attacks = n.putArray("attacks");
+        ArrayNode attacks = n.putArray(ATTACKS);
         t.attacks().forEach(a -> attacks.add(attack(a)));
         n.put("legendaryActions", t.legendaryActions());
         n.put("creatureType", t.creatureType());
@@ -157,13 +160,13 @@ public final class ContentJson {
         ArrayNode routines = n.putArray("routines");
         for (AttackRoutine routine : t.routines()) {
             ArrayNode slots = routines.addArray();
-            routine.slots().forEach(slot -> slots.add(attackRefs(t, slot.options())));
+            routine.slots().forEach(slot -> slots.add(slot(t, slot)));
         }
         ArrayNode options = n.putArray("legendaryOptions");
         for (LegendaryOption option : t.legendaryOptions()) {
             ObjectNode on = options.addObject();
             on.put(NAME, option.name());
-            on.set("attacks", attackRefs(t, option.attacks()));
+            on.set(ATTACKS, attackRefs(t, option.attacks()));
             on.put("moveFt", option.moveFt());
             on.put("provokes", option.provokes());
             on.put("oncePerRound", option.oncePerRound());
@@ -177,8 +180,21 @@ public final class ContentJson {
         fidelity.put("tier", t.fidelity().tier().code());
         ArrayNode gaps = fidelity.putArray("gaps");
         t.fidelity().gaps().forEach(g -> gaps.addObject().put("section", g.section()).put(NAME, g.name()));
-        ArrayNode saveActions = n.putArray("saveActions");
+        ArrayNode saveActions = n.putArray(SAVE_ACTIONS);
         t.saveActions().forEach(a -> saveActions.add(saveAction(a)));
+        return n;
+    }
+
+    /** A part of a routine: the attacks it may be, and with them the names of the save actions it may be instead, if any. */
+    private static JsonNode slot(MonsterTemplate t, AttackRoutine.Slot slot) {
+        ArrayNode attacks = attackRefs(t, slot.options());
+        if (slot.saveActions().isEmpty()) {
+            return attacks;
+        }
+        ObjectNode n = obj();
+        n.set(ATTACKS, attacks);
+        ArrayNode uses = n.putArray(SAVE_ACTIONS);
+        slot.saveActions().forEach(a -> uses.add(a.name()));
         return n;
     }
 

@@ -90,6 +90,9 @@ public final class MonsterMechanicsGenerator {
             "^The [a-z' -]+? (?:(moves up to half its Speed)( without provoking Opportunity Attacks)?, and it "
                     + "|can teleport up to (\\d+) feet to an unoccupied space it can see, and it )?"
                     + "makes one " + MultiattackGrammar.NAME + "(?: or " + MultiattackGrammar.NAME + ")? attack\\.$");
+    /** "The mummy uses Dreadful Glare. The mummy can't take this action again until the start of its next turn." */
+    private static final Pattern LEGENDARY_USE = Pattern.compile(
+            "^The [a-z' -]+? uses ([A-Z][A-Za-z' -]+)\\.( The [a-z' -]+? can't take this action again until the start of its next turn\\.)?$");
     private static final Pattern REACH = Pattern.compile("\\breach (\\d+) ft\\b");
     private static final Pattern PARENTHETICAL = Pattern.compile("\\s*\\(.*\\)$");
 
@@ -354,7 +357,7 @@ public final class MonsterMechanicsGenerator {
 
     // ---- legendary actions ---------------------------------------------------------------------
 
-    private static Optional<ObjectNode> legendary(String slug, List<Row> rows, JsonNode overrides) {
+    static Optional<ObjectNode> legendary(String slug, List<Row> rows, JsonNode overrides) {
         ArrayNode options = JSON.arrayNode();
         for (Row row : rows) {
             if (!row.section().equals(SECTION_LEGENDARY)) {
@@ -371,6 +374,13 @@ public final class MonsterMechanicsGenerator {
                     option.put("move", m.group(2) == null ? "half-speed" : "half-speed-unprovoking");
                 } else if (m.group(3) != null) {
                     option.put("teleportFt", Integer.parseInt(m.group(3)));
+                }
+            }
+            Matcher use = LEGENDARY_USE.matcher(row.text());
+            if (use.matches() && rows.stream().anyMatch(r -> r.section().equals(SECTION_ACTION) && r.name().equals(use.group(1)))) {
+                option.put(MultiattackGrammar.USE, use.group(1));
+                if (use.group(2) != null) {
+                    option.put(SaveActionsReader.ONCE_PER_ROUND, true);
                 }
             }
         }

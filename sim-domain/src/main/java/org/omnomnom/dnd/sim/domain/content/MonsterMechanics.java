@@ -142,8 +142,11 @@ public record MonsterMechanics(
      * @param halfSpeedMove the creature may first move up to half its Speed
      * @param moveFt a move of a stated distance before the attack (a teleport), in feet; 0 for none
      * @param provokes whether the move provokes opportunity attacks
+     * @param use the action of the stat block that the option uses ("The kraken uses Lightning Strike"); null when it names none
+     * @param oncePerRound an option that uses an action cannot be taken again until the start of the creature's next turn
      */
-    public record LegendaryOption(String name, List<String> attacks, boolean halfSpeedMove, int moveFt, boolean provokes) {
+    public record LegendaryOption(
+            String name, List<String> attacks, boolean halfSpeedMove, int moveFt, boolean provokes, String use, boolean oncePerRound) {
         public LegendaryOption {
             attacks = List.copyOf(attacks);
         }

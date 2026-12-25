@@ -190,17 +190,30 @@ class MonsterMechanicsFileTest {
         MonsterMechanics dragon = of("adult-red-dragon");
         assertThat(dragon.legendaryUses()).isEqualTo(3);
         assertThat(dragon.legendaryOptions()).containsExactly(
-                new LegendaryOption("Commanding Presence", List.of(), false, 0, false),
-                new LegendaryOption("Fiery Rays", List.of(), false, 0, false),
-                new LegendaryOption("Pounce", List.of(REND), true, 0, true));
+                new LegendaryOption("Commanding Presence", List.of(), false, 0, false, null, false),
+                new LegendaryOption("Fiery Rays", List.of(), false, 0, false, null, false),
+                new LegendaryOption("Pounce", List.of(REND), true, 0, true, null, false));
         assertThat(of("unicorn").legendaryOptions())
-                .contains(new LegendaryOption("Charging Horn", List.of("Radiant Horn"), true, 0, false));
+                .contains(new LegendaryOption("Charging Horn", List.of("Radiant Horn"), true, 0, false, null, false));
         assertThat(of("sphinx-of-lore").legendaryOptions())
-                .contains(new LegendaryOption("Arcane Prowl", List.of("Claw"), false, 30, false));
+                .contains(new LegendaryOption("Arcane Prowl", List.of("Claw"), false, 30, false, null, false));
         assertThat(of("mummy-lord").legendaryOptions())
-                .contains(new LegendaryOption("Necrotic Strike", List.of("Rotting Fist", "Channel Negative Energy"), false, 0, false));
+                .contains(new LegendaryOption("Necrotic Strike", List.of("Rotting Fist", "Channel Negative Energy"), false, 0, false, null, false));
         assertThat(of("tarrasque").legendaryOptions())
-                .contains(new LegendaryOption("Onslaught", List.of("Claw", "Tail"), true, 0, true));
+                .contains(new LegendaryOption("Onslaught", List.of("Claw", "Tail"), true, 0, true, null, false));
+    }
+
+    /** "The kraken uses Lightning Strike." "The mummy uses Dreadful Glare. The mummy can't take this action again until ...". */
+    @Test
+    void readsLegendaryActionsThatUseAnActionByName() {
+        assertThat(of("kraken").legendaryOptions())
+                .contains(new LegendaryOption("Storm Bolt", List.of(), false, 0, false, "Lightning Strike", false));
+        assertThat(of("mummy-lord").legendaryOptions())
+                .contains(new LegendaryOption("Glare", List.of(), false, 0, false, "Dreadful Glare", true));
+        assertThat(MECHANICS.values().stream().flatMap(m -> m.legendaryOptions().stream()).filter(o -> o.use() != null || o.oncePerRound()))
+                .extracting(LegendaryOption::name).containsExactlyInAnyOrder("Storm Bolt", "Glare");
+        // "... it uses Consume Memories and regains 5 (1d10) Hit Points."
+        assertThat(of("aboleth").legendaryOptions()).contains(new LegendaryOption("Psychic Drain", List.of(), false, 0, false, null, false));
     }
 
     @Test
@@ -562,7 +575,7 @@ class MonsterMechanicsFileTest {
     void theRowKindListsStillNameEverySaveAction() {
         // The transcription adds to the listed rows; it does not replace them.
         assertThat(of("young-red-dragon").rows()).containsExactly(new Row(ACTION, "Fire Breath", "save"));
-        assertThat(of("lich").legendaryOptions()).contains(new LegendaryOption("Disrupt Life", List.of(), false, 0, false));
+        assertThat(of("lich").legendaryOptions()).contains(new LegendaryOption("Disrupt Life", List.of(), false, 0, false, null, false));
     }
 
     // ---- reading the file ----------------------------------------------------------------------

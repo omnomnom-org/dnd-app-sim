@@ -176,4 +176,13 @@ public interface TurnApi {
      * be null. What is spent lasts for the fight: a new {@link Encounter} starts with every save action ready.
      */
     OptionalInt useSaveAction(SaveAction action, Cell aim);
+
+    /**
+     * Use a save action as one part of the creature's attack routine ("The behir makes one Bite attack and uses Constrict"), in
+     * place of an attack. It is paid for as {@link #attack} is: with the Attack action, and after that with the attacks that
+     * action has left, so the routine goes on after it. An attack that something else gives (Haste) does not pay for it. In all
+     * else it is {@link #useSaveAction}: the same limits, the same victims, the same answer. Empty, with nothing spent
+     * or logged, also when no routine of the creature has a part that may be this action.
+     */
+    OptionalInt useInRoutine(SaveAction action, Cell aim);
 }
