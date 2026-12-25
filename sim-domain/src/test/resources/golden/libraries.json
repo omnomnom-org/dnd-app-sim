@@ -1,6 +1,6 @@
 {
  "about": "Recorded from this engine by ./gradlew recordGoldenFiles. Do not edit. Record it again only when the engine is meant to behave differently: that is a behaviour change that must be explained in the pull request.",
- "stamp": {"rulesVersion":14,"libraryVersion":2},
+ "stamp": {"rulesVersion":15,"libraryVersion":2},
  "budget": {
   "1": {"easy":25,"low":50,"moderate":75,"high":100},
   "2": {"easy":50,"low":100,"moderate":150,"high":200},
