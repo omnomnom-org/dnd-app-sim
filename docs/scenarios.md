@@ -204,12 +204,13 @@ rate over the scenarios it played.
 
 ## What the libraries measure today
 
-Rules version 12, library version 2; 400 runs a solo scenario and 200 a party
+Rules version 13, library version 2; 400 runs a solo scenario and 200 a party
 scenario, with the evaluators' own seeds. These tables are the output of `./gradlew :sim-domain:scenarioCensus`,
 unedited; the same engine prints them again to the digit. A *dead cell* is a scenario (for a party: a scenario of one
 template) that every hero of the spread wins at least 0.95 of, or every hero at most 0.05 of: it tells no two heroes
-apart. Rules version 12 changed [fights of level 17 alone](#what-longer-effects-changed) and version 11 [the day](#what-the-day-changed) and no
-fight, so the tables of levels 3, 5 and 11 are those of version 10, but for the day's, which are those of version 11.
+apart. Rules version 13 changed [the barbarian's days](#what-the-barbarians-rest-changed) and no fight, version 12 [fights of level 17
+alone](#what-longer-effects-changed), and version 11 [the day](#what-the-day-changed) and no fight. So the tables of levels 3, 5 and 11 are
+those of version 10 and the tables of level 17 those of version 12, but for the day's.
 
 **At these runs the mean of the level 5 party library is above the ceiling of its band:** 0.855, where the band ends at 0.85.
 [`ScenarioBandsTest`](#the-bands) plays 8 runs a scenario, measures 0.840 and passes; no band, roster, count or difficulty was
@@ -475,8 +476,8 @@ heroes at level 5 lands before the owner of the project has decided the librarie
 
 | Level | The day's fights | Builds that clear a day | Day win rate of each build |
 |---|---|---|---|
-| 3 | solo-l3-single-easy, solo-l3-pack-easy, solo-l3-swarm-low, solo-l3-mixed-low | 7 of 12 | fighter 0.00, barbarian 0.06, rogue 0.13, ranger 0.00, paladin 0.13, monk 0.06, wizard 0.06, cleric 0.00, bard 0.00, sorcerer 0.06, warlock 0.63, druid 0.00 |
-| 5 | solo-l5-single-easy, solo-l5-pack-easy, solo-l5-swarm-easy, solo-l5-mixed-easy | 9 of 12 | fighter 0.25, barbarian 0.38, rogue 0.19, ranger 0.06, paladin 0.56, monk 0.19, wizard 0.13, cleric 0.00, bard 0.00, sorcerer 0.13, warlock 0.31, druid 0.00 |
+| 3 | solo-l3-single-easy, solo-l3-pack-easy, solo-l3-swarm-low, solo-l3-mixed-low | 7 of 12 | fighter 0.00, barbarian 0.19, rogue 0.13, ranger 0.00, paladin 0.13, monk 0.06, wizard 0.06, cleric 0.00, bard 0.00, sorcerer 0.06, warlock 0.63, druid 0.00 |
+| 5 | solo-l5-single-easy, solo-l5-pack-easy, solo-l5-swarm-easy, solo-l5-mixed-easy | 9 of 12 | fighter 0.25, barbarian 0.56, rogue 0.19, ranger 0.06, paladin 0.56, monk 0.19, wizard 0.13, cleric 0.00, bard 0.00, sorcerer 0.13, warlock 0.31, druid 0.00 |
 | 11 | solo-l11-single-easy, solo-l11-pack-easy, solo-l11-swarm-easy, solo-l11-mixed-easy | 10 of 12 | fighter 0.81, barbarian 0.94, rogue 0.56, ranger 0.31, paladin 0.75, monk 0.88, wizard 0.69, cleric 0.00, bard 0.00, sorcerer 0.88, warlock 1.00, druid 0.25 |
 | 17 | solo-l17-single-easy, solo-l17-pack-easy, solo-l17-swarm-easy, solo-l17-mixed-easy | 6 of 12 | fighter 0.56, barbarian 0.31, rogue 0.13, ranger 0.00, paladin 0.00, monk 0.69, wizard 0.06, cleric 0.00, bard 0.00, sorcerer 0.00, warlock 0.63, druid 0.00 |
 
@@ -732,6 +733,23 @@ the same fights on both engines, at the runs of the tables above (fights with an
 - **The day** of level 17 begins with a triceratops: 0.19 of the days won and 2.50 fights cleared (0.20 and 2.51 before), the monk 0.59 (0.63) and the fighter
   0.47 (0.50) over 400 days. The other levels' days are the same. A hero shakes off with [the rest](#the-adventuring-day) whatever the last fight left on
   it; one that turned to stone as the last enemy fell has not cleared the fight.
+
+### What the barbarian's rest changed
+
+Rules version 13 ends a Reckless Attack with the fight. Its price, Advantage for whoever attacks the barbarian, lasts "until the start of your
+next turn"; but a barbarian that had attacked recklessly in the last round of a fight took it through the hour's rest into the next one, and
+paid it there until its first turn. So it had been in every version before, and the barbarian's days in the sections above are counted that
+way. No single fight changes, for a hero comes to it fresh, and no other hero's day. Days won and fights cleared, 400 days each:
+
+| Level | Barbarian before | Barbarian after | Mean of the twelve builds before | After |
+|---|---|---|---|---|
+| 3 | 0.06 / 2.35 | 0.16 / 2.63 | 0.09 / 2.14 | 0.10 / 2.17 |
+| 5 | 0.34 / 3.07 | 0.45 / 3.21 | 0.20 / 2.58 | 0.21 / 2.59 |
+| 11 | 0.88 / 3.88 | 0.93 / 3.93 | 0.59 / 3.23 | 0.59 / 3.23 |
+| 17 | 0.20 / 3.14 | 0.26 / 3.22 | 0.19 / 2.50 | 0.20 / 2.51 |
+
+`RestedHeroTest` holds it for every hero: after a fight that is cut off and a full rest it plays the next fight event by event as one that has
+never fought.
 
 ### Against the libraries before the rule
 
