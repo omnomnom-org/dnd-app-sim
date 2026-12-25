@@ -125,33 +125,37 @@ class ConditionPolicyTest {
     }
 
     /** Something keeps the creature Prone, as Hideous Laughter does: it cannot stand up, and does not crawl. */
-    private static Combatant keptProne(AttackProfile... attacks) {
-        Combatant hero = new Combatant(spec(HERO, Side.PARTY, at(5, 5), attacks).build());
-        hero.applyEffect(EffectSpec.of(BEAST, "Laughter", new Ending.Rounds(5), Condition.PRONE));
-        return hero;
+    private static Combatant keptProne(CombatantSpec spec) {
+        Combatant c = new Combatant(spec);
+        c.applyEffect(EffectSpec.of("wizard", "Laughter", new Ending.Rounds(5), Condition.PRONE));
+        return c;
     }
 
     @Test
     void aCreatureThatCannotStandUpDoesNotDash() {
         CombatantSpec slowFoe = spec(BEAST, Side.ENEMY, at(25, 5), melee("Slam", 5, 5)).speedFt(5).build();
-        Combatant upright = new Combatant(spec(HERO, Side.PARTY, at(5, 5), melee("Sword", 5, 10)).build());
-        assertThat(roundOf(upright, new Combatant(slowFoe)).of(CombatEvent.Dash.class)).hasSize(1);
+        CombatantSpec hero = spec(HERO, Side.PARTY, at(5, 5), melee("Sword", 5, 10)).build();
+        assertThat(roundOf(new Combatant(hero), new Combatant(slowFoe)).of(CombatEvent.Dash.class)).hasSize(1);
 
-        EventLog log = roundOf(keptProne(melee("Sword", 5, 10)), new Combatant(slowFoe));
+        EventLog log = roundOf(keptProne(hero), new Combatant(slowFoe));
         assertThat(log.of(CombatEvent.Dash.class)).isEmpty();
         assertThat(log.of(CombatEvent.Move.class)).isEmpty();
     }
 
+    /**
+     * With a stat block's routine, which attacks the one opponent it was planned for or nobody. On its feet the creature
+     * walks over and finishes the frail one off; kept Prone it does not plan with movement it cannot use.
+     */
     @Test
     void aCreatureThatCannotStandUpAttacksWhomItReachesFromWhereItLies() {
-        Combatant sturdy = new Combatant(spec("sturdy", Side.ENEMY, at(6, 5)).build());
-        CombatantSpec frail = CombatantSpec.builder("frail", "frail", Side.ENEMY, 5, AbilityScores.allTens(), 1, 5).position(at(5, 8)).build();
-        // On its feet it walks over and finishes the frail one off; two steps would do.
-        Combatant upright = new Combatant(spec(HERO, Side.PARTY, at(5, 5), melee("Sword", 5, 10)).build());
-        assertThat(roundOf(upright, sturdy, new Combatant(frail)).of(CombatEvent.Attack.class))
+        AttackProfile claw = melee("Claw", 5, 10);
+        CombatantSpec beast = spec(BEAST, Side.ENEMY, at(5, 5), claw)
+                .routines(List.of(new AttackRoutine(List.of(new AttackRoutine.Slot(List.of(claw)))))).build();
+        Combatant sturdy = new Combatant(spec("sturdy", Side.PARTY, at(6, 5)).build());
+        CombatantSpec frail = CombatantSpec.builder("frail", "frail", Side.PARTY, 5, AbilityScores.allTens(), 1, 5).position(at(5, 8)).build();
+        assertThat(roundOf(new Combatant(beast), sturdy, new Combatant(frail)).of(CombatEvent.Attack.class))
                 .extracting(CombatEvent.Attack::target).containsExactly("frail");
-
-        assertThat(roundOf(keptProne(melee("Sword", 5, 10)), sturdy, new Combatant(frail)).of(CombatEvent.Attack.class))
+        assertThat(roundOf(keptProne(beast), sturdy, new Combatant(frail)).of(CombatEvent.Attack.class))
                 .extracting(CombatEvent.Attack::target).containsExactly("sturdy");
     }
 
