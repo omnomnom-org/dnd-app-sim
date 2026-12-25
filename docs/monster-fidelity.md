@@ -881,6 +881,10 @@ rogue's one, 0.84 for a barbarian's two. What cannot hurt the one that asks coun
 left of its own turn, and pays for a slot; the slots of another are seen and not priced, as those of a caster are. What depends on the roll (a
 goblin's "if the attack roll had Advantage") or on a run before the blow (a boar's) is not foreseen and does not count.
 
+A whole turn is measured, so a Sneak Attack that has been spent on this turn still counts for the attacks that are left of it. An opportunity
+attack that a walk would provoke, a legendary action, and what a Haste, a Bless or a Vicious Mockery is worth go by the attacks as they are,
+with nothing on top.
+
 That is not too much: in the party libraries a rogue has its Sneak Attack on 0.8 of the turns on which it attacks, a barbarian its Frenzy on 0.8
 of them at level 3 and on nearly all at level 11, and a paladin with a slot smites on 0.6 and 0.7 of them.
 

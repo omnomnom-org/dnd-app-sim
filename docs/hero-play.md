@@ -665,8 +665,8 @@ reactions, and die at 0 Hit Points. For heroes that means as well:
   deflected it. What is done it sees: a Shield that is up, the slot it took, a Reaction that is spent.
 - A caster keeps no slot back for a Shield: the Burning Hands that take its last slot of level 1 cost it no more for that.
 - **Nobody holds a line.** What would let a tank keep monsters from the casters behind it was tried in prototypes, on the party libraries
-  before rules version 15, and not built; the figures are what the mean win rate of the fighter's, the barbarian's and the paladin's
-  parties lost or gained at levels 3 / 5 / 11 / 17. Grappling an enemy instead of an attack (which neither a shield nor a greataxe leaves a hand
+  before rules version 15, and not built; the figures are what the mean win rate over the thirteen heroes lost or gained at levels
+  3 / 5 / 11 / 17. Grappling an enemy instead of an attack (which neither a shield nor a greataxe leaves a hand
   for): −0.04 / −0.02 / 0.00 / 0.00. Shoving it Prone: −0.07 / −0.02 / 0.00 / −0.01. Interception and Protection in place of the
   Defense style, which are not in the seed: 0.00 / −0.01 / −0.04 / −0.01 and +0.01 / −0.01 / −0.04 / −0.01. A tank that stays beside the
   wizard and does not go to the enemy: −0.06 / −0.08 / −0.15 / −0.08. What makes a monster stay with the tank is that the tank

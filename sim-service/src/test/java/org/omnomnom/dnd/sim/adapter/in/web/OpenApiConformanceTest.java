@@ -126,7 +126,7 @@ class OpenApiConformanceTest {
             """
             {"level":11,"party":[{"type":"build","genome":{"classSlug":"paladin"}},{"type":"filler","role":"healer"},{"type":"filler","role":"buffer"},
              {"type":"filler","role":"controller"},{"type":"filler","role":"sustained-dps"}],
-             "enemies":[{"monsterSlug":"young-red-dragon","count":1},{"monsterSlug":"winter-wolf","count":2}],"runs":4,"seed":14,"includeLog":true,"logRun":1}""",
+             "enemies":[{"monsterSlug":"young-red-dragon","count":1},{"monsterSlug":"winter-wolf","count":2}],"runs":4,"seed":5,"includeLog":true,"logRun":1}""",
             """
             {"level":5,"party":[{"type":"build","genome":{"classSlug":"ranger"}},{"type":"filler","role":"healer"},{"type":"filler","role":"buffer"},
              {"type":"filler","role":"controller"}],"enemies":[{"monsterSlug":"goblin-warrior","count":20}],"runs":3,"seed":8,"includeLog":true}""",
