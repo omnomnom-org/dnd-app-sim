@@ -96,7 +96,11 @@ final class SpellResolver {
         if (quickened) {
             return resources.bonus && self.resourceCount(ResourceIds.SORCERY) >= ResourceIds.QUICKENED_SPELL_COST;
         }
-        return spell.action() == Spell.CastingTime.BONUS ? resources.bonus : resources.action;
+        return switch (spell.action()) {
+            case ACTION -> resources.action;
+            case BONUS -> resources.bonus;
+            case REACTION -> false; // that is cast when what it answers happens (HitReactions)
+        };
     }
 
     /**
@@ -151,6 +155,7 @@ final class SpellResolver {
             case SpellKind.Buff buff -> buff(c, buff);
             case SpellKind.SaveDamage sd -> saves.saveDamage(c, sd);
             case SpellKind.Mark mark -> mark(c);
+            case SpellKind.Ward ward -> throw new IllegalStateException("a ward is no action of a turn: " + c.spell().name());
         };
     }
 

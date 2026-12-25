@@ -87,8 +87,8 @@ final class Riders {
 
     private boolean saves(Combatant attacker, Combatant target, String attack, List<Rider> riders, Rider.Save save) {
         String label = attacker.id() + ":" + attack + ":rider:" + target.id() + Rolls.SAVE_SUFFIX;
-        boolean conditionAtStake = riders.stream().filter(rider -> save.equals(rider.save())).anyMatch(Rider::weighsMoreThanARoll);
-        SavingThrow asked = SavingThrow.against(save.ability(), save.dc()).withConditionAtStake(conditionAtStake);
+        SavingThrow asked = SavingThrow.against(save.ability(), save.dc())
+                .withAtStake(riders.stream().filter(rider -> save.equals(rider.save())).toList());
         return rolls.save(label, target, asked, attack + ":rider:" + attacker.id()).success();
     }
 

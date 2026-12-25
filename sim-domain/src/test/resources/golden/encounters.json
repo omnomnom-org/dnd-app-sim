@@ -1,6 +1,6 @@
 {
  "about": "Recorded from this engine by ./gradlew recordGoldenFiles. Do not edit. Record it again only when the engine is meant to behave differently: that is a behaviour change that must be explained in the pull request.",
- "stamp": {"rulesVersion":14,"libraryVersion":2,"input":"2e09f0ea69d8c659a0dffe85ca4caf2726b39a294bc321884ba081e302fdba4d"},
+ "stamp": {"rulesVersion":15,"libraryVersion":2,"input":"2e09f0ea69d8c659a0dffe85ca4caf2726b39a294bc321884ba081e302fdba4d"},
  "results": [
   {
    "name": "melee-brawl",

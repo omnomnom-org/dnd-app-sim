@@ -41,13 +41,15 @@ public sealed interface CombatEvent {
     }
 
     /**
-     * @param damage the damage after the target's defenses, whether it had that many Hit Points left or not
+     * An attack with a weapon on the attacker's turn. What the target does about the hit with its Reaction is logged before it.
+     *
+     * @param damage the damage after the target's defenses and Reaction, whether it had that many Hit Points left or not
      * @param taken the Hit Points the target lost by it, temporary ones included: never more than {@code damage}
      */
     record Attack(String attacker, String target, String weapon, int d20, boolean hit, boolean crit, int damage, int taken)
             implements CombatEvent {}
 
-    /** An opportunity attack; {@code damage} and {@code taken} as of an {@link Attack}. */
+    /** An opportunity attack; all of it as of an {@link Attack}: one that hits and does no damage is a {@code hit}. */
     record Opportunity(String attacker, String target, boolean hit, int damage, int taken) implements CombatEvent {}
 
     /** A cast; {@code damage} and {@code taken} as of an {@link Attack}, summed over the creatures it hurt. */
@@ -88,13 +90,19 @@ public sealed interface CombatEvent {
 
     record ConcentrationBroken(String id) implements CombatEvent {}
 
-    /** Non-spell healing (Paladin Lay on Hands). */
+    /**
+     * Hit Points by something other than a spell: Lay on Hands, a monster that regenerates or absorbs damage, and the rise of a barbarian
+     * that its Relentless Rage keeps up, which comes just after the {@link AbilityUse} of that name.
+     */
     record Heal(String source, String target, int amount) implements CombatEvent {}
 
     /** The Ranger placed Hunter's Mark on a target. */
     record Marked(String source, String target) implements CombatEvent {}
 
-    /** A legendary action: a boss attacked between other creatures' turns; {@code damage} and {@code taken} as of an {@link Attack}. */
+    /**
+     * A legendary action: a boss attacked between other creatures' turns; {@code damage} and {@code taken} as of an {@link Attack}. A
+     * miss and a hit of which nothing is left look alike.
+     */
     record Legendary(String source, String target, int damage, int taken) implements CombatEvent {}
 
     /** A buff was placed on an ally. {@code source} is the caster, {@code target} the recipient. */
@@ -113,9 +121,11 @@ public sealed interface CombatEvent {
      * A creature used a named ability that is neither an attack nor a spell: an action that forces saving throws (a breath
      * weapon, a roar) or an aura that somebody's turn has started in; what an effect costs its bearer at the start of its turn,
      * under the name of the attack or action it came with; an attempt to break free of what holds it ({@code "Escape"}) or to
-     * wake an ally ({@code "Wake"}); a rogue's {@code "Steady Aim"}; or a move of its stat block (a charge, a rampage, a
-     * teleport). The last four have no target and no damage, and a move is logged before the walk, the attack or the teleport
-     * it leads to, which are events of their own. An action that forces saves is logged after everything the damage caused
+     * wake an ally ({@code "Wake"}); a rogue's {@code "Steady Aim"}; a move of its stat block (a charge, a rampage, a
+     * teleport); or what it does on another's turn about a hit, a failed save or a drop to 0 Hit Points ({@code "Uncanny Dodge"},
+     * {@code "Indomitable"}, {@code "Relentless Rage"}). All of these from the escape on have no target and no damage, but for a
+     * riposte. A move is logged before the walk, the attack or the teleport it leads to, and what is done about a hit before the
+     * attack; those are events of their own. An action that forces saves is logged after everything the damage caused
      * and before the conditions that a failed save brings. An area also hurts the opponents that lie in it at 0 Hit Points:
      * they are in neither figure here, and what it did to them is in their {@link DeathSave} and {@link Death} events.
      *
@@ -133,7 +143,7 @@ public sealed interface CombatEvent {
         /** The {@code cost} of what costs a creature nothing of its turn. */
         public static final String NO_COST = "none";
 
-        /** A use that hurts nobody: an attempt to break free, Steady Aim, a Legendary Resistance. */
+        /** A use that hurts nobody: an attempt to break free, Steady Aim, a Legendary Resistance, a dodge. */
         public static AbilityUse harmless(String source, String ability, String cost) {
             return new AbilityUse(source, ability, cost, 0, 0, 0);
         }

@@ -86,6 +86,14 @@ public final class Conditions {
     }
 
     /**
+     * Whether {@code viewer} can see {@code other}: it is not Blinded, and the other is not Invisible. In this arena nothing else
+     * is in the way.
+     */
+    public static boolean sees(Combatant viewer, Combatant other) {
+        return !viewer.hasCondition(Condition.BLINDED) && !other.hasCondition(Condition.INVISIBLE);
+    }
+
+    /**
      * What the conditions of both creatures bring to an attack roll from {@code attacker} against {@code defender}.
      * {@code attackerWithin5} affects Prone (melee versus ranged). Other sources are added by the caller.
      *

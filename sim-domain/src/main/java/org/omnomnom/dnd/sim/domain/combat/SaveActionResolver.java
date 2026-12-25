@@ -234,33 +234,24 @@ final class SaveActionResolver {
         Damage rolled = action.rollDamage(ctx.rng().stream(self.id() + ":" + action.name() + ":dmg"));
         // Every victim saves before anybody is hurt: an aura or a buff that is in place when the action is used helps
         // them all, whoever the same action drops or shakes out of concentration.
-        boolean[] saved = new boolean[victims.size()];
-        for (int i = 0; i < saved.length; i++) {
-            saved[i] = saves(self, action, victims.get(i));
-        }
-        boolean[] fallenSaved = new boolean[fallen.size()];
-        for (int i = 0; i < fallenSaved.length; i++) {
-            fallenSaved[i] = saves(self, action, fallen.get(i));
-        }
+        List<Caught> standing = new ArrayList<>();
+        victims.forEach(victim -> standing.add(saves(self, action, victim, rolled)));
+        List<Caught> lying = new ArrayList<>();
+        fallen.forEach(victim -> lying.add(saves(self, action, victim, rolled)));
         Dealt total = Dealt.NOTHING;
-        for (int i = 0; i < saved.length; i++) {
-            total = total.plus(hurt(self, action, victims.get(i), saved[i], rolled));
+        for (Caught caught : standing) {
+            total = total.plus(applier.deal(self, caught.who(), caught.takes()));
         }
         // What a creature at 0 Hit Points takes removes none: it is not part of the damage dealt. Nor are the fallen counted.
-        for (int i = 0; i < fallenSaved.length; i++) {
-            boolean hasHitPoints = fallen.get(i).isConscious();
-            Dealt dealt = hurt(self, action, fallen.get(i), fallenSaved[i], rolled);
+        for (Caught caught : lying) {
+            boolean hasHitPoints = caught.who().isConscious();
+            Dealt dealt = applier.deal(self, caught.who(), caught.takes());
             total = hasHitPoints ? total.plus(dealt) : total;
         }
         ctx.log(new CombatEvent.AbilityUse(
                 self.id(), action.name(), action.cost().code(), victims.size(), total.damage(), total.taken()));
-        List<Combatant> failed = new ArrayList<>();
-        for (int i = 0; i < saved.length; i++) {
-            if (!saved[i] && victims.get(i).isConscious()) {
-                failed.add(victims.get(i));
-            }
-        }
-        riders.onFailedSave(failed, self, action);
+        riders.onFailedSave(
+                standing.stream().filter(caught -> !caught.saved() && caught.who().isConscious()).map(Caught::who).toList(), self, action);
         return total.damage();
     }
 
@@ -289,26 +280,21 @@ final class SaveActionResolver {
         return action.mayTarget(self, target) && (uses == null || !uses.isImmune(action, target));
     }
 
+    /** A creature that a use has caught, once it has saved or failed to: what comes at it of the damage is settled with that. */
+    private record Caught(Combatant who, boolean saved, Damage takes) {}
+
     /** One victim's saving throw, from a stream of its own; a success may make it immune from now on. */
-    private boolean saves(Combatant self, SaveAction action, Combatant victim) {
+    private Caught saves(Combatant self, SaveAction action, Combatant victim, Damage rolled) {
         String label = self.id() + ":" + action.name() + ":" + victim.id() + Rolls.SAVE_SUFFIX;
+        boolean evades = victim.evades(action.save());
+        // A creature that is out of the fight gets nothing of the action but its damage.
         SavingThrow asked = SavingThrow.against(action.save(), action.dc())
-                .withConditionAtStake(action.onFail().stream().anyMatch(Rider::weighsMoreThanARoll));
+                .withAtStake(victim.isInTheFight() ? action.onFail() : List.of())
+                .withDamageAtStake(DamageApplier.wouldDeal(victim, rolled.afterSave(false, action.halfOnSuccess(), evades)));
         boolean saved = rolls.save(label, victim, asked, action.name() + ":" + self.id()).success();
         if (saved && action.immuneOnSuccess()) {
             recordOf(self).makeImmune(action, victim);
         }
-        return saved;
-    }
-
-    /**
-     * What one victim takes: on a success each component is halved (rounded down) or dropped, and each is then reduced
-     * by the victim's response to its type.
-     */
-    private Dealt hurt(Combatant self, SaveAction action, Combatant victim, boolean saved, Damage rolled) {
-        if (saved && !action.halfOnSuccess()) {
-            return Dealt.NOTHING;
-        }
-        return applier.deal(self, victim, saved ? rolled.halved() : rolled);
+        return new Caught(victim, saved, rolled.afterSave(saved, action.halfOnSuccess(), evades));
     }
 }

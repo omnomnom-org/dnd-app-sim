@@ -183,6 +183,8 @@ public final class Encounter {
         turnStarts(c);
         boolean startsAtZero = c.isDying();
         resolvers.startOfTurn().comesTo(c);
+        // "Until the start of your next turn" is over with a turn the creature loses as well.
+        c.features().forEach(f -> f.onTurnStart(c));
         if (startsAtZero) {
             // Start of turn: a dying creature rolls a death save and does nothing else.
             rollDeathSave(c);
@@ -256,13 +258,8 @@ public final class Encounter {
         }
     }
 
-    /** A normal turn: start-of-turn feature hooks, then the creature's policy acts with fresh turn resources. */
+    /** A normal turn: the creature's policy acts with fresh turn resources. */
     private void act(Combatant c) {
-        // Start-of-turn feature hooks (reset per-turn state).
-        for (Feature f : c.features()) {
-            f.onTurnStart(c);
-        }
-
         ctx.log(new CombatEvent.Turn(c.id(), round));
         TurnResources resources = new TurnResources(
                 Conditions.effectiveSpeedFt(c), c.hasExtraAttackAction() ? 1 : 0, c.hasOnlyOneOfActionAndBonusAction());
@@ -270,6 +267,7 @@ public final class Encounter {
             resources.bonusStrikes += f.bonusAttackActions(c);
         }
         policyFor.apply(c).act(TurnActions.begin(c, resources, resolvers));
+        ctx.turnIsDone();
     }
 
     /**

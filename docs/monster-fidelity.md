@@ -838,7 +838,8 @@ more of
 - **its best damage spell**: of its cantrips and of the damage spells it has a slot for, each from the highest slot it has left. A spell
   attack counts its average damage times its rays at the same 0.6, a spell with a saving throw three quarters of its average, or
   half when a success avoids it all. One creature is caught, whatever Hit Points it has. A druid in the form of a Beast casts nothing,
-  and is worth the Beast's attacks until it leaves the form.
+  and is worth the Beast's attacks until it leaves the form. A Shield is no damage; the slot it would take counts for the damage
+  spells until it has taken it.
 
 A wizard of level 5 with a slot for its Fireball is worth 21 a turn, and 2.1 with its weapon, which was all that counted before
 there was this measure; a fighter of that level is worth 13.2. When the slots are spent the wizard counts for its cantrip. The
@@ -870,8 +871,10 @@ turn's attacks could finish somebody; whether a walk past somebody is worth its 
 walker's own Armor Class; and what a healer has to fear. So a knight swings its Greatsword (+5) and leaves the Heavy Crossbow (+2),
 which deals a little more, and monsters breathe at the well armored and claw the others.
 
-**What it leaves out:** Critical Hits, the die a Bless adds, Steady Aim, what conditions do to a roll, and the reactions that raise an
-Armor Class (Shield, Parry). The chance that a save fails stays at 0.5 for everybody. How near a creature goes is settled by the
+**What it leaves out:** Critical Hits, the die a Bless adds, Steady Aim, what conditions do to a roll, and what the target may still do about
+the hit with its Reaction, be it more Armor Class (Shield, Parry) or less damage ([Uncanny Dodge, Deflect
+Attacks](hero-play.md#a-reaction-to-a-hit)). Once a Shield is up it is Armor Class like any other and counts, and a creature that has used its
+Reaction threatens nobody who walks past it. The chance that a save fails stays at 0.5 for everybody. How near a creature goes is settled by the
 attacks that deal most when they hit. And nobody goes for the one that is easiest to hit for that alone.
 
 ## Assumptions
@@ -1240,8 +1243,9 @@ its move in a fight.
 ## What changed in the numbers
 
 **What conditions changed** (rules version 5), **what the Attack action changed** (rules version 6), **what traits, reactions and
-dying changed** (rules version 7), **what routines and moves changed** (rules version 9) and **what [the chance to hit and the
-casters' spells](scenarios.md#what-the-chance-to-hit-and-the-casters-spells-changed) changed** (rules version 14) are in
+dying changed** (rules version 7), **what routines and moves changed** (rules version 9), **what [the chance to hit and the
+casters' spells](scenarios.md#what-the-chance-to-hit-and-the-casters-spells-changed) changed** (rules version 14) and **what [the heroes'
+reactions and saves](scenarios.md#what-the-heroes-reactions-and-saves-changed) changed** (rules version 15) are in
 [scenarios.md](scenarios.md#what-conditions-changed), measured on the libraries of today. The tables of this section are older.
 
 **Stored reports from before phase 2 are not comparable with new ones**, as reports from before phase 1 were not
@@ -1361,14 +1365,16 @@ golden files it moves (see [Golden tests](#golden-tests)).
   Cry, the Dash, the Disengage and the Hide that a Bonus Action buys (the goblins, the big cats, the spy, the assassin, the
   vampire spawn), Prowl, Vanish and Shape-Shift are gaps, and so are the legendary options that are neither an attack nor a save
   action. The balor takes nobody along when it teleports.
-- **Hero defences against save damage.** Evasion (rogues, monks), Danger Sense (barbarians) and Indomitable
-  (fighters) are not modelled. They change what heroes roll, which
-  nothing forbids any more (see [Golden tests](#golden-tests)). Until they are modelled, results against breath
-  weapons are biased against rogues, monks, barbarians and fighters.
+- **Defences of monsters that heroes have.** Heroes use what their classes give them against hits and saves ([on the turns of
+  others](hero-play.md#on-the-turns-of-others)). The same in a stat block is not built yet, though the engine now has what it takes: the assassin's
+  Evasion, the stone giant's Deflect Missile, and the Shield that the mage and the archmage cast three times a day and the lich without a limit.
+- **No monster's choice reckons with the heroes' defences**: it values a breath at a rogue that evades it as at anybody.
 - **Known of conditions, and not built.**
   - What a *successful* save against Stunning Strike still does (half the Speed, Advantage on the next attack roll against
     the target).
   - No policy sees more in an attack than its damage: the earth elementals knock each other's targets down.
+  - Exhaustion as a whole: a level of it takes 5 ft off the Speed and the sixth kills, but the 2 a level that it takes off every D20 Test are
+    taken nowhere. No attack, save or spell of the library gives a level, so no fight is wrong for it.
   - Orders to a creature that is Charmed: the aboleth's Dominate Mind and the harpy's Luring Song are gaps.
   - "Failure by 5 or More" (the pseudodragon's and the homunculus's sleep), and the minotaur of Baphomet's Gore, an
     attack with a Recharge.

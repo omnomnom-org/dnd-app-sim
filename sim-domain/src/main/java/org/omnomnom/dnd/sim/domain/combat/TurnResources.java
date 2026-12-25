@@ -162,10 +162,12 @@ public final class TurnResources {
         return action || attacksRemaining > 0 || extraAttackActions > 0 || bonusStrikes > 0 && weapon.kind() == AttackKind.MELEE;
     }
 
-    /** One of the strikes that a feature of {@code self} gave is made, and the feature is told so. */
+    /** One of the strikes that a feature of {@code self} gave is made, and the feature is told so: it may take back the others. */
     void payBonusStrike(Combatant self) {
         bonusStrikes -= 1;
-        self.features().forEach(f -> f.onBonusStrike(self));
+        for (Feature f : self.features()) {
+            bonusStrikes -= f.onBonusStrike(self);
+        }
     }
 
     /**
@@ -184,6 +186,21 @@ public final class TurnResources {
         levelledSpellCast = true;
         slotSpent |= expendsSlot;
         return true;
+    }
+
+    /**
+     * Whether the creature casts a spell with a slot as a Reaction on this turn of its own (Shield, against an opportunity attack).
+     * The rules of the turn let it when no slot is spent yet and nothing Quickened. A caster that still has its action keeps the
+     * turn's one slot for the spell it means to cast; that is a choice of this simulator.
+     */
+    boolean sparesASlot() {
+        return !action && !slotSpent && !quickened;
+    }
+
+    /** Such a spell is cast. */
+    void castLevelledSpellAsReaction() {
+        slotSpent = true;
+        levelledSpellCast = true;
     }
 
     /** Whether a spell slot was expended this turn: no second one can be. */

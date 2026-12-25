@@ -154,6 +154,7 @@ public final class TacticalPolicy {
             case SpellKind.Heal heal -> 0;
             case SpellKind.Buff buff -> 0;
             case SpellKind.Mark mark -> 0;
+            case SpellKind.Ward ward -> 0;
         };
     }
 
@@ -446,6 +447,7 @@ public final class TacticalPolicy {
             case SpellKind.Heal heal -> 0; // healing, buffs and marks are valued by their own steps
             case SpellKind.Buff buff -> 0;
             case SpellKind.Mark mark -> 0;
+            case SpellKind.Ward ward -> 0; // the engine casts it, when a hit comes
         };
     }
 
@@ -576,7 +578,8 @@ public final class TacticalPolicy {
      * What the creature may cast with its action: its cantrips, then each levelled spell at every slot level it can
      * pay for, so a damage spell upcasts into a higher slot when the extra dice (capped at the target's HP) beat the
      * slot's cost. Healing, buffs and marks are handled by their own steps (tryHeal / tryBuff / tryMark). A turn has one
-     * slot: once it is spent (a Healing Word for a fallen ally), cantrips are what is left. And a caster keeps what
+     * slot: once it is spent (a Healing Word for a fallen ally), cantrips are what is left. What is cast as a Reaction is
+     * nothing for a turn. And a caster keeps what
      * holds: while it concentrates it considers no other spell that needs concentration. In the form of a Beast it casts nothing.
      */
     private static List<Castable> castable(Combatant self, boolean slotSpent) {
@@ -586,7 +589,7 @@ public final class TacticalPolicy {
         boolean concentrating = self.concentratingOn() != null;
         Stream<Castable> cantrips = self.cantrips().stream().map(cantrip -> new Castable(cantrip, 0));
         Stream<Castable> levelled = self.spells().stream()
-                .filter(spell -> !slotSpent)
+                .filter(spell -> !slotSpent && spell.action() != Spell.CastingTime.REACTION)
                 .filter(spell -> !(concentrating && spell.concentration()))
                 .filter(spell -> !spell.targetsAllies() && !(spell.kind() instanceof SpellKind.Mark))
                 .flatMap(spell -> self.availableSlotLevels().stream()
