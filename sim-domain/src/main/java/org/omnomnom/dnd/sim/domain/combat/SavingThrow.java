@@ -1,5 +1,6 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
+import java.util.List;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 
 /**
@@ -11,11 +12,14 @@ import org.omnomnom.dnd.sim.domain.core.Ability;
  * @param conditionAtStake a failure brings a condition or a limit on what the creature may do on its turns, or keeps one
  *     going. Damage is not that, and neither is Disadvantage on one attack roll (Vicious Mockery): nobody spends a Legendary
  *     Resistance on either
+ * @param turnAtStake what the failure brings takes more from the creature than half a walk ({@link Rider#takesMoreThanHalfAWalk}):
+ *     to be knocked Prone does not
  * @param concentrationAtStake a failure ends the creature's concentration
  * @param damageAtStake the damage a failure lets through, after the creature's defenses; 0 when it is no save against damage
  */
 public record SavingThrow(
-        Ability ability, int dc, boolean magical, boolean conditionAtStake, boolean concentrationAtStake, int damageAtStake) {
+        Ability ability, int dc, boolean magical, boolean conditionAtStake, boolean turnAtStake, boolean concentrationAtStake,
+        int damageAtStake) {
 
     /**
      * Damage up to this share of the Hit Points it has left a creature takes sooner than it spends a use of something to roll
@@ -25,32 +29,42 @@ public record SavingThrow(
 
     /** A save that no spell forces, with nothing said yet of what is at stake. */
     static SavingThrow against(Ability ability, int dc) {
-        return new SavingThrow(ability, dc, false, false, false, 0);
+        return new SavingThrow(ability, dc, false, false, false, false, 0);
     }
 
     SavingThrow ofMagic(boolean yes) {
-        return new SavingThrow(ability, dc, yes, conditionAtStake, concentrationAtStake, damageAtStake);
+        return new SavingThrow(ability, dc, yes, conditionAtStake, turnAtStake, concentrationAtStake, damageAtStake);
     }
 
+    /** With a condition at stake that takes the creature's turns, or a good part of them; or with none. */
     SavingThrow withConditionAtStake(boolean yes) {
-        return new SavingThrow(ability, dc, magical, yes, concentrationAtStake, damageAtStake);
+        return withAtStake(yes, yes);
+    }
+
+    /** With what these do to the creature at stake: a failure brings all of them. */
+    SavingThrow withAtStake(List<Rider> riders) {
+        return withAtStake(riders.stream().anyMatch(Rider::weighsMoreThanARoll), riders.stream().anyMatch(Rider::takesMoreThanHalfAWalk));
+    }
+
+    private SavingThrow withAtStake(boolean condition, boolean turn) {
+        return new SavingThrow(ability, dc, magical, condition, turn, concentrationAtStake, damageAtStake);
     }
 
     SavingThrow withConcentrationAtStake() {
-        return new SavingThrow(ability, dc, magical, conditionAtStake, true, damageAtStake);
+        return new SavingThrow(ability, dc, magical, conditionAtStake, turnAtStake, true, damageAtStake);
     }
 
     SavingThrow withDamageAtStake(int v) {
-        return new SavingThrow(ability, dc, magical, conditionAtStake, concentrationAtStake, v);
+        return new SavingThrow(ability, dc, magical, conditionAtStake, turnAtStake, concentrationAtStake, v);
     }
 
     /**
-     * Whether {@code saver} spends a use of something to roll this save again once it has failed: for a condition, for its
-     * concentration, and for damage above a quarter of the Hit Points it has left. A creature that has none left spends nothing.
+     * Whether {@code saver} spends a use of something to roll this save again once it has failed: for a condition or a limit that takes
+     * more from it than half a walk, for its concentration, and for damage above a quarter of the Hit Points it has left. A creature that has none left spends nothing.
      * That is a choice of this simulator, which has nobody to ask.
      */
     boolean isWorthAReroll(Combatant saver) {
         return saver.hp() > 0
-                && (conditionAtStake || concentrationAtStake || damageAtStake > SHARE_OF_HIT_POINTS_TO_BEAR * saver.hp());
+                && (turnAtStake || concentrationAtStake || damageAtStake > SHARE_OF_HIT_POINTS_TO_BEAR * saver.hp());
     }
 }

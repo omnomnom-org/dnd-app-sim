@@ -268,6 +268,21 @@ class ShieldTest {
         assertThat(turn.castSpell(SpellCatalog.HEALING_WORD, mage).isPresent()).as("another levelled spell").isEqualTo(before == Before.NOTHING);
     }
 
+    /** Nor does a Quickened spell follow on a levelled one: neither on a spell of its action nor on a Shield. Without the Shield it does. */
+    @ParameterizedTest
+    @CsvSource({"4, true", "5, false"})
+    void whoWardedItselfOnItsWalkQuickensNothing(int over, boolean warded) {
+        Combatant mage = aMage(over);
+        Skirmish skirmish = Skirmish.on(OPEN, mage, ogre);
+        TurnApi turn = skirmish.turnOf(mage, SPEED);
+        assertThat(turn.castSpell(SpellCatalog.FIRE_BOLT, ogre)).isPresent();
+        turn.move(route(at(6, 5), at(7, 5), at(8, 5)));
+
+        assertThat(skirmish.of(CombatEvent.SpellCast.class)).filteredOn(SHIELD::equals).hasSize(warded ? 1 : 0);
+        assertThat(turn.castSpell(SpellCatalog.FIRE_BOLT, ogre, null, true).isPresent()).isEqualTo(!warded);
+        assertThat(mage.resourceCount(ResourceIds.SORCERY)).isEqualTo(warded ? 4 : 2);
+    }
+
     /** It is no spell for a turn: whoever tries to cast it on one casts nothing. */
     @Test
     void itIsNotCastWithAnActionNorQuickened() {

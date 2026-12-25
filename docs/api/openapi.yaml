@@ -1002,7 +1002,9 @@ components:
         target: { type: string }
     LegendaryEvent:
       type: object
-      description: A legendary action; a boss attacked between other creatures' turns.
+      description: >
+        A legendary action; a boss attacked between other creatures' turns. It does not say whether the attack hit: a miss and a hit
+        of which no damage was left (a Deflect Attacks, an immunity) both have 0 in `damage`.
       required: [kind, source, target, damage, taken]
       properties:
         kind: { const: legendary }

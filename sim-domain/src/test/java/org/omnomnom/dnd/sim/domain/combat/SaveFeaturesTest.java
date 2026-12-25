@@ -128,6 +128,32 @@ class SaveFeaturesTest {
                 SavingThrow.against(Ability.CON, 15).withConcentrationAtStake());
     }
 
+    /** A spell knows of Evasion as a breath does: with 24 at stake at 48 Hit Points a hero would roll again, with 12 it bears it. */
+    @ParameterizedTest
+    @CsvSource({"false, 24, 1", "true, 12, 0"})
+    void aSpellPutsWhatEvasionLeavesOfItAtStake(boolean evades, int atStake, int uses) {
+        Asked asked = new Asked();
+        Combatant hero = evades ? aHero(NEVER, asked, new IndomitableFeature(LEVEL), new EvasionFeature()) : aHero(NEVER, asked, new IndomitableFeature(LEVEL));
+        hero.setHp(48);
+        Combatant mage = new Combatant(Skirmish.spec("mage", Side.ENEMY, 100, at(3, 5)).spellcasting(new SpellcastingSpec(Ability.INT,
+                List.of(new SpellcastingSpec.Slot(3, 1)), List.of(), List.of(flatFire()), false)).build());
+        Skirmish skirmish = Skirmish.on(OPEN, hero, mage);
+        skirmish.turnOf(mage, SPEED).castSpell(flatFire(), hero);
+        assertThat(asked.saves).extracting(SavingThrow::damageAtStake).containsExactly(atStake);
+        assertThat(hero.hp()).isEqualTo(48 - atStake);
+        assertThat(hero.resourceCount(ResourceIds.INDOMITABLE)).isEqualTo(3 - uses);
+    }
+
+    /** Whoever is knocked down gets up for half a walk, and spends nothing on that; a breath that takes much is another matter, and so is a poison. */
+    @ParameterizedTest
+    @CsvSource({"PRONE, 10, 0", "PRONE, 26, 1", "POISONED, 10, 1"})
+    void toBeKnockedDownIsNotWorthAReroll(Condition condition, int damage, int uses) {
+        Combatant fighter = aHero(NEVER, new IndomitableFeature(LEVEL));
+        breathed(fighter, breath(Ability.STR, damage, Rider.of(condition, Rider.Until.OPEN)));
+        assertThat(fighter.hasCondition(condition)).isTrue();
+        assertThat(fighter.resourceCount(ResourceIds.INDOMITABLE)).isEqualTo(3 - uses);
+    }
+
     private static Spell flatFire() {
         return new Spell("fire", "Fire", 3, Spell.CastingTime.ACTION, 60, false,
                 SpellKind.SaveDamage.of(Ability.DEX, (slot, level) -> Dice.of(0, 1, 24), DamageType.FIRE,

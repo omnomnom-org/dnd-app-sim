@@ -1273,8 +1273,9 @@ its move in a fight.
 ## What changed in the numbers
 
 **What conditions changed** (rules version 5), **what the Attack action changed** (rules version 6), **what traits, reactions and
-dying changed** (rules version 7), **what routines and moves changed** (rules version 9) and **what [the chance to hit and the
-casters' spells](scenarios.md#what-the-chance-to-hit-and-the-casters-spells-changed) changed** (rules version 14) are in
+dying changed** (rules version 7), **what routines and moves changed** (rules version 9), **what [the chance to hit and the
+casters' spells](scenarios.md#what-the-chance-to-hit-and-the-casters-spells-changed) changed** (rules version 14) and **what [the heroes'
+reactions and saves](scenarios.md#what-the-heroes-reactions-and-saves-changed) changed** (rules version 15) are in
 [scenarios.md](scenarios.md#what-conditions-changed), measured on the libraries of today. The tables of this section are older.
 
 **Stored reports from before phase 2 are not comparable with new ones**, as reports from before phase 1 were not
@@ -1396,12 +1397,14 @@ golden files it moves (see [Golden tests](#golden-tests)).
   action. The balor takes nobody along when it teleports.
 - **Defences of monsters that heroes have.** Heroes use what their classes give them against hits and saves ([on the turns of
   others](hero-play.md#on-the-turns-of-others)). The same in a stat block is not built yet, though the engine now has what it takes: the assassin's
-  Evasion, the stone giant's Deflect Missile, and the Shield that the mage, the archmage and the lich cast at will.
+  Evasion, the stone giant's Deflect Missile, and the Shield that the mage and the archmage cast three times a day and the lich without a limit.
 - **No monster's choice reckons with the heroes' defences**: it values a breath at a rogue that evades it as at anybody.
 - **Known of conditions, and not built.**
   - What a *successful* save against Stunning Strike still does (half the Speed, Advantage on the next attack roll against
     the target).
   - No policy sees more in an attack than its damage: the earth elementals knock each other's targets down.
+  - Exhaustion as a whole: a level of it takes 5 ft off the Speed and the sixth kills, but the 2 a level that it takes off every D20 Test are
+    taken nowhere. No attack, save or spell of the library gives a level, so no fight is wrong for it.
   - Orders to a creature that is Charmed: the aboleth's Dominate Mind and the harpy's Luring Song are gaps.
   - "Failure by 5 or More" (the pseudodragon's and the homunculus's sleep), and the minotaur of Baphomet's Gore, an
     attack with a Recharge.

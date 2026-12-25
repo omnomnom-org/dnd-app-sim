@@ -289,7 +289,7 @@ final class SaveActionResolver {
         boolean evades = victim.evades(action.save());
         // A creature that is out of the fight gets nothing of the action but its damage.
         SavingThrow asked = SavingThrow.against(action.save(), action.dc())
-                .withConditionAtStake(victim.isInTheFight() && action.onFail().stream().anyMatch(Rider::weighsMoreThanARoll))
+                .withAtStake(victim.isInTheFight() ? action.onFail() : List.of())
                 .withDamageAtStake(DamageApplier.wouldDeal(victim, rolled.afterSave(false, action.halfOnSuccess(), evades)));
         boolean saved = rolls.save(label, victim, asked, action.name() + ":" + self.id()).success();
         if (saved && action.immuneOnSuccess()) {

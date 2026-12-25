@@ -85,8 +85,13 @@ final class HitReactions {
      * What {@code target} takes of the damage of an attack that hit it, once it has used its Reaction on it if it does. The use is
      * logged before the attack is.
      *
+     * <p>The Reaction comes after Resistance and Vulnerability here, and that is not the book's order. Not in the seed; the 2024 rules as
+     * remembered: adjustments such as bonuses, penalties and multipliers are applied first, "Resistance is applied second; and
+     * Vulnerability is applied third". No creature that has such a Reaction has either, so no fight can tell; the order has to be turned
+     * before a Resistance reaches one.
+     *
      * @param damage as it came at the target
-     * @param dealt what the target's defenses left of that: the Reaction comes after Resistance and Vulnerability
+     * @param dealt what the target's defenses left of that
      */
     int blunted(Combatant target, Combatant attacker, Damage damage, int dealt) {
         if (dealt <= 0 || !canReact(target)) {
