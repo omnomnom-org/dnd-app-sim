@@ -208,7 +208,8 @@ some 9 to 13% of the monsters a party dropped got up again on a natural 20.
 
 **Legendary Resistance.** "If the dragon fails a saving throw, it can choose to succeed instead", three, four or six times a
 day, and a fight is a day. **The monster spends it whenever it fails a save with a condition or a limit at stake** (Hold
-Person, Stunning Strike, the repeated save of either), as long as it lasts, and never on damage alone. The choice is the
+Person, Stunning Strike, the repeated save of either, the Disadvantage of Vicious Mockery), as long as it lasts, and never on
+damage alone. The choice is the
 simulator's: a save falls on other creatures' turns, when nobody asks the monster's policy. Heroes know nothing of it and go
 on casting into it.
 
