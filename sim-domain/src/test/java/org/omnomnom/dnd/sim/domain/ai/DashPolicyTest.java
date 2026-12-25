@@ -712,7 +712,7 @@ class DashPolicyTest {
     @Test
     void afterADashItMakesNoAttackEvenWithAHasteAction() {
         Combatant mover = swordsman(at(1, 5));
-        mover.applyBuff(new BuffSpec(HASTE, "bard", 10, null, null, 2, true, null));
+        mover.applyBuff(new BuffSpec(HASTE, "bard", 10, null, null, 2, true, null, false));
         Combatant prey = preyAt(at(13, 5));
 
         EventLog log = turn(POLICY, FIELD, mover, prey);
@@ -728,7 +728,7 @@ class DashPolicyTest {
         AttackProfile bite = melee("Bite", 5, 6);
         Combatant wolf = new Combatant(spec(MOVER, Side.ENEMY, at(1, 5), 100).attacks(List.of(bite))
                 .routines(List.of(new AttackRoutine(List.of(new AttackRoutine.Slot(List.of(bite)))))).build());
-        wolf.applyBuff(new BuffSpec(HASTE, "bard", 10, null, null, 2, true, null));
+        wolf.applyBuff(new BuffSpec(HASTE, "bard", 10, null, null, 2, true, null, false));
         Combatant hero = creature("hero", Side.PARTY, at(13, 5), 1000);
 
         EventLog log = turn(POLICY, FIELD, wolf, hero);
@@ -741,7 +741,7 @@ class DashPolicyTest {
     @Test
     void aHastedCreatureInReachStillUsesItsHasteAction() {
         Combatant mover = swordsman(at(1, 5));
-        mover.applyBuff(new BuffSpec(HASTE, "bard", 10, null, null, 2, true, null));
+        mover.applyBuff(new BuffSpec(HASTE, "bard", 10, null, null, 2, true, null, false));
 
         EventLog log = turn(POLICY, FIELD, mover, preyAt(at(7, 5)));
 

@@ -18,8 +18,8 @@ import org.omnomnom.dnd.sim.domain.combat.spell.DamageScaling;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
+import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.content.feature.AuraOfProtectionFeature;
-import org.omnomnom.dnd.sim.domain.content.feature.HuntersMarkFeature;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.Condition;
@@ -122,7 +122,8 @@ final class ScenarioRunner {
                     DamageType.fromCode(k.get("damageType").asString()),
                     SpellKind.OnSuccess.valueOf(k.get("onSuccess").asString().toUpperCase(java.util.Locale.ROOT)),
                     optInt(k, "aoeRadiusFt"),
-                    k.path("selfOrigin").asBoolean(false));
+                    k.path("selfOrigin").asBoolean(false),
+                    false);
             case "heal" -> new SpellKind.Heal(scaling(k.get("dice")), k.get("addSpellMod").asBoolean());
             case "control" -> new SpellKind.Control(
                     Ability.fromCode(k.get("save").asString()),
@@ -231,7 +232,6 @@ final class ScenarioRunner {
             case "berserk" -> Berserk::new;
             case "reckless" -> Reckless::new;
             case "flurry" -> Flurry::new;
-            case "hunters-mark" -> HuntersMarkFeature::new;
             case "aura-of-protection" -> AuraOfProtectionFeature::new;
             default -> throw new IllegalArgumentException("feature " + id);
         };
@@ -278,7 +278,11 @@ final class ScenarioRunner {
 
         List<FeatureFactory> features = new ArrayList<>();
         for (JsonNode f : c.path("features")) {
-            features.add(featureFactory(f.asString()));
+            if (f.asString().equals(ResourceIds.HUNTERS_MARK)) {
+                b.spellcasting(new SpellcastingSpec(Ability.WIS, List.of(), List.of(), List.of(SpellCatalog.HUNTERS_MARK), false));
+            } else {
+                features.add(featureFactory(f.asString()));
+            }
         }
         b.features(features);
         b.extraAttacks(c.path("extraAttacks").asInt(0));
@@ -428,7 +432,7 @@ final class ScenarioRunner {
             }
             case "mark" -> {
                 Combatant t = pick("nearest", api);
-                if (t != null) api.markTarget(t);
+                if (t != null) api.castSpell(SpellCatalog.HUNTERS_MARK, t);
             }
             case "policy" -> TacticalPolicy.DEFAULT.act(api);
             default -> throw new IllegalArgumentException("intent " + p[0]);

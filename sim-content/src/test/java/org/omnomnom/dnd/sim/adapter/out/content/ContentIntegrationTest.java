@@ -230,7 +230,12 @@ class ContentIntegrationTest {
                 .containsExactly("burning-hands", "scorching-ray", "fireball", "hold-person", "hypnotic-pattern");
         Combatant ranger = fillers.get(Role.SUSTAINED_DPS).make("r", Side.PARTY, new Cell(0, 0));
         assertThat(ranger.extraAttacks()).isEqualTo(1);
-        assertThat(ranger.features().stream().map(f -> f.id())).containsExactly("hunters-mark", "colossus-slayer");
+        assertThat(ranger.features().stream().map(f -> f.id())).containsExactly("colossus-slayer");
+        assertThat(ranger.spells().stream().map(s -> s.id())).containsExactly("hunters-mark");
+        assertThat(ranger.availableSlotLevels()).isEmpty();
+        // The two features that ride on the mark come at 13 and 17.
+        Combatant veteran = Fillers.load(source, 17).get(Role.SUSTAINED_DPS).make("v", Side.PARTY, new Cell(0, 0));
+        assertThat(veteran.features().stream().map(f -> f.id())).containsExactly("colossus-slayer", "relentless-hunter", "precise-hunter");
     }
 
     @Test

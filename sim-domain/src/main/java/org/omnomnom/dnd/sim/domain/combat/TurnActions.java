@@ -15,7 +15,7 @@ import org.omnomnom.dnd.sim.domain.grid.Route;
  *
  * <p>A turn can end before its policy is done: an opportunity attack on the creature's own walk can drop it or leave
  * it Incapacitated (Stunned, say). From then on every action and bonus action it asks for is illegal: an attack, a
- * spell, Lay on Hands, Hunter's Mark, a save action. The seed's text of the condition (SRD 5.2.1) is the rule:
+ * spell, Lay on Hands, Steady Aim, a move of a mark, a save action. The seed's text of the condition (SRD 5.2.1) is the rule:
  * "Inactive. You can't take any action, Bonus Action, or Reaction."
  *
  * <p>A walk is not in that list. That text says nothing of movement, so being Incapacitated does not by itself stop
@@ -48,6 +48,12 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
                     new SpellResolver(ctx, rolls, applier, riders, effects),
                     new SaveActionResolver(ctx, rolls, applier, riders), effects, concentration);
         }
+    }
+
+    /** The turn of {@code self} as it begins: what is asked later of the moment it began is noted now. */
+    static TurnActions begin(Combatant self, TurnResources resources, Resolvers resolvers) {
+        resources.markWasLoose = Marks.isLoose(self, resolvers.ctx().roster());
+        return new TurnActions(self, resources, resolvers);
     }
 
     /** How one weapon attack is paid for. */
@@ -147,6 +153,16 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
         return true;
     }
 
+    @Override
+    public boolean isBeset() {
+        return resolvers.ctx().roster().hasWatchfulOpponentBeside(self);
+    }
+
+    @Override
+    public boolean steadyAim() {
+        return canAct() && SteadyAim.take(self, resources, resolvers.effects(), resolvers.ctx());
+    }
+
     /**
      * The first attack spends the Attack action and grants the Extra Attack(s); further attacks in the same action draw
      * from attacksRemaining. Once both are spent, a Haste-style extra action can fund one more single weapon attack.
@@ -201,11 +217,11 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
     }
 
     @Override
-    public OptionalInt castSpell(Spell spell, Combatant target, Integer slotLevel, boolean quickened) {
+    public OptionalInt castSpell(Spell spell, Combatant target, Integer slotLevel, boolean quickened, List<Combatant> thenAt) {
         if (!canAct()) {
             return OptionalInt.empty();
         }
-        return resolvers.spells().cast(self, spell, target, slotLevel, resources, quickened);
+        return resolvers.spells().cast(self, spell, target, slotLevel, resources, quickened, thenAt);
     }
 
     /**
@@ -231,21 +247,13 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
         return OptionalInt.of(healed);
     }
 
-    /**
-     * Place Hunter's Mark (Ranger): a Bonus Action that marks an enemy and starts concentration, spending one of the
-     * ranger's free uses (Favored Enemy). The Hunter's Mark feature then adds its damage to hits on the target.
-     */
     @Override
-    public boolean markTarget(Combatant target) {
-        if (!canAct() || !resources.bonus || target.side() == self.side() || self.resourceCount(ResourceIds.HUNTERS_MARK) <= 0) {
+    public boolean moveMark(Combatant target) {
+        if (!canAct() || !resources.bonus || !Marks.canMove(self, target, resources, resolvers.ctx())) {
             return false;
         }
-        self.spendResource(ResourceIds.HUNTERS_MARK, 1);
-        // The mark needs concentration: whatever the ranger sustained until now ends first.
-        resolvers.concentration().beforeAnother(self);
-        self.setMarkedTarget(target.id());
-        self.setConcentratingOn(ResourceIds.HUNTERS_MARK);
         resources.spendBonus();
+        self.setMarkedTarget(target.id());
         resolvers.ctx().log(new CombatEvent.Marked(self.id(), target.id()));
         return true;
     }

@@ -22,11 +22,13 @@ import org.omnomnom.dnd.sim.domain.content.feature.AuraOfProtectionFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.ColossusSlayerFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.DivineSmiteFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.GreatWeaponFightingFeature;
-import org.omnomnom.dnd.sim.domain.content.feature.HuntersMarkFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.MartialArtsFeature;
+import org.omnomnom.dnd.sim.domain.content.feature.PreciseHunterFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.RageFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.RecklessAttackFeature;
+import org.omnomnom.dnd.sim.domain.content.feature.RelentlessHunterFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.SneakAttackFeature;
+import org.omnomnom.dnd.sim.domain.content.feature.SteadyAimFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.StunningStrikeFeature;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
@@ -37,8 +39,8 @@ import org.omnomnom.dnd.sim.domain.dice.Dice;
  * The character-build compiler: turns a resolved martial build into an engine {@link Combatant}.
  *
  * <p>Scope: single-class martial builds with correct Hit Points, Armor Class, saving throws, one weapon attack, the
- * fighting styles that do something for one weapon, and the class features that attach to it (Rage, Sneak Attack, Hunter's Mark, Divine Smite,
- * Martial Arts, ...). It is pure: it takes resolved data objects so it can be tested without a database.
+ * fighting styles that do something for one weapon, and the class features that attach to it (Rage, Sneak Attack, Steady Aim,
+ * Divine Smite, Martial Arts, ...). It is pure: it takes resolved data objects so it can be tested without a database.
  */
 public final class CharacterCompiler {
 
@@ -54,6 +56,12 @@ public final class CharacterCompiler {
     private static final String ADDITIONAL_FIGHTING_STYLE = "champion-additional-fighting-style";
     /** Seed: "You can expend 1 Focus Point to use Flurry of Blows and make three Unarmed Strikes with it instead of two." */
     private static final String HEIGHTENED_FOCUS = "monk-heightened-focus";
+    /** Seed: "As a Bonus Action, you give yourself Advantage on your next attack roll on the current turn." */
+    private static final String STEADY_AIM = "rogue-steady-aim";
+    /** Seed: "Taking damage can't break your Concentration on Hunter's Mark." */
+    private static final String RELENTLESS_HUNTER = "ranger-relentless-hunter";
+    /** Seed: "You have Advantage on attack rolls against the creature currently marked by your Hunter's Mark." */
+    private static final String PRECISE_HUNTER = "ranger-precise-hunter";
     /** The paladin feature that makes one Divine Smite a day free: "you can cast it without expending a spell slot". */
     private static final String PALADINS_SMITE = "paladin-paladins-smite";
 
@@ -251,15 +259,23 @@ public final class CharacterCompiler {
         if (dice > 0) {
             granted.features.add(() -> new SneakAttackFeature(dice));
         }
+        if (spec.classInfo().hasFeature(STEADY_AIM, spec.level())) {
+            granted.features.add(SteadyAimFeature::new);
+        }
     }
 
-    /** Favored Enemy grants free Hunter's Mark casts (uses = proficiency bonus). */
+    /** Favored Enemy grants free Hunter's Mark casts (uses = proficiency bonus); two later features ride on the mark. */
     private static void grantRanger(BuildSpec spec, Granted granted) {
-        granted.features.add(HuntersMarkFeature::new);
         granted.resources.add(new ResourceSpec(ResourceIds.HUNTERS_MARK, CoreRules.proficiencyBonus(spec.level()), null, Recharge.FULL));
         // Hunter subclass (level 3): Hunter's Prey - Colossus Slayer.
         if ("hunter".equals(spec.subclass()) && spec.level() >= 3) {
             granted.features.add(ColossusSlayerFeature::new);
+        }
+        if (spec.classInfo().hasFeature(RELENTLESS_HUNTER, spec.level())) {
+            granted.features.add(RelentlessHunterFeature::new);
+        }
+        if (spec.classInfo().hasFeature(PRECISE_HUNTER, spec.level())) {
+            granted.features.add(PreciseHunterFeature::new);
         }
     }
 

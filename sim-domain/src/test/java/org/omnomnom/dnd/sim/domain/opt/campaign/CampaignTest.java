@@ -33,7 +33,7 @@ class CampaignTest {
         // It won its last fight hasted by its own spell and with a mark placed. The Haste would last a thousand rounds
         // more, so nothing but the end of the fight can have ended it.
         Combatant hero = new Combatant(CombatantSpec.builder("hero", "hero", Side.PARTY, 5, AbilityScores.allTens(), 15, 40).build());
-        hero.applyBuff(new BuffSpec("haste", hero.id(), 1000, null, null, 2, true, hero.id()));
+        hero.applyBuff(new BuffSpec("haste", hero.id(), 1000, null, null, 2, true, hero.id(), false));
         hero.setConcentratingOn("haste");
         hero.setMarkedTarget("prey");
         assertThat(hero.effectiveAc()).isEqualTo(17);

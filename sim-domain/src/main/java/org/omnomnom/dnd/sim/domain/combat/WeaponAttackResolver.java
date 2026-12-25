@@ -66,7 +66,7 @@ final class WeaponAttackResolver {
      */
     OptionalInt resolve(Combatant self, Combatant target, AttackProfile profile, Source source, TurnResources turn) {
         int dist = ctx.distanceFt(self, target);
-        Optional<Circumstances> range = rangeCircumstances(profile, dist);
+        Optional<Circumstances> range = rangeCircumstances(self, profile, dist);
         if (range.isEmpty() || target.isSparedFrom(self, profile)) {
             return OptionalInt.empty();
         }
@@ -104,8 +104,11 @@ final class WeaponAttackResolver {
         return OptionalInt.of(dealt);
     }
 
-    /** What the distance brings to the roll (Disadvantage beyond normal range), or empty if out of reach or range. */
-    private static Optional<Circumstances> rangeCircumstances(AttackProfile profile, int dist) {
+    /**
+     * What the distances bring to the roll, or empty if the target is out of reach or range: for a ranged attack
+     * Disadvantage beyond normal range, and with an enemy beside the attacker.
+     */
+    private Optional<Circumstances> rangeCircumstances(Combatant self, AttackProfile profile, int dist) {
         if (profile.kind() == AttackKind.MELEE) {
             return dist > profile.reachFtOrDefault() || dist == 0 ? Optional.empty() : Optional.of(Circumstances.NONE);
         }
@@ -114,7 +117,7 @@ final class WeaponAttackResolver {
         if (dist > max) {
             return Optional.empty();
         }
-        return Optional.of(Circumstances.disadvantageIf(dist > normal));
+        return Optional.of(Circumstances.disadvantageIf(dist > normal).and(rolls.rangedInCloseCombat(self)));
     }
 
     /**
@@ -136,8 +139,8 @@ final class WeaponAttackResolver {
     }
 
     /**
-     * Primary damage, then each extra rider (the profile's, then those the attacker's features add on a hit), each
-     * mitigated by its own type. A crit doubles the dice of every component but never the flat bonuses. A feature of
+     * Primary damage, then each extra rider (the profile's, then the attacker's mark on the target, then those its features
+     * add on a hit), each mitigated by its own type. A crit doubles the dice of every component but never the flat bonuses. A feature of
      * the attacker may set a lowest face for the weapon's own dice (Great Weapon Fighting); the riders roll as they are.
      */
     private int rollDamage(Hit hit) {
@@ -147,6 +150,7 @@ final class WeaponAttackResolver {
         boolean crit = hit.crit();
         var dmgStream = ctx.rng().stream(self.id() + ":" + profile.name() + ":" + target.id() + ":dmg");
         List<ExtraDamage> components = new ArrayList<>(profile.extraDamage());
+        Marks.extraDamage(self, target).ifPresent(components::add);
         OnHitContext onHit = onHitContext(hit);
         for (Feature f : self.features()) {
             components.addAll(f.onHit(onHit));

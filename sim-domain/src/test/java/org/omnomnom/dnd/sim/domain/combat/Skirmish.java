@@ -58,7 +58,7 @@ final class Skirmish {
 
     /** The turn of {@code c} with this much movement and a fresh action and bonus action. */
     TurnApi turnOf(Combatant c, int movementFt) {
-        return new TurnActions(c, new TurnResources(movementFt, 0), resolvers);
+        return TurnActions.begin(c, new TurnResources(movementFt, 0), resolvers);
     }
 
     List<CombatEvent> events() {

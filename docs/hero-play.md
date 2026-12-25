@@ -6,10 +6,11 @@ each rule comes from, and what the policy deliberately does not do. Monsters are
 theirs alone is in [monster-fidelity.md](monster-fidelity.md), and how every creature walks is there too
 ("How the policy moves").
 
-The page grows with the work on hero play. So far it holds two packages: **help that arrives** (healing, Lay on
-Hands, and a creature as the target of its own help) and **one spell at a time** (the one spell slot of a turn,
-Quickened Spell, concentration, Hypnotic Pattern by its text, Divine Smite as a spell, and what a creature does when
-what it chose cannot be done).
+The page holds the three packages of the work on hero play: **help that arrives** (healing, Lay on Hands, and a
+creature as the target of its own help), **one spell at a time** (the one spell slot of a turn, Quickened Spell,
+concentration, Hypnotic Pattern by its text, Divine Smite as a spell, and what a creature does when what it chose cannot
+be done) and **the Attack action** (Steady Aim, where the attacks go when their target drops, Hunter's Mark and Hex,
+shooting beside an enemy, Vicious Mockery, and how Haste ends).
 
 ## The steps of a turn
 
@@ -23,7 +24,8 @@ On its turn a creature goes through these steps in order; most do nothing for mo
 | Heal | whether a heal spell is cast, on whom, and whether the caster walks to deliver it | Bonus Action or action, a slot |
 | Targets | whom the creature would rather damage, and whom it would rather hold | nothing |
 | Buff | whether a buff is cast in place of what the action would otherwise do | action, a slot |
-| Mark | whether Hunter's Mark is placed | Bonus Action, a use |
+| Steady Aim | whether a rogue stays where it is and aims (since rules version 6) | Bonus Action, its movement |
+| Mark | whether Hunter's Mark or Hex is cast, or moved to another creature | Bonus Action; to cast it a free use or a slot |
 | Action | a spell, a weapon or routine, or a monster's save action; it closes in for it, falls back on what reaches, or Dashes | action; for a sorcerer's levelled spell the Bonus Action and Sorcery Points, and the action for its cantrip |
 | Break free | a creature that is held and has used its action for nothing tries to escape, and then closes in | action |
 | Quickened cantrip | a sorcerer's second spell of a turn whose action was a cantrip or a weapon | Bonus Action, Sorcery Points |
@@ -187,8 +189,8 @@ A creature concentrates on one effect at a time. Its concentration ends, with a 
 everything it sustained on anybody,
 
 - when it fails the Constitution save against damage (as before);
-- when it starts another spell that needs concentration, or places Hunter's Mark: the old effect ends before the
-  new one is placed;
+- when it starts another spell that needs concentration, Hunter's Mark and Hex among them: the old effect ends before
+  the new one is placed;
 - when it drops to 0 Hit Points, dies, or becomes Incapacitated. Nothing is rolled for that.
 
 **"Concentrating" means that something is sustained**: a timed condition or a buff on a creature that is not dead,
@@ -257,15 +259,119 @@ next turn. When nothing reaches from where it stands but something would from wh
 move and does it from there. It walks on without acting, or Dashes, only when neither is so. A caster with an opponent
 beside it no longer Dashes away to bring a spell that starts from itself to bear on a far target.
 
+## The Attack action
+
+### Steady Aim
+
+The seed: "As a Bonus Action, you give yourself Advantage on your next attack roll on the current turn. You can use this
+feature only if you haven't moved during this turn, and after you use it, your Speed is 0 until the end of the current
+turn." A rogue has it from level 3. The engine refuses it to a creature that a walk has taken one step this turn;
+standing up is no step. The Advantage goes with the next attack roll, hit or miss, or with the turn. It is logged as an
+`ability` named `Steady Aim`.
+
+**The policy decides it before it walks.** When some enemy can be attacked from where the rogue stands (within reach, or
+within the long range of a bow), it aims and attacks the best-scored of those, and does not move. When nobody can be, it
+closes in and attacks as any other creature does, without aiming. Before, a lone rogue had no way to Advantage, and so
+Sneak Attack rode on about one in a hundred of the hits it can ride on; now it rides on about eight in ten.
+
+### The rest of the attacks
+
+**When the creature attacked drops, the attacks that are left go to somebody else.** Nothing in the seed ties them to one
+target: "You can attack twice instead of once whenever you take the Attack action" (Extra Attack), "You can direct the
+beams at the same target or at different ones." (Eldritch Blast), "You can hurl them at one target within range or at
+several." (Scorching Ray). Before, they were lost: on 10 to 38% of the attacking turns of a lone
+fighter, paladin or monk with more than one attack, and on up to one in eight of the monsters' turns in a party's fight.
+
+- **A weapon** (the Attack action, Extra Attack, the strikes of a Flurry, the attack of Haste): the best-scored enemy it
+  can attack from where the creature stands. With none there, and movement left, the creature walks to the best-scored one
+  it can bring in range on a walk it would make for any attack; otherwise the attacks are lost, and it stays.
+- **A stat block's routine**, so the monsters gain by the rule as well: each attack that is left goes to the best-scored
+  hero that attack reaches from where the monster stands. It does not walk for it.
+- **The rays of a spell**: the other enemies in the spell's range, best-scored first.
+
+A creature held by something damage would end is passed over while anybody else is up, here as everywhere. And **no spell
+but a heal is cast at a creature that is not conscious**: the engine refuses it, as it always refused the attack.
+
+### Marks
+
+Hunter's Mark and Hex are spells: a Bonus Action, 90 feet, concentration, and "an extra 1d6" of Force or Necrotic damage
+"whenever you hit it with an attack roll". So the die rides on every hit of a weapon or a spell attack on the marked
+creature, on the caster's turn or not, twice on a critical hit, and is reduced by the creature's response to its type.
+
+**Paying.** A ranger's free uses (Favored Enemy: "You can cast it twice without expending a spell slot", and more with its
+levels) pay in place of a slot, and leave the turn's slot unspent. Its own slots are not modelled, so once the uses are
+gone it marks no more. A Hex takes a Pact Magic slot.
+
+**Moving.** "If the target drops to 0 Hit Points before this spell ends, you can take a Bonus Action to move the mark to a
+new creature you can see within range." (Hunter's Mark); "... you can take a Bonus Action on a later turn to curse a new
+creature." (Hex). So Hunter's Mark can move on the turn on which its creature dropped, and Hex only when the creature was
+down as the warlock's turn began. It costs nothing but the Bonus Action. A mark whose creature gets up again before it was
+moved is still on it.
+
+**The policy** marks the creature the turn's attacks will go at: the weapon's target, or the damage target of a caster. It
+moves a mark whose creature is down and leaves one alone whose creature stands. A ranger casts Hunter's Mark whenever it
+concentrates on nothing and has a use left. **A warlock casts Hex only when it is worth more than the slot's best other
+use**: its attack rolls a turn (the beams of Eldritch Blast), at the assumed 0.6 to hit, times 3.5 (but no more than one
+average hit leaves the target), times the rounds the fight has left (the enemies' Hit Points over what the blasts are
+expected to deal, rounded up, at most ten), less 1.5 for each level of the slot. The other use is the best value among its
+levelled spells. Cast in every fight it cost the warlock wins, when it was tried.
+
+Two features of the ranger ride on its mark: from level 13 "Taking damage can't break your Concentration on Hunter's
+Mark." (it makes no save for it; dropping to 0 Hit Points still ends it), and from level 17 "You have Advantage on attack
+rolls against the creature currently marked by your Hunter's Mark."
+
+### Shooting beside an enemy
+
+A ranged attack roll (a bow, a thrown weapon, every spell attack there is here) has Disadvantage while an opponent that is
+conscious, not Incapacitated and not Blinded stands within 5 ft of whoever makes it, whomever it is aimed at. The rule holds for heroes
+and monsters alike and is not in the seed (below).
+
+**So whoever chooses among its attacks weighs it.** With an enemy at arm's length a ranged attack counts for 0.6 of its usual
+worth, the policy's assumed chance to hit: two rolls that must both hit. That holds for each attack of a stat block's routine
+(the longsword or the longbow), for one weapon against another, for a cantrip with an attack roll against the weapon and against
+the other spells, and for what a creature falls back on. A spell that asks for a saving throw is worth what it always is. So a
+Gnoll Warrior beside a hero uses its Rend, a point weaker than its Bone Bow. No other source of Disadvantage is weighed.
+
+**A levelled spell with an attack roll keeps its usual worth there**, less the price of its slot. That price (1.5 for each
+level) is a flat guess at what the slot would do later. A Guiding Bolt marked down against it stayed uncast to the end of a
+lone cleric's fight, and cost it 0.06, 0.04 and 0.06 of its fights at levels 5, 11 and 17 when it was tried. So a cleric
+throws about half of its Guiding Bolts beside an enemy, at Disadvantage.
+
+**Nobody steps away first or Disengages**, and nobody attacks somebody else for it: whom a creature attacks, and how near it
+goes, is settled as if nobody stood beside it. So an archer still shoots past the hero beside it at one its blade does not reach. A
+lone ranger, which has only its bow, makes over six in ten of its shots beside an enemy. To step back before shooting is the
+next thing for the movement policy. One exception: a caster settles before it walks whether it throws its cantrip or draws its
+weapon. So a low-level wizard whose Fire Bolt is marked down where it stands may take its dagger to another enemy.
+
+**The weapon is chosen after the walk.** So a druid whose beast form ends on the way, by an opportunity attack for instance,
+strikes with its mace; before rules version 6 it still used the form's Bite.
+
+### Vicious Mockery
+
+The bard knows it beside Starry Wisp. "The target must succeed on a Wisdom saving throw or take 1d6 Psychic damage and have
+Disadvantage on the next attack roll it makes before the end of its next turn." The next attack roll uses it up, whatever it
+is made with; what is not used is gone when the creature's next turn ends. The policy adds to its damage a fifth of the
+average damage of the target's strongest attack (half fail the save, and Disadvantage takes about 0.4 of a 0.6 chance to
+hit) and picks the cantrip that is worth more.
+
+### How Haste ends
+
+"When the spell ends, the target is Incapacitated and has a Speed of 0 until the end of its next turn, as a wave of
+lethargy washes over it." So a hasted creature loses a turn, and its own concentration, when the ten rounds run out, when
+the caster's concentration breaks or goes to another spell, and when the caster drops. A caster that hasted itself and
+begins another spell that needs concentration is struck by it at once: the spell comes to nothing. A Haste that another
+caster takes over has not ended, and the end of a fight imposes nothing. The policy does not reckon with it when it weighs
+a Haste.
+
 ## Rules that are not in the seed
 
 The seed has the spells, the class features and the conditions. It does not have the general rules of combat and
-spellcasting. Of the rules on this page one rests on a general rule the seed lacks: **what damage does to a creature
+spellcasting. "Help that arrives" rests on one general rule the seed lacks: **what damage does to a creature
 at 0 Hit Points** (a failed death save, two on a critical hit, death when the damage equals the Hit Point maximum).
-The engine has played it since before this work, for single attacks; this package only lets areas reach such a
+The engine has played it since before this work, for single attacks; that package only lets areas reach such a
 creature.
 
-"One spell at a time" rests on three more. Each is quoted in the code beside the words "not in the seed", from the
+The other two packages rest on six more. Each is quoted in the code beside the words "not in the seed", from the
 2024 rules as remembered, and **the owner of the project is asked to check the sentences against the book**:
 
 | Rule | The sentence | Where |
@@ -273,20 +379,17 @@ creature.
 | One spell slot a turn | "On a turn, you can expend only one spell slot to cast a spell." | `SpellResolver.allowedThisTurn` |
 | Quickened Spell | "When you cast a spell that has a casting time of an action, you can spend 2 Sorcery Points to change the casting time to a Bonus Action for this casting. You can't modify a spell in this way if you've already cast a level 1+ spell on the current turn, nor can you cast a level 1+ spell on this turn after modifying a spell in this way." (The seed's Metamagic feature points to "Metamagic Options" that it does not hold.) | `SpellResolver.allowedThisTurn` |
 | One concentration at a time | "You lose Concentration on an effect the moment you start casting a spell that requires Concentration" | `Concentration` |
+| Shooting beside an enemy | "When you make a ranged attack roll with a weapon, a spell, or some other means, you have Disadvantage on the roll if you are within 5 feet of an enemy who can see you and doesn't have the Incapacitated condition." | `Rolls.rangedInCloseCombat` |
+| Moving between attacks | "If you move on your turn and make multiple attacks with the Attack action, you can use some or all of your movement to move between those attacks." | `TacticalPolicy.nextTarget` |
+| Advantage and Disadvantage cancel, however many there are of each | "If circumstances cause a roll to have both Advantage and Disadvantage, you are considered to have neither of them, and you roll one d20. This is true even if multiple circumstances impose Disadvantage and only one grants Advantage or vice versa." | `Circumstances` |
 
-What is the seed's in that package: that concentration ends for a creature that is Incapacitated ("No
+What is the seed's in "one spell at a time": that concentration ends for a creature that is Incapacitated ("No
 Concentration. Your Concentration is broken.") and that a creature at 0 Hit Points is ("You have the Incapacitated
 and Prone conditions"), Hypnotic Pattern's text, and Divine Smite's casting time, extra die and free cast.
 `SqliteContentSourceTest` holds each of those against the seed.
 
 Also not in the seed and not built: the Constitution save against damage is DC 10 or half the damage "up to a
 maximum DC of 30"; the engine has no cap.
-
-**In the seed and not built yet: how Haste ends.** "When the spell ends, the target is Incapacitated and has a Speed of
-0 until the end of its next turn, as a wave of lethargy washes over it." Here a hasted creature just stops being
-hasted, whether the rounds ran out, the caster dropped or its concentration broke, so Haste is worth a little more than
-it should be. It is to come with the next package of hero play, which has conditions with an ending of their own to
-build it on (since rules version 5).
 
 **Where this stops short.** Hypnotic Pattern is modelled as the Incapacitated condition for a time, with "ends on
 damage" and "Speed 0" carried by that one effect; the Charmed condition is only asked about for immunity and is not on
@@ -306,8 +409,8 @@ heroes that means as well:
   a rest like any other: what the fight did ends before it.
 - A hero that cannot act helps nobody: a Paralyzed or Stunned ally beside the target gives no Sneak Attack, and the
   aura of a paladin in that state is out.
-- A hero with "either an action or a Bonus Action, not both" keeps its action: it does not mark, heal itself with a
-  word or a touch, or Quicken a spell, and a monk has no strikes beside its action. Only an ally at 0 Hit Points is
+- A hero with "either an action or a Bonus Action, not both" keeps its action: it does not mark, move a mark or take
+  Steady Aim, heal itself with a word or a touch, or Quicken a spell, and a monk has no strikes beside its action. Only an ally at 0 Hit Points is
   worth it.
 
 ## What the policy deliberately does not do
@@ -331,8 +434,21 @@ heroes that means as well:
 - It does not hold a levelled spell back because a smite or a bonus heal might want the turn's slot later: the
   order of the steps decides (heal, then action; the smite takes what is left).
 - It does not hold a smite for a critical hit, and does not upcast Hold Person at several creatures.
-- A ranger's mark stays where it was put when its creature dies, and the ranger goes on concentrating on it: moving
-  the mark belongs to the next package.
+- A rogue does not weigh a better target it would have to walk to against the Advantage it has where it stands: it
+  stays. It aims at long range too, where the aim only makes up for the distance. It does not hide or use the rest of
+  Cunning Action, and it does not step away after its attack.
+- Nobody steps away from an enemy before shooting, though a lone ranger could on nearly every such turn.
+- A ranger does not favour the creature it has marked: when it would rather attack another, it does, and leaves the die (from
+  level 17 the Advantage too) unused. Nor does it move the mark between two attacks of a turn when the first dropped the creature: it
+  moves it at the start of its next turn.
+- A caster does not split the rays of a spell between two living targets to save what one ray too many would waste: they
+  go on only when the target is down.
+- A mark is not moved to a better target while its creature stands, and a ranger out of free uses marks no more. A mark
+  is cast before the walk: one whose creature is more than 90 ft off when the turn begins is not cast that turn.
+- Hex is weighed against the warlock's other spells of this moment, not against what the slot might do later in the fight
+  or the day, though the spell lasts for hours.
+- Vicious Mockery is not kept for the enemy that is about to strike hardest: it goes at the creature the bard would damage.
+- Weapon Mastery is not built (tried, the rapier's Vex added nothing to a rogue that aims).
 - After falling back on what reaches, a creature still closes in on what it had chosen, by the movement policy's
   rules, and may take an opportunity attack it can afford on the way.
 - A druid in a Wild Shape form is not kept from casting by the engine; that was so before, and the fallback does
@@ -367,3 +483,23 @@ scenario and 40 a party scenario:
 **Conditions** (rules version 5) moved every party, mostly by what lying Prone costs a hero that was healed off the
 floor, and of the lone heroes only those of level 17, whom the remorhaz holds:
 [scenarios.md](scenarios.md#what-conditions-changed) has the figures.
+
+**The Attack action** (rules version 6; [scenarios.md](scenarios.md#what-the-attack-action-changed) has the libraries' side). The
+same runs, against rules version 5:
+
+| | Before | After |
+|---|---|---|
+| Solo, mean of the twelve builds | 0.60 / 0.61 / 0.54 / 0.40 | 0.60 / 0.65 / 0.59 / 0.43 |
+| Party, mean of the thirteen heroes | 0.63 / 0.80 / 0.74 / 0.45 | 0.65 / 0.81 / 0.73 / 0.46 |
+
+- **Alone**, the rogue wins 0.56 / 0.39 / 0.47 / 0.34 of its fights where it won 0.27 / 0.17 / 0.05 / 0.00: Steady Aim and
+  its Sneak Attack. Whoever makes several attacks gains by those that are no longer lost: the monk 0.09, 0.14, 0.07 and
+  0.04, the barbarian 0.10 and the fighter 0.08 at level 5. The ranger's mark moves, but it shoots beside an enemy more
+  often than not: 0.50 / 0.68 / 0.52 / 0.41 where it was 0.55 / 0.67 / 0.50 / 0.34. The casters lose by the same rule,
+  the cleric 0.03 to 0.09 and the bard 0.14 at level 3, where it lives by its crossbow.
+- **In a party** the rogue gains most, as a hero (0.52 to 0.60 at level 3) and as a filler. The monsters gain too, since
+  what is left of a routine goes to the next hero: with that rule for the heroes alone the party's mean would be 0.65 /
+  0.82 / 0.77 / 0.47. That they draw a blade beside a hero costs a party 0.02 at level 3 and nothing above. (What-if runs of the
+  same fights.)
+- The lethargy after a Haste moves no mean by more than 0.002, and a Haste still pays: without it the party's mean at
+  level 11 would be 0.72.

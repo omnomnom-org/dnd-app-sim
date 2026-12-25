@@ -206,10 +206,11 @@ for at the level.
 | Sorcerer | Fire Bolt | Burning Hands, Scorching Ray, Hold Person, Fireball | dagger | no |
 | Cleric | Sacred Flame | Cure Wounds, Healing Word, Guiding Bolt | mace | yes |
 | Druid | Produce Flame | Cure Wounds, Moonbeam | mace | no |
-| Bard | Starry Wisp | Cure Wounds, Healing Word, Hold Person, Hypnotic Pattern; from level 6 Bless and Haste | light crossbow | no |
-| Warlock | Eldritch Blast | Hold Person, Mind Spike, Hypnotic Pattern; Burning Hands, Scorching Ray, Fireball | dagger | no |
+| Bard | Starry Wisp, Vicious Mockery | Cure Wounds, Healing Word, Hold Person, Hypnotic Pattern; from level 6 Bless and Haste | light crossbow | no |
+| Warlock | Eldritch Blast | Hex, Hold Person, Mind Spike, Hypnotic Pattern; Burning Hands, Scorching Ray, Fireball | dagger | no |
 
-The paladin carries Bless and Cure Wounds. Armor is not in the package: see [the armor a hero
+The paladin carries Bless and Cure Wounds. The ranger always has Hunter's Mark and casts it with the free uses of
+Favored Enemy; its spell slots are not modelled. Armor is not in the package: see [the armor a hero
 wears](#the-armor-a-hero-wears) (a wizard and a sorcerer wear none and have Mage Armor or Draconic Resilience).
 
 - **Warlock: the Fiend patron.** Hold Person takes hold of Humanoids only and no monster of the scenario libraries of
@@ -217,7 +218,10 @@ wears](#the-armor-a-hero-wears) (a wizard and a sorcerer wear none and have Mage
   spells are always prepared from the warlock level the seed's table gives each ("3 | Burning Hands, Command,
   Scorching Ray, Suggestion", "5 | Fireball, Stinking Cloud", and so on to level 9). Of them the warlock has those
   the engine already plays for another class: **Burning Hands and Scorching Ray from level 3, Fireball from level 5**.
-  The levels are read from the table's text when the catalog is built. No spell behaviour is new.
+  The levels are read from the table's text when the catalog is built. No spell behaviour is new. **Hex** came with
+  rules version 6: it is on the warlock list, a level 1 spell cast with a Pact Magic slot, and what the slot goes to
+  where the beams of Eldritch Blast make more of it over the rest of the fight than another spell does now
+  ([hero-play.md](hero-play.md#marks)).
 - **Bard: the College of Lore.** Bless and Haste are not bard spells, and the bard list holds no buff the engine
   plays, so below level 6 the bard heals and controls. Magical Discoveries (level 6 in the seed) lets a Lore bard
   "learn two spells of your choice" from "the Cleric, Druid, or Wizard spell list": **it takes Bless (cleric) and
@@ -225,12 +229,11 @@ wears](#the-armor-a-hero-wears) (a wizard and a sorcerer wear none and have Mage
   `buffer` slot is this bard and keeps the role's name.
 - **One concentration at a time.** Three packages hold more than one spell that needs concentration: the bard (Hold
   Person, Hypnotic Pattern and, from level 6, Bless and Haste), the warlock (Hold Person, Mind Spike, Hypnotic
-  Pattern) and the wizard (Hold Person, Hypnotic Pattern). Since rules version 4 a caster sustains one of them at a
+  Pattern, Hex) and the wizard (Hold Person, Hypnotic Pattern). Since rules version 4 a caster sustains one of them at a
   time and keeps what holds ([hero-play.md](hero-play.md), "One spell at a time"); before, a bard held Bless and
   Haste at once.
-- The bard's cantrip is Starry Wisp, not Vicious Mockery: the engine does not play "Disadvantage on the next attack
-  roll" of a hero's spell, and half a spell is not played. The engine has what it takes since rules version 5 (a
-  monster's hit does the same); giving it to a spell is left.
+- The bard knows "two cantrips of your choice" (the seed): Starry Wisp, and since rules version 6 Vicious Mockery, whose
+  Disadvantage on the next attack roll the engine plays now. The policy picks between them by value.
 - Starry Wisp and Mind Spike are new in the spell catalog. What each does beyond damage concerns light, hiding and
   invisibility, which have nothing to act on in the arena (it is lit, every creature is in view, none is ever
   Invisible).
@@ -302,20 +305,18 @@ the class's list or named by the subclass feature's text, and both are read from
   does not patch seed data in code, so a rogue is proficient with a longsword, and the repair turns a rogue's
   greataxe or greatsword into one (the catalog's first melee weapon it is proficient with): a Strength weapon without
   Finesse, and so without Sneak Attack. With the row gone it would be the rapier.
-- **Hex** needs its extra damage on spell attacks (Eldritch Blast), which only weapon attacks have today. It waits for
-  the spell-rules package.
-- **Vicious Mockery** waits for spells that put an effect on the next attack roll, as a monster's hits do.
 - **The rest of the Fiend patron's spells** (Command, Suggestion, Stinking Cloud, Fire Shield, Wall of Fire, Geas,
   Insect Plague) are not spells the engine plays for any class.
 - **The Heavy weapon property** (Disadvantage with a heavy weapon below Strength or Dexterity 13) is in the seed and
   not played.
 - **The monk's Unarmored Movement** is in the seed and not played. It belongs with the movement work.
 - **The turn policy does not know Great Weapon Fighting**: it values the weapon at its plain average.
-- **The warlock has no slot spell against the iron golem**, which is immune to fire, to psychic damage and to charms
-  and which parties of three and six meet at level 17 ([scenarios.md](scenarios.md#what-stays-weak)). Against the
-  stone golem its Fiend fire spells are what is left: Mind Spike and Hypnotic Pattern do nothing to it.
+- **Hex is all the warlock's slots can do against the iron golem**, which is immune to fire, to psychic damage and to
+  charms and which parties of three and six meet at level 17. Against the stone golem its Fiend fire spells are left as
+  well: Mind Spike and Hypnotic Pattern do nothing to it.
 
-Two gaps of this list are closed. The heroes of the build sweep and of the evaluator input are legal characters now:
+Four gaps of this list are closed. Hex and Vicious Mockery are played since rules version 6
+([hero-play.md](hero-play.md#the-attack-action)). The heroes of the build sweep and of the evaluator input are legal characters now:
 every one is a genome built as the service builds it, and a golden test holds each against its own repair (see
 [porting.md](porting.md#where-the-inputs-come-from)). And a result names the rules version and the library version
 that made it (see [scenarios.md](scenarios.md#versions)).
@@ -353,7 +354,7 @@ Held in chain mail at every level, the fighter's "after" is 0.47, 0.96, 0.57 and
 | druid | 0.49 -> 0.54 | 0.93 -> 0.95 | 0.23 -> 0.35 | 0.25 -> 0.64 |
 
 The rogue still wins nothing at levels 11 and 17: alone it never has Sneak Attack, which is a matter of the turn
-policy and not of the build. The bard alone gains nothing from Bless and Haste: a hero on its own does not cast a buff
+policy and not of the build. (Since rules version 6 it takes [Steady Aim](hero-play.md#steady-aim), and wins.) The bard alone gains nothing from Bless and Haste: a hero on its own does not cast a buff
 on itself.
 
 The reference party (all fillers, the tank filler in the hero's slot) against the party library, 200 runs a scenario:

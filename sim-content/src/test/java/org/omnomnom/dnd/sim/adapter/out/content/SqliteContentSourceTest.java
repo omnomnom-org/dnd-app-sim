@@ -319,7 +319,9 @@ class SqliteContentSourceTest {
                 .containsEntry("champion-superior-critical", 15);
         assertThat(source.classInfo("paladin").featureLevels()).containsEntry("paladin-fighting-style", 2)
                 .containsEntry("paladin-paladins-smite", 2);
-        assertThat(source.classInfo("ranger").featureLevels()).containsEntry("ranger-fighting-style", 2);
+        assertThat(source.classInfo("ranger").featureLevels()).containsEntry("ranger-fighting-style", 2)
+                .containsEntry("ranger-relentless-hunter", 13).containsEntry("ranger-precise-hunter", 17);
+        assertThat(source.classInfo("rogue").featureLevels()).containsEntry("rogue-steady-aim", 3);
         assertThat(source.classInfo("monk").featureLevels()).containsEntry("monk-heightened-focus", 10).containsEntry("monk-monks-focus", 2);
         assertThat(fighter.hasFeature("champion-superior-critical", 14)).isFalse();
         assertThat(fighter.hasFeature("champion-superior-critical", 15)).isTrue();
@@ -380,6 +382,57 @@ class SqliteContentSourceTest {
                     .contains("Your Concentration is broken.");
             assertThat(text(conn, "SELECT conditionDescription FROM Condition WHERE conditionSlug = ?", "unconscious"))
                     .contains("You have the Incapacitated and Prone conditions");
+        }
+    }
+
+    /**
+     * Steady Aim, the two marks and what rides on them, the spells whose attacks may go to several creatures and Vicious
+     * Mockery are played as the seed has them. This holds each quotation against it. (That a creature may move between
+     * its attacks, and the Disadvantage of a ranged attack beside an enemy, are not in the seed, and the code says so
+     * where it quotes them.)
+     */
+    @Test
+    void theRulesTextOfTheAttackActionIsTheSeeds() throws Exception {
+        Map<String, String> features = Map.of(
+                "rogue-steady-aim",
+                "As a Bonus Action, you give yourself Advantage on your next attack roll on the current turn. You can use this feature only"
+                        + " if you haven't moved during this turn, and after you use it, your Speed is 0 until the end of the current turn.",
+                "ranger-favored-enemy", "You can cast it twice without expending a spell slot",
+                "ranger-relentless-hunter", "Taking damage can't break your Concentration on Hunter's Mark.",
+                "ranger-precise-hunter",
+                "You have Advantage on attack rolls against the creature currently marked by your Hunter's Mark.");
+        Map<String, List<String>> spells = Map.of(
+                "hunters-mark", List.of(
+                        "you deal an extra 1d6 Force damage to the target whenever you hit it with an attack roll.",
+                        "If the target drops to 0 Hit Points before this spell ends, you can take a Bonus Action to move the mark to a new"
+                                + " creature you can see within range."),
+                "hex", List.of(
+                        "you deal an extra 1d6 Necrotic damage to the target whenever you hit it with an attack roll.",
+                        "If the target drops to 0 Hit Points before this spell ends, you can take a Bonus Action on a later turn to curse a"
+                                + " new creature."),
+                "vicious-mockery", List.of(
+                        "The target must succeed on a Wisdom saving throw or take 1d6 Psychic damage and have Disadvantage on the next attack"
+                                + " roll it makes before the end of its next turn.",
+                        "The damage increases by 1d6 when you reach levels 5 (2d6), 11 (3d6), and 17 (4d6)."),
+                "eldritch-blast", List.of("You can direct the beams at the same target or at different ones."),
+                "scorching-ray", List.of("You can hurl them at one target within range or at several."));
+        Map<String, String> levelTimeRangeAndConcentration = Map.of(
+                "hunters-mark", "1|Bonus Action|90 feet|1",
+                "hex", "1|Bonus Action|90 feet|1",
+                "vicious-mockery", "0|Action|60 feet|0");
+        try (java.sql.Connection conn = SeedDatabase.open()) {
+            for (var feature : features.entrySet()) {
+                assertThat(text(conn, "SELECT featureDescription FROM ClassFeature WHERE featureSlug = ?", feature.getKey()))
+                        .as(feature.getKey()).contains(feature.getValue());
+            }
+            for (var spell : spells.entrySet()) {
+                assertThat(text(conn, "SELECT spellDescription FROM Spell WHERE spellSlug = ?", spell.getKey())).as(spell.getKey())
+                        .contains(spell.getValue());
+            }
+            for (var spell : levelTimeRangeAndConcentration.entrySet()) {
+                assertThat(text(conn, "SELECT spellLevel || '|' || spellCastingTime || '|' || spellRange || '|' || spellConcentration"
+                        + " FROM Spell WHERE spellSlug = ?", spell.getKey())).as(spell.getKey()).isEqualTo(spell.getValue());
+            }
         }
     }
 

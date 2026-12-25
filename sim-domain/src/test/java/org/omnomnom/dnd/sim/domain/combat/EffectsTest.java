@@ -133,7 +133,7 @@ class EffectsTest {
         assertThat(savesAgainstOneMoreThanItRolls(hero)).isFalse();
 
         Combatant blessed = heroWith(0);
-        blessed.applyBuff(new BuffSpec("bless", "cleric", 10, null, Dice.of(1, 4), 0, false, null));
+        blessed.applyBuff(new BuffSpec("bless", "cleric", 10, null, Dice.of(1, 4), 0, false, null, false));
         assertThat(savesAgainstOneMoreThanItRolls(blessed)).isTrue();
 
         Feature aura = new Feature() {
@@ -265,7 +265,7 @@ class EffectsTest {
         hero.takeDamage(40);
         hero.stabilize();
         hero.applyEffect(sting(new Ending.Rounds(1)));
-        hero.applyBuff(new BuffSpec("bless", "ally", 1, null, Dice.of(1, 4), 0, false, null));
+        hero.applyBuff(new BuffSpec("bless", "ally", 1, null, Dice.of(1, 4), 0, false, null, false));
         EventLog log = idleRound(hero, ally, wyvern);
         assertThat(log.of(ConditionChange.class)).containsExactly(lost(Condition.POISONED, ConditionChange.ENDED));
         assertThat(hero.hasBuff("bless")).isFalse();
