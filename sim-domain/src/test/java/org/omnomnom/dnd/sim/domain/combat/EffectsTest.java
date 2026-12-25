@@ -99,6 +99,34 @@ class EffectsTest {
         }
     }
 
+    /** Two wyverns that hold with one name: one save a turn, against the higher DC, frees from both, and a failure from neither. */
+    @Test
+    void effectsOfOneNameFromTwoCreaturesShareTheRepeatedSave() {
+        int roll = d20OfTheTurn();
+        for (int higher : new int[] {roll, roll + 1}) {
+            Combatant saver = heroWith(0);
+            Skirmish skirmish = Skirmish.on(OPEN, saver, wyvern, Skirmish.foe("other", at(8, 8)));
+            skirmish.effects().apply(saver, held(higher - 5));
+            skirmish.effects().apply(saver, EffectSpec.of("other", STING, new Ending.Rounds(10), Condition.POISONED)
+                    .repeating(new RepeatSave(Ability.WIS, higher, true)));
+            skirmish.effects().endOfTurnOf(saver, TURN);
+            assertThat(saver.conditionList()).isEqualTo(higher == roll ? List.of() : List.of(Condition.PARALYZED, Condition.POISONED));
+        }
+    }
+
+    /** The rounds of each are its own: what is over at the end of the turn is over, whatever becomes of the other. */
+    @Test
+    void effectsOfOneNameRunOutEachInItsOwnTime() {
+        Combatant saver = heroWith(NEVER);
+        Skirmish skirmish = Skirmish.on(OPEN, saver, wyvern, Skirmish.foe("other", at(8, 8)));
+        skirmish.effects().apply(saver, held(15));
+        skirmish.effects().apply(saver, EffectSpec.of("other", STING, new Ending.Rounds(1), Condition.POISONED)
+                .repeating(new RepeatSave(Ability.WIS, 15, true)));
+        skirmish.effects().endOfTurnOf(saver, TURN);
+        assertThat(saver.conditionList()).containsExactly(Condition.PARALYZED);
+        assertThat(changes(skirmish)).last().isEqualTo(ConditionChange.lost(HERO, Condition.POISONED, "other", ConditionChange.ENDED));
+    }
+
     /** The save at the end of the turn comes before the end of the turn: an effect that would end with it can be shaken off. */
     @Test
     void theLastRepeatedSaveIsRolledBeforeTheEffectEndsWithTheTurn() {

@@ -33,7 +33,7 @@ final class StatusEffects {
     /** Granted by the effects below; kept so that asking costs nothing. */
     private final Set<Condition> conditions = EnumSet.noneOf(Condition.class);
     private final Set<Condition> immunities;
-    /** In the order they were applied, which is the order their repeat saves are rolled in. */
+    /** In the order they were applied, which is the order their repeat saves are rolled in (one for all of one name). */
     private final List<ActiveEffect> active = new ArrayList<>();
     private final List<ActiveBuff> buffs = new ArrayList<>();
 

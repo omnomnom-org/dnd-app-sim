@@ -1,10 +1,13 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent.ConditionChange;
 import org.omnomnom.dnd.sim.domain.core.Condition;
+import org.omnomnom.dnd.sim.domain.core.Picks;
 
 /**
  * The effects of one fight: putting one on a creature, and every way one ends. The effects themselves are on their
@@ -204,33 +207,58 @@ final class Effects {
     /**
      * The end of a turn of {@code c}, for the effects on {@code c}, one after the other in the order they were applied:
      * it repeats the save of an effect that has one, a save like any other ({@link Rolls#save}), and one more of the
-     * rounds an effect lasts is over. The first of two stages is over with its save, whatever that comes to; "the end of its
-     * next turn" is not the end of a turn it came in. The second one is on {@code c} from this turn on and has nothing to
-     * repeat in it.
+     * rounds an effect lasts is over. Effects of one name, from however many creatures, share one save
+     * ({@link #repeatsOneSaveFor}).
      *
      * @param turn names the turn in the random stream the saves are rolled from, which all the saves of the turn share
      */
     void endOfTurnOf(Combatant c, String turn) {
-        for (StatusEffects.ActiveEffect effect : c.effects().active()) {
-            RepeatSave save = effect.spec().repeatSave();
-            boolean again = save != null && (save.then() == null || effect.since() != ctx.moment());
-            boolean saved = again && repeatsItsSave(c, effect.spec(), turn);
-            boolean secondStage = again && !saved && save.then() != null;
-            boolean ranOut = effect.runsOut();
-            if (saved || secondStage || ranOut) {
-                end(c, effect, saved ? ConditionChange.SAVED : ConditionChange.ENDED);
+        List<StatusEffects.ActiveEffect> active = c.effects().active();
+        Set<String> asked = new HashSet<>();
+        for (StatusEffects.ActiveEffect effect : active) {
+            if (isSavedAgainstNow(effect) && asked.add(effect.spec().name())) {
+                repeatsOneSaveFor(c, turn, active.stream()
+                        .filter(other -> isSavedAgainstNow(other) && other.spec().name().equals(effect.spec().name())).toList());
             }
-            if (secondStage) {
-                apply(c, save.then());
+            if (effect.runsOut()) {
+                end(c, effect, ConditionChange.ENDED);
             }
         }
     }
 
-    /** Whether the bearer repeats the save and that ends the effect. */
-    private boolean repeatsItsSave(Combatant bearer, EffectSpec effect, String turn) {
-        RepeatSave save = effect.repeatSave();
-        String buffTag = "repeat:" + effect.name() + ":" + effect.source();
+    /**
+     * Whether the save of an effect is repeated at the end of the turn that is going on: that of a first stage once, "at the end
+     * of its next turn", which is not the end of a turn it came in.
+     */
+    private boolean isSavedAgainstNow(StatusEffects.ActiveEffect effect) {
+        RepeatSave save = effect.spec().repeatSave();
+        return save != null && (save.then() == null || effect.since() != ctx.moment());
+    }
+
+    /**
+     * The bearer repeats one save for these effects of one name, against the highest of their DCs, and it counts for all of them: a
+     * success ends them; with a failure those in their first stage are over, and one second stage comes in their place, that of
+     * the highest DC among them. It has nothing to repeat in this turn. Not in the seed; the 2024 rules as remembered: "when two
+     * or more game features have the same name, only the effects of one of them, the most potent one, apply while the
+     * durations of the effects overlap."
+     */
+    private void repeatsOneSaveFor(Combatant bearer, String turn, List<StatusEffects.ActiveEffect> ofOneName) {
+        EffectSpec hardest = hardest(ofOneName).orElseThrow();
+        RepeatSave save = hardest.repeatSave();
+        String buffTag = "repeat:" + hardest.name() + ":" + hardest.source();
         SavingThrow again = SavingThrow.against(save.ability(), save.dc()).ofMagic(save.magical()).withConditionAtStake(save.endsOnSuccess());
-        return rolls.save(turn, bearer, again, buffTag).success() && save.endsOnSuccess();
+        if (rolls.save(turn, bearer, again, buffTag).success()) {
+            ofOneName.stream().filter(effect -> effect.spec().repeatSave().endsOnSuccess())
+                    .forEach(effect -> end(bearer, effect, ConditionChange.SAVED));
+            return;
+        }
+        List<StatusEffects.ActiveEffect> firstStages = ofOneName.stream().filter(effect -> effect.spec().repeatSave().then() != null).toList();
+        firstStages.forEach(effect -> end(bearer, effect, ConditionChange.ENDED));
+        hardest(firstStages).ifPresent(effect -> apply(bearer, effect.repeatSave().then()));
+    }
+
+    /** The effect with the highest DC, the first of equal ones. */
+    private static Optional<EffectSpec> hardest(List<StatusEffects.ActiveEffect> some) {
+        return Picks.firstMax(some, effect -> effect.spec().repeatSave().dc()).map(StatusEffects.ActiveEffect::spec);
     }
 }

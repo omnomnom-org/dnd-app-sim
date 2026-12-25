@@ -15,9 +15,11 @@ import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.Side;
+import org.omnomnom.dnd.sim.domain.dice.Dice;
 import org.omnomnom.dnd.sim.domain.grid.Area;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
 import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
+import org.omnomnom.dnd.sim.domain.rng.Rng;
 
 /**
  * An effect in two stages: the brass dragon's Sleep Breath ("the target has the Incapacitated condition until the end of its
@@ -31,6 +33,7 @@ class TwoStagesTest {
     private static final String DRAGON = "dragon";
     private static final String BREATH = "Sleep Breath";
     private static final String GAZE = "Petrifying Gaze";
+    private static final String FIRST_TURN = "tick:hero:1";
     private static final int ALWAYS = 1000;
     private static final int NEVER = -1000;
     private static final int SPEED = 30;
@@ -112,12 +115,118 @@ class TwoStagesTest {
         skirmish.effects().turnStarts(hero);
         skirmish.effects().apply(hero, from(dragon, hero, DROWSY, BREATH));
         skirmish.effects().apply(hero, from(dragon, hero, STIFFENING, GAZE));
-        skirmish.effects().endOfTurnOf(hero, "tick:hero:1");
+        skirmish.effects().endOfTurnOf(hero, FIRST_TURN);
         skirmish.effects().turnEnds(hero);
         assertThat(hero.conditionList()).containsExactly(Condition.INCAPACITATED, Condition.RESTRAINED);
         turn(skirmish, hero, 2);
         assertThat(hero.conditionList()).containsExactly(Condition.PETRIFIED, Condition.UNCONSCIOUS);
     }
+
+    // ---- several of one name ---------------------------------------------------------------------------
+
+    private static Rider stiffening(int dc) {
+        return new Rider(Set.of(Condition.RESTRAINED), Until.OPEN, new RepeatSave(Ability.CON, dc, true), Limits.NONE, null, false)
+                .followedBy(Rider.of(Condition.PETRIFIED, Until.OPEN));
+    }
+
+    /** What the hero rolls at the end of its first turn, from the stream the turn names: the first d20, the second one. */
+    private static int d20(int which) {
+        Rng stream = new LabeledRandom(Skirmish.SEED).stream(FIRST_TURN);
+        int roll = 0;
+        for (int i = 0; i < which; i++) {
+            roll = Dice.rollD20(stream);
+        }
+        return roll;
+    }
+
+    private Skirmish underTheGazeOf(Combatant hero, Combatant weaker, int dc, Combatant stronger, int higherDc) {
+        Skirmish skirmish = Skirmish.on(OPEN, hero, weaker, stronger);
+        skirmish.effects().turnStarts(weaker);
+        skirmish.effects().apply(hero, from(weaker, hero, stiffening(dc), GAZE));
+        skirmish.effects().apply(hero, from(stronger, hero, stiffening(higherDc), GAZE));
+        return skirmish;
+    }
+
+    /** Two medusas: one save, against the higher DC, and one failure turns the hero to stone once. */
+    @Test
+    void severalGazesAskOneSaveAndAFailureTurnsToStoneOnce() {
+        int roll = d20(1);
+        Combatant hero = heroWith(0);
+        Combatant other = Skirmish.foe("other", at(6, 4));
+        Skirmish skirmish = underTheGazeOf(hero, dragon, roll, other, roll + 1); // it would do against the first
+        turn(skirmish, hero, 1);
+
+        assertThat(hero.effects().active()).extracting(StatusEffects.ActiveEffect::spec)
+                .containsExactly(EffectSpec.of("other", GAZE, Ending.OPEN, Condition.PETRIFIED));
+        assertThat(skirmish.of(ConditionChange.class)).containsExactly(
+                gained(Condition.RESTRAINED, GAZE),
+                ConditionChange.lost(HERO, Condition.RESTRAINED, "other", ConditionChange.ENDED),
+                ConditionChange.gained(HERO, Condition.PETRIFIED, "other", GAZE));
+        assertThat(Dice.rollD20(skirmish.ctx().rng().stream(FIRST_TURN))).as("one roll before this one").isEqualTo(d20(2));
+    }
+
+    @Test
+    void aSuccessAgainstTheHighestDcEndsThemAll() {
+        int roll = d20(1);
+        for (boolean higherFirst : new boolean[] {false, true}) {
+            Combatant hero = heroWith(0);
+            Skirmish skirmish = underTheGazeOf(hero, dragon, higherFirst ? roll : -100, Skirmish.foe("other", at(6, 4)), higherFirst ? -100 : roll);
+            turn(skirmish, hero, 1);
+            assertThat(hero.effects().active()).isEmpty();
+            assertThat(skirmish.of(ConditionChange.class)).containsExactly(gained(Condition.RESTRAINED, GAZE),
+                    ConditionChange.lost(HERO, Condition.RESTRAINED, "other", ConditionChange.SAVED));
+        }
+    }
+
+    /** A breath and a gaze are two effects: each asks its own save, and one may hold while the other lets go. */
+    @Test
+    void effectsOfDifferentNamesKeepTheirOwnSaves() {
+        Combatant hero = heroWith(0);
+        Skirmish skirmish = Skirmish.on(OPEN, hero, dragon);
+        skirmish.effects().turnStarts(dragon);
+        skirmish.effects().apply(hero, from(dragon, hero, stiffening(d20(1) + 1), GAZE));
+        skirmish.effects().apply(hero, from(dragon, hero, stiffening(d20(2)), "Petrifying Breath"));
+        turn(skirmish, hero, 1);
+        assertThat(hero.effects().active()).extracting(effect -> effect.spec().name()).containsExactly(GAZE);
+        assertThat(hero.conditionList()).containsExactly(Condition.PETRIFIED);
+    }
+
+    /** One gaze came before the hero's turn and one in it: only the first has its save now, and the other has its own later. */
+    @Test
+    void aGazeThatCameInTheTurnItselfWaitsForItsOwnSave() {
+        Combatant hero = heroWith(ALWAYS);
+        Combatant other = Skirmish.foe("other", at(6, 4));
+        Skirmish skirmish = Skirmish.on(OPEN, hero, dragon, other);
+        skirmish.effects().turnStarts(dragon);
+        skirmish.effects().apply(hero, from(dragon, hero, STIFFENING, GAZE));
+        skirmish.effects().turnStarts(hero);
+        skirmish.effects().apply(hero, from(other, hero, STIFFENING, GAZE));
+        skirmish.effects().endOfTurnOf(hero, FIRST_TURN);
+        assertThat(hero.effects().active()).extracting(effect -> effect.spec().source()).containsExactly("other");
+        turn(skirmish, hero, 2);
+        assertThat(hero.conditionList()).isEmpty();
+    }
+
+    /**
+     * Two silver dragons, one of whose breaths has paralyzed the hero already: the save it repeats for that is the save of the
+     * other one's first stage as well. A success ends both, and with a failure the second stage of the later one comes too.
+     */
+    @Test
+    void aFirstAndASecondStageOfOneNameShareTheSave() {
+        EffectSpec paralyzed = EffectSpec.of("other", BREATH, new Ending.Rounds(10), Condition.PARALYZED).repeating(new RepeatSave(Ability.CON, 20, true));
+        for (int bonus : new int[] {NEVER, ALWAYS}) {
+            Combatant hero = heroWith(bonus);
+            Skirmish skirmish = Skirmish.on(OPEN, hero, dragon, Skirmish.foe("other", at(6, 4)));
+            skirmish.effects().turnStarts(dragon);
+            skirmish.effects().apply(hero, paralyzed);
+            skirmish.effects().apply(hero, from(dragon, hero, DROWSY, BREATH));
+            turn(skirmish, hero, 1);
+            assertThat(hero.conditionList()).isEqualTo(bonus == ALWAYS ? List.of() : List.of(Condition.PARALYZED, Condition.UNCONSCIOUS));
+            assertThat(Dice.rollD20(skirmish.ctx().rng().stream(FIRST_TURN))).as("one roll before this one").isEqualTo(d20(2));
+        }
+    }
+
+    // ---- what has no second stage ----------------------------------------------------------------------
 
     /** The medusa: "if it is still Restrained". What has ended before asks for nothing. */
     @Test
