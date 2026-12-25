@@ -108,6 +108,12 @@ public interface TurnApi {
      */
     OptionalInt layOnHands(Combatant target);
 
+    /**
+     * Spend the Bonus Action to start the first of the creature's features that lasts, takes one to start and is not going
+     * on (a barbarian's Rage, a druid's Wild Shape). Returns whether one was started; nothing is spent otherwise.
+     */
+    boolean startLastingFeature();
+
     /** Place Hunter's Mark on an enemy as a Bonus Action (Ranger). Returns success. */
     boolean markTarget(Combatant target);
 

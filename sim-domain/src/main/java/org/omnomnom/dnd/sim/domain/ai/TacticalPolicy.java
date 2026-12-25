@@ -810,6 +810,9 @@ public final class TacticalPolicy {
         // Every step up to the action goes through this: no Bonus Action may cost a creature its action.
         TurnApi api = ActionFirst.of(turn);
         MovementTactics moves = new MovementTactics(api, weights);
+        // Rage and Wild Shape last, so they are worth the most when they begin the turn: nothing else the creatures that
+        // have them can do with a Bonus Action comes before them.
+        api.startLastingFeature();
         // A creature that lies Prone and can stand up does, before anything else: everything after it is worked out with
         // the movement that is left.
         api.standUp();
@@ -841,6 +844,7 @@ public final class TacticalPolicy {
         tryMark(api, moves, targets);
         castOrAttack(api, moves, targets, weights);
         breakFree(api, moves, targets);
+        bonusActionInsteadOfTheAction(turn);
 
         // Sorcerer Metamagic: a quickened cantrip as a bonus action, after the action.
         tryQuickenedCantrip(turn, targets, weights);
@@ -860,6 +864,27 @@ public final class TacticalPolicy {
         if (api.self().isHeld() && api.resources().action() && api.escape()) {
             attackRangeFt(api.self()).ifPresent(rangeFt -> moves.afterEscaping(targets.damage(), rangeFt, targets.toAttack()));
         }
+    }
+
+    /**
+     * A creature that has one of its action and its Bonus Action has kept the action until now ({@link ActionFirst}). One
+     * whose action is still there had no use for it: it asks once more for what it gave up for it, a heal, or else the Rage
+     * or Wild Shape it would have begun the turn with. The first of them to be legal spends both.
+     */
+    private static void bonusActionInsteadOfTheAction(TurnApi turn) {
+        if (!turn.resources().actionOrBonus() || !turn.resources().action()) {
+            return;
+        }
+        tryLayOnHands(turn);
+        Combatant self = turn.self();
+        Integer slot = firstSlotAtLeast(self, 1);
+        if (slot != null) {
+            Heals heals = new Heals(firstCastAt(spellsOfKind(self, SpellKind.Heal.class), Spell.CastingTime.BONUS).orElse(null), null, slot);
+            for (Combatant patient : inNeedOfHealing(self, turn.allAllies())) {
+                castBonusHeal(turn, patient, heals);
+            }
+        }
+        turn.startLastingFeature();
     }
 
     /**

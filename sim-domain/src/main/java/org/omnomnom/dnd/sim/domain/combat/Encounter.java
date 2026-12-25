@@ -247,7 +247,7 @@ public final class Encounter {
 
     /** A normal turn: start-of-turn feature hooks, then the creature's policy acts with fresh turn resources. */
     private void act(Combatant c) {
-        // Start-of-turn feature hooks (reset per-turn state, auto-activate Rage, ...).
+        // Start-of-turn feature hooks (reset per-turn state).
         for (Feature f : c.features()) {
             f.onTurnStart(c);
         }

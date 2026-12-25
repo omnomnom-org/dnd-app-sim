@@ -240,6 +240,15 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
         return OptionalInt.of(healed);
     }
 
+    @Override
+    public boolean startLastingFeature() {
+        if (!canAct() || !resources.bonus || self.features().stream().noneMatch(f -> f.startAsBonusAction(self))) {
+            return false;
+        }
+        resources.spendBonus();
+        return true;
+    }
+
     /**
      * Place Hunter's Mark (Ranger): a Bonus Action that marks an enemy and starts concentration, spending one of the
      * ranger's free uses (Favored Enemy). The Hunter's Mark feature then adds its damage to hits on the target.

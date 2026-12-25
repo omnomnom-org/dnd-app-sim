@@ -24,7 +24,7 @@ final class Riders {
 
     /**
      * Put an effect on {@code bearer}. One that makes it Incapacitated ends its concentration (the seed, Incapacitated:
-     * "Your Concentration is broken").
+     * "Your Concentration is broken"), its Rage and its Wild Shape.
      */
     void impose(Combatant bearer, EffectSpec effect) {
         effects.apply(bearer, effect);

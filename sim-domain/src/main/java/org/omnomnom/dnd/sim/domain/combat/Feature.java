@@ -17,8 +17,25 @@ public interface Feature {
 
     String id();
 
-    /** Start of the owner's turn: reset per-turn state, auto-activate, etc. */
+    /** Start of the owner's turn: reset per-turn state. */
     default void onTurnStart(Combatant self) {}
+
+    /**
+     * Start something of the owner's that lasts and that it takes a Bonus Action to start (Rage, Wild Shape), if it is not
+     * going on and can be started. Returns whether it did, and so whether the Bonus Action is spent.
+     */
+    default boolean startAsBonusAction(Combatant self) {
+        return false;
+    }
+
+    /**
+     * The owner cannot act any more: it has become Incapacitated, dropped to 0 Hit Points or died. What that ends is over
+     * (Rage, Wild Shape). It may be told so more than once.
+     */
+    default void onIncapacitated(Combatant self) {}
+
+    /** The fight is over and an hour or more goes by before the owner's next one: what does not last that long is over (Rage). */
+    default void onFightOver(Combatant self) {}
 
     /** Modify the owner's attack against {@code target} with {@code weapon}. */
     default OutgoingAttackMods outgoingAttack(Combatant self, Combatant target, AttackProfile weapon) {

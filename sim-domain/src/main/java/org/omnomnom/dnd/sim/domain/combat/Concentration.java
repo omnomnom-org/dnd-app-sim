@@ -79,10 +79,14 @@ final class Concentration {
 
     /**
      * The creature may have just dropped to 0 Hit Points, died or become Incapacitated: if it can no longer act, its
-     * concentration ends. Nothing is rolled.
+     * concentration ends, and so does whatever of its features ends with it (Rage, Wild Shape). Nothing is rolled.
      */
     void afterItCannotAct(Combatant creature) {
-        if (creature.concentratingOn() != null && !Conditions.canAct(creature)) {
+        if (Conditions.canAct(creature)) {
+            return;
+        }
+        creature.features().forEach(feature -> feature.onIncapacitated(creature));
+        if (creature.concentratingOn() != null) {
             end(creature);
         }
     }

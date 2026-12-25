@@ -141,6 +141,11 @@ class ApproachTest {
         }
 
         @Override
+        public boolean startLastingFeature() {
+            return api.startLastingFeature();
+        }
+
+        @Override
         public boolean markTarget(Combatant target) {
             return api.markTarget(target);
         }

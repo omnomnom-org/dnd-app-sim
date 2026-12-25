@@ -24,16 +24,17 @@ import org.omnomnom.dnd.sim.domain.combat.LegendaryOption;
 import org.omnomnom.dnd.sim.domain.combat.Limits;
 import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
 import org.omnomnom.dnd.sim.domain.combat.ResourceSpec;
-import org.omnomnom.dnd.sim.domain.combat.Rider.Until;
 import org.omnomnom.dnd.sim.domain.combat.Rider;
-import org.omnomnom.dnd.sim.domain.combat.SaveAction.Cost;
+import org.omnomnom.dnd.sim.domain.combat.Rider.Until;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction;
+import org.omnomnom.dnd.sim.domain.combat.SaveAction.Cost;
 import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
-import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent.ConditionChange;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
+import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent.ConditionChange;
 import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
+import org.omnomnom.dnd.sim.domain.content.feature.RageFeature;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.Condition;
@@ -246,6 +247,41 @@ class ConditionPolicyTest {
         EventLog log = roundOf(cloaker, threatening(HERO, at(heroAt, 5)));
         assertThat(log.of(CombatEvent.Attack.class)).hasSize(heroAt == 6 ? 1 : 0);
         assertThat(log.of(CombatEvent.AbilityUse.class)).hasSize(moans ? 1 : 0);
+    }
+
+    /** The same for a heal, which it did not take instead of its action while there might have been a use for that. */
+    @ParameterizedTest
+    @CsvSource({"true, 6, false", "true, 11, true", "false, 6, true", "false, 11, true"})
+    void aHealIsAskedForOnceMoreAfterAnActionThatHadNoUse(boolean oneOfTheTwo, int x, boolean heals) {
+        for (boolean hands : new boolean[] {true, false}) {
+            CombatantSpec.Builder build = spec(HERO, Side.PARTY, at(5, 5), melee("Mace", 5, 10)).speedFt(5);
+            if (hands) {
+                build.resources(List.of(ResourceSpec.longRest(ResourceIds.LAY_ON_HANDS, 50)));
+            } else {
+                build.spellcasting(new SpellcastingSpec(Ability.WIS, List.of(new SpellcastingSpec.Slot(1, 4)), List.of(),
+                        List.of(SpellCatalog.HEALING_WORD), false));
+            }
+            Combatant healer = inTheCloud(oneOfTheTwo, new Combatant(build.build()));
+            // The hands heal the hurt healer itself: it has walked out of touch of its ally.
+            CombatantTestAccess.setHp(healer, 100);
+            Combatant ally = withHitPoints("ally", 4, hands ? 200 : 90);
+            EventLog log = roundOf(healer, ally, foeAt(x));
+            assertThat(hands ? healer.hp() > 100 : ally.hp() > 90).as("healed, hands: %s", hands).isEqualTo(heals);
+            assertThat(log.of(CombatEvent.Attack.class)).hasSize(x == 6 ? 1 : 0);
+        }
+    }
+
+    /** Rage costs its Bonus Action: it is worth less than the action, and more than nothing. */
+    @ParameterizedTest
+    @CsvSource({"true, 6, false", "true, 11, true", "false, 6, true", "false, 11, true"})
+    void aBarbarianWithOneOfTheTwoRagesOnlyWhenItsActionHadNoUse(boolean oneOfTheTwo, int x, boolean rages) {
+        Combatant barbarian = inTheCloud(oneOfTheTwo, new Combatant(spec(HERO, Side.PARTY, at(5, 5), melee("Axe", 5, 10)).speedFt(5)
+                .features(List.of(() -> new RageFeature(2, false))).resources(List.of(ResourceSpec.longRest(ResourceIds.RAGE, 3))).build()));
+        EventLog log = roundOf(barbarian, foeAt(x));
+        assertThat(barbarian.resourceCount(ResourceIds.RAGE)).isEqualTo(rages ? 2 : 3);
+        assertThat(((RageFeature) barbarian.features().get(0)).isRaging()).isEqualTo(rages);
+        assertThat(log.of(CombatEvent.Attack.class)).extracting(CombatEvent.Attack::damage)
+                .containsExactlyElementsOf(x == 11 ? List.of() : List.of(rages ? 12 : 10));
     }
 
     // ---- breaking free -----------------------------------------------------------------------------

@@ -369,6 +369,7 @@ public final class Combatant {
         markedTarget = null;
         effects.endAllOfTheFight(id);
         effects.endConcentrationBuffs(id);
+        features.forEach(f -> f.onFightOver(this));
     }
 
     // ---- legendary actions ---------------------------------------------------------------------

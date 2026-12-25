@@ -2,6 +2,7 @@ package org.omnomnom.dnd.sim.domain.content.feature;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.UnaryOperator;
 import org.junit.jupiter.api.Test;
@@ -23,6 +24,7 @@ import org.omnomnom.dnd.sim.domain.combat.OnHitContext;
 import org.omnomnom.dnd.sim.domain.combat.Recharge;
 import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
 import org.omnomnom.dnd.sim.domain.combat.ResourceSpec;
+import org.omnomnom.dnd.sim.domain.combat.TurnApi;
 import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
 import org.omnomnom.dnd.sim.domain.combat.TurnResources;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
@@ -79,29 +81,31 @@ class ClassFeaturesTest {
     // ---- Rage ----------------------------------------------------------------------------------
 
     @Test
-    void rageActivatesOnTurnStartWhenAUseIsAvailableSpendingIt() {
+    void rageStartsWhenAUseIsAvailableSpendingItAndNotTwice() {
         Combatant barb = combatant("barb", b -> b.resources(List.of(ResourceSpec.longRest("rage", 3))));
-        RageFeature rage = new RageFeature(2);
+        RageFeature rage = new RageFeature(2, false);
         assertThat(rage.isRaging()).isFalse();
-        rage.onTurnStart(barb);
+        assertThat(rage.startAsBonusAction(barb)).isTrue();
         assertThat(rage.isRaging()).isTrue();
+        assertThat(barb.resourceCount("rage")).isEqualTo(2);
+        assertThat(rage.startAsBonusAction(barb)).as("it is raging").isFalse();
         assertThat(barb.resourceCount("rage")).isEqualTo(2);
     }
 
     @Test
     void rageDoesNotActivateWithNoUsesLeft() {
         Combatant barb = combatant("barb", b -> b.resources(List.of(ResourceSpec.longRest("rage", 0))));
-        RageFeature rage = new RageFeature(2);
-        rage.onTurnStart(barb);
+        RageFeature rage = new RageFeature(2, false);
+        assertThat(rage.startAsBonusAction(barb)).isFalse();
         assertThat(rage.isRaging()).isFalse();
     }
 
     @Test
     void rageGrantsResistanceToBpsOnlyWhileRaging() {
         Combatant barb = combatant("barb", b -> b.resources(List.of(ResourceSpec.longRest("rage", 1))));
-        RageFeature rage = new RageFeature(2);
+        RageFeature rage = new RageFeature(2, false);
         assertThat(rage.resistsDamage(barb, DamageType.SLASHING)).isFalse();
-        rage.onTurnStart(barb);
+        rage.startAsBonusAction(barb);
         assertThat(rage.resistsDamage(barb, DamageType.SLASHING)).isTrue();
         assertThat(rage.resistsDamage(barb, DamageType.FIRE)).isFalse();
     }
@@ -109,13 +113,34 @@ class ClassFeaturesTest {
     @Test
     void rageAddsDamageToMeleeHitsOnly() {
         Combatant barb = combatant("barb", b -> b.resources(List.of(ResourceSpec.longRest("rage", 1))));
-        RageFeature rage = new RageFeature(2);
-        rage.onTurnStart(barb);
+        RageFeature rage = new RageFeature(2, false);
+        rage.startAsBonusAction(barb);
         var extra = rage.onHit(ctx(barb, combatant("t"), GREATAXE));
         assertThat(extra).hasSize(1);
         assertThat(extra.get(0).type()).isEqualTo(DamageType.SLASHING);
         assertThat(extra.get(0).damage().bonus()).isEqualTo(2);
         assertThat(rage.onHit(ctx(barb, combatant("t"), LONGBOW))).isEmpty();
+    }
+
+    @ParameterizedTest(name = "{0}, Persistent Rage {1}")
+    @CsvSource({"INCAPACITATED, false, false", "INCAPACITATED, true, true", "UNCONSCIOUS, false, false", "UNCONSCIOUS, true, false"})
+    void rageEndsWithTheConditionTheSeedNames(Condition condition, boolean persistent, boolean goesOn) {
+        Combatant barb = combatant("barb", b -> b.resources(List.of(ResourceSpec.longRest("rage", 3))));
+        RageFeature rage = new RageFeature(2, persistent);
+        rage.startAsBonusAction(barb);
+        barb.addCondition(condition);
+        rage.onIncapacitated(barb);
+        assertThat(rage.isRaging()).isEqualTo(goesOn);
+    }
+
+    @Test
+    void rageDoesNotLastFromOneFightToTheNext() {
+        Combatant barb = combatant("barb", b -> b.resources(List.of(ResourceSpec.longRest("rage", 3)))
+                .features(List.of(() -> new RageFeature(2, true))));
+        RageFeature rage = (RageFeature) barb.features().get(0);
+        rage.startAsBonusAction(barb);
+        barb.leaveTheFight();
+        assertThat(rage.isRaging()).isFalse();
     }
 
     // ---- Reckless Attack -----------------------------------------------------------------------
@@ -434,6 +459,27 @@ class ClassFeaturesTest {
 
     // ---- features in the engine ----------------------------------------------------------------
 
+    /** Rage costs the Bonus Action, and cannot be started without one or twice. */
+    @Test
+    void aFeatureThatLastsIsStartedWithTheBonusAction() {
+        Combatant barb = combatant("barb", b -> b.resources(List.of(ResourceSpec.longRest("rage", 2)))
+                .features(List.<FeatureFactory>of(() -> new RageFeature(2, false))).position(new Cell(0, 0)));
+        List<Boolean> started = new ArrayList<>();
+        TurnPolicy twice = api -> {
+            started.add(api.startLastingFeature());
+            started.add(api.resources().bonus());
+            started.add(api.resources().action());
+            started.add(api.startLastingFeature());
+        };
+        Combatant foe = combatant("foe", b -> b.side(Side.ENEMY).position(new Cell(5, 0)));
+        Encounter e = fight(List.of(barb, foe), 5, c -> c == barb ? twice : TurnPolicy.IDLE, new EventLog());
+        e.runRound();
+        assertThat(started).containsExactly(true, false, true, false);
+        e.runRound();
+        assertThat(started.subList(4, 8)).as("it rages already").containsExactly(false, true, true, false);
+        assertThat(barb.resourceCount("rage")).isEqualTo(1);
+    }
+
     private static TurnPolicy alwaysAttack(AttackProfile weapon) {
         return api -> {
             var enemies = api.enemies();
@@ -454,10 +500,10 @@ class ClassFeaturesTest {
     @Test
     void aRagingBarbarianResistsASlashingAttacker() {
         Combatant barb = combatant("barb", b -> b.maxHp(40).resources(List.of(ResourceSpec.longRest("rage", 1)))
-                .features(List.<FeatureFactory>of(() -> new RageFeature(2))).position(new Cell(0, 0)));
+                .features(List.<FeatureFactory>of(() -> new RageFeature(2, false))).position(new Cell(0, 0)));
         AttackProfile strong = AttackProfile.builder("Greataxe", AttackKind.MELEE, 20, Dice.of(1, 12, 3), DamageType.SLASHING).reachFt(5).build();
         Combatant foe = combatant("foe", b -> b.side(Side.ENEMY).ac(10).maxHp(60).attacks(List.of(strong)).position(new Cell(1, 0)));
-        Encounter e = fight(List.of(barb, foe), 5, c -> c.id().equals("foe") ? alwaysAttack(strong) : TurnPolicy.IDLE, new EventLog());
+        Encounter e = fight(List.of(barb, foe), 5, c -> c.id().equals("foe") ? alwaysAttack(strong) : TurnApi::startLastingFeature, new EventLog());
         e.rollInitiative();
         e.runRound();
         e.runRound();
@@ -593,24 +639,40 @@ class ClassFeaturesTest {
         WildShapeFeature w = new WildShapeFeature(new BeastForm(10, 13, bite));
         Combatant druid = combatant("druid", b -> b.ac(11).maxHp(40)
                 .resources(List.of(new ResourceSpec("wild-shape", 2, Recharge.FULL, null))));
-        w.onTurnStart(druid); // forms
+        w.startAsBonusAction(druid); // forms
         assertThat(druid.tempHp()).isEqualTo(10);
         assertThat(druid.effectiveAc()).isEqualTo(13);
         assertThat(druid.activeAttacks().get(0).name()).isEqualTo("Bite");
         assertThat(druid.resourceCount("wild-shape")).isEqualTo(1);
-        w.onTurnStart(druid); // still buffered: no re-form, no use spent
+        w.startAsBonusAction(druid); // still buffered: no re-form, no use spent
         assertThat(druid.resourceCount("wild-shape")).isEqualTo(1);
         druid.takeDamage(10); // buffer chewed through: the form ends
         assertThat(druid.tempHp()).isZero();
         assertThat(druid.effectiveAc()).isEqualTo(11);
         assertThat(druid.activeAttacks()).isEmpty();
-        w.onTurnStart(druid);
+        w.startAsBonusAction(druid);
         assertThat(druid.tempHp()).isEqualTo(10);
         assertThat(druid.effectiveAc()).isEqualTo(13);
         assertThat(druid.resourceCount("wild-shape")).isZero();
         druid.takeDamage(10); // out of charges: no more forms
-        w.onTurnStart(druid);
+        w.startAsBonusAction(druid);
         assertThat(druid.tempHp()).isZero();
+    }
+
+    @Test
+    void anIncapacitatedDruidLeavesItsFormKeepsTheTempHpAndCanTakeAnother() {
+        AttackProfile bite = AttackProfile.builder("Bite", AttackKind.MELEE, 5, Dice.of(2, 6, 2), DamageType.PIERCING).reachFt(5).build();
+        WildShapeFeature w = new WildShapeFeature(new BeastForm(10, 13, bite));
+        Combatant druid = combatant("druid", b -> b.ac(11).maxHp(40)
+                .resources(List.of(new ResourceSpec("wild-shape", 2, Recharge.FULL, null))));
+        w.startAsBonusAction(druid);
+        druid.takeDamage(4);
+        w.onIncapacitated(druid);
+        assertThat(druid.activeForm()).isNull();
+        assertThat(druid.effectiveAc()).isEqualTo(11);
+        assertThat(druid.tempHp()).isEqualTo(6);
+        assertThat(w.startAsBonusAction(druid)).isTrue();
+        assertThat(druid.tempHp()).as("the larger pool, not the sum").isEqualTo(10);
     }
 
     @Test
