@@ -49,7 +49,7 @@ only, who is one character with one turn a round and loses most fights the book 
 
 ### The roster
 
-`MonsterRoster` is an ordered list of 59 monsters (40 of fidelity `full`, the others `partial`).
+`MonsterRoster` is an ordered list of 59 monsters (41 of fidelity `full`, the others `partial`).
 It says which monsters the benchmark's world holds; it carries no counts and no difficulty.
 
 | Challenge rating | XP (seed) | Monsters, in roster order (kind; fidelity) |
@@ -64,7 +64,7 @@ It says which monsters the benchmark's world holds; it carries no counts and no 
 | 5 | 1,800 | `troll` (melee; partial), `hill-giant` (ranged; full), `werebear-human` (ranged; full), `earth-elemental` (ranged; full), `triceratops` (melee; partial) |
 | 6 | 2,300 | `wyvern` (melee; full), `young-white-dragon` (area; full), `mammoth` (melee; partial), `medusa` (ranged; partial) |
 | 7 | 2,900 | `stone-giant` (ranged; partial), `young-black-dragon` (area; full), `shield-guardian` (melee; full), `giant-ape` (area; full) |
-| 8 | 3,900 | `hezrou` (melee; partial), `tyrannosaurus-rex` (melee; full), `frost-giant` (ranged; partial), `young-green-dragon` (area; full), `hydra` (melee; partial) |
+| 8 | 3,900 | `hezrou` (melee; full), `tyrannosaurus-rex` (melee; full), `frost-giant` (ranged; partial), `young-green-dragon` (area; full), `hydra` (melee; partial) |
 | 9 | 5,000 | `fire-giant` (ranged; partial), `young-blue-dragon` (area; full), `bone-devil` (melee; full) |
 | 10 | 5,900 | `young-red-dragon` (area; full), `stone-golem` (ranged; partial) |
 | 11 | 7,200 | `remorhaz` (melee; partial) |

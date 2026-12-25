@@ -99,14 +99,17 @@ public sealed interface CombatEvent {
 
     /**
      * A creature used a named ability that is neither an attack nor a spell: an action that forces saving throws (a breath
-     * weapon, a roar); an attempt to break free of what holds it ({@code "Escape"}); a rogue's {@code "Steady Aim"}; or a move
-     * of its stat block (a charge, a rampage, a teleport). The last three have no target and no damage, and a move is logged
-     * before the walk, the attack or the teleport it leads to, which are events of their own. An action that forces saves is
-     * logged after everything the damage caused and before the conditions that a failed save brings. An area also hurts the opponents that lie in it at 0 Hit Points: they are in
-     * neither figure here, and what it did to them is in their {@link DeathSave} and {@link Death} events.
+     * weapon, a roar) or an aura that somebody's turn has started in; what an effect costs its bearer at the start of its turn,
+     * under the name of the attack or action it came with; an attempt to break free of what holds it ({@code "Escape"}) or to
+     * wake an ally ({@code "Wake"}); a rogue's {@code "Steady Aim"}; or a move of its stat block (a charge, a rampage, a
+     * teleport). The last four have no target and no damage, and a move is logged before the walk, the attack or the teleport
+     * it leads to, which are events of their own. An action that forces saves is logged after everything the damage caused
+     * and before the conditions that a failed save brings. An area also hurts the opponents that lie in it at 0 Hit Points:
+     * they are in neither figure here, and what it did to them is in their {@link DeathSave} and {@link Death} events.
      *
      * @param ability the ability's name
-     * @param cost what it was paid with: {@code "action"}, {@code "bonus-action"} or {@code "legendary"}
+     * @param cost what it was paid with: {@code "action"}, {@code "bonus-action"}, {@code "legendary"}, {@link #REACTION} or
+     *     {@link #NO_COST}
      * @param targets how many conscious creatures had to save
      * @param damage the Hit Points the damage took from all of them together
      */

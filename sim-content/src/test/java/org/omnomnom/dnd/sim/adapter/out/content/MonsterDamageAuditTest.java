@@ -1270,7 +1270,7 @@ class MonsterDamageAuditTest {
                 }
             });
         }
-        // 25 of the 101 actions; six of them (the lion's Roar, the glares of the mummies and the quasit, the chuul's
+        // 25 of the 106 actions; six of them (the lion's Roar, the glares of the mummies and the quasit, the chuul's
         // tentacles, the pirate's panache) deal no damage at all. Four are for a creature the monster holds.
         assertThat(worthMore).isEmpty();
         assertThat(worthLess).hasSize(25);

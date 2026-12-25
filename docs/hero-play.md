@@ -25,6 +25,7 @@ On its turn a creature goes through these steps in order; most do nothing for mo
 | Lay on Hands | whether the paladin heals somebody it can touch, itself included | Bonus Action, the pool |
 | Heal | whether a heal spell is cast, on whom, and whether the caster walks to deliver it | Bonus Action or action, a slot |
 | Targets | whom the creature would rather damage, and whom it would rather hold | nothing |
+| Wake an ally | whether an ally within 5 ft that sleeps a dragon's sleep is woken in place of what the action would otherwise do (since rules version 12; see [Longer effects](monster-fidelity.md#longer-effects)) | action |
 | Buff | whether a buff is cast in place of what the action would otherwise do | action, a slot |
 | Steady Aim | whether a rogue stays where it is and aims (since rules version 6) | Bonus Action, its movement |
 | Mark | whether Hunter's Mark or Hex is cast, or moved to another creature | Bonus Action; to cast it a free use or a slot |
@@ -34,7 +35,7 @@ On its turn a creature goes through these steps in order; most do nothing for mo
 | Quickened cantrip | a sorcerer's second spell of a turn whose action was a cantrip or a weapon | Bonus Action, Sorcery Points |
 | Bonus save action | a monster's save action that costs a Bonus Action | Bonus Action |
 
-A turn whose action went to a heal or a buff ends there.
+A turn whose action went to a heal, a buff or a sleeper ends there.
 
 ## Help that arrives
 
@@ -498,7 +499,10 @@ reactions, and die at 0 Hit Points. For heroes that means as well:
 - Nobody finishes off the fallen.
 - A caster never ends one concentration to start a better one, and never recasts a pattern on the creatures that
   saved while it holds the others.
-- Nobody shakes a patterned creature awake (monsters cast no pattern, and do not wake each other).
+- Nobody shakes a creature out of a Hypnotic Pattern, though its text lets somebody else do so with an action. The sleep
+  of a brass dragon's breath an ally does end (since rules version 12).
+- Whoever a monster has Charmed fights everybody else, and does nothing when there is nobody else. A creature turned to
+  stone is out of the fight. Neither is something a policy works against.
 - It does not hold a levelled spell back because a smite or a bonus heal might want the turn's slot later: the
   order of the steps decides (heal, then action; the smite takes what is left).
 - It does not hold a smite for a critical hit, and does not upcast Hold Person at several creatures.
