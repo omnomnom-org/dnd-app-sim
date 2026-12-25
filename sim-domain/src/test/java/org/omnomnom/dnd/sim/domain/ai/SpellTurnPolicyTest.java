@@ -750,16 +750,16 @@ class SpellTurnPolicyTest {
      * same order from the same streams, only the one that is Quickened changed. The digests are those of this same
      * fight on the engine before the rule (a sorcerer with Fireball, Scorching Ray and Fire Bolt against four
      * swordsmen, everybody played by the policy, to the end), so that this is held and not assumed. It is so of a fight
-     * in which none of the rules made since bears: no first spell drops the turn's damage target (the cantrip that was then
-     * thrown at the fallen goes at somebody else, above), no ray of a Scorching Ray is left when its target drops, no
-     * swordsman is beside the sorcerer when it makes a spell attack, and none gets up from 0 Hit Points, who now lies
-     * Prone. Of the seeds 1 to 100 these are the first three with none of that.
+     * on which no later rule bears: the second spell that is aimed when it is cast, a swordsman that gets up and lies Prone,
+     * the rays that go on to the next, the Disadvantage beside an enemy. A digest that agrees by luck would not show that, so
+     * the seeds are those whose fight is the same on three engines: before the rule, of rules version 5, and this one. Of the
+     * seeds 1 to 600 there are seven, and these are the first three.
      */
     @ParameterizedTest
     @CsvSource({
-        "13, 789e6132fb6e988e",
-        "35, f6cd63a3eb3a2e9d",
-        "89, 73bcc1600e358407"
+        "122, 13bdc803ef90ea63",
+        "223, ec4f3858c744602b",
+        "224, ece10a5f504111fc"
     })
     void aSorcerersFightIsTheFightItWasBeforeTheRuleOfQuickenedSpell(long seed, String digestBefore) {
         assertThat(digest(sorcerersFight(seed))).isEqualTo(digestBefore);

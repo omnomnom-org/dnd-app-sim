@@ -187,6 +187,19 @@ class AttackActionPolicyTest {
         assertThat(attacked(log)).containsExactly(NEAR);
     }
 
+    /** Its action goes to a cantrip that is worth more than its dagger: there is no attack of the weapon to aim. */
+    @Test
+    void aCreatureWhoseActionGoesToASpellDoesNotAim() {
+        SpellcastingSpec casting = new SpellcastingSpec(Ability.CHA, List.of(), List.of(SpellCatalog.FIRE_BOLT), List.of(), false);
+        Combatant trickster = new Combatant(spec(ACTOR, Side.PARTY, at(5, 5), 60).attacks(List.of(melee("Dagger", 5, 1)))
+                .spellcasting(casting).features(List.of(SteadyAimFeature::new)).build());
+
+        EventLog log = turn(trickster, foe(NEAR, at(6, 5), 100, 5));
+
+        assertThat(abilities(log)).isEmpty();
+        assertThat(log.of(CombatEvent.SpellCast.class)).hasSize(1);
+    }
+
     /** Prone beside its enemy it stands up, which is no step, and aims. */
     @Test
     void aRogueThatStoodUpAims() {
@@ -371,6 +384,26 @@ class AttackActionPolicyTest {
         assertThat(moves(log)).isEmpty();
     }
 
+    /** Of the two the claws reach they go to the better-scored, though the harmless one is the first in the fight's order. */
+    @Test
+    void whatIsLeftOfARoutineGoesToTheBestScoredHeroInReach() {
+        EventLog log = turn(monster(routine(BITE, CLAW, CLAW)), hero(NEAR, at(6, 5), 15, 40), hero("harmless", at(6, 6), 100, 1),
+                hero("dangerous", at(6, 4), 100, 20));
+
+        assertThat(attacked(log)).containsExactly(NEAR, "dangerous", "dangerous");
+    }
+
+    /** The claws reach only a sleeper while another hero is up: they are lost. */
+    @Test
+    void whatIsLeftOfARoutineDoesNotWakeASleeperWhileAnotherIsUp() {
+        Combatant asleep = asleep(hero("asleep", at(6, 6), 100, 5));
+
+        EventLog log = turn(monster(routine(BITE, CLAW, CLAW)), hero(NEAR, at(6, 5), 15, 30), asleep, hero(FAR, at(20, 5), 100, 5));
+
+        assertThat(attacked(log)).containsExactly(NEAR);
+        assertThat(asleep.heldUntilDamaged()).isTrue();
+    }
+
     /** Nobody else is in reach: the claws are lost, and it does not walk for them. */
     @Test
     void aRoutineDoesNotWalkForTheRest() {
@@ -440,16 +473,19 @@ class AttackActionPolicyTest {
     /**
      * A level 5 bard with its two cantrips. The wisp is worth 5.4 (two eight-sided dice at the assumed chance to hit) and the
      * mockery 3.5 for its damage and a fifth of the strongest attack of its target: 1.8 of a club that deals 9, 2 of one that
-     * deals 10.
+     * deals 10. It is one blow that is hindered: a creature that strikes twice with 9 is worth no more.
      */
     @ParameterizedTest
-    @CsvSource({"9, Starry Wisp", "10, Vicious Mockery"})
-    void aBardMocksACreatureWhoseNextBlowIsWorthHindering(int club, String cantrip) {
+    @CsvSource({"9, 1, Starry Wisp", "10, 1, Vicious Mockery", "9, 2, Starry Wisp"})
+    void aBardMocksACreatureWhoseNextBlowIsWorthHindering(int club, int blows, String cantrip) {
         SpellcastingSpec casting = new SpellcastingSpec(
                 Ability.CHA, List.of(), List.of(SpellCatalog.STARRY_WISP, SpellCatalog.VICIOUS_MOCKERY), List.of(), false);
         Combatant bard = new Combatant(spec(ACTOR, Side.PARTY, at(5, 5), 60).spellcasting(casting).build());
 
-        EventLog log = turn(bard, foe(NEAR, at(10, 5), 100, club));
+        Combatant target = new Combatant(spec(NEAR, Side.ENEMY, at(10, 5), 100).attacks(List.of(melee("Club", 5, club)))
+                .extraAttacks(blows - 1).build());
+
+        EventLog log = turn(bard, target);
 
         assertThat(log.of(CombatEvent.SpellCast.class)).extracting(CombatEvent.SpellCast::spell).containsExactly(cantrip);
     }

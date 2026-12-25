@@ -237,10 +237,11 @@ class MarkPolicyTest {
 
     /**
      * What the die adds to a hit is no more than what a hit leaves the damage target: nothing to a creature of 8 Hit Points,
-     * however many others stand behind it.
+     * however many others stand behind it. To one of 10 it adds 1.5, and that pays because the rounds are counted by the Hit
+     * Points of all the enemies: the 10 alone would be one round's work.
      */
     @ParameterizedTest
-    @CsvSource({"8, false", "12, true"})
+    @CsvSource({"8, false", "10, true", "12, true"})
     void aHexIsWorthNothingOnACreatureThatOneBeamDrops(int hp, boolean hexes) {
         Combatant target = foe(NEXT, at(12, 5), 100, 30);
         CombatantTestAccess.setHp(target, hp);
