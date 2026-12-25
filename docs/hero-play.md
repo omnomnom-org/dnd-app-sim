@@ -634,3 +634,7 @@ behind the others with nothing to do: [scenarios.md](scenarios.md#what-the-secon
 
 **Wild Shape by the text** (rules version 10) moved the druid and nobody else: alone it wins 0.04 less at level 3 and 0.12 to 0.17 less from
 level 5 on, and its party 0.02 to 0.05 less from level 5 on, but 0.04 more at level 3: [scenarios.md](scenarios.md#what-wild-shape-changed).
+
+**The chance to hit and the casters' spells** moved the parties, for monsters now go for a party's casters: 0.16, 0.09, 0.13 and 0.09 less
+at levels 3, 5, 11 and 17. Alone the warlock and the wizard gain, and the others hardly move:
+[scenarios.md](scenarios.md#what-the-chance-to-hit-and-the-casters-spells-changed).

@@ -685,7 +685,7 @@ The score is the sum of
 So whoever is nearly down goes first, and among the unhurt the one that deals the most, if it is not far off. A control spell is
 valued against the opponent whose turn is worth most of those it can take hold of. The limit of 3 carries weight: without it
 everybody goes for the caster from wherever they stand, and the party libraries had mean win rates of 0.59 / 0.76 / 0.52 / 0.29 at
-levels 3 / 5 / 11 / 17 (8 runs a scenario, in a prototype), where they have 0.59 / 0.77 / 0.66 / 0.39.
+levels 3 / 5 / 11 / 17 (8 runs a scenario, in a prototype), where they have 0.58 / 0.77 / 0.65 / 0.39.
 
 **A creature without wits would do otherwise.** Everybody chooses so, whatever its Intelligence, and about a third of the monsters
 in the party libraries have a score of 5 or less: remorhazes, hydras, ogres, tigers. The seed has the score and no text that says
@@ -1086,7 +1086,8 @@ its move in a fight.
 ## What changed in the numbers
 
 **What conditions changed** (rules version 5), **what the Attack action changed** (rules version 6), **what traits, reactions and
-dying changed** (rules version 7) and **what routines and moves changed** (rules version 9) are in
+dying changed** (rules version 7), **what routines and moves changed** (rules version 9) and **what [the chance to hit and the
+casters' spells](scenarios.md#what-the-chance-to-hit-and-the-casters-spells-changed) changed** are in
 [scenarios.md](scenarios.md#what-conditions-changed), measured on the libraries of today. The tables of this section are older.
 
 **Stored reports from before phase 2 are not comparable with new ones**, as reports from before phase 1 were not
