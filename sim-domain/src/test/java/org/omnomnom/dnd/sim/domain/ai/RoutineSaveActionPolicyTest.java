@@ -22,6 +22,7 @@ import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
+import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
@@ -249,6 +250,19 @@ class RoutineSaveActionPolicyTest {
         assertThat(deeds(1, beast(either), hero("fresh", new Cell(10, 11)), hurt(hero("dying", EAST), 991))).containsExactly("Bite at dying");
         // Nor does it turn to the fresh one with the gaze alone: 40 there is no more than the routine that has the gaze is counted for.
         assertThat(deeds(1, beast(List.of(either.getFirst())), hero("fresh", new Cell(10, 11)), hurt(hero("dying", EAST), 991))).containsExactly("Claw at dying");
+    }
+
+    /** From 60 ft the claw reaches nobody: then the glare, for one who lies Prone, is for the other hero, and worth more than the burst. */
+    @Test
+    void outOfTheReachOfItsAttackAPartCountsForWhomeverItCatches() {
+        SaveAction glare = new SaveAction("Glare", Cost.ACTION, new Area.Single(60), Ability.DEX, 15, Dice.of(0, 1, 80), DamageType.FIRE,
+                List.of(), false, false, new Usage.AtWill(), List.of(), SaveAction.TargetState.PRONE);
+        SaveAction burst = action("Burst", new Area.Sphere(5, 60), 20, new Usage.AtWill());
+        Combatant lying = hero("lying", new Cell(28, 20));
+        lying.addCondition(Condition.PRONE);
+        assertThat(deeds(1, beast(List.of(routine(attackOr(CLAW, glare)), routine(use(burst)))), hurt(hero("dying", new Cell(28, 10)), 900), lying))
+                .containsExactly("[Glare on 1]");
+        assertThat(lying.hp()).isEqualTo(STURDY - 80);
     }
 
     private static Combatant hurt(Combatant hero, int damage) {

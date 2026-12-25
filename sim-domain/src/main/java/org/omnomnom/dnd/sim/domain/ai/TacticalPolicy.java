@@ -266,8 +266,7 @@ public final class TacticalPolicy {
             Optional<Combatant> at = routineTarget(self, slot, target, targets.enemies(), weights);
             Optional<AttackProfile> weapon = at.flatMap(victim -> bestAgainst(self, slot, victim, targets.enemies(), now));
             double attack = weapon.isEmpty() ? 0 : now.against(at.get()).worth(weapon.get()) * weights.assumedHitChance();
-            Combatant attacked = weapon.isEmpty() ? null : at.get();
-            if (!SaveActionTactics.usedInRoutine(api, slot.saveActions(), attacked, attack) && weapon.isPresent()) {
+            if (!SaveActionTactics.usedInRoutine(api, slot.saveActions(), at.orElse(null), attack) && weapon.isPresent()) {
                 api.attack(at.get(), weapon.get());
             }
         }
