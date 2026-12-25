@@ -50,11 +50,12 @@ final class WeaponAttackResolver {
      * @param ofHaste whether Haste gives this attack, which is then logged as worth what it took to whoever cast the spell
      */
     OptionalInt attackOnItsTurn(Combatant self, Combatant target, AttackProfile profile, TurnResources turn, boolean ofHaste) {
+        // Asked before the blow, which may end the spell that gave it: a death burst can down the caster.
+        String hastedBy = ofHaste ? self.buffSourceFor(HASTE) : null;
         Optional<Dealt> dealt = resolve(self, target, profile, Source.ACTION, turn);
         if (dealt.isEmpty()) {
             return OptionalInt.empty();
         }
-        String hastedBy = ofHaste ? self.buffSourceFor(HASTE) : null;
         if (hastedBy != null) {
             ctx.log(new CombatEvent.BuffBoost(hastedBy, HASTE, self.id(), 1, dealt.get().taken()));
         }

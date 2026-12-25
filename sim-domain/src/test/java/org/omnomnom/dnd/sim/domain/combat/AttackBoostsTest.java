@@ -20,6 +20,7 @@ import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
+import org.omnomnom.dnd.sim.domain.grid.Area;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
 import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
 
@@ -199,5 +200,27 @@ class AttackBoostsTest {
 
         assertThat(skirmish.of(BuffBoost.class)).hasSize(1);
         assertThat(skirmish.events()).last().isEqualTo(new BuffBoost("bard", "haste", "quick", 1, worth));
+    }
+
+    /** The blow kills what bursts, the burst downs the bard, and with the bard its Haste ends: the blow was a gift of Haste. */
+    @Test
+    void theAttackOfAHasteCountsThoughItEndedTheHaste() {
+        SaveAction burst = new SaveAction("Death Burst", SaveAction.Cost.ON_DEATH, new Area.Emanation(5), Ability.DEX, 30,
+                Dice.of(0, 1, 30), DamageType.FIRE, List.of(), true, false, new SaveAction.Usage.AtWill(), List.of());
+        Combatant mephit = new Combatant(Skirmish.spec("mephit", Side.ENEMY, 2 * DAMAGE, at(6, 5)).diesAtZero(true)
+                .features(List.of(() -> new MonsterTraits.DeathBurst(burst))).build());
+        Combatant quick = Skirmish.hero("quick", 100, at(5, 5));
+        Combatant bard = Skirmish.hero("bard", 10, at(7, 5));
+        bard.setConcentratingOn("haste");
+        quick.applyBuff(new BuffSpec("haste", "bard", 10, null, null, 2, true, "bard", false));
+        Skirmish skirmish = Skirmish.on(OPEN, quick, bard, mephit);
+        TurnApi turn = TurnActions.begin(quick, new TurnResources(SPEED, 1), skirmish.resolvers());
+
+        turn.attack(mephit, SWORD);
+        assertThat(turn.attack(mephit, SWORD)).hasValue(DAMAGE);
+
+        assertThat(bard.isConscious()).isFalse();
+        assertThat(quick.hasBuff("haste")).isFalse();
+        assertThat(skirmish.of(BuffBoost.class)).containsExactly(new BuffBoost("bard", "haste", "quick", 1, DAMAGE));
     }
 }
