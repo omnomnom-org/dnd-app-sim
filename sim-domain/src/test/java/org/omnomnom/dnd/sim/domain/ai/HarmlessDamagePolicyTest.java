@@ -141,6 +141,22 @@ class HarmlessDamagePolicyTest {
         assertThat(does(new Combatant(beast), foe("ghoul", BESIDE, DamageType.POISON))).containsExactly("Claw", "Claw");
     }
 
+    /** Of two routines the one that hurts the target, though the other is the stronger; and at a distance too. */
+    @ParameterizedTest
+    @ValueSource(ints = {6, 12})
+    void ofTwoRoutinesItTakesTheOneThatHurtsTheTarget(int x) {
+        AttackProfile spit = AttackProfile.builder("Spit", AttackKind.RANGED, 50, Dice.of(0, 1, 30), DamageType.POISON).rangeFt(60).build();
+        AttackProfile rock = AttackProfile.builder("Rock", AttackKind.RANGED, 50, Dice.of(0, 1, 4), DamageType.BLUDGEONING).rangeFt(60).build();
+        CombatantSpec beast = spec("beast", Side.PARTY, HERE, spit, rock)
+                .routines(List.of(routine(spit), routine(rock))).build();
+        assertThat(does(new Combatant(beast), foe("ogre", new Cell(x, 5)))).containsExactly("Spit");
+        assertThat(does(new Combatant(beast), foe("ghoul", new Cell(x, 5), DamageType.POISON))).containsExactly("Rock");
+    }
+
+    private static AttackRoutine routine(AttackProfile attack) {
+        return new AttackRoutine(List.of(new AttackRoutine.Slot(List.of(attack))));
+    }
+
     // ---- spells ------------------------------------------------------------------------------------
 
     @ParameterizedTest

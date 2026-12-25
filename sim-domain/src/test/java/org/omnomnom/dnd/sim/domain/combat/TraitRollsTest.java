@@ -122,6 +122,14 @@ class TraitRollsTest {
         assertRolled(PLAIN, false, wolf, hero, packmate(4));
     }
 
+    /** A shot with the hero at arm's length has Disadvantage; an ally beside the hero makes a plain roll of it, and no more. */
+    @Test
+    void packTacticsCancelsTheDisadvantageOfAShotAtArmsLength() {
+        assertRolled(WITH_DISADVANTAGE, true, wolf(100, PACK_TACTICS), hero(100));
+        assertRolled(PLAIN, true, wolf(100, PACK_TACTICS), hero(100), packmate(4));
+        assertRolled(WITH_ADVANTAGE, true, wolf(100, PACK_TACTICS), Skirmish.hero(HERO, 100, at(8, 2)), packmate(9));
+    }
+
     // ---- traits of the Bloodied and of blood ---------------------------------------------------------
 
     @ParameterizedTest

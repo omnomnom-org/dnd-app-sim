@@ -219,7 +219,7 @@ public final class TacticalPolicy {
         }
         Combatant self = api.self();
         int distanceFt = GridMath.distanceFt(self.position(), target.position());
-        Footing afterTheWalk = Footing.of(api, weights);
+        Footing afterTheWalk = Footing.of(api, weights).against(target);
         AttackRoutine chosen = Picks.firstMax(routines, r -> routineDamageAt(r, distanceFt, afterTheWalk)).orElseThrow();
         for (AttackRoutine.Slot slot : chosen.slots()) {
             // Asked for each attack: the one before may have dropped the enemy beside the creature.
@@ -943,13 +943,14 @@ public final class TacticalPolicy {
      * the caster's best attack cantrip makes a turn, at the assumed chance to hit, times what the die adds to a hit, times the
      * rounds the fight has left, less the price of the slot. A hit adds the die's average, but no more than what one average
      * hit of the cantrip leaves the damage target. The rounds are the Hit Points of all the enemies over what the cantrip is
-     * expected to deal a turn, rounded up, and at most {@link #MOST_ROUNDS_OF_A_MARK}. For a caster with no attack cantrip it
-     * is worth nothing.
+     * expected to deal a turn, rounded up, and at most {@link #MOST_ROUNDS_OF_A_MARK}. For a caster with no attack cantrip
+     * that can hurt the damage target it is worth nothing, and so is a die that cannot hurt it.
      */
     private static boolean worthItsSlot(Combatant self, Spell mark, Targets targets) {
         Integer slot = firstSlotAtLeast(self, mark.level());
-        Optional<CantripAttack> attack = bestCantripAttack(self);
-        if (slot == null || attack.isEmpty() || !(mark.kind() instanceof SpellKind.Mark kind)) {
+        Optional<CantripAttack> attack = bestCantripAttack(self, targets.damage());
+        if (slot == null || attack.isEmpty() || !(mark.kind() instanceof SpellKind.Mark kind)
+                || targets.damage().isUnhurtBy(kind.damageType())) {
             return false;
         }
         double perHit = Math.min(kind.extraDamage().mean(), Math.max(0, targets.damage().hp() - attack.get().perHit()));
@@ -978,10 +979,10 @@ public final class TacticalPolicy {
         }
     }
 
-    /** The caster's cantrip with an attack roll that deals most in a turn, if it has any. */
-    private static Optional<CantripAttack> bestCantripAttack(Combatant self) {
+    /** Of the caster's cantrips with an attack roll that can hurt {@code target}, the one that deals most in a turn. */
+    private static Optional<CantripAttack> bestCantripAttack(Combatant self, Combatant target) {
         List<CantripAttack> attacks = self.cantrips().stream()
-                .filter(cantrip -> cantrip.kind() instanceof SpellKind.AttackDamage)
+                .filter(cantrip -> cantrip.kind() instanceof SpellKind.AttackDamage && hurts(cantrip, target))
                 .map(cantrip -> cantripAttack(self, cantrip, (SpellKind.AttackDamage) cantrip.kind()))
                 .toList();
         return Picks.firstMax(attacks, CantripAttack::perTurn);
