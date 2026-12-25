@@ -125,6 +125,9 @@ class EffectGrammarTest {
     @ValueSource(strings = {
         "If the target is a Small or smaller creature, it has the Prone condition.",
         "If the target is a Medium or smaller creature and the boar moved 20+ feet straight toward it immediately before the hit, the target has the Prone condition.",
+        "If the target is a Small or smaller creature and the balor moved 20+ feet straight toward it immediately before the hit, the target has the Prone condition.",
+        "If the target is a Large or smaller creature and the balor moved 20+ feet immediately before the hit, the target has the Prone condition.",
+        "If the target is a Large or smaller creature and the balor moved 30+ feet straight toward it immediately before the hit, the target has the Prone condition, and the balor can make one Bite attack against it.",
         "If the target is a Huge or smaller creature, the balor pulls the target up to 25 feet straight toward itself, and the target has the Prone condition.",
         "The target is pushed up to 15 feet straight away from the balor and has Disadvantage on the next attack roll it makes before the end of its next turn.",
         "The target has the Poisoned condition.",
@@ -190,6 +193,21 @@ class EffectGrammarTest {
         EffectGrammar.Reading cockatrice = EffectGrammar.read("cockatrice", ". If the target is a creature, it is subjected to the following effect. "
                 + "Constitution Saving Throw: DC 11. First Failure: The target has the Prone condition. Second Failure: The target dies.");
         assertThat(cockatrice.effects()).isEmpty();
+    }
+
+    /** With or without the extra damage, which is no effect; "Huge or smaller" and "If target is a" are in the seed. */
+    @Test
+    void readsWhatAChargeKnocksDown() {
+        String prone = json("[{'conditions':['prone'],'after':{'chargeFt':20}}]");
+        assertThat(reads("elephant", ". If the target is a Huge or smaller creature and the elephant moved 20+ feet straight toward it immediately before the "
+                + "hit, the target has the Prone condition.")).isEqualTo(prone);
+        assertThat(reads("rhinoceros", ". If target is a Large or smaller creature and the rhinoceros moved 20+ feet straight toward it immediately before the "
+                + "hit, the target takes an extra 9 (2d8) Piercing damage and has the Prone condition.")).isEqualTo(prone);
+        assertThat(reads("triceratops", ". If the target is Huge or smaller and the triceratops moved 20+ feet straight toward it immediately before the hit, "
+                + "the target takes an extra 9 (2d8) Piercing damage and has the Prone condition.")).isEqualTo(prone);
+        // The text of the warhorse calls it a horse.
+        assertThat(reads("warhorse", ". If the target is a Large or smaller creature and the horse moved 20+ feet straight toward it immediately before the "
+                + "hit, the target takes an extra 5 (2d4) Bludgeoning damage and has the Prone condition.")).isEqualTo(prone);
     }
 
     // ---- two stages ------------------------------------------------------------------------------------

@@ -1,5 +1,10 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
+import java.util.ArrayList;
+import java.util.List;
+import org.omnomnom.dnd.sim.domain.grid.Cell;
+import org.omnomnom.dnd.sim.domain.grid.Grid;
+
 /** Per-turn resource budget. Mutated by the encounter as the policy acts. */
 public final class TurnResources {
 
@@ -22,6 +27,11 @@ public final class TurnResources {
     boolean markWasLoose;
     /** A walk of this turn took a step, however short the walk was cut. */
     private boolean moved;
+    /**
+     * The cells of what the creature has walked since the last attack roll or spell of the turn, the one it started from
+     * first: walks that go on where the one before ended are one. Empty when it has not walked since.
+     */
+    private final List<Cell> walked = new ArrayList<>();
     /** An attack of this turn has damaged a creature that was Bloodied before it. */
     private boolean hurtTheBloodied;
     /** The creature has one of its action and its Bonus Action this turn, not both. */
@@ -54,9 +64,34 @@ public final class TurnResources {
     }
 
     /** The creature has gone from one cell to the next on a walk. Standing up is no step: it leaves the creature where it is. */
-    void step(int costFt) {
+    void step(Cell from, Cell to, int costFt) {
         spendMovement(costFt);
         moved = true;
+        if (walked.isEmpty() || !walked.getLast().equals(from)) {
+            walked.clear();
+            walked.add(from);
+        }
+        walked.add(to);
+    }
+
+    /** An attack is rolled, or a spell cast: what was walked before it is not "immediately before" the hit of a later one. */
+    void strikes() {
+        walked.clear();
+    }
+
+    /**
+     * How far the creature, which is on {@code self}, has come straight toward {@code target} by the end of what it has walked:
+     * the steps, counted back from the last, each of which brought it nearer. 0 when something has moved it since.
+     */
+    int chargedFt(Cell self, Cell target, Grid grid) {
+        if (walked.isEmpty() || !walked.getLast().equals(self)) {
+            return 0;
+        }
+        int first = walked.size() - 1;
+        while (first > 0 && grid.distanceFt(walked.get(first), target) < grid.distanceFt(walked.get(first - 1), target)) {
+            first--;
+        }
+        return (walked.size() - 1 - first) * grid.cellFt();
     }
 
     /**

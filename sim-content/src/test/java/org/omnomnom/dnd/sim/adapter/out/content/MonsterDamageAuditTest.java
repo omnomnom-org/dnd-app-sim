@@ -23,10 +23,12 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.omnomnom.dnd.sim.domain.ai.TacticalPolicy;
 import org.omnomnom.dnd.sim.domain.ai.TacticsWeights;
+import org.omnomnom.dnd.sim.domain.combat.AfterCharge;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.AttackRoutine;
 import org.omnomnom.dnd.sim.domain.combat.AttackWhen;
+import org.omnomnom.dnd.sim.domain.combat.HitWhen;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
 import org.omnomnom.dnd.sim.domain.combat.EffectSpec;
@@ -347,7 +349,7 @@ class MonsterDamageAuditTest {
         Limits.Hold hold = e.grip() == null ? null : new Limits.Hold(
                 e.grip().escapeDc(), e.grip().escapeAtDisadvantage(), reachFt, e.grip().limbs(), e.grip().sparedFrom());
         String then = e.then() == null ? "" : " and then " + printedEffect(e.then(), reachFt);
-        return effect(e.conditions(), e.until(), e.repeats() || e.then() != null, e.save(), e.onAttacker(), e.limits(), hold) + then;
+        return effect(e.conditions(), e.until(), e.repeats() || e.then() != null, e.save(), e.onAttacker(), e.limits(), hold) + then + after(e.after());
     }
 
     /** The same as it was compiled. */
@@ -357,7 +359,12 @@ class MonsterDamageAuditTest {
 
     private static String compiledEffect(Rider r) {
         String then = r.then() == null ? "" : " and then " + compiledEffect(r.then());
-        return effect(r.conditions(), r.until(), r.repeatSave() != null, r.save(), r.onAttacker(), r.limits().withHold(null), r.limits().hold()) + then;
+        return effect(r.conditions(), r.until(), r.repeatSave() != null, r.save(), r.onAttacker(), r.limits().withHold(null), r.limits().hold()) + then
+                + after(r.charge());
+    }
+
+    private static String after(AfterCharge charge) {
+        return charge == null ? "" : " after " + charge.feet() + " ft straight toward it";
     }
 
     /** How far an attack carries: its reach, or its long range, or its range when it has no other. */
@@ -1434,24 +1441,34 @@ class MonsterDamageAuditTest {
             for (AttackProfile attack : catalog.require(slug).attacks()) {
                 for (AttackProfile.Conditional now : attack.conditionalDamage()) {
                     double more = now.damage().damage().mean() - (now.instead() ? attack.damage().mean() : 0);
-                    compiled.put(slug + " / " + attack.name() + " " + now.when().code(), List.of(attack.averageDamage(), attack.averageDamage() + more));
+                    compiled.put(slug + " / " + attack.name() + " " + words(now.when()), List.of(attack.averageDamage(), attack.averageDamage() + more));
                 }
             }
-            for (ActionRow a : src.actions()) {
+            // The minotaur's Gore has a Recharge, which no attack of the engine has: it is not made at all.
+            for (ActionRow a : src.actions().stream().filter(a -> !src.mechanics().limitedUse().containsKey(a.actionName())).toList()) {
                 List<DamageRow> rows = src.damage().stream().filter(d -> d.monsterActionID() == a.monsterActionID())
                         .sorted(Comparator.comparingInt(DamageRow::damageIndex)).toList();
+                MonsterMechanics.FlatDamage flat = src.mechanics().flatDamage().get(a.actionName());
+                double always = total(alwaysDealt(src, a, src.mechanics().conditionalDamage().getOrDefault(a.actionName(), List.of()).stream()
+                        .map(MonsterMechanics.ConditionalDamage::row).toList())) + (flat == null ? 0 : flat.amount());
                 for (MonsterMechanics.ConditionalDamage now : src.mechanics().conditionalDamage().getOrDefault(a.actionName(), List.of())) {
                     if (now.when() != null) {
-                        double always = total(alwaysDealt(src, a, List.of(now.row())));
-                        double more = mean(rows.get(now.row())) - (now.instead() ? mean(rows.get(0)) : 0);
-                        printed.put(slug + " / " + a.actionName() + " " + now.when().code(), List.of(always, always + more));
+                        // What takes the place of the damage before it takes that of the first row, or of the plain number.
+                        double replaced = now.row() == 0 ? always : mean(rows.get(0));
+                        double more = mean(rows.get(now.row())) - (now.instead() ? replaced : 0);
+                        printed.put(slug + " / " + a.actionName() + " " + words(now.when()), List.of(always, always + more));
                     }
                 }
             }
         }
-        assertThat(compiled).isEqualTo(printed).hasSize(14)
+        assertThat(compiled).isEqualTo(printed).hasSize(27)
+                .containsEntry("goat / Ram AfterCharge[feet=20]", List.of(1.0, 2.5))
                 .containsEntry("goblin-warrior / Scimitar advantage", List.of(5.5, 8.0))
                 .containsEntry("mimic / Bite target-held", List.of(12.0, 16.5));
+    }
+
+    private static String words(HitWhen when) {
+        return when instanceof AttackWhen known ? known.code() : when.toString();
     }
 
     /** Played, with a target on its feet and with one that lies Prone: only against the second the scimitar deals the 1d4. */
@@ -1538,7 +1555,7 @@ class MonsterDamageAuditTest {
             }
         }
         assertThat(differences).isEmpty();
-        assertThat(withEffects).isEqualTo(73);
+        assertThat(withEffects).isEqualTo(88);
     }
 
     @Test

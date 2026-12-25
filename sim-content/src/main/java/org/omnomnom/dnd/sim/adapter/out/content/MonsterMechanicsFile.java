@@ -7,7 +7,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import org.omnomnom.dnd.sim.domain.combat.AttackWhen;
+import org.omnomnom.dnd.sim.domain.combat.HitWhen;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import tools.jackson.core.StreamReadFeature;
@@ -69,7 +69,8 @@ final class MonsterMechanicsFile {
         m.path("flatDamage").properties().forEach(e -> flat.put(e.getKey(), new MonsterMechanics.FlatDamage(
                 e.getValue().path("amount").asInt(), DamageType.fromCode(e.getValue().path("type").asString()))));
         Map<String, List<MonsterMechanics.ConditionalDamage>> conditional = new LinkedHashMap<>();
-        m.path("conditionalDamage").properties().forEach(e -> conditional.put(e.getKey(), list(e.getValue(), MonsterMechanicsFile::conditional)));
+        m.path("conditionalDamage").properties().forEach(e -> conditional.put(
+                e.getKey(), list(e.getValue(), row -> conditional("attack " + slug + " / " + e.getKey(), row))));
         Map<String, String> limited = new LinkedHashMap<>();
         m.path("limitedUse").properties().forEach(e -> limited.put(e.getKey(), e.getValue().asString()));
         return new MonsterMechanics(
@@ -82,8 +83,8 @@ final class MonsterMechanicsFile {
     }
 
     /** Damage a hit deals only at certain times: the seed's damage row, and, for a condition the engine plays, when. */
-    private static MonsterMechanics.ConditionalDamage conditional(JsonNode damage) {
-        AttackWhen when = damage.has("when") ? AttackWhen.fromCode(damage.get("when").asString("")) : null;
+    private static MonsterMechanics.ConditionalDamage conditional(String where, JsonNode damage) {
+        HitWhen when = damage.has("when") ? EffectsReader.when(where, damage.get("when")) : null;
         return new MonsterMechanics.ConditionalDamage(damage.get("row").asInt(), when, damage.path("instead").asBoolean(false));
     }
 

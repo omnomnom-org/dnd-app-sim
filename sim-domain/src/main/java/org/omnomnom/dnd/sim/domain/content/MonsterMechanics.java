@@ -3,7 +3,9 @@ package org.omnomnom.dnd.sim.domain.content;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.omnomnom.dnd.sim.domain.combat.AfterCharge;
 import org.omnomnom.dnd.sim.domain.combat.AttackWhen;
+import org.omnomnom.dnd.sim.domain.combat.HitWhen;
 import org.omnomnom.dnd.sim.domain.combat.Limits;
 import org.omnomnom.dnd.sim.domain.combat.Rider;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction.TargetState;
@@ -188,10 +190,10 @@ public record MonsterMechanics(
      * Damage that a hit deals only under a condition.
      *
      * @param row the position of the seed's damage row, in damage-index order
-     * @param when the condition; null for one the engine does not play (a charge), whose damage is never dealt
+     * @param when the condition; null for one the engine does not play, whose damage is never dealt
      * @param instead the row takes the place of the attack's first damage ("or 13 damage if"); false when it is added
      */
-    public record ConditionalDamage(int row, AttackWhen when, boolean instead) {}
+    public record ConditionalDamage(int row, HitWhen when, boolean instead) {}
 
     /**
      * One effect of a hit or of a failed save, as the text of the stat block has it.
@@ -205,16 +207,27 @@ public record MonsterMechanics(
      * @param onAttacker it comes to the attacker itself ("the pirate has Advantage on the next attack roll it makes")
      * @param then its second stage: its bearer repeats the save once, at the end of its next turn, and what a failure then
      *     brings in the place of this ("Second Failure"); null for an effect that has none
+     * @param after the charge that a hit has to follow on; null for an effect that every hit has, and for a failed save
      */
     public record Effect(
             Set<Condition> conditions, Rider.Until until, Rider.Save save, boolean repeats, Grip grip, Limits limits,
-            boolean onAttacker, Effect then) {
+            boolean onAttacker, Effect then, AfterCharge after) {
 
         /** What does all it does at once. */
         public Effect(
                 Set<Condition> conditions, Rider.Until until, Rider.Save save, boolean repeats, Grip grip, Limits limits,
                 boolean onAttacker) {
-            this(conditions, until, save, repeats, grip, limits, onAttacker, null);
+            this(conditions, until, save, repeats, grip, limits, onAttacker, null, null);
+        }
+
+        /** The same, as the first of two stages. */
+        public Effect followedBy(Effect second) {
+            return new Effect(conditions, until, save, repeats, grip, limits, onAttacker, second, after);
+        }
+
+        /** The same, on a hit that follows on this charge. */
+        public Effect after(AfterCharge charge) {
+            return new Effect(conditions, until, save, repeats, grip, limits, onAttacker, then, charge);
         }
     }
 

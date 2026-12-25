@@ -9,10 +9,15 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.OptionalInt;
 import java.util.Set;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.omnomnom.dnd.sim.domain.combat.AfterCharge;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.AttackRoutine;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
@@ -22,8 +27,10 @@ import org.omnomnom.dnd.sim.domain.combat.Encounter;
 import org.omnomnom.dnd.sim.domain.combat.Ending;
 import org.omnomnom.dnd.sim.domain.combat.LegendaryOption;
 import org.omnomnom.dnd.sim.domain.combat.Limits;
-import org.omnomnom.dnd.sim.domain.combat.SaveAction.TargetState;
+import org.omnomnom.dnd.sim.domain.combat.MoveOutcome;
+import org.omnomnom.dnd.sim.domain.combat.Rider;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction;
+import org.omnomnom.dnd.sim.domain.combat.SaveAction.TargetState;
 import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent.ConditionChange;
@@ -40,6 +47,7 @@ import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
+import org.omnomnom.dnd.sim.domain.grid.Route;
 import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
 
 /**
@@ -229,7 +237,8 @@ class MonsterConditionAuditTest {
             Map<String, List<Effect>> onHit = new HashMap<>();
             for (AttackProfile attack : t.attacks()) {
                 OnHit text = src.mechanics().onHit().get(attack.name());
-                onHit.put(attack.name(), text == null ? List.of() : text.effects());
+                // The monster stands beside its victim throughout: nothing here comes after a charge (see the test of those).
+                onHit.put(attack.name(), text == null ? List.of() : text.effects().stream().filter(e -> e.after() == null).toList());
             }
             for (boolean victimSaves : new boolean[] {false, true}) {
                 Reading reading = new Reading(t.slug(), differences);
@@ -244,6 +253,76 @@ class MonsterConditionAuditTest {
         // The attacks that give a condition, and enough of them seen to come off.
         assertThat(attacksWithEffects).isEqualTo(66);
         assertThat(gained).isGreaterThan(500);
+    }
+
+    /**
+     * The monster with that attack walks this far straight toward its victim and makes it; what the first hit does. (With the seeds
+     * from 6 on, the 1d4 that the charging goat deals in place of its 1 damage does not come up 1.)
+     */
+    private static List<CombatEvent> firstHitAfter(MonsterTemplate t, AttackProfile attack, int walkFt) {
+        for (int seed = 6; seed < 100; seed++) {
+            Combatant victim = new Combatant(CombatantSpec.builder(VICTIM, VICTIM, Side.PARTY, 1, AbilityScores.allTens(), 10, 1_000_000)
+                    .position(new Cell(12, 4)).build());
+            int from = 12 - (attack.reachFtOrDefault() + walkFt) / 5;
+            Combatant monster = MonsterCompiler.spawn(t, new MonsterCompiler.Placement(MONSTER, Side.ENEMY, new Cell(from, 4)));
+            EventLog log = new EventLog();
+            TurnPolicy charges = api -> {
+                List<Cell> straight = IntStream.rangeClosed(0, walkFt / 5).mapToObj(step -> new Cell(from + step, 4)).toList();
+                assertThat(api.move(new Route(straight))).isEqualTo(MoveOutcome.ARRIVED);
+                api.attack(victim, attack);
+            };
+            Encounter fight = Encounter.builder(Grid.open(14, 10), List.of(monster, victim), new LabeledRandom(seed))
+                    .policyFor(c -> c == monster ? charges : TurnPolicy.IDLE).sink(log).build();
+            fight.rollInitiative();
+            fight.runRound();
+            boolean hit = log.of(CombatEvent.Attack.class).stream().anyMatch(a -> a.hit() && !a.crit());
+            if (hit) {
+                return log.events();
+            }
+        }
+        throw new AssertionError(t.slug() + " never hit with " + attack.name());
+    }
+
+    private static int damage(List<CombatEvent> events) {
+        return events.stream().filter(CombatEvent.Attack.class::isInstance).mapToInt(e -> ((CombatEvent.Attack) e).damage()).findFirst().orElseThrow();
+    }
+
+    /**
+     * "If ... the boar moved 20+ feet straight toward it immediately before the hit": every attack that asks for a charge, made
+     * after one of its length and after one a step shorter. The two fights roll alike, so that the difference is the charge's.
+     */
+    @Test
+    void aChargeOfItsFullLengthDoesWhatTheTextSaysAndAShorterOneDoesNot() {
+        List<String> knockDown = new ArrayList<>();
+        List<String> hurtMore = new ArrayList<>();
+        List<String> tooSlow = new ArrayList<>();
+        for (MonsterSource src : sources) {
+            MonsterTemplate t = with(catalog.require(src.monster().monsterSlug()), List.of());
+            for (AttackProfile attack : t.attacks()) {
+                OptionalInt feet = Stream.concat(
+                                attack.onHit().stream().map(Rider::charge).filter(Objects::nonNull),
+                                attack.conditionalDamage().stream().map(AttackProfile.Conditional::when).filter(AfterCharge.class::isInstance).map(AfterCharge.class::cast))
+                        .mapToInt(AfterCharge::feet).max();
+                if (feet.isPresent() && t.speedFt() < feet.getAsInt()) {
+                    tooSlow.add(t.slug());
+                } else if (feet.isPresent()) {
+                    List<CombatEvent> full = firstHitAfter(t, attack, feet.getAsInt());
+                    List<CombatEvent> tooShort = firstHitAfter(t, attack, feet.getAsInt() - 5);
+                    assertThat(tooShort).as(t.slug()).noneMatch(ConditionChange.class::isInstance);
+                    if (full.contains(ConditionChange.gained(VICTIM, Condition.PRONE, MONSTER, attack.name()))) {
+                        knockDown.add(t.slug());
+                    }
+                    if (damage(full) > damage(tooShort)) {
+                        hurtMore.add(t.slug());
+                    }
+                }
+            }
+        }
+        assertThat(knockDown).containsExactly("boar", "elephant", "elk", "giant-boar", "giant-elk", "giant-goat", "gorgon", "mammoth", "minotaur-skeleton",
+                "rhinoceros", "triceratops", "warhorse", "warhorse-skeleton", "wereboar-boar", "wereboar-hybrid");
+        assertThat(hurtMore).containsExactly("boar", "elk", "giant-boar", "giant-elk", "giant-goat", "goat", "minotaur-skeleton",
+                "rhinoceros", "triceratops", "warhorse", "wereboar-boar", "wereboar-hybrid");
+        assertThat(tooSlow).as("it swims 40 ft and walks 5").containsExactly("giant-seahorse");
     }
 
     @Test

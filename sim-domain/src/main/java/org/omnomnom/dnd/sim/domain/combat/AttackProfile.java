@@ -52,7 +52,7 @@ public record AttackProfile(
      *
      * @param instead it takes the place of the attack's own damage ("or 13 (2d12) if"); false when it comes on top ("plus")
      */
-    public record Conditional(ExtraDamage damage, AttackWhen when, boolean instead) {}
+    public record Conditional(ExtraDamage damage, HitWhen when, boolean instead) {}
 
     public int reachFtOrDefault() {
         return reachFt != null ? reachFt : DEFAULT_REACH_FT;

@@ -1,6 +1,7 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
@@ -55,23 +56,24 @@ final class Riders {
      * up, and to the monster itself whatever became of the target. What asks for a saving throw is not done on a success;
      * all that a hit asks the same save for is decided by one roll.
      */
-    void onHit(Combatant attacker, Combatant target, AttackProfile attack) {
+    void onHit(Combatant attacker, Combatant target, AttackProfile attack, AttackSituation situation) {
         Map<Rider.Save, Boolean> saved = new HashMap<>();
-        for (Rider rider : attack.onHit()) {
+        List<Rider> riders = attack.onHit().stream().filter(rider -> rider.charge() == null || rider.charge().holds(situation)).toList();
+        for (Rider rider : riders) {
             Combatant bearer = rider.onAttacker() ? attacker : target;
             EffectSpec effect = rider.effect(attacker, attack.name(), bearer);
             if (bearer.isConscious() && takesHold(attacker, bearer, effect)
-                    && !(rider.save() != null && saved.computeIfAbsent(rider.save(), save -> saves(attacker, target, attack, save)))) {
+                    && !(rider.save() != null && saved.computeIfAbsent(rider.save(), save -> saves(attacker, target, attack.name(), riders, save)))) {
                 impose(bearer, effect);
             }
         }
     }
 
-    private boolean saves(Combatant attacker, Combatant target, AttackProfile attack, Rider.Save save) {
-        String label = attacker.id() + ":" + attack.name() + ":rider:" + target.id() + Rolls.SAVE_SUFFIX;
-        boolean conditionAtStake = attack.onHit().stream().filter(rider -> save.equals(rider.save())).anyMatch(Rider::weighsMoreThanARoll);
+    private boolean saves(Combatant attacker, Combatant target, String attack, List<Rider> riders, Rider.Save save) {
+        String label = attacker.id() + ":" + attack + ":rider:" + target.id() + Rolls.SAVE_SUFFIX;
+        boolean conditionAtStake = riders.stream().filter(rider -> save.equals(rider.save())).anyMatch(Rider::weighsMoreThanARoll);
         SavingThrow asked = SavingThrow.against(save.ability(), save.dc()).withConditionAtStake(conditionAtStake);
-        return rolls.save(label, target, asked, attack.name() + ":rider:" + attacker.id()).success();
+        return rolls.save(label, target, asked, attack + ":rider:" + attacker.id()).success();
     }
 
     /** What a save action does beyond damage to each creature that failed its save and is still up. */

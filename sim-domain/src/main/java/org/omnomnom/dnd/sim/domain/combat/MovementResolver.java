@@ -210,7 +210,7 @@ final class MovementResolver {
                 }
                 int costFt = passage.costFt(to);
                 mover.setPosition(to);
-                resources.step(costFt);
+                resources.step(cells.get(at), to, costFt);
                 stretchCostFt += costFt;
                 if (effects.aHoldIsBroken()) {
                     logStretch(at + 1); // so that the log says where the two were too far apart

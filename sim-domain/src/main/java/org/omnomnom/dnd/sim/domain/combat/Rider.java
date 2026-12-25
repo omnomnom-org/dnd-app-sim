@@ -20,9 +20,11 @@ import org.omnomnom.dnd.sim.domain.core.Condition;
  * @param onAttacker it comes to the attacker itself, not to the creature it hit
  * @param then the second stage of an effect that has two: what takes the place of this when its bearer, at the end of its next
  *     turn, fails {@code repeatSave}, which it then repeats that once; null for none
+ * @param charge the walk that a hit has to follow on to do this; null when it does it every time, and always for a save action
  */
 public record Rider(
-        Set<Condition> conditions, Until until, RepeatSave repeatSave, Limits limits, Save save, boolean onAttacker, Rider then) {
+        Set<Condition> conditions, Until until, RepeatSave repeatSave, Limits limits, Save save, boolean onAttacker, Rider then,
+        AfterCharge charge) {
 
     /** The rounds of the minute that a stat block says an effect lasts. */
     private static final int ROUNDS_OF_A_MINUTE = 10;
@@ -58,7 +60,7 @@ public record Rider(
 
     /** What does all it does at once. */
     public Rider(Set<Condition> conditions, Until until, RepeatSave repeatSave, Limits limits, Save save, boolean onAttacker) {
-        this(conditions, until, repeatSave, limits, save, onAttacker, null);
+        this(conditions, until, repeatSave, limits, save, onAttacker, null, null);
     }
 
     /** One condition and nothing else. */
@@ -68,12 +70,17 @@ public record Rider(
 
     /** The same, when the creature hit fails this save. */
     public Rider after(Save v) {
-        return new Rider(conditions, until, repeatSave, limits, v, onAttacker, then);
+        return new Rider(conditions, until, repeatSave, limits, v, onAttacker, then, charge);
     }
 
     /** The same, as the first of two stages: the save it has is made once, and a failure brings {@code second}. */
     public Rider followedBy(Rider second) {
-        return new Rider(conditions, until, repeatSave, limits, save, onAttacker, second);
+        return new Rider(conditions, until, repeatSave, limits, save, onAttacker, second, charge);
+    }
+
+    /** The same, when the hit follows on this charge. */
+    public Rider when(AfterCharge v) {
+        return new Rider(conditions, until, repeatSave, limits, save, onAttacker, then, v);
     }
 
     /**

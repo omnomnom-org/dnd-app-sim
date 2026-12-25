@@ -17,6 +17,7 @@ import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.omnomnom.dnd.sim.domain.combat.AfterCharge;
 import org.omnomnom.dnd.sim.domain.combat.AttackWhen;
 import org.omnomnom.dnd.sim.domain.combat.Limits;
 import org.omnomnom.dnd.sim.domain.combat.Rider;
@@ -250,9 +251,12 @@ class MonsterMechanicsFileTest {
         // "8 (1d8 + 4) Piercing damage (dash) or 6 (1d4 + 4) Piercing damage if the swarm is Bloodied (dash) plus 10 (3d6) Poison damage"
         assertThat(of("swarm-of-venomous-snakes").conditionalDamage()).containsExactly(
                 Map.entry("Bites", List.of(new ConditionalDamage(1, AttackWhen.SELF_BLOODIED, true))));
-        // "1 Bludgeoning damage, or 2 (1d4) Bludgeoning damage if the goat moved 20+ feet": the seed holds only the latter,
-        // and a charge is not played.
-        assertThat(of("goat").conditionalDamage()).containsExactly(Map.entry("Ram", List.of(new ConditionalDamage(0, null, false))));
+        // "1 Bludgeoning damage, or 2 (1d4) Bludgeoning damage if the goat moved 20+ feet": the seed holds only the latter.
+        assertThat(of("goat").conditionalDamage()).containsExactly(Map.entry("Ram", List.of(new ConditionalDamage(0, new AfterCharge(20), true))));
+        // "the target takes an extra 3 (1d6) Piercing damage and has the Prone condition" on a hit after a charge
+        assertThat(of("boar").conditionalDamage()).containsExactly(Map.entry("Gore", List.of(new ConditionalDamage(1, new AfterCharge(20), false))));
+        // What the stirge does once it is attached to somebody is not played.
+        assertThat(of("stirge").conditionalDamage()).containsExactly(Map.entry("Proboscis", List.of(new ConditionalDamage(1, null, false))));
         assertThat(of("goat").flatDamage()).containsExactly(Map.entry("Ram", new FlatDamage(1, DamageType.BLUDGEONING)));
         assertThat(of("hezrou").conditionalDamage()).isEmpty();
         assertThat(MECHANICS.values().stream().mapToInt(m -> m.conditionalDamage().size()).sum()).isEqualTo(31);
@@ -270,7 +274,9 @@ class MonsterMechanicsFileTest {
                 Map.entry("Tail", new OnHit(List.of(gives(Rider.Until.OPEN, Condition.PRONE)), List.of())));
         // Everything of the goblin's scimitar is damage, and all of it is read.
         assertThat(of("goblin-warrior").onHit()).isEmpty();
-        assertThat(of("boar").onHit()).containsExactly(Map.entry("Gore", new OnHit(List.of(), List.of("prone", "extra-damage"))));
+        assertThat(of("boar").onHit()).containsExactly(
+                Map.entry("Gore", new OnHit(List.of(gives(Rider.Until.OPEN, Condition.PRONE).after(new AfterCharge(20))), List.of())));
+        assertThat(of("stirge").onHit()).containsExactly(Map.entry("Proboscis", new OnHit(List.of(), List.of("extra-damage"))));
         assertThat(of("hezrou").onHit()).isEmpty();
     }
 
@@ -647,11 +653,11 @@ class MonsterMechanicsFileTest {
                 Limits.NONE.endingOn(Limits.EndedBy.DAMAGE).endingOn(Limits.EndedBy.WAKING), false);
         assertThat(coneWith("onFail", "[{'conditions':['incapacitated'],'until':'end-of-target-turn',"
                 + "'then':{'conditions':['unconscious'],'until':'minute','endsOn':['damage','waking']}}]").saveActions().get(0).onFail())
-                .containsExactly(new Effect(Set.of(Condition.INCAPACITATED), Rider.Until.END_OF_TARGET_TURN, null, false, null, Limits.NONE, false, asleep));
+                .containsExactly(new Effect(Set.of(Condition.INCAPACITATED), Rider.Until.END_OF_TARGET_TURN, null, false, null, Limits.NONE, false).followedBy(asleep));
         // The second may be one with a save of its own to repeat; that of a hit follows on the save the hit asks for.
         Effect paralyzed = new Effect(Set.of(Condition.PARALYZED), Rider.Until.OPEN, null, true, null, Limits.NONE, false);
         assertThat(bite("{'conditions':['restrained'],'save':{'ability':'con','dc':11},'then':{'conditions':['paralyzed'],'repeat':true}}"))
-                .isEqualTo(new Effect(Set.of(Condition.RESTRAINED), Rider.Until.OPEN, new Rider.Save(Ability.CON, 11), false, null, Limits.NONE, false, paralyzed));
+                .isEqualTo(new Effect(Set.of(Condition.RESTRAINED), Rider.Until.OPEN, new Rider.Save(Ability.CON, 11), false, null, Limits.NONE, false).followedBy(paralyzed));
     }
 
     @ParameterizedTest
@@ -664,7 +670,9 @@ class MonsterMechanicsFileTest {
         "{'conditions':['prone'],'save':{'ability':'con','dc':11},'then':{'conditions':['restrained'],'then':{'conditions':['petrified']}}}",
         "{'conditions':['prone'],'save':{'ability':'con','dc':11},'then':{'ownNextAttack':'advantage'}}",
         "{'conditions':['prone'],'endsOn':'damage'}", "{'conditions':['prone'],'endsOn':['noise']}", "{'conditions':['prone'],'endsOn':['damage','damage']}",
-        "{'endsOn':['damage']}"})
+        "{'endsOn':['damage']}", "{'conditions':['prone'],'after':{'chargeFt':0}}", "{'conditions':['prone'],'after':{'chargeFt':20,'hops':1}}",
+        "{'conditions':['prone'],'after':'charge'}", "{'conditions':['prone'],'after':{'walkFt':20}}", "{'after':{'chargeFt':20}}",
+        "{'conditions':['prone'],'save':{'ability':'con','dc':11},'then':{'conditions':['restrained'],'after':{'chargeFt':20}}}"})
     void refusesStagesAndEndingsThatDoNotFitTogether(String effect) {
         assertThatThrownBy(() -> bite(effect)).isInstanceOf(IllegalStateException.class).hasMessageContaining("m / Bite");
     }
@@ -694,7 +702,8 @@ class MonsterMechanicsFileTest {
 
     @Test
     void refusesAFailedSaveThatAsksForAnotherOrDoesSomethingToTheMonster() {
-        assertRefused("onFail", "[{'conditions':['prone'],'save':{'ability':'con','dc':10}}]", "[{'ownNextAttack':'advantage'}]", "[{'conditions':['sleepy']}]", "'prone'");
+        assertRefused("onFail", "[{'conditions':['prone'],'save':{'ability':'con','dc':10}}]", "[{'ownNextAttack':'advantage'}]",
+                "[{'conditions':['prone'],'after':{'chargeFt':20}}]", "[{'conditions':['sleepy']}]", "'prone'");
     }
 
     @Test

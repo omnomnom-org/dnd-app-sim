@@ -494,7 +494,7 @@ public final class MonsterMechanicsGenerator {
     }
 
     private static void when(ObjectNode entry, WhenGrammar.Sometimes damage) {
-        entry.put("when", damage.when());
+        entry.set("when", damage.when());
         if (damage.instead()) {
             entry.put("instead", true);
         }

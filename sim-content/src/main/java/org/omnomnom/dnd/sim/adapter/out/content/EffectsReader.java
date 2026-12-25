@@ -7,7 +7,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
+import org.omnomnom.dnd.sim.domain.combat.AfterCharge;
 import org.omnomnom.dnd.sim.domain.combat.AttackWhen;
+import org.omnomnom.dnd.sim.domain.combat.HitWhen;
 import org.omnomnom.dnd.sim.domain.combat.Limits;
 import org.omnomnom.dnd.sim.domain.combat.Rider;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.Effect;
@@ -35,6 +37,8 @@ import tools.jackson.databind.JsonNode;
  *       repeats the save once, at the end of its next turn: a success ends it, and a failure brings that in its place;
  *   <li>{@code endsOn}: what else ends it: {@code damage} (any its bearer takes), {@code waking} (somebody beside its bearer
  *       spends an action on it);
+ *   <li>{@code after}: the hit has to follow on a charge, <code>{"chargeFt": 20}</code>; never on a failed save, which follows
+ *       on none, nor on a second stage;
  *   <li>{@code escapeDc}, and with it {@code limbs} (how many creatures the attack can hold at a time, when that is more
  *       than one), {@code escapeAtDisadvantage} and {@code sparedFrom} (an attack that cannot be aimed at who is held);
  *   <li>{@code speed}: {@code zero}, {@code halved} or a negative number of feet; {@code noReactions};
@@ -51,6 +55,8 @@ final class EffectsReader {
     static final String REPEAT = "repeat";
     static final String THEN = "then";
     static final String ENDS_ON = "endsOn";
+    static final String AFTER = "after";
+    static final String CHARGE_FT = "chargeFt";
     static final String ESCAPE_DC = "escapeDc";
     static final String LIMBS = "limbs";
     static final String ESCAPE_AT_DISADVANTAGE = "escapeAtDisadvantage";
@@ -78,8 +84,8 @@ final class EffectsReader {
     private static final String DISADVANTAGE = "disadvantage";
 
     private static final Set<String> PROPERTIES = Set.of(
-            CONDITIONS, UNTIL, SAVE, REPEAT, THEN, ENDS_ON, ESCAPE_DC, LIMBS, ESCAPE_AT_DISADVANTAGE, SPARED_FROM, SPEED, NO_REACTIONS, NO_HEALING,
-            ACTION_OR_BONUS, NEXT_ATTACK, NEXT_ATTACK_AGAINST, OWN_NEXT_ATTACK);
+            CONDITIONS, UNTIL, SAVE, REPEAT, THEN, ENDS_ON, AFTER, ESCAPE_DC, LIMBS, ESCAPE_AT_DISADVANTAGE, SPARED_FROM, SPEED, NO_REACTIONS,
+            NO_HEALING, ACTION_OR_BONUS, NEXT_ATTACK, NEXT_ATTACK_AGAINST, OWN_NEXT_ATTACK);
 
     private static final Map<String, Rider.Until> ENDINGS = Map.of(
             "start-of-source-turn", Rider.Until.START_OF_SOURCE_TURN,
@@ -123,8 +129,8 @@ final class EffectsReader {
     static List<Effect> onFail(String where, JsonNode effects) {
         EffectsReader reader = new EffectsReader(where);
         List<Effect> out = reader.effects(effects, "onFail");
-        if (out.stream().anyMatch(e -> e.save() != null || e.onAttacker())) {
-            throw reader.wrong("an effect of a failed save that asks for another save or is not on who failed", effects);
+        if (out.stream().anyMatch(e -> e.save() != null || e.onAttacker() || e.after() != null)) {
+            throw reader.wrong("an effect of a failed save that asks for another save or for a charge, or is not on who failed", effects);
         }
         return out;
     }
@@ -184,7 +190,21 @@ final class EffectsReader {
         if (conditions.isEmpty() && !limits.doSomething() || waits && !conditions.isEmpty()) {
             throw wrong("an effect that does nothing, or something beside what waits for an attack roll:", e);
         }
-        return new Effect(conditions, until(e), save(e), flag(e, REPEAT), grip, limits, e.has(OWN_NEXT_ATTACK), secondStage(e));
+        return new Effect(conditions, until(e), save(e), flag(e, REPEAT), grip, limits, e.has(OWN_NEXT_ATTACK), secondStage(e),
+                e.has(AFTER) ? charge(e.get(AFTER)) : null);
+    }
+
+    /** A charge that has to come before a hit. */
+    private AfterCharge charge(JsonNode after) {
+        if (after.size() != 1) {
+            throw wrong(AFTER, after);
+        }
+        return new AfterCharge(whole(after, CHARGE_FT, 1));
+    }
+
+    /** When a hit deals what it does not always deal: the code of an {@link AttackWhen}, or a charge as {@code after} has it. */
+    static HitWhen when(String where, JsonNode when) {
+        return when.isObject() ? new EffectsReader(where).charge(when) : AttackWhen.fromCode(when.asString(""));
     }
 
     /** What takes the place of the effect when its save is failed again; null for an effect of one stage. */
@@ -193,7 +213,7 @@ final class EffectsReader {
             return null;
         }
         Effect then = effect(e.get(THEN));
-        if (e.has(REPEAT) || then.save() != null || then.then() != null || then.onAttacker()) {
+        if (e.has(REPEAT) || then.save() != null || then.then() != null || then.onAttacker() || then.after() != null) {
             throw wrong("two stages that do not follow on one save:", e);
         }
         return then;

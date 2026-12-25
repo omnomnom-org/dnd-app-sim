@@ -271,8 +271,8 @@ class MonsterFidelityCoverageTest {
         // A ratchet. Modelling more of the stat blocks moves monsters up a tier: update the numbers when it does. A
         // change in the other direction means something that was played no longer is.
         assertThat(counts).as("monsters by how completely they are modelled")
-                .containsEntry(Tier.FULL, 146L)
-                .containsEntry(Tier.PARTIAL, 102L)
+                .containsEntry(Tier.FULL, 161L)
+                .containsEntry(Tier.PARTIAL, 87L)
                 .containsEntry(Tier.MINIMAL, 93L);
         assertThat(catalog.all().stream().filter(t -> !t.attacks().isEmpty())).hasSize(337);
         assertThat(catalog.all().stream().filter(t -> t.attacks().isEmpty()).map(MonsterTemplate::slug))
@@ -284,7 +284,7 @@ class MonsterFidelityCoverageTest {
         Map<String, Long> bySection = catalog.all().stream()
                 .flatMap(t -> t.fidelity().gaps().stream())
                 .collect(Collectors.groupingBy(Gap::section, Collectors.counting()));
-        // A ratchet like the tiers, and the table in docs/monster-fidelity.md: 343 gaps. Playing more of a stat block
+        // A ratchet like the tiers, and the table in docs/monster-fidelity.md: 326 gaps. Playing more of a stat block
         // takes gaps away or moves them to a secondary section (on-hit, on-fail); update the numbers when it does.
         assertThat(bySection).containsOnly(
                 Map.entry(MonsterFidelity.SECTION_ACTION, 103L),
@@ -293,7 +293,7 @@ class MonsterFidelityCoverageTest {
                 Map.entry(MonsterFidelity.SECTION_LEGENDARY_ACTION, 40L),
                 Map.entry(MonsterFidelity.SECTION_REACTION, 12L),
                 Map.entry(MonsterFidelity.SECTION_TRAIT, 63L),
-                Map.entry(MonsterFidelity.SECTION_ON_HIT, 61L),
+                Map.entry(MonsterFidelity.SECTION_ON_HIT, 44L),
                 Map.entry(MonsterFidelity.SECTION_ON_FAIL, 17L));
     }
 

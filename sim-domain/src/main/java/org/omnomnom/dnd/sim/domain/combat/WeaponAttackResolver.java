@@ -60,7 +60,7 @@ final class WeaponAttackResolver {
         }
 
         boolean within5 = dist <= 5;
-        AttackSituation situation = situation(self, target);
+        AttackSituation situation = situation(self, target, turn);
         FeatureMods mods = featureMods(self, target, profile, situation);
         // Every source of Advantage and Disadvantage is in before the two are netted, once.
         Advantage adv = rolls.attackCircumstances(self, target).and(range.get()).and(mods.circumstances()).net();
@@ -130,8 +130,14 @@ final class WeaponAttackResolver {
         return Optional.of(Circumstances.disadvantageIf(dist > normal).and(rolls.rangedInCloseCombat(self)));
     }
 
-    private AttackSituation situation(Combatant self, Combatant target) {
-        return new AttackSituation(ctx.roster().hasAdjacentAlly(self, target), target.isHeldBy(self), ctx.round());
+    /** The moment of the attack roll, which ends the charge that came before it. */
+    private AttackSituation situation(Combatant self, Combatant target, TurnResources turn) {
+        int chargedFt = 0;
+        if (turn != null) {
+            chargedFt = turn.chargedFt(self.position(), target.position(), ctx.grid());
+            turn.strikes();
+        }
+        return new AttackSituation(ctx.roster().hasAdjacentAlly(self, target), target.isHeldBy(self), ctx.round(), chargedFt);
     }
 
     /**
@@ -163,6 +169,6 @@ final class WeaponAttackResolver {
                 f.onHitEffect(hit.context(ctx)).ifPresent(effect -> riders.onHit(self, target, f, effect));
             }
         }
-        riders.onHit(self, target, hit.profile());
+        riders.onHit(self, target, hit.profile(), hit.situation());
     }
 }

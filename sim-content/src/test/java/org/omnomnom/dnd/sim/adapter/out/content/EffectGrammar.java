@@ -11,6 +11,7 @@ import java.util.function.BiPredicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.JsonNodeFactory;
 import tools.jackson.databind.node.ObjectNode;
@@ -113,6 +114,7 @@ final class EffectGrammar {
                 ABOUT_A_GRIP, (m, g) -> g.whileGrappled(m));
         rule(monster, "Ability checks made to escape this grapple have Disadvantage", ABOUT_A_GRIP,
                 (m, g) -> g.last("escapeDc").put(EffectsReader.ESCAPE_AT_DISADVANTAGE, true));
+        rule(monster, WhenGrammar.CHARGED, (m, g) -> g.charged(m));
         rule(monster, IT + " has the Prone condition", (m, g) -> g.add().putArray(EffectsReader.CONDITIONS).add("prone"));
         rule(monster, IT + " has the " + CONDITIONS + " until the " + A_NEXT_TURN, (m, g) -> g.conditions(m).put(EffectsReader.UNTIL, until(m, 3)));
         rule(monster, IT + " has the " + CONDITIONS + " for (1 minute|(?:\\d+|an?) hours?|\\d\\d+ minutes)", (m, g) -> g.lasting(m));
@@ -152,12 +154,15 @@ final class EffectGrammar {
                 (m, g) -> { });
     }
 
+    /** The one word of a slug that its text has another for: "the horse moved 20+ feet". */
+    private static final Map<String, String> ALSO_CALLED = Map.of("warhorse", "horse");
+
     /**
      * How the text of a monster names it: by words of its slug ("the pit fiend", "the fiend"), as an expression for one
      * pattern. Another noun in that place is not read as the monster.
      */
     static String namesOf(String slug) {
-        String word = Arrays.stream(slug.split("-")).map(Pattern::quote).collect(Collectors.joining("|", "(?:", ")"));
+        String word = Arrays.stream(slug.split("-")).flatMap(w -> Stream.of(w, ALSO_CALLED.getOrDefault(w, w))).distinct().map(Pattern::quote).collect(Collectors.joining("|", "(?:", ")"));
         return word + "(?: " + word + ")*";
     }
 
@@ -354,6 +359,13 @@ final class EffectGrammar {
         if (m.group(3).equals("1 minute")) {
             effect.put(EffectsReader.UNTIL, EffectsReader.MINUTE);
         } // ten minutes and more is longer than a fight: no ending of its own
+    }
+
+    /** What a charge does beside its extra damage, which is no effect: {@link WhenGrammar} reads that in the same sentence. */
+    private void charged(Matcher m) {
+        ObjectNode effect = add();
+        effect.putArray(EffectsReader.CONDITIONS).add("prone");
+        effect.set(EffectsReader.AFTER, WhenGrammar.charge(m.group(1)));
     }
 
     private void grip(Matcher m) {

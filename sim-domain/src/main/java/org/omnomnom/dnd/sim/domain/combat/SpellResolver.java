@@ -158,6 +158,7 @@ final class SpellResolver {
      * concentration; and note it on the turn.
      */
     private static void spend(Cast c, TurnResources resources, boolean quickened, boolean free) {
+        resources.strikes();
         Combatant self = c.self();
         Spell spell = c.spell();
         if (quickened) {
