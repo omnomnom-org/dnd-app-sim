@@ -114,13 +114,19 @@ until the D1 report store lands.
 - A monster that uses an action that forces saving throws (a breath weapon, a roar) logs one `ability` event for
   the use: its cost, how many conscious creatures had to save and the damage to all of them together, which is 0 for an
   action that deals none. There is no
-  event for a single saving throw yet. While a Recharge action is spent, the monster logs a `recharge` event with its
-  d6 at the start of each of its turns, before the `turn` event.
+  event for a single saving throw yet. **Since rules version 9 such a use may be a part of a Multiattack:** the event then
+  stands among the `attack` events of the same turn, in the stat block's order, still at the cost `action`, and there may
+  be more than one of them in a turn. `attacksPerTurn` does not count a part that is always such a use. While a Recharge
+  action is spent, the monster logs a `recharge` event with its d6 at the start of each of its turns, before the `turn` event.
 - Four more things a creature's stat block gives it log an `ability` event since rules version 7. **What happens at its
   death** (`Death Burst`, cost `none`) comes after its `death`, with the saving creatures and the damage as for any save
   action, and nothing is logged when nobody is near enough. **A parry** (`Parry`, `Riposte`, cost `reaction`) comes before
   the event of the attack it turned into a miss; the counterattack of a riposte is in its `targets` and `damage`. **A
   `Legendary Resistance`** (cost `none`, 0 and 0) says that a saving throw that failed succeeds instead.
+- A monster's `Charge`, `Rampage` and `Teleport` (since rules version 9) log an `ability` event of that name at the cost
+  `bonus-action` (one `Teleport` costs `action`), with 0 `targets` and 0 `damage`. A teleport's `move`, and the `move` and the
+  `attack` of a rampage, follow it. After a charge the next `move` may cost up to one and a half times the creature's Speed, for
+  the xorn twice. A Recharge that such a move spends is rolled for with `recharge` events as any other.
 - A monster dies when it drops to 0 Hit Points (rules version 7): `down` and `death` come together, and no `deathSave` of
   a monster is ever logged. A hero still rolls.
 - An area that deals damage (a spell with an area, a breath, an emanation) also hurts the opponents that lie in it at
@@ -142,7 +148,7 @@ until the D1 report store lands.
   not (a push, a curse); one with the section `on-hit` says the same of an attack.
 - `includeLog` returns one run's `CombatEvent[]`, selected by `logRun`. There are 22 event kinds: 18 mirror
   `sim/src/combat/encounter.ts`, and `ability` (a creature used a named ability that is neither an attack nor a spell,
-  such as a breath weapon or Steady Aim), `recharge` (it rolled to get such an action back), `dash` (it spent its action on the Dash action, for
+  such as a breath weapon, a Charge or Steady Aim), `recharge` (it rolled to get such an action back), `dash` (it spent its action on the Dash action, for
   extra movement equal to its Speed that turn) and `condition` are this service's own. A `dash` comes before the
   `move` it pays for, which may then cost up to twice the creature's Speed, and no `attack` by that creature follows
   on that turn; a Bonus Action may (a `spell`, an `ability`). The shared policy takes the Dash seldom: only when the

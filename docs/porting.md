@@ -31,12 +31,12 @@ tracked automatically; diff `sim/` and `docs/sim/` against it before each phase.
 - Seed SQL is copied from `dnd-app/docs/db` by a sync script (Phase 3), not a submodule.
 - Monsters are the one place the service deliberately departs from the TypeScript engine. The service compiles them
   with `MonsterCompiler.compile`, which plays Multiattacks, legendary options that are an attack or force a saving
-  throw for damage, actions that force a saving throw for damage (breath weapons, with their areas, Recharge and uses
-  a day), creature types, condition immunities and Regeneration, and grades how complete each monster is. A second
+  throw, actions that force a saving throw (breath weapons, with their areas, Recharge and uses a day), alone or as a
+  part of a Multiattack, charges, rampages and teleports, creature types, condition immunities and Regeneration, and grades how complete each monster is. A second
   compiler that reproduced the TypeScript engine's monsters was kept while tests compared fights with that engine, and
   went with those comparisons (see [What pins the engine](#what-pins-the-engine)). What the service's monsters
-  needed has no TypeScript counterpart: `domain.grid.Area`, `combat.SaveAction` and its resolver,
-  `ai.SaveActionTactics`, and the `ability` and `recharge` events. See [monster-fidelity.md](monster-fidelity.md).
+  needed has no TypeScript counterpart: `domain.grid.Area`, `combat.SaveAction` and `combat.SpecialMove` with their
+  resolvers, `ai.SaveActionTactics` and `ai.SpecialMoveTactics`, and the `ability` and `recharge` events. See [monster-fidelity.md](monster-fidelity.md).
 - Heroes depart from the TypeScript engine as well, on the build side. A TypeScript hero kept the standard array at
   every level, could keep armor its class cannot wear and was always proficient with its weapon; its bard cast Bless
   and Haste from level 3 and its warlock had nothing to spend a Pact Magic slot on. Here a hero has a background and
@@ -386,8 +386,9 @@ immunities, Regeneration, the generated mechanics file, fidelity tiers on the AP
 saving throw for damage, area shapes on the grid, Recharge and uses a day, legendary save options, the turn policy's
 choice between a save action and attacks, the `ability` and `recharge` events) are done, and of phase 3 what a hit
 and a failed save do beyond damage (conditions with a source and an ending, holds and escapes, the `condition` event;
-rules version 5), and the traits and reactions many stat blocks share, with monsters that die at 0 Hit Points (rules version
-7); see [monster-fidelity.md](monster-fidelity.md) for the rest of phases 3 and 4. The first package of
+rules version 5), the traits and reactions many stat blocks share, with monsters that die at 0 Hit Points (rules version
+7), and save actions inside a Multiattack, charges, rampages and teleports (rules version 9); see
+[monster-fidelity.md](monster-fidelity.md) for the rest of phases 3 and 4. The first package of
 hero correctness (ability scores,
 armor and its legality, class numbers, legal spell packages, the fillers) is done; see
 [hero-builds.md](hero-builds.md) for what it covers and what is left. Movement is done as far as walking goes: a

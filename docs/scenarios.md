@@ -49,14 +49,14 @@ only, who is one character with one turn a round and loses most fights the book 
 
 ### The roster
 
-`MonsterRoster` is an ordered list of 59 monsters (39 of fidelity `full`, the others `partial`).
+`MonsterRoster` is an ordered list of 59 monsters (40 of fidelity `full`, the others `partial`).
 It says which monsters the benchmark's world holds; it carries no counts and no difficulty.
 
 | Challenge rating | XP (seed) | Monsters, in roster order (kind; fidelity) |
 |---|---|---|
 | 1/8 | 25 | `goblin-minion` (ranged; partial), `bandit` (ranged; full), `guard` (ranged; full) |
 | 1/4 | 50 | `goblin-warrior` (ranged; partial), `skeleton` (ranged; full), `wolf` (melee; full), `grimlock` (melee; full) |
-| 1/2 | 100 | `hobgoblin-warrior` (ranged; full), `gnoll-warrior` (ranged; partial), `black-bear` (melee; full), `scout` (ranged; full), `worg` (melee; full) |
+| 1/2 | 100 | `hobgoblin-warrior` (ranged; full), `gnoll-warrior` (ranged; full), `black-bear` (melee; full), `scout` (ranged; full), `worg` (melee; full) |
 | 1 | 200 | `bugbear-warrior` (ranged; partial), `dire-wolf` (melee; full), `brown-bear` (melee; full), `tiger` (melee; partial) |
 | 2 | 450 | `ogre` (ranged; full), `berserker` (melee; full), `bandit-captain` (ranged; full), `polar-bear` (melee; full), `black-dragon-wyrmling` (area; full) |
 | 3 | 700 | `owlbear` (melee; full), `winter-wolf` (area; full), `knight` (ranged; full), `manticore` (ranged; full), `hell-hound` (area; full) |
