@@ -54,15 +54,17 @@ public final class ClassKit {
     private final CasterPackage casterPackage;
     private final SpellcastingSpec gishSpellcasting;
     private final List<ArmorInfo> armors;
+    private final SecondWeapons secondWeapons;
 
     private ClassKit(ClassInfo classInfo, int level, BuildProgression progression, CasterPackage casterPackage,
-            SpellcastingSpec gishSpellcasting, List<ArmorInfo> armors) {
+            SpellcastingSpec gishSpellcasting, List<ArmorInfo> armors, SecondWeapons secondWeapons) {
         this.classInfo = classInfo;
         this.level = level;
         this.progression = progression;
         this.casterPackage = casterPackage;
         this.gishSpellcasting = gishSpellcasting;
         this.armors = List.copyOf(armors);
+        this.secondWeapons = secondWeapons;
     }
 
     /** Resolve the kit of a class at a hero level. Throws if the class is unknown. */
@@ -76,7 +78,7 @@ public final class ClassKit {
             default -> null;
         };
         List<ArmorInfo> armors = ArmorChoice.CATALOG.stream().map(source::armor).toList();
-        return new ClassKit(classInfo, level, progression, casterPackage, gish, armors);
+        return new ClassKit(classInfo, level, progression, casterPackage, gish, armors, SecondWeapons.load(source, classSlug));
     }
 
     public ClassInfo classInfo() {
@@ -154,7 +156,7 @@ public final class ClassKit {
     /**
      * A martial hero of the class. A monk fights unarmored with its Unarmed Strike whatever loadout it is handed. For
      * every other class the loadout must be one the class may use: armor and a shield it is trained for, and a weapon
-     * it is proficient with.
+     * it is proficient with. Beside its weapon it carries the one that goes with it ({@link SecondWeapons}).
      *
      * @param base the scores at creation, before the background and the increases of the levels
      * @throws IllegalArgumentException if the class is a caster, or may not use the loadout
@@ -166,6 +168,7 @@ public final class ClassKit {
         if (MONK.equals(classInfo.slug())) {
             return CharacterCompiler.compile(BuildSpec.builder(name, classInfo, level, scores(base), monkUnarmedStrike())
                     .id(id).side(side).subclass(subclass())
+                    .secondWeapon(new SecondWeapon(asMonkWeapon(secondWeapons.besideMelee()), true))
                     .unarmoredDefense(UnarmoredDefense.MONK)
                     .progression(progression)
                     .position(position)
@@ -174,6 +177,7 @@ public final class ClassKit {
         requireLegal(loadout);
         BuildSpec.Builder spec = BuildSpec.builder(name, classInfo, level, scores(base), loadout.weapon())
                 .id(id).side(side).subclass(subclass())
+                .secondWeapon(secondWeapons.beside(loadout.weapon(), loadout.shield()))
                 .twoHanded(loadout.twoHanded())
                 .shield(loadout.shield())
                 .progression(progression)
@@ -239,5 +243,14 @@ public final class ClassKit {
     private WeaponInfo monkUnarmedStrike() {
         return new WeaponInfo("Unarmed Strike", WeaponInfo.Category.SIMPLE, AttackKind.MELEE, 1, progression.martialArtsDie(),
                 DamageType.BLUDGEONING, EnumSet.of(WeaponProperty.FINESSE), null, null, null, null);
+    }
+
+    /**
+     * A Monk weapon with the Martial Arts die. The seed: "You can roll 1d6 in place of the normal damage of your Unarmed Strike
+     * or Monk weapons", which are the "Simple Melee weapons" and the Martial ones with the Light property. A dagger deals less.
+     */
+    private WeaponInfo asMonkWeapon(WeaponInfo weapon) {
+        return new WeaponInfo(weapon.name(), weapon.category(), weapon.range(), 1, progression.martialArtsDie(), weapon.damageType(),
+                weapon.properties(), null, null, weapon.rangeNormalFt(), weapon.rangeLongFt());
     }
 }

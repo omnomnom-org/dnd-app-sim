@@ -15,6 +15,8 @@ import org.omnomnom.dnd.sim.domain.grid.Cell;
  * @param id combatant id; defaults to the class slug when null
  * @param side defaults to the party
  * @param subclass subclass slug (for example {@code champion}); may be null
+ * @param weapon the main weapon, which the hero holds between its turns
+ * @param secondWeapon the weapon it carries beside that; null for none
  * @param twoHanded wield a versatile weapon in two hands (uses the versatile dice)
  * @param armor null when unarmored
  * @param fightingStyle may be null
@@ -32,6 +34,7 @@ public record BuildSpec(
         int level,
         AbilityScores abilities,
         WeaponInfo weapon,
+        SecondWeapon secondWeapon,
         boolean twoHanded,
         ArmorInfo armor,
         boolean shield,
@@ -54,6 +57,7 @@ public record BuildSpec(
         private String id;
         private Side side = Side.PARTY;
         private String subclass;
+        private SecondWeapon secondWeapon;
         private boolean twoHanded;
         private ArmorInfo armor;
         private boolean shield;
@@ -74,6 +78,7 @@ public record BuildSpec(
         public Builder id(String v) { this.id = v; return this; }
         public Builder side(Side v) { this.side = v; return this; }
         public Builder subclass(String v) { this.subclass = v; return this; }
+        public Builder secondWeapon(SecondWeapon v) { this.secondWeapon = v; return this; }
         public Builder twoHanded(boolean v) { this.twoHanded = v; return this; }
         public Builder armor(ArmorInfo v) { this.armor = v; return this; }
         public Builder shield(boolean v) { this.shield = v; return this; }
@@ -84,7 +89,7 @@ public record BuildSpec(
         public Builder spellcasting(SpellcastingSpec v) { this.spellcasting = v; return this; }
 
         public BuildSpec build() {
-            return new BuildSpec(id, name, side, classInfo, subclass, level, abilities, weapon, twoHanded, armor, shield,
+            return new BuildSpec(id, name, side, classInfo, subclass, level, abilities, weapon, secondWeapon, twoHanded, armor, shield,
                     fightingStyle, unarmoredDefense, position, progression, spellcasting);
         }
     }

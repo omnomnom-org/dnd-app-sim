@@ -154,11 +154,25 @@ class GenomesTest {
     void randomGenomesCompileToValidCombatants() {
         LabeledRandom rng = new LabeledRandom(1);
         for (int i = 0; i < 50; i++) {
-            Combatant c = Genomes.build(Genomes.randomGenome(catalog, rng, "g:" + i, null), catalog, "hero");
+            Genome g = Genomes.randomGenome(catalog, rng, "g:" + i, null);
+            Combatant c = Genomes.build(g, catalog, "hero");
             assertThat(c.hp()).isPositive();
             assertThat(c.ac()).isPositive();
-            assertThat(c.attacks()).hasSize(1);
+            assertThat(c.attacks()).as("%s", g).hasSize(weaponsOf(g));
         }
+    }
+
+    /**
+     * A second weapon for every martial hero, except a ranger with a shield, which has no hands for its bow, and a barbarian or
+     * a paladin with a bow; none for a caster.
+     */
+    private static int weaponsOf(Genome g) {
+        boolean without = switch (g.classSlug()) {
+            case RANGER -> g.shield();
+            case BARBARIAN, PALADIN -> g.weaponName().endsWith("bow");
+            default -> g.classSlug().isCaster();
+        };
+        return without ? 1 : 2;
     }
 
     @Test
@@ -196,11 +210,11 @@ class GenomesTest {
     void everyClassCompilesToAValidCombatant() {
         assertThat(BuildClass.ALL_CLASSES).hasSize(12);
         for (BuildClass c : BuildClass.ALL_CLASSES) {
-            Combatant hero = Genomes.build(genome(c, IDENTITY, "Longsword", c == BuildClass.BARBARIAN ? null : "Chain Mail", false, false,
-                    FightingStyle.DEFENSE), catalog, "hero");
+            Genome g = genome(c, IDENTITY, "Longsword", c == BuildClass.BARBARIAN ? null : "Chain Mail", false, false, FightingStyle.DEFENSE);
+            Combatant hero = Genomes.build(g, catalog, "hero");
             assertThat(hero.hp()).as(c.code()).isPositive();
             assertThat(hero.ac()).as(c.code()).isPositive();
-            assertThat(hero.attacks()).as(c.code()).hasSize(1);
+            assertThat(hero.attacks()).as(c.code()).hasSize(weaponsOf(g));
         }
     }
 
