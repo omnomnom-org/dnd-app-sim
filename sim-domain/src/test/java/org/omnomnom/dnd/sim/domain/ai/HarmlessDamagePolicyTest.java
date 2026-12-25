@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Stream;
@@ -302,6 +303,55 @@ class HarmlessDamagePolicyTest {
         CombatantSpec bard = caster(melee(STAFF, 1, DamageType.BLUDGEONING), List.of(), SpellCatalog.HOLD_PERSON).build();
         assertThat(does(new Combatant(bard), proof("rakshasa", BESIDE), bandit)).containsExactly("Hold Person");
         assertThat(bandit.hasCondition(Condition.PARALYZED)).isTrue();
+    }
+
+    // ---- whom it goes at ---------------------------------------------------------------------------
+
+    /**
+     * Damage that would finish a creature draws it on, unless that creature is immune to it. Otherwise immunities have no part
+     * in the choice: of two that are out of its power it takes the nearer.
+     */
+    @Test
+    void itGoesToFinishOnlyWhomItsWeaponHurts() {
+        CombatantSpec swordsman = spec("hero", Side.PARTY, HERE, melee("Sword", 12, DamageType.SLASHING)).build();
+        Combatant hero = new Combatant(swordsman);
+        assertThat(TacticalPolicy.scoreTarget(hero, weak("ogre", BESIDE), TacticsWeights.DEFAULT)
+                - TacticalPolicy.scoreTarget(hero, weak("jelly", BESIDE, DamageType.SLASHING), TacticsWeights.DEFAULT))
+                .isEqualTo(TacticsWeights.DEFAULT.finishBonus());
+        Combatant jelly = weak("jelly", BESIDE, DamageType.SLASHING);
+        assertThat(attacked(hero, jelly, weak("ogre", new Cell(4, 5)))).containsExactly("ogre");
+        assertThat(attacked(new Combatant(swordsman), foe("jelly", BESIDE, DamageType.SLASHING), foe("ogre", new Cell(8, 5)))).containsExactly("jelly");
+    }
+
+    private static Combatant weak(String id, Cell at, DamageType... immuneTo) {
+        CombatantSpec.Builder weak = CombatantSpec.builder(id, id, Side.ENEMY, 5, AbilityScores.allTens(), 1, 5).position(at);
+        for (DamageType type : immuneTo) {
+            weak.damageResponses(Map.of(type, DamageResponse.IMMUNE));
+        }
+        return new Combatant(weak.build());
+    }
+
+    private static List<String> attacked(Combatant hero, Combatant... others) {
+        return round(hero, others).of(CombatEvent.Attack.class).stream().map(CombatEvent.Attack::target).toList();
+    }
+
+    /**
+     * It cannot walk, and its touch does not reach the wounded creature it would rather hurt. Its staff reaches only a jelly
+     * that no blow hurts, so it is worth nothing there, and less than a poor cantrip at the other.
+     */
+    @Test
+    void whatReachesIsWeighedByWhatItDoesToWhomItReaches() {
+        Spell touch = cantrip("Touch", 30, DamageType.BLUDGEONING, 5);
+        Spell spark = cantrip("Spark", 2, DamageType.FORCE, 120);
+        CombatantSpec witch = caster(melee(STAFF, 6, DamageType.BLUDGEONING), List.of(touch, spark)).speedFt(0).build();
+        Combatant wounded = foe("wounded", new Cell(12, 5));
+        wounded.takeDamage(900);
+        assertThat(does(new Combatant(witch), foe("jelly", BESIDE, DamageType.BLUDGEONING), wounded)).containsExactly("Spark");
+    }
+
+    private static Spell cantrip(String name, int damage, DamageType type, int rangeFt) {
+        return new Spell(name.toLowerCase(Locale.ROOT), name, 0, Spell.CastingTime.ACTION, rangeFt, false,
+                SpellKind.AttackDamage.of((slot, level) -> Dice.of(0, 1, damage), type));
     }
 
     // ---- save actions and legendary actions ----------------------------------------------------------
