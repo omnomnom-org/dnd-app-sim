@@ -15,15 +15,18 @@ final class MonsterSpells {
 
     private final FightContext ctx;
     private final WeaponAttackResolver attacks;
+    private final SaveActionResolver saveActions;
 
-    MonsterSpells(FightContext ctx, WeaponAttackResolver attacks) {
+    MonsterSpells(FightContext ctx, WeaponAttackResolver attacks, SaveActionResolver saveActions) {
         this.ctx = ctx;
         this.attacks = attacks;
+        this.saveActions = saveActions;
     }
 
     /**
      * Cast {@code spell} at {@code target}. Its rolls go at the target until it drops, and the rest at whoever is named for
-     * them, as those of a hero's spell do ({@link SpellAttacks#make}). One event tells of the cast, after everything it caused.
+     * them, as those of a hero's spell do ({@link SpellAttacks#make}). What it bursts into comes after its rolls, around the first
+     * target. One event tells of the cast, after everything it caused.
      * Damage dealt, or empty, with nothing rolled, spent or logged, when the target cannot be attacked with it.
      *
      * @param thenAt whom the rest of the rolls go at when the target has dropped, the first first
@@ -45,6 +48,11 @@ final class MonsterSpells {
                 hurt.add(at.get());
             }
             at = at.filter(Combatant::isInTheFight).or(() -> thenAt.stream().filter(next -> canBeAttacked(self, next, spell)).findFirst());
+        }
+        if (spell.casting().burst() != null) {
+            SaveActionResolver.Toll burst = saveActions.burst(self, spell.casting().burst(), target.position());
+            total += burst.damage();
+            hurt.addAll(burst.hurt());
         }
         ctx.log(spell.casting().mark().castBy(self, spell.name(), cost, hurt.size(), total));
         return OptionalInt.of(total);

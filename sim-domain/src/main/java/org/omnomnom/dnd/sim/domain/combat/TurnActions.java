@@ -49,13 +49,14 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
             Concentration concentration = new Concentration(ctx, rolls, effects);
             DamageApplier applier = new DamageApplier(ctx, rolls, concentration, effects);
             Riders riders = new Riders(rolls, effects, concentration, new ForcedMovement(ctx, effects));
-            SaveActionResolver saveActions = new SaveActionResolver(ctx, rolls, applier, riders);
+            LaterDamage later = new LaterDamage(ctx, applier);
+            SaveActionResolver saveActions = new SaveActionResolver(ctx, rolls, applier, riders, later);
             applier.atDeath(saveActions::useAtDeath);
-            WeaponAttackResolver weapons = new WeaponAttackResolver(ctx, rolls, applier, riders);
+            WeaponAttackResolver weapons = new WeaponAttackResolver(ctx, rolls, applier, riders, later);
             MovementResolver movement = new MovementResolver(ctx, weapons, effects);
             return new Resolvers(ctx, weapons, movement, new SpellResolver(ctx, rolls, applier, riders, effects),
                     saveActions, new SpecialMoves(ctx, movement, weapons, saveActions), effects, concentration, new StartOfTurn(ctx, applier, saveActions),
-                    new EndOfTurn(ctx, applier), new MonsterSpells(ctx, weapons));
+                    new EndOfTurn(ctx, applier, later), new MonsterSpells(ctx, weapons, saveActions));
         }
 
         /** Somebody wakes {@code c}, which may have been the last that a spell held, and its caster was concentrating on. */

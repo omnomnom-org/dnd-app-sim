@@ -41,6 +41,7 @@ class MonsterSpellsTest {
     private static final String RAYS = "Rays";
     private static final String HOLD = "Hold";
     private static final String BLAST = "Blast";
+    private static final String ARROW = "Arrow";
     private static final int EACH = 7;
     private static final int NEVER = -1000;
     private static final int ALWAYS = 1000;
@@ -193,6 +194,156 @@ class MonsterSpellsTest {
         assertThat(turn.attack(target, claw)).isPresent();
     }
 
+    // ---- half on a miss, later damage, a burst --------------------------------------------------------
+
+    /** An arrow of 11 Acid damage and 5 more at the end of the target's next turn; a miss splashes for half of the 11. */
+    private static AttackProfile arrow(int attackBonus) {
+        SpellMark mark = SpellMark.at(3).hurtingLater(new ExtraDamage(Dice.of(0, 1, 5), DamageType.ACID));
+        return AttackProfile.builder(ARROW, AttackKind.RANGED, attackBonus, Dice.of(0, 1, 11), DamageType.ACID).rangeFt(90)
+                .casting(new Casting(mark, 1, true, null)).build();
+    }
+
+    /** A sphere of 11 Acid damage, half on a Wisdom save, and 5 more at the end of the next turn of whoever fails. */
+    private static SaveAction sphere() {
+        SpellMark mark = SpellMark.at(4).hurtingLater(new ExtraDamage(Dice.of(0, 1, 5), DamageType.ACID));
+        return new SaveAction("Sphere", Cost.ACTION, new Area.Sphere(20, 150), Ability.WIS, 15, Dice.of(0, 1, 11), DamageType.ACID,
+                List.of(), true, false, new Usage.AtWill(), List.of(), null, mark);
+    }
+
+    /** A turn of {@code c} that goes by, as an encounter has it come and go. */
+    private static void turn(Skirmish skirmish, Combatant c) {
+        skirmish.effects().turnStarts(c);
+        skirmish.resolvers().endOfTurn().of(c);
+        skirmish.effects().turnEnds(c);
+    }
+
+    private static CombatEvent.AbilityUse later(String ability, int targets, int damage) {
+        return new CombatEvent.AbilityUse(DRAGON, ability, CombatEvent.AbilityUse.NO_COST, targets, damage);
+    }
+
+    @Test
+    void whatItDoesLaterComesOnceAtTheEndOfTheNextTurnOfTheTarget() {
+        Combatant target = hero("target", 6, 100);
+        Combatant dragon = dragon();
+        Skirmish skirmish = Skirmish.on(OPEN, dragon, target);
+        skirmish.effects().turnStarts(target); // cast with a legendary action before the end of the turn that is going on
+        assertThat(skirmish.turnOf(dragon, SPEED).attack(target, arrow(20))).hasValue(11);
+        skirmish.resolvers().endOfTurn().of(target);
+        assertThat(target.hp()).as("not at the end of the turn it was hit in").isEqualTo(89);
+
+        turn(skirmish, dragon);
+        assertThat(target.hp()).as("nor of somebody else's").isEqualTo(89);
+        turn(skirmish, target);
+        turn(skirmish, target);
+        assertThat(target.hp()).isEqualTo(84);
+        assertThat(skirmish.events()).containsExactly(new CombatEvent.SpellCast(DRAGON, ARROW, 3, 1, 11, 0), later(ARROW, 1, 5));
+    }
+
+    @Test
+    void anArrowThatMissesDoesHalfAtOnceAndNothingLater() {
+        Combatant target = hero("dodger", 6, 100);
+        Combatant proof = hero("proof", 7, 100, 0, new ProofAgainstMagic());
+        Combatant dragon = dragon();
+        Skirmish skirmish = Skirmish.on(OPEN, dragon, target, proof);
+        assertThat(skirmish.turnOf(dragon, SPEED).attack(target, arrow(NEVER))).hasValue(5);
+        assertThat(skirmish.turnOf(dragon, SPEED).attack(proof, arrow(20))).as("it misses that one by itself").hasValue(5);
+        turn(skirmish, target);
+        turn(skirmish, proof);
+        assertThat(target.hp()).isEqualTo(95);
+        assertThat(proof.hp()).isEqualTo(95);
+    }
+
+    /** One that saves takes half now and nothing later; two that fail take it both times, and once for each cast. */
+    @Test
+    void ofASphereOnlyWhoeverFailsIsHurtLater() {
+        Combatant weak = hero("weak", 6, 100, NEVER);
+        Combatant strong = hero("strong", 7, 100, ALWAYS);
+        Combatant dragon = dragon(sphere());
+        Skirmish skirmish = Skirmish.on(OPEN, dragon, weak, strong);
+        skirmish.turnOf(dragon, SPEED).useSaveAction(sphere(), weak.position());
+        skirmish.turnOf(dragon, SPEED).useSaveAction(sphere(), weak.position());
+        assertThat(List.of(weak.hp(), strong.hp())).containsExactly(78, 90);
+        turn(skirmish, weak);
+        turn(skirmish, strong);
+        assertThat(List.of(weak.hp(), strong.hp())).containsExactly(68, 90);
+        assertThat(skirmish.of(CombatEvent.AbilityUse.class)).containsExactly(later("Sphere", 1, 5), later("Sphere", 1, 5));
+    }
+
+    /** It shakes the concentration of whoever takes it, and is a failed death save for one that has dropped; that is no damage dealt. */
+    @Test
+    void whatComesLaterIsDamageLikeAnyOther() {
+        Combatant bard = hero("bard", 6, 100, NEVER);
+        Combatant down = hero("down", 7, 11, NEVER);
+        Combatant dragon = dragon(sphere());
+        Skirmish skirmish = Skirmish.on(OPEN, dragon, bard, down);
+        skirmish.turnOf(dragon, SPEED).useSaveAction(sphere(), bard.position());
+        assertThat(down.isDying()).isTrue();
+        bard.setConcentratingOn("a song");
+        AttackProfile heavy = AttackProfile.builder(ARROW, AttackKind.RANGED, 20, Dice.of(0, 1, 0), DamageType.ACID).rangeFt(90)
+                .casting(new Casting(SpellMark.at(3).hurtingLater(new ExtraDamage(Dice.of(0, 1, 60), DamageType.ACID)), 1)).build();
+        skirmish.turnOf(dragon, SPEED).attack(bard, heavy);
+        turn(skirmish, bard);
+        turn(skirmish, down);
+        assertThat(bard.concentratingOn()).as("a save against DC 30").isNull();
+        assertThat(down.deathFailures()).isEqualTo(1);
+        assertThat(skirmish.of(CombatEvent.AbilityUse.class)).containsExactly(later("Sphere", 1, 5), later(ARROW, 1, 60), later("Sphere", 0, 0));
+    }
+
+    /** In a fight: the target is hit before its turn, which it loses, and is hurt at the end of it. */
+    @Test
+    void aTurnThatIsLostEndsAllTheSame() {
+        Combatant target = hero("target", 7, 100);
+        target.effects().apply(EffectSpec.of("boss", HOLD, Ending.OPEN, Condition.STUNNED), 0);
+        EventLog log = roundOfABoss(new LegendaryOption("Arrow", List.of(arrow(20)), 0, false), hero("first", 30, 100), target);
+        assertThat(log.events().subList(log.events().size() - 3, log.events().size())).containsExactly(
+                new CombatEvent.SpellCast("boss", ARROW, 3, 1, 11, 0, "legendary"), new CombatEvent.ControlDenied("target", "boss"),
+                new CombatEvent.AbilityUse("boss", ARROW, CombatEvent.AbilityUse.NO_COST, 1, 5));
+        assertThat(target.hp()).isEqualTo(100 - 11 - 5);
+    }
+
+    /** A shard that does 6 to one creature and bursts into 9 around it: a Wisdom save, nothing on a success. */
+    private static AttackProfile shard(int attackBonus) {
+        SaveAction burst = new SaveAction("Shard", Cost.NOTHING, new Area.Sphere(5, 60), Ability.WIS, 15, Dice.of(0, 1, 9), DamageType.COLD,
+                List.of(), false, false, new Usage.AtWill(), List.of(), null, SpellMark.at(1));
+        return AttackProfile.builder("Shard", AttackKind.RANGED, attackBonus, Dice.of(0, 1, 6), DamageType.PIERCING).rangeFt(60)
+                .casting(new Casting(SpellMark.at(1), 1, false, burst)).build();
+    }
+
+    /** The target and whoever is within 5 ft of it, the fallen among them, but no friend of the caster; one event has all of it. */
+    @Test
+    void aShardBurstsHitOrMiss() {
+        Combatant target = hero("target", 6, 100, NEVER);
+        Combatant beside = hero("beside", 7, 100, NEVER);
+        Combatant strong = hero("strong", 5, 100, ALWAYS);
+        Combatant beyond = hero("beyond", 8, 100, NEVER);
+        Combatant down = hero("down", 7, 20, NEVER);
+        down.takeDamage(20);
+        Combatant friend = Skirmish.foe("friend", at(6, 6));
+        Combatant dragon = dragon();
+        Skirmish skirmish = Skirmish.on(OPEN, dragon, target, beside, strong, beyond, down, friend);
+
+        assertThat(skirmish.turnOf(dragon, SPEED).attack(target, shard(20))).hasValue(6 + 9 + 9);
+        assertThat(List.of(target.hp(), beside.hp(), strong.hp(), beyond.hp(), friend.hp())).containsExactly(85, 91, 100, 100, 100);
+        assertThat(down.deathFailures()).isEqualTo(1);
+        assertThat(skirmish.turnOf(dragon, SPEED).attack(target, shard(NEVER))).hasValue(9 + 9);
+        assertThat(skirmish.of(CombatEvent.SpellCast.class)).containsExactly(
+                new CombatEvent.SpellCast(DRAGON, "Shard", 1, 2, 24, 0), new CombatEvent.SpellCast(DRAGON, "Shard", 1, 2, 18, 0));
+        assertThat(skirmish.of(CombatEvent.AbilityUse.class)).isEmpty();
+    }
+
+    /** The attack comes first: one that it drops lies in the burst, which is a failed death save for it and hurts whoever stood by. */
+    @Test
+    void theBurstComesAfterTheAttack() {
+        Combatant target = hero("target", 6, 20, NEVER);
+        target.setHp(6);
+        Combatant beside = hero("beside", 7, 100, NEVER);
+        Combatant dragon = dragon();
+        Skirmish skirmish = Skirmish.on(OPEN, dragon, target, beside);
+        assertThat(skirmish.turnOf(dragon, SPEED).attack(target, shard(20))).hasValue(6 + 9);
+        assertThat(target.deathFailures()).isEqualTo(1);
+        assertThat(skirmish.events()).last().isEqualTo(new CombatEvent.SpellCast(DRAGON, "Shard", 1, 2, 15, 0));
+    }
+
     // ---- a save action that is a spell ---------------------------------------------------------------
 
     /** What the save against it is, and the one that is repeated at the end of the victim's turns. */
@@ -326,6 +477,8 @@ class MonsterSpellsTest {
         assertThatThrownBy(() -> new Casting(null, 1)).hasMessageContaining("marked as a spell");
         SpellMark held = SpellMark.heldAt(2);
         assertThatThrownBy(() -> new Casting(held, 1)).hasMessageContaining("needs concentration");
+        SaveAction noSpell = blast(Cost.NOTHING).cast(null);
+        assertThatThrownBy(() -> new Casting(second, 1, false, noSpell)).hasMessageContaining("a part of the spell");
         AttackProfile.Builder touch = AttackProfile.builder("Touch", AttackKind.MELEE, 5, Dice.of(1, 6, 0), DamageType.NECROTIC)
                 .casting(new Casting(second, 1));
         assertThatThrownBy(touch::build).hasMessageContaining("ranged attack with a range");

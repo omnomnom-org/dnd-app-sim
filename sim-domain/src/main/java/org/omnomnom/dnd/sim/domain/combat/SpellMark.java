@@ -10,8 +10,9 @@ import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
  *
  * @param level the level it is cast at; at least 1 (no monster is played with a cantrip)
  * @param concentration what it leaves on a creature is held by the caster's concentration
+ * @param later the damage that a creature it hit, or that failed its save, takes at the end of its next turn; null for none
  */
-public record SpellMark(int level, boolean concentration) {
+public record SpellMark(int level, boolean concentration, ExtraDamage later) {
 
     public SpellMark {
         if (level < 1) {
@@ -21,12 +22,17 @@ public record SpellMark(int level, boolean concentration) {
 
     /** A spell that is over when it is cast, or that nobody concentrates on. */
     public static SpellMark at(int level) {
-        return new SpellMark(level, false);
+        return new SpellMark(level, false, null);
     }
 
     /** A spell that lasts as long as its caster concentrates. */
     public static SpellMark heldAt(int level) {
-        return new SpellMark(level, true);
+        return new SpellMark(level, true, null);
+    }
+
+    /** The same, with this damage at the end of the next turn of whom it hits or who fails the save. */
+    public SpellMark hurtingLater(ExtraDamage v) {
+        return new SpellMark(level, concentration, v);
     }
 
     /**

@@ -85,8 +85,11 @@ public record AttackProfile(
      * What an attack is when it is a spell: every one of them in the seed is a ranged spell attack.
      *
      * @param rolls how many attack rolls one cast makes ("You hurl three fiery rays"). Each hits, crits and hurts on its own
+     * @param halfOnMiss a roll that misses deals half of the attack's own damage, and does nothing else
+     * @param burst what the target and those near it save against after the attack, hit or miss ("the shard then explodes"), aimed
+     *     at the target's cell; null for none
      */
-    public record Casting(SpellMark mark, int rolls) {
+    public record Casting(SpellMark mark, int rolls, boolean halfOnMiss, SaveAction burst) {
 
         public Casting {
             Objects.requireNonNull(mark, "a spell attack is marked as a spell");
@@ -96,6 +99,14 @@ public record AttackProfile(
             if (rolls < 1) {
                 throw new IllegalArgumentException("a spell attack makes at least one attack roll, got " + rolls);
             }
+            if (burst != null && burst.spell() == null) {
+                throw new IllegalArgumentException("what a spell attack bursts into is a part of the spell");
+            }
+        }
+
+        /** A spell that makes so many attack rolls and does nothing on a miss. */
+        public Casting(SpellMark mark, int rolls) {
+            this(mark, rolls, false, null);
         }
     }
 

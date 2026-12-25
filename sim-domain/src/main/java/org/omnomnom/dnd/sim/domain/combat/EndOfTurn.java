@@ -6,21 +6,25 @@ import org.omnomnom.dnd.sim.domain.grid.Area;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 
 /**
- * What a creature does to those around it at the end of each of its turns, whether it could act on that turn or not: its
- * {@link DamageAura}s. It comes after the saves the creature repeats then, and before what lasts until the end of the turn is over.
+ * What comes to a creature at the end of each of its turns, whether it could act on that turn or not, and what it does to those
+ * around it then: first the damage that a spell has still to do to it ({@link LaterDamage}), then its {@link DamageAura}s. It comes
+ * after the saves the creature repeats then, and before what lasts until the end of the turn is over.
  */
 final class EndOfTurn {
 
     private final FightContext ctx;
     private final DamageApplier applier;
+    private final LaterDamage later;
 
-    EndOfTurn(FightContext ctx, DamageApplier applier) {
+    EndOfTurn(FightContext ctx, DamageApplier applier, LaterDamage later) {
         this.ctx = ctx;
         this.applier = applier;
+        this.later = later;
     }
 
     /** The turn of {@code c} comes to its end. Nothing burns around one that is down, or out of the fight as stone. */
     void of(Combatant c) {
+        later.comesTo(c);
         if (c.isInTheFight()) {
             for (Feature f : c.features()) {
                 f.damageAura(c).ifPresent(aura -> burns(c, aura));

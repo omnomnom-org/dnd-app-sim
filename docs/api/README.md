@@ -138,7 +138,8 @@ until the D1 report store lands.
   is an `ability` event at the start of the turn of the creature that bears it: the `source` is whoever caused it, the
   name that of the attack or action it came with, the cost `none`, 1 in `targets` and in `damage` the Hit Points lost.
   It follows what it caused (`down`, `death`, `deathSave`), and for a creature that lies at 0 Hit Points it is 0 and 0,
-  as for an area. **An aura that a turn starts in** (`Stench`, `Fear Aura`, `Vile Appearance`) logs one such event for
+  as for an area. What a monster's spell still does at the end of the next turn of whom it hit (`Acid Arrow`, `Vitriolic
+  Sphere`) is logged the same way, at the end of that turn. **An aura that a turn starts in** (`Stench`, `Fear Aura`, `Vile Appearance`) logs one such event for
   each creature that saves against it, with 0 `damage`. **What burns around a monster** (`Fire Aura`, `Heat Aura`; since
   rules version 15) is one such event at the end of its turn, with the opponents above 0 Hit Points in `targets` and
   what they all took in `damage`, after what it caused. **A push or a pull** is a `move` of the creature that is moved,

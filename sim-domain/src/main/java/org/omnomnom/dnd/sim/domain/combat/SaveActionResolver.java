@@ -46,14 +46,16 @@ final class SaveActionResolver {
     private final Rolls rolls;
     private final DamageApplier applier;
     private final Riders riders;
+    private final LaterDamage later;
     /** What each creature has used up, by creature id, from its first use of a save action; nothing for it until then. */
     private final Map<String, SaveActionUses> usesById = new HashMap<>();
 
-    SaveActionResolver(FightContext ctx, Rolls rolls, DamageApplier applier, Riders riders) {
+    SaveActionResolver(FightContext ctx, Rolls rolls, DamageApplier applier, Riders riders, LaterDamage later) {
         this.ctx = ctx;
         this.rolls = rolls;
         this.applier = applier;
         this.riders = riders;
+        this.later = later;
     }
 
     /** What {@code self} has used up, to add to. */
@@ -231,15 +233,51 @@ final class SaveActionResolver {
     }
 
     /**
-     * The saves, the damage and the effects of one use. Returns the damage dealt.
+     * What the saves and the damage of one use have come to.
      *
-     * @param fallen who lies in the area at 0 Hit Points or stands in it as stone; settled, like the victims, before anybody is
-     *     hurt: a creature this use drops is not hit twice
+     * @param failed the victims that failed their save and are still up
+     * @param hurt the victims that took damage
+     * @param damage the damage they took, all together
      */
+    record Toll(List<Combatant> failed, Set<Combatant> hurt, int damage) {}
+
+    /**
+     * What an attack bursts into goes off at {@code at}, whoever is there, at no cost and against no limit. Whoever calls logs it
+     * as a part of what the attack was.
+     */
+    Toll burst(Combatant self, SaveAction burst, Cell at) {
+        Toll toll = strike(self, burst, victims(self, burst, at), fallenIn(self, burst, at));
+        riders.onFailedSave(toll.failed(), self, burst);
+        return toll;
+    }
+
+    /** One use: the saves, the damage, the effects and the log. Returns the damage dealt. */
     private int carryOut(Combatant self, SaveAction action, List<Combatant> victims, List<Combatant> fallen) {
         if (action.needsConcentration()) {
             applier.concentration().beforeAnother(self);
         }
+        Toll toll = strike(self, action, victims, fallen);
+        if (action.spell() == null) {
+            ctx.log(new CombatEvent.AbilityUse(self.id(), action.name(), action.cost().code(), victims.size(), toll.damage()));
+            riders.onFailedSave(toll.failed(), self, action);
+            return toll.damage();
+        }
+        riders.onFailedSave(toll.failed(), self, action);
+        if (action.needsConcentration()) {
+            applier.concentration().on(self, action.name());
+        }
+        int targets = action.dealsDamage() ? toll.hurt().size() : toll.failed().size();
+        ctx.log(action.spell().castBy(self, action.name(), action.cost(), targets, toll.damage()));
+        return toll.damage();
+    }
+
+    /**
+     * The saves and the damage of one use.
+     *
+     * @param fallen who lies in the area at 0 Hit Points or stands in it as stone; settled, like the victims, before anybody is
+     *     hurt: a creature this use drops is not hit twice
+     */
+    private Toll strike(Combatant self, SaveAction action, List<Combatant> victims, List<Combatant> fallen) {
         Damage rolled = rollDamage(self, action);
         // Every victim saves before anybody is hurt: an aura or a buff that is in place when the action is used helps
         // them all, whoever the same action drops or shakes out of concentration.
@@ -252,11 +290,13 @@ final class SaveActionResolver {
             fallenSaved[i] = saves(self, action, fallen.get(i));
         }
         int total = 0;
-        int hurt = 0;
+        Set<Combatant> hurt = new HashSet<>();
         for (int i = 0; i < saved.length; i++) {
             int dealt = hurt(self, action, victims.get(i), saved[i], rolled);
             total += dealt;
-            hurt += dealt > 0 ? 1 : 0;
+            if (dealt > 0) {
+                hurt.add(victims.get(i));
+            }
         }
         // What a creature at 0 Hit Points takes removes none: it is not part of the damage dealt. Nor are the fallen counted.
         for (int i = 0; i < fallenSaved.length; i++) {
@@ -266,22 +306,7 @@ final class SaveActionResolver {
         }
         List<Combatant> failed = IntStream.range(0, saved.length).filter(i -> !saved[i]).mapToObj(victims::get)
                 .filter(Combatant::isConscious).toList();
-        if (action.spell() == null) {
-            ctx.log(new CombatEvent.AbilityUse(self.id(), action.name(), action.cost().code(), victims.size(), total));
-            riders.onFailedSave(failed, self, action);
-        } else {
-            riders.onFailedSave(failed, self, action);
-            hasCast(self, action, action.dealsDamage() ? hurt : failed.size(), total);
-        }
-        return total;
-    }
-
-    /** What is left to do of a cast when its effects have come: its caster concentrates on it, and the log tells of it. */
-    private void hasCast(Combatant self, SaveAction action, int targets, int total) {
-        if (action.needsConcentration()) {
-            applier.concentration().on(self, action.name());
-        }
-        ctx.log(action.spell().castBy(self, action.name(), action.cost(), targets, total));
+        return new Toll(failed, hurt, total);
     }
 
     /**
@@ -337,9 +362,12 @@ final class SaveActionResolver {
 
     /**
      * What one victim takes: on a success each component is halved (rounded down) or dropped, and each is then reduced
-     * by the victim's response to its type. Returns the damage dealt.
+     * by the victim's response to its type. What a spell does later to one that failed is noted. Returns the damage dealt.
      */
     private int hurt(Combatant self, SaveAction action, Combatant victim, boolean saved, Damage rolled) {
+        if (!saved && action.spell() != null) {
+            later.after(self, victim, action.name(), action.spell());
+        }
         if (saved && !action.halfOnSuccess()) {
             return 0;
         }

@@ -35,12 +35,14 @@ final class WeaponAttackResolver {
     private final Rolls rolls;
     private final DamageApplier damage;
     private final Riders riders;
+    private final LaterDamage later;
 
-    WeaponAttackResolver(FightContext ctx, Rolls rolls, DamageApplier damage, Riders riders) {
+    WeaponAttackResolver(FightContext ctx, Rolls rolls, DamageApplier damage, Riders riders, LaterDamage later) {
         this.ctx = ctx;
         this.rolls = rolls;
         this.damage = damage;
         this.riders = riders;
+        this.later = later;
     }
 
     /** An attack made outside the attacker's own turn: a reaction, a legendary action. */
@@ -49,8 +51,8 @@ final class WeaponAttackResolver {
     }
 
     /**
-     * Damage dealt (0 on a miss), or empty if the target is out of range, held in a way that spares it this attack, or has
-     * charmed the attacker. A spell misses a creature proof against magic without a roll.
+     * Damage dealt (0 on a miss, but for a spell that hurts all the same), or empty if the target is out of range, held in a way
+     * that spares it this attack, or has charmed the attacker. A spell misses a creature proof against magic without a roll.
      *
      * @param turn the attacker's own turn, of which a rider on the hit may spend something; null outside it
      */
@@ -61,7 +63,7 @@ final class WeaponAttackResolver {
             return OptionalInt.empty();
         }
         if (profile.isASpell() && target.isProofAgainstMagic()) {
-            return OptionalInt.of(0);
+            return OptionalInt.of(missed(self, target, profile));
         }
 
         boolean within5 = dist <= 5;
@@ -80,7 +82,7 @@ final class WeaponAttackResolver {
             if (source == Source.ACTION) {
                 ctx.log(new CombatEvent.Attack(self.id(), target.id(), profile.name(), result.d20(), false, false, 0));
             }
-            return OptionalInt.of(0);
+            return OptionalInt.of(missed(self, target, profile));
         }
 
         boolean crit = result.crit() || Conditions.isAutoCritTarget(target, within5);
@@ -92,7 +94,22 @@ final class WeaponAttackResolver {
         damage.settle(self, target, landed);
 
         applyOnHitEffects(hit);
+        if (profile.isASpell()) {
+            later.after(self, target, profile.name(), profile.casting().mark());
+        }
         return OptionalInt.of(landed.dealt());
+    }
+
+    /**
+     * What an attack that missed does all the same, which only a spell does: "On a miss, the arrow splashes the target with acid
+     * for half as much of the initial damage only." Returns the damage dealt.
+     */
+    private int missed(Combatant self, Combatant target, AttackProfile profile) {
+        if (!profile.isASpell() || !profile.casting().halfOnMiss()) {
+            return 0;
+        }
+        int amount = profile.damage().roll(ctx.rng().stream(self.id() + ":" + profile.name() + ":" + target.id() + ":dmg"));
+        return damage.deal(self, target, Damage.of(profile.damageType(), amount).halved());
     }
 
     /**
