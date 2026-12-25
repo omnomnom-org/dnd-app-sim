@@ -105,7 +105,7 @@ final class Rolls {
      * simulator, which has nobody to ask: a save falls on other creatures' turns.
      */
     SaveResult save(String streamLabel, Combatant saver, SavingThrow save, String buffTag) {
-        if (save.magical() && isProofAgainstMagic(saver)) {
+        if (save.magical() && saver.isProofAgainstMagic()) {
             return SaveResult.SUCCEEDED_WITHOUT_A_ROLL;
         }
         SaveResult result = Conditions.autoFailsSave(saver, save.ability())
@@ -122,11 +122,6 @@ final class Rolls {
             all = all.and(f.incomingSave(saver, save));
         }
         return AttackResolver.resolveSave(stream, new SaveParams(bonus, save.dc(), all.net()));
-    }
-
-    /** Whether no spell can do anything to the creature: it succeeds on every save one forces, and its attack rolls miss. */
-    static boolean isProofAgainstMagic(Combatant c) {
-        return c.features().stream().anyMatch(Feature::isProofAgainstMagic);
     }
 
     private boolean turnsItsFailure(Combatant saver) {

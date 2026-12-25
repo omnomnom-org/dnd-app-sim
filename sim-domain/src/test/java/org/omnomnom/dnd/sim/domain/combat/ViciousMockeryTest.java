@@ -14,6 +14,7 @@ import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.content.feature.SteadyAimFeature;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterTraits;
 import org.omnomnom.dnd.sim.domain.core.Ability;
+import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageResponse;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Side;
@@ -31,7 +32,8 @@ class ViciousMockeryTest {
     private static final String OGRE = "ogre";
 
     private final Combatant bard = new Combatant(Skirmish.spec("bard", Side.PARTY, 1000, at(2, 5))
-            .spellcasting(new SpellcastingSpec(Ability.CHA, List.of(), List.of(SpellCatalog.VICIOUS_MOCKERY), List.of(), false)).build());
+            .spellcasting(new SpellcastingSpec(Ability.CHA, List.of(new SpellcastingSpec.Slot(2, 1)),
+                    List.of(SpellCatalog.VICIOUS_MOCKERY), List.of(SpellCatalog.HOLD_PERSON), false)).build());
 
     private static CombatantSpec.Builder ogreSpec(int wisdomSave) {
         return Skirmish.spec(OGRE, Side.ENEMY, 10_000, at(3, 5)).saveBonuses(Map.of(Ability.WIS, wisdomSave, Ability.DEX, 0))
@@ -100,17 +102,21 @@ class ViciousMockeryTest {
         assertThat(ogre.effects().active()).hasSize(1);
     }
 
-    /** It is a limit that is at stake, beside the damage: a creature with a Legendary Resistance chooses to succeed, once. */
+    /**
+     * Disadvantage on one attack roll is not worth a use of a Legendary Resistance: a cantrip does not wear a dragon down. The
+     * use is still there for the spell that would hold it.
+     */
     @Test
-    void aLegendaryResistanceTurnsIt() {
+    void noLegendaryResistanceIsSpentOnIt() {
         Combatant dragon = new Combatant(ogreSpec(-1000).features(List.of(() -> new MonsterTraits.LegendaryResistance(1))).build());
         Skirmish skirmish = Skirmish.on(OPEN, bard, dragon);
         mock(skirmish, dragon);
-        assertThat(dragon.hp()).isEqualTo(dragon.maxHp());
-        assertThat(dragon.effects().active()).isEmpty();
-        mock(skirmish, dragon);
         assertThat(dragon.hp()).isLessThan(dragon.maxHp());
         assertThat(dragon.effects().active()).hasSize(1);
+        assertThat(skirmish.of(CombatEvent.AbilityUse.class)).isEmpty();
+        assertThat(skirmish.turnOf(bard, SPEED).castSpell(SpellCatalog.HOLD_PERSON, dragon, 2, false)).isPresent();
+        assertThat(skirmish.of(CombatEvent.AbilityUse.class)).extracting(CombatEvent.AbilityUse::ability).containsExactly("Legendary Resistance");
+        assertThat(dragon.hasCondition(Condition.PARALYZED)).isFalse();
     }
 
     /** An attack it makes as a Reaction before its turn uses it up: the first of its turn is then a plain roll. */

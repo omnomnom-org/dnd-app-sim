@@ -66,7 +66,7 @@ final class SpellAttacks {
      */
     private int fireRay(Cast c, Combatant target, SpellKind.AttackDamage ad, Dice damage, int perBeamBonus, int ray) {
         Combatant self = c.self();
-        if (Rolls.isProofAgainstMagic(target)) {
+        if (target.isProofAgainstMagic()) {
             return 0;
         }
         int buffToHit = rolls.buffAttackBonus(self, c.spell().id() + ":" + target.id() + ":" + ray);

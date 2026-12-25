@@ -469,7 +469,10 @@ reactions, and die at 0 Hit Points. For heroes that means as well:
   level 15 only when it falls Unconscious) and a form, whose Temporary Hit Points stay. Each can be begun again while uses
   are left. A Rage does not last from one fight of a day to the next.
 - **A spell or a weapon whose damage cannot hurt the target** counts nothing when the policy chooses, and a damage spell that
-  would hurt nobody is not cast ([how a creature chooses](monster-fidelity.md#how-a-monster-chooses)).
+  would hurt nobody is not cast ([how a creature chooses](monster-fidelity.md#how-a-monster-chooses)). Nor is one that cannot
+  reach the rakshasa, which spell attacks miss and which succeeds on every save against a spell: it is hurt with weapons, and
+  with half a Fireball. That heroes know what a creature is immune to, from the first round on, is an
+  [assumption](monster-fidelity.md#assumptions).
 - **The policy does not know** that a dragon can choose to succeed on a save, or that a golem saves with Advantage: it still
   assumes half of all saves fail.
 
