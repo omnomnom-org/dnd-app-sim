@@ -805,7 +805,7 @@ Limits of the rule, accepted as they are:
 
 ### Whom a creature attacks
 
-Heroes and monsters go by one rule (`TacticalPolicy.scoreTarget`): at the opponent with the highest score, the first of equals.
+Heroes and monsters go by one rule (`TacticalPolicy.scoreTarget`; the casters' spells count in it since rules version 14): at the opponent with the highest score, the first of equals.
 The score is the sum of
 
 - twice the share of its Hit Points that it has lost;
@@ -816,12 +816,13 @@ The score is the sum of
 So whoever is nearly down goes first, and among the unhurt the one that deals the most, if it is not far off. A control spell is
 valued against the opponent whose turn is worth most of those it can take hold of. The limit of 3 carries weight: without it
 everybody goes for the caster from wherever they stand, and the party libraries had mean win rates of 0.59 / 0.76 / 0.52 / 0.29 at
-levels 3 / 5 / 11 / 17 (8 runs a scenario, in a prototype), where they have 0.58 / 0.76 / 0.66 / 0.38.
+levels 3 / 5 / 11 / 17 (8 runs a scenario, in a prototype), where they had 0.58 / 0.76 / 0.66 / 0.38
+(all before the [longer effects](#longer-effects) of version 12; level 17 has 0.37 with them).
 
 **A creature without wits would do otherwise.** Everybody chooses so, whatever its Intelligence, and about a third of the monsters
 in the party libraries have a score of 5 or less: remorhazes, hydras, ogres, tigers. The seed has the score and no text that says
 what it does to a creature's choice of whom to attack, so there is no rule for it here. Two were measured in the party
-libraries (a prototype, 24 runs a scenario, the same levels). Without either the same prototype has 0.57 / 0.76 / 0.67 / 0.43 (200 runs):
+libraries (a prototype, 24 runs a scenario, the same levels, also before version 12). Without either the same prototype has 0.57 / 0.76 / 0.67 / 0.43 (200 runs):
 
 | Monsters with an Intelligence of 5 or less go | Mean win rate |
 | --- | --- |
@@ -858,7 +859,7 @@ libraries by more than 0.02.
 
 ### The chance to hit
 
-An attack at somebody in particular is worth its average damage times the chance that it hits (`Footing`), worked out from the attack
+Since rules version 14 an attack at somebody in particular is worth its average damage times the chance that it hits (`Footing`), worked out from the attack
 bonus and the Armor Class as the dice will have it: a 20 always hits, a 1 never. With Disadvantage for a ranged attack beside an enemy
 both of two rolls have to hit; with Advantage against whom the creature holds one of two; with both it is one plain roll.
 Until then every attack was taken to hit 0.6 of the time, which is what it does against an Armor Class 9 above its bonus. There
@@ -1240,7 +1241,7 @@ its move in a fight.
 
 **What conditions changed** (rules version 5), **what the Attack action changed** (rules version 6), **what traits, reactions and
 dying changed** (rules version 7), **what routines and moves changed** (rules version 9) and **what [the chance to hit and the
-casters' spells](scenarios.md#what-the-chance-to-hit-and-the-casters-spells-changed) changed** are in
+casters' spells](scenarios.md#what-the-chance-to-hit-and-the-casters-spells-changed) changed** (rules version 14) are in
 [scenarios.md](scenarios.md#what-conditions-changed), measured on the libraries of today. The tables of this section are older.
 
 **Stored reports from before phase 2 are not comparable with new ones**, as reports from before phase 1 were not

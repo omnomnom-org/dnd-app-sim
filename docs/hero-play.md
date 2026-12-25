@@ -25,7 +25,7 @@ On its turn a creature goes through these steps in order; most do nothing for mo
 | Stand up | a creature that lies Prone gets up when it can (since rules version 5) | half its Speed |
 | Lay on Hands | whether the paladin heals somebody it can touch, itself included | Bonus Action, the pool |
 | Heal | whether a heal spell is cast, on whom, and whether the caster walks to deliver it | Bonus Action or action, a slot |
-| Targets | whom the creature would rather damage, and whom it would rather hold | nothing |
+| Targets | whom the creature would rather damage | nothing |
 | Wake an ally | whether an ally within 5 ft that sleeps a dragon's sleep is woken in place of what the action would otherwise do (since rules version 12; see [Longer effects](monster-fidelity.md#longer-effects)) | action |
 | Buff | whether a buff is cast in place of what the action would otherwise do | action, a slot |
 | Steady Aim | whether a rogue stays where it is and aims (since rules version 6) | Bonus Action, its movement |
@@ -647,6 +647,6 @@ behind the others with nothing to do: [scenarios.md](scenarios.md#what-the-secon
 **Wild Shape by the text** (rules version 10) moved the druid and nobody else: alone it wins 0.04 less at level 3 and 0.12 to 0.17 less from
 level 5 on, and its party 0.02 to 0.05 less from level 5 on, but 0.04 more at level 3: [scenarios.md](scenarios.md#what-wild-shape-changed).
 
-**The chance to hit and the casters' spells** moved the parties, for monsters now go for a party's casters: 0.16, 0.09, 0.13 and 0.09 less
+**The chance to hit and the casters' spells** (rules version 14) moved the parties, for monsters now go for a party's casters: 0.16, 0.09, 0.13 and 0.06 less
 at levels 3, 5, 11 and 17. Alone the warlock and the wizard gain, and the others hardly move:
 [scenarios.md](scenarios.md#what-the-chance-to-hit-and-the-casters-spells-changed).

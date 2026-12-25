@@ -204,17 +204,18 @@ rate over the scenarios it played.
 
 ## What the libraries measure today
 
-Rules version 10 with [the chance to hit and the casters' spells](#what-the-chance-to-hit-and-the-casters-spells-changed) on top of
-it, library version 2; 400 runs a solo scenario and 200 a party scenario, with the evaluators' own seeds. These tables are the
+Rules version 14, library version 2; 400 runs a solo scenario and 200 a party scenario, with the evaluators' own seeds. These tables are the
 output of `./gradlew :sim-domain:scenarioCensus`, unedited; the same engine prints them again to the digit. A *dead cell* is a scenario (for a party: a scenario of one
 template) that every hero of the spread wins at least 0.95 of, or every hero at most 0.05 of: it tells no two heroes
-apart. Rules version 13 changed [the barbarian's days](#what-the-barbarians-rest-changed) and no fight, version 12 [fights of level 17
-alone](#what-longer-effects-changed), and version 11 [the day](#what-the-day-changed) and no fight. So the tables of levels 3, 5 and 11 are
-those of version 10 and the tables of level 17 those of version 12, but for the day's.
+apart. Rules version 14 changed fights at every level ([the chance to hit and the casters'
+spells](#what-the-chance-to-hit-and-the-casters-spells-changed)). Of the three before it, version 13 changed [the barbarian's
+days](#what-the-barbarians-rest-changed) and no fight, version 12 [fights of level 17 alone](#what-longer-effects-changed), and version 11
+[the day](#what-the-day-changed) and no fight.
 
-**Every library is inside its [bands](#the-bands)**, at these runs and at those of the test. The nearest to a limit is the level 17
-party library, with a mean of 0.42 above a floor of 0.35 and 5 dead cells of the 6 allowed. The level 5 party library, which had
-grown past its ceiling (0.855 of 0.85), has room again.
+**Every library is inside its [bands](#the-bands)**, at these runs and at those of the test. **The level 17
+party library has hardly any room left:** a mean of 0.40 above a floor of 0.35 with 5 dead cells of the 6 allowed here, and 0.37
+with 6 of 6 [at the test's own runs](#the-bands). The level 5 party library, which had grown past its ceiling (0.855 of 0.85), has
+room again.
 
 | Level | Library | Mean win rate | Weakest hero | Strongest hero | Span | Heroes inside 0.05 to 0.95 | Dead cells |
 |---|---|---|---|---|---|---|---|
@@ -233,11 +234,11 @@ grown past its ceiling (0.855 of 0.85), has room again.
 | 11 | party R6 | 0.68 | 0.46 barbarian | 0.83 warlock | 0.37 | 13 of 13 | 1 of 6 |
 | 11 | party R4 | 0.63 | 0.41 barbarian | 0.84 warlock | 0.44 | 13 of 13 | 1 of 6 |
 | 11 | party R3 | 0.64 | 0.30 ranger | 0.86 sorcerer | 0.56 | 13 of 13 | 0 of 6 |
-| 17 | solo | 0.44 | 0.08 bard | 0.61 monk | 0.54 | 12 of 12 | 0 of 12 |
-| 17 | party, three templates pooled | 0.42 | 0.33 barbarian | 0.49 warlock | 0.16 | 13 of 13 | 5 of 18 |
-| 17 | party R6 | 0.49 | 0.42 barbarian | 0.61 warlock | 0.19 | 13 of 13 | 2 of 6 |
-| 17 | party R4 | 0.42 | 0.33 barbarian | 0.55 bard | 0.23 | 13 of 13 | 2 of 6 |
-| 17 | party R3 | 0.34 | 0.26 barbarian | 0.42 cleric | 0.16 | 13 of 13 | 1 of 6 |
+| 17 | solo | 0.43 | 0.08 bard | 0.60 monk | 0.52 | 12 of 12 | 0 of 12 |
+| 17 | party, three templates pooled | 0.40 | 0.33 barbarian | 0.45 warlock | 0.12 | 13 of 13 | 5 of 18 |
+| 17 | party R6 | 0.45 | 0.41 barbarian | 0.53 warlock | 0.12 | 13 of 13 | 2 of 6 |
+| 17 | party R4 | 0.41 | 0.33 barbarian | 0.52 bard | 0.19 | 13 of 13 | 2 of 6 |
+| 17 | party R3 | 0.33 | 0.25 barbarian | 0.38 cleric | 0.13 | 13 of 13 | 1 of 6 |
 
 ### Level 3, solo
 
@@ -414,14 +415,14 @@ grown past its ceiling (0.855 of 0.85), has room again.
 | Scenario | Monsters | XP of budget | Mean win rate | Weakest build | Strongest build | Mean rounds |
 |---|---|---|---|---|---|---|
 | solo-l17-single-easy | 1 triceratops | 1800 of 2250 | 0.93 | 0.21 bard | 1.00 fighter | 3.9 |
-| solo-l17-single-low | 1 hezrou | 3900 of 4500 | 0.56 | 0.00 wizard | 0.99 rogue | 6.3 |
+| solo-l17-single-low | 1 hezrou | 3900 of 4500 | 0.53 | 0.00 wizard | 0.95 paladin | 6.6 |
 | solo-l17-single-moderate | 1 remorhaz | 7200 of 7200 | 0.29 | 0.00 wizard | 0.88 monk | 6.9 |
 | solo-l17-pack-easy | 2 wereboar-human | 2200 of 2250 | 0.91 | 0.24 bard | 1.00 fighter | 6.2 |
 | solo-l17-pack-low | 2 hill-giant | 3600 of 4500 | 0.54 | 0.01 bard | 0.99 sorcerer | 5.0 |
-| solo-l17-pack-moderate | 3 medusa | 6900 of 7200 | 0.03 | 0.00 fighter | 0.21 sorcerer | 3.5 |
+| solo-l17-pack-moderate | 3 medusa | 6900 of 7200 | 0.02 | 0.00 fighter | 0.20 sorcerer | 2.8 |
 | solo-l17-swarm-easy | 5 polar-bear | 2250 of 2250 | 0.76 | 0.18 bard | 1.00 sorcerer | 6.2 |
 | solo-l17-swarm-low | 4 ettin | 4400 of 4500 | 0.20 | 0.00 barbarian | 0.99 sorcerer | 3.9 |
-| solo-l17-swarm-moderate | 4 triceratops | 7200 of 7200 | 0.06 | 0.00 fighter | 0.58 sorcerer | 3.4 |
+| solo-l17-swarm-moderate | 4 triceratops | 7200 of 7200 | 0.06 | 0.00 fighter | 0.58 sorcerer | 3.3 |
 | solo-l17-mixed-easy | 1 red-dragon-wyrmling, 2 bandit-captain | 2000 of 2250 | 0.73 | 0.00 sorcerer | 1.00 barbarian | 7.4 |
 | solo-l17-mixed-low | 1 hill-giant, 2 guard-captain | 4000 of 4500 | 0.21 | 0.01 ranger | 0.79 sorcerer | 4.5 |
 | solo-l17-mixed-moderate | 1 giant-ape, 2 werebear-human | 6500 of 7200 | 0.03 | 0.00 fighter | 0.16 sorcerer | 3.7 |
@@ -432,19 +433,19 @@ grown past its ceiling (0.855 of 0.85), has room again.
 |---|---|---|---|---|---|---|---|---|---|---|
 | R6 | party-l17-pack-moderate | 6 remorhaz | 43200 of 43200 | 1.00 | 1.00 | 1.00 reference party | 1.00 reference party | 10.1 | 1.00 | 0.99 |
 | R6 | party-l17-pack-high | 9 remorhaz | 64800 of 70200 | 0.81 | 0.82 | 0.67 sorcerer | 0.92 warlock | 14.8 | 0.97 | 0.79 |
-| R6 | party-l17-swarm-moderate | 18 medusa | 41400 of 43200 | 0.24 | 0.25 | 0.09 barbarian | 0.62 warlock | 6.8 | 0.95 | 0.23 |
+| R6 | party-l17-swarm-moderate | 18 medusa | 41400 of 43200 | 0.02 | 0.03 | 0.00 barbarian | 0.10 warlock | 3.9 | 0.99 | 0.02 |
 | R6 | party-l17-swarm-high | 18 frost-giant | 70200 of 70200 | 0.05 | 0.05 | 0.00 barbarian | 0.22 warlock | 3.8 | 0.99 | 0.04 |
 | R6 | party-l17-mixed-moderate | 1 iron-golem, 7 tyrannosaurus-rex | 42300 of 43200 | 0.85 | 0.81 | 0.68 barbarian | 0.93 warlock | 8.7 | 0.95 | 0.75 |
 | R6 | party-l17-mixed-high | 1 ancient-white-dragon, 9 bone-devil | 70000 of 70200 | 0.00 | 0.00 | 0.00 reference party | 0.00 reference party | 3.0 | 0.92 | 0.00 |
 | R4 | party-l17-pack-moderate | 4 remorhaz | 28800 of 28800 | 1.00 | 0.99 | 0.96 sorcerer | 1.00 reference party | 11.2 | 0.99 | 0.93 |
 | R4 | party-l17-pack-high | 6 remorhaz | 43200 of 46800 | 0.52 | 0.48 | 0.02 sorcerer | 0.87 bard | 13.5 | 0.93 | 0.43 |
-| R4 | party-l17-swarm-moderate | 12 medusa | 27600 of 28800 | 0.03 | 0.07 | 0.00 barbarian | 0.28 warlock | 5.0 | 0.98 | 0.06 |
+| R4 | party-l17-swarm-moderate | 12 medusa | 27600 of 28800 | 0.01 | 0.02 | 0.00 barbarian | 0.10 warlock | 3.7 | 1.00 | 0.02 |
 | R4 | party-l17-swarm-high | 12 frost-giant | 46800 of 46800 | 0.01 | 0.01 | 0.00 fighter | 0.04 bard | 2.6 | 1.00 | 0.01 |
 | R4 | party-l17-mixed-moderate | 1 purple-worm, 4 tyrannosaurus-rex | 28600 of 28800 | 0.87 | 0.89 | 0.66 paladin | 0.99 bard | 6.9 | 0.99 | 0.81 |
-| R4 | party-l17-mixed-high | 1 balor, 4 stone-golem | 45600 of 46800 | 0.04 | 0.06 | 0.01 barbarian | 0.21 warlock | 5.7 | 0.97 | 0.03 |
+| R4 | party-l17-mixed-high | 1 balor, 4 stone-golem | 45600 of 46800 | 0.05 | 0.06 | 0.01 barbarian | 0.19 warlock | 5.6 | 0.97 | 0.03 |
 | R3 | party-l17-pack-moderate | 3 remorhaz | 21600 of 21600 | 1.00 | 0.97 | 0.85 sorcerer | 1.00 reference party | 13.7 | 0.98 | 0.90 |
 | R3 | party-l17-pack-high | 4 remorhaz | 28800 of 35100 | 0.70 | 0.62 | 0.08 sorcerer | 0.96 bard | 16.8 | 0.90 | 0.51 |
-| R3 | party-l17-swarm-moderate | 9 medusa | 20700 of 21600 | 0.35 | 0.17 | 0.00 rogue | 0.59 sorcerer | 5.8 | 0.96 | 0.12 |
+| R3 | party-l17-swarm-moderate | 9 medusa | 20700 of 21600 | 0.15 | 0.09 | 0.00 rogue | 0.48 sorcerer | 4.5 | 0.98 | 0.06 |
 | R3 | party-l17-swarm-high | 9 frost-giant | 35100 of 35100 | 0.00 | 0.00 | 0.00 reference party | 0.01 wizard | 2.7 | 0.99 | 0.00 |
 | R3 | party-l17-mixed-moderate | 1 adult-white-dragon, 4 shield-guardian | 21600 of 21600 | 0.43 | 0.27 | 0.02 monk | 0.75 sorcerer | 6.4 | 0.98 | 0.22 |
 | R3 | party-l17-mixed-high | 1 iron-golem, 4 bone-devil | 35000 of 35100 | 0.01 | 0.01 | 0.00 fighter | 0.08 warlock | 6.1 | 0.98 | 0.01 |
@@ -453,19 +454,19 @@ grown past its ceiling (0.855 of 0.85), has room again.
 
 | Hero | Solo | Party, pooled | R6 | R4 | R3 |
 |---|---|---|---|---|---|
-| reference party |  | 0.44 | 0.49 | 0.41 | 0.41 |
-| fighter | 0.51 | 0.42 | 0.44 | 0.43 | 0.39 |
-| barbarian | 0.53 | 0.33 | 0.42 | 0.33 | 0.26 |
-| rogue | 0.44 | 0.40 | 0.49 | 0.42 | 0.28 |
-| ranger | 0.42 | 0.38 | 0.48 | 0.39 | 0.26 |
-| paladin | 0.49 | 0.37 | 0.47 | 0.35 | 0.29 |
-| monk | 0.61 | 0.45 | 0.53 | 0.49 | 0.33 |
-| wizard | 0.42 | 0.43 | 0.48 | 0.41 | 0.40 |
-| cleric | 0.33 | 0.44 | 0.48 | 0.41 | 0.42 |
-| bard | 0.08 | 0.46 | 0.49 | 0.55 | 0.34 |
-| sorcerer | 0.57 | 0.40 | 0.48 | 0.34 | 0.38 |
-| warlock | 0.47 | 0.49 | 0.61 | 0.52 | 0.35 |
-| druid | 0.38 | 0.39 | 0.47 | 0.39 | 0.32 |
+| reference party |  | 0.41 | 0.45 | 0.41 | 0.38 |
+| fighter | 0.50 | 0.41 | 0.42 | 0.43 | 0.38 |
+| barbarian | 0.52 | 0.33 | 0.41 | 0.33 | 0.25 |
+| rogue | 0.42 | 0.38 | 0.46 | 0.41 | 0.28 |
+| ranger | 0.42 | 0.36 | 0.45 | 0.39 | 0.26 |
+| paladin | 0.48 | 0.35 | 0.44 | 0.35 | 0.28 |
+| monk | 0.60 | 0.43 | 0.48 | 0.48 | 0.33 |
+| wizard | 0.42 | 0.41 | 0.45 | 0.41 | 0.38 |
+| cleric | 0.33 | 0.41 | 0.44 | 0.41 | 0.38 |
+| bard | 0.08 | 0.44 | 0.46 | 0.52 | 0.34 |
+| sorcerer | 0.57 | 0.38 | 0.44 | 0.33 | 0.36 |
+| warlock | 0.47 | 0.45 | 0.53 | 0.49 | 0.34 |
+| druid | 0.38 | 0.38 | 0.44 | 0.38 | 0.31 |
 
 ### The day
 
@@ -473,10 +474,10 @@ grown past its ceiling (0.855 of 0.85), has room again.
 
 | Level | The day's fights | Builds that clear a day | Day win rate of each build |
 |---|---|---|---|
-| 3 | solo-l3-single-easy, solo-l3-pack-easy, solo-l3-swarm-low, solo-l3-mixed-low | 8 of 12 | fighter 0.00, barbarian 0.13, rogue 0.19, ranger 0.00, paladin 0.19, monk 0.13, wizard 0.06, cleric 0.00, bard 0.00, sorcerer 0.06, warlock 0.75, druid 0.06 |
-| 5 | solo-l5-single-easy, solo-l5-pack-easy, solo-l5-swarm-easy, solo-l5-mixed-easy | 8 of 12 | fighter 0.38, barbarian 0.38, rogue 0.06, ranger 0.00, paladin 0.56, monk 0.31, wizard 0.06, cleric 0.00, bard 0.00, sorcerer 0.13, warlock 0.75, druid 0.00 |
-| 11 | solo-l11-single-easy, solo-l11-pack-easy, solo-l11-swarm-easy, solo-l11-mixed-easy | 10 of 12 | fighter 0.94, barbarian 1.00, rogue 0.69, ranger 0.56, paladin 0.75, monk 0.81, wizard 0.56, cleric 0.00, bard 0.00, sorcerer 0.94, warlock 1.00, druid 0.25 |
-| 17 | solo-l17-single-easy, solo-l17-pack-easy, solo-l17-swarm-easy, solo-l17-mixed-easy | 8 of 12 | fighter 0.88, barbarian 0.81, rogue 0.13, ranger 0.13, paladin 0.13, monk 0.75, wizard 0.06, cleric 0.00, bard 0.00, sorcerer 0.00, warlock 0.81, druid 0.00 |
+| 3 | solo-l3-single-easy, solo-l3-pack-easy, solo-l3-swarm-low, solo-l3-mixed-low | 7 of 12 | fighter 0.00, barbarian 0.19, rogue 0.13, ranger 0.00, paladin 0.13, monk 0.06, wizard 0.06, cleric 0.00, bard 0.00, sorcerer 0.06, warlock 0.75, druid 0.00 |
+| 5 | solo-l5-single-easy, solo-l5-pack-easy, solo-l5-swarm-easy, solo-l5-mixed-easy | 8 of 12 | fighter 0.25, barbarian 0.44, rogue 0.19, ranger 0.00, paladin 0.56, monk 0.19, wizard 0.13, cleric 0.00, bard 0.00, sorcerer 0.13, warlock 0.75, druid 0.00 |
+| 11 | solo-l11-single-easy, solo-l11-pack-easy, solo-l11-swarm-easy, solo-l11-mixed-easy | 10 of 12 | fighter 0.81, barbarian 0.94, rogue 0.56, ranger 0.31, paladin 0.75, monk 0.81, wizard 0.63, cleric 0.00, bard 0.00, sorcerer 1.00, warlock 1.00, druid 0.25 |
+| 17 | solo-l17-single-easy, solo-l17-pack-easy, solo-l17-swarm-easy, solo-l17-mixed-easy | 6 of 12 | fighter 0.56, barbarian 0.31, rogue 0.13, ranger 0.00, paladin 0.00, monk 0.69, wizard 0.06, cleric 0.00, bard 0.00, sorcerer 0.00, warlock 0.56, druid 0.00 |
 
 ### What conditions changed
 
@@ -750,23 +751,27 @@ for three that count for a turn, and plays the next fight event by event as that
 
 ### What the chance to hit and the casters' spells changed
 
-Until then everybody gauged everybody else by weapons alone, so that a wizard counted for its dagger, and took every attack to hit
+Until rules version 14 everybody gauged everybody else by weapons alone, so that a wizard counted for its dagger, and took every attack to hit
 0.6 of the time. Now what a turn of a creature is worth counts its best damage spell too, and that decides whom others attack and what
-it is worth to take a turn away; and an attack is weighed by its bonus and the target's Armor Class
-([monster-fidelity.md](monster-fidelity.md#whom-a-creature-attacks)). One rule for heroes and monsters; no weight of the policy, no
+it is worth to take a turn away; an attack is weighed by its bonus and the target's Armor Class; and one that does not reach the
+target goes to a neighbour ([monster-fidelity.md](monster-fidelity.md#whom-a-creature-attacks)). One rule for heroes and monsters; no weight of the policy, no
 roster, map or band was changed with it. Library mean win rates at levels 3 / 5 / 11 / 17, at the runs of the tables above; the
 fights with another winner were measured with 48 runs a solo scenario and 16 a party scenario, the same fights on both engines:
 
 | | Before | After | Fights with another winner |
 |---|---|---|---|
-| Solo, mean of the twelve builds | 0.62 / 0.61 / 0.56 / 0.44 | 0.62 / 0.62 / 0.58 / 0.44 | 3 / 5 / 3 / 3 % |
-| Party, mean of the thirteen heroes | 0.73 / 0.86 / 0.77 / 0.50 | 0.57 / 0.77 / 0.65 / 0.42 | 25 / 13 / 17 / 13 % |
+| Solo, mean of the twelve builds | 0.62 / 0.61 / 0.56 / 0.43 | 0.62 / 0.62 / 0.58 / 0.43 | 3 / 5 / 3 / 3 % |
+| Party, mean of the thirteen heroes | 0.73 / 0.86 / 0.77 / 0.46 | 0.57 / 0.77 / 0.65 / 0.40 | 25 / 13 / 17 / 9 % |
+
+"Before" is rules version 13. The counts and the what-if runs in the list were made while the work stood on version 10. At levels 3, 5 and 11 those are the
+same fights; at level 17 they are from before [the medusas' gaze](#what-longer-effects-changed), which has since taken for itself much of what the monsters
+gained there: the parties' mean fell from 0.50 to 0.42 without it and falls from 0.46 to 0.40 with it.
 
 - **Monsters go for the casters, and parties win less at every level.** Most of the loss comes from that. The casters of a party have
   the best turns of all and few Hit Points, and they count for that until their slots are spent. Many monsters cost most, for some of them always get
   past the front line: ten wereboars against a
   party of four at level 11 (0.77 to 0.38), thirteen earth elementals against six (0.91 to 0.53), nine gnoll warriors against four at
-  level 3 (0.57 to 0.20), twelve medusas against four at level 17 (0.40 to 0.07).
+  level 3 (0.57 to 0.20), six remorhazes against four at level 17 (0.78 to 0.48).
 - **The new scale costs the heroes something by itself.** A turn denied counts for what it is expected to deal, 0.6 of what it
   counted for, so the casters hold less: at level 11 parties cast Hypnotic Pattern 266 times instead of 520 in 702 fights, and
   the monsters lose 3,995 turns instead of 5,980 (at level 17 816 casts for 1,031, and 6,863 turns for 8,642). Heroes that choose so
@@ -775,13 +780,13 @@ fights with another winner were measured with 48 runs a solo scenario and 16 a p
   0.015 and 0.012 at levels 11 and 17, an eighth of the whole loss. The rest of the
   party gains time by a pattern too, so it may be worth more than the turns it denies; that is not counted.
 - **Who loses most in a party are, from level 11 on, those who are there to be hit.** The **paladin** falls from 0.82 to 0.52 at level 11
-  and from 0.53 to 0.37 at level 17, the **barbarian** from 0.68 to 0.49 and from 0.44 to 0.33; the mean of the thirteen falls by 0.13 and
-  0.09. Monsters made 73% of their attacks at the paladin of a party at level 11, and make 29% at it now (55% and 22% at level 17); at the
+  and from 0.46 to 0.35 at level 17, the **barbarian** from 0.68 to 0.49 and from 0.43 to 0.33; the mean of the thirteen falls by 0.13 and
+  0.06. Monsters made 73% of their attacks at the paladin of a party at level 11, and make 29% at it now (55% and 22% at level 17); at the
   barbarian it was 61% and is 43% (46% and 31%; 8 runs a scenario). They walk or shoot past it, and **nothing in the engine lets anybody stand in
   their way**: no hero shoves, grapples or keeps the caster behind itself, and a caster does not step back. The armor and the Hit Points
   of a tank are worth little where nobody attacks it.
 - **Who loses least** are the barbarian and the paladin at level 3 (0.04 and 0.06), the barbarian and the bard at level 5 (0.04 each), and
-  the sorcerer and the bard above it (0.03 to 0.05).
+  the sorcerer and the bard above it (0.05 at most; the sorcerer at level 17 nothing).
 - **Level 3 loses most as a whole,** 0.16, and there the ranger and the warlock (0.21 and 0.20): a blow or two drops a caster.
 - **Alone,** there is nobody else to attack, and hardly anything changes but for two casters. A turn denied was counted as if all
   its attacks hit, which overrated a control spell by two thirds; now it counts for what it is expected to deal. The warlock wins 0.76 at
@@ -790,6 +795,10 @@ fights with another winner were measured with 48 runs a solo scenario and 16 a p
   makes even two rolls better than the blade, and wins 0.54 / 0.66 / 0.49 / 0.42 where it was 0.54 / 0.65 / 0.48 / 0.42.
 - **A druid** weighs its cantrip and the Beast by what each hits the target with. That moves little: alone it wins 0.67 / 0.44 / 0.42 / 0.38,
   where it was 0.67 / 0.43 / 0.41 / 0.40.
+- **The day** gains by the same two casters and the sorcerer. Days won and fights cleared, 400
+  days each, mean of the twelve builds: 0.10 / 2.16 at level 3 as before, 0.24 / 2.72 at level 5 (0.21 / 2.59), 0.61 / 3.25 at level 11 (0.59 / 3.23)
+  and 0.20 / 2.54 at level 17 (0.20 / 2.51). The warlock wins 0.76 of its days at level 5 (0.54) and 0.98 at level 11 (0.92), the wizard 0.14 (0.04)
+  and 0.71 (0.68), the sorcerer 0.21 (0.13) and 0.99 (0.98); the ranger of level 5 loses 0.04 and the barbarian 0.03, and nobody else more than 0.01.
 
 ### Against the libraries before the rule
 
@@ -861,12 +870,13 @@ What the test measures inside them, at its own run counts:
 | 11 | solo | 0.58 | 0.17 bard | 0.84 sorcerer | 0.67 | 12 of 12 | 0 of 12 |
 | 11 | party, three templates pooled | 0.66 | 0.47 barbarian | 0.83 warlock | 0.36 | 13 of 13 | 2 of 18 |
 | 17 | solo | 0.44 | 0.09 bard | 0.60 monk | 0.52 | 12 of 12 | 0 of 12 |
-| 17 | party, three templates pooled | 0.38 | 0.31 barbarian | 0.44 warlock | 0.13 | 13 of 13 | 5 of 18 |
+| 17 | party, three templates pooled | 0.37 | 0.31 barbarian | 0.42 bard | 0.11 | 13 of 13 | 6 of 18 |
 
-Two libraries stand near a limit. **The level 17 party library is the nearest to its floor:** 0.38 at the test's eight runs (0.42 at the
-200 of the tables above) against 0.35, with 5 dead cells of the 6 allowed. It was at 0.48 with 3 before monsters went for the casters
-([What changed](#what-the-chance-to-hit-and-the-casters-spells-changed)). Whatever makes monsters stronger at level 17 must expect this
-band to fail.
+**The level 17 party library has next to no room, in three places at once:** its mean is 0.37 at the test's eight runs (0.40 at the 200 of the
+tables above) where 0.35 is asked, all 6 dead cells that are allowed are there (5 at 200 runs), and 0.11 lie between its
+strongest and its weakest hero where 0.10 is asked (0.12 at 200 runs). It was at 0.48 with 3 dead cells under rules version 10; [the medusas'
+gaze](#what-longer-effects-changed) made it 0.44 with 4 and [what monsters see in a caster](#what-the-chance-to-hit-and-the-casters-spells-changed) 0.37 with 6. **Whatever makes monsters
+stronger or heroes weaker at level 17 must expect this band to fail.** Nothing was changed to keep it: no roster, count, difficulty or band.
 
 **The level 5 party library is no longer full:** 0.77 (0.76 at the test's runs) against a ceiling of 0.85, with 2 dead cells. It stood at 0.840 with
 5 before (0.855 at 200 runs, above the ceiling), 0.842 and 5 under rules version 9, 0.843 and 5 under version 8, 0.80 and 4 under version 7,
@@ -876,7 +886,7 @@ band to fail.
 every build beats the single dire wolf at least 0.98 of the time, as under rules version 6. A second fight that every lone hero of
 level 5 wins would fail the band, but none is near: the next is the pair of hobgoblin warriors, which the bard beats 0.72 of the
 time. Alone, all twelve builds are inside 0.05 to 0.95 at every level, where 10 are asked; the bard at level 17 is the nearest to
-falling out, at 0.09. At eight runs a cell that
+falling out, at 0.09 (0.08 at 400 runs). At eight runs a cell that
 every hero wins about one time in twenty is dead or not by chance. The test is deterministic: it cannot flicker, and it fails only
 when a change moved a fight.
 
@@ -899,8 +909,8 @@ moved the numbers. A library that is tuned to the heroes of the day is what this
 its days and some build never does. The builds are all 192 of the input (48 a level, a fixed seed), so **choosing the
 inputs again changes nothing here**: the generator has no choice to make. A level at which every build clears the
 day, or none does, is a finding about the day at that level, and it is the likeliest of these checks to speak: only
-5 of 48 builds clear a day at level 3 today and 3 of 48 at level 17, all three of them monks (12 and 21 at levels 5 and 11). At level 17
-it was 5 of 48 under rules version 10, before a short rest gave back Hit Dice in place of half the maximum, and 2 under version 5.
+5 of 48 builds clear a day at level 3 today and 5 of 48 at level 17, three monks and two warlocks (13 and 21 at levels 5 and 11). At level 17
+it was 3 of 48 under rules versions 11 to 13, the monks alone, 5 under version 10, before a short rest gave back Hit Dice in place of half the maximum, and 2 under version 5.
 
 1. If the change was not meant to move a fight, the test has found a bug: fix the code.
 2. If it was, run `./gradlew :sim-domain:scenarioCensus` and read "The adventuring day" (the day's four fights and
@@ -918,14 +928,14 @@ Do not change the builds, the number of days a case plays or the assertion to ma
 The rule is not tuned, so some of its fights are poor tests. They are listed here and not repaired by hand.
 
 - **A party of six at level 5 wins most of its fights** (a library mean of 0.88; two of its six scenarios are won at 0.95 or more by
-  every hero). It was 0.94, and 0.80 at level 11, before monsters went for the casters; at level 11 it is 0.67 now. There is no step above High and no hand tuning: six fillers
+  every hero). It was 0.94, and 0.80 at level 11, before monsters went for the casters; at level 11 it is 0.68 now. There is no step above High and no hand tuning: six fillers
   with six turns a round are stronger than the book's budget assumes. Conditions cost it 0.03 at level 5 (rules
   version 5), where a hero that was healed off the floor lies Prone among ettins and ogres; before that five of the six were
   won by everybody.
 - **The level 3 party swarms are hard, and those of bugbears lost more often than won,** for parties of six and four, against 13 or
   9 gnoll warriors and 12 or 8 bugbear warriors, all with ranged attacks. The gnoll swarms are won 0.61 and 0.20 of the time and the
   bugbear swarms 0.24 and 0.14, for all of them can shoot at [the caster behind the
-  others](#what-the-chance-to-hit-and-the-casters-spells-changed). Under rules version 10 before that it was 0.71 and 0.57, and 0.46 and
+  others](#what-the-chance-to-hit-and-the-casters-spells-changed). Under rules versions 10 to 13 it was 0.71 and 0.57, and 0.46 and
   0.45. Under rules version 8, before the gnolls had their Rampage, they were won 0.85 and 0.75. Under
   version 7, when the tank and the rogue had nothing to throw or shoot, they were won 0.78 and 0.63, and 0.34 and 0.25; under
   version 6 0.76 and 0.59, and 0.29 and 0.27; under version 5 0.68 and 0.50, and 0.23 and 0.23; under version 4 0.49 and 0.41, and
@@ -941,14 +951,14 @@ The rule is not tuned, so some of its fights are poor tests. They are listed her
   [monster-fidelity.md](monster-fidelity.md#one-creature-to-a-cell-and-how-creatures-move)), so the policy Dashes only where no
   opponent can walk up and strike, which these fights hardly ever offer. The Dash was not what they lacked. The policy takes no
   cover and does not keep its distance from archers.
-- **Level 17 has two cells nobody wins:** the ancient white dragon with nine bone devils, and for a party of three the nine frost
-  giants, won one time in thirty or less by every hero. With the six remorhazes that a party of six and the four that a party of
-  four nearly always beats they are the four dead cells of the 18. Under rules version 5 the cleric beat the nine giants 0.07 of the
-  time; now that what is left of a giant's attacks goes to the next hero nobody does more than 0.03. The 12 and 18 frost giants and
-  the iron golem with four bone devils are won 0.04, 0.17 and 0.01 of the time, by some heroes 0.12 to 0.41: a Hypnotic Pattern
-  holds whoever is left alone for as long as the caster keeps it up.
-- **Medusas in numbers turn a party to stone:** 18, 12 and 9 of them are beaten 0.05, 0.12 and 0.17 of the time at level 17, by the best hero 0.20
-  to 0.47 ([What longer effects changed](#what-longer-effects-changed)).
+- **Level 17 has three cells nobody wins:** the ancient white dragon with nine bone devils, and the frost giants that a party of four and
+  one of three meet, twelve and nine, won one time in twenty-five or less by every hero. With the six remorhazes that a party of six
+  and the four that a party of four nearly always beats they are the five dead cells of the 18. Under rules version 5 the cleric beat the nine giants 0.07 of the
+  time; now that what is left of a giant's attacks goes to the next hero nobody does more than 0.01. The 18 frost giants and the iron golem with four bone
+  devils are won 0.05 and 0.01 of the time, by the warlock 0.22 and 0.08: a Hypnotic Pattern holds whoever is left alone for as long
+  as the caster keeps it up. At the eight runs of the test the 18 and the 12 medusas are dead cells as well, and the four remorhazes are not: six.
+- **Medusas in numbers turn a party to stone:** 18, 12 and 9 of them are beaten 0.03, 0.02 and 0.09 of the time at level 17, by the best hero 0.10,
+  0.10 and 0.48 ([What longer effects changed](#what-longer-effects-changed)).
 - **The party of four at level 17 meets no monster that attacks an area.** Its budget buys remorhazes, medusas, frost
   giants, a purple worm with tyrannosaurs and a balor with stone golems; none has an action that forces a save against damage on an
   area (the medusa's gaze is a cone, and does no damage), and no difficulty the rule knows gives that party one either. Every other party library, and the solo
@@ -962,10 +972,10 @@ The rule is not tuned, so some of its fights are poor tests. They are listed her
   slots are gone it has a cantrip or a Beast of a low Challenge Rating. See [hero-play.md](hero-play.md) and
   [hero-builds.md](hero-builds.md). The libraries show it; they do not cause it.
 - **A rogue and a monk are the weakest heroes of a party of three at level 5** (0.48 and 0.56), **and with them a ranger from level
-  11 on:** 0.33, 0.40 and 0.30, and at level 17 0.28, 0.33 and 0.26, where the barbarian (0.26) and the paladin (0.29) have joined them.
+  11 on:** 0.33, 0.40 and 0.30, and at level 17 0.28, 0.33 and 0.26, where the barbarian (0.25) and the paladin (0.28) have joined them.
   Before monsters went for the casters the three had 0.41, 0.42 and 0.41 at level 11. Until it had a bow (rules version
   8) the rogue was behind the others, at 0.35, 0.20 and 0.23. Alone it won 0.05 at level 11 and nothing at level 17 until rules
-  version 5, and wins 0.56 and 0.44 now.
+  version 5, and wins 0.56 and 0.42 now.
 - **Hex is all the warlock's slots can do against the iron golem** (immune to fire, to psychic damage and to charms),
   which parties of three and six meet at level 17.
 - **One fight of level 11 has turned around:** the adult white dragon with eight trolls, which a party of six won 0.42 of the time
@@ -1042,7 +1052,7 @@ fitted to four fights.
 
 Two results are comparable only if they were made by the same rules on the same libraries. Two constants say so:
 
-- `RulesVersion.CURRENT` (12): raised with any change after which the same fight, evaluation, build or
+- `RulesVersion.CURRENT` (14): raised with any change after which the same fight, evaluation, build or
   compiled monster can come out differently. It was 1 until the turn policy weighed opportunity attacks, attacked
   an opponent it can get at, and took the Dash action where that does not deliver it to its opponents; and 2 until
   help arrived: a healer that walks to the ally it heals, a creature that heals itself, a buff that covers its
@@ -1059,8 +1069,12 @@ Two results are comparable only if they were made by the same rules on the same 
   ([What routines and moves changed](#what-routines-and-moves-changed)); 9 until a druid took the form of a Beast by the seed's text,
   and whoever attacks by a routine made the attack that Haste gives ([What Wild Shape changed](#what-wild-shape-changed)); 10 until a
   short rest gave back Hit Dice and a class's own recovery, and offense and support were counted in the Hit Points that were taken away
-  and restored ([What the day changed](#what-the-day-changed)); and 11 until monsters had their longer effects: sleep and stone at a second
-  failure, charges, pushes and pulls, damage that goes on and auras ([What longer effects changed](#what-longer-effects-changed)).
+  and restored ([What the day changed](#what-the-day-changed)); 11 until monsters had their longer effects: sleep and stone at a second
+  failure, charges, pushes and pulls, damage that goes on and auras ([What longer effects changed](#what-longer-effects-changed)); 12 until
+  a barbarian's Reckless Attack ended with the fight ([What the barbarian's rest changed](#what-the-barbarians-rest-changed)); and 13 until a
+  creature counted the spells of whom it attacks and whose turn it denies, weighed an attack by its bonus and the target's Armor Class, and gave
+  an attack that falls short to a neighbour ([What the chance to hit and the casters' spells
+  changed](#what-the-chance-to-hit-and-the-casters-spells-changed)).
 - `LibraryVersion.CURRENT` (2): raised when any scenario of any library changes for some level or party
   size, the day's list included, and when a map changes: `libraries.json` records each map's size, terrain and start
   cells, so a moved wall or start cell is seen there and the recorder asks for this constant, not the other. It was 1
