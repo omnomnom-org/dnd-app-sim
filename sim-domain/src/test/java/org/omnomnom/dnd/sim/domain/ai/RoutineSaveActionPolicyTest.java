@@ -7,6 +7,8 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.AttackRoutine;
@@ -14,6 +16,7 @@ import org.omnomnom.dnd.sim.domain.combat.AttackRoutine.Slot;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
 import org.omnomnom.dnd.sim.domain.combat.Encounter;
+import org.omnomnom.dnd.sim.domain.combat.Rider;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction.Cost;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction.Usage;
@@ -34,12 +37,14 @@ import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
 
 /**
  * How the policy plays a routine with save actions in it: part by part, each the better of its attack and its save action. A
- * hit and a failed save are both assumed at one half, so an attack for 20 and a save action for 20 are worth the same.
+ * hit and a failed save are both expected half the time, so an attack for 20 and a save action for 20 are worth the same.
  */
 class RoutineSaveActionPolicyTest {
 
+    /** Everybody's Armor Class. By what the policy counts {@link SureBlow#even} hits it half the time. */
+    private static final int AC = 15;
     private static final String BEAST = "beast";
-    private static final TurnPolicy POLICY = TacticalPolicy.create(new TacticsWeights(2, 1, 0.1, 5, 0.5));
+    private static final TurnPolicy POLICY = TacticalPolicy.DEFAULT;
     private static final AttackProfile CLAW = claw("Claw", 20);
     private static final AttackProfile BITE = claw("Bite", 30);
     private static final int STURDY = 1000;
@@ -49,7 +54,7 @@ class RoutineSaveActionPolicyTest {
     private static final Cell EAST = new Cell(11, 10);
 
     private static AttackProfile claw(String name, int damage) {
-        return AttackProfile.builder(name, AttackKind.MELEE, 50, Dice.of(0, 1, damage), DamageType.SLASHING).reachFt(10).build();
+        return SureBlow.even(AC, name, AttackKind.MELEE, damage, DamageType.SLASHING).reachFt(10).build();
     }
 
     /** Dexterity or this much Fire damage, nothing on a success. */
@@ -95,7 +100,7 @@ class RoutineSaveActionPolicyTest {
 
     /** A hero that fails every save, stands still and cannot attack. */
     private static Combatant hero(String id, Cell at, int hp) {
-        return new Combatant(CombatantSpec.builder(id, id, Side.PARTY, 5, AbilityScores.allTens(), 15, hp)
+        return new Combatant(CombatantSpec.builder(id, id, Side.PARTY, 5, AbilityScores.allTens(), AC, hp)
                 .saveBonuses(Map.of(Ability.DEX, -50)).position(at).build());
     }
 
@@ -173,6 +178,16 @@ class RoutineSaveActionPolicyTest {
         assertThat(deeds(1, hasted(rooted), hero("a", new Cell(12, 10)))).containsExactly("Claw at a", "Claw at a");
     }
 
+    /** The Longbow deals the most when it hits. Beside an enemy both of two rolls would have to, and the Bite is worth more. */
+    @ParameterizedTest
+    @CsvSource({"11, Bite at a", "20, Longbow at a"})
+    void theAttackBesideTheRoutineIsTheBestFromWhereTheCreatureStands(int x, String last) {
+        AttackProfile longbow = SureBlow.even(AC, "Longbow", AttackKind.RANGED, 40, DamageType.PIERCING).rangeFt(150).build();
+        Combatant archer = beast(List.of(routine(new Slot(List.of(BITE, longbow)))));
+
+        assertThat(deeds(1, hasted(archer), hero("a", new Cell(x, 10))).getLast()).isEqualTo(last);
+    }
+
     @Test
     void afterADashNoAttackFollows() {
         assertThat(deeds(1, hasted(beast(List.of(routine(attack(CLAW))))), hero("a", new Cell(30, 10)))).containsExactly("Dash");
@@ -236,7 +251,7 @@ class RoutineSaveActionPolicyTest {
         Cell far = new Cell(28, 10);
         SaveAction glare = new SaveAction("Glare", Cost.ACTION, new Area.Single(60), Ability.WIS, 15, Dice.of(0, 1, 40), DamageType.PSYCHIC,
                 List.of(), false, true, new Usage.AtWill(), List.of(), null);
-        Combatant steadfast = new Combatant(CombatantSpec.builder("a", "a", Side.PARTY, 5, AbilityScores.allTens(), 15, STURDY)
+        Combatant steadfast = new Combatant(CombatantSpec.builder("a", "a", Side.PARTY, 5, AbilityScores.allTens(), AC, STURDY)
                 .saveBonuses(Map.of(Ability.WIS, 50)).position(far).build());
         assertThat(deeds(2, beast(List.of(routine(attack(BITE), use(glare)))), steadfast)).containsExactly("[Glare on 1]", "Dash");
         SaveAction once = action("Gaze", new Area.Single(60), 40, new Usage.PerDay(1));
@@ -303,6 +318,24 @@ class RoutineSaveActionPolicyTest {
         assertThat(fresh.hp()).isEqualTo(STURDY - 80);
     }
 
+    /**
+     * A blow on its way holds it two paces from the hero it goes for. The bite carries that far; its pincers do not, and would have
+     * to make do with the guard beside it. The gaze in their place does not: it is for the hero, to whom it does most.
+     */
+    @Test
+    void whatCatchesOneCreatureDoesNotMakeDoWithWhomTheAttackIsLeftWith() {
+        AttackProfile pincers = SureBlow.even(AC, "Pincers", AttackKind.MELEE, 20, DamageType.SLASHING).reachFt(5).build();
+        AttackProfile hook = SureBlow.even(18, "Hook", AttackKind.MELEE, 1, DamageType.SLASHING).reachFt(5)
+                .onHit(Rider.of(Condition.RESTRAINED, Rider.Until.OPEN)).build();
+        SaveAction gaze = action("Gaze", new Area.Single(60), 80, new Usage.AtWill());
+        Combatant guard = new Combatant(hero("guard", EAST, 30).spec().toBuilder().attacks(List.of(hook)).build());
+        Combatant target = hurt(hero("target", new Cell(14, 10)), 500);
+
+        assertThat(deeds(1, beast(List.of(routine(attack(BITE), attackOr(pincers, gaze)))), guard, target)).containsExactly("Bite at target", "[Gaze on 1]");
+        assertThat(target.hp()).isEqualTo(STURDY - 500 - 30 - 80);
+        assertThat(guard.hp()).isEqualTo(30);
+    }
+
     /** What a routine is chosen for is what it will do: 80 to the fresh hero is no reason for the one that goes at the other. */
     @Test
     void aRoutineIsChosenByWhatItDoesToTheOneItAttacks() {
@@ -329,6 +362,42 @@ class RoutineSaveActionPolicyTest {
     private static Combatant hurt(Combatant hero, int damage) {
         hero.takeDamage(damage);
         return hero;
+    }
+
+    /**
+     * The Jaws drop the wounded hero 10 ft away, and the Fang, which reaches 5 ft, is left with the frail one at hand. The Glare in
+     * the Fang's place is then for that one too, though it reaches a third who has more to lose.
+     */
+    @Test
+    void onceTheTargetHasDroppedWhatCatchesOneCreatureIsForWhomTheAttackGoesOnWith() {
+        AttackProfile fang = SureBlow.even(AC, "Fang", AttackKind.MELEE, 10, DamageType.PIERCING).reachFt(5).build();
+        List<AttackRoutine> routines = List.of(routine(attack(claw("Tail", 60))),
+                routine(attack(claw("Jaws", 20)), attackOr(fang, action("Glare", new Area.Single(60), 80, new Usage.AtWill()))));
+        Combatant frail = hero("frail", new Cell(10, 11), 12);
+        Combatant sturdy = hero("sturdy", new Cell(10, 18));
+
+        assertThat(deeds(1, beast(routines), hurt(hero("wounded", new Cell(12, 10)), STURDY - 5), frail, sturdy))
+                .containsExactly("Jaws at wounded", "[Glare on 1]");
+        assertThat(List.of(frail.isConscious(), sturdy.hp() == STURDY)).containsExactly(false, true);
+    }
+
+    /**
+     * The same when the Jaws turn the wounded hero to stone and leave it a Hit Point: it is out of the fight, though not at 0, so the
+     * Fang does not fall short of it but goes on with the frail one, and the Glare with it.
+     */
+    @Test
+    void whomTheRoutineHasTurnedToStoneItGoesOnFrom() {
+        AttackProfile jaws = SureBlow.even(AC, "Jaws", AttackKind.MELEE, 4, DamageType.PIERCING).reachFt(20)
+                .onHit(Rider.of(Condition.PETRIFIED, Rider.Until.OPEN)).build();
+        AttackProfile fang = SureBlow.even(AC, "Fang", AttackKind.MELEE, 10, DamageType.PIERCING).reachFt(5).build();
+        List<AttackRoutine> routines = List.of(routine(attack(claw("Tail", 60))),
+                routine(attack(jaws), attackOr(fang, action("Glare", new Area.Single(60), 80, new Usage.AtWill()))));
+        Combatant stone = hurt(hero("wounded", new Cell(12, 10)), STURDY - 5);
+        Combatant frail = hero("frail", new Cell(10, 11), 12);
+        Combatant sturdy = hero("sturdy", new Cell(10, 18));
+
+        assertThat(deeds(1, beast(routines), stone, frail, sturdy)).containsExactly("Jaws at wounded", "[Glare on 1]");
+        assertThat(List.of(stone.isConscious(), stone.isInTheFight(), frail.isConscious(), sturdy.hp() == STURDY)).containsExactly(true, false, false, true);
     }
 
     /** The bite drops the first hero: the save action goes at the other, and so does the last claw. */

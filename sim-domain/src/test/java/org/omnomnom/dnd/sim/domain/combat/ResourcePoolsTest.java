@@ -121,6 +121,18 @@ class ResourcePoolsTest {
     }
 
     @Test
+    void theHighestSlotLevelIsThatOfASlotThatIsLeft() {
+        ResourcePools p = new ResourcePools(List.of(), pactSlots(), 0);
+        assertThat(p.highestSlotLevel()).isEqualTo(3);
+        p.spendSlot(3);
+        assertThat(p.highestSlotLevel()).isEqualTo(1);
+        p.spendSlot(1);
+        p.spendSlot(1);
+        assertThat(p.highestSlotLevel()).isZero();
+        assertThat(new ResourcePools(List.of(), null, 0).highestSlotLevel()).as("nobody who casts").isZero();
+    }
+
+    @Test
     void legendaryActionsSpendAndRefresh() {
         ResourcePools p = new ResourcePools(List.of(), null, 2);
         assertThat(p.legendaryMax()).isEqualTo(2);

@@ -354,27 +354,29 @@ class CasterPackagesTest {
     }
 
     /**
-     * What a druid of the package does with its slots spent, against an ogre 25 ft away and against one beside it, where its
+     * What a druid of the package does with its slots spent, against a monster 25 ft away and against one beside it, where its
      * Produce Flame has Disadvantage. Its cantrip grows with it and the Beast does not: from level 11 it seldom gains by a form.
+     * An ogre, with its Armor Class of 11, it then hits nearly always, with two rolls that must both hit as well; a dire wolf has 14.
      */
     @ParameterizedTest
     @CsvSource({
-        "3, Bite, Bite", "5, Bite, Bite", "11, Produce Flame, Rend", "17, Produce Flame, Produce Flame",
+        "3, ogre, Bite, Bite", "5, ogre, Bite, Bite", "11, ogre, Produce Flame, Produce Flame", "11, dire-wolf, Produce Flame, Rend",
+        "17, dire-wolf, Produce Flame, Produce Flame",
     })
-    void aDruidWithoutASlotTakesTheFormWhileTheBeastDoesMoreThanTheCantrip(int level, String atADistance, String besideIt) {
-        assertThat(whatItDoesWithoutASlot(level, new Cell(10, 5))).isEqualTo(atADistance);
-        assertThat(whatItDoesWithoutASlot(level, new Cell(6, 5))).isEqualTo(besideIt);
+    void aDruidWithoutASlotTakesTheFormWhileTheBeastDoesMoreThanTheCantrip(int level, String monster, String atADistance, String besideIt) {
+        assertThat(whatItDoesWithoutASlot(level, monster, new Cell(10, 5))).isEqualTo(atADistance);
+        assertThat(whatItDoesWithoutASlot(level, monster, new Cell(6, 5))).isEqualTo(besideIt);
     }
 
-    private static String whatItDoesWithoutASlot(int level, Cell ogreAt) {
+    private static String whatItDoesWithoutASlot(int level, String slug, Cell at) {
         Combatant druid = hero(BuildClass.DRUID, WISDOM_FIRST, level);
         druid.setPosition(new Cell(5, 5));
         while (!druid.availableSlotLevels().isEmpty()) {
             druid.spendSlot(druid.availableSlotLevels().get(0));
         }
-        Combatant ogre = MonsterCompiler.spawn(MONSTERS.require("ogre"), new MonsterCompiler.Placement("ogre", Side.ENEMY, ogreAt));
+        Combatant monster = MonsterCompiler.spawn(MONSTERS.require(slug), new MonsterCompiler.Placement(slug, Side.ENEMY, at));
         EventLog log = new EventLog();
-        Encounter fight = Encounter.builder(Grid.open(20, 12), List.of(druid, ogre), new LabeledRandom(3))
+        Encounter fight = Encounter.builder(Grid.open(20, 12), List.of(druid, monster), new LabeledRandom(3))
                 .policyFor(c -> c == druid ? TacticalPolicy.DEFAULT : TurnPolicy.IDLE).sink(log).build();
         fight.rollInitiative();
         fight.runRound();

@@ -154,6 +154,12 @@ class EffectGrammarTest {
                 .isEqualTo("[{'until':'end-of-target-turn','speed':'zero'}]");
         assertThat(failure("steam-mephit", ", and the target's Speed decreases by 10 feet until the end of the mephit's next turn."))
                 .isEqualTo("[{'until':'end-of-source-turn','speed':-10}]");
+        assertThat(failure("ghast", "The target has the Poisoned condition until the start of its next turn."))
+                .isEqualTo("[{'conditions':['poisoned'],'until':'start-of-target-turn'}]");
+    }
+
+    @Test
+    void readsWhereAFailedSaveMovesTheTarget() {
         assertThat(failure("adult-bronze-dragon", "The target is pushed up to 60 feet straight away from the dragon and has the Prone condition."))
                 .isEqualTo("[{'move':{'way':'away','ft':60},'conditions':['prone']}]");
         assertThat(failure("adult-silver-dragon", ", and the target is pushed up to 30 feet straight away from the dragon."))
@@ -161,8 +167,6 @@ class EffectGrammarTest {
         assertThat(failure("chain-devil", ", and the target has the Restrained condition until the end of the devil's next turn, at which point the "
                         + "chain disappears. If the target is Large or smaller, the devil moves the target up to 30 feet straight toward itself."))
                 .isEqualTo("[{'conditions':['restrained'],'until':'end-of-source-turn'},{'move':{'way':'toward','ft':30}}]");
-        assertThat(failure("ghast", "The target has the Poisoned condition until the start of its next turn."))
-                .isEqualTo("[{'conditions':['poisoned'],'until':'start-of-target-turn'}]");
     }
 
     @Test

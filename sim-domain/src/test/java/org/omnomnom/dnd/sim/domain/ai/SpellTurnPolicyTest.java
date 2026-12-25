@@ -60,7 +60,7 @@ class SpellTurnPolicyTest {
     private static final String FIRE_BOLT = "Fire Bolt";
     private static final int POINTS = 6;
 
-    private static final TurnPolicy POLICY = TacticalPolicy.create(new TacticsWeights(2, 1, 0.1, 5, 0.5, 0.25));
+    private static final TurnPolicy POLICY = TacticalPolicy.DEFAULT;
 
     private static Cell at(int x, int y) {
         return new Cell(x, y);
@@ -313,17 +313,17 @@ class SpellTurnPolicyTest {
 
     /**
      * A Fireball that would also wake two patterned creatures is thrown only when it is still worth more than the
-     * cantrip. It averages 28, 21 a target at the assumed save; waking a swordsman costs two rounds of its 14.5. With
-     * one creature up beside the two asleep it is worth 63 less 58 for the waking and 4.5 for the slot, 0.5: the
-     * cantrip is cast. With three up it is worth 42 more, and is thrown.
+     * cantrip. It averages 28, 21 a target at the assumed save; waking a swordsman costs two rounds of its 24.5, six
+     * in ten of which hit. With one creature up beside the two asleep it is worth 63 less 58.8 for the waking and 4.5 for the
+     * slot, less than nothing: the cantrip is cast. With three up it is worth 42 more, and is thrown.
      */
     @ParameterizedTest
     @CsvSource({"1, Fire Bolt", "3, Fireball"})
     void anAreaIsThrownOverTheSleepingOnlyWhenThoseItCatchesAwakeAreWorthTheWaking(int awake, String cast) {
         Combatant wizard = wizard(at(1, 5), SpellCatalog.FIREBALL);
         List<Combatant> others = new ArrayList<>();
-        others.add(patterned("asleep-1", at(14, 4), 200, sword(10)));
-        others.add(patterned("asleep-2", at(14, 6), 200, sword(10)));
+        others.add(patterned("asleep-1", at(14, 4), 200, sword(20)));
+        others.add(patterned("asleep-2", at(14, 6), 200, sword(20)));
         for (int i = 0; i < awake; i++) {
             others.add(creature("awake-" + i, Side.ENEMY, at(13, 4 + i), 200, sword(10)));
         }
@@ -592,7 +592,11 @@ class SpellTurnPolicyTest {
 
     /** A creature that every attack hits and that makes no Wisdom or Dexterity save, with a sword of this worth. */
     private static Combatant target(String id, Cell at, int hp, int sword) {
-        Combatant c = new Combatant(spec(id, Side.ENEMY, at, 200).ac(1).attacks(List.of(sword(sword)))
+        return target(id, at, 1, hp, sword);
+    }
+
+    private static Combatant target(String id, Cell at, int armorClass, int hp, int sword) {
+        Combatant c = new Combatant(spec(id, Side.ENEMY, at, 200).ac(armorClass).attacks(List.of(sword(sword)))
                 .saveBonuses(Map.of(Ability.WIS, -1000, Ability.DEX, -1000)).build());
         CombatantTestAccess.setHp(c, hp);
         return c;
@@ -665,13 +669,13 @@ class SpellTurnPolicyTest {
     }
 
     /**
-     * The first spell drops the creature it was aimed at, and the bolt goes at the best of the others in its range:
-     * the wounded one, not the one that is whole, and not the fallen one.
+     * The first spell drops the creature it was aimed at, which is hard enough to hit that the Fireball is worth its slot, and
+     * the bolt goes at the best of the others in its range: the wounded one, not the one that is whole, and not the fallen one.
      */
     @Test
     void whenTheFirstSpellDropsTheTargetTheCantripGoesAtTheBestOfTheOthers() {
         Combatant sorcerer = sorcerer(at(1, 5), SpellCatalog.FIREBALL);
-        Combatant falls = target(FOE, at(7, 5), 14, 5);
+        Combatant falls = target(FOE, at(7, 5), 15, 14, 5);
         Combatant whole = target("whole", at(14, 3), 200, 5);
         Combatant wounded = target("wounded", at(14, 8), 100, 5);
 
@@ -692,7 +696,7 @@ class SpellTurnPolicyTest {
     @ValueSource(booleans = {true, false})
     void whenNobodyWorthItIsLeftInRangeTheCantripIsNotThrown(boolean oneSleepsInRange) {
         Combatant sorcerer = sorcerer(at(1, 5), SpellCatalog.FIREBALL);
-        Combatant falls = target(FOE, at(5, 5), 14, 5);
+        Combatant falls = target(FOE, at(5, 5), 15, 14, 5);
         Combatant far = target("far", at(29, 5), 200, 5);
         Combatant asleep = patterned("asleep", at(14, 5), 200, sword(5));
 
@@ -751,9 +755,9 @@ class SpellTurnPolicyTest {
      * fight on the engine before the rule (a sorcerer with Fireball, Scorching Ray and Fire Bolt against four
      * swordsmen, everybody played by the policy, to the end), so that this is held and not assumed. It is so of a fight
      * on which no later rule bears: the second spell that is aimed when it is cast, a swordsman that gets up and lies Prone,
-     * the rays that go on to the next, the Disadvantage beside an enemy. A digest that agrees by luck would not show that, so
-     * the seeds are those whose fight is the same on three engines: before the rule, of rules version 5, and this one. Of the
-     * seeds 1 to 600 there are seven, and these are the first three.
+     * the rays that go on to the next, the Disadvantage beside an enemy, the chance by which an attack is weighed. A digest that
+     * agrees by luck would not show that, so the seeds are those whose fight is the same on three engines: before the rule, of
+     * rules version 5, and this one. Of the seeds 1 to 600 there were seven when they were picked, and these are the first three.
      */
     @ParameterizedTest
     @CsvSource({

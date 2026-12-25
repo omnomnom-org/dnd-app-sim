@@ -119,9 +119,9 @@ the reason new behaviour had to be switched on by data only the service's monste
 
 | Test | Inputs | Golden file | Compared |
 | --- | --- | --- | --- |
-| `EncounterGoldenTest` | `scenarios.json` | `golden/encounters.json` | 9 hand-written fights, event for event (874 events, all 18 kinds the TypeScript engine has, `dash` and `condition`), and every final state |
-| `SweepGoldenTest` | `sweep.json.gz` | `golden/sweep.json` | 360 generated fights (14,841 events): rounds, winner, number of events and a SHA-256 of each fight |
-| `BuildSweepGoldenTest` | `build-sweep.json.gz` | `golden/build-sweep.json` | 220 chosen fights of content-built combatants (11,232 events, all 22 kinds), the same way; every hero is a legal character |
+| `EncounterGoldenTest` | `scenarios.json` | `golden/encounters.json` | 9 hand-written fights, event for event (918 events, all 18 kinds the TypeScript engine has, `dash` and `condition`), and every final state |
+| `SweepGoldenTest` | `sweep.json.gz` | `golden/sweep.json` | 360 generated fights (14,935 events): rounds, winner, number of events and a SHA-256 of each fight |
+| `BuildSweepGoldenTest` | `build-sweep.json.gz` | `golden/build-sweep.json` | 220 chosen fights of content-built combatants (11,440 events, all 22 kinds), the same way; every hero is a legal character |
 | `EvaluatorGoldenTest` | `eval-input.json` | `golden/eval.json` | the solo and party evaluators for 48 heroes, one of each class at each checkpoint level: every metric, interval and run count |
 | `OptimizerGoldenTest` | `opt-input.json` | `golden/opt.json` | 90 chains of genome operators, 192 builds through the solo evaluator, the NSGA-II sort and crowding cores on 6 sets of points, six NSGA-II runs with their reports, the adventuring day for the 192 builds, the anchor |
 | `LibraryGoldenTest` | none: the rule | `golden/libraries.json` | the budget table, the roster with each monster's kind, the three maps as they are laid out (size, terrain, start cells), and every scenario of the solo and party libraries at the four checkpoint levels for parties of one to six, with the day's fights ([scenarios.md](scenarios.md)) |
@@ -146,7 +146,7 @@ the reason new behaviour had to be switched on by data only the service's monste
   martial arts, stunning strike, Dark One's Blessing, Hunter's Mark, aura, Colossus Slayer), the spell catalog, the six reference
   fillers and compiled SRD monsters, driven by the tactical AI. A changed AC, hit-point total, slot count or feature rider anywhere
   diverges a fight. The monsters bring Multiattack routines, legendary options, save actions and Recharge rolls into these fights
-  (283 `ability`, 135 `recharge` and 156 `legendary` events; another 132 `ability` events are a rogue's Steady Aim). A druid takes
+  (292 `ability`, 151 `recharge` and 142 `legendary` events; another 131 `ability` events are a rogue's Steady Aim). A druid takes
   no form in them: a fight is cut off after four rounds, and until then it has a slot left. The evaluators and the optimizer play
   its form. **Every hero is a legal character as it is written**: the 395 heroes are genomes drawn by `Genomes.randomGenome`, and
   `BuildSweepGoldenTest` asserts that each equals its own repair. (Until the scenarios package the sweep held recipes compiled as
@@ -171,9 +171,9 @@ the reason new behaviour had to be switched on by data only the service's monste
   and 11, one generation). Measuring 40 seeds a slot showed that **a run of several generations ends with every build
   on one front whatever the library**: the selection keeps the front. So the two long slots (level 3, four
   generations, four classes; level 5, six generations) are recorded for the breeding chain and asked only to end with
-  four builds. The seeds chosen are 1, but for the long run at level 3, which takes 3: under 1 and 2 it ends with three
-  builds. The short runs end on 8, 4, 6 and 9 ranks. Of the 48 builds
-  a level, 5, 12, 21 and 3 clear the day on some of their eight days at levels 3, 5, 11 and 17. `OptimizerGoldenTest`
+  four builds. The seeds chosen are all 1 (until rules version 14 the long run at level 3 took 3: under 1 and 2 it ended with three
+  builds, and under 1 it ends with six now). The short runs end on 8, 5, 6 and 9 ranks. Of the 48 builds
+  a level, 5, 13, 21 and 5 clear the day on some of their eight days at levels 3, 5, 11 and 17. `OptimizerGoldenTest`
   checks all of this on the recorded file (four runs on three fronts, two long runs with four builds, at every level
   a build that clears a day and one that never does). When a run no longer holds what it should, it names the task
   that chooses another seed. When a level's builds all clear the day or none does there is nothing to choose again,

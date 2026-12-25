@@ -60,7 +60,7 @@ public interface Feature {
      */
     default void onIncapacitated(Combatant self) {}
 
-    /** The fight is over and an hour or more goes by before the owner's next one: what does not last that long is over (Rage). */
+    /** The fight is over and an hour or more goes by before the owner's next one: what does not last that long is over (Rage, Reckless Attack). */
     default void onFightOver(Combatant self) {}
 
     /**

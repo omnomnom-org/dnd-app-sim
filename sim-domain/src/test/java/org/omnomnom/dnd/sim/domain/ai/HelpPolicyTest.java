@@ -13,7 +13,9 @@ import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
 import org.omnomnom.dnd.sim.domain.combat.CombatantTestAccess;
+import org.omnomnom.dnd.sim.domain.combat.EffectSpec;
 import org.omnomnom.dnd.sim.domain.combat.Encounter;
+import org.omnomnom.dnd.sim.domain.combat.Ending;
 import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
 import org.omnomnom.dnd.sim.domain.combat.ResourceSpec;
 import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
@@ -38,11 +40,13 @@ import org.omnomnom.dnd.sim.testsupport.Walks;
 /**
  * Help that arrives: whom the shared policy heals and with what, how far it walks to do it, when a creature heals or
  * buffs itself, and that a heal which cannot be delivered never costs the turn. Every weapon here hits on anything
- * but a natural 1 for a fixed amount, and the policy assumes a hit half the time, so the numbers a rule turns on are
- * exact.
+ * but a natural 1 for a fixed amount, and the policy expects a hit half the time ({@link SureBlow}), so the numbers a rule
+ * turns on are exact.
  */
 class HelpPolicyTest {
 
+    /** Everybody's Armor Class. By what the policy counts {@link SureBlow#even} hits it half the time. */
+    private static final int AC = 15;
     private static final long SEED = 11;
     private static final Grid FIELD = Grid.open(30, 12);
     private static final String HEALER = "healer";
@@ -57,20 +61,18 @@ class HelpPolicyTest {
     private static final String BLESS = "bless";
     private static final String WARD = "ward";
 
-    /** A hit is assumed half the time and a quarter of the Hit Points left may be risked: both exact in binary. */
-    private static final TacticsWeights HALF = new TacticsWeights(2, 1, 0.1, 5, 0.5, 0.25);
-    private static final TurnPolicy POLICY = TacticalPolicy.create(HALF);
+    private static final TurnPolicy POLICY = TacticalPolicy.DEFAULT;
 
     private static Cell at(int x, int y) {
         return new Cell(x, y);
     }
 
     private static AttackProfile swordOf(int damage) {
-        return AttackProfile.builder(SWORD, AttackKind.MELEE, 50, Dice.of(0, 1, damage), DamageType.SLASHING).reachFt(5).build();
+        return SureBlow.even(AC, SWORD, AttackKind.MELEE, damage, DamageType.SLASHING).reachFt(5).build();
     }
 
     private static CombatantSpec.Builder spec(String id, Side side, Cell at, int hp) {
-        return CombatantSpec.builder(id, id, side, 5, AbilityScores.of(10, 10, 10, 10, 16, 10), 15, hp).position(at);
+        return CombatantSpec.builder(id, id, side, 5, AbilityScores.of(10, 10, 10, 10, 16, 10), AC, hp).position(at);
     }
 
     private static Combatant creature(String id, Side side, Cell at, int hp, AttackProfile... attacks) {
@@ -525,6 +527,53 @@ class HelpPolicyTest {
         assertThat(Integer.signum(druid.hp() - 30)).isEqualTo(heals ? 1 : 0);
     }
 
+    /** An enemy that the healer has charmed cannot turn on it: its sword does not count, and a touch buys the round. */
+    @ParameterizedTest
+    @CsvSource({HEALER + ", true", "somebody-else, false"})
+    void anEnemyThatTheHealerHasCharmedIsNothingToFear(String charmer, boolean heals) {
+        Combatant druid = caster(at(5, 5), SpellCatalog.CURE_WOUNDS);
+        CombatantTestAccess.setHp(druid, 30);
+        Combatant foe = creature(FOE, Side.ENEMY, at(8, 5), 100, swordOf(26));
+        foe.applyEffect(EffectSpec.of(charmer, "Charm", Ending.OPEN, Condition.CHARMED));
+
+        EventLog log = turn(FIELD, druid, foe);
+
+        assertThat(castBy(log, HEALER)).containsExactly(heals ? CURE : FLAME);
+    }
+
+    /** What a caster is expected to do to the healer is weighed too: 12 of the touch against 21 of a Fireball, and 6.6 of a Fire Bolt. */
+    @ParameterizedTest
+    @CsvSource({"3, false", "0, true"})
+    void theActionGoesToHealingOneselfOnlyWhenTheHealBuysARoundOfSpells(int slotOfLevel3, boolean heals) {
+        Combatant druid = caster(at(5, 5), SpellCatalog.CURE_WOUNDS);
+        CombatantTestAccess.setHp(druid, 30);
+        SpellcastingSpec casting = new SpellcastingSpec(Ability.WIS, List.of(new SpellcastingSpec.Slot(3, slotOfLevel3)),
+                List.of(SpellCatalog.FIRE_BOLT), List.of(SpellCatalog.FIREBALL), false);
+
+        EventLog log = turn(FIELD, druid, new Combatant(spec(FOE, Side.ENEMY, at(8, 5), 100).spellcasting(casting).build()));
+
+        assertThat(castBy(log, HEALER)).containsExactly(heals ? CURE : FLAME);
+    }
+
+    /**
+     * A ray for 18 at a spell attack bonus of 6 is expected to do 10.8 to a healer in armour of 15, and 13.5 to one of 12. With
+     * a sword for 15 beside it the enemy does one or the other, not both.
+     */
+    @ParameterizedTest
+    @CsvSource({"15, true", "12, false"})
+    void aSpellAttackOnTheHealerIsWeighedByItsArmorClass(int armorClass, boolean heals) {
+        Combatant druid = new Combatant(casterSpec(at(5, 5), List.of(SpellCatalog.SACRED_FLAME), SpellCatalog.CURE_WOUNDS).ac(armorClass).build());
+        CombatantTestAccess.setHp(druid, 30);
+        Spell ray = new Spell("ray", "Ray", 0, Spell.CastingTime.ACTION, 60, false,
+                SpellKind.AttackDamage.of((slot, level) -> Dice.of(0, 1, 18), DamageType.FIRE));
+        Combatant foe = new Combatant(spec(FOE, Side.ENEMY, at(8, 5), 100).attacks(List.of(swordOf(15)))
+                .spellcasting(new SpellcastingSpec(Ability.WIS, List.of(), List.of(ray), List.of(), false)).build());
+
+        EventLog log = turn(FIELD, druid, foe);
+
+        assertThat(castBy(log, HEALER)).containsExactly(heals ? CURE : FLAME);
+    }
+
     @Test
     void anEnemyThatCannotActThreatensNothingWhenTheHealIsWeighed() {
         Combatant druid = caster(at(5, 5), SpellCatalog.CURE_WOUNDS);
@@ -652,13 +701,13 @@ class HelpPolicyTest {
 
     @Test
     void theRuleAgainstHastingOneselfAloneIsAboutHasteAndNotAboutBuffs() {
-        // Nothing keeps a lone caster from a blessing on itself but what it is worth. By a policy that expects to hit
+        // Nothing keeps a lone caster from a blessing on itself but what it is worth. Against a foe that it expects to hit
         // one time in five, 0.36 of a sword of 20 less the slot's 1.5 is 5.7, and the swing is worth 4.
         Combatant alone = paladin(at(5, 5), 0, 20, SpellCatalog.BLESS, SpellCatalog.HASTE);
-        TurnPolicy seldomHits = TacticalPolicy.create(new TacticsWeights(2, 1, 0.1, 5, 0.2, 0.25));
+        Combatant armoured = new Combatant(spec(FOE, Side.ENEMY, at(5, 6), 100).ac(AC + 6).build());
         EventLog log = new EventLog();
-        Encounter fight = Encounter.builder(FIELD, List.of(alone, creature(FOE, Side.ENEMY, at(5, 6), 100)), new LabeledRandom(SEED))
-                .policyFor(c -> c == alone ? seldomHits : TurnPolicy.IDLE).sink(log).build();
+        Encounter fight = Encounter.builder(FIELD, List.of(alone, armoured), new LabeledRandom(SEED))
+                .policyFor(c -> c == alone ? POLICY : TurnPolicy.IDLE).sink(log).build();
         fight.rollInitiative();
 
         fight.runRound();

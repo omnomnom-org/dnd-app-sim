@@ -138,7 +138,7 @@ class TacticalPolicyTest {
 
     @Test
     void weightsAreConfigurableWithoutTouchingTheEngine() {
-        TurnPolicy aggressive = TacticalPolicy.create(new TacticsWeights(0, 10, 0.1, 5, 0.6));
+        TurnPolicy aggressive = TacticalPolicy.create(new TacticsWeights(0, 10, 0.1, 5));
         assertThat(aggressive).isNotNull();
     }
 

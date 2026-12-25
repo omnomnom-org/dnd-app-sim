@@ -22,7 +22,7 @@ import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
  * has left. The Beast's action is weighed by the function that weighs and plays every stat block's routine
  * ({@link TacticalPolicy#worthOfTheBest}), so what it is taken for is what it then does: a lion that would roar at its target in
  * place of one of its two attacks counts for the Roar and the other. A cantrip hits with the druid's spell attack bonus, the Beast
- * with the bonus in its stat block, and {@link Footing} makes the difference between them, here and when the Beast attacks.
+ * with the bonus in its stat block, which does not grow with the druid ({@link Footing}).
  *
  * <p>Not weighed: the Temporary Hit Points and the Armor Class that come with the form, and Advantage (Pack Tactics). A druid
  * whose attacks would not reach anybody this turn takes no form to get nearer, nor for a Roar alone.
@@ -87,8 +87,8 @@ final class WildShapeTactics {
         if (!there.reachesThisTurn(target, rangeFt)) {
             return 0;
         }
-        double ifEveryAttackHits = TacticalPolicy.worthOfTheBest(routines, Footing.of(api, weights).asABeast().against(target),
-                slot -> SaveActionTactics.worthInPlaceOfAnAttackAt(api, slot.saveActions(), target) / weights.assumedHitChance());
-        return Math.min(ifEveryAttackHits * weights.assumedHitChance(), target.hp());
+        double worth = TacticalPolicy.worthOfTheBest(routines, Footing.of(api).against(target),
+                slot -> SaveActionTactics.worthInPlaceOfAnAttackAt(api, slot.saveActions(), target));
+        return Math.min(worth, target.hp());
     }
 }
