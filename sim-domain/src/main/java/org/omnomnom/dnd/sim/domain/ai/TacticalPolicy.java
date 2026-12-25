@@ -188,13 +188,9 @@ public final class TacticalPolicy {
         int distanceFt = GridMath.distanceFt(api.self().position(), target.position());
         AttackRoutine chosen = Picks.firstMax(routines, r -> routineDamageAt(r, distanceFt)).orElseThrow();
         Combatant self = api.self();
-        Combatant latest = target;
         for (AttackRoutine.Slot slot : chosen.slots()) {
-            Optional<Combatant> at = routineTarget(self, slot, target, latest, targets.enemies(), weights);
-            if (at.isPresent()) {
-                latest = at.get();
-                api.attack(latest, bestAgainst(self, slot, latest).orElseThrow());
-            }
+            routineTarget(self, slot, target, targets.enemies(), weights)
+                    .ifPresent(at -> api.attack(at, bestAgainst(self, slot, at).orElseThrow()));
         }
     }
 
@@ -202,22 +198,22 @@ public final class TacticalPolicy {
      * Whom one attack of a routine is made at, from where the creature stands; empty when it is lost.
      *
      * <ul>
-     *   <li>While the target stands, the target, if the attack reaches it. An attack that it is spared because the creature
-     *       holds it (the tyrannosaurus's tail, once its jaws are shut) goes to the best-scored other opponent it can be made
-     *       at.
-     *   <li>When the target has dropped, whoever the attack before went to, while that one stands and this attack can be made
-     *       at it; else the best-scored opponent it can be made at. The creature does not walk for it. Nothing in the rules
-     *       ties the attacks of one action to one target.
+     *   <li>While the target stands, the target; an attack that does not reach it is lost. One that it is spared because the
+     *       creature holds it (the tyrannosaurus's tail, once its jaws are shut) goes to the best-scored other opponent it
+     *       can be made at.
+     *   <li>When the target has dropped, the best-scored opponent the attack can be made at. The creature does not walk for
+     *       it. Nothing in the rules ties the attacks of one action to one target.
      * </ul>
      */
     private static Optional<Combatant> routineTarget(
-            Combatant self, AttackRoutine.Slot slot, Combatant target, Combatant latest, List<Combatant> enemies, TacticsWeights weights) {
-        if (target.isConscious() && bestUsable(slot, GridMath.distanceFt(self.position(), target.position())).isEmpty()) {
-            return Optional.empty();
-        }
-        Combatant first = target.isConscious() ? target : latest;
-        if (first.isConscious() && bestAgainst(self, slot, first).isPresent()) {
-            return Optional.of(first);
+            Combatant self, AttackRoutine.Slot slot, Combatant target, List<Combatant> enemies, TacticsWeights weights) {
+        if (target.isConscious()) {
+            if (bestAgainst(self, slot, target).isPresent()) {
+                return Optional.of(target);
+            }
+            if (bestUsable(slot, GridMath.distanceFt(self.position(), target.position())).isEmpty()) {
+                return Optional.empty();
+            }
         }
         List<Combatant> others = worthAttacking(standing(enemies)).stream().filter(e -> bestAgainst(self, slot, e).isPresent()).toList();
         return Picks.firstMax(others, e -> scoreTarget(self, e, weights));

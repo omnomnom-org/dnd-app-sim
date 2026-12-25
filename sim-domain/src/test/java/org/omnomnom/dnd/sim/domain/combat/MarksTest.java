@@ -244,6 +244,22 @@ class MarksTest {
         assertThat(Skirmish.on(OPEN, warlock, prey).turnOf(warlock, SPEED).castSpell(SpellCatalog.ELDRITCH_BLAST, prey)).hasValue(expected);
     }
 
+    /** The die on a beam is of its own type: a creature immune to it takes the beam alone. */
+    @Test
+    void onABeamTooItIsReducedByTheTargetsResponse() {
+        Combatant prey = new Combatant(Skirmish.spec(PREY, Side.ENEMY, 1000, at(12, 5))
+                .damageResponses(Map.of(DamageType.NECROTIC, DamageResponse.IMMUNE)).build());
+        Combatant warlock = marks(warlock(), HEX, prey);
+        Rng stream = new LabeledRandom(Skirmish.SEED).stream(CASTER + ":eldritch-blast:dmg");
+        int beams = 0;
+        for (int beam = 0; beam < 2; beam++) {
+            beams += Dice.of(1, 10).roll(stream) + 10;
+            Dice.of(1, 6).roll(stream);
+        }
+
+        assertThat(Skirmish.on(OPEN, warlock, prey).turnOf(warlock, SPEED).castSpell(SpellCatalog.ELDRITCH_BLAST, prey)).hasValue(beams);
+    }
+
     /** A critical hit rolls the die twice, with a weapon and with a beam. */
     @Test
     void aCriticalHitDoublesItsDie() {

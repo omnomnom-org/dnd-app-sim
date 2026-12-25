@@ -23,6 +23,8 @@ import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
 import org.omnomnom.dnd.sim.domain.combat.spell.BuffSpec;
+import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
+import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.content.feature.MartialArtsFeature;
@@ -435,5 +437,73 @@ class AttackActionPolicyTest {
         EventLog log = turn(bard, foe(NEAR, at(10, 5), 100, club));
 
         assertThat(log.of(CombatEvent.SpellCast.class)).extracting(CombatEvent.SpellCast::spell).containsExactly(cantrip);
+    }
+
+    /** A spell of so many rays, each of which deals exactly {@code damage}. */
+    private static Spell rays(String name, int level, int count, int damage) {
+        return new Spell(name, name, level, Spell.CastingTime.ACTION, 120, false,
+                SpellKind.AttackDamage.of((slot, casterLevel) -> Dice.of(0, 1, damage), DamageType.FORCE).withRays(count));
+    }
+
+    /**
+     * No sorcerer of the libraries has a cantrip of several rays; one that had would lose none either. The first spell, a
+     * Quickened levelled one or a cantrip, leaves the goblin 1 Hit Point; the first ray of the cantrip that follows drops it,
+     * and the second goes to the other.
+     */
+    @ParameterizedTest
+    @CsvSource({"true, 101", "false, 21"})
+    void theRaysOfASecondSpellGoOnToTheNextEnemyToo(boolean afterALevelledSpell, int goblinsHp) {
+        Spell twoRays = rays("Two Rays", 0, 2, 10);
+        Spell bolt = rays("Great Bolt", 3, 1, 100);
+        SpellcastingSpec casting = new SpellcastingSpec(Ability.CHA, List.of(new SpellcastingSpec.Slot(3, 1)), List.of(twoRays),
+                afterALevelledSpell ? List.of(bolt) : List.of(), false);
+        Combatant sorcerer = new Combatant(spec(ACTOR, Side.PARTY, at(5, 5), 60).abilities(AbilityScores.of(10, 10, 10, 10, 10, 20))
+                .spellcasting(casting).resources(List.of(ResourceSpec.longRest(ResourceIds.SORCERY, 2))).build());
+        Combatant goblin = wounded(foe(NEAR, at(9, 5), 200, 30), goblinsHp);
+        Combatant other = foe(FAR, at(21, 5), 1000, 1);
+
+        EventLog log = turn(sorcerer, goblin, other);
+
+        assertThat(log.of(CombatEvent.SpellCast.class)).extracting(CombatEvent.SpellCast::spell)
+                .containsExactly(afterALevelledSpell ? "Great Bolt" : "Two Rays", "Two Rays");
+        assertThat(goblin.isConscious()).isFalse();
+        assertThat(other.hp()).isEqualTo(990);
+    }
+
+    /**
+     * Held in place, nobody within the 5 ft of its slams, it throws its rock at the hero it would rather attack, 15 ft off. Its
+     * tail reaches 10 ft and so not that hero, who stands: the blow is lost, and does not go to the other, whom it would reach.
+     */
+    @Test
+    void anAttackOfARoutineThatDoesNotReachTheTargetThatStandsIsLost() {
+        AttackProfile slam = melee("Slam", 5, 14);
+        AttackProfile tail = melee("Tail", 10, 3);
+        AttackProfile rock = AttackProfile.builder("Rock", AttackKind.RANGED, 20, Dice.of(0, 1, 20), DamageType.BLUDGEONING).rangeFt(60).build();
+        Combatant monster = new Combatant(spec(ACTOR, Side.ENEMY, at(5, 5), 100).attacks(List.of(slam, tail, rock)).extraAttacks(1)
+                .routines(List.of(routine(slam, slam), routine(rock, tail))).speedFt(0).build());
+
+        EventLog log = turn(monster, hero("dangerous", at(8, 5), 100, 40), hero("harmless", at(7, 6), 100, 1));
+
+        assertThat(attacked(log)).containsExactly("dangerous");
+        assertThat(weapons(log)).containsExactly("Rock");
+    }
+
+    /**
+     * A corridor one cell wide with the goblin in it and the ogre behind. The way to the ogre was asked about first and was
+     * barred; the goblin drops, and the fighter goes over it to the ogre.
+     */
+    @Test
+    void theFallenCanBeWalkedOverToTheNextEnemy() {
+        Grid corridor = Grid.open(12, 1);
+        Combatant fighter = new Combatant(fighter(1).position(at(2, 0)).build());
+        List<Combatant> all = List.of(fighter, foe(NEAR, at(3, 0), 10, 1), foe(FAR, at(5, 0), 100, 30));
+        EventLog log = new EventLog();
+        Encounter e = Encounter.builder(corridor, all, new LabeledRandom(SEED))
+                .policyFor(c -> c == fighter ? TacticalPolicy.DEFAULT : TurnPolicy.IDLE).sink(log).build();
+        e.rollInitiative();
+        e.runRound();
+
+        assertThat(attacked(log)).containsExactly(NEAR, FAR);
+        assertThat(fighter.position()).isEqualTo(at(4, 0));
     }
 }

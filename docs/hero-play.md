@@ -285,9 +285,8 @@ fighter, paladin or monk with more than one attack, and on up to one in eight of
 - **A weapon** (the Attack action, Extra Attack, the strikes of a Flurry, the attack of Haste): the best-scored enemy it
   can attack from where the creature stands. With none there, and movement left, the creature walks to the best-scored one
   it can bring in range on a walk it would make for any attack; otherwise the attacks are lost, and it stays.
-- **A stat block's routine**, so the monsters gain by the rule as well: each attack that is left goes to whoever the one
-  before it went to, or else to the best-scored hero that attack reaches from where the monster stands. It does not walk
-  for it.
+- **A stat block's routine**, so the monsters gain by the rule as well: each attack that is left goes to the best-scored
+  hero that attack reaches from where the monster stands. It does not walk for it.
 - **The rays of a spell**: the other enemies in the spell's range, best-scored first.
 
 A creature held by something damage would end is passed over while anybody else is up, here as everywhere. And **no spell
