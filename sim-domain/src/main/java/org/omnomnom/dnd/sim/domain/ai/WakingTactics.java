@@ -21,11 +21,16 @@ final class WakingTactics {
     /** How near a creature has to be to wake another. */
     private static final int REACH_FT = 5;
 
-    /** An ally that waking gives a turn, and what it is expected to do with it to the foe that the creature itself would go for. */
+    /**
+     * An ally that waking gives a turn, and what it is expected to do with it to the foe that the creature itself would go for: with its
+     * attacks or its spells, or with the best of its own save actions ({@link SaveActionTactics#feared}), a breath above all, if that is
+     * more. One that the foe has charmed does nothing to it.
+     */
     private record Sleeper(Combatant ally, double worth, int distanceFt) {
 
-        static Sleeper of(Combatant ally, Combatant self, Combatant foe) {
-            return new Sleeper(ally, TacticalPolicy.expectedTurnAt(foe, ally), GridMath.distanceFt(self.position(), ally.position()));
+        static Sleeper of(TurnApi api, Combatant ally, Combatant foe) {
+            double breath = ally.isCharmedBy(foe) ? 0 : SaveActionTactics.feared(api, ally);
+            return new Sleeper(ally, Math.max(TacticalPolicy.expectedTurnAt(foe, ally), breath), GridMath.distanceFt(api.self().position(), ally.position()));
         }
     }
 
@@ -46,7 +51,7 @@ final class WakingTactics {
         }
         double own = Math.max(0, ownAction.getAsDouble());
         List<Sleeper> worthIt = asleep.stream()
-                .map(ally -> Sleeper.of(ally, api.self(), foe))
+                .map(ally -> Sleeper.of(api, ally, foe))
                 .filter(sleeper -> sleeper.worth() >= own)
                 .sorted(Comparator.comparingDouble(Sleeper::worth).reversed().thenComparingInt(Sleeper::distanceFt))
                 .toList();

@@ -74,7 +74,8 @@
       {"reason": "travel away from the fight", "names": ["Plane Shift", "Teleport", "Word of Recall"]},
       {"reason": "a minute or longer to cast", "names": ["Augury", "Clairvoyance", "Commune", "Create Undead", "Find Familiar", "Geas", "Heroes' Feast", "Identify", "Legend Lore", "Raise Dead", "Resurrection"]},
       {"reason": "against Celestials, Elementals, Fey, Fiends and Undead, or a curse: no hero is one of them, and no monster is under a curse", "names": ["Dispel Evil and Good", "Remove Curse"]},
-      {"reason": "a simplification: they would do something and the monster has better to do (docs/monster-fidelity.md)", "names": ["Dispel Magic", "Greater Restoration", "Modify Memory", "Shapechange"]}
+      {"reason": "a simplification: they would do something and the monster has better to do (docs/monster-fidelity.md)", "names": ["Dispel Magic", "Greater Restoration", "Modify Memory"]},
+      {"reason": "played by the text of the seed it would be played wrongly: the spell gives Temporary Hit Points equal to the Hit Points of the new form, and these monsters have it at will; what a stat block limits it to is not in the seed (docs/monster-fidelity.md)", "names": ["Shapechange"]}
     ],
     "attackBonusWorkedOut": {
       "note": "The text prints a save DC and no attack bonus, and one of the spells is a spell attack: Scorching Ray. The bonus is worked out as the DC less 8, which is what every other stat block with both numbers has but for the adult bronze dragon (DC 17, +10).",

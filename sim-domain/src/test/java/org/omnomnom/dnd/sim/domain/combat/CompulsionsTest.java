@@ -218,6 +218,15 @@ class CompulsionsTest {
         assertThat(move.path()).as("straight on").isNotEmpty().allMatch(cell -> cell.y() == 5);
     }
 
+    /** The hall ends after 15 ft of the 60 that it could run: it is out of breath there all the same. */
+    @Test
+    void whereverTheWayEndsNoMovementIsLeft() {
+        Chase chase = new Chase(Grid.open(6, 1), dragon(at(0, 0)), hero(HERO, at(2, 0)));
+        chase.run();
+        assertThat(chase.hero.position()).isEqualTo(at(5, 0));
+        assertThat(chase.turn.resources().movementFt()).isZero();
+    }
+
     @Test
     void oneThatLiesProneStandsUpFirst() {
         Combatant hero = hero(HERO, at(7, 5));

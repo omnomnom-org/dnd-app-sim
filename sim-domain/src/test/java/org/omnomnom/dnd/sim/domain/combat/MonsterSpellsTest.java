@@ -289,6 +289,19 @@ class MonsterSpellsTest {
         assertThat(skirmish.of(CombatEvent.AbilityUse.class)).containsExactly(later("Sphere", 1, 5), later(ARROW, 1, 60), later("Sphere", 0, 0));
     }
 
+    /** An arrow for 11 kills one that has 5 Hit Points in all, and what would come later comes to nobody. */
+    @Test
+    void whatComesLaterDoesNotComeToTheDead() {
+        Combatant frail = hero("frail", 6, 5);
+        Combatant dragon = dragon();
+        Skirmish skirmish = Skirmish.on(OPEN, dragon, frail);
+        skirmish.turnOf(dragon, SPEED).attack(frail, arrow(20));
+        assertThat(frail.dead()).isTrue();
+        turn(skirmish, frail);
+        assertThat(skirmish.of(CombatEvent.AbilityUse.class)).isEmpty();
+        assertThat(skirmish.of(CombatEvent.SpellCast.class)).hasSize(1);
+    }
+
     /** What it does later takes no more than there is left. */
     @Test
     void theLogSaysWhatWasTakenAtOnceAndLater() {

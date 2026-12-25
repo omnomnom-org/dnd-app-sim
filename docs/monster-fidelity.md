@@ -503,11 +503,13 @@ level (see [Assumptions](#assumptions)).
 overrides file under `spells`: knowledge and senses (Detect Magic, Scrying), talk (Tongues), illusions that hurt nobody
 (Disguise Self), weather and water, light and tricks (Prestidigitation), travel away from the fight (Plane Shift,
 Teleport), whatever takes a minute or longer to cast (Raise Dead, Create Undead), and what works against Celestials,
-Fiends and Undead or against a curse. **Four are set aside as a simplification**, because they would do something:
+Fiends and Undead or against a curse. **Three are set aside as a simplification**, because they would do something:
 Modify Memory (whoever fails is Charmed and Incapacitated; somebody the caster fights has Advantage on the save, and any
-damage ends it), Shapechange (a dragon's own form is the better one), Greater Restoration (a friend under a Hypnotic
-Pattern is woken for the same action) and Dispel Magic (it would end a hero's Haste or Bless). A monster whose list
-holds nothing else has no gap for it: that is so of nine of the 48 lists.
+damage ends it), Greater Restoration (a friend under a Hypnotic Pattern is woken for the same action) and Dispel Magic
+(it would end a hero's Haste or Bless). **Shapechange** is set aside because the seed does not say what a stat block
+limits it to. By the text of the spell, which is all that is there, it gives Temporary Hit Points equal to the Hit
+Points of the new form; dragons, the couatl and the deva have it at will, and would have as many of them as they liked.
+A monster whose list holds nothing else has no gap for it: that is so of nine of the 48 lists.
 
 **In the log** a cast is one `spell` event, as a hero's is, with no `attack` for its attack rolls and no `ability` for
 its saves; `cost` says `legendary` when a legendary action paid for it. Later damage is an `ability` event of cost
@@ -860,7 +862,8 @@ monster's attacks in the same place and the same way a caster weighs a spell aga
   end) takes an option that ends it only when that is worth more than what the hiding still spares it: 0.4 of the
   attacks, with a weapon or a spell, of each opponent that can act and has a turn before the boss's next, at the assumed
   chance of 0.6 that they hit. That is also what the spell is worth when it weighs casting it, 0 while it concentrates
-  on another. On its own turn a hidden boss acts as ever.
+  on another. On its own turn a hidden boss acts as ever. Every opponent is counted as if its attacks all went at the
+  one who hides, which is right for a boss alone; two hags that hide side by side are each spared the same attacks.
 - **A legendary option for one creature goes at whom it takes the most from, whatever that one has left.** What it is
   worth beside the other options ends at the victim's last Hit Points, but not the choice of the victim: a kraken would
   else leave a hero with 20 Hit Points standing and strike at one that can lose all of the 24.75 it expects of its Storm
@@ -876,17 +879,18 @@ monster's attacks in the same place and the same way a caster weighs a spell aga
   is expected to do: the ally goes on acting after that turn, so one of two equals wakes the other. The ally's turn is
   what it is expected to do to the opponent that the creature itself would go for, as a healer weighs its enemies: the
   attacks, each at its chance to hit that opponent, or the best damage spell the sleeper has a slot for (its attacks
-  alone, as if all hit, before rules version 14). One that the opponent has charmed could do nothing to it. It takes the
-  ally worth most, the nearest of equals, and walks to one that is farther off when the walk brings it there this turn
-  and is expected to cost it nothing, or less than what is gained, as a healer does. It leaves an ally that has its next
-  turn anyway, because what holds it is over by then or because damage comes to it at the start of that turn, and one
-  that loses that turn to something else as well (`TurnApi.wakingGivesATurn`). A hit that may wake it before is not
-  waited for, and no turn after the next is counted. **The last one that a caster holds stays asleep when the caster
-  acts before it does** and has a slot left for the spell: waking the last ends the concentration, and the pattern would
-  come again, on everybody, before the ally has done anything (`WakingTactics.bringsItBack`). While somebody else is
-  held the caster keeps its concentration, and a dragon's sleep needs none; both are woken whoever is next. Heroes and
-  monsters do so alike, a wolf as well as a mage. Only the action is spent: with the movement it has left the creature
-  closes in for its next turn, and it keeps its Bonus Action.
+  alone, as if all hit, before rules version 14), or the best save action that it has ready, a breath above all, as [a
+  turn that is taken away](#what-a-turn-is-worth) counts it (since rules version 15). One that the opponent has charmed
+  could do nothing to it. It takes the ally worth most, the nearest of equals, and walks to one that is farther off when
+  the walk brings it there this turn and is expected to cost it nothing, or less than what is gained, as a healer does.
+  It leaves an ally that has its next turn anyway, because what holds it is over by then or because damage comes to it
+  at the start of that turn, and one that loses that turn to something else as well (`TurnApi.wakingGivesATurn`). A hit
+  that may wake it before is not waited for, and no turn after the next is counted. **The last one that a caster holds
+  stays asleep when the caster acts before it does** and has a slot left for the spell: waking the last ends the
+  concentration, and the pattern would come again, on everybody, before the ally has done anything
+  (`WakingTactics.bringsItBack`). While somebody else is held the caster keeps its concentration, and a dragon's sleep
+  needs none; both are woken whoever is next. Heroes and monsters do so alike, a wolf as well as a mage. Only the action
+  is spent: with the movement it has left the creature closes in for its next turn, and it keeps its Bonus Action.
 - **Damage that cannot hurt the target counts nothing** (since rules version 7). Whatever deals it, a component of a type
   the target is immune to or absorbs is worth 0: when a creature picks its weapon or routine, weighs a spell or a save
   action, counts whom an area would catch, picks a legendary option or the weapon of an opportunity attack, and works out

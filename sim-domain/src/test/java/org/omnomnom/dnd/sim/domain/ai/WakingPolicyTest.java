@@ -178,14 +178,38 @@ class WakingPolicyTest {
         assertThat(woken(roundOf(bystander, asleep(SLEEPER, at(4, 5), 1), beast(at(6, 5), 1)))).containsExactly(SLEEPER);
     }
 
+    /** At one half to fail the save, all of its damage or half of it: three quarters. */
+    private static SaveAction breath(int damage) {
+        return new SaveAction(BREATH, SaveAction.Cost.ACTION, new Area.Cone(15), Ability.DEX, 15, Dice.of(0, 1, damage), DamageType.FIRE,
+                List.of(), true, false, new SaveAction.Usage.PerDay(1), List.of(), null, null);
+    }
+
+    private static Combatant sleepingDragon(int breathDamage) {
+        Combatant sleeper = new Combatant(spec(SLEEPER, Side.PARTY, at(4, 5), 10).saveActions(List.of(breath(breathDamage))).build());
+        sleeper.applyEffect(sleep(Ending.OPEN));
+        return sleeper;
+    }
+
+    /** A sleeper's bite is worth 5 and the creature's axe 10: it is woken for a breath that is worth as much, 10.5 and not 9.75. */
+    @ParameterizedTest
+    @CsvSource({"14, true", "13, false"})
+    void aSleeperIsWorthItsBreath(int breathDamage, boolean woken) {
+        assertThat(woken(roundOf(hero(at(5, 5)), sleepingDragon(breathDamage), beast(at(6, 5), 1)))).hasSize(woken ? 1 : 0);
+    }
+
+    /** Nor would it breathe at one that has charmed it. */
+    @Test
+    void aCharmedSleeperIsNotWokenForItsBreath() {
+        Combatant sleeper = sleepingDragon(100);
+        sleeper.applyEffect(EffectSpec.of(BEAST, "Charm", Ending.OPEN, Condition.CHARMED));
+        assertThat(woken(roundOf(hero(at(5, 5)), sleeper, beast(at(6, 5), 1)))).isEmpty();
+    }
+
     /** A breath that is ready is a part of what the action could do; one that is spent is not. */
     @ParameterizedTest
     @CsvSource({"59, true", "60, false"})
     void aBreathThatIsReadyCounts(int sleepersDamage, boolean breathes) {
-        // At one half to fail the save, 40 or half of it: 30.
-        SaveAction breath = new SaveAction(BREATH, SaveAction.Cost.ACTION, new Area.Cone(15), Ability.DEX, 15, Dice.of(0, 1, 40), DamageType.FIRE,
-                List.of(), true, false, new SaveAction.Usage.PerDay(1), List.of(), null, null);
-        Combatant dragon = new Combatant(spec(HERO, Side.PARTY, at(5, 5), 20).saveActions(List.of(breath)).build());
+        Combatant dragon = new Combatant(spec(HERO, Side.PARTY, at(5, 5), 20).saveActions(List.of(breath(40))).build());
         EventLog log = roundOf(dragon, asleep(SLEEPER, at(4, 5), sleepersDamage), beast(at(6, 5), 1));
         assertThat(log.of(CombatEvent.AbilityUse.class)).extracting(CombatEvent.AbilityUse::ability).containsExactly(breathes ? BREATH : WAKE);
     }
