@@ -289,10 +289,19 @@ final class SaveActionTactics {
      * for concentration is worth nothing to a creature that concentrates: it lets go of nothing that it holds.
      */
     static double worth(Outlook outlook, SaveAction action, Combatant victim) {
+        return worth(outlook, action, victim, victim.hp());
+    }
+
+    /** The same without the end that its Hit Points put to it: which of two is hurt the most, not what comes of it. */
+    static double worthWhateverItHasLeft(Outlook outlook, SaveAction action, Combatant victim) {
+        return worth(outlook, action, victim, Double.MAX_VALUE);
+    }
+
+    private static double worth(Outlook outlook, SaveAction action, Combatant victim, double mostDamage) {
         if (action.needsConcentration() && outlook.self().concentratingOn() != null) {
             return 0;
         }
-        return Math.min(expectedDamage(action, victim), victim.hp()) + worthBeyondDamage(outlook, action, victim);
+        return Math.min(expectedDamage(action, victim), mostDamage) + worthBeyondDamage(outlook, action, victim);
     }
 
     /**

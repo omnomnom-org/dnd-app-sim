@@ -171,6 +171,27 @@ class LegendaryPolicyTest {
         assertThat(one.hasCondition(Condition.STUNNED)).isFalse();
     }
 
+    /** The one that has 10 left is worth 10 of the 20 it is expected to take, and is finished all the same before the next one is hurt. */
+    @Test
+    void aSpellForOneCreatureDoesNotPassOverWhomItCouldFinish() {
+        LegendaryOption gaze = LegendaryOption.of(gaze(Dice.of(0, 1, 40), null), false);
+        Combatant nearly = new Combatant(unarmed(FIRST, EARLY, EAST, 10).build());
+        Combatant fresh = new Combatant(unarmed(LAST, EARLY, WEST, STURDY).build());
+        assertThat(deeds(1, new Combatant(dragon(1, gaze).build()), nearly, fresh)).isNotEmpty();
+        assertThat(nearly.isConscious()).isFalse();
+    }
+
+    /** Of two it takes the one that has more to lose by it, though that one stands second. */
+    @Test
+    void aSpellForOneCreatureGoesAtWhomItTakesTheMostFrom() {
+        Combatant unarmed = new Combatant(unarmed(FIRST, LATE, EAST, STURDY).build());
+        Combatant armed = new Combatant(hero(LAST, LATE, WEST).build());
+        LegendaryOption gaze = LegendaryOption.of(gaze(Dice.of(0, 1, 4), null, Rider.of(Condition.STUNNED, Until.MINUTE)), true);
+        assertThat(deeds(1, new Combatant(dragon(1, gaze).build()), unarmed, armed)).hasSize(1);
+        assertThat(armed.hasCondition(Condition.STUNNED)).isTrue();
+        assertThat(unarmed.hasCondition(Condition.STUNNED)).isFalse();
+    }
+
     // ---- nothing worth doing ----------------------------------------------------------------------
 
     /** Then the legendary action is kept for a better moment. */

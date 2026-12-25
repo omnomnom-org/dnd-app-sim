@@ -851,6 +851,11 @@ monster's attacks in the same place and the same way a caster weighs a spell aga
   attacks of each opponent that can act and has a turn before the boss's next, at the assumed chance of 0.6 that they
   hit. That is also what the spell is worth when it weighs casting it, 0 while it concentrates on another. On its own
   turn a hidden boss acts as ever.
+- **A legendary option for one creature goes at whom it takes the most from, whatever that one has left.** What it is
+  worth beside the other options ends at the victim's last Hit Points, but not the choice of the victim: a kraken would
+  else leave a hero with 20 Hit Points standing and strike at one that can lose all of the 24.75 it expects of its Storm
+  Bolt, turn after turn. Of equals it is the first, so it goes on with whom it has begun on. On its own turn a creature
+  has a target, and a save action for one creature in its routine goes at that.
 - **Standing up and breaking free.** A creature that lies Prone and can stand up does so before anything else. One that
   is held attacks or casts from where it is held if it can; only when it could do nothing to anybody does it spend its
   action to break free, and then it closes in with its movement. (In the prototype of this work, breaking free first won

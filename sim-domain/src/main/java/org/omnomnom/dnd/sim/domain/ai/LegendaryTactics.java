@@ -1,6 +1,7 @@
 package org.omnomnom.dnd.sim.domain.ai;
 
 import java.util.Optional;
+import java.util.function.ToDoubleFunction;
 import org.omnomnom.dnd.sim.domain.combat.Aim;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
@@ -9,6 +10,7 @@ import org.omnomnom.dnd.sim.domain.combat.Outlook;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction;
 import org.omnomnom.dnd.sim.domain.combat.SelfSpell;
 import org.omnomnom.dnd.sim.domain.core.Condition;
+import org.omnomnom.dnd.sim.domain.grid.Area;
 
 /**
  * What the options of its legendary actions are worth to a boss, by the measures of its own turn: an attack counts what it does
@@ -27,8 +29,15 @@ final class LegendaryTactics {
         return Math.min(Footing.of(outlook).against(target).worth(attack), target.hp()) - givenAwayByADeed(outlook);
     }
 
+    /**
+     * What an option is worth ends at what a victim has left. Whom it goes at does not: by the capped worth a spell for one creature
+     * would pass over the one that it could finish for another that has more to lose, and bring nobody down.
+     */
     static Optional<Aim> bestAim(Outlook outlook, SaveAction action) {
-        Optional<Aim> best = Aim.best(outlook, action, victim -> SaveActionTactics.worth(outlook, action, victim));
+        ToDoubleFunction<Combatant> worth = victim -> SaveActionTactics.worth(outlook, action, victim);
+        Optional<Aim> best = action.area() instanceof Area.Single each
+                ? Aim.atCreatures(outlook, action, each.creatures(), victim -> SaveActionTactics.worthWhateverItHasLeft(outlook, action, victim), worth)
+                : Aim.best(outlook, action, worth);
         return action.givesItsUserAway() ? best.map(aim -> aim.less(givenAwayByADeed(outlook))) : best;
     }
 
