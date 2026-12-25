@@ -1,0 +1,295 @@
+package org.omnomnom.dnd.sim.domain.ai;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.function.UnaryOperator;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.omnomnom.dnd.sim.domain.combat.AttackKind;
+import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
+import org.omnomnom.dnd.sim.domain.combat.AttackRoutine;
+import org.omnomnom.dnd.sim.domain.combat.Combatant;
+import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
+import org.omnomnom.dnd.sim.domain.combat.EffectSpec;
+import org.omnomnom.dnd.sim.domain.combat.Encounter;
+import org.omnomnom.dnd.sim.domain.combat.Ending;
+import org.omnomnom.dnd.sim.domain.combat.Limits;
+import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
+import org.omnomnom.dnd.sim.domain.combat.ResourceSpec;
+import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
+import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
+import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
+import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
+import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
+import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
+import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
+import org.omnomnom.dnd.sim.domain.content.feature.WildShapeFeature;
+import org.omnomnom.dnd.sim.domain.core.Ability;
+import org.omnomnom.dnd.sim.domain.core.AbilityScores;
+import org.omnomnom.dnd.sim.domain.core.DamageResponse;
+import org.omnomnom.dnd.sim.domain.core.DamageType;
+import org.omnomnom.dnd.sim.domain.core.Side;
+import org.omnomnom.dnd.sim.domain.dice.Dice;
+import org.omnomnom.dnd.sim.domain.grid.Cell;
+import org.omnomnom.dnd.sim.domain.grid.Grid;
+import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
+
+/**
+ * When a druid takes the form of a Beast. Its Flame deals 10 at +3 to hit, and so is worth 6 at the assumed chance to hit of
+ * 0.6; a Bite that hits with +3 as well is worth the same share of its damage.
+ */
+class WildShapePolicyTest {
+
+    private static final Grid FIELD = Grid.open(40, 12);
+    private static final int OWN_SPEED = 30;
+    private static final int SPELL_ATTACK = 3;
+    private static final String FOE = "foe";
+    private static final String BITE = "Bite at foe";
+    private static final String FLAME = "Flame";
+    private static final List<SpellcastingSpec.Slot> NO_SLOT = List.of();
+    /** Beside the druid, which stands on cell 5. */
+    private static final int BESIDE = 6;
+    /** 25 ft from it: within its own Speed of 30. */
+    private static final int NEAR = 10;
+
+    private static Cell at(int x) {
+        return new Cell(x, 5);
+    }
+
+    private static Dice flat(int amount) {
+        return Dice.of(0, 1, amount);
+    }
+
+    private static CombatantSpec.Builder spec(String id, Side side, int x, int hp) {
+        return CombatantSpec.builder(id, id, side, 5, AbilityScores.allTens(), 1, hp).position(at(x));
+    }
+
+    private static AttackProfile bite(int attackBonus, int damage) {
+        return AttackProfile.builder("Bite", AttackKind.MELEE, attackBonus, flat(damage), DamageType.PIERCING).reachFt(5).build();
+    }
+
+    /** A Beast that bites so often on its turn. */
+    private static CombatantSpec beast(int speedFt, int bites, AttackProfile bite) {
+        AttackRoutine.Slot slot = new AttackRoutine.Slot(List.of(bite));
+        return spec("beast", Side.PARTY, 0, 10).speedFt(speedFt).attacks(List.of(bite)).extraAttacks(bites - 1)
+                .routines(List.of(new AttackRoutine(Collections.nCopies(bites, slot)))).build();
+    }
+
+    private static CombatantSpec aBeast(int damage) {
+        return beast(OWN_SPEED, 1, bite(SPELL_ATTACK, damage));
+    }
+
+    private static Spell aFlame() {
+        return new Spell("flame", FLAME, 0, Spell.CastingTime.ACTION, 60, false,
+                SpellKind.AttackDamage.of((slot, level) -> flat(10), DamageType.FIRE));
+    }
+
+    /** A druid with a mace, the Flame, Cure Wounds and Moonbeam, and one use of Wild Shape. */
+    private static CombatantSpec.Builder druidSpec(CombatantSpec beast, List<SpellcastingSpec.Slot> slots) {
+        return spec("druid", Side.PARTY, 5, 100)
+                .attacks(List.of(AttackProfile.builder("Mace", AttackKind.MELEE, SPELL_ATTACK, flat(1), DamageType.BLUDGEONING).reachFt(5).build()))
+                .spellcasting(new SpellcastingSpec(Ability.WIS, slots, List.of(aFlame()), List.of(SpellCatalog.CURE_WOUNDS, SpellCatalog.MOONBEAM), false))
+                .features(List.of(() -> new WildShapeFeature(beast)))
+                .resources(List.of(ResourceSpec.longRest(ResourceIds.WILD_SHAPE, 1)));
+    }
+
+    /** A druid without a slot left. */
+    private static Combatant aDruid(CombatantSpec beast) {
+        return new Combatant(druidSpec(beast, NO_SLOT).build());
+    }
+
+    private static Combatant foe(int x) {
+        return foe(x, 100, spec -> spec);
+    }
+
+    private static Combatant foe(int x, int hp, UnaryOperator<CombatantSpec.Builder> with) {
+        return new Combatant(with.apply(spec(FOE, Side.ENEMY, x, hp)).build());
+    }
+
+    /** What the druid does on its next turn: its attacks and its casts, in order. */
+    private static List<String> deeds(Combatant druid, Combatant... others) {
+        List<Combatant> all = new ArrayList<>(List.of(druid));
+        all.addAll(List.of(others));
+        EventLog log = new EventLog();
+        TurnPolicy policy = TacticalPolicy.create(new TacticsWeights(2, 1, 0.1, 5, 0.6));
+        Encounter e = Encounter.builder(FIELD, all, new LabeledRandom(11)).policyFor(c -> c == druid ? policy : TurnPolicy.IDLE).sink(log).build();
+        e.rollInitiative();
+        e.runRound();
+        List<String> deeds = new ArrayList<>();
+        for (CombatEvent event : log.events()) {
+            if (event instanceof CombatEvent.Attack attack) {
+                deeds.add(attack.weapon() + " at " + attack.target());
+            } else if (event instanceof CombatEvent.SpellCast cast) {
+                deeds.add(cast.spell());
+            }
+        }
+        return deeds;
+    }
+
+    // ---- only without a slot --------------------------------------------------------------------
+
+    @Test
+    void withoutASlotItTakesTheFormThatIsWorthMoreAndAttacksInIt() {
+        Combatant druid = aDruid(aBeast(11));
+
+        assertThat(deeds(druid, foe(NEAR))).containsExactly(BITE);
+
+        assertThat(druid.activeForm()).isNotNull();
+        assertThat(druid.tempHp()).isEqualTo(5);
+        assertThat(druid.resourceCount(ResourceIds.WILD_SHAPE)).isZero();
+    }
+
+    /** A slot of level 1 is one for Cure Wounds, one of level 2 for Moonbeam as well: it stays what it is, however strong the Beast. */
+    @ParameterizedTest
+    @ValueSource(ints = {1, 2})
+    void whileASlotIsLeftForASpellItKeepsItsOwnForm(int slotLevel) {
+        Combatant druid = new Combatant(druidSpec(aBeast(50), List.of(new SpellcastingSpec.Slot(slotLevel, 1))).build());
+
+        assertThat(deeds(druid, foe(NEAR))).hasSize(1).doesNotContain(BITE);
+        assertThat(druid.activeForm()).isNull();
+    }
+
+    @Test
+    void aSlotTooLowForAnySpellItKnowsIsNoSlot() {
+        Combatant druid = new Combatant(druidSpec(aBeast(11), NO_SLOT)
+                .spellcasting(new SpellcastingSpec(Ability.WIS, List.of(new SpellcastingSpec.Slot(1, 2)), List.of(aFlame()),
+                        List.of(SpellCatalog.MOONBEAM), false)).build());
+
+        assertThat(deeds(druid, foe(NEAR))).containsExactly(BITE);
+    }
+
+    // ---- what the two are worth -----------------------------------------------------------------
+
+    @ParameterizedTest
+    @CsvSource({"1, 10, Flame", "1, 11, Bite at foe", "2, 5, Flame", "2, 6, Bite at foe"})
+    void theWholeActionOfTheBeastIsWeighedAgainstTheCantrip(int bites, int damage, String deed) {
+        List<String> deeds = deeds(aDruid(beast(OWN_SPEED, bites, bite(SPELL_ATTACK, damage))), foe(NEAR));
+
+        assertThat(deeds).containsOnly(deed);
+    }
+
+    /** Two points less to hit are 0.5 of 12 against 0.6 of 10, and two more 0.7 of 8 or 9. */
+    @ParameterizedTest
+    @CsvSource({"1, 12, Flame", "1, 13, Bite at foe", "5, 8, Flame", "5, 9, Bite at foe"})
+    void theBeastHitsWithTheBonusInItsStatBlock(int attackBonus, int damage, String deed) {
+        assertThat(deeds(aDruid(beast(OWN_SPEED, 1, bite(attackBonus, damage))), foe(NEAR))).containsExactly(deed);
+    }
+
+    /** With an enemy at arm's length the Flame is rolled with Disadvantage: it is worth 6 of its 10 there. */
+    @ParameterizedTest
+    @CsvSource({"6, Flame", "7, Bite at foe"})
+    void besideAnEnemyTheCantripIsWorthLess(int damage, String deed) {
+        assertThat(deeds(aDruid(aBeast(damage)), foe(BESIDE))).containsExactly(deed);
+    }
+
+    /** What cannot hurt the target is worth nothing. */
+    @ParameterizedTest
+    @CsvSource({"FIRE, 1, Bite at foe", "PIERCING, 50, Flame"})
+    void theTypeOfTheDamageCounts(DamageType immuneTo, int damage, String deed) {
+        Combatant foe = foe(NEAR, 100, spec -> spec.damageResponses(Map.of(immuneTo, DamageResponse.IMMUNE)));
+
+        assertThat(deeds(aDruid(aBeast(damage)), foe)).containsExactly(deed);
+    }
+
+    /** Both would take the 5 Hit Points it has left: a use of Wild Shape gains nothing. With 7 left the Bite does more. */
+    @ParameterizedTest
+    @CsvSource({"5, Flame", "7, Bite at foe"})
+    void moreThanTheTargetHasLeftIsWorthNoMore(int hp, String deed) {
+        assertThat(deeds(aDruid(aBeast(30)), foe(NEAR, hp, spec -> spec))).containsExactly(deed);
+    }
+
+    // ---- whom it can get at ---------------------------------------------------------------------
+
+    /** It bites 5 ft beyond where its Speed takes it: at 50 ft with a Speed of 45, and at 20 ft with one of 15, whatever the druid's is. */
+    @ParameterizedTest
+    @CsvSource({"45, 15, Bite at foe", "40, 15, Flame", "45, 16, Flame", "15, 9, Bite at foe", "15, 10, Flame"})
+    void itIsTheSpeedOfTheBeastThatDecidesWhomItCanGetAt(int beastSpeedFt, int x, String deed) {
+        Combatant druid = aDruid(beast(beastSpeedFt, 1, bite(SPELL_ATTACK, 11)));
+
+        assertThat(deeds(druid, foe(x))).containsExactly(deed);
+        assertThat(druid.activeForm() != null).isEqualTo(BITE.equals(deed));
+    }
+
+    /** The far one is nearly down and the one to attack; the Beast gets only at the other, and is weighed against that. */
+    @Test
+    void theFormIsWeighedAgainstWhomItGetsAt() {
+        Combatant wounded = foe(16);
+        wounded.takeDamage(90);
+        Combatant other = new Combatant(spec("other", Side.ENEMY, NEAR, 100).build());
+
+        assertThat(deeds(aDruid(aBeast(30)), wounded, other)).containsExactly("Bite at other");
+    }
+
+    // ---- what it takes --------------------------------------------------------------------------
+
+    @Test
+    void withoutAUseItCastsItsCantrip() {
+        Combatant druid = aDruid(aBeast(50));
+        druid.spendResource(ResourceIds.WILD_SHAPE);
+
+        assertThat(deeds(druid, foe(NEAR))).containsExactly(FLAME);
+    }
+
+    /** One that has its action or a Bonus Action would shape and do nothing in the form. */
+    @Test
+    void whoHasOnlyOneOfTheTwoActionsKeepsItForTheCantrip() {
+        Combatant druid = aDruid(aBeast(50));
+        druid.applyEffect(EffectSpec.of("dretch", "Fetid Cloud", Ending.OPEN).limiting(Limits.NONE.withActionOrBonus()));
+
+        assertThat(deeds(druid, foe(NEAR))).containsExactly(FLAME);
+        assertThat(druid.resourceCount(ResourceIds.WILD_SHAPE)).isEqualTo(1);
+    }
+
+    // ---- in the form ----------------------------------------------------------------------------
+
+    @Test
+    void itStaysInTheFormWithoutAnotherUseAsLongAsItGetsAtSomebody() {
+        Combatant druid = aDruid(aBeast(11));
+        druid.enterForm(aBeast(11));
+        druid.takeDamage(10);
+
+        assertThat(deeds(druid, foe(NEAR))).containsExactly(BITE);
+        assertThat(druid.resourceCount(ResourceIds.WILD_SHAPE)).isEqualTo(1);
+        assertThat(druid.tempHp()).isZero();
+    }
+
+    /** The foe is 50 ft away: too far to walk to, and within the 60 ft of the Flame. */
+    @Test
+    void itLeavesTheFormWhenItGetsAtNobodyAndTheCantripDoes() {
+        Combatant druid = aDruid(aBeast(50));
+        druid.enterForm(aBeast(50));
+
+        assertThat(deeds(druid, foe(15))).containsExactly(FLAME);
+        assertThat(druid.activeForm()).isNull();
+    }
+
+    /** 65 ft away nothing it has carries, and proof against fire the Flame is no use: it stays what it is and closes in. */
+    @ParameterizedTest
+    @CsvSource({"18, COLD", "15, FIRE"})
+    void itKeepsTheFormWhenTheCantripWouldDoNothingEither(int x, DamageType immuneTo) {
+        Combatant druid = aDruid(aBeast(50));
+        druid.enterForm(aBeast(50));
+
+        assertThat(deeds(druid, foe(x, 100, spec -> spec.damageResponses(Map.of(immuneTo, DamageResponse.IMMUNE))))).isEmpty();
+        assertThat(druid.activeForm()).isNotNull();
+        assertThat(druid.position()).isNotEqualTo(at(5));
+    }
+
+    // ---- everybody else -------------------------------------------------------------------------
+
+    @ParameterizedTest
+    @EnumSource(Side.class)
+    void aCasterWithoutWildShapeCastsAsBefore(Side side) {
+        Combatant caster = new Combatant(druidSpec(aBeast(50), NO_SLOT).features(List.of()).build());
+        Combatant other = new Combatant(spec("bystander", side, 30, 100).build());
+
+        assertThat(deeds(caster, foe(NEAR), other)).containsExactly(FLAME);
+    }
+}

@@ -32,7 +32,8 @@ import org.omnomnom.dnd.sim.domain.grid.GridMath;
  * best, move into range with the build's best weapon or spell, and use every attack the turn allows. Before all of
  * that a creature that lies Prone stands up; after it, one that is held and could do nothing tries to break free.
  * Healing, buffing, Lay on Hands, Steady Aim, marks (Hunter's Mark, Hex) and Quickened cantrips are handled by their own
- * steps, and a monster's actions that force saving throws (a breath weapon, a roar) by {@link SaveActionTactics}.
+ * steps, a monster's actions that force saving throws (a breath weapon, a roar) by {@link SaveActionTactics}, and the forms a
+ * druid takes by {@link WildShapeTactics}.
  *
  * <p>A policy is a pure function of the {@link TurnApi}, so one instance can safely drive any number of concurrent
  * fights. It began as a port of {@code sim/src/ai/policy.ts}; ties resolve to the first candidate, exactly as
@@ -200,7 +201,7 @@ public final class TacticalPolicy {
      * How close the creature must be to make every attack of its strongest routine with the strongest profile: the routine
      * that is worth most if every attack hits, the first of equals.
      */
-    private static int routineRangeFt(List<AttackRoutine> routines) {
+    static int routineRangeFt(List<AttackRoutine> routines) {
         AttackRoutine strongest = Picks.firstMax(routines, r -> routineDamage(r, Footing.FREE)).orElseThrow();
         return strongest.slots().stream().mapToInt(s -> weaponRangeFt(bestOption(s))).min().orElseThrow();
     }
@@ -463,6 +464,17 @@ public final class TacticalPolicy {
                         .filter(slot -> slot >= spell.level())
                         .map(slot -> new Castable(spell, slot)));
         return Stream.concat(cantrips, levelled).toList();
+    }
+
+    /** What the best cantrip the creature knows is worth, cast from where it stands; 0 when none carries to its target or hurts it. */
+    private static double cantripFromHere(TurnApi api, Targets targets, TacticsWeights weights) {
+        Combatant self = api.self();
+        Footing here = Footing.of(api, weights);
+        return self.cantrips().stream()
+                .map(cantrip -> choice(self, new Castable(cantrip, 0), targets, here))
+                .filter(cast -> GridMath.distanceFt(self.position(), cast.target().position()) <= cast.rangeFt())
+                .mapToDouble(SpellChoice::ev)
+                .reduce(0, Math::max);
     }
 
     private static SpellChoice choice(Combatant self, Castable cast, Targets targets, Footing here) {
@@ -1025,8 +1037,8 @@ public final class TacticalPolicy {
         // Every step up to the action goes through this: no Bonus Action may cost a creature its action.
         TurnApi api = ActionFirst.of(turn);
         MovementTactics moves = new MovementTactics(api, weights);
-        // Rage and Wild Shape last, so they are worth the most when they begin the turn: nothing else the creatures that
-        // have them can do with a Bonus Action comes before them.
+        // Rage lasts, so it is worth the most when it begins the turn: nothing else a creature that has it can do with a
+        // Bonus Action comes before it.
         api.startLastingFeature();
         // A creature that lies Prone and can stand up does, before anything else: everything after it is worked out with
         // the movement that is left.
@@ -1062,6 +1074,8 @@ public final class TacticalPolicy {
         if (aimed.isPresent()) {
             strike(api, moves, aimed.get(), targets, weights);
         } else {
+            WildShapeTactics.chooseForm(
+                    api, moves, targets.damage(), targets.toAttack(), () -> cantripFromHere(api, targets, weights), weights);
             castOrAttack(api, moves, targets, weights);
         }
         breakFree(api, moves, targets);
@@ -1090,7 +1104,8 @@ public final class TacticalPolicy {
     /**
      * A creature that has one of its action and its Bonus Action has kept the action until now ({@link ActionFirst}). One
      * whose action is still there had no use for it: it asks once more for what it gave up for it, a heal, or else the Rage
-     * or Wild Shape it would have begun the turn with. The first of them to be legal spends both.
+     * it would have begun the turn with. The first of them to be legal spends both. A form of a Beast is taken for its
+     * attacks and so not without the action.
      */
     private static void bonusActionInsteadOfTheAction(TurnApi turn) {
         if (!turn.resources().actionOrBonus() || !turn.resources().action()) {

@@ -11,14 +11,20 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.omnomnom.dnd.sim.adapter.out.content.SqliteContentSource;
+import org.omnomnom.dnd.sim.domain.ai.TacticalPolicy;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.Conditions;
+import org.omnomnom.dnd.sim.domain.combat.Encounter;
 import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
+import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
+import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
+import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
@@ -39,6 +45,8 @@ import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
+import org.omnomnom.dnd.sim.domain.grid.Grid;
+import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
 import org.omnomnom.dnd.sim.domain.scenario.PartyScenarios;
 import org.omnomnom.dnd.sim.domain.scenario.PartyTemplate;
 
@@ -47,6 +55,7 @@ class CasterPackagesTest {
 
     private static final int[] LEVELS = {3, 5, 11, 17};
     private static final List<Integer> CASTING_STAT_FIRST = List.of(5, 2, 1, 0, 3, 4);
+    private static final List<Integer> WISDOM_FIRST = List.of(5, 1, 2, 3, 0, 4);
 
     static final Map<Integer, MartialCatalog> CATALOGS = new LinkedHashMap<>();
     static final Map<Integer, Map<Role, Fillers.Filler>> FILLERS = new LinkedHashMap<>();
@@ -225,6 +234,38 @@ class CasterPackagesTest {
 
         druid.longRest();
         assertThat(druid.resourceCount(ResourceIds.WILD_SHAPE)).isEqualTo(uses);
+    }
+
+    /**
+     * What a druid of the package does with its slots spent, against an ogre 25 ft away and against one beside it, where its
+     * Produce Flame has Disadvantage. Its cantrip grows with it and the Beast does not: from level 11 it seldom gains by a form.
+     */
+    @ParameterizedTest
+    @CsvSource({
+        "3, Bite, Bite", "5, Bite, Bite", "11, Produce Flame, Rend", "17, Produce Flame, Produce Flame",
+    })
+    void aDruidWithoutASlotTakesTheFormWhileTheBeastDoesMoreThanTheCantrip(int level, String atADistance, String besideIt) {
+        assertThat(whatItDoesWithoutASlot(level, new Cell(10, 5))).isEqualTo(atADistance);
+        assertThat(whatItDoesWithoutASlot(level, new Cell(6, 5))).isEqualTo(besideIt);
+    }
+
+    private static String whatItDoesWithoutASlot(int level, Cell ogreAt) {
+        Combatant druid = hero(BuildClass.DRUID, WISDOM_FIRST, level);
+        druid.setPosition(new Cell(5, 5));
+        while (!druid.availableSlotLevels().isEmpty()) {
+            druid.spendSlot(druid.availableSlotLevels().get(0));
+        }
+        Combatant ogre = MonsterCompiler.spawn(MONSTERS.require("ogre"), new MonsterCompiler.Placement("ogre", Side.ENEMY, ogreAt));
+        EventLog log = new EventLog();
+        Encounter fight = Encounter.builder(Grid.open(20, 12), List.of(druid, ogre), new LabeledRandom(3))
+                .policyFor(c -> c == druid ? TacticalPolicy.DEFAULT : TurnPolicy.IDLE).sink(log).build();
+        fight.rollInitiative();
+        fight.runRound();
+        return log.events().stream().flatMap(event -> switch (event) {
+            case CombatEvent.Attack attack -> Stream.of(attack.weapon());
+            case CombatEvent.SpellCast cast -> Stream.of(cast.spell());
+            default -> Stream.<String>empty();
+        }).findFirst().orElseThrow();
     }
 
     // ---- spells -------------------------------------------------------------------------------------------------

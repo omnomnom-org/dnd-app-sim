@@ -132,6 +132,8 @@ final class MovementTactics {
 
     private final TurnApi api;
     private final TacticsWeights weights;
+    /** What the creature could walk further than it can; 0 except to ask what it could do with another Speed. */
+    private final int furtherFt;
 
     /** What is laid out from where the creature stands; null until the planner is asked, and again once it has walked. */
     private Ground laidOut;
@@ -149,8 +151,18 @@ final class MovementTactics {
     private boolean walkedToHelp;
 
     MovementTactics(TurnApi api, TacticsWeights weights) {
+        this(api, weights, 0);
+    }
+
+    /**
+     * The movement of the creature if its Speed were another: to be asked where it could get, not to walk with.
+     *
+     * @param furtherFt how much further it could then walk; negative for less far
+     */
+    MovementTactics(TurnApi api, TacticsWeights weights, int furtherFt) {
         this.api = api;
         this.weights = weights;
+        this.furtherFt = furtherFt;
     }
 
     // ---- what a walk risks ---------------------------------------------------------------------
@@ -472,6 +484,12 @@ final class MovementTactics {
         dashInSight = false;
     }
 
+    /** The creature has another form, and so another Speed and other attacks: whom it can get at with them is worked out anew. */
+    void afterAChangeOfForm() {
+        planAfresh();
+        attacked = null;
+    }
+
     /**
      * The creature has just broken free of what held it: it has its movement, and whom it can get at with it is worked
      * out anew. It stands up if it lies Prone, and closes in on that creature; its action is spent.
@@ -485,7 +503,7 @@ final class MovementTactics {
 
     /** The movement the creature can walk with: none while it lies Prone, since it does not crawl. */
     private int movementFt() {
-        return api.self().hasCondition(Condition.PRONE) ? 0 : api.resources().movementFt();
+        return api.self().hasCondition(Condition.PRONE) ? 0 : Math.max(0, api.resources().movementFt() + furtherFt);
     }
 
     // ---- what is asked of the turn --------------------------------------------------------------
