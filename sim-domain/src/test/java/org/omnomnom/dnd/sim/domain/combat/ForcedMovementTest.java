@@ -156,6 +156,18 @@ class ForcedMovementTest {
         assertThat(fight.of(CombatEvent.Move.class)).isEmpty();
     }
 
+    /** Two creatures on one cell make no line to move along. */
+    @Test
+    void whoSharesTheMonstersCellGoesNowhere() {
+        Combatant monster = foe("monster", at(3, 5), HAMMER);
+        Combatant hero = hero("hero", 100, at(4, 5));
+        Skirmish fight = skirmish(ground(), monster, hero);
+        hero.setPosition(monster.position());
+        new ForcedMovement(fight.ctx(), fight.effects()).move(hero, monster, PUSH);
+        assertThat(hero.position()).isEqualTo(at(3, 5));
+        assertThat(fight.of(CombatEvent.Move.class)).isEmpty();
+    }
+
     // ---- it is not a walk ----------------------------------------------------------------------
 
     /** It goes past the monster's friend, whose reach it leaves, though it can neither walk nor come nearer to what it fears. */

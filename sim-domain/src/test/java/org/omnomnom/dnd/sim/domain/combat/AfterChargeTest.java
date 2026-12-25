@@ -11,6 +11,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
+import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
+import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Side;
@@ -138,6 +141,17 @@ class AfterChargeTest {
         assertCharged(turn, false);
     }
 
+    /** The feet that something else moved it are no feet it has walked, nor do they join what it walked before and after. */
+    @Test
+    void whoIsPushedOnBetweenTwoWalksHasNotWalkedThemAsOne() {
+        Combatant boar = boar(4, 5);
+        TurnApi turn = skirmish(boar, hero).turnOf(boar, SPEED);
+        turn.move(along(4, 7));
+        boar.setPosition(at(8, 5));
+        turn.move(along(8, 9));
+        assertCharged(turn, false);
+    }
+
     /** What is walked in one turn is no charge in the next, nor is an attack made on another creature's turn. */
     @Test
     void aChargeIsOfTheCreaturesOwnTurn() {
@@ -161,6 +175,19 @@ class AfterChargeTest {
 
     @Test
     void aSpellBetweenTheWalkAndTheAttackEndsTheCharge() {
+        SpellcastingSpec casting = new SpellcastingSpec(
+                Ability.WIS, List.of(new SpellcastingSpec.Slot(1, 4)), List.of(), List.of(SpellCatalog.HEALING_WORD), false);
+        Combatant boar = new Combatant(
+                Skirmish.spec("boar", Side.ENEMY, 100, at(5, 5)).speedFt(SPEED).attacks(List.of(GORE)).spellcasting(casting).build());
+        boar.setHp(50);
+        TurnApi turn = skirmish(boar, hero).turnOf(boar, SPEED);
+        turn.move(along(5, 9));
+        assertThat(turn.castSpell(SpellCatalog.HEALING_WORD, boar)).isPresent();
+        assertCharged(turn, false);
+    }
+
+    @Test
+    void whatEndsAChargeLeavesTheCreatureHavingMoved() {
         TurnResources turn = new TurnResources(SPEED, 0);
         turn.step(at(5, 5), at(6, 5), 5);
         turn.step(at(6, 5), at(7, 5), 5);
