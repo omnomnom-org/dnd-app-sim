@@ -424,7 +424,6 @@ class MonsterMechanicsFileTest {
                 LEGENDARY_ACTION, "Radiant Teleport", Shape.EMANATION, 10, 0, 0, true, List.of(), false, false, List.of(), List.of(), "preamble", false, null, null));
     }
 
-    /** "One creature within 5 feet that has the Prone condition", "one creature Grappled by the chuul": eight rows, and nobody else is a target. */
     /** What a creature saves against when it starts its turn near the monster: three of them wherever it is, one while it can act. */
     @Test
     void readsTheAurasThatATurnStartsIn() {
@@ -455,6 +454,10 @@ class MonsterMechanicsFileTest {
         }
     }
 
+    /**
+     * "One creature within 5 feet that has the Prone condition", "one creature Grappled by the chuul": eight rows, and nobody else is a
+     * target. And one aura asks what somebody is.
+     */
     @Test
     void saysWhatStateATargetMustBeIn() {
         assertThat(save("elephant", "Trample")).isEqualTo(new SaveAction(
