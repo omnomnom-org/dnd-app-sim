@@ -13,8 +13,9 @@ The work is a fix pass plus four phases. **The fix pass, phase 1 (attack routine
 [Conditions](#conditions-what-a-hit-and-a-failed-save-do)), **traits, reactions and dying** (rules version 7; see
 [Traits, reactions and dying](#traits-reactions-and-dying)), **save actions inside a Multiattack, charges, rampages and
 teleports** (rules version 9; see [Routines and moves](#routines-and-moves)), and **effects in two stages, what a charge
-adds to a hit, pushes and pulls, damage that goes on, and the auras a turn starts in** (rules version 12), and **what burns
-around a monster at the end of its turns** (rules version 15; see [Longer effects](#longer-effects)). The rest of phase 3, and phase 4, are planned in [What is left](#what-is-left).
+adds to a hit, pushes and pulls, damage that goes on, and the auras a turn starts in** (rules version 12), and **what
+burns around a monster at the end of its turns** (rules version 15; see [Longer effects](#longer-effects)). The rest of
+phase 3, and phase 4, are planned in [What is left](#what-is-left).
 
 ## Decisions
 
@@ -386,8 +387,8 @@ what burning does is not in the seed.
 
 **In the log.** What an effect costs is an `ability` event with the name of the attack or action it came with, by
 whoever caused it, of cost `none` with the damage or the Hit Points lost, after all that it caused. An aura is one too,
-with one target and no damage, for each creature that saves; what burns around a monster is one for all it burns. A push or a pull is a `move` of the creature moved, with
-`costFt` 0, before the conditions that come with it.
+with one target and no damage, for each creature that saves; what burns around a monster is one for all it burns. A push
+or a pull is a `move` of the creature moved, with `costFt` 0, before the conditions that come with it.
 
 ## How complete a monster is
 
@@ -855,10 +856,10 @@ These are choices, not facts from the SRD. Each is visible in the overrides file
 - **Stone is for good.** A creature that nothing in the fight turns back is out of it, and nobody has the spell that would.
 - **The infernal wound is closed by nobody on purpose.** The Medicine check and the Holy Water of its text are offered
   to nobody: the simulator has neither skills nor flasks.
-- **An aura asks or burns opponents only**, as every area here, though the texts of Stench say "any creature" and those of the
-  balor, the fire elemental and the remorhaz "each creature" (the azer and the salamander choose). So a monster walks past
-  a ghast or a balor of its own side, and stands beside it, as if it were used to it. A hero's species is not known; it
-  counts as a Humanoid for the sea hag, as every hero does.
+- **An aura asks or burns opponents only**, as every area here, though the texts of Stench say "any creature" and those
+  of the balor, the fire elemental and the remorhaz "each creature" (the azer and the salamander choose). So a monster
+  walks past a ghast or a balor of its own side, and stands beside it, as if it were used to it. A hero's species is not
+  known; it counts as a Humanoid for the sea hag, as every hero does.
 - **A creature that cannot act loses the whole turn**, its movement too, also one that is Stunned and whose Speed the
   text leaves alone: the policy has nothing to walk for.
 - **An effect that lasts ten minutes or an hour lasts the fight**, and nothing that a fight did to a hero goes with it
@@ -1125,9 +1126,9 @@ test harness.
 - `CircumstancesTest`, `RollCircumstancesTest`, `EffectsTest`, `ProneAndFearTest`, `HoldsAndLimitsTest`, `RidersTest`,
   `ConditionPolicyTest`: the rules of [Conditions](#conditions-what-a-hit-and-a-failed-save-do) in the engine and what
   the policy makes of them; and the 400 walks of `MovementFuzzTest`, some of whose blows knock down or paralyze.
-- `TwoStagesTest`, `StoneAndCharmTest`, `AfterChargeTest`, `ForcedMovementTest`, `StartOfTurnTest`, `AurasTest`, `EndOfTurnTest`:
-  the rules of [Longer effects](#longer-effects) in the engine; `WakingTest` has whom waking gives a turn, and
-  `WakingPolicyTest` whom a creature wakes.
+- `TwoStagesTest`, `StoneAndCharmTest`, `AfterChargeTest`, `ForcedMovementTest`, `StartOfTurnTest`, `AurasTest`,
+  `EndOfTurnTest`: the rules of [Longer effects](#longer-effects) in the engine; `WakingTest` has whom waking gives a
+  turn, and `WakingPolicyTest` whom a creature wakes.
 - `DyingTest`, `DamageTraitsTest`, `TraitRollsTest`, `ParryTest`, `HarmlessDamagePolicyTest`: the rules of
   [Traits, reactions and dying](#traits-reactions-and-dying) in the engine and in the policy. `TraitGrammarTest` and
   `TraitsReaderTest` hold what is read of a trait, and that one word more stops the generator.
