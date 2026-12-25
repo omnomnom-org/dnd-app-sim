@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -102,16 +103,12 @@ class ChanceToHitPolicyTest {
 
     /** What the actor attacks with and casts, in order. */
     private static List<String> deeds(EventLog log) {
-        List<String> deeds = new ArrayList<>();
-        for (CombatEvent event : log.events()) {
-            switch (event) {
-                case CombatEvent.Attack attack -> deeds.add(attack.weapon());
-                case CombatEvent.SpellCast cast -> deeds.add(cast.spell());
-                case CombatEvent.AbilityUse use -> deeds.add(use.ability());
-                default -> { }
-            }
-        }
-        return deeds;
+        return log.events().stream().flatMap(event -> switch (event) {
+            case CombatEvent.Attack attack -> Stream.of(attack.weapon());
+            case CombatEvent.SpellCast cast -> Stream.of(cast.spell());
+            case CombatEvent.AbilityUse use -> Stream.of(use.ability());
+            default -> Stream.<String>of();
+        }).toList();
     }
 
     /**

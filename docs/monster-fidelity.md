@@ -1025,7 +1025,7 @@ test harness.
     expected to be lost; the bugbear warrior, the bugbear stalker and the mimic are expected to take hold first. A turn with a
     save action in its Multiattack is checked part by part, in order. With the test's seeds, 203 turns go to a save action
     alone. The target's Armor Class is 9 above the bonus of the monster's surest attack, and what each attack is worth is worked out
-    from its own bonus in the seed.
+    from its own bonus in the seed. The turns are the rule's at 2 and at 15 above it as well.
   - **The same twelve rounds among three opponents** that fail every save, each on a cell of its own: two in a row
     beside the monster, 5 ft and 10 ft away, and one 10 ft away at a right angle to them. A save action is now worth
     what it deals to all it catches, and each turn must still be the one the rule gives. Every use, legendary actions

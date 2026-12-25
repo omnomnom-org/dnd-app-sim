@@ -24,6 +24,8 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.omnomnom.dnd.sim.domain.ai.TacticalPolicy;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
@@ -737,7 +739,11 @@ class MonsterDamageAuditTest {
     }
 
     private static int armorClassAgainst(MonsterSource src) {
-        return armorClassAgainst(src.actions().stream().filter(a -> a.actionSection().equals(ACTION) && a.attackBonus() != null).mapToInt(ActionRow::attackBonus));
+        return ABOVE_THE_BONUS + surestBonus(src);
+    }
+
+    private static int surestBonus(MonsterSource src) {
+        return src.actions().stream().filter(a -> a.actionSection().equals(ACTION) && a.attackBonus() != null).mapToInt(ActionRow::attackBonus).max().orElse(0);
     }
 
     private static Played play(MonsterTemplate template, int armorClass, boolean seeing) {
@@ -1203,15 +1209,16 @@ class MonsterDamageAuditTest {
      * its turns to be the one its stat block and the policy's rule give it. Returns what was seen on the way.
      *
      * @param opponents who each monster fights
+     * @param aboveTheBonus their Armor Class, counted from the monster's best attack bonus
      * @param targetSaves whether the opponents make every save or fail every save
      * @param seeing whether they see the monster, and so hinder its shots
      */
-    private static Seen auditTurns(Opponents opponents, boolean targetSaves, boolean seeing, List<String> differences) {
+    private static Seen auditTurns(Opponents opponents, int aboveTheBonus, boolean targetSaves, boolean seeing, List<String> differences) {
         Seen seen = new Seen(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
         Map<Ability, Integer> targetSaveBonuses = everySave(targetSaves ? BEYOND_ANY_DC : -BEYOND_ANY_DC);
         for (int i = 0; i < sources.size(); i++) {
             MonsterSource src = sources.get(i);
-            int armorClass = armorClassAgainst(src);
+            int armorClass = surestBonus(src) + aboveTheBonus;
             Attacks inTheOpen = Attacks.at(src, armorClass);
             Attacks attacks = seeing ? inTheOpen.besideAnEnemy(src) : inTheOpen;
             boolean hasOneOfItsOwn = printedSaves(src).values().stream().anyMatch(s -> !s.section().equals(LEGENDARY_ACTION));
@@ -1246,7 +1253,7 @@ class MonsterDamageAuditTest {
         // an action now being worth what it is expected to deal to all it catches; every use, legendary actions
         // included, catches as many as its shape can from where the monster stands, a single-target action one.
         List<String> differences = new ArrayList<>();
-        Seen seen = auditTurns(Opponents.TWO_IN_A_ROW_AND_A_THIRD, false, false, differences);
+        Seen seen = auditTurns(Opponents.TWO_IN_A_ROW_AND_A_THIRD, ABOVE_THE_BONUS, false, false, differences);
         assertThat(differences).as("monsters with a turn or a use that is not what their stat block and the rule give them").isEmpty();
         assertThat(seen.audited()).isEqualTo(337);
         // With two or three opponents to catch, 54 of the 91 monsters with a save action of their own open with it (43
@@ -1380,8 +1387,8 @@ class MonsterDamageAuditTest {
     @Test
     void everyTurnIsTheOneItsStatBlockAndThePolicysRuleGiveIt() {
         List<String> differences = new ArrayList<>();
-        Seen failing = auditTurns(Opponents.ONE, false, false, differences);
-        Seen saving = auditTurns(Opponents.ONE, true, false, differences);
+        Seen failing = auditTurns(Opponents.ONE, ABOVE_THE_BONUS, false, false, differences);
+        Seen saving = auditTurns(Opponents.ONE, ABOVE_THE_BONUS, true, false, differences);
         assertThat(differences).as("monsters with a turn that is not the one their stat block and the policy's rule give them").isEmpty();
 
         for (Seen seen : List.of(failing, saving)) {
@@ -1412,6 +1419,17 @@ class MonsterDamageAuditTest {
         assertThat(saving.bonusActionUses()).isEqualTo(1 + ROUNDS);
     }
 
+    /** The same against opponents whom the surest attack hits 19 times in 20, and 6 times: which turn is best is not the same there. */
+    @ParameterizedTest
+    @ValueSource(ints = {2, 15})
+    void everyTurnIsTheOneTheRuleGivesAgainstOthersThatAreEasierAndHarderToHit(int aboveTheBonus) {
+        List<String> differences = new ArrayList<>();
+        Seen seeing = auditTurns(Opponents.ONE, aboveTheBonus, false, true, differences);
+        Seen several = auditTurns(Opponents.TWO_IN_A_ROW_AND_A_THIRD, aboveTheBonus, false, false, differences);
+        assertThat(differences).as("monsters with a turn that is not the one their stat block and the policy's rule give them").isEmpty();
+        assertThat(List.of(seeing.audited(), several.audited())).containsOnly(337);
+    }
+
     /**
      * Beside an opponent that sees it a monster makes the attacks that are worth most there, a shot having to hit with
      * two rolls, and uses a save action that beats those.
@@ -1419,7 +1437,7 @@ class MonsterDamageAuditTest {
     @Test
     void besideAnOpponentThatSeesItAMonsterMakesTheAttacksThatAreWorthMostThere() {
         List<String> differences = new ArrayList<>();
-        Seen seen = auditTurns(Opponents.ONE, false, true, differences);
+        Seen seen = auditTurns(Opponents.ONE, ABOVE_THE_BONUS, false, true, differences);
         assertThat(differences).as("monsters with a turn that is not the one their stat block and the policy's rule give them").isEmpty();
         assertThat(seen.audited()).isEqualTo(337);
 
