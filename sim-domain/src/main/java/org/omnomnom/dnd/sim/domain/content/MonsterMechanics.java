@@ -299,14 +299,6 @@ public record MonsterMechanics(
             boolean halfOnSuccess, List<Integer> conditionalDamage, boolean oncePerRound, boolean immuneOnSuccess,
             List<Effect> onFail, List<String> unread, String unsupported, boolean onDeath) {
 
-        /** An action the monster takes, not something that happens when it dies. */
-        public SaveAction(String section, String name, Shape shape, int sizeFt, int widthFt, int rangeFt,
-                boolean halfOnSuccess, List<Integer> conditionalDamage, boolean oncePerRound, boolean immuneOnSuccess,
-                List<Effect> onFail, List<String> unread, String unsupported) {
-            this(section, name, shape, sizeFt, widthFt, rangeFt, halfOnSuccess, conditionalDamage, oncePerRound, immuneOnSuccess,
-                    onFail, unread, unsupported, false);
-        }
-
         public SaveAction {
             conditionalDamage = List.copyOf(conditionalDamage);
             onFail = List.copyOf(onFail);

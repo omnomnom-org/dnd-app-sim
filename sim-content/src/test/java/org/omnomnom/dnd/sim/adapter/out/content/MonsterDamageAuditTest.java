@@ -1134,8 +1134,8 @@ class MonsterDamageAuditTest {
                 }
             }
         }
-        assertThat(compiled).isEqualTo(printed).hasSize(14);
-        assertThat(compiled).containsEntry("goblin-warrior / Scimitar advantage", List.of(5.5, 8.0))
+        assertThat(compiled).isEqualTo(printed).hasSize(14)
+                .containsEntry("goblin-warrior / Scimitar advantage", List.of(5.5, 8.0))
                 .containsEntry("mimic / Bite target-held", List.of(12.0, 16.5));
     }
 

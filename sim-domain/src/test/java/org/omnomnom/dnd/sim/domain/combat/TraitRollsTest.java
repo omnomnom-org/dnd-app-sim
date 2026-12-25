@@ -397,8 +397,8 @@ class TraitRollsTest {
         assertThat(rolls.save("a", dragon, hold, "tag").success()).isTrue();
         assertThat(skirmish.events()).isEmpty();
         dragon.addCondition(Condition.STUNNED);
-        assertThat(rolls.save("a", dragon, hold, "tag").success()).isTrue();
-        assertThat(rolls.save("a", dragon, hold, "tag").success()).isFalse();
+        assertThat(rolls.save("b", dragon, hold, "tag").success()).isTrue();
+        assertThat(rolls.save("c", dragon, hold, "tag").success()).isFalse();
         assertThat(skirmish.events()).containsExactly(RESISTED);
     }
 
