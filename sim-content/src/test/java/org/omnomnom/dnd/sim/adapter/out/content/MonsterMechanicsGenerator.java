@@ -152,6 +152,7 @@ public final class MonsterMechanicsGenerator {
         Map<String, List<Row>> statBlocks = readStatBlocks();
         SaveOverrides saves = SaveOverrides.of(overrides.path(SAVES));
         saves.requireMonsters(statBlocks.keySet());
+        requireMonsters(overrides.path(EFFECTS), statBlocks.keySet());
         statBlocks.forEach((slug, rows) -> lines.add(
                 MAPPER.writeValueAsString(slug) + ": " + MAPPER.writeValueAsString(transcribe(slug, rows, overrides, saves))));
         saves.requireEverySentenceUsed();
@@ -232,13 +233,7 @@ public final class MonsterMechanicsGenerator {
         multiattack(slug, rows, overrides).ifPresent(m -> out.set("multiattack", m));
         legendary(slug, rows, overrides).ifPresent(l -> out.set("legendary", l));
 
-        AttackNotes notes = new AttackNotes(JSON.objectNode(), JSON.objectNode(), JSON.objectNode(), JSON.objectNode());
-        for (Row row : rows) {
-            if (row.isAttack()) {
-                attack(slug, row, notes, overrides.path(EFFECTS).path(slug));
-            }
-        }
-        requireAttacks(slug, overrides.path(EFFECTS).path(slug), rows);
+        AttackNotes notes = attacks(slug, rows, overrides);
         setIfPresent(out, "flatDamage", notes.flatDamage());
         setIfPresent(out, "conditionalDamage", notes.conditionalDamage());
         setIfPresent(out, "limitedUse", notes.limitedUse());
@@ -389,6 +384,24 @@ public final class MonsterMechanicsGenerator {
 
     // ---- attacks -------------------------------------------------------------------------------
 
+    /** What there is to note about the attacks of a stat block, with what the overrides say by hand of their hits. */
+    private static AttackNotes attacks(String slug, List<Row> rows, JsonNode overrides) {
+        AttackNotes notes = new AttackNotes(JSON.objectNode(), JSON.objectNode(), JSON.objectNode(), JSON.objectNode());
+        JsonNode byHand = overrides.path(EFFECTS).path(slug);
+        for (Row row : rows) {
+            if (row.isAttack()) {
+                attack(slug, row, notes, byHand);
+            }
+        }
+        requireAttacks(slug, byHand, rows);
+        return notes;
+    }
+
+    /** The {@code effects} of a stat block's attacks. */
+    static ObjectNode effects(String slug, List<Row> rows, JsonNode overrides) {
+        return attacks(slug, rows, overrides).effects();
+    }
+
     private static void attack(String slug, Row row, AttackNotes notes, JsonNode byHand) {
         String where = slug + " / " + row.name();
         if (!row.section().equals(SECTION_ACTION)) {
@@ -400,14 +413,25 @@ public final class MonsterMechanicsGenerator {
         damage(where, row, notes);
         ObjectNode beyond = beyondDamage(slug, row.text()).orElseThrow(() -> new IllegalStateException(
                 "attack text of " + where + " is not in the shape the generator knows: " + row.text()));
-        JsonNode authored = byHand.path(row.name());
-        if (authored.isObject()) {
-            beyond = ((ObjectNode) authored).deepCopy();
+        if (byHand.has(row.name())) {
+            if (!(byHand.get(row.name()) instanceof ObjectNode authored)) {
+                throw new IllegalStateException(OVERRIDES + ": what a hit does is an object with onHit and unread, not so for " + where);
+            }
+            beyond = authored.deepCopy();
             beyond.remove(NOTE);
         }
         if (!beyond.isEmpty()) {
             notes.effects().set(row.name(), beyond);
             EffectsReader.onHit(slug, notes.effects());
+        }
+    }
+
+    /** Stop when the overrides say what a hit does for a monster the seeds do not have. */
+    private static void requireMonsters(JsonNode effectsByHand, Set<String> slugs) {
+        for (String slug : effectsByHand.propertyNames()) {
+            if (!slug.equals(NOTE) && !slugs.contains(slug)) {
+                throw new IllegalStateException(OVERRIDES + " says under " + EFFECTS + " what a monster does that the seeds do not have: " + slug);
+            }
         }
     }
 

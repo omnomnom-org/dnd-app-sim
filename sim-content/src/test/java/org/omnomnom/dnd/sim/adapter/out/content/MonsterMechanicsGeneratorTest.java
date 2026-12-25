@@ -95,6 +95,36 @@ class MonsterMechanicsGeneratorTest {
                 .isEqualTo("{'unread':['other']}");
     }
 
+    /** An attack of the test dragon that holds in a way no sentence of the grammar says. */
+    private static List<Row> tail() {
+        return List.of(new Row("action", "Tail", null, "melee", null,
+                "Melee Attack Roll: +9, reach 10 ft. Hit: 11 Bludgeoning damage, and the target is wrapped up.", List.of(new Damage(11, "Bludgeoning"))));
+    }
+
+    @Test
+    void whatAHitDoesCanBeWrittenByHand() {
+        assertThat(MonsterMechanicsGenerator.effects(SLUG, tail(), NO_OVERRIDES)).hasToString("{'Tail':{'unread':['other']}}".replace('\'', '"'));
+        JsonNode overrides = json("{'effects':{'note':'hits the grammar cannot read','test-dragon':{'Tail':{'note':'wrapped up is held',"
+                + "'onHit':[{'conditions':['grappled'],'escapeDc':15}]}}}}");
+        assertThat(MonsterMechanicsGenerator.effects(SLUG, tail(), overrides))
+                .hasToString("{'Tail':{'onHit':[{'conditions':['grappled'],'escapeDc':15}]}}".replace('\'', '"'));
+        assertThat(MonsterMechanicsGenerator.effects("another-dragon", tail(), overrides).path("Tail").has("onHit")).isFalse();
+    }
+
+    @Test
+    void whatAHitDoesByHandIsCheckedAndNeverSilentlyIgnored() {
+        List<Row> rows = tail();
+        // An attack the stat block does not have, no object at all, and what the loader would refuse.
+        for (String entry : List.of("'Claw':{'onHit':[{'conditions':['prone']}]}", "'Tail':'grappled'", "'Tail':{'bogus':1}",
+                "'Tail':{'onHit':[{'conditions':['dizzy']}]}", "'Tail':{'onHit':[{'conditions':['prone'],'limbs':2}]}", "'Tail':{'onHit':[{}]}")) {
+            JsonNode overrides = json("{'effects':{'test-dragon':{" + entry + "}}}");
+            assertThatThrownBy(() -> MonsterMechanicsGenerator.effects(SLUG, rows, overrides)).as(entry).isInstanceOf(IllegalStateException.class);
+        }
+        JsonNode forNoMonster = json("{'effects':{'test-dragon':{}}}");
+        assertThatThrownBy(() -> MonsterMechanicsGenerator.generate(forNoMonster))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("the seeds do not have").hasMessageContaining(SLUG);
+    }
+
     @Test
     void textThatIsNotAnAttackIsNotRead() {
         assertThat(beyondDamage("Dexterity Saving Throw: DC 21, each creature in a 60-foot Cone.")).isNull();
