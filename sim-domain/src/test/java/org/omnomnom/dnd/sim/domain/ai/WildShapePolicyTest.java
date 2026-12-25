@@ -61,6 +61,7 @@ class WildShapePolicyTest {
     private static final String BITES_IT = "Bite at foe";
     private static final String FLAME = "Flame";
     private static final String ROARS = "Roar";
+    private static final String SPRAYS = "Spray";
     private static final List<SpellcastingSpec.Slot> NO_SLOT = List.of();
     private static final TacticsWeights WEIGHTS = new TacticsWeights(2, 1, 0.1, 5, 0.6);
     /** Beside the druid, which stands on cell 5. */
@@ -316,6 +317,20 @@ class WildShapePolicyTest {
 
         assertThat(deeds(aDruid(aLion(2)), wounded, dangerous)).containsExactly(FLAME);
         assertThat(deeds(aDruid(aLion(2)), aFoe(BESIDE, 100, dealing(16)))).containsExactly(ROARS, BITES_IT);
+    }
+
+    /**
+     * An action in an area counts for all it would catch from where the druid stands. 8 damage at a save that half of them fail are
+     * 4 for each: with a Bite of 2 that is 5.2 for one foe, less than the Flame, and 9.2 for two in a line.
+     */
+    @Test
+    void anActionInAnAreaCountsForEverybodyInIt() {
+        SaveAction spray = new SaveAction(SPRAYS, SaveAction.Cost.ACTION, new Area.Cone(30), Ability.DEX, 11, flat(8), DamageType.POISON, List.of(),
+                false, false, new SaveAction.Usage.AtWill(), List.of(), null);
+        Combatant second = new Combatant(spec("second", Side.ENEMY, NEAR + 1, 100).build());
+
+        assertThat(deeds(aDruid(aLion(SPELL_ATTACK, 2, spray)), aFoe(NEAR))).containsExactly(FLAME);
+        assertThat(deeds(aDruid(aLion(SPELL_ATTACK, 2, spray)), aFoe(NEAR), second)).containsExactly(SPRAYS, BITES_IT);
     }
 
     /**
