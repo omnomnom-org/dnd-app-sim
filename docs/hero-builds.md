@@ -282,7 +282,7 @@ wears](#the-armor-a-hero-wears) (a wizard and a sorcerer wear none and have Mage
 
 A druid knows several forms, "chosen from among Beast stat blocks that have a maximum Challenge Rating of 1/4 and that lack a Fly
 Speed"; the maximum is 1/2 from level 4 and 1 from level 8, and from level 8 the Beast may fly. The limits are read from the feature's
-table when the catalog is built. A druid here has one form, chosen by a rule and not by name: **of the Beasts it may choose, the one
+table when the catalog is built. Since rules version 10 a druid has one of them, chosen by a rule and not by name: **of the Beasts it may choose, the one
 whose Attack action deals the most if every attack hits**, which is how the turn policy weighs attacks; between equals the higher
 attack bonus, then the higher Armor Class, then the first by slug.
 

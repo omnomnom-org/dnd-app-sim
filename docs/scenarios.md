@@ -159,7 +159,7 @@ short rest before every fight but the first. That is four fights at each of the 
 (`MartialCatalog.dayScenarios()`): the four `easy` scenarios at levels 5, 11 and 17, and at level 3
 `solo-l3-single-easy`, `solo-l3-pack-easy`, `solo-l3-swarm-low` and `solo-l3-mixed-low`. How much a short rest heals
 and what Rage and spell slots do across a day are not settled by this page. Of Wild Shape a druid has 2, 2, 3 and 4 uses for the day at
-the four levels, and gets one back at each short rest (before it was played [by the text](hero-play.md#wild-shape), 2 at every level
+the four levels, and gets one back at each short rest (until rules version 10, which plays it [by the text](hero-play.md#wild-shape), 2 at every level
 and all of them back).
 
 ## What is measured
@@ -566,6 +566,34 @@ on both engines:
   That scale is not changed here. (If the blade went at whoever is in its reach, in place of the enemy the ranger has chosen, it would win 0.63 at level 5 and 0.48 at
   level 11.) In a party, whose others stand in front, the ranger gains 0.03 to 0.05.
 
+### What Wild Shape changed
+
+Rules version 10 plays the druid's Wild Shape [by the seed's text](hero-play.md#wild-shape). Until then the form was invented: Temporary Hit
+Points of twice the level, an Armor Class of 13 and a Bite of 9 at every level, begun on the first turn and again whenever it was
+gone, and the druid cast its spells from inside it. **Its fights are the only ones that moved.** The druid's library mean win rates at levels
+3 / 5 / 11 / 17, at the runs of the tables above, the same fights on both engines:
+
+| | Before | After | Fights with another winner |
+|---|---|---|---|
+| The druid alone | 0.72 / 0.55 / 0.53 / 0.56 | 0.59 / 0.43 / 0.41 / 0.40 | 19 / 16 / 13 / 17 % |
+| A party with the druid for its healer | 0.77 / 0.86 / 0.84 / 0.52 | 0.81 / 0.83 / 0.79 / 0.50 | 15 / 6 / 7 / 6 % |
+
+The mean of the twelve builds alone falls by 0.01 at every level, that of the thirteen heroes in a party moves by less than 0.005.
+
+- **What it loses is the Temporary Hit Points.** They were 6, 10, 22 and 34 a use, two uses a fight, and cost the druid no spell. By
+  the text a druid that is in a form casts nothing, so it takes none while it has a slot, and gets 3, 5, 11 or 17 when it does.
+- **At levels 11 and 17 the form is seldom taken.** Produce Flame grows with the druid, and no Beast of Challenge Rating 1 does as much.
+  Alone, one fight in eighty at level 11 and none at level 17 comes out otherwise without any Wild Shape. In a party of level 17 it is worth
+  0.02, nearly all of it a party of three against remorhazes, which fire does not hurt.
+- **At level 3 the form is worth 0.05 alone and 0.02 in a party** (what-if runs without any Wild Shape: 0.54 and 0.79), with a Bite of 11
+  where the cantrip deals 4.5. That a party with a druid wins 0.04 more than before is for the other half the old form's going:
+  the party did better with no Wild Shape at all than with that one. Most is gained in the hard swarm, 0.39 to 0.61 for a party of
+  four and 0.33 to 0.47 for one of three.
+- **It clears fewer days:** none at level 3, where it cleared one in 25, and 0.14 at level 11 in place of 0.45 (400 days).
+
+The figures compare rules version 8 with the same engine and the druid's new rules, without what version 9 gave the monsters. **The tables of
+record above are still those of version 8;** they are printed anew when version 10 is recorded.
+
 ### Against the libraries before the rule
 
 The hand-written libraries, measured on the same engine (the movement walk package, before this one) with the same
@@ -725,7 +753,9 @@ The rule is not tuned, so some of its fights are poor tests. They are listed her
   Disadvantage beside an enemy since rules version 6 (it won 0.38 at level 3 before), and Vicious Mockery, which takes few
   Hit Points. Until rules version 4 it held a single monster in a Hypnotic Pattern and hit it all the while; by the spell's
   text the first hit frees it. **A lone cleric** is the next weakest from level 5 on (0.55, 0.42, 0.39 and 0.33 at the four
-  levels): half its Guiding Bolts are thrown beside an enemy, with Disadvantage since rules version 6. See [hero-play.md](hero-play.md) and
+  levels): half its Guiding Bolts are thrown beside an enemy, with Disadvantage since rules version 6. **A lone druid** is little
+  better from level 5 on (0.43, 0.41 and 0.40), since [its Wild Shape](#what-wild-shape-changed) is no longer a second pool of Hit Points: when its
+  slots are gone it has a cantrip or a Beast of a low Challenge Rating. See [hero-play.md](hero-play.md) and
   [hero-builds.md](hero-builds.md). The libraries show it; they do not cause it.
 - **A rogue and a monk are the weakest heroes of a party of three at level 5** (0.58 and 0.60), **and with them a ranger from level
   11 on:** 0.44, 0.47 and 0.43, and at level 17 0.31, 0.33 and 0.32, where the bard has 0.33 too. Until it had a bow (rules version

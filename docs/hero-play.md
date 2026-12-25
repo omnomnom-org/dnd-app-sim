@@ -29,7 +29,7 @@ On its turn a creature goes through these steps in order; most do nothing for mo
 | Buff | whether a buff is cast in place of what the action would otherwise do | action, a slot |
 | Steady Aim | whether a rogue stays where it is and aims (since rules version 6) | Bonus Action, its movement |
 | Mark | whether Hunter's Mark or Hex is cast, or moved to another creature | Bonus Action; to cast it a free use or a slot |
-| Wild Shape | whether a druid that has no slot left takes the form of a Beast for its attacks, or leaves it | Bonus Action; to take a form a use |
+| Wild Shape | whether a druid that has no slot left takes the form of a Beast for its attacks, or leaves it (since rules version 10) | Bonus Action; to take a form a use |
 | Action | a spell, a weapon or routine, or a monster's save action; it closes in for it, falls back on what reaches, or Dashes | action; for a sorcerer's levelled spell the Bonus Action and Sorcery Points, and the action for its cantrip |
 | Break free | a creature that is held and has used its action for nothing tries to escape, and then closes in | action |
 | Quickened cantrip | a sorcerer's second spell of a turn whose action was a cantrip or a weapon | Bonus Action, Sorcery Points |
@@ -414,7 +414,7 @@ a Haste.
 
 ## Wild Shape
 
-A druid is played by the seed's text ([which Beast](hero-builds.md#the-druids-beast) it takes the form of is a matter of the build):
+Since rules version 10 a druid is played by the seed's text ([which Beast](hero-builds.md#the-druids-beast) it takes the form of is a matter of the build):
 
 - **It costs a Bonus Action and a use**, and gives "a number of Temporary Hit Points equal to your Druid level". A druid has 2, 2, 3
   and 4 uses at levels 3, 5, 11 and 17, and gets one back on a Short Rest.
@@ -608,3 +608,6 @@ same runs, against rules version 5:
 
 **A second weapon** (rules version 8) moved every hero that fights with weapons, and every party, whose tank and rogue no longer stand
 behind the others with nothing to do: [scenarios.md](scenarios.md#what-the-second-weapon-changed) has the figures.
+
+**Wild Shape by the text** (rules version 10) moved the druid and nobody else: alone it wins 0.12 to 0.17 less at every level, and its party
+0.02 to 0.05 less from level 5 on, but 0.04 more at level 3: [scenarios.md](scenarios.md#what-wild-shape-changed).
