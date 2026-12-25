@@ -65,6 +65,11 @@ public final class TurnResources {
         movementFt -= ft;
     }
 
+    /** The creature has gone as far as it goes on this turn. */
+    void hasNoMovementLeft() {
+        movementFt = 0;
+    }
+
     /** The creature has gone from one cell to the next on a walk. Standing up is no step: it leaves the creature where it is. */
     void step(Cell from, Cell to, int costFt) {
         spendMovement(costFt);

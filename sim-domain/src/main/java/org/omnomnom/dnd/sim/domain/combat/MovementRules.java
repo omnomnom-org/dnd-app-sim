@@ -3,6 +3,7 @@ package org.omnomnom.dnd.sim.domain.combat;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.Picks;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Passage;
@@ -69,6 +70,15 @@ final class MovementRules {
         } else {
             marks.blocked(other.position());
         }
+    }
+
+    /** The creatures that {@code c} is Frightened of and that are not dead. */
+    static List<Combatant> fearedBy(FightContext ctx, Combatant c) {
+        if (!c.hasCondition(Condition.FRIGHTENED)) {
+            return List.of();
+        }
+        return c.effects().sourcesOf(Condition.FRIGHTENED).stream()
+                .map(ctx.roster()::find).flatMap(Optional::stream).filter(feared -> !feared.dead()).toList();
     }
 
     /**

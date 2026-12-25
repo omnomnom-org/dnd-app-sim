@@ -33,7 +33,7 @@ public final class Encounter {
 
     private final List<Combatant> combatants;
     private final FightContext ctx;
-    private final TurnActions.Resolvers resolvers;
+    private final Resolvers resolvers;
     private final LegendaryActions legendary;
     private final Function<Combatant, TurnPolicy> policyFor;
     private int round;
@@ -43,7 +43,7 @@ public final class Encounter {
         this.combatants = new ArrayList<>(b.combatants);
         requireACellEach(b.grid, combatants);
         this.ctx = new FightContext(b.grid, combatants, b.rng, b.sink);
-        this.resolvers = TurnActions.Resolvers.create(ctx);
+        this.resolvers = Resolvers.create(ctx);
         this.legendary = new LegendaryActions(ctx, resolvers);
         this.policyFor = b.policyFor;
     }
@@ -191,7 +191,7 @@ public final class Encounter {
             regenerate(c);
             // Spent Recharge actions roll to come back, like Regeneration even on a turn the creature loses.
             resolvers.saveActions().rechargeAtTurnStart(c);
-            if (Conditions.canAct(c)) {
+            if (Conditions.canAct(c) && !resolvers.compulsions().grovels(c)) {
                 act(c);
             } else {
                 denyTurn(c);
@@ -246,7 +246,7 @@ public final class Encounter {
     }
 
     /**
-     * The creature's turn is denied; attribute it to whoever controls it. A turn that its own side cost it (the lethargy after
+     * The creature's turn is denied, or spent on what somebody bade it; attribute it to whoever controls it. A turn that its own side cost it (the lethargy after
      * a Haste) is nobody's control, and is not logged as such.
      */
     private void denyTurn(Combatant c) {
@@ -258,7 +258,10 @@ public final class Encounter {
         }
     }
 
-    /** A normal turn: start-of-turn feature hooks, then the creature's policy acts with fresh turn resources. */
+    /**
+     * A normal turn: start-of-turn feature hooks, then the creature's policy acts with fresh turn resources, or with what is left of
+     * them when it has run away first.
+     */
     private void act(Combatant c) {
         // Start-of-turn feature hooks (reset per-turn state).
         for (Feature f : c.features()) {
@@ -271,7 +274,11 @@ public final class Encounter {
         for (Feature f : c.features()) {
             resources.bonusStrikes += f.bonusAttackActions(c);
         }
-        policyFor.apply(c).act(TurnActions.begin(c, resources, resolvers));
+        TurnActions turn = TurnActions.begin(c, resources, resolvers);
+        resolvers.compulsions().flees(turn);
+        if (Conditions.canAct(c)) { // somebody whose reach it ran out of may have struck it down
+            policyFor.apply(c).act(turn);
+        }
     }
 
     /**

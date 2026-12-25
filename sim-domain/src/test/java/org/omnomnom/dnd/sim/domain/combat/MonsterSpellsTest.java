@@ -381,6 +381,28 @@ class MonsterSpellsTest {
         assertThat(skirmish.of(CombatEvent.AbilityUse.class)).isEmpty();
     }
 
+    /** Of a spell for two creatures: one for each aim, in that order, none twice, and none by an aim that is not allowed or left over. */
+    @Test
+    void aSpellForSeveralCreaturesHasAnAimForEach() {
+        SaveAction holdTwo = new SaveAction(HOLD, Cost.ACTION, new Area.Single(90, 2), Ability.WIS, 15, null, null, List.of(), false, false,
+                new Usage.AtWill(), List.of(PARALYZED), null, SpellMark.heldAt(6));
+        Combatant one = hero("one", 6, 100, NEVER);
+        Combatant two = hero("two", 7, 100, NEVER);
+        Combatant three = hero("three", 8, 100, NEVER);
+        Combatant beyond = hero("beyond", 30, 100, NEVER);
+        Combatant dragon = dragon(holdTwo, blast(Cost.ACTION));
+        Skirmish skirmish = Skirmish.on(OPEN, dragon, one, two, three, beyond);
+        TurnApi turn = skirmish.turnOf(dragon, SPEED);
+        assertThat(turn.saveActionVictims(holdTwo, List.of(three.position(), one.position(), two.position()))).containsExactly(three, one);
+        assertThat(turn.saveActionVictims(holdTwo, List.of(beyond.position(), two.position(), two.position()))).containsExactly(two);
+        assertThat(turn.saveActionVictims(blast(Cost.ACTION), List.of(one.position(), beyond.position()))).as("an area has one aim").containsExactly(one, two, three);
+        assertThat(turn.useSaveAction(holdTwo, List.of(beyond.position()))).isEmpty();
+        turn.useSaveAction(holdTwo, List.of(three.position(), one.position()));
+        assertThat(skirmish.events()).last().isEqualTo(new CombatEvent.SpellCast(DRAGON, HOLD, 6, 2, 0, 0));
+        assertThat(two.conditionList()).isEmpty();
+        assertThatThrownBy(() -> new Area.Single(60, 0)).hasMessageContaining("one or more");
+    }
+
     // ---- concentration -------------------------------------------------------------------------------
 
     @Test
@@ -465,6 +487,19 @@ class MonsterSpellsTest {
         EventLog log = roundOfABoss(LegendaryOption.of(blast(Cost.LEGENDARY), false), hero("hero", 7, 100, NEVER));
         assertThat(log.of(CombatEvent.SpellCast.class)).containsExactly(new CombatEvent.SpellCast("boss", BLAST, 3, 1, 40, 0, "legendary"));
         assertThat(log.of(CombatEvent.AbilityUse.class)).isEmpty();
+    }
+
+    /** One option that holds two of three: the first that it does something new to, so another two the next time. */
+    @Test
+    void aLegendarySpellForSeveralGoesAtThoseItDoesSomethingNewTo() {
+        SaveAction holdTwo = new SaveAction(HOLD, Cost.LEGENDARY, new Area.Single(90, 2), Ability.WIS, 15, null, null, List.of(), false, false,
+                new Usage.AtWill(), List.of(PARALYZED), null, SpellMark.at(6));
+        Combatant one = hero("one", 6, 100, NEVER);
+        one.effects().apply(EffectSpec.of("boss", HOLD, Ending.OPEN, Condition.PARALYZED), 0);
+        EventLog log = roundOfABoss(LegendaryOption.of(holdTwo, false), one, hero("two", 7, 100, NEVER), hero("three", 8, 100, NEVER),
+                hero("four", 9, 100, NEVER));
+        assertThat(log.of(ConditionChange.class)).containsExactly(
+                ConditionChange.gained("two", Condition.PARALYZED, "boss", HOLD), ConditionChange.gained("three", Condition.PARALYZED, "boss", HOLD));
     }
 
     // ---- what cannot be a spell ----------------------------------------------------------------------

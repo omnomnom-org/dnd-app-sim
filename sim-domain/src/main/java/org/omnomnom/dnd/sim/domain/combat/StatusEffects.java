@@ -211,7 +211,17 @@ final class StatusEffects {
 
     /** The source ids of the effects that stop this creature acting (may repeat). */
     List<String> controlSources() {
-        return sourcesOf(StatusEffects::incapacitates);
+        return sourcesOf(StatusEffects::takesTheTurn);
+    }
+
+    /** Whether the effect costs its bearer its turn: it cannot act, or it does as it was bidden. */
+    static boolean takesTheTurn(EffectSpec effect) {
+        return incapacitates(effect) || effect.limits().compulsion() == Limits.Compulsion.GROVEL;
+    }
+
+    /** The effects that make the creature do this on its turns, in the order they were applied. */
+    List<EffectSpec> compelling(Limits.Compulsion what) {
+        return all(e -> e.limits().compulsion() == what);
     }
 
     /** The source ids of the effects that grant the condition (may repeat). */

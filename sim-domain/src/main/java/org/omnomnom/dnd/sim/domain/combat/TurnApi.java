@@ -3,6 +3,7 @@ package org.omnomnom.dnd.sim.domain.combat;
 import java.util.List;
 import java.util.OptionalInt;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
+import org.omnomnom.dnd.sim.domain.grid.Area;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
 import org.omnomnom.dnd.sim.domain.grid.Passage;
@@ -192,7 +193,12 @@ public interface TurnApi {
      * aim is not allowed. It rolls, spends and logs nothing, and it does not ask whether the action is ready or can
      * be paid for: see {@link #availableSaveActions()}. Neither the action nor the aim may be null.
      */
-    List<Combatant> saveActionVictims(SaveAction action, Cell aim);
+    default List<Combatant> saveActionVictims(SaveAction action, Cell aim) {
+        return saveActionVictims(action, List.of(aim));
+    }
+
+    /** The same for one that is aimed at several creatures ({@link Area.Single#creatures}), in the order of the aims. */
+    List<Combatant> saveActionVictims(SaveAction action, List<Cell> aims);
 
     /**
      * Use a save action (a breath weapon) aimed at {@code aim}: the direction of a cone or line, the centre of a
@@ -202,7 +208,15 @@ public interface TurnApi {
      * not allowed) or if it would affect nobody; nothing is spent or logged then. Neither the action nor the aim may
      * be null. What is spent lasts for the fight: a new {@link Encounter} starts with every save action ready.
      */
-    OptionalInt useSaveAction(SaveAction action, Cell aim);
+    default OptionalInt useSaveAction(SaveAction action, Cell aim) {
+        return useSaveAction(action, List.of(aim));
+    }
+
+    /**
+     * The same for one that is aimed at several creatures, with an aim for each: no more of them than the action allows, no
+     * creature twice, and without those aims that are not allowed. Any other action has one aim, the first.
+     */
+    OptionalInt useSaveAction(SaveAction action, List<Cell> aims);
 
     /**
      * Use a save action as one part of the creature's attack routine ("The behir makes one Bite attack and uses Constrict"), in
@@ -211,7 +225,12 @@ public interface TurnApi {
      * else it is {@link #useSaveAction}: the same limits, the same victims, the same answer. Empty, with nothing spent
      * or logged, also when no routine of the creature has a part that may be this action.
      */
-    OptionalInt useInRoutine(SaveAction action, Cell aim);
+    default OptionalInt useInRoutine(SaveAction action, Cell aim) {
+        return useInRoutine(action, List.of(aim));
+    }
+
+    /** The same with an aim for each creature, as with {@link #useSaveAction(SaveAction, List)}. */
+    OptionalInt useInRoutine(SaveAction action, List<Cell> aims);
 
     /**
      * The creature's {@link SpecialMove}s whose limits let it make them now, in the order it lists them. As with

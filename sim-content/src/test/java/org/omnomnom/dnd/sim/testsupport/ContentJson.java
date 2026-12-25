@@ -116,6 +116,21 @@ public final class ContentJson {
         if (a.finesse()) {
             n.put("finesse", true);
         }
+        if (a.casting() != null) {
+            n.set("spell", casting(a.casting()));
+        }
+        return n;
+    }
+
+    /** What makes an attack a spell: see {@link AttackProfile.Casting}. */
+    private static ObjectNode casting(AttackProfile.Casting casting) {
+        ObjectNode n = obj();
+        n.put("mark", casting.mark().toString());
+        n.put("rolls", casting.rolls());
+        n.put("halfOnMiss", casting.halfOnMiss());
+        if (casting.burst() != null) {
+            n.set("burst", saveAction(casting.burst()));
+        }
         return n;
     }
 
@@ -257,12 +272,16 @@ public final class ContentJson {
         n.put("halfOnSuccess", a.halfOnSuccess());
         n.put("immuneOnSuccess", a.immuneOnSuccess());
         n.set(USAGE, usage(a.usage()));
+        if (a.spell() != null) {
+            n.put("spell", a.spell().toString());
+        }
         return n;
     }
 
     /**
      * What a hit or a failed save does beyond damage. The limits are written as their record prints itself: they hold
-     * nothing but numbers, flags, names and records of those, in the order they are declared in.
+     * nothing but numbers, flags, names and records of those, in the order they are declared in. That it compels nobody goes
+     * without saying.
      */
     private static ArrayNode riders(List<Rider> riders) {
         ArrayNode out = TestJson.MAPPER.createArrayNode();
@@ -272,7 +291,7 @@ public final class ContentJson {
             rider.conditions().forEach(c -> conditions.add(c.code()));
             n.put("until", rider.until().name());
             n.put("repeatSave", String.valueOf(rider.repeatSave()));
-            n.put("limits", rider.limits().toString());
+            n.put("limits", rider.limits().toString().replace(", compulsion=NONE", ""));
             n.put("save", String.valueOf(rider.save()));
             n.put("onAttacker", rider.onAttacker());
         }
@@ -285,7 +304,10 @@ public final class ContentJson {
             case Area.Line(int lengthFt, int widthFt) -> obj().put(SHAPE, "line").put("lengthFt", lengthFt).put("widthFt", widthFt);
             case Area.Emanation(int radiusFt) -> obj().put(SHAPE, "emanation").put("radiusFt", radiusFt);
             case Area.Sphere(int radiusFt, int rangeFt) -> obj().put(SHAPE, "sphere").put("radiusFt", radiusFt).put("rangeFt", rangeFt);
-            case Area.Single(int rangeFt) -> obj().put(SHAPE, "single").put("rangeFt", rangeFt);
+            case Area.Single(int rangeFt, int creatures) -> {
+                ObjectNode n = obj().put(SHAPE, "single").put("rangeFt", rangeFt);
+                yield creatures == 1 ? n : n.put("creatures", creatures);
+            }
         };
     }
 

@@ -2,12 +2,14 @@ package org.omnomnom.dnd.sim.domain.ai;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.Conditions;
+import org.omnomnom.dnd.sim.domain.combat.Limits;
 import org.omnomnom.dnd.sim.domain.combat.Rider;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction;
 import org.omnomnom.dnd.sim.domain.combat.TurnApi;
@@ -71,19 +73,19 @@ final class SaveActionTactics {
     /**
      * A use of a save action that the creature has in mind.
      *
-     * @param aim the cell to aim at from where the creature stands; null when no aim catches anybody from there, and
-     *     the creature would have to close in on its target first
+     * @param aims the cell to aim at from where the creature stands, or one for each creature that a spell for several is aimed
+     *     at; empty when no aim catches anybody from there, and the creature would have to close in on its target first
      * @param value what it expects of the use, in damage
      */
-    private record Plan(SaveAction action, Cell aim, double value) {
+    private record Plan(SaveAction action, List<Cell> aims, double value) {
 
         /** A use that is only hoped for: worth {@code value} once the creature has closed in on its target. */
         static Plan onceClose(SaveAction action, double value) {
-            return new Plan(action, null, value);
+            return new Plan(action, List.of(), value);
         }
 
         boolean catchesSomebodyFromHere() {
-            return aim != null;
+            return !aims.isEmpty();
         }
     }
 
@@ -114,7 +116,7 @@ final class SaveActionTactics {
         Optional<Plan> aimed = best.catchesSomebodyFromHere()
                 ? Optional.of(best)
                 : afterClosingIn(api, moves, best.action(), damageTarget).filter(plan -> plan.value() > otherwise);
-        return aimed.isPresent() && api.useSaveAction(aimed.get().action(), aimed.get().aim()).isPresent();
+        return aimed.isPresent() && api.useSaveAction(aimed.get().action(), aimed.get().aims()).isPresent();
     }
 
     /** The one that is worth most before the creature has moved, the first of equals. */
@@ -151,7 +153,7 @@ final class SaveActionTactics {
         }
         List<Plan> plans = ready.stream().map(action -> bestAim(api, action)).flatMap(Optional::stream)
                 .filter(plan -> plan.value() > 0).toList();
-        Picks.firstMax(plans, Plan::value).ifPresent(best -> api.useSaveAction(best.action(), best.aim()));
+        Picks.firstMax(plans, Plan::value).ifPresent(best -> api.useSaveAction(best.action(), best.aims()));
     }
 
     // ---- as a part of a routine ----------------------------------------------------------------
@@ -168,7 +170,7 @@ final class SaveActionTactics {
     static boolean usedInRoutine(TurnApi api, List<SaveAction> actions, Combatant attacked, double otherwise) {
         return bestFromHere(api, actions, attacked)
                 .filter(best -> best.value() > otherwise)
-                .filter(best -> api.useInRoutine(best.action(), best.aim()).isPresent())
+                .filter(best -> api.useInRoutine(best.action(), best.aims()).isPresent())
                 .isPresent();
     }
 
@@ -211,13 +213,18 @@ final class SaveActionTactics {
     }
 
     private static boolean isForOne(SaveAction action) {
-        return action.area() instanceof Area.Single;
+        return creaturesAimedAt(action) == 1;
+    }
+
+    /** How many creatures the action is aimed at one by one; 0 for one with an area. */
+    private static int creaturesAimedAt(SaveAction action) {
+        return action.area() instanceof Area.Single each ? each.creatures() : 0;
     }
 
     /** The action aimed at {@code target}; empty when it does not catch it from where the creature stands. */
     private static Optional<Plan> aimedAt(TurnApi api, SaveAction action, Combatant target) {
         return api.saveActionVictims(action, target.position()).contains(target)
-                ? Optional.of(new Plan(action, target.position(), worth(action, target)))
+                ? Optional.of(new Plan(action, List.of(target.position()), worth(action, target)))
                 : Optional.empty();
     }
 
@@ -256,15 +263,23 @@ final class SaveActionTactics {
 
     /**
      * The aim that makes the action worth the most from where the creature stands, among the cells of the conscious
-     * opponents; the first of equally good aims wins. Empty when no aim catches anybody.
+     * opponents; the first of equally good aims wins. A spell for several creatures is aimed at those it is worth the most
+     * against. Empty when no aim catches anybody.
      */
     private static Optional<Plan> bestAim(TurnApi api, SaveAction action) {
+        int creatures = creaturesAimedAt(action);
+        if (creatures > 1) {
+            List<Plan> each = api.enemies().stream().map(o -> aimedAt(api, action, o)).flatMap(Optional::stream)
+                    .sorted(Comparator.comparingDouble(Plan::value).reversed()).limit(creatures).toList();
+            return each.isEmpty() ? Optional.empty() : Optional.of(new Plan(action, each.stream().flatMap(plan -> plan.aims().stream()).toList(),
+                    each.stream().mapToDouble(Plan::value).sum()));
+        }
         List<Plan> plans = new ArrayList<>();
         for (Combatant opponent : api.enemies()) {
             Cell aim = opponent.position();
             List<Combatant> caught = api.saveActionVictims(action, aim);
             if (!caught.isEmpty()) {
-                plans.add(new Plan(action, aim, caught.stream().mapToDouble(c -> worth(action, c)).reduce(0, Double::sum)));
+                plans.add(new Plan(action, List.of(aim), caught.stream().mapToDouble(c -> worth(action, c)).reduce(0, Double::sum)));
             }
         }
         return Picks.firstMax(plans, Plan::value);
@@ -279,7 +294,7 @@ final class SaveActionTactics {
      * What a failed save does to the creature beyond damage, in damage prevented, as the policy values a control spell:
      * the creature's own output for the turns the effect lasts (one for an effect that ends with somebody's next turn,
      * else the two a control is assumed to deny), at the assumed chance that it fails. All of that output is denied by
-     * an effect that keeps it from acting, two fifths by one that puts its attacks at a Disadvantage or gives others
+     * an effect that keeps it from acting or has it grovel or run, two fifths by one that puts its attacks at a Disadvantage or gives others
      * Advantage against it, nothing by any other; and nothing by conditions it has already or is immune to, nor on a
      * creature that cannot act as it is: its turns are denied already.
      */
@@ -301,7 +316,7 @@ final class SaveActionTactics {
     }
 
     private static double shareDenied(Rider rider) {
-        if (!Collections.disjoint(rider.conditions(), Conditions.INCAPACITATING)) {
+        if (!Collections.disjoint(rider.conditions(), Conditions.INCAPACITATING) || rider.limits().compulsion() != Limits.Compulsion.NONE) {
             return 1;
         }
         return Collections.disjoint(rider.conditions(), HINDERING) ? 0 : SHARE_HINDERED;

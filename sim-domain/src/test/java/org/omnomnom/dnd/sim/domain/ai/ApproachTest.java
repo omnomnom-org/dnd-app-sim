@@ -197,18 +197,18 @@ class ApproachTest {
         }
 
         @Override
-        public List<Combatant> saveActionVictims(SaveAction action, Cell aim) {
-            return api.saveActionVictims(action, aim);
+        public List<Combatant> saveActionVictims(SaveAction action, List<Cell> aims) {
+            return api.saveActionVictims(action, aims);
         }
 
         @Override
-        public OptionalInt useSaveAction(SaveAction action, Cell aim) {
-            return api.useSaveAction(action, aim);
+        public OptionalInt useSaveAction(SaveAction action, List<Cell> aims) {
+            return api.useSaveAction(action, aims);
         }
 
         @Override
-        public OptionalInt useInRoutine(SaveAction action, Cell aim) {
-            return api.useInRoutine(action, aim);
+        public OptionalInt useInRoutine(SaveAction action, List<Cell> aims) {
+            return api.useInRoutine(action, aims);
         }
     }
 

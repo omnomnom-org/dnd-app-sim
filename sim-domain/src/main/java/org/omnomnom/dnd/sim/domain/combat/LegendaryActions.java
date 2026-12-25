@@ -11,6 +11,7 @@ import java.util.Set;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.Picks;
+import org.omnomnom.dnd.sim.domain.grid.Area;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Route;
 
@@ -26,35 +27,35 @@ final class LegendaryActions {
     /**
      * What a boss has decided to do with one legendary action, and the damage it expects of it. An attack is made with
      * {@code weapon}, after the walk {@code walk} or the teleport to {@code teleportTo} when one of them is not null,
-     * and is worth the weapon's average damage to its target. A save action ({@code weapon} is null) is aimed at {@code aim}
-     * and is worth its average damage to each opponent caught, added up.
+     * and is worth the weapon's average damage to its target. A save action ({@code weapon} is null) is aimed at {@code aims},
+     * one for all but a spell for several creatures, and is worth its average damage to each opponent caught, added up.
      */
-    private record Plan(LegendaryOption option, AttackProfile weapon, Route walk, Cell teleportTo, Cell aim, double value) {
+    private record Plan(LegendaryOption option, AttackProfile weapon, Route walk, Cell teleportTo, List<Cell> aims, double value) {
 
         static Plan attack(LegendaryOption option, AttackProfile weapon, Combatant target) {
-            return new Plan(option, weapon, null, null, null, weapon.averageDamageTo(target));
+            return new Plan(option, weapon, null, null, List.of(), weapon.averageDamageTo(target));
         }
 
         Plan afterWalk(Route route) {
-            return new Plan(option, weapon, route, null, null, value);
+            return new Plan(option, weapon, route, null, aims, value);
         }
 
         Plan afterTeleport(Cell to) {
-            return new Plan(option, weapon, null, to, null, value);
+            return new Plan(option, weapon, null, to, aims, value);
         }
 
-        static Plan saveAction(LegendaryOption option, Cell aim, List<Combatant> caught) {
+        static Plan saveAction(LegendaryOption option, List<Cell> aims, List<Combatant> caught) {
             double value = caught.stream().mapToDouble(option.saveAction()::averageDamageTo).sum();
-            return new Plan(option, null, null, null, aim, value);
+            return new Plan(option, null, null, null, aims, value);
         }
     }
 
     private final FightContext ctx;
-    private final TurnActions.Resolvers resolvers;
+    private final Resolvers resolvers;
     /** The once-a-round options each boss has taken since its own turn last started, by boss id. */
     private final Map<String, Set<LegendaryOption>> takenThisRound = new HashMap<>();
 
-    LegendaryActions(FightContext ctx, TurnActions.Resolvers resolvers) {
+    LegendaryActions(FightContext ctx, Resolvers resolvers) {
         this.ctx = ctx;
         this.resolvers = resolvers;
     }
@@ -123,7 +124,7 @@ final class LegendaryActions {
     private boolean carriedOut(Combatant boss, Combatant target, Plan plan) {
         if (plan.weapon() == null) {
             // Logged as an AbilityUse by the resolver; Legendary stays the event of a legendary attack.
-            return resolvers.saveActions().use(boss, plan.option().saveAction(), plan.aim()).isPresent() && boss.spendLegendary();
+            return resolvers.saveActions().use(boss, plan.option().saveAction(), plan.aims()).isPresent() && boss.spendLegendary();
         }
         MoveOutcome moved = moved(boss, plan);
         if (moved == MoveOutcome.REFUSED || !boss.spendLegendary()) {
@@ -149,7 +150,8 @@ final class LegendaryActions {
 
     /**
      * How the boss could use the option's save action from where it stands: aimed at the cell of the opponent that
-     * makes it catch the most opponents, the first of equals. Empty when the action is spent or catches nobody. An
+     * makes it catch the most opponents, the first of equals; a spell for several creatures at the first of those it can be
+     * aimed at. Empty when the action is spent or catches nobody. An
      * action without damage is worth nothing beside an attack, so it is used when there is no attack to make; and only
      * on somebody it does something new to.
      */
@@ -158,15 +160,24 @@ final class LegendaryActions {
         if (!resolvers.saveActions().isAvailable(boss, action)) {
             return Optional.empty();
         }
-        return Picks.firstMax(ctx.roster().opponentsToFight(boss), o -> caught(boss, action, o.position()).size())
-                .map(Combatant::position)
-                .filter(aim -> !caught(boss, action, aim).isEmpty())
-                .map(aim -> Plan.saveAction(option, aim, caught(boss, action, aim)));
+        List<Cell> aims = aims(boss, action);
+        return aims.isEmpty() ? Optional.empty() : Optional.of(Plan.saveAction(option, aims, caught(boss, action, aims)));
     }
 
-    /** The opponents that the save action, aimed at {@code aim}, can hurt or does something new to. */
-    private List<Combatant> caught(Combatant boss, SaveAction action, Cell aim) {
-        return resolvers.saveActions().victims(boss, action, aim).stream()
+    /** What to aim the action at; empty when no aim catches anybody. */
+    private List<Cell> aims(Combatant boss, SaveAction action) {
+        List<Combatant> opponents = ctx.roster().opponentsToFight(boss);
+        if (action.area() instanceof Area.Single each) {
+            return opponents.stream().filter(o -> caught(boss, action, List.of(o.position())).contains(o)).limit(each.creatures())
+                    .map(Combatant::position).toList();
+        }
+        return Picks.firstMax(opponents, o -> caught(boss, action, List.of(o.position())).size()).map(Combatant::position)
+                .filter(aim -> !caught(boss, action, List.of(aim)).isEmpty()).stream().toList();
+    }
+
+    /** The opponents that the save action, aimed at {@code aims}, can hurt or does something new to. */
+    private List<Combatant> caught(Combatant boss, SaveAction action, List<Cell> aims) {
+        return resolvers.saveActions().victims(boss, action, aims).stream()
                 .filter(victim -> action.averageDamageTo(victim) > 0
                         || !action.onFail().stream().allMatch(rider -> rider.isNothingNewTo(victim)))
                 .toList();

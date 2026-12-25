@@ -36,36 +36,6 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
 
     private static final int WAKING_REACH_FT = 5;
 
-    /** The parts of a fight that carry out what a turn, a legendary action or the round asks for. */
-    record Resolvers(
-            FightContext ctx, WeaponAttackResolver weapons, MovementResolver movement, SpellResolver spells,
-            SaveActionResolver saveActions, SpecialMoves specialMoves, Effects effects, Concentration concentration,
-            StartOfTurn startOfTurn, EndOfTurn endOfTurn, MonsterSpells monsterSpells) {
-
-        /** Wire the parts together over one fight's shared context. */
-        static Resolvers create(FightContext ctx) {
-            Rolls rolls = new Rolls(ctx);
-            Effects effects = new Effects(ctx, rolls);
-            Concentration concentration = new Concentration(ctx, rolls, effects);
-            DamageApplier applier = new DamageApplier(ctx, rolls, concentration, effects);
-            Riders riders = new Riders(rolls, effects, concentration, new ForcedMovement(ctx, effects));
-            LaterDamage later = new LaterDamage(ctx, applier);
-            SaveActionResolver saveActions = new SaveActionResolver(ctx, rolls, applier, riders, later);
-            applier.atDeath(saveActions::useAtDeath);
-            WeaponAttackResolver weapons = new WeaponAttackResolver(ctx, rolls, applier, riders, later);
-            MovementResolver movement = new MovementResolver(ctx, weapons, effects);
-            return new Resolvers(ctx, weapons, movement, new SpellResolver(ctx, rolls, applier, riders, effects),
-                    saveActions, new SpecialMoves(ctx, movement, weapons, saveActions), effects, concentration, new StartOfTurn(ctx, applier, saveActions),
-                    new EndOfTurn(ctx, applier, later), new MonsterSpells(ctx, weapons, saveActions));
-        }
-
-        /** Somebody wakes {@code c}, which may have been the last that a spell held, and its caster was concentrating on. */
-        void wake(Combatant c) {
-            effects.wake(c);
-            concentration.settle();
-        }
-    }
-
     /** The turn of {@code self} as it begins: what is asked later of the moment it began is noted now. */
     static TurnActions begin(Combatant self, TurnResources resources, Resolvers resolvers) {
         BonusActions.turnBegins(self, resources, resolvers.ctx());
@@ -218,9 +188,7 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
             return OptionalInt.empty();
         }
         boolean bloodied = target.isBloodied();
-        OptionalInt dealt = profile.isASpell()
-                ? resolvers.monsterSpells().cast(self, target, profile, thenAt, SaveAction.Cost.ACTION, resources)
-                : resolvers.weapons().resolve(self, target, profile, WeaponAttackResolver.Source.ACTION, resources);
+        OptionalInt dealt = resolvers.attack(self, target, profile, thenAt, resources);
         if (dealt.isPresent()) {
             if (bloodied && dealt.getAsInt() > 0) {
                 resources.hasHurtTheBloodied();
@@ -308,27 +276,27 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
     }
 
     @Override
-    public List<Combatant> saveActionVictims(SaveAction action, Cell aim) {
-        return resolvers.saveActions().victims(self, action, aim);
+    public List<Combatant> saveActionVictims(SaveAction action, List<Cell> aims) {
+        return resolvers.saveActions().victims(self, action, aims);
     }
 
     @Override
-    public OptionalInt useSaveAction(SaveAction action, Cell aim) {
+    public OptionalInt useSaveAction(SaveAction action, List<Cell> aims) {
         if (!canAct()) {
             return OptionalInt.empty();
         }
-        OptionalInt dealt = resolvers.saveActions().useOnTurn(self, action, aim, resources);
+        OptionalInt dealt = resolvers.saveActions().useOnTurn(self, action, aims, resources);
         mayWalkAgain();
         return dealt;
     }
 
     @Override
-    public OptionalInt useInRoutine(SaveAction action, Cell aim) {
+    public OptionalInt useInRoutine(SaveAction action, List<Cell> aims) {
         Funding funding = attackAction();
         if (!canAct() || funding == Funding.NONE) {
             return OptionalInt.empty();
         }
-        OptionalInt dealt = resolvers.saveActions().useInRoutine(self, action, aim);
+        OptionalInt dealt = resolvers.saveActions().useInRoutine(self, action, aims);
         if (dealt.isPresent()) {
             pay(funding);
             mayWalkAgain();

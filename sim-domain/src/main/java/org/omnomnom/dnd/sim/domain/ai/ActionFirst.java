@@ -73,8 +73,8 @@ record ActionFirst(TurnApi turn) implements TurnApi {
     }
 
     @Override
-    public OptionalInt useSaveAction(SaveAction action, Cell aim) {
-        return action.cost() == SaveAction.Cost.BONUS_ACTION && keepsItsAction() ? OptionalInt.empty() : turn.useSaveAction(action, aim);
+    public OptionalInt useSaveAction(SaveAction action, List<Cell> aims) {
+        return action.cost() == SaveAction.Cost.BONUS_ACTION && keepsItsAction() ? OptionalInt.empty() : turn.useSaveAction(action, aims);
     }
 
     @Override
@@ -96,8 +96,8 @@ record ActionFirst(TurnApi turn) implements TurnApi {
     // ---- the rest is the turn's ----------------------------------------------------------------
 
     @Override
-    public OptionalInt useInRoutine(SaveAction action, Cell aim) {
-        return turn.useInRoutine(action, aim);
+    public OptionalInt useInRoutine(SaveAction action, List<Cell> aims) {
+        return turn.useInRoutine(action, aims);
     }
 
     @Override
@@ -191,7 +191,7 @@ record ActionFirst(TurnApi turn) implements TurnApi {
     }
 
     @Override
-    public List<Combatant> saveActionVictims(SaveAction action, Cell aim) {
-        return turn.saveActionVictims(action, aim);
+    public List<Combatant> saveActionVictims(SaveAction action, List<Cell> aims) {
+        return turn.saveActionVictims(action, aims);
     }
 }

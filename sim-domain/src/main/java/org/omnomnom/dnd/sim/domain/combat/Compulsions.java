@@ -1,0 +1,63 @@
+package org.omnomnom.dnd.sim.domain.combat;
+
+import java.util.List;
+import java.util.Optional;
+import org.omnomnom.dnd.sim.domain.combat.Limits.Compulsion;
+import org.omnomnom.dnd.sim.domain.core.Condition;
+import org.omnomnom.dnd.sim.domain.grid.Route;
+
+/** What becomes of a turn that an effect on the creature has a say in ({@link Compulsion}), before its own choices are asked for. */
+final class Compulsions {
+
+    private final FightContext ctx;
+    private final Effects effects;
+
+    Compulsions(FightContext ctx, Effects effects) {
+        this.ctx = ctx;
+        this.effects = effects;
+    }
+
+    /**
+     * Whether {@code c}, which could act, spends its turn on doing as it was bidden: it falls Prone and the turn is over. The word
+     * is "Grovel"; one that cannot be Prone is told to "Halt" and does nothing.
+     */
+    boolean grovels(Combatant c) {
+        List<EffectSpec> bidden = c.effects().compelling(Compulsion.GROVEL);
+        if (bidden.isEmpty()) {
+            return false;
+        }
+        EffectSpec first = bidden.getFirst();
+        if (!c.hasCondition(Condition.PRONE)) {
+            effects.apply(c, EffectSpec.of(first.source(), first.name(), Ending.OPEN, Condition.PRONE));
+        }
+        return true;
+    }
+
+    /**
+     * The creature whose turn it is runs from whoever has frightened it out of its wits: it stands up, takes the Dash action and
+     * walks as far away as it can get ({@link Flight}). That leaves it no movement and no action; a Bonus Action it may still
+     * take. Nothing happens when there is nowhere to go that is farther off: then its turn is its own.
+     */
+    void flees(TurnActions turn) {
+        Combatant c = turn.self();
+        List<Combatant> from = c.effects().compelling(Compulsion.FLIGHT).stream()
+                .map(effect -> ctx.roster().find(effect.source())).flatMap(Optional::stream).filter(source -> !source.dead()).distinct().toList();
+        if (from.isEmpty()) {
+            return;
+        }
+        int speedFt = Conditions.effectiveSpeedFt(c);
+        boolean prone = c.hasCondition(Condition.PRONE);
+        if (speedFt == 0 || prone && !effects.canBeStoodUpFrom(c)) {
+            return;
+        }
+        Optional<Route> away = new Flight(ctx, c, from).farthest(2 * speedFt - (prone ? speedFt / 2 : 0));
+        away.ifPresent(route -> {
+            if (prone) {
+                turn.standUp();
+            }
+            turn.dash();
+            turn.move(route);
+            turn.resources().hasNoMovementLeft();
+        });
+    }
+}

@@ -18,6 +18,7 @@ import org.omnomnom.dnd.sim.domain.dice.Dice;
  * @param endedBy what ends it early
  * @param hold the grip it is; null for an effect that is no hold
  * @param ongoing what it costs the bearer at the start of each of its turns; null for nothing
+ * @param compulsion what it makes the bearer do on its turns
  */
 public record Limits(
         Speed speed,
@@ -27,18 +28,20 @@ public record Limits(
         NextAttack nextAttack,
         Set<EndedBy> endedBy,
         Hold hold,
-        Ongoing ongoing) {
+        Ongoing ongoing,
+        Compulsion compulsion) {
 
     public Limits {
         endedBy = Collections.unmodifiableSet(endedBy.isEmpty() ? EnumSet.noneOf(EndedBy.class) : EnumSet.copyOf(endedBy));
-        boolean more = !speed.equals(Speed.UNCHANGED) || noReactions || noHealing || actionOrBonus || hold != null || ongoing != null;
+        boolean more = !speed.equals(Speed.UNCHANGED) || noReactions || noHealing || actionOrBonus || hold != null || ongoing != null
+                || compulsion != Compulsion.NONE;
         if (more && nextAttack != NextAttack.NOTHING) {
             throw new IllegalArgumentException("what waits for the next attack roll is an effect of its own: the roll uses it up");
         }
     }
 
     /** No limit at all. */
-    public static final Limits NONE = new Limits(Speed.UNCHANGED, false, false, false, NextAttack.NOTHING, Set.of(), null, null);
+    public static final Limits NONE = new Limits(Speed.UNCHANGED, false, false, false, NextAttack.NOTHING, Set.of(), null, null, Compulsion.NONE);
 
     /** What ends an effect before its time, beside the save its bearer repeats. */
     public enum EndedBy {
@@ -48,6 +51,22 @@ public record Limits(
         WAKING,
         /** A spell that restores Hit Points to its bearer. */
         HEALING
+    }
+
+    /** What an effect makes its bearer do on its turns, in the place of what it would. */
+    public enum Compulsion {
+        NONE,
+        /**
+         * On its next turn it falls Prone and the turn is over: it takes no action and no Bonus Action and does not move. It keeps its
+         * Reaction. (The seed, Command: "Grovel. The target has the Prone condition and then ends its turn.") The effect lasts
+         * to the end of that turn.
+         */
+        GROVEL,
+        /**
+         * It runs from whoever caused the effect (the seed, Fear: "A Frightened creature takes the Dash action and moves away from
+         * you by the safest route on each of its turns unless there is nowhere to move").
+         */
+        FLIGHT
     }
 
     /** What an effect does to its bearer's Speed. */
@@ -119,30 +138,30 @@ public record Limits(
     }
 
     public Limits withSpeed(Speed v) {
-        return new Limits(v, noReactions, noHealing, actionOrBonus, nextAttack, endedBy, hold, ongoing);
+        return new Limits(v, noReactions, noHealing, actionOrBonus, nextAttack, endedBy, hold, ongoing, compulsion);
     }
 
     public Limits withoutReactions() {
-        return new Limits(speed, true, noHealing, actionOrBonus, nextAttack, endedBy, hold, ongoing);
+        return new Limits(speed, true, noHealing, actionOrBonus, nextAttack, endedBy, hold, ongoing, compulsion);
     }
 
     public Limits withoutHealing() {
-        return new Limits(speed, noReactions, true, actionOrBonus, nextAttack, endedBy, hold, ongoing);
+        return new Limits(speed, noReactions, true, actionOrBonus, nextAttack, endedBy, hold, ongoing, compulsion);
     }
 
     public Limits withActionOrBonus() {
-        return new Limits(speed, noReactions, noHealing, true, nextAttack, endedBy, hold, ongoing);
+        return new Limits(speed, noReactions, noHealing, true, nextAttack, endedBy, hold, ongoing, compulsion);
     }
 
     public Limits withNextAttack(NextAttack v) {
-        return new Limits(speed, noReactions, noHealing, actionOrBonus, v, endedBy, hold, ongoing);
+        return new Limits(speed, noReactions, noHealing, actionOrBonus, v, endedBy, hold, ongoing, compulsion);
     }
 
     /** The same, ended by that as well. */
     public Limits endingOn(EndedBy v) {
         Set<EndedBy> all = EnumSet.of(v);
         all.addAll(endedBy);
-        return new Limits(speed, noReactions, noHealing, actionOrBonus, nextAttack, all, hold, ongoing);
+        return new Limits(speed, noReactions, noHealing, actionOrBonus, nextAttack, all, hold, ongoing, compulsion);
     }
 
     public Limits endingOnDamage() {
@@ -150,12 +169,17 @@ public record Limits(
     }
 
     public Limits withHold(Hold v) {
-        return new Limits(speed, noReactions, noHealing, actionOrBonus, nextAttack, endedBy, v, ongoing);
+        return new Limits(speed, noReactions, noHealing, actionOrBonus, nextAttack, endedBy, v, ongoing, compulsion);
     }
 
     /** The same, and this at the start of each of its bearer's turns. */
     public Limits withOngoing(Ongoing v) {
-        return new Limits(speed, noReactions, noHealing, actionOrBonus, nextAttack, endedBy, hold, v);
+        return new Limits(speed, noReactions, noHealing, actionOrBonus, nextAttack, endedBy, hold, v, compulsion);
+    }
+
+    /** The same, and this on its bearer's turns. */
+    public Limits compelling(Compulsion v) {
+        return new Limits(speed, noReactions, noHealing, actionOrBonus, nextAttack, endedBy, hold, ongoing, v);
     }
 
     /** Whether any damage to its bearer ends the effect. */
@@ -169,10 +193,11 @@ public record Limits(
     }
 
     /**
-     * Whether any of it limits what the bearer may do on its turns: its Speed, its action, its Reaction, its healing, or a grip.
+     * Whether any of it limits what the bearer may do on its turns: its Speed, its action, its Reaction, its healing, a grip, or
+     * what it is made to do.
      * What waits for one attack roll does not, nor does what it takes at the start of its turns.
      */
     boolean limitTurns() {
-        return hold != null || noReactions || noHealing || actionOrBonus || !speed.equals(Speed.UNCHANGED);
+        return hold != null || noReactions || noHealing || actionOrBonus || !speed.equals(Speed.UNCHANGED) || compulsion != Compulsion.NONE;
     }
 }

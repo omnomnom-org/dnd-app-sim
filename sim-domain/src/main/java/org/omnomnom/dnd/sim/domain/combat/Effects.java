@@ -187,7 +187,7 @@ final class Effects {
         boolean hurt = there.stream().map(effect -> effect.limits().ongoing())
                 .anyMatch(ongoing -> ongoing != null && ongoing.type() != null && !c.isUnhurtBy(ongoing.type()));
         List<EffectSpec> holding = there.stream()
-                .filter(effect -> StatusEffects.incapacitates(effect) && !(hurt && effect.limits().endsOnDamage())).toList();
+                .filter(effect -> StatusEffects.takesTheTurn(effect) && !(hurt && effect.limits().endsOnDamage())).toList();
         return !holding.isEmpty() && holding.stream().allMatch(effect -> effect.limits().endedBy().contains(Limits.EndedBy.WAKING));
     }
 

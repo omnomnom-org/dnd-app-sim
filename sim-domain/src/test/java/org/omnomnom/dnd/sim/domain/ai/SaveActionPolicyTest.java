@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
@@ -15,11 +16,13 @@ import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
 import org.omnomnom.dnd.sim.domain.combat.Encounter;
 import org.omnomnom.dnd.sim.domain.combat.ExtraDamage;
+import org.omnomnom.dnd.sim.domain.combat.Limits;
 import org.omnomnom.dnd.sim.domain.combat.Rider;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction.Cost;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction.TargetState;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction.Usage;
+import org.omnomnom.dnd.sim.domain.combat.SpellMark;
 import org.omnomnom.dnd.sim.domain.combat.TurnApi;
 import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
@@ -299,6 +302,43 @@ class SaveActionPolicyTest {
         assertThat(uses(stung)).containsExactly(breathed(1, 22));
         assertThat(first.hp()).isEqualTo(STURDY - 22);
         assertThat(second.hp()).isEqualTo(STURDY);
+    }
+
+    /**
+     * A spell for two creatures goes at the two it is worth the most against: here those with the most Hit Points left of the
+     * 30 it does, wherever they stand. With a claw for 20 it is worth 15 and 10 against 10; with one aim it was 15.
+     */
+    @Test
+    void aSpellForTwoCreaturesGoesAtTheTwoItIsWorthTheMostAgainst() {
+        SaveAction bolts = over(breath(30), new Area.Single(120, 2)).cast(SpellMark.at(2));
+        Combatant weak = hero("h0", EAST, 5, FAILS);
+        Combatant second = hero("h1", FAR, 10, FAILS);
+        Combatant best = hero("h2", WEST);
+        EventLog log = round(dragon(49, bolts), weak, second, best);
+        assertThat(log.of(CombatEvent.SpellCast.class)).containsExactly(new CombatEvent.SpellCast(DRAGON, BREATH, 2, 2, 60, 0));
+        assertThat(weak.hp()).isEqualTo(5);
+        assertThat(second.isConscious()).isFalse();
+        // The claw's half of 50 is as much as the two together, and one of them alone less.
+        assertThat(deeds(round(dragon(50, bolts), hero("h0", EAST, 5, FAILS), hero("h1", FAR, 10, FAILS), hero("h2", WEST)))).containsExactly(CLAW);
+    }
+
+    /** What makes a creature lose its next turn, or run, is worth that turn or two of them, as what keeps it from acting is. */
+    @Test
+    void aLostTurnAndAFlightAreWorthTheTurnsTheyTake() {
+        Rider grovel = new Rider(Set.of(), Rider.Until.END_OF_TARGET_TURN, null, Limits.NONE.compelling(Limits.Compulsion.GROVEL), null, false);
+        Rider flight = new Rider(Set.of(Condition.FRIGHTENED), Rider.Until.MINUTE, null, Limits.NONE.compelling(Limits.Compulsion.FLIGHT), null, false);
+        // The hero strikes for 40 on a hit: half of it for one turn is 20, for two it is 40.
+        for (Map.Entry<Rider, Integer> worth : Map.of(grovel, 20, flight, 40).entrySet()) {
+            SaveAction word = new SaveAction("Word", Cost.ACTION, new Area.Single(60), Ability.DEX, 15, null, null, List.of(), false, false,
+                    new Usage.AtWill(), List.of(worth.getKey()), null, SpellMark.at(1));
+            assertThat(deeds(round(dragon(2 * worth.getValue() - 2, word), swordsman()))).containsExactly("Word");
+            assertThat(deeds(round(dragon(2 * worth.getValue(), word), swordsman()))).containsExactly(CLAW);
+        }
+    }
+
+    private static Combatant swordsman() {
+        return new Combatant(CombatantSpec.builder("h0", "h0", Side.PARTY, 5, AbilityScores.allTens(), 15, STURDY)
+                .saveBonuses(Map.of(Ability.DEX, FAILS)).attacks(List.of(claw(40))).position(EAST).build());
     }
 
     @Test
