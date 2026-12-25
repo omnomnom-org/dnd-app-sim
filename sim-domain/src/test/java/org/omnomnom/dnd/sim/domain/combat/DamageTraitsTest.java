@@ -10,6 +10,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
@@ -117,11 +118,38 @@ class DamageTraitsTest {
         return zombie.dead();
     }
 
+    /** "Radiant damage" is damage it takes: of a type it is immune to it takes none, so it still has its save. */
+    @Test
+    void radiantDamageThatItIsImmuneToTakesNoSaveAway() {
+        Combatant zombie = new Combatant(Skirmish.spec("zombie", Side.ENEMY, 22, at(6, 5)).diesAtZero(true)
+                .damageResponses(Map.of(DamageType.RADIANT, DamageResponse.IMMUNE)).saveBonuses(Map.of(Ability.CON, ALWAYS))
+                .features(List.of(MonsterTraits.UndeadFortitude::new)).build());
+        strike(zombie, hitting(30, DamageType.SLASHING, extra(10, DamageType.RADIANT)));
+        assertThat(zombie.hp()).isEqualTo(1);
+    }
+
+    /** The trait answers damage that reduces it to 0 Hit Points. One that lies there already is not reduced to them. */
+    @Test
+    void oneThatIsDownAlreadyIsAskedNothing() {
+        Asked asked = new Asked();
+        Combatant zombie = new Combatant(Skirmish.spec("zombie", Side.ENEMY, 22, at(6, 5))
+                .saveBonuses(Map.of(Ability.CON, ALWAYS)).features(List.of(MonsterTraits.UndeadFortitude::new, () -> asked)).build());
+        zombie.setHp(0);
+        Skirmish.on(OPEN, zombie).applier().deal(zombie, zombie, Damage.of(DamageType.COLD, 5));
+        assertThat(asked.saves).isEmpty();
+        assertThat(zombie.hp()).isZero();
+        assertThat(zombie.deathFailures()).isEqualTo(1);
+    }
+
     // ---- Absorption -------------------------------------------------------------------------------------
 
     private static Combatant golem(int hp) {
-        Combatant golem = new Combatant(Skirmish.spec(GOLEM, Side.ENEMY, 200, at(6, 5)).diesAtZero(true)
-                .damageResponses(Map.of(DamageType.FIRE, DamageResponse.IMMUNE)).saveBonuses(Map.of(Ability.DEX, ALWAYS))
+        return golem(hp, DamageResponse.IMMUNE, true);
+    }
+
+    private static Combatant golem(int hp, DamageResponse toFire, boolean diesAtZero) {
+        Combatant golem = new Combatant(Skirmish.spec(GOLEM, Side.ENEMY, 200, at(6, 5)).diesAtZero(diesAtZero)
+                .damageResponses(Map.of(DamageType.FIRE, toFire)).saveBonuses(Map.of(Ability.DEX, ALWAYS))
                 .features(List.of(() -> new MonsterTraits.Absorption(DamageType.FIRE))).build());
         golem.setHp(hp);
         return golem;
@@ -138,13 +166,24 @@ class DamageTraitsTest {
         assertThat(skirmish.events()).element(1).isEqualTo(new CombatEvent.Heal(GOLEM, GOLEM, 7));
     }
 
+    /** The golems are immune to what they absorb as well. The trait says by itself that they take none of it. */
     @Test
-    void aBlowThatFellsItLeavesNothingToHeal() {
-        Combatant golem = golem(5);
+    void whatItAbsorbsDoesNotHurtItWhateverItsResponseToTheType() {
+        Combatant golem = golem(50, DamageResponse.VULNERABLE, true);
+        assertThat(Skirmish.on(OPEN, golem).applier().deal(golem, golem, Damage.of(DamageType.FIRE, 7))).isZero();
+        assertThat(golem.hp()).isEqualTo(57);
+    }
+
+    /** Nor does the fire bring it back when it only lies there, as a creature does that makes death saves. */
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void aBlowThatFellsItLeavesNothingToHeal(boolean diesAtZero) {
+        Combatant golem = golem(5, DamageResponse.IMMUNE, diesAtZero);
         Combatant hero = hero(HERO, 100, at(5, 5));
         Skirmish skirmish = Skirmish.on(OPEN, hero, golem);
         skirmish.turnOf(hero, SPEED).attack(golem, hitting(5, DamageType.SLASHING, extra(7, DamageType.FIRE)));
-        assertThat(golem.dead()).isTrue();
+        assertThat(golem.dead()).isEqualTo(diesAtZero);
+        assertThat(golem.hp()).isZero();
         assertThat(skirmish.of(CombatEvent.Heal.class)).isEmpty();
     }
 
@@ -198,6 +237,20 @@ class DamageTraitsTest {
         int dealt = near.stream().mapToInt(hero -> 100 - hero.hp()).sum();
         assertThat(skirmish.of(CombatEvent.AbilityUse.class)).containsExactly(new CombatEvent.AbilityUse(MEPHIT, "Death Burst", "none", 3, dealt));
         assertThat(skirmish.events()).extracting(event -> event.getClass().getSimpleName()).containsExactly("Attack", "Attack", "Down", "Death", "AbilityUse");
+    }
+
+    /** It bursts when it dies and not when it falls: a creature that makes death saves does the one without the other. */
+    @Test
+    void itBurstsWhenItDiesAndNotWhenItFalls() {
+        Combatant hero = hero(HERO, 100, at(5, 5));
+        Combatant mephit = new Combatant(Skirmish.spec(MEPHIT, Side.ENEMY, 20, at(6, 5)).features(List.of(() -> new MonsterTraits.DeathBurst(BURST))).build());
+        Skirmish skirmish = Skirmish.on(OPEN, hero, mephit);
+        skirmish.applier().deal(hero, mephit, Damage.of(DamageType.COLD, 20));
+        assertThat(mephit.isDying()).isTrue();
+        assertThat(skirmish.of(CombatEvent.AbilityUse.class)).isEmpty();
+        skirmish.applier().deal(hero, mephit, Damage.of(DamageType.COLD, 20));
+        assertThat(mephit.dead()).isTrue();
+        assertThat(skirmish.of(CombatEvent.AbilityUse.class)).hasSize(1);
     }
 
     /** The hero that kills it is struck down by it, and its turn is over. */
