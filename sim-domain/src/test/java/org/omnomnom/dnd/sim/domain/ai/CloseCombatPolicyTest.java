@@ -61,15 +61,15 @@ class CloseCombatPolicyTest {
         return Dice.of(0, 1, amount);
     }
 
-    private static AttackProfile blade(int damage) {
-        return blade(damage, 5);
+    private static AttackProfile aBlade(int damage) {
+        return aBlade(damage, 5);
     }
 
-    private static AttackProfile blade(int damage, int reachFt) {
+    private static AttackProfile aBlade(int damage, int reachFt) {
         return AttackProfile.builder(BLADE, AttackKind.MELEE, 20, flat(damage), DamageType.SLASHING).reachFt(reachFt).build();
     }
 
-    private static AttackProfile bow() {
+    private static AttackProfile aBow() {
         return AttackProfile.builder(BOW, AttackKind.RANGED, 20, flat(10), DamageType.PIERCING).rangeFt(80).rangeLongFt(320).build();
     }
 
@@ -79,7 +79,7 @@ class CloseCombatPolicyTest {
 
     /** An opponent of the actor whose one attack deals {@code damage}; the more, the rather it is attacked. */
     private static Combatant hero(String id, int x, int hp, int damage) {
-        return new Combatant(spec(id, Side.PARTY, at(x), hp).attacks(List.of(blade(damage))).build());
+        return new Combatant(spec(id, Side.PARTY, at(x), hp).attacks(List.of(aBlade(damage))).build());
     }
 
     /** An attack that may be made with any of these. */
@@ -106,13 +106,13 @@ class CloseCombatPolicyTest {
                 .spellcasting(new SpellcastingSpec(Ability.CHA, List.of(new SpellcastingSpec.Slot(1, 1)), cantrips, levelled, false));
     }
 
-    private static Spell bolt(int level, int rangeFt) {
+    private static Spell aBolt(int level, int rangeFt) {
         return new Spell("bolt", BOLT, level, Spell.CastingTime.ACTION, rangeFt, false,
                 SpellKind.AttackDamage.of((slot, casterLevel) -> flat(10), DamageType.FIRE));
     }
 
     /** It asks for a saving throw, half of which are assumed to fail. */
-    private static Spell flame(int damage) {
+    private static Spell aFlame(int damage) {
         return new Spell("flame", FLAME, 0, Spell.CastingTime.ACTION, 120, false,
                 SpellKind.SaveDamage.of(Ability.WIS, (slot, level) -> flat(damage), DamageType.FIRE, SpellKind.OnSuccess.NONE));
     }
@@ -156,14 +156,14 @@ class CloseCombatPolicyTest {
     @ParameterizedTest
     @CsvSource({"0.6, 7, Blade", "0.6, 6, Bow", "0.5, 6, Blade", "0.5, 5, Bow"})
     void anArcherWithAnEnemyBesideItAttacksWithWhateverIsWorthMoreThere(double assumedHitChance, int bladeDeals, String weapon) {
-        Combatant archer = monster(new AttackRoutine(List.of(any(bow(), blade(bladeDeals)))));
+        Combatant archer = monster(new AttackRoutine(List.of(any(aBow(), aBlade(bladeDeals)))));
 
         assertThat(deeds(assumedHitChance, archer, hero(NEAR, BESIDE, 100, 5))).containsExactly(weapon + " at near");
     }
 
     @Test
     void anArcherWithNobodyBesideItShoots() {
-        assertThat(deeds(monster(new AttackRoutine(List.of(any(bow(), blade(9))))), hero(FAR, OFF, 100, 5))).containsExactly("Bow at far");
+        assertThat(deeds(monster(new AttackRoutine(List.of(any(aBow(), aBlade(9))))), hero(FAR, OFF, 100, 5))).containsExactly("Bow at far");
     }
 
     /** An enemy that cannot act or cannot see hinders no shot. */
@@ -173,15 +173,15 @@ class CloseCombatPolicyTest {
         Combatant hero = hero(NEAR, BESIDE, 100, 5);
         hero.addCondition(condition);
 
-        assertThat(deeds(monster(new AttackRoutine(List.of(any(bow(), blade(9))))), hero)).containsExactly("Bow at near");
+        assertThat(deeds(monster(new AttackRoutine(List.of(any(aBow(), aBlade(9))))), hero)).containsExactly("Bow at near");
     }
 
     /** Of two routines the one that is worth more there, though the other is the stronger. */
     @ParameterizedTest
     @CsvSource({"6, Blade", "10, Bow"})
     void ofTwoRoutinesItTakesTheOneThatIsWorthMoreThere(int x, String weapon) {
-        AttackRoutine shots = new AttackRoutine(List.of(any(bow()), any(bow())));
-        AttackRoutine cuts = new AttackRoutine(List.of(any(blade(7)), any(blade(7))));
+        AttackRoutine shots = new AttackRoutine(List.of(any(aBow()), any(aBow())));
+        AttackRoutine cuts = new AttackRoutine(List.of(any(aBlade(7)), any(aBlade(7))));
 
         assertThat(deeds(monster(shots, cuts), hero("hero", x, 100, 5))).containsExactly(weapon + " at hero", weapon + " at hero");
     }
@@ -189,7 +189,7 @@ class CloseCombatPolicyTest {
     /** The blade drops the hero beside it. The next is in its reach of 10 ft too, but nobody hinders a shot any more. */
     @Test
     void theNextAttackIsWeighedAnewWhenTheEnemyBesideItHasDropped() {
-        AttackRoutine.Slot either = any(bow(), blade(9, 10));
+        AttackRoutine.Slot either = any(aBow(), aBlade(9, 10));
 
         assertThat(deeds(monster(new AttackRoutine(List.of(either, either))), hero(NEAR, BESIDE, 5, 30), hero(FAR, 7, 100, 1)))
                 .containsExactly("Blade at near", "Bow at far");
@@ -198,7 +198,7 @@ class CloseCombatPolicyTest {
     /** Under a limit of either an action or a Bonus Action it chooses in the same way. */
     @Test
     void anArcherWithOneOfTheTwoWeighsItAsWell() {
-        Combatant archer = monster(new AttackRoutine(List.of(any(bow(), blade(9)))));
+        Combatant archer = monster(new AttackRoutine(List.of(any(aBow(), aBlade(9)))));
         archer.applyEffect(EffectSpec.of("dretch", "Fetid Cloud", Ending.OPEN).limiting(Limits.NONE.withActionOrBonus()));
 
         assertThat(deeds(archer, hero(NEAR, BESIDE, 100, 5))).containsExactly("Blade at near");
@@ -207,7 +207,7 @@ class CloseCombatPolicyTest {
     /** The dangerous hero is out of the blade's reach: it is shot at all the same, and nobody walks up to it with the blade. */
     @Test
     void whomItAttacksAndWhereItStandsDoNotChange() {
-        EventLog log = log(0.6, monster(new AttackRoutine(List.of(any(bow(), blade(9))))), hero(NEAR, BESIDE, 100, 1), hero(FAR, OFF, 100, 40));
+        EventLog log = log(0.6, monster(new AttackRoutine(List.of(any(aBow(), aBlade(9))))), hero(NEAR, BESIDE, 100, 1), hero(FAR, OFF, 100, 40));
 
         assertThat(deeds(log)).containsExactly("Bow at far");
         assertThat(log.of(CombatEvent.Move.class)).isEmpty();
@@ -218,7 +218,7 @@ class CloseCombatPolicyTest {
     @ParameterizedTest
     @CsvSource({"6, 7, Blade", "6, 5, Bow", "10, 9, Bow"})
     void ofItsWeaponsACreatureWithoutARoutineTakesTheOneThatIsWorthMoreThere(int x, int bladeDeals, String weapon) {
-        Combatant archer = new Combatant(spec(ACTOR, Side.ENEMY, at(5), 100).attacks(List.of(bow(), blade(bladeDeals))).build());
+        Combatant archer = new Combatant(spec(ACTOR, Side.ENEMY, at(5), 100).attacks(List.of(aBow(), aBlade(bladeDeals))).build());
 
         assertThat(deeds(archer, hero("hero", x, 100, 5))).containsExactly(weapon + " at hero");
     }
@@ -226,7 +226,7 @@ class CloseCombatPolicyTest {
     /** The dangerous hero is out of the blade's reach: the creature without a routine shoots at it all the same too. */
     @Test
     void aCreatureWithoutARoutineShootsPastTheEnemyBesideItToo() {
-        Combatant archer = new Combatant(spec(ACTOR, Side.ENEMY, at(5), 100).attacks(List.of(bow(), blade(9))).build());
+        Combatant archer = new Combatant(spec(ACTOR, Side.ENEMY, at(5), 100).attacks(List.of(aBow(), aBlade(9))).build());
 
         assertThat(deeds(archer, hero(NEAR, BESIDE, 100, 1), hero(FAR, OFF, 100, 40))).containsExactly("Bow at far");
     }
@@ -235,7 +235,7 @@ class CloseCombatPolicyTest {
     @ParameterizedTest
     @CsvSource({"1, Blade at near", "40, Bow at far"})
     void aRogueThatHasAimedAttacksWithTheWeaponThatIsWorthMoreThere(int farOneDeals, String deed) {
-        Combatant rogue = new Combatant(spec(ACTOR, Side.ENEMY, at(5), 100).attacks(List.of(bow(), blade(9)))
+        Combatant rogue = new Combatant(spec(ACTOR, Side.ENEMY, at(5), 100).attacks(List.of(aBow(), aBlade(9)))
                 .features(List.of(SteadyAimFeature::new)).build());
 
         EventLog log = log(0.6, rogue, hero(NEAR, BESIDE, 100, 5), hero(FAR, OFF, 100, farOneDeals));
@@ -248,9 +248,9 @@ class CloseCombatPolicyTest {
     @ParameterizedTest
     @CsvSource({"6, false, Flame", "10, false, Bow at hero", "6, true, Flame", "10, true, Bow at hero"})
     void aShotIsWorthLessThereThanASpellThatAsksForASavingThrow(int x, boolean routine, String deed) {
-        CombatantSpec.Builder archer = casterSpec(List.of(bow()), flame(8));
+        CombatantSpec.Builder archer = casterSpec(List.of(aBow()), aFlame(8));
         if (routine) {
-            archer.routines(List.of(new AttackRoutine(List.of(any(bow())))));
+            archer.routines(List.of(new AttackRoutine(List.of(any(aBow())))));
         }
 
         assertThat(deeds(new Combatant(archer.build()), hero("hero", x, 100, 5))).containsExactly(deed);
@@ -260,21 +260,21 @@ class CloseCombatPolicyTest {
     @ParameterizedTest
     @CsvSource({"6, 7, Blade at hero", "6, 5, Bolt", "10, 7, Bolt"})
     void aCantripWithAnAttackRollIsWorthLessThereThanTheBlade(int x, int bladeDeals, String deed) {
-        assertThat(deeds(caster(List.of(blade(bladeDeals)), bolt(0, 120)), hero("hero", x, 100, 5))).containsExactly(deed);
+        assertThat(deeds(caster(List.of(aBlade(bladeDeals)), aBolt(0, 120)), hero("hero", x, 100, 5))).containsExactly(deed);
     }
 
     /** Half the saves against the Flame are assumed to fail: 4 of its 8, against 6 of the Bolt and 3.6 of it at Disadvantage. */
     @ParameterizedTest
     @CsvSource({"6, Flame", "10, Bolt"})
     void aSpellThatAsksForASavingThrowIsWorthWhatItAlwaysIs(int x, String spell) {
-        assertThat(deeds(caster(List.of(), bolt(0, 120), flame(8)), hero("hero", x, 100, 5))).containsExactly(spell);
+        assertThat(deeds(caster(List.of(), aBolt(0, 120), aFlame(8)), hero("hero", x, 100, 5))).containsExactly(spell);
     }
 
     /** A levelled spell with an attack roll is one as well: 6 less 1.5 for its slot against 4 of the Flame, and 2.1 there. */
     @ParameterizedTest
     @CsvSource({"6, Flame", "10, Bolt"})
     void aLevelledSpellWithAnAttackRollIsWorthLessThereToo(int x, String spell) {
-        assertThat(deeds(caster(List.of(), bolt(1, 120), flame(8)), hero("hero", x, 100, 5))).containsExactly(spell);
+        assertThat(deeds(caster(List.of(), aBolt(1, 120), aFlame(8)), hero("hero", x, 100, 5))).containsExactly(spell);
     }
 
     /**
@@ -284,19 +284,19 @@ class CloseCombatPolicyTest {
     @ParameterizedTest
     @CsvSource({"7, Blade at near", "5, Bolt"})
     void theFallBackWeighsItAsWell(int bladeDeals, String deed) {
-        assertThat(fallingBack(blade(bladeDeals), bolt(0, 30))).containsExactly(deed);
+        assertThat(fallingBack(aBlade(bladeDeals), aBolt(0, 30))).containsExactly(deed);
     }
 
     /** And so with a bow, 3.6 against 4 of the Flame. */
     @Test
     void theFallBackWeighsAShotAsWell() {
-        assertThat(fallingBack(bow(), flame(8))).containsExactly(FLAME);
+        assertThat(fallingBack(aBow(), aFlame(8))).containsExactly(FLAME);
     }
 
     private static List<String> fallingBack(AttackProfile weapon, Spell cantrip) {
         Spell hold = new Spell("hold", "Hold", 0, Spell.CastingTime.ACTION, 5, false,
                 new SpellKind.Control(Ability.WIS, Condition.PARALYZED, 10, true, null, "giant"));
-        Combatant giant = new Combatant(spec(FAR, Side.PARTY, at(25), 100).attacks(List.of(blade(60))).creatureType("giant").build());
+        Combatant giant = new Combatant(spec(FAR, Side.PARTY, at(25), 100).attacks(List.of(aBlade(60))).creatureType("giant").build());
         return deeds(caster(List.of(weapon), cantrip, hold), hero(NEAR, BESIDE, 100, 1), giant);
     }
 }

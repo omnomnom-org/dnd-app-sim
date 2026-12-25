@@ -38,7 +38,7 @@ class OnceATurnTest {
             .reachFt(5).finesse(true).build();
 
     /** The hero is the first to act and makes two attacks a turn. A friend stands beside each of the foes, and makes none. */
-    private static CombatantSpec.Builder hero(FeatureFactory feature) {
+    private static CombatantSpec.Builder heroWith(FeatureFactory feature) {
         return quick(at(5, 5)).attacks(List.of(RAPIER)).extraAttacks(1).features(List.of(feature));
     }
 
@@ -110,14 +110,11 @@ class OnceATurnTest {
     @ParameterizedTest
     @MethodSource("features")
     void whatWasDoneOnItsOwnTurnIsDoneAgainWithAReactionOnAnothers(FeatureFactory feature) {
-        List<List<Integer>> turns = hitsByTurn(twiceAndThenAsOneGoes(new Combatant(hero(feature).build())));
+        List<List<Integer>> turns = hitsByTurn(twiceAndThenAsOneGoes(new Combatant(heroWith(feature).build())));
 
-        assertThat(turns).hasSize(3);
-        assertThat(turns).allSatisfy(hits -> {
-            assertThat(hits.get(0)).as("the first hit of a turn").isGreaterThan(BLOW);
-            assertThat(hits.subList(1, hits.size())).as("the other hits of the turn").allMatch(dealt -> dealt == BLOW);
-        });
         assertThat(turns.stream().map(List::size)).as("its own turn, the foe's, and its own again").containsExactly(2, 1, 2);
+        assertThat(turns.stream().map(List::getFirst)).as("the first hit of each turn").isNotEmpty().allMatch(dealt -> dealt > BLOW);
+        assertThat(turns.stream().flatMap(hits -> hits.stream().skip(1))).as("the other hits").containsExactly(BLOW, BLOW);
     }
 
     /** The hero strikes one foe twice on each of its turns; on its first turn the other foe walks away from the hero. */
@@ -137,7 +134,7 @@ class OnceATurnTest {
     /** Two turns of its own and one strike on a foe's: a Focus Point each. */
     @Test
     void aMonkSpendsAFocusPointOnAnothersTurnToo() {
-        Combatant monk = new Combatant(hero(StunningStrikeFeature::new).resources(List.of(ResourceSpec.longRest(ResourceIds.FOCUS, 9))).build());
+        Combatant monk = new Combatant(heroWith(StunningStrikeFeature::new).resources(List.of(ResourceSpec.longRest(ResourceIds.FOCUS, 9))).build());
 
         EventLog log = twiceAndThenAsOneGoes(monk);
 
