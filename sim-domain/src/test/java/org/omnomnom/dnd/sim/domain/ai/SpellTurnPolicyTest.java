@@ -780,9 +780,9 @@ class SpellTurnPolicyTest {
         return log.events();
     }
 
-    /** Of the events as those engines wrote them: they did not say what the damage took away. */
+    /** Of the events as those engines wrote them: they did not say what the damage took away, nor what a Dash cost. */
     static String digest(List<CombatEvent> events) {
-        String asWrittenThen = events.toString().replaceAll(", taken=\\d+", "");
+        String asWrittenThen = events.toString().replaceAll(", taken=\\d+", "").replace(", cost=null]", "]");
         try {
             byte[] hash = MessageDigest.getInstance("SHA-256").digest(asWrittenThen.getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(hash).substring(0, 16);

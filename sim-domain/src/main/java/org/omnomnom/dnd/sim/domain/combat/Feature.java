@@ -144,6 +144,16 @@ public interface Feature {
         return false;
     }
 
+    /** Whether the owner can take the Disengage action as a Bonus Action (Cunning Action, a goblin's Nimble Escape). */
+    default boolean disengagesForABonusAction() {
+        return false;
+    }
+
+    /** Whether the owner can take the Dash action as a Bonus Action (Cunning Action, a monk's Step of the Wind). */
+    default boolean dashesForABonusAction() {
+        return false;
+    }
+
     /** The owner reduced {@code victim} to 0 HP this attack or spell (Warlock Dark One's Blessing). */
     default void onKill(Combatant self, Combatant victim) {}
 

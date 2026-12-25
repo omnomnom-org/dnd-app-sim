@@ -1069,7 +1069,7 @@ components:
       properties:
         kind: { const: ability }
         source: { type: string }
-        ability: { type: string, description: "The ability's name (`Escape` for an attempt to break free); for a monster's action the name in the stat block." }
+        ability: { type: string, description: "The ability's name (`Escape` for an attempt to break free, `Disengage` for the action of that name); for a monster's action the name in the stat block." }
         cost: { type: string, enum: [action, bonus-action, legendary, reaction, none], description: What the creature paid to use it. }
         targets: { type: integer, minimum: 0, description: 'How many conscious creatures had to save, or were struck back at; 0 for an ability that does neither. The creatures at 0 Hit Points in the area are not counted.' }
         damage: { type: integer, minimum: 0, description: The damage dealt to all of them together. }
@@ -1086,11 +1086,12 @@ components:
         recharged: { type: boolean, description: 'Whether the roll was high enough, so the action can be used again.' }
     DashEvent:
       type: object
-      description: 'A creature took the Dash action: it spent its action to gain extra movement equal to its Speed for the turn, on top of what a Charge of the same turn gave it. The move events that follow in the same turn show where it went. Its action is spent, so no attack event of that creature follows on that turn; a Bonus Action may still follow (a spell cast with one, a save action that costs one).'
+      description: 'A creature took the Dash action: it spent its action, or its Bonus Action if a feature lets it, to gain extra movement equal to its Speed for the turn, on top of what a Charge of the same turn gave it. The move events that follow in the same turn show where it went. When it cost the action, no attack event of that creature follows on that turn; a Bonus Action may still follow (a spell cast with one, a save action that costs one).'
       required: [kind, id]
       properties:
         kind: { const: dash }
         id: { type: string }
+        cost: { type: string, enum: [bonus-action], description: 'What the creature paid. Absent when that was its action.' }
     ConditionEvent:
       type: object
       description: >-

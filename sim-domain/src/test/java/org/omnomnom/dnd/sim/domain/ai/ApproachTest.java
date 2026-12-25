@@ -89,6 +89,21 @@ class ApproachTest {
         }
 
         @Override
+        public boolean dashForBonusAction() {
+            return api.dashForBonusAction();
+        }
+
+        @Override
+        public boolean disengage() {
+            return api.disengage();
+        }
+
+        @Override
+        public boolean disengageForBonusAction() {
+            return api.disengageForBonusAction();
+        }
+
+        @Override
         public boolean isBeset() {
             return api.isBeset();
         }

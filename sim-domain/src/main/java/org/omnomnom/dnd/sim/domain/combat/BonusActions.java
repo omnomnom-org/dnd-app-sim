@@ -5,9 +5,9 @@ import java.util.function.BooleanSupplier;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 
 /**
- * What a hero's features let it do with a Bonus Action: Lay on Hands, a feature that lasts, a form taken or left, the mark moved
- * on, Steady Aim. Each takes the Bonus Action when it is legal, and otherwise changes nothing. Whether the creature can act at all
- * is for whoever calls to ask.
+ * What a creature's features let it do with a Bonus Action: Lay on Hands, a feature that lasts, a form taken or left, the mark moved
+ * on, Steady Aim, a Dash, a Disengage. Each takes the Bonus Action when it is legal, and otherwise changes nothing. Whether the
+ * creature can act at all is for whoever calls to ask.
  */
 final class BonusActions {
 
@@ -96,6 +96,29 @@ final class BonusActions {
         effects.apply(self, untilTheTurnEnds.limiting(Limits.NONE.withNextAttack(Limits.NextAttack.OWN_WITH_ADVANTAGE)));
         effects.apply(self, untilTheTurnEnds.limiting(Limits.NONE.withSpeed(Limits.Speed.ZERO)));
         turn.spendMovement(turn.movementFt());
+        return true;
+    }
+
+    /** The Dash action for a Bonus Action. The extra movement is the creature's Speed after its conditions, as with the action. */
+    static boolean dash(Combatant self, TurnResources turn, FightContext ctx) {
+        int speedFt = Conditions.effectiveSpeedFt(self);
+        if (!turn.bonus || speedFt == 0 || self.features().stream().noneMatch(Feature::dashesForABonusAction)) {
+            return false;
+        }
+        turn.spendBonus();
+        turn.movementFt += speedFt;
+        ctx.log(new CombatEvent.Dash(self.id(), SaveAction.Cost.BONUS_ACTION.code()));
+        return true;
+    }
+
+    /** The Disengage action for a Bonus Action. */
+    static boolean disengage(Combatant self, TurnResources turn, FightContext ctx) {
+        if (!turn.bonus || turn.hasDisengaged() || self.features().stream().noneMatch(Feature::disengagesForABonusAction)) {
+            return false;
+        }
+        turn.spendBonus();
+        turn.disengages();
+        ctx.log(CombatEvent.AbilityUse.harmless(self.id(), TurnActions.DISENGAGE, SaveAction.Cost.BONUS_ACTION.code()));
         return true;
     }
 }

@@ -22,6 +22,7 @@ import org.omnomnom.dnd.sim.domain.content.ClassTraining;
 import org.omnomnom.dnd.sim.domain.content.equipment.ArmorInfo;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponInfo;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponProperty;
+import org.omnomnom.dnd.sim.domain.content.feature.CunningActionFeature;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
@@ -421,6 +422,17 @@ class CharacterCompilerTest {
                 .isEqualTo(40);
         assertThat(CharacterCompiler.speedFt(BuildSpec.builder("T", fast, 5, strong, LONGSWORD).armor(splint).build())).isEqualTo(30);
         assertThat(CharacterCompiler.compile(BuildSpec.builder("T", fast, 5, strong, LONGSWORD).build()).speedFt()).isEqualTo(40);
+    }
+
+    /** Cunning Action (rogue 2) and Monk's Focus (monk 2): both actions, from the level of the feature. */
+    @ParameterizedTest
+    @CsvSource({"rogue,rogue-cunning-action", "monk,monk-monks-focus"})
+    void aRogueAndAMonkDashAndDisengageForABonusAction(String slug, String feature) {
+        ClassInfo nimble = new ClassInfo(slug, 8, List.of(), List.of(), ClassTraining.EVERYTHING, Map.of(feature, 2));
+        AbilityScores scores = AbilityScores.of(10, 16, 14, 10, 16, 10);
+        CunningActionFeature both = new CunningActionFeature(true);
+        assertThat(CharacterCompiler.compile(BuildSpec.builder("T", nimble, 2, scores, LONGSWORD).build()).features()).contains(both);
+        assertThat(CharacterCompiler.compile(BuildSpec.builder("T", nimble, 1, scores, LONGSWORD).build()).features()).doesNotContain(both);
     }
 
     /** Unarmored Movement: "while you aren't wearing armor or wielding a Shield". */

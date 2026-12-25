@@ -21,6 +21,7 @@ import org.omnomnom.dnd.sim.domain.content.equipment.WeaponInfo;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponProperty;
 import org.omnomnom.dnd.sim.domain.content.feature.AuraOfProtectionFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.ColossusSlayerFeature;
+import org.omnomnom.dnd.sim.domain.content.feature.CunningActionFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.DangerSenseFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.DeflectAttacksFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.DisciplinedSurvivorFeature;
@@ -70,6 +71,10 @@ public final class CharacterCompiler {
     private static final String HEIGHTENED_FOCUS = "monk-heightened-focus";
     /** Seed: "As a Bonus Action, you give yourself Advantage on your next attack roll on the current turn." */
     private static final String STEADY_AIM = "rogue-steady-aim";
+    /** Seed: "you can take one of the following actions as a Bonus Action: Dash, Disengage, or Hide". */
+    private static final String CUNNING_ACTION = "rogue-cunning-action";
+    /** Seed: "You can take the Disengage action as a Bonus Action", "You can take the Dash action as a Bonus Action". */
+    private static final String MONKS_FOCUS = "monk-monks-focus";
     /** Seed: "you can take a Reaction to halve the attack's damage against you". */
     private static final String UNCANNY_DODGE = "rogue-uncanny-dodge";
     /** Seed: "you instead take no damage if you succeed on the saving throw and only half damage if you fail". */
@@ -373,6 +378,9 @@ public final class CharacterCompiler {
         if (spec.classInfo().hasFeature(STEADY_AIM, spec.level())) {
             granted.features.add(SteadyAimFeature::new);
         }
+        if (spec.classInfo().hasFeature(CUNNING_ACTION, spec.level())) {
+            granted.features.add(() -> new CunningActionFeature(true));
+        }
         if (spec.classInfo().hasFeature(UNCANNY_DODGE, spec.level())) {
             granted.features.add(UncannyDodgeFeature::new);
         }
@@ -424,6 +432,9 @@ public final class CharacterCompiler {
         granted.features.add(() -> new MartialArtsFeature(flurryStrikes));
         if (spec.level() >= 2) {
             granted.resources.add(new ResourceSpec(ResourceIds.FOCUS, spec.level(), Recharge.FULL, Recharge.FULL));
+        }
+        if (spec.classInfo().hasFeature(MONKS_FOCUS, spec.level())) {
+            granted.features.add(() -> new CunningActionFeature(true));
         }
         if (spec.level() >= 5) {
             granted.features.add(StunningStrikeFeature::new);
