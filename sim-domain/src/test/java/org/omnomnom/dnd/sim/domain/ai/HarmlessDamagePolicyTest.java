@@ -209,6 +209,25 @@ class HarmlessDamagePolicyTest {
         assertThat(does(wizard, foe("a", BESIDE, ward), foe("b", new Cell(7, 5), ward), foe("c", new Cell(8, 5), ward))).containsExactly(cast);
     }
 
+    /** Fire does not wake a sleeper that it cannot hurt: the most dangerous of them is no reason to keep the Fireball. */
+    @Test
+    void anAreaDoesNotWakeThoseItDoesNotHurt() {
+        CombatantSpec wizard = caster(null, List.of(SpellCatalog.RAY_OF_FROST), SpellCatalog.FIREBALL).build();
+        assertThat(does(new Combatant(wizard), foe("ogre", BESIDE), asleep())).containsExactly(FROST);
+        assertThat(does(new Combatant(wizard), foe("ogre", BESIDE), asleep(DamageType.FIRE))).containsExactly(FIREBALL);
+    }
+
+    private static Combatant asleep(DamageType... immuneTo) {
+        CombatantSpec.Builder giant = spec("giant", Side.ENEMY, new Cell(7, 5), melee("Axe", 100, DamageType.SLASHING));
+        for (DamageType type : immuneTo) {
+            giant.damageResponses(Map.of(type, DamageResponse.IMMUNE));
+        }
+        Combatant asleep = new Combatant(giant.build());
+        asleep.applyEffect(EffectSpec.of("somebody", "Hypnotic Pattern", new Ending.Rounds(10), Condition.INCAPACITATED)
+                .limiting(Limits.NONE.withSpeed(Limits.Speed.ZERO).endingOnDamage()).heldBy("somebody"));
+        return asleep;
+    }
+
     /** The first bolt fells the ogre. The second goes at whom it hurts, though the hound is nearer; and at the hound alone not at all. */
     @Test
     void theSecondCantripGoesOnToSomebodyItHurts() {
