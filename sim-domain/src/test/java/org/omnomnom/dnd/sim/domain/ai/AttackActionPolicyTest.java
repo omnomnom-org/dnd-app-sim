@@ -496,7 +496,7 @@ class AttackActionPolicyTest {
     void theFallenCanBeWalkedOverToTheNextEnemy() {
         Grid corridor = Grid.open(12, 1);
         Combatant fighter = new Combatant(fighter(1).position(at(2, 0)).build());
-        List<Combatant> all = List.of(fighter, foe(NEAR, at(3, 0), 10, 1), foe(FAR, at(5, 0), 100, 30));
+        List<Combatant> all = List.of(fighter, foe(NEAR, at(3, 0), 10, 1), foe(FAR, at(5, 0), 10, 30));
         EventLog log = new EventLog();
         Encounter e = Encounter.builder(corridor, all, new LabeledRandom(SEED))
                 .policyFor(c -> c == fighter ? TacticalPolicy.DEFAULT : TurnPolicy.IDLE).sink(log).build();
