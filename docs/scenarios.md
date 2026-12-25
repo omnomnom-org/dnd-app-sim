@@ -177,7 +177,9 @@ A short rest is what the 2024 rules make of it (since rules version 11; Short Re
 
 Everything else comes back with the next day: the other spell slots, the paladin's free smite and Lay on Hands, the ranger's free marks.
 A warlock's Magical Cunning and a monk's Uncanny Metabolism are not built, because they would never do anything here: with a short rest
-before every fight no Pact Magic slot and no Focus Point is missing when they could be used.
+before every fight no Pact Magic slot and no Focus Point is missing when they could be used. Uncanny Metabolism also heals, the monk's level
+and a roll of its Martial Arts die, but by the text only when the monk regains its expended Focus Points with it ("When you do so"). That is
+read as asking for one to be missing, so a monk with all of them is not healed either.
 
 The dice are rolled from a stream of the day (`hero:hit-dice`, seeded from the day alone), so no fight's rolls depend on what was spent
 before it, and the fights keep the seeds they had.
@@ -652,9 +654,13 @@ credited with. Each build alone, 16 runs a scenario:
 
 **What counts as support.** The Hit Points a hero restored, and in place of a count of the attacks its buffs touched the Hit Points of those that
 would have missed without the die, and of those that Haste gave. In a party that is the paladin's Bless, and from level 11 the bard's Bless
-and Haste: 6.3, 6.0, 12.0 and 6.4 Hit Points a fight for the paladin at the four levels (it touched 5.3, 5.8, 7.2 and 6.3 attacks), and 17.0 and
+and Haste: 6.3, 6.0, 12.0 and 6.3 Hit Points a fight for the paladin at the four levels (it touched 5.3, 5.8, 7.2 and 6.3 attacks), and 17.0 and
 5.4 for the bard at levels 11 and 17 (2.4 and 0.6). So the paladin is third of the four builds with any support at level 3, where it was fourth,
-and the bard second at level 11, where it was third. A hero's own attack that its own buff turned into a hit counts on both axes.
+and the bard second at level 11, where it was third.
+
+A hero's own attack that its own buff turned into a hit counts on both axes, as offense and as support: at level 17 about half of what the
+paladin's Bless was worth came from its own blows. Of two dice on one attack each is judged with the other in place, so where either alone
+would have done nobody is credited. No build brings two such dice today: only Bless adds one to an attack.
 
 ### Against the libraries before the rule
 
