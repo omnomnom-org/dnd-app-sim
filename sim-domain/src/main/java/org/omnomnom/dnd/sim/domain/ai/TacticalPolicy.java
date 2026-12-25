@@ -357,7 +357,7 @@ public final class TacticalPolicy {
         for (AttackRoutine.Slot slot : chosen.slots()) {
             // Asked for each attack: the one before may have dropped the enemy beside the creature.
             Footing now = Footing.of(api);
-            Optional<Combatant> at = routineTarget(self, slot, target, targets.enemies(), weights);
+            Optional<Combatant> at = routineTarget(api, slot, target, targets.enemies(), weights);
             Optional<AttackProfile> weapon = at.flatMap(victim -> bestAgainst(self, slot, victim, targets.enemies(), now));
             double attack = weapon.isEmpty() ? 0 : now.against(at.get()).worth(self, weapon.get());
             Combatant goneOnWith = isPastReach(self, slot, target) ? null : at.orElse(null);
@@ -378,7 +378,7 @@ public final class TacticalPolicy {
         int more = self.activeAttacks().isEmpty() ? 0 : api.resources().extraAttackActions();
         for (int made = 0; made < more; made++) {
             AttackRoutine.Slot anyWeapon = new AttackRoutine.Slot(self.activeAttacks());
-            routineTarget(self, anyWeapon, target, targets.enemies(), weights).ifPresent(at ->
+            routineTarget(api, anyWeapon, target, targets.enemies(), weights).ifPresent(at ->
                     bestAgainst(self, anyWeapon, at, targets.enemies(), Footing.of(api)).ifPresent(weapon -> api.attack(at, weapon)));
         }
     }
@@ -401,13 +401,14 @@ public final class TacticalPolicy {
      * </ul>
      */
     private static Optional<Combatant> routineTarget(
-            Combatant self, AttackRoutine.Slot slot, Combatant target, List<Combatant> enemies, TacticsWeights weights) {
+            TurnApi api, AttackRoutine.Slot slot, Combatant target, List<Combatant> enemies, TacticsWeights weights) {
+        Combatant self = api.self();
         if (target.isInTheFight() && bestAgainst(self, slot, target, enemies, Footing.FREE).isPresent()) {
             return Optional.of(target);
         }
         List<Combatant> others = worthAttacking(standing(enemies)).stream()
                 .filter(e -> bestAgainst(self, slot, e, enemies, Footing.FREE).isPresent()).toList();
-        return Picks.firstMax(others, e -> scoreTarget(self, e, weights));
+        return Picks.firstMax(others, e -> scoreTarget(api, e, weights));
     }
 
     /**
@@ -418,13 +419,23 @@ public final class TacticalPolicy {
         return target.isInTheFight() && !reaches(slot, GridMath.distanceFt(self.position(), target.position()));
     }
 
-    /** Score a target for selection; higher is more attractive. */
-    public static double scoreTarget(Combatant self, Combatant target, TacticsWeights weights) {
+    /** Score a target for selection on a turn of the creature; higher is more attractive. */
+    static double scoreTarget(TurnApi api, Combatant target, TacticsWeights weights) {
+        return scoreTarget(api.self(), api.resources().bonus(), target, weights);
+    }
+
+    /**
+     * The same by what the score depends on.
+     *
+     * @param hasBonusAction the Bonus Action of its turn is not spent: with it gone there is no smite, and whom only a smite would
+     *     fell is not there to be finished
+     */
+    static double scoreTarget(Combatant self, boolean hasBonusAction, Combatant target, TacticsWeights weights) {
         double hpFrac = (double) target.hp() / target.maxHp();
         double score = weights.woundedPreference() * (1 - hpFrac);
         score += weights.threatPreference() * normalizeThreat(dangerOf(target, self));
         score -= weights.distancePenalty() * (GridMath.distanceFt(self.position(), target.position()) / 5.0);
-        if (expectedTurnDamage(self, Footing.FREE.against(target)) >= target.hp()) {
+        if (expectedTurnDamage(self, Footing.withABonusAction(hasBonusAction).against(target)) >= target.hp()) {
             score += weights.finishBonus();
         }
         return score;
@@ -1007,8 +1018,8 @@ public final class TacticalPolicy {
      */
     private static void tryQuickenedCantrip(TurnApi api, Targets targets, TacticsWeights weights) {
         secondCantrip(api, targets.damage()).ifPresent(
-                cantrip -> followUpTarget(api.self(), cantrip, targets.damage(), targets.enemies(), weights).ifPresent(
-                        target -> api.castSpell(cantrip, target, 0, true, thenAt(api.self(), cantrip, target, targets.enemies(), weights))));
+                cantrip -> followUpTarget(api, cantrip, targets.damage(), targets.enemies(), weights).ifPresent(
+                        target -> api.castSpell(cantrip, target, 0, true, thenAt(api, cantrip, target, targets.enemies(), weights))));
     }
 
     /**
@@ -1035,11 +1046,11 @@ public final class TacticalPolicy {
      * @param enemies the opponents of the turn, some of whom may have dropped since it began
      */
     private static Optional<Combatant> followUpTarget(
-            Combatant self, Spell cantrip, Combatant damageTarget, List<Combatant> enemies, TacticsWeights weights) {
+            TurnApi api, Spell cantrip, Combatant damageTarget, List<Combatant> enemies, TacticsWeights weights) {
         List<Combatant> candidates = damageTarget.isInTheFight() && !damageTarget.heldUntilDamaged()
                 ? List.of(damageTarget)
                 : worthAttacking(standing(enemies)).stream().filter(e -> SpellReach.hurts(cantrip.kind(), e)).toList();
-        return bestWithin(self, candidates, cantrip.rangeFt(), weights);
+        return bestWithin(api, candidates, cantrip.rangeFt(), weights);
     }
 
     /**
@@ -1047,9 +1058,9 @@ public final class TacticalPolicy {
      * hurt, the best-scored first. One that is held by something damage ends is among them only when all of the others are.
      */
     private static List<Combatant> thenAt(
-            Combatant self, Spell spell, Combatant target, List<Combatant> enemies, TacticsWeights weights) {
+            TurnApi api, Spell spell, Combatant target, List<Combatant> enemies, TacticsWeights weights) {
         List<Combatant> others = worthAttacking(standing(enemies).stream().filter(e -> e != target && SpellReach.hurts(spell.kind(), e)).toList());
-        return others.stream().sorted(Comparator.comparingDouble((Combatant e) -> scoreTarget(self, e, weights)).reversed()).toList();
+        return others.stream().sorted(Comparator.comparingDouble((Combatant e) -> scoreTarget(api, e, weights)).reversed()).toList();
     }
 
     /** Those of the turn's opponents that have not dropped since it began, in the order they were in. */
@@ -1228,7 +1239,7 @@ public final class TacticalPolicy {
         // Best to kill; the first of equals wins. A creature that damage would free (Hypnotic Pattern) is left alone while
         // anybody else stands.
         List<Combatant> toAttack = worthAttacking(enemies);
-        Combatant damageTarget = Picks.firstMax(toAttack, e -> scoreTarget(api.self(), e, weights)).orElseThrow();
+        Combatant damageTarget = Picks.firstMax(toAttack, e -> scoreTarget(api, e, weights)).orElseThrow();
         Targets targets = new Targets(enemies, toAttack, damageTarget);
 
         // An ally beside it that sleeps, if that one is worth more awake than what the action would else do.
@@ -1483,7 +1494,7 @@ public final class TacticalPolicy {
             TurnApi api, List<Combatant> enemies, List<Combatant> toAttack, TacticsWeights weights) {
         Footing here = Footing.of(api);
         return castable(api.self(), api.resources().slotSpent()).stream()
-                .flatMap(cast -> aimWithinReach(api.self(), cast, enemies, toAttack, weights)
+                .flatMap(cast -> aimWithinReach(api, cast, enemies, toAttack, weights)
                         .map(target -> aimedAt(api.self(), cast, target, enemies, here)).stream())
                 .toList();
     }
@@ -1495,9 +1506,10 @@ public final class TacticalPolicy {
      * the creature it is aimed at, and whether anybody else can act is asked of the whole field.
      */
     private static Optional<Combatant> aimWithinReach(
-            Combatant self, Castable cast, List<Combatant> enemies, List<Combatant> toAttack, TacticsWeights weights) {
+            TurnApi api, Castable cast, List<Combatant> enemies, List<Combatant> toAttack, TacticsWeights weights) {
+        Combatant self = api.self();
         int rangeFt = cast.spell().rangeFt();
-        return bestWithin(self, toAttack, rangeFt, weights)
+        return bestWithin(api, toAttack, rangeFt, weights)
                 .map(best -> cast.spell().kind() instanceof SpellKind.Control ctl
                         ? controlTargetFor(self, ctl, within(self, enemies, rangeFt), best)
                         : best);
@@ -1525,8 +1537,8 @@ public final class TacticalPolicy {
     }
 
     /** The best-scored of {@code candidates} within {@code rangeFt} of the creature, the first of equals. */
-    private static Optional<Combatant> bestWithin(Combatant self, List<Combatant> candidates, int rangeFt, TacticsWeights weights) {
-        return Picks.firstMax(within(self, candidates, rangeFt), e -> scoreTarget(self, e, weights));
+    private static Optional<Combatant> bestWithin(TurnApi api, List<Combatant> candidates, int rangeFt, TacticsWeights weights) {
+        return Picks.firstMax(within(api.self(), candidates, rangeFt), e -> scoreTarget(api, e, weights));
     }
 
     private static List<Combatant> within(Combatant self, List<Combatant> creatures, int rangeFt) {
@@ -1546,12 +1558,12 @@ public final class TacticalPolicy {
         boolean levelledAsAnAction = spell.spell().level() > 0 && spell.spell().action() == Spell.CastingTime.ACTION;
         Optional<Spell> cantrip = secondCantrip(api, damageTarget)
                 .filter(c -> levelledAsAnAction && GridMath.distanceFt(api.self().position(), damageTarget.position()) <= c.rangeFt());
-        List<Combatant> then = thenAt(api.self(), spell.spell(), spell.target(), enemies, weights);
+        List<Combatant> then = thenAt(api, spell.spell(), spell.target(), enemies, weights);
         if (api.castSpell(spell.spell(), spell.target(), spell.slotLevel(), cantrip.isPresent(), then).isEmpty()) {
             return false;
         }
-        cantrip.ifPresent(c -> followUpTarget(api.self(), c, damageTarget, enemies, weights)
-                .ifPresent(target -> api.castSpell(c, target, 0, false, thenAt(api.self(), c, target, enemies, weights))));
+        cantrip.ifPresent(c -> followUpTarget(api, c, damageTarget, enemies, weights)
+                .ifPresent(target -> api.castSpell(c, target, 0, false, thenAt(api, c, target, enemies, weights))));
         return true;
     }
 
@@ -1604,7 +1616,7 @@ public final class TacticalPolicy {
         return api.self().activeAttacks().stream()
                 .filter(api.resources()::pays)
                 .sorted(Comparator.comparingDouble(TacticalPolicy::weaponAverageDamage).reversed())
-                .flatMap(weapon -> bestFor(api.self(), weapon, rangeFt.applyAsInt(weapon), candidates, weights).stream())
+                .flatMap(weapon -> bestFor(api, weapon, rangeFt.applyAsInt(weapon), candidates, weights).stream())
                 .findFirst()
                 .flatMap(target -> attackAt(api, target, rangeFt, weights));
     }
@@ -1624,9 +1636,10 @@ public final class TacticalPolicy {
 
     /** The best-scored of {@code candidates} within {@code rangeFt} that the weapon is of use against. */
     private static Optional<Combatant> bestFor(
-            Combatant self, AttackProfile weapon, int rangeFt, List<Combatant> candidates, TacticsWeights weights) {
+            TurnApi api, AttackProfile weapon, int rangeFt, List<Combatant> candidates, TacticsWeights weights) {
+        Combatant self = api.self();
         List<Combatant> inRange = candidates.stream().filter(e -> threatens(self, weapon, self.position(), rangeFt, e)).toList();
-        return Picks.firstMax(inRange, e -> scoreTarget(self, e, weights));
+        return Picks.firstMax(inRange, e -> scoreTarget(api, e, weights));
     }
 
     /** Whether the weapon, used as far as {@code rangeFt}, carries from this cell to {@code target} and is of use against it. */

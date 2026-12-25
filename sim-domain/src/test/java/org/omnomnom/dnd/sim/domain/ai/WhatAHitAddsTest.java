@@ -45,6 +45,7 @@ import org.omnomnom.dnd.sim.domain.content.monster.MonsterCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.Condition;
+import org.omnomnom.dnd.sim.domain.core.DamageResponse;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
@@ -141,6 +142,15 @@ class WhatAHitAddsTest {
 
         assertThat(TacticalPolicy.worthOfATurn(new Combatant(barbarian(Side.PARTY, 5, 5, 1).build()), armored))
                 .isCloseTo(2 * 0.6 * (10 + RAGE) + 0.84 * 7, within(CLOSE));
+    }
+
+    /** Nor is it worth less because the one that asks is immune to the blows: they are for whoever it will attack. */
+    @Test
+    void anImmunityOfTheOneThatAsksDoesNotCount() {
+        Combatant ghost = new Combatant(creature("ghost", Side.ENEMY, 1, 1)
+                .damageResponses(Map.of(DamageType.SLASHING, DamageResponse.IMMUNE)).build());
+
+        assertThat(TacticalPolicy.worthOfATurn(fighter(Side.PARTY, 5, 5, 10), ghost)).isCloseTo(12, within(CLOSE));
     }
 
     /** The slot is seen, and its price is the paladin's affair: 9 for two dice at the chance that its one blow hits. */
@@ -270,6 +280,24 @@ class WhatAHitAddsTest {
 
         assertThat(turnOf(new Combatant(barbarian(Side.PARTY, 6, 5, rages).build()), weak, strong).of(CombatEvent.Attack.class).getFirst().target())
                 .isEqualTo(attacked.equals("weak") ? "weak" : FIGHTER);
+    }
+
+    /**
+     * A blow for 10 and a smite are expected to deal 11.4, enough for the weak one with 11 left. A paladin that is badly hurt lays its hands
+     * on itself first, and with the Bonus Action gone there is no smite: the 6 of the blow fell nobody, so it goes for the dangerous one.
+     */
+    @ParameterizedTest
+    @CsvSource({"0, weak", "80, strong"})
+    void aPaladinThatHasLaidOnHandsKnowsWhomItWillNotFell(int lost, String attacked) {
+        Combatant weak = new Combatant(CombatantSpec.builder("weak", "weak", Side.ENEMY, LEVEL, AbilityScores.allTens(), AC, 11).position(new Cell(7, 5)).build());
+        Combatant strong = new Combatant(creature("strong", Side.ENEMY, 5, 5).attacks(List.of(blow(20))).build());
+        Combatant paladin = new Combatant(casting(creature(HERO, Side.PARTY, 6, 5), 1, List.of())
+                .attacks(List.of(blow(10))).features(List.of(DivineSmiteFeature::new))
+                .resources(List.of(ResourceSpec.longRest(ResourceIds.LAY_ON_HANDS, 5))).build());
+        paladin.takeDamage(lost);
+
+        assertThat(attackedBy(paladin, weak, strong)).containsExactly(attacked);
+        assertThat(paladin.resourceCount(ResourceIds.LAY_ON_HANDS)).isEqualTo(lost == 0 ? 5 : 0);
     }
 
     // ---- whose turn to deny, and whom to wake ----------------------------------------------------

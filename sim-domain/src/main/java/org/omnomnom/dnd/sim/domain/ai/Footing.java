@@ -35,13 +35,21 @@ import org.omnomnom.dnd.sim.domain.dice.Circumstances;
 record Footing(Combatant self, boolean beset, boolean hasBonusAction, Combatant target, boolean feared) {
 
     /** Nobody at arm's length, and nobody in mind. */
-    static final Footing FREE = new Footing(null, false, true, null, false);
+    static final Footing FREE = withABonusAction(true);
+
+    /** The same for one that has its Bonus Action still, or no longer. */
+    static Footing withABonusAction(boolean hasBonusAction) {
+        return new Footing(null, false, hasBonusAction, null, false);
+    }
 
     static Footing of(TurnApi api) {
         return new Footing(api.self(), api.isBeset(), api.resources().bonus(), null, false);
     }
 
-    /** For a turn of somebody else as {@code asker} has to fear it. */
+    /**
+     * For a turn of somebody else as {@code asker} has to fear it. A weapon counts whole though it cannot hurt the asker, since it is for
+     * whoever the creature will attack; what a feature or a mark adds is asked for the asker, and is nothing if it cannot hurt it.
+     */
     static Footing fearedBy(Combatant asker) {
         return new Footing(null, false, true, asker, true);
     }
