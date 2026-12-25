@@ -357,15 +357,29 @@ public final class Combatant {
         return pools.spendResource(id, n);
     }
 
+    /** How many uses of a resource are spent (0 if there is no such pool). */
+    public int resourceSpent(String id) {
+        return pools.resourceSpent(id);
+    }
+
     /** Get back up to {@code n} spent uses of a resource; returns how many there were to get back. */
     public int regainResource(String id, int n) {
         return pools.regainResource(id, n);
     }
 
-    /** Restore short-rest resources (and Pact Magic slots, for a Warlock), and then what its features give back at a Short Rest. */
+    /** A Short Rest after which no other is to come this day, as far as the creature knows. */
     public void shortRest() {
+        shortRest(true);
+    }
+
+    /**
+     * Restore short-rest resources (and Pact Magic slots, for a Warlock), and then what its features give back at a Short Rest.
+     *
+     * @param lastOfTheDay whether it is the day's last: a feature that works once a day may wait for a better rest until then
+     */
+    public void shortRest(boolean lastOfTheDay) {
         pools.shortRest();
-        features().forEach(f -> f.onShortRest(this));
+        features().forEach(f -> f.onShortRest(this, lastOfTheDay));
     }
 
     /** Restore long-rest (and short-rest) resources and all spell slots; nothing of the fight before outlasts it. */
@@ -449,6 +463,11 @@ public final class Combatant {
     /** Spend one slot of the given level; returns whether a slot was available. */
     public boolean spendSlot(int level) {
         return pools.spendSlot(level);
+    }
+
+    /** How many slots of a given spell level are expended. */
+    public int slotsExpended(int level) {
+        return pools.slotsExpended(level);
     }
 
     /** Get back one expended slot of the given level; returns whether there was one. */

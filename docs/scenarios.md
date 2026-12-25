@@ -169,10 +169,10 @@ A short rest is what the 2024 rules make of it (since rules version 11; Short Re
 - **What the seed gives back on a Short Rest comes back:** all of Pact Magic and of the Focus Points, one use of Rage and one of Wild
   Shape (of which a druid has 2, 2, 3 and 4 a day at the four levels; until rules version 10, which plays it [by the
   text](hero-play.md#wild-shape), 2 at every level and all of them back).
-- **Once a day, a class's own recovery**, at the first rest at which there is something to get back: a wizard's Arcane Recovery and, from
-  level 6, a druid's Natural Recovery (expended slots of a combined level of at most half its own, rounded up, none of level 6 or more;
-  it takes the highest that fits first), and from level 5 a sorcerer's Sorcerous Restoration (Sorcery Points, half its level, rounded
-  down). It does not wait for a rest at which it could get more, and the slot that [Mage
+- **Once a day, a class's own recovery**: a wizard's Arcane Recovery and, from level 6, a druid's Natural Recovery (expended slots of a
+  combined level of at most half its own, rounded up, none of level 6 or more; it takes the highest that fits first), and from level 5 a
+  sorcerer's Sorcerous Restoration (Sorcery Points, half its level, rounded down). The hero holds it until as much is expended as it can
+  give back, so that nothing of it is lost, and uses it at the day's last rest in any case. The slot that [Mage
   Armor](hero-builds.md#armor-shields-and-weapons) took before the first fight is not one it can get back.
 
 Everything else comes back with the next day: the other spell slots, the paladin's free smite and Lay on Hands, the ranger's free marks.
@@ -625,7 +625,7 @@ new field `taken`. It changes what a [short rest](#the-adventuring-day) gives ba
 |---|---|---|---|
 | 3 | 0.12 / 2.18 | 0.09 / 2.11 | 0.09 / 2.13 |
 | 5 | 0.21 / 2.58 | 0.20 / 2.54 | 0.20 / 2.58 |
-| 11 | 0.62 / 3.25 | 0.57 / 3.21 | 0.58 / 3.24 |
+| 11 | 0.62 / 3.25 | 0.57 / 3.21 | 0.59 / 3.23 |
 | 17 | 0.30 / 2.59 | 0.20 / 2.50 | 0.20 / 2.51 |
 
 - **Whoever won days wins fewer,** most of all at level 17: the barbarian goes from 0.74 of its days to 0.21, the fighter from 0.82 to 0.50, the
@@ -633,8 +633,12 @@ new field `taken`. It changes what a [short rest](#the-adventuring-day) gives ba
   the ranger, the barbarian, the paladin and the rogue lose 0.06 to 0.08 and nobody else more than 0.05; at levels 3 and 5 nobody loses
   more than 0.08.
 - **Who gains are the three casters with a recovery,** and little: the wizard has 0.00 before and 0.02 after at level 3, 0.01 and 0.04 at level
-  5; the sorcerer 0.10 and 0.13 at level 5, 0.96 and 0.98 at 11. At level 11 the druid wins 0.16 (0.14 before; 0.09 with Hit Dice alone)
-  and the wizard 0.64 (0.68; 0.59). At level 17 a recovery decides next to nothing.
+  5; the sorcerer 0.10 and 0.13 at level 5, 0.96 and 0.98 at 11. At level 11 the druid wins 0.17 (0.14 before; 0.09 with Hit Dice alone)
+  and the wizard 0.68 (0.68; 0.59). At level 17 a recovery decides next to nothing.
+- **Holding a recovery until it gives all it can** is worth a little to the wizard from level 11 on: used at the first rest at which
+  anything was expended it won 0.64 of its days at level 11 and 0.04 at 17, in place of 0.68 and 0.05. The sorcerer wins 0.98 at level 11
+  either way. The druid there wins 0.17 in place of 0.16, but clears fewer fights a day, 2.40 in place of 2.56. Levels 3 and 5 stay as
+  they were.
 
 **What counts as offense.** Damage beyond what the target had left counts no more. It was nearly half of what a paladin of level 3 was
 credited with. Each build alone, 16 runs a scenario:

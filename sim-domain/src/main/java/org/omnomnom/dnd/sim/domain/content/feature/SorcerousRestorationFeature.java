@@ -7,7 +7,8 @@ import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
 /**
  * Sorcerous Restoration (sorcerer, level 5): "When you finish a Short Rest, you can regain expended Sorcery Points, but no more
  * than a number equal to half your Sorcerer level (round down). Once you use this feature, you can't do so again until you finish
- * a Long Rest." The sorcerer does so at the first Short Rest at which it has expended any.
+ * a Long Rest." The sorcerer holds it until it has expended as many as it can regain, and uses it at the day's last Short Rest in
+ * any case.
  */
 public final class SorcerousRestorationFeature implements Feature {
 
@@ -24,9 +25,11 @@ public final class SorcerousRestorationFeature implements Feature {
     }
 
     @Override
-    public void onShortRest(Combatant self) {
-        if (self.resourceCount(ResourceIds.SORCEROUS_RESTORATION) > 0 && self.regainResource(ResourceIds.SORCERY, points) > 0) {
-            self.spendResource(ResourceIds.SORCEROUS_RESTORATION);
+    public void onShortRest(Combatant self, boolean lastOfTheDay) {
+        int spent = self.resourceSpent(ResourceIds.SORCERY);
+        boolean worthIt = spent >= points || lastOfTheDay && spent > 0;
+        if (worthIt && self.spendResource(ResourceIds.SORCEROUS_RESTORATION)) {
+            self.regainResource(ResourceIds.SORCERY, points);
         }
     }
 }

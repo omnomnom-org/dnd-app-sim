@@ -86,7 +86,7 @@ public final class Campaign {
         int clearedCount = 0;
         for (int i = 0; i < scenarios.size(); i++) {
             if (i > 0) {
-                rest(hero, hitDice);
+                rest(hero, hitDice, i == scenarios.size() - 1);
             }
             if (!clears(hero, scenarios.get(i), seedFor(seed, day, i))) {
                 break; // the day ends when the hero falls or fails to clear a fight
@@ -100,11 +100,13 @@ public final class Campaign {
      * The hour between two fights. The fight is over first, with all it did to the hero: what kept it from regaining Hit
      * Points does not outlast the fight, and it rests in its own form. Then a Short Rest: its resources come back, and it
      * spends Hit Dice; long-rest resources stay depleted.
+     *
+     * @param lastOfTheDay whether only one fight is left: a recovery that comes once a day is used now or never
      */
-    static void rest(Combatant hero, HitDice hitDice) {
+    static void rest(Combatant hero, HitDice hitDice, boolean lastOfTheDay) {
         hero.leaveTheFight();
         hero.clearForm();
-        hero.shortRest();
+        hero.shortRest(lastOfTheDay);
         hitDice.spendOn(hero);
     }
 

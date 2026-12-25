@@ -24,11 +24,11 @@ import org.omnomnom.dnd.sim.testsupport.ReferenceBuilds;
 /** A day as {@link Campaign} plays it, beside the same day played here step by step as docs/scenarios.md tells it. */
 class PlayedDayTest {
 
-    private static final int DAYS = 24;
+    private static final int DAYS = 48;
 
     /** The size of the dice is written out here: a class's own (12, 10, 8 or 6), and as many as the hero's level. */
     @ParameterizedTest
-    @CsvSource({"barbarian, 5, 12", "paladin, 5, 10", "monk, 5, 8", "sorcerer, 11, 6", "wizard, 11, 6"})
+    @CsvSource({"barbarian, 5, 12", "paladin, 5, 10", "monk, 5, 8", "sorcerer, 11, 6", "wizard, 11, 6", "druid, 11, 8"})
     void aDayIsItsFightsInOrderWithTheHeroRestingBetweenThem(String build, int level, int hitDieSides) {
         Genome genome = ReferenceBuilds.ALL.stream().filter(b -> b.name().equals(build)).findFirst().orElseThrow().genome();
         try (SqliteContentSource source = SqliteContentSource.open()) {
@@ -58,7 +58,7 @@ class PlayedDayTest {
             if (i > 0) {
                 hero.leaveTheFight();
                 hero.clearForm();
-                hero.shortRest();
+                hero.shortRest(i == 3); // before the fourth fight, the last
                 dice.spendOn(hero);
             }
             List<Object> seed = new ArrayList<>(List.of(day));

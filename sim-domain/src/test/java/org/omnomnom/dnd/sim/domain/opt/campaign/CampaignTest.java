@@ -41,7 +41,7 @@ class CampaignTest {
         hero.setMarkedTarget("prey");
         assertThat(hero.effectiveAc()).isEqualTo(17);
 
-        Campaign.rest(hero, NO_DICE);
+        Campaign.rest(hero, NO_DICE, true);
 
         assertThat(hero.hasBuff("haste")).isFalse();
         assertThat(hero.effectiveAc()).isEqualTo(15);
@@ -75,7 +75,7 @@ class CampaignTest {
     void nothingAFightDidToTheHeroGoesWithItIntoTheNext() {
         // The next fight has an enemy-0 of its own: without this it would hold the hero and set the poison's hour.
         Combatant hero = bitten();
-        Campaign.rest(hero, NO_DICE);
+        Campaign.rest(hero, NO_DICE, true);
         assertThat(hero.conditionList()).containsExactly(Condition.DEAFENED);
         assertThat(hero.isHeld()).isFalse();
         assertThat(Conditions.effectiveSpeedFt(hero)).isEqualTo(hero.speedFt());
@@ -88,7 +88,7 @@ class CampaignTest {
         assertThat(hero.hp()).isEqualTo(39);
         hero.takeDamage(30);
         assertThat(hero.heal(5)).as("in the fight").isZero();
-        Campaign.rest(hero, new HitDice(4, 8, () -> 0.5)); // each a 5
+        Campaign.rest(hero, new HitDice(4, 8, () -> 0.5), true); // each a 5
         assertThat(hero.hp()).isEqualTo(9 + 20);
     }
 
@@ -108,7 +108,7 @@ class CampaignTest {
         druid.enterForm(bear);
         druid.takeDamage(20);
 
-        Campaign.rest(druid, new HitDice(1, 8, () -> 0));
+        Campaign.rest(druid, new HitDice(1, 8, () -> 0), true);
 
         assertThat(druid.activeForm()).isNull();
         assertThat(druid.hp()).as("a 1 and no modifier").isEqualTo(20 + 1);
