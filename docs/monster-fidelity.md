@@ -550,11 +550,15 @@ monster's attacks in the same place and the same way a caster weighs a spell aga
   counts for nothing.
 - **When it uses it.** Of the save actions that cost an action and are ready, it takes the one worth the most, the
   first of equals in stat-block order. It uses that action when it is worth strictly more than its attacks: all the
-  attacks of its strongest routine, each times its [chance to hit](#the-chance-to-hit). Otherwise it attacks.
+  attacks of its strongest routine, each times its [chance to hit](#the-chance-to-hit). Otherwise it attacks. **The attacks count
+  for what they do this turn**, at whom they will be made: at its target if the monster gets to it, else at the one it attacks
+  instead, else for as much of the routine as carries that far, a rock or a bow. An attack that is not made is worth nothing. So a
+  young red dragon breathes at the fighter beside it, whose Armor Class is 17, though its claws would do more at the wizard it cannot
+  get to; and an adult white one does not walk 40 ft towards her with its breath unspent.
 - **From where.** If an aim catches somebody from where it stands, it uses the action from there without moving, so
   that what was valued is what happens. If none does, the action is valued against the monster's target alone. The
   monster then closes in until that target is near enough to aim at, takes the best aim from there, and uses the
-  action only if it is still worth strictly more than the attacks. If it is not, it attacks after all.
+  action only if it is still worth strictly more than what its attacks do from there. If it is not, it attacks after all.
 - **Parts of a routine** (since rules version 9). A monster with a save action in its Multiattack goes through the parts in the
   stat block's order. Each is weighed as things stand when its turn comes: it is the save action when that is ready and
   worth strictly more than the attack it would else be (its damage times its chance to hit), and the attack if not. **An action that
@@ -635,8 +639,8 @@ Limits of the rule, accepted as they are:
 
 - From out of reach an area is valued against one target only, however many it would catch once the monster is
   there.
-- The attacks count at their full expected damage even on a turn on which they cannot all be made, so a save action
-  worth less is passed over for attacks that do not reach.
+- Against a save action used alone the attacks count for whom the monster gets to on foot, not for whom a teleport would bring it
+  to. Only the marilith has both, and its Constrict is a part of its Multiattack, which it is never used without.
 - A part of a routine is not saved up for whom the rest of it is about to leave Prone or held, and an effect that ends with
   the monster's own current turn still counts as being there: a mummy's glare that frightens until the end of its next turn is
   used on the same hero every second turn.

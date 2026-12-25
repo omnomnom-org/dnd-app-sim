@@ -6,6 +6,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.DoubleSupplier;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.Conditions;
 import org.omnomnom.dnd.sim.domain.combat.Rider;
@@ -42,8 +43,8 @@ import org.omnomnom.dnd.sim.domain.grid.GridMath;
  * <ul>
  *   <li>From out of reach an area is valued against one target only, the one the creature would close in on, however
  *       many it would catch once there.
- *   <li>The creature's attacks count at their full expected damage even on a turn on which they cannot be made, so a
- *       save action worth less than they are is passed over for attacks that do not reach.
+ *   <li>Against a save action used alone the creature's attacks count for whom it gets to on foot, not for whom a teleport
+ *       would bring it to.
  *   <li>A part of a routine that does something to only one creature is not saved up for whom the rest of the routine is
  *       about to leave Prone or Grappled: each part is weighed as things stand when its turn comes.
  *   <li>An effect that ends with the creature's own current turn still counts as being there, so that a gaze that frightens
@@ -91,32 +92,40 @@ final class SaveActionTactics {
     private SaveActionTactics() {}
 
     /**
-     * Spend the turn's action on a save action, if the best of those the creature has ready is worth strictly more
-     * than {@code otherwise}: what it expects of the attacks or the spell it would use instead. The first of equally
+     * Spend the turn's action on a save action, if the best of those the creature has ready is worth something, and strictly
+     * more than what it would do {@code otherwise}. The first of equally
      * good save actions wins. When the action was valued by an aim that catches somebody from where the creature
      * stands, it is used with that aim from there, without a step, so that what was valued is what happens. Only when
      * no aim catches anybody from there does the creature first close in on {@code damageTarget}, until the target is
      * near enough to be aimed at, and then aim as well as it can from where it has got to. There the action is weighed
-     * again: it is used only if that aim is still worth strictly more than {@code otherwise}, so a limited action is
-     * not spent on a bystander worth next to nothing.
+     * again, against what the creature would otherwise do from there: a limited action is not spent on a bystander worth
+     * less than an attack.
      *
      * <p>Returns whether a save action was used. When none was (none is ready, none is worth more, or after closing
      * in no aim is worth more) the action is still there to attack with, though the creature may have moved.
+     *
+     * @param otherwise what the creature expects this turn, from where it stands when it is asked, of the attacks or the spell it
+     *     would use instead; asked only when a save action might be used
      */
-    static boolean usedForAction(TurnApi api, MovementTactics moves, Combatant damageTarget, double otherwise) {
+    static boolean usedForAction(TurnApi api, MovementTactics moves, Combatant damageTarget, DoubleSupplier otherwise) {
         List<SaveAction> ready = ready(api, SaveAction.Cost.ACTION);
         if (ready.isEmpty()) {
             return false;
         }
         List<Plan> plans = ready.stream().map(action -> fromHereOrOnceClose(api, action, damageTarget)).toList();
         Plan best = Picks.firstMax(plans, Plan::value).orElseThrow();
-        if (best.value() <= Math.max(0, otherwise)) {
-            return false; // nor is an action used that would do nothing, by a creature with nothing better to do
+        if (!isWorthMoreThan(otherwise, best)) {
+            return false;
         }
         Optional<Plan> aimed = best.catchesSomebodyFromHere()
                 ? Optional.of(best)
-                : afterClosingIn(api, moves, best.action(), damageTarget).filter(plan -> plan.value() > otherwise);
+                : afterClosingIn(api, moves, best.action(), damageTarget).filter(plan -> isWorthMoreThan(otherwise, plan));
         return aimed.isPresent() && api.useSaveAction(aimed.get().action(), aimed.get().aim()).isPresent();
+    }
+
+    /** Nor is an action used that would do nothing, by a creature with nothing better to do. */
+    private static boolean isWorthMoreThan(DoubleSupplier otherwise, Plan plan) {
+        return plan.value() > 0 && plan.value() > otherwise.getAsDouble();
     }
 
     /**

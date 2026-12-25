@@ -1279,7 +1279,9 @@ public final class TacticalPolicy {
     /**
      * Cast if a spell beats the weapon; otherwise make weapon attacks. A creature with a save action (a breath weapon)
      * uses it instead when it is worth more than whichever of the two it would otherwise do; if it then cannot bring
-     * anybody into the area, it does that after all.
+     * anybody into the area, it does that after all. Its attacks then count for what they do this turn
+     * ({@link #attacksThisTurn}): a dragon does not walk past the fighter beside it, its breath unspent, for the sake of
+     * claws that would be worth more at a wizard it cannot reach.
      *
      * <p>Whichever it means to do, it closes in for it on the creature it has in mind: the spell's target at the
      * spell's range, or the opponent it attacks at its routine's or weapon's range. When nothing can be done to that
@@ -1292,7 +1294,8 @@ public final class TacticalPolicy {
         ActionOptions options = actionOptions(api, targets, weights);
         SpellChoice spell = options.spell();
 
-        if (SaveActionTactics.usedForAction(api, moves, targets.damage(), options.value())) {
+        if (SaveActionTactics.usedForAction(api, moves, targets.damage(),
+                () -> options.casts() ? spell.ev() : attacksThisTurn(api, moves, targets))) {
             return;
         }
         if (options.casts()) {
@@ -1302,6 +1305,26 @@ public final class TacticalPolicy {
         } else if (weapon != null) {
             attackWithWeapon(api, moves, weapon, targets, weights);
         }
+    }
+
+    /**
+     * What the Attack action is worth this turn, at whom it will go ({@link MovementTactics#wouldAttack}) and from as near as
+     * the creature then comes: at the target if it gets to it, else at somebody it does get to, else what carries that far. An
+     * attack that is not made is worth nothing. A save action that is a part of the routine counts as it would count alone.
+     */
+    private static double attacksThisTurn(TurnApi api, MovementTactics moves, Targets targets) {
+        Combatant self = api.self();
+        OptionalInt rangeFt = attackRangeFt(self, targets.damage());
+        if (rangeFt.isEmpty()) {
+            return NO_ATTACK;
+        }
+        Combatant attacked = moves.wouldAttack(targets.damage(), rangeFt.getAsInt(), targets.toAttack());
+        int distanceFt = moves.distanceOnceClosedIn(attacked, rangeFt.getAsInt());
+        Footing there = Footing.of(api).against(attacked);
+        List<AttackRoutine> routines = routinesOf(self);
+        return routines.isEmpty()
+                ? worthOfBest(self.activeAttacks().stream().filter(weapon -> usableAt(weapon, distanceFt)).toList(), there) * (1 + self.extraAttacks())
+                : routines.stream().mapToDouble(r -> routineDamageAt(r, distanceFt, there, savesOnceClose(api, attacked))).max().orElse(0);
     }
 
     /**

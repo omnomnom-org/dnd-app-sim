@@ -217,11 +217,20 @@ final class MovementTactics {
      * @param enemies the turn's opponents, as {@link TurnApi#enemies()} gave them
      */
     Combatant weaponTarget(Combatant preferred, int rangeFt, List<Combatant> enemies) {
-        if (attacked == null) {
-            dashInSight = mayDash() && beyond(preferred, rangeFt, movementFt());
-            attacked = inHand(preferred, rangeFt) ? preferred : bestInHand(preferred, rangeFt, enemies).orElse(preferred);
-        }
+        attacked = wouldAttack(preferred, rangeFt, enemies);
         return attacked;
+    }
+
+    /**
+     * Whom {@link #weaponTarget} would name from where the creature stands. It settles nothing: a creature that weighs its
+     * attacks against something else may still walk elsewhere first, and then attack somebody else.
+     */
+    Combatant wouldAttack(Combatant preferred, int rangeFt, List<Combatant> enemies) {
+        if (attacked != null) {
+            return attacked;
+        }
+        dashInSight = mayDash() && beyond(preferred, rangeFt, movementFt());
+        return inHand(preferred, rangeFt) ? preferred : bestInHand(preferred, rangeFt, enemies).orElse(preferred);
     }
 
     /**
@@ -344,6 +353,17 @@ final class MovementTactics {
         plan(target, rangeFt, false).flatMap(Approach::route).ifPresent(this::walk);
     }
 
+    /** How far from {@code target} the creature will stand once it has closed in on it ({@link #closeIn}), in feet. */
+    int distanceOnceClosedIn(Combatant target, int rangeFt) {
+        Optional<Approach> plain = inRange(target, rangeFt) ? Optional.empty() : plainMove(target, rangeFt);
+        return api.grid().distanceFt(endOf(plain), target.position());
+    }
+
+    /** Where the creature stands after this plain move, or without one. */
+    private Cell endOf(Optional<Approach> plain) {
+        return plain.map(Approach::destination).orElse(api.self().position());
+    }
+
     /**
      * Make the plain move towards {@code target} if the creature can use its action from where that ends, though it does not
      * bring it within {@code rangeFt}: a fighter that cannot come to blows this turn walks as near as it can and throws.
@@ -353,7 +373,7 @@ final class MovementTactics {
      */
     boolean closeInIf(Combatant target, int rangeFt, Predicate<Cell> actsFrom) {
         Optional<Approach> plain = plainMove(target, rangeFt);
-        if (!actsFrom.test(plain.map(Approach::destination).orElse(api.self().position()))) {
+        if (!actsFrom.test(endOf(plain))) {
             return false;
         }
         plain.flatMap(Approach::route).ifPresent(this::walk);
@@ -418,8 +438,7 @@ final class MovementTactics {
         if (plain.filter(Approach::arrives).isPresent()) {
             return true;
         }
-        Cell end = plain.map(Approach::destination).orElse(api.self().position());
-        return actsFromFt.test(api.grid().distanceFt(end, target.position()));
+        return actsFromFt.test(api.grid().distanceFt(endOf(plain), target.position()));
     }
 
     /** The nearest the movement left could bring the creature to {@code target}, in a straight line, in feet. */
