@@ -35,7 +35,9 @@ On its turn a creature goes through these steps in order; most do nothing for mo
 | Quickened cantrip | a sorcerer's second spell of a turn whose action was a cantrip or a weapon | Bonus Action, Sorcery Points |
 | Bonus save action | a monster's save action that costs a Bonus Action | Bonus Action |
 
-A turn whose action went to a heal, a buff or a sleeper ends there.
+A turn whose action went to a heal or a buff ends there. One whose action woke an ally goes on: the creature closes in on
+whom it would have done something to with the movement it has left, and has its Bonus Action for what comes after the
+action, and for a mark (since rules version 15). It makes no attack that a Haste would pay for, as after a spell.
 
 ## Help that arrives
 

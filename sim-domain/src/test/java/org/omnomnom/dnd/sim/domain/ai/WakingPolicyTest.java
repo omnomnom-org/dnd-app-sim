@@ -19,6 +19,8 @@ import org.omnomnom.dnd.sim.domain.combat.EffectSpec;
 import org.omnomnom.dnd.sim.domain.combat.Encounter;
 import org.omnomnom.dnd.sim.domain.combat.Ending;
 import org.omnomnom.dnd.sim.domain.combat.Limits;
+import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
+import org.omnomnom.dnd.sim.domain.combat.ResourceSpec;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction;
 import org.omnomnom.dnd.sim.domain.combat.TurnApi;
 import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
@@ -150,7 +152,7 @@ class WakingPolicyTest {
         // The better one is worth the walk.
         EventLog log = roundOf(hero(at(5, 5)), asleep("away", at(2, 5), 14), asleep("beside", at(5, 6), 13), beast(at(20, 5), 1));
         assertThat(woken(log)).containsExactly("away");
-        assertThat(log.of(CombatEvent.Move.class)).singleElement().matches(move -> move.costFt() == 10);
+        assertThat(log.of(CombatEvent.Move.class)).first().matches(move -> move.costFt() == 10);
     }
 
     /** With 30 feet it gets beside one seven cells away, past a strike of the beast. One it cannot get to this turn it does not walk towards. */
@@ -190,6 +192,70 @@ class WakingPolicyTest {
         Combatant hero = hero(at(5, 5));
         hero.applyEffect(EffectSpec.of(BEAST, "Slowing Breath", Ending.OPEN).limiting(Limits.NONE.withActionOrBonus()));
         assertThat(woken(roundOf(hero, asleep(SLEEPER, at(4, 5), 11), beast(at(6, 5), 1)))).containsExactly(SLEEPER);
+    }
+
+    // ---- the rest of its turn ---------------------------------------------------------------------------
+
+    /** The action is spent and nothing else: with the movement it has left it closes in on whom it would have attacked. */
+    @ParameterizedTest
+    @CsvSource({"4, 30", "2, 20", "11, 5", "12, 0"})
+    void whoeverWakesAnAllyClosesInWithTheMovementItHasLeft(int sleeper, int leftFt) {
+        EventLog log = roundOf(hero(at(5, 5)), asleep(SLEEPER, at(sleeper, 5), 100), beast(at(25, 5), 1));
+        assertThat(woken(log)).containsExactly(SLEEPER);
+        List<CombatEvent> events = log.events();
+        int woke = events.indexOf(log.of(CombatEvent.AbilityUse.class).getFirst());
+        List<CombatEvent> after = events.subList(woke, events.size()).stream().filter(CombatEvent.Move.class::isInstance).toList();
+        assertThat(after.stream().map(CombatEvent.Move.class::cast).mapToInt(CombatEvent.Move::costFt).sum()).isEqualTo(leftFt);
+        assertThat(log.of(CombatEvent.Dash.class)).isEmpty();
+        assertThat(log.of(CombatEvent.Attack.class)).isEmpty();
+    }
+
+    /** A caster closes in no nearer than its spell needs. */
+    @Test
+    void aCasterThatWokeAnAllyStaysAtTheRangeOfItsSpell() {
+        SpellcastingSpec casting = new SpellcastingSpec(Ability.INT, List.of(), List.of(SpellCatalog.FIRE_BOLT), List.of(), false);
+        Combatant caster = new Combatant(spec(HERO, Side.PARTY, at(5, 5), 1).spellcasting(casting).build());
+        EventLog log = roundOf(caster, asleep(SLEEPER, at(4, 5), 100), beast(at(25, 5), 1));
+        assertThat(woken(log)).containsExactly(SLEEPER);
+        assertThat(log.of(CombatEvent.Move.class)).isEmpty();
+    }
+
+    /** A save action, a Quickened cantrip and a mark are for the Bonus Action, which a creature that has only one of the two has not left. */
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void whoeverWakesAnAllyKeepsItsBonusAction(boolean oneOfTheTwo) {
+        SaveAction gaze = new SaveAction("Gaze", SaveAction.Cost.BONUS_ACTION, new Area.Single(60), Ability.DEX, 15, Dice.of(0, 1, 4),
+                DamageType.PSYCHIC, List.of(), true, false, new SaveAction.Usage.AtWill(), List.of(), null);
+        SpellcastingSpec quickens = new SpellcastingSpec(Ability.CHA, List.of(), List.of(SpellCatalog.FIRE_BOLT), List.of(), false);
+        SpellcastingSpec marks = new SpellcastingSpec(Ability.WIS, List.of(), List.of(), List.of(SpellCatalog.HUNTERS_MARK), false);
+        assertThat(uses(whoWakes(spec(HERO, Side.PARTY, at(5, 5), 20).saveActions(List.of(gaze)), oneOfTheTwo)))
+                .isEqualTo(oneOfTheTwo ? List.of(WAKE) : List.of(WAKE, "Gaze"));
+        assertThat(spells(whoWakes(spec(HERO, Side.PARTY, at(5, 5), 20).spellcasting(quickens)
+                .resources(List.of(ResourceSpec.longRest(ResourceIds.SORCERY, 2))), oneOfTheTwo)))
+                .isEqualTo(oneOfTheTwo ? List.of() : List.of(SpellCatalog.FIRE_BOLT.name()));
+        assertThat(spells(whoWakes(spec(HERO, Side.PARTY, at(5, 5), 20).spellcasting(marks)
+                .resources(List.of(ResourceSpec.longRest(ResourceIds.HUNTERS_MARK, 2))), oneOfTheTwo)))
+                .isEqualTo(oneOfTheTwo ? List.of() : List.of(SpellCatalog.HUNTERS_MARK.name()));
+    }
+
+    private static List<String> uses(EventLog log) {
+        return log.of(CombatEvent.AbilityUse.class).stream().map(CombatEvent.AbilityUse::ability).toList();
+    }
+
+    private static List<String> spells(EventLog log) {
+        return log.of(CombatEvent.SpellCast.class).stream().map(CombatEvent.SpellCast::spell).toList();
+    }
+
+    /** The turn of a creature that wakes the one beside it, with a beast on its other side. */
+    private static EventLog whoWakes(CombatantSpec.Builder spec, boolean oneOfTheTwo) {
+        Combatant helper = new Combatant(spec.build());
+        if (oneOfTheTwo) {
+            helper.applyEffect(EffectSpec.of(BEAST, "Slowing Breath", Ending.OPEN).limiting(Limits.NONE.withActionOrBonus()));
+        }
+        EventLog log = roundOf(helper, asleep(SLEEPER, at(4, 5), 100), beast(at(6, 5), 1));
+        assertThat(woken(log)).containsExactly(SLEEPER);
+        assertThat(log.of(CombatEvent.Attack.class)).allMatch(attack -> !attack.weapon().equals("Axe"));
+        return log;
     }
 
     // ---- whom it would not help ------------------------------------------------------------------------

@@ -713,7 +713,8 @@ monster's attacks in the same place and the same way a caster weighs a spell aga
   again, on everybody, before the ally has done anything (`WakingTactics.bringsItBack`). While somebody else is held the
   caster keeps its concentration, and a dragon's sleep needs none; both are woken whoever is next. Heroes and monsters do
   so alike, a wolf as well as a mage. An ally counts for its attacks alone, as everywhere: a wizard asleep is worth its
-  dagger.
+  dagger. Only the action is spent: with the movement it has left the creature closes in for its next turn, and it keeps its
+  Bonus Action.
 - **Damage that cannot hurt the target counts nothing** (since rules version 7). Whatever deals it, a component of a type
   the target is immune to or absorbs is worth 0: when a creature picks its weapon or routine, weighs a spell or a save
   action, counts whom an area would catch, picks a legendary option or the weapon of an opportunity attack, and works out
