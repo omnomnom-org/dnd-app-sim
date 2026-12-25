@@ -56,6 +56,17 @@ class HitDiceTest {
         assertThat(1 - dice.left()).isEqualTo(spent);
     }
 
+    /** Temporary Hit Points are no health: a hero that misses 20 spends its dice, whatever stands before what it has left. */
+    @Test
+    void temporaryHitPointsAreNoReasonToKeepADie() {
+        Combatant hero = hero(10, 20);
+        hero.grantTempHp(30);
+        HitDice dice = new HitDice(5, 8, always(true));
+        dice.spendOn(hero);
+        assertThat(dice.left()).as("8, 8, and at 4 below its maximum it stops").isEqualTo(3);
+        assertThat(List.of(hero.hp(), hero.tempHp())).containsExactly(MAX_HP - 4, 30);
+    }
+
     @ParameterizedTest
     @ValueSource(ints = {1, 8, 10, 20})
     void aHeroAtFullHealthSpendsNone(int constitution) {

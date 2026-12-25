@@ -16,6 +16,8 @@ import org.omnomnom.dnd.sim.domain.content.build.Role;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterCatalog;
 import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
+import org.omnomnom.dnd.sim.domain.opt.genome.Genomes;
+import org.omnomnom.dnd.sim.domain.opt.genome.MartialCatalog;
 import org.omnomnom.dnd.sim.domain.scenario.Difficulty;
 import org.omnomnom.dnd.sim.domain.scenario.MapLayout;
 import org.omnomnom.dnd.sim.domain.scenario.Maps;
@@ -25,6 +27,7 @@ import org.omnomnom.dnd.sim.domain.scenario.PartyTemplate;
 import org.omnomnom.dnd.sim.domain.scenario.Scenario;
 import org.omnomnom.dnd.sim.domain.scenario.ScenarioLibrary;
 import org.omnomnom.dnd.sim.domain.scenario.Shape;
+import org.omnomnom.dnd.sim.testsupport.ReferenceBuilds;
 
 /** Edge cases and invariants of the evaluators that the comparison with the golden file does not reach. */
 class EvaluatorTest {
@@ -157,6 +160,24 @@ class EvaluatorTest {
         assertThat(r.winRate()).isZero();
         assertThat(r.avgAlliesStandingFrac()).isEqualTo(1.0);
         assertThat(r.avgAlliesAliveFrac()).isEqualTo(1.0);
+    }
+
+    /**
+     * The bard of level 11 helps few attacks, with Bless and Haste, and each of them takes much: how many they were and what they
+     * were worth cannot be taken for one another. The worth is what counts as support, beside the Hit Points it restored.
+     */
+    @Test
+    void supportIsWhatTheHeroRestoredAndWhatItsBuffsWereWorth() {
+        ReferenceBuilds.Build bard = ReferenceBuilds.ALL.stream().filter(b -> b.name().equals("bard")).findFirst().orElseThrow();
+        MartialCatalog catalog = MartialCatalog.load(source, monsters, 11);
+        PartyEvaluator.Harness harness = PartyEvaluator.Harness.load(Fillers.load(source, 11), monsters, source.xpByChallengeRating(), 11);
+
+        PartyEvalResult r = PartyEvaluator.evaluate(id -> Genomes.build(bard.genome(), catalog, id), harness, bard.role(), PartyTemplate.ALL, 2);
+
+        assertThat(r.avgHeroBuffAssists()).isPositive();
+        assertThat(r.avgHeroBoosted()).as("the Hit Points, not the count").isGreaterThan(3 * r.avgHeroBuffAssists());
+        assertThat(r.avgHeroHealing()).isPositive();
+        assertThat(r.avgHeroSupport()).isEqualTo(r.avgHeroHealing() + r.avgHeroBoosted());
     }
 
     @Test

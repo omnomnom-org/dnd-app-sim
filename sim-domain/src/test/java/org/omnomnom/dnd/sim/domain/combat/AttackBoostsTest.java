@@ -17,6 +17,7 @@ import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterTraits;
 import org.omnomnom.dnd.sim.domain.core.Ability;
+import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
@@ -100,6 +101,25 @@ class AttackBoostsTest {
 
         assertThat(skirmish.of(CombatEvent.Attack.class)).extracting(CombatEvent.Attack::crit).containsExactly(true);
         assertThat(skirmish.events()).first().isEqualTo(blessed(0));
+    }
+
+    /**
+     * A blow at a paralyzed creature close by is a Critical Hit because it hits, and not whatever it comes to: the die that made
+     * it hit made it a critical one as well, 7 and 7 again.
+     */
+    @ParameterizedTest
+    @CsvSource({"0, 14, 0", "1, 14, 14", "4, 0, 0"})
+    void aDieIsWorthTheWholeOfABlowThatIsCriticalOnlyBecauseItHit(int missingWithoutIt, int damage, int worth) {
+        AttackProfile sword = AttackProfile.builder("Sword", AttackKind.MELEE, SWORD.attackBonus(), Dice.of(DAMAGE, 1, 0), DamageType.SLASHING)
+                .reachFt(5).build();
+        Combatant knight = new Combatant(armored(missingWithoutIt).build());
+        knight.addCondition(Condition.PARALYZED);
+        Skirmish skirmish = Skirmish.on(OPEN, hero, knight);
+
+        assertThat(skirmish.turnOf(hero, SPEED).attack(knight, sword)).hasValue(damage);
+
+        assertThat(skirmish.of(CombatEvent.Attack.class)).extracting(CombatEvent.Attack::crit).containsExactly(damage > 0);
+        assertThat(skirmish.events()).first().isEqualTo(blessed(worth));
     }
 
     /**
