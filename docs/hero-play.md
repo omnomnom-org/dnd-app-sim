@@ -456,3 +456,21 @@ scenario and 40 a party scenario:
 **Conditions** (rules version 5) moved every party, mostly by what lying Prone costs a hero that was healed off the
 floor, and of the lone heroes only those of level 17, whom the remorhaz holds:
 [scenarios.md](scenarios.md#what-conditions-changed) has the figures.
+
+**The Attack action** (rules version 6). The same runs, against rules version 5:
+
+| | Before | After |
+|---|---|---|
+| Solo, mean of the twelve builds | 0.60 / 0.61 / 0.54 / 0.40 | 0.61 / 0.65 / 0.59 / 0.43 |
+| Party, mean of the thirteen heroes | 0.63 / 0.80 / 0.74 / 0.45 | 0.67 / 0.80 / 0.73 / 0.46 |
+
+- **Alone**, the rogue wins 0.59 / 0.42 / 0.51 / 0.35 of its fights where it won 0.27 / 0.17 / 0.05 / 0.00: Steady Aim and
+  its Sneak Attack. Whoever makes several attacks gains by those that are no longer lost: the monk 0.12, 0.15, 0.08 and
+  0.04, the barbarian 0.10 and the fighter 0.09 at level 5. The ranger's mark moves, but it shoots beside an enemy more
+  often than not: 0.50 / 0.68 / 0.52 / 0.41 where it was 0.55 / 0.67 / 0.50 / 0.34. The casters lose by the same rule,
+  the cleric 0.03 to 0.06 and the bard 0.12 at level 3, where it lives by its crossbow.
+- **In a party** the rogue gains most, as a hero (0.52 to 0.64 at level 3) and as a filler. The monsters gain too, since
+  what is left of a routine goes to the next hero: with that rule for the heroes alone the party's mean would be 0.67 /
+  0.81 / 0.77 / 0.48. (What-if runs of the same fights.)
+- The lethargy after a Haste moves no mean by more than 0.002, and a Haste still pays: without it the party's mean at
+  level 11 would be 0.72.
