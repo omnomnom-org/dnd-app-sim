@@ -413,9 +413,11 @@ monster's attacks in the same place and the same way a caster weighs a spell aga
   Deafened, a slower Speed or no Reactions. It is worth nothing on an opponent that has all of its conditions already or
   is immune to them, nor on one that cannot act as it is, and an action worth nothing is not used.
 - **An action or a Bonus Action, not both** (the dretch's Fetid Cloud). A creature under that limit keeps its action: it
-  takes no Bonus Action while its action is there, with one exception, a heal for an ally at 0 Hit Points. When its
-  action had no use it takes the Bonus Action it has left. All steps before the action go through one place that holds
-  this (`ActionFirst`). A monk's strikes with Martial Arts are its Bonus Action, so it has none then.
+  takes no Bonus Action while its action is there, with one exception, a heal for an ally at 0 Hit Points. A monster
+  whose action had no use still takes a save action that costs a Bonus Action; a heal or Lay on Hands is not asked for
+  again after the action, so a hurt hero with nobody in reach walks and does not heal. All steps before the action go
+  through one place that holds this (`ActionFirst`). A monk's strikes with Martial Arts are its Bonus Action, so it has
+  none then.
 - **Where it aims.** It tries the cell of each conscious opponent as the aim and takes the aim worth the most, the
   first of equals. Who an aim would catch is asked of the engine, so a creature that has become immune to the action
   counts for nothing.
@@ -913,6 +915,8 @@ golden files it moves (see [Golden tests](#golden-tests)).
     the target).
   - Rage ends early, and a Wild Shape ends, for an owner that is Incapacitated, by the seed's text. Here both go on, as
     they always did through a drop to 0 Hit Points.
+  - Rage and Wild Shape are Bonus Actions, and both still start under the limit of one action or one Bonus Action
+    without costing the action.
   - Initiative is rolled with Disadvantage by a creature that has the Incapacitated condition itself, not by one that is
     Stunned, Paralyzed or Unconscious when the fight starts. Only recorded fights start with such a creature.
   - No policy sees more in an attack than its damage: the earth elementals knock each other's targets down.
