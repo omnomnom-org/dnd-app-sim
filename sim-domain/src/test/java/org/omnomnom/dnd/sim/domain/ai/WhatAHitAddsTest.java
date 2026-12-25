@@ -37,6 +37,7 @@ import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.content.feature.ColossusSlayerFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.DivineSmiteFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.FrenzyFeature;
+import org.omnomnom.dnd.sim.domain.content.feature.MartialArtsFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.RageFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.RecklessAttackFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.SneakAttackFeature;
@@ -69,6 +70,7 @@ class WhatAHitAddsTest {
     private static final String MONSTER = "monster";
     private static final String BARBARIAN = "barbarian";
     private static final String FIGHTER = "fighter";
+    private static final String MONK = "monk";
     private static final int RAGE = 2;
     private static final int LEVEL = 5;
 
@@ -142,6 +144,43 @@ class WhatAHitAddsTest {
 
         assertThat(TacticalPolicy.worthOfATurn(new Combatant(barbarian(Side.PARTY, 5, 5, 1).build()), armored))
                 .isCloseTo(2 * 0.6 * (10 + RAGE) + 0.84 * 7, within(CLOSE));
+    }
+
+    private static CombatantSpec.Builder monk(Side side, int x, int y, int focus, AttackProfile... attacks) {
+        return creature(MONK, side, x, y).attacks(List.of(attacks)).features(List.of(() -> new MartialArtsFeature(2)))
+                .resources(List.of(ResourceSpec.longRest(ResourceIds.FOCUS, focus)));
+    }
+
+    /** Beside its one blow a monk strikes twice while it has Focus Points for a Flurry, else once, and that is its Bonus Action. */
+    @ParameterizedTest
+    @CsvSource({"5, false, 3", "2, false, 3", "1, false, 2", "0, false, 2", "5, true, 1"})
+    void theStrikesOfAMonkCountBesideItsAttack(int focus, boolean oneOfActionAndBonusAction, int blows) {
+        Combatant monk = new Combatant(monk(Side.PARTY, 5, 5, focus, blow(10)).build());
+        if (oneOfActionAndBonusAction) {
+            monk.applyEffect(EffectSpec.of(MONSTER, "Fetid Cloud", Ending.OPEN).limiting(Limits.NONE.withActionOrBonus()));
+        }
+
+        assertThat(TacticalPolicy.worthOfATurn(monk, ASKER)).isCloseTo(blows * 0.6 * 10, within(CLOSE));
+        assertThat(TacticalPolicy.threatOf(monk)).as("what a Haste has to work with").isEqualTo(10);
+    }
+
+    /** A monk whose Bonus Action has gone to something else does not count on them: one blow for 6 does not fell somebody with 15 left. */
+    @Test
+    void withoutItsBonusActionAMonkHasNoStrikesToCountOn() {
+        Combatant monk = new Combatant(monk(Side.PARTY, 6, 5, 5, blow(10)).build());
+        Combatant weak = new Combatant(CombatantSpec.builder("weak", "weak", Side.ENEMY, LEVEL, AbilityScores.allTens(), AC, 15).position(new Cell(7, 5)).build());
+
+        assertThat(TacticalPolicy.scoreTarget(monk, true, weak, TacticsWeights.DEFAULT) - TacticalPolicy.scoreTarget(monk, false, weak, TacticsWeights.DEFAULT))
+                .isCloseTo(TacticsWeights.DEFAULT.finishBonus(), within(CLOSE));
+    }
+
+    /** They are made hand to hand, whatever the attack is made with, and not at all by one that has nothing for it. */
+    @Test
+    void aMonkThatShootsStrikesWithWhatItHasInHand() {
+        AttackProfile bow = SureBlow.usual(AC, "Bow", AttackKind.RANGED, 12, DamageType.PIERCING).rangeFt(80).build();
+
+        assertThat(TacticalPolicy.worthOfATurn(new Combatant(monk(Side.PARTY, 5, 5, 0, bow, blow(10)).build()), ASKER)).isCloseTo(0.6 * (12 + 10), within(CLOSE));
+        assertThat(TacticalPolicy.worthOfATurn(new Combatant(monk(Side.PARTY, 5, 5, 0, bow).build()), ASKER)).isCloseTo(0.6 * 12, within(CLOSE));
     }
 
     /** Nor is it worth less because the one that asks is immune to the blows: they are for whoever it will attack. */
@@ -269,6 +308,26 @@ class WhatAHitAddsTest {
         hero.takeDamage(lost);
 
         assertThat(attackedBy(hero, hawk, wolf)).containsExactly(attacked);
+    }
+
+    /** A blow for 10 and two strikes are more than the fighter's two blows for 12; a blow and one strike are less. */
+    @ParameterizedTest
+    @CsvSource({"5, monk", "1, fighter"})
+    void aMonsterGoesForTheMonkThatHasItsFlurry(int focus, String attacked) {
+        Combatant monster = new Combatant(creature(MONSTER, Side.ENEMY, 6, 5).attacks(List.of(blow(5))).build());
+
+        assertThat(attackedBy(monster, fighter(Side.PARTY, 5, 5, 12), new Combatant(monk(Side.PARTY, 7, 5, focus, blow(10)).build())))
+                .containsExactly(attacked);
+    }
+
+    /** A blow and a strike are expected to deal 12, and three 18: enough for the weak one with 15 left. */
+    @ParameterizedTest
+    @CsvSource({"5, weak", "1, fighter"})
+    void aMonkKnowsWhomItsFlurryWillFell(int focus, String attacked) {
+        Combatant weak = new Combatant(CombatantSpec.builder("weak", "weak", Side.ENEMY, LEVEL, AbilityScores.allTens(), AC, 15).position(new Cell(7, 5)).build());
+
+        assertThat(turnOf(new Combatant(monk(Side.PARTY, 6, 5, focus, blow(10)).build()), weak, fighter(Side.ENEMY, 5, 5, 10))
+                .of(CombatEvent.Attack.class).getFirst().target()).isEqualTo(attacked);
     }
 
     /** Two blows with the bonus and Frenzy are expected to deal 20.28: enough for the ogre with 20 left, and 12 is not. */

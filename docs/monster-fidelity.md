@@ -856,7 +856,8 @@ A round of the enemies, when a healer asks whether a heal of its own buys one, i
 Armor Class. A Haste, a Bless and a Vicious Mockery work on attacks and still go by the attacks alone, with every one hitting.
 
 **What it does not count:** control, healing and buffs (a bard counts for its Starry Wisp, whatever else it can do); a second creature
-that an area would catch; attacks beyond the Attack action (a monk's bonus strikes, the one of a Haste, a second Quickened spell);
+that an area would catch; attacks beyond the Attack action (the one of a Haste, a second Quickened spell), but for [a monk's
+strikes](#what-comes-on-top-of-a-hit);
 damage that goes on after the hit; and breaths and other save actions. Counting the save actions too was tried and moved no mean of the party
 libraries by more than 0.02.
 
@@ -876,6 +877,9 @@ words](#traits-reactions-and-dying) will add to the hits of a turn that begins n
 | Radiant Strikes | always, as a part of the weapon | everybody |
 | "if the target is Bloodied" (the blood hawk), "if the target is Grappled" (the mimic) | in place of the usual damage or beside it, as the text has it | whoever is Bloodied, whom the mimic holds |
 | "if the swarm is Bloodied" | the lesser damage | everybody |
+
+Beside the attacks of its action a monk makes its strikes hand to hand, for its Bonus Action, and they count in full as its other blows do (since rules version 17): two or
+three while it has more than one Focus Point, for a Flurry of Blows, else one. Without them a monk of level 11 was taken for 12.6 a turn, and it dealt 30.6.
 
 What comes with every hit counts for every attack. What comes once a turn counts at the chance that one of the attacks hits: 0.6 for a
 rogue's one, 0.84 for a barbarian's two. What cannot hurt the one that asks counts nothing for it. A creature that asks for itself knows what is
