@@ -810,15 +810,30 @@ Heroes and monsters go by one rule (`TacticalPolicy.scoreTarget`; the casters' s
 The score is the sum of
 
 - twice the share of its Hit Points that it has lost;
-- how dangerous it is: a tenth of what [a turn of it](#what-a-turn-is-worth) would deal if every attack hit, and never more than 3;
+- how dangerous it is: a tenth of what [a turn of it](#what-a-turn-is-worth) would deal if every attack hit, and never more than 5;
 - 5 when the attacks of the creature's own turn are expected to finish it;
 - less 0.1 for each 5 ft between the two.
 
 So whoever is nearly down goes first, and among the unhurt the one that deals the most, if it is not far off. A control spell is
-valued against the opponent whose turn is worth most of those it can take hold of. The limit of 3 carries weight: without it
-everybody goes for the caster from wherever they stand, and the party libraries had mean win rates of 0.59 / 0.76 / 0.52 / 0.29 at
-levels 3 / 5 / 11 / 17 (8 runs a scenario, in a prototype), where they had 0.58 / 0.76 / 0.66 / 0.38
-(all before the [longer effects](#longer-effects) of version 12; level 17 has 0.37 with them).
+valued against the opponent whose turn is worth most of those it can take hold of.
+
+**The limit of 5** is what it is worth to finish somebody off, the most that any other term gives, and 50 a turn reach it: danger may count for as much
+as felling somebody now, and for no more. Until rules version 17 it was 3. At level 11 ten of the twelve
+builds deal more than 30, so a wizard with a spell for 49 looked no worse than a cleric with one for 32, and the monsters stayed with whoever stood nearest. Now
+they tell them apart: in the reference party's fights at level 11 the wizard draws 27% of their attacks and not 10%, and the tank 48% and not 62%. At levels 3
+and 5 nobody deals more than 35, and next to nothing changes. The party libraries' mean win rate, 48 runs a scenario:
+
+| Danger ends at | Level 11 | Level 17 |
+| --- | --- | --- |
+| 30 a turn | 0.77 | 0.46 |
+| 40 | 0.74 | 0.41 |
+| **50** | 0.73 | 0.39 |
+| 60 | 0.74 | 0.39 |
+| nowhere | 0.74 | 0.36 |
+
+With the limit at 50 the monsters play better and the heroes as well as before, measured for each side by itself. At 40 the monsters still take some for
+equal that are not. At 60 nothing is gained that the noise would not give, and somebody great would outweigh somebody about to fall. With no limit
+the heroes themselves play worse at level 17 (by 0.02).
 
 **A creature without wits would do otherwise.** Everybody chooses so, whatever its Intelligence, and about a third of the monsters
 in the party libraries have a score of 5 or less: remorhazes, hydras, ogres, tigers. The seed has the score and no text that says

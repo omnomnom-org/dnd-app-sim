@@ -483,9 +483,16 @@ public final class TacticalPolicy {
         return score;
     }
 
-    /** Map a raw threat number into roughly [0, 3] so it is comparable to the other terms. */
+    /**
+     * The most that the danger of a creature counts for: as much as it is worth to finish somebody off ({@link TacticsWeights#DEFAULT}), the
+     * most that any other term gives, so that nobody is dangerous enough to be worth more than somebody about to fall. 50 a turn
+     * reach it. Where it ends everybody beyond is alike: at 30 most heroes of level 11 were.
+     */
+    private static final double MOST_DANGER = 5;
+
+    /** Map a raw threat number into the range of the other terms, from 0 to {@link #MOST_DANGER}. */
     private static double normalizeThreat(double threat) {
-        return Math.min(3, threat / 10);
+        return Math.min(MOST_DANGER, threat / 10);
     }
 
     /** The reach/range of a weapon in feet for positioning. */

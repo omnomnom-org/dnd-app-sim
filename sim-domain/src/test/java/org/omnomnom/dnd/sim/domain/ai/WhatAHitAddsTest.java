@@ -260,9 +260,9 @@ class WhatAHitAddsTest {
     }
 
     /**
-     * The paladin of the reference builds beside a monster and the wizard 20 ft behind it, their smites cast and the wizard's slots all
-     * there. With its blade alone the paladin is worth 1.9 of the wizard's 3 at level 10, and 2.8 with the Radiant Strikes of level
-     * 11; the way to the wizard costs 0.4.
+     * The paladin of the reference builds beside a monster and the wizard 50 ft from it, the smites cast and the wizard down to
+     * a Fireball from a slot of level 3. With its blade alone the paladin counts for 1.9 at level 10, and for 2.8 with the Radiant
+     * Strikes of level 11; the wizard for 3.5, less 1 for the way to it.
      */
     @ParameterizedTest
     @CsvSource({"10, wizard", "11, paladin"})
@@ -273,17 +273,23 @@ class WhatAHitAddsTest {
             while (paladin.resourceCount(ResourceIds.FREE_DIVINE_SMITE) > 0) {
                 paladin.spendResource(ResourceIds.FREE_DIVINE_SMITE, 1);
             }
-            paladin.availableSlotLevels().forEach(slot -> {
-                while (paladin.slotCount(slot) > 0) {
-                    paladin.spendSlot(slot);
-                }
-            });
+            spendSlotsAbove(0, paladin);
+            Combatant wizard = reference("wizard", catalog, new Cell(16, 5));
+            spendSlotsAbove(3, wizard);
 
             Combatant archer = new Combatant(creature(MONSTER, Side.ENEMY, 6, 5)
-                    .attacks(List.of(SureBlow.usual(AC, "Spit", AttackKind.MELEE, 5, DamageType.ACID).reachFt(30).build())).build());
+                    .attacks(List.of(SureBlow.usual(AC, "Spit", AttackKind.MELEE, 5, DamageType.ACID).reachFt(60).build())).build());
 
-            assertThat(attackedBy(archer, reference("wizard", catalog, new Cell(11, 5)), paladin)).containsExactly(attacked);
+            assertThat(attackedBy(archer, wizard, paladin)).containsExactly(attacked);
         }
+    }
+
+    private static void spendSlotsAbove(int slotLevel, Combatant caster) {
+        caster.availableSlotLevels().stream().filter(level -> level > slotLevel).toList().forEach(level -> {
+            while (caster.slotCount(level) > 0) {
+                caster.spendSlot(level);
+            }
+        });
     }
 
     private static Combatant reference(String name, MartialCatalog catalog, Cell at) {
