@@ -151,8 +151,9 @@ final class StatusEffects {
         return false;
     }
 
+    /** Those of the effects that {@code of} holds for. Mostly there are none, and every step of every walk asks. */
     private List<EffectSpec> all(Predicate<EffectSpec> of) {
-        return active.stream().map(ActiveEffect::spec).filter(of).toList();
+        return any(of) ? active.stream().map(ActiveEffect::spec).filter(of).toList() : List.of();
     }
 
     private static boolean incapacitates(EffectSpec effect) {

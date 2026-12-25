@@ -645,6 +645,10 @@ scenarios where there were 5, 5, 4, 4). Measured on one thread of the developmen
 for the evaluation, seeds 1 and 2 for the optimizer run the service starts when a request names no effort (`standard`
 below level 11, `thorough` from it):
 
+Under rules version 5 the library's party fights take about a seventh more CPU time than under version 4 (55 s against
+63 s for 29,952 fights, version 4 and 5 run alternately), a little of it because they last 2% longer: every attack and
+every step has more to ask about.
+
 | Level | | Scenarios | One default solo evaluation | The default optimizer run | Its upper bound | Fights it played (seeds 1, 2) | Seconds (seeds 1, 2) |
 |---|---|---|---|---|---|---|---|
 | 3 | before | 5 | 80 fights, 14 ms | 32 x 12 x 12 | 24,960 | 7,500, 6,300 | 1.2, 0.9 |
