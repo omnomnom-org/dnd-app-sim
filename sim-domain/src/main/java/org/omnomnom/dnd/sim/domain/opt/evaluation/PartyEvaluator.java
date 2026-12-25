@@ -85,16 +85,16 @@ public final class PartyEvaluator {
                 .build()
                 .run(ROUND_CAP);
         boolean won = res.winner() == Side.PARTY;
-        double heroHp = hero.isConscious() ? (double) hero.hp() / hero.maxHp() : 0;
+        double heroHp = hero.isInTheFight() ? (double) hero.hp() / hero.maxHp() : 0;
         return new Run(won, tally.taken(), tally.healing(), tally.buffAssists(), tally.boosted(), tally.actionsDenied(), heroHp, res.rounds(),
                 won ? res.rounds() : ROUND_CAP, fractionOfAllies(party, hero, Combatant::isAlive),
-                fractionOfAllies(party, hero, Combatant::isConscious));
+                fractionOfAllies(party, hero, Combatant::isInTheFight));
     }
 
     /**
      * The share of the hero's allies, the other creatures of its side when the fight ends, that are in a state; 1 when
-     * it has none. Alive is not dead, so an ally at 0 Hit Points is alive. Standing is conscious: not dead and above 0
-     * Hit Points.
+     * it has none. Alive is not dead, so an ally at 0 Hit Points is alive. Standing is in the fight: not dead, above 0
+     * Hit Points and not of stone.
      */
     private static double fractionOfAllies(List<Combatant> party, Combatant hero, Predicate<Combatant> state) {
         long allies = party.stream().filter(c -> c != hero).count();

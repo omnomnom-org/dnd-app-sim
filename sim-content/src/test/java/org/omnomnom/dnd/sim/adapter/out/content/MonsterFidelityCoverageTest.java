@@ -20,6 +20,7 @@ import org.omnomnom.dnd.sim.domain.combat.ExtraDamage;
 import org.omnomnom.dnd.sim.domain.combat.LegendaryOption;
 import org.omnomnom.dnd.sim.domain.combat.Limits;
 import org.omnomnom.dnd.sim.domain.combat.Parry;
+import org.omnomnom.dnd.sim.domain.combat.RepeatSave;
 import org.omnomnom.dnd.sim.domain.combat.Rider;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction.Cost;
@@ -134,6 +135,9 @@ class MonsterFidelityCoverageTest {
         if (bursts) {
             return "death-burst";
         }
+        if (src.mechanics().saveActions().stream().anyMatch(s -> s.aura() != null && s.name().equals(row.actionName()))) {
+            return "aura";
+        }
         return src.mechanics().rows().stream()
                 .filter(r -> r.name().equals(row.actionName()) && r.trait() != null)
                 .map(r -> r.kind().startsWith("bloodied") ? "bloodied" : r.kind())
@@ -159,11 +163,11 @@ class MonsterFidelityCoverageTest {
         }
         assertThat(rows).isEqualTo(1392);
         assertThat(dropped).as("stat-block rows the compiler neither plays, sets aside as non-combat, nor lists as a gap").isEmpty();
-        // The rows played as save actions are on the template (91 actions, 6 bonus actions) or among its legendary options:
-        // 18 with a saving throw of their own, and two that use one of the 91 by name.
-        assertThat(accounted).containsEntry(SAVE_ACTION, 97).containsEntry(LEGENDARY_SAVE_OPTION, 20)
-                // 34 + 34 + 1 + 20 + 3 + 1 + 1 + 2 + 2 + 4 of the traits by their kinds, six bursts, four that regenerate.
-                .containsEntry(MonsterFidelity.SECTION_TRAIT, 112).containsEntry(MonsterFidelity.SECTION_REACTION, 8)
+        // The rows played as save actions are on the template (106 actions, 8 bonus actions) or among its legendary options:
+        // 18 with a saving throw of their own, and two that use one of the 106 by name.
+        assertThat(accounted).containsEntry(SAVE_ACTION, 114).containsEntry(LEGENDARY_SAVE_OPTION, 20)
+                // 34 + 34 + 1 + 20 + 3 + 1 + 1 + 2 + 2 + 4 of the traits by their kinds, six bursts, four auras, four that regenerate.
+                .containsEntry(MonsterFidelity.SECTION_TRAIT, 116).containsEntry(MonsterFidelity.SECTION_REACTION, 8)
                 // Two charges, two rampages and four teleports.
                 .containsEntry(SPECIAL_MOVE, 8);
     }
@@ -211,10 +215,10 @@ class MonsterFidelityCoverageTest {
         }
         assertThat(playedSaveActions()).containsExactlyInAnyOrderElementsOf(playable);
         assertThat(bySection).containsExactly(
-                Map.entry(MonsterFidelity.SECTION_ACTION, 91),
-                Map.entry(MonsterFidelity.SECTION_BONUS_ACTION, 6),
+                Map.entry(MonsterFidelity.SECTION_ACTION, 106),
+                Map.entry(MonsterFidelity.SECTION_BONUS_ACTION, 8),
                 Map.entry(MonsterFidelity.SECTION_LEGENDARY_ACTION, 18));
-        assertThat(monsters).isEqualTo(93);
+        assertThat(monsters).isEqualTo(96);
     }
 
     @Test
@@ -239,7 +243,7 @@ class MonsterFidelityCoverageTest {
                     .filter(g -> g.section().equals(MonsterFidelity.SECTION_ON_FAIL))
                     .forEach(g -> riderGaps.add(named(t, g.section(), g.name())));
         }
-        assertThat(riderGaps).containsExactlyInAnyOrderElementsOf(expectedRiderGaps).hasSize(18);
+        assertThat(riderGaps).containsExactlyInAnyOrderElementsOf(expectedRiderGaps).hasSize(13);
     }
 
     @Test
@@ -271,9 +275,9 @@ class MonsterFidelityCoverageTest {
         // A ratchet. Modelling more of the stat blocks moves monsters up a tier: update the numbers when it does. A
         // change in the other direction means something that was played no longer is.
         assertThat(counts).as("monsters by how completely they are modelled")
-                .containsEntry(Tier.FULL, 138L)
-                .containsEntry(Tier.PARTIAL, 104L)
-                .containsEntry(Tier.MINIMAL, 99L);
+                .containsEntry(Tier.FULL, 172L)
+                .containsEntry(Tier.PARTIAL, 79L)
+                .containsEntry(Tier.MINIMAL, 90L);
         assertThat(catalog.all().stream().filter(t -> !t.attacks().isEmpty())).hasSize(337);
         assertThat(catalog.all().stream().filter(t -> t.attacks().isEmpty()).map(MonsterTemplate::slug))
                 .containsExactlyInAnyOrder("seahorse", "shrieker-fungus", "vampire-bat", "vampire-mist");
@@ -284,17 +288,17 @@ class MonsterFidelityCoverageTest {
         Map<String, Long> bySection = catalog.all().stream()
                 .flatMap(t -> t.fidelity().gaps().stream())
                 .collect(Collectors.groupingBy(Gap::section, Collectors.counting()));
-        // A ratchet like the tiers, and the table in docs/monster-fidelity.md: 358 gaps. Playing more of a stat block
+        // A ratchet like the tiers, and the table in docs/monster-fidelity.md: 305 gaps. Playing more of a stat block
         // takes gaps away or moves them to a secondary section (on-hit, on-fail); update the numbers when it does.
         assertThat(bySection).containsOnly(
-                Map.entry(MonsterFidelity.SECTION_ACTION, 113L),
+                Map.entry(MonsterFidelity.SECTION_ACTION, 98L),
                 Map.entry(MonsterFidelity.SECTION_MULTIATTACK, 1L),
-                Map.entry(MonsterFidelity.SECTION_BONUS_ACTION, 48L),
+                Map.entry(MonsterFidelity.SECTION_BONUS_ACTION, 46L),
                 Map.entry(MonsterFidelity.SECTION_LEGENDARY_ACTION, 40L),
                 Map.entry(MonsterFidelity.SECTION_REACTION, 12L),
-                Map.entry(MonsterFidelity.SECTION_TRAIT, 63L),
-                Map.entry(MonsterFidelity.SECTION_ON_HIT, 63L),
-                Map.entry(MonsterFidelity.SECTION_ON_FAIL, 18L));
+                Map.entry(MonsterFidelity.SECTION_TRAIT, 59L),
+                Map.entry(MonsterFidelity.SECTION_ON_HIT, 36L),
+                Map.entry(MonsterFidelity.SECTION_ON_FAIL, 13L));
     }
 
     // ---- a sample of monsters ------------------------------------------------------------------
@@ -321,8 +325,8 @@ class MonsterFidelityCoverageTest {
         assertThat(hezrou.attacksPerTurn()).isEqualTo(3);
         assertThat(hezrou.creatureType()).isEqualTo("fiend");
         assertThat(hezrou.conditionImmunities()).containsExactly(Condition.POISONED);
-        assertThat(hezrou.fidelity().tier()).isEqualTo(Tier.PARTIAL);
-        assertThat(hezrou.fidelity().gaps()).containsExactly(gap(MonsterFidelity.SECTION_TRAIT, "Stench"));
+        assertThat(hezrou.fidelity().tier()).isEqualTo(Tier.FULL);
+        assertThat(hezrou.fidelity().gaps()).isEmpty();
     }
 
     @Test
@@ -523,10 +527,17 @@ class MonsterFidelityCoverageTest {
         assertThat(catalog.require("nalfeshnee").saveActions()).containsExactly(new SaveAction(
                 "Horror Nimbus", Cost.BONUS_ACTION, new Area.Emanation(15), Ability.WIS, 15, Dice.of(8, 6, 0), DamageType.PSYCHIC,
                 List.of(), false, true, new Usage.Recharge(5), List.of(), null));
+        // Vrock: "Spores (Recharge 6). Constitution Saving Throw: DC 15, each creature in a 20-foot Emanation ... The target has the
+        // Poisoned condition and repeats the save ... While Poisoned, the target takes 5 (1d10) Poison damage at the start of each of its turns."
+        SaveAction spores = saveAction(catalog.require("vrock"), "Spores");
+        assertThat(spores.dealsDamage()).as("not at once").isFalse();
+        assertThat(spores.usage()).isEqualTo(new Usage.Recharge(6));
+        assertThat(spores.onFail()).containsExactly(new Rider(Set.of(Condition.POISONED), Rider.Until.OPEN, new RepeatSave(Ability.CON, 15, true),
+                Limits.NONE.withOngoing(new Limits.Ongoing(Dice.of(1, 10), DamageType.POISON, null)), null, false));
         // Vrock: "Stunning Screech (1/Day). Constitution Saving Throw: DC 15, each creature in a 20-foot Emanation
         // originating from the vrock (demons succeed automatically). Failure: 10 (3d6) Thunder damage, and the target
         // has the Stunned condition until the end of the vrock's next turn."
-        assertThat(catalog.require("vrock").saveActions()).containsExactly(new SaveAction(
+        assertThat(catalog.require("vrock").saveActions()).containsExactly(spores, new SaveAction(
                 "Stunning Screech", Cost.ACTION, new Area.Emanation(20), Ability.CON, 15, Dice.of(3, 6, 0), DamageType.THUNDER,
                 List.of(), false, false, new Usage.PerDay(1), List.of(Rider.of(Condition.STUNNED, Rider.Until.END_OF_SOURCE_TURN)), null));
         // Salamander: "Constrict. Strength Saving Throw: DC 15, one Large or smaller creature the salamander can see
@@ -638,9 +649,10 @@ class MonsterFidelityCoverageTest {
             assertThat(parts).as(t.slug()).allMatch(part -> t.fidelity().gaps().stream().anyMatch(g -> g.name().equals(part)));
         }
         assertThat(named).containsExactly(
-                "aboleth", "adult-copper-dragon", "ancient-copper-dragon", "behir", "chain-devil", "chimera", "chuul", "doppelganger", "erinyes",
-                "giant-constrictor-snake", "glabrezu", "gladiator", "guardian-naga", "horned-devil", "kraken", "lamia", "lion", "marilith", "mummy",
-                "mummy-lord", "planetar", "salamander", "wight", "young-copper-dragon");
+                "aboleth", "adult-brass-dragon", "adult-bronze-dragon", "adult-copper-dragon", "adult-silver-dragon", "ancient-brass-dragon",
+                "ancient-bronze-dragon", "ancient-copper-dragon", "ancient-silver-dragon", "behir", "chain-devil", "chimera", "chuul", "doppelganger", "erinyes", "giant-constrictor-snake", "glabrezu",
+                "gladiator", "guardian-naga", "horned-devil", "kraken", "lamia", "lion", "marilith", "mummy", "mummy-lord", "pirate", "planetar",
+                "salamander", "wight", "young-brass-dragon", "young-bronze-dragon", "young-copper-dragon", "young-silver-dragon");
     }
 
     @Test

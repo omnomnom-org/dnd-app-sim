@@ -225,7 +225,7 @@ class AttackBoostsTest {
     /** The blow kills what bursts, the burst downs the bard, and with the bard its Haste ends: the blow was a gift of Haste. */
     @Test
     void theAttackOfAHasteCountsThoughItEndedTheHaste() {
-        SaveAction burst = new SaveAction("Death Burst", SaveAction.Cost.ON_DEATH, new Area.Emanation(5), Ability.DEX, 30,
+        SaveAction burst = new SaveAction("Death Burst", SaveAction.Cost.NOTHING, new Area.Emanation(5), Ability.DEX, 30,
                 Dice.of(0, 1, 30), DamageType.FIRE, List.of(), true, false, new SaveAction.Usage.AtWill(), List.of(), null);
         Combatant mephit = new Combatant(Skirmish.spec("mephit", Side.ENEMY, 2 * DAMAGE, at(6, 5)).diesAtZero(true)
                 .features(List.of(() -> new MonsterTraits.DeathBurst(burst))).build());

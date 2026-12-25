@@ -389,7 +389,8 @@ saving throw for damage, area shapes on the grid, Recharge and uses a day, legen
 choice between a save action and attacks, the `ability` and `recharge` events) are done, and of phase 3 what a hit
 and a failed save do beyond damage (conditions with a source and an ending, holds and escapes, the `condition` event;
 rules version 5), the traits and reactions many stat blocks share, with monsters that die at 0 Hit Points (rules version
-7), and save actions inside a Multiattack, charges, rampages and teleports (rules version 9); see
+7), save actions inside a Multiattack, charges, rampages and teleports (rules version 9), and effects in two stages,
+what a charge adds to a hit, pushes and pulls, damage that goes on and the auras a turn starts in (rules version 12); see
 [monster-fidelity.md](monster-fidelity.md) for the rest of phases 3 and 4. The first package of
 hero correctness (ability scores,
 armor and its legality, class numbers, legal spell packages, the fillers) is done; see

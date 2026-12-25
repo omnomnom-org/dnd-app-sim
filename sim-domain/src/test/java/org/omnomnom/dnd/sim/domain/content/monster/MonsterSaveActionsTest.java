@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.ExtraDamage;
+import org.omnomnom.dnd.sim.domain.combat.Feature;
 import org.omnomnom.dnd.sim.domain.combat.LegendaryOption;
 import org.omnomnom.dnd.sim.domain.combat.Limits;
 import org.omnomnom.dnd.sim.domain.combat.RepeatSave;
@@ -99,6 +100,7 @@ class MonsterSaveActionsTest {
         private List<String> unread = List.of();
         private String unsupported;
         private boolean onDeath;
+        private MonsterMechanics.Aura aura;
 
         Prose row(String section, String name) {
             this.section = section;
@@ -149,6 +151,11 @@ class MonsterSaveActionsTest {
             return this;
         }
 
+        Prose aura(MonsterMechanics.Aura when) {
+            this.aura = when;
+            return this;
+        }
+
         Prose onDeath() {
             this.onDeath = true;
             return this;
@@ -156,7 +163,7 @@ class MonsterSaveActionsTest {
 
         MonsterMechanics.SaveAction build() {
             return new MonsterMechanics.SaveAction(section, name, shape, sizeFt, widthFt, rangeFt, halfOnSuccess,
-                    conditionalDamage, oncePerRound, immuneOnSuccess, onFail, unread, unsupported, onDeath, null);
+                    conditionalDamage, oncePerRound, immuneOnSuccess, onFail, unread, unsupported, onDeath, null, aura);
         }
     }
 
@@ -377,7 +384,7 @@ class MonsterSaveActionsTest {
         assertThat(t.saveActions()).isEmpty();
         assertThat(t.features()).hasSize(1);
         assertThat(t.features().get(0).create().onDeath()).hasValueSatisfying(burst -> {
-            assertThat(burst.cost()).isEqualTo(SaveAction.Cost.ON_DEATH);
+            assertThat(burst.cost()).isEqualTo(SaveAction.Cost.NOTHING);
             assertThat(burst.dc()).isEqualTo(17);
         });
         assertThat(t.fidelity().gaps()).isEmpty();
@@ -385,6 +392,28 @@ class MonsterSaveActionsTest {
         MonsterTemplate more = compile(row, prose().row(trait, BREATH).area(Shape.EMANATION, 5, 0, 0).onDeath().unread("other"));
         assertThat(more.features()).hasSize(1);
         assertThat(more.fidelity().gaps()).containsExactly(new Gap(MonsterFidelity.SECTION_ON_FAIL, BREATH));
+    }
+
+    /** "Any creature that starts its turn in a 5-foot Emanation originating from the ghast": a feature too, and not one of its death. */
+    @Test
+    void whatATurnStartsInIsAFeatureAndNoActionOfItsTurn() {
+        String trait = MonsterFidelity.SECTION_TRAIT;
+        ActionRow row = saveRow(BREATH_ID, trait, BREATH, DEX, 17, null, null);
+        for (MonsterMechanics.Aura when : MonsterMechanics.Aura.values()) {
+            MonsterTemplate t = compile(row, prose().row(trait, BREATH).area(Shape.EMANATION, 5, 0, 0).aura(when));
+            assertThat(t.saveActions()).isEmpty();
+            assertThat(t.fidelity().gaps()).isEmpty();
+            assertThat(t.features()).hasSize(1);
+            Feature aura = t.features().getFirst().create();
+            assertThat(aura.onDeath()).isEmpty();
+            Combatant owner = MonsterCompiler.spawn(t, new MonsterCompiler.Placement("owner", Side.ENEMY, new Cell(0, 0)));
+            assertThat(aura.aura(owner)).hasValueSatisfying(against -> {
+                assertThat(against.cost()).isEqualTo(SaveAction.Cost.NOTHING);
+                assertThat(against.dc()).isEqualTo(17);
+            });
+            owner.addCondition(Condition.STUNNED);
+            assertThat(aura.aura(owner).isPresent()).as("while it is Incapacitated").isEqualTo(when == MonsterMechanics.Aura.ALWAYS);
+        }
     }
 
     @Test
@@ -770,11 +799,29 @@ class MonsterSaveActionsTest {
         // "The drake uses Fire Breath and makes one Bite attack. It can replace one attack with a use of Fire Breath."
         List<Routine> routines = List.of(new Routine(
                 List.of(new Step(1, List.of(BITE), List.of()), new Step(1, List.of(), List.of(BREATH))), null));
-        for (int count : new int[] {0, 1, 2}) {
+        for (int count : new int[] {0, 1}) {
             MonsterTemplate t = MonsterCompiler.compile(multiattacker(
                     routines, List.of(new Replacement(count, null, List.of(), List.of(BREATH))), prose()));
             assertThat(parts(t, 0)).containsExactly("Bite [Fire Breath]", "[Fire Breath]");
         }
+        // Two attacks are what it does not have.
+        MonsterTemplate two = MonsterCompiler.compile(multiattacker(
+                routines, List.of(new Replacement(2, null, List.of(), List.of(BREATH))), prose()));
+        assertThat(two.routines()).hasSize(1);
+        assertThat(parts(two, 0)).containsExactly("Bite", "[Fire Breath]");
+    }
+
+    /** The young brass dragon: "It can replace two attacks with a use of Sleep Breath." One use costs both. */
+    @Test
+    void oneUseThatTakesThePlaceOfTwoAttacksIsARoutineOfItsOwn() {
+        List<Routine> routines = List.of(new Routine(List.of(new Step(3, List.of(BITE), List.of())), null));
+        MonsterTemplate t = MonsterCompiler.compile(multiattacker(
+                routines, List.of(new Replacement(2, null, List.of(), List.of(BREATH))), prose()));
+        assertThat(t.routines()).hasSize(2);
+        assertThat(parts(t, 0)).containsExactly("Bite", "Bite", "Bite");
+        assertThat(parts(t, 1)).containsExactly("Bite", "[Fire Breath]");
+        assertThat(t.fidelity().gaps()).isEmpty();
+        assertThat(t.attacksPerTurn()).isEqualTo(3);
     }
 
     @Test

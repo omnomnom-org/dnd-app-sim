@@ -127,6 +127,11 @@ class ApproachTest {
         }
 
         @Override
+        public boolean wake(Combatant ally) {
+            return api.wake(ally);
+        }
+
+        @Override
         public boolean dash() {
             return api.dash();
         }

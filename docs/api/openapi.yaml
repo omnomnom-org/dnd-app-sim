@@ -869,14 +869,14 @@ components:
         round: { type: integer }
     MoveEvent:
       type: object
-      description: 'A creature moved without a reaction interrupting it. A walk is made one cell at a time; when an opportunity attack interrupts it, each stretch is logged as a move of its own, with the opportunity event between them, so the log reads in the order things happened. A creature whose walk was cut short on a cell another creature occupies is put back on the last free cell it crossed, which is logged as one more move of cost 0. A teleport is a move whose path is its two cells alone.'
+      description: 'A creature moved without a reaction interrupting it. A walk is made one cell at a time; when an opportunity attack interrupts it, each stretch is logged as a move of its own, with the opportunity event between them, so the log reads in the order things happened. A creature whose walk was cut short on a cell another creature occupies is put back on the last free cell it crossed, which is logged as one more move of cost 0. A teleport is a move whose path is its two cells alone. A creature that is pushed or pulled moves at cost 0, along the cells of its path.'
       required: [kind, id, from, to, costFt, path]
       properties:
         kind: { const: move }
         id: { type: string }
         from: { $ref: '#/components/schemas/Cell' }
         to: { $ref: '#/components/schemas/Cell' }
-        costFt: { type: integer, minimum: 0, description: 'The movement the stretch spent, in feet. Difficult ground costs double, and so does the cell of an opponent that is at 0 Hit Points or Incapacitated; the cell of an ally costs no more than the ground it is on. 0 for a creature put back; the distance for a teleport.' }
+        costFt: { type: integer, minimum: 0, description: 'The movement the stretch spent, in feet. Difficult ground costs double, and so does the cell of an opponent that is at 0 Hit Points or Incapacitated; the cell of an ally costs no more than the ground it is on. 0 for a creature put back, pushed or pulled; the distance for a teleport.' }
         path:
           type: array
           description: 'The cells of the stretch in the order they were walked, from `from` to `to` inclusive. Each cell touches the one before it, except in a teleport.'
@@ -1037,7 +1037,13 @@ components:
           (`Death Burst`, cost `none`). Logged after everything the damage caused (`down`, `death`,
           `deathSave`, `concentrationBroken`). One that is a part of the monster's Multiattack stands among the
           attacks of the turn, still at the cost `action`, and a turn may have more than one;
+        - an aura that a creature starts its turn in (`Stench`; cost `none`): one event for each creature that saves,
+          with 0 damage;
+        - what an effect costs its bearer at the start of its turn (a poison, an infernal wound), with the name of the
+          attack or action it came with and cost `none`. `source` is whoever caused it, and `damage` the Hit Points
+          the bearer lost. Logged after everything the loss caused;
         - `Escape`: an action spent on breaking free, with 0 targets and 0 damage;
+        - `Wake`: an action spent on waking an ally, with 0 targets and 0 damage;
         - a rogue's `Steady Aim`, with 0 targets and 0 damage;
         - a monster's `Charge`, `Rampage` or `Teleport`, with 0 targets and 0 damage. Logged before the `move` and the
           `attack` that belong to it;
@@ -1099,7 +1105,7 @@ components:
             When the condition is gained, the name of the attack, action, spell or feature it comes from. When it is
             lost, why: `ended` (its time was over, or the concentration that held it ended), `saved` (a save repeated at
             the end of a turn), `stood-up`, `escaped` (the creature broke free), `let-go` (what held it can hold no
-            longer) or `damage` (damage ends it).
+            longer), `damage` (damage ends it) or `woken` (an ally woke the creature).
         applied: { type: boolean, description: 'true when the condition was gained, false when it was lost.' }
     EndEvent:
       type: object

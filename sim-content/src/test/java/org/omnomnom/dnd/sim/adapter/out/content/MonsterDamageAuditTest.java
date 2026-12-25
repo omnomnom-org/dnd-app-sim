@@ -23,10 +23,13 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.omnomnom.dnd.sim.domain.ai.TacticalPolicy;
 import org.omnomnom.dnd.sim.domain.ai.TacticsWeights;
+import org.omnomnom.dnd.sim.domain.combat.AfterCharge;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.AttackRoutine;
 import org.omnomnom.dnd.sim.domain.combat.AttackWhen;
+import org.omnomnom.dnd.sim.domain.combat.ForcedMove;
+import org.omnomnom.dnd.sim.domain.combat.HitWhen;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
 import org.omnomnom.dnd.sim.domain.combat.EffectSpec;
@@ -220,13 +223,20 @@ class MonsterDamageAuditTest {
         return names.stream().filter(attacks::containsKey).mapToDouble(attacks::get).max();
     }
 
-    /** The parts of one Multiattack alternative, after the swaps the stat block allows, each at its best. */
+    /** The parts with one in place of the last {@code count}, which deal no more than the others in the one stat block that says so. */
+    private static List<Slot> oneForSeveral(List<Slot> slots, Replacement swap, Map<String, Double> attacks) {
+        List<Slot> parts = new ArrayList<>(slots.subList(0, slots.size() - swap.count()));
+        parts.add(new Slot(strongest(swap.attacks(), attacks).orElse(0), swap.attacks(), swap.abilities()));
+        return parts;
+    }
+
+    /** The parts of one Multiattack alternative, after the swaps of single attacks the stat block allows, each at its best. */
     private static List<Slot> slots(Routine routine, List<Replacement> replacements, Map<String, Double> attacks) {
         List<Slot> slots = new ArrayList<>();
         for (Step step : routine.steps()) {
             slots.addAll(Collections.nCopies(step.count(), new Slot(strongest(step.attacks(), attacks).orElse(0), step.attacks(), step.abilities())));
         }
-        for (Replacement swap : replacements) {
+        for (Replacement swap : replacements.stream().filter(swap -> swap.count() <= 1).toList()) {
             double with = strongest(swap.attacks(), attacks).orElse(0);
             // The monster gives up the attacks that deal the least (or the one the stat block names).
             List<Integer> order = new ArrayList<>();
@@ -246,8 +256,11 @@ class MonsterDamageAuditTest {
     /** The ways the monster may spend its Attack action: each Multiattack alternative, and one attack with the strongest of them. */
     private static List<List<Slot>> printedRoutines(MonsterSource src, Map<String, Double> attacks) {
         List<List<Slot>> routines = new ArrayList<>();
-        src.mechanics().routines().stream().filter(routine -> routine.condition() == null)
-                .forEach(routine -> routines.add(slots(routine, src.mechanics().replacements(), attacks)));
+        for (Routine routine : src.mechanics().routines().stream().filter(routine -> routine.condition() == null).toList()) {
+            List<Slot> slots = slots(routine, src.mechanics().replacements(), attacks);
+            routines.add(slots);
+            src.mechanics().replacements().stream().filter(swap -> swap.count() > 1).forEach(swap -> routines.add(oneForSeveral(slots, swap, attacks)));
+        }
         List<String> any = List.copyOf(attacks.keySet());
         routines.add(List.of(new Slot(strongest(any, attacks).orElse(0), any, List.of())));
         return routines;
@@ -330,15 +343,33 @@ class MonsterDamageAuditTest {
 
     /** What a hit or a failed save does beyond damage, as the transcription has it, for a row that reaches this far. */
     private static List<String> printedEffects(List<MonsterMechanics.Effect> effects, int reachFt) {
-        return effects.stream().map(e -> effect(e.conditions(), e.until(), e.repeats(), e.save(), e.onAttacker(), e.limits(),
-                e.grip() == null ? null : new Limits.Hold(
-                        e.grip().escapeDc(), e.grip().escapeAtDisadvantage(), reachFt, e.grip().limbs(), e.grip().sparedFrom()))).toList();
+        return effects.stream().map(e -> printedEffect(e, reachFt)).toList();
+    }
+
+    private static String printedEffect(MonsterMechanics.Effect e, int reachFt) {
+        Limits.Hold hold = e.grip() == null ? null : new Limits.Hold(
+                e.grip().escapeDc(), e.grip().escapeAtDisadvantage(), reachFt, e.grip().limbs(), e.grip().sparedFrom());
+        String then = e.then() == null ? "" : " and then " + printedEffect(e.then(), reachFt);
+        return effect(e.conditions(), e.until(), e.repeats() || e.then() != null, e.save(), e.onAttacker(), e.limits(), hold) + then + after(e.after()) + moves(e.move());
     }
 
     /** The same as it was compiled. */
     private static List<String> compiledEffects(List<Rider> riders) {
-        return riders.stream().map(r -> effect(
-                r.conditions(), r.until(), r.repeatSave() != null, r.save(), r.onAttacker(), r.limits().withHold(null), r.limits().hold())).toList();
+        return riders.stream().map(MonsterDamageAuditTest::compiledEffect).toList();
+    }
+
+    private static String compiledEffect(Rider r) {
+        String then = r.then() == null ? "" : " and then " + compiledEffect(r.then());
+        return effect(r.conditions(), r.until(), r.repeatSave() != null, r.save(), r.onAttacker(), r.limits().withHold(null), r.limits().hold()) + then
+                + after(r.charge()) + moves(r.move());
+    }
+
+    private static String moves(ForcedMove move) {
+        return move == null ? "" : " moved " + move.ft() + " ft " + move.way();
+    }
+
+    private static String after(AfterCharge charge) {
+        return charge == null ? "" : " after " + charge.feet() + " ft straight toward it";
     }
 
     /** How far an attack carries: its reach, or its long range, or its range when it has no other. */
@@ -570,6 +601,21 @@ class MonsterDamageAuditTest {
         }
 
         abstract int caughtAtBest(MonsterMechanics.SaveAction save);
+
+        /**
+         * Where the audited fights take place: open ground with a wall behind each opponent, or another opponent, so that a push
+         * leaves it where it stands. (How far one goes in the open is in {@code MonsterConditionAuditTest}.)
+         */
+        Grid ground() {
+            Grid.Builder ground = Grid.builder(10, 10);
+            for (Cell cell : cells) {
+                Cell behind = new Cell(cell.x() + Integer.signum(cell.x() - MONSTERS_CELL.x()), cell.y() + Integer.signum(cell.y() - MONSTERS_CELL.y()));
+                if (!cells.contains(behind)) {
+                    ground.wall(behind);
+                }
+            }
+            return ground.build();
+        }
     }
 
     // ---- what the engine plays -----------------------------------------------------------------
@@ -655,20 +701,29 @@ class MonsterDamageAuditTest {
             }
             all.add(opponent);
         }
-        return playedBy(all, seed, rounds, TacticalPolicy.DEFAULT);
+        return playedBy(opponents.ground(), all, seed, rounds, TacticalPolicy.DEFAULT);
     }
 
+    /** A creature that no damage of these fights fells and nothing turns to stone, which would end the fight as well. */
     private static Combatant target(String id, Cell cell, Map<Ability, Integer> saveBonuses) {
         return new Combatant(CombatantSpec.builder(id, "Target", Side.PARTY, 1, AbilityScores.of(10, 10, 10, 10, 10, 10), 10, 1_000_000)
                 .saveBonuses(saveBonuses)
+                .conditionImmunities(Set.of(Condition.PETRIFIED))
                 .position(cell)
                 .build());
     }
 
-    /** The log of a fight in which the first creature plays by {@code policy} and nobody else does anything. */
+    /**
+     * The log of a fight in which the first creature plays by {@code policy} and nobody else does anything; without what an effect
+     * costs a creature at the start of its turns, which is no deed of the monster's ({@link MonsterConditionAuditTest} audits it).
+     */
     private static List<CombatEvent> playedBy(List<Combatant> all, long seed, int rounds, TurnPolicy policy) {
+        return playedBy(Grid.open(10, 10), all, seed, rounds, policy);
+    }
+
+    private static List<CombatEvent> playedBy(Grid ground, List<Combatant> all, long seed, int rounds, TurnPolicy policy) {
         EventLog log = new EventLog();
-        Encounter e = Encounter.builder(Grid.open(10, 10), all, new LabeledRandom(seed))
+        Encounter e = Encounter.builder(ground, all, new LabeledRandom(seed))
                 .policyFor(c -> c == all.get(0) ? policy : TurnPolicy.IDLE)
                 .sink(log)
                 .build();
@@ -676,7 +731,7 @@ class MonsterDamageAuditTest {
         for (int round = 0; round < rounds; round++) {
             e.runRound();
         }
-        return log.events();
+        return log.events().stream().filter(event -> !(event instanceof CombatEvent.AbilityUse use && use.cost().equals(CombatEvent.AbilityUse.NO_COST))).toList();
     }
 
     private static Played play(MonsterTemplate template, boolean seeing) {
@@ -1185,15 +1240,15 @@ class MonsterDamageAuditTest {
         Seen seen = auditTurns(Opponents.TWO_IN_A_ROW_AND_A_THIRD, false, false, differences);
         assertThat(differences).as("monsters with a turn or a use that is not what their stat block and the rule give them").isEmpty();
         assertThat(seen.audited()).isEqualTo(337);
-        // With two or three opponents to catch, 54 of the 91 monsters with a save action of their own open with it (42
-        // do against one), 12 use one as a part of their Multiattack, the behir among both, and 24 never use theirs: nine
-        // whose only one is a single-target action for damage, four whose area is still worth less than their attacks, eight
+        // With two or three opponents to catch, 54 of the 94 monsters with a save action of their own open with it (42
+        // do against one), 12 use one as a part of their Multiattack, the behir among both, and 27 never use theirs: nine
+        // whose only one is a single-target action for damage, four whose area is still worth less than their attacks, eleven
         // whose only one deals no damage, and three that trample a Prone creature, which nobody here is. These opponents do
         // nothing, so they are no threat, and to hinder them is worth nothing. The bugbear stalker's Quick Grapple deals no
         // damage either, and is used for the Advantage that its Morningstar then has.
         assertThat(seen.openingWithASaveAction()).isEqualTo(54);
         assertThat(seen.usingOneInARoutine()).isEqualTo(12);
-        assertThat(seen.neverUsingTheirs()).isEqualTo(24);
+        assertThat(seen.neverUsingTheirs()).isEqualTo(27);
         // Single-target actions were used, as legendary actions and in Multiattacks, each on one creature; no turn went to
         // one alone (see the next test).
         assertThat(seen.singleTargetUses()).isPositive();
@@ -1215,10 +1270,10 @@ class MonsterDamageAuditTest {
                 }
             });
         }
-        // 24 of the 91 actions; five of them (the lion's Roar, the glares of the mummies and the quasit, the chuul's
-        // tentacles) deal no damage at all. Four are for a creature the monster holds.
+        // 25 of the 106 actions; six of them (the lion's Roar, the glares of the mummies and the quasit, the chuul's
+        // tentacles, the pirate's panache) deal no damage at all. Four are for a creature the monster holds.
         assertThat(worthMore).isEmpty();
-        assertThat(worthLess).hasSize(24);
+        assertThat(worthLess).hasSize(25);
     }
 
     /**
@@ -1237,7 +1292,7 @@ class MonsterDamageAuditTest {
         String swords = "Withering Sword, Withering Sword, Withering Sword, [Entangling Rope (Requires Magic Rope)]";
         String blades = "Pact Blade, Pact Blade, Pact Blade, Pact Blade, Pact Blade, Pact Blade, [Constrict]";
         String rends = "Rend, Rend, Rend";
-        assertThat(turns).hasSize(24)
+        assertThat(turns).hasSize(34)
                 // A part of its own, at will: every turn, after the attacks.
                 .containsEntry("aboleth", twice("Tentacle, Tentacle, [Consume Memories]"))
                 .containsEntry("chain-devil", twice("Chain, Chain, [Conjure Infernal Chain]"))
@@ -1252,6 +1307,7 @@ class MonsterDamageAuditTest {
                 .containsEntry("chuul", List.of("Pincer, Pincer, [Paralyzing Tentacles]", "Pincer, Pincer"))
                 .containsEntry("doppelganger", List.of("Slam, Slam, [Unsettling Visage]", "Slam, Slam"))
                 .containsEntry("mummy", List.of("Rotting Fist, Rotting Fist, [Dreadful Glare]", "Rotting Fist, Rotting Fist"))
+                .containsEntry("lamia", List.of("Claw, [Corrupting Touch]", "Claw, Claw"))
                 // In place of an attack: the one the text names, or else the last.
                 .containsEntry("chimera", twice("Ram, Bite, [Fire Breath]"))
                 .containsEntry("gladiator", List.of("Spear, Spear, [Shield Bash]", "Spear, Spear, Spear"))
@@ -1264,8 +1320,21 @@ class MonsterDamageAuditTest {
                 .containsEntry("young-copper-dragon", List.of("[Acid Breath]", rends))
                 // Never worth the attack it would take the place of: it only slows, or deals less and does what is not read.
                 .containsEntry("ancient-copper-dragon", twice(rends))
+                // A breath that puts to sleep or paralyzes: against the one the claws wake it is of use again.
+                .containsEntry("ancient-brass-dragon", twice("Rend, Rend, [Sleep Breath]"))
+                .containsEntry("adult-brass-dragon", twice("Rend, Rend, [Sleep Breath]"))
+                .containsEntry("ancient-silver-dragon", List.of("Rend, Rend, [Paralyzing Breath]", "[Cold Breath]"))
+                .containsEntry("adult-silver-dragon", List.of("Rend, Rend, [Paralyzing Breath]", "[Cold Breath]"))
+                .containsEntry("young-silver-dragon", List.of("Rend, Rend, [Paralyzing Breath]", "[Cold Breath]"))
+                // A breath that pushes the opponent away and knocks it down, after the attacks it can still be reached with.
+                .containsEntry("ancient-bronze-dragon", List.of("Rend, Rend, [Repulsion Breath]", "[Lightning Breath]"))
+                .containsEntry("adult-bronze-dragon", List.of("Rend, Rend, [Repulsion Breath]", "[Lightning Breath]"))
+                .containsEntry("young-bronze-dragon", List.of("Rend, Rend, [Repulsion Breath]", "[Lightning Breath]"))
+                // "It can replace two attacks with a use of Sleep Breath."
+                .containsEntry("young-brass-dragon", List.of("Rend, [Sleep Breath]", "[Fire Breath]"))
                 .containsEntry("horned-devil", twice("Searing Fork, Searing Fork, Searing Fork"))
-                .containsEntry("lamia", twice("Claw, Claw"))
+                // To charm an opponent is worth nothing to the policy.
+                .containsEntry("pirate", twice("Dagger, Dagger"))
                 .containsEntry("wight", twice("Necrotic Sword, Necrotic Sword"))
                 .containsEntry("planetar", twice("Radiant Sword, Radiant Sword, Radiant Sword"));
     }
@@ -1319,15 +1388,15 @@ class MonsterDamageAuditTest {
         assertThat(differences).as("monsters with a turn that is not the one their stat block and the policy's rule give them").isEmpty();
 
         for (Seen seen : List.of(failing, saving)) {
-            // No monster has a save action of its own and no attack. 91 monsters have one (97 save actions: the behir, the
-            // kraken and the four copper dragons have two). Next to one target 42 open with theirs, 11 use one as a part of
-            // their Multiattack, the behir among both, 37 never use theirs, their attacks being worth more by the rule or
+            // No monster has a save action of its own and no attack. 94 monsters have one (109 save actions: the behir, the
+            // gorgon, the kraken and the brass, copper and silver dragons have two). Next to one target 42 open with theirs, 11
+            // use one as a part of their Multiattack, the behir among both, 40 never use theirs, their attacks being worth more by the rule or
             // nobody lying Prone, and the nalfeshnee and the bugbear stalker use their one as a bonus action.
             assertThat(seen.audited()).isEqualTo(337);
-            assertThat(seen.withASaveActionOfTheirOwn()).isEqualTo(91);
+            assertThat(seen.withASaveActionOfTheirOwn()).isEqualTo(94);
             assertThat(seen.openingWithASaveAction()).isEqualTo(42);
             assertThat(seen.usingOneInARoutine()).isEqualTo(11);
-            assertThat(seen.neverUsingTheirs()).isEqualTo(37);
+            assertThat(seen.neverUsingTheirs()).isEqualTo(40);
             // Every monster but one was also seen making the attacks its stat block prints, as the service plays it: all 42
             // have a limit on their save action, and attack while it is spent. The guardian naga may spit in place of
             // each of its bites, at will, and that is worth more.
@@ -1403,24 +1472,34 @@ class MonsterDamageAuditTest {
             for (AttackProfile attack : catalog.require(slug).attacks()) {
                 for (AttackProfile.Conditional now : attack.conditionalDamage()) {
                     double more = now.damage().damage().mean() - (now.instead() ? attack.damage().mean() : 0);
-                    compiled.put(slug + " / " + attack.name() + " " + now.when().code(), List.of(attack.averageDamage(), attack.averageDamage() + more));
+                    compiled.put(slug + " / " + attack.name() + " " + words(now.when()), List.of(attack.averageDamage(), attack.averageDamage() + more));
                 }
             }
-            for (ActionRow a : src.actions()) {
+            // The minotaur's Gore has a Recharge, which no attack of the engine has: it is not made at all.
+            for (ActionRow a : src.actions().stream().filter(a -> !src.mechanics().limitedUse().containsKey(a.actionName())).toList()) {
                 List<DamageRow> rows = src.damage().stream().filter(d -> d.monsterActionID() == a.monsterActionID())
                         .sorted(Comparator.comparingInt(DamageRow::damageIndex)).toList();
+                MonsterMechanics.FlatDamage flat = src.mechanics().flatDamage().get(a.actionName());
+                double always = total(alwaysDealt(src, a, src.mechanics().conditionalDamage().getOrDefault(a.actionName(), List.of()).stream()
+                        .map(MonsterMechanics.ConditionalDamage::row).toList())) + (flat == null ? 0 : flat.amount());
                 for (MonsterMechanics.ConditionalDamage now : src.mechanics().conditionalDamage().getOrDefault(a.actionName(), List.of())) {
                     if (now.when() != null) {
-                        double always = total(alwaysDealt(src, a, List.of(now.row())));
-                        double more = mean(rows.get(now.row())) - (now.instead() ? mean(rows.get(0)) : 0);
-                        printed.put(slug + " / " + a.actionName() + " " + now.when().code(), List.of(always, always + more));
+                        // What takes the place of the damage before it takes that of the first row, or of the plain number.
+                        double replaced = now.row() == 0 ? always : mean(rows.get(0));
+                        double more = mean(rows.get(now.row())) - (now.instead() ? replaced : 0);
+                        printed.put(slug + " / " + a.actionName() + " " + words(now.when()), List.of(always, always + more));
                     }
                 }
             }
         }
-        assertThat(compiled).isEqualTo(printed).hasSize(14)
+        assertThat(compiled).isEqualTo(printed).hasSize(27)
+                .containsEntry("goat / Ram AfterCharge[feet=20]", List.of(1.0, 2.5))
                 .containsEntry("goblin-warrior / Scimitar advantage", List.of(5.5, 8.0))
                 .containsEntry("mimic / Bite target-held", List.of(12.0, 16.5));
+    }
+
+    private static String words(HitWhen when) {
+        return when instanceof AttackWhen known ? known.code() : when.toString();
     }
 
     /** Played, with a target on its feet and with one that lies Prone: only against the second the scimitar deals the 1d4. */
@@ -1507,7 +1586,7 @@ class MonsterDamageAuditTest {
             }
         }
         assertThat(differences).isEmpty();
-        assertThat(withEffects).isEqualTo(71);
+        assertThat(withEffects).isEqualTo(97);
     }
 
     @Test
@@ -1544,8 +1623,8 @@ class MonsterDamageAuditTest {
                 differences.add(t.slug() + ": stat block order " + printedOrder + ", compiled " + compiledOrder);
             }
         }
-        // 91 actions, 6 bonus actions, 18 legendary actions and two legendary options that use an action by name.
-        assertThat(audited).isEqualTo(117);
+        // 106 actions, 8 bonus actions, 18 legendary actions and two legendary options that use an action by name.
+        assertThat(audited).isEqualTo(134);
         assertThat(differences).isEmpty();
     }
 

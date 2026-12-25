@@ -30,8 +30,12 @@ final class MonsterRiders {
     }
 
     private static Rider rider(MonsterMechanics.Effect effect, int reachFt, Rider.Save repeated) {
-        RepeatSave repeat = effect.repeats() ? new RepeatSave(repeated.ability(), repeated.dc(), true) : null;
-        return new Rider(effect.conditions(), effect.until(), repeat, limits(effect, reachFt), effect.save(), effect.onAttacker());
+        boolean twoStages = effect.then() != null;
+        RepeatSave repeat = effect.repeats() || twoStages ? new RepeatSave(repeated.ability(), repeated.dc(), true) : null;
+        Rider then = twoStages ? rider(effect.then(), reachFt, repeated) : null;
+        return new Rider(
+                effect.conditions(), effect.until(), repeat, limits(effect, reachFt), effect.save(), effect.onAttacker(), then, effect.after(),
+                effect.move());
     }
 
     private static Limits limits(MonsterMechanics.Effect effect, int reachFt) {

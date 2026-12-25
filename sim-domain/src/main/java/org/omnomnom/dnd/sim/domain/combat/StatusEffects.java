@@ -1,11 +1,14 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
 import org.omnomnom.dnd.sim.domain.combat.spell.BuffSpec;
@@ -30,7 +33,7 @@ final class StatusEffects {
     /** Granted by the effects below; kept so that asking costs nothing. */
     private final Set<Condition> conditions = EnumSet.noneOf(Condition.class);
     private Set<Condition> immunities;
-    /** In the order they were applied, which is the order their repeat saves are rolled in. */
+    /** In the order they were applied, which is the order their repeat saves are rolled in (one for all of one name). */
     private final List<ActiveEffect> active = new ArrayList<>();
     private final List<ActiveBuff> buffs = new ArrayList<>();
 
@@ -74,8 +77,22 @@ final class StatusEffects {
         return conditions.contains(c);
     }
 
+    /**
+     * Whether the creature cannot have the condition now: by its nature, or since it is Petrified. The seed, Petrified: "Poison
+     * Immunity. You have Immunity to the Poisoned condition." What poisoned it before stays: a creature of stone does nothing
+     * that it could hinder.
+     */
     boolean isImmuneTo(Condition c) {
-        return immunities.contains(c);
+        return immunities.contains(c) || c == Condition.POISONED && has(Condition.PETRIFIED);
+    }
+
+    private Set<Condition> immunitiesNow() {
+        if (!has(Condition.PETRIFIED)) {
+            return immunities;
+        }
+        Set<Condition> now = copyOf(immunities);
+        now.add(Condition.POISONED);
+        return now;
     }
 
     /** From now on these are the conditions the creature can never have: it has taken the form of a Beast or left it. */
@@ -90,14 +107,14 @@ final class StatusEffects {
 
     /**
      * Put an effect on the creature, without the conditions it is immune to; an effect of which nothing is left is not
-     * applied. The same effect come again replaces the one that is there and has its ending afresh.
+     * applied, nor is a second wound of a kind that a creature has one of. The same effect come again replaces the one that is there and has its ending afresh.
      *
      * @param moment the moment of the fight it is applied in
      * @return the conditions the creature did not have before
      */
     Set<Condition> apply(EffectSpec spec, int moment) {
         Set<Condition> before = copyOf(conditions);
-        spec.against(immunities).ifPresent(felt -> {
+        felt(spec).ifPresent(felt -> {
             active.removeIf(a -> a.spec.isTheSameAs(felt));
             active.add(new ActiveEffect(felt, moment));
             workOutConditions();
@@ -105,9 +122,16 @@ final class StatusEffects {
         return without(conditions, before);
     }
 
-    /** Whether anything of the effect is left for this creature after its condition immunities. */
+    /** Whether anything of the effect is left for this creature: after its condition immunities, and with the wound it has already. */
     boolean takes(EffectSpec spec) {
-        return spec.against(immunities).isPresent();
+        return felt(spec).isPresent();
+    }
+
+    private Optional<EffectSpec> felt(EffectSpec spec) {
+        Limits.Ongoing ongoing = spec.limits().ongoing();
+        boolean hasTheWound = ongoing != null && ongoing.wound() != null
+                && any(e -> e.limits().ongoing() != null && ongoing.wound().equals(e.limits().ongoing().wound()));
+        return hasTheWound ? Optional.empty() : spec.against(immunitiesNow());
     }
 
     /** The effects in force, in the order they were applied; a copy, so that they can be ended while going through it. */
@@ -174,6 +198,22 @@ final class StatusEffects {
         return any(e -> e.limits().endsOnDamage() && incapacitates(e));
     }
 
+    /** Whether an effect is on this creature that somebody else can end by waking it. */
+    boolean canBeWoken() {
+        return any(e -> e.limits().endedBy().contains(Limits.EndedBy.WAKING));
+    }
+
+    /** Whether the creature is Petrified by something that nothing of a fight ends: no time, no save. */
+    boolean isStoneForGood() {
+        return has(Condition.PETRIFIED)
+                && any(e -> e.grants(Condition.PETRIFIED) && e.ending().equals(Ending.OPEN) && e.repeatSave() == null);
+    }
+
+    /** Whether an effect of the creature of that id makes this one Charmed. */
+    boolean charmedBy(String sourceId) {
+        return has(Condition.CHARMED) && any(e -> e.grants(Condition.CHARMED) && e.source().equals(sourceId));
+    }
+
     /** The source ids of the effects that stop this creature acting (may repeat). */
     List<String> controlSources() {
         return sourcesOf(StatusEffects::incapacitates);
@@ -210,6 +250,19 @@ final class StatusEffects {
             left -= ft;
         }
         return Math.max(0, left);
+    }
+
+    /**
+     * The effects that cost the creature something at the start of its turns, in the order they were applied: of those of one
+     * name, from however many creatures, only the most potent one, as with {@link #slowed}.
+     */
+    Collection<EffectSpec> ongoing() {
+        Map<String, EffectSpec> byName = new LinkedHashMap<>();
+        for (EffectSpec effect : all(e -> e.limits().ongoing() != null)) {
+            byName.merge(effect.name(), effect,
+                    (one, other) -> other.limits().ongoing().dice().mean() > one.limits().ongoing().dice().mean() ? other : one);
+        }
+        return byName.values();
     }
 
     /** Whether an effect takes the creature's Reactions. */

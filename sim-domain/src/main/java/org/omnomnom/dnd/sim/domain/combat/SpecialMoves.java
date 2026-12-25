@@ -54,7 +54,7 @@ final class SpecialMoves {
      * @param walk the walk to where it attacks from; null to attack from where it stands
      */
     boolean rampage(Combatant self, SpecialMove.Rampage rampage, Combatant target, Route walk, TurnResources turn) {
-        if (!turn.bonus || !turn.hurtTheBloodied() || !target.isConscious() || !available(self).contains(rampage)) {
+        if (!turn.bonus || !turn.hurtTheBloodied() || !target.isInTheFight() || !available(self).contains(rampage)) {
             return false;
         }
         int halfSpeedFt = Conditions.effectiveSpeedFt(self) / 2;
