@@ -13,7 +13,9 @@ public record Spell(
 
     public enum CastingTime {
         ACTION,
-        BONUS
+        BONUS,
+        /** Cast on whoever's turn when what it answers happens; no policy casts it ({@link SpellKind.Ward}). */
+        REACTION
     }
 
     /** Healing and buffs target allies; everything else targets enemies. */

@@ -18,6 +18,7 @@ import org.omnomnom.dnd.sim.domain.dice.Dice;
  * @param endedBy what ends it early
  * @param hold the grip it is; null for an effect that is no hold
  * @param ongoing what it costs the bearer at the start of each of its turns; null for nothing
+ * @param acBonus what it adds to the bearer's Armor Class (Shield: 5): no limit, but an effect like the others, that ends as they do
  */
 public record Limits(
         Speed speed,
@@ -27,18 +28,20 @@ public record Limits(
         NextAttack nextAttack,
         Set<EndedBy> endedBy,
         Hold hold,
-        Ongoing ongoing) {
+        Ongoing ongoing,
+        int acBonus) {
 
     public Limits {
         endedBy = Collections.unmodifiableSet(endedBy.isEmpty() ? EnumSet.noneOf(EndedBy.class) : EnumSet.copyOf(endedBy));
-        boolean more = !speed.equals(Speed.UNCHANGED) || noReactions || noHealing || actionOrBonus || hold != null || ongoing != null;
+        boolean more = !speed.equals(Speed.UNCHANGED) || noReactions || noHealing || actionOrBonus || hold != null || ongoing != null
+                || acBonus != 0;
         if (more && nextAttack != NextAttack.NOTHING) {
             throw new IllegalArgumentException("what waits for the next attack roll is an effect of its own: the roll uses it up");
         }
     }
 
     /** No limit at all. */
-    public static final Limits NONE = new Limits(Speed.UNCHANGED, false, false, false, NextAttack.NOTHING, Set.of(), null, null);
+    public static final Limits NONE = new Limits(Speed.UNCHANGED, false, false, false, NextAttack.NOTHING, Set.of(), null, null, 0);
 
     /** What ends an effect before its time, beside the save its bearer repeats. */
     public enum EndedBy {
@@ -119,30 +122,30 @@ public record Limits(
     }
 
     public Limits withSpeed(Speed v) {
-        return new Limits(v, noReactions, noHealing, actionOrBonus, nextAttack, endedBy, hold, ongoing);
+        return new Limits(v, noReactions, noHealing, actionOrBonus, nextAttack, endedBy, hold, ongoing, acBonus);
     }
 
     public Limits withoutReactions() {
-        return new Limits(speed, true, noHealing, actionOrBonus, nextAttack, endedBy, hold, ongoing);
+        return new Limits(speed, true, noHealing, actionOrBonus, nextAttack, endedBy, hold, ongoing, acBonus);
     }
 
     public Limits withoutHealing() {
-        return new Limits(speed, noReactions, true, actionOrBonus, nextAttack, endedBy, hold, ongoing);
+        return new Limits(speed, noReactions, true, actionOrBonus, nextAttack, endedBy, hold, ongoing, acBonus);
     }
 
     public Limits withActionOrBonus() {
-        return new Limits(speed, noReactions, noHealing, true, nextAttack, endedBy, hold, ongoing);
+        return new Limits(speed, noReactions, noHealing, true, nextAttack, endedBy, hold, ongoing, acBonus);
     }
 
     public Limits withNextAttack(NextAttack v) {
-        return new Limits(speed, noReactions, noHealing, actionOrBonus, v, endedBy, hold, ongoing);
+        return new Limits(speed, noReactions, noHealing, actionOrBonus, v, endedBy, hold, ongoing, acBonus);
     }
 
     /** The same, ended by that as well. */
     public Limits endingOn(EndedBy v) {
         Set<EndedBy> all = EnumSet.of(v);
         all.addAll(endedBy);
-        return new Limits(speed, noReactions, noHealing, actionOrBonus, nextAttack, all, hold, ongoing);
+        return new Limits(speed, noReactions, noHealing, actionOrBonus, nextAttack, all, hold, ongoing, acBonus);
     }
 
     public Limits endingOnDamage() {
@@ -150,12 +153,17 @@ public record Limits(
     }
 
     public Limits withHold(Hold v) {
-        return new Limits(speed, noReactions, noHealing, actionOrBonus, nextAttack, endedBy, v, ongoing);
+        return new Limits(speed, noReactions, noHealing, actionOrBonus, nextAttack, endedBy, v, ongoing, acBonus);
     }
 
     /** The same, and this at the start of each of its bearer's turns. */
     public Limits withOngoing(Ongoing v) {
-        return new Limits(speed, noReactions, noHealing, actionOrBonus, nextAttack, endedBy, hold, v);
+        return new Limits(speed, noReactions, noHealing, actionOrBonus, nextAttack, endedBy, hold, v, acBonus);
+    }
+
+    /** The same, with so much more Armor Class. */
+    public Limits withAcBonus(int v) {
+        return new Limits(speed, noReactions, noHealing, actionOrBonus, nextAttack, endedBy, hold, ongoing, v);
     }
 
     /** Whether any damage to its bearer ends the effect. */
@@ -165,7 +173,7 @@ public record Limits(
 
     /** Whether any of it does something to the bearer by itself. What ends an effect early does not. */
     public boolean doSomething() {
-        return limitTurns() || ongoing != null || nextAttack != NextAttack.NOTHING;
+        return limitTurns() || ongoing != null || nextAttack != NextAttack.NOTHING || acBonus != 0;
     }
 
     /**

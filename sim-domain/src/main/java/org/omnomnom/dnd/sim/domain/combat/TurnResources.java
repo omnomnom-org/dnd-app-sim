@@ -186,6 +186,21 @@ public final class TurnResources {
         return true;
     }
 
+    /**
+     * Whether the creature casts a spell with a slot as a Reaction on this turn of its own (Shield, against an opportunity attack).
+     * The rules of the turn let it when no slot is spent yet and nothing Quickened. A caster that still has its action keeps the
+     * turn's one slot for the spell it means to cast; that is a choice of this simulator.
+     */
+    boolean sparesASlot() {
+        return !action && !slotSpent && !quickened;
+    }
+
+    /** Such a spell is cast. */
+    void castLevelledSpellAsReaction() {
+        slotSpent = true;
+        levelledSpellCast = true;
+    }
+
     /** Whether a spell slot was expended this turn: no second one can be. */
     public boolean slotSpent() {
         return slotSpent;

@@ -170,12 +170,19 @@ public final class SpellCatalog {
     public static final List<Spell> CONTROL_SPELLS = List.of(HOLD_PERSON, HYPNOTIC_PATTERN);
     public static final List<Spell> BUFF_SPELLS = List.of(BLESS, HASTE);
 
+    /**
+     * Shield. The seed: "An imperceptible barrier of magical force protects you. Until the start of your next turn, you have a +5
+     * bonus to AC, including against the triggering attack", cast as a "Reaction, which you take when you are hit by an attack
+     * roll or targeted by the Magic Missile spell". Nobody here casts Magic Missile.
+     */
+    public static final Spell SHIELD = new Spell("shield", "Shield", 1, CastingTime.REACTION, 0, false, new SpellKind.Ward(5));
+
     private static final Map<String, Spell> BY_ID = new LinkedHashMap<>();
 
     static {
         for (Spell s : List.of(FIRE_BOLT, RAY_OF_FROST, ELDRITCH_BLAST, SACRED_FLAME, PRODUCE_FLAME, STARRY_WISP, VICIOUS_MOCKERY, GUIDING_BOLT,
                 BURNING_HANDS, HUNTERS_MARK, HEX, SCORCHING_RAY, MOONBEAM, MIND_SPIKE, FIREBALL, CURE_WOUNDS, HEALING_WORD, HOLD_PERSON,
-                HYPNOTIC_PATTERN, BLESS, HASTE)) {
+                HYPNOTIC_PATTERN, BLESS, HASTE, SHIELD)) {
             BY_ID.put(s.id(), s);
         }
     }

@@ -357,9 +357,12 @@ final class StatusEffects {
                 .toList();
     }
 
-    /** Net AC bonus from active buffs. */
-    int buffAcBonus() {
+    /** What the buffs and the effects on the creature add to its Armor Class. */
+    int acBonus() {
         int sum = 0;
+        for (ActiveEffect a : active) {
+            sum += a.spec.limits().acBonus();
+        }
         for (ActiveBuff b : buffs) {
             sum += b.spec.acBonus();
         }

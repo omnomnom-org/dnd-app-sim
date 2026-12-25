@@ -95,12 +95,12 @@ final class WeaponAttackResolver {
                         profile.critRangeOrDefault()));
 
         // A d20 in the critical range hits whatever the Armor Class.
-        Optional<Parry> parry = result.hit() && !result.crit()
-                ? reactions.parryAgainst(target, profile.kind(), result.total())
-                : Optional.empty();
-        if (!result.hit() || parry.isPresent()) {
+        boolean turned = result.hit() && !result.crit() && !reactions.letsThrough(target, profile.kind(), result.total());
+        if (!result.hit() || turned) {
             boosts.log(ctx, self, 0);
-            parry.ifPresent(p -> parried(target, self, p));
+            if (turned) {
+                turnedAside(target, self, profile.kind(), result.total());
+            }
             if (source == Source.ACTION) {
                 ctx.log(new CombatEvent.Attack(self.id(), target.id(), profile.name(), result.d20(), false, false, 0, 0));
             }
@@ -122,6 +122,13 @@ final class WeaponAttackResolver {
 
         applyOnHitEffects(hit);
         return Optional.of(dealt);
+    }
+
+    /** The target turns the hit into a miss, by the first way it has: it parries, or casts a spell. */
+    private void turnedAside(Combatant target, Combatant attacker, AttackKind kind, int total) {
+        reactions.parryAgainst(target, kind, total).ifPresentOrElse(
+                parry -> parried(target, attacker, parry),
+                () -> reactions.wardAgainst(target, total).ifPresent(ward -> reactions.putUp(target, ward)));
     }
 
     /**

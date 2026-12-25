@@ -702,14 +702,9 @@ public final class Combatant {
         return effects.buffSaveBonuses();
     }
 
-    /** Net AC bonus from active buffs. */
-    public int buffAcBonus() {
-        return effects.buffAcBonus();
-    }
-
-    /** Armor Class now: that of its own stat block or of the Beast's whose form it has, and active buffs (Haste's +2). */
+    /** Armor Class now: that of its own stat block or of the Beast's whose form it has, and what is on it (Haste's +2, Shield's +5). */
     public int effectiveAc() {
-        return statBlock().ac() + buffAcBonus();
+        return statBlock().ac() + effects.acBonus();
     }
 
     /** Whether a buff grants an extra action usable for a single weapon attack. */

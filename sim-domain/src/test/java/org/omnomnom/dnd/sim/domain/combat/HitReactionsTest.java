@@ -43,22 +43,22 @@ class HitReactionsTest {
     private static final CombatEvent.AbilityUse DODGED = CombatEvent.AbilityUse.harmless(ROGUE, "Uncanny Dodge", "reaction");
     private static final CombatEvent.AbilityUse DEFLECTED = CombatEvent.AbilityUse.harmless(MONK, "Deflect Attacks", "reaction");
 
-    private static Combatant rogue(int hp, UnaryOperator<CombatantSpec.Builder> more) {
+    private static Combatant aRogue(int hp, UnaryOperator<CombatantSpec.Builder> more) {
         return new Combatant(more.apply(Skirmish.spec(ROGUE, Side.PARTY, hp, at(6, 5)).attacks(List.of(Skirmish.melee("Rapier", 5, 4)))
                 .features(List.of(UncannyDodgeFeature::new))).build());
     }
 
-    private static Combatant rogue() {
-        return rogue(HP, b -> b);
+    private static Combatant aRogue() {
+        return aRogue(HP, b -> b);
     }
 
     /** A monk of level 3 with a Dexterity of 16, or one of level 13. */
-    private static Combatant monk(boolean deflectsEnergy) {
+    private static Combatant aMonk(boolean deflectsEnergy) {
         return new Combatant(CombatantSpec.builder(MONK, MONK, Side.PARTY, 3, AbilityScores.of(10, 16, 10, 10, 10, 10), 1, HP).position(at(6, 5))
                 .features(List.of(() -> new DeflectAttacksFeature(3, deflectsEnergy))).build());
     }
 
-    private static Combatant ogre(AttackProfile... attacks) {
+    private static Combatant anOgre(AttackProfile... attacks) {
         return Skirmish.foe(OGRE, at(5, 5), attacks);
     }
 
@@ -74,9 +74,9 @@ class HitReactionsTest {
     @ParameterizedTest
     @CsvSource({"17, 8", "16, 8", "1, 0"})
     void aRogueTakesHalfOfTheFirstHit(int damage, int taken) {
-        Combatant rogue = rogue();
+        Combatant rogue = aRogue();
         AttackProfile club = Skirmish.melee("Club", 5, damage);
-        Skirmish skirmish = Skirmish.on(OPEN, rogue, ogre(club));
+        Skirmish skirmish = Skirmish.on(OPEN, rogue, anOgre(club));
 
         assertThat(blow(skirmish, rogue, club)).isEqualTo(taken);
 
@@ -91,36 +91,36 @@ class HitReactionsTest {
     void theAttackIsHalvedAsAWholeAfterTheDefensesOfItsTarget() {
         AttackProfile brand = AttackProfile.builder("Brand", AttackKind.MELEE, 20, Dice.of(0, 1, 7), DamageType.SLASHING)
                 .extraDamage(List.of(new ExtraDamage(Dice.of(0, 1, 5), DamageType.FIRE))).build();
-        Combatant rogue = rogue();
-        assertThat(blow(Skirmish.on(OPEN, rogue, ogre(brand)), rogue, brand)).isEqualTo(6);
+        Combatant rogue = aRogue();
+        assertThat(blow(Skirmish.on(OPEN, rogue, anOgre(brand)), rogue, brand)).isEqualTo(6);
 
         AttackProfile club = Skirmish.melee("Club", 5, 15);
-        Combatant vulnerable = rogue(HP, b -> b.damageResponses(Map.of(DamageType.SLASHING, DamageResponse.VULNERABLE)));
-        assertThat(blow(Skirmish.on(OPEN, vulnerable, ogre(club)), vulnerable, club)).as("30, then half").isEqualTo(15);
-        Combatant immune = rogue(HP, b -> b.damageResponses(Map.of(DamageType.SLASHING, DamageResponse.IMMUNE)));
-        Skirmish harmless = Skirmish.on(OPEN, immune, ogre(club));
+        Combatant vulnerable = aRogue(HP, b -> b.damageResponses(Map.of(DamageType.SLASHING, DamageResponse.VULNERABLE)));
+        assertThat(blow(Skirmish.on(OPEN, vulnerable, anOgre(club)), vulnerable, club)).as("30, then half").isEqualTo(15);
+        Combatant immune = aRogue(HP, b -> b.damageResponses(Map.of(DamageType.SLASHING, DamageResponse.IMMUNE)));
+        Skirmish harmless = Skirmish.on(OPEN, immune, anOgre(club));
         assertThat(blow(harmless, immune, club)).isZero();
         assertThat(harmless.ctx().reactions().available(immune)).as("nothing to halve").isTrue();
     }
 
     @Test
     void itDodgesOnceARoundAndAgainFromTheStartOfItsTurn() {
-        Combatant rogue = rogue();
+        Combatant rogue = aRogue();
         AttackProfile club = Skirmish.melee("Club", 5, 10);
-        Skirmish skirmish = Skirmish.on(OPEN, rogue, ogre(club));
-        assertThat(blow(skirmish, rogue, club)).isEqualTo(5);
-        assertThat(blow(skirmish, rogue, club)).isEqualTo(10);
+        Skirmish skirmish = Skirmish.on(OPEN, rogue, anOgre(club));
+        int first = blow(skirmish, rogue, club);
+        int second = blow(skirmish, rogue, club);
         skirmish.ctx().reactions().startTurnOf(rogue);
-        assertThat(blow(skirmish, rogue, club)).isEqualTo(5);
+        assertThat(List.of(first, second, blow(skirmish, rogue, club))).containsExactly(5, 10, 5);
         assertThat(skirmish.of(CombatEvent.AbilityUse.class)).containsExactly(DODGED, DODGED);
     }
 
     /** One Reaction a round, whichever comes first: who walks away from a rogue that has dodged is safe from it, and sees that. */
     @Test
     void whoHasDodgedMakesNoOpportunityAttackAndTheOtherWayRound() {
-        Combatant rogue = rogue();
+        Combatant rogue = aRogue();
         AttackProfile club = Skirmish.melee("Club", 5, 10);
-        Combatant ogre = ogre(club);
+        Combatant ogre = anOgre(club);
         Skirmish skirmish = Skirmish.on(OPEN, rogue, ogre);
         TurnApi turn = skirmish.turnOf(ogre, SPEED);
         assertThat(turn.threats()).hasSize(1);
@@ -129,8 +129,8 @@ class HitReactionsTest {
         turn.move(route(at(5, 5), at(4, 5)));
         assertThat(skirmish.of(CombatEvent.Opportunity.class)).isEmpty();
 
-        Combatant striking = rogue();
-        Combatant leaving = ogre(Skirmish.melee("Pike", 10, 10));
+        Combatant striking = aRogue();
+        Combatant leaving = anOgre(Skirmish.melee("Pike", 10, 10));
         Skirmish second = Skirmish.on(OPEN, striking, leaving);
         TurnApi away = second.turnOf(leaving, SPEED);
         away.move(route(at(5, 5), at(4, 5)));
@@ -141,10 +141,10 @@ class HitReactionsTest {
     @ParameterizedTest
     @EnumSource(value = Condition.class, names = {"INCAPACITATED", "STUNNED", "BLINDED"})
     void itDodgesOnlyWhatItSeesWhileItCanReact(Condition condition) {
-        Combatant rogue = rogue();
+        Combatant rogue = aRogue();
         rogue.addCondition(condition);
         AttackProfile club = Skirmish.melee("Club", 5, 10);
-        Skirmish skirmish = Skirmish.on(OPEN, rogue, ogre(club));
+        Skirmish skirmish = Skirmish.on(OPEN, rogue, anOgre(club));
         assertThat(blow(skirmish, rogue, club)).isEqualTo(10);
         assertThat(skirmish.ctx().reactions().available(rogue)).isTrue();
     }
@@ -152,22 +152,22 @@ class HitReactionsTest {
     @Test
     void itDodgesNoInvisibleAttackerAndNothingUnderAnEffectThatTakesItsReactions() {
         AttackProfile club = Skirmish.melee("Club", 5, 10);
-        Combatant rogue = rogue();
-        Combatant unseen = ogre(club);
+        Combatant rogue = aRogue();
+        Combatant unseen = anOgre(club);
         unseen.addCondition(Condition.INVISIBLE);
         assertThat(blow(Skirmish.on(OPEN, rogue, unseen), rogue, club)).isEqualTo(10);
 
-        Combatant slowed = rogue();
+        Combatant slowed = aRogue();
         slowed.applyEffect(EffectSpec.of(OGRE, "Slime", Ending.OPEN).limiting(Limits.NONE.withoutReactions()));
-        assertThat(blow(Skirmish.on(OPEN, slowed, ogre(club)), slowed, club)).isEqualTo(10);
+        assertThat(blow(Skirmish.on(OPEN, slowed, anOgre(club)), slowed, club)).isEqualTo(10);
     }
 
     /** The damage that is left decides what follows: 17 would down a rogue with 9 Hit Points, and 8 leave it 1. */
     @Test
     void whoDodgesTheBlowThatWouldHaveDownedItStands() {
-        Combatant rogue = rogue(9, b -> b);
+        Combatant rogue = aRogue(9, b -> b);
         AttackProfile club = Skirmish.melee("Club", 5, 17);
-        Skirmish skirmish = Skirmish.on(OPEN, rogue, ogre(club));
+        Skirmish skirmish = Skirmish.on(OPEN, rogue, anOgre(club));
         blow(skirmish, rogue, club);
         assertThat(rogue.hp()).isEqualTo(1);
         assertThat(skirmish.of(CombatEvent.Down.class)).isEmpty();
@@ -175,16 +175,16 @@ class HitReactionsTest {
 
     @Test
     void aCriticalHitIsHalvedLikeAnother() {
-        Combatant rogue = rogue();
+        Combatant rogue = aRogue();
         AttackProfile club = AttackProfile.builder("Club", AttackKind.MELEE, 20, Dice.of(1, 1, 9), DamageType.SLASHING).critRange(2).build();
-        assertThat(blow(Skirmish.on(OPEN, rogue, ogre(club)), rogue, club)).as("2 and 9 are 11").isEqualTo(5);
+        assertThat(blow(Skirmish.on(OPEN, rogue, anOgre(club)), rogue, club)).as("2 and 9 are 11").isEqualTo(5);
     }
 
     @Test
     void aMissCostsItNoReactionAndAnAreaIsNoAttackRoll() {
-        Combatant rogue = rogue(HP, b -> b.damageResponses(Map.of()));
+        Combatant rogue = aRogue(HP, b -> b.damageResponses(Map.of()));
         AttackProfile wide = AttackProfile.builder("Wide", AttackKind.MELEE, -40, Dice.of(0, 1, 10), DamageType.SLASHING).build();
-        Combatant ogre = ogre(wide);
+        Combatant ogre = anOgre(wide);
         Skirmish skirmish = Skirmish.on(OPEN, rogue, ogre);
         assertThat(blow(skirmish, rogue, wide)).isZero();
         assertThat(skirmish.ctx().reactions().available(rogue)).isTrue();
@@ -198,9 +198,9 @@ class HitReactionsTest {
     @ParameterizedTest
     @EnumSource(value = WeaponAttackResolver.Source.class, names = {"OPPORTUNITY", "LEGENDARY"})
     void anAttackOutsideTheAttackersTurnIsDodgedToo(WeaponAttackResolver.Source source) {
-        Combatant rogue = rogue();
+        Combatant rogue = aRogue();
         AttackProfile club = Skirmish.melee("Club", 5, 17);
-        Combatant ogre = ogre(club);
+        Combatant ogre = anOgre(club);
         Skirmish skirmish = Skirmish.on(OPEN, rogue, ogre);
         assertThat(skirmish.resolvers().weapons().resolve(ogre, rogue, club, source)).contains(new Dealt(8, 8));
         assertThat(skirmish.events()).containsExactly(DODGED);
@@ -213,7 +213,7 @@ class HitReactionsTest {
                 SpellKind.AttackDamage.of((slot, level) -> Dice.of(0, 1, 9), DamageType.FIRE).withRays(3));
         Combatant mage = new Combatant(Skirmish.spec("mage", Side.ENEMY, HP, at(2, 5)).abilities(AbilityScores.of(10, 10, 10, 30, 10, 10))
                 .spellcasting(new SpellcastingSpec(Ability.INT, List.of(), List.of(rays), List.of(), false)).build());
-        Combatant rogue = rogue();
+        Combatant rogue = aRogue();
         Skirmish skirmish = Skirmish.on(OPEN, rogue, mage);
         assertThat(skirmish.turnOf(mage, SPEED).castSpell(rays, rogue, null, false)).hasValue(4 + 9 + 9);
         assertThat(skirmish.events()).hasSize(2).first().isEqualTo(DODGED);
@@ -230,9 +230,9 @@ class HitReactionsTest {
     @CsvSource({"17, 5", "12, 0", "5, 0"})
     void aMonkOfLevel3TakesItsRollOffTheDamage(int damage, int taken) {
         assertThat(firstDeflection()).isEqualTo(6);
-        Combatant monk = monk(false);
+        Combatant monk = aMonk(false);
         AttackProfile club = Skirmish.melee("Club", 5, damage);
-        Skirmish skirmish = Skirmish.on(OPEN, monk, ogre(club));
+        Skirmish skirmish = Skirmish.on(OPEN, monk, anOgre(club));
 
         assertThat(blow(skirmish, monk, club)).isEqualTo(taken);
 
@@ -247,22 +247,22 @@ class HitReactionsTest {
         AttackProfile touch = AttackProfile.builder("Touch", AttackKind.MELEE, 20, Dice.of(0, 1, 20), DamageType.FIRE).build();
         AttackProfile brand = AttackProfile.builder("Brand", AttackKind.MELEE, 20, Dice.of(0, 1, 1), DamageType.BLUDGEONING)
                 .extraDamage(List.of(new ExtraDamage(Dice.of(0, 1, 19), DamageType.FIRE))).build();
-        Combatant three = monk(false);
-        Skirmish young = Skirmish.on(OPEN, three, ogre(touch, brand));
+        Combatant three = aMonk(false);
+        Skirmish young = Skirmish.on(OPEN, three, anOgre(touch, brand));
         assertThat(blow(young, three, touch)).isEqualTo(20);
         assertThat(blow(young, three, brand)).as("the reaction was still there").isEqualTo(8);
 
-        Combatant thirteen = monk(true);
-        assertThat(blow(Skirmish.on(OPEN, thirteen, ogre(touch)), thirteen, touch)).isEqualTo(8);
+        Combatant thirteen = aMonk(true);
+        assertThat(blow(Skirmish.on(OPEN, thirteen, anOgre(touch)), thirteen, touch)).isEqualTo(8);
     }
 
     /** The seed asks for sight in Uncanny Dodge and not here. */
     @Test
     void aBlindedMonkDeflectsAllTheSame() {
-        Combatant monk = monk(false);
+        Combatant monk = aMonk(false);
         monk.addCondition(Condition.BLINDED);
         AttackProfile club = Skirmish.melee("Club", 5, 17);
-        assertThat(blow(Skirmish.on(OPEN, monk, ogre(club)), monk, club)).isEqualTo(5);
+        assertThat(blow(Skirmish.on(OPEN, monk, anOgre(club)), monk, club)).isEqualTo(5);
     }
 
     /** A hit of which no damage is left is a hit: what else it does comes upon the monk. */
@@ -270,8 +270,8 @@ class HitReactionsTest {
     void whatElseTheHitDoesIsNotDeflected() {
         AttackProfile club = AttackProfile.builder("Club", AttackKind.MELEE, 20, Dice.of(0, 1, 5), DamageType.BLUDGEONING)
                 .onHit(Rider.of(Condition.PRONE, Rider.Until.OPEN)).build();
-        Combatant monk = monk(false);
-        Skirmish skirmish = Skirmish.on(OPEN, monk, ogre(club));
+        Combatant monk = aMonk(false);
+        Skirmish skirmish = Skirmish.on(OPEN, monk, anOgre(club));
         assertThat(blow(skirmish, monk, club)).isZero();
         assertThat(monk.hasCondition(Condition.PRONE)).isTrue();
         assertThat(skirmish.of(CombatEvent.Attack.class)).extracting(CombatEvent.Attack::hit).containsExactly(true);
@@ -293,10 +293,10 @@ class HitReactionsTest {
                 heard.add(type);
             }
         };
-        Combatant monk = new Combatant(monk(false).spec().toBuilder()
+        Combatant monk = new Combatant(aMonk(false).spec().toBuilder()
                 .features(List.of(() -> new DeflectAttacksFeature(3, false), () -> listening)).build());
         AttackProfile club = Skirmish.melee("Club", 5, damage);
-        blow(Skirmish.on(OPEN, monk, ogre(club)), monk, club);
+        blow(Skirmish.on(OPEN, monk, anOgre(club)), monk, club);
         assertThat(heard).isEqualTo(heardOf ? List.of(DamageType.SLASHING) : List.of());
     }
 
@@ -306,8 +306,8 @@ class HitReactionsTest {
     void nothingIsRolledForAHitItDoesNotDeflect(int others) {
         AttackProfile touch = AttackProfile.builder("Touch", AttackKind.MELEE, 20, Dice.of(0, 1, 2), DamageType.FIRE).build();
         AttackProfile club = Skirmish.melee("Club", 5, 17);
-        Combatant monk = monk(false);
-        Skirmish skirmish = Skirmish.on(OPEN, monk, ogre(touch, club));
+        Combatant monk = aMonk(false);
+        Skirmish skirmish = Skirmish.on(OPEN, monk, anOgre(touch, club));
         for (int hit = 0; hit < others; hit++) {
             blow(skirmish, monk, touch);
         }

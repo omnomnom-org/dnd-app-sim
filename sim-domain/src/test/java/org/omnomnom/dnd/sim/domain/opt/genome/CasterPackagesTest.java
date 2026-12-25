@@ -519,9 +519,9 @@ class CasterPackagesTest {
             }
         }
         // A level 3 wizard has slots of levels 1 and 2: no Fireball and no Hypnotic Pattern yet.
-        assertThat(ids(CATALOGS.get(3).casterPackageFor(BuildClass.WIZARD).spells())).containsExactly("burning-hands", "scorching-ray", "hold-person");
+        assertThat(ids(CATALOGS.get(3).casterPackageFor(BuildClass.WIZARD).spells())).containsExactly("burning-hands", "scorching-ray", "hold-person", "shield");
         assertThat(ids(CATALOGS.get(5).casterPackageFor(BuildClass.WIZARD).spells()))
-                .containsExactly("burning-hands", "scorching-ray", "fireball", "hold-person", "hypnotic-pattern");
+                .containsExactly("burning-hands", "scorching-ray", "fireball", "hold-person", "hypnotic-pattern", "shield");
     }
 
     /**

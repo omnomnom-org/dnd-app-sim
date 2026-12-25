@@ -4,12 +4,14 @@ import java.util.EnumSet;
 import java.util.Optional;
 import java.util.Set;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
+import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
+import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 
 /**
  * What a creature does with its Reaction about an attack roll that has hit it. Every attack roll of a fight comes by here,
  * whatever it is made with and on whoever's turn: a weapon's, an opportunity attack's, a legendary attack's, a spell's. The
- * creature is asked twice. Once the roll is known: whether it turns the hit into a miss (Parry). And once the damage is:
+ * creature is asked twice. Once the roll is known: whether it turns the hit into a miss (Parry, Shield). And once the damage is:
  * whether it takes less of it (Uncanny Dodge, Deflect Attacks).
  *
  * <p>It does so the first time in a round that it helps, and has no Reaction left then: neither for the next hit nor for an
@@ -18,9 +20,11 @@ import org.omnomnom.dnd.sim.domain.core.DamageType;
 final class HitReactions {
 
     private final FightContext ctx;
+    private final Effects effects;
 
-    HitReactions(FightContext ctx) {
+    HitReactions(FightContext ctx, Effects effects) {
         this.ctx = ctx;
+        this.effects = effects;
     }
 
     private boolean canReact(Combatant target) {
@@ -43,9 +47,36 @@ final class HitReactions {
                 .findFirst();
     }
 
+    /**
+     * The spell that would turn an attack that hits with this total into a miss, if the target knows one, can cast it now and has a
+     * slot of the spell's own level: a higher one it keeps for a spell that does more with it. Like a parry, not to be asked about a
+     * d20 in the critical range.
+     */
+    Optional<Spell> wardAgainst(Combatant target, int total) {
+        if (!target.canCastSpells() || !canReact(target)) {
+            return Optional.empty();
+        }
+        return target.spells().stream()
+                .filter(spell -> spell.kind() instanceof SpellKind.Ward(int acBonus) && total < target.effectiveAc() + acBonus)
+                .filter(spell -> target.slotCount(spell.level()) > 0)
+                .filter(spell -> ctx.ownTurnOf(target).map(TurnResources::sparesASlot).orElse(true))
+                .findFirst();
+    }
+
+    /** The target casts it. The cast is logged before the attack is. */
+    void putUp(Combatant target, Spell ward) {
+        ctx.reactions().spend(target);
+        target.spendSlot(ward.level());
+        ctx.ownTurnOf(target).ifPresent(TurnResources::castLevelledSpellAsReaction);
+        if (ward.kind() instanceof SpellKind.Ward(int acBonus)) {
+            effects.apply(target, EffectSpec.of(target.id(), ward.name(), Ending.startOfTurnOf(target.id())).limiting(Limits.NONE.withAcBonus(acBonus)));
+        }
+        ctx.log(new CombatEvent.SpellCast(target.id(), ward.name(), ward.level(), 1, 0, 0, 0));
+    }
+
     /** Whether an attack that is no Critical Hit hits with this total: it reaches the Armor Class, and nothing turns it aside. */
     boolean letsThrough(Combatant target, AttackKind kind, int total) {
-        return total >= target.effectiveAc() && parryAgainst(target, kind, total).isEmpty();
+        return total >= target.effectiveAc() && parryAgainst(target, kind, total).isEmpty() && wardAgainst(target, total).isEmpty();
     }
 
     // ---- less of the damage --------------------------------------------------------------------

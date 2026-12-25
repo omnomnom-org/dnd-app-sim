@@ -31,7 +31,7 @@ final class DamageApplier {
         this.rolls = rolls;
         this.concentration = concentration;
         this.effects = effects;
-        this.reactions = new HitReactions(ctx);
+        this.reactions = new HitReactions(ctx, effects);
     }
 
     /** What to do last when damage has killed a creature. What that sets off deals damage itself, so it is told afterwards. */

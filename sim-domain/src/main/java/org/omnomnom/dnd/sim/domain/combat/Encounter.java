@@ -270,6 +270,7 @@ public final class Encounter {
             resources.bonusStrikes += f.bonusAttackActions(c);
         }
         policyFor.apply(c).act(TurnActions.begin(c, resources, resolvers));
+        ctx.turnIsDone();
     }
 
     /**
