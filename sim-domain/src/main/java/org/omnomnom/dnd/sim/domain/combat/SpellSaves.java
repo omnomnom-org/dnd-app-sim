@@ -3,7 +3,6 @@ package org.omnomnom.dnd.sim.domain.combat;
 import java.util.List;
 import org.omnomnom.dnd.sim.domain.combat.AttackResolver.SaveResult;
 import org.omnomnom.dnd.sim.domain.combat.Cast.Outcome;
-import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
@@ -107,14 +106,10 @@ final class SpellSaves {
         return aoeRadiusFt != null ? ctx.roster().consciousOpponentsWithin(c.self(), origin, aoeRadiusFt) : List.of(c.target());
     }
 
-    /** Whether a creature that fails its save against the spell gets a condition or a limit of it, beside any damage. */
-    private static boolean hinders(Spell spell) {
-        return spell.kind() instanceof SpellKind.Control || spell.kind() instanceof SpellKind.SaveDamage sd && sd.hindersNextAttack();
-    }
-
     private SaveResult savesAgainst(Cast c, Combatant victim, Ability ability, int dc) {
         String label = c.self().id() + ":" + c.spell().id() + ":" + victim.id() + Rolls.SAVE_SUFFIX;
-        SavingThrow asked = SavingThrow.against(ability, dc).ofMagic(true).withConditionAtStake(hinders(c.spell()));
+        SavingThrow asked = SavingThrow.against(ability, dc).ofMagic(true)
+                .withConditionAtStake(c.spell().kind() instanceof SpellKind.Control);
         return rolls.save(label, victim, asked, c.spell().id() + ":" + c.self().id());
     }
 }

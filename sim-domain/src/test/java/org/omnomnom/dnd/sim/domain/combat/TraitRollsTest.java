@@ -2,6 +2,7 @@ package org.omnomnom.dnd.sim.domain.combat;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 import static org.omnomnom.dnd.sim.domain.combat.Skirmish.at;
 import static org.omnomnom.dnd.sim.domain.combat.Skirmish.melee;
 import static org.omnomnom.dnd.sim.domain.combat.Skirmish.ranged;
@@ -12,9 +13,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.IntBinaryOperator;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
@@ -336,16 +340,48 @@ class TraitRollsTest {
         return c;
     }
 
-    @ParameterizedTest
-    @ValueSource(booleans = {true, false})
-    void aSaveActionPutsAConditionAtStakeWhenAFailureDoesMoreThanDamage(boolean frightens) {
+    private static Rider limiting(Limits limits, Rider.Save save) {
+        return new Rider(Set.of(), Rider.Until.END_OF_TARGET_TURN, null, limits, save, false);
+    }
+
+    /** What a failure can bring, and whether a creature would spend a Legendary Resistance to be spared it. */
+    private static Stream<Arguments> whatAFailureBrings() {
+        Limits oneRoll = Limits.NONE.withNextAttack(Limits.NextAttack.OWN_WITH_DISADVANTAGE);
+        return Stream.of(
+                arguments("damage alone", List.of(), false),
+                arguments("a condition", List.of(FEAR), true),
+                arguments("Speed", List.of(limiting(Limits.NONE.withSpeed(Limits.Speed.HALVED), null)), true),
+                arguments("Reactions", List.of(limiting(Limits.NONE.withoutReactions(), null)), true),
+                arguments("healing", List.of(limiting(Limits.NONE.withoutHealing(), null)), true),
+                arguments("actions", List.of(limiting(Limits.NONE.withActionOrBonus(), null)), true),
+                arguments("one attack roll", List.of(limiting(oneRoll, null)), false),
+                arguments("one attack roll and a condition", List.of(limiting(oneRoll, null), FEAR), true));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("whatAFailureBrings")
+    void aHitThatAsksForASaveHasTheSameAtStakeAsASaveAction(String what, List<Rider> riders, boolean atStake) {
+        Asked asked = new Asked();
+        Combatant victim = new Combatant(Skirmish.spec(HERO, Side.PARTY, 100, at(6, 5)).features(List.of(() -> asked)).build());
+        Combatant beast = new Combatant(Skirmish.spec("beast", Side.ENEMY, 100, at(5, 5)).build());
+        Rider.Save save = new Rider.Save(Ability.WIS, 10);
+        AttackProfile claw = AttackProfile.builder("Claw", AttackKind.MELEE, 100, Dice.of(0, 1, 1), DamageType.SLASHING).reachFt(5)
+                .onHit(riders.stream().map(r -> r.after(save)).toArray(Rider[]::new)).build();
+        Skirmish.on(OPEN, beast, victim).turnOf(beast, SPEED).attack(victim, claw);
+        assertThat(asked.saves).as(what)
+                .isEqualTo(riders.isEmpty() ? List.of() : List.of(new SavingThrow(Ability.WIS, 10, false, atStake)));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("whatAFailureBrings")
+    void aSaveActionPutsAConditionAtStakeWhenAFailureLimitsMoreThanOneRoll(String what, List<Rider> riders, boolean atStake) {
         Asked asked = new Asked();
         Combatant victim = new Combatant(Skirmish.spec(HERO, Side.PARTY, 100, at(6, 5)).features(List.of(() -> asked)).build());
         SaveAction roar = new SaveAction("Roar", SaveAction.Cost.ACTION, new Area.Emanation(30), Ability.WIS, 10, Dice.of(0, 1, 5),
-                DamageType.THUNDER, List.of(), false, false, new SaveAction.Usage.AtWill(), frightens ? List.of(FEAR) : List.of());
+                DamageType.THUNDER, List.of(), false, false, new SaveAction.Usage.AtWill(), riders);
         Combatant beast = new Combatant(Skirmish.spec("beast", Side.ENEMY, 100, at(5, 5)).saveActions(List.of(roar)).build());
         Skirmish.on(OPEN, beast, victim).turnOf(beast, SPEED).useSaveAction(roar, at(5, 5));
-        assertThat(asked.saves).containsExactly(new SavingThrow(Ability.WIS, 10, false, frightens));
+        assertThat(asked.saves).as(what).containsExactly(new SavingThrow(Ability.WIS, 10, false, atStake));
     }
 
     @Test

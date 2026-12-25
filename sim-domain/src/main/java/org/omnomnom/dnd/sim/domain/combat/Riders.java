@@ -69,7 +69,8 @@ final class Riders {
 
     private boolean saves(Combatant attacker, Combatant target, AttackProfile attack, Rider.Save save) {
         String label = attacker.id() + ":" + attack.name() + ":rider:" + target.id() + Rolls.SAVE_SUFFIX;
-        SavingThrow asked = SavingThrow.against(save.ability(), save.dc()).withConditionAtStake(true);
+        boolean conditionAtStake = attack.onHit().stream().filter(rider -> save.equals(rider.save())).anyMatch(Rider::weighsMoreThanARoll);
+        SavingThrow asked = SavingThrow.against(save.ability(), save.dc()).withConditionAtStake(conditionAtStake);
         return rolls.save(label, target, asked, attack.name() + ":rider:" + attacker.id()).success();
     }
 
