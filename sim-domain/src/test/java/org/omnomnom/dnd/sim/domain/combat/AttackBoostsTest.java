@@ -162,21 +162,24 @@ class AttackBoostsTest {
                 new CombatEvent.SpellCast("mage", "Rays", 0, 2, 2 * DAMAGE, 4 + DAMAGE, 0));
     }
 
-    @Test
-    void aRayThatWouldHaveHitOrMissesIsWorthNothing() {
+    /** By how much the Armor Class is above what the ray comes to without the die: at 0 it hits by itself, above 3 it misses. */
+    @ParameterizedTest
+    @CsvSource({"-5, 7, 0", "0, 7, 0", "1, 7, 7", "3, 7, 7", "4, 0, 0"})
+    void aRayIsWorthTheDieFromTheArmorClassOnThatItWouldHaveMissed(int missingWithoutIt, int damage, int worth) {
         Spell bolt = new Spell("bolt", "Bolt", 0, Spell.CastingTime.ACTION, 60, false,
                 SpellKind.AttackDamage.of((slot, level) -> Dice.of(0, 1, DAMAGE), DamageType.FIRE));
-        for (int ac : new int[] {1, 60}) {
-            Combatant mage = new Combatant(Skirmish.spec("mage", Side.PARTY, 40, at(2, 5))
-                    .spellcasting(new SpellcastingSpec(Ability.INT, List.of(), List.of(bolt), List.of(), false)).build());
-            mage.applyBuff(blessing(DIE));
-            Combatant target = new Combatant(Skirmish.spec("target", Side.ENEMY, 50, at(10, 5)).ac(ac).build());
-            Skirmish skirmish = Skirmish.on(OPEN, mage, target);
+        Combatant mage = new Combatant(Skirmish.spec("mage", Side.PARTY, 40, at(2, 5))
+                .spellcasting(new SpellcastingSpec(Ability.INT, List.of(), List.of(bolt), List.of(), false)).build());
+        mage.applyBuff(blessing(DIE));
+        int d20 = Dice.rollD20(new LabeledRandom(Skirmish.SEED).stream("mage:bolt:target:atk:0"));
+        assertThat(d20).isBetween(2, 19);
+        Combatant target = new Combatant(Skirmish.spec("target", Side.ENEMY, 50, at(10, 5))
+                .ac(d20 + mage.spellAttackBonus() + missingWithoutIt).build());
+        Skirmish skirmish = Skirmish.on(OPEN, mage, target);
 
-            assertThat(skirmish.turnOf(mage, SPEED).castSpell(bolt, target)).hasValue(ac == 1 ? DAMAGE : 0);
+        assertThat(skirmish.turnOf(mage, SPEED).castSpell(bolt, target)).hasValue(damage);
 
-            assertThat(skirmish.events()).first().isEqualTo(new BuffBoost("priest", "bless", "mage", DIE, 0));
-        }
+        assertThat(skirmish.events()).first().isEqualTo(new BuffBoost("priest", "bless", "mage", DIE, worth));
     }
 
     /** The attack that Haste gives is worth what it took, whatever it would have been without Haste: there would be none. */
