@@ -996,7 +996,8 @@ its move in a fight.
 
 ## What changed in the numbers
 
-**What conditions changed** (rules version 5) and **what the Attack action changed** (rules version 6) are in
+**What conditions changed** (rules version 5), **what the Attack action changed** (rules version 6), **what traits, reactions and
+dying changed** (rules version 7) and **what routines and moves changed** (rules version 9) are in
 [scenarios.md](scenarios.md#what-conditions-changed), measured on the libraries of today. The tables of this section are older.
 
 **Stored reports from before phase 2 are not comparable with new ones**, as reports from before phase 1 were not
