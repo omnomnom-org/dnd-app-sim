@@ -31,8 +31,10 @@ import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
+import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
+import org.omnomnom.dnd.sim.domain.content.feature.ColossusSlayerFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.DivineSmiteFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.FrenzyFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.RageFeature;
@@ -130,6 +132,26 @@ class WhatAHitAddsTest {
         assertThat(TacticalPolicy.worthOfATurn(new Combatant(barbarian(Side.PARTY, 5, 5, 1).build()), ASKER))
                 .isCloseTo(2 * 0.6 * (10 + RAGE) + 0.84 * 7, within(CLOSE));
         assertThat(TacticalPolicy.worthOfATurn(new Combatant(barbarian(Side.PARTY, 5, 5, 0).build()), ASKER)).isCloseTo(12, within(CLOSE));
+    }
+
+    /** Whoever asks, a turn is spent on nobody in particular: it is not worth less for the armor of the one that asks. */
+    @Test
+    void theArmorOfTheOneThatAsksDoesNotCount() {
+        Combatant armored = new Combatant(CombatantSpec.builder("armored", "armored", Side.ENEMY, LEVEL, AbilityScores.allTens(), AC + 8, 100).build());
+
+        assertThat(TacticalPolicy.worthOfATurn(new Combatant(barbarian(Side.PARTY, 5, 5, 1).build()), armored))
+                .isCloseTo(2 * 0.6 * (10 + RAGE) + 0.84 * 7, within(CLOSE));
+    }
+
+    /** The slot is seen, and its price is the paladin's affair: 9 for two dice at the chance that its one blow hits. */
+    @Test
+    void theSmiteOfAnotherIsFearedInFull() {
+        Combatant paladin = new Combatant(casting(creature(HERO, Side.PARTY, 5, 5), 1, List.of())
+                .attacks(List.of(blow(10))).features(List.of(DivineSmiteFeature::new)).build());
+        assertThat(TacticalPolicy.worthOfATurn(paladin, ASKER)).isCloseTo(0.6 * (10 + 9), within(CLOSE));
+
+        assertThat(paladin.spendSlot(1)).isTrue();
+        assertThat(TacticalPolicy.worthOfATurn(paladin, ASKER)).isCloseTo(6, within(CLOSE));
     }
 
     /** In a routine it comes with the first hit of an attack that it is for: the second and the third here, not the club. */
@@ -286,6 +308,26 @@ class WhatAHitAddsTest {
         assertThat(List.of(hexer, fighter)).filteredOn(c -> c.hasCondition(Condition.PARALYZED)).extracting(Combatant::id).containsExactly(held);
     }
 
+    /** A Hold is worth one of the hexer's turns less 3 for its slot, so 9, or 13.2 to a cleric that is cursed; its own blow is worth 11.4. */
+    @ParameterizedTest
+    @CsvSource({"true, Hold Person", "false, Blow"})
+    void aHoldIsWorthMoreToTheOneThatIsCursed(boolean cursed, String does) {
+        Combatant hexer = new Combatant(casting(creature("hexer", Side.ENEMY, 8, 5), 1, List.of(), SpellCatalog.HEX)
+                .attacks(List.of(blow(10))).extraAttacks(1).build());
+        Combatant cleric = new Combatant(creature("cleric", Side.PARTY, 5, 5).attacks(List.of(blow(19))).spellcasting(new SpellcastingSpec(
+                Ability.INT, List.of(new SpellcastingSpec.Slot(2, 1)), List.of(), List.of(SpellCatalog.HOLD_PERSON), false)).build());
+        mark(hexer, cursed ? cleric : new Combatant(creature("another", Side.PARTY, 5, 6).build()));
+
+        assertThat(done(turnOf(cleric, hexer))).startsWith(does);
+    }
+
+    private static Combatant beast(int claw) {
+        SaveAction roar = new SaveAction("Roar", SaveAction.Cost.ACTION, new Area.Emanation(30), Ability.WIS, 15, null, null, List.of(),
+                false, false, new SaveAction.Usage.AtWill(), List.of(Rider.of(Condition.STUNNED, Rider.Until.END_OF_SOURCE_TURN)), null);
+        return new Combatant(creature("beast", Side.ENEMY, 6, 5)
+                .attacks(List.of(SureBlow.usual(AC, "Claw", AttackKind.MELEE, claw, DamageType.SLASHING).build())).saveActions(List.of(roar)).build());
+    }
+
     /**
      * A Roar that stuns half of those it catches for a turn: 10.14 of the 20.28 of a barbarian that can rage, or 6 of its 12, against a
      * claw for 8.4.
@@ -293,12 +335,19 @@ class WhatAHitAddsTest {
     @ParameterizedTest
     @CsvSource({"1, 1", "0, 0"})
     void aRoarIsWorthTheRageItDenies(int rages, int roars) {
-        SaveAction roar = new SaveAction("Roar", SaveAction.Cost.ACTION, new Area.Emanation(30), Ability.WIS, 15, null, null, List.of(),
-                false, false, new SaveAction.Usage.AtWill(), List.of(Rider.of(Condition.STUNNED, Rider.Until.END_OF_SOURCE_TURN)), null);
-        AttackProfile claw = SureBlow.usual(AC, "Claw", AttackKind.MELEE, 14, DamageType.SLASHING).build();
-        Combatant beast = new Combatant(creature("beast", Side.ENEMY, 6, 5).attacks(List.of(claw)).saveActions(List.of(roar)).build());
+        assertThat(turnOf(beast(14), new Combatant(barbarian(Side.PARTY, 5, 5, rages).build())).of(CombatEvent.AbilityUse.class)).hasSize(roars);
+    }
 
-        assertThat(turnOf(beast, new Combatant(barbarian(Side.PARTY, 5, 5, rages).build())).of(CombatEvent.AbilityUse.class)).hasSize(roars);
+    /** 8.1 of the 16.2 of a hexer that has cursed the beast, or 6 of its 12, against a claw for 7.2. */
+    @ParameterizedTest
+    @CsvSource({"true, 1", "false, 0"})
+    void aRoarIsWorthMoreToTheOneThatIsCursed(boolean cursed, int roars) {
+        Combatant hexer = new Combatant(casting(creature("hexer", Side.PARTY, 5, 5), 1, List.of(), SpellCatalog.HEX)
+                .attacks(List.of(blow(10))).extraAttacks(1).build());
+        Combatant beast = beast(12);
+        mark(hexer, cursed ? beast : new Combatant(creature("another", Side.ENEMY, 6, 6).build()));
+
+        assertThat(turnOf(beast, hexer).of(CombatEvent.AbilityUse.class)).hasSize(roars);
     }
 
     /** A blow for 25 is worth 15 to the hero, and the sleeper's turn 12, or 20.28 when it can rage. */
@@ -313,6 +362,36 @@ class WhatAHitAddsTest {
         turnOf(hero, sleeper, new Combatant(creature(MONSTER, Side.ENEMY, 6, 5).build()));
 
         assertThat(sleeper.heldUntilDamaged()).isEqualTo(sleepsOn);
+    }
+
+    /**
+     * A Fireball at a fighter and at the ranger that sleeps beside it does 42 for a slot of 4.5, and a Fire Bolt 6.6. To wake the ranger
+     * costs two of its turns: 24 to a mage that is unhurt, and 31.56 to one that has a Colossus Slayer to fear.
+     */
+    @ParameterizedTest
+    @CsvSource({"0, Fireball", "1, Fire Bolt"})
+    void aSleeperIsLeftAsleepForWhatItWouldDoToTheOneThatAsks(int lost, String cast) {
+        Combatant mage = new Combatant(creature("mage", Side.ENEMY, 15, 5).spellcasting(new SpellcastingSpec(Ability.INT,
+                List.of(new SpellcastingSpec.Slot(3, 1)), List.of(SpellCatalog.FIRE_BOLT), List.of(SpellCatalog.FIREBALL), false)).build());
+        mage.takeDamage(lost);
+        Combatant sleeper = new Combatant(creature("ranger", Side.PARTY, 5, 5).attacks(List.of(blow(10))).extraAttacks(1)
+                .features(List.of(ColossusSlayerFeature::new)).build());
+        sleeper.applyEffect(EffectSpec.of("mage", "Hypnotic Pattern", new Ending.Rounds(10), Condition.INCAPACITATED)
+                .limiting(Limits.NONE.withSpeed(Limits.Speed.ZERO).endingOnDamage()).heldBy("mage"));
+
+        assertThat(done(turnOf(mage, fighter(Side.PARTY, 6, 6, 10), sleeper))).containsExactly(cast);
+    }
+
+    /** A Cure Wounds for 9 is more than two rays for 5.5 are expected to do, 6.6, and less than the 10.8 of a warlock that has cursed the cleric. */
+    @ParameterizedTest
+    @CsvSource({"true, Blow", "false, Cure Wounds"})
+    void aHealerFearsTheRaysOfTheOneThatHasCursedIt(boolean cursed, String does) {
+        Combatant warlock = new Combatant(casting(creature("warlock", Side.ENEMY, 6, 5), 1, List.of(SpellCatalog.ELDRITCH_BLAST), SpellCatalog.HEX).build());
+        Combatant cleric = new Combatant(casting(creature("cleric", Side.PARTY, 5, 5), 1, List.of(), SpellCatalog.CURE_WOUNDS).attacks(List.of(blow(5))).build());
+        cleric.takeDamage(70);
+        mark(warlock, cursed ? cleric : new Combatant(creature("another", Side.PARTY, 5, 6).build()));
+
+        assertThat(done(turnOf(cleric, warlock))).startsWith(does);
     }
 
     // ---- what to do with a turn of its own -------------------------------------------------------
@@ -345,8 +424,55 @@ class WhatAHitAddsTest {
 
         EventLog log = turnOf(paladin, target);
 
+        assertThat(done(log)).startsWith(does);
+    }
+
+    /**
+     * It means to hold a giant that is out of the Hold's reach, and falls back on what does something to the monster beside it: the
+     * blow for 3 with its free smite, 7.2, and without one the Fire Bolt, worth 3.96 beside an enemy.
+     */
+    @ParameterizedTest
+    @CsvSource({"1, Blow", "0, Fire Bolt"})
+    void theSmiteCountsInWhatItFallsBackOnAsWell(int freeOnes, String does) {
+        Spell hold = new Spell("hold", "Hold", 0, Spell.CastingTime.ACTION, 5, false,
+                new SpellKind.Control(Ability.WIS, Condition.PARALYZED, 10, true, null, "giant"));
+        Combatant paladin = new Combatant(casting(creature(HERO, Side.PARTY, 2, 5), 0, List.of(SpellCatalog.FIRE_BOLT, hold))
+                .attacks(List.of(blow(3))).features(List.of(DivineSmiteFeature::new))
+                .resources(List.of(ResourceSpec.longRest(ResourceIds.FREE_DIVINE_SMITE, freeOnes))).build());
+        Combatant giant = new Combatant(creature("giant", Side.ENEMY, 19, 5).attacks(List.of(blow(60))).creatureType("giant").build());
+
+        assertThat(done(turnOf(paladin, giant, new Combatant(creature(MONSTER, Side.ENEMY, 3, 5).build())))).startsWith(does);
+    }
+
+    /** A breath for 22, half of it if the save succeeds, is worth 16.5: less than a barbarian's turn in a Rage, 20.28, and more than 12. */
+    @ParameterizedTest
+    @CsvSource({"1, 0", "0, 1"})
+    void aBreathIsWeighedAgainstTheWholeTurn(int rages, int breaths) {
+        SaveAction breath = new SaveAction("Breath", SaveAction.Cost.ACTION, new Area.Cone(15), Ability.DEX, 12, Dice.of(0, 1, 22), DamageType.FIRE,
+                List.of(), true, false, new SaveAction.Usage.AtWill(), List.of(), null);
+        Combatant barbarian = new Combatant(barbarian(Side.PARTY, 5, 5, rages).saveActions(List.of(breath)).build());
+
+        assertThat(turnOf(barbarian, monster()).of(CombatEvent.AbilityUse.class).stream().filter(use -> use.ability().equals("Breath"))).hasSize(breaths);
+    }
+
+    /** The spells cast on that turn, or else the weapons used. */
+    private static List<String> done(EventLog log) {
         List<String> done = new ArrayList<>(log.of(CombatEvent.SpellCast.class).stream().map(CombatEvent.SpellCast::spell).toList());
         done.addAll(log.of(CombatEvent.Attack.class).stream().map(CombatEvent.Attack::weapon).toList());
-        assertThat(done).startsWith(does);
+        return done;
+    }
+
+    /** A blow for 13 is worth 7.8 and two rays for 5.5 are worth 6.6; at whom the warlock has cursed it is 9.9 and 10.8. */
+    @ParameterizedTest
+    @CsvSource({"true, Eldritch Blast", "false, Blow"})
+    void aWarlockCountsItsCurseWithEveryRay(boolean cursed, String does) {
+        Combatant warlock = new Combatant(casting(creature(HERO, Side.PARTY, 5, 5), cursed ? 1 : 0, List.of(SpellCatalog.ELDRITCH_BLAST), SpellCatalog.HEX)
+                .attacks(List.of(blow(13))).build());
+        Combatant target = new Combatant(creature(MONSTER, Side.ENEMY, 8, 5).build());
+        if (cursed) {
+            mark(warlock, target);
+        }
+
+        assertThat(done(turnOf(warlock, target))).startsWith(does);
     }
 }

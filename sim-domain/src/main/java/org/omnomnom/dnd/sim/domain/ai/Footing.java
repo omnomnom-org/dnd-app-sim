@@ -72,9 +72,9 @@ record Footing(Combatant self, boolean beset, boolean hasBonusAction, Combatant 
         return target == null ? 0 : DamageOnTop.onceATurn(attacker, weapon, target, hasBonusAction, self == null ? 0 : TacticalPolicy.SLOT_PENALTY);
     }
 
-    /** The chance that an attack with the weapon hits: the assumed one where nobody in particular is attacked. */
+    /** The chance that an attack with the weapon hits the target, or the assumed one where the target only fears the creature. */
     double chanceOf(AttackProfile weapon) {
-        return target == null || feared ? TacticalPolicy.ASSUMED_HIT : chanceToHit(weapon);
+        return feared ? TacticalPolicy.ASSUMED_HIT : chanceToHit(weapon);
     }
 
     private double chanceToHit(AttackProfile weapon) {
