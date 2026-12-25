@@ -78,6 +78,11 @@ record ActionFirst(TurnApi turn) implements TurnApi {
     }
 
     @Override
+    public boolean hasSomewhereToRun(Combatant runner) {
+        return turn.hasSomewhereToRun(runner);
+    }
+
+    @Override
     public boolean steadyAim() {
         return !keepsItsAction() && turn.steadyAim();
     }

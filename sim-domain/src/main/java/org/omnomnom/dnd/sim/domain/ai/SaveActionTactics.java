@@ -11,6 +11,7 @@ import java.util.function.DoubleSupplier;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.Conditions;
 import org.omnomnom.dnd.sim.domain.combat.Limits;
+import org.omnomnom.dnd.sim.domain.combat.Outlook;
 import org.omnomnom.dnd.sim.domain.combat.Rider;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction;
 import org.omnomnom.dnd.sim.domain.combat.TurnApi;
@@ -224,7 +225,7 @@ final class SaveActionTactics {
     /** What the action is worth against {@code target} alone, aimed at it from here or once the creature has closed in on it. */
     private static double worthTo(TurnApi api, SaveAction action, Combatant target) {
         return api.saveActionVictims(action, target.position()).contains(target)
-                ? worth(action, target)
+                ? worth(api, action, target)
                 : worthOnceClose(api, action, target);
     }
 
@@ -247,7 +248,7 @@ final class SaveActionTactics {
     /** The action aimed at {@code target}; empty when it does not catch it from where the creature stands. */
     private static Optional<Plan> aimedAt(TurnApi api, SaveAction action, Combatant target) {
         return api.saveActionVictims(action, target.position()).contains(target)
-                ? Optional.of(new Plan(action, List.of(target.position()), worth(action, target)))
+                ? Optional.of(new Plan(action, List.of(target.position()), worth(api, action, target)))
                 : Optional.empty();
     }
 
@@ -281,7 +282,7 @@ final class SaveActionTactics {
     private static double worthOnceClose(TurnApi api, SaveAction action, Combatant damageTarget) {
         int distanceFt = GridMath.distanceFt(api.self().position(), damageTarget.position());
         boolean closerChangesNothing = distanceFt <= action.area().aimedReachFt() || !action.mayTarget(api.self(), damageTarget);
-        return closerChangesNothing ? 0 : worth(action, damageTarget);
+        return closerChangesNothing ? 0 : worth(api, action, damageTarget);
     }
 
     /**
@@ -292,7 +293,7 @@ final class SaveActionTactics {
     private static Optional<Plan> bestAim(TurnApi api, SaveAction action) {
         int creatures = creaturesAimedAt(action);
         if (creatures > 1) {
-            List<Plan> each = api.enemies().stream().map(o -> aimedAt(api, action, o)).flatMap(Optional::stream)
+            List<Plan> each = api.enemies().stream().map(o -> aimedAt(api, action, o)).flatMap(Optional::stream).filter(plan -> plan.value() > 0)
                     .sorted(Comparator.comparingDouble(Plan::value).reversed()).limit(creatures).toList();
             return each.isEmpty() ? Optional.empty() : Optional.of(new Plan(action, each.stream().flatMap(plan -> plan.aims().stream()).toList(),
                     each.stream().mapToDouble(Plan::value).sum()));
@@ -302,35 +303,41 @@ final class SaveActionTactics {
             Cell aim = opponent.position();
             List<Combatant> caught = api.saveActionVictims(action, aim);
             if (!caught.isEmpty()) {
-                plans.add(new Plan(action, List.of(aim), caught.stream().mapToDouble(c -> worth(action, c)).reduce(0, Double::sum)));
+                plans.add(new Plan(action, List.of(aim), caught.stream().mapToDouble(c -> worth(api, action, c)).reduce(0, Double::sum)));
             }
         }
         return Picks.firstMax(plans, Plan::value);
     }
 
-    /** What one creature caught is worth: the damage expected of it, but no more than it has left, and the rest. */
-    private static double worth(SaveAction action, Combatant victim) {
-        return Math.min(expectedDamage(action, victim), victim.hp()) + worthBeyondDamage(action, victim);
+    /**
+     * What one creature caught is worth: the damage expected of it, but no more than it has left, and the rest. A spell that asks
+     * for concentration is worth nothing to a creature that concentrates: it lets go of nothing that it holds.
+     */
+    static double worth(Outlook outlook, SaveAction action, Combatant victim) {
+        if (action.needsConcentration() && outlook.self().concentratingOn() != null) {
+            return 0;
+        }
+        return Math.min(expectedDamage(action, victim), victim.hp()) + worthBeyondDamage(outlook, action, victim);
     }
 
     /**
      * What a failed save does to the creature beyond damage, in damage prevented, as the policy values a control spell:
-     * what its turns are worth ({@link TacticalPolicy#worthOfATurn}) while the effect lasts (one for an effect that ends with
-     * somebody's next turn, else the two a control is assumed to deny), at the assumed chance that it fails. All of that is
-     * denied by an effect that keeps it from acting or has it grovel or run, two fifths by one that puts its attacks at a
-     * Disadvantage or gives others Advantage against it, nothing by any other; one that weakens it denies what {@link #weakening}
-     * says. Nothing is denied by conditions it has already or is immune to, nor on a creature that cannot act as it is: its turns
-     * are denied already.
+     * what its turns are worth ({@link TacticalPolicy#worthOfATurn}) while the effect lasts ({@link #turns}), at the assumed chance that
+     * it fails. All of that is denied by an effect that keeps it from acting, or has it grovel or run with somewhere to run to, two
+     * fifths by one that puts its attacks at a Disadvantage or gives others Advantage against it, nothing by any other; one that
+     * weakens it denies what {@link #weakening} says. Nothing is denied by conditions it has already or is immune to, nor on a
+     * creature that cannot act as it is: its turns are denied already.
      */
-    private static double worthBeyondDamage(SaveAction action, Combatant victim) {
+    private static double worthBeyondDamage(Outlook outlook, SaveAction action, Combatant victim) {
         if (!Conditions.canAct(victim)) {
             return 0;
         }
         double worth = 0;
         for (Rider rider : action.onFail()) {
             if (!rider.isNothingNewTo(victim)) {
-                double denied = shareDenied(rider) * TacticalPolicy.worthOfATurn(victim) + weakening(rider.limits().penalties(), victim);
-                worth += TacticalPolicy.ASSUMED_SAVE_FAIL * turns(rider) * denied;
+                double denied = shareDenied(outlook, rider, victim) * TacticalPolicy.worthOfATurn(victim)
+                        + weakening(rider.limits().penalties(), victim);
+                worth += TacticalPolicy.ASSUMED_SAVE_FAIL * turns(outlook, rider, victim) * denied;
             }
         }
         return worth;
@@ -346,21 +353,42 @@ final class SaveActionTactics {
         return (hindered + lessDamage) * TacticalPolicy.ASSUMED_HIT;
     }
 
-    private static double turns(Rider rider) {
-        return rider.until() == Rider.Until.MINUTE || rider.until() == Rider.Until.OPEN ? TacticalPolicy.ROUNDS_DENIED : 1;
+    /**
+     * How many turns of the creature an effect lasts: the two that a control is assumed to deny, or one for what ends with
+     * somebody's next turn. What ends with the next turn of the creature that uses the action takes none from an opponent that has
+     * no turn before that one, which is so of some when the action is used at the end of somebody else's turn.
+     */
+    private static double turns(Outlook outlook, Rider rider, Combatant victim) {
+        return switch (rider.until()) {
+            case MINUTE, OPEN -> TacticalPolicy.ROUNDS_DENIED;
+            case START_OF_SOURCE_TURN, END_OF_SOURCE_TURN -> outlook.actsBefore(victim, outlook.self()) ? 1 : 0;
+            case START_OF_TARGET_TURN, END_OF_TARGET_TURN, END_OF_THIS_TURN -> 1;
+        };
     }
 
-    private static double shareDenied(Rider rider) {
-        if (!Collections.disjoint(rider.conditions(), Conditions.INCAPACITATING) || rider.limits().compulsion() != Limits.Compulsion.NONE) {
+    private static double shareDenied(Outlook outlook, Rider rider, Combatant victim) {
+        if (!Collections.disjoint(rider.conditions(), Conditions.INCAPACITATING) || takesTheTurn(outlook, rider.limits().compulsion(), victim)) {
             return 1;
         }
         return Collections.disjoint(rider.conditions(), HINDERING) ? 0 : SHARE_HINDERED;
     }
 
-    /** The damage a creature in the area is expected to take, at the policy's assumed chance of a failed save. */
-    private static double expectedDamage(SaveAction action, Combatant victim) {
+    private static boolean takesTheTurn(Outlook outlook, Limits.Compulsion compulsion, Combatant victim) {
+        return switch (compulsion) {
+            case GROVEL -> true;
+            case FLIGHT -> outlook.hasSomewhereToRun(victim);
+            case NONE -> false;
+        };
+    }
+
+    /**
+     * The damage a creature in the area is expected to take, at the policy's assumed chance of a failed save. What a spell does
+     * later it does to whoever failed.
+     */
+    static double expectedDamage(SaveAction action, Combatant victim) {
         double onSuccess = action.halfOnSuccess() ? 0.5 : 0;
         return action.averageDamageTo(victim)
-                * (TacticalPolicy.ASSUMED_SAVE_FAIL + (1 - TacticalPolicy.ASSUMED_SAVE_FAIL) * onSuccess);
+                * (TacticalPolicy.ASSUMED_SAVE_FAIL + (1 - TacticalPolicy.ASSUMED_SAVE_FAIL) * onSuccess)
+                + action.averageLaterDamageTo(victim) * TacticalPolicy.ASSUMED_SAVE_FAIL;
     }
 }

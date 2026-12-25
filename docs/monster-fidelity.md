@@ -784,7 +784,8 @@ monster's attacks in the same place and the same way a caster weighs a spell aga
 - **What a condition is worth** is the damage it is expected to prevent, as for a hero's control spell: the opponent's
   own expected damage in a turn, times the chance of 0.5 that it fails, times the turns the effect lasts (1 when it ends
   with somebody's next turn, else 2), times how much of that damage it takes away: all of it for a condition that keeps
-  the opponent from acting, and for one that has it grovel or run (Command, Fear); 0.4 for Blinded, Frightened,
+  the opponent from acting, for one that has it grovel (Command), and for one that has it run (Fear) if it has somewhere
+  to run to (`TurnApi.hasSomewhereToRun`); 0.4 for Blinded, Frightened,
   Poisoned, Prone and Restrained (of a caster's spells too, though most of these conditions do nothing to a spell that
   asks for a saving throw); nothing for Grappled or Deafened, a slower Speed or no Reactions. Weakening Breath takes away
   0.4 of the attacks of an opponent whose best attack uses Strength, and the mean of its die for each attack of any
@@ -800,8 +801,10 @@ monster's attacks in the same place and the same way a caster weighs a spell aga
 - **A spell is weighed like the save action or the attack it is** (since rules version 15): the spells of the list that
   force a saving throw are among the save actions the monster can spend its action on, and one that the Multiattack
   names stands beside the attack it may take the place of. A spell for several creatures (Command from level 2 on) is
-  aimed at those it is worth the most against. Damage that comes later, the half on a miss and what an Ice Knife bursts
-  into are not counted, nor is what the caster loses when it lets an older concentration go.
+  aimed at those it is worth the most against, and at nobody it does nothing to. Damage that comes later counts with the
+  first, at the same chance; so do the half on a miss, at the chance of a miss, and what an Ice Knife bursts into, for its
+  target alone. **While the monster concentrates, a spell that asks for concentration is worth nothing**: it does not end
+  its Fear on two heroes to frighten a third.
 - **Where it aims.** It tries the cell of each conscious opponent as the aim and takes the aim worth the most, the
   first of equals. Who an aim would catch is asked of the engine, so a creature that has become immune to the action
   counts for nothing.
@@ -917,10 +920,8 @@ Limits of the rule, accepted as they are:
   there.
 - Against a save action used alone the attacks count for whom the monster gets to on foot, not for whom a teleport would bring it
   to. Only the marilith has both, and its Constrict is a part of its Multiattack, which it is never used without.
-- **Of the dragons' effects of rules version 15 much is not weighed.** To send a creature away counts as to make it
-  Incapacitated, also when its turn has passed before the dragon's comes round again, and Banish is chosen as a
-  legendary option by its damage alone. Fear counts the same for a creature that has nowhere to run. A dragon that
-  concentrates on a Fear casts another concentration spell if that is worth more than its attacks, and the Fear is over.
+- **Of the dragons' effects of rules version 15 one is not weighed as what it is.** To send a creature away counts as to
+  make it Incapacitated, and Banish is chosen as a legendary option by its damage alone.
 - **Of an effect in two stages only the first is weighed**, and so a gaze that may turn a hero to stone counts as one
   that holds it for a turn. To charm, to push, to pull, to wound or to poison with damage that goes on is worth nothing
   beyond the condition that comes with it.

@@ -154,11 +154,17 @@ public record AttackProfile(
         return critRange != null ? critRange : DEFAULT_CRIT_RANGE;
     }
 
-    /** Average damage of one hit, counting the extra-damage riders; of a hit with every roll of a spell that makes several. */
+    /**
+     * Average damage of one hit, counting the extra-damage riders and what a spell that hit still does later; of a hit with every
+     * roll of a spell that makes several.
+     */
     public double averageDamage() {
         double avg = damage.mean();
         for (ExtraDamage e : extraDamage) {
             avg += e.damage().mean();
+        }
+        if (later() != null) {
+            avg += later().damage().mean();
         }
         return avg * rolls();
     }
@@ -167,9 +173,26 @@ public record AttackProfile(
     public double averageDamageTo(Combatant target) {
         double avg = target.isUnhurtBy(damageType) ? 0 : damage.mean();
         for (ExtraDamage e : extraDamage) {
-            avg += target.isUnhurtBy(e.type()) ? 0 : e.damage().mean();
+            avg += averageTo(target, e);
+        }
+        if (later() != null) {
+            avg += averageTo(target, later());
         }
         return avg * rolls();
+    }
+
+    /** What the attack does to {@code target} on average when it misses: nothing, unless it is a spell that says so. */
+    public double averageOnAMissTo(Combatant target) {
+        return hurtsOnAMiss() && !target.isUnhurtBy(damageType) ? damage.mean() / 2 * rolls() : 0;
+    }
+
+    private static double averageTo(Combatant target, ExtraDamage component) {
+        return target.isUnhurtBy(component.type()) ? 0 : component.damage().mean();
+    }
+
+    /** What a spell that hit does at the end of the target's next turn; null for an attack that is over at once. */
+    private ExtraDamage later() {
+        return casting == null ? null : casting.mark().later();
     }
 
     public static Builder builder(String name, AttackKind kind, int attackBonus, Dice damage, DamageType damageType) {

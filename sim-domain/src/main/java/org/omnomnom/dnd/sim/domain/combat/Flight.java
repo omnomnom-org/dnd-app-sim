@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
 import org.omnomnom.dnd.sim.domain.grid.Passage;
@@ -32,13 +33,13 @@ final class Flight {
     private final List<Cell> feared;
     private final List<Cell> from;
 
-    /** @param from whom it runs from; it need not be all that it fears */
+    /** @param from whom it runs from, and fears or is about to; it may fear others too */
     Flight(FightContext ctx, Combatant runner, List<Combatant> from) {
         this.grid = ctx.grid();
         this.start = runner.position();
         this.passage = MovementRules.passageFor(ctx, runner);
         this.reaches = MovementRules.threatsTo(ctx, runner).stream().map(threat -> threat.zone().cover(grid)).toList();
-        this.feared = MovementRules.fearedBy(ctx, runner).stream().map(Combatant::position).toList();
+        this.feared = Stream.concat(MovementRules.fearedBy(ctx, runner).stream(), from.stream()).distinct().map(Combatant::position).toList();
         this.from = from.stream().map(Combatant::position).toList();
     }
 

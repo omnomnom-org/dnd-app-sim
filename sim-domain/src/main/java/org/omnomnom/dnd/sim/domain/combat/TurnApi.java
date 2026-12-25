@@ -3,24 +3,18 @@ package org.omnomnom.dnd.sim.domain.combat;
 import java.util.List;
 import java.util.OptionalInt;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
-import org.omnomnom.dnd.sim.domain.grid.Area;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
 import org.omnomnom.dnd.sim.domain.grid.Passage;
 import org.omnomnom.dnd.sim.domain.grid.Route;
 
 /**
- * The restricted interface a {@link TurnPolicy} uses to act on its turn. It enforces the action economy; illegal
- * actions return an empty result (or {@code false}) and change nothing.
+ * The restricted interface a {@link TurnPolicy} uses to act on its turn, with what it sees of the fight ({@link Outlook}). It
+ * enforces the action economy; illegal actions return an empty result (or {@code false}) and change nothing.
  */
-public interface TurnApi {
-
-    Combatant self();
+public interface TurnApi extends Outlook {
 
     TurnResources resources();
-
-    /** Conscious opponents. */
-    List<Combatant> enemies();
 
     /** Conscious allies, excluding self. */
     List<Combatant> allies();
@@ -94,24 +88,11 @@ public interface TurnApi {
     boolean wakingGivesATurn(Combatant ally);
 
     /**
-     * Whether the next turn of {@code first} starts before the next turn of {@code second}. The creature whose turn this is has
-     * its next one after everybody else's. The order of initiative is open to all.
-     */
-    boolean actsBefore(Combatant first, Combatant second);
-
-    /**
      * Take the Dash action: for the rest of this turn the creature has extra movement equal to its Speed as it is now.
      * It spends the action, so no Extra Attack follows it. False, with nothing changed or logged, when the action is
      * already spent, the creature's Speed is 0, or the creature can no longer act.
      */
     boolean dash();
-
-    /**
-     * Whether a ranged attack made from where the creature stands now would have Disadvantage because an enemy stands at arm's
-     * length: a conscious one, neither Incapacitated nor Blinded, within 5 ft. That holds for every ranged attack, with a
-     * weapon or a spell, whomever it is aimed at.
-     */
-    boolean isBeset();
 
     /**
      * Take Steady Aim (Rogue) as a Bonus Action: Advantage on the creature's next attack roll of this turn, whatever it
@@ -205,26 +186,6 @@ public interface TurnApi {
      * is spent here too.
      */
     List<SaveAction> availableSaveActions();
-
-    /**
-     * Whether the limit of this save action lets the creature use it now, one of its own or one of a Beast whose form it might take:
-     * what it has used up is remembered by the action's name whatever form it is in.
-     */
-    boolean isReady(SaveAction action);
-
-    /**
-     * The creatures {@link #useSaveAction} affects with that aim from where the creature stands: the conscious
-     * opponents whose cells the area covers and that are not immune to the action, in roster order. Creatures can
-     * share a cell: an area catches all of them there, but a single-target action only the first. Empty when the
-     * aim is not allowed. It rolls, spends and logs nothing, and it does not ask whether the action is ready or can
-     * be paid for: see {@link #availableSaveActions()}. Neither the action nor the aim may be null.
-     */
-    default List<Combatant> saveActionVictims(SaveAction action, Cell aim) {
-        return saveActionVictims(action, List.of(aim));
-    }
-
-    /** The same for one that is aimed at several creatures ({@link Area.Single#creatures}), in the order of the aims. */
-    List<Combatant> saveActionVictims(SaveAction action, List<Cell> aims);
 
     /**
      * Use a save action (a breath weapon) aimed at {@code aim}: the direction of a cone or line, the centre of a

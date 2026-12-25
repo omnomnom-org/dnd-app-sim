@@ -6,13 +6,14 @@ import org.omnomnom.dnd.sim.domain.combat.AttackResolver;
 import org.omnomnom.dnd.sim.domain.combat.AttackResolver.AttackParams;
 import org.omnomnom.dnd.sim.domain.combat.AttackWhen;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
-import org.omnomnom.dnd.sim.domain.combat.TurnApi;
+import org.omnomnom.dnd.sim.domain.combat.Outlook;
+import org.omnomnom.dnd.sim.domain.combat.SaveAction;
 import org.omnomnom.dnd.sim.domain.dice.Circumstances;
 
 /**
  * What the attacks of a creature are worth where it stands now, when it chooses among them: the damage that is expected of
  * them, by the attack's bonus and the target's Armor Class, which is in sight. A ranged attack made with an enemy at arm's
- * length has Disadvantage ({@link TurnApi#isBeset}): two rolls that must both hit, so a blade a little weaker than the bow is
+ * length has Disadvantage ({@link Outlook#isBeset}): two rolls that must both hit, so a blade a little weaker than the bow is
  * the better choice. One rule for heroes and monsters, for weapons, for the options of a stat block's routine and for cantrips
  * with an attack roll. A levelled spell is not weighed so: it has the price of its slot set against it.
  *
@@ -30,8 +31,8 @@ record Footing(Combatant self, boolean beset, Combatant target) {
     /** Nobody at arm's length, and nobody in mind. */
     static final Footing FREE = new Footing(null, false, null);
 
-    static Footing of(TurnApi api) {
-        return new Footing(api.self(), api.isBeset(), null);
+    static Footing of(Outlook outlook) {
+        return new Footing(outlook.self(), outlook.isBeset(), null);
     }
 
     /** The same footing, for attacks at {@code victim}. */
@@ -41,10 +42,20 @@ record Footing(Combatant self, boolean beset, Combatant target) {
 
     /**
      * What one attack with the weapon is worth from here: its average damage to the target, riders included, times the chance
-     * that it hits. While the target is open there is no chance to speak of, and it is what the attack deals when it hits.
+     * that it hits. While the target is open there is no chance to speak of, and it is what the attack deals when it hits. Of a
+     * spell of a stat block what it does on a miss counts too, and what it bursts into, for the target alone.
      */
     double worth(AttackProfile weapon) {
-        return target == null ? TacticalPolicy.weaponAverageDamage(weapon) : weapon.averageDamageTo(target) * chanceToHit(weapon);
+        if (target == null) {
+            return TacticalPolicy.weaponAverageDamage(weapon);
+        }
+        double chance = chanceToHit(weapon);
+        double worth = weapon.averageDamageTo(target) * chance;
+        return weapon.isASpell() ? worth + weapon.averageOnAMissTo(target) * (1 - chance) + ofTheBurst(weapon.casting().burst()) : worth;
+    }
+
+    private double ofTheBurst(SaveAction burst) {
+        return burst == null ? 0 : SaveActionTactics.expectedDamage(burst, target);
     }
 
     private double chanceToHit(AttackProfile weapon) {

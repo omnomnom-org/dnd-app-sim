@@ -184,7 +184,7 @@ public record SaveAction(
     }
 
     /** Whether it is a spell that its user concentrates on. */
-    boolean needsConcentration() {
+    public boolean needsConcentration() {
         return spell != null && spell.concentration();
     }
 
@@ -218,5 +218,11 @@ public record SaveAction(
             avg += victim.isUnhurtBy(e.type()) ? 0 : e.damage().mean();
         }
         return avg;
+    }
+
+    /** Average damage that a spell still does later to {@code victim} when it fails its save; 0 for what is over at once. */
+    public double averageLaterDamageTo(Combatant victim) {
+        ExtraDamage later = spell == null ? null : spell.later();
+        return later == null || victim.isUnhurtBy(later.type()) ? 0 : later.damage().mean();
     }
 }

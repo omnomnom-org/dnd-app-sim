@@ -176,6 +176,11 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
     }
 
     @Override
+    public boolean hasSomewhereToRun(Combatant runner) {
+        return resolvers.hasSomewhereToRun(runner, self);
+    }
+
+    @Override
     public boolean steadyAim() {
         return canAct() && BonusActions.steadyAim(self, resources, resolvers.effects(), resolvers.ctx());
     }

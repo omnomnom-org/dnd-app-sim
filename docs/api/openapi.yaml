@@ -1043,7 +1043,7 @@ components:
         - an aura that a creature starts its turn in (`Stench`; cost `none`): one event for each creature that saves,
           with 0 damage;
         - what a monster's spell still does to a creature at the end of its next turn (`Acid Arrow`, `Vitriolic Sphere`),
-          with the name of the spell and cost `none`; its `spell` event came with the cast
+          with the name of the spell and cost `none`; its `spell` event came with the cast;
         - what an effect costs its bearer at the start of its turn (a poison, an infernal wound), with the name of the
           attack or action it came with and cost `none`. `source` is whoever caused it. A poison's `damage` is what
           the bearer's defenses left of it and `taken` the Hit Points it lost by it; a wound that costs Hit Points

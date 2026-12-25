@@ -89,6 +89,11 @@ class ApproachTest {
         }
 
         @Override
+        public boolean hasSomewhereToRun(Combatant runner) {
+            return api.hasSomewhereToRun(runner);
+        }
+
+        @Override
         public boolean isBeset() {
             return api.isBeset();
         }

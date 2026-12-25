@@ -45,19 +45,26 @@ final class Compulsions {
         if (from.isEmpty()) {
             return;
         }
-        int speedFt = Conditions.effectiveSpeedFt(c);
-        boolean prone = c.hasCondition(Condition.PRONE);
-        if (speedFt == 0 || prone && !effects.canBeStoodUpFrom(c)) {
-            return;
-        }
-        Optional<Route> away = new Flight(ctx, c, from).farthest(2 * speedFt - (prone ? speedFt / 2 : 0));
-        away.ifPresent(route -> {
-            if (prone) {
+        wayFrom(from, c).ifPresent(route -> {
+            if (c.hasCondition(Condition.PRONE)) {
                 turn.standUp();
             }
             turn.dash();
             turn.move(route);
             turn.resources().hasNoMovementLeft();
         });
+    }
+
+    /**
+     * The way that {@code c} runs from these creatures with a Dash on a turn of its own, once it has stood up; empty when it cannot
+     * leave its cell, or nothing within its movement is farther off.
+     */
+    Optional<Route> wayFrom(List<Combatant> from, Combatant c) {
+        int speedFt = Conditions.effectiveSpeedFt(c);
+        boolean prone = c.hasCondition(Condition.PRONE);
+        if (speedFt == 0 || prone && !effects.canBeStoodUpFrom(c)) {
+            return Optional.empty();
+        }
+        return new Flight(ctx, c, from).farthest(2 * speedFt - (prone ? speedFt / 2 : 0));
     }
 }
