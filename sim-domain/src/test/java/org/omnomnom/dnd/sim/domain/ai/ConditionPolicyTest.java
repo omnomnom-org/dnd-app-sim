@@ -476,18 +476,34 @@ class ConditionPolicyTest {
         assertThat(sleeper.hasCondition(Condition.UNCONSCIOUS)).isFalse();
     }
 
+    private static Combatant sleepingCaster(int spellDamage) {
+        Spell bolt = new Spell("bolt", "Bolt", 0, Spell.CastingTime.ACTION, 60, false,
+                SpellKind.AttackDamage.of((slot, level) -> Dice.of(0, 1, spellDamage), DamageType.FIRE));
+        Combatant caster = new Combatant(spec("caster", Side.PARTY, at(4, 5), melee("Dagger", 5, 2))
+                .spellcasting(new SpellcastingSpec(Ability.INT, List.of(), List.of(bolt), List.of(), false)).build());
+        caster.applyEffect(sleep());
+        return caster;
+    }
+
     /** A caster is worth the best damage spell it can cast, which hits nine times in twenty here; the axe is worth 10. */
     @ParameterizedTest
     @CsvSource({"23, true", "22, false"})
     void aSleepingCasterIsWorthItsSpell(int spellDamage, boolean woken) {
-        Spell bolt = new Spell("bolt", "Bolt", 0, Spell.CastingTime.ACTION, 60, false,
-                SpellKind.AttackDamage.of((slot, level) -> Dice.of(0, 1, spellDamage), DamageType.FIRE));
         Combatant hero = new Combatant(spec(HERO, Side.PARTY, at(5, 5), melee("Axe", 5, 20)).build());
-        Combatant sleeper = new Combatant(spec("sleeper", Side.PARTY, at(4, 5), melee("Dagger", 5, 2))
-                .spellcasting(new SpellcastingSpec(Ability.INT, List.of(), List.of(bolt), List.of(), false)).build());
-        sleeper.applyEffect(sleep());
-        roundOf(hero, sleeper, new Combatant(spec(BEAST, Side.ENEMY, at(6, 5)).build()));
-        assertThat(sleeper.hasCondition(Condition.UNCONSCIOUS)).isNotEqualTo(woken);
+        Combatant caster = sleepingCaster(spellDamage);
+        roundOf(hero, caster, new Combatant(spec(BEAST, Side.ENEMY, at(6, 5)).build()));
+        assertThat(caster.hasCondition(Condition.UNCONSCIOUS)).isNotEqualTo(woken);
+    }
+
+    /** And of two sleepers it is the one to wake when its spell is worth more than the other's sword, 13.5 here against 12. */
+    @Test
+    void ofASwordAndABetterSpellTheSpellIsWoken() {
+        Combatant hero = new Combatant(spec(HERO, Side.PARTY, at(5, 5), melee("Axe", 5, 20)).build());
+        Combatant sword = asleep("sword", at(4, 6), 24);
+        Combatant caster = sleepingCaster(30);
+        roundOf(hero, sword, caster, new Combatant(spec(BEAST, Side.ENEMY, at(6, 5)).build()));
+        assertThat(caster.hasCondition(Condition.UNCONSCIOUS)).isFalse();
+        assertThat(sword.hasCondition(Condition.UNCONSCIOUS)).isTrue();
     }
 
     /** A sleeper that the only opponent has charmed could do nothing to it: it sleeps on, and the creature attacks. */

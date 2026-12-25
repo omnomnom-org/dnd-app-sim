@@ -7,6 +7,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
@@ -575,6 +576,27 @@ class AttackActionPolicyTest {
 
         assertThat(weapons(log)).containsExactly("Rock");
         assertThat(attacked(log)).containsExactly("dangerous");
+    }
+
+    /**
+     * Nor does the tail go to a neighbour that is of stone for good, who is out of the fight, or to one that has charmed the
+     * monster, however dangerous: it goes to the dull hero whom it reaches as well.
+     */
+    @ParameterizedTest
+    @EnumSource(value = Condition.class, names = {"PETRIFIED", "CHARMED"})
+    void anAttackThatFallsShortGoesToNoNeighbourOfStoneAndToNoCharmer(Condition condition) {
+        Combatant monster = monsterHeldInPlace();
+        Combatant spared = hero("spared", at(7, 6), 100, 40);
+        if (condition == Condition.CHARMED) {
+            monster.applyEffect(EffectSpec.of("spared", "Charm", Ending.OPEN, Condition.CHARMED));
+        } else {
+            spared.applyEffect(EffectSpec.of("medusa", "Petrifying Gaze", Ending.OPEN, Condition.PETRIFIED));
+        }
+
+        EventLog log = turn(monster, spared, hero("dangerous", at(8, 5), 100, 40), hero("dull", at(7, 4), 100, 2));
+
+        assertThat(weapons(log)).containsExactly("Rock", "Tail");
+        assertThat(attacked(log)).containsExactly("dangerous", "dull");
     }
 
     /**

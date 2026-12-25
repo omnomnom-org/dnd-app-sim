@@ -381,6 +381,25 @@ class RoutineSaveActionPolicyTest {
         assertThat(List.of(frail.isConscious(), sturdy.hp() == STURDY)).containsExactly(false, true);
     }
 
+    /**
+     * The same when the Jaws turn the wounded hero to stone and leave it a Hit Point: it is out of the fight, though not at 0, so the
+     * Fang does not fall short of it but goes on with the frail one, and the Glare with it.
+     */
+    @Test
+    void whomTheRoutineHasTurnedToStoneItGoesOnFrom() {
+        AttackProfile jaws = SureBlow.even(AC, "Jaws", AttackKind.MELEE, 4, DamageType.PIERCING).reachFt(20)
+                .onHit(Rider.of(Condition.PETRIFIED, Rider.Until.OPEN)).build();
+        AttackProfile fang = SureBlow.even(AC, "Fang", AttackKind.MELEE, 10, DamageType.PIERCING).reachFt(5).build();
+        List<AttackRoutine> routines = List.of(routine(attack(claw("Tail", 60))),
+                routine(attack(jaws), attackOr(fang, action("Glare", new Area.Single(60), 80, new Usage.AtWill()))));
+        Combatant stone = hurt(hero("wounded", new Cell(12, 10)), STURDY - 5);
+        Combatant frail = hero("frail", new Cell(10, 11), 12);
+        Combatant sturdy = hero("sturdy", new Cell(10, 18));
+
+        assertThat(deeds(1, beast(routines), stone, frail, sturdy)).containsExactly("Jaws at wounded", "[Glare on 1]");
+        assertThat(List.of(stone.isConscious(), stone.isInTheFight(), frail.isConscious(), sturdy.hp() == STURDY)).containsExactly(true, false, false, true);
+    }
+
     /** The bite drops the first hero: the save action goes at the other, and so does the last claw. */
     @Test
     void eachPartIsWeighedAgainstWhoeverStillStands() {

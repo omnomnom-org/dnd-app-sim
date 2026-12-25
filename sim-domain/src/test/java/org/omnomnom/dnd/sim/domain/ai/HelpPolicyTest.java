@@ -13,7 +13,9 @@ import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
 import org.omnomnom.dnd.sim.domain.combat.CombatantTestAccess;
+import org.omnomnom.dnd.sim.domain.combat.EffectSpec;
 import org.omnomnom.dnd.sim.domain.combat.Encounter;
+import org.omnomnom.dnd.sim.domain.combat.Ending;
 import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
 import org.omnomnom.dnd.sim.domain.combat.ResourceSpec;
 import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
@@ -523,6 +525,20 @@ class HelpPolicyTest {
 
         assertThat(castBy(log, HEALER)).containsExactly(heals ? CURE : FLAME);
         assertThat(Integer.signum(druid.hp() - 30)).isEqualTo(heals ? 1 : 0);
+    }
+
+    /** An enemy that the healer has charmed cannot turn on it: its sword does not count, and a touch buys the round. */
+    @ParameterizedTest
+    @CsvSource({HEALER + ", true", "somebody-else, false"})
+    void anEnemyThatTheHealerHasCharmedIsNothingToFear(String charmer, boolean heals) {
+        Combatant druid = caster(at(5, 5), SpellCatalog.CURE_WOUNDS);
+        CombatantTestAccess.setHp(druid, 30);
+        Combatant foe = creature(FOE, Side.ENEMY, at(8, 5), 100, swordOf(26));
+        foe.applyEffect(EffectSpec.of(charmer, "Charm", Ending.OPEN, Condition.CHARMED));
+
+        EventLog log = turn(FIELD, druid, foe);
+
+        assertThat(castBy(log, HEALER)).containsExactly(heals ? CURE : FLAME);
     }
 
     /** What a caster is expected to do to the healer is weighed too: 12 of the touch against 21 of a Fireball, and 6.6 of a Fire Bolt. */
