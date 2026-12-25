@@ -240,9 +240,9 @@ class HoldsAndLimitsTest {
     /** Whoever has walked all it can has none left after an attack either: only a Speed of 0 that ends gives any back. */
     @Test
     void whoHasWalkedItsWholeSpeedGetsNoneBackForAnAttack() {
-        Combatant hero = armed();
+        Combatant walker = armed();
         Combatant foe = new Combatant(Skirmish.spec("other", Side.ENEMY, 5000, at(6, 5)).build());
-        TurnApi turn = Skirmish.on(OPEN, hero, foe).turnOf(hero, 10);
+        TurnApi turn = Skirmish.on(OPEN, walker, foe).turnOf(walker, 10);
         assertThat(turn.move(route(at(5, 5), at(5, 6), at(5, 5)))).isEqualTo(MoveOutcome.ARRIVED);
         assertThat(turn.attack(foe, KILLING)).isPresent();
         assertThat(turn.resources().movementFt()).isZero();

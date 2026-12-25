@@ -276,7 +276,7 @@ class MonsterMechanicsFileTest {
 
     @Test
     void readsWhenAnAttackRollsWithAdvantage() {
-        assertThat(of("bugbear-warrior").onHit().get("Light Hammer")).isEqualTo(new OnHit(List.of(), List.of(), AttackWhen.TARGET_HELD));
+        assertThat(of("bugbear-warrior").onHit()).containsEntry("Light Hammer", new OnHit(List.of(), List.of(), AttackWhen.TARGET_HELD));
         assertThat(of("piranha").onHit()).containsExactly(Map.entry(BITE, new OnHit(List.of(), List.of(), AttackWhen.TARGET_HURT)));
         assertThat(of("doppelganger").onHit()).containsExactly(Map.entry("Slam", new OnHit(List.of(), List.of(), AttackWhen.FIRST_ROUND)));
         assertThat(of("ankheg").onHit().get(BITE).advantageWhen()).isEqualTo(AttackWhen.TARGET_HELD);

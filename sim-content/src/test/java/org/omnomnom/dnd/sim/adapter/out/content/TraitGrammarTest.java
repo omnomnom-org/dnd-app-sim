@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
-import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -75,7 +74,7 @@ class TraitGrammarTest {
     @Test
     void aRowOfAnotherNameOrInAnotherSectionIsLeftToTheGenerator() {
         assertThat(TraitGrammar.read("knight", row(TRAIT, "Brave", null, "The knight is brave."))).isEmpty();
-        assertThat(TraitGrammar.read("knight", row("action", "Parry", null, "The knight parries."))).isEqualTo(Optional.empty());
+        assertThat(TraitGrammar.read("knight", row("action", "Parry", null, "The knight parries."))).isEmpty();
     }
 
     /** One word more, another creature's name, another number: what would then be played is not what is written. */
