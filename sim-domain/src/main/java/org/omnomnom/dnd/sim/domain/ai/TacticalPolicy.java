@@ -400,8 +400,8 @@ public final class TacticalPolicy {
      * What the creature may cast with its action: its cantrips, then each levelled spell at every slot level it can
      * pay for, so a damage spell upcasts into a higher slot when the extra dice (capped at the target's HP) beat the
      * slot's cost. Healing, buffs and marks are handled by their own steps (tryHeal / tryBuff / tryMark). A turn has one
-     * slot: once it is spent (a Healing Word for a fallen ally), cantrips are what is left. And a caster keeps what holds: while it
-     * concentrates it considers no other spell that needs concentration.
+     * slot: once it is spent (a Healing Word for a fallen ally), cantrips are what is left. And a caster keeps what
+     * holds: while it concentrates it considers no other spell that needs concentration.
      */
     private static List<Castable> castable(Combatant self, boolean slotSpent) {
         boolean concentrating = self.concentratingOn() != null;

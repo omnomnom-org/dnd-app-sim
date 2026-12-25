@@ -9,7 +9,6 @@ import java.util.function.Predicate;
 import org.omnomnom.dnd.sim.domain.combat.spell.BuffSpec;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.dice.Circumstances;
-import org.omnomnom.dnd.sim.domain.dice.Dice;
 
 /**
  * The effects and buffs on one creature, and the conditions they come to. A creature has a condition exactly while an

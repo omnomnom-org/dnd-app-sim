@@ -1,54 +1,33 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
-import java.util.HashSet;
 import java.util.List;
-import java.util.Optional;
 import java.util.OptionalInt;
-import java.util.Set;
 import java.util.stream.Stream;
-import org.omnomnom.dnd.sim.domain.combat.AttackResolver.AttackParams;
-import org.omnomnom.dnd.sim.domain.combat.AttackResolver.AttackResult;
 import org.omnomnom.dnd.sim.domain.combat.AttackResolver.SaveResult;
+import org.omnomnom.dnd.sim.domain.combat.Cast.Outcome;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.spell.BuffSpec;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.core.Ability;
-import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.GridMath;
-import org.omnomnom.dnd.sim.domain.rng.Rng;
 
 /**
  * Resolves a spell cast. Cantrips cost the action only; leveled spells also spend a slot (by default the spell's own
- * level). An attack-damage spell makes a spell attack per ray, at one creature or at several; a save-damage spell makes the target (and, for an area
+ * level). An attack-damage spell makes a spell attack per ray ({@link SpellAttacks}); a save-damage spell makes the target (and, for an area
  * spell, every enemy in radius of its cell) roll a save; the other kinds heal, impose a condition, place a buff or mark a
  * creature.
  */
 final class SpellResolver {
-
-    /** What a cast achieved, for the {@code SpellCast} event. */
-    private record Outcome(int damage, int healing, int targetsHit) {}
-
-    /** The facts of one cast that every kind's handler needs. */
-    private record Cast(Combatant self, Spell spell, Combatant target, List<Combatant> thenAt, int slotLevel, Rng damageStream) {
-
-        String concentrationOwner() {
-            return spell.concentration() ? self.id() : null;
-        }
-
-        /** The caster's spellcasting modifier, or 0 if it has no spellcasting ability. */
-        int spellMod() {
-            return self.spellAbility() != null ? self.abilityMod(self.spellAbility()) : 0;
-        }
-    }
 
     private final FightContext ctx;
     private final Rolls rolls;
     private final DamageApplier applier;
     private final Riders riders;
     private final Effects effects;
+    private final SpellAttacks attacks;
 
     SpellResolver(FightContext ctx, Rolls rolls, DamageApplier applier, Riders riders, Effects effects) {
         this.ctx = ctx;
@@ -56,6 +35,7 @@ final class SpellResolver {
         this.applier = applier;
         this.riders = riders;
         this.effects = effects;
+        this.attacks = new SpellAttacks(ctx, rolls, applier);
     }
 
     /**
@@ -95,7 +75,7 @@ final class SpellResolver {
             applier.concentration().beforeAnother(self);
         }
         // A caster that sustained Haste on itself is Incapacitated by its end: the spell it began is spent on nothing.
-        Outcome o = Conditions.canAct(self) ? resolveKind(cast) : new Outcome(0, 0, 0);
+        Outcome o = Conditions.canAct(self) ? resolveKind(cast) : Outcome.NOTHING;
         spend(cast, resources, quickened, free);
         ctx.log(new CombatEvent.SpellCast(self.id(), spell.name(), slotLevel, o.targetsHit(), o.damage(), o.healing()));
         if (spell.kind() instanceof SpellKind.Mark && o.targetsHit() > 0) {
@@ -164,7 +144,7 @@ final class SpellResolver {
     private Outcome resolveKind(Cast c) {
         return switch (c.spell().kind()) {
             case SpellKind.Heal heal -> heal(c, heal);
-            case SpellKind.AttackDamage ad -> attackDamage(c, ad);
+            case SpellKind.AttackDamage ad -> attacks.make(c, ad);
             case SpellKind.Control ctl -> control(c, ctl);
             case SpellKind.Buff buff -> buff(c, buff);
             case SpellKind.SaveDamage sd -> saveDamage(c, sd);
@@ -208,79 +188,6 @@ final class SpellResolver {
     private Outcome heal(Cast c, SpellKind.Heal heal) {
         int amount = heal.dice().at(c.slotLevel(), c.self().level()).roll(c.damageStream()) + (heal.addSpellMod() ? c.spellMod() : 0);
         return new Outcome(0, effects.heal(c.target(), amount), 1);
-    }
-
-    /**
-     * One spell attack for each ray. The seed lets them go at several creatures (Eldritch Blast: "You can direct the beams at
-     * the same target or at different ones."; Scorching Ray: "You can hurl them at one target within range or at several."):
-     * they go at the target until it drops, and the rest at whoever the caster named for them.
-     */
-    private Outcome attackDamage(Cast c, SpellKind.AttackDamage ad) {
-        // Beam count: level-based (Eldritch Blast) or the upcast-ray path.
-        int rays = ad.beams() != null
-                ? ad.beams().applyAsInt(c.self().level())
-                : Spell.raysAt(ad, c.slotLevel(), Math.max(1, c.spell().level()));
-        Dice damage = ad.damage().at(c.slotLevel(), c.self().level());
-        // Agonizing Blast adds the caster's spell modifier to each beam's damage.
-        int perBeamBonus = ad.addSpellMod() ? c.spellMod() : 0;
-        int total = 0;
-        Set<Combatant> hit = new HashSet<>();
-        Optional<Combatant> at = Optional.of(c.target());
-        for (int ray = 0; ray < rays && at.isPresent(); ray++) {
-            int dealt = fireRay(c, at.get(), ad, damage, perBeamBonus, ray);
-            total += dealt;
-            if (dealt > 0) {
-                hit.add(at.get());
-            }
-            at = at.filter(Combatant::isConscious).or(() -> nextTarget(c));
-        }
-        return new Outcome(total, 0, hit.size());
-    }
-
-    /** Whom the next ray goes at when the creature the last one went at is down: the first the caster named that it can hit. */
-    private Optional<Combatant> nextTarget(Cast c) {
-        return c.thenAt().stream()
-                .filter(next -> next.isConscious() && next.side() != c.self().side() && ctx.distanceFt(c.self(), next) <= c.spell().rangeFt())
-                .findFirst();
-    }
-
-    /**
-     * One spell attack roll; damage dealt on a hit, else 0. Every spell with an attack roll is a ranged spell attack in the
-     * seed, so an enemy beside the caster hinders it; a melee spell attack would have to say so of itself.
-     */
-    private int fireRay(Cast c, Combatant target, SpellKind.AttackDamage ad, Dice damage, int perBeamBonus, int ray) {
-        Combatant self = c.self();
-        int buffToHit = rolls.buffAttackBonus(self, c.spell().id() + ":" + target.id() + ":" + ray);
-        var atkStream = ctx.rng().stream(self.id() + ":" + c.spell().id() + ":" + target.id() + ":atk:" + ray);
-        AttackResult result = AttackResolver.resolveAttack(atkStream, AttackParams.of(
-                        self.spellAttackBonus() + buffToHit, target.effectiveAc())
-                .withAdvantage(rolls.attackCircumstances(self, target).and(rolls.rangedInCloseCombat(self)).net()));
-        if (!result.hit()) {
-            return 0;
-        }
-        int raw = damage.roll(c.damageStream());
-        if (result.crit()) {
-            raw += damage.withoutBonus().roll(c.damageStream());
-        }
-        int dealt = mitigated(raw + perBeamBonus, ad.damageType(), target) + markDamage(c, target, result.crit());
-        return applier.applySpellDamage(self, target, dealt);
-    }
-
-    /** What the caster's mark on the target adds to a spell attack that hit it: its dice, twice on a critical hit; else 0. */
-    private static int markDamage(Cast c, Combatant target, boolean crit) {
-        ExtraDamage mark = Marks.extraDamage(c.self(), target).orElse(null);
-        if (mark == null) {
-            return 0;
-        }
-        int raw = mark.damage().roll(c.damageStream()) + (crit ? mark.damage().withoutBonus().roll(c.damageStream()) : 0);
-        return mitigated(raw, mark.type(), target);
-    }
-
-    /** Damage of a type as the target takes it, which its features are told of. */
-    private static int mitigated(int raw, DamageType type, Combatant target) {
-        int dealt = DamageMitigation.applyResponse(raw, target.damageResponseFor(type));
-        target.noteDamage(type, dealt);
-        return dealt;
     }
 
     /** The target is the creature the caster has marked now; what that does is in {@link Marks}. */
