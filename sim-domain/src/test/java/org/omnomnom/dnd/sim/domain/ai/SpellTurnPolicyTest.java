@@ -755,15 +755,16 @@ class SpellTurnPolicyTest {
      * fight on the engine before the rule (a sorcerer with Fireball, Scorching Ray and Fire Bolt against four
      * swordsmen, everybody played by the policy, to the end), so that this is held and not assumed. It is so of a fight
      * on which no later rule bears: the second spell that is aimed when it is cast, a swordsman that gets up and lies Prone,
-     * the rays that go on to the next, the Disadvantage beside an enemy, the chance by which an attack is weighed. A digest that
+     * the rays that go on to the next, the Disadvantage beside an enemy, the chance by which an attack is weighed, the step away from
+     * whoever can be left behind: the swordsmen have a Speed of 80 feet, so that nobody can. A digest that
      * agrees by luck would not show that, so the seeds are those whose fight is the same on three engines: before the rule, of
-     * rules version 5, and this one. Of the seeds 1 to 600 there were seven when they were picked, and these are the first three.
+     * rules version 5, and this one. These are the first three.
      */
     @ParameterizedTest
     @CsvSource({
-        "122, 13bdc803ef90ea63",
-        "223, ec4f3858c744602b",
-        "224, ece10a5f504111fc"
+        "13, c4c8ac154325cc2b",
+        "35, 77168852b0447b46",
+        "38, 6907151fe34d39ff"
     })
     void aSorcerersFightIsTheFightItWasBeforeTheRuleOfQuickenedSpell(long seed, String digestBefore) {
         assertThat(digest(sorcerersFight(seed))).isEqualTo(digestBefore);
@@ -773,7 +774,7 @@ class SpellTurnPolicyTest {
         Combatant sorcerer = sorcerer(at(2, 5), SpellCatalog.FIREBALL, SpellCatalog.SCORCHING_RAY);
         List<Combatant> all = new ArrayList<>(List.of(sorcerer));
         for (int i = 0; i < 4; i++) {
-            all.add(creature("swordsman-" + i, Side.ENEMY, at(16 + i % 2, 3 + i), 45, sword(3)));
+            all.add(new Combatant(spec("swordsman-" + i, Side.ENEMY, at(16 + i % 2, 3 + i), 45).speedFt(80).attacks(List.of(sword(3))).build()));
         }
         EventLog log = new EventLog();
         Encounter.builder(FIELD, all, new LabeledRandom(seed)).policyFor(c -> TacticalPolicy.DEFAULT).sink(log).build().run(20);

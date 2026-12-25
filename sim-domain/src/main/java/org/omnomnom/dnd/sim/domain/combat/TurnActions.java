@@ -237,6 +237,7 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
                 resources.hasHurtTheBloodied();
             }
             pay(funding);
+            resources.hasAttackedWith(profile);
             mayWalkAgain();
         }
         return dealt;

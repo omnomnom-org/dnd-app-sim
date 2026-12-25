@@ -326,7 +326,7 @@ class SecondWeaponPolicyTest {
 
     @Test
     void anArcherWithNobodyBesideItShoots() {
-        assertThat(deeds(turn(FIELD, archer(at(5, 5), 1), foe(FAR, at(10, 5), TOUGH)))).containsExactly("Longbow at far");
+        assertThat(deeds(turn(FIELD, archer(at(5, 5), 1), foe(FAR, at(14, 5), TOUGH)))).containsExactly("Longbow at far");
     }
 
     /** Held, it attacks from where it stands within the normal range of the bow, 150 ft. At long range it begins no Attack action. */

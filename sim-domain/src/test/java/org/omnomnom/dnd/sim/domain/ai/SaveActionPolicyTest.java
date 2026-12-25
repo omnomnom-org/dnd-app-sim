@@ -949,10 +949,11 @@ class SaveActionPolicyTest {
         assertThat(recorded).isEqualTo(brawl(1, List.of(), TacticalPolicy.DEFAULT));
         assertThat(turns).hasSizeGreaterThan(10).allSatisfy(calls -> {
             // It is asked once before its action and once after, and that is all the policy does about save actions:
-            // nobody is aimed at, nothing is used, and the opponents are read once a turn, as they always were.
+            // nobody is aimed at and nothing is used. The opponents are read once a turn, and once more by an archer that has
+            // shot and looks where to step away to.
             assertThat(count(calls, "availableSaveActions")).isEqualTo(2);
             assertThat(calls).doesNotContain("saveActionVictims", "useSaveAction");
-            assertThat(count(calls, "enemies")).isEqualTo(1);
+            assertThat(count(calls, "enemies")).isBetween(1L, 2L);
         });
     }
 }

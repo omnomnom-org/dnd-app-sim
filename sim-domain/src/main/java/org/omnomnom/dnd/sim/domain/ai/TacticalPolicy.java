@@ -830,7 +830,7 @@ public final class TacticalPolicy {
     }
 
     /** What {@code enemy} is expected to deal in a turn that it spends on {@code victim}: nothing if that one has charmed it. */
-    private static double expectedTurnAt(Combatant victim, Combatant enemy) {
+    static double expectedTurnAt(Combatant victim, Combatant enemy) {
         if (enemy.isCharmedBy(victim)) {
             return 0;
         }
@@ -1269,6 +1269,13 @@ public final class TacticalPolicy {
         // Every step up to the action goes through this: no Bonus Action may cost a creature its action.
         TurnApi api = ActionFirst.of(turn);
         MovementTactics moves = new MovementTactics(api, weights);
+        useTheTurn(turn, api, moves, weights);
+        // Whatever the action went to, a heal and a buff too: with the movement that is left, out of the way.
+        SteppingAway.afterTheAction(turn, moves);
+    }
+
+    /** Everything a creature does on its turn before it steps away. {@code api} is {@code turn} as the steps up to the action see it. */
+    private static void useTheTurn(TurnApi turn, TurnApi api, MovementTactics moves, TacticsWeights weights) {
         // Rage lasts, so it is worth the most when it begins the turn: nothing else a creature that has it can do with a
         // Bonus Action comes before it.
         api.startLastingFeature();
@@ -1513,6 +1520,7 @@ public final class TacticalPolicy {
     private static void cast(TurnApi api, MovementTactics moves, SpellChoice spell, Targets targets, TacticsWeights weights) {
         int rangeFt = spell.rangeFt();
         if (fellBackInsteadOfClosingIn(api, moves, spell.target(), rangeFt, targets, weights)) {
+            moves.closeIn(spell.target(), rangeFt);
             return;
         }
         int actsFromFt = Math.max(rangeFt, farthestReachFt(api, spell.target(), targets.enemies()));
@@ -1529,17 +1537,13 @@ public final class TacticalPolicy {
 
     /**
      * What the action step chose cannot be done to {@code target} this turn: no walk the creature accepts brings it
-     * within {@code rangeFt}. If something else reaches from where the creature stands, it does that with its action,
-     * and then closes in on the target with the movement it has, for the next turn. It does not Dash away from an
-     * opponent it could have done something to. Returns whether that is what happened.
+     * within {@code rangeFt}. If something else reaches from where the creature stands, it does that with its action.
+     * It does not Dash away from an opponent it could have done something to. Returns whether that is what happened; the
+     * creature may then close in on the target with the movement it has, for the next turn.
      */
     private static boolean fellBackInsteadOfClosingIn(
             TurnApi api, MovementTactics moves, Combatant target, int rangeFt, Targets targets, TacticsWeights weights) {
-        if (moves.reachesThisTurn(target, rangeFt) || !fallBack(api, moves, targets, weights)) {
-            return false;
-        }
-        moves.closeIn(target, rangeFt);
-        return true;
+        return !moves.reachesThisTurn(target, rangeFt) && fallBack(api, moves, targets, weights);
     }
 
     /**
@@ -1743,6 +1747,10 @@ public final class TacticalPolicy {
             return;
         }
         if (fellBackInsteadOfClosingIn(api, moves, target, rangeFt, targets, weights)) {
+            // A cleric whose flame has reached does not walk up for its mace: it steps away once its action is spent.
+            if (!fightsFromAfar(api.self())) {
+                moves.closeIn(target, rangeFt);
+            }
             return;
         }
         int actsFromFt = farthestReachFt(api, target, targets.enemies());

@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.IntPredicate;
 import java.util.function.Predicate;
+import java.util.function.ToDoubleFunction;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
@@ -71,7 +72,10 @@ import org.omnomnom.dnd.sim.domain.grid.Zone;
  * laid out is dropped. A turn that asks again after walking (a monster that closed in for its breath and did not
  * use it) lays it out again from there.
  *
- * <p>What it does not do: retreat, keep its distance, step back after attacking, spread out, block a doorway on
+ * <p><b>Stepping away</b> ({@link #goWhereItIsSafest}) is the last walk of a turn, after the action. Who takes it and what it
+ * takes for danger is {@link SteppingAway}'s to say.
+ *
+ * <p>What it does not do: step back before it shoots, spread out, block a doorway on
  * purpose, guard an ally or flank. It does not weigh what a better target is worth against the attack that leaving
  * costs: it only asks whether it can afford the attack. A walk is weighed against the creatures that can react when
  * it is planned, and not for the concentration a strike may cost the walker.
@@ -499,10 +503,18 @@ final class MovementTactics {
 
     /** Whether a plain move brings {@code opponent} within reach of a creature this many feet off, as the crow flies. */
     private static boolean walksUpAndStrikes(Combatant opponent, int distanceFt) {
+        return distanceFt <= strikesWithinFt(opponent);
+    }
+
+    /**
+     * How far off, as the crow flies, a creature may be for a plain move to bring {@code opponent} within reach of it: its Speed and the
+     * reach of its strongest melee attack in hand; less than 0 for one that has none.
+     */
+    static int strikesWithinFt(Combatant opponent) {
         List<AttackProfile> melee = opponent.activeAttacks().stream().filter(a -> a.kind() == AttackKind.MELEE && a.isInHand()).toList();
         return Picks.firstMax(melee, AttackProfile::averageDamage)
-                .filter(weapon -> distanceFt <= Conditions.effectiveSpeedFt(opponent) + weapon.reachFtOrDefault())
-                .isPresent();
+                .map(weapon -> Conditions.effectiveSpeedFt(opponent) + weapon.reachFtOrDefault())
+                .orElse(-1);
     }
 
     /**
@@ -564,6 +576,28 @@ final class MovementTactics {
         walk(route.get());
         walkedToHelp = true;
         return inRange(ally, rangeFt);
+    }
+
+    /**
+     * Walk to where the creature is in the least {@code danger}, with the movement it has left: to a cell it gets to without
+     * leaving a reach, or, if it {@code maySlipAway}, by a Disengage for its Bonus Action to one that is safer than any of those.
+     * It stays where it is when no cell is safer, and it takes no strike for a safer one.
+     */
+    void goWhereItIsSafest(ToDoubleFunction<Cell> danger, boolean maySlipAway) {
+        planAfresh();
+        if (movementFt() < api.grid().cellFt()) {
+            return;
+        }
+        Reachable around = ground().plain;
+        Approach walk = around.toLeast(danger, true);
+        if (maySlipAway) {
+            Approach slipping = around.toLeast(danger, false);
+            boolean safer = danger.applyAsDouble(slipping.destination()) < danger.applyAsDouble(walk.destination());
+            if (safer && api.disengageForBonusAction()) {
+                walk = slipping;
+            }
+        }
+        walk.route().ifPresent(this::walk);
     }
 
     /** Walk the route. A creature knocked down on the way stands up again at once if it can, and goes no further. */

@@ -39,6 +39,8 @@ public final class TurnResources {
     private final List<Cell> walked = new ArrayList<>();
     /** An attack of this turn has damaged a creature that was Bloodied before it. */
     private boolean hurtTheBloodied;
+    /** The creature has made an attack hand to hand this turn. */
+    private boolean struck;
     /** The creature has taken the Disengage action this turn. */
     private boolean disengaged;
     /** The creature has one of its action and its Bonus Action this turn, not both. */
@@ -125,6 +127,16 @@ public final class TurnResources {
     /** The creature has a form of another Speed from now on: what it has moved this turn counts against the new one. */
     void speedChanges(int fromFt, int toFt) {
         movementFt = Math.max(0, movementFt + toFt - fromFt);
+    }
+
+    /** The creature has made an attack of its turn with this weapon. */
+    void hasAttackedWith(AttackProfile weapon) {
+        struck |= weapon.kind() == AttackKind.MELEE;
+    }
+
+    /** Whether the creature has made an attack hand to hand this turn, hit or miss. */
+    public boolean hasStruck() {
+        return struck;
     }
 
     /** Whether the creature has taken the Disengage action this turn, with its action or for a Bonus Action. */
