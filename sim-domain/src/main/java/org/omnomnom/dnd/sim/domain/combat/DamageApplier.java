@@ -10,7 +10,7 @@ import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 
 /**
- * What damage does to a creature, whatever dealt it. All damage of a fight lands here ({@link #land}): what the creature's
+ * What damage does to a creature, whatever dealt it, and what losing Hit Points without damage does. All damage of a fight lands here ({@link #land}): what the creature's
  * defenses leave of each component of it, and the Hit Points it costs. Then what follows ({@link #settle}): the Down and
  * Death events, the death saves a creature at 0 Hit Points fails by it, the killer's on-kill features, and what the damage
  * does to the effects on the target, to its concentration and to whoever was concentrating on something that held it.
@@ -55,6 +55,17 @@ final class DamageApplier {
             settle(source, target, landed);
         }
         return landed.dealt();
+    }
+
+    /**
+     * {@code target} loses Hit Points without taking damage: nothing that reduces damage or that damage sets off has a part in it,
+     * and dropping to 0 is dropping. Returns the Hit Points lost.
+     */
+    int drain(Combatant source, Combatant target, int amount) {
+        boolean wasConscious = target.isConscious();
+        DamageOutcome outcome = target.loseHitPoints(amount);
+        settle(source, target, new Landed(wasConscious, outcome, 0, 0));
+        return outcome.hpLost();
     }
 
     /**

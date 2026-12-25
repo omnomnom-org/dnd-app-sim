@@ -20,8 +20,8 @@ import org.omnomnom.dnd.sim.domain.core.Condition;
  *       ({@link #turnStarts}, {@link #turnEnds}), whatever has become of it.
  *   <li>The save of an effect in two stages, made once, at the end of the bearer's next turn: the effect is over, and on a
  *       failure the second stage comes in its place.
- *   <li>Damage, for an effect that damage ends; being woken, for one that ends so; the end of the concentration that holds it; standing up, for lying
- *       Prone; an escape, or a grip that breaks ({@link #breakHolds}), for what holds its bearer.
+ *   <li>Damage, for an effect that damage ends; being woken, or being healed by a spell, for one that ends so; the end of the
+ *       concentration that holds it; standing up, for lying Prone; an escape, or a grip that breaks ({@link #breakHolds}), for what holds its bearer.
  * </ul>
  */
 final class Effects {
@@ -73,6 +73,15 @@ final class Effects {
         int healed = target.heal(amount);
         if (wasDown && target.isConscious()) {
             liesProne(target);
+        }
+        return healed;
+    }
+
+    /** The same for what a spell restores, which also closes what a spell that heals closes (an infernal wound). */
+    int healByMagic(Combatant target, int amount) {
+        int healed = heal(target, amount);
+        if (healed > 0) {
+            end(target, effect -> effect.limits().endedBy().contains(Limits.EndedBy.HEALING), ConditionChange.ENDED);
         }
         return healed;
     }

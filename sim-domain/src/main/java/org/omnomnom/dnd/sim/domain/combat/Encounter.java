@@ -181,10 +181,12 @@ public final class Encounter {
         // A boss refreshes its legendary actions at the start of its own turn.
         legendary.startTurnOf(c);
         turnStarts(c);
-        if (c.isDying()) {
+        boolean startsAtZero = c.isDying();
+        resolvers.startOfTurn().comesTo(c);
+        if (startsAtZero) {
             // Start of turn: a dying creature rolls a death save and does nothing else.
             rollDeathSave(c);
-        } else {
+        } else if (c.isConscious()) { // what came to it at the start of its turn may have dropped it: then it does nothing at all
             regenerate(c);
             // Spent Recharge actions roll to come back, like Regeneration even on a turn the creature loses.
             resolvers.saveActions().rechargeAtTurnStart(c);
@@ -227,7 +229,7 @@ public final class Encounter {
     }
 
     private void rollDeathSave(Combatant c) {
-        if (c.stable()) {
+        if (c.stable() || c.dead()) {
             return;
         }
         DeathSaveOutcome out = c.rollDeathSave(ctx.rng().stream("death:" + c.id()));

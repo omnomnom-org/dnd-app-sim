@@ -136,15 +136,29 @@ final class Vitals {
             dead = true;
             return new DamageOutcome(maxHp, absorbedByTemp, true, true, 0);
         }
-        if (diesAtZero) {
-            dead = true;
-            return new DamageOutcome(toHp, absorbedByTemp, true, true, 0);
-        }
-        // Drop to 0: unconscious, death saves reset.
+        return dropped(toHp, absorbedByTemp);
+    }
+
+    /** It has just come to 0 Hit Points: dead, or unconscious with its death saves still to make. */
+    private DamageOutcome dropped(int hpLost, int absorbedByTemp) {
+        dead = diesAtZero;
         deathSuccesses = 0;
         deathFailures = 0;
         stable = false;
-        return new DamageOutcome(toHp, absorbedByTemp, true, false, 0);
+        return new DamageOutcome(hpLost, absorbedByTemp, true, dead, 0);
+    }
+
+    /**
+     * Lose {@code amount} Hit Points, or all that are left, without taking damage: Temporary Hit Points do not go first, no
+     * excess kills, and a creature at 0 Hit Points has none to lose.
+     */
+    DamageOutcome lose(int amount) {
+        if (!isConscious() || amount <= 0) {
+            return DamageOutcome.NONE;
+        }
+        int lost = Math.min(hp, amount);
+        hp -= lost;
+        return hp > 0 ? new DamageOutcome(lost, 0, false, false, 0) : dropped(lost, 0);
     }
 
     /** Restore HP. Healing from 0 revives: clears dying/stable and resets death saves. Returns HP restored. */

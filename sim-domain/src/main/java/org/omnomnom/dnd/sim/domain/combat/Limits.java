@@ -2,7 +2,10 @@ package org.omnomnom.dnd.sim.domain.combat;
 
 import java.util.Collections;
 import java.util.EnumSet;
+import java.util.Objects;
 import java.util.Set;
+import org.omnomnom.dnd.sim.domain.core.DamageType;
+import org.omnomnom.dnd.sim.domain.dice.Dice;
 
 /**
  * What an effect does to its bearer beside the conditions it grants, and what ties it to its bearer.
@@ -14,6 +17,7 @@ import java.util.Set;
  * @param nextAttack what it brings to one attack roll still to come, which uses it up
  * @param endedBy what ends it early
  * @param hold the grip it is; null for an effect that is no hold
+ * @param ongoing what it costs the bearer at the start of each of its turns; null for nothing
  */
 public record Limits(
         Speed speed,
@@ -22,24 +26,28 @@ public record Limits(
         boolean actionOrBonus,
         NextAttack nextAttack,
         Set<EndedBy> endedBy,
-        Hold hold) {
+        Hold hold,
+        Ongoing ongoing) {
 
     public Limits {
         endedBy = Collections.unmodifiableSet(endedBy.isEmpty() ? EnumSet.noneOf(EndedBy.class) : EnumSet.copyOf(endedBy));
-        if (nextAttack != NextAttack.NOTHING && (!speed.equals(Speed.UNCHANGED) || noReactions || noHealing || actionOrBonus || hold != null)) {
+        boolean more = !speed.equals(Speed.UNCHANGED) || noReactions || noHealing || actionOrBonus || hold != null || ongoing != null;
+        if (more && nextAttack != NextAttack.NOTHING) {
             throw new IllegalArgumentException("what waits for the next attack roll is an effect of its own: the roll uses it up");
         }
     }
 
     /** No limit at all. */
-    public static final Limits NONE = new Limits(Speed.UNCHANGED, false, false, false, NextAttack.NOTHING, Set.of(), null);
+    public static final Limits NONE = new Limits(Speed.UNCHANGED, false, false, false, NextAttack.NOTHING, Set.of(), null, null);
 
     /** What ends an effect before its time, beside the save its bearer repeats. */
     public enum EndedBy {
         /** Any damage to its bearer. */
         DAMAGE,
         /** Somebody within 5 feet of its bearer who takes an action to wake it. */
-        WAKING
+        WAKING,
+        /** A spell that restores Hit Points to its bearer. */
+        HEALING
     }
 
     /** What an effect does to its bearer's Speed. */
@@ -93,31 +101,48 @@ public record Limits(
      */
     public record Hold(int escapeDc, boolean escapeAtDisadvantage, int reachFt, int limbs, String sparedFrom) {}
 
+    /**
+     * What an effect costs its bearer at the start of each of its turns ("While Poisoned, the target takes 5 (1d10) Poison
+     * damage at the start of each of its turns").
+     *
+     * @param dice how much
+     * @param type the type of the damage; null when the bearer "loses" so many Hit Points, which is no damage: no
+     *     resistance and no Temporary Hit Points stand before it
+     * @param wound the name of a wound of which a creature has one at a time, whoever dealt it ("an infernal wound"): while it
+     *     has one, no other such effect comes upon it; null for what is no such wound
+     */
+    public record Ongoing(Dice dice, DamageType type, String wound) {
+
+        public Ongoing {
+            Objects.requireNonNull(dice, "what an effect costs its bearer is rolled");
+        }
+    }
+
     public Limits withSpeed(Speed v) {
-        return new Limits(v, noReactions, noHealing, actionOrBonus, nextAttack, endedBy, hold);
+        return new Limits(v, noReactions, noHealing, actionOrBonus, nextAttack, endedBy, hold, ongoing);
     }
 
     public Limits withoutReactions() {
-        return new Limits(speed, true, noHealing, actionOrBonus, nextAttack, endedBy, hold);
+        return new Limits(speed, true, noHealing, actionOrBonus, nextAttack, endedBy, hold, ongoing);
     }
 
     public Limits withoutHealing() {
-        return new Limits(speed, noReactions, true, actionOrBonus, nextAttack, endedBy, hold);
+        return new Limits(speed, noReactions, true, actionOrBonus, nextAttack, endedBy, hold, ongoing);
     }
 
     public Limits withActionOrBonus() {
-        return new Limits(speed, noReactions, noHealing, true, nextAttack, endedBy, hold);
+        return new Limits(speed, noReactions, noHealing, true, nextAttack, endedBy, hold, ongoing);
     }
 
     public Limits withNextAttack(NextAttack v) {
-        return new Limits(speed, noReactions, noHealing, actionOrBonus, v, endedBy, hold);
+        return new Limits(speed, noReactions, noHealing, actionOrBonus, v, endedBy, hold, ongoing);
     }
 
     /** The same, ended by that as well. */
     public Limits endingOn(EndedBy v) {
         Set<EndedBy> all = EnumSet.of(v);
         all.addAll(endedBy);
-        return new Limits(speed, noReactions, noHealing, actionOrBonus, nextAttack, all, hold);
+        return new Limits(speed, noReactions, noHealing, actionOrBonus, nextAttack, all, hold, ongoing);
     }
 
     public Limits endingOnDamage() {
@@ -125,7 +150,12 @@ public record Limits(
     }
 
     public Limits withHold(Hold v) {
-        return new Limits(speed, noReactions, noHealing, actionOrBonus, nextAttack, endedBy, v);
+        return new Limits(speed, noReactions, noHealing, actionOrBonus, nextAttack, endedBy, v, ongoing);
+    }
+
+    /** The same, and this at the start of each of its bearer's turns. */
+    public Limits withOngoing(Ongoing v) {
+        return new Limits(speed, noReactions, noHealing, actionOrBonus, nextAttack, endedBy, hold, v);
     }
 
     /** Whether any damage to its bearer ends the effect. */
@@ -133,16 +163,16 @@ public record Limits(
         return endedBy.contains(EndedBy.DAMAGE);
     }
 
-    /** Whether any of it limits the bearer by itself. What ends an effect early does not. */
+    /** Whether any of it does something to the bearer by itself. What ends an effect early does not. */
     public boolean doSomething() {
-        return hold != null || noReactions || noHealing || actionOrBonus || nextAttack != NextAttack.NOTHING || !speed.equals(Speed.UNCHANGED);
+        return limitTurns() || ongoing != null || nextAttack != NextAttack.NOTHING;
     }
 
     /**
      * Whether any of it limits what the bearer may do on its turns: its Speed, its action, its Reaction, its healing, or a grip.
-     * What waits for one attack roll does not.
+     * What waits for one attack roll does not, nor does what it takes at the start of its turns.
      */
     boolean limitTurns() {
-        return doSomething() && nextAttack == NextAttack.NOTHING;
+        return hold != null || noReactions || noHealing || actionOrBonus || !speed.equals(Speed.UNCHANGED);
     }
 }

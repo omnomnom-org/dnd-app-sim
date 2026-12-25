@@ -1,11 +1,14 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
 import org.omnomnom.dnd.sim.domain.combat.spell.BuffSpec;
@@ -99,14 +102,14 @@ final class StatusEffects {
 
     /**
      * Put an effect on the creature, without the conditions it is immune to; an effect of which nothing is left is not
-     * applied. The same effect come again replaces the one that is there and has its ending afresh.
+     * applied, nor is a second wound of a kind that a creature has one of. The same effect come again replaces the one that is there and has its ending afresh.
      *
      * @param moment the moment of the fight it is applied in
      * @return the conditions the creature did not have before
      */
     Set<Condition> apply(EffectSpec spec, int moment) {
         Set<Condition> before = copyOf(conditions);
-        spec.against(immunitiesNow()).ifPresent(felt -> {
+        felt(spec).ifPresent(felt -> {
             active.removeIf(a -> a.spec.isTheSameAs(felt));
             active.add(new ActiveEffect(felt, moment));
             workOutConditions();
@@ -114,9 +117,16 @@ final class StatusEffects {
         return without(conditions, before);
     }
 
-    /** Whether anything of the effect is left for this creature after its condition immunities. */
+    /** Whether anything of the effect is left for this creature: after its condition immunities, and with the wound it has already. */
     boolean takes(EffectSpec spec) {
-        return spec.against(immunitiesNow()).isPresent();
+        return felt(spec).isPresent();
+    }
+
+    private Optional<EffectSpec> felt(EffectSpec spec) {
+        Limits.Ongoing ongoing = spec.limits().ongoing();
+        boolean hasTheWound = ongoing != null && ongoing.wound() != null
+                && any(e -> e.limits().ongoing() != null && ongoing.wound().equals(e.limits().ongoing().wound()));
+        return hasTheWound ? Optional.empty() : spec.against(immunitiesNow());
     }
 
     /** The effects in force, in the order they were applied; a copy, so that they can be ended while going through it. */
@@ -235,6 +245,19 @@ final class StatusEffects {
             left -= ft;
         }
         return Math.max(0, left);
+    }
+
+    /**
+     * The effects that cost the creature something at the start of its turns, in the order they were applied: of those of one
+     * name, from however many creatures, only the most potent one, as with {@link #slowed}.
+     */
+    Collection<EffectSpec> ongoing() {
+        Map<String, EffectSpec> byName = new LinkedHashMap<>();
+        for (EffectSpec effect : all(e -> e.limits().ongoing() != null)) {
+            byName.merge(effect.name(), effect,
+                    (one, other) -> other.limits().ongoing().dice().mean() > one.limits().ongoing().dice().mean() ? other : one);
+        }
+        return byName.values();
     }
 
     /** Whether an effect takes the creature's Reactions. */

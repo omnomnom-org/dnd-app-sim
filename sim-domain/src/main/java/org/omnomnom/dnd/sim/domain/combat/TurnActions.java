@@ -39,7 +39,8 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
     /** The parts of a fight that carry out what a turn, a legendary action or the round asks for. */
     record Resolvers(
             FightContext ctx, WeaponAttackResolver weapons, MovementResolver movement, SpellResolver spells,
-            SaveActionResolver saveActions, SpecialMoves specialMoves, Effects effects, Concentration concentration) {
+            SaveActionResolver saveActions, SpecialMoves specialMoves, Effects effects, Concentration concentration,
+            StartOfTurn startOfTurn) {
 
         /** Wire the parts together over one fight's shared context. */
         static Resolvers create(FightContext ctx) {
@@ -53,7 +54,7 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
             WeaponAttackResolver weapons = new WeaponAttackResolver(ctx, rolls, applier, riders);
             MovementResolver movement = new MovementResolver(ctx, weapons, effects);
             return new Resolvers(ctx, weapons, movement, new SpellResolver(ctx, rolls, applier, riders, effects),
-                    saveActions, new SpecialMoves(ctx, movement, weapons, saveActions), effects, concentration);
+                    saveActions, new SpecialMoves(ctx, movement, weapons, saveActions), effects, concentration, new StartOfTurn(ctx, applier));
         }
     }
 

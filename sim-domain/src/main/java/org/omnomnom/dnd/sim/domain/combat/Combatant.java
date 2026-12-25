@@ -278,6 +278,15 @@ public final class Combatant {
         if (bodyHit && activeForm != null && vitals.tempHp() == 0) {
             activeForm = null;
         }
+        return dropping(outcome);
+    }
+
+    /** Lose Hit Points without taking damage ("the target loses 5 (1d10) Hit Points"): {@link Vitals#lose}. */
+    DamageOutcome loseHitPoints(int amount) {
+        return dropping(vitals.lose(amount));
+    }
+
+    private DamageOutcome dropping(DamageOutcome outcome) {
         if (outcome.dropped() && !outcome.died()) {
             removeCondition(Condition.UNCONSCIOUS); // represented by isDying()
         }

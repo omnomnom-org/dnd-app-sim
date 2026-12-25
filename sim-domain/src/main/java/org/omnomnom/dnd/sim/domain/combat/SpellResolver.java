@@ -189,7 +189,7 @@ final class SpellResolver {
     /** Target is an ally; restore HP (reviving if at 0). */
     private Outcome heal(Cast c, SpellKind.Heal heal) {
         int amount = heal.dice().at(c.slotLevel(), c.self().level()).roll(c.damageStream()) + (heal.addSpellMod() ? c.spellMod() : 0);
-        return new Outcome(0, effects.heal(c.target(), amount), 1);
+        return new Outcome(0, effects.healByMagic(c.target(), amount), 1);
     }
 
     /** The target is the creature the caster has marked now; what that does is in {@link Marks}. */
