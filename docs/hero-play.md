@@ -328,10 +328,14 @@ and monsters alike and is not in the seed (below).
 
 **So whoever chooses among its attacks weighs it.** With an enemy at arm's length a ranged attack counts for 0.6 of its usual
 worth, the policy's assumed chance to hit: two rolls that must both hit. That holds for each attack of a stat block's routine
-(the longsword or the longbow), for one weapon against another, for a spell with an attack roll against the weapon and against
-the other spells, and for what a creature falls back on. A spell that asks for a saving throw is worth what it always is. A
-Gnoll Warrior beside a hero uses its Rend, a point weaker than its Bone Bow, and a lone cleric throws a fifth of its Guiding
-Bolts beside an enemy where it threw half. No other source of Disadvantage is weighed.
+(the longsword or the longbow), for one weapon against another, for a cantrip with an attack roll against the weapon and against
+the other spells, and for what a creature falls back on. A spell that asks for a saving throw is worth what it always is. So a
+Gnoll Warrior beside a hero uses its Rend, a point weaker than its Bone Bow. No other source of Disadvantage is weighed.
+
+**A levelled spell with an attack roll keeps its usual worth there**, less the price of its slot. That price (1.5 for each
+level) is a flat guess at what the slot would do later. A Guiding Bolt marked down against it stayed uncast to the end of a
+lone cleric's fight, and cost it 0.06, 0.04 and 0.06 of its fights at levels 5, 11 and 17 when it was tried. So a cleric
+throws about half of its Guiding Bolts beside an enemy, at Disadvantage.
 
 **Nobody steps away first or Disengages**, and nobody attacks somebody else for it: whom a creature attacks, and how near it
 goes, is settled as if nobody stood beside it. So an archer still shoots past the hero beside it at one its blade does not reach. A
@@ -481,18 +485,16 @@ same runs, against rules version 5:
 
 | | Before | After |
 |---|---|---|
-| Solo, mean of the twelve builds | 0.60 / 0.61 / 0.54 / 0.40 | 0.60 / 0.64 / 0.58 / 0.43 |
+| Solo, mean of the twelve builds | 0.60 / 0.61 / 0.54 / 0.40 | 0.60 / 0.65 / 0.59 / 0.43 |
 | Party, mean of the thirteen heroes | 0.63 / 0.80 / 0.74 / 0.45 | 0.65 / 0.81 / 0.73 / 0.46 |
 
 - **Alone**, the rogue wins 0.56 / 0.39 / 0.47 / 0.34 of its fights where it won 0.27 / 0.17 / 0.05 / 0.00: Steady Aim and
   its Sneak Attack. Whoever makes several attacks gains by those that are no longer lost: the monk 0.09, 0.14, 0.07 and
   0.04, the barbarian 0.10 and the fighter 0.08 at level 5. The ranger's mark moves, but it shoots beside an enemy more
   often than not: 0.50 / 0.68 / 0.52 / 0.41 where it was 0.55 / 0.67 / 0.50 / 0.34. The casters lose by the same rule,
-  the cleric 0.07 to 0.11 and the bard 0.14 at level 3, where it lives by its crossbow. From level 5 on about half
-  of what the cleric loses is the policy's: beside an enemy it finds a Guiding Bolt not worth its slot and throws a Sacred Flame, and alone, with one fight
-  to win, it has no better use for the slot.
+  the cleric 0.03 to 0.09 and the bard 0.14 at level 3, where it lives by its crossbow.
 - **In a party** the rogue gains most, as a hero (0.52 to 0.60 at level 3) and as a filler. The monsters gain too, since
-  what is left of a routine goes to the next hero: with that rule for the heroes alone the party's mean would be 0.66 /
+  what is left of a routine goes to the next hero: with that rule for the heroes alone the party's mean would be 0.65 /
   0.82 / 0.77 / 0.47. That they draw a blade beside a hero costs a party 0.02 at level 3 and nothing above. (What-if runs of the
   same fights.)
 - The lethargy after a Haste moves no mean by more than 0.002, and a Haste still pays: without it the party's mean at
