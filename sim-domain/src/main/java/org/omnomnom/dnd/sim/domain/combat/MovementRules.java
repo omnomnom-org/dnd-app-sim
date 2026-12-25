@@ -74,12 +74,12 @@ final class MovementRules {
     /**
      * The attack {@code c} makes on {@code mover} as an opportunity attack: of the melee attacks it can make right now (a
      * Wild Shape form strikes with the form's attack) the one that deals it the most, the first of equals; empty when it
-     * has none.
+     * has none. A creature is taken to hold its main weapon between its turns, so an archer that carries a sword makes none.
      */
     static Optional<AttackProfile> opportunityWeapon(Combatant c, Combatant mover) {
         List<AttackProfile> melee = new ArrayList<>();
         for (AttackProfile attack : c.activeAttacks()) {
-            if (attack.kind() == AttackKind.MELEE) {
+            if (attack.kind() == AttackKind.MELEE && attack.isInHand()) {
                 melee.add(attack);
             }
         }

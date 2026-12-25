@@ -122,10 +122,11 @@ class SpecialMovesTest {
         assertThat(pack.skirmish.events()).extracting(e -> e.getClass().getSimpleName())
                 .containsExactly("Attack", "AbilityUse", "Move", "Attack");
         assertThat(pack.skirmish.of(CombatEvent.AbilityUse.class)).containsExactly(used("Rampage", BONUS_ACTION));
-        TurnApi next = pack.skirmish.turnOf(pack.gnoll, SPEED);
-        assertThat(next.attack(pack.far, REND)).isPresent();
         pack.near.setPosition(at(7, 5));
+        TurnApi next = pack.skirmish.turnOf(pack.gnoll, SPEED);
+        assertThat(next.attack(pack.near, REND)).isPresent();
         assertThat(next.attack(pack.near, REND)).as("one attack a turn").isEmpty();
+        assertThat(next.resources().hurtTheBloodied()).as("there would be a reason for it").isTrue();
         assertThat(next.availableMoves()).as("once a day").isEmpty();
         assertThat(next.rampage(RAMPAGE, pack.near, null)).isFalse();
     }

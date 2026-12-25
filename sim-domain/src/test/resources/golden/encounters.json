@@ -1,6 +1,6 @@
 {
  "about": "Recorded from this engine by ./gradlew recordGoldenFiles. Do not edit. Record it again only when the engine is meant to behave differently: that is a behaviour change that must be explained in the pull request.",
- "stamp": {"rulesVersion":7,"libraryVersion":2,"input":"2e09f0ea69d8c659a0dffe85ca4caf2726b39a294bc321884ba081e302fdba4d"},
+ "stamp": {"rulesVersion":9,"libraryVersion":2,"input":"2e09f0ea69d8c659a0dffe85ca4caf2726b39a294bc321884ba081e302fdba4d"},
  "results": [
   {
    "name": "melee-brawl",
@@ -884,23 +884,23 @@
     {"kind":"deathSave","id":"g1","d20":4,"success":false},
     {"kind":"deathSave","id":"g2","d20":15,"success":true},
     {"kind":"turn","id":"rog","round":4},
-    {"kind":"dash","id":"rog"},
     {
      "kind": "move",
      "id": "rog",
      "from": {"x":9,"y":6},
-     "to": {"x":16,"y":6},
-     "costFt": 35,
-     "path": [{"x":9,"y":6},{"x":10,"y":6},{"x":11,"y":6},{"x":12,"y":6},{"x":13,"y":6},{"x":14,"y":6},{"x":15,"y":6},{"x":16,"y":6}]
+     "to": {"x":15,"y":6},
+     "costFt": 30,
+     "path": [{"x":9,"y":6},{"x":10,"y":6},{"x":11,"y":6},{"x":12,"y":6},{"x":13,"y":6},{"x":14,"y":6},{"x":15,"y":6}]
     },
+    {"kind":"attack","attacker":"rog","target":"a1","weapon":"shortbow","d20":18,"hit":true,"crit":false,"damage":7},
     {"kind":"turn","id":"rgr","round":4},
     {"kind":"marked","source":"rgr","target":"a1"},
     {"kind":"attack","attacker":"rgr","target":"a1","weapon":"longbow","d20":14,"hit":true,"crit":false,"damage":10},
-    {"kind":"attack","attacker":"rgr","target":"a1","weapon":"longbow","d20":19,"hit":true,"crit":false,"damage":14},
     {"kind":"down","id":"a1"},
-    {"kind":"death","id":"a1"},
+    {"kind":"attack","attacker":"rgr","target":"a2","weapon":"longbow","d20":19,"hit":true,"crit":false,"damage":6},
     {"kind":"turn","id":"a2","round":4},
     {"kind":"attack","attacker":"a2","target":"ftr","weapon":"shortbow","d20":20,"hit":true,"crit":true,"damage":3},
+    {"kind":"deathSave","id":"a1","d20":14,"success":true},
     {"kind":"deathSave","id":"brute","d20":15,"success":true},
     {"kind":"round","round":5},
     {"kind":"turn","id":"ftr","round":5},
@@ -916,11 +916,8 @@
     {"kind":"deathSave","id":"g1","d20":15,"success":true},
     {"kind":"deathSave","id":"g2","d20":10,"success":true},
     {"kind":"turn","id":"rog","round":5},
-    {"kind":"move","id":"rog","from":{"x":16,"y":6},"to":{"x":17,"y":8},"costFt":10,"path":[{"x":16,"y":6},{"x":17,"y":7},{"x":17,"y":8}]},
+    {"kind":"move","id":"rog","from":{"x":15,"y":6},"to":{"x":17,"y":8},"costFt":10,"path":[{"x":15,"y":6},{"x":16,"y":7},{"x":17,"y":8}]},
     {"kind":"attack","attacker":"rog","target":"a2","weapon":"rapier","d20":11,"hit":true,"crit":false,"damage":10},
-    {"kind":"turn","id":"rgr","round":5},
-    {"kind":"marked","source":"rgr","target":"a2"},
-    {"kind":"attack","attacker":"rgr","target":"a2","weapon":"longbow","d20":19,"hit":true,"crit":false,"damage":11},
     {"kind":"down","id":"a2"},
     {"kind":"end","round":5,"winner":"party"}
    ],
@@ -931,7 +928,7 @@
     {"id":"g1","hp":0,"tempHp":0,"dead":false,"stable":false,"x":8,"y":5},
     {"id":"g2","hp":0,"tempHp":0,"dead":false,"stable":false,"x":8,"y":6},
     {"id":"g3","hp":0,"tempHp":0,"dead":true,"stable":false,"x":8,"y":7},
-    {"id":"a1","hp":0,"tempHp":0,"dead":true,"stable":false,"x":17,"y":5},
+    {"id":"a1","hp":0,"tempHp":0,"dead":false,"stable":false,"x":17,"y":5},
     {"id":"a2","hp":0,"tempHp":0,"dead":false,"stable":false,"x":17,"y":9},
     {"id":"brute","hp":0,"tempHp":0,"dead":false,"stable":false,"x":7,"y":7}
    ]

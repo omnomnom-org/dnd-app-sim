@@ -125,8 +125,10 @@ until the D1 report store lands.
   `Legendary Resistance`** (cost `none`, 0 and 0) says that a saving throw that failed succeeds instead.
 - A monster's `Charge`, `Rampage` and `Teleport` (since rules version 9) log an `ability` event of that name at the cost
   `bonus-action` (one `Teleport` costs `action`), with 0 `targets` and 0 `damage`. A teleport's `move`, and the `move` and the
-  `attack` of a rampage, follow it. After a charge the next `move` may cost up to one and a half times the creature's Speed, for
-  the xorn twice. A Recharge that such a move spends is rolled for with `recharge` events as any other.
+  `attack` of a rampage, follow it. A charge adds half the creature's Speed, for the xorn all of it, to
+  the movement of that turn: the walk after it, all its `move` events together, may cost up to one and a half times the Speed (the
+  xorn: twice), and after a `Charge` and a `dash` up to two and a half times (the xorn: three times). A Recharge that such a move
+  spends is rolled for with `recharge` events as any other.
 - A monster dies when it drops to 0 Hit Points (rules version 7): `down` and `death` come together, and no `deathSave` of
   a monster is ever logged. A hero still rolls.
 - An area that deals damage (a spell with an area, a breath, an emanation) also hurts the opponents that lie in it at
@@ -150,8 +152,8 @@ until the D1 report store lands.
   `sim/src/combat/encounter.ts`, and `ability` (a creature used a named ability that is neither an attack nor a spell,
   such as a breath weapon, a Charge or Steady Aim), `recharge` (it rolled to get such an action back), `dash` (it
   spent its action on the Dash action, for extra movement equal to its Speed that turn) and `condition` are this
-  service's own. A `dash` comes before the `move` it pays for, which may then cost up to twice the creature's Speed,
-  and no `attack` by that creature follows on that turn; a Bonus Action may (a `spell`, an `ability`). The shared
+  service's own. A `dash` comes before the `move` it pays for, which may then cost up to twice the creature's Speed
+  (more after a `Charge`, see above), and no `attack` by that creature follows on that turn; a Bonus Action may (a `spell`, an `ability`). The shared
   policy takes the Dash seldom: only when the walk ends where no opponent can walk up and strike (see
   [monster-fidelity.md](../monster-fidelity.md#one-creature-to-a-cell-and-how-creatures-move)). A `move` carries the
   `path` it walked, from `from` to `to`: a walk that an opportunity attack interrupts is logged as one `move` for each

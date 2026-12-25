@@ -223,6 +223,21 @@ final class MovementTactics {
     }
 
     /**
+     * Whether {@code moreFt} of movement beside what it has left would take the creature farther: within {@code rangeFt} of one of
+     * {@code enemies}, none of whom it has in hand without, or on a longer walk towards {@code preferred} than it makes now. A
+     * creature that is shut in, or stands as near as it can get, gains nothing by it.
+     */
+    boolean walksFartherWith(int moreFt, Combatant preferred, int rangeFt, List<Combatant> enemies) {
+        Ground farther = new Ground(api, movementFt() + moreFt, 0, false);
+        return enemies.stream().anyMatch(enemy -> afterAWalk(farther, enemy, rangeFt).isPresent())
+                || feet(planned(farther, farther.plain, Optional.empty(), preferred, rangeFt)) > feet(plan(preferred, rangeFt, false));
+    }
+
+    private static int feet(Optional<Approach> walk) {
+        return walk.map(Approach::feet).orElse(0);
+    }
+
+    /**
      * An opponent that can be attacked with a walk of its own.
      *
      * @param walk the walk to where it is attacked from; null when it can be attacked from where the creature stands
@@ -318,6 +333,22 @@ final class MovementTactics {
     }
 
     /**
+     * Make the plain move towards {@code target} if the creature can use its action from where that ends, though it does not
+     * bring it within {@code rangeFt}: a fighter that cannot come to blows this turn walks as near as it can and throws.
+     * Returns whether it can; if not, it has not moved.
+     *
+     * @param actsFrom whether the creature can do something with its action from this cell
+     */
+    boolean closeInIf(Combatant target, int rangeFt, Predicate<Cell> actsFrom) {
+        Optional<Approach> plain = plainMove(target, rangeFt);
+        if (!actsFrom.test(plain.map(Approach::destination).orElse(api.self().position()))) {
+            return false;
+        }
+        plain.flatMap(Approach::route).ifPresent(this::walk);
+        return true;
+    }
+
+    /**
      * {@link #closeIn}, or the Dash action and a longer walk, for what the creature means to use its action on.
      * Returns whether it Dashed: its action is then spent, and it attacks nobody this turn.
      *
@@ -408,9 +439,9 @@ final class MovementTactics {
      * else arrives: measured on the libraries, the side that Dashed whenever its action would otherwise go unused
      * lost more fights for it. So a creature Dashes only when the walk ends beyond the reach of every opponent that
      * can act: farther from each, as the crow flies, than that opponent's Speed and the reach of its strongest melee
-     * attack together, so that none can walk up and strike it with a plain move. An opponent with no melee attack, or
-     * one that cannot act, does not keep it from Dashing. It is read off straight distances and asks the planner
-     * nothing.
+     * attack together, so that none can walk up and strike it with a plain move. An opponent with no melee attack, an
+     * archer with a sword at its side (it shoots and does not walk up), or one that cannot act, does not keep it from
+     * Dashing. It is read off straight distances and asks the planner nothing.
      */
     private boolean worthADash(Cell end, List<Combatant> enemies) {
         Grid grid = api.grid();
@@ -419,7 +450,7 @@ final class MovementTactics {
 
     /** Whether a plain move brings {@code opponent} within reach of a creature this many feet off, as the crow flies. */
     private static boolean walksUpAndStrikes(Combatant opponent, int distanceFt) {
-        List<AttackProfile> melee = opponent.activeAttacks().stream().filter(a -> a.kind() == AttackKind.MELEE).toList();
+        List<AttackProfile> melee = opponent.activeAttacks().stream().filter(a -> a.kind() == AttackKind.MELEE && a.isInHand()).toList();
         return Picks.firstMax(melee, AttackProfile::averageDamage)
                 .filter(weapon -> distanceFt <= Conditions.effectiveSpeedFt(opponent) + weapon.reachFtOrDefault())
                 .isPresent();
@@ -432,7 +463,11 @@ final class MovementTactics {
     private Optional<Approach> plan(Combatant target, int rangeFt, boolean dashing) {
         Ground here = ground();
         Reachable within = dashing ? here.dashing() : here.plain;
-        Optional<Approach> known = dashing ? Optional.empty() : here.arrival(target, rangeFt);
+        return planned(here, within, dashing ? Optional.empty() : here.arrival(target, rangeFt), target, rangeFt);
+    }
+
+    /** The same on ground that is laid out, with the movement of {@code within}; {@code known} is the walk that arrives, if it was asked for before. */
+    private Optional<Approach> planned(Ground here, Reachable within, Optional<Approach> known, Combatant target, int rangeFt) {
         Approach direct = known.orElseGet(() -> within.toward(target.position(), rangeFt));
         if (direct.exits() == 0 || (direct.arrives() && acceptable(direct, here.threats))) {
             return Optional.of(direct);

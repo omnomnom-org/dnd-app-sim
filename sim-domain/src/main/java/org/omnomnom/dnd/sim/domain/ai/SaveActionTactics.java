@@ -13,6 +13,7 @@ import org.omnomnom.dnd.sim.domain.combat.SaveAction;
 import org.omnomnom.dnd.sim.domain.combat.TurnApi;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.Picks;
+import org.omnomnom.dnd.sim.domain.grid.Area;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.GridMath;
 
@@ -28,7 +29,9 @@ import org.omnomnom.dnd.sim.domain.grid.GridMath;
  * The aims considered are the cells of the conscious opponents.
  *
  * <p>One that is a part of the creature's Multiattack is used in its place in that routine, when it is worth more than the
- * attack it takes the place of ({@link #usedInRoutine}). Used alone, instead of all attacks, it has to be worth more than the
+ * attack it takes the place of ({@link #usedInRoutine}). There one that does something to a single creature is for the creature
+ * that the attack would be made at, and for nobody else, as long as that attack can be made: a creature that has begun on one
+ * opponent does not turn to a fresh one because there is more left of it to hurt. Used alone, instead of all attacks, it has to be worth more than the
  * whole routine, itself included.
  *
  * <p>Only a creature with save actions gets anywhere here. For any other, each entry point asks the turn for its
@@ -146,26 +149,33 @@ final class SaveActionTactics {
 
     /**
      * Use the best of these {@code actions}, those that one part of the creature's attack routine may be, in place of the attack
-     * that part would else be: of those that are ready, the one that is worth the most aimed as well as it can be from
-     * where the creature stands, if that is strictly more than {@code otherwise}. Returns whether one was used.
+     * that part would else be: of those that are ready, the one that is worth the most from where the creature stands, if that
+     * is strictly more than {@code otherwise}. One that catches a single creature is aimed at {@code attacked}, any other as well
+     * as it can be. Returns whether one was used.
      *
+     * @param attacked whom the attack would be made at; null when none can be made, and then every action is aimed as well as it can be
      * @param otherwise what is expected of the attack; 0 when none can be made
      */
-    static boolean usedInRoutine(TurnApi api, List<SaveAction> actions, double otherwise) {
-        return bestFromHere(api, actions)
+    static boolean usedInRoutine(TurnApi api, List<SaveAction> actions, Combatant attacked, double otherwise) {
+        return bestFromHere(api, actions, attacked)
                 .filter(best -> best.value() > otherwise)
                 .filter(best -> api.useInRoutine(best.action(), best.aim()).isPresent())
                 .isPresent();
     }
 
-    /** What the best of these actions is worth from where the creature stands; 0 when none is ready or catches anybody. */
-    static double worthFromHere(TurnApi api, List<SaveAction> actions) {
-        return bestFromHere(api, actions).map(Plan::value).orElse(0.0);
+    /**
+     * What the best of these actions is worth from where the creature stands, in place of an attack at {@code attacked} (null: of
+     * none); 0 when none is ready or catches anybody.
+     */
+    static double worthFromHere(TurnApi api, List<SaveAction> actions, Combatant attacked) {
+        return bestFromHere(api, actions, attacked).map(Plan::value).orElse(0.0);
     }
 
     /**
      * What the best of these actions is worth before the creature moves: from where it stands or, for one that catches nobody
-     * from there, against {@code target} alone once the creature has closed in on it. 0 when none is ready.
+     * from there, against {@code target} alone once the creature has closed in on it. 0 when none is ready. It is asked for by
+     * a creature that weighs its routine against a save action used alone, and counts one as it would count alone, whoever it
+     * would be aimed at: so an action that the routine has is never worth more without the rest of it.
      */
     static double worthOnceCloseTo(TurnApi api, List<SaveAction> actions, Combatant target) {
         return readyAmong(api, actions).stream().mapToDouble(action -> fromHereOrOnceClose(api, action, target).value()).max().orElse(0);
@@ -184,9 +194,22 @@ final class SaveActionTactics {
                 : worthOnceClose(api, action, target);
     }
 
-    private static Optional<Plan> bestFromHere(TurnApi api, List<SaveAction> actions) {
-        List<Plan> plans = readyAmong(api, actions).stream().map(action -> bestAim(api, action)).flatMap(Optional::stream).toList();
+    private static Optional<Plan> bestFromHere(TurnApi api, List<SaveAction> actions, Combatant attacked) {
+        List<Plan> plans = readyAmong(api, actions).stream()
+                .map(action -> attacked != null && isForOne(action) ? aimedAt(api, action, attacked) : bestAim(api, action))
+                .flatMap(Optional::stream).toList();
         return Picks.firstMax(plans, Plan::value);
+    }
+
+    private static boolean isForOne(SaveAction action) {
+        return action.area() instanceof Area.Single;
+    }
+
+    /** The action aimed at {@code target}; empty when it does not catch it from where the creature stands. */
+    private static Optional<Plan> aimedAt(TurnApi api, SaveAction action, Combatant target) {
+        return api.saveActionVictims(action, target.position()).contains(target)
+                ? Optional.of(new Plan(action, target.position(), worth(action, target)))
+                : Optional.empty();
     }
 
     /** Those of {@code actions} whose limits let the creature use them now. The engine is not asked about none. */

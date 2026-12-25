@@ -22,6 +22,7 @@ import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
+import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
@@ -175,6 +176,24 @@ class RoutineSaveActionPolicyTest {
                 .as("60 ft away its move brings it within 30").containsExactly("[Breath on 1]");
     }
 
+    /**
+     * 90 ft off its walk brings the hero within the 60 ft of the glare. On its next turn there is nothing the glare could do, to a
+     * hero that has become immune or because it is spent: that is no reason to stay within its range and not to Dash.
+     */
+    @Test
+    void aPartThatWouldDoNothingDoesNotKeepItFromADash() {
+        Cell far = new Cell(28, 10);
+        SaveAction glare = new SaveAction("Glare", Cost.ACTION, new Area.Single(60), Ability.WIS, 15, Dice.of(0, 1, 40), DamageType.PSYCHIC,
+                List.of(), false, true, new Usage.AtWill(), List.of(), null);
+        Combatant steadfast = new Combatant(CombatantSpec.builder("a", "a", Side.PARTY, 5, AbilityScores.allTens(), 15, STURDY)
+                .saveBonuses(Map.of(Ability.WIS, 50)).position(far).build());
+        assertThat(deeds(2, beast(List.of(routine(attack(BITE), use(glare)))), steadfast)).containsExactly("[Glare on 1]", "Dash");
+        SaveAction once = action("Gaze", new Area.Single(60), 40, new Usage.PerDay(1));
+        assertThat(deeds(2, beast(List.of(routine(attack(BITE), attackOr(CLAW, once)))), hero("a", far))).containsExactly("[Gaze on 1]", "Dash");
+        SaveAction again = action("Gaze", new Area.Single(60), 40, new Usage.AtWill());
+        assertThat(deeds(2, beast(List.of(routine(attack(BITE), attackOr(CLAW, again)))), hero("a", far))).containsExactly("[Gaze on 1]", "[Gaze on 1]");
+    }
+
     /** A bite reaches 10 ft and the coils 5: it goes near enough for both, and not nearer than its attacks need when the coils only take the place of one. */
     @Test
     void itClosesInForAPartThatIsNeverAnAttack() {
@@ -192,6 +211,63 @@ class RoutineSaveActionPolicyTest {
         Combatant beast = beast(List.of(routine(attack(BITE), use(action("Gaze", new Area.Single(60), 40, new Usage.AtWill())))));
         assertThat(deeds(1, beast, hero("a", new Cell(16, 10)))).containsExactly("Bite at a", "[Gaze on 1]");
         assertThat(beast.position()).isEqualTo(new Cell(14, 10));
+    }
+
+    /**
+     * Two heroes in reach, the one it attacks nearly down and the other fresh. The gaze is expected to do 40, but no more than what
+     * is left: it is for the wounded one, and not worth the claw there, however much more it would do to the other.
+     */
+    @Test
+    void whatCatchesOneCreatureIsForTheOneItAttacks() {
+        AttackRoutine routine = routine(attack(BITE), attackOr(CLAW, action("Gaze", new Area.Single(60), 80, new Usage.AtWill())));
+        Combatant dying = hurt(hero("dying", EAST), 961);
+        Combatant fresh = hero("fresh", new Cell(10, 11));
+        assertThat(deeds(1, beast(List.of(routine)), fresh, dying)).as("9 of 39 are left after the bite").containsExactly("Bite at dying", "Claw at dying");
+        assertThat(fresh.hp()).isEqualTo(STURDY);
+        Combatant wounded = hurt(hero("wounded", EAST), 900);
+        assertThat(deeds(1, beast(List.of(routine)), fresh, wounded)).as("70 of 100").containsExactly("Bite at wounded", "[Gaze on 1]");
+        assertThat(wounded.isConscious()).isFalse();
+        assertThat(fresh.hp()).isEqualTo(STURDY);
+    }
+
+    /** An area goes where it does most, and so does a part that is no attack, or whose attack reaches nobody. */
+    @Test
+    void anythingElseIsAimedAsWellAsItCanBe() {
+        Combatant[] heroes = {hero("fresh", new Cell(10, 11)), hurt(hero("dying", EAST), 961)};
+        assertThat(deeds(1, beast(List.of(routine(attack(BITE), attackOr(CLAW, action("Burst", new Area.Sphere(5, 60), 80, new Usage.AtWill()))))), heroes[0], heroes[1]))
+                .containsExactly("Bite at dying", "[Burst on 2]");
+        SaveAction gaze = action("Gaze", new Area.Single(60), 80, new Usage.AtWill());
+        Combatant fresh = hero("fresh", new Cell(10, 11));
+        assertThat(deeds(1, beast(List.of(routine(attack(BITE), use(gaze)))), fresh, hurt(hero("dying", EAST), 961))).containsExactly("Bite at dying", "[Gaze on 1]");
+        assertThat(fresh.hp()).isEqualTo(STURDY - 80);
+    }
+
+    /** What a routine is chosen for is what it will do: 80 to the fresh hero is no reason for the one that goes at the other. */
+    @Test
+    void aRoutineIsChosenByWhatItDoesToTheOneItAttacks() {
+        SaveAction gaze = action("Gaze", new Area.Single(60), 80, new Usage.AtWill());
+        List<AttackRoutine> either = List.of(routine(attackOr(CLAW, gaze)), routine(attack(BITE)));
+        assertThat(deeds(1, beast(either), hero("fresh", new Cell(10, 11)), hurt(hero("dying", EAST), 991))).containsExactly("Bite at dying");
+        // Nor does it turn to the fresh one with the gaze alone: 40 there is no more than the routine that has the gaze is counted for.
+        assertThat(deeds(1, beast(List.of(either.getFirst())), hero("fresh", new Cell(10, 11)), hurt(hero("dying", EAST), 991))).containsExactly("Claw at dying");
+    }
+
+    /** From 60 ft the claw reaches nobody: then the glare, for one who lies Prone, is for the other hero, and worth more than the burst. */
+    @Test
+    void outOfTheReachOfItsAttackAPartCountsForWhomeverItCatches() {
+        SaveAction glare = new SaveAction("Glare", Cost.ACTION, new Area.Single(60), Ability.DEX, 15, Dice.of(0, 1, 80), DamageType.FIRE,
+                List.of(), false, false, new Usage.AtWill(), List.of(), SaveAction.TargetState.PRONE);
+        SaveAction burst = action("Burst", new Area.Sphere(5, 60), 20, new Usage.AtWill());
+        Combatant lying = hero("lying", new Cell(28, 20));
+        lying.addCondition(Condition.PRONE);
+        assertThat(deeds(1, beast(List.of(routine(attackOr(CLAW, glare)), routine(use(burst)))), hurt(hero("dying", new Cell(28, 10)), 900), lying))
+                .containsExactly("[Glare on 1]");
+        assertThat(lying.hp()).isEqualTo(STURDY - 80);
+    }
+
+    private static Combatant hurt(Combatant hero, int damage) {
+        hero.takeDamage(damage);
+        return hero;
     }
 
     /** The bite drops the first hero: the save action goes at the other, and so does the last claw. */

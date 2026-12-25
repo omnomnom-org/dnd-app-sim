@@ -81,6 +81,7 @@ class ClassNumbersTest {
             assertThat(focus).isEqualTo(level);
             martialArts.onTurnStart(monk);
             assertThat(martialArts.bonusAttackActions(monk)).as("level %d", level).isEqualTo(strikes.get(level));
+            martialArts.onBonusStrike(monk);
             assertThat(monk.resourceCount("focus")).isEqualTo(focus - 1);
         }
     }

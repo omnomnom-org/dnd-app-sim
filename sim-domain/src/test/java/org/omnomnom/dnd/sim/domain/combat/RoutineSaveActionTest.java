@@ -137,6 +137,18 @@ class RoutineSaveActionTest {
         assertThat(hasted.attack(hero, BITE)).isPresent();
     }
 
+    /** Nor does a strike that a feature gives beside the action, though it pays for a bite. */
+    @Test
+    void aStrikeBesideTheActionDoesNotPayForItEither() {
+        TurnResources left = new TurnResources(SPEED, 0);
+        left.action = false;
+        left.bonusStrikes = 1;
+        TurnApi striking = TurnActions.begin(behir, left, skirmish.resolvers());
+        assertThat(striking.useInRoutine(CONSTRICT, hero.position())).isEmpty();
+        assertThat(striking.attack(hero, BITE)).isPresent();
+        assertThat(striking.attack(hero, BITE)).isEmpty();
+    }
+
     /** It dropped whoever held it: from then on it may walk, as after an attack. */
     @Test
     void aCreatureItFreesByItMayWalkOn() {

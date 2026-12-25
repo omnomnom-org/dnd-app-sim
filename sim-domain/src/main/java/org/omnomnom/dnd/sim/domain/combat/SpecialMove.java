@@ -15,6 +15,11 @@ public sealed interface SpecialMove extends Limited {
      */
     record Charge(String name, boolean halfSpeed) implements SpecialMove {
 
+        /** How many feet it adds to the movement of a creature with this Speed. */
+        public int feet(int speedFt) {
+            return halfSpeed ? speedFt / 2 : speedFt;
+        }
+
         @Override
         public SaveAction.Usage usage() {
             return new SaveAction.Usage.AtWill();
