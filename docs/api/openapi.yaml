@@ -1040,8 +1040,9 @@ components:
         - an aura that a creature starts its turn in (`Stench`; cost `none`): one event for each creature that saves,
           with 0 damage;
         - what an effect costs its bearer at the start of its turn (a poison, an infernal wound), with the name of the
-          attack or action it came with and cost `none`. `source` is whoever caused it, and `damage` the Hit Points
-          the bearer lost. Logged after everything the loss caused;
+          attack or action it came with and cost `none`. `source` is whoever caused it. A poison's `damage` is what
+          the bearer's defenses left of it and `taken` the Hit Points it lost by it; a wound that costs Hit Points
+          without damage has those it lost in both. Logged after everything the loss caused;
         - `Escape`: an action spent on breaking free, with 0 targets and 0 damage;
         - `Wake`: an action spent on waking an ally, with 0 targets and 0 damage;
         - a rogue's `Steady Aim`, with 0 targets and 0 damage;

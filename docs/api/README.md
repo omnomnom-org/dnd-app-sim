@@ -133,7 +133,8 @@ until the D1 report store lands.
   `Wake` at the cost `action`, with 0 `targets` and 0 `damage`; the `condition` events with the cause `woken` follow.
   **Damage that goes on** (a poison, an infernal wound) is an `ability` event at the start of the turn of the creature
   that bears it: the `source` is whoever caused it, the name that of the attack or action it came with, the cost `none`,
-  1 in `targets` and in `damage` the Hit Points lost. It follows what it caused (`down`, `death`, `deathSave`), and for
+  1 in `targets`, and `damage` and `taken` as for any other damage; a wound that costs Hit Points without damage has those the
+  creature lost in both. It follows what it caused (`down`, `death`, `deathSave`), and for
   a creature that lies at 0 Hit Points it is 0 and 0, as for an area. **An aura that a turn starts in** (`Stench`, `Fear
   Aura`, `Vile Appearance`) logs one such event for each creature that saves against it, with 0 `damage`. **A push or a
   pull** is a `move` of the creature that is moved, with `costFt` 0 and its whole path; it comes before the conditions
