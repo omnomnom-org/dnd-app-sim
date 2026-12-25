@@ -13,9 +13,11 @@ import org.omnomnom.dnd.sim.domain.ai.TacticalPolicy;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.Encounter;
+import org.omnomnom.dnd.sim.domain.combat.Feature;
 import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
+import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.content.BuildProgression;
 import org.omnomnom.dnd.sim.domain.content.ClassInfo;
 import org.omnomnom.dnd.sim.domain.content.build.BuildSpec;
@@ -231,12 +233,12 @@ class ContentIntegrationTest {
                 .containsExactly("burning-hands", "scorching-ray", "fireball", "hold-person", "hypnotic-pattern");
         Combatant ranger = fillers.get(Role.SUSTAINED_DPS).make("r", Side.PARTY, new Cell(0, 0));
         assertThat(ranger.extraAttacks()).isEqualTo(1);
-        assertThat(ranger.features().stream().map(f -> f.id())).containsExactly("colossus-slayer");
-        assertThat(ranger.spells().stream().map(s -> s.id())).containsExactly("hunters-mark");
+        assertThat(ranger.features().stream().map(Feature::id)).containsExactly("colossus-slayer");
+        assertThat(ranger.spells().stream().map(Spell::id)).containsExactly("hunters-mark");
         assertThat(ranger.availableSlotLevels()).isEmpty();
         // The two features that ride on the mark come at 13 and 17.
         Combatant veteran = Fillers.load(source, 17).get(Role.SUSTAINED_DPS).make("v", Side.PARTY, new Cell(0, 0));
-        assertThat(veteran.features().stream().map(f -> f.id())).containsExactly("colossus-slayer", "relentless-hunter", "precise-hunter");
+        assertThat(veteran.features().stream().map(Feature::id)).containsExactly("colossus-slayer", "relentless-hunter", "precise-hunter");
     }
 
     @Test

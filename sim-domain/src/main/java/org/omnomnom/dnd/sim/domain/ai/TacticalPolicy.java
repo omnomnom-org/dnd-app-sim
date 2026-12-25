@@ -953,7 +953,7 @@ public final class TacticalPolicy {
                 || targets.damage().isUnhurtBy(kind.damageType())) {
             return false;
         }
-        double perHit = Math.min(kind.extraDamage().mean(), Math.max(0, targets.damage().hp() - attack.get().perHit()));
+        double perHit = Math.clamp(targets.damage().hp() - attack.get().perHit(), 0, kind.extraDamage().mean());
         double hitPoints = sum(targets.enemies(), Combatant::hp);
         double rounds = Math.min(MOST_ROUNDS_OF_A_MARK, Math.ceil(hitPoints / attack.get().perTurn()));
         double worth = attack.get().rolls() * ASSUMED_HIT * perHit * rounds - slot * SLOT_PENALTY;
