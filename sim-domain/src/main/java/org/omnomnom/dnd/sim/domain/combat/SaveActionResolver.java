@@ -24,7 +24,8 @@ import org.omnomnom.dnd.sim.domain.rng.Rng;
  *
  * <p>Creatures can share a cell. An area catches every conscious opponent on a cell it covers that is not immune to the
  * action, with one exception: a {@link Area.Single single-target} action affects exactly one creature, the first of
- * those on the aimed cell in roster order. {@link #victims} is the one place this is decided, so what the policy
+ * those on the aimed cell in roster order. An action that asks something of its targets ({@link SaveAction#mayTarget})
+ * passes over everybody else. {@link #victims} is the one place this is decided, so what the policy
  * values, what a legendary action is weighed by and what a use does are the same creatures.
  *
  * <p>What each creature has used up, and who has become immune to what, belongs to the fight and is kept here, not on
@@ -59,9 +60,14 @@ final class SaveActionResolver {
      * Whether the action's limit lets {@code self} use it now (its cost is another matter). A creature that has used
      * nothing yet has every action ready.
      */
-    boolean isAvailable(Combatant self, SaveAction action) {
+    boolean isAvailable(Combatant self, Limited action) {
         SaveActionUses uses = usesById.get(self.id());
         return uses == null || uses.isAvailable(action);
+    }
+
+    /** Count one use of an action or a move against its limit. */
+    void spend(Combatant self, Limited action) {
+        recordOf(self).spend(action);
     }
 
     /** The action and bonus-action save actions of {@code self} whose limits let it use them now, in its own order. */
@@ -72,19 +78,16 @@ final class SaveActionResolver {
 
     /**
      * The creatures a use of the action aimed at {@code aim} affects from where {@code self} stands: the conscious
-     * opponents whose cells the area covers and that are not immune to it, in roster order. A single-target action
-     * affects only the first of them, however many stand on the aimed cell. Empty when the aim is not allowed.
-     * Nothing is rolled, spent or logged.
+     * opponents whose cells the area covers, that are in the state it asks for and that are not immune to it, in roster
+     * order. A single-target action affects only the first of them, however many stand on the aimed cell. Empty when the
+     * aim is not allowed. Nothing is rolled, spent or logged.
      */
     List<Combatant> victims(Combatant self, SaveAction action, Cell aim) {
         Area area = action.area();
         Cell origin = self.position();
         int cellFt = ctx.grid().cellFt();
-        // Nobody is immune to anything of a creature that has used nothing yet.
-        SaveActionUses uses = usesById.get(self.id());
         List<Combatant> caught = ctx.roster().consciousOpponents(self).stream()
-                .filter(o -> area.covers(origin, aim, o.position(), cellFt) && (uses == null || !uses.isImmune(action, o)))
-                .toList();
+                .filter(o -> area.covers(origin, aim, o.position(), cellFt) && isOpenTo(self, action, o)).toList();
         return area instanceof Area.Single && caught.size() > 1 ? List.of(caught.get(0)) : caught;
     }
 
@@ -113,8 +116,18 @@ final class SaveActionResolver {
     }
 
     /**
-     * At the start of {@code self}'s turn each of its spent Recharge actions rolls a d6, from a stream of its own, and
-     * is ready again on its minimum or more. They roll in the order the creature's spec lists them, one roll for each
+     * {@code self} uses a save action in the place of an attack of one of its routines. Whoever calls sees to the cost, that of
+     * the attack. Total damage dealt, or empty (nothing spent, rolled or logged) when no routine of the creature has a part
+     * that may be this action, or it cannot be {@linkplain #use used}.
+     */
+    OptionalInt useInRoutine(Combatant self, SaveAction action, Cell aim) {
+        boolean inARoutine = self.statBlock().routines().stream().anyMatch(routine -> routine.mayUse(action));
+        return inARoutine ? use(self, action, aim) : OptionalInt.empty();
+    }
+
+    /**
+     * At the start of {@code self}'s turn each of its spent Recharge actions and moves rolls a d6, from a stream of its own, and
+     * is ready again on its minimum or more. They roll in the order the creature's stat block lists them, one roll for each
      * name, and every roll is logged.
      */
     void rechargeAtTurnStart(Combatant self) {
@@ -123,7 +136,7 @@ final class SaveActionResolver {
             return;
         }
         Set<String> rolledFor = new HashSet<>();
-        for (SaveAction action : listed(self.statBlock())) {
+        for (Limited action : listed(self.statBlock())) {
             boolean spent = !uses.isAvailable(action);
             if (action.usage() instanceof SaveAction.Usage.Recharge(int min) && spent && rolledFor.add(action.name())) {
                 int d6 = Dice.rollDie(ctx.rng().stream(self.id() + ":recharge:" + action.name()), RECHARGE_DIE);
@@ -136,14 +149,18 @@ final class SaveActionResolver {
         }
     }
 
-    /** The creature's save actions in the order its spec lists them: its own, then those of its legendary options. */
-    private static List<SaveAction> listed(CombatantSpec spec) {
-        List<SaveAction> listed = new ArrayList<>(spec.saveActions());
+    /**
+     * What may have a limit, in the order the stat block lists it: its own save actions, those of its legendary options,
+     * then its special moves.
+     */
+    private static List<Limited> listed(CombatantSpec spec) {
+        List<Limited> listed = new ArrayList<>(spec.saveActions());
         for (LegendaryOption option : spec.legendaryOptions()) {
             if (option.saveAction() != null) {
                 listed.add(option.saveAction());
             }
         }
+        listed.addAll(spec.specialMoves());
         return listed;
     }
 
@@ -162,7 +179,7 @@ final class SaveActionResolver {
         if (victims.isEmpty()) {
             return OptionalInt.empty();
         }
-        recordOf(self).spend(action);
+        spend(self, action);
         return OptionalInt.of(carryOut(self, action, victims, fallenIn(self, action, aim)));
     }
 
@@ -231,10 +248,15 @@ final class SaveActionResolver {
         }
         Cell origin = self.position();
         int cellFt = ctx.grid().cellFt();
-        SaveActionUses uses = usesById.get(self.id());
         return ctx.roster().fallenOpponents(self).stream()
-                .filter(o -> area.covers(origin, aim, o.position(), cellFt) && (uses == null || !uses.isImmune(action, o)))
-                .toList();
+                .filter(o -> area.covers(origin, aim, o.position(), cellFt) && isOpenTo(self, action, o)).toList();
+    }
+
+    /** Whether the action can do anything to {@code target}: it is in the state the action asks for, and not immune to it. */
+    private boolean isOpenTo(Combatant self, SaveAction action, Combatant target) {
+        // Nobody is immune to anything of a creature that has used nothing yet.
+        SaveActionUses uses = usesById.get(self.id());
+        return action.mayTarget(self, target) && (uses == null || !uses.isImmune(action, target));
     }
 
     /** Every component of the damage, rolled once and shared by all the victims (2024 rule); nothing for an action without any. */

@@ -56,14 +56,12 @@ class ContentServiceTest {
         assertThat(troll.attacksPerTurn()).isEqualTo(3);
         assertThat(troll.hasAttack()).isTrue();
         assertThat(troll.fidelity().tier()).isEqualTo("partial");
-        assertThat(troll.fidelity().gaps()).containsExactly(
-                new ContentService.GapView("trait", "Loathsome Limbs"),
-                new ContentService.GapView("bonus-action", "Charge"));
+        assertThat(troll.fidelity().gaps()).containsExactly(new ContentService.GapView("trait", "Loathsome Limbs"));
 
         List<ContentService.MonsterView> all = content.monsters(null, null, null, 400, null).items();
         assertThat(all).allMatch(m -> m.creatureType() != null && m.fidelity() != null);
         assertThat(all).filteredOn(m -> !m.hasAttack()).allMatch(m -> m.attacksPerTurn() == 0 && m.fidelity().tier().equals("minimal"));
-        assertThat(all).filteredOn(m -> m.fidelity().tier().equals("full")).allMatch(m -> m.fidelity().gaps().isEmpty()).hasSize(127);
+        assertThat(all).filteredOn(m -> m.fidelity().tier().equals("full")).allMatch(m -> m.fidelity().gaps().isEmpty()).hasSize(138);
     }
 
     @Test

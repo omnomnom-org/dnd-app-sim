@@ -1,6 +1,6 @@
 {
  "about": "Recorded from this engine by ./gradlew recordGoldenFiles. Do not edit. Record it again only when the engine is meant to behave differently: that is a behaviour change that must be explained in the pull request.",
- "stamp": {"rulesVersion":8,"libraryVersion":2,"input":"4e06e94f4d13d25b21f51ba9a90ffce99aa75e6ff6e51bd29ff049e4a6c15655"},
+ "stamp": {"rulesVersion":9,"libraryVersion":2,"input":"4e06e94f4d13d25b21f51ba9a90ffce99aa75e6ff6e51bd29ff049e4a6c15655"},
  "sweep": [
   {"name":"sweep-000","rounds":1,"winner":"enemy","events":8,"sha256":"5cc8b3b70ca750eeb593c46be27325b6eec3bf7d614f70cb8e2f1752f7fadad1"},
   {"name":"sweep-001","rounds":2,"winner":"enemy","events":32,"sha256":"ab2892e6a0745d8922bd8f71aa7c6a4d695bbae8754dced4c54d1d517b07e3dc"},

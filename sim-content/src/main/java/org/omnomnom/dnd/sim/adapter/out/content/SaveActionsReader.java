@@ -1,10 +1,13 @@
 package org.omnomnom.dnd.sim.adapter.out.content;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
+import org.omnomnom.dnd.sim.domain.combat.SaveAction.TargetState;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.SaveAction;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.Shape;
 import tools.jackson.databind.JsonNode;
@@ -30,6 +33,8 @@ final class SaveActionsReader {
     static final String UNSUPPORTED = "unsupported";
     /** It happens when the creature dies; only of a trait. */
     static final String ON_DEATH = "onDeath";
+    /** The state a target must be in: the code of a {@link TargetState}. */
+    static final String TARGET_NEEDS = "targetNeeds";
 
     static final String HALF = "half";
     static final String NONE = "none";
@@ -47,9 +52,11 @@ final class SaveActionsReader {
     /** Every property an entry may have. */
     static final List<String> PROPERTIES = List.of(
             SECTION, SHAPE, SIZE_FT, WIDTH_FT, RANGE_FT, ON_SUCCESS, CONDITIONAL_DAMAGE, ONCE_PER_ROUND, IMMUNE_ON_SUCCESS,
-            ON_FAIL, EffectsReader.UNREAD, UNSUPPORTED, ON_DEATH);
+            ON_FAIL, EffectsReader.UNREAD, UNSUPPORTED, ON_DEATH, TARGET_NEEDS);
 
     private static final Map<String, Shape> SHAPES = shapes();
+    private static final Map<String, TargetState> TARGET_STATES =
+            Arrays.stream(TargetState.values()).collect(Collectors.toUnmodifiableMap(TargetState::code, state -> state));
 
     private SaveActionsReader() {}
 
@@ -101,7 +108,8 @@ final class SaveActionsReader {
                 positions(where, entry.path(CONDITIONAL_DAMAGE)),
                 flag(where, entry, ONCE_PER_ROUND), flag(where, entry, IMMUNE_ON_SUCCESS),
                 EffectsReader.onFail(where, entry.path(ON_FAIL)), EffectsReader.unreadLabels(where, entry.path(EffectsReader.UNREAD)),
-                unsupported, onDeath);
+                unsupported, onDeath,
+                entry.has(TARGET_NEEDS) ? oneOf(where, entry, TARGET_NEEDS, TARGET_STATES::containsKey, TARGET_STATES::get) : null);
     }
 
     /** A property whose value must be one of a fixed set of words, as what that word means. */

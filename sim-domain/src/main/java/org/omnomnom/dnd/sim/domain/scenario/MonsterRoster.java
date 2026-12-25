@@ -6,10 +6,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import org.omnomnom.dnd.sim.domain.combat.SaveAction;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterCatalog;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterFidelity;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterTemplate;
+import org.omnomnom.dnd.sim.domain.grid.Area;
 
 /**
  * The monsters the scenario libraries are made of, in a fixed order. The roster says which monsters the benchmark's
@@ -67,11 +67,11 @@ public final class MonsterRoster {
 
     /** What a monster brings to an encounter, read from its template. */
     public enum Kind {
-        /** It has no ranged attack and no action that forces a saving throw for damage. */
+        /** It has no ranged attack and no action that makes it an {@link #AREA} monster. */
         MELEE,
         /** One of its attacks has a range. */
         RANGED,
-        /** It has an action that forces a saving throw for damage (a breath weapon, a burst). */
+        /** It has an action that forces a saving throw for damage on more than one creature at once (a breath weapon, a burst). */
         AREA
     }
 
@@ -142,9 +142,12 @@ public final class MonsterRoster {
         return Optional.empty();
     }
 
-    /** A monster's kind: area if it has a save action for damage, else ranged if one of its attacks has a range, else melee. */
+    /**
+     * A monster's kind: area if it has a save action for damage that can catch more than one creature (one that names "one
+     * creature", as a Trample does, is as good as an attack), else ranged if one of its attacks has a range, else melee.
+     */
     public static Kind kindOf(MonsterTemplate monster) {
-        if (monster.saveActions().stream().anyMatch(SaveAction::dealsDamage)) {
+        if (monster.saveActions().stream().anyMatch(action -> action.dealsDamage() && !(action.area() instanceof Area.Single))) {
             return Kind.AREA;
         }
         return monster.attacks().stream().anyMatch(a -> a.rangeFt() != null) ? Kind.RANGED : Kind.MELEE;

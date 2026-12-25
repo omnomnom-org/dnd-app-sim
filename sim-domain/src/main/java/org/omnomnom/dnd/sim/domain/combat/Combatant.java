@@ -585,6 +585,11 @@ public final class Combatant {
         return effects.holds().stream().anyMatch(hold -> hold.source().equals(holder.id));
     }
 
+    /** Whether {@code holder} holds this creature with that attack or action of its own. */
+    public boolean isHeldBy(Combatant holder, String with) {
+        return effects.holds().stream().anyMatch(hold -> hold.source().equals(holder.id) && hold.name().equals(with));
+    }
+
     /**
      * Whether {@code attacker} holds this creature in a way that keeps it from aiming that attack at it ("can't be
      * targeted by the tyrannosaurus's Tail").

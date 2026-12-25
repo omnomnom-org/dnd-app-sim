@@ -45,7 +45,7 @@ class WildShapeTest {
 
     private static SaveAction shout(String name) {
         return new SaveAction(name, SaveAction.Cost.ACTION, new Area.Single(30), Ability.WIS, 40, Dice.of(0, 1, 1), DamageType.THUNDER,
-                List.of(), false, false, new SaveAction.Usage.AtWill(), List.of());
+                List.of(), false, false, new SaveAction.Usage.AtWill(), List.of(), null);
     }
 
     private static Feature named(String id) {
@@ -349,7 +349,7 @@ class WildShapeTest {
     @Test
     void theSaveActionOfTheBeastRecharges() {
         SaveAction spray = new SaveAction("Spray", SaveAction.Cost.ACTION, new Area.Single(30), Ability.DEX, 40, Dice.of(0, 1, 1), DamageType.ACID,
-                List.of(), false, false, new SaveAction.Usage.Recharge(2), List.of());
+                List.of(), false, false, new SaveAction.Usage.Recharge(2), List.of(), null);
         Combatant druid = aDruid();
         druid.enterForm(beastSpec().saveActions(List.of(spray)).build());
         Combatant ogre = anOgre();
@@ -363,6 +363,45 @@ class WildShapeTest {
         }
 
         assertThat(turn.availableSaveActions()).containsExactly(spray);
+    }
+
+    /** "It can replace one attack with a use of Roar": the Roar is a part of the Beast's routine, the Shout one of the druid's own. */
+    @Test
+    void whatTakesThePlaceOfAnAttackIsTheBeasts() {
+        AttackRoutine shoutThenMace = new AttackRoutine(List.of(new AttackRoutine.Slot(List.of(MACE), List.of(OWN_SHOUT)), new AttackRoutine.Slot(List.of(MACE))));
+        AttackRoutine roarThenRend = new AttackRoutine(List.of(new AttackRoutine.Slot(List.of(REND), List.of(ROAR)), new AttackRoutine.Slot(List.of(REND))));
+        Combatant druid = new Combatant(druidSpec(beastSpec().routines(List.of(roarThenRend)).build()).routines(List.of(shoutThenMace)).build());
+        Combatant ogre = anOgre();
+        TurnApi turn = Skirmish.on(OPEN, druid, ogre).turnOf(druid, OWN_SPEED);
+        assertThat(turn.useInRoutine(ROAR, ogre.position())).isEmpty();
+        assertThat(turn.takeForm()).isTrue();
+
+        assertThat(turn.useInRoutine(OWN_SHOUT, ogre.position())).isEmpty();
+        assertThat(turn.useInRoutine(ROAR, ogre.position())).isPresent();
+        assertThat(turn.attack(ogre, REND)).isPresent();
+        assertThat(turn.attack(ogre, REND)).as("the Roar was one of the two").isEmpty();
+    }
+
+    /** What the Beast has beside its walk is the druid's for as long as it is that Beast, and comes back on the Beast's Recharge roll. */
+    @Test
+    void theMovesOfTheBeastAreItsMoves() {
+        SpecialMove.Charge ownCharge = new SpecialMove.Charge("Charge", true);
+        SpecialMove.Teleport blink = new SpecialMove.Teleport("Blink", SaveAction.Cost.BONUS_ACTION, 40, new SaveAction.Usage.Recharge(2));
+        Combatant druid = new Combatant(druidSpec(beastSpec().build()).specialMoves(List.of(ownCharge)).build());
+        Skirmish skirmish = Skirmish.on(OPEN, druid, anOgre());
+        assertThat(skirmish.turnOf(druid, OWN_SPEED).availableMoves()).containsExactly(ownCharge);
+        druid.enterForm(beastSpec().specialMoves(List.of(blink)).build());
+        TurnApi turn = skirmish.turnOf(druid, BEAST_SPEED);
+        assertThat(turn.availableMoves()).containsExactly(blink);
+        assertThat(turn.charge(ownCharge)).isFalse();
+        assertThat(turn.teleport(blink, at(8, 5))).isTrue();
+        assertThat(turn.availableMoves()).isEmpty();
+
+        for (int turns = 0; turns < 5; turns++) {
+            skirmish.resolvers().saveActions().rechargeAtTurnStart(druid);
+        }
+
+        assertThat(turn.availableMoves()).containsExactly(blink);
     }
 
     // ---- when it ends ---------------------------------------------------------------------------

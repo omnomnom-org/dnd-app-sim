@@ -1,0 +1,101 @@
+package org.omnomnom.dnd.sim.domain.combat;
+
+import java.util.OptionalInt;
+import java.util.function.BooleanSupplier;
+import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
+
+/**
+ * What a hero's features let it do with a Bonus Action: Lay on Hands, a feature that lasts, a form taken or left, the mark moved
+ * on, Steady Aim. Each takes the Bonus Action when it is legal, and otherwise changes nothing. Whether the creature can act at all
+ * is for whoever calls to ask.
+ */
+final class BonusActions {
+
+    /** What Steady Aim is called in the log, and the name of its effects. */
+    private static final String STEADY_AIM = "Steady Aim";
+
+    private BonusActions() {}
+
+    /** The turn of {@code self} begins: whether the creature it has marked was down already is noted now, for {@link #moveMark}. */
+    static void turnBegins(Combatant self, TurnResources turn, FightContext ctx) {
+        turn.markWasLoose = Marks.isLoose(self, ctx.roster());
+    }
+
+    /**
+     * Lay on Hands: heals {@code target} from the 'lay-on-hands' pool. It is a touch: the target is the paladin itself or a
+     * creature within {@link ResourceIds#LAY_ON_HANDS_REACH_FT} of it.
+     */
+    static OptionalInt layOnHands(Combatant self, Combatant target, TurnResources turn, Effects effects, FightContext ctx) {
+        int pool = self.resourceCount(ResourceIds.LAY_ON_HANDS);
+        boolean touches = ctx.distanceFt(self, target) <= ResourceIds.LAY_ON_HANDS_REACH_FT;
+        if (!turn.bonus || pool <= 0 || !target.isAlive() || !touches) {
+            return OptionalInt.empty();
+        }
+        int missing = Math.max(1, target.maxHp() - target.hp());
+        int draw = Math.min(pool, missing);
+        int healed = effects.heal(target, draw);
+        self.spendResource(ResourceIds.LAY_ON_HANDS, draw);
+        turn.spendBonus();
+        ctx.log(new CombatEvent.Heal(self.id(), target.id(), healed));
+        return OptionalInt.of(healed);
+    }
+
+    static boolean startLastingFeature(Combatant self, TurnResources turn) {
+        if (!turn.bonus || self.features().stream().noneMatch(f -> f.startAsBonusAction(self))) {
+            return false;
+        }
+        turn.spendBonus();
+        return true;
+    }
+
+    static boolean takeForm(Combatant self, TurnResources turn) {
+        return changeForm(self, turn, () -> self.features().stream().anyMatch(feature -> feature.takeForm(self)));
+    }
+
+    static boolean leaveForm(Combatant self, TurnResources turn) {
+        return self.activeForm() != null && changeForm(self, turn, () -> {
+            self.clearForm();
+            return true;
+        });
+    }
+
+    /** Spend the Bonus Action on this change of form, if the creature has one and the change comes about. */
+    private static boolean changeForm(Combatant self, TurnResources turn, BooleanSupplier change) {
+        int speedFt = Conditions.effectiveSpeedFt(self);
+        if (!turn.bonus || !change.getAsBoolean()) {
+            return false;
+        }
+        turn.spendBonus();
+        turn.speedChanges(speedFt, Conditions.effectiveSpeedFt(self));
+        return true;
+    }
+
+    static boolean moveMark(Combatant self, Combatant target, TurnResources turn, FightContext ctx) {
+        if (!turn.bonus || !Marks.canMove(self, target, turn, ctx)) {
+            return false;
+        }
+        turn.spendBonus();
+        self.setMarkedTarget(target.id());
+        ctx.log(new CombatEvent.Marked(self.id(), target.id()));
+        return true;
+    }
+
+    /**
+     * Steady Aim (Rogue). The seed: "As a Bonus Action, you give yourself Advantage on your next attack roll on the current turn.
+     * You can use this feature only if you haven't moved during this turn, and after you use it, your Speed is 0 until the end of
+     * the current turn." The Advantage and the Speed are two effects on the creature itself that end with the turn; the Advantage
+     * is used up by the attack roll if one is made before.
+     */
+    static boolean steadyAim(Combatant self, TurnResources turn, Effects effects, FightContext ctx) {
+        if (!turn.bonus || turn.moved() || self.features().stream().noneMatch(Feature::steadyAim)) {
+            return false;
+        }
+        turn.spendBonus();
+        ctx.log(new CombatEvent.AbilityUse(self.id(), STEADY_AIM, SaveAction.Cost.BONUS_ACTION.code(), 0, 0));
+        EffectSpec untilTheTurnEnds = EffectSpec.of(self.id(), STEADY_AIM, Ending.END_OF_THIS_TURN);
+        effects.apply(self, untilTheTurnEnds.limiting(Limits.NONE.withNextAttack(Limits.NextAttack.OWN_WITH_ADVANTAGE)));
+        effects.apply(self, untilTheTurnEnds.limiting(Limits.NONE.withSpeed(Limits.Speed.ZERO)));
+        turn.spendMovement(turn.movementFt());
+        return true;
+    }
+}

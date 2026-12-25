@@ -50,7 +50,10 @@ final class MonsterFeatures {
         return played.contains(row);
     }
 
-    /** The feature a row stands for; empty for a Riposte with an attack the monster cannot make in melee at will. */
+    /**
+     * The feature a row stands for; empty for a Riposte with an attack the monster cannot make in melee at will, and for a
+     * move, which is no feature ({@link MonsterMoves}).
+     */
     private static Optional<FeatureFactory> factory(MonsterMechanics.Row row, Map<String, List<AttackProfile>> atWill) {
         return switch (row.trait()) {
             case MonsterMechanics.Trait.LegendaryResistance(int uses) -> Optional.of(() -> new MonsterTraits.LegendaryResistance(uses));
@@ -60,6 +63,7 @@ final class MonsterFeatures {
                     .filter(attack -> attack.kind() == AttackKind.MELEE)
                     .findFirst()
                     .flatMap(attack -> parries(new Parry(row.name(), acBonus, attack)));
+            case MonsterMechanics.Move move -> Optional.empty();
             case MonsterMechanics.Trait.Plain plain -> Optional.of(plain(plain));
         };
     }
