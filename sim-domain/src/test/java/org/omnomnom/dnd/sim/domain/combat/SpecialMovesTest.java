@@ -318,7 +318,7 @@ class SpecialMovesTest {
         Usage usage = new Usage.AtWill();
         assertThatThrownBy(() -> new SpecialMove.Rampage("Rampage", bow, usage)).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new SpecialMove.Teleport("Teleport", Cost.BONUS_ACTION, 0, usage)).isInstanceOf(IllegalArgumentException.class);
-        assertThat(Stream.of(Cost.LEGENDARY, Cost.ON_DEATH)).allSatisfy(cost ->
+        assertThat(Stream.of(Cost.LEGENDARY, Cost.ON_DEATH)).isNotEmpty().allSatisfy(cost ->
                 assertThatThrownBy(() -> new SpecialMove.Teleport("Teleport", cost, 30, usage)).isInstanceOf(IllegalArgumentException.class));
     }
 }
