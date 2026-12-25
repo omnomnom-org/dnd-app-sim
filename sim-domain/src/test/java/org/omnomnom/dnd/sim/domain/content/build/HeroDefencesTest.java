@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -14,10 +15,12 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.omnomnom.dnd.sim.adapter.out.content.SqliteContentSource;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.Feature;
+import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
 import org.omnomnom.dnd.sim.domain.combat.ResourceSpec;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponInfo;
 import org.omnomnom.dnd.sim.domain.content.feature.DeflectAttacksFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.IndomitableFeature;
+import org.omnomnom.dnd.sim.domain.content.feature.RelentlessRageFeature;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
@@ -73,6 +76,19 @@ class HeroDefencesTest {
         assertThat(fighter.resourceCount("indomitable")).isEqualTo(uses);
         assertThat(fighter.features()).contains(new IndomitableFeature(level));
         assertThat(fighter.spec().resources()).containsExactly(ResourceSpec.longRest("indomitable", uses));
+    }
+
+    /** "When you finish a Short or Long Rest, the DC resets to 10." */
+    @Test
+    void aBarbariansUsesOfRelentlessRageAreForgottenAtEitherRest() {
+        Combatant barbarian = new Combatant(hero("barbarian", 11).spec());
+        assertThat(barbarian.features()).contains(new RelentlessRageFeature(11));
+        for (Consumer<Combatant> rest : List.<Consumer<Combatant>>of(Combatant::shortRest, Combatant::longRest)) {
+            assertThat(barbarian.spendResource(ResourceIds.RELENTLESS_RAGE, 2)).isTrue();
+            assertThat(barbarian.resourceSpent(ResourceIds.RELENTLESS_RAGE)).isEqualTo(2);
+            rest.accept(barbarian);
+            assertThat(barbarian.resourceSpent(ResourceIds.RELENTLESS_RAGE)).isZero();
+        }
     }
 
     @Test

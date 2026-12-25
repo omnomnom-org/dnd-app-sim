@@ -230,7 +230,7 @@ class ContentIntegrationTest {
         // The wizard's package at level 5, as an evolved wizard has it.
         Combatant controller = fillers.get(Role.CONTROLLER).make("c", Side.PARTY, new Cell(0, 0));
         assertThat(controller.spells().stream().map(s -> s.id()))
-                .containsExactly("burning-hands", "scorching-ray", "fireball", "hold-person", "hypnotic-pattern");
+                .containsExactly("burning-hands", "scorching-ray", "fireball", "hold-person", "hypnotic-pattern", "shield");
         Combatant ranger = fillers.get(Role.SUSTAINED_DPS).make("r", Side.PARTY, new Cell(0, 0));
         assertThat(ranger.extraAttacks()).isEqualTo(1);
         assertThat(ranger.features().stream().map(Feature::id)).containsExactly("colossus-slayer");
