@@ -412,7 +412,7 @@ class ConditionPolicyTest {
     }
 
     @ParameterizedTest
-    @EnumSource(value = Cost.class, mode = EnumSource.Mode.EXCLUDE, names = "ON_DEATH")
+    @EnumSource(value = Cost.class, mode = EnumSource.Mode.EXCLUDE, names = "NOTHING")
     void anActionThatWouldDoNothingNewIsNotUsedForWantOfABetter(Cost cost) {
         SaveAction roar = roar(cost, null, Rider.of(Condition.FRIGHTENED, Until.MINUTE));
         for (boolean frightened : new boolean[] {false, true}) {

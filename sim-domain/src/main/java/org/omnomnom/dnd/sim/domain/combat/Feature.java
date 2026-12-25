@@ -157,6 +157,14 @@ public interface Feature {
         return Optional.empty();
     }
 
+    /**
+     * What an opponent that starts its turn near the owner has to save against now (Stench, Fear Aura): a save action that costs
+     * nothing. Asked only while the owner is above 0 Hit Points; empty when the aura is not there.
+     */
+    default Optional<SaveAction> aura(Combatant self) {
+        return Optional.empty();
+    }
+
     /** How the owner can turn a hit against it into a miss, as a Reaction (Parry, Riposte). */
     default Optional<Parry> parry() {
         return Optional.empty();

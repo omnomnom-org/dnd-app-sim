@@ -135,6 +135,9 @@ class MonsterFidelityCoverageTest {
         if (bursts) {
             return "death-burst";
         }
+        if (src.mechanics().saveActions().stream().anyMatch(s -> s.aura() != null && s.name().equals(row.actionName()))) {
+            return "aura";
+        }
         return src.mechanics().rows().stream()
                 .filter(r -> r.name().equals(row.actionName()) && r.trait() != null)
                 .map(r -> r.kind().startsWith("bloodied") ? "bloodied" : r.kind())
@@ -163,8 +166,8 @@ class MonsterFidelityCoverageTest {
         // The rows played as save actions are on the template (106 actions, 8 bonus actions) or among its legendary options:
         // 18 with a saving throw of their own, and two that use one of the 106 by name.
         assertThat(accounted).containsEntry(SAVE_ACTION, 114).containsEntry(LEGENDARY_SAVE_OPTION, 20)
-                // 34 + 34 + 1 + 20 + 3 + 1 + 1 + 2 + 2 + 4 of the traits by their kinds, six bursts, four that regenerate.
-                .containsEntry(MonsterFidelity.SECTION_TRAIT, 112).containsEntry(MonsterFidelity.SECTION_REACTION, 8)
+                // 34 + 34 + 1 + 20 + 3 + 1 + 1 + 2 + 2 + 4 of the traits by their kinds, six bursts, four auras, four that regenerate.
+                .containsEntry(MonsterFidelity.SECTION_TRAIT, 116).containsEntry(MonsterFidelity.SECTION_REACTION, 8)
                 // Two charges, two rampages and four teleports.
                 .containsEntry(SPECIAL_MOVE, 8);
     }
@@ -272,8 +275,8 @@ class MonsterFidelityCoverageTest {
         // A ratchet. Modelling more of the stat blocks moves monsters up a tier: update the numbers when it does. A
         // change in the other direction means something that was played no longer is.
         assertThat(counts).as("monsters by how completely they are modelled")
-                .containsEntry(Tier.FULL, 170L)
-                .containsEntry(Tier.PARTIAL, 81L)
+                .containsEntry(Tier.FULL, 172L)
+                .containsEntry(Tier.PARTIAL, 79L)
                 .containsEntry(Tier.MINIMAL, 90L);
         assertThat(catalog.all().stream().filter(t -> !t.attacks().isEmpty())).hasSize(337);
         assertThat(catalog.all().stream().filter(t -> t.attacks().isEmpty()).map(MonsterTemplate::slug))
@@ -285,7 +288,7 @@ class MonsterFidelityCoverageTest {
         Map<String, Long> bySection = catalog.all().stream()
                 .flatMap(t -> t.fidelity().gaps().stream())
                 .collect(Collectors.groupingBy(Gap::section, Collectors.counting()));
-        // A ratchet like the tiers, and the table in docs/monster-fidelity.md: 309 gaps. Playing more of a stat block
+        // A ratchet like the tiers, and the table in docs/monster-fidelity.md: 305 gaps. Playing more of a stat block
         // takes gaps away or moves them to a secondary section (on-hit, on-fail); update the numbers when it does.
         assertThat(bySection).containsOnly(
                 Map.entry(MonsterFidelity.SECTION_ACTION, 98L),
@@ -293,7 +296,7 @@ class MonsterFidelityCoverageTest {
                 Map.entry(MonsterFidelity.SECTION_BONUS_ACTION, 46L),
                 Map.entry(MonsterFidelity.SECTION_LEGENDARY_ACTION, 40L),
                 Map.entry(MonsterFidelity.SECTION_REACTION, 12L),
-                Map.entry(MonsterFidelity.SECTION_TRAIT, 63L),
+                Map.entry(MonsterFidelity.SECTION_TRAIT, 59L),
                 Map.entry(MonsterFidelity.SECTION_ON_HIT, 36L),
                 Map.entry(MonsterFidelity.SECTION_ON_FAIL, 13L));
     }
@@ -322,8 +325,8 @@ class MonsterFidelityCoverageTest {
         assertThat(hezrou.attacksPerTurn()).isEqualTo(3);
         assertThat(hezrou.creatureType()).isEqualTo("fiend");
         assertThat(hezrou.conditionImmunities()).containsExactly(Condition.POISONED);
-        assertThat(hezrou.fidelity().tier()).isEqualTo(Tier.PARTIAL);
-        assertThat(hezrou.fidelity().gaps()).containsExactly(gap(MonsterFidelity.SECTION_TRAIT, "Stench"));
+        assertThat(hezrou.fidelity().tier()).isEqualTo(Tier.FULL);
+        assertThat(hezrou.fidelity().gaps()).isEmpty();
     }
 
     @Test

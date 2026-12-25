@@ -350,15 +350,43 @@ public record MonsterMechanics(
      * @param unsupported why the engine cannot play this action from the transcription, or null when it can
      * @param onDeath it is no action at all: it happens at the moment the creature dies ("The mephit explodes when it dies")
      * @param targetNeeds the state the text asks of a target ("one creature Grappled by the chuul"); null for none
+     * @param aura it is no action at all: a creature that starts its turn in the area saves ("any creature that starts its turn in a
+     *     5-foot Emanation originating from the ghast"), at the times this says; null for anything else
      */
     public record SaveAction(String section, String name, Shape shape, int sizeFt, int widthFt, int rangeFt,
             boolean halfOnSuccess, List<Integer> conditionalDamage, boolean oncePerRound, boolean immuneOnSuccess,
-            List<Effect> onFail, List<String> unread, String unsupported, boolean onDeath, TargetState targetNeeds) {
+            List<Effect> onFail, List<String> unread, String unsupported, boolean onDeath, TargetState targetNeeds, Aura aura) {
+
+        /** What is no aura. */
+        public SaveAction(String section, String name, Shape shape, int sizeFt, int widthFt, int rangeFt,
+                boolean halfOnSuccess, List<Integer> conditionalDamage, boolean oncePerRound, boolean immuneOnSuccess,
+                List<Effect> onFail, List<String> unread, String unsupported, boolean onDeath, TargetState targetNeeds) {
+            this(section, name, shape, sizeFt, widthFt, rangeFt, halfOnSuccess, conditionalDamage, oncePerRound, immuneOnSuccess,
+                    onFail, unread, unsupported, onDeath, targetNeeds, null);
+        }
 
         public SaveAction {
             conditionalDamage = List.copyOf(conditionalDamage);
             onFail = List.copyOf(onFail);
             unread = List.copyOf(unread);
+        }
+    }
+
+    /** When the aura around a monster is there, while the monster is up. */
+    public enum Aura implements Coded {
+        ALWAYS("always"),
+        /** "The pit fiend emanates an aura ... while it doesn't have the Incapacitated condition." */
+        UNLESS_INCAPACITATED("unless-incapacitated");
+
+        private final String code;
+
+        Aura(String code) {
+            this.code = code;
+        }
+
+        @Override
+        public String code() {
+            return code;
         }
     }
 

@@ -6,15 +6,18 @@ import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 /**
  * What comes to a creature at the start of its turn by somebody else's doing. It comes after what ends then
  * ({@link Effects#turnStarts}) and before everything else of the turn: a death save, Regeneration, whatever the creature does.
+ * First comes what the effects on it cost it, then the auras it stands in.
  */
 final class StartOfTurn {
 
     private final FightContext ctx;
     private final DamageApplier applier;
+    private final SaveActionResolver saveActions;
 
-    StartOfTurn(FightContext ctx, DamageApplier applier) {
+    StartOfTurn(FightContext ctx, DamageApplier applier, SaveActionResolver saveActions) {
         this.ctx = ctx;
         this.applier = applier;
+        this.saveActions = saveActions;
     }
 
     /** The turn of {@code c}, which is not dead, has begun. */
@@ -23,6 +26,9 @@ final class StartOfTurn {
             if (!c.dead()) {
                 costs(c, effect);
             }
+        }
+        if (!c.dead()) {
+            saveActions.aurasAtTheStartOfTheTurnOf(c);
         }
     }
 

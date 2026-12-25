@@ -59,7 +59,7 @@ class MonsterRosterTest {
         assertThat(roster.entries()).extracting(e -> e.monster().cr()).isSorted();
         List<String> full = roster.entries().stream().map(MonsterRoster.Entry::monster)
                 .filter(m -> m.fidelity().tier() == MonsterFidelity.Tier.FULL).map(MonsterTemplate::slug).toList();
-        assertThat(full).hasSize(44);
+        assertThat(full).hasSize(45);
     }
 
     @Test

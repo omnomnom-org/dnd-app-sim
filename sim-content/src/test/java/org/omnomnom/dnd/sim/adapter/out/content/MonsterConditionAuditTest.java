@@ -43,6 +43,7 @@ import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent.ConditionChange;
 import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
+import org.omnomnom.dnd.sim.domain.content.MonsterMechanics;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.Effect;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.OnHit;
 import org.omnomnom.dnd.sim.domain.content.MonsterSource;
@@ -148,6 +149,8 @@ class MonsterConditionAuditTest {
     /** What the log of one monster's fight says against what its text gives, and how much there was to see. */
     private static final class Reading {
         private final String slug;
+        /** What the victim has when it fails the save against an aura of the monster's, by the name of that. */
+        private final Map<String, List<Effect>> auras = new HashMap<>();
         private final List<String> differences;
         private final Set<Condition> has = EnumSet.noneOf(Condition.class);
         /** The attacks and actions that hold the victim now. */
@@ -160,8 +163,9 @@ class MonsterConditionAuditTest {
         int moved;
         int withoutEffect;
 
-        Reading(String slug, List<String> differences) {
-            this.slug = slug;
+        Reading(MonsterSource src, List<String> differences) {
+            this.slug = src.monster().monsterSlug();
+            src.mechanics().saveActions().stream().filter(s -> s.aura() != null).forEach(s -> auras.put(s.name(), s.onFail()));
             this.differences = differences;
         }
 
@@ -230,8 +234,8 @@ class MonsterConditionAuditTest {
                 } else if (event instanceof CombatEvent.Attack attack && attack.attacker().equals(MONSTER) && attack.hit()) {
                     effects = onHit.getOrDefault(attack.weapon(), List.of());
                     due = expected(attack.weapon(), effects, victimSaves);
-                } else if (event instanceof CombatEvent.AbilityUse use && use.source().equals(MONSTER) && !use.cost().equals(NO_COST)) {
-                    effects = victimSaves ? List.of() : onFail.getOrDefault(use.ability(), List.of());
+                } else if (event instanceof CombatEvent.AbilityUse use && use.source().equals(MONSTER)) {
+                    effects = victimSaves ? List.of() : (use.cost().equals(NO_COST) ? auras : onFail).getOrDefault(use.ability(), List.of());
                     due = expected(use.ability(), effects, false);
                 } else if (event instanceof ConditionChange change && !change.applied()) {
                     has.remove(change.condition());
@@ -298,7 +302,7 @@ class MonsterConditionAuditTest {
                 onHit.put(attack.name(), text == null ? List.of() : text.effects().stream().filter(e -> e.after() == null).toList());
             }
             for (boolean victimSaves : new boolean[] {false, true}) {
-                Reading reading = new Reading(t.slug(), differences);
+                Reading reading = new Reading(src, differences);
                 reading.follow(fight(with(t, List.of()), everyAttack(t), victimSaves), onHit, Map.of(), victimSaves);
                 gained += reading.gained;
                 moved += reading.moved;
@@ -400,8 +404,7 @@ class MonsterConditionAuditTest {
         List<SaveAction> uses = t.saveActions().stream().filter(a -> a.name().equals(name)).toList();
         TurnPolicy policy = uses.isEmpty() ? everyAttack(t) : api -> api.useSaveAction(uses.getFirst(), VICTIMS_CELL);
         return fight(with(t, uses), policy, false).stream()
-                .flatMap(e -> e instanceof CombatEvent.AbilityUse use && use.cost().equals(NO_COST) ? Stream.of(use) : Stream.empty())
-                .peek(use -> assertThat(use.ability()).as(t.slug()).isEqualTo(name))
+                .flatMap(e -> e instanceof CombatEvent.AbilityUse use && use.cost().equals(NO_COST) && use.ability().equals(name) ? Stream.of(use) : Stream.empty())
                 .map(CombatEvent.AbilityUse::damage).toList();
     }
 
@@ -435,6 +438,25 @@ class MonsterConditionAuditTest {
         assertThat(taken).containsExactly("bearded-devil / Infernal Glaive", "horned-devil / Infernal Tail", "pit-fiend / Bite", "vrock / Spores");
         // A rug that smothers, a mound that engulfs and a kraken that swallows; the djinni's whirlwind says it in other words.
         assertThat(notPlayed).containsExactly("animated-rug-of-smothering / Smother", "kraken / Swallow", "shambling-mound / Engulf");
+    }
+
+    /** "Any creature that starts its turn in a 5-foot Emanation originating from the ghast": every turn, or until it succeeds once. */
+    @Test
+    void anAuraAsksEveryTurnThatStartsInItAndNoMoreOnceTheTextSaysSo() {
+        List<String> asking = new ArrayList<>();
+        for (MonsterSource src : sources) {
+            List<MonsterMechanics.SaveAction> auras = src.mechanics().saveActions().stream().filter(s -> s.aura() != null).toList();
+            MonsterTemplate t = with(catalog.require(src.monster().monsterSlug()), List.of());
+            for (MonsterMechanics.SaveAction aura : auras) {
+                asking.add(t.slug() + " / " + aura.name());
+                for (boolean victimSaves : new boolean[] {false, true}) {
+                    long asked = fight(t, TurnPolicy.IDLE, victimSaves).stream()
+                            .filter(e -> e.equals(new CombatEvent.AbilityUse(MONSTER, aura.name(), NO_COST, 1, 0))).count();
+                    assertThat(asked).as(t.slug()).isEqualTo(victimSaves && aura.immuneOnSuccess() ? 1 : ROUNDS);
+                }
+            }
+        }
+        assertThat(asking).containsExactly("ghast / Stench", "hezrou / Stench", "pit-fiend / Fear Aura", "sea-hag / Vile Appearance");
     }
 
     /** The victim stands as far off as the attack or the action reaches; how far one use takes it, and whether it then lies Prone. */
@@ -506,7 +528,7 @@ class MonsterConditionAuditTest {
                     List<CombatEvent> log = fight(with(t, List.of(action)), uses, victimSaves);
                     assertThat(log.stream().filter(e -> e instanceof CombatEvent.AbilityUse(var who, var what, var cost, var targets, var damage)
                             && who.equals(MONSTER) && what.equals(action.name()))).as(t.slug() + " / " + action.name()).isNotEmpty();
-                    Reading reading = new Reading(t.slug(), differences);
+                    Reading reading = new Reading(src, differences);
                     reading.follow(log, Map.of(), onFail, victimSaves);
                     if (victimSaves) {
                         assertThat(reading.gained).as(t.slug() + " / " + action.name()).isZero();

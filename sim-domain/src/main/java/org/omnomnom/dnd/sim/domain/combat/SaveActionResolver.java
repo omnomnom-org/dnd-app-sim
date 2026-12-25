@@ -205,6 +205,27 @@ final class SaveActionResolver {
     }
 
     /**
+     * {@code c} starts its turn: it saves against each aura it stands in, of every opponent above 0 Hit Points in roster order. A
+     * creature at 0 Hit Points starts its turns as well: it saves, and may be immune from then on, but nothing comes upon it.
+     */
+    void aurasAtTheStartOfTheTurnOf(Combatant c) {
+        for (Combatant owner : ctx.roster().consciousOpponents(c)) {
+            for (Feature f : owner.features()) {
+                f.aura(owner).filter(aura -> reaches(owner, aura, c)).ifPresent(aura -> {
+                    List<Combatant> itself = List.of(c);
+                    boolean up = c.isInTheFight();
+                    carryOut(owner, aura, up ? itself : List.of(), up ? List.of() : itself);
+                });
+            }
+        }
+    }
+
+    private boolean reaches(Combatant owner, SaveAction aura, Combatant c) {
+        Cell origin = owner.position();
+        return aura.area().covers(origin, origin, c.position(), ctx.grid().cellFt()) && isOpenTo(owner, aura, c);
+    }
+
+    /**
      * The saves, the damage and the effects of one use. Returns the damage dealt.
      *
      * @param fallen who lies in the area at 0 Hit Points or stands in it as stone; settled, like the victims, before anybody is

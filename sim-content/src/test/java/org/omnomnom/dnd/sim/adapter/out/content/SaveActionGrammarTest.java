@@ -7,6 +7,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.omnomnom.dnd.sim.adapter.out.content.MonsterMechanicsGenerator.Damage;
 import org.omnomnom.dnd.sim.adapter.out.content.MonsterMechanicsGenerator.Row;
 import tools.jackson.databind.node.ObjectNode;
@@ -119,7 +121,7 @@ class SaveActionGrammarTest {
         // "The pit fiend emanates an aura in a 20foot Emanation", in the sentence before the save.
         assertThat(seed("pit-fiend", "Fear Aura")).hasToString(json("{'section':'trait','shape':'emanation','sizeFt':20,"
                 + "'onSuccess':'none','immuneOnSuccess':true,'onFail':[{'conditions':['frightened'],'until':'start-of-target-turn'}],"
-                + "'unsupported':'trigger'}"));
+                + "'aura':'unless-incapacitated'}"));
     }
 
     @Test
@@ -435,7 +437,40 @@ class SaveActionGrammarTest {
         assertThat(seed("stone-giant", "Deflect Missile")).hasToString(json(
                 "{'section':'reaction','shape':'single','rangeFt':60,'onSuccess':'none','unsupported':'trigger'}"));
         assertThat(unsupported(invented("trait", "Constitution Saving Throw: DC 17, any creature that starts its turn in a 10-foot "
-                + "Emanation originating from the dragon. " + FIRE, FIRE_10))).isEqualTo(TRIGGER);
+                + "Emanation originating from the brazier. " + FIRE, FIRE_10))).isEqualTo(TRIGGER);
+    }
+
+    /** "Any creature that starts its turn in a 5-foot Emanation originating from the ghast": in those words, of a trait, around the monster itself. */
+    @Test
+    void anAuraThatATurnStartsInIsPlayed() {
+        String failure = "'onSuccess':'none','immuneOnSuccess':true,'onFail':[{'conditions':['%s'],'until':'start-of-target-turn'}],'aura':'always'";
+        assertThat(seed("ghast", "Stench")).hasToString(json("{'section':'trait','shape':'emanation','sizeFt':5," + failure.formatted("poisoned") + "}"));
+        assertThat(seed("sea-hag", "Vile Appearance")).hasToString(json("{'section':'trait','shape':'emanation','sizeFt':30,"
+                + failure.formatted("frightened") + ",'targetNeeds':'beast-or-humanoid-that-sees'}"));
+        String around = "Constitution Saving Throw: DC 17, any creature that starts its turn in a 10-foot Emanation originating from the dragon. ";
+        assertThat(invented("trait", around + FIRE, FIRE_10)).hasToString(json(
+                "{'section':'trait','shape':'emanation','sizeFt':10,'onSuccess':'none','aura':'always'}"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "Constitution Saving Throw: DC 17, any creature that starts its turn in a 10-foot Emanation originating from the brazier. ",
+        "Constitution Saving Throw: DC 17, any creature that enters or starts its turn in a 10-foot Emanation originating from the dragon. ",
+        "Constitution Saving Throw: DC 17, any creature that starts its turn in a 10-foot Emanation originating from the dragon while asleep. ",
+        "While it burns, the dragon smoulders. Constitution Saving Throw: DC 17, any creature that starts its turn in a 10-foot Emanation originating from the dragon. ",
+        "The dragon emanates an aura in a 20-foot Emanation. Wisdom Saving Throw: DC 17, any enemy that starts its turn in the aura. ",
+        "Wisdom Saving Throw: DC 17, any enemy that starts its turn in the aura. ",
+        "Wisdom Saving Throw: DC 17, any Elf that starts its turn within 30 feet of the dragon and can see the dragon's true form. "})
+    void anAuraInOtherWordsIsNotGuessed(String opening) {
+        ObjectNode read = invented("trait", opening + FIRE, FIRE_10);
+        assertThat(unsupported(read)).isNotNull();
+        assertThat(read.has("aura")).isFalse();
+    }
+
+    @Test
+    void onlyATraitIsAnAura() {
+        String around = "Constitution Saving Throw: DC 17, any creature that starts its turn in a 10-foot Emanation originating from the dragon. ";
+        assertThat(unsupported(invented("action", around + FIRE, FIRE_10))).isEqualTo(TRIGGER);
     }
 
     @Test
