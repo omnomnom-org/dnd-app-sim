@@ -503,7 +503,8 @@ monster's attacks in the same place and the same way a caster weighs a spell aga
   monster then closes in until that target is near enough to aim at, takes the best aim from there, and uses the
   action only if it is still worth strictly more than the attacks. If it is not, it attacks after all.
 - **Bonus actions.** After its action a monster uses the bonus-action save action worth the most that catches
-  somebody from where it stands. The nalfeshnee, the cloaker and the bugbear stalker have one.
+  somebody from where it stands. The nalfeshnee and the cloaker have one. The bugbear stalker has one too, Quick Grapple, and
+  never uses it: it deals no damage, and the policy sees no worth in a hold ([What is left](#what-is-left)).
 - **Standing up and breaking free.** A creature that lies Prone and can stand up does so before anything else. One that
   is held attacks or casts from where it is held if it can; only when it could do nothing to anybody does it spend its
   action to break free, and then it closes in with its movement. (In the prototype of this work, breaking free first won
@@ -513,11 +514,17 @@ monster's attacks in the same place and the same way a caster weighs a spell aga
   action, counts whom an area would catch, picks a legendary option or the weapon of an opportunity attack, and works out
   what a walk past somebody costs. It is one rule for heroes and monsters (`AttackProfile.averageDamageTo`,
   `SaveAction.averageDamageTo`, `Combatant.isUnhurtBy`). A damage spell that would hurt nobody is not cast, not even by a
-  caster that has nothing else to do. Resistance is not looked at, and neither is an immunity when a creature picks
-  whom to attack.
+  caster that has nothing else to do. **Greater Magic Resistance** (the rakshasa) is asked for with the immunities
+  (`SpellReach`): a spell attack, a save spell that does nothing on a success and a spell that holds are worth nothing
+  against it, and a Fireball the half that a success leaves. Everybody is assumed to know all this ([Assumptions](#assumptions)).
+  Resistance is not looked at.
+- **Whom a creature attacks is not chosen by immunities**, with one exception: the bonus for a target that this turn's attacks
+  could finish is not given when they could not hurt it. So a swordsman may go for a wounded ochre jelly, which no sword
+  hurts, and not for the ogre beside it.
 - **Taking hold first** (since rules version 7). A creature with an attack that holds, and another that rolls with
-  Advantage against a creature it holds, makes the one that holds, as long as it does not hold its target yet and the hold
-  would do something to it. That is the bugbear warrior (Grab, then its Light Hammer) and the mimic (Pseudopod, then Bite).
+  Advantage against a creature it holds, makes the one that holds, as long as it does not hold its target itself and the
+  target is not immune to being held. That somebody else holds it already does not matter: several bugbears round one hero
+  each take hold of it. That is the bugbear warrior (Grab, then its Light Hammer) and the mimic (Pseudopod, then Bite).
 - **An attack that the target is spared** (the Tail of the tyrannosaurus, at what its jaws hold) goes to the best other
   opponent it can be made at from there, or is lost.
 
@@ -591,6 +598,10 @@ These are choices, not facts from the SRD. Each is visible in the overrides file
   a gap rather than deal the "otherwise" damage to everyone.
 - **What the policy assumes.** A hit chance of 0.6 and a chance of 0.5 that a save fails, for every monster and
   every target (`TacticsWeights`, `TacticalPolicy`). They decide which action a monster picks, not what the dice do.
+- **Everybody knows what a creature is immune to, what it absorbs and what magic cannot do to it**, from the first round on and
+  without finding out: a player knows it of a red dragon. Heroes and monsters choose by it ([How a monster
+  chooses](#how-a-monster-chooses)). It helps parties: without it single scenarios are won up to 0.29 less often, those with a
+  red dragon or remorhazes. Resistances, Magic Resistance and Legendary Resistance are not known.
 - **Rules around conditions that are not in the seed.** The seed has the text of every condition, not the general rules
   around them. These are the 2024 rules as remembered, quoted in the code beside "not in the seed", and **the owner of
   the project is asked to check them against the book**:
@@ -1015,6 +1026,16 @@ golden files it moves (see [Golden tests](#golden-tests)).
   - What a *successful* save against Stunning Strike still does (half the Speed, Advantage on the next attack roll against
     the target).
   - No policy sees more in an attack than its damage: the earth elementals knock each other's targets down.
+  - The bugbear stalker never uses Quick Grapple, for the same reason: a save action without damage that only holds is worth
+    nothing to it. So its Morningstar never has the Advantage it would have against whom it holds.
+  - A hero that is held and lies Prone, and kills what holds it, has its movement back and does not stand up: standing up is
+    the first thing in a turn and is not tried again. With nobody in reach it does nothing more on that turn.
+- **Known of immunities, and not built.**
+  - The choice of a *target* does not look at them ([How a monster chooses](#how-a-monster-chooses)). In six fights of mixed
+    monsters that would have been worth at most 0.025, and in the libraries nothing.
+  - A weapon is weighed by its own damage. So a paladin counts its Longsword as nothing against a black pudding or an ochre
+    jelly, which are immune to Slashing damage, though the Radiant damage of its Divine Smite would get through. No library
+    has either.
 - **Known of traits and reactions, and not built.** Of the 63 `trait` gaps Flyby (7), what a swarm is (7), four Fire
   Auras, four kinds of Incorporeal Movement and three Misty Escapes of the vampires, at 0 Hit Points, are the ones that more
   than two monsters have; the others belong to one or two each. The 12 `reaction` gaps are twelve texts of their own, three of

@@ -220,6 +220,34 @@ class HoldsAndLimitsTest {
         }
     }
 
+    /** It has its movement back once: whatever else it does on that turn gives it no more, whether it has walked since or not. */
+    @Test
+    void whoIsFreeHasItsMovementBackOnlyOnce() {
+        Combatant held = new Combatant(Skirmish.spec(HERO, Side.PARTY, 40, at(5, 5)).attacks(List.of(KILLING)).extraAttacks(2).build());
+        Combatant holder = new Combatant(Skirmish.spec(WORM, Side.ENEMY, 5, at(6, 5)).build());
+        Combatant next = new Combatant(Skirmish.spec("next", Side.ENEMY, 5000, at(4, 5)).build());
+        Skirmish fight = Skirmish.on(OPEN, held, holder, next);
+        fight.effects().apply(held, bite(IMPOSSIBLE));
+        TurnApi turn = fight.turnOf(held, Conditions.effectiveSpeedFt(held));
+        turn.attack(holder, KILLING);
+        assertThat(turn.attack(next, KILLING)).isPresent();
+        assertThat(turn.resources().movementFt()).isEqualTo(SPEED);
+        assertThat(turn.move(route(at(5, 5), at(5, 6)))).isEqualTo(MoveOutcome.ARRIVED);
+        assertThat(turn.attack(next, KILLING)).isPresent();
+        assertThat(turn.resources().movementFt()).isEqualTo(SPEED - 5);
+    }
+
+    /** Whoever has walked all it can has none left after an attack either: only a Speed of 0 that ends gives any back. */
+    @Test
+    void whoHasWalkedItsWholeSpeedGetsNoneBackForAnAttack() {
+        Combatant hero = armed();
+        Combatant foe = new Combatant(Skirmish.spec("other", Side.ENEMY, 5000, at(6, 5)).build());
+        TurnApi turn = Skirmish.on(OPEN, hero, foe).turnOf(hero, 10);
+        assertThat(turn.move(route(at(5, 5), at(5, 6), at(5, 5)))).isEqualTo(MoveOutcome.ARRIVED);
+        assertThat(turn.attack(foe, KILLING)).isPresent();
+        assertThat(turn.resources().movementFt()).isZero();
+    }
+
     /** Whoever was held only after it had walked keeps what was left, and no more. */
     @Test
     void theMovementIsNotGivenTwice() {
