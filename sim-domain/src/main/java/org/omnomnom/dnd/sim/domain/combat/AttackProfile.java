@@ -38,13 +38,6 @@ public record AttackProfile(
         onHit = List.copyOf(onHit);
     }
 
-    /** An attack that only deals damage. */
-    public AttackProfile(
-            String name, AttackKind kind, Integer reachFt, Integer rangeFt, Integer rangeLongFt, int attackBonus, Dice damage,
-            DamageType damageType, List<ExtraDamage> extraDamage, Integer critRange, boolean finesse) {
-        this(name, kind, reachFt, rangeFt, rangeLongFt, attackBonus, damage, damageType, extraDamage, critRange, finesse, List.of());
-    }
-
     public int reachFtOrDefault() {
         return reachFt != null ? reachFt : DEFAULT_REACH_FT;
     }

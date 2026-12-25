@@ -54,7 +54,7 @@ class SaveActionTest {
 
     /** A 30 ft cone, a Dexterity save against DC 15, a flat 21 Fire damage, half on a success, at will, an action. */
     private static final SaveAction FIRE_BREATH = new SaveAction(BREATH, Cost.ACTION, new Area.Cone(30), Ability.DEX, 15,
-            flat(FLAT), DamageType.FIRE, List.of(), true, false, new Usage.AtWill());
+            flat(FLAT), DamageType.FIRE, List.of(), true, false, new Usage.AtWill(), List.of());
 
     private static Dice flat(int amount) {
         return Dice.of(0, 1, amount);
@@ -62,37 +62,37 @@ class SaveActionTest {
 
     private static SaveAction named(SaveAction a, String name) {
         return new SaveAction(name, a.cost(), a.area(), a.save(), a.dc(), a.damage(), a.damageType(), a.extraDamage(),
-                a.halfOnSuccess(), a.immuneOnSuccess(), a.usage());
+                a.halfOnSuccess(), a.immuneOnSuccess(), a.usage(), List.of());
     }
 
     private static SaveAction costing(SaveAction a, Cost cost) {
         return new SaveAction(a.name(), cost, a.area(), a.save(), a.dc(), a.damage(), a.damageType(), a.extraDamage(),
-                a.halfOnSuccess(), a.immuneOnSuccess(), a.usage());
+                a.halfOnSuccess(), a.immuneOnSuccess(), a.usage(), List.of());
     }
 
     private static SaveAction limitedTo(SaveAction a, Usage usage) {
         return new SaveAction(a.name(), a.cost(), a.area(), a.save(), a.dc(), a.damage(), a.damageType(), a.extraDamage(),
-                a.halfOnSuccess(), a.immuneOnSuccess(), usage);
+                a.halfOnSuccess(), a.immuneOnSuccess(), usage, List.of());
     }
 
     private static SaveAction over(SaveAction a, Area area) {
         return new SaveAction(a.name(), a.cost(), area, a.save(), a.dc(), a.damage(), a.damageType(), a.extraDamage(),
-                a.halfOnSuccess(), a.immuneOnSuccess(), a.usage());
+                a.halfOnSuccess(), a.immuneOnSuccess(), a.usage(), List.of());
     }
 
     private static SaveAction against(SaveAction a, int dc) {
         return new SaveAction(a.name(), a.cost(), a.area(), a.save(), dc, a.damage(), a.damageType(), a.extraDamage(),
-                a.halfOnSuccess(), a.immuneOnSuccess(), a.usage());
+                a.halfOnSuccess(), a.immuneOnSuccess(), a.usage(), List.of());
     }
 
     private static SaveAction dealing(SaveAction a, Dice damage, DamageType type, ExtraDamage... extra) {
         return new SaveAction(a.name(), a.cost(), a.area(), a.save(), a.dc(), damage, type, List.of(extra),
-                a.halfOnSuccess(), a.immuneOnSuccess(), a.usage());
+                a.halfOnSuccess(), a.immuneOnSuccess(), a.usage(), List.of());
     }
 
     private static SaveAction onASuccess(SaveAction a, boolean half, boolean immune) {
         return new SaveAction(a.name(), a.cost(), a.area(), a.save(), a.dc(), a.damage(), a.damageType(), a.extraDamage(),
-                half, immune, a.usage());
+                half, immune, a.usage(), List.of());
     }
 
     private static CombatantSpec.Builder dragonSpec(String id, SaveAction... actions) {
@@ -276,7 +276,7 @@ class SaveActionTest {
                 () -> costing(FIRE_BREATH, null),
                 () -> over(FIRE_BREATH, null),
                 () -> new SaveAction(BREATH, Cost.ACTION, new Area.Cone(30), null, 15, flat(1), DamageType.FIRE, List.of(), true,
-                        false, new Usage.AtWill()),
+                        false, new Usage.AtWill(), List.of()),
                 () -> against(FIRE_BREATH, 0),
                 () -> dealing(FIRE_BREATH, null, DamageType.FIRE),
                 () -> dealing(FIRE_BREATH, flat(1), null),

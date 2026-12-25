@@ -174,17 +174,16 @@ final class WeaponAttackResolver {
     }
 
     /**
-     * What a hit does beyond damage, to a target that is still up, whatever the attack was made as: the attacker's
-     * features that trigger (Stunning Strike), then what its stat block gives the attack.
+     * What a hit does beyond damage, whatever the attack was made as: the attacker's features that trigger (Stunning
+     * Strike), on a target that is still up, then what its stat block gives the attack.
      */
     private void applyOnHitEffects(Hit hit) {
         Combatant self = hit.self();
         Combatant target = hit.target();
-        if (!target.isConscious()) {
-            return;
-        }
-        for (Feature f : self.features()) {
-            f.onHitEffect(onHitContext(hit)).ifPresent(effect -> riders.onHit(self, target, f, effect));
+        if (target.isConscious()) {
+            for (Feature f : self.features()) {
+                f.onHitEffect(onHitContext(hit)).ifPresent(effect -> riders.onHit(self, target, f, effect));
+            }
         }
         riders.onHit(self, target, hit.profile());
     }

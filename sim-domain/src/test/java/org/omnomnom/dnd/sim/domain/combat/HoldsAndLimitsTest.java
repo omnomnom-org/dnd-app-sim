@@ -8,11 +8,12 @@ import static org.omnomnom.dnd.sim.domain.combat.Skirmish.route;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
-import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent.ConditionChange;
+import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
@@ -127,6 +128,26 @@ class HoldsAndLimitsTest {
         assertThat(hero.isHeld()).isFalse();
     }
 
+    /**
+     * Struck and seized as it leaves an ally's cell, a creature cannot stay there: it is put back on the last free cell it
+     * walked over. That is out of the reach of what seized it, which lets go.
+     */
+    @Test
+    void aCreatureSeizedOnAnOccupiedCellAndPutBackOutOfReachIsLetGo() {
+        AttackProfile pincer = AttackProfile.builder(BITE, AttackKind.MELEE, 20, Dice.of(0, 1, 1), DamageType.PIERCING).reachFt(5)
+                .onHit(new Rider(Set.of(Condition.GRAPPLED), Rider.Until.OPEN, null,
+                        Limits.NONE.withHold(new Limits.Hold(IMPOSSIBLE, false, 5, 1, null)), null, false)).build();
+        Combatant mover = new Combatant(Skirmish.spec(HERO, Side.PARTY, 40, at(3, 3)).build());
+        Combatant friend = Skirmish.hero("friend", 40, at(4, 4));
+        Skirmish fight = Skirmish.on(OPEN, mover, friend, Skirmish.foe(WORM, at(5, 5), pincer));
+        assertThat(fight.turnOf(mover, SPEED).move(route(at(3, 3), at(4, 4), at(3, 5)))).isEqualTo(MoveOutcome.STOPPED);
+        assertThat(mover.position()).isEqualTo(at(3, 3));
+        assertThat(mover.isHeld()).isFalse();
+        assertThat(fight.of(ConditionChange.class)).containsExactly(
+                ConditionChange.gained(HERO, Condition.GRAPPLED, WORM, BITE),
+                ConditionChange.lost(HERO, Condition.GRAPPLED, WORM, ConditionChange.LET_GO));
+    }
+
     // ---- breaking free -----------------------------------------------------------------------------
 
     @Test
@@ -189,6 +210,24 @@ class HoldsAndLimitsTest {
                 assertThat(fight.turnOf(strong, 0).escape()).isEqualTo(aboveTheRoll == 3);
                 assertThat(strong.effects().holds()).hasSize(aboveTheRoll == 3 ? 0 : 2);
             }
+        }
+    }
+
+    /** One of the grips is hard to escape from, and it is one check against all of them. */
+    @Test
+    void oneStickyGripAmongSeveralIsEnoughForDisadvantage() {
+        String prey = "prey"; // whose first two rolls differ, the lower one second
+        int plain = Dice.rollD20(new LabeledRandom(Skirmish.SEED).stream(prey + ":escape"));
+        int lower = Dice.rollD20(new LabeledRandom(Skirmish.SEED).stream(prey + ":escape"), Advantage.DISADVANTAGE);
+        assertThat(lower).isLessThan(plain);
+        for (boolean firstIsSticky : new boolean[] {true, false}) {
+            Combatant held = Skirmish.hero(prey, 40, at(5, 5));
+            Skirmish fight = Skirmish.on(OPEN, held, worm, other);
+            for (String holder : List.of(WORM, "other")) {
+                held.applyEffect(EffectSpec.of(holder, BITE, Ending.OPEN, Condition.GRAPPLED)
+                        .limiting(Limits.NONE.withHold(new Limits.Hold(plain, holder.equals(WORM) == firstIsSticky, REACH, 1, null))));
+            }
+            assertThat(fight.turnOf(held, 0).escape()).as("first sticky: %s", firstIsSticky).isFalse();
         }
     }
 

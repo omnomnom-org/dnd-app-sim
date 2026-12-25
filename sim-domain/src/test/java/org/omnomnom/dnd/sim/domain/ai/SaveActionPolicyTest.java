@@ -97,7 +97,7 @@ class SaveActionPolicyTest {
      */
     private static SaveAction breath(int damage) {
         return new SaveAction(BREATH, Cost.ACTION, new Area.Cone(30), Ability.DEX, 15, flat(damage), DamageType.FIRE,
-                List.of(), false, false, new Usage.AtWill());
+                List.of(), false, false, new Usage.AtWill(), List.of());
     }
 
     /** A bonus action: every opponent within 10 ft saves or takes a flat amount. */
@@ -107,32 +107,32 @@ class SaveActionPolicyTest {
 
     private static SaveAction named(SaveAction a, String name) {
         return new SaveAction(name, a.cost(), a.area(), a.save(), a.dc(), a.damage(), a.damageType(), a.extraDamage(),
-                a.halfOnSuccess(), a.immuneOnSuccess(), a.usage());
+                a.halfOnSuccess(), a.immuneOnSuccess(), a.usage(), List.of());
     }
 
     private static SaveAction costing(SaveAction a, Cost cost) {
         return new SaveAction(a.name(), cost, a.area(), a.save(), a.dc(), a.damage(), a.damageType(), a.extraDamage(),
-                a.halfOnSuccess(), a.immuneOnSuccess(), a.usage());
+                a.halfOnSuccess(), a.immuneOnSuccess(), a.usage(), List.of());
     }
 
     private static SaveAction over(SaveAction a, Area area) {
         return new SaveAction(a.name(), a.cost(), area, a.save(), a.dc(), a.damage(), a.damageType(), a.extraDamage(),
-                a.halfOnSuccess(), a.immuneOnSuccess(), a.usage());
+                a.halfOnSuccess(), a.immuneOnSuccess(), a.usage(), List.of());
     }
 
     private static SaveAction limitedTo(SaveAction a, Usage usage) {
         return new SaveAction(a.name(), a.cost(), a.area(), a.save(), a.dc(), a.damage(), a.damageType(), a.extraDamage(),
-                a.halfOnSuccess(), a.immuneOnSuccess(), usage);
+                a.halfOnSuccess(), a.immuneOnSuccess(), usage, List.of());
     }
 
     private static SaveAction onASuccess(SaveAction a, boolean half, boolean immune) {
         return new SaveAction(a.name(), a.cost(), a.area(), a.save(), a.dc(), a.damage(), a.damageType(), a.extraDamage(),
-                half, immune, a.usage());
+                half, immune, a.usage(), List.of());
     }
 
     private static SaveAction withExtra(SaveAction a, int coldDamage) {
         return new SaveAction(a.name(), a.cost(), a.area(), a.save(), a.dc(), a.damage(), a.damageType(),
-                List.of(new ExtraDamage(flat(coldDamage), DamageType.COLD)), a.halfOnSuccess(), a.immuneOnSuccess(), a.usage());
+                List.of(new ExtraDamage(flat(coldDamage), DamageType.COLD)), a.halfOnSuccess(), a.immuneOnSuccess(), a.usage(), List.of());
     }
 
     /** A creature in the lair that moves 30 ft a turn, with these save actions and no attacks yet. */

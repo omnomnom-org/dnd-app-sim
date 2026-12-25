@@ -182,6 +182,21 @@ class RidersTest {
         assertThat(beast.effects().active()).isEmpty();
     }
 
+    @Test
+    void aHitThatDropsItsTargetGivesTheAttackerWhatIsItsAndTheTargetNothing() {
+        Rider edge = new Rider(Set.of(), Until.END_OF_THIS_TURN, null,
+                Limits.NONE.withNextAttack(Limits.NextAttack.OWN_WITH_ADVANTAGE), null, true);
+        Combatant frail = hero(HERO, 5, 0, 5);
+        Combatant sturdy = hero("sturdy", 40, 0, 6);
+        AttackProfile rapier = bite(PRONE, edge);
+        Combatant captain = beast(rapier);
+        Skirmish skirmish = Skirmish.on(OPEN, frail, sturdy, captain);
+        skirmish.turnOf(captain, SPEED).attack(frail, rapier);
+        assertThat(frail.isConscious()).isFalse();
+        assertThat(frail.effects().active()).isEmpty();
+        assertThat(new Rolls(skirmish.ctx()).attackCircumstances(captain, sturdy)).isEqualTo(Circumstances.advantageIf(true));
+    }
+
     // ---- limbs --------------------------------------------------------------------------------------
 
     @Test
