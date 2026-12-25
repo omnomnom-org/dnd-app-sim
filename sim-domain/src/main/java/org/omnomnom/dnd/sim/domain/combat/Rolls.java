@@ -1,11 +1,14 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
+import java.util.Collection;
 import java.util.Optional;
+import java.util.function.Function;
 import org.omnomnom.dnd.sim.domain.combat.AttackResolver.SaveParams;
 import org.omnomnom.dnd.sim.domain.combat.AttackResolver.SaveResult;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.Condition;
+import org.omnomnom.dnd.sim.domain.dice.Advantage;
 import org.omnomnom.dnd.sim.domain.dice.Circumstances;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
 
@@ -30,10 +33,34 @@ final class Rolls {
     }
 
     /**
-     * Roll the attacker's buff bonus to an attack roll (Bless's +1d4), logging the assist against the buff's caster.
-     * {@code tag} keeps the stream distinct per attack.
+     * Roll what is added to an attack roll by {@code self} and what is taken off it beside its own bonus: the dice of its buffs,
+     * and those of the effects that lessen its attack rolls. {@code tag} keeps the streams distinct per attack.
      */
-    int buffAttackBonus(Combatant self, String tag) {
+    int diceOnAttack(Combatant self, String tag) {
+        return buffAttackBonus(self, tag) - rolled(self, "less-atk", tag, self.effects().lesseningAttacksAndChecks(), Limits.Penalties::attacksAndChecks);
+    }
+
+    /**
+     * Roll what the effects on {@code self} take off one of its damage rolls, which comes to no less than 0. It is rolled once for
+     * each damage roll, so once for a spell that hurts several.
+     *
+     * @param tag names what the damage is rolled for
+     */
+    int offDamage(Combatant self, String tag) {
+        return rolled(self, "less-dmg", tag, self.effects().lesseningDamage(), Limits.Penalties::damage);
+    }
+
+    /** The dice of these effects' penalties, each from a stream of its own, added up. */
+    private int rolled(Combatant self, String off, String tag, Collection<EffectSpec> effects, Function<Limits.Penalties, Dice> dice) {
+        int sum = 0;
+        for (EffectSpec effect : effects) {
+            sum += dice.apply(effect.limits().penalties()).roll(ctx.rng().stream(self.id() + ":" + off + ":" + effect.name() + ":" + tag));
+        }
+        return sum;
+    }
+
+    /** Roll the attacker's buff bonus to an attack roll (Bless's +1d4), logging the assist against the buff's caster. */
+    private int buffAttackBonus(Combatant self, String tag) {
         int bonus = 0;
         for (BuffBonus b : self.buffAttackBonuses()) {
             int rolled = b.dice().roll(ctx.rng().stream(self.id() + ":buff-atk:" + b.id() + ":" + tag));
@@ -68,6 +95,11 @@ final class Rolls {
                 .and(target.effects().takeForAttackAgainst());
     }
 
+    /** What hinders the Strength of {@code self} brings to an attack roll it makes with Strength; a spell is not cast with it. */
+    Circumstances hinderedStrength(Combatant self, AttackProfile weapon) {
+        return Circumstances.disadvantageIf(!weapon.isASpell() && weapon.usesStrength() && self.effects().hindersStrength());
+    }
+
     /**
      * What an enemy at arm's length brings to a ranged attack roll by {@code self}, whomever it is aimed at and whatever
      * makes it: a weapon that shoots or is thrown, or a spell. Not in the seed; the 2024 rule as remembered: "When you
@@ -82,16 +114,23 @@ final class Rolls {
     /**
      * {@code creature} tries to break free of a grip: d20 plus the better of its Strength and Dexterity modifiers
      * against the escape DC. It is an ability check, so a Poisoned creature has Disadvantage on it, and a Frightened
-     * one while what it fears is not dead. No proficiency is added: the simulator does not model skills.
+     * one while what it fears is not dead; one whose Strength alone is hindered uses whichever of the two then gives it the better
+     * chance. No proficiency is added: the simulator does not model skills.
      *
      * @param atDisadvantage the grip itself makes escaping harder (the mimic's)
      */
     boolean escapes(Combatant creature, int escapeDc, boolean atDisadvantage) {
-        Circumstances check = Circumstances.disadvantageIf(atDisadvantage
+        boolean hindered = atDisadvantage
                 || creature.hasCondition(Condition.POISONED)
-                || Conditions.fears(creature, ctx.roster()::isThere));
-        int modifier = Math.max(creature.abilityMod(Ability.STR), creature.abilityMod(Ability.DEX));
-        return Dice.rollD20(ctx.rng().stream(creature.id() + ":escape"), check.net()) + modifier >= escapeDc;
+                || Conditions.fears(creature, ctx.roster()::isThere);
+        int strength = creature.abilityMod(Ability.STR);
+        int dexterity = creature.abilityMod(Ability.DEX);
+        Advantage withStrength = Circumstances.disadvantageIf(hindered || creature.effects().hindersStrength()).net();
+        Advantage withDexterity = Circumstances.disadvantageIf(hindered).net();
+        boolean byStrength = Dice.chanceToHit(escapeDc - strength, withStrength) >= Dice.chanceToHit(escapeDc - dexterity, withDexterity);
+        int off = rolled(creature, "less-check", "escape", creature.effects().lesseningAttacksAndChecks(), Limits.Penalties::attacksAndChecks);
+        int d20 = Dice.rollD20(ctx.rng().stream(creature.id() + ":escape"), byStrength ? withStrength : withDexterity);
+        return d20 + (byStrength ? strength : dexterity) - off >= escapeDc;
     }
 
     /**
@@ -105,19 +144,31 @@ final class Rolls {
      * simulator, which has nobody to ask: a save falls on other creatures' turns.
      */
     SaveResult save(String streamLabel, Combatant saver, SavingThrow save, String buffTag) {
+        return save(streamLabel, saver, save, buffTag, Circumstances.NONE);
+    }
+
+    /** The save of a creature that has been hurt, to keep its concentration; what hinders that hinders no other of its saves. */
+    SaveResult saveToConcentrate(String streamLabel, Combatant saver, int dc, String buffTag) {
+        return save(streamLabel, saver, SavingThrow.against(Ability.CON, dc), buffTag,
+                Circumstances.disadvantageIf(saver.effects().hindersConcentration()));
+    }
+
+    /** @param also what this save has beside what the creature's conditions and features bring to it */
+    private SaveResult save(String streamLabel, Combatant saver, SavingThrow save, String buffTag, Circumstances also) {
         if (save.magical() && saver.isProofAgainstMagic()) {
             return SaveResult.SUCCEEDED_WITHOUT_A_ROLL;
         }
         SaveResult result = Conditions.autoFailsSave(saver, save.ability())
                 ? SaveResult.FAILED_WITHOUT_A_ROLL
-                : roll(streamLabel, saver, save, buffTag);
+                : roll(streamLabel, saver, save, buffTag, also);
         return result.success() || !save.conditionAtStake() || !turnsItsFailure(saver) ? result : result.turned();
     }
 
-    private SaveResult roll(String streamLabel, Combatant saver, SavingThrow save, String buffTag) {
+    private SaveResult roll(String streamLabel, Combatant saver, SavingThrow save, String buffTag, Circumstances also) {
         var stream = ctx.rng().stream(streamLabel);
         int bonus = saver.saveBonus(save.ability()) + buffSaveBonus(saver, buffTag) + ctx.roster().auraSaveBonus(saver);
-        Circumstances all = Conditions.saveAdvantage(saver, save.ability());
+        Circumstances all = Conditions.saveAdvantage(saver, save.ability()).and(also)
+                .and(Circumstances.disadvantageIf(save.ability() == Ability.STR && saver.effects().hindersStrength()));
         for (Feature f : saver.features()) {
             all = all.and(f.incomingSave(saver, save));
         }

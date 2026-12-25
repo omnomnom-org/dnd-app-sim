@@ -19,6 +19,7 @@ import org.omnomnom.dnd.sim.domain.dice.Dice;
  * @param hold the grip it is; null for an effect that is no hold
  * @param ongoing what it costs the bearer at the start of each of its turns; null for nothing
  * @param compulsion what it makes the bearer do on its turns
+ * @param penalties what it takes off the bearer's Armor Class and its rolls
  */
 public record Limits(
         Speed speed,
@@ -29,19 +30,21 @@ public record Limits(
         Set<EndedBy> endedBy,
         Hold hold,
         Ongoing ongoing,
-        Compulsion compulsion) {
+        Compulsion compulsion,
+        Penalties penalties) {
 
     public Limits {
         endedBy = Collections.unmodifiableSet(endedBy.isEmpty() ? EnumSet.noneOf(EndedBy.class) : EnumSet.copyOf(endedBy));
         boolean more = !speed.equals(Speed.UNCHANGED) || noReactions || noHealing || actionOrBonus || hold != null || ongoing != null
-                || compulsion != Compulsion.NONE;
+                || compulsion != Compulsion.NONE || !penalties.equals(Penalties.NONE);
         if (more && nextAttack != NextAttack.NOTHING) {
             throw new IllegalArgumentException("what waits for the next attack roll is an effect of its own: the roll uses it up");
         }
     }
 
     /** No limit at all. */
-    public static final Limits NONE = new Limits(Speed.UNCHANGED, false, false, false, NextAttack.NOTHING, Set.of(), null, null, Compulsion.NONE);
+    public static final Limits NONE = new Limits(Speed.UNCHANGED, false, false, false, NextAttack.NOTHING, Set.of(), null, null, Compulsion.NONE,
+            Penalties.NONE);
 
     /** What ends an effect before its time, beside the save its bearer repeats. */
     public enum EndedBy {
@@ -142,31 +145,55 @@ public record Limits(
         }
     }
 
+    /**
+     * What an effect takes off its bearer's Armor Class and its rolls, for as long as it lasts.
+     *
+     * @param ac how much lower the Armor Class is; 0 for nothing
+     * @param attacksAndChecks what is rolled and taken off each attack roll and each ability check, and off no saving throw
+     *     ("the target rolls 1d6 whenever it makes an ability check or attack roll and subtracts the number rolled"); null for nothing
+     * @param concentration its saving throws to keep its concentration have Disadvantage
+     * @param strength its D20 Tests with Strength have Disadvantage: the saving throws, the checks, and the attack rolls of the
+     *     attacks it makes with Strength
+     * @param damage what is rolled and taken off each of its damage rolls, which comes to no less than 0; the one roll of a spell
+     *     with an area pays it once. Null for nothing
+     */
+    public record Penalties(int ac, Dice attacksAndChecks, boolean concentration, boolean strength, Dice damage) {
+
+        /** No penalty at all. */
+        public static final Penalties NONE = new Penalties(0, null, false, false, null);
+
+        public Penalties {
+            if (ac < 0) {
+                throw new IllegalArgumentException("a penalty to the Armor Class is given as how much lower it is, got " + ac);
+            }
+        }
+    }
+
     public Limits withSpeed(Speed v) {
-        return new Limits(v, noReactions, noHealing, actionOrBonus, nextAttack, endedBy, hold, ongoing, compulsion);
+        return new Limits(v, noReactions, noHealing, actionOrBonus, nextAttack, endedBy, hold, ongoing, compulsion, penalties);
     }
 
     public Limits withoutReactions() {
-        return new Limits(speed, true, noHealing, actionOrBonus, nextAttack, endedBy, hold, ongoing, compulsion);
+        return new Limits(speed, true, noHealing, actionOrBonus, nextAttack, endedBy, hold, ongoing, compulsion, penalties);
     }
 
     public Limits withoutHealing() {
-        return new Limits(speed, noReactions, true, actionOrBonus, nextAttack, endedBy, hold, ongoing, compulsion);
+        return new Limits(speed, noReactions, true, actionOrBonus, nextAttack, endedBy, hold, ongoing, compulsion, penalties);
     }
 
     public Limits withActionOrBonus() {
-        return new Limits(speed, noReactions, noHealing, true, nextAttack, endedBy, hold, ongoing, compulsion);
+        return new Limits(speed, noReactions, noHealing, true, nextAttack, endedBy, hold, ongoing, compulsion, penalties);
     }
 
     public Limits withNextAttack(NextAttack v) {
-        return new Limits(speed, noReactions, noHealing, actionOrBonus, v, endedBy, hold, ongoing, compulsion);
+        return new Limits(speed, noReactions, noHealing, actionOrBonus, v, endedBy, hold, ongoing, compulsion, penalties);
     }
 
     /** The same, ended by that as well. */
     public Limits endingOn(EndedBy v) {
         Set<EndedBy> all = EnumSet.of(v);
         all.addAll(endedBy);
-        return new Limits(speed, noReactions, noHealing, actionOrBonus, nextAttack, all, hold, ongoing, compulsion);
+        return new Limits(speed, noReactions, noHealing, actionOrBonus, nextAttack, all, hold, ongoing, compulsion, penalties);
     }
 
     public Limits endingOnDamage() {
@@ -174,17 +201,22 @@ public record Limits(
     }
 
     public Limits withHold(Hold v) {
-        return new Limits(speed, noReactions, noHealing, actionOrBonus, nextAttack, endedBy, v, ongoing, compulsion);
+        return new Limits(speed, noReactions, noHealing, actionOrBonus, nextAttack, endedBy, v, ongoing, compulsion, penalties);
     }
 
     /** The same, and this at the start of each of its bearer's turns. */
     public Limits withOngoing(Ongoing v) {
-        return new Limits(speed, noReactions, noHealing, actionOrBonus, nextAttack, endedBy, hold, v, compulsion);
+        return new Limits(speed, noReactions, noHealing, actionOrBonus, nextAttack, endedBy, hold, v, compulsion, penalties);
     }
 
     /** The same, and this on its bearer's turns. */
     public Limits compelling(Compulsion v) {
-        return new Limits(speed, noReactions, noHealing, actionOrBonus, nextAttack, endedBy, hold, ongoing, v);
+        return new Limits(speed, noReactions, noHealing, actionOrBonus, nextAttack, endedBy, hold, ongoing, v, penalties);
+    }
+
+    /** The same, and these penalties. */
+    public Limits withPenalties(Penalties v) {
+        return new Limits(speed, noReactions, noHealing, actionOrBonus, nextAttack, endedBy, hold, ongoing, compulsion, v);
     }
 
     /** Whether any damage to its bearer ends the effect. */
@@ -194,13 +226,13 @@ public record Limits(
 
     /** Whether any of it does something to the bearer by itself. What ends an effect early does not. */
     public boolean doSomething() {
-        return limitTurns() || ongoing != null || nextAttack != NextAttack.NOTHING;
+        return limitTurns() || ongoing != null || nextAttack != NextAttack.NOTHING || !penalties.equals(Penalties.NONE);
     }
 
     /**
      * Whether any of it limits what the bearer may do on its turns: its Speed, its action, its Reaction, its healing, a grip, or
      * what it is made to do.
-     * What waits for one attack roll does not, nor does what it takes at the start of its turns.
+     * What waits for one attack roll does not, nor does what it takes at the start of its turns, nor what makes its rolls worse.
      */
     boolean limitTurns() {
         return hold != null || noReactions || noHealing || actionOrBonus || !speed.equals(Speed.UNCHANGED) || compulsion != Compulsion.NONE;

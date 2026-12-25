@@ -9,6 +9,7 @@ import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.AttackRoutine;
 import org.omnomnom.dnd.sim.domain.combat.ExtraDamage;
 import org.omnomnom.dnd.sim.domain.combat.LegendaryOption;
+import org.omnomnom.dnd.sim.domain.combat.Limits;
 import org.omnomnom.dnd.sim.domain.combat.Rider;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction;
 import org.omnomnom.dnd.sim.domain.combat.SpecialMove;
@@ -283,8 +284,8 @@ public final class ContentJson {
 
     /**
      * What a hit or a failed save does beyond damage. The limits are written as their record prints itself: they hold
-     * nothing but numbers, flags, names and records of those, in the order they are declared in. That it compels nobody goes
-     * without saying.
+     * nothing but numbers, flags, names and records of those, in the order they are declared in. That it compels nobody and
+     * takes nothing off a roll goes without saying.
      */
     private static ArrayNode riders(List<Rider> riders) {
         ArrayNode out = TestJson.MAPPER.createArrayNode();
@@ -294,7 +295,8 @@ public final class ContentJson {
             rider.conditions().forEach(c -> conditions.add(c.code()));
             n.put("until", rider.until().name());
             n.put("repeatSave", String.valueOf(rider.repeatSave()));
-            n.put("limits", rider.limits().toString().replace(", compulsion=NONE", ""));
+            n.put("limits", rider.limits().toString().replace(", compulsion=NONE", "")
+                    .replace(", penalties=" + Limits.Penalties.NONE, ""));
             n.put("save", String.valueOf(rider.save()));
             n.put("onAttacker", rider.onAttacker());
         }

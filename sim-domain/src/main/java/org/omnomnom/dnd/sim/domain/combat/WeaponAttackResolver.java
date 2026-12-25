@@ -70,12 +70,13 @@ final class WeaponAttackResolver {
         AttackSituation situation = situation(self, target, turn);
         FeatureMods mods = featureMods(self, target, profile, situation);
         // Every source of Advantage and Disadvantage is in before the two are netted, once.
-        Advantage adv = rolls.attackCircumstances(self, target).and(range.get()).and(mods.circumstances()).net();
+        Advantage adv = rolls.attackCircumstances(self, target).and(range.get()).and(mods.circumstances())
+                .and(rolls.hinderedStrength(self, profile)).net();
 
-        int buffToHit = rolls.buffAttackBonus(self, profile.name() + ":" + target.id());
+        int dice = rolls.diceOnAttack(self, profile.name() + ":" + target.id());
         var stream = ctx.rng().stream(self.id() + ":" + profile.name() + ":" + target.id());
         AttackResult result = AttackResolver.resolveAttack(stream,
-                new AttackParams(profile.attackBonus() + mods.toHit() + buffToHit, target.effectiveAc(), adv,
+                new AttackParams(profile.attackBonus() + mods.toHit() + dice, target.effectiveAc(), adv,
                         profile.critRangeOrDefault()));
         damage.rolledAgainstBy(self);
 
@@ -88,7 +89,7 @@ final class WeaponAttackResolver {
 
         boolean crit = result.crit() || Conditions.isAutoCritTarget(target, within5);
         WeaponHit hit = new WeaponHit(self, target, profile, crit, adv, situation, source, turn);
-        DamageApplier.Landed landed = damage.land(target, hit.rollDamage(ctx));
+        DamageApplier.Landed landed = damage.land(target, hit.rollDamage(ctx).less(offDamage(self, target, profile)));
         if (source == Source.ACTION) {
             ctx.log(new CombatEvent.Attack(self.id(), target.id(), profile.name(), result.d20(), true, crit, landed.dealt()));
         }
@@ -110,7 +111,11 @@ final class WeaponAttackResolver {
             return 0;
         }
         int amount = profile.damage().roll(ctx.rng().stream(self.id() + ":" + profile.name() + ":" + target.id() + ":dmg"));
-        return damage.deal(self, target, Damage.of(profile.damageType(), amount).halved());
+        return damage.deal(self, target, Damage.of(profile.damageType(), amount).less(offDamage(self, target, profile)).halved());
+    }
+
+    private int offDamage(Combatant self, Combatant target, AttackProfile profile) {
+        return rolls.offDamage(self, profile.name() + ":" + target.id());
     }
 
     /**

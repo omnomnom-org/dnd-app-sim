@@ -69,10 +69,11 @@ final class SpellAttacks {
         if (target.isProofAgainstMagic()) {
             return 0;
         }
-        int buffToHit = rolls.buffAttackBonus(self, c.spell().id() + ":" + target.id() + ":" + ray);
+        String tag = c.spell().id() + ":" + target.id() + ":" + ray;
+        int dice = rolls.diceOnAttack(self, tag);
         var atkStream = ctx.rng().stream(self.id() + ":" + c.spell().id() + ":" + target.id() + ":atk:" + ray);
         AttackResult result = AttackResolver.resolveAttack(atkStream, AttackParams.of(
-                        self.spellAttackBonus() + buffToHit, target.effectiveAc())
+                        self.spellAttackBonus() + dice, target.effectiveAc())
                 .withAdvantage(rolls.attackCircumstances(self, target).and(rolls.rangedInCloseCombat(self)).net()));
         if (!result.hit()) {
             return 0;
@@ -84,7 +85,7 @@ final class SpellAttacks {
         List<Damage.Component> rolled = new ArrayList<>();
         rolled.add(new Damage.Component(ad.damageType(), raw + perBeamBonus));
         Marks.extraDamage(self, target).ifPresent(mark -> rolled.add(markDamage(c, mark, result.crit())));
-        return applier.deal(self, target, new Damage(rolled, result.crit()));
+        return applier.deal(self, target, new Damage(rolled, result.crit()).less(rolls.offDamage(self, tag)));
     }
 
     /** What the caster's mark on the target adds to a spell attack that hit it: its dice, twice on a critical hit. */

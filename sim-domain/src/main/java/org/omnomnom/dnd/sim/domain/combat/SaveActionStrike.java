@@ -132,7 +132,7 @@ final class SaveActionStrike {
         for (ExtraDamage extra : action.extraDamage()) {
             rolled.add(new Damage.Component(extra.type(), extra.damage().roll(stream)));
         }
-        return new Damage(rolled, false);
+        return new Damage(rolled, false).less(rolls.offDamage(self, action.name()));
     }
 
     /** One victim's saving throw, from a stream of its own. */

@@ -23,6 +23,21 @@ record Damage(List<Component> components, boolean critical) {
         return new Damage(List.of(new Component(type, amount)), false);
     }
 
+    /** It with {@code amount} taken off: off the first component, and what that has not got off the next. No component comes below 0. */
+    Damage less(int amount) {
+        if (amount == 0) {
+            return this;
+        }
+        List<Component> left = new ArrayList<>();
+        int still = amount;
+        for (Component component : components) {
+            int off = Math.min(still, component.amount());
+            left.add(new Component(component.type(), component.amount() - off));
+            still -= off;
+        }
+        return new Damage(left, critical);
+    }
+
     /** What is left of it on a successful save for half: half of each component, rounded down. */
     Damage halved() {
         List<Component> half = new ArrayList<>();

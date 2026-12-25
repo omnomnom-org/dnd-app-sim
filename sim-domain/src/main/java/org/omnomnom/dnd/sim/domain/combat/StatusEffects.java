@@ -10,10 +10,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import org.omnomnom.dnd.sim.domain.combat.spell.BuffSpec;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.dice.Circumstances;
+import org.omnomnom.dnd.sim.domain.dice.Dice;
 
 /**
  * The effects and buffs on one creature, and the conditions they come to. A creature has a condition exactly while an
@@ -262,17 +264,63 @@ final class StatusEffects {
         return Math.max(0, left);
     }
 
-    /**
-     * The effects that cost the creature something at the start of its turns, in the order they were applied: of those of one
-     * name, from however many creatures, only the most potent one, as with {@link #slowed}.
-     */
+    /** The effects that cost the creature something at the start of its turns. */
     Collection<EffectSpec> ongoing() {
+        return mostPotent(e -> e.limits().ongoing() == null ? null : e.limits().ongoing().dice());
+    }
+
+    /** The effects that take something off its attack rolls and ability checks. */
+    Collection<EffectSpec> lesseningAttacksAndChecks() {
+        return mostPotent(e -> e.limits().penalties().attacksAndChecks());
+    }
+
+    /** The effects that take something off its damage rolls. */
+    Collection<EffectSpec> lesseningDamage() {
+        return mostPotent(e -> e.limits().penalties().damage());
+    }
+
+    /**
+     * The effects that have such dice, in the order they were applied: of those of one name, from however many creatures, only
+     * the most potent one, as with {@link #slowed}.
+     */
+    private Collection<EffectSpec> mostPotent(Function<EffectSpec, Dice> dice) {
+        List<EffectSpec> having = all(e -> dice.apply(e) != null);
+        if (having.isEmpty()) {
+            return having; // nearly always: every attack roll and every damage roll asks
+        }
         Map<String, EffectSpec> byName = new LinkedHashMap<>();
-        for (EffectSpec effect : all(e -> e.limits().ongoing() != null)) {
-            byName.merge(effect.name(), effect,
-                    (one, other) -> other.limits().ongoing().dice().mean() > one.limits().ongoing().dice().mean() ? other : one);
+        for (EffectSpec effect : having) {
+            byName.merge(effect.name(), effect, (one, other) -> dice.apply(other).mean() > dice.apply(one).mean() ? other : one);
         }
         return byName.values();
+    }
+
+    /** How much the effects take off the creature's Armor Class: of those of one name only the worst counts, as with {@link #slowed}. */
+    int acPenalty() {
+        List<EffectSpec> having = all(e -> e.limits().penalties().ac() > 0);
+        if (having.isEmpty()) {
+            return 0;
+        }
+        Map<String, Integer> lower = new HashMap<>();
+        for (EffectSpec effect : having) {
+            lower.merge(effect.name(), effect.limits().penalties().ac(), Math::max);
+        }
+        return lower.values().stream().mapToInt(Integer::intValue).sum();
+    }
+
+    /** Whether an effect gives the saves to keep its concentration Disadvantage. */
+    boolean hindersConcentration() {
+        return any(e -> e.limits().penalties().concentration());
+    }
+
+    /** Whether an effect gives the creature's D20 Tests with Strength Disadvantage. */
+    boolean hindersStrength() {
+        return any(e -> e.limits().penalties().strength());
+    }
+
+    /** Whether something is on the creature that the creature of that id has put there with what it knows by that name. */
+    boolean isUnder(String sourceId, String name) {
+        return any(e -> e.source().equals(sourceId) && e.name().equals(name));
     }
 
     /** Whether an effect takes the creature's Reactions. */

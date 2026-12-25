@@ -681,10 +681,10 @@ public final class Combatant {
         return effects.buffAcBonus();
     }
 
-    /** Armor Class including active buffs (Haste's +2) and any Wild Shape form. */
+    /** Armor Class including active buffs (Haste's +2), what the effects on it take off, and any Wild Shape form. */
     public int effectiveAc() {
         int base = activeForm != null ? activeForm.ac() : ac;
-        return base + buffAcBonus();
+        return base + buffAcBonus() - effects.acPenalty();
     }
 
     /** Whether a buff grants an extra action usable for a single weapon attack. */
