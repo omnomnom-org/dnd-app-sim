@@ -96,8 +96,18 @@ until the D1 report store lands.
 - A `concentrationBroken` event says that a creature's concentration ended before its spell did: it failed the
   save against damage, started another spell that needs concentration, or dropped to 0 Hit Points, died or became
   Incapacitated. Everything it sustained ended with it. A spell that runs out by itself logs nothing.
-- A monster that uses an action that forces saving throws for damage (a breath weapon) logs one `ability` event for
-  the use: its cost, how many conscious creatures had to save and the damage to all of them together. There is no
+- A creature that gains or loses a condition logs a `condition` event: `target`, `condition`, `source` (whose effect it
+  is), `cause` and `applied`. When it is gained the cause is the name of the attack, action, spell or feature; when it
+  is lost, `ended`, `saved`, `stood-up`, `escaped`, `let-go` or `damage`. Whoever adds and removes the conditions of
+  these events has the ones the creature has; a creature at 0 Hit Points is Unconscious without one (`down` says so).
+  Limits that are no condition (a slowed Speed, no Reactions) log nothing. For an attack made on a creature's own turn
+  and for an `ability` the conditions follow the event; for a `spell`, an `opportunity` attack and a `legendary` attack
+  they come before it, as `down` and `death` do.
+- A held creature that spends its action to break free logs an `ability` event named `Escape` with 0 `targets` and 0
+  `damage`; if it comes off, `condition` events with the cause `escaped` follow.
+- A monster that uses an action that forces saving throws (a breath weapon, a roar) logs one `ability` event for
+  the use: its cost, how many conscious creatures had to save and the damage to all of them together, which is 0 for an
+  action that deals none. There is no
   event for a single saving throw yet. While a Recharge action is spent, the monster logs a `recharge` event with its
   d6 at the start of each of its turns, before the `turn` event.
 - An area that deals damage (a spell with an area, a breath, an emanation) also hurts the opponents that lie in it at
@@ -115,21 +125,21 @@ until the D1 report store lands.
   `cause: damage` before the `death` although the engine did not count that failure (the creature died of the
   damage, not of a third failure). So a `death` after fewer than three counted failures is damage of the maximum,
   and the count is one ahead only for a creature that is dead.
-- A gap with the section `on-fail` names a save action that is played for its damage and does something more that is
-  not played (a condition on a failed save, a push).
-- `includeLog` returns one run's `CombatEvent[]`, selected by `logRun`. There are 21 event kinds: 18 mirror
-  `sim/src/combat/encounter.ts`, and `ability` (a creature used an action that forces saving throws for
-  damage, such as a breath weapon), `recharge` (it rolled to get such an action back) and `dash` (it spent its
-  action on the Dash action, for extra movement equal to its Speed that turn) are this service's own. A `dash`
-  comes before the `move` it pays for, which may then cost up to twice the creature's Speed, and no `attack` by
-  that creature follows on that turn; a Bonus Action may (a `spell`, an `ability`). The shared policy takes the
-  Dash seldom: only when the walk ends where no opponent can walk up and strike (see
-  [monster-fidelity.md](../monster-fidelity.md#one-creature-to-a-cell-and-how-creatures-move)). A `move` carries the `path` it walked, from `from` to `to`: a walk that an
-  opportunity attack interrupts is logged as one `move` for each stretch, with the `opportunity` between them, a
-  creature put back off an occupied cell as one more `move` of cost 0, and a teleport as a `move` whose path is its
-  two cells. The TypeScript log has no `path`. In Java the events are domain records in a sealed interface; the
-  `kind` discriminator is added by a Jackson mixin in the web adapter so `domain` stays free of
-  Jackson (enforced by ArchUnit).
+- A gap with the section `on-fail` names a save action that is played and does something more on a failed save that is
+  not (a push, a curse); one with the section `on-hit` says the same of an attack.
+- `includeLog` returns one run's `CombatEvent[]`, selected by `logRun`. There are 22 event kinds: 18 mirror
+  `sim/src/combat/encounter.ts`, and `ability` (a creature used an action that forces saving throws, such as a breath
+  weapon), `recharge` (it rolled to get such an action back), `dash` (it spent its action on the Dash action, for
+  extra movement equal to its Speed that turn) and `condition` are this service's own. A `dash` comes before the
+  `move` it pays for, which may then cost up to twice the creature's Speed, and no `attack` by that creature follows
+  on that turn; a Bonus Action may (a `spell`, an `ability`). The shared policy takes the Dash seldom: only when the
+  walk ends where no opponent can walk up and strike (see
+  [monster-fidelity.md](../monster-fidelity.md#one-creature-to-a-cell-and-how-creatures-move)). A `move` carries the
+  `path` it walked, from `from` to `to`: a walk that an opportunity attack interrupts is logged as one `move` for each
+  stretch, with the `opportunity` between them, a creature put back off an occupied cell as one more `move` of cost 0,
+  and a teleport as a `move` whose path is its two cells. The TypeScript log has no `path`. In Java the events are
+  domain records in a sealed interface; the `kind` discriminator is added by a Jackson mixin in the web adapter so
+  `domain` stays free of Jackson (enforced by ArchUnit).
 - Per-member `avgDamageDealt` counts `attack`, `opportunity`, `spell`, `legendary` and `ability` events. The
   TypeScript hero counters omit `legendary`, which undercounts bosses.
 
@@ -276,7 +286,7 @@ of thread timing.
   second style), so its genome is echoed with `defense` whichever style was sent. The hero is the same.
 - **Null policy**: `Genome.armorName` is always present (null means unarmored); `fightingStyle`, `MemberStats.genome`,
   `EvalResponse.ci` and the optional scenario fields are omitted when unset.
-- **Contract check**: `OpenApiConformanceTest` validates real responses (all 21 event kinds, all content lists,
+- **Contract check**: `OpenApiConformanceTest` validates real responses (all 22 event kinds, all content lists,
   problem bodies) against `openapi.yaml`, so the document and the service cannot drift unnoticed. The fights it runs
   include a young red dragon, a nalfeshnee and a lich, so `ability` is seen with each of its costs (`action`,
   `bonus-action`, `legendary`) and `recharge` with a roll that failed and one that did not.

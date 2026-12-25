@@ -6,10 +6,10 @@ import java.util.Optional;
 import java.util.OptionalInt;
 import org.omnomnom.dnd.sim.domain.combat.AttackResolver.AttackParams;
 import org.omnomnom.dnd.sim.domain.combat.AttackResolver.AttackResult;
-import org.omnomnom.dnd.sim.domain.combat.AttackResolver.SaveResult;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.dice.Advantage;
+import org.omnomnom.dnd.sim.domain.dice.Circumstances;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
 import org.omnomnom.dnd.sim.domain.rng.Rng;
 
@@ -39,17 +39,19 @@ final class WeaponAttackResolver {
     private record Hit(
             Combatant self, Combatant target, AttackProfile profile, boolean crit, Advantage adv, Source source, TurnResources turn) {}
 
-    /** What the attacker's and target's features add to an attack: net advantage and a flat to-hit bonus. */
-    private record FeatureMods(Advantage advantage, int toHit) {}
+    /** What the attacker's and target's features bring to an attack roll, and a flat to-hit bonus. */
+    private record FeatureMods(Circumstances circumstances, int toHit) {}
 
     private final FightContext ctx;
     private final Rolls rolls;
     private final DamageApplier damage;
+    private final Riders riders;
 
-    WeaponAttackResolver(FightContext ctx, Rolls rolls, DamageApplier damage) {
+    WeaponAttackResolver(FightContext ctx, Rolls rolls, DamageApplier damage, Riders riders) {
         this.ctx = ctx;
         this.rolls = rolls;
         this.damage = damage;
+        this.riders = riders;
     }
 
     /** An attack made outside the attacker's own turn: a reaction, a legendary action. */
@@ -58,21 +60,21 @@ final class WeaponAttackResolver {
     }
 
     /**
-     * Damage dealt (0 on a miss), or empty if the target is out of range.
+     * Damage dealt (0 on a miss), or empty if the target is out of range or held in a way that spares it this attack.
      *
      * @param turn the attacker's own turn, of which a rider on the hit may spend something; null outside it
      */
     OptionalInt resolve(Combatant self, Combatant target, AttackProfile profile, Source source, TurnResources turn) {
         int dist = ctx.distanceFt(self, target);
-        Optional<Advantage> rangePenalty = rangePenalty(profile, dist);
-        if (rangePenalty.isEmpty()) {
+        Optional<Circumstances> range = rangeCircumstances(profile, dist);
+        if (range.isEmpty() || target.isSparedFrom(self, profile)) {
             return OptionalInt.empty();
         }
 
         boolean within5 = dist <= 5;
-        Advantage condAdv = Conditions.attackAdvantage(self, target, within5);
         FeatureMods mods = featureMods(self, target, profile);
-        Advantage adv = combineAdvantage(combineAdvantage(condAdv, rangePenalty.get()), mods.advantage());
+        // Every source of Advantage and Disadvantage is in before the two are netted, once.
+        Advantage adv = rolls.attackCircumstances(self, target).and(range.get()).and(mods.circumstances()).net();
 
         int buffToHit = rolls.buffAttackBonus(self, profile.name() + ":" + target.id());
         var stream = ctx.rng().stream(self.id() + ":" + profile.name() + ":" + target.id());
@@ -102,17 +104,17 @@ final class WeaponAttackResolver {
         return OptionalInt.of(dealt);
     }
 
-    /** The advantage penalty for the distance (disadvantage beyond normal range), or empty if out of reach or range. */
-    private static Optional<Advantage> rangePenalty(AttackProfile profile, int dist) {
+    /** What the distance brings to the roll (Disadvantage beyond normal range), or empty if out of reach or range. */
+    private static Optional<Circumstances> rangeCircumstances(AttackProfile profile, int dist) {
         if (profile.kind() == AttackKind.MELEE) {
-            return dist > profile.reachFtOrDefault() || dist == 0 ? Optional.empty() : Optional.of(Advantage.NORMAL);
+            return dist > profile.reachFtOrDefault() || dist == 0 ? Optional.empty() : Optional.of(Circumstances.NONE);
         }
         int normal = profile.rangeFt() != null ? profile.rangeFt() : 0;
         int max = profile.rangeLongFt() != null ? profile.rangeLongFt() : normal;
         if (dist > max) {
             return Optional.empty();
         }
-        return Optional.of(dist > normal ? Advantage.DISADVANTAGE : Advantage.NORMAL);
+        return Optional.of(Circumstances.disadvantageIf(dist > normal));
     }
 
     /**
@@ -130,9 +132,7 @@ final class WeaponAttackResolver {
             toHit += mods.toHit();
         }
         hasAdvantage |= target.features().stream().anyMatch(f -> f.grantsAttackersAdvantage(target));
-        Advantage advantage = combineAdvantage(
-                hasAdvantage ? Advantage.ADVANTAGE : Advantage.NORMAL, hasDisadvantage ? Advantage.DISADVANTAGE : Advantage.NORMAL);
-        return new FeatureMods(advantage, toHit);
+        return new FeatureMods(new Circumstances(hasAdvantage, hasDisadvantage), toHit);
     }
 
     /**
@@ -174,29 +174,18 @@ final class WeaponAttackResolver {
     }
 
     /**
-     * Save-or-condition riders on a hit (Monk Stunning Strike): each feature that triggers makes the target save; on a
-     * failure the condition is applied and attributed to the attacker (feeding the control metric). A target immune
-     * to the condition makes no save.
+     * What a hit does beyond damage, whatever the attack was made as: the attacker's features that trigger (Stunning
+     * Strike), on a target that is still up, then what its stat block gives the attack.
      */
     private void applyOnHitEffects(Hit hit) {
         Combatant self = hit.self();
         Combatant target = hit.target();
-        if (!target.isConscious()) {
-            return;
+        if (target.isConscious()) {
+            for (Feature f : self.features()) {
+                f.onHitEffect(onHitContext(hit)).ifPresent(effect -> riders.onHit(self, target, f, effect));
+            }
         }
-        for (Feature f : self.features()) {
-            f.onHitEffect(onHitContext(hit)).ifPresent(effect -> {
-                if (target.isImmuneTo(effect.condition())) {
-                    return;
-                }
-                SaveResult save = rolls.save(
-                        self.id() + ":" + f.id() + ":" + target.id() + Rolls.SAVE_SUFFIX, target, effect.save(), f.id(), effect.dc());
-                if (!save.success()) {
-                    target.applyTimedCondition(new TimedConditionSpec(effect.condition(), self.id(), effect.rounds(), null, null));
-                    damage.concentration().afterItCannotAct(target);
-                }
-            });
-        }
+        riders.onHit(self, target, hit.profile());
     }
 
     /** What a feature is told about the hit; who stands beside the target is looked up at the moment of asking. */
@@ -204,15 +193,5 @@ final class WeaponAttackResolver {
         return new OnHitContext(
                 hit.self(), hit.target(), hit.profile(), hit.crit(), hit.adv(),
                 ctx.roster().hasAdjacentAlly(hit.self(), hit.target()), hit.source() == Source.OPPORTUNITY, hit.turn());
-    }
-
-    /** Combine two advantage sources under the no-stacking rule. */
-    static Advantage combineAdvantage(Advantage a, Advantage b) {
-        boolean adv = a == Advantage.ADVANTAGE || b == Advantage.ADVANTAGE;
-        boolean dis = a == Advantage.DISADVANTAGE || b == Advantage.DISADVANTAGE;
-        if (adv == dis) {
-            return Advantage.NORMAL;
-        }
-        return adv ? Advantage.ADVANTAGE : Advantage.DISADVANTAGE;
     }
 }

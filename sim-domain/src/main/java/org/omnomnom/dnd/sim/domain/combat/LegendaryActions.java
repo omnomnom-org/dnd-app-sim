@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
+import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.Picks;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Route;
@@ -114,8 +115,8 @@ final class LegendaryActions {
 
     /**
      * Spend a legendary action on the plan; false when it came to nothing, and the legendary action is kept. A move
-     * that is refused spends nothing. A boss struck down or held on its walk has spent the legendary action and makes
-     * no attack: the move and opportunity events tell what happened, and no Legendary event is logged.
+     * that is refused spends nothing. A boss struck down, held or left unable to act on its walk has spent the legendary
+     * action and makes no attack: the move and opportunity events tell what happened, and no Legendary event is logged.
      */
     private boolean carriedOut(Combatant boss, Combatant target, Plan plan) {
         if (plan.weapon() == null) {
@@ -126,7 +127,7 @@ final class LegendaryActions {
         if (moved == MoveOutcome.REFUSED || !boss.spendLegendary()) {
             return false;
         }
-        if (moved == MoveOutcome.ARRIVED) {
+        if (moved == MoveOutcome.ARRIVED && Conditions.canAct(boss)) {
             int dealt = resolvers.weapons()
                     .resolve(boss, target, plan.weapon(), WeaponAttackResolver.Source.LEGENDARY)
                     .orElse(0);
@@ -137,7 +138,9 @@ final class LegendaryActions {
 
     /**
      * How the boss could use the option's save action from where it stands: aimed at the cell of the opponent that
-     * makes it catch the most opponents, the first of equals. Empty when the action is spent or catches nobody.
+     * makes it catch the most opponents, the first of equals. Empty when the action is spent or catches nobody. An
+     * action without damage is worth nothing beside an attack, so it is used when there is no attack to make; and only
+     * on somebody it does something new to.
      */
     private Optional<Plan> savePlan(Combatant boss, LegendaryOption option) {
         SaveAction action = option.saveAction();
@@ -150,9 +153,14 @@ final class LegendaryActions {
                 .map(aim -> Plan.saveAction(option, aim, caught(boss, action, aim)));
     }
 
-    /** How many opponents the save action affects when the boss aims it at {@code aim}. */
+    /**
+     * How many opponents the save action affects when the boss aims it at {@code aim}; for an action without damage,
+     * those it does something new to.
+     */
     private int caught(Combatant boss, SaveAction action, Cell aim) {
-        return resolvers.saveActions().victims(boss, action, aim).size();
+        return (int) resolvers.saveActions().victims(boss, action, aim).stream()
+                .filter(victim -> action.dealsDamage() || !action.onFail().stream().allMatch(rider -> rider.isNothingNewTo(victim)))
+                .count();
     }
 
     /**
@@ -178,9 +186,12 @@ final class LegendaryActions {
                 .map(cell -> Plan.attackAfterTeleport(option, weapon, cell));
     }
 
-    /** How far an option that walks lets the boss go: anything that holds the boss in place holds this back too. */
+    /**
+     * How far an option that walks lets the boss go: anything that holds the boss in place holds this back too, and a
+     * Prone boss walks nowhere (it stands up on its own turn).
+     */
     private static int walkBudgetFt(Combatant boss, LegendaryOption option) {
-        return Math.min(option.moveFt(), Conditions.effectiveSpeedFt(boss));
+        return boss.hasCondition(Condition.PRONE) ? 0 : Math.min(option.moveFt(), Conditions.effectiveSpeedFt(boss));
     }
 
     /** Make the plan's move, if it has one; a plan without one has arrived where it is. */

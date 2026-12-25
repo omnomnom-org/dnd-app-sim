@@ -498,37 +498,41 @@ class MovementTest {
                 struck(guard, mover, 60));
     }
 
-    /** Stuns whatever its owner hits for two rounds, with a save nobody here can make. */
-    private static final Feature STUNNING_BLOW = new Feature() {
+    /** Paralyzes whatever its owner hits, so that its Speed is 0, with a save nobody here can make. */
+    private static final Feature NUMBING_BLOW = new Feature() {
         @Override
         public String id() {
-            return "stunning-blow";
+            return "numbing-blow";
         }
 
         @Override
         public Optional<HitEffect> onHitEffect(OnHitContext ctx) {
-            return Optional.of(new HitEffect(Ability.CON, 30, Condition.STUNNED, 2));
+            return Optional.of(new HitEffect(Ability.CON, 30, Condition.PARALYZED));
         }
     };
 
-    private static Combatant stunner(Cell at) {
+    private static Combatant numbing(Cell at) {
         return new Combatant(Skirmish.spec("stunner", Side.ENEMY, 100, at)
                 .attacks(List.of(CLAW))
-                .features(List.of(FeatureFactory.shared(STUNNING_BLOW)))
+                .features(List.of(FeatureFactory.shared(NUMBING_BLOW)))
                 .build());
     }
 
+    private static CombatEvent numbed(Combatant striker, Combatant mover) {
+        return CombatEvent.ConditionChange.gained(mover.id(), Condition.PARALYZED, striker.id(), "numbing-blow");
+    }
+
     @Test
-    void aMoverStunnedByTheStrikeStopsThereAndCannotMoveAgainThatTurn() {
+    void aMoverParalyzedByTheStrikeStopsThereAndCannotMoveAgainThatTurn() {
         Combatant mover = hero("mover", 20, at(6, 5));
-        Combatant stunner = stunner(at(5, 5));
+        Combatant stunner = numbing(at(5, 5));
         Skirmish skirmish = Skirmish.on(OPEN, mover, stunner);
         TurnApi turn = skirmish.turnOf(mover, SPEED);
 
         MoveOutcome outcome = turn.move(route(at(6, 5), at(7, 5), at(8, 5)));
 
         assertThat(outcome).isEqualTo(MoveOutcome.STOPPED);
-        assertThat(mover.hasCondition(Condition.STUNNED)).isTrue();
+        assertThat(mover.hasCondition(Condition.PARALYZED)).isTrue();
         assertThat(mover.position()).isEqualTo(at(6, 5));
         assertThat(mover.hp()).isEqualTo(20 - 4);
         assertThat(turn.resources().movementFt()).isEqualTo(SPEED);
@@ -544,7 +548,7 @@ class MovementTest {
         Combatant mover = hero("mover", 20, at(2, 5));
         Combatant nearAlly = hero("near-ally", 20, at(4, 5));
         Combatant farAlly = hero("far-ally", 20, at(5, 5));
-        Combatant stunner = stunner(at(4, 6));
+        Combatant stunner = numbing(at(4, 6));
         Skirmish skirmish = Skirmish.on(OPEN, mover, nearAlly, farAlly, stunner);
         TurnApi turn = skirmish.turnOf(mover, SPEED);
 
@@ -556,6 +560,7 @@ class MovementTest {
         assertThat(turn.resources().movementFt()).as("nothing is given back").isEqualTo(SPEED - 15);
         assertThat(skirmish.events()).containsExactly(
                 moved(mover, 15, at(2, 5), at(3, 5), at(4, 5), at(5, 5)),
+                numbed(stunner, mover),
                 struck(stunner, mover, 4),
                 moved(mover, 0, at(5, 5), at(4, 5), at(3, 5)));
     }
@@ -592,7 +597,7 @@ class MovementTest {
         Combatant striker = foe("striker", at(2, 6), melee("Maul", 5, 60));
         Skirmish skirmish = Skirmish.on(OPEN, mover, held, striker);
         mover.setConcentratingOn("hold");
-        held.applyTimedCondition(new TimedConditionSpec(Condition.PARALYZED, "mover", 10, null, "mover"));
+        held.applyEffect(EffectSpec.of("mover", "Hold Person", new Ending.Rounds(10), Condition.PARALYZED).heldBy("mover"));
         TurnApi turn = skirmish.turnOf(mover, SPEED);
         assertThat(turn.passage().canEnter(at(4, 5))).isTrue();
 
@@ -607,6 +612,7 @@ class MovementTest {
         assertThat(skirmish.events()).containsExactly(
                 moved(mover, 10, at(1, 5), at(2, 5), at(3, 5)),
                 new CombatEvent.ConcentrationBroken("mover"),
+                CombatEvent.ConditionChange.lost("held", Condition.PARALYZED, "mover", CombatEvent.ConditionChange.ENDED),
                 struck(striker, mover, 60));
     }
 
@@ -621,7 +627,7 @@ class MovementTest {
         Combatant held = foe("held", at(4, 6), CLAW);
         Skirmish skirmish = Skirmish.on(OPEN, mover, striker, held);
         mover.setConcentratingOn("hold");
-        held.applyTimedCondition(new TimedConditionSpec(Condition.PARALYZED, "mover", 10, null, "mover"));
+        held.applyEffect(EffectSpec.of("mover", "Hold Person", new Ending.Rounds(10), Condition.PARALYZED).heldBy("mover"));
         TurnApi turn = skirmish.turnOf(mover, SPEED);
         assertThat(turn.threats()).extracting(threat -> threat.creature().id()).containsExactly("striker");
 
@@ -632,6 +638,7 @@ class MovementTest {
         assertThat(held.hasCondition(Condition.PARALYZED)).isFalse();
         assertThat(skirmish.events()).containsExactly(
                 new CombatEvent.ConcentrationBroken("mover"),
+                CombatEvent.ConditionChange.lost("held", Condition.PARALYZED, "mover", CombatEvent.ConditionChange.ENDED),
                 struck(striker, mover, 60),
                 moved(mover, 10, at(5, 5), at(6, 5), at(5, 6)),
                 struck(held, mover, 4),
@@ -646,7 +653,7 @@ class MovementTest {
         Combatant held = foe("held", at(4, 6), CLAW);
         Skirmish skirmish = Skirmish.on(OPEN, mover, striker, held);
         mover.setConcentratingOn("hold");
-        held.applyTimedCondition(new TimedConditionSpec(Condition.PARALYZED, "mover", 10, null, "mover"));
+        held.applyEffect(EffectSpec.of("mover", "Hold Person", new Ending.Rounds(10), Condition.PARALYZED).heldBy("mover"));
 
         MoveOutcome outcome = skirmish.turnOf(mover, SPEED).move(route(at(5, 5), at(6, 5), at(7, 5)));
 
@@ -689,7 +696,7 @@ class MovementTest {
         Spell bolt = new Spell("bolt", "Bolt", 0, Spell.CastingTime.ACTION, 120, false,
                 SpellKind.AttackDamage.of((slot, level) -> Dice.of(0, 1, 9), DamageType.FIRE));
         SaveAction burst = new SaveAction("Burst", SaveAction.Cost.ACTION, new Area.Emanation(10), Ability.DEX, 30,
-                Dice.of(0, 1, 6), DamageType.FIRE, List.of(), false, false, new SaveAction.Usage.AtWill());
+                Dice.of(0, 1, 6), DamageType.FIRE, List.of(), false, false, new SaveAction.Usage.AtWill(), List.of());
         Combatant mover = new Combatant(Skirmish.spec("mover", Side.PARTY, 20, at(6, 5))
                 .spellcasting(new SpellcastingSpec(Ability.CHA, List.of(), List.of(bolt), List.of(), false))
                 .saveActions(List.of(burst))
@@ -720,7 +727,7 @@ class MovementTest {
     @Test
     void aCreatureStunnedOnItsOwnWalkDoesNothingMoreThatTurn() {
         Combatant mover = new Combatant(Skirmish.spec("mover", Side.PARTY, 20, at(6, 5)).attacks(List.of(melee("Sword", 5, 5))).build());
-        Combatant stunner = stunner(at(5, 5));
+        Combatant stunner = numbing(at(5, 5));
         Skirmish skirmish = Skirmish.on(OPEN, mover, stunner);
         TurnApi turn = skirmish.turnOf(mover, SPEED);
         assertThat(turn.attack(stunner, mover.attacks().get(0))).as("before the walk it can attack").hasValue(5);
@@ -767,7 +774,7 @@ class MovementTest {
 
         @Override
         public Optional<HitEffect> onHitEffect(OnHitContext ctx) {
-            return Optional.of(new HitEffect(Ability.CON, 30, Condition.INCAPACITATED, 2));
+            return Optional.of(new HitEffect(Ability.CON, 30, Condition.INCAPACITATED));
         }
     };
 
@@ -787,7 +794,10 @@ class MovementTest {
         assertThat(mover.hasCondition(Condition.INCAPACITATED)).isTrue();
         assertThat(outcome).as("the strike took its actions, not its Speed").isEqualTo(MoveOutcome.ARRIVED);
         assertThat(mover.position()).isEqualTo(at(8, 5));
-        assertThat(skirmish.events()).containsExactly(struck(dazer, mover, 4), moved(mover, 10, at(6, 5), at(7, 5), at(8, 5)));
+        assertThat(skirmish.events()).containsExactly(
+                CombatEvent.ConditionChange.gained("mover", Condition.INCAPACITATED, "brawler", "dazing-blow"),
+                struck(dazer, mover, 4),
+                moved(mover, 10, at(6, 5), at(7, 5), at(8, 5)));
 
         assertThat(turn.move(route(at(8, 5), at(7, 5), at(6, 5)))).as("and it may walk again").isEqualTo(MoveOutcome.ARRIVED);
         assertThat(turn.attack(dazer, mover.attacks().get(0))).as("but it may not act").isEmpty();

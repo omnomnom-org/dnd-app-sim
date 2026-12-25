@@ -1,20 +1,23 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
+import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent.ConditionChange;
 
 /**
  * What happens to a creature once damage lands, whatever dealt it: the Down and Death events, the death saves a
- * creature at 0 Hit Points fails by it, the killer's on-kill features, and what the damage does to the target's
- * concentration and to whoever was concentrating on something that held it.
+ * creature at 0 Hit Points fails by it, the killer's on-kill features, and what the damage does to the effects on the
+ * target, to its concentration and to whoever was concentrating on something that held it.
  */
 final class DamageApplier {
 
     private final FightContext ctx;
     private final Concentration concentration;
+    private final Effects effects;
 
-    DamageApplier(FightContext ctx, Concentration concentration) {
+    DamageApplier(FightContext ctx, Concentration concentration, Effects effects) {
         this.ctx = ctx;
         this.concentration = concentration;
+        this.effects = effects;
     }
 
     Concentration concentration() {
@@ -49,7 +52,8 @@ final class DamageApplier {
             ctx.log(new CombatEvent.Death(target.id()));
         }
         // Damage wakes a creature from whatever damage ends (Hypnotic Pattern), before its own concentration is asked.
-        boolean freed = dealt > 0 && target.endConditionsThatDamageEnds();
+        boolean freed = dealt > 0 && effects.end(target, effect -> effect.limits().endsOnDamage(), ConditionChange.DAMAGE);
+        effects.breakHolds(); // a creature that dropped or died neither holds nor is held
         concentration.afterItCannotAct(target);
         concentration.saveAgainstDamage(target, dealt);
         if (freed || outcome.died()) {

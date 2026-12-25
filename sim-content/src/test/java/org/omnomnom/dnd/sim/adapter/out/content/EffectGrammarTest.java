@@ -1,0 +1,199 @@
+package org.omnomnom.dnd.sim.adapter.out.content;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.omnomnom.dnd.sim.adapter.out.content.MonsterMechanicsGenerator.Row;
+
+/**
+ * What the grammar reads of a hit and of a failed save: every sentence it knows, in a stat block that has it; and that
+ * a sentence it does not know, to its last word, is handed back whole and leaves nothing half-read.
+ */
+class EffectGrammarTest {
+
+    private static final Map<String, List<Row>> SEED = MonsterMechanicsGenerator.readStatBlocks();
+
+    private static String json(String singleQuoted) {
+        return singleQuoted.replace('\'', '"');
+    }
+
+    /** What the generator makes of an attack of the seeds. */
+    private static String attack(String slug, String name) {
+        Row row = SEED.get(slug).stream().filter(r -> r.isAttack() && r.name().equals(name)).findFirst().orElseThrow();
+        return MonsterMechanicsGenerator.beyondDamage(slug, row.text()).orElseThrow().path(EffectsReader.ON_HIT).toString().replace('"', '\'');
+    }
+
+    // ---- every sentence it knows --------------------------------------------------------------------
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', quoteCharacter = '"', textBlock = """
+            brown-bear | Claw | [{'conditions':['prone']}]
+            mastiff | Bite | [{'conditions':['prone']}]
+            tarrasque | Tail | [{'conditions':['prone']}]
+            bugbear-warrior | Grab | [{'conditions':['grappled'],'escapeDc':12}]
+            chuul | Pincer | [{'conditions':['grappled'],'escapeDc':14,'limbs':2}]
+            aboleth | Tentacle | [{'conditions':['grappled'],'escapeDc':14,'limbs':4}]
+            barbed-devil | Claws | [{'conditions':['grappled'],'escapeDc':13}]
+            griffon | Rend | [{'conditions':['grappled'],'escapeDc':14}]
+            giant-octopus | Tentacles | [{'conditions':['grappled','restrained'],'escapeDc':13}]
+            kraken | Tentacle | [{'conditions':['grappled','restrained'],'escapeDc':20,'limbs':10}]
+            remorhaz | Bite | [{'conditions':['grappled','restrained'],'escapeDc':17}]
+            roc | Talons | [{'conditions':['grappled','restrained'],'escapeDc':19}]
+            crocodile | Bite | [{'conditions':['grappled','restrained'],'escapeDc':12}]
+            tyrannosaurus-rex | Bite | [{'conditions':['grappled','restrained'],'escapeDc':17,'sparedFrom':'Tail'}]
+            mimic | Pseudopod | [{'conditions':['grappled'],'escapeDc':13,'escapeAtDisadvantage':true}]
+            wyvern | Sting | [{'conditions':['poisoned'],'until':'start-of-source-turn'}]
+            couatl | Bite | [{'conditions':['poisoned'],'until':'end-of-source-turn'}]
+            hill-giant | Trash Lob | [{'conditions':['poisoned'],'until':'end-of-target-turn'}]
+            storm-giant | Thunderbolt | [{'conditions':['blinded','deafened'],'until':'start-of-source-turn'}]
+            ghoul | Claw | [{'save':{'ability':'con','dc':10},'conditions':['paralyzed'],'until':'end-of-target-turn'}]
+            ghast | Claw | [{'save':{'ability':'con','dc':10},'conditions':['paralyzed'],'until':'end-of-target-turn'}]
+            bone-devil | Infernal Sting | [{'conditions':['poisoned'],'until':'start-of-source-turn','noHealing':true}]
+            bearded-devil | Beard | [{'conditions':['poisoned'],'until':'start-of-source-turn','noHealing':true}]
+            ettin | Morningstar | [{'until':'end-of-target-turn','nextAttack':'disadvantage'}]
+            worg | Bite | [{'until':'start-of-source-turn','nextAttackAgainst':'advantage'}]
+            pirate-captain | Rapier | [{'until':'end-of-this-turn','ownNextAttack':'advantage'}]
+            frost-giant | Great Bow | [{'until':'end-of-target-turn','speed':-10}]
+            merfolk-skirmisher | Ocean Spear | [{'until':'end-of-target-turn','speed':-10}]
+            balor | Lightning Blade | [{'until':'start-of-source-turn','noReactions':true}]
+            """)
+    void readsWhatAHitDoes(String slug, String name, String effects) {
+        assertThat(attack(slug, name)).isEqualTo(effects);
+    }
+
+    private static String failure(String slug, String text) {
+        EffectGrammar.Reading reading = EffectGrammar.read(slug, text);
+        assertThat(reading.unread()).as(text).isEmpty();
+        return reading.effects().toString().replace('"', '\'');
+    }
+
+    @Test
+    void readsWhatAFailedSaveDoes() {
+        assertThat(failure("chuul", "The target has the Poisoned condition and repeats the save at the end of each of its turns, ending the effect "
+                        + "on itself on a success. After 1 minute, it succeeds automatically. While Poisoned, the target has the Paralyzed condition."))
+                .isEqualTo("[{'conditions':['poisoned','paralyzed'],'repeat':true,'until':'minute'}]");
+        assertThat(failure("quasit", "The target has the Frightened condition. At the end of each of its turns, the target repeats the save, ending "
+                        + "the effect on itself on a success. After 1 minute, it succeeds automatically."))
+                .isEqualTo("[{'conditions':['frightened'],'repeat':true,'until':'minute'}]");
+        assertThat(failure("sphinx-of-valor", "The target has the Paralyzed condition, and it repeats the save at the end of each of its turns, "
+                        + "ending the effect on itself on a success.")).isEqualTo("[{'conditions':['paralyzed'],'repeat':true}]");
+        assertThat(failure("sphinx-of-valor", "The target has the Frightened condition for 1 minute."))
+                .isEqualTo("[{'conditions':['frightened'],'until':'minute'}]");
+        // Longer than a fight: it has no ending of its own.
+        assertThat(failure("pseudodragon", ", and the target has the Poisoned condition for 1 hour.")).isEqualTo("[{'conditions':['poisoned']}]");
+        assertThat(failure("copper-dragon-wyrmling", "The target can't take Reactions; its Speed is halved; and it can take either an action or a "
+                        + "Bonus Action on its turn, not both. This effect lasts until the end of its next turn."))
+                .isEqualTo("[{'until':'end-of-target-turn','speed':'halved','noReactions':true,'actionOrBonus':true}]");
+        assertThat(failure("dretch", "The target has the Poisoned condition until the end of its next turn. While Poisoned, the creature can take "
+                        + "either an action or a Bonus Action on its turn, not both, and it can't take Reactions."))
+                .isEqualTo("[{'conditions':['poisoned'],'until':'end-of-target-turn','noReactions':true,'actionOrBonus':true}]");
+        assertThat(failure("adult-white-dragon", ", and the target's Speed is 0 until the end of the target's next turn."))
+                .isEqualTo("[{'until':'end-of-target-turn','speed':'zero'}]");
+        assertThat(failure("steam-mephit", ", and the target's Speed decreases by 10 feet until the end of the mephit's next turn."))
+                .isEqualTo("[{'until':'end-of-source-turn','speed':-10}]");
+        assertThat(failure("ghast", "The target has the Poisoned condition until the start of its next turn."))
+                .isEqualTo("[{'conditions':['poisoned'],'until':'start-of-target-turn'}]");
+    }
+
+    @Test
+    void readsSeveralSentencesIntoEffectsOfTheirOwn() {
+        assertThat(failure("wolf", ". If the target is a Medium or smaller creature, it has the Prone condition. The target can't take Reactions "
+                        + "until the start of the wolf's next turn."))
+                .isEqualTo("[{'conditions':['prone']},{'until':'start-of-source-turn','noReactions':true}]");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "Being underwater doesn't grant Resistance to this Fire damage.",
+        "If the target is a flammable object that isn't being worn or carried, it starts burning.",
+        "Hit or Miss: The spear magically returns to the salamander's hand immediately after a ranged attack.",
+        "Hit or Miss: The sword magically returns to the salamander's hand or hovers within 5 feet of the salamander immediately after a ranged attack."})
+    void someSentencesSayNothingInThisArena(String sentence) {
+        assertThat(EffectGrammar.saysNothingHere("salamander", sentence)).isTrue();
+        assertThat(EffectGrammar.saysNothingHere("salamander", sentence.replace(".", " and laughs."))).isFalse();
+    }
+
+    // ---- what it does not know ------------------------------------------------------------------------
+
+    /** Each is one sentence away from one it knows. Nothing is read of any, and all of it is handed back. */
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "If the target is a Small or smaller creature, it has the Prone condition.",
+        "If the target is a Medium or smaller creature and the boar moved 20+ feet straight toward it immediately before the hit, the target has the Prone condition.",
+        "If the target is a Huge or smaller creature, the balor pulls the target up to 25 feet straight toward itself, and the target has the Prone condition.",
+        "The target is pushed up to 15 feet straight away from the balor and has Disadvantage on the next attack roll it makes before the end of its next turn.",
+        "The target has the Poisoned condition.",
+        "The target has the Poisoned condition until the start of the wyvern's next turn.",
+        "The target has the Poisoned condition until the balor dies.",
+        "The target has the Charmed condition until the start of the balor's next turn.",
+        "The target has the Petrified condition for 24 hours.",
+        "The target has the Charmed and Poisoned conditions for 1 minute.",
+        "The target has the Restrained condition until the web is destroyed.",
+        "The target has the Restrained condition until the end of the balor's next turn, at which point the chain disappears.",
+        "The target has the Frightened condition for 1 minute, until it takes damage.",
+        "The target has the Grappled condition (escape DC 14) from one of many tentacles.",
+        "While Poisoned, the target can't regain Hit Points.",
+        "While Grappled, the target has the Restrained condition.",
+        "Ability checks made to escape this grapple have Disadvantage.",
+        "After 1 minute, it succeeds automatically.",
+        "At the end of each of its turns, the target repeats the save, ending the effect on itself on a success.",
+        "The target's Speed is halved until it finishes a Short Rest.",
+        "The target can't take Reactions."})
+    void aSentenceItDoesNotKnowIsHandedBackWhole(String sentence) {
+        EffectGrammar.Reading reading = EffectGrammar.read("balor", sentence);
+        assertThat(reading.effects()).isEmpty();
+        assertThat(reading.unread()).containsExactly(sentence);
+    }
+
+    @Test
+    void whatIsReadIsKeptBesideWhatIsNot() {
+        // The tarrasque: "Until the grapple ends, the target has the Restrained condition and can't teleport."
+        EffectGrammar.Reading bite = EffectGrammar.read("tarrasque", ", and the target has the Grappled condition (escape DC 20). Until the "
+                + "grapple ends, the target has the Restrained condition and can't teleport.");
+        assertThat(bite.effects()).hasToString(json("[{'conditions':['grappled'],'escapeDc':20}]"));
+        assertThat(bite.unread()).containsExactly("Until the grapple ends, the target has the Restrained condition and can't teleport.");
+        // A condition that does not say how it ends is left for the sentence after it, and unread when that is not one it knows.
+        EffectGrammar.Reading otyugh = EffectGrammar.read("otyugh", ", and the target has the Poisoned condition. Whenever the Poisoned target "
+                + "finishes a Long Rest, it is weary. The target has the Prone condition.");
+        assertThat(otyugh.effects()).hasToString(json("[{'conditions':['prone']}]"));
+        assertThat(otyugh.unread()).containsExactly("the target has the Poisoned condition.", "Whenever the Poisoned target finishes a Long Rest, it is weary.");
+    }
+
+    @Test
+    void aSaveWhoseFailureIsNotReadIsLeftWithIt() {
+        String curse = "If the target is a creature, it is subjected to the following effect. Constitution Saving Throw: DC 12. "
+                + "Failure: The target is cursed.";
+        EffectGrammar.Reading reading = EffectGrammar.read("werewolf-wolf", ". " + curse);
+        assertThat(reading.effects()).isEmpty();
+        assertThat(String.join(" ", reading.unread())).isEqualTo(curse);
+        assertThat(EffectGrammar.labels(reading.unread(), MonsterMechanicsGenerator.RIDER_WORDS)).containsExactly("saving-throw", "curse");
+    }
+
+    @Test
+    void whatASecondFailureOrAFailureByFiveDoesIsNotWhatAFailureDoes() {
+        EffectGrammar.Reading homunculus = EffectGrammar.read("homunculus", ", and the target is subjected to the following effect. Constitution "
+                + "Saving Throw: DC 12. Failure: The target has the Poisoned condition until the end of the homunculus's next turn. Failure by 5 or "
+                + "More: The target has the Poisoned condition for 1 minute. While Poisoned, the target has the Unconscious condition.");
+        assertThat(homunculus.effects()).hasToString(json("[{'save':{'ability':'con','dc':12},'conditions':['poisoned'],'until':'end-of-source-turn'}]"));
+        assertThat(homunculus.unread()).containsExactly("Failure by 5 or More: The target has the Poisoned condition for 1 minute.",
+                "While Poisoned, the target has the Unconscious condition.");
+        EffectGrammar.Reading cockatrice = EffectGrammar.read("cockatrice", ". If the target is a creature, it is subjected to the following effect. "
+                + "Constitution Saving Throw: DC 11. First Failure: The target has the Prone condition. Second Failure: The target dies.");
+        assertThat(cockatrice.effects()).isEmpty();
+    }
+
+    @Test
+    void nothingToReadIsNothingRead() {
+        for (String text : List.of("", ".", "  ")) {
+            EffectGrammar.Reading reading = EffectGrammar.read("wolf", text);
+            assertThat(reading.effects()).isEmpty();
+            assertThat(reading.unread()).isEmpty();
+            assertThat(EffectGrammar.labels(reading.unread(), MonsterMechanicsGenerator.RIDER_WORDS)).isEmpty();
+        }
+    }
+}

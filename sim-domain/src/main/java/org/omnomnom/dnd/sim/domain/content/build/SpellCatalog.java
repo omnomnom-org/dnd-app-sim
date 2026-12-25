@@ -127,7 +127,7 @@ public final class SpellCatalog {
 
     /**
      * Haste: +2 AC and an extra attack action. Doubled speed and Dex-save advantage are omitted (little effect here), and
-     * so, until conditions carry an ending of their own, is what the end of it does to the target: "When the spell ends,
+     * so, until the engine is told of a buff's end, is what the end of it does to the target: "When the spell ends,
      * the target is Incapacitated and has a Speed of 0 until the end of its next turn".
      */
     public static final Spell HASTE = new Spell("haste", "Haste", 3, CastingTime.ACTION, 30, true,

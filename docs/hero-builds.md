@@ -228,8 +228,9 @@ wears](#the-armor-a-hero-wears) (a wizard and a sorcerer wear none and have Mage
   Pattern) and the wizard (Hold Person, Hypnotic Pattern). Since rules version 4 a caster sustains one of them at a
   time and keeps what holds ([hero-play.md](hero-play.md), "One spell at a time"); before, a bard held Bless and
   Haste at once.
-- The bard's cantrip is Starry Wisp, not Vicious Mockery: the engine cannot play "Disadvantage on the next attack
-  roll", and half a spell is not played. Vicious Mockery waits for riders on attack rolls.
+- The bard's cantrip is Starry Wisp, not Vicious Mockery: the engine does not play "Disadvantage on the next attack
+  roll" of a hero's spell, and half a spell is not played. The engine has what it takes since rules version 5 (a
+  monster's hit does the same); giving it to a spell is left.
 - Starry Wisp and Mind Spike are new in the spell catalog. What each does beyond damage concerns light, hiding and
   invisibility, which have nothing to act on in the arena (it is lit, every creature is in view, none is ever
   Invisible).
@@ -303,7 +304,7 @@ the class's list or named by the subclass feature's text, and both are read from
   Finesse, and so without Sneak Attack. With the row gone it would be the rapier.
 - **Hex** needs its extra damage on spell attacks (Eldritch Blast), which only weapon attacks have today. It waits for
   the spell-rules package.
-- **Vicious Mockery** waits for riders on attack rolls.
+- **Vicious Mockery** waits for spells that put an effect on the next attack roll, as a monster's hits do.
 - **The rest of the Fiend patron's spells** (Command, Suggestion, Stinking Cloud, Fire Shield, Wall of Fire, Geas,
   Insect Plague) are not spells the engine plays for any class.
 - **The Heavy weapon property** (Disadvantage with a heavy weapon below Strength or Dexterity 13) is in the seed and

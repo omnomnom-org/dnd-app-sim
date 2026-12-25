@@ -7,6 +7,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.ParameterizedTest;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
@@ -401,23 +403,23 @@ class LegendaryActionsTest {
         assertThat(tooFar.legendaryRemaining()).isEqualTo(3);
     }
 
-    /** A hero that goes before the boss, with a whip that reaches 20 ft, hits for 7 and may stun. */
-    private static Combatant sentry(Cell pos, boolean stuns) {
-        Feature stunningLash = new Feature() {
+    /** A hero that goes before the boss, with a whip that reaches 20 ft, hits for 7 and may leave what it hits with a condition. */
+    private static Combatant sentry(Cell pos, Condition lashedInto) {
+        Feature lash = new Feature() {
             @Override
             public String id() {
-                return "stunning-lash";
+                return "lash";
             }
 
             @Override
             public Optional<HitEffect> onHitEffect(OnHitContext ctx) {
-                return Optional.of(new HitEffect(Ability.CON, 40, Condition.STUNNED, 2));
+                return Optional.of(new HitEffect(Ability.CON, 40, lashedInto));
             }
         };
         AttackProfile whip = AttackProfile.builder("Whip", AttackKind.MELEE, 30, Dice.of(0, 1, 7), DamageType.SLASHING).reachFt(20).build();
         return new Combatant(CombatantSpec.builder("sentry", "Sentry", Side.PARTY, 11, AbilityScores.of(10, 40, 10, 10, 10, 10), 16, 90)
                 .attacks(List.of(whip))
-                .features(stuns ? List.of(FeatureFactory.shared(stunningLash)) : List.of())
+                .features(lashedInto != null ? List.of(FeatureFactory.shared(lash)) : List.of())
                 .position(pos)
                 .build());
     }
@@ -435,7 +437,7 @@ class LegendaryActionsTest {
         // The walk leaves the sentry's 20 ft reach on its second step.
         Combatant b = bossWith(POUNCE);
         Combatant target = quickHero("target", new Cell(8, 5));
-        Combatant sentry = sentry(new Cell(2, 5), false);
+        Combatant sentry = sentry(new Cell(2, 5), null);
 
         EventLog log = idleRound(Grid.open(20, 12), target, sentry, b);
 
@@ -452,28 +454,43 @@ class LegendaryActionsTest {
         assertThat(afterTheFirstTurn.get(3)).isInstanceOf(CombatEvent.Legendary.class);
     }
 
-    @Test
-    void aBossStoppedOnItsWayHasSpentTheLegendaryActionAndMakesNoAttack() {
+    /**
+     * A boss Paralyzed on its way stays where it was struck; one that is Stunned walks on, since that condition does
+     * not make the Speed 0. Neither can attack when the walk is over, and both have spent the legendary action.
+     */
+    @ParameterizedTest
+    @CsvSource({"PARALYZED, 6", "STUNNED, 7"})
+    void aBossStruckOutOfActionOnItsWayHasSpentTheLegendaryActionAndMakesNoAttack(Condition struckInto, int endsOnColumn) {
         Combatant b = bossWith(POUNCE);
         Combatant target = quickHero("target", new Cell(8, 5));
-        Combatant sentry = sentry(new Cell(2, 5), true);
+        Combatant sentry = sentry(new Cell(2, 5), struckInto);
         int[] leftAfterTheWalk = {-1};
+        int[] targetsHitPoints = {-1};
         EventLog log = new EventLog();
-        // The sentry acts second: by then the boss has tried its pounce after the target's turn.
+        // The sentry acts second: by then the boss has tried its pounce after the target's turn. What the sentry did to
+        // it is over as the sentry's turn starts, so the fight is looked at then.
         Encounter e = Encounter.builder(Grid.open(20, 12), List.of(target, sentry, b), new LabeledRandom(5))
-                .policyFor(c -> c == sentry ? api -> leftAfterTheWalk[0] = b.legendaryRemaining() : TurnPolicy.IDLE)
-                .sink(log)
+                .policyFor(c -> c != sentry ? TurnPolicy.IDLE : api -> {
+                    leftAfterTheWalk[0] = b.legendaryRemaining();
+                    targetsHitPoints[0] = target.hp();
+                })
+                .sink(event -> {
+                    if (leftAfterTheWalk[0] < 0) {
+                        log.accept(event);
+                    }
+                })
                 .build();
         e.rollInitiative();
         e.runRound();
 
-        assertThat(b.position()).as("struck and stunned on the cell it was leaving").isEqualTo(new Cell(6, 5));
+        assertThat(b.position()).isEqualTo(new Cell(endsOnColumn, 5));
         assertThat(leftAfterTheWalk[0]).as("the legendary action is spent").isEqualTo(2);
         assertThat(log.of(CombatEvent.Move.class))
-                .containsExactly(new CombatEvent.Move("boss", new Cell(5, 5), new Cell(6, 5), 5, cells(5, 5, 6, 5)));
+                .startsWith(new CombatEvent.Move("boss", new Cell(5, 5), new Cell(6, 5), 5, cells(5, 5, 6, 5)))
+                .hasSize(endsOnColumn - 5);
         assertThat(log.of(CombatEvent.Opportunity.class)).containsExactly(new CombatEvent.Opportunity("sentry", "boss", true, 7));
         assertThat(log.of(CombatEvent.Legendary.class)).isEmpty();
-        assertThat(target.hp()).isEqualTo(90);
+        assertThat(targetsHitPoints[0]).isEqualTo(90);
     }
 
     @Test

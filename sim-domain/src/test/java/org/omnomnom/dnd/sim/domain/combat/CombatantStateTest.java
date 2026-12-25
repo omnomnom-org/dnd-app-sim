@@ -6,7 +6,6 @@ import static org.omnomnom.dnd.sim.domain.combat.TestCombatants.make;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.omnomnom.dnd.sim.domain.combat.spell.BuffSpec;
-import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageResponse;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
@@ -18,41 +17,22 @@ import org.omnomnom.dnd.sim.domain.dice.Dice;
  */
 class CombatantStateTest {
 
-    // ---- timed conditions ----------------------------------------------------------------------
+    // ---- conditions ----------------------------------------------------------------------------
 
     @Test
-    void timedConditionAppliesTheFlagAndExpiresAfterItsDuration() {
+    void aConditionOfItsOwnStaysUntilItIsTakenAwayAndStopsNobodyElsesTurn() {
         Combatant c = make();
-        c.applyTimedCondition(new TimedConditionSpec(Condition.PARALYZED, "wiz", 2, null, null));
-        assertThat(c.hasCondition(Condition.PARALYZED)).isTrue();
+        c.addCondition(Condition.STUNNED);
+        c.addCondition(Condition.STUNNED);
+        assertThat(c.hasCondition(Condition.STUNNED)).isTrue();
+        assertThat(c.controlSources()).isEmpty(); // nobody did it to it
+
+        c.applyEffect(EffectSpec.of("wiz", "Hold Person", new Ending.Rounds(2), Condition.PARALYZED));
         assertThat(c.controlSources()).containsExactly("wiz");
 
-        assertThat(c.tickTimedConditions(ScriptedRng.faces(10))).isEmpty();
-        assertThat(c.hasCondition(Condition.PARALYZED)).isTrue();
-        assertThat(c.tickTimedConditions(ScriptedRng.faces(10))).containsExactly(Condition.PARALYZED);
-        assertThat(c.hasCondition(Condition.PARALYZED)).isFalse();
-        assertThat(c.controlSources()).isEmpty();
-    }
-
-    @Test
-    void aSuccessfulRepeatSaveEndsTheEffectEarly() {
-        Combatant c = make(); // Wis 12 => +1, not proficient
-        c.applyTimedCondition(new TimedConditionSpec(
-                Condition.PARALYZED, "wiz", 10, new RepeatSave(Ability.WIS, 14, true), null));
-        assertThat(c.tickTimedConditions(ScriptedRng.faces(5))).isEmpty(); // 5 + 1 = 6 < 14
-        assertThat(c.hasCondition(Condition.PARALYZED)).isTrue();
-        assertThat(c.tickTimedConditions(ScriptedRng.faces(13))).containsExactly(Condition.PARALYZED); // 14 >= 14
-        assertThat(c.hasCondition(Condition.PARALYZED)).isFalse();
-    }
-
-    @Test
-    void breakingConcentrationEndsTheCastersConditionsOnly() {
-        Combatant c = make();
-        c.applyTimedCondition(new TimedConditionSpec(Condition.STUNNED, "a", 10, null, "a"));
-        c.applyTimedCondition(new TimedConditionSpec(Condition.PRONE, "b", 10, null, "b"));
-        c.endConcentrationConditions("a");
-        assertThat(c.hasCondition(Condition.STUNNED)).isFalse();
-        assertThat(c.hasCondition(Condition.PRONE)).isTrue();
+        c.removeCondition(Condition.STUNNED);
+        c.removeCondition(Condition.PARALYZED); // not its own: it stays
+        assertThat(c.conditionList()).containsExactly(Condition.PARALYZED);
     }
 
     // ---- buffs ---------------------------------------------------------------------------------
@@ -101,7 +81,7 @@ class CombatantStateTest {
     void aLongRestEndsWhatTheCreatureWasConcentratingOnAndLeavesWhatOthersPlacedOnIt() {
         Combatant c = make();
         c.applyBuff(new BuffSpec("haste", "other", 1000, null, null, 2, true, c.id()));
-        c.applyTimedCondition(new TimedConditionSpec(Condition.INCAPACITATED, c.id(), 1000, null, c.id()));
+        c.applyEffect(EffectSpec.of(c.id(), "Trance", new Ending.Rounds(1000), Condition.INCAPACITATED).heldBy(c.id()));
         c.applyBuff(bless("cleric", 1000));
         c.setConcentratingOn("haste");
         c.setMarkedTarget("prey");
@@ -110,7 +90,7 @@ class CombatantStateTest {
 
         assertThat(c.concentratingOn()).isNull();
         assertThat(c.markedTarget()).isNull();
-        assertThat(c.sustainedBy(c.id())).isFalse();
+        assertThat(c.effects().sustainedBy(c.id())).isFalse();
         assertThat(c.effectiveAc()).isEqualTo(16);
         assertThat(c.hasCondition(Condition.INCAPACITATED)).isFalse();
         assertThat(c.hasBuff("bless")).isTrue();

@@ -25,7 +25,7 @@ import org.omnomnom.dnd.sim.domain.core.DamageType;
  * @param legendaryOptions what a legendary action may be spent on, each an attack or a save action
  * @param features the traits the engine plays (Regeneration)
  * @param fidelity how much of the stat block is modelled
- * @param saveActions the actions and bonus actions that force saving throws for damage (a breath weapon), in the
+ * @param saveActions the actions and bonus actions that force saving throws (a breath weapon, a roar), in the
  *     transcription's order (the seed's sort order, in which the sections come interleaved). Those that cost a
  *     legendary action are among the {@code legendaryOptions}
  */

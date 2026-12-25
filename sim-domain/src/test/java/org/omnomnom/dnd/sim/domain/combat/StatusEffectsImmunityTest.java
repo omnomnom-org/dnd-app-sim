@@ -9,19 +9,23 @@ import org.omnomnom.dnd.sim.domain.core.Condition;
 /** Condition immunities at the level of the status-effect store. */
 class StatusEffectsImmunityTest {
 
+    private static EffectSpec own(Condition c) {
+        return EffectSpec.of("self", c.code(), Ending.OPEN, c);
+    }
+
     @Test
     void conditionsTheCreatureIsImmuneToAreIgnored() {
         StatusEffects effects = new StatusEffects(Set.of(Condition.FRIGHTENED, Condition.PARALYZED));
         assertThat(effects.isImmuneTo(Condition.FRIGHTENED)).isTrue();
         assertThat(effects.isImmuneTo(Condition.PRONE)).isFalse();
 
-        effects.add(Condition.FRIGHTENED);
-        effects.applyTimedCondition(new TimedConditionSpec(Condition.PARALYZED, "src", 2, null, null));
+        effects.apply(own(Condition.FRIGHTENED), 0);
+        effects.apply(EffectSpec.of("src", "Hold Person", new Ending.Rounds(2), Condition.PARALYZED), 0);
         assertThat(effects.has(Condition.FRIGHTENED)).isFalse();
         assertThat(effects.has(Condition.PARALYZED)).isFalse();
 
-        effects.add(Condition.PRONE);
-        effects.applyTimedCondition(new TimedConditionSpec(Condition.RESTRAINED, "src", 2, null, null));
+        effects.apply(own(Condition.PRONE), 0);
+        effects.apply(EffectSpec.of("src", "Effect", new Ending.Rounds(2), Condition.RESTRAINED), 0);
         assertThat(effects.has(Condition.PRONE)).isTrue();
         assertThat(effects.has(Condition.RESTRAINED)).isTrue();
     }
@@ -32,5 +36,36 @@ class StatusEffectsImmunityTest {
         for (Condition c : Condition.values()) {
             assertThat(effects.isImmuneTo(c)).isFalse();
         }
+    }
+
+    @Test
+    void anImmuneCreatureTakesTheRestOfAnEffect() {
+        StatusEffects effects = new StatusEffects(Set.of(Condition.POISONED));
+
+        assertThat(effects.apply(EffectSpec.of("src", "Bite", Ending.OPEN, Condition.POISONED, Condition.BLINDED), 0))
+                .containsExactly(Condition.BLINDED);
+        effects.apply(EffectSpec.of("src", "Slime", Ending.OPEN, Condition.POISONED)
+                .limiting(Limits.NONE.withSpeed(Limits.Speed.ZERO)), 0);
+
+        assertThat(effects.has(Condition.POISONED)).isFalse();
+        assertThat(effects.active()).hasSize(2);
+        assertThat(effects.slowed(30)).isZero();
+    }
+
+    @Test
+    void anEffectOfWhichNothingIsLeftIsNotApplied() {
+        StatusEffects effects = new StatusEffects(Set.of(Condition.POISONED));
+        effects.apply(EffectSpec.of("src", "Bite", Ending.OPEN, Condition.POISONED), 0);
+        effects.apply(EffectSpec.of("src", "Dust", Ending.OPEN, Condition.POISONED).limiting(Limits.NONE.endingOnDamage()), 0);
+        assertThat(effects.active()).isEmpty();
+    }
+
+    @Test
+    void aCreatureThatCannotBeGrappledIsNotHeldNorRestrainedByTheGrapple() {
+        StatusEffects effects = new StatusEffects(Set.of(Condition.GRAPPLED));
+        effects.apply(EffectSpec.of("worm", "Bite", Ending.OPEN, Condition.GRAPPLED, Condition.RESTRAINED)
+                .limiting(Limits.NONE.withHold(new Limits.Hold(19, false, 10, 1, null))), 0);
+        assertThat(effects.active()).isEmpty();
+        assertThat(effects.has(Condition.RESTRAINED)).isFalse();
     }
 }

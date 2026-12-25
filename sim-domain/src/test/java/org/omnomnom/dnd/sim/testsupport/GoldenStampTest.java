@@ -17,6 +17,7 @@ import org.omnomnom.dnd.sim.domain.core.RulesVersion;
 import org.omnomnom.dnd.sim.domain.scenario.LibraryVersion;
 import org.omnomnom.dnd.sim.testsupport.GoldenStamp.Content;
 import org.omnomnom.dnd.sim.testsupport.GoldenStamp.Stamp;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
 
 /** The stamp of the golden files and the guard that makes raising a version a duty of the recorder. */
@@ -178,6 +179,34 @@ class GoldenStampTest {
         Files.delete(directory.resolve(FILE));
         GoldenStamp.write(directory, FILE, anotherOutcome, Content.OUTCOMES);
         assertThat(Stamp.of(TestJson.MAPPER.readTree(Files.readString(directory.resolve(FILE))))).contains(Stamp.now(GoldenStamp.INPUTS.get(FILE)));
+    }
+
+    private static ObjectNode rosterOf(String kind, String fidelity) {
+        ObjectNode document = document("scenario", 1);
+        document.putArray("roster").addObject().put("slug", "wyvern").put("kind", kind).put("fidelity", fidelity);
+        return document;
+    }
+
+    /**
+     * A monster of the roster that the engine plays more fully than before stands in the same scenarios as before: the
+     * libraries are the same, and it is the rules that changed.
+     */
+    @Test
+    void aMonsterGradedOtherwiseIsAChangeToTheRulesAndNotToTheLibraries(@TempDir Path directory) throws Exception {
+        GoldenStamp.writeAll(directory, List.of(new GoldenStamp.Entry(LIBRARIES, rosterOf("melee", "partial"), Content.LIBRARIES)), 4, 2);
+        List<GoldenStamp.Entry> gradedFull = List.of(new GoldenStamp.Entry(LIBRARIES, rosterOf("melee", "full"), Content.LIBRARIES));
+        assertThatThrownBy(() -> GoldenStamp.writeAll(directory, gradedFull, 4, 2))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("Raise RulesVersion.CURRENT above 4")
+                .hasMessageNotContaining("LibraryVersion");
+        // Anything else about the monster is the libraries' own, however the rules moved.
+        List<GoldenStamp.Entry> ofAnotherKind = List.of(new GoldenStamp.Entry(LIBRARIES, rosterOf("ranged", "full"), Content.LIBRARIES));
+        assertThatThrownBy(() -> GoldenStamp.writeAll(directory, ofAnotherKind, 5, 2))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("Raise LibraryVersion.CURRENT above 2");
+
+        GoldenStamp.writeAll(directory, gradedFull, 5, 2);
+        JsonNode recorded = TestJson.MAPPER.readTree(Files.readString(directory.resolve(LIBRARIES)));
+        assertThat(Stamp.of(recorded)).contains(new Stamp(5, 2, null));
+        assertThat(recorded.get("roster").get(0).get("fidelity").asString()).isEqualTo("full");
     }
 
     private static List<GoldenStamp.Entry> libraryAndEvaluation(int scenario, int winRate) {

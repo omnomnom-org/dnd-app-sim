@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import org.omnomnom.dnd.sim.domain.combat.SaveAction;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterCatalog;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterFidelity;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterTemplate;
@@ -66,7 +67,7 @@ public final class MonsterRoster {
 
     /** What a monster brings to an encounter, read from its template. */
     public enum Kind {
-        /** It has no ranged attack and no action that forces a saving throw. */
+        /** It has no ranged attack and no action that forces a saving throw for damage. */
         MELEE,
         /** One of its attacks has a range. */
         RANGED,
@@ -141,9 +142,9 @@ public final class MonsterRoster {
         return Optional.empty();
     }
 
-    /** A monster's kind: area if it has a save action, else ranged if one of its attacks has a range, else melee. */
+    /** A monster's kind: area if it has a save action for damage, else ranged if one of its attacks has a range, else melee. */
     public static Kind kindOf(MonsterTemplate monster) {
-        if (!monster.saveActions().isEmpty()) {
+        if (monster.saveActions().stream().anyMatch(SaveAction::dealsDamage)) {
             return Kind.AREA;
         }
         return monster.attacks().stream().anyMatch(a -> a.rangeFt() != null) ? Kind.RANGED : Kind.MELEE;

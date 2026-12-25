@@ -7,11 +7,12 @@ import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
+import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * The JSON of the three event kinds the TypeScript log does not have, and of a move, whose path that log does not have
+ * The JSON of the four event kinds the TypeScript log does not have, and of a move, whose path that log does not have
  * either. Fights of the build sweep log them, but its golden file holds only a hash of each fight, so their JSON is
  * spelled out here. The service's own mapper is held to the same shapes in {@code OpenApiConformanceTest}.
  */
@@ -52,6 +53,16 @@ class EventJsonTest {
     void aDash() {
         CombatEvent event = new CombatEvent.Dash("goblin");
         assertThat(EventJson.toJson(MAPPER, event)).isEqualTo(MAPPER.readTree("{\"kind\":\"dash\",\"id\":\"goblin\"}"));
+    }
+
+    @Test
+    void aConditionGainedAndOneLost() {
+        CombatEvent gained = CombatEvent.ConditionChange.gained("hero", Condition.PRONE, "wolf", "Bite");
+        assertThat(EventJson.toJson(MAPPER, gained)).isEqualTo(MAPPER.readTree("{\"kind\":\"condition\",\"target\":\"hero\","
+                + "\"condition\":\"prone\",\"source\":\"wolf\",\"cause\":\"Bite\",\"applied\":true}"));
+        CombatEvent lost = CombatEvent.ConditionChange.lost("hero", Condition.PRONE, "wolf", CombatEvent.ConditionChange.STOOD_UP);
+        assertThat(EventJson.toJson(MAPPER, lost)).isEqualTo(MAPPER.readTree("{\"kind\":\"condition\",\"target\":\"hero\","
+                + "\"condition\":\"prone\",\"source\":\"wolf\",\"cause\":\"stood-up\",\"applied\":false}"));
     }
 
     @Test

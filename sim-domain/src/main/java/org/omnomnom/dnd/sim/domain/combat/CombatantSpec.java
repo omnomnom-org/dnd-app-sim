@@ -31,7 +31,7 @@ import org.omnomnom.dnd.sim.domain.grid.Cell;
  * @param legendaryOptions what it may do with a legendary action; a creature with legendary actions has at least one.
  *     Save actions among them that share a name, with each other or with one of {@code saveActions}, share their
  *     uses, and so must have the same usage limit
- * @param saveActions the actions and bonus actions that force saving throws for damage (a breath weapon), each under
+ * @param saveActions the actions and bonus actions that force saving throws (a breath weapon, a roar), each under
  *     a name of its own; those that cost a legendary action belong to a {@link LegendaryOption}
  */
 public record CombatantSpec(

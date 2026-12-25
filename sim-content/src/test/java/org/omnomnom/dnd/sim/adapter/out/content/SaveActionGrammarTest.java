@@ -74,8 +74,8 @@ class SaveActionGrammarTest {
         return entry.path(SaveActionsReader.UNSUPPORTED).asString(null);
     }
 
-    private static List<String> riders(ObjectNode entry) {
-        return entry.path(SaveActionsReader.RIDERS).valueStream().map(n -> n.asString()).toList();
+    private static List<String> unread(ObjectNode entry) {
+        return entry.path(EffectsReader.UNREAD).valueStream().map(n -> n.asString()).toList();
     }
 
     private static void assertStops(Runnable reading, String because) {
@@ -107,31 +107,35 @@ class SaveActionGrammarTest {
     @Test
     void readsAnEmanationAroundTheMonster() {
         assertThat(seed("rakshasa", "Baleful Command")).hasToString(json(
-                "{'section':'action','shape':'emanation','sizeFt':30,'onSuccess':'none','riders':['frightened','incapacitated']}"));
+                "{'section':'action','shape':'emanation','sizeFt':30,'onSuccess':'none',"
+                        + "'onFail':[{'conditions':['frightened','incapacitated'],'until':'start-of-source-turn'}]}"));
     }
 
     @Test
     void readsAnEmanationWrittenWithTheSeedsTypo() {
         // "The pit fiend emanates an aura in a 20foot Emanation", in the sentence before the save.
         assertThat(seed("pit-fiend", "Fear Aura")).hasToString(json("{'section':'trait','shape':'emanation','sizeFt':20,"
-                + "'onSuccess':'none','immuneOnSuccess':true,'riders':['frightened'],'unsupported':'no-damage'}"));
+                + "'onSuccess':'none','immuneOnSuccess':true,'onFail':[{'conditions':['frightened'],'until':'start-of-target-turn'}],"
+                + "'unsupported':'trigger'}"));
     }
 
     @Test
     void readsASphereAndHowFarAwayItMayBeCentred() {
         // "... centered on a point the dragon can see within 90 feet"
         assertThat(seed("adult-bronze-dragon", "Thunderclap")).hasToString(json("{'section':'legendary-action','shape':'sphere',"
-                + "'sizeFt':20,'rangeFt':90,'onSuccess':'none','riders':['deafened']}"));
+                + "'sizeFt':20,'rangeFt':90,'onSuccess':'none',"
+                + "'onFail':[{'conditions':['deafened'],'until':'end-of-target-turn'}]}"));
         // "... centered on a point within 30 feet"
         assertThat(seed("gibbering-mouther", "Blinding Spittle")).hasToString(json(
-                "{'section':'action','shape':'sphere','sizeFt':10,'rangeFt':30,'onSuccess':'none','riders':['blinded']}"));
+                "{'section':'action','shape':'sphere','sizeFt':10,'rangeFt':30,'onSuccess':'none',"
+                        + "'onFail':[{'conditions':['blinded'],'until':'end-of-source-turn'}]}"));
     }
 
     @Test
     void readsTheRangeOfASphereFromTheSentenceThatAimsIt() {
         // "The ape hurls a boulder at a point it can see within 90 feet. ... Sphere centered on that point."
         assertThat(seed("giant-ape", "Boulder Toss")).hasToString(json(
-                "{'section':'action','shape':'sphere','sizeFt':5,'rangeFt':90,'onSuccess':'half','riders':['prone']}"));
+                "{'section':'action','shape':'sphere','sizeFt':5,'rangeFt':90,'onSuccess':'half','onFail':[{'conditions':['prone']}]}"));
     }
 
     @Test
@@ -147,10 +151,10 @@ class SaveActionGrammarTest {
                 .hasToString(json("{'section':'action','shape':'single','rangeFt':120,'onSuccess':'half'}"));
         // "one creature within 5 feet that the gladiator can see"
         assertThat(seed("gladiator", "Shield Bash"))
-                .hasToString(json("{'section':'action','shape':'single','rangeFt':5,'onSuccess':'none','riders':['prone']}"));
+                .hasToString(json("{'section':'action','shape':'single','rangeFt':5,'onSuccess':'none','onFail':[{'conditions':['prone']}]}"));
         // "one creature within 5 feet"
         assertThat(seed("wight", "Life Drain"))
-                .hasToString(json("{'section':'action','shape':'single','rangeFt':5,'onSuccess':'none','riders':['max-hp']}"));
+                .hasToString(json("{'section':'action','shape':'single','rangeFt':5,'onSuccess':'none','unread':['max-hp']}"));
     }
 
     // ---- limits every hero meets ---------------------------------------------------------------
@@ -203,7 +207,8 @@ class SaveActionGrammarTest {
         assertThat(unsupported(seed("vrock", "Stunning Screech"))).isNull();
         // "each creature and each object that isn't being worn or carried in a 150-foot Cone"
         assertThat(seed("tarrasque", "Thunderous Bellow")).hasToString(json(
-                "{'section':'action','shape':'cone','sizeFt':150,'onSuccess':'half','riders':['frightened','deafened']}"));
+                "{'section':'action','shape':'cone','sizeFt':150,'onSuccess':'half',"
+                        + "'onFail':[{'conditions':['deafened','frightened'],'until':'end-of-target-turn'}]}"));
         assertStops(() -> targeting("each creature in a 30-foot Cone (Humanoids fail automatically)"), "every word about who");
     }
 
@@ -273,14 +278,15 @@ class SaveActionGrammarTest {
     @Test
     void anActionWithoutDamageOnAFailureIsNotPlayed() {
         assertThat(seed("adult-bronze-dragon", "Repulsion Breath")).hasToString(json("{'section':'action','shape':'cone',"
-                + "'sizeFt':30,'onSuccess':'none','riders':['prone','forced-movement'],'unsupported':'no-damage'}"));
+                + "'sizeFt':30,'onSuccess':'none','unread':['prone','forced-movement'],'unsupported':'no-damage'}"));
     }
 
     @Test
     void damageThatOnlyComesOnLaterTurnsIsNotDealtByTheSave() {
         // "While Poisoned, the target takes 5 (1d10) Poison damage at the start of each of its turns."
         assertThat(seed("vrock", "Spores")).hasToString(json("{'section':'action','shape':'emanation','sizeFt':20,"
-                + "'onSuccess':'none','conditionalDamage':[0],'riders':['poisoned','extra-damage'],'unsupported':'no-damage'}"));
+                + "'onSuccess':'none','conditionalDamage':[0],'onFail':[{'conditions':['poisoned'],'repeat':true}],"
+                + "'unread':['poisoned','extra-damage'],'unsupported':'no-damage'}"));
         // "At the start of each of its turns, the Restrained target takes 21 (6d6) Thunder damage."
         assertThat(seed("djinni", "Create Whirlwind").path("conditionalDamage")).hasToString("[0]");
         // "... the creature takes 6 (1d12) Acid damage at the end of every 10 minutes unless ..."
@@ -293,30 +299,31 @@ class SaveActionGrammarTest {
     void laterDamageIsSetApartFromWhatTheSaveDeals() {
         // 22 Bludgeoning on a failure; 9 more at the start of each of the elemental's turns while the target is held.
         assertThat(seed("water-elemental", "Whelm")).hasToString(json("{'section':'action','onSuccess':'half',"
-                + "'conditionalDamage':[1],'riders':['grappled','restrained','extra-damage'],'unsupported':'own-space'}"));
+                + "'conditionalDamage':[1],'onFail':[{'conditions':['grappled'],'escapeDc':14}],"
+                + "'unread':['restrained','extra-damage'],'unsupported':'own-space'}"));
         assertThat(invented(CONE + "Failure: 10 (3d6) Fire damage, and the target takes 5 (1d10) Cold damage at the start of each "
                 + "of its turns.", FIRE_10, COLD_5)).hasToString(json("{'section':'action','shape':'cone','sizeFt':30,"
-                + "'onSuccess':'none','conditionalDamage':[1],'riders':['extra-damage']}"));
+                + "'onSuccess':'none','conditionalDamage':[1],'unread':['extra-damage']}"));
     }
 
     @Test
     void damageOnlySomeTargetsTakeIsNotDealtByTheSave() {
         // "If the creature has 100 Hit Points or fewer, it dies. It otherwise takes 24 ... plus 36 (8d8) Radiant damage."
         assertThat(seed("solar", "Slaying Bow")).hasToString(json("{'section':'action','shape':'single','rangeFt':600,"
-                + "'onSuccess':'none','conditionalDamage':[0,1],'riders':['extra-damage'],'unsupported':'no-damage'}"));
+                + "'onSuccess':'none','conditionalDamage':[0,1],'unread':['extra-damage'],'unsupported':'no-damage'}"));
         // "If the target has 20 Hit Points or fewer, ... Otherwise, the target takes 18 (4d8) Psychic damage."
         assertThat(seed("incubus", "Nightmare")).hasToString(json("{'section':'bonus-action','shape':'single','rangeFt':60,"
-                + "'onSuccess':'none','conditionalDamage':[0],'riders':['unconscious','extra-damage'],'unsupported':'no-damage'}"));
+                + "'onSuccess':'none','conditionalDamage':[0],'unread':['unconscious','extra-damage'],'unsupported':'no-damage'}"));
     }
 
     @Test
     void damageUnderAHeadingThatSaysItIsOnlySometimesIsNotDealtByTheSave() {
         assertThat(invented(CONE + "First Failure: 10 (3d6) Fire damage. Second Failure: The target takes 5 (1d10) Cold damage.",
                 FIRE_10, COLD_5)).hasToString(json("{'section':'action','shape':'cone','sizeFt':30,'onSuccess':'none',"
-                + "'conditionalDamage':[1],'riders':['extra-damage']}"));
+                + "'conditionalDamage':[1],'unread':['extra-damage']}"));
         assertThat(invented(CONE + FIRE + " Failure by 5 or More: The target also takes 5 (1d10) Cold damage.", FIRE_10, COLD_5))
                 .hasToString(json("{'section':'action','shape':'cone','sizeFt':30,'onSuccess':'none','conditionalDamage':[1],"
-                        + "'riders':['extra-damage']}"));
+                        + "'unread':['extra-damage']}"));
     }
 
     @Test
@@ -374,7 +381,7 @@ class SaveActionGrammarTest {
     void anActionInTheMonstersOwnOrDestinationSpaceIsNotPlayed() {
         // "one Medium or smaller creature in the elemental's space"
         assertThat(seed("air-elemental", "Whirlwind")).hasToString(json("{'section':'action','onSuccess':'half',"
-                + "'riders':['prone','forced-movement'],'unsupported':'own-space'}"));
+                + "'unread':['prone','forced-movement'],'unsupported':'own-space'}"));
         // "Each creature whose space the centaur enters is targeted once by the following effect", before a save with no targets.
         assertThat(unsupported(seed("centaur-trooper", "Trampling Charge"))).isEqualTo(OWN_SPACE);
         // "each creature whose space the cube enters for the first time during this move"
@@ -426,8 +433,10 @@ class SaveActionGrammarTest {
 
     @Test
     void theFirstReasonInTheContractsOrderWins() {
-        // no-damage before grappled: "one creature Grappled by the chuul", and a failure only poisons.
-        assertThat(unsupported(seed("chuul", "Paralyzing Tentacles"))).isEqualTo("no-damage");
+        // no-damage before grappled: "one creature Grappled by the remorhaz", and swallowing deals none at once.
+        assertThat(unsupported(seed("remorhaz", "Swallow"))).isEqualTo("no-damage");
+        // Once all of what a failure does is read, that it deals no damage is no reason: "one creature Grappled by the chuul".
+        assertThat(unsupported(seed("chuul", "Paralyzing Tentacles"))).isEqualTo(GRAPPLED);
         // grappled before own-space: a creature "Grappled by it" is thrown at "each creature in the destination space".
         assertThat(unsupported(seed("kraken", "Fling"))).isEqualTo(GRAPPLED);
         // grappled before target-condition: "one creature within 30 feet that is Charmed or Grappled by the aboleth".
@@ -462,10 +471,10 @@ class SaveActionGrammarTest {
         ObjectNode pushed = invented(FIRE_CONE + " Success: Half damage, and the target is pushed 5 feet straight away from the "
                 + "dragon.", FIRE_10);
         assertThat(pushed).hasToString(json(
-                "{'section':'action','shape':'cone','sizeFt':30,'onSuccess':'half','riders':['forced-movement']}"));
+                "{'section':'action','shape':'cone','sizeFt':30,'onSuccess':'half','unread':['forced-movement']}"));
         // "Success: The chain disappears.", once the overrides call the opening sentence scene-setting.
         assertThat(seed("chain-devil", "Conjure Infernal Chain", opening -> true)).hasToString(json(
-                "{'section':'action','shape':'single','rangeFt':60,'onSuccess':'none','riders':['restrained','other']}"));
+                "{'section':'action','shape':'single','rangeFt':60,'onSuccess':'none','unread':['restrained','other']}"));
     }
 
     @Test
@@ -503,8 +512,8 @@ class SaveActionGrammarTest {
         assertThat(invented(CONE + "Failure: 10 Fire damage.", FIRE_10)).hasToString(json(PLAIN_CONE));
         assertThat(invented(CONE + "Failure: 10 (3d6) Fire damage plus 5 (1d10) Cold damage.", FIRE_10, COLD_5))
                 .hasToString(json(PLAIN_CONE));
-        assertThat(riders(invented(CONE + "Failure: 10 (3d6) Fire damage, and the target has the Prone condition.", FIRE_10)))
-                .containsExactly("prone");
+        assertThat(invented(CONE + "Failure: 10 (3d6) Fire damage, and the target has the Prone condition.", FIRE_10)).hasToString(json(
+                "{'section':'action','shape':'cone','sizeFt':30,'onSuccess':'none','onFail':[{'conditions':['prone']}]}"));
     }
 
     // ---- clause headings -----------------------------------------------------------------------
@@ -530,7 +539,7 @@ class SaveActionGrammarTest {
             assertStops(() -> invented(FIRE_CONE + clauses, FIRE_10), "not ones the grammar knows");
         }
         assertStops(() -> invented(CONE + "First Failure: The target has the Prone condition."), "not ones the grammar knows");
-        assertThat(riders(invented(FIRE_CONE + " Success: Half damage." + pleased, FIRE_10))).containsExactly("other");
+        assertThat(unread(invented(FIRE_CONE + " Success: Half damage." + pleased, FIRE_10))).containsExactly("other");
     }
 
     // ---- the two facts the engine honours ------------------------------------------------------
@@ -539,14 +548,15 @@ class SaveActionGrammarTest {
     void notBeingTakenAgainThisRoundIsAFactOfItsOwnAndNotARider() {
         // "... and the target's Speed is halved ... Failure or Success: The dragon can't take this action again until ..."
         assertThat(seed("adult-brass-dragon", "Scorching Sands")).hasToString(json("{'section':'legendary-action','shape':'single',"
-                + "'rangeFt':120,'onSuccess':'none','oncePerRound':true,'riders':['other']}"));
+                + "'rangeFt':120,'onSuccess':'none','oncePerRound':true,"
+                + "'onFail':[{'until':'end-of-target-turn','speed':'halved'}]}"));
         // A row that deals no damage says it too.
         assertThat(seed("kraken", "Toxic Ink").path(SaveActionsReader.ONCE_PER_ROUND).asBoolean()).isTrue();
         assertThat(seed("young-red-dragon", "Fire Breath").has(SaveActionsReader.ONCE_PER_ROUND)).isFalse();
         // Told at the end of the failure clause.
         assertThat(invented(CONE + "Failure: 10 (3d6) Fire damage, and the target has the Blinded condition. The dragon can't take "
                 + "this action again until the start of its next turn.", FIRE_10)).hasToString(json("{'section':'action',"
-                + "'shape':'cone','sizeFt':30,'onSuccess':'none','oncePerRound':true,'riders':['blinded']}"));
+                + "'shape':'cone','sizeFt':30,'onSuccess':'none','oncePerRound':true,'unread':['blinded']}"));
     }
 
     @Test
@@ -573,7 +583,7 @@ class SaveActionGrammarTest {
     void immunityAfterASuccessIsAFactOfItsOwnAndNotARider() {
         // "Success: The target is immune to this ghost's Horrific Visage for 24 hours."
         assertThat(seed("ghost", "Horrific Visage")).hasToString(json("{'section':'action','shape':'cone','sizeFt':60,"
-                + "'onSuccess':'none','immuneOnSuccess':true,'riders':['frightened']}"));
+                + "'onSuccess':'none','immuneOnSuccess':true,'onFail':[{'conditions':['frightened'],'until':'start-of-source-turn'}]}"));
         // "... immune to this cloaker's Moan for the next 24 hours", and the pit fiend's "immune to this pit fiend's aura".
         assertThat(seed("cloaker", "Moan").path(SaveActionsReader.IMMUNE_ON_SUCCESS).asBoolean()).isTrue();
         assertThat(seed("pit-fiend", "Fear Aura").path(SaveActionsReader.IMMUNE_ON_SUCCESS).asBoolean()).isTrue();
@@ -627,16 +637,16 @@ class SaveActionGrammarTest {
     void damageNamedAsAnEventAMeasureOrADefenceIsNotDamageDealt() {
         // "... for 1 minute, until it takes damage, or until it ends its turn with the nalfeshnee out of line of sight"
         assertThat(seed("nalfeshnee", "Horror Nimbus")).hasToString(json("{'section':'bonus-action','shape':'emanation',"
-                + "'sizeFt':15,'onSuccess':'none','immuneOnSuccess':true,'riders':['frightened']}"));
+                + "'sizeFt':15,'onSuccess':'none','immuneOnSuccess':true,'unread':['frightened']}"));
         // "Failure or Success: Being underwater doesn't grant Resistance to this Fire damage."
         assertThat(seed("dragon-turtle", "Steam Breath")).hasToString(json(
-                "{'section':'action','shape':'cone','sizeFt':60,'onSuccess':'half','riders':['other']}"));
+                "{'section':'action','shape':'cone','sizeFt':60,'onSuccess':'half'}"));
         // "... the target's Hit Point maximum decreases by an amount equal to the damage taken"
-        assertThat(riders(seed("wight", "Life Drain"))).containsExactly("max-hp");
+        assertThat(unread(seed("wight", "Life Drain"))).containsExactly("max-hp");
         // "(AC 10; HP 5; Vulnerability to Fire damage; Immunity to Bludgeoning, Poison, and Psychic damage)"
-        assertThat(riders(seed("ettercap", "Web Strand"))).containsExactly("restrained");
+        assertThat(unread(seed("ettercap", "Web Strand"))).containsExactly("restrained");
         // "... subtracts 3 (1d6) from its damage rolls"
-        assertThat(riders(seed("adult-gold-dragon", "Weakening Breath"))).containsExactly("other");
+        assertThat(unread(seed("adult-gold-dragon", "Weakening Breath"))).containsExactly("other");
         // "If the behir takes 30 damage or more on a single turn ..."; "A Humanoid reduced to 0 Hit Points by this damage ..."
         assertThat(unsupported(seed("behir", "Swallow"))).isEqualTo("no-damage");
         assertThat(unsupported(seed("vampire-vampire", "Bite"))).isEqualTo(TARGET_CONDITION);
@@ -659,7 +669,9 @@ class SaveActionGrammarTest {
     void thoseWordsDecideNothingInARowThatDealsNoDamageOrInsideAnotherWord() {
         // "... the target repeats the save, ending the effect on itself on a success": no damage to repeat.
         assertThat(seed("doppelganger", "Unsettling Visage")).hasToString(json("{'section':'action','shape':'emanation',"
-                + "'sizeFt':15,'onSuccess':'none','riders':['frightened'],'unsupported':'no-damage'}"));
+                + "'sizeFt':15,'onSuccess':'none','onFail':[{'conditions':['frightened'],'repeat':true,'until':'minute'}]}"));
+        assertThat(invented(CONE + "Failure: 10 (3d6) Fire damage, and the target has the Poisoned condition and repeats the save at the end "
+                + "of each of its turns, ending the effect on itself on a success.", FIRE_10).path(EffectsReader.UNREAD).isMissingNode()).isTrue();
         assertThat(unsupported(invented(CONE + "Failure: The target has the Prone condition and repeats the save."))).isEqualTo("no-damage");
         // "... unless the Humanoid is restored to life"; "... transported to a harmless demiplane".
         assertThat(unsupported(seed("wight", "Life Drain"))).isNull();
@@ -669,41 +681,44 @@ class SaveActionGrammarTest {
     // ---- what else the action does -------------------------------------------------------------
 
     @Test
-    void whatAFailureDoesBeyondItsDamageIsLabelled() {
+    void whatAFailureDoesBeyondItsDamageIsReadIntoEffects() {
         // "... and the target has the Stunned condition until the start of the otyugh's next turn"
-        assertThat(riders(seed("otyugh", "Tentacle Slam"))).containsExactly("stunned");
+        assertThat(seed("otyugh", "Tentacle Slam").path(SaveActionsReader.ON_FAIL))
+                .hasToString(json("[{'conditions':['stunned'],'until':'start-of-source-turn'}]"));
         // "The target has the Grappled condition (escape DC 14), and it has the Restrained condition until the grapple ends."
-        assertThat(riders(seed("salamander", "Constrict"))).containsExactly(GRAPPLED, "restrained");
-        assertThat(riders(seed("young-red-dragon", "Fire Breath"))).isEmpty();
+        assertThat(seed("salamander", "Constrict").path(SaveActionsReader.ON_FAIL))
+                .hasToString(json("[{'conditions':['grappled','restrained'],'escapeDc':14}]"));
+        assertThat(unread(seed("salamander", "Constrict"))).isEmpty();
+        assertThat(seed("young-red-dragon", "Fire Breath").has(SaveActionsReader.ON_FAIL)).isFalse();
     }
 
     @Test
     void aRiderIsWhatHappensToTheTargetNotAWordThatHappensToBeThere() {
         // "Disadvantage on saving throws to maintain Concentration": no saving throw is forced.
         assertThat(seed("adult-black-dragon", "Cloud of Insects")).hasToString(json("{'section':'legendary-action',"
-                + "'shape':'single','rangeFt':120,'onSuccess':'none','oncePerRound':true,'riders':['other']}"));
+                + "'shape':'single','rangeFt':120,'onSuccess':'none','oncePerRound':true,'unread':['other']}"));
         // "... the behir must succeed on a DC 14 Constitution saving throw ... or regurgitate the creature": the monster's own.
-        assertThat(riders(seed("behir", "Swallow"))).doesNotContain("saving-throw");
+        assertThat(unread(seed("behir", "Swallow"))).doesNotContain("saving-throw");
         // "As an action, a creature within 5 feet of the elemental can pull a creature out of it": nobody is moved by the save.
-        assertThat(riders(seed("water-elemental", "Whelm"))).doesNotContain("forced-movement");
+        assertThat(unread(seed("water-elemental", "Whelm"))).doesNotContain("forced-movement");
         // "The target is pulled into the shambling mound's space": that is forced movement.
-        assertThat(riders(seed("shambling-mound", "Engulf"))).contains("forced-movement");
+        assertThat(unread(seed("shambling-mound", "Engulf"))).contains("forced-movement");
     }
 
     @Test
     void failureOrSuccessTextIsARider() {
         // "Failure or Success: The target's Hit Point maximum decreases by an amount equal to the damage taken."
-        assertThat(riders(seed("succubus", "Draining Kiss"))).containsExactly("max-hp");
+        assertThat(unread(seed("succubus", "Draining Kiss"))).containsExactly("max-hp");
         // "Failure or Success: If the balor dies outside the Abyss, it gains a new body instantly, ..."
-        assertThat(riders(seed("balor", "Death Throes"))).containsExactly("other");
+        assertThat(unread(seed("balor", "Death Throes"))).containsExactly("other");
     }
 
     @Test
     void aSecondFailureAndAFailureByFiveOrMoreAreRiders() {
         // "First Failure: ... the Restrained condition ... Second Failure: The target has the Petrified condition ..."
-        assertThat(riders(seed("gorgon", "Petrifying Breath"))).containsExactly("restrained", "petrified");
+        assertThat(unread(seed("gorgon", "Petrifying Breath"))).containsExactly("restrained", "petrified");
         // "Failure: ... the Poisoned condition for 1 hour. Failure by 5 or More: ... also has the Unconscious condition ..."
-        assertThat(riders(seed("pseudodragon", "Sting"))).containsExactly("poisoned", "unconscious");
+        assertThat(unread(seed("pseudodragon", "Sting"))).containsExactly("poisoned", "unconscious");
     }
 
     // ---- what comes before the save ------------------------------------------------------------

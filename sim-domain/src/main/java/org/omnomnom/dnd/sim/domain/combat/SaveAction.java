@@ -8,8 +8,9 @@ import org.omnomnom.dnd.sim.domain.dice.Dice;
 import org.omnomnom.dnd.sim.domain.grid.Area;
 
 /**
- * An action that forces saving throws for damage: a breath weapon, a burst, a gaze. The creature aims its area, every
- * opponent the area covers saves against a fixed DC, and the damage is rolled once and shared.
+ * An action that forces saving throws, for damage, for what a failed save does to a creature, or for both: a breath
+ * weapon, a burst, a gaze, a roar. The creature aims its area, every opponent the area covers saves against a fixed DC,
+ * and the damage is rolled once and shared.
  *
  * <p>On its creature an action is known by its name: what it has used up, who is immune to it and the random streams
  * it rolls from all go by the name, so a creature's save actions carry different names.
@@ -19,13 +20,14 @@ import org.omnomnom.dnd.sim.domain.grid.Area;
  * @param area the shape the creature places
  * @param save the ability the victims save with
  * @param dc the number a saving throw must reach; at least 1
- * @param damage the main damage
- * @param damageType the type of the main damage
+ * @param damage the main damage; null for an action that deals none, which then has something a failed save does
+ * @param damageType the type of the main damage; null when there is none
  * @param extraDamage further damage of other types, rolled and saved against together with the main damage
  * @param halfOnSuccess a successful save halves the damage (false: a success takes none)
  * @param immuneOnSuccess a creature that succeeds is immune to this creature's use of this action for the rest of the
  *     fight
  * @param usage how often it can be used
+ * @param onFail what a failed save does beyond damage, in the stat block's order
  */
 public record SaveAction(
         String name,
@@ -38,7 +40,8 @@ public record SaveAction(
         List<ExtraDamage> extraDamage,
         boolean halfOnSuccess,
         boolean immuneOnSuccess,
-        Usage usage) {
+        Usage usage,
+        List<Rider> onFail) {
 
     /** What a creature pays to use a save action. */
     public enum Cost implements Coded {
@@ -98,9 +101,13 @@ public record SaveAction(
         require(area != null, "a save action needs an area");
         require(save != null, "a save action needs the ability to save with");
         require(dc >= 1, "a save DC is at least 1, got " + dc);
-        require(damage != null && damageType != null, "a save action needs damage and its type");
+        require((damage == null) == (damageType == null), "damage needs a type, and a type needs damage");
         require(usage != null, "a save action needs a usage");
         extraDamage = List.copyOf(extraDamage);
+        onFail = List.copyOf(onFail);
+        require(damage != null || extraDamage.isEmpty(), "further damage needs main damage");
+        require(damage != null || !onFail.isEmpty(), "a save action needs damage, or something that a failed save does");
+        require(onFail.stream().allMatch(r -> r.save() == null && !r.onAttacker()), "a failed save has decided what happens, to who failed it");
     }
 
     private static void require(boolean ok, String otherwise) {
@@ -109,8 +116,16 @@ public record SaveAction(
         }
     }
 
-    /** Average damage to one creature that fails its save: the mean of every component. */
+    /** Whether it deals damage at all. */
+    public boolean dealsDamage() {
+        return damage != null;
+    }
+
+    /** Average damage to one creature that fails its save: the mean of every component; 0 when it deals none. */
     public double averageDamage() {
+        if (!dealsDamage()) {
+            return 0;
+        }
         double avg = damage.mean();
         for (ExtraDamage e : extraDamage) {
             avg += e.damage().mean();

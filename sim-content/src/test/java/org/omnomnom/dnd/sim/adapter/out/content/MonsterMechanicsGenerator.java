@@ -35,7 +35,8 @@ import tools.jackson.databind.node.ObjectNode;
  * <p>It reads five things from each stat block: the Multiattack ({@link MultiattackGrammar}), legendary actions that
  * make an attack, how each attack's damage in the text lines up with its damage rows in the seed (plain-number damage
  * the seed leaves out, and rows for damage dealt only under a condition), what each attack does on a hit beyond
- * damage, and what each action that forces a saving throw says beyond the seed's columns ({@link SaveActionGrammar}).
+ * damage ({@link EffectGrammar}), and what each action that forces a saving throw says beyond the seed's columns
+ * ({@link SaveActionGrammar}).
  * Every other row is listed with a kind, so the monster compiler can report what it does not model. What cannot be
  * read from the prose is written by hand in {@code mechanics/monster-mechanics-overrides.json}; a Multiattack or a
  * save action that is neither readable nor overridden stops the generator, so nothing is ever guessed.
@@ -52,6 +53,7 @@ public final class MonsterMechanicsGenerator {
     private static final String NON_COMBAT = "non-combat";
     private static final String REGENERATION = "regeneration";
     private static final String SAVES = "saves";
+    private static final String EFFECTS = "effects";
     private static final String NOTE = "note";
     private static final Pattern REGENERATES = Pattern.compile("regains (\\d+) Hit Points at the start of each of its turns");
     private static final Pattern REGENERATION_STOPPED =
@@ -122,7 +124,7 @@ public final class MonsterMechanicsGenerator {
     private record Clause(Damage damage, boolean hasDice, boolean alwaysDealt) {}
 
     /** What the generator notes about a monster's attacks, each keyed by attack name. */
-    private record AttackNotes(ObjectNode flatDamage, ObjectNode conditionalDamage, ObjectNode limitedUse, ObjectNode riders) {}
+    private record AttackNotes(ObjectNode flatDamage, ObjectNode conditionalDamage, ObjectNode limitedUse, ObjectNode effects) {}
 
     private MonsterMechanicsGenerator() {}
 
@@ -150,6 +152,7 @@ public final class MonsterMechanicsGenerator {
         Map<String, List<Row>> statBlocks = readStatBlocks();
         SaveOverrides saves = SaveOverrides.of(overrides.path(SAVES));
         saves.requireMonsters(statBlocks.keySet());
+        requireMonsters(overrides.path(EFFECTS), statBlocks.keySet());
         statBlocks.forEach((slug, rows) -> lines.add(
                 MAPPER.writeValueAsString(slug) + ": " + MAPPER.writeValueAsString(transcribe(slug, rows, overrides, saves))));
         saves.requireEverySentenceUsed();
@@ -230,16 +233,11 @@ public final class MonsterMechanicsGenerator {
         multiattack(slug, rows, overrides).ifPresent(m -> out.set("multiattack", m));
         legendary(slug, rows, overrides).ifPresent(l -> out.set("legendary", l));
 
-        AttackNotes notes = new AttackNotes(JSON.objectNode(), JSON.objectNode(), JSON.objectNode(), JSON.objectNode());
-        for (Row row : rows) {
-            if (row.isAttack()) {
-                attack(slug, row, notes);
-            }
-        }
+        AttackNotes notes = attacks(slug, rows, overrides);
         setIfPresent(out, "flatDamage", notes.flatDamage());
         setIfPresent(out, "conditionalDamage", notes.conditionalDamage());
         setIfPresent(out, "limitedUse", notes.limitedUse());
-        setIfPresent(out, "riders", notes.riders());
+        setIfPresent(out, EFFECTS, notes.effects());
         rows.stream().filter(Row::isRegeneration).forEach(row -> out.set(REGENERATION, regeneration(slug, row)));
 
         LISTED_SECTIONS.forEach((section, property) -> {
@@ -386,7 +384,25 @@ public final class MonsterMechanicsGenerator {
 
     // ---- attacks -------------------------------------------------------------------------------
 
-    private static void attack(String slug, Row row, AttackNotes notes) {
+    /** What there is to note about the attacks of a stat block, with what the overrides say by hand of their hits. */
+    private static AttackNotes attacks(String slug, List<Row> rows, JsonNode overrides) {
+        AttackNotes notes = new AttackNotes(JSON.objectNode(), JSON.objectNode(), JSON.objectNode(), JSON.objectNode());
+        JsonNode byHand = overrides.path(EFFECTS).path(slug);
+        for (Row row : rows) {
+            if (row.isAttack()) {
+                attack(slug, row, notes, byHand);
+            }
+        }
+        requireAttacks(slug, byHand, rows);
+        return notes;
+    }
+
+    /** The {@code effects} of a stat block's attacks. */
+    static ObjectNode effects(String slug, List<Row> rows, JsonNode overrides) {
+        return attacks(slug, rows, overrides).effects();
+    }
+
+    private static void attack(String slug, Row row, AttackNotes notes, JsonNode byHand) {
         String where = slug + " / " + row.name();
         if (!row.section().equals(SECTION_ACTION)) {
             throw new IllegalStateException("attack outside the action section: " + where);
@@ -395,11 +411,36 @@ public final class MonsterMechanicsGenerator {
             notes.limitedUse().put(row.name(), row.usage().replace('\u2013', '-'));
         }
         damage(where, row, notes);
-        List<String> labels = riderLabels(row.text()).orElseThrow(() -> new IllegalStateException(
+        ObjectNode beyond = beyondDamage(slug, row.text()).orElseThrow(() -> new IllegalStateException(
                 "attack text of " + where + " is not in the shape the generator knows: " + row.text()));
-        if (!labels.isEmpty()) {
-            ArrayNode list = notes.riders().putArray(row.name());
-            labels.forEach(list::add);
+        if (byHand.has(row.name())) {
+            if (!(byHand.get(row.name()) instanceof ObjectNode authored)) {
+                throw new IllegalStateException(OVERRIDES + ": what a hit does is an object with onHit and unread, not so for " + where);
+            }
+            beyond = authored.deepCopy();
+            beyond.remove(NOTE);
+        }
+        if (!beyond.isEmpty()) {
+            notes.effects().set(row.name(), beyond);
+            EffectsReader.onHit(slug, notes.effects());
+        }
+    }
+
+    /** Stop when the overrides say what a hit does for a monster the seeds do not have. */
+    private static void requireMonsters(JsonNode effectsByHand, Set<String> slugs) {
+        for (String slug : effectsByHand.propertyNames()) {
+            if (!slug.equals(NOTE) && !slugs.contains(slug)) {
+                throw new IllegalStateException(OVERRIDES + " says under " + EFFECTS + " what a monster does that the seeds do not have: " + slug);
+            }
+        }
+    }
+
+    /** Stop when the overrides say what a hit does with an attack the stat block does not have. */
+    private static void requireAttacks(String slug, JsonNode byHand, List<Row> rows) {
+        for (String name : byHand.propertyNames()) {
+            if (rows.stream().noneMatch(r -> r.isAttack() && r.name().equals(name))) {
+                throw new IllegalStateException(OVERRIDES + " names an attack that " + slug + " does not have: " + name);
+            }
         }
     }
 
@@ -457,11 +498,11 @@ public final class MonsterMechanicsGenerator {
     }
 
     /**
-     * What an attack does beyond rolling to hit and dealing its damage, as labels: a condition on the roll, and what
-     * the text after the damage imposes. An empty list is an attack that only deals damage; an empty result is a text
-     * that is not in the shape of an attack.
+     * What an attack does beyond rolling to hit and dealing its damage, as the mechanics file has it: the effects read
+     * from the text after the damage, and labels for a condition on the roll and for what was not read. An empty object
+     * is an attack that only deals damage; an empty result is a text that is not in the shape of an attack.
      */
-    static Optional<List<String>> riderLabels(String attackText) {
+    static Optional<ObjectNode> beyondDamage(String slug, String attackText) {
         Matcher m = ATTACK_TEXT.matcher(attackText);
         if (!m.matches()) {
             return Optional.empty();
@@ -470,19 +511,17 @@ public final class MonsterMechanicsGenerator {
         if (m.group(1) != null) {
             labels.add("conditional-advantage");
         }
-        String rest = m.group(3).strip();
-        if (!rest.equals(".") && !rest.isEmpty()) {
-            int before = labels.size();
-            RIDER_WORDS.forEach((label, words) -> {
-                if (Pattern.compile(words).matcher(rest).find()) {
-                    labels.add(label);
-                }
-            });
-            if (labels.size() == before) {
-                labels.add("other");
-            }
+        EffectGrammar.Reading reading = EffectGrammar.read(slug, m.group(3).strip());
+        labels.addAll(EffectGrammar.labels(reading.unread(), RIDER_WORDS));
+        ObjectNode out = JSON.objectNode();
+        if (!reading.effects().isEmpty()) {
+            out.set(EffectsReader.ON_HIT, reading.effects());
         }
-        return Optional.of(labels);
+        if (!labels.isEmpty()) {
+            ArrayNode unread = out.putArray(EffectsReader.UNREAD);
+            labels.forEach(unread::add);
+        }
+        return Optional.of(out);
     }
 
     // ---- actions that force a saving throw -----------------------------------------------------
@@ -528,7 +567,7 @@ public final class MonsterMechanicsGenerator {
     /**
      * A save action transcribed by hand: the entry as authored, under the row's own section. What it says of the
      * damage must fit the seed's damage rows: it may only set aside rows the seed has, and it deals no damage exactly
-     * when none is left. Its riders are labels the generator itself uses, and it cannot make a trait or a reaction an
+     * when none is left. What it leaves unread are labels the generator itself uses, and it cannot make a trait or a reaction an
      * action to play, which the generator would not either.
      */
     private static ObjectNode byHand(String where, String section, Row row, ObjectNode authored) {
@@ -537,14 +576,15 @@ public final class MonsterMechanicsGenerator {
         List<Integer> setAside = new ArrayList<>();
         entry.path(SaveActionsReader.CONDITIONAL_DAMAGE).forEach(position -> setAside.add(position.asInt(-1)));
         boolean beyondTheSeed = setAside.stream().anyMatch(position -> position >= row.damage().size());
-        boolean saysNoDamage = "no-damage".equals(entry.path(SaveActionsReader.UNSUPPORTED).asString(null));
+        boolean saysNoDamage = "no-damage".equals(entry.path(SaveActionsReader.UNSUPPORTED).asString(null))
+                || entry.path(SaveActionsReader.UNSUPPORTED).isMissingNode() && row.damage().isEmpty() && entry.has(SaveActionsReader.ON_FAIL);
         if (beyondTheSeed || saysNoDamage != (setAside.size() >= row.damage().size())) {
             throw new IllegalStateException(OVERRIDES + " transcribes " + where + " with damage that does not fit the seed's "
                     + row.damage().size() + " damage rows");
         }
-        for (JsonNode rider : entry.path(SaveActionsReader.RIDERS)) {
-            if (!SaveActionGrammar.riderLabels().contains(rider.asString(""))) {
-                throw new IllegalStateException(OVERRIDES + " transcribes " + where + " with a rider that is no label: " + rider);
+        for (JsonNode label : entry.path(EffectsReader.UNREAD)) {
+            if (!SaveActionGrammar.unreadLabels().contains(label.asString(""))) {
+                throw new IllegalStateException(OVERRIDES + " transcribes " + where + " with something unread that is no label: " + label);
             }
         }
         boolean setOff = section.equals("trait") || section.equals("reaction");
