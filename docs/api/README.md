@@ -110,6 +110,13 @@ until the D1 report store lands.
   action that deals none. There is no
   event for a single saving throw yet. While a Recharge action is spent, the monster logs a `recharge` event with its
   d6 at the start of each of its turns, before the `turn` event.
+- Four more things a creature's stat block gives it log an `ability` event since rules version 7. **What happens at its
+  death** (`Death Burst`, cost `none`) comes after its `death`, with the saving creatures and the damage as for any save
+  action, and nothing is logged when nobody is near enough. **A parry** (`Parry`, `Riposte`, cost `reaction`) comes before
+  the event of the attack it turned into a miss; the counterattack of a riposte is in its `targets` and `damage`. **A
+  `Legendary Resistance`** (cost `none`, 0 and 0) says that a saving throw that failed succeeds instead.
+- A monster dies when it drops to 0 Hit Points (rules version 7): `down` and `death` come together, and no `deathSave` of
+  a monster is ever logged. A hero still rolls.
 - An area that deals damage (a spell with an area, a breath, an emanation) also hurts the opponents that lie in it at
   0 Hit Points. They fail a Strength or Dexterity save without rolling and roll any other; the damage is a failed
   death save, and death when it equals their Hit Point maximum. They are **not** in the `targets` of the `spell` or
@@ -288,8 +295,8 @@ of thread timing.
   `EvalResponse.ci` and the optional scenario fields are omitted when unset.
 - **Contract check**: `OpenApiConformanceTest` validates real responses (all 22 event kinds, all content lists,
   problem bodies) against `openapi.yaml`, so the document and the service cannot drift unnoticed. The fights it runs
-  include a young red dragon, a nalfeshnee and a lich, so `ability` is seen with each of its costs (`action`,
-  `bonus-action`, `legendary`) and `recharge` with a roll that failed and one that did not.
+  include a young red dragon, a nalfeshnee, a lich and a pirate captain with mephits, so `ability` is seen with each of its
+  costs (`action`, `bonus-action`, `legendary`, `reaction`, `none`) and `recharge` with a roll that failed and one that did not.
 - **Jobs** (`optimize`, `reports/{id}/campaign`) run on the bounded simulation executor; a full queue is `429` with
   `Retry-After`. Cancelling a queued job is immediate; a running job stops at the next generation boundary and reports
   `cancelled` once it has. Cancelling a finished job is `409 job-finished`. Jobs are in memory (a restart loses them);

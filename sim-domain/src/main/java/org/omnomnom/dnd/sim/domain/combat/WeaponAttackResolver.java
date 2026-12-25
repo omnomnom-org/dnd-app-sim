@@ -1,7 +1,5 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
 import org.omnomnom.dnd.sim.domain.combat.AttackResolver.AttackParams;
@@ -9,8 +7,6 @@ import org.omnomnom.dnd.sim.domain.combat.AttackResolver.AttackResult;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.dice.Advantage;
 import org.omnomnom.dnd.sim.domain.dice.Circumstances;
-import org.omnomnom.dnd.sim.domain.dice.Dice;
-import org.omnomnom.dnd.sim.domain.rng.Rng;
 
 /**
  * Resolves one weapon attack: range or reach, condition- and feature-derived advantage, the roll, auto-crit against
@@ -29,16 +25,6 @@ final class WeaponAttackResolver {
         /** An attack a boss makes with a legendary action, between other creatures' turns. */
         LEGENDARY
     }
-
-    /**
-     * One attack that hit, as its riders need to know it.
-     *
-     * @param adv the advantage state the attack roll was made with
-     * @param situation the moment of the roll
-     */
-    private record Hit(
-            Combatant self, Combatant target, AttackProfile profile, boolean crit, Advantage adv, AttackSituation situation,
-            Source source, TurnResources turn) {}
 
     /** What the attacker's features and the attack itself bring to an attack roll, and a flat to-hit bonus. */
     private record FeatureMods(Circumstances circumstances, int toHit) {}
@@ -92,8 +78,8 @@ final class WeaponAttackResolver {
         }
 
         boolean crit = result.crit() || Conditions.isAutoCritTarget(target, within5);
-        Hit hit = new Hit(self, target, profile, crit, adv, situation, source, turn);
-        DamageApplier.Landed landed = damage.land(target, rollDamage(hit));
+        WeaponHit hit = new WeaponHit(self, target, profile, crit, adv, situation, source, turn);
+        DamageApplier.Landed landed = damage.land(target, hit.rollDamage(ctx));
         if (source == Source.ACTION) {
             ctx.log(new CombatEvent.Attack(self.id(), target.id(), profile.name(), result.d20(), true, crit, landed.dealt()));
         }
@@ -162,69 +148,17 @@ final class WeaponAttackResolver {
     }
 
     /**
-     * Primary damage, then each extra rider (the profile's, then those the attacker's features add on a hit), each
-     * of its own type. A crit doubles the dice of every component but never the flat bonuses. A feature of
-     * the attacker may set a lowest face for the weapon's own dice (Great Weapon Fighting); the riders roll as they are.
-     * What the attack deals only at certain times comes last, or in place of its own damage.
-     */
-    private Damage rollDamage(Hit hit) {
-        Combatant self = hit.self();
-        Combatant target = hit.target();
-        AttackProfile profile = hit.profile();
-        boolean crit = hit.crit();
-        var dmgStream = ctx.rng().stream(self.id() + ":" + profile.name() + ":" + target.id() + ":dmg");
-        List<ExtraDamage> extras = new ArrayList<>(profile.extraDamage());
-        OnHitContext onHit = onHitContext(hit);
-        for (Feature f : self.features()) {
-            extras.addAll(f.onHit(onHit));
-        }
-
-        int minimumFace = 1;
-        for (Feature f : self.features()) {
-            minimumFace = Math.max(minimumFace, f.minimumWeaponDamageDie(self, profile));
-        }
-        ExtraDamage own = new ExtraDamage(profile.damage(), profile.damageType());
-        for (AttackProfile.Conditional now : profile.conditionalDamage()) {
-            if (now.when().holds(self, target, hit.situation(), hit.adv())) {
-                if (now.instead()) {
-                    own = now.damage();
-                } else {
-                    extras.add(now.damage());
-                }
-            }
-        }
-        List<Damage.Component> rolled = new ArrayList<>();
-        rolled.add(new Damage.Component(own.type(), roll(own.damage(), minimumFace, crit, dmgStream)));
-        for (ExtraDamage extra : extras) {
-            rolled.add(new Damage.Component(extra.type(), roll(extra.damage(), 1, crit, dmgStream)));
-        }
-        return new Damage(rolled, crit);
-    }
-
-    private static int roll(Dice dice, int minimumFace, boolean crit, Rng stream) {
-        int rolled = dice.roll(stream, minimumFace);
-        return crit ? rolled + dice.withoutBonus().roll(stream, minimumFace) : rolled;
-    }
-
-    /**
      * What a hit does beyond damage, whatever the attack was made as: the attacker's features that trigger (Stunning
      * Strike), on a target that is still up, then what its stat block gives the attack.
      */
-    private void applyOnHitEffects(Hit hit) {
+    private void applyOnHitEffects(WeaponHit hit) {
         Combatant self = hit.self();
         Combatant target = hit.target();
         if (target.isConscious()) {
             for (Feature f : self.features()) {
-                f.onHitEffect(onHitContext(hit)).ifPresent(effect -> riders.onHit(self, target, f, effect));
+                f.onHitEffect(hit.context(ctx)).ifPresent(effect -> riders.onHit(self, target, f, effect));
             }
         }
         riders.onHit(self, target, hit.profile());
-    }
-
-    /** What a feature is told about the hit; who stands beside the target is looked up at the moment of asking. */
-    private OnHitContext onHitContext(Hit hit) {
-        return new OnHitContext(
-                hit.self(), hit.target(), hit.profile(), hit.crit(), hit.adv(),
-                ctx.roster().hasAdjacentAlly(hit.self(), hit.target()), hit.source() == Source.OPPORTUNITY, hit.turn());
     }
 }

@@ -113,12 +113,13 @@ class OpenApiConformanceTest {
         // (seed 1, the first; four Dashes).
         Set<String> seen = new TreeSet<>();
         Set<String> costs = new TreeSet<>();
+        Set<String> abilities = new TreeSet<>();
         Set<Boolean> recharged = new TreeSet<>();
         int opportunityAttacksThatHit = 0;
         int dashes = 0;
         int deathSavesFailedByDamage = 0;
         int longestPath = 0;
-        String[] bodies = {
+        List<String> bodies = new ArrayList<>(List.of(
             """
             {"level":11,"party":[{"type":"build","genome":{"classSlug":"paladin"}},{"type":"filler","role":"healer"},{"type":"filler","role":"buffer"},
              {"type":"filler","role":"controller"},{"type":"filler","role":"sustained-dps"}],
@@ -144,8 +145,23 @@ class OpenApiConformanceTest {
              "enemies":[{"monsterSlug":"goblin-warrior","count":8}],"runs":1,"seed":9,"includeLog":true}""",
             """
             {"level":5,"party":[{"type":"build","genome":{"classSlug":"fighter"}},{"type":"filler","role":"tank"}],
-             "enemies":[{"monsterSlug":"zombie","count":4}],"runs":1,"seed":1,"includeLog":true}"""
-        };
+             "enemies":[{"monsterSlug":"zombie","count":4}],"runs":1,"seed":1,"includeLog":true}"""));
+        // What happens at a death, a riposte, a Legendary Resistance, an area over the fallen and a strike at somebody who walks
+        // away are in some of these fights.
+        for (int seed = 1; seed <= 20; seed++) {
+            bodies.add("""
+                    {"level":3,"party":[{"type":"build","genome":{"classSlug":"fighter"}},{"type":"filler","role":"tank"},{"type":"filler","role":"controller"}],
+                     "enemies":[{"monsterSlug":"pirate-captain","count":1},{"monsterSlug":"magma-mephit","count":4}],"runs":1,"seed":%d,"includeLog":true}"""
+                    .formatted(seed));
+            bodies.add("""
+                    {"level":11,"party":[{"type":"build","genome":{"classSlug":"monk"}},{"type":"filler","role":"controller"}],
+                     "enemies":[{"monsterSlug":"adult-white-dragon","count":1}],"runs":1,"seed":%d,"includeLog":true}"""
+                    .formatted(seed));
+            bodies.add("""
+                    {"level":5,"party":[{"type":"build","genome":{"classSlug":"fighter"}},{"type":"filler","role":"tank"},{"type":"filler","role":"sustained-dps"}],
+                     "enemies":[{"monsterSlug":"ogre","count":3}],"runs":1,"seed":%d,"includeLog":true}"""
+                    .formatted(seed));
+        }
         for (String b : bodies) {
             JsonNode r = send("/api/v1/simulate/encounter", b, 200);
             conforms(r, "EncounterResponse");
@@ -154,6 +170,7 @@ class OpenApiConformanceTest {
                 seen.add(kind);
                 if (kind.equals("ability")) {
                     costs.add(e.get("cost").asString());
+                    abilities.add(e.get("ability").asString());
                 } else if (kind.equals("recharge")) {
                     recharged.add(e.get("recharged").asBoolean());
                 } else if (kind.equals("move")) {
@@ -175,8 +192,9 @@ class OpenApiConformanceTest {
         assertThat(seen).containsExactly(
                 "ability", "attack", "buffApplied", "buffBoost", "concentrationBroken", "condition", "controlDenied", "dash", "death", "deathSave",
                 "down", "end", "heal", "initiative", "legendary", "marked", "move", "opportunity", "recharge", "round", "spell", "turn");
-        // A save action paid for in each of the three ways, and a Recharge roll that came up short and one that did not.
-        assertThat(costs).containsExactly("action", "bonus-action", "legendary");
+        // An ability paid for in each of the ways there are, and a Recharge roll that came up short and one that did not.
+        assertThat(costs).containsExactly("action", "bonus-action", "legendary", "none", "reaction");
+        assertThat(abilities).contains("Death Burst", "Legendary Resistance", "Riposte");
         assertThat(recharged).containsExactly(false, true);
         // Every move carries the cells it walked, from its first to its last; some walk several cells. And an
         // opportunity attack is made while the mover is still in reach, so some of them hit.
@@ -272,8 +290,8 @@ class OpenApiConformanceTest {
     @Test
     void theSaveActionEventSchemasRejectWhatTheEngineNeverLogs() throws Exception {
         assertThat(OpenApiSchema.violations(mapper.readTree(
-                "{\"kind\":\"ability\",\"source\":\"d\",\"ability\":\"b\",\"cost\":\"reaction\",\"targets\":1,\"damage\":3}"), "CombatEvent"))
-                .anyMatch(e -> e.contains("reaction"));
+                "{\"kind\":\"ability\",\"source\":\"d\",\"ability\":\"b\",\"cost\":\"free\",\"targets\":1,\"damage\":3}"), "CombatEvent"))
+                .anyMatch(e -> e.contains("free"));
         assertThat(OpenApiSchema.violations(mapper.readTree(
                 "{\"kind\":\"recharge\",\"id\":\"d\",\"ability\":\"b\",\"d6\":7,\"recharged\":true}"), "CombatEvent"))
                 .anyMatch(e -> e.contains("above 6"));

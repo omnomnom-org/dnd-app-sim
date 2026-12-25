@@ -1,0 +1,66 @@
+package org.omnomnom.dnd.sim.domain.combat;
+
+import java.util.ArrayList;
+import java.util.List;
+import org.omnomnom.dnd.sim.domain.dice.Advantage;
+import org.omnomnom.dnd.sim.domain.dice.Dice;
+import org.omnomnom.dnd.sim.domain.rng.Rng;
+
+/**
+ * One weapon attack that hit: what its damage is rolled from, and what the features and riders of the hit are told.
+ *
+ * @param adv the advantage state the attack roll was made with
+ * @param situation the moment of the roll
+ * @param turn the attacker's own turn; null outside it
+ */
+record WeaponHit(
+        Combatant self, Combatant target, AttackProfile profile, boolean crit, Advantage adv, AttackSituation situation,
+        WeaponAttackResolver.Source source, TurnResources turn) {
+
+    /**
+     * Primary damage, then each extra rider (the profile's, then those the attacker's features add on a hit), each
+     * of its own type. A crit doubles the dice of every component but never the flat bonuses. A feature of
+     * the attacker may set a lowest face for the weapon's own dice (Great Weapon Fighting); the riders roll as they are.
+     * What the attack deals only at certain times comes last, or in place of its own damage.
+     */
+    Damage rollDamage(FightContext ctx) {
+        Rng stream = ctx.rng().stream(self.id() + ":" + profile.name() + ":" + target.id() + ":dmg");
+        List<ExtraDamage> extras = new ArrayList<>(profile.extraDamage());
+        OnHitContext onHit = context(ctx);
+        for (Feature f : self.features()) {
+            extras.addAll(f.onHit(onHit));
+        }
+
+        int minimumFace = 1;
+        for (Feature f : self.features()) {
+            minimumFace = Math.max(minimumFace, f.minimumWeaponDamageDie(self, profile));
+        }
+        ExtraDamage own = new ExtraDamage(profile.damage(), profile.damageType());
+        for (AttackProfile.Conditional now : profile.conditionalDamage()) {
+            if (now.when().holds(self, target, situation, adv)) {
+                if (now.instead()) {
+                    own = now.damage();
+                } else {
+                    extras.add(now.damage());
+                }
+            }
+        }
+        List<Damage.Component> rolled = new ArrayList<>();
+        rolled.add(new Damage.Component(own.type(), roll(own.damage(), minimumFace, stream)));
+        for (ExtraDamage extra : extras) {
+            rolled.add(new Damage.Component(extra.type(), roll(extra.damage(), 1, stream)));
+        }
+        return new Damage(rolled, crit);
+    }
+
+    private int roll(Dice dice, int minimumFace, Rng stream) {
+        int rolled = dice.roll(stream, minimumFace);
+        return crit ? rolled + dice.withoutBonus().roll(stream, minimumFace) : rolled;
+    }
+
+    /** What a feature is told about the hit; who stands beside the target is looked up at the moment of asking. */
+    OnHitContext context(FightContext ctx) {
+        return new OnHitContext(self, target, profile, crit, adv, ctx.roster().hasAdjacentAlly(self, target),
+                source == WeaponAttackResolver.Source.OPPORTUNITY, turn);
+    }
+}
