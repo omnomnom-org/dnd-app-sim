@@ -436,6 +436,11 @@ public final class Combatant {
         return pools.availableSlotLevels();
     }
 
+    /** The highest spell level that currently has a slot; 0 when there is none. */
+    public int highestSlotLevel() {
+        return pools.highestSlotLevel();
+    }
+
     /** Spend one slot of the given level; returns whether a slot was available. */
     public boolean spendSlot(int level) {
         return pools.spendSlot(level);

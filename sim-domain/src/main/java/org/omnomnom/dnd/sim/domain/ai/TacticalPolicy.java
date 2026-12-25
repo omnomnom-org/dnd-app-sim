@@ -130,8 +130,7 @@ public final class TacticalPolicy {
         for (Spell cantrip : c.cantrips()) {
             best = Math.max(best, worthOfACast(c, cantrip, 0, hits));
         }
-        List<Integer> slots = c.availableSlotLevels();
-        int highest = slots.isEmpty() ? 0 : slots.getLast();
+        int highest = c.highestSlotLevel();
         for (Spell spell : c.spells()) {
             if (spell.level() <= highest) {
                 best = Math.max(best, worthOfACast(c, spell, highest, hits));
