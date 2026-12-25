@@ -128,8 +128,10 @@ class TraitRollsTest {
     @CsvSource({"51, false, false", "50, false, true", "1, false, true", "50, true, false"})
     void aBoarsFuryBeginsAtHalfItsHitPointsAndTheGiantBoarsIsForMelee(int hp, boolean ranged, boolean advantage) {
         IntBinaryOperator kept = advantage ? WITH_ADVANTAGE : PLAIN;
-        assertRolled(kept, ranged, wolf(hp, new MonsterTraits.Bloodied(true, false)), hero(100));
-        assertRolled(hp <= 50 ? WITH_ADVANTAGE : PLAIN, ranged, wolf(hp, new MonsterTraits.Bloodied(false, false)), hero(100));
+        int x = ranged ? 8 : 3;
+        assertRolled(kept, ranged, wolf(hp, new MonsterTraits.Bloodied(true, false)), Skirmish.hero(HERO, 100, at(x, 2)));
+        assertRolled(hp <= 50 ? WITH_ADVANTAGE : PLAIN, ranged,
+                wolf(hp, new MonsterTraits.Bloodied(false, false)), Skirmish.hero(HERO, 100, at(x, 2)));
     }
 
     @Test
