@@ -743,13 +743,13 @@ way. No single fight changes, for a hero comes to it fresh, and no other hero's 
 
 | Level | Barbarian before | Barbarian after | Mean of the twelve builds before | After |
 |---|---|---|---|---|
-| 3 | 0.06 / 2.35 | 0.16 / 2.63 | 0.09 / 2.14 | 0.10 / 2.17 |
+| 3 | 0.06 / 2.35 | 0.16 / 2.63 | 0.09 / 2.14 | 0.10 / 2.16 |
 | 5 | 0.34 / 3.07 | 0.45 / 3.21 | 0.20 / 2.58 | 0.21 / 2.59 |
 | 11 | 0.88 / 3.88 | 0.93 / 3.93 | 0.59 / 3.23 | 0.59 / 3.23 |
 | 17 | 0.20 / 3.14 | 0.26 / 3.22 | 0.19 / 2.50 | 0.20 / 2.51 |
 
-`RestedHeroTest` holds it for every hero: after a fight that is cut off and a full rest it plays the next fight event by event as one that has
-never fought.
+`RestedHeroTest` holds it for every hero: after a fight that is cut off and a full rest it is as one that has never fought, field by field but
+for three that count for a turn, and plays the next fight event by event as that one.
 
 ### Against the libraries before the rule
 
