@@ -101,12 +101,27 @@ class StoneAndCharmTest {
         hero.applyEffect(poison);
 
         assertThat(hero.damageResponseFor(DamageType.SLASHING)).isEqualTo(DamageResponse.RESISTANT);
-        assertThat(hero.damageResponseFor(DamageType.COLD)).isEqualTo(DamageResponse.RESISTANT);
+        assertThat(hero.damageResponseFor(DamageType.COLD)).as("beside its vulnerability").isEqualTo(DamageResponse.RESISTANT_AND_VULNERABLE);
         assertThat(hero.damageResponseFor(DamageType.FIRE)).isEqualTo(DamageResponse.IMMUNE);
         assertThat(hero.isImmuneTo(Condition.POISONED)).isTrue();
         assertThat(hero.isImmuneTo(Condition.PRONE)).isFalse();
         assertThat(hero.conditionList()).containsExactly(Condition.PETRIFIED);
         assertThat(hero.effects().takes(poison)).isFalse();
+    }
+
+    /** Halved, rounded down, and then doubled: the one does not take the place of the other. */
+    @Test
+    void stoneIsAsVulnerableAsItWas() {
+        Combatant hero = new Combatant(Skirmish.spec(HERO, Side.PARTY, 40, at(5, 5))
+                .damageResponses(Map.of(DamageType.COLD, DamageResponse.VULNERABLE)).build());
+        Skirmish skirmish = Skirmish.on(OPEN, hero, medusa);
+        skirmish.applier().deal(medusa, hero, Damage.of(DamageType.COLD, 7));
+        assertThat(hero.hp()).isEqualTo(26);
+        hero.applyEffect(STONE);
+        skirmish.applier().deal(medusa, hero, Damage.of(DamageType.COLD, 7));
+        assertThat(hero.hp()).isEqualTo(20);
+        skirmish.applier().deal(medusa, hero, Damage.of(DamageType.FIRE, 7));
+        assertThat(hero.hp()).isEqualTo(17);
     }
 
     /** An area hurts what stands in it as stone, by half, and that counts; nothing is aimed at it and it is no target. */

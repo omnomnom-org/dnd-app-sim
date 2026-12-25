@@ -31,6 +31,13 @@ class DamageMitigationTest {
     }
 
     @Test
+    void halvesAndThenDoublesWhatIsBoth() {
+        var r = Map.of(DamageType.FIRE, DamageResponse.RESISTANT_AND_VULNERABLE);
+        assertThat(DamageMitigation.mitigate(10, DamageType.FIRE, r)).isEqualTo(10);
+        assertThat(DamageMitigation.mitigate(7, DamageType.FIRE, r)).isEqualTo(6);
+    }
+
+    @Test
     void zeroesImmuneDamage() {
         var r = Map.of(DamageType.FIRE, DamageResponse.IMMUNE);
         assertThat(DamageMitigation.mitigate(999, DamageType.FIRE, r)).isZero();

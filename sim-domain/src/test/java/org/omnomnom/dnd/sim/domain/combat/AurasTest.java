@@ -139,6 +139,19 @@ class AurasTest {
         }
     }
 
+    /** A creature of stone starts its turns like one at 0 Hit Points: it saves, and is no target, nor does anything come upon it. */
+    @Test
+    void aCreatureOfStoneSavesAndNothingComesUponIt() {
+        Combatant hero = hero(NEVER);
+        hero.applyEffect(EffectSpec.of("medusa", "Petrifying Gaze", Ending.OPEN, Condition.PETRIFIED));
+        SaveAction fear = new SaveAction("Fear Aura", SaveAction.Cost.NOTHING, new Area.Emanation(10), Ability.CON, 10, null, null, List.of(),
+                false, true, new SaveAction.Usage.AtWill(), List.of(Rider.of(Condition.FRIGHTENED, Until.START_OF_TARGET_TURN)), null);
+        Skirmish skirmish = Skirmish.on(OPEN, hero, ghast(GHAST, 5, () -> new MonsterTraits.Emanates(fear, false)));
+        starts(skirmish, hero);
+        assertThat(skirmish.events()).containsExactly(new CombatEvent.AbilityUse(GHAST, "Fear Aura", "none", 0, 0));
+        assertThat(hero.conditionList()).containsExactly(Condition.PETRIFIED);
+    }
+
     /** "Any Beast or Humanoid that ... can see the hag's true form." */
     @ParameterizedTest
     @CsvSource({"beast,,true", "humanoid,,true", ",,true", "giant,,false", "humanoid,BLINDED,false", "humanoid,UNCONSCIOUS,false", "humanoid,PRONE,true"})

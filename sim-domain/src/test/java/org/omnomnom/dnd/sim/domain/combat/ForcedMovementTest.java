@@ -233,14 +233,16 @@ class ForcedMovementTest {
 
     @Test
     void aHitAsksForItsSaveBeforeItPushes() {
-        Rider.Save impossible = new Rider.Save(Ability.STR, 1000);
-        Rider.Save trivial = new Rider.Save(Ability.STR, -1000);
-        for (Rider.Save save : List.of(impossible, trivial)) {
-            Combatant monster = foe("monster", at(3, 5), striking(5, Rider.of(PUSH).after(save)));
-            Combatant hero = hero("hero", 100, at(4, 5));
-            hit(skirmish(ground(), monster, hero), monster, hero);
-            assertThat(hero.position()).isEqualTo(save == impossible ? at(7, 5) : at(4, 5));
-        }
+        assertThat(whereAHitPushes(new Rider.Save(Ability.STR, 1000))).as("a save nobody makes").isEqualTo(at(7, 5));
+        assertThat(whereAHitPushes(new Rider.Save(Ability.STR, -1000))).as("one everybody makes").isEqualTo(at(4, 5));
+    }
+
+    /** Where a hero that stands at (4, 5) is after a hit of a monster at (3, 5) that pushes on this save. */
+    private static Cell whereAHitPushes(Rider.Save save) {
+        Combatant monster = foe("monster", at(3, 5), striking(5, Rider.of(PUSH).after(save)));
+        Combatant hero = hero("hero", 100, at(4, 5));
+        hit(skirmish(ground(), monster, hero), monster, hero);
+        return hero.position();
     }
 
     @Test
