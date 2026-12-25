@@ -340,7 +340,11 @@ throws about half of its Guiding Bolts beside an enemy, at Disadvantage.
 **Nobody steps away first or Disengages**, and nobody attacks somebody else for it: whom a creature attacks, and how near it
 goes, is settled as if nobody stood beside it. So an archer still shoots past the hero beside it at one its blade does not reach. A
 lone ranger, which has only its bow, makes over six in ten of its shots beside an enemy. To step back before shooting is the
-next thing for the movement policy.
+next thing for the movement policy. One exception: a caster settles before it walks whether it throws its cantrip or draws its
+weapon. So a low-level wizard whose Fire Bolt is marked down where it stands may take its dagger to another enemy.
+
+**The weapon is chosen after the walk.** So a druid whose beast form ends on the way, by an opportunity attack for instance,
+strikes with its mace; before rules version 6 it still used the form's Bite.
 
 ### Vicious Mockery
 
