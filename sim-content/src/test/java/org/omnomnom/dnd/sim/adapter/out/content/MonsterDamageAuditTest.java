@@ -32,13 +32,13 @@ import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
 import org.omnomnom.dnd.sim.domain.content.ContentIds;
+import org.omnomnom.dnd.sim.domain.content.MonsterMechanics;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.Replacement;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.Routine;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.Step;
-import org.omnomnom.dnd.sim.domain.content.MonsterMechanics;
+import org.omnomnom.dnd.sim.domain.content.MonsterSource;
 import org.omnomnom.dnd.sim.domain.content.MonsterSource.ActionRow;
 import org.omnomnom.dnd.sim.domain.content.MonsterSource.DamageRow;
-import org.omnomnom.dnd.sim.domain.content.MonsterSource;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterCatalog;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterCompiler;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterTemplate;
@@ -153,7 +153,9 @@ class MonsterDamageAuditTest {
             if (!atWill) {
                 continue;
             }
-            List<DamageRow> dealt = alwaysDealt(src, a, m.conditionalDamage().getOrDefault(a.actionName(), List.of()));
+            List<Integer> sometimes = m.conditionalDamage().getOrDefault(a.actionName(), List.of()).stream()
+                    .map(MonsterMechanics.ConditionalDamage::row).toList();
+            List<DamageRow> dealt = alwaysDealt(src, a, sometimes);
             double total = total(dealt);
             int terms = dealt.size();
             if (m.flatDamage().containsKey(a.actionName())) {

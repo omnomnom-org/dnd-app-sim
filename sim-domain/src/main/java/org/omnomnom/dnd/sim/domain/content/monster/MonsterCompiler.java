@@ -13,10 +13,10 @@ import java.util.Set;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.AttackRoutine;
+import org.omnomnom.dnd.sim.domain.combat.AttackWhen;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
 import org.omnomnom.dnd.sim.domain.combat.ExtraDamage;
-import org.omnomnom.dnd.sim.domain.combat.FeatureFactory;
 import org.omnomnom.dnd.sim.domain.combat.LegendaryOption;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction;
 import org.omnomnom.dnd.sim.domain.content.ContentIds;
@@ -88,7 +88,8 @@ public final class MonsterCompiler {
         List<AttackRoutine> routines = tactics.routines();
         List<LegendaryOption> legendary = tactics.legendaryOptions(stats.walkFt());
         gaps.addAll(tactics.gaps());
-        gaps.addAll(rowGaps(mechanics, atWill.keySet(), saves));
+        MonsterFeatures features = MonsterFeatures.compile(mechanics, atWill, saves);
+        gaps.addAll(rowGaps(mechanics, atWill.keySet(), saves, features));
         src.defenses().stream().map(MonsterSource.DefenseRow::defenseNote).filter(Objects::nonNull)
                 .forEach(note -> gaps.add(new Gap(MonsterFidelity.SECTION_TRAIT, note)));
 
@@ -97,24 +98,15 @@ public final class MonsterCompiler {
                 stats.walkFt(), stats.saveBonuses(), stats.damageResponses(), attacks,
                 legendary.isEmpty() ? 0 : mechanics.legendaryUses(),
                 m.creatureType() == null ? null : m.creatureType().toLowerCase(Locale.ROOT),
-                stats.conditionImmunities(), routines, legendary, traits(mechanics),
+                stats.conditionImmunities(), routines, legendary, features.factories(),
                 MonsterFidelity.of(withoutRepeats(gaps), !attacks.isEmpty() || onItsTurn.stream().anyMatch(SaveAction::dealsDamage)), onItsTurn);
-    }
-
-    /** The traits the engine plays. */
-    private static List<FeatureFactory> traits(MonsterMechanics mechanics) {
-        MonsterMechanics.Regeneration regeneration = mechanics.regeneration();
-        if (regeneration == null) {
-            return List.of();
-        }
-        return List.of(() -> new RegenerationFeature(regeneration.amount(), regeneration.stoppedBy()));
     }
 
     /**
      * The rows the engine does not play: what attacks do on a hit and what save actions do beyond damage, as far as the
      * transcription could not read it, and every other combat row.
      */
-    private static List<Gap> rowGaps(MonsterMechanics mechanics, Set<String> atWillAttacks, MonsterSaveActions saves) {
+    private static List<Gap> rowGaps(MonsterMechanics mechanics, Set<String> atWillAttacks, MonsterSaveActions saves, MonsterFeatures features) {
         List<Gap> gaps = new ArrayList<>();
         mechanics.onHit().entrySet().stream()
                 .filter(attack -> atWillAttacks.contains(attack.getKey()) && !attack.getValue().unread().isEmpty())
@@ -123,8 +115,7 @@ public final class MonsterCompiler {
                 .forEach(attack -> gaps.add(new Gap(MonsterFidelity.SECTION_ON_HIT, attack)));
         gaps.addAll(saves.onFailGaps());
         for (MonsterMechanics.Row row : mechanics.rows()) {
-            boolean played = row.kind().equals(MonsterMechanics.REGENERATION) && mechanics.regeneration() != null
-                    || saves.plays(row.section(), row.name());
+            boolean played = features.plays(row) || saves.plays(row.section(), row.name());
             if (!played && !row.kind().equals(MonsterMechanics.NON_COMBAT)) {
                 gaps.add(new Gap(row.section(), row.name()));
             }
@@ -149,8 +140,8 @@ public final class MonsterCompiler {
         return out;
     }
 
-    /** What one hit of an attack deals: its first damage, and whatever else it always adds. */
-    private record HitDamage(Dice dice, DamageType type, List<ExtraDamage> extra) {}
+    /** What one hit of an attack deals: its first damage, whatever else it always adds, and what it deals only sometimes. */
+    private record HitDamage(Dice dice, DamageType type, List<ExtraDamage> extra, List<AttackProfile.Conditional> sometimes) {}
 
     /**
      * The profiles of one attack action: one for a melee or a ranged attack, two for an attack that can be made either
@@ -164,43 +155,50 @@ public final class MonsterCompiler {
         List<AttackProfile> out = new ArrayList<>();
         MonsterMechanics.OnHit onHit = mechanics.onHit().get(action.actionName());
         List<MonsterMechanics.Effect> effects = onHit == null ? List.of() : onHit.effects();
+        AttackWhen advantageWhen = onHit == null ? null : onHit.advantageWhen();
         if (!action.attackKind().equals(RANGED)) {
             out.add(new AttackProfile(
                     action.actionName(), AttackKind.MELEE, reachFt(action), null, null,
-                    action.attackBonus(), hit.dice(), hit.type(), hit.extra(), null, false, MonsterRiders.of(effects, reachFt(action)), null, List.of()));
+                    action.attackBonus(), hit.dice(), hit.type(), hit.extra(), null, false, MonsterRiders.of(effects, reachFt(action)),
+                    advantageWhen, hit.sometimes()));
         }
         boolean atRange = action.attackKind().equals(RANGED)
                 || action.attackKind().equals(MELEE_OR_RANGED) && action.attackRangeFt() != null;
         if (atRange) {
             out.add(new AttackProfile(
                     action.actionName(), AttackKind.RANGED, null, action.attackRangeFt(), action.attackRangeLongFt(),
-                    action.attackBonus(), hit.dice(), hit.type(), hit.extra(), null, false, MonsterRiders.of(effects, longestRangeFt(action)), null, List.of()));
+                    action.attackBonus(), hit.dice(), hit.type(), hit.extra(), null, false, MonsterRiders.of(effects, longestRangeFt(action)),
+                    advantageWhen, hit.sometimes()));
         }
         return out;
     }
 
     /**
-     * The damage a hit always deals: the seed's damage rows without those dealt only under a condition, plus any
-     * plain-number damage the seed leaves out. Null when that is nothing.
+     * The damage of a hit. What it always deals are the seed's damage rows without those dealt only under a condition, plus
+     * any plain-number damage the seed leaves out; null when that is nothing. A row whose condition the engine plays is
+     * dealt when it holds.
      */
     private static HitDamage hitDamage(ActionRow action, List<DamageRow> damageRows, MonsterMechanics mechanics) {
         List<DamageRow> all = damageRowsOf(action, damageRows);
-        List<Integer> conditional = mechanics.conditionalDamage().getOrDefault(action.actionName(), List.of());
-        List<DamageRow> rows = new ArrayList<>();
-        for (int i = 0; i < all.size(); i++) {
-            if (!conditional.contains(i)) {
-                rows.add(all.get(i));
+        List<DamageRow> rows = new ArrayList<>(all);
+        List<AttackProfile.Conditional> sometimes = new ArrayList<>();
+        for (MonsterMechanics.ConditionalDamage conditional : mechanics.conditionalDamage().getOrDefault(action.actionName(), List.of())) {
+            DamageRow row = all.get(conditional.row());
+            rows.remove(row);
+            if (conditional.when() != null) {
+                ExtraDamage damage = new ExtraDamage(damageDice(row), ContentIds.damageTypeById(row.damageTypeID()));
+                sometimes.add(new AttackProfile.Conditional(damage, conditional.when(), conditional.instead()));
             }
         }
         MonsterMechanics.FlatDamage flat = mechanics.flatDamage().get(action.actionName());
         if (rows.isEmpty()) {
-            return flat == null ? null : new HitDamage(Dice.of(0, 1, flat.amount()), flat.type(), List.of());
+            return flat == null ? null : new HitDamage(Dice.of(0, 1, flat.amount()), flat.type(), List.of(), sometimes);
         }
         List<ExtraDamage> extra = new ArrayList<>(extraDamage(rows));
         if (flat != null) {
             extra.add(new ExtraDamage(Dice.of(0, 1, flat.amount()), flat.type()));
         }
-        return new HitDamage(damageDice(rows.get(0)), ContentIds.damageTypeById(rows.get(0).damageTypeID()), extra);
+        return new HitDamage(damageDice(rows.get(0)), ContentIds.damageTypeById(rows.get(0).damageTypeID()), extra, sometimes);
     }
 
     // ---- the structured part of the stat block ------------------------------------------------

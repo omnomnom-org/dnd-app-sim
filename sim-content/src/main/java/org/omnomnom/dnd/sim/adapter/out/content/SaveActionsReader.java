@@ -28,6 +28,8 @@ final class SaveActionsReader {
     static final String IMMUNE_ON_SUCCESS = "immuneOnSuccess";
     static final String ON_FAIL = "onFail";
     static final String UNSUPPORTED = "unsupported";
+    /** It happens when the creature dies; only of a trait. */
+    static final String ON_DEATH = "onDeath";
 
     static final String HALF = "half";
     static final String NONE = "none";
@@ -45,7 +47,7 @@ final class SaveActionsReader {
     /** Every property an entry may have. */
     static final List<String> PROPERTIES = List.of(
             SECTION, SHAPE, SIZE_FT, WIDTH_FT, RANGE_FT, ON_SUCCESS, CONDITIONAL_DAMAGE, ONCE_PER_ROUND, IMMUNE_ON_SUCCESS,
-            ON_FAIL, EffectsReader.UNREAD, UNSUPPORTED);
+            ON_FAIL, EffectsReader.UNREAD, UNSUPPORTED, ON_DEATH);
 
     private static final Map<String, Shape> SHAPES = shapes();
 
@@ -89,12 +91,17 @@ final class SaveActionsReader {
         if (shape == null && unsupported == null) {
             throw new IllegalStateException(where + " is for the engine to play but has no shape to land in");
         }
+        boolean onDeath = flag(where, entry, ON_DEATH);
+        if (onDeath && !entry.path(SECTION).asString("").equals("trait")) {
+            throw wrong(where, ON_DEATH + " outside the traits,", entry.path(SECTION));
+        }
         return new SaveAction(
                 oneOf(where, entry, SECTION, SECTIONS::contains, section -> section), name, shape, sizeFt, widthFt, rangeFt,
                 oneOf(where, entry, ON_SUCCESS, List.of(HALF, NONE)::contains, HALF::equals),
                 positions(where, entry.path(CONDITIONAL_DAMAGE)),
                 flag(where, entry, ONCE_PER_ROUND), flag(where, entry, IMMUNE_ON_SUCCESS),
-                EffectsReader.onFail(where, entry.path(ON_FAIL)), EffectsReader.unread(where, entry.path(EffectsReader.UNREAD)), unsupported);
+                EffectsReader.onFail(where, entry.path(ON_FAIL)), EffectsReader.unread(where, entry.path(EffectsReader.UNREAD)), unsupported,
+                onDeath);
     }
 
     /** A property whose value must be one of a fixed set of words, as what that word means. */

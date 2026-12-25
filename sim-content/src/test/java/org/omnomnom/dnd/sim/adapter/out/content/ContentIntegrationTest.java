@@ -186,6 +186,7 @@ class ContentIntegrationTest {
                 .id("foe").side(Side.ENEMY).twoHanded(true).unarmoredDefense(UnarmoredDefense.BARBARIAN)
                 .position(new Cell(1, 0)).build());
         TurnPolicy attack = api -> {
+            api.startLastingFeature(); // Rage is a Bonus Action
             var t = api.enemies();
             if (!t.isEmpty() && !api.self().attacks().isEmpty()) {
                 api.attack(t.get(0), api.self().attacks().get(0));

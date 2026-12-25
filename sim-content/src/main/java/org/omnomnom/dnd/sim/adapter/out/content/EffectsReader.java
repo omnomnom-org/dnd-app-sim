@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
+import org.omnomnom.dnd.sim.domain.combat.AttackWhen;
 import org.omnomnom.dnd.sim.domain.combat.Limits;
 import org.omnomnom.dnd.sim.domain.combat.Rider;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.Effect;
@@ -58,6 +59,7 @@ final class EffectsReader {
 
     static final String ON_HIT = "onHit";
     static final String UNREAD = "unread";
+    static final String ADVANTAGE_WHEN = "advantageWhen";
 
     static final String MINUTE = "minute";
     static final String ZERO = "zero";
@@ -135,12 +137,13 @@ final class EffectsReader {
             throw wrong("what is not an object:", entry);
         }
         for (String property : entry.propertyNames()) {
-            if (!property.equals(ON_HIT) && !property.equals(UNREAD)) {
+            if (!property.equals(ON_HIT) && !property.equals(UNREAD) && !property.equals(ADVANTAGE_WHEN)) {
                 throw wrong("a property the format does not know:", entry);
             }
         }
-        OnHit out = new OnHit(effects(entry.path(ON_HIT), ON_HIT), unread(where, entry.path(UNREAD)));
-        if (out.effects().isEmpty() && out.unread().isEmpty()) {
+        AttackWhen advantageWhen = entry.has(ADVANTAGE_WHEN) ? AttackWhen.fromCode(entry.get(ADVANTAGE_WHEN).asString("")) : null;
+        OnHit out = new OnHit(effects(entry.path(ON_HIT), ON_HIT), unread(where, entry.path(UNREAD)), advantageWhen);
+        if (out.effects().isEmpty() && out.unread().isEmpty() && advantageWhen == null) {
             throw wrong("nothing in it:", entry);
         }
         if (out.effects().stream().anyMatch(e -> e.repeats() && e.save() == null)) {

@@ -1,5 +1,6 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
+import java.util.Arrays;
 import org.omnomnom.dnd.sim.domain.core.Coded;
 import org.omnomnom.dnd.sim.domain.dice.Advantage;
 
@@ -27,6 +28,11 @@ public enum AttackWhen implements Coded {
     @Override
     public String code() {
         return code;
+    }
+
+    public static AttackWhen fromCode(String code) {
+        return Arrays.stream(values()).filter(when -> when.code.equals(code)).findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("unknown condition of an attack: " + code));
     }
 
     /** @param rolled how the attack roll was made; for a question asked before the roll, {@link Advantage#NORMAL} */

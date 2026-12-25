@@ -12,12 +12,16 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.omnomnom.dnd.sim.domain.combat.AttackWhen;
 import org.omnomnom.dnd.sim.domain.combat.Limits;
 import org.omnomnom.dnd.sim.domain.combat.Rider;
+import org.omnomnom.dnd.sim.domain.content.MonsterMechanics;
+import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.ConditionalDamage;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.Effect;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.FlatDamage;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.Grip;
@@ -30,9 +34,9 @@ import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.Row;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.SaveAction;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.Shape;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.Step;
-import org.omnomnom.dnd.sim.domain.content.MonsterMechanics;
-import org.omnomnom.dnd.sim.domain.content.MonsterSource.ActionRow;
+import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.Trait;
 import org.omnomnom.dnd.sim.domain.content.MonsterSource;
+import org.omnomnom.dnd.sim.domain.content.MonsterSource.ActionRow;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
@@ -219,12 +223,21 @@ class MonsterMechanicsFileTest {
     @Test
     void notesDamageRowsDealtOnlyUnderACondition() {
         // "plus 2 (1d4) Slashing damage if the attack roll had Advantage"
+        List<ConditionalDamage> onAdvantage = List.of(new ConditionalDamage(1, AttackWhen.ADVANTAGE, false));
         assertThat(of("goblin-warrior").conditionalDamage())
-                .containsOnly(Map.entry("Scimitar", List.of(1)), Map.entry("Shortbow", List.of(1)));
+                .containsOnly(Map.entry("Scimitar", onAdvantage), Map.entry("Shortbow", onAdvantage));
         // "7 (1d8 + 3) Piercing damage (dash) or 12 (2d8 + 3) Piercing damage if the target is Grappled (dash) plus 4 (1d8) Acid damage"
-        assertThat(of("mimic").conditionalDamage()).containsExactly(Map.entry(BITE, List.of(1)));
-        // "1 Bludgeoning damage, or 2 (1d4) Bludgeoning damage if the goat moved 20+ feet": the seed holds only the latter.
-        assertThat(of("goat").conditionalDamage()).containsExactly(Map.entry("Ram", List.of(0)));
+        assertThat(of("mimic").conditionalDamage()).containsExactly(Map.entry(BITE, List.of(new ConditionalDamage(1, AttackWhen.TARGET_HELD, true))));
+        // "11 (2d6 + 4) Piercing damage, or 18 (4d6 + 4) Piercing damage if the chimera had Advantage on the attack roll"
+        assertThat(of("chimera").conditionalDamage()).containsExactly(Map.entry(BITE, List.of(new ConditionalDamage(1, AttackWhen.ADVANTAGE, true))));
+        assertThat(of("blood-hawk").conditionalDamage()).containsExactly(
+                Map.entry("Beak", List.of(new ConditionalDamage(1, AttackWhen.TARGET_BLOODIED, true))));
+        // "8 (1d8 + 4) Piercing damage (dash) or 6 (1d4 + 4) Piercing damage if the swarm is Bloodied (dash) plus 10 (3d6) Poison damage"
+        assertThat(of("swarm-of-venomous-snakes").conditionalDamage()).containsExactly(
+                Map.entry("Bites", List.of(new ConditionalDamage(1, AttackWhen.SELF_BLOODIED, true))));
+        // "1 Bludgeoning damage, or 2 (1d4) Bludgeoning damage if the goat moved 20+ feet": the seed holds only the latter,
+        // and a charge is not played.
+        assertThat(of("goat").conditionalDamage()).containsExactly(Map.entry("Ram", List.of(new ConditionalDamage(0, null, false))));
         assertThat(of("goat").flatDamage()).containsExactly(Map.entry("Ram", new FlatDamage(1, DamageType.BLUDGEONING)));
         assertThat(of("hezrou").conditionalDamage()).isEmpty();
         assertThat(MECHANICS.values().stream().mapToInt(m -> m.conditionalDamage().size()).sum()).isEqualTo(31);
@@ -240,9 +253,38 @@ class MonsterMechanicsFileTest {
                 Map.entry(BITE, new OnHit(List.of(new Effect(Set.of(Condition.GRAPPLED, Condition.RESTRAINED), Rider.Until.OPEN, null, false,
                         new Grip(17, 1, false, "Tail"), Limits.NONE, false)), List.of())),
                 Map.entry("Tail", new OnHit(List.of(gives(Rider.Until.OPEN, Condition.PRONE)), List.of())));
-        // "... or 2 (1d4) Slashing damage if the attack roll had Advantage" is not read yet.
-        assertThat(of("goblin-warrior").onHit().get("Scimitar")).isEqualTo(new OnHit(List.of(), List.of("extra-damage")));
+        // Everything of the goblin's scimitar is damage, and all of it is read.
+        assertThat(of("goblin-warrior").onHit()).isEmpty();
+        assertThat(of("boar").onHit()).containsExactly(Map.entry("Gore", new OnHit(List.of(), List.of("prone", "extra-damage"))));
         assertThat(of("hezrou").onHit()).isEmpty();
+    }
+
+    @Test
+    void readsWhenAnAttackRollsWithAdvantage() {
+        assertThat(of("bugbear-warrior").onHit().get("Light Hammer")).isEqualTo(new OnHit(List.of(), List.of(), AttackWhen.TARGET_HELD));
+        assertThat(of("piranha").onHit()).containsExactly(Map.entry(BITE, new OnHit(List.of(), List.of(), AttackWhen.TARGET_HURT)));
+        assertThat(of("doppelganger").onHit()).containsExactly(Map.entry("Slam", new OnHit(List.of(), List.of(), AttackWhen.FIRST_ROUND)));
+        assertThat(of("ankheg").onHit().get(BITE).advantageWhen()).isEqualTo(AttackWhen.TARGET_HELD);
+        assertThat(MECHANICS.values().stream().flatMap(m -> m.onHit().values().stream()).filter(hit -> hit.advantageWhen() != null)).hasSize(9);
+    }
+
+    /** What the engine plays of the traits and reactions: how many stat blocks have each, and what it says there. */
+    @Test
+    void recognizesTheTraitsTheEnginePlays() {
+        Map<String, Integer> byTrait = new TreeMap<>();
+        MECHANICS.values().forEach(m -> m.rows().stream().filter(row -> row.trait() != null)
+                .forEach(row -> byTrait.merge(row.kind(), 1, Integer::sum)));
+        assertThat(byTrait).containsOnly(
+                Map.entry("legendary-resistance", 34), Map.entry("magic-resistance", 34), Map.entry("greater-magic-resistance", 1),
+                Map.entry("pack-tactics", 20), Map.entry("bloodied-fury", 1), Map.entry("bloodied-melee-fury", 1),
+                Map.entry("bloodied-frenzy", 1), Map.entry("blood-frenzy", 1), Map.entry("blurred-form", 1), Map.entry("agile", 2),
+                Map.entry("undead-fortitude", 2), Map.entry("absorption", 4), Map.entry("parry", 8));
+        assertThat(of("tarrasque").rows()).contains(
+                new Row("trait", "Legendary Resistance", "legendary-resistance", new Trait.LegendaryResistance(6)));
+        assertThat(of("clay-golem").rows()).contains(new Row("trait", "Acid Absorption", "absorption", new Trait.Absorption(DamageType.ACID)));
+        assertThat(of("pirate-captain").rows()).contains(new Row("reaction", "Riposte", "parry", new Trait.Parry(3, "Rapier")));
+        assertThat(of("rakshasa").rows()).contains(
+                new Row("trait", "Greater Magic Resistance", "greater-magic-resistance", Trait.Plain.GREATER_MAGIC_RESISTANCE));
     }
 
     @Test
@@ -261,12 +303,12 @@ class MonsterMechanicsFileTest {
     void givesEveryOtherRowAKind() {
         assertThat(of("hezrou").rows()).containsExactly(
                 new Row("trait", "Demonic Restoration", NON_COMBAT),
-                new Row("trait", "Magic Resistance", "other"),
+                new Row("trait", "Magic Resistance", "magic-resistance", Trait.Plain.MAGIC_RESISTANCE),
                 new Row("trait", "Stench", "save"),
                 new Row("bonus-action", "Leap", NON_COMBAT));
         assertThat(of("adult-red-dragon").rows()).contains(
                 new Row("action", "Fire Breath", "save"), new Row("action", "Spellcasting", "spell"));
-        assertThat(of("knight").rows()).contains(new Row("reaction", "Parry", "other"));
+        assertThat(of("knight").rows()).contains(new Row("reaction", "Parry", "parry", new Trait.Parry(2, null)));
     }
 
     @Test
@@ -341,9 +383,9 @@ class MonsterMechanicsFileTest {
         // creatures in its own space
         assertThat(save("air-elemental", "Whirlwind")).isEqualTo(new SaveAction(
                 ACTION, "Whirlwind", null, 0, 0, 0, true, List.of(), false, false, List.of(), List.of("prone", "forced-movement"), "own-space"));
-        // set off by its death, or by the trigger of a reaction
+        // what happens when it dies is played; what the trigger of a reaction sets off is not
         assertThat(save("magmin", "Death Burst")).isEqualTo(new SaveAction(
-                TRAIT, "Death Burst", Shape.EMANATION, 10, 0, 0, true, List.of(), false, false, List.of(), List.of(), "trigger"));
+                TRAIT, "Death Burst", Shape.EMANATION, 10, 0, 0, true, List.of(), false, false, List.of(), List.of(), null, true));
         assertThat(save("stone-giant", "Deflect Missile")).isEqualTo(new SaveAction(
                 REACTION, "Deflect Missile", Shape.SINGLE, 0, 0, 60, false, List.of(), false, false, List.of(), List.of(), "trigger"));
         // the target must already be Prone
@@ -406,21 +448,21 @@ class MonsterMechanicsFileTest {
                 Map.entry("CONE", 55L), Map.entry("SINGLE", 52L), Map.entry("EMANATION", 25L), Map.entry("LINE", 24L),
                 Map.entry("SPHERE", 11L), Map.entry(NONE, 20L));
         assertThat(count(s -> Objects.requireNonNullElse(s.unsupported(), NONE))).containsOnly(
-                Map.entry(NONE, 107L), Map.entry(NO_DAMAGE, 46L), Map.entry("trigger", 11L), Map.entry("target-condition", 7L),
+                Map.entry(NONE, 113L), Map.entry(NO_DAMAGE, 46L), Map.entry("trigger", 5L), Map.entry("target-condition", 7L),
                 Map.entry("own-space", 6L), Map.entry("grappled", 6L), Map.entry("preamble", 1L), Map.entry("sequence", 3L));
         assertThat(count(SaveAction::section)).containsOnly(
                 Map.entry(ACTION, 136L), Map.entry(LEGENDARY_ACTION, 22L), Map.entry(BONUS_ACTION, 15L), Map.entry(TRAIT, 12L),
                 Map.entry(REACTION, 2L));
         Map<String, Long> playable = allSaveActions().stream().filter(s -> s.unsupported() == null)
                 .collect(Collectors.groupingBy(SaveAction::section, Collectors.counting()));
-        assertThat(playable).containsOnly(Map.entry(ACTION, 86L), Map.entry(LEGENDARY_ACTION, 18L), Map.entry(BONUS_ACTION, 3L));
+        assertThat(playable).containsOnly(Map.entry(ACTION, 86L), Map.entry(LEGENDARY_ACTION, 18L), Map.entry(BONUS_ACTION, 3L), Map.entry(TRAIT, 6L));
         assertThat(allSaveActions().stream().filter(SaveAction::halfOnSuccess)).hasSize(80);
-        // Read to the end, of the 107 the engine can play: 54 that deal damage and nothing else (the lich's Disrupt Life
+        // Read to the end, of the 113 the engine can play: 60 that deal damage and nothing else (the lich's Disrupt Life
         // only says that it cannot be taken again this round, the dragon turtle's breath only what water does not do), 23
         // that do something else as well, and 13 that deal no damage.
         List<SaveAction> read = allSaveActions().stream().filter(s -> s.unsupported() == null && s.unread().isEmpty()).toList();
-        assertThat(read).hasSize(90);
-        assertThat(read.stream().filter(s -> s.onFail().isEmpty())).hasSize(54);
+        assertThat(read).hasSize(96);
+        assertThat(read.stream().filter(s -> s.onFail().isEmpty())).hasSize(60);
     }
 
     @Test
@@ -493,7 +535,7 @@ class MonsterMechanicsFileTest {
                     }
                 }
             }
-            assertThat(playable).hasSize(107).contains("young-red-dragon / Fire Breath", "lich / Disrupt Life");
+            assertThat(playable).hasSize(113).contains("young-red-dragon / Fire Breath", "lich / Disrupt Life");
         }
     }
 

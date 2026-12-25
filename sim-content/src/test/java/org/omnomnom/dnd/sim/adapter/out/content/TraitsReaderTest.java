@@ -1,0 +1,53 @@
+package org.omnomnom.dnd.sim.adapter.out.content;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.Row;
+import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.Trait;
+import org.omnomnom.dnd.sim.domain.core.DamageType;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+/** What the mechanics file says of a trait or a reaction, and what it may not say. */
+class TraitsReaderTest {
+
+    private static final JsonMapper MAPPER = JsonMapper.builder().build();
+
+    private static Row read(String json) {
+        JsonNode value = MAPPER.readTree(json.replace('\'', '"'));
+        return TraitsReader.row("beast", "trait", "Name", value);
+    }
+
+    @ParameterizedTest
+    @EnumSource(Trait.Plain.class)
+    void theCodeOfATraitIsItsKind(Trait.Plain trait) {
+        assertThat(read("'" + trait.code() + "'")).isEqualTo(new Row("trait", "Name", trait.code(), trait));
+    }
+
+    @Test
+    void anyOtherWordIsARowTheEngineDoesNotPlay() {
+        assertThat(read("'other'")).isEqualTo(new Row("trait", "Name", "other", null));
+    }
+
+    @Test
+    void someTraitsSayMore() {
+        assertThat(read("{'kind':'legendary-resistance','uses':4}").trait()).isEqualTo(new Trait.LegendaryResistance(4));
+        assertThat(read("{'kind':'absorption','type':'lightning'}").trait()).isEqualTo(new Trait.Absorption(DamageType.LIGHTNING));
+        assertThat(read("{'kind':'parry','acBonus':2}")).isEqualTo(new Row("trait", "Name", "parry", new Trait.Parry(2, null)));
+        assertThat(read("{'kind':'parry','acBonus':3,'counter':'Rapier'}").trait()).isEqualTo(new Trait.Parry(3, "Rapier"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "7", "{}", "{'uses':3}", "{'kind':'agile'}", "{'kind':'legendary-resistance'}", "{'kind':'legendary-resistance','uses':0}",
+        "{'kind':'legendary-resistance','uses':'3'}", "{'kind':'legendary-resistance','uses':3,'perRound':1}", "{'kind':'absorption','uses':3}",
+        "{'kind':'parry','acBonus':2,'counter':''}", "{'kind':'parry','counter':'Rapier'}"})
+    void whatDoesNotFitIsAnErrorThatNamesTheRow(String json) {
+        assertThatThrownBy(() -> read(json)).isInstanceOf(IllegalStateException.class).hasMessageContaining("beast / Name");
+    }
+}
