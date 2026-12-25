@@ -17,14 +17,11 @@ import org.omnomnom.dnd.sim.domain.combat.CombatantTestAccess;
 import org.omnomnom.dnd.sim.domain.combat.ExtraDamage;
 import org.omnomnom.dnd.sim.domain.combat.Feature;
 import org.omnomnom.dnd.sim.domain.combat.OnHitContext;
-import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponInfo;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
-import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.domain.dice.Advantage;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
-import org.omnomnom.dnd.sim.domain.grid.Cell;
 
 /** What the barbarian's Frenzy and the paladin's Radiant Strikes add, by level, compiled from the class tables of the seed. */
 class TanksDamageTest {

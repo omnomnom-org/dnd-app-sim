@@ -1,6 +1,7 @@
 package org.omnomnom.dnd.sim.domain.content.feature;
 
 import java.util.List;
+import org.omnomnom.dnd.sim.domain.combat.AddedDamage;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.ExtraDamage;
@@ -44,6 +45,12 @@ public final class FrenzyFeature implements Feature {
         }
         usedThisTurn = true;
         return List.of(dealtWith(ctx.weapon()));
+    }
+
+    @Override
+    public List<AddedDamage> addsOnItsTurn(Combatant self, AttackProfile weapon, Combatant target) {
+        boolean willRage = self.features().stream().anyMatch(f -> f instanceof RageFeature rage && rage.ragesOnItsTurn(self));
+        return willRage && weapon.usesStrength() ? List.of(AddedDamage.onceATurn(dealtWith(weapon))) : List.of();
     }
 
     private static boolean isRecklessInARage(Combatant self) {

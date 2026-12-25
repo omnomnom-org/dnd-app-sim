@@ -1,6 +1,9 @@
 package org.omnomnom.dnd.sim.domain.content.feature;
 
 import java.util.List;
+import org.omnomnom.dnd.sim.domain.combat.AddedDamage;
+import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
+import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.ExtraDamage;
 import org.omnomnom.dnd.sim.domain.combat.Feature;
 import org.omnomnom.dnd.sim.domain.combat.OnHitContext;
@@ -34,11 +37,7 @@ public final class SneakAttackFeature implements Feature {
 
     @Override
     public List<ExtraDamage> onHit(OnHitContext ctx) {
-        if (usedThisTurn) {
-            return List.of();
-        }
-        boolean qualifies = ctx.weapon().finesse() || !ctx.weapon().isMeleeWeapon();
-        if (!qualifies) {
+        if (usedThisTurn || !isFor(ctx.weapon())) {
             return List.of();
         }
         boolean eligible = ctx.rollAdvantage() == Advantage.ADVANTAGE
@@ -47,6 +46,24 @@ public final class SneakAttackFeature implements Feature {
             return List.of();
         }
         usedThisTurn = true;
-        return List.of(new ExtraDamage(Dice.of(diceCount, 6), ctx.weapon().damageType()));
+        return List.of(dealtWith(ctx.weapon()));
+    }
+
+    /**
+     * A rogue that can take Steady Aim has the Advantage for it on any turn that it does not walk on. One that cannot, too young for
+     * it or without a Bonus Action to spare, needs a friend beside its target, and whether there will be one is not known here.
+     */
+    @Override
+    public List<AddedDamage> addsOnItsTurn(Combatant self, AttackProfile weapon, Combatant target) {
+        boolean canAim = !self.hasOnlyOneOfActionAndBonusAction() && self.features().stream().anyMatch(Feature::steadyAim);
+        return canAim && isFor(weapon) ? List.of(AddedDamage.onceATurn(dealtWith(weapon))) : List.of();
+    }
+
+    private static boolean isFor(AttackProfile weapon) {
+        return weapon.finesse() || !weapon.isMeleeWeapon();
+    }
+
+    private ExtraDamage dealtWith(AttackProfile weapon) {
+        return new ExtraDamage(Dice.of(diceCount, 6), weapon.damageType());
     }
 }
