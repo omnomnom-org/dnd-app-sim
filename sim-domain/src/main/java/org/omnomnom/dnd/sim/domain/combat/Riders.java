@@ -51,8 +51,9 @@ final class Riders {
     }
 
     /**
-     * What a hit does beyond damage by the monster's stat block, to a target that is still up, in the stat block's
-     * order. One that asks for a saving throw does nothing on a success; all that a hit asks the same save for is
+     * What a hit does beyond damage by the monster's stat block, in the stat block's order: to a target that is still up,
+     * and to the attacker itself also when the hit dropped the target, since its next attack may go to somebody else (the
+     * pirate captain's Rapier). One that asks for a saving throw does nothing on a success; all that a hit asks the same save for is
      * decided by one roll.
      */
     void onHit(Combatant attacker, Combatant target, AttackProfile attack) {
@@ -60,7 +61,7 @@ final class Riders {
         for (Rider rider : attack.onHit()) {
             Combatant bearer = rider.onAttacker() ? attacker : target;
             EffectSpec effect = rider.effect(attacker, attack.name(), bearer);
-            if (takesHold(attacker, bearer, effect)
+            if (bearer.isConscious() && takesHold(attacker, bearer, effect)
                     && !(rider.save() != null && saved.computeIfAbsent(rider.save(), save -> saves(attacker, target, attack, save)))) {
                 impose(bearer, effect);
             }

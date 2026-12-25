@@ -74,6 +74,25 @@ class RidersTest {
 
     // ---- on a hit ----------------------------------------------------------------------------------
 
+    /**
+     * The pirate captain's Rapier: a hit gives the captain Advantage on its next attack roll. So it does when the hit drops
+     * the hero, since the next attack of its routine goes to another; and the hero that dropped gains nothing by the hit.
+     */
+    @Test
+    void whatAHitGivesTheAttackerItGivesAlsoWhenTheTargetDrops() {
+        Rider opening = new Rider(Set.of(), Until.END_OF_THIS_TURN, null,
+                Limits.NONE.withNextAttack(Limits.NextAttack.OWN_WITH_ADVANTAGE), null, true);
+        Combatant beast = beast(bite(opening, PRONE));
+        Combatant drops = hero(HERO, 5, NEVER, 5);
+        Skirmish skirmish = Skirmish.on(OPEN, beast, drops, hero("other", 40, NEVER, 6));
+
+        assertThat(skirmish.turnOf(beast, SPEED).attack(drops, beast.attacks().get(0))).hasValue(5);
+
+        assertThat(drops.isDying()).isTrue();
+        assertThat(drops.effects().active()).isEmpty();
+        assertThat(beast.effects().takeForOwnAttack()).isEqualTo(new Circumstances(true, false));
+    }
+
     @Test
     void aHitKnocksItsTargetDownAfterTheDamageAndTheLogSaysSo() {
         Combatant hero = hero(HERO, 40, 0, 5);
