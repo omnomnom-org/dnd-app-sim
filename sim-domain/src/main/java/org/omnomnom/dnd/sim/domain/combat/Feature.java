@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
+import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.dice.Circumstances;
 
@@ -143,6 +144,13 @@ public interface Feature {
     /** What the feature brings to a saving throw of the owner's (Magic Resistance). */
     default Circumstances incomingSave(Combatant self, SavingThrow save) {
         return Circumstances.NONE;
+    }
+
+    /**
+     * Whether the owner takes no damage from a save of this ability for half of it, and half when it fails (Evasion).
+     */
+    default boolean evades(Combatant self, Ability save) {
+        return false;
     }
 
     /**

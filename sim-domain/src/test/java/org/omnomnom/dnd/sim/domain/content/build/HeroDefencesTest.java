@@ -53,6 +53,13 @@ class HeroDefencesTest {
     }
 
     @Test
+    void roguesAndMonksEvadeFromSevenAndNobodyElse() {
+        List<Integer> fromSeven = IntStream.rangeClosed(7, HIGHEST).boxed().toList();
+        assertThat(BY_LEVEL.keySet()).filteredOn(slug -> !levelsWith(slug, "evasion").isEmpty()).containsExactlyInAnyOrder("rogue", "monk")
+                .allSatisfy(slug -> assertThat(levelsWith(slug, "evasion")).isEqualTo(fromSeven));
+    }
+
+    @Test
     void aMonkDeflectsWithItsOwnLevelAndAnyDamageFromThirteen() {
         assertThat(hero("monk", 3).features()).contains(new DeflectAttacksFeature(3, false));
         assertThat(hero("monk", 12).features()).contains(new DeflectAttacksFeature(12, false));

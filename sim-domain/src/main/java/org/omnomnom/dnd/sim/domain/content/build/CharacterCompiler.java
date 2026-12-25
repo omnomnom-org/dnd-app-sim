@@ -21,6 +21,7 @@ import org.omnomnom.dnd.sim.domain.content.equipment.WeaponProperty;
 import org.omnomnom.dnd.sim.domain.content.feature.AuraOfProtectionFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.ColossusSlayerFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.DeflectAttacksFeature;
+import org.omnomnom.dnd.sim.domain.content.feature.EvasionFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.DivineSmiteFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.GreatWeaponFightingFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.MartialArtsFeature;
@@ -63,6 +64,9 @@ public final class CharacterCompiler {
     private static final String STEADY_AIM = "rogue-steady-aim";
     /** Seed: "you can take a Reaction to halve the attack's damage against you". */
     private static final String UNCANNY_DODGE = "rogue-uncanny-dodge";
+    /** Seed: "you instead take no damage if you succeed on the saving throw and only half damage if you fail". */
+    private static final String ROGUE_EVASION = "rogue-evasion";
+    private static final String MONK_EVASION = "monk-evasion";
     /** Seed: "you can take a Reaction to reduce the attack's total damage against you". */
     private static final String DEFLECT_ATTACKS = "monk-deflect-attacks";
     /** Seed: "You can now use your Deflect Attacks feature against attacks that deal any damage type". */
@@ -304,6 +308,9 @@ public final class CharacterCompiler {
         if (spec.classInfo().hasFeature(UNCANNY_DODGE, spec.level())) {
             granted.features.add(UncannyDodgeFeature::new);
         }
+        if (spec.classInfo().hasFeature(ROGUE_EVASION, spec.level())) {
+            granted.features.add(EvasionFeature::new);
+        }
     }
 
     /** Favored Enemy grants free Hunter's Mark casts (uses = proficiency bonus); two later features ride on the mark. */
@@ -356,6 +363,9 @@ public final class CharacterCompiler {
         if (spec.classInfo().hasFeature(DEFLECT_ATTACKS, spec.level())) {
             boolean anyType = spec.classInfo().hasFeature(DEFLECT_ENERGY, spec.level());
             granted.features.add(() -> new DeflectAttacksFeature(spec.level(), anyType));
+        }
+        if (spec.classInfo().hasFeature(MONK_EVASION, spec.level())) {
+            granted.features.add(EvasionFeature::new);
         }
     }
 

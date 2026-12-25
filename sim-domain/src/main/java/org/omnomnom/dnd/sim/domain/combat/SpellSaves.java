@@ -59,7 +59,7 @@ final class SpellSaves {
         int hit = 0;
         for (Combatant v : victims) {
             boolean saved = savesAgainst(c, v, sd.save(), dc).success();
-            Dealt dealt = applier.deal(c.self(), v, damageAfterSave(sd, rolled, saved));
+            Dealt dealt = applier.deal(c.self(), v, damageAfterSave(sd, v, rolled, saved));
             total = total.plus(dealt);
             hit += dealt.damage() > 0 ? 1 : 0;
             if (sd.hindersNextAttack() && !saved && v.isConscious()) {
@@ -73,12 +73,8 @@ final class SpellSaves {
     }
 
     /** What comes at a creature of the rolled damage: all, half or none by its save. */
-    private static Damage damageAfterSave(SpellKind.SaveDamage sd, int rolled, boolean saved) {
-        int amount = rolled;
-        if (saved) {
-            amount = sd.onSuccess() == SpellKind.OnSuccess.HALF ? rolled / 2 : 0;
-        }
-        return Damage.of(sd.damageType(), amount);
+    private static Damage damageAfterSave(SpellKind.SaveDamage sd, Combatant victim, int rolled, boolean saved) {
+        return Damage.of(sd.damageType(), rolled).afterSave(saved, sd.onSuccess() == SpellKind.OnSuccess.HALF, victim.evades(sd.save()));
     }
 
     /**
@@ -89,7 +85,7 @@ final class SpellSaves {
      */
     private Dealt hurtTheFallen(Cast c, SpellKind.SaveDamage sd, Combatant victim, int rolled, int dc) {
         boolean hasHitPoints = victim.isConscious();
-        Dealt dealt = applier.deal(c.self(), victim, damageAfterSave(sd, rolled, savesAgainst(c, victim, sd.save(), dc).success()));
+        Dealt dealt = applier.deal(c.self(), victim, damageAfterSave(sd, victim, rolled, savesAgainst(c, victim, sd.save(), dc).success()));
         return hasHitPoints ? dealt : Dealt.NOTHING;
     }
 

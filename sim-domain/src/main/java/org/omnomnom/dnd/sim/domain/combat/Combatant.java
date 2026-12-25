@@ -558,6 +558,16 @@ public final class Combatant {
         return false;
     }
 
+    /** Whether what others take half of on a successful save of this ability does nothing to the creature then (Evasion). */
+    public boolean evades(Ability save) {
+        for (Feature f : features()) {
+            if (f.evades(this, save)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** Tell the creature's features that it took {@code dealt} damage of {@code type} (after resistances). */
     public void noteDamage(DamageType type, int dealt) {
         if (dealt > 0) {
