@@ -92,7 +92,7 @@ public final class MonsterCompiler {
         List<AttackRoutine> routines = tactics.routines();
         List<LegendaryOption> legendary = tactics.legendaryOptions(stats.walkFt());
         gaps.addAll(tactics.gaps());
-        MonsterFeatures features = MonsterFeatures.compile(src, atWill, saves);
+        MonsterFeatures features = MonsterFeatures.compile(mechanics, atWill, saves);
         MonsterMoves moves = MonsterMoves.compile(src, atWill);
         gaps.addAll(rowGaps(mechanics, atWill.keySet(), saves, spells, row -> features.plays(row) || moves.plays(row)));
         src.defenses().stream().map(MonsterSource.DefenseRow::defenseNote).filter(Objects::nonNull)

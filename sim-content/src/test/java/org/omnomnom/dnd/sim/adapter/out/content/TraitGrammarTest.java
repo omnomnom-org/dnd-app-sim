@@ -7,7 +7,6 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.omnomnom.dnd.sim.adapter.out.content.MonsterMechanicsGenerator.Damage;
 import org.omnomnom.dnd.sim.adapter.out.content.MonsterMechanicsGenerator.Row;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.JsonNodeFactory;
@@ -23,11 +22,6 @@ class TraitGrammarTest {
 
     private static Row row(String section, String name, String usage, String text) {
         return new Row(section, name, usage, null, null, text, List.of());
-    }
-
-    /** With 3d8 Fire damage in the seed's columns. */
-    private static Row aura(String name, String text) {
-        return new Row(TRAIT, name, null, null, null, text, List.of(new Damage(13, "Fire")));
     }
 
     private static String read(String slug, Row row) {
@@ -76,32 +70,6 @@ class TraitGrammarTest {
     void aMoveWithAnotherTextStopsTheGenerator(String name, String text) {
         Row row = row(BONUS_ACTION, name, null, text);
         assertThatThrownBy(() -> TraitGrammar.read("troll", row)).isInstanceOf(IllegalStateException.class).hasMessageContaining("troll / " + name);
-    }
-
-    @Test
-    void whatBurnsAroundAMonsterIsReadToTheLastWordOrSaysWhatIsLeft() {
-        assertThat(read("balor", aura("Fire Aura", "At the end of each of the balor's turns, each creature in a 5-foot Emanation originating from the "
-                + "balor takes 13 (3d8) Fire damage."))).isEqualTo("{'kind':'damage-aura','radiusFt':5,'aura':'always'}");
-        assertThat(read("azer-sentinel", aura("Heat Aura", "At the end of each of the azer's turns, each creature of the azer's choice in a 15-foot "
-                + "Emanation originating from the azer takes 13 (3d8) Fire damage unless the azer has the Incapacitated condition.")))
-                .isEqualTo("{'kind':'damage-aura','radiusFt':15,'aura':'unless-incapacitated'}");
-        assertThat(read("fire-elemental", aura("Fire Aura", "At the end of each of the elemental's turns, each creature in a 10-foot Emanation "
-                + "originating from the elemental takes 13 (3d8) Fire damage. Creatures and flammable objects in the Emanation start burning.")))
-                .isEqualTo("{'kind':'damage-aura','radiusFt':10,'aura':'always','unread':['burning']}");
-    }
-
-    /** One word more, another moment, another choice, or a damage that the seed's columns do not have. */
-    @ParameterizedTest
-    @CsvSource(delimiter = '|', textBlock = """
-            At the end of each of the balor's turns, each creature in a 5-foot Emanation originating from the balor takes 13 (3d8) Fire damage and has the Prone condition.
-            At the start of each of the balor's turns, each creature in a 5-foot Emanation originating from the balor takes 13 (3d8) Fire damage.
-            At the end of each of the balor's turns, one creature in a 5-foot Emanation originating from the balor takes 13 (3d8) Fire damage.
-            At the end of each of the balor's turns, each creature in a 5-foot Emanation originating from the balor takes 14 (3d8) Fire damage.
-            At the end of each of the balor's turns, each creature in a 5-foot Emanation originating from the balor takes 13 (3d8) Cold damage.
-            """)
-    void anotherAuraStopsTheGenerator(String text) {
-        Row row = aura("Fire Aura", text);
-        assertThatThrownBy(() -> TraitGrammar.read("balor", row)).isInstanceOf(IllegalStateException.class).hasMessageContaining("balor / Fire Aura");
     }
 
     @Test

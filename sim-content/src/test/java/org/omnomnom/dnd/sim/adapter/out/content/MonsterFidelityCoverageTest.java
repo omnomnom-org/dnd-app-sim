@@ -193,9 +193,8 @@ class MonsterFidelityCoverageTest {
                 // nine that hold nothing for a fight: of the storm giant, the lamia, the planetar, the deva, the solar, two sphinxes, the
                 // giant owl and the priest acolyte.
                 .containsEntry(SPELLS, 31)
-                // 34 + 34 + 1 + 20 + 3 + 1 + 1 + 2 + 2 + 4 of the traits by their kinds, six bursts, four auras with a save and four that
-                // burn (the fire elemental's is a gap, for the creatures it sets on fire), four that regenerate.
-                .containsEntry(MonsterFidelity.SECTION_TRAIT, 120).containsEntry(MonsterFidelity.SECTION_REACTION, 8)
+                // 34 + 34 + 1 + 20 + 3 + 1 + 1 + 2 + 2 + 4 of the traits by their kinds, six bursts, four auras, four that regenerate.
+                .containsEntry(MonsterFidelity.SECTION_TRAIT, 116).containsEntry(MonsterFidelity.SECTION_REACTION, 8)
                 // Two charges, two rampages and four teleports.
                 .containsEntry(SPECIAL_MOVE, 8);
     }
@@ -306,8 +305,8 @@ class MonsterFidelityCoverageTest {
         // A ratchet. Modelling more of the stat blocks moves monsters up a tier: update the numbers when it does. A
         // change in the other direction means something that was played no longer is.
         assertThat(counts).as("monsters by how completely they are modelled")
-                .containsEntry(Tier.FULL, 197L)
-                .containsEntry(Tier.PARTIAL, 85L)
+                .containsEntry(Tier.FULL, 194L)
+                .containsEntry(Tier.PARTIAL, 88L)
                 .containsEntry(Tier.MINIMAL, 59L);
         assertThat(catalog.all().stream().filter(t -> !t.attacks().isEmpty())).hasSize(337);
         assertThat(catalog.all().stream().filter(t -> t.attacks().isEmpty()).map(MonsterTemplate::slug))
@@ -319,7 +318,7 @@ class MonsterFidelityCoverageTest {
         Map<String, Long> bySection = catalog.all().stream()
                 .flatMap(t -> t.fidelity().gaps().stream())
                 .collect(Collectors.groupingBy(Gap::section, Collectors.counting()));
-        // A ratchet like the tiers, and the table in docs/monster-fidelity.md: 241 gaps. Playing more of a stat block
+        // A ratchet like the tiers, and the table in docs/monster-fidelity.md: 245 gaps. Playing more of a stat block
         // takes gaps away or moves them to a secondary section (on-hit, on-fail); update the numbers when it does.
         assertThat(bySection).containsOnly(
                 Map.entry(MonsterFidelity.SECTION_ACTION, 63L),
@@ -328,7 +327,7 @@ class MonsterFidelityCoverageTest {
                 Map.entry(MonsterFidelity.SECTION_LEGENDARY_ACTION, 12L),
                 Map.entry(MonsterFidelity.SECTION_SPELL, 14L),
                 Map.entry(MonsterFidelity.SECTION_REACTION, 12L),
-                Map.entry(MonsterFidelity.SECTION_TRAIT, 52L),
+                Map.entry(MonsterFidelity.SECTION_TRAIT, 56L),
                 Map.entry(MonsterFidelity.SECTION_ON_HIT, 36L),
                 Map.entry(MonsterFidelity.SECTION_ON_FAIL, 5L));
     }
@@ -380,8 +379,7 @@ class MonsterFidelityCoverageTest {
     @Test
     void theTraitsOfAMonsterBecomeItsFeatures() {
         assertThat(catalog.require("balor").features()).extracting(f -> f.create().id())
-                .containsExactly("damage-aura", "legendary-resistance", "magic-resistance", "death-burst");
-        assertThat(havingFeature("damage-aura")).containsExactlyInAnyOrder("azer-sentinel", "balor", "fire-elemental", "remorhaz", "salamander");
+                .containsExactly("legendary-resistance", "magic-resistance", "death-burst");
         assertThat(havingFeature("death-burst")).containsExactlyInAnyOrder(
                 "balor", "dust-mephit", "ice-mephit", "magma-mephit", "magmin", "steam-mephit");
         assertThat(havingFeature("undead-fortitude")).containsExactlyInAnyOrder("ogre-zombie", "zombie");

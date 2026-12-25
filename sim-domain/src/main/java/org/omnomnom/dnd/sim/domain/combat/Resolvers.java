@@ -7,7 +7,7 @@ import java.util.OptionalInt;
 record Resolvers(
         FightContext ctx, WeaponAttackResolver weapons, MovementResolver movement, SpellResolver spells,
         SaveActionResolver saveActions, SpecialMoves specialMoves, Effects effects, Concentration concentration,
-        StartOfTurn startOfTurn, EndOfTurn endOfTurn, MonsterSpells monsterSpells, Compulsions compulsions) {
+        StartOfTurn startOfTurn, LaterDamage later, MonsterSpells monsterSpells, Compulsions compulsions) {
 
     /** Wire the parts together over one fight's shared context. */
     static Resolvers create(FightContext ctx) {
@@ -23,7 +23,7 @@ record Resolvers(
         MovementResolver movement = new MovementResolver(ctx, weapons, effects);
         return new Resolvers(ctx, weapons, movement, new SpellResolver(ctx, rolls, applier, riders, effects),
                 saveActions, new SpecialMoves(ctx, movement, weapons, saveActions), effects, concentration,
-                new StartOfTurn(ctx, applier, saveActions), new EndOfTurn(ctx, applier, later), new MonsterSpells(ctx, weapons, saveActions, riders, concentration), new Compulsions(ctx, effects));
+                new StartOfTurn(ctx, applier, saveActions), later, new MonsterSpells(ctx, weapons, saveActions, riders, concentration), new Compulsions(ctx, effects));
     }
 
     /**

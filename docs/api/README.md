@@ -144,11 +144,9 @@ until the D1 report store lands.
   caused (`down`, `death`, `deathSave`), and for a creature that lies at 0 Hit Points it is 0 and 0, as for an area.
   What a monster's spell still does at the end of the next turn of whom it hit (`Acid Arrow`, `Vitriolic Sphere`) is
   logged the same way, at the end of that turn. **An aura that a turn starts in** (`Stench`, `Fear Aura`, `Vile
-  Appearance`) logs one such event for each creature that saves against it, with 0 `damage`. **What burns around a
-  monster** (`Fire Aura`, `Heat Aura`; since rules version 15) is one such event at the end of its turn, with the
-  opponents above 0 Hit Points in `targets` and what they all took in `damage` and `taken`, after what it caused. **A
-  push or a pull** is a `move` of the creature that is moved, with `costFt` 0 and its whole path; it comes before the
-  conditions of the same sentence, and nobody strikes at the creature on its way.
+  Appearance`) logs one such event for each creature that saves against it, with 0 `damage`. **A push or a
+  pull** is a `move` of the creature that is moved, with `costFt` 0 and its whole path; it comes before the conditions of
+  the same sentence, and nobody strikes at the creature on its way.
 - A monster dies when it drops to 0 Hit Points (rules version 7): `down` and `death` come together, and no `deathSave` of
   a monster is ever logged. A hero still rolls.
 - An area that deals damage (a spell with an area, a breath, an emanation) also hurts the opponents that lie in it at

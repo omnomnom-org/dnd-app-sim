@@ -8,7 +8,6 @@ import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.OptionalInt;
@@ -54,8 +53,6 @@ import org.omnomnom.dnd.sim.domain.content.monster.MonsterTemplate;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.Condition;
-import org.omnomnom.dnd.sim.domain.core.DamageResponse;
-import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
@@ -461,46 +458,6 @@ class MonsterConditionAuditTest {
             }
         }
         assertThat(asking).containsExactly("ghast / Stench", "hezrou / Stench", "pit-fiend / Fear Aura", "sea-hag / Vile Appearance");
-    }
-
-    /** What the text of the seed says burns around the monster at the end of its turns. */
-    private static final Pattern AT_THE_END_OF_ITS_TURNS = Pattern.compile(
-            "At the end of each of the [a-z' -]+ turns, .* in a (\\d+)-foot Emanation .* takes \\d+ \\((\\d+)d(\\d+)\\) ([A-Z][a-z]+) damage");
-
-    /** The text of the seed against what the log says, for one who stands at the edge of the aura and one a step farther off. */
-    @Test
-    void whatBurnsAroundAMonsterBurnsAtTheEndOfEveryTurnOfIt() {
-        List<String> burning = new ArrayList<>();
-        for (MonsterSource src : sources) {
-            MonsterTemplate t = with(catalog.require(src.monster().monsterSlug()), List.of());
-            for (MonsterMechanicsGenerator.Row row : SEED.get(t.slug())) {
-                Matcher text = AT_THE_END_OF_ITS_TURNS.matcher(row.text());
-                if (row.section().equals("trait") && text.find()) {
-                    int cells = Integer.parseInt(text.group(1)) / 5;
-                    int dice = Integer.parseInt(text.group(2));
-                    int sides = Integer.parseInt(text.group(3));
-                    burning.add(t.slug() + " / " + row.name());
-                    assertThat(burns(t, row.name(), cells, null)).as(t.slug()).hasSize(ROUNDS).allMatch(damage -> damage >= dice && damage <= dice * sides);
-                    assertThat(burns(t, row.name(), cells + 1, null)).as(t.slug()).isEmpty();
-                    DamageType type = DamageType.fromCode(text.group(4).toLowerCase(Locale.ROOT));
-                    assertThat(burns(t, row.name(), cells, type)).as(t.slug()).isNotEmpty().containsOnly(0);
-                }
-            }
-        }
-        assertThat(burning).containsExactly(
-                "azer-sentinel / Fire Aura", "balor / Fire Aura", "fire-elemental / Fire Aura", "remorhaz / Heat Aura", "salamander / Fire Aura");
-    }
-
-    /** What each turn of an idle monster costs one that stands so many cells away, and is immune to that type. */
-    private static List<Integer> burns(MonsterTemplate t, String name, int cells, DamageType immuneTo) {
-        Combatant monster = MonsterCompiler.spawn(t, new MonsterCompiler.Placement(MONSTER, Side.ENEMY, MONSTERS_CELL));
-        Combatant victim = new Combatant(CombatantSpec.builder(VICTIM, VICTIM, Side.PARTY, 1, AbilityScores.allTens(), 10, 1_000_000)
-                .damageResponses(immuneTo == null ? Map.of() : Map.of(immuneTo, DamageResponse.IMMUNE))
-                .position(new Cell(MONSTERS_CELL.x() + cells, MONSTERS_CELL.y())).build());
-        EventLog log = new EventLog();
-        Encounter.builder(Grid.open(WIDTH, 10), List.of(monster, victim), new LabeledRandom(3)).sink(log).build().run(ROUNDS);
-        return log.of(CombatEvent.AbilityUse.class).stream().filter(use -> use.ability().equals(name) && use.cost().equals(NO_COST))
-                .map(CombatEvent.AbilityUse::damage).toList();
     }
 
     /** The victim stands as far off as the attack or the action reaches; how far one use takes it, and whether it then lies Prone. */

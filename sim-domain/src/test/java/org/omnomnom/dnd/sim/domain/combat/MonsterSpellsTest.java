@@ -213,7 +213,7 @@ class MonsterSpellsTest {
     /** A turn of {@code c} that goes by, as an encounter has it come and go. */
     private static void turn(Skirmish skirmish, Combatant c) {
         skirmish.effects().turnStarts(c);
-        skirmish.resolvers().endOfTurn().of(c);
+        skirmish.resolvers().later().comesTo(c);
         skirmish.effects().turnEnds(c);
     }
 
@@ -228,7 +228,7 @@ class MonsterSpellsTest {
         Skirmish skirmish = Skirmish.on(OPEN, dragon, target);
         skirmish.effects().turnStarts(target); // cast with a legendary action before the end of the turn that is going on
         assertThat(skirmish.turnOf(dragon, SPEED).attack(target, arrow(20))).hasValue(11);
-        skirmish.resolvers().endOfTurn().of(target);
+        skirmish.resolvers().later().comesTo(target);
         assertThat(target.hp()).as("not at the end of the turn it was hit in").isEqualTo(89);
 
         turn(skirmish, dragon);

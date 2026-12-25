@@ -198,7 +198,7 @@ public final class Encounter {
             }
         }
         endOfTurn(c);
-        resolvers.endOfTurn().of(c);
+        resolvers.later().comesTo(c);
         turnEnds(c);
         legendary.takeAfterTurnOf(c, combatants);
     }

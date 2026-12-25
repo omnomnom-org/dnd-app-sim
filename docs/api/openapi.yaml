@@ -1042,8 +1042,6 @@ components:
           attacks of the turn, still at the cost `action`, and a turn may have more than one;
         - an aura that a creature starts its turn in (`Stench`; cost `none`): one event for each creature that saves,
           with 0 damage;
-        - what burns around a monster at the end of its turn (`Fire Aura`, `Heat Aura`; cost `none`): one event for all
-          the opponents it burns, with no save. Logged after everything the damage caused;
         - what a monster's spell still does to a creature at the end of its next turn (`Acid Arrow`, `Vitriolic Sphere`),
           with the name of the spell and cost `none`; its `spell` event came with the cast
         - what an effect costs its bearer at the start of its turn (a poison, an infernal wound), with the name of the
