@@ -884,6 +884,7 @@ components:
           items: { $ref: '#/components/schemas/Cell' }
     AttackEvent:
       type: object
+      description: 'An attack roll with a weapon on the attacker''s own turn. What the target did about the hit as a Reaction comes before it: a `spell` (Shield) or an `ability` that turned it into a miss, or an `ability` that left less of its damage.'
       required: [kind, attacker, target, weapon, d20, hit, crit, damage, taken]
       properties:
         kind: { const: attack }
@@ -911,7 +912,8 @@ components:
       description: >
         A creature cast a spell: a hero, or a monster by its stat block, with its action, in the place of an attack or
         with a legendary action. One event for each cast, whatever it rolls: a monster's spell logs neither an `attack`
-        nor an `ability`. Logged after everything its damage caused (`down`, `death`, `deathSave`,
+        nor an `ability`. Shield is cast as a Reaction, on whoever's turn: it comes before the attack it turned into a miss, or
+        before the `spell` event of the monster's spell that the attack was a part of. Logged after everything its damage caused (`down`, `death`, `deathSave`,
         `concentrationBroken`). For a spell with attack rolls `targets` counts the creatures it damaged, more than one
         when its rays went on to others. An area spell that deals damage also hurts the opponents that lie in the area at
         0 Hit Points: each fails a death save (a `deathSave` event with `cause: damage`) and may die of it. They
@@ -983,7 +985,7 @@ components:
         id: { type: string }
     HealEvent:
       type: object
-      description: Non-spell healing (Paladin Lay on Hands).
+      description: 'Hit Points a creature gets by something other than a spell: a paladin that lays on hands, a monster that regenerates or absorbs damage, or a barbarian that stands up by its Relentless Rage (the `ability` event of that name comes just before).'
       required: [kind, source, target, amount]
       properties:
         kind: { const: heal }
@@ -1003,7 +1005,9 @@ components:
         target: { type: string }
     LegendaryEvent:
       type: object
-      description: A legendary action; a boss attacked between other creatures' turns.
+      description: >
+        A legendary action; a boss attacked between other creatures' turns. It does not say whether the attack hit: a miss and a hit
+        of which no damage was left (a Deflect Attacks, an immunity) both have 0 in `damage`.
       required: [kind, source, target, damage, taken]
       properties:
         kind: { const: legendary }
@@ -1053,6 +1057,11 @@ components:
         - a rogue's `Steady Aim`, with 0 targets and 0 damage;
         - a monster's `Charge`, `Rampage` or `Teleport`, with 0 targets and 0 damage. Logged before the `move` and the
           `attack` that belong to it;
+        - what a hero does about a hit (`Uncanny Dodge`, `Deflect Attacks`; cost `reaction`), with 0 targets and 0 damage:
+          the attack follows, and its `damage` is what was left of it;
+        - a failed save that a hero rolls again (`Indomitable`, `Disciplined Survivor`; cost `none`), with 0 and 0;
+        - a barbarian's `Relentless Rage` (cost `none`), with 0 and 0: a save against dropping to 0 Hit Points. A
+          `heal` follows when it stands, `down` when it does not;
         - a parry (`Parry`, `Riposte`; cost `reaction`): the hit it turned into a miss follows as an event of
           its own. A counterattack counts in `targets` and `damage`: 0 and 0 when there was none;
         - `Legendary Resistance` (cost `none`): a failed save that the creature chose to succeed on, with 0

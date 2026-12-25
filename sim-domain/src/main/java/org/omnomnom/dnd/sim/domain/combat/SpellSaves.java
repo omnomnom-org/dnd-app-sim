@@ -4,7 +4,6 @@ import java.util.List;
 import org.omnomnom.dnd.sim.domain.combat.AttackResolver.SaveResult;
 import org.omnomnom.dnd.sim.domain.combat.Cast.Outcome;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
-import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.GridMath;
@@ -34,10 +33,10 @@ final class SpellSaves {
         List<Combatant> victims = victims(c, ctl.aoeRadiusFt(), c.target().position()).stream()
                 .filter(v -> Conditions.isSusceptibleTo(v, ctl))
                 .toList();
-        int dc = c.self().spellSaveDc();
+        SavingThrow asked = SavingThrow.against(ctl.save(), c.self().spellSaveDc()).ofMagic(true).withConditionAtStake(true);
         int affected = 0;
         for (Combatant v : victims) {
-            if (!savesAgainst(c, v, ctl.save(), dc).success()) {
+            if (!savesAgainst(c, v, asked).success()) {
                 riders.onFailedSpellSave(v, c.self(), c.spell(), ctl);
                 affected++;
             }
@@ -52,14 +51,13 @@ final class SpellSaves {
         // Who lies in the area is settled before anybody is hurt: a creature this spell drops is not hit twice.
         List<Combatant> fallen = fallenIn(c, sd.aoeRadiusFt(), origin);
         Dice damage = sd.damage().at(c.slotLevel(), c.self().level());
-        int dc = c.self().spellSaveDc();
         // Area damage is rolled once and shared (2024 rule).
         int rolled = Math.max(0, damage.roll(c.damageStream()) - rolls.offDamage(c.self(), c.spell().id()));
         Dealt total = Dealt.NOTHING;
         int hit = 0;
         for (Combatant v : victims) {
-            boolean saved = savesAgainst(c, v, sd.save(), dc).success();
-            Dealt dealt = applier.deal(c.self(), v, damageAfterSave(sd, rolled, saved));
+            boolean saved = savesFrom(c, sd, v, rolled);
+            Dealt dealt = applier.deal(c.self(), v, damageAfterSave(sd, v, rolled, saved));
             total = total.plus(dealt);
             hit += dealt.damage() > 0 ? 1 : 0;
             if (sd.hindersNextAttack() && !saved && v.isConscious()) {
@@ -67,18 +65,14 @@ final class SpellSaves {
             }
         }
         for (Combatant v : fallen) {
-            total = total.plus(hurtTheFallen(c, sd, v, rolled, dc));
+            total = total.plus(hurtTheFallen(c, sd, v, rolled));
         }
         return new Outcome(total, 0, hit);
     }
 
     /** What comes at a creature of the rolled damage: all, half or none by its save. */
-    private static Damage damageAfterSave(SpellKind.SaveDamage sd, int rolled, boolean saved) {
-        int amount = rolled;
-        if (saved) {
-            amount = sd.onSuccess() == SpellKind.OnSuccess.HALF ? rolled / 2 : 0;
-        }
-        return Damage.of(sd.damageType(), amount);
+    private static Damage damageAfterSave(SpellKind.SaveDamage sd, Combatant victim, int rolled, boolean saved) {
+        return Damage.of(sd.damageType(), rolled).afterSave(saved, sd.onSuccess() == SpellKind.OnSuccess.HALF, victim.evades(sd.save()));
     }
 
     /**
@@ -87,9 +81,9 @@ final class SpellSaves {
      * save, or death when it equals the creature's Hit Point maximum. It removes no Hit Points, so it is not part of
      * the cast's damage, and neither creature is one of its targets. Returns what it did to a creature that has Hit Points.
      */
-    private Dealt hurtTheFallen(Cast c, SpellKind.SaveDamage sd, Combatant victim, int rolled, int dc) {
+    private Dealt hurtTheFallen(Cast c, SpellKind.SaveDamage sd, Combatant victim, int rolled) {
         boolean hasHitPoints = victim.isConscious();
-        Dealt dealt = applier.deal(c.self(), victim, damageAfterSave(sd, rolled, savesAgainst(c, victim, sd.save(), dc).success()));
+        Dealt dealt = applier.deal(c.self(), victim, damageAfterSave(sd, victim, rolled, savesFrom(c, sd, victim, rolled)));
         return hasHitPoints ? dealt : Dealt.NOTHING;
     }
 
@@ -108,10 +102,14 @@ final class SpellSaves {
         return aoeRadiusFt != null ? ctx.roster().consciousOpponentsWithin(c.self(), origin, aoeRadiusFt) : List.of(c.target());
     }
 
-    private SaveResult savesAgainst(Cast c, Combatant victim, Ability ability, int dc) {
+    private boolean savesFrom(Cast c, SpellKind.SaveDamage sd, Combatant victim, int rolled) {
+        SavingThrow asked = SavingThrow.against(sd.save(), c.self().spellSaveDc()).ofMagic(true)
+                .withDamageAtStake(DamageApplier.wouldDeal(victim, damageAfterSave(sd, victim, rolled, false)));
+        return savesAgainst(c, victim, asked).success();
+    }
+
+    private SaveResult savesAgainst(Cast c, Combatant victim, SavingThrow asked) {
         String label = c.self().id() + ":" + c.spell().id() + ":" + victim.id() + Rolls.SAVE_SUFFIX;
-        SavingThrow asked = SavingThrow.against(ability, dc).ofMagic(true)
-                .withConditionAtStake(c.spell().kind() instanceof SpellKind.Control);
         return rolls.save(label, victim, asked, c.spell().id() + ":" + c.self().id());
     }
 }

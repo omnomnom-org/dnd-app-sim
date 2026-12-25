@@ -143,7 +143,7 @@ final class CasterPackages {
         d.ability = Ability.INT;
         d.cantrips = List.of(SpellCatalog.FIRE_BOLT, SpellCatalog.RAY_OF_FROST);
         d.spells = List.of(SpellCatalog.BURNING_HANDS, SpellCatalog.SCORCHING_RAY, SpellCatalog.FIREBALL,
-                SpellCatalog.HOLD_PERSON, SpellCatalog.HYPNOTIC_PATTERN);
+                SpellCatalog.HOLD_PERSON, SpellCatalog.HYPNOTIC_PATTERN, SpellCatalog.SHIELD);
         d.weaponName = Gear.DAGGER;
     }
 
@@ -179,7 +179,7 @@ final class CasterPackages {
         d.ability = Ability.CHA;
         d.cantrips = List.of(SpellCatalog.FIRE_BOLT);
         d.spells = List.of(SpellCatalog.BURNING_HANDS, SpellCatalog.SCORCHING_RAY, SpellCatalog.FIREBALL,
-                SpellCatalog.HOLD_PERSON);
+                SpellCatalog.HOLD_PERSON, SpellCatalog.SHIELD);
         d.weaponName = Gear.DAGGER;
         d.resources.add(new ResourceSpec(ResourceIds.SORCERY, level, null, Recharge.FULL)); // Sorcery Points = level
         if (hasSorcerousRestoration) {

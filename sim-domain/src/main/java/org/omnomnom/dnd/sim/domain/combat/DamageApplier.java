@@ -1,9 +1,11 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
-import java.util.EnumSet;
-import java.util.OptionalInt;
+import java.util.EnumMap;
+import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.IntUnaryOperator;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent.ConditionChange;
 import org.omnomnom.dnd.sim.domain.core.Ability;
@@ -22,6 +24,7 @@ final class DamageApplier {
     private final Rolls rolls;
     private final Concentration concentration;
     private final Effects effects;
+    private final HitReactions reactions;
     private Consumer<Combatant> atDeath = dead -> {};
 
     DamageApplier(FightContext ctx, Rolls rolls, Concentration concentration, Effects effects) {
@@ -29,6 +32,7 @@ final class DamageApplier {
         this.rolls = rolls;
         this.concentration = concentration;
         this.effects = effects;
+        this.reactions = new HitReactions(ctx, effects);
     }
 
     /** What to do last when damage has killed a creature. What that sets off deals damage itself, so it is told afterwards. */
@@ -45,18 +49,38 @@ final class DamageApplier {
         concentration.afterADeedOf(attacker);
     }
 
+    /** What the target of an attack roll does about a hit. */
+    HitReactions reactions() {
+        return reactions;
+    }
+
     /**
      * Damage that has landed on a creature and is to be followed up.
      *
      * @param wasConscious the creature's state before the damage
      * @param dealt the damage after its defenses, whether Temporary Hit Points soaked it up or not
      * @param absorbed the damage it takes nothing of and regains as Hit Points
+     * @param stand how it tried to stay up, if this would have brought it to 0 Hit Points and it could try; else null
      */
-    record Landed(boolean wasConscious, DamageOutcome outcome, int dealt, int absorbed) {
+    record Landed(boolean wasConscious, DamageOutcome outcome, int dealt, int absorbed, Stand stand) {
 
         Dealt toDealt() {
             return new Dealt(dealt, outcome.taken());
         }
+    }
+
+    /** A save against dropping that has been made. A creature that stays up by it has lost all but one of its Hit Points. */
+    record Stand(LastStand by, boolean staysUp) {}
+
+    /** What the damage would come to on {@code target}, after its defenses. Nothing lands. */
+    static int wouldDeal(Combatant target, Damage damage) {
+        int dealt = 0;
+        for (Damage.Component component : damage.components()) {
+            if (!target.absorbs(component.type())) {
+                dealt += DamageMitigation.applyResponse(component.amount(), target.damageResponseFor(component.type()));
+            }
+        }
+        return dealt;
     }
 
     /** The damage lands and is followed up at once: that of a spell or of a save action. */
@@ -78,8 +102,9 @@ final class DamageApplier {
      */
     Dealt drain(Combatant source, Combatant target, int amount) {
         boolean wasConscious = target.isConscious();
-        DamageOutcome outcome = target.loseHitPoints(amount);
-        settle(source, target, new Landed(wasConscious, outcome, 0, 0));
+        Stand stand = wasConscious && amount >= target.hp() ? standOf(target, amount, Set.of(), false) : null;
+        DamageOutcome outcome = target.loseHitPoints(stand != null && stand.staysUp() ? target.hp() - 1 : amount);
+        settle(source, target, new Landed(wasConscious, outcome, 0, 0, stand));
         return new Dealt(outcome.hpLost(), outcome.hpLost());
     }
 
@@ -89,42 +114,72 @@ final class DamageApplier {
      * attack logs its own event first, and then has the damage followed up.
      */
     Landed land(Combatant target, Damage damage) {
-        int dealt = 0;
+        return land(target, damage, IntUnaryOperator.identity());
+    }
+
+    /** The same for the damage of an attack roll that hit, of which the target may take less with its Reaction. */
+    Landed landHit(Combatant attacker, Combatant target, Damage damage) {
+        return land(target, damage, dealt -> reactions.blunted(target, attacker, damage, dealt));
+    }
+
+    /** @param reaction what is left of the damage, by what the target does about it after its defenses */
+    private Landed land(Combatant target, Damage damage, IntUnaryOperator reaction) {
         int absorbed = 0;
-        Set<DamageType> types = EnumSet.noneOf(DamageType.class);
+        int afterDefenses = 0;
+        Map<DamageType, Integer> taken = new EnumMap<>(DamageType.class);
         for (Damage.Component component : damage.components()) {
             DamageType type = component.type();
             if (target.absorbs(type)) {
                 absorbed += component.amount();
                 continue;
             }
-            int taken = DamageMitigation.applyResponse(component.amount(), target.damageResponseFor(type));
-            target.noteDamage(type, taken);
-            dealt += taken;
-            if (taken > 0) {
-                types.add(type);
+            int amount = DamageMitigation.applyResponse(component.amount(), target.damageResponseFor(type));
+            afterDefenses += amount;
+            if (amount > 0) {
+                taken.merge(type, amount, Integer::sum);
             }
+        }
+        int dealt = reaction.applyAsInt(afterDefenses);
+        if (dealt > 0) {
+            taken.forEach(target::noteDamage);
         }
         boolean wasConscious = target.isConscious();
         int left = target.hp() + target.tempHp();
-        boolean staysUp = wasConscious && dealt >= left && staysUp(target, dealt, types, damage.critical());
-        return new Landed(wasConscious, target.takeDamage(staysUp ? left - 1 : dealt, damage.critical()), dealt, absorbed);
+        Stand stand = wasConscious && dealt >= left ? standOf(target, dealt, taken.keySet(), damage.critical()) : null;
+        int lost = stand != null && stand.staysUp() ? left - 1 : dealt;
+        return new Landed(wasConscious, target.takeDamage(lost, damage.critical()), dealt, absorbed, stand);
     }
 
-    /** Whether a creature that this damage would bring to 0 Hit Points keeps 1, by a save that a feature gives it. */
-    private boolean staysUp(Combatant target, int dealt, Set<DamageType> types, boolean critical) {
+    /** The save of a creature that this would bring to 0 Hit Points, if a feature gives it one; null when none does. */
+    private Stand standOf(Combatant target, int dealt, Set<DamageType> types, boolean critical) {
         for (Feature f : target.features()) {
-            OptionalInt dc = f.saveAgainstDropping(target, dealt, types, critical);
-            if (dc.isPresent()) {
+            Optional<LastStand> by = f.saveAgainstDropping(target, dealt, types, critical);
+            if (by.isPresent()) {
                 String label = target.id() + ":" + f.id();
-                return rolls.save(label + Rolls.SAVE_SUFFIX, target, SavingThrow.against(Ability.CON, dc.getAsInt()), label).success();
+                SavingThrow asked = SavingThrow.against(Ability.CON, by.get().dc());
+                return new Stand(by.get(), rolls.save(label + Rolls.SAVE_SUFFIX, target, asked, label).success());
             }
         }
-        return false;
+        return null;
     }
 
     /**
-     * Follow up damage that has landed: log Down, each death save failed because of it, and Death;
+     * What the log says of a save against dropping, and the Hit Points that a creature has by it: from the one it has kept they rise
+     * to that. It does not regain them, so nothing that keeps it from healing is in the way.
+     */
+    private void standUp(Combatant target, Stand stand) {
+        if (stand.by().name() != null) {
+            ctx.log(CombatEvent.AbilityUse.harmless(target.id(), stand.by().name(), CombatEvent.AbilityUse.NO_COST));
+        }
+        int rise = stand.staysUp() ? stand.by().hitPoints() - target.hp() : 0;
+        if (rise > 0) {
+            target.setHp(stand.by().hitPoints());
+            ctx.log(new CombatEvent.Heal(target.id(), target.id(), rise));
+        }
+    }
+
+    /**
+     * Follow up damage that has landed: log how the target stood against dropping, Down, each death save failed because of it, and Death;
      * notify the source's features of a kill; end what damage ends on the target; and settle the target's
      * concentration. A creature that dropped or died stops concentrating at once and rolls nothing; one that still
      * stands makes its save. One that still stands also regains what it absorbed: the damage it did take comes first. Last
@@ -133,6 +188,9 @@ final class DamageApplier {
     void settle(Combatant source, Combatant target, Landed landed) {
         DamageOutcome outcome = landed.outcome();
         int dealt = landed.dealt();
+        if (landed.stand() != null) {
+            standUp(target, landed.stand());
+        }
         if (landed.absorbed() > 0 && target.isConscious()) {
             regain(target, landed.absorbed());
         }

@@ -321,7 +321,7 @@ final class SaveActionTactics {
         double worth = 0;
         for (Rider rider : action.onFail()) {
             if (!rider.isNothingNewTo(victim)) {
-                double denied = denied(outlook, rider, victim) + weakening(rider.limits().penalties(), victim);
+                double denied = denied(outlook, rider, victim) + weakening(outlook, rider.limits().penalties(), victim);
                 worth += TacticalPolicy.ASSUMED_SAVE_FAIL * turns(outlook, rider, victim) * denied;
             }
         }
@@ -332,8 +332,9 @@ final class SaveActionTactics {
      * What an effect takes off a turn of the creature's attacks by weakening it, at the assumed chance that they hit: two fifths of
      * them when it hinders the Strength of one that strikes with Strength, and what comes off a damage roll for each of them.
      */
-    private static double weakening(Limits.Penalties penalties, Combatant victim) {
-        double hindered = penalties.strength() && TacticalPolicy.strikesWithStrength(victim) ? SHARE_HINDERED * TacticalPolicy.threatOf(victim) : 0;
+    private static double weakening(Outlook outlook, Limits.Penalties penalties, Combatant victim) {
+        boolean hinders = penalties.strength() && TacticalPolicy.strikesWithStrength(victim);
+        double hindered = hinders ? SHARE_HINDERED * TacticalPolicy.attacksAsFeared(victim, outlook.self()) : 0;
         double lessDamage = penalties.damage() == null ? 0 : penalties.damage().mean() * TacticalPolicy.attacksOf(victim);
         return (hindered + lessDamage) * TacticalPolicy.ASSUMED_HIT;
     }
@@ -356,7 +357,7 @@ final class SaveActionTactics {
         if (!Collections.disjoint(rider.conditions(), Conditions.INCAPACITATING) || takesTheTurn(outlook, rider.limits().compulsion(), victim)) {
             return TacticalPolicy.worthOfATurn(outlook, victim);
         }
-        return Collections.disjoint(rider.conditions(), HINDERING) ? 0 : SHARE_HINDERED * TacticalPolicy.worthOfItsAttacks(victim);
+        return Collections.disjoint(rider.conditions(), HINDERING) ? 0 : SHARE_HINDERED * TacticalPolicy.worthOfItsAttacks(victim, outlook.self());
     }
 
     private static boolean takesTheTurn(Outlook outlook, Limits.Compulsion compulsion, Combatant victim) {

@@ -28,8 +28,10 @@ final class WeaponAttackResolver {
         SPELL
     }
 
-    /** What the attacker's features and the attack itself bring to an attack roll, and a flat to-hit bonus. */
-    private record FeatureMods(Circumstances circumstances, int toHit) {}
+    /** An attack that was made: whether it hit, and what it did. A hit of which nothing is left (a Deflect Attacks) is one all the same. */
+    record Blow(boolean hit, Dealt dealt) {
+        private static final Blow MISS = new Blow(false, Dealt.NOTHING);
+    }
 
     /** The id of the buff that gives one more attack a turn. */
     private static final String HASTE = "haste";
@@ -38,12 +40,14 @@ final class WeaponAttackResolver {
     private final Rolls rolls;
     private final DamageApplier damage;
     private final Riders riders;
+    private final HitReactions reactions;
 
     WeaponAttackResolver(FightContext ctx, Rolls rolls, DamageApplier damage, Riders riders) {
         this.ctx = ctx;
         this.rolls = rolls;
         this.damage = damage;
         this.riders = riders;
+        this.reactions = damage.reactions();
     }
 
     /**
@@ -54,7 +58,7 @@ final class WeaponAttackResolver {
     OptionalInt attackOnItsTurn(Combatant self, Combatant target, AttackProfile profile, TurnResources turn, boolean ofHaste) {
         // Asked before the blow, which may end the spell that gave it: a death burst can down the caster.
         String hastedBy = ofHaste ? self.buffSourceFor(HASTE) : null;
-        Optional<Dealt> dealt = resolve(self, target, profile, Source.ACTION, turn);
+        Optional<Dealt> dealt = blow(self, target, profile, Source.ACTION, turn).map(Blow::dealt);
         if (dealt.isEmpty()) {
             return OptionalInt.empty();
         }
@@ -64,18 +68,24 @@ final class WeaponAttackResolver {
         return OptionalInt.of(dealt.get().damage());
     }
 
-    /** An attack made outside the attacker's own turn: a reaction, a legendary action. */
+    /** What an attack did that is made outside the attacker's own turn: a reaction, a legendary action. As {@link #blow}. */
     Optional<Dealt> resolve(Combatant self, Combatant target, AttackProfile profile, Source source) {
-        return resolve(self, target, profile, source, null);
+        return blow(self, target, profile, source).map(Blow::dealt);
+    }
+
+    /** An attack made outside the attacker's own turn. */
+    Optional<Blow> blow(Combatant self, Combatant target, AttackProfile profile, Source source) {
+        return blow(self, target, profile, source, null);
     }
 
     /**
-     * What it did (nothing on a miss, but for a spell that hurts all the same), or empty if the target is out of range, held in a
-     * way that spares it this attack, or has charmed the attacker. A spell misses a creature proof against magic without a roll.
+     * The attack as it was made (nothing done on a miss, but by a spell that hurts all the same), or empty if the target is out of
+     * range, held in a way that spares it this attack, or has charmed the attacker. A spell misses a creature proof against magic
+     * without a roll.
      *
      * @param turn the attacker's own turn, of which a rider on the hit may spend something; null outside it
      */
-    Optional<Dealt> resolve(Combatant self, Combatant target, AttackProfile profile, Source source, TurnResources turn) {
+    Optional<Blow> blow(Combatant self, Combatant target, AttackProfile profile, Source source, TurnResources turn) {
         int dist = ctx.distanceFt(self, target);
         Optional<Circumstances> range = rangeCircumstances(self, profile, dist);
         if (range.isEmpty() || target.isSparedFrom(self, profile) || self.isCharmedBy(target)) {
@@ -87,7 +97,7 @@ final class WeaponAttackResolver {
 
         boolean within5 = dist <= 5;
         AttackSituation situation = situation(self, target, turn);
-        FeatureMods mods = featureMods(self, target, profile, situation);
+        OutgoingAttackMods mods = OutgoingAttackMods.of(self, target, profile, situation);
         // Every source of Advantage and Disadvantage is in before the two are netted, once.
         Advantage adv = rolls.attackCircumstances(self, target).and(range.get()).and(mods.circumstances())
                 .and(rolls.hinderedStrength(self, profile)).net();
@@ -101,21 +111,24 @@ final class WeaponAttackResolver {
                         profile.critRangeOrDefault()));
         damage.rolledAgainstBy(self);
 
-        Optional<Parry> parry = parryOf(target, profile, result);
-        if (!result.hit() || parry.isPresent()) {
+        // A d20 in the critical range hits whatever the Armor Class.
+        boolean turned = result.hit() && !result.crit() && !reactions.letsThrough(target, profile.kind(), result.total());
+        if (!result.hit() || turned) {
             boosts.log(ctx, self, 0);
-            parry.ifPresent(p -> parried(target, self, p));
+            if (turned) {
+                turnedAside(target, self, profile.kind(), result.total());
+            }
             if (source == Source.ACTION) {
                 ctx.log(new CombatEvent.Attack(self.id(), target.id(), profile.name(), result.d20(), false, false, 0, 0));
             }
             return Optional.of(missed(self, target, profile));
         }
 
-        // Judged before the damage lands: a target that drops can parry nothing.
-        AttackBoosts judged = boosts.judgedBy(result, total -> hitsWith(total, target, profile));
+        // Judged before the damage lands: a target that drops, or uses its Reaction on the damage, can parry nothing.
+        AttackBoosts judged = boosts.judgedBy(result, total -> reactions.letsThrough(target, profile.kind(), total));
         boolean crit = result.crit() || Conditions.isAutoCritTarget(target, within5);
         WeaponHit hit = new WeaponHit(self, target, profile, crit, adv, situation, source, turn);
-        DamageApplier.Landed landed = damage.land(target, hit.rollDamage(ctx).less(offDamage(self, target, profile)));
+        DamageApplier.Landed landed = damage.landHit(self, target, hit.rollDamage(ctx).less(offDamage(self, target, profile)));
         Dealt dealt = landed.toDealt();
         judged.log(ctx, self, dealt.taken());
         if (source == Source.ACTION) {
@@ -125,47 +138,30 @@ final class WeaponAttackResolver {
         damage.settle(self, target, landed);
 
         applyOnHitEffects(hit);
-        return Optional.of(dealt);
+        return Optional.of(new Blow(true, dealt));
     }
 
     /**
      * What an attack that missed does all the same, which only a spell does: "On a miss, the arrow splashes the target with acid
-     * for half as much of the initial damage only."
+     * for half as much of the initial damage only." One that the target has turned into a miss is one.
      */
-    private Dealt missed(Combatant self, Combatant target, AttackProfile profile) {
+    private Blow missed(Combatant self, Combatant target, AttackProfile profile) {
         if (!profile.hurtsOnAMiss()) {
-            return Dealt.NOTHING;
+            return Blow.MISS;
         }
         Damage rolled = profile.rollDamage(ctx.rng().stream(self.id() + ":" + profile.name() + ":" + target.id() + ":dmg"));
-        return damage.deal(self, target, rolled.less(offDamage(self, target, profile)).halved());
+        return new Blow(false, damage.deal(self, target, rolled.less(offDamage(self, target, profile)).halved()));
     }
 
     private int offDamage(Combatant self, Combatant target, AttackProfile profile) {
         return rolls.offDamage(self, profile.name() + ":" + target.id());
     }
 
-    /**
-     * What the target turns the hit into a miss with, if it can: it parries the first hit that the bonus can turn, and so has
-     * no opportunity attack until its next turn; for one that the bonus would not turn it keeps the Reaction. A d20 in the
-     * attacker's critical range hits whatever the Armor Class.
-     */
-    private Optional<Parry> parryOf(Combatant target, AttackProfile profile, AttackResult result) {
-        return result.hit() && !result.crit() ? parryAgainst(result.total(), target, profile) : Optional.empty();
-    }
-
-    /** The parry that would turn an attack that hits with this total, if the target has one and its Reaction to spend on it. */
-    private Optional<Parry> parryAgainst(int total, Combatant target, AttackProfile profile) {
-        if (profile.kind() != AttackKind.MELEE || !Conditions.canReact(target) || !ctx.reactions().available(target)) {
-            return Optional.empty();
-        }
-        return target.features().stream().map(Feature::parry).flatMap(Optional::stream)
-                .filter(p -> total < target.effectiveAc() + p.acBonus())
-                .findFirst();
-    }
-
-    /** Whether an attack that is no Critical Hit would hit with this total: it reaches the Armor Class, and no parry turns it. */
-    private boolean hitsWith(int total, Combatant target, AttackProfile profile) {
-        return total >= target.effectiveAc() && parryAgainst(total, target, profile).isEmpty();
+    /** The target turns the hit into a miss, by the first way it has: it parries, or casts a spell. */
+    private void turnedAside(Combatant target, Combatant attacker, AttackKind kind, int total) {
+        reactions.parryAgainst(target, kind, total).ifPresentOrElse(
+                parry -> parried(target, attacker, parry),
+                () -> reactions.wardAgainst(target, total).ifPresent(ward -> reactions.putUp(target, ward)));
     }
 
     /**
@@ -206,23 +202,6 @@ final class WeaponAttackResolver {
             turn.strikes();
         }
         return new AttackSituation(ctx.roster().hasAdjacentAlly(self, target), target.isHeldBy(self), ctx.round(), chargedFt);
-    }
-
-    /**
-     * What the attack brings of itself ("with Advantage if the target doesn't have all its Hit Points"), what the
-     * attacker's features do (Reckless Attack, Pack Tactics), and any flat to-hit bonus.
-     */
-    private static FeatureMods featureMods(Combatant self, Combatant target, AttackProfile profile, AttackSituation situation) {
-        boolean hasAdvantage = profile.advantageWhen() != null && profile.advantageWhen().holds(self, target, situation, Advantage.NORMAL);
-        boolean hasDisadvantage = false;
-        int toHit = 0;
-        for (Feature f : self.features()) {
-            OutgoingAttackMods mods = f.outgoingAttack(self, target, profile, situation);
-            hasAdvantage |= mods.advantage();
-            hasDisadvantage |= mods.disadvantage();
-            toHit += mods.toHit();
-        }
-        return new FeatureMods(new Circumstances(hasAdvantage, hasDisadvantage), toHit);
     }
 
     /**

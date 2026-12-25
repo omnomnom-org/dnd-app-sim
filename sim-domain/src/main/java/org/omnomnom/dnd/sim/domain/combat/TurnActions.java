@@ -38,6 +38,7 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
 
     /** The turn of {@code self} as it begins: what is asked later of the moment it began is noted now. */
     static TurnActions begin(Combatant self, TurnResources resources, Resolvers resolvers) {
+        resolvers.ctx().turnBegins(self, resources);
         BonusActions.turnBegins(self, resources, resolvers.ctx());
         return new TurnActions(self, resources, resolvers);
     }

@@ -184,6 +184,8 @@ public final class Encounter {
         turnStarts(c);
         boolean startsAtZero = c.isDying();
         resolvers.startOfTurn().comesTo(c);
+        // "Until the start of your next turn" is over with a turn the creature loses as well.
+        c.features().forEach(f -> f.onTurnStart(c));
         if (startsAtZero) {
             // Start of turn: a dying creature rolls a death save and does nothing else.
             rollDeathSave(c);
@@ -246,8 +248,8 @@ public final class Encounter {
     }
 
     /**
-     * The creature's turn is denied, or spent on what somebody bade it; attribute it to whoever controls it. A turn that its own side cost it (the lethargy after
-     * a Haste) is nobody's control, and is not logged as such.
+     * The creature's turn is denied, or spent on what somebody bade it; attribute it to whoever controls it. A turn that its own
+     * side cost it (the lethargy after a Haste) is nobody's control, and is not logged as such.
      */
     private void denyTurn(Combatant c) {
         for (String source : new LinkedHashSet<>(c.controlSources())) {
@@ -258,16 +260,8 @@ public final class Encounter {
         }
     }
 
-    /**
-     * A normal turn: start-of-turn feature hooks, then the creature's policy acts with fresh turn resources, or with what is left of
-     * them when it has run away first.
-     */
+    /** A normal turn: the creature's policy acts with fresh turn resources, or with what is left of them when it has run away first. */
     private void act(Combatant c) {
-        // Start-of-turn feature hooks (reset per-turn state).
-        for (Feature f : c.features()) {
-            f.onTurnStart(c);
-        }
-
         ctx.log(new CombatEvent.Turn(c.id(), round));
         TurnResources resources = new TurnResources(
                 Conditions.effectiveSpeedFt(c), c.hasExtraAttackAction() ? 1 : 0, c.hasOnlyOneOfActionAndBonusAction());
@@ -279,6 +273,7 @@ public final class Encounter {
         if (Conditions.canAct(c)) { // somebody whose reach it ran out of may have struck it down
             policyFor.apply(c).act(turn);
         }
+        ctx.turnIsDone();
     }
 
     /**

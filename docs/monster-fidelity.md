@@ -15,7 +15,7 @@ The work is a fix pass plus four phases. **The fix pass, phase 1 (attack routine
 teleports** (rules version 9; see [Routines and moves](#routines-and-moves)), and **effects in two stages, what a charge
 adds to a hit, pushes and pulls, damage that goes on, and the auras a turn starts in** (rules version 12; see [Longer
 effects](#longer-effects)). Of phase 4 there is done **what the adult and ancient dragons cast**, and the same fourteen
-spells wherever another stat block has them (rules version 15; see [Spells](#spells)). The rest of phase 3 and of phase
+spells wherever another stat block has them (rules version 17; see [Spells](#spells)). The rest of phase 3 and of phase
 4 is planned in [What is left](#what-is-left).
 
 ## Decisions
@@ -88,7 +88,7 @@ Details that matter when reading results:
 - **Swaps.** "It can replace one attack with a Tail attack" widens the weakest attack of the routine, or the attack
   the text names. The monster then takes the stronger of the two.
 - **Legendary actions.** After another creature's turn a boss that can act spends one legendary action on the option
-  worth the most, **by the measures of its own turn** (`TurnPolicy.worthOf` and `bestAim`; since rules version 15). An
+  worth the most, **by the measures of its own turn** (`TurnPolicy.worthOf` and `bestAim`; since rules version 17). An
   attack on the nearest opponent is worth its average damage times its [chance to hit](#the-chance-to-hit), a save option
   what the [save actions](#how-a-monster-chooses) of its turn are, with its best aim from
   where the boss stands, and both no more than the victims have left; an option that casts a spell is worth what an attack
@@ -346,7 +346,7 @@ and has kept no Hit Points.
 
 **Sleep.** A creature that sleeps is Unconscious above 0 Hit Points and can be attacked. Damage wakes it, and it is then
 Prone. `TurnApi.wake`: an ally within 5 ft spends its action (an `ability` event `Wake`, with no target and no damage,
-then the conditions that are gone, with the cause `woken`). Since rules version 15 that ends a Hypnotic Pattern for a
+then the conditions that are gone, with the cause `woken`). Since rules version 17 that ends a Hypnotic Pattern for a
 creature too ([hero-play.md](hero-play.md#creatures-that-cannot-act-and-hypnotic-pattern)).
 
 **Charmed** (the lamia's Corrupting Touch, the pirate's Enthralling Panache, the sprite's Enchanting Bow). The seed:
@@ -403,7 +403,7 @@ monster, and it makes these monsters much harder: the party library of level 17,
 won 0.26 of the time with it and 0.37 without. How hard those fights are to be is a decision about difficulty that is
 still open, and until it is taken the five traits are gaps.
 
-**What comes off rolls and off the Armor Class** (`Limits.Penalties`, since rules version 15). Ten rows of the dragons:
+**What comes off rolls and off the Armor Class** (`Limits.Penalties`, since rules version 17). Ten rows of the dragons:
 
 - *Weakening Breath* (the gold dragons): "The target has Disadvantage on Strength-based D20 Tests and subtracts 3 (1d6)
   from its damage rolls", with the save again at the end of each of its turns. Disadvantage on Strength is Disadvantage
@@ -419,7 +419,7 @@ still open, and until it is taken the five traits are gaps.
 
 Of two effects of one name the worse counts, once. No Legendary Resistance is spent on any of them.
 
-**Sent away** (the gold dragons' Banish, since rules version 15): "the target has the Incapacitated condition and is
+**Sent away** (the gold dragons' Banish, since rules version 17): "the target has the Incapacitated condition and is
 transported to a harmless demiplane until the start of the dragon's next turn". Such a creature is not in the fight and
 not out of it either (`Combatant.isAway`): it is no target and in no area, stands in nobody's way, gives no aura and
 gets none, cannot be healed or woken, and holds nobody. Its turns come round and are lost, and what lasts on it runs on,
@@ -437,7 +437,7 @@ cell.
 
 ## Spells
 
-Since rules version 15. "The dragon casts one of the following spells, requiring no Material components and using
+Since rules version 17. "The dragon casts one of the following spells, requiring no Material components and using
 Charisma as the spellcasting ability (spell save DC 20, +12 to hit with spell attacks)". A monster casts as its stat
 block says: with that DC and that bonus, without spell slots, at will or so many times a day. It does not use the
 heroes' way of casting: **a spell of a monster is one of its attacks or one of its save actions that carries the mark of
@@ -800,7 +800,7 @@ monster's attacks in the same place and the same way a caster weighs a spell aga
   to run to (`TurnApi.hasSomewhereToRun`); 0.4 of its **attacks** for Blinded, Frightened, Poisoned, Prone and
   Restrained, and nothing of a spell or a breath that asks for a saving throw, which these conditions do not hinder
   (`TacticalPolicy.worthOfItsAttacks`: the more of its weapons and of its best spell with an attack roll; since rules
-  version 15); nothing for Grappled or Deafened, a slower Speed or no Reactions. Weakening Breath takes away 0.4 of the
+  version 17); nothing for Grappled or Deafened, a slower Speed or no Reactions. Weakening Breath takes away 0.4 of the
   attacks of an opponent whose best attack uses Strength, and the mean of its die for each attack of any opponent, both
   at the assumed chance of 0.6 that an attack hits; the other penalties to rolls and to the Armor Class count nothing.
   It is worth nothing on an opponent that has all of its conditions already or is immune to them, nor on one that cannot
@@ -808,10 +808,12 @@ monster's attacks in the same place and the same way a caster weighs a spell aga
 - **An action or a Bonus Action, not both** (the dretch's Fetid Cloud). A creature under that limit keeps its action: it
   takes no Bonus Action while its action is there, with one exception, a heal for an ally at 0 Hit Points. One whose
   action had no use asks once more for what it gave up for it: a monster for a save action that costs a Bonus Action, a
-  hero for Lay on Hands or a heal, or else for its Rage (since rules version 7). All steps before the action
-  go through one place that holds this (`ActionFirst`). A monk's strikes with Martial Arts are its Bonus Action, so it has
-  none then.
-- **A spell is weighed like the save action or the attack it is** (since rules version 15): the spells of the list that
+  hero for Lay on Hands or a heal, or else for its Rage (since rules version 7). All steps before the action go through
+  one place that holds this (`ActionFirst`). A monk's strikes with Martial Arts are its Bonus Action, so it has none
+  then. Nor has a paladin its smite, which it would cast on a hit before the attack's action counts as spent, and the
+  attack of a Haste is an action as well: it is gone with the Bonus Action (both since rules version 16, in
+  `TurnResources`).
+- **A spell is weighed like the save action or the attack it is** (since rules version 17): the spells of the list that
   force a saving throw are among the save actions the monster can spend its action on, and one that the Multiattack
   names stands beside the attack it may take the place of. A spell for several creatures (Command from level 2 on) is
   aimed at those it is worth the most against, and at nobody it does nothing to. Damage that comes later counts with the
@@ -873,14 +875,14 @@ monster's attacks in the same place and the same way a caster weighs a spell aga
   is held attacks or casts from where it is held if it can; only when it could do nothing to anybody does it spend its
   action to break free, and then it closes in with its movement. (In the prototype of this work, breaking free first won
   no more often.) This holds for heroes too.
-- **Waking an ally** (since rules version 12; the walk, the Hypnotic Pattern and whom it leaves since rules version 15).
+- **Waking an ally** (since rules version 12; the walk, the Hypnotic Pattern and whom it leaves since rules version 17).
   When somebody's action can end what keeps an ally from acting (a brass dragon's sleep, a Hypnotic Pattern), a creature
   spends its action on it if one turn of that ally is worth at least as much as what its own action, a breath included,
   is expected to do: the ally goes on acting after that turn, so one of two equals wakes the other. The ally's turn is
   what it is expected to do to the opponent that the creature itself would go for, as a healer weighs its enemies: the
   attacks, each at its chance to hit that opponent, or the best damage spell the sleeper has a slot for (its attacks
   alone, as if all hit, before rules version 14), or the best save action that it has ready, a breath above all, as [a
-  turn that is taken away](#what-a-turn-is-worth) counts it (since rules version 15). One that the opponent has charmed
+  turn that is taken away](#what-a-turn-is-worth) counts it (since rules version 17). One that the opponent has charmed
   could do nothing to it. It takes the ally worth most, the nearest of equals, and walks to one that is farther off when
   the walk brings it there this turn and is expected to cost it nothing, or less than what is gained, as a healer does.
   It leaves an ally that has its next turn anyway, because what holds it is over by then or because damage comes to it
@@ -1029,29 +1031,32 @@ libraries (a prototype, 24 runs a scenario, the same levels, also before version
 What there is to fear of a creature is one measure (`TacticalPolicy.worthOfATurn`), and what is gained by taking its
 turn away is the same with one thing more, its save actions (below). It is the more of
 
-- **its attacks**: its strongest routine or its Attack action, at a chance to hit of 0.6, for nobody in particular is attacked;
-- **its best damage spell**: of its cantrips and of the damage spells it has a slot for, each from the highest slot it has left. A spell
-  attack counts its average damage times its rays at the same 0.6, a spell with a saving throw three quarters of its average, or
-  half when a success avoids it all. One creature is caught, whatever Hit Points it has. A druid in the form of a Beast casts nothing,
-  and is worth the Beast's attacks until it leaves the form.
+- **its attacks**: its strongest routine or its Attack action, at a chance to hit of 0.6, for nobody in particular is
+  attacked, with [what comes on top of its hits](#what-comes-on-top-of-a-hit);
+- **its best damage spell**: of its cantrips and of the damage spells it has a slot for, each from the highest slot it
+  has left. A spell attack counts its average damage times its rays at the same 0.6, a spell with a saving throw three
+  quarters of its average, or half when a success avoids it all. One creature is caught, whatever Hit Points it has. A
+  druid in the form of a Beast casts nothing, and is worth the Beast's attacks until it leaves the form. A Shield is no
+  damage; the slot it would take counts for the damage spells until it has taken it.
 
-A wizard of level 5 with a slot for its Fireball is worth 21 a turn, and 2.1 with its weapon, which was all that counted before
-there was this measure; a fighter of that level is worth 13.2. When the slots are spent the wizard counts for its cantrip. The
-measure decides
+A wizard of level 5 with a slot for its Fireball is worth 21 a turn, and 2.1 with its weapon, which was all that counted
+before there was this measure; a fighter of that level is worth 13.2, and a barbarian 20.9 while it rages or can begin
+to and 12.6 when it cannot. When the slots are spent the wizard counts for its cantrip. The measure decides
 
 - whom a creature attacks (above);
 - what a control spell is worth: two turns of whom it holds, at the chance that the save fails; and what a failed save
   against a save action is worth beyond its damage, where it takes the whole turn. A condition that only hinders attacks
-  takes its share of the attacks, of a weapon or a spell, and not of the turn of a caster whose best spell asks for a
-  save;
+  takes its share of the attacks, of a weapon or a spell, with [what comes on top of their
+  hits](#what-comes-on-top-of-a-hit), and not of the turn of a caster whose best spell asks for a save;
 - what waking a creature costs that damage would free ([hero-play.md](hero-play.md#creatures-that-cannot-act-and-hypnotic-pattern)).
 
 A round of the enemies, when a healer asks whether a heal of its own buys one, is counted the same way but at the healer's own
 Armor Class. A Haste, a Bless and a Vicious Mockery work on attacks and still go by the attacks alone, with every one hitting.
 
-**What it does not count:** control, healing and buffs (a bard counts for its Starry Wisp, whatever else it can do); a second creature
-that an area would catch; what a feature adds to a hit, Sneak Attack above all (a rogue of level 17 counts for one
-thrust of its rapier).
+**What it does not count:** control, healing and buffs (a bard counts for its Starry Wisp, whatever else it can do); a
+second creature that an area would catch; attacks beyond the Attack action (a monk's bonus strikes, the one of a Haste,
+a second Quickened spell); and damage that goes on after the hit, but for what a spell is sure to do later (the arrow's
+acid at the end of the next turn), which is part of it.
 
 **A breath and a monster's spell count for the turn that is taken away, and not for whom to attack.** Where a turn is
 denied (a control spell, a failed save against a save action, a sleeper that damage would wake) a monster counts for the
@@ -1066,6 +1071,42 @@ no mean by more than 0.005 (8 runs a scenario; 16 in the solo libraries, where i
 by it as well, five party scenarios of level 3 and four of level 5 are played otherwise, with means that are 0.008 and
 0.010 lower: that was tried and left out.
 
+### What comes on top of a hit
+
+Until rules version 16 a creature was judged by its weapons as they are, and a barbarian in a Rage or a paladin with its
+slots looked half as dangerous as it was. Now everything counts that [a feature or a mark](hero-play.md#what-a-hit-adds)
+or [an attack's own words](#traits-reactions-and-dying) will add to the hits of a turn that begins now (`DamageOnTop`),
+**as far as it is really there**:
+
+| What | Counts | For whom |
+| --- | --- | --- |
+| Rage, and Frenzy | in a Rage, or with a use left and a Bonus Action to begin one | everybody |
+| Divine Smite | with the free one or a slot left, and a Bonus Action: the dice of the slot it will take, the lowest | everybody; a Fiend or an Undead one die more |
+| Sneak Attack | for a rogue that can take Steady Aim. A younger one needs a friend beside its target, which is not foreseen | everybody |
+| Colossus Slayer | | whoever has lost Hit Points |
+| Hunter's Mark, Hex | with every hit of a weapon and every ray of a spell | the one that bears it, and nobody else |
+| Radiant Strikes | always, as a part of the weapon | everybody |
+| "if the target is Bloodied" (the blood hawk), "if the target is Grappled" (the mimic) | in place of the usual damage or beside it, as the text has it | whoever is Bloodied, whom the mimic holds |
+| "if the swarm is Bloodied" | the lesser damage | everybody |
+| Weakening Breath, on whoever is under it | the mean of its die less for each damage roll (of a blow, of a ray, of a spell that asks for a save), and never less than nothing (since rules version 17) | everybody |
+| An attack that is a spell of a stat block | with each of its rays that hits; and what it does on a miss, what it does later and what it bursts into, once each (since rules version 17) | everybody |
+
+What comes with every hit counts for every attack. What comes once a turn counts at the chance that one of the attacks
+hits: 0.6 for a rogue's one, 0.84 for a barbarian's two. What cannot hurt the one that asks counts nothing for it. A
+creature that asks for itself knows what is left of its own turn, and pays for a slot; the slots of another are seen and
+not priced, as those of a caster are. What depends on the roll (a goblin's "if the attack roll had Advantage") or on a
+run before the blow (a boar's) is not foreseen and does not count.
+
+A whole turn is measured, so a Sneak Attack that has been spent on this turn still counts for the attacks that are left
+of it. An opportunity attack that a walk would provoke, and what a Haste, a Bless or a Vicious Mockery is worth go by
+the attacks as they are, with nothing on top. An attack with a legendary action counts what comes with every hit and
+nothing that comes once a turn: there is no Bonus Action beside it. For the monsters that have one that makes no
+difference today.
+
+That is not too much: in the party libraries a rogue has its Sneak Attack on 0.8 of the turns on which it attacks, a
+barbarian its Frenzy on 0.8 of them at level 3 and on nearly all at level 11, and a paladin with a slot smites on 0.6
+and 0.7 of them.
+
 ### The chance to hit
 
 Since rules version 14 an attack at somebody in particular is worth its average damage times the chance that it hits (`Footing`), worked out from the attack
@@ -1079,9 +1120,12 @@ turn's attacks could finish somebody; whether a walk past somebody is worth its 
 walker's own Armor Class; and what a healer has to fear. So a knight swings its Greatsword (+5) and leaves the Heavy Crossbow (+2),
 which deals a little more, and monsters breathe at the well armored and claw the others.
 
-**What it leaves out:** Critical Hits, the die a Bless adds, Steady Aim, what conditions do to a roll, and the reactions that raise an
-Armor Class (Shield, Parry). The chance that a save fails stays at 0.5 for everybody. How near a creature goes is settled by the
-attacks that deal most when they hit. And nobody goes for the one that is easiest to hit for that alone.
+**What it leaves out:** Critical Hits, the die a Bless adds, Steady Aim, what conditions do to a roll, and what the
+target may still do about the hit with its Reaction, be it more Armor Class (Shield, Parry) or less damage ([Uncanny
+Dodge, Deflect Attacks](hero-play.md#a-reaction-to-a-hit)). Once a Shield is up it is Armor Class like any other and
+counts, and a creature that has used its Reaction threatens nobody who walks past it. The chance that a save fails stays
+at 0.5 for everybody. How near a creature goes is settled by the attacks that deal most when they hit. And nobody goes
+for the one that is easiest to hit for that alone.
 
 ## Assumptions
 
@@ -1125,7 +1169,7 @@ These are choices, not facts from the SRD. Each is visible in the overrides file
   chooses](#how-a-monster-chooses)). It helps parties: without it single scenarios are won up to 0.29 less often, those with a
   red dragon or remorhazes. Resistances, Magic Resistance and Legendary Resistance are not known.
 - **Everybody knows how many spell slots a caster has left**, and the order of initiative. Whether an ally that a caster
-  holds is worth waking is decided by both (since rules version 15).
+  holds is worth waking is decided by both (since rules version 17).
 - **Rules around conditions that are not in the seed.** The seed has the text of every condition, not the general rules
   around them. These are the 2024 rules as remembered, quoted in the code beside "not in the seed", and **the owner of
   the project is asked to check them against the book**:
@@ -1474,10 +1518,13 @@ its move in a fight.
 
 ## What changed in the numbers
 
-**What conditions changed** (rules version 5), **what the Attack action changed** (rules version 6), **what traits, reactions and
-dying changed** (rules version 7), **what routines and moves changed** (rules version 9) and **what [the chance to hit and the
-casters' spells](scenarios.md#what-the-chance-to-hit-and-the-casters-spells-changed) changed** (rules version 14) are in
-[scenarios.md](scenarios.md#what-conditions-changed), measured on the libraries of today. The tables of this section are older.
+**What conditions changed** (rules version 5), **what the Attack action changed** (rules version 6), **what traits,
+reactions and dying changed** (rules version 7), **what routines and moves changed** (rules version 9), **what [the
+chance to hit and the casters' spells](scenarios.md#what-the-chance-to-hit-and-the-casters-spells-changed) changed**
+(rules version 14), **what [the heroes' reactions and saves](scenarios.md#what-the-heroes-reactions-and-saves-changed)
+changed** (rules version 15) and **what [the tanks' damage](scenarios.md#what-the-tanks-damage-changed) changed** (rules
+version 16) are in [scenarios.md](scenarios.md#what-conditions-changed), measured on the libraries of today. The tables
+of this section are older.
 
 **Stored reports from before phase 2 are not comparable with new ones**, as reports from before phase 1 were not
 comparable with those after it.
@@ -1568,7 +1615,7 @@ than before (0.61 of them against 0.25) while its party wins less often. The fig
 have none of their own defences against save damage, and the scenario library was tuned before monsters had breath
 weapons (see [What is left](#what-is-left)). The adult dragon is still understated in other ways: its Spellcasting and
 two of its legendary options are gaps (Legendary Resistance was one until rules version 7, and the spells until rules
-version 15).
+version 17).
 
 ## What is left
 
@@ -1602,14 +1649,18 @@ golden files it moves (see [Golden tests](#golden-tests)).
   the assassin, the vampire spawn), Prowl, Vanish and Shape-Shift are gaps, and so are the twelve legendary options that
   are neither an attack nor a save action nor a spell of those that are played. The balor takes nobody along when it
   teleports.
-- **Hero defences against save damage.** Evasion (rogues, monks), Danger Sense (barbarians) and Indomitable
-  (fighters) are not modelled. They change what heroes roll, which
-  nothing forbids any more (see [Golden tests](#golden-tests)). Until they are modelled, results against breath
-  weapons are biased against rogues, monks, barbarians and fighters.
+- **Defences of monsters that heroes have.** Heroes use what their classes give them against hits and saves ([on the
+  turns of others](hero-play.md#on-the-turns-of-others)). The same in a stat block is not built yet, though the engine
+  now has what it takes: the assassin's Evasion, the stone giant's Deflect Missile, and the Shield that the mage and the
+  archmage cast three times a day and the lich without a limit.
+- **No monster's choice reckons with the heroes' defences**: it values a breath at a rogue that evades it as at anybody.
 - **Known of conditions, and not built.**
   - What a *successful* save against Stunning Strike still does (half the Speed, Advantage on the next attack roll against
     the target).
   - No policy sees more in an attack than its damage: the earth elementals knock each other's targets down.
+  - Exhaustion as a whole: a level of it takes 5 ft off the Speed and the sixth kills, but the 2 a level that it takes
+    off every D20 Test are taken nowhere. No attack, save or spell of the library gives a level, so no fight is wrong
+    for it.
   - Orders to a creature that is Charmed: the aboleth's Dominate Mind and the harpy's Luring Song are gaps.
   - "Failure by 5 or More" (the pseudodragon's and the homunculus's sleep), and the minotaur of Baphomet's Gore, an
     attack with a Recharge.
@@ -1620,9 +1671,9 @@ golden files it moves (see [Golden tests](#golden-tests)).
 - **Known of immunities, and not built.**
   - The choice of a *target* does not look at them ([How a monster chooses](#how-a-monster-chooses)). In six fights of mixed
     monsters that would have been worth at most 0.025, and in the libraries nothing.
-  - A weapon is weighed by its own damage. So a paladin counts its Longsword as nothing against a black pudding or an ochre
-    jelly, which are immune to Slashing damage, though the Radiant damage of its Divine Smite would get through. No library
-    has either.
+  - Between two weapons only what comes with every hit is weighed. So a paladin below level 11 takes its Longsword for
+    no better than any other weapon against a black pudding or an ochre jelly, which are immune to Slashing damage,
+    though the Radiant damage of its Divine Smite would get through. No library has either.
 - **Known of traits and reactions, and not built.** Of the 56 `trait` gaps Flyby (7), what a swarm is (7), four Fire
   Auras (see [Longer effects](#longer-effects)), four kinds of Incorporeal Movement and three Misty Escapes of the
   vampires, at 0 Hit Points, are the ones that more than two monsters have; the others belong to one or two each. The 12

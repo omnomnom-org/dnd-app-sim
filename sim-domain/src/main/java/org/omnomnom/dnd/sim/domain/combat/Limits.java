@@ -243,6 +243,11 @@ public record Limits(
      * What waits for one attack roll does not, nor does what it takes at the start of its turns, nor what makes its rolls worse.
      */
     boolean limitTurns() {
-        return away || hold != null || noReactions || noHealing || actionOrBonus || !speed.equals(Speed.UNCHANGED) || compulsion != Compulsion.NONE;
+        return limitMoreThanTheWalk() || !speed.equals(Speed.UNCHANGED);
+    }
+
+    /** The same but for a Speed that is only lower: whether the bearer cannot walk at all, or is limited in something else. */
+    boolean limitMoreThanTheWalk() {
+        return away || hold != null || noReactions || noHealing || actionOrBonus || compulsion != Compulsion.NONE || speed.equals(Speed.ZERO);
     }
 }

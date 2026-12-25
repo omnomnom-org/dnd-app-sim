@@ -62,7 +62,8 @@ final class MonsterSpells {
         Optional<Combatant> at = Optional.of(target);
         // A caster that something it set off has struck down casts no more of it.
         for (int roll = 0; roll < spell.casting().rolls() && at.isPresent() && Conditions.canAct(self); roll++) {
-            Dealt dealt = attacks.resolve(self, at.get(), spell, WeaponAttackResolver.Source.SPELL, turn).orElse(Dealt.NOTHING);
+            Dealt dealt = attacks.blow(self, at.get(), spell, WeaponAttackResolver.Source.SPELL, turn)
+                    .map(WeaponAttackResolver.Blow::dealt).orElse(Dealt.NOTHING);
             total = total.plus(dealt);
             if (dealt.damage() > 0) {
                 hurt.add(at.get());

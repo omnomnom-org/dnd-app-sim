@@ -29,7 +29,7 @@ final class LegendaryTactics {
     private LegendaryTactics() {}
 
     static double worthOf(Outlook outlook, AttackProfile attack, Combatant target) {
-        return Math.min(Footing.of(outlook).against(target).worth(attack), target.hp()) - givenAwayByADeed(outlook);
+        return Math.min(Footing.outsideItsTurn(outlook).against(target).worth(outlook.self(), attack), target.hp()) - givenAwayByADeed(outlook);
     }
 
     /**
@@ -75,7 +75,7 @@ final class LegendaryTactics {
         double attacks = 0;
         for (Combatant opponent : outlook.enemies()) {
             if (Conditions.canAct(opponent) && outlook.actsBefore(opponent, outlook.self())) {
-                attacks += TacticalPolicy.worthOfItsAttacks(opponent);
+                attacks += TacticalPolicy.worthOfItsAttacks(opponent, outlook.self());
             }
         }
         return attacks * SaveActionTactics.SHARE_HINDERED;

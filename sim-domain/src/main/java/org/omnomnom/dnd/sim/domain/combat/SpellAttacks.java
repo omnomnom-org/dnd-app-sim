@@ -71,13 +71,15 @@ final class SpellAttacks {
         }
         String tag = c.spell().id() + ":" + target.id() + ":" + ray;
         AttackBoosts boosts = rolls.attackBoosts(self, tag);
-        int ac = target.effectiveAc();
         var atkStream = ctx.rng().stream(self.id() + ":" + c.spell().id() + ":" + target.id() + ":atk:" + ray);
         AttackResult result = AttackResolver.resolveAttack(atkStream, AttackParams.of(
-                        self.spellAttackBonus() + boosts.total() - rolls.offAttack(self, tag), ac)
+                        self.spellAttackBonus() + boosts.total() - rolls.offAttack(self, tag), target.effectiveAc())
                 .withAdvantage(rolls.attackCircumstances(self, target).and(rolls.rangedInCloseCombat(self)).net()));
-        if (!result.hit()) {
+        // A spell attack is made at range: no Parry turns it. A Critical Hit hits whatever the Armor Class.
+        Optional<Spell> ward = result.hit() && !result.crit() ? applier.reactions().wardAgainst(target, result.total()) : Optional.empty();
+        if (!result.hit() || ward.isPresent()) {
             boosts.log(ctx, self, 0);
+            ward.ifPresent(spell -> applier.reactions().putUp(target, spell));
             return Dealt.NOTHING;
         }
         int raw = damage.roll(c.damageStream());
@@ -87,8 +89,9 @@ final class SpellAttacks {
         List<Damage.Component> rolled = new ArrayList<>();
         rolled.add(new Damage.Component(ad.damageType(), raw + perBeamBonus));
         Marks.extraDamage(self, target).ifPresent(mark -> rolled.add(markDamage(c, mark, result.crit())));
-        DamageApplier.Landed landed = applier.land(target, new Damage(rolled, result.crit()).less(rolls.offDamage(self, tag)));
-        boosts.judgedBy(result, total -> total >= ac).log(ctx, self, landed.toDealt().taken());
+        AttackBoosts judged = boosts.judgedBy(result, total -> applier.reactions().letsThrough(target, AttackKind.RANGED, total));
+        DamageApplier.Landed landed = applier.landHit(self, target, new Damage(rolled, result.crit()).less(rolls.offDamage(self, tag)));
+        judged.log(ctx, self, landed.toDealt().taken());
         return applier.followUp(self, target, landed);
     }
 

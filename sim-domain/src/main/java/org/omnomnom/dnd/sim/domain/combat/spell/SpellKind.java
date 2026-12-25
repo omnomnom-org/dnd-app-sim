@@ -190,4 +190,12 @@ public sealed interface SpellKind {
             return new Buff(buffId, maxTargets, rounds, attackBonusDice, saveBonusDice, acBonus, extraAttackAction, true);
         }
     }
+
+    /**
+     * A ward that its caster puts up about itself, as a Reaction, when an attack roll hits it (Shield). It counts against that attack
+     * as well, and lasts to the start of the caster's next turn.
+     *
+     * @param acBonus bonus to Armor Class
+     */
+    record Ward(int acBonus) implements SpellKind {}
 }

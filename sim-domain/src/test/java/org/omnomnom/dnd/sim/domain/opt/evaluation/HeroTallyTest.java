@@ -86,6 +86,18 @@ class HeroTallyTest {
         assertThat(tally.healing()).isZero();
     }
 
+    /** What a barbarian stands up with is no support, or whoever drops most would be the best at it; what it heals otherwise is. */
+    @Test
+    void whatItStandsUpWithByRelentlessRageIsNoHealing() {
+        CombatEvent.AbilityUse stands = CombatEvent.AbilityUse.harmless(HERO, "Relentless Rage", "none");
+        CombatEvent.Heal rise = new CombatEvent.Heal(HERO, HERO, 21);
+        assertThat(of(stands, rise).healing()).isZero();
+        assertThat(of(stands, rise, rise).healing()).isEqualTo(21);
+        assertThat(of(stands, new CombatEvent.Down(HERO), rise).healing()).isEqualTo(21);
+        assertThat(of(CombatEvent.AbilityUse.harmless(OTHER, "Relentless Rage", "none"), rise).healing()).isEqualTo(21);
+        assertThat(of(CombatEvent.AbilityUse.harmless(HERO, "Rage", "bonus"), rise).healing()).isEqualTo(21);
+    }
+
     /** Support is in Hit Points: a boosted attack counts what the boost was worth, and how many there were is counted beside it. */
     @Test
     void aBuffCountsWhatItWasWorthAndThatItWasThere() {

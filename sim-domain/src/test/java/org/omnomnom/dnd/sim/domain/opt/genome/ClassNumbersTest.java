@@ -131,7 +131,7 @@ class ClassNumbersTest {
         for (int level : new int[] {11, 17}) {
             for (FightingStyle gene : List.of(FightingStyle.GREAT_WEAPON, FightingStyle.DEFENSE)) {
                 Combatant fighter = hero(BuildClass.FIGHTER, STRENGTH_FIRST, "Greatsword", false, true, gene, level);
-                assertThat(featureIds(fighter)).as("level %d, %s", level, gene).containsExactly("great-weapon-fighting");
+                assertThat(featureIds(fighter)).as("level %d, %s", level, gene).containsExactly("indomitable", "great-weapon-fighting");
                 assertThat(fighter.ac()).as("level %d, %s", level, gene).isEqualTo(18 + 1);
             }
         }

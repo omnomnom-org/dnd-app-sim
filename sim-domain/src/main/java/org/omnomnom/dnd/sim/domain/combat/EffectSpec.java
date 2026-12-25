@@ -11,7 +11,7 @@ import org.omnomnom.dnd.sim.domain.core.Condition;
 
 /**
  * What one use of one ability of one creature puts on another: some conditions, some limits on what it can do, or
- * both, and when all of it ends. "It has the Grappled condition (escape DC 17), and it has the Restrained condition
+ * both, and when all of it ends. (Or on itself, and more Armor Class: Shield.) "It has the Grappled condition (escape DC 17), and it has the Restrained condition
  * until the grapple ends" is one effect with two conditions; a bite that slows is one with none.
  *
  * <p>A creature has a condition while some effect on it grants it ({@link StatusEffects}). Effects of different
@@ -26,6 +26,7 @@ import org.omnomnom.dnd.sim.domain.core.Condition;
  * @param repeatSave a save its bearer repeats at the end of each of its turns; null for none
  * @param limits what else it does to its bearer
  * @param concentrationOwner the id of the caster whose concentration holds it; null for none
+ * @param acBonus what it adds to its bearer's Armor Class (Shield: 5); 0 for nothing
  */
 public record EffectSpec(
         String source,
@@ -34,7 +35,8 @@ public record EffectSpec(
         Ending ending,
         RepeatSave repeatSave,
         Limits limits,
-        String concentrationOwner) {
+        String concentrationOwner,
+        int acBonus) {
 
     public EffectSpec {
         Objects.requireNonNull(source, "an effect needs the creature that caused it");
@@ -49,7 +51,7 @@ public record EffectSpec(
 
     /** An effect that only grants conditions and that no save, no concentration and nothing else but its ending ends. */
     public static EffectSpec of(String source, String name, Ending ending, Condition... conditions) {
-        return new EffectSpec(source, name, inOrder(List.of(conditions)), ending, null, Limits.NONE, null);
+        return new EffectSpec(source, name, inOrder(List.of(conditions)), ending, null, Limits.NONE, null, 0);
     }
 
     /** A condition that a creature simply has, by nobody's doing but its own, until it is taken away. */
@@ -59,17 +61,22 @@ public record EffectSpec(
 
     /** The same effect with a save that its bearer repeats at the end of each of its turns. */
     public EffectSpec repeating(RepeatSave save) {
-        return new EffectSpec(source, name, conditions, ending, save, limits, concentrationOwner);
+        return new EffectSpec(source, name, conditions, ending, save, limits, concentrationOwner, acBonus);
     }
 
     /** The same effect with these limits. */
     public EffectSpec limiting(Limits v) {
-        return new EffectSpec(source, name, conditions, ending, repeatSave, v, concentrationOwner);
+        return new EffectSpec(source, name, conditions, ending, repeatSave, v, concentrationOwner, acBonus);
+    }
+
+    /** The same effect, with so much more Armor Class. */
+    public EffectSpec withAcBonus(int v) {
+        return new EffectSpec(source, name, conditions, ending, repeatSave, limits, concentrationOwner, v);
     }
 
     /** The same effect, held by the concentration of that caster; null for nobody's. */
     public EffectSpec heldBy(String casterId) {
-        return new EffectSpec(source, name, conditions, ending, repeatSave, limits, casterId);
+        return new EffectSpec(source, name, conditions, ending, repeatSave, limits, casterId, acBonus);
     }
 
     /**
@@ -98,13 +105,13 @@ public record EffectSpec(
         felt.removeAll(immunities);
         return felt.isEmpty()
                 ? Optional.empty()
-                : Optional.of(new EffectSpec(source, name, felt, ending, repeatSave, limits, concentrationOwner));
+                : Optional.of(new EffectSpec(source, name, felt, ending, repeatSave, limits, concentrationOwner, acBonus));
     }
 
     /** Whether {@code other} is this effect come again: the same creature did the same thing with the same ability. */
     boolean isTheSameAs(EffectSpec other) {
         return source.equals(other.source) && name.equals(other.name) && conditions.equals(other.conditions)
-                && limits.equals(other.limits);
+                && limits.equals(other.limits) && acBonus == other.acBonus;
     }
 
     /** Whether it grants the condition. */

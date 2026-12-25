@@ -3,16 +3,29 @@ package org.omnomnom.dnd.sim.domain.combat;
 import java.util.ArrayList;
 import java.util.List;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
+import org.omnomnom.dnd.sim.domain.core.DamageType;
 
 /**
  * Damage that a spell has still to do to a creature: "and 2d4 Acid damage at the end of its next turn". It comes once, whether or
  * not the creature could act on that turn, also when it lies at 0 Hit Points by then and whatever has become of the caster. That
  * of two casts is dealt twice.
+ *
+ * <p>Whoever evades an effect takes half of this too when it fails the save, as it does of what comes at once. The seed: "you
+ * instead take no damage if you succeed on the saving throw and only half damage if you fail", of an effect with a Dexterity save
+ * for half damage, and all of the spell's damage is that effect's.
  */
 final class LaterDamage {
 
-    /** @param since the moment of the cast: the end of a turn that was going on then is not the end of the next */
-    private record Due(Combatant source, Combatant target, String spell, ExtraDamage damage, int since) {}
+    /**
+     * @param halved the target evades it
+     * @param since the moment of the cast: the end of a turn that was going on then is not the end of the next
+     */
+    private record Due(Combatant source, Combatant target, String spell, ExtraDamage damage, boolean halved, int since) {
+
+        Damage of(int amount) {
+            return halfOf(damage.type(), amount, halved);
+        }
+    }
 
     private final FightContext ctx;
     private final DamageApplier applier;
@@ -23,17 +36,38 @@ final class LaterDamage {
         this.applier = applier;
     }
 
-    /** {@code target} was hit by, or failed its save against, a spell with this mark. Nothing happens if it does nothing later. */
-    void after(Combatant source, Combatant target, String spell, SpellMark mark) {
+    /**
+     * {@code target} was hit by, or failed its save against, a spell with this mark. Nothing happens if it does nothing later.
+     *
+     * @param evades the target takes half of it
+     */
+    void after(Combatant source, Combatant target, String spell, SpellMark mark, boolean evades) {
         if (mark.later() != null) {
-            due.add(new Due(source, target, spell, mark.later(), ctx.moment()));
+            due.add(new Due(source, target, spell, mark.later(), evades, ctx.moment()));
         }
+    }
+
+    /**
+     * What it is expected to come to on a creature that fails its save, after its defenses: all that is known of it at the save.
+     *
+     * @param mark null for what is no spell
+     */
+    static int expectedOn(Combatant target, SpellMark mark, boolean evades) {
+        if (mark == null || mark.later() == null) {
+            return 0;
+        }
+        return DamageApplier.wouldDeal(target, halfOf(mark.later().type(), (int) mark.later().damage().mean(), evades));
+    }
+
+    private static Damage halfOf(DamageType type, int amount, boolean halved) {
+        Damage all = Damage.of(type, amount);
+        return halved ? all.halved() : all;
     }
 
     /** The same for an attack that hit, which does nothing later unless it is a spell. */
     void afterAHit(Combatant source, Combatant target, AttackProfile attack) {
         if (attack.isASpell()) {
-            after(source, target, attack.name(), attack.casting().mark());
+            after(source, target, attack.name(), attack.casting().mark(), false);
         }
     }
 
@@ -47,7 +81,7 @@ final class LaterDamage {
             if (!c.dead()) {
                 boolean up = c.isConscious();
                 int amount = now.damage().damage().roll(ctx.rng().stream(now.source().id() + ":" + now.spell() + ":later:" + c.id()));
-                Dealt dealt = applier.deal(now.source(), c, Damage.of(now.damage().type(), amount));
+                Dealt dealt = applier.deal(now.source(), c, now.of(amount));
                 Dealt felt = up ? dealt : Dealt.NOTHING;
                 ctx.log(new CombatEvent.AbilityUse(
                         now.source().id(), now.spell(), CombatEvent.AbilityUse.NO_COST, up ? 1 : 0, felt.damage(), felt.taken()));

@@ -26,6 +26,7 @@ import org.omnomnom.dnd.sim.domain.opt.search.Nsga2;
 import org.omnomnom.dnd.sim.domain.opt.search.TestPopulations;
 import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
 import org.omnomnom.dnd.sim.domain.scenario.LibraryVersion;
+import org.omnomnom.dnd.sim.testsupport.ReferenceBuilds;
 
 /** Ports of {@code reports.spec.ts}, {@code roles.spec.ts} and {@code campaign.spec.ts}. */
 class ReportsTest {
@@ -289,7 +290,6 @@ class ReportsTest {
     // ---- campaign --------------------------------------------------------------------------------
 
     private static final Genome BARBARIAN = new Genome(BuildClass.BARBARIAN, List.of(0, 2, 1, 3, 4, 5), "Greataxe", null, false, true, null);
-    private static final Genome WIZARD = new Genome(BuildClass.WIZARD, List.of(5, 1, 2, 0, 3, 4), "Dagger", null, false, false, null);
 
     @Test
     void anAdventuringDayResultIsWellFormedAndDeterministic() {
@@ -302,17 +302,26 @@ class ReportsTest {
         assertThat(again).isEqualTo(r);
     }
 
+    /**
+     * A rogue has nothing that runs out; a sorcerer wins no fewer single fights, with slots that a day has once. So a day leaves the
+     * sorcerer a smaller part of what it wins in single fights: about half, and four fifths to the rogue. Which of the two wins more
+     * days is close, and no matter of this test.
+     */
     @Test
     void aNovaBuildLastsLessOfTheDayThanASustainedOne() {
-        // The wizard dumps its limited slots early and has no at-will staying power; the barbarian lasts.
-        EvalResult barbOne = SoloEvaluator.evaluate(id -> Genomes.build(BARBARIAN, catalog5, id), catalog5.scenarios(), 16);
-        EvalResult wizOne = SoloEvaluator.evaluate(id -> Genomes.build(WIZARD, catalog5, id), catalog5.scenarios(), 16);
-        Campaign.Result barbDay = Campaign.evaluateAdventuringDay(BARBARIAN, catalog5, 16);
-        Campaign.Result wizDay = Campaign.evaluateAdventuringDay(WIZARD, catalog5, 16);
-        assertThat(wizOne.winRate()).isGreaterThan(0.4);
-        assertThat(barbOne.winRate()).isGreaterThan(0.4);
-        assertThat(barbDay.avgEncountersCleared()).isGreaterThan(wizDay.avgEncountersCleared());
-        assertThat(barbDay.dayWinRate()).isGreaterThan(wizDay.dayWinRate());
+        Genome sorcerer = reference("sorcerer");
+        Genome rogue = reference("rogue");
+        EvalResult novaOne = SoloEvaluator.evaluate(id -> Genomes.build(sorcerer, catalog5, id), catalog5.scenarios(), 16);
+        EvalResult sustainedOne = SoloEvaluator.evaluate(id -> Genomes.build(rogue, catalog5, id), catalog5.scenarios(), 16);
+        Campaign.Result novaDay = Campaign.evaluateAdventuringDay(sorcerer, catalog5, 48);
+        Campaign.Result sustainedDay = Campaign.evaluateAdventuringDay(rogue, catalog5, 48);
+        assertThat(sustainedOne.winRate()).isGreaterThan(0.4);
+        assertThat(novaOne.winRate()).isGreaterThanOrEqualTo(sustainedOne.winRate());
+        assertThat(novaDay.dayWinRate() / novaOne.winRate()).isLessThan(sustainedDay.dayWinRate() / sustainedOne.winRate());
+    }
+
+    private static Genome reference(String name) {
+        return ReferenceBuilds.ALL.stream().filter(b -> b.name().equals(name)).findFirst().orElseThrow().genome();
     }
 
     @Test

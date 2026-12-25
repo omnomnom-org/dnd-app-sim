@@ -577,6 +577,16 @@ public final class Combatant {
         return false;
     }
 
+    /** Whether what others take half of on a successful save of this ability does nothing to the creature then (Evasion). */
+    public boolean evades(Ability save) {
+        for (Feature f : features()) {
+            if (f.evades(this, save)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** Tell the creature's features that it took {@code dealt} damage of {@code type} (after resistances). */
     public void noteDamage(DamageType type, int dealt) {
         if (dealt > 0) {
@@ -734,17 +744,12 @@ public final class Combatant {
         return effects.buffSaveBonuses();
     }
 
-    /** Net AC bonus from active buffs. */
-    public int buffAcBonus() {
-        return effects.buffAcBonus();
-    }
-
     /**
-     * Armor Class now: that of its own stat block or of the Beast's whose form it has, active buffs (Haste's +2), and what the
-     * effects on it take off.
+     * Armor Class now: that of its own stat block or of the Beast's whose form it has, what is on it (Haste's +2, Shield's +5), and what
+     * the effects on it take off.
      */
     public int effectiveAc() {
-        return statBlock().ac() + buffAcBonus() - effects.acPenalty();
+        return statBlock().ac() + effects.acBonus() - effects.acPenalty();
     }
 
     /** Whether a buff grants an extra action usable for a single weapon attack. */

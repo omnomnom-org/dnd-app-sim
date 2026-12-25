@@ -3,7 +3,6 @@ package org.omnomnom.dnd.sim.domain.combat;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 
@@ -86,62 +85,64 @@ final class SaveActionStrike {
      *     hurt: a creature this use drops is not hit twice
      */
     private Toll strike(Combatant self, SaveAction action, List<Combatant> victims, List<Combatant> fallen) {
-        Damage rolled = action.rollDamage(ctx.rng().stream(self.id() + ":" + action.name() + ":dmg"));
-        if (action.dealsDamage()) {
-            rolled = rolled.less(rolls.offDamage(self, action.name()));
-        }
+        Damage rolled = roll(self, action);
         // Every victim saves before anybody is hurt: an aura or a buff that is in place when the action is used helps
         // them all, whoever the same action drops or shakes out of concentration.
-        boolean[] saved = new boolean[victims.size()];
-        for (int i = 0; i < saved.length; i++) {
-            saved[i] = saves(self, action, victims.get(i));
-        }
-        boolean[] fallenSaved = new boolean[fallen.size()];
-        for (int i = 0; i < fallenSaved.length; i++) {
-            fallenSaved[i] = saves(self, action, fallen.get(i));
-        }
+        List<Caught> standing = victims.stream().map(victim -> saves(self, action, victim, rolled)).toList();
+        List<Caught> lying = fallen.stream().map(victim -> saves(self, action, victim, rolled)).toList();
         Dealt total = Dealt.NOTHING;
         Set<Combatant> hurt = new HashSet<>();
-        for (int i = 0; i < saved.length; i++) {
-            Dealt dealt = hurt(self, action, victims.get(i), saved[i], rolled);
+        for (Caught caught : standing) {
+            Dealt dealt = hurt(self, action, caught);
             total = total.plus(dealt);
             if (dealt.damage() > 0) {
-                hurt.add(victims.get(i));
+                hurt.add(caught.who());
             }
         }
         // What a creature at 0 Hit Points takes removes none: it is not part of the damage dealt. Nor are the fallen counted.
-        for (int i = 0; i < fallenSaved.length; i++) {
-            boolean hasHitPoints = fallen.get(i).isConscious();
-            Dealt dealt = hurt(self, action, fallen.get(i), fallenSaved[i], rolled);
+        for (Caught caught : lying) {
+            boolean hasHitPoints = caught.who().isConscious();
+            Dealt dealt = hurt(self, action, caught);
             total = hasHitPoints ? total.plus(dealt) : total;
         }
-        List<Combatant> failed = IntStream.range(0, saved.length).filter(i -> !saved[i]).mapToObj(victims::get)
-                .filter(Combatant::isConscious).toList();
-        List<Combatant> succeeded = Stream.concat(
-                IntStream.range(0, saved.length).filter(i -> saved[i]).mapToObj(victims::get),
-                IntStream.range(0, fallenSaved.length).filter(i -> fallenSaved[i]).mapToObj(fallen::get)).toList();
+        List<Combatant> failed = standing.stream().filter(caught -> !caught.saved()).map(Caught::who).filter(Combatant::isConscious).toList();
+        List<Combatant> succeeded = Stream.concat(standing.stream(), lying.stream()).filter(Caught::saved).map(Caught::who).toList();
         return new Toll(failed, hurt, total, succeeded);
     }
 
-    /** One victim's saving throw, from a stream of its own. */
-    private boolean saves(Combatant self, SaveAction action, Combatant victim) {
-        String label = self.id() + ":" + action.name() + ":" + victim.id() + Rolls.SAVE_SUFFIX;
-        SavingThrow asked = SavingThrow.against(action.save(), action.dc()).ofMagic(action.spell() != null)
-                .withConditionAtStake(action.onFail().stream().anyMatch(Rider::weighsMoreThanARoll));
-        return rolls.save(label, victim, asked, action.name() + ":" + self.id()).success();
+    private Damage roll(Combatant self, SaveAction action) {
+        Damage rolled = action.rollDamage(ctx.rng().stream(self.id() + ":" + action.name() + ":dmg"));
+        return action.dealsDamage() ? rolled.less(rolls.offDamage(self, action.name())) : rolled;
     }
 
     /**
-     * What one victim takes: on a success each component is halved (rounded down) or dropped, and each is then reduced
-     * by the victim's response to its type. What a spell does later to one that failed is noted.
+     * A creature that a use has caught, once it has saved or failed to: what comes at it of the damage is settled with that.
+     *
+     * @param evades it takes nothing on a success and half on a failure (Evasion)
      */
-    private Dealt hurt(Combatant self, SaveAction action, Combatant victim, boolean saved, Damage rolled) {
-        if (!saved && action.spell() != null) {
-            later.after(self, victim, action.name(), action.spell());
+    private record Caught(Combatant who, boolean saved, boolean evades, Damage takes) {}
+
+    /**
+     * One victim's saving throw, from a stream of its own. At stake is all that a failure brings: the effects, but only to a creature
+     * that is in the fight, for one that is out of it gets nothing of the action but its damage; the damage; and what a spell does
+     * later, of which nobody knows more yet than what is to be expected.
+     */
+    private Caught saves(Combatant self, SaveAction action, Combatant victim, Damage rolled) {
+        String label = self.id() + ":" + action.name() + ":" + victim.id() + Rolls.SAVE_SUFFIX;
+        boolean evades = action.halfOnSuccess() && victim.evades(action.save());
+        Damage onFailure = rolled.afterSave(false, action.halfOnSuccess(), evades);
+        SavingThrow asked = SavingThrow.against(action.save(), action.dc()).ofMagic(action.spell() != null)
+                .withAtStake(victim.isInTheFight() ? action.onFail() : List.of())
+                .withDamageAtStake(DamageApplier.wouldDeal(victim, onFailure) + LaterDamage.expectedOn(victim, action.spell(), evades));
+        boolean saved = rolls.save(label, victim, asked, action.name() + ":" + self.id()).success();
+        return new Caught(victim, saved, evades, rolled.afterSave(saved, action.halfOnSuccess(), evades));
+    }
+
+    /** What the damage does to one that was caught. What a spell does later to one that failed is noted. */
+    private Dealt hurt(Combatant self, SaveAction action, Caught caught) {
+        if (!caught.saved() && action.spell() != null) {
+            later.after(self, caught.who(), action.name(), action.spell(), caught.evades());
         }
-        if (saved && !action.halfOnSuccess()) {
-            return Dealt.NOTHING;
-        }
-        return applier.deal(self, victim, saved ? rolled.halved() : rolled);
+        return applier.deal(self, caught.who(), caught.takes());
     }
 }

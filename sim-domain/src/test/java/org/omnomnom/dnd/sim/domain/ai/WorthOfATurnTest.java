@@ -59,6 +59,13 @@ class WorthOfATurnTest {
     private static final String WIZARD = "wizard";
     private static final String FIGHTER = "fighter";
 
+    private static final Combatant ASKER = new Combatant(creature("asker", Side.ENEMY, 1, 1).build());
+
+    /** In the eyes of an opponent that nothing sets apart from another. */
+    private static double worthOfATurn(Combatant c) {
+        return TacticalPolicy.worthOfATurn(c, ASKER);
+    }
+
     private static CombatantSpec.Builder hero(String id, int x, int y) {
         return creature(id, Side.PARTY, x, y);
     }
@@ -96,7 +103,7 @@ class WorthOfATurnTest {
     @ParameterizedTest
     @CsvSource({"4, 23.625", "3, 21", "2, 12.6", "1, 7.875", "0, 6.6"})
     void aCastersTurnIsWorthItsBestSpellFromTheHighestSlotLeft(int highestSlot, double worth) {
-        assertThat(TacticalPolicy.worthOfATurn(wizard(highestSlot))).isCloseTo(worth, within(CLOSE));
+        assertThat(worthOfATurn(wizard(highestSlot))).isCloseTo(worth, within(CLOSE));
     }
 
     /** A slot that has been spent is seen to be. */
@@ -105,20 +112,20 @@ class WorthOfATurnTest {
         Combatant wizard = wizard(3);
         assertThat(wizard.spendSlot(3)).isTrue();
 
-        assertThat(TacticalPolicy.worthOfATurn(wizard)).isCloseTo(12.6, within(CLOSE));
+        assertThat(worthOfATurn(wizard)).isCloseTo(12.6, within(CLOSE));
     }
 
     /** Each beam of an Eldritch Blast is an attack roll and adds the caster's modifier: two of them for 8.5. A flame that a save evades counts half. */
     @Test
     void aCantripIsWorthEveryRayOfItAndHalfWhenASaveEvadesIt() {
-        assertThat(TacticalPolicy.worthOfATurn(caster(hero("warlock", 5, 5), 0, List.of(SpellCatalog.ELDRITCH_BLAST)))).isCloseTo(10.2, within(CLOSE));
-        assertThat(TacticalPolicy.worthOfATurn(caster(hero("cleric", 5, 5), 0, List.of(SpellCatalog.SACRED_FLAME)))).isCloseTo(4.5, within(CLOSE));
+        assertThat(worthOfATurn(caster(hero("warlock", 5, 5), 0, List.of(SpellCatalog.ELDRITCH_BLAST)))).isCloseTo(10.2, within(CLOSE));
+        assertThat(worthOfATurn(caster(hero("cleric", 5, 5), 0, List.of(SpellCatalog.SACRED_FLAME)))).isCloseTo(4.5, within(CLOSE));
     }
 
     @Test
     void aFightersTurnIsWorthItsAttacksAndThatOfACreatureWithNothingNothing() {
-        assertThat(TacticalPolicy.worthOfATurn(fighter(5, 5))).isCloseTo(13.2, within(CLOSE));
-        assertThat(TacticalPolicy.worthOfATurn(new Combatant(hero("bystander", 5, 5).build()))).isZero();
+        assertThat(worthOfATurn(fighter(5, 5))).isCloseTo(13.2, within(CLOSE));
+        assertThat(worthOfATurn(new Combatant(hero("bystander", 5, 5).build()))).isZero();
     }
 
     /** What is no damage spell does not count, whatever slots there are for it: the staff is what this one is feared for. */
@@ -127,7 +134,7 @@ class WorthOfATurnTest {
         Combatant enchanter = caster(hero("enchanter", 5, 5), 3, List.of(), SpellCatalog.HYPNOTIC_PATTERN, SpellCatalog.CURE_WOUNDS,
                 SpellCatalog.HASTE, SpellCatalog.HEX);
 
-        assertThat(TacticalPolicy.worthOfATurn(enchanter)).isCloseTo(2.4, within(CLOSE));
+        assertThat(worthOfATurn(enchanter)).isCloseTo(2.4, within(CLOSE));
     }
 
     /** In the form of a Beast a druid casts nothing, whatever slots it has: it is worth the Beast's attacks until it leaves the form. */
@@ -138,16 +145,16 @@ class WorthOfATurnTest {
         AttackRoutine.Slot one = new AttackRoutine.Slot(List.of(rend));
 
         druid.enterForm(creature("lion", Side.PARTY, 5, 5).attacks(List.of(rend)).extraAttacks(1).routines(List.of(new AttackRoutine(List.of(one, one)))).build());
-        assertThat(TacticalPolicy.worthOfATurn(druid)).isCloseTo(8.4, within(CLOSE));
+        assertThat(worthOfATurn(druid)).isCloseTo(8.4, within(CLOSE));
 
         druid.clearForm();
-        assertThat(TacticalPolicy.worthOfATurn(druid)).isCloseTo(21, within(CLOSE));
+        assertThat(worthOfATurn(druid)).isCloseTo(21, within(CLOSE));
     }
 
     /** One that knows only spells it has no slot for is worth its weapon too. */
     @Test
     void aSpellWithoutASlotForItIsWorthNothing() {
-        assertThat(TacticalPolicy.worthOfATurn(caster(hero(WIZARD, 5, 5), 2, List.of(), SpellCatalog.FIREBALL))).isCloseTo(2.4, within(CLOSE));
+        assertThat(worthOfATurn(caster(hero(WIZARD, 5, 5), 2, List.of(), SpellCatalog.FIREBALL))).isCloseTo(2.4, within(CLOSE));
     }
 
     // ---- whom it is attacked for ---------------------------------------------------------------

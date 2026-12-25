@@ -1,17 +1,22 @@
 package org.omnomnom.dnd.sim.domain.content.feature;
 
 import java.util.List;
+import org.omnomnom.dnd.sim.domain.combat.AddedDamage;
+import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.ExtraDamage;
 import org.omnomnom.dnd.sim.domain.combat.Feature;
 import org.omnomnom.dnd.sim.domain.combat.OnHitContext;
 import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
+import org.omnomnom.dnd.sim.domain.combat.SavingThrow;
+import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
+import org.omnomnom.dnd.sim.domain.dice.Circumstances;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
 
 /**
- * Rage: resistance to bludgeoning, piercing and slashing while raging, and a damage bonus "when you make an
+ * Rage: resistance to bludgeoning, piercing and slashing while raging, Advantage on Strength saves, and a damage bonus "when you make an
  * attack using Strength": with a greataxe and with a handaxe that is thrown, and not with a rapier swung with Dexterity.
  *
  * <p>The barbarian enters it as a Bonus Action, when it has a use of it and is not raging. It ends when the barbarian is
@@ -64,15 +69,32 @@ public final class RageFeature implements Feature {
                 && (type == DamageType.BLUDGEONING || type == DamageType.PIERCING || type == DamageType.SLASHING);
     }
 
+    /** The seed, Rage: "You have Advantage on Strength checks and Strength saving throws." The checks are not played. */
+    @Override
+    public Circumstances incomingSave(Combatant self, SavingThrow save) {
+        return Circumstances.advantageIf(raging && save.ability() == Ability.STR);
+    }
+
     @Override
     public List<ExtraDamage> onHit(OnHitContext ctx) {
-        if (!raging || !ctx.weapon().usesStrength()) {
-            return List.of();
-        }
-        return List.of(new ExtraDamage(Dice.of(0, 1, damageBonus), ctx.weapon().damageType()));
+        return raging && ctx.weapon().usesStrength() ? List.of(bonusWith(ctx.weapon())) : List.of();
+    }
+
+    @Override
+    public List<AddedDamage> addsOnItsTurn(Combatant self, AttackProfile weapon, Combatant target) {
+        return ragesOnItsTurn(self) && weapon.usesStrength() ? List.of(AddedDamage.toEveryHit(bonusWith(weapon))) : List.of();
+    }
+
+    private ExtraDamage bonusWith(AttackProfile weapon) {
+        return new ExtraDamage(Dice.of(0, 1, damageBonus), weapon.damageType());
     }
 
     public boolean isRaging() {
         return raging;
+    }
+
+    /** Whether the owner rages on its next turn: it does now, or it has a use left and a Bonus Action to begin with. */
+    boolean ragesOnItsTurn(Combatant self) {
+        return raging || self.resourceCount(ResourceIds.RAGE) > 0 && !self.hasOnlyOneOfActionAndBonusAction();
     }
 }

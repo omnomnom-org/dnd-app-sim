@@ -2,8 +2,8 @@ package org.omnomnom.dnd.sim.domain.combat;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.OptionalInt;
 import java.util.Set;
+import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.dice.Circumstances;
 
@@ -20,7 +20,10 @@ public interface Feature {
 
     String id();
 
-    /** Start of the owner's turn, if it can act on it: reset what lasts from one of its turns to the next. */
+    /**
+     * Start of the owner's turn, whether or not it can act on it, also one at 0 Hit Points: reset what lasts from one of its turns to the
+     * next. What goes on at the start of its turn (a poison, an aura) has come to it by then.
+     */
     default void onTurnStart(Combatant self) {}
 
     /**
@@ -83,6 +86,16 @@ public interface Feature {
     }
 
     /**
+     * What {@link #onHit} is going to add to the owner's hits with {@code weapon} on {@code target} on a whole turn of its own, as
+     * things stand: what it has a use, a slot or a Bonus Action for, and no more. By this others judge how dangerous the owner is, and
+     * the owner what its attacks are worth. Whether it has been used this turn already is not asked, since what is judged is a turn
+     * from its beginning. Must be side-effect-free.
+     */
+    default List<AddedDamage> addsOnItsTurn(Combatant self, AttackProfile weapon, Combatant target) {
+        return List.of();
+    }
+
+    /**
      * A save-or-condition effect imposed when the owner hits (Stunning Strike). The feature decides whether it
      * triggers (spending resources or once-per-turn state); the encounter rolls the save and applies it.
      */
@@ -107,8 +120,12 @@ public interface Feature {
     /**
      * The owner has made one of the strikes that {@link #bonusAttackActions} gave it. What they cost (the Focus Point of a
      * Flurry of Blows) is paid now, with the first of them: a turn on which there was nobody to strike costs nothing.
+     *
+     * @return how many of the strikes still to come it does not have after all: those of a Flurry whose point is gone by now
      */
-    default void onBonusStrike(Combatant self) {}
+    default int onBonusStrike(Combatant self) {
+        return 0;
+    }
 
     /**
      * Whether damage cannot break the owner's concentration on the spell of this id (Relentless Hunter, on Hunter's Mark): it
@@ -146,6 +163,13 @@ public interface Feature {
     }
 
     /**
+     * Whether the owner takes no damage from a save of this ability for half of it, and half when it fails (Evasion).
+     */
+    default boolean evades(Combatant self, Ability save) {
+        return false;
+    }
+
+    /**
      * Whether spells cannot touch the owner (Greater Magic Resistance): it succeeds without a roll on every save that magic
      * forces, and the attack rolls of spells miss it without one.
      */
@@ -162,15 +186,24 @@ public interface Feature {
     }
 
     /**
-     * The owner is about to drop to 0 Hit Points: the DC of the Constitution save by which it stays up with 1 Hit Point
-     * instead (Undead Fortitude), or empty when it has no such save against this damage.
+     * The owner has rolled a save and failed it, and more is at stake than it bears ({@link SavingThrow#isWorthAReroll}). If the
+     * feature lets it roll again (Indomitable, Disciplined Survivor) and has a use left, the use is spent and the answer is how;
+     * else empty.
+     */
+    default Optional<SaveReroll> rerollFailedSave(Combatant self) {
+        return Optional.empty();
+    }
+
+    /**
+     * The owner is about to drop to 0 Hit Points: the save by which it stays up instead (Undead Fortitude, Relentless Rage), or
+     * empty when it has none against this. The save is made then, so what the use of it costs is spent with the answer.
      *
      * @param dealt the damage it takes, after its defenses
-     * @param types what kinds of damage are in that
+     * @param types what kinds of damage are in that; none when it loses Hit Points without taking damage
      * @param critical it comes of a Critical Hit
      */
-    default OptionalInt saveAgainstDropping(Combatant self, int dealt, Set<DamageType> types, boolean critical) {
-        return OptionalInt.empty();
+    default Optional<LastStand> saveAgainstDropping(Combatant self, int dealt, Set<DamageType> types, boolean critical) {
+        return Optional.empty();
     }
 
     /** Whether damage of this type does the owner no harm but gives it as many Hit Points back (Fire Absorption). */
@@ -196,6 +229,16 @@ public interface Feature {
         return Optional.empty();
     }
 
+    /**
+     * How the owner takes less of the damage of an attack roll that has hit it, as a Reaction (Uncanny Dodge, Deflect Attacks).
+     * Asked only when it has a Reaction to take, and the first answer of its features is what it does. Must be side-effect-free.
+     *
+     * @param types what kinds of damage are in what comes at it
+     */
+    default Optional<Blunting> bluntsHit(Combatant self, Combatant attacker, Set<DamageType> types) {
+        return Optional.empty();
+    }
+
     /** Whether attacks against the owner currently have advantage (for example Reckless Attack). */
     default boolean grantsAttackersAdvantage(Combatant self) {
         return false;
@@ -209,7 +252,7 @@ public interface Feature {
 
     /**
      * Hit Points the owner regains at the start of its turn (Regeneration). Asked once at the start of every turn of a
-     * creature that is not dead, whether or not it can act on that turn, and before {@link #onTurnStart}.
+     * creature that is not dead and has Hit Points, whether or not it can act on that turn, and after {@link #onTurnStart}.
      */
     default int startOfTurnHealing(Combatant self) {
         return 0;

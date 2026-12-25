@@ -12,7 +12,8 @@ concentration, Hypnotic Pattern by its text, Divine Smite as a spell, and what a
 be done), **the Attack action** (Steady Aim, where the attacks go when their target drops, Hunter's Mark and Hex,
 shooting beside an enemy, Vicious Mockery, and how Haste ends) and **a second weapon** ([which weapon](#which-weapon) an attack is
 made with, and when a hero throws; [which one a class carries](hero-builds.md#the-second-weapon) is a matter of the build). After
-them comes the druid's [Wild Shape](#wild-shape).
+them come the druid's [Wild Shape](#wild-shape) and what a hero does [on the turns of others](#on-the-turns-of-others): its Reactions, its
+saves and how a barbarian stands up again.
 
 ## The steps of a turn
 
@@ -39,7 +40,7 @@ On its turn a creature goes through these steps in order; most do nothing for mo
 
 A turn whose action went to a heal or a buff ends there. One whose action woke an ally goes on: the creature closes in on
 whom it would have done something to with the movement it has left, and has its Bonus Action for what comes after the
-action, and for a mark (since rules version 15). It makes no attack that a Haste would pay for, as after a spell.
+action, and for a mark (since rules version 17). It makes no attack that a Haste would pay for, as after a spell.
 
 ## Help that arrives
 
@@ -234,7 +235,7 @@ Incapacitated condition and a Speed of 0. The spell ends for an affected creatur
 someone else uses an action to shake the creature out of its stupor." So a creature under it repeats no save, has
 a Speed of 0, and is freed by any damage that is more than nothing after its resistances (Temporary Hit Points
 that soak the damage up do not keep it asleep). Before, it repeated its save every turn and could be beaten on
-meanwhile. Since rules version 15 an ally within 5 ft frees it with an action, on either side. How near that ally has to
+meanwhile. Since rules version 17 an ally within 5 ft frees it with an action, on either side. How near that ally has to
 be is not in the seed; the 5 ft are those of a brass dragon's Sleep Breath.
 
 The policy plays the creatures that damage would free accordingly:
@@ -246,7 +247,7 @@ The policy plays the creatures that damage would free accordingly:
   is assumed to deny, with certainty, since it is held already.
 - **The last enemy.** A control spell that damage ends is worth nothing when at most one enemy can act: one held
   monster and nobody else to fight is no gain.
-- **Freeing one's own** (since rules version 15). When an ally is worth the action is under
+- **Freeing one's own** (since rules version 17). When an ally is worth the action is under
   [Waking an ally](monster-fidelity.md#how-a-monster-chooses). The caster does not reckon with it: a
   pattern still counts as two rounds of everybody it is expected to hold.
 
@@ -293,6 +294,30 @@ closes in and attacks as any other creature does, without aiming. Before Steady 
 Sneak Attack rode on about one in a hundred of the hits it can ride on. With it, and a rapier alone, a rogue still walked up
 first and aimed only from the next turn on; since it has the bow (rules version 8) it shoots, aimed, until an enemy comes to it.
 
+### What a hit adds
+
+| Feature | What it adds | When |
+|---|---|---|
+| Rage | 2, 3 from level 9, 4 from 16 | every hit with Strength while the barbarian rages |
+| Frenzy (Berserker, 3), since rules version 16 | as many d6 as the Rage adds points, of the weapon's type | the first hit with Strength of each of its own turns, in a Rage and with Reckless Attack |
+| Radiant Strikes (paladin, 11), since rules version 16 | 1d8 Radiant | every hit with a Melee weapon, thrown or not |
+| [Divine Smite](#divine-smite) | 2d8 Radiant, a d8 more for each level of the slot above 1 | one hit of its own turn, for the Bonus Action and a slot |
+| Sneak Attack (rogue) | 1d6 for every two levels, rounded up | one hit a turn with Advantage or a friend beside the target |
+| Colossus Slayer (Hunter, 3) | 1d8 | one hit a turn on somebody who has lost Hit Points |
+| [Hunter's Mark, Hex](#marks) | 1d6 | every hit on the creature marked |
+
+Frenzy, by the seed: "If you use Reckless Attack while your Rage is active, you deal extra damage to the first target you hit on
+your turn with a Strength-based attack. To determine the extra damage, roll a number of d6s equal to your Rage Damage bonus". A
+barbarian of the simulator attacks recklessly whenever it attacks with Strength, so in a Rage it has the dice with the first hit of
+each of its turns, and never with an opportunity attack. Radiant Strikes: "When you hit a target with an attack roll using a Melee
+weapon or an Unarmed Strike, the target takes an extra 1d8 Radiant damage." It is a part of the weapon's damage here, so it rides on
+an opportunity attack too, and a critical hit doubles it as it doubles the rest.
+
+**All of it counts in what a turn is worth**, the creature's own and that of whoever it looks at
+([What a turn is worth](monster-fidelity.md#what-a-turn-is-worth)), since rules version 16. When a paladin weighs its attacks against
+its spells, the smite is worth its dice less the price of the slot it will take, 1.5 a level, as a spell is; the free one of the day
+costs nothing, and with the Bonus Action spent there is none.
+
 ### Which weapon
 
 Since rules version 8 every martial hero has two ([hero-builds.md](hero-builds.md#the-second-weapon)). What follows holds for every
@@ -300,7 +325,7 @@ creature that attacks with weapons and has no routine: the heroes, a creature wr
 routine ([how a monster chooses](monster-fidelity.md#how-a-monster-chooses)), and so does a druid in the form of a Beast.
 
 **Each attack is made with the weapon that is worth most against that creature from where the attacker stands.** A weapon is worth
-the average damage it would do to it, so nothing when the damage cannot hurt it, times [the chance that it
+the average damage it would do to it, with [what comes with every hit](#what-a-hit-adds) and nothing when the damage cannot hurt it, times [the chance that it
 hits](monster-fidelity.md#the-chance-to-hit) that creature's Armor Class, which is less when it is shot or thrown beside an enemy
 ([below](#shooting-beside-an-enemy)). So an attack bonus counts: Archery's +2, or a weapon of another ability. It must carry to the target. Nothing ties the attacks of one action to one weapon: a
 fighter that has dropped the orc beside it with its sword may throw a javelin at the next one with the attack it has left.
@@ -466,6 +491,73 @@ So at levels 3 and 5 a druid without a slot bites whomever it can get at (a gian
 of 4.5 and 9). For its attacks it becomes a lion at level 11 only when an enemy with an Armor Class of 14 or more stands beside it or fire is
 no use, and at level 17 only when fire is no use: 2 x 7.5 at +5 against 18 at about +11. Otherwise it does for a Roar at somebody whose turn is worth a great deal.
 
+## On the turns of others
+
+Since rules version 15 heroes do something on the turns of others too. No policy chooses it: the engine does it when it comes to it, by the rules below. Where the text leaves a
+choice ("you can"), the rule is a choice of this simulator, and says so.
+
+### A Reaction to a hit
+
+A creature has one Reaction from the start of one turn of its own to the next, and everything that costs one draws on the same: an opportunity attack,
+a monster's Parry and these three. Every attack roll that hits comes by them, a weapon's, an opportunity attack's, a legendary attack's
+and a spell's (`HitReactions`):
+
+| Class | From | What it does | Text |
+|---|---|---|---|
+| Wizard, sorcerer | 3 | **Shield**: +5 to Armor Class, against the attack that hit as well | "Until the start of your next turn, you have a +5 bonus to AC, including against the triggering attack" |
+| Monk | 3 | **Deflect Attacks**: the damage is less by 1d10, the Dexterity modifier and the level; from level 13 of any type, before that when some of it is Bludgeoning, Piercing or Slashing | "you can take a Reaction to reduce the attack's total damage against you" |
+| Rogue | 5 | **Uncanny Dodge**: half of the damage, rounded down, of an attacker it can see | "you can take a Reaction to halve the attack's damage against you (round down)" |
+
+- **The first hit of a round is the one** (a choice). A rogue does not wait for a harder blow, for nobody knows whether one comes, and has no
+  opportunity attack after it. A hit whose damage the target is
+  immune to takes no Reaction. What of the hit is no damage (a poison, a grip) comes all the same.
+- **The order of the damage is not the book's.** The dodge and the deflection come after Resistance and Vulnerability here. By the book, as
+  remembered, what lowers an attack's damage comes first, Resistance second and Vulnerability third. It makes no difference today, for no rogue
+  or monk resists anything; it has to be turned before one does: a monk that takes 12 off a hit for 28 and resists it is left with 8 by the book, and with 2 here.
+- **A Shield goes up only when it turns the hit into a miss** (a choice): never against a Critical Hit, and
+  never when 5 is too little. By the book a 20 hits whatever the Armor Class; here so does a lower d20 in the attacker's critical range (a 19 of
+  one that scores a Critical Hit on 19), against a Parry too. It costs a level 1 slot and never a higher one, which a caster keeps for a spell that does more with it.
+- **Each ray of a monster's spell is an attack roll of its own** (Scorching Ray, Guiding Bolt, Acid Arrow and Ice Knife, since rules version 17). A Shield put up against
+  the first that it turns stands against the others. One that it turns is a miss for the spell too: the Acid Arrow still splashes for half of its first damage and does nothing
+  later, and the Ice Knife bursts all the same. **What the arrow does later is no damage of the hit** (a choice): neither a dodge nor a deflection lessens it.
+- **On the caster's own turn** an opportunity attack may hit it. One slot a turn and the rule of [Quickened Spell](#quickened-spell) hold for a
+  Shield there too, so a caster that still has its action does not cast it (a choice): the turn's slot is for the spell it means to cast.
+- Bless on the attacker, or any other die of a buff, is credited with a hit only if the roll without it would have missed, and that is asked
+  with the Reactions in it: a die that carries a blow past a Shield decided it.
+- By the text only Uncanny Dodge needs to see the attacker. Nothing hides a creature here but the conditions Blinded and Invisible.
+
+**"Until the start of your next turn" is over with a turn the creature loses as well**: a Shield comes down, the Reaction is back and the Advantage that a
+Reckless Attack gives everybody ends also when the turn goes to a death save or to a Stun. Before, a barbarian that had struck recklessly, fallen and been healed
+gave it until it acted again.
+
+### Saves
+
+- **Evasion** (rogue and monk, level 7): on a Dexterity save for half the damage, none on a success and half on a failure, of a spell and of a
+  breath alike. Not while Incapacitated. **What a spell does later is part of its damage** (a choice; the Vitriolic Sphere, since rules version 17): "you instead take ...
+  only half damage if you fail", so whoever evades and fails takes half of the 5d4 at the end of its next turn as well, each part rounded down by itself. Whether it evades is settled as it saves.
+  The burst of an Ice Knife is no save "to take only half damage", for a success avoids it all, and Evasion does nothing for it.
+- **Danger Sense** (barbarian, level 2): Advantage on Dexterity saves, unless Incapacitated. **Rage**: Advantage on Strength saves.
+- **Slippery Mind** (rogue, level 15): proficiency in Wisdom and Charisma saves. **Disciplined Survivor** (monk, level 14): in all of them.
+- **A failed save rolled again**: the fighter's **Indomitable** (level 9; a day has one, two from level 13, three from 17), which adds
+  the fighter's level, and the other half of Disciplined Survivor, for a Focus Point. "You must use the new roll": it is the whole save once more, with the same
+  Advantage or Disadvantage and the same dice of a Bless. **When it is worth a use is a choice**: when the failure brings a condition or a limit that takes
+  more from the creature than half a walk, or ends its own concentration, or lets through damage above a quarter of the Hit Points it has left, as it would come
+  after its defenses and Evasion, with what a spell will do later, on average. The last is the measure by which a creature walks past a blow.
+  A Command takes the next turn and a Banish the next round, so both are worth a use, though the one gives no condition; a die off its damage rolls (Weakening Breath) is not. **To be knocked Prone is by itself not worth it**: it
+  costs half a walk to get up. Nor is a Speed that is halved for a turn or a few feet less, nor being Deafened, which does nothing here; how far a
+  creature is thrown does not count. A save that fails without a roll has none to roll again, and nobody at 0 Hit
+  Points spends a use. **A death save is a saving throw too, and by the text a fighter could roll one again with Indomitable: that is not built, which is a gap and
+  not a rule.**
+- The monk spends its last Focus Point on a save too. If that happens on its own turn, between the Attack action and the Flurry of Blows it meant to pay
+  with that point, it makes the one strike that costs nothing.
+
+### Relentless Rage
+
+A barbarian of level 11 that would drop to 0 Hit Points while it rages "and don't die outright" makes a Constitution save of DC 10; on a success it has
+twice its level in Hit Points. The DC is 5 higher with each use, made or failed, until a Short or Long Rest. It is asked for damage and for a wound that costs Hit
+Points alike, and what forbids healing does not forbid it: the text says that the Hit Points "change". It stays on its feet, so nothing that
+ends with a fall ends, its Rage included. **The optimizer does not count what it stands up with as support**: that would favour whoever drops most often.
+
 ## Rules that are not in the seed
 
 The seed has the spells, the class features and the conditions. It does not have the general rules of combat and
@@ -501,7 +593,7 @@ and Prone conditions"), Hypnotic Pattern's text, and Divine Smite's casting time
 
 Not in the seed either, and built: **how near somebody has to be to shake a creature out of a Hypnotic Pattern.** The
 spell's text names no distance. The engine takes the 5 feet that a brass dragon's Sleep Breath asks for ("a creature within
-5 feet of it takes an action to wake it"; `TurnActions.wake`, since rules version 15).
+5 feet of it takes an action to wake it"; `TurnActions.wake`, since rules version 17).
 
 Also not in the seed and not built: the Constitution save against damage is DC 10 or half the damage "up to a
 maximum DC of 30"; the engine has no cap.
@@ -525,8 +617,8 @@ heroes that means as well:
 - A hero that cannot act helps nobody: a Paralyzed or Stunned ally beside the target gives no Sneak Attack, and the
   aura of a paladin in that state is out.
 - A hero with "either an action or a Bonus Action, not both" keeps its action: it does not mark, move a mark or take
-  Steady Aim, heal itself with a word or a touch, or Quicken a spell, and a monk has no strikes beside its action. Only an ally at 0 Hit Points is
-  worth it. A hero whose action had no use asks for its touch, its word or its Rage once more (since rules version 7).
+  Steady Aim, heal itself with a word or a touch, or Quicken a spell; a monk has no strikes beside its action, and a paladin does not smite (since rules version 16). Only an ally at 0 Hit Points is
+  worth it, and costs the attack of a Haste as well. A hero whose action had no use asks for its touch, its word or its Rage once more (since rules version 7).
 
 **Since rules version 7** ([monster-fidelity.md](monster-fidelity.md#traits-reactions-and-dying)) the monsters have traits and
 reactions, and die at 0 Hit Points. For heroes that means as well:
@@ -586,6 +678,20 @@ reactions, and die at 0 Hit Points. For heroes that means as well:
 - Hex is weighed against the warlock's other spells of this moment, not against what the slot might do later in the fight
   or the day, though the spell lasts for hours.
 - Vicious Mockery is not kept for the enemy that is about to strike hardest: it goes at the creature the bard would damage.
+- **A Reaction is not weighed.** Nobody keeps it for a harder blow, for an opportunity attack or for a later round; a wizard casts Shield while it has a
+  level 1 slot, against a scratch as against a blow that would drop it, though the slot might have been a spell. A monk's Reaction does
+  not send the attack on to another creature when nothing of it is left (Deflect Attacks, for a Focus Point): that is not built.
+- The Advantage on Strength *checks* that a Rage gives is not played: a held barbarian escapes no better for it.
+- No policy knows what a target may still do about a hit or a save. An area is valued against a rogue as against anybody, and a blow at a monk as if nothing
+  deflected it. What is done it sees: a Shield that is up, the slot it took, a Reaction that is spent.
+- A caster keeps no slot back for a Shield: the Burning Hands that take its last slot of level 1 cost it no more for that.
+- **Nobody holds a line.** What would let a tank keep monsters from the casters behind it was tried in prototypes, on the party libraries
+  before rules version 15, and not built; the figures are what the mean win rate over the thirteen heroes lost or gained at levels
+  3 / 5 / 11 / 17. Grappling an enemy instead of an attack (which neither a shield nor a greataxe leaves a hand
+  for): −0.04 / −0.02 / 0.00 / 0.00. Shoving it Prone: −0.07 / −0.02 / 0.00 / −0.01. Interception and Protection in place of the
+  Defense style, which are not in the seed: 0.00 / −0.01 / −0.04 / −0.01 and +0.01 / −0.01 / −0.04 / −0.01. A tank that stays beside the
+  wizard and does not go to the enemy: −0.06 / −0.08 / −0.15 / −0.08. What makes a monster stay with the tank is that the tank
+  is [worth hitting](#what-a-hit-adds).
 - Weapon Mastery is not built (tried, the rapier's Vex added nothing to a rogue that aims).
 - After falling back on what reaches, a creature still closes in on what it had chosen, by the movement policy's
   rules, and may take an opportunity attack it can afford on the way.
@@ -658,3 +764,11 @@ level 5 on, and its party 0.02 to 0.05 less from level 5 on, but 0.04 more at le
 **The chance to hit and the casters' spells** (rules version 14) moved the parties, for monsters now go for a party's casters: 0.16, 0.09, 0.13 and 0.06 less
 at levels 3, 5, 11 and 17. Alone the warlock and the wizard gain, and the others hardly move:
 [scenarios.md](scenarios.md#what-the-chance-to-hit-and-the-casters-spells-changed).
+
+**Reactions and saves** (rules version 15) moved six classes alone, the monk by far the most (0.36 / 0.26 / 0.19 / 0.21 more at levels 3, 5, 11 and 17, nearly all
+of it by Deflect Attacks), and every party with a wizard in it, for a Shield stops what the monsters now send at the casters: 0.10, 0.07, 0.10 and 0.03 more:
+[scenarios.md](scenarios.md#what-the-heroes-reactions-and-saves-changed).
+
+**What a hit adds** (rules version 16) moved the barbarian and the paladin: alone the barbarian wins 0.13 / 0.09 / 0.14 / 0.13 more at levels 3, 5, 11 and 17, and the paladin
+0.10 and 0.07 more from level 11 on; and monsters stay with them in a party, which wins 0.14 more behind a paladin at level 11 and 0.10 more behind a barbarian at level 17. A
+level 3 party with a rogue in it loses 0.02 to 0.04: [scenarios.md](scenarios.md#what-the-tanks-damage-changed).

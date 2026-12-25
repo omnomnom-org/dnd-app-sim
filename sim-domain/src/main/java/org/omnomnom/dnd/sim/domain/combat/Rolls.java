@@ -25,6 +25,9 @@ final class Rolls {
     /** Ends the stream label of a saving throw, keeping each save's draws distinct and reproducible. */
     static final String SAVE_SUFFIX = ":save";
 
+    /** Ends the stream label of a saving throw that is rolled again. */
+    private static final String REROLL_SUFFIX = ":reroll";
+
     private static final int MELEE_FT = 5;
 
     private final FightContext ctx;
@@ -141,8 +144,9 @@ final class Rolls {
      * conditions make it fail such a save fails it, without a roll: no stream is drawn from, the buff dice included.
      *
      * <p>A creature that fails where a condition is at stake may have a way to succeed instead (Legendary Resistance). It
-     * takes it, the first time and every time while it lasts; against damage alone it never does. That is a choice of this
-     * simulator, which has nobody to ask: a save falls on other creatures' turns.
+     * takes it, the first time and every time while it lasts; against damage alone it never does. Another may have a way to
+     * roll the save again (Indomitable), and takes that when enough is at stake ({@link SavingThrow#isWorthAReroll}). Both are
+     * choices of this simulator, which has nobody to ask: a save falls on other creatures' turns.
      */
     SaveResult save(String streamLabel, Combatant saver, SavingThrow save, String buffTag) {
         return save(streamLabel, saver, save, buffTag, Circumstances.NONE);
@@ -150,7 +154,7 @@ final class Rolls {
 
     /** The save of a creature that has been hurt, to keep its concentration; what hinders that hinders no other of its saves. */
     SaveResult saveToConcentrate(String streamLabel, Combatant saver, int dc, String buffTag) {
-        return save(streamLabel, saver, SavingThrow.against(Ability.CON, dc), buffTag,
+        return save(streamLabel, saver, SavingThrow.against(Ability.CON, dc).withConcentrationAtStake(), buffTag,
                 Circumstances.disadvantageIf(saver.effects().hindersConcentration()));
     }
 
@@ -159,21 +163,44 @@ final class Rolls {
         if (save.magical() && saver.isProofAgainstMagic()) {
             return SaveResult.SUCCEEDED_WITHOUT_A_ROLL;
         }
-        SaveResult result = Conditions.autoFailsSave(saver, save.ability())
-                ? SaveResult.FAILED_WITHOUT_A_ROLL
-                : roll(streamLabel, saver, save, buffTag, also);
-        return result.success() || !save.conditionAtStake() || !turnsItsFailure(saver) ? result : result.turned();
+        if (Conditions.autoFailsSave(saver, save.ability())) {
+            return orTurned(SaveResult.FAILED_WITHOUT_A_ROLL, saver, save);
+        }
+        SaveParams params = paramsOf(saver, save, buffTag, also);
+        SaveResult first = orTurned(AttackResolver.resolveSave(ctx.rng().stream(streamLabel), params), saver, save);
+        return first.success() || !save.isWorthAReroll(saver) ? first : rolledAgain(first, streamLabel, saver, params);
     }
 
-    private SaveResult roll(String streamLabel, Combatant saver, SavingThrow save, String buffTag, Circumstances also) {
-        var stream = ctx.rng().stream(streamLabel);
+    /** What is rolled for a save: everything but the d20. */
+    private SaveParams paramsOf(Combatant saver, SavingThrow save, String buffTag, Circumstances also) {
         int bonus = saver.saveBonus(save.ability()) + buffSaveBonus(saver, buffTag) + ctx.roster().auraSaveBonus(saver);
         Circumstances all = Conditions.saveAdvantage(saver, save.ability()).and(also)
                 .and(Circumstances.disadvantageIf(save.ability() == Ability.STR && saver.effects().hindersStrength()));
         for (Feature f : saver.features()) {
             all = all.and(f.incomingSave(saver, save));
         }
-        return AttackResolver.resolveSave(stream, new SaveParams(bonus, save.dc(), all.net()));
+        return new SaveParams(bonus, save.dc(), all.net());
+    }
+
+    /**
+     * The save rolled again, if a feature of the creature allows it: a new d20 from a stream of its own, with all that the first
+     * roll had, Advantage or Disadvantage and the buff dice as they fell, and what the feature adds. The seed: "You must use the new
+     * roll". A save that failed without a roll has none to roll again.
+     */
+    private SaveResult rolledAgain(SaveResult first, String streamLabel, Combatant saver, SaveParams params) {
+        for (Feature f : saver.features()) {
+            Optional<SaveReroll> again = f.rerollFailedSave(saver);
+            if (again.isPresent()) {
+                ctx.log(CombatEvent.AbilityUse.harmless(saver.id(), again.get().name(), CombatEvent.AbilityUse.NO_COST));
+                return AttackResolver.resolveSave(ctx.rng().stream(streamLabel + REROLL_SUFFIX),
+                        new SaveParams(params.saveBonus() + again.get().bonus(), params.dc(), params.advantage()));
+            }
+        }
+        return first;
+    }
+
+    private SaveResult orTurned(SaveResult result, Combatant saver, SavingThrow save) {
+        return result.success() || !save.conditionAtStake() || !turnsItsFailure(saver) ? result : result.turned();
     }
 
     private boolean turnsItsFailure(Combatant saver) {

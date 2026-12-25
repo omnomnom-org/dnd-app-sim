@@ -1,6 +1,7 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
 import java.util.List;
+import java.util.Optional;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.EventSink;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
@@ -24,6 +25,9 @@ final class FightContext {
     /** See {@link #moment}. */
     private int moment;
     private int round;
+    /** Whose turn is in progress; null between turns. */
+    private Combatant acting;
+    private TurnResources turn;
 
     FightContext(Grid grid, List<Combatant> combatants, LabeledRandom rng, EventSink sink) {
         this.grid = grid;
@@ -80,6 +84,23 @@ final class FightContext {
     /** A round starts. Returns its number. */
     int nextRound() {
         return ++round;
+    }
+
+    /** The turn of {@code c} is in progress, with this left to spend. */
+    void turnBegins(Combatant c, TurnResources resources) {
+        this.acting = c;
+        this.turn = resources;
+    }
+
+    /** What the creature acting is done with: what happens from here to the next turn happens on nobody's. */
+    void turnIsDone() {
+        this.acting = null;
+        this.turn = null;
+    }
+
+    /** What {@code c} has left of its own turn; empty when that is not in progress. */
+    Optional<TurnResources> ownTurnOf(Combatant c) {
+        return c == acting ? Optional.of(turn) : Optional.empty();
     }
 
     /**

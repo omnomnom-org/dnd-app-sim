@@ -232,6 +232,11 @@ from level 7.
 - **Monk.** The Martial Arts die is the seed's (d6, d8 from level 5, d10 from 11, d12 from 17). Flurry of Blows makes
   two Unarmed Strikes for a Focus Point, three from level 10; without it the monk makes one bonus strike.
 - **Champion.** A critical hit on 19 or 20 from level 3 and on 18 to 20 from level 15.
+- **Frenzy** (the Berserker's, 3) and **Radiant Strikes** (paladin, 11), since rules version 16: [what a hit
+  adds](hero-play.md#what-a-hit-adds). Every barbarian of the simulator is a Berserker.
+- **Reactions and saves** ([hero-play.md](hero-play.md#on-the-turns-of-others)). Each comes with the row of the class table that names it: Danger Sense
+  (barbarian, 2), Deflect Attacks (monk, 3; any damage from 13), Uncanny Dodge (rogue, 5), Evasion (monk and rogue, 7), Indomitable
+  (fighter, 9), Relentless Rage (barbarian, 11), Disciplined Survivor (monk, 14) and Slippery Mind (rogue, 15).
 - **Druid.** The uses of Wild Shape are those of the class table (2, 3 from level 6, 4 from 17), one of them back on a Short Rest.
 - **Recoveries at a Short Rest**, each once a day: Arcane Recovery (wizard), the half of Natural Recovery that gives slots back (druid of
   the Land, from level 6) and Sorcerous Restoration (sorcerer, from level 5). They matter only in [the adventuring
@@ -245,8 +250,8 @@ for at the level.
 
 | Class | Cantrips | Spells (a level 3 spell from hero level 5) | Weapon | Shield |
 | --- | --- | --- | --- | --- |
-| Wizard | Fire Bolt, Ray of Frost | Burning Hands, Scorching Ray, Hold Person, Fireball, Hypnotic Pattern | dagger | no |
-| Sorcerer | Fire Bolt | Burning Hands, Scorching Ray, Hold Person, Fireball | dagger | no |
+| Wizard | Fire Bolt, Ray of Frost | Burning Hands, Scorching Ray, Hold Person, Fireball, Hypnotic Pattern, Shield | dagger | no |
+| Sorcerer | Fire Bolt | Burning Hands, Scorching Ray, Hold Person, Fireball, Shield | dagger | no |
 | Cleric | Sacred Flame | Cure Wounds, Healing Word, Guiding Bolt | mace | yes |
 | Druid | Produce Flame | Cure Wounds, Moonbeam | mace | no |
 | Bard | Starry Wisp, Vicious Mockery | Cure Wounds, Healing Word, Hold Person, Hypnotic Pattern; from level 6 Bless and Haste | light crossbow | no |
@@ -265,6 +270,8 @@ wears](#the-armor-a-hero-wears) (a wizard and a sorcerer wear none and have Mage
   rules version 6: it is on the warlock list, a level 1 spell cast with a Pact Magic slot, and what the slot goes to
   where the beams of Eldritch Blast make more of it over the rest of the fight than another spell does now
   ([hero-play.md](hero-play.md#marks)).
+- **Shield** is on the wizard's and the sorcerer's list and no other's, and both packages hold fewer spells than the seed lets
+  them prepare (6 at level 3, 9 at level 5), so nothing was taken out for it. The Lore bard could learn it at level 6 and keeps Bless and Haste.
 - **Bard: the College of Lore.** Bless and Haste are not bard spells, and the bard list holds no buff the engine
   plays, so below level 6 the bard heals and controls. Magical Discoveries (level 6 in the seed) lets a Lore bard
   "learn two spells of your choice" from "the Cleric, Druid, or Wizard spell list": **it takes Bless (cleric) and
@@ -376,6 +383,8 @@ the class's list or named by the subclass feature's text, and both are read from
   **Nature's Ward** and what else a use of Wild Shape pays for ([hero-play.md](hero-play.md#what-the-policy-deliberately-does-not-do)) are in the
   seed and not played.
 - **The monk's Unarmored Movement** is in the seed and not played. It belongs with the movement work.
+- **What is left of the martial classes' tables.** Second Wind, Action Surge and Tactical Mind (fighter), the redirected blow of Deflect Attacks (monk), the
+  rest of Cunning Action and Cunning Strike (rogue), and the Advantage on Strength checks of a Rage are in the seed and not played.
 - **The turn policy does not know Great Weapon Fighting**: it values the weapon at its plain average.
 - **Hex is all the warlock's slots can do against the iron golem**, which is immune to fire, to psychic damage and to
   charms and which parties of three and six meet at level 17. Against the stone golem its Fiend fire spells are left as

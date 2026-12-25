@@ -8,7 +8,8 @@ import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
  * Martial Arts and Flurry of Blows (Monk): one free bonus-action unarmed strike each turn, or, when the monk can spare
  * a Focus point, Flurry of Blows for the strikes its level gives in place of that one. To avoid starving Stunning
  * Strike (which also costs Focus), the monk flurries only on a turn it begins with more than one point, keeping one in
- * reserve. It pays when it makes the first of the strikes, so a turn on which nobody comes in reach of one costs no point.
+ * reserve. It pays when it makes the first of the strikes, so a turn on which nobody comes in reach of one costs no point;
+ * and if a save of the same turn has cost it the last point by then (Disciplined Survivor), that strike is the only one.
  *
  * <p>The seed's text: "Bonus Unarmed Strike. You can make an Unarmed Strike as a Bonus Action." (Martial Arts);
  * "Flurry of Blows. You can expend 1 Focus Point to make two Unarmed Strikes as a Bonus Action." (Monk's Focus);
@@ -47,10 +48,9 @@ public final class MartialArtsFeature implements Feature {
     }
 
     @Override
-    public void onBonusStrike(Combatant self) {
-        if (flurryToPay) {
-            flurryToPay = false;
-            self.spendResource(ResourceIds.FOCUS, 1);
-        }
+    public int onBonusStrike(Combatant self) {
+        boolean paid = !flurryToPay || self.spendResource(ResourceIds.FOCUS, 1);
+        flurryToPay = false;
+        return paid ? 0 : flurryStrikes - 1;
     }
 }

@@ -492,6 +492,24 @@ class ClassFeaturesTest {
         assertThat(self.resourceCount("focus")).isZero();
     }
 
+    /** A save of the same turn has cost it its last points (Disciplined Survivor): the first strike is the one that costs nothing. */
+    @Test
+    void aFlurryItCanNoLongerPayForIsOneStrike() {
+        MartialArtsFeature m = new MartialArtsFeature(3);
+        Combatant self = monk();
+        self.spendResource("focus", 3);
+        m.onTurnStart(self);
+        assertThat(m.bonusAttackActions(self)).isEqualTo(3);
+        self.spendResource("focus", 2);
+        assertThat(m.onBonusStrike(self)).as("taken back").isEqualTo(2);
+
+        self.regainResource("focus", 5);
+        m.onTurnStart(self);
+        assertThat(m.onBonusStrike(self)).as("paid").isZero();
+        assertThat(m.onBonusStrike(self)).isZero();
+        assertThat(self.resourceCount("focus")).isEqualTo(4);
+    }
+
     /** Its strikes are a Bonus Action: none, and no Focus Point spent, on a turn with "either an action or a Bonus Action". */
     @Test
     void aMonkWithOneOfActionAndBonusActionHasNoStrikesBesideItsAction() {

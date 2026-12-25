@@ -129,13 +129,23 @@ until the D1 report store lands.
   action, and nothing is logged when nobody is near enough. **A parry** (`Parry`, `Riposte`, cost `reaction`) comes before
   the event of the attack it turned into a miss; the counterattack of a riposte is in its `targets` and `damage`. **A
   `Legendary Resistance`** (cost `none`, 0 and 0) says that a saving throw that failed succeeds instead.
+- **What a hero does about a hit** (since rules version 15, as the next two) comes before the event of the attack, like a parry. `Uncanny Dodge` and `Deflect Attacks` are `ability` events
+  of the creature that was hit, at the cost `reaction`, with 0 `targets` and 0 `damage`; the `damage` of the attack that follows is what was left of
+  it, and may be 0 though it hit (`hit` says so for an `attack` and an `opportunity`; a `legendary` event has no `hit`, so that a hit for 0 and a miss
+  look alike there). **Shield is a `spell` event** (slot level 1, 1 in `targets`, no damage) **that comes on another creature's turn, or on the caster's
+  own when it walks out of a reach**, and the attack after it is a miss. The five points of Armor Class it goes on having until its next turn have no event of their own.
+- **A failed save that is rolled again** (never a death save) logs an `ability` event named `Indomitable` or `Disciplined Survivor` at the cost `none`, 0 and 0.
+  What came of it is in what follows, as for every save.
+- **A barbarian that would drop** while it rages logs `Relentless Rage` (`ability`, cost `none`, 0 and 0). If the save comes off a `heal` with
+  itself as source and target follows, and no `down`: what it was hit with took all of its Hit Points but one, and the `heal` is the rise from that
+  to twice its level. If not, `down` follows. All of them stand in the log where `down` would. The per-member `avgHealingDone` counts that `heal` as any other; the optimizer's `support` does not.
 - A monster's `Charge`, `Rampage` and `Teleport` (since rules version 9) log an `ability` event of that name at the cost
   `bonus-action` (one `Teleport` costs `action`), with 0 `targets` and 0 `damage`. A teleport's `move`, and the `move` and the
   `attack` of a rampage, follow it. A charge adds half the creature's Speed, for the xorn all of it, to
   the movement of that turn: the walk after it, all its `move` events together, may cost up to one and a half times the Speed (the
   xorn: twice), and after a `Charge` and a `dash` up to two and a half times (the xorn: three times). A Recharge that such a move
   spends is rolled for with `recharge` events as any other.
-- **Longer effects** (since rules version 12). A creature that wakes a sleeping ally, or since rules version 15 shakes
+- **Longer effects** (since rules version 12). A creature that wakes a sleeping ally, or since rules version 17 shakes
   one out of a Hypnotic Pattern, logs an `ability` event named `Wake` at the cost `action`, with 0 `targets` and 0
   `damage`; the `condition` events with the cause `woken` follow. **Damage that goes on** (a poison, an infernal wound)
   is an `ability` event at the start of the turn of the creature that bears it: the `source` is whoever caused it, the

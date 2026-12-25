@@ -345,8 +345,8 @@ class HarmlessDamagePolicyTest {
     void itGoesToFinishOnlyWhomItsWeaponHurts() {
         CombatantSpec swordsman = spec("hero", Side.PARTY, HERE, melee("Sword", 12, DamageType.SLASHING)).build();
         Combatant hero = new Combatant(swordsman);
-        assertThat(TacticalPolicy.scoreTarget(hero, weak("ogre", BESIDE), TacticsWeights.DEFAULT)
-                - TacticalPolicy.scoreTarget(hero, weak("jelly", BESIDE, DamageType.SLASHING), TacticsWeights.DEFAULT))
+        assertThat(TacticalPolicy.scoreTarget(hero, true, weak("ogre", BESIDE), TacticsWeights.DEFAULT)
+                - TacticalPolicy.scoreTarget(hero, true, weak("jelly", BESIDE, DamageType.SLASHING), TacticsWeights.DEFAULT))
                 .isEqualTo(TacticsWeights.DEFAULT.finishBonus());
         Combatant jelly = weak("jelly", BESIDE, DamageType.SLASHING);
         assertThat(attacked(hero, jelly, weak("ogre", new Cell(4, 5)))).containsExactly("ogre");

@@ -58,7 +58,10 @@ public final class TurnResources {
 
     void spendBonus() {
         bonus = false;
-        action &= !actionOrBonus;
+        if (actionOrBonus) {
+            action = false;
+            extraAttackActions = 0; // what a Haste gives is an action too
+        }
     }
 
     void spendMovement(int ft) {
@@ -167,10 +170,12 @@ public final class TurnResources {
         return action || attacksRemaining > 0 || extraAttackActions > 0 || bonusStrikes > 0 && weapon.kind() == AttackKind.MELEE;
     }
 
-    /** One of the strikes that a feature of {@code self} gave is made, and the feature is told so. */
+    /** One of the strikes that a feature of {@code self} gave is made, and the feature is told so: it may take back the others. */
     void payBonusStrike(Combatant self) {
         bonusStrikes -= 1;
-        self.features().forEach(f -> f.onBonusStrike(self));
+        for (Feature f : self.features()) {
+            bonusStrikes -= f.onBonusStrike(self);
+        }
     }
 
     /**
@@ -179,16 +184,34 @@ public final class TurnResources {
      * levelled spell follows a Quickened one. Returns false, with nothing changed, if the turn does not allow it. It is
      * for a feature that casts on a hit, which only has the turn; a policy casts through {@link TurnApi#castSpell}.
      *
+     * <p>A creature with one of its action and its Bonus Action has no such spell: the hit is one of an action that has begun, though
+     * the turn counts it as spent only when the attack is resolved.
+     *
      * @param expendsSlot the cast expends a spell slot; false for one that a feature makes free
      */
     public boolean castLevelledSpellAsBonusAction(boolean expendsSlot) {
-        if (!bonus || quickened || expendsSlot && slotSpent) {
+        if (!bonus || actionOrBonus || quickened || expendsSlot && slotSpent) {
             return false;
         }
         spendBonus();
         levelledSpellCast = true;
         slotSpent |= expendsSlot;
         return true;
+    }
+
+    /**
+     * Whether the creature casts a spell with a slot as a Reaction on this turn of its own (Shield, against an opportunity attack).
+     * The rules of the turn let it when no slot is spent yet and nothing Quickened. A caster that still has its action keeps the
+     * turn's one slot for the spell it means to cast; that is a choice of this simulator.
+     */
+    boolean sparesASlot() {
+        return !action && !slotSpent && !quickened;
+    }
+
+    /** Such a spell is cast. */
+    void castLevelledSpellAsReaction() {
+        slotSpent = true;
+        levelledSpellCast = true;
     }
 
     /** Whether a spell slot was expended this turn: no second one can be. */
