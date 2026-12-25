@@ -66,7 +66,11 @@ Details that matter when reading results:
 
 - **Choosing a routine.** A monster closes in for the routine that deals the most if it can reach a target for it.
   It then plays whichever routine deals the most from where it stands, each attack with the strongest option it can
-  use. A turn stops early if the target drops, as before.
+  use. When the target drops, each attack that is left goes to another hero it reaches from where the monster stands
+  (since rules version 6; before, the turn stopped there): see [hero-play.md](hero-play.md#the-rest-of-the-attacks).
+- **Shooting beside a hero.** A monster's ranged attack has Disadvantage while a hero that can act stands within 5 ft of
+  it (since rules version 6). It does not step back or change to a melee attack for that: it takes the option that deals
+  the most, as before.
 - **Swaps.** "It can replace one attack with a Tail attack" widens the weakest attack of the routine, or the attack
   the text names. The monster then takes the stronger of the two.
 - **Legendary actions.** After another creature's turn a boss that can act spends one legendary action on the option
@@ -588,7 +592,9 @@ How the shared policy moves a creature, heroes and monsters alike (`MovementTact
   when it can bring it into reach this turn; else the best-scored opponent it can, the first of equals in the order
   of the fight. With all eight cells round a hero taken, the ninth goblin attacks another hero it can get at this
   turn; with none it closes up behind the others and uses whichever of its routines works from there (its Shortbow).
-  Hunter's Mark goes on the creature attacked. Spells and save actions keep the targets they had: whom a weapon
+  Hunter's Mark goes on the creature attacked. When that one drops and a hero has attacks left, it goes on to another in
+  reach, or walks to one with the movement it has left; a monster playing a routine does not walk for the rest of it
+  ([hero-play.md](hero-play.md#the-rest-of-the-attacks), since rules version 6). Spells and save actions keep the targets they had: whom a weapon
   could get at does not change whom a spell is cast at.
 - **The Dash.** The plain move is asked first. A creature that no walk it accepts brings into range (the distance,
   a wall, a crowd, difficult ground or a strike it will not take keeps it), and that has nothing that works from
@@ -659,7 +665,8 @@ measured on the same sample under the first Dash rule, between a tenth and a hal
 
 What the policy does not do:
 
-- It does not retreat, keep its distance, kite, or step back after attacking. It does not spread out against a
+- It does not retreat, keep its distance, kite, or step back after attacking, nor step away from an enemy before it
+  shoots, though a ranged attack beside one has Disadvantage since rules version 6: that is its next item. It does not spread out against a
   breath, take cover, block a doorway on purpose, guard an ally or flank.
 - It does not weigh what a better target is worth against the attack that leaving costs: it only asks whether it
   can afford the attack.
