@@ -553,7 +553,10 @@ reactions, and die at 0 Hit Points. For heroes that means as well:
   rules, and may take an opportunity attack it can afford on the way.
 - A druid takes no form for the Temporary Hit Points alone, for the Armor Class or the Speed, or to get nearer to somebody it cannot
   attack this turn, and does not count the Advantage a lion has beside an ally (Pack Tactics) when it chooses. It has one form of
-  the several it knows.
+  the several it knows. A Frightened druid does not reckon with the ground it may not cross towards what it fears: now and then it takes the
+  form and then gets at nobody (in fights of random monsters 12 of 5,632 forms bit nobody on their first turn, some of them for this reason).
+- No event of a fight's log says that a druid takes a form or leaves it: whoever reads the log sees its attacks change, and not where its
+  Temporary Hit Points and its other Armor Class come from.
 - Nobody plays what else a use of Wild Shape pays for: Land's Aid (damage and a heal in an area), Nature's Sanctuary, Wild Companion,
   and the slot and the use that Wild Resurgence exchanges. A form does not last from one fight of a day into the next, though by the
   text it lasts for hours.

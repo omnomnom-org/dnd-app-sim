@@ -583,7 +583,7 @@ The mean of the twelve builds alone falls by at most 0.014, that of the thirteen
 - **What it loses is the Temporary Hit Points.** They were 6, 10, 22 and 34 a use, two uses a fight, and cost the druid no spell. By
   the text a druid that is in a form casts nothing, so it takes none while it has a slot for a spell, and gets 3, 5, 11 or 17 when it does.
 - **At levels 11 and 17 the form is seldom taken.** Produce Flame grows with the druid, and no Beast of Challenge Rating 1 does as much.
-  Alone, one fight in eighty at level 11 and none at level 17 comes out otherwise without any Wild Shape. In a party of level 17 it is worth
+  Alone, one fight in eighty at level 11 and none at level 17 goes otherwise without any Wild Shape; one in 600 has another winner. In a party of level 17 it is worth
   0.02, nearly all of it a party of three against remorhazes, which fire does not hurt.
 - **At level 3 the form is worth 0.13 alone and 0.02 in a party** (what-if runs without any Wild Shape: 0.54 and 0.79), with a Bite of 11
   where the cantrip deals 4.5. Alone, 0.08 of it comes from not keeping its own form for slots that only heal; in 14,400 fights of a party

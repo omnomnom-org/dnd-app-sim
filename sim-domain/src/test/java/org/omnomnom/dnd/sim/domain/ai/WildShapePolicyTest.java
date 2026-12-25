@@ -269,6 +269,17 @@ class WildShapePolicyTest {
         assertThat(deeds(druid, aFoe(NEAR))).containsExactly(FLAME);
     }
 
+    /** With its Speed halved it is a Beast of 20 ft in the form of one of 40: it bites 25 ft from where it stands and not 30. */
+    @ParameterizedTest
+    @CsvSource({"10, Bite at foe", "11, Flame"})
+    void whatSlowsTheDruidSlowsTheBeast(int x, String deed) {
+        Combatant druid = aDruid(beast(40, 1, aBite(SPELL_ATTACK, 11)));
+        druid.applyEffect(EffectSpec.of("web", "Slowed", Ending.OPEN).limiting(Limits.NONE.withSpeed(Limits.Speed.HALVED)));
+
+        assertThat(deeds(druid, aFoe(x))).containsExactly(deed);
+        assertThat(druid.activeForm() != null).isEqualTo(BITES_IT.equals(deed));
+    }
+
     /**
      * The far one is nearly down and the one to attack; the Beast gets only at the other. So the 5 Hit Points the far one has left
      * are no measure of the form, and that the other is proof against its Bite is.
