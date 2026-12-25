@@ -54,10 +54,10 @@ final class Rolls {
 
     /**
      * What bears on an attack roll by {@code self} against {@code target} whatever the attack is made with, a weapon or
-     * a spell: the conditions of both, what the target's features let the attacker or take from it, and what waits for this roll (the Disadvantage on "the next attack roll it
-     * makes", the Advantage on "the next attack roll made against" it), which the roll uses up, hit or miss. So this
-     * is asked once for each attack roll that is made. What the weapon and the features of the two bring is added by
-     * the caller, who then nets everything once.
+     * a spell: the conditions of both, what the target's features give an attacker or take from it, and what waits for
+     * this roll (the Disadvantage on "the next attack roll it makes", the Advantage on "the next attack roll made
+     * against" it), which the roll uses up, hit or miss. So this is asked once for each attack roll that is made. What
+     * the weapon and the attacker's features bring is added by the caller, who then nets everything once.
      */
     Circumstances attackCircumstances(Combatant self, Combatant target) {
         return Conditions.attackAdvantage(self, target, ctx.distanceFt(self, target) <= MELEE_FT, ctx.roster()::isThere)

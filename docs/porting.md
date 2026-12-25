@@ -386,7 +386,8 @@ immunities, Regeneration, the generated mechanics file, fidelity tiers on the AP
 saving throw for damage, area shapes on the grid, Recharge and uses a day, legendary save options, the turn policy's
 choice between a save action and attacks, the `ability` and `recharge` events) are done, and of phase 3 what a hit
 and a failed save do beyond damage (conditions with a source and an ending, holds and escapes, the `condition` event;
-rules version 5); see [monster-fidelity.md](monster-fidelity.md) for the rest of phases 3 and 4. The first package of
+rules version 5), and the traits and reactions many stat blocks share, with monsters that die at 0 Hit Points (rules version
+7); see [monster-fidelity.md](monster-fidelity.md) for the rest of phases 3 and 4. The first package of
 hero correctness (ability scores,
 armor and its legality, class numbers, legal spell packages, the fillers) is done; see
 [hero-builds.md](hero-builds.md) for what it covers and what is left. Movement is done as far as walking goes: a

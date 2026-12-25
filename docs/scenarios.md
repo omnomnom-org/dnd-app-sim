@@ -49,28 +49,28 @@ only, who is one character with one turn a round and loses most fights the book 
 
 ### The roster
 
-`MonsterRoster` is an ordered list of 59 monsters (29 of fidelity `full`, the others `partial`).
+`MonsterRoster` is an ordered list of 59 monsters (39 of fidelity `full`, the others `partial`).
 It says which monsters the benchmark's world holds; it carries no counts and no difficulty.
 
 | Challenge rating | XP (seed) | Monsters, in roster order (kind; fidelity) |
 |---|---|---|
 | 1/8 | 25 | `goblin-minion` (ranged; partial), `bandit` (ranged; full), `guard` (ranged; full) |
-| 1/4 | 50 | `goblin-warrior` (ranged; partial), `skeleton` (ranged; full), `wolf` (melee; partial), `grimlock` (melee; full) |
-| 1/2 | 100 | `hobgoblin-warrior` (ranged; partial), `gnoll-warrior` (ranged; partial), `black-bear` (melee; full), `scout` (ranged; full), `worg` (melee; full) |
-| 1 | 200 | `bugbear-warrior` (ranged; partial), `dire-wolf` (melee; partial), `brown-bear` (melee; full), `tiger` (melee; partial) |
-| 2 | 450 | `ogre` (ranged; full), `berserker` (melee; partial), `bandit-captain` (ranged; partial), `polar-bear` (melee; full), `black-dragon-wyrmling` (area; full) |
-| 3 | 700 | `owlbear` (melee; full), `winter-wolf` (area; partial), `knight` (ranged; partial), `manticore` (ranged; full), `hell-hound` (area; partial) |
+| 1/4 | 50 | `goblin-warrior` (ranged; partial), `skeleton` (ranged; full), `wolf` (melee; full), `grimlock` (melee; full) |
+| 1/2 | 100 | `hobgoblin-warrior` (ranged; full), `gnoll-warrior` (ranged; partial), `black-bear` (melee; full), `scout` (ranged; full), `worg` (melee; full) |
+| 1 | 200 | `bugbear-warrior` (ranged; partial), `dire-wolf` (melee; full), `brown-bear` (melee; full), `tiger` (melee; partial) |
+| 2 | 450 | `ogre` (ranged; full), `berserker` (melee; full), `bandit-captain` (ranged; full), `polar-bear` (melee; full), `black-dragon-wyrmling` (area; full) |
+| 3 | 700 | `owlbear` (melee; full), `winter-wolf` (area; full), `knight` (ranged; full), `manticore` (ranged; full), `hell-hound` (area; full) |
 | 4 | 1,100 | `ettin` (melee; full), `guard-captain` (ranged; full), `red-dragon-wyrmling` (area; full), `wereboar-human` (ranged; full) |
 | 5 | 1,800 | `troll` (melee; partial), `hill-giant` (ranged; full), `werebear-human` (ranged; full), `earth-elemental` (ranged; full), `triceratops` (melee; partial) |
 | 6 | 2,300 | `wyvern` (melee; full), `young-white-dragon` (area; full), `mammoth` (melee; partial), `medusa` (ranged; partial) |
 | 7 | 2,900 | `stone-giant` (ranged; partial), `young-black-dragon` (area; full), `shield-guardian` (melee; full), `giant-ape` (area; full) |
 | 8 | 3,900 | `hezrou` (melee; partial), `tyrannosaurus-rex` (melee; full), `frost-giant` (ranged; partial), `young-green-dragon` (area; full), `hydra` (melee; partial) |
-| 9 | 5,000 | `fire-giant` (ranged; partial), `young-blue-dragon` (area; full), `bone-devil` (melee; partial) |
+| 9 | 5,000 | `fire-giant` (ranged; partial), `young-blue-dragon` (area; full), `bone-devil` (melee; full) |
 | 10 | 5,900 | `young-red-dragon` (area; full), `stone-golem` (ranged; partial) |
 | 11 | 7,200 | `remorhaz` (melee; partial) |
 | 13 | 10,000 | `adult-white-dragon` (area; partial; legendary) |
 | 15 | 13,000 | `purple-worm` (melee; partial) |
-| 16 | 15,000 | `iron-golem` (area; partial) |
+| 16 | 15,000 | `iron-golem` (area; full) |
 | 19 | 22,000 | `balor` (melee; partial) |
 | 20 | 25,000 | `ancient-white-dragon` (area; partial; legendary) |
 
