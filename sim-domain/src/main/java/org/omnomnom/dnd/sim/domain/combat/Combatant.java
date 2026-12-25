@@ -474,13 +474,13 @@ public final class Combatant {
     /**
      * The effective response to a damage type, combining static defenses with any feature-granted resistance (for
      * example Rage). Static immunity or vulnerability wins; otherwise a feature resistance upgrades a normal
-     * response to resistant. A Petrified creature is resistant to all it is not immune to. The seed: "Resist Damage. You have
-     * Resistance to all damage."
+     * response to resistant. A Petrified creature is resistant to all it is not immune to, beside a vulnerability it has. The
+     * seed: "Resist Damage. You have Resistance to all damage."
      */
     public DamageResponse damageResponseFor(DamageType type) {
         DamageResponse base = damageResponses.getOrDefault(type, DamageResponse.NORMAL);
         if (base != DamageResponse.IMMUNE && effects.has(Condition.PETRIFIED)) {
-            return DamageResponse.RESISTANT;
+            return base == DamageResponse.VULNERABLE ? DamageResponse.RESISTANT_AND_VULNERABLE : DamageResponse.RESISTANT;
         }
         if (base != DamageResponse.NORMAL) {
             return base;

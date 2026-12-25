@@ -95,7 +95,8 @@ Details that matter when reading results:
 - **Save actions.** The creature aims the area, and every opponent in it saves against the DC the stat block prints.
   The damage is rolled once and shared. A failed save takes all of it; a successful one takes half (72 actions) or
   none (the other 70, the 35 without damage among them), each damage type halved and rounded down on its own.
-  Resistance, immunity and vulnerability then apply to each damage type. All the saves are made before any damage is
+  Resistance, immunity and vulnerability then apply to each damage type; a creature that has both Resistance and a
+  vulnerability takes half, rounded down, and then twice that. All the saves are made before any damage is
   applied, so a paladin's aura or a buff that is up when the breath comes helps every victim, even if the breath then
   drops the paladin or breaks the caster's concentration.
 - **Recharge and uses a day.** Every limited action starts a fight ready. Using a Recharge action spends it. At the
@@ -306,7 +307,10 @@ Since rules version 12. What follows holds for whoever causes it; today only mon
 at which point it repeats the save, ending the effect on itself on a success. Second Failure: The target has the
 Unconscious condition for 1 minute." The creature repeats the save once, at the end of its next turn; a turn that was
 going on when the effect came is not that turn. A success ends it, a failure brings the second stage in its place. A
-success at the first save is a success, and nothing follows. Twelve rows have two stages:
+success at the first save is a success, and nothing follows. **Several of one name share the save:** a hero that has
+failed against three gazes repeats one save at the end of its next turn, against the highest of their DCs. A success
+ends all three, and a failure turns it to stone once. It is the same with a save that is repeated at the end of every
+turn, whoever asks for it. Effects of different names ask for a save each. Twelve rows have two stages:
 
 | First failure | Second failure | Whose |
 | --- | --- | --- |
@@ -314,9 +318,11 @@ success at the first save is a success, and nothing follows. Twelve rows have tw
 | Incapacitated | Paralyzed for a minute, with the save again at the end of each turn | the four silver dragons' Paralyzing Breath |
 | Restrained | Petrified | the basilisk's and the medusa's Petrifying Gaze, the gorgon's Petrifying Breath, the cockatrice's Petrifying Bite |
 
-Nothing in a fight ends the stone: the cockatrice's lasts 24 hours, and the other three texts give no end.
+Nothing in a fight ends the stone: the cockatrice's lasts 24 hours, and the other three texts give no end. In the seed
+the Greater Restoration spell does (level 5, an action, touch, 100 GP of diamond dust), and the simulator lacks it.
 
-**Stone.** A Petrified creature has Resistance to all damage it is not immune to and cannot be Poisoned (the seed).
+**Stone.** A Petrified creature has Resistance to all damage it is not immune to, beside a vulnerability it may have, and
+cannot be Poisoned (the seed).
 **One that nothing in the fight can turn back is out of it**, as one at 0 Hit Points is: nobody attacks it, heals it or
 waits for it, and a side of which everybody is down or of stone has lost. It keeps its cell and its Hit Points, and an
 area that catches it still hurts it. A lone hero of stone has lost; in the figures of an evaluation one is no survivor
@@ -821,7 +827,8 @@ These are choices, not facts from the SRD. Each is visible in the overrides file
   | A monster's death | "A monster dies the instant it drops to 0 Hit Points, although a Dungeon Master can ignore this rule for an individual monster and treat it like a character." No monster is excepted here | `Vitals` |
   | Bloodied | "A creature is Bloodied while it has half its Hit Points or fewer remaining." The seed's stat blocks use the word and do not explain it | `Combatant.isBloodied` |
   | What is magical | An effect made by a spell, a magic item or something a rule calls magical; so a monk's Stunning Strike is not, nor is a monster's own action. In a sentence of our own, not of the book | `SavingThrow` |
-  | Two effects of one name | "When two or more game features have the same name, only the effects of one of them, the most potent one, apply while the durations of the effects overlap." So three creatures that slow with one attack slow no more than one does, and three poisons of one name hurt once a turn | `StatusEffects.slowed`, `StatusEffects.ongoing` |
+  | Two effects of one name | "When two or more game features have the same name, only the effects of one of them, the most potent one, apply while the durations of the effects overlap." So three creatures that slow with one attack slow no more than one does, three poisons of one name hurt once a turn, and three gazes ask for one save at the end of a turn, against the highest DC, which counts for all of them | `StatusEffects.slowed`, `StatusEffects.ongoing`, `Effects.endOfTurnOf` |
+  | Resistance and vulnerability to one type | "Resistance is applied second; and Vulnerability is applied third." Today only a creature of stone can have both | `DamageMitigation.applyResponse` |
   | Moved by somebody else | "You also don't provoke an Opportunity Attack when you Teleport or when you are moved without using your movement, action, Bonus Action, or Reaction." | `ForcedMovement` |
   | When a grapple ends | "The condition also ends if the grappler has the Incapacitated condition or if the distance between the Grappled target and the grappler exceeds the grapple's range." | `Effects.breakHolds` |
 
@@ -833,11 +840,13 @@ These are choices, not facts from the SRD. Each is visible in the overrides file
 - **A line on the grid.** A push goes from cell to cell along the straight line from the monster through the creature,
   to the nearest cell of each step, and of two as near to the one farther from the monster: the same line whichever way
   it is turned.
-- **Stone is for good.** A creature that nothing in the fight turns back is out of it, and nobody has the spell that would.
+- **Stone is for good.** A creature that nothing in the fight turns back is out of it. Greater Restoration would turn it
+  back, and nobody here has it: the simulator does not play that spell.
 - **The infernal wound is closed by nobody on purpose.** The Medicine check and the Holy Water of its text are offered
   to nobody: the simulator has neither skills nor flasks.
 - **An aura asks opponents only**, as every area here, though the texts of Stench say "any creature". A hero's species
-  is not known; it counts as a Humanoid for the sea hag, as every hero does.
+  is not known; it counts as a Humanoid for the sea hag, as every hero does. The policy walks its
+  monsters past a ghast of their own side, and lets them stand beside it, as if they were used to it.
 - **A creature that cannot act loses the whole turn**, its movement too, also one that is Stunned and whose Speed the
   text leaves alone: the policy has nothing to walk for.
 - **An effect that lasts ten minutes or an hour lasts the fight**, and nothing that a fight did to a hero goes with it

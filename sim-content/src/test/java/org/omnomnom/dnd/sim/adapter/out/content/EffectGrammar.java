@@ -78,6 +78,9 @@ final class EffectGrammar {
      */
     private record Rule(Pattern sentence, BiPredicate<Matcher, EffectGrammar> fits, BiConsumer<Matcher, EffectGrammar> meaning) {}
 
+    /** A sentence that is read and means nothing in a fight of this simulator. */
+    private static final BiConsumer<Matcher, EffectGrammar> NOTHING_TO_PLAY = (m, g) -> { /* nothing to write down */ };
+
     /** A sentence that begins something of its own. */
     private static final BiPredicate<Matcher, EffectGrammar> ANYWHERE = (m, g) -> true;
     private static final BiPredicate<Matcher, EffectGrammar> ABOUT_A_GRIP = (m, g) -> g.lastHas(EffectsReader.ESCAPE_DC);
@@ -148,7 +151,7 @@ final class EffectGrammar {
                     g.hurting(m);
                 });
         rule(monster, "While Poisoned, the target takes " + ROLLED + " ([A-Z][a-z]+) damage" + EACH_START, ABOUT_POISON, (m, g) -> g.hurting(m));
-        rule(monster, "Emptying a flask of Holy Water on the target ends the effect early", (m, g) -> g.lastHas(EffectsReader.DAMAGE), (m, g) -> { });
+        rule(monster, "Emptying a flask of Holy Water on the target ends the effect early", (m, g) -> g.lastHas(EffectsReader.DAMAGE), NOTHING_TO_PLAY);
         rule(monster, "After 1 minute, it succeeds automatically", (m, g) -> g.lastHas(EffectsReader.REPEAT),
                 (m, g) -> g.last(EffectsReader.REPEAT).put(EffectsReader.UNTIL, EffectsReader.MINUTE));
         rule(monster, "While " + CONDITION + ", the target has the " + CONDITION + " condition",
@@ -170,14 +173,14 @@ final class EffectGrammar {
                 (m, g) -> g.add().put(EffectsReader.UNTIL, "start-of-source-turn").put(EffectsReader.NEXT_ATTACK_AGAINST, "advantage"));
         rule(monster, "the @ has Advantage on the next attack roll it makes before the end of this turn",
                 (m, g) -> g.add().put(EffectsReader.UNTIL, "end-of-this-turn").put(EffectsReader.OWN_NEXT_ATTACK, "advantage"));
-        rule(monster, "The @ gains the target's memories if the target is a Humanoid and is reduced to 0 Hit Points by this action", (m, g) -> { });
-        rule(monster, "Being underwater doesn't grant Resistance to this [A-Z][a-z]+ damage", (m, g) -> { });
+        rule(monster, "The @ gains the target's memories if the target is a Humanoid and is reduced to 0 Hit Points by this action", NOTHING_TO_PLAY);
+        rule(monster, "Being underwater doesn't grant Resistance to this [A-Z][a-z]+ damage", NOTHING_TO_PLAY);
         rule(monster, "If the @ dies outside the Abyss, it gains a new body instantly, reviving with all its Hit Points somewhere in the Abyss",
-                (m, g) -> { });
-        rule(monster, "The chain disappears", (m, g) -> { });
-        rule(monster, "If the target is a flammable object that isn't being worn or carried, it starts burning", (m, g) -> { });
+                NOTHING_TO_PLAY);
+        rule(monster, "The chain disappears", NOTHING_TO_PLAY);
+        rule(monster, "If the target is a flammable object that isn't being worn or carried, it starts burning", NOTHING_TO_PLAY);
         rule(monster, "Hit or Miss: The [a-z]+ magically returns to the @'s hand(?: or hovers within \\d+ feet of the @)? immediately after a ranged attack",
-                (m, g) -> { });
+                NOTHING_TO_PLAY);
     }
 
     /** The one word of a slug that its text has another for: "the horse moved 20+ feet". */

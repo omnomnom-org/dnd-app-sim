@@ -24,16 +24,20 @@ public final class DamageMitigation {
         return mitigate(amount, type, responses, 0);
     }
 
-    /** As {@code mitigate}, but with the response already resolved for the type. */
+    /**
+     * As {@code mitigate}, but with the response already resolved for the type. The order is not in the seed; the 2024 rules as
+     * remembered: "Resistance is applied second; and Vulnerability is applied third."
+     */
     public static int applyResponse(int amount, DamageResponse response, int flatReduction) {
         if (amount <= 0 || response == DamageResponse.IMMUNE) {
             return 0;
         }
         int dmg = Math.max(0, amount - flatReduction);
-        if (response == DamageResponse.RESISTANT) {
+        boolean both = response == DamageResponse.RESISTANT_AND_VULNERABLE;
+        if (both || response == DamageResponse.RESISTANT) {
             dmg = dmg / 2;
         }
-        if (response == DamageResponse.VULNERABLE) {
+        if (both || response == DamageResponse.VULNERABLE) {
             dmg = dmg * 2;
         }
         return dmg;
