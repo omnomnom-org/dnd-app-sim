@@ -223,7 +223,7 @@ class RollCircumstancesTest {
     void aParalyzedCreatureFailsADexteritySaveAndNothingIsDrawn() {
         Combatant paralyzed = saver(ALWAYS);
         paralyzed.addCondition(Condition.PARALYZED);
-        paralyzed.applyBuff(new BuffSpec("bless", "cleric", 10, null, Dice.of(1, 4), 0, false, null));
+        paralyzed.applyBuff(new BuffSpec("bless", "cleric", 10, null, Dice.of(1, 4), 0, false, null, false));
         Skirmish skirmish = Skirmish.on(OPEN, paralyzed);
 
         assertThat(save(skirmish, paralyzed, Ability.DEX, 1).success()).isFalse();

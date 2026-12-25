@@ -31,13 +31,13 @@ class HasteEndsTest {
     private static final String BARD = "bard";
     private static final String FIGHTER = "fighter";
 
-    private static Combatant bard(String id) {
+    private static Combatant bardOf(String id) {
         SpellcastingSpec casting = new SpellcastingSpec(Ability.CHA, List.of(new SpellcastingSpec.Slot(3, 4)), List.of(),
                 List.of(SpellCatalog.HASTE, SpellCatalog.HYPNOTIC_PATTERN, SpellCatalog.BLESS), false);
         return new Combatant(Skirmish.spec(id, Side.PARTY, 40, at(2, 5)).saveBonuses(Map.of(Ability.CON, -1000)).spellcasting(casting).build());
     }
 
-    private static Combatant fighter() {
+    private static Combatant aFighter() {
         return new Combatant(Skirmish.spec(FIGHTER, Side.PARTY, 40, at(4, 5)).attacks(List.of(melee("Sword", 5, 1))).build());
     }
 
@@ -78,8 +78,8 @@ class HasteEndsTest {
 
     @Test
     void whenDamageBreaksTheCastersConcentration() {
-        Combatant bard = bard(BARD);
-        Combatant fighter = fighter();
+        Combatant bard = bardOf(BARD);
+        Combatant fighter = aFighter();
         Combatant ogre = ogre();
         Skirmish skirmish = hasted(bard, fighter, ogre);
 
@@ -93,8 +93,8 @@ class HasteEndsTest {
 
     @Test
     void whenTheCasterDrops() {
-        Combatant bard = bard(BARD);
-        Combatant fighter = fighter();
+        Combatant bard = bardOf(BARD);
+        Combatant fighter = aFighter();
         Combatant ogre = ogre();
         Skirmish skirmish = hasted(bard, fighter, ogre);
 
@@ -106,8 +106,8 @@ class HasteEndsTest {
 
     @Test
     void whenTheCasterTurnsToAnotherSpell() {
-        Combatant bard = bard(BARD);
-        Combatant fighter = fighter();
+        Combatant bard = bardOf(BARD);
+        Combatant fighter = aFighter();
         Combatant ogre = ogre();
         Skirmish skirmish = hasted(bard, fighter, ogre);
 
@@ -122,8 +122,8 @@ class HasteEndsTest {
      */
     @Test
     void whenItsRoundsRunOut() {
-        Combatant bard = bard(BARD);
-        Combatant fighter = fighter();
+        Combatant bard = bardOf(BARD);
+        Combatant fighter = aFighter();
         BuffSpec lastRound = new BuffSpec("haste", BARD, 1, null, null, 2, true, BARD, true);
         fighter.applyBuff(lastRound);
         bard.setConcentratingOn("haste");
@@ -153,8 +153,8 @@ class HasteEndsTest {
     /** It ends on a turn of the bearer's own: "its next turn" is the one after. */
     @Test
     void onTheBearersOwnTurnItIsTheNextOneThatIsLost() {
-        Combatant bard = bard(BARD);
-        Combatant fighter = fighter();
+        Combatant bard = bardOf(BARD);
+        Combatant fighter = aFighter();
         Combatant ogre = ogre();
         Skirmish skirmish = hasted(bard, fighter, ogre);
         skirmish.effects().turnStarts(fighter);
@@ -169,7 +169,7 @@ class HasteEndsTest {
     /** What the bearer sustained itself ends with its Haste: it is Incapacitated. */
     @Test
     void theBearerLosesItsOwnConcentration() {
-        Combatant bard = bard(BARD);
+        Combatant bard = bardOf(BARD);
         Combatant ranger = new Combatant(Skirmish.spec("ranger", Side.PARTY, 40, at(4, 5))
                 .spellcasting(new SpellcastingSpec(Ability.WIS, List.of(), List.of(), List.of(SpellCatalog.HUNTERS_MARK), false)).build());
         ranger.setConcentratingOn(SpellCatalog.HUNTERS_MARK.id());
@@ -190,7 +190,7 @@ class HasteEndsTest {
      */
     @Test
     void aCasterThatHastedItselfCannotTurnToAnotherSpell() {
-        Combatant bard = bard(BARD);
+        Combatant bard = bardOf(BARD);
         Combatant ogre = new Combatant(Skirmish.spec("ogre", Side.ENEMY, 40, at(20, 5)).saveBonuses(Map.of(Ability.WIS, -1000)).build());
         Skirmish skirmish = hasted(bard, bard, ogre);
         TurnApi turn = skirmish.turnOf(bard, SPEED);
@@ -207,10 +207,10 @@ class HasteEndsTest {
     /** The bearer is hasted all the while: the first caster stops concentrating and nobody is lethargic. */
     @Test
     void aHasteThatAnotherCasterTakesOverHasNotEnded() {
-        Combatant bard = bard(BARD);
-        Combatant second = bard("second");
+        Combatant bard = bardOf(BARD);
+        Combatant second = bardOf("second");
         second.setPosition(at(2, 6));
-        Combatant fighter = fighter();
+        Combatant fighter = aFighter();
         Skirmish skirmish = hasted(bard, fighter, second, ogre());
 
         assertThat(skirmish.turnOf(second, SPEED).castSpell(SpellCatalog.HASTE, fighter)).isPresent();
@@ -224,8 +224,8 @@ class HasteEndsTest {
 
     @Test
     void neitherTheDeadNorTheBlessedAreLethargic() {
-        Combatant bard = bard(BARD);
-        Combatant fighter = fighter();
+        Combatant bard = bardOf(BARD);
+        Combatant fighter = aFighter();
         Combatant ogre = ogre();
         Skirmish skirmish = hasted(bard, fighter, ogre);
         skirmish.applier().applySpellDamage(ogre, fighter, 1000);
@@ -233,8 +233,8 @@ class HasteEndsTest {
         skirmish.resolvers().concentration().end(bard);
         assertThat(skirmish.of(ConditionChange.class)).isEmpty();
 
-        Combatant blesser = bard(BARD);
-        Combatant blessed = fighter();
+        Combatant blesser = bardOf(BARD);
+        Combatant blessed = aFighter();
         Skirmish blessing = Skirmish.on(OPEN, blesser, blessed, ogre());
         assertThat(blessing.turnOf(blesser, SPEED).castSpell(SpellCatalog.BLESS, blessed, 3, false)).isPresent();
         blessing.resolvers().concentration().end(blesser);
@@ -245,8 +245,8 @@ class HasteEndsTest {
     /** A creature healed off the floor before its next turn is still under it. */
     @Test
     void itComesUponABearerAtNoHitPoints() {
-        Combatant bard = bard(BARD);
-        Combatant fighter = fighter();
+        Combatant bard = bardOf(BARD);
+        Combatant fighter = aFighter();
         Combatant ogre = ogre();
         Skirmish skirmish = hasted(bard, fighter, ogre);
         skirmish.applier().applySpellDamage(ogre, fighter, 40);
@@ -259,7 +259,7 @@ class HasteEndsTest {
     /** The fight is over: what the hero sustained on itself ends, and it goes into the next one able to act. */
     @Test
     void theEndOfTheFightImposesNothing() {
-        Combatant bard = bard(BARD);
+        Combatant bard = bardOf(BARD);
         hasted(bard, bard, ogre());
 
         bard.leaveTheFight();

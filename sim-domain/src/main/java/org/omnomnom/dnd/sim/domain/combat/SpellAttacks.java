@@ -31,9 +31,9 @@ final class SpellAttacks {
      */
     Outcome make(Cast c, SpellKind.AttackDamage ad) {
         // Beam count: level-based (Eldritch Blast) or the upcast-ray path.
-        int rays = ad.beams() != null
-                ? ad.beams().applyAsInt(c.self().level())
-                : Spell.raysAt(ad, c.slotLevel(), Math.max(1, c.spell().level()));
+        int rays = ad.beams() == null
+                ? Spell.raysAt(ad, c.slotLevel(), Math.max(1, c.spell().level()))
+                : ad.beams().applyAsInt(c.self().level());
         Dice damage = ad.damage().at(c.slotLevel(), c.self().level());
         // Agonizing Blast adds the caster's spell modifier to each beam's damage.
         int perBeamBonus = ad.addSpellMod() ? c.spellMod() : 0;

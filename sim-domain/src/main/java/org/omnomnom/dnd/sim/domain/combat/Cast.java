@@ -28,6 +28,6 @@ record Cast(Combatant self, Spell spell, Combatant target, List<Combatant> thenA
 
     /** The caster's spellcasting modifier, or 0 if it has no spellcasting ability. */
     int spellMod() {
-        return self.spellAbility() != null ? self.abilityMod(self.spellAbility()) : 0;
+        return self.spellAbility() == null ? 0 : self.abilityMod(self.spellAbility());
     }
 }

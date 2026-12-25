@@ -42,7 +42,7 @@ class MarksTest {
     /** Fails every Constitution save. */
     private static final Map<Ability, Integer> FRAIL = Map.of(Ability.CON, -1000);
 
-    private static CombatantSpec.Builder caster() {
+    private static CombatantSpec.Builder casterSpec() {
         SpellcastingSpec casting = new SpellcastingSpec(Ability.CHA, List.of(new SpellcastingSpec.Slot(1, 3), new SpellcastingSpec.Slot(2, 3)),
                 List.of(SpellCatalog.ELDRITCH_BLAST), List.of(MARK, HEX, SpellCatalog.HOLD_PERSON), false);
         return Skirmish.spec(CASTER, Side.PARTY, 60, at(2, 5)).abilities(AbilityScores.of(10, 10, 10, 10, 10, 30))
@@ -51,11 +51,11 @@ class MarksTest {
 
     /** A ranger has the free uses of Favored Enemy. */
     private static Combatant ranger(FeatureFactory... features) {
-        return new Combatant(caster().features(List.of(features)).resources(List.of(ResourceSpec.longRest(ResourceIds.HUNTERS_MARK, USES))).build());
+        return new Combatant(casterSpec().features(List.of(features)).resources(List.of(ResourceSpec.longRest(ResourceIds.HUNTERS_MARK, USES))).build());
     }
 
     private static Combatant warlock() {
-        return new Combatant(caster().build());
+        return new Combatant(casterSpec().build());
     }
 
     private static Combatant foe(String id, int x) {
@@ -408,7 +408,7 @@ class MarksTest {
     /** Eight swords at the marked creature and eight at another: the first have Advantage. */
     @Test
     void preciseHunterAttacksTheMarkedCreatureWithAdvantage() {
-        Combatant ranger = new Combatant(caster().features(List.of(PreciseHunterFeature::new)).extraAttacks(15).build());
+        Combatant ranger = new Combatant(casterSpec().features(List.of(PreciseHunterFeature::new)).extraAttacks(15).build());
         Combatant prey = foe(PREY, 3);
         Combatant other = foe("other", 1);
         Skirmish skirmish = Skirmish.on(OPEN, ranger, prey, other);

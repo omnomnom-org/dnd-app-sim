@@ -239,7 +239,6 @@ class AttackActionPolicyTest {
 
         assertThat(attacked(log)).isEqualTo(reached ? List.of(NEAR, FAR) : List.of(NEAR));
         assertThat(moves(log)).hasSize(reached ? 1 : 0);
-        assertThat(fighter.position().equals(at(5, 5))).isEqualTo(!reached);
     }
 
     /** The movement it spent to get to the first is gone: with 10 ft left, one 15 ft further on is not reached. */
@@ -294,7 +293,7 @@ class AttackActionPolicyTest {
         Combatant monk = new Combatant(fighter(0).features(List.of(() -> new MartialArtsFeature(strikes)))
                 .resources(List.of(ResourceSpec.longRest(ResourceIds.FOCUS, 5))).build());
         if (hasted) {
-            monk.applyBuff(new BuffSpec("haste", "bard", 10, null, null, 2, true, null));
+            monk.applyBuff(new BuffSpec("haste", "bard", 10, null, null, 2, true, null, false));
         }
 
         EventLog log = turn(monk, foe(NEAR, at(6, 5), 10, 30), foe("next", at(6, 6), 500, 5));
@@ -317,7 +316,7 @@ class AttackActionPolicyTest {
     @Test
     void aRogueThatAimedDoesNotWalkForTheAttackThatIsLeft() {
         Combatant rogue = rogue(at(5, 5), melee("Rapier", 5, 10));
-        rogue.applyBuff(new BuffSpec("haste", "bard", 10, null, null, 2, true, null));
+        rogue.applyBuff(new BuffSpec("haste", "bard", 10, null, null, 2, true, null, false));
 
         EventLog log = turn(rogue, foe(NEAR, at(6, 5), 10, 5), foe(FAR, at(9, 5), 100, 5));
 

@@ -471,7 +471,7 @@ class CharacterCompilerTest {
                 Map.of("rogue-steady-aim", 3));
         Combatant two = CharacterCompiler.compile(BuildSpec.builder("R", rogue, 2, AbilityScores.allTens(), RAPIER).build());
         Combatant three = CharacterCompiler.compile(BuildSpec.builder("R", rogue, 3, AbilityScores.allTens(), RAPIER).build());
-        assertThat(two.features()).noneMatch(Feature::steadyAim);
+        assertThat(two.features()).filteredOn(Feature::steadyAim).isEmpty();
         assertThat(three.features()).anyMatch(Feature::steadyAim);
     }
 

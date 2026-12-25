@@ -341,7 +341,7 @@ class SaveActionTest {
         SaveAction breath = against(FIRE_BREATH, dc);
         Combatant hero = hero("h0", EAST, dexSave);
         if (blessing != null) {
-            hero.applyBuff(new BuffSpec("bless", "cleric", 10, null, blessing, 0, false, null));
+            hero.applyBuff(new BuffSpec("bless", "cleric", 10, null, blessing, 0, false, null, false));
         }
         fight(1, api -> api.useSaveAction(breath, EAST), dragon(breath), hero);
         return HERO_HP - hero.hp();
@@ -495,7 +495,7 @@ class SaveActionTest {
 
     /** A creature concentrates only while it sustains something, so the blessing is really on it. */
     private static void concentrateOnABlessingOfItsOwn(Combatant c) {
-        c.applyBuff(new BuffSpec("bless", c.id(), 10, null, null, 0, false, c.id()));
+        c.applyBuff(new BuffSpec("bless", c.id(), 10, null, null, 0, false, c.id(), false));
         c.setConcentratingOn("bless");
     }
 
@@ -602,7 +602,7 @@ class SaveActionTest {
             caster.setConcentratingOn("bless");
             // The friend's save succeeds only with the buff the caster is concentrating on.
             Combatant friend = hero("friend", new Cell(7, 5), FAILS);
-            friend.applyBuff(new BuffSpec("bless", "caster", 10, null, flat(100), 0, false, "caster"));
+            friend.applyBuff(new BuffSpec("bless", "caster", 10, null, flat(100), 0, false, "caster", false));
             Combatant dragon = dragon(FIRE_BREATH);
             EventLog log = casterFirst
                     ? fight(1, api -> api.useSaveAction(FIRE_BREATH, EAST), dragon, caster, friend)

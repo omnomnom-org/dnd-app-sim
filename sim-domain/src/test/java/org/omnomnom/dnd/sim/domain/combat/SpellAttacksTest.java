@@ -34,7 +34,7 @@ class SpellAttacksTest {
             SpellKind.AttackDamage.of((slot, level) -> Dice.of(0, 1, EACH), DamageType.FIRE).withRays(RAYS));
 
     /** Its attack bonus of 13 misses Armor Class 1 on a natural 1 only, and none comes up in these tests. */
-    private static Combatant mage() {
+    private static Combatant aMage() {
         return new Combatant(Skirmish.spec(MAGE, Side.PARTY, 40, at(2, 5)).abilities(AbilityScores.of(10, 10, 10, 30, 10, 10))
                 .spellcasting(new SpellcastingSpec(Ability.INT, List.of(new SpellcastingSpec.Slot(2, 3)), List.of(),
                         List.of(THREE_RAYS), false)).build());
@@ -58,7 +58,7 @@ class SpellAttacksTest {
         Combatant ally = Skirmish.hero("ally", 100, at(5, 5));
         Combatant next = foe("next", 14, 100);
         Combatant after = foe("after", 8, 100);
-        Combatant mage = mage();
+        Combatant mage = aMage();
         Skirmish skirmish = Skirmish.on(OPEN, mage, target, tooFar, down, ally, next, after);
 
         assertThat(skirmish.turnOf(mage, SPEED).castSpell(THREE_RAYS, target, 2, false, List.of(target, tooFar, down, ally, next, after)))
@@ -77,7 +77,7 @@ class SpellAttacksTest {
         Combatant one = foe("first", 6, EACH);
         Combatant two = foe("second", 7, EACH);
         Combatant three = foe("third", 8, 100);
-        Combatant mage = mage();
+        Combatant mage = aMage();
         Skirmish skirmish = Skirmish.on(OPEN, mage, one, two, three);
 
         skirmish.turnOf(mage, SPEED).castSpell(THREE_RAYS, one, 2, false, List.of(two, three));
@@ -91,7 +91,7 @@ class SpellAttacksTest {
     void whileTheTargetStandsEveryRayGoesAtIt() {
         Combatant target = foe("target", 6, 100);
         Combatant other = foe("other", 7, 100);
-        Combatant mage = mage();
+        Combatant mage = aMage();
         Skirmish skirmish = Skirmish.on(OPEN, mage, target, other);
 
         skirmish.turnOf(mage, SPEED).castSpell(THREE_RAYS, target, 2, false, List.of(other));
@@ -105,7 +105,7 @@ class SpellAttacksTest {
     void withNobodyNamedTheRaysThatAreLeftAreLost() {
         Combatant target = foe("target", 6, EACH);
         Combatant other = foe("other", 7, 100);
-        Combatant mage = mage();
+        Combatant mage = aMage();
         Skirmish skirmish = Skirmish.on(OPEN, mage, target, other);
 
         assertThat(skirmish.turnOf(mage, SPEED).castSpell(THREE_RAYS, target)).hasValue(EACH);
@@ -120,7 +120,7 @@ class SpellAttacksTest {
     void theStreamOfARayNamesWhomItGoesAt() {
         Combatant target = foe("target", 6, EACH);
         Combatant next = foe("next", 7, 100);
-        Combatant mage = mage();
+        Combatant mage = aMage();
         Skirmish skirmish = Skirmish.on(OPEN, mage, target, next);
 
         skirmish.turnOf(mage, SPEED).castSpell(THREE_RAYS, target, 2, false, List.of(next));

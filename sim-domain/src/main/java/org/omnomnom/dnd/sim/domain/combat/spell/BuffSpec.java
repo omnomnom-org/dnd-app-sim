@@ -24,12 +24,4 @@ public record BuffSpec(
         int acBonus,
         boolean extraAttackAction,
         String concentrationOwner,
-        boolean endsInLethargy) {
-
-    /** A buff that is over when it ends. */
-    public BuffSpec(
-            String id, String source, int rounds, Dice attackBonusDice, Dice saveBonusDice, int acBonus, boolean extraAttackAction,
-            String concentrationOwner) {
-        this(id, source, rounds, attackBonusDice, saveBonusDice, acBonus, extraAttackAction, concentrationOwner, false);
-    }
-}
+        boolean endsInLethargy) {}

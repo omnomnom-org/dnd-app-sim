@@ -38,7 +38,7 @@ class CombatantStateTest {
     // ---- buffs ---------------------------------------------------------------------------------
 
     private static BuffSpec bless(String source, int rounds) {
-        return new BuffSpec("bless", source, rounds, Dice.of(1, 4), Dice.of(1, 4), 0, false, source);
+        return new BuffSpec("bless", source, rounds, Dice.of(1, 4), Dice.of(1, 4), 0, false, source, false);
     }
 
     @Test
@@ -56,7 +56,7 @@ class CombatantStateTest {
     @Test
     void buffsAggregateAcAndExpire() {
         Combatant c = make();
-        c.applyBuff(new BuffSpec("haste", "bard", 1, null, null, 2, true, null));
+        c.applyBuff(new BuffSpec("haste", "bard", 1, null, null, 2, true, null, false));
         assertThat(c.effectiveAc()).isEqualTo(16 + 2);
         assertThat(c.hasExtraAttackAction()).isTrue();
         assertThat(c.buffSourceFor("haste")).isEqualTo("bard");
@@ -80,7 +80,7 @@ class CombatantStateTest {
     @Test
     void aLongRestEndsWhatTheCreatureWasConcentratingOnAndLeavesWhatOthersPlacedOnIt() {
         Combatant c = make();
-        c.applyBuff(new BuffSpec("haste", "other", 1000, null, null, 2, true, c.id()));
+        c.applyBuff(new BuffSpec("haste", "other", 1000, null, null, 2, true, c.id(), false));
         c.applyEffect(EffectSpec.of(c.id(), "Trance", new Ending.Rounds(1000), Condition.INCAPACITATED).heldBy(c.id()));
         c.applyBuff(bless("cleric", 1000));
         c.setConcentratingOn("haste");

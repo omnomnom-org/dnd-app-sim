@@ -658,7 +658,7 @@ class SpellTurnPolicyTest {
         e.runRound();
 
         assertThat(castBy(log)).containsExactly(FIREBALL);
-        assertThat(goblins).noneMatch(Combatant::isConscious);
+        assertThat(goblins).hasSize(3).noneMatch(Combatant::isConscious);
         assertThat(sorcerer.resourceCount(ResourceIds.SORCERY)).isEqualTo(POINTS - ResourceIds.QUICKENED_SPELL_COST);
         assertThat(log.of(CombatEvent.Dash.class)).isEmpty();
         assertThat(log.of(CombatEvent.Move.class)).extracting(CombatEvent.Move::costFt).containsExactly(30);

@@ -29,11 +29,11 @@ class SteadyAimTest {
         return Skirmish.spec(ROGUE, Side.PARTY, 40, at(2, 5)).features(List.of(SteadyAimFeature::new)).extraAttacks(1);
     }
 
-    private static Combatant rogue() {
+    private static Combatant aRogue() {
         return new Combatant(rogueSpec().build());
     }
 
-    private static Combatant ogre() {
+    private static Combatant anOgre() {
         return Skirmish.foe(OGRE, at(3, 5), melee("Club", 5, 3));
     }
 
@@ -53,8 +53,8 @@ class SteadyAimTest {
      */
     @Test
     void theNextAttackRollHasAdvantageAndOnlyThatOne() {
-        Combatant rogue = rogue();
-        Combatant ogre = ogre();
+        Combatant rogue = aRogue();
+        Combatant ogre = anOgre();
         Skirmish skirmish = Skirmish.on(OPEN, rogue, ogre);
         List<Integer> expected = new ArrayList<>();
         for (int i = 0; i < 8; i++) {
@@ -81,8 +81,8 @@ class SteadyAimTest {
 
     @Test
     void itCostsTheBonusActionAndIsLoggedAsAnAbility() {
-        Combatant rogue = rogue();
-        Skirmish skirmish = Skirmish.on(OPEN, rogue, ogre());
+        Combatant rogue = aRogue();
+        Skirmish skirmish = Skirmish.on(OPEN, rogue, anOgre());
         TurnApi turn = skirmish.turnOf(rogue, SPEED);
 
         assertThat(turn.steadyAim()).isTrue();
@@ -96,8 +96,8 @@ class SteadyAimTest {
 
     @Test
     void itsSpeedIsNothingUntilTheTurnEnds() {
-        Combatant rogue = rogue();
-        Skirmish skirmish = Skirmish.on(OPEN, rogue, ogre());
+        Combatant rogue = aRogue();
+        Skirmish skirmish = Skirmish.on(OPEN, rogue, anOgre());
         TurnApi turn = skirmish.turnOf(rogue, SPEED);
 
         assertThat(turn.steadyAim()).isTrue();
@@ -114,11 +114,11 @@ class SteadyAimTest {
     /** Its Speed is 0, so it can neither right itself nor walk with the movement a broken grip would give it. */
     @Test
     void nothingElseGivesItItsMovementBack() {
-        Combatant rogue = rogue();
+        Combatant rogue = aRogue();
         rogue.addCondition(Condition.PRONE);
         Limits.Hold weakGrip = new Limits.Hold(0, false, 5, 1, null);
         rogue.applyEffect(EffectSpec.of(OGRE, "Grip", Ending.OPEN, Condition.GRAPPLED).limiting(Limits.NONE.withHold(weakGrip)));
-        Skirmish skirmish = Skirmish.on(OPEN, rogue, ogre());
+        Skirmish skirmish = Skirmish.on(OPEN, rogue, anOgre());
         TurnApi turn = skirmish.turnOf(rogue, SPEED);
         assertThat(turn.steadyAim()).isTrue();
 
@@ -131,8 +131,8 @@ class SteadyAimTest {
 
     @Test
     void aCreatureThatHasTakenAStepCannotAim() {
-        Combatant rogue = rogue();
-        Skirmish skirmish = Skirmish.on(OPEN, rogue, ogre());
+        Combatant rogue = aRogue();
+        Skirmish skirmish = Skirmish.on(OPEN, rogue, anOgre());
         TurnApi turn = skirmish.turnOf(rogue, SPEED);
         assertThat(turn.move(Skirmish.route(at(2, 5), at(2, 6)))).isEqualTo(MoveOutcome.ARRIVED);
 
@@ -146,7 +146,7 @@ class SteadyAimTest {
     /** The second step of the walk leaves the ogre's reach, and its blow brings the walk to an end after one step. */
     @Test
     void aWalkCutShortAfterOneStepIsAMoveAndOneRefusedIsNone() {
-        Combatant rogue = rogue();
+        Combatant rogue = aRogue();
         AttackProfile tangling = AttackProfile.builder("Net", AttackKind.MELEE, 20, Dice.of(0, 1, 1), DamageType.BLUDGEONING)
                 .onHit(Rider.of(Condition.RESTRAINED, Rider.Until.END_OF_THIS_TURN)).build();
         Skirmish skirmish = Skirmish.on(OPEN, rogue, Skirmish.foe(OGRE, at(3, 5), tangling));
@@ -165,9 +165,9 @@ class SteadyAimTest {
     /** Standing up spends movement and takes no step. */
     @Test
     void aCreatureThatStoodUpCanStillAim() {
-        Combatant rogue = rogue();
+        Combatant rogue = aRogue();
         rogue.addCondition(Condition.PRONE);
-        TurnApi turn = Skirmish.on(OPEN, rogue, ogre()).turnOf(rogue, SPEED);
+        TurnApi turn = Skirmish.on(OPEN, rogue, anOgre()).turnOf(rogue, SPEED);
         assertThat(turn.standUp()).isTrue();
         assertThat(turn.steadyAim()).isTrue();
     }
@@ -175,9 +175,9 @@ class SteadyAimTest {
     @Test
     void aCreatureWithoutTheFeatureOrUnableToActCannotAim() {
         Combatant fighter = Skirmish.hero("fighter", 40, at(2, 6));
-        Combatant stunned = rogue();
+        Combatant stunned = aRogue();
         stunned.addCondition(Condition.STUNNED);
-        Skirmish skirmish = Skirmish.on(OPEN, fighter, stunned, ogre());
+        Skirmish skirmish = Skirmish.on(OPEN, fighter, stunned, anOgre());
 
         assertThat(skirmish.turnOf(fighter, SPEED).steadyAim()).isFalse();
         assertThat(skirmish.turnOf(stunned, SPEED).steadyAim()).isFalse();
@@ -188,8 +188,8 @@ class SteadyAimTest {
     /** Eight turns that aim and make no attack, each followed by one that does not aim: nothing is carried over. */
     @Test
     void anAdvantageThatIsNotUsedIsGoneWhenTheTurnEnds() {
-        Combatant rogue = rogue();
-        Combatant ogre = ogre();
+        Combatant rogue = aRogue();
+        Combatant ogre = anOgre();
         Skirmish skirmish = Skirmish.on(OPEN, rogue, ogre);
         List<Integer> expected = new ArrayList<>();
         for (int i = 0; i < 8; i++) {
@@ -204,8 +204,8 @@ class SteadyAimTest {
     /** A save is no attack roll: a Sacred Flame leaves the Advantage for the blow that follows. */
     @Test
     void aSavingThrowDoesNotUseItUp() {
-        Combatant rogue = rogue();
-        Combatant ogre = ogre();
+        Combatant rogue = aRogue();
+        Combatant ogre = anOgre();
         Skirmish skirmish = Skirmish.on(OPEN, rogue, ogre);
         List<Integer> expected = new ArrayList<>();
         for (int i = 0; i < 8; i++) {

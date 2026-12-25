@@ -15,7 +15,7 @@ class StatusEffectsTest {
     }
 
     private static BuffSpec buff(String id, String source, int rounds) {
-        return new BuffSpec(id, source, rounds, null, null, 0, false, null);
+        return new BuffSpec(id, source, rounds, null, null, 0, false, null, false);
     }
 
     @Test
@@ -87,9 +87,9 @@ class StatusEffectsTest {
     @Test
     void endConcentrationBuffsRemovesOnlyTheOwners() {
         StatusEffects e = new StatusEffects(Set.of());
-        e.applyBuff(new BuffSpec("a", "c1", 5, null, null, 0, false, "caster1"));
-        e.applyBuff(new BuffSpec("b", "c2", 5, null, null, 0, false, "caster2"));
-        e.applyBuff(new BuffSpec("c", "c3", 5, null, null, 0, false, "caster1"));
+        e.applyBuff(new BuffSpec("a", "c1", 5, null, null, 0, false, "caster1", false));
+        e.applyBuff(new BuffSpec("b", "c2", 5, null, null, 0, false, "caster2", false));
+        e.applyBuff(new BuffSpec("c", "c3", 5, null, null, 0, false, "caster1", false));
         assertThat(e.endConcentrationBuffs("caster1")).extracting(BuffSpec::id).containsExactly("a", "c");
         assertThat(e.hasBuff("a")).isFalse();
         assertThat(e.hasBuff("c")).isFalse();

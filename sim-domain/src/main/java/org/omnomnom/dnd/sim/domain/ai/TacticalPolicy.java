@@ -286,7 +286,7 @@ public final class TacticalPolicy {
 
     /** How many attack rolls the spell makes, by the caster's level or by the slot. */
     private static int raysOf(Combatant self, Spell spell, SpellKind.AttackDamage ad, int slotLevel) {
-        return ad.beams() != null ? ad.beams().applyAsInt(self.level()) : Spell.raysAt(ad, slotLevel, Math.max(1, spell.level()));
+        return ad.beams() == null ? Spell.raysAt(ad, slotLevel, Math.max(1, spell.level())) : ad.beams().applyAsInt(self.level());
     }
 
     /** What one of its rays deals on average when it hits. */

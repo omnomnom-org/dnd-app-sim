@@ -318,7 +318,7 @@ class ConcentrationTest {
     void theCasterStopsConcentratingWhenTheRoundsOfItsBuffRunOut(int rounds) {
         Combatant bard = casterOf(WIZARD, Side.PARTY, at(2, 5), SpellCatalog.HASTE);
         Combatant hasted = creature("hasted", Side.PARTY, at(4, 5), NEVER);
-        hasted.applyBuff(new BuffSpec("haste", WIZARD, rounds, null, null, 2, true, WIZARD));
+        hasted.applyBuff(new BuffSpec("haste", WIZARD, rounds, null, null, 2, true, WIZARD, false));
 
         EventLog log = idleRound(Skirmish.SEED, bard, "haste", hasted, creature("foe", Side.ENEMY, at(20, 5), NEVER));
 

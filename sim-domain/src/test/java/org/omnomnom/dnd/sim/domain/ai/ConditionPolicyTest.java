@@ -273,7 +273,7 @@ class ConditionPolicyTest {
         assertThat(log.of(CombatEvent.Dash.class)).isEmpty();
         assertThat(hero.isHeld()).isEqualTo(!getsFree);
         assertThat(hero.hasCondition(Condition.PRONE)).isEqualTo(!getsFree);
-        assertThat(hero.position()).isEqualTo(getsFree ? at(7, 5) : at(5, 5));
+        assertThat(hero.position()).isEqualTo(at(getsFree ? 7 : 5, 5));
     }
 
     // ---- a routine and what it holds ----------------------------------------------------------------
