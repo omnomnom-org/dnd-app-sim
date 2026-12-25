@@ -308,6 +308,16 @@ class SqliteContentSourceTest {
         assertThat(source.progression("rogue", 5).martialArtsDie()).isZero();
     }
 
+    /** The druid's class table: Wild Shape twice from level 2, three times from 6 and four times from 17. */
+    @Test
+    void theUsesOfWildShapeComeFromTheDruidsTable() {
+        for (int level = 1; level <= 20; level++) {
+            int expected = level >= 17 ? 4 : level >= 6 ? 3 : level >= 2 ? 2 : 0;
+            assertThat(source.progression("druid", level).wildShapeUses()).as("level %d", level).isEqualTo(expected);
+        }
+        assertThat(source.progression("cleric", 5).wildShapeUses()).isZero();
+    }
+
     /** The levels the builds read by feature slug, and that a feature of another class or level is not had. */
     @Test
     void featureLevelsComeFromTheSeedsFeatureRows() {

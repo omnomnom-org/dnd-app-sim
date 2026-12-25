@@ -13,9 +13,12 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.omnomnom.dnd.sim.adapter.out.content.SqliteContentSource;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.Conditions;
+import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
@@ -202,6 +205,26 @@ class CasterPackagesTest {
         assertThat(hero(BuildClass.CLERIC, CASTING_STAT_FIRST, 5).slotCount(1)).isEqualTo(4);
         assertThat(hero(BuildClass.BARD, CASTING_STAT_FIRST, 5).slotCount(1)).isEqualTo(4);
         assertThat(hero(BuildClass.DRUID, CASTING_STAT_FIRST, 5).slotCount(1)).isEqualTo(4);
+    }
+
+    // ---- Wild Shape ---------------------------------------------------------------------------------------------
+
+    /**
+     * The seed: "You regain one expended use when you finish a Short Rest, and you regain all expended uses when you finish a
+     * Long Rest. You gain additional uses when you reach certain Druid levels".
+     */
+    @ParameterizedTest
+    @CsvSource({"3, 2", "5, 2", "11, 3", "17, 4"})
+    void aDruidHasTheUsesOfItsTableAndGetsOneBackOnAShortRest(int level, int uses) {
+        Combatant druid = hero(BuildClass.DRUID, CASTING_STAT_FIRST, level);
+        assertThat(druid.resourceCount(ResourceIds.WILD_SHAPE)).isEqualTo(uses);
+        druid.spendResource(ResourceIds.WILD_SHAPE, uses);
+
+        druid.shortRest();
+        assertThat(druid.resourceCount(ResourceIds.WILD_SHAPE)).isEqualTo(1);
+
+        druid.longRest();
+        assertThat(druid.resourceCount(ResourceIds.WILD_SHAPE)).isEqualTo(uses);
     }
 
     // ---- spells -------------------------------------------------------------------------------------------------

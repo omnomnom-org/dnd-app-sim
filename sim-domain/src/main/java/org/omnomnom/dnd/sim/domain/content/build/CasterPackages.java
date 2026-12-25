@@ -66,7 +66,7 @@ final class CasterPackages {
             case "bard" -> bard(d, classInfo.hasFeature(MAGICAL_DISCOVERIES, level));
             case "sorcerer" -> sorcerer(d, level);
             case "warlock" -> warlock(d, alwaysPrepared(source.featureText(FIEND_SPELLS)), level);
-            case "druid" -> druid(d, level);
+            case "druid" -> druid(d, level, source.progression(classSlug, level).wildShapeUses());
             default -> {
                 return null;
             }
@@ -196,7 +196,7 @@ final class CasterPackages {
     }
 
     /** A versatile healer and area caster. */
-    private static void druid(Draft d, int level) {
+    private static void druid(Draft d, int level, int wildShapeUses) {
         d.ability = Ability.WIS;
         d.cantrips = List.of(SpellCatalog.PRODUCE_FLAME);
         d.spells = List.of(SpellCatalog.CURE_WOUNDS, SpellCatalog.MOONBEAM);
@@ -206,6 +206,8 @@ final class CasterPackages {
                 Dice.of(2, 6, 2), DamageType.PIERCING).reachFt(5).build();
         WildShapeFeature.BeastForm form = new WildShapeFeature.BeastForm(2 * level, 13, bite);
         d.features.add(() -> new WildShapeFeature(form));
-        d.resources.add(new ResourceSpec(ResourceIds.WILD_SHAPE, 2, Recharge.FULL, Recharge.FULL));
+        // The seed: "You regain one expended use when you finish a Short Rest, and you regain all expended uses when you
+        // finish a Long Rest."
+        d.resources.add(new ResourceSpec(ResourceIds.WILD_SHAPE, wildShapeUses, Recharge.of(1), Recharge.FULL));
     }
 }
