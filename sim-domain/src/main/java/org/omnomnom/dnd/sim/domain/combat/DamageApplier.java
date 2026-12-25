@@ -4,9 +4,10 @@ import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent.ConditionChange;
 
 /**
- * What happens to a creature once damage lands, whatever dealt it: the Down and Death events, the death saves a
- * creature at 0 Hit Points fails by it, the killer's on-kill features, and what the damage does to the effects on the
- * target, to its concentration and to whoever was concentrating on something that held it.
+ * What damage does to a creature, whatever dealt it. All damage of a fight lands here ({@link #land}): what the creature's
+ * defenses leave of each component of it, and the Hit Points it costs. Then what follows ({@link #settle}): the Down and
+ * Death events, the death saves a creature at 0 Hit Points fails by it, the killer's on-kill features, and what the damage
+ * does to the effects on the target, to its concentration and to whoever was concentrating on something that held it.
  */
 final class DamageApplier {
 
@@ -24,24 +25,49 @@ final class DamageApplier {
         return concentration;
     }
 
-    /** Apply spell damage to a target and log any down/death. */
-    int applySpellDamage(Combatant source, Combatant target, int dealt) {
-        boolean wasConscious = target.isConscious();
-        DamageOutcome outcome = target.takeDamage(dealt);
-        settle(source, target, wasConscious, outcome, dealt);
-        return dealt;
+    /**
+     * Damage that has landed on a creature and is to be followed up.
+     *
+     * @param wasConscious the creature's state before the damage
+     * @param dealt the damage after its defenses, whether Temporary Hit Points soaked it up or not
+     */
+    record Landed(boolean wasConscious, DamageOutcome outcome, int dealt) {}
+
+    /** The damage lands and is followed up at once: that of a spell or of a save action. Returns the damage dealt. */
+    int deal(Combatant source, Combatant target, Damage damage) {
+        Landed landed = land(target, damage);
+        if (landed.dealt() > 0) {
+            settle(source, target, landed);
+        }
+        return landed.dealt();
     }
 
     /**
-     * Follow up damage the caller has already applied: log Down, each death save failed because of it, and Death;
+     * The damage lands: each component is reduced by the target's response to its type, its features hear of what is left,
+     * and it loses that many Hit Points at once. Nothing is logged: a weapon attack logs its own event first, and then
+     * has the damage followed up.
+     */
+    Landed land(Combatant target, Damage damage) {
+        int dealt = 0;
+        for (Damage.Component component : damage.components()) {
+            int taken = DamageMitigation.applyResponse(component.amount(), target.damageResponseFor(component.type()));
+            target.noteDamage(component.type(), taken);
+            dealt += taken;
+        }
+        boolean wasConscious = target.isConscious();
+        return new Landed(wasConscious, target.takeDamage(dealt, damage.critical()), dealt);
+    }
+
+    /**
+     * Follow up damage that has landed: log Down, each death save failed because of it, and Death;
      * notify the source's features of a kill; end what damage ends on the target; and settle the target's
      * concentration. A creature that dropped or died stops concentrating at once and rolls nothing; one that still
-     * stands makes its save. {@code wasConscious} is the target's state before the damage.
-     *
-     * @param dealt the damage after resistances, whether Temporary Hit Points soaked it up or not
+     * stands makes its save.
      */
-    void settle(Combatant source, Combatant target, boolean wasConscious, DamageOutcome outcome, int dealt) {
-        if (wasConscious && outcome.dropped()) {
+    void settle(Combatant source, Combatant target, Landed landed) {
+        DamageOutcome outcome = landed.outcome();
+        int dealt = landed.dealt();
+        if (landed.wasConscious() && outcome.dropped()) {
             ctx.log(new CombatEvent.Down(target.id()));
             fireOnKill(source, target);
         }

@@ -202,10 +202,7 @@ final class SpellResolver {
         if (result.crit()) {
             raw += damage.withoutBonus().roll(c.damageStream());
         }
-        raw += perBeamBonus;
-        int dealt = DamageMitigation.applyResponse(raw, target.damageResponseFor(ad.damageType()));
-        target.noteDamage(ad.damageType(), dealt);
-        return applier.applySpellDamage(self, target, dealt);
+        return applier.deal(self, target, new Damage(List.of(new Damage.Component(ad.damageType(), raw + perBeamBonus)), result.crit()));
     }
 
     /**
@@ -276,12 +273,9 @@ final class SpellResolver {
         int total = 0;
         int hit = 0;
         for (Combatant v : victims) {
-            int dealt = damageAfterSave(sd, v, rolled, savesAgainst(c, v, sd.save(), dc).success());
-            if (dealt > 0) {
-                v.noteDamage(sd.damageType(), dealt);
-                total += applier.applySpellDamage(c.self(), v, dealt);
-                hit++;
-            }
+            int dealt = applier.deal(c.self(), v, damageAfterSave(sd, rolled, savesAgainst(c, v, sd.save(), dc).success()));
+            total += dealt;
+            hit += dealt > 0 ? 1 : 0;
         }
         for (Combatant v : fallen) {
             hurtTheFallen(c, sd, v, rolled, dc);
@@ -289,13 +283,13 @@ final class SpellResolver {
         return new Outcome(total, 0, hit);
     }
 
-    /** What a creature takes of the rolled damage: all, half or none by its save, then by its response to the type. */
-    private static int damageAfterSave(SpellKind.SaveDamage sd, Combatant victim, int rolled, boolean saved) {
+    /** What comes at a creature of the rolled damage: all, half or none by its save. */
+    private static Damage damageAfterSave(SpellKind.SaveDamage sd, int rolled, boolean saved) {
         int amount = rolled;
         if (saved) {
             amount = sd.onSuccess() == SpellKind.OnSuccess.HALF ? rolled / 2 : 0;
         }
-        return DamageMitigation.applyResponse(amount, victim.damageResponseFor(sd.damageType()));
+        return Damage.of(sd.damageType(), amount);
     }
 
     /**
@@ -305,11 +299,7 @@ final class SpellResolver {
      * the cast's damage and the creature is not one of its targets.
      */
     private void hurtTheFallen(Cast c, SpellKind.SaveDamage sd, Combatant victim, int rolled, int dc) {
-        int dealt = damageAfterSave(sd, victim, rolled, savesAgainst(c, victim, sd.save(), dc).success());
-        if (dealt > 0) {
-            victim.noteDamage(sd.damageType(), dealt);
-            applier.applySpellDamage(c.self(), victim, dealt);
-        }
+        applier.deal(c.self(), victim, damageAfterSave(sd, rolled, savesAgainst(c, victim, sd.save(), dc).success()));
     }
 
     /** The opponents at 0 Hit Points, not dead, within an area spell's radius of {@code origin}; none for a spell without an area. */

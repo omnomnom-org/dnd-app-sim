@@ -213,7 +213,7 @@ class RidersTest {
         assertThat(heroes).extracting(Combatant::hp).containsOnly(35);
 
         // A limb that lets go is free for the next.
-        skirmish.applier().applySpellDamage(beast, heroes.get(0), 35);
+        skirmish.applier().deal(beast, heroes.get(0), Damage.of(DamageType.FORCE, 35));
         turn.attack(heroes.get(2), pincer);
         assertThat(heroes.get(2).isHeld()).isTrue();
     }

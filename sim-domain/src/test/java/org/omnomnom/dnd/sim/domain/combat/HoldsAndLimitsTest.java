@@ -89,9 +89,9 @@ class HoldsAndLimitsTest {
     @Test
     void theHoldEndsWhenItsHolderDrops() {
         skirmish.effects().apply(hero, bite(EASY));
-        skirmish.applier().applySpellDamage(hero, worm, 99);
+        skirmish.applier().deal(hero, worm, Damage.of(DamageType.FORCE, 99));
         assertThat(hero.isHeld()).isTrue();
-        skirmish.applier().applySpellDamage(hero, worm, 1);
+        skirmish.applier().deal(hero, worm, Damage.of(DamageType.FORCE, 1));
         assertThat(hero.isHeld()).isFalse();
         assertThat(skirmish.of(ConditionChange.class)).containsExactlyElementsOf(letGo(ConditionChange.LET_GO));
     }
@@ -100,7 +100,7 @@ class HoldsAndLimitsTest {
     void theHoldEndsWhenTheCreatureHeldDropsAndItsOtherEffectsGoOn() {
         skirmish.effects().apply(hero, bite(EASY));
         skirmish.effects().apply(hero, EffectSpec.of("other", "Sting", Ending.OPEN, Condition.POISONED));
-        skirmish.applier().applySpellDamage(worm, hero, 40);
+        skirmish.applier().deal(worm, hero, Damage.of(DamageType.FORCE, 40));
         assertThat(hero.isHeld()).isFalse();
         assertThat(hero.conditionList()).containsExactly(Condition.POISONED, Condition.UNCONSCIOUS);
     }

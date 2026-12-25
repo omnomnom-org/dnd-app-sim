@@ -7,7 +7,6 @@ import java.util.OptionalInt;
 import org.omnomnom.dnd.sim.domain.combat.AttackResolver.AttackParams;
 import org.omnomnom.dnd.sim.domain.combat.AttackResolver.AttackResult;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
-import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.dice.Advantage;
 import org.omnomnom.dnd.sim.domain.dice.Circumstances;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
@@ -91,17 +90,14 @@ final class WeaponAttackResolver {
 
         boolean crit = result.crit() || Conditions.isAutoCritTarget(target, within5);
         Hit hit = new Hit(self, target, profile, crit, adv, source, turn);
-        int dealt = rollDamage(hit);
-
-        boolean wasConscious = target.isConscious();
-        DamageOutcome outcome = target.takeDamage(dealt, crit);
+        DamageApplier.Landed landed = damage.land(target, rollDamage(hit));
         if (source == Source.ACTION) {
-            ctx.log(new CombatEvent.Attack(self.id(), target.id(), profile.name(), result.d20(), true, crit, dealt));
+            ctx.log(new CombatEvent.Attack(self.id(), target.id(), profile.name(), result.d20(), true, crit, landed.dealt()));
         }
-        damage.settle(self, target, wasConscious, outcome, dealt);
+        damage.settle(self, target, landed);
 
         applyOnHitEffects(hit);
-        return OptionalInt.of(dealt);
+        return OptionalInt.of(landed.dealt());
     }
 
     /** What the distance brings to the roll (Disadvantage beyond normal range), or empty if out of reach or range. */
@@ -137,40 +133,36 @@ final class WeaponAttackResolver {
 
     /**
      * Primary damage, then each extra rider (the profile's, then those the attacker's features add on a hit), each
-     * mitigated by its own type. A crit doubles the dice of every component but never the flat bonuses. A feature of
+     * of its own type. A crit doubles the dice of every component but never the flat bonuses. A feature of
      * the attacker may set a lowest face for the weapon's own dice (Great Weapon Fighting); the riders roll as they are.
      */
-    private int rollDamage(Hit hit) {
+    private Damage rollDamage(Hit hit) {
         Combatant self = hit.self();
         Combatant target = hit.target();
         AttackProfile profile = hit.profile();
         boolean crit = hit.crit();
         var dmgStream = ctx.rng().stream(self.id() + ":" + profile.name() + ":" + target.id() + ":dmg");
-        List<ExtraDamage> components = new ArrayList<>(profile.extraDamage());
+        List<ExtraDamage> extras = new ArrayList<>(profile.extraDamage());
         OnHitContext onHit = onHitContext(hit);
         for (Feature f : self.features()) {
-            components.addAll(f.onHit(onHit));
+            extras.addAll(f.onHit(onHit));
         }
 
         int minimumFace = 1;
         for (Feature f : self.features()) {
             minimumFace = Math.max(minimumFace, f.minimumWeaponDamageDie(self, profile));
         }
-        int dealt = rollMitigated(profile.damage(), minimumFace, profile.damageType(), crit, dmgStream, target);
-        for (ExtraDamage extra : components) {
-            dealt += rollMitigated(extra.damage(), 1, extra.type(), crit, dmgStream, target);
+        List<Damage.Component> rolled = new ArrayList<>();
+        rolled.add(new Damage.Component(profile.damageType(), roll(profile.damage(), minimumFace, crit, dmgStream)));
+        for (ExtraDamage extra : extras) {
+            rolled.add(new Damage.Component(extra.type(), roll(extra.damage(), 1, crit, dmgStream)));
         }
-        return dealt;
+        return new Damage(rolled, crit);
     }
 
-    private static int rollMitigated(Dice dice, int minimumFace, DamageType type, boolean crit, Rng stream, Combatant target) {
-        int raw = dice.roll(stream, minimumFace);
-        if (crit) {
-            raw += dice.withoutBonus().roll(stream, minimumFace);
-        }
-        int dealt = DamageMitigation.applyResponse(raw, target.damageResponseFor(type));
-        target.noteDamage(type, dealt);
-        return dealt;
+    private static int roll(Dice dice, int minimumFace, boolean crit, Rng stream) {
+        int rolled = dice.roll(stream, minimumFace);
+        return crit ? rolled + dice.withoutBonus().roll(stream, minimumFace) : rolled;
     }
 
     /**

@@ -8,7 +8,6 @@ import java.util.Map;
 import java.util.OptionalInt;
 import java.util.Set;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
-import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
 import org.omnomnom.dnd.sim.domain.grid.Area;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
@@ -36,9 +35,6 @@ import org.omnomnom.dnd.sim.domain.rng.Rng;
 final class SaveActionResolver {
 
     private static final int RECHARGE_DIE = 6;
-
-    /** One component of an action's damage as rolled, before any victim's save or defenses. */
-    private record Rolled(DamageType type, int amount) {}
 
     private final FightContext ctx;
     private final Rolls rolls;
@@ -169,7 +165,7 @@ final class SaveActionResolver {
         // Who lies in the area is settled before anybody is hurt: a creature this use drops is not hit twice.
         List<Combatant> fallen = fallenIn(self, action, aim);
         recordOf(self).spend(action);
-        List<Rolled> rolled = rollDamage(self, action);
+        Damage rolled = rollDamage(self, action);
         // Every victim saves before anybody is hurt: an aura or a buff that is in place when the action is used helps
         // them all, whoever the same action drops or shakes out of concentration.
         boolean[] saved = new boolean[victims.size()];
@@ -218,17 +214,17 @@ final class SaveActionResolver {
     }
 
     /** Every component of the damage, rolled once and shared by all the victims (2024 rule); nothing for an action without any. */
-    private List<Rolled> rollDamage(Combatant self, SaveAction action) {
+    private Damage rollDamage(Combatant self, SaveAction action) {
         if (!action.dealsDamage()) {
-            return List.of();
+            return new Damage(List.of(), false);
         }
         Rng stream = ctx.rng().stream(self.id() + ":" + action.name() + ":dmg");
-        List<Rolled> rolled = new ArrayList<>();
-        rolled.add(new Rolled(action.damageType(), action.damage().roll(stream)));
+        List<Damage.Component> rolled = new ArrayList<>();
+        rolled.add(new Damage.Component(action.damageType(), action.damage().roll(stream)));
         for (ExtraDamage extra : action.extraDamage()) {
-            rolled.add(new Rolled(extra.type(), extra.damage().roll(stream)));
+            rolled.add(new Damage.Component(extra.type(), extra.damage().roll(stream)));
         }
-        return rolled;
+        return new Damage(rolled, false);
     }
 
     /** One victim's saving throw, from a stream of its own; a success may make it immune from now on. */
@@ -243,20 +239,12 @@ final class SaveActionResolver {
 
     /**
      * What one victim takes: on a success each component is halved (rounded down) or dropped, and each is then reduced
-     * by the victim's response to its type. Its features hear of each component; the damage lands as one amount.
-     * Returns the damage dealt.
+     * by the victim's response to its type. Returns the damage dealt.
      */
-    private int hurt(Combatant self, SaveAction action, Combatant victim, boolean saved, List<Rolled> rolled) {
+    private int hurt(Combatant self, SaveAction action, Combatant victim, boolean saved, Damage rolled) {
         if (saved && !action.halfOnSuccess()) {
             return 0;
         }
-        int dealt = 0;
-        for (Rolled component : rolled) {
-            int amount = saved ? component.amount() / 2 : component.amount();
-            int taken = DamageMitigation.applyResponse(amount, victim.damageResponseFor(component.type()));
-            victim.noteDamage(component.type(), taken);
-            dealt += taken;
-        }
-        return dealt > 0 ? applier.applySpellDamage(self, victim, dealt) : 0;
+        return applier.deal(self, victim, saved ? rolled.halved() : rolled);
     }
 }
