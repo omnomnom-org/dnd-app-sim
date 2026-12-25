@@ -1,6 +1,6 @@
 {
  "about": "Recorded from this engine by ./gradlew recordGoldenFiles. Do not edit. Record it again only when the engine is meant to behave differently: that is a behaviour change that must be explained in the pull request.",
- "stamp": {"rulesVersion":12,"libraryVersion":2,"input":"163681b881a6bc37860b9f8c4fc85564b5173a5f79657c7c3bb5c5d25d7fad37"},
+ "stamp": {"rulesVersion":13,"libraryVersion":2,"input":"163681b881a6bc37860b9f8c4fc85564b5173a5f79657c7c3bb5c5d25d7fad37"},
  "operators": [
   {
    "g": {
@@ -11235,7 +11235,7 @@
       "metrics": {"winRate":0.8,"avgDamageDealt":26.7,"avgHpFracRetained":0.4685714285714286,"avgRounds":4.3,"runs":20},
       "objectives": {"reliability":0.8,"offense":26.7,"survival":0.4685714285714286,"efficiency":-13.4,"control":0.0,"support":0.0},
       "weightedScore": 0.8333333333333334,
-      "campaignDayWinRate": 0.0
+      "campaignDayWinRate": 0.3333333333333333
      },
      {
       "key": "barbarian|130245|Greatsword|-|-|2H|-",
@@ -11245,7 +11245,7 @@
       "metrics": {"winRate":0.8,"avgDamageDealt":26.7,"avgHpFracRetained":0.4685714285714286,"avgRounds":4.3,"runs":20},
       "objectives": {"reliability":0.8,"offense":26.7,"survival":0.4685714285714286,"efficiency":-13.4,"control":0.0,"support":0.0},
       "weightedScore": 0.8333333333333334,
-      "campaignDayWinRate": 0.0
+      "campaignDayWinRate": 0.3333333333333333
      },
      {
       "key": "barbarian|130245|Greatsword|-|-|2H|-",
@@ -11255,7 +11255,7 @@
       "metrics": {"winRate":0.8,"avgDamageDealt":26.7,"avgHpFracRetained":0.4685714285714286,"avgRounds":4.3,"runs":20},
       "objectives": {"reliability":0.8,"offense":26.7,"survival":0.4685714285714286,"efficiency":-13.4,"control":0.0,"support":0.0},
       "weightedScore": 0.8333333333333334,
-      "campaignDayWinRate": 0.0
+      "campaignDayWinRate": 0.3333333333333333
      },
      {
       "key": "barbarian|130245|Greatsword|-|-|2H|-",
@@ -11265,7 +11265,7 @@
       "metrics": {"winRate":0.8,"avgDamageDealt":26.7,"avgHpFracRetained":0.4685714285714286,"avgRounds":4.3,"runs":20},
       "objectives": {"reliability":0.8,"offense":26.7,"survival":0.4685714285714286,"efficiency":-13.4,"control":0.0,"support":0.0},
       "weightedScore": 0.8333333333333334,
-      "campaignDayWinRate": 0.0
+      "campaignDayWinRate": 0.3333333333333333
      }
     ],
     "leaderboard": [
@@ -11277,7 +11277,7 @@
       "metrics": {"winRate":0.8,"avgDamageDealt":26.7,"avgHpFracRetained":0.4685714285714286,"avgRounds":4.3,"runs":20},
       "objectives": {"reliability":0.8,"offense":26.7,"survival":0.4685714285714286,"efficiency":-13.4,"control":0.0,"support":0.0},
       "weightedScore": 0.8333333333333334,
-      "campaignDayWinRate": 0.0
+      "campaignDayWinRate": 0.3333333333333333
      },
      {
       "key": "wizard|130245",
@@ -12504,7 +12504,7 @@
    "class": "barbarian",
    "result": {
     "dayWinRate": 0.0,
-    "avgEncountersCleared": 1.875,
+    "avgEncountersCleared": 2.125,
     "encountersPerDay": 4,
     "days": 8,
     "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.3244075683414076,"halfWidth":0.1622037841707038}}
@@ -13020,11 +13020,11 @@
    "level": 5,
    "class": "barbarian",
    "result": {
-    "dayWinRate": 0.625,
-    "avgEncountersCleared": 3.375,
+    "dayWinRate": 0.75,
+    "avgEncountersCleared": 3.5,
     "encountersPerDay": 4,
     "days": 8,
-    "ci": {"dayWinRate":{"point":0.625,"lo":0.30574239265377096,"hi":0.8631557152608771,"halfWidth":0.27870666130355304}}
+    "ci": {"dayWinRate":{"point":0.75,"lo":0.40927542792725174,"hi":0.9285207879020445,"halfWidth":0.2596226799873964}}
    }
   },
   {
@@ -13571,7 +13571,7 @@
    "class": "barbarian",
    "result": {
     "dayWinRate": 0.0,
-    "avgEncountersCleared": 2.875,
+    "avgEncountersCleared": 3.0,
     "encountersPerDay": 4,
     "days": 8,
     "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.3244075683414076,"halfWidth":0.1622037841707038}}
