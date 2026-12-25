@@ -12,13 +12,30 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.omnomnom.dnd.sim.adapter.out.content.SqliteContentSource;
 import org.omnomnom.dnd.sim.domain.ai.TacticalPolicy;
+import org.omnomnom.dnd.sim.domain.combat.AttackKind;
+import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
+import org.omnomnom.dnd.sim.domain.combat.AttackRoutine;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
+import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
 import org.omnomnom.dnd.sim.domain.combat.Encounter;
+import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
+import org.omnomnom.dnd.sim.domain.combat.ResourceSpec;
+import org.omnomnom.dnd.sim.domain.combat.SaveAction;
+import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.EventSink;
+import org.omnomnom.dnd.sim.domain.combat.spell.BuffSpec;
 import org.omnomnom.dnd.sim.domain.content.build.Fillers;
 import org.omnomnom.dnd.sim.domain.content.build.Role;
+import org.omnomnom.dnd.sim.domain.content.feature.WildShapeFeature;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterCatalog;
+import org.omnomnom.dnd.sim.domain.core.Ability;
+import org.omnomnom.dnd.sim.domain.core.AbilityScores;
+import org.omnomnom.dnd.sim.domain.core.DamageType;
+import org.omnomnom.dnd.sim.domain.core.Side;
+import org.omnomnom.dnd.sim.domain.dice.Dice;
+import org.omnomnom.dnd.sim.domain.grid.Area;
+import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
 import org.omnomnom.dnd.sim.domain.opt.genome.Genomes;
 import org.omnomnom.dnd.sim.domain.opt.genome.MartialCatalog;
@@ -76,6 +93,43 @@ class HeroTallyTest {
         assertThat(tally.buffAssists()).isEqualTo(3);
         assertThat(tally.healing()).isEqualTo(14);
         assertThat(tally.taken()).as("the attacks are in it when they are its own").isZero();
+    }
+
+    /**
+     * A druid that a bard has hasted takes the form of a Beast, whose routine is a Bite and a Roar, and makes the attack that Haste gives
+     * after it. That one is the bard's support, for the 5 Hit Points it took of its 10 damage; the routine is not. All of it is the
+     * druid's offense.
+     */
+    @Test
+    void theAttackAfterARoutineIsTheWorkOfWhoeverCastTheHaste() {
+        AttackProfile bite = AttackProfile.builder("Bite", AttackKind.MELEE, 50, Dice.of(0, 1, 10), DamageType.PIERCING).reachFt(5).build();
+        SaveAction roar = new SaveAction("Roar", SaveAction.Cost.ACTION, new Area.Cone(30), Ability.DEX, 15, Dice.of(0, 1, 20), DamageType.THUNDER,
+                List.of(), false, false, new SaveAction.Usage.AtWill(), List.of(), null);
+        AttackRoutine routine = new AttackRoutine(List.of(new AttackRoutine.Slot(List.of(bite)), new AttackRoutine.Slot(List.of(), List.of(roar))));
+        CombatantSpec beast = CombatantSpec.builder("beast", "Beast", Side.PARTY, 5, AbilityScores.allTens(), 12, 30).attacks(List.of(bite))
+                .extraAttacks(1).routines(List.of(routine)).saveActions(List.of(roar)).build();
+        Combatant druid = new Combatant(CombatantSpec.builder(HERO, "Druid", Side.PARTY, 5, AbilityScores.allTens(), 12, 40)
+                .position(new Cell(5, 5)).features(List.of(() -> new WildShapeFeature(beast)))
+                .resources(List.of(ResourceSpec.longRest(ResourceIds.WILD_SHAPE, 1))).build());
+        druid.applyBuff(new BuffSpec("haste", OTHER, 10, null, null, 2, true, null, false));
+        Combatant ogre = new Combatant(CombatantSpec.builder("ogre", "Ogre", Side.ENEMY, 5, AbilityScores.allTens(), 1, 35)
+                .saveBonuses(Map.of(Ability.DEX, -50)).position(new Cell(6, 5)).build());
+        HeroTally druids = new HeroTally(HERO);
+        HeroTally bards = new HeroTally(OTHER);
+
+        Encounter.builder(Grid.open(12, 12), List.of(druid, ogre), new LabeledRandom(1))
+                .policyFor(c -> c == druid ? TacticalPolicy.DEFAULT : TurnPolicy.IDLE).sink(event -> {
+                    druids.accept(event);
+                    bards.accept(event);
+                }).build().run(1);
+
+        assertThat(druid.activeForm()).isNotNull();
+        assertThat(ogre.hp()).isZero();
+        assertThat(druids.taken()).isEqualTo(10 + 20 + 5);
+        assertThat(druids.buffAssists()).isZero();
+        assertThat(bards.boosted()).isEqualTo(5);
+        assertThat(bards.buffAssists()).isEqualTo(1);
+        assertThat(bards.taken()).isZero();
     }
 
     /** Follows the Hit Points of the enemies from event to event: what they lose, whoever took it, and never what they regain. */
