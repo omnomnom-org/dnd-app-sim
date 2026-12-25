@@ -39,11 +39,7 @@ final class SpellResolver {
     OptionalInt cast(
             Combatant self, Spell spell, Combatant target, Integer slotLevelArg, TurnResources resources, boolean quickened,
             List<Combatant> thenAt) {
-        if (!self.canCastSpells()) {
-            return OptionalInt.empty();
-        }
-        // Nobody throws a spell at the fallen, as nobody attacks them: only a heal is meant for a creature that is down.
-        if (!spell.targetsAllies() && !target.isConscious() || spell.kind() instanceof SpellKind.Mark && target.side() == self.side()) {
+        if (!self.canCastSpells() || !isMeantFor(target, self, spell)) {
             return OptionalInt.empty();
         }
         boolean free = castsWithoutASlot(self, spell, slotLevelArg);
@@ -80,6 +76,15 @@ final class SpellResolver {
         // A concentration spell that left nothing behind (everybody saved) leaves its caster not concentrating.
         applier.concentration().settle();
         return OptionalInt.of(o.damage());
+    }
+
+    /**
+     * Nobody throws a spell at the fallen, as nobody attacks them: only a heal is meant for a creature that is down. And
+     * nobody marks one of its own side.
+     */
+    private static boolean isMeantFor(Combatant target, Combatant self, Spell spell) {
+        boolean fallen = !spell.targetsAllies() && !target.isConscious();
+        return !fallen && !(spell.kind() instanceof SpellKind.Mark && target.side() == self.side());
     }
 
     /**
