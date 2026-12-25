@@ -54,7 +54,8 @@ import org.omnomnom.dnd.sim.domain.grid.GridMath;
  *   <li>A creature does not hold back a limited action (Recharge, so many a day) for a better moment, nor try its
  *       second-best save action when the best turns out not to be usable.
  *   <li>A creature with no attacks does not move while its save actions are spent.
- *   <li>Other creatures gauge what there is to fear of a monster by its attacks and its damage spells, not by its save actions.
+ *   <li>Whom to attack is chosen by attacks and the spells of a caster with slots, not by save actions; those count for what a
+ *       turn is worth to deny ({@link #feared}), one creature caught.
  *   <li>An action whose failed save only slows its victims, takes their Reactions or leaves them one of their action and
  *       their Bonus Action is worth nothing beside its damage, and one without damage is then not used. The same goes for one
  *       that lowers their Armor Class, their attack rolls or their saves to keep a concentration.
@@ -306,7 +307,7 @@ final class SaveActionTactics {
 
     /**
      * What a failed save does to the creature beyond damage, in damage prevented, as the policy values a control spell:
-     * what its turns are worth ({@link TacticalPolicy#worthOfATurn}) while the effect lasts ({@link #turns}), at the assumed chance that
+     * what its turns are worth ({@link TacticalPolicy#worthOfATurn(Outlook, Combatant)}) while the effect lasts ({@link #turns}), at the assumed chance that
      * it fails. All of that is denied by an effect that keeps it from acting, or has it grovel or run with somewhere to run to, two
      * fifths by one that puts its attacks at a Disadvantage or gives others Advantage against it, nothing by any other; one that
      * weakens it denies what {@link #weakening} says. Nothing is denied by conditions it has already or is immune to, nor on a
@@ -319,7 +320,7 @@ final class SaveActionTactics {
         double worth = 0;
         for (Rider rider : action.onFail()) {
             if (!rider.isNothingNewTo(victim)) {
-                double denied = shareDenied(outlook, rider, victim) * TacticalPolicy.worthOfATurn(victim)
+                double denied = shareDenied(outlook, rider, victim) * TacticalPolicy.worthOfATurn(outlook, victim)
                         + weakening(rider.limits().penalties(), victim);
                 worth += TacticalPolicy.ASSUMED_SAVE_FAIL * turns(outlook, rider, victim) * denied;
             }
@@ -370,9 +371,29 @@ final class SaveActionTactics {
      * later it does to whoever failed.
      */
     static double expectedDamage(SaveAction action, Combatant victim) {
+        return expected(action, action.averageDamageTo(victim), action.averageLaterDamageTo(victim));
+    }
+
+    /** What is left of that average damage, and of what comes later, at the assumed chance of a failed save. */
+    private static double expected(SaveAction action, double damage, double later) {
         double onSuccess = action.halfOnSuccess() ? 0.5 : 0;
-        return action.averageDamageTo(victim)
-                * (TacticalPolicy.ASSUMED_SAVE_FAIL + (1 - TacticalPolicy.ASSUMED_SAVE_FAIL) * onSuccess)
-                + action.averageLaterDamageTo(victim) * TacticalPolicy.ASSUMED_SAVE_FAIL;
+        return damage * (TacticalPolicy.ASSUMED_SAVE_FAIL + (1 - TacticalPolicy.ASSUMED_SAVE_FAIL) * onSuccess)
+                + later * TacticalPolicy.ASSUMED_SAVE_FAIL;
+    }
+
+    /**
+     * What there is to fear on a turn of {@code creature} from its own save actions, breaths and spells alike: the damage expected of
+     * the best that costs its action and that it has left, to one creature that nothing protects. One that asks something of its
+     * targets counts for nothing: whom it could be used on is not known here.
+     */
+    static double feared(Outlook outlook, Combatant creature) {
+        double most = 0;
+        for (SaveAction action : creature.statBlock().saveActions()) {
+            boolean ofUse = action.cost() == SaveAction.Cost.ACTION && action.targetNeeds() == null && action.dealsDamage();
+            if (ofUse && outlook.isReady(creature, action)) {
+                most = Math.max(most, expected(action, action.averageDamage(), action.averageLaterDamage()));
+            }
+        }
+        return most;
     }
 }

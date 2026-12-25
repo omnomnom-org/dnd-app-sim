@@ -223,8 +223,8 @@ class ApproachTest {
         }
 
         @Override
-        public boolean isReady(SaveAction action) {
-            return api.isReady(action);
+        public boolean isReady(Combatant creature, SaveAction action) {
+            return api.isReady(creature, action);
         }
 
         @Override

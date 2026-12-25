@@ -217,8 +217,8 @@ record ActionFirst(TurnApi turn) implements TurnApi {
     }
 
     @Override
-    public boolean isReady(SaveAction action) {
-        return turn.isReady(action);
+    public boolean isReady(Combatant creature, SaveAction action) {
+        return turn.isReady(creature, action);
     }
 
     @Override

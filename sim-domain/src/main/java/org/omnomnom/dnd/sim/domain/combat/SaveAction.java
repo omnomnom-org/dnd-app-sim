@@ -225,6 +225,20 @@ public record SaveAction(
         return avg;
     }
 
+    /** The same to nobody in particular, whom every component hurts. */
+    public double averageDamage() {
+        double avg = dealsDamage() ? damage.mean() : 0;
+        for (ExtraDamage e : extraDamage) {
+            avg += e.damage().mean();
+        }
+        return avg;
+    }
+
+    /** Average damage that a spell still does later to somebody who fails its save; 0 for what is over at once. */
+    public double averageLaterDamage() {
+        return spell == null || spell.later() == null ? 0 : spell.later().damage().mean();
+    }
+
     /** Average damage that a spell still does later to {@code victim} when it fails its save; 0 for what is over at once. */
     public double averageLaterDamageTo(Combatant victim) {
         ExtraDamage later = spell == null ? null : spell.later();

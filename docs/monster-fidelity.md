@@ -970,10 +970,10 @@ Limits of the rule, accepted as they are:
   when the best turns out not to be usable.
 - A monster with no attacks does not move while its save actions are spent. No monster in the seed is in that
   position today.
-- Other creatures gauge a monster by its attacks and its damage spells, not by its save actions, nor by what its hits do beyond
-  damage ([What a turn is worth](#what-a-turn-is-worth)). No monster prefers an attack for what it does beyond damage either,
-  taking hold first apart: a routine is weighed by damage and chance to hit alone, without the damage or the Advantage that
-  depends on the moment.
+- Whoever chooses a target gauges a monster by its attacks, not by its save actions and its spells, nor by what its hits
+  do beyond damage ([What a turn is worth](#what-a-turn-is-worth)). No monster prefers an attack for what it does beyond
+  damage either, taking hold first apart: a routine is weighed by damage and chance to hit alone, without the damage or
+  the Advantage that depends on the moment.
 - Nobody looks for the moment a trait or an attack needs: a wolf does not go for the hero an ally stands beside, and
   a shark does not turn to the one that bleeds.
 - Nobody weighs a Reaction: a creature that could still strike at somebody walking away parries all the same.
@@ -1018,8 +1018,8 @@ libraries (a prototype, 24 runs a scenario, the same levels, also before version
 
 ### What a turn is worth
 
-What there is to fear of a creature, and what is gained by taking its turn away, is one measure (`TacticalPolicy.worthOfATurn`): the
-more of
+What there is to fear of a creature is one measure (`TacticalPolicy.worthOfATurn`), and what is gained by taking its
+turn away is the same with one thing more, its save actions (below). It is the more of
 
 - **its attacks**: its strongest routine or its Attack action, at a chance to hit of 0.6, for nobody in particular is attacked;
 - **its best damage spell**: of its cantrips and of the damage spells it has a slot for, each from the highest slot it has left. A spell
@@ -1041,8 +1041,20 @@ Armor Class. A Haste, a Bless and a Vicious Mockery work on attacks and still go
 
 **What it does not count:** control, healing and buffs (a bard counts for its Starry Wisp, whatever else it can do); a second creature
 that an area would catch; what a feature adds to a hit, Sneak Attack above all (a rogue of level 17 counts for one
-thrust of its rapier); and breaths and other save actions. Counting the save actions too was tried and moved no mean of the party
-libraries by more than 0.02.
+thrust of its rapier).
+
+**A breath and a monster's spell count for the turn that is taken away, and not for whom to attack.** Where a turn is
+denied (a control spell, a failed save against a save action, a sleeper that damage would wake) a monster counts for the
+best of its own save actions too, if that is more than its attacks: three quarters of its average damage, or half when a
+success avoids it all, and half of what a spell does later. It has to cost the monster's action and to be ready, which
+everybody sees: a dragon that has breathed and not got its breath back is worth its claws. A bonus action and a
+legendary option are not counted, for they come beside the turn's action, nor is what asks something of its targets. So
+a Hypnotic Pattern is worth more over a young dragon that has its breath than over the giant beside it. A dragon that
+fights alone is met as before: a hold that damage ends is worth nothing on the last enemy, and Hold Person takes only
+Humanoids. Whom to attack goes by attacks and by spells from slots, as before. In the party libraries this alone moved
+no mean by more than 0.005 (8 runs a scenario; 16 in the solo libraries, where it moved none). When whom to attack goes
+by it as well, five party scenarios of level 3 and four of level 5 are played otherwise, with means that are 0.008 and
+0.010 lower: that was tried and left out.
 
 ### The chance to hit
 

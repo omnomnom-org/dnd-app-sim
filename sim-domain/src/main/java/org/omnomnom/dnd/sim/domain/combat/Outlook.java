@@ -38,7 +38,15 @@ public interface Outlook {
      * Whether the limit of this save action lets the creature use it now, one of its own or one of a Beast whose form it might take:
      * what it has used up is remembered by the action's name whatever form it is in.
      */
-    boolean isReady(SaveAction action);
+    default boolean isReady(SaveAction action) {
+        return isReady(self(), action);
+    }
+
+    /**
+     * The same of any creature: whether the limit of one of its save actions lets it use it now. That a breath is spent is seen, and so is
+     * its return.
+     */
+    boolean isReady(Combatant creature, SaveAction action);
 
     /**
      * The creatures that a use of the action affects with that aim from where the creature stands: the conscious

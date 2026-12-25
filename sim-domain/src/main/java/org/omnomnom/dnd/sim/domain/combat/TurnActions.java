@@ -295,8 +295,8 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
     }
 
     @Override
-    public boolean isReady(SaveAction action) {
-        return resolvers.saveActions().isAvailable(self, action);
+    public boolean isReady(Combatant creature, SaveAction action) {
+        return resolvers.saveActions().isAvailable(creature, action);
     }
 
     @Override
