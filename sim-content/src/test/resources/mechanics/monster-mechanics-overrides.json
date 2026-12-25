@@ -66,14 +66,15 @@
   "spells": {
     "note": "What the seed's lists of monsters' spells do not settle. A spell in none of these groups is one that the engine should play.",
     "setAside": [
-      {"reason": "knowledge and senses", "names": ["Detect Magic", "Detect Thoughts", "Scrying", "Speak with Animals", "Speak with Dead"]},
-      {"reason": "talk and bargains", "names": ["Sending", "Zone of Truth"]},
-      {"reason": "illusions that hurt nobody", "names": ["Major Image", "Minor Illusion", "Project Image"]},
+      {"reason": "knowledge and senses", "names": ["Detect Evil and Good", "Detect Magic", "Detect Thoughts", "Locate Object", "Scrying", "Speak with Animals", "Speak with Dead"]},
+      {"reason": "talk and bargains", "names": ["Sending", "Tongues", "Zone of Truth"]},
+      {"reason": "illusions that hurt nobody", "names": ["Disguise Self", "Major Image", "Minor Illusion", "Project Image"]},
       {"reason": "weather and water", "names": ["Control Water", "Control Weather", "Water Breathing"]},
-      {"reason": "tricks", "names": ["Mage Hand", "Thaumaturgy"]},
-      {"reason": "travel away from the fight", "names": ["Teleport", "Word of Recall"]},
-      {"reason": "a minute or longer to cast", "names": ["Create Undead", "Geas"]},
-      {"reason": "a simplification: they would do something and the monster has better to do (docs/monster-fidelity.md)", "names": ["Greater Restoration", "Modify Memory", "Shapechange"]}
+      {"reason": "tricks and light: every fight is fought where all can see", "names": ["Light", "Mage Hand", "Prestidigitation", "Thaumaturgy", "Unseen Servant"]},
+      {"reason": "travel away from the fight", "names": ["Plane Shift", "Teleport", "Word of Recall"]},
+      {"reason": "a minute or longer to cast", "names": ["Augury", "Clairvoyance", "Commune", "Create Undead", "Find Familiar", "Geas", "Heroes' Feast", "Identify", "Legend Lore", "Raise Dead", "Resurrection"]},
+      {"reason": "against Celestials, Elementals, Fey, Fiends and Undead, or a curse: no hero is one of them, and no monster is under a curse", "names": ["Dispel Evil and Good", "Remove Curse"]},
+      {"reason": "a simplification: they would do something and the monster has better to do (docs/monster-fidelity.md)", "names": ["Dispel Magic", "Greater Restoration", "Modify Memory", "Shapechange"]}
     ],
     "attackBonusWorkedOut": {
       "note": "The text prints a save DC and no attack bonus, and one of the spells is a spell attack: Scorching Ray. The bonus is worked out as the DC less 8, which is what every other stat block with both numbers has but for the adult bronze dragon (DC 17, +10).",

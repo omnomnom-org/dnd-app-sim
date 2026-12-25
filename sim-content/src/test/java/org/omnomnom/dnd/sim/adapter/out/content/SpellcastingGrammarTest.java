@@ -248,7 +248,7 @@ class SpellcastingGrammarTest {
 
     @Test
     void theOtherCastersAreReadTheSameWay() {
-        assertThat(told("lich")).startsWith("20/null Dispel Magic 3, Fireball 3, Invisibility 2, Lightning Bolt 3").endsWith("| Frightening Gaze: Fear 3 1x");
+        assertThat(told("lich")).startsWith("20/null Fireball 3, Invisibility 2, Lightning Bolt 3").endsWith("| Frightening Gaze: Fear 3 1x");
         assertThat(told("vampire-vampire")).isEqualTo("none |  | Beguile: Command 1 DC 17 1x");
         assertThat(told("mummy-lord")).endsWith("| Dread Command: Command 2 1x");
         assertThat(MECHANICS.get("dryad").routines().getFirst().steps().get(1).spells()).containsExactly(new MonsterMechanics.Spell("Charm Monster", 4));

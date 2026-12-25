@@ -149,11 +149,11 @@ class MonsterSpellsTest {
             }
         }
         assertThat(casters).containsExactlyInAnyOrder(
-                "cultist-fanatic: Command 1 (DC 12) 2/day / Light, Hold Person",
-                "guardian-naga: Flame Strike 5 (DC 16) 1/day / Clairvoyance, Cure Wounds, True Seeing",
-                "lich: Fireball 3 (DC 20); Frightening Gaze: Fear 3 (DC 20), once / Dispel Magic, Invisibility, Lightning Bolt, Prestidigitation, "
-                        + "Animate Dead, Dimension Door, Plane Shift, Chain Lightning, Finger of Death, Power Word Kill",
-                "mage: Fireball 3 (DC 14) 2/day / Light, Mage Armor, Prestidigitation, Invisibility, Cone of Cold, Fly",
+                "cultist-fanatic: Command 1 (DC 12) 2/day / Hold Person",
+                "guardian-naga: Flame Strike 5 (DC 16) 1/day / Cure Wounds, True Seeing",
+                "lich: Fireball 3 (DC 20); Frightening Gaze: Fear 3 (DC 20), once / Invisibility, Lightning Bolt, Animate Dead, "
+                        + "Dimension Door, Chain Lightning, Finger of Death, Power Word Kill",
+                "mage: Fireball 3 (DC 14) 2/day / Mage Armor, Invisibility, Cone of Cold, Fly",
                 "mummy-lord: Dread Command: Command 2 (DC 17), once / ",
                 "vampire-bat: Beguile: Command 1 (DC 17), once / ",
                 "vampire-mist: Beguile: Command 1 (DC 17), once / ",
