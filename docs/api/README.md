@@ -123,7 +123,7 @@ until the D1 report store lands.
   action, and nothing is logged when nobody is near enough. **A parry** (`Parry`, `Riposte`, cost `reaction`) comes before
   the event of the attack it turned into a miss; the counterattack of a riposte is in its `targets` and `damage`. **A
   `Legendary Resistance`** (cost `none`, 0 and 0) says that a saving throw that failed succeeds instead.
-- **What a hero does about a hit** comes before the event of the attack, like a parry. `Uncanny Dodge` and `Deflect Attacks` are `ability` events
+- **What a hero does about a hit** (since rules version 15, as the next two) comes before the event of the attack, like a parry. `Uncanny Dodge` and `Deflect Attacks` are `ability` events
   of the creature that was hit, at the cost `reaction`, with 0 `targets` and 0 `damage`; the `damage` of the attack that follows is what was left of
   it, and may be 0 though it hit (`hit` says so for an `attack` and an `opportunity`; a `legendary` event has no `hit`, so that a hit for 0 and a miss
   look alike there). **Shield is a `spell` event** (slot level 1, 1 in `targets`, no damage) **that comes on another creature's turn, or on the caster's

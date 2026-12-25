@@ -463,7 +463,7 @@ no use, and at level 17 only when fire is no use: 2 x 7.5 at +5 against 18 at ab
 
 ## On the turns of others
 
-What a hero does when it is not its turn no policy chooses: the engine does it when it comes to it, by the rules below. Where the text leaves a
+Since rules version 15 heroes do something on the turns of others too. No policy chooses it: the engine does it when it comes to it, by the rules below. Where the text leaves a
 choice ("you can"), the rule is a choice of this simulator, and says so.
 
 ### A Reaction to a hit
@@ -719,3 +719,7 @@ level 5 on, and its party 0.02 to 0.05 less from level 5 on, but 0.04 more at le
 **The chance to hit and the casters' spells** (rules version 14) moved the parties, for monsters now go for a party's casters: 0.16, 0.09, 0.13 and 0.06 less
 at levels 3, 5, 11 and 17. Alone the warlock and the wizard gain, and the others hardly move:
 [scenarios.md](scenarios.md#what-the-chance-to-hit-and-the-casters-spells-changed).
+
+**Reactions and saves** (rules version 15) moved six classes alone, the monk by far the most (0.36 / 0.26 / 0.19 / 0.21 more at levels 3, 5, 11 and 17, nearly all
+of it by Deflect Attacks), and every party with a wizard in it, for a Shield stops what the monsters now send at the casters: 0.10, 0.07, 0.10 and 0.03 more:
+[scenarios.md](scenarios.md#what-the-heroes-reactions-and-saves-changed).
