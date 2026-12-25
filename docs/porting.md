@@ -32,11 +32,12 @@ tracked automatically; diff `sim/` and `docs/sim/` against it before each phase.
 - Monsters are the one place the service deliberately departs from the TypeScript engine. The service compiles them
   with `MonsterCompiler.compile`, which plays Multiattacks, legendary options that are an attack or force a saving
   throw, actions that force a saving throw (breath weapons, with their areas, Recharge and uses a day), alone or as a
-  part of a Multiattack, charges, rampages and teleports, creature types, condition immunities and Regeneration, and grades how complete each monster is. A second
-  compiler that reproduced the TypeScript engine's monsters was kept while tests compared fights with that engine, and
-  went with those comparisons (see [What pins the engine](#what-pins-the-engine)). What the service's monsters
-  needed has no TypeScript counterpart: `domain.grid.Area`, `combat.SaveAction` and `combat.SpecialMove` with their
-  resolvers, `ai.SaveActionTactics` and `ai.SpecialMoveTactics`, and the `ability` and `recharge` events. See [monster-fidelity.md](monster-fidelity.md).
+  part of a Multiattack, charges, rampages and teleports, creature types, condition immunities and Regeneration, and
+  grades how complete each monster is. A second compiler that reproduced the TypeScript engine's monsters was kept
+  while tests compared fights with that engine, and went with those comparisons (see [What pins the
+  engine](#what-pins-the-engine)). What the service's monsters needed has no TypeScript counterpart:
+  `domain.grid.Area`, `combat.SaveAction` and `combat.SpecialMove` with their resolvers, `ai.SaveActionTactics` and
+  `ai.SpecialMoveTactics`, and the `ability` and `recharge` events. See [monster-fidelity.md](monster-fidelity.md).
 - Heroes depart from the TypeScript engine as well, on the build side. A TypeScript hero kept the standard array at
   every level, could keep armor its class cannot wear and was always proficient with its weapon; its bard cast Bless
   and Haste from level 3 and its warlock had nothing to spend a Pact Magic slot on. Here a hero has a background and

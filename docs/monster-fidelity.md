@@ -470,10 +470,11 @@ A limit on targets that every hero meets is read and ignored: "that isn't an Und
 
 Six rows are settled by hand in the overrides file, each with a note giving the reason. The ghost's Possession and
 the half-dragon's Dragon's Breath are the two rows the generator stops on; they are transcribed by hand, and neither
-deals damage the engine could roll. The kraken's Fling is given its target, the creature thrown, by hand. The sphinx of
-valor's First, Second and Third Roar read as playable but are the steps of one Roar (3/Day), so they are marked as not
-playable. The file also names one opening sentence that only sets the scene (the chain devil's). The loader is strict as well: an unknown property, an unknown reason for not playing a
-row or a size that does not fit the shape is an error that names the monster and the row.
+deals damage the engine could roll. The kraken's Fling is given its target, the creature thrown, by hand. The sphinx
+of valor's First, Second and Third Roar read as playable but are the steps of one Roar (3/Day), so they are marked as
+not playable. The file also names one opening sentence that only sets the scene (the chain devil's). The loader is
+strict as well: an unknown property, an unknown reason for not playing a row or a size that does not fit the shape is
+an error that names the monster and the row.
 
 ## Areas
 
@@ -782,10 +783,11 @@ How the shared policy moves a creature, heroes and monsters alike (`MovementTact
   of the fight. With all eight cells round a hero taken, the ninth goblin attacks another hero it can get at this
   turn; with none it closes up behind the others and uses whichever of its routines works from there (its Shortbow).
   A monster with a Charge or a Teleport makes it when there is nobody it can get at this turn
-  ([Routines and moves](#routines-and-moves), since rules version 9). Hunter's Mark goes on the creature attacked. When that one drops and a hero has attacks left, it goes on to another in
-  reach, or walks to one with the movement it has left; a monster playing a routine does not walk for the rest of it
-  ([hero-play.md](hero-play.md#the-rest-of-the-attacks), since rules version 6). Spells and save actions keep the targets they had: whom a weapon
-  could get at does not change whom a spell is cast at.
+  ([Routines and moves](#routines-and-moves), since rules version 9). Hunter's Mark goes on the creature attacked.
+  When that one drops and a hero has attacks left, it goes on to another in reach, or walks to one with the movement
+  it has left; a monster playing a routine does not walk for the rest of it
+  ([hero-play.md](hero-play.md#the-rest-of-the-attacks), since rules version 6). Spells and save actions keep the
+  targets they had: whom a weapon could get at does not change whom a spell is cast at.
 - **The Dash.** The plain move is asked first. A creature that no walk it accepts brings into range (the distance,
   a wall, a crowd, difficult ground or a strike it will not take keeps it), and that has nothing that works from
   where its move would end, may take the Dash action: it spends its action for extra movement equal to its Speed and

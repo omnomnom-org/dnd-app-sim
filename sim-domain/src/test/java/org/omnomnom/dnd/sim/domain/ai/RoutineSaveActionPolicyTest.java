@@ -186,6 +186,14 @@ class RoutineSaveActionPolicyTest {
                 .containsExactly("Bite at a", "Claw at a");
     }
 
+    /** A gaze that reaches 60 ft takes it no nearer than the bite, which reaches 10. */
+    @Test
+    void aPartThatReachesFartherThanTheAttacksBringsItNoNearer() {
+        Combatant beast = beast(List.of(routine(attack(BITE), use(action("Gaze", new Area.Single(60), 40, new Usage.AtWill())))));
+        assertThat(deeds(1, beast, hero("a", new Cell(16, 10)))).containsExactly("Bite at a", "[Gaze on 1]");
+        assertThat(beast.position()).isEqualTo(new Cell(14, 10));
+    }
+
     /** The bite drops the first hero: the save action goes at the other, and so does the last claw. */
     @Test
     void eachPartIsWeighedAgainstWhoeverStillStands() {

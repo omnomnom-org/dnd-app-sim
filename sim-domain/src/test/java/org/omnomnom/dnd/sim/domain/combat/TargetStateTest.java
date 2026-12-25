@@ -32,7 +32,7 @@ class TargetStateTest {
     private static final SaveAction SLAM = action("Tentacle Slam", Cost.ACTION, new Area.Emanation(10), TargetState.HELD_BY_SELF);
 
     private final Combatant otyugh = new Combatant(Skirmish.spec(OTYUGH, Side.ENEMY, 100, at(5, 5)).saveActions(List.of(TRAMPLE, SLAM)).build());
-    private final Combatant ally = Skirmish.foe("ally", at(9, 9));
+    private final Combatant ally = Skirmish.foe("ally", at(5, 9));
     private final Combatant near = hero("near", at(6, 5));
     private final Combatant far = hero("far", at(5, 7));
     private final Skirmish skirmish = Skirmish.on(Grid.open(24, 12), otyugh, ally, near, far);
@@ -72,6 +72,7 @@ class TargetStateTest {
     void anActionForWhomItHoldsPassesOverWhomAnotherHolds() {
         hold(near, otyugh);
         hold(far, ally);
+        assertThat(far.isHeldBy(ally)).isTrue();
         assertThat(skirmish.turnOf(otyugh, SPEED).saveActionVictims(SLAM, near.position())).containsExactly(near);
         assertThat(skirmish.turnOf(otyugh, SPEED).useSaveAction(SLAM, near.position())).hasValue(DAMAGE);
 

@@ -221,7 +221,8 @@ public final class TacticalPolicy {
      * a teleport first when there is none to be had by walking ({@link SpecialMoveTactics#comeWithin}), close in for the
      * strongest routine, then make whichever routine does the most from where the creature ended up, each attack with its
      * strongest usable profile (so a creature that cannot reach its target throws or shoots instead of doing nothing). A
-     * creature that can do neither this turn may Dash towards its target, and then attacks nobody. An attack that cannot be made at the target any more goes to somebody else ({@link #routineTarget}).
+     * creature that can do neither this turn may Dash towards its target, and then attacks nobody. An attack that cannot be
+     * made at the target any more goes to somebody else ({@link #routineTarget}).
      *
      * <p>A part of the routine that may be a save action is that one when it is ready and, aimed as well as it can be from
      * where the creature then stands, is expected to do more than the attack at the assumed chance to hit; of equals the attack.

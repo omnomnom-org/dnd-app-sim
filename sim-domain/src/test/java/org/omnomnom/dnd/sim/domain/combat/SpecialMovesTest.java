@@ -192,6 +192,40 @@ class SpecialMovesTest {
         assertThat(turn.availableMoves()).isEmpty();
     }
 
+    /** Struck down on the walk, it attacks nobody, though the one it was after stands beside it. */
+    @Test
+    void whoFallsOnTheWalkMakesNoAttack() {
+        Combatant gnoll = new Combatant(beast(RAMPAGE).build());
+        Combatant near = new Combatant(Skirmish.spec("near", Side.PARTY, 100, at(6, 5)).attacks(List.of(FIST)).build());
+        near.takeDamage(60);
+        Combatant beside = Skirmish.hero("beside", 100, at(5, 6));
+        Skirmish skirmish = Skirmish.on(Grid.open(24, 12), gnoll, near, beside);
+        TurnApi turn = skirmish.turnOf(gnoll, SPEED);
+        assertThat(turn.attack(near, REND)).isPresent();
+        gnoll.takeDamage(99);
+        turn.rampage(RAMPAGE, beside, route(HOME, at(4, 5)));
+        assertThat(skirmish.of(CombatEvent.Opportunity.class)).hasSize(1);
+        assertThat(gnoll.isConscious()).isFalse();
+        assertThat(beside.hp()).isEqualTo(100);
+    }
+
+    /** A creature that holds somebody in a way that keeps the attack of its rampage off them cannot go on at them. */
+    @Test
+    void aRampageAtWhomItsHoldSparesIsRefused() {
+        AttackProfile jaws = AttackProfile.builder("Jaws", AttackKind.MELEE, 20, Dice.of(0, 1, 3), DamageType.PIERCING).reachFt(5)
+                .onHit(new Rider(Set.of(Condition.GRAPPLED), Rider.Until.OPEN, null,
+                        Limits.NONE.withHold(new Limits.Hold(15, false, 5, 1, "Rend")), null, false)).build();
+        Combatant gnoll = new Combatant(beast(RAMPAGE).attacks(List.of(jaws, REND)).build());
+        Combatant held = Skirmish.hero("held", 100, at(6, 5));
+        Combatant other = Skirmish.hero("other", 100, at(5, 6));
+        held.takeDamage(60);
+        TurnApi turn = Skirmish.on(Grid.open(24, 12), gnoll, held, other).turnOf(gnoll, SPEED);
+        assertThat(turn.attack(held, jaws)).hasValue(3);
+        assertThat(held.isHeldBy(gnoll)).isTrue();
+        assertThat(turn.rampage(RAMPAGE, held, null)).isFalse();
+        assertThat(turn.rampage(RAMPAGE, other, null)).isTrue();
+    }
+
     // ---- teleport ------------------------------------------------------------------------------
 
     @Test

@@ -78,9 +78,9 @@ final class SaveActionResolver {
 
     /**
      * The creatures a use of the action aimed at {@code aim} affects from where {@code self} stands: the conscious
-     * opponents whose cells the area covers, that are in the state it asks for and that are not immune to it, in roster order. A single-target action
-     * affects only the first of them, however many stand on the aimed cell. Empty when the aim is not allowed.
-     * Nothing is rolled, spent or logged.
+     * opponents whose cells the area covers, that are in the state it asks for and that are not immune to it, in roster
+     * order. A single-target action affects only the first of them, however many stand on the aimed cell. Empty when the
+     * aim is not allowed. Nothing is rolled, spent or logged.
      */
     List<Combatant> victims(Combatant self, SaveAction action, Cell aim) {
         Area area = action.area();

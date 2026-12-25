@@ -562,6 +562,15 @@ class HarmlessDamagePolicyTest {
         assertThat(does(new Combatant(stalker(AttackWhen.TARGET_HELD, HOLD)), cannotBeHeld)).containsExactly(JAVELIN, JAVELIN);
     }
 
+    /** A hold that costs the action would cost it the attacks it is taken for. */
+    @Test
+    void aStalkerWhoseHoldCostsTheActionAttacks() {
+        CombatantSpec quick = stalker(AttackWhen.TARGET_HELD, HOLD);
+        SaveAction slow = quick.saveActions().getFirst().at(SaveAction.Cost.ACTION);
+        assertThat(does(new Combatant(quick.toBuilder().saveActions(List.of(slow)).build()), new Combatant(spec("hero", Side.PARTY, BESIDE).build())))
+                .containsExactly(JAVELIN, JAVELIN);
+    }
+
     /** Its hand is full while it holds one hero: it does not try at a second. */
     @Test
     void aStalkerWithItsHandFullTakesHoldOfNobodyElse() {
@@ -571,6 +580,34 @@ class HarmlessDamagePolicyTest {
         held.applyEffect(heldBy("stalker", QUICK_GRAPPLE, Condition.GRAPPLED));
         hero.takeDamage(500);
         assertThat(does(stalker, hero, held)).containsExactly(JAVELIN, JAVELIN);
+    }
+
+    /** Whom another holds gives it no Advantage: with its own hand full it keeps to the stronger weapon. */
+    @Test
+    void whomOnlyAnotherHoldsItStrikesAsAnybody() {
+        Combatant stalker = new Combatant(stalker(AttackWhen.TARGET_HELD, HOLD));
+        Combatant held = new Combatant(spec("held", Side.PARTY, new Cell(7, 5)).build());
+        Combatant hero = new Combatant(spec("hero", Side.PARTY, BESIDE).build());
+        Combatant other = new Combatant(spec("other", Side.ENEMY, new Cell(6, 6)).build());
+        held.applyEffect(heldBy("stalker", QUICK_GRAPPLE, Condition.GRAPPLED));
+        hero.applyEffect(grabbedBy(other.id()));
+        hero.takeDamage(500);
+        assertThat(does(stalker, hero, held, other)).containsExactly(JAVELIN, JAVELIN);
+        assertThat(hero.isHeldBy(other)).isTrue();
+    }
+
+    /** The hold reaches farther than the weapon that would gain by it, and the creature stands where its stronger one reaches. */
+    @Test
+    void aHoldIsForAWeaponThatReachesTheTarget() {
+        CombatantSpec stalker = stalker(AttackWhen.TARGET_HELD, HOLD);
+        AttackProfile javelin = stalker.attacks().getFirst();
+        AttackProfile shorter = AttackProfile.builder(MORNINGSTAR, AttackKind.MELEE, 50, Dice.of(0, 1, 12), DamageType.PIERCING).reachFt(5)
+                .advantageWhen(AttackWhen.TARGET_HELD).build();
+        AttackRoutine.Slot either = new AttackRoutine.Slot(List.of(javelin, shorter));
+        CombatantSpec shortArmed = stalker.toBuilder().attacks(List.of(javelin, shorter)).routines(List.of(new AttackRoutine(List.of(either, either)))).build();
+        assertThat(does(new Combatant(shortArmed), new Combatant(spec("hero", Side.PARTY, new Cell(7, 5)).build()))).containsExactly(JAVELIN, JAVELIN);
+        assertThat(does(new Combatant(shortArmed), new Combatant(spec("hero", Side.PARTY, BESIDE).build())))
+                .containsExactly(QUICK_GRAPPLE, MORNINGSTAR, MORNINGSTAR);
     }
 
     private static EffectSpec grabbedBy(String holder) {

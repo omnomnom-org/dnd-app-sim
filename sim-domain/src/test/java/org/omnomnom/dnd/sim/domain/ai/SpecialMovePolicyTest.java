@@ -34,7 +34,8 @@ class SpecialMovePolicyTest {
 
     private static final String BEAST = "beast";
     /** Few or no other wishes than to finish off the wounded, and a strike on the way is taken only for next to nothing. */
-    private static final TurnPolicy POLICY = TacticalPolicy.create(new TacticsWeights(2, 1, 0.1, 5, 0.5));
+    private static final TacticsWeights WEIGHTS = new TacticsWeights(2, 1, 0.1, 5, 0.5);
+    private static final TurnPolicy POLICY = TacticalPolicy.create(WEIGHTS);
     private static final int STURDY = 1000;
     /** With it no attack roll of these tests comes up a natural 1, which would miss. */
     private static final long SEED = 11;
@@ -74,9 +75,13 @@ class SpecialMovePolicyTest {
      * and where it stands after each step that it makes, in feet east of where it began.
      */
     private static List<String> deeds(int rounds, Combatant... all) {
+        return deedsBy(POLICY, rounds, all);
+    }
+
+    private static List<String> deedsBy(TurnPolicy policy, int rounds, Combatant... all) {
         EventLog log = new EventLog();
         Encounter e = Encounter.builder(Grid.open(60, 20), List.of(all), new LabeledRandom(SEED))
-                .policyFor(c -> c.id().equals(BEAST) ? POLICY : TurnPolicy.IDLE).sink(log).build();
+                .policyFor(c -> c.id().equals(BEAST) ? policy : TurnPolicy.IDLE).sink(log).build();
         e.rollInitiative();
         for (int round = 0; round < rounds; round++) {
             e.runRound();
@@ -132,6 +137,15 @@ class SpecialMovePolicyTest {
                 .as("the one it would rather").containsExactly("Teleport", "to 55", "Rend at hurt");
     }
 
+    /** The one it would rather is out of its range. Of two that are not, far from each other, it goes to the wounded one, last in order. */
+    @Test
+    void itTeleportsToTheBestOfThoseItCanGetAt() {
+        Combatant wounded = hurt(hero("wounded", 15), 500);
+        wounded.setPosition(new Cell(8, 0));
+        assertThat(deeds(1, beast(teleport(Cost.BONUS_ACTION, 60)), hurt(hero("dying", 200), 990), hero("fresh", 60), wounded))
+                .containsExactly("Teleport", "to 10", "Rend at wounded");
+    }
+
     @Test
     void aTeleportThatIsItsActionComesATurnBeforeTheAttack() {
         assertThat(deeds(2, beast(teleport(Cost.ACTION, 120)), hero("a", 100))).containsExactly("Teleport", "to 95", "Rend at a");
@@ -164,6 +178,34 @@ class SpecialMovePolicyTest {
         assertThat(deeds(1, beast(RAMPAGE), hurt(hero("a", 35), 990), hero("b", 55))).as("more than 15 ft and a reach of 5").containsExactly("to 30", "Rend at a");
         assertThat(deeds(1, beast(RAMPAGE), hurt(hero("a", 5), 990), hero("b", 20), hurt(hero("c", 15), 100))).as("the wounded first")
                 .containsExactly("Rend at a", "Rampage", "to 10", "Rend at c");
+    }
+
+    /** The dying one is 25 ft away: farther than it may go, however much the creature would rather have it. */
+    @Test
+    void aRampageIsForWhomItCanGetAt() {
+        assertThat(deeds(1, beast(RAMPAGE), hurt(hero("a", 5), 990), hurt(hero("dying", 30), 990), hero("c", 20)))
+                .containsExactly("Rend at a", "Rampage", "to 15", "Rend at c");
+    }
+
+    /** Knocked down since its turn began, it goes on at whom it can reach from where it lies: a creature that lies Prone does not walk. */
+    @Test
+    void whoLiesProneRampagesWhereItIs() {
+        Combatant a = hurt(hero("a", 5), 500);
+        TurnPolicy lyingDown = api -> {
+            api.self().addCondition(Condition.PRONE);
+            api.attack(a, REND);
+            SpecialMoveTactics.rampage(api, new MovementTactics(api, WEIGHTS));
+        };
+        assertThat(deedsBy(lyingDown, 1, beast(RAMPAGE), a, hurt(hero("dying", 20), 990))).containsExactly("Rend at a", "Rampage", "Rend at a");
+    }
+
+    /** Whom a Hypnotic Pattern holds any damage would free: it goes on at the other, though that one is less wounded. */
+    @Test
+    void aRampageWakesNobody() {
+        Combatant asleep = hurt(hero("asleep", -5), 900);
+        asleep.applyEffect(EffectSpec.of("somebody", "Hypnotic Pattern", new Ending.Rounds(10), Condition.INCAPACITATED)
+                .limiting(Limits.NONE.withSpeed(Limits.Speed.ZERO).endingOnDamage()).heldBy("somebody"));
+        assertThat(deeds(1, beast(RAMPAGE), asleep, hurt(hero("a", 5), 500))).containsExactly("Rend at a", "Rampage", "Rend at a");
     }
 
     /** It could walk to the wounded one, past the hero beside it, whose strike would take more than it tolerates. */
