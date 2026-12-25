@@ -96,13 +96,21 @@ public interface TurnApi {
     /**
      * Cast a spell at a target (or, for a point/area spell, aimed at the target's cell). Spends the action and a slot
      * (cantrips are free). {@code slotLevel} may be null for the spell's own level. Returns total damage dealt, or
-     * empty if illegal (no slot, out of range, wrong action, a second slot in the turn, or against the rule of
-     * Quickened Spell); nothing is spent then.
+     * empty if illegal (no slot, out of range, wrong action, a second slot in the turn, against the rule of Quickened
+     * Spell, or a spell that is neither a heal nor a buff at a creature that is not conscious); nothing is spent then.
      *
      * @param quickened cast it as a Bonus Action for Sorcery Points; only a spell cast as an action can be, not after
      *     a spell of level 1 or higher this turn, and no such spell can follow it
+     * @param thenAt for a spell that makes several attack rolls: when the creature a ray is about to go at is no longer
+     *     conscious, that ray and those after it go at the first of these that is a conscious opponent within the spell's
+     *     range; with none they are lost
      */
-    OptionalInt castSpell(Spell spell, Combatant target, Integer slotLevel, boolean quickened);
+    OptionalInt castSpell(Spell spell, Combatant target, Integer slotLevel, boolean quickened, List<Combatant> thenAt);
+
+    /** Cast a spell whose attack rolls, if it has several, all go at {@code target}. */
+    default OptionalInt castSpell(Spell spell, Combatant target, Integer slotLevel, boolean quickened) {
+        return castSpell(spell, target, slotLevel, quickened, List.of());
+    }
 
     default OptionalInt castSpell(Spell spell, Combatant target) {
         return castSpell(spell, target, null, false);

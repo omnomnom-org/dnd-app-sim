@@ -9,16 +9,25 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
+import org.omnomnom.dnd.sim.domain.combat.AttackRoutine;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
+import org.omnomnom.dnd.sim.domain.combat.CombatantTestAccess;
 import org.omnomnom.dnd.sim.domain.combat.EffectSpec;
 import org.omnomnom.dnd.sim.domain.combat.Encounter;
 import org.omnomnom.dnd.sim.domain.combat.Ending;
 import org.omnomnom.dnd.sim.domain.combat.Limits;
+import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
+import org.omnomnom.dnd.sim.domain.combat.ResourceSpec;
 import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
+import org.omnomnom.dnd.sim.domain.combat.spell.BuffSpec;
+import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
+import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
+import org.omnomnom.dnd.sim.domain.content.feature.MartialArtsFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.SteadyAimFeature;
+import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
@@ -171,5 +180,231 @@ class AttackActionPolicyTest {
         assertThat(rogue.hasCondition(Condition.PRONE)).isFalse();
         assertThat(abilities(log)).containsExactly(AIM);
         assertThat(attacked(log)).containsExactly(NEAR);
+    }
+
+    // ---- the rest of the attacks -------------------------------------------------------------------
+
+    private static final int SPEED = 30;
+
+    private static CombatantSpec.Builder fighter(int extraAttacks) {
+        return spec(ACTOR, Side.PARTY, at(5, 5), 60).attacks(List.of(melee("Sword", 5, 10))).extraAttacks(extraAttacks).speedFt(SPEED);
+    }
+
+    private static Combatant fallen(String id, Cell at) {
+        Combatant c = foe(id, at, 5, 30);
+        c.takeDamage(5);
+        return c;
+    }
+
+    /** The first blow drops the goblin; the second goes to the one beside it, without a step. */
+    @Test
+    void theSecondAttackGoesToTheNextEnemyInReachWhenTheFirstDropsItsTarget() {
+        Combatant first = foe(NEAR, at(6, 5), 10, 30);
+        Combatant second = foe("second", at(6, 6), 100, 5);
+
+        EventLog log = turn(new Combatant(fighter(1).build()), first, second);
+
+        assertThat(attacked(log)).containsExactly(NEAR, "second");
+        assertThat(first.isConscious()).isFalse();
+        assertThat(second.hp()).isEqualTo(90);
+        assertThat(moves(log)).isEmpty();
+    }
+
+    /** 15 ft off it walks between the two attacks; 40 ft off, past its Speed, the second is lost and it stays. */
+    @ParameterizedTest
+    @CsvSource({"9, true", "14, false"})
+    void itWalksToTheNextEnemyOnlyIfThatOneCanBeReached(int x, boolean reached) {
+        Combatant next = foe(FAR, at(x, 5), 100, 5);
+        Combatant fighter = new Combatant(fighter(1).build());
+
+        EventLog log = turn(fighter, foe(NEAR, at(6, 5), 10, 30), next);
+
+        assertThat(attacked(log)).isEqualTo(reached ? List.of(NEAR, FAR) : List.of(NEAR));
+        assertThat(moves(log)).hasSize(reached ? 1 : 0);
+        assertThat(fighter.position().equals(at(5, 5))).isEqualTo(!reached);
+    }
+
+    /** The movement it spent to get to the first is gone: with 10 ft left, one 15 ft further on is not reached. */
+    @Test
+    void itWalksWithTheMovementItHasLeft() {
+        EventLog log = turn(new Combatant(fighter(1).build()), foe(NEAR, at(10, 5), 10, 30), foe(FAR, at(14, 5), 100, 5));
+
+        assertThat(attacked(log)).containsExactly(NEAR);
+        assertThat(moves(log)).hasSize(1);
+    }
+
+    /** Of the three in reach that are left, the most dangerous of those that are up; the first of the two that are equal. */
+    @Test
+    void theNextTargetIsTheBestScoredThatStands() {
+        EventLog log = turn(new Combatant(fighter(1).build()), foe(NEAR, at(6, 5), 10, 30), foe("harmless", at(6, 6), 100, 1),
+                foe("dangerous", at(6, 4), 100, 12), foe("as dangerous", at(4, 5), 100, 12), fallen("down", at(4, 4)));
+
+        assertThat(attacked(log)).containsExactly(NEAR, "dangerous");
+    }
+
+    /** Three attacks, three goblins; and an ally in reach that nobody strikes. */
+    @Test
+    void everyAttackThatIsLeftFindsATargetOfItsOwn() {
+        Combatant ally = new Combatant(spec("ally", Side.PARTY, at(4, 5), 40).build());
+
+        EventLog log = turn(new Combatant(fighter(2).build()), foe("one", at(6, 5), 10, 30), foe("two", at(6, 6), 10, 20),
+                foe("three", at(6, 4), 10, 10), ally);
+
+        assertThat(attacked(log)).containsExactly("one", "two", "three");
+        assertThat(ally.hp()).isEqualTo(40);
+    }
+
+    /** A swordsman leaves the sleeper beside it alone while somebody is up, and has to wake it when nobody else is left. */
+    @ParameterizedTest
+    @CsvSource({"true", "false"})
+    void theNextAttackWakesASleeperOnlyWhenNobodyElseIsUp(boolean oneIsUp) {
+        Combatant asleep = asleep(foe("asleep", at(6, 6), 100, 5));
+        Combatant first = foe(NEAR, at(6, 5), 10, 30);
+        Combatant outOfReach = foe(FAR, at(25, 5), 100, 5);
+
+        EventLog log = oneIsUp ? turn(new Combatant(fighter(1).build()), first, asleep, outOfReach)
+                : turn(new Combatant(fighter(1).build()), first, asleep);
+
+        assertThat(attacked(log)).isEqualTo(oneIsUp ? List.of(NEAR) : List.of(NEAR, "asleep"));
+        assertThat(asleep.heldUntilDamaged()).isEqualTo(oneIsUp);
+    }
+
+    /** The one attack of Haste and the strikes of a Flurry are attacks like the others: they go on to the next. */
+    @ParameterizedTest
+    @CsvSource({"1, false, 2", "2, false, 3", "1, true, 3"})
+    void theAttacksThatHasteAndMartialArtsGiveFollowTheSameRule(int strikes, boolean hasted, int attacks) {
+        Combatant monk = new Combatant(fighter(0).features(List.of(() -> new MartialArtsFeature(strikes)))
+                .resources(List.of(ResourceSpec.longRest(ResourceIds.FOCUS, 5))).build());
+        if (hasted) {
+            monk.applyBuff(new BuffSpec("haste", "bard", 10, null, null, 2, true, null));
+        }
+
+        EventLog log = turn(monk, foe(NEAR, at(6, 5), 10, 30), foe("next", at(6, 6), 500, 5));
+
+        assertThat(attacked(log)).hasSize(attacks).startsWith(NEAR, "next").containsOnlyOnce(NEAR);
+    }
+
+    /** An archer's next target is any within its long range: it does not walk for the other. */
+    @Test
+    void anArcherShootsTheNextWithoutWalking() {
+        Combatant archer = new Combatant(fighter(1).attacks(List.of(bow(10))).build());
+
+        EventLog log = turn(archer, foe(NEAR, at(15, 5), 10, 30), foe(FAR, at(30, 5), 100, 5));
+
+        assertThat(attacked(log)).containsExactly(NEAR, FAR);
+        assertThat(moves(log)).isEmpty();
+    }
+
+    /** Aimed and hasted: the aim holds it where it stands, so the attack that is left goes to nobody out of reach. */
+    @Test
+    void aRogueThatAimedDoesNotWalkForTheAttackThatIsLeft() {
+        Combatant rogue = rogue(at(5, 5), melee("Rapier", 5, 10));
+        rogue.applyBuff(new BuffSpec("haste", "bard", 10, null, null, 2, true, null));
+
+        EventLog log = turn(rogue, foe(NEAR, at(6, 5), 10, 5), foe(FAR, at(9, 5), 100, 5));
+
+        assertThat(abilities(log)).containsExactly(AIM);
+        assertThat(attacked(log)).containsExactly(NEAR);
+        assertThat(moves(log)).isEmpty();
+    }
+
+    // ---- a stat block's routine --------------------------------------------------------------------
+
+    private static final AttackProfile BITE = melee("Bite", 10, 15);
+    private static final AttackProfile CLAW = melee("Claw", 5, 8);
+
+    private static AttackRoutine routine(AttackProfile... attacks) {
+        return new AttackRoutine(List.of(attacks).stream().map(a -> new AttackRoutine.Slot(List.of(a))).toList());
+    }
+
+    private static Combatant monster(AttackRoutine routine) {
+        List<AttackProfile> attacks = routine.slots().stream().flatMap(s -> s.options().stream()).distinct().toList();
+        return new Combatant(spec(ACTOR, Side.ENEMY, at(5, 5), 100).attacks(attacks).extraAttacks(routine.slots().size() - 1)
+                .routines(List.of(routine)).build());
+    }
+
+    private static Combatant hero(String id, Cell at, int hp, int damage) {
+        return new Combatant(spec(id, Side.PARTY, at, hp).attacks(List.of(melee("Sword", 5, damage))).build());
+    }
+
+    private static List<String> weapons(EventLog log) {
+        return log.of(CombatEvent.Attack.class).stream().map(CombatEvent.Attack::weapon).toList();
+    }
+
+    /** The bite drops the hero, and both claws go to the one beside it, each with the profile of its own. */
+    @Test
+    void whatIsLeftOfARoutineGoesToTheNextHero() {
+        EventLog log = turn(monster(routine(BITE, CLAW, CLAW)), hero(NEAR, at(6, 5), 15, 30), hero("next", at(6, 6), 100, 5));
+
+        assertThat(attacked(log)).containsExactly(NEAR, "next", "next");
+        assertThat(weapons(log)).containsExactly("Bite", "Claw", "Claw");
+    }
+
+    /**
+     * The first bite drops the hero beside it. The second reaches the best-scored of the others, 10 ft off; the claw does not
+     * reach that one and goes to the hero it does reach. It makes the attacks of its routine and no more, and takes no step.
+     */
+    @Test
+    void eachAttackOfARoutineGoesToSomebodyItReaches() {
+        EventLog log = turn(monster(routine(BITE, BITE, CLAW)), hero("one", at(6, 5), 15, 40),
+                hero("two paces off", at(7, 5), 100, 25), hero("beside", at(6, 6), 100, 1));
+
+        assertThat(attacked(log)).containsExactly("one", "two paces off", "beside");
+        assertThat(weapons(log)).containsExactly("Bite", "Bite", "Claw");
+        assertThat(moves(log)).isEmpty();
+    }
+
+    /** Nobody else is in reach: the claws are lost, and it does not walk for them. */
+    @Test
+    void aRoutineDoesNotWalkForTheRest() {
+        EventLog log = turn(monster(routine(BITE, CLAW, CLAW)), hero(NEAR, at(6, 5), 15, 30), hero(FAR, at(9, 5), 100, 5));
+
+        assertThat(attacked(log)).containsExactly(NEAR);
+        assertThat(moves(log)).isEmpty();
+    }
+
+    // ---- the rays of a spell -----------------------------------------------------------------------
+
+    /** A warlock with the two beams of level 5, each of which hits and drops a goblin of 1 Hit Point. */
+    private static Combatant warlock() {
+        SpellcastingSpec casting = new SpellcastingSpec(Ability.CHA, List.of(), List.of(SpellCatalog.ELDRITCH_BLAST), List.of(), true);
+        return new Combatant(spec(ACTOR, Side.PARTY, at(5, 5), 60).abilities(AbilityScores.of(10, 10, 10, 10, 10, 20)).spellcasting(casting).build());
+    }
+
+    private static Combatant wounded(Combatant c, int hp) {
+        CombatantTestAccess.setHp(c, hp);
+        return c;
+    }
+
+    /**
+     * The first beam drops its target. The second goes at the best-scored of the others: the dangerous one, not the harmless
+     * one nearer by, not the one past the spell's 120 ft, and not the sleeper, whatever its score, while another is up.
+     */
+    @Test
+    void theBeamThatIsLeftGoesAtTheBestOfTheOthers() {
+        Combatant first = wounded(foe(NEAR, at(9, 5), 100, 30), 1);
+        Combatant dangerous = foe("dangerous", at(12, 5), 100, 20);
+        Combatant harmless = foe("harmless", at(11, 5), 100, 1);
+        Combatant tooFar = foe("too far", at(33, 5), 100, 30);
+        Combatant asleep = asleep(wounded(foe("asleep", at(10, 5), 100, 30), 1));
+
+        turn(warlock(), first, harmless, tooFar, asleep, dangerous);
+
+        assertThat(first.isConscious()).isFalse();
+        assertThat(dangerous.hp()).isLessThan(100);
+        assertThat(harmless.hp()).isEqualTo(100);
+        assertThat(tooFar.hp()).isEqualTo(100);
+        assertThat(asleep.heldUntilDamaged()).isTrue();
+    }
+
+    /** With nobody else up, the beam that is left wakes a sleeper: somebody has to be woken next. */
+    @Test
+    void theBeamThatIsLeftWakesASleeperWhenNobodyElseIsUp() {
+        Combatant asleep = asleep(foe("asleep", at(10, 5), 100, 30));
+
+        turn(warlock(), wounded(foe(NEAR, at(9, 5), 100, 30), 1), asleep);
+
+        assertThat(asleep.heldUntilDamaged()).isFalse();
+        assertThat(asleep.hp()).isLessThan(100);
     }
 }

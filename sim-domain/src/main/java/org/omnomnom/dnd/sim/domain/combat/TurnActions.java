@@ -223,11 +223,11 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
     }
 
     @Override
-    public OptionalInt castSpell(Spell spell, Combatant target, Integer slotLevel, boolean quickened) {
+    public OptionalInt castSpell(Spell spell, Combatant target, Integer slotLevel, boolean quickened, List<Combatant> thenAt) {
         if (!canAct()) {
             return OptionalInt.empty();
         }
-        return resolvers.spells().cast(self, spell, target, slotLevel, resources, quickened);
+        return resolvers.spells().cast(self, spell, target, slotLevel, resources, quickened, thenAt);
     }
 
     /**

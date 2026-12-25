@@ -136,8 +136,8 @@ class ApproachTest {
         }
 
         @Override
-        public OptionalInt castSpell(Spell spell, Combatant target, Integer slotLevel, boolean quickened) {
-            return api.castSpell(spell, target, slotLevel, quickened);
+        public OptionalInt castSpell(Spell spell, Combatant target, Integer slotLevel, boolean quickened, List<Combatant> thenAt) {
+            return api.castSpell(spell, target, slotLevel, quickened, thenAt);
         }
 
         @Override

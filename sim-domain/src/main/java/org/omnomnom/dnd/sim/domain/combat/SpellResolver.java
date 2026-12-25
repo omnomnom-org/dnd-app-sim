@@ -1,7 +1,10 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.Set;
 import java.util.stream.Stream;
 import org.omnomnom.dnd.sim.domain.combat.AttackResolver.AttackParams;
 import org.omnomnom.dnd.sim.domain.combat.AttackResolver.AttackResult;
@@ -18,7 +21,7 @@ import org.omnomnom.dnd.sim.domain.rng.Rng;
 
 /**
  * Resolves a spell cast. Cantrips cost the action only; leveled spells also spend a slot (by default the spell's own
- * level). An attack-damage spell makes a spell attack per ray; a save-damage spell makes the target (and, for an area
+ * level). An attack-damage spell makes a spell attack per ray, at one creature or at several; a save-damage spell makes the target (and, for an area
  * spell, every enemy in radius of its cell) roll a save; the other kinds heal, impose a condition or place a buff.
  */
 final class SpellResolver {
@@ -27,7 +30,7 @@ final class SpellResolver {
     private record Outcome(int damage, int healing, int targetsHit) {}
 
     /** The facts of one cast that every kind's handler needs. */
-    private record Cast(Combatant self, Spell spell, Combatant target, int slotLevel, Rng damageStream) {
+    private record Cast(Combatant self, Spell spell, Combatant target, List<Combatant> thenAt, int slotLevel, Rng damageStream) {
 
         String concentrationOwner() {
             return spell.concentration() ? self.id() : null;
@@ -53,8 +56,18 @@ final class SpellResolver {
         this.effects = effects;
     }
 
-    /** Total damage dealt, or empty if the cast is illegal (nothing is spent in that case). */
-    OptionalInt cast(Combatant self, Spell spell, Combatant target, Integer slotLevelArg, TurnResources resources, boolean quickened) {
+    /**
+     * Total damage dealt, or empty if the cast is illegal (nothing is spent in that case).
+     *
+     * @param thenAt whom the rest of the spell's attack rolls go at when the target has dropped
+     */
+    OptionalInt cast(
+            Combatant self, Spell spell, Combatant target, Integer slotLevelArg, TurnResources resources, boolean quickened,
+            List<Combatant> thenAt) {
+        // Nobody throws a spell at the fallen, as nobody attacks them: only a heal is meant for a creature that is down.
+        if (!spell.targetsAllies() && !target.isConscious()) {
+            return OptionalInt.empty();
+        }
         if (!canSpendAction(self, spell, resources, quickened) || !allowedThisTurn(spell, resources, quickened)) {
             return OptionalInt.empty();
         }
@@ -69,7 +82,7 @@ final class SpellResolver {
             return OptionalInt.empty();
         }
 
-        Cast cast = new Cast(self, spell, target, slotLevel, ctx.rng().stream(self.id() + ":" + spell.id() + ":dmg"));
+        Cast cast = new Cast(self, spell, target, thenAt, slotLevel, ctx.rng().stream(self.id() + ":" + spell.id() + ":dmg"));
         if (spell.kind() instanceof SpellKind.Buff buff && recipients(cast, buff).isEmpty()) {
             return OptionalInt.empty(); // nobody to place it on: the cast is not made
         }
@@ -171,6 +184,11 @@ final class SpellResolver {
         return new Outcome(0, effects.heal(c.target(), amount), 1);
     }
 
+    /**
+     * One spell attack for each ray. The seed lets them go at several creatures (Eldritch Blast: "You can direct the beams at
+     * the same target or at different ones."; Scorching Ray: "You can hurl them at one target within range or at several."):
+     * they go at the target until it drops, and the rest at whoever the caster named for them.
+     */
     private Outcome attackDamage(Cast c, SpellKind.AttackDamage ad) {
         // Beam count: level-based (Eldritch Blast) or the upcast-ray path.
         int rays = ad.beams() != null
@@ -180,19 +198,32 @@ final class SpellResolver {
         // Agonizing Blast adds the caster's spell modifier to each beam's damage.
         int perBeamBonus = ad.addSpellMod() ? c.spellMod() : 0;
         int total = 0;
-        for (int ray = 0; ray < rays && c.target().isConscious(); ray++) {
-            total += fireRay(c, ad, damage, perBeamBonus, ray);
+        Set<Combatant> hit = new HashSet<>();
+        Optional<Combatant> at = Optional.of(c.target());
+        for (int ray = 0; ray < rays && at.isPresent(); ray++) {
+            int dealt = fireRay(c, at.get(), ad, damage, perBeamBonus, ray);
+            total += dealt;
+            if (dealt > 0) {
+                hit.add(at.get());
+            }
+            at = at.filter(Combatant::isConscious).or(() -> nextTarget(c));
         }
-        return new Outcome(total, 0, total > 0 ? 1 : 0);
+        return new Outcome(total, 0, hit.size());
+    }
+
+    /** Whom the next ray goes at when the creature the last one went at is down: the first the caster named that it can hit. */
+    private Optional<Combatant> nextTarget(Cast c) {
+        return c.thenAt().stream()
+                .filter(next -> next.isConscious() && next.side() != c.self().side() && ctx.distanceFt(c.self(), next) <= c.spell().rangeFt())
+                .findFirst();
     }
 
     /**
      * One spell attack roll; damage dealt on a hit, else 0. Every spell with an attack roll is a ranged spell attack in the
      * seed, so an enemy beside the caster hinders it; a melee spell attack would have to say so of itself.
      */
-    private int fireRay(Cast c, SpellKind.AttackDamage ad, Dice damage, int perBeamBonus, int ray) {
+    private int fireRay(Cast c, Combatant target, SpellKind.AttackDamage ad, Dice damage, int perBeamBonus, int ray) {
         Combatant self = c.self();
-        Combatant target = c.target();
         int buffToHit = rolls.buffAttackBonus(self, c.spell().id() + ":" + target.id() + ":" + ray);
         var atkStream = ctx.rng().stream(self.id() + ":" + c.spell().id() + ":" + target.id() + ":atk:" + ray);
         AttackResult result = AttackResolver.resolveAttack(atkStream, AttackParams.of(

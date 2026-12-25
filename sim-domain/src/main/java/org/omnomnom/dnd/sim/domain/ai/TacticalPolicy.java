@@ -174,8 +174,7 @@ public final class TacticalPolicy {
      * in for the strongest routine, then make whichever routine does the most from where the creature ended up, each
      * attack with its strongest usable profile (so a creature that cannot reach its target throws or shoots instead of
      * doing nothing). A creature that can do neither this turn may Dash towards its target, and then attacks nobody.
-     * An attack that the target is spared because the creature holds it (the tyrannosaurus's tail, once its jaws are
-     * shut) goes to the best-scored other opponent it can be made at from there, or is lost.
+     * An attack that cannot be made at the target any more goes to somebody else ({@link #routineTarget}).
      */
     private static void attackWithRoutine(
             TurnApi api, MovementTactics moves, List<AttackRoutine> routines, Targets targets, TacticsWeights weights) {
@@ -187,18 +186,39 @@ public final class TacticalPolicy {
         int distanceFt = GridMath.distanceFt(api.self().position(), target.position());
         AttackRoutine chosen = Picks.firstMax(routines, r -> routineDamageAt(r, distanceFt)).orElseThrow();
         Combatant self = api.self();
+        Combatant latest = target;
         for (AttackRoutine.Slot slot : chosen.slots()) {
-            Optional<AttackProfile> weapon = bestAgainst(self, slot, target);
-            if (weapon.isPresent() && api.attack(target, weapon.get()).isEmpty()) {
-                return; // the target is down or the turn has no attack left
-            }
-            if (weapon.isEmpty() && bestUsable(slot, distanceFt).isPresent()) {
-                List<Combatant> others = targets.toAttack().stream()
-                        .filter(e -> e.isConscious() && bestAgainst(self, slot, e).isPresent()).toList();
-                Picks.firstMax(others, e -> scoreTarget(self, e, weights))
-                        .ifPresent(other -> api.attack(other, bestAgainst(self, slot, other).orElseThrow()));
+            Optional<Combatant> at = routineTarget(self, slot, target, latest, targets.enemies(), weights);
+            if (at.isPresent()) {
+                latest = at.get();
+                api.attack(latest, bestAgainst(self, slot, latest).orElseThrow());
             }
         }
+    }
+
+    /**
+     * Whom one attack of a routine is made at, from where the creature stands; empty when it is lost.
+     *
+     * <ul>
+     *   <li>While the target stands, the target, if the attack reaches it. An attack that it is spared because the creature
+     *       holds it (the tyrannosaurus's tail, once its jaws are shut) goes to the best-scored other opponent it can be made
+     *       at.
+     *   <li>When the target has dropped, whoever the attack before went to, while that one stands and this attack can be made
+     *       at it; else the best-scored opponent it can be made at. The creature does not walk for it. Nothing in the rules
+     *       ties the attacks of one action to one target.
+     * </ul>
+     */
+    private static Optional<Combatant> routineTarget(
+            Combatant self, AttackRoutine.Slot slot, Combatant target, Combatant latest, List<Combatant> enemies, TacticsWeights weights) {
+        if (target.isConscious() && bestUsable(slot, GridMath.distanceFt(self.position(), target.position())).isEmpty()) {
+            return Optional.empty();
+        }
+        Combatant first = target.isConscious() ? target : latest;
+        if (first.isConscious() && bestAgainst(self, slot, first).isPresent()) {
+            return Optional.of(first);
+        }
+        List<Combatant> others = worthAttacking(standing(enemies)).stream().filter(e -> bestAgainst(self, slot, e).isPresent()).toList();
+        return Picks.firstMax(others, e -> scoreTarget(self, e, weights));
     }
 
     /** Score a target for selection; higher is more attractive. */
@@ -729,7 +749,7 @@ public final class TacticalPolicy {
      */
     private static void tryQuickenedCantrip(TurnApi api, Targets targets, TacticsWeights weights) {
         secondCantrip(api).ifPresent(cantrip -> followUpTarget(api.self(), cantrip, targets.damage(), targets.enemies(), weights)
-                .ifPresent(target -> api.castSpell(cantrip, target, 0, true)));
+                .ifPresent(target -> api.castSpell(cantrip, target, 0, true, thenAt(api.self(), target, targets.enemies(), weights))));
     }
 
     /**
@@ -761,6 +781,15 @@ public final class TacticalPolicy {
                 ? List.of(damageTarget)
                 : worthAttacking(standing(enemies));
         return bestWithin(self, candidates, cantrip.rangeFt(), weights);
+    }
+
+    /**
+     * Whom the rest of a spell's rays go at when {@code target} has dropped: the other enemies that stand, the best-scored
+     * first. One that is held by something damage ends is among them only when all of the others are.
+     */
+    private static List<Combatant> thenAt(Combatant self, Combatant target, List<Combatant> enemies, TacticsWeights weights) {
+        List<Combatant> others = worthAttacking(standing(enemies).stream().filter(e -> e != target).toList());
+        return others.stream().sorted(Comparator.comparingDouble((Combatant e) -> scoreTarget(self, e, weights)).reversed()).toList();
     }
 
     /** Those of the turn's opponents that have not dropped since it began, in the order they were in. */
@@ -871,7 +900,7 @@ public final class TacticalPolicy {
         // Hunter's Mark on the creature it will attack (bonus action), before attacking.
         tryMark(api, moves, targets);
         if (aimedAt.isPresent()) {
-            strike(api, primaryWeapon(api.self()), aimedAt.get());
+            strike(api, moves, primaryWeapon(api.self()), aimedAt.get(), targets, weights);
         } else {
             castOrAttack(api, moves, targets, weights);
         }
@@ -988,7 +1017,7 @@ public final class TacticalPolicy {
             castChosen(api, spell, targets.damage(), targets.enemies(), weights);
         }
         if (api.resources().action()) {
-            fallBack(api, targets, weights);
+            fallBack(api, moves, targets, weights);
         }
     }
 
@@ -1000,7 +1029,7 @@ public final class TacticalPolicy {
      */
     private static boolean fellBackInsteadOfClosingIn(
             TurnApi api, MovementTactics moves, Combatant target, int rangeFt, Targets targets, TacticsWeights weights) {
-        if (moves.reachesThisTurn(target, rangeFt) || !fallBack(api, targets, weights)) {
+        if (moves.reachesThisTurn(target, rangeFt) || !fallBack(api, moves, targets, weights)) {
             return false;
         }
         moves.closeIn(target, rangeFt);
@@ -1016,7 +1045,7 @@ public final class TacticalPolicy {
      * as the first time ({@link ActionOptions#casts}). Who stands and who sleeps is asked anew, since a sorcerer may
      * come here after a Quickened spell that left its cantrip nobody to go at. Returns whether anything was done.
      */
-    private static boolean fallBack(TurnApi api, Targets targets, TacticsWeights weights) {
+    private static boolean fallBack(TurnApi api, MovementTactics moves, Targets targets, TacticsWeights weights) {
         Combatant self = api.self();
         List<Combatant> enemies = standing(targets.enemies());
         List<Combatant> toAttack = worthAttacking(enemies);
@@ -1027,7 +1056,7 @@ public final class TacticalPolicy {
         if (new ActionOptions(weaponEv, spell).casts()) {
             return castChosen(api, spell, spell.target(), enemies, weights);
         }
-        inReach.ifPresent(target -> strike(api, weapon, target));
+        inReach.ifPresent(target -> strike(api, moves, weapon, target, targets, weights));
         return inReach.isPresent();
     }
 
@@ -1094,11 +1123,12 @@ public final class TacticalPolicy {
         boolean levelledAsAnAction = spell.spell().level() > 0 && spell.spell().action() == Spell.CastingTime.ACTION;
         Optional<Spell> cantrip = secondCantrip(api)
                 .filter(c -> levelledAsAnAction && GridMath.distanceFt(api.self().position(), damageTarget.position()) <= c.rangeFt());
-        if (api.castSpell(spell.spell(), spell.target(), spell.slotLevel(), cantrip.isPresent()).isEmpty()) {
+        List<Combatant> then = thenAt(api.self(), spell.target(), enemies, weights);
+        if (api.castSpell(spell.spell(), spell.target(), spell.slotLevel(), cantrip.isPresent(), then).isEmpty()) {
             return false;
         }
         cantrip.ifPresent(c -> followUpTarget(api.self(), c, damageTarget, enemies, weights)
-                .ifPresent(target -> api.castSpell(c, target, 0, false)));
+                .ifPresent(target -> api.castSpell(c, target, 0, false, thenAt(api.self(), target, enemies, weights))));
         return true;
     }
 
@@ -1114,21 +1144,44 @@ public final class TacticalPolicy {
             return;
         }
         if (GridMath.distanceFt(api.self().position(), target.position()) > rangeFt) {
-            fallBack(api, targets, weights);
+            fallBack(api, moves, targets, weights);
             return;
         }
-        strike(api, weapon, target);
+        strike(api, moves, weapon, target, targets, weights);
     }
 
-    /** Attack {@code target}, which is in range, with every attack the turn has. */
-    private static void strike(TurnApi api, AttackProfile weapon, Combatant target) {
-        // Drain the Attack action, its Extra Attacks, then any buff-granted extra attack action (Haste), so a hasted
-        // striker actually uses the extra swing.
-        var dmg = api.attack(target, weapon);
-        while (dmg.isPresent()
-                && target.isConscious()
-                && (api.resources().attacksRemaining() > 0 || api.resources().extraAttackActions() > 0)) {
-            dmg = api.attack(target, weapon);
+    /**
+     * Attack {@code first}, which is in range, and go on with every attack the turn has: those of the Attack action, its
+     * Extra Attacks, then any single attack that Haste or Martial Arts gives. They go to one creature until it drops, and
+     * the rest to the next ({@link #nextTarget}). The seed's Extra Attack ties them to nobody: "You can attack twice instead
+     * of once whenever you take the Attack action".
+     */
+    private static void strike(
+            TurnApi api, MovementTactics moves, AttackProfile weapon, Combatant first, Targets targets, TacticsWeights weights) {
+        Optional<Combatant> target = Optional.of(first);
+        while (target.isPresent() && api.attack(target.get(), weapon).isPresent() && hasAttacksLeft(api)) {
+            target = target.filter(Combatant::isConscious).or(() -> nextTarget(api, moves, weapon, targets, weights));
         }
+    }
+
+    private static boolean hasAttacksLeft(TurnApi api) {
+        return api.resources().attacksRemaining() > 0 || api.resources().extraAttackActions() > 0;
+    }
+
+    /**
+     * The creature attacked has dropped and attacks are left: the next goes to the best-scored enemy the weapon can attack
+     * from where the creature stands. With none there it walks up to another that it can bring in range with the movement it
+     * has left, on a walk it would make for any attack ({@link MovementTactics#closeInOnAnother}). Empty when there is none
+     * either: the attacks are lost, and it does not walk for them.
+     *
+     * <p>Moving between the attacks of one action is not in the seed; the 2024 rule as remembered: "If you move on your turn
+     * and make multiple attacks with the Attack action, you can use some or all of your movement to move between those
+     * attacks."
+     */
+    private static Optional<Combatant> nextTarget(
+            TurnApi api, MovementTactics moves, AttackProfile weapon, Targets targets, TacticsWeights weights) {
+        List<Combatant> candidates = worthAttacking(standing(targets.enemies()));
+        return bestInReach(api.self(), weapon, candidates, weights)
+                .or(() -> moves.closeInOnAnother(weaponRangeFt(weapon), candidates));
     }
 }
