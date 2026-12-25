@@ -12,7 +12,8 @@ concentration, Hypnotic Pattern by its text, Divine Smite as a spell, and what a
 be done), **the Attack action** (Steady Aim, where the attacks go when their target drops, Hunter's Mark and Hex,
 shooting beside an enemy, Vicious Mockery, and how Haste ends) and **a second weapon** ([which weapon](#which-weapon) an attack is
 made with, and when a hero throws; [which one a class carries](hero-builds.md#the-second-weapon) is a matter of the build). After
-them comes the druid's [Wild Shape](#wild-shape).
+them come the druid's [Wild Shape](#wild-shape) and what a hero does [on the turns of others](#on-the-turns-of-others): its Reactions, its
+saves and how a barbarian stands up again.
 
 ## The steps of a turn
 
@@ -447,6 +448,56 @@ So at levels 3 and 5 a druid without a slot bites whomever it can get at (a gian
 of 4.5 and 9). For its attacks it becomes a lion at level 11 only when an enemy stands beside it or fire is no use, and at level 17 only when fire is
 no use: 2 x 7.5 at +5 against 18 at about +11. Otherwise it does for a Roar at somebody whose turn is worth a great deal.
 
+## On the turns of others
+
+What a hero does when it is not its turn no policy chooses: the engine does it when it comes to it, by the rules below. Where the text leaves a
+choice ("you can"), the rule is a choice of this simulator, and says so.
+
+### A Reaction to a hit
+
+A creature has one Reaction from the start of one turn of its own to the next, and everything that costs one draws on the same: an opportunity attack,
+a monster's Parry and these three. Every attack roll that hits comes by them, a weapon's, an opportunity attack's, a legendary attack's
+and a spell's (`HitReactions`):
+
+| Class | From | What it does | Text |
+|---|---|---|---|
+| Wizard, sorcerer | 3 | **Shield**: +5 to Armor Class, against the attack that hit as well | "Until the start of your next turn, you have a +5 bonus to AC, including against the triggering attack" |
+| Monk | 3 | **Deflect Attacks**: the damage is less by 1d10, the Dexterity modifier and the level; from level 13 of any type, before that when some of it is Bludgeoning, Piercing or Slashing | "you can take a Reaction to reduce the attack's total damage against you" |
+| Rogue | 5 | **Uncanny Dodge**: half of the damage, rounded down, of an attacker it can see | "you can take a Reaction to halve the attack's damage against you (round down)" |
+
+- **The first hit of a round is the one** (a choice). A rogue does not wait for a harder blow, for nobody knows whether one comes, and has no
+  opportunity attack after it. The dodge and the deflection come after Resistance and Vulnerability; a hit whose damage the target is
+  immune to takes no Reaction. What of the hit is no damage (a poison, a grip) comes all the same.
+- **A Shield goes up only when it turns the hit into a miss** (a choice): never against a Critical Hit, which hits whatever the Armor Class, and
+  never when 5 is too little. It costs a level 1 slot and never a higher one, which a caster keeps for a spell that does more with it.
+- **On the caster's own turn** an opportunity attack may hit it. One slot a turn and the rule of [Quickened Spell](#quickened-spell) hold for a
+  Shield there too, so a caster that still has its action does not cast it (a choice): the turn's slot is for the spell it means to cast.
+- Bless on the attacker, or any other die of a buff, is credited with a hit only if the roll without it would have missed, and that is asked
+  with the Reactions in it: a die that carries a blow past a Shield decided it.
+- By the text only Uncanny Dodge needs to see the attacker. Nothing hides a creature here but the conditions Blinded and Invisible.
+
+### Saves
+
+- **Evasion** (rogue and monk, level 7): on a Dexterity save for half the damage, none on a success and half on a failure, of a spell and of a
+  breath alike. Not while Incapacitated.
+- **Danger Sense** (barbarian, level 2): Advantage on Dexterity saves, unless Incapacitated. **Rage**: Advantage on Strength saves.
+- **Slippery Mind** (rogue, level 15): proficiency in Wisdom and Charisma saves. **Disciplined Survivor** (monk, level 14): in all of them.
+- **A failed save rolled again**: the fighter's **Indomitable** (level 9; a day has one, two from level 13, three from 17), which adds
+  the fighter's level, and the other half of Disciplined Survivor, for a Focus Point. "You must use the new roll": it is the whole save once more, with the same
+  Advantage or Disadvantage and the same dice of a Bless. **When it is worth a use is a choice**: when a condition or a limit is at stake, or the
+  creature's own concentration, or damage above a quarter of the Hit Points it has left, as it would come after its defenses and
+  Evasion. That is the measure by which a creature walks past a blow. A save that fails without a roll has none to roll again, and nobody at 0 Hit
+  Points spends a use.
+- The monk spends its last Focus Point on a save too. If that happens on its own turn, between the Attack action and the Flurry of Blows it meant to pay
+  with that point, it makes the one strike that costs nothing.
+
+### Relentless Rage
+
+A barbarian of level 11 that would drop to 0 Hit Points while it rages "and don't die outright" makes a Constitution save of DC 10; on a success it has
+twice its level in Hit Points. The DC is 5 higher with each use, made or failed, until a Short or Long Rest. It is asked for damage and for a wound that costs Hit
+Points alike, and what forbids healing does not forbid it: the text says that the Hit Points "change". It stays on its feet, so nothing that
+ends with a fall ends, its Rage included. **The optimizer does not count what it stands up with as support**: that would favour whoever drops most often.
+
 ## Rules that are not in the seed
 
 The seed has the spells, the class features and the conditions. It does not have the general rules of combat and
@@ -565,6 +616,12 @@ reactions, and die at 0 Hit Points. For heroes that means as well:
 - Hex is weighed against the warlock's other spells of this moment, not against what the slot might do later in the fight
   or the day, though the spell lasts for hours.
 - Vicious Mockery is not kept for the enemy that is about to strike hardest: it goes at the creature the bard would damage.
+- **A Reaction is not weighed.** Nobody keeps it for a harder blow, for an opportunity attack or for a later round; a wizard casts Shield while it has a
+  level 1 slot, against a scratch as against a blow that would drop it, though the slot might have been a spell. A monk's Reaction does
+  not send the attack on to another creature when nothing of it is left (Deflect Attacks, for a Focus Point): that is not built.
+- The Advantage on Strength *checks* that a Rage gives is not played: a held barbarian escapes no better for it.
+- No policy knows what a target does about a hit or a save. An area is valued against a rogue as against anybody, and a blow at a monk as if nothing
+  deflected it.
 - Weapon Mastery is not built (tried, the rapier's Vex added nothing to a rogue that aims).
 - After falling back on what reaches, a creature still closes in on what it had chosen, by the movement policy's
   rules, and may take an opportunity attack it can afford on the way.

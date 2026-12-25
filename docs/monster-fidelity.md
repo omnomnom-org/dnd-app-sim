@@ -1262,10 +1262,10 @@ golden files it moves (see [Golden tests](#golden-tests)).
   Cry, the Dash, the Disengage and the Hide that a Bonus Action buys (the goblins, the big cats, the spy, the assassin, the
   vampire spawn), Prowl, Vanish and Shape-Shift are gaps, and so are the legendary options that are neither an attack nor a save
   action. The balor takes nobody along when it teleports.
-- **Hero defences against save damage.** Evasion (rogues, monks), Danger Sense (barbarians) and Indomitable
-  (fighters) are not modelled. They change what heroes roll, which
-  nothing forbids any more (see [Golden tests](#golden-tests)). Until they are modelled, results against breath
-  weapons are biased against rogues, monks, barbarians and fighters.
+- **Defences of monsters that heroes have.** Heroes use what their classes give them against hits and saves ([on the turns of
+  others](hero-play.md#on-the-turns-of-others)). The same in a stat block is not built yet, though the engine now has what it takes: the assassin's
+  Evasion, the stone giant's Deflect Missile, and the Shield that the mage, the archmage and the lich cast at will.
+- **No monster's choice reckons with the heroes' defences**: it values a breath at a rogue that evades it as at anybody.
 - **Known of conditions, and not built.**
   - What a *successful* save against Stunning Strike still does (half the Speed, Advantage on the next attack roll against
     the target).
