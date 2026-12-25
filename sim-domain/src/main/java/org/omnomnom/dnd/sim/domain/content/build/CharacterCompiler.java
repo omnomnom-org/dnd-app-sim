@@ -32,6 +32,7 @@ import org.omnomnom.dnd.sim.domain.content.feature.PreciseHunterFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.RageFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.RecklessAttackFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.RelentlessHunterFeature;
+import org.omnomnom.dnd.sim.domain.content.feature.RelentlessRageFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.SneakAttackFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.SteadyAimFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.StunningStrikeFeature;
@@ -77,6 +78,8 @@ public final class CharacterCompiler {
     private static final String DEFLECT_ENERGY = "monk-deflect-energy";
     /** Seed: "You have Advantage on Dexterity saving throws unless you have the Incapacitated condition." */
     private static final String DANGER_SENSE = "barbarian-danger-sense";
+    /** Seed: "If you drop to 0 Hit Points while your Rage is active and don't die outright, you can make a DC 10 Constitution saving throw." */
+    private static final String RELENTLESS_RAGE = "barbarian-relentless-rage";
     /** Seed: "If you fail a saving throw, you can reroll it with a bonus equal to your Fighter level." */
     private static final String INDOMITABLE = "fighter-indomitable";
     /** Seed: "You gain proficiency in Wisdom and Charisma saving throws." */
@@ -310,6 +313,11 @@ public final class CharacterCompiler {
         }
         if (spec.classInfo().hasFeature(DANGER_SENSE, spec.level())) {
             granted.features.add(DangerSenseFeature::new);
+        }
+        if (spec.classInfo().hasFeature(RELENTLESS_RAGE, spec.level())) {
+            granted.resources.add(new ResourceSpec(
+                    ResourceIds.RELENTLESS_RAGE, ResourceIds.RELENTLESS_RAGE_USES, Recharge.FULL, Recharge.FULL));
+            granted.features.add(() -> new RelentlessRageFeature(spec.level()));
         }
     }
 

@@ -2,7 +2,6 @@ package org.omnomnom.dnd.sim.domain.combat;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.OptionalInt;
 import java.util.Set;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
@@ -183,15 +182,15 @@ public interface Feature {
     }
 
     /**
-     * The owner is about to drop to 0 Hit Points: the DC of the Constitution save by which it stays up with 1 Hit Point
-     * instead (Undead Fortitude), or empty when it has no such save against this damage.
+     * The owner is about to drop to 0 Hit Points: the save by which it stays up instead (Undead Fortitude, Relentless Rage), or
+     * empty when it has none against this. The save is made then, so what the use of it costs is spent with the answer.
      *
      * @param dealt the damage it takes, after its defenses
-     * @param types what kinds of damage are in that
+     * @param types what kinds of damage are in that; none when it loses Hit Points without taking damage
      * @param critical it comes of a Critical Hit
      */
-    default OptionalInt saveAgainstDropping(Combatant self, int dealt, Set<DamageType> types, boolean critical) {
-        return OptionalInt.empty();
+    default Optional<LastStand> saveAgainstDropping(Combatant self, int dealt, Set<DamageType> types, boolean critical) {
+        return Optional.empty();
     }
 
     /** Whether damage of this type does the owner no harm but gives it as many Hit Points back (Fire Absorption). */

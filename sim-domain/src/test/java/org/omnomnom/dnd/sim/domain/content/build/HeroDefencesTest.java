@@ -50,7 +50,7 @@ class HeroDefencesTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"rogue, uncanny-dodge, 5", "monk, deflect, 3", "barbarian, danger-sense, 2", "fighter, indomitable, 9",
+    @CsvSource({"rogue, uncanny-dodge, 5", "monk, deflect, 3", "barbarian, danger-sense, 2", "barbarian, relentless-rage, 11", "fighter, indomitable, 9",
             "monk, disciplined-survivor, 14"})
     void eachFeatureComesAtTheLevelTheSeedGivesAndToNoOtherClass(String slug, String feature, int from) {
         assertThat(levelsWith(slug, feature)).isEqualTo(IntStream.rangeClosed(from, HIGHEST).boxed().toList());
