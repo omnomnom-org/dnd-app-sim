@@ -122,7 +122,8 @@ final class ScenarioRunner {
                     DamageType.fromCode(k.get("damageType").asString()),
                     SpellKind.OnSuccess.valueOf(k.get("onSuccess").asString().toUpperCase(java.util.Locale.ROOT)),
                     optInt(k, "aoeRadiusFt"),
-                    k.path("selfOrigin").asBoolean(false));
+                    k.path("selfOrigin").asBoolean(false),
+                    false);
             case "heal" -> new SpellKind.Heal(scaling(k.get("dice")), k.get("addSpellMod").asBoolean());
             case "control" -> new SpellKind.Control(
                     Ability.fromCode(k.get("save").asString()),

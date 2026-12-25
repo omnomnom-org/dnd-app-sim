@@ -350,7 +350,7 @@ class CasterPackagesTest {
     @Test
     void theBardCastsBardSpellsAndItsTwoMagicalDiscoveries() {
         CasterPackage three = CATALOGS.get(3).casterPackageFor(BuildClass.BARD);
-        assertThat(ids(three.cantrips())).containsExactly("starry-wisp");
+        assertThat(ids(three.cantrips())).containsExactly("starry-wisp", "vicious-mockery");
         assertThat(ids(three.spells())).containsExactly("cure-wounds", "healing-word", "hold-person");
         assertThat(ids(CATALOGS.get(5).casterPackageFor(BuildClass.BARD).spells()))
                 .containsExactly("cure-wounds", "healing-word", "hold-person", "hypnotic-pattern");
@@ -465,6 +465,28 @@ class CasterPackagesTest {
         assertThat(kind.damage().at(0, 11)).isEqualTo(Dice.of(3, 8));
         assertThat(kind.damage().at(0, 17)).isEqualTo(Dice.of(4, 8));
         assertThat(SpellCatalog.byId("starry-wisp")).isSameAs(wisp);
+    }
+
+    /** Vicious Mockery: 60 feet, a Wisdom save for 1d6 Psychic or nothing, a die more at levels 5, 11 and 17, and the hindrance. */
+    @Test
+    void viciousMockeryIsWhatTheSeedSays() {
+        Spell mockery = SpellCatalog.VICIOUS_MOCKERY;
+        assertThat(mockery.level()).isZero();
+        assertThat(mockery.rangeFt()).isEqualTo(60);
+        assertThat(mockery.concentration()).isFalse();
+        assertThat(mockery.action()).isEqualTo(Spell.CastingTime.ACTION);
+        SpellKind.SaveDamage kind = (SpellKind.SaveDamage) mockery.kind();
+        assertThat(kind.save()).isEqualTo(Ability.WIS);
+        assertThat(kind.damageType()).isEqualTo(DamageType.PSYCHIC);
+        assertThat(kind.onSuccess()).isEqualTo(SpellKind.OnSuccess.NONE);
+        assertThat(kind.aoeRadiusFt()).isNull();
+        assertThat(kind.hindersNextAttack()).isTrue();
+        assertThat(((SpellKind.SaveDamage) SpellCatalog.SACRED_FLAME.kind()).hindersNextAttack()).isFalse();
+        assertThat(kind.damage().at(0, 4)).isEqualTo(Dice.of(1, 6));
+        assertThat(kind.damage().at(0, 5)).isEqualTo(Dice.of(2, 6));
+        assertThat(kind.damage().at(0, 11)).isEqualTo(Dice.of(3, 6));
+        assertThat(kind.damage().at(0, 17)).isEqualTo(Dice.of(4, 6));
+        assertThat(SpellCatalog.byId("vicious-mockery")).isSameAs(mockery);
     }
 
     /** Mind Spike: level 2, 120 feet, concentration; a Wisdom save for 3d8 Psychic, half on a success, 1d8 more a slot level. */

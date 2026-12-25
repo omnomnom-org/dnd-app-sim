@@ -146,7 +146,7 @@ final class CasterPackages {
      */
     private static void bard(Draft d, boolean hasMagicalDiscoveries) {
         d.ability = Ability.CHA;
-        d.cantrips = List.of(SpellCatalog.STARRY_WISP);
+        d.cantrips = List.of(SpellCatalog.STARRY_WISP, SpellCatalog.VICIOUS_MOCKERY); // the seed: "two cantrips of your choice"
         List<Spell> spells = new ArrayList<>(List.of(SpellCatalog.CURE_WOUNDS, SpellCatalog.HEALING_WORD, SpellCatalog.HOLD_PERSON,
                 SpellCatalog.HYPNOTIC_PATTERN));
         if (hasMagicalDiscoveries) {

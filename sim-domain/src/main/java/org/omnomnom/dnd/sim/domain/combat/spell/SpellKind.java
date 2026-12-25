@@ -56,10 +56,12 @@ public sealed interface SpellKind {
     }
 
     /**
-     * Save-or-take-damage (Fireball, Burning Hands, Moonbeam).
+     * Save-or-take-damage (Fireball, Burning Hands, Moonbeam, Vicious Mockery).
      *
      * @param aoeRadiusFt if non-null, an area effect hitting every enemy within this radius of the point
      * @param selfOrigin the area is centered on the caster rather than a chosen point
+     * @param hindersNextAttack a creature that fails the save has Disadvantage on the next attack roll it makes before
+     *     the end of its next turn (Vicious Mockery)
      */
     record SaveDamage(
             Ability save,
@@ -67,15 +69,21 @@ public sealed interface SpellKind {
             DamageType damageType,
             OnSuccess onSuccess,
             Integer aoeRadiusFt,
-            boolean selfOrigin)
+            boolean selfOrigin,
+            boolean hindersNextAttack)
             implements SpellKind {
 
         public static SaveDamage of(Ability save, DamageScaling damage, DamageType damageType, OnSuccess onSuccess) {
-            return new SaveDamage(save, damage, damageType, onSuccess, null, false);
+            return new SaveDamage(save, damage, damageType, onSuccess, null, false, false);
         }
 
         public SaveDamage withAoe(int radiusFt, boolean selfOrigin) {
-            return new SaveDamage(save, damage, damageType, onSuccess, radiusFt, selfOrigin);
+            return new SaveDamage(save, damage, damageType, onSuccess, radiusFt, selfOrigin, hindersNextAttack);
+        }
+
+        /** The same spell, which also hinders the next attack roll of a creature that fails its save. */
+        public SaveDamage hinderingTheNextAttack() {
+            return new SaveDamage(save, damage, damageType, onSuccess, aoeRadiusFt, selfOrigin, true);
         }
     }
 

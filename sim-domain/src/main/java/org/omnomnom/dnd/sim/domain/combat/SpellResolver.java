@@ -356,11 +356,15 @@ final class SpellResolver {
         int total = 0;
         int hit = 0;
         for (Combatant v : victims) {
-            int dealt = damageAfterSave(sd, v, rolled, savesAgainst(c, v, sd.save(), dc).success());
+            boolean saved = savesAgainst(c, v, sd.save(), dc).success();
+            int dealt = damageAfterSave(sd, v, rolled, saved);
             if (dealt > 0) {
                 v.noteDamage(sd.damageType(), dealt);
                 total += applier.applySpellDamage(c.self(), v, dealt);
                 hit++;
+            }
+            if (sd.hindersNextAttack() && !saved && v.isConscious()) {
+                riders.hinderNextAttack(v, c.self(), c.spell());
             }
         }
         for (Combatant v : fallen) {

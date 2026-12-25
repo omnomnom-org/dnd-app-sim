@@ -55,6 +55,15 @@ public final class SpellCatalog {
     public static final Spell STARRY_WISP = new Spell("starry-wisp", "Starry Wisp", 0, CastingTime.ACTION, 60, false,
             SpellKind.AttackDamage.of(Spell.cantripDice(1, 8), DamageType.RADIANT));
 
+    /**
+     * Vicious Mockery (Bard cantrip). The seed: "The target must succeed on a Wisdom saving throw or take 1d6 Psychic damage
+     * and have Disadvantage on the next attack roll it makes before the end of its next turn. Cantrip Upgrade. The damage
+     * increases by 1d6 when you reach levels 5 (2d6), 11 (3d6), and 17 (4d6)." Range 60 feet.
+     */
+    public static final Spell VICIOUS_MOCKERY = new Spell("vicious-mockery", "Vicious Mockery", 0, CastingTime.ACTION, 60, false,
+            SpellKind.SaveDamage.of(Ability.WIS, Spell.cantripDice(1, 6), DamageType.PSYCHIC, SpellKind.OnSuccess.NONE)
+                    .hinderingTheNextAttack());
+
     // ---- Level 1 -------------------------------------------------------------------------------
 
     public static final Spell GUIDING_BOLT = new Spell("guiding-bolt", "Guiding Bolt", 1, CastingTime.ACTION, 120, false,
@@ -164,7 +173,7 @@ public final class SpellCatalog {
     private static final Map<String, Spell> BY_ID = new LinkedHashMap<>();
 
     static {
-        for (Spell s : List.of(FIRE_BOLT, RAY_OF_FROST, ELDRITCH_BLAST, SACRED_FLAME, PRODUCE_FLAME, STARRY_WISP, GUIDING_BOLT,
+        for (Spell s : List.of(FIRE_BOLT, RAY_OF_FROST, ELDRITCH_BLAST, SACRED_FLAME, PRODUCE_FLAME, STARRY_WISP, VICIOUS_MOCKERY, GUIDING_BOLT,
                 BURNING_HANDS, HUNTERS_MARK, HEX, SCORCHING_RAY, MOONBEAM, MIND_SPIKE, FIREBALL, CURE_WOUNDS, HEALING_WORD, HOLD_PERSON,
                 HYPNOTIC_PATTERN, BLESS, HASTE)) {
             BY_ID.put(s.id(), s);

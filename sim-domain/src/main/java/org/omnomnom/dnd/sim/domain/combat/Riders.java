@@ -41,6 +41,16 @@ final class Riders {
     }
 
     /**
+     * What a spell that hinders does to a creature that failed its save and is still up. The seed, Vicious Mockery:
+     * "Disadvantage on the next attack roll it makes before the end of its next turn". The roll uses it up, whatever it is
+     * made with.
+     */
+    void hinderNextAttack(Combatant victim, Combatant caster, Spell spell) {
+        impose(victim, EffectSpec.of(caster.id(), spell.name(), Ending.endOfTurnOf(victim.id()))
+                .limiting(Limits.NONE.withNextAttack(Limits.NextAttack.OWN_WITH_DISADVANTAGE)));
+    }
+
+    /**
      * What a hit does beyond damage by the monster's stat block, to a target that is still up, in the stat block's
      * order. One that asks for a saving throw does nothing on a success; all that a hit asks the same save for is
      * decided by one roll.

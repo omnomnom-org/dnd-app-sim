@@ -407,4 +407,21 @@ class AttackActionPolicyTest {
         assertThat(asleep.heldUntilDamaged()).isFalse();
         assertThat(asleep.hp()).isLessThan(100);
     }
+
+    /**
+     * A level 5 bard with its two cantrips. The wisp is worth 5.4 (two eight-sided dice at the assumed chance to hit) and the
+     * mockery 3.5 for its damage and a fifth of the strongest attack of its target: 1.8 of a club that deals 9, 2 of one that
+     * deals 10.
+     */
+    @ParameterizedTest
+    @CsvSource({"9, Starry Wisp", "10, Vicious Mockery"})
+    void aBardMocksACreatureWhoseNextBlowIsWorthHindering(int club, String cantrip) {
+        SpellcastingSpec casting = new SpellcastingSpec(
+                Ability.CHA, List.of(), List.of(SpellCatalog.STARRY_WISP, SpellCatalog.VICIOUS_MOCKERY), List.of(), false);
+        Combatant bard = new Combatant(spec(ACTOR, Side.PARTY, at(5, 5), 60).spellcasting(casting).build());
+
+        EventLog log = turn(bard, foe(NEAR, at(10, 5), 100, club));
+
+        assertThat(log.of(CombatEvent.SpellCast.class)).extracting(CombatEvent.SpellCast::spell).containsExactly(cantrip);
+    }
 }

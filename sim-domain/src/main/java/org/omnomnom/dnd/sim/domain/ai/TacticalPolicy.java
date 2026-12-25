@@ -315,16 +315,26 @@ public final class TacticalPolicy {
         return sum(caughtOrTarget(enemies, target.position(), ctl.aoeRadiusFt(), target), e -> controlValue(ctl, e));
     }
 
-    /** Save-damage: expected damage per target after the save, capped per target's HP. */
+    /**
+     * Save-damage: expected damage per target after the save, capped per target's HP; and for a spell that hinders the next
+     * attack roll of a creature that fails (Vicious Mockery), what that is expected to take from its strongest attack.
+     */
     private static double saveDamageValue(Combatant self, SpellKind.SaveDamage sd, int slotLevel, Combatant target, List<Combatant> enemies) {
         double halfOnSuccess = sd.onSuccess() == SpellKind.OnSuccess.HALF ? 0.5 : 0;
         double perTarget = sd.damage().at(slotLevel, self.level()).mean() * (ASSUMED_SAVE_FAIL + (1 - ASSUMED_SAVE_FAIL) * halfOnSuccess);
         if (sd.aoeRadiusFt() == null) {
-            return Math.min(perTarget, target.hp());
+            double hindered = sd.hindersNextAttack() ? ASSUMED_SAVE_FAIL * SaveActionTactics.SHARE_HINDERED * strongestAttack(target) : 0;
+            return Math.min(perTarget, target.hp()) + hindered;
         }
         Cell origin = sd.selfOrigin() ? self.position() : target.position();
         List<Combatant> caught = caughtOrTarget(enemies, origin, sd.aoeRadiusFt(), target);
         return sum(caught, e -> Math.min(perTarget, e.hp())) - sum(caught, TacticalPolicy::costOfWaking);
+    }
+
+    /** Average damage of the creature's strongest single attack; 0 for one with nothing to attack with. */
+    private static double strongestAttack(Combatant c) {
+        AttackProfile weapon = primaryWeapon(c);
+        return weapon == null ? 0 : weaponAverageDamage(weapon);
     }
 
     /**
