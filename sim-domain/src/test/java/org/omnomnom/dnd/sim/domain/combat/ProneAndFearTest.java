@@ -208,7 +208,7 @@ class ProneAndFearTest {
         Combatant hero = heroOfSpeed(SPEED);
         Skirmish skirmish = Skirmish.on(OPEN, hero, wolf);
         skirmish.effects().apply(hero, EffectSpec.of(WOLF, "Sleep", Ending.OPEN, Condition.UNCONSCIOUS).limiting(Limits.NONE.endingOnDamage()));
-        assertThat(skirmish.applier().deal(wolf, hero, Damage.of(DamageType.FORCE, 1))).isEqualTo(1);
+        assertThat(skirmish.applier().deal(wolf, hero, Damage.of(DamageType.FORCE, 1)).damage()).isEqualTo(1);
         assertThat(hero.conditionList()).containsExactly(Condition.PRONE);
         assertThat(skirmish.of(ConditionChange.class)).containsExactly(
                 ConditionChange.gained(HERO, Condition.UNCONSCIOUS, WOLF, "Sleep"),

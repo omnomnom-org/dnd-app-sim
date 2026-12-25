@@ -44,7 +44,12 @@ class MovementTest {
     }
 
     private static CombatEvent.Opportunity struck(Combatant attacker, Combatant target, int damage) {
-        return new CombatEvent.Opportunity(attacker.id(), target.id(), true, damage);
+        return struck(attacker, target, damage, damage);
+    }
+
+    /** A strike at a target that had fewer Hit Points left than the damage: it lost {@code taken}. */
+    private static CombatEvent.Opportunity struck(Combatant attacker, Combatant target, int damage, int taken) {
+        return new CombatEvent.Opportunity(attacker.id(), target.id(), true, damage, taken);
     }
 
     // ---- walking and what it costs --------------------------------------------------------------
@@ -456,7 +461,7 @@ class MovementTest {
         assertThat(mover.isDying()).isTrue();
         assertThat(mover.position()).isEqualTo(at(6, 5));
         assertThat(turn.resources().movementFt()).isEqualTo(SPEED);
-        assertThat(skirmish.events()).containsExactly(new CombatEvent.Down("mover"), struck(first, mover, 25));
+        assertThat(skirmish.events()).containsExactly(new CombatEvent.Down("mover"), struck(first, mover, 25, 20));
         assertThat(skirmish.ctx().reactions().available(first)).isFalse();
         assertThat(skirmish.ctx().reactions().available(second)).isTrue();
     }
@@ -476,7 +481,7 @@ class MovementTest {
         assertThat(mover.isDying()).isTrue();
         assertThat(turn.resources().movementFt()).isEqualTo(SPEED - 10);
         assertThat(skirmish.events()).containsExactly(
-                moved(mover, 10, at(3, 5), at(4, 4), at(5, 4)), new CombatEvent.Down("mover"), struck(guard, mover, 25));
+                moved(mover, 10, at(3, 5), at(4, 4), at(5, 4)), new CombatEvent.Down("mover"), struck(guard, mover, 25, 20));
     }
 
     @Test
@@ -496,7 +501,7 @@ class MovementTest {
                 moved(mover, 5, at(3, 5), at(4, 5)),
                 new CombatEvent.Down("mover"),
                 new CombatEvent.Death("mover"),
-                struck(guard, mover, 60));
+                struck(guard, mover, 60, 20));
     }
 
     /** Paralyzes whatever its owner hits, so that its Speed is 0, with a save nobody here can make. */
@@ -584,7 +589,7 @@ class MovementTest {
         assertThat(skirmish.events()).containsExactly(
                 moved(mover, 5, at(3, 5), at(4, 5)),
                 new CombatEvent.Down("mover"),
-                struck(bruiser, mover, 25),
+                struck(bruiser, mover, 25, 20),
                 moved(mover, 0, at(4, 5), at(3, 5)));
         assertThat(skirmish.ctx().reactions().available(watcher)).isTrue();
     }

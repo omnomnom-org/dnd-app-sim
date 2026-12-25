@@ -1,5 +1,6 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
+import java.util.ArrayList;
 import java.util.List;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.core.Ability;
@@ -8,6 +9,7 @@ import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
 import org.omnomnom.dnd.sim.domain.grid.Area;
+import org.omnomnom.dnd.sim.domain.rng.Rng;
 
 /**
  * An action that forces saving throws, for damage, for what a failed save does to a creature, or for both: a breath
@@ -54,8 +56,8 @@ public record SaveAction(
         BONUS_ACTION("bonus-action"),
         /** One legendary action, between other creatures' turns. */
         LEGENDARY("legendary"),
-        /** Nothing: it happens by itself when the creature dies ({@link Feature#onDeath}). */
-        ON_DEATH(CombatEvent.AbilityUse.NO_COST);
+        /** Nothing: it happens by itself, when the creature dies ({@link Feature#onDeath}) or another starts its turn ({@link Feature#aura}). */
+        NOTHING(CombatEvent.AbilityUse.NO_COST);
 
         private final String code;
 
@@ -74,7 +76,9 @@ public record SaveAction(
         /** "One creature ... that has the Prone condition." */
         PRONE("prone"),
         /** "One creature Grappled by the" creature that uses the action: it holds the target, with whatever attack or action. */
-        HELD_BY_SELF("held-by-self");
+        HELD_BY_SELF("held-by-self"),
+        /** "Any Beast or Humanoid that ... can see" the creature. One whose type is not known counts as such a one. */
+        BEAST_OR_HUMANOID_THAT_SEES("beast-or-humanoid-that-sees");
 
         private final String code;
 
@@ -91,7 +95,13 @@ public record SaveAction(
             return switch (this) {
                 case PRONE -> target.hasCondition(Condition.PRONE);
                 case HELD_BY_SELF -> target.isHeldBy(self);
+                case BEAST_OR_HUMANOID_THAT_SEES -> isBeastOrHumanoid(target.creatureType())
+                        && !target.hasCondition(Condition.BLINDED) && !target.hasCondition(Condition.UNCONSCIOUS);
             };
+        }
+
+        private static boolean isBeastOrHumanoid(String type) {
+            return type == null || type.equals("beast") || type.equals("humanoid");
         }
     }
 
@@ -165,6 +175,18 @@ public record SaveAction(
     /** Whether it deals damage at all. */
     public boolean dealsDamage() {
         return damage != null;
+    }
+
+    /** Every component of the damage, rolled once and shared by all the victims (2024 rule); nothing for an action without any. */
+    Damage rollDamage(Rng stream) {
+        List<Damage.Component> rolled = new ArrayList<>();
+        if (dealsDamage()) {
+            rolled.add(new Damage.Component(damageType, damage.roll(stream)));
+            for (ExtraDamage extra : extraDamage) {
+                rolled.add(new Damage.Component(extra.type(), extra.damage().roll(stream)));
+            }
+        }
+        return new Damage(rolled, false);
     }
 
     /**

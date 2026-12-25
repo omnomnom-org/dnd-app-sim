@@ -17,10 +17,13 @@ import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.omnomnom.dnd.sim.domain.combat.AfterCharge;
 import org.omnomnom.dnd.sim.domain.combat.AttackWhen;
+import org.omnomnom.dnd.sim.domain.combat.ForcedMove;
 import org.omnomnom.dnd.sim.domain.combat.Limits;
 import org.omnomnom.dnd.sim.domain.combat.Rider;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics;
+import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.Aura;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.ConditionalDamage;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.Effect;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.FlatDamage;
@@ -42,6 +45,7 @@ import org.omnomnom.dnd.sim.domain.content.MonsterSource.ActionRow;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
+import org.omnomnom.dnd.sim.domain.dice.Dice;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -81,13 +85,21 @@ class MonsterMechanicsFileTest {
         return new Effect(Set.of(conditions), until, null, false, null, Limits.NONE, false);
     }
 
+    private static Effect moves(ForcedMove move) {
+        return gives(Rider.Until.OPEN).moving(move);
+    }
+
+    private static ForcedMove pushed(int ft) {
+        return new ForcedMove(ForcedMove.Way.AWAY, ft);
+    }
+
     /** A Speed that is lower until the end of the target's next turn. */
     private static Effect slows(Limits.Speed speed) {
         return new Effect(Set.of(), Rider.Until.END_OF_TARGET_TURN, null, false, null, Limits.NONE.withSpeed(speed), false);
     }
 
     private static SaveAction damageOnly(String section, String name, Shape shape, int sizeFt, int widthFt, int rangeFt, boolean half) {
-        return new SaveAction(section, name, shape, sizeFt, widthFt, rangeFt, half, List.of(), false, false, List.of(), List.of(), null, false, null);
+        return new SaveAction(section, name, shape, sizeFt, widthFt, rangeFt, half, List.of(), false, false, List.of(), List.of(), null, false, null, null);
     }
 
     private static List<SaveAction> allSaveActions() {
@@ -250,9 +262,12 @@ class MonsterMechanicsFileTest {
         // "8 (1d8 + 4) Piercing damage (dash) or 6 (1d4 + 4) Piercing damage if the swarm is Bloodied (dash) plus 10 (3d6) Poison damage"
         assertThat(of("swarm-of-venomous-snakes").conditionalDamage()).containsExactly(
                 Map.entry("Bites", List.of(new ConditionalDamage(1, AttackWhen.SELF_BLOODIED, true))));
-        // "1 Bludgeoning damage, or 2 (1d4) Bludgeoning damage if the goat moved 20+ feet": the seed holds only the latter,
-        // and a charge is not played.
-        assertThat(of("goat").conditionalDamage()).containsExactly(Map.entry("Ram", List.of(new ConditionalDamage(0, null, false))));
+        // "1 Bludgeoning damage, or 2 (1d4) Bludgeoning damage if the goat moved 20+ feet": the seed holds only the latter.
+        assertThat(of("goat").conditionalDamage()).containsExactly(Map.entry("Ram", List.of(new ConditionalDamage(0, new AfterCharge(20), true))));
+        // "the target takes an extra 3 (1d6) Piercing damage and has the Prone condition" on a hit after a charge
+        assertThat(of("boar").conditionalDamage()).containsExactly(Map.entry("Gore", List.of(new ConditionalDamage(1, new AfterCharge(20), false))));
+        // What the stirge does once it is attached to somebody is not played.
+        assertThat(of("stirge").conditionalDamage()).containsExactly(Map.entry("Proboscis", List.of(new ConditionalDamage(1, null, false))));
         assertThat(of("goat").flatDamage()).containsExactly(Map.entry("Ram", new FlatDamage(1, DamageType.BLUDGEONING)));
         assertThat(of("hezrou").conditionalDamage()).isEmpty();
         assertThat(MECHANICS.values().stream().mapToInt(m -> m.conditionalDamage().size()).sum()).isEqualTo(31);
@@ -270,7 +285,9 @@ class MonsterMechanicsFileTest {
                 Map.entry("Tail", new OnHit(List.of(gives(Rider.Until.OPEN, Condition.PRONE)), List.of())));
         // Everything of the goblin's scimitar is damage, and all of it is read.
         assertThat(of("goblin-warrior").onHit()).isEmpty();
-        assertThat(of("boar").onHit()).containsExactly(Map.entry("Gore", new OnHit(List.of(), List.of("prone", "extra-damage"))));
+        assertThat(of("boar").onHit()).containsExactly(
+                Map.entry("Gore", new OnHit(List.of(gives(Rider.Until.OPEN, Condition.PRONE).after(new AfterCharge(20))), List.of())));
+        assertThat(of("stirge").onHit()).containsExactly(Map.entry("Proboscis", new OnHit(List.of(), List.of("extra-damage"))));
         assertThat(of("hezrou").onHit()).isEmpty();
     }
 
@@ -348,25 +365,26 @@ class MonsterMechanicsFileTest {
                 .isEqualTo(damageOnly(ACTION, "Lightning Breath", Shape.LINE, 120, 10, 0, true));
         assertThat(save("tarrasque", "Thunderous Bellow")).isEqualTo(new SaveAction(
                 ACTION, "Thunderous Bellow", Shape.CONE, 150, 0, 0, true, List.of(), false, false, 
-                List.of(gives(Rider.Until.END_OF_TARGET_TURN, Condition.DEAFENED, Condition.FRIGHTENED)), List.of(), null, false, null));
+                List.of(gives(Rider.Until.END_OF_TARGET_TURN, Condition.DEAFENED, Condition.FRIGHTENED)), List.of(), null, false, null, null));
     }
 
     @Test
     void readsLegendarySaveActions() {
         assertThat(save("lich", "Disrupt Life")).isEqualTo(new SaveAction(
-                LEGENDARY_ACTION, "Disrupt Life", Shape.EMANATION, 20, 0, 0, true, List.of(), true, false, List.of(), List.of(), null, false, null));
+                LEGENDARY_ACTION, "Disrupt Life", Shape.EMANATION, 20, 0, 0, true, List.of(), true, false, List.of(), List.of(), null, false, null, null));
         // Its text sets no limit on taking it again.
         assertThat(save("adult-bronze-dragon", "Thunderclap")).isEqualTo(new SaveAction(
                 LEGENDARY_ACTION, "Thunderclap", Shape.SPHERE, 20, 0, 90, false, List.of(), false, false,
-                List.of(gives(Rider.Until.END_OF_TARGET_TURN, Condition.DEAFENED)), List.of(), null, false, null));
+                List.of(gives(Rider.Until.END_OF_TARGET_TURN, Condition.DEAFENED)), List.of(), null, false, null, null));
         assertThat(save("adult-white-dragon", "Freezing Burst")).isEqualTo(new SaveAction(
                 LEGENDARY_ACTION, "Freezing Burst", Shape.SPHERE, 30, 0, 120, false, List.of(), true, false,
-                List.of(slows(Limits.Speed.ZERO)), List.of(), null, false, null));
+                List.of(slows(Limits.Speed.ZERO)), List.of(), null, false, null, null));
         assertThat(save("adult-silver-dragon", "Cold Gale")).isEqualTo(new SaveAction(
-                LEGENDARY_ACTION, "Cold Gale", Shape.LINE, 60, 10, 0, true, List.of(), true, false, List.of(), List.of("forced-movement"), null, false, null));
+                LEGENDARY_ACTION, "Cold Gale", Shape.LINE, 60, 10, 0, true, List.of(), true, false,
+                List.of(moves(pushed(30))), List.of(), null, false, null, null));
         assertThat(save("adult-brass-dragon", "Scorching Sands")).isEqualTo(new SaveAction(
                 LEGENDARY_ACTION, "Scorching Sands", Shape.SINGLE, 0, 0, 120, false, List.of(), true, false,
-                List.of(slows(Limits.Speed.HALVED)), List.of(), null, false, null));
+                List.of(slows(Limits.Speed.HALVED)), List.of(), null, false, null, null));
     }
 
     @Test
@@ -378,46 +396,76 @@ class MonsterMechanicsFileTest {
         assertThat(save("storm-giant", "Lightning Storm")).isEqualTo(damageOnly(ACTION, "Lightning Storm", Shape.SPHERE, 10, 0, 500, true));
         assertThat(save("giant-ape", "Boulder Toss")).isEqualTo(new SaveAction(
                 ACTION, "Boulder Toss", Shape.SPHERE, 5, 0, 90, true, List.of(), false, false,
-                List.of(gives(Rider.Until.OPEN, Condition.PRONE)), List.of(), null, false, null));
+                List.of(gives(Rider.Until.OPEN, Condition.PRONE)), List.of(), null, false, null, null));
         // One of six bonus actions the engine can play; its fear ends in a way that is not read.
         assertThat(save("nalfeshnee", "Horror Nimbus")).isEqualTo(new SaveAction(
-                BONUS_ACTION, "Horror Nimbus", Shape.EMANATION, 15, 0, 0, false, List.of(), false, true, List.of(), List.of("frightened"), null, false, null));
+                BONUS_ACTION, "Horror Nimbus", Shape.EMANATION, 15, 0, 0, false, List.of(), false, true, List.of(), List.of("frightened"), null, false, null, null));
     }
 
     @Test
     void saysWhyAnActionCannotBePlayed() {
         // no damage on a failure
-        assertThat(save("adult-brass-dragon", "Sleep Breath")).isEqualTo(new SaveAction(
-                ACTION, "Sleep Breath", Shape.CONE, 60, 0, 0, false, List.of(), false, false, List.of(), List.of("incapacitated", "unconscious"), NO_DAMAGE, false, null));
-        // "the pit fiend emanates an aura in a 20foot Emanation": the seed's typo is read. It is set off by a turn that starts.
-        assertThat(save("pit-fiend", "Fear Aura")).isEqualTo(new SaveAction(
-                TRAIT, "Fear Aura", Shape.EMANATION, 20, 0, 0, false, List.of(), false, true,
-                List.of(gives(Rider.Until.START_OF_TARGET_TURN, Condition.FRIGHTENED)), List.of(), "trigger", false, null));
+        assertThat(save("adult-gold-dragon", "Weakening Breath")).isEqualTo(new SaveAction(
+                ACTION, "Weakening Breath", Shape.CONE, 60, 0, 0, false, List.of(), false, false, List.of(), List.of("other"), NO_DAMAGE, false, null, null));
         // creatures in its own space
         assertThat(save("air-elemental", "Whirlwind")).isEqualTo(new SaveAction(
-                ACTION, "Whirlwind", null, 0, 0, 0, true, List.of(), false, false, List.of(), List.of("prone", "forced-movement"), "own-space", false, null));
+                ACTION, "Whirlwind", null, 0, 0, 0, true, List.of(), false, false,
+                List.of(gives(Rider.Until.OPEN, Condition.PRONE).moving(pushed(20))), List.of(), "own-space", false, null, null));
         // what happens when it dies is played; what the trigger of a reaction sets off is not
         assertThat(save("magmin", "Death Burst")).isEqualTo(new SaveAction(
-                TRAIT, "Death Burst", Shape.EMANATION, 10, 0, 0, true, List.of(), false, false, List.of(), List.of(), null, true, null));
+                TRAIT, "Death Burst", Shape.EMANATION, 10, 0, 0, true, List.of(), false, false, List.of(), List.of(), null, true, null, null));
         assertThat(save("stone-giant", "Deflect Missile")).isEqualTo(new SaveAction(
-                REACTION, "Deflect Missile", Shape.SINGLE, 0, 0, 60, false, List.of(), false, false, List.of(), List.of(), "trigger", false, null));
+                REACTION, "Deflect Missile", Shape.SINGLE, 0, 0, 60, false, List.of(), false, false, List.of(), List.of(), "trigger", false, null, null));
         // the target must already be Charmed by it
         assertThat(save("succubus", "Draining Kiss")).isEqualTo(new SaveAction(
-                ACTION, "Draining Kiss", Shape.SINGLE, 0, 0, 5, true, List.of(), false, false, List.of(), List.of("max-hp"), "target-condition", false, null));
+                ACTION, "Draining Kiss", Shape.SINGLE, 0, 0, 5, true, List.of(), false, false, List.of(), List.of("max-hp"), "target-condition", false, null, null));
         // it teleports first
         assertThat(save("solar", "Radiant Teleport")).isEqualTo(new SaveAction(
-                LEGENDARY_ACTION, "Radiant Teleport", Shape.EMANATION, 10, 0, 0, true, List.of(), false, false, List.of(), List.of(), "preamble", false, null));
+                LEGENDARY_ACTION, "Radiant Teleport", Shape.EMANATION, 10, 0, 0, true, List.of(), false, false, List.of(), List.of(), "preamble", false, null, null));
     }
 
-    /** "One creature within 5 feet that has the Prone condition", "one creature Grappled by the chuul": eight rows, and nobody else is a target. */
+    /** What a creature saves against when it starts its turn near the monster: three of them wherever it is, one while it can act. */
+    @Test
+    void readsTheAurasThatATurnStartsIn() {
+        Map<String, Aura> auras = new java.util.TreeMap<>();
+        MECHANICS.forEach((slug, m) -> m.saveActions().stream().filter(s -> s.aura() != null).forEach(s -> auras.put(slug + " / " + s.name(), s.aura())));
+        assertThat(auras).containsExactly(
+                Map.entry("ghast / Stench", Aura.ALWAYS), Map.entry("hezrou / Stench", Aura.ALWAYS),
+                Map.entry("pit-fiend / Fear Aura", Aura.UNLESS_INCAPACITATED), Map.entry("sea-hag / Vile Appearance", Aura.ALWAYS));
+        // "The pit fiend emanates an aura in a 20foot Emanation": the seed's typo is read.
+        assertThat(save("pit-fiend", "Fear Aura")).isEqualTo(new SaveAction(
+                TRAIT, "Fear Aura", Shape.EMANATION, 20, 0, 0, false, List.of(), false, true,
+                List.of(gives(Rider.Until.START_OF_TARGET_TURN, Condition.FRIGHTENED)), List.of(), null, false, null, Aura.UNLESS_INCAPACITATED));
+        // "Any Beast or Humanoid that starts its turn within 30 feet of the hag and can see the hag's true form."
+        assertThat(save("sea-hag", "Vile Appearance").sizeFt()).isEqualTo(30);
+        assertThat(save("hezrou", "Stench").immuneOnSuccess()).isFalse();
+    }
+
+    @Test
+    void refusesAnAuraThatIsNoTraitAroundTheMonster() {
+        String around = "'section':'trait','shape':'emanation','sizeFt':10,'onSuccess':'none'";
+        assertThat(parse("{'saves':{'A':{" + around + ",'aura':'always'}}}").saveActions().get(0).aura()).isEqualTo(Aura.ALWAYS);
+        for (String entry : List.of(around + ",'aura':''", around + ",'aura':true", around + ",'aura':'ALWAYS'", around + ",'aura':null",
+                around + ",'aura':'always','onDeath':true", around + ",'aura':'always','unsupported':'trigger'",
+                around.replace("trait", "action") + ",'aura':'always'",
+                "'section':'trait','shape':'cone','sizeFt':10,'onSuccess':'none','aura':'always'")) {
+            assertThatThrownBy(() -> parse("{'saves':{'A':{" + entry + "}}}")).as(entry)
+                    .isInstanceOf(IllegalStateException.class).hasMessageContaining("m / A").hasMessageContaining("aura");
+        }
+    }
+
+    /**
+     * "One creature within 5 feet that has the Prone condition", "one creature Grappled by the chuul": eight rows, and nobody else is a
+     * target. And one aura asks what somebody is.
+     */
     @Test
     void saysWhatStateATargetMustBeIn() {
         assertThat(save("elephant", "Trample")).isEqualTo(new SaveAction(
-                BONUS_ACTION, "Trample", Shape.SINGLE, 0, 0, 5, true, List.of(), false, false, List.of(), List.of(), null, false, TargetState.PRONE));
+                BONUS_ACTION, "Trample", Shape.SINGLE, 0, 0, 5, true, List.of(), false, false, List.of(), List.of(), null, false, TargetState.PRONE, null));
         // By hand: the throw, and whoever it lands on, are not played.
         assertThat(save("kraken", "Fling")).isEqualTo(new SaveAction(
                 ACTION, "Fling", Shape.SINGLE, 0, 0, 30, true, List.of(), false, false,
-                List.of(gives(Rider.Until.OPEN, Condition.PRONE)), List.of("forced-movement"), null, false, TargetState.HELD_BY_SELF));
+                List.of(gives(Rider.Until.OPEN, Condition.PRONE)), List.of("forced-movement"), null, false, TargetState.HELD_BY_SELF, null));
         Map<String, TargetState> asking = new java.util.TreeMap<>();
         MECHANICS.forEach((slug, m) -> m.saveActions().stream().filter(s -> s.targetNeeds() != null)
                 .forEach(s -> asking.put(slug + " / " + s.name(), s.targetNeeds())));
@@ -429,7 +477,8 @@ class MonsterMechanicsFileTest {
                 Map.entry("gorgon / Trample", TargetState.PRONE),
                 Map.entry("kraken / Fling", TargetState.HELD_BY_SELF),
                 Map.entry("mammoth / Trample", TargetState.PRONE),
-                Map.entry("otyugh / Tentacle Slam", TargetState.HELD_BY_SELF));
+                Map.entry("otyugh / Tentacle Slam", TargetState.HELD_BY_SELF),
+                Map.entry("sea-hag / Vile Appearance", TargetState.BEAST_OR_HUMANOID_THAT_SEES));
     }
 
     @Test
@@ -437,13 +486,13 @@ class MonsterMechanicsFileTest {
         // 23 Piercing on a failure; 24 Acid at the start of each turn of a swallowed creature.
         assertThat(save("kraken", "Swallow")).isEqualTo(new SaveAction(
                 ACTION, "Swallow", null, 0, 0, 0, false, List.of(1), false, false,
-                List.of(), List.of("prone", "grappled", "restrained", "extra-damage"), "grappled", false, null));
+                List.of(), List.of("prone", "grappled", "restrained", "extra-damage"), "grappled", false, null, null));
         // Nothing on a failure: the Acid and the Fire come at the start of the remorhaz's turns.
         assertThat(save("remorhaz", "Swallow").conditionalDamage()).containsExactly(0, 1);
         assertThat(save("remorhaz", "Swallow").unsupported()).isEqualTo(NO_DAMAGE);
         // "If the creature has 100 Hit Points or fewer, it dies. It otherwise takes ...": only some targets take it.
         assertThat(save("solar", "Slaying Bow")).isEqualTo(new SaveAction(
-                ACTION, "Slaying Bow", Shape.SINGLE, 0, 0, 600, false, List.of(0, 1), false, false, List.of(), List.of("extra-damage"), NO_DAMAGE, false, null));
+                ACTION, "Slaying Bow", Shape.SINGLE, 0, 0, 600, false, List.of(0, 1), false, false, List.of(), List.of("extra-damage"), NO_DAMAGE, false, null, null));
         assertThat(allSaveActions().stream().filter(s -> !s.conditionalDamage().isEmpty())).hasSize(15);
     }
 
@@ -451,17 +500,18 @@ class MonsterMechanicsFileTest {
     void whatTheGrammarCannotReadOfASaveActionIsTranscribedByHand() {
         // "28 (8d6) damage of the type chosen for the Draconic Origin trait": the seed has no damage row.
         assertThat(of("half-dragon").saveActions()).containsExactly(new SaveAction(
-                ACTION, "Dragon\u2019s Breath", Shape.CONE, 30, 0, 0, true, List.of(), false, false, List.of(), List.of(), NO_DAMAGE, false, null));
+                ACTION, "Dragon\u2019s Breath", Shape.CONE, 30, 0, 0, true, List.of(), false, false, List.of(), List.of(), NO_DAMAGE, false, null, null));
         // A failure of the ghost's Possession also makes the target immune, once it ends: the generator stops on that.
         assertThat(save("ghost", "Possession")).isEqualTo(new SaveAction(
-                ACTION, "Possession", Shape.SINGLE, 0, 0, 5, false, List.of(), false, true, List.of(), List.of("incapacitated"), NO_DAMAGE, false, null));
+                ACTION, "Possession", Shape.SINGLE, 0, 0, 5, false, List.of(), false, true, List.of(), List.of("incapacitated"), NO_DAMAGE, false, null, null));
         // Its opening sentence is listed as scene-setting.
         assertThat(save("chain-devil", "Conjure Infernal Chain")).isEqualTo(new SaveAction(
-                ACTION, "Conjure Infernal Chain", Shape.SINGLE, 0, 0, 60, false, List.of(), false, false, List.of(), List.of("restrained", "other"), null, false, null));
+                ACTION, "Conjure Infernal Chain", Shape.SINGLE, 0, 0, 60, false, List.of(), false, false,
+                List.of(gives(Rider.Until.END_OF_SOURCE_TURN, Condition.RESTRAINED), moves(new ForcedMove(ForcedMove.Way.TOWARD, 30))), List.of(), null, false, null, null));
         // The third step of Roar (3/Day), which the seed holds as a row of its own with no limit.
         assertThat(save("sphinx-of-valor", "Third Roar")).isEqualTo(new SaveAction(
                 ACTION, "Third Roar", Shape.EMANATION, 500, 0, 0, true, List.of(), false, false,
-                List.of(gives(Rider.Until.OPEN, Condition.PRONE)), List.of(), "sequence", false, null));
+                List.of(gives(Rider.Until.OPEN, Condition.PRONE)), List.of(), "sequence", false, null, null));
         assertThat(save("sphinx-of-valor", "First Roar").unsupported()).isEqualTo("sequence");
         assertThat(save("sphinx-of-valor", "Second Roar").unsupported()).isEqualTo("sequence");
         assertThat(save("sphinx-of-lore", "Mind-Rending Roar").unsupported()).isNull();
@@ -481,23 +531,23 @@ class MonsterMechanicsFileTest {
         assertThat(allSaveActions()).hasSize(187);
         assertThat(MECHANICS.values().stream().filter(m -> !m.saveActions().isEmpty())).hasSize(127);
         assertThat(count(s -> s.shape() == null ? NONE : s.shape().name())).containsOnly(
-                Map.entry("CONE", 55L), Map.entry("SINGLE", 55L), Map.entry("EMANATION", 26L), Map.entry("LINE", 24L),
-                Map.entry("SPHERE", 11L), Map.entry(NONE, 16L));
+                Map.entry("CONE", 55L), Map.entry("SINGLE", 55L), Map.entry("EMANATION", 27L), Map.entry("LINE", 24L),
+                Map.entry("SPHERE", 11L), Map.entry(NONE, 15L));
         assertThat(count(s -> Objects.requireNonNullElse(s.unsupported(), NONE))).containsOnly(
-                Map.entry(NONE, 121L), Map.entry(NO_DAMAGE, 46L), Map.entry("trigger", 5L), Map.entry("target-condition", 4L),
+                Map.entry(NONE, 142L), Map.entry(NO_DAMAGE, 29L), Map.entry("trigger", 1L), Map.entry("target-condition", 4L),
                 Map.entry("own-space", 6L), Map.entry("grappled", 1L), Map.entry("preamble", 1L), Map.entry("sequence", 3L));
         assertThat(count(SaveAction::section)).containsOnly(
                 Map.entry(ACTION, 136L), Map.entry(LEGENDARY_ACTION, 22L), Map.entry(BONUS_ACTION, 15L), Map.entry(TRAIT, 12L),
                 Map.entry(REACTION, 2L));
         Map<String, Long> playable = allSaveActions().stream().filter(s -> s.unsupported() == null)
                 .collect(Collectors.groupingBy(SaveAction::section, Collectors.counting()));
-        assertThat(playable).containsOnly(Map.entry(ACTION, 91L), Map.entry(LEGENDARY_ACTION, 18L), Map.entry(BONUS_ACTION, 6L), Map.entry(TRAIT, 6L));
+        assertThat(playable).containsOnly(Map.entry(ACTION, 106L), Map.entry(LEGENDARY_ACTION, 18L), Map.entry(BONUS_ACTION, 8L), Map.entry(TRAIT, 10L));
         assertThat(allSaveActions().stream().filter(SaveAction::halfOnSuccess)).hasSize(80);
-        // Read to the end, of the 121 the engine can play: 65 that deal damage and nothing else (the lich's Disrupt Life
-        // only says that it cannot be taken again this round, the dragon turtle's breath only what water does not do), 24
-        // that do something else as well, and 14 that deal no damage.
+        // Read to the end, of the 142 the engine can play: 65 that deal damage and nothing else (the lich's Disrupt Life
+        // only says that it cannot be taken again this round, the dragon turtle's breath only what water does not do), 29
+        // that do something else as well, and 35 that deal no damage.
         List<SaveAction> read = allSaveActions().stream().filter(s -> s.unsupported() == null && s.unread().isEmpty()).toList();
-        assertThat(read).hasSize(103);
+        assertThat(read).hasSize(129);
         assertThat(read.stream().filter(s -> s.onFail().isEmpty())).hasSize(65);
     }
 
@@ -514,7 +564,7 @@ class MonsterMechanicsFileTest {
         // "Success: The target is immune to this ghost's Horrific Visage for 24 hours."
         assertThat(save("ghost", "Horrific Visage")).isEqualTo(new SaveAction(
                 ACTION, "Horrific Visage", Shape.CONE, 60, 0, 0, false, List.of(), false, true,
-                List.of(gives(Rider.Until.START_OF_SOURCE_TURN, Condition.FRIGHTENED)), List.of(), null, false, null));
+                List.of(gives(Rider.Until.START_OF_SOURCE_TURN, Condition.FRIGHTENED)), List.of(), null, false, null, null));
         assertThat(save("ghost", "Possession").immuneOnSuccess()).isTrue();
         assertThat(save("mummy", "Dreadful Glare").immuneOnSuccess()).isTrue();
         assertThat(save("mummy-lord", "Dreadful Glare").immuneOnSuccess()).isFalse();
@@ -523,7 +573,7 @@ class MonsterMechanicsFileTest {
         assertThat(immuneOnSuccess.stream().collect(Collectors.groupingBy(SaveAction::section, Collectors.counting())))
                 .containsOnly(Map.entry(ACTION, 4L), Map.entry(BONUS_ACTION, 2L), Map.entry(TRAIT, 3L), Map.entry(REACTION, 1L));
         assertThat(immuneOnSuccess.stream().filter(s -> s.unsupported() == null)).extracting(SaveAction::name)
-                .containsExactly("Moan", "Horrific Visage", "Dreadful Glare", "Horror Nimbus");
+                .containsExactly("Moan", "Stench", "Horrific Visage", "Dreadful Glare", "Horror Nimbus", "Fear Aura", "Vile Appearance");
 
         // Neither is an effect or left unread: no label of the old names is left. Nor is a saving throw the text speaks of.
         assertThat(allSaveActions()).noneMatch(s -> s.unread().contains("once-per-round") || s.unread().contains("immunity")
@@ -571,7 +621,7 @@ class MonsterMechanicsFileTest {
                     }
                 }
             }
-            assertThat(playable).hasSize(121).contains("young-red-dragon / Fire Breath", "lich / Disrupt Life");
+            assertThat(playable).hasSize(142).contains("young-red-dragon / Fire Breath", "lich / Disrupt Life");
         }
     }
 
@@ -594,10 +644,10 @@ class MonsterMechanicsFileTest {
                 + "'Howl':{'section':'action','shape':'cone','sizeFt':30,'onSuccess':'none','immuneOnSuccess':true,"
                 + "'unread':['frightened']}}}");
         assertThat(m.saveActions()).containsExactly(
-                new SaveAction(BONUS_ACTION, "Spit", Shape.LINE, 30, 5, 0, true, List.of(1, 2), false, false, List.of(), List.of("prone", "other"), "trigger", false, null),
-                new SaveAction(ACTION, "Stomp", Shape.SPHERE, 10, 0, 60, false, List.of(), false, false, List.of(), List.of(), null, false, null),
-                new SaveAction(LEGENDARY_ACTION, "Glare", null, 0, 0, 0, false, List.of(), true, false, List.of(), List.of(), NO_DAMAGE, false, null),
-                new SaveAction(ACTION, "Howl", Shape.CONE, 30, 0, 0, false, List.of(), false, true, List.of(), List.of("frightened"), null, false, null));
+                new SaveAction(BONUS_ACTION, "Spit", Shape.LINE, 30, 5, 0, true, List.of(1, 2), false, false, List.of(), List.of("prone", "other"), "trigger", false, null, null),
+                new SaveAction(ACTION, "Stomp", Shape.SPHERE, 10, 0, 60, false, List.of(), false, false, List.of(), List.of(), null, false, null, null),
+                new SaveAction(LEGENDARY_ACTION, "Glare", null, 0, 0, 0, false, List.of(), true, false, List.of(), List.of(), NO_DAMAGE, false, null, null),
+                new SaveAction(ACTION, "Howl", Shape.CONE, 30, 0, 0, false, List.of(), false, true, List.of(), List.of("frightened"), null, false, null, null));
         assertThat(parse("{'saves':{'Burst':{'section':'trait','onSuccess':'none','unsupported':'trigger'},"
                         + "'Parry':{'section':'reaction','onSuccess':'none','unsupported':'trigger'}}}").saveActions())
                 .extracting(SaveAction::section).containsExactly(TRAIT, REACTION);
@@ -640,6 +690,56 @@ class MonsterMechanicsFileTest {
         assertThat(coneWith("onFail", "[{'conditions':['prone']}]").saveActions().get(0).onFail()).containsExactly(gives(Rider.Until.OPEN, Condition.PRONE));
     }
 
+    /** "The target has the Incapacitated condition until the end of its next turn, at which point it repeats the save. Second Failure: ..." */
+    @Test
+    void readsTheSecondStageOfAnEffectAndWhatElseEndsIt() {
+        Effect asleep = new Effect(Set.of(Condition.UNCONSCIOUS), Rider.Until.MINUTE, null, false, null,
+                Limits.NONE.endingOn(Limits.EndedBy.DAMAGE).endingOn(Limits.EndedBy.WAKING), false);
+        assertThat(coneWith("onFail", "[{'conditions':['incapacitated'],'until':'end-of-target-turn',"
+                + "'then':{'conditions':['unconscious'],'until':'minute','endsOn':['damage','waking']}}]").saveActions().get(0).onFail())
+                .containsExactly(new Effect(Set.of(Condition.INCAPACITATED), Rider.Until.END_OF_TARGET_TURN, null, false, null, Limits.NONE, false).followedBy(asleep));
+        // The second may be one with a save of its own to repeat; that of a hit follows on the save the hit asks for.
+        Effect paralyzed = new Effect(Set.of(Condition.PARALYZED), Rider.Until.OPEN, null, true, null, Limits.NONE, false);
+        assertThat(bite("{'conditions':['restrained'],'save':{'ability':'con','dc':11},'then':{'conditions':['paralyzed'],'repeat':true}}"))
+                .isEqualTo(new Effect(Set.of(Condition.RESTRAINED), Rider.Until.OPEN, new Rider.Save(Ability.CON, 11), false, null, Limits.NONE, false).followedBy(paralyzed));
+    }
+
+    /** "While wounded, the target loses 5 (1d10) Hit Points at the start of each of its turns. The wound closes ... after a spell ..." */
+    @Test
+    void readsWhatAnEffectCostsAtTheStartOfEachTurn() {
+        assertThat(bite("{'damage':{'dice':'1d10','wound':'infernal wound'},'until':'minute','endsOn':['healing']}").limits())
+                .isEqualTo(Limits.NONE.withOngoing(new Limits.Ongoing(Dice.of(1, 10), null, "infernal wound")).endingOn(Limits.EndedBy.HEALING));
+        assertThat(bite("{'conditions':['poisoned'],'noHealing':true,'damage':{'dice':'12d6','type':'poison'}}").limits())
+                .isEqualTo(Limits.NONE.withoutHealing().withOngoing(new Limits.Ongoing(Dice.of(12, 6), DamageType.POISON, null)));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "{'damage':{}}", "{'damage':'1d10'}", "{'damage':{'type':'poison'}}", "{'damage':{'dice':10}}", "{'damage':{'dice':'0d10'}}", "{'damage':{'dice':'1d0'}}",
+        "{'damage':{'dice':'1d10+2'}}", "{'damage':{'dice':'1d10','type':'venom'}}", "{'damage':{'dice':'1d10','type':7}}", "{'damage':{'dice':'1d10','wound':''}}",
+        "{'damage':{'dice':'1d10','wound':true}}", "{'damage':{'dice':'1d10','save':'half'}}", "{'damage':{'dice':'1d10'},'nextAttack':'disadvantage'}",
+        "{'endsOn':['healing']}"})
+    void refusesACostThatIsNotWhatTheFormatHas(String effect) {
+        assertThatThrownBy(() -> bite(effect)).isInstanceOf(IllegalStateException.class).hasMessageContaining("m / Bite");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "{'conditions':['prone'],'then':{'conditions':['restrained']}}",
+        "{'conditions':['prone'],'save':{'ability':'con','dc':11},'then':{}}",
+        "{'conditions':['prone'],'save':{'ability':'con','dc':11},'then':'restrained'}",
+        "{'conditions':['prone'],'save':{'ability':'con','dc':11},'repeat':true,'then':{'conditions':['restrained']}}",
+        "{'conditions':['prone'],'save':{'ability':'con','dc':11},'then':{'conditions':['restrained'],'save':{'ability':'con','dc':11}}}",
+        "{'conditions':['prone'],'save':{'ability':'con','dc':11},'then':{'conditions':['restrained'],'then':{'conditions':['petrified']}}}",
+        "{'conditions':['prone'],'save':{'ability':'con','dc':11},'then':{'ownNextAttack':'advantage'}}",
+        "{'conditions':['prone'],'endsOn':'damage'}", "{'conditions':['prone'],'endsOn':['noise']}", "{'conditions':['prone'],'endsOn':['damage','damage']}",
+        "{'endsOn':['damage']}", "{'conditions':['prone'],'after':{'chargeFt':0}}", "{'conditions':['prone'],'after':{'chargeFt':20,'hops':1}}",
+        "{'conditions':['prone'],'after':'charge'}", "{'conditions':['prone'],'after':{'walkFt':20}}", "{'after':{'chargeFt':20}}",
+        "{'conditions':['prone'],'save':{'ability':'con','dc':11},'then':{'conditions':['restrained'],'after':{'chargeFt':20}}}"})
+    void refusesStagesAndEndingsThatDoNotFitTogether(String effect) {
+        assertThatThrownBy(() -> bite(effect)).isInstanceOf(IllegalStateException.class).hasMessageContaining("m / Bite");
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {
         "{}", "7", "{'until':'minute'}", "{'conditions':[]}", "{'conditions':['sleepy']}", "{'conditions':['prone','prone']}", "{'conditions':'prone'}",
@@ -665,7 +765,8 @@ class MonsterMechanicsFileTest {
 
     @Test
     void refusesAFailedSaveThatAsksForAnotherOrDoesSomethingToTheMonster() {
-        assertRefused("onFail", "[{'conditions':['prone'],'save':{'ability':'con','dc':10}}]", "[{'ownNextAttack':'advantage'}]", "[{'conditions':['sleepy']}]", "'prone'");
+        assertRefused("onFail", "[{'conditions':['prone'],'save':{'ability':'con','dc':10}}]", "[{'ownNextAttack':'advantage'}]",
+                "[{'conditions':['prone'],'after':{'chargeFt':20}}]", "[{'conditions':['sleepy']}]", "'prone'");
     }
 
     @Test
@@ -727,7 +828,7 @@ class MonsterMechanicsFileTest {
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining("m / A").hasMessageContaining("no shape");
         assertThatThrownBy(() -> coneWith("shape", null)).isInstanceOf(IllegalStateException.class);
         assertThat(parse("{'saves':{'A':{'section':'action','onSuccess':'half','unsupported':'grappled'}}}").saveActions())
-                .containsExactly(new SaveAction(ACTION, "A", null, 0, 0, 0, true, List.of(), false, false, List.of(), List.of(), "grappled", false, null));
+                .containsExactly(new SaveAction(ACTION, "A", null, 0, 0, 0, true, List.of(), false, false, List.of(), List.of(), "grappled", false, null, null));
         assertThat(allSaveActions()).noneMatch(s -> s.shape() == null && s.unsupported() == null);
     }
 

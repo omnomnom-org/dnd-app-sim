@@ -57,8 +57,15 @@ public interface Feature {
      */
     default void onIncapacitated(Combatant self) {}
 
-    /** The fight is over and an hour or more goes by before the owner's next one: what does not last that long is over (Rage). */
+    /** The fight is over and an hour or more goes by before the owner's next one: what does not last that long is over (Rage, Reckless Attack). */
     default void onFightOver(Combatant self) {}
+
+    /**
+     * The owner finishes a Short Rest: it may take back what the feature gives back then beyond its own pool (Arcane Recovery).
+     *
+     * @param lastOfTheDay whether no other Short Rest follows before the day ends, so that what is held now is held for nothing
+     */
+    default void onShortRest(Combatant self, boolean lastOfTheDay) {}
 
     /** Modify the owner's attack against {@code target} with {@code weapon}. */
     default OutgoingAttackMods outgoingAttack(Combatant self, Combatant target, AttackProfile weapon) {
@@ -173,6 +180,14 @@ public interface Feature {
 
     /** What happens around the owner at the moment it dies (Death Burst): a save action that costs nothing. */
     default Optional<SaveAction> onDeath() {
+        return Optional.empty();
+    }
+
+    /**
+     * What an opponent that starts its turn near the owner has to save against now (Stench, Fear Aura): a save action that costs
+     * nothing. Asked only while the owner is above 0 Hit Points; empty when the aura is not there.
+     */
+    default Optional<SaveAction> aura(Combatant self) {
         return Optional.empty();
     }
 

@@ -89,7 +89,7 @@ class SteadyAimTest {
 
         assertThat(turn.resources().bonus()).isFalse();
         assertThat(turn.resources().action()).isTrue();
-        assertThat(skirmish.events()).containsExactly(new CombatEvent.AbilityUse(ROGUE, "Steady Aim", "bonus-action", 0, 0));
+        assertThat(skirmish.events()).containsExactly(CombatEvent.AbilityUse.harmless(ROGUE, "Steady Aim", "bonus-action"));
         assertThat(turn.steadyAim()).as("a second time, without the Bonus Action").isFalse();
         assertThat(skirmish.events()).hasSize(1);
     }

@@ -49,7 +49,7 @@ only, who is one character with one turn a round and loses most fights the book 
 
 ### The roster
 
-`MonsterRoster` is an ordered list of 59 monsters (40 of fidelity `full`, the others `partial`).
+`MonsterRoster` is an ordered list of 59 monsters (45 of fidelity `full`, the others `partial`).
 It says which monsters the benchmark's world holds; it carries no counts and no difficulty.
 
 | Challenge rating | XP (seed) | Monsters, in roster order (kind; fidelity) |
@@ -61,11 +61,11 @@ It says which monsters the benchmark's world holds; it carries no counts and no 
 | 2 | 450 | `ogre` (ranged; full), `berserker` (melee; full), `bandit-captain` (ranged; full), `polar-bear` (melee; full), `black-dragon-wyrmling` (area; full) |
 | 3 | 700 | `owlbear` (melee; full), `winter-wolf` (area; full), `knight` (ranged; full), `manticore` (ranged; full), `hell-hound` (area; full) |
 | 4 | 1,100 | `ettin` (melee; full), `guard-captain` (ranged; full), `red-dragon-wyrmling` (area; full), `wereboar-human` (ranged; full) |
-| 5 | 1,800 | `troll` (melee; partial), `hill-giant` (ranged; full), `werebear-human` (ranged; full), `earth-elemental` (ranged; full), `triceratops` (melee; partial) |
-| 6 | 2,300 | `wyvern` (melee; full), `young-white-dragon` (area; full), `mammoth` (melee; partial), `medusa` (ranged; partial) |
+| 5 | 1,800 | `troll` (melee; partial), `hill-giant` (ranged; full), `werebear-human` (ranged; full), `earth-elemental` (ranged; full), `triceratops` (melee; full) |
+| 6 | 2,300 | `wyvern` (melee; full), `young-white-dragon` (area; full), `mammoth` (melee; full), `medusa` (ranged; full) |
 | 7 | 2,900 | `stone-giant` (ranged; partial), `young-black-dragon` (area; full), `shield-guardian` (melee; full), `giant-ape` (area; full) |
-| 8 | 3,900 | `hezrou` (melee; partial), `tyrannosaurus-rex` (melee; full), `frost-giant` (ranged; partial), `young-green-dragon` (area; full), `hydra` (melee; partial) |
-| 9 | 5,000 | `fire-giant` (ranged; partial), `young-blue-dragon` (area; full), `bone-devil` (melee; full) |
+| 8 | 3,900 | `hezrou` (melee; full), `tyrannosaurus-rex` (melee; full), `frost-giant` (ranged; partial), `young-green-dragon` (area; full), `hydra` (melee; partial) |
+| 9 | 5,000 | `fire-giant` (ranged; full), `young-blue-dragon` (area; full), `bone-devil` (melee; full) |
 | 10 | 5,900 | `young-red-dragon` (area; full), `stone-golem` (ranged; partial) |
 | 11 | 7,200 | `remorhaz` (melee; partial) |
 | 13 | 10,000 | `adult-white-dragon` (area; partial; legendary) |
@@ -158,16 +158,40 @@ Ten or twelve fights in a row is no day, so the day is defined on its own: **one
 order single, pack, swarm, mixed, each at the lowest difficulty at which the level's library has that shape**, with a
 short rest before every fight but the first. That is four fights at each of the four levels
 (`MartialCatalog.dayScenarios()`): the four `easy` scenarios at levels 5, 11 and 17, and at level 3
-`solo-l3-single-easy`, `solo-l3-pack-easy`, `solo-l3-swarm-low` and `solo-l3-mixed-low`. How much a short rest heals
-and what Rage and spell slots do across a day are not settled by this page. Of Wild Shape a druid has 2, 2, 3 and 4 uses for the day at
-the four levels, and gets one back at each short rest (until rules version 10, which plays it [by the text](hero-play.md#wild-shape), 2 at every level
-and all of them back).
+`solo-l3-single-easy`, `solo-l3-pack-easy`, `solo-l3-swarm-low` and `solo-l3-mixed-low`.
+
+A short rest is what the 2024 rules make of it (since rules version 11; Short Rests and Hit Dice themselves are
+[not in the seed](hero-play.md#rules-that-are-not-in-the-seed)). The hero takes its own form if it is in another, and then:
+
+- **It spends Hit Dice.** It starts the day with as many as its level, of its class's size (the seed's `classHitDieSides`: 12, 10, 8 or
+  6). It spends one after another while it misses at least what the next one gives on average, the middle of the die and its
+  Constitution modifier. Each heals what it rolls and that modifier, 1 at the least. A die that is spent is gone for the day. So the
+  dice give about the hero's maximum once a day, where before every rest gave back half of it: 1.5 times over the three.
+- **What the seed gives back on a Short Rest comes back:** all of Pact Magic and of the Focus Points, one use of Rage and one of Wild
+  Shape (of which a druid has 2, 2, 3 and 4 a day at the four levels; until rules version 10, which plays it [by the
+  text](hero-play.md#wild-shape), 2 at every level and all of them back).
+- **Once a day, a class's own recovery**: a wizard's Arcane Recovery and, from level 6, a druid's Natural Recovery (expended slots of a
+  combined level of at most half its own, rounded up, none of level 6 or more), and from level 5 a sorcerer's Sorcerous Restoration
+  (Sorcery Points, half its level, rounded down). A wizard or a druid picks the highest expended slots that fit, and holds the recovery
+  until this pick comes to the full amount; the sorcerer holds its own until it has expended as many points as it can regain. At the
+  day's last rest each takes what there is. So a wizard may wait although smaller slots would make up the amount, and get a level less
+  at the end: at level 11, where 6 levels can come back, with slots of level 5, 4 and 2 expended the pick is the 5 alone. The slot that
+  [Mage Armor](hero-builds.md#armor-shields-and-weapons) took before the first fight is not one it can get back.
+
+Everything else comes back with the next day: the other spell slots, the paladin's free smite and Lay on Hands, the ranger's free marks.
+A warlock's Magical Cunning and a monk's Uncanny Metabolism are not built, because they would never do anything here: with a short rest
+before every fight no Pact Magic slot and no Focus Point is missing when they could be used. Uncanny Metabolism also heals, the monk's level
+and a roll of its Martial Arts die, but by the text only when the monk regains its expended Focus Points with it ("When you do so"). That is
+read as asking for one to be missing, so a monk with all of them is not healed either.
+
+The dice are rolled from a stream of the day (`hero:hit-dice`, seeded from the day alone), so no fight's rolls depend on what was spent
+before it, and the fights keep the seeds they had.
 
 ## What is measured
 
-- **Win rate.** Solo: the hero's side won and the hero is conscious. Party: the party won.
+- **Win rate.** Solo: the hero's side won, so the hero is conscious and not turned [to stone](monster-fidelity.md#longer-effects). Party: the party won.
 - **Allies alive** is the share of the hero's allies that are not dead when the fight ends; an ally at 0 Hit Points
-  counts. **Allies standing** is the share that are conscious. A party that wins with everybody but one on the floor
+  counts, and so does one of stone. **Allies standing** is the share that are conscious and not of stone. A party that wins with everybody but one on the floor
   has allies alive near 1 and allies standing near 0, so the two are reported side by side.
 - **Rounds** is the real mean length of a fight. (`avgRoundsEffective`, which counts a lost fight as 50 rounds, is the
   optimizer's objective and is reported beside it.)
@@ -184,7 +208,9 @@ Rules version 10 with [the chance to hit and the casters' spells](#what-the-chan
 it, library version 2; 400 runs a solo scenario and 200 a party scenario, with the evaluators' own seeds. These tables are the
 output of `./gradlew :sim-domain:scenarioCensus`, unedited; the same engine prints them again to the digit. A *dead cell* is a scenario (for a party: a scenario of one
 template) that every hero of the spread wins at least 0.95 of, or every hero at most 0.05 of: it tells no two heroes
-apart.
+apart. Rules version 13 changed [the barbarian's days](#what-the-barbarians-rest-changed) and no fight, version 12 [fights of level 17
+alone](#what-longer-effects-changed), and version 11 [the day](#what-the-day-changed) and no fight. So the tables of levels 3, 5 and 11 are
+those of version 10 and the tables of level 17 those of version 12, but for the day's.
 
 **Every library is inside its [bands](#the-bands)**, at these runs and at those of the test. The nearest to a limit is the level 17
 party library, with a mean of 0.42 above a floor of 0.35 and 5 dead cells of the 6 allowed. The level 5 party library, which had
@@ -443,7 +469,7 @@ grown past its ceiling (0.855 of 0.85), has room again.
 
 ### The day
 
-16 days a build, the default short rest.
+16 days a build, a short rest with Hit Dice before every fight but the first.
 
 | Level | The day's fights | Builds that clear a day | Day win rate of each build |
 |---|---|---|---|
@@ -625,6 +651,103 @@ from 0.857 to 0.855, which was still above the ceiling of its band.
 - **It clears fewer days:** 3 of 400 at level 3, where it cleared 16, none of 400 at level 5, where it cleared 13, and 0.13 at level 11 in
   place of 0.45.
 
+### What the day changed
+
+Rules version 11 changes no fight: every event of 16 runs of every library scenario, 22,272 fights, is the same as before but for the
+new field `taken`. It changes what a [short rest](#the-adventuring-day) gives back, and what the evaluators count.
+
+**The day.** Days won and fights cleared of the twelve builds, 400 days each:
+
+| Level | Before | With Hit Dice in place of half the maximum | And the recoveries |
+|---|---|---|---|
+| 3 | 0.12 / 2.20 | 0.09 / 2.13 | 0.09 / 2.14 |
+| 5 | 0.21 / 2.58 | 0.20 / 2.54 | 0.20 / 2.58 |
+| 11 | 0.62 / 3.25 | 0.57 / 3.21 | 0.59 / 3.23 |
+| 17 | 0.30 / 2.59 | 0.20 / 2.50 | 0.20 / 2.51 |
+
+- **Whoever won days wins fewer,** most of all at level 17: the barbarian goes from 0.74 of its days to 0.21, the fighter from 0.82 to 0.50, the
+  warlock from 0.79 to 0.67, the rogue from 0.37 to 0.25, the ranger from 0.10 to 0.02 and the monk from 0.70 to 0.63. At level 11
+  the ranger, the barbarian, the paladin and the rogue lose 0.06 to 0.08 and nobody else more than 0.05; at levels 3 and 5 nobody loses
+  more than 0.08.
+- **Who gains are the three casters with a recovery,** and little: the wizard has 0.00 before and 0.02 after at level 3, 0.01 and 0.04 at level
+  5; the sorcerer 0.10 and 0.13 at level 5, 0.96 and 0.98 at 11. At level 11 the druid wins 0.17 (0.13 before; 0.10 with Hit Dice alone)
+  and the wizard 0.68 (0.68; 0.59). At level 17 a recovery decides next to nothing.
+- **Holding a recovery until its pick is the full amount** is worth a little to the wizard from level 11 on: used at the first rest at which
+  anything was expended it won 0.64 of its days at level 11 and 0.04 at 17, in place of 0.68 and 0.05. The sorcerer wins 0.98 at level 11
+  either way. The druid there wins 0.17 in place of 0.16, but clears fewer fights a day, 2.40 in place of 2.56. Levels 3 and 5 stay as
+  they were.
+
+**What counts as offense.** Damage beyond what the target had left counts no more. It was nearly half of what a paladin of level 3 was
+credited with. Each build alone, 16 runs a scenario:
+
+| Level | What was counted before, for each Hit Point taken away | Order of the builds by offense, now | Who moved |
+|---|---|---|---|
+| 3 | 1.11 (bard) to 1.78 (paladin) | paladin, sorcerer, barbarian, rogue, druid, wizard, warlock, cleric, ranger, monk, fighter, bard | sorcerer 5th to 2nd, wizard 9th to 6th, rogue 2nd to 4th, druid, warlock, cleric and ranger one down |
+| 5 | 1.09 (bard) to 1.39 (sorcerer) | sorcerer, barbarian, paladin, warlock, wizard, ranger, monk, fighter, druid, rogue, cleric, bard | barbarian 3rd to 2nd, paladin 2nd to 3rd; druid 10th to 9th, rogue 9th to 10th |
+| 11 | 1.05 (bard) to 1.22 (rogue) | sorcerer, paladin, fighter, monk, barbarian, warlock, rogue, wizard, ranger, druid, cleric, bard | rogue 5th to 7th, barbarian and warlock one up |
+| 17 | 1.03 (bard) to 1.20 (rogue) | sorcerer, druid, monk, warlock, barbarian, wizard, fighter, rogue, paladin, ranger, cleric, bard | rogue 3rd to 8th, the five between them one up |
+
+**What counts as support.** The Hit Points a hero restored, and in place of a count of the attacks its buffs touched the Hit Points of those that
+would have missed without the die, and of those that Haste gave. In a party that is the paladin's Bless, and from level 11 the bard's Bless
+and Haste: 6.2, 6.0, 11.7 and 6.3 Hit Points a fight for the paladin at the four levels (it touched 5.2, 5.8, 7.1 and 6.3 attacks), and 17.0 and
+5.4 for the bard at levels 11 and 17 (2.4 and 0.6). So the paladin is third of the four builds with any support at level 3, where it was fourth,
+and the bard second at level 11, where it was fourth.
+
+A hero's own attack that its own buff turned into a hit counts on both axes, as offense and as support: at level 17 about half of what the
+paladin's Bless was worth came from its own blows. Of two dice on one attack each is judged with the other in place, so where either alone
+would have done nobody is credited. No build brings two such dice today: only Bless adds one to an attack.
+
+### What longer effects changed
+
+Rules version 12 gave monsters what goes on after a hit or a failed save: sleep, stone and paralysis at the second failure, charm, what a
+charge adds, pushes and pulls, damage at the start of a turn, and auras ([monster-fidelity.md](monster-fidelity.md#longer-effects)). No hero
+plays differently. Six monsters of the roster have some of it, the medusa, the balor, the hezrou, the triceratops, the mammoth and the fire
+giant, and the libraries use the first four, at level 17 alone. **At levels 3, 5 and 11 every event of every fight is what it was.** At level 17,
+the same fights on both engines, at the runs of the tables above (fights with another winner: those of the twelve builds):
+
+| | Before | After | Fights with another winner |
+|---|---|---|---|
+| Solo, mean of the twelve builds | 0.44 | 0.43 | 0.5 % |
+| Party, mean of the thirteen heroes | 0.50 | 0.46 | 4.9 % |
+| `party-l17-swarm-moderate`: 18, 12 and 9 medusas | 0.46, 0.40, 0.33 | 0.05, 0.12, 0.17 | 42, 29 and 15 % |
+| `party-l17-mixed-high`, party of four: a balor and four stone golems | 0.08 | 0.06 | 3 % |
+| `solo-l17-single-low`: a hezrou | 0.56 | 0.53 | 4 % |
+| `solo-l17-pack-moderate`: three medusas | 0.03 | 0.02 | 1.5 % |
+| `solo-l17-single-easy` and `-swarm-moderate`: one and four triceratops | 0.93, 0.05 | 0.93, 0.05 | 0.2 % and none |
+
+- **The medusas took nearly all of it.** Each has a cone of 30 feet as a Bonus Action: a hero that fails a save of DC 13 against it is Restrained,
+  and of stone if it fails again at the end of its next turn. In what-if runs (32 a scenario) the three swarms together are beaten 0.37 of the time
+  before, 0.37 with the gaze taken out again, 0.24 with a gaze that only restrains for a turn, and 0.09 as it is. So about half of the fall is
+  the hero held and half the hero of stone, which nothing brings back in the fight: hardly any ally is dead at the end (0.99 alive), and hardly
+  any is standing. Alone, the monk that beat three of them 0.18 of the time beats them 0.03.
+- **It is the text, and it is harsher here than at a table,** for three reasons that have nothing to do with the gaze: an area catches the
+  opponents of whoever uses it and never its own side, so eighteen medusas gaze through each other at no price; nobody has
+  the Greater Restoration that the seed gives against stone; and heroes neither spread out nor avert their eyes.
+- **The hezrou's Stench** poisons whoever starts a turn beside it and fails a save, which is Disadvantage on its attacks: the lone rogue falls from 0.99 to
+  0.79 against it and the ranger from 0.95 to 0.87; the casters do not notice.
+- **The balor's whip** pulls its target 25 feet and leaves it Prone before the sword. **The triceratops** now does more and knocks down when it comes from
+  20 feet away, and moves nobody's win rate by more than 0.01.
+- **The day** of level 17 begins with a triceratops: 0.19 of the days won and 2.50 fights cleared (0.20 and 2.51 before), the monk 0.59 (0.63) and the fighter
+  0.47 (0.50) over 400 days. The other levels' days are the same. A hero shakes off with [the rest](#the-adventuring-day) whatever the last fight left on
+  it; one that turned to stone as the last enemy fell has not cleared the fight.
+
+### What the barbarian's rest changed
+
+Rules version 13 ends a Reckless Attack with the fight. Its price, Advantage for whoever attacks the barbarian, lasts "until the start of your
+next turn"; but a barbarian that had attacked recklessly in the last round of a fight took it through the hour's rest into the next one, and
+paid it there until its first turn. So it had been in every version before, and the barbarian's days in the sections above are counted that
+way. No single fight changes, for a hero comes to it fresh, and no other hero's day. Days won and fights cleared, 400 days each:
+
+| Level | Barbarian before | Barbarian after | Mean of the twelve builds before | After |
+|---|---|---|---|---|
+| 3 | 0.06 / 2.35 | 0.16 / 2.63 | 0.09 / 2.14 | 0.10 / 2.17 |
+| 5 | 0.34 / 3.07 | 0.45 / 3.21 | 0.20 / 2.58 | 0.21 / 2.59 |
+| 11 | 0.88 / 3.88 | 0.93 / 3.93 | 0.59 / 3.23 | 0.59 / 3.23 |
+| 17 | 0.20 / 3.14 | 0.26 / 3.22 | 0.19 / 2.50 | 0.20 / 2.51 |
+
+`RestedHeroTest` holds it for every hero: after a fight that is cut off and a full rest it plays the next fight event by event as one that has
+never fought.
+
 ### What the chance to hit and the casters' spells changed
 
 Until then everybody gauged everybody else by weapons alone, so that a wizard counted for its dagger, and took every attack to hit
@@ -776,8 +899,8 @@ moved the numbers. A library that is tuned to the heroes of the day is what this
 its days and some build never does. The builds are all 192 of the input (48 a level, a fixed seed), so **choosing the
 inputs again changes nothing here**: the generator has no choice to make. A level at which every build clears the
 day, or none does, is a finding about the day at that level, and it is the likeliest of these checks to speak: only
-4 of 48 builds clear a day at level 3 today and 5 of 48 at level 17 (11 and 24 at levels 5 and 11; it was 2 of 48 at level 17
-under rules version 5).
+5 of 48 builds clear a day at level 3 today and 3 of 48 at level 17, all three of them monks (12 and 21 at levels 5 and 11). At level 17
+it was 5 of 48 under rules version 10, before a short rest gave back Hit Dice in place of half the maximum, and 2 under version 5.
 
 1. If the change was not meant to move a fight, the test has found a bug: fix the code.
 2. If it was, run `./gradlew :sim-domain:scenarioCensus` and read "The adventuring day" (the day's four fights and
@@ -818,15 +941,17 @@ The rule is not tuned, so some of its fights are poor tests. They are listed her
   [monster-fidelity.md](monster-fidelity.md#one-creature-to-a-cell-and-how-creatures-move)), so the policy Dashes only where no
   opponent can walk up and strike, which these fights hardly ever offer. The Dash was not what they lacked. The policy takes no
   cover and does not keep its distance from archers.
-- **Level 17 has three cells nobody wins:** the ancient white dragon with nine bone devils, and the frost giants that a party of four and
-  one of three meet, twelve and nine, won one time in twenty-five or less by every hero. With the six remorhazes that a party of six
-  and the four that a party of four nearly always beats they are the five dead cells of the 18. Under rules version 5 the cleric beat the nine giants 0.07 of the
-  time; since what is left of a giant's attacks goes to the next hero nobody does more than 0.03. The 18 frost giants, the 12
-  medusas and the iron golem with four bone devils are won 0.05, 0.07 and 0.01 of the time, by some heroes 0.08 to 0.28: a Hypnotic
-  Pattern holds whoever is left alone for as long as the caster keeps it up.
+- **Level 17 has two cells nobody wins:** the ancient white dragon with nine bone devils, and for a party of three the nine frost
+  giants, won one time in thirty or less by every hero. With the six remorhazes that a party of six and the four that a party of
+  four nearly always beats they are the four dead cells of the 18. Under rules version 5 the cleric beat the nine giants 0.07 of the
+  time; now that what is left of a giant's attacks goes to the next hero nobody does more than 0.03. The 12 and 18 frost giants and
+  the iron golem with four bone devils are won 0.04, 0.17 and 0.01 of the time, by some heroes 0.12 to 0.41: a Hypnotic Pattern
+  holds whoever is left alone for as long as the caster keeps it up.
+- **Medusas in numbers turn a party to stone:** 18, 12 and 9 of them are beaten 0.05, 0.12 and 0.17 of the time at level 17, by the best hero 0.20
+  to 0.47 ([What longer effects changed](#what-longer-effects-changed)).
 - **The party of four at level 17 meets no monster that attacks an area.** Its budget buys remorhazes, medusas, frost
-  giants, a purple worm with tyrannosaurs and a balor with stone golems; none has an action that forces a save on an
-  area, and no difficulty the rule knows gives that party one either. Every other party library, and the solo
+  giants, a purple worm with tyrannosaurs and a balor with stone golems; none has an action that forces a save against damage on an
+  area (the medusa's gaze is a cone, and does no damage), and no difficulty the rule knows gives that party one either. Every other party library, and the solo
   libraries from level 11, hold one. `ScenarioBandsTest` asserts this gap as it is, so that it is seen when it closes.
 - **A lone bard is the weakest build at every level:** 0.27, 0.31, 0.18 and 0.08. Alone it has a crossbow, shot with
   Disadvantage beside an enemy since rules version 6 (it won 0.38 at level 3 before), and Vicious Mockery, which takes few
@@ -864,8 +989,10 @@ to a fifth more: 0.96 and 1.09 times by the medians of seven alternate runs, 1.0
 version 8 both take about what they did under version 7: 1.04 and 1.01 times by the medians of five alternate runs, 0.99 times by
 the least-disturbed ones. Under version 9 both take about what they did under version 8: medians of 1.04 and 1.07 times in one
 series on a busy machine, 0.98 and 1.03 in another. Version 10 takes little more, if any: medians of 1.08 and 1.06 times over seven
-alternate runs on a busy machine, and 0.95 to 1.11 for single heroes whose fights are the same. With the chance to hit and the
-casters' spells on top of it both take about the same again: medians of 1.02 and 1.02 times over six and four alternate runs on a busy
+alternate runs on a busy machine, and 0.95 to 1.11 for single heroes whose fights are the same. The longer effects of
+version 12, measured on top of version 9, make a party fight take 1.06 times and a lone hero's 1.00 times what it did, by the medians of
+six alternate runs. With the chance to hit and the casters' spells of version 14 both take about the same again, measured on top of version 10:
+medians of 1.02 and 1.02 times over six and four alternate runs on a busy
 machine; a round takes 1.11 and 1.05 times as long, and fights end sooner. An optimizer run also evaluates other builds.) The solo libraries are two to three times as large (10, 10, 12, 12 scenarios where there were 5, 5, 4, 4). Measured
 on one thread of the development machine, the twelve class builds for the evaluation, seeds 1 and 2 for the optimizer run the
 service starts when a request names no effort (`standard` below level 11, `thorough` from it):
@@ -915,7 +1042,7 @@ fitted to four fights.
 
 Two results are comparable only if they were made by the same rules on the same libraries. Two constants say so:
 
-- `RulesVersion.CURRENT` (10): raised with any change after which the same fight, evaluation, build or
+- `RulesVersion.CURRENT` (12): raised with any change after which the same fight, evaluation, build or
   compiled monster can come out differently. It was 1 until the turn policy weighed opportunity attacks, attacked
   an opponent it can get at, and took the Dash action where that does not deliver it to its opponents; and 2 until
   help arrived: a healer that walks to the ally it heals, a creature that heals itself, a buff that covers its
@@ -929,8 +1056,11 @@ Two results are comparable only if they were made by the same rules on the same 
   ([What traits, reactions and dying changed](#what-traits-reactions-and-dying-changed)); 7 until every martial hero had a second
   weapon and chose one for each attack ([What the second weapon changed](#what-the-second-weapon-changed)); 8 until a monster's
   save action could be a part of its Multiattack, and monsters charged, rampaged and teleported
-  ([What routines and moves changed](#what-routines-and-moves-changed)); and 9 until a druid took the form of a Beast by the seed's text,
-  and whoever attacks by a routine made the attack that Haste gives ([What Wild Shape changed](#what-wild-shape-changed)).
+  ([What routines and moves changed](#what-routines-and-moves-changed)); 9 until a druid took the form of a Beast by the seed's text,
+  and whoever attacks by a routine made the attack that Haste gives ([What Wild Shape changed](#what-wild-shape-changed)); 10 until a
+  short rest gave back Hit Dice and a class's own recovery, and offense and support were counted in the Hit Points that were taken away
+  and restored ([What the day changed](#what-the-day-changed)); and 11 until monsters had their longer effects: sleep and stone at a second
+  failure, charges, pushes and pulls, damage that goes on and auras ([What longer effects changed](#what-longer-effects-changed)).
 - `LibraryVersion.CURRENT` (2): raised when any scenario of any library changes for some level or party
   size, the day's list included, and when a map changes: `libraries.json` records each map's size, terrain and start
   cells, so a moved wall or start cell is seen there and the recorder asks for this constant, not the other. It was 1

@@ -42,7 +42,7 @@ final class SpellSaves {
                 affected++;
             }
         }
-        return new Outcome(0, 0, affected);
+        return Outcome.on(affected);
     }
 
     /** Damage, rolled once for everybody in an area; each creature saves for itself. */
@@ -55,19 +55,19 @@ final class SpellSaves {
         int dc = c.self().spellSaveDc();
         // Area damage is rolled once and shared (2024 rule).
         int rolled = damage.roll(c.damageStream());
-        int total = 0;
+        Dealt total = Dealt.NOTHING;
         int hit = 0;
         for (Combatant v : victims) {
             boolean saved = savesAgainst(c, v, sd.save(), dc).success();
-            int dealt = applier.deal(c.self(), v, damageAfterSave(sd, rolled, saved));
-            total += dealt;
-            hit += dealt > 0 ? 1 : 0;
+            Dealt dealt = applier.deal(c.self(), v, damageAfterSave(sd, rolled, saved));
+            total = total.plus(dealt);
+            hit += dealt.damage() > 0 ? 1 : 0;
             if (sd.hindersNextAttack() && !saved && v.isConscious()) {
                 riders.hinderNextAttack(v, c.self(), c.spell());
             }
         }
         for (Combatant v : fallen) {
-            hurtTheFallen(c, sd, v, rolled, dc);
+            total = total.plus(hurtTheFallen(c, sd, v, rolled, dc));
         }
         return new Outcome(total, 0, hit);
     }
@@ -82,16 +82,18 @@ final class SpellSaves {
     }
 
     /**
-     * An area also catches the opponents that lie in it at 0 Hit Points. Such a creature is Unconscious and saves like
+     * An area also catches the opponents that are out of the fight: turned to stone, or at 0 Hit Points. One at 0 is Unconscious and saves like
      * one ({@link Rolls#save}): it fails a Strength or Dexterity save without rolling. The damage is a failed death
      * save, or death when it equals the creature's Hit Point maximum. It removes no Hit Points, so it is not part of
-     * the cast's damage and the creature is not one of its targets.
+     * the cast's damage, and neither creature is one of its targets. Returns what it did to a creature that has Hit Points.
      */
-    private void hurtTheFallen(Cast c, SpellKind.SaveDamage sd, Combatant victim, int rolled, int dc) {
-        applier.deal(c.self(), victim, damageAfterSave(sd, rolled, savesAgainst(c, victim, sd.save(), dc).success()));
+    private Dealt hurtTheFallen(Cast c, SpellKind.SaveDamage sd, Combatant victim, int rolled, int dc) {
+        boolean hasHitPoints = victim.isConscious();
+        Dealt dealt = applier.deal(c.self(), victim, damageAfterSave(sd, rolled, savesAgainst(c, victim, sd.save(), dc).success()));
+        return hasHitPoints ? dealt : Dealt.NOTHING;
     }
 
-    /** The opponents at 0 Hit Points, not dead, within an area spell's radius of {@code origin}; none for a spell without an area. */
+    /** The opponents at 0 Hit Points or of stone, not dead, within an area spell's radius of {@code origin}; none for a spell without an area. */
     private List<Combatant> fallenIn(Cast c, Integer aoeRadiusFt, Cell origin) {
         if (aoeRadiusFt == null) {
             return List.of();

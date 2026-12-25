@@ -85,7 +85,7 @@ final class LegendaryActions {
     }
 
     private Optional<Combatant> nearestOpponent(Combatant boss) {
-        return Picks.firstMax(ctx.roster().consciousOpponents(boss), t -> -ctx.distanceFt(boss, t));
+        return Picks.firstMax(ctx.roster().opponentsToFight(boss), t -> -ctx.distanceFt(boss, t));
     }
 
     /**
@@ -129,10 +129,10 @@ final class LegendaryActions {
             return false;
         }
         if (moved == MoveOutcome.ARRIVED && Conditions.canAct(boss)) {
-            int dealt = resolvers.weapons()
+            Dealt dealt = resolvers.weapons()
                     .resolve(boss, target, plan.weapon(), WeaponAttackResolver.Source.LEGENDARY)
-                    .orElse(0);
-            ctx.log(new CombatEvent.Legendary(boss.id(), target.id(), dealt));
+                    .orElse(Dealt.NOTHING);
+            ctx.log(new CombatEvent.Legendary(boss.id(), target.id(), dealt.damage(), dealt.taken()));
         }
         return true;
     }
@@ -148,7 +148,7 @@ final class LegendaryActions {
         if (!resolvers.saveActions().isAvailable(boss, action)) {
             return Optional.empty();
         }
-        return Picks.firstMax(ctx.roster().consciousOpponents(boss), o -> caught(boss, action, o.position()).size())
+        return Picks.firstMax(ctx.roster().opponentsToFight(boss), o -> caught(boss, action, o.position()).size())
                 .map(Combatant::position)
                 .filter(aim -> !caught(boss, action, aim).isEmpty())
                 .map(aim -> Plan.saveAction(option, aim, caught(boss, action, aim)));

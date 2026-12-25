@@ -127,6 +127,11 @@ class ApproachTest {
         }
 
         @Override
+        public boolean wake(Combatant ally) {
+            return api.wake(ally);
+        }
+
+        @Override
         public boolean dash() {
             return api.dash();
         }
@@ -391,7 +396,7 @@ class ApproachTest {
 
         approach(Grid.open(12, 12), log, mover, target, 5, guard);
 
-        assertThat(log.of(CombatEvent.Opportunity.class)).containsExactly(new CombatEvent.Opportunity("guard", "mover", true, 4));
+        assertThat(log.of(CombatEvent.Opportunity.class)).containsExactly(new CombatEvent.Opportunity("guard", "mover", true, 4, 4));
         assertThat(mover.hp()).isEqualTo(96);
         assertThat(mover.position()).isEqualTo(new Cell(8, 5));
     }

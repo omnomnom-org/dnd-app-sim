@@ -39,7 +39,7 @@ final class SpellResolver {
     OptionalInt cast(
             Combatant self, Spell spell, Combatant target, Integer slotLevelArg, TurnResources resources, boolean quickened,
             List<Combatant> thenAt) {
-        if (!self.canCastSpells() || !isMeantFor(target, self, spell)) {
+        if (!self.canCastSpells() || !mayBeAimedAt(self, spell, target)) {
             return OptionalInt.empty();
         }
         boolean free = castsWithoutASlot(self, spell, slotLevelArg);
@@ -69,7 +69,8 @@ final class SpellResolver {
         // A caster that sustained Haste on itself is Incapacitated by its end: the spell it began is spent on nothing.
         Outcome o = Conditions.canAct(self) ? resolveKind(cast) : Outcome.NOTHING;
         spend(cast, resources, quickened, free);
-        ctx.log(new CombatEvent.SpellCast(self.id(), spell.name(), slotLevel, o.targetsHit(), o.damage(), o.healing()));
+        ctx.log(new CombatEvent.SpellCast(
+                self.id(), spell.name(), slotLevel, o.targetsHit(), o.damage(), o.taken(), o.healing()));
         if (spell.kind() instanceof SpellKind.Mark && o.targetsHit() > 0) {
             ctx.log(new CombatEvent.Marked(self.id(), target.id()));
         }
@@ -79,12 +80,12 @@ final class SpellResolver {
     }
 
     /**
-     * Nobody throws a spell at the fallen, as nobody attacks them: only a heal is meant for a creature that is down. And
-     * nobody marks one of its own side.
+     * Nobody throws a spell at the fallen, as nobody attacks them: only a heal is meant for a creature that is down. Nor does
+     * anybody mark a friend, or aim a spell at whoever has charmed it.
      */
-    private static boolean isMeantFor(Combatant target, Combatant self, Spell spell) {
-        boolean fallen = !spell.targetsAllies() && !target.isConscious();
-        return !fallen && !(spell.kind() instanceof SpellKind.Mark && target.side() == self.side());
+    private static boolean mayBeAimedAt(Combatant self, Spell spell, Combatant target) {
+        boolean marksAFriend = spell.kind() instanceof SpellKind.Mark && target.side() == self.side();
+        return (spell.targetsAllies() || target.isInTheFight()) && !marksAFriend && !self.isCharmedBy(target);
     }
 
     /**
@@ -158,6 +159,7 @@ final class SpellResolver {
      * concentration; and note it on the turn.
      */
     private static void spend(Cast c, TurnResources resources, boolean quickened, boolean free) {
+        resources.strikes();
         Combatant self = c.self();
         Spell spell = c.spell();
         if (quickened) {
@@ -188,13 +190,13 @@ final class SpellResolver {
     /** Target is an ally; restore HP (reviving if at 0). */
     private Outcome heal(Cast c, SpellKind.Heal heal) {
         int amount = heal.dice().at(c.slotLevel(), c.self().level()).roll(c.damageStream()) + (heal.addSpellMod() ? c.spellMod() : 0);
-        return new Outcome(0, effects.heal(c.target(), amount), 1);
+        return Outcome.healed(effects.healByMagic(c.target(), amount));
     }
 
     /** The target is the creature the caster has marked now; what that does is in {@link Marks}. */
     private static Outcome mark(Cast c) {
         c.self().setMarkedTarget(c.target().id());
-        return new Outcome(0, 0, 1);
+        return Outcome.on(1);
     }
 
     /**
@@ -219,7 +221,7 @@ final class SpellResolver {
                     buff.endsInLethargy()));
             ctx.log(new CombatEvent.BuffApplied(c.self().id(), buff.buffId(), ally.id()));
         }
-        return new Outcome(0, 0, chosen.size());
+        return Outcome.on(chosen.size());
     }
 
     /** Whom a buff is placed on: the chosen target first, then the others of the caster's side in range, in roster order. */

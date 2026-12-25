@@ -121,7 +121,7 @@ the reason new behaviour had to be switched on by data only the service's monste
 | --- | --- | --- | --- |
 | `EncounterGoldenTest` | `scenarios.json` | `golden/encounters.json` | 9 hand-written fights, event for event (874 events, all 18 kinds the TypeScript engine has, `dash` and `condition`), and every final state |
 | `SweepGoldenTest` | `sweep.json.gz` | `golden/sweep.json` | 360 generated fights (14,841 events): rounds, winner, number of events and a SHA-256 of each fight |
-| `BuildSweepGoldenTest` | `build-sweep.json.gz` | `golden/build-sweep.json` | 220 chosen fights of content-built combatants (11,137 events, all 22 kinds), the same way; every hero is a legal character |
+| `BuildSweepGoldenTest` | `build-sweep.json.gz` | `golden/build-sweep.json` | 220 chosen fights of content-built combatants (11,232 events, all 22 kinds), the same way; every hero is a legal character |
 | `EvaluatorGoldenTest` | `eval-input.json` | `golden/eval.json` | the solo and party evaluators for 48 heroes, one of each class at each checkpoint level: every metric, interval and run count |
 | `OptimizerGoldenTest` | `opt-input.json` | `golden/opt.json` | 90 chains of genome operators, 192 builds through the solo evaluator, the NSGA-II sort and crowding cores on 6 sets of points, six NSGA-II runs with their reports, the adventuring day for the 192 builds, the anchor |
 | `LibraryGoldenTest` | none: the rule | `golden/libraries.json` | the budget table, the roster with each monster's kind, the three maps as they are laid out (size, terrain, start cells), and every scenario of the solo and party libraries at the four checkpoint levels for parties of one to six, with the day's fights ([scenarios.md](scenarios.md)) |
@@ -146,7 +146,7 @@ the reason new behaviour had to be switched on by data only the service's monste
   martial arts, stunning strike, Dark One's Blessing, Hunter's Mark, aura, Colossus Slayer), the spell catalog, the six reference
   fillers and compiled SRD monsters, driven by the tactical AI. A changed AC, hit-point total, slot count or feature rider anywhere
   diverges a fight. The monsters bring Multiattack routines, legendary options, save actions and Recharge rolls into these fights
-  (252 `ability`, 127 `recharge` and 148 `legendary` events; another 132 `ability` events are a rogue's Steady Aim). A druid takes
+  (283 `ability`, 135 `recharge` and 156 `legendary` events; another 132 `ability` events are a rogue's Steady Aim). A druid takes
   no form in them: a fight is cut off after four rounds, and until then it has a slot left. The evaluators and the optimizer play
   its form. **Every hero is a legal character as it is written**: the 395 heroes are genomes drawn by `Genomes.randomGenome`, and
   `BuildSweepGoldenTest` asserts that each equals its own repair. (Until the scenarios package the sweep held recipes compiled as
@@ -171,15 +171,16 @@ the reason new behaviour had to be switched on by data only the service's monste
   and 11, one generation). Measuring 40 seeds a slot showed that **a run of several generations ends with every build
   on one front whatever the library**: the selection keeps the front. So the two long slots (level 3, four
   generations, four classes; level 5, six generations) are recorded for the breeding chain and asked only to end with
-  four builds. The seeds chosen are all 1; the short runs end on 7, 5, 7 and 9 ranks. Of the 48 builds
-  a level, 4, 11, 24 and 5 clear the day on some of their eight days at levels 3, 5, 11 and 17. `OptimizerGoldenTest`
+  four builds. The seeds chosen are 1, but for the long run at level 3, which takes 3: under 1 and 2 it ends with three
+  builds. The short runs end on 8, 4, 6 and 9 ranks. Of the 48 builds
+  a level, 5, 12, 21 and 3 clear the day on some of their eight days at levels 3, 5, 11 and 17. `OptimizerGoldenTest`
   checks all of this on the recorded file (four runs on three fronts, two long runs with four builds, at every level
   a build that clears a day and one that never does). When a run no longer holds what it should, it names the task
   that chooses another seed. When a level's builds all clear the day or none does there is nothing to choose again,
   the day cases being every build of the input: that is a finding about the day, and
   [scenarios.md](scenarios.md#when-the-day-tells-nobody-apart) says what to do with it. What a
   report entry carries and how much a short rest heals also have unit tests that depend on no fight (`ReportsTest`
-  on a population made by hand, `CampaignTest`).
+  on a population made by hand, `CampaignTest`, `HitDiceTest`).
 - **Seed tables**: what the content source reads from the seed, which is the source of truth for content. A synced
   seed that changes a weapon, a class or a slot table changes this file, and is recorded and explained like any other
   change. A flat-damage weapon (the Blowgun) has no dice in the seed and is recorded with none: it deals only the
@@ -297,7 +298,7 @@ combatants are what they were, so the figures carry over. For the build sweep, t
 neither the inputs nor the monsters are what they were (the monsters are the service's, and the scenarios package
 chose all three inputs again and built the libraries they are played on), so the old catch rates were not measured on
 what is pinned today. Two samples have been taken on the golden tests since: of 24 hand-made engine mutants 23 were caught, 21 of
-them by a golden test, and the one that survived (how a short rest rounds) has a unit test now; of 14 optimizer
+them by a golden test, and the one that survived (how a short rest rounded, before the hero had Hit Dice) got a unit test; of 14 optimizer
 mutants 13 are caught, and the survivor is the equivalent mutant of the day-clear test named under Phase 9 below.
 For the AI, 33 of 37 mutants are caught. The 4 survivors are *equivalent mutants*, changes that cannot alter behavior with the
 real catalog: the `max(1, rangeFt/5)` clamp in `approach` (the shortest upstream spell range is 5 ft), the
@@ -388,7 +389,8 @@ saving throw for damage, area shapes on the grid, Recharge and uses a day, legen
 choice between a save action and attacks, the `ability` and `recharge` events) are done, and of phase 3 what a hit
 and a failed save do beyond damage (conditions with a source and an ending, holds and escapes, the `condition` event;
 rules version 5), the traits and reactions many stat blocks share, with monsters that die at 0 Hit Points (rules version
-7), and save actions inside a Multiattack, charges, rampages and teleports (rules version 9); see
+7), save actions inside a Multiattack, charges, rampages and teleports (rules version 9), and effects in two stages,
+what a charge adds to a hit, pushes and pulls, damage that goes on and the auras a turn starts in (rules version 12); see
 [monster-fidelity.md](monster-fidelity.md) for the rest of phases 3 and 4. The first package of
 hero correctness (ability scores,
 armor and its legality, class numbers, legal spell packages, the fillers) is done; see

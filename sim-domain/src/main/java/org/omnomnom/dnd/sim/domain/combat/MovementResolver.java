@@ -13,7 +13,7 @@ import org.omnomnom.dnd.sim.domain.grid.Zone;
 
 /**
  * Movement: a walk along a route, one cell at a time, with the opportunity attacks it provokes on the way, and the
- * teleport. No move ever ends on a cell another creature occupies. What a mover may pass through and who strikes at
+ * teleport. What moves a creature against its will is {@link ForcedMovement}. No move ever ends on a cell another creature occupies. What a mover may pass through and who strikes at
  * it are {@link MovementRules}' to say.
  */
 final class MovementResolver {
@@ -41,7 +41,7 @@ final class MovementResolver {
      *       strikes, in roster order, at the mover where it still stands. Who is a threat is settled when the step
      *       begins. A mover that is dead after a strike stays there. One that is unconscious or Prone, or whose Speed is
      *       now 0, ends its walk there; so does one that may no longer enter the next cell. Threats that have not struck
-     *       yet keep their reactions.</li>
+     *       yet keep their reactions; and so it is for a mover that a strike pushed or pulled off the cell.</li>
      *   <li><b>The step.</b> The mover is on the next cell and has paid for it. A hold between it and another creature
      *       breaks if the two are now too far apart.</li>
      *   <li><b>Entering.</b> Nothing happens yet. A reaction to a creature that comes into a reach (Polearm Master)
@@ -210,7 +210,7 @@ final class MovementResolver {
                 }
                 int costFt = passage.costFt(to);
                 mover.setPosition(to);
-                resources.step(costFt);
+                resources.step(cells.get(at), to, costFt);
                 stretchCostFt += costFt;
                 if (effects.aHoldIsBroken()) {
                     logStretch(at + 1); // so that the log says where the two were too far apart
@@ -245,6 +245,9 @@ final class MovementResolver {
                     logStretch(at);
                     strike(reach.threat);
                     struck = true;
+                    if (!mover.position().equals(from)) {
+                        return false; // pushed or pulled away, to a cell that is free
+                    }
                     if (!canWalk(mover)) {
                         endOn(at);
                         return false;
@@ -267,8 +270,10 @@ final class MovementResolver {
         /** One opportunity attack, made while the mover still stands on the cell it is leaving. */
         private void strike(Threat threat) {
             ctx.reactions().spend(threat.creature());
-            int dealt = weapons.resolve(threat.creature(), mover, threat.weapon(), WeaponAttackResolver.Source.OPPORTUNITY).orElse(0);
-            ctx.log(new CombatEvent.Opportunity(threat.creature().id(), mover.id(), dealt > 0, dealt));
+            Dealt dealt = weapons.resolve(threat.creature(), mover, threat.weapon(), WeaponAttackResolver.Source.OPPORTUNITY)
+                    .orElse(Dealt.NOTHING);
+            ctx.log(new CombatEvent.Opportunity(
+                    threat.creature().id(), mover.id(), dealt.damage() > 0, dealt.damage(), dealt.taken()));
         }
 
         /**

@@ -28,6 +28,7 @@ import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
 import org.omnomnom.dnd.sim.domain.grid.Area;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
+import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
 
 /** Wild Shape by the seed's text: what the form of a Beast changes, what it leaves, what it costs and when it ends. */
 class WildShapeTest {
@@ -433,6 +434,44 @@ class WildShapeTest {
         assertThat(druid.activeForm()).isNull();
         assertThat(druid.effectiveAc()).isEqualTo(14);
         assertThat(druid.tempHp()).as("the points it has left stay").isEqualTo(LEVEL);
+    }
+
+    /**
+     * The basilisk's gaze has it Restrained, which leaves it its form; the save at the end of its turn, that of the Beast's body, fails.
+     * Stone resists all damage, and the druid of stone is no longer the Beast that Poison does nothing to.
+     */
+    @Test
+    void theStoneThatComesAtTheEndOfItsTurnEndsTheForm() {
+        Combatant druid = aDruid();
+        Combatant basilisk = Skirmish.foe("basilisk", at(20, 5));
+        Encounter fight = Encounter.builder(OPEN, List.of(druid, basilisk), new LabeledRandom(1)).build();
+        fight.rollInitiative();
+        druid.enterForm(beastSpec().build());
+        druid.applyEffect(new Rider(Set.of(Condition.RESTRAINED), Rider.Until.OPEN, new RepeatSave(Ability.CON, 40, true), Limits.NONE, null, false)
+                .followedBy(Rider.of(Condition.PETRIFIED, Rider.Until.OPEN)).effect(basilisk, "Petrifying Gaze", druid));
+        assertThat(druid.activeForm()).isNotNull();
+
+        fight.runRound();
+
+        assertThat(druid.isStoneForGood()).isTrue();
+        assertThat(druid.activeForm()).isNull();
+        assertThat(druid.damageResponseFor(DamageType.POISON)).isEqualTo(DamageResponse.RESISTANT);
+    }
+
+    /** Whatever gave the form: leaving it is a Bonus Action, and whoever cannot act takes none. */
+    @Test
+    void whoCannotActDoesNotLeaveAFormEither() {
+        Combatant ogre = anOgre();
+        ogre.enterForm(beastSpec().build());
+        ogre.addCondition(Condition.INCAPACITATED);
+        TurnApi turn = Skirmish.on(OPEN, ogre).turnOf(ogre, OWN_SPEED);
+
+        assertThat(turn.leaveForm()).isFalse();
+        assertThat(ogre.activeForm()).isNotNull();
+        assertThat(turn.resources().bonus()).isTrue();
+
+        ogre.removeCondition(Condition.INCAPACITATED);
+        assertThat(turn.leaveForm()).isTrue();
     }
 
     /** At 0 Hit Points it is Unconscious or, by a blow of twice its Hit Points, dead. */

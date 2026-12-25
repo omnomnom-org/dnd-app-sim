@@ -38,17 +38,17 @@ final class SpellAttacks {
         Dice damage = ad.damage().at(c.slotLevel(), c.self().level());
         // Agonizing Blast adds the caster's spell modifier to each beam's damage.
         int perBeamBonus = ad.addSpellMod() ? c.spellMod() : 0;
-        int total = 0;
+        Dealt total = Dealt.NOTHING;
         Set<Combatant> hit = new HashSet<>();
         Optional<Combatant> at = Optional.of(c.target());
         // A caster that what it killed has struck down in its turn casts no more rays.
         for (int ray = 0; ray < rays && at.isPresent() && Conditions.canAct(c.self()); ray++) {
-            int dealt = fireRay(c, at.get(), ad, damage, perBeamBonus, ray);
-            total += dealt;
-            if (dealt > 0) {
+            Dealt dealt = fireRay(c, at.get(), ad, damage, perBeamBonus, ray);
+            total = total.plus(dealt);
+            if (dealt.damage() > 0) {
                 hit.add(at.get());
             }
-            at = at.filter(Combatant::isConscious).or(() -> nextTarget(c));
+            at = at.filter(Combatant::isInTheFight).or(() -> nextTarget(c));
         }
         return new Outcome(total, 0, hit.size());
     }
@@ -56,26 +56,28 @@ final class SpellAttacks {
     /** Whom the next ray goes at when the creature the last one went at is down: the first the caster named that it can hit. */
     private Optional<Combatant> nextTarget(Cast c) {
         return c.thenAt().stream()
-                .filter(next -> next.isConscious() && next.side() != c.self().side() && ctx.distanceFt(c.self(), next) <= c.spell().rangeFt())
+                .filter(next -> next.isInTheFight() && next.side() != c.self().side() && !c.self().isCharmedBy(next) && ctx.distanceFt(c.self(), next) <= c.spell().rangeFt())
                 .findFirst();
     }
 
     /**
-     * One spell attack roll; damage dealt on a hit, else 0. Every spell with an attack roll is a ranged spell attack in the
+     * One spell attack roll; what it did on a hit, else nothing. Every spell with an attack roll is a ranged spell attack in the
      * seed, so an enemy beside the caster hinders it; a melee spell attack would have to say so of itself.
      */
-    private int fireRay(Cast c, Combatant target, SpellKind.AttackDamage ad, Dice damage, int perBeamBonus, int ray) {
+    private Dealt fireRay(Cast c, Combatant target, SpellKind.AttackDamage ad, Dice damage, int perBeamBonus, int ray) {
         Combatant self = c.self();
         if (target.isProofAgainstMagic()) {
-            return 0;
+            return Dealt.NOTHING;
         }
-        int buffToHit = rolls.buffAttackBonus(self, c.spell().id() + ":" + target.id() + ":" + ray);
+        AttackBoosts boosts = rolls.attackBoosts(self, c.spell().id() + ":" + target.id() + ":" + ray);
+        int ac = target.effectiveAc();
         var atkStream = ctx.rng().stream(self.id() + ":" + c.spell().id() + ":" + target.id() + ":atk:" + ray);
         AttackResult result = AttackResolver.resolveAttack(atkStream, AttackParams.of(
-                        self.spellAttackBonus() + buffToHit, target.effectiveAc())
+                        self.spellAttackBonus() + boosts.total(), ac)
                 .withAdvantage(rolls.attackCircumstances(self, target).and(rolls.rangedInCloseCombat(self)).net()));
         if (!result.hit()) {
-            return 0;
+            boosts.log(ctx, self, 0);
+            return Dealt.NOTHING;
         }
         int raw = damage.roll(c.damageStream());
         if (result.crit()) {
@@ -84,7 +86,9 @@ final class SpellAttacks {
         List<Damage.Component> rolled = new ArrayList<>();
         rolled.add(new Damage.Component(ad.damageType(), raw + perBeamBonus));
         Marks.extraDamage(self, target).ifPresent(mark -> rolled.add(markDamage(c, mark, result.crit())));
-        return applier.deal(self, target, new Damage(rolled, result.crit()));
+        DamageApplier.Landed landed = applier.land(target, new Damage(rolled, result.crit()));
+        boosts.judgedBy(result, total -> total >= ac).log(ctx, self, landed.toDealt().taken());
+        return applier.followUp(self, target, landed);
     }
 
     /** What the caster's mark on the target adds to a spell attack that hit it: its dice, twice on a critical hit. */

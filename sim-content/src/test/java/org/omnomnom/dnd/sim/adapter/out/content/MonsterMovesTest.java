@@ -147,7 +147,7 @@ class MonsterMovesTest {
             switch (event) {
                 case CombatEvent.Attack a -> out.add(a.weapon());
                 case CombatEvent.AbilityUse use -> out.add(use.ability() + "/" + use.cost());
-                case CombatEvent.Move move -> out.add("to " + (move.to().x() - HOME.x()) * 5);
+                case CombatEvent.Move move when move.id().equals("it") -> out.add("to " + (move.to().x() - HOME.x()) * 5);
                 case CombatEvent.Dash dash -> out.add("Dash");
                 default -> { /* what the monster does, and no more */ }
             }

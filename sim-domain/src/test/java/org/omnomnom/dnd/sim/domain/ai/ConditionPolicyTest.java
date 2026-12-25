@@ -32,6 +32,8 @@ import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent.ConditionChange;
 import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
+import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
+import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.content.feature.RageFeature;
@@ -306,7 +308,7 @@ class ConditionPolicyTest {
         hero.applyEffect(grip(escapeDc));
         hero.applyEffect(EffectSpec.of(BEAST, "Tail", Ending.OPEN, Condition.PRONE));
         EventLog log = roundOf(hero, new Combatant(spec(BEAST, Side.ENEMY, at(8, 5)).build()));
-        assertThat(log.of(CombatEvent.AbilityUse.class)).containsExactly(new CombatEvent.AbilityUse(HERO, "Escape", "action", 0, 0));
+        assertThat(log.of(CombatEvent.AbilityUse.class)).containsExactly(CombatEvent.AbilityUse.harmless(HERO, "Escape", "action"));
         assertThat(log.of(CombatEvent.Attack.class)).isEmpty();
         assertThat(log.of(CombatEvent.Dash.class)).isEmpty();
         assertThat(hero.isHeld()).isEqualTo(!getsFree);
@@ -414,7 +416,7 @@ class ConditionPolicyTest {
     }
 
     @ParameterizedTest
-    @EnumSource(value = Cost.class, mode = EnumSource.Mode.EXCLUDE, names = "ON_DEATH")
+    @EnumSource(value = Cost.class, mode = EnumSource.Mode.EXCLUDE, names = "NOTHING")
     void anActionThatWouldDoNothingNewIsNotUsedForWantOfABetter(Cost cost) {
         SaveAction roar = roar(cost, null, Rider.of(Condition.FRIGHTENED, Until.MINUTE));
         for (boolean frightened : new boolean[] {false, true}) {
@@ -431,5 +433,104 @@ class ConditionPolicyTest {
             EventLog log = roundOf(new Combatant(beast.build()), hero);
             assertThat(log.of(CombatEvent.AbilityUse.class)).hasSize(frightened ? 0 : 1);
         }
+    }
+
+    // ---- waking an ally --------------------------------------------------------------------------------
+
+    private static final String WAKE = "Wake";
+
+    private static EffectSpec sleep() {
+        return EffectSpec.of(BEAST, "Sleep Breath", Ending.OPEN, Condition.UNCONSCIOUS)
+                .limiting(Limits.NONE.endingOnDamage().endingOn(Limits.EndedBy.WAKING));
+    }
+
+    private static Combatant asleep(String id, Cell at, int damage) {
+        Combatant ally = new Combatant(spec(id, Side.PARTY, at, melee("Sword", 5, damage)).build());
+        ally.applyEffect(sleep());
+        return ally;
+    }
+
+    /** A sleeper is worth the action when its own attack is expected to do at least as much to whom the creature would go for. */
+    @ParameterizedTest
+    @CsvSource({"20, true", "19, false"})
+    void aSleeperIsWokenWhenItIsWorthTheAction(int sleepersDamage, boolean woken) {
+        Combatant hero = new Combatant(spec(HERO, Side.PARTY, at(5, 5), melee("Axe", 5, 20)).build());
+        Combatant sleeper = asleep("sleeper", at(4, 5), sleepersDamage);
+        EventLog log = roundOf(hero, sleeper, new Combatant(spec(BEAST, Side.ENEMY, at(6, 5)).build()));
+        assertThat(log.of(CombatEvent.AbilityUse.class)).hasSize(woken ? 1 : 0).allMatch(use -> use.ability().equals(WAKE));
+        assertThat(log.of(CombatEvent.Attack.class)).hasSize(woken ? 0 : 1);
+        assertThat(sleeper.hasCondition(Condition.UNCONSCIOUS)).isNotEqualTo(woken);
+    }
+
+    /**
+     * What counts is what each is expected to do to that opponent, by its bonus and the other's Armor Class: against 25 the axe
+     * hits once in twenty and is worth 1, and a sword that hits six times in ten is worth 6.
+     */
+    @Test
+    void aSleeperThatHitsWhereTheCreatureMissesIsWoken() {
+        AttackProfile sword = AttackProfile.builder("Sword", AttackKind.MELEE, 16, Dice.of(0, 1, 10), DamageType.SLASHING).reachFt(5).build();
+        Combatant hero = new Combatant(spec(HERO, Side.PARTY, at(5, 5), melee("Axe", 5, 20)).build());
+        Combatant sleeper = new Combatant(spec("sleeper", Side.PARTY, at(4, 5), sword).build());
+        sleeper.applyEffect(sleep());
+        roundOf(hero, sleeper, new Combatant(CombatantSpec.builder(BEAST, BEAST, Side.ENEMY, 5, AbilityScores.allTens(), 25, STURDY).position(at(6, 5)).build()));
+        assertThat(sleeper.hasCondition(Condition.UNCONSCIOUS)).isFalse();
+    }
+
+    /** A caster is worth the best damage spell it can cast, which hits nine times in twenty here; the axe is worth 10. */
+    @ParameterizedTest
+    @CsvSource({"23, true", "22, false"})
+    void aSleepingCasterIsWorthItsSpell(int spellDamage, boolean woken) {
+        Spell bolt = new Spell("bolt", "Bolt", 0, Spell.CastingTime.ACTION, 60, false,
+                SpellKind.AttackDamage.of((slot, level) -> Dice.of(0, 1, spellDamage), DamageType.FIRE));
+        Combatant hero = new Combatant(spec(HERO, Side.PARTY, at(5, 5), melee("Axe", 5, 20)).build());
+        Combatant sleeper = new Combatant(spec("sleeper", Side.PARTY, at(4, 5), melee("Dagger", 5, 2))
+                .spellcasting(new SpellcastingSpec(Ability.INT, List.of(), List.of(bolt), List.of(), false)).build());
+        sleeper.applyEffect(sleep());
+        roundOf(hero, sleeper, new Combatant(spec(BEAST, Side.ENEMY, at(6, 5)).build()));
+        assertThat(sleeper.hasCondition(Condition.UNCONSCIOUS)).isNotEqualTo(woken);
+    }
+
+    /** A sleeper that the only opponent has charmed could do nothing to it: it sleeps on, and the creature attacks. */
+    @Test
+    void aSleeperCharmedByTheOpponentIsNotWoken() {
+        Combatant hero = new Combatant(spec(HERO, Side.PARTY, at(5, 5), melee("Axe", 5, 20)).build());
+        Combatant sleeper = asleep("sleeper", at(4, 5), 100);
+        sleeper.applyEffect(EffectSpec.of(BEAST, "Charm", Ending.OPEN, Condition.CHARMED));
+        EventLog log = roundOf(hero, sleeper, new Combatant(spec(BEAST, Side.ENEMY, at(6, 5)).build()));
+        assertThat(sleeper.hasCondition(Condition.UNCONSCIOUS)).isTrue();
+        assertThat(log.of(CombatEvent.Attack.class)).hasSize(1);
+    }
+
+    /** Of two within reach the more dangerous; one farther off is left asleep, whatever it is worth. */
+    @Test
+    void theMostDangerousSleeperBesideTheCreatureIsWoken() {
+        Combatant hero = new Combatant(spec(HERO, Side.PARTY, at(5, 5), melee("Axe", 5, 12)).build());
+        Combatant weaker = asleep("weaker", at(4, 5), 12);
+        Combatant stronger = asleep("stronger", at(4, 6), 13);
+        Combatant away = asleep("away", at(3, 5), 100);
+        roundOf(hero, weaker, stronger, away, new Combatant(spec(BEAST, Side.ENEMY, at(6, 5)).build()));
+        assertThat(stronger.hasCondition(Condition.UNCONSCIOUS)).isFalse();
+        assertThat(weaker.hasCondition(Condition.UNCONSCIOUS)).isTrue();
+        assertThat(away.hasCondition(Condition.UNCONSCIOUS)).isTrue();
+    }
+
+    /** One that has either an action or a Bonus Action has its action for this. */
+    @Test
+    void aCreatureWithOneOfTheTwoActionsWakesASleeperToo() {
+        Combatant hero = new Combatant(spec(HERO, Side.PARTY, at(5, 5), melee("Axe", 5, 20)).build());
+        hero.applyEffect(EffectSpec.of(BEAST, "Slowing Breath", Ending.OPEN).limiting(Limits.NONE.withActionOrBonus()));
+        Combatant sleeper = asleep("sleeper", at(4, 5), 20);
+        roundOf(hero, sleeper, new Combatant(spec(BEAST, Side.ENEMY, at(6, 5)).build()));
+        assertThat(sleeper.hasCondition(Condition.UNCONSCIOUS)).isFalse();
+    }
+
+    /** A charmed creature with nobody but its charmer to fight stays where it is and does nothing. */
+    @Test
+    void aCreatureCharmedByItsOnlyOpponentDoesNothing() {
+        Combatant hero = new Combatant(spec(HERO, Side.PARTY, at(5, 5), melee("Axe", 5, 20)).build());
+        hero.applyEffect(EffectSpec.of(BEAST, "Charm", Ending.OPEN, Condition.CHARMED));
+        EventLog log = roundOf(hero, new Combatant(spec(BEAST, Side.ENEMY, at(9, 5)).build()));
+        assertThat(log.of(CombatEvent.Attack.class)).isEmpty();
+        assertThat(log.of(CombatEvent.Move.class)).isEmpty();
     }
 }

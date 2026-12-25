@@ -122,6 +122,10 @@ final class SimulateRequests {
         }
     }
 
+    /**
+     * @param shortRestHealFrac deprecated in the contract: still accepted and checked, and without effect since a short rest gives
+     *     Hit Points back by the hero's Hit Dice (rules version 11)
+     */
     record CampaignBody(
             @NotNull @ValidLevel Integer level,
             @NotNull @Valid GenomeInputBody genome,
@@ -130,8 +134,7 @@ final class SimulateRequests {
             @Min(0) @Max(MAX_SEED) Long seed) {
 
         EvaluationService.CampaignCommand toCommand() {
-            return new EvaluationService.CampaignCommand(level, genome.toInput(), days != null ? days : 16,
-                    shortRestHealFrac != null ? shortRestHealFrac : 0.5, seed);
+            return new EvaluationService.CampaignCommand(level, genome.toInput(), days == null ? 16 : days, seed);
         }
     }
 

@@ -173,7 +173,7 @@ class DamageTraitsTest {
     @Test
     void whatItAbsorbsDoesNotHurtItWhateverItsResponseToTheType() {
         Combatant golem = golem(50, DamageResponse.VULNERABLE, true);
-        assertThat(Skirmish.on(OPEN, golem).applier().deal(golem, golem, Damage.of(DamageType.FIRE, 7))).isZero();
+        assertThat(Skirmish.on(OPEN, golem).applier().deal(golem, golem, Damage.of(DamageType.FIRE, 7)).damage()).isZero();
         assertThat(golem.hp()).isEqualTo(57);
     }
 
@@ -208,13 +208,13 @@ class DamageTraitsTest {
 
         Combatant whole = golem(200);
         Skirmish second = Skirmish.on(OPEN, whole);
-        assertThat(second.applier().deal(whole, whole, Damage.of(DamageType.FIRE, 10))).isZero();
+        assertThat(second.applier().deal(whole, whole, Damage.of(DamageType.FIRE, 10)).damage()).isZero();
         assertThat(second.events()).isEmpty();
     }
 
     // ---- Death Burst --------------------------------------------------------------------------------------
 
-    private static final SaveAction BURST = new SaveAction("Death Burst", SaveAction.Cost.ON_DEATH, new Area.Emanation(5), Ability.DEX, 10,
+    private static final SaveAction BURST = new SaveAction("Death Burst", SaveAction.Cost.NOTHING, new Area.Emanation(5), Ability.DEX, 10,
             Dice.of(0, 1, 9), DamageType.FIRE, List.of(), true, false, new SaveAction.Usage.AtWill(), List.of(), null);
 
     private static Combatant mephit(Cell at) {
@@ -238,7 +238,7 @@ class DamageTraitsTest {
         assertThat(far.hp()).isEqualTo(100);
         assertThat(packmate.hp()).isEqualTo(20);
         int dealt = near.stream().mapToInt(hero -> 100 - hero.hp()).sum();
-        assertThat(skirmish.of(CombatEvent.AbilityUse.class)).containsExactly(new CombatEvent.AbilityUse(MEPHIT, "Death Burst", "none", 3, dealt));
+        assertThat(skirmish.of(CombatEvent.AbilityUse.class)).containsExactly(new CombatEvent.AbilityUse(MEPHIT, "Death Burst", "none", 3, dealt, dealt));
         assertThat(skirmish.events()).extracting(event -> event.getClass().getSimpleName()).containsExactly("Attack", "Attack", "Down", "Death", "AbilityUse");
     }
 
@@ -313,7 +313,7 @@ class DamageTraitsTest {
         Skirmish skirmish = Skirmish.on(OPEN, fallen, archer, mephit);
         assertThat(skirmish.turnOf(archer, SPEED).attack(mephit, Skirmish.ranged("Longbow", 20))).hasValue(20);
         assertThat(fallen.deathFailures()).isEqualTo(1);
-        assertThat(skirmish.of(CombatEvent.AbilityUse.class)).containsExactly(new CombatEvent.AbilityUse(MEPHIT, "Death Burst", "none", 0, 0));
+        assertThat(skirmish.of(CombatEvent.AbilityUse.class)).containsExactly(CombatEvent.AbilityUse.harmless(MEPHIT, "Death Burst", "none"));
 
         Combatant alone = mephit(at(6, 5));
         Skirmish nobody = Skirmish.on(OPEN, archer, alone);

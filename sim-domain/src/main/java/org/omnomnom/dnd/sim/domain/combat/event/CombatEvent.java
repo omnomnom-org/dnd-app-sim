@@ -28,9 +28,9 @@ public sealed interface CombatEvent {
     /**
      * A creature moved without a reaction interrupting it. A walk that is struck on the way is logged as one of these
      * for each stretch, with the strike between them, so the log reads in the order things happened. A mover put back
-     * off an occupied cell is one more, of no cost.
+     * off an occupied cell is one more, of no cost, and so is a creature that another one pushes or pulls.
      *
-     * @param costFt the movement the stretch spent; 0 for a mover put back, the distance for a teleport
+     * @param costFt the movement the stretch spent; 0 for a mover put back or a creature pushed or pulled, the distance for a teleport
      * @param path the cells of the stretch in the order they were walked, from {@code from} to {@code to} inclusive;
      *     the two cells alone for a teleport
      */
@@ -40,12 +40,18 @@ public sealed interface CombatEvent {
         }
     }
 
-    record Attack(String attacker, String target, String weapon, int d20, boolean hit, boolean crit, int damage)
+    /**
+     * @param damage the damage after the target's defenses, whether it had that many Hit Points left or not
+     * @param taken the Hit Points the target lost by it, temporary ones included: never more than {@code damage}
+     */
+    record Attack(String attacker, String target, String weapon, int d20, boolean hit, boolean crit, int damage, int taken)
             implements CombatEvent {}
 
-    record Opportunity(String attacker, String target, boolean hit, int damage) implements CombatEvent {}
+    /** An opportunity attack; {@code damage} and {@code taken} as of an {@link Attack}. */
+    record Opportunity(String attacker, String target, boolean hit, int damage, int taken) implements CombatEvent {}
 
-    record SpellCast(String caster, String spell, int slotLevel, int targets, int damage, int healing)
+    /** A cast; {@code damage} and {@code taken} as of an {@link Attack}, summed over the creatures it hurt. */
+    record SpellCast(String caster, String spell, int slotLevel, int targets, int damage, int taken, int healing)
             implements CombatEvent {}
 
     record Down(String id) implements CombatEvent {}
@@ -88,34 +94,49 @@ public sealed interface CombatEvent {
     /** The Ranger placed Hunter's Mark on a target. */
     record Marked(String source, String target) implements CombatEvent {}
 
-    /** A legendary action: a boss attacked between other creatures' turns. */
-    record Legendary(String source, String target, int damage) implements CombatEvent {}
+    /** A legendary action: a boss attacked between other creatures' turns; {@code damage} and {@code taken} as of an {@link Attack}. */
+    record Legendary(String source, String target, int damage, int taken) implements CombatEvent {}
 
     /** A buff was placed on an ally. {@code source} is the caster, {@code target} the recipient. */
     record BuffApplied(String source, String buff, String target) implements CombatEvent {}
 
-    /** A buff materially helped the recipient (boosted roll or extra attack). */
-    record BuffBoost(String source, String buff, String beneficiary, int amount) implements CombatEvent {}
+    /**
+     * A buff added to an attack roll of the recipient, or gave it an attack.
+     *
+     * @param amount what it added to the attack roll; 1 for an attack it gave
+     * @param taken the Hit Points the target lost by it, temporary ones included: those the attack took if it would have missed
+     *     without what the buff added, or if the buff gave it; else 0. They are in {@code taken} of the attack's event too
+     */
+    record BuffBoost(String source, String buff, String beneficiary, int amount, int taken) implements CombatEvent {}
 
     /**
      * A creature used a named ability that is neither an attack nor a spell: an action that forces saving throws (a breath
-     * weapon, a roar); an attempt to break free of what holds it ({@code "Escape"}); a rogue's {@code "Steady Aim"}; or a move
-     * of its stat block (a charge, a rampage, a teleport). The last three have no target and no damage, and a move is logged
-     * before the walk, the attack or the teleport it leads to, which are events of their own. An action that forces saves is
-     * logged after everything the damage caused and before the conditions that a failed save brings. An area also hurts the opponents that lie in it at 0 Hit Points: they are in
-     * neither figure here, and what it did to them is in their {@link DeathSave} and {@link Death} events.
+     * weapon, a roar) or an aura that somebody's turn has started in; what an effect costs its bearer at the start of its turn,
+     * under the name of the attack or action it came with; an attempt to break free of what holds it ({@code "Escape"}) or to
+     * wake an ally ({@code "Wake"}); a rogue's {@code "Steady Aim"}; or a move of its stat block (a charge, a rampage, a
+     * teleport). The last four have no target and no damage, and a move is logged before the walk, the attack or the teleport
+     * it leads to, which are events of their own. An action that forces saves is logged after everything the damage caused
+     * and before the conditions that a failed save brings. An area also hurts the opponents that lie in it at 0 Hit Points:
+     * they are in neither figure here, and what it did to them is in their {@link DeathSave} and {@link Death} events.
      *
      * @param ability the ability's name
-     * @param cost what it was paid with: {@code "action"}, {@code "bonus-action"} or {@code "legendary"}
+     * @param cost what it was paid with: {@code "action"}, {@code "bonus-action"}, {@code "legendary"}, {@link #REACTION} or
+     *     {@link #NO_COST}
      * @param targets how many conscious creatures had to save
-     * @param damage the Hit Points the damage took from all of them together
+     * @param damage the damage to all of them together, after the defenses of each
+     * @param taken the Hit Points they lost by it together, temporary ones included
      */
-    record AbilityUse(String source, String ability, String cost, int targets, int damage) implements CombatEvent {
+    record AbilityUse(String source, String ability, String cost, int targets, int damage, int taken) implements CombatEvent {
 
         /** The {@code cost} of what a creature pays for with its Reaction. */
         public static final String REACTION = "reaction";
         /** The {@code cost} of what costs a creature nothing of its turn. */
         public static final String NO_COST = "none";
+
+        /** A use that hurts nobody: an attempt to break free, Steady Aim, a Legendary Resistance. */
+        public static AbilityUse harmless(String source, String ability, String cost) {
+            return new AbilityUse(source, ability, cost, 0, 0, 0);
+        }
     }
 
     /**
@@ -141,7 +162,8 @@ public sealed interface CombatEvent {
      *
      * @param source the creature whose effect granted it; the creature itself when it brought the condition on itself
      * @param cause when it is gained, the name of the attack, action, spell or feature it comes from; when it is lost,
-     *     why: {@link #ENDED}, {@link #SAVED}, {@link #STOOD_UP}, {@link #ESCAPED}, {@link #LET_GO} or {@link #DAMAGE}
+     *     why: {@link #ENDED}, {@link #SAVED}, {@link #STOOD_UP}, {@link #ESCAPED}, {@link #LET_GO}, {@link #WOKEN} or
+     *     {@link #DAMAGE}
      * @param applied whether it was gained; false when it was lost
      */
     record ConditionChange(String target, Condition condition, String source, String cause, boolean applied)
@@ -157,6 +179,8 @@ public sealed interface CombatEvent {
         public static final String ESCAPED = "escaped";
         /** What held it let go: the holder can no longer hold, the two are too far apart, or the creature fell. */
         public static final String LET_GO = "let-go";
+        /** An ally spent its action on waking the creature. */
+        public static final String WOKEN = "woken";
         /** The creature took damage. */
         public static final String DAMAGE = "damage";
 

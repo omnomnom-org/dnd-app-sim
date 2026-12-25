@@ -15,6 +15,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction.Cost;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction.Usage;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
+import org.omnomnom.dnd.sim.domain.combat.spell.BuffSpec;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageResponse;
@@ -45,7 +46,7 @@ class SpecialMovesTest {
     }
 
     private static CombatEvent.AbilityUse used(String move, String cost) {
-        return new CombatEvent.AbilityUse(BEAST, move, cost, 0, 0);
+        return CombatEvent.AbilityUse.harmless(BEAST, move, cost);
     }
 
     // ---- charge --------------------------------------------------------------------------------
@@ -156,6 +157,22 @@ class SpecialMovesTest {
         assertThat(turn.attack(ghost, REND)).hasValue(0);
         assertThat(turn.rampage(RAMPAGE, ghost, null)).isFalse();
         assertThat(turn.resources().bonus()).isTrue();
+    }
+
+    /** A rampage is the creature's own Bonus Action: of three attacks in one turn the bard is credited with the last alone. */
+    @Test
+    void theAttackOfARampageIsNoGiftOfHaste() {
+        Pack pack = new Pack(50);
+        pack.gnoll.applyBuff(new BuffSpec("haste", "bard", 10, null, null, 2, true, null, false));
+        TurnApi turn = TurnActions.begin(pack.gnoll, new TurnResources(SPEED, 1), pack.skirmish.resolvers());
+
+        assertThat(turn.attack(pack.near, REND)).isPresent();
+        assertThat(turn.rampage(RAMPAGE, pack.near, null)).isTrue();
+        assertThat(pack.skirmish.of(CombatEvent.Attack.class)).hasSize(2);
+        assertThat(pack.skirmish.of(CombatEvent.BuffBoost.class)).isEmpty();
+
+        assertThat(turn.attack(pack.near, REND)).hasValue(10);
+        assertThat(pack.skirmish.of(CombatEvent.BuffBoost.class)).containsExactly(new CombatEvent.BuffBoost("bard", "haste", BEAST, 1, 10));
     }
 
     @Test
@@ -318,7 +335,7 @@ class SpecialMovesTest {
         Usage usage = new Usage.AtWill();
         assertThatThrownBy(() -> new SpecialMove.Rampage("Rampage", bow, usage)).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new SpecialMove.Teleport("Teleport", Cost.BONUS_ACTION, 0, usage)).isInstanceOf(IllegalArgumentException.class);
-        assertThat(Stream.of(Cost.LEGENDARY, Cost.ON_DEATH)).isNotEmpty().allSatisfy(cost ->
+        assertThat(Stream.of(Cost.LEGENDARY, Cost.NOTHING)).isNotEmpty().allSatisfy(cost ->
                 assertThatThrownBy(() -> new SpecialMove.Teleport("Teleport", cost, 30, usage)).isInstanceOf(IllegalArgumentException.class));
     }
 }
