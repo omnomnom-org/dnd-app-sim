@@ -11,11 +11,13 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
+import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
 import org.omnomnom.dnd.sim.domain.combat.spell.BuffSpec;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
+import org.omnomnom.dnd.sim.domain.content.monster.MonsterTraits;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
@@ -108,6 +110,13 @@ class ShieldTest {
         assertThat(mage.effectiveAc()).isEqualTo(ac);
     }
 
+    /** An effect like others, and one that does something: more Armor Class is not nothing. */
+    @Test
+    void moreArmorClassIsSomethingToHaveUponOneself() {
+        assertThat(Limits.NONE.withAcBonus(5).doSomething()).isTrue();
+        assertThat(Limits.NONE.doSomething()).isFalse();
+    }
+
     /** A d20 in the critical range hits whatever the Armor Class: no slot goes to it. */
     @Test
     void itIsNotCastAgainstACriticalHit() {
@@ -161,23 +170,67 @@ class ShieldTest {
         assertThat(second.slotCount(1)).isEqualTo(2);
     }
 
-    /** Each ray of a spell is an attack roll: the first that hits is turned, and the ward stands against the others. */
-    @Test
-    void itTurnsASpellAttack() {
-        Spell beam = new Spell("beams", "Beams", 0, Spell.CastingTime.ACTION, 60, false,
+    /** A ray of 9 Fire. */
+    private static Spell aBeam(String id) {
+        return new Spell(id, "Beams", 0, Spell.CastingTime.ACTION, 60, false,
                 SpellKind.AttackDamage.of((slot, level) -> Dice.of(0, 1, 9), DamageType.FIRE));
-        Combatant rival = new Combatant(Skirmish.spec("rival", Side.ENEMY, HP, at(2, 5))
+    }
+
+    private static Combatant aRival(Spell beam) {
+        return new Combatant(Skirmish.spec("rival", Side.ENEMY, HP, at(2, 5))
                 .spellcasting(new SpellcastingSpec(Ability.INT, List.of(), List.of(beam), List.of(), false)).build());
-        int d20 = Dice.rollD20(new LabeledRandom(Skirmish.SEED).stream("rival:beams:" + MAGE + ":atk:0"));
+    }
+
+    /** What the rival's first ray at the mage comes to on the die. */
+    private static int d20Of(Spell beam) {
+        return Dice.rollD20(new LabeledRandom(Skirmish.SEED).stream("rival:" + beam.id() + ":" + MAGE + ":atk:0"));
+    }
+
+    /** The mage, with an Armor Class that the ray reaches with {@code over} to spare. */
+    private static Combatant aMageAgainst(Spell beam, Combatant rival, int over) {
+        int d20 = d20Of(beam);
         assertThat(d20).isBetween(2, 19);
-        for (int over : new int[] {4, 5}) {
-            Combatant mage = new Combatant(aMage(0).spec().toBuilder().ac(d20 + rival.spellAttackBonus() - over).build());
-            Skirmish skirmish = Skirmish.on(OPEN, mage, rival);
-            boolean turned = over < 5;
-            assertThat(skirmish.turnOf(rival, SPEED).castSpell(beam, mage)).hasValue(turned ? 0 : 9);
-            assertThat(skirmish.of(CombatEvent.SpellCast.class)).extracting(CombatEvent.SpellCast::spell)
-                    .isEqualTo(turned ? List.of("Shield", "Beams") : List.of("Beams"));
-        }
+        return new Combatant(aMage(0).spec().toBuilder().ac(d20 + rival.spellAttackBonus() - over).build());
+    }
+
+    /** Each ray of a spell is an attack roll: the first that hits is turned, and the ward stands against the others. */
+    @ParameterizedTest
+    @CsvSource({"0, true", "4, true", "5, false"})
+    void itTurnsASpellAttack(int over, boolean turned) {
+        Spell beam = aBeam("beams");
+        Combatant rival = aRival(beam);
+        Combatant mage = aMageAgainst(beam, rival, over);
+        Skirmish skirmish = Skirmish.on(OPEN, mage, rival);
+        assertThat(skirmish.turnOf(rival, SPEED).castSpell(beam, mage)).hasValue(turned ? 0 : 9);
+        assertThat(skirmish.of(CombatEvent.SpellCast.class)).extracting(CombatEvent.SpellCast::spell)
+                .isEqualTo(turned ? List.of("Shield", "Beams") : List.of("Beams"));
+    }
+
+    /** The first roll of this beam is a 20. */
+    @Test
+    void aRayThatIsACriticalHitIsNotTurned() {
+        Spell beam = aBeam("beam-9");
+        assertThat(d20Of(beam)).isEqualTo(20);
+        Combatant rival = aRival(beam);
+        Combatant mage = new Combatant(aMage(0).spec().toBuilder().ac(20 + rival.spellAttackBonus()).build());
+        assertThat(Skirmish.on(OPEN, mage, rival).turnOf(rival, SPEED).castSpell(beam, mage)).hasValue(9);
+        assertThat(mage.slotCount(1)).isEqualTo(2);
+    }
+
+    /** What a boss does after the mage's turn is on nobody's turn: the slot that the mage has spent on its own is no reason against it. */
+    @Test
+    void itIsCastBetweenTwoTurnsAfterALevelledSpell() {
+        Combatant mage = aMage(0, 2, 0, SpellCatalog.BURNING_HANDS);
+        Combatant boss = new Combatant(ogre.spec().toBuilder()
+                .legendaryActions(1).legendaryOptions(List.of(new LegendaryOption("Club", List.of(CLUB), 0, false))).build());
+        EventLog log = new EventLog();
+        Encounter fight = Encounter.builder(OPEN, List.of(mage, boss), new LabeledRandom(Skirmish.SEED))
+                .policyFor(c -> c == mage ? turn -> turn.castSpell(SpellCatalog.BURNING_HANDS, boss) : TurnPolicy.IDLE).sink(log).build();
+        fight.rollInitiative();
+        fight.runRound();
+        assertThat(log.of(CombatEvent.SpellCast.class)).extracting(CombatEvent.SpellCast::spell).containsExactly("Burning Hands", "Shield");
+        assertThat(log.of(CombatEvent.Legendary.class)).hasSize(1);
+        assertThat(mage.slotCount(1)).isZero();
     }
 
     // ---- one slot a turn -----------------------------------------------------------------------
@@ -246,6 +299,21 @@ class ShieldTest {
         Skirmish skirmish = Skirmish.on(OPEN, mage, ogre);
         assertThat(blow(skirmish, mage, CLUB)).isEqualTo(7);
         assertThat(mage.slotCount(1)).isEqualTo(2);
+        assertThat(skirmish.of(CombatEvent.BuffBoost.class)).extracting(CombatEvent.BuffBoost::taken).containsExactly(worth);
+    }
+
+    /** The same of a ray. No Parry is in it: a knight has none against what comes from afar. */
+    @ParameterizedTest
+    @CsvSource({"true, 0, 9", "true, 4, 9", "true, 5, 0", "false, 0, 0"})
+    void aDieThatCarriesARayPastTheShieldMadeItAHit(boolean mageAndNotKnight, int overWithoutIt, int worth) {
+        Spell beam = aBeam("beams");
+        Combatant rival = aRival(beam);
+        rival.applyBuff(new BuffSpec("bless", "priest", 10, Dice.of(0, 1, 5), null, 0, false, null, false));
+        Combatant mage = aMageAgainst(beam, rival, overWithoutIt);
+        Combatant target = mageAndNotKnight ? mage : new Combatant(Skirmish.spec(MAGE, Side.PARTY, HP, at(6, 5)).ac(mage.effectiveAc())
+                .features(List.of(() -> new MonsterTraits.Parries(new Parry("Parry", 3, null)))).build());
+        Skirmish skirmish = Skirmish.on(OPEN, target, rival);
+        assertThat(skirmish.turnOf(rival, SPEED).castSpell(beam, target)).hasValue(9);
         assertThat(skirmish.of(CombatEvent.BuffBoost.class)).extracting(CombatEvent.BuffBoost::taken).containsExactly(worth);
     }
 }
