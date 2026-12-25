@@ -30,7 +30,8 @@ import org.omnomnom.dnd.sim.domain.grid.GridMath;
  * best, move into range with the build's best weapon or spell, and use every attack the turn allows. Before all of
  * that a creature that lies Prone stands up; after it, one that is held and could do nothing tries to break free.
  * Healing, buffing, Lay on Hands, Steady Aim, marks (Hunter's Mark, Hex) and Quickened cantrips are handled by their own
- * steps, and a monster's actions that force saving throws (a breath weapon, a roar) by {@link SaveActionTactics}.
+ * steps, a monster's actions that force saving throws (a breath weapon, a roar) by {@link SaveActionTactics}, and the forms a
+ * druid takes by {@link WildShapeTactics}.
  *
  * <p>A policy is a pure function of the {@link TurnApi}, so one instance can safely drive any number of concurrent
  * fights. It began as a port of {@code sim/src/ai/policy.ts}; ties resolve to the first candidate, exactly as
@@ -82,7 +83,7 @@ public final class TacticalPolicy {
         return weapon.averageDamage();
     }
 
-    /** The build's best weapon by average damage (its primary), honoring a Wild Shape form; null if it has none. */
+    /** The best weapon by average damage (the primary) of the form the creature has; null if it has none. */
     public static AttackProfile primaryWeapon(Combatant c) {
         return primaryWeapon(c, Footing.FREE);
     }
@@ -109,7 +110,7 @@ public final class TacticalPolicy {
     private static double turnDamage(Combatant c, Footing here, ToDoubleFunction<AttackRoutine.Slot> insteadOfAnAttack) {
         List<AttackRoutine> routines = routinesOf(c);
         if (!routines.isEmpty()) {
-            return routines.stream().mapToDouble(r -> routineDamage(r, here, insteadOfAnAttack)).max().orElse(0);
+            return worthOfTheBest(routines, here, insteadOfAnAttack);
         }
         AttackProfile w = primaryWeapon(c, here);
         if (w == null) {
@@ -120,9 +121,9 @@ public final class TacticalPolicy {
 
     // ---- attack routines -----------------------------------------------------------------------
 
-    /** The attack routines a creature may use right now: none while it is in a Wild Shape form. */
+    /** The attack routines a creature may use right now: its own, or those of the Beast whose form it has. */
     private static List<AttackRoutine> routinesOf(Combatant c) {
-        return c.activeForm() != null ? List.of() : c.spec().routines();
+        return c.statBlock().routines();
     }
 
     /** The strongest profile an attack of a routine may be made with; the first of equals wins. */
@@ -132,6 +133,11 @@ public final class TacticalPolicy {
 
     /** The save actions that a part of a routine may be in place of an attack count for nothing. */
     private static final ToDoubleFunction<AttackRoutine.Slot> ATTACKS_ONLY = slot -> 0;
+
+    /** What the strongest of these routines is worth ({@link #routineDamage}). A Beast's are weighed so too, before a druid takes its form. */
+    static double worthOfTheBest(List<AttackRoutine> routines, Footing here, ToDoubleFunction<AttackRoutine.Slot> insteadOfAnAttack) {
+        return routines.stream().mapToDouble(r -> routineDamage(r, here, insteadOfAnAttack)).max().orElse(0);
+    }
 
     /**
      * What a routine is worth if every attack hits with the profile that is worth most. A part that may be a save action
@@ -215,7 +221,7 @@ public final class TacticalPolicy {
      * whose attacks are worth most if they all hit, the first of equals. A part of it that is never an attack asks for the
      * range of its save action.
      */
-    private static int routineRangeFt(List<AttackRoutine> routines) {
+    static int routineRangeFt(List<AttackRoutine> routines) {
         AttackRoutine strongest = Picks.firstMax(routines, r -> routineDamage(r, Footing.FREE, ATTACKS_ONLY)).orElseThrow();
         return strongest.slots().stream().mapToInt(TacticalPolicy::rangeFt).min().orElseThrow();
     }
@@ -240,7 +246,8 @@ public final class TacticalPolicy {
      * The parts are played in the stat block's order, and the save action takes the place of one of them only.
      *
      * <p>A creature that may take hold of its target with a Bonus Action, and gains by it, does so before it attacks
-     * ({@link HoldTactics#takeHold}).
+     * ({@link HoldTactics#takeHold}). One that Haste gives an attack more makes it after the routine
+     * ({@link #attackBesideTheRoutine}).
      *
      * <p>What an attack is worth is weighed where the creature then stands ({@link Footing}): with an enemy at arm's length a
      * bow is worth less than usual, so an archer strikes a target in its blade's reach with the blade. Whom it attacks and how
@@ -270,6 +277,22 @@ public final class TacticalPolicy {
             if (!SaveActionTactics.usedInRoutine(api, slot.saveActions(), at.orElse(null), attack) && weapon.isPresent()) {
                 api.attack(at.get(), weapon.get());
             }
+        }
+        attackBesideTheRoutine(api, target, targets, weights);
+    }
+
+    /**
+     * After the routine, the attack that Haste gives ("one attack only"), if it is there. It may be any one attack of the stat block,
+     * since only a Multiattack says how attacks are combined: the one worth the most from where the creature stands, at whomever an
+     * attack of the routine would go. It is never a save action, and the creature does not walk for it.
+     */
+    private static void attackBesideTheRoutine(TurnApi api, Combatant target, Targets targets, TacticsWeights weights) {
+        Combatant self = api.self();
+        int more = self.activeAttacks().isEmpty() ? 0 : api.resources().extraAttackActions();
+        for (int made = 0; made < more; made++) {
+            AttackRoutine.Slot anyWeapon = new AttackRoutine.Slot(self.activeAttacks());
+            routineTarget(self, anyWeapon, target, targets.enemies(), weights).ifPresent(at ->
+                    bestAgainst(self, anyWeapon, at, targets.enemies(), Footing.of(api, weights)).ifPresent(weapon -> api.attack(at, weapon)));
         }
     }
 
@@ -464,9 +487,9 @@ public final class TacticalPolicy {
         return caught.isEmpty() ? List.of(target) : caught;
     }
 
-    /** The spells of one kind the combatant knows, in the order it knows them. */
+    /** The spells of one kind the combatant knows, in the order it knows them; none while its form keeps it from casting. */
     private static <K extends SpellKind> List<Spell> spellsOfKind(Combatant c, Class<K> kind) {
-        return c.spells().stream().filter(s -> kind.isInstance(s.kind())).toList();
+        return c.canCastSpells() ? c.spells().stream().filter(s -> kind.isInstance(s.kind())).toList() : List.of();
     }
 
     /**
@@ -489,9 +512,12 @@ public final class TacticalPolicy {
      * pay for, so a damage spell upcasts into a higher slot when the extra dice (capped at the target's HP) beat the
      * slot's cost. Healing, buffs and marks are handled by their own steps (tryHeal / tryBuff / tryMark). A turn has one
      * slot: once it is spent (a Healing Word for a fallen ally), cantrips are what is left. And a caster keeps what
-     * holds: while it concentrates it considers no other spell that needs concentration.
+     * holds: while it concentrates it considers no other spell that needs concentration. In the form of a Beast it casts nothing.
      */
     private static List<Castable> castable(Combatant self, boolean slotSpent) {
+        if (!self.canCastSpells()) {
+            return List.of();
+        }
         boolean concentrating = self.concentratingOn() != null;
         Stream<Castable> cantrips = self.cantrips().stream().map(cantrip -> new Castable(cantrip, 0));
         Stream<Castable> levelled = self.spells().stream()
@@ -502,6 +528,17 @@ public final class TacticalPolicy {
                         .filter(slot -> slot >= spell.level())
                         .map(slot -> new Castable(spell, slot)));
         return Stream.concat(cantrips, levelled).toList();
+    }
+
+    /** What the best cantrip the creature knows is worth, cast from where it stands; 0 when none carries to its target or hurts it. */
+    private static double cantripFromHere(TurnApi api, Targets targets, TacticsWeights weights) {
+        Combatant self = api.self();
+        Footing here = Footing.of(api, weights);
+        return self.cantrips().stream()
+                .map(cantrip -> choice(self, new Castable(cantrip, 0), targets, here))
+                .filter(cast -> GridMath.distanceFt(self.position(), cast.target().position()) <= cast.rangeFt())
+                .mapToDouble(SpellChoice::ev)
+                .reduce(0, Math::max);
     }
 
     private static SpellChoice choice(Combatant self, Castable cast, Targets targets, Footing here) {
@@ -1054,7 +1091,7 @@ public final class TacticalPolicy {
     /** Whether the action of the turn is there and would go to a weapon: not to a spell, a routine or a save action. */
     private static boolean attacksWithAWeapon(TurnApi api, Targets targets, TacticsWeights weights) {
         Combatant self = api.self();
-        return api.resources().action() && primaryWeapon(self) != null && routinesOf(self).isEmpty() && self.spec().saveActions().isEmpty()
+        return api.resources().action() && primaryWeapon(self) != null && routinesOf(self).isEmpty() && self.statBlock().saveActions().isEmpty()
                 && !actionOptions(api, targets, weights).casts();
     }
 
@@ -1064,8 +1101,8 @@ public final class TacticalPolicy {
         // Every step up to the action goes through this: no Bonus Action may cost a creature its action.
         TurnApi api = ActionFirst.of(turn);
         MovementTactics moves = new MovementTactics(api, weights);
-        // Rage and Wild Shape last, so they are worth the most when they begin the turn: nothing else the creatures that
-        // have them can do with a Bonus Action comes before them.
+        // Rage lasts, so it is worth the most when it begins the turn: nothing else a creature that has it can do with a
+        // Bonus Action comes before it.
         api.startLastingFeature();
         // A creature that lies Prone and can stand up does, before anything else: everything after it is worked out with
         // the movement that is left.
@@ -1101,6 +1138,8 @@ public final class TacticalPolicy {
         if (aimed.isPresent()) {
             strike(api, moves, aimed.get(), targets, weights);
         } else {
+            WildShapeTactics.chooseForm(
+                    api, moves, targets.damage(), targets.toAttack(), () -> cantripFromHere(api, targets, weights), weights);
             castOrAttack(api, moves, targets, weights);
         }
         breakFree(api, moves, targets);
@@ -1131,7 +1170,8 @@ public final class TacticalPolicy {
     /**
      * A creature that has one of its action and its Bonus Action has kept the action until now ({@link ActionFirst}). One
      * whose action is still there had no use for it: it asks once more for what it gave up for it, a heal, or else the Rage
-     * or Wild Shape it would have begun the turn with. The first of them to be legal spends both.
+     * it would have begun the turn with. The first of them to be legal spends both. A form of a Beast is taken for its
+     * attacks and so not without the action.
      */
     private static void bonusActionInsteadOfTheAction(TurnApi turn) {
         if (!turn.resources().actionOrBonus() || !turn.resources().action()) {
