@@ -119,7 +119,7 @@ public record Rider(
         RepeatSave again = then == null
                 ? repeatSave
                 : RepeatSave.onceOr(repeatSave.ability(), repeatSave.dc(), then.effect(source, name, bearer));
-        return new EffectSpec(source.id(), name, conditions, ending, again, limits, null);
+        return new EffectSpec(source.id(), name, conditions, ending, again, limits, null, 0);
     }
 
     /** Whether it does more to its bearer than spoil or favour one attack roll: it gives a condition or limits its turns. */

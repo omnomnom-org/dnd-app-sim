@@ -69,7 +69,7 @@ final class HitReactions {
         target.spendSlot(ward.level());
         ctx.ownTurnOf(target).ifPresent(TurnResources::castLevelledSpellAsReaction);
         if (ward.kind() instanceof SpellKind.Ward(int acBonus)) {
-            effects.apply(target, EffectSpec.of(target.id(), ward.name(), Ending.startOfTurnOf(target.id())).limiting(Limits.NONE.withAcBonus(acBonus)));
+            effects.apply(target, EffectSpec.of(target.id(), ward.name(), Ending.startOfTurnOf(target.id())).withAcBonus(acBonus));
         }
         ctx.log(new CombatEvent.SpellCast(target.id(), ward.name(), ward.level(), 1, 0, 0, 0));
     }

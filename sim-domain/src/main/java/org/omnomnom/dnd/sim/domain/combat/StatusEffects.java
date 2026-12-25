@@ -361,7 +361,7 @@ final class StatusEffects {
     int acBonus() {
         int sum = 0;
         for (ActiveEffect a : active) {
-            sum += a.spec.limits().acBonus();
+            sum += a.spec.acBonus();
         }
         for (ActiveBuff b : buffs) {
             sum += b.spec.acBonus();

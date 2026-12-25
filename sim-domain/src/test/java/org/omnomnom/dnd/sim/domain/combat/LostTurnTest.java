@@ -72,7 +72,7 @@ class LostTurnTest {
     @EnumSource(Turn.class)
     void theWardComesDown(Turn turn) {
         Combatant mage = new Combatant(Skirmish.spec("mage", Side.PARTY, 40, at(6, 5)).build());
-        mage.applyEffect(EffectSpec.of("mage", "Shield", Ending.startOfTurnOf("mage")).limiting(Limits.NONE.withAcBonus(5)));
+        mage.applyEffect(EffectSpec.of("mage", "Shield", Ending.startOfTurnOf("mage")).withAcBonus(5));
         int ac = mage.effectiveAc();
         turn.begins.accept(mage);
         anIdleRound(mage);

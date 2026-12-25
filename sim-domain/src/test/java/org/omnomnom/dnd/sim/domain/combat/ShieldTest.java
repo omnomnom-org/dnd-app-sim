@@ -110,13 +110,6 @@ class ShieldTest {
         assertThat(mage.effectiveAc()).isEqualTo(ac);
     }
 
-    /** An effect like others, and one that does something: more Armor Class is not nothing. */
-    @Test
-    void moreArmorClassIsSomethingToHaveUponOneself() {
-        assertThat(Limits.NONE.withAcBonus(5).doSomething()).isTrue();
-        assertThat(Limits.NONE.doSomething()).isFalse();
-    }
-
     /** A d20 in the critical range hits whatever the Armor Class: no slot goes to it. */
     @Test
     void itIsNotCastAgainstACriticalHit() {
