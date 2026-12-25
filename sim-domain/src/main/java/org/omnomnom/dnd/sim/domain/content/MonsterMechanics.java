@@ -357,14 +357,6 @@ public record MonsterMechanics(
             boolean halfOnSuccess, List<Integer> conditionalDamage, boolean oncePerRound, boolean immuneOnSuccess,
             List<Effect> onFail, List<String> unread, String unsupported, boolean onDeath, TargetState targetNeeds, Aura aura) {
 
-        /** What is no aura. */
-        public SaveAction(String section, String name, Shape shape, int sizeFt, int widthFt, int rangeFt,
-                boolean halfOnSuccess, List<Integer> conditionalDamage, boolean oncePerRound, boolean immuneOnSuccess,
-                List<Effect> onFail, List<String> unread, String unsupported, boolean onDeath, TargetState targetNeeds) {
-            this(section, name, shape, sizeFt, widthFt, rangeFt, halfOnSuccess, conditionalDamage, oncePerRound, immuneOnSuccess,
-                    onFail, unread, unsupported, onDeath, targetNeeds, null);
-        }
-
         public SaveAction {
             conditionalDamage = List.copyOf(conditionalDamage);
             onFail = List.copyOf(onFail);
