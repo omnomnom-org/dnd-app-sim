@@ -243,6 +243,17 @@ class StartOfTurnTest {
         assertThat(log.of(CombatEvent.AbilityUse.class)).hasSize(1);
     }
 
+    /** Nobody's control has cost it a turn that its own wounds have ended. */
+    @Test
+    void aCreatureThatDropsFromItWhileItIsParalyzedHasNoTurnLeftToBeDenied() {
+        Rider venom = new Rider(Set.of(Condition.POISONED, Condition.PARALYZED), Until.MINUTE, null, POISON.limits(), null, false);
+        EventLog lives = fight(new Combatant(hero(50).build()), venom, 1);
+        assertThat(lives.of(CombatEvent.ControlDenied.class)).containsExactly(new CombatEvent.ControlDenied(HERO, DEVIL));
+        EventLog drops = fight(new Combatant(hero(5).build()), venom, 1, Skirmish.hero("friend", 20, at(3, 3)));
+        assertThat(drops.of(CombatEvent.Down.class)).containsExactly(new CombatEvent.Down(HERO));
+        assertThat(drops.of(CombatEvent.ControlDenied.class)).isEmpty();
+    }
+
     @Test
     void damageAtZeroHitPointsIsAFailedDeathSaveBesideTheOneThatIsRolled() {
         Combatant hero = new Combatant(hero(50).build());
