@@ -28,7 +28,6 @@ import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Side;
-import org.omnomnom.dnd.sim.domain.dice.Dice;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
 import org.omnomnom.dnd.sim.domain.grid.GridMath;
@@ -38,11 +37,13 @@ import org.omnomnom.dnd.sim.testsupport.Walks;
 /**
  * Help that arrives: whom the shared policy heals and with what, how far it walks to do it, when a creature heals or
  * buffs itself, and that a heal which cannot be delivered never costs the turn. Every weapon here hits on anything
- * but a natural 1 for a fixed amount, and the policy assumes a hit half the time, so the numbers a rule turns on are
- * exact.
+ * but a natural 1 for a fixed amount, and the policy expects a hit half the time ({@link SureBlow}), so the numbers a rule
+ * turns on are exact.
  */
 class HelpPolicyTest {
 
+    /** Everybody's Armor Class. By what the policy counts {@link SureBlow#even} hits it half the time. */
+    private static final int AC = 15;
     private static final long SEED = 11;
     private static final Grid FIELD = Grid.open(30, 12);
     private static final String HEALER = "healer";
@@ -57,20 +58,18 @@ class HelpPolicyTest {
     private static final String BLESS = "bless";
     private static final String WARD = "ward";
 
-    /** A hit is assumed half the time and a quarter of the Hit Points left may be risked: both exact in binary. */
-    private static final TacticsWeights HALF = new TacticsWeights(2, 1, 0.1, 5, 0.5, 0.25);
-    private static final TurnPolicy POLICY = TacticalPolicy.create(HALF);
+    private static final TurnPolicy POLICY = TacticalPolicy.DEFAULT;
 
     private static Cell at(int x, int y) {
         return new Cell(x, y);
     }
 
     private static AttackProfile swordOf(int damage) {
-        return AttackProfile.builder(SWORD, AttackKind.MELEE, 50, Dice.of(0, 1, damage), DamageType.SLASHING).reachFt(5).build();
+        return SureBlow.even(AC, SWORD, AttackKind.MELEE, damage, DamageType.SLASHING).reachFt(5).build();
     }
 
     private static CombatantSpec.Builder spec(String id, Side side, Cell at, int hp) {
-        return CombatantSpec.builder(id, id, side, 5, AbilityScores.of(10, 10, 10, 10, 16, 10), 15, hp).position(at);
+        return CombatantSpec.builder(id, id, side, 5, AbilityScores.of(10, 10, 10, 10, 16, 10), AC, hp).position(at);
     }
 
     private static Combatant creature(String id, Side side, Cell at, int hp, AttackProfile... attacks) {
@@ -652,13 +651,13 @@ class HelpPolicyTest {
 
     @Test
     void theRuleAgainstHastingOneselfAloneIsAboutHasteAndNotAboutBuffs() {
-        // Nothing keeps a lone caster from a blessing on itself but what it is worth. By a policy that expects to hit
+        // Nothing keeps a lone caster from a blessing on itself but what it is worth. Against a foe that it expects to hit
         // one time in five, 0.36 of a sword of 20 less the slot's 1.5 is 5.7, and the swing is worth 4.
         Combatant alone = paladin(at(5, 5), 0, 20, SpellCatalog.BLESS, SpellCatalog.HASTE);
-        TurnPolicy seldomHits = TacticalPolicy.create(new TacticsWeights(2, 1, 0.1, 5, 0.2, 0.25));
+        Combatant armoured = new Combatant(spec(FOE, Side.ENEMY, at(5, 6), 100).ac(AC + 6).build());
         EventLog log = new EventLog();
-        Encounter fight = Encounter.builder(FIELD, List.of(alone, creature(FOE, Side.ENEMY, at(5, 6), 100)), new LabeledRandom(SEED))
-                .policyFor(c -> c == alone ? seldomHits : TurnPolicy.IDLE).sink(log).build();
+        Encounter fight = Encounter.builder(FIELD, List.of(alone, armoured), new LabeledRandom(SEED))
+                .policyFor(c -> c == alone ? POLICY : TurnPolicy.IDLE).sink(log).build();
         fight.rollInitiative();
 
         fight.runRound();

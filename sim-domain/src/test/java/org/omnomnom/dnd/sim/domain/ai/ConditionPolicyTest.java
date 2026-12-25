@@ -49,12 +49,14 @@ import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
 /**
  * What the policy does about conditions: a creature stands up first, breaks free only when it could do nothing else,
  * heals nobody who cannot be healed, and uses an action that only frightens or poisons when that is worth more than
- * its attacks. Damage is a flat amount and the assumed chance to hit is one half, so what is compared is exact.
+ * its attacks. Damage is a flat amount and an attack is expected to hit half the time, so what is compared is exact.
  */
 class ConditionPolicyTest {
 
+    /** Everybody's Armor Class. By what the policy counts {@link SureBlow#even} hits it half the time. */
+    private static final int AC = 15;
     private static final Grid OPEN = Grid.open(30, 20);
-    private static final TurnPolicy POLICY = TacticalPolicy.create(new TacticsWeights(2, 1, 0.1, 5, 0.5));
+    private static final TurnPolicy POLICY = TacticalPolicy.DEFAULT;
     private static final String HERO = "hero";
     private static final String BEAST = "beast";
     private static final String ROAR = "Roar";
@@ -66,11 +68,11 @@ class ConditionPolicyTest {
     }
 
     private static AttackProfile melee(String name, int reachFt, int damage) {
-        return AttackProfile.builder(name, AttackKind.MELEE, 50, Dice.of(0, 1, damage), DamageType.SLASHING).reachFt(reachFt).build();
+        return SureBlow.even(AC, name, AttackKind.MELEE, damage, DamageType.SLASHING).reachFt(reachFt).build();
     }
 
     private static CombatantSpec.Builder spec(String id, Side side, Cell at, AttackProfile... attacks) {
-        return CombatantSpec.builder(id, id, side, 5, AbilityScores.allTens(), 1, STURDY).position(at).attacks(List.of(attacks))
+        return CombatantSpec.builder(id, id, side, 5, AbilityScores.allTens(), AC, STURDY).position(at).attacks(List.of(attacks))
                 .saveBonuses(Map.of(Ability.WIS, FAILS));
     }
 
@@ -111,12 +113,12 @@ class ConditionPolicyTest {
     @Test
     void aCreatureKnockedDownOnItsWalkStandsUpAgainWhenItHasTheMovement() {
         Combatant hero = new Combatant(spec(HERO, Side.PARTY, at(5, 5), melee("Sword", 5, 10)).build());
-        AttackProfile hook = AttackProfile.builder("Hook", AttackKind.MELEE, 50, Dice.of(0, 1, 1), DamageType.SLASHING).reachFt(5)
+        AttackProfile hook = SureBlow.even(AC, "Hook", AttackKind.MELEE, 1, DamageType.SLASHING).reachFt(5)
                 .onHit(Rider.of(Condition.PRONE, Until.OPEN)).build();
         // The guard is held until damaged, so the hero goes for the other one and takes the guard's strike on the way.
         Combatant guard = new Combatant(spec("guard", Side.ENEMY, at(4, 5), hook).build());
         guard.applyEffect(EffectSpec.of("wizard", "Fear", Ending.OPEN, Condition.CHARMED));
-        Combatant prey = new Combatant(CombatantSpec.builder("prey", "prey", Side.ENEMY, 5, AbilityScores.allTens(), 1, 5).position(at(8, 5)).build());
+        Combatant prey = new Combatant(CombatantSpec.builder("prey", "prey", Side.ENEMY, 5, AbilityScores.allTens(), AC, 5).position(at(8, 5)).build());
         EventLog log = roundOf(hero, guard, prey);
         assertThat(log.of(CombatEvent.Opportunity.class)).hasSize(1);
         assertThat(log.of(ConditionChange.class)).containsExactly(
@@ -153,7 +155,7 @@ class ConditionPolicyTest {
         CombatantSpec beast = spec(BEAST, Side.ENEMY, at(5, 5), claw)
                 .routines(List.of(new AttackRoutine(List.of(new AttackRoutine.Slot(List.of(claw)))))).build();
         Combatant sturdy = new Combatant(spec("sturdy", Side.PARTY, at(6, 5)).build());
-        CombatantSpec frail = CombatantSpec.builder("frail", "frail", Side.PARTY, 5, AbilityScores.allTens(), 1, 5).position(at(5, 8)).build();
+        CombatantSpec frail = CombatantSpec.builder("frail", "frail", Side.PARTY, 5, AbilityScores.allTens(), AC, 5).position(at(5, 8)).build();
         assertThat(roundOf(new Combatant(beast), sturdy, new Combatant(frail)).of(CombatEvent.Attack.class))
                 .extracting(CombatEvent.Attack::target).containsExactly("frail");
         assertThat(roundOf(keptProne(beast), sturdy, new Combatant(frail)).of(CombatEvent.Attack.class))
@@ -316,7 +318,7 @@ class ConditionPolicyTest {
 
     @Test
     void theAttackAHeldCreatureIsSparedGoesToSomebodyElseOrIsLost() {
-        AttackProfile bite = AttackProfile.builder("Bite", AttackKind.MELEE, 50, Dice.of(0, 1, 30), DamageType.PIERCING).reachFt(10)
+        AttackProfile bite = SureBlow.even(AC, "Bite", AttackKind.MELEE, 30, DamageType.PIERCING).reachFt(10)
                 .onHit(new Rider(Set.of(Condition.GRAPPLED), Until.OPEN, null,
                         Limits.NONE.withHold(new Limits.Hold(17, false, 10, 1, "Tail")), null, false)).build();
         AttackProfile tail = melee("Tail", 15, 20);

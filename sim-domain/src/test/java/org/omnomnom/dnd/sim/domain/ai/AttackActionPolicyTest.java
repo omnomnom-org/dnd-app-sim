@@ -43,6 +43,8 @@ import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
 /** How the policy makes its attacks: whether it takes aim first, and where the attacks go when their target has dropped. */
 class AttackActionPolicyTest {
 
+    /** Everybody's Armor Class. By what the policy counts {@link SureBlow#usual} hits it six times in ten. */
+    private static final int AC = 12;
     private static final long SEED = 11;
     private static final Grid FIELD = Grid.open(40, 12);
     private static final String ACTOR = "actor";
@@ -56,17 +58,17 @@ class AttackActionPolicyTest {
 
     /** A melee attack at +20 with this reach that deals exactly {@code damage}. */
     private static AttackProfile melee(String name, int reachFt, int damage) {
-        return AttackProfile.builder(name, AttackKind.MELEE, 20, Dice.of(0, 1, damage), DamageType.SLASHING).reachFt(reachFt).build();
+        return SureBlow.usual(AC, name, AttackKind.MELEE, damage, DamageType.SLASHING).reachFt(reachFt).build();
     }
 
     /** A shortbow: 80 ft, and 320 at long range. */
     private static AttackProfile bow(int damage) {
-        return AttackProfile.builder("Bow", AttackKind.RANGED, 20, Dice.of(0, 1, damage), DamageType.PIERCING)
+        return SureBlow.usual(AC, "Bow", AttackKind.RANGED, damage, DamageType.PIERCING)
                 .rangeFt(80).rangeLongFt(320).build();
     }
 
     private static CombatantSpec.Builder spec(String id, Side side, Cell at, int hp) {
-        return CombatantSpec.builder(id, id, side, 5, AbilityScores.allTens(), 1, hp).position(at);
+        return CombatantSpec.builder(id, id, side, 5, AbilityScores.allTens(), AC, hp).position(at);
     }
 
     /** An opponent of these Hit Points whose one attack deals {@code damage}; the more, the rather it is attacked. */
@@ -471,7 +473,7 @@ class AttackActionPolicyTest {
     }
 
     /**
-     * A level 5 bard with its two cantrips. The wisp is worth 5.4 (two eight-sided dice at the assumed chance to hit) and the
+     * A level 5 bard with its two cantrips. The wisp is worth 5.4 (two eight-sided dice, six times in ten) and the
      * mockery 3.5 for its damage and a fifth of the strongest attack of its target: 1.8 of a club that deals 9, 2 of one that
      * deals 10. It is one blow that is hindered: a creature that strikes twice with 9 is worth no more.
      */
@@ -529,7 +531,7 @@ class AttackActionPolicyTest {
     void anAttackOfARoutineThatDoesNotReachTheTargetThatStandsIsLost() {
         AttackProfile slam = melee("Slam", 5, 14);
         AttackProfile tail = melee("Tail", 10, 3);
-        AttackProfile rock = AttackProfile.builder("Rock", AttackKind.RANGED, 20, Dice.of(0, 1, 20), DamageType.BLUDGEONING).rangeFt(60).build();
+        AttackProfile rock = SureBlow.usual(AC, "Rock", AttackKind.RANGED, 20, DamageType.BLUDGEONING).rangeFt(60).build();
         Combatant monster = new Combatant(spec(ACTOR, Side.ENEMY, at(5, 5), 100).attacks(List.of(slam, tail, rock)).extraAttacks(1)
                 .routines(List.of(routine(slam, slam), routine(rock, tail))).speedFt(0).build());
 

@@ -45,12 +45,14 @@ import org.omnomnom.dnd.sim.testsupport.Walks;
  *
  * <p>Every creature is built by hand and no test depends on a lucky roll. Damage is a flat amount, a Dexterity save
  * bonus of -50 or +50 decides a saving throw whatever the d20 shows, and what the dragon did is read from the log,
- * where an attack is listed whether it hit or not. Unless a test says otherwise the policy assumes a hit chance of one
- * half, so that everything it compares is exact in binary: an attack is expected to deal half its damage, and a save
- * action half its damage to each creature it catches, or three quarters when a success halves it.
+ * where an attack is listed whether it hit or not. Unless a test says otherwise an attack is expected to hit half the
+ * time ({@link SureBlow}), so that everything the policy compares is exact in binary: an attack is expected to deal half
+ * its damage, and a save action half its damage to each creature it catches, or three quarters when a success halves it.
  */
 class SaveActionPolicyTest {
 
+    /** Everybody's Armor Class. By what the policy counts {@link SureBlow#even} hits it half the time. */
+    private static final int AC = 15;
     private static final String DRAGON = "dragon";
     private static final String BREATH = "Breath";
     private static final String CLAW = "Claw";
@@ -73,12 +75,12 @@ class SaveActionPolicyTest {
     /** 45 ft east of the lair. */
     private static final Cell FAR = new Cell(19, 10);
 
-    private static final TurnPolicy POLICY = TacticalPolicy.create(new TacticsWeights(2, 1, 0.1, 5, 0.5));
+    private static final TurnPolicy POLICY = TacticalPolicy.DEFAULT;
     /**
      * The same without the bonus for a target that this turn's attacks could finish. With the bonus a bystander with
      * hardly any Hit Points is always the creature the dragon goes for.
      */
-    private static final TurnPolicy NO_FINISH_BONUS = TacticalPolicy.create(new TacticsWeights(2, 1, 0.1, 0, 0.5));
+    private static final TurnPolicy NO_FINISH_BONUS = TacticalPolicy.create(new TacticsWeights(2, 1, 0.1, 0));
 
     private static Dice flat(int amount) {
         return Dice.of(0, 1, amount);
@@ -86,11 +88,11 @@ class SaveActionPolicyTest {
 
     /** A claw that reaches 10 ft. */
     private static AttackProfile claw(int damage) {
-        return AttackProfile.builder(CLAW, AttackKind.MELEE, 50, flat(damage), DamageType.SLASHING).reachFt(10).build();
+        return SureBlow.even(AC, CLAW, AttackKind.MELEE, damage, DamageType.SLASHING).reachFt(10).build();
     }
 
     private static AttackProfile rock(int damage) {
-        return AttackProfile.builder(ROCK, AttackKind.RANGED, 50, flat(damage), DamageType.BLUDGEONING)
+        return SureBlow.even(AC, ROCK, AttackKind.RANGED, damage, DamageType.BLUDGEONING)
                 .rangeFt(60).rangeLongFt(240).build();
     }
 
@@ -172,7 +174,7 @@ class SaveActionPolicyTest {
 
     /** A hero that stands still and cannot attack. */
     private static Combatant hero(String id, Cell at, int hp, int dexSave) {
-        return new Combatant(CombatantSpec.builder(id, id, Side.PARTY, 5, AbilityScores.allTens(), 15, hp)
+        return new Combatant(CombatantSpec.builder(id, id, Side.PARTY, 5, AbilityScores.allTens(), AC, hp)
                 .saveBonuses(Map.of(Ability.DEX, dexSave))
                 .position(at)
                 .build());
@@ -212,7 +214,7 @@ class SaveActionPolicyTest {
         return fight(1, POLICY, () -> second.setPosition(EAST), dragon, first, second);
     }
 
-    /** One round with the policy that assumes a hit chance of one half. */
+    /** One round with the default policy. */
     private static EventLog round(Combatant... all) {
         return fight(1, POLICY, all);
     }
@@ -259,10 +261,11 @@ class SaveActionPolicyTest {
     }
 
     @Test
-    void itsAttacksAreWeighedAtThePolicysOwnHitChance() {
-        // The breath is expected to deal 11. At the default hit chance of 0.6 the claw is expected to deal 12, not 10.
-        assertThat(deeds(fight(1, TacticalPolicy.DEFAULT, dragon(20, breath(22)), hero("h0", EAST)))).containsExactly(CLAW);
-        assertThat(deeds(fight(1, TacticalPolicy.DEFAULT, dragon(20, breath(26)), hero("h0", EAST)))).containsExactly(BREATH);
+    void itsAttacksAreWeighedAtTheChanceThatTheyHit() {
+        // The breath is expected to deal 11. A claw that hits six times in ten is expected to deal 12, not 10.
+        AttackProfile surer = SureBlow.usual(AC, CLAW, AttackKind.MELEE, 20, DamageType.SLASHING).reachFt(10).build();
+        assertThat(deeds(round(new Combatant(dragonSpec(breath(22)).attacks(List.of(surer)).build()), hero("h0", EAST)))).containsExactly(CLAW);
+        assertThat(deeds(round(new Combatant(dragonSpec(breath(26)).attacks(List.of(surer)).build()), hero("h0", EAST)))).containsExactly(BREATH);
     }
 
     @Test
@@ -731,7 +734,7 @@ class SaveActionPolicyTest {
     @Test
     void itTramplesWhomItsAttacksHaveJustKnockedDown() {
         SaveAction trample = asking(named(snort(20), "Trample"), TargetState.PRONE);
-        AttackProfile sweep = AttackProfile.builder(CLAW, AttackKind.MELEE, 50, flat(20), DamageType.SLASHING).reachFt(10)
+        AttackProfile sweep = SureBlow.even(AC, CLAW, AttackKind.MELEE, 20, DamageType.SLASHING).reachFt(10)
                 .onHit(Rider.of(Condition.PRONE, Rider.Until.OPEN)).build();
         assertThat(deeds(round(new Combatant(dragonSpec(trample).attacks(List.of(sweep)).build()), hero("h0", EAST))))
                 .containsExactly(CLAW, "Trample");
@@ -772,7 +775,7 @@ class SaveActionPolicyTest {
         AttackRoutine biteAndRend = new AttackRoutine(List.of(
                 new AttackRoutine.Slot(List.of(bite)), new AttackRoutine.Slot(List.of(rend, boulder))));
         Combatant monster = new Combatant(
-                CombatantSpec.builder(DRAGON, "Monster", Side.ENEMY, 8, AbilityScores.of(20, 12, 18, 6, 12, 8), 15, 120)
+                CombatantSpec.builder(DRAGON, "Monster", Side.ENEMY, 8, AbilityScores.of(20, 12, 18, 6, 12, 8), AC, 120)
                         .attacks(List.of(bite, rend, boulder))
                         .extraAttacks(1)
                         .routines(List.of(biteAndRend))

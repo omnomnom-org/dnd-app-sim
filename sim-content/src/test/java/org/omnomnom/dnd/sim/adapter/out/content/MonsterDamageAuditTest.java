@@ -22,7 +22,6 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.omnomnom.dnd.sim.domain.ai.TacticalPolicy;
-import org.omnomnom.dnd.sim.domain.ai.TacticsWeights;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.AttackRoutine;
@@ -99,7 +98,7 @@ class MonsterDamageAuditTest {
     private static final double TOLERANCE = 1e-9;
 
     /** The chance of a hit the policy assumes when it estimates what a turn of attacks will do. */
-    private static final double ASSUMED_HIT = TacticsWeights.DEFAULT.assumedHitChance();
+    private static final double ASSUMED_HIT = 0.6;
     /**
      * The chance of a failed saving throw the policy assumes when it values a save action. The policy keeps the figure
      * to itself ({@code TacticalPolicy.ASSUMED_SAVE_FAIL} is not public), so it is repeated here.

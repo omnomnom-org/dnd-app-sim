@@ -41,7 +41,7 @@ import org.omnomnom.dnd.sim.domain.grid.GridMath;
  */
 public final class TacticalPolicy {
 
-    // Rough constants the AI uses to estimate action value without a target's exact AC.
+    /** The chance to hit where nobody in particular is attacked. At a creature the policy knows it ({@link Footing}). */
     private static final double ASSUMED_HIT = 0.6;
     /** The chance that a creature fails a saving throw; {@link SaveActionTactics} values save actions with it too. */
     static final double ASSUMED_SAVE_FAIL = 0.5;
@@ -97,14 +97,14 @@ public final class TacticalPolicy {
         return turnDamage(c, Footing.FREE, ATTACKS_ONLY);
     }
 
-    /** The attacker's expected damage this turn with the attacks of its Attack action. */
-    private static double expectedTurnDamage(Combatant self, Footing here, TacticsWeights weights) {
-        return turnDamage(self, here, ATTACKS_ONLY) * weights.assumedHitChance();
+    /** The damage expected of the attacks of the creature's Attack action at the target of {@code there}. */
+    private static double expectedTurnDamage(Combatant self, Footing there) {
+        return turnDamage(self, there, ATTACKS_ONLY);
     }
 
     /**
-     * What a full Attack action is worth if every attack hits: the strongest attack routine for a creature that
-     * has routines, else the primary weapon once per attack; 0 for a creature with nothing to attack with.
+     * What a full Attack action is worth on this footing: the strongest attack routine for a creature that has routines, else
+     * the primary weapon once per attack; 0 for a creature with nothing to attack with.
      */
     private static double turnDamage(Combatant c, Footing here, ToDoubleFunction<AttackRoutine.Slot> insteadOfAnAttack) {
         List<AttackRoutine> routines = routinesOf(c);
@@ -134,10 +134,10 @@ public final class TacticalPolicy {
     private static final ToDoubleFunction<AttackRoutine.Slot> ATTACKS_ONLY = slot -> 0;
 
     /**
-     * What a routine is worth if every attack hits with the profile that is worth most. A part that may be a save action
-     * counts for the more of the two.
+     * What a routine is worth on this footing, every attack made with the profile that is worth most. A part that may be a save
+     * action counts for the more of the two.
      *
-     * @param insteadOfAnAttack what a save action in the place of the attack is worth, on the same scale
+     * @param insteadOfAnAttack what a save action in the place of the attack is worth
      */
     private static double routineDamage(AttackRoutine routine, Footing here, ToDoubleFunction<AttackRoutine.Slot> insteadOfAnAttack) {
         // A loop, not a stream: whoever weighs a target asks for its threat, many times a turn.
@@ -149,19 +149,17 @@ public final class TacticalPolicy {
     }
 
     /**
-     * What the best save action of a part of a routine is worth from where the creature stands, on the scale of
-     * {@link #routineDamage}: what is expected of it over the chance to hit that every attack there is still to be
-     * multiplied with. In place of an attack that can be made at {@code target} it is weighed against that one
-     * ({@link SaveActionTactics#usedInRoutine}).
+     * What the best save action of a part of a routine is worth from where the creature stands. In place of an attack that can
+     * be made at {@code target} it is weighed against that one ({@link SaveActionTactics#usedInRoutine}).
      */
-    private static ToDoubleFunction<AttackRoutine.Slot> savesFromHere(TurnApi api, Combatant target, TacticsWeights weights) {
+    private static ToDoubleFunction<AttackRoutine.Slot> savesFromHere(TurnApi api, Combatant target) {
         int distanceFt = GridMath.distanceFt(api.self().position(), target.position());
-        return slot -> SaveActionTactics.worthFromHere(api, slot.saveActions(), reaches(slot, distanceFt) ? target : null) / weights.assumedHitChance();
+        return slot -> SaveActionTactics.worthFromHere(api, slot.saveActions(), reaches(slot, distanceFt) ? target : null);
     }
 
     /** The same before the creature has moved: one that catches nobody yet counts for what it will do to {@code target}. */
-    private static ToDoubleFunction<AttackRoutine.Slot> savesOnceClose(TurnApi api, Combatant target, TacticsWeights weights) {
-        return slot -> SaveActionTactics.worthOnceCloseTo(api, slot.saveActions(), target) / weights.assumedHitChance();
+    private static ToDoubleFunction<AttackRoutine.Slot> savesOnceClose(TurnApi api, Combatant target) {
+        return slot -> SaveActionTactics.worthOnceCloseTo(api, slot.saveActions(), target);
     }
 
     /** What the best of these attacks is worth; 0 when there is none. */
@@ -234,8 +232,8 @@ public final class TacticalPolicy {
      * creature that can do neither this turn may Dash towards its target, and then attacks nobody. An attack that cannot be
      * made at the target any more goes to somebody else ({@link #routineTarget}).
      *
-     * <p>A part of the routine that may be a save action is that one when it is ready and is expected to do more than the attack
-     * at the assumed chance to hit; of equals the attack. One that catches a single creature is weighed against whom the attack
+     * <p>A part of the routine that may be a save action is that one when it is ready and is expected to do more than the
+     * attack; of equals the attack. One that catches a single creature is weighed against whom the attack
      * would be made at, an area aimed as well as it can be from where the creature then stands.
      * The parts are played in the stat block's order, and the save action takes the place of one of them only.
      *
@@ -258,15 +256,15 @@ public final class TacticalPolicy {
         Combatant self = api.self();
         int distanceFt = GridMath.distanceFt(self.position(), target.position());
         HoldTactics.takeHold(api, self.activeAttacks().stream().filter(attack -> usableAt(attack, distanceFt)).toList(), target);
-        Footing afterTheWalk = Footing.of(api, weights).against(target);
-        ToDoubleFunction<AttackRoutine.Slot> saves = savesFromHere(api, target, weights);
+        Footing afterTheWalk = Footing.of(api).against(target);
+        ToDoubleFunction<AttackRoutine.Slot> saves = savesFromHere(api, target);
         AttackRoutine chosen = Picks.firstMax(routines, r -> routineDamageAt(r, distanceFt, afterTheWalk, saves)).orElseThrow();
         for (AttackRoutine.Slot slot : chosen.slots()) {
             // Asked for each attack: the one before may have dropped the enemy beside the creature.
-            Footing now = Footing.of(api, weights);
+            Footing now = Footing.of(api);
             Optional<Combatant> at = routineTarget(self, slot, target, targets.enemies(), weights);
             Optional<AttackProfile> weapon = at.flatMap(victim -> bestAgainst(self, slot, victim, targets.enemies(), now));
-            double attack = weapon.isEmpty() ? 0 : now.against(at.get()).worth(weapon.get()) * weights.assumedHitChance();
+            double attack = weapon.isEmpty() ? 0 : now.against(at.get()).worth(weapon.get());
             if (!SaveActionTactics.usedInRoutine(api, slot.saveActions(), at.orElse(null), attack) && weapon.isPresent()) {
                 api.attack(at.get(), weapon.get());
             }
@@ -311,7 +309,7 @@ public final class TacticalPolicy {
         double score = weights.woundedPreference() * (1 - hpFrac);
         score += weights.threatPreference() * normalizeThreat(threatOf(target));
         score -= weights.distancePenalty() * (GridMath.distanceFt(self.position(), target.position()) / 5.0);
-        if (expectedTurnDamage(self, Footing.FREE.against(target), weights) >= target.hp()) {
+        if (expectedTurnDamage(self, Footing.FREE.against(target)) >= target.hp()) {
             score += weights.finishBonus();
         }
         return score;
@@ -369,7 +367,7 @@ public final class TacticalPolicy {
         if (!SpellReach.hurts(ad, target)) {
             return 0;
         }
-        double dmg = raysOf(self, spell, ad, slotLevel) * averageRay(self, ad, slotLevel) * ASSUMED_HIT;
+        double dmg = raysOf(self, spell, ad, slotLevel) * averageRay(self, ad, slotLevel) * Footing.chanceToHit(self.spellAttackBonus(), target);
         return Math.min(dmg, target.hp());
     }
 
@@ -521,7 +519,7 @@ public final class TacticalPolicy {
         Spell spell = cast.spell();
         double usual = spellExpectedDamage(self, spell, cast.slotLevel(), target, enemies);
         boolean attackCantrip = cast.slotLevel() == 0 && spell.kind() instanceof SpellKind.AttackDamage;
-        double worth = attackCantrip ? here.ranged(usual) : usual;
+        double worth = attackCantrip ? here.cantrip(usual, Footing.chanceToHit(self.spellAttackBonus(), target)) : usual;
         double ev = worth - cast.slotLevel() * SLOT_PENALTY;
         boolean forNothing = usual <= 0 && !(spell.kind() instanceof SpellKind.Control);
         return new SpellChoice(spell, cast.slotLevel(), forNothing ? Math.min(ev, NO_ATTACK) : ev, spell.rangeFt(), target);
@@ -591,7 +589,7 @@ public final class TacticalPolicy {
      * <p>Returns whether the turn's action was spent, which is so only when a cast spent it: a heal that cannot be
      * delivered never ends the turn.
      */
-    private static boolean tryHeal(TurnApi api, MovementTactics moves, TacticsWeights weights) {
+    private static boolean tryHeal(TurnApi api, MovementTactics moves) {
         Combatant self = api.self();
         List<Spell> healSpells = spellsOfKind(self, SpellKind.Heal.class);
         Integer slot = firstSlotAtLeast(self, 1);
@@ -604,7 +602,7 @@ public final class TacticalPolicy {
                 firstCastAt(healSpells, Spell.CastingTime.ACTION).orElse(null),
                 slot);
         for (Combatant patient : inNeed) {
-            Healed healed = patient == self ? healSelf(api, heals, weights) : healAlly(api, moves, patient, heals);
+            Healed healed = patient == self ? healSelf(api, heals) : healAlly(api, moves, patient, heals);
             if (healed != Healed.NOBODY) {
                 return healed == Healed.WITH_THE_ACTION;
             }
@@ -616,10 +614,10 @@ public final class TacticalPolicy {
     /**
      * The caster heals itself. With a Bonus Action heal it does, and keeps its action; the cast is refused, and
      * nothing spent, when its Bonus Action is gone. Otherwise it spends its action on a heal only when the heal buys
-     * a round: its average is at least what the enemies that can act are expected to deal in a round
-     * ({@link #threatOf} at the assumed chance to hit, summed).
+     * a round: its average is at least what the enemies that can act are expected to deal in a round if they all
+     * attack the caster.
      */
-    private static Healed healSelf(TurnApi api, Heals heals, TacticsWeights weights) {
+    private static Healed healSelf(TurnApi api, Heals heals) {
         Combatant self = api.self();
         if (castBonusHeal(api, self, heals)) {
             return Healed.KEEPING_THE_ACTION;
@@ -629,7 +627,7 @@ public final class TacticalPolicy {
         }
         Spell heal = heals.action().get();
         double expectedDamage = sum(api.enemies().stream().filter(Conditions::canAct).toList(),
-                e -> threatOf(e) * weights.assumedHitChance());
+                e -> expectedTurnDamage(e, Footing.FREE.against(self)));
         boolean healed = healAverage(self, heal, heals.slot()) >= expectedDamage && api.castSpell(heal, self, heals.slot(), false).isPresent();
         return healed ? Healed.WITH_THE_ACTION : Healed.NOBODY;
     }
@@ -983,7 +981,7 @@ public final class TacticalPolicy {
      * the slot now, as the action step values them, and more than nothing.
      *
      * <p>The mark adds its die to every hit of the caster's cantrip for the rest of the fight. So its worth is the attack rolls
-     * the caster's best attack cantrip makes a turn, at the assumed chance to hit, times what the die adds to a hit, times the
+     * of the caster's best attack cantrip that are expected to hit in a turn, times what the die adds to a hit, times the
      * rounds the fight has left, less the price of the slot. A hit adds the die's average, but no more than what one average
      * hit of the cantrip leaves the damage target. The rounds are the Hit Points of all the enemies over what the cantrip is
      * expected to deal a turn, rounded up, and at most {@link #MOST_ROUNDS_OF_A_MARK}. For a caster with no attack cantrip
@@ -999,7 +997,7 @@ public final class TacticalPolicy {
         double perHit = Math.clamp(targets.damage().hp() - attack.get().perHit(), 0, kind.extraDamage().mean());
         double hitPoints = sum(targets.enemies(), Combatant::hp);
         double rounds = Math.min(MOST_ROUNDS_OF_A_MARK, Math.ceil(hitPoints / attack.get().perTurn()));
-        double worth = attack.get().rolls() * ASSUMED_HIT * perHit * rounds - slot * SLOT_PENALTY;
+        double worth = attack.get().hits() * perHit * rounds - slot * SLOT_PENALTY;
         double other = castable(self, false).stream()
                 .filter(cast -> cast.slotLevel() > 0)
                 .mapToDouble(cast -> choice(self, cast, targets, Footing.FREE).ev())
@@ -1011,14 +1009,14 @@ public final class TacticalPolicy {
     /**
      * What an attack cantrip does in a turn.
      *
-     * @param rolls the attack rolls it makes
+     * @param hits how many of its attack rolls are expected to hit
      * @param perHit the average damage of one that hits
      */
-    private record CantripAttack(int rolls, double perHit) {
+    private record CantripAttack(double hits, double perHit) {
 
-        /** What it is expected to deal a turn at the assumed chance to hit. */
+        /** What it is expected to deal a turn. */
         double perTurn() {
-            return rolls * perHit * ASSUMED_HIT;
+            return hits * perHit;
         }
     }
 
@@ -1026,13 +1024,14 @@ public final class TacticalPolicy {
     private static Optional<CantripAttack> bestCantripAttack(Combatant self, Combatant target) {
         List<CantripAttack> attacks = self.cantrips().stream()
                 .filter(cantrip -> cantrip.kind() instanceof SpellKind.AttackDamage && SpellReach.hurts(cantrip.kind(), target))
-                .map(cantrip -> cantripAttack(self, cantrip, (SpellKind.AttackDamage) cantrip.kind()))
+                .map(cantrip -> cantripAttack(self, cantrip, (SpellKind.AttackDamage) cantrip.kind(), target))
                 .toList();
         return Picks.firstMax(attacks, CantripAttack::perTurn);
     }
 
-    private static CantripAttack cantripAttack(Combatant self, Spell cantrip, SpellKind.AttackDamage ad) {
-        return new CantripAttack(raysOf(self, cantrip, ad, 0), averageRay(self, ad, 0));
+    private static CantripAttack cantripAttack(Combatant self, Spell cantrip, SpellKind.AttackDamage ad, Combatant target) {
+        double hits = raysOf(self, cantrip, ad, 0) * Footing.chanceToHit(self.spellAttackBonus(), target);
+        return new CantripAttack(hits, averageRay(self, ad, 0));
     }
 
     /**
@@ -1073,7 +1072,7 @@ public final class TacticalPolicy {
         // Lay on Hands first: a free bonus-action top-up that keeps the action open. Healing then takes priority when
         // somebody is down or badly hurt.
         tryLayOnHands(api);
-        if (tryHeal(api, moves, weights)) {
+        if (tryHeal(api, moves)) {
             return;
         }
 
@@ -1218,10 +1217,10 @@ public final class TacticalPolicy {
     private static ActionOptions actionOptions(TurnApi api, Targets targets, TacticsWeights weights) {
         Combatant self = api.self();
         boolean armed = primaryWeapon(self) != null || !routinesOf(self).isEmpty();
-        Footing here = Footing.of(api, weights);
+        Footing here = Footing.of(api);
         Combatant target = targets.damage();
         double weaponEv = armed
-                ? turnDamage(self, here.against(target), savesOnceClose(api, target, weights)) * weights.assumedHitChance()
+                ? turnDamage(self, here.against(target), savesOnceClose(api, target))
                 : NO_ATTACK;
         SpellChoice spell = bestSpell(self, targets, here, api.resources().slotSpent());
         return new ActionOptions(weaponEv, spell);
@@ -1279,7 +1278,7 @@ public final class TacticalPolicy {
         List<Combatant> toAttack = worthAttacking(enemies);
         SpellChoice spell = Picks.firstMax(spellsThatReach(api, enemies, toAttack, weights), SpellChoice::ev).orElse(null);
         Optional<WeaponAttack> attack = attackFromHere(api, toAttack, TacticalPolicy::weaponRangeFt, weights);
-        double weaponEv = attack.map(a -> expectedTurnDamage(api, a, weights)).orElse(NO_ATTACK);
+        double weaponEv = attack.map(a -> expectedTurnDamage(api, a)).orElse(NO_ATTACK);
         if (new ActionOptions(weaponEv, spell).casts()) {
             return castChosen(api, spell, spell.target(), enemies, weights);
         }
@@ -1290,7 +1289,7 @@ public final class TacticalPolicy {
     /** Every spell the creature may cast now that has an enemy within its range, aimed at the best of those in range. */
     private static List<SpellChoice> spellsThatReach(
             TurnApi api, List<Combatant> enemies, List<Combatant> toAttack, TacticsWeights weights) {
-        Footing here = Footing.of(api, weights);
+        Footing here = Footing.of(api);
         return castable(api.self(), api.resources().slotSpent()).stream()
                 .flatMap(cast -> aimWithinReach(api.self(), cast, enemies, toAttack, weights)
                         .map(target -> aimedAt(api.self(), cast, target, enemies, here)).stream())
@@ -1400,12 +1399,12 @@ public final class TacticalPolicy {
     }
 
     /** What the Attack action is expected to deal if it goes to this attack from where the creature stands; to its routine, if it has one. */
-    private static double expectedTurnDamage(TurnApi api, WeaponAttack attack, TacticsWeights weights) {
+    private static double expectedTurnDamage(TurnApi api, WeaponAttack attack) {
         Combatant self = api.self();
-        Footing here = Footing.of(api, weights);
+        Footing here = Footing.of(api);
         return routinesOf(self).isEmpty()
-                ? attack.worth(here) * (1 + self.extraAttacks()) * weights.assumedHitChance()
-                : expectedTurnDamage(self, here.against(attack.target()), weights);
+                ? attack.worth(here) * (1 + self.extraAttacks())
+                : expectedTurnDamage(self, here.against(attack.target()));
     }
 
     /**
@@ -1436,7 +1435,7 @@ public final class TacticalPolicy {
         List<AttackProfile> usable = self.activeAttacks().stream()
                 .filter(weapon -> api.resources().pays(weapon) && threatens(self, weapon, self.position(), rangeFt.applyAsInt(weapon), target))
                 .toList();
-        return Picks.firstMax(usable, Footing.of(api, weights).against(target)::worth).map(weapon -> new WeaponAttack(weapon, target));
+        return Picks.firstMax(usable, Footing.of(api).against(target)::worth).map(weapon -> new WeaponAttack(weapon, target));
     }
 
     /** The best-scored of {@code candidates} within {@code rangeFt} that the weapon is of use against. */

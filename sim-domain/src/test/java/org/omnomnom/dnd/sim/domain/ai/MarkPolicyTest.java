@@ -40,6 +40,8 @@ import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
 /** When the policy marks a creature with Hunter's Mark or Hex, whom, and when it moves the mark. */
 class MarkPolicyTest {
 
+    /** Everybody's Armor Class. By what the policy counts {@link SureBlow#usual} hits it six times in ten. */
+    private static final int AC = 15;
     private static final long SEED = 11;
     private static final Grid FIELD = Grid.open(40, 12);
     private static final String ACTOR = "actor";
@@ -54,11 +56,11 @@ class MarkPolicyTest {
     }
 
     private static AttackProfile sword(int damage) {
-        return AttackProfile.builder("Sword", AttackKind.MELEE, 20, Dice.of(0, 1, damage), DamageType.SLASHING).reachFt(5).build();
+        return SureBlow.usual(AC, "Sword", AttackKind.MELEE, damage, DamageType.SLASHING).reachFt(5).build();
     }
 
     private static CombatantSpec.Builder spec(String id, Side side, Cell at, int hp) {
-        return CombatantSpec.builder(id, id, side, 5, AbilityScores.of(10, 10, 10, 10, 10, 16), 1, hp).position(at);
+        return CombatantSpec.builder(id, id, side, 5, AbilityScores.of(10, 10, 10, 10, 10, 16), AC, hp).position(at);
     }
 
     private static Combatant foe(String id, Cell at, int hp, int damage) {

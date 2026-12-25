@@ -33,12 +33,14 @@ import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
 
 /**
  * How the policy plays a routine with save actions in it: part by part, each the better of its attack and its save action. A
- * hit and a failed save are both assumed at one half, so an attack for 20 and a save action for 20 are worth the same.
+ * hit and a failed save are both expected half the time, so an attack for 20 and a save action for 20 are worth the same.
  */
 class RoutineSaveActionPolicyTest {
 
+    /** Everybody's Armor Class. By what the policy counts {@link SureBlow#even} hits it half the time. */
+    private static final int AC = 15;
     private static final String BEAST = "beast";
-    private static final TurnPolicy POLICY = TacticalPolicy.create(new TacticsWeights(2, 1, 0.1, 5, 0.5));
+    private static final TurnPolicy POLICY = TacticalPolicy.DEFAULT;
     private static final AttackProfile CLAW = claw("Claw", 20);
     private static final AttackProfile BITE = claw("Bite", 30);
     private static final int STURDY = 1000;
@@ -48,7 +50,7 @@ class RoutineSaveActionPolicyTest {
     private static final Cell EAST = new Cell(11, 10);
 
     private static AttackProfile claw(String name, int damage) {
-        return AttackProfile.builder(name, AttackKind.MELEE, 50, Dice.of(0, 1, damage), DamageType.SLASHING).reachFt(10).build();
+        return SureBlow.even(AC, name, AttackKind.MELEE, damage, DamageType.SLASHING).reachFt(10).build();
     }
 
     /** Dexterity or this much Fire damage, nothing on a success. */
@@ -94,7 +96,7 @@ class RoutineSaveActionPolicyTest {
 
     /** A hero that fails every save, stands still and cannot attack. */
     private static Combatant hero(String id, Cell at, int hp) {
-        return new Combatant(CombatantSpec.builder(id, id, Side.PARTY, 5, AbilityScores.allTens(), 15, hp)
+        return new Combatant(CombatantSpec.builder(id, id, Side.PARTY, 5, AbilityScores.allTens(), AC, hp)
                 .saveBonuses(Map.of(Ability.DEX, -50)).position(at).build());
     }
 
@@ -185,7 +187,7 @@ class RoutineSaveActionPolicyTest {
         Cell far = new Cell(28, 10);
         SaveAction glare = new SaveAction("Glare", Cost.ACTION, new Area.Single(60), Ability.WIS, 15, Dice.of(0, 1, 40), DamageType.PSYCHIC,
                 List.of(), false, true, new Usage.AtWill(), List.of(), null);
-        Combatant steadfast = new Combatant(CombatantSpec.builder("a", "a", Side.PARTY, 5, AbilityScores.allTens(), 15, STURDY)
+        Combatant steadfast = new Combatant(CombatantSpec.builder("a", "a", Side.PARTY, 5, AbilityScores.allTens(), AC, STURDY)
                 .saveBonuses(Map.of(Ability.WIS, 50)).position(far).build());
         assertThat(deeds(2, beast(List.of(routine(attack(BITE), use(glare)))), steadfast)).containsExactly("[Glare on 1]", "Dash");
         SaveAction once = action("Gaze", new Area.Single(60), 40, new Usage.PerDay(1));

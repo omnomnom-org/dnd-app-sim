@@ -39,11 +39,15 @@ import org.omnomnom.dnd.sim.domain.grid.Grid;
 import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
 
 /**
- * What a creature attacks with when an enemy stands at arm's length: a ranged attack has Disadvantage there and counts for
- * its usual worth times the assumed chance to hit, 0.6 by default. The bow and the Bolt here deal 10, and so are worth 6.
+ * What a creature attacks with when an enemy stands at arm's length: a ranged attack has Disadvantage there, so that two rolls
+ * have to hit. Everybody here is as hard to hit as an attack bonus is made for: with 9 more than the attacker's bonus one roll
+ * hits six times in ten. The bow and the Bolt deal 10, which is worth 6 of a blade's damage beside an enemy. What another Armor
+ * Class changes is in {@link ChanceToHitPolicyTest}.
  */
 class CloseCombatPolicyTest {
 
+    /** Everybody's Armor Class: 9 more than the attacks' bonus, and than the spell attack bonus of a level 5 caster here, 3. */
+    private static final int AC = 12;
     private static final Grid FIELD = Grid.open(40, 12);
     private static final String ACTOR = "actor";
     private static final String NEAR = "near";
@@ -69,15 +73,15 @@ class CloseCombatPolicyTest {
     }
 
     private static AttackProfile aBlade(int damage, int reachFt) {
-        return AttackProfile.builder(BLADE, AttackKind.MELEE, 20, flat(damage), DamageType.SLASHING).reachFt(reachFt).build();
+        return SureBlow.usual(AC, BLADE, AttackKind.MELEE, damage, DamageType.SLASHING).reachFt(reachFt).build();
     }
 
     private static AttackProfile aBow() {
-        return AttackProfile.builder(BOW, AttackKind.RANGED, 20, flat(10), DamageType.PIERCING).rangeFt(80).rangeLongFt(320).build();
+        return SureBlow.usual(AC, BOW, AttackKind.RANGED, 10, DamageType.PIERCING).rangeFt(80).rangeLongFt(320).build();
     }
 
     private static CombatantSpec.Builder spec(String id, Side side, Cell at, int hp) {
-        return CombatantSpec.builder(id, id, side, 5, AbilityScores.allTens(), 1, hp).position(at);
+        return CombatantSpec.builder(id, id, side, 5, AbilityScores.allTens(), AC, hp).position(at);
     }
 
     /** An opponent of the actor whose one attack deals {@code damage}; the more, the rather it is attacked. */
@@ -120,13 +124,9 @@ class CloseCombatPolicyTest {
                 SpellKind.SaveDamage.of(Ability.WIS, (slot, level) -> flat(damage), DamageType.FIRE, SpellKind.OnSuccess.NONE));
     }
 
-    /** What the actor does on its turn, played by the policy with this assumed chance to hit: its attacks and casts, in order. */
-    private static List<String> deeds(double assumedHitChance, Combatant actor, Combatant... others) {
-        return deeds(log(assumedHitChance, actor, others));
-    }
-
+    /** What the actor does on its turn, played by the policy: its attacks and casts, in order. */
     private static List<String> deeds(Combatant actor, Combatant... others) {
-        return deeds(log(0.6, actor, others));
+        return deeds(log(actor, others));
     }
 
     private static List<String> deeds(EventLog log) {
@@ -141,13 +141,12 @@ class CloseCombatPolicyTest {
         return deeds;
     }
 
-    private static EventLog log(double assumedHitChance, Combatant actor, Combatant... others) {
+    private static EventLog log(Combatant actor, Combatant... others) {
         List<Combatant> all = new ArrayList<>(List.of(actor));
         all.addAll(List.of(others));
         EventLog log = new EventLog();
-        TurnPolicy policy = TacticalPolicy.create(new TacticsWeights(2, 1, 0.1, 5, assumedHitChance));
         Encounter e = Encounter.builder(FIELD, all, new LabeledRandom(11))
-                .policyFor(c -> c == actor ? policy : TurnPolicy.IDLE).sink(log).build();
+                .policyFor(c -> c == actor ? TacticalPolicy.DEFAULT : TurnPolicy.IDLE).sink(log).build();
         e.rollInitiative();
         e.runRound();
         return log;
@@ -155,13 +154,13 @@ class CloseCombatPolicyTest {
 
     // ---- a stat block's routine ----------------------------------------------------------------
 
-    /** The bow is worth 6 there: a blade of 7 is better, one of 6 is not. At an assumed 0.5 it is worth 5, and 6 is better. */
+    /** The bow is worth 6 there: a blade of 7 is better, one of 6 is not. */
     @ParameterizedTest
-    @CsvSource({"0.6, 7, Blade", "0.6, 6, Bow", "0.5, 6, Blade", "0.5, 5, Bow"})
-    void anArcherWithAnEnemyBesideItAttacksWithWhateverIsWorthMoreThere(double assumedHitChance, int bladeDeals, String weapon) {
+    @CsvSource({"7, Blade", "6, Bow"})
+    void anArcherWithAnEnemyBesideItAttacksWithWhateverIsWorthMoreThere(int bladeDeals, String weapon) {
         Combatant archer = monster(new AttackRoutine(List.of(any(aBow(), aBlade(bladeDeals)))));
 
-        assertThat(deeds(assumedHitChance, archer, hero(NEAR, BESIDE, 100, 5))).containsExactly(weapon + " at near");
+        assertThat(deeds(archer, hero(NEAR, BESIDE, 100, 5))).containsExactly(weapon + " at near");
     }
 
     @Test
@@ -210,7 +209,7 @@ class CloseCombatPolicyTest {
     /** The dangerous hero is out of the blade's reach: it is shot at all the same, and nobody walks up to it with the blade. */
     @Test
     void whomItAttacksAndWhereItStandsDoNotChange() {
-        EventLog log = log(0.6, monster(new AttackRoutine(List.of(any(aBow(), aBlade(9))))), hero(NEAR, BESIDE, 100, 1), hero(FAR, OFF, 100, 40));
+        EventLog log = log(monster(new AttackRoutine(List.of(any(aBow(), aBlade(9))))), hero(NEAR, BESIDE, 100, 1), hero(FAR, OFF, 100, 40));
 
         assertThat(deeds(log)).containsExactly("Bow at far");
         assertThat(log.of(CombatEvent.Move.class)).isEmpty();
@@ -257,13 +256,13 @@ class CloseCombatPolicyTest {
     void aDruidWhoseBeastFormEndsOnTheWayStrikesWithItsOwnWeapon(int beastHp, String deed) {
         Combatant druid = new Combatant(spec(ACTOR, Side.PARTY, at(5), 100).attacks(List.of(aBlade(5))).build());
         druid.grantTempHp(beastHp);
-        druid.enterForm(new ActiveForm(1, AttackProfile.builder("Bite", AttackKind.MELEE, 20, flat(12), DamageType.PIERCING).reachFt(5).build()));
+        druid.enterForm(new ActiveForm(1, SureBlow.usual(AC, "Bite", AttackKind.MELEE, 12, DamageType.PIERCING).reachFt(5).build()));
         Combatant guard = monster("guard", 4, 100, aBlade(1));
         // the far one is the one worth attacking: it is nearly dead
         Combatant wounded = monster(FAR, 9, 100, aBlade(30));
         wounded.takeDamage(97);
 
-        EventLog log = log(0.6, druid, guard, wounded);
+        EventLog log = log(druid, guard, wounded);
 
         assertThat(log.of(CombatEvent.Opportunity.class)).extracting(CombatEvent.Opportunity::damage).containsExactly(1);
         assertThat(deeds(log)).containsExactly(deed);
@@ -294,7 +293,7 @@ class CloseCombatPolicyTest {
         Combatant rogue = new Combatant(spec(ACTOR, Side.ENEMY, at(5), 100).attacks(List.of(aBow(), aBlade(9)))
                 .features(List.of(SteadyAimFeature::new)).build());
 
-        EventLog log = log(0.6, rogue, hero(NEAR, BESIDE, 100, 5), hero(FAR, OFF, 100, farOneDeals));
+        EventLog log = log(rogue, hero(NEAR, BESIDE, 100, 5), hero(FAR, OFF, 100, farOneDeals));
 
         assertThat(log.of(CombatEvent.AbilityUse.class)).hasSize(1);
         assertThat(deeds(log)).containsExactly(deed);
