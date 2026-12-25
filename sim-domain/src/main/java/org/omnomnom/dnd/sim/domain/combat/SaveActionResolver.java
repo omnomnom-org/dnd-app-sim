@@ -200,21 +200,22 @@ final class SaveActionResolver {
         for (int i = 0; i < fallenSaved.length; i++) {
             fallenSaved[i] = saves(self, action, fallen.get(i));
         }
-        int total = 0;
+        Dealt total = Dealt.NOTHING;
         for (int i = 0; i < saved.length; i++) {
-            total += hurt(self, action, victims.get(i), saved[i], rolled);
+            total = total.plus(hurt(self, action, victims.get(i), saved[i], rolled));
         }
         // What the fallen take removes no Hit Points: it is not part of the damage dealt, and they are not counted.
         for (int i = 0; i < fallenSaved.length; i++) {
             hurt(self, action, fallen.get(i), fallenSaved[i], rolled);
         }
-        ctx.log(new CombatEvent.AbilityUse(self.id(), action.name(), action.cost().code(), victims.size(), total));
+        ctx.log(new CombatEvent.AbilityUse(
+                self.id(), action.name(), action.cost().code(), victims.size(), total.damage(), total.taken()));
         for (int i = 0; i < saved.length; i++) {
             if (!saved[i] && victims.get(i).isConscious()) {
                 riders.onFailedSave(victims.get(i), self, action);
             }
         }
-        return total;
+        return total.damage();
     }
 
     /**
@@ -265,11 +266,11 @@ final class SaveActionResolver {
 
     /**
      * What one victim takes: on a success each component is halved (rounded down) or dropped, and each is then reduced
-     * by the victim's response to its type. Returns the damage dealt.
+     * by the victim's response to its type.
      */
-    private int hurt(Combatant self, SaveAction action, Combatant victim, boolean saved, Damage rolled) {
+    private Dealt hurt(Combatant self, SaveAction action, Combatant victim, boolean saved, Damage rolled) {
         if (saved && !action.halfOnSuccess()) {
-            return 0;
+            return Dealt.NOTHING;
         }
         return applier.deal(self, victim, saved ? rolled.halved() : rolled);
     }

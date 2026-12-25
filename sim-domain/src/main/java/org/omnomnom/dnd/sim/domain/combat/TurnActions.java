@@ -1,6 +1,7 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.function.BooleanSupplier;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
@@ -134,7 +135,7 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
             return false;
         }
         resources.spendAction();
-        resolvers.ctx().log(new CombatEvent.AbilityUse(self.id(), ESCAPE, SaveAction.Cost.ACTION.code(), 0, 0));
+        resolvers.ctx().log(CombatEvent.AbilityUse.harmless(self.id(), ESCAPE, SaveAction.Cost.ACTION.code()));
         boolean free = resolvers.effects().escapes(self);
         mayWalkAgain();
         return free;
@@ -186,12 +187,13 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
         if (!canAct() || !target.isConscious() || funding == Funding.NONE) {
             return OptionalInt.empty();
         }
-        OptionalInt dealt = resolvers.weapons().resolve(self, target, profile, WeaponAttackResolver.Source.ACTION, resources);
-        if (dealt.isPresent()) {
-            pay(funding);
-            mayWalkAgain();
+        Optional<Dealt> dealt = resolvers.weapons().resolve(self, target, profile, WeaponAttackResolver.Source.ACTION, resources);
+        if (dealt.isEmpty()) {
+            return OptionalInt.empty();
         }
-        return dealt;
+        pay(funding);
+        mayWalkAgain();
+        return OptionalInt.of(dealt.get().damage());
     }
 
     /**

@@ -69,7 +69,8 @@ final class SpellResolver {
         // A caster that sustained Haste on itself is Incapacitated by its end: the spell it began is spent on nothing.
         Outcome o = Conditions.canAct(self) ? resolveKind(cast) : Outcome.NOTHING;
         spend(cast, resources, quickened, free);
-        ctx.log(new CombatEvent.SpellCast(self.id(), spell.name(), slotLevel, o.targetsHit(), o.damage(), o.healing()));
+        ctx.log(new CombatEvent.SpellCast(
+                self.id(), spell.name(), slotLevel, o.targetsHit(), o.damage(), o.taken(), o.healing()));
         if (spell.kind() instanceof SpellKind.Mark && o.targetsHit() > 0) {
             ctx.log(new CombatEvent.Marked(self.id(), target.id()));
         }
@@ -188,13 +189,13 @@ final class SpellResolver {
     /** Target is an ally; restore HP (reviving if at 0). */
     private Outcome heal(Cast c, SpellKind.Heal heal) {
         int amount = heal.dice().at(c.slotLevel(), c.self().level()).roll(c.damageStream()) + (heal.addSpellMod() ? c.spellMod() : 0);
-        return new Outcome(0, effects.heal(c.target(), amount), 1);
+        return Outcome.healed(effects.heal(c.target(), amount));
     }
 
     /** The target is the creature the caster has marked now; what that does is in {@link Marks}. */
     private static Outcome mark(Cast c) {
         c.self().setMarkedTarget(c.target().id());
-        return new Outcome(0, 0, 1);
+        return Outcome.on(1);
     }
 
     /**
@@ -219,7 +220,7 @@ final class SpellResolver {
                     buff.endsInLethargy()));
             ctx.log(new CombatEvent.BuffApplied(c.self().id(), buff.buffId(), ally.id()));
         }
-        return new Outcome(0, 0, chosen.size());
+        return Outcome.on(chosen.size());
     }
 
     /** Whom a buff is placed on: the chosen target first, then the others of the caster's side in range, in roster order. */

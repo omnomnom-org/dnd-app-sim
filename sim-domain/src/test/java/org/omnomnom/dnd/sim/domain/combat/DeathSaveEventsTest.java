@@ -72,7 +72,7 @@ class DeathSaveEventsTest {
         assertThat(skirmish.of(CombatEvent.DeathSave.class)).containsExactly(failed);
         assertThat(down.deathFailures()).isEqualTo(1);
         // Like everything else the damage caused, it is in the log before the event of the action that dealt it.
-        assertThat(skirmish.events()).containsSubsequence(failed, new CombatEvent.AbilityUse(DRAGON, BREATH, "action", 1, 20));
+        assertThat(skirmish.events()).containsSubsequence(failed, new CombatEvent.AbilityUse(DRAGON, BREATH, "action", 1, 20, 20));
     }
 
     @Test

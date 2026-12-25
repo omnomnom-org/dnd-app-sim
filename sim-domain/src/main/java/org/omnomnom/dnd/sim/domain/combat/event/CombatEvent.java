@@ -40,12 +40,18 @@ public sealed interface CombatEvent {
         }
     }
 
-    record Attack(String attacker, String target, String weapon, int d20, boolean hit, boolean crit, int damage)
+    /**
+     * @param damage the damage after the target's defenses, whether it had that many Hit Points left or not
+     * @param taken the Hit Points the target lost by it, temporary ones included: never more than {@code damage}
+     */
+    record Attack(String attacker, String target, String weapon, int d20, boolean hit, boolean crit, int damage, int taken)
             implements CombatEvent {}
 
-    record Opportunity(String attacker, String target, boolean hit, int damage) implements CombatEvent {}
+    /** An opportunity attack; {@code damage} and {@code taken} as of an {@link Attack}. */
+    record Opportunity(String attacker, String target, boolean hit, int damage, int taken) implements CombatEvent {}
 
-    record SpellCast(String caster, String spell, int slotLevel, int targets, int damage, int healing)
+    /** A cast; {@code damage} and {@code taken} as of an {@link Attack}, summed over the creatures it hurt. */
+    record SpellCast(String caster, String spell, int slotLevel, int targets, int damage, int taken, int healing)
             implements CombatEvent {}
 
     record Down(String id) implements CombatEvent {}
@@ -107,14 +113,20 @@ public sealed interface CombatEvent {
      * @param ability the ability's name
      * @param cost what it was paid with: {@code "action"}, {@code "bonus-action"} or {@code "legendary"}
      * @param targets how many conscious creatures had to save
-     * @param damage the Hit Points the damage took from all of them together
+     * @param damage the damage to all of them together, after the defenses of each
+     * @param taken the Hit Points they lost by it together, temporary ones included
      */
-    record AbilityUse(String source, String ability, String cost, int targets, int damage) implements CombatEvent {
+    record AbilityUse(String source, String ability, String cost, int targets, int damage, int taken) implements CombatEvent {
 
         /** The {@code cost} of what a creature pays for with its Reaction. */
         public static final String REACTION = "reaction";
         /** The {@code cost} of what costs a creature nothing of its turn. */
         public static final String NO_COST = "none";
+
+        /** A use that hurts nobody: an attempt to break free, Steady Aim, a Legendary Resistance. */
+        public static AbilityUse harmless(String source, String ability, String cost) {
+            return new AbilityUse(source, ability, cost, 0, 0, 0);
+        }
     }
 
     /**

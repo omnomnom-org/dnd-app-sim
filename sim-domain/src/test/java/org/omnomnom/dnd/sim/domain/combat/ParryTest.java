@@ -32,7 +32,7 @@ class ParryTest {
     private static final Parry PARRY = new Parry("Parry", 2, null);
     private static final AttackProfile RAPIER = Skirmish.melee("Rapier", 5, 6);
     private static final Parry RIPOSTE = new Parry("Riposte", 3, RAPIER);
-    private static final CombatEvent.AbilityUse PARRIED = new CombatEvent.AbilityUse(KNIGHT, "Parry", "reaction", 0, 0);
+    private static final CombatEvent.AbilityUse PARRIED = CombatEvent.AbilityUse.harmless(KNIGHT, "Parry", "reaction");
 
     private static final class Hits implements Feature {
         private int count;
@@ -138,14 +138,14 @@ class ParryTest {
         assertThat(skirmish.turnOf(hero, SPEED).attack(pirate, sword(20))).hasValue(0);
         assertThat(hero.hp()).isEqualTo(94);
         List<CombatEvent> events = new ArrayList<>(skirmish.events());
-        assertThat(events).hasSize(2).first().isEqualTo(new CombatEvent.AbilityUse(KNIGHT, "Riposte", "reaction", 1, 6));
+        assertThat(events).hasSize(2).first().isEqualTo(new CombatEvent.AbilityUse(KNIGHT, "Riposte", "reaction", 1, 6, 6));
         assertThat(events.get(1)).isInstanceOf(CombatEvent.Attack.class);
 
         Combatant distant = knight(RIPOSTE, sword(20), 0, 7);
         Skirmish second = Skirmish.on(OPEN, hero, distant);
         assertThat(second.turnOf(hero, SPEED).attack(distant, sword(20))).hasValue(0);
         assertThat(hero.hp()).as("ten feet away").isEqualTo(94);
-        assertThat(second.of(CombatEvent.AbilityUse.class)).containsExactly(new CombatEvent.AbilityUse(KNIGHT, "Riposte", "reaction", 0, 0));
+        assertThat(second.of(CombatEvent.AbilityUse.class)).containsExactly(CombatEvent.AbilityUse.harmless(KNIGHT, "Riposte", "reaction"));
     }
 
     @Test

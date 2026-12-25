@@ -20,6 +20,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 /**
  * Checks real responses against {@code docs/api/openapi.yaml}, the contract the service was designed from: every
@@ -284,6 +285,25 @@ class OpenApiConformanceTest {
                 .anyMatch(e -> e.contains("above 20"));
         assertThat(OpenApiSchema.violations(mapper.readTree("{\"kind\":\"deathSave\",\"id\":\"hero\",\"success\":false,\"cause\":\"damage\"}"), "CombatEvent"))
                 .anyMatch(e -> e.contains("missing required property d20"));
+    }
+
+    /** Damage in full and the Hit Points it took, as the service's own mapper writes them, and never the one without the other. */
+    @Test
+    void anEventWithDamageSaysWhatItTookAsTheContractSays() throws Exception {
+        var writer = mapper.writerFor(CombatEvent.class);
+        List<CombatEvent> events = List.of(
+                new CombatEvent.Attack("a", "b", "Maul", 15, true, false, 30, 4),
+                new CombatEvent.Opportunity("a", "b", true, 30, 4),
+                new CombatEvent.SpellCast("a", "Fireball", 3, 2, 30, 4, 0),
+                new CombatEvent.AbilityUse("a", "Fire Breath", "action", 1, 30, 4));
+        for (CombatEvent event : events) {
+            JsonNode written = mapper.readTree(writer.writeValueAsString(event));
+            assertThat(written.get("damage").asInt()).isEqualTo(30);
+            assertThat(written.get("taken").asInt()).isEqualTo(4);
+            assertThat(OpenApiSchema.violations(written, "CombatEvent")).isEmpty();
+            ((ObjectNode) written).remove("taken");
+            assertThat(OpenApiSchema.violations(written, "CombatEvent")).anyMatch(e -> e.contains("missing required property taken"));
+        }
     }
 
     /**

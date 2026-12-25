@@ -21,7 +21,7 @@ final class SteadyAim {
             return false;
         }
         turn.spendBonus();
-        ctx.log(new CombatEvent.AbilityUse(self.id(), NAME, SaveAction.Cost.BONUS_ACTION.code(), 0, 0));
+        ctx.log(CombatEvent.AbilityUse.harmless(self.id(), NAME, SaveAction.Cost.BONUS_ACTION.code()));
         EffectSpec untilTheTurnEnds = EffectSpec.of(self.id(), NAME, Ending.END_OF_THIS_TURN);
         effects.apply(self, untilTheTurnEnds.limiting(Limits.NONE.withNextAttack(Limits.NextAttack.OWN_WITH_ADVANTAGE)));
         effects.apply(self, untilTheTurnEnds.limiting(Limits.NONE.withSpeed(Limits.Speed.ZERO)));

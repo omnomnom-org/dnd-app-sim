@@ -126,7 +126,7 @@ until the D1 report store lands.
 - An area that deals damage (a spell with an area, a breath, an emanation) also hurts the opponents that lie in it at
   0 Hit Points. They fail a Strength or Dexterity save without rolling and roll any other; the damage is a failed
   death save, and death when it equals their Hit Point maximum. They are **not** in the `targets` of the `spell` or
-  `ability` event and what they take is not in its `damage`, which counts Hit Points lost. What happened to them is
+  `ability` event and what they take is in neither its `damage` nor its `taken`. What happened to them is
   in their own events: a `deathSave` with `cause: damage`, and a `death` if it killed.
 - A `deathSave` event is a death save rolled at the start of a turn spent at 0 Hit Points, or one failed without a
   roll because the creature took damage there: the latter has `cause: damage` and a `d20` of 0, and there is one
@@ -153,7 +153,10 @@ until the D1 report store lands.
   and a teleport as a `move` whose path is its two cells. The TypeScript log has no `path`. In Java the events are
   domain records in a sealed interface; the `kind` discriminator is added by a Jackson mixin in the web adapter so
   `domain` stays free of Jackson (enforced by ArchUnit).
-- Per-member `avgDamageDealt` counts `attack`, `opportunity`, `spell`, `legendary` and `ability` events. The
+- **`damage` and `taken`.** An `attack`, `opportunity`, `spell` or `ability` event carries both: `damage` is what was dealt after
+  the target's defenses, and `taken` (new with rules version 11) the Hit Points the target lost by it, temporary ones included. 30 damage
+  to a creature that has 4 Hit Points is a `damage` of 30 and a `taken` of 4. A `legendary` event has `damage` alone.
+- Per-member `avgDamageDealt` counts the `damage` of `attack`, `opportunity`, `spell`, `legendary` and `ability` events. The
   TypeScript hero counters omit `legendary`, which undercounts bosses.
 
 ## Genome input

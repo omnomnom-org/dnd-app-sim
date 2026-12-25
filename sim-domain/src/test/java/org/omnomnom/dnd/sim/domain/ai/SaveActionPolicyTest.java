@@ -237,7 +237,7 @@ class SaveActionPolicyTest {
     }
 
     private static CombatEvent.AbilityUse breathed(int targets, int damage) {
-        return new CombatEvent.AbilityUse(DRAGON, BREATH, ACTION, targets, damage);
+        return new CombatEvent.AbilityUse(DRAGON, BREATH, ACTION, targets, damage, damage);
     }
 
     // ---- a save action or its attacks ----------------------------------------------------------
@@ -682,7 +682,7 @@ class SaveActionPolicyTest {
         // Worth far more than the claw, but only actions are weighed against the attacks: the dragon does both.
         EventLog log = round(dragon(20, snort(100)), hero("h0", EAST));
         assertThat(deeds(log)).containsExactly(CLAW, SNORT);
-        assertThat(uses(log)).containsExactly(new CombatEvent.AbilityUse(DRAGON, SNORT, "bonus-action", 1, 100));
+        assertThat(uses(log)).containsExactly(new CombatEvent.AbilityUse(DRAGON, SNORT, "bonus-action", 1, 100, 100));
 
         assertThat(deeds(round(dragon(20, breath(30), snort(1)), hero("h0", EAST)))).containsExactly(BREATH, SNORT);
     }
@@ -712,7 +712,7 @@ class SaveActionPolicyTest {
         SaveAction puff = costing(breath(12), Cost.BONUS_ACTION);
         Combatant west = hero("west", WEST);
         EventLog log = round(dragon(20, puff), west, hero("east", EAST), hero("behind-it", FARTHER_EAST));
-        assertThat(uses(log)).containsExactly(new CombatEvent.AbilityUse(DRAGON, BREATH, "bonus-action", 2, 24));
+        assertThat(uses(log)).containsExactly(new CombatEvent.AbilityUse(DRAGON, BREATH, "bonus-action", 2, 24, 24));
         // The claw may have hurt the hero to the west; the puff did not.
         assertThat(west.hp()).isGreaterThanOrEqualTo(STURDY - 20);
     }

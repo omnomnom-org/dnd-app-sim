@@ -128,7 +128,7 @@ final class Rolls {
         for (Feature f : saver.features()) {
             Optional<String> spent = f.turnFailedSave();
             if (spent.isPresent()) {
-                ctx.log(new CombatEvent.AbilityUse(saver.id(), spent.get(), CombatEvent.AbilityUse.NO_COST, 0, 0));
+                ctx.log(CombatEvent.AbilityUse.harmless(saver.id(), spent.get(), CombatEvent.AbilityUse.NO_COST));
                 return true;
             }
         }

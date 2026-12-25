@@ -1,7 +1,6 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
 import java.util.Optional;
-import java.util.OptionalInt;
 import org.omnomnom.dnd.sim.domain.combat.AttackResolver.AttackParams;
 import org.omnomnom.dnd.sim.domain.combat.AttackResolver.AttackResult;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
@@ -42,20 +41,20 @@ final class WeaponAttackResolver {
     }
 
     /** An attack made outside the attacker's own turn: a reaction, a legendary action. */
-    OptionalInt resolve(Combatant self, Combatant target, AttackProfile profile, Source source) {
+    Optional<Dealt> resolve(Combatant self, Combatant target, AttackProfile profile, Source source) {
         return resolve(self, target, profile, source, null);
     }
 
     /**
-     * Damage dealt (0 on a miss), or empty if the target is out of range or held in a way that spares it this attack.
+     * What it did (nothing on a miss), or empty if the target is out of range or held in a way that spares it this attack.
      *
      * @param turn the attacker's own turn, of which a rider on the hit may spend something; null outside it
      */
-    OptionalInt resolve(Combatant self, Combatant target, AttackProfile profile, Source source, TurnResources turn) {
+    Optional<Dealt> resolve(Combatant self, Combatant target, AttackProfile profile, Source source, TurnResources turn) {
         int dist = ctx.distanceFt(self, target);
         Optional<Circumstances> range = rangeCircumstances(self, profile, dist);
         if (range.isEmpty() || target.isSparedFrom(self, profile)) {
-            return OptionalInt.empty();
+            return Optional.empty();
         }
 
         boolean within5 = dist <= 5;
@@ -72,21 +71,23 @@ final class WeaponAttackResolver {
 
         if (!result.hit() || parries(target, self, profile, result)) {
             if (source == Source.ACTION) {
-                ctx.log(new CombatEvent.Attack(self.id(), target.id(), profile.name(), result.d20(), false, false, 0));
+                ctx.log(new CombatEvent.Attack(self.id(), target.id(), profile.name(), result.d20(), false, false, 0, 0));
             }
-            return OptionalInt.of(0);
+            return Optional.of(Dealt.NOTHING);
         }
 
         boolean crit = result.crit() || Conditions.isAutoCritTarget(target, within5);
         WeaponHit hit = new WeaponHit(self, target, profile, crit, adv, situation, source, turn);
         DamageApplier.Landed landed = damage.land(target, hit.rollDamage(ctx));
+        Dealt dealt = landed.toDealt();
         if (source == Source.ACTION) {
-            ctx.log(new CombatEvent.Attack(self.id(), target.id(), profile.name(), result.d20(), true, crit, landed.dealt()));
+            ctx.log(new CombatEvent.Attack(
+                    self.id(), target.id(), profile.name(), result.d20(), true, crit, dealt.damage(), dealt.taken()));
         }
         damage.settle(self, target, landed);
 
         applyOnHitEffects(hit);
-        return OptionalInt.of(landed.dealt());
+        return Optional.of(dealt);
     }
 
     /**
@@ -104,11 +105,12 @@ final class WeaponAttackResolver {
                 .findFirst();
         parry.ifPresent(p -> {
             ctx.reactions().spend(target);
-            OptionalInt countered = p.counter() == null
-                    ? OptionalInt.empty()
+            Optional<Dealt> countered = p.counter() == null
+                    ? Optional.empty()
                     : resolve(target, attacker, p.counter(), Source.OPPORTUNITY);
+            Dealt back = countered.orElse(Dealt.NOTHING);
             ctx.log(new CombatEvent.AbilityUse(
-                    target.id(), p.name(), CombatEvent.AbilityUse.REACTION, countered.isPresent() ? 1 : 0, countered.orElse(0)));
+                    target.id(), p.name(), CombatEvent.AbilityUse.REACTION, countered.isPresent() ? 1 : 0, back.damage(), back.taken()));
         });
         return parry.isPresent();
     }

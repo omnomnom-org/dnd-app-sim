@@ -748,7 +748,7 @@ components:
         genome:
           $ref: '#/components/schemas/Genome'
           description: Effective (repaired) genome, for build members.
-        avgDamageDealt: { type: number, description: 'Attacks, opportunity attacks, spells, legendary actions and abilities that force a saving throw.' }
+        avgDamageDealt: { type: number, description: 'Attacks, opportunity attacks, spells, legendary actions and abilities that force a saving throw: the `damage` of the events, in full, also beyond the Hit Points a target had left.' }
         avgHealingDone: { type: number }
         avgBuffAssists: { type: number }
         avgActionsDenied: { type: number }
@@ -884,7 +884,7 @@ components:
           items: { $ref: '#/components/schemas/Cell' }
     AttackEvent:
       type: object
-      required: [kind, attacker, target, weapon, d20, hit, crit, damage]
+      required: [kind, attacker, target, weapon, d20, hit, crit, damage, taken]
       properties:
         kind: { const: attack }
         attacker: { type: string }
@@ -894,16 +894,18 @@ components:
         hit: { type: boolean }
         crit: { type: boolean }
         damage: { type: integer, minimum: 0 }
+        taken: { type: integer, minimum: 0, description: 'The Hit Points the target lost by it, temporary ones included. Never more than `damage`, which counts the damage in full however few Hit Points were left.' }
     OpportunityEvent:
       type: object
       description: 'A creature used its reaction to strike at an opponent walking out of its reach. The attack is made while the mover still stands on the cell it is leaving, so it is logged after the move that brought the mover there and before the move that takes it on. Each creature has one reaction a round.'
-      required: [kind, attacker, target, hit, damage]
+      required: [kind, attacker, target, hit, damage, taken]
       properties:
         kind: { const: opportunity }
         attacker: { type: string }
         target: { type: string }
         hit: { type: boolean }
         damage: { type: integer, minimum: 0 }
+        taken: { type: integer, minimum: 0, description: 'The Hit Points the target lost by it, temporary ones included. Never more than `damage`, which counts the damage in full however few Hit Points were left.' }
     SpellEvent:
       type: object
       description: >
@@ -911,8 +913,8 @@ components:
         `concentrationBroken`). For a spell with attack rolls `targets` counts the creatures it damaged, more than one
         when its rays went on to others. An area spell that deals damage also hurts the opponents that lie in the area at
         0 Hit Points: each fails a death save (a `deathSave` event with `cause: damage`) and may die of it. They
-        are not counted in `targets`, and what they take is not in `damage`, which is Hit Points lost.
-      required: [kind, caster, spell, slotLevel, targets, damage, healing]
+        are not counted in `targets`, and what they take is in neither `damage` nor `taken`: they have no Hit Points to lose.
+      required: [kind, caster, spell, slotLevel, targets, damage, taken, healing]
       properties:
         kind: { const: spell }
         caster: { type: string }
@@ -920,6 +922,7 @@ components:
         slotLevel: { type: integer, minimum: 0 }
         targets: { type: integer, minimum: 0 }
         damage: { type: integer, minimum: 0 }
+        taken: { type: integer, minimum: 0, description: 'The Hit Points the creatures it hurt lost by it, temporary ones included. Never more than `damage`, which counts the damage in full however few Hit Points were left.' }
         healing: { type: integer, minimum: 0 }
     DownEvent:
       type: object
@@ -1039,8 +1042,8 @@ components:
 
         An area also hurts the opponents that lie in it at 0 Hit Points: each fails a death save
         (a `deathSave` event with `cause: damage`) and may die of it. They are not counted in
-        `targets`, and what they take is not in `damage`, which is Hit Points lost.
-      required: [kind, source, ability, cost, targets, damage]
+        `targets`, and what they take is in neither `damage` nor `taken`: they have no Hit Points to lose.
+      required: [kind, source, ability, cost, targets, damage, taken]
       properties:
         kind: { const: ability }
         source: { type: string }
@@ -1048,6 +1051,7 @@ components:
         cost: { type: string, enum: [action, bonus-action, legendary, reaction, none], description: What the creature paid to use it. }
         targets: { type: integer, minimum: 0, description: 'How many conscious creatures had to save, or were struck back at; 0 for an ability that does neither. The creatures at 0 Hit Points in the area are not counted.' }
         damage: { type: integer, minimum: 0, description: The damage dealt to all of them together. }
+        taken: { type: integer, minimum: 0, description: 'The Hit Points they lost by it, temporary ones included. Never more than `damage`, which counts the damage in full however few Hit Points were left.' }
     RechargeEvent:
       type: object
       description: A creature rolled at the start of its turn to get a spent Recharge action back.
