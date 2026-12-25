@@ -640,6 +640,14 @@ public final class Combatant {
     }
 
     /**
+     * Whether an effect that {@link #canBeWoken waking} ends is on this creature for as long as {@code caster} concentrates on it
+     * (Hypnotic Pattern). A dragon's Sleep Breath needs no concentration.
+     */
+    public boolean isKeptAsleepBy(Combatant caster) {
+        return effects.isKeptAsleepBy(caster.id);
+    }
+
+    /**
      * Whether {@code other} has charmed this creature. The seed, Charmed: "You can't attack the charmer or target the charmer
      * with damaging abilities or magical effects."
      */

@@ -158,6 +158,15 @@ class WakingTest {
         assertThat(skirmish.turnOf(later, SPEED).wakingGivesATurn(sleeper)).isTrue();
     }
 
+    /** It is the helper's turn: the one between them comes before the sleeper, the others do not, and the helper's next is the last. */
+    @ParameterizedTest
+    @CsvSource({"between, true", "later, false", "early, false", "helper, false", "sleeper, false"})
+    void whoseNextTurnComesFirst(String other, boolean before) {
+        Combatant c = Stream.of(helper, sleeper, early, between, later).filter(one -> one.id().equals(other)).findFirst().orElseThrow();
+        assertThat(skirmish.turnOf(helper, SPEED).actsBefore(c, sleeper)).isEqualTo(before);
+        assertThat(skirmish.turnOf(helper, SPEED).actsBefore(sleeper, c)).isEqualTo(!before && c != sleeper);
+    }
+
     /** Whatever else holds it takes the turn all the same, unless that is over by then. */
     @Test
     void whatWakingDoesNotEndMustBeOverToo() {

@@ -171,6 +171,11 @@ record ActionFirst(TurnApi turn) implements TurnApi {
     }
 
     @Override
+    public boolean actsBefore(Combatant first, Combatant second) {
+        return turn.actsBefore(first, second);
+    }
+
+    @Override
     public boolean dash() {
         return turn.dash();
     }

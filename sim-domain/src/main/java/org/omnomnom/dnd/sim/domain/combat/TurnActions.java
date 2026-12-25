@@ -170,6 +170,11 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
         return resolvers.effects().wakingGivesATurn(ally);
     }
 
+    @Override
+    public boolean actsBefore(Combatant first, Combatant second) {
+        return resolvers.ctx().actsBefore(first, second);
+    }
+
     /**
      * What the creature just did may have ended what gave it a Speed of 0: it broke free, killed whoever held it, or broke
      * the concentration of whoever did. It then has the movement of its Speed, less what it has spent.

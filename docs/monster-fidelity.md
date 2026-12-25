@@ -708,9 +708,12 @@ monster's attacks in the same place and the same way a caster weighs a spell aga
   turn and is expected to cost it nothing, or less than what is gained, as a healer does. It leaves an ally that has its
   next turn anyway, because what holds it is over by then or because damage comes to it at the start of that turn, and
   one that loses that turn to something else as well (`TurnApi.wakingGivesATurn`). A hit that may wake it before is not
-  waited for, and no turn after the next is counted, nor that the caster may cast its pattern anew. Heroes and monsters
-  do so alike, a wolf as well as a mage. An ally counts for its attacks alone, as everywhere: a wizard asleep is worth
-  its dagger.
+  waited for, and no turn after the next is counted. **The last one that a caster holds stays asleep when the caster acts
+  before it does** and has a slot left for the spell: waking the last ends the concentration, and the pattern would come
+  again, on everybody, before the ally has done anything (`WakingTactics.bringsItBack`). While somebody else is held the
+  caster keeps its concentration, and a dragon's sleep needs none; both are woken whoever is next. Heroes and monsters do
+  so alike, a wolf as well as a mage. An ally counts for its attacks alone, as everywhere: a wizard asleep is worth its
+  dagger.
 - **Damage that cannot hurt the target counts nothing** (since rules version 7). Whatever deals it, a component of a type
   the target is immune to or absorbs is worth 0: when a creature picks its weapon or routine, weighs a spell or a save
   action, counts whom an area would catch, picks a legendary option or the weapon of an opportunity attack, and works out
@@ -836,6 +839,8 @@ These are choices, not facts from the SRD. Each is visible in the overrides file
   without finding out: a player knows it of a red dragon. Heroes and monsters choose by it ([How a monster
   chooses](#how-a-monster-chooses)). It helps parties: without it single scenarios are won up to 0.29 less often, those with a
   red dragon or remorhazes. Resistances, Magic Resistance and Legendary Resistance are not known.
+- **Everybody knows how many spell slots a caster has left**, and the order of initiative. Whether an ally that a caster holds is
+  worth waking is decided by both (since rules version 15).
 - **Rules around conditions that are not in the seed.** The seed has the text of every condition, not the general rules
   around them. These are the 2024 rules as remembered, quoted in the code beside "not in the seed", and **the owner of
   the project is asked to check them against the book**:

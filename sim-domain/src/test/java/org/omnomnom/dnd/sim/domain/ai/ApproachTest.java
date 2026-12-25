@@ -137,6 +137,11 @@ class ApproachTest {
         }
 
         @Override
+        public boolean actsBefore(Combatant first, Combatant second) {
+            return api.actsBefore(first, second);
+        }
+
+        @Override
         public boolean dash() {
             return api.dash();
         }

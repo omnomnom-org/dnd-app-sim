@@ -54,6 +54,11 @@ final class FightContext {
         return turns;
     }
 
+    /** Whether the next turn of {@code first} starts before that of {@code second}. */
+    boolean actsBefore(Combatant first, Combatant second) {
+        return turns.isNextBefore(first, second);
+    }
+
     void log(CombatEvent event) {
         sink.accept(event);
     }

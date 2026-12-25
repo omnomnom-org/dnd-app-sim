@@ -3,6 +3,7 @@ package org.omnomnom.dnd.sim.domain.ai;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -48,6 +49,10 @@ class WakingPolicyTest {
     private static final String HERO = "hero";
     private static final String BEAST = "beast";
     private static final String SLEEPER = "sleeper";
+    private static final String SECOND_SLEEPER = "second";
+    private static final String CASTER = "caster";
+    private static final String FREE = "free";
+    private static final String KILLER = "killer";
     private static final String WAKE = "Wake";
     private static final String BREATH = "Fire Breath";
     private static final int STURDY = 1000;
@@ -218,9 +223,9 @@ class WakingPolicyTest {
     void bothSidesShakeTheirOwnOutOfAHypnoticPattern(Side casters) {
         Side others = casters == Side.PARTY ? Side.ENEMY : Side.PARTY;
         SpellcastingSpec casting = new SpellcastingSpec(Ability.INT, List.of(new SpellcastingSpec.Slot(3, 4)), List.of(), List.of(SpellCatalog.HYPNOTIC_PATTERN), false);
-        Combatant caster = new Combatant(CombatantSpec.builder("caster", "caster", casters, 5, QUICK, 1, STURDY).position(at(2, 5)).spellcasting(casting).build());
+        Combatant caster = new Combatant(CombatantSpec.builder(CASTER, CASTER, casters, 5, QUICK, 1, STURDY).position(at(2, 5)).spellcasting(casting).build());
         Combatant charmed = new Combatant(spec(SLEEPER, others, at(16, 5), 30).build());
-        Combatant free = new Combatant(CombatantSpec.builder("free", "free", others, 5, SECOND, 1, STURDY)
+        Combatant free = new Combatant(CombatantSpec.builder(FREE, FREE, others, 5, SECOND, 1, STURDY)
                 .position(at(15, 5)).attacks(List.of(melee(20))).saveBonuses(Map.of(Ability.WIS, 1000)).build());
         List<Combatant> all = List.of(caster, charmed, free);
         EventLog log = new EventLog();
@@ -229,8 +234,105 @@ class WakingPolicyTest {
 
         assertThat(woken(log)).containsExactly(SLEEPER);
         assertThat(caster.concentratingOn()).isNull();
-        assertThat(log.of(CombatEvent.Turn.class)).extracting(CombatEvent.Turn::id).containsExactly("caster", "free", SLEEPER);
+        assertThat(log.of(CombatEvent.Turn.class)).extracting(CombatEvent.Turn::id).containsExactly(CASTER, FREE, SLEEPER);
         assertThat(log.of(CombatEvent.ControlDenied.class)).isEmpty();
+    }
+
+    /**
+     * A fight in which somebody casts a Hypnotic Pattern in the first round on {@code SLEEPER} and {@code SECOND_SLEEPER}, if they are in
+     * it, and casts it anew whenever it can and concentrates on nothing. {@code FREE} stands beside them, is not caught, and acts from
+     * then on; {@code KILLER} stands beside the caster and strikes it down in the second round.
+     *
+     * @param order the ids in the order of initiative
+     */
+    private static EventLog twoRoundsOfAPattern(Side casters, int slots, String... order) {
+        Side others = casters == Side.PARTY ? Side.ENEMY : Side.PARTY;
+        SpellcastingSpec casting = new SpellcastingSpec(
+                Ability.INT, List.of(new SpellcastingSpec.Slot(3, slots)), List.of(), List.of(SpellCatalog.HYPNOTIC_PATTERN), false);
+        Map<String, CombatantSpec.Builder> specs = Map.of(
+                CASTER, spec(CASTER, casters, at(2, 5), 1).attacks(List.of()).spellcasting(casting),
+                FREE, spec(FREE, others, at(15, 5), 20).saveBonuses(Map.of(Ability.WIS, 1000)),
+                SLEEPER, spec(SLEEPER, others, at(16, 5), 30),
+                SECOND_SLEEPER, spec(SECOND_SLEEPER, others, at(16, 6), 30),
+                KILLER, spec(KILLER, others, at(3, 5), 2 * STURDY));
+        Map<String, Combatant> all = new LinkedHashMap<>();
+        for (String id : order) {
+            all.put(id, new Combatant(specs.get(id).abilities(new AbilityScores(10, 10_000 - 1000 * all.size(), 10, 10, 10, 10)).build()));
+        }
+        Combatant caster = all.get(CASTER);
+        TurnPolicy castsIt = turn -> {
+            if (caster.concentratingOn() == null) {
+                turn.castSpell(SpellCatalog.HYPNOTIC_PATTERN, all.get(SLEEPER));
+            }
+        };
+        TurnPolicy onceItIsCast = turn -> {
+            if (caster.concentratingOn() != null) {
+                POLICY.act(turn);
+            }
+        };
+        Map<String, TurnPolicy> policies = Map.of(CASTER, castsIt, FREE, onceItIsCast, KILLER, onceItIsCast);
+        EventLog log = new EventLog();
+        Encounter fight = Encounter.builder(OPEN, List.copyOf(all.values()), new LabeledRandom(7))
+                .policyFor(c -> policies.getOrDefault(c.id(), TurnPolicy.IDLE)).sink(log).build();
+        fight.runRound();
+        fight.runRound();
+        return log;
+    }
+
+    /** Whose turns the pattern took. */
+    private static List<String> denied(EventLog log) {
+        return log.of(CombatEvent.ControlDenied.class).stream().map(CombatEvent.ControlDenied::victim).toList();
+    }
+
+    /**
+     * To wake the last sleeper is to end the caster's concentration, and the caster casts its pattern anew when its turn comes. So
+     * the last is woken when it acts before the caster, and left when the caster acts first: it would be asleep again.
+     */
+    @ParameterizedTest
+    @EnumSource(Side.class)
+    void theLastSleeperIsWokenOnlyWhenItActsBeforeTheCaster(Side casters) {
+        EventLog sleeperNext = twoRoundsOfAPattern(casters, 4, FREE, SLEEPER, CASTER);
+        assertThat(woken(sleeperNext)).containsExactly(SLEEPER);
+        assertThat(denied(sleeperNext)).isEmpty();
+
+        EventLog casterNext = twoRoundsOfAPattern(casters, 4, FREE, CASTER, SLEEPER);
+        assertThat(woken(casterNext)).isEmpty();
+        assertThat(casterNext.of(CombatEvent.SpellCast.class)).hasSize(1);
+        assertThat(denied(casterNext)).containsExactly(SLEEPER, SLEEPER);
+    }
+
+    /** While somebody else is still held the caster keeps its concentration, and casts nothing anew. */
+    @Test
+    void oneOfTwoSleepersIsWokenThoughTheCasterIsNext() {
+        EventLog log = twoRoundsOfAPattern(Side.PARTY, 4, FREE, CASTER, SLEEPER, SECOND_SLEEPER);
+        assertThat(woken(log)).containsExactly(SLEEPER);
+        assertThat(log.of(CombatEvent.SpellCast.class)).hasSize(1);
+        assertThat(denied(log)).containsExactly(SLEEPER, SECOND_SLEEPER, SECOND_SLEEPER);
+    }
+
+    /** Everybody knows how many slots a caster has left. One that has none for the pattern cannot cast it anew. */
+    @Test
+    void theLastSleeperOfACasterThatIsOutOfSlotsIsWoken() {
+        EventLog log = twoRoundsOfAPattern(Side.PARTY, 1, FREE, CASTER, SLEEPER);
+        assertThat(woken(log)).containsExactly(SLEEPER);
+        assertThat(denied(log)).containsExactly(SLEEPER);
+    }
+
+    /** The pattern goes with its caster: there is nobody left to wake. */
+    @Test
+    void nobodyIsLeftAsleepByACasterThatIsDown() {
+        EventLog log = twoRoundsOfAPattern(Side.PARTY, 4, KILLER, FREE, CASTER, SLEEPER);
+        assertThat(log.of(CombatEvent.ConcentrationBroken.class)).hasSize(1);
+        assertThat(log.of(CombatEvent.AbilityUse.class)).isEmpty();
+        assertThat(denied(log)).containsExactly(SLEEPER);
+    }
+
+    /** A dragon's sleep needs no concentration: that the dragon is next changes nothing. */
+    @Test
+    void theSleeperOfABreathIsWokenThoughTheDragonIsNext() {
+        Combatant hero = new Combatant(spec(HERO, Side.PARTY, at(5, 5), 20).abilities(QUICK).build());
+        Combatant dragon = new Combatant(spec(BEAST, Side.ENEMY, at(6, 5), 1).abilities(SECOND).build());
+        assertThat(woken(roundOf(hero, dragon, asleep(SLEEPER, at(4, 5), 100)))).containsExactly(SLEEPER);
     }
 
     /** An action that would do its own side more harm than good is no worse than none: no strike is taken for an ally worth nothing. */
