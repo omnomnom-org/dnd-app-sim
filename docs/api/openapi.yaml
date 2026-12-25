@@ -1063,7 +1063,7 @@ components:
         recharged: { type: boolean, description: 'Whether the roll was high enough, so the action can be used again.' }
     DashEvent:
       type: object
-      description: 'A creature took the Dash action: it spent its action to gain extra movement equal to its Speed for the turn. The move events that follow in the same turn show where it went. Its action is spent, so no attack event of that creature follows on that turn; a Bonus Action may still follow (a spell cast with one, a save action that costs one).'
+      description: 'A creature took the Dash action: it spent its action to gain extra movement equal to its Speed for the turn, on top of what a Charge of the same turn gave it. The move events that follow in the same turn show where it went. Its action is spent, so no attack event of that creature follows on that turn; a Bonus Action may still follow (a spell cast with one, a save action that costs one).'
       required: [kind, id]
       properties:
         kind: { const: dash }

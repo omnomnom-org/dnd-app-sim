@@ -252,9 +252,10 @@ and the parts are played in the stat block's order. 24 monsters have such a part
 | "It can replace any attack with ...": every attack | guardian naga |
 | "... or uses Holy Burst twice": a routine of its own beside the attacks | planetar |
 
-The engine keeps the use to its place (`TurnApi.useInRoutine`): it takes the place of one attack of the Attack action that the
-creature is making, or stands beside the attacks as a part of its own, once for each part; a limit (Recharge, so many a day)
-is spent as by any other use. The kraken's Swallow stays a gap, and so does the clay golem's extra attack ("if it used Hasten
+The engine keeps the use to the Attack action that the creature is making (`TurnApi.useInRoutine`): it takes the place of one
+attack of it, or stands beside the attacks as a part of its own, and a limit (Recharge, so many a day) is spent as by any other use.
+How often each part comes up, and that every part is made once, is the policy's to see to, as it is with the attacks: the engine
+would let a behir constrict twice in one Attack action, as it would let it bite twice. The kraken's Swallow stays a gap, and so does the clay golem's extra attack ("if it used Hasten
 this turn").
 
 **A target in some state.** Eight of the save actions ask for one: "one creature within 5 feet that has the Prone condition" (the
@@ -552,14 +553,17 @@ monster's attacks in the same place and the same way a caster weighs a spell aga
   monster then closes in until that target is near enough to aim at, takes the best aim from there, and uses the
   action only if it is still worth strictly more than the attacks. If it is not, it attacks after all.
 - **Parts of a routine** (since rules version 9). A monster with a save action in its Multiattack goes through the parts in the
-  stat block's order. Each is weighed as things stand when its turn comes: it is the save action when that is ready and, with
-  its best aim from where the monster stands, worth strictly more than the attack it would else be (the attack's damage times
-  0.6), and the attack if not. A part of its own is used whenever it is worth anything. A save action that is also one of the
+  stat block's order. Each is weighed as things stand when its turn comes: it is the save action when that is ready and
+  worth strictly more than the attack it would else be (the attack's damage times 0.6), and the attack if not. **An action that
+  catches one creature is weighed against the creature the attack would be made at, and used on that one or not at all**, so that a
+  monster goes on with the opponent it has begun on; an area gets its best aim from where the monster stands, and so does any
+  action when the attack reaches nobody. A part of its own is used, with its best aim, whenever it is worth anything. A save action that is also one of the
   actions a monster could spend its whole turn on has to beat the whole routine for that, itself included. How near the
-  monster goes is settled by its attacks, unless the routine has none.
+  monster goes is settled by its attacks and by the parts that are never one, each with its own range: the behir, whose bite reaches 10
+  ft and whose Constrict 5, goes up to 5. A save action that only takes the place of an attack brings it no nearer.
 - **Charge and Teleport** (since rules version 9) are for a turn on which the monster could attack nobody by walking: its target
   is neither in reach nor to be brought there by a walk it accepts, and nor is anybody else. It then charges, whether or not that
-  brings anybody in reach, and chooses whom to attack anew. It teleports only to a cell from which it can attack: the nearest free
+  brings anybody in reach, if it gets farther with it than without, and chooses whom to attack anew. It teleports only to a cell from which it can attack: the nearest free
   one for its target, or else for the best-scored of the others. The nalfeshnee's costs the action, so it attacks on the turn
   after.
 - **Rampage** (since rules version 9) comes right after the action, whenever it may be used: at the best-scored opponent that is in
@@ -629,7 +633,11 @@ Limits of the rule, accepted as they are:
 - A part of a routine is not saved up for whom the rest of it is about to leave Prone or held, and an effect that ends with
   the monster's own current turn still counts as being there: a mummy's glare that frightens until the end of its next turn is
   used on the same hero every second turn.
-- A guardian naga spits twice on every turn, since its Poisonous Spittle is worth more than its Bite and has no limit.
+- A guardian naga spits twice on most turns, since its Poisonous Spittle is worth more than its Bite and has no limit. It bites
+  whoever has less left than the bite is expected to deal.
+- Lying Prone counts as two fifths of what the victim does on its next turn, though the victim stands up first and loses no more
+  than half its movement. So a gladiator gives up a Spear for a Shield Bash that is worth less, and a lone one wins about three
+  fights in a hundred fewer for it than if it only used its Spear.
 - A monster does not charge or teleport to get at a better target than one it can walk to, to get away, or out of a hold that
   leaves it somebody to attack; does not put a walk and a teleport together to get farther; and does not save a limited one for
   later. For a save action it closes in on foot only. Others that judge whether an opponent could walk up to them count its
