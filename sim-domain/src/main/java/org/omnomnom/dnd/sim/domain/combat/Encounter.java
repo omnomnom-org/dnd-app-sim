@@ -44,8 +44,8 @@ public final class Encounter {
         requireACellEach(b.grid, combatants);
         this.ctx = new FightContext(b.grid, combatants, b.rng, b.sink);
         this.resolvers = Resolvers.create(ctx);
-        this.legendary = new LegendaryActions(ctx, resolvers);
         this.policyFor = b.policyFor;
+        this.legendary = new LegendaryActions(ctx, resolvers, policyFor);
     }
 
     public static Builder builder(Grid grid, List<Combatant> combatants, LabeledRandom rng) {

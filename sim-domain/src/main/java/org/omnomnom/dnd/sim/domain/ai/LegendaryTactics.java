@@ -1,0 +1,61 @@
+package org.omnomnom.dnd.sim.domain.ai;
+
+import java.util.Optional;
+import org.omnomnom.dnd.sim.domain.combat.Aim;
+import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
+import org.omnomnom.dnd.sim.domain.combat.Combatant;
+import org.omnomnom.dnd.sim.domain.combat.Conditions;
+import org.omnomnom.dnd.sim.domain.combat.Outlook;
+import org.omnomnom.dnd.sim.domain.combat.SaveAction;
+import org.omnomnom.dnd.sim.domain.combat.SelfSpell;
+import org.omnomnom.dnd.sim.domain.core.Condition;
+
+/**
+ * What the options of its legendary actions are worth to a boss, by the measures of its own turn: an attack counts what it does
+ * times its chance to hit ({@link Footing}), a save action what {@link SaveActionTactics#worth} says of each creature that it catches,
+ * and neither counts more than a creature has left. So a dragon breathes on its turn and casts between those of others by one scale.
+ *
+ * <p>A boss that hides behind a spell of its own weighs one thing more. What it does would end that ("The spell ends early immediately
+ * after the target makes an attack roll, deals damage, or casts a spell"), and an option has to be worth more than what the
+ * hiding still spares it ({@link #sparedByHiding}).
+ */
+final class LegendaryTactics {
+
+    private LegendaryTactics() {}
+
+    static double worthOf(Outlook outlook, AttackProfile attack, Combatant target) {
+        return Math.min(Footing.of(outlook).against(target).worth(attack), target.hp()) - givenAwayByADeed(outlook);
+    }
+
+    static Optional<Aim> bestAim(Outlook outlook, SaveAction action) {
+        Optional<Aim> best = Aim.best(outlook, action, victim -> SaveActionTactics.worth(outlook, action, victim));
+        return action.givesItsUserAway() ? best.map(aim -> aim.less(givenAwayByADeed(outlook))) : best;
+    }
+
+    /** A spell that makes its caster Invisible is worth what that spares it; not while it concentrates on another, or is Invisible. */
+    static double worthOf(Outlook outlook, SelfSpell spell) {
+        Combatant self = outlook.self();
+        boolean another = spell.mark().concentration() && self.concentratingOn() != null;
+        boolean hides = spell.effect().conditions().contains(Condition.INVISIBLE) && !spell.effect().isNothingNewTo(self);
+        return hides && !another ? sparedByHiding(outlook) : 0;
+    }
+
+    /** What a deed would cost a creature that hides behind a spell of its own; 0 for any other. */
+    private static double givenAwayByADeed(Outlook outlook) {
+        return outlook.self().isHiddenUntilItActs() ? sparedByHiding(outlook) : 0;
+    }
+
+    /**
+     * What being Invisible spares a creature until its next turn: two fifths of the attacks of each opponent that still has a turn
+     * before that and can act on it, at the assumed chance that they hit. A spell that asks for a saving throw finds it all the same.
+     */
+    private static double sparedByHiding(Outlook outlook) {
+        double attacks = 0;
+        for (Combatant opponent : outlook.enemies()) {
+            if (Conditions.canAct(opponent) && outlook.actsBefore(opponent, outlook.self())) {
+                attacks += TacticalPolicy.threatOf(opponent);
+            }
+        }
+        return attacks * TacticalPolicy.ASSUMED_HIT * SaveActionTactics.SHARE_HINDERED;
+    }
+}

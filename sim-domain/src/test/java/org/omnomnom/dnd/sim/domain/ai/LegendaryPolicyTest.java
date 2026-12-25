@@ -1,0 +1,273 @@
+package org.omnomnom.dnd.sim.domain.ai;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.omnomnom.dnd.sim.domain.combat.AttackKind;
+import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
+import org.omnomnom.dnd.sim.domain.combat.Combatant;
+import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
+import org.omnomnom.dnd.sim.domain.combat.Encounter;
+import org.omnomnom.dnd.sim.domain.combat.LegendaryOption;
+import org.omnomnom.dnd.sim.domain.combat.Limits;
+import org.omnomnom.dnd.sim.domain.combat.Rider;
+import org.omnomnom.dnd.sim.domain.combat.Rider.Until;
+import org.omnomnom.dnd.sim.domain.combat.SaveAction;
+import org.omnomnom.dnd.sim.domain.combat.SaveAction.Cost;
+import org.omnomnom.dnd.sim.domain.combat.SelfSpell;
+import org.omnomnom.dnd.sim.domain.combat.SpellMark;
+import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
+import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
+import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
+import org.omnomnom.dnd.sim.domain.core.Ability;
+import org.omnomnom.dnd.sim.domain.core.AbilityScores;
+import org.omnomnom.dnd.sim.domain.core.Condition;
+import org.omnomnom.dnd.sim.domain.core.DamageResponse;
+import org.omnomnom.dnd.sim.domain.core.DamageType;
+import org.omnomnom.dnd.sim.domain.core.Side;
+import org.omnomnom.dnd.sim.domain.dice.Dice;
+import org.omnomnom.dnd.sim.domain.grid.Area;
+import org.omnomnom.dnd.sim.domain.grid.Cell;
+import org.omnomnom.dnd.sim.domain.grid.Grid;
+import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
+
+/**
+ * Which of its legendary options a boss takes, by the measures of its own turn. The boss does nothing on its turn: it has nothing to
+ * attack with there. An attack is expected to hit half the time ({@link SureBlow}), so a claw is worth half its damage, and a save
+ * to fail half the time; a hero's axe deals 50 six times in ten, so that a turn of it is worth 30.
+ */
+class LegendaryPolicyTest {
+
+    private static final int AC = 15;
+    private static final int STURDY = 1000;
+    private static final int FAILS = -50;
+    private static final String DRAGON = "dragon";
+    private static final String FIRST = "first";
+    private static final String LAST = "last";
+    private static final String CLAW = "Claw";
+    private static final String GAZE = "Gaze";
+    private static final String UNSEEN = "Unseen";
+    private static final Grid FIELD = Grid.open(40, 40);
+    private static final Cell LAIR = new Cell(20, 20);
+    private static final Cell EAST = new Cell(22, 20);
+    private static final Cell WEST = new Cell(18, 20);
+    /** Dexterity that decides who comes first, whatever the d20 shows. */
+    private static final int EARLY = 200;
+    private static final int LATE = 1;
+
+    private static LegendaryOption claw(int damage) {
+        return option(SureBlow.even(AC, CLAW, AttackKind.MELEE, damage, DamageType.SLASHING).reachFt(10).build());
+    }
+
+    private static LegendaryOption option(AttackProfile attack) {
+        return new LegendaryOption(attack.name(), List.of(attack), 0, false);
+    }
+
+    private static SaveAction gaze(Dice damage, SpellMark mark, Rider... riders) {
+        return new SaveAction(GAZE, Cost.LEGENDARY, new Area.Single(60), Ability.WIS, 15, damage, damage == null ? null : DamageType.PSYCHIC,
+                List.of(), false, false, new SaveAction.Usage.AtWill(), List.of(riders), null, mark);
+    }
+
+    private static LegendaryOption stunning(Until until) {
+        return LegendaryOption.of(gaze(null, null, Rider.of(Condition.STUNNED, until)), false);
+    }
+
+    private static CombatantSpec.Builder dragon(int actions, LegendaryOption... options) {
+        return CombatantSpec.builder(DRAGON, DRAGON, Side.ENEMY, 10, AbilityScores.of(10, 100, 10, 10, 10, 10), 18, STURDY).position(LAIR)
+                .legendaryActions(actions).legendaryOptions(List.of(options));
+    }
+
+    /** A hero with an axe; one that is early has its turn before the dragon, one that is late after it. */
+    private static CombatantSpec.Builder hero(String id, int dexterity, Cell at) {
+        return unarmed(id, dexterity, at, STURDY)
+                .attacks(List.of(SureBlow.usual(AC, "Axe", AttackKind.MELEE, 50, DamageType.SLASHING).build()));
+    }
+
+    private static CombatantSpec.Builder unarmed(String id, int dexterity, Cell at, int hp) {
+        return CombatantSpec.builder(id, id, Side.PARTY, 5, AbilityScores.of(10, dexterity, 10, 10, 10, 10), AC, hp).position(at)
+                .saveBonuses(Map.of(Ability.WIS, FAILS));
+    }
+
+    /** What the dragon does in so many rounds, each deed with whose turn it came after: {@code "last: Claw"}. */
+    private static List<String> deeds(int rounds, CombatantSpec.Builder... creatures) {
+        return deeds(rounds, Arrays.stream(creatures).map(CombatantSpec.Builder::build).map(Combatant::new).toArray(Combatant[]::new));
+    }
+
+    private static List<String> deeds(int rounds, Combatant... creatures) {
+        EventLog log = new EventLog();
+        Encounter fight = Encounter.builder(FIELD, List.of(creatures), new LabeledRandom(3))
+                .policyFor(c -> c.id().equals(DRAGON) ? TacticalPolicy.DEFAULT : TurnPolicy.IDLE).sink(log).build();
+        for (int i = 0; i < rounds; i++) {
+            fight.runRound();
+        }
+        List<String> deeds = new ArrayList<>();
+        String turn = "";
+        for (CombatEvent event : log.events()) {
+            switch (event) {
+                case CombatEvent.Turn t -> turn = t.id();
+                case CombatEvent.Legendary attack -> deeds.add(turn + ": " + CLAW);
+                case CombatEvent.AbilityUse use -> deeds.add(turn + ": " + use.ability());
+                case CombatEvent.SpellCast cast -> deeds.add(turn + ": " + cast.spell());
+                default -> { /* nothing that the dragon does */ }
+            }
+        }
+        return deeds;
+    }
+
+    // ---- an attack beside a save action -------------------------------------------------------------
+
+    /** Half the time the gaze takes a turn of 30: 15. The claw stands first and is the first of equals. */
+    @ParameterizedTest
+    @CsvSource({"30, Claw", "29, Gaze"})
+    void theOptionWorthTheMostIsTaken(int claw, String taken) {
+        assertThat(deeds(1, dragon(1, claw(claw), stunning(Until.END_OF_TARGET_TURN)), hero(LAST, LATE, EAST))).containsExactly("last: " + taken);
+    }
+
+    /** The damage of the gaze counts for as often as it is expected to be failed: 20 of 40 with the claw's 20 beside it. */
+    @ParameterizedTest
+    @CsvSource({"40, Claw", "39, Gaze"})
+    void damageIsWorthWhatIsExpectedOfIt(int claw, String taken) {
+        LegendaryOption gaze = LegendaryOption.of(gaze(Dice.of(0, 1, 40), null), false);
+        assertThat(deeds(1, dragon(1, claw(claw), gaze), hero(LAST, LATE, EAST))).containsExactly("last: " + taken);
+    }
+
+    /** A claw is worth no more than its target has left: 10 of the nearest hero's, less than the turn of the other. */
+    @ParameterizedTest
+    @CsvSource({"10, Gaze", "15, Claw"})
+    void anAttackIsWorthNoMoreThanTheTargetHasLeft(int left, String taken) {
+        CombatantSpec.Builder nearly = unarmed(FIRST, EARLY, new Cell(21, 20), left);
+        assertThat(deeds(1, dragon(1, claw(200), stunning(Until.END_OF_TARGET_TURN)), nearly, hero(LAST, LATE, WEST)))
+                .startsWith("first: " + taken);
+    }
+
+    /** With an enemy at its elbow a shot needs two rolls that hit: a quarter of its 60, against the gaze's 20, and else half of them. */
+    @ParameterizedTest
+    @CsvSource({"22, false", "21, true"})
+    void aShotBesideAnEnemyIsWorthLess(int x, boolean gazes) {
+        LegendaryOption spit = option(SureBlow.even(AC, "Spit", AttackKind.RANGED, 60, DamageType.ACID).rangeFt(60).build());
+        LegendaryOption gaze = LegendaryOption.of(gaze(Dice.of(0, 1, 40), null), false);
+        assertThat(deeds(1, dragon(1, spit, gaze), hero(LAST, LATE, new Cell(x, 20)))).hasSize(1).allMatch(deed -> deed.endsWith(GAZE) == gazes);
+    }
+
+    /** An area is aimed where it is worth the most, not where it catches the most: at the one that has something to lose. */
+    @Test
+    void aSaveActionIsAimedWhereItIsWorthTheMost() {
+        SaveAction roar = new SaveAction("Roar", Cost.LEGENDARY, new Area.Sphere(5, 60), Ability.WIS, 15, null, null, List.of(), false, false,
+                new SaveAction.Usage.AtWill(), List.of(Rider.of(Condition.STUNNED, Until.MINUTE)), null, null);
+        Combatant armed = new Combatant(hero(LAST, LATE, WEST).build());
+        Combatant one = new Combatant(unarmed("one", EARLY, EAST, STURDY).build());
+        Combatant other = new Combatant(unarmed("other", EARLY, new Cell(23, 20), STURDY).build());
+
+        assertThat(deeds(1, new Combatant(dragon(1, LegendaryOption.of(roar, false)).build()), one, other, armed)).hasSize(1);
+        assertThat(armed.hasCondition(Condition.STUNNED)).isTrue();
+        assertThat(one.hasCondition(Condition.STUNNED)).isFalse();
+    }
+
+    // ---- nothing worth doing ----------------------------------------------------------------------
+
+    /** Then the legendary action is kept for a better moment. */
+    @Test
+    void nothingIsDoneWhenNothingIsWorthAnything() {
+        CombatantSpec.Builder proof = hero(LAST, LATE, EAST).damageResponses(Map.of(DamageType.SLASHING, DamageResponse.IMMUNE))
+                .conditionImmunities(Set.of(Condition.STUNNED));
+        Combatant dragon = new Combatant(dragon(1, claw(100), stunning(Until.MINUTE)).build());
+        assertThat(deeds(1, dragon, new Combatant(proof.build()))).isEmpty();
+        assertThat(dragon.legendaryRemaining()).isEqualTo(1);
+    }
+
+    /** One it holds already it strikes, and one that it does not it holds first. */
+    @Test
+    void aHeroIsHeldBeforeItIsStruckAndNotTwice() {
+        LegendaryOption hold = LegendaryOption.of(gaze(null, SpellMark.heldAt(5), Rider.of(Condition.PARALYZED, Until.MINUTE)), false);
+        // The held hero has no turn of its own to name the second deed by.
+        assertThat(deeds(2, dragon(1, claw(50), hold), hero(LAST, LATE, EAST))).containsExactly("last: Gaze", "dragon: Claw");
+    }
+
+    // ---- what the boss's own next turn ends --------------------------------------------------------
+
+    /**
+     * The first hero has its next turn after the dragon's when it has just acted, and so has the last one then: nobody loses
+     * anything by it. After the last hero's turn only the first still has one before the dragon.
+     */
+    @ParameterizedTest
+    @EnumSource(value = Until.class, names = {"START_OF_SOURCE_TURN", "END_OF_SOURCE_TURN"})
+    void whatEndsWithTheBossesNextTurnIsKeptForOneThatHasATurnBeforeIt(Until until) {
+        Combatant first = new Combatant(hero(FIRST, EARLY, EAST).build());
+        Combatant last = new Combatant(hero(LAST, LATE, WEST).build());
+        assertThat(deeds(1, new Combatant(dragon(3, stunning(until)).build()), first, last)).containsExactly("last: " + GAZE);
+        assertThat(first.hasCondition(Condition.STUNNED)).isTrue();
+        assertThat(last.hasCondition(Condition.STUNNED)).isFalse();
+    }
+
+    /** What lasts longer is worth its two turns whoever comes next. */
+    @Test
+    void whatLastsLongerIsNotKept() {
+        assertThat(deeds(1, dragon(3, stunning(Until.MINUTE)), hero(FIRST, EARLY, EAST), hero(LAST, LATE, WEST)))
+                .containsExactly("first: " + GAZE, "last: " + GAZE);
+    }
+
+    // ---- hiding ------------------------------------------------------------------------------------
+
+    private static final SelfSpell HIDING = new SelfSpell(UNSEEN, SpellMark.heldAt(2), new Rider(
+            Set.of(Condition.INVISIBLE), Until.OPEN, null, Limits.NONE.endingOn(Limits.EndedBy.OWN_DEED), null, true));
+
+    private static LegendaryOption hide() {
+        return LegendaryOption.of(UNSEEN, HIDING, false);
+    }
+
+    /**
+     * Two heroes still come when the dragon first chooses, after the turn of a minion of its own, and one when it chooses next, after the
+     * turn of the first. Each of them would strike at it with 50 and, Invisible, it is hit two fifths of 0.6 less often: that spares it 12 a
+     * hero. It hides when that is more than its claw, and a claw that ends the hiding has to be worth more than what that still
+     * spares it. After the last hero there is nothing left to hide from.
+     */
+    @ParameterizedTest
+    @CsvSource({"49, Claw, Claw", "47, Unseen, Claw", "25, Unseen, Claw", "24, Unseen, ", "1, Unseen, "})
+    void hidingIsWorthWhatItSparesUntilTheNextTurn(int claw, String afterTheMinion, String afterTheFirst) {
+        List<String> expected = new ArrayList<>(List.of("minion: " + afterTheMinion));
+        if (afterTheFirst != null) {
+            expected.add("first: " + afterTheFirst);
+        }
+        expected.add("last: " + CLAW);
+        assertThat(deeds(1, dragon(3, claw(claw), hide()), minion(), hero(FIRST, 55, EAST), hero(LAST, LATE, WEST))).isEqualTo(expected);
+    }
+
+    /** It comes right after the dragon and does nothing: its turn is when the dragon chooses with all heroes still to come. */
+    private static CombatantSpec.Builder minion() {
+        return CombatantSpec.builder("minion", "minion", Side.ENEMY, 1, AbilityScores.of(10, 77, 10, 10, 10, 10), AC, STURDY).position(new Cell(30, 30));
+    }
+
+    /** One that cannot act strikes at nobody, and one without a weapon hurts nobody. */
+    @Test
+    void nobodyHidesFromWhomItHasNothingToFear() {
+        Combatant stunned = new Combatant(hero(FIRST, 55, EAST).build());
+        stunned.addCondition(Condition.STUNNED);
+        Combatant unarmed = new Combatant(unarmed(LAST, LATE, WEST, STURDY).build());
+        assertThat(deeds(1, new Combatant(dragon(1, hide()).build()), new Combatant(minion().build()), stunned, unarmed)).isEmpty();
+    }
+
+    /** To hide it would have to let go of the hero that it holds. */
+    @Test
+    void aDragonThatConcentratesDoesNotHide() {
+        LegendaryOption hold = LegendaryOption.of(gaze(null, SpellMark.heldAt(5), Rider.of(Condition.PARALYZED, Until.MINUTE)), true);
+        assertThat(deeds(1, dragon(3, hold, hide()), minion(), hero(FIRST, 55, EAST), hero(LAST, LATE, WEST))).containsExactly("minion: " + GAZE);
+    }
+
+    /** A gaze that hurts nobody and is no spell gives nobody away, and so costs nothing; as a spell it would end the hiding. */
+    @ParameterizedTest
+    @CsvSource({"false, true", "true, false"})
+    void onlyADeedThatEndsTheHidingHasToBeWorthMore(boolean spell, boolean gazes) {
+        LegendaryOption gaze = LegendaryOption.of(gaze(null, spell ? SpellMark.at(1) : null, Rider.of(Condition.FRIGHTENED, Until.END_OF_TARGET_TURN)), true);
+        // Hiding is worth 24 with both to come. Then the gaze is worth two fifths of a turn half the time: 6, and what hiding still spares 12.
+        List<String> deeds = deeds(1, dragon(2, hide(), gaze), minion(), hero(FIRST, 55, EAST), hero(LAST, LATE, WEST));
+        assertThat(deeds).startsWith("minion: " + UNSEEN).element(1).isEqualTo(gazes ? "first: " + GAZE : "last: " + GAZE);
+    }
+}

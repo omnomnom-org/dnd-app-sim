@@ -253,7 +253,7 @@ class DamageTakenTest {
         hero.grantTempHp(tempHp);
         Skirmish skirmish = Skirmish.on(OPEN, hero, boss);
 
-        new LegendaryActions(skirmish.ctx(), skirmish.resolvers()).takeAfterTurnOf(hero, List.of(hero, boss));
+        new LegendaryActions(skirmish.ctx(), skirmish.resolvers(), c -> TurnPolicy.IDLE).takeAfterTurnOf(hero, List.of(hero, boss));
 
         assertThat(skirmish.of(CombatEvent.Legendary.class)).containsExactly(new CombatEvent.Legendary("boss", "hero", damage, taken));
         assertThat(hp + tempHp - hero.hp() - hero.tempHp()).isEqualTo(taken);

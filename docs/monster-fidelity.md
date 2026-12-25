@@ -88,9 +88,13 @@ Details that matter when reading results:
 - **Swaps.** "It can replace one attack with a Tail attack" widens the weakest attack of the routine, or the attack
   the text names. The monster then takes the stronger of the two.
 - **Legendary actions.** After another creature's turn a boss that can act spends one legendary action on the option
-  worth the most. An attack on the nearest opponent is worth the weapon's average damage. A save option is worth its
-  average damage for each opponent it catches with its best aim from where the boss stands; an option that casts a spell
-  is worth what an attack or a save option with that damage is. The first of equals in stat-block order wins. "Moves up
+  worth the most, **by the measures of its own turn** (`TurnPolicy.worthOf` and `bestAim`; since rules version 15). An
+  attack on the nearest opponent is worth its average damage times its [chance to hit](#the-chance-to-hit), a save option
+  what the [save actions](#how-a-monster-chooses) of its turn are, with its best aim from
+  where the boss stands, and both no more than the victims have left; an option that casts a spell is worth what an attack
+  or a save option like it is. So Hold Monster takes the turns of whoever has the most to lose before the dragon
+  strikes, and is not cast at one that it holds already. The first of equals in stat-block order wins. **An option that is
+  worth nothing is not taken**, and the legendary action is kept for the end of the next turn. "Moves up
   to half its Speed" is a walk like any other: cell by cell, round walls and other creatures, to the nearest free cell
   from which the attack reaches, no farther than the option and the boss's own Speed allow, and provoking opportunity
   attacks on the way unless the text says otherwise. A move that the text makes a teleport lands on the nearest such
@@ -838,6 +842,15 @@ monster's attacks in the same place and the same way a caster weighs a spell aga
   attack that it would not take on its own walk.
 - **Other bonus actions.** After its action a monster uses the bonus-action save action worth the most that catches
   somebody from where it stands. The nalfeshnee and the cloaker have one, and the three monsters that trample.
+- **Legendary options** are weighed by the same functions, at the end of somebody else's turn (`LegendaryTactics`). Two
+  things are new there. **What ends with the boss's own next turn takes nothing from a creature that has no turn before
+  it**: the one that has just acted, and those that act after the boss. So the gold dragon does not banish the hero
+  whose turn is over, and waits for one whose turn is still to come. (On its own turn everybody else comes before its
+  next.) And **a boss that hides behind a spell of its own** (Invisibility, which its own attack, damage or spell would
+  end) takes an option that ends it only when that is worth more than what the hiding still spares it: 0.4 of the
+  attacks of each opponent that can act and has a turn before the boss's next, at the assumed chance of 0.6 that they
+  hit. That is also what the spell is worth when it weighs casting it, 0 while it concentrates on another. On its own
+  turn a hidden boss acts as ever.
 - **Standing up and breaking free.** A creature that lies Prone and can stand up does so before anything else. One that
   is held attacks or casts from where it is held if it can; only when it could do nothing to anybody does it spend its
   action to break free, and then it closes in with its movement. (In the prototype of this work, breaking free first won
@@ -904,8 +917,8 @@ away to the side, 54 open with it, 12 use one in a routine and 27 never use thei
 **By their damage alone, single-target save actions are never worth a whole action.** 25 of the 110 that cost an action are
 single-target actions, and every one deals less than its monster's attacks. Most of them belong in a Multiattack, and there they
 have to beat one attack or none (above). What they do beyond damage can make them worth more than the attacks against an
-opponent that hits hard. All 25 count as played when a monster is graded, also those a fight may never show. Legendary
-single-target options are chosen: a legendary action is weighed differently.
+opponent that hits hard. All 25 count as played when a monster is graded, also those a fight may never show. A
+legendary action is weighed against one attack, and there they are chosen more often.
 
 Five kinds of save action are a part of a routine and lose to the attacks they would replace even against one opponent
 that hits hard and fails every save: the copper dragons' Slowing Breath, which deals no damage and only slows, and a
@@ -920,8 +933,8 @@ Limits of the rule, accepted as they are:
   there.
 - Against a save action used alone the attacks count for whom the monster gets to on foot, not for whom a teleport would bring it
   to. Only the marilith has both, and its Constrict is a part of its Multiattack, which it is never used without.
-- **Of the dragons' effects of rules version 15 one is not weighed as what it is.** To send a creature away counts as to
-  make it Incapacitated, and Banish is chosen as a legendary option by its damage alone.
+- **To send a creature away** (the gold dragons' Banish) counts as to make it Incapacitated: that nobody can hurt it
+  meanwhile either is not weighed.
 - **Of an effect in two stages only the first is weighed**, and so a gaze that may turn a hero to stone counts as one
   that holds it for a turn. To charm, to push, to pull, to wound or to poison with damage that goes on is worth nothing
   beyond the condition that comes with it.
@@ -962,11 +975,9 @@ Limits of the rule, accepted as they are:
   themselves.
 - The bonus-action step is reached only on a turn that got as far as attacking or casting. A turn whose action went
   to a heal or a buff ends before it.
-- A legendary action is chosen by a simpler rule (see [What the engine plays now](#what-the-engine-plays-now)): full
-  average damage on both sides, with no chance of a hit or a failed save and no cap at the Hit Points left. An option
-  without damage is used only when there is no attack to make, and only on somebody it does something new to. So a boss
-  casts Fear, Command, Hold Monster or Invisibility between the turns of others only when nobody is near enough to
-  strike, or when it has no option that strikes: the vampire as a bat or as mist.
+- A legendary action is not saved up: the best option of the moment is taken if it is worth anything, though the next turn
+  to end might offer a better one. Whom an option attacks is settled before what it is worth: the nearest, not the one that
+  it would do the most to.
 
 ### Whom a creature attacks
 

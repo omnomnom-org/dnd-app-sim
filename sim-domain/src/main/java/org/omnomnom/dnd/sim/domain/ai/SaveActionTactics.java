@@ -1,13 +1,12 @@
 package org.omnomnom.dnd.sim.domain.ai;
 
-import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.DoubleSupplier;
+import org.omnomnom.dnd.sim.domain.combat.Aim;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.Conditions;
 import org.omnomnom.dnd.sim.domain.combat.Limits;
@@ -82,6 +81,10 @@ final class SaveActionTactics {
      * @param value what it expects of the use, in damage
      */
     private record Plan(SaveAction action, List<Cell> aims, double value) {
+
+        static Plan of(SaveAction action, Aim aim) {
+            return new Plan(action, aim.cells(), aim.value());
+        }
 
         /** A use that is only hoped for: worth {@code value} once the creature has closed in on its target. */
         static Plan onceClose(SaveAction action, double value) {
@@ -224,9 +227,7 @@ final class SaveActionTactics {
 
     /** What the action is worth against {@code target} alone, aimed at it from here or once the creature has closed in on it. */
     private static double worthTo(TurnApi api, SaveAction action, Combatant target) {
-        return api.saveActionVictims(action, target.position()).contains(target)
-                ? worth(api, action, target)
-                : worthOnceClose(api, action, target);
+        return aimedAt(api, action, target).map(Plan::value).orElseGet(() -> worthOnceClose(api, action, target));
     }
 
     private static Optional<Plan> bestFromHere(TurnApi api, List<SaveAction> actions, Combatant attacked) {
@@ -237,19 +238,12 @@ final class SaveActionTactics {
     }
 
     private static boolean isForOne(SaveAction action) {
-        return creaturesAimedAt(action) == 1;
-    }
-
-    /** How many creatures the action is aimed at one by one; 0 for one with an area. */
-    private static int creaturesAimedAt(SaveAction action) {
-        return action.area() instanceof Area.Single each ? each.creatures() : 0;
+        return action.area() instanceof Area.Single each && each.creatures() == 1;
     }
 
     /** The action aimed at {@code target}; empty when it does not catch it from where the creature stands. */
     private static Optional<Plan> aimedAt(TurnApi api, SaveAction action, Combatant target) {
-        return api.saveActionVictims(action, target.position()).contains(target)
-                ? Optional.of(new Plan(action, List.of(target.position()), worth(api, action, target)))
-                : Optional.empty();
+        return Aim.at(api, action, target, victim -> worth(api, action, victim)).map(aim -> Plan.of(action, aim));
     }
 
     /** Those of {@code actions} whose limits let the creature use them now. The engine is not asked about none. */
@@ -285,28 +279,9 @@ final class SaveActionTactics {
         return closerChangesNothing ? 0 : worth(api, action, damageTarget);
     }
 
-    /**
-     * The aim that makes the action worth the most from where the creature stands, among the cells of the conscious
-     * opponents; the first of equally good aims wins. A spell for several creatures is aimed at those it is worth the most
-     * against. Empty when no aim catches anybody.
-     */
+    /** The aim that makes the action worth the most from where the creature stands; empty when no aim catches anybody. */
     private static Optional<Plan> bestAim(TurnApi api, SaveAction action) {
-        int creatures = creaturesAimedAt(action);
-        if (creatures > 1) {
-            List<Plan> each = api.enemies().stream().map(o -> aimedAt(api, action, o)).flatMap(Optional::stream).filter(plan -> plan.value() > 0)
-                    .sorted(Comparator.comparingDouble(Plan::value).reversed()).limit(creatures).toList();
-            return each.isEmpty() ? Optional.empty() : Optional.of(new Plan(action, each.stream().flatMap(plan -> plan.aims().stream()).toList(),
-                    each.stream().mapToDouble(Plan::value).sum()));
-        }
-        List<Plan> plans = new ArrayList<>();
-        for (Combatant opponent : api.enemies()) {
-            Cell aim = opponent.position();
-            List<Combatant> caught = api.saveActionVictims(action, aim);
-            if (!caught.isEmpty()) {
-                plans.add(new Plan(action, List.of(aim), caught.stream().mapToDouble(c -> worth(api, action, c)).reduce(0, Double::sum)));
-            }
-        }
-        return Picks.firstMax(plans, Plan::value);
+        return Aim.best(api, action, victim -> worth(api, action, victim)).map(aim -> Plan.of(action, aim));
     }
 
     /**

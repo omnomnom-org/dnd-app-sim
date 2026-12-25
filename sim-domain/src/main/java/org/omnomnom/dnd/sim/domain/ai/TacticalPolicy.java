@@ -9,13 +9,17 @@ import java.util.function.DoubleSupplier;
 import java.util.function.ToDoubleFunction;
 import java.util.function.ToIntFunction;
 import java.util.stream.Stream;
+import org.omnomnom.dnd.sim.domain.combat.Aim;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.AttackRoutine;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.Conditions;
 import org.omnomnom.dnd.sim.domain.combat.Feature;
+import org.omnomnom.dnd.sim.domain.combat.Outlook;
 import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
+import org.omnomnom.dnd.sim.domain.combat.SaveAction;
+import org.omnomnom.dnd.sim.domain.combat.SelfSpell;
 import org.omnomnom.dnd.sim.domain.combat.TurnApi;
 import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
@@ -73,7 +77,31 @@ public final class TacticalPolicy {
 
     /** Build the shared tactical policy with the given weights. */
     public static TurnPolicy create(TacticsWeights weights) {
-        return api -> act(api, weights);
+        return new Shared(weights);
+    }
+
+    /** The policy with its weights: what a creature does on its turn, and what it makes of its legendary options. */
+    private record Shared(TacticsWeights weights) implements TurnPolicy {
+
+        @Override
+        public void act(TurnApi api) {
+            TacticalPolicy.act(api, weights);
+        }
+
+        @Override
+        public double worthOf(Outlook outlook, AttackProfile attack, Combatant target) {
+            return LegendaryTactics.worthOf(outlook, attack, target);
+        }
+
+        @Override
+        public Optional<Aim> bestAim(Outlook outlook, SaveAction action) {
+            return LegendaryTactics.bestAim(outlook, action);
+        }
+
+        @Override
+        public double worthOf(Outlook outlook, SelfSpell spell) {
+            return LegendaryTactics.worthOf(outlook, spell);
+        }
     }
 
     // ---- weapons and threat --------------------------------------------------------------------

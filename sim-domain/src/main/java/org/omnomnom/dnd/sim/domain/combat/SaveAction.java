@@ -188,6 +188,11 @@ public record SaveAction(
         return spell != null && spell.concentration();
     }
 
+    /** Whether a creature that uses it on somebody hides no longer: it casts a spell, or it hurts whom it catches. */
+    public boolean givesItsUserAway() {
+        return spell != null || dealsDamage();
+    }
+
     /** Whether it deals damage at all. */
     public boolean dealsDamage() {
         return damage != null;

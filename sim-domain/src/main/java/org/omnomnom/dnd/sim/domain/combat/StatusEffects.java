@@ -241,6 +241,11 @@ final class StatusEffects {
         return all(e -> e.limits().compulsion() == what);
     }
 
+    /** Whether an effect grants the condition only until its bearer does something: attacks, hurts somebody or casts a spell. */
+    boolean lastsUntilADeed(Condition c) {
+        return any(e -> e.grants(c) && e.limits().endedBy().contains(Limits.EndedBy.OWN_DEED));
+    }
+
     /** The source ids of the effects that grant the condition (may repeat). */
     List<String> sourcesOf(Condition c) {
         return sourcesOf(e -> e.grants(c));

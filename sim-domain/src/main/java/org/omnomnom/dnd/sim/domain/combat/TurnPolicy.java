@@ -1,11 +1,42 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
-/** Decides what one creature does on its turn by calling the {@link TurnApi}. */
+import java.util.Optional;
+
+/**
+ * Decides what one creature does on its turn by calling the {@link TurnApi}, and what the options of its legendary actions are worth
+ * to it at the end of somebody else's turn. {@link LegendaryActions} takes the option that is worth the most, and none that is worth
+ * nothing.
+ *
+ * <p>A policy that does not say what it thinks of them expects of an option the average damage, as if every attack hit and every
+ * save failed; what does something new to a creature without damage is worth less to it than any damage.
+ */
 @FunctionalInterface
 public interface TurnPolicy {
 
     /** A policy that ends the turn immediately. */
     TurnPolicy IDLE = api -> {};
 
+    /** Less than any damage, and more than nothing. */
+    double LEAST = Double.MIN_VALUE;
+
     void act(TurnApi api);
+
+    /** What the creature expects of this attack at {@code target}, once it is where it can make it. */
+    default double worthOf(Outlook outlook, AttackProfile attack, Combatant target) {
+        return attack.averageDamageTo(target);
+    }
+
+    /** Where it would aim this save action from where it stands, and what it expects of that; empty when no aim catches anybody. */
+    default Optional<Aim> bestAim(Outlook outlook, SaveAction action) {
+        return Aim.best(outlook, action, victim -> {
+            double damage = action.averageDamageTo(victim);
+            boolean somethingNew = action.onFail().stream().anyMatch(rider -> !rider.isNothingNewTo(victim));
+            return damage == 0 && somethingNew ? LEAST : damage;
+        });
+    }
+
+    /** What it expects of casting this spell on itself. */
+    default double worthOf(Outlook outlook, SelfSpell spell) {
+        return spell.effect().isNothingNewTo(outlook.self()) ? 0 : LEAST;
+    }
 }

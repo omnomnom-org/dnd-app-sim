@@ -651,6 +651,11 @@ public final class Combatant {
         return effects.leavesActionOrBonus();
     }
 
+    /** Whether it is Invisible only for as long as it attacks nobody, hurts nobody and casts no spell. */
+    public boolean isHiddenUntilItActs() {
+        return effects.lastsUntilADeed(Condition.INVISIBLE);
+    }
+
     /** Whether something holds this creature that it could try to escape from. */
     public boolean isHeld() {
         return !effects.holds().isEmpty();

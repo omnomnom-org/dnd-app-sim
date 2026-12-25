@@ -292,10 +292,6 @@ class MonsterDamageAuditTest {
         return out;
     }
 
-    private static OptionalDouble strongest(List<String> names, Map<String, Double> attacks) {
-        return names.stream().filter(attacks::containsKey).mapToDouble(attacks::get).max();
-    }
-
     /** The parts with one in place of the last {@code count}, which deal no more than the others in the one stat block that says so. */
     private static List<Slot> oneForSeveral(List<Slot> slots, Replacement swap, Attacks attacks) {
         List<Slot> parts = new ArrayList<>(slots.subList(0, slots.size() - swap.count()));
@@ -588,9 +584,9 @@ class MonsterDamageAuditTest {
 
     /**
      * What a legendary action is best spent on against one creature standing next to the monster: an attack
-     * ({@code saveAction} is null) or the save action of that name, and the average damage that makes it the best.
+     * ({@code saveAction} is null) or the save action of that name, and the damage expected of it, which makes it the best.
      */
-    private record LegendaryChoice(String saveAction, double damage) {
+    private record LegendaryChoice(String saveAction, double expected) {
 
         /** The choice in the words used for what the engine logged. */
         String describe() {
@@ -604,24 +600,25 @@ class MonsterDamageAuditTest {
 
     /**
      * The legendary option worth the most against one creature in reach, the first of equals in stat-block order: an
-     * option that makes an attack is worth its strongest attack, one that forces a saving throw for damage what a
-     * failed save takes, and so is one that uses an action by name which does. Empty when no option is any of them.
+     * option that makes an attack is worth its strongest attack, one that forces a saving throw what that is expected to take,
+     * and so is one that uses an action by name which does. The creature does nothing that could be denied it. Empty when no
+     * option is any of them, or none is expected to do any damage.
      */
-    private static Optional<LegendaryChoice> printedLegendaryChoice(MonsterSource src, Map<String, Double> attacks) {
+    private static Optional<LegendaryChoice> printedLegendaryChoice(MonsterSource src, Attacks attacks) {
         Map<String, PrintedSave> saves = printedSaves(src);
         LegendaryChoice best = null;
         for (MonsterMechanics.LegendaryOption option : src.mechanics().legendaryOptions()) {
-            OptionalDouble attack = strongest(option.attacks(), attacks);
+            OptionalDouble attack = attacks.most(option.attacks(), attacks::worth);
             LegendaryChoice choice = null;
             if (attack.isPresent()) {
                 choice = new LegendaryChoice(null, attack.getAsDouble());
             } else if (option.attacks().isEmpty() && saves.containsKey(option.name())
                     && saves.get(option.name()).section().equals(LEGENDARY_ACTION)) {
-                choice = new LegendaryChoice(option.name(), saves.get(option.name()).damage());
+                choice = new LegendaryChoice(option.name(), saves.get(option.name()).expected());
             } else if (option.use() != null && saves.containsKey(option.use())) {
-                choice = new LegendaryChoice(option.use(), saves.get(option.use()).damage());
+                choice = new LegendaryChoice(option.use(), saves.get(option.use()).expected());
             }
-            if (choice != null && (best == null || choice.damage() > best.damage())) {
+            if (choice != null && choice.expected() > (best == null ? 0 : best.expected())) {
                 best = choice;
             }
         }
@@ -1749,8 +1746,7 @@ class MonsterDamageAuditTest {
         int attackers = 0;
         int savers = 0;
         for (MonsterSource src : sources) {
-            Map<String, Double> attacks = printedAttacks(src);
-            Optional<LegendaryChoice> printed = printedLegendaryChoice(src, attacks);
+            Optional<LegendaryChoice> printed = printedLegendaryChoice(src, Attacks.at(src, armorClassAgainst(src)).besideAnEnemy(src));
             withLegendaryActions += src.mechanics().legendaryOptions().isEmpty() ? 0 : 1;
             attackers += printed.filter(choice -> choice.saveAction() == null).isPresent() ? 1 : 0;
             savers += printed.filter(choice -> choice.saveAction() != null).isPresent() ? 1 : 0;
@@ -1765,13 +1761,13 @@ class MonsterDamageAuditTest {
             }
         }
         // 32 stat blocks have legendary actions. In 30 of them an option is an attack or forces a saving throw that is
-        // played: next to a lone target 21 are best off attacking and 9 using the save action (the adult and ancient
-        // black, brass and copper dragons; the kraken, whose Storm Bolt uses its Lightning Strike; and the lich and the
-        // solar, which have no option that is an attack: the solar's Blinding Gaze deals no damage, and is used for want of
-        // anything better).
+        // played: next to a lone target 23 are best off attacking and 6 using the save action (the adult and ancient
+        // black and brass dragons; the kraken, whose Storm Bolt uses its Lightning Strike; and the lich, which has no option that
+        // is an attack). The solar has none either, and keeps its legendary action: its Blinding Gaze deals no damage, and takes
+        // nothing from a creature that does nothing.
         assertThat(withLegendaryActions).isEqualTo(32);
-        assertThat(attackers).isEqualTo(21);
-        assertThat(savers).isEqualTo(9);
+        assertThat(attackers).isEqualTo(23);
+        assertThat(savers).isEqualTo(6);
         assertThat(differences).as("monsters whose legendary action in the engine is not the best one their stat block offers").isEmpty();
     }
 }
