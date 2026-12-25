@@ -189,7 +189,7 @@ class MonsterSaveActionsTest {
             }
         }
         return new MonsterMechanics(routines, replacements, legendaryUses, legendaryOptions, Map.of(), Map.of(), Map.of(),
-                Map.of(), null, rows, transcribed);
+                Map.of(), null, rows, transcribed, null);
     }
 
     private static MonsterSource monster(List<ActionRow> actions, List<DamageRow> damage, MonsterMechanics mechanics) {
@@ -634,7 +634,7 @@ class MonsterSaveActionsTest {
         MonsterMechanics m = new MonsterMechanics(List.of(), List.of(), 3,
                 List.of(option("Teleport"), option(BURST, BITE)), Map.of(), Map.of(), Map.of(),
                 Map.of(BITE, new OnHit(List.of(), List.of("prone"))), null, List.of(new Row(MonsterFidelity.SECTION_ACTION, BREATH, "save")),
-                List.of(prose().unread("deafened").build(), burst().build()));
+                List.of(prose().unread("deafened").build(), burst().build()), null);
         MonsterTemplate t = MonsterCompiler.compile(monster(
                 List.of(BITE_ROW, BREATH_ROW, saveRow(BURST_ID, LEGENDARY_ACTION, BURST, CON, 20, null, null)),
                 List.of(BITE_DAMAGE, BREATH_DAMAGE, new DamageRow(BURST_ID, 0, 9, 6, 0, 31, COLD)), m));
@@ -696,7 +696,7 @@ class MonsterSaveActionsTest {
         MonsterMechanics m = new MonsterMechanics(List.of(), List.of(), 0, List.of(), Map.of(), Map.of(), Map.of(),
                 Map.of(BITE, new OnHit(List.of(), List.of("prone"))), null,
                 List.of(new Row(MonsterFidelity.SECTION_TRAIT, "Pack Tactics", "other"), new Row(MonsterFidelity.SECTION_ACTION, BREATH, "save")),
-                List.of(prose().unread("frightened", "deafened").build()));
+                List.of(prose().unread("frightened", "deafened").build()), null);
         MonsterTemplate t = MonsterCompiler.compile(monster(List.of(BITE_ROW, BREATH_ROW), List.of(BITE_DAMAGE, BREATH_DAMAGE), m));
         assertThat(t.saveActions()).hasSize(1);
         // Two things unread, one gap; after what the attacks do on a hit and before the other rows.

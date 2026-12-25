@@ -19,17 +19,30 @@ import tools.jackson.databind.json.JsonMapper;
  * fights, transcribed ahead of time by the generator in this module's tests and committed. The seed tables hold each
  * action as one row; this file adds the sentences (Multiattack, legendary actions), says how each attack's damage rows
  * relate to its text and what a hit does beyond damage ({@link EffectsReader}), says where each action that forces a
- * saving throw lands and what a failure and a success do ({@link SaveActionsReader}), and gives a kind to every other
+ * saving throw lands and what a failure and a success do ({@link SaveActionsReader}), what a monster casts, and gives a kind to every other
  * row, among them the traits and reactions the engine plays ({@link TraitsReader}).
  */
 final class MonsterMechanicsFile {
 
     static final String RESOURCE = "/mechanics/monster-mechanics.json";
 
+    /** What the file says of spells, in the words the generator writes too. */
+    static final String SPELLCASTING = "spellcasting";
+    static final String DC = "dc";
+    static final String ATTACK_BONUS = "attackBonus";
+    static final String SPELLS = "spells";
+    static final String PER_DAY = "perDay";
+    static final String SET_ASIDE = "setAside";
+    static final String ON_ITSELF = "onItself";
+    static final String MOVE = "move";
+    static final String HALF_FLY_SPEED = "half-fly-speed";
+
     private static final String ATTACKS = "attacks";
     private static final String ABILITIES = "abilities";
     private static final String COUNT = "count";
     private static final String USE = "use";
+    private static final String SPELL = "spell";
+    private static final String LEVEL = "level";
     private static final String HALF_SPEED = "half-speed";
 
     /** The stat-block sections whose rows the file lists with a kind: the JSON property, and the section it means. */
@@ -79,7 +92,7 @@ final class MonsterMechanicsFile {
                 legendary.path("uses").asInt(0),
                 list(legendary.path("options"), MonsterMechanicsFile::legendaryOption),
                 flat, conditional, limited, EffectsReader.onHit(slug, m.path("effects")), regeneration(m.path("regeneration")), rows(slug, m),
-                SaveActionsReader.read(slug, m.path("saves")));
+                SaveActionsReader.read(slug, m.path("saves")), spellcasting(m.path(SPELLCASTING)));
     }
 
     /** Damage a hit deals only at certain times: the seed's damage row, and, for a condition the engine plays, when. */
@@ -98,28 +111,60 @@ final class MonsterMechanicsFile {
 
     private static MonsterMechanics.Routine routine(JsonNode r) {
         List<MonsterMechanics.Step> steps = list(r.path("steps"), s -> new MonsterMechanics.Step(
-                s.path(COUNT).asInt(1), strings(s.path(ATTACKS)), abilities(s.path(ABILITIES))));
+                s.path(COUNT).asInt(1), strings(s.path(ATTACKS)), abilities(s.path(ABILITIES)), spells(s.path(ABILITIES))));
         return new MonsterMechanics.Routine(steps, r.path("condition").asString(null));
     }
 
     private static MonsterMechanics.Replacement replacement(JsonNode r) {
         return new MonsterMechanics.Replacement(
-                r.path(COUNT).asInt(1), r.path("target").asString(null), strings(r.path(ATTACKS)), abilities(r.path(ABILITIES)));
+                r.path(COUNT).asInt(1), r.path("target").asString(null), strings(r.path(ATTACKS)), abilities(r.path(ABILITIES)),
+                spells(r.path(ABILITIES)));
     }
 
     private static MonsterMechanics.LegendaryOption legendaryOption(JsonNode o) {
-        String move = o.path("move").asString("");
+        String move = o.path(MOVE).asString("");
         int teleportFt = o.path("teleportFt").asInt(0);
         // A teleport, and a move the stat block says does not provoke, draw no opportunity attacks.
         boolean provokes = move.equals(HALF_SPEED);
         return new MonsterMechanics.LegendaryOption(
                 o.path("name").asString(), strings(o.path(ATTACKS)), move.startsWith(HALF_SPEED), teleportFt, provokes,
-                o.path(USE).asString(null), o.path(SaveActionsReader.ONCE_PER_ROUND).asBoolean(false));
+                o.path(USE).asString(null), o.path(SaveActionsReader.ONCE_PER_ROUND).asBoolean(false), spellOption(o));
     }
 
-    /** An ability by the name of its action: a named use, or Spellcasting for a spell cast through it. */
+    private static MonsterMechanics.SpellOption spellOption(JsonNode o) {
+        if (!o.has(SPELL)) {
+            return null;
+        }
+        return new MonsterMechanics.SpellOption(
+                spell(o), o.path(ON_ITSELF).asBoolean(false), number(o, DC), o.path(MOVE).asString("").equals(HALF_FLY_SPEED));
+    }
+
+    private static MonsterMechanics.Spellcasting spellcasting(JsonNode s) {
+        if (!s.isObject()) {
+            return null;
+        }
+        List<MonsterMechanics.ListedSpell> spells = new ArrayList<>();
+        s.path(SPELLS).properties().forEach(e -> spells.add(new MonsterMechanics.ListedSpell(
+                new MonsterMechanics.Spell(e.getKey(), e.getValue().path(LEVEL).asInt()), number(e.getValue(), PER_DAY))));
+        return new MonsterMechanics.Spellcasting(number(s, DC), number(s, ATTACK_BONUS), spells, strings(s.path(SET_ASIDE)));
+    }
+
+    /** The actions of the stat block that a part of a Multiattack names. */
     private static List<String> abilities(JsonNode abilities) {
-        return list(abilities, a -> a.has(USE) ? a.get(USE).asString() : "Spellcasting");
+        return abilities.valueStream().filter(a -> a.has(USE)).map(a -> a.get(USE).asString()).toList();
+    }
+
+    /** The spells that a part of a Multiattack names. */
+    private static List<MonsterMechanics.Spell> spells(JsonNode abilities) {
+        return abilities.valueStream().filter(a -> a.has(SPELL)).map(MonsterMechanicsFile::spell).toList();
+    }
+
+    private static MonsterMechanics.Spell spell(JsonNode cast) {
+        return new MonsterMechanics.Spell(cast.get(SPELL).asString(), cast.path(LEVEL).asInt());
+    }
+
+    private static Integer number(JsonNode parent, String property) {
+        return parent.has(property) ? parent.get(property).asInt() : null;
     }
 
     private static List<MonsterMechanics.Row> rows(String slug, JsonNode m) {

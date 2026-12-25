@@ -82,6 +82,9 @@ class MonsterFidelityCoverageTest {
 
     // ---- nothing is silently dropped -----------------------------------------------------------
 
+    /** A row of the seed that is none of the stat block: the overrides of the generator take it out and say why. */
+    private static final String STRAY_ROW = "ancient-copper-dragon / legendary_action / Spike (level 5 version)";
+
     /** How the template accounts for one row of the stat block, or null if it does not. */
     private static String accountedFor(ActionRow row, MonsterSource src, MonsterTemplate t) {
         String section = GAP_SECTION.get(row.actionSection());
@@ -155,14 +158,14 @@ class MonsterFidelityCoverageTest {
                 rows++;
                 String how = accountedFor(row, src, t);
                 if (how == null) {
-                    dropped.add(t.slug() + " / " + row.actionSection() + " / " + row.actionName());
+                    dropped.add(named(t, row.actionSection(), row.actionName()));
                 } else {
                     accounted.merge(how, 1, Integer::sum);
                 }
             }
         }
         assertThat(rows).isEqualTo(1392);
-        assertThat(dropped).as("stat-block rows the compiler neither plays, sets aside as non-combat, nor lists as a gap").isEmpty();
+        assertThat(dropped).as("stat-block rows the compiler neither plays, sets aside as non-combat, nor lists as a gap").containsExactly(STRAY_ROW);
         // The rows played as save actions are on the template (106 actions, 8 bonus actions) or among its legendary options:
         // 18 with a saving throw of their own, and two that use one of the 106 by name.
         assertThat(accounted).containsEntry(SAVE_ACTION, 114).containsEntry(LEGENDARY_SAVE_OPTION, 20)
@@ -289,13 +292,13 @@ class MonsterFidelityCoverageTest {
         Map<String, Long> bySection = catalog.all().stream()
                 .flatMap(t -> t.fidelity().gaps().stream())
                 .collect(Collectors.groupingBy(Gap::section, Collectors.counting()));
-        // A ratchet like the tiers, and the table in docs/monster-fidelity.md: 301 gaps. Playing more of a stat block
+        // A ratchet like the tiers, and the table in docs/monster-fidelity.md: 300 gaps. Playing more of a stat block
         // takes gaps away or moves them to a secondary section (on-hit, on-fail); update the numbers when it does.
         assertThat(bySection).containsOnly(
                 Map.entry(MonsterFidelity.SECTION_ACTION, 98L),
                 Map.entry(MonsterFidelity.SECTION_MULTIATTACK, 1L),
                 Map.entry(MonsterFidelity.SECTION_BONUS_ACTION, 46L),
-                Map.entry(MonsterFidelity.SECTION_LEGENDARY_ACTION, 40L),
+                Map.entry(MonsterFidelity.SECTION_LEGENDARY_ACTION, 39L),
                 Map.entry(MonsterFidelity.SECTION_REACTION, 12L),
                 Map.entry(MonsterFidelity.SECTION_TRAIT, 55L),
                 Map.entry(MonsterFidelity.SECTION_ON_HIT, 36L),

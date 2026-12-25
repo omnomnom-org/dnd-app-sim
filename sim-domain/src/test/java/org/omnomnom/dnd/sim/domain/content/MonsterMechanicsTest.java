@@ -49,7 +49,7 @@ class MonsterMechanicsTest {
         SaveAction tail = new SaveAction(
                 "bonus-action", "Tail Sweep", Shape.SINGLE, 0, 0, 10, false, List.of(), false, false, List.of(), List.of("prone"), null, false, null, null);
         MonsterMechanics mechanics = new MonsterMechanics(
-                List.of(), List.of(), 0, List.of(), Map.of(), Map.of(), Map.of(), Map.of(), null, List.of(), List.of(FIRE_BREATH, tail));
+                List.of(), List.of(), 0, List.of(), Map.of(), Map.of(), Map.of(), Map.of(), null, List.of(), List.of(FIRE_BREATH, tail), null);
 
         assertThat(mechanics.saveActions()).containsExactly(FIRE_BREATH, tail);
     }
@@ -58,7 +58,7 @@ class MonsterMechanicsTest {
     void itsListsCannotBeChangedAfterwards() {
         List<SaveAction> given = new ArrayList<>(List.of(FIRE_BREATH));
         MonsterMechanics mechanics = new MonsterMechanics(
-                List.of(), List.of(), 0, List.of(), Map.of(), Map.of(), Map.of(), Map.of(), null, List.of(), given);
+                List.of(), List.of(), 0, List.of(), Map.of(), Map.of(), Map.of(), Map.of(), null, List.of(), given, null);
         given.clear();
         assertThat(mechanics.saveActions()).containsExactly(FIRE_BREATH);
         List<SaveAction> held = mechanics.saveActions();

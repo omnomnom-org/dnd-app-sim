@@ -22,6 +22,8 @@ import org.omnomnom.dnd.sim.domain.combat.AttackWhen;
 import org.omnomnom.dnd.sim.domain.combat.ForcedMove;
 import org.omnomnom.dnd.sim.domain.combat.Limits;
 import org.omnomnom.dnd.sim.domain.combat.Rider;
+import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.Spell;
+import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.SpellOption;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.Aura;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.ConditionalDamage;
@@ -169,13 +171,14 @@ class MonsterMechanicsFileTest {
     }
 
     @Test
-    void readsSwapsAndNamesASpellByTheActionThatCastsIt() {
+    void readsSwapsForAttacksAbilitiesAndSpells() {
         assertThat(of("werewolf-hybrid").replacements()).containsExactly(new Replacement(1, null, List.of(BITE), List.of()));
         assertThat(of("guardian-naga").replacements()).containsExactly(new Replacement(0, null, List.of(), List.of("Poisonous Spittle")));
         assertThat(of("chimera").replacements()).containsExactly(new Replacement(1, "Claw", List.of(), List.of("Fire Breath")));
-        assertThat(of("adult-red-dragon").replacements()).containsExactly(new Replacement(1, null, List.of(), List.of("Spellcasting")));
+        assertThat(of("adult-red-dragon").replacements()).containsExactly(
+                new Replacement(1, null, List.of(), List.of(), List.of(new Spell("Scorching Ray", 2))));
         assertThat(of("ancient-gold-dragon").replacements())
-                .containsExactly(new Replacement(1, null, List.of(), List.of("Spellcasting", "Weakening Breath")));
+                .containsExactly(new Replacement(1, null, List.of(), List.of("Weakening Breath"), List.of(new Spell("Guiding Bolt", 4))));
     }
 
     @Test
@@ -203,8 +206,8 @@ class MonsterMechanicsFileTest {
         MonsterMechanics dragon = of("adult-red-dragon");
         assertThat(dragon.legendaryUses()).isEqualTo(3);
         assertThat(dragon.legendaryOptions()).containsExactly(
-                new LegendaryOption("Commanding Presence", List.of(), false, 0, false, null, false),
-                new LegendaryOption("Fiery Rays", List.of(), false, 0, false, null, false),
+                new LegendaryOption("Commanding Presence", List.of(), false, 0, false, null, true, new SpellOption(new Spell("Command", 2), false, null, false)),
+                new LegendaryOption("Fiery Rays", List.of(), false, 0, false, null, true, new SpellOption(new Spell("Scorching Ray", 2), false, null, false)),
                 new LegendaryOption("Pounce", List.of(REND), true, 0, true, null, false));
         assertThat(of("unicorn").legendaryOptions())
                 .contains(new LegendaryOption("Charging Horn", List.of("Radiant Horn"), true, 0, false, null, false));
@@ -223,7 +226,7 @@ class MonsterMechanicsFileTest {
                 .contains(new LegendaryOption("Storm Bolt", List.of(), false, 0, false, "Lightning Strike", false));
         assertThat(of("mummy-lord").legendaryOptions())
                 .contains(new LegendaryOption("Glare", List.of(), false, 0, false, "Dreadful Glare", true));
-        assertThat(MECHANICS.values().stream().flatMap(m -> m.legendaryOptions().stream()).filter(o -> o.use() != null || o.oncePerRound()))
+        assertThat(MECHANICS.values().stream().flatMap(m -> m.legendaryOptions().stream()).filter(o -> o.use() != null || o.oncePerRound() && o.cast() == null))
                 .extracting(LegendaryOption::name).containsExactlyInAnyOrder("Storm Bolt", "Glare");
         // "... it uses Consume Memories and regains 5 (1d10) Hit Points."
         assertThat(of("aboleth").legendaryOptions()).contains(new LegendaryOption("Psychic Drain", List.of(), false, 0, false, null, false));
