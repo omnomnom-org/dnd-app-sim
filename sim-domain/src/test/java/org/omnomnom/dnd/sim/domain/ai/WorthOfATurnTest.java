@@ -10,6 +10,7 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
@@ -24,6 +25,7 @@ import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
+import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
@@ -31,6 +33,7 @@ import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Side;
+import org.omnomnom.dnd.sim.domain.dice.Dice;
 import org.omnomnom.dnd.sim.domain.grid.Area;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
@@ -152,6 +155,24 @@ class WorthOfATurnTest {
     @CsvSource({"3, wizard", "2, fighter", "0, fighter"})
     void itAttacksTheWizardUntilTheGreatSpellsAreSpent(int highestSlot, String attacked) {
         assertThat(attackedBy(monster(), fighter(7, 5), wizard(highestSlot))).containsExactly(attacked);
+    }
+
+    /**
+     * Two that are as dangerous as each other are equal to the last bit, one by a spell attack and one by a blow, whatever the
+     * number: the first of them is attacked, on either side of the monster and in either order.
+     */
+    @ParameterizedTest
+    @ValueSource(ints = {7, 11, 14, 27, 28})
+    void aSpellAttackAndABlowThatDealTheSameAreEqual(int damage) {
+        Spell ray = new Spell("ray", "Ray", 0, Spell.CastingTime.ACTION, 60, false,
+                SpellKind.AttackDamage.of((slot, level) -> Dice.of(0, 1, damage), DamageType.FIRE));
+
+        assertThat(attackedBy(monster(), swordsman(damage), caster(hero(WIZARD, 5, 5), 0, List.of(ray)))).containsExactly(FIGHTER);
+        assertThat(attackedBy(monster(), caster(hero(WIZARD, 5, 5), 0, List.of(ray)), swordsman(damage))).containsExactly(WIZARD);
+    }
+
+    private static Combatant swordsman(int damage) {
+        return new Combatant(hero(FIGHTER, 7, 5).attacks(List.of(sword(damage))).build());
     }
 
     /** At 30 a turn if all of it hits, 18 expected, nobody is feared the more: of two such the nearer is attacked. */

@@ -110,36 +110,40 @@ public final class TacticalPolicy {
         return dangerOf(c) * ASSUMED_HIT;
     }
 
-    /** The same on the scale of {@link #threatOf}, as if every attack hit: for a creature that casts no damage spell just that. */
+    /**
+     * The same on the scale of {@link #threatOf}, as if every attack hit: just that for a creature that casts no damage spell.
+     * Spell attacks and weapons are on it without rounding, so that two creatures that are as dangerous as each other are equal.
+     */
     private static double dangerOf(Combatant c) {
-        return Math.max(threatOf(c), bestCast(c, ASSUMED_HIT) / ASSUMED_HIT);
+        return Math.max(threatOf(c), bestCast(c, 1));
     }
 
     /**
-     * What the creature's best damage spell is expected to deal to one other: of its cantrips and of the spells it has a slot
-     * for, each from the highest slot it has left. A creature that has none, or no slot for one, casts nothing.
+     * What the creature's best damage spell is worth against one other, on the scale of {@link #threatOf}: of its cantrips and
+     * of the spells it has a slot for, each from the highest slot it has left. A creature that has none, or no slot for one,
+     * casts nothing.
      *
-     * @param chanceToHit the chance that a spell attack of it hits
+     * @param hits how the chance that its spell attacks hit compares with the assumed one: 1 for nobody in particular
      */
-    private static double bestCast(Combatant c, double chanceToHit) {
+    private static double bestCast(Combatant c, double hits) {
         double best = 0;
         for (Spell cantrip : c.cantrips()) {
-            best = Math.max(best, expectedOfACast(c, cantrip, 0, chanceToHit));
+            best = Math.max(best, worthOfACast(c, cantrip, 0, hits));
         }
         List<Integer> slots = c.availableSlotLevels();
         int highest = slots.isEmpty() ? 0 : slots.getLast();
         for (Spell spell : c.spells()) {
             if (spell.level() <= highest) {
-                best = Math.max(best, expectedOfACast(c, spell, highest, chanceToHit));
+                best = Math.max(best, worthOfACast(c, spell, highest, hits));
             }
         }
         return best;
     }
 
-    private static double expectedOfACast(Combatant c, Spell spell, int slotLevel, double chanceToHit) {
+    private static double worthOfACast(Combatant c, Spell spell, int slotLevel, double hits) {
         return switch (spell.kind()) {
-            case SpellKind.AttackDamage ad -> raysOf(c, spell, ad, slotLevel) * averageRay(c, ad, slotLevel) * chanceToHit;
-            case SpellKind.SaveDamage sd -> sd.damage().at(slotLevel, c.level()).mean() * shareAfterASave(sd, ASSUMED_SAVE_FAIL);
+            case SpellKind.AttackDamage ad -> raysOf(c, spell, ad, slotLevel) * averageRay(c, ad, slotLevel) * hits;
+            case SpellKind.SaveDamage sd -> sd.damage().at(slotLevel, c.level()).mean() * shareAfterASave(sd, ASSUMED_SAVE_FAIL) / ASSUMED_HIT;
             case SpellKind.Control ctl -> 0;
             case SpellKind.Heal heal -> 0;
             case SpellKind.Buff buff -> 0;
@@ -688,7 +692,7 @@ public final class TacticalPolicy {
 
     /** What {@code enemy} is expected to deal in a turn that it spends on {@code victim}. */
     private static double expectedTurnAt(Combatant victim, Combatant enemy) {
-        double cast = bestCast(enemy, Footing.chanceToHit(enemy.spellAttackBonus(), victim));
+        double cast = bestCast(enemy, Footing.chanceToHit(enemy.spellAttackBonus(), victim) / ASSUMED_HIT) * ASSUMED_HIT;
         return Math.max(cast, expectedTurnDamage(enemy, Footing.FREE.against(victim)));
     }
 
