@@ -58,7 +58,10 @@ public final class TurnResources {
 
     void spendBonus() {
         bonus = false;
-        action &= !actionOrBonus;
+        if (actionOrBonus) {
+            action = false;
+            extraAttackActions = 0; // what a Haste gives is an action too
+        }
     }
 
     void spendMovement(int ft) {
@@ -176,10 +179,13 @@ public final class TurnResources {
      * levelled spell follows a Quickened one. Returns false, with nothing changed, if the turn does not allow it. It is
      * for a feature that casts on a hit, which only has the turn; a policy casts through {@link TurnApi#castSpell}.
      *
+     * <p>A creature with one of its action and its Bonus Action has no such spell: the hit is one of an action that has begun, though
+     * the turn counts it as spent only when the attack is resolved.
+     *
      * @param expendsSlot the cast expends a spell slot; false for one that a feature makes free
      */
     public boolean castLevelledSpellAsBonusAction(boolean expendsSlot) {
-        if (!bonus || quickened || expendsSlot && slotSpent) {
+        if (!bonus || actionOrBonus || quickened || expendsSlot && slotSpent) {
             return false;
         }
         spendBonus();
