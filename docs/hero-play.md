@@ -121,23 +121,20 @@ attacks, in range yet or not. With an ally to cover in range, or with no ally at
 caster stands. With allies to cover and none in range, the caster walks to the strongest first and casts only if that
 brought one into range: it does not spend the spell on itself alone when it has allies.
 
-**A hero on its own is weighed the same way, and may buff itself.** There is no rule against it; the worth of the
-action decides.
+**A hero with no ally to cover is weighed the same way, and may bless itself, but does not cast Haste on itself.**
 
 - **Bless does not pass.** About an eighth more damage over three rounds, less the slot, is worth less than the
   swing it costs. That is measured, not left out: when the rule was chosen, on a throwaway copy of the engine, a
   lone paladin made to cast Bless on itself whenever the spell had any value won 0.13, 0.16, 0.03 and 0.03 fewer of
   its fights at levels 3, 5, 11 and 17 than one that never did: the first turn is a quarter of a lone hero's fight.
   No lone hero of the libraries casts Bless.
-- **Haste can pass**, and a caster then casts it on itself: a legal and natural play (the seed's Haste: "Choose a
-  willing creature that you can see within range"). An attack more each round is worth half the creature's Attack
-  action, and +2 Armor Class 1: over three rounds and less 4.5 for the level 3 slot, that beats the turn given up
-  for any caster whose weapon is the best use of its action. Of the reference builds only the bard is one: alone it
-  casts Haste on itself 0.60 times a fight at level 11 and 0.67 times at level 17. **Since rules version 4 that costs
-  it a little:** over 4,800 fights at each level it wins 0.215 and 0.079, and 0.233 and 0.097 when lone casters are
-  forbidden to buff. Under rules version 3 it neither helped nor hurt (0.204 against 0.205, and 0.287 either way), but
-  a caster then counted as concentrating for the rest of the fight once it had cast anything that needs it, and cast
-  Haste 0.24 and 0.19 times a fight. Whether a lone caster should still do it is an open question for the owner.
+- **Haste would pass, and is left out by a rule of its own.** By the estimate an attack more each round, worth half the
+  creature's Attack action, and +2 Armor Class, worth 1, beat the turn given up over three rounds and less 4.5 for the
+  level 3 slot, for any caster whose weapon is the best use of its action. Measured it does not: of the reference
+  builds only the bard is such a caster, and over 4,800 fights at each level the lone bard that hastes itself wins
+  0.215 at level 11 and 0.079 at level 17, and 0.233 and 0.097 when it does not. A creature concentrates on one effect
+  at a time, and the Haste takes the place of a control spell. (Under rules version 3, when a second effect could be
+  laid over the first, it made no difference.) With an ally to cover, Haste goes where it is worth most, as before.
 
 ### The fallen in an area
 
@@ -175,8 +172,14 @@ after a spell of level 1 or higher in the same turn, no such spell can follow a 
 cast as an action can be Quickened. A sorcerer used to cast a levelled spell and then a Quickened cantrip, which
 that forbids. The same two spells are legal the other way round, so that is how the policy casts them: **the
 levelled spell Quickened, then the cantrip with the action.** It is the same slot, the same Sorcery Points and the
-same order of resolution, so a sorcerer's fights are what they were (a test holds three fights to their digests
-from before). After a cantrip or a weapon attack the Quickened cantrip is as before.
+same order of resolution. After a cantrip or a weapon attack the Quickened cantrip follows as before.
+
+**The second spell is aimed when it is cast.** It goes at the creature the sorcerer had in mind to damage. When the
+first spell has dropped that one to 0 Hit Points, or put it to sleep, it goes at the best-scored enemy in its range
+that is neither; at a sleeping one only when every conscious enemy sleeps; and never at a creature at 0 Hit Points.
+When that leaves nobody it is not cast, and what is left of the turn goes to whatever else reaches. Before, it was
+thrown at the fallen. A sorcerer's fight in which that never happens is what it was before the rule (a test holds
+three of them to their digests).
 
 ### Concentration
 
@@ -194,6 +197,9 @@ creature died, the spell left nothing behind in the first place) the caster is s
 no event is logged. Before, the field was set by the first such spell and never cleared, so the save against damage
 was rolled, and failed, over nothing, and the buff and mark steps were told "already concentrating" for the rest of
 the fight.
+
+**It ends with the fight.** A hero that goes from one fight of an adventuring day into the next, or takes a long rest,
+sustains nothing any more: no effect of its own that needs concentration is left on it, and its mark is gone.
 
 **The policy keeps what holds.** While it concentrates a caster considers no other spell that needs concentration:
 not in the action step, not in the buff step, not in the mark step. It never drops one effect for another.
@@ -276,6 +282,12 @@ and Prone conditions"), Hypnotic Pattern's text, and Divine Smite's casting time
 Also not in the seed and not built: the Constitution save against damage is DC 10 or half the damage "up to a
 maximum DC of 30"; the engine has no cap.
 
+**In the seed and not built yet: how Haste ends.** "When the spell ends, the target is Incapacitated and has a Speed of
+0 until the end of its next turn, as a wave of lethargy washes over it." Here a hasted creature just stops being
+hasted, whether the rounds ran out, the caster dropped or its concentration broke, so Haste is worth a little more than
+it should be. It is to come with the next package of hero play, which has conditions with an ending of their own to
+build it on (since rules version 5).
+
 **Where this stops short.** Hypnotic Pattern is modelled as the Incapacitated condition for a time, with "ends on
 damage" and "Speed 0" carried by that one effect; the Charmed condition is only asked about for immunity and is not on
 the creature, and what Charmed itself does is not played.
@@ -291,6 +303,7 @@ heroes that means as well:
   Advantage on the next attack roll against it, is not played.
 - A hero that something holds attacks or casts from where it is held if it can, and else spends its action to break free.
 - A hero that cannot regain Hit Points is not healed: the policy passes it over.
+
 ## What the policy deliberately does not do
 
 - It does not heal anybody at two fifths of its Hit Points or more, top anybody up between fights, or use a larger
@@ -303,8 +316,8 @@ heroes that means as well:
   against the touch: it casts the touch.
 - It does not set out for an ally it cannot reach on a turn on which it healed somebody else.
 - It does not choose whom a blessing covers beyond the creature it names: the engine fills the rest in roster order.
-- It has no rule about a lone caster's buffs: Bless on oneself alone never beats the action, Haste sometimes does
-  and is then cast (above).
+- A caster with no ally to cover does not cast Haste on itself (above). Nothing keeps it from a blessing on itself,
+  which never beats its action in the libraries.
 - Nobody finishes off the fallen.
 - A caster never ends one concentration to start a better one, and never recasts a pattern on the creatures that
   saved while it holds the others.
@@ -331,14 +344,15 @@ scenario and 40 a party scenario:
 
 | | Before | After |
 |---|---|---|
-| Solo, mean of the twelve builds | 0.59 / 0.60 / 0.55 / 0.46 | 0.59 / 0.60 / 0.54 / 0.43 |
+| Solo, mean of the twelve builds | 0.59 / 0.60 / 0.55 / 0.46 | 0.59 / 0.61 / 0.54 / 0.43 |
 | Party, mean of the thirteen heroes | 0.63 / 0.82 / 0.74 / 0.46 | 0.68 / 0.84 / 0.73 / 0.49 |
 
 - **Alone**, no fight of a build without spells moved. The wizard gains at levels 5 and 11 (0.63 to 0.66, 0.53 to
-  0.59) and the warlock at level 5 (0.68 to 0.73): their turns no longer go to patterns that catch nobody. The bard
-  falls from 0.29 to 0.08 at level 17 and the warlock by 0.07 and 0.08 at levels 11 and 17: one monster can no longer
-  be held and hit at once. The cleric loses 0.03 to 0.06 (one slot a turn), and the paladin 0.03 and 0.04 at levels 11
-  and 17 (a smite takes the Bonus Action that Lay on Hands also wants).
+  0.59) and the warlock at level 5 (0.68 to 0.73): their turns no longer go to patterns that catch nobody. The
+  sorcerer gains 0.02, 0.05, 0.01 and 0.03 at the four levels, nearly all of it from a second spell that is no longer
+  thrown at the fallen. The bard falls from 0.29 to 0.10 at level 17 and the warlock by 0.07 and 0.08 at levels 11 and
+  17: one monster can no longer be held and hit at once. The cleric loses 0.03 to 0.06 (one slot a turn), and the
+  paladin 0.03 and 0.04 at levels 11 and 17 (a smite takes the Bonus Action that Lay on Hands also wants).
 - **In a party** the level 3 figure rises mostly because a healer that spends one slot a turn has one left when the
   next ally falls, and for the rest because the wizard casts what reaches. At level 17 it rises because a pattern
   without a repeat save holds whoever is left alone; with the repeat save it would be 0.41. (What-if runs of the same

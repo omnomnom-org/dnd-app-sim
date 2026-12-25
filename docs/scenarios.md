@@ -322,7 +322,7 @@ apart.
 
 | Scenario | Monsters | XP of budget | Mean win rate | Weakest build | Strongest build | Mean rounds |
 |---|---|---|---|---|---|---|
-| solo-l11-single-easy | 1 owlbear | 700 of 950 | 0.89 | 0.32 rogue | 1.00 fighter | 3.3 |
+| solo-l11-single-easy | 1 owlbear | 700 of 950 | 0.90 | 0.32 rogue | 1.00 fighter | 3.2 |
 | solo-l11-single-low | 1 troll | 1800 of 1900 | 0.47 | 0.00 rogue | 1.00 sorcerer | 6.0 |
 | solo-l11-single-moderate | 1 shield-guardian | 2900 of 2900 | 0.20 | 0.00 rogue | 0.72 sorcerer | 6.1 |
 | solo-l11-pack-easy | 2 bandit-captain | 900 of 950 | 0.84 | 0.04 rogue | 1.00 barbarian | 5.2 |

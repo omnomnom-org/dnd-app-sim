@@ -125,7 +125,11 @@ public final class SpellCatalog {
     public static final Spell BLESS = new Spell("bless", "Bless", 1, CastingTime.ACTION, 30, true,
             new SpellKind.Buff("bless", 3, 10, Dice.of(1, 4), Dice.of(1, 4), 0, false));
 
-    /** Haste: +2 AC and an extra attack action. Doubled speed and Dex-save advantage are omitted (little effect here). */
+    /**
+     * Haste: +2 AC and an extra attack action. Doubled speed and Dex-save advantage are omitted (little effect here), and
+     * so, until the engine is told of a buff's end, is what the end of it does to the target: "When the spell ends,
+     * the target is Incapacitated and has a Speed of 0 until the end of its next turn".
+     */
     public static final Spell HASTE = new Spell("haste", "Haste", 3, CastingTime.ACTION, 30, true,
             new SpellKind.Buff("haste", 1, 10, null, null, 2, true));
 

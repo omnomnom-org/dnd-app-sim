@@ -117,9 +117,12 @@ final class StatusEffects {
         return without(before, conditions);
     }
 
-    /** End what was put on the creature during a fight; what it had before its first stays. */
-    void endAllOfTheFight() {
-        active.removeIf(effect -> effect.since != BEFORE_THE_FIRST_TURN);
+    /**
+     * End what was put on this creature during a fight, and what it sustains by its own concentration ({@code bearerId}
+     * is its id). What else it had before its first fight stays.
+     */
+    void endAllOfTheFight(String bearerId) {
+        active.removeIf(effect -> effect.since != BEFORE_THE_FIRST_TURN || bearerId.equals(effect.spec.concentrationOwner()));
         workOutConditions();
     }
 

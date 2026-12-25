@@ -8,9 +8,11 @@ import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.AttackRoutine;
@@ -587,17 +589,150 @@ class SpellTurnPolicyTest {
         assertThat(sorcerer.resourceCount(ResourceIds.SORCERY)).isEqualTo(POINTS - ResourceIds.QUICKENED_SPELL_COST);
     }
 
+    /** A creature that every attack hits and that makes no Wisdom or Dexterity save, with a sword of this worth. */
+    private static Combatant target(String id, Cell at, int hp, int sword) {
+        Combatant c = new Combatant(spec(id, Side.ENEMY, at, 200).ac(1).attacks(List.of(sword(sword)))
+                .saveBonuses(Map.of(Ability.WIS, -1000, Ability.DEX, -1000)).build());
+        CombatantTestAccess.setHp(c, hp);
+        return c;
+    }
+
+    @Test
+    void theCantripOfThePairGoesAtTheDamageTargetAndNotAtTheCreatureHeld() {
+        // The ogre is the one to hold, the wounded goblin the one to hurt: the hold is Quickened at the first and the
+        // bolt thrown at the second.
+        Combatant sorcerer = sorcerer(at(1, 5), SpellCatalog.HOLD_PERSON);
+        Combatant ogre = target("ogre", at(9, 3), 200, 60);
+        Combatant goblin = target("goblin", at(9, 7), 20, 10);
+
+        EventLog log = turn(sorcerer, ogre, goblin);
+
+        assertThat(castBy(log)).containsExactly("Hold Person", FIRE_BOLT);
+        assertThat(ogre.hasCondition(Condition.PARALYZED)).isTrue();
+        assertThat(ogre.hp()).isEqualTo(200);
+        assertThat(goblin.hp()).isLessThan(20);
+    }
+
+    @Test
+    void noPairIsPlannedForADamageTargetOutOfTheCantripsRange() {
+        // The Fireball carries 150 ft and the bolt 120. At 130 ft the spell takes the action, and no point is spent.
+        Combatant sorcerer = sorcerer(at(1, 5), SpellCatalog.FIREBALL);
+
+        EventLog log = turn(sorcerer, target(FOE, at(27, 5), 200, 5));
+
+        assertThat(castBy(log)).containsExactly(FIREBALL);
+        assertThat(sorcerer.resourceCount(ResourceIds.SORCERY)).isEqualTo(POINTS);
+    }
+
+    @Test
+    void aFallbackOnALevelledSpellIsAPairToo() {
+        // Hold Person is meant for the ogre 100 ft off and cannot be brought to bear. Of what reaches, the Fireball is
+        // worth most, and it is cast as the first choice would have been: Quickened, with the bolt after it.
+        Combatant sorcerer = sorcerer(at(1, 5), SpellCatalog.HOLD_PERSON, SpellCatalog.FIREBALL);
+        Combatant ogre = target("ogre", at(21, 5), 200, 60);
+
+        EventLog log = turn(sorcerer, ogre);
+
+        assertThat(castBy(log)).containsExactly(FIREBALL, FIRE_BOLT);
+        assertThat(sorcerer.slotCount(3)).isEqualTo(1);
+        assertThat(sorcerer.resourceCount(ResourceIds.SORCERY)).isEqualTo(POINTS - ResourceIds.QUICKENED_SPELL_COST);
+    }
+
+    /**
+     * The first spell drops the creature it was aimed at, and the bolt goes at the best of the others in its range:
+     * the wounded one, not the one that is whole, and not the fallen one.
+     */
+    @Test
+    void whenTheFirstSpellDropsTheTargetTheCantripGoesAtTheBestOfTheOthers() {
+        Combatant sorcerer = sorcerer(at(1, 5), SpellCatalog.FIREBALL);
+        Combatant falls = target(FOE, at(7, 5), 14, 5);
+        Combatant whole = target("whole", at(14, 3), 200, 5);
+        Combatant wounded = target("wounded", at(14, 8), 100, 5);
+
+        EventLog log = turn(sorcerer, falls, whole, wounded);
+
+        assertThat(castBy(log)).containsExactly(FIREBALL, FIRE_BOLT);
+        assertThat(falls.isConscious()).isFalse();
+        assertThat(whole.hp()).isEqualTo(200);
+        assertThat(wounded.hp()).isLessThan(100);
+    }
+
+    /**
+     * Nobody is left for the bolt: the first spell dropped its target, and the only other enemy that is up is 140 ft
+     * off, past the bolt's 120. Nothing is thrown at the fallen one; nor at a sleeping one in range, since an enemy is
+     * up.
+     */
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void whenNobodyWorthItIsLeftInRangeTheCantripIsNotThrown(boolean oneSleepsInRange) {
+        Combatant sorcerer = sorcerer(at(1, 5), SpellCatalog.FIREBALL);
+        Combatant falls = target(FOE, at(5, 5), 14, 5);
+        Combatant far = target("far", at(29, 5), 200, 5);
+        Combatant asleep = patterned("asleep", at(14, 5), 200, sword(5));
+
+        EventLog log = oneSleepsInRange ? turn(sorcerer, falls, far, asleep) : turn(sorcerer, falls, far);
+
+        assertThat(castBy(log)).containsExactly(FIREBALL);
+        assertThat(falls.isConscious()).isFalse();
+        assertThat(far.hp()).isEqualTo(200);
+        assertThat(asleep.heldUntilDamaged()).isTrue();
+    }
+
+    /**
+     * A sorcerer that knows Hypnotic Pattern does not wake what it has just put to sleep. Two swordsmen sleep, one of
+     * them its damage target, and the bolt goes at the one that stands apart. When nobody is up any more it goes at
+     * the better-scored of the sleepers, as every attack does then: one has to be woken.
+     */
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void theCantripWakesWhatTheFirstSpellPutToSleepOnlyWhenNobodyIsUp(boolean oneStandsApart) {
+        Combatant sorcerer = sorcerer(at(1, 5), SpellCatalog.HYPNOTIC_PATTERN);
+        Combatant whole = target("whole", at(13, 3), 200, 40);
+        Combatant wounded = target("wounded", at(12, 3), 60, 40);
+        Combatant apart = target("apart", at(12, 10), 200, 5);
+
+        EventLog log = oneStandsApart ? turn(sorcerer, whole, wounded, apart) : turn(sorcerer, whole, wounded);
+
+        assertThat(castBy(log)).containsExactly("Hypnotic Pattern", FIRE_BOLT);
+        assertThat(whole.heldUntilDamaged()).isTrue();
+        assertThat(wounded.heldUntilDamaged()).isEqualTo(oneStandsApart);
+        assertThat(wounded.hp() < 60).isEqualTo(!oneStandsApart);
+        assertThat(apart.hp() < 200).isEqualTo(oneStandsApart);
+    }
+
+    /**
+     * The same rule for the cantrip that follows a cantrip. The first bolt drops its target; the Quickened one goes at
+     * the other, or is not cast, and its Sorcery Points kept, when there is no other.
+     */
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void aQuickenedCantripAfterACantripIsAimedWhenItIsCastToo(boolean thereIsAnother) {
+        Combatant sorcerer = sorcerer(at(1, 5));
+        Combatant falls = target(FOE, at(7, 5), 1, 5);
+        Combatant other = target("other", at(9, 5), 200, 5);
+
+        EventLog log = thereIsAnother ? turn(sorcerer, falls, other) : turn(sorcerer, falls);
+
+        assertThat(falls.isConscious()).isFalse();
+        assertThat(castBy(log)).hasSize(thereIsAnother ? 2 : 1).containsOnly(FIRE_BOLT);
+        assertThat(other.hp() < 200).isEqualTo(thereIsAnother);
+        assertThat(sorcerer.resourceCount(ResourceIds.SORCERY)).isEqualTo(thereIsAnother ? POINTS - ResourceIds.QUICKENED_SPELL_COST : POINTS);
+    }
+
     /**
      * The sorcerer's fights are the fights they were before the rule: the same two spells of a turn are cast in the
      * same order from the same streams, only the one that is Quickened changed. The digests are those of this same
      * fight on the engine before the rule (a sorcerer with Fireball, Scorching Ray and Fire Bolt against four
-     * swordsmen, everybody played by the policy, to the end), so that this is held and not assumed.
+     * swordsmen, everybody played by the policy, to the end), so that this is held and not assumed. It is so of a fight
+     * in which no first spell drops the turn's damage target: where one does, the cantrip that was then thrown at the
+     * fallen goes at somebody else (above). And it is so of a fight in which no swordsman gets up from 0 Hit Points, who
+     * now lies Prone. Of the seeds 1 to 40 these are the three with neither.
      */
     @ParameterizedTest
     @CsvSource({
-        "2, a0147ccc783a51af",
-        "4, 426f032989667206",
-        "6, 222bb70b755cd0f2"
+        "6, 222bb70b755cd0f2",
+        "19, 30d7d0eb8f2b48fc",
+        "38, b00aa93b3e3913f2"
     })
     void aSorcerersFightIsTheFightItWasBeforeTheRuleOfQuickenedSpell(long seed, String digestBefore) {
         assertThat(digest(sorcerersFight(seed))).isEqualTo(digestBefore);

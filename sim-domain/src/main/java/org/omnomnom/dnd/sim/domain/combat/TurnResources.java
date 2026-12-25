@@ -75,7 +75,8 @@ public final class TurnResources {
     /**
      * Take the Bonus Action for a spell of level 1 or higher that is cast on a hit (Divine Smite), by the same rules
      * of the turn as any other cast: the Bonus Action must be left, a second spell slot cannot be expended, and no
-     * levelled spell follows a Quickened one. Returns false, with nothing changed, if the turn does not allow it.
+     * levelled spell follows a Quickened one. Returns false, with nothing changed, if the turn does not allow it. It is
+     * for a feature that casts on a hit, which only has the turn; a policy casts through {@link TurnApi#castSpell}.
      *
      * @param expendsSlot the cast expends a spell slot; false for one that a feature makes free
      */

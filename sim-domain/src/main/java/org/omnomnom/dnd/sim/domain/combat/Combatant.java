@@ -350,12 +350,25 @@ public final class Combatant {
         pools.shortRest();
     }
 
-    /** Restore long-rest (and short-rest) resources and all spell slots. */
+    /** Restore long-rest (and short-rest) resources and all spell slots; nothing of the fight before outlasts it. */
     public void longRest() {
         pools.longRest();
-        recoverFromTheFight();
+        leaveTheFight();
+    }
+
+    /**
+     * The fight this creature was in is over, and an hour or more goes by before the next one. What its concentration
+     * sustained ends: it concentrates on nothing, it has marked nobody, and no effect of its own that needs
+     * concentration is left on it. And it shakes off what the fight did to it: it gets up, and nobody holds it. A
+     * creature that goes from one fight into the next (the adventuring day) would otherwise begin it with a Haste
+     * nobody sustains, which no damage could end, and with a grip or a poison that hangs on the turns of somebody else,
+     * since every fight gives its monsters the same ids. A buff that another placed on it is theirs to end.
+     */
+    public void leaveTheFight() {
         concentratingOn = null;
         markedTarget = null;
+        effects.endAllOfTheFight(id);
+        effects.endConcentrationBuffs(id);
     }
 
     // ---- legendary actions ---------------------------------------------------------------------
@@ -488,14 +501,6 @@ public final class Combatant {
     /** Put an effect on the creature before a fight; see {@link #addCondition}. */
     public void applyEffect(EffectSpec effect) {
         effects.apply(effect, StatusEffects.BEFORE_THE_FIRST_TURN);
-    }
-
-    /**
-     * The fight is over and an hour or more goes by before the next one: the creature gets up, shakes off what its
-     * opponents did to it and is held by nobody. The names of those opponents mean others in the next fight.
-     */
-    public void recoverFromTheFight() {
-        effects.endAllOfTheFight();
     }
 
     /** The effects and buffs on this creature, for the engine. */

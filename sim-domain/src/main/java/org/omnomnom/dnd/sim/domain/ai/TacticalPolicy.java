@@ -627,10 +627,11 @@ public final class TacticalPolicy {
      * <p><b>Whether it is worth the action.</b> A buff helps for as long as it lasts and costs the turn it is cast on,
      * so it is weighed over {@link #BUFF_ROUNDS} rounds, less the price of its slot, against {@code otherwise}: the
      * value of the attack or spell the action would go to. It is cast only when it is worth more. The value is that
-     * of covering every creature it could, in range yet or not. A caster on its own is weighed the same way, and
-     * there is no rule against it buffing itself: a blessing on its own rolls is worth less than the turn it costs,
-     * so it attacks; Haste, an attack more each round, is worth more than the turn to any caster whose weapon is its
-     * best action, and that caster casts it on itself.
+     * of covering every creature it could, in range yet or not. A caster with no ally to cover is weighed the same way,
+     * and may bless itself if that is ever worth its turn, but <b>does not cast Haste on itself</b>
+     * ({@link #hastes}): the value above says that an attack more each round pays for the turn and the slot, and
+     * measured it does not. A lone bard that does it wins less at levels 11 and 17, since the Haste takes the place
+     * of a control spell in the one concentration it has.
      *
      * <p><b>Where it is cast from.</b> With an ally it would cover in range, or with no ally to cover at all, from
      * where the caster stands. With allies to cover and none of them in range, it closes in on the strongest first,
@@ -652,6 +653,7 @@ public final class TacticalPolicy {
         }
         List<Spell> affordable = spellsOfKind(self, SpellKind.Buff.class).stream()
                 .filter(s -> firstSlotAtLeast(self, s.level()) != null)
+                .filter(s -> !(allies.isEmpty() && hastes(s)))
                 .toList();
         if (covered.isEmpty() || affordable.isEmpty() || !worthTheAction(affordable, covered, otherwise)) {
             return false;
@@ -667,6 +669,11 @@ public final class TacticalPolicy {
         Spell spell = plan.get().spell();
         var cast = api.castSpell(spell, plan.get().target(), firstSlotAtLeast(self, spell.level()), false);
         return cast.isPresent() && spell.action() == Spell.CastingTime.ACTION;
+    }
+
+    /** Whether the spell is Haste, by what it does: it grants one more attack each round. */
+    private static boolean hastes(Spell spell) {
+        return spell.kind() instanceof SpellKind.Buff buff && buff.extraAttackAction();
     }
 
     /** Whether the best of the buffs, over the rounds a buff is assumed to help and less its slot, beats {@code otherwise}. */
@@ -715,26 +722,49 @@ public final class TacticalPolicy {
     /**
      * Metamagic (Sorcerer): after the main action, spend Sorcery Points to cast a damage cantrip as a Bonus Action - a
      * second spell in the turn. Fires when the caster has a 'sorcery' pool, a free bonus action, a damage cantrip, and
-     * an enemy in range of it. It follows a cantrip or a weapon attack: a turn whose action went to a levelled spell
-     * was played the other way round by the action step ({@link #castChosen}), and has no Bonus Action left.
+     * an enemy to aim it at ({@link #followUpTarget}). It follows a cantrip or a weapon attack: a turn whose action
+     * went to a levelled spell was played the other way round by the action step ({@link #castChosen}), and has no
+     * Bonus Action left.
      */
-    private static void tryQuickenedCantrip(TurnApi api, Combatant damageTarget) {
-        quickenedCantrip(api, damageTarget).ifPresent(cantrip -> api.castSpell(cantrip, damageTarget, 0, true));
+    private static void tryQuickenedCantrip(TurnApi api, Targets targets, TacticsWeights weights) {
+        secondCantrip(api).ifPresent(cantrip -> followUpTarget(api.self(), cantrip, targets.damage(), targets.enemies(), weights)
+                .ifPresent(target -> api.castSpell(cantrip, target, 0, true)));
     }
 
     /**
-     * The cantrip a sorcerer would cast as its second spell of the turn at {@code damageTarget}: its first damage
-     * cantrip, if it has its Bonus Action and the Sorcery Points and the target is in the cantrip's range.
+     * The cantrip a sorcerer would cast as its second spell of the turn: its first damage cantrip, if it has its Bonus
+     * Action and the Sorcery Points.
      */
-    private static Optional<Spell> quickenedCantrip(TurnApi api, Combatant damageTarget) {
+    private static Optional<Spell> secondCantrip(TurnApi api) {
         Combatant self = api.self();
         if (!api.resources().bonus() || self.resourceCount(ResourceIds.SORCERY) < ResourceIds.QUICKENED_SPELL_COST) {
             return Optional.empty();
         }
         return self.cantrips().stream()
                 .filter(c -> c.kind() instanceof SpellKind.AttackDamage || c.kind() instanceof SpellKind.SaveDamage)
-                .findFirst()
-                .filter(cantrip -> GridMath.distanceFt(self.position(), damageTarget.position()) <= cantrip.rangeFt());
+                .findFirst();
+    }
+
+    /**
+     * Whom the second spell of a turn is aimed at, asked when it is cast: the first spell may have changed who is worth
+     * it. The turn's damage target, if it still stands, is not asleep and is in range; when it has dropped to 0 Hit
+     * Points or is held by something damage ends, the best-scored enemy in range among those worth attacking as they
+     * are now ({@link #worthAttacking}: a sleeping one only when every conscious enemy sleeps). Empty when that leaves
+     * nobody: the spell is not thrown at the fallen, nor at a sleeper while somebody else is up.
+     *
+     * @param enemies the opponents of the turn, some of whom may have dropped since it began
+     */
+    private static Optional<Combatant> followUpTarget(
+            Combatant self, Spell cantrip, Combatant damageTarget, List<Combatant> enemies, TacticsWeights weights) {
+        List<Combatant> candidates = damageTarget.isConscious() && !damageTarget.heldUntilDamaged()
+                ? List.of(damageTarget)
+                : worthAttacking(standing(enemies));
+        return bestWithin(self, candidates, cantrip.rangeFt(), weights);
+    }
+
+    /** Those of the turn's opponents that have not dropped since it began, in the order they were in. */
+    private static List<Combatant> standing(List<Combatant> enemies) {
+        return enemies.stream().filter(Combatant::isConscious).toList();
     }
 
     /**
@@ -810,7 +840,7 @@ public final class TacticalPolicy {
         breakFree(api, moves, targets);
 
         // Sorcerer Metamagic: a quickened cantrip as a bonus action, after the action.
-        tryQuickenedCantrip(api, damageTarget);
+        tryQuickenedCantrip(api, targets, weights);
 
         // A monster's bonus-action save action, after everything else, from where it now stands. Like the two
         // bonus-action steps above it is not reached on a turn whose action went to a heal or a buff.
@@ -917,7 +947,7 @@ public final class TacticalPolicy {
             return;
         }
         if (GridMath.distanceFt(api.self().position(), spell.target().position()) <= rangeFt) {
-            castChosen(api, spell, targets.damage());
+            castChosen(api, spell, targets.damage(), targets.enemies(), weights);
         }
         if (api.resources().action()) {
             fallBack(api, targets, weights);
@@ -945,26 +975,29 @@ public final class TacticalPolicy {
      * can pay for (not a second slot this turn, and no second spell that needs concentration) that has an enemy
      * within its range, valued as usual against the enemy it would be aimed at among those in range; and its weapon,
      * against the best-scored enemy it can attack without moving. The better of the two is done, by the same measure
-     * as the first time ({@link ActionOptions#casts}). Returns whether the action was spent.
+     * as the first time ({@link ActionOptions#casts}). Who stands and who sleeps is asked anew, since a sorcerer may
+     * come here after a Quickened spell that left its cantrip nobody to go at. Returns whether anything was done.
      */
     private static boolean fallBack(TurnApi api, Targets targets, TacticsWeights weights) {
         Combatant self = api.self();
-        SpellChoice spell = Picks.firstMax(spellsThatReach(api, targets, weights), SpellChoice::ev).orElse(null);
+        List<Combatant> enemies = standing(targets.enemies());
+        List<Combatant> toAttack = worthAttacking(enemies);
+        SpellChoice spell = Picks.firstMax(spellsThatReach(api, enemies, toAttack, weights), SpellChoice::ev).orElse(null);
         AttackProfile weapon = primaryWeapon(self);
-        Optional<Combatant> inReach = weapon == null ? Optional.empty() : bestWithin(self, targets.toAttack(), weaponRangeFt(weapon), weights);
+        Optional<Combatant> inReach = weapon == null ? Optional.empty() : bestWithin(self, toAttack, weaponRangeFt(weapon), weights);
         double weaponEv = inReach.isPresent() ? expectedTurnDamage(self, weights) : NO_ATTACK;
         if (new ActionOptions(weaponEv, spell).casts()) {
-            castChosen(api, spell, spell.target());
-        } else if (inReach.isPresent()) {
-            strike(api, weapon, inReach.get());
+            return castChosen(api, spell, spell.target(), enemies, weights);
         }
-        return !api.resources().action();
+        inReach.ifPresent(target -> strike(api, weapon, target));
+        return inReach.isPresent();
     }
 
     /** Every spell the creature may cast now that has an enemy within its range, aimed at the best of those in range. */
-    private static List<SpellChoice> spellsThatReach(TurnApi api, Targets targets, TacticsWeights weights) {
+    private static List<SpellChoice> spellsThatReach(
+            TurnApi api, List<Combatant> enemies, List<Combatant> toAttack, TacticsWeights weights) {
         return castable(api.self(), api.resources().slotSpent()).stream()
-                .flatMap(cast -> withinReach(api.self(), cast, targets, weights).stream())
+                .flatMap(cast -> withinReach(api.self(), cast, enemies, toAttack, weights).stream())
                 .toList();
     }
 
@@ -974,13 +1007,14 @@ public final class TacticalPolicy {
      * in range. Only the aim is limited by the range: the cast is valued with every enemy, since an area reaches past
      * the creature it is aimed at, and whether anybody else can act is asked of the whole field.
      */
-    private static Optional<SpellChoice> withinReach(Combatant self, Castable cast, Targets targets, TacticsWeights weights) {
+    private static Optional<SpellChoice> withinReach(
+            Combatant self, Castable cast, List<Combatant> enemies, List<Combatant> toAttack, TacticsWeights weights) {
         int rangeFt = cast.spell().rangeFt();
-        return bestWithin(self, targets.toAttack(), rangeFt, weights)
+        return bestWithin(self, toAttack, rangeFt, weights)
                 .map(best -> cast.spell().kind() instanceof SpellKind.Control ctl
-                        ? controlTargetFor(ctl, within(self, targets.enemies(), rangeFt), best)
+                        ? controlTargetFor(ctl, within(self, enemies, rangeFt), best)
                         : best)
-                .map(target -> aimedAt(self, cast, target, targets.enemies()));
+                .map(target -> aimedAt(self, cast, target, enemies));
     }
 
     /**
@@ -1013,18 +1047,21 @@ public final class TacticalPolicy {
      * Cast the spell the action step chose. A sorcerer that would follow a levelled spell with a Quickened cantrip
      * casts the pair the way Quickened Spell allows it: the levelled spell Quickened, as a Bonus Action, and then the
      * cantrip with its action. They are the same two spells for the same slot and Sorcery Points, resolved in the
-     * same order; the other order is refused by the engine ({@link TurnApi#castSpell}).
+     * same order; the other order is refused by the engine ({@link TurnApi#castSpell}). It plans the pair when the
+     * damage target is in the cantrip's range, and aims the cantrip when it throws it ({@link #followUpTarget}).
+     * Returns whether the chosen spell was cast.
      */
-    private static void castChosen(TurnApi api, SpellChoice spell, Combatant damageTarget) {
-        Optional<Spell> cantrip = quickenedCantrip(api, damageTarget);
+    private static boolean castChosen(
+            TurnApi api, SpellChoice spell, Combatant damageTarget, List<Combatant> enemies, TacticsWeights weights) {
         boolean levelledAsAnAction = spell.spell().level() > 0 && spell.spell().action() == Spell.CastingTime.ACTION;
-        if (levelledAsAnAction && cantrip.isPresent()) {
-            if (api.castSpell(spell.spell(), spell.target(), spell.slotLevel(), true).isPresent()) {
-                api.castSpell(cantrip.get(), damageTarget, 0, false);
-            }
-            return;
+        Optional<Spell> cantrip = secondCantrip(api)
+                .filter(c -> levelledAsAnAction && GridMath.distanceFt(api.self().position(), damageTarget.position()) <= c.rangeFt());
+        if (api.castSpell(spell.spell(), spell.target(), spell.slotLevel(), cantrip.isPresent()).isEmpty()) {
+            return false;
         }
-        api.castSpell(spell.spell(), spell.target(), spell.slotLevel(), false);
+        cantrip.ifPresent(c -> followUpTarget(api.self(), c, damageTarget, enemies, weights)
+                .ifPresent(target -> api.castSpell(c, target, 0, false)));
+        return true;
     }
 
     private static void attackWithWeapon(
