@@ -650,7 +650,7 @@ credited with. Each build alone, 16 runs a scenario:
 would have missed without the die, and of those that Haste gave. In a party that is the paladin's Bless, and from level 11 the bard's Bless
 and Haste: 6.3, 6.0, 12.0 and 6.4 Hit Points a fight for the paladin at the four levels (it touched 5.3, 5.8, 7.2 and 6.3 attacks), and 17.0 and
 5.4 for the bard at levels 11 and 17 (2.4 and 0.6). So the paladin is third of the four builds with any support at level 3, where it was fourth,
-and the bard second at level 11, where it was third.
+and the bard second at level 11, where it was third. A hero's own attack that its own buff turned into a hit counts on both axes.
 
 ### Against the libraries before the rule
 

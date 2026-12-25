@@ -7,6 +7,8 @@ import static org.omnomnom.dnd.sim.domain.combat.Skirmish.foe;
 import static org.omnomnom.dnd.sim.domain.combat.Skirmish.melee;
 import static org.omnomnom.dnd.sim.domain.combat.Skirmish.route;
 
+import java.lang.reflect.RecordComponent;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -145,6 +147,32 @@ class DamageTakenTest {
         skirmish.turnOf(mover, SPEED).move(route(at(6, 5), at(7, 5)));
 
         assertThat(skirmish.of(CombatEvent.Opportunity.class)).containsExactly(new CombatEvent.Opportunity("guard", "mover", true, BLOW, 4));
+    }
+
+    /** Nobody who reads a log has an exception to learn: no kind of event tells the damage without what it took. */
+    @Test
+    void everyEventWithADamageHasWhatItTookBesideIt() {
+        List<List<String>> withADamage = Arrays.stream(CombatEvent.class.getPermittedSubclasses())
+                .map(kind -> Arrays.stream(kind.getRecordComponents()).map(RecordComponent::getName).toList())
+                .filter(names -> names.contains("damage")).toList();
+        assertThat(withADamage).hasSize(5).allMatch(names -> names.contains("taken"));
+    }
+
+    /** An attack between other creatures' turns: 30 damage and what it took, and nothing of either when it misses. */
+    @ParameterizedTest
+    @CsvSource({"10, 100, 0, 30, 30", "10, 4, 0, 30, 4", "10, 20, 5, 30, 25", "60, 100, 0, 0, 0"})
+    void aLegendaryAttackTakesNoMoreThanTheTargetHas(int ac, int hp, int tempHp, int damage, int taken) {
+        Combatant boss = new Combatant(victim("boss", 300, 6).attacks(List.of(MAUL)).legendaryActions(1)
+                .legendaryOptions(List.of(new LegendaryOption("Maul", List.of(MAUL), 0, false))).build());
+        Combatant hero = new Combatant(Skirmish.spec("hero", Side.PARTY, 100, at(5, 5)).ac(ac).build());
+        hero.setHp(hp);
+        hero.grantTempHp(tempHp);
+        Skirmish skirmish = Skirmish.on(OPEN, hero, boss);
+
+        new LegendaryActions(skirmish.ctx(), skirmish.resolvers()).takeAfterTurnOf(hero, List.of(hero, boss));
+
+        assertThat(skirmish.of(CombatEvent.Legendary.class)).containsExactly(new CombatEvent.Legendary("boss", "hero", damage, taken));
+        assertThat(hp + tempHp - hero.hp() - hero.tempHp()).isEqualTo(taken);
     }
 
     /** What a parry with a counterattack logs is the counterattack's, not that of the blow it turned. */

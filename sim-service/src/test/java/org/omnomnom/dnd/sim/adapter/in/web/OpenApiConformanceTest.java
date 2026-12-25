@@ -295,7 +295,8 @@ class OpenApiConformanceTest {
                 new CombatEvent.Attack("a", "b", "Maul", 15, true, false, 30, 4),
                 new CombatEvent.Opportunity("a", "b", true, 30, 4),
                 new CombatEvent.SpellCast("a", "Fireball", 3, 2, 30, 4, 0),
-                new CombatEvent.AbilityUse("a", "Fire Breath", "action", 1, 30, 4));
+                new CombatEvent.AbilityUse("a", "Fire Breath", "action", 1, 30, 4),
+                new CombatEvent.Legendary("a", "b", 30, 4));
         for (CombatEvent event : events) {
             JsonNode written = mapper.readTree(writer.writeValueAsString(event));
             assertThat(written.get("damage").asInt()).isEqualTo(30);

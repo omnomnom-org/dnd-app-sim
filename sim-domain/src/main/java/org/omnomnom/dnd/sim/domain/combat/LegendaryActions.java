@@ -132,7 +132,7 @@ final class LegendaryActions {
             Dealt dealt = resolvers.weapons()
                     .resolve(boss, target, plan.weapon(), WeaponAttackResolver.Source.LEGENDARY)
                     .orElse(Dealt.NOTHING);
-            ctx.log(new CombatEvent.Legendary(boss.id(), target.id(), dealt.damage()));
+            ctx.log(new CombatEvent.Legendary(boss.id(), target.id(), dealt.damage(), dealt.taken()));
         }
         return true;
     }

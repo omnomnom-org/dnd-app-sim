@@ -153,14 +153,14 @@ until the D1 report store lands.
   and a teleport as a `move` whose path is its two cells. The TypeScript log has no `path`. In Java the events are
   domain records in a sealed interface; the `kind` discriminator is added by a Jackson mixin in the web adapter so
   `domain` stays free of Jackson (enforced by ArchUnit).
-- **`damage` and `taken`.** An `attack`, `opportunity`, `spell` or `ability` event carries both: `damage` is what was dealt after
-  the target's defenses, and `taken` (new with rules version 11) the Hit Points the target lost by it, temporary ones included. 30 damage
-  to a creature that has 4 Hit Points is a `damage` of 30 and a `taken` of 4. A `legendary` event has `damage` alone.
+- **`damage` and `taken`.** Every event with a `damage` (`attack`, `opportunity`, `spell`, `ability`, `legendary`) has a `taken`
+  beside it: `damage` is what was dealt after the target's defenses, and `taken` (new with rules version 11) the Hit Points the target
+  lost by it, temporary ones included. 30 damage to a creature that has 4 Hit Points is a `damage` of 30 and a `taken` of 4.
 - **What the optimizer scores is what was taken.** The `offense` objective, and with it `avgDamageDealt` of a report's builds, sums the
   hero's `taken` since rules version 11: 30 damage to a creature that has 4 Hit Points counts 4. The `support` objective is Hit Points as
   well: those the hero restored, and `avgBuffTaken`, those that attacks took away which would have missed without its buff or which its
-  Haste gave. `avgBuffAssists` still counts the attacks its buffs touched, and is no part of the objective any more. `efficiency` is
-  unchanged.
+  Haste gave. A hero's own attack that its own buff turned into a hit counts in both, in `offense` as its attack and in `support` as its
+  buff. `avgBuffAssists` still counts the attacks its buffs touched, and is no part of the objective any more. `efficiency` is unchanged.
 - Per-member `avgDamageDealt` counts the `damage` of `attack`, `opportunity`, `spell`, `legendary` and `ability` events. The
   TypeScript hero counters omit `legendary`, which undercounts bosses.
 

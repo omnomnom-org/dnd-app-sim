@@ -1001,12 +1001,13 @@ components:
     LegendaryEvent:
       type: object
       description: A legendary action; a boss attacked between other creatures' turns.
-      required: [kind, source, target, damage]
+      required: [kind, source, target, damage, taken]
       properties:
         kind: { const: legendary }
         source: { type: string }
         target: { type: string }
         damage: { type: integer, minimum: 0 }
+        taken: { type: integer, minimum: 0, description: 'The Hit Points the target lost by it, temporary ones included. Never more than `damage`, which counts the damage in full however few Hit Points were left.' }
     BuffAppliedEvent:
       type: object
       required: [kind, source, buff, target]

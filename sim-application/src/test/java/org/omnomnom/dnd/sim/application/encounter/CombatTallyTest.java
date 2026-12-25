@@ -26,7 +26,7 @@ class CombatTallyTest {
     void itAddsToTheDamageOfAttacksAndLegendaryAttacks() {
         CombatTally tally = new CombatTally();
         tally.accept(new CombatEvent.Attack(DRAGON, "hero", "Rend", 15, true, false, 13, 13));
-        tally.accept(new CombatEvent.Legendary(DRAGON, "hero", 9));
+        tally.accept(new CombatEvent.Legendary(DRAGON, "hero", 9, 5));
         tally.accept(new CombatEvent.AbilityUse(DRAGON, BREATH, "action", 2, 30, 30));
         assertThat(tally.counts(DRAGON).damage).isEqualTo(52.0);
     }

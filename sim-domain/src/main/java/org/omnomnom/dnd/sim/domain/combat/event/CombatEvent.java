@@ -94,8 +94,8 @@ public sealed interface CombatEvent {
     /** The Ranger placed Hunter's Mark on a target. */
     record Marked(String source, String target) implements CombatEvent {}
 
-    /** A legendary action: a boss attacked between other creatures' turns. */
-    record Legendary(String source, String target, int damage) implements CombatEvent {}
+    /** A legendary action: a boss attacked between other creatures' turns; {@code damage} and {@code taken} as of an {@link Attack}. */
+    record Legendary(String source, String target, int damage, int taken) implements CombatEvent {}
 
     /** A buff was placed on an ally. {@code source} is the caster, {@code target} the recipient. */
     record BuffApplied(String source, String buff, String target) implements CombatEvent {}
