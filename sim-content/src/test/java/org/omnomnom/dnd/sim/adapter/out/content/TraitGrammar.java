@@ -6,7 +6,9 @@ import java.util.Optional;
 import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.omnomnom.dnd.sim.adapter.out.content.MonsterMechanicsGenerator.Damage;
 import org.omnomnom.dnd.sim.adapter.out.content.MonsterMechanicsGenerator.Row;
+import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.Aura;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.JsonNodeFactory;
 import tools.jackson.databind.node.ObjectNode;
@@ -71,7 +73,11 @@ final class TraitGrammar {
                     m -> of(TraitsReader.RAMPAGE).put(TraitsReader.ATTACK, m.group(1))),
             // A willing demon that the balor takes with it stays where it is.
             teleport(BONUS_ACTION, "(?:itself or a willing demon within 10 feet of itself )?"),
-            teleport(ACTION, ""));
+            teleport(ACTION, ""),
+            new Known(TRAIT, "(?:Fire|Heat) Aura", "At the end of each of the @'s turns, each creature (?:of the @'s choice )?in a (\\d+)-foot Emanation "
+                    + "originating from the @ takes (\\d+) \\(\\d+d\\d+\\) ([A-Z][a-z]+) damage( unless the @ has the Incapacitated condition)?\\."
+                    // What a creature that burns has to bear, and how it puts the fire out, is not in the seed.
+                    + "( Creatures and flammable objects in the Emanation start burning\\.)?", TraitGrammar::damageAura));
 
     private static final Pattern A_DAY = Pattern.compile("(\\d+)/Day");
 
@@ -111,12 +117,31 @@ final class TraitGrammar {
             Matcher m = Pattern.compile(known.text().replace("@", monster)).matcher(row.text());
             if (m.matches()) {
                 JsonNode kind = known.kind().apply(m);
-                return Optional.of(kind.path(TraitsReader.KIND).asString("").equals(TraitsReader.LEGENDARY_RESISTANCE)
-                        ? withUses(slug, row, (ObjectNode) kind)
-                        : kind);
+                return Optional.of(switch (kind.path(TraitsReader.KIND).asString("")) {
+                    case TraitsReader.LEGENDARY_RESISTANCE -> withUses(slug, row, (ObjectNode) kind);
+                    case TraitsReader.DAMAGE_AURA -> withTheSeedsDamage(slug, row, m, kind);
+                    default -> kind;
+                });
             }
         }
         throw new IllegalStateException("the text of " + slug + " / " + row.name() + " is not the one the engine plays: " + row.text());
+    }
+
+    private static ObjectNode damageAura(Matcher m) {
+        ObjectNode aura = of(TraitsReader.DAMAGE_AURA).put(TraitsReader.RADIUS_FT, Integer.parseInt(m.group(1)))
+                .put(SaveActionsReader.AURA, (m.group(4) == null ? Aura.ALWAYS : Aura.UNLESS_INCAPACITATED).code());
+        if (m.group(5) != null) {
+            aura.putArray(EffectsReader.UNREAD).add("burning");
+        }
+        return aura;
+    }
+
+    /** The service takes the damage from the seed's columns, so they have to say what the text says. */
+    private static JsonNode withTheSeedsDamage(String slug, Row row, Matcher m, JsonNode kind) {
+        if (!row.damage().equals(List.of(new Damage(Integer.parseInt(m.group(2)), m.group(3))))) {
+            throw new IllegalStateException("the seed's damage of " + slug + " / " + row.name() + " is not that of its text: " + row.damage());
+        }
+        return kind;
     }
 
     private static JsonNode withUses(String slug, Row row, ObjectNode kind) {

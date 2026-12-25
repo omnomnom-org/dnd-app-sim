@@ -25,7 +25,7 @@ On its turn a creature goes through these steps in order; most do nothing for mo
 | Lay on Hands | whether the paladin heals somebody it can touch, itself included | Bonus Action, the pool |
 | Heal | whether a heal spell is cast, on whom, and whether the caster walks to deliver it | Bonus Action or action, a slot |
 | Targets | whom the creature would rather damage, and whom it would rather hold | nothing |
-| Wake an ally | whether an ally that sleeps a dragon's sleep, or is under a Hypnotic Pattern, is freed in place of what the action would otherwise do, and whether the creature walks to it (since rules versions 12 and 13; see [Waking an ally](monster-fidelity.md#how-a-monster-chooses)) | action |
+| Wake an ally | whether an ally that sleeps a dragon's sleep, or is under a Hypnotic Pattern, is freed in place of what the action would otherwise do, and whether the creature walks to it (since rules versions 12 and 15; see [Waking an ally](monster-fidelity.md#how-a-monster-chooses)) | action |
 | Buff | whether a buff is cast in place of what the action would otherwise do | action, a slot |
 | Steady Aim | whether a rogue stays where it is and aims (since rules version 6) | Bonus Action, its movement |
 | Mark | whether Hunter's Mark or Hex is cast, or moved to another creature | Bonus Action; to cast it a free use or a slot |
@@ -229,7 +229,7 @@ Incapacitated condition and a Speed of 0. The spell ends for an affected creatur
 someone else uses an action to shake the creature out of its stupor." So a creature under it repeats no save, has
 a Speed of 0, and is freed by any damage that is more than nothing after its resistances (Temporary Hit Points
 that soak the damage up do not keep it asleep). Before, it repeated its save every turn and could be beaten on
-meanwhile. Since rules version 13 an ally within 5 ft frees it with an action, on either side. How near that ally has to
+meanwhile. Since rules version 15 an ally within 5 ft frees it with an action, on either side. How near that ally has to
 be is not in the seed; the 5 ft are those of a brass dragon's Sleep Breath.
 
 The policy plays the creatures that damage would free accordingly:
@@ -240,7 +240,7 @@ The policy plays the creatures that damage would free accordingly:
   already.
 - **The last enemy.** A control spell that damage ends is worth nothing when at most one enemy can act: one held
   monster and nobody else to fight is no gain.
-- **Freeing one's own** (since rules version 13). When an ally is worth the action is under
+- **Freeing one's own** (since rules version 15). When an ally is worth the action is under
   [Waking an ally](monster-fidelity.md#how-a-monster-chooses). The caster does not reckon with it: a
   pattern still counts as two rounds of everybody it is expected to hold.
 

@@ -154,14 +154,14 @@ class MonsterMovesTest {
 
     /**
      * Each at a distance that its Speed does not bridge and its move does: the troll at 30 + 15 ft and a reach of 10, the xorn at
-     * 20 + 20 ft and a reach of 5. After it, the whole routine.
+     * 20 + 20 ft and a reach of 5. After it, the whole routine; the balor's whip pulls the hero into its Fire Aura.
      */
     @ParameterizedTest
-    @CsvSource({"troll, 55, Charge, 45, 3", "xorn, 45, Charge, 40, 4", "balor, 70, Teleport, 60, 2",
+    @CsvSource({"troll, 55, Charge, 45, 3", "xorn, 45, Charge, 40, 4", "balor, 70, Teleport, 60, 3",
             "marilith, 120, Teleport, 115, 7"})
-    void theMoveBringsItsAttacksToBearInTheSameTurn(String slug, int feetAway, String move, int endsAt, int attacks) {
+    void theMoveBringsItsAttacksToBearInTheSameTurn(String slug, int feetAway, String move, int endsAt, int deeds) {
         List<String> turn = deeds(fight(slug, 1, 1, hero(feetAway, 5000, 0)));
-        assertThat(turn).startsWith(move + "/bonus-action", "to " + endsAt).hasSize(2 + attacks);
+        assertThat(turn).startsWith(move + "/bonus-action", "to " + endsAt).hasSize(2 + deeds);
     }
 
     /** It teleports no farther than it walks: the move is for what stands in its way, here a wall across the whole ground. */

@@ -307,6 +307,19 @@ public record MonsterMechanics(
          * @param counter the attack it makes at whom it made miss; null for none
          */
         record Parry(int acBonus, String counter) implements Trait {}
+
+        /**
+         * "At the end of each of the balor's turns, each creature in a 5-foot Emanation originating from the balor takes 13 (3d8)
+         * Fire damage." The damage is the seed's.
+         *
+         * @param when when it is there, while the monster is up
+         * @param unread what else the text says, as short labels; the engine does not play it, and the row stays a gap
+         */
+        record DamageAura(int radiusFt, Aura when, List<String> unread) implements Trait {
+            public DamageAura {
+                unread = List.copyOf(unread);
+            }
+        }
     }
 
     /** An action or Bonus Action that moves the creature, recognized the same way. How often it can be used is the seed's to say. */

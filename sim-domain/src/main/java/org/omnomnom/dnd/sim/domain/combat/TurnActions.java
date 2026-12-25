@@ -40,7 +40,7 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
     record Resolvers(
             FightContext ctx, WeaponAttackResolver weapons, MovementResolver movement, SpellResolver spells,
             SaveActionResolver saveActions, SpecialMoves specialMoves, Effects effects, Concentration concentration,
-            StartOfTurn startOfTurn) {
+            StartOfTurn startOfTurn, EndOfTurn endOfTurn) {
 
         /** Wire the parts together over one fight's shared context. */
         static Resolvers create(FightContext ctx) {
@@ -54,7 +54,8 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
             WeaponAttackResolver weapons = new WeaponAttackResolver(ctx, rolls, applier, riders);
             MovementResolver movement = new MovementResolver(ctx, weapons, effects);
             return new Resolvers(ctx, weapons, movement, new SpellResolver(ctx, rolls, applier, riders, effects),
-                    saveActions, new SpecialMoves(ctx, movement, weapons, saveActions), effects, concentration, new StartOfTurn(ctx, applier, saveActions));
+                    saveActions, new SpecialMoves(ctx, movement, weapons, saveActions), effects, concentration, new StartOfTurn(ctx, applier, saveActions),
+                    new EndOfTurn(ctx, applier));
         }
 
         /** Somebody wakes {@code c}, which may have been the last that a spell held, and its caster was concentrating on. */

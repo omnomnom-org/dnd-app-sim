@@ -1033,6 +1033,8 @@ components:
           attacks of the turn, still at the cost `action`, and a turn may have more than one;
         - an aura that a creature starts its turn in (`Stench`; cost `none`): one event for each creature that saves,
           with 0 damage;
+        - what burns around a monster at the end of its turn (`Fire Aura`, `Heat Aura`; cost `none`): one event for all
+          the opponents it burns, with no save. Logged after everything the damage caused;
         - what an effect costs its bearer at the start of its turn (a poison, an infernal wound), with the name of the
           attack or action it came with and cost `none`. `source` is whoever caused it, and `damage` the Hit Points
           the bearer lost. Logged after everything the loss caused;

@@ -13,8 +13,8 @@ The work is a fix pass plus four phases. **The fix pass, phase 1 (attack routine
 [Conditions](#conditions-what-a-hit-and-a-failed-save-do)), **traits, reactions and dying** (rules version 7; see
 [Traits, reactions and dying](#traits-reactions-and-dying)), **save actions inside a Multiattack, charges, rampages and
 teleports** (rules version 9; see [Routines and moves](#routines-and-moves)), and **effects in two stages, what a charge
-adds to a hit, pushes and pulls, damage that goes on, and the auras a turn starts in** (rules version 12; see [Longer
-effects](#longer-effects)). The rest of phase 3, and phase 4, are planned in [What is left](#what-is-left).
+adds to a hit, pushes and pulls, damage that goes on, and the auras a turn starts in** (rules version 12), and **what burns
+around a monster at the end of its turns** (rules version 15; see [Longer effects](#longer-effects)). The rest of phase 3, and phase 4, are planned in [What is left](#what-is-left).
 
 ## Decisions
 
@@ -67,7 +67,7 @@ Given by the project owner on 2026-12-23, while phase 2 was under review:
 | Damage dealt only under a condition ("if the attack roll had Advantage") | Added to every hit | Dealt when the condition holds (14 attacks, and 13 after a charge); where the engine does not know the condition, left out of the hit and listed as a gap (2 attacks: the stirge and the rug of smothering once they are attached) |
 | An attack that rolls with Advantage under a condition ("if the target doesn't have all its Hit Points") | Rolled plainly | Played (9 attacks) |
 | Dying | Death saving throws, like a hero | A monster dies at 0 Hit Points |
-| Traits | Missing | Regeneration (the troll, troll limb, oni and shield guardian), and 102 rows of eleven more: Legendary Resistance (34), Magic Resistance (34 and the rakshasa's greater one), Pack Tactics (20), Absorption (4), Bloodied Fury and Frenzy (3), Agile (2), Undead Fortitude (2), Blood Frenzy, Blurred Form; and 4 auras: Stench (2), Fear Aura, Vile Appearance |
+| Traits | Missing | Regeneration (the troll, troll limb, oni and shield guardian), and 102 rows of eleven more: Legendary Resistance (34), Magic Resistance (34 and the rakshasa's greater one), Pack Tactics (20), Absorption (4), Bloodied Fury and Frenzy (3), Agile (2), Undead Fortitude (2), Blood Frenzy, Blurred Form; 4 auras with a save: Stench (2), Fear Aura, Vile Appearance; and 5 that burn: Fire Aura (4), Heat Aura |
 | Reactions | Missing | Opportunity attacks; Parry (7 monsters) and Riposte (the pirate captain) |
 
 Details that matter when reading results:
@@ -324,7 +324,7 @@ and has kept no Hit Points.
 
 **Sleep.** A creature that sleeps is Unconscious above 0 Hit Points and can be attacked. Damage wakes it, and it is then
 Prone. `TurnApi.wake`: an ally within 5 ft spends its action (an `ability` event `Wake`, with no target and no damage,
-then the conditions that are gone, with the cause `woken`). Since rules version 13 that ends a Hypnotic Pattern for a
+then the conditions that are gone, with the cause `woken`). Since rules version 15 that ends a Hypnotic Pattern for a
 creature too ([hero-play.md](hero-play.md#creatures-that-cannot-act-and-hypnotic-pattern)).
 
 **Charmed** (the lamia's Corrupting Touch, the pirate's Enthralling Panache, the sprite's Enchanting Bow). The seed:
@@ -374,9 +374,19 @@ the order of the fight. The effect lasts until the start of its own next turn, w
 there only while the fiend is not Incapacitated; the sea hag's asks only a Beast or a Humanoid that can see it. A
 creature at 0 Hit Points saves too, and may be immune from then on, but nothing comes upon it.
 
+**What burns around a monster** (since rules version 15). "At the end of each of the balor's turns, each creature in a
+5-foot Emanation originating from the balor takes 13 (3d8) Fire damage": the Fire Aura of the balor, the azer sentinel, the
+salamander and the fire elemental (10 ft), and the remorhaz's Heat Aura (`Feature.damageAura`, `EndOfTurn`). Nobody saves.
+The damage is rolled once, and every opponent in the Emanation takes it by its own response; for one that lies in it at 0
+Hit Points it is a failed death save, as with any area. It comes at the end of every turn of a monster that is above 0 Hit
+Points, also of one that lost the turn; the azer's only while the azer is not Incapacitated. A save that a monster repeats
+at the end of its turn comes first, and what lasts until the end of that turn still holds then. The fire elemental's
+aura stays a gap beside what is played of it: "Creatures and flammable objects in the Emanation start burning", and
+what burning does is not in the seed.
+
 **In the log.** What an effect costs is an `ability` event with the name of the attack or action it came with, by
 whoever caused it, of cost `none` with the damage or the Hit Points lost, after all that it caused. An aura is one too,
-with one target and no damage, for each creature that saves. A push or a pull is a `move` of the creature moved, with
+with one target and no damage, for each creature that saves; what burns around a monster is one for all it burns. A push or a pull is a `move` of the creature moved, with
 `costFt` 0, before the conditions that come with it.
 
 ## How complete a monster is
@@ -395,12 +405,12 @@ Each template is graded from its gaps:
 
 | Tier | Meaning | Monsters |
 | --- | --- | --- |
-| `full` | Nothing that matters in a fight is missing. | 172 |
-| `partial` | Every action is played. What is missing is passive or secondary: traits, bonus actions, reactions, legendary options the engine does not play, a sentence about what a hit or a failed save does that is not read. | 79 |
+| `full` | Nothing that matters in a fight is missing. | 175 |
+| `partial` | Every action is played. What is missing is passive or secondary: traits, bonus actions, reactions, legendary options the engine does not play, a sentence about what a hit or a failed save does that is not read. | 76 |
 | `minimal` | At least one action is not played (an action that forces a saving throw, deals no damage and does something that is not read, Spellcasting, a Recharge attack, part of its Multiattack), or the monster cannot attack at all. Fights understate it. | 90 |
 
 Before phase 2 the counts were 58, 140 and 143, after it 68, 155 and 118, with conditions 92, 133 and 116, with traits
-and reactions 127, 98 and 116, and with routines and moves 138, 104 and 99.
+and reactions 127, 98 and 116, with routines and moves 138, 104 and 99, and with longer effects 172, 79 and 90.
 
 Gap sections are `action`, `multiattack`, `bonus-action`, `reaction`, `legendary-action`, `trait`, `on-hit` (the text
 of the named attack holds a sentence about a hit that is not read, such as a curse) and `on-fail` (the same of the
@@ -411,19 +421,19 @@ a monster `partial`, not `minimal`. The compiler also lists under `on-fail` the 
 that makes an attack and forces a saving throw as well, and plays the attack; no stat block in the seed has such an
 option today.
 
-The 341 monsters have 305 gaps:
+The 341 monsters have 301 gaps:
 
-| Section | Before phase 2 | After phase 2 | With conditions | With traits and reactions | With routines and moves | Now, with longer effects |
-| --- | --- | --- | --- | --- | --- | --- |
-| `action` | 205 | 129 | 119 | 119 | 113 | 98 |
-| `multiattack` | 1 | 16 | 22 | 22 | 1 | 1 |
-| `bonus-action` | 66 | 65 | 58 | 58 | 48 | 46 |
-| `legendary-action` | 60 | 43 | 42 | 42 | 40 | 40 |
-| `reaction` | 20 | 20 | 20 | 12 | 12 | 12 |
-| `trait` | 169 | 169 | 171 | 63 | 63 | 59 |
-| `on-hit` | 154 | 154 | 84 | 63 | 63 | 36 |
-| `on-fail` | 0 | 41 | 17 | 17 | 18 | 13 |
-| all | 675 | 637 | 533 | 396 | 358 | 305 |
+| Section | Before phase 2 | After phase 2 | With conditions | With traits and reactions | With routines and moves | With longer effects | Now, with what burns around a monster |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `action` | 205 | 129 | 119 | 119 | 113 | 98 | 98 |
+| `multiattack` | 1 | 16 | 22 | 22 | 1 | 1 | 1 |
+| `bonus-action` | 66 | 65 | 58 | 58 | 48 | 46 | 46 |
+| `legendary-action` | 60 | 43 | 42 | 42 | 40 | 40 | 40 |
+| `reaction` | 20 | 20 | 20 | 12 | 12 | 12 | 12 |
+| `trait` | 169 | 169 | 171 | 63 | 63 | 59 | 55 |
+| `on-hit` | 154 | 154 | 84 | 63 | 63 | 36 | 36 |
+| `on-fail` | 0 | 41 | 17 | 17 | 18 | 13 | 13 |
+| all | 675 | 637 | 533 | 396 | 358 | 305 | 301 |
 
 Five of the `bonus-action` gaps that conditions took away are Leap, which is set aside as a way of moving that the flat grid
 does not have. The two `trait` gaps that came with them are damage defences with a condition of their own, which the compiler does not
@@ -506,6 +516,8 @@ under such a name, so a trait never stands for more, or for less, than it says. 
 **Moves** are read in the same way from the bonus actions, and the Teleport of the nalfeshnee from the actions:
 `{"kind": "charge", "speed": "half"}` (or `full`), `{"kind": "rampage", "attack": "Rend"}` and
 `{"kind": "teleport", "rangeFt": 60}`. What a row costs is its section, and its limit is the seed's.
+What burns around a monster is `{"kind": "damage-aura", "radiusFt": 5, "aura": "always"}`, or `unless-incapacitated`, with
+`unread` labels where the text says more, and then the row is a gap as well. Its damage is the seed's.
 
 **Effects.** An effect of `onHit` or `onFail` holds the properties that apply, and nothing else:
 
@@ -681,7 +693,7 @@ monster's attacks in the same place and the same way a caster weighs a spell aga
   is held attacks or casts from where it is held if it can; only when it could do nothing to anybody does it spend its
   action to break free, and then it closes in with its movement. (In the prototype of this work, breaking free first won
   no more often.) This holds for heroes too.
-- **Waking an ally** (since rules version 12; the walk, the Hypnotic Pattern and whom it leaves since rules version 13).
+- **Waking an ally** (since rules version 12; the walk, the Hypnotic Pattern and whom it leaves since rules version 15).
   When somebody's action can end what keeps an ally from acting (a brass dragon's sleep, a Hypnotic Pattern), a creature
   spends its action on it if one turn of that ally's attacks is worth more than what its own action, a breath included,
   is expected to do. It takes the ally worth most, the nearest of equals, and walks to one that is farther off when the
@@ -753,8 +765,8 @@ Limits of the rule, accepted as they are:
 - **Whom damage would wake is attacked last**, as one that a Hypnotic Pattern holds is: only when everybody else is down
   or asleep too.
 - Nobody seeks what the longer effects offer or threaten: a boar does not step back to charge again, a dragon does not
-  push somebody away from a friend or out of its own reach on purpose, a hero walks into a Stench and stays in it,
-  averts its eyes from no medusa and does not heal an infernal wound for the wound's sake.
+  push somebody away from a friend or out of its own reach on purpose, a hero walks into a Stench or a Fire Aura and
+  stays in it, averts its eyes from no medusa and does not heal an infernal wound for the wound's sake.
 - A part of a routine is not saved up for whom the rest of it is about to leave Prone or held, and an effect that ends with
   the monster's own current turn still counts as being there: a mummy's glare that frightens until the end of its next turn is
   used on the same hero every second turn.
@@ -843,8 +855,10 @@ These are choices, not facts from the SRD. Each is visible in the overrides file
 - **Stone is for good.** A creature that nothing in the fight turns back is out of it, and nobody has the spell that would.
 - **The infernal wound is closed by nobody on purpose.** The Medicine check and the Holy Water of its text are offered
   to nobody: the simulator has neither skills nor flasks.
-- **An aura asks opponents only**, as every area here, though the texts of Stench say "any creature". A hero's species
-  is not known; it counts as a Humanoid for the sea hag, as every hero does.
+- **An aura asks or burns opponents only**, as every area here, though the texts of Stench say "any creature" and those of the
+  balor, the fire elemental and the remorhaz "each creature" (the azer and the salamander choose). So a monster walks past
+  a ghast or a balor of its own side, and stands beside it, as if it were used to it. A hero's species is not known; it
+  counts as a Humanoid for the sea hag, as every hero does.
 - **A creature that cannot act loses the whole turn**, its movement too, also one that is Stunned and whose Speed the
   text leaves alone: the policy has nothing to walk for.
 - **An effect that lasts ten minutes or an hour lasts the fight**, and nothing that a fight did to a hero goes with it
@@ -1100,8 +1114,9 @@ test harness.
   the log must show exactly the conditions the text gives, in order, that the creature does not have yet, and after
   everything else none. Every attack that asks for a charge is made after one of its full length and after one a step
   shorter; what a text takes at the start of each turn is taken, with its dice and its type and for as long as it lasts;
-  an aura asks on every turn that starts in it, or until it has been saved against once where the text says so; and a
-  push or a pull takes its victim exactly as far as the text says.
+  an aura asks on every turn that starts in it, or until it has been saved against once where the text says so; what burns
+  around a monster burns whoever stands at the edge of it, on each of its turns, and nobody a step farther off; and a push
+  or a pull takes its victim exactly as far as the text says.
 - `MonsterFidelityCoverageTest`: the row accounting and the tier ratchet described above, that every save action the
   transcription can play is played and none is also listed as missing, and spot checks of known monsters.
 - `MonsterMechanicsFileTest`, `MonsterMechanicsGeneratorTest`, `MultiattackGrammarTest`, `SaveActionGrammarTest`,
@@ -1110,8 +1125,8 @@ test harness.
 - `CircumstancesTest`, `RollCircumstancesTest`, `EffectsTest`, `ProneAndFearTest`, `HoldsAndLimitsTest`, `RidersTest`,
   `ConditionPolicyTest`: the rules of [Conditions](#conditions-what-a-hit-and-a-failed-save-do) in the engine and what
   the policy makes of them; and the 400 walks of `MovementFuzzTest`, some of whose blows knock down or paralyze.
-- `TwoStagesTest`, `StoneAndCharmTest`, `AfterChargeTest`, `ForcedMovementTest`, `StartOfTurnTest`, `AurasTest`: the
-  rules of [Longer effects](#longer-effects) in the engine; `WakingTest` has whom waking gives a turn, and
+- `TwoStagesTest`, `StoneAndCharmTest`, `AfterChargeTest`, `ForcedMovementTest`, `StartOfTurnTest`, `AurasTest`, `EndOfTurnTest`:
+  the rules of [Longer effects](#longer-effects) in the engine; `WakingTest` has whom waking gives a turn, and
   `WakingPolicyTest` whom a creature wakes.
 - `DyingTest`, `DamageTraitsTest`, `TraitRollsTest`, `ParryTest`, `HarmlessDamagePolicyTest`: the rules of
   [Traits, reactions and dying](#traits-reactions-and-dying) in the engine and in the policy. `TraitGrammarTest` and
@@ -1238,7 +1253,7 @@ ways: its Spellcasting and two of its legendary options are gaps (Legendary Resi
 
 | Phase | Adds |
 | --- | --- |
-| 3. Conditions and defences | Done: conditions with a source and an ending, and what hits and failed saves do as far as their text is read ([Conditions](#conditions-what-a-hit-and-a-failed-save-do)); monsters that die at 0 Hit Points, and the traits and reactions many stat blocks share ([Traits, reactions and dying](#traits-reactions-and-dying)); save actions inside a Multiattack, charges, rampages and teleports ([Routines and moves](#routines-and-moves)); effects in two stages, charges before a hit, pushes and pulls, damage that goes on and the auras a turn starts in ([Longer effects](#longer-effects)). Next: the auras at the end of a monster's turn (Heat Aura, Fire Aura), then swallowing and engulfing, curses and the Hit Point maximum, what only lowers a number |
+| 3. Conditions and defences | Done: conditions with a source and an ending, and what hits and failed saves do as far as their text is read ([Conditions](#conditions-what-a-hit-and-a-failed-save-do)); monsters that die at 0 Hit Points, and the traits and reactions many stat blocks share ([Traits, reactions and dying](#traits-reactions-and-dying)); save actions inside a Multiattack, charges, rampages and teleports ([Routines and moves](#routines-and-moves)); effects in two stages, charges before a hit, pushes and pulls, damage that goes on the auras a turn starts in and what burns around a monster at the end of its turns ([Longer effects](#longer-effects)). Next: swallowing and engulfing, curses and the Hit Point maximum, what only lowers a number |
 | 4. Spellcasting | The spells that Multiattacks and legendary actions name, then the Spellcasting actions (57 rows) |
 
 Left over from phase 2. None of it waits on the tests any more: a change to a rule comes with a re-recording of the
@@ -1282,8 +1297,8 @@ golden files it moves (see [Golden tests](#golden-tests)).
   - A weapon is weighed by its own damage. So a paladin counts its Longsword as nothing against a black pudding or an ochre
     jelly, which are immune to Slashing damage, though the Radiant damage of its Divine Smite would get through. No library
     has either.
-- **Known of traits and reactions, and not built.** Of the 63 `trait` gaps Flyby (7), what a swarm is (7), four Fire
-  Auras, four kinds of Incorporeal Movement and three Misty Escapes of the vampires, at 0 Hit Points, are the ones that more
+- **Known of traits and reactions, and not built.** Of the 55 `trait` gaps Flyby (7), what a swarm is (7),
+  four kinds of Incorporeal Movement and three Misty Escapes of the vampires, at 0 Hit Points, are the ones that more
   than two monsters have; the others belong to one or two each. The 12 `reaction` gaps are twelve texts of their own, three of
   them spells (Protective Magic). The balor "gains a new body ... in the Abyss" when it dies, which is no part of a fight.
 - **The limits of the choosing rule** listed under [How a monster chooses](#how-a-monster-chooses).

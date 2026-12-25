@@ -4,6 +4,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.Aura;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.Move;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.Row;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.Trait;
@@ -20,7 +21,10 @@ import tools.jackson.databind.JsonNode;
  *   <li>{@code parry} with {@code acBonus}, and for a Riposte {@code counter}, the attack it answers with;
  *   <li>{@code charge} with {@code speed}, {@code half} or {@code full};
  *   <li>{@code rampage} with {@code attack}, the one it ends in;
- *   <li>{@code teleport} with {@code rangeFt}.
+ *   <li>{@code teleport} with {@code rangeFt};
+ *   <li>{@code damage-aura}, what burns around the monster at the end of each of its turns, with {@code radiusFt},
+ *       {@code aura}, when it is there ({@code always}, {@code unless-incapacitated}), and {@code unread}, labels of what else
+ *       the text says, for one that says more. The damage is the seed's.
  * </ul>
  *
  * <p>The engine plays these and every row whose word is the code of a {@link Trait.Plain}. So nothing is defaulted: an
@@ -44,6 +48,8 @@ final class TraitsReader {
     static final String ATTACK = "attack";
     static final String TELEPORT = "teleport";
     static final String RANGE_FT = "rangeFt";
+    static final String DAMAGE_AURA = "damage-aura";
+    static final String RADIUS_FT = "radiusFt";
 
     private final String where;
     private final JsonNode row;
@@ -102,8 +108,31 @@ final class TraitsReader {
                 has(RANGE_FT);
                 yield new Move.Teleport(number(RANGE_FT));
             }
+            case DAMAGE_AURA -> {
+                boolean saysMore = row.has(EffectsReader.UNREAD);
+                if (saysMore) {
+                    has(RADIUS_FT, SaveActionsReader.AURA, EffectsReader.UNREAD);
+                } else {
+                    has(RADIUS_FT, SaveActionsReader.AURA);
+                }
+                yield new Trait.DamageAura(number(RADIUS_FT), when(), saysMore ? unread() : List.of());
+            }
             default -> throw wrong(KIND);
         };
+    }
+
+    private Aura when() {
+        String code = text(SaveActionsReader.AURA);
+        return Arrays.stream(Aura.values()).filter(aura -> aura.code().equals(code)).findFirst().orElseThrow(() -> wrong(SaveActionsReader.AURA));
+    }
+
+    /** At least one label: one that says no more has no such property. */
+    private List<String> unread() {
+        List<String> labels = EffectsReader.unreadLabels(where, row.path(EffectsReader.UNREAD));
+        if (labels.isEmpty()) {
+            throw wrong(EffectsReader.UNREAD);
+        }
+        return labels;
     }
 
     private boolean isHalf() {

@@ -171,6 +171,14 @@ public interface Feature {
         return Optional.empty();
     }
 
+    /**
+     * What burns around the owner at the end of each of its turns (Fire Aura, Heat Aura). Asked only while the owner is above 0 Hit
+     * Points; empty when the aura is not there.
+     */
+    default Optional<DamageAura> damageAura(Combatant self) {
+        return Optional.empty();
+    }
+
     /** How the owner can turn a hit against it into a miss, as a Reaction (Parry, Riposte). */
     default Optional<Parry> parry() {
         return Optional.empty();

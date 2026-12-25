@@ -8,6 +8,7 @@ import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.AttackSituation;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.Conditions;
+import org.omnomnom.dnd.sim.domain.combat.DamageAura;
 import org.omnomnom.dnd.sim.domain.combat.Feature;
 import org.omnomnom.dnd.sim.domain.combat.OutgoingAttackMods;
 import org.omnomnom.dnd.sim.domain.combat.Parry;
@@ -200,6 +201,25 @@ public final class MonsterTraits {
         @Override
         public Optional<SaveAction> aura(Combatant self) {
             return unlessIncapacitated && Conditions.isIncapacitated(self) ? Optional.empty() : Optional.of(against);
+        }
+    }
+
+    /**
+     * Fire Aura and Heat Aura ("At the end of each of the balor's turns, each creature in a 5-foot Emanation originating from the
+     * balor takes 13 (3d8) Fire damage.").
+     *
+     * @param unlessIncapacitated the azer's: "unless the azer has the Incapacitated condition"
+     */
+    public record Burns(DamageAura aura, boolean unlessIncapacitated) implements Feature {
+
+        @Override
+        public String id() {
+            return "damage-aura";
+        }
+
+        @Override
+        public Optional<DamageAura> damageAura(Combatant self) {
+            return unlessIncapacitated && Conditions.isIncapacitated(self) ? Optional.empty() : Optional.of(aura);
         }
     }
 

@@ -310,11 +310,15 @@ class MonsterMechanicsFileTest {
                 Map.entry("legendary-resistance", 34), Map.entry("magic-resistance", 34), Map.entry("greater-magic-resistance", 1),
                 Map.entry("pack-tactics", 20), Map.entry("bloodied-fury", 1), Map.entry("bloodied-melee-fury", 1),
                 Map.entry("bloodied-frenzy", 1), Map.entry("blood-frenzy", 1), Map.entry("blurred-form", 1), Map.entry("agile", 2),
-                Map.entry("undead-fortitude", 2), Map.entry("absorption", 4), Map.entry("parry", 8),
+                Map.entry("undead-fortitude", 2), Map.entry("absorption", 4), Map.entry("parry", 8), Map.entry("damage-aura", 5),
                 Map.entry("charge", 2), Map.entry("rampage", 2), Map.entry("teleport", 4));
         assertThat(of("tarrasque").rows()).contains(
                 new Row("trait", "Legendary Resistance", "legendary-resistance", new Trait.LegendaryResistance(6)));
         assertThat(of("clay-golem").rows()).contains(new Row("trait", "Acid Absorption", "absorption", new Trait.Absorption(DamageType.ACID)));
+        assertThat(of("azer-sentinel").rows()).contains(
+                new Row("trait", "Fire Aura", "damage-aura", new Trait.DamageAura(5, MonsterMechanics.Aura.UNLESS_INCAPACITATED, List.of())));
+        assertThat(of("fire-elemental").rows()).contains(
+                new Row("trait", "Fire Aura", "damage-aura", new Trait.DamageAura(10, MonsterMechanics.Aura.ALWAYS, List.of("burning"))));
         assertThat(of("pirate-captain").rows()).contains(new Row("reaction", "Riposte", "parry", new Trait.Parry(3, "Rapier")));
         assertThat(of("nalfeshnee").rows()).contains(new Row("action", "Teleport", "teleport", new Move.Teleport(120)));
         assertThat(of("gnoll-warrior").rows()).containsExactly(new Row("bonus-action", "Rampage", "rampage", new Move.Rampage("Rend")));

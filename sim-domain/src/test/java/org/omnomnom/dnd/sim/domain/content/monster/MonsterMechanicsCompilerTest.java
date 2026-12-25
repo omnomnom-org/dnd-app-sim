@@ -15,6 +15,7 @@ import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.AttackRoutine;
 import org.omnomnom.dnd.sim.domain.combat.AttackWhen;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
+import org.omnomnom.dnd.sim.domain.combat.DamageAura;
 import org.omnomnom.dnd.sim.domain.combat.ExtraDamage;
 import org.omnomnom.dnd.sim.domain.combat.Feature;
 import org.omnomnom.dnd.sim.domain.combat.LegendaryOption;
@@ -230,6 +231,28 @@ class MonsterMechanicsCompilerTest {
         MonsterTemplate t = beastWith(new Row("trait", "Its Trait", "other"));
         assertThat(t.features()).isEmpty();
         assertThat(t.fidelity().gaps()).containsExactly(new Gap("trait", "Its Trait"));
+    }
+
+    /** What burns around it takes the damage of the seed's row. What else the text says is not played, and the row stays a gap. */
+    @Test
+    void anAuraBurnsWithTheDamageOfTheSeed() {
+        ActionRow heat = new ActionRow(9, "trait", "Heat Aura", null, null, null, null, null);
+        List<DamageRow> damage = List.of(DAMAGE.get(0), new DamageRow(9, 0, 3, 10, 0, 16, POISON));
+        for (List<String> unread : List.of(List.<String>of(), List.of("burning"))) {
+            for (List<DamageRow> rows : List.of(damage, List.of(DAMAGE.get(0)))) {
+                for (MonsterMechanics.Aura when : MonsterMechanics.Aura.values()) {
+                    MonsterMechanics m = new MonsterMechanics(List.of(), List.of(), 0, List.of(), Map.of(), Map.of(), Map.of(), Map.of(),
+                            List.of(new Row("trait", "Heat Aura", "damage-aura", new MonsterMechanics.Trait.DamageAura(15, when, unread))));
+                    MonsterTemplate t = MonsterCompiler.compile(new MonsterSource(new MonsterRow("beast", "Beast", 15, 100, 18, 12, 16, 3, 12, 6, 5, "Beast"),
+                            List.of(ACTIONS.get(0), heat), rows).withMechanics(m));
+                    boolean played = rows.size() == 2;
+                    DamageAura burns = new DamageAura("Heat Aura", 15, Dice.of(3, 10), DamageType.POISON);
+                    assertThat(t.features()).extracting(f -> (Object) f.create())
+                            .isEqualTo(played ? List.of(new MonsterTraits.Burns(burns, when == MonsterMechanics.Aura.UNLESS_INCAPACITATED)) : List.of());
+                    assertThat(t.fidelity().gaps()).isEqualTo(played && unread.isEmpty() ? List.of() : List.of(new Gap("trait", "Heat Aura")));
+                }
+            }
+        }
     }
 
     /** The counterattack is one of the monster's own melee attacks, or the reaction is not played at all. */
