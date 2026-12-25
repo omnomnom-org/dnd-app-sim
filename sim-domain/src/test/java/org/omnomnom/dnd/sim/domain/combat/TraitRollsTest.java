@@ -344,23 +344,37 @@ class TraitRollsTest {
         return new Rider(Set.of(), Rider.Until.END_OF_TARGET_TURN, null, limits, save, false);
     }
 
-    /** What a failure can bring, and whether a creature would spend a Legendary Resistance to be spared it. */
+    /**
+     * What a failure can bring, whether a creature would spend a Legendary Resistance to be spared it, and whether it would roll again:
+     * that is for what takes more from it than half a walk.
+     */
     private static Stream<Arguments> whatAFailureBrings() {
-        Limits oneRoll = Limits.NONE.withNextAttack(Limits.NextAttack.OWN_WITH_DISADVANTAGE);
+        Rider oneRoll = limiting(Limits.NONE.withNextAttack(Limits.NextAttack.OWN_WITH_DISADVANTAGE), null);
+        Rider fall = Rider.of(Condition.PRONE, Rider.Until.OPEN);
+        Rider halfSpeed = limiting(Limits.NONE.withSpeed(Limits.Speed.HALVED), null);
         return Stream.of(
-                arguments("damage alone", List.of(), false),
-                arguments("a condition", List.of(FEAR), true),
-                arguments("Speed", List.of(limiting(Limits.NONE.withSpeed(Limits.Speed.HALVED), null)), true),
-                arguments("Reactions", List.of(limiting(Limits.NONE.withoutReactions(), null)), true),
-                arguments("healing", List.of(limiting(Limits.NONE.withoutHealing(), null)), true),
-                arguments("actions", List.of(limiting(Limits.NONE.withActionOrBonus(), null)), true),
-                arguments("one attack roll", List.of(limiting(oneRoll, null)), false),
-                arguments("one attack roll and a condition", List.of(limiting(oneRoll, null), FEAR), true));
+                arguments("damage alone", List.of(), false, false),
+                arguments("a condition", List.of(FEAR), true, true),
+                arguments("a fall", List.of(fall), true, false),
+                arguments("a fall far away", List.of(fall.moving(new ForcedMove(ForcedMove.Way.AWAY, 60))), true, false),
+                arguments("deafness", List.of(Rider.of(Condition.DEAFENED, Rider.Until.OPEN)), true, false),
+                arguments("a fall and a condition", List.of(new Rider(Set.of(Condition.PRONE, Condition.POISONED), Rider.Until.OPEN, null, Limits.NONE, null, false)), true, true),
+                arguments("a fall, and a condition", List.of(fall, FEAR), true, true),
+                arguments("half the Speed", List.of(halfSpeed), true, false),
+                arguments("ten feet of the Speed", List.of(limiting(Limits.NONE.withSpeed(new Limits.Speed.Slower(10)), null)), true, false),
+                arguments("all the Speed", List.of(limiting(Limits.NONE.withSpeed(Limits.Speed.ZERO), null)), true, true),
+                arguments("a fall and half the Speed", List.of(fall, halfSpeed), true, false),
+                arguments("Reactions", List.of(limiting(Limits.NONE.withoutReactions(), null)), true, true),
+                arguments("healing", List.of(limiting(Limits.NONE.withoutHealing(), null)), true, true),
+                arguments("actions", List.of(limiting(Limits.NONE.withActionOrBonus(), null)), true, true),
+                arguments("a grip", List.of(limiting(Limits.NONE.withHold(new Limits.Hold(13, false, 5, 1, null)), null)), true, true),
+                arguments("one attack roll", List.of(oneRoll), false, false),
+                arguments("one attack roll and a condition", List.of(oneRoll, FEAR), true, true));
     }
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("whatAFailureBrings")
-    void aHitThatAsksForASaveHasTheSameAtStakeAsASaveAction(String what, List<Rider> riders, boolean atStake) {
+    void aHitThatAsksForASaveHasTheSameAtStakeAsASaveAction(String what, List<Rider> riders, boolean atStake, boolean worthARoll) {
         Asked asked = new Asked();
         Combatant victim = new Combatant(Skirmish.spec(HERO, Side.PARTY, 100, at(6, 5)).features(List.of(() -> asked)).build());
         Combatant beast = new Combatant(Skirmish.spec("beast", Side.ENEMY, 100, at(5, 5)).build());
@@ -369,20 +383,19 @@ class TraitRollsTest {
                 .onHit(riders.stream().map(r -> r.after(save)).toArray(Rider[]::new)).build();
         Skirmish.on(OPEN, beast, victim).turnOf(beast, SPEED).attack(victim, claw);
         assertThat(asked.saves).as(what)
-                .isEqualTo(riders.isEmpty() ? List.of() : List.of(SavingThrow.against(Ability.WIS, 10).withConditionAtStake(atStake)));
+                .isEqualTo(riders.isEmpty() ? List.of() : List.of(new SavingThrow(Ability.WIS, 10, false, atStake, worthARoll, false, 0)));
     }
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("whatAFailureBrings")
-    void aSaveActionPutsAConditionAtStakeWhenAFailureLimitsMoreThanOneRoll(String what, List<Rider> riders, boolean atStake) {
+    void aSaveActionPutsAConditionAtStakeWhenAFailureLimitsMoreThanOneRoll(String what, List<Rider> riders, boolean atStake, boolean worthARoll) {
         Asked asked = new Asked();
         Combatant victim = new Combatant(Skirmish.spec(HERO, Side.PARTY, 100, at(6, 5)).features(List.of(() -> asked)).build());
         SaveAction roar = new SaveAction("Roar", SaveAction.Cost.ACTION, new Area.Emanation(30), Ability.WIS, 10, Dice.of(0, 1, 5),
                 DamageType.THUNDER, List.of(), false, false, new SaveAction.Usage.AtWill(), riders, null);
         Combatant beast = new Combatant(Skirmish.spec("beast", Side.ENEMY, 100, at(5, 5)).saveActions(List.of(roar)).build());
         Skirmish.on(OPEN, beast, victim).turnOf(beast, SPEED).useSaveAction(roar, at(5, 5));
-        assertThat(asked.saves).as(what)
-                .containsExactly(SavingThrow.against(Ability.WIS, 10).withConditionAtStake(atStake).withDamageAtStake(5));
+        assertThat(asked.saves).as(what).containsExactly(new SavingThrow(Ability.WIS, 10, false, atStake, worthARoll, false, 5));
     }
 
     @Test
