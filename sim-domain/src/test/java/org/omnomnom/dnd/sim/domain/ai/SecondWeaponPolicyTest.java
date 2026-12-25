@@ -21,6 +21,7 @@ import org.omnomnom.dnd.sim.domain.combat.ResourceSpec;
 import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
+import org.omnomnom.dnd.sim.domain.combat.spell.BuffSpec;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.content.feature.MartialArtsFeature;
@@ -214,17 +215,28 @@ class SecondWeaponPolicyTest {
         assertThat(deeds(log)).containsExactlyElementsOf(expected);
     }
 
-    /** What Martial Arts gives beside the action is a strike: after two daggers thrown it is lost. */
-    @Test
-    void aMonkDoesNotThrowWithTheStrikesOfMartialArts() {
+    private static CombatantSpec.Builder monk() {
         AttackProfile fist = weapon("Fist", AttackKind.MELEE, 7, DamageType.BLUDGEONING).reachFt(5).wielding(Ability.DEX, Hold.IN_HAND).build();
         AttackProfile dagger = weapon("Dagger", AttackKind.RANGED, 7, DamageType.PIERCING).rangeFt(20).rangeLongFt(60)
                 .wielding(Ability.DEX, Hold.THROWN).build();
-        CombatantSpec.Builder monk = spec(HERO, Side.PARTY, at(1, 5), 60).attacks(List.of(fist, dagger)).extraAttacks(1)
+        return spec(HERO, Side.PARTY, at(1, 5), 60).attacks(List.of(fist, dagger)).extraAttacks(1)
                 .features(List.of(() -> new MartialArtsFeature(2)));
+    }
 
-        assertThat(deeds(turn(FIELD, monk, foe(FAR, at(11, 5), TOUGH)))).containsExactly("walks 30", "Dagger at far", "Dagger at far");
-        assertThat(deeds(turn(FIELD, monk, foe(FAR, at(6, 5), TOUGH)))).containsExactly("walks 20", "Fist at far", "Fist at far", "Fist at far");
+    /** What Martial Arts gives beside the action is a strike: after two daggers thrown it is lost. */
+    @Test
+    void aMonkDoesNotThrowWithTheStrikesOfMartialArts() {
+        assertThat(deeds(turn(FIELD, monk(), foe(FAR, at(11, 5), TOUGH)))).containsExactly("walks 30", "Dagger at far", "Dagger at far");
+        assertThat(deeds(turn(FIELD, monk(), foe(FAR, at(6, 5), TOUGH)))).containsExactly("walks 20", "Fist at far", "Fist at far", "Fist at far");
+    }
+
+    @Test
+    void theAttackThatHasteGivesCanBeAThrow() {
+        Combatant hasted = new Combatant(monk().build());
+        hasted.applyBuff(new BuffSpec("haste", "bard", 10, null, null, 2, true, null, false));
+
+        assertThat(deeds(turn(FIELD, hasted, foe(FAR, at(11, 5), TOUGH))))
+                .containsExactly("walks 30", "Dagger at far", "Dagger at far", "Dagger at far");
     }
 
     // ---- an archer -----------------------------------------------------------------------------

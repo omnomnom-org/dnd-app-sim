@@ -147,6 +147,27 @@ class SecondWeaponsTest {
         assertThat(names(hero(classSlug, bow, false))).containsExactly(bow);
     }
 
+    /**
+     * Strength 19 (+4) and Dexterity 13 (+1) at level 5: the longsword is swung with the one and the longbow shot with the
+     * other. The shortsword beside the bow has Finesse and takes the better of the two.
+     */
+    @Test
+    void eachWeaponUsesTheAbilityThatIsItsOwn() {
+        List<AttackProfile> swordFirst = strong("Longsword").attacks();
+        List<AttackProfile> bowFirst = strong("Longbow").attacks();
+
+        assertThat(swordFirst).extracting(AttackProfile::name).containsExactly("Longsword", "Longbow");
+        assertThat(swordFirst).extracting(AttackProfile::attackBonus).containsExactly(3 + 4, 3 + 1);
+        assertThat(swordFirst).extracting(AttackProfile::damage).containsExactly(Dice.of(1, 8, 4), Dice.of(1, 8, 1));
+        assertThat(bowFirst).extracting(AttackProfile::name).containsExactly("Longbow", "Shortsword");
+        assertThat(bowFirst).extracting(AttackProfile::attackBonus).containsExactly(3 + 1, 3 + 4);
+        assertThat(bowFirst).extracting(AttackProfile::damage).containsExactly(Dice.of(1, 8, 1), Dice.of(1, 6, 4));
+    }
+
+    private static Combatant strong(String weapon) {
+        return Genomes.build(new Genome(BuildClass.RANGER, STRENGTH_FIRST, weapon, null, false, false, FightingStyle.DEFENSE), CATALOGS.get(5), "hero");
+    }
+
     /** A bow takes two hands, and to take off a shield is an action. A javelin takes one. */
     @Test
     void whoeverHoldsAShieldCarriesNothingThatTakesTwoHands() {

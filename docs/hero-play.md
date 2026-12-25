@@ -6,11 +6,12 @@ each rule comes from, and what the policy deliberately does not do. Monsters are
 theirs alone is in [monster-fidelity.md](monster-fidelity.md), and how every creature walks is there too
 ("How the policy moves").
 
-The page holds the three packages of the work on hero play: **help that arrives** (healing, Lay on Hands, and a
+The page holds the four packages of the work on hero play: **help that arrives** (healing, Lay on Hands, and a
 creature as the target of its own help), **one spell at a time** (the one spell slot of a turn, Quickened Spell,
 concentration, Hypnotic Pattern by its text, Divine Smite as a spell, and what a creature does when what it chose cannot
-be done) and **the Attack action** (Steady Aim, where the attacks go when their target drops, Hunter's Mark and Hex,
-shooting beside an enemy, Vicious Mockery, and how Haste ends).
+be done), **the Attack action** (Steady Aim, where the attacks go when their target drops, Hunter's Mark and Hex,
+shooting beside an enemy, Vicious Mockery, and how Haste ends) and **a second weapon** ([which weapon](#which-weapon) an attack is
+made with, and when a hero throws; [which one a class carries](hero-builds.md#the-second-weapon) is a matter of the build).
 
 ## The steps of a turn
 
@@ -257,8 +258,8 @@ When what the action step chose cannot be done this turn (no walk the creature a
 to bear), or is not done after all (the target is out of range after the walk, the engine refused), the creature
 chooses again among what it can do **from where it stands**: each cantrip and each levelled spell it may still cast
 that has an enemy within its range, aimed at the best of those in range and valued as usual (an area by everybody
-it would catch, the last-enemy rule by everybody on the field), and its weapon against the best-scored enemy in
-reach. The best is done, weighed as the first choice was; then the creature closes in on what it had chosen, for the
+it would catch, the last-enemy rule by everybody on the field), and its weapons ([which one](#which-weapon), at the
+best-scored enemy that one carries to). The best is done, weighed as the first choice was; then the creature closes in on what it had chosen, for the
 next turn. When nothing reaches from where it stands but something would from where its plain move ends, it makes that
 move and does it from there. It walks on without acting, or Dashes, only when neither is so. A caster with an opponent
 beside it no longer Dashes away to bring a spell that starts from itself to bear on a far target.
@@ -273,10 +274,44 @@ turn." A rogue has it from level 3. The engine refuses it to a creature that a w
 standing up is no step. The Advantage goes with the next attack roll, hit or miss, or with the turn. It is logged as an
 `ability` named `Steady Aim`.
 
-**The policy decides it before it walks.** When some enemy can be attacked from where the rogue stands (within reach, or
-within the long range of a bow), it aims and attacks the best-scored of those, and does not move. When nobody can be, it
-closes in and attacks as any other creature does, without aiming. Before, a lone rogue had no way to Advantage, and so
-Sneak Attack rode on about one in a hundred of the hits it can ride on; now it rides on about eight in ten.
+**The policy decides it before it walks.** When some enemy can be attacked from where the rogue stands, it aims, attacks and does
+not move: with the rapier when somebody is beside it (the best-scored of those), and else with the shortbow, at the best-scored
+enemy within 80 ft. A rogue whose main weapon is the bow aims at its long range too. When nobody can be attacked from there it
+closes in and attacks as any other creature does, without aiming. Before Steady Aim a lone rogue had no way to Advantage, and so
+Sneak Attack rode on about one in a hundred of the hits it can ride on. With it, and a rapier alone, a rogue still walked up
+first and aimed only from the next turn on; since it has the bow (rules version 8) it shoots, aimed, until an enemy comes to it.
+
+### Which weapon
+
+Since rules version 8 every martial hero has two ([hero-builds.md](hero-builds.md#the-second-weapon)). What follows holds for every
+creature that attacks with weapons and has no routine: the heroes, a druid's beast form, a creature written by hand. A monster of
+the seed plays its routine ([how a monster chooses](monster-fidelity.md#how-a-monster-chooses)).
+
+**Each attack is made with the weapon that is worth most against that creature from where the attacker stands.** A weapon is worth
+the average damage it would do to it, so nothing when the damage cannot hurt it, and 0.6 of that when it is shot or thrown beside an
+enemy ([below](#shooting-beside-an-enemy)). It must carry to the target. Nothing ties the attacks of one action to one weapon: a
+fighter that has dropped the orc beside it with its sword may throw a javelin at the next one with the attack it has left.
+
+**A fighter closes in before it throws.** The creature goes, as before, at whom its main weapon can be brought to this turn, by a walk
+it would make. Only when there is nobody of that kind does it reach for the other weapon: it **walks as near as it can first, and
+then throws or shoots from there**, at the best-scored enemy that is in range. When nothing carries from where its walk would end but
+something does from where it stands, it does that and then walks. That comes before a Dash: a creature Dashes only when it has nothing
+to do from either place, so a hero with a javelin or a bow hardly ever does.
+
+**A weapon that is thrown or drawn is used within its normal range** (30 ft for a javelin, 20 ft for a handaxe or a dagger, 80 ft for a
+shortbow). At long range the policy uses the weapon in hand alone, when it aims or has attacks left, as before.
+
+**A creature holds its main weapon between its turns.** So an archer makes no opportunity attack with the shortsword it carries, nor
+does its walking past somebody count as a threat, and whoever decides whether to Dash does not take it for somebody who will walk up
+and strike. The seed has no rule for this; it is the reading that gives a hero no threat it did not have.
+
+**What Martial Arts and a Flurry of Blows add is hand to hand**: "You can make an Unarmed Strike as a Bonus Action." A monk that throws
+daggers with its Attack action strikes with its bonus strikes only if somebody is beside it. An attack that Haste gives can be
+either.
+
+**Not counted:** arrows, how many javelins, handaxes or daggers are left (the seed's lines give 4 to 8), picking them up, and drawing.
+A thrown weapon needs none of the last ("you can draw that weapon as part of the attack"); that a hero changes from a sword to a bow or
+back within its turn is free here, and by the book it would now and then cost an attack or leave a weapon on the ground.
 
 ### The rest of the attacks
 
@@ -286,9 +321,10 @@ beams at the same target or at different ones." (Eldritch Blast), "You can hurl 
 several." (Scorching Ray). Before, they were lost: on 10 to 38% of the attacking turns of a lone
 fighter, paladin or monk with more than one attack, and on up to one in eight of the monsters' turns in a party's fight.
 
-- **A weapon** (the Attack action, Extra Attack, the strikes of a Flurry, the attack of Haste): the best-scored enemy it
-  can attack from where the creature stands. With none there, and movement left, the creature walks to the best-scored one
-  it can bring in range on a walk it would make for any attack; otherwise the attacks are lost, and it stays.
+- **A weapon** (the Attack action, Extra Attack, the strikes of a Flurry, the attack of Haste): the best-scored enemy that its main
+  weapon can attack from where the creature stands. With none there, and movement left, the creature walks to the best-scored one
+  it can bring that weapon to on a walk it would make for any attack. With none of those either it uses its other weapon: from where it
+  stands, else after a walk that brings somebody into its range. Otherwise the attacks are lost, and it stays.
 - **A stat block's routine**, so the monsters gain by the rule as well: each attack that is left goes to the best-scored
   hero that attack reaches from where the monster stands. It does not walk for it.
 - **The rays of a spell**: the other enemies in the spell's range, best-scored first.
@@ -341,10 +377,14 @@ level) is a flat guess at what the slot would do later. A Guiding Bolt marked do
 lone cleric's fight, and cost it 0.06, 0.04 and 0.06 of its fights at levels 5, 11 and 17 when it was tried. So a cleric
 throws about half of its Guiding Bolts beside an enemy, at Disadvantage.
 
-**Nobody steps away first or Disengages**, and nobody attacks somebody else for it: whom a creature attacks, and how near it
-goes, is settled as if nobody stood beside it. So an archer still shoots past the hero beside it at one its blade does not reach. A
-lone ranger, which has only its bow, makes over six in ten of its shots beside an enemy. To step back before shooting is the
-next thing for the movement policy. One exception: a caster settles before it walks whether it throws its cantrip or draws its
+**A hero that would shoot or throw beside an enemy draws its blade instead** when a strike at somebody in the blade's reach is worth
+more than the shot at the enemy it would rather attack (since rules version 8). A ranger's shortsword (1d6) is, against its longbow (1d8)
+at 0.6, so it strikes whoever has come up to it. Before, a lone ranger had only its bow and made over six in ten of its shots beside an
+enemy; now it makes hardly any there. A monster with a routine does not turn to somebody else for this: whom it attacks is settled as
+if nobody stood beside it, so a monster archer still shoots past the hero beside it at one its blade does not reach.
+
+**Nobody steps away first or Disengages.** To step back before shooting is the next thing for the movement policy. How near a creature
+goes is settled as if nobody stood beside it, with one exception: a caster settles before it walks whether it throws its cantrip or draws its
 weapon. So a low-level wizard whose Fire Bolt is marked down where it stands may take its dagger to another enemy.
 
 **The weapon is chosen after the walk.** So a druid whose beast form ends on the way, by an opportunity attack for instance,
@@ -457,7 +497,10 @@ reactions, and die at 0 Hit Points. For heroes that means as well:
 - A rogue does not weigh a better target it would have to walk to against the Advantage it has where it stands: it
   stays. It aims at long range too, where the aim only makes up for the distance. It does not hide or use the rest of
   Cunning Action, and it does not step away after its attack.
-- Nobody steps away from an enemy before shooting, though a lone ranger could on nearly every such turn.
+- Nobody steps away from an enemy before shooting: a lone ranger that is caught draws its shortsword and stays, though it could step
+  back on nearly every such turn.
+- A hero does not hold back to throw: whoever can walk up and strike does, though the enemy would have had to come to it.
+- A monk decides on its Flurry, and spends the Focus Point, at the start of its turn, also on one on which it then only throws.
 - A ranger does not favour the creature it has marked: when it would rather attack another, it does, and leaves the die (from
   level 17 the Advantage too) unused. Nor does it move the mark between two attacks of a turn when the first dropped the creature: it
   moves it at the start of its next turn.

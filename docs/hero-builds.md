@@ -87,6 +87,45 @@ proficiencies they are.)
   day. A Draconic sorcerer with Charisma 17 or more already has at least that from Draconic Resilience and keeps its
   slot.
 
+#### The second weapon
+
+**Every martial hero carries a second weapon** (since rules version 8;
+[what it changed](scenarios.md#what-the-second-weapon-changed)): something to throw or a bow for one that fights hand to hand, a
+blade for an archer. It is no choice of the build and no gene: it follows from the class and the main weapon, so the genomes, their keys and the search space
+are what they were. The table is `SecondWeapons` (`domain.content.build`); each weapon stands on the line of starting equipment
+that the seed gives the class.
+
+| Class | Beside a melee weapon | Beside a bow | The seed's line of starting equipment |
+| --- | --- | --- | --- |
+| Fighter | javelin, thrown (1d6, 30/120 ft) | shortsword (1d6) | "Chain Mail, Greatsword, Flail, 8 Javelins" or "Studded Leather Armor, Scimitar, Shortsword, Longbow, 20 Arrows" |
+| Paladin | javelin, thrown | none | "Chain Mail, Shield, Longsword, 6 Javelins" |
+| Barbarian | handaxe, thrown (1d6, 20/60 ft) | none | "Greataxe, 4 Handaxes, Explorer's Pack, and 15 GP" |
+| Monk | dagger, thrown (its Martial Arts die, 20/60 ft) | (it fights with its Unarmed Strike) | "Spear, 5 Daggers" |
+| Rogue | shortbow (1d6, 80/320 ft) | shortsword | "Leather Armor, 2 Daggers, Shortsword, Shortbow, 20 Arrows" |
+| Ranger | longbow (1d8, 150/600 ft), unless it holds a shield | shortsword | "Studded Leather Armor, Scimitar, Shortsword, Longbow, 20 Arrows" |
+
+A caster keeps the one weapon of its package. A barbarian or a paladin that names a bow gets nothing beside it: all its line has for
+the hand is the greataxe or the longsword which such a build did not take. A ranger with a shield has no longbow, which takes two
+hands: to take a shield off is an action.
+
+**It is compiled by the function that compiles the main weapon**, so proficiency, the ability, the range of a critical hit and the
+Fighting Style come by the same rules, each by its text:
+
+- **A thrown weapon makes a ranged attack and stays a Melee weapon.** "If the weapon is a Melee weapon, use the same ability
+  modifier for the attack and damage rolls that you use for a melee attack with that weapon." So a javelin and a handaxe are thrown
+  with Strength; Archery ("attack rolls you make with Ranged weapons") does nothing for them, and an archer's shortsword does not have
+  it either. Great Weapon Fighting asks for a weapon held in two hands. The style of a build follows from its main weapon, as before.
+- **Sneak Attack** ("the attack uses a Finesse or a Ranged weapon") rides on the shortbow, the shortsword and a thrown dagger, and
+  would not on a javelin.
+- **Rage's extra damage** and **Reckless Attack** go with "an attack using Strength", so with a thrown handaxe; and no longer with a
+  rapier that a barbarian swings with Dexterity.
+- **Stunning Strike** goes with "a Monk weapon or an Unarmed Strike" and **Divine Smite** with "a Melee weapon or an Unarmed
+  Strike", so with a thrown dagger and a thrown javelin. The dagger rolls the monk's Martial Arts die ("in place of the normal damage of
+  your Unarmed Strike or Monk weapons").
+
+What a hero does with it is in [hero-play.md](hero-play.md#which-weapon). `SecondWeaponsTest` holds each to figures worked out by hand
+from the seed, and `SqliteContentSourceTest` the quotations.
+
 #### The armor a hero wears
 
 **Armor is not a gene and not a constant of the class. A hero wears the best armor it is trained for, can afford at
@@ -242,9 +281,9 @@ wears](#the-armor-a-hero-wears) (a wizard and a sorcerer wear none and have Mage
 
 | Role | Filler | Array (Str Dex Con Int Wis Cha) | Gear |
 | --- | --- | --- | --- |
-| tank | Fighter, Champion | 15 13 14 10 12 8 | longsword, shield, Defense |
-| sustained-dps | Ranger, Hunter | 10 15 14 8 13 12 | longbow, Archery |
-| burst | Rogue, Thief | 10 15 13 12 14 8 | rapier |
+| tank | Fighter, Champion | 15 13 14 10 12 8 | longsword, shield, Defense; javelins |
+| sustained-dps | Ranger, Hunter | 10 15 14 8 13 12 | longbow, Archery; shortsword |
+| burst | Rogue, Thief | 10 15 13 12 14 8 | rapier; shortbow |
 | healer | Cleric, Life | 13 10 14 8 15 12 | the cleric package |
 | controller | Wizard, Evoker | 8 13 14 15 12 10 | the wizard package |
 | buffer | Bard, Lore | 8 14 13 10 12 15 | the bard package |
@@ -284,7 +323,9 @@ the class's list or named by the subclass feature's text, and both are read from
 
 - **Feats.** Every feat level is an Ability Score Improvement, the Epic Boon included.
 - **Dueling** is absent because the content lacks it. If the seed gains it, it is built then.
-- **Fighting with two weapons** does not exist, so Two-Weapon Fighting is never chosen.
+- **Fighting with two weapons** does not exist, so Two-Weapon Fighting is never chosen. The second weapon of a hero is carried and
+  not wielded beside the first.
+- **Weapons that run out** do not exist: arrows, javelins, handaxes and daggers are not counted ([hero-play.md](hero-play.md#which-weapon)).
 - **The budgets for armor are the simulator's assumption** (see above), and armor is all that is bought: weapons and
   shields have no price.
 - **Ring mail, hide, leather and padded armor** are in the seed and not in the catalog. Ring mail (heavy, Armor Class
