@@ -15,7 +15,7 @@ import org.omnomnom.dnd.sim.domain.grid.Route;
  *
  * <p>A turn can end before its policy is done: an opportunity attack on the creature's own walk can drop it or leave
  * it Incapacitated (Stunned, say). From then on every action and bonus action it asks for is illegal: an attack, a
- * spell, Lay on Hands, Steady Aim, a move of a mark, a save action. The seed's text of the condition (SRD 5.2.1) is the rule:
+ * spell, Lay on Hands, Steady Aim, a move of a mark, a save action, a special move. The seed's text of the condition (SRD 5.2.1) is the rule:
  * "Inactive. You can't take any action, Bonus Action, or Reaction."
  *
  * <p>A walk is not in that list. That text says nothing of movement, so being Incapacitated does not by itself stop
@@ -24,17 +24,17 @@ import org.omnomnom.dnd.sim.domain.grid.Route;
  * Unconscious) that bring the second about. So a creature that is merely held (Speed 0) may still act, and one that
  * is merely Incapacitated, or Stunned, may still walk.
  *
- * @param resolvers the engine parts that carry out movement, attacks, spells and save actions
+ * @param resolvers the engine parts that carry out movement, attacks, spells, save actions and special moves
  */
 record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers) implements TurnApi {
 
     /** What an attempt to break free is called in the log. */
     static final String ESCAPE = "Escape";
 
-    /** The parts of a fight that carry out what a turn asks for. */
+    /** The parts of a fight that carry out what a turn, a legendary action or the round asks for. */
     record Resolvers(
             FightContext ctx, WeaponAttackResolver weapons, MovementResolver movement, SpellResolver spells,
-            SaveActionResolver saveActions, Effects effects, Concentration concentration) {
+            SaveActionResolver saveActions, SpecialMoves specialMoves, Effects effects, Concentration concentration) {
 
         /** Wire the parts together over one fight's shared context. */
         static Resolvers create(FightContext ctx) {
@@ -46,15 +46,15 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
             SaveActionResolver saveActions = new SaveActionResolver(ctx, rolls, applier, riders);
             applier.atDeath(saveActions::useAtDeath);
             WeaponAttackResolver weapons = new WeaponAttackResolver(ctx, rolls, applier, riders);
-            return new Resolvers(ctx, weapons, new MovementResolver(ctx, weapons, effects),
-                    new SpellResolver(ctx, rolls, applier, riders, effects),
-                    saveActions, effects, concentration);
+            MovementResolver movement = new MovementResolver(ctx, weapons, effects);
+            return new Resolvers(ctx, weapons, movement, new SpellResolver(ctx, rolls, applier, riders, effects),
+                    saveActions, new SpecialMoves(ctx, movement, weapons, saveActions), effects, concentration);
         }
     }
 
     /** The turn of {@code self} as it begins: what is asked later of the moment it began is noted now. */
     static TurnActions begin(Combatant self, TurnResources resources, Resolvers resolvers) {
-        resources.markWasLoose = Marks.isLoose(self, resolvers.ctx().roster());
+        BonusActions.turnBegins(self, resources, resolvers.ctx());
         return new TurnActions(self, resources, resolvers);
     }
 
@@ -170,7 +170,7 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
 
     @Override
     public boolean steadyAim() {
-        return canAct() && SteadyAim.take(self, resources, resolvers.effects(), resolvers.ctx());
+        return canAct() && BonusActions.steadyAim(self, resources, resolvers.effects(), resolvers.ctx());
     }
 
     /**
@@ -184,8 +184,12 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
         if (!canAct() || !target.isConscious() || funding == Funding.NONE) {
             return OptionalInt.empty();
         }
+        boolean bloodied = target.isBloodied();
         OptionalInt dealt = resolvers.weapons().resolve(self, target, profile, WeaponAttackResolver.Source.ACTION, resources);
         if (dealt.isPresent()) {
+            if (bloodied && dealt.getAsInt() > 0) {
+                resources.hasHurtTheBloodied();
+            }
             pay(funding);
             mayWalkAgain();
         }
@@ -204,13 +208,19 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
         if (!resources.pays(weapon)) {
             return Funding.NONE;
         }
+        Funding attackAction = attackAction();
+        if (attackAction != Funding.NONE) {
+            return attackAction;
+        }
+        return resources.extraAttackActions > 0 ? Funding.EXTRA_ACTION : Funding.BONUS_STRIKE;
+    }
+
+    /** What pays for an attack of the Attack action: the action itself, or what is left of it; {@link Funding#NONE} when neither is there. */
+    private Funding attackAction() {
         if (resources.action) {
             return Funding.ACTION;
         }
-        if (resources.attacksRemaining > 0) {
-            return Funding.EXTRA_ATTACK;
-        }
-        return resources.extraAttackActions > 0 ? Funding.EXTRA_ACTION : Funding.BONUS_STRIKE;
+        return resources.attacksRemaining > 0 ? Funding.EXTRA_ATTACK : Funding.NONE;
     }
 
     private void pay(Funding funding) {
@@ -227,10 +237,7 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
                 }
             }
             case EXTRA_ATTACK -> resources.attacksRemaining -= 1;
-            case BONUS_STRIKE -> {
-                resources.bonusStrikes -= 1;
-                self.features().forEach(f -> f.onBonusStrike(self));
-            }
+            case BONUS_STRIKE -> resources.payBonusStrike(self);
             case NONE -> throw new IllegalStateException("an attack that is not funded cannot be paid for");
         }
     }
@@ -245,47 +252,19 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
         return dealt;
     }
 
-    /**
-     * Lay on Hands: a Bonus Action that heals {@code target} from the 'lay-on-hands' pool. It is a touch: the target
-     * is the paladin itself or a creature within {@link ResourceIds#LAY_ON_HANDS_REACH_FT} of it.
-     */
     @Override
     public OptionalInt layOnHands(Combatant target) {
-        if (!canAct() || !resources.bonus) {
-            return OptionalInt.empty();
-        }
-        int pool = self.resourceCount(ResourceIds.LAY_ON_HANDS);
-        boolean touches = resolvers.ctx().distanceFt(self, target) <= ResourceIds.LAY_ON_HANDS_REACH_FT;
-        if (pool <= 0 || !target.isAlive() || !touches) {
-            return OptionalInt.empty();
-        }
-        int missing = Math.max(1, target.maxHp() - target.hp());
-        int draw = Math.min(pool, missing);
-        int healed = resolvers.effects().heal(target, draw);
-        self.spendResource(ResourceIds.LAY_ON_HANDS, draw);
-        resources.spendBonus();
-        resolvers.ctx().log(new CombatEvent.Heal(self.id(), target.id(), healed));
-        return OptionalInt.of(healed);
+        return canAct() ? BonusActions.layOnHands(self, target, resources, resolvers.effects(), resolvers.ctx()) : OptionalInt.empty();
     }
 
     @Override
     public boolean startLastingFeature() {
-        if (!canAct() || !resources.bonus || self.features().stream().noneMatch(f -> f.startAsBonusAction(self))) {
-            return false;
-        }
-        resources.spendBonus();
-        return true;
+        return canAct() && BonusActions.startLastingFeature(self, resources);
     }
 
     @Override
     public boolean moveMark(Combatant target) {
-        if (!canAct() || !resources.bonus || !Marks.canMove(self, target, resources, resolvers.ctx())) {
-            return false;
-        }
-        resources.spendBonus();
-        self.setMarkedTarget(target.id());
-        resolvers.ctx().log(new CombatEvent.Marked(self.id(), target.id()));
-        return true;
+        return canAct() && BonusActions.moveMark(self, target, resources, resolvers.ctx());
     }
 
     @Override
@@ -306,5 +285,43 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
         OptionalInt dealt = resolvers.saveActions().useOnTurn(self, action, aim, resources);
         mayWalkAgain();
         return dealt;
+    }
+
+    @Override
+    public OptionalInt useInRoutine(SaveAction action, Cell aim) {
+        Funding funding = attackAction();
+        if (!canAct() || funding == Funding.NONE) {
+            return OptionalInt.empty();
+        }
+        OptionalInt dealt = resolvers.saveActions().useInRoutine(self, action, aim);
+        if (dealt.isPresent()) {
+            pay(funding);
+            mayWalkAgain();
+        }
+        return dealt;
+    }
+
+    @Override
+    public List<SpecialMove> availableMoves() {
+        return resolvers.specialMoves().available(self);
+    }
+
+    @Override
+    public boolean charge(SpecialMove.Charge charge) {
+        return canAct() && resolvers.specialMoves().charge(self, charge, resources);
+    }
+
+    @Override
+    public boolean rampage(SpecialMove.Rampage rampage, Combatant target, Route walk) {
+        boolean done = canAct() && resolvers.specialMoves().rampage(self, rampage, target, walk, resources);
+        mayWalkAgain();
+        return done;
+    }
+
+    @Override
+    public boolean teleport(SpecialMove.Teleport teleport, Cell cell) {
+        boolean done = canAct() && resolvers.specialMoves().teleport(self, teleport, cell, resources);
+        mayWalkAgain();
+        return done;
     }
 }

@@ -4,6 +4,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.Move;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.Row;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.Trait;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
@@ -16,7 +17,10 @@ import tools.jackson.databind.JsonNode;
  * <ul>
  *   <li>{@code legendary-resistance} with {@code uses}, how many a day;
  *   <li>{@code absorption} with {@code type}, the damage it absorbs;
- *   <li>{@code parry} with {@code acBonus}, and for a Riposte {@code counter}, the attack it answers with.
+ *   <li>{@code parry} with {@code acBonus}, and for a Riposte {@code counter}, the attack it answers with;
+ *   <li>{@code charge} with {@code speed}, {@code half} or {@code full};
+ *   <li>{@code rampage} with {@code attack}, the one it ends in;
+ *   <li>{@code teleport} with {@code rangeFt}.
  * </ul>
  *
  * <p>The engine plays these and every row whose word is the code of a {@link Trait.Plain}. So nothing is defaulted: an
@@ -32,6 +36,14 @@ final class TraitsReader {
     static final String PARRY = "parry";
     static final String AC_BONUS = "acBonus";
     static final String COUNTER = "counter";
+    static final String CHARGE = "charge";
+    static final String SPEED = "speed";
+    static final String HALF = "half";
+    static final String FULL = "full";
+    static final String RAMPAGE = "rampage";
+    static final String ATTACK = "attack";
+    static final String TELEPORT = "teleport";
+    static final String RANGE_FT = "rangeFt";
 
     private final String where;
     private final JsonNode row;
@@ -78,7 +90,27 @@ final class TraitsReader {
                 }
                 yield new Trait.Parry(number(AC_BONUS), riposte ? text(COUNTER) : null);
             }
+            case CHARGE -> {
+                has(SPEED);
+                yield new Move.Charge(isHalf());
+            }
+            case RAMPAGE -> {
+                has(ATTACK);
+                yield new Move.Rampage(text(ATTACK));
+            }
+            case TELEPORT -> {
+                has(RANGE_FT);
+                yield new Move.Teleport(number(RANGE_FT));
+            }
             default -> throw wrong(KIND);
+        };
+    }
+
+    private boolean isHalf() {
+        return switch (text(SPEED)) {
+            case HALF -> true;
+            case FULL -> false;
+            default -> throw wrong(SPEED);
         };
     }
 
