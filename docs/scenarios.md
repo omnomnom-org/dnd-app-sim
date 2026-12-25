@@ -561,8 +561,9 @@ on both engines:
   weapons move by 0.01 or less, and the casters not at all, but for one:
 - **The lone ranger** strikes with its shortsword when the enemy it would shoot at is the one beside it. It wins more at level 3
   (0.54, 0.52 before) and **less at levels 5** (0.65, 0.67 before) and 11 (0.48, 0.49); at level 17 it is the same. The reason is
-  probably the policy's scale, which counts a shot at Disadvantage as 0.6 of its worth, where Archery makes it nearer to 0.7. (If
-  the blade went at whoever is in its reach, in place of the enemy the ranger has chosen, it would win 0.63 at level 5 and 0.48 at
+  the policy's scale, not the rules: it counts a shot at Disadvantage as 0.6 of its worth, where Archery makes it nearer to 0.7. In a
+  what-if run that weighed blade and bow by their real chance to hit, the ranger kept what it gains at level 3 and won 0.67 at level 5.
+  That scale is not changed here. (If the blade went at whoever is in its reach, in place of the enemy the ranger has chosen, it would win 0.63 at level 5 and 0.48 at
   level 11.) In a party, whose others stand in front, the ranger gains 0.03 to 0.05.
 
 ### Against the libraries before the rule

@@ -140,7 +140,6 @@ class SecondWeaponPolicyTest {
         assertThat(deeds(turn(FIELD, fighter(at(1, 5), 2), foe(FAR, at(6, 5), TOUGH)))).containsExactly("walks 20", "Sword at far", "Sword at far");
     }
 
-    /** A corridor that ends behind the enemy, with a friend in the last cell before it: nobody else can stand beside it. */
     /** A corridor one cell wide in which a friend stands between the hero, 25 ft off, and the only enemy. */
     private static EventLog withTheWayClosed(CombatantSpec.Builder hero) {
         Grid.Builder corridor = Grid.builder(12, 7).wall(at(7, 3));
