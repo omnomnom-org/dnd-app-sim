@@ -158,6 +158,8 @@ public sealed interface SpellKind {
      * @param saveBonusDice dice added to the recipient's saving throws; may be null
      * @param acBonus flat bonus to Armor Class (Haste: +2)
      * @param extraAttackAction grants one extra action usable only for a single weapon attack (Haste)
+     * @param endsInLethargy when the buff ends, whatever ends it, its bearer is Incapacitated with a Speed of 0 until the end
+     *     of its next turn (Haste)
      */
     record Buff(
             String buffId,
@@ -166,6 +168,19 @@ public sealed interface SpellKind {
             Dice attackBonusDice,
             Dice saveBonusDice,
             int acBonus,
-            boolean extraAttackAction)
-            implements SpellKind {}
+            boolean extraAttackAction,
+            boolean endsInLethargy)
+            implements SpellKind {
+
+        /** A buff that is over when it ends. */
+        public Buff(
+                String buffId, int maxTargets, int rounds, Dice attackBonusDice, Dice saveBonusDice, int acBonus, boolean extraAttackAction) {
+            this(buffId, maxTargets, rounds, attackBonusDice, saveBonusDice, acBonus, extraAttackAction, false);
+        }
+
+        /** The same buff, whose end leaves its bearer Incapacitated with a Speed of 0 for a turn. */
+        public Buff endingInLethargy() {
+            return new Buff(buffId, maxTargets, rounds, attackBonusDice, saveBonusDice, acBonus, extraAttackAction, true);
+        }
+    }
 }

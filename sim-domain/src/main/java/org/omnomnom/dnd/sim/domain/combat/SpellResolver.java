@@ -94,10 +94,11 @@ final class SpellResolver {
         if (spell.concentration()) {
             applier.concentration().beforeAnother(self);
         }
-        Outcome o = resolveKind(cast);
+        // A caster that sustained Haste on itself is Incapacitated by its end: the spell it began is spent on nothing.
+        Outcome o = Conditions.canAct(self) ? resolveKind(cast) : new Outcome(0, 0, 0);
         spend(cast, resources, quickened, free);
         ctx.log(new CombatEvent.SpellCast(self.id(), spell.name(), slotLevel, o.targetsHit(), o.damage(), o.healing()));
-        if (spell.kind() instanceof SpellKind.Mark) {
+        if (spell.kind() instanceof SpellKind.Mark && o.targetsHit() > 0) {
             ctx.log(new CombatEvent.Marked(self.id(), target.id()));
         }
         // A concentration spell that left nothing behind (everybody saved) leaves its caster not concentrating.
@@ -327,7 +328,8 @@ final class SpellResolver {
                     buff.saveBonusDice(),
                     buff.acBonus(),
                     buff.extraAttackAction(),
-                    c.concentrationOwner()));
+                    c.concentrationOwner(),
+                    buff.endsInLethargy()));
             ctx.log(new CombatEvent.BuffApplied(c.self().id(), buff.buffId(), ally.id()));
         }
         return new Outcome(0, 0, chosen.size());

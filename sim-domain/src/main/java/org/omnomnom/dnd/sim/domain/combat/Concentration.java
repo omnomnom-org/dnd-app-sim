@@ -1,9 +1,12 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
+import java.util.List;
 import org.omnomnom.dnd.sim.domain.combat.AttackResolver.SaveResult;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent.ConditionChange;
+import org.omnomnom.dnd.sim.domain.combat.spell.BuffSpec;
 import org.omnomnom.dnd.sim.domain.core.Ability;
+import org.omnomnom.dnd.sim.domain.core.Condition;
 
 /**
  * Concentration over one fight: a creature concentrates on one effect at a time, and what it sustains ends with its
@@ -28,6 +31,9 @@ import org.omnomnom.dnd.sim.domain.core.Ability;
  */
 final class Concentration {
 
+    /** What the lethargy after a Haste is called in the log: the spell. */
+    private static final String HASTE = "Haste";
+
     private final FightContext ctx;
     private final Rolls rolls;
     private final Effects effects;
@@ -48,8 +54,24 @@ final class Concentration {
         ctx.log(new CombatEvent.ConcentrationBroken(caster.id()));
         ctx.roster().forEach(c -> {
             effects.end(c, effect -> caster.id().equals(effect.concentrationOwner()), ConditionChange.ENDED);
-            c.endConcentrationBuffs(caster.id());
+            afterBuffs(c, c.endConcentrationBuffs(caster.id()));
         });
+    }
+
+    /**
+     * These buffs on {@code bearer} have ended: their rounds ran out, or the concentration that held them did. The seed,
+     * Haste: "When the spell ends, the target is Incapacitated and has a Speed of 0 until the end of its next turn, as a wave
+     * of lethargy washes over it." So it loses its next turn, and what it sustained itself. A Haste that another caster's
+     * takes over has not ended for its bearer, and nothing is asked of a creature that is dead.
+     */
+    void afterBuffs(Combatant bearer, List<BuffSpec> ended) {
+        for (BuffSpec buff : ended) {
+            if (buff.endsInLethargy() && !bearer.dead()) {
+                effects.apply(bearer, EffectSpec.of(buff.source(), HASTE, Ending.endOfTurnOf(bearer.id()), Condition.INCAPACITATED)
+                        .limiting(Limits.NONE.withSpeed(Limits.Speed.ZERO)));
+                afterItCannotAct(bearer);
+            }
+        }
     }
 
     /**

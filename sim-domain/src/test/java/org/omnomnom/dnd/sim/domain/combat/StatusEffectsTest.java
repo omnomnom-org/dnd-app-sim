@@ -70,7 +70,7 @@ class StatusEffectsTest {
         // "bless" kept its original slot: it ends after "haste", not first.
         assertThat(e.tickBuffs()).isEmpty();
         assertThat(e.tickBuffs()).isEmpty();
-        assertThat(e.tickBuffs()).containsExactly("bless", "haste");
+        assertThat(e.tickBuffs()).extracting(BuffSpec::id).containsExactly("bless", "haste");
     }
 
     @Test
@@ -79,9 +79,9 @@ class StatusEffectsTest {
         e.applyBuff(buff("a", "c1", 1));
         e.applyBuff(buff("b", "c2", 2));
         e.applyBuff(buff("c", "c3", 1));
-        assertThat(e.tickBuffs()).containsExactly("a", "c");
+        assertThat(e.tickBuffs()).extracting(BuffSpec::id).containsExactly("a", "c");
         assertThat(e.hasBuff("b")).isTrue();
-        assertThat(e.tickBuffs()).containsExactly("b");
+        assertThat(e.tickBuffs()).extracting(BuffSpec::id).containsExactly("b");
     }
 
     @Test
@@ -90,7 +90,7 @@ class StatusEffectsTest {
         e.applyBuff(new BuffSpec("a", "c1", 5, null, null, 0, false, "caster1"));
         e.applyBuff(new BuffSpec("b", "c2", 5, null, null, 0, false, "caster2"));
         e.applyBuff(new BuffSpec("c", "c3", 5, null, null, 0, false, "caster1"));
-        e.endConcentrationBuffs("caster1");
+        assertThat(e.endConcentrationBuffs("caster1")).extracting(BuffSpec::id).containsExactly("a", "c");
         assertThat(e.hasBuff("a")).isFalse();
         assertThat(e.hasBuff("c")).isFalse();
         assertThat(e.hasBuff("b")).isTrue();

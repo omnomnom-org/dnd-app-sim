@@ -240,9 +240,17 @@ public final class Encounter {
         }
     }
 
-    /** The creature's turn is denied; attribute it to whoever controls it. */
+    /**
+     * The creature's turn is denied; attribute it to whoever controls it. A turn that its own side cost it (the lethargy after
+     * a Haste) is nobody's control, and is not logged as such.
+     */
     private void denyTurn(Combatant c) {
-        new LinkedHashSet<>(c.controlSources()).forEach(source -> ctx.log(new CombatEvent.ControlDenied(c.id(), source)));
+        for (String source : new LinkedHashSet<>(c.controlSources())) {
+            boolean ownSide = ctx.roster().find(source).filter(by -> by.side() == c.side()).isPresent();
+            if (!ownSide) {
+                ctx.log(new CombatEvent.ControlDenied(c.id(), source));
+            }
+        }
     }
 
     /** A normal turn: start-of-turn feature hooks, then the creature's policy acts with fresh turn resources. */
@@ -269,7 +277,7 @@ public final class Encounter {
     private void endOfTurn(Combatant c) {
         if (!c.dead()) {
             resolvers.effects().endOfTurnOf(c, "tick:" + c.id() + ":" + round);
-            c.tickBuffs();
+            resolvers.concentration().afterBuffs(c, c.tickBuffs());
         }
         // What ended on this creature may have been the last thing somebody was concentrating on.
         resolvers.concentration().settle();

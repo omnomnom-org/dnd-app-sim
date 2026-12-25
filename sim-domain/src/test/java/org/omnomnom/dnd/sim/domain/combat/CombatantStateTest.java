@@ -61,7 +61,7 @@ class CombatantStateTest {
         assertThat(c.hasExtraAttackAction()).isTrue();
         assertThat(c.buffSourceFor("haste")).isEqualTo("bard");
         assertThat(c.buffSources()).containsExactly("bard");
-        assertThat(c.tickBuffs()).containsExactly("haste");
+        assertThat(c.tickBuffs()).extracting(BuffSpec::id).containsExactly("haste");
         assertThat(c.effectiveAc()).isEqualTo(16);
         assertThat(c.hasExtraAttackAction()).isFalse();
         assertThat(c.buffSourceFor("haste")).isNull();

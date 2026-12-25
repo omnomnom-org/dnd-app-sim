@@ -12,6 +12,8 @@ import org.omnomnom.dnd.sim.domain.dice.Dice;
  * @param acBonus flat bonus to Armor Class
  * @param extraAttackAction grants one extra action usable only for a single weapon attack
  * @param concentrationOwner the caster id whose concentration sustains this, if any; may be null
+ * @param endsInLethargy when the buff ends, whatever ends it, its bearer is Incapacitated with a Speed of 0 until the end of
+ *     its next turn (Haste)
  */
 public record BuffSpec(
         String id,
@@ -21,4 +23,13 @@ public record BuffSpec(
         Dice saveBonusDice,
         int acBonus,
         boolean extraAttackAction,
-        String concentrationOwner) {}
+        String concentrationOwner,
+        boolean endsInLethargy) {
+
+    /** A buff that is over when it ends. */
+    public BuffSpec(
+            String id, String source, int rounds, Dice attackBonusDice, Dice saveBonusDice, int acBonus, boolean extraAttackAction,
+            String concentrationOwner) {
+        this(id, source, rounds, attackBonusDice, saveBonusDice, acBonus, extraAttackAction, concentrationOwner, false);
+    }
+}

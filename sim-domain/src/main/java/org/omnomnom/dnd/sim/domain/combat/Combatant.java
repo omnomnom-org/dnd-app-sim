@@ -362,7 +362,8 @@ public final class Combatant {
      * concentration is left on it. And it shakes off what the fight did to it: it gets up, and nobody holds it. A
      * creature that goes from one fight into the next (the adventuring day) would otherwise begin it with a Haste
      * nobody sustains, which no damage could end, and with a grip or a poison that hangs on the turns of somebody else,
-     * since every fight gives its monsters the same ids. A buff that another placed on it is theirs to end.
+     * since every fight gives its monsters the same ids. A buff that another placed on it is theirs to end. The end of a
+     * Haste of its own costs it nothing here: the turn that would cost is over long before the next fight.
      */
     public void leaveTheFight() {
         concentratingOn = null;
@@ -598,14 +599,14 @@ public final class Combatant {
         return effects.buffSourceFor(id);
     }
 
-    /** End-of-turn decrement of buff durations; returns the ids that ended. */
-    public List<String> tickBuffs() {
+    /** End-of-turn decrement of buff durations; returns the buffs that ended. */
+    public List<BuffSpec> tickBuffs() {
         return effects.tickBuffs();
     }
 
-    /** End all buffs sustained by {@code casterId}'s concentration. */
-    public void endConcentrationBuffs(String casterId) {
-        effects.endConcentrationBuffs(casterId);
+    /** End all buffs sustained by {@code casterId}'s concentration; returns them. */
+    public List<BuffSpec> endConcentrationBuffs(String casterId) {
+        return effects.endConcentrationBuffs(casterId);
     }
 
     // ---- Wild Shape ----------------------------------------------------------------------------
