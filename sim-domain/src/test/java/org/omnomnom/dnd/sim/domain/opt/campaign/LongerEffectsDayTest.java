@@ -96,7 +96,7 @@ class LongerEffectsDayTest {
     }
 
     /** It acts after everybody else, and its bow brings down whatever it is shot at. */
-    private static CombatantSpec.Builder hero(int hp, int saves) {
+    private static CombatantSpec.Builder aHero(int hp, int saves) {
         AttackProfile bow = AttackProfile.builder("Bow", AttackKind.RANGED, SURE, Dice.of(0, 1, 500), DamageType.PIERCING).rangeFt(100).build();
         return CombatantSpec.builder(HERO, "Hero", Side.PARTY, 11, AbilityScores.of(10, 1, 10, 10, 10, 10), 1, hp)
                 .saveBonuses(Map.of(Ability.CON, saves, Ability.DEX, saves)).position(HERE).attacks(List.of(bow))
@@ -140,7 +140,7 @@ class LongerEffectsDayTest {
     @EnumSource(Lasting.class)
     void nothingOfItGoesIntoTheNextFight(Lasting lasting) {
         AttackProfile bite = AttackProfile.builder("Bite", AttackKind.MELEE, SURE, Dice.of(0, 1, 1), DamageType.PIERCING).onHit(lasting.rider).build();
-        Combatant hero = new Combatant(hero(300, NEVER).build());
+        Combatant hero = new Combatant(aHero(300, NEVER).build());
         EventLog first = fightThatAFriendWins(hero, bite);
         assertThat(hero.conditionList()).isEqualTo(lasting.conditions);
         assertThat(costs(first)).isEqualTo(lasting.cost());
@@ -188,13 +188,13 @@ class LongerEffectsDayTest {
      */
     @Test
     void aHeroThatTurnsToStoneAsItWinsHasNoRestAndNoFurtherFight() {
-        Combatant stone = new Combatant(hero(300, NEVER).build());
+        Combatant stone = new Combatant(aHero(300, NEVER).build());
         stone.takeDamage(100);
         assertDay(stone, against("medusa", 3), 0, 5, 0);
         assertThat(stone.hasCondition(Condition.PETRIFIED)).isTrue();
         assertThat(stone.hp()).isPositive();
 
-        Combatant flesh = new Combatant(hero(300, SURE).build());
+        Combatant flesh = new Combatant(aHero(300, SURE).build());
         flesh.takeDamage(100);
         assertDay(flesh, against("medusa", 3), 3, 0, 2);
         assertThat(flesh.conditionList()).isEmpty();
@@ -203,12 +203,12 @@ class LongerEffectsDayTest {
     /** The mephit that the hero shoots bursts beside it: nobody is left standing, and the hero's Hit Dice do not bring it back. */
     @Test
     void aHeroThatDropsAsItWinsHasNoRestAndNoFurtherFight() {
-        Combatant fallen = new Combatant(hero(300, NEVER).build());
+        Combatant fallen = new Combatant(aHero(300, NEVER).build());
         fallen.takeDamage(299);
         assertDay(fallen, against(MEPHIT, 1), 0, 5, 0);
         assertThat(fallen.isDying()).isTrue();
 
-        Combatant hurt = new Combatant(hero(300, NEVER).build());
+        Combatant hurt = new Combatant(aHero(300, NEVER).build());
         hurt.takeDamage(200);
         assertDay(hurt, against(MEPHIT, 1), 3, 0, 2);
     }
