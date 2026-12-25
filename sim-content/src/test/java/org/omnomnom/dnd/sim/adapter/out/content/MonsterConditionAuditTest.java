@@ -372,7 +372,7 @@ class MonsterConditionAuditTest {
                 } else if (feet.isPresent()) {
                     List<CombatEvent> full = firstHitAfter(t, attack, feet.getAsInt());
                     List<CombatEvent> tooShort = firstHitAfter(t, attack, feet.getAsInt() - 5);
-                    assertThat(tooShort).as(t.slug()).noneMatch(ConditionChange.class::isInstance);
+                    assertThat(tooShort).as(t.slug()).isNotEmpty().noneMatch(ConditionChange.class::isInstance);
                     if (full.contains(ConditionChange.gained(VICTIM, Condition.PRONE, MONSTER, attack.name()))) {
                         knockDown.add(t.slug());
                     }
@@ -430,7 +430,7 @@ class MonsterConditionAuditTest {
                 int sides = Integer.parseInt(text.group(2));
                 String type = played.getFirst().type() == null ? "Hit Points" : played.getFirst().type().code() + " damage";
                 assertThat(type).as(where).isEqualToIgnoringCase(text.group(3));
-                assertThat(played).as(where).allSatisfy(ongoing -> assertThat(ongoing.dice()).isEqualTo(Dice.of(dice, sides)));
+                assertThat(played).as(where).isNotEmpty().allSatisfy(ongoing -> assertThat(ongoing.dice()).isEqualTo(Dice.of(dice, sides)));
                 assertThat(costs(t, row.name())).as(where).hasSizeBetween(ROUNDS - 2, ROUNDS).allMatch(cost -> cost >= dice && cost <= dice * sides);
                 taken.add(where);
             }

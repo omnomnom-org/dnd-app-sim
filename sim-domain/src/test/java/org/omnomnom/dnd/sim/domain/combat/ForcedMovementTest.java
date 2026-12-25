@@ -253,7 +253,7 @@ class ForcedMovementTest {
             assertThat(fight.turnOf(dragon, 0).useSaveAction(repulsion, at(4, 5))).hasValue(0);
             assertThat(far.position()).isEqualTo(at(8, 5));
             assertThat(near.position()).isEqualTo(at(7, 5));
-            assertThat(List.of(near, far)).allMatch(hero -> hero.hasCondition(Condition.PRONE));
+            assertThat(List.of(near, far)).extracting(hero -> hero.hasCondition(Condition.PRONE)).containsExactly(true, true);
         }
     }
 
