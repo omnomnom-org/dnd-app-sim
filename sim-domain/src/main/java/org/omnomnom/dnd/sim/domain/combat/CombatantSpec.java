@@ -33,6 +33,8 @@ import org.omnomnom.dnd.sim.domain.grid.Cell;
  *     uses, and so must have the same usage limit
  * @param saveActions the actions and bonus actions that force saving throws (a breath weapon, a roar), each under
  *     a name of its own; those that cost a legendary action belong to a {@link LegendaryOption}
+ * @param diesAtZero it is dead the moment it drops to 0 Hit Points, as a monster is; false for a creature that lies
+ *     dying there and makes death saves, as a hero does
  */
 public record CombatantSpec(
         String id,
@@ -58,7 +60,8 @@ public record CombatantSpec(
         Set<Condition> conditionImmunities,
         List<AttackRoutine> routines,
         List<LegendaryOption> legendaryOptions,
-        List<SaveAction> saveActions) {
+        List<SaveAction> saveActions,
+        boolean diesAtZero) {
 
     public CombatantSpec {
         saveProficiencies = saveProficiencies.isEmpty() ? Set.of() : Set.copyOf(EnumSet.copyOf(saveProficiencies));
@@ -123,6 +126,7 @@ public record CombatantSpec(
         b.routines = routines;
         b.legendaryOptions = legendaryOptions;
         b.saveActions = saveActions;
+        b.diesAtZero = diesAtZero;
         return b;
     }
 
@@ -151,6 +155,7 @@ public record CombatantSpec(
         private List<AttackRoutine> routines = List.of();
         private List<LegendaryOption> legendaryOptions = List.of();
         private List<SaveAction> saveActions = List.of();
+        private boolean diesAtZero;
 
         private Builder(String id, String name, Side side, int level, AbilityScores abilities, int ac, int maxHp) {
             this.id = id;
@@ -277,11 +282,16 @@ public record CombatantSpec(
             return this;
         }
 
+        public Builder diesAtZero(boolean v) {
+            this.diesAtZero = v;
+            return this;
+        }
+
         public CombatantSpec build() {
             return new CombatantSpec(
                     id, name, side, level, size, abilities, ac, maxHp, speedFt, saveProficiencies, saveBonuses,
                     damageResponses, position, attacks, features, extraAttacks, resources, spellcasting,
-                    legendaryActions, creatureType, conditionImmunities, routines, legendaryOptions, saveActions);
+                    legendaryActions, creatureType, conditionImmunities, routines, legendaryOptions, saveActions, diesAtZero);
         }
     }
 }

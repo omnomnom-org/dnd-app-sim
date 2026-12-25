@@ -10,9 +10,8 @@ import org.omnomnom.dnd.sim.domain.core.DamageType;
  * Regeneration: the creature regains Hit Points at the start of each of its turns. A troll's stops for its next turn
  * once it takes Acid or Fire damage.
  *
- * <p>It works only while the creature stands. A creature at 0 Hit Points is out of the fight in this engine, so a
- * troll that has been dropped stays down: the stat block has it rise again unless it was burned, and the simulator
- * takes the burning as done.
+ * <p>It works only while the creature stands. A monster is dead at 0 Hit Points in this engine, a troll like any other: its
+ * stat block has it rise again unless it was burned, and the simulator takes the burning as done.
  */
 final class RegenerationFeature implements Feature {
 

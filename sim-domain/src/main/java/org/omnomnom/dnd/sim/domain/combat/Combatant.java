@@ -71,7 +71,7 @@ public final class Combatant {
         this.abilities = spec.abilities();
         this.ac = spec.ac();
         this.maxHp = spec.maxHp();
-        this.vitals = new Vitals(spec.maxHp());
+        this.vitals = new Vitals(spec.maxHp(), spec.diesAtZero());
         this.speedFt = spec.speedFt();
         this.proficiencyBonus = CoreRules.proficiencyBonus(spec.level());
         this.saveProf = spec.saveProficiencies();

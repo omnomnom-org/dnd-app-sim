@@ -289,7 +289,8 @@ public final class MonsterCompiler {
 
     /**
      * Place a compiled monster on the board as a fresh {@link Combatant}. A monster making N attacks a turn gets N-1
-     * extra attacks; which attack each one is comes from its routines.
+     * extra attacks; which attack each one is comes from its routines. It is dead at 0 Hit Points, whatever its stat block
+     * says of rising again (the troll): a hero does not know to burn a troll that lies there.
      */
     public static Combatant spawn(MonsterTemplate template, Placement placement) {
         int extraAttacks = Math.max(0, template.attacksPerTurn() - 1);
@@ -309,6 +310,7 @@ public final class MonsterCompiler {
                 .legendaryOptions(template.legendaryOptions())
                 .saveActions(template.saveActions())
                 .features(template.features())
+                .diesAtZero(true)
                 .position(placement.position())
                 .build());
     }

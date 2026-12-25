@@ -223,6 +223,14 @@ class MonsterMechanicsCompilerTest {
     }
 
     @Test
+    void aMonsterOnTheBoardIsDeadAtZeroHitPoints() {
+        MonsterTemplate t = MonsterCompiler.compile(beast(multiattack(List.of(), List.of())));
+        Combatant spawned = MonsterCompiler.spawn(t, new Placement("b", Side.ENEMY, new Cell(0, 0)));
+        spawned.takeDamage(t.maxHp());
+        assertThat(spawned.dead()).isTrue();
+    }
+
+    @Test
     void aMultiattackWithAlternativesBecomesOneRoutineEach() {
         MonsterMechanics m = multiattack(
                 List.of(new Routine(List.of(attacks(2, BITE)), null), new Routine(List.of(attacks(3, CLAW, TAIL)), null)), List.of());
