@@ -264,6 +264,23 @@ class SteppingAwayTest {
         return new Combatant(spec(GHOST, Side.ENEMY, at).build());
     }
 
+    /**
+     * In a passage that ends at a wall. It would rather go for the ogre behind the wall, and found no way there past the one that
+     * stands in the passage: it fells that one, and gets away from the ogre over the body.
+     */
+    @Test
+    void itWalksOverWhomItHasJustFelled() {
+        Combatant tiger = new Combatant(nimble(at(20, 0), SWORD).speedFt(40).build());
+        Combatant weak = new Combatant(spec("first", Side.ENEMY, at(19, 0), SWORD).build());
+        CombatantTestAccess.setHp(weak, 8);
+        Combatant ogre = new Combatant(spec("ogre", Side.ENEMY, at(22, 0), melee(60)).build());
+
+        EventLog log = turn(Grid.builder(30, 1).wall(at(21, 0)).build(), tiger, weak, ogre);
+
+        assertThat(log.of(CombatEvent.Attack.class)).extracting(CombatEvent.Attack::target).containsExactly("first");
+        assertThat(feetBetween(tiger, ogre)).isEqualTo(COMES_WITHIN_FT + 5);
+    }
+
     // ---- hit and run ----------------------------------------------------------------------------------------------
 
     @Test
