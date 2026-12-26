@@ -117,6 +117,8 @@ public final class CharacterCompiler {
     private static final String AURA_OF_COURAGE = "paladin-aura-of-courage";
     /** Seed: "You and your allies have Immunity to the Charmed condition while in your Aura of Protection." */
     private static final String AURA_OF_DEVOTION = "devotion-aura-of-devotion";
+    /** Seed: "Whenever you deal damage with your Unarmed Strike, it can deal your choice of Force damage or its normal damage type." */
+    private static final String EMPOWERED_STRIKES = "monk-empowered-strikes";
     /** Seed: "you can remove one of the following conditions from yourself at the end of each of your turns". */
     private static final String SELF_RESTORATION = "monk-self-restoration";
     /** Seed: "Your speed increases by 10 feet while you aren't wearing Heavy armor." */
@@ -298,6 +300,7 @@ public final class CharacterCompiler {
 
         AttackKind kind = hold == AttackProfile.Hold.THROWN ? AttackKind.RANGED : weapon.range();
         boolean radiant = weapon.range() == AttackKind.MELEE && spec.classInfo().hasFeature(RADIANT_STRIKES, spec.level());
+        boolean empowered = WeaponInfo.UNARMED_STRIKE.equals(weapon.name()) && spec.classInfo().hasFeature(EMPOWERED_STRIKES, spec.level());
         boolean melee = kind == AttackKind.MELEE;
         Integer reach = melee ? meleeReachFt(weapon) : null;
         return new AttackProfile(
@@ -305,7 +308,7 @@ public final class CharacterCompiler {
                 melee ? null : weapon.rangeNormalFt(),
                 melee ? null : weapon.rangeLongFt(),
                 toHit, damage, weapon.damageType(), radiant ? List.of(RADIANT_STRIKE) : List.of(), critRange, weapon.has(WeaponProperty.FINESSE), List.of(),
-                null, List.of(), new AttackProfile.Wielding(ability, hold), null);
+                null, List.of(), new AttackProfile.Wielding(ability, hold, empowered ? DamageType.FORCE : null), null);
     }
 
     /**

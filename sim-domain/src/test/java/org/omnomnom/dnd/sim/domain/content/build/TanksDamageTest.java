@@ -1,6 +1,7 @@
 package org.omnomnom.dnd.sim.domain.content.build;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 import java.util.List;
 import java.util.function.IntPredicate;
@@ -20,10 +21,12 @@ import org.omnomnom.dnd.sim.domain.combat.OnHitContext;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponInfo;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
+import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.domain.dice.Advantage;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
+import org.omnomnom.dnd.sim.domain.grid.Cell;
 
-/** What the barbarian's Frenzy and the paladin's Radiant Strikes add, by level, compiled from the class tables of the seed. */
+/** What the barbarian's Frenzy and the paladin's Radiant Strikes add, and what the monk's strikes may deal, by level, compiled from the class tables of the seed. */
 class TanksDamageTest {
 
     private static final int HIGHEST = 20;
@@ -106,5 +109,20 @@ class TanksDamageTest {
 
         assertThat(paladin.activeAttacks().get(0).extraDamage()).as("the bow").isEmpty();
         assertThat(paladin.activeAttacks().get(1).extraDamage()).as("the javelin").hasSize(1);
+    }
+
+    /** Empowered Strikes: "your Unarmed Strike ... can deal your choice of Force damage", from 6, and the dagger it throws can not. */
+    @Test
+    void aMonksUnarmedStrikeMayDealForceFromSix() {
+        assertThat(levels(level -> kitOf("monk", level).attacks().getFirst().wielding().orElse() == DamageType.FORCE))
+                .isEqualTo(IntStream.rangeClosed(6, HIGHEST).boxed().toList());
+        assertThat(kitOf("monk", HIGHEST).attacks()).extracting(AttackProfile::damageType, attack -> attack.wielding().orElse())
+                .containsExactly(tuple(DamageType.BLUDGEONING, DamageType.FORCE), tuple(DamageType.PIERCING, null));
+        assertThat(kitOf("rogue", HIGHEST).attacks()).isNotEmpty().allMatch(attack -> attack.wielding().orElse() == null);
+    }
+
+    private static Combatant kitOf(String slug, int level) {
+        Loadout loadout = new Loadout(source.weapon("Shortsword"), false, null, false, null);
+        return ClassKit.load(source, slug, level).martial("T", "T", Side.PARTY, new Cell(0, 0), SCORES, loadout);
     }
 }

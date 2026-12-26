@@ -230,7 +230,9 @@ from level 7.
 ### Class numbers
 
 - **Monk.** The Martial Arts die is the seed's (d6, d8 from level 5, d10 from 11, d12 from 17). Flurry of Blows makes
-  two Unarmed Strikes for a Focus Point, three from level 10; without it the monk makes one bonus strike.
+  two Unarmed Strikes for a Focus Point, three from level 10; without it the monk makes one bonus strike. From level 6
+  an Unarmed Strike deals Force damage to a target that takes more of it than of Bludgeoning (Empowered Strikes, since
+  rules version 20): the twenty monsters that resist Bludgeoning, of which the scenario libraries have none.
 - **Champion.** A critical hit on 19 or 20 from level 3 and on 18 to 20 from level 15.
 - **Advantage on Initiative**, since rules version 20: Remarkable Athlete (Champion, 3) and Feral Instinct (barbarian,
   7). Every fighter of the simulator is a Champion, the one that fills the tank's place too. The walk after a Critical
