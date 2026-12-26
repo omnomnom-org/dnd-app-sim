@@ -135,6 +135,17 @@ final class ResourcePools {
         return highest;
     }
 
+    /** The highest spell level that it has slots of, left or spent; 0 when there is none. */
+    int highestSlotLevelAtFull() {
+        int highest = 0;
+        for (Map.Entry<Integer, SlotPool> slot : slots.entrySet()) {
+            if (slot.getValue().max > 0) {
+                highest = Math.max(highest, slot.getKey());
+            }
+        }
+        return highest;
+    }
+
     /** Spend one slot of the given level; returns whether a slot was available. */
     boolean spendSlot(int level) {
         SlotPool pool = slots.get(level);

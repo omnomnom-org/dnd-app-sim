@@ -129,6 +129,8 @@ class ResourcePoolsTest {
         p.spendSlot(1);
         p.spendSlot(1);
         assertThat(p.highestSlotLevel()).isZero();
+        assertThat(p.highestSlotLevelAtFull()).as("spent ones too").isEqualTo(3);
+        assertThat(new ResourcePools(List.of(), null, 0).highestSlotLevelAtFull()).as("nobody who casts").isZero();
         assertThat(new ResourcePools(List.of(), null, 0).highestSlotLevel()).as("nobody who casts").isZero();
     }
 

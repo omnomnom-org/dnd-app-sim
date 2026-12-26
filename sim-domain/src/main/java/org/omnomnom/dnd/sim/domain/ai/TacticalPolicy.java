@@ -136,11 +136,14 @@ public final class TacticalPolicy {
      * @param hits how the chance that its spell attacks hit compares with the assumed one: 1 for nobody in particular
      */
     private static double bestCast(Combatant c, Combatant victim, double hits) {
-        return bestCast(c, 0, victim, hits);
+        return bestCast(c, 0, c.highestSlotLevel(), victim, hits);
     }
 
-    /** @param fromFt how far off the victim is at least: a spell with a shorter range is left out */
-    private static double bestCast(Combatant c, int fromFt, Combatant victim, double hits) {
+    /**
+     * @param fromFt how far off the victim is at least: a spell with a shorter range is left out
+     * @param highest the level of the slot that a spell is cast from
+     */
+    private static double bestCast(Combatant c, int fromFt, int highest, Combatant victim, double hits) {
         if (!c.canCastSpells()) {
             return 0;
         }
@@ -150,7 +153,6 @@ public final class TacticalPolicy {
                 best = Math.max(best, worthOfACast(c, cantrip, 0, victim, hits));
             }
         }
-        int highest = c.highestSlotLevel();
         for (Spell spell : c.spells()) {
             if (spell.level() <= highest && spell.rangeFt() >= fromFt) {
                 best = Math.max(best, worthOfACast(c, spell, highest, victim, hits));
@@ -165,12 +167,13 @@ public final class TacticalPolicy {
     /**
      * Whether the creature, in the form it has, fights from afar: it goes no nearer to whom it attacks than {@link #AFAR_FT}, an archer, or
      * has a damage spell that carries that far and does at least as much as its attacks, a caster. It is asked of nobody in particular, of
-     * averages, and with the slots it has left. Whoever carries a javelin beside a better sword does not, nor does one that throws no
+     * averages, and with the slots that it has when none is spent: a cleric that has cast its last one goes on with its flame from where it is,
+     * and does not walk up to come to blows with its mace. Whoever carries a javelin beside a better sword does not, nor does one that throws no
      * better than it strikes and so walks up ({@link #attackRangeFt}).
      */
     static boolean fightsFromAfar(Combatant c) {
         // The creature itself stands for a victim that is nobody in particular: nobody has marked itself.
-        double cast = bestCast(c, AFAR_FT, c, 1);
+        double cast = bestCast(c, AFAR_FT, c.highestSlotLevelAtFull(), c, 1);
         return attacksFromFt(c) >= AFAR_FT || cast > 0 && cast >= threatOf(c);
     }
 

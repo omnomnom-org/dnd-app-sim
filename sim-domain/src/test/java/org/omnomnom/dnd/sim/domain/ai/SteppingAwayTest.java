@@ -481,6 +481,19 @@ class SteppingAwayTest {
         assertThat(log.of(CombatEvent.Move.class)).isEmpty();
     }
 
+    /** Its mace is worth more than its flame, and its Guiding Bolt more than its mace. It has cast that for the last time. */
+    @Test
+    void aCasterWhoseSlotsAreSpentIsACasterStill() {
+        AttackProfile mace = SureBlow.builder("Mace", AttackKind.MELEE, 12, 10, DamageType.BLUDGEONING).reachFt(5).build();
+        Combatant cleric = new Combatant(casterSpec(at(20, 10), List.of(SpellCatalog.SACRED_FLAME), List.of(SpellCatalog.GUIDING_BOLT), mace).build());
+        cleric.spendSlot(1);
+        cleric.spendSlot(1);
+        assertThat(cleric.highestSlotLevel()).isZero();
+        EventLog log = turn(cleric, brute(at(32, 10)));
+        assertThat(log.of(CombatEvent.SpellCast.class)).extracting(CombatEvent.SpellCast::spell).containsExactly("Sacred Flame");
+        assertThat(log.of(CombatEvent.Move.class)).isEmpty();
+    }
+
     private static SaveAction breath(int feet) {
         return new SaveAction("Breath", SaveAction.Cost.ACTION, new Area.Cone(feet), Ability.DEX, 15, Dice.of(0, 1, 100), DamageType.FIRE,
                 List.of(), false, false, new SaveAction.Usage.AtWill(), List.of(), null);
