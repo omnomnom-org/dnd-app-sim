@@ -385,6 +385,17 @@ class CourageTest {
         }
     }
 
+    /** Any other Rage ends no fright, so it is not begun before the run but after it, as before. */
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void onlyARageThatHelpsComesBeforeTheRun(boolean mindless) {
+        Combatant barbarian = barbarian(at(7, 5), mindless);
+        Skirmish skirmish = Skirmish.on(OPEN, barbarian, dragon(at(5, 5)));
+        TurnApi turn = skirmish.turnOf(barbarian, SPEED);
+        TacticalPolicy.DEFAULT.beforeItRuns(turn);
+        assertThat(barbarian.resourceCount(ResourceIds.RAGE)).isEqualTo(mindless ? 0 : 1);
+    }
+
     private static Combatant withoutARage() {
         Combatant spent = barbarian(at(7, 5), true);
         spent.spendResource(ResourceIds.RAGE, 1);
@@ -438,6 +449,10 @@ class CourageTest {
         skirmish.effects().turnStarts(monk);
         assertThat(skirmish.effects().turnEnds(monk)).isTrue();
         assertThat(monk.conditionList()).isEmpty();
+
+        skirmish.effects().apply(monk, from("Bite", Condition.POISONED));
+        monk.setDead(true);
+        assertThat(skirmish.effects().turnEnds(monk)).as("the dead do nothing").isFalse();
     }
 
     /** Which goes first: what takes its turns, then the charm of the only one left to fight, then a poison, a fright, any other charm. */
