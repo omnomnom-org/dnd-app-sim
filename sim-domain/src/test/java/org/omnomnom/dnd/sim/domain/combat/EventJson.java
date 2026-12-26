@@ -99,6 +99,9 @@ final class EventJson {
                 if (e.cause() != null) {
                     n.put("cause", e.cause());
                 }
+                if (e.bonus() != null) {
+                    n.put("bonus", e.bonus());
+                }
             }
             case CombatEvent.ControlDenied e -> {
                 n.put("kind", "controlDenied");

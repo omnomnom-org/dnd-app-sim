@@ -139,8 +139,9 @@ until the D1 report store lands.
   it, and may be 0 though it hit (`hit` says so for an `attack` and an `opportunity`; a `legendary` event has no `hit`, so that a hit for 0 and a miss
   look alike there). **Shield is a `spell` event** (slot level 1, 1 in `targets`, no damage) **that comes on another creature's turn, or on the caster's
   own when it walks out of a reach**, and the attack after it is a miss. The five points of Armor Class it goes on having until its next turn have no event of their own.
-- **A failed save that is rolled again** (never a death save) logs an `ability` event named `Indomitable` or
-  `Disciplined Survivor` at the cost `none`, 0 and 0. What came of it is in what follows, as for every save. When a bard
+- **A failed save that is rolled again** logs an `ability` event named `Indomitable` or `Disciplined Survivor` at the
+  cost `none`, 0 and 0. What came of it is in what follows, as for every save. Since rules version 20 that may be a death
+  save: the `deathSave` that follows then holds the new roll, and the first is not in the log. When a bard
   has the save rolled again (since rules version 19) the event is `Countercharm` at the cost `reaction`, and its
   `source` is the bard. It comes before one of the other two, if that is needed as well.
 - **A monk that takes a condition off itself** (since rules version 19) logs `Self-Restoration` (`ability`, cost `none`,
@@ -179,7 +180,9 @@ until the D1 report store lands.
   for each failure the damage cost. To count a creature's failures from a log, a rolled 1 is two and every other
   `deathSave` that is not a success is one; the count starts again when the creature gets up (a rolled 20) and
   whenever it falls anew (`down`). The `cause` member is new with rules version 3 and absent on a rolled save, so
-  a reader that does not know it still reads every event it knew. One case where the count runs ahead: damage at 0
+  a reader that does not know it still reads every event it knew. `bonus` (since rules version 20) is what was added to
+  the `d20` when something was; `success` counts it in, but a rolled 1 stays two failures and a rolled 20 brings the
+  creature back whatever it is. One case where the count runs ahead: damage at 0
   Hit Points that equals the creature's Hit Point maximum kills it outright, and is logged with one `deathSave` of
   `cause: damage` before the `death` although the engine did not count that failure (the creature died of the
   damage, not of a third failure). So a `death` after fewer than three counted failures is damage of the maximum,

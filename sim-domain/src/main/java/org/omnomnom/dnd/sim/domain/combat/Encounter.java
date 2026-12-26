@@ -236,8 +236,8 @@ public final class Encounter {
         if (c.stable() || c.dead()) {
             return;
         }
-        DeathSaveOutcome out = c.rollDeathSave(ctx.rng().stream("death:" + c.id()));
-        ctx.log(CombatEvent.DeathSave.rolled(c.id(), out.d20(), out.success()));
+        DeathSaveOutcome out = resolvers.deathSave(c);
+        ctx.log(CombatEvent.DeathSave.rolled(c.id(), out.d20(), out.bonus(), out.success()));
         if (out.revived()) {
             resolvers.effects().liesProne(c);
         }

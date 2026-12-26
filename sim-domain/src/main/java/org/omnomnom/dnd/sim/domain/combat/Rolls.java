@@ -229,14 +229,49 @@ final class Rolls {
      * roll". A save that failed without a roll has none to roll again.
      */
     private SaveResult rolledAgain(SaveResult first, String streamLabel, Combatant saver, Terms terms) {
+        return rerollOfItsOwn(saver)
+                .map(again -> AttackResolver.resolveSave(ctx.rng().stream(streamLabel + REROLL_SUFFIX), terms.again(again)))
+                .orElse(first);
+    }
+
+    /** The first of the creature's own ways to roll a failed save again that has a use left: the use is spent, and logged. */
+    private Optional<SaveReroll> rerollOfItsOwn(Combatant saver) {
         for (Feature f : saver.features()) {
             Optional<SaveReroll> again = f.rerollFailedSave(saver);
             if (again.isPresent()) {
                 ctx.log(CombatEvent.AbilityUse.harmless(saver.id(), again.get().name(), CombatEvent.AbilityUse.NO_COST));
-                return AttackResolver.resolveSave(ctx.rng().stream(streamLabel + REROLL_SUFFIX), terms.again(again.get()));
+                return again;
             }
         }
-        return first;
+        return Optional.empty();
+    }
+
+    /**
+     * {@code dying}, at 0 Hit Points and not stable, makes its Death Saving Throw: a plain d20 against 10. It is a saving throw like
+     * another to whatever lets a creature roll a failed one again (the seed, Indomitable: "If you fail a saving throw, you can reroll
+     * it with a bonus equal to your Fighter level"). A natural 1 stays two failures and a natural 20 brings it back whatever is added.
+     */
+    DeathSaveOutcome deathSave(Combatant dying) {
+        String label = "death:" + dying.id();
+        int d20 = Dice.rollD20(ctx.rng().stream(label));
+        if (isWorthAReroll(dying, d20)) {
+            Optional<SaveReroll> again = rerollOfItsOwn(dying);
+            if (again.isPresent()) {
+                Advantage advantage = Circumstances.advantageIf(again.get().withAdvantage()).net();
+                return dying.deathSave(Dice.rollD20(ctx.rng().stream(label + REROLL_SUFFIX), advantage), again.get().bonus());
+            }
+        }
+        return dying.deathSave(d20, 0);
+    }
+
+    /**
+     * Whether {@code dying} spends a use of something to roll this death save again: on any that failed, but its last use only on the
+     * failure that would kill it and on a natural 1, which is two. That is a choice of this simulator, as with the other saves
+     * ({@link SavingThrow#isWorthAReroll}). Left to itself a creature dies least often so, with few uses and a bonus as with many and none.
+     */
+    private static boolean isWorthAReroll(Combatant dying, int d20) {
+        int failures = Vitals.failuresOf(d20, 0);
+        return failures > 0 && (failures > 1 || dying.diesOf(d20, 0) || dying.features().stream().mapToInt(f -> f.rerollsLeft(dying)).sum() > 1);
     }
 
     private SaveResult orTurned(SaveResult result, Combatant saver, SavingThrow save) {

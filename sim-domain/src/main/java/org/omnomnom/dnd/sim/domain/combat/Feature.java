@@ -210,6 +210,11 @@ public interface Feature {
         return Optional.empty();
     }
 
+    /** How many uses of {@link #rerollFailedSave} the owner has left. */
+    default int rerollsLeft(Combatant self) {
+        return 0;
+    }
+
     /**
      * {@code saver}, of the owner's side and maybe the owner itself, has failed this save at that distance, and what the failure brings
      * takes more from it than half a walk: how the owner has it rolled again, as a Reaction (Countercharm); empty when it cannot.

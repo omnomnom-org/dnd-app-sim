@@ -170,9 +170,9 @@ class CombatantTest {
     void threeSuccessesStabilize() {
         Combatant c = make();
         c.takeDamage(40);
-        c.rollDeathSave(ScriptedRng.faces(10));
-        c.rollDeathSave(ScriptedRng.faces(12));
-        DeathSaveOutcome out = c.rollDeathSave(ScriptedRng.faces(15));
+        c.deathSave(10, 0);
+        c.deathSave(12, 0);
+        DeathSaveOutcome out = c.deathSave(15, 0);
         assertThat(out.stabilized()).isTrue();
         assertThat(c.stable()).isTrue();
         assertThat(c.isDying()).isTrue();
@@ -182,8 +182,8 @@ class CombatantTest {
     void threeFailuresKill() {
         Combatant c = make();
         c.takeDamage(40);
-        c.rollDeathSave(ScriptedRng.faces(5));
-        DeathSaveOutcome out = c.rollDeathSave(ScriptedRng.faces(1)); // nat 1 = two failures
+        c.deathSave(5, 0);
+        DeathSaveOutcome out = c.deathSave(1, 0); // nat 1 = two failures
         assertThat(out.died()).isTrue();
         assertThat(c.dead()).isTrue();
     }
@@ -192,7 +192,7 @@ class CombatantTest {
     void aNaturalTwentyRevivesAtOneHp() {
         Combatant c = make();
         c.takeDamage(40);
-        DeathSaveOutcome out = c.rollDeathSave(ScriptedRng.faces(20));
+        DeathSaveOutcome out = c.deathSave(20, 0);
         assertThat(out.revived()).isTrue();
         assertThat(c.hp()).isEqualTo(1);
         assertThat(c.isConscious()).isTrue();
@@ -203,7 +203,7 @@ class CombatantTest {
         Combatant c = make();
         c.takeDamage(40);
         c.stabilize();
-        DeathSaveOutcome out = c.rollDeathSave(ScriptedRng.faces(1));
+        DeathSaveOutcome out = c.deathSave(1, 0);
         assertThat(out.stabilized()).isTrue();
         assertThat(c.deathFailures()).isZero();
     }

@@ -21,6 +21,11 @@ public record DisciplinedSurvivorFeature() implements Feature {
     }
 
     @Override
+    public int rerollsLeft(Combatant self) {
+        return self.resourceCount(ResourceIds.FOCUS);
+    }
+
+    @Override
     public Optional<SaveReroll> rerollFailedSave(Combatant self) {
         return self.spendResource(ResourceIds.FOCUS, 1) ? AGAIN : Optional.empty();
     }

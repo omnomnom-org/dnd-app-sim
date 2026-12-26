@@ -409,7 +409,7 @@ class HoldsAndLimitsTest {
         hero.takeDamage(20);
         assertThat(skirmish.effects().heal(hero, 10)).isZero();
         assertThat(hero.isDying()).isTrue();
-        assertThat(hero.rollDeathSave(ScriptedRng.faces(20)).revived()).isFalse();
+        assertThat(hero.deathSave(20, 0).revived()).isFalse();
     }
 
     @Test
