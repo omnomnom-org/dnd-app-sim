@@ -642,8 +642,10 @@ heroes that means as well:
 
 - A hero that comes back from 0 Hit Points lies Prone, and stands up for half its Speed before it does anything else.
 - A monk's Stunning Strike lasts "until the start of the monk's next turn", and a stunned creature keeps its Speed (it
-  loses its turn all the same). What a *successful* save still costs the target by the seed's text, half its Speed and
-  Advantage on the next attack roll against it, is not played.
+  loses its turn all the same). A *successful* save still costs the target half its Speed and gives the next attack roll
+  against it Advantage, whoever makes it, both until that same moment (since rules version 20). A creature that cannot be Stunned costs the
+  monk no Focus Point, though by the text it might make the save and be slowed (a choice). A Speed that is halved in the middle of a walk
+  shortens the next one and not this, like everything that slows a creature here.
 - A hero that something holds attacks or casts from where it is held if it can, and else spends its action to break free.
 - A hero that cannot regain Hit Points is not healed: the policy passes it over. The hour between two fights of a day is
   a rest like any other: what the fight did ends before it.

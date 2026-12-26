@@ -1728,8 +1728,6 @@ golden files it moves (see [Golden tests](#golden-tests)).
   with it, against 4 without; the test allows 6. The two that it takes from everybody are 18 frost giants and 18 medusas.
   How hard those are to be is a decision about difficulty that is still open, as it is for what burns around a monster.
 - **Known of conditions, and not built.**
-  - What a *successful* save against Stunning Strike still does (half the Speed, Advantage on the next attack roll against
-    the target).
   - No policy sees more in an attack than its damage: the earth elementals knock each other's targets down.
   - Exhaustion as a whole: a level of it takes 5 ft off the Speed and the sixth kills, but the 2 a level that it takes
     off every D20 Test are taken nowhere. No attack, save or spell of the library gives a level, so no fight is wrong
