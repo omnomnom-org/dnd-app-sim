@@ -1060,6 +1060,10 @@ components:
         - what a hero does about a hit (`Uncanny Dodge`, `Deflect Attacks`; cost `reaction`), with 0 targets and 0 damage:
           the attack follows, and its `damage` is what was left of it;
         - a failed save that a hero rolls again (`Indomitable`, `Disciplined Survivor`; cost `none`), with 0 and 0;
+        - a failed save against charm or fear that a bard has rolled again (`Countercharm`; cost `reaction`), with 0 and
+          0: `source` is the bard;
+        - a condition that a monk takes off itself at the end of its turn (`Self-Restoration`; cost `none`), with 0 and 0:
+          the `condition` events follow;
         - a barbarian's `Relentless Rage` (cost `none`), with 0 and 0: a save against dropping to 0 Hit Points. A
           `heal` follows when it stands, `down` when it does not;
         - a parry (`Parry`, `Riposte`; cost `reaction`): the hit it turned into a miss follows as an event of
@@ -1103,8 +1107,9 @@ components:
         A creature gained a condition or lost one, by anybody's doing: a monster's hit, a failed save, a spell, standing
         up. A condition the creature has already is not gained again when a second effect grants it, and it is lost when
         the last effect that grants it ends, so adding and removing the conditions of these events gives the ones the
-        creature has. Not logged: Unconscious at 0 Hit Points (the `down` event says so), and an effect that grants no
-        condition (a slowed Speed). The conditions of an attack made with the creature's action and those of an
+        creature has. Not logged: Unconscious at 0 Hit Points (the `down` event says so), an effect that grants no
+        condition (a slowed Speed), and a step into or out of a paladin's aura, in which a condition that the creature
+        still has has no effect. The conditions of an attack made with the creature's action and those of an
         `ability` follow its event; those of a spell, an opportunity attack or a legendary attack come before it, as
         its `down` and `death` events do.
       required: [kind, target, condition, source, cause, applied]
@@ -1119,7 +1124,8 @@ components:
           type: string
           description: >-
             When the condition is gained, the name of the attack, action, spell or feature it comes from. When it is
-            lost, why: `ended` (its time was over, or the concentration that held it ended), `saved` (a save repeated at
+            lost, why: `ended` (its time was over, the concentration that held it ended, or a feature of the creature's own
+            took it off), `saved` (a save repeated at
             the end of a turn), `stood-up`, `escaped` (the creature broke free), `let-go` (what held it can hold no
             longer), `damage` (damage ends it) or `woken` (an ally woke the creature or shook it out of a Hypnotic Pattern).
         applied: { type: boolean, description: 'true when the condition was gained, false when it was lost.' }
