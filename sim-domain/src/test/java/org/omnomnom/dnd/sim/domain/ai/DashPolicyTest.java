@@ -513,10 +513,11 @@ class DashPolicyTest {
     }
 
     @Test
-    void theReachThatCountsIsThatOfTheOpponentsStrongestMeleeAttack() {
-        // a weak pike and a strong club: the club is what it strikes with, and 40 ft is out of its reach
-        assertThat(dashesWith(watcher(at(20, 5), melee("Pike", 10, 2), melee("Club", 5, 8)))).isTrue();
-        assertThat(dashesWith(watcher(at(20, 5), melee("Pike", 10, 8), melee("Club", 5, 2)))).isFalse();
+    void theReachThatCountsIsTheLongestOfTheOpponentsMeleeAttacks() {
+        // a weak pike and a strong club: at 40 ft its walk ends where the club does not reach, and it strikes with the pike
+        assertThat(dashesWith(watcher(at(20, 5), melee("Pike", 10, 2), melee("Club", 5, 8)))).isFalse();
+        assertThat(dashesWith(watcher(at(20, 5), melee("Club", 5, 8), melee("Pike", 10, 2)))).isFalse();
+        assertThat(dashesWith(watcher(at(21, 5), melee("Pike", 10, 2), melee("Club", 5, 8)))).isTrue();
     }
 
     @Test

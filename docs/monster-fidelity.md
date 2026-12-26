@@ -1097,7 +1097,7 @@ How the shared policy moves a creature, heroes and monsters alike (`MovementTact
   where its move would end, may take the Dash action: it spends its action for extra movement equal to its Speed and
   walks the whole way as one walk, by the same rules as any other. It does so only when that walk needs more
   movement than it has without, and **only when the walk ends out of reach of every opponent that can act**: farther
-  from each, as the crow flies, than that opponent's Speed and the reach of its strongest melee attack together, so
+  from each, as the crow flies, than that opponent's Speed and the longest reach of its melee attacks together, so
   that none can walk up and strike it with a plain move. An opponent that cannot act, or that has no melee attack,
   does not keep it from Dashing. Otherwise it makes its plain move and keeps its action. After a Dash it attacks
   nobody that turn, not even with a Haste action; a Bonus Action may still follow. A monster that can throw or shoot

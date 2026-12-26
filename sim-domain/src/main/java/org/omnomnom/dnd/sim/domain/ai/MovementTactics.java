@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.function.IntPredicate;
 import java.util.function.Predicate;
 import java.util.function.ToDoubleFunction;
@@ -491,8 +492,8 @@ final class MovementTactics {
      * its turn near them with no attack made, ahead of its own side, and is struck by all of them before anybody
      * else arrives: measured on the libraries, the side that Dashed whenever its action would otherwise go unused
      * lost more fights for it. So a creature Dashes only when the walk ends beyond the reach of every opponent that
-     * can act: farther from each, as the crow flies, than that opponent's Speed and the reach of its strongest melee
-     * attack together, so that none can walk up and strike it with a plain move. An opponent with no melee attack, an
+     * can act: farther from each, as the crow flies, than that opponent's Speed and the longest reach of its melee
+     * attacks together, so that none can walk up and strike it with a plain move. An opponent with no melee attack, an
      * archer with a sword at its side (it shoots and does not walk up), or one that cannot act, does not keep it from
      * Dashing. It is read off straight distances and asks the planner nothing.
      */
@@ -508,13 +509,12 @@ final class MovementTactics {
 
     /**
      * How far off, as the crow flies, a creature may be for a plain move to bring {@code opponent} within reach of it: its Speed and the
-     * reach of its strongest melee attack in hand; less than 0 for one that has none.
+     * longest reach of its melee attacks in hand, a balor's whip and not its sword; less than 0 for one that has none.
      */
     static int strikesWithinFt(Combatant opponent) {
-        List<AttackProfile> melee = opponent.activeAttacks().stream().filter(a -> a.kind() == AttackKind.MELEE && a.isInHand()).toList();
-        return Picks.firstMax(melee, AttackProfile::averageDamage)
-                .map(weapon -> Conditions.effectiveSpeedFt(opponent) + weapon.reachFtOrDefault())
-                .orElse(-1);
+        OptionalInt reachFt = opponent.activeAttacks().stream().filter(a -> a.kind() == AttackKind.MELEE && a.isInHand())
+                .mapToInt(AttackProfile::reachFtOrDefault).max();
+        return reachFt.isEmpty() ? -1 : Conditions.effectiveSpeedFt(opponent) + reachFt.getAsInt();
     }
 
     /**

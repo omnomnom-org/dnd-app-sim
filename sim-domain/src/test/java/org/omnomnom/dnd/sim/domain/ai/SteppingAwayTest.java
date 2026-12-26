@@ -191,6 +191,16 @@ class SteppingAwayTest {
         assertThat(turn(mover(at(20, 10), BOW), new Combatant(spec(BRUTE, Side.ENEMY, at(24, 10), SWORD, JAVELIN).build())).of(CombatEvent.Move.class)).hasSize(1);
     }
 
+    /** The balor's sword does more than its whip, and its whip reaches 30 ft. */
+    @Test
+    void itKeepsOutOfTheLongestReachAndNotOfThatOfTheStrongestBlow() {
+        AttackProfile whip = SureBlow.even(AC, "Whip", AttackKind.MELEE, 4, DamageType.FORCE).reachFt(20).build();
+        Combatant archer = mover(at(20, 10), BOW);
+        Combatant balor = new Combatant(spec("balor", Side.ENEMY, at(26, 10), SWORD, whip).build());
+        turn(archer, balor);
+        assertThat(feetBetween(archer, balor)).isEqualTo(COMES_WITHIN_FT + 20);
+    }
+
     // ---- never through a reach -------------------------------------------------------------------------------------
 
     @Test
