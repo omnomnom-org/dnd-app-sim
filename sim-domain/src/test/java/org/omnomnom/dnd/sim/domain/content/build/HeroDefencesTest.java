@@ -52,7 +52,8 @@ class HeroDefencesTest {
                         BuildSpec.builder("T", source.classInfo(slug), level, AbilityScores.of(10, 14, 12, 10, 10, 10), fist)
                                 .progression(source.progression(slug, level)).build())).toList());
             }
-            for (String ofThePath : List.of("barbarian path-of-the-berserker", "paladin oath-of-devotion", "paladin oath-of-the-ancients")) {
+            for (String ofThePath : List.of("barbarian path-of-the-berserker", "paladin oath-of-devotion", "paladin oath-of-the-ancients",
+                    "fighter champion")) {
                 String slug = ofThePath.split(" ")[0];
                 BY_LEVEL_AND_PATH.put(ofThePath, IntStream.rangeClosed(1, HIGHEST).mapToObj(level -> CharacterCompiler.compile(
                         BuildSpec.builder("T", source.classInfo(slug), level, AbilityScores.of(10, 14, 12, 10, 10, 10), fist)
@@ -76,10 +77,19 @@ class HeroDefencesTest {
 
     @ParameterizedTest
     @CsvSource({"rogue, uncanny-dodge, 5", "monk, deflect, 3", "barbarian, danger-sense, 2", "barbarian, relentless-rage, 11", "fighter, indomitable, 9",
+            "barbarian, feral-instinct, 7",
             "fighter, studied-attacks, 13", "monk, disciplined-survivor, 14", "monk, self-restoration, 10"})
     void eachFeatureComesAtTheLevelTheSeedGivesAndToNoOtherClass(String slug, String feature, int from) {
         assertThat(levelsWith(slug, feature)).isEqualTo(IntStream.rangeClosed(from, HIGHEST).boxed().toList());
         assertThat(BY_LEVEL.keySet()).filteredOn(other -> !levelsWith(other, feature).isEmpty()).containsExactly(slug);
+    }
+
+    /** Remarkable Athlete is the Champion's, from the level it is one: no other fighter has it. */
+    @Test
+    void aChampionIsARemarkableAthleteFromThree() {
+        assertThat(IntStream.rangeClosed(1, HIGHEST).filter(level -> BY_LEVEL_AND_PATH.get("fighter champion").get(level - 1).features().stream()
+                .anyMatch(Feature::advantageOnInitiative)).boxed().toList()).isEqualTo(IntStream.rangeClosed(3, HIGHEST).boxed().toList());
+        assertThat(BY_LEVEL.get("fighter")).hasSize(HIGHEST).noneMatch(fighter -> fighter.features().stream().anyMatch(Feature::advantageOnInitiative));
     }
 
     /** "If you're Charmed or Frightened when you enter your Rage": a Berserker's from 6, and only while it rages; no other barbarian's. */

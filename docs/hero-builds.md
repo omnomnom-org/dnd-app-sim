@@ -232,6 +232,9 @@ from level 7.
 - **Monk.** The Martial Arts die is the seed's (d6, d8 from level 5, d10 from 11, d12 from 17). Flurry of Blows makes
   two Unarmed Strikes for a Focus Point, three from level 10; without it the monk makes one bonus strike.
 - **Champion.** A critical hit on 19 or 20 from level 3 and on 18 to 20 from level 15.
+- **Advantage on Initiative**, since rules version 20: Remarkable Athlete (Champion, 3) and Feral Instinct (barbarian,
+  7). Every fighter of the simulator is a Champion, the one that fills the tank's place too. The walk after a Critical
+  Hit, the other half of Remarkable Athlete, is not played.
 - **Studied Attacks** (fighter, 13), since rules version 20: after a miss, Advantage on its next attack roll against that creature.
   [How it is played](hero-play.md#the-rest-of-the-attacks).
 - **Frenzy** (the Berserker's, 3) and **Radiant Strikes** (paladin, 11), since rules version 16: [what a hit

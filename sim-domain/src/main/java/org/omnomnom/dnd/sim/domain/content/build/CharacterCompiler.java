@@ -19,6 +19,7 @@ import org.omnomnom.dnd.sim.domain.content.ClassInfo;
 import org.omnomnom.dnd.sim.domain.content.equipment.ArmorInfo;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponInfo;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponProperty;
+import org.omnomnom.dnd.sim.domain.content.feature.AdvantageOnInitiativeFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.AuraOfProtectionFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.ColossusSlayerFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.CunningActionFeature;
@@ -108,6 +109,10 @@ public final class CharacterCompiler {
     /** Seed: "You have Immunity to the Charmed and Frightened conditions while your Rage is active." */
     private static final String MINDLESS_RAGE = "berserker-mindless-rage";
     private static final String BERSERKER = "path-of-the-berserker";
+    /** Seed: "Your instincts are so honed that you have Advantage on Initiative rolls." */
+    private static final String FERAL_INSTINCT = "barbarian-feral-instinct";
+    /** Seed: "you have Advantage on Initiative rolls and Strength (Athletics) checks." */
+    private static final String REMARKABLE_ATHLETE = "champion-remarkable-athlete";
     /** Seed: "You and your allies have Immunity to the Frightened condition while in your Aura of Protection." */
     private static final String AURA_OF_COURAGE = "paladin-aura-of-courage";
     /** Seed: "You and your allies have Immunity to the Charmed condition while in your Aura of Protection." */
@@ -374,6 +379,9 @@ public final class CharacterCompiler {
         if (spec.classInfo().hasFeature(DANGER_SENSE, spec.level())) {
             granted.features.add(DangerSenseFeature::new);
         }
+        if (spec.classInfo().hasFeature(FERAL_INSTINCT, spec.level())) {
+            granted.features.add(() -> new AdvantageOnInitiativeFeature("feral-instinct"));
+        }
         if (spec.classInfo().hasFeature(RELENTLESS_RAGE, spec.level())) {
             granted.resources.add(new ResourceSpec(
                     ResourceIds.RELENTLESS_RAGE, ResourceIds.RELENTLESS_RAGE_USES, Recharge.FULL, Recharge.FULL));
@@ -382,10 +390,13 @@ public final class CharacterCompiler {
     }
 
     /**
-     * Indomitable and Studied Attacks. The seed of the first: "twice before a Long Rest starting at level 13 and three times before a
+     * A Champion's Remarkable Athlete, Indomitable and Studied Attacks. The seed of the second: "twice before a Long Rest starting at level 13 and three times before a
      * Long Rest starting at level 17".
      */
     private static void grantFighter(BuildSpec spec, Granted granted) {
+        if (has(spec, CHAMPION, REMARKABLE_ATHLETE)) {
+            granted.features.add(() -> new AdvantageOnInitiativeFeature("remarkable-athlete"));
+        }
         if (spec.classInfo().hasFeature(INDOMITABLE, spec.level())) {
             int uses = Tiers.pick(spec.level(), 1, Tiers.from(13, 2), Tiers.from(17, 3));
             granted.resources.add(ResourceSpec.longRest(ResourceIds.INDOMITABLE, uses));
