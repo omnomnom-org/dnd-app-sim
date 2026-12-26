@@ -1108,6 +1108,14 @@ How the shared policy moves a creature, heroes and monsters alike (`MovementTact
   attack somebody it could not get at otherwise: a lone monk 45 ft off strikes on its first turn. With friends standing it goes at their pace, for the reason
   that follows.
 
+- **At its friends' pace** (since the version that brings [the steps away](#stepping-away)). Whoever is fast does not run ahead to stand alone before its opponents with
+  nothing done. A creature with friends standing that gets at nobody this turn, and whose walk would end where an opponent could walk up and strike it with a
+  plain move, walks no farther than the slowest of those friends could. One that can do something from where its walk ends (strike, throw, breathe on whom it goes for) walks as far as it
+  likes, and so does one that is still far off, and one that walks to help an ally. Friends whose Speed is 0 hold nobody back. It holds for both sides. It is not asked where the
+  friends stand, nor whether they are coming: an archer that stays behind sets the pace too.
+  It was written for the monk, which at its new Speed ended round 1 before the enemy with nothing done in a third of its fights at level 5. Monk parties win 0.84 there instead of 0.81, and 0.68 instead of
+  0.64 at level 11 (200 runs a scenario). All parties together win 0.002 more at level 3, 0.004 more at levels 5 and 11 and 0.001 more at level 17. Lone heroes have nobody to wait for.
+
 **Speeds.** The seed's Unarmored Movement (monk, 10 to 30 ft), Fast Movement (barbarian) and Roving (ranger; 10 ft each, out of Heavy armor) count
 since rules version 17. Every hero walked 30 ft before.
 
@@ -1190,13 +1198,13 @@ the bandit captain stand their ground when somebody comes. What a turn from afar
 | the hobgoblin warrior | 1.08 | 1.08 |
 | the gnoll warrior (bow, 1 less to hit) | 1.18 | 1.08 |
 | the bandit captain | 1.31 | 1.31 |
-| the ranger, a hero (bow, 2 more to hit by its Archery style) | 1.12 to 1.15 | 1.30 to 1.35 |
+| the ranger, a hero (bow, 2 more to hit by its Archery style) | 1.12 to 1.15 | 1.34 to 1.38 |
 | a caster among the heroes, all its slots spent | 0.83 to 12 | |
 | the same with its slots | 3.9 and more | |
 
 By damage alone no line parts the ranger from the golem. With the chance to hit the bow of the one that lives by it stands out. A cleric of level 3 is the only caster whose cantrip does
 less than its weapon, and it is judged by its slots. It changes few fights: with the monsters standing their ground parties win 0.003 more at level 3, where the gnolls are, and as much as
-before at the others (48 runs a scenario). Without the chance to hit it is the ranger that would stand its ground, and parties would win 0.006 less at level 5. Of the other stat blocks that shoot as well as they strike the barbed devil alone gives ground; the bandit (1.22), the scout and the assassin (1.18) do not.
+before at the others (48 runs a scenario). Without the chance to hit it is the ranger that would stand its ground, and parties would win 0.006 less at levels 3 and 5. Of the other stat blocks that shoot as well as they strike the barbed devil alone gives ground; the bandit (1.22), the scout and the assassin (1.18) do not.
 
 **Where to.** Each opponent is a danger on the cells it could walk to and strike at with a plain move, as the crow flies: as great a one as [its
 turn](#what-a-turn-is-worth) is expected to do to the creature. One that cannot act is none, and one that itself fights from afar is none that a few steps would change. The longest reach
@@ -1208,7 +1216,12 @@ makes it safer, it stays where it is. One that is Frightened goes nowhere nearer
 hand to hand: a monster that has struck stays, though it has movement left.
 
 **What it does not weigh:** a friend that it leaves, whose Aura of Protection it stood in or who would have been in reach of its heal; whom the opponents turn on instead; the walk back; walls between it and
-them; and that an opponent may Dash.
+them; and that an opponent may Dash. Nor does one that is Frightened look at the way there, only at where it ends: a tiger in a pocket whose one way out leads past nearer to what
+it fears spends its Bonus Action on a Disengage and stays where it is. It needs walls, and nobody in the libraries is Frightened.
+
+**Coming nearer for the next turn.** A caster whose best spell is a short one (Burning Hands carries 15 ft) and has thrown its Fire Bolt instead comes nearer only where nobody could walk up and come to
+blows with it at the end of that walk. So it stays away from tigers, and walks up to gnolls that shoot. Staying away from those as well cost the parties of level 3 0.007 (200 runs a scenario), nearly all of it against
+swarms of gnolls; at level 5 it made no difference.
 
 A creature stays, too, when no straight walk away would shake anybody off: a wizard does not run from a wolf 10 ft off, which walks 40 ft where it walks 30. "As far off as it can get" in
 place of "no farther than it has to" was measured too. It makes no difference that shows: at 48 runs a scenario the parties win between 0.003 less and 0.002 more. What a

@@ -270,7 +270,8 @@ that has an enemy within its range, aimed at the best of those in range and valu
 it would catch, the last-enemy rule by everybody on the field), and its weapons ([which one](#which-weapon), at the
 best-scored enemy that one carries to). The best is done, weighed as the first choice was; then the creature closes in on what it had chosen, for the
 next turn, unless it [fights from afar](monster-fidelity.md#stepping-away) and what it had chosen is done from nearer than 30 ft (since the version that brings the steps): a wizard whose
-Fire Bolt has reached does not walk up to throw its Burning Hands, nor a cleric whose Sacred Flame has for its mace. When nothing reaches from where it stands but something would from where its plain move ends, it makes that
+Fire Bolt has reached does not walk up to a tiger to throw its Burning Hands, nor a cleric whose Sacred Flame has for its mace. They do where nobody could come to blows with them at the end of
+that walk: gnolls that shoot will shoot a wizard wherever it stands, and Burning Hands is made for a swarm of them. When nothing reaches from where it stands but something would from where its plain move ends, it makes that
 move and does it from there. It walks on without acting, or Dashes, only when neither is so. A caster with an opponent
 beside it no longer Dashes away to bring a spell that starts from itself to bear on a far target.
 
