@@ -1053,7 +1053,7 @@ components:
           the bearer's defenses left of it and `taken` the Hit Points it lost by it; a wound that costs Hit Points
           without damage has those it lost in both. Logged after everything the loss caused;
         - `Escape`: an action spent on breaking free, with 0 targets and 0 damage;
-        - `Wake`: an action spent on waking an ally or shaking it out of a Hypnotic Pattern, with 0 targets and 0 damage;
+        - `Wake`: an action spent on waking an ally, with 0 targets and 0 damage;
         - a rogue's `Steady Aim`, with 0 targets and 0 damage;
         - a monster's `Charge`, `Rampage` or `Teleport`, with 0 targets and 0 damage. Logged before the `move` and the
           `attack` that belong to it;
@@ -1121,7 +1121,7 @@ components:
             When the condition is gained, the name of the attack, action, spell or feature it comes from. When it is
             lost, why: `ended` (its time was over, or the concentration that held it ended), `saved` (a save repeated at
             the end of a turn), `stood-up`, `escaped` (the creature broke free), `let-go` (what held it can hold no
-            longer), `damage` (damage ends it) or `woken` (an ally woke the creature or shook it out of a Hypnotic Pattern).
+            longer), `damage` (damage ends it) or `woken` (an ally woke the creature).
         applied: { type: boolean, description: 'true when the condition was gained, false when it was lost.' }
     EndEvent:
       type: object

@@ -100,7 +100,6 @@ public sealed interface SpellKind {
      * @param carrier the condition the effect is delivered through when that is not {@code condition} itself
      *     (Hypnotic Pattern incapacitates a creature by charming it); a creature immune to it is unaffected; may be null
      * @param endsOnDamage the effect ends for a creature that takes any damage (Hypnotic Pattern)
-     * @param endsOnWaking somebody else can end the effect for a creature with an action (Hypnotic Pattern)
      * @param speedZero a creature under the effect has a Speed of 0 (Hypnotic Pattern)
      */
     record Control(
@@ -112,7 +111,6 @@ public sealed interface SpellKind {
             String onlyType,
             Condition carrier,
             boolean endsOnDamage,
-            boolean endsOnWaking,
             boolean speedZero)
             implements SpellKind {
 
@@ -120,7 +118,7 @@ public sealed interface SpellKind {
         public Control(
                 Ability save, Condition condition, int rounds, boolean repeatSaveEndsEffect, Integer aoeRadiusFt, String onlyType,
                 Condition carrier) {
-            this(save, condition, rounds, repeatSaveEndsEffect, aoeRadiusFt, onlyType, carrier, false, false, false);
+            this(save, condition, rounds, repeatSaveEndsEffect, aoeRadiusFt, onlyType, carrier, false, false);
         }
 
         /** A control effect delivered through its own condition. */
@@ -131,17 +129,12 @@ public sealed interface SpellKind {
 
         /** The same effect, ended for a creature by any damage it takes. */
         public Control endingOnDamage() {
-            return new Control(save, condition, rounds, repeatSaveEndsEffect, aoeRadiusFt, onlyType, carrier, true, endsOnWaking, speedZero);
-        }
-
-        /** The same effect, which somebody else can end for a creature with an action. */
-        public Control endingOnWaking() {
-            return new Control(save, condition, rounds, repeatSaveEndsEffect, aoeRadiusFt, onlyType, carrier, endsOnDamage, true, speedZero);
+            return new Control(save, condition, rounds, repeatSaveEndsEffect, aoeRadiusFt, onlyType, carrier, true, speedZero);
         }
 
         /** The same effect, holding the Speed of a creature under it at 0. */
         public Control withSpeedZero() {
-            return new Control(save, condition, rounds, repeatSaveEndsEffect, aoeRadiusFt, onlyType, carrier, endsOnDamage, endsOnWaking, true);
+            return new Control(save, condition, rounds, repeatSaveEndsEffect, aoeRadiusFt, onlyType, carrier, endsOnDamage, true);
         }
     }
 

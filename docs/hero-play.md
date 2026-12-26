@@ -27,7 +27,7 @@ On its turn a creature goes through these steps in order; most do nothing for mo
 | Lay on Hands | whether the paladin heals somebody it can touch, itself included | Bonus Action, the pool |
 | Heal | whether a heal spell is cast, on whom, and whether the caster walks to deliver it | Bonus Action or action, a slot |
 | Targets | whom the creature would rather damage | nothing |
-| Wake an ally | whether an ally that sleeps a dragon's sleep, or is under a Hypnotic Pattern, is freed in place of what the action would otherwise do, and whether the creature walks to it (since rules versions 12 and 15; see [Waking an ally](monster-fidelity.md#how-a-monster-chooses)) | action |
+| Wake an ally | whether an ally within 5 ft that sleeps a dragon's sleep is woken in place of what the action would otherwise do (since rules version 12; see [Longer effects](monster-fidelity.md#longer-effects)) | action |
 | Buff | whether a buff is cast in place of what the action would otherwise do | action, a slot |
 | Steady Aim | whether a rogue stays where it is and aims (since rules version 6) | Bonus Action, its movement |
 | Mark | whether Hunter's Mark or Hex is cast, or moved to another creature | Bonus Action; to cast it a free use or a slot |
@@ -38,9 +38,7 @@ On its turn a creature goes through these steps in order; most do nothing for mo
 | Quickened cantrip | a sorcerer's second spell of a turn whose action was a cantrip or a weapon | Bonus Action, Sorcery Points |
 | Bonus save action | a monster's save action that costs a Bonus Action | Bonus Action |
 
-A turn whose action went to a heal or a buff ends there. One whose action woke an ally goes on: the creature closes in on
-whom it would have done something to with the movement it has left, and has its Bonus Action for what comes after the
-action, and for a mark (since rules version 18). It makes no attack that a Haste would pay for, as after a spell.
+A turn whose action went to a heal, a buff or a sleeper ends there.
 
 ## Help that arrives
 
@@ -236,8 +234,8 @@ Incapacitated condition and a Speed of 0. The spell ends for an affected creatur
 someone else uses an action to shake the creature out of its stupor." So a creature under it repeats no save, has
 a Speed of 0, and is freed by any damage that is more than nothing after its resistances (Temporary Hit Points
 that soak the damage up do not keep it asleep). Before, it repeated its save every turn and could be beaten on
-meanwhile. Since rules version 18 an ally within 5 ft frees it with an action, on either side. How near that ally has to
-be is not in the seed; the 5 ft are those of a brass dragon's Sleep Breath.
+meanwhile. That somebody else shakes it out of its stupor is not played yet, on either side
+([why](#what-the-policy-deliberately-does-not-do)).
 
 The policy plays the creatures that damage would free accordingly:
 
@@ -248,9 +246,6 @@ The policy plays the creatures that damage would free accordingly:
   is assumed to deny, with certainty, since it is held already.
 - **The last enemy.** A control spell that damage ends is worth nothing when at most one enemy can act: one held
   monster and nobody else to fight is no gain.
-- **Freeing one's own** (since rules version 18). When an ally is worth the action is under
-  [Waking an ally](monster-fidelity.md#how-a-monster-chooses). The caster does not reckon with it: a
-  pattern still counts as two rounds of everybody it is expected to hold.
 
 ### Divine Smite
 
@@ -592,10 +587,6 @@ Concentration. Your Concentration is broken.") and that a creature at 0 Hit Poin
 and Prone conditions"), Hypnotic Pattern's text, and Divine Smite's casting time, extra die and free cast.
 `SqliteContentSourceTest` holds each of those against the seed.
 
-Not in the seed either, and built: **how near somebody has to be to shake a creature out of a Hypnotic Pattern.** The
-spell's text names no distance. The engine takes the 5 feet that a brass dragon's Sleep Breath asks for ("a creature within
-5 feet of it takes an action to wake it"; `TurnActions.wake`, since rules version 18).
-
 Also not in the seed and not built: the Constitution save against damage is DC 10 or half the damage "up to a
 maximum DC of 30"; the engine has no cap.
 
@@ -656,6 +647,10 @@ reactions, and die at 0 Hit Points. For heroes that means as well:
 - Nobody finishes off the fallen.
 - A caster never ends one concentration to start a better one, and never recasts a pattern on the creatures that
   saved while it holds the others.
+- **Nobody shakes a creature out of a Hypnotic Pattern**, though its text lets somebody else do so with an action. It is
+  built and taken out again, for heroes and monsters alike, until it is decided how hard the high levels are to be: see
+  [what is left](monster-fidelity.md#what-is-left). The sleep of a brass dragon's breath an ally does end (since rules
+  version 12).
 - Whoever a monster has Charmed fights everybody else, and does nothing when there is nobody else. A creature turned to
   stone is out of the fight. Neither is something a policy works against.
 - It does not hold a levelled spell back because a smite or a bonus heal might want the turn's slot later: the

@@ -118,6 +118,20 @@ class HypnoticPatternTest {
         assertThat(scene.skirmish().of(CombatEvent.ConcentrationBroken.class)).isEmpty();
     }
 
+    /** The text has it end "if someone else uses an action to shake the creature out of its stupor" too: that is not played yet. */
+    @Test
+    void nobodyShakesACreatureOutOfIt() {
+        Scene scene = patterned();
+        Combatant friend = Skirmish.foe("friend", at(11, 5));
+
+        TurnApi turn = Skirmish.on(OPEN, scene.wizard(), scene.first(), scene.second(), friend).turnOf(friend, SPEED);
+
+        assertThat(scene.first().canBeWoken()).isFalse();
+        assertThat(turn.wake(scene.first())).isFalse();
+        assertThat(turn.resources().action()).isTrue();
+        assertThat(Conditions.canAct(scene.first())).isFalse();
+    }
+
     @Test
     void damageThatTheCreaturesImmunityReducesToNothingDoesNotFreeIt() {
         Scene scene = patterned(victim("first", at(12, 5)).damageResponses(Map.of(DamageType.FIRE, DamageResponse.IMMUNE)));

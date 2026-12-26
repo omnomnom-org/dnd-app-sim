@@ -72,20 +72,11 @@ public interface TurnApi extends Outlook {
     boolean escape();
 
     /**
-     * Spend the action to wake an ally within 5 feet that is under an effect which that ends. A dragon's Sleep Breath: "This
-     * effect ends for the target if it takes damage or a creature within 5 feet of it takes an action to wake it". Hypnotic
-     * Pattern: it ends "if someone else uses an action to shake the creature out of its stupor"; how near that one has to be is
-     * not in the seed, and is taken to be the 5 feet of the breath. Returns false, and spends nothing, when there is no action,
-     * the ally is too far off or nothing on it can be ended so.
+     * Spend the action to wake an ally within 5 feet that is under an effect which that ends (a dragon's Sleep Breath: "This
+     * effect ends for the target if it takes damage or a creature within 5 feet of it takes an action to wake it"). Returns
+     * false, and spends nothing, when there is no action, the ally is too far off or nothing on it can be ended so.
      */
     boolean wake(Combatant ally);
-
-    /**
-     * Whether to {@link #wake} that ally now would give it its next turn. Not when it is awake; nor when what keeps it from
-     * acting is certain to be over by then, by its own ending or by damage that comes to it at the start of the turn; nor when
-     * something else that waking does not end takes that turn all the same. Nothing is rolled, spent or logged.
-     */
-    boolean wakingGivesATurn(Combatant ally);
 
     /**
      * Take the Dash action: for the rest of this turn the creature has extra movement equal to its Speed as it is now.

@@ -140,13 +140,12 @@ public final class SpellCatalog {
      * Wisdom saving throw or have the Charmed condition for the duration. While Charmed, the creature has the
      * Incapacitated condition and a Speed of 0. The spell ends for an affected creature if it takes any damage or if
      * someone else uses an action to shake the creature out of its stupor." So there is no repeat save, damage ends
-     * it, an ally's action ends it and the Speed is 0. The effect rides on the Charmed condition, so a creature immune to
-     * Charmed is unaffected. The 30-foot cube is modelled as a 15-foot radius.
+     * it and the Speed is 0. The effect rides on the Charmed condition, so a creature immune to Charmed is unaffected.
+     * Nobody shakes anybody awake here, and the 30-foot cube is modelled as a 15-foot radius.
      */
     public static final Spell HYPNOTIC_PATTERN = new Spell("hypnotic-pattern", "Hypnotic Pattern", 3, CastingTime.ACTION, 120, true,
             new SpellKind.Control(Ability.WIS, Condition.INCAPACITATED, 10, false, 15, null, Condition.CHARMED)
                     .endingOnDamage()
-                    .endingOnWaking()
                     .withSpeedZero());
 
     // ---- Buffs ---------------------------------------------------------------------------------

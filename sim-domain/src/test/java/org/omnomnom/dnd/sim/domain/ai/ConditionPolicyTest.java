@@ -33,6 +33,8 @@ import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent.ConditionChange;
 import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
+import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
+import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.content.feature.RageFeature;
 import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
@@ -461,6 +463,133 @@ class ConditionPolicyTest {
             EventLog log = roundOf(new Combatant(beast.build()), hero);
             assertThat(log.of(CombatEvent.AbilityUse.class)).hasSize(frightened ? 0 : 1);
         }
+    }
+
+    // ---- waking an ally --------------------------------------------------------------------------------
+
+    private static final String WAKE = "Wake";
+
+    private static EffectSpec sleep() {
+        return EffectSpec.of(BEAST, "Sleep Breath", Ending.OPEN, Condition.UNCONSCIOUS)
+                .limiting(Limits.NONE.endingOnDamage().endingOn(Limits.EndedBy.WAKING));
+    }
+
+    private static Combatant asleep(String id, Cell at, int damage) {
+        Combatant ally = new Combatant(spec(id, Side.PARTY, at, melee("Sword", 5, damage)).build());
+        ally.applyEffect(sleep());
+        return ally;
+    }
+
+    /** A sleeper is worth the action when its own attack is expected to do at least as much to whom the creature would go for. */
+    @ParameterizedTest
+    @CsvSource({"20, true", "19, false"})
+    void aSleeperIsWokenWhenItIsWorthTheAction(int sleepersDamage, boolean woken) {
+        Combatant hero = new Combatant(spec(HERO, Side.PARTY, at(5, 5), melee("Axe", 5, 20)).build());
+        Combatant sleeper = asleep("sleeper", at(4, 5), sleepersDamage);
+        EventLog log = roundOf(hero, sleeper, new Combatant(spec(BEAST, Side.ENEMY, at(6, 5)).build()));
+        assertThat(log.of(CombatEvent.AbilityUse.class)).hasSize(woken ? 1 : 0).allMatch(use -> use.ability().equals(WAKE));
+        assertThat(log.of(CombatEvent.Attack.class)).hasSize(woken ? 0 : 1);
+        assertThat(sleeper.hasCondition(Condition.UNCONSCIOUS)).isNotEqualTo(woken);
+    }
+
+    /**
+     * What counts is what each is expected to do to that opponent, by its bonus and the other's Armor Class: against 25 the axe
+     * hits once in twenty and is worth 1, and a sword that hits six times in ten is worth 6.
+     */
+    @Test
+    void aSleeperThatHitsWhereTheCreatureMissesIsWoken() {
+        AttackProfile sword = AttackProfile.builder("Sword", AttackKind.MELEE, 16, Dice.of(0, 1, 10), DamageType.SLASHING).reachFt(5).build();
+        Combatant hero = new Combatant(spec(HERO, Side.PARTY, at(5, 5), melee("Axe", 5, 20)).build());
+        Combatant sleeper = new Combatant(spec("sleeper", Side.PARTY, at(4, 5), sword).build());
+        sleeper.applyEffect(sleep());
+        roundOf(hero, sleeper, new Combatant(CombatantSpec.builder(BEAST, BEAST, Side.ENEMY, 5, AbilityScores.allTens(), 25, STURDY).position(at(6, 5)).build()));
+        assertThat(sleeper.hasCondition(Condition.UNCONSCIOUS)).isFalse();
+    }
+
+    private static Combatant sleepingCaster(int spellDamage) {
+        Spell bolt = new Spell("bolt", "Bolt", 0, Spell.CastingTime.ACTION, 60, false,
+                SpellKind.AttackDamage.of((slot, level) -> Dice.of(0, 1, spellDamage), DamageType.FIRE));
+        Combatant caster = new Combatant(spec("caster", Side.PARTY, at(4, 5), melee("Dagger", 5, 2))
+                .spellcasting(new SpellcastingSpec(Ability.INT, List.of(), List.of(bolt), List.of(), false)).build());
+        caster.applyEffect(sleep());
+        return caster;
+    }
+
+    /** A caster is worth the best damage spell it can cast, which hits nine times in twenty here; the axe is worth 10. */
+    @ParameterizedTest
+    @CsvSource({"23, true", "22, false"})
+    void aSleepingCasterIsWorthItsSpell(int spellDamage, boolean woken) {
+        Combatant hero = new Combatant(spec(HERO, Side.PARTY, at(5, 5), melee("Axe", 5, 20)).build());
+        Combatant caster = sleepingCaster(spellDamage);
+        roundOf(hero, caster, new Combatant(spec(BEAST, Side.ENEMY, at(6, 5)).build()));
+        assertThat(caster.hasCondition(Condition.UNCONSCIOUS)).isNotEqualTo(woken);
+    }
+
+    /** And of two sleepers it is the one to wake when its spell is worth more than the other's sword, 13.5 here against 12. */
+    @Test
+    void ofASwordAndABetterSpellTheSpellIsWoken() {
+        Combatant hero = new Combatant(spec(HERO, Side.PARTY, at(5, 5), melee("Axe", 5, 20)).build());
+        Combatant sword = asleep("sword", at(4, 6), 24);
+        Combatant caster = sleepingCaster(30);
+        roundOf(hero, sword, caster, new Combatant(spec(BEAST, Side.ENEMY, at(6, 5)).build()));
+        assertThat(caster.hasCondition(Condition.UNCONSCIOUS)).isFalse();
+        assertThat(sword.hasCondition(Condition.UNCONSCIOUS)).isTrue();
+    }
+
+    /** A sleeper that the only opponent has charmed could do nothing to it: it sleeps on, and the creature attacks. */
+    @Test
+    void aSleeperCharmedByTheOpponentIsNotWoken() {
+        Combatant hero = new Combatant(spec(HERO, Side.PARTY, at(5, 5), melee("Axe", 5, 20)).build());
+        Combatant sleeper = asleep("sleeper", at(4, 5), 100);
+        sleeper.applyEffect(EffectSpec.of(BEAST, "Charm", Ending.OPEN, Condition.CHARMED));
+        EventLog log = roundOf(hero, sleeper, new Combatant(spec(BEAST, Side.ENEMY, at(6, 5)).build()));
+        assertThat(sleeper.hasCondition(Condition.UNCONSCIOUS)).isTrue();
+        assertThat(log.of(CombatEvent.Attack.class)).hasSize(1);
+    }
+
+    /** Of two within reach the more dangerous; one farther off is left asleep, whatever it is worth. */
+    @Test
+    void theMostDangerousSleeperBesideTheCreatureIsWoken() {
+        Combatant hero = new Combatant(spec(HERO, Side.PARTY, at(5, 5), melee("Axe", 5, 12)).build());
+        Combatant weaker = asleep("weaker", at(4, 5), 12);
+        Combatant stronger = asleep("stronger", at(4, 6), 13);
+        Combatant away = asleep("away", at(3, 5), 100);
+        roundOf(hero, weaker, stronger, away, new Combatant(spec(BEAST, Side.ENEMY, at(6, 5)).build()));
+        assertThat(stronger.hasCondition(Condition.UNCONSCIOUS)).isFalse();
+        assertThat(weaker.hasCondition(Condition.UNCONSCIOUS)).isTrue();
+        assertThat(away.hasCondition(Condition.UNCONSCIOUS)).isTrue();
+    }
+
+    /** One that has either an action or a Bonus Action has its action for this. */
+    @Test
+    void aCreatureWithOneOfTheTwoActionsWakesASleeperToo() {
+        Combatant hero = new Combatant(spec(HERO, Side.PARTY, at(5, 5), melee("Axe", 5, 20)).build());
+        hero.applyEffect(EffectSpec.of(BEAST, "Slowing Breath", Ending.OPEN).limiting(Limits.NONE.withActionOrBonus()));
+        Combatant sleeper = asleep("sleeper", at(4, 5), 20);
+        roundOf(hero, sleeper, new Combatant(spec(BEAST, Side.ENEMY, at(6, 5)).build()));
+        assertThat(sleeper.hasCondition(Condition.UNCONSCIOUS)).isFalse();
+    }
+
+    /** Whoever cast it: a fighter that is free leaves the better one beside it in the pattern, and attacks. */
+    @ParameterizedTest
+    @EnumSource(Side.class)
+    void nobodySpendsItsActionOnAnAllyInAHypnoticPattern(Side casters) {
+        Side others = casters == Side.PARTY ? Side.ENEMY : Side.PARTY;
+        SpellcastingSpec casting = new SpellcastingSpec(
+                Ability.INT, List.of(new SpellcastingSpec.Slot(3, 4)), List.of(), List.of(SpellCatalog.HYPNOTIC_PATTERN), false);
+        Combatant caster = new Combatant(spec("caster", casters, at(14, 5)).spellcasting(casting).build());
+        Combatant charmed = new Combatant(spec("charmed", others, at(16, 5), melee("Axe", 5, 100)).saveBonuses(Map.of(Ability.WIS, -1000)).build());
+        Combatant free = new Combatant(spec("free", others, at(15, 5), melee("Knife", 5, 1)).saveBonuses(Map.of(Ability.WIS, 1000)).build());
+        Map<Combatant, TurnPolicy> policies = Map.of(caster, turn -> turn.castSpell(SpellCatalog.HYPNOTIC_PATTERN, charmed), free, POLICY);
+        EventLog log = new EventLog();
+        Encounter fight = Encounter.builder(OPEN, List.of(caster, charmed, free), new LabeledRandom(7))
+                .policyFor(c -> policies.getOrDefault(c, TurnPolicy.IDLE)).sink(log).build();
+        fight.runRound();
+        fight.runRound();
+
+        assertThat(charmed.heldUntilDamaged()).isTrue();
+        assertThat(log.of(CombatEvent.AbilityUse.class)).isEmpty();
+        assertThat(log.of(CombatEvent.Attack.class)).isNotEmpty().allMatch(attack -> attack.attacker().equals("free"));
     }
 
     // ---- charmed ---------------------------------------------------------------------------------------

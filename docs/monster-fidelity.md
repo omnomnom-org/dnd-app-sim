@@ -347,8 +347,7 @@ and has kept no Hit Points.
 
 **Sleep.** A creature that sleeps is Unconscious above 0 Hit Points and can be attacked. Damage wakes it, and it is then
 Prone. `TurnApi.wake`: an ally within 5 ft spends its action (an `ability` event `Wake`, with no target and no damage,
-then the conditions that are gone, with the cause `woken`). Since rules version 18 that ends a Hypnotic Pattern for a
-creature too ([hero-play.md](hero-play.md#creatures-that-cannot-act-and-hypnotic-pattern)).
+then the conditions that are gone, with the cause `woken`).
 
 **Charmed** (the lamia's Corrupting Touch, the pirate's Enthralling Panache, the sprite's Enchanting Bow). The seed:
 "You can't attack the charmer or target the charmer with damaging abilities or magical effects." So the charmer is not
@@ -506,7 +505,7 @@ overrides file under `spells`: knowledge and senses (Detect Magic, Scrying), tal
 Teleport), whatever takes a minute or longer to cast (Raise Dead, Create Undead), and what works against Celestials,
 Fiends and Undead or against a curse. **Three are set aside as a simplification**, because they would do something:
 Modify Memory (whoever fails is Charmed and Incapacitated; somebody the caster fights has Advantage on the save, and any
-damage ends it), Greater Restoration (a friend under a Hypnotic Pattern is woken for the same action) and Dispel Magic
+damage ends it), Greater Restoration (it would free a friend of a Hypnotic Pattern) and Dispel Magic
 (it would end a hero's Haste or Bless). **Shapechange** is set aside because the seed does not say what a stat block
 limits it to. By the text of the spell, which is all that is there, it gives Temporary Hit Points equal to the Hit
 Points of the new form; dragons, the couatl and the deva have it at will, and would have as many of them as they liked.
@@ -881,26 +880,14 @@ monster's attacks in the same place and the same way a caster weighs a spell aga
   for is chosen anew, for the one it had in mind may have been felled. A dragon that has breathed stood still before, and
   a silver dragon that throws its Ice Storm from 65 ft would else have nobody in reach of its claws on its next turn. One that fights
   from afar, an archer or a caster, has no business there: it goes no nearer than 30 ft to whom it attacks, or has a
-  damage spell that carries 30 ft and does at least as much as its attacks. So it is after a spell on itself, and for a
-  creature that has woken an ally; a caster that has woken one goes as near as its spell carries.
-- **Waking an ally** (since rules version 12; the walk, the Hypnotic Pattern and whom it leaves since rules version 18).
-  When somebody's action can end what keeps an ally from acting (a brass dragon's sleep, a Hypnotic Pattern), a creature
-  spends its action on it if one turn of that ally is worth at least as much as what its own action, a breath included,
-  is expected to do: the ally goes on acting after that turn, so one of two equals wakes the other. The ally's turn is
-  what it is expected to do to the opponent that the creature itself would go for, as a healer weighs its enemies: the
-  attacks, each at its chance to hit that opponent, or the best damage spell the sleeper has a slot for (its attacks
-  alone, as if all hit, before rules version 14), or the best save action that it has ready, a breath above all, as [a
-  turn that is taken away](#what-a-turn-is-worth) counts it (since rules version 18). One that the opponent has charmed
-  could do nothing to it. It takes the ally worth most, the nearest of equals, and walks to one that is farther off when
-  the walk brings it there this turn and is expected to cost it nothing, or less than what is gained, as a healer does.
-  It leaves an ally that has its next turn anyway, because what holds it is over by then or because damage comes to it
-  at the start of that turn, and one that loses that turn to something else as well (`TurnApi.wakingGivesATurn`). A hit
-  that may wake it before is not waited for, and no turn after the next is counted. **The last one that a caster holds
-  stays asleep when the caster acts before it does** and has a slot left for the spell: waking the last ends the
-  concentration, and the pattern would come again, on everybody, before the ally has done anything
-  (`WakingTactics.bringsItBack`). While somebody else is held the caster keeps its concentration, and a dragon's sleep
-  needs none; both are woken whoever is next. Heroes and monsters do so alike, a wolf as well as a mage. Only the action
-  is spent: with the movement it has left the creature closes in for its next turn, and it keeps its Bonus Action.
+  damage spell that carries 30 ft and does at least as much as its attacks. So it is after a spell on itself.
+- **Waking an ally** (since rules version 12). When an ally within 5 ft sleeps a sleep that somebody can end, a creature
+  wakes the one whose turn is expected to do the most to the opponent that the creature itself would go for, if that is
+  at least what its own action is worth. A turn is what it is to a healer that weighs its enemies: the attacks, each at
+  its chance to hit that opponent, or the best damage spell the sleeper has a slot for (its attacks alone, as if all
+  hit, before rules version 14). One that the opponent has charmed could do nothing to it. Otherwise the creature
+  fights. Nobody walks to a sleeper, and a sleeper that the next hit will wake anyway is not left for that. Heroes and
+  monsters do so alike.
 - **Damage that cannot hurt the target counts nothing** (since rules version 7). Whatever deals it, a component of a type
   the target is immune to or absorbs is worth 0: when a creature picks its weapon or routine, weighs a spell or a save
   action, counts whom an area would catch, picks a legendary option or the weapon of an opportunity attack, and works out
@@ -1194,8 +1181,8 @@ These are choices, not facts from the SRD. Each is visible in the overrides file
   without finding out: a player knows it of a red dragon. Heroes and monsters choose by it ([How a monster
   chooses](#how-a-monster-chooses)). It helps parties: without it single scenarios are won up to 0.29 less often, those with a
   red dragon or remorhazes. Resistances, Magic Resistance and Legendary Resistance are not known.
-- **Everybody knows how many spell slots a caster has left**, and the order of initiative. Whether an ally that a caster
-  holds is worth waking is decided by both (since rules version 18).
+- **Everybody knows the order of initiative** (since rules version 18). What an effect takes away until somebody's next
+  turn, and what hiding spares a boss until its own, is counted for those that have a turn before that.
 - **Rules around conditions that are not in the seed.** The seed has the text of every condition, not the general rules
   around them. These are the 2024 rules as remembered, quoted in the code beside "not in the seed", and **the owner of
   the project is asked to check them against the book**:
@@ -1521,8 +1508,7 @@ test harness.
   dragons of the seeds: when rays come before a Rend, how many heroes a Fireball is for, and whom the gold one banishes.
 - `PenaltiesTest`, `AwayTest`, `TargetStateTest`: what comes off rolls, who is sent away, and whom a breath spares.
 - `TwoStagesTest`, `StoneAndCharmTest`, `AfterChargeTest`, `ForcedMovementTest`, `StartOfTurnTest`, `AurasTest`:
-  the rules of [Longer effects](#longer-effects) in the engine; `WakingTest` has whom waking gives a
-  turn, and `WakingPolicyTest` whom a creature wakes.
+  the rules of [Longer effects](#longer-effects) in the engine; `ConditionPolicyTest` has whom a creature wakes.
 - `DyingTest`, `DamageTraitsTest`, `TraitRollsTest`, `ParryTest`, `HarmlessDamagePolicyTest`: the rules of
   [Traits, reactions and dying](#traits-reactions-and-dying) in the engine and in the policy. `TraitGrammarTest` and
   `TraitsReaderTest` hold what is read of a trait, and that one word more stops the generator.
@@ -1687,6 +1673,14 @@ golden files it moves (see [Golden tests](#golden-tests)).
   now has what it takes: the assassin's Evasion, the stone giant's Deflect Missile, and the Shield that the mage and the
   archmage cast three times a day and the lich without a limit.
 - **No monster's choice reckons with the heroes' defences**: it values a breath at a rogue that evades it as at anybody.
+- **Built, and taken out again: an action that shakes an ally out of a Hypnotic Pattern.** The spell ends for a creature
+  also "if someone else uses an action to shake the creature out of its stupor", and nobody does that yet, no hero and no
+  monster. With it a creature gives its action for an ally whose turn is worth at least as much, and walks up to that
+  ally. That makes the fights harder in which a party stands only because its casters hold many monsters at once. In the
+  party library of level 17, at the runs of its test, parties win 0.360 of the time with it and 0.363 without, the best
+  and the worst build are 0.215 apart with it and 0.250 without, and 7 of the 18 fights are always lost or always won
+  with it, against 4 without; the test allows 6. The two that it takes from everybody are 18 frost giants and 18 medusas.
+  How hard those are to be is a decision about difficulty that is still open, as it is for what burns around a monster.
 - **Known of conditions, and not built.**
   - What a *successful* save against Stunning Strike still does (half the Speed, Advantage on the next attack roll against
     the target).

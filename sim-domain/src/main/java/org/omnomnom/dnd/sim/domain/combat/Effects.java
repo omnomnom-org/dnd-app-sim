@@ -211,25 +211,6 @@ final class Effects {
         end(c, effect -> effect.limits().endedBy().contains(Limits.EndedBy.WAKING), ConditionChange.WOKEN);
     }
 
-    /**
-     * Whether waking {@code c} now gives it its next turn: something would keep it from acting then, and all that would is over
-     * when it is woken. What ends before that turn, by its own ending or by damage that is certain to come at its start, keeps
-     * it from nothing.
-     */
-    boolean wakingGivesATurn(Combatant c) {
-        if (!c.canBeWoken()) {
-            return false;
-        }
-        List<EffectSpec> there = c.effects().active().stream()
-                .filter(effect -> !ctx.turns().isOverBeforeTheTurnOf(c, effect.spec().ending(), effect.since() == ctx.moment()))
-                .map(StatusEffects.ActiveEffect::spec).toList();
-        boolean hurt = there.stream().map(effect -> effect.limits().ongoing())
-                .anyMatch(ongoing -> ongoing != null && ongoing.type() != null && !c.isUnhurtBy(ongoing.type()));
-        List<EffectSpec> holding = there.stream()
-                .filter(effect -> StatusEffects.takesTheTurn(effect) && !(hurt && effect.limits().endsOnDamage())).toList();
-        return !holding.isEmpty() && holding.stream().allMatch(effect -> effect.limits().endedBy().contains(Limits.EndedBy.WAKING));
-    }
-
     // ---- turns ---------------------------------------------------------------------------------
 
     /** The turn of {@code c} has come round, whatever state it is in. Returns whether an effect on anybody ended. */

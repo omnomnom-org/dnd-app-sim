@@ -192,11 +192,6 @@ record ActionFirst(TurnApi turn) implements TurnApi {
     }
 
     @Override
-    public boolean wakingGivesATurn(Combatant ally) {
-        return turn.wakingGivesATurn(ally);
-    }
-
-    @Override
     public boolean actsBefore(Combatant first, Combatant second) {
         return turn.actsBefore(first, second);
     }

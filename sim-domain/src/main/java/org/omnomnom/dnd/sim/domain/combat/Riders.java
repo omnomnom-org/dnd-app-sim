@@ -40,16 +40,11 @@ final class Riders {
 
     /** What a control spell does to a creature that failed its save, for its rounds and as long as the caster concentrates. */
     void onFailedSpellSave(Combatant victim, Combatant caster, Spell spell, SpellKind.Control control) {
+        Limits limits = control.speedZero() ? Limits.NONE.withSpeed(Limits.Speed.ZERO) : Limits.NONE;
         impose(victim, EffectSpec.of(caster.id(), spell.name(), new Ending.Rounds(control.rounds()), control.condition())
                 .repeating(control.repeatSaveEndsEffect() ? new RepeatSave(control.save(), caster.spellSaveDc(), true, true) : null)
-                .limiting(limitsOf(control))
+                .limiting(control.endsOnDamage() ? limits.endingOnDamage() : limits)
                 .heldBy(spell.concentration() ? caster.id() : null));
-    }
-
-    private static Limits limitsOf(SpellKind.Control control) {
-        Limits limits = control.speedZero() ? Limits.NONE.withSpeed(Limits.Speed.ZERO) : Limits.NONE;
-        Limits untilHurt = control.endsOnDamage() ? limits.endingOnDamage() : limits;
-        return control.endsOnWaking() ? untilHurt.endingOn(Limits.EndedBy.WAKING) : untilHurt;
     }
 
     /**

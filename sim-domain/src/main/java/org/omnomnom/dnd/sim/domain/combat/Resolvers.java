@@ -51,10 +51,4 @@ record Resolvers(
     boolean hasSomewhereToRun(Combatant runner, Combatant feared) {
         return compulsions.hasAWayFrom(List.of(feared), runner);
     }
-
-    /** Somebody wakes {@code c}, which may have been the last that a spell held, and its caster was concentrating on. */
-    void wake(Combatant c) {
-        effects.wake(c);
-        concentration.settle();
-    }
 }
