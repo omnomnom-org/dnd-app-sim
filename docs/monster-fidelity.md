@@ -1310,8 +1310,9 @@ its move in a fight.
 **What conditions changed** (rules version 5), **what the Attack action changed** (rules version 6), **what traits, reactions and
 dying changed** (rules version 7), **what routines and moves changed** (rules version 9), **what [the chance to hit and the
 casters' spells](scenarios.md#what-the-chance-to-hit-and-the-casters-spells-changed) changed** (rules version 14), **what [the heroes'
-reactions and saves](scenarios.md#what-the-heroes-reactions-and-saves-changed) changed** (rules version 15) and **what [the tanks'
-damage](scenarios.md#what-the-tanks-damage-changed) changed** (rules version 16) are in
+reactions and saves](scenarios.md#what-the-heroes-reactions-and-saves-changed) changed** (rules version 15), **what [the tanks'
+damage](scenarios.md#what-the-tanks-damage-changed) changed** (rules version 16) and **what [going for the wizard](scenarios.md#what-going-for-the-wizard-changed)
+changed** (rules version 17) are in
 [scenarios.md](scenarios.md#what-conditions-changed), measured on the libraries of today. The tables of this section are older.
 
 **Stored reports from before phase 2 are not comparable with new ones**, as reports from before phase 1 were not
