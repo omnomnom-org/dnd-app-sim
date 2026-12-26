@@ -22,8 +22,11 @@ final class SelfRestoration {
      * one does nothing more. Returns whether an effect ended.
      */
     static boolean afterTheTurnOf(Combatant c, Effects effects, FightContext ctx) {
+        if (c.dead()) {
+            return false;
+        }
         boolean any = false;
-        for (Feature f : c.dead() ? List.<Feature>of() : c.features()) {
+        for (Feature f : c.features()) {
             List<Condition> there = f.removesOneAfterItsTurn().stream().filter(c.effects()::isGiven).toList();
             if (!there.isEmpty()) {
                 Condition worst = Picks.firstMax(there, condition -> costOf(condition, c, ctx)).orElseThrow();

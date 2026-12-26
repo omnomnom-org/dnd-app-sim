@@ -428,11 +428,9 @@ class CourageTest {
         skirmish.effects().apply(monk, from("Web", Condition.RESTRAINED));
         int before = skirmish.events().size();
 
-        assertThat(afterItsTurn(skirmish, monk)).containsExactlyInAnyOrder(Condition.POISONED, Condition.CHARMED, Condition.RESTRAINED);
-        assertThat(afterItsTurn(skirmish, monk)).containsExactlyInAnyOrder(Condition.CHARMED, Condition.RESTRAINED);
-        assertThat(afterItsTurn(skirmish, monk)).containsExactly(Condition.RESTRAINED);
-        assertThat(afterItsTurn(skirmish, monk)).containsExactly(Condition.RESTRAINED);
-
+        List<Set<Condition>> afterEachTurn = Stream.generate(() -> Set.copyOf(afterItsTurn(skirmish, monk))).limit(4).toList();
+        assertThat(afterEachTurn).containsExactly(Set.of(Condition.POISONED, Condition.CHARMED, Condition.RESTRAINED),
+                Set.of(Condition.CHARMED, Condition.RESTRAINED), Set.of(Condition.RESTRAINED), Set.of(Condition.RESTRAINED));
         assertThat(skirmish.events().subList(before, skirmish.events().size())).containsExactly(
                 RESTORED, ConditionChange.lost(HERO, Condition.FRIGHTENED, DRAGON, ConditionChange.ENDED),
                 RESTORED, ConditionChange.lost(HERO, Condition.POISONED, "imp", ConditionChange.ENDED),
