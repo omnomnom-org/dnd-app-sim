@@ -1520,7 +1520,7 @@ public final class TacticalPolicy {
     private static void cast(TurnApi api, MovementTactics moves, SpellChoice spell, Targets targets, TacticsWeights weights) {
         int rangeFt = spell.rangeFt();
         if (fellBackInsteadOfClosingIn(api, moves, spell.target(), rangeFt, targets, weights)) {
-            moves.closeIn(spell.target(), rangeFt);
+            closeInForTheNextTurn(api, moves, spell.target(), rangeFt);
             return;
         }
         int actsFromFt = Math.max(rangeFt, farthestReachFt(api, spell.target(), targets.enemies()));
@@ -1544,6 +1544,17 @@ public final class TacticalPolicy {
     private static boolean fellBackInsteadOfClosingIn(
             TurnApi api, MovementTactics moves, Combatant target, int rangeFt, Targets targets, TacticsWeights weights) {
         return !moves.reachesThisTurn(target, rangeFt) && fallBack(api, moves, targets, weights);
+    }
+
+    /**
+     * What had been chosen carries {@code rangeFt} and did not reach, and something else did. The creature walks on towards the target, to
+     * be near enough on its next turn; but one that fights from afar only for what is done from afar. A wizard whose Fire Bolt has reached does
+     * not walk up to throw its Burning Hands, nor a cleric whose Sacred Flame has for its mace: they step away once their action is spent.
+     */
+    private static void closeInForTheNextTurn(TurnApi api, MovementTactics moves, Combatant target, int rangeFt) {
+        if (rangeFt >= AFAR_FT || !fightsFromAfar(api.self())) {
+            moves.closeIn(target, rangeFt);
+        }
     }
 
     /**
@@ -1747,10 +1758,7 @@ public final class TacticalPolicy {
             return;
         }
         if (fellBackInsteadOfClosingIn(api, moves, target, rangeFt, targets, weights)) {
-            // A cleric whose flame has reached does not walk up for its mace: it steps away once its action is spent.
-            if (!fightsFromAfar(api.self())) {
-                moves.closeIn(target, rangeFt);
-            }
+            closeInForTheNextTurn(api, moves, target, rangeFt);
             return;
         }
         int actsFromFt = farthestReachFt(api, target, targets.enemies());

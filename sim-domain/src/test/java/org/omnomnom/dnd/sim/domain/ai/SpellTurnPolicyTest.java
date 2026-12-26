@@ -341,10 +341,9 @@ class SpellTurnPolicyTest {
     }
 
     @Test
-    void aCasterWhoseChosenSpellCannotReachCastsWhatDoesAndThenClosesIn() {
+    void aCasterWhoseChosenSpellCannotReachCastsWhatDoesAndStaysAfar() {
         // Burning Hands from a level 3 slot is its best spell and carries 15 ft; the foe is 70 ft off, more than a
-        // move short. Before, it walked or Dashed and cast nothing. It casts Fire Bolt from where it stands, and
-        // then walks on for the next turn.
+        // move short. It casts Fire Bolt from where it stands, and does not walk up to throw the other on its next turn.
         Combatant wizard = wizard(at(1, 5), SpellCatalog.BURNING_HANDS);
         Combatant foe = creature(FOE, Side.ENEMY, at(15, 5), 200);
 
@@ -352,8 +351,21 @@ class SpellTurnPolicyTest {
 
         assertThat(castBy(log)).containsExactly(FIRE_BOLT);
         assertThat(log.of(CombatEvent.Dash.class)).isEmpty();
-        assertThat(feetBetween(wizard, foe)).isEqualTo(40);
+        assertThat(feetBetween(wizard, foe)).isEqualTo(70);
         assertThat(wizard.slotCount(3)).isEqualTo(2);
+    }
+
+    @Test
+    void aCasterGoesNearerForASpellThatIsCastFromAfar() {
+        // The same spell carrying 60 ft, and the foe 100 ft off: it goes on until it is near enough for the next turn.
+        Spell farther = new Spell("shatter", "Shatter", 1, Spell.CastingTime.ACTION, 60, false, SpellCatalog.BURNING_HANDS.kind());
+        Combatant wizard = wizard(at(1, 5), farther);
+        Combatant foe = creature(FOE, Side.ENEMY, at(21, 5), 200);
+
+        EventLog log = turn(wizard, foe);
+
+        assertThat(castBy(log)).containsExactly(FIRE_BOLT);
+        assertThat(feetBetween(wizard, foe)).isEqualTo(70);
     }
 
     /**
