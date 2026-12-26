@@ -58,6 +58,7 @@ class SteppingAwayTest {
     private static final String MOVER = "mover";
     private static final String BRUTE = "brute";
     private static final String FRIEND = "friend";
+    private static final String GHOST = "ghost";
     private static final String BONUS_ACTION = "bonus-action";
     private static final AttackProfile SWORD = melee(10);
     private static final AttackProfile DAGGER = SureBlow.even(AC, "Dagger", AttackKind.MELEE, 4, DamageType.PIERCING).reachFt(5).build();
@@ -228,6 +229,39 @@ class SteppingAwayTest {
         EventLog log = turn(room, caster, brute(at(3, 3)));
         assertThat(log.of(CombatEvent.SpellCast.class)).hasSize(1);
         assertThat(log.of(CombatEvent.Move.class)).isEmpty();
+    }
+
+    /** The brute it strikes is east of it, and what it fears is west: the only way out of a passage, and not the only one of a field. */
+    @Test
+    void oneThatIsFrightenedGoesNoNearerToWhatItFears() {
+        Grid passage = Grid.open(30, 1);
+        Combatant bold = new Combatant(nimble(at(20, 0), SWORD).speedFt(40).build());
+        assertThat(disengaged(turn(passage, bold, ghost(at(5, 0)), brute(at(21, 0))))).hasSize(1);
+        assertThat(bold.position()).isEqualTo(at(13, 0));
+
+        Combatant shut = afraid(at(20, 0));
+        EventLog log = turn(passage, shut, ghost(at(5, 0)), brute(at(21, 0)));
+        assertThat(log.of(CombatEvent.Attack.class)).hasSize(1);
+        assertThat(disengaged(log)).as("it keeps its Bonus Action").isEmpty();
+        assertThat(shut.position()).isEqualTo(at(20, 0));
+
+        Combatant afield = afraid(at(20, 10));
+        Combatant ghost = ghost(at(5, 10));
+        Combatant brute = brute(at(21, 10));
+        assertThat(disengaged(turn(afield, ghost, brute))).hasSize(1);
+        assertThat(feetBetween(afield, brute)).isGreaterThan(COMES_WITHIN_FT);
+        assertThat(feetBetween(afield, ghost)).isGreaterThanOrEqualTo(75);
+    }
+
+    private static Combatant afraid(Cell at) {
+        Combatant tiger = new Combatant(nimble(at, SWORD).speedFt(40).build());
+        tiger.applyEffect(EffectSpec.of(GHOST, "Moan", Ending.OPEN, Condition.FRIGHTENED));
+        return tiger;
+    }
+
+    /** It is there to be feared: it has nothing to strike with. */
+    private static Combatant ghost(Cell at) {
+        return new Combatant(spec(GHOST, Side.ENEMY, at).build());
     }
 
     // ---- hit and run ----------------------------------------------------------------------------------------------

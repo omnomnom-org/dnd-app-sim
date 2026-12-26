@@ -126,6 +126,11 @@ class ApproachTest {
         }
 
         @Override
+        public boolean isNearerToItsFear(Cell cell) {
+            return api.isNearerToItsFear(cell);
+        }
+
+        @Override
         public MoveOutcome move(Route route) {
             moves++;
             return api.move(route);

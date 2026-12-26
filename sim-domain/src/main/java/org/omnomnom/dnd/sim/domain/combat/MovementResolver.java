@@ -94,7 +94,7 @@ final class MovementResolver {
     }
 
     /** Whether going from one cell to the other brings {@code c} nearer to a creature it is Frightened of and that is not dead. */
-    private boolean comesNearerToItsFear(Combatant c, Cell from, Cell to) {
+    boolean comesNearerToItsFear(Combatant c, Cell from, Cell to) {
         if (!c.hasCondition(Condition.FRIGHTENED)) {
             return false;
         }

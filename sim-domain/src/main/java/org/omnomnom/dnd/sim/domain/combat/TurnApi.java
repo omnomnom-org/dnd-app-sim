@@ -45,6 +45,12 @@ public interface TurnApi {
     List<Threat> threats();
 
     /**
+     * Whether {@code cell} is nearer than the one the creature stands on to somebody it is Frightened of. No walk gets there: it ends
+     * before the step ({@link #move}).
+     */
+    boolean isNearerToItsFear(Cell cell);
+
+    /**
      * Walk a route cell by cell, spending movement; opponents whose reach it leaves may strike on the way.
      *
      * <p>The answer is {@link MoveOutcome#REFUSED}, and nothing is changed, spent or logged, when the creature is not

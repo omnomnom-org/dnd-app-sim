@@ -29,6 +29,8 @@ import org.omnomnom.dnd.sim.domain.grid.Grid;
  * cannot act is no danger, and one that fights from afar itself is none that a few steps would change: the archer shoots after it.
  * So a creature nobody can get at stays where it is, and asks the planner nothing; and one that is cornered stays too.
  *
+ * One that is Frightened goes nowhere nearer to what it fears, for it would not get there.
+ *
  * <p>What it does not weigh: whom the opponents would turn on instead, how far it will have to walk back, what lies between it and
  * them, and that an opponent may Dash.
  */
@@ -71,7 +73,8 @@ final class SteppingAway {
                         enemy.position(), MovementTactics.strikesWithinFt(enemy), TacticalPolicy.expectedTurnAt(self, enemy)))
                 .toList();
         if (dangers.stream().anyMatch(danger -> danger.canBeShakenOff(api.grid().distanceFt(self.position(), danger.from()), left.movementFt()))) {
-            moves.goWhereItIsSafest(cell -> dangerAt(cell, dangers, api.grid()), slipsAway);
+            moves.goWhereItIsSafest(
+                    cell -> api.isNearerToItsFear(cell) ? Double.POSITIVE_INFINITY : dangerAt(cell, dangers, api.grid()), slipsAway);
         }
     }
 

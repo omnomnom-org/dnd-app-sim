@@ -166,6 +166,11 @@ record ActionFirst(TurnApi turn) implements TurnApi {
     }
 
     @Override
+    public boolean isNearerToItsFear(Cell cell) {
+        return turn.isNearerToItsFear(cell);
+    }
+
+    @Override
     public MoveOutcome move(Route route) {
         return turn.move(route);
     }

@@ -112,6 +112,11 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
     }
 
     @Override
+    public boolean isNearerToItsFear(Cell cell) {
+        return resolvers.movement().comesNearerToItsFear(self, self.position(), cell);
+    }
+
+    @Override
     public MoveOutcome move(Route route) {
         return resolvers.movement().move(self, route, resources);
     }
