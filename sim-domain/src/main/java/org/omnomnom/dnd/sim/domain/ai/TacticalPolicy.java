@@ -169,12 +169,19 @@ public final class TacticalPolicy {
      * better than it strikes and so walks up ({@link #attackRangeFt}).
      */
     static boolean fightsFromAfar(Combatant c) {
-        List<AttackRoutine> routines = routinesOf(c);
-        AttackProfile weapon = primaryWeapon(c);
-        int attacksFromFt = routines.isEmpty() ? weapon == null ? 0 : weaponRangeFt(weapon) : routineRangeFt(routines);
         // The creature itself stands for a victim that is nobody in particular: nobody has marked itself.
         double cast = bestCast(c, AFAR_FT, c, 1);
-        return attacksFromFt >= AFAR_FT || cast > 0 && cast >= threatOf(c);
+        return attacksFromFt(c) >= AFAR_FT || cast > 0 && cast >= threatOf(c);
+    }
+
+    /** How near the creature goes to whom it attacks; 0 for one with nothing to attack with. */
+    private static int attacksFromFt(Combatant c) {
+        List<AttackRoutine> routines = routinesOf(c);
+        if (!routines.isEmpty()) {
+            return routineRangeFt(routines);
+        }
+        AttackProfile weapon = primaryWeapon(c);
+        return weapon == null ? 0 : weaponRangeFt(weapon);
     }
 
     private static double worthOfACast(Combatant c, Spell spell, int slotLevel, Combatant victim, double hits) {
