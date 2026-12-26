@@ -35,6 +35,7 @@ class SaveActionGrammarTest {
     private static final String CONE = "Dexterity Saving Throw: DC 17, each creature in a 30-foot Cone. ";
     private static final String FIRE = "Failure: 10 (3d6) Fire damage.";
     private static final String FIRE_CONE = CONE + FIRE;
+    private static final String PLAIN_SINGLE = "{'section':'action','shape':'single','rangeFt':5,'onSuccess':'none'}";
     private static final String PLAIN_CONE = "{'section':'action','shape':'cone','sizeFt':30,'onSuccess':'none'}";
 
     private static final String TARGET_CONDITION = "target-condition";
@@ -113,7 +114,7 @@ class SaveActionGrammarTest {
     void readsAnEmanationAroundTheMonster() {
         assertThat(seed("rakshasa", "Baleful Command")).hasToString(json(
                 "{'section':'action','shape':'emanation','sizeFt':30,'onSuccess':'none',"
-                        + "'onFail':[{'conditions':['frightened','incapacitated'],'until':'start-of-source-turn'}]}"));
+                        + "'onFail':[{'conditions':['frightened','incapacitated'],'until':'start-of-source-turn'}],'targetNeeds':'enemy'}"));
     }
 
     @Test
@@ -121,7 +122,7 @@ class SaveActionGrammarTest {
         // "The pit fiend emanates an aura in a 20foot Emanation", in the sentence before the save.
         assertThat(seed("pit-fiend", "Fear Aura")).hasToString(json("{'section':'trait','shape':'emanation','sizeFt':20,"
                 + "'onSuccess':'none','immuneOnSuccess':true,'onFail':[{'conditions':['frightened'],'until':'start-of-target-turn'}],"
-                + "'aura':'unless-incapacitated'}"));
+                + "'aura':'unless-incapacitated','targetNeeds':'enemy'}"));
     }
 
     @Test
@@ -188,19 +189,26 @@ class SaveActionGrammarTest {
     }
 
     @Test
-    void aLimitOnCreatureTypeAHumanoidMeetsIsNotACondition() {
+    void aLimitOnCreatureTypeAHumanoidMeetsIsNotAConditionOnATargetButSaysWhomAnAreaSpares() {
         // "each creature that isn't an Undead in a 20-foot Emanation originating from the lich"
         assertThat(seed("lich", "Disrupt Life")).hasToString(json(
-                "{'section':'legendary-action','shape':'emanation','sizeFt':20,'onSuccess':'half','oncePerRound':true}"));
+                "{'section':'legendary-action','shape':'emanation','sizeFt':20,'onSuccess':'half','oncePerRound':true,'targetNeeds':'not-undead'}"));
         // "each creature in a 60-foot Cone that can see the ghost and isn't an Undead"
         assertThat(unsupported(seed("ghost", "Horrific Visage"))).isNull();
         for (String type : List.of("an Aberration", "a Beast", "a Celestial", "a Construct", "a Dragon", "an Elemental", "a Fey",
                 "a Fiend", "a Giant", "a Monstrosity", "an Ooze", "a Plant", "an Undead")) {
-            assertThat(targeting("each creature that isn't " + type + " in a 30-foot Cone")).as(type).hasToString(json(PLAIN_CONE));
+            assertThat(targeting("one creature that isn't " + type + " within 5 feet")).as(type).hasToString(json(PLAIN_SINGLE));
         }
-        assertThat(targeting("each creature that isn't a Construct or an Undead in a 30-foot Cone")).hasToString(json(PLAIN_CONE));
-        assertThat(targeting("each creature in a 30-foot Cone that can see the dragon and isn't an Undead or a Construct"))
-                .hasToString(json(PLAIN_CONE));
+        assertThat(targeting("one creature that isn't a Construct or an Undead within 5 feet")).hasToString(json(PLAIN_SINGLE));
+        String sparing = PLAIN_CONE.replace("}", ",'targetNeeds':'%s'}");
+        assertThat(targeting("each creature that isn't an Undead in a 30-foot Cone")).hasToString(json(sparing.formatted("not-undead")));
+        assertThat(targeting("each creature in a 30-foot Cone that can see the dragon and isn't an Undead"))
+                .hasToString(json(sparing.formatted("not-undead")));
+        assertThat(targeting("each enemy in a 30-foot Cone")).hasToString(json(sparing.formatted("enemy")));
+        // The seed has no area for another type, or for two of them, and no state for it.
+        assertStops(() -> targeting("each creature that isn't a Construct in a 30-foot Cone"), "every word about who");
+        assertStops(() -> targeting("each creature that isn't an Undead or a Construct in a 30-foot Cone"), "every word about who");
+        assertStops(() -> targeting("each enemy that isn't an Undead in a 30-foot Cone"), "every word about who");
         // A hero is a Humanoid: that limit is a condition the grammar does not read.
         assertStops(() -> targeting("each creature that isn't a Humanoid in a 30-foot Cone"), "every word about who");
         assertStops(() -> targeting("each creature that isn't an Undead or a Humanoid in a 30-foot Cone"), "every word about who");
@@ -208,8 +216,12 @@ class SaveActionGrammarTest {
 
     @Test
     void otherLimitsEveryHeroMeetsAreNotConditions() {
-        // "... originating from the vrock (demons succeed automatically)"
+        // "... originating from the vrock (demons succeed automatically)", and a success spares them all of it.
         assertThat(unsupported(seed("vrock", "Stunning Screech"))).isNull();
+        assertThat(targeting("each creature in a 30-foot Cone (demons succeed automatically)"))
+                .hasToString(json(PLAIN_CONE.replace("}", ",'targetNeeds':'not-a-demon'}")));
+        assertStops(() -> invented("Dexterity Saving Throw: DC 15, each creature in a 30-foot Cone (demons succeed automatically). "
+                + FIRE + " Success: Half damage.", FIRE_10), "a success does not spare them all of it");
         // "each creature and each object that isn't being worn or carried in a 150-foot Cone"
         assertThat(seed("tarrasque", "Thunderous Bellow")).hasToString(json(
                 "{'section':'action','shape':'cone','sizeFt':150,'onSuccess':'half',"
@@ -671,7 +683,8 @@ class SaveActionGrammarTest {
     void immunityAfterASuccessIsAFactOfItsOwnAndNotARider() {
         // "Success: The target is immune to this ghost's Horrific Visage for 24 hours."
         assertThat(seed("ghost", "Horrific Visage")).hasToString(json("{'section':'action','shape':'cone','sizeFt':60,"
-                + "'onSuccess':'none','immuneOnSuccess':true,'onFail':[{'conditions':['frightened'],'until':'start-of-source-turn'}]}"));
+                + "'onSuccess':'none','immuneOnSuccess':true,'onFail':[{'conditions':['frightened'],'until':'start-of-source-turn'}],"
+                + "'targetNeeds':'not-undead'}"));
         // "... immune to this cloaker's Moan for the next 24 hours", and the pit fiend's "immune to this pit fiend's aura".
         assertThat(seed("cloaker", "Moan").path(SaveActionsReader.IMMUNE_ON_SUCCESS).asBoolean()).isTrue();
         assertThat(seed("pit-fiend", "Fear Aura").path(SaveActionsReader.IMMUNE_ON_SUCCESS).asBoolean()).isTrue();

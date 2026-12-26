@@ -105,7 +105,7 @@ class MonsterConditionAuditTest {
     private static MonsterTemplate with(MonsterTemplate t, List<SaveAction> saveActions) {
         return new MonsterTemplate(
                 t.slug(), t.name(), t.cr(), t.ac(), t.maxHp(), t.abilities(), t.speedFt(), t.saveBonuses(), t.damageResponses(), t.attacks(), 0,
-                t.creatureType(), t.conditionImmunities(), MonsterDamageAuditTest.attacksOf(t.routines()), List.of(), t.features(), t.fidelity(), saveActions,
+                t.creatureType(), t.demon(), t.conditionImmunities(), MonsterDamageAuditTest.attacksOf(t.routines()), List.of(), t.features(), t.fidelity(), saveActions,
                 t.specialMoves(), List.of());
     }
 
@@ -125,7 +125,11 @@ class MonsterConditionAuditTest {
         for (Ability ability : Ability.values()) {
             saves.put(ability, victimSaves ? BEYOND_ANY_DC : -BEYOND_ANY_DC);
         }
-        Combatant monster = MonsterCompiler.spawn(t, new MonsterCompiler.Placement(MONSTER, Side.ENEMY, MONSTERS_CELL));
+        // A burst about the victim catches the monster beside it, which is no matter of this audit: that one makes every save.
+        Map<Ability, Integer> itsOwn = new EnumMap<>(Ability.class);
+        saves.keySet().forEach(ability -> itsOwn.put(ability, BEYOND_ANY_DC));
+        Combatant monster = new Combatant(MonsterCompiler.spawn(t, new MonsterCompiler.Placement(MONSTER, Side.ENEMY, MONSTERS_CELL))
+                .spec().toBuilder().saveBonuses(itsOwn).build());
         Combatant victim = new Combatant(CombatantSpec.builder(VICTIM, VICTIM, Side.PARTY, 1, AbilityScores.allTens(), 10, 1_000_000)
                 .saveBonuses(saves).speedFt(A_LONG_WAY).position(VICTIMS_CELL).build());
         EventLog log = new EventLog();

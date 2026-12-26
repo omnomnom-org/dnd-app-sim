@@ -38,6 +38,9 @@ class CreatureTypeAndImmunityTest {
             AttackProfile.builder("Greataxe", AttackKind.MELEE, 7, Dice.of(2, 12, 5), DamageType.SLASHING).reachFt(5).build();
 
     /** A dangerous enemy that fails every Wisdom save. */
+    /** Farther from the caster than a Hypnotic Pattern is wide, so that it does not catch the one who casts it. */
+    private static final Cell OUT_OF_THE_PATTERN = new Cell(7, 2);
+
     private static Combatant foe(String type, Set<Condition> immunities) {
         return new Combatant(CombatantSpec.builder("foe", "Foe", Side.ENEMY, 1, AbilityScores.of(18, 12, 16, 8, 10, 8), 14, 120)
                 .attacks(List.of(GREATAXE))
@@ -139,10 +142,12 @@ class CreatureTypeAndImmunityTest {
     @Test
     void hypnoticPatternSparesACreatureThatCannotBeCharmed() {
         Combatant open = foe(FIEND, Set.of());
+        open.setPosition(OUT_OF_THE_PATTERN);
         round(caster(SpellCatalog.HYPNOTIC_PATTERN), open, cast(SpellCatalog.HYPNOTIC_PATTERN, 3));
         assertThat(open.hasCondition(Condition.INCAPACITATED)).isTrue();
 
         Combatant unfazed = foe(FIEND, Set.of(Condition.CHARMED));
+        unfazed.setPosition(OUT_OF_THE_PATTERN);
         round(caster(SpellCatalog.HYPNOTIC_PATTERN), unfazed, cast(SpellCatalog.HYPNOTIC_PATTERN, 3));
         assertThat(unfazed.hasCondition(Condition.INCAPACITATED)).isFalse();
     }

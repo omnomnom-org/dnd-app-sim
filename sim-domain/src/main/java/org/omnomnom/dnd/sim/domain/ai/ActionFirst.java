@@ -3,6 +3,7 @@ package org.omnomnom.dnd.sim.domain.ai;
 import java.util.List;
 import java.util.OptionalInt;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
+import org.omnomnom.dnd.sim.domain.combat.Caught;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.MoveOutcome;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction;
@@ -232,7 +233,12 @@ record ActionFirst(TurnApi turn) implements TurnApi {
     }
 
     @Override
-    public List<Combatant> saveActionVictims(SaveAction action, List<Cell> aims) {
-        return turn.saveActionVictims(action, aims);
+    public Caught caught(SaveAction action, List<Cell> aims) {
+        return turn.caught(action, aims);
+    }
+
+    @Override
+    public Caught caught(Spell spell, Cell aim) {
+        return turn.caught(spell, aim);
     }
 }

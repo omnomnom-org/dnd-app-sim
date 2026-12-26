@@ -83,7 +83,7 @@ class EvasionTest {
     @CsvSource({"HALF, true, 0", "HALF, false, 14", "NONE, true, 0", "NONE, false, 28"})
     void itEvadesASpell(SpellKind.OnSuccess onSuccess, boolean succeeds, int taken) {
         Spell fire = new Spell("fire", "Fire", 0, Spell.CastingTime.ACTION, 60, false,
-                SpellKind.SaveDamage.of(Ability.DEX, (slot, level) -> FIRE, DamageType.FIRE, onSuccess).withAoe(20, false));
+                SpellKind.SaveDamage.of(Ability.DEX, (slot, level) -> FIRE, DamageType.FIRE, onSuccess).over(new Area.Sphere(20, 60)));
         Combatant mage = new Combatant(Skirmish.spec("mage", Side.ENEMY, 100, at(2, 5)).abilities(AbilityScores.allTens())
                 .spellcasting(new SpellcastingSpec(Ability.INT, List.of(), List.of(fire), List.of(), false)).build());
         Combatant rogue = rogue(Ability.DEX, succeeds ? ALWAYS : NEVER);

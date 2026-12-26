@@ -50,7 +50,7 @@ class FallenInAnAreaTest {
     /** A burst of 20 ft radius at 120 ft for a fixed 20 Fire damage against a save of {@code ability}. */
     private static Spell blastAgainst(Ability ability, SpellKind.OnSuccess onSuccess) {
         return new Spell(BLAST, "Blast", 1, Spell.CastingTime.ACTION, 120, false,
-                SpellKind.SaveDamage.of(ability, (slot, level) -> Dice.of(0, 1, FULL), DamageType.FIRE, onSuccess).withAoe(20, false));
+                SpellKind.SaveDamage.of(ability, (slot, level) -> Dice.of(0, 1, FULL), DamageType.FIRE, onSuccess).over(new Area.Sphere(20, 120)));
     }
 
     private static Combatant mageAt(Cell at, Spell... spells) {
@@ -162,21 +162,26 @@ class FallenInAnAreaTest {
     }
 
     @Test
-    void aBurstDoesNothingToTheFallenOutsideItNorToItsOwnSide() {
+    void aBurstDoesNothingToTheFallenOutsideItAndCatchesThoseOfItsOwnSide() {
         Spell blast = blastAgainst(Ability.DEX, SpellKind.OnSuccess.HALF);
         Combatant mage = mageAt(at(2, 5), blast);
         Combatant up = creature(UP, Side.ENEMY, 100, at(12, 5), Ability.DEX, NEVER);
         Combatant outside = fallen("outside", Side.ENEMY, at(17, 5), Ability.DEX, NEVER); // 25 ft from the centre
-        Combatant friend = fallen("friend", Side.PARTY, at(13, 5), Ability.DEX, NEVER);
+        Combatant friend = creature("friend", Side.PARTY, 100, at(13, 5), Ability.DEX, NEVER);
+        friend.setHp(0);
+        friend.stabilize();
         Skirmish skirmish = Skirmish.on(OPEN, mage, up, outside, friend);
 
         skirmish.turnOf(mage, SPEED).castSpell(blast, up);
 
-        assertThat(List.of(outside, friend)).isNotEmpty().allSatisfy(c -> {
-            assertThat(c.dead()).isFalse();
-            assertThat(c.deathFailures()).isZero();
-            assertThat(c.stable()).isTrue();
-        });
+        assertThat(outside.dead()).isFalse();
+        assertThat(outside.deathFailures()).isZero();
+        assertThat(outside.stable()).isTrue();
+        assertThat(friend.dead()).isFalse();
+        assertThat(friend.deathFailures()).isEqualTo(1);
+        assertThat(friend.stable()).isFalse();
+        assertThat(skirmish.of(CombatEvent.CaughtFriends.class)).as("it has no Hit Points to lose")
+                .containsExactly(new CombatEvent.CaughtFriends(mage.id(), "Blast", 1, 0, 0));
     }
 
     @Test

@@ -696,7 +696,7 @@ class SpellTurnPolicyTest {
     @ValueSource(booleans = {true, false})
     void whenNobodyWorthItIsLeftInRangeTheCantripIsNotThrown(boolean oneSleepsInRange) {
         Combatant sorcerer = sorcerer(at(1, 5), SpellCatalog.FIREBALL);
-        Combatant falls = target(FOE, at(5, 5), 15, 14, 5);
+        Combatant falls = target(FOE, at(6, 5), 15, 14, 5);
         Combatant far = target("far", at(29, 5), 200, 5);
         Combatant asleep = patterned("asleep", at(14, 5), 200, sword(5));
 
@@ -752,25 +752,26 @@ class SpellTurnPolicyTest {
     /**
      * The sorcerer's fights are the fights they were before the rule: the same two spells of a turn are cast in the
      * same order from the same streams, only the one that is Quickened changed. The digests are those of this same
-     * fight on the engine before the rule (a sorcerer with Fireball, Scorching Ray and Fire Bolt against four
-     * swordsmen, everybody played by the policy, to the end), so that this is held and not assumed. It is so of a fight
+     * fight on the engine before the rule (a sorcerer with Scorching Ray and Fire Bolt against four swordsmen,
+     * everybody played by the policy, to the end), so that this is held and not assumed. It is so of a fight
      * on which no later rule bears: the second spell that is aimed when it is cast, a swordsman that gets up and lies Prone,
-     * the rays that go on to the next, the Disadvantage beside an enemy, the chance by which an attack is weighed. A digest that
-     * agrees by luck would not show that, so the seeds are those whose fight is the same on three engines: before the rule, of
-     * rules version 5, and this one. Of the seeds 1 to 600 there were seven when they were picked, and these are the first three.
+     * the rays that go on to the next, the Disadvantage beside an enemy, the chance by which an attack is weighed. The sorcerer has
+     * no Fireball for the same reason: one over the swordsmen beside it burns the sorcerer too. A digest that
+     * agrees by luck would not show that, so the seeds are those whose fight is the same on four engines: before the rule, of
+     * rules versions 5 and 18, and this one. Of the seeds 1 to 600 there were twenty when they were picked, and these are the first three.
      */
     @ParameterizedTest
     @CsvSource({
-        "122, 13bdc803ef90ea63",
-        "223, ec4f3858c744602b",
-        "224, ece10a5f504111fc"
+        "2, 20affe00bbae6e1d",
+        "25, eb9dd389d79ef832",
+        "46, dd7f6829a3411d19"
     })
     void aSorcerersFightIsTheFightItWasBeforeTheRuleOfQuickenedSpell(long seed, String digestBefore) {
         assertThat(digest(sorcerersFight(seed))).isEqualTo(digestBefore);
     }
 
     static List<CombatEvent> sorcerersFight(long seed) {
-        Combatant sorcerer = sorcerer(at(2, 5), SpellCatalog.FIREBALL, SpellCatalog.SCORCHING_RAY);
+        Combatant sorcerer = sorcerer(at(2, 5), SpellCatalog.SCORCHING_RAY);
         List<Combatant> all = new ArrayList<>(List.of(sorcerer));
         for (int i = 0; i < 4; i++) {
             all.add(creature("swordsman-" + i, Side.ENEMY, at(16 + i % 2, 3 + i), 45, sword(3)));

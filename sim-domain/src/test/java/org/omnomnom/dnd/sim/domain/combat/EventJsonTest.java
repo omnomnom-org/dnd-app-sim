@@ -12,7 +12,7 @@ import org.omnomnom.dnd.sim.domain.grid.Cell;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * The JSON of the four event kinds the TypeScript log does not have, and of a move, whose path that log does not have
+ * The JSON of the five event kinds the TypeScript log does not have, and of a move, whose path that log does not have
  * either. Fights of the build sweep log them, but its golden file holds only a hash of each fight, so their JSON is
  * spelled out here. The service's own mapper is held to the same shapes in {@code OpenApiConformanceTest}.
  */
@@ -25,6 +25,13 @@ class EventJsonTest {
         CombatEvent event = new CombatEvent.AbilityUse("dragon", "Fire Breath", "bonus-action", 2, 31, 24);
         assertThat(EventJson.toJson(MAPPER, event)).isEqualTo(MAPPER.readTree(
                 "{\"kind\":\"ability\",\"source\":\"dragon\",\"ability\":\"Fire Breath\",\"cost\":\"bonus-action\",\"targets\":2,\"damage\":31,\"taken\":24}"));
+    }
+
+    @Test
+    void friendsCaughtInAnArea() {
+        CombatEvent event = new CombatEvent.CaughtFriends("dragon", "Fire Breath", 2, 31, 24);
+        assertThat(EventJson.toJson(MAPPER, event)).isEqualTo(MAPPER.readTree(
+                "{\"kind\":\"caughtFriends\",\"source\":\"dragon\",\"what\":\"Fire Breath\",\"friends\":2,\"damage\":31,\"taken\":24}"));
     }
 
     @Test

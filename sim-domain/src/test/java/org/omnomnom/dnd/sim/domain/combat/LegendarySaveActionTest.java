@@ -454,11 +454,11 @@ class LegendarySaveActionTest {
 
     @Test
     void oneBossesTurnDoesNotGiveAnotherBossItsOptionBack() {
-        // Two bosses, each with a burst for once a round, and one hero within 10 ft of both. The first wins initiative
-        // over the second, and the second over the hero.
+        // Two bosses, each with a burst for once a round that does not reach the other, and one hero within 10 ft of both. The first wins
+        // initiative over the second, and the second over the hero.
         Combatant first = new Combatant(bossSpec("first", 100, THRONE, 3, LegendaryOption.of(burst(8), true)).build());
-        Combatant second = new Combatant(bossSpec("second", 60, new Cell(12, 10), 3, LegendaryOption.of(burst(8), true)).build());
-        EventLog log = idleRounds(2, first, second, hero("h0", new Cell(11, 10), FAILS));
+        Combatant second = new Combatant(bossSpec("second", 60, new Cell(14, 10), 3, LegendaryOption.of(burst(8), true)).build());
+        EventLog log = idleRounds(2, first, second, hero("h0", new Cell(12, 10), FAILS));
         List<String> happened = new ArrayList<>();
         for (CombatEvent event : log.events()) {
             if (event instanceof CombatEvent.Round) {

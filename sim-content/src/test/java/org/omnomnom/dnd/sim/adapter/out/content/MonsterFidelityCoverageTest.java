@@ -25,6 +25,7 @@ import org.omnomnom.dnd.sim.domain.combat.RepeatSave;
 import org.omnomnom.dnd.sim.domain.combat.Rider;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction.Cost;
+import org.omnomnom.dnd.sim.domain.combat.SaveAction.TargetState;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction.Usage;
 import org.omnomnom.dnd.sim.domain.combat.SpecialMove;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics;
@@ -527,7 +528,7 @@ class MonsterFidelityCoverageTest {
         assertThat(lich.legendaryOptions()).extracting(LegendaryOption::name).containsExactly("Disrupt Life", "Frightening Gaze");
         assertThat(legendaryOption(lich, "Disrupt Life")).isEqualTo(LegendaryOption.of(
                 new SaveAction("Disrupt Life", Cost.LEGENDARY, new Area.Emanation(20), Ability.CON, 20, Dice.of(9, 6, 0),
-                        DamageType.NECROTIC, List.of(), true, false, new Usage.AtWill(), List.of(), null, null),
+                        DamageType.NECROTIC, List.of(), true, false, new Usage.AtWill(), List.of(), TargetState.NOT_UNDEAD, null),
                 true));
         // None of its legendary options is an attack, so before save actions were played it took no legendary actions.
         assertThat(lich.legendaryActions()).isEqualTo(3);
@@ -546,7 +547,7 @@ class MonsterFidelityCoverageTest {
         // start of the ghost's next turn. Success: The target is immune to this ghost's Horrific Visage for 24 hours."
         assertThat(ghost.saveActions()).containsExactly(new SaveAction(
                 "Horrific Visage", Cost.ACTION, new Area.Cone(60), Ability.WIS, 13, Dice.of(2, 6, 3), DamageType.PSYCHIC, List.of(),
-                false, true, new Usage.AtWill(), List.of(Rider.of(Condition.FRIGHTENED, Rider.Until.START_OF_SOURCE_TURN)), null, null));
+                false, true, new Usage.AtWill(), List.of(Rider.of(Condition.FRIGHTENED, Rider.Until.START_OF_SOURCE_TURN)), TargetState.NOT_UNDEAD, null));
         // Possession is not read, so it is not played.
         assertThat(ghost.fidelity().gaps()).containsExactly(
                 gap(MonsterFidelity.SECTION_TRAIT, "Incorporeal Movement"),
@@ -575,7 +576,8 @@ class MonsterFidelityCoverageTest {
         // has the Stunned condition until the end of the vrock's next turn."
         assertThat(catalog.require("vrock").saveActions()).containsExactly(spores, new SaveAction(
                 "Stunning Screech", Cost.ACTION, new Area.Emanation(20), Ability.CON, 15, Dice.of(3, 6, 0), DamageType.THUNDER,
-                List.of(), false, false, new Usage.PerDay(1), List.of(Rider.of(Condition.STUNNED, Rider.Until.END_OF_SOURCE_TURN)), null, null));
+                List.of(), false, false, new Usage.PerDay(1), List.of(Rider.of(Condition.STUNNED, Rider.Until.END_OF_SOURCE_TURN)),
+                TargetState.NOT_A_DEMON, null));
         // Salamander: "Constrict. Strength Saving Throw: DC 15, one Large or smaller creature the salamander can see
         // within 10 feet. Failure: 11 (2d6 + 4) Bludgeoning damage plus 7 (2d6) Fire damage. The target has the
         // Grappled condition (escape DC 14), and it has the Restrained condition until the grapple ends."

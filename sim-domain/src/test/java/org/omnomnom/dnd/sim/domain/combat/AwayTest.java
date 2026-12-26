@@ -97,7 +97,7 @@ class AwayTest {
         assertThat(turn.useSaveAction(ROAR, dragon.position())).hasValue(10);
         assertThat(friend.hp()).isEqualTo(HP - 10);
         assertThat(gone.hp()).as("what it lost before it went").isEqualTo(HP - 10);
-        assertThat(skirmish.ctx().roster().fallenOpponents(dragon)).as("nor among the fallen").isEmpty();
+        assertThat(skirmish.turnOf(dragon, SPEED).caught(ROAR, List.of(dragon.position())).fallen()).as("nor among the fallen").isEmpty();
     }
 
     @Test
@@ -105,7 +105,7 @@ class AwayTest {
         CombatantTestAccess.setHp(gone, 0);
         skirmish.turnOf(dragon, SPEED).useSaveAction(ROAR, dragon.position());
         assertThat(gone.deathFailures()).isZero();
-        assertThat(skirmish.ctx().roster().fallenOpponents(dragon)).isEmpty();
+        assertThat(skirmish.turnOf(dragon, SPEED).caught(ROAR, List.of(dragon.position())).fallen()).isEmpty();
     }
 
     @Test

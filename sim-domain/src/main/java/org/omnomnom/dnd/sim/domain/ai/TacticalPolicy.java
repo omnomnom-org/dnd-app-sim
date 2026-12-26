@@ -590,19 +590,28 @@ public final class TacticalPolicy {
     /**
      * Expected useful damage of casting {@code spell} at {@code slotLevel}, capped at each target's remaining HP so
      * overkill does not make a big nuke look good against a weak single target (which keeps the AI from wasting
-     * slots), and nothing for a target that it cannot hurt ({@link SpellReach}).
+     * slots), and nothing for a target that it cannot hurt ({@link SpellReach}). An area goes to {@code target}, or to another where it
+     * does the own side less harm ({@link AreaSpellTactics}).
      */
-    private static double spellExpectedDamage(
+    private static AreaSpellTactics.Aimed expectedOf(
             Outlook outlook, Spell spell, int slotLevel, Combatant target, List<Combatant> enemies) {
         return switch (spell.kind()) {
-            case SpellKind.AttackDamage ad -> attackDamageValue(outlook.self(), spell, ad, slotLevel, target);
-            case SpellKind.Control ctl -> controlSpellValue(outlook, ctl, target, enemies);
-            case SpellKind.SaveDamage sd -> saveDamageValue(outlook, sd, slotLevel, target, enemies);
-            case SpellKind.Heal heal -> 0; // healing, buffs and marks are valued by their own steps
-            case SpellKind.Buff buff -> 0;
-            case SpellKind.Mark mark -> 0;
-            case SpellKind.Ward ward -> 0; // the engine casts it, when a hit comes
+            case SpellKind.AttackDamage ad -> only(target, attackDamageValue(outlook.self(), spell, ad, slotLevel, target));
+            case SpellKind.Control ctl when isNoGain(ctl, enemies) -> only(target, 0);
+            case SpellKind.Control ctl when ctl.area() == null -> only(target, controlValue(outlook, ctl, target));
+            case SpellKind.Control ctl -> AreaSpellTactics.best(outlook, spell, target, enemies, new Controlled(outlook, ctl));
+            case SpellKind.SaveDamage sd when sd.area() == null -> only(target, saveDamageValue(outlook.self(), sd, slotLevel, target));
+            case SpellKind.SaveDamage sd -> AreaSpellTactics.best(
+                    outlook, spell, target, enemies, new Damaged(outlook, sd, averageRoll(outlook.self(), sd, slotLevel)));
+            case SpellKind.Heal heal -> only(target, 0); // healing, buffs and marks are valued by their own steps
+            case SpellKind.Buff buff -> only(target, 0);
+            case SpellKind.Mark mark -> only(target, 0);
+            case SpellKind.Ward ward -> only(target, 0); // the engine casts it, when a hit comes
         };
+    }
+
+    private static AreaSpellTactics.Aimed only(Combatant target, double value) {
+        return new AreaSpellTactics.Aimed(target, value, false);
     }
 
     private static double attackDamageValue(Combatant self, Spell spell, SpellKind.AttackDamage ad, int slotLevel, Combatant target) {
@@ -630,38 +639,52 @@ public final class TacticalPolicy {
     }
 
     /**
-     * Value control as damage prevented: a locked enemy loses its turns ({@link #worthOfATurn(Outlook, Combatant)}) for the rounds it stays
-     * locked, weighted by the chance it fails the save.
+     * A hold that the first hit ends is no gain on the last enemy able to act: there is nobody else to fight while it stands there, and
+     * whoever strikes it frees it.
      */
-    private static double controlSpellValue(Outlook outlook, SpellKind.Control ctl, Combatant target, List<Combatant> enemies) {
-        // A hold that the first hit ends is no gain on the last enemy able to act: there is nobody else to fight
-        // while it stands there, and whoever strikes it frees it.
-        if (ctl.endsOnDamage() && enemies.stream().filter(Conditions::canAct).count() <= 1) {
-            return 0;
+    private static boolean isNoGain(SpellKind.Control ctl, List<Combatant> enemies) {
+        return ctl.endsOnDamage() && enemies.stream().filter(Conditions::canAct).count() <= 1;
+    }
+
+    /** What a spell that locks down whoever is in its area is worth. One that would lock down its caster is never cast. */
+    private record Controlled(Outlook outlook, SpellKind.Control ctl) implements AreaSpellTactics.Measure {
+
+        @Override
+        public double worth(List<Combatant> opponents) {
+            return sum(opponents, e -> controlValue(outlook, ctl, e));
         }
-        if (ctl.aoeRadiusFt() == null) {
-            return controlValue(outlook, ctl, target);
+
+        @Override
+        public double harm(Combatant friend) {
+            return friend == outlook.self() ? OwnSide.NEVER : controlValue(outlook, ctl, friend);
         }
-        return sum(caughtOrTarget(enemies, target.position(), ctl.aoeRadiusFt(), target), e -> controlValue(outlook, ctl, e));
+    }
+
+    /** What a spell that deals damage to whoever is in its area is worth: per target after the save, capped per target's HP. */
+    private record Damaged(Outlook outlook, SpellKind.SaveDamage sd, double mean) implements AreaSpellTactics.Measure {
+
+        @Override
+        public double worth(List<Combatant> opponents) {
+            List<Combatant> hurt = opponents.stream().filter(e -> SpellReach.hurts(sd, e)).toList();
+            return sum(hurt, e -> damageAfterASave(sd, mean, e)) - sum(hurt, e -> costOfWaking(outlook, e));
+        }
+
+        @Override
+        public double harm(Combatant friend) {
+            double damage = SpellReach.hurts(sd, friend) ? mean : 0;
+            return OwnSide.harm(outlook, friend, damageAfterASave(sd, mean, friend), damage, sd.onSuccess() == SpellKind.OnSuccess.HALF);
+        }
     }
 
     /**
-     * Save-damage: expected damage per target after the save, capped per target's HP; and for a spell that hinders the next
+     * Save-damage to one creature: expected damage after the save, capped at its HP; and for a spell that hinders the next
      * attack roll of a creature that fails (Vicious Mockery), what that is expected to take from its strongest attack.
      */
-    private static double saveDamageValue(Outlook outlook, SpellKind.SaveDamage sd, int slotLevel, Combatant target, List<Combatant> enemies) {
-        Combatant self = outlook.self();
-        double mean = averageRoll(self, sd, slotLevel);
-        if (sd.aoeRadiusFt() == null) {
-            double hindered = sd.hindersNextAttack()
-                    ? SpellReach.chanceToFailASave(target) * SaveActionTactics.SHARE_HINDERED * strongestAttack(target)
-                    : 0;
-            return damageAfterASave(sd, mean, target) + hindered;
-        }
-        Cell origin = sd.selfOrigin() ? self.position() : target.position();
-        List<Combatant> hurt = caughtOrTarget(enemies, origin, sd.aoeRadiusFt(), target).stream()
-                .filter(e -> SpellReach.hurts(sd, e)).toList();
-        return sum(hurt, e -> damageAfterASave(sd, mean, e)) - sum(hurt, e -> costOfWaking(outlook, e));
+    private static double saveDamageValue(Combatant self, SpellKind.SaveDamage sd, int slotLevel, Combatant target) {
+        double hindered = sd.hindersNextAttack()
+                ? SpellReach.chanceToFailASave(target) * SaveActionTactics.SHARE_HINDERED * strongestAttack(target)
+                : 0;
+        return damageAfterASave(sd, averageRoll(self, sd, slotLevel), target) + hindered;
     }
 
     /** What {@code target} is expected to take of the spell's {@code mean} damage: all of it or, on a success, half or none. */
@@ -697,7 +720,11 @@ public final class TacticalPolicy {
         return combatants.stream().mapToDouble(value).reduce(0, Double::sum);
     }
 
-    /** Locking down a creature that the effect cannot take hold of, or that is held already, is worth nothing. */
+    /**
+     * Control valued as damage prevented: a locked creature loses its turns ({@link #worthOfATurn(Outlook, Combatant)}) for the rounds it
+     * stays locked, weighted by the chance it fails the save. Locking down one that the effect cannot take hold of, or that is
+     * held already, is worth nothing.
+     */
     private static double controlValue(Outlook outlook, SpellKind.Control ctl, Combatant t) {
         return SpellReach.holds(ctl, t) ? worthOfATurn(outlook, t) * ROUNDS_DENIED * SpellReach.chanceToFailASave(t) : 0;
     }
@@ -706,12 +733,6 @@ public final class TacticalPolicy {
     private static Combatant controlTargetFor(Outlook outlook, SpellKind.Control ctl, List<Combatant> enemies, Combatant other) {
         List<Combatant> worthHolding = enemies.stream().filter(e -> SpellReach.holds(ctl, e)).toList();
         return Picks.firstMax(worthHolding, e -> worthOfATurn(outlook, e)).orElse(other);
-    }
-
-    /** The enemies within the radius of {@code origin}, or just {@code target} if there are none. */
-    private static List<Combatant> caughtOrTarget(List<Combatant> enemies, Cell origin, int radiusFt, Combatant target) {
-        List<Combatant> caught = enemies.stream().filter(e -> GridMath.distanceFt(origin, e.position()) <= radiusFt).toList();
-        return caught.isEmpty() ? List.of(target) : caught;
     }
 
     /** The spells of one kind the combatant knows, in the order it knows them; none while its form keeps it from casting. */
@@ -777,19 +798,20 @@ public final class TacticalPolicy {
     }
 
     /**
-     * The cast aimed at {@code target}, valued with whomever of {@code enemies} it would catch, less its slot. Every spell with
+     * The cast aimed at {@code target}, valued with whomever it would catch, less its slot; an area perhaps at another of {@code enemies}. Every spell with
      * an attack roll is a ranged attack, and a cantrip that has one is worth less with an enemy at arm's length
      * ({@link Footing}). A levelled spell is worth what it usually is there too: the price of its slot is a flat guess at what
      * the slot would do later, and marked down against that the spell would stay uncast to the end of the fight.
      */
     private static SpellChoice aimedAt(Outlook outlook, Castable cast, Combatant target, List<Combatant> enemies, Footing here) {
         Spell spell = cast.spell();
-        double usual = spellExpectedDamage(outlook, spell, cast.slotLevel(), target, enemies);
+        AreaSpellTactics.Aimed aimed = expectedOf(outlook, spell, cast.slotLevel(), target, enemies);
+        double usual = aimed.value();
         boolean attackCantrip = cast.slotLevel() == 0 && spell.kind() instanceof SpellKind.AttackDamage;
         double worth = attackCantrip ? here.cantrip(usual, Footing.chanceToHit(outlook.self().spellAttackBonus(), target)) : usual;
         double ev = worth - cast.slotLevel() * SLOT_PENALTY;
         boolean forNothing = usual <= 0 && !(spell.kind() instanceof SpellKind.Control);
-        return new SpellChoice(spell, cast.slotLevel(), forNothing ? Math.min(ev, NO_ATTACK) : ev, spell.rangeFt(), target);
+        return new SpellChoice(spell, cast.slotLevel(), forNothing ? Math.min(ev, NO_ATTACK) : ev, spell.rangeFt(), aimed.target());
     }
 
     // ---- healing, buffs and class riders -------------------------------------------------------
@@ -1720,6 +1742,7 @@ public final class TacticalPolicy {
      * cantrip with its action. They are the same two spells for the same slot and Sorcery Points, resolved in the
      * same order; the other order is refused by the engine ({@link TurnApi#castSpell}). It plans the pair when the
      * damage target is in the cantrip's range, and aims the cantrip when it throws it ({@link #followUpTarget}).
+     * A spell with an area is aimed anew, for the caster may have walked, and is not cast when it has become no good.
      * Returns whether the chosen spell was cast.
      */
     private static boolean castChosen(
@@ -1727,8 +1750,11 @@ public final class TacticalPolicy {
         boolean levelledAsAnAction = spell.spell().level() > 0 && spell.spell().action() == Spell.CastingTime.ACTION;
         Optional<Spell> cantrip = secondCantrip(api, damageTarget)
                 .filter(c -> levelledAsAnAction && GridMath.distanceFt(api.self().position(), damageTarget.position()) <= c.rangeFt());
-        List<Combatant> then = thenAt(api, spell.spell(), spell.target(), enemies, weights);
-        if (api.castSpell(spell.spell(), spell.target(), spell.slotLevel(), cantrip.isPresent(), then).isEmpty()) {
+        AreaSpellTactics.Aimed aimed = spell.spell().area() == null
+                ? only(spell.target(), spell.ev())
+                : expectedOf(api, spell.spell(), spell.slotLevel(), spell.target(), enemies);
+        List<Combatant> then = thenAt(api, spell.spell(), aimed.target(), enemies, weights);
+        if (aimed.isNoGood() || api.castSpell(spell.spell(), aimed.target(), spell.slotLevel(), cantrip.isPresent(), then).isEmpty()) {
             return false;
         }
         cantrip.ifPresent(c -> followUpTarget(api, c, damageTarget, enemies, weights)

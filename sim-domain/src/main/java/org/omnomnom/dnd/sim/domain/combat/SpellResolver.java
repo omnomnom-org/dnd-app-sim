@@ -8,11 +8,12 @@ import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.spell.BuffSpec;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
+import org.omnomnom.dnd.sim.domain.grid.Cell;
 
 /**
  * Resolves a spell cast. Cantrips cost the action only; leveled spells also spend a slot (by default the spell's own
  * level). An attack-damage spell makes a spell attack per ray ({@link SpellAttacks}); a save-damage or control spell makes the
- * target (and, for an area spell, every enemy in radius of its cell) roll a save ({@link SpellSaves}); the other kinds heal,
+ * target (or, for an area spell, everybody in the area about its cell or towards it) roll a save ({@link SpellSaves}); the other kinds heal,
  * place a buff or mark a creature.
  */
 final class SpellResolver {
@@ -31,8 +32,13 @@ final class SpellResolver {
         this.saves = new SpellSaves(ctx, rolls, applier, riders);
     }
 
+    /** Whom {@code self} catches with an area spell that it aims at {@code aim} ({@link SpellSaves#caught}). */
+    Caught caught(Combatant self, Spell spell, Cell aim) {
+        return saves.caught(self, spell, aim);
+    }
+
     /**
-     * Total damage dealt, or empty if the cast is illegal (nothing is spent in that case).
+     * Total damage dealt to opponents, or empty if the cast is illegal (nothing is spent in that case).
      *
      * @param thenAt whom the rest of the spell's attack rolls go at when the target has dropped
      */

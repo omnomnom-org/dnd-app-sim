@@ -6,8 +6,8 @@ import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 
 /**
- * One logged combat event, for replay and metrics. Of the 22 variants, 18 mirror the TypeScript {@code CombatEvent}
- * union in {@code sim/src/combat/encounter.ts}; {@link AbilityUse}, {@link Recharge}, {@link Dash} and
+ * One logged combat event, for replay and metrics. Of the 23 variants, 18 mirror the TypeScript {@code CombatEvent}
+ * union in {@code sim/src/combat/encounter.ts}; {@link AbilityUse}, {@link CaughtFriends}, {@link Recharge}, {@link Dash} and
  * {@link ConditionChange} are this engine's own. The web adapter adds the {@code kind} discriminator when serializing (see
  * {@code docs/api/openapi.yaml}).
  */
@@ -57,7 +57,7 @@ public sealed interface CombatEvent {
      * and {@code taken} are as of an {@link Attack}, summed over the creatures it hurt.
      *
      * @param slotLevel the level it was cast at; 0 for a cantrip
-     * @param targets how many creatures it did something to
+     * @param targets how many opponents it did something to, or allies for a spell that is meant for them
      * @param cost {@code "legendary"} when a legendary action paid for it; null for one that is cast on the caster's own turn
      */
     record SpellCast(String caster, String spell, int slotLevel, int targets, int damage, int taken, int healing, String cost)
@@ -140,12 +140,13 @@ public sealed interface CombatEvent {
      * riposte. A move is logged before the walk, the attack or the teleport it leads to, and what is done about a hit before the
      * attack; those are events of their own. An action that forces saves is logged after everything the damage caused
      * and before the conditions that a failed save brings. An area also hurts the opponents that lie in it at 0 Hit Points:
-     * they are in neither figure here, and what it did to them is in their {@link DeathSave} and {@link Death} events.
+     * they are in neither figure here, and what it did to them is in their {@link DeathSave} and {@link Death} events. Those of the user's
+     * own side are in neither: {@link CaughtFriends} tells of them.
      *
      * @param ability the ability's name
      * @param cost what it was paid with: {@code "action"}, {@code "bonus-action"}, {@code "legendary"}, {@link #REACTION} or
      *     {@link #NO_COST}
-     * @param targets how many conscious creatures had to save
+     * @param targets how many conscious opponents had to save
      * @param damage the damage to all of them together, after the defenses of each
      * @param taken the Hit Points they lost by it together, temporary ones included
      */
@@ -161,6 +162,20 @@ public sealed interface CombatEvent {
             return new AbilityUse(source, ability, cost, 0, 0, 0);
         }
     }
+
+    /**
+     * An area has caught creatures of its user's own side, or the user itself; there is no such event for one that has not. It is
+     * logged just before the event of what the area belonged to, a {@link SpellCast} or an {@link AbilityUse}, whose figures are those of
+     * the opponents alone. An aura or a burst at death that has caught nobody else has only this event. What a spell or an effect still
+     * does later to one that it caught is such an event too, in the place of the {@link AbilityUse} that it would be for an opponent.
+     *
+     * @param source whose area it was
+     * @param what the name of the spell or the ability
+     * @param friends how many of them had to save, those at 0 Hit Points included
+     * @param damage the damage to all of them together, after the defenses of each; a creature at 0 Hit Points has none to lose
+     * @param taken the Hit Points they lost by it, temporary ones included: never more than the damage
+     */
+    record CaughtFriends(String source, String what, int friends, int damage, int taken) implements CombatEvent {}
 
     /**
      * A creature rolled at the start of its turn to get a spent Recharge action back.

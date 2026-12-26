@@ -8,6 +8,7 @@ import java.util.OptionalInt;
 import org.junit.jupiter.api.Test;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
+import org.omnomnom.dnd.sim.domain.combat.Caught;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
 import org.omnomnom.dnd.sim.domain.combat.Encounter;
@@ -238,8 +239,13 @@ class ApproachTest {
         }
 
         @Override
-        public List<Combatant> saveActionVictims(SaveAction action, List<Cell> aims) {
-            return api.saveActionVictims(action, aims);
+        public Caught caught(SaveAction action, List<Cell> aims) {
+            return api.caught(action, aims);
+        }
+
+        @Override
+        public Caught caught(Spell spell, Cell aim) {
+            return api.caught(spell, aim);
         }
 
         @Override

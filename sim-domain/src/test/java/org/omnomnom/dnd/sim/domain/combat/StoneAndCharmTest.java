@@ -188,7 +188,7 @@ class StoneAndCharmTest {
 
     private static Spell burst() {
         return new Spell("burst", "Burst", 1, Spell.CastingTime.ACTION, 120, false,
-                SpellKind.SaveDamage.of(Ability.DEX, (slot, level) -> Dice.of(0, 1, FULL), DamageType.FIRE, SpellKind.OnSuccess.HALF).withAoe(20, false));
+                SpellKind.SaveDamage.of(Ability.DEX, (slot, level) -> Dice.of(0, 1, FULL), DamageType.FIRE, SpellKind.OnSuccess.HALF).over(new Area.Sphere(20, 120)));
     }
 
     private static Combatant mage(Spell... spells) {

@@ -36,7 +36,8 @@ Set by the phase 2 plan, which the project owner accepted on 2026-12-23:
    reactions stay gaps. (Since rules version 5 what it does beyond damage is played too, as far as its text is read,
    and an action without damage is played when all of its text is.)
 5. **Areas catch opponents only, and every creature is one cell.** There is no friendly fire, as for hero spells, and
-   no creature size.
+   no creature size. (Since rules version 20 an area catches whoever stands in it, a hero's spell too: see
+   [Whom an area catches](#whom-an-area-catches). A creature is still one cell.)
 6. **Hero defences against save damage are a change of their own** (see [What is left](#what-is-left)). They change
    what heroes roll, which the parity tests did not allow while they stood.
 
@@ -102,7 +103,8 @@ Details that matter when reading results:
   action. A boss struck down or held on its walk has spent the legendary action and makes no attack. The target is the
   nearest opponent by straight distance, whether or not the boss can get to it. Options that are neither an attack nor a
   save action nor a spell of those that are played are listed as gaps.
-- **Save actions.** The creature aims the area, and every opponent in it saves against the DC the stat block prints.
+- **Save actions.** The creature aims the area, and everybody in it saves against the DC the stat block prints, its own side
+  too ([Whom an area catches](#whom-an-area-catches)).
   The damage is rolled once and shared. A failed save takes all of it; a successful one takes half (72 actions) or
   none (the other 74, the 39 without damage among them), each damage type halved and rounded down on its own.
   Resistance, immunity and vulnerability then apply to each damage type; a creature that has both Resistance and a
@@ -215,8 +217,8 @@ some 9 to 13% of the monsters a party dropped got up again on a natural 20.
 **What a stat block says about dying** is played at that moment:
 
 - *Death Burst* (four mephits and the magmin) and *Death Throes* (the balor) are save actions that go off once, from the cell
-  the monster died on, whoever killed it and on whoever's turn. Like every area they catch opponents only, those at 0 Hit
-  Points too. If the last hero standing falls to the burst of the last monster, nobody has won.
+  the monster died on, whoever killed it and on whoever's turn. Like every area they catch whoever is in it, on either side, those at 0
+  Hit Points too, so that one mephit's burst can set off the next one's. If the last hero standing falls to the burst of the last monster, nobody has won.
 - *Undead Fortitude* (the zombie and the ogre zombie): "If damage reduces the zombie to 0 Hit Points, it makes a Constitution
   saving throw (DC 5 plus the damage taken) unless the damage is Radiant or from a Critical Hit. On a successful save, the
   zombie drops to 1 Hit Point instead." The damage of one hit, spell or breath is one amount for this, and it is Radiant when
@@ -292,7 +294,8 @@ glabrezu's Pummel, the kraken's Fling), "each creature Grappled by" it (the otyu
 that isn't currently affected by this breath" (the four gold dragons' Weakening Breath; it asks after the breath of that
 dragon, not of another). Whoever is not in that state is not caught. The otyugh's is an action of its own and no part of
 its Multiattack. The kraken's throw itself is not played: what it flings takes the damage and lies Prone where it is
-held. The thirteenth is the sea hag's aura, below.
+held. The thirteenth is the sea hag's aura, below. Ten more spare some or all of the monster's own side and leave out nobody that it
+fights ([Whom an area catches](#whom-an-area-catches)).
 
 **A legendary option that uses an action by name.** The kraken's Storm Bolt "uses Lightning Strike", the mummy lord's Glare
 "uses Dreadful Glare". They are played as those actions at the cost of a legendary action, and a limit of the action is shared.
@@ -638,7 +641,7 @@ For each monster the file holds, where they apply:
 | `limitedUse` | Attacks that are not at will ("Recharge 5-6") |
 | `effects` | What each attack does on a hit beyond damage: `onHit`, a list of effects, and `unread`, a short label for each thing that was not read; and `advantageWhen`, when it rolls with Advantage (`target-hurt`, `target-held` or `first-round`) |
 | `regeneration` | Hit Points a turn, and the damage types that stop it |
-| `saves` | For each row that forces a saving throw without an attack roll: its section, the shape and size of the area, what a success does, which damage rows a failed save does not deal at once, the once-a-round and immune-after-a-success facts, what it does beyond damage (`onFail`, a list of effects, and `unread`), whether it goes off when the monster dies (`onDeath`), whether it is an aura that a creature's turn starts in (`aura`: `always` or `unless-incapacitated`), the state its target must be in (`targetNeeds`: `prone`, `held-by-self`, `not-under-it` or `beast-or-humanoid-that-sees`), and why the engine cannot play it, if it cannot |
+| `saves` | For each row that forces a saving throw without an attack roll: its section, the shape and size of the area, what a success does, which damage rows a failed save does not deal at once, the once-a-round and immune-after-a-success facts, what it does beyond damage (`onFail`, a list of effects, and `unread`), whether it goes off when the monster dies (`onDeath`), whether it is an aura that a creature's turn starts in (`aura`: `always` or `unless-incapacitated`), the state its target must be in (`targetNeeds`: `prone`, `held-by-self`, `not-under-it` or `beast-or-humanoid-that-sees`; or whom of its own side it spares: `enemy`, `not-undead` or `not-a-demon`), and why the engine cannot play it, if it cannot |
 | `traits`, `actions`, `bonusActions`, `reactions` | Every other row, with a kind: `non-combat`, `save`, `spell`, `regeneration`, `other`, or the name of a trait, a reaction or a move the engine plays (below) |
 
 **Traits and reactions** (`TraitGrammar`). A row is a trait the engine plays when its name is one of these and its text is,
@@ -767,15 +770,15 @@ A save action lands in one of five shapes (`domain.grid.Area`). The creature sta
 - **Shapes are larger off the axes.** Direction is exact, but length follows the grid's distance rule, in which a
   diagonal step is 5 ft like any other. A 60 ft cone covers 72 cells along an axis and 100 along a diagonal. This is
   accepted.
-- **Areas catch opponents only.** A dragon does not burn the winter wolves at its side.
-- **An area hurts the opponents that lie in it at 0 Hit Points**, though it is never aimed at them: a failed death
+- **An area catches whoever stands in it**, on either side ([below](#whom-an-area-catches)).
+- **An area hurts those that lie in it at 0 Hit Points**, though it is never aimed at them: a failed death
   save, death when the damage equals the creature's Hit Point maximum, a Strength or Dexterity save failed without
   a roll. They are not among the creatures the event counts, and what they take is not in its damage. A hero's area
   spell did the same to a dropped monster while monsters made death saves, until rules version 7. See
   [hero-play.md](hero-play.md#the-fallen-in-an-area). An action with a single target still leaves the fallen alone.
-- **An area catches every opponent on a cell it covers.** A cell holds one creature (see
+- **An area catches everybody on a cell it covers.** A cell holds one creature (see
   [One creature to a cell, and how creatures move](#one-creature-to-a-cell-and-how-creatures-move)), so in a fight
-  that is one opponent a cell. The rule for several on one cell stays as it was, for stat blocks that may share a
+  that is one creature a cell. The rule for several on one cell stays as it was, for stat blocks that may share a
   cell (swarms, and forms of air, fire and water), which are gaps today.
 - **A single-target action affects one creature**: the first conscious opponent on the aimed cell, in the order of
   the fight's roster, that is not immune to the action.
@@ -784,6 +787,30 @@ A save action lands in one of five shapes (`domain.grid.Area`). The creature sta
 - **Walls do not stop an area.** Only movement looks at walls. A breath crosses one as if it were not there. The
   solo `pack` and `mixed` scenarios are on the corridor map, and from level 11 some of them hold a monster with a
   breath ([scenarios.md](scenarios.md#what-the-libraries-measure-today)).
+
+### Whom an area catches
+
+Since rules version 20. The seed's texts say "each creature in that area", and mean it: a Fireball burns the fighter that stands among the
+ogres, and a dragon's breath the kobolds before it. It is one rule for heroes and monsters, for spells, breaths, gazes, bursts at a death and auras.
+
+- **A friend is caught as an opponent is.** It rolls its own save, with what helps it (a paladin's aura, a Bless, Indomitable, Evasion), its
+  resistances and its Temporary Hit Points count, its concentration may break, it is knocked down, pushed, poisoned or put into
+  a Hypnotic Pattern, and at 0 Hit Points a hero falls and a monster is dead. One that is dying fails a death save. The user of the area
+  gets nothing for it: what a feature gives "when you reduce an enemy to 0 Hit Points" asks for an enemy.
+- **To be charmed by a friend does nothing** beyond what the charm brings with it (a pattern holds a friend as it holds an ogre).
+- **The caster stands in its own sphere** when the sphere covers it. Its own cone and line begin at it and never do; an emanation "moves
+  with" it, and that it leaves its creature out is **our choice**, for the text leaves it to the creature, and nobody would choose
+  otherwise.
+- **Some texts spare the own side**, and are read so. Seven rows say "each enemy" (`enemy`): the pit fiend's Fear Aura, the planetar's Holy Burst,
+  the rakshasa's Baleful Command, the Mind-Rending Roar of the sphinx of lore and the three roars of the sphinx of valor. The ghost's Horrific Visage and the lich's Disrupt
+  Life spare an Undead (`not-undead`), and the vrock's Stunning Screech a demon (`not-a-demon`): "Demons succeed automatically." Who is a demon
+  is read from the trait Demonic Restoration. `WhomAnAreaSparesTest` holds the state of every row with an area against its own text.
+- **An evoker spares its friends** from level 6 on (Sculpt Spells: "you can choose a number of them equal to 1 plus the spell's level. The chosen
+  creatures automatically succeed on their saving throws against the spell, and they take no damage if they would normally take half damage
+  on a successful save."). It chooses those with the fewest Hit Points left, never itself. The spell's level is its own, whatever slot it took: that a higher
+  slot raises it is a general rule that the seed does not hold.
+- **An area is used against somebody.** One that would catch friends alone is refused. A burst at a death and an aura ask nobody.
+- **What it does to friends is told apart**, in an event of its own (`caughtFriends`, [api/README.md](api/README.md)), and counts for no hero as damage dealt.
 
 ## How a monster chooses
 
@@ -794,6 +821,12 @@ monster's attacks in the same place and the same way a caster weighs a spell aga
   when a success halves it and 0.5 when a success takes none (the policy assumes half of all saves fail), but no more
   than the Hit Points that opponent has left; and what a failed save does to it beyond damage. The opponents' amounts
   are added up.
+- **What it does to the own side is taken off** (since rules version 20), on the same measure and at the same weight: a friend counts for as much as an
+  opponent. The seed asks for no such thing, and the rest is **our choice**: one that the damage would drop costs two rounds of [what a turn of its is
+  worth](#what-a-turn-is-worth) besides, at the chance that it drops, for else the friend with four Hit Points left would be the cheapest to burn; and one that is
+  dying costs a third of that, for one of three death saves. The aim worth the most by this sum is taken, and an area whose sum is not
+  above nothing is not used. A spell that asks for
+  concentration is never used where it would hold its own caster. Heroes weigh their area spells the same way (`OwnSide`).
 - **What a condition is worth** is the damage it is expected to prevent, as for a hero's control spell: the opponent's
   own expected damage in a turn, times the chance of 0.5 that it fails, times the turns the effect lasts (1 when it ends
   with somebody's next turn, else 2), times how much of that damage it takes away: all of it for a condition that keeps
@@ -1215,8 +1248,8 @@ These are choices, not facts from the SRD. Each is visible in the overrides file
   back, and nobody here has it: the simulator does not play that spell.
 - **The infernal wound is closed by nobody on purpose.** The Medicine check and the Holy Water of its text are offered
   to nobody: the simulator has neither skills nor flasks.
-- **An aura asks opponents only**, as every area here, though the texts of Stench say "any creature". So a monster
-  walks past a ghast of its own side, and stands beside it, as if it were used to it. A hero's species is not
+- **An aura asks both sides**, as every area since rules version 20: the texts of Stench say "any creature", and a hezrou poisons the vrock that
+  starts its turn beside it. Nobody weighs that when it walks: a monster stands beside a ghast of its own side all the same. A hero's species is not
   known; it counts as a Humanoid for the sea hag, as every hero does.
 - **A creature that cannot act loses the whole turn**, its movement too, also one that is Stunned and whose Speed the
   text leaves alone: the policy has nothing to walk for.
@@ -1725,6 +1758,6 @@ Work these phases bring with them:
   does not say who saved against a save action, only how many had to and the damage to all of them.
 - **Check the legendary uses** against the SRD and fill in the initiative bonuses.
 
-Out of scope for all four phases: flight, creature size, friendly fire, lair actions and summoned creatures. After
+Out of scope for all four phases: flight, creature size, lair actions and summoned creatures. After
 phase 4 roughly a third of the monsters will still have a feature of their own that nothing above covers (swallowing,
 curses), which is why the API reports a tier and a list of gaps rather than a pass or fail.

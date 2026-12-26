@@ -149,7 +149,7 @@ class PenaltiesTest {
             SpellKind.AttackDamage.of((slot, level) -> Dice.of(0, 1, 5), DamageType.FORCE).withRays(ROLLS));
 
     private static final Spell BURST = new Spell("burst", "Burst", 0, Spell.CastingTime.ACTION, 120, false,
-            SpellKind.SaveDamage.of(Ability.DEX, (slot, level) -> Dice.of(0, 1, 11), DamageType.FIRE, SpellKind.OnSuccess.HALF).withAoe(20, false));
+            SpellKind.SaveDamage.of(Ability.DEX, (slot, level) -> Dice.of(0, 1, 11), DamageType.FIRE, SpellKind.OnSuccess.HALF).over(new Area.Sphere(20, 120)));
 
     private static CombatantSpec.Builder caster() {
         return caster(RAYS, BURST);

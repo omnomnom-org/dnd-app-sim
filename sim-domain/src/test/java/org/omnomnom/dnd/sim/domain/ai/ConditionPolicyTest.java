@@ -577,7 +577,7 @@ class ConditionPolicyTest {
         Side others = casters == Side.PARTY ? Side.ENEMY : Side.PARTY;
         SpellcastingSpec casting = new SpellcastingSpec(
                 Ability.INT, List.of(new SpellcastingSpec.Slot(3, 4)), List.of(), List.of(SpellCatalog.HYPNOTIC_PATTERN), false);
-        Combatant caster = new Combatant(spec("caster", casters, at(14, 5)).spellcasting(casting).build());
+        Combatant caster = new Combatant(spec("caster", casters, at(9, 5)).spellcasting(casting).build());
         Combatant charmed = new Combatant(spec("charmed", others, at(16, 5), melee("Axe", 5, 100)).saveBonuses(Map.of(Ability.WIS, -1000)).build());
         Combatant free = new Combatant(spec("free", others, at(15, 5), melee("Knife", 5, 1)).saveBonuses(Map.of(Ability.WIS, 1000)).build());
         Map<Combatant, TurnPolicy> policies = Map.of(caster, turn -> turn.castSpell(SpellCatalog.HYPNOTIC_PATTERN, charmed), free, POLICY);

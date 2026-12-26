@@ -42,6 +42,11 @@ final class Roster {
         return combatants.stream().filter(c -> c.side() != self.side() && c.isInTheFight() && !self.isCharmedBy(c)).toList();
     }
 
+    /** Whether an opponent that has charmed {@code self} stands on the cell. */
+    boolean hasCharmerOn(Cell cell, Combatant self) {
+        return combatants.stream().anyMatch(c -> c.side() != self.side() && c.position().equals(cell) && c.isInTheFight() && self.isCharmedBy(c));
+    }
+
     /** Conscious combatants on {@code self}'s side, not counting {@code self}. */
     List<Combatant> consciousAllies(Combatant self) {
         return combatants.stream().filter(c -> c.side() == self.side() && c.isInTheFight() && c != self).toList();
@@ -50,11 +55,6 @@ final class Roster {
     /** The conscious combatants on {@code self}'s side, {@code self} among them, in roster order. */
     List<Combatant> consciousSide(Combatant self) {
         return combatants.stream().filter(c -> c.side() == self.side() && c.isInTheFight()).toList();
-    }
-
-    /** The opponents of {@code self} that lie at 0 Hit Points or are of stone, and are not dead, in roster order. */
-    List<Combatant> fallenOpponents(Combatant self) {
-        return combatants.stream().filter(c -> c.side() != self.side() && c.isAlive() && !c.isStillStanding() && !c.isAway()).toList();
     }
 
     /**
@@ -129,12 +129,5 @@ final class Roster {
     /** Visit every combatant in list order. */
     void forEach(Consumer<Combatant> action) {
         combatants.forEach(action);
-    }
-
-    /** Conscious opponents of {@code self} within {@code radiusFt} of {@code origin}. */
-    List<Combatant> consciousOpponentsWithin(Combatant self, Cell origin, int radiusFt) {
-        return combatants.stream()
-                .filter(c -> c.side() != self.side() && c.isInTheFight() && GridMath.distanceFt(origin, c.position(), cellFt) <= radiusFt)
-                .toList();
     }
 }

@@ -149,8 +149,8 @@ brought one into range: it does not spend the spell on itself alone when it has 
 
 ### The fallen in an area
 
-An area spell that deals damage and an area save action (a cone, a line, a sphere, an emanation) also hurt the
-opponents that lie in them at 0 Hit Points:
+An area spell that deals damage and an area save action (a cone, a line, a sphere, an emanation) also hurt those that lie in them at 0 Hit
+Points, on either side (since rules version 20 a friend too):
 
 - such a creature **fails a Strength or Dexterity save without rolling** (the seed, Unconscious: "You automatically
   fail Strength and Dexterity saving throws.") and rolls any other save;
@@ -163,11 +163,27 @@ opponents that lie in them at 0 Hit Points:
   moves because somebody lies there, and nothing is ever used on the fallen alone. A creature the area itself drops
   is not hit a second time.
 
-Since rules version 7 only heroes lie at 0 Hit Points: a monster is dead there, so of a hero's own areas nothing of this
-is left ([monster-fidelity.md](monster-fidelity.md#traits-reactions-and-dying)).
+Since rules version 7 only heroes lie at 0 Hit Points: a monster is dead there
+([monster-fidelity.md](monster-fidelity.md#traits-reactions-and-dying)). So a hero's own area does this to its friends alone.
 
 Control spells and effects with a single target leave the fallen alone, and nobody attacks a creature at 0 Hit
 Points on purpose: the engine refuses the attack.
+
+### Friends in an area
+
+Since rules version 20 a hero's area spell catches everybody in it, as a monster's does ([the rule and what of it is our
+choice](monster-fidelity.md#whom-an-area-catches)). For heroes it means:
+
+- **Burning Hands is the cone of its text** ("Each creature in a 15-foot Cone"), and no longer everybody within 15 feet: an enemy behind
+  the caster is safe, and so is the friend there. The caster looks for the direction that is worth the most. Fireball, Hypnotic Pattern and what an Ice Knife bursts into are spheres, and catch a
+  caster that stands in them.
+- **The policy weighs what the spell does to friends** like what it does to enemies, and by the same sum as a monster ([how](monster-fidelity.md#how-a-monster-chooses)).
+  Aimed at its target, the spell is taken as it always was when it catches no friend there; when it does, every other enemy in range is tried
+  as well. A spell that then does more harm than good is not cast, and the caster does something else.
+- **A Hypnotic Pattern that would catch its own caster is never cast**: it would end at once, with the concentration.
+- **A wizard of level 6 or more is an evoker** and spares 1 plus the spell's level of its friends in a Fireball or Burning Hands (Sculpt Spells), those with the
+  fewest Hit Points left. A sorcerer, a warlock and the wizard of level 3 or 5 cannot. The Careful Spell of a sorcerer, which would do much the same, is not played.
+- Nobody wakes a friend that a pattern of its own side holds, and nobody steps out of the way for a caster before its turn comes.
 
 ## One spell at a time
 

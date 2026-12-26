@@ -1,7 +1,6 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
 import java.util.List;
-import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 
 /**
  * What comes to a creature at the start of its turn by somebody else's doing. It comes after what ends then
@@ -48,8 +47,6 @@ final class StartOfTurn {
         Dealt dealt = ongoing.type() == null
                 ? applier.drain(source, bearer, amount)
                 : applier.deal(source, bearer, Damage.of(ongoing.type(), amount));
-        Dealt felt = up ? dealt : Dealt.NOTHING;
-        ctx.log(new CombatEvent.AbilityUse(
-                source.id(), effect.name(), CombatEvent.AbilityUse.NO_COST, up ? 1 : 0, felt.damage(), felt.taken()));
+        ctx.logTurnCost(source, bearer, effect.name(), up, dealt);
     }
 }

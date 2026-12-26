@@ -28,6 +28,7 @@ import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Picks;
 import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
+import org.omnomnom.dnd.sim.domain.grid.Area;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
 import org.omnomnom.dnd.sim.domain.grid.GridMath;
@@ -87,8 +88,13 @@ final class ScenarioRunner {
         };
     }
 
-    private static Integer optInt(JsonNode n, String field) {
-        return n.has(field) ? n.get(field).asInt() : null;
+    /** The reference has an area as a radius about its target or, with {@code selfOrigin}, about its caster; null for none. */
+    private static Area area(JsonNode spell, JsonNode kind) {
+        if (!kind.has("aoeRadiusFt")) {
+            return null;
+        }
+        int radiusFt = kind.get("aoeRadiusFt").asInt();
+        return kind.path("selfOrigin").asBoolean(false) ? new Area.Emanation(radiusFt) : new Area.Sphere(radiusFt, spell.get("rangeFt").asInt());
     }
 
     private static Spell makeSpell(String id, JsonNode s) {
@@ -121,8 +127,7 @@ final class ScenarioRunner {
                     scaling(k.get("damage")),
                     DamageType.fromCode(k.get("damageType").asString()),
                     SpellKind.OnSuccess.valueOf(k.get("onSuccess").asString().toUpperCase(java.util.Locale.ROOT)),
-                    optInt(k, "aoeRadiusFt"),
-                    k.path("selfOrigin").asBoolean(false),
+                    area(s, k),
                     false);
             case "heal" -> new SpellKind.Heal(scaling(k.get("dice")), k.get("addSpellMod").asBoolean());
             case "control" -> new SpellKind.Control(
@@ -130,7 +135,7 @@ final class ScenarioRunner {
                     Condition.fromCode(k.get("condition").asString()),
                     k.get("rounds").asInt(),
                     k.get("repeatSaveEndsEffect").asBoolean(),
-                    optInt(k, "aoeRadiusFt"),
+                    area(s, k),
                     null);
             case "buff" -> new SpellKind.Buff(
                     k.get("buffId").asString(),

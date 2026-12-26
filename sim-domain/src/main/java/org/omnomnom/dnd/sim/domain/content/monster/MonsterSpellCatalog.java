@@ -210,7 +210,7 @@ public final class MonsterSpellCatalog {
      */
     private static Played saveOfHeroes(Spell spell, Cast cast) {
         SpellKind.SaveDamage kind = (SpellKind.SaveDamage) spell.kind();
-        Area area = kind.aoeRadiusFt() == null ? new Area.Single(spell.rangeFt()) : new Area.Sphere(kind.aoeRadiusFt(), spell.rangeFt());
+        Area area = kind.area() == null ? new Area.Single(spell.rangeFt()) : kind.area();
         return hurting(cast, area, kind.save(), new ExtraDamage(kind.damage().at(cast.by().level(), 0), kind.damageType()));
     }
 

@@ -2,6 +2,7 @@ package org.omnomnom.dnd.sim.domain.combat;
 
 import java.util.List;
 import java.util.Optional;
+import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import java.util.Set;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
@@ -159,7 +160,15 @@ public interface Feature {
         return false;
     }
 
-    /** The owner reduced {@code victim} to 0 HP this attack or spell (Warlock Dark One's Blessing). */
+    /**
+     * How many others of its own side the owner takes out of the area of a spell that it casts (Sculpt Spells); 0 for none. Asked
+     * whenever an area of the owner's that catches a friend is weighed or cast, so it must not change anything.
+     */
+    default int spares(Combatant owner, Spell spell) {
+        return 0;
+    }
+
+    /** The owner reduced {@code victim}, an opponent, to 0 HP with this attack or spell (Warlock Dark One's Blessing). */
     default void onKill(Combatant self, Combatant victim) {}
 
     /** Whether attack rolls against the owner are made with Disadvantage now (Blurred Form). */
@@ -232,7 +241,7 @@ public interface Feature {
     }
 
     /**
-     * What an opponent that starts its turn near the owner has to save against now (Stench, Fear Aura): a save action that costs
+     * What whoever starts its turn near the owner has to save against now (Stench, Fear Aura): a save action that costs
      * nothing. Asked only while the owner is above 0 Hit Points; empty when the aura is not there.
      */
     default Optional<SaveAction> aura(Combatant self) {

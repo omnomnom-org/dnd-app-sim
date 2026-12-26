@@ -2,7 +2,6 @@ package org.omnomnom.dnd.sim.domain.combat;
 
 import java.util.List;
 import java.util.OptionalInt;
-import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
@@ -121,7 +120,7 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
             return false;
         }
         resources.spendAction();
-        resolvers.ctx().log(CombatEvent.AbilityUse.harmless(self.id(), ESCAPE, SaveAction.Cost.ACTION.code()));
+        resolvers.ctx().logActionOf(self, ESCAPE);
         boolean free = resolvers.effects().escapes(self);
         mayWalkAgain();
         return free;
@@ -135,7 +134,7 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
             return false;
         }
         resources.spendAction();
-        resolvers.ctx().log(CombatEvent.AbilityUse.harmless(self.id(), WAKE, SaveAction.Cost.ACTION.code()));
+        resolvers.ctx().logActionOf(self, WAKE);
         resolvers.effects().wake(ally);
         return true;
     }
@@ -165,7 +164,7 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
         }
         resources.spendAction();
         resources.movementFt += speedFt;
-        resolvers.ctx().log(new CombatEvent.Dash(self.id()));
+        resolvers.ctx().logDashOf(self);
         return true;
     }
 
@@ -182,7 +181,7 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
         }
         resources.spendAction();
         resources.disengages();
-        resolvers.ctx().log(CombatEvent.AbilityUse.harmless(self.id(), DISENGAGE, SaveAction.Cost.ACTION.code()));
+        resolvers.ctx().logActionOf(self, DISENGAGE);
         return true;
     }
 
@@ -321,8 +320,13 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
     }
 
     @Override
-    public List<Combatant> saveActionVictims(SaveAction action, List<Cell> aims) {
-        return resolvers.saveActions().victims(self, action, aims);
+    public Caught caught(SaveAction action, List<Cell> aims) {
+        return resolvers.saveActions().caught(self, action, aims);
+    }
+
+    @Override
+    public Caught caught(Spell spell, Cell aim) {
+        return resolvers.spells().caught(self, spell, aim);
     }
 
     @Override

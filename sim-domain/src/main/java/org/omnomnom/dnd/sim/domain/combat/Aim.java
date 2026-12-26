@@ -24,21 +24,31 @@ public record Aim(List<Cell> cells, double value) {
 
     /**
      * The aim that makes the action worth the most, among the cells of the conscious opponents; the first of equally good aims wins.
-     * What each creature caught is worth is added up. A spell for several creatures is aimed at those it is worth the most against, and
-     * at nobody it is worth nothing against. Empty when no aim catches anybody. Whether the action is ready is not asked.
+     * What each opponent caught is worth is added up, and the harm to each of the creature's own side is taken off that. A spell for
+     * several creatures is aimed at those it is worth the most against, and at nobody it is worth nothing against. Empty when no aim
+     * catches an opponent. Whether the action is ready is not asked.
+     *
+     * @param worth what it is worth to catch an opponent
+     * @param harm what it costs to catch a creature of the own side
      */
-    public static Optional<Aim> best(Outlook outlook, SaveAction action, ToDoubleFunction<Combatant> worth) {
+    public static Optional<Aim> best(
+            Outlook outlook, SaveAction action, ToDoubleFunction<Combatant> worth, ToDoubleFunction<Combatant> harm) {
         if (action.area() instanceof Area.Single each && each.creatures() > 1) {
             return atCreatures(outlook, action, each.creatures(), worth, worth);
         }
         List<Aim> aims = new ArrayList<>();
         for (Combatant opponent : outlook.enemies()) {
-            List<Combatant> caught = outlook.saveActionVictims(action, opponent.position());
-            if (!caught.isEmpty()) {
-                aims.add(new Aim(List.of(opponent.position()), caught.stream().mapToDouble(worth).reduce(0, Double::sum)));
+            List<Cell> cells = List.of(opponent.position());
+            Caught caught = outlook.caught(action, cells);
+            if (!caught.victims().isEmpty()) {
+                aims.add(new Aim(cells, sum(caught.victims(), worth) - sum(caught.friends(), harm)));
             }
         }
         return Picks.firstMax(aims, Aim::value);
+    }
+
+    private static double sum(List<Combatant> all, ToDoubleFunction<Combatant> each) {
+        return all.stream().mapToDouble(each).reduce(0, Double::sum);
     }
 
     /**
