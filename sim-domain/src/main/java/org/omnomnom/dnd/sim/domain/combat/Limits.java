@@ -119,7 +119,9 @@ public record Limits(
         /** Disadvantage on the next attack roll the bearer makes, of any kind. */
         OWN_WITH_DISADVANTAGE,
         /** Advantage on the next attack roll anybody makes against the bearer. */
-        AGAINST_IT_WITH_ADVANTAGE
+        AGAINST_IT_WITH_ADVANTAGE,
+        /** Advantage on the next attack roll that whoever caused the effect makes against the bearer (Studied Attacks). */
+        FROM_ITS_SOURCE_WITH_ADVANTAGE
     }
 
     /**

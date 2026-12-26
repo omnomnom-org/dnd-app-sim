@@ -377,6 +377,11 @@ fighter, paladin or monk with more than one attack, and on up to one in eight of
 A creature held by something damage would end is passed over while anybody else is up, here as everywhere. And **no spell
 but a heal is cast at a creature that is not conscious**: the engine refuses it, as it always refused the attack.
 
+**A fighter learns from a miss** (Studied Attacks, level 13, since rules version 20): "If you make an attack roll against a creature and miss, you
+have Advantage on your next attack roll against that creature before the end of your next turn." Mostly that is the next attack of the same action. An
+opportunity attack that missed counts, and so does a hit that the target turned into a miss, with a Parry or a Shield. The Advantage is the
+fighter's alone, and one roll uses it up, which may miss and teach it again.
+
 ### Marks
 
 Hunter's Mark and Hex are spells: a Bonus Action, 90 feet, concentration, and "an extra 1d6" of Force or Necrotic damage
@@ -712,6 +717,7 @@ reactions, and die at 0 Hit Points. For heroes that means as well:
   moves it at the start of its next turn.
 - A caster does not split the rays of a spell between two living targets to save what one ray too many would waste: they
   go on only when the target is down.
+- A fighter does not favour the creature it has just missed for the Advantage that it has against it.
 - A mark is not moved to a better target while its creature stands, and a ranger out of free uses marks no more. A mark
   is cast before the walk: one whose creature is more than 90 ft off when the turn begins is not cast that turn.
 - Hex is weighed against the warlock's other spells of this moment, not against what the slot might do later in the fight

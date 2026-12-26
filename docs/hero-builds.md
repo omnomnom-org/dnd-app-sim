@@ -232,6 +232,8 @@ from level 7.
 - **Monk.** The Martial Arts die is the seed's (d6, d8 from level 5, d10 from 11, d12 from 17). Flurry of Blows makes
   two Unarmed Strikes for a Focus Point, three from level 10; without it the monk makes one bonus strike.
 - **Champion.** A critical hit on 19 or 20 from level 3 and on 18 to 20 from level 15.
+- **Studied Attacks** (fighter, 13), since rules version 20: after a miss, Advantage on its next attack roll against that creature.
+  [How it is played](hero-play.md#the-rest-of-the-attacks).
 - **Frenzy** (the Berserker's, 3) and **Radiant Strikes** (paladin, 11), since rules version 16: [what a hit
   adds](hero-play.md#what-a-hit-adds). Every barbarian of the simulator is a Berserker.
 - **Reactions and saves** ([hero-play.md](hero-play.md#on-the-turns-of-others)). Each comes with the row of the class table that names it: Danger Sense

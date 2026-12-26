@@ -90,8 +90,9 @@ final class Rolls {
      * What bears on an attack roll by {@code self} against {@code target} whatever the attack is made with, a weapon or
      * a spell: the conditions of both, what the target's features give an attacker or take from it, and what waits for
      * this roll (the Disadvantage on "the next attack roll it makes", the Advantage on "the next attack roll made
-     * against" it), which the roll uses up, hit or miss. So this is asked once for each attack roll that is made. What
-     * the weapon and the attacker's features bring is added by the caller, who then nets everything once.
+     * against" it, or on its own next one "against that creature"), which the roll uses up, hit or miss. So this is asked once
+     * for each attack roll that is made. What the weapon and the attacker's features bring is added by the caller, who then nets
+     * everything once.
      */
     Circumstances attackCircumstances(Combatant self, Combatant target) {
         return Conditions.attackAdvantage(self, target, ctx.distanceFt(self, target) <= MELEE_FT, ctx.roster()::isThere)
@@ -99,7 +100,7 @@ final class Rolls {
                         target.features().stream().anyMatch(f -> f.grantsAttackersAdvantage(target)),
                         target.features().stream().anyMatch(f -> f.imposesAttackersDisadvantage(target))))
                 .and(self.effects().takeForOwnAttack())
-                .and(target.effects().takeForAttackAgainst());
+                .and(target.effects().takeForAttackBy(self.id()));
     }
 
     /** What hinders the Strength of {@code self} brings to an attack roll it makes with Strength; a spell is not cast with it. */

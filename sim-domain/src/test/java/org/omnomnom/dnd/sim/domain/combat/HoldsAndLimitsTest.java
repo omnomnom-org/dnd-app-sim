@@ -490,7 +490,7 @@ class HoldsAndLimitsTest {
     // ---- the next attack roll ------------------------------------------------------------------------
 
     @ParameterizedTest
-    @EnumSource(value = Limits.NextAttack.class, names = "NOTHING", mode = EnumSource.Mode.EXCLUDE)
+    @EnumSource(value = Limits.NextAttack.class, names = {"NOTHING", "FROM_ITS_SOURCE_WITH_ADVANTAGE"}, mode = EnumSource.Mode.EXCLUDE)
     void whatWaitsForTheNextAttackRollIsUsedUpByIt(Limits.NextAttack what) {
         boolean own = what != Limits.NextAttack.AGAINST_IT_WITH_ADVANTAGE;
         Circumstances expected = what == Limits.NextAttack.OWN_WITH_DISADVANTAGE
@@ -504,6 +504,15 @@ class HoldsAndLimitsTest {
         Circumstances thisRoll = own ? rollOf(hero, other) : rollOf(other, hero);
         Circumstances theNext = own ? rollOf(hero, other) : rollOf(other, hero);
         assertThat(List.of(thisRoll, theNext)).containsExactly(expected, Circumstances.NONE);
+        assertThat(hero.effects().active()).isEmpty();
+    }
+
+    /** One that waits for the roll of whoever caused it: each takes its own, and nobody the other's. */
+    @Test
+    void whatWaitsForItsSourceIsLeftByEverybodyElse() {
+        hero.applyEffect(limited(WORM, Limits.NONE.withNextAttack(Limits.NextAttack.FROM_ITS_SOURCE_WITH_ADVANTAGE)));
+        assertThat(List.of(rollOf(other, hero), rollOf(hero, worm), rollOf(worm, hero), rollOf(worm, hero)))
+                .containsExactly(Circumstances.NONE, Circumstances.NONE, Circumstances.advantageIf(true), Circumstances.NONE);
         assertThat(hero.effects().active()).isEmpty();
     }
 

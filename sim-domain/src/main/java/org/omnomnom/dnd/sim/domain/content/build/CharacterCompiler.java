@@ -39,6 +39,7 @@ import org.omnomnom.dnd.sim.domain.content.feature.RelentlessRageFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.SelfRestorationFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.SneakAttackFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.SteadyAimFeature;
+import org.omnomnom.dnd.sim.domain.content.feature.StudiedAttacksFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.StunningStrikeFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.UncannyDodgeFeature;
 import org.omnomnom.dnd.sim.domain.core.Ability;
@@ -92,6 +93,8 @@ public final class CharacterCompiler {
     private static final String RELENTLESS_RAGE = "barbarian-relentless-rage";
     /** Seed: "If you fail a saving throw, you can reroll it with a bonus equal to your Fighter level." */
     private static final String INDOMITABLE = "fighter-indomitable";
+    /** Seed: "If you make an attack roll against a creature and miss, you have Advantage on your next attack roll against that creature". */
+    private static final String STUDIED_ATTACKS = "fighter-studied-attacks";
     /** Seed: "You gain proficiency in Wisdom and Charisma saving throws." */
     private static final String SLIPPERY_MIND = "rogue-slippery-mind";
     /** Seed: "proficiency in all saving throws", and "you can expend 1 Focus Point to reroll" one that failed. */
@@ -378,12 +381,18 @@ public final class CharacterCompiler {
         }
     }
 
-    /** Indomitable. The seed: "twice before a Long Rest starting at level 13 and three times before a Long Rest starting at level 17". */
+    /**
+     * Indomitable and Studied Attacks. The seed of the first: "twice before a Long Rest starting at level 13 and three times before a
+     * Long Rest starting at level 17".
+     */
     private static void grantFighter(BuildSpec spec, Granted granted) {
         if (spec.classInfo().hasFeature(INDOMITABLE, spec.level())) {
             int uses = Tiers.pick(spec.level(), 1, Tiers.from(13, 2), Tiers.from(17, 3));
             granted.resources.add(ResourceSpec.longRest(ResourceIds.INDOMITABLE, uses));
             granted.features.add(() -> new IndomitableFeature(spec.level()));
+        }
+        if (spec.classInfo().hasFeature(STUDIED_ATTACKS, spec.level())) {
+            granted.features.add(StudiedAttacksFeature::new);
         }
     }
 

@@ -142,10 +142,14 @@ final class WeaponAttackResolver {
     }
 
     /**
-     * What an attack that missed does all the same, which only a spell does: "On a miss, the arrow splashes the target with acid
-     * for half as much of the initial damage only." One that the target has turned into a miss is one.
+     * What an attack that missed does all the same. The attacker may learn from it (Studied Attacks); and only a spell still hurts: "On a
+     * miss, the arrow splashes the target with acid for half as much of the initial damage only." One that the target has turned
+     * into a miss is one.
      */
     private Blow missed(Combatant self, Combatant target, AttackProfile profile) {
+        for (Feature f : self.features()) {
+            f.onMiss(self).ifPresent(effect -> riders.impose(target, effect));
+        }
         if (!profile.hurtsOnAMiss()) {
             return Blow.MISS;
         }

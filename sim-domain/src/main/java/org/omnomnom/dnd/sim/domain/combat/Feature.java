@@ -105,6 +105,14 @@ public interface Feature {
     }
 
     /**
+     * What an attack roll of the owner that missed leaves on its target (Studied Attacks). A hit that the target turned into a miss is
+     * one. Asked of the weapons, not of a hero's spells. Must be side-effect-free.
+     */
+    default Optional<EffectSpec> onMiss(Combatant self) {
+        return Optional.empty();
+    }
+
+    /**
      * The lowest face a damage die of {@code weapon} counts as when the owner hits with it (Great Weapon Fighting
      * treats a 1 or a 2 as a 3); 1 when the feature sets no floor. Only the weapon's own dice are meant, not the dice
      * other features add to the hit. Must be side-effect-free.

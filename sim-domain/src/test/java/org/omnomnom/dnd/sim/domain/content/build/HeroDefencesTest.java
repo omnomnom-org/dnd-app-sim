@@ -76,7 +76,7 @@ class HeroDefencesTest {
 
     @ParameterizedTest
     @CsvSource({"rogue, uncanny-dodge, 5", "monk, deflect, 3", "barbarian, danger-sense, 2", "barbarian, relentless-rage, 11", "fighter, indomitable, 9",
-            "monk, disciplined-survivor, 14", "monk, self-restoration, 10"})
+            "fighter, studied-attacks, 13", "monk, disciplined-survivor, 14", "monk, self-restoration, 10"})
     void eachFeatureComesAtTheLevelTheSeedGivesAndToNoOtherClass(String slug, String feature, int from) {
         assertThat(levelsWith(slug, feature)).isEqualTo(IntStream.rangeClosed(from, HIGHEST).boxed().toList());
         assertThat(BY_LEVEL.keySet()).filteredOn(other -> !levelsWith(other, feature).isEmpty()).containsExactly(slug);

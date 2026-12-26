@@ -460,11 +460,17 @@ final class StatusEffects {
         return own;
     }
 
-    /** What waits for the next attack roll against this creature. The roll is being made: it is used up. */
-    Circumstances takeForAttackAgainst() {
-        Circumstances against = Circumstances.advantageIf(waits(Limits.NextAttack.AGAINST_IT_WITH_ADVANTAGE));
-        active.removeIf(a -> a.spec.limits().nextAttack() == Limits.NextAttack.AGAINST_IT_WITH_ADVANTAGE);
-        return against;
+    /**
+     * What waits for the next attack roll against this creature, and for the next one that {@code attackerId} makes against it. That one
+     * is making the roll: it is used up.
+     */
+    Circumstances takeForAttackBy(String attackerId) {
+        boolean waits = active.removeIf(a -> switch (a.spec.limits().nextAttack()) {
+            case AGAINST_IT_WITH_ADVANTAGE -> true;
+            case FROM_ITS_SOURCE_WITH_ADVANTAGE -> a.spec.source().equals(attackerId);
+            case NOTHING, OWN_WITH_ADVANTAGE, OWN_WITH_DISADVANTAGE -> false;
+        });
+        return Circumstances.advantageIf(waits);
     }
 
     private boolean waits(Limits.NextAttack what) {
