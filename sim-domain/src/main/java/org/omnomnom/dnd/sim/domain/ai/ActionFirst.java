@@ -47,11 +47,19 @@ record ActionFirst(TurnApi turn) implements TurnApi {
     /** Hunter's Mark and Hex are among the spells this refuses. */
     @Override
     public OptionalInt castSpell(Spell spell, Combatant target, Integer slotLevel, boolean quickened, List<Combatant> thenAt) {
-        boolean asABonusAction = quickened || spell.action() == Spell.CastingTime.BONUS;
         boolean raisesTheFallen = spell.kind() instanceof SpellKind.Heal && target.isDying();
-        return asABonusAction && keepsItsAction() && !raisesTheFallen
+        return isABonusAction(spell, quickened) && keepsItsAction() && !raisesTheFallen
                 ? OptionalInt.empty()
                 : turn.castSpell(spell, target, slotLevel, quickened, thenAt);
+    }
+
+    @Override
+    public OptionalInt castSpellAt(Spell spell, Cell point, Integer slotLevel, boolean quickened) {
+        return isABonusAction(spell, quickened) && keepsItsAction() ? OptionalInt.empty() : turn.castSpellAt(spell, point, slotLevel, quickened);
+    }
+
+    private static boolean isABonusAction(Spell spell, boolean quickened) {
+        return quickened || spell.action() == Spell.CastingTime.BONUS;
     }
 
     @Override
@@ -240,5 +248,15 @@ record ActionFirst(TurnApi turn) implements TurnApi {
     @Override
     public Caught caught(Spell spell, Cell aim) {
         return turn.caught(spell, aim);
+    }
+
+    @Override
+    public Caught openTo(SaveAction action) {
+        return turn.openTo(action);
+    }
+
+    @Override
+    public Caught openTo(Spell spell) {
+        return turn.openTo(spell);
     }
 }

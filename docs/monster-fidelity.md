@@ -790,27 +790,35 @@ A save action lands in one of five shapes (`domain.grid.Area`). The creature sta
 
 ### Whom an area catches
 
-Since rules version 20. The seed's texts say "each creature in that area", and mean it: a Fireball burns the fighter that stands among the
-ogres, and a dragon's breath the kobolds before it. It is one rule for heroes and monsters, for spells, breaths, gazes, bursts at a death and auras.
+Since rules version 20. The seed's texts say "each creature in that area", and mean it: a Fireball burns the fighter
+that stands among the ogres, and a dragon's breath the kobolds before it. It is one rule for heroes and monsters, for
+spells, breaths, gazes, bursts at a death and auras.
 
-- **A friend is caught as an opponent is.** It rolls its own save, with what helps it (a paladin's aura, a Bless, Indomitable, Evasion), its
-  resistances and its Temporary Hit Points count, its concentration may break, it is knocked down, pushed, poisoned or put into
-  a Hypnotic Pattern, and at 0 Hit Points a hero falls and a monster is dead. One that is dying fails a death save. The user of the area
-  gets nothing for it: what a feature gives "when you reduce an enemy to 0 Hit Points" asks for an enemy.
-- **To be charmed by a friend does nothing** beyond what the charm brings with it (a pattern holds a friend as it holds an ogre).
-- **The caster stands in its own sphere** when the sphere covers it. Its own cone and line begin at it and never do; an emanation "moves
-  with" it, and that it leaves its creature out is **our choice**, for the text leaves it to the creature, and nobody would choose
-  otherwise.
-- **Some texts spare the own side**, and are read so. Seven rows say "each enemy" (`enemy`): the pit fiend's Fear Aura, the planetar's Holy Burst,
-  the rakshasa's Baleful Command, the Mind-Rending Roar of the sphinx of lore and the three roars of the sphinx of valor. The ghost's Horrific Visage and the lich's Disrupt
-  Life spare an Undead (`not-undead`), and the vrock's Stunning Screech a demon (`not-a-demon`): "Demons succeed automatically." Who is a demon
-  is read from the trait Demonic Restoration. `WhomAnAreaSparesTest` holds the state of every row with an area against its own text.
-- **An evoker spares its friends** from level 6 on (Sculpt Spells: "you can choose a number of them equal to 1 plus the spell's level. The chosen
-  creatures automatically succeed on their saving throws against the spell, and they take no damage if they would normally take half damage
-  on a successful save."). It chooses those with the fewest Hit Points left, never itself. The spell's level is its own, whatever slot it took: that a higher
-  slot raises it is a general rule that the seed does not hold.
-- **An area is used against somebody.** One that would catch friends alone is refused. A burst at a death and an aura ask nobody.
-- **What it does to friends is told apart**, in an event of its own (`caughtFriends`, [api/README.md](api/README.md)), and counts for no hero as damage dealt.
+- **A friend is caught as an opponent is.** It rolls its own save, with what helps it (a paladin's aura, a Bless,
+  Indomitable, Evasion), its resistances and its Temporary Hit Points count, its concentration may break, it is
+  knocked down, pushed, poisoned or put into a Hypnotic Pattern, and at 0 Hit Points a hero falls and a monster is
+  dead. One that is dying fails a death save. The user of the area gets nothing for it: what a feature gives "when you
+  reduce an enemy to 0 Hit Points" asks for an enemy.
+- **To be charmed by a friend does nothing** beyond what the charm brings with it (a pattern holds a friend as it
+  holds an ogre).
+- **The caster stands in its own sphere** when the sphere covers it. Its own cone and line begin at it and never do;
+  an emanation "moves with" it, and that it leaves its creature out is **our choice**, for the text leaves it to the
+  creature, and nobody would choose otherwise.
+- **Some texts spare the own side**, and are read so. Seven rows say "each enemy" (`enemy`): the pit fiend's Fear
+  Aura, the planetar's Holy Burst, the rakshasa's Baleful Command, the Mind-Rending Roar of the sphinx of lore and the
+  three roars of the sphinx of valor. The ghost's Horrific Visage and the lich's Disrupt Life spare an Undead
+  (`not-undead`), and the vrock's Stunning Screech a demon (`not-a-demon`): "Demons succeed automatically." Who is a
+  demon is read from the trait Demonic Restoration. `WhomAnAreaSparesTest` holds the state of every row with an area
+  against its own text.
+- **An evoker spares its friends** from level 6 on (Sculpt Spells: "you can choose a number of them equal to 1 plus
+  the spell's level. The chosen creatures automatically succeed on their saving throws against the spell, and they
+  take no damage if they would normally take half damage on a successful save."). It chooses those with the fewest Hit
+  Points left, never itself. The spell's level is its own, whatever slot it took: that a higher slot raises it is a
+  general rule that the seed does not hold.
+- **An area is used against somebody.** One that would catch friends alone is refused. A burst at a death and an aura
+  ask nobody.
+- **What it does to friends is told apart**, in an event of its own (`caughtFriends`, [api/README.md](api/README.md)),
+  and counts for no hero as damage dealt.
 
 ## How a monster chooses
 
@@ -821,12 +829,25 @@ monster's attacks in the same place and the same way a caster weighs a spell aga
   when a success halves it and 0.5 when a success takes none (the policy assumes half of all saves fail), but no more
   than the Hit Points that opponent has left; and what a failed save does to it beyond damage. The opponents' amounts
   are added up.
-- **What it does to the own side is taken off** (since rules version 20), on the same measure and at the same weight: a friend counts for as much as an
-  opponent. The seed asks for no such thing, and the rest is **our choice**: one that the damage would drop costs two rounds of [what a turn of its is
-  worth](#what-a-turn-is-worth) besides, at the chance that it drops, for else the friend with four Hit Points left would be the cheapest to burn; and one that is
-  dying costs a third of that, for one of three death saves. The aim worth the most by this sum is taken, and an area whose sum is not
-  above nothing is not used. A spell that asks for
-  concentration is never used where it would hold its own caster. Heroes weigh their area spells the same way (`OwnSide`).
+- **What it does to the own side is taken off** (since rules version 20), on the same measure and at the same weight:
+  a friend counts for as much as an opponent. The seed asks for no such thing, and the rest is **our choice**: one
+  that the damage would drop costs two rounds of [what a turn of its is worth](#what-a-turn-is-worth) besides, at the
+  chance that it drops, for else the friend with four Hit Points left would be the cheapest to burn; and one that is
+  dying costs a third of that, for one of three death saves. The aim worth the most by this sum is taken, and an area
+  whose sum is not above nothing is not used. A spell that asks for concentration is never used where it would hold
+  its own caster. Heroes weigh their area spells the same way (`OwnSide`).
+- **Where it is aimed**: at the cell of an opponent, the one worth the most. If somebody of its own side stands in the
+  way of that one, then at any other point that is worth more (`Aim.bestPoint`, `Stakes`): a sphere at every cell of
+  the ground in its range, a cone or a line in 40 directions. A Fireball goes off behind the enemies, so that its edge
+  runs between them and the friend. Heroes do the same. That nobody looks for such a point without a friend in the way
+  is **our choice**, for now: see [What is left](#what-is-left).
+- **A monster goes round its own first.** If one of its aims at an opponent catches somebody of its own side, it looks
+  for a cell that it gets to without leaving anybody's reach and from which the action does its own side less harm,
+  and uses it from there: a dragon goes round its kobolds before it breathes. It goes only if the action is then worth
+  more than any use from where it stands and than its attacks. The new place counts for **no more than the use would
+  be worth from the old one with nobody of its own in the way** (`Sparing`), so a second hero whom the breath would
+  catch from there is no reason to go. Of places worth as much it takes the one with the shortest walk. This is **our
+  choice** as well: the seed says nothing of who steps where. A hero does not walk for it.
 - **What a condition is worth** is the damage it is expected to prevent, as for a hero's control spell: the opponent's
   own expected damage in a turn, times the chance of 0.5 that it fails, times the turns the effect lasts (1 when it ends
   with somebody's next turn, else 2), times how much of that damage it takes away: all of it for a condition that keeps
@@ -1709,6 +1730,12 @@ golden files it moves (see [Golden tests](#golden-tests)).
   turns of others](hero-play.md#on-the-turns-of-others)). The same in a stat block is not built yet, though the engine
   now has what it takes: the assassin's Evasion, the stone giant's Deflect Missile, and the Shield that the mage and the
   archmage cast three times a day and the lich without a limit.
+- **Known of areas, and not built: the best place, always.** Whoever has no friend in the way aims at an opponent,
+  though the text lets it choose any point: between two groups a sphere can catch both. And no monster walks to the
+  best place for its area; it walks to spare its own, and no farther. The two are one choice and one line of code
+  (`Sparing`), and fall together. What it holds back is much: a party of six of level 17 beats an iron golem and seven
+  tyrannosaurs 0.62 of the time as it is, and 0.33 if the golem goes to wherever its Poison Breath catches the most
+  (24 fights for each hero). The fights that such monsters ask for are to be made first.
 - **No monster's choice reckons with the heroes' defences**: it values a breath at a rogue that evades it as at anybody.
 - **Built, and taken out again: an action that shakes an ally out of a Hypnotic Pattern.** The spell ends for a creature
   also "if someone else uses an action to shake the creature out of its stupor", and nobody does that yet, no hero and no

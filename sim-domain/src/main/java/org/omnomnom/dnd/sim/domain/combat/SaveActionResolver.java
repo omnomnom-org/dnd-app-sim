@@ -96,6 +96,11 @@ final class SaveActionResolver {
         return action.area() instanceof Area.Single ? Caught.only(caught.victims().stream().limit(1).toList()) : caught;
     }
 
+    /** Whom {@code self} could catch with the action, wherever they stand: those of either side that are open to it. */
+    Caught openTo(Combatant self, SaveAction action) {
+        return areas.everybody(self, c -> isOpenTo(self, action, c));
+    }
+
     /** All whom the area covers with that aim, everybody on the one cell for an action with a single target. */
     private Caught everybodyAt(Combatant self, SaveAction action, Cell aim) {
         return areas.mayBeAimed(self, action.area(), aim)

@@ -174,16 +174,20 @@ Points on purpose: the engine refuses the attack.
 Since rules version 20 a hero's area spell catches everybody in it, as a monster's does ([the rule and what of it is our
 choice](monster-fidelity.md#whom-an-area-catches)). For heroes it means:
 
-- **Burning Hands is the cone of its text** ("Each creature in a 15-foot Cone"), and no longer everybody within 15 feet: an enemy behind
-  the caster is safe, and so is the friend there. The caster looks for the direction that is worth the most. Fireball, Hypnotic Pattern and what an Ice Knife bursts into are spheres, and catch a
-  caster that stands in them.
+- **Burning Hands is the cone of its text** ("Each creature in a 15-foot Cone"), and no longer everybody within 15
+  feet: an enemy behind the caster is safe, and so is the friend there. The caster points it at the enemy in whose
+  direction it is worth the most. Fireball, Hypnotic Pattern and what an Ice Knife bursts into are spheres, and catch
+  a caster that stands in them.
 - **The policy weighs what the spell does to friends** like what it does to enemies, and by the same sum as a monster ([how](monster-fidelity.md#how-a-monster-chooses)).
-  Aimed at its target, the spell is taken as it always was when it catches no friend there; when it does, every other enemy in range is tried
-  as well. A spell that then does more harm than good is not cast, and the caster does something else.
+  Aimed at its target, the spell is taken as it always was when it catches no friend there. When it does, every other enemy in range is tried,
+  and if a friend is in the way of the best of them too, every other point: a Fireball goes off behind the ogres, and the fighter before
+  them stands outside it. A spell that then still does more harm than good is not cast, and the caster does something else.
 - **A Hypnotic Pattern that would catch its own caster is never cast**: it would end at once, with the concentration.
-- **A wizard of level 6 or more is an evoker** and spares 1 plus the spell's level of its friends in a Fireball or Burning Hands (Sculpt Spells), those with the
-  fewest Hit Points left. A sorcerer, a warlock and the wizard of level 3 or 5 cannot. The Careful Spell of a sorcerer, which would do much the same, is not played.
-- Nobody wakes a friend that a pattern of its own side holds, and nobody steps out of the way for a caster before its turn comes.
+- **A wizard of level 6 or more is an evoker** and spares 1 plus the spell's level of its friends in a Fireball or
+  Burning Hands (Sculpt Spells), those with the fewest Hit Points left. A sorcerer, a warlock and the wizard of level
+  3 or 5 cannot. The Careful Spell of a sorcerer, which would do much the same, is not played.
+- Nobody wakes a friend that a pattern of its own side holds, and nobody steps out of the way for a caster before its turn comes. Nor does a
+  caster take a step to spare a friend, as a monster does.
 
 ## One spell at a time
 

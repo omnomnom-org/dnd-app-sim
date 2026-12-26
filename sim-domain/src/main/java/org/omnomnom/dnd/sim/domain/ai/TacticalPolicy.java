@@ -611,7 +611,7 @@ public final class TacticalPolicy {
     }
 
     private static AreaSpellTactics.Aimed only(Combatant target, double value) {
-        return new AreaSpellTactics.Aimed(target, value, false);
+        return new AreaSpellTactics.Aimed(target, target.position(), value, false);
     }
 
     private static double attackDamageValue(Combatant self, Spell spell, SpellKind.AttackDamage ad, int slotLevel, Combatant target) {
@@ -1753,13 +1753,19 @@ public final class TacticalPolicy {
         AreaSpellTactics.Aimed aimed = spell.spell().area() == null
                 ? only(spell.target(), spell.ev())
                 : expectedOf(api, spell.spell(), spell.slotLevel(), spell.target(), enemies);
-        List<Combatant> then = thenAt(api, spell.spell(), aimed.target(), enemies, weights);
-        if (aimed.isNoGood() || api.castSpell(spell.spell(), aimed.target(), spell.slotLevel(), cantrip.isPresent(), then).isEmpty()) {
+        if (aimed.isNoGood() || !isCast(api, spell, aimed, cantrip.isPresent(), enemies, weights)) {
             return false;
         }
         cantrip.ifPresent(c -> followUpTarget(api, c, damageTarget, enemies, weights)
                 .ifPresent(target -> api.castSpell(c, target, 0, false, thenAt(api, c, target, enemies, weights))));
         return true;
+    }
+
+    private static boolean isCast(TurnApi api, SpellChoice spell, AreaSpellTactics.Aimed aimed, boolean quickened, List<Combatant> enemies,
+            TacticsWeights weights) {
+        return (aimed.isAtItsTarget()
+                ? api.castSpell(spell.spell(), aimed.target(), spell.slotLevel(), quickened, thenAt(api, spell.spell(), aimed.target(), enemies, weights))
+                : api.castSpellAt(spell.spell(), aimed.cell(), spell.slotLevel(), quickened)).isPresent();
     }
 
     // ---- weapon attacks ------------------------------------------------------------------------

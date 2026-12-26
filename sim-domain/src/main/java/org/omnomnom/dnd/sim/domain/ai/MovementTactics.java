@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.IntPredicate;
 import java.util.function.Predicate;
+import java.util.function.ToDoubleFunction;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
@@ -77,6 +78,9 @@ import org.omnomnom.dnd.sim.domain.grid.Zone;
  * it is planned, and not for the concentration a strike may cost the walker.
  */
 final class MovementTactics {
+
+    /** The same amounts added up in another order differ by less than this. */
+    private static final double ROUNDING = 1e-9;
 
     /** An answer of the planner that is kept: the walk that brings the creature within {@code rangeFt} of a target. */
     private record Arrival(Combatant target, int rangeFt, Approach approach) {}
@@ -564,6 +568,19 @@ final class MovementTactics {
         walk(route.get());
         walkedToHelp = true;
         return inRange(ally, rangeFt);
+    }
+
+    /**
+     * Walk to the cell from which something is worth the most, by {@code worth}, of those the creature gets to with the movement it has without leaving
+     * anybody's reach, the one with the best walk of equals. It stays where it is unless that is more than {@code fromHere}.
+     */
+    void walkToTheBest(ToDoubleFunction<Cell> worth, double fromHere) {
+        if (movementFt() < api.grid().cellFt()) {
+            return;
+        }
+        Cell here = api.self().position();
+        double atLeast = fromHere + ROUNDING;
+        ground().plain.toLeast(cell -> cell.equals(here) ? -atLeast : -worth.applyAsDouble(cell), true).route().ifPresent(this::walk);
     }
 
     /** Walk the route. A creature knocked down on the way stands up again at once if it can, and goes no further. */

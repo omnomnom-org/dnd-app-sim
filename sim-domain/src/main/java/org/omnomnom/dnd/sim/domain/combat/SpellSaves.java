@@ -110,7 +110,7 @@ final class SpellSaves {
     }
 
     private Caught caughtBy(Cast c) {
-        return c.spell().area() == null ? Caught.only(open(c.spell(), List.of(c.target()))) : caught(c.self(), c.spell(), c.target().position());
+        return c.spell().area() == null ? Caught.only(open(c.spell(), List.of(c.target()))) : caught(c.self(), c.spell(), c.at().cell());
     }
 
     /**
@@ -122,6 +122,20 @@ final class SpellSaves {
         Cell from = spell.area() instanceof Area.Sphere ? aim : caster.position();
         Caught caught = areas.caught(caster, spell.area(), from, aim, c -> isOpenTo(spell, c));
         return caught.friends().isEmpty() ? caught : caught.without(spared(caster, spell, caught.friends()));
+    }
+
+    /** Whether {@code caster} may aim the area of the spell at {@code aim} from where it stands ({@link Areas#mayBeAimed}). */
+    boolean mayBeAimed(Combatant caster, Spell spell, Cell aim) {
+        return areas.mayBeAimed(caster, spell.area(), aim);
+    }
+
+    /**
+     * Whom {@code caster} could catch with an area spell, wherever they stand: everybody that is open to it, without the friends that it
+     * would take out of the spell if all of them stood in it.
+     */
+    Caught openTo(Combatant caster, Spell spell) {
+        Caught everybody = areas.everybody(caster, c -> isOpenTo(spell, c));
+        return everybody.without(spared(caster, spell, everybody.friends()));
     }
 
     /** The others that the caster takes out of the spell: as many as it may, those with the fewest Hit Points first. It has to see them. */

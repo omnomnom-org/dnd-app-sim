@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.DoubleSupplier;
+import java.util.function.ToDoubleFunction;
 import org.omnomnom.dnd.sim.domain.combat.Aim;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.Conditions;
@@ -13,12 +14,14 @@ import org.omnomnom.dnd.sim.domain.combat.Limits;
 import org.omnomnom.dnd.sim.domain.combat.Outlook;
 import org.omnomnom.dnd.sim.domain.combat.Rider;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction;
+import org.omnomnom.dnd.sim.domain.combat.Sparing;
 import org.omnomnom.dnd.sim.domain.combat.TurnApi;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.Picks;
 import org.omnomnom.dnd.sim.domain.grid.Area;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.GridMath;
+import org.omnomnom.dnd.sim.domain.grid.Stakes;
 
 /**
  * How the shared policy plays a creature's actions that force saving throws (a breath weapon, a burst, a gaze, a roar):
@@ -126,6 +129,7 @@ final class SaveActionTactics {
         if (ready.isEmpty()) {
             return false;
         }
+        stepAside(api, moves, ready, damageTarget, otherwise);
         Plan best = bestOf(api, ready, damageTarget).orElseThrow();
         if (!isWorthMoreThan(otherwise, best)) {
             return false;
@@ -134,6 +138,54 @@ final class SaveActionTactics {
                 ? Optional.of(best)
                 : afterClosingIn(api, moves, best.action(), damageTarget).filter(plan -> isWorthMoreThan(otherwise, plan));
         return aimed.isPresent() && api.useSaveAction(aimed.get().action(), aimed.get().aims()).isPresent();
+    }
+
+    /**
+     * With somebody of its own side in the way of one of these actions, aimed at an opponent from where the creature stands: walk to where
+     * that one is not, if there is such a cell that it gets to without leaving anybody's reach, and if the action is worth more from
+     * there than anything the creature would do from here. A dragon goes round its kobolds before it breathes. It does not go for the
+     * sake of another opponent ({@link Sparing#worthOfGoing}). Once there it aims as from anywhere.
+     */
+    private static void stepAside(
+            TurnApi api, MovementTactics moves, List<SaveAction> ready, Combatant damageTarget, DoubleSupplier otherwise) {
+        List<SaveAction> inTheWay = ready.stream().filter(action -> isAFriendInTheWay(api, action)).toList();
+        if (inTheWay.isEmpty()) {
+            return;
+        }
+        double fromHere = Math.max(bestOf(api, ready, damageTarget).orElseThrow().worth(), otherwise.getAsDouble());
+        List<Placing> placings = inTheWay.stream().map(action -> Placing.of(api, action)).toList();
+        moves.walkToTheBest(cell -> placings.stream().mapToDouble(placing -> placing.worthFrom(cell)).max().orElse(0), fromHere);
+    }
+
+    private static boolean isAFriendInTheWay(TurnApi api, SaveAction action) {
+        return Sparing.looksFurther(api.enemies().stream().map(enemy -> api.caught(action, List.of(enemy.position())))
+                .anyMatch(caught -> !caught.victims().isEmpty() && !caught.friends().isEmpty()));
+    }
+
+    /**
+     * An action and all that is at stake with it, to ask what it would be worth from another cell.
+     *
+     * @param aims where it would be aimed: where the opponents stand
+     * @param wonFromHere the most it does to them from where the creature stands
+     */
+    private record Placing(Area area, List<Cell> aims, Stakes stakes, double wonFromHere, int cellFt) {
+
+        static Placing of(TurnApi api, SaveAction action) {
+            Stakes stakes = Aim.stakes(api.self(), api.openTo(action), victim -> worth(api, action, victim), friend -> harm(api, action, friend));
+            List<Cell> aims = api.enemies().stream().map(Combatant::position).toList();
+            int cellFt = api.grid().cellFt();
+            double wonFromHere = most(aims, aim -> stakes.won(action.area(), api.self().position(), aim, cellFt));
+            return new Placing(action.area(), aims, stakes, wonFromHere, cellFt);
+        }
+
+        double worthFrom(Cell cell) {
+            return most(aims, aim -> Sparing.worthOfGoing(
+                    stakes.won(area, cell, aim, cellFt), stakes.lost(area, cell, aim, cellFt), wonFromHere));
+        }
+
+        private static double most(List<Cell> aims, ToDoubleFunction<Cell> worth) {
+            return aims.stream().mapToDouble(worth).max().orElse(0);
+        }
     }
 
     /** The one that is worth most before the creature has moved, the first of equals. */

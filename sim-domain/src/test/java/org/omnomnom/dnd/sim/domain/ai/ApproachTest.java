@@ -179,6 +179,11 @@ class ApproachTest {
         }
 
         @Override
+        public OptionalInt castSpellAt(Spell spell, Cell point, Integer slotLevel, boolean quickened) {
+            return api.castSpellAt(spell, point, slotLevel, quickened);
+        }
+
+        @Override
         public OptionalInt layOnHands(Combatant target) {
             return api.layOnHands(target);
         }
@@ -246,6 +251,16 @@ class ApproachTest {
         @Override
         public Caught caught(Spell spell, Cell aim) {
             return api.caught(spell, aim);
+        }
+
+        @Override
+        public Caught openTo(SaveAction action) {
+            return api.openTo(action);
+        }
+
+        @Override
+        public Caught openTo(Spell spell) {
+            return api.openTo(spell);
         }
 
         @Override

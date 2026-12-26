@@ -8,6 +8,7 @@ import java.util.function.ToDoubleFunction;
 import org.omnomnom.dnd.sim.domain.core.Picks;
 import org.omnomnom.dnd.sim.domain.grid.Area;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
+import org.omnomnom.dnd.sim.domain.grid.Stakes;
 
 /**
  * Where a creature would aim a save action from where it stands, and what it expects of that. There is one search for an aim, for a
@@ -15,8 +16,9 @@ import org.omnomnom.dnd.sim.domain.grid.Cell;
  *
  * @param cells the cell to aim at, or one for each creature that a spell for several is aimed at
  * @param value what the use is expected to be worth, in damage
+ * @param harms whether it catches somebody of the creature's own side
  */
-public record Aim(List<Cell> cells, double value) {
+public record Aim(List<Cell> cells, double value, boolean harms) {
 
     public Aim {
         cells = List.copyOf(cells);
@@ -24,7 +26,8 @@ public record Aim(List<Cell> cells, double value) {
 
     /**
      * The aim that makes the action worth the most, among the cells of the conscious opponents; the first of equally good aims wins.
-     * What each opponent caught is worth is added up, and the harm to each of the creature's own side is taken off that. A spell for
+     * What each opponent caught is worth is added up, and the harm to each of the creature's own side is taken off that. If the best of
+     * these catches one of its own side, the action is aimed at any other point that is worth more ({@link #bestPoint}). A spell for
      * several creatures is aimed at those it is worth the most against, and at nobody it is worth nothing against. Empty when no aim
      * catches an opponent. Whether the action is ready is not asked.
      *
@@ -38,13 +41,48 @@ public record Aim(List<Cell> cells, double value) {
         }
         List<Aim> aims = new ArrayList<>();
         for (Combatant opponent : outlook.enemies()) {
-            List<Cell> cells = List.of(opponent.position());
-            Caught caught = outlook.caught(action, cells);
-            if (!caught.victims().isEmpty()) {
-                aims.add(new Aim(cells, sum(caught.victims(), worth) - sum(caught.friends(), harm)));
+            atThePoint(outlook, action, opponent.position(), worth, harm).ifPresent(aims::add);
+        }
+        Optional<Aim> best = Picks.firstMax(aims, Aim::value);
+        if (best.isEmpty() || !Sparing.looksFurther(best.get().harms())) {
+            return best;
+        }
+        return bestPoint(outlook, action.area(), stakes(outlook.self(), outlook.openTo(action), worth, harm))
+                .flatMap(point -> atThePoint(outlook, action, point, worth, harm))
+                .filter(aim -> aim.value() > best.get().value())
+                .or(() -> best);
+    }
+
+    /** The action aimed at a cell, whoever stands there; empty when it catches no opponent then. */
+    private static Optional<Aim> atThePoint(
+            Outlook outlook, SaveAction action, Cell point, ToDoubleFunction<Combatant> worth, ToDoubleFunction<Combatant> harm) {
+        List<Cell> cells = List.of(point);
+        Caught caught = outlook.caught(action, cells);
+        return caught.victims().isEmpty() ? Optional.empty()
+                : Optional.of(new Aim(cells, sum(caught.victims(), worth) - sum(caught.friends(), harm), !caught.friends().isEmpty()));
+    }
+
+    /**
+     * The point at which the creature aims an area best from where it stands, at an opponent or past it, for what is at stake; empty when
+     * it is worth nothing anywhere. It is the one search beyond the cells of the opponents, for a stat block's action and for a hero's
+     * spell alike. Whether to look so far, {@link Sparing} says.
+     */
+    public static Optional<Cell> bestPoint(Outlook outlook, Area area, Stakes stakes) {
+        return stakes.bestPoint(area, outlook.self().position(), outlook.grid());
+    }
+
+    /** What an area of {@code self} wins and loses by where these stand, of whom it could catch any. */
+    public static Stakes stakes(Combatant self, Caught open, ToDoubleFunction<Combatant> worth, ToDoubleFunction<Combatant> harm) {
+        Stakes stakes = new Stakes();
+        open.victims().forEach(c -> stakes.gain(c.position(), worth.applyAsDouble(c)));
+        for (Combatant c : open.friends()) {
+            if (c == self) {
+                stakes.loseOneself(harm.applyAsDouble(c));
+            } else {
+                stakes.lose(c.position(), harm.applyAsDouble(c));
             }
         }
-        return Picks.firstMax(aims, Aim::value);
+        return stakes;
     }
 
     private static double sum(List<Combatant> all, ToDoubleFunction<Combatant> each) {
@@ -60,18 +98,18 @@ public record Aim(List<Cell> cells, double value) {
         List<Aim> aims = outlook.enemies().stream().sorted(Comparator.comparingDouble(preference).reversed())
                 .map(o -> at(outlook, action, o, worth)).flatMap(Optional::stream).filter(aim -> aim.value() > 0).limit(creatures).toList();
         return aims.isEmpty() ? Optional.empty()
-                : Optional.of(new Aim(aims.stream().flatMap(aim -> aim.cells().stream()).toList(), aims.stream().mapToDouble(Aim::value).sum()));
+                : Optional.of(new Aim(aims.stream().flatMap(aim -> aim.cells().stream()).toList(), aims.stream().mapToDouble(Aim::value).sum(), false));
     }
 
     /** The action aimed at {@code target}, and what it is worth against that one alone; empty when it does not catch it from here. */
     public static Optional<Aim> at(Outlook outlook, SaveAction action, Combatant target, ToDoubleFunction<Combatant> worth) {
         return outlook.saveActionVictims(action, target.position()).contains(target)
-                ? Optional.of(new Aim(List.of(target.position()), worth.applyAsDouble(target)))
+                ? Optional.of(new Aim(List.of(target.position()), worth.applyAsDouble(target), false))
                 : Optional.empty();
     }
 
     /** The same aim, worth so much less for what the use costs. */
     public Aim less(double cost) {
-        return new Aim(cells, value - cost);
+        return new Aim(cells, value - cost, harms);
     }
 }

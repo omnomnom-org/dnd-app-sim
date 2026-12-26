@@ -4,6 +4,7 @@ import java.util.List;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.grid.Area;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
+import org.omnomnom.dnd.sim.domain.grid.Grid;
 
 /**
  * What a creature sees of the fight when it weighs what to do: on its own turn, whose {@link TurnApi} this is a part of, and at the
@@ -12,6 +13,9 @@ import org.omnomnom.dnd.sim.domain.grid.Cell;
 public interface Outlook {
 
     Combatant self();
+
+    /** The ground the fight is on. */
+    Grid grid();
 
     /** Conscious opponents. */
     List<Combatant> enemies();
@@ -75,4 +79,16 @@ public interface Outlook {
      * stands; with a sphere wherever it stands, for it may have to walk before it can cast it there.
      */
     Caught caught(Spell spell, Cell aim);
+
+    /**
+     * Whom the creature could catch with the action, wherever they stand and whatever its range: those of either side that are in the
+     * state it asks for and not immune to it. For weighing an area at many points; whom it catches at one, {@link #caught} says.
+     */
+    Caught openTo(SaveAction action);
+
+    /**
+     * The same for a spell that has an area. The friends that a feature of the caster takes out of the spell are not among them, those that it
+     * would take if all of its friends stood in the area: with fewer in it, it spares some of the others too.
+     */
+    Caught openTo(Spell spell);
 }

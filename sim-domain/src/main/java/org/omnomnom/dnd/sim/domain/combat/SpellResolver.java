@@ -37,6 +37,11 @@ final class SpellResolver {
         return saves.caught(self, spell, aim);
     }
 
+    /** Whom {@code self} could catch with an area spell, wherever they stand ({@link SpellSaves#openTo}). */
+    Caught openTo(Combatant self, Spell spell) {
+        return saves.openTo(self, spell);
+    }
+
     /**
      * Total damage dealt to opponents, or empty if the cast is illegal (nothing is spent in that case).
      *
@@ -45,7 +50,23 @@ final class SpellResolver {
     OptionalInt cast(
             Combatant self, Spell spell, Combatant target, Integer slotLevelArg, TurnResources resources, boolean quickened,
             List<Combatant> thenAt) {
-        if (!self.canCastSpells() || !mayBeAimedAt(self, spell, target)) {
+        boolean legal = mayBeAimedAt(self, spell, target) && ctx.distanceFt(self, target) <= spell.rangeFt();
+        return legal ? castAt(Cast.At.creature(target, thenAt), self, spell, slotLevelArg, resources, quickened) : OptionalInt.empty();
+    }
+
+    /**
+     * The same for a spell with an area that is aimed at a point. An area is used on somebody: one that would catch no opponent in the
+     * fight is not cast.
+     */
+    OptionalInt castAtAPoint(
+            Combatant self, Spell spell, Cell point, Integer slotLevelArg, TurnResources resources, boolean quickened) {
+        boolean legal = spell.area() != null && saves.mayBeAimed(self, spell, point) && !caught(self, spell, point).victims().isEmpty();
+        return legal ? castAt(Cast.At.point(point), self, spell, slotLevelArg, resources, quickened) : OptionalInt.empty();
+    }
+
+    private OptionalInt castAt(
+            Cast.At at, Combatant self, Spell spell, Integer slotLevelArg, TurnResources resources, boolean quickened) {
+        if (!self.canCastSpells()) {
             return OptionalInt.empty();
         }
         boolean free = castsWithoutASlot(self, spell, slotLevelArg);
@@ -58,12 +79,7 @@ final class SpellResolver {
         }
         int slotLevel = slot.getAsInt();
 
-        // Range check against the primary target's cell.
-        if (ctx.distanceFt(self, target) > spell.rangeFt()) {
-            return OptionalInt.empty();
-        }
-
-        Cast cast = new Cast(self, spell, target, thenAt, slotLevel, ctx.rng().stream(self.id() + ":" + spell.id() + ":dmg"));
+        Cast cast = new Cast(self, spell, at, slotLevel, ctx.rng().stream(self.id() + ":" + spell.id() + ":dmg"));
         if (spell.kind() instanceof SpellKind.Buff buff && recipients(cast, buff).isEmpty()) {
             return OptionalInt.empty(); // nobody to place it on: the cast is not made
         }
@@ -78,7 +94,7 @@ final class SpellResolver {
         ctx.log(new CombatEvent.SpellCast(
                 self.id(), spell.name(), slotLevel, o.targetsHit(), o.damage(), o.taken(), o.healing()));
         if (spell.kind() instanceof SpellKind.Mark && o.targetsHit() > 0) {
-            ctx.log(new CombatEvent.Marked(self.id(), target.id()));
+            ctx.log(new CombatEvent.Marked(self.id(), cast.target().id()));
         }
         // A concentration spell that left nothing behind (everybody saved) leaves its caster not concentrating.
         applier.concentration().settle();

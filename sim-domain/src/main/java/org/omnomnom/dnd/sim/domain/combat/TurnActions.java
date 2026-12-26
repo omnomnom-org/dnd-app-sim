@@ -280,6 +280,16 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
     }
 
     @Override
+    public OptionalInt castSpellAt(Spell spell, Cell point, Integer slotLevel, boolean quickened) {
+        if (!canAct()) {
+            return OptionalInt.empty();
+        }
+        OptionalInt dealt = resolvers.spells().castAtAPoint(self, spell, point, slotLevel, resources, quickened);
+        mayWalkAgain();
+        return dealt;
+    }
+
+    @Override
     public OptionalInt layOnHands(Combatant target) {
         return canAct() ? BonusActions.layOnHands(self, target, resources, resolvers.effects(), resolvers.ctx()) : OptionalInt.empty();
     }
@@ -327,6 +337,16 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
     @Override
     public Caught caught(Spell spell, Cell aim) {
         return resolvers.spells().caught(self, spell, aim);
+    }
+
+    @Override
+    public Caught openTo(SaveAction action) {
+        return resolvers.saveActions().openTo(self, action);
+    }
+
+    @Override
+    public Caught openTo(Spell spell) {
+        return resolvers.spells().openTo(self, spell);
     }
 
     @Override

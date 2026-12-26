@@ -34,9 +34,14 @@ final class Areas {
      */
     Caught caught(Combatant user, Area area, Cell from, Cell aim, Predicate<Combatant> isOpen) {
         int cellFt = ctx.grid().cellFt();
+        return everybody(user, c -> area.covers(from, aim, c.position(), cellFt) && isOpen.test(c));
+    }
+
+    /** Everybody that is open to what an area of {@code user} does, wherever they stand. */
+    Caught everybody(Combatant user, Predicate<Combatant> isOpen) {
         List<Combatant> there = new ArrayList<>();
         ctx.roster().forEach(c -> {
-            if (Roster.isHere(c) && area.covers(from, aim, c.position(), cellFt) && isOpen.test(c)) {
+            if (Roster.isHere(c) && isOpen.test(c)) {
                 there.add(c);
             }
         });

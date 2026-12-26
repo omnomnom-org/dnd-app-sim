@@ -55,7 +55,7 @@ final class SpellAttacks {
 
     /** Whom the next ray goes at when the creature the last one went at is down: the first the caster named that it can hit. */
     private Optional<Combatant> nextTarget(Cast c) {
-        return c.thenAt().stream()
+        return c.at().thenAt().stream()
                 .filter(next -> next.isInTheFight() && next.side() != c.self().side() && !c.self().isCharmedBy(next) && ctx.distanceFt(c.self(), next) <= c.spell().rangeFt())
                 .findFirst();
     }

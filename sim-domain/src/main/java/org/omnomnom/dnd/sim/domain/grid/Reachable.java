@@ -8,6 +8,7 @@ import java.util.Optional;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BiFunction;
+import java.util.function.ToDoubleFunction;
 
 /**
  * Where a creature can get to with a movement budget, and the best walk to each such cell.
@@ -259,6 +260,31 @@ public final class Reachable {
     public Optional<Route> routeTo(Cell c) {
         int index = patch.index(c.x(), c.y());
         return index >= 0 && walks().holds(index, limit) ? route(index) : Optional.empty();
+    }
+
+    /**
+     * The best walk to the cell on which it is worst for the creature to stand the least, by {@code harm}: of the cells it can
+     * end its move on, its own among them, the one with the least of it. Among equals the best walk decides, as in
+     * {@link #toward}, so it does not move without gaining by it. It is asked of every such cell once, and answered from the
+     * walks to every cell.
+     *
+     * @param unprovoked only cells it gets to by a walk that leaves no zone
+     * @return the walk; its {@link Approach#arrives()} says nothing here
+     */
+    public Approach toLeast(ToDoubleFunction<Cell> harm, boolean unprovoked) {
+        WalkTable found = walks();
+        int best = found.start();
+        double least = harm.applyAsDouble(start);
+        for (int index = 0; index < patch.size(); index++) {
+            if (index != found.start() && found.holds(index, limit) && !(unprovoked && found.exits(index, limit) > 0)) {
+                double there = harm.applyAsDouble(patch.cell(index));
+                if (there < least || there == least && found.prefers(index, best, limit)) {
+                    best = index;
+                    least = there;
+                }
+            }
+        }
+        return approach(best, true);
     }
 
     /**

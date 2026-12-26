@@ -43,7 +43,9 @@ import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
 /**
  * An area that catches friends is worth what it does to the opponents less what it does to them, and one that is worth nothing is not
  * used. Each number is held from both sides by an attack that is worth a little less than the area, and one that is worth a little more:
- * an attack of so much damage counts at a chance of 0.6 to hit.
+ * an attack of so much damage counts at a chance of 0.6 to hit. Where a friend has to be in the way whatever the point, all stand in a
+ * corner of the field, he a step nearer to its middle than the others, so that no sphere catches one of them without him. How a creature aims past a friend is
+ * in {@code PastAFriendPolicyTest}.
  */
 class OwnSidePolicyTest {
 
@@ -51,6 +53,8 @@ class OwnSidePolicyTest {
     private static final int STURDY = 1000;
     private static final Grid FIELD = Grid.open(40, 16);
     private static final Cell HERE = new Cell(2, 5);
+    /** Within the range of a spell from the corner. */
+    private static final Cell AFAR = new Cell(16, 5);
     private static final String FIREBALL = "Fireball";
     private static final String PATTERN = "Hypnotic Pattern";
     private static final String BREATH = "Breath";
@@ -85,8 +89,14 @@ class OwnSidePolicyTest {
         return new Combatant(spec(id, Side.ENEMY, new Cell(x, y), attacks).build());
     }
 
+    /** The first, the second and the third in the corner. */
+    private static Combatant cornered(int nth, AttackProfile... attacks) {
+        return ogre("ogre-" + nth, nth == 3 ? 38 : 39, nth == 2 ? 1 : 0, attacks);
+    }
+
+    /** One that stands before the corner. */
     private static Combatant fighter(int hp, AttackProfile... attacks) {
-        Combatant fighter = new Combatant(spec("fighter", Side.PARTY, new Cell(15, 5), attacks).build());
+        Combatant fighter = new Combatant(spec("fighter", Side.PARTY, new Cell(38, 1), attacks).build());
         fighter.takeDamage(STURDY - hp);
         return fighter;
     }
@@ -115,15 +125,15 @@ class OwnSidePolicyTest {
     /** One for one is no gain. */
     @Test
     void oneOgreIsNotWorthTheFighterBesideIt() {
-        assertThat(deeds(mage(HERE, 1, BALL), ogre("a", 16, 5))).containsExactly(FIREBALL);
-        assertThat(deeds(mage(HERE, 1, BALL), ogre("a", 16, 5), fighter(STURDY))).containsExactly(SHOT);
+        assertThat(deeds(mage(AFAR, 1, BALL), cornered(1))).containsExactly(FIREBALL);
+        assertThat(deeds(mage(AFAR, 1, BALL), cornered(1), fighter(STURDY))).containsExactly(SHOT);
     }
 
     /** Two ogres less one fighter: 21, and 4.5 for the slot. */
     @ParameterizedTest
     @CsvSource({"27, Fireball", "28, Shot"})
     void aFriendCountsAsMuchAsAnOpponent(int shot, String deed) {
-        assertThat(deeds(mage(HERE, shot, BALL), ogre("a", 16, 5), ogre("b", 16, 6), fighter(STURDY))).containsExactly(deed);
+        assertThat(deeds(mage(AFAR, shot, BALL), cornered(1), cornered(2), fighter(STURDY))).containsExactly(deed);
     }
 
     /**
@@ -136,23 +146,23 @@ class OwnSidePolicyTest {
     void aFriendThatWouldDropCostsItsNextTurnsToo(int hp, int tempHp, int shot, String deed) {
         Combatant fighter = fighter(hp, sword());
         fighter.grantTempHp(tempHp);
-        assertThat(deeds(mage(HERE, shot, BALL), ogre("a", 16, 5), ogre("b", 16, 6), ogre("c", 17, 5), fighter)).containsExactly(deed);
+        assertThat(deeds(mage(AFAR, shot, BALL), cornered(1), cornered(2), cornered(3), fighter)).containsExactly(deed);
     }
 
     /** One that is dying has no Hit Points to lose: a failed death save is a third of the way to losing its turns, 12 of 36. */
     @ParameterizedTest
     @CsvSource({"77, Fireball", "78, Shot"})
     void aDyingFriendCostsAThirdOfItsTurns(int shot, String deed) {
-        assertThat(deeds(mage(HERE, shot, BALL), ogre("a", 16, 5), ogre("b", 16, 6), ogre("c", 17, 5), fighter(0, sword()))).containsExactly(deed);
+        assertThat(deeds(mage(AFAR, shot, BALL), cornered(1), cornered(2), cornered(3), fighter(0, sword()))).containsExactly(deed);
     }
 
     /** Whom the fire does not hurt is not in the way, however little it has left. */
     @Test
     void aFriendThatIsProofAgainstItCostsNothing() {
-        Combatant proof = new Combatant(spec("proof", Side.PARTY, new Cell(15, 5), sword())
+        Combatant proof = new Combatant(spec("proof", Side.PARTY, new Cell(38, 1), sword())
                 .damageResponses(Map.of(DamageType.FIRE, DamageResponse.IMMUNE)).build());
         proof.takeDamage(STURDY - 1);
-        assertThat(deeds(mage(HERE, 27, BALL), ogre("a", 16, 5), proof)).containsExactly(FIREBALL);
+        assertThat(deeds(mage(AFAR, 27, BALL), cornered(1), proof)).containsExactly(FIREBALL);
     }
 
     /** It is aimed at the ogre it goes for, though three others stand together; only a friend beside that one sends it to them. */
@@ -162,22 +172,20 @@ class OwnSidePolicyTest {
         Combatant near = ogre("near", 14, 5);
         List<Combatant> far = List.of(ogre("far-1", 26, 5), ogre("far-2", 27, 5), ogre("far-3", 26, 6));
         Combatant fighter = fighter(STURDY);
-        if (!theFighterIsThere) {
-            fighter.setPosition(new Cell(2, 14));
-        }
+        fighter.setPosition(theFighterIsThere ? new Cell(15, 5) : new Cell(2, 14));
         assertThat(deeds(mage(HERE, 1, BALL), near, far.get(0), far.get(1), far.get(2), fighter)).containsExactly(FIREBALL);
         assertThat(near.hp() < STURDY).isEqualTo(!theFighterIsThere);
         assertThat(far).allMatch(ogre -> ogre.hp() < STURDY == theFighterIsThere);
         assertThat(fighter.hp()).isEqualTo(STURDY);
     }
 
-    /** Another out of the spell's range is no way out of it. */
-    @Test
-    void itIsNotSentOutOfItsRange() {
-        Spell shortBall = ball(60);
-        Combatant far = ogre("far", 15, 13); // 65 ft
-        assertThat(deeds(mage(HERE, 1, shortBall), ogre("near", 14, 5), far, fighter(STURDY))).containsExactly(SHOT);
-        assertThat(far.hp()).isEqualTo(STURDY);
+    /** Another out of the spell's range is no way out of it: at a point 60 ft off it still reaches 20 ft farther, and no more. */
+    @ParameterizedTest
+    @CsvSource({"16, Fireball", "17, Shot"})
+    void itIsNotSentOutOfItsRange(int cellsAway, String deed) {
+        Combatant far = ogre("far", 30 - cellsAway, 5);
+        assertThat(deeds(mage(new Cell(30, 5), 1, ball(60)), cornered(1), far, fighter(STURDY))).containsExactly(deed);
+        assertThat(far.hp() < STURDY).isEqualTo(FIREBALL.equals(deed));
     }
 
     /** What a cone catches hangs on its direction and not on one cell, so the best is always looked for. */
@@ -209,17 +217,17 @@ class OwnSidePolicyTest {
     @ParameterizedTest
     @CsvSource({"22, Hypnotic Pattern", "23, Shot"})
     void aPatternThatHoldsAFriendCostsHisTurns(int shot, String deed) {
-        assertThat(deeds(mage(HERE, shot, SpellCatalog.HYPNOTIC_PATTERN), ogre("a", 16, 5, sword()), ogre("b", 16, 6, sword()), fighter(STURDY, sword())))
+        assertThat(deeds(mage(AFAR, shot, SpellCatalog.HYPNOTIC_PATTERN), cornered(1, sword()), cornered(2, sword()), fighter(STURDY, sword())))
                 .containsExactly(deed);
     }
 
     /** Whatever there is to gain: the caster would stop concentrating as it begins. */
     @ParameterizedTest
-    @CsvSource({"4, Hypnotic Pattern", "3, Shot"})
-    void aPatternNeverCatchesItsOwnCaster(int cellsAway, String deed) {
-        int x = 10 + cellsAway;
-        Combatant mage = new Combatant(mage(new Cell(10, 5), 1, SpellCatalog.HYPNOTIC_PATTERN).spec().toBuilder().speedFt(0).build());
-        assertThat(deeds(mage, ogre("a", x, 5, sword()), ogre("b", x, 6, sword()), ogre("c", x, 4, sword()))).containsExactly(deed);
+    @CsvSource({"35, 0, Hypnotic Pattern", "38, 1, Shot"})
+    void aPatternNeverCatchesItsOwnCaster(int x, int y, String deed) {
+        Combatant mage = new Combatant(mage(new Cell(x, y), 1, SpellCatalog.HYPNOTIC_PATTERN).spec().toBuilder().speedFt(0).build());
+        assertThat(deeds(mage, cornered(1, sword()), cornered(2, sword()), cornered(3, sword()))).containsExactly(deed);
+        assertThat(mage.heldUntilDamaged()).isFalse();
     }
 
     // ---- a monster's area ------------------------------------------------------------------------
@@ -229,9 +237,10 @@ class OwnSidePolicyTest {
                 List.of(onFail), null, mark);
     }
 
+    /** It does not walk. */
     private static CombatantSpec.Builder dragon(int claw, SaveAction... actions) {
         AttackProfile weapon = SureBlow.usual(AC, CLAW, AttackKind.MELEE, claw, DamageType.SLASHING).reachFt(5).build();
-        return spec("dragon", Side.ENEMY, new Cell(10, 5), weapon).saveActions(List.of(actions));
+        return spec("dragon", Side.ENEMY, new Cell(10, 5), weapon).saveActions(List.of(actions)).speedFt(0);
     }
 
     private static Combatant hero(String id, int x, int y) {
@@ -288,15 +297,13 @@ class OwnSidePolicyTest {
 
     /** A spell that holds whoever fails is not cast over its caster if it is held up by concentration: it would end as it begins. */
     @ParameterizedTest
-    @CsvSource({"true, 2, false", "true, 5, true", "false, 2, true"})
-    void aMonsterDoesNotHoldItselfWithItsOwnSpell(boolean concentration, int cellsAway, boolean cast) {
+    @CsvSource({"true, 38, 1, false", "true, 35, 0, true", "false, 38, 1, true"})
+    void aMonsterDoesNotHoldItselfWithItsOwnSpell(boolean concentration, int x, int y, boolean cast) {
         SaveAction hold = breath(Cost.ACTION, new Area.Sphere(15, 60), concentration ? SpellMark.heldAt(3) : SpellMark.at(3),
                 Rider.of(Condition.INCAPACITATED, Rider.Until.MINUTE));
-        Combatant mage = new Combatant(dragon(0, hold).speedFt(0).build());
-        List<Combatant> heroes = new ArrayList<>();
-        for (int i = 0; i < 4; i++) {
-            heroes.add(new Combatant(spec("hero-" + i, Side.PARTY, new Cell(10 + cellsAway, 4 + i), sword()).build()));
-        }
+        Combatant mage = new Combatant(dragon(0, hold).position(new Cell(x, y)).build());
+        List<Combatant> heroes = Stream.of(new Cell(39, 0), new Cell(39, 1), new Cell(38, 0))
+                .map(cell -> new Combatant(spec("hero-" + cell, Side.PARTY, cell, sword()).build())).toList();
         assertThat(deeds(mage, heroes.toArray(Combatant[]::new)).contains(BREATH)).isEqualTo(cast);
     }
 }
