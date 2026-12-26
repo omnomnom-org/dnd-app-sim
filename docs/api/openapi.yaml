@@ -928,7 +928,7 @@ components:
         damage: { type: integer, minimum: 0 }
         taken: { type: integer, minimum: 0, description: 'The Hit Points the creatures it hurt lost by it, temporary ones included. Never more than `damage`, which counts the damage in full however few Hit Points were left.' }
         healing: { type: integer, minimum: 0 }
-        cost: { type: string, const: legendary, description: 'There only when a boss paid for the cast with a legendary action, between the turns of others.' }
+        cost: { type: string, const: legendary, description: 'There only when a boss paid for the cast with a legendary action, between the turns of others (since rules version 18).' }
     DownEvent:
       type: object
       required: [kind, id]

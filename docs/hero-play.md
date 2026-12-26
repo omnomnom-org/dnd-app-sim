@@ -768,3 +768,12 @@ of it by Deflect Attacks), and every party with a wizard in it, for a Shield sto
 **What a hit adds** (rules version 16) moved the barbarian and the paladin: alone the barbarian wins 0.13 / 0.09 / 0.14 / 0.13 more at levels 3, 5, 11 and 17, and the paladin
 0.10 and 0.07 more from level 11 on; and monsters stay with them in a party, which wins 0.14 more behind a paladin at level 11 and 0.10 more behind a barbarian at level 17. A
 level 3 party with a rogue in it loses 0.02 to 0.04: [scenarios.md](scenarios.md#what-the-tanks-damage-changed).
+
+**Going for the wizard** (rules version 17) moved the parties from level 11 on, 0.10 and 0.06 less, for monsters now attack whoever deals the most, and nobody answers it yet. A party behind
+a barbarian or a paladin loses little. The Speeds that came with it cost a monk's party 0.08 at level 5, where it is beside the enemy before the others are; alone nobody wins or loses
+more than 0.02: [scenarios.md](scenarios.md#what-going-for-the-wizard-changed).
+
+**The dragons' spells** (rules version 18) hardly moved the libraries: 0.6 % of the party fights of level 17 have another winner, and fewer at the other levels.
+The barbarian alone loses a fight by them, for it runs from a white dragon's Fear: its party of three wins 0.86 of the fights with that dragon and four shield
+guardians, for 0.98 before. A single adult or ancient dragon is harder than it was, most of all a red, a silver, a blue or a black one:
+[scenarios.md](scenarios.md#what-the-dragons-spells-changed).
