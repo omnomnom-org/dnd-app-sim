@@ -166,9 +166,7 @@ final class Effects {
 
     /** Whether {@link #breakHolds} would end anything now. */
     boolean aHoldIsBroken() {
-        boolean[] any = {false};
-        ctx.roster().forEach(bearer -> any[0] |= bearer.effects().holds().stream().anyMatch(effect -> isBroken(bearer, effect)));
-        return any[0];
+        return ctx.roster().any(bearer -> bearer.effects().holds().stream().anyMatch(effect -> !stillHolds(bearer, effect)));
     }
 
     private boolean isBroken(Combatant bearer, EffectSpec effect) {
@@ -216,7 +214,8 @@ final class Effects {
     /** The turn of {@code c} has come round, whatever state it is in. Returns whether an effect on anybody ended. */
     boolean turnStarts(Combatant c) {
         ctx.nextTurn(c);
-        return endEverywhere(effect -> effect.spec().ending().equals(Ending.startOfTurnOf(c.id())));
+        Ending now = Ending.startOfTurnOf(c.id());
+        return endEverywhere(effect -> effect.spec().ending().equals(now));
     }
 
     /**
@@ -226,8 +225,9 @@ final class Effects {
      */
     boolean turnEnds(Combatant c) {
         int thisTurn = ctx.moment();
+        Ending ofItsTurn = Ending.endOfTurnOf(c.id());
         return endEverywhere(effect -> effect.spec().ending().equals(Ending.END_OF_THIS_TURN)
-                || effect.spec().ending().equals(Ending.endOfTurnOf(c.id())) && effect.since() != thisTurn);
+                || effect.spec().ending().equals(ofItsTurn) && effect.since() != thisTurn);
     }
 
     private boolean endEverywhere(Predicate<StatusEffects.ActiveEffect> which) {

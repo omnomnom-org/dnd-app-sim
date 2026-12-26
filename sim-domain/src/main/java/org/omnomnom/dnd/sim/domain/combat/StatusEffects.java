@@ -261,6 +261,9 @@ final class StatusEffects {
      * durations of the effects overlap."
      */
     int slowed(int speedFt) {
+        if (active.isEmpty()) {
+            return speedFt; // nearly always, and every walk that is looked for asks
+        }
         int left = any(e -> e.limits().speed().equals(Limits.Speed.HALVED)) ? speedFt / 2 / CELL_FT * CELL_FT : speedFt;
         Map<String, Integer> slower = new HashMap<>();
         for (ActiveEffect a : active) {
@@ -297,9 +300,12 @@ final class StatusEffects {
      * the most potent one, as with {@link #slowed}.
      */
     private Collection<EffectSpec> mostPotent(Function<EffectSpec, Dice> dice) {
+        if (active.isEmpty()) {
+            return List.of(); // nearly always: every attack roll and every damage roll asks, and whoever weighs an attack
+        }
         List<EffectSpec> having = all(e -> dice.apply(e) != null);
-        if (having.isEmpty()) {
-            return having; // nearly always: every attack roll and every damage roll asks
+        if (having.size() < 2) {
+            return having;
         }
         Map<String, EffectSpec> byName = new LinkedHashMap<>();
         for (EffectSpec effect : having) {
@@ -356,9 +362,14 @@ final class StatusEffects {
         return all(e -> e.limits().hold() != null);
     }
 
+    /** Whether the creature of that id holds this one. */
+    boolean heldBy(String sourceId) {
+        return any(e -> e.limits().hold() != null && e.source().equals(sourceId));
+    }
+
     /** Whether {@code sourceId} holds the creature in a way that keeps it from aiming the attack of that name at it. */
     boolean sparesFrom(String sourceId, String attackName) {
-        return holds().stream().anyMatch(e -> e.source().equals(sourceId) && attackName.equals(e.limits().hold().sparedFrom()));
+        return any(e -> e.limits().hold() != null && e.source().equals(sourceId) && attackName.equals(e.limits().hold().sparedFrom()));
     }
 
     /** What waits for the next attack roll this creature makes. The roll is being made: it is used up. */
@@ -430,6 +441,9 @@ final class StatusEffects {
 
     /** What the buffs and the effects on the creature add to its Armor Class. */
     int acBonus() {
+        if (active.isEmpty() && buffs.isEmpty()) { // whoever weighs an attack asks for the Armor Class: no iterators for nothing
+            return 0;
+        }
         int sum = 0;
         for (ActiveEffect a : active) {
             sum += a.spec.acBonus();
