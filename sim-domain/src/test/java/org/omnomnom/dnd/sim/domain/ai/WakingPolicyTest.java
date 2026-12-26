@@ -365,12 +365,12 @@ class WakingPolicyTest {
 
     // ---- Hypnotic Pattern --------------------------------------------------------------------------------
 
-    /** Whoever casts it, the other side's fighter that is still free shakes the one beside it awake, which has its turn then. */
+    /** Whoever casts it, with its last slot: the other side's fighter that is still free shakes the one beside it awake, which has its turn then. */
     @ParameterizedTest
     @EnumSource(Side.class)
     void bothSidesShakeTheirOwnOutOfAHypnoticPattern(Side casters) {
         Side others = casters == Side.PARTY ? Side.ENEMY : Side.PARTY;
-        SpellcastingSpec casting = new SpellcastingSpec(Ability.INT, List.of(new SpellcastingSpec.Slot(3, 4)), List.of(), List.of(SpellCatalog.HYPNOTIC_PATTERN), false);
+        SpellcastingSpec casting = new SpellcastingSpec(Ability.INT, List.of(new SpellcastingSpec.Slot(3, 1)), List.of(), List.of(SpellCatalog.HYPNOTIC_PATTERN), false);
         Combatant caster = new Combatant(CombatantSpec.builder(CASTER, CASTER, casters, 5, QUICK, AC, STURDY).position(at(2, 5)).spellcasting(casting).build());
         Combatant charmed = new Combatant(spec(SLEEPER, others, at(16, 5), 30).build());
         Combatant free = new Combatant(CombatantSpec.builder(FREE, FREE, others, 5, SECOND, AC, STURDY)
@@ -435,14 +435,15 @@ class WakingPolicyTest {
 
     /**
      * To wake the last sleeper is to end the caster's concentration, and the caster casts its pattern anew when its turn comes. So
-     * the last is woken when it acts before the caster, and left when the caster acts first: it would be asleep again.
+     * the last is left while the caster has a slot for that, whether the caster acts before it or after it.
      */
     @ParameterizedTest
     @EnumSource(Side.class)
-    void theLastSleeperIsWokenOnlyWhenItActsBeforeTheCaster(Side casters) {
+    void theLastSleeperIsLeftWhileTheCasterHasASlotForThePattern(Side casters) {
         EventLog sleeperNext = twoRoundsOfAPattern(casters, 4, FREE, SLEEPER, CASTER);
-        assertThat(woken(sleeperNext)).containsExactly(SLEEPER);
-        assertThat(denied(sleeperNext)).isEmpty();
+        assertThat(woken(sleeperNext)).isEmpty();
+        assertThat(sleeperNext.of(CombatEvent.SpellCast.class)).hasSize(1);
+        assertThat(denied(sleeperNext)).containsExactly(SLEEPER);
 
         EventLog casterNext = twoRoundsOfAPattern(casters, 4, FREE, CASTER, SLEEPER);
         assertThat(woken(casterNext)).isEmpty();
@@ -462,9 +463,13 @@ class WakingPolicyTest {
     /** Everybody knows how many slots a caster has left. One that has none for the pattern, but for a Hex, cannot cast it anew. */
     @Test
     void theLastSleeperOfACasterThatIsOutOfSlotsIsWoken() {
-        EventLog log = twoRoundsOfAPattern(Side.PARTY, 1, FREE, CASTER, SLEEPER);
-        assertThat(woken(log)).containsExactly(SLEEPER);
-        assertThat(denied(log)).containsExactly(SLEEPER);
+        EventLog casterNext = twoRoundsOfAPattern(Side.PARTY, 1, FREE, CASTER, SLEEPER);
+        assertThat(woken(casterNext)).containsExactly(SLEEPER);
+        assertThat(denied(casterNext)).containsExactly(SLEEPER);
+
+        EventLog sleeperNext = twoRoundsOfAPattern(Side.PARTY, 1, FREE, SLEEPER, CASTER);
+        assertThat(woken(sleeperNext)).containsExactly(SLEEPER);
+        assertThat(denied(sleeperNext)).isEmpty();
     }
 
     /** A creature that has either an action or a Bonus Action knows as much. */

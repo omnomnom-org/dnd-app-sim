@@ -14,7 +14,8 @@ import org.omnomnom.dnd.sim.domain.grid.GridMath;
  * <p>The ally has to be worth at least as much in one turn as what the creature's own action is expected to do. That ally goes on
  * acting after it, so between two equals waking gains; but what else would end the effect later, and when, nobody knows, so only
  * the next turn is counted. An ally that has its next turn anyway, or loses it to something else as well, is left as it is
- * ({@link TurnApi#wakingGivesATurn}), and so is one that would be asleep again by then ({@link #bringsItBack}).
+ * ({@link TurnApi#wakingGivesATurn}), and so is the last that a caster holds while it could cast its spell once more
+ * ({@link #bringsItBack}).
  */
 final class WakingTactics {
 
@@ -65,14 +66,15 @@ final class WakingTactics {
 
     /**
      * Whether waking {@code ally} would only bring on the spell that keeps it asleep once more, on everybody: the ally is the last
-     * that its caster holds, so that waking it ends the caster's concentration; the caster has its turn before the ally has; and it
-     * has a slot left for the spell. How many slots a caster has left is known to everybody.
+     * that its caster holds, so that waking it ends the caster's concentration, and the caster has a slot left for the spell. It makes
+     * no difference who acts first: an ally that acts before the caster gains one turn by it, and the caster has the choice of whom
+     * to put to sleep back. How many slots a caster has left is known to everybody.
      */
     private static boolean bringsItBack(TurnApi api, Combatant ally) {
         return api.enemies().stream()
                 .filter(ally::isKeptAsleepBy)
                 .filter(caster -> api.allies().stream().noneMatch(other -> other != ally && other.isKeptAsleepBy(caster)))
-                .anyMatch(caster -> api.actsBefore(caster, ally) && canCastItAgain(caster));
+                .anyMatch(WakingTactics::canCastItAgain);
     }
 
     /** Whether the caster has a slot left for the spell that it concentrates on. */
