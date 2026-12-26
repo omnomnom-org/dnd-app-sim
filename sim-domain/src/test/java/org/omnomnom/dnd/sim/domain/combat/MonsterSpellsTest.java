@@ -162,8 +162,7 @@ class MonsterSpellsTest {
             }
             expected.add(hits * EACH);
         }
-        assertThat(damage).isEqualTo(expected);
-        assertThat(damage).contains(EACH, 2 * EACH);
+        assertThat(damage).isEqualTo(expected).contains(EACH, 2 * EACH);
     }
 
     @Test

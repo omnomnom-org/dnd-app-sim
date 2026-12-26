@@ -67,9 +67,10 @@ final class Riders {
     void onHit(Combatant attacker, Combatant target, AttackProfile attack, AttackSituation situation) {
         Map<Rider.Save, Boolean> saved = new HashMap<>();
         List<Rider> riders = attack.onHit().stream().filter(rider -> rider.charge() == null || rider.charge().holds(situation)).toList();
+        SpellMark spell = attack.isASpell() ? attack.casting().mark() : null;
         for (Rider rider : riders) {
             Combatant bearer = rider.onAttacker() ? attacker : target;
-            EffectSpec effect = effect(rider, attacker, attack.name(), bearer, attack.isASpell() ? attack.casting().mark() : null);
+            EffectSpec effect = effect(rider, attacker, attack.name(), bearer, spell);
             boolean staysWithIt = bearer.isConscious() && staysWith(attacker, bearer, rider, effect);
             if (bearer.isConscious() && (staysWithIt || rider.move() != null)
                     && !(rider.save() != null && saved.computeIfAbsent(rider.save(), save -> saves(attacker, target, attack, riders, save)))) {
@@ -92,7 +93,10 @@ final class Riders {
     /** @param spell the mark of the spell that brings the effect; null when an attack or an action of the stat block does */
     private static EffectSpec effect(Rider rider, Combatant source, String name, Combatant bearer, SpellMark spell) {
         EffectSpec effect = rider.effect(source, name, bearer);
-        return spell == null ? effect : effect.ofSpell(spell.concentration() ? source.id() : null);
+        if (spell == null) {
+            return effect;
+        }
+        return effect.ofSpell(spell.concentration() ? source.id() : null);
     }
 
     private boolean saves(Combatant attacker, Combatant target, AttackProfile attack, List<Rider> riders, Rider.Save save) {

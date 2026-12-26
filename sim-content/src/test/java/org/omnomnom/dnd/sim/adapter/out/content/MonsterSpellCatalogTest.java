@@ -88,14 +88,14 @@ class MonsterSpellCatalogTest {
 
     // ---- the text ------------------------------------------------------------------------------
 
-    private static final Pattern DAMAGE = Pattern.compile("(\\d+)d(\\d+) (\\w+) damage( at the end of its next turn)?");
+    private static final Pattern DAMAGE = Pattern.compile("(\\d{1,2})d(\\d{1,2}) (\\w{1,12}) damage( at the end of its next turn)?");
     private static final Pattern MORE = Pattern.compile("(.*) increases? by (\\d+)d(\\d+) for each spell slot level above (\\d+)\\.");
     private static final Pattern ONE_MORE =
             Pattern.compile("You (?:can (?:affect|target)|create) one additional (creature|ray) for each spell slot level above (\\d+)\\.");
     private static final Pattern SAVE = Pattern.compile("(Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma) saving throw");
     private static final Pattern RADIUS =
-            Pattern.compile("(\\d+)-foot-radius(?:, 40-foot-?high)? (?:Sphere|Cylinder)|each creature within (\\d+) feet of it");
-    private static final Pattern CONE = Pattern.compile("(\\d+)-foot Cone");
+            Pattern.compile("(\\d{1,3})-foot-radius(?:, 40-foot-?high)? (?:Sphere|Cylinder)|each creature within (\\d{1,3}) feet of it");
+    private static final Pattern CONE = Pattern.compile("(\\d{1,3})-foot Cone");
 
     /** Turns of phrase and what they are in the words of {@link Facts#leaves}. */
     private static final Map<String, String> LEAVES = new TreeMap<>(Map.of(
@@ -142,7 +142,7 @@ class MonsterSpellCatalogTest {
         Matcher radius = RADIUS.matcher(seed.text());
         Matcher cone = CONE.matcher(seed.text());
         if (radius.find()) {
-            return "radius " + (radius.group(1) != null ? radius.group(1) : radius.group(2));
+            return "radius " + radius.group(radius.group(1) != null ? 1 : 2);
         }
         return cone.find() ? "cone " + cone.group(1) : "creatures " + (1 + above * more(seed, "creature"));
     }
