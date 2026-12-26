@@ -33,7 +33,7 @@ import org.omnomnom.dnd.sim.domain.grid.GridMath;
 import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
 
 /**
- * Where a monster goes with the movement it has left once it has breathed from where it stood, and who has no business going there: a
+ * Where a monster goes with the movement it has left once it has breathed, and who has no business going there: a
  * creature that fights from afar.
  */
 class WalkAfterABreathTest {
