@@ -394,8 +394,12 @@ final class StatusEffects {
 
     /** Whether an effect or a buff on this creature is sustained by {@code casterId}'s concentration. */
     boolean sustainedBy(String casterId) {
-        return any(e -> casterId.equals(e.concentrationOwner()))
-                || buffs.stream().anyMatch(b -> casterId.equals(b.spec.concentrationOwner()));
+        for (ActiveBuff b : buffs) {
+            if (casterId.equals(b.spec.concentrationOwner())) {
+                return true;
+            }
+        }
+        return any(e -> casterId.equals(e.concentrationOwner()));
     }
 
     // ---- buffs ---------------------------------------------------------------------------------
@@ -423,7 +427,7 @@ final class StatusEffects {
 
     /** Dice (with their source) to add to each attack roll, from active buffs. */
     List<BuffBonus> buffAttackBonuses() {
-        return buffs.stream()
+        return buffs.isEmpty() ? List.of() : buffs.stream()
                 .map(b -> b.spec)
                 .filter(b -> b.attackBonusDice() != null)
                 .map(b -> new BuffBonus(b.attackBonusDice(), b.id(), b.source()))
@@ -432,7 +436,7 @@ final class StatusEffects {
 
     /** Dice (with their source) to add to each saving throw, from active buffs. */
     List<BuffBonus> buffSaveBonuses() {
-        return buffs.stream()
+        return buffs.isEmpty() ? List.of() : buffs.stream()
                 .map(b -> b.spec)
                 .filter(b -> b.saveBonusDice() != null)
                 .map(b -> new BuffBonus(b.saveBonusDice(), b.id(), b.source()))

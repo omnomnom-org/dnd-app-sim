@@ -166,7 +166,7 @@ final class Effects {
 
     /** Whether {@link #breakHolds} would end anything now. */
     boolean aHoldIsBroken() {
-        return ctx.roster().any(bearer -> bearer.effects().holds().stream().anyMatch(effect -> !stillHolds(bearer, effect)));
+        return ctx.roster().any(bearer -> bearer.isHeld() && bearer.effects().holds().stream().anyMatch(effect -> !stillHolds(bearer, effect)));
     }
 
     private boolean isBroken(Combatant bearer, EffectSpec effect) {
