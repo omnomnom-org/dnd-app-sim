@@ -499,6 +499,16 @@ class SteppingAwayTest {
         assertThat(feetBetween(cleric, brute)).isGreaterThan(COMES_WITHIN_FT);
     }
 
+    /** It has a dagger to hand, and is a caster all the same: what it does with its spells is what parts it from a fighter. */
+    @Test
+    void aCasterWithADaggerStepsAwayTooOnceItHasCast() {
+        Combatant wizard = caster(at(20, 10), SpellCatalog.FIRE_BOLT, DAGGER);
+        Combatant brute = brute(at(24, 10));
+        EventLog log = turn(wizard, brute);
+        assertThat(log.of(CombatEvent.SpellCast.class)).extracting(CombatEvent.SpellCast::spell).containsExactly("Fire Bolt");
+        assertThat(feetBetween(wizard, brute)).isGreaterThan(COMES_WITHIN_FT);
+    }
+
     /** Its mace, which hardly ever misses, is worth more than its flame, but the brute is 60 ft off: the flame reaches, and it goes no nearer for the mace. */
     @Test
     void aCasterWhoseFlameReachesDoesNotWalkUpForItsMace() {
