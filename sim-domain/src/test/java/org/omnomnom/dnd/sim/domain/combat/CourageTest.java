@@ -6,6 +6,7 @@ import static org.omnomnom.dnd.sim.domain.combat.Skirmish.at;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -220,7 +221,17 @@ class CourageTest {
         assertThat(hero.hasCondition(Condition.FRIGHTENED)).isTrue();
     }
 
-    /** The paladin itself is in it: a fright that came over it while it could not act is gone as soon as it can. */
+    /** Whoever is sent away is in nobody's aura, though the cell it will come back to is. */
+    @Test
+    void whoIsAwayIsNotInTheAura() {
+        Combatant hero = hero(HERO, at(9, 5));
+        Skirmish skirmish = Skirmish.on(OPEN, paladin(at(8, 5)), hero, dragon(at(5, 5)));
+        assertThat(hero.isImmuneTo(Condition.FRIGHTENED)).isTrue();
+        skirmish.effects().apply(hero, from("Banish", Condition.INCAPACITATED).limiting(Limits.NONE.sendingAway()));
+        assertThat(hero.isImmuneTo(Condition.FRIGHTENED)).isFalse();
+    }
+
+    /** The paladin itself is in it, wherever it goes: a fright that came over it while it could not act is gone as soon as it can. */
     @Test
     void aPaladinThatComesToIsNotFrightened() {
         Combatant paladin = paladin(at(8, 5));
@@ -230,6 +241,7 @@ class CourageTest {
         assertThat(paladin.conditionList()).containsExactlyInAnyOrder(Condition.STUNNED, Condition.FRIGHTENED);
         paladin.removeCondition(Condition.STUNNED);
         assertThat(paladin.conditionList()).isEmpty();
+        assertThat(skirmish.ctx().roster().wards(paladin, at(20, 5), Condition.FRIGHTENED)).isTrue();
     }
 
     /** Of a curse with two conditions the one that nothing keeps off is felt, and all else that it does with it. */
@@ -248,6 +260,8 @@ class CourageTest {
         skirmish.effects().endConditions(hero, Set.of(Condition.POISONED), ConditionChange.ENDED);
         assertThat(hero.effects().slowed(SPEED)).isEqualTo(SPEED);
         assertThat(hero.effects().keepsFromHealing()).isFalse();
+        skirmish.effects().apply(hero, from("Mud").limiting(Limits.NONE.withSpeed(new Limits.Speed.Slower(5))));
+        assertThat(hero.effects().slowed(SPEED)).as("of what slows it only the mud").isEqualTo(SPEED - 5);
         hero.setPosition(at(12, 5));
         assertThat(hero.conditionList()).containsExactly(Condition.CHARMED);
         assertThat(hero.effects().slowed(SPEED)).as("the curse goes on with what it has left").isZero();
@@ -414,6 +428,18 @@ class CourageTest {
                 RESTORED, ConditionChange.lost(HERO, Condition.CHARMED, DRAGON, ConditionChange.ENDED));
     }
 
+    /** On the same turn it is rid of what ends by itself and of one thing more. */
+    @Test
+    void itTakesOneOffBesideWhatEndsAnyway() {
+        Combatant monk = monk();
+        Skirmish skirmish = Skirmish.on(OPEN, monk, dragon(at(5, 5)));
+        skirmish.effects().apply(monk, EffectSpec.of(DRAGON, "Dust", Ending.endOfTurnOf(HERO), Condition.BLINDED));
+        skirmish.effects().apply(monk, from("Bite", Condition.POISONED));
+        skirmish.effects().turnStarts(monk);
+        assertThat(skirmish.effects().turnEnds(monk)).isTrue();
+        assertThat(monk.conditionList()).isEmpty();
+    }
+
     /** Which goes first: what takes its turns, then the charm of the only one left to fight, then a poison, a fright, any other charm. */
     @ParameterizedTest
     @CsvSource({"FRIGHTENED, POISONED, false, POISONED", "FRIGHTENED, CHARMED, true, FRIGHTENED", "POISONED, CHARMED, false, CHARMED", "POISONED, CHARMED, true, POISONED"})
@@ -550,6 +576,28 @@ class CourageTest {
         assertThat(skirmish.events()).isEmpty();
     }
 
+    /** Whatever else a feature may help with, nobody is asked for a Reaction when half a walk is all that is at stake, or damage. */
+    @ParameterizedTest
+    @CsvSource({"PRONE, 0", "RESTRAINED, 1"})
+    void anAllyIsAskedOnlyWhenATurnIsAtStake(Condition condition, int helps) {
+        Feature always = new Feature() {
+            @Override
+            public String id() {
+                return "always";
+            }
+
+            @Override
+            public Optional<SaveReroll> rerollsForAnAlly(Combatant self, SavingThrow save, int distanceFt) {
+                return Optional.of(new SaveReroll("Countercharm", 0));
+            }
+        };
+        Combatant hero = hero(HERO, at(7, 5));
+        Skirmish skirmish = Skirmish.on(OPEN, hero, hero(BARD, at(9, 5), always));
+        SavingThrow save = SavingThrow.against(Ability.WIS, 15).withDamageAtStake(90);
+        new Rolls(skirmish.ctx()).save("a", hero, save.withAtStake(Stream.of(new Burden(Set.of(condition), Limits.NONE)), hero), TAG);
+        assertThat(skirmish.events()).hasSize(helps);
+    }
+
     /** The Reaction is back in a round and a use of Indomitable is not, so the bard is heard first; a fighter that fails again rolls once more. */
     @Test
     void theFightersOwnWayComesAfterTheBards() {
@@ -601,13 +649,15 @@ class CourageTest {
         assertThat(repeating(indomitable, weakness, poison)).containsExactly(INDOMITABLE);
         EffectSpec mostHarmless = from("Breath", Condition.PRONE).repeating(AGAIN);
         assertThat(repeating(indomitable, mostHarmless)).as("half a walk is not worth it").isEmpty();
+        EffectSpec endless = from("Breath", Condition.POISONED).repeating(new RepeatSave(Ability.WIS, 15, false));
+        assertThat(repeating(indomitable, endless)).as("nothing hangs on a save that ends nothing").isEmpty();
     }
 
-    /** With a second stage a failure brings that, whether or not a success would have ended the first. */
+    /** With a second stage a failure brings that; the first is over either way, and at stake no more. */
     @ParameterizedTest
     @EnumSource(value = Condition.class, names = {"PETRIFIED", "PRONE"})
     void theSecondStageIsAtStakeToo(Condition then) {
-        EffectSpec turning = from("Gaze").limiting(WEAK).repeating(RepeatSave.onceOr(Ability.WIS, 15, from("Gaze", then)));
+        EffectSpec turning = from("Gaze", Condition.RESTRAINED).repeating(RepeatSave.onceOr(Ability.WIS, 15, from("Gaze", then)));
         assertThat(repeating(new IndomitableFeature(LEVEL), turning)).isEqualTo(then == Condition.PRONE ? List.of() : List.of(INDOMITABLE));
     }
 }

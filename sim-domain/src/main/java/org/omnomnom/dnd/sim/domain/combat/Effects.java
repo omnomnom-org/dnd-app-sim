@@ -6,7 +6,6 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
-import java.util.stream.Stream;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent.ConditionChange;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.core.Condition;
@@ -311,7 +310,7 @@ final class Effects {
         RepeatSave save = hardest.repeatSave();
         String buffTag = "repeat:" + hardest.name() + ":" + hardest.source();
         SavingThrow again = SavingThrow.against(save.ability(), save.dc()).ofMagic(save.magical())
-                .withAtStake(ofOneName.stream().flatMap(effect -> atStake(effect.spec())), bearer);
+                .withAtStake(ofOneName.stream().flatMap(effect -> atStake(effect.spec()).stream()), bearer);
         if (rolls.save(turn, bearer, again, buffTag).success()) {
             ofOneName.stream().filter(effect -> effect.spec().repeatSave().endsOnSuccess())
                     .forEach(effect -> end(bearer, effect, ConditionChange.SAVED));
@@ -323,12 +322,16 @@ final class Effects {
     }
 
     /**
-     * What a failure of the save that an effect repeats leaves its bearer with: the effect itself, when a success would end it, and
-     * its second stage. So nobody spends more on the repeated save than on the first, which was about the same.
+     * What a failure of the save that an effect repeats leaves its bearer with: its second stage, the first being over either way, or
+     * the effect itself when a success would end it. So nobody spends more on the repeated save than on the first, which was about the
+     * same.
      */
-    private static Stream<Burden> atStake(EffectSpec effect) {
-        Stream<Burden> goesOn = effect.repeatSave().endsOnSuccess() ? Stream.of(effect.burden()) : Stream.empty();
-        return Stream.concat(goesOn, Stream.ofNullable(effect.repeatSave().then()).map(EffectSpec::burden));
+    private static Optional<Burden> atStake(EffectSpec effect) {
+        RepeatSave save = effect.repeatSave();
+        if (save.then() != null) {
+            return Optional.of(save.then().burden());
+        }
+        return save.endsOnSuccess() ? Optional.of(effect.burden()) : Optional.empty();
     }
 
     /** The effect with the highest DC, the first of equal ones. */
