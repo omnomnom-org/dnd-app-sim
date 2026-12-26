@@ -206,10 +206,11 @@ rate over the scenarios it played.
 
 ## What the libraries measure today
 
-Rules version 17, library version 2; 400 runs a solo scenario and 200 a party scenario, with the evaluators' own seeds. These tables are the
+Rules version 18, library version 2; 400 runs a solo scenario and 200 a party scenario, with the evaluators' own seeds. These tables are the
 output of `./gradlew :sim-domain:scenarioCensus`, unedited; the same engine prints them again to the digit. A *dead cell* is a scenario (for a party: a scenario of one
 template) that every hero of the spread wins at least 0.95 of, or every hero at most 0.05 of: it tells no two heroes
-apart. Rules version 17 changed fights at every level, most of all those of [parties from level 11 on](#what-going-for-the-wizard-changed), and so did versions 16 ([the
+apart. Rules version 18 changed [the fights with a dragon that casts](#what-the-dragons-spells-changed) and few others: of these tables no level's mean moved by 0.01. Version 17 changed fights at
+every level, most of all those of [parties from level 11 on](#what-going-for-the-wizard-changed), and so did versions 16 ([the
 tanks' damage](#what-the-tanks-damage-changed)), 15 ([the heroes' reactions and
 saves](#what-the-heroes-reactions-and-saves-changed)) and 14 ([the chance to hit and the casters' spells](#what-the-chance-to-hit-and-the-casters-spells-changed)).
 Of the three before them, version 13 changed [the barbarian's
@@ -219,7 +220,7 @@ days](#what-the-barbarians-rest-changed) and no fight, version 12 [fights of lev
 **Every library is inside its [bands](#the-bands), at the runs of the test and at those of these tables, but two party libraries stand near an edge.** Level 5 is near the ceiling: its mean is
 0.836 here, where 0.85 is allowed, and it has all of the 6 dead cells that the band allows. A party of six wins three of its six fights at least 0.95 of the time
 whoever the hero is, and a party of four three of its six. The test counts a mean of 0.82 and 3 dead cells, for at its eight runs a hero that loses one fight of a cell
-is below 0.95 there: **it shows more room than there is.** Level 17 is near the floor: its mean is 0.389 here and 0.366 at the test's runs, where 0.35 is asked. [The bands](#the-bands) has
+is below 0.95 there: **it shows more room than there is.** Level 17 is near the floor: its mean is 0.389 here and 0.363 at the test's runs, where 0.35 is asked. [The bands](#the-bands) has
 both at the runs between.
 
 | Level | Library | Mean win rate | Weakest hero | Strongest hero | Span | Heroes inside 0.05 to 0.95 | Dead cells |
@@ -231,19 +232,19 @@ both at the runs between.
 | 3 | party R3 | 0.61 | 0.42 warlock | 0.83 paladin | 0.41 | 13 of 13 | 1 of 6 |
 | 5 | solo | 0.68 | 0.31 bard | 0.93 sorcerer | 0.62 | 12 of 12 | 1 of 10 |
 | 5 | party, three templates pooled | 0.84 | 0.75 rogue | 0.92 paladin | 0.17 | 13 of 13 | 6 of 18 |
-| 5 | party R6 | 0.94 | 0.93 monk | 0.98 paladin | 0.05 | 10 of 13 | 3 of 6 |
+| 5 | party R6 | 0.94 | 0.93 fighter | 0.98 paladin | 0.05 | 10 of 13 | 3 of 6 |
 | 5 | party R4 | 0.83 | 0.76 druid | 0.92 bard | 0.16 | 13 of 13 | 3 of 6 |
 | 5 | party R3 | 0.74 | 0.54 rogue | 0.90 paladin | 0.36 | 13 of 13 | 0 of 6 |
 | 11 | solo | 0.66 | 0.18 bard | 0.93 monk | 0.75 | 12 of 12 | 0 of 12 |
 | 11 | party, three templates pooled | 0.67 | 0.53 ranger | 0.81 sorcerer | 0.28 | 13 of 13 | 2 of 18 |
-| 11 | party R6 | 0.69 | 0.60 druid | 0.80 sorcerer | 0.21 | 13 of 13 | 1 of 6 |
+| 11 | party R6 | 0.69 | 0.60 druid | 0.81 sorcerer | 0.21 | 13 of 13 | 1 of 6 |
 | 11 | party R4 | 0.69 | 0.54 druid | 0.84 warlock | 0.30 | 13 of 13 | 1 of 6 |
 | 11 | party R3 | 0.63 | 0.31 ranger | 0.93 barbarian | 0.62 | 13 of 13 | 0 of 6 |
 | 17 | solo | 0.51 | 0.06 bard | 0.82 monk | 0.76 | 12 of 12 | 0 of 12 |
 | 17 | party, three templates pooled | 0.39 | 0.29 ranger | 0.51 barbarian | 0.22 | 13 of 13 | 4 of 18 |
 | 17 | party R6 | 0.44 | 0.38 druid | 0.51 monk | 0.13 | 13 of 13 | 2 of 6 |
 | 17 | party R4 | 0.38 | 0.30 druid | 0.54 monk | 0.24 | 13 of 13 | 1 of 6 |
-| 17 | party R3 | 0.35 | 0.15 ranger | 0.53 barbarian | 0.37 | 13 of 13 | 1 of 6 |
+| 17 | party R3 | 0.35 | 0.16 ranger | 0.51 barbarian | 0.34 | 13 of 13 | 1 of 6 |
 
 ### Level 3, solo
 
@@ -325,7 +326,7 @@ both at the runs between.
 | R6 | party-l5-swarm-moderate | 18 bugbear-warrior | 3600 of 4500 | 1.00 | 1.00 | 1.00 reference party | 1.00 reference party | 5.3 | 1.00 | 1.00 |
 | R6 | party-l5-swarm-high | 14 ogre | 6300 of 6600 | 0.69 | 0.74 | 0.68 rogue | 0.90 paladin | 8.9 | 0.96 | 0.72 |
 | R6 | party-l5-mixed-moderate | 1 werebear-human, 6 polar-bear | 4500 of 4500 | 1.00 | 1.00 | 0.99 druid | 1.00 barbarian | 4.5 | 1.00 | 0.99 |
-| R6 | party-l5-mixed-high | 1 young-black-dragon, 8 berserker | 6500 of 6600 | 0.96 | 0.97 | 0.93 fighter | 1.00 sorcerer | 7.3 | 0.99 | 0.96 |
+| R6 | party-l5-mixed-high | 1 young-black-dragon, 8 berserker | 6500 of 6600 | 0.96 | 0.97 | 0.93 fighter | 1.00 sorcerer | 7.3 | 0.99 | 0.95 |
 | R4 | party-l5-pack-moderate | 4 owlbear | 2800 of 3000 | 0.98 | 0.99 | 0.97 rogue | 1.00 bard | 4.1 | 1.00 | 0.95 |
 | R4 | party-l5-pack-high | 4 ettin | 4400 of 4400 | 0.74 | 0.78 | 0.69 monk | 0.89 paladin | 5.5 | 0.97 | 0.70 |
 | R4 | party-l5-swarm-moderate | 12 bugbear-warrior | 2400 of 3000 | 1.00 | 0.99 | 0.97 barbarian | 1.00 paladin | 5.2 | 0.99 | 0.97 |
@@ -337,7 +338,7 @@ both at the runs between.
 | R3 | party-l5-swarm-moderate | 9 bugbear-warrior | 1800 of 2250 | 0.98 | 0.90 | 0.51 rogue | 1.00 fighter | 7.1 | 0.97 | 0.86 |
 | R3 | party-l5-swarm-high | 7 ogre | 3150 of 3300 | 0.38 | 0.33 | 0.02 rogue | 0.64 paladin | 7.2 | 0.96 | 0.31 |
 | R3 | party-l5-mixed-moderate | 1 red-dragon-wyrmling, 4 brown-bear | 1900 of 2250 | 0.97 | 0.94 | 0.80 monk | 1.00 paladin | 5.5 | 1.00 | 0.91 |
-| R3 | party-l5-mixed-high | 1 red-dragon-wyrmling, 3 owlbear | 3200 of 3300 | 0.62 | 0.62 | 0.37 rogue | 0.92 paladin | 7.9 | 0.98 | 0.57 |
+| R3 | party-l5-mixed-high | 1 red-dragon-wyrmling, 3 owlbear | 3200 of 3300 | 0.63 | 0.63 | 0.37 rogue | 0.92 paladin | 7.9 | 0.98 | 0.58 |
 
 ### Level 5, each hero's library mean
 
@@ -345,17 +346,17 @@ both at the runs between.
 |---|---|---|---|---|---|
 | reference party |  | 0.82 | 0.93 | 0.79 | 0.75 |
 | fighter | 0.57 | 0.83 | 0.93 | 0.77 | 0.78 |
-| barbarian | 0.87 | 0.87 | 0.94 | 0.85 | 0.83 |
+| barbarian | 0.87 | 0.88 | 0.94 | 0.85 | 0.84 |
 | rogue | 0.70 | 0.75 | 0.93 | 0.79 | 0.54 |
 | ranger | 0.65 | 0.80 | 0.93 | 0.86 | 0.63 |
 | paladin | 0.86 | 0.92 | 0.98 | 0.89 | 0.90 |
 | monk | 0.91 | 0.77 | 0.93 | 0.83 | 0.56 |
-| wizard | 0.79 | 0.83 | 0.94 | 0.79 | 0.76 |
+| wizard | 0.79 | 0.83 | 0.94 | 0.79 | 0.77 |
 | cleric | 0.41 | 0.84 | 0.93 | 0.80 | 0.78 |
-| bard | 0.31 | 0.88 | 0.93 | 0.92 | 0.79 |
+| bard | 0.31 | 0.88 | 0.93 | 0.92 | 0.80 |
 | sorcerer | 0.93 | 0.90 | 0.97 | 0.87 | 0.85 |
 | warlock | 0.76 | 0.84 | 0.96 | 0.90 | 0.66 |
-| druid | 0.44 | 0.81 | 0.93 | 0.76 | 0.73 |
+| druid | 0.44 | 0.81 | 0.93 | 0.76 | 0.74 |
 
 ### Level 11, solo
 
@@ -370,7 +371,7 @@ both at the runs between.
 | solo-l11-swarm-easy | 4 dire-wolf | 800 of 950 | 0.96 | 0.66 bard | 1.00 fighter | 4.5 |
 | solo-l11-swarm-low | 4 berserker | 1800 of 1900 | 0.72 | 0.03 bard | 1.00 barbarian | 8.6 |
 | solo-l11-swarm-moderate | 4 owlbear | 2800 of 2900 | 0.21 | 0.00 ranger | 0.95 sorcerer | 3.8 |
-| solo-l11-mixed-easy | 1 black-dragon-wyrmling, 2 bugbear-warrior | 850 of 950 | 0.88 | 0.41 bard | 1.00 barbarian | 4.9 |
+| solo-l11-mixed-easy | 1 black-dragon-wyrmling, 2 bugbear-warrior | 850 of 950 | 0.88 | 0.42 bard | 1.00 barbarian | 4.9 |
 | solo-l11-mixed-low | 1 winter-wolf, 2 ogre | 1600 of 1900 | 0.65 | 0.05 bard | 1.00 sorcerer | 5.7 |
 | solo-l11-mixed-moderate | 1 red-dragon-wyrmling, 2 manticore | 2500 of 2900 | 0.24 | 0.00 ranger | 0.91 monk | 4.7 |
 
@@ -383,7 +384,7 @@ both at the runs between.
 | R6 | party-l11-swarm-moderate | 15 wereboar-human | 16500 of 17400 | 0.84 | 0.85 | 0.78 barbarian | 1.00 warlock | 8.9 | 0.97 | 0.83 |
 | R6 | party-l11-swarm-high | 13 earth-elemental | 23400 of 24600 | 0.53 | 0.59 | 0.45 druid | 0.89 warlock | 11.5 | 0.95 | 0.57 |
 | R6 | party-l11-mixed-moderate | 1 remorhaz, 9 ettin | 17100 of 17400 | 0.76 | 0.83 | 0.71 druid | 0.98 barbarian | 7.3 | 0.95 | 0.76 |
-| R6 | party-l11-mixed-high | 1 adult-white-dragon, 8 troll | 24400 of 24600 | 0.09 | 0.14 | 0.05 barbarian | 0.29 sorcerer | 4.6 | 0.94 | 0.13 |
+| R6 | party-l11-mixed-high | 1 adult-white-dragon, 8 troll | 24400 of 24600 | 0.12 | 0.15 | 0.07 barbarian | 0.31 sorcerer | 4.8 | 0.95 | 0.14 |
 | R4 | party-l11-pack-moderate | 4 shield-guardian | 11600 of 11600 | 1.00 | 1.00 | 1.00 reference party | 1.00 fighter | 5.4 | 1.00 | 0.98 |
 | R4 | party-l11-pack-high | 4 hydra | 15600 of 16400 | 0.67 | 0.73 | 0.31 druid | 0.95 paladin | 8.0 | 0.94 | 0.60 |
 | R4 | party-l11-swarm-moderate | 10 wereboar-human | 11000 of 11600 | 0.69 | 0.76 | 0.63 wizard | 0.98 warlock | 7.2 | 0.96 | 0.70 |
@@ -395,24 +396,24 @@ both at the runs between.
 | R3 | party-l11-swarm-moderate | 7 wereboar-human | 7700 of 8700 | 0.94 | 0.74 | 0.15 ranger | 1.00 sorcerer | 7.3 | 0.99 | 0.72 |
 | R3 | party-l11-swarm-high | 6 earth-elemental | 10800 of 12300 | 0.49 | 0.39 | 0.00 ranger | 0.80 barbarian | 8.7 | 0.97 | 0.37 |
 | R3 | party-l11-mixed-moderate | 1 young-green-dragon, 4 ettin | 8300 of 8700 | 0.79 | 0.66 | 0.25 ranger | 0.97 barbarian | 5.8 | 0.99 | 0.62 |
-| R3 | party-l11-mixed-high | 1 young-red-dragon, 3 troll | 11300 of 12300 | 0.42 | 0.46 | 0.13 ranger | 0.98 barbarian | 9.1 | 0.98 | 0.45 |
+| R3 | party-l11-mixed-high | 1 young-red-dragon, 3 troll | 11300 of 12300 | 0.42 | 0.46 | 0.13 ranger | 0.98 barbarian | 9.2 | 0.98 | 0.45 |
 
 ### Level 11, each hero's library mean
 
 | Hero | Solo | Party, pooled | R6 | R4 | R3 |
 |---|---|---|---|---|---|
 | reference party |  | 0.65 | 0.66 | 0.62 | 0.67 |
-| fighter | 0.73 | 0.68 | 0.65 | 0.65 | 0.74 |
-| barbarian | 0.90 | 0.80 | 0.70 | 0.77 | 0.93 |
+| fighter | 0.73 | 0.68 | 0.64 | 0.65 | 0.74 |
+| barbarian | 0.90 | 0.80 | 0.71 | 0.77 | 0.93 |
 | rogue | 0.76 | 0.57 | 0.68 | 0.66 | 0.37 |
 | ranger | 0.49 | 0.53 | 0.67 | 0.63 | 0.31 |
 | paladin | 0.85 | 0.79 | 0.77 | 0.77 | 0.84 |
 | monk | 0.93 | 0.60 | 0.69 | 0.72 | 0.39 |
 | wizard | 0.74 | 0.65 | 0.67 | 0.63 | 0.66 |
-| cleric | 0.39 | 0.66 | 0.67 | 0.63 | 0.67 |
-| bard | 0.18 | 0.71 | 0.65 | 0.80 | 0.67 |
-| sorcerer | 0.90 | 0.81 | 0.80 | 0.79 | 0.83 |
-| warlock | 0.65 | 0.69 | 0.79 | 0.84 | 0.44 |
+| cleric | 0.39 | 0.66 | 0.68 | 0.63 | 0.67 |
+| bard | 0.18 | 0.71 | 0.66 | 0.80 | 0.67 |
+| sorcerer | 0.90 | 0.81 | 0.81 | 0.79 | 0.83 |
+| warlock | 0.65 | 0.69 | 0.80 | 0.84 | 0.44 |
 | druid | 0.43 | 0.58 | 0.60 | 0.54 | 0.61 |
 
 ### Level 17, solo
@@ -441,7 +442,7 @@ both at the runs between.
 | R6 | party-l17-swarm-moderate | 18 medusa | 41400 of 43200 | 0.02 | 0.05 | 0.01 paladin | 0.17 monk | 4.5 | 0.99 | 0.04 |
 | R6 | party-l17-swarm-high | 18 frost-giant | 70200 of 70200 | 0.00 | 0.01 | 0.00 reference party | 0.08 warlock | 3.4 | 0.99 | 0.01 |
 | R6 | party-l17-mixed-moderate | 1 iron-golem, 7 tyrannosaurus-rex | 42300 of 43200 | 0.70 | 0.80 | 0.65 druid | 0.97 barbarian | 9.2 | 0.94 | 0.72 |
-| R6 | party-l17-mixed-high | 1 ancient-white-dragon, 9 bone-devil | 70000 of 70200 | 0.00 | 0.00 | 0.00 reference party | 0.00 reference party | 3.0 | 0.95 | 0.00 |
+| R6 | party-l17-mixed-high | 1 ancient-white-dragon, 9 bone-devil | 70000 of 70200 | 0.00 | 0.00 | 0.00 reference party | 0.00 reference party | 3.1 | 0.97 | 0.00 |
 | R4 | party-l17-pack-moderate | 4 remorhaz | 28800 of 28800 | 1.00 | 0.99 | 0.94 sorcerer | 1.00 barbarian | 10.9 | 0.99 | 0.93 |
 | R4 | party-l17-pack-high | 6 remorhaz | 43200 of 46800 | 0.23 | 0.40 | 0.00 sorcerer | 0.92 barbarian | 12.8 | 0.91 | 0.36 |
 | R4 | party-l17-swarm-moderate | 12 medusa | 27600 of 28800 | 0.01 | 0.05 | 0.00 fighter | 0.20 monk | 4.5 | 0.99 | 0.04 |
@@ -452,25 +453,25 @@ both at the runs between.
 | R3 | party-l17-pack-high | 4 remorhaz | 28800 of 35100 | 0.47 | 0.52 | 0.07 ranger | 0.99 barbarian | 14.7 | 0.91 | 0.46 |
 | R3 | party-l17-swarm-moderate | 9 medusa | 20700 of 21600 | 0.04 | 0.08 | 0.00 rogue | 0.45 sorcerer | 5.0 | 0.99 | 0.07 |
 | R3 | party-l17-swarm-high | 9 frost-giant | 35100 of 35100 | 0.00 | 0.00 | 0.00 reference party | 0.01 barbarian | 2.8 | 0.99 | 0.00 |
-| R3 | party-l17-mixed-moderate | 1 adult-white-dragon, 4 shield-guardian | 21600 of 21600 | 0.61 | 0.54 | 0.14 bard | 0.98 barbarian | 7.3 | 0.98 | 0.51 |
+| R3 | party-l17-mixed-moderate | 1 adult-white-dragon, 4 shield-guardian | 21600 of 21600 | 0.65 | 0.54 | 0.16 bard | 0.94 sorcerer | 7.6 | 0.98 | 0.52 |
 | R3 | party-l17-mixed-high | 1 iron-golem, 4 bone-devil | 35000 of 35100 | 0.00 | 0.01 | 0.00 reference party | 0.06 monk | 5.5 | 0.96 | 0.01 |
 
 ### Level 17, each hero's library mean
 
 | Hero | Solo | Party, pooled | R6 | R4 | R3 |
 |---|---|---|---|---|---|
-| reference party |  | 0.36 | 0.40 | 0.33 | 0.34 |
+| reference party |  | 0.36 | 0.40 | 0.33 | 0.35 |
 | fighter | 0.51 | 0.40 | 0.42 | 0.36 | 0.40 |
-| barbarian | 0.80 | 0.51 | 0.49 | 0.52 | 0.53 |
-| rogue | 0.50 | 0.36 | 0.42 | 0.35 | 0.30 |
-| ranger | 0.42 | 0.29 | 0.41 | 0.31 | 0.15 |
+| barbarian | 0.80 | 0.51 | 0.49 | 0.52 | 0.51 |
+| rogue | 0.50 | 0.35 | 0.42 | 0.35 | 0.29 |
+| ranger | 0.42 | 0.29 | 0.41 | 0.31 | 0.16 |
 | paladin | 0.56 | 0.45 | 0.48 | 0.46 | 0.41 |
-| monk | 0.82 | 0.48 | 0.51 | 0.54 | 0.37 |
-| wizard | 0.53 | 0.37 | 0.40 | 0.32 | 0.38 |
+| monk | 0.82 | 0.48 | 0.51 | 0.54 | 0.40 |
+| wizard | 0.53 | 0.36 | 0.40 | 0.32 | 0.37 |
 | cleric | 0.32 | 0.36 | 0.41 | 0.32 | 0.36 |
-| bard | 0.06 | 0.41 | 0.42 | 0.47 | 0.33 |
-| sorcerer | 0.74 | 0.39 | 0.44 | 0.31 | 0.41 |
-| warlock | 0.47 | 0.38 | 0.49 | 0.42 | 0.23 |
+| bard | 0.06 | 0.41 | 0.42 | 0.47 | 0.34 |
+| sorcerer | 0.74 | 0.38 | 0.44 | 0.31 | 0.41 |
+| warlock | 0.47 | 0.37 | 0.49 | 0.42 | 0.22 |
 | druid | 0.39 | 0.32 | 0.38 | 0.30 | 0.28 |
 
 ### The day
@@ -943,6 +944,56 @@ runs a solo scenario and 16 a party scenario, the same fights on both engines:
   optimizer's input clear one, where two did.
 - **The heroes of level 17 are farther apart,** 0.22 where it was 0.11: the barbarian (0.51) and the monk (0.48) stay and the ranger (0.39 to 0.29), the warlock and the druid fall.
 
+### What the dragons' spells changed
+
+Since rules version 18 monsters cast the spells of their stat blocks ([Spells](monster-fidelity.md#spells)): fourteen of them, among them all that an adult or
+an ancient dragon has for a fight. The dragons also play what takes something off rolls and off the Armor Class, the gold ones send a hero away, a boss weighs
+its legendary options by what they are worth at that moment, and whoever takes a turn away reckons with the breath that a monster has ready. No monster, roster,
+map or band was changed with it.
+
+**The libraries hardly move,** for the one dragon on the roster that casts is the white one, adult and ancient, and it stands in three party scenarios. Library
+mean win rates at levels 3 / 5 / 11 / 17, at the runs of the tables above; the fights with another winner with 48 runs a solo scenario and 16 a party scenario,
+the same fights on both engines:
+
+| | Before (version 17) | After (version 18) | Fights with another winner |
+|---|---|---|---|
+| Solo, mean of the twelve builds | 0.68 / 0.68 / 0.66 / 0.51 | 0.68 / 0.68 / 0.66 / 0.51 | 0 / 0 / 0 / 0 % |
+| Party, mean of the thirteen heroes | 0.65 / 0.84 / 0.67 / 0.39 | 0.65 / 0.84 / 0.67 / 0.39 | 0 / 0.1 / 0.3 / 0.6 % |
+| the reference party | 0.62 / 0.82 / 0.65 / 0.36 | 0.62 / 0.82 / 0.65 / 0.36 | |
+
+- **One hero loses a fight by it, the barbarian.** Its party of three beat the adult white dragon with four shield guardians 0.98 of the time and does so 0.86
+  of the time now: the dragon casts Fear with a legendary action, and the barbarian, whom its Rage should keep from being Frightened, runs away. That is not
+  played yet ([hero-builds.md](hero-builds.md#known-gaps)). The mean of that fight stays at 0.54, for other parties win it more often. With eight trolls (level
+  11) the white dragon is beaten 0.15 of the time, for 0.14 before, and with nine bone devils (level 17) never.
+- **Nine more scenarios have a few fights that go otherwise,** most of them with a young dragon, a wyrmling or a winter wolf: whoever takes a turn away counts
+  the breath that such a monster has ready. The most is 37 of 208, of a red dragon wyrmling with three owlbears against a party of three; two swarms of medusas
+  have one each. No mean moves by more than 0.01.
+- **The dragons themselves are harder.** One monster against four heroes, the twelve builds each in the slot of its role, on the party field, 1,200 fights a
+  cell (at a half known to about 0.015); the share of fights that the heroes win, and in brackets the share of the heroes who are down at the end:
+
+  | Against four heroes | Level 11, before | Level 11, after | Level 17, before | Level 17, after | What it casts and does most, beside its breath |
+  |---|---|---|---|---|---|
+  | adult red dragon | 0.22 (0.85) | **0.00** (1.00) | 0.99 (0.06) | **0.95** (0.13) | Command, Scorching Ray; Fireball once |
+  | adult gold dragon | 0.14 (0.91) | 0.08 (0.95) | 0.98 (0.12) | **0.93** (0.18) | Banish, Guiding Bolt; Flame Strike once |
+  | adult silver dragon | 0.43 (0.68) | **0.22** (0.84) | 0.99 (0.04) | 0.97 (0.07) | Hold Monster, Ice Storm |
+  | adult blue dragon | 0.96 (0.18) | **0.82** (0.32) | 1.00 | 1.00 | Invisibility, Shatter |
+  | adult black dragon | 0.99 (0.13) | **0.84** (0.27) | 1.00 | 1.00 | Fear, Acid Arrow; Vitriolic Sphere once |
+  | adult green dragon | 0.77 (0.39) | **0.63** (0.53) | 1.00 | 1.00 | Mind Spike, Noxious Miasma |
+  | adult white dragon | 0.93 (0.18) | 0.87 (0.22) | 1.00 | 1.00 | Fear |
+  | adult copper dragon | 0.96 (0.18) | 0.90 (0.28) | 1.00 | 1.00 | Mind Spike, Giggling Magic |
+  | adult brass dragon | 0.61 (0.52) | 0.61 (0.54) | 1.00 | 1.00 | Scorching Ray |
+  | adult bronze dragon | 0.82 (0.35) | 0.83 (0.32) | 1.00 | 1.00 | Guiding Bolt, seldom |
+  | lich | 0.09 (0.94) | 0.02 (0.99) | 0.98 (0.12) | **0.90** (0.19) | Fear, Fireball |
+  | mummy lord | 0.95 (0.13) | **0.80** (0.28) | 1.00 | 1.00 | Command |
+
+  The mage, the guardian naga and the vampire cast as well, and four heroes of level 11 beat each of them every time, as before.
+- **The ancient dragons against six heroes of level 17,** measured the same way: red 0.08 to 0.01, gold 0.08 to 0.03, silver 0.10 to 0.06, green 0.29 to 0.21,
+  blue 0.93 to 0.83, brass 0.60 to 0.56, white 0.92 to 0.90, black 1.00 to 0.99 and copper 1.00 as before. **The bronze one alone gets easier,** 0.47 to 0.57:
+  it pounces where it took one in eight of its Thunderclaps (8.9 a fight for 10.1), for an option counts now with the chance of its save and with no more than
+  its victims have left, where each creature caught counted with the full damage. Why that costs it fights was not looked into.
+- **The day** is the same to the digit.
+- **Nobody shakes an ally out of a Hypnotic Pattern,** as before. It is built and taken out again ([why](monster-fidelity.md#what-is-left)).
+
 ### Against the libraries before the rule
 
 The hand-written libraries, measured on the same engine (the movement walk package, before this one) with the same
@@ -1010,20 +1061,20 @@ What the test measures inside them, at its own run counts:
 | 3 | party, three templates pooled | 0.69 | 0.58 warlock | 0.86 paladin | 0.28 | 13 of 13 | 2 of 18 |
 | 5 | solo | 0.65 | 0.29 bard | 0.89 sorcerer | 0.61 | 12 of 12 | 1 of 10 |
 | 5 | party, three templates pooled | 0.82 | 0.76 rogue | 0.90 paladin | 0.14 | 13 of 13 | 3 of 18 |
-| 11 | solo | 0.66 | 0.17 bard | 0.92 monk | 0.75 | 12 of 12 | 0 of 12 |
-| 11 | party, three templates pooled | 0.67 | 0.56 ranger | 0.79 sorcerer | 0.24 | 13 of 13 | 2 of 18 |
+| 11 | solo | 0.66 | 0.18 bard | 0.92 monk | 0.74 | 12 of 12 | 0 of 12 |
+| 11 | party, three templates pooled | 0.67 | 0.56 ranger | 0.78 sorcerer | 0.23 | 13 of 13 | 2 of 18 |
 | 17 | solo | 0.51 | 0.07 bard | 0.80 barbarian | 0.73 | 12 of 12 | 0 of 12 |
-| 17 | party, three templates pooled | 0.37 | 0.25 ranger | 0.51 barbarian | 0.26 | 13 of 13 | 4 of 18 |
+| 17 | party, three templates pooled | 0.36 | 0.25 ranger | 0.50 barbarian | 0.25 | 13 of 13 | 4 of 18 |
 
 **The level 17 party library is near its floor.** The mean has to be 0.35:
 
 | Runs a scenario | Mean (at least 0.35) | Strongest minus weakest (at least 0.10) | Dead cells (at most 6) |
 |---|---|---|---|
-| 8, those of the test | 0.366 | 0.257 | 4 |
-| 16 | 0.379 | 0.236 | 4 |
-| 200, those of the tables above | 0.389 | 0.225 | 4 |
+| 8, those of the test | 0.363 | 0.250 | 4 |
+| 16 | 0.377 | 0.229 | 4 |
+| 200, those of the tables above | 0.389 | 0.216 | 4 |
 
-**At the test's own runs it is 0.016 above, and it shows less room than there is.** Under rules version 16 the mean was 0.431 at the test's runs and 0.452 at 200, and the span was what was tight, with
+**At the test's own runs it is 0.013 above, and it shows less room than there is.** Under rules version 17 it was 0.366 there and the same 0.389 at 200 runs, with a span of 0.257 and 0.225. Under rules version 16 the mean was 0.431 at the test's runs and 0.452 at 200, and the span was what was tight, with
 0.146 and 0.115 (0.146 and 0.101 under version 15). [Monsters that go for the wizard](#what-going-for-the-wizard-changed) have taken 0.06 of the mean and set
 the heroes farther apart. The mean was 0.42 at the test's runs under version 15 and 0.37 with 6 dead cells under version 14, and 0.48 with 3 dead cells
 under rules version 10; [the medusas' gaze](#what-longer-effects-changed) made it 0.44 with 4 and [what
@@ -1035,18 +1086,18 @@ expect this band to fail.** Nothing was changed to keep it: no roster, count, di
 | Runs a scenario | Mean (at most 0.85) | Dead cells (at most 6) |
 |---|---|---|
 | 8, those of the test | 0.824 | 3 |
-| 16 | 0.830 | 3 |
+| 16 | 0.831 | 3 |
 | 200, those of the tables above | 0.836 | 6 |
 
 **Measured well it stands 0.014 under the ceiling, and no more cell may die.** The six are fights that every hero of the spread wins at least 0.95 of the time: owlbears, bugbears and polar
-bears with their leader, against six and against four. Under rules version 16 it was 0.832 with 3 at the test's runs and 0.844 with the same 6 at 200; [the monk's
+bears with their leader, against six and against four. It was the same under rules version 17. Under rules version 16 it was 0.832 with 3 at the test's runs and 0.844 with the same 6 at 200; [the monk's
 Speed](#what-going-for-the-wizard-changed) is most of the difference. Under rules version 15 it was 0.82 with 2 at the test's runs, and 0.840 with 7 at 200, one more than the band allows; the seventh was the young
 black dragon with its berserkers against six, of which the fighter wins 0.93 since version 16. Under rules version 14 it was 0.76 with 2 (0.77 and 2 at 200 runs),
 before that 0.840 with 5 (0.855 at 200 runs, above the ceiling), 0.842 and 5 under version 9, 0.843 and 5 under version 8, 0.80 and 4 under version 7,
 0.79 and 3 under version 6, 0.79 and 4 under version 5, and at 0.83 and 5 (0.846 and 6 at 200 runs) under version 4. **Whatever makes heroes stronger at level 5 must expect
 to pass its ceiling, at the test's runs or at more.**
 
-**The level 3 solo library is near its ceiling too:** a mean of 0.688 at the test's runs and 0.68 at 400, where 0.70 is allowed (0.687 under rules version 16, 0.674 and 0.67 under version 15). The barbarian's Frenzy
+**The level 3 solo library is near its ceiling too:** a mean of 0.688 at the test's runs and 0.68 at 400, where 0.70 is allowed (the same under rules version 17, 0.687 under version 16, 0.674 and 0.67 under version 15). The barbarian's Frenzy
 is nearly all of the difference to version 15.
 
 **The level 5 solo library has the one dead cell it is allowed**, at the test's sixteen runs and at the 400 of the tables above:
@@ -1076,8 +1127,8 @@ moved the numbers. A library that is tuned to the heroes of the day is what this
 its days and some build never does. The builds are all 192 of the input (48 a level, a fixed seed), so **choosing the
 inputs again changes nothing here**: the generator has no choice to make. A level at which every build clears the
 day, or none does, is a finding about the day at that level, and it is the likeliest of these checks to speak: only
-7 of 48 builds clear a day at level 3 today, three monks and the four warlocks, and 10 of 48 at level 17, the four barbarians, three monks, two warlocks and a paladin (17 and 28 at levels 5
-and 11). At level 17 it was 7 of 48 under rules version 15, 5 under version 14, 3 under versions 11 to 13, the monks alone, 5 under version 10, before a short rest gave back Hit Dice in place of half the maximum, and 2 under version 5.
+7 of 48 builds clear a day at level 3 today, three monks and the four warlocks, and 8 of 48 at level 17, the four barbarians, three monks and a paladin (17 and 28 at levels 5
+and 11). At level 17 it was 10 of 48 under rules version 17, with two warlocks that cleared one day in eight, 7 under rules version 15, 5 under version 14, 3 under versions 11 to 13, the monks alone, 5 under version 10, before a short rest gave back Hit Dice in place of half the maximum, and 2 under version 5.
 
 1. If the change was not meant to move a fight, the test has found a bug: fix the code.
 2. If it was, run `./gradlew :sim-domain:scenarioCensus` and read "The adventuring day" (the day's four fights and
@@ -1141,9 +1192,9 @@ The rule is not tuned, so some of its fights are poor tests. They are listed her
   better from level 5 on (0.44, 0.43 and 0.39), since [its Wild Shape](#what-wild-shape-changed) is no longer a second pool of Hit Points: when its
   slots are gone it has a cantrip or a Beast of a low Challenge Rating. See [hero-play.md](hero-play.md) and
   [hero-builds.md](hero-builds.md). The libraries show it; they do not cause it.
-- **Whoever takes the wizard's place in a party of three makes it weak from level 5 on:** the rogue has 0.54, 0.37 and 0.30 there, the ranger 0.63, 0.31 and 0.15 and the monk 0.56, 0.39 and 0.37.
+- **Whoever takes the wizard's place in a party of three makes it weak from level 5 on:** the rogue has 0.54, 0.37 and 0.29 there, the ranger 0.63, 0.31 and 0.16 and the monk 0.56, 0.39 and 0.40.
   With the wizard goes the Shield, and whoever deals the most is attacked: a party of three with a warlock has 0.44 at level 11, where it had 0.75 before [monsters went for
-  the one that deals most](#what-going-for-the-wizard-changed), and 0.23 at level 17. The monk had 0.56, 0.40 and 0.33 until [it deflected
+  the one that deals most](#what-going-for-the-wizard-changed), and 0.22 at level 17. The monk had 0.56, 0.40 and 0.33 until [it deflected
   blows](#what-the-heroes-reactions-and-saves-changed), and 0.70, 0.56 and 0.37 until it had its Speed and monsters told it from the others. Before monsters went for the casters the rogue, the monk and the ranger had 0.41, 0.42 and 0.41 at level 11. Until it had a bow (rules version
   8) the rogue was behind the others, at 0.35, 0.20 and 0.23. Alone it won 0.05 at level 11 and nothing at level 17 until rules
   version 5, and wins 0.76 and 0.50 now.
@@ -1151,10 +1202,10 @@ The rule is not tuned, so some of its fights are poor tests. They are listed her
   which parties of three and six meet at level 17.
 - **One fight of level 11 has turned around:** the adult white dragon with eight trolls, which a party of six won 0.42 of the time
   while a spell could hold the dragon, won 0.12 of the time once it had its Legendary Resistance and 0.20 once the heroes
-  had a second weapon, and 0.08 once [the trolls charged](#what-routines-and-moves-changed), wins 0.14 now. The heroes do not know that the
+  had a second weapon, and 0.08 once [the trolls charged](#what-routines-and-moves-changed), wins 0.15 now. The heroes do not know that the
   dragon has that resistance, and spend their spells on it all the same ([What
   changed](#what-traits-reactions-and-dying-changed)).
-- **The roster stops at what the engine plays.** Ratings 12, 14, 17 and 18 have no eligible monster, so level 17
+- **The roster stops at what the engine played when it was drawn up.** It has no monster of ratings 12, 14, 17 and 18 ([the roster](#the-roster)), so level 17
   encounters are built from many monsters of rating 6 to 11 more often than the book would.
 - **The budget table is not fully checked** (above).
 
@@ -1177,7 +1228,8 @@ medians of 1.02 and 1.02 times over six and four alternate runs on a busy
 machine; a round takes 1.11 and 1.05 times as long, and fights end sooner. The heroes' reactions and saves of version 15 make a party fight take 1.14 times
 and a lone hero's 1.08 times what it did under version 14, by the medians of five alternate runs on a busy machine; some of that is that fights last longer, by a twentieth in
 rounds. Version 16 takes what version 15 did, as far as a busy machine shows, and with version 17 a party fight takes
-1.03 to 1.09 times what it did. An optimizer run also evaluates other builds.) The solo libraries are two to three times as large (10, 10, 12, 12 scenarios where there were 5, 5, 4, 4). Measured
+1.03 to 1.09 times what it did. Version 18 makes a party fight take 1.05 times and a lone hero's 1.03 times what it did, by the best of 28 passes in turn on a busy machine (1.06 both by the medians), and
+both allocate 1.03 times as much. An optimizer run also evaluates other builds.) The solo libraries are two to three times as large (10, 10, 12, 12 scenarios where there were 5, 5, 4, 4). Measured
 on one thread of the development machine, the twelve class builds for the evaluation, seeds 1 and 2 for the optimizer run the
 service starts when a request names no effort (`standard` below level 11, `thorough` from it):
 
@@ -1226,7 +1278,7 @@ fitted to four fights.
 
 Two results are comparable only if they were made by the same rules on the same libraries. Two constants say so:
 
-- `RulesVersion.CURRENT` (17): raised with any change after which the same fight, evaluation, build or
+- `RulesVersion.CURRENT` (18): raised with any change after which the same fight, evaluation, build or
   compiled monster can come out differently. It was 1 until the turn policy weighed opportunity attacks, attacked
   an opponent it can get at, and took the Dash action where that does not deliver it to its opponents; and 2 until
   help arrived: a healer that walks to the ally it heals, a creature that heals itself, a buff that covers its
@@ -1251,8 +1303,10 @@ Two results are comparable only if they were made by the same rules on the same 
   changed](#what-the-chance-to-hit-and-the-casters-spells-changed)); 14 until heroes turned a hit aside, halved it or took less of it, rolled a failed save
   again, and a barbarian stood up from what would have dropped it ([What the heroes' reactions and saves
   changed](#what-the-heroes-reactions-and-saves-changed)); 15 until Frenzy and Radiant Strikes were played and what a hit adds counted in what a
-  turn is worth ([What the tanks' damage changed](#what-the-tanks-damage-changed)); and 16 until danger counted up to 50 a turn, heroes had the Speed of their species
-  and class, a Dash could be a Bonus Action, a monster walked on after a breath, and a monk's strikes counted ([What going for the wizard changed](#what-going-for-the-wizard-changed)).
+  turn is worth ([What the tanks' damage changed](#what-the-tanks-damage-changed)); 16 until danger counted up to 50 a turn, heroes had the Speed of their species
+  and class, a Dash could be a Bonus Action, a monster walked on after a breath, and a monk's strikes counted ([What going for the wizard changed](#what-going-for-the-wizard-changed)); and
+  17 until monsters cast the spells of their stat blocks, dragons weakened and banished, and a boss weighed its legendary options by what they are worth at that
+  moment ([What the dragons' spells changed](#what-the-dragons-spells-changed)).
 - `LibraryVersion.CURRENT` (2): raised when any scenario of any library changes for some level or party
   size, the day's list included, and when a map changes: `libraries.json` records each map's size, terrain and start
   cells, so a moved wall or start cell is seen there and the recorder asks for this constant, not the other. It was 1

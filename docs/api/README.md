@@ -107,12 +107,17 @@ until the D1 report store lands.
   `damage`; if it comes off, `condition` events with the cause `escaped` follow.
 - A rogue that takes Steady Aim logs an `ability` event of that name at the cost `bonus-action`, with 0 `targets` and 0
   `damage`; the attack it aimed for follows.
-- A monster casts the spells of its stat block, and logs a `spell` event for each cast, as a hero does: no `attack` for
-  its attack rolls and no `ability` for its saving throws. Paid for with a legendary action, between the turns of
-  others, the event has a `cost` of `legendary`; else it has no `cost`.
+- **A monster casts the spells of its stat block** (since rules version 18, as what the next point says) and logs a
+  `spell` event for each cast, as a hero does: no `attack` for its attack rolls and no `ability` for its saving throws.
+  Paid for with a legendary action, between the turns of others, the event has a `cost` of `legendary`; else it has no
+  `cost`.
 - A creature that a `Command` was given loses its next turn: a `condition` event says that it is Prone, with the spell
   as its cause, and a `controlDenied` event that the turn is gone, in the place of its `turn` event. One that a `Fear`
   drives away logs a `dash` and a `move` right after its `turn` event, whatever plays it.
+- **A creature that is banished** (a gold dragon's `Banish`, since rules version 18) is away from the fight until the
+  dragon's next turn, and nobody can reach it. The `condition` event of its Incapacitated, with the option as its cause,
+  says that it is gone, and the one that ends it that it is back: on its cell, or on the nearest free one, and then a
+  `move` with `costFt` 0 follows.
 - A creature that casts Hunter's Mark or Hex logs a `spell` event and then `marked`; one that moves its mark to another
   creature logs `marked` alone.
 - When Haste ends on a creature, whatever ended it, a `condition` event says that the creature is Incapacitated, with the
