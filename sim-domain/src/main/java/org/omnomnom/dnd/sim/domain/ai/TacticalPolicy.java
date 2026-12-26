@@ -233,12 +233,19 @@ public final class TacticalPolicy {
      * better than it strikes and so walks up ({@link #attackRangeFt}).
      */
     static boolean fightsFromAfar(Combatant c) {
-        List<AttackRoutine> routines = routinesOf(c);
-        AttackProfile weapon = primaryWeapon(c);
-        int attacksFromFt = routines.isEmpty() ? weapon == null ? 0 : weaponRangeFt(weapon) : routineRangeFt(routines);
         // The creature itself stands for a victim that is nobody in particular: nobody has marked itself.
         double cast = bestCast(c, c, spell -> spell.rangeFt() >= AFAR_FT, 1);
-        return attacksFromFt >= AFAR_FT || cast > 0 && cast >= threatOf(c);
+        return attacksFromFt(c) >= AFAR_FT || cast > 0 && cast >= threatOf(c);
+    }
+
+    /** How near the creature goes to whom it attacks; 0 for one with nothing to attack with. */
+    private static int attacksFromFt(Combatant c) {
+        List<AttackRoutine> routines = routinesOf(c);
+        if (!routines.isEmpty()) {
+            return routineRangeFt(routines);
+        }
+        AttackProfile weapon = primaryWeapon(c);
+        return weapon == null ? 0 : weaponRangeFt(weapon);
     }
 
     private static double worthOfACast(Combatant c, Spell spell, int slotLevel, Combatant victim, double hits) {
@@ -272,17 +279,12 @@ public final class TacticalPolicy {
     }
 
     /**
-     * What the Attack action of a creature without routines is worth on this footing when all of it goes to one weapon, and the strikes that
-     * a monk makes beside it, hand to hand and for its Bonus Action.
+     * What the Attack action of a creature without routines is worth on this footing when all of it goes to one weapon. Beside a melee
+     * weapon the strikes count that a monk makes for its Bonus Action; one that shoots or throws stands where they reach nobody.
      */
     private static double attackActionWith(Combatant c, AttackProfile weapon, Footing here) {
-        AttacksOfATurn turn = new AttacksOfATurn(c, here).with(weapon, 1 + c.extraAttacks());
-        int strikes = here.target() == null || !here.hasBonusAction() ? 0 : strikesOf(c);
-        if (strikes > 0) {
-            List<AttackProfile> handToHand = c.activeAttacks().stream().filter(attack -> attack.kind() == AttackKind.MELEE).toList();
-            strongest(c, handToHand, here).ifPresent(hand -> turn.with(hand, strikes));
-        }
-        return turn.worth();
+        boolean strikes = weapon.kind() == AttackKind.MELEE && here.target() != null && here.hasBonusAction();
+        return new AttacksOfATurn(c, here).with(weapon, 1 + c.extraAttacks() + (strikes ? strikesOf(c) : 0)).worth();
     }
 
     private static int strikesOf(Combatant c) {

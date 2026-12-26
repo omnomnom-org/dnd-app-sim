@@ -177,13 +177,14 @@ class WhatAHitAddsTest {
                 .isCloseTo(TacticsWeights.DEFAULT.finishBonus(), within(CLOSE));
     }
 
-    /** They are made hand to hand, whatever the attack is made with, and not at all by one that has nothing for it. */
-    @Test
-    void aMonkThatShootsStrikesWithWhatItHasInHand() {
-        AttackProfile bow = SureBlow.usual(AC, "Bow", AttackKind.RANGED, 12, DamageType.PIERCING).rangeFt(80).build();
+    /** They count beside a melee weapon only: one that shoots or throws stands where they reach nobody. */
+    @ParameterizedTest
+    @CsvSource({"12, false", "10, true"})
+    void aMonkThatShootsHasNoStrikesToCountOn(int bowDamage, boolean fightsHandToHand) {
+        AttackProfile bow = SureBlow.usual(AC, "Bow", AttackKind.RANGED, bowDamage, DamageType.PIERCING).rangeFt(80).build();
+        Combatant monk = new Combatant(monk(Side.PARTY, 5, 5, 0, blow(10), bow).build());
 
-        assertThat(TacticalPolicy.worthOfATurn(new Combatant(monk(Side.PARTY, 5, 5, 0, bow, blow(10)).build()), ASKER)).isCloseTo(0.6 * (12 + 10), within(CLOSE));
-        assertThat(TacticalPolicy.worthOfATurn(new Combatant(monk(Side.PARTY, 5, 5, 0, bow).build()), ASKER)).isCloseTo(0.6 * 12, within(CLOSE));
+        assertThat(TacticalPolicy.worthOfATurn(monk, ASKER)).isCloseTo(0.6 * (fightsHandToHand ? 2 * 10 : bowDamage), within(CLOSE));
     }
 
     /** Nor is it worth less because the one that asks is immune to the blows: they are for whoever it will attack. */

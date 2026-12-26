@@ -85,7 +85,7 @@ class BonusDashPolicyTest {
     @ParameterizedTest
     @ValueSource(ints = {17, 24})
     void itDoesNotDashWhereItNeedNotOrWhereItWouldStrikeNobody(int x) {
-        assertThat(turn(monk(at(10, 10), true), brute(at(x, 10))).of(CombatEvent.Dash.class)).doesNotContain(new CombatEvent.Dash(MOVER, BONUS_ACTION));
+        assertThat(turn(monk(at(10, 10), true), brute(at(x, 10))).of(CombatEvent.Dash.class)).filteredOn(dash -> dash.cost() != null).isEmpty();
     }
 
     @Test

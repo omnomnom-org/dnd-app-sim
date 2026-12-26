@@ -432,7 +432,7 @@ class CharacterCompilerTest {
         AbilityScores scores = AbilityScores.of(10, 16, 14, 10, 16, 10);
         CunningActionFeature both = new CunningActionFeature(true);
         assertThat(CharacterCompiler.compile(BuildSpec.builder("T", nimble, 2, scores, LONGSWORD).build()).features()).contains(both);
-        assertThat(CharacterCompiler.compile(BuildSpec.builder("T", nimble, 1, scores, LONGSWORD).build()).features()).doesNotContain(both);
+        assertThat(CharacterCompiler.compile(BuildSpec.builder("T", nimble, 1, scores, LONGSWORD).build()).features()).filteredOn(both::equals).isEmpty();
     }
 
     /** Unarmored Movement: "while you aren't wearing armor or wielding a Shield". */
