@@ -631,6 +631,19 @@ class SqliteContentSourceTest {
         assertThat(p.extraAttacks()).isZero(); // no Extra Attack until level 5
     }
 
+    /** The monk's table: "Unarmored Movement Bonus". No other class has such a column. */
+    @Test
+    void theMonksUnarmoredMovementComesFromItsTable() {
+        assertThat(source.progression("monk", 1).unarmoredMovementFt()).isZero();
+        assertThat(source.progression("monk", 3).unarmoredMovementFt()).isEqualTo(10);
+        assertThat(source.progression("monk", 6).unarmoredMovementFt()).isEqualTo(15);
+        assertThat(source.progression("monk", 11).unarmoredMovementFt()).isEqualTo(20);
+        assertThat(source.progression("monk", 17).unarmoredMovementFt()).isEqualTo(25);
+        assertThat(source.progression("rogue", 17).unarmoredMovementFt()).isZero();
+        assertThat(source.classInfo("barbarian").featureLevels()).containsEntry("barbarian-fast-movement", 5);
+        assertThat(source.classInfo("ranger").featureLevels()).containsEntry("ranger-roving", 6);
+    }
+
     @Test
     void unknownNamesAreRejectedWithAHelpfulMessage() {
         assertThatThrownBy(() -> source.weapon("Vorpal Banana")).hasMessageContaining("weapon not found");

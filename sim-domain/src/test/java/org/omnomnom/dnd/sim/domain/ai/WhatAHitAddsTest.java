@@ -37,6 +37,7 @@ import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.content.feature.ColossusSlayerFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.DivineSmiteFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.FrenzyFeature;
+import org.omnomnom.dnd.sim.domain.content.feature.MartialArtsFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.RageFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.RecklessAttackFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.SneakAttackFeature;
@@ -69,6 +70,7 @@ class WhatAHitAddsTest {
     private static final String MONSTER = "monster";
     private static final String BARBARIAN = "barbarian";
     private static final String FIGHTER = "fighter";
+    private static final String MONK = "monk";
     private static final int RAGE = 2;
     private static final int LEVEL = 5;
 
@@ -142,6 +144,44 @@ class WhatAHitAddsTest {
 
         assertThat(TacticalPolicy.worthOfATurn(new Combatant(barbarian(Side.PARTY, 5, 5, 1).build()), armored))
                 .isCloseTo(2 * 0.6 * (10 + RAGE) + 0.84 * 7, within(CLOSE));
+    }
+
+    private static CombatantSpec.Builder monk(Side side, int x, int y, int focus, AttackProfile... attacks) {
+        return creature(MONK, side, x, y).attacks(List.of(attacks)).features(List.of(() -> new MartialArtsFeature(2)))
+                .resources(List.of(ResourceSpec.longRest(ResourceIds.FOCUS, focus)));
+    }
+
+    /** Beside its one blow a monk strikes twice while it has Focus Points for a Flurry, else once, and that is its Bonus Action. */
+    @ParameterizedTest
+    @CsvSource({"5, false, 3", "2, false, 3", "1, false, 2", "0, false, 2", "5, true, 1"})
+    void theStrikesOfAMonkCountBesideItsAttack(int focus, boolean oneOfActionAndBonusAction, int blows) {
+        Combatant monk = new Combatant(monk(Side.PARTY, 5, 5, focus, blow(10)).build());
+        if (oneOfActionAndBonusAction) {
+            monk.applyEffect(EffectSpec.of(MONSTER, "Fetid Cloud", Ending.OPEN).limiting(Limits.NONE.withActionOrBonus()));
+        }
+
+        assertThat(TacticalPolicy.worthOfATurn(monk, ASKER)).isCloseTo(blows * 0.6 * 10, within(CLOSE));
+        assertThat(TacticalPolicy.threatOf(monk)).as("what a Haste has to work with").isEqualTo(10);
+    }
+
+    /** A monk whose Bonus Action has gone to something else does not count on them: one blow for 6 does not fell somebody with 15 left. */
+    @Test
+    void withoutItsBonusActionAMonkHasNoStrikesToCountOn() {
+        Combatant monk = new Combatant(monk(Side.PARTY, 6, 5, 5, blow(10)).build());
+        Combatant weak = new Combatant(CombatantSpec.builder("weak", "weak", Side.ENEMY, LEVEL, AbilityScores.allTens(), AC, 15).position(new Cell(7, 5)).build());
+
+        assertThat(TacticalPolicy.scoreTarget(monk, true, weak, TacticsWeights.DEFAULT) - TacticalPolicy.scoreTarget(monk, false, weak, TacticsWeights.DEFAULT))
+                .isCloseTo(TacticsWeights.DEFAULT.finishBonus(), within(CLOSE));
+    }
+
+    /** They count beside a melee weapon only: one that shoots or throws stands where they reach nobody. */
+    @ParameterizedTest
+    @CsvSource({"12, false", "10, true"})
+    void aMonkThatShootsHasNoStrikesToCountOn(int bowDamage, boolean fightsHandToHand) {
+        AttackProfile bow = SureBlow.usual(AC, "Bow", AttackKind.RANGED, bowDamage, DamageType.PIERCING).rangeFt(80).build();
+        Combatant monk = new Combatant(monk(Side.PARTY, 5, 5, 0, blow(10), bow).build());
+
+        assertThat(TacticalPolicy.worthOfATurn(monk, ASKER)).isCloseTo(0.6 * (fightsHandToHand ? 2 * 10 : bowDamage), within(CLOSE));
     }
 
     /** Nor is it worth less because the one that asks is immune to the blows: they are for whoever it will attack. */
@@ -221,9 +261,9 @@ class WhatAHitAddsTest {
     }
 
     /**
-     * The paladin of the reference builds beside a monster and the wizard 20 ft behind it, their smites cast and the wizard's slots all
-     * there. With its blade alone the paladin is worth 1.9 of the wizard's 3 at level 10, and 2.8 with the Radiant Strikes of level
-     * 11; the way to the wizard costs 0.4.
+     * The paladin of the reference builds beside a monster and the wizard 50 ft from it, the smites cast and the wizard down to
+     * a Fireball from a slot of level 3. With its blade alone the paladin counts for 1.9 at level 10, and for 2.8 with the Radiant
+     * Strikes of level 11; the wizard for 3.5, less 1 for the way to it.
      */
     @ParameterizedTest
     @CsvSource({"10, wizard", "11, paladin"})
@@ -234,17 +274,23 @@ class WhatAHitAddsTest {
             while (paladin.resourceCount(ResourceIds.FREE_DIVINE_SMITE) > 0) {
                 paladin.spendResource(ResourceIds.FREE_DIVINE_SMITE, 1);
             }
-            paladin.availableSlotLevels().forEach(slot -> {
-                while (paladin.slotCount(slot) > 0) {
-                    paladin.spendSlot(slot);
-                }
-            });
+            spendSlotsAbove(0, paladin);
+            Combatant wizard = reference("wizard", catalog, new Cell(16, 5));
+            spendSlotsAbove(3, wizard);
 
             Combatant archer = new Combatant(creature(MONSTER, Side.ENEMY, 6, 5)
-                    .attacks(List.of(SureBlow.usual(AC, "Spit", AttackKind.MELEE, 5, DamageType.ACID).reachFt(30).build())).build());
+                    .attacks(List.of(SureBlow.usual(AC, "Spit", AttackKind.MELEE, 5, DamageType.ACID).reachFt(60).build())).build());
 
-            assertThat(attackedBy(archer, reference("wizard", catalog, new Cell(11, 5)), paladin)).containsExactly(attacked);
+            assertThat(attackedBy(archer, wizard, paladin)).containsExactly(attacked);
         }
+    }
+
+    private static void spendSlotsAbove(int slotLevel, Combatant caster) {
+        caster.availableSlotLevels().stream().filter(level -> level > slotLevel).toList().forEach(level -> {
+            while (caster.slotCount(level) > 0) {
+                caster.spendSlot(level);
+            }
+        });
     }
 
     private static Combatant reference(String name, MartialCatalog catalog, Cell at) {
@@ -269,6 +315,26 @@ class WhatAHitAddsTest {
         hero.takeDamage(lost);
 
         assertThat(attackedBy(hero, hawk, wolf)).containsExactly(attacked);
+    }
+
+    /** A blow for 10 and two strikes are more than the fighter's two blows for 12; a blow and one strike are less. */
+    @ParameterizedTest
+    @CsvSource({"5, monk", "1, fighter"})
+    void aMonsterGoesForTheMonkThatHasItsFlurry(int focus, String attacked) {
+        Combatant monster = new Combatant(creature(MONSTER, Side.ENEMY, 6, 5).attacks(List.of(blow(5))).build());
+
+        assertThat(attackedBy(monster, fighter(Side.PARTY, 5, 5, 12), new Combatant(monk(Side.PARTY, 7, 5, focus, blow(10)).build())))
+                .containsExactly(attacked);
+    }
+
+    /** A blow and a strike are expected to deal 12, and three 18: enough for the weak one with 15 left. */
+    @ParameterizedTest
+    @CsvSource({"5, weak", "1, fighter"})
+    void aMonkKnowsWhomItsFlurryWillFell(int focus, String attacked) {
+        Combatant weak = new Combatant(CombatantSpec.builder("weak", "weak", Side.ENEMY, LEVEL, AbilityScores.allTens(), AC, 15).position(new Cell(7, 5)).build());
+
+        assertThat(turnOf(new Combatant(monk(Side.PARTY, 6, 5, focus, blow(10)).build()), weak, fighter(Side.ENEMY, 5, 5, 10))
+                .of(CombatEvent.Attack.class).getFirst().target()).isEqualTo(attacked);
     }
 
     /** Two blows with the bonus and Frenzy are expected to deal 20.28: enough for the ogre with 20 left, and 12 is not. */

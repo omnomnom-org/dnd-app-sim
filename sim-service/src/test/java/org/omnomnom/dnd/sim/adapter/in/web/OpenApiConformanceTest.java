@@ -234,6 +234,12 @@ class OpenApiConformanceTest {
 
         assertThat(written).isEqualTo(mapper.readTree("{\"kind\":\"dash\",\"id\":\"goblin\"}"));
         assertThat(OpenApiSchema.violations(written, "CombatEvent")).isEmpty();
+        JsonNode forABonusAction = mapper.readTree(
+                mapper.writerFor(CombatEvent.class).writeValueAsString(new CombatEvent.Dash("spy", "bonus-action")));
+        assertThat(forABonusAction).isEqualTo(mapper.readTree("{\"kind\":\"dash\",\"id\":\"spy\",\"cost\":\"bonus-action\"}"));
+        assertThat(OpenApiSchema.violations(forABonusAction, "CombatEvent")).isEmpty();
+        assertThat(OpenApiSchema.violations(mapper.readTree("{\"kind\":\"dash\",\"id\":\"spy\",\"cost\":\"reaction\"}"), "CombatEvent"))
+                .anyMatch(e -> e.contains("cost"));
         assertThat(OpenApiSchema.violations(mapper.readTree("{\"kind\":\"dash\"}"), "CombatEvent"))
                 .anyMatch(e -> e.contains("missing required property id"));
         assertThat(OpenApiSchema.violations(mapper.readTree("{\"kind\":\"dash\",\"id\":\"goblin\",\"feet\":30}"), "CombatEvent"))

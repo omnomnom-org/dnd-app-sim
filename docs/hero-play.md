@@ -124,7 +124,8 @@ The caster counts as one of Bless's three.
 lasts and costs the turn it is cast on. Its value, as the policy already estimated it (an extra attack for Haste,
 about an eighth more damage for Bless, a little for Armor Class), is taken over **three rounds**, less 1.5 for each
 level of the spell, and compared with the expected damage of the creature's Attack action or the value of its best
-spell, whichever it would use. Only a buff worth more is cast. The three rounds are the simulator's assumption.
+spell, whichever it would use; of the attacks those count that it gets to make this turn (since rules version 17), so one that gets to nobody
+gives up nothing. Only a buff worth more is cast. The three rounds are the simulator's assumption.
 
 The value counts every creature the buff could cover that does not have it already, the caster included when it
 attacks, in range yet or not. With an ally to cover in range, or with no ally at all, the buff is cast from where the
@@ -758,3 +759,7 @@ of it by Deflect Attacks), and every party with a wizard in it, for a Shield sto
 **What a hit adds** (rules version 16) moved the barbarian and the paladin: alone the barbarian wins 0.13 / 0.09 / 0.14 / 0.13 more at levels 3, 5, 11 and 17, and the paladin
 0.10 and 0.07 more from level 11 on; and monsters stay with them in a party, which wins 0.14 more behind a paladin at level 11 and 0.10 more behind a barbarian at level 17. A
 level 3 party with a rogue in it loses 0.02 to 0.04: [scenarios.md](scenarios.md#what-the-tanks-damage-changed).
+
+**Going for the wizard** (rules version 17) moved the parties from level 11 on, 0.10 and 0.06 less, for monsters now attack whoever deals the most, and nobody answers it yet. A party behind
+a barbarian or a paladin loses little. The Speeds that came with it cost a monk's party 0.08 at level 5, where it is beside the enemy before the others are; alone nobody wins or loses
+more than 0.02: [scenarios.md](scenarios.md#what-going-for-the-wizard-changed).

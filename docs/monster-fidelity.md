@@ -221,6 +221,7 @@ some 9 to 13% of the monsters a party dropped got up again on a natural 20.
 | Magic Resistance | Advantage on a save that a spell forces, the repeated ones of its effect too; not on one against a feature such as Stunning Strike |
 | Greater Magic Resistance (the rakshasa) | It succeeds on such a save, and spell attacks miss it, all without a roll |
 | Agile | Its walk provokes no opportunity attack |
+| Nimble Escape, Cunning Action, Deathless Agility (bonus actions) | With the last two it may Dash for its Bonus Action (since rules version 17). The engine would let it Disengage for it with all three, and no policy does yet. It does not hide, so the first two stay gaps |
 
 **Legendary Resistance.** "If the dragon fails a saving throw, it can choose to succeed instead", three, four or six times a
 day, and a fight is a day. **The monster spends it whenever it fails a save with a condition at stake, or a limit on what it may do on its turns**
@@ -418,19 +419,19 @@ a monster `partial`, not `minimal`. The compiler also lists under `on-fail` the 
 that makes an attack and forces a saving throw as well, and plays the attack; no stat block in the seed has such an
 option today.
 
-The 341 monsters have 305 gaps:
+The 341 monsters have 303 gaps:
 
-| Section | Before phase 2 | After phase 2 | With conditions | With traits and reactions | With routines and moves | Now, with longer effects |
-| --- | --- | --- | --- | --- | --- | --- |
-| `action` | 205 | 129 | 119 | 119 | 113 | 98 |
-| `multiattack` | 1 | 16 | 22 | 22 | 1 | 1 |
-| `bonus-action` | 66 | 65 | 58 | 58 | 48 | 46 |
-| `legendary-action` | 60 | 43 | 42 | 42 | 40 | 40 |
-| `reaction` | 20 | 20 | 20 | 12 | 12 | 12 |
-| `trait` | 169 | 169 | 171 | 63 | 63 | 59 |
-| `on-hit` | 154 | 154 | 84 | 63 | 63 | 36 |
-| `on-fail` | 0 | 41 | 17 | 17 | 18 | 13 |
-| all | 675 | 637 | 533 | 396 | 358 | 305 |
+| Section | Before phase 2 | After phase 2 | With conditions | With traits and reactions | With routines and moves | With longer effects | Now, with the actions for a Bonus Action |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `action` | 205 | 129 | 119 | 119 | 113 | 98 | 98 |
+| `multiattack` | 1 | 16 | 22 | 22 | 1 | 1 | 1 |
+| `bonus-action` | 66 | 65 | 58 | 58 | 48 | 46 | 44 |
+| `legendary-action` | 60 | 43 | 42 | 42 | 40 | 40 | 40 |
+| `reaction` | 20 | 20 | 20 | 12 | 12 | 12 | 12 |
+| `trait` | 169 | 169 | 171 | 63 | 63 | 59 | 59 |
+| `on-hit` | 154 | 154 | 84 | 63 | 63 | 36 | 36 |
+| `on-fail` | 0 | 41 | 17 | 17 | 18 | 13 | 13 |
+| all | 675 | 637 | 533 | 396 | 358 | 305 | 303 |
 
 Five of the `bonus-action` gaps that conditions took away are Leap, which is set aside as a way of moving that the flat grid
 does not have. The two `trait` gaps that came with them are damage defences with a condition of their own, which the compiler does not
@@ -506,7 +507,8 @@ For each monster the file holds, where they apply:
 word for word, the one the engine knows, in which only the monster's own name differs. The generator stops on any other text
 under such a name, so a trait never stands for more, or for less, than it says. Most are a plain word: `pack-tactics`,
 `magic-resistance`, `greater-magic-resistance`, `bloodied-fury`, `bloodied-melee-fury` (the giant boar), `bloodied-frenzy`,
-`blood-frenzy`, `blurred-form`, `agile`, `undead-fortitude`. Three carry something of their own and are objects:
+`blood-frenzy`, `blurred-form`, `agile`, `undead-fortitude`, and, of the bonus actions, `disengage-or-hide`, `dash-disengage-or-hide` and
+`dash-or-disengage`. Three carry something of their own and are objects:
 `{"kind": "legendary-resistance", "uses": 3}`, `{"kind": "absorption", "type": "fire"}` and
 `{"kind": "parry", "acBonus": 3}`, with `"counter": "Rapier"` for a Riposte.
 
@@ -694,6 +696,10 @@ monster's attacks in the same place and the same way a caster weighs a spell aga
   is held attacks or casts from where it is held if it can; only when it could do nothing to anybody does it spend its
   action to break free, and then it closes in with its movement. (In the prototype of this work, breaking free first won
   no more often.) This holds for heroes too.
+- **Walking on after a save action** (since rules version 17). A monster whose action went to it, from where it stood or after a walk, and that fights hand to hand
+  closes in with the movement it has left on whom it goes for, as it does after any other action. A dragon that has breathed stood still before. One
+  that fights from afar, an archer or a caster, has no business there: it goes no nearer than 30 ft to whom it attacks, or has a damage spell that carries 30 ft
+  and does at least as much as its attacks.
 - **Waking an ally** (since rules version 12). When an ally within 5 ft sleeps a sleep that somebody can end, a creature
   wakes the one whose turn is expected to do the most to the opponent that the creature itself would go for, if that is at
   least what its own action is worth. A turn is what it is to a healer that weighs its enemies: the attacks, each at its chance
@@ -810,15 +816,32 @@ Heroes and monsters go by one rule (`TacticalPolicy.scoreTarget`; the casters' s
 The score is the sum of
 
 - twice the share of its Hit Points that it has lost;
-- how dangerous it is: a tenth of what [a turn of it](#what-a-turn-is-worth) would deal if every attack hit, and never more than 3;
+- how dangerous it is: a tenth of what [a turn of it](#what-a-turn-is-worth) would deal if every attack hit, and never more than 5;
 - 5 when the attacks of the creature's own turn are expected to finish it;
 - less 0.1 for each 5 ft between the two.
 
 So whoever is nearly down goes first, and among the unhurt the one that deals the most, if it is not far off. A control spell is
-valued against the opponent whose turn is worth most of those it can take hold of. The limit of 3 carries weight: without it
-everybody goes for the caster from wherever they stand, and the party libraries had mean win rates of 0.59 / 0.76 / 0.52 / 0.29 at
-levels 3 / 5 / 11 / 17 (8 runs a scenario, in a prototype), where they had 0.58 / 0.76 / 0.66 / 0.38
-(all before the [longer effects](#longer-effects) of version 12; level 17 has 0.37 with them).
+valued against the opponent whose turn is worth most of those it can take hold of.
+
+**The limit of 5** is what it is worth to finish somebody off, the most that any other term gives, and 50 a turn reach it: danger may count for as much
+as felling somebody now, and for no more. Until rules version 17 it was 3. At level 11 ten of the twelve
+builds deal more than 30, so a wizard with a spell for 49 looked no worse than a cleric with one for 32, and the monsters stayed with whoever stood nearest. Now
+they tell them apart, and **go for the wizard**: in the reference party's fights at level 11 it draws 32% of their attacks where it drew 14%, and the tank 43% where it
+drew 61%; at level 17 it is 34% for 22%, and 34% for 45%. At levels 3 and 5 nobody deals more than 35, and next to nothing changes. The party libraries' mean win rate with
+all else of version 17 in place, 48 runs a scenario:
+
+| Danger ends at | Level 11 | Level 17 |
+| --- | --- | --- |
+| 30 a turn | 0.75 | 0.46 |
+| 40 | 0.68 | 0.40 |
+| **50** | 0.67 | 0.39 |
+| 60 | 0.67 | 0.38 |
+| nowhere | 0.67 | 0.35 |
+
+**So parties win less: 0.08 at level 11 and 0.07 at level 17.** All of it is the monsters' play. Measured for each side by itself (16 runs), the monsters alone with the
+limit at 50 take the parties 0.08 and 0.07, and the heroes alone with it play as well as before (0.00 at both levels). At 40 the monsters take less at level 17 (0.06), for they
+still count some as equal that are not. At 60 the monsters gain nothing more, and somebody great would outweigh somebody about to fall. With no limit the heroes play
+worse at level 17, by 0.02.
 
 **A creature without wits would do otherwise.** Everybody chooses so, whatever its Intelligence, and about a third of the monsters
 in the party libraries have a score of 5 or less: remorhazes, hydras, ogres, tigers. The seed has the score and no text that says
@@ -856,7 +879,8 @@ A round of the enemies, when a healer asks whether a heal of its own buys one, i
 Armor Class. A Haste, a Bless and a Vicious Mockery work on attacks and still go by the attacks alone, with every one hitting.
 
 **What it does not count:** control, healing and buffs (a bard counts for its Starry Wisp, whatever else it can do); a second creature
-that an area would catch; attacks beyond the Attack action (a monk's bonus strikes, the one of a Haste, a second Quickened spell);
+that an area would catch; attacks beyond the Attack action (the one of a Haste, a second Quickened spell), but for [a monk's
+strikes](#what-comes-on-top-of-a-hit);
 damage that goes on after the hit; and breaths and other save actions. Counting the save actions too was tried and moved no mean of the party
 libraries by more than 0.02.
 
@@ -876,6 +900,9 @@ words](#traits-reactions-and-dying) will add to the hits of a turn that begins n
 | Radiant Strikes | always, as a part of the weapon | everybody |
 | "if the target is Bloodied" (the blood hawk), "if the target is Grappled" (the mimic) | in place of the usual damage or beside it, as the text has it | whoever is Bloodied, whom the mimic holds |
 | "if the swarm is Bloodied" | the lesser damage | everybody |
+
+Beside the attacks of its action a monk makes its strikes hand to hand, for its Bonus Action, and they count in full as its other blows do (since rules version 17): two or
+three while it has more than one Focus Point, for a Flurry of Blows, else one. Without them a monk of level 11 was taken for 12.6 a turn, and it dealt 30.6.
 
 What comes with every hit counts for every attack. What comes once a turn counts at the chance that one of the attacks hits: 0.6 for a
 rogue's one, 0.84 for a barbarian's two. What cannot hurt the one that asks counts nothing for it. A creature that asks for itself knows what is
@@ -1078,6 +1105,13 @@ How the shared policy moves a creature, heroes and monsters alike (`MovementTact
   from where its move ends does that instead. A creature with an opponent it can get at attacks that one and does
   not Dash; nor does one whose action went to a heal or whose Speed is 0. A legendary move never Dashes.
 
+- **The Dash for a Bonus Action** (since rules version 17). A monk, a rogue, a spy or a vampire spawn that has no friend standing takes it when it then gets to
+  attack somebody it could not get at otherwise: a lone monk 45 ft off strikes on its first turn. With friends standing it goes at their pace, for the reason
+  that follows.
+
+**Speeds.** The seed's Unarmored Movement (monk, 10 to 30 ft), Fast Movement (barbarian) and Roving (ranger; 10 ft each, out of Heavy armor) count
+since rules version 17. Every hero walked 30 ft before.
+
 **Why a creature does not Dash up to its opponents.** The first rule was the plain one: a creature whose action
 would otherwise go unused Dashes towards its target. Measured, that hurt the side that did it. The creature that
 wins initiative walks 60 ft ahead of its side, ends beside or near the enemy with no attack made, and is attacked
@@ -1154,7 +1188,7 @@ What the policy does not do:
   and it does not Dash to get away.
 - A legendary move goes for the nearest opponent even when it cannot be got to, and takes every opportunity attack.
 - A creature always uses its reaction on the first opportunity attack offered, and a parrier on the first hit it can turn.
-- Nobody Disengages.
+- Nobody Disengages, though the engine has the action, and has it for a Bonus Action for whoever may.
 
 Two figures in this document were measured while creatures could still share a cell, and say what the defect did:
 
@@ -1276,8 +1310,9 @@ its move in a fight.
 **What conditions changed** (rules version 5), **what the Attack action changed** (rules version 6), **what traits, reactions and
 dying changed** (rules version 7), **what routines and moves changed** (rules version 9), **what [the chance to hit and the
 casters' spells](scenarios.md#what-the-chance-to-hit-and-the-casters-spells-changed) changed** (rules version 14), **what [the heroes'
-reactions and saves](scenarios.md#what-the-heroes-reactions-and-saves-changed) changed** (rules version 15) and **what [the tanks'
-damage](scenarios.md#what-the-tanks-damage-changed) changed** (rules version 16) are in
+reactions and saves](scenarios.md#what-the-heroes-reactions-and-saves-changed) changed** (rules version 15), **what [the tanks'
+damage](scenarios.md#what-the-tanks-damage-changed) changed** (rules version 16) and **what [going for the wizard](scenarios.md#what-going-for-the-wizard-changed)
+changed** (rules version 17) are in
 [scenarios.md](scenarios.md#what-conditions-changed), measured on the libraries of today. The tables of this section are older.
 
 **Stored reports from before phase 2 are not comparable with new ones**, as reports from before phase 1 were not
@@ -1390,12 +1425,11 @@ golden files it moves (see [Golden tests](#golden-tests)).
   Not built, with a place kept for each in the walk: a reaction when a creature enters a reach (Polearm Master) and
   a feat that stops a mover it hits (Sentinel), which need builds to have feats (today every feat a class grants is
   spent on Ability Score Improvement: see [hero-builds.md](hero-builds.md)); reactions to a move that ends (the
-  nalfeshnee's Pursuit); Disengage, and the monsters that Disengage or Dash as a bonus action; more than one reaction
+  nalfeshnee's Pursuit); a creature that Disengages; more than one reaction
   a round (the hydra's Reactive Heads); creatures that can fly, and the stat blocks whose movement provokes nothing
   (Flyby and the like).
 - **Known of routines and moves, and not built.** The centaur trooper's Trampling Charge, the roc's Swoop, the frost giant's War
-  Cry, the Dash, the Disengage and the Hide that a Bonus Action buys (the goblins, the big cats, the spy, the assassin, the
-  vampire spawn), Prowl, Vanish and Shape-Shift are gaps, and so are the legendary options that are neither an attack nor a save
+  Cry, the Hide that a Bonus Action buys (the goblins, the big cats, the spy, the assassin), Prowl, Vanish and Shape-Shift are gaps, and so are the legendary options that are neither an attack nor a save
   action. The balor takes nobody along when it teleports.
 - **Defences of monsters that heroes have.** Heroes use what their classes give them against hits and saves ([on the turns of
   others](hero-play.md#on-the-turns-of-others)). The same in a stat block is not built yet, though the engine now has what it takes: the assassin's
