@@ -73,9 +73,6 @@ public final class TacticalPolicy {
     /** The rounds a mark is assumed to go on helping at most, when it is weighed against the slot it costs. */
     private static final double MOST_ROUNDS_OF_A_MARK = 10;
 
-    /** From how far off a sleeping ally is woken. */
-    private static final int WAKING_REACH_FT = 5;
-
     /** The default shared policy. */
     public static final TurnPolicy DEFAULT = create(TacticsWeights.DEFAULT);
 
@@ -1386,9 +1383,11 @@ public final class TacticalPolicy {
         Combatant damageTarget = Picks.firstMax(toAttack, e -> scoreTarget(api, e, weights)).orElseThrow();
         Targets targets = new Targets(enemies, toAttack, damageTarget);
 
-        // An ally beside it that sleeps, if that one is worth more awake than what the action would else do.
-        if (wokeAnAlly(api, damageTarget, () -> actionOptions(api, targets, weights).value())) {
-            return;
+        // An ally that sleeps, if that one is worth more awake than what the action would else do, a breath included.
+        boolean wokeAnAlly = WakingTactics.wokeAnAlly(api, moves, damageTarget,
+                () -> Math.max(actionOptions(api, targets, weights).value(), SaveActionTactics.worthForAction(api, targets.damage())));
+        if (wokeAnAlly) {
+            closeInForTheNextTurn(api, moves, targets, weights);
         }
 
         // A buff (Bless, Haste), if we are not concentrating and it is worth more than what the action would else do.
@@ -1402,7 +1401,7 @@ public final class TacticalPolicy {
         tryMark(api, moves, targets, weights);
         if (aimed.isPresent()) {
             strike(api, moves, aimed.get(), targets, weights);
-        } else {
+        } else if (!wokeAnAlly) {
             WildShapeTactics.chooseForm(
                     api, moves, targets.damage(), targets.toAttack(), () -> cantripFromHere(api, targets), weights);
             castOrAttack(api, moves, targets, weights);
@@ -1421,35 +1420,25 @@ public final class TacticalPolicy {
     }
 
     /**
-     * Of the allies within 5 feet that sleep a sleep somebody else can end, the one whose turn is expected to deal {@code foe} the
-     * most, by its attacks or by its best damage spell, is woken with the action when that is at least what the creature's own
-     * action is worth ({@code otherwise}): an ally awake is another whole turn. The first of equals is. Nobody walks to a
-     * sleeper. Returns whether the action went to it, and the turn with it.
-     *
-     * @param foe whom the creature itself would go for
-     */
-    private static boolean wokeAnAlly(TurnApi api, Combatant foe, DoubleSupplier otherwise) {
-        List<Combatant> asleep = api.allies().stream().filter(Combatant::canBeWoken).toList();
-        return Picks.firstMax(within(api.self(), asleep, WAKING_REACH_FT), ally -> expectedTurnAt(foe, ally))
-                .filter(ally -> expectedTurnAt(foe, ally) >= otherwise.getAsDouble())
-                .filter(api::wake)
-                .isPresent();
-    }
-
-    /**
-     * The creature's action is spent, and on no attack: it went to a save action, mostly from where the creature stood, or to a
-     * spell of its stat block. One that fights hand to hand closes in with the movement it has left, as it does after any other
-     * action, so that it can strike on its next turn; whom it goes for is chosen anew, for the one it had in mind may have been
-     * felled. One that fights from afar has no business there.
+     * The creature's action is spent, and on no attack: it went to an ally, to a save action, mostly from where the creature stood, or to
+     * a spell of its stat block. One that fights hand to hand closes in with the movement it has left, as it does after any
+     * other action, so that it can strike on its next turn; whom it goes for is chosen anew, for the one it had in mind may have
+     * been felled. One whose spell is worth more goes as near as that carries. Any other that fights from afar has no business there.
      */
     private static void closeInForTheNextTurn(TurnApi api, MovementTactics moves, Targets before, TacticsWeights weights) {
         List<Combatant> enemies = standing(before.enemies());
-        if (enemies.isEmpty() || fightsFromAfar(api.self())) {
+        if (enemies.isEmpty()) {
             return;
         }
         List<Combatant> toAttack = worthAttacking(enemies);
         Combatant target = Picks.firstMax(toAttack, e -> scoreTarget(api, e, weights)).orElseThrow();
-        closeInAnew(api, moves, new Targets(enemies, toAttack, target));
+        Targets targets = new Targets(enemies, toAttack, target);
+        ActionOptions options = actionOptions(api, targets, weights);
+        if (options.casts()) {
+            moves.closeIn(options.spell().target(), options.spell().rangeFt());
+        } else if (!fightsFromAfar(api.self())) {
+            closeInAnew(api, moves, targets);
+        }
     }
 
     /** Close in on whom the creature would attack from where it now stands, with its action spent. */

@@ -136,8 +136,13 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
         }
         resources.spendAction();
         resolvers.ctx().log(CombatEvent.AbilityUse.harmless(self.id(), WAKE, SaveAction.Cost.ACTION.code()));
-        resolvers.effects().wake(ally);
+        resolvers.wake(ally);
         return true;
+    }
+
+    @Override
+    public boolean wakingGivesATurn(Combatant ally) {
+        return resolvers.effects().wakingGivesATurn(ally);
     }
 
     @Override
