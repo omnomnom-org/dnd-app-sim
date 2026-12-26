@@ -362,6 +362,20 @@ class SpellTurnPolicyTest {
         assertThat(wizard.slotCount(3)).isEqualTo(2);
     }
 
+    /** Alone it would come within the walk of the foe, and stays. At the pace of its friend, who walks 30 ft, it does not come so near, and goes. */
+    @ParameterizedTest
+    @CsvSource({"false, 75", "true, 45"})
+    void aFastCasterComesNearerAsFarAsItsFriendWalks(boolean withAFriend, int then) {
+        Combatant wizard = new Combatant(casterSpec(at(1, 5), Ability.INT, SpellCatalog.FIRE_BOLT, SpellCatalog.BURNING_HANDS).speedFt(50).build());
+        Combatant foe = creature(FOE, Side.ENEMY, at(16, 5), 200, sword(10));
+        if (withAFriend) {
+            turn(wizard, foe, creature("friend", Side.PARTY, at(0, 5), 200, sword(10)));
+        } else {
+            turn(wizard, foe);
+        }
+        assertThat(feetBetween(wizard, foe)).isEqualTo(then);
+    }
+
     @Test
     void aCasterGoesNearerForASpellThatIsCastFromAfar() {
         // The same spell carrying 60 ft, and the foe 100 ft off: it goes on until it is near enough for the next turn.

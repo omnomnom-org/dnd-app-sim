@@ -47,6 +47,11 @@ import org.omnomnom.dnd.sim.domain.grid.Zone;
  * and leaves a reach, if it is acceptable. Else it stays where it is. So it never has to choose between taking an
  * attack and not moving while a safe partial advance exists.
  *
+ * <p><b>At its friends' pace</b> ({@link #withItsFriends}). Whoever is fast does not run ahead to stand alone before its opponents
+ * with nothing done. A creature with friends standing that gets at nobody this turn, and would end its walk where an opponent could walk
+ * up and strike it, walks no farther than the slowest of them could. Whoever can do something at the end of its walk walks
+ * as far as it likes.
+ *
  * <p><b>An opponent in hand</b> ({@link #weaponTarget}) is one the creature can attack this turn: in range already,
  * or to be brought into range by a walk that is acceptable. A creature attacks the opponent it would rather attack
  * when that one is in hand; else the best of those that are, which includes whoever it is next to, so a creature in
@@ -370,20 +375,22 @@ final class MovementTactics {
      * will go: see the class comment. A creature in range, or without movement for a step, asks nothing and stays.
      */
     void closeIn(Combatant target, int rangeFt) {
-        if (inRange(target, rangeFt) || movementFt() < api.grid().cellFt()) {
-            return;
-        }
-        plan(target, rangeFt, false).flatMap(Approach::route).ifPresent(this::walk);
+        closingIn(target, rangeFt).flatMap(Approach::route).ifPresent(this::walk);
+    }
+
+    private Optional<Approach> closingIn(Combatant target, int rangeFt) {
+        return inRange(target, rangeFt) ? Optional.empty() : withItsFriends(plainMove(target, rangeFt), target, rangeFt);
     }
 
     /** Where the creature will stand once it has closed in on {@code target} ({@link #closeIn}). */
     Cell onceClosedIn(Combatant target, int rangeFt) {
-        return endOf(inRange(target, rangeFt) ? Optional.empty() : plainMove(target, rangeFt));
+        return endOf(closingIn(target, rangeFt));
     }
 
-    /** How far from {@code target} that is, in feet. */
+    /** How near to {@code target} its plain move brings the creature, in feet: from there it does what it can this turn. */
     int distanceOnceClosedIn(Combatant target, int rangeFt) {
-        return api.grid().distanceFt(onceClosedIn(target, rangeFt), target.position());
+        Optional<Approach> plain = inRange(target, rangeFt) ? Optional.empty() : plainMove(target, rangeFt);
+        return api.grid().distanceFt(endOf(plain), target.position());
     }
 
     /** Where the creature stands after this plain move, or without one. */
@@ -445,16 +452,30 @@ final class MovementTactics {
             return false;
         }
         Optional<Approach> plain = plainMove(target, rangeFt);
-        if (!actsAfter(plain, target, actsFromFt) && dashes(target, rangeFt, enemies)) {
+        boolean acts = actsAfter(plain, target, actsFromFt);
+        if (!acts && dashes(target, rangeFt, enemies)) {
             return true;
         }
-        plain.flatMap(Approach::route).ifPresent(this::walk);
+        (acts ? plain : withItsFriends(plain, target, rangeFt)).flatMap(Approach::route).ifPresent(this::walk);
         return false;
     }
 
     /** The plain move towards {@code target}, planned and not yet made; empty when the creature stays where it is. */
     private Optional<Approach> plainMove(Combatant target, int rangeFt) {
         return movementFt() < api.grid().cellFt() ? Optional.empty() : plan(target, rangeFt, false);
+    }
+
+    /**
+     * The plain move of a creature that can do nothing at the end of it: as it is or, when friends of it stand and an opponent could walk
+     * up to where it ends and strike, no farther than the slowest of those friends could walk. A friend whose Speed is 0 holds nobody
+     * back. It is not asked where the friends stand, nor whether they will come.
+     */
+    private Optional<Approach> withItsFriends(Optional<Approach> plain, Combatant target, int rangeFt) {
+        if (plain.isEmpty() || plain.get().arrives() || !canBeStruckOn(plain.get().destination(), api.enemies())) {
+            return plain;
+        }
+        int paceFt = api.allies().stream().mapToInt(Conditions::effectiveSpeedFt).filter(speedFt -> speedFt > 0).min().orElse(Integer.MAX_VALUE);
+        return paceFt < movementFt() ? planned(ground(), ground().plain.within(paceFt), Optional.empty(), target, rangeFt) : plain;
     }
 
     /**
@@ -502,8 +523,13 @@ final class MovementTactics {
      * Dashing. It is read off straight distances and asks the planner nothing.
      */
     private boolean worthADash(Cell end, List<Combatant> enemies) {
+        return !canBeStruckOn(end, enemies);
+    }
+
+    /** Whether one of the opponents can act and could walk up to a creature on this cell and strike it, with a plain move, as the crow flies. */
+    private boolean canBeStruckOn(Cell end, List<Combatant> enemies) {
         Grid grid = api.grid();
-        return enemies.stream().noneMatch(o -> Conditions.canAct(o) && walksUpAndStrikes(o, grid.distanceFt(end, o.position())));
+        return enemies.stream().anyMatch(o -> Conditions.canAct(o) && walksUpAndStrikes(o, grid.distanceFt(end, o.position())));
     }
 
     /** Whether a plain move brings {@code opponent} within reach of a creature this many feet off, as the crow flies. */
