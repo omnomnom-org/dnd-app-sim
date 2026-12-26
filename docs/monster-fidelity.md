@@ -696,8 +696,8 @@ monster's attacks in the same place and the same way a caster weighs a spell aga
   is held attacks or casts from where it is held if it can; only when it could do nothing to anybody does it spend its
   action to break free, and then it closes in with its movement. (In the prototype of this work, breaking free first won
   no more often.) This holds for heroes too.
-- **Walking on after a save action** (since rules version 17). A monster that used it from where it stood, without a step, and fights hand to hand
-  closes in with its movement on whom it goes for, as it does after any other action. A dragon that has breathed stood still before. One
+- **Walking on after a save action** (since rules version 17). A monster whose action went to it, from where it stood or after a walk, and that fights hand to hand
+  closes in with the movement it has left on whom it goes for, as it does after any other action. A dragon that has breathed stood still before. One
   that fights from afar, an archer or a caster, has no business there: it goes no nearer than 30 ft to whom it attacks, or has a damage spell that carries 30 ft
   and does at least as much as its attacks.
 - **Waking an ally** (since rules version 12). When an ally within 5 ft sleeps a sleep that somebody can end, a creature

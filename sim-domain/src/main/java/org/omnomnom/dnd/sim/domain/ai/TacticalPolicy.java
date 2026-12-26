@@ -1430,9 +1430,9 @@ public final class TacticalPolicy {
     }
 
     /**
-     * The action went to a save action from where the creature stood, without a step. One that fights hand to hand then closes in
-     * with its movement on whom it goes for, as it does after any other action, so that it can strike on its next turn. One that
-     * fights from afar has no business there.
+     * The action went to a save action, from where the creature stood or after a walk. One that fights hand to hand then closes in
+     * with the movement it has left on whom it goes for, as it does after any other action, so that it can strike on its next turn.
+     * One that fights from afar has no business there.
      */
     private static void walkOn(TurnApi api, MovementTactics moves, Targets targets, TacticsWeights weights) {
         Combatant self = api.self();
