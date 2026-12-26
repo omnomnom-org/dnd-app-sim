@@ -37,7 +37,7 @@ On its turn a creature goes through these steps in order; most do nothing for mo
 | Rampage | a monster that has hurt a Bloodied creature walks on and attacks once more (since rules version 9) | Bonus Action, a use |
 | Quickened cantrip | a sorcerer's second spell of a turn whose action was a cantrip or a weapon | Bonus Action, Sorcery Points |
 | Bonus save action | a monster's save action that costs a Bonus Action | Bonus Action |
-| Step away | a caster or an archer walks out of the way, and so does whoever has struck and can Disengage for a Bonus Action (since rules version 17; see [Stepping away](monster-fidelity.md#stepping-away)) | the movement it has left; to Disengage the Bonus Action |
+| Step away | a caster or an archer walks out of the way, and so does whoever has struck and can Disengage for a Bonus Action (since the version that brings the steps; see [Stepping away](monster-fidelity.md#stepping-away)) | the movement it has left; to Disengage the Bonus Action |
 
 A turn whose action went to a heal, a buff or a sleeper goes from there to the last step.
 
@@ -269,8 +269,8 @@ chooses again among what it can do **from where it stands**: each cantrip and ea
 that has an enemy within its range, aimed at the best of those in range and valued as usual (an area by everybody
 it would catch, the last-enemy rule by everybody on the field), and its weapons ([which one](#which-weapon), at the
 best-scored enemy that one carries to). The best is done, weighed as the first choice was; then the creature closes in on what it had chosen, for the
-next turn, unless what it had chosen was a weapon and it [fights from afar](monster-fidelity.md#stepping-away): a cleric whose Sacred Flame has
-reached does not walk up for its mace. When nothing reaches from where it stands but something would from where its plain move ends, it makes that
+next turn, unless it [fights from afar](monster-fidelity.md#stepping-away) and what it had chosen is done from nearer than 30 ft (since the version that brings the steps): a wizard whose
+Fire Bolt has reached does not walk up to throw its Burning Hands, nor a cleric whose Sacred Flame has for its mace. When nothing reaches from where it stands but something would from where its plain move ends, it makes that
 move and does it from there. It walks on without acting, or Dashes, only when neither is so. A caster with an opponent
 beside it no longer Dashes away to bring a spell that starts from itself to bear on a far target.
 
@@ -436,7 +436,7 @@ monsters that are easy to hit, and the ranger wins a little more for it.
 One exception: a caster settles before it walks whether it throws its cantrip or draws its weapon. So a low-level wizard whose Fire Bolt
 is marked down where it stands may take its dagger to another enemy.
 
-**Nobody steps away before it shoots.** An archer walks out of the way once its action is spent (since rules version 17: see
+**Nobody steps away before it shoots.** An archer walks out of the way once its action is spent (since the version that brings the steps: see
 [Stepping away](monster-fidelity.md#stepping-away)), so it is caught less often to begin with.
 
 **The weapon is chosen after the walk**, from where the creature then stands.
@@ -764,6 +764,6 @@ of it by Deflect Attacks), and every party with a wizard in it, for a Shield sto
 0.10 and 0.07 more from level 11 on; and monsters stay with them in a party, which wins 0.14 more behind a paladin at level 11 and 0.10 more behind a barbarian at level 17. A
 level 3 party with a rogue in it loses 0.02 to 0.04: [scenarios.md](scenarios.md#what-the-tanks-damage-changed).
 
-**Going for the wizard** (rules version 17) moved the parties from level 11 on, 0.10 and 0.06 less, for monsters now attack whoever deals the most, and nobody answers it yet. A party behind
+**Going for the wizard** (rules version 17) moved the parties from level 11 on, 0.10 and 0.06 less, for monsters now attack whoever deals the most, and nobody answered it in that version ([Stepping away](monster-fidelity.md#stepping-away) is the answer). A party behind
 a barbarian or a paladin loses little. The Speeds that came with it cost a monk's party 0.08 at level 5, where it is beside the enemy before the others are; alone nobody wins or loses
 more than 0.02: [scenarios.md](scenarios.md#what-going-for-the-wizard-changed).

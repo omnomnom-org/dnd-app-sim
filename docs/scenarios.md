@@ -927,7 +927,7 @@ runs a solo scenario and 16 a party scenario, the same fights on both engines:
 - **Parties lose 0.10 of their fights at level 11 and 0.06 at level 17, because monsters go for the wizard.** In the reference party's fights at level 11 it draws 32% of the monsters'
   attacks where it drew 14%, and the tank 43% where it drew 61%. With danger ending at 30 and all else of this version in place, level 11 has 0.75 and level 17 0.46 (48
   runs). At levels 3 and 5 nobody deals enough for the difference.
-- **Nobody answers it yet.** A caster stays beside whoever has come to it and casts there ([hero-play.md](hero-play.md)); no healer or tank stands in the way of whom it would guard.
+- **Nobody answers it in this version.** A caster stays beside whoever has come to it and casts there; that it [steps away](monster-fidelity.md#stepping-away) came later. No healer or tank stands in the way of whom it would guard.
 - **It is the fights with several strong monsters that turn.** At level 11 the hydras (six, four and three of them, 0.97 to 0.75, 0.92 to 0.73 and 0.76 to 0.51), the
   dragons and the remorhaz with their ettins (0.98 to 0.83, 0.89 to 0.57 and 0.83 to 0.66) and the red dragon with its trolls (0.68 to 0.46); at level 17 the
   remorhazes (nine, six and four, 0.91 to 0.76, 0.68 to 0.40 and 0.75 to 0.52) and the tyrannosaurs (0.92 to 0.80 and 0.95 to 0.80). Fights that were lost stay lost. One turns the other way: the white dragon with four

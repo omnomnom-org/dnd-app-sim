@@ -221,7 +221,7 @@ some 9 to 13% of the monsters a party dropped got up again on a natural 20.
 | Magic Resistance | Advantage on a save that a spell forces, the repeated ones of its effect too; not on one against a feature such as Stunning Strike |
 | Greater Magic Resistance (the rakshasa) | It succeeds on such a save, and spell attacks miss it, all without a roll |
 | Agile | Its walk provokes no opportunity attack |
-| Nimble Escape, Cunning Action, Deathless Agility (bonus actions) | It Disengages for its Bonus Action, and with the last two may Dash for it (since rules version 17; see [Stepping away](#stepping-away)). It does not hide, so the first two stay gaps |
+| Nimble Escape, Cunning Action, Deathless Agility (bonus actions) | It Disengages for its Bonus Action (since the version that brings the steps; see [Stepping away](#stepping-away)), and with the last two may Dash for it (since rules version 17). It does not hide, so the first two stay gaps |
 
 **Legendary Resistance.** "If the dragon fails a saving throw, it can choose to succeed instead", three, four or six times a
 day, and a fight is a day. **The monster spends it whenever it fails a save with a condition at stake, or a limit on what it may do on its turns**
@@ -698,7 +698,7 @@ monster's attacks in the same place and the same way a caster weighs a spell aga
   no more often.) This holds for heroes too.
 - **Walking on after a save action** (since rules version 17). A monster whose action went to it, from where it stood or after a walk, and that fights hand to hand
   closes in with the movement it has left on whom it goes for, as it does after any other action. A dragon that has breathed stood still before. One
-  that fights from afar, an archer or a caster, has no business there: it [steps away](#stepping-away).
+  that fights from afar, an archer or a caster, has no business there: it goes no nearer, and may [step away](#stepping-away).
 - **Waking an ally** (since rules version 12). When an ally within 5 ft sleeps a sleep that somebody can end, a creature
   wakes the one whose turn is expected to do the most to the opponent that the creature itself would go for, if that is at
   least what its own action is worth. A turn is what it is to a healer that weighs its enemies: the attacks, each at its chance
@@ -1168,24 +1168,47 @@ measured on the same sample under the first Dash rule, between a tenth and a hal
 
 ### Stepping away
 
-Since rules version 17, for heroes and monsters alike (`SteppingAway`). **Once its action is spent, a creature that has no business hand to hand walks
+Since the version that brings the steps, for heroes and monsters alike (`SteppingAway`). **Once its action is spent, a creature that has no business hand to hand walks
 out of the way with the movement it has left.** Two kinds do:
 
-- **Whoever fights from afar**: an archer, which goes no nearer than 30 ft to whom it attacks; and a caster, which has a damage spell that carries 30 ft and
-  does at least as much as its attacks. A creature with a javelin beside a better sword is neither. In the libraries that is, of the
-  monsters, the gnoll and the hobgoblin warrior, the bandit captain, the knight and the iron golem; of the heroes the ranger, the wizard, the sorcerer, the
+- **Whoever fights from afar and gets clearly more by it than by coming to blows**: an archer, which goes no nearer than 30 ft to whom it attacks; and a
+  caster, which has a damage spell that carries 30 ft and does at least as much as its attacks, asked with the slots it has when none is spent. A creature with a javelin
+  beside a better sword is neither. **Clearly more is a quarter** (`SteppingAway.WORTH_THE_GROUND`), and the chance to hit counts in it. In the libraries that is, of the
+  monsters, the bandit captain with its pistol; of the heroes the ranger, the wizard, the sorcerer, the
   warlock, the bard, the druid and the cleric, whatever armor it wears.
 - **Whoever hits and runs**: it has a way to Disengage for a Bonus Action, still has that Bonus Action, and has struck somebody hand to hand this turn. The tiger and the goblins do
-  ("Nimble Escape. The goblin takes the Disengage or Hide action"), and so do the other big cats, the spy, the assassin and the vampire spawn. Of the heroes the rogue and the monk could, but the
+  ("Nimble Escape. The goblin takes the Disengage or Hide action"), and so do the other big cats, the spy, the assassin, the vampire spawn and the vampire familiar. Of the heroes the rogue and the monk could, but the
   one takes its aim and the other its strikes for that Bonus Action.
 
+**Nobody gives ground for a few points.** Five monsters of the libraries shoot when nobody is near, for their shot does a little more damage than their blade. They go on shooting, and all but
+the bandit captain stand their ground when somebody comes. What a turn from afar is worth to them, for one of coming to blows:
+
+| | By damage alone | With the chance to hit |
+| --- | --- | --- |
+| the knight (crossbow, 3 less to hit) | 1.07 | 0.80 |
+| the iron golem (bolts, 2 less to hit) | 1.16 | 0.97 |
+| the hobgoblin warrior | 1.08 | 1.08 |
+| the gnoll warrior (bow, 1 less to hit) | 1.18 | 1.08 |
+| the bandit captain | 1.31 | 1.31 |
+| the ranger, a hero (bow, 2 more to hit by its Archery style) | 1.12 to 1.15 | 1.30 to 1.35 |
+| a caster among the heroes, all its slots spent | 0.83 to 12 | |
+| the same with its slots | 3.9 and more | |
+
+By damage alone no line parts the ranger from the golem. With the chance to hit the bow of the one that lives by it stands out. A cleric of level 3 is the only caster whose cantrip does
+less than its weapon, and it is judged by its slots. It changes few fights: with the monsters standing their ground parties win 0.003 more at level 3, where the gnolls are, and as much as
+before at the others (48 runs a scenario). Without the chance to hit it is the ranger that would stand its ground, and parties would win 0.006 less at level 5. Of the other stat blocks that shoot as well as they strike the barbed devil alone gives ground; the bandit (1.22), the scout and the assassin (1.18) do not.
+
 **Where to.** Each opponent is a danger on the cells it could walk to and strike at with a plain move, as the crow flies: as great a one as [its
-turn](#what-a-turn-is-worth) is expected to do to the creature. One that cannot act is none, and one that itself fights from afar is none that a few steps would change. The creature goes where
+turn](#what-a-turn-is-worth) is expected to do to the creature. One that cannot act is none, and one that itself fights from afar is none that a few steps would change. The longest reach
+of the opponent counts, the balor's whip and not its sword. The creature goes where
 the sum is least, by the shortest walk there is; so **it goes no farther than it has to**. If nobody can get at it, or no walk
-makes it safer, it stays where it is. It leaves no reach that would bring it a strike, unless it Disengages, which it does only when that is safer than the best walk without.
+makes it safer, it stays where it is. One that is Frightened goes nowhere nearer to what it fears. It leaves no reach that would bring it a strike, unless it Disengages, which it does only when that is safer than the best walk without.
 
 **Who does not.** One that holds somebody, for the hold would end; one whose action found nothing to do, for it has just walked up; and whoever fights
 hand to hand: a monster that has struck stays, though it has movement left.
+
+**What it does not weigh:** a friend that it leaves, whose Aura of Protection it stood in or who would have been in reach of its heal; whom the opponents turn on instead; the walk back; walls between it and
+them; and that an opponent may Dash.
 
 A creature stays, too, when no straight walk away would shake anybody off: a wizard does not run from a wolf 10 ft off, which walks 40 ft where it walks 30. "As far off as it can get" in
 place of "no farther than it has to" was measured too. It makes no difference that shows: at 48 runs a scenario the parties win between 0.003 less and 0.002 more. What a
