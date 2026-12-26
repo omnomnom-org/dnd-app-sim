@@ -123,7 +123,7 @@ public final class TacticalPolicy {
 
     /** The weapon worth most from where the creature stands, the first of equals; null if it has none. */
     private static AttackProfile primaryWeapon(Combatant c, Footing here) {
-        return strongest(c, c.activeAttacks(), here).orElse(null);
+        return strongest(c, c.activeAttacks(), here).map(Weighed::attack).orElse(null);
     }
 
     /**
@@ -267,20 +267,19 @@ public final class TacticalPolicy {
         if (!routines.isEmpty()) {
             return worthOfTheBest(c, routines, here, insteadOfAnAttack);
         }
-        AttackProfile w = primaryWeapon(c, here);
-        return w == null ? 0 : attackActionWith(c, w, here);
+        return strongest(c, c.activeAttacks(), here).map(weapon -> attackActionWith(c, weapon, here)).orElse(0.0);
     }
 
     /**
      * What the Attack action of a creature without routines is worth on this footing when all of it goes to one weapon, and the strikes that
      * a monk makes beside it, hand to hand and for its Bonus Action.
      */
-    private static double attackActionWith(Combatant c, AttackProfile weapon, Footing here) {
-        AttacksOfATurn turn = new AttacksOfATurn(c, here).with(weapon, 1 + c.extraAttacks());
+    private static double attackActionWith(Combatant c, Weighed weapon, Footing here) {
+        AttacksOfATurn turn = new AttacksOfATurn(c, here).with(weapon.attack(), weapon.worth(), 1 + c.extraAttacks());
         int strikes = here.target() == null || !here.hasBonusAction() ? 0 : strikesOf(c);
         if (strikes > 0) {
             List<AttackProfile> handToHand = c.activeAttacks().stream().filter(attack -> attack.kind() == AttackKind.MELEE).toList();
-            strongest(c, handToHand, here).ifPresent(hand -> turn.with(hand, strikes));
+            strongest(c, handToHand, here).ifPresent(hand -> turn.with(hand.attack(), hand.worth(), strikes));
         }
         return turn.worth();
     }
@@ -329,24 +328,34 @@ public final class TacticalPolicy {
             ToDoubleFunction<AttackRoutine.Slot> insteadOfAnAttack) {
         // Loops, not streams: whoever weighs a target asks for its threat, many times a turn.
         AttacksOfATurn turn = new AttacksOfATurn(c, here);
+        AttackRoutine.Slot weighed = null;
+        Weighed best = null;
+        double instead = 0;
         for (AttackRoutine.Slot slot : routine.slots()) {
-            AttackProfile best = null;
-            double attack = 0;
-            for (AttackProfile option : slot.options()) {
-                double worth = usable.test(option) ? here.worth(c, option) : 0;
-                if (worth > attack) {
-                    best = option;
-                    attack = worth;
-                }
+            if (slot != weighed) { // the second of "two Claw attacks" is worth what the first is
+                weighed = slot;
+                best = bestOption(c, slot, usable, here);
+                instead = insteadOfAnAttack.applyAsDouble(slot);
             }
-            double instead = insteadOfAnAttack.applyAsDouble(slot);
-            if (best == null || instead > attack) {
+            if (best == null || instead > best.worth()) {
                 turn.withInstead(Math.max(0, instead));
             } else {
-                turn.with(best, 1);
+                turn.with(best.attack(), best.worth(), 1);
             }
         }
         return turn.worth();
+    }
+
+    /** The attack that counts and is worth most of those that a part of a routine may be, the first of equals; null when none is worth anything. */
+    private static Weighed bestOption(Combatant c, AttackRoutine.Slot slot, Predicate<AttackProfile> usable, Footing here) {
+        Weighed best = null;
+        for (AttackProfile option : slot.options()) {
+            double worth = usable.test(option) ? here.worth(c, option) : 0;
+            if (worth > (best == null ? 0 : best.worth())) {
+                best = new Weighed(option, worth);
+            }
+        }
+        return best;
     }
 
     /**
@@ -383,12 +392,22 @@ public final class TacticalPolicy {
             Combatant self, AttackRoutine.Slot slot, Combatant target, List<Combatant> enemies, Footing here) {
         int distanceFt = GridMath.distanceFt(self.position(), target.position());
         List<AttackProfile> usable = slot.options().stream().filter(o -> usableAt(o, distanceFt) && !target.isSparedFrom(self, o)).toList();
-        return HoldTactics.attackThatHolds(self, usable, target, enemies).or(() -> strongest(self, usable, here.against(target)));
+        return HoldTactics.attackThatHolds(self, usable, target, enemies).or(() -> strongest(self, usable, here.against(target)).map(Weighed::attack));
     }
 
+    /** An attack and what one of it is worth on the footing it was chosen on ({@link Footing#worth}), so that nobody weighs it a second time. */
+    private record Weighed(AttackProfile attack, double worth) {}
+
     /** The one of these attacks that is worth most on this footing, the first of equals; empty when there is none. */
-    private static Optional<AttackProfile> strongest(Combatant c, List<AttackProfile> attacks, Footing here) {
-        return Picks.firstMax(attacks, attack -> here.worth(c, attack));
+    private static Optional<Weighed> strongest(Combatant c, List<AttackProfile> attacks, Footing here) {
+        Weighed best = null;
+        for (AttackProfile attack : attacks) {
+            double worth = here.worth(c, attack);
+            if (best == null || worth > best.worth()) {
+                best = new Weighed(attack, worth);
+            }
+        }
+        return Optional.ofNullable(best);
     }
 
     /** What the routine is worth against a target at this distance, counting only the attacks that can be made from here. */
@@ -1767,7 +1786,9 @@ public final class TacticalPolicy {
     private static double expectedTurnDamage(TurnApi api, WeaponAttack attack) {
         Combatant self = api.self();
         Footing here = Footing.of(api).against(attack.target());
-        return routinesOf(self).isEmpty() ? attackActionWith(self, attack.weapon(), here) : expectedTurnDamage(self, here);
+        return routinesOf(self).isEmpty()
+                ? attackActionWith(self, new Weighed(attack.weapon(), here.worth(self, attack.weapon())), here)
+                : expectedTurnDamage(self, here);
     }
 
     /**
@@ -1798,7 +1819,7 @@ public final class TacticalPolicy {
         List<AttackProfile> usable = self.activeAttacks().stream()
                 .filter(weapon -> api.resources().pays(weapon) && threatens(self, weapon, self.position(), rangeFt.applyAsInt(weapon), target))
                 .toList();
-        return strongest(self, usable, Footing.of(api).against(target)).map(weapon -> new WeaponAttack(weapon, target));
+        return strongest(self, usable, Footing.of(api).against(target)).map(weapon -> new WeaponAttack(weapon.attack(), target));
     }
 
     /** The best-scored of {@code candidates} within {@code rangeFt} that the weapon is of use against. */
