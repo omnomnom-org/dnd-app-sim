@@ -813,3 +813,8 @@ more than 0.02: [scenarios.md](scenarios.md#what-going-for-the-wizard-changed).
 The barbarian alone loses a fight by them, for it runs from a white dragon's Fear: its party of three wins 0.86 of the fights with that dragon and four shield
 guardians, for 0.98 before. A single adult or ancient dragon is harder than it was, most of all a red, a silver, a blue or a black one:
 [scenarios.md](scenarios.md#what-the-dragons-spells-changed).
+
+**What meets fear, charm and poison** (rules version 19) moved no fight of a hero alone, and of the parties' only those with a white dragon in them. The barbarian has
+its fight back: with four shield guardians beside the dragon its party of three wins 0.96 of the time, for 0.86 before. The other parties hardly move, a paladin's as little as
+the rest: where Fear finds nobody to scare, the dragon attacks with its legendary actions instead. Among single monsters against four heroes the dragons that cast Fear are the ones that get
+easier. Two adult white dragons at level 17 lose 0.81 of the fights, for 0.78 before, and against a barbarian's party 0.95 for 0.57.
