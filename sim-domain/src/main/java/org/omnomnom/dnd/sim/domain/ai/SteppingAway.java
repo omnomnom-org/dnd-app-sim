@@ -42,13 +42,7 @@ final class SteppingAway {
      * @param withinFt how near the creature must be for that one to walk up and strike it
      * @param expected what a turn of it is then expected to do to the creature
      */
-    private record Danger(Cell from, int withinFt, double expected) {
-
-        /** Whether it could strike the creature this many feet off, and no longer once the creature has walked straight away from it. */
-        boolean canBeShakenOff(int distanceFt, int movementFt) {
-            return distanceFt <= withinFt && distanceFt + movementFt > withinFt;
-        }
-    }
+    private record Danger(Cell from, int withinFt, double expected) {}
 
     private SteppingAway() {}
 
@@ -64,18 +58,30 @@ final class SteppingAway {
             return;
         }
         List<Combatant> enemies = api.enemies();
-        if (enemies.stream().anyMatch(enemy -> enemy.isHeldBy(self))) {
+        if (enemies.stream().anyMatch(enemy -> enemy.isHeldBy(self)) || enemies.stream().noneMatch(enemy -> canBeShakenOff(api, enemy))) {
             return;
         }
-        List<Danger> dangers = enemies.stream()
-                .filter(enemy -> Conditions.canAct(enemy) && !TacticalPolicy.fightsFromAfar(enemy))
+        List<Danger> dangers = enemies.stream().filter(SteppingAway::comesToBlows)
                 .map(enemy -> new Danger(
                         enemy.position(), MovementTactics.strikesWithinFt(enemy), TacticalPolicy.expectedTurnAt(self, enemy)))
                 .toList();
-        if (dangers.stream().anyMatch(danger -> danger.canBeShakenOff(api.grid().distanceFt(self.position(), danger.from()), left.movementFt()))) {
-            moves.goWhereItIsSafest(
-                    cell -> api.isNearerToItsFear(cell) ? Double.POSITIVE_INFINITY : dangerAt(cell, dangers, api.grid()), slipsAway);
-        }
+        moves.goWhereItIsSafest(
+                cell -> api.isNearerToItsFear(cell) ? Double.POSITIVE_INFINITY : dangerAt(cell, dangers, api.grid()), slipsAway);
+    }
+
+    /**
+     * Whether the opponent could walk up and strike the creature where it stands, and no longer once the creature has walked straight away
+     * from it. It is asked before anything is weighed: the distance answers it for most.
+     */
+    private static boolean canBeShakenOff(TurnApi api, Combatant enemy) {
+        int distanceFt = api.grid().distanceFt(api.self().position(), enemy.position());
+        int withinFt = MovementTactics.strikesWithinFt(enemy);
+        return distanceFt <= withinFt && distanceFt + api.resources().movementFt() > withinFt && comesToBlows(enemy);
+    }
+
+    /** One that cannot act is no danger, and one that fights from afar is none that a few steps would change. */
+    private static boolean comesToBlows(Combatant enemy) {
+        return Conditions.canAct(enemy) && !TacticalPolicy.fightsFromAfar(enemy);
     }
 
     /** What the opponents that could strike the creature on this cell are expected to do to it, all in all. */
