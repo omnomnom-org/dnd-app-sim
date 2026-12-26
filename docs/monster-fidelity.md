@@ -1027,7 +1027,7 @@ all else of version 17 in place, 48 runs a scenario:
 **So parties win less: 0.08 at level 11 and 0.07 at level 17.** All of it is the monsters' play. Measured for each side by itself (16 runs), the monsters alone with the
 limit at 50 take the parties 0.08 and 0.07, and the heroes alone with it play as well as before (0.00 at both levels). At 40 the monsters take less at level 17 (0.06), for they
 still count some as equal that are not. At 60 the monsters gain nothing more, and somebody great would outweigh somebody about to fall. With no limit the heroes play
-worse at level 17, by 0.02.
+worse at level 17, by 0.03 (measured with the dragons' spells in place).
 
 **A creature without wits would do otherwise.** Everybody chooses so, whatever its Intelligence, and about a third of the monsters
 in the party libraries have a score of 5 or less: remorhazes, hydras, ogres, tigers. The seed has the score and no text that says
