@@ -333,6 +333,13 @@ generations, 20 runs) about 1 s, and catalog loading at startup about 0.5 s. The
 stays single-threaded; parallelism comes from running several jobs on the executor, which also keeps results independent
 of thread timing.
 
+Those figures are from October 2026, when there were fewer rules, and have not been taken again. In December 2026 one round of
+a party fight took about 0.12 ms at levels 3 and 5, 0.14 ms at level 11 and 0.16 ms at level 17 (one thread, the best of 13
+passes on four cores that did other work as well), and the standard level-3 optimization about 1 s. Most of a round goes into
+the choice of whom to attack and with what, and into walks. So a question that is asked for every attack that is weighed or
+for every step that is taken is answered at once when there is nothing to it, and in a loop rather than a stream; and what an
+attack is worth is worked out once in a choice and passed on.
+
 ## Implementation notes (Phase 10)
 
 - **Status codes**: `400` covers anything the schema forbids (types, bounds, enums, `exactly one of enemies or scenarioId`,

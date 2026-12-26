@@ -59,11 +59,16 @@ final class Flight {
             Arrays.fill(spent, NO_WALK);
         }
         costs[0][index(start)] = 0;
+        // The fewest reaches that a walk to a cell which spends less leaves. A walk that spends more and leaves as many is worse in
+        // whatever it goes on to, so nobody follows it: the creature would else be led through every dawdle there is.
+        int[] fewestExits = new int[grid.width() * grid.height()];
+        Arrays.fill(fewestExits, NO_WALK);
         List<Zone.Cover> covers = reaches.get();
         End best = null;
         for (int spent = 0; spent <= steps; spent++) {
             for (int at = 0; at < costs[spent].length; at++) {
-                if (costs[spent][at] != NO_WALK) {
+                if (costs[spent][at] != NO_WALK && costs[spent][at] / EXIT < fewestExits[at]) {
+                    fewestExits[at] = costs[spent][at] / EXIT;
                     best = better(best, new End(at, spent, offFt(cell(at)), costs[spent][at]));
                     Cell here = cell(at);
                     int soFar = spent;
@@ -117,7 +122,7 @@ final class Flight {
         for (int dy = -1; dy <= 1; dy++) {
             for (int dx = -1; dx <= 1; dx++) {
                 Cell to = new Cell(at.x() + dx, at.y() + dy);
-                if (!to.equals(at) && passage.canEnter(to) && !comesNearer(at, to)) {
+                if (!to.equals(at) && !comesNearer(at, to) && passage.canEnter(to)) {
                     step.accept(to);
                 }
             }
@@ -127,7 +132,10 @@ final class Flight {
     /** The walk to {@code at} goes on to {@code to}: noted unless it spends too much or another that spends as much is as good. */
     private void step(Cell at, Cell to, int spent, List<Zone.Cover> covers, int[][] costs, int[][] before) {
         int then = spent + passage.costFt(to) / grid.cellFt();
-        int left = (int) covers.stream().filter(r -> r.covers(at) && !r.covers(to)).count();
+        int left = 0;
+        for (Zone.Cover reach : covers) {
+            left += reach.covers(at) && !reach.covers(to) ? 1 : 0;
+        }
         boolean diagonal = at.x() != to.x() && at.y() != to.y();
         int cost = costs[spent][index(at)] + left * EXIT + (diagonal ? DIAGONAL : 0);
         if (then < costs.length && cost < costs[then][index(to)]) {
@@ -137,7 +145,12 @@ final class Flight {
     }
 
     private boolean comesNearer(Cell at, Cell to) {
-        return feared.stream().anyMatch(f -> grid.distanceFt(to, f) < grid.distanceFt(at, f));
+        for (Cell f : feared) {
+            if (grid.distanceFt(to, f) < grid.distanceFt(at, f)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private int offFt(Cell c) {

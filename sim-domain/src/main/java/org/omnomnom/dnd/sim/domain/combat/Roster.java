@@ -1,8 +1,11 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
@@ -27,34 +30,55 @@ final class Roster {
         this.cellFt = cellFt;
     }
 
+    /** Whether {@code of} holds for anybody. A loop and no stream, as {@link #those} is: every step of every walk asks. */
+    boolean any(Predicate<Combatant> of) {
+        for (Combatant c : combatants) {
+            if (of.test(c)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Everybody that {@code of} holds for, in roster order. */
+    private List<Combatant> those(Predicate<Combatant> of) {
+        List<Combatant> out = new ArrayList<>(combatants.size());
+        for (Combatant c : combatants) {
+            if (of.test(c)) {
+                out.add(c);
+            }
+        }
+        return Collections.unmodifiableList(out);
+    }
+
     /** Whether that side has anybody left who stands, or will when it is back. */
     boolean anyStillStanding(Side side) {
-        return combatants.stream().anyMatch(c -> c.side() == side && c.isStillStanding());
+        return any(c -> c.side() == side && c.isStillStanding());
     }
 
     /** Conscious combatants on the other side from {@code self}. */
     List<Combatant> consciousOpponents(Combatant self) {
-        return combatants.stream().filter(c -> c.side() != self.side() && c.isInTheFight()).toList();
+        return those(c -> c.side() != self.side() && c.isInTheFight());
     }
 
     /** Those of the conscious opponents that {@code self} can turn on: not one that has charmed it. */
     List<Combatant> opponentsToFight(Combatant self) {
-        return combatants.stream().filter(c -> c.side() != self.side() && c.isInTheFight() && !self.isCharmedBy(c)).toList();
+        return those(c -> c.side() != self.side() && c.isInTheFight() && !self.isCharmedBy(c));
     }
 
     /** Whether an opponent that has charmed {@code self} stands on the cell. */
     boolean hasCharmerOn(Cell cell, Combatant self) {
-        return combatants.stream().anyMatch(c -> c.side() != self.side() && c.position().equals(cell) && c.isInTheFight() && self.isCharmedBy(c));
+        return any(c -> c.side() != self.side() && c.position().equals(cell) && c.isInTheFight() && self.isCharmedBy(c));
     }
 
     /** Conscious combatants on {@code self}'s side, not counting {@code self}. */
     List<Combatant> consciousAllies(Combatant self) {
-        return combatants.stream().filter(c -> c.side() == self.side() && c.isInTheFight() && c != self).toList();
+        return those(c -> c.side() == self.side() && c.isInTheFight() && c != self);
     }
 
     /** The conscious combatants on {@code self}'s side, {@code self} among them, in roster order. */
     List<Combatant> consciousSide(Combatant self) {
-        return combatants.stream().filter(c -> c.side() == self.side() && c.isInTheFight()).toList();
+        return those(c -> c.side() == self.side() && c.isInTheFight());
     }
 
     /**
@@ -62,25 +86,23 @@ final class Roster {
      * one back) nor away, not counting {@code self}.
      */
     List<Combatant> livingAllies(Combatant self) {
-        return combatants.stream().filter(c -> c.side() == self.side() && c.isAlive() && !c.isStoneForGood() && !c.isAway() && c != self).toList();
+        return those(c -> c.side() == self.side() && c.isAlive() && !c.isStoneForGood() && !c.isAway() && c != self);
     }
 
     /** An ally of {@code attacker} (not itself) that can act ({@link Conditions#canAct}) is within 5 ft of {@code target}. */
     boolean hasAdjacentAlly(Combatant attacker, Combatant target) {
-        return combatants.stream()
-                .anyMatch(c -> c != attacker
-                        && c.side() == attacker.side()
-                        && GridMath.distanceFt(c.position(), target.position(), cellFt) <= ADJACENT_FT
-                        && Conditions.canAct(c));
+        return any(c -> c != attacker
+                && c.side() == attacker.side()
+                && GridMath.distanceFt(c.position(), target.position(), cellFt) <= ADJACENT_FT
+                && Conditions.canAct(c));
     }
 
     /** An opponent of {@code creature} that is conscious, not Incapacitated and not Blinded is within 5 ft of it. */
     boolean hasWatchfulOpponentBeside(Combatant creature) {
-        return combatants.stream()
-                .anyMatch(c -> c.side() != creature.side()
-                        && Conditions.canAct(c)
-                        && !c.hasCondition(Condition.BLINDED)
-                        && GridMath.distanceFt(c.position(), creature.position(), cellFt) <= ADJACENT_FT);
+        return any(c -> c.side() != creature.side()
+                && GridMath.distanceFt(c.position(), creature.position(), cellFt) <= ADJACENT_FT
+                && Conditions.canAct(c)
+                && !c.hasCondition(Condition.BLINDED));
     }
 
     /**
@@ -108,7 +130,12 @@ final class Roster {
 
     /** The creature of that id; empty when it is not in this fight. */
     Optional<Combatant> find(String id) {
-        return combatants.stream().filter(c -> c.id().equals(id)).findFirst();
+        for (Combatant c : combatants) {
+            if (c.id().equals(id)) {
+                return Optional.of(c);
+            }
+        }
+        return Optional.empty();
     }
 
     /** Whether the creature of that id is here and not dead. */
@@ -123,7 +150,7 @@ final class Roster {
 
     /** Whether nobody but {@code self} is on the cell, friend or foe and whatever state it is in. */
     boolean isFree(Cell cell, Combatant self) {
-        return combatants.stream().noneMatch(c -> c != self && c.position().equals(cell) && isHere(c));
+        return !any(c -> c != self && c.position().equals(cell) && isHere(c));
     }
 
     /** Visit every combatant in list order. */

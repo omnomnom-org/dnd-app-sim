@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
@@ -225,13 +226,20 @@ final class SaveActionResolver {
         if (c.isAway()) {
             return;
         }
-        ctx.roster().consciousOpponents(c).forEach(owner -> aurasOf(owner, c));
-        ctx.roster().consciousAllies(c).forEach(owner -> aurasOf(owner, c));
+        for (Combatant owner : ctx.roster().consciousOpponents(c)) {
+            aurasOf(owner, c);
+        }
+        for (Combatant owner : ctx.roster().consciousAllies(c)) {
+            aurasOf(owner, c);
+        }
     }
 
     private void aurasOf(Combatant owner, Combatant c) {
         for (Feature f : owner.features()) {
-            f.aura(owner).filter(aura -> reaches(owner, aura, c)).ifPresent(aura -> carryOut(owner, aura, Caught.of(owner, List.of(c))));
+            Optional<SaveAction> aura = f.aura(owner);
+            if (aura.isPresent() && reaches(owner, aura.get(), c)) {
+                carryOut(owner, aura.get(), Caught.of(owner, List.of(c)));
+            }
         }
     }
 
