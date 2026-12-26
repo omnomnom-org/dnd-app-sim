@@ -346,11 +346,12 @@ final class SaveActionTactics {
     /**
      * How many turns of the creature an effect lasts: the two that a control is assumed to deny, or one for what ends with
      * somebody's next turn. What ends with the next turn of the creature that uses the action takes none from an opponent that has
-     * no turn before that one, which is so of some when the action is used at the end of somebody else's turn.
+     * no turn before that one, which is so of some when the action is used at the end of somebody else's turn. And what a creature takes
+     * off itself at the end of its turn (Self-Restoration) lasts it no longer than that one.
      */
     private static double turns(Outlook outlook, Rider rider, Combatant victim) {
         return switch (rider.until()) {
-            case MINUTE, OPEN -> TacticalPolicy.ROUNDS_DENIED;
+            case MINUTE, OPEN -> rider.isTakenOffBy(victim) ? 1 : TacticalPolicy.ROUNDS_DENIED;
             case START_OF_SOURCE_TURN, END_OF_SOURCE_TURN -> outlook.actsBefore(victim, outlook.self()) ? 1 : 0;
             case START_OF_TARGET_TURN, END_OF_TARGET_TURN, END_OF_THIS_TURN -> 1;
         };

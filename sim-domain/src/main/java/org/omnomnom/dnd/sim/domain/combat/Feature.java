@@ -235,6 +235,11 @@ public interface Feature {
         return Set.of();
     }
 
+    /** The conditions of which the owner may take one off itself at the end of each of its turns (Self-Restoration), in no order. */
+    default Set<Condition> removesOneAfterItsTurn() {
+        return Set.of();
+    }
+
     /**
      * The owner is about to drop to 0 Hit Points: the save by which it stays up instead (Undead Fortitude, Relentless Rage), or
      * empty when it has none against this. The save is made then, so what the use of it costs is spent with the answer.

@@ -41,6 +41,7 @@ import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.content.feature.AuraOfProtectionFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.MartialArtsFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.RageFeature;
+import org.omnomnom.dnd.sim.domain.content.feature.SelfRestorationFeature;
 import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
@@ -472,6 +473,17 @@ class ConditionPolicyTest {
         assertThat(roars(1, terror, braving(0, aura), threatening("second", at(12, 11)))).isFalse();
         assertThat(roars(1, terror, braving(0, aura), threatening("second", at(14, 11)))).isTrue();
         assertThat(roars(1, terror, braving(0, new AuraOfProtectionFeature()), threatening("second", at(12, 11)))).isTrue();
+    }
+
+    /** A monk takes a fright off itself at the end of the first turn that it costs it, and what lasts no longer than that is worth the same. */
+    @ParameterizedTest
+    @CsvSource({"FRIGHTENED, MINUTE, 12, 24", "POISONED, OPEN, 12, 24", "RESTRAINED, MINUTE, 24, 24", "FRIGHTENED, START_OF_SOURCE_TURN, 12, 12"})
+    void aConditionThatAMonkTakesOffItselfCostsItOneTurn(Condition condition, Until until, int ofAMonk, int ofAnybody) {
+        SaveAction roar = roar(Cost.ACTION, null, Rider.of(condition, until));
+        assertThat(roars(ofAMonk, roar, braving(0, new SelfRestorationFeature()))).isFalse();
+        assertThat(roars(ofAMonk - 1, roar, braving(0, new SelfRestorationFeature()))).isTrue();
+        assertThat(roars(ofAnybody, roar, braving(0))).isFalse();
+        assertThat(roars(ofAnybody - 1, roar, braving(0))).isTrue();
     }
 
     @Test

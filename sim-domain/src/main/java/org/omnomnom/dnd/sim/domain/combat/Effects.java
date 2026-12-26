@@ -244,13 +244,14 @@ final class Effects {
 
     /**
      * The turn of {@code c} is over, everything of it included. An effect that lasts to the end of the "next turn" of
-     * {@code c} and was applied during this very turn goes on to the end of the one after. Returns whether an effect on
-     * anybody ended.
+     * {@code c} and was applied during this very turn goes on to the end of the one after. What {@code c} may take off itself at the
+     * end of its turns comes last, when all else has ended that does ({@link SelfRestoration}). Returns whether an effect on anybody ended.
      */
     boolean turnEnds(Combatant c) {
         int thisTurn = ctx.moment();
-        return endEverywhere(effect -> effect.spec().ending().equals(Ending.END_OF_THIS_TURN)
+        boolean ended = endEverywhere(effect -> effect.spec().ending().equals(Ending.END_OF_THIS_TURN)
                 || effect.spec().ending().equals(Ending.endOfTurnOf(c.id())) && effect.since() != thisTurn);
+        return SelfRestoration.afterTheTurnOf(c, this, ctx) || ended;
     }
 
     private boolean endEverywhere(Predicate<StatusEffects.ActiveEffect> which) {

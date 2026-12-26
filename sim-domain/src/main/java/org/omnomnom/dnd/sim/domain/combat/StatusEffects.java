@@ -118,6 +118,11 @@ final class StatusEffects {
         return felt;
     }
 
+    /** Whether an effect grants the condition, felt or not. */
+    boolean isGiven(Condition c) {
+        return conditions.contains(c);
+    }
+
     /**
      * Put an effect on the creature, without the conditions it is immune to; an effect of which nothing is left is not
      * applied, nor is a second wound of a kind that a creature has one of. The same effect come again replaces the one that is there and has its ending afresh.
@@ -270,6 +275,15 @@ final class StatusEffects {
     /** Whether the effect costs its bearer its turn: it cannot act, or it does as it was bidden. */
     static boolean takesTheTurn(EffectSpec effect) {
         return incapacitates(effect) || effect.limits().compulsion() == Limits.Compulsion.GROVEL;
+    }
+
+    /** Whether an effect takes the creature's turns, or makes it run on them, that would no longer if the condition were out of it. */
+    boolean losesItsTurnsBy(Condition c) {
+        return isThere(e -> costsTheTurns(e) && e.against(c::equals).filter(StatusEffects::costsTheTurns).isEmpty());
+    }
+
+    private static boolean costsTheTurns(EffectSpec effect) {
+        return takesTheTurn(effect) || effect.limits().compulsion() == Limits.Compulsion.FLIGHT;
     }
 
     /** The effects that make the creature do this on its turns, in the order they were applied. */

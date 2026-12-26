@@ -10,6 +10,7 @@ import java.util.Set;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.omnomnom.dnd.sim.domain.ai.TacticalPolicy;
 import org.omnomnom.dnd.sim.domain.combat.Limits.Compulsion;
@@ -17,10 +18,12 @@ import org.omnomnom.dnd.sim.domain.combat.Rider.Until;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction.Cost;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction.Usage;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
+import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent.AbilityUse;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent.ConditionChange;
 import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
 import org.omnomnom.dnd.sim.domain.content.feature.AuraOfProtectionFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.RageFeature;
+import org.omnomnom.dnd.sim.domain.content.feature.SelfRestorationFeature;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.Condition;
@@ -32,7 +35,7 @@ import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
 import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
 
-/** What heroes have against fear, charm and poison: Mindless Rage and the paladin's auras. */
+/** What heroes have against fear, charm and poison: Mindless Rage, the paladin's auras and Self-Restoration. */
 class CourageTest {
 
     private static final Grid OPEN = Grid.open(40, 12);
@@ -46,6 +49,7 @@ class CourageTest {
     private static final Rider TERRIFIED =
             new Rider(Set.of(Condition.FRIGHTENED), Until.MINUTE, null, Limits.NONE.compelling(Compulsion.FLIGHT), null, false);
     private static final SaveAction TERROR = word(FEAR, SpellMark.heldAt(3), TERRIFIED);
+    private static final AbilityUse RESTORED = AbilityUse.harmless(HERO, "Self-Restoration", AbilityUse.NO_COST);
 
     private static SaveAction word(String name, SpellMark mark, Rider... onFail) {
         return new SaveAction(name, Cost.ACTION, new Area.Emanation(60), Ability.WIS, 15, null, null, List.of(), false, false, new Usage.AtWill(),
@@ -359,5 +363,84 @@ class CourageTest {
         Combatant spent = barbarian(at(7, 5), true);
         spent.spendResource(ResourceIds.RAGE, 1);
         return spent;
+    }
+
+    // ---- Self-Restoration --------------------------------------------------------------------------------
+
+    private static Combatant monk() {
+        return hero(HERO, at(7, 5), new SelfRestorationFeature());
+    }
+
+    /** Whether something ended, and what is left of the conditions afterwards. */
+    private static List<Condition> afterItsTurn(Skirmish skirmish, Combatant c) {
+        SelfRestoration.afterTheTurnOf(c, skirmish.effects(), skirmish.ctx());
+        return c.conditionList();
+    }
+
+    /** One of the three a turn, whatever gave it and however often: the flight before the poison before the charm by one of two. */
+    @Test
+    void aMonkRidsItselfOfOneConditionATurn() {
+        Combatant monk = monk();
+        Skirmish skirmish = Skirmish.on(OPEN, monk, dragon(at(5, 5)), Skirmish.foe("imp", at(20, 5)));
+        assertThat(SelfRestoration.afterTheTurnOf(monk, skirmish.effects(), skirmish.ctx())).isFalse();
+        assertThat(skirmish.events()).isEmpty();
+        frighten(skirmish, monk);
+        skirmish.effects().apply(monk, from("Bite", Condition.POISONED));
+        skirmish.effects().apply(monk, EffectSpec.of("imp", "Sting", new Ending.Rounds(3), Condition.POISONED));
+        skirmish.effects().apply(monk, from("Song", Condition.CHARMED));
+        skirmish.effects().apply(monk, from("Web", Condition.RESTRAINED));
+        int before = skirmish.events().size();
+
+        assertThat(afterItsTurn(skirmish, monk)).containsExactlyInAnyOrder(Condition.POISONED, Condition.CHARMED, Condition.RESTRAINED);
+        assertThat(afterItsTurn(skirmish, monk)).containsExactlyInAnyOrder(Condition.CHARMED, Condition.RESTRAINED);
+        assertThat(afterItsTurn(skirmish, monk)).containsExactly(Condition.RESTRAINED);
+        assertThat(afterItsTurn(skirmish, monk)).containsExactly(Condition.RESTRAINED);
+
+        assertThat(skirmish.events().subList(before, skirmish.events().size())).containsExactly(
+                RESTORED, ConditionChange.lost(HERO, Condition.FRIGHTENED, DRAGON, ConditionChange.ENDED),
+                RESTORED, ConditionChange.lost(HERO, Condition.POISONED, "imp", ConditionChange.ENDED),
+                RESTORED, ConditionChange.lost(HERO, Condition.CHARMED, DRAGON, ConditionChange.ENDED));
+    }
+
+    /** Which goes first: what takes its turns, then the charm of the only one left to fight, then a poison, a fright, any other charm. */
+    @ParameterizedTest
+    @CsvSource({"FRIGHTENED, POISONED, false, POISONED", "FRIGHTENED, CHARMED, true, FRIGHTENED", "POISONED, CHARMED, false, CHARMED", "POISONED, CHARMED, true, POISONED"})
+    void itRidsItselfOfWhatCostsItTheMost(Condition one, Condition other, boolean twoFoes, Condition gone) {
+        Combatant monk = monk();
+        Combatant dragon = dragon(at(5, 5));
+        Skirmish skirmish = twoFoes ? Skirmish.on(OPEN, monk, dragon, Skirmish.foe("imp", at(20, 5))) : Skirmish.on(OPEN, monk, dragon);
+        skirmish.effects().apply(monk, from("One", one));
+        skirmish.effects().apply(monk, from("Other", other));
+        assertThat(afterItsTurn(skirmish, monk)).containsExactly(gone == one ? other : one);
+    }
+
+    /** "While Poisoned, the target has the Paralyzed condition": rid of the poison it moves again, on the turn after the one it lost. */
+    @Test
+    void whatHangsOnTheConditionGoesWithIt() {
+        Rider tentacles = new Rider(Set.of(Condition.POISONED, Condition.PARALYZED), Until.MINUTE, new RepeatSave(Ability.WIS, 15, true),
+                Limits.NONE.hangingOn(Condition.POISONED), null, false);
+        SaveAction hold = word("Tentacles", null, Rider.of(Condition.CHARMED, Until.MINUTE), tentacles);
+        EventLog log = fight(2, hold, dragon(at(5, 5), hold),
+                new Combatant(heroSpec(HERO, at(6, 5), new SelfRestorationFeature()).attacks(List.of(Skirmish.melee("Fist", 5, 4))).build()),
+                Skirmish.foe("imp", at(7, 5)));
+        assertThat(log.of(CombatEvent.ControlDenied.class)).hasSize(1);
+        assertThat(log.of(AbilityUse.class)).filteredOn(RESTORED::equals).hasSize(2);
+        assertThat(log.of(ConditionChange.class)).filteredOn(change -> !change.applied()).extracting(ConditionChange::condition)
+                .containsExactly(Condition.PARALYZED, Condition.POISONED, Condition.CHARMED);
+        assertThat(log.of(CombatEvent.Attack.class)).isNotEmpty();
+        assertThat(tentacles.isTakenOffBy(monk())).isTrue();
+        assertThat(TERRIFIED.isTakenOffBy(monk())).isTrue();
+        assertThat(Rider.of(Condition.RESTRAINED, Until.MINUTE).isTakenOffBy(monk())).isFalse();
+        assertThat(TERRIFIED.isTakenOffBy(hero(HERO, at(1, 1)))).isFalse();
+    }
+
+    /** A dragon whose Fear the last of its victims has thrown off lets go of the spell. */
+    @Test
+    void whenNobodyFearsAnyMoreTheSpellIsOver() {
+        Combatant dragon = dragon(at(5, 5), TERROR);
+        EventLog log = fight(1, TERROR, dragon, monk());
+        assertThat(dragon.concentratingOn()).isNull();
+        assertThat(log.of(CombatEvent.Dash.class)).as("the turn that the fright cost it").hasSize(1);
+        assertThat(log.of(ConditionChange.class)).last().isEqualTo(ConditionChange.lost(HERO, Condition.FRIGHTENED, DRAGON, ConditionChange.ENDED));
     }
 }

@@ -138,6 +138,11 @@ public record Rider(
                 : new Rider(left.conditions(), until, repeatSave, limits, save, onAttacker, then, charge, move));
     }
 
+    /** Whether {@code creature} is rid of all of it at the end of its next turn: it takes the condition off itself (Self-Restoration). */
+    public boolean isTakenOffBy(Combatant creature) {
+        return creature.features().stream().flatMap(f -> f.removesOneAfterItsTurn().stream()).anyMatch(c -> burden().against(c::equals).isEmpty());
+    }
+
     /**
      * Whether it gives conditions, or makes a creature do something on its turns, and none of it is new to {@code creature}, which
      * has it already or is immune to it.

@@ -36,6 +36,7 @@ import org.omnomnom.dnd.sim.domain.content.feature.RageFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.RecklessAttackFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.RelentlessHunterFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.RelentlessRageFeature;
+import org.omnomnom.dnd.sim.domain.content.feature.SelfRestorationFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.SneakAttackFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.SteadyAimFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.StunningStrikeFeature;
@@ -108,6 +109,8 @@ public final class CharacterCompiler {
     private static final String AURA_OF_COURAGE = "paladin-aura-of-courage";
     /** Seed: "You and your allies have Immunity to the Charmed condition while in your Aura of Protection." */
     private static final String AURA_OF_DEVOTION = "devotion-aura-of-devotion";
+    /** Seed: "you can remove one of the following conditions from yourself at the end of each of your turns". */
+    private static final String SELF_RESTORATION = "monk-self-restoration";
     /** Seed: "Your speed increases by 10 feet while you aren't wearing Heavy armor." */
     private static final String FAST_MOVEMENT = "barbarian-fast-movement";
     /** Seed: "Your Speed increases by 10 feet while you aren't wearing Heavy armor." */
@@ -472,6 +475,9 @@ public final class CharacterCompiler {
         }
         if (spec.classInfo().hasFeature(MONK_EVASION, spec.level())) {
             granted.features.add(EvasionFeature::new);
+        }
+        if (spec.classInfo().hasFeature(SELF_RESTORATION, spec.level())) {
+            granted.features.add(SelfRestorationFeature::new);
         }
         if (spec.classInfo().hasFeature(DISCIPLINED_SURVIVOR, spec.level())) {
             granted.features.add(DisciplinedSurvivorFeature::new);
