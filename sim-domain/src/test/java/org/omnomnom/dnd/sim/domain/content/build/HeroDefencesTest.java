@@ -118,9 +118,9 @@ class HeroDefencesTest {
         }
     }
 
-    /** Nature's Ward for a druid of the land of 10: no poison comes upon it. */
+    /** Countercharm for a bard of 7, and Nature's Ward for a druid of the land of 10: no poison comes upon it. */
     @ParameterizedTest
-    @CsvSource({"druid, natures-ward, 10"})
+    @CsvSource({"bard, countercharm, 7", "druid, natures-ward, 10"})
     void eachCasterHasItsOwnFromTheLevelTheSeedGives(String slug, String feature, int from) {
         CASTERS.forEach((caster, byLevel) -> assertThat(IntStream.rangeClosed(LOWEST_OF_A_CASTER, HIGHEST)
                 .filter(level -> byLevel.get(level - LOWEST_OF_A_CASTER).stream().map(Feature::id).anyMatch(feature::equals)).boxed().toList())

@@ -14,6 +14,7 @@ import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.content.ClassInfo;
 import org.omnomnom.dnd.sim.domain.content.ContentSource;
 import org.omnomnom.dnd.sim.domain.content.equipment.Gear;
+import org.omnomnom.dnd.sim.domain.content.feature.CountercharmFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.DarkOnesBlessingFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.NaturesWardFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.SlotRecoveryFeature;
@@ -41,6 +42,8 @@ final class CasterPackages {
     private static final String NATURAL_RECOVERY = "land-natural-recovery";
     /** Seed: "You are immune to the Poisoned condition". */
     private static final String NATURES_WARD = "land-natures-ward";
+    /** Seed: "you can take a Reaction to cause the save to be rerolled, and the new roll has Advantage." */
+    private static final String COUNTERCHARM = "bard-countercharm";
     private static final String SORCEROUS_RESTORATION = "sorcerer-sorcerous-restoration";
     private static final List<Spell> MAGICAL_DISCOVERIES_TAKEN = List.of(SpellCatalog.BLESS, SpellCatalog.HASTE);
     private static final String SPELL_TABLE_HEADER = "Level | Spells";
@@ -71,7 +74,12 @@ final class CasterPackages {
                 recoversSlots(d, classInfo.hasFeature(ARCANE_RECOVERY, level), level);
             }
             case "cleric" -> cleric(d);
-            case "bard" -> bard(d, classInfo.hasFeature(MAGICAL_DISCOVERIES, level));
+            case "bard" -> {
+                bard(d, classInfo.hasFeature(MAGICAL_DISCOVERIES, level));
+                if (classInfo.hasFeature(COUNTERCHARM, level)) {
+                    d.features.add(CountercharmFeature::new);
+                }
+            }
             case "sorcerer" -> sorcerer(d, classInfo.hasFeature(SORCEROUS_RESTORATION, level), level);
             case "warlock" -> warlock(d, alwaysPrepared(source.featureText(FIEND_SPELLS)), level);
             case "druid" -> {

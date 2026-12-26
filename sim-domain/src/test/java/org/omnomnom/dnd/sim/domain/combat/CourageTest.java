@@ -8,11 +8,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.omnomnom.dnd.sim.domain.ai.TacticalPolicy;
+import org.omnomnom.dnd.sim.domain.combat.AttackResolver.SaveResult;
 import org.omnomnom.dnd.sim.domain.combat.Limits.Compulsion;
 import org.omnomnom.dnd.sim.domain.combat.Rider.Until;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction.Cost;
@@ -22,6 +25,8 @@ import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent.AbilityUse;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent.ConditionChange;
 import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
 import org.omnomnom.dnd.sim.domain.content.feature.AuraOfProtectionFeature;
+import org.omnomnom.dnd.sim.domain.content.feature.CountercharmFeature;
+import org.omnomnom.dnd.sim.domain.content.feature.IndomitableFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.RageFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.SelfRestorationFeature;
 import org.omnomnom.dnd.sim.domain.core.Ability;
@@ -29,26 +34,33 @@ import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Side;
+import org.omnomnom.dnd.sim.domain.dice.Circumstances;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
 import org.omnomnom.dnd.sim.domain.grid.Area;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
 import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
+import org.omnomnom.dnd.sim.domain.rng.Rng;
 
-/** What heroes have against fear, charm and poison: Mindless Rage, the paladin's auras and Self-Restoration. */
+/** What heroes have against fear, charm and poison: Mindless Rage, the paladin's auras, Self-Restoration and Countercharm. */
 class CourageTest {
 
     private static final Grid OPEN = Grid.open(40, 12);
     private static final String DRAGON = "dragon";
     private static final String HERO = "hero";
     private static final String PALADIN = "paladin";
+    private static final String BARD = "bard";
     private static final String FEAR = "Fear";
+    private static final String TAG = "tag";
     private static final int SPEED = 30;
     private static final int NEVER = -1000;
+    private static final int LEVEL = 17;
 
     private static final Rider TERRIFIED =
             new Rider(Set.of(Condition.FRIGHTENED), Until.MINUTE, null, Limits.NONE.compelling(Compulsion.FLIGHT), null, false);
     private static final SaveAction TERROR = word(FEAR, SpellMark.heldAt(3), TERRIFIED);
+    private static final AbilityUse COUNTERCHARM = AbilityUse.harmless(BARD, "Countercharm", AbilityUse.REACTION);
+    private static final AbilityUse INDOMITABLE = AbilityUse.harmless(HERO, "Indomitable", AbilityUse.NO_COST);
     private static final AbilityUse RESTORED = AbilityUse.harmless(HERO, "Self-Restoration", AbilityUse.NO_COST);
 
     private static SaveAction word(String name, SpellMark mark, Rider... onFail) {
@@ -58,7 +70,7 @@ class CourageTest {
 
     private static CombatantSpec.Builder heroSpec(String id, Cell at, Feature... features) {
         return Skirmish.spec(id, Side.PARTY, 100, at).saveBonuses(Map.of(Ability.WIS, NEVER))
-                .resources(List.of(ResourceSpec.longRest(ResourceIds.RAGE, 1)))
+                .resources(List.of(ResourceSpec.longRest(ResourceIds.RAGE, 1), ResourceSpec.longRest(ResourceIds.INDOMITABLE, 3)))
                 .features(List.of(features).stream().map(FeatureFactory::shared).toList());
     }
 
@@ -442,5 +454,160 @@ class CourageTest {
         assertThat(dragon.concentratingOn()).isNull();
         assertThat(log.of(CombatEvent.Dash.class)).as("the turn that the fright cost it").hasSize(1);
         assertThat(log.of(ConditionChange.class)).last().isEqualTo(ConditionChange.lost(HERO, Condition.FRIGHTENED, DRAGON, ConditionChange.ENDED));
+    }
+
+    // ---- Countercharm --------------------------------------------------------------------------------------
+
+    private static Combatant bard(Cell at) {
+        return hero(BARD, at, new CountercharmFeature());
+    }
+
+    private static SavingThrow againstFear(Combatant saver) {
+        return SavingThrow.against(Ability.WIS, 15).withAtStake(Stream.of(TERRIFIED.burden()), saver);
+    }
+
+    /** The better of two new dice counts, with all that the first roll had: here a -5, and a Disadvantage that takes the Advantage back. */
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void theBardHasTheSaveRolledAgainWithAdvantage(boolean hindered) {
+        for (int i = 0; i < 12; i++) {
+            Combatant hero = new Combatant(heroSpec(HERO, at(7, 5)).saveBonuses(Map.of(Ability.WIS, -20))
+                    .features(List.of(() -> hindered ? new Hindered() : new AuraOfProtectionFeature())).build());
+            Skirmish skirmish = Skirmish.on(OPEN, hero, bard(at(13, 5)));
+            SaveResult result = new Rolls(skirmish.ctx()).save("save " + i, hero, againstFear(hero), TAG);
+            Rng again = new LabeledRandom(Skirmish.SEED).stream("save " + i + ":helped");
+            int first = Dice.rollD20(again);
+            int counts = hindered ? first : Math.max(first, Dice.rollD20(again));
+            assertThat(result).isEqualTo(new SaveResult(counts, counts - 20, false));
+            assertThat(skirmish.events()).containsExactly(COUNTERCHARM);
+        }
+    }
+
+    /** Has Disadvantage on every save. */
+    private static final class Hindered implements Feature {
+
+        @Override
+        public String id() {
+            return "hindered";
+        }
+
+        @Override
+        public Circumstances incomingSave(Combatant self, SavingThrow save) {
+            return Circumstances.disadvantageIf(true);
+        }
+    }
+
+    /** One Reaction a round, for the first who fails; 30 ft and no farther; for itself as well; and not by a bard that cannot react. */
+    @Test
+    void itTakesTheBardsReaction() {
+        Combatant one = hero("one", at(7, 5));
+        Combatant bard = bard(at(13, 5));
+        Combatant far = hero("far", at(6, 5));
+        Skirmish skirmish = Skirmish.on(OPEN, far, one, bard);
+        Rolls rolls = new Rolls(skirmish.ctx());
+        rolls.save("far", far, againstFear(far), TAG);
+        assertThat(skirmish.events()).as("35 ft away").isEmpty();
+        rolls.save("one", one, againstFear(one), TAG);
+        rolls.save("two", one, againstFear(one), TAG);
+        rolls.save("three", bard, againstFear(bard), TAG);
+        assertThat(skirmish.events()).as("one a round").containsExactly(COUNTERCHARM);
+        assertUntouched(skirmish, "two:helped");
+
+        skirmish.ctx().reactions().startTurnOf(bard);
+        bard.addCondition(Condition.INCAPACITATED);
+        rolls.save("four", one, againstFear(one), TAG);
+        assertThat(skirmish.events()).hasSize(1);
+        bard.removeCondition(Condition.INCAPACITATED);
+        rolls.save("five", bard, againstFear(bard), TAG);
+        assertThat(skirmish.events()).as("for itself").containsExactly(COUNTERCHARM, COUNTERCHARM);
+    }
+
+    /** Only a save against charm or fear, only a failed one, and only with a turn at stake: not for one that cannot be frightened. */
+    @ParameterizedTest
+    @CsvSource({"CHARMED, true", "FRIGHTENED, true", "POISONED, false", "PARALYZED, false", "PRONE, false"})
+    void itIsForCharmAndFearAlone(Condition condition, boolean helps) {
+        Combatant hero = hero(HERO, at(7, 5));
+        Skirmish skirmish = Skirmish.on(OPEN, hero, bard(at(9, 5)));
+        SavingThrow save = SavingThrow.against(Ability.WIS, 15).withAtStake(Stream.of(new Burden(Set.of(condition), Limits.NONE)), hero);
+        new Rolls(skirmish.ctx()).save("a", hero, save, TAG);
+        assertThat(skirmish.events()).isEqualTo(helps ? List.of(COUNTERCHARM) : List.of());
+
+        Combatant bold = new Combatant(heroSpec("bold", at(8, 5)).saveBonuses(Map.of(Ability.WIS, 100)).build());
+        Skirmish other = Skirmish.on(OPEN, bold, bard(at(9, 5)));
+        new Rolls(other.ctx()).save("a", bold, save, TAG);
+        assertThat(other.events()).as("it succeeds").isEmpty();
+    }
+
+    /** A failure that brings nothing for the creature to fear is worth no Reaction: it stands in the aura, or lies at 0 Hit Points. */
+    @Test
+    void theBardDoesNothingForWhomNothingIsAtStake() {
+        Combatant hero = hero(HERO, at(7, 5));
+        Skirmish skirmish = Skirmish.on(OPEN, paladin(at(8, 5)), hero, bard(at(9, 5)));
+        assertThat(againstFear(hero)).isEqualTo(SavingThrow.against(Ability.WIS, 15));
+        SavingThrow known = againstFear(hero(HERO, at(20, 5)));
+        hero.setHp(0);
+        new Rolls(skirmish.ctx()).save("a", hero, known, TAG);
+        assertThat(skirmish.events()).isEmpty();
+    }
+
+    /** The Reaction is back in a round and a use of Indomitable is not, so the bard is heard first; a fighter that fails again rolls once more. */
+    @Test
+    void theFightersOwnWayComesAfterTheBards() {
+        Combatant fighter = hero(HERO, at(7, 5), new IndomitableFeature(LEVEL));
+        Skirmish skirmish = Skirmish.on(OPEN, fighter, bard(at(9, 5)));
+        new Rolls(skirmish.ctx()).save("a", fighter, againstFear(fighter), TAG);
+        assertThat(skirmish.events()).containsExactly(COUNTERCHARM, INDOMITABLE);
+        assertThat(fighter.resourceCount(ResourceIds.INDOMITABLE)).isEqualTo(2);
+
+        Combatant lucky = new Combatant(heroSpec(HERO, at(7, 5), new IndomitableFeature(LEVEL)).saveBonuses(Map.of(Ability.WIS, 13)).build());
+        for (int i = 0; i < 60; i++) {
+            Skirmish next = Skirmish.on(OPEN, lucky, bard(at(9, 5)));
+            boolean saved = new Rolls(next.ctx()).save("a" + i, lucky, againstFear(lucky), TAG).success();
+            assertThat(next.events()).as("no use is spent after the bard has turned it").isIn(List.of(), List.of(COUNTERCHARM));
+            assertThat(saved).isTrue();
+        }
+    }
+
+    // ---- the repeated save -------------------------------------------------------------------------------
+
+    private static final RepeatSave AGAIN = new RepeatSave(Ability.WIS, 15, true);
+    private static final Limits WEAK = Limits.NONE.withPenalties(new Limits.Penalties(0, null, false, true, Dice.of(1, 6)));
+
+    private static List<CombatEvent> repeating(Feature feature, EffectSpec... effects) {
+        Combatant hero = hero(HERO, at(7, 5), feature);
+        Skirmish skirmish = Skirmish.on(OPEN, hero, bard(at(9, 5)), dragon(at(5, 5)));
+        for (EffectSpec effect : effects) {
+            skirmish.effects().apply(hero, effect);
+        }
+        int before = skirmish.events().size();
+        skirmish.effects().turnStarts(hero);
+        skirmish.effects().endOfTurnOf(hero, "1");
+        return skirmish.events().subList(before, skirmish.events().size()).stream().filter(e -> e instanceof AbilityUse).toList();
+    }
+
+    /**
+     * At stake is what it was the first time: a weakness is worth no use of Indomitable, a fright is one, and of two effects of one name
+     * all that they do counts. The bard hears a repeated save as well.
+     */
+    @Test
+    void aRepeatedSaveIsWorthWhatTheFirstWas() {
+        EffectSpec weakness = from("Breath").limiting(WEAK).repeating(AGAIN);
+        EffectSpec fright = from("Breath", Condition.FRIGHTENED).repeating(AGAIN);
+        EffectSpec poison = from("Breath", Condition.POISONED).repeating(AGAIN);
+        IndomitableFeature indomitable = new IndomitableFeature(LEVEL);
+        assertThat(repeating(indomitable, weakness)).isEmpty();
+        assertThat(repeating(indomitable, poison)).containsExactly(INDOMITABLE);
+        assertThat(repeating(indomitable, fright)).containsExactly(COUNTERCHARM, INDOMITABLE);
+        assertThat(repeating(indomitable, weakness, poison)).containsExactly(INDOMITABLE);
+        EffectSpec mostHarmless = from("Breath", Condition.PRONE).repeating(AGAIN);
+        assertThat(repeating(indomitable, mostHarmless)).as("half a walk is not worth it").isEmpty();
+    }
+
+    /** With a second stage a failure brings that, whether or not a success would have ended the first. */
+    @ParameterizedTest
+    @EnumSource(value = Condition.class, names = {"PETRIFIED", "PRONE"})
+    void theSecondStageIsAtStakeToo(Condition then) {
+        EffectSpec turning = from("Gaze").limiting(WEAK).repeating(RepeatSave.onceOr(Ability.WIS, 15, from("Gaze", then)));
+        assertThat(repeating(new IndomitableFeature(LEVEL), turning)).isEqualTo(then == Condition.PRONE ? List.of() : List.of(INDOMITABLE));
     }
 }

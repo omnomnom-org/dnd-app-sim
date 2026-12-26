@@ -25,8 +25,11 @@ final class Rolls {
     /** Ends the stream label of a saving throw, keeping each save's draws distinct and reproducible. */
     static final String SAVE_SUFFIX = ":save";
 
-    /** Ends the stream label of a saving throw that is rolled again. */
+    /** Ends the stream label of a saving throw that its maker rolls again. */
     private static final String REROLL_SUFFIX = ":reroll";
+
+    /** Ends the stream label of a saving throw that is rolled again by an ally's Reaction. */
+    private static final String HELPED_SUFFIX = ":helped";
 
     private static final int MELEE_FT = 5;
 
@@ -144,8 +147,10 @@ final class Rolls {
      * conditions make it fail such a save fails it, without a roll: no stream is drawn from, the buff dice included.
      *
      * <p>A creature that fails where a condition is at stake may have a way to succeed instead (Legendary Resistance). It
-     * takes it, the first time and every time while it lasts; against damage alone it never does. Another may have a way to
-     * roll the save again (Indomitable), and takes that when enough is at stake ({@link SavingThrow#isWorthAReroll}). Both are
+     * takes it, the first time and every time while it lasts; against damage alone it never does. An ally may have it roll the
+     * save again with a Reaction (Countercharm), and does the first time that this may spare it more than half a walk. And it
+     * may have a way of its own to roll again (Indomitable), which it takes when it has failed all the same and enough is at
+     * stake ({@link SavingThrow#isWorthAReroll}): the Reaction comes first, for it is back within a round. All of these are
      * choices of this simulator, which has nobody to ask: a save falls on other creatures' turns.
      */
     SaveResult save(String streamLabel, Combatant saver, SavingThrow save, String buffTag) {
@@ -166,20 +171,56 @@ final class Rolls {
         if (Conditions.autoFailsSave(saver, save.ability())) {
             return orTurned(SaveResult.FAILED_WITHOUT_A_ROLL, saver, save);
         }
-        SaveParams params = paramsOf(saver, save, buffTag, also);
-        SaveResult first = orTurned(AttackResolver.resolveSave(ctx.rng().stream(streamLabel), params), saver, save);
-        return first.success() || !save.isWorthAReroll(saver) ? first : rolledAgain(first, streamLabel, saver, params);
+        Terms terms = termsOf(saver, save, buffTag, also);
+        SaveResult result = orTurned(AttackResolver.resolveSave(ctx.rng().stream(streamLabel), terms.params()), saver, save);
+        if (!result.success() && save.turnAtStake() && saver.hp() > 0) {
+            result = helped(result, streamLabel, saver, save, terms);
+        }
+        return result.success() || !save.isWorthAReroll(saver) ? result : rolledAgain(result, streamLabel, saver, terms);
     }
 
-    /** What is rolled for a save: everything but the d20. */
-    private SaveParams paramsOf(Combatant saver, SavingThrow save, String buffTag, Circumstances also) {
+    /** What a save is rolled with, everything but the d20: what is added to it, the DC, and all that gives it Advantage or Disadvantage. */
+    private record Terms(int bonus, int dc, Circumstances with) {
+
+        SaveParams params() {
+            return new SaveParams(bonus, dc, with.net());
+        }
+
+        /** The same for a new roll, which has something more. */
+        SaveParams again(SaveReroll more) {
+            return new SaveParams(bonus + more.bonus(), dc, with.and(Circumstances.advantageIf(more.withAdvantage())).net());
+        }
+    }
+
+    private Terms termsOf(Combatant saver, SavingThrow save, String buffTag, Circumstances also) {
         int bonus = saver.saveBonus(save.ability()) + buffSaveBonus(saver, buffTag) + ctx.roster().auraSaveBonus(saver);
         Circumstances all = Conditions.saveAdvantage(saver, save.ability()).and(also)
                 .and(Circumstances.disadvantageIf(save.ability() == Ability.STR && saver.effects().hindersStrength()));
         for (Feature f : saver.features()) {
             all = all.and(f.incomingSave(saver, save));
         }
-        return new SaveParams(bonus, save.dc(), all.net());
+        return new Terms(bonus, save.dc(), all);
+    }
+
+    /**
+     * The save rolled again by the Reaction of an ally, or of the creature itself, that has a way to (Countercharm): of several the first in
+     * roster order, once. A new d20 from a stream of its own, with all that the first roll had and what the feature adds. By the
+     * seed "the save" is "rerolled": the new roll counts.
+     */
+    private SaveResult helped(SaveResult failed, String streamLabel, Combatant saver, SavingThrow save, Terms terms) {
+        for (Combatant helper : ctx.roster().consciousSide(saver)) {
+            if (Conditions.canReact(helper) && ctx.reactions().available(helper)) {
+                int distanceFt = ctx.distanceFt(helper, saver);
+                Optional<SaveReroll> again = helper.features().stream()
+                        .flatMap(f -> f.rerollsForAnAlly(helper, save, distanceFt).stream()).findFirst();
+                if (again.isPresent()) {
+                    ctx.reactions().spend(helper);
+                    ctx.log(CombatEvent.AbilityUse.harmless(helper.id(), again.get().name(), CombatEvent.AbilityUse.REACTION));
+                    return AttackResolver.resolveSave(ctx.rng().stream(streamLabel + HELPED_SUFFIX), terms.again(again.get()));
+                }
+            }
+        }
+        return failed;
     }
 
     /**
@@ -187,13 +228,12 @@ final class Rolls {
      * roll had, Advantage or Disadvantage and the buff dice as they fell, and what the feature adds. The seed: "You must use the new
      * roll". A save that failed without a roll has none to roll again.
      */
-    private SaveResult rolledAgain(SaveResult first, String streamLabel, Combatant saver, SaveParams params) {
+    private SaveResult rolledAgain(SaveResult first, String streamLabel, Combatant saver, Terms terms) {
         for (Feature f : saver.features()) {
             Optional<SaveReroll> again = f.rerollFailedSave(saver);
             if (again.isPresent()) {
                 ctx.log(CombatEvent.AbilityUse.harmless(saver.id(), again.get().name(), CombatEvent.AbilityUse.NO_COST));
-                return AttackResolver.resolveSave(ctx.rng().stream(streamLabel + REROLL_SUFFIX),
-                        new SaveParams(params.saveBonus() + again.get().bonus(), params.dc(), params.advantage()));
+                return AttackResolver.resolveSave(ctx.rng().stream(streamLabel + REROLL_SUFFIX), terms.again(again.get()));
             }
         }
         return first;

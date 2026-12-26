@@ -56,6 +56,7 @@ import org.omnomnom.dnd.sim.domain.grid.GridMath;
  *   <li>A creature with no attacks does not move while its save actions are spent.
  *   <li>Whom to attack is chosen by attacks and the spells of a caster with slots, not by save actions; those count for what a
  *       turn is worth to deny ({@link #feared}), one creature caught.
+ *   <li>That somebody may roll a failed save again (Indomitable, Countercharm) is not counted: everybody fails half the time.
  *   <li>An action whose failed save only slows its victims, takes their Reactions or leaves them one of their action and
  *       their Bonus Action is worth nothing beside its damage, and one without damage is then not used. The same goes for one
  *       that lowers their Armor Class, their attack rolls or their saves to keep a concentration.

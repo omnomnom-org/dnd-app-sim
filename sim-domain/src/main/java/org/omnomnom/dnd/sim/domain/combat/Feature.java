@@ -211,6 +211,15 @@ public interface Feature {
     }
 
     /**
+     * {@code saver}, of the owner's side and maybe the owner itself, has failed this save at that distance, and what the failure brings
+     * takes more from it than half a walk: how the owner has it rolled again, as a Reaction (Countercharm); empty when it cannot.
+     * Asked only when the owner has a Reaction to take, which the use then costs. Must be side-effect-free.
+     */
+    default Optional<SaveReroll> rerollsForAnAlly(Combatant self, SavingThrow save, int distanceFt) {
+        return Optional.empty();
+    }
+
+    /**
      * The conditions that the feature keeps from its owner now (Mindless Rage: Charmed and Frightened, while it rages). They do not come
      * upon it, and those that it has when it starts what keeps them off ({@link #startAsBonusAction}) end on it. Must be side-effect-free.
      */

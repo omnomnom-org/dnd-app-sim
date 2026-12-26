@@ -16,6 +16,9 @@ record Burden(Set<Condition> conditions, Limits limits) {
     /** The conditions that cost a creature half its movement, or nothing. */
     private static final Set<Condition> HALF_A_WALK_OR_LESS = Collections.unmodifiableSet(EnumSet.of(Condition.PRONE, Condition.DEAFENED));
 
+    /** The conditions of the mind, which Countercharm is about. */
+    private static final Set<Condition> CHARM_AND_FEAR = Collections.unmodifiableSet(EnumSet.of(Condition.CHARMED, Condition.FRIGHTENED));
+
     /**
      * What is left of it for a creature that is immune to these conditions: all of it but those, or nothing when it gives no other, or
      * when the rest hangs on one of them ({@link Limits#hangsOn}). What else an effect with conditions does, it does by its text to a
@@ -44,5 +47,10 @@ record Burden(Set<Condition> conditions, Limits limits) {
      */
     boolean takesMoreThanHalfAWalk() {
         return !HALF_A_WALK_OR_LESS.containsAll(conditions) || limits.limitMoreThanTheWalk();
+    }
+
+    /** Whether it makes its bearer Charmed or Frightened. */
+    boolean charmsOrFrightens() {
+        return !Collections.disjoint(conditions, CHARM_AND_FEAR);
     }
 }
