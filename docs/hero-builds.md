@@ -391,10 +391,10 @@ the class's list or named by the subclass feature's text, and both are read from
   **Self-Restoration** (monk, level 10: it takes Charmed, Frightened or Poisoned off itself at the end of each of its
   turns) and **Countercharm** (bard, level 7: as a Reaction, whoever near it failed a save against Charmed or Frightened
   rolls it again with Advantage). It mattered little while a fright was only Disadvantage. Since rules version 18
-  dragons cast Fear ([monster-fidelity.md](monster-fidelity.md#spells)), which makes whoever fails run
-  away for its turns: a barbarian in its Rage runs from what the Rage makes it immune to. The party of three at level 17
-  that meets an adult white dragon with four shield guardians wins with its barbarian .87 of the fights. It was .96 without
-  the dragon's spells, and it is .95 with Mindless Rage tried.
+  dragons cast Fear ([monster-fidelity.md](monster-fidelity.md#spells)), which makes whoever fails run away for its
+  turns: a barbarian in its Rage runs from what the Rage makes it immune to. The party of three at level 17 that meets
+  an adult white dragon with four shield guardians wins with its barbarian 0.86 of the fights. It was 0.98 before [the
+  dragon cast its spells](scenarios.md#what-the-dragons-spells-changed), and it is 0.95 with Mindless Rage tried.
 - **The turn policy does not know Great Weapon Fighting**: it values the weapon at its plain average.
 - **Hex is all the warlock's slots can do against the iron golem**, which is immune to fire, to psychic damage and to
   charms and which parties of three and six meet at level 17. Against the stone golem its Fiend fire spells are left as
