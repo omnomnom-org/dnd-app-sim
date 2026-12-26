@@ -3,10 +3,18 @@ package org.omnomnom.dnd.sim.domain.combat;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.omnomnom.dnd.sim.domain.combat.Skirmish.at;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
+import java.util.Deque;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Random;
+import java.util.Set;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -14,6 +22,8 @@ import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
+import org.omnomnom.dnd.sim.domain.grid.Passage;
+import org.omnomnom.dnd.sim.domain.grid.Route;
 
 /** Where a creature runs to is told in {@link CompulsionsTest}; here, that the short search and the full one agree on whether it can. */
 class FlightTest {
@@ -55,7 +65,8 @@ class FlightTest {
             int others = crowd == Crowd.NOBODY ? 0 : random.nextInt(free.size() / 2);
             for (Cell cell : free.stream().skip(2).limit(others).toList()) {
                 boolean friend = crowd == Crowd.FRIENDS || crowd == Crowd.BOTH && random.nextBoolean();
-                all.add(new Combatant(Skirmish.spec("other " + cell, friend ? Side.PARTY : Side.ENEMY, 50, cell).build()));
+                all.add(new Combatant(Skirmish.spec("other " + cell, friend ? Side.PARTY : Side.ENEMY, 50, cell)
+                        .attacks(List.of(Skirmish.melee("Claw", 5, 3))).build()));
             }
             if (all.size() > 2 && random.nextBoolean()) {
                 runner.effects().apply(EffectSpec.of(all.getLast().id(), "Scare", Ending.OPEN, Condition.FRIGHTENED), 0);
@@ -65,6 +76,63 @@ class FlightTest {
 
         Flight flight() {
             return new Flight(skirmish.ctx(), runner, List.of(dragon));
+        }
+
+        /** The best end of all walks there are within the budget, each of them walked; empty when none is farther off than the start. */
+        Optional<Walked> bestOfAll(int budgetFt) {
+            Grid grid = skirmish.ctx().grid();
+            Passage passage = MovementRules.passageFor(skirmish.ctx(), runner);
+            Set<Walked> all = new HashSet<>();
+            Deque<Walked> next = new ArrayDeque<>(List.of(new Walked(runner.position(), 0, 0, 0)));
+            while (!next.isEmpty()) {
+                Walked so = next.remove();
+                for (Cell to : neighbours(so.end())) {
+                    if (passage.canEnter(to) && !comesNearerToAFear(grid, so.end(), to)) {
+                        Walked then = so.on(to, passage.costFt(to), exits(so.end(), to));
+                        if (then.spentFt() <= budgetFt && all.add(then)) {
+                            next.add(then);
+                        }
+                    }
+                }
+            }
+            int hereFt = grid.distanceFt(runner.position(), dragon.position());
+            return all.stream()
+                    .filter(walk -> passage.canStop(walk.end()) && grid.distanceFt(walk.end(), dragon.position()) > hereFt)
+                    .min(Comparator.comparingInt((Walked walk) -> -grid.distanceFt(walk.end(), dragon.position()))
+                            .thenComparingInt(Walked::exits).thenComparingInt(Walked::spentFt).thenComparingInt(Walked::diagonals)
+                            .thenComparingInt(walk -> walk.end().y()).thenComparingInt(walk -> walk.end().x()));
+        }
+
+        /** What a way comes to. */
+        Walked walked(Route way) {
+            Passage passage = MovementRules.passageFor(skirmish.ctx(), runner);
+            Walked so = new Walked(way.cells().getFirst(), 0, 0, 0);
+            for (Cell to : way.cells().subList(1, way.cells().size())) {
+                so = so.on(to, passage.costFt(to), exits(so.end(), to));
+            }
+            return so;
+        }
+
+        private static List<Cell> neighbours(Cell at) {
+            return IntStream.range(0, 9).filter(i -> i != 4).mapToObj(i -> at(at.x() + i % 3 - 1, at.y() + i / 3 - 1)).toList();
+        }
+
+        private boolean comesNearerToAFear(Grid grid, Cell from, Cell to) {
+            return Stream.concat(Stream.of(dragon), MovementRules.fearedBy(skirmish.ctx(), runner).stream())
+                    .anyMatch(feared -> grid.distanceFt(to, feared.position()) < grid.distanceFt(from, feared.position()));
+        }
+
+        private int exits(Cell from, Cell to) {
+            return (int) MovementRules.threatsTo(skirmish.ctx(), runner).stream()
+                    .filter(threat -> threat.zone().covers(from, skirmish.ctx().grid()) && !threat.zone().covers(to, skirmish.ctx().grid())).count();
+        }
+    }
+
+    /** Where a walk ends and what it cost: movement, reaches that it left, diagonal steps. */
+    private record Walked(Cell end, int spentFt, int exits, int diagonals) {
+
+        Walked on(Cell to, int costFt, int left) {
+            return new Walked(to, spentFt + costFt, exits + left, diagonals + (to.x() != end.x() && to.y() != end.y() ? 1 : 0));
         }
     }
 
@@ -80,6 +148,21 @@ class FlightTest {
             ways += leadsAnywhere ? 1 : 0;
         }
         assertThat(ways).as("both answers come up").isBetween(FIGHTS / 10, FIGHTS * 9 / 10);
+    }
+
+    /** The search follows no walk that is worse than one it has. Here every walk there is is walked, and the best of them is the one it finds. */
+    @ParameterizedTest
+    @EnumSource(Crowd.class)
+    void itRunsTheBestOfAllWays(Crowd crowd) {
+        int exits = 0;
+        for (int seed = 0; seed < FIGHTS / 4; seed++) {
+            Ground ground = new Ground(seed, crowd);
+            int budgetFt = 5 * ground.random.nextInt(8);
+            Optional<Walked> best = ground.bestOfAll(budgetFt);
+            assertThat(ground.flight().farthest(budgetFt).map(ground::walked)).as("%s, ground %d, %d ft", crowd, seed, budgetFt).isEqualTo(best);
+            exits += best.map(Walked::exits).orElse(0);
+        }
+        assertThat(exits > 0).as("some ways lead out of a reach").isEqualTo(crowd == Crowd.FOES || crowd == Crowd.BOTH);
     }
 
     /** The only cell farther off lies behind rubble: 10 ft of movement, and 5 ft are not enough. */
