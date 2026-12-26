@@ -121,6 +121,12 @@ final class SteppingAway {
         return distanceFt <= withinFt && distanceFt + api.resources().movementFt() > withinFt && comesToBlows(enemy);
     }
 
+    /** Whether no opponent could walk up to a creature on this cell with a plain move and come to blows with it. */
+    static boolean nobodyComesToBlowsAt(Cell cell, TurnApi api) {
+        return api.enemies().stream().noneMatch(enemy ->
+                api.grid().distanceFt(cell, enemy.position()) <= MovementTactics.strikesWithinFt(enemy) && comesToBlows(enemy));
+    }
+
     /** One that cannot act is no danger, and one that fights from afar is none that a few steps would change. */
     private static boolean comesToBlows(Combatant enemy) {
         return Conditions.canAct(enemy) && !TacticalPolicy.fightsFromAfar(enemy);

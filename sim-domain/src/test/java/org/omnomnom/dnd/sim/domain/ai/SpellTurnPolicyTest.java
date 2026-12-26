@@ -340,18 +340,25 @@ class SpellTurnPolicyTest {
         return GridMath.distanceFt(a.position(), b.position());
     }
 
-    @Test
-    void aCasterWhoseChosenSpellCannotReachCastsWhatDoesAndStaysAfar() {
-        // Burning Hands from a level 3 slot is its best spell and carries 15 ft; the foe is 70 ft off, more than a
-        // move short. It casts Fire Bolt from where it stands, and does not walk up to throw the other on its next turn.
+    /**
+     * Burning Hands from a level 3 slot is its best spell and carries 15 ft; the foe is more than a move short of that. The wizard casts
+     * Fire Bolt from where it stands. It walks up to throw the other on its next turn only where nobody could come to blows with it
+     * at the end of that walk: not to a foe with a blade that is 30 ft off then, which walks up and strikes; but to one that is 40 ft off
+     * then, and to one that shoots, for that shoots it wherever it stands.
+     */
+    @ParameterizedTest
+    @CsvSource({"60, false, 60", "70, false, 40", "60, true, 30"})
+    void aCasterWhoseChosenSpellCannotReachCastsWhatDoesAndComesNearerOnlyWhereNobodyStrikesIt(int feetOff, boolean shoots, int then) {
         Combatant wizard = wizard(at(1, 5), SpellCatalog.BURNING_HANDS);
-        Combatant foe = creature(FOE, Side.ENEMY, at(15, 5), 200);
+        AttackProfile bow = AttackProfile.builder("Bow", AttackKind.RANGED, 5, Dice.of(1, 8, 12), DamageType.PIERCING).rangeFt(150).build();
+        Cell there = at(1 + feetOff / 5, 5);
+        Combatant foe = shoots ? creature(FOE, Side.ENEMY, there, 200, sword(10), bow) : creature(FOE, Side.ENEMY, there, 200, sword(10));
 
         EventLog log = turn(wizard, foe);
 
         assertThat(castBy(log)).containsExactly(FIRE_BOLT);
         assertThat(log.of(CombatEvent.Dash.class)).isEmpty();
-        assertThat(feetBetween(wizard, foe)).isEqualTo(70);
+        assertThat(feetBetween(wizard, foe)).isEqualTo(then);
         assertThat(wizard.slotCount(3)).isEqualTo(2);
     }
 

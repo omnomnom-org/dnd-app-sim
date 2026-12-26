@@ -376,10 +376,14 @@ final class MovementTactics {
         plan(target, rangeFt, false).flatMap(Approach::route).ifPresent(this::walk);
     }
 
-    /** How far from {@code target} the creature will stand once it has closed in on it ({@link #closeIn}), in feet. */
+    /** Where the creature will stand once it has closed in on {@code target} ({@link #closeIn}). */
+    Cell onceClosedIn(Combatant target, int rangeFt) {
+        return endOf(inRange(target, rangeFt) ? Optional.empty() : plainMove(target, rangeFt));
+    }
+
+    /** How far from {@code target} that is, in feet. */
     int distanceOnceClosedIn(Combatant target, int rangeFt) {
-        Optional<Approach> plain = inRange(target, rangeFt) ? Optional.empty() : plainMove(target, rangeFt);
-        return api.grid().distanceFt(endOf(plain), target.position());
+        return api.grid().distanceFt(onceClosedIn(target, rangeFt), target.position());
     }
 
     /** Where the creature stands after this plain move, or without one. */

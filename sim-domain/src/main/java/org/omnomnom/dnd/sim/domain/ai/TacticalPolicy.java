@@ -1556,11 +1556,14 @@ public final class TacticalPolicy {
 
     /**
      * What had been chosen carries {@code rangeFt} and did not reach, and something else did. The creature walks on towards the target, to
-     * be near enough on its next turn; but one that fights from afar only for what is done from afar. A wizard whose Fire Bolt has reached does
-     * not walk up to throw its Burning Hands, nor a cleric whose Sacred Flame has for its mace: they step away once their action is spent.
+     * be near enough on its next turn. One that fights from afar does so for what is done from afar, and for anything else only as long as nobody
+     * could come to blows with it where that walk ends. A wizard whose Fire Bolt has reached does not walk up to a tiger to throw its Burning
+     * Hands, nor a cleric whose Sacred Flame has for its mace: they step away once their action is spent. Up to gnolls that shoot it walks, for
+     * those shoot it wherever it stands.
      */
     private static void closeInForTheNextTurn(TurnApi api, MovementTactics moves, Combatant target, int rangeFt) {
-        if (rangeFt >= AFAR_FT || !fightsFromAfar(api.self())) {
+        if (rangeFt >= AFAR_FT || !fightsFromAfar(api.self())
+                || SteppingAway.nobodyComesToBlowsAt(moves.onceClosedIn(target, rangeFt), api)) {
             moves.closeIn(target, rangeFt);
         }
     }
