@@ -990,7 +990,8 @@ the same fights on both engines:
 - **The ancient dragons against six heroes of level 17,** measured the same way: red 0.08 to 0.01, gold 0.08 to 0.03, silver 0.10 to 0.06, green 0.29 to 0.21,
   blue 0.93 to 0.83, brass 0.60 to 0.56, white 0.92 to 0.90, black 1.00 to 0.99 and copper 1.00 as before. **The bronze one alone gets easier,** 0.47 to 0.57:
   it pounces where it took one in eight of its Thunderclaps (8.9 a fight for 10.1), for an option counts now with the chance of its save and with no more than
-  its victims have left, where each creature caught counted with the full damage. Why that costs it fights was not looked into.
+  its victims have left, where each creature caught counted with the full damage. The reason is that it
+  knows how likely each attack is to hit, but takes every save to fail half of the time, so it thinks less of its Thunderclap than that is worth. That is not mended yet.
 - **The day** is the same to the digit.
 - **Nobody shakes an ally out of a Hypnotic Pattern,** as before. It is built and taken out again ([why](monster-fidelity.md#what-is-left)).
 
