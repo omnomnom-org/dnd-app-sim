@@ -48,8 +48,11 @@ final class MonsterSpellList {
     /** The spells of a stat block; none for one without the action Spellcasting. */
     static MonsterSpellList compile(MonsterMechanics mechanics) {
         MonsterMechanics.Spellcasting row = mechanics.spellcasting();
+        if (row == null) {
+            return new MonsterSpellList(mechanics, List.of());
+        }
         List<Known> known = new ArrayList<>();
-        for (MonsterMechanics.ListedSpell listed : row == null ? List.<MonsterMechanics.ListedSpell>of() : row.spells()) {
+        for (MonsterMechanics.ListedSpell listed : row.spells()) {
             SaveAction.Usage usage = usage(listed);
             cast(listed.spell(), row.dc(), row.attackBonus(), usage).ifPresent(played -> known.add(new Known(listed.spell(), usage, played)));
         }
@@ -108,11 +111,11 @@ final class MonsterSpellList {
         SaveAction.Usage usage = known.stream().filter(k -> k.spell().name().equals(cast.spell().name())).findFirst()
                 .map(Known::usage).orElseGet(SaveAction.Usage.AtWill::new);
         return cast(cast.spell(), dc, row == null ? null : row.attackBonus(), usage).map(played -> switch (played) {
-            case Played.Attack attack ->
-                    new LegendaryOption(option.name(), List.of(attack.profile()), 0, false, null, option.oncePerRound());
-            case Played.Saved saved -> new LegendaryOption(
-                    option.name(), List.of(), 0, false, saved.action().at(SaveAction.Cost.LEGENDARY), option.oncePerRound());
-            case Played.OnItself onItself -> LegendaryOption.of(option.name(), onItself.spell(), option.oncePerRound());
+            case Played.Attack(AttackProfile profile) ->
+                    new LegendaryOption(option.name(), List.of(profile), 0, false, null, option.oncePerRound());
+            case Played.Saved(SaveAction action) -> new LegendaryOption(
+                    option.name(), List.of(), 0, false, action.at(SaveAction.Cost.LEGENDARY), option.oncePerRound());
+            case Played.OnItself(SelfSpell spell) -> LegendaryOption.of(option.name(), spell, option.oncePerRound());
         });
     }
 
