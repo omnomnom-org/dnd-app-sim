@@ -29,6 +29,8 @@ class DeathSaveRerollTest {
     private static final String DOWN = "down";
     private static final int LEVEL = 9;
     private static final int USES = 2;
+    /** Of the level that the creatures of the tests have. */
+    private static final int PROFICIENCY = 3;
     private static final int SEEDS = 400;
     private static final CombatEvent.AbilityUse INDOMITABLE = CombatEvent.AbilityUse.harmless(DOWN, "Indomitable", "none");
     private static final CombatEvent.AbilityUse SURVIVED = CombatEvent.AbilityUse.harmless(DOWN, "Disciplined Survivor", "none");
@@ -104,19 +106,20 @@ class DeathSaveRerollTest {
         assertThat(seen).containsExactlyInAnyOrder(End.values());
     }
 
-    /** The monk's text adds nothing to the roll: it needs a 10 once more. */
+    /** The monk's reroll adds nothing to what every save of its has, its proficiency: it needs a 7 once more. */
     @Test
     void aMonkRollsItAgainForAFocusPointAndAddsNothing() {
+        int needed = 10 - PROFICIENCY;
         int saved = 0;
         int died = 0;
         for (long seed = 0; seed < SEEDS; seed++) {
-            if (first(seed) >= 10) {
+            if (first(seed) >= needed) {
                 continue;
             }
             Combatant monk = dying(2, new DisciplinedSurvivorFeature());
             List<CombatEvent> events = aRoundOf(monk, seed);
-            boolean success = second(seed) >= 10;
-            assertThat(events).startsWith(SURVIVED, CombatEvent.DeathSave.rolled(DOWN, second(seed), success));
+            boolean success = second(seed) >= needed;
+            assertThat(events).startsWith(SURVIVED, CombatEvent.DeathSave.rolled(DOWN, second(seed), PROFICIENCY, success));
             assertThat(monk.dead()).isNotEqualTo(success);
             assertThat(monk.resourceCount(ResourceIds.FOCUS)).isEqualTo(USES - 1);
             saved += success ? 1 : 0;

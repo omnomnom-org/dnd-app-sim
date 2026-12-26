@@ -86,6 +86,11 @@ final class Rolls {
         return bonus;
     }
 
+    /** What is added to every saving throw of {@code saver}, whatever its ability and with none: the dice of a Bless and a paladin's aura. */
+    private int everySaveBonus(Combatant saver, String tag) {
+        return buffSaveBonus(saver, tag) + ctx.roster().auraSaveBonus(saver);
+    }
+
     /**
      * What bears on an attack roll by {@code self} against {@code target} whatever the attack is made with, a weapon or
      * a spell: the conditions of both, what the target's features give an attacker or take from it, and what waits for
@@ -194,7 +199,7 @@ final class Rolls {
     }
 
     private Terms termsOf(Combatant saver, SavingThrow save, String buffTag, Circumstances also) {
-        int bonus = saver.saveBonus(save.ability()) + buffSaveBonus(saver, buffTag) + ctx.roster().auraSaveBonus(saver);
+        int bonus = saver.saveBonus(save.ability()) + everySaveBonus(saver, buffTag);
         Circumstances all = Conditions.saveAdvantage(saver, save.ability()).and(also)
                 .and(Circumstances.disadvantageIf(save.ability() == Ability.STR && saver.effects().hindersStrength()));
         for (Feature f : saver.features()) {
@@ -248,21 +253,31 @@ final class Rolls {
     }
 
     /**
-     * {@code dying}, at 0 Hit Points and not stable, makes its Death Saving Throw: a plain d20 against 10. It is a saving throw like
-     * another to whatever lets a creature roll a failed one again (the seed, Indomitable: "If you fail a saving throw, you can reroll
-     * it with a bonus equal to your Fighter level"). A natural 1 stays two failures and a natural 20 brings it back whatever is added.
+     * {@code dying}, at 0 Hit Points and not stable, makes its Death Saving Throw: a d20 against 10. It is a saving throw that no ability
+     * belongs to. So what counts on every save counts on it: the dice of a Bless, the Aura of Protection of a paladin that is up, the
+     * proficiency of whoever has it in all of them, and what lets a creature roll a failed one again (the seed, Indomitable: "If you fail
+     * a saving throw, you can reroll it with a bonus equal to your Fighter level"). What counts on the saves of one ability does not. A
+     * natural 1 stays two failures and a natural 20 brings it back whatever is added.
+     *
+     * <p>Nothing that is played takes from every save. The seed has two things that do, and no creature here brings either: Bane, and
+     * Exhaustion with 2 a level off every D20 Test. Whoever builds one of them has to count it here too.
      */
     DeathSaveOutcome deathSave(Combatant dying) {
         String label = "death:" + dying.id();
+        int bonus = everySaveBonus(dying, "death");
+        for (Feature f : dying.features()) {
+            bonus += f.deathSaveBonus(dying);
+        }
         int d20 = Dice.rollD20(ctx.rng().stream(label));
-        if (isWorthAReroll(dying, d20)) {
+        if (isWorthAReroll(dying, d20, bonus)) {
             Optional<SaveReroll> again = rerollOfItsOwn(dying);
             if (again.isPresent()) {
                 Advantage advantage = Circumstances.advantageIf(again.get().withAdvantage()).net();
-                return dying.deathSave(Dice.rollD20(ctx.rng().stream(label + REROLL_SUFFIX), advantage), again.get().bonus());
+                return dying.deathSave(Dice.rollD20(ctx.rng().stream(label + REROLL_SUFFIX), advantage),
+                        bonus + again.get().bonus());
             }
         }
-        return dying.deathSave(d20, 0);
+        return dying.deathSave(d20, bonus);
     }
 
     /**
@@ -270,9 +285,9 @@ final class Rolls {
      * failure that would kill it and on a natural 1, which is two. That is a choice of this simulator, as with the other saves
      * ({@link SavingThrow#isWorthAReroll}). Left to itself a creature dies least often so, with few uses and a bonus as with many and none.
      */
-    private static boolean isWorthAReroll(Combatant dying, int d20) {
-        int failures = Vitals.failuresOf(d20, 0);
-        return failures > 0 && (failures > 1 || dying.diesOf(d20, 0) || dying.features().stream().mapToInt(f -> f.rerollsLeft(dying)).sum() > 1);
+    private static boolean isWorthAReroll(Combatant dying, int d20, int bonus) {
+        int failures = Vitals.failuresOf(d20, bonus);
+        return failures > 0 && (failures > 1 || dying.diesOf(d20, bonus) || dying.features().stream().mapToInt(f -> f.rerollsLeft(dying)).sum() > 1);
     }
 
     private SaveResult orTurned(SaveResult result, Combatant saver, SavingThrow save) {

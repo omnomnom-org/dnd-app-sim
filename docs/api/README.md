@@ -175,17 +175,17 @@ until the D1 report store lands.
   death save, and death when it equals their Hit Point maximum. They are **not** in the `targets` of the `spell` or
   `ability` event and what they take is in neither its `damage` nor its `taken`. What happened to them is
   in their own events: a `deathSave` with `cause: damage`, and a `death` if it killed.
-- A `deathSave` event is a death save rolled at the start of a turn spent at 0 Hit Points, or one failed without a
-  roll because the creature took damage there: the latter has `cause: damage` and a `d20` of 0, and there is one
-  for each failure the damage cost. To count a creature's failures from a log, a rolled 1 is two and every other
-  `deathSave` that is not a success is one; the count starts again when the creature gets up (a rolled 20) and
-  whenever it falls anew (`down`). The `cause` member is new with rules version 3 and absent on a rolled save, so
-  a reader that does not know it still reads every event it knew. `bonus` (since rules version 20) is what was added to
-  the `d20` when something was; `success` counts it in, but a rolled 1 stays two failures and a rolled 20 brings the
-  creature back whatever it is. One case where the count runs ahead: damage at 0
-  Hit Points that equals the creature's Hit Point maximum kills it outright, and is logged with one `deathSave` of
-  `cause: damage` before the `death` although the engine did not count that failure (the creature died of the
-  damage, not of a third failure). So a `death` after fewer than three counted failures is damage of the maximum,
+- A `deathSave` event is a death save rolled at the start of a turn spent at 0 Hit Points, or one failed without a roll
+  because the creature took damage there: the latter has `cause: damage` and a `d20` of 0, and there is one for each
+  failure the damage cost. To count a creature's failures from a log, a rolled 1 is two and every other `deathSave` that
+  is not a success is one; the count starts again when the creature gets up (a rolled 20) and whenever it falls anew
+  (`down`). The `cause` member is new with rules version 3 and absent on a rolled save, so a reader that does not know
+  it still reads every event it knew. `bonus` (since rules version 20) is what was added to the `d20` when something was
+  (a Bless, a paladin's aura, a monk's proficiency, a fighter's level on a new roll); `success` counts it in, but a
+  rolled 1 stays two failures and a rolled 20 brings the creature back whatever it is. One case where the count runs
+  ahead: damage at 0 Hit Points that equals the creature's Hit Point maximum kills it outright, and is logged with one
+  `deathSave` of `cause: damage` before the `death` although the engine did not count that failure (the creature died of
+  the damage, not of a third failure). So a `death` after fewer than three counted failures is damage of the maximum,
   and the count is one ahead only for a creature that is dead.
 - A gap with the section `on-fail` names a save action that is played and does something more on a failed save that is
   not (a push, a curse); one with the section `on-hit` says the same of an attack. A gap with the section `spell` is a

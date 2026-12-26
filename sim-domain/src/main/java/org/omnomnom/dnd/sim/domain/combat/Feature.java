@@ -218,6 +218,11 @@ public interface Feature {
         return Optional.empty();
     }
 
+    /** What the owner adds to its death saves, for a feature that makes it proficient in all saving throws. Of one ability's it is none. */
+    default int deathSaveBonus(Combatant self) {
+        return 0;
+    }
+
     /** How many uses of {@link #rerollFailedSave} the owner has left. */
     default int rerollsLeft(Combatant self) {
         return 0;

@@ -552,8 +552,13 @@ gave it until it acted again.
 - **A death save is a saving throw too** (since rules version 20): "If you fail a saving throw, you can reroll it" makes no exception of it. **Which one is
   worth a use is a choice**: any that failed, but the last use only the failure that would kill, or a natural 1, which is two failures. Nobody at 0 Hit Points can
   spend a use on anything better, and left to itself a hero dies least often by this rule: a fighter with one use in 13 cases of 100
-  (40 without any), with three in fewer than one, and a monk with ten Focus Points in 8. The number on the d20 counts, whatever is added: a new roll of 1 is two
+  (40 without any), and with three in fewer than one. The number on the d20 counts, whatever is added: a new roll of 1 is two
   failures, and one of 20 brings the hero back to 1 Hit Point.
+- **What counts on every saving throw counts on a death save** (since rules version 20), for it is one that no ability belongs to: the 1d4 of a Bless ("Whenever a
+  target makes ... a saving throw"), the Aura of Protection of a paladin near by that is up, and the proficiency "in all saving throws" that Disciplined Survivor gives
+  the monk. An aura of +3 halves the chance to die of the saves alone, from 40 to 20 in 100, and one of +5 leaves 10. What counts on the saves
+  of one ability does not, neither a proficiency nor Danger Sense. **Nothing that is played takes from every saving throw**: the seed's Bane (a d4) and Exhaustion (2 a
+  level) would, but nobody here casts the one or causes the other. Whoever adds them has to take them off a death save too.
 - The monk spends its last Focus Point on a save too. If that happens on its own turn, between the Attack action and the Flurry of Blows it meant to pay
   with that point, it makes the one strike that costs nothing.
 
