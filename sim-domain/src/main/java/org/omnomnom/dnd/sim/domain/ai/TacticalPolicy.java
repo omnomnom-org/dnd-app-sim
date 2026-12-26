@@ -208,17 +208,12 @@ public final class TacticalPolicy {
     }
 
     /**
-     * What the Attack action of a creature without routines is worth on this footing when all of it goes to one weapon, and the strikes that
-     * a monk makes beside it, hand to hand and for its Bonus Action.
+     * What the Attack action of a creature without routines is worth on this footing when all of it goes to one weapon. Beside a melee
+     * weapon the strikes count that a monk makes for its Bonus Action; one that shoots or throws stands where they reach nobody.
      */
     private static double attackActionWith(Combatant c, AttackProfile weapon, Footing here) {
-        AttacksOfATurn turn = new AttacksOfATurn(c, here).with(weapon, 1 + c.extraAttacks());
-        int strikes = here.target() == null || !here.hasBonusAction() ? 0 : strikesOf(c);
-        if (strikes > 0) {
-            List<AttackProfile> handToHand = c.activeAttacks().stream().filter(attack -> attack.kind() == AttackKind.MELEE).toList();
-            strongest(c, handToHand, here).ifPresent(hand -> turn.with(hand, strikes));
-        }
-        return turn.worth();
+        boolean strikes = weapon.kind() == AttackKind.MELEE && here.target() != null && here.hasBonusAction();
+        return new AttacksOfATurn(c, here).with(weapon, 1 + c.extraAttacks() + (strikes ? strikesOf(c) : 0)).worth();
     }
 
     private static int strikesOf(Combatant c) {
