@@ -21,6 +21,13 @@ public interface TurnPolicy {
 
     void act(TurnApi api);
 
+    /**
+     * What the creature does before it runs from what has frightened it out of its wits ({@link Limits.Compulsion#FLIGHT}): the
+     * run is its action and its movement, and only what costs neither may come before it. It does not run when that rids it of
+     * the fright. By default nothing.
+     */
+    default void beforeItRuns(TurnApi api) {}
+
     /** What the creature expects of this attack at {@code target}, once it is where it can make it. */
     default double worthOf(Outlook outlook, AttackProfile attack, Combatant target) {
         return attack.averageDamageTo(target);

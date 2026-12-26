@@ -1,6 +1,7 @@
 package org.omnomnom.dnd.sim.domain.content.feature;
 
 import java.util.List;
+import java.util.Set;
 import org.omnomnom.dnd.sim.domain.combat.AddedDamage;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
@@ -24,19 +25,31 @@ import org.omnomnom.dnd.sim.domain.dice.Dice;
  * to the next ("You can maintain a Rage for up to 10 minutes"). From level 15 it takes more to end it, Persistent Rage:
  * "Your Rage ends early if you have the Unconscious condition (not just the Incapacitated condition)".
  *
+ * <p>A Berserker's from level 6 on is a Mindless Rage. The seed: "You have Immunity to the Charmed and Frightened conditions while your Rage is
+ * active. If you're Charmed or Frightened when you enter your Rage, the condition ends on you."
+ *
  * <p>Documented simplification (as upstream): otherwise it stays active, since the extend-each-turn rule almost always
  * keeps it up in combat.
  */
 public final class RageFeature implements Feature {
 
+    private static final Set<Condition> CHARM_AND_FEAR = Set.of(Condition.CHARMED, Condition.FRIGHTENED);
+
     private final int damageBonus;
     private final boolean persistent;
+    private final boolean mindless;
     private boolean raging;
 
     /** @param persistent the barbarian has Persistent Rage: nothing less than being Unconscious ends its Rage */
     public RageFeature(int damageBonus, boolean persistent) {
+        this(damageBonus, persistent, false);
+    }
+
+    /** @param mindless it has Mindless Rage: while it rages nothing charms or frightens it */
+    public RageFeature(int damageBonus, boolean persistent, boolean mindless) {
         this.damageBonus = damageBonus;
         this.persistent = persistent;
+        this.mindless = mindless;
     }
 
     @Override
@@ -51,6 +64,17 @@ public final class RageFeature implements Feature {
         }
         raging = true;
         return true;
+    }
+
+    @Override
+    public Set<Condition> wards(Combatant self) {
+        return raging && mindless ? CHARM_AND_FEAR : Set.of();
+    }
+
+    /** A barbarian begins its turn with its Rage, before it does anything else, so what the Rage ends costs it nothing. */
+    @Override
+    public Set<Condition> wardsOnItsTurn(Combatant self) {
+        return mindless && ragesOnItsTurn(self) ? CHARM_AND_FEAR : Set.of();
     }
 
     @Override

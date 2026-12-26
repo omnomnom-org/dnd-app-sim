@@ -64,9 +64,32 @@ final class Effects {
         return any;
     }
 
+    /**
+     * These conditions end on {@code bearer}, whatever gave them. Such an effect is over with them, or goes on without them when it
+     * gives another condition that does not hang on one of them. Returns whether there was any.
+     */
+    boolean endConditions(Combatant bearer, Set<Condition> which, String cause) {
+        boolean any = false;
+        for (StatusEffects.ActiveEffect effect : bearer.effects().active()) {
+            Optional<EffectSpec> left = effect.spec().against(which::contains);
+            if (left.isEmpty()) {
+                end(bearer, effect, cause);
+                any = true;
+            } else if (!left.get().conditions().equals(effect.spec().conditions())) {
+                logLost(bearer, bearer.effects().reduce(effect, left.get()), effect, cause);
+                any = true;
+            }
+        }
+        return any;
+    }
+
+    private void logLost(Combatant bearer, Set<Condition> lost, StatusEffects.ActiveEffect effect, String cause) {
+        lost.forEach(condition -> ctx.log(ConditionChange.lost(bearer.id(), condition, effect.spec().source(), cause)));
+    }
+
     private void end(Combatant bearer, StatusEffects.ActiveEffect effect, String cause) {
         Set<Condition> lost = bearer.effects().end(effect);
-        lost.forEach(condition -> ctx.log(ConditionChange.lost(bearer.id(), condition, effect.spec().source(), cause)));
+        logLost(bearer, lost, effect, cause);
         if (lost.contains(Condition.UNCONSCIOUS) && bearer.isConscious()) {
             liesProne(bearer);
         }

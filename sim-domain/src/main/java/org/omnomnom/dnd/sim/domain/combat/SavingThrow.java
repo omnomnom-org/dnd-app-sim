@@ -1,6 +1,8 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
 import java.util.List;
+import java.util.Optional;
+import java.util.stream.Stream;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 
 /**
@@ -12,7 +14,7 @@ import org.omnomnom.dnd.sim.domain.core.Ability;
  * @param conditionAtStake a failure brings a condition or a limit on what the creature may do on its turns, or keeps one
  *     going. Damage is not that, and neither is Disadvantage on one attack roll (Vicious Mockery): nobody spends a Legendary
  *     Resistance on either
- * @param turnAtStake what the failure brings takes more from the creature than half a walk ({@link Rider#takesMoreThanHalfAWalk}):
+ * @param turnAtStake what the failure brings takes more from the creature than half a walk ({@link Burden#takesMoreThanHalfAWalk}):
  *     to be knocked Prone does not
  * @param concentrationAtStake a failure ends the creature's concentration
  * @param damageAtStake the damage a failure lets through, after the creature's defenses; 0 when it is no save against damage
@@ -38,16 +40,14 @@ public record SavingThrow(
 
     /** With a condition at stake that takes the creature's turns, or a good part of them; or with none. */
     SavingThrow withConditionAtStake(boolean yes) {
-        return withAtStake(yes, yes);
+        return new SavingThrow(ability, dc, magical, yes, yes, concentrationAtStake, damageAtStake);
     }
 
-    /** With what these do to the creature at stake: a failure brings all of them. */
-    SavingThrow withAtStake(List<Rider> riders) {
-        return withAtStake(riders.stream().anyMatch(Rider::weighsMoreThanARoll), riders.stream().anyMatch(Rider::takesMoreThanHalfAWalk));
-    }
-
-    private SavingThrow withAtStake(boolean condition, boolean turn) {
-        return new SavingThrow(ability, dc, magical, condition, turn, concentrationAtStake, damageAtStake);
+    /** With these at stake: a failure brings {@code saver} all of them, but for what it is immune to. */
+    SavingThrow withAtStake(Stream<Burden> burdens, Combatant saver) {
+        List<Burden> felt = burdens.map(burden -> burden.against(saver::isImmuneTo)).flatMap(Optional::stream).toList();
+        return new SavingThrow(ability, dc, magical, felt.stream().anyMatch(Burden::weighsMoreThanARoll),
+                felt.stream().anyMatch(Burden::takesMoreThanHalfAWalk), concentrationAtStake, damageAtStake);
     }
 
     SavingThrow withConcentrationAtStake() {

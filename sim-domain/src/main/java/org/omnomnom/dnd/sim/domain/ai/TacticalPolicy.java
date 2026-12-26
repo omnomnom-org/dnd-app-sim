@@ -26,6 +26,7 @@ import org.omnomnom.dnd.sim.domain.combat.TurnApi;
 import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
+import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.Picks;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.GridMath;
@@ -91,6 +92,14 @@ public final class TacticalPolicy {
         @Override
         public void act(TurnApi api) {
             TacticalPolicy.act(api, weights);
+        }
+
+        /** A Rage that ends the fright begins the turn, as it does any other ({@link TacticalPolicy#act}); for nothing else is there time. */
+        @Override
+        public void beforeItRuns(TurnApi api) {
+            if (api.self().isImmuneOnItsTurnTo(Condition.FRIGHTENED)) {
+                ActionFirst.of(api).startLastingFeature();
+            }
         }
 
         @Override

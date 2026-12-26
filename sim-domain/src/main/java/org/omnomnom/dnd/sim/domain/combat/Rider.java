@@ -3,6 +3,7 @@ package org.omnomnom.dnd.sim.domain.combat;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.Condition;
@@ -29,9 +30,6 @@ public record Rider(
 
     /** The rounds of the minute that a stat block says an effect lasts. */
     private static final int ROUNDS_OF_A_MINUTE = 10;
-
-    /** The conditions that cost a creature half its movement, or nothing. */
-    private static final Set<Condition> HALF_A_WALK_OR_LESS = Collections.unmodifiableSet(EnumSet.of(Condition.PRONE, Condition.DEAFENED));
 
     /** When a stat block says an effect ends, told of the monster (the source) and its victim (the target). */
     public enum Until {
@@ -125,17 +123,19 @@ public record Rider(
         return new EffectSpec(source.id(), name, conditions, ending, again, limits, null, 0);
     }
 
-    /** Whether it does more to its bearer than spoil or favour one attack roll: it gives a condition or limits its turns. */
-    boolean weighsMoreThanARoll() {
-        return !conditions.isEmpty() || limits.limitTurns();
+    /** What of it stays with its bearer. How it moves the creature is no part of that, nor is its second stage. */
+    Burden burden() {
+        return new Burden(conditions, limits);
     }
 
     /**
-     * Whether it takes more from its bearer than half a walk. Who is knocked Prone gets up for that much; a Speed that is halved for a
-     * turn, or less by a few feet, is no more; and whoever is Deafened loses nothing here. How it moves the creature does not count.
+     * What of it is left for {@code creature} by the time it has a turn: not the conditions that it is immune to now, nor those that it
+     * will be immune to then before they cost it anything ({@link Combatant#isImmuneOnItsTurnTo}). Empty when that is nothing.
      */
-    boolean takesMoreThanHalfAWalk() {
-        return !HALF_A_WALK_OR_LESS.containsAll(conditions) || limits.limitMoreThanTheWalk();
+    public Optional<Rider> feltOnTheTurnOf(Combatant creature) {
+        return burden().against(creature::isImmuneOnItsTurnTo).map(left -> left.conditions().equals(conditions)
+                ? this
+                : new Rider(left.conditions(), until, repeatSave, limits, save, onAttacker, then, charge, move));
     }
 
     /**
@@ -147,7 +147,7 @@ public record Rider(
         if (conditions.isEmpty() && compulsion == Limits.Compulsion.NONE) {
             return false;
         }
-        boolean immune = !conditions.isEmpty() && conditions.stream().allMatch(creature::isImmuneTo);
+        boolean immune = burden().against(creature::isImmuneTo).isEmpty();
         boolean compelled = compulsion == Limits.Compulsion.NONE || !creature.effects().compelling(compulsion).isEmpty();
         return immune || compelled && conditions.stream().allMatch(c -> creature.isImmuneTo(c) || creature.hasCondition(c));
     }

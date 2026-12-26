@@ -21,6 +21,8 @@ import org.omnomnom.dnd.sim.domain.combat.CombatantTestAccess;
 import org.omnomnom.dnd.sim.domain.combat.EffectSpec;
 import org.omnomnom.dnd.sim.domain.combat.Encounter;
 import org.omnomnom.dnd.sim.domain.combat.Ending;
+import org.omnomnom.dnd.sim.domain.combat.Feature;
+import org.omnomnom.dnd.sim.domain.combat.FeatureFactory;
 import org.omnomnom.dnd.sim.domain.combat.LegendaryOption;
 import org.omnomnom.dnd.sim.domain.combat.Limits;
 import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
@@ -36,6 +38,7 @@ import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
+import org.omnomnom.dnd.sim.domain.content.feature.AuraOfProtectionFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.MartialArtsFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.RageFeature;
 import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
@@ -435,6 +438,40 @@ class ConditionPolicyTest {
                 Limits.NONE.withPenalties(new Limits.Penalties(0, null, false, false, Dice.of(1, 9))), null, false));
         assertThat(roars(clawWorthMore, breath, monk.get())).isFalse();
         assertThat(roars(clawWorthMore - 1, breath, monk.get())).isTrue();
+    }
+
+    // ---- against heroes that fear nothing ---------------------------------------------------------------
+
+    private static final Rider FLIGHT =
+            new Rider(Set.of(Condition.FRIGHTENED), Until.MINUTE, null, Limits.NONE.compelling(Limits.Compulsion.FLIGHT), null, false);
+
+    /** The hero of 30 a turn, with these features and one use of a Rage. */
+    private static Combatant braving(int rages, Feature... features) {
+        CombatantSpec.Builder hero = spec(HERO, Side.PARTY, at(11, 10), melee("Axe", 5, 50)).resources(List.of(ResourceSpec.longRest(ResourceIds.RAGE, rages)));
+        return new Combatant(hero.features(List.of(features).stream().map(FeatureFactory::shared).toList()).build());
+    }
+
+    /** It will rage on its turn before it could run, so a fright takes nothing from it; one that has no Rage left loses its turns like anybody. */
+    @Test
+    void nothingIsGainedOnABarbarianThatWillRage() {
+        SaveAction terror = roar(Cost.ACTION, null, FLIGHT);
+        assertThat(roars(1, terror, braving(1, new RageFeature(0, true, true)))).isFalse();
+        assertThat(roars(1, terror, braving(1, new RageFeature(0, true, false)))).as("any other Rage").isTrue();
+        assertThat(roars(1, terror, braving(0, new RageFeature(0, true, true)))).as("none left").isTrue();
+        // What comes with the fright and is no part of it is worth what it is worth alone.
+        SaveAction command = roar(Cost.ACTION, null, new Rider(Set.of(Condition.FRIGHTENED, Condition.INCAPACITATED), Until.START_OF_SOURCE_TURN, null, Limits.NONE, null, false));
+        assertThat(roars(29, command, braving(1, new RageFeature(0, true, true)))).isTrue();
+        assertThat(roars(30, command, braving(1, new RageFeature(0, true, true)))).isFalse();
+    }
+
+    /** In the aura nobody is worth a roar; two cells farther off somebody is. */
+    @Test
+    void nothingIsGainedOnWhoeverStandsInTheAura() {
+        SaveAction terror = roar(Cost.ACTION, null, FLIGHT);
+        Feature aura = new AuraOfProtectionFeature(Set.of(Condition.FRIGHTENED));
+        assertThat(roars(1, terror, braving(0, aura), threatening("second", at(12, 11)))).isFalse();
+        assertThat(roars(1, terror, braving(0, aura), threatening("second", at(14, 11)))).isTrue();
+        assertThat(roars(1, terror, braving(0, new AuraOfProtectionFeature()), threatening("second", at(12, 11)))).isTrue();
     }
 
     @Test

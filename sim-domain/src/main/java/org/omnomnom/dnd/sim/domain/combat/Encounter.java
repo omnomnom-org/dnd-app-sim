@@ -269,9 +269,10 @@ public final class Encounter {
             resources.bonusStrikes += f.bonusAttackActions(c);
         }
         TurnActions turn = TurnActions.begin(c, resources, resolvers);
-        resolvers.compulsions().flees(turn);
+        TurnPolicy policy = policyFor.apply(c);
+        resolvers.compulsions().flees(turn, policy);
         if (Conditions.canAct(c)) { // somebody whose reach it ran out of may have struck it down
-            policyFor.apply(c).act(turn);
+            policy.act(turn);
         }
         ctx.turnIsDone();
     }

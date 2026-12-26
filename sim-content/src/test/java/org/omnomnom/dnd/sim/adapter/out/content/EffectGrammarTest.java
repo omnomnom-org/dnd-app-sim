@@ -134,7 +134,7 @@ class EffectGrammarTest {
     void readsWhatAFailedSaveDoes() {
         assertThat(failure("chuul", "The target has the Poisoned condition and repeats the save at the end of each of its turns, ending the effect "
                         + "on itself on a success. After 1 minute, it succeeds automatically. While Poisoned, the target has the Paralyzed condition."))
-                .isEqualTo("[{'conditions':['poisoned','paralyzed'],'repeat':true,'until':'minute'}]");
+                .isEqualTo("[{'conditions':['poisoned','paralyzed'],'repeat':true,'until':'minute','hangsOn':'poisoned'}]");
         assertThat(failure("quasit", "The target has the Frightened condition. At the end of each of its turns, the target repeats the save, ending "
                         + "the effect on itself on a success. After 1 minute, it succeeds automatically."))
                 .isEqualTo("[{'conditions':['frightened'],'repeat':true,'until':'minute'}]");

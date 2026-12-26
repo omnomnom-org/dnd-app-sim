@@ -34,6 +34,8 @@ import tools.jackson.databind.JsonNode;
  *
  * <ul>
  *   <li>{@code conditions}: the codes of the conditions it gives;
+ *   <li>{@code hangsOn}: that one of them that carries the others and all else it does ({@link Limits#hangsOn}); left out when each
+ *       stands by itself;
  *   <li>{@code until}: when it ends; left out for one that lasts until something ends it (standing up, an escape, a
  *       repeated save) or for ten minutes and more;
  *   <li>{@code save}: the ability and DC of the saving throw a hit asks for first; never on a save action, which is one;
@@ -65,6 +67,7 @@ import tools.jackson.databind.JsonNode;
 final class EffectsReader {
 
     static final String CONDITIONS = "conditions";
+    static final String HANGS_ON = "hangsOn";
     static final String UNTIL = "until";
     static final String SAVE = "save";
     static final String REPEAT = "repeat";
@@ -114,8 +117,8 @@ final class EffectsReader {
     static final String DISADVANTAGE = "disadvantage";
 
     private static final Set<String> PROPERTIES = Set.of(
-            CONDITIONS, UNTIL, SAVE, REPEAT, THEN, ENDS_ON, AFTER, MOVE, DAMAGE, ESCAPE_DC, LIMBS, ESCAPE_AT_DISADVANTAGE, SPARED_FROM, SPEED,
-            NO_REACTIONS, NO_HEALING, ACTION_OR_BONUS, AWAY, PENALTIES, NEXT_ATTACK, NEXT_ATTACK_AGAINST, OWN_NEXT_ATTACK);
+            CONDITIONS, HANGS_ON, UNTIL, SAVE, REPEAT, THEN, ENDS_ON, AFTER, MOVE, DAMAGE, ESCAPE_DC, LIMBS, ESCAPE_AT_DISADVANTAGE,
+            SPARED_FROM, SPEED, NO_REACTIONS, NO_HEALING, ACTION_OR_BONUS, AWAY, PENALTIES, NEXT_ATTACK, NEXT_ATTACK_AGAINST, OWN_NEXT_ATTACK);
 
     private static final Map<String, Rider.Until> ENDINGS = Map.of(
             "start-of-source-turn", Rider.Until.START_OF_SOURCE_TURN,
@@ -221,7 +224,7 @@ final class EffectsReader {
         }
         Set<Condition> conditions = conditions(e);
         Grip grip = grip(e, conditions);
-        Limits limits = limits(e);
+        Limits limits = e.has(HANGS_ON) ? limits(e).hangingOn(carrier(e.get(HANGS_ON), conditions)) : limits(e);
         boolean waits = limits.nextAttack() != Limits.NextAttack.NOTHING;
         if (conditions.isEmpty() && !limits.doSomething() && !e.has(MOVE) || waits && !conditions.isEmpty()) {
             throw wrong("an effect that does nothing, or something beside what waits for an attack roll:", e);
@@ -279,6 +282,15 @@ final class EffectsReader {
             }
         }
         return out;
+    }
+
+    /** The one of several conditions that the others hang on. */
+    private Condition carrier(JsonNode code, Set<Condition> conditions) {
+        Condition carrier = condition(code);
+        if (carrier == null || conditions.size() < 2 || !conditions.contains(carrier)) {
+            throw wrong(HANGS_ON, code);
+        }
+        return carrier;
     }
 
     private static Condition condition(JsonNode code) {

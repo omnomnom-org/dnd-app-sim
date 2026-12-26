@@ -42,6 +42,7 @@ import org.omnomnom.dnd.sim.domain.content.feature.StunningStrikeFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.UncannyDodgeFeature;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
+import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.CoreRules;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Tiers;
@@ -100,6 +101,13 @@ public final class CharacterCompiler {
     private static final String PRECISE_HUNTER = "ranger-precise-hunter";
     /** The Berserker's level 3 feature: extra dice with a hit of each turn on which it attacks recklessly in a Rage. */
     private static final String FRENZY = "berserker-frenzy";
+    /** Seed: "You have Immunity to the Charmed and Frightened conditions while your Rage is active." */
+    private static final String MINDLESS_RAGE = "berserker-mindless-rage";
+    private static final String BERSERKER = "path-of-the-berserker";
+    /** Seed: "You and your allies have Immunity to the Frightened condition while in your Aura of Protection." */
+    private static final String AURA_OF_COURAGE = "paladin-aura-of-courage";
+    /** Seed: "You and your allies have Immunity to the Charmed condition while in your Aura of Protection." */
+    private static final String AURA_OF_DEVOTION = "devotion-aura-of-devotion";
     /** Seed: "Your speed increases by 10 feet while you aren't wearing Heavy armor." */
     private static final String FAST_MOVEMENT = "barbarian-fast-movement";
     /** Seed: "Your Speed increases by 10 feet while you aren't wearing Heavy armor." */
@@ -336,18 +344,24 @@ public final class CharacterCompiler {
         return new BuiltFeatures(granted.features, granted.resources);
     }
 
+    /** Whether the build is of that subclass and has that feature of it. */
+    private static boolean has(BuildSpec spec, String subclass, String feature) {
+        return subclass.equals(spec.subclass()) && spec.classInfo().hasFeature(feature, spec.level());
+    }
+
     private static void grantBarbarian(BuildSpec spec, Granted granted) {
         BuildProgression p = spec.progression();
         if (p.rageUses() > 0) {
             granted.resources.add(new ResourceSpec(ResourceIds.RAGE, p.rageUses(), Recharge.of(1), Recharge.FULL));
             int bonus = p.rageDamageBonus();
             boolean persistent = spec.level() >= 15; // Persistent Rage
-            granted.features.add(() -> new RageFeature(bonus, persistent));
+            boolean mindless = has(spec, BERSERKER, MINDLESS_RAGE);
+            granted.features.add(() -> new RageFeature(bonus, persistent, mindless));
         }
         if (spec.level() >= 2) {
             granted.features.add(RecklessAttackFeature::new); // Reckless Attack at level 2
         }
-        if ("path-of-the-berserker".equals(spec.subclass()) && spec.classInfo().hasFeature(FRENZY, spec.level())) {
+        if (has(spec, BERSERKER, FRENZY)) {
             int dice = p.rageDamageBonus();
             granted.features.add(() -> new FrenzyFeature(dice));
         }
@@ -417,8 +431,21 @@ public final class CharacterCompiler {
         granted.resources.add(new ResourceSpec(ResourceIds.LAY_ON_HANDS, 5 * spec.level(), null, Recharge.FULL));
         // Aura of Protection comes online at level 6.
         if (spec.level() >= 6) {
-            granted.features.add(AuraOfProtectionFeature::new);
+            Set<Condition> keepsOff = auraKeepsOff(spec);
+            granted.features.add(() -> new AuraOfProtectionFeature(keepsOff));
         }
+    }
+
+    /** The conditions that the paladin's aura keeps from whoever is in it: Charmed, by its oath, and Frightened. */
+    private static Set<Condition> auraKeepsOff(BuildSpec spec) {
+        Set<Condition> all = EnumSet.noneOf(Condition.class);
+        if (has(spec, "oath-of-devotion", AURA_OF_DEVOTION)) {
+            all.add(Condition.CHARMED);
+        }
+        if (spec.classInfo().hasFeature(AURA_OF_COURAGE, spec.level())) {
+            all.add(Condition.FRIGHTENED);
+        }
+        return all;
     }
 
     /**

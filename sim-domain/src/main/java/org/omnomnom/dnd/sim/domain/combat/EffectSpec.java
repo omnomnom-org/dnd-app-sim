@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Predicate;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 
 /**
@@ -88,24 +89,22 @@ public record EffectSpec(
         return repeating(repeatSave == null ? null : repeatSave.ofSpell(casterId)).heldBy(casterId);
     }
 
+    /** What its bearer has of it. */
+    Burden burden() {
+        return new Burden(conditions, limits);
+    }
+
     /**
-     * What a creature with these condition immunities takes of the effect: all of it but the conditions it is immune
-     * to, or nothing when it is immune to them all. What else an effect with conditions does, it does by its text to a creature
-     * that has them ("While Poisoned, the target can't regain Hit Points"). A hold is nothing to a creature that cannot be
-     * Grappled: all it does lasts only as long as the grapple.
+     * What a creature that is immune to these conditions takes of the effect ({@link Burden#against}); empty for nothing. A hold is
+     * nothing to a creature that cannot be Grappled: all it does lasts only as long as the grapple.
      */
-    Optional<EffectSpec> against(Set<Condition> immunities) {
-        if (limits.hold() != null && immunities.contains(Condition.GRAPPLED)) {
+    Optional<EffectSpec> against(Predicate<Condition> immune) {
+        if (limits.hold() != null && immune.test(Condition.GRAPPLED)) {
             return Optional.empty();
         }
-        if (Collections.disjoint(conditions, immunities)) {
-            return Optional.of(this);
-        }
-        Set<Condition> felt = copy(conditions);
-        felt.removeAll(immunities);
-        return felt.isEmpty()
-                ? Optional.empty()
-                : Optional.of(new EffectSpec(source, name, felt, ending, repeatSave, limits, concentrationOwner, acBonus));
+        return burden().against(immune).map(left -> left.conditions().equals(conditions)
+                ? this
+                : new EffectSpec(source, name, left.conditions(), ending, repeatSave, limits, concentrationOwner, acBonus));
     }
 
     /** Whether {@code other} is this effect come again: the same creature did the same thing with the same ability. */

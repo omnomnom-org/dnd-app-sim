@@ -312,7 +312,8 @@ final class SaveActionTactics {
      * Combatant)}). One that puts its attacks at a Disadvantage or gives others Advantage against it denies two fifths of its attacks,
      * of those with a weapon or a spell ({@link TacticalPolicy#worthOfItsAttacks}), and nothing of a spell that asks for a save. One that
      * weakens it denies what {@link #weakening} says, and any other nothing. Nothing is denied by conditions it has already or is
-     * immune to, nor on a creature that cannot act as it is: its turns are denied already.
+     * immune to, now or by the time they would cost it anything ({@link Rider#feltOnTheTurnOf}), nor on a creature that cannot act as it
+     * is: its turns are denied already.
      */
     private static double worthBeyondDamage(Outlook outlook, SaveAction action, Combatant victim) {
         if (!Conditions.canAct(victim)) {
@@ -320,9 +321,10 @@ final class SaveActionTactics {
         }
         double worth = 0;
         for (Rider rider : action.onFail()) {
-            if (!rider.isNothingNewTo(victim)) {
-                double denied = denied(outlook, rider, victim) + weakening(outlook, rider.limits().penalties(), victim);
-                worth += TacticalPolicy.ASSUMED_SAVE_FAIL * turns(outlook, rider, victim) * denied;
+            Rider felt = rider.isNothingNewTo(victim) ? null : rider.feltOnTheTurnOf(victim).orElse(null);
+            if (felt != null) {
+                double denied = denied(outlook, felt, victim) + weakening(outlook, felt.limits().penalties(), victim);
+                worth += TacticalPolicy.ASSUMED_SAVE_FAIL * turns(outlook, felt, victim) * denied;
             }
         }
         return worth;

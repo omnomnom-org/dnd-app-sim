@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Optional;
 import org.omnomnom.dnd.sim.domain.combat.Limits.Compulsion;
 import org.omnomnom.dnd.sim.domain.core.Condition;
+import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Route;
 
 /** What becomes of a turn that an effect on the creature has a say in ({@link Compulsion}), before its own choices are asked for. */
@@ -37,15 +38,21 @@ final class Compulsions {
      * The creature whose turn it is runs from whoever has frightened it out of its wits: it stands up, takes the Dash action and
      * walks as far away as it can get ({@link Flight}). That leaves it no movement and no action; a Bonus Action it may still
      * take, but not a Dash, which would only bring it back. Nothing happens when there is nowhere to go that is farther off: then its turn is its own.
+     *
+     * <p>What {@code policy} would do first it does first, and it may be rid of its fright by that (Mindless Rage). It runs no farther than
+     * into the aura of an ally that keeps the fright off (Aura of Courage): there nothing makes it run any more.
      */
-    void flees(TurnActions turn) {
+    void flees(TurnActions turn, TurnPolicy policy) {
         Combatant c = turn.self();
-        List<Combatant> from = c.effects().compelling(Compulsion.FLIGHT).stream()
-                .map(effect -> ctx.roster().find(effect.source())).flatMap(Optional::stream).filter(Roster::isHere).distinct().toList();
+        if (runsFrom(c).isEmpty()) {
+            return;
+        }
+        policy.beforeItRuns(turn);
+        List<Combatant> from = runsFrom(c);
         if (from.isEmpty()) {
             return;
         }
-        wayFrom(from, c).ifPresent(route -> {
+        wayFrom(from, c).map(route -> asFarAsItIsAfraid(route, c)).ifPresent(route -> {
             if (c.hasCondition(Condition.PRONE)) {
                 turn.standUp();
             }
@@ -53,6 +60,23 @@ final class Compulsions {
             turn.move(route);
             turn.resources().goesNoFarther();
         });
+    }
+
+    /** Whom {@code c} has to run from, if they are still here. */
+    private List<Combatant> runsFrom(Combatant c) {
+        return c.effects().compelling(Compulsion.FLIGHT).stream()
+                .map(effect -> ctx.roster().find(effect.source())).flatMap(Optional::stream).filter(Roster::isHere).distinct().toList();
+    }
+
+    /** The way to its end, or to the first cell on it where an ally keeps the fright off and nobody else stands. */
+    private Route asFarAsItIsAfraid(Route route, Combatant c) {
+        for (int at = 1; at < route.steps(); at++) {
+            Cell cell = route.cells().get(at);
+            if (ctx.roster().wards(c, cell, Condition.FRIGHTENED) && ctx.roster().isFree(cell, c)) {
+                return new Route(route.cells().subList(0, at + 1));
+            }
+        }
+        return route;
     }
 
     /**
