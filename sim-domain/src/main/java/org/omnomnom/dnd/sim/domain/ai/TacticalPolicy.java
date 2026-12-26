@@ -285,7 +285,8 @@ public final class TacticalPolicy {
         return turn.worth();
     }
 
-    private static int strikesOf(Combatant c) {
+    /** How many strikes a monk makes on its turn beside its Attack action, for its Bonus Action; 0 for any other. */
+    static int strikesOf(Combatant c) {
         int strikes = 0;
         for (Feature feature : c.features()) {
             strikes += feature.strikesOnItsTurn(c);

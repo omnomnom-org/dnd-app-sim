@@ -330,12 +330,14 @@ final class SaveActionTactics {
 
     /**
      * What an effect takes off a turn of the creature's attacks by weakening it, at the assumed chance that they hit: two fifths of
-     * them when it hinders the Strength of one that strikes with Strength, and what comes off a damage roll for each of them.
+     * them when it hinders the Strength of one that strikes with Strength, and what comes off a damage roll for each of them, the strikes
+     * of a monk among them.
      */
     private static double weakening(Outlook outlook, Limits.Penalties penalties, Combatant victim) {
         boolean hinders = penalties.strength() && TacticalPolicy.strikesWithStrength(victim);
         double hindered = hinders ? SHARE_HINDERED * TacticalPolicy.attacksAsFeared(victim, outlook.self()) : 0;
-        double lessDamage = penalties.damage() == null ? 0 : penalties.damage().mean() * TacticalPolicy.attacksOf(victim);
+        int hits = TacticalPolicy.attacksOf(victim) + TacticalPolicy.strikesOf(victim);
+        double lessDamage = penalties.damage() == null ? 0 : penalties.damage().mean() * hits;
         return (hindered + lessDamage) * TacticalPolicy.ASSUMED_HIT;
     }
 

@@ -36,6 +36,7 @@ import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
+import org.omnomnom.dnd.sim.domain.content.feature.MartialArtsFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.RageFeature;
 import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
@@ -420,6 +421,20 @@ class ConditionPolicyTest {
         AttackProfile bow = AttackProfile.builder("Bow", AttackKind.RANGED, 5, Dice.of(0, 1, 40), DamageType.PIERCING).rangeFt(60).build();
         assertThat(roars(1, weakeningBreath(null), new Combatant(spec(HERO, Side.PARTY, at(11, 10), bow).build()))).isFalse();
         assertThat(roars(1, weakeningBreath(Dice.of(1, 9)), new Combatant(spec(HERO, Side.PARTY, at(11, 10)).build()))).isFalse();
+    }
+
+    /** The 5 that come off each damage roll come off a monk's strikes as well, one or two for its Bonus Action: 6 for two rolls, 9 for three. */
+    @ParameterizedTest
+    @CsvSource({"0, 0, 6", "1, 0, 12", "1, 5, 18"})
+    void aBreathThatWeakensTakesFromEachStrikeOfAMonk(int strikes, int focus, int clawWorthMore) {
+        Supplier<Combatant> monk = () -> {
+            CombatantSpec.Builder spec = spec(HERO, Side.PARTY, at(11, 10), melee("Fist", 5, 40)).resources(List.of(ResourceSpec.longRest(ResourceIds.FOCUS, focus)));
+            return new Combatant((strikes == 0 ? spec : spec.features(List.of(() -> new MartialArtsFeature(2)))).build());
+        };
+        SaveAction breath = roar(Cost.ACTION, null, new Rider(Set.of(), Until.MINUTE, null,
+                Limits.NONE.withPenalties(new Limits.Penalties(0, null, false, false, Dice.of(1, 9))), null, false));
+        assertThat(roars(clawWorthMore, breath, monk.get())).isFalse();
+        assertThat(roars(clawWorthMore - 1, breath, monk.get())).isTrue();
     }
 
     @Test
