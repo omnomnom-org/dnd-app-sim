@@ -162,7 +162,7 @@ public final class TacticalPolicy {
     }
 
     /** From how far off an attack or a spell is made "from afar": as far as most creatures walk in a turn. */
-    private static final int AFAR_FT = 30;
+    static final int AFAR_FT = 30;
 
     /**
      * Whether the creature, in the form it has, fights from afar: it goes no nearer to whom it attacks than {@link #AFAR_FT}, an archer, or
@@ -172,9 +172,14 @@ public final class TacticalPolicy {
      * better than it strikes and so walks up ({@link #attackRangeFt}).
      */
     static boolean fightsFromAfar(Combatant c) {
-        // The creature itself stands for a victim that is nobody in particular: nobody has marked itself.
-        double cast = bestCast(c, AFAR_FT, c.highestSlotLevelAtFull(), c, 1);
+        double cast = bestCastFromAfar(c);
         return attacksFromFt(c) >= AFAR_FT || cast > 0 && cast >= threatOf(c);
+    }
+
+    /** What the best damage spell that carries {@link #AFAR_FT} is worth to the creature, rested and at nobody in particular, on the scale of {@link #threatOf}. */
+    static double bestCastFromAfar(Combatant c) {
+        // The creature itself stands for the victim: nobody has marked itself.
+        return bestCast(c, AFAR_FT, c.highestSlotLevelAtFull(), c, 1);
     }
 
     /** How near the creature goes to whom it attacks; 0 for one with nothing to attack with. */
@@ -501,7 +506,7 @@ public final class TacticalPolicy {
     }
 
     /** The reach/range of a weapon in feet for positioning. */
-    private static int weaponRangeFt(AttackProfile weapon) {
+    static int weaponRangeFt(AttackProfile weapon) {
         if (weapon.kind() == AttackKind.MELEE) {
             return weapon.reachFtOrDefault();
         }

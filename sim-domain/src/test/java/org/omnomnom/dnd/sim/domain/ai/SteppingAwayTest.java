@@ -12,6 +12,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
+import org.omnomnom.dnd.sim.domain.combat.AttackRoutine;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
 import org.omnomnom.dnd.sim.domain.combat.CombatantTestAccess;
@@ -148,6 +149,35 @@ class SteppingAwayTest {
         assertThat(log.events().stream().filter(e -> e instanceof CombatEvent.Attack || e instanceof CombatEvent.Move).map(Object::getClass))
                 .as("first the shot, then one walk").containsExactly(CombatEvent.Attack.class, CombatEvent.Move.class);
         assertThat(feetBetween(archer, brute)).as("no farther than it has to go").isEqualTo(COMES_WITHIN_FT + 5);
+    }
+
+    /**
+     * By the bonus and the damage of its blade and of its shot, with a stat block's routine or a hero's Attack action. Every one of them shoots from
+     * where it stands, and those that do not get clearly more by it stand their ground.
+     */
+    @ParameterizedTest(name = "{0}")
+    @CsvSource({
+        "a ranger with the Archery style, false, 5, 6, 7, 7, true",
+        "a bandit captain and its pistol, true, 5, 6, 5, 8, true",
+        "one that gets a quarter more, false, 5, 8, 5, 10, true",
+        "one that gets a fifth more, false, 5, 10, 5, 12, false",
+        "a hobgoblin warrior, true, 3, 12, 3, 13, false",
+        "a knight that strikes surer than it shoots, true, 5, 10, 2, 13, false",
+    })
+    void nobodyGivesGroundForAFewPoints(
+            String who, boolean hasARoutine, int bladeBonus, int bladeDamage, int shotBonus, int shotDamage, boolean givesGround) {
+        AttackProfile blade = SureBlow.builder("Blade", AttackKind.MELEE, bladeBonus, bladeDamage, DamageType.SLASHING).reachFt(5).build();
+        AttackProfile shot = SureBlow.builder("Shot", AttackKind.RANGED, shotBonus, shotDamage, DamageType.PIERCING).rangeFt(150).build();
+        AttackRoutine.Slot either = new AttackRoutine.Slot(List.of(blade, shot));
+        CombatantSpec.Builder archer = spec(MOVER, Side.PARTY, at(20, 10), blade, shot);
+        if (hasARoutine) {
+            archer.routines(List.of(new AttackRoutine(List.of(either, either))));
+        }
+
+        EventLog log = turn(new Combatant(archer.build()), brute(at(24, 10)));
+
+        assertThat(log.of(CombatEvent.Attack.class)).as(who).isNotEmpty().allMatch(attack -> attack.weapon().equals("Shot"));
+        assertThat(log.of(CombatEvent.Move.class)).as(who).hasSize(givesGround ? 1 : 0);
     }
 
     @Test

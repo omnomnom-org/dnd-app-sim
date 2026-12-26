@@ -1,6 +1,11 @@
 package org.omnomnom.dnd.sim.domain.ai;
 
 import java.util.List;
+import java.util.function.Predicate;
+import java.util.function.ToDoubleFunction;
+import org.omnomnom.dnd.sim.domain.combat.AttackKind;
+import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
+import org.omnomnom.dnd.sim.domain.combat.AttackRoutine;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.Conditions;
 import org.omnomnom.dnd.sim.domain.combat.Feature;
@@ -15,7 +20,9 @@ import org.omnomnom.dnd.sim.domain.grid.Grid;
  *
  * <p><b>Who steps away.</b>
  * <ul>
- *   <li>Whoever fights from afar ({@link TacticalPolicy#fightsFromAfar}): a caster, an archer.
+ *   <li>Whoever fights from afar ({@link TacticalPolicy#fightsFromAfar}) and gets clearly more by it than by coming to blows
+ *       ({@link #WORTH_THE_GROUND}): a caster, an archer. Nobody gives ground for a few points: a knight that shoots a little better than it
+ *       strikes shoots while nobody is near, and stands its ground.
  *   <li>Whoever hits and runs: it can Disengage for a Bonus Action that it still has, and has made an attack hand to hand this
  *       turn. A tiger does, and a rogue that did not aim.
  * </ul>
@@ -44,6 +51,12 @@ final class SteppingAway {
      */
     private record Danger(Cell from, int withinFt, double expected) {}
 
+    /**
+     * How much more a creature must get by fighting from afar than by coming to blows, to give ground for it: a quarter. It parts those
+     * that live by their bow or their spells from those that carry a crossbow as well.
+     */
+    private static final double WORTH_THE_GROUND = 1.25;
+
     private SteppingAway() {}
 
     /** The creature's turn is over but for the movement it has left. */
@@ -54,7 +67,7 @@ final class SteppingAway {
             return;
         }
         boolean slipsAway = left.bonus() && self.features().stream().anyMatch(Feature::disengagesForABonusAction);
-        if (!(slipsAway && left.hasStruck()) && !TacticalPolicy.fightsFromAfar(self)) {
+        if (!(slipsAway && left.hasStruck()) && !givesGround(self)) {
             return;
         }
         List<Combatant> enemies = api.enemies();
@@ -67,6 +80,36 @@ final class SteppingAway {
                 .toList();
         moves.goWhereItIsSafest(
                 cell -> api.isNearerToItsFear(cell) ? Double.POSITIVE_INFINITY : dangerAt(cell, dangers, api.grid()), slipsAway);
+    }
+
+    private static boolean givesGround(Combatant self) {
+        if (!TacticalPolicy.fightsFromAfar(self)) {
+            return false;
+        }
+        double afar = Math.max(TacticalPolicy.bestCastFromAfar(self), attacks(self, SteppingAway::carriesFar));
+        return afar >= WORTH_THE_GROUND * attacks(self, weapon -> weapon.kind() == AttackKind.MELEE);
+    }
+
+    private static boolean carriesFar(AttackProfile weapon) {
+        return weapon.kind() == AttackKind.RANGED && TacticalPolicy.weaponRangeFt(weapon) >= TacticalPolicy.AFAR_FT;
+    }
+
+    /**
+     * What a turn of the creature's attacks deals with {@code some} of its weapons alone, on the scale of {@link TacticalPolicy#threatOf}. The
+     * surest of its attacks hits at the assumed chance and the others less often, by as much as their bonus is lower: an archer shoots
+     * surer than it strikes, and a knight strikes surer than it shoots.
+     */
+    private static double attacks(Combatant self, Predicate<AttackProfile> some) {
+        int surest = self.activeAttacks().stream().mapToInt(AttackProfile::attackBonus).max().orElse(0);
+        ToDoubleFunction<List<AttackProfile>> best = weapons -> weapons.stream().filter(some)
+                .mapToDouble(weapon -> weapon.averageDamage() * (1 - (surest - weapon.attackBonus()) / (20 * TacticalPolicy.ASSUMED_HIT)))
+                .max().orElse(0);
+        List<AttackRoutine> routines = self.statBlock().routines();
+        if (routines.isEmpty()) {
+            return best.applyAsDouble(self.activeAttacks()) * (1 + self.extraAttacks());
+        }
+        return routines.stream().mapToDouble(routine -> routine.slots().stream().mapToDouble(slot -> best.applyAsDouble(slot.options())).sum())
+                .max().orElse(0);
     }
 
     /**
