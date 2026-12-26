@@ -89,6 +89,16 @@ record ActionFirst(TurnApi turn) implements TurnApi {
     }
 
     @Override
+    public boolean dashForBonusAction() {
+        return !keepsItsAction() && turn.dashForBonusAction();
+    }
+
+    @Override
+    public boolean disengageForBonusAction() {
+        return !keepsItsAction() && turn.disengageForBonusAction();
+    }
+
+    @Override
     public OptionalInt useSaveAction(SaveAction action, List<Cell> aims) {
         return action.cost() == SaveAction.Cost.BONUS_ACTION && keepsItsAction() ? OptionalInt.empty() : turn.useSaveAction(action, aims);
     }
@@ -194,6 +204,11 @@ record ActionFirst(TurnApi turn) implements TurnApi {
     @Override
     public boolean dash() {
         return turn.dash();
+    }
+
+    @Override
+    public boolean disengage() {
+        return turn.disengage();
     }
 
     @Override

@@ -134,8 +134,8 @@ public sealed interface CombatEvent {
      * A creature used a named ability that is neither an attack nor a spell: an action that forces saving throws (a breath
      * weapon, a roar) or an aura that somebody's turn has started in; what an effect costs its bearer at the start of its turn,
      * under the name of the attack or action it came with; an attempt to break free of what holds it ({@code "Escape"}) or to
-     * wake an ally ({@code "Wake"}); a rogue's {@code "Steady Aim"}; a move of its stat block (a charge, a rampage, a
-     * teleport); or what it does on another's turn about a hit, a failed save or a drop to 0 Hit Points ({@code "Uncanny Dodge"},
+     * wake an ally ({@code "Wake"}); a rogue's {@code "Steady Aim"}; the Disengage action ({@code "Disengage"}); a move of its
+     * stat block (a charge, a rampage, a teleport); or what it does on another's turn about a hit, a failed save or a drop to 0 Hit Points ({@code "Uncanny Dodge"},
      * {@code "Indomitable"}, {@code "Relentless Rage"}). All of these from the escape on have no target and no damage, but for a
      * riposte. A move is logged before the walk, the attack or the teleport it leads to, and what is done about a hit before the
      * attack; those are events of their own. An action that forces saves is logged after everything the damage caused
@@ -171,10 +171,18 @@ public sealed interface CombatEvent {
     record Recharge(String id, String ability, int d6, boolean recharged) implements CombatEvent {}
 
     /**
-     * A creature took the Dash action: it spent its action for extra movement equal to its Speed this turn. The
-     * {@link Move} events that follow in the same turn show where it went with it.
+     * A creature took the Dash action: it spent its action, or a Bonus Action, for extra movement equal to its Speed this turn.
+     * The {@link Move} events that follow in the same turn show where it went with it.
+     *
+     * @param cost {@code "bonus-action"} when that is what it was paid with; null, and not written, for the action
      */
-    record Dash(String id) implements CombatEvent {}
+    record Dash(String id, String cost) implements CombatEvent {
+
+        /** A Dash that cost the action. */
+        public Dash(String id) {
+            this(id, null);
+        }
+    }
 
     /**
      * A creature gained a condition or lost one, by anybody's doing. A condition that is there already is not gained

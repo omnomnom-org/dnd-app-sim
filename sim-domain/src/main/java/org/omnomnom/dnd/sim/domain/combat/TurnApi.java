@@ -95,6 +95,27 @@ public interface TurnApi extends Outlook {
     boolean dash();
 
     /**
+     * Take the Dash action as a Bonus Action, for a creature with a feature that lets it ({@link Feature#dashesForABonusAction}):
+     * the same extra movement, and the action is still there. False, with nothing changed or logged, when the creature has no
+     * such feature, cannot act, has no Bonus Action left, its Speed is 0 or it has run from what frightens it.
+     */
+    boolean dashForBonusAction();
+
+    /**
+     * Take the Disengage action: for the rest of this turn no walk of the creature's provokes an opportunity attack
+     * ({@link #threats} is empty). It spends the action, so no Extra Attack follows it. False, with nothing changed or logged,
+     * when the action is already spent, the creature can no longer act or it has Disengaged this turn.
+     */
+    boolean disengage();
+
+    /**
+     * Take the Disengage action as a Bonus Action, for a creature with a feature that lets it
+     * ({@link Feature#disengagesForABonusAction}). False, with nothing changed or logged, when the creature has no such feature,
+     * cannot act, has no Bonus Action left or has Disengaged this turn.
+     */
+    boolean disengageForBonusAction();
+
+    /**
      * Take Steady Aim (Rogue) as a Bonus Action: Advantage on the creature's next attack roll of this turn, whatever it
      * is made with, and a Speed of 0 until the turn ends, so that it neither walks, Dashes nor stands up after it. False,
      * with nothing spent or logged, when the creature does not have the feature, cannot act, has no Bonus Action left or

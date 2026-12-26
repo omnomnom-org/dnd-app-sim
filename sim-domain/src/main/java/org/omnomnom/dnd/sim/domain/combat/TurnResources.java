@@ -15,7 +15,10 @@ public final class TurnResources {
     int attacksRemaining;
     /** Extra single-attack actions from a buff (Haste), each good for one weapon attack. */
     int extraAttackActions;
-    /** Strikes a feature gives beside the action (Martial Arts), each good for one attack hand to hand. */
+    /**
+     * Strikes a feature gives beside the action (Martial Arts), each good for one attack hand to hand. All of them together are
+     * the Bonus Action: the first takes it, and there are none once it has gone to something else.
+     */
     int bonusStrikes;
     /** A spell slot was expended this turn. */
     boolean slotSpent;
@@ -36,6 +39,10 @@ public final class TurnResources {
     private final List<Cell> walked = new ArrayList<>();
     /** An attack of this turn has damaged a creature that was Bloodied before it. */
     private boolean hurtTheBloodied;
+    /** The creature has taken the Disengage action this turn. */
+    private boolean disengaged;
+    /** The creature has run from what frightened it, and does not walk back on the same turn. */
+    private boolean hasGoneAsFarAsItGoes;
     /** The creature has one of its action and its Bonus Action this turn, not both. */
     private final boolean actionOrBonus;
 
@@ -58,19 +65,30 @@ public final class TurnResources {
 
     void spendBonus() {
         bonus = false;
+        bonusStrikes = 0;
         if (actionOrBonus) {
             action = false;
             extraAttackActions = 0; // what a Haste gives is an action too
         }
     }
 
+    /** The creature has taken the Disengage action: its walks provoke nobody for the rest of the turn. */
+    void disengages() {
+        disengaged = true;
+    }
+
     void spendMovement(int ft) {
         movementFt -= ft;
     }
 
-    /** The creature has gone as far as it goes on this turn. */
-    void hasNoMovementLeft() {
+    /** The creature has gone as far as it goes on this turn: a Dash for a Bonus Action would take it nowhere either. */
+    void goesNoFarther() {
         movementFt = 0;
+        hasGoneAsFarAsItGoes = true;
+    }
+
+    boolean mayGoFarther() {
+        return !hasGoneAsFarAsItGoes;
     }
 
     /** The creature has gone from one cell to the next on a walk. Standing up is no step: it leaves the creature where it is. */
@@ -119,6 +137,11 @@ public final class TurnResources {
     /** The creature has a form of another Speed from now on: what it has moved this turn counts against the new one. */
     void speedChanges(int fromFt, int toFt) {
         movementFt = Math.max(0, movementFt + toFt - fromFt);
+    }
+
+    /** Whether the creature has taken the Disengage action this turn, with its action or for a Bonus Action. */
+    public boolean hasDisengaged() {
+        return disengaged;
     }
 
     /** An attack of the creature's has just damaged one that was Bloodied already. */
@@ -172,7 +195,9 @@ public final class TurnResources {
 
     /** One of the strikes that a feature of {@code self} gave is made, and the feature is told so: it may take back the others. */
     void payBonusStrike(Combatant self) {
-        bonusStrikes -= 1;
+        int left = bonusStrikes - 1;
+        spendBonus();
+        bonusStrikes = left;
         for (Feature f : self.features()) {
             bonusStrikes -= f.onBonusStrike(self);
         }

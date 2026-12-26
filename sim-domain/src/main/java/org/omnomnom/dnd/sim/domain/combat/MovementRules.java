@@ -103,10 +103,13 @@ final class MovementRules {
      * never asks.
      *
      * <p>Whatever lets a creature move without provoking belongs here, as a reason for this list to be empty or shorter: a
-     * feature of the mover's (Agile), and later Disengage and Flyby.
+     * feature of the mover's (Agile), the Disengage action for the rest of the turn on which it is taken ("Your movement
+     * doesn't provoke Opportunity Attacks for the rest of the current turn"), and later Flyby. What a creature does on
+     * somebody else's turn, a legendary creature's walk for one, is not of the turn on which it Disengaged.
      */
     static List<Threat> threatsTo(FightContext ctx, Combatant mover) {
-        if (mover.features().stream().anyMatch(Feature::walksUnprovoking)) {
+        boolean disengaged = ctx.ownTurnOf(mover).filter(TurnResources::hasDisengaged).isPresent();
+        if (disengaged || mover.features().stream().anyMatch(Feature::walksUnprovoking)) {
             return List.of();
         }
         List<Threat> threats = new ArrayList<>();

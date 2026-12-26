@@ -426,6 +426,19 @@ class RoutineSaveActionPolicyTest {
         assertThat(List.of(stone.isConscious(), stone.isInTheFight(), frail.isConscious(), sturdy.hp() == STURDY)).containsExactly(true, false, false, true);
     }
 
+    /** An attack that would reach the one of stone goes on as well: nobody strikes at whom it has turned to stone. */
+    @Test
+    void anAttackThatReachesTheOneOfStoneIsNotMadeAtIt() {
+        AttackProfile jaws = SureBlow.even(AC, "Jaws", AttackKind.MELEE, 4, DamageType.PIERCING).reachFt(20)
+                .onHit(Rider.of(Condition.PETRIFIED, Rider.Until.OPEN)).build();
+        AttackProfile fang = SureBlow.even(AC, "Fang", AttackKind.MELEE, 10, DamageType.PIERCING).reachFt(20).build();
+        Combatant stone = hurt(hero("wounded", new Cell(12, 10)), STURDY - 5);
+
+        assertThat(deeds(1, beast(List.of(routine(attack(jaws), attack(fang)))), stone, hero("sturdy", new Cell(10, 12))))
+                .containsExactly("Jaws at wounded", "Fang at sturdy");
+        assertThat(stone.isConscious()).isTrue();
+    }
+
     /** The bite drops the first hero: the save action goes at the other, and so does the last claw. */
     @Test
     void eachPartIsWeighedAgainstWhoeverStillStands() {

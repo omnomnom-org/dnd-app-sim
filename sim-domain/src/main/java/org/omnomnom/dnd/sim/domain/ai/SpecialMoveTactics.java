@@ -6,19 +6,23 @@ import java.util.Optional;
 import java.util.stream.Stream;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.Conditions;
+import org.omnomnom.dnd.sim.domain.combat.Feature;
 import org.omnomnom.dnd.sim.domain.combat.SpecialMove;
 import org.omnomnom.dnd.sim.domain.combat.TurnApi;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Landing;
 
 /**
- * When the shared policy makes a creature's {@link SpecialMove}s.
+ * When the shared policy makes a creature's {@link SpecialMove}s, and when it Dashes for a Bonus Action.
  *
  * <p><b>A charge or a teleport</b> is for a turn on which the creature could attack nobody by walking ({@link #comeWithin}): no
  * opponent is in hand, as {@link MovementTactics#weaponTarget} has it. A creature that can walk up to somebody else attacks that
  * one and keeps the move. A charge is made whether or not it then brings anybody in reach, as long as it makes the walk longer. A teleport is made only to a cell
  * from which it does. One that costs the action leaves no attack this turn; the creature then stands where the next turn needs
  * it.
+ *
+ * <p><b>A Dash for a Bonus Action</b> (a monk's, a rogue's, a vampire spawn's) is for the same turn, by a creature that has no friend
+ * standing, and only if it then gets to attack somebody.
  *
  * <p><b>A rampage</b> is made whenever it may be ({@link #rampage}), after the action, on the best-scored opponent that is in
  * reach or that its own walk brings in reach. That walk is held to what any other is: a creature does not take more on it than
@@ -33,14 +37,16 @@ final class SpecialMoveTactics {
     private SpecialMoveTactics() {}
 
     /**
-     * Whom the creature attacks this turn with a routine that needs it within {@code rangeFt}: {@link MovementTactics#weaponTarget},
-     * worked out again when that is nobody it can attack and a charge or a teleport has changed what it can.
+     * Whom the creature attacks this turn with a routine or a weapon that needs it within {@code rangeFt}:
+     * {@link MovementTactics#weaponTarget}, worked out again when that is nobody it can attack and a charge, a teleport or a Dash for
+     * its Bonus Action has changed what it can.
      */
     static Combatant comeWithin(
             TurnApi api, MovementTactics moves, Combatant preferred, int rangeFt, List<Combatant> enemies, TacticsWeights weights) {
         Combatant target = moves.weaponTarget(preferred, rangeFt, enemies);
         List<SpecialMove> ready = api.availableMoves();
-        if (ready.isEmpty() || moves.reachesThisTurn(target, rangeFt)) {
+        boolean mayHurry = mayHurry(api);
+        if (ready.isEmpty() && !mayHurry || moves.reachesThisTurn(target, rangeFt)) {
             return target;
         }
         Comparator<Combatant> bestFirst = Comparator.comparingDouble(e -> -TacticalPolicy.scoreTarget(api, e, weights));
@@ -51,7 +57,19 @@ final class SpecialMoveTactics {
             case SpecialMove.Teleport teleport -> targets.stream().anyMatch(near -> teleports(api, teleport, near, rangeFt));
             case SpecialMove.Rampage rampage -> false;
         });
-        return moved ? moves.weaponTargetAnew(preferred, rangeFt, enemies) : target;
+        if (moved) {
+            return moves.weaponTargetAnew(preferred, rangeFt, enemies);
+        }
+        return mayHurry && moves.dashesToAttack(rangeFt, enemies) ? moves.weaponTarget(preferred, rangeFt, enemies) : target;
+    }
+
+    /**
+     * Whether the creature would Dash for its Bonus Action to get at somebody: it can, and no friend of it stands. One with friends
+     * goes at their pace: ahead of them it would be alone with everybody.
+     */
+    private static boolean mayHurry(TurnApi api) {
+        return api.resources().bonus() && api.allies().isEmpty()
+                && api.self().features().stream().anyMatch(Feature::dashesForABonusAction);
     }
 
     /** Teleport to the nearest cell from which {@code target} is within {@code rangeFt}, if there is one and the engine allows it. */

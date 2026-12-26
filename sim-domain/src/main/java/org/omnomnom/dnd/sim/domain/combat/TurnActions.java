@@ -15,8 +15,8 @@ import org.omnomnom.dnd.sim.domain.grid.Route;
  *
  * <p>A turn can end before its policy is done: an opportunity attack on the creature's own walk can drop it or leave
  * it Incapacitated (Stunned, say). From then on every action and bonus action it asks for is illegal: an attack, a
- * spell, Lay on Hands, Steady Aim, a move of a mark, a save action, a special move. The seed's text of the condition (SRD 5.2.1) is the rule:
- * "Inactive. You can't take any action, Bonus Action, or Reaction."
+ * spell, a Dash, a Disengage, Lay on Hands, Steady Aim, a move of a mark, a save action, a special move. The seed's text of
+ * the condition (SRD 5.2.1) is the rule: "Inactive. You can't take any action, Bonus Action, or Reaction."
  *
  * <p>A walk is not in that list. That text says nothing of movement, so being Incapacitated does not by itself stop
  * a creature walking: a walk is refused, and a walk in progress ends, only when the creature is not conscious, its
@@ -33,6 +33,9 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
 
     /** What waking an ally is called in the log. */
     static final String WAKE = "Wake";
+
+    /** What the Disengage action is called in the log. */
+    static final String DISENGAGE = "Disengage";
 
     private static final int WAKING_REACH_FT = 5;
 
@@ -169,6 +172,28 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
         resources.movementFt += speedFt;
         resolvers.ctx().log(new CombatEvent.Dash(self.id()));
         return true;
+    }
+
+    @Override
+    public boolean dashForBonusAction() {
+        return canAct() && BonusActions.dash(self, resources, resolvers.ctx());
+    }
+
+    /** It is logged as the use of an ability, with what it cost. */
+    @Override
+    public boolean disengage() {
+        if (!canAct() || !resources.action || resources.hasDisengaged()) {
+            return false;
+        }
+        resources.spendAction();
+        resources.disengages();
+        resolvers.ctx().log(CombatEvent.AbilityUse.harmless(self.id(), DISENGAGE, SaveAction.Cost.ACTION.code()));
+        return true;
+    }
+
+    @Override
+    public boolean disengageForBonusAction() {
+        return canAct() && BonusActions.disengage(self, resources, resolvers.ctx());
     }
 
     @Override

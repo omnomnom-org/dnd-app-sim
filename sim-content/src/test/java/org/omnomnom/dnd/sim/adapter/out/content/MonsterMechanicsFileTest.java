@@ -314,7 +314,10 @@ class MonsterMechanicsFileTest {
                 Map.entry("pack-tactics", 20), Map.entry("bloodied-fury", 1), Map.entry("bloodied-melee-fury", 1),
                 Map.entry("bloodied-frenzy", 1), Map.entry("blood-frenzy", 1), Map.entry("blurred-form", 1), Map.entry("agile", 2),
                 Map.entry("undead-fortitude", 2), Map.entry("absorption", 4), Map.entry("parry", 8),
-                Map.entry("charge", 2), Map.entry("rampage", 2), Map.entry("teleport", 4));
+                Map.entry("charge", 2), Map.entry("rampage", 2), Map.entry("teleport", 4),
+                Map.entry("disengage-or-hide", 6), Map.entry("dash-disengage-or-hide", 2), Map.entry("dash-or-disengage", 2));
+        assertThat(of("tiger").rows()).contains(
+                new Row("bonus-action", "Nimble Escape", "disengage-or-hide", Trait.Plain.DISENGAGES_OR_HIDES));
         assertThat(of("tarrasque").rows()).contains(
                 new Row("trait", "Legendary Resistance", "legendary-resistance", new Trait.LegendaryResistance(6)));
         assertThat(of("clay-golem").rows()).contains(new Row("trait", "Acid Absorption", "absorption", new Trait.Absorption(DamageType.ACID)));

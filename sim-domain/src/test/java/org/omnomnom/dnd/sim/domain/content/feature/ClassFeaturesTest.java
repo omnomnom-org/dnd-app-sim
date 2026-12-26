@@ -458,6 +458,7 @@ class ClassFeaturesTest {
         assertThat(self.resourceCount("focus")).isEqualTo(4);
 
         self.spendResource("focus", 3); // drain to a single Focus: no Flurry, keep it for Stunning Strike
+        assertThat(m.strikesOnItsTurn(self)).isEqualTo(1);
         m.onTurnStart(self);
         assertThat(m.bonusAttackActions(self)).isEqualTo(1);
         m.onBonusStrike(self);
@@ -518,6 +519,7 @@ class ClassFeaturesTest {
         self.applyEffect(EffectSpec.of("dretch", "Fetid Cloud", Ending.OPEN, Condition.POISONED).limiting(Limits.NONE.withActionOrBonus()));
         m.onTurnStart(self);
         assertThat(m.bonusAttackActions(self)).isZero();
+        assertThat(m.strikesOnItsTurn(self)).isZero();
         m.onBonusStrike(self);
         assertThat(self.resourceCount("focus")).isEqualTo(5);
     }

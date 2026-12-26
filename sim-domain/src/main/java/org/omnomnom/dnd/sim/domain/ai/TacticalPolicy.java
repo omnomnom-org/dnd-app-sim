@@ -162,7 +162,7 @@ public final class TacticalPolicy {
      * hindered by nothing of the kind.
      */
     static double worthOfItsAttacks(Combatant c, Combatant asker) {
-        return Math.max(attacksAsFeared(c, asker), bestCast(c, asker, SpellKind.AttackDamage.class::isInstance, 1)) * ASSUMED_HIT;
+        return Math.max(attacksAsFeared(c, asker), bestCast(c, asker, spell -> spell.kind() instanceof SpellKind.AttackDamage, 1)) * ASSUMED_HIT;
     }
 
     /** What a turn of the creature's attacks deals when they all hit, with what comes on top of the hits, as {@code asker} has to fear it. */
@@ -191,7 +191,7 @@ public final class TacticalPolicy {
         return Math.max(attacksAsFeared(c, asker), bestCast(c, asker, ANY_SPELL, 1));
     }
 
-    private static final Predicate<SpellKind> ANY_SPELL = kind -> true;
+    private static final Predicate<Spell> ANY_SPELL = spell -> true;
 
     /**
      * What the creature's best damage spell is worth against {@code victim}, on the scale of {@link #threatOf}: of its cantrips and
@@ -201,23 +201,41 @@ public final class TacticalPolicy {
      * @param counts which of its spells are asked about
      * @param hits how the chance that its spell attacks hit compares with the assumed one: 1 for nobody in particular
      */
-    private static double bestCast(Combatant c, Combatant victim, Predicate<SpellKind> counts, double hits) {
+    private static double bestCast(Combatant c, Combatant victim, Predicate<Spell> counts, double hits) {
         if (!c.canCastSpells()) {
             return 0;
         }
         double best = 0;
         for (Spell cantrip : c.cantrips()) {
-            if (counts.test(cantrip.kind())) {
+            if (counts.test(cantrip)) {
                 best = Math.max(best, worthOfACast(c, cantrip, 0, victim, hits));
             }
         }
         int highest = c.highestSlotLevel();
         for (Spell spell : c.spells()) {
-            if (spell.level() <= highest && counts.test(spell.kind())) {
+            if (spell.level() <= highest && counts.test(spell)) {
                 best = Math.max(best, worthOfACast(c, spell, highest, victim, hits));
             }
         }
         return best;
+    }
+
+    /** From how far off an attack or a spell is made "from afar": as far as most creatures walk in a turn. */
+    private static final int AFAR_FT = 30;
+
+    /**
+     * Whether the creature, in the form it has, fights from afar: it goes no nearer to whom it attacks than {@link #AFAR_FT}, an archer, or
+     * has a damage spell that carries that far and does at least as much as its attacks, a caster. It is asked of nobody in particular, of
+     * averages, and with the slots it has left. Whoever carries a javelin beside a better sword does not, nor does one that throws no
+     * better than it strikes and so walks up ({@link #attackRangeFt}).
+     */
+    static boolean fightsFromAfar(Combatant c) {
+        List<AttackRoutine> routines = routinesOf(c);
+        AttackProfile weapon = primaryWeapon(c);
+        int attacksFromFt = routines.isEmpty() ? weapon == null ? 0 : weaponRangeFt(weapon) : routineRangeFt(routines);
+        // The creature itself stands for a victim that is nobody in particular: nobody has marked itself.
+        double cast = bestCast(c, c, spell -> spell.rangeFt() >= AFAR_FT, 1);
+        return attacksFromFt >= AFAR_FT || cast > 0 && cast >= threatOf(c);
     }
 
     private static double worthOfACast(Combatant c, Spell spell, int slotLevel, Combatant victim, double hits) {
@@ -250,9 +268,26 @@ public final class TacticalPolicy {
         return w == null ? 0 : attackActionWith(c, w, here);
     }
 
-    /** What the Attack action of a creature without routines is worth on this footing when all of it goes to one weapon. */
+    /**
+     * What the Attack action of a creature without routines is worth on this footing when all of it goes to one weapon, and the strikes that
+     * a monk makes beside it, hand to hand and for its Bonus Action.
+     */
     private static double attackActionWith(Combatant c, AttackProfile weapon, Footing here) {
-        return new AttacksOfATurn(c, here).with(weapon, 1 + c.extraAttacks()).worth();
+        AttacksOfATurn turn = new AttacksOfATurn(c, here).with(weapon, 1 + c.extraAttacks());
+        int strikes = here.target() == null || !here.hasBonusAction() ? 0 : strikesOf(c);
+        if (strikes > 0) {
+            List<AttackProfile> handToHand = c.activeAttacks().stream().filter(attack -> attack.kind() == AttackKind.MELEE).toList();
+            strongest(c, handToHand, here).ifPresent(hand -> turn.with(hand, strikes));
+        }
+        return turn.worth();
+    }
+
+    private static int strikesOf(Combatant c) {
+        int strikes = 0;
+        for (Feature feature : c.features()) {
+            strikes += feature.strikesOnItsTurn(c);
+        }
+        return strikes;
     }
 
     // ---- attack routines -----------------------------------------------------------------------
@@ -509,9 +544,16 @@ public final class TacticalPolicy {
         return score;
     }
 
-    /** Map a raw threat number into roughly [0, 3] so it is comparable to the other terms. */
+    /**
+     * The most that the danger of a creature counts for: as much as it is worth to finish somebody off ({@link TacticsWeights#DEFAULT}), the
+     * most that any other term gives, so that nobody is dangerous enough to be worth more than somebody about to fall. 50 a turn
+     * reach it. Where it ends everybody beyond is alike: at 30 most heroes of level 11 were.
+     */
+    private static final double MOST_DANGER = 5;
+
+    /** Map a raw threat number into the range of the other terms, from 0 to {@link #MOST_DANGER}. */
     private static double normalizeThreat(double threat) {
-        return Math.min(3, threat / 10);
+        return Math.min(MOST_DANGER, threat / 10);
     }
 
     /** The reach/range of a weapon in feet for positioning. */
@@ -1337,7 +1379,7 @@ public final class TacticalPolicy {
         }
 
         // A buff (Bless, Haste), if we are not concentrating and it is worth more than what the action would else do.
-        if (tryBuff(api, moves, () -> actionOptions(api, targets, weights).value())) {
+        if (tryBuff(api, moves, () -> doneThisTurn(api, moves, targets, actionOptions(api, targets, weights)))) {
             return;
         }
 
@@ -1366,9 +1408,10 @@ public final class TacticalPolicy {
     }
 
     /**
-     * The creature's action went to an ally, or to a spell of its stat block. It closes in with the movement it has left, to be
-     * there for its next turn: on whom its spell would go at, to the range of the spell, or on whom it would attack, to the range
-     * of its weapon or routine. Whom the spell has felled is nobody to walk up to; with nobody left it stays.
+     * The creature's action is spent, and on no attack: it went to an ally, to a save action, mostly from where the creature stood, or to
+     * a spell of its stat block. One that fights hand to hand closes in with the movement it has left, as it does after any
+     * other action, so that it can strike on its next turn; whom it goes for is chosen anew, for the one it had in mind may have
+     * been felled. One whose spell is worth more goes as near as that carries. Any other that fights from afar has no business there.
      */
     private static void closeInForTheNextTurn(TurnApi api, MovementTactics moves, Targets before, TacticsWeights weights) {
         List<Combatant> enemies = standing(before.enemies());
@@ -1376,14 +1419,12 @@ public final class TacticalPolicy {
             return;
         }
         List<Combatant> toAttack = worthAttacking(enemies);
-        Combatant target = toAttack.contains(before.damage())
-                ? before.damage()
-                : Picks.firstMax(toAttack, e -> scoreTarget(api, e, weights)).orElseThrow();
+        Combatant target = Picks.firstMax(toAttack, e -> scoreTarget(api, e, weights)).orElseThrow();
         Targets targets = new Targets(enemies, toAttack, target);
         ActionOptions options = actionOptions(api, targets, weights);
         if (options.casts()) {
             moves.closeIn(options.spell().target(), options.spell().rangeFt());
-        } else {
+        } else if (!fightsFromAfar(api.self())) {
             closeInAnew(api, moves, targets);
         }
     }
@@ -1452,7 +1493,7 @@ public final class TacticalPolicy {
      * anybody into the area, it does that after all. Its attacks then count for what they do this turn
      * ({@link #attacksThisTurn}): a dragon does not walk past the fighter beside it, its breath unspent, for the sake of
      * claws that would be worth more at a wizard it cannot reach. A spell on itself, the action of a monster that can make itself
-     * Invisible, is weighed against all of that. After a spell of either kind it closes in for its next turn
+     * Invisible, is weighed against all of that. After any of these it closes in for its next turn
      * ({@link #closeInForTheNextTurn}): one that throws an Ice Storm from 64 ft would else have nobody in reach of its claws until then.
      *
      * <p>Whichever it means to do, it closes in for it on the creature it has in mind: the spell's target at the
@@ -1466,16 +1507,12 @@ public final class TacticalPolicy {
         ActionOptions options = actionOptions(api, targets, weights);
         SpellChoice spell = options.spell();
 
-        DoubleSupplier otherwise = () -> options.casts() ? spell.ev() : attacksThisTurn(api, moves, targets);
-        if (LegendaryTactics.castOnItself(api, () -> Math.max(otherwise.getAsDouble(), SaveActionTactics.worthForAction(api, targets.damage())))) {
+        DoubleSupplier otherwise = () -> doneThisTurn(api, moves, targets, options);
+        boolean isSpent = LegendaryTactics.castOnItself(api,
+                () -> Math.max(otherwise.getAsDouble(), SaveActionTactics.worthForAction(api, targets.damage())))
+                || SaveActionTactics.usedForAction(api, moves, targets.damage(), otherwise);
+        if (isSpent) {
             closeInForTheNextTurn(api, moves, targets, weights);
-            return;
-        }
-        Optional<SaveAction> used = SaveActionTactics.usedForAction(api, moves, targets.damage(), otherwise);
-        if (used.isPresent()) {
-            if (used.get().spell() != null) {
-                closeInForTheNextTurn(api, moves, targets, weights);
-            }
             return;
         }
         if (options.casts()) {
@@ -1485,6 +1522,14 @@ public final class TacticalPolicy {
         } else if (weapon != null) {
             attackWithWeapon(api, moves, weapon, targets, weights);
         }
+    }
+
+    /**
+     * What the action will do this turn if it goes to neither a save action nor a buff: the spell the creature would cast, or
+     * its attacks as far as it gets to make them ({@link #attacksThisTurn}).
+     */
+    private static double doneThisTurn(TurnApi api, MovementTactics moves, Targets targets, ActionOptions options) {
+        return options.casts() ? options.spell().ev() : attacksThisTurn(api, moves, targets);
     }
 
     /**
@@ -1771,7 +1816,7 @@ public final class TacticalPolicy {
     private static void attackWithWeapon(
             TurnApi api, MovementTactics moves, AttackProfile weapon, Targets targets, TacticsWeights weights) {
         int rangeFt = weaponRangeFt(weapon);
-        Combatant target = moves.weaponTarget(targets.damage(), rangeFt, targets.toAttack());
+        Combatant target = SpecialMoveTactics.comeWithin(api, moves, targets.damage(), rangeFt, targets.toAttack(), weights);
         if (!moves.reachesThisTurn(target, rangeFt)
                 && moves.closeInIf(target, rangeFt, end -> carriesFrom(api, end, targets.toAttack()))) {
             fallBack(api, moves, targets, weights);

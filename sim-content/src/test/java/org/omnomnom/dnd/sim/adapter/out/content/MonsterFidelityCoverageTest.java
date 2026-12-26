@@ -153,7 +153,7 @@ class MonsterFidelityCoverageTest {
         };
     }
 
-    /** The id of the feature that a trait or reaction the transcription recognized is played as; null for any other row. */
+    /** The id of the feature that a trait, a bonus action or a reaction the transcription recognized is played as; null for any other row. */
     private static String featureOf(ActionRow row, MonsterSource src) {
         boolean bursts = src.mechanics().saveActions().stream().anyMatch(s -> s.onDeath() && s.name().equals(row.actionName()));
         if (bursts) {
@@ -164,8 +164,15 @@ class MonsterFidelityCoverageTest {
         }
         return src.mechanics().rows().stream()
                 .filter(r -> r.name().equals(row.actionName()) && r.trait() != null)
-                .map(r -> r.kind().startsWith("bloodied") ? "bloodied" : r.kind())
+                .map(r -> featureOf(r.kind()))
                 .findFirst().orElse(null);
+    }
+
+    private static String featureOf(String kind) {
+        if (kind.equals(MonsterMechanics.Trait.Plain.DASHES_OR_DISENGAGES.code())) {
+            return "cunning-action";
+        }
+        return kind.startsWith("bloodied") ? "bloodied" : kind;
     }
 
     @Test
@@ -196,6 +203,8 @@ class MonsterFidelityCoverageTest {
                 .containsEntry(SPELLS, 31)
                 // 34 + 34 + 1 + 20 + 3 + 1 + 1 + 2 + 2 + 4 of the traits by their kinds, six bursts, four auras, four that regenerate.
                 .containsEntry(MonsterFidelity.SECTION_TRAIT, 116).containsEntry(MonsterFidelity.SECTION_REACTION, 8)
+                // The Deathless Agility of two vampires; of a Nimble Escape and a Cunning Action the Hide is missing.
+                .containsEntry(MonsterFidelity.SECTION_BONUS_ACTION, 2)
                 // Two charges, two rampages and four teleports.
                 .containsEntry(SPECIAL_MOVE, 8);
     }
@@ -319,12 +328,12 @@ class MonsterFidelityCoverageTest {
         Map<String, Long> bySection = catalog.all().stream()
                 .flatMap(t -> t.fidelity().gaps().stream())
                 .collect(Collectors.groupingBy(Gap::section, Collectors.counting()));
-        // A ratchet like the tiers, and the table in docs/monster-fidelity.md: 244 gaps. Playing more of a stat block
+        // A ratchet like the tiers, and the table in docs/monster-fidelity.md: 242 gaps. Playing more of a stat block
         // takes gaps away or moves them to a secondary section (on-hit, on-fail); update the numbers when it does.
         assertThat(bySection).containsOnly(
                 Map.entry(MonsterFidelity.SECTION_ACTION, 63L),
                 Map.entry(MonsterFidelity.SECTION_MULTIATTACK, 1L),
-                Map.entry(MonsterFidelity.SECTION_BONUS_ACTION, 46L),
+                Map.entry(MonsterFidelity.SECTION_BONUS_ACTION, 44L),
                 Map.entry(MonsterFidelity.SECTION_LEGENDARY_ACTION, 12L),
                 Map.entry(MonsterFidelity.SECTION_SPELL, 13L),
                 Map.entry(MonsterFidelity.SECTION_REACTION, 12L),

@@ -160,6 +160,9 @@ final class EventJson {
             case CombatEvent.Dash e -> {
                 n.put("kind", "dash");
                 n.put("id", e.id());
+                if (e.cost() != null) {
+                    n.put("cost", e.cost());
+                }
             }
             case CombatEvent.ConditionChange e -> {
                 n.put("kind", "condition");

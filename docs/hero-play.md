@@ -40,7 +40,7 @@ On its turn a creature goes through these steps in order; most do nothing for mo
 
 A turn whose action went to a heal or a buff ends there. One whose action woke an ally goes on: the creature closes in on
 whom it would have done something to with the movement it has left, and has its Bonus Action for what comes after the
-action, and for a mark (since rules version 17). It makes no attack that a Haste would pay for, as after a spell.
+action, and for a mark (since rules version 18). It makes no attack that a Haste would pay for, as after a spell.
 
 ## Help that arrives
 
@@ -126,7 +126,8 @@ The caster counts as one of Bless's three.
 lasts and costs the turn it is cast on. Its value, as the policy already estimated it (an extra attack for Haste,
 about an eighth more damage for Bless, a little for Armor Class), is taken over **three rounds**, less 1.5 for each
 level of the spell, and compared with the expected damage of the creature's Attack action or the value of its best
-spell, whichever it would use. Only a buff worth more is cast. The three rounds are the simulator's assumption.
+spell, whichever it would use; of the attacks those count that it gets to make this turn (since rules version 17), so one that gets to nobody
+gives up nothing. Only a buff worth more is cast. The three rounds are the simulator's assumption.
 
 The value counts every creature the buff could cover that does not have it already, the caster included when it
 attacks, in range yet or not. With an ally to cover in range, or with no ally at all, the buff is cast from where the
@@ -235,7 +236,7 @@ Incapacitated condition and a Speed of 0. The spell ends for an affected creatur
 someone else uses an action to shake the creature out of its stupor." So a creature under it repeats no save, has
 a Speed of 0, and is freed by any damage that is more than nothing after its resistances (Temporary Hit Points
 that soak the damage up do not keep it asleep). Before, it repeated its save every turn and could be beaten on
-meanwhile. Since rules version 17 an ally within 5 ft frees it with an action, on either side. How near that ally has to
+meanwhile. Since rules version 18 an ally within 5 ft frees it with an action, on either side. How near that ally has to
 be is not in the seed; the 5 ft are those of a brass dragon's Sleep Breath.
 
 The policy plays the creatures that damage would free accordingly:
@@ -247,7 +248,7 @@ The policy plays the creatures that damage would free accordingly:
   is assumed to deny, with certainty, since it is held already.
 - **The last enemy.** A control spell that damage ends is worth nothing when at most one enemy can act: one held
   monster and nobody else to fight is no gain.
-- **Freeing one's own** (since rules version 17). When an ally is worth the action is under
+- **Freeing one's own** (since rules version 18). When an ally is worth the action is under
   [Waking an ally](monster-fidelity.md#how-a-monster-chooses). The caster does not reckon with it: a
   pattern still counts as two rounds of everybody it is expected to hold.
 
@@ -517,7 +518,7 @@ and a spell's (`HitReactions`):
 - **A Shield goes up only when it turns the hit into a miss** (a choice): never against a Critical Hit, and
   never when 5 is too little. By the book a 20 hits whatever the Armor Class; here so does a lower d20 in the attacker's critical range (a 19 of
   one that scores a Critical Hit on 19), against a Parry too. It costs a level 1 slot and never a higher one, which a caster keeps for a spell that does more with it.
-- **Each ray of a monster's spell is an attack roll of its own** (Scorching Ray, Guiding Bolt, Acid Arrow and Ice Knife, since rules version 17). A Shield put up against
+- **Each ray of a monster's spell is an attack roll of its own** (Scorching Ray, Guiding Bolt, Acid Arrow and Ice Knife, since rules version 18). A Shield put up against
   the first that it turns stands against the others. One that it turns is a miss for the spell too: the Acid Arrow still splashes for half of its first damage and does nothing
   later, and the Ice Knife bursts all the same. **What the arrow does later is no damage of the hit** (a choice): neither a dodge nor a deflection lessens it.
 - **On the caster's own turn** an opportunity attack may hit it. One slot a turn and the rule of [Quickened Spell](#quickened-spell) hold for a
@@ -533,7 +534,7 @@ gave it until it acted again.
 ### Saves
 
 - **Evasion** (rogue and monk, level 7): on a Dexterity save for half the damage, none on a success and half on a failure, of a spell and of a
-  breath alike. Not while Incapacitated. **What a spell does later is part of its damage** (a choice; the Vitriolic Sphere, since rules version 17): "you instead take ...
+  breath alike. Not while Incapacitated. **What a spell does later is part of its damage** (a choice; the Vitriolic Sphere, since rules version 18): "you instead take ...
   only half damage if you fail", so whoever evades and fails takes half of the 5d4 at the end of its next turn as well, each part rounded down by itself. Whether it evades is settled as it saves.
   The burst of an Ice Knife is no save "to take only half damage", for a success avoids it all, and Evasion does nothing for it.
 - **Danger Sense** (barbarian, level 2): Advantage on Dexterity saves, unless Incapacitated. **Rage**: Advantage on Strength saves.
@@ -593,7 +594,7 @@ and Prone conditions"), Hypnotic Pattern's text, and Divine Smite's casting time
 
 Not in the seed either, and built: **how near somebody has to be to shake a creature out of a Hypnotic Pattern.** The
 spell's text names no distance. The engine takes the 5 feet that a brass dragon's Sleep Breath asks for ("a creature within
-5 feet of it takes an action to wake it"; `TurnActions.wake`, since rules version 17).
+5 feet of it takes an action to wake it"; `TurnActions.wake`, since rules version 18).
 
 Also not in the seed and not built: the Constitution save against damage is DC 10 or half the damage "up to a
 maximum DC of 30"; the engine has no cap.

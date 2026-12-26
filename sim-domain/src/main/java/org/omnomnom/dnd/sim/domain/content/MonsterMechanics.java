@@ -325,7 +325,7 @@ public record MonsterMechanics(
         }
     }
 
-    /** A trait, a reaction or a {@link Move} the transcription recognized by its name and its whole text. */
+    /** A trait, a bonus action, a reaction or a {@link Move} the transcription recognized by its name and its whole text. */
     public sealed interface Trait {
 
         /** Those of which the name says it all; the code is the {@link Row#kind()} in the mechanics file. */
@@ -342,7 +342,13 @@ public record MonsterMechanics(
             GREATER_MAGIC_RESISTANCE("greater-magic-resistance"),
             BLURRED_FORM("blurred-form"),
             AGILE("agile"),
-            UNDEAD_FORTITUDE("undead-fortitude");
+            UNDEAD_FORTITUDE("undead-fortitude"),
+            /** "The goblin takes the Disengage or Hide action.", as a Bonus Action. */
+            DISENGAGES_OR_HIDES("disengage-or-hide"),
+            /** "The spy takes the Dash, Disengage, or Hide action.", as a Bonus Action. */
+            DASHES_DISENGAGES_OR_HIDES("dash-disengage-or-hide"),
+            /** "The vampire takes the Dash or Disengage action.", as a Bonus Action. */
+            DASHES_OR_DISENGAGES("dash-or-disengage");
 
             private final String code;
 

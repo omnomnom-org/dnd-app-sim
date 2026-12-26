@@ -204,13 +204,20 @@ class WorthOfATurnTest {
         return new Combatant(hero(FIGHTER, 7, 5).attacks(List.of(sword(damage))).build());
     }
 
-    /** At 30 a turn if all of it hits, 18 expected, nobody is feared the more: of two such the nearer is attacked. */
-    @Test
-    void beyondACertainDangerTheNearerIsAttacked() {
-        Combatant giantslayer = new Combatant(hero("giantslayer", 7, 5).attacks(List.of(sword(30))).build());
-        Combatant farOff = caster(hero(WIZARD, 3, 5), 3, List.of(), SpellCatalog.FIREBALL);
+    /**
+     * From 50 a turn on, if all of it hits, nobody is feared the more: of two such the nearer is attacked. Below that the more dangerous one is
+     * attacked, a step or two farther off. The monster is great enough to take the strike for walking there.
+     */
+    @ParameterizedTest
+    @CsvSource({"30, 40, far", "49, 52, near", "50, 90, near", "40, 41, near", "40, 45, far"})
+    void beyondACertainDangerTheNearerIsAttacked(int damageOfTheNear, int damageOfTheFar, String attacked) {
+        Combatant near = new Combatant(hero("near", 7, 5).attacks(List.of(sword(damageOfTheNear))).build());
+        Combatant far = new Combatant(hero("far", 3, 5).attacks(List.of(sword(damageOfTheFar))).build());
 
-        assertThat(attackedBy(monster(), farOff, giantslayer)).containsExactly("giantslayer");
+        Combatant giant = new Combatant(CombatantSpec.builder(MONSTER, MONSTER, Side.ENEMY, 5, AbilityScores.allTens(), AC, 1000)
+                .position(new Cell(6, 5)).attacks(List.of(sword(5))).build());
+
+        assertThat(attackedBy(giant, far, near)).containsExactly(attacked);
     }
 
     // ---- what it is worth to deny ---------------------------------------------------------------

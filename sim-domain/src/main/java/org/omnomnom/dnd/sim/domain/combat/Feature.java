@@ -117,6 +117,11 @@ public interface Feature {
         return 0;
     }
 
+    /** How many such strikes the feature would give the owner on a turn that began now, for whoever weighs what that turn is worth. */
+    default int strikesOnItsTurn(Combatant self) {
+        return 0;
+    }
+
     /**
      * The owner has made one of the strikes that {@link #bonusAttackActions} gave it. What they cost (the Focus Point of a
      * Flurry of Blows) is paid now, with the first of them: a turn on which there was nobody to strike costs nothing.
@@ -141,6 +146,16 @@ public interface Feature {
      * its owner has it.
      */
     default boolean steadyAim() {
+        return false;
+    }
+
+    /** Whether the owner can take the Disengage action as a Bonus Action (Cunning Action, a goblin's Nimble Escape). */
+    default boolean disengagesForABonusAction() {
+        return false;
+    }
+
+    /** Whether the owner can take the Dash action as a Bonus Action (Cunning Action, a monk's Step of the Wind). */
+    default boolean dashesForABonusAction() {
         return false;
     }
 

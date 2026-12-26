@@ -22,6 +22,7 @@ import org.omnomnom.dnd.sim.domain.combat.SaveAction;
 import org.omnomnom.dnd.sim.domain.combat.TurnApi;
 import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
+import org.omnomnom.dnd.sim.domain.content.feature.CunningActionFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.SteadyAimFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.WildShapeFeature;
 import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
@@ -60,6 +61,8 @@ class ActionFirstTest {
                     return api.moveMark(foe);
                 }),
                 deed("Steady Aim", (api, foe) -> api.steadyAim()),
+                deed("a Dash for a Bonus Action", (api, foe) -> api.dashForBonusAction()),
+                deed("a Disengage for a Bonus Action", (api, foe) -> api.disengageForBonusAction()),
                 deed("taking the form of a Beast", (api, foe) -> api.takeForm()),
                 deed("leaving it", (api, foe) -> {
                     api.self().enterForm(beast());
@@ -105,7 +108,7 @@ class ActionFirstTest {
     void whatTakesTheBonusActionIsRefusedWhileTheActionIsThere(String name, Deed deed) {
         for (boolean oneOfTheTwo : new boolean[] {false, true}) {
             Combatant hero = new Combatant(spec("hero", Side.PARTY, new Cell(5, 5))
-                    .features(List.of(SteadyAimFeature::new, () -> new WildShapeFeature(beast())))
+                    .features(List.of(SteadyAimFeature::new, () -> new CunningActionFeature(true), () -> new WildShapeFeature(beast())))
                     .spellcasting(new SpellcastingSpec(Ability.CHA, List.of(new SpellcastingSpec.Slot(1, 1)), List.of(SpellCatalog.FIRE_BOLT),
                             List.of(SpellCatalog.HEX, SpellCatalog.HUNTERS_MARK), false))
                     .resources(List.of(ResourceSpec.longRest(ResourceIds.SORCERY, 2), ResourceSpec.longRest(ResourceIds.WILD_SHAPE, 1))).build());

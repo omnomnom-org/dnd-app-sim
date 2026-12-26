@@ -16,6 +16,7 @@ import org.omnomnom.dnd.sim.domain.combat.SaveAction.Usage;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent.ConditionChange;
 import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
+import org.omnomnom.dnd.sim.domain.content.feature.CunningActionFeature;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.Condition;
@@ -216,6 +217,19 @@ class CompulsionsTest {
         assertThat(chase.skirmish.of(CombatEvent.Dash.class)).containsExactly(new CombatEvent.Dash(HERO));
         CombatEvent.Move move = chase.skirmish.of(CombatEvent.Move.class).getFirst();
         assertThat(move.path()).as("straight on").isNotEmpty().allMatch(cell -> cell.y() == 5);
+    }
+
+    /** A rogue has run into the corner of the hall: with a Dash for its Bonus Action it could only come back, so there is none. */
+    @Test
+    void itDoesNotDashBackForItsBonusAction() {
+        Combatant rogue = new Combatant(heroSpec(HERO, at(2, 0)).features(List.of(() -> new CunningActionFeature(true))).build());
+        Chase chase = new Chase(Grid.open(6, 1), dragon(at(0, 0)), rogue);
+        chase.run();
+        assertThat(chase.turn.dashForBonusAction()).isFalse();
+        assertThat(chase.turn.resources().bonus()).isTrue();
+        assertThat(chase.turn.resources().movementFt()).isZero();
+        assertThat(chase.skirmish.of(CombatEvent.Dash.class)).as("the one it ran with").hasSize(1);
+        assertThat(chase.skirmish.turnOf(rogue, SPEED).dashForBonusAction()).as("on another turn").isTrue();
     }
 
     /** The hall ends after 15 ft of the 60 that it could run: it is out of breath there all the same. */

@@ -254,6 +254,24 @@ final class MovementTactics {
                 || feet(planned(farther, farther.plain, Optional.empty(), preferred, rangeFt)) > feet(plan(preferred, rangeFt, false));
     }
 
+    /**
+     * Dash for a Bonus Action, if the movement of it brings one of {@code enemies} within {@code rangeFt} on a walk the creature
+     * accepts. Returns whether it did; whom it attacks is then worked out anew, on the ground that was laid out for this.
+     */
+    boolean dashesToAttack(int rangeFt, List<Combatant> enemies) {
+        int speedFt = Conditions.effectiveSpeedFt(api.self());
+        int budgetFt = movementFt() + speedFt;
+        Ground farther = new Ground(api, budgetFt, mayDash() ? speedFt : 0, false);
+        boolean arrives = enemies.stream()
+                .anyMatch(enemy -> !beyond(enemy, rangeFt, budgetFt) && afterAWalk(farther, enemy, rangeFt).isPresent());
+        if (!arrives || !api.dashForBonusAction()) {
+            return false;
+        }
+        attacked = null;
+        laidOut = farther;
+        return true;
+    }
+
     private static int feet(Optional<Approach> walk) {
         return walk.map(Approach::feet).orElse(0);
     }

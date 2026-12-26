@@ -36,7 +36,7 @@ final class Compulsions {
     /**
      * The creature whose turn it is runs from whoever has frightened it out of its wits: it stands up, takes the Dash action and
      * walks as far away as it can get ({@link Flight}). That leaves it no movement and no action; a Bonus Action it may still
-     * take. Nothing happens when there is nowhere to go that is farther off: then its turn is its own.
+     * take, but not a Dash, which would only bring it back. Nothing happens when there is nowhere to go that is farther off: then its turn is its own.
      */
     void flees(TurnActions turn) {
         Combatant c = turn.self();
@@ -51,7 +51,7 @@ final class Compulsions {
             }
             turn.dash();
             turn.move(route);
-            turn.resources().hasNoMovementLeft();
+            turn.resources().goesNoFarther();
         });
     }
 
