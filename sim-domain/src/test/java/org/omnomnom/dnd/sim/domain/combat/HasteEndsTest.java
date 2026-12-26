@@ -13,7 +13,7 @@ import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent.ConditionChange;
 import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
 import org.omnomnom.dnd.sim.domain.combat.spell.BuffSpec;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
-import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
+import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageType;

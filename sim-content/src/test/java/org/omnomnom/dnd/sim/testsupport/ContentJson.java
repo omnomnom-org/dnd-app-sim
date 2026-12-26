@@ -9,6 +9,7 @@ import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.AttackRoutine;
 import org.omnomnom.dnd.sim.domain.combat.ExtraDamage;
 import org.omnomnom.dnd.sim.domain.combat.LegendaryOption;
+import org.omnomnom.dnd.sim.domain.combat.Limits;
 import org.omnomnom.dnd.sim.domain.combat.Rider;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction;
 import org.omnomnom.dnd.sim.domain.combat.SpecialMove;
@@ -116,6 +117,21 @@ public final class ContentJson {
         if (a.finesse()) {
             n.put("finesse", true);
         }
+        if (a.casting() != null) {
+            n.set("spell", casting(a.casting()));
+        }
+        return n;
+    }
+
+    /** What makes an attack a spell: see {@link AttackProfile.Casting}. */
+    private static ObjectNode casting(AttackProfile.Casting casting) {
+        ObjectNode n = obj();
+        n.put("mark", casting.mark().toString());
+        n.put("rolls", casting.rolls());
+        n.put("halfOnMiss", casting.halfOnMiss());
+        if (casting.burst() != null) {
+            n.set("burst", saveAction(casting.burst()));
+        }
         return n;
     }
 
@@ -175,6 +191,9 @@ public final class ContentJson {
             if (option.saveAction() != null) {
                 on.set("saveAction", saveAction(option.saveAction()));
             }
+            if (option.onItself() != null) {
+                on.put("onItself", option.onItself().toString());
+            }
         }
         ArrayNode features = n.putArray("features");
         t.features().forEach(f -> features.add(f.create().id()));
@@ -187,6 +206,10 @@ public final class ContentJson {
         if (!t.specialMoves().isEmpty()) {
             ArrayNode moves = n.putArray("specialMoves");
             t.specialMoves().forEach(m -> moves.add(specialMove(t, m)));
+        }
+        if (!t.selfSpells().isEmpty()) {
+            ArrayNode spells = n.putArray("selfSpells");
+            t.selfSpells().forEach(spell -> spells.add(spell.toString()));
         }
         return n;
     }
@@ -257,12 +280,16 @@ public final class ContentJson {
         n.put("halfOnSuccess", a.halfOnSuccess());
         n.put("immuneOnSuccess", a.immuneOnSuccess());
         n.set(USAGE, usage(a.usage()));
+        if (a.spell() != null) {
+            n.put("spell", a.spell().toString());
+        }
         return n;
     }
 
     /**
      * What a hit or a failed save does beyond damage. The limits are written as their record prints itself: they hold
-     * nothing but numbers, flags, names and records of those, in the order they are declared in.
+     * nothing but numbers, flags, names and records of those, in the order they are declared in. That it compels nobody,
+     * takes nothing off a roll and sends nobody away goes without saying.
      */
     private static ArrayNode riders(List<Rider> riders) {
         ArrayNode out = TestJson.MAPPER.createArrayNode();
@@ -272,7 +299,8 @@ public final class ContentJson {
             rider.conditions().forEach(c -> conditions.add(c.code()));
             n.put("until", rider.until().name());
             n.put("repeatSave", String.valueOf(rider.repeatSave()));
-            n.put("limits", rider.limits().toString());
+            n.put("limits", rider.limits().toString().replace(", compulsion=NONE", "")
+                    .replace(", penalties=" + Limits.Penalties.NONE, "").replace(", away=false", ""));
             n.put("save", String.valueOf(rider.save()));
             n.put("onAttacker", rider.onAttacker());
         }
@@ -285,7 +313,10 @@ public final class ContentJson {
             case Area.Line(int lengthFt, int widthFt) -> obj().put(SHAPE, "line").put("lengthFt", lengthFt).put("widthFt", widthFt);
             case Area.Emanation(int radiusFt) -> obj().put(SHAPE, "emanation").put("radiusFt", radiusFt);
             case Area.Sphere(int radiusFt, int rangeFt) -> obj().put(SHAPE, "sphere").put("radiusFt", radiusFt).put("rangeFt", rangeFt);
-            case Area.Single(int rangeFt) -> obj().put(SHAPE, "single").put("rangeFt", rangeFt);
+            case Area.Single(int rangeFt, int creatures) -> {
+                ObjectNode n = obj().put(SHAPE, "single").put("rangeFt", rangeFt);
+                yield creatures == 1 ? n : n.put("creatures", creatures);
+            }
         };
     }
 

@@ -384,6 +384,17 @@ the class's list or named by the subclass feature's text, and both are read from
   seed and not played.
 - **What is left of the martial classes' tables.** Second Wind, Action Surge and Tactical Mind (fighter), the redirected blow of Deflect Attacks (monk), Disengage and Hide
   as a Bonus Action and Cunning Strike (rogue), what a Focus Point adds to Patient Defense and Step of the Wind (monk), and the Advantage on Strength checks of a Rage are in the seed and not played.
+- **What the classes have against fear and charm.** Five features are in the seed and not played: **Mindless Rage** (the
+  Path of the Berserker, level 6: "You have Immunity to the Charmed and Frightened conditions while your Rage is
+  active", and entering the Rage ends them), **Aura of Courage** (paladin, level 10: nobody of its side is Frightened in
+  its Aura of Protection, and the Oath of Devotion's **Aura of Devotion** says the same of Charmed from level 7),
+  **Self-Restoration** (monk, level 10: it takes Charmed, Frightened or Poisoned off itself at the end of each of its
+  turns) and **Countercharm** (bard, level 7: as a Reaction, whoever near it failed a save against Charmed or Frightened
+  rolls it again with Advantage). It mattered little while a fright was only Disadvantage. Since rules version 18
+  dragons cast Fear ([monster-fidelity.md](monster-fidelity.md#spells)), which makes whoever fails run away for its
+  turns: a barbarian in its Rage runs from what the Rage makes it immune to. The party of three at level 17 that meets
+  an adult white dragon with four shield guardians wins with its barbarian 0.86 of the fights. It was 0.98 before [the
+  dragon cast its spells](scenarios.md#what-the-dragons-spells-changed), and it is 0.95 with Mindless Rage tried.
 - **The turn policy does not know Great Weapon Fighting**: it values the weapon at its plain average.
 - **Hex is all the warlock's slots can do against the iron golem**, which is immune to fire, to psychic damage and to
   charms and which parties of three and six meet at level 17. Against the stone golem its Fiend fire spells are left as

@@ -17,7 +17,6 @@ import org.omnomnom.dnd.sim.domain.combat.spell.BuffSpec;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
-import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.content.feature.DangerSenseFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.DisciplinedSurvivorFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.EvasionFeature;
@@ -25,6 +24,7 @@ import org.omnomnom.dnd.sim.domain.content.feature.IndomitableFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.MartialArtsFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.RageFeature;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterTraits;
+import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageResponse;
@@ -80,7 +80,7 @@ class SaveFeaturesTest {
 
     private static SaveAction breath(Ability save, int damage, Rider... onFail) {
         return new SaveAction("Breath", SaveAction.Cost.ACTION, new Area.Cone(30), save, 15, Dice.of(0, 1, damage), DamageType.FIRE, List.of(),
-                true, false, new SaveAction.Usage.AtWill(), List.of(onFail), null);
+                true, false, new SaveAction.Usage.AtWill(), List.of(onFail), null, null);
     }
 
     /** A dragon beside the hero uses the action on it. */

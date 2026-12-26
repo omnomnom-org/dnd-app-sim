@@ -234,7 +234,8 @@ Incapacitated condition and a Speed of 0. The spell ends for an affected creatur
 someone else uses an action to shake the creature out of its stupor." So a creature under it repeats no save, has
 a Speed of 0, and is freed by any damage that is more than nothing after its resistances (Temporary Hit Points
 that soak the damage up do not keep it asleep). Before, it repeated its save every turn and could be beaten on
-meanwhile.
+meanwhile. That somebody else shakes it out of its stupor is not played yet, on either side
+([why](#what-the-policy-deliberately-does-not-do)).
 
 The policy plays the creatures that damage would free accordingly:
 
@@ -512,6 +513,9 @@ and a spell's (`HitReactions`):
 - **A Shield goes up only when it turns the hit into a miss** (a choice): never against a Critical Hit, and
   never when 5 is too little. By the book a 20 hits whatever the Armor Class; here so does a lower d20 in the attacker's critical range (a 19 of
   one that scores a Critical Hit on 19), against a Parry too. It costs a level 1 slot and never a higher one, which a caster keeps for a spell that does more with it.
+- **Each ray of a monster's spell is an attack roll of its own** (Scorching Ray, Guiding Bolt, Acid Arrow and Ice Knife, since rules version 18). A Shield put up against
+  the first that it turns stands against the others. One that it turns is a miss for the spell too: the Acid Arrow still splashes for half of its first damage and does nothing
+  later, and the Ice Knife bursts all the same. **What the arrow does later is no damage of the hit** (a choice): neither a dodge nor a deflection lessens it.
 - **On the caster's own turn** an opportunity attack may hit it. One slot a turn and the rule of [Quickened Spell](#quickened-spell) hold for a
   Shield there too, so a caster that still has its action does not cast it (a choice): the turn's slot is for the spell it means to cast.
 - Bless on the attacker, or any other die of a buff, is credited with a hit only if the roll without it would have missed, and that is asked
@@ -525,14 +529,17 @@ gave it until it acted again.
 ### Saves
 
 - **Evasion** (rogue and monk, level 7): on a Dexterity save for half the damage, none on a success and half on a failure, of a spell and of a
-  breath alike. Not while Incapacitated.
+  breath alike. Not while Incapacitated. **What a spell does later is part of its damage** (a choice; the Vitriolic Sphere, since rules version 18): "you instead take ...
+  only half damage if you fail", so whoever evades and fails takes half of the 5d4 at the end of its next turn as well, each part rounded down by itself. Whether it evades is settled as it saves.
+  The burst of an Ice Knife is no save "to take only half damage", for a success avoids it all, and Evasion does nothing for it.
 - **Danger Sense** (barbarian, level 2): Advantage on Dexterity saves, unless Incapacitated. **Rage**: Advantage on Strength saves.
 - **Slippery Mind** (rogue, level 15): proficiency in Wisdom and Charisma saves. **Disciplined Survivor** (monk, level 14): in all of them.
 - **A failed save rolled again**: the fighter's **Indomitable** (level 9; a day has one, two from level 13, three from 17), which adds
   the fighter's level, and the other half of Disciplined Survivor, for a Focus Point. "You must use the new roll": it is the whole save once more, with the same
   Advantage or Disadvantage and the same dice of a Bless. **When it is worth a use is a choice**: when the failure brings a condition or a limit that takes
   more from the creature than half a walk, or ends its own concentration, or lets through damage above a quarter of the Hit Points it has left, as it would come
-  after its defenses and Evasion. The last is the measure by which a creature walks past a blow. **To be knocked Prone is by itself not worth it**: it
+  after its defenses and Evasion, with what a spell will do later, on average. The last is the measure by which a creature walks past a blow.
+  A Command takes the next turn and a Banish the next round, so both are worth a use, though the one gives no condition; a die off its damage rolls (Weakening Breath) is not. **To be knocked Prone is by itself not worth it**: it
   costs half a walk to get up. Nor is a Speed that is halved for a turn or a few feet less, nor being Deafened, which does nothing here; how far a
   creature is thrown does not count. A save that fails without a roll has none to roll again, and nobody at 0 Hit
   Points spends a use. **A death save is a saving throw too, and by the text a fighter could roll one again with Indomitable: that is not built, which is a gap and
@@ -640,8 +647,10 @@ reactions, and die at 0 Hit Points. For heroes that means as well:
 - Nobody finishes off the fallen.
 - A caster never ends one concentration to start a better one, and never recasts a pattern on the creatures that
   saved while it holds the others.
-- Nobody shakes a creature out of a Hypnotic Pattern, though its text lets somebody else do so with an action. The sleep
-  of a brass dragon's breath an ally does end (since rules version 12).
+- **Nobody shakes a creature out of a Hypnotic Pattern**, though its text lets somebody else do so with an action. It is
+  built and taken out again, for heroes and monsters alike, until it is decided how hard the high levels are to be: see
+  [what is left](monster-fidelity.md#what-is-left). The sleep of a brass dragon's breath an ally does end (since rules
+  version 12).
 - Whoever a monster has Charmed fights everybody else, and does nothing when there is nobody else. A creature turned to
   stone is out of the fight. Neither is something a policy works against.
 - It does not hold a levelled spell back because a smite or a bonus heal might want the turn's slot later: the
@@ -763,3 +772,8 @@ level 3 party with a rogue in it loses 0.02 to 0.04: [scenarios.md](scenarios.md
 **Going for the wizard** (rules version 17) moved the parties from level 11 on, 0.10 and 0.06 less, for monsters now attack whoever deals the most, and nobody answers it yet. A party behind
 a barbarian or a paladin loses little. The Speeds that came with it cost a monk's party 0.08 at level 5, where it is beside the enemy before the others are; alone nobody wins or loses
 more than 0.02: [scenarios.md](scenarios.md#what-going-for-the-wizard-changed).
+
+**The dragons' spells** (rules version 18) hardly moved the libraries: 0.6 % of the party fights of level 17 have another winner, and fewer at the other levels.
+The barbarian alone loses a fight by them, for it runs from a white dragon's Fear: its party of three wins 0.86 of the fights with that dragon and four shield
+guardians, for 0.98 before. A single adult or ancient dragon is harder than it was, most of all a red, a silver, a blue or a black one:
+[scenarios.md](scenarios.md#what-the-dragons-spells-changed).

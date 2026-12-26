@@ -910,8 +910,10 @@ components:
     SpellEvent:
       type: object
       description: >
-        A creature cast a spell. Shield is cast as a Reaction, on whoever's turn: it comes before the attack it turned into a miss.
-        Every other spell is cast on the creature's own turn. Logged after everything its damage caused (`down`, `death`, `deathSave`,
+        A creature cast a spell: a hero, or a monster by its stat block, with its action, in the place of an attack or
+        with a legendary action. One event for each cast, whatever it rolls: a monster's spell logs neither an `attack`
+        nor an `ability`. Shield is cast as a Reaction, on whoever's turn: it comes before the attack it turned into a miss, or
+        before the `spell` event of the monster's spell that the attack was a part of. Logged after everything its damage caused (`down`, `death`, `deathSave`,
         `concentrationBroken`). For a spell with attack rolls `targets` counts the creatures it damaged, more than one
         when its rays went on to others. An area spell that deals damage also hurts the opponents that lie in the area at
         0 Hit Points: each fails a death save (a `deathSave` event with `cause: damage`) and may die of it. They
@@ -926,6 +928,7 @@ components:
         damage: { type: integer, minimum: 0 }
         taken: { type: integer, minimum: 0, description: 'The Hit Points the creatures it hurt lost by it, temporary ones included. Never more than `damage`, which counts the damage in full however few Hit Points were left.' }
         healing: { type: integer, minimum: 0 }
+        cost: { type: string, const: legendary, description: 'There only when a boss paid for the cast with a legendary action, between the turns of others (since rules version 18).' }
     DownEvent:
       type: object
       required: [kind, id]
@@ -1043,6 +1046,8 @@ components:
           attacks of the turn, still at the cost `action`, and a turn may have more than one;
         - an aura that a creature starts its turn in (`Stench`; cost `none`): one event for each creature that saves,
           with 0 damage;
+        - what a monster's spell still does to a creature at the end of its next turn (`Acid Arrow`, `Vitriolic Sphere`),
+          with the name of the spell and cost `none`; its `spell` event came with the cast;
         - what an effect costs its bearer at the start of its turn (a poison, an infernal wound), with the name of the
           attack or action it came with and cost `none`. `source` is whoever caused it. A poison's `damage` is what
           the bearer's defenses left of it and `taken` the Hit Points it lost by it; a wound that costs Hit Points
@@ -1460,9 +1465,9 @@ components:
           description: >-
             `full`: everything that matters in a fight is played. `partial`: every action is played; what is missing
             is passive or secondary (traits, bonus actions, reactions, legendary options the engine does not play,
-            what a hit or a failed save does beyond damage). `minimal`: at least one action is not played (an action
-            that forces a saving throw without dealing damage, Spellcasting, a Recharge attack, a part of its
-            Multiattack) or the monster cannot attack at all, so fights understate it.
+            some spells of its list, what a hit or a failed save does beyond damage). `minimal`: at least one action is
+            not played (an action that forces a saving throw without dealing damage, Spellcasting of which no spell is
+            played, a Recharge attack, a part of its Multiattack) or the monster cannot attack at all, so fights understate it.
         gaps:
           type: array
           description: The rows the engine does not play.
@@ -1472,14 +1477,15 @@ components:
             properties:
               section:
                 type: string
-                enum: [action, multiattack, bonus-action, reaction, legendary-action, trait, on-hit, on-fail]
+                enum: [action, multiattack, bonus-action, reaction, legendary-action, trait, spell, on-hit, on-fail]
                 description: >-
                   Where the row sits in the stat block. `multiattack` is a part of the Multiattack that is neither an
                   attack roll nor a save action the engine plays; `on-hit` is what the named attack does on a hit
                   beyond its damage; `on-fail` is what the named action that forces a saving throw does beyond its damage, the action itself being played.
                   For a legendary option that makes an attack and also forces a saving throw, `on-fail` is that saving
-                  throw with whatever it does: the attack is played, the saving throw is not.
-              name: { type: string, description: The row's name in the stat block., examples: [Fire Breath] }
+                  throw with whatever it does: the attack is played, the saving throw is not. `spell` is a spell of the
+                  action Spellcasting that is not played while others of its list are; its name is the spell's.
+              name: { type: string, description: The name of the row in the stat block or of the spell., examples: [Fire Breath] }
     WeaponInfo:
       type: object
       required: [name, category, range, damage, damageType, properties]

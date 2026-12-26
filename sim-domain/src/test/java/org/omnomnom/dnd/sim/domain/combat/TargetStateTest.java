@@ -40,7 +40,7 @@ class TargetStateTest {
     /** 20 Bludgeoning damage to whoever fails, which is every hero here. */
     private static SaveAction action(String name, Cost cost, Area area, TargetState needs) {
         return new SaveAction(name, cost, area, Ability.CON, 15, Dice.of(0, 1, DAMAGE), DamageType.BLUDGEONING, List.of(), true, false,
-                new Usage.AtWill(), List.of(), needs);
+                new Usage.AtWill(), List.of(), needs, null);
     }
 
     private static Combatant hero(String id, Cell at) {
@@ -93,6 +93,24 @@ class TargetStateTest {
         skirmish.turnOf(otyugh, SPEED).useSaveAction(SLAM, near.position());
         assertThat(far.deathFailures()).isZero();
         assertThat(far.stable()).isTrue();
+    }
+
+    /** "Each creature that isn't currently affected by this breath": by this creature's use of it, for as long as the effect lasts. */
+    @Test
+    void aBreathPassesOverWhoIsUnderItAndTakesThemAgainOnceTheyAreFree() {
+        SaveAction breath = action("Weakening Breath", Cost.ACTION, new Area.Emanation(10), TargetState.NOT_UNDER_IT);
+        assertThat(skirmish.turnOf(otyugh, SPEED).saveActionVictims(breath, near.position())).containsExactly(near, far);
+        weaken(near, otyugh, breath.name());
+        weaken(far, ally, breath.name());
+        weaken(far, otyugh, TENTACLE);
+        assertThat(skirmish.turnOf(otyugh, SPEED).saveActionVictims(breath, near.position())).containsExactly(far);
+        skirmish.effects().end(near, e -> true, CombatEvent.ConditionChange.SAVED);
+        assertThat(breath.mayTarget(otyugh, near)).isTrue();
+    }
+
+    private void weaken(Combatant target, Combatant source, String name) {
+        skirmish.effects().apply(target, EffectSpec.of(source.id(), name, Ending.OPEN)
+                .limiting(Limits.NONE.withPenalties(new Limits.Penalties(0, null, false, true, Dice.of(1, 6)))));
     }
 
     @Test

@@ -79,6 +79,9 @@ final class EventJson {
                 n.put("damage", e.damage());
                 n.put("taken", e.taken());
                 n.put("healing", e.healing());
+                if (e.cost() != null) {
+                    n.put("cost", e.cost());
+                }
             }
             case CombatEvent.Down e -> {
                 n.put("kind", "down");

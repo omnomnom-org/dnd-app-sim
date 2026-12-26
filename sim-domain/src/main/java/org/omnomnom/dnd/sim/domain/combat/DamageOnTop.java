@@ -6,14 +6,19 @@ import org.omnomnom.dnd.sim.domain.dice.Advantage;
 /**
  * What a creature deals on a turn of its own beyond what its attacks deal by themselves, on average and as things stand when
  * somebody works out what that turn is worth: by its features, by the mark it has on its target, and by what an attack's own text
- * adds at certain times. It is what {@link WeaponHit} would roll, as far as it is known before anybody has moved or rolled. All of
- * it is asked for hits on somebody in particular, since a mark is of use on one creature only.
+ * adds at certain times, less what an effect that weakens the creature takes off its damage rolls. It is what {@link WeaponHit}
+ * would roll, as far as it is known before anybody has moved or rolled. All of it is asked for hits on somebody in particular,
+ * since a mark is of use on one creature only.
  */
 public final class DamageOnTop {
 
     private DamageOnTop() {}
 
-    /** What comes on top of every hit with {@code weapon} on {@code target}; less than 0 for a swarm that deals less once it is Bloodied. */
+    /**
+     * What comes on top of every hit with {@code weapon} on {@code target}: on top of {@link AttackProfile#averageDamage()}, so for
+     * a spell of a stat block with every ray that hits. Less than 0 for a swarm that deals less once it is Bloodied, and for a
+     * creature that is weakened.
+     */
     public static double ofEveryHit(Combatant self, AttackProfile weapon, Combatant target) {
         double onTop = ofARay(self, target) + atThisMoment(self, weapon, target);
         for (Feature feature : self.features()) {
@@ -23,7 +28,7 @@ public final class DamageOnTop {
                 }
             }
         }
-        return onTop;
+        return onTop * weapon.rolls();
     }
 
     /**
@@ -44,9 +49,21 @@ public final class DamageOnTop {
         return once;
     }
 
-    /** What the mark of the creature adds to a hit on {@code target}, with a weapon or with a ray of a spell; 0 when it has none on that one. */
+    /**
+     * What a hit on {@code target} deals more, with a weapon or with a ray of a spell: what the mark of the creature adds, if it has
+     * one on that target, less what comes {@link #offARoll}.
+     */
     public static double ofARay(Combatant self, Combatant target) {
-        return Marks.extraDamage(self, target).map(mark -> average(mark, target)).orElse(0.0);
+        return Marks.extraDamage(self, target).map(mark -> average(mark, target)).orElse(0.0) - offARoll(self);
+    }
+
+    /** What the effects on the creature take off each of its damage rolls, whatever it rolls for; 0 for one that nothing weakens. */
+    public static double offARoll(Combatant self) {
+        double off = 0;
+        for (EffectSpec weakens : self.effects().lesseningDamage()) {
+            off += weakens.limits().penalties().damage().mean();
+        }
+        return off;
     }
 
     /**

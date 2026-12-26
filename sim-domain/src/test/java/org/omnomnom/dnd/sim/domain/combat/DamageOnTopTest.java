@@ -9,7 +9,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
-import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.content.feature.ColossusSlayerFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.DivineSmiteFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.FrenzyFeature;
@@ -17,6 +16,7 @@ import org.omnomnom.dnd.sim.domain.content.feature.RageFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.RecklessAttackFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.SneakAttackFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.SteadyAimFeature;
+import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageResponse;
@@ -207,6 +207,46 @@ class DamageOnTopTest {
         assertThat(onceATurn(warlock, BOW, marked)).isZero();
         assertThat(everyHit(warlock, BOW, other)).isZero();
         assertThat(DamageOnTop.ofARay(warlock, other)).isZero();
+    }
+
+    /** A spell of a stat block that makes three rolls carries the mark with each that hits. */
+    @Test
+    void aMarkCountsWithEveryRollOfASpell() {
+        Combatant caster = new Combatant(hero().spellcasting(
+                new SpellcastingSpec(Ability.CHA, List.of(new SpellcastingSpec.Slot(1, 1)), List.of(), List.of(SpellCatalog.HEX), false)).build());
+        Combatant marked = foe();
+        Skirmish.on(Grid.open(12, 12), caster, marked).turnOf(caster, 30).castSpell(SpellCatalog.HEX, marked);
+        AttackProfile rays = AttackProfile.builder("Rays", AttackKind.RANGED, 5, Dice.of(0, 1, 10), DamageType.FIRE).rangeFt(60)
+                .casting(new AttackProfile.Casting(SpellMark.at(2), 3)).build();
+        assertThat(everyHit(caster, rays, marked)).isEqualTo(3 * 3.5);
+    }
+
+    // ---- one that is weakened ------------------------------------------------------------------
+
+    private static void weaken(Combatant c, String name, Dice off) {
+        c.applyEffect(EffectSpec.of("dragon", name, Ending.OPEN).limiting(Limits.NONE.withPenalties(new Limits.Penalties(0, null, false, true, off))));
+    }
+
+    /** "subtracts 3 (1d6) from its damage rolls": from each, whatever it is rolled for, and once from the one roll that a Frenzy is a part of. */
+    @Test
+    void whatWeakensComesOffEveryRoll() {
+        Combatant barbarian = barbarian(1);
+        assertThat(DamageOnTop.offARoll(barbarian)).isZero();
+
+        weaken(barbarian, "Weakening Breath", Dice.of(1, 6));
+        assertThat(everyHit(barbarian, AXE, foe())).isEqualTo(RAGE - 3.5);
+        assertThat(DamageOnTop.ofARay(barbarian, foe())).isEqualTo(-3.5);
+        assertThat(onceATurn(barbarian, AXE, foe())).isEqualTo(TWO_D6);
+    }
+
+    /** Of two effects of one name only the more potent works, as in the engine; one that is about Strength alone takes nothing off. */
+    @Test
+    void twoOfOneNameAreOne() {
+        Combatant barbarian = barbarian(0);
+        weaken(barbarian, "Weakening Breath", Dice.of(1, 6));
+        weaken(barbarian, "Weakening Breath", Dice.of(1, 10));
+        weaken(barbarian, "Feeble Song", null);
+        assertThat(DamageOnTop.offARoll(barbarian)).isEqualTo(5.5);
     }
 
     // ---- a monster -----------------------------------------------------------------------------

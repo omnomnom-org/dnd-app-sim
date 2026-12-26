@@ -170,6 +170,32 @@ class EffectGrammarTest {
     }
 
     @Test
+    void readsWhatAFailedSaveTakesOffRollsAndArmorClass() {
+        assertThat(failure("adult-copper-dragon", "Until the end of its next turn, the target rolls 1d6 whenever it makes an ability check or attack roll "
+                        + "and subtracts the number rolled from the D20 Test."))
+                .isEqualTo("[{'until':'end-of-target-turn','penalties':{'attacksAndChecks':'1d6'}}]");
+        for (String minus : List.of("\u2212", "-")) {
+            assertThat(failure("adult-green-dragon", ", and the target takes a " + minus + "2 penalty to AC until the end of its next turn."))
+                    .isEqualTo("[{'until':'end-of-target-turn','penalties':{'ac':2}}]");
+        }
+        assertThat(failure("adult-black-dragon", ", and the target has Disadvantage on saving throws to maintain Concentration until the end of its next turn."))
+                .isEqualTo("[{'until':'end-of-target-turn','penalties':{'concentration':'disadvantage'}}]");
+        assertThat(failure("ancient-gold-dragon", "The target has Disadvantage on Strength-based D20 Tests and subtracts 5 (1d10) from its damage rolls. "
+                        + "It repeats the save at the end of each of its turns, ending the effect on itself on a success. After 1 minute, it succeeds automatically."))
+                .isEqualTo("[{'repeat':true,'penalties':{'strength':'disadvantage','damage':'1d10'},'until':'minute'}]");
+    }
+
+    /** Its text is broken in one of the two stat blocks: "at which point it re appears". */
+    @Test
+    void readsThatATargetIsSentAway() {
+        for (String reappears : List.of("reappears", "re appears")) {
+            assertThat(failure("ancient-gold-dragon", ", and the target has the Incapacitated condition and is transported to a harmless demiplane until the "
+                            + "start of the dragon's next turn, at which point it " + reappears + " in an unoccupied space of the dragon's choice within 120 feet "
+                            + "of the dragon.")).isEqualTo("[{'until':'start-of-source-turn','away':true,'conditions':['incapacitated']}]");
+        }
+    }
+
+    @Test
     void readsSeveralSentencesIntoEffectsOfTheirOwn() {
         assertThat(failure("wolf", ". If the target is a Medium or smaller creature, it has the Prone condition. The target can't take Reactions "
                         + "until the start of the wolf's next turn."))
@@ -227,6 +253,15 @@ class EffectGrammarTest {
         "After 1 minute, it succeeds automatically.",
         "At the end of each of its turns, the target repeats the save, ending the effect on itself on a success.",
         "The target's Speed is halved until it finishes a Short Rest.",
+        "The target has the Incapacitated condition and is transported to a harmless demiplane until the start of the balor's next turn.",
+        "The target is transported to a harmful demiplane until the start of the balor's next turn, at which point it reappears in an unoccupied space of the balor's choice within 120 feet of the balor.",
+        "The target takes a -2 penalty to AC.",
+        "The target takes a +2 penalty to AC until the end of its next turn.",
+        "The target takes a -2 penalty to saving throws until the end of its next turn.",
+        "The target has Disadvantage on saving throws until the end of its next turn.",
+        "The target has Disadvantage on Strength-based D20 Tests and subtracts 3 (1d6) from its damage rolls.",
+        "The target has Disadvantage on Dexterity-based D20 Tests and subtracts 3 (1d6) from its damage rolls.",
+        "Until the end of its next turn, the target rolls 1d6 whenever it makes a saving throw and subtracts the number rolled from the D20 Test.",
         "The target can't take Reactions."})
     void aSentenceItDoesNotKnowIsHandedBackWhole(String sentence) {
         EffectGrammar.Reading reading = EffectGrammar.read("balor", sentence);

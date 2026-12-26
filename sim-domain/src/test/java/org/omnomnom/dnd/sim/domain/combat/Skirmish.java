@@ -26,12 +26,12 @@ final class Skirmish {
     static final long SEED = 7;
 
     private final FightContext ctx;
-    private final TurnActions.Resolvers resolvers;
+    private final Resolvers resolvers;
     private final EventLog log = new EventLog();
 
     private Skirmish(Grid grid, long seed, Combatant... all) {
         this.ctx = new FightContext(grid, List.of(all), new LabeledRandom(seed), log);
-        this.resolvers = TurnActions.Resolvers.create(ctx);
+        this.resolvers = Resolvers.create(ctx);
     }
 
     static Skirmish on(Grid grid, Combatant... all) {
@@ -42,7 +42,7 @@ final class Skirmish {
         return ctx;
     }
 
-    TurnActions.Resolvers resolvers() {
+    Resolvers resolvers() {
         return resolvers;
     }
 

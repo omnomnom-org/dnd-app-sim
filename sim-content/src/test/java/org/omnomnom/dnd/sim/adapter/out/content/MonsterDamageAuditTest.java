@@ -39,6 +39,7 @@ import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
 import org.omnomnom.dnd.sim.domain.combat.EffectSpec;
 import org.omnomnom.dnd.sim.domain.combat.Encounter;
 import org.omnomnom.dnd.sim.domain.combat.Ending;
+import org.omnomnom.dnd.sim.domain.combat.LegendaryOption;
 import org.omnomnom.dnd.sim.domain.combat.Limits;
 import org.omnomnom.dnd.sim.domain.combat.Rider;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction;
@@ -88,6 +89,10 @@ import org.omnomnom.dnd.sim.domain.rng.Rng;
  *
  * <p>The opponents are Blinded, so that a monster beside them shoots as well as it strikes and the turn is the best its stat
  * block has. Beside one that sees it a shot is worth less to the policy; that turn is audited by itself.
+ *
+ * <p>Nobody casts a spell here: every monster is played as it is without its spells ({@link #withoutSpells}), which leaves all
+ * that this audit reads of a stat block as it was before monsters cast. What a spell does is held to its text by
+ * {@link MonsterSpellCatalogTest}, and where a monster casts it by {@link MonsterSpellsTest}.
  */
 class MonsterDamageAuditTest {
 
@@ -122,13 +127,31 @@ class MonsterDamageAuditTest {
 
     static SqliteContentSource source;
     static List<MonsterSource> sources;
-    static MonsterCatalog catalog;
+    static Map<String, MonsterTemplate> monsters;
 
     @BeforeAll
     static void load() {
         source = SqliteContentSource.open();
         sources = source.monsterSources();
-        catalog = MonsterCatalog.load(source);
+        monsters = MonsterCatalog.load(source).all().stream().collect(Collectors.toMap(MonsterTemplate::slug, MonsterDamageAuditTest::withoutSpells));
+    }
+
+    private static MonsterTemplate monster(String slug) {
+        return Objects.requireNonNull(monsters.get(slug), slug);
+    }
+
+    /** The compiled monster without what it casts, in its routines, among its own actions and among its legendary options. */
+    private static MonsterTemplate withoutSpells(MonsterTemplate t) {
+        List<AttackRoutine> routines = t.routines().stream().map(r -> new AttackRoutine(r.slots().stream().map(slot -> new AttackRoutine.Slot(
+                slot.options().stream().filter(a -> a.casting() == null).toList(),
+                slot.saveActions().stream().filter(a -> a.spell() == null).toList())).toList())).toList();
+        List<LegendaryOption> options = t.legendaryOptions().stream()
+                .filter(o -> o.onItself() == null && (o.saveAction() == null || o.saveAction().spell() == null)
+                        && o.attacks().stream().allMatch(a -> a.casting() == null)).toList();
+        return new MonsterTemplate(
+                t.slug(), t.name(), t.cr(), t.ac(), t.maxHp(), t.abilities(), t.speedFt(), t.saveBonuses(), t.damageResponses(),
+                t.attacks(), options.isEmpty() ? 0 : t.legendaryActions(), t.creatureType(), t.conditionImmunities(), routines,
+                options, t.features(), t.fidelity(), t.saveActions().stream().filter(a -> a.spell() == null).toList(), t.specialMoves(), List.of());
     }
 
     @AfterAll
@@ -267,10 +290,6 @@ class MonsterDamageAuditTest {
             }
         }
         return out;
-    }
-
-    private static OptionalDouble strongest(List<String> names, Map<String, Double> attacks) {
-        return names.stream().filter(attacks::containsKey).mapToDouble(attacks::get).max();
     }
 
     /** The parts with one in place of the last {@code count}, which deal no more than the others in the one stat block that says so. */
@@ -565,9 +584,9 @@ class MonsterDamageAuditTest {
 
     /**
      * What a legendary action is best spent on against one creature standing next to the monster: an attack
-     * ({@code saveAction} is null) or the save action of that name, and the average damage that makes it the best.
+     * ({@code saveAction} is null) or the save action of that name, and the damage expected of it, which makes it the best.
      */
-    private record LegendaryChoice(String saveAction, double damage) {
+    private record LegendaryChoice(String saveAction, double expected) {
 
         /** The choice in the words used for what the engine logged. */
         String describe() {
@@ -581,24 +600,25 @@ class MonsterDamageAuditTest {
 
     /**
      * The legendary option worth the most against one creature in reach, the first of equals in stat-block order: an
-     * option that makes an attack is worth its strongest attack, one that forces a saving throw for damage what a
-     * failed save takes, and so is one that uses an action by name which does. Empty when no option is any of them.
+     * option that makes an attack is worth its strongest attack, one that forces a saving throw what that is expected to take,
+     * and so is one that uses an action by name which does. The creature does nothing that could be denied it. Empty when no
+     * option is any of them, or none is expected to do any damage.
      */
-    private static Optional<LegendaryChoice> printedLegendaryChoice(MonsterSource src, Map<String, Double> attacks) {
+    private static Optional<LegendaryChoice> printedLegendaryChoice(MonsterSource src, Attacks attacks) {
         Map<String, PrintedSave> saves = printedSaves(src);
         LegendaryChoice best = null;
         for (MonsterMechanics.LegendaryOption option : src.mechanics().legendaryOptions()) {
-            OptionalDouble attack = strongest(option.attacks(), attacks);
+            OptionalDouble attack = attacks.most(option.attacks(), attacks::worth);
             LegendaryChoice choice = null;
             if (attack.isPresent()) {
                 choice = new LegendaryChoice(null, attack.getAsDouble());
             } else if (option.attacks().isEmpty() && saves.containsKey(option.name())
                     && saves.get(option.name()).section().equals(LEGENDARY_ACTION)) {
-                choice = new LegendaryChoice(option.name(), saves.get(option.name()).damage());
+                choice = new LegendaryChoice(option.name(), saves.get(option.name()).expected());
             } else if (option.use() != null && saves.containsKey(option.use())) {
-                choice = new LegendaryChoice(option.use(), saves.get(option.use()).damage());
+                choice = new LegendaryChoice(option.use(), saves.get(option.use()).expected());
             }
-            if (choice != null && (best == null || choice.damage() > best.damage())) {
+            if (choice != null && choice.expected() > (best == null ? 0 : best.expected())) {
                 best = choice;
             }
         }
@@ -835,7 +855,7 @@ class MonsterDamageAuditTest {
         return new MonsterTemplate(
                 t.slug(), t.name(), t.cr(), t.ac(), t.maxHp(), t.abilities(), t.speedFt(), t.saveBonuses(), t.damageResponses(),
                 t.attacks(), t.legendaryActions(), t.creatureType(), t.conditionImmunities(), attacksOf(t.routines()),
-                t.legendaryOptions(), t.features(), t.fidelity(), List.of(), t.specialMoves());
+                t.legendaryOptions(), t.features(), t.fidelity(), List.of(), t.specialMoves(), List.of());
     }
 
     /** The routines without what they use in place of an attack; one that is nothing else is none. */
@@ -966,8 +986,12 @@ class MonsterDamageAuditTest {
         /** How many opponents the action catches now, aimed as well as it can be: of those in the state it asks for. */
         private int caughtAtBest(PrintedSave save) {
             int anybody = opponents.caughtAtBest(save.transcribed());
-            TargetState needs = save.transcribed().targetNeeds();
-            return needs == null ? anybody : Math.min(anybody, inState.get(needs).size());
+            return switch (save.transcribed().targetNeeds()) {
+                case null -> anybody;
+                // These opponents make every save, or none and stay under it.
+                case NOT_UNDER_IT -> targetSaves || !uses.containsKey(save.row().actionName()) ? anybody : 0;
+                case TargetState needs -> Math.min(anybody, inState.get(needs).size());
+            };
         }
 
         private void differs(String what) {
@@ -1213,7 +1237,7 @@ class MonsterDamageAuditTest {
             audited++;
             // A monster with a save action ready may use that instead (see the next test); what its attacks are is
             // seen when it has none. For a monster that has none anyway this is the monster as the service plays it.
-            Played played = play(withoutSaveActions(catalog.require(src.monster().monsterSlug())), armorClass, false);
+            Played played = play(withoutSaveActions(monster(src.monster().monsterSlug())), armorClass, false);
             double printed = AttackTurn.of(src, attacks).of(false, played.holdsItsTarget(), Opponents.ONE);
             double dealt = played.onItsTurn().stream().mapToDouble(attacks::worth).sum();
             if (Math.abs(dealt - printed) > TOLERANCE) {
@@ -1281,7 +1305,7 @@ class MonsterDamageAuditTest {
             }
             // Each monster fights with a seed of its own, so that the Recharge rolls differ between monsters whose
             // actions have the same name.
-            List<CombatEvent> log = fight(catalog.require(src.monster().monsterSlug()), opponents, armorClass, targetSaveBonuses, seeing, i, ROUNDS);
+            List<CombatEvent> log = fight(monster(src.monster().monsterSlug()), opponents, armorClass, targetSaveBonuses, seeing, i, ROUNDS);
             TurnAudit audit = new TurnAudit(src, attacks, opponents, targetSaves).follow(log);
             if (audit.difference != null) {
                 differences.add(src.monster().monsterSlug() + " against " + opponents + (targetSaves ? " that save: " : " that fail: ") + audit.difference);
@@ -1340,7 +1364,7 @@ class MonsterDamageAuditTest {
                 }
             });
         }
-        // 25 of the 106 actions; six of them (the lion's Roar, the glares of the mummies and the quasit, the chuul's
+        // 25 of the 110 actions; six of them (the lion's Roar, the glares of the mummies and the quasit, the chuul's
         // tentacles, the pirate's panache) deal no damage at all. Four are for a creature the monster holds.
         assertThat(worthMore).isEmpty();
         assertThat(worthLess).hasSize(25);
@@ -1355,14 +1379,14 @@ class MonsterDamageAuditTest {
     @Test
     void aMultiattackUsesItsSaveActionWhenItIsReadyAndTheAttackItReplacesWhenNot() {
         Map<String, List<String>> turns = new TreeMap<>();
-        catalog.all().stream()
+        monsters.values().stream()
                 .filter(t -> t.routines().stream().flatMap(r -> r.slots().stream()).anyMatch(slot -> !slot.saveActions().isEmpty()))
                 .forEach(t -> turns.put(t.slug(), firstTurnsAgainstADangerousOpponent(t)));
 
         String swords = "Withering Sword, Withering Sword, Withering Sword, [Entangling Rope (Requires Magic Rope)]";
         String blades = "Pact Blade, Pact Blade, Pact Blade, Pact Blade, Pact Blade, Pact Blade, [Constrict]";
         String rends = "Rend, Rend, Rend";
-        assertThat(turns).hasSize(34)
+        assertThat(turns).hasSize(37)
                 // A part of its own, at will: every turn, after the attacks.
                 .containsEntry("aboleth", twice("Tentacle, Tentacle, [Consume Memories]"))
                 .containsEntry("chain-devil", twice("Chain, Chain, [Conjure Infernal Chain]"))
@@ -1396,6 +1420,10 @@ class MonsterDamageAuditTest {
                 .containsEntry("ancient-silver-dragon", List.of("Rend, Rend, [Paralyzing Breath]", "[Cold Breath]"))
                 .containsEntry("adult-silver-dragon", List.of("Rend, Rend, [Paralyzing Breath]", "[Cold Breath]"))
                 .containsEntry("young-silver-dragon", List.of("Rend, Rend, [Paralyzing Breath]", "[Cold Breath]"))
+                // A breath that weakens it, after the attacks; then it is under it.
+                .containsEntry("ancient-gold-dragon", List.of("Rend, Rend, [Weakening Breath]", "[Fire Breath]"))
+                .containsEntry("adult-gold-dragon", List.of("Rend, Rend, [Weakening Breath]", "[Fire Breath]"))
+                .containsEntry("young-gold-dragon", List.of("Rend, Rend, [Weakening Breath]", "[Fire Breath]"))
                 // A breath that pushes the opponent away and knocks it down, after the attacks it can still be reached with.
                 .containsEntry("ancient-bronze-dragon", List.of("Rend, Rend, [Repulsion Breath]", "[Lightning Breath]"))
                 .containsEntry("adult-bronze-dragon", List.of("Rend, Rend, [Repulsion Breath]", "[Lightning Breath]"))
@@ -1436,7 +1464,7 @@ class MonsterDamageAuditTest {
     @Test
     void whatTramplesAProneCreatureDoesSoAfterItsAttacks() {
         for (String slug : List.of("elephant", "gorgon", "mammoth")) {
-            Combatant monster = MonsterCompiler.spawn(catalog.require(slug), new MonsterCompiler.Placement(MONSTER, Side.ENEMY, MONSTERS_CELL));
+            Combatant monster = MonsterCompiler.spawn(monster(slug), new MonsterCompiler.Placement(MONSTER, Side.ENEMY, MONSTERS_CELL));
             Combatant prone = target("target", new Cell(5, 4), everySave(-BEYOND_ANY_DC));
             prone.addCondition(Condition.PRONE);
             List<String> deeds = new ArrayList<>();
@@ -1460,8 +1488,8 @@ class MonsterDamageAuditTest {
         assertThat(differences).as("monsters with a turn that is not the one their stat block and the policy's rule give them").isEmpty();
 
         for (Seen seen : List.of(failing, saving)) {
-            // No monster has a save action of its own and no attack. 94 monsters have one (109 save actions: the behir, the
-            // gorgon, the kraken and the brass, copper and silver dragons have two). Next to one target 43 open with theirs, 11
+            // No monster has a save action of its own and no attack. 94 monsters have one (113 save actions: the behir, the
+            // gorgon, the kraken and the brass, copper, gold and silver dragons have two). Next to one target 43 open with theirs, 11
             // use one as a part of their Multiattack, the behir among both, 39 never use theirs, their attacks being worth more
             // by the rule or nobody lying Prone, and the nalfeshnee and the bugbear stalker use their one as a bonus action.
             assertThat(seen.audited()).isEqualTo(337);
@@ -1531,7 +1559,7 @@ class MonsterDamageAuditTest {
         List<String> differences = new ArrayList<>();
         for (MonsterSource src : sources) {
             Map<String, Double> printed = printedAttacks(src);
-            MonsterTemplate t = catalog.require(src.monster().monsterSlug());
+            MonsterTemplate t = monster(src.monster().monsterSlug());
             Map<String, Double> compiled = new LinkedHashMap<>();
             t.attacks().forEach(a -> compiled.merge(a.name(), a.averageDamage(), Math::max));
             if (!compiled.equals(printed)) {
@@ -1552,7 +1580,7 @@ class MonsterDamageAuditTest {
         Map<String, List<Double>> compiled = new TreeMap<>();
         for (MonsterSource src : sources) {
             String slug = src.monster().monsterSlug();
-            for (AttackProfile attack : catalog.require(slug).attacks()) {
+            for (AttackProfile attack : monster(slug).attacks()) {
                 for (AttackProfile.Conditional now : attack.conditionalDamage()) {
                     double more = now.damage().damage().mean() - (now.instead() ? attack.damage().mean() : 0);
                     compiled.put(slug + " / " + attack.name() + " " + words(now.when()), List.of(attack.averageDamage(), attack.averageDamage() + more));
@@ -1596,7 +1624,7 @@ class MonsterDamageAuditTest {
 
     /** The damage of the first scimitar hits of a goblin, one a fight, that were no critical hits. */
     private static List<Integer> hitsOfTheScimitar(boolean targetProne) {
-        MonsterTemplate goblin = catalog.require("goblin-warrior");
+        MonsterTemplate goblin = monster("goblin-warrior");
         AttackProfile scimitar = goblin.attacks().stream().filter(a -> a.name().equals("Scimitar")).findFirst().orElseThrow();
         List<Integer> dealt = new ArrayList<>();
         for (int seed = 0; seed < 200; seed++) {
@@ -1619,7 +1647,7 @@ class MonsterDamageAuditTest {
      */
     @Test
     void aPackFightsWithAdvantageBesideAnAllyThatStands() {
-        List<MonsterTemplate> packs = catalog.all().stream()
+        List<MonsterTemplate> packs = monsters.values().stream()
                 .filter(t -> t.features().stream().anyMatch(f -> f.create().id().equals("pack-tactics"))).toList();
         assertThat(packs).hasSize(20);
         int bettered = 0;
@@ -1658,7 +1686,7 @@ class MonsterDamageAuditTest {
         List<String> differences = new ArrayList<>();
         int withEffects = 0;
         for (MonsterSource src : sources) {
-            for (AttackProfile attack : catalog.require(src.monster().monsterSlug()).attacks()) {
+            for (AttackProfile attack : monster(src.monster().monsterSlug()).attacks()) {
                 MonsterMechanics.OnHit text = src.mechanics().onHit().get(attack.name());
                 List<String> printed = text == null ? List.of() : printedEffects(text.effects(), reachFt(attack));
                 List<String> compiled = compiledEffects(attack.onHit());
@@ -1677,7 +1705,7 @@ class MonsterDamageAuditTest {
         List<String> differences = new ArrayList<>();
         int audited = 0;
         for (MonsterSource src : sources) {
-            MonsterTemplate t = catalog.require(src.monster().monsterSlug());
+            MonsterTemplate t = monster(src.monster().monsterSlug());
             // The stat block's side: the ability, the DC, the dice and their types and the usage limit from the seed
             // rows; the area, what a success does and the once-a-round limit from the transcription.
             Map<String, String> printed = new TreeMap<>();
@@ -1706,8 +1734,8 @@ class MonsterDamageAuditTest {
                 differences.add(t.slug() + ": stat block order " + printedOrder + ", compiled " + compiledOrder);
             }
         }
-        // 106 actions, 8 bonus actions, 18 legendary actions and two legendary options that use an action by name.
-        assertThat(audited).isEqualTo(134);
+        // 110 actions, 8 bonus actions, 18 legendary actions and two legendary options that use an action by name.
+        assertThat(audited).isEqualTo(138);
         assertThat(differences).isEmpty();
     }
 
@@ -1718,8 +1746,7 @@ class MonsterDamageAuditTest {
         int attackers = 0;
         int savers = 0;
         for (MonsterSource src : sources) {
-            Map<String, Double> attacks = printedAttacks(src);
-            Optional<LegendaryChoice> printed = printedLegendaryChoice(src, attacks);
+            Optional<LegendaryChoice> printed = printedLegendaryChoice(src, Attacks.at(src, armorClassAgainst(src)).besideAnEnemy(src));
             withLegendaryActions += src.mechanics().legendaryOptions().isEmpty() ? 0 : 1;
             attackers += printed.filter(choice -> choice.saveAction() == null).isPresent() ? 1 : 0;
             savers += printed.filter(choice -> choice.saveAction() != null).isPresent() ? 1 : 0;
@@ -1727,20 +1754,20 @@ class MonsterDamageAuditTest {
             // turn. An attack is logged as a Legendary event, a save action as an AbilityUse that cost a legendary
             // action.
             String expected = printed.map(LegendaryChoice::describe).orElse(NOTHING);
-            List<String> spent = play(catalog.require(src.monster().monsterSlug()), armorClassAgainst(src), true).legendary();
+            List<String> spent = play(monster(src.monster().monsterSlug()), armorClassAgainst(src), true).legendary();
             String played = spent.isEmpty() ? NOTHING : String.join(", ", spent);
             if (!played.equals(expected)) {
                 differences.add(src.monster().monsterSlug() + ": stat block " + expected + ", played " + played);
             }
         }
         // 32 stat blocks have legendary actions. In 30 of them an option is an attack or forces a saving throw that is
-        // played: next to a lone target 21 are best off attacking and 9 using the save action (the adult and ancient
-        // black, brass and copper dragons; the kraken, whose Storm Bolt uses its Lightning Strike; and the lich and the
-        // solar, which have no option that is an attack: the solar's Blinding Gaze deals no damage, and is used for want of
-        // anything better).
+        // played: next to a lone target 23 are best off attacking and 6 using the save action (the adult and ancient
+        // black and brass dragons; the kraken, whose Storm Bolt uses its Lightning Strike; and the lich, which has no option that
+        // is an attack). The solar has none either, and keeps its legendary action: its Blinding Gaze deals no damage, and takes
+        // nothing from a creature that does nothing.
         assertThat(withLegendaryActions).isEqualTo(32);
-        assertThat(attackers).isEqualTo(21);
-        assertThat(savers).isEqualTo(9);
+        assertThat(attackers).isEqualTo(23);
+        assertThat(savers).isEqualTo(6);
         assertThat(differences).as("monsters whose legendary action in the engine is not the best one their stat block offers").isEmpty();
     }
 }

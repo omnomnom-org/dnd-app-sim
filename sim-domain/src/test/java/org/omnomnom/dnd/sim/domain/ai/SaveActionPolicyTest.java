@@ -7,9 +7,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.AttackRoutine;
@@ -17,11 +19,13 @@ import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
 import org.omnomnom.dnd.sim.domain.combat.Encounter;
 import org.omnomnom.dnd.sim.domain.combat.ExtraDamage;
+import org.omnomnom.dnd.sim.domain.combat.Limits;
 import org.omnomnom.dnd.sim.domain.combat.Rider;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction.Cost;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction.TargetState;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction.Usage;
+import org.omnomnom.dnd.sim.domain.combat.SpellMark;
 import org.omnomnom.dnd.sim.domain.combat.TurnApi;
 import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
@@ -104,7 +108,7 @@ class SaveActionPolicyTest {
      */
     private static SaveAction breath(int damage) {
         return new SaveAction(BREATH, Cost.ACTION, new Area.Cone(30), Ability.DEX, 15, flat(damage), DamageType.FIRE,
-                List.of(), false, false, new Usage.AtWill(), List.of(), null);
+                List.of(), false, false, new Usage.AtWill(), List.of(), null, null);
     }
 
     /** A bonus action: every opponent within 10 ft saves or takes a flat amount. */
@@ -114,32 +118,32 @@ class SaveActionPolicyTest {
 
     private static SaveAction named(SaveAction a, String name) {
         return new SaveAction(name, a.cost(), a.area(), a.save(), a.dc(), a.damage(), a.damageType(), a.extraDamage(),
-                a.halfOnSuccess(), a.immuneOnSuccess(), a.usage(), List.of(), null);
+                a.halfOnSuccess(), a.immuneOnSuccess(), a.usage(), List.of(), null, null);
     }
 
     private static SaveAction costing(SaveAction a, Cost cost) {
         return new SaveAction(a.name(), cost, a.area(), a.save(), a.dc(), a.damage(), a.damageType(), a.extraDamage(),
-                a.halfOnSuccess(), a.immuneOnSuccess(), a.usage(), List.of(), null);
+                a.halfOnSuccess(), a.immuneOnSuccess(), a.usage(), List.of(), null, null);
     }
 
     private static SaveAction over(SaveAction a, Area area) {
         return new SaveAction(a.name(), a.cost(), area, a.save(), a.dc(), a.damage(), a.damageType(), a.extraDamage(),
-                a.halfOnSuccess(), a.immuneOnSuccess(), a.usage(), List.of(), null);
+                a.halfOnSuccess(), a.immuneOnSuccess(), a.usage(), List.of(), null, null);
     }
 
     private static SaveAction limitedTo(SaveAction a, Usage usage) {
         return new SaveAction(a.name(), a.cost(), a.area(), a.save(), a.dc(), a.damage(), a.damageType(), a.extraDamage(),
-                a.halfOnSuccess(), a.immuneOnSuccess(), usage, List.of(), null);
+                a.halfOnSuccess(), a.immuneOnSuccess(), usage, List.of(), null, null);
     }
 
     private static SaveAction onASuccess(SaveAction a, boolean half, boolean immune) {
         return new SaveAction(a.name(), a.cost(), a.area(), a.save(), a.dc(), a.damage(), a.damageType(), a.extraDamage(),
-                half, immune, a.usage(), List.of(), null);
+                half, immune, a.usage(), List.of(), null, null);
     }
 
     private static SaveAction withExtra(SaveAction a, int coldDamage) {
         return new SaveAction(a.name(), a.cost(), a.area(), a.save(), a.dc(), a.damage(), a.damageType(),
-                List.of(new ExtraDamage(flat(coldDamage), DamageType.COLD)), a.halfOnSuccess(), a.immuneOnSuccess(), a.usage(), List.of(), null);
+                List.of(new ExtraDamage(flat(coldDamage), DamageType.COLD)), a.halfOnSuccess(), a.immuneOnSuccess(), a.usage(), List.of(), null, null);
     }
 
     /** A creature in the lair that moves 30 ft a turn, with these save actions and no attacks yet. */
@@ -328,6 +332,43 @@ class SaveActionPolicyTest {
         assertThat(second.hp()).isEqualTo(STURDY);
     }
 
+    /**
+     * A spell for two creatures goes at the two it is worth the most against: here those with the most Hit Points left of the
+     * 30 it does, wherever they stand. With a claw for 20 it is worth 15 and 10 against 10; with one aim it was 15.
+     */
+    @Test
+    void aSpellForTwoCreaturesGoesAtTheTwoItIsWorthTheMostAgainst() {
+        SaveAction bolts = over(breath(30), new Area.Single(120, 2)).cast(SpellMark.at(2));
+        Combatant weak = hero("h0", EAST, 5, FAILS);
+        Combatant second = hero("h1", FAR, 10, FAILS);
+        Combatant best = hero("h2", WEST);
+        EventLog log = round(dragon(49, bolts), weak, second, best);
+        assertThat(log.of(CombatEvent.SpellCast.class)).containsExactly(new CombatEvent.SpellCast(DRAGON, BREATH, 2, 2, 60, 40, 0));
+        assertThat(weak.hp()).isEqualTo(5);
+        assertThat(second.isConscious()).isFalse();
+        // The claw's half of 50 is as much as the two together, and one of them alone less.
+        assertThat(deeds(round(dragon(50, bolts), hero("h0", EAST, 5, FAILS), hero("h1", FAR, 10, FAILS), hero("h2", WEST)))).containsExactly(CLAW);
+    }
+
+    /** What makes a creature lose its next turn, or run, is worth that turn or two of them, as what keeps it from acting is. */
+    @Test
+    void aLostTurnAndAFlightAreWorthTheTurnsTheyTake() {
+        Rider grovel = new Rider(Set.of(), Rider.Until.END_OF_TARGET_TURN, null, Limits.NONE.compelling(Limits.Compulsion.GROVEL), null, false);
+        Rider flight = new Rider(Set.of(Condition.FRIGHTENED), Rider.Until.MINUTE, null, Limits.NONE.compelling(Limits.Compulsion.FLIGHT), null, false);
+        // The hero strikes for 50 and is expected to hit six times in ten: half of the 30 for one turn is 15, for two it is 30.
+        for (Map.Entry<Rider, Integer> worth : Map.of(grovel, 15, flight, 30).entrySet()) {
+            SaveAction word = new SaveAction("Word", Cost.ACTION, new Area.Single(60), Ability.DEX, 15, null, null, List.of(), false, false,
+                    new Usage.AtWill(), List.of(worth.getKey()), null, SpellMark.at(1));
+            assertThat(deeds(round(dragon(2 * worth.getValue() - 2, word), swordsman()))).containsExactly("Word");
+            assertThat(deeds(round(dragon(2 * worth.getValue(), word), swordsman()))).containsExactly(CLAW);
+        }
+    }
+
+    private static Combatant swordsman() {
+        return new Combatant(CombatantSpec.builder("h0", "h0", Side.PARTY, 5, AbilityScores.allTens(), 15, STURDY)
+                .saveBonuses(Map.of(Ability.DEX, FAILS)).attacks(List.of(claw(50))).position(EAST).build());
+    }
+
     @Test
     void anOpponentCountsForNoMoreThanTheHitPointsItHasLeft() {
         // 6 from the sturdy hero, and from the other no more than it has left: 9, 10 and 11 against the claw's 10.
@@ -491,6 +532,38 @@ class SaveActionPolicyTest {
         // The breath is expected to deal 15, against the 10 of a rock, but a target with 5 Hit Points is worth only 5.
         assertThat(deeds(round(clawOrRockDragon(20, breath(30)), hero("h0", FAR)))).containsExactly(BREATH);
         assertThat(deeds(round(clawOrRockDragon(20, breath(30)), hero("h0", FAR, 5, FAILS)))).containsExactly(ROCK);
+    }
+
+    // ---- and after it ----------------------------------------------------------------------------
+
+    /** With its action it does the same 45 ft away, by a breath or by a spell; after either it walks its 30 ft for its next turn. */
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void afterASpellOrABreathItClosesInForItsNextTurn(boolean spell) {
+        SaveAction storm = over(breath(12), new Area.Sphere(20, 300));
+        EventLog log = round(dragon(20, spell ? storm.cast(SpellMark.at(4)) : storm), hero("h0", FAR));
+        assertThat(moves(log)).extracting(CombatEvent.Move::costFt).containsExactly(30);
+        assertThat(log.of(CombatEvent.SpellCast.class)).hasSize(spell ? 1 : 0);
+        assertThat(uses(log)).hasSize(spell ? 0 : 1);
+    }
+
+    /** It wanted the wounded one to the east, and has felled that one: the one to walk up to is the one to the west. */
+    @Test
+    void afterASpellItClosesInOnOneThatStillStands() {
+        SaveAction bolt = over(breath(12), new Area.Single(300)).cast(SpellMark.at(2));
+        Combatant wounded = hero("wounded", FAR, 12, FAILS);
+        EventLog log = round(dragon(20, bolt), wounded, hero("sturdy", new Cell(1, 10)));
+        assertThat(wounded.isConscious()).isFalse();
+        assertThat(moves(log)).containsExactly(Walks.straight(DRAGON, LAIR, new Cell(4, 10), 30));
+    }
+
+    /** With nobody left to walk up to it stays. */
+    @Test
+    void afterASpellThatFellsTheLastItStays() {
+        SaveAction bolt = over(breath(12), new Area.Single(300)).cast(SpellMark.at(2));
+        EventLog log = round(dragon(20, bolt), hero("wounded", FAR, 5, FAILS));
+        assertThat(log.of(CombatEvent.SpellCast.class)).hasSize(1);
+        assertThat(moves(log)).isEmpty();
     }
 
     // ---- against attacks that it will not make -------------------------------------------------
@@ -833,7 +906,7 @@ class SaveActionPolicyTest {
 
     private static SaveAction asking(SaveAction a, TargetState needs) {
         return new SaveAction(a.name(), a.cost(), a.area(), a.save(), a.dc(), a.damage(), a.damageType(), a.extraDamage(),
-                a.halfOnSuccess(), a.immuneOnSuccess(), a.usage(), a.onFail(), needs);
+                a.halfOnSuccess(), a.immuneOnSuccess(), a.usage(), a.onFail(), needs, null);
     }
 
     /** "One creature within 5 feet that has the Prone condition": the claw comes first, so what it knocks down is trampled at once. */

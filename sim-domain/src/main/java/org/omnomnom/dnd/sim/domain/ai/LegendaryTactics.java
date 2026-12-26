@@ -1,0 +1,83 @@
+package org.omnomnom.dnd.sim.domain.ai;
+
+import java.util.Optional;
+import java.util.function.DoubleSupplier;
+import java.util.function.ToDoubleFunction;
+import org.omnomnom.dnd.sim.domain.combat.Aim;
+import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
+import org.omnomnom.dnd.sim.domain.combat.Combatant;
+import org.omnomnom.dnd.sim.domain.combat.Conditions;
+import org.omnomnom.dnd.sim.domain.combat.Outlook;
+import org.omnomnom.dnd.sim.domain.combat.SaveAction;
+import org.omnomnom.dnd.sim.domain.combat.SelfSpell;
+import org.omnomnom.dnd.sim.domain.combat.TurnApi;
+import org.omnomnom.dnd.sim.domain.core.Condition;
+import org.omnomnom.dnd.sim.domain.core.Picks;
+import org.omnomnom.dnd.sim.domain.grid.Area;
+
+/**
+ * What the options of its legendary actions are worth to a boss, by the measures of its own turn: an attack counts what it does
+ * times its chance to hit ({@link Footing}), a save action what {@link SaveActionTactics#worth} says of each creature that it catches,
+ * and neither counts more than a creature has left. So a dragon breathes on its turn and casts between those of others by one scale.
+ *
+ * <p>A boss that hides behind a spell of its own weighs one thing more. What it does would end that ("The spell ends early immediately
+ * after the target makes an attack roll, deals damage, or casts a spell"), and an option has to be worth more than what the
+ * hiding still spares it ({@link #sparedByHiding}).
+ */
+final class LegendaryTactics {
+
+    private LegendaryTactics() {}
+
+    static double worthOf(Outlook outlook, AttackProfile attack, Combatant target) {
+        return Math.min(Footing.outsideItsTurn(outlook).against(target).worth(outlook.self(), attack), target.hp()) - givenAwayByADeed(outlook);
+    }
+
+    /**
+     * What an option is worth ends at what a victim has left. Whom it goes at does not: by the capped worth a spell for one creature
+     * would pass over the one that it could finish for another that has more to lose, and bring nobody down.
+     */
+    static Optional<Aim> bestAim(Outlook outlook, SaveAction action) {
+        ToDoubleFunction<Combatant> worth = victim -> SaveActionTactics.worth(outlook, action, victim);
+        Optional<Aim> best = action.area() instanceof Area.Single each
+                ? Aim.atCreatures(outlook, action, each.creatures(), victim -> SaveActionTactics.worthWhateverItHasLeft(outlook, action, victim), worth)
+                : Aim.best(outlook, action, worth);
+        return action.givesItsUserAway() ? best.map(aim -> aim.less(givenAwayByADeed(outlook))) : best;
+    }
+
+    /** A spell that makes its caster Invisible is worth what that spares it; not while it concentrates on another, or is Invisible. */
+    static double worthOf(Outlook outlook, SelfSpell spell) {
+        Combatant self = outlook.self();
+        boolean another = spell.mark().concentration() && self.concentratingOn() != null;
+        boolean hides = spell.effect().conditions().contains(Condition.INVISIBLE) && !spell.effect().isNothingNewTo(self);
+        return hides && !another ? sparedByHiding(outlook) : 0;
+    }
+
+    /**
+     * On the creature's own turn: spend the action on the best of its spells on itself, if that is worth something and strictly more
+     * than whatever else the action could do.
+     */
+    static boolean castOnItself(TurnApi api, DoubleSupplier otherwise) {
+        Optional<SelfSpell> best = Picks.firstMax(api.self().spec().selfSpells(), spell -> worthOf(api, spell));
+        double worth = best.map(spell -> worthOf(api, spell)).orElse(0.0);
+        return worth > 0 && worth > otherwise.getAsDouble() && api.castOnItself(best.get());
+    }
+
+    /** What a deed would cost a creature that hides behind a spell of its own; 0 for any other. */
+    private static double givenAwayByADeed(Outlook outlook) {
+        return outlook.self().isHiddenUntilItActs() ? sparedByHiding(outlook) : 0;
+    }
+
+    /**
+     * What being Invisible spares a creature until its next turn: two fifths of the attacks, with a weapon or a spell, of each opponent
+     * that still has a turn before that and can act on it. A spell that asks for a saving throw finds it all the same.
+     */
+    private static double sparedByHiding(Outlook outlook) {
+        double attacks = 0;
+        for (Combatant opponent : outlook.enemies()) {
+            if (Conditions.canAct(opponent) && outlook.actsBefore(opponent, outlook.self())) {
+                attacks += TacticalPolicy.worthOfItsAttacks(opponent, outlook.self());
+            }
+        }
+        return attacks * SaveActionTactics.SHARE_HINDERED;
+    }
+}

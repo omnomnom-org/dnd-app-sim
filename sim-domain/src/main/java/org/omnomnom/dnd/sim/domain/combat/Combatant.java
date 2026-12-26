@@ -233,10 +233,24 @@ public final class Combatant {
     /**
      * Conscious, and not turned to stone for good. A creature that is Petrified with nothing to end it in this fight is out of
      * it, as one at 0 Hit Points is: nobody attacks it and it holds up no end of the fight. It keeps its cell and its Hit
-     * Points, and an area still hurts it.
+     * Points, and an area still hurts it. One that is {@link #isAway} is still standing: its side has not lost while it is to come
+     * back.
      */
-    public boolean isInTheFight() {
+    public boolean isStillStanding() {
         return isConscious() && !effects.isStoneForGood();
+    }
+
+    /** Still standing, and here: somebody to fight with and against. */
+    public boolean isInTheFight() {
+        return isStillStanding() && !isAway();
+    }
+
+    /**
+     * Whether an effect has taken the creature somewhere else ("transported to a harmless demiplane"). Until it comes back it is no
+     * target and in no area, it is in nobody's way, no aura reaches it, and nobody can help it; what is on it goes on.
+     */
+    public boolean isAway() {
+        return effects.isAway();
     }
 
     /** Whether nothing of a fight ends its Petrified condition. */
@@ -647,6 +661,11 @@ public final class Combatant {
         return effects.leavesActionOrBonus();
     }
 
+    /** Whether it is Invisible only for as long as it attacks nobody, hurts nobody and casts no spell. */
+    public boolean isHiddenUntilItActs() {
+        return effects.lastsUntilADeed(Condition.INVISIBLE);
+    }
+
     /** Whether something holds this creature that it could try to escape from. */
     public boolean isHeld() {
         return !effects.holds().isEmpty();
@@ -717,9 +736,12 @@ public final class Combatant {
         return effects.buffSaveBonuses();
     }
 
-    /** Armor Class now: that of its own stat block or of the Beast's whose form it has, and what is on it (Haste's +2, Shield's +5). */
+    /**
+     * Armor Class now: that of its own stat block or of the Beast's whose form it has, what is on it (Haste's +2, Shield's +5), and what
+     * the effects on it take off.
+     */
     public int effectiveAc() {
-        return statBlock().ac() + effects.acBonus();
+        return statBlock().ac() + effects.acBonus() - effects.acPenalty();
     }
 
     /** Whether a buff grants an extra action usable for a single weapon attack. */

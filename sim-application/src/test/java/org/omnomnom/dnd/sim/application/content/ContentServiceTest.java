@@ -61,7 +61,7 @@ class ContentServiceTest {
         List<ContentService.MonsterView> all = content.monsters(null, null, null, 400, null).items();
         assertThat(all).allMatch(m -> m.creatureType() != null && m.fidelity() != null);
         assertThat(all).filteredOn(m -> !m.hasAttack()).allMatch(m -> m.attacksPerTurn() == 0 && m.fidelity().tier().equals("minimal"));
-        assertThat(all).filteredOn(m -> m.fidelity().tier().equals("full")).hasSize(172).allMatch(m -> m.fidelity().gaps().isEmpty());
+        assertThat(all).filteredOn(m -> m.fidelity().tier().equals("full")).hasSize(194).allMatch(m -> m.fidelity().gaps().isEmpty());
     }
 
     @Test
@@ -73,9 +73,9 @@ class ContentServiceTest {
                 .contains(new ContentService.GapView("action", "Possession"))
                 .noneMatch(g -> g.name().equals("Horrific Visage"));
         assertThat(ghost.fidelity().tier()).isEqualTo("minimal");
-        // The dragon's Cloud of Insects is played for its damage; that it unsettles concentration is listed.
-        ContentService.MonsterView black = all.stream().filter(m -> m.slug().equals("adult-black-dragon")).findFirst().orElseThrow();
-        assertThat(black.fidelity().gaps()).contains(new ContentService.GapView("on-fail", "Cloud of Insects"));
+        // The wight's Life Drain is played for its damage; that it lowers the Hit Point maximum is listed.
+        ContentService.MonsterView wight = all.stream().filter(m -> m.slug().equals("wight")).findFirst().orElseThrow();
+        assertThat(wight.fidelity().gaps()).contains(new ContentService.GapView("on-fail", "Life Drain"));
         // The lich's only legendary option the engine plays is a save action, and it counts as attack options do.
         ContentService.MonsterView lich = all.stream().filter(m -> m.slug().equals("lich")).findFirst().orElseThrow();
         assertThat(lich.legendaryActions()).isEqualTo(3);

@@ -42,7 +42,7 @@ class EvasionTest {
 
     private static SaveAction breath(Ability save, boolean halfOnSuccess) {
         return new SaveAction("Breath", SaveAction.Cost.ACTION, new Area.Cone(30), save, 15, FIRE, DamageType.FIRE, List.of(), halfOnSuccess,
-                false, new SaveAction.Usage.AtWill(), List.of(), null);
+                false, new SaveAction.Usage.AtWill(), List.of(), null, null);
     }
 
     /** What the rogue takes of the breath of a dragon beside it. */

@@ -286,7 +286,7 @@ public final class CharacterCompiler {
                 melee ? null : weapon.rangeNormalFt(),
                 melee ? null : weapon.rangeLongFt(),
                 toHit, damage, weapon.damageType(), radiant ? List.of(RADIANT_STRIKE) : List.of(), critRange, weapon.has(WeaponProperty.FINESSE), List.of(),
-                null, List.of(), new AttackProfile.Wielding(ability, hold));
+                null, List.of(), new AttackProfile.Wielding(ability, hold), null);
     }
 
     /**

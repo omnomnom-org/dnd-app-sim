@@ -123,7 +123,7 @@ class HeroTallyTest {
     void theAttackAfterARoutineIsTheWorkOfWhoeverCastTheHaste() {
         AttackProfile bite = AttackProfile.builder("Bite", AttackKind.MELEE, 50, Dice.of(0, 1, 10), DamageType.PIERCING).reachFt(5).build();
         SaveAction roar = new SaveAction("Roar", SaveAction.Cost.ACTION, new Area.Cone(30), Ability.DEX, 15, Dice.of(0, 1, 20), DamageType.THUNDER,
-                List.of(), false, false, new SaveAction.Usage.AtWill(), List.of(), null);
+                List.of(), false, false, new SaveAction.Usage.AtWill(), List.of(), null, null);
         AttackRoutine routine = new AttackRoutine(List.of(new AttackRoutine.Slot(List.of(bite)), new AttackRoutine.Slot(List.of(), List.of(roar))));
         CombatantSpec beast = CombatantSpec.builder("beast", "Beast", Side.PARTY, 5, AbilityScores.allTens(), 12, 30).attacks(List.of(bite))
                 .extraAttacks(1).routines(List.of(routine)).saveActions(List.of(roar)).build();

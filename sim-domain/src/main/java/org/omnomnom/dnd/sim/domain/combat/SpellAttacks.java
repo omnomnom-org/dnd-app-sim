@@ -69,10 +69,11 @@ final class SpellAttacks {
         if (target.isProofAgainstMagic()) {
             return Dealt.NOTHING;
         }
-        AttackBoosts boosts = rolls.attackBoosts(self, c.spell().id() + ":" + target.id() + ":" + ray);
+        String tag = c.spell().id() + ":" + target.id() + ":" + ray;
+        AttackBoosts boosts = rolls.attackBoosts(self, tag);
         var atkStream = ctx.rng().stream(self.id() + ":" + c.spell().id() + ":" + target.id() + ":atk:" + ray);
         AttackResult result = AttackResolver.resolveAttack(atkStream, AttackParams.of(
-                        self.spellAttackBonus() + boosts.total(), target.effectiveAc())
+                        self.spellAttackBonus() + boosts.total() - rolls.offAttack(self, tag), target.effectiveAc())
                 .withAdvantage(rolls.attackCircumstances(self, target).and(rolls.rangedInCloseCombat(self)).net()));
         // A spell attack is made at range: no Parry turns it. A Critical Hit hits whatever the Armor Class.
         Optional<Spell> ward = result.hit() && !result.crit() ? applier.reactions().wardAgainst(target, result.total()) : Optional.empty();
@@ -89,7 +90,7 @@ final class SpellAttacks {
         rolled.add(new Damage.Component(ad.damageType(), raw + perBeamBonus));
         Marks.extraDamage(self, target).ifPresent(mark -> rolled.add(markDamage(c, mark, result.crit())));
         AttackBoosts judged = boosts.judgedBy(result, total -> applier.reactions().letsThrough(target, AttackKind.RANGED, total));
-        DamageApplier.Landed landed = applier.landHit(self, target, new Damage(rolled, result.crit()));
+        DamageApplier.Landed landed = applier.landHit(self, target, new Damage(rolled, result.crit()).less(rolls.offDamage(self, tag)));
         judged.log(ctx, self, landed.toDealt().taken());
         return applier.followUp(self, target, landed);
     }

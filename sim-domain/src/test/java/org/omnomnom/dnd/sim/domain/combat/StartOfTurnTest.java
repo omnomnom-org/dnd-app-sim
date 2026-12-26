@@ -14,7 +14,7 @@ import org.omnomnom.dnd.sim.domain.combat.Rider.Until;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
-import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
+import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageResponse;
@@ -325,7 +325,7 @@ class StartOfTurnTest {
     @Test
     void anActionThatWoundsStillHurtsTheWounded() {
         SaveAction tail = new SaveAction("Infernal Tail", SaveAction.Cost.ACTION, new Area.Single(30), Ability.CON, 17, flat(10), DamageType.NECROTIC,
-                List.of(), false, false, new SaveAction.Usage.AtWill(), List.of(INFERNAL_WOUND), null);
+                List.of(), false, false, new SaveAction.Usage.AtWill(), List.of(INFERNAL_WOUND), null, null);
         Combatant horned = new Combatant(Skirmish.spec(DEVIL, Side.ENEMY, 100, at(6, 2)).saveActions(List.of(tail)).build());
         Combatant hero = new Combatant(hero(50).build());
         Skirmish skirmish = Skirmish.on(OPEN, hero, horned);

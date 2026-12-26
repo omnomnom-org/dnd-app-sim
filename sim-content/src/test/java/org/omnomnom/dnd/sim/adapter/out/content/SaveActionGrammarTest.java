@@ -397,6 +397,16 @@ class SaveActionGrammarTest {
                 + FIRE, List.of(FIRE_10), 0, NO_SCENE_SETTING), "none of its attacks takes hold");
     }
 
+    /** "Each creature that isn't currently affected by this breath in a 60-foot Cone": by this breath, and by no other. */
+    @Test
+    void anActionThatPassesOverWhoIsUnderItSaysSo() {
+        assertThat(seed("adult-gold-dragon", "Weakening Breath")).hasToString(json("{'section':'action','shape':'cone','sizeFt':60,"
+                + "'onSuccess':'none','onFail':[{'repeat':true,'penalties':{'strength':'disadvantage','damage':'1d6'},'until':'minute'}],"
+                + "'targetNeeds':'not-under-it'}"));
+        assertStops(() -> targeting("each creature that isn't currently affected by that breath in a 60-foot Cone"), "every word about who");
+        assertStops(() -> targeting("one creature that isn't currently affected by this breath in a 60-foot Cone"), "every word about who");
+    }
+
     /** What says more about them, or names another holder, is not read; nor is what the monster has swallowed. */
     @Test
     void anActionAgainstAGrappledOrSwallowedCreatureOfAnotherKindIsNotPlayed() {
@@ -724,7 +734,7 @@ class SaveActionGrammarTest {
         // "(AC 10; HP 5; Vulnerability to Fire damage; Immunity to Bludgeoning, Poison, and Psychic damage)"
         assertThat(unread(seed("ettercap", "Web Strand"))).containsExactly("restrained");
         // "... subtracts 3 (1d6) from its damage rolls"
-        assertThat(unread(seed("adult-gold-dragon", "Weakening Breath"))).containsExactly("other");
+        assertThat(unread(seed("adult-gold-dragon", "Weakening Breath"))).isEmpty();
         // "If the behir takes 30 damage or more on a single turn ..."; "A Humanoid reduced to 0 Hit Points by this damage ..."
         assertThat(unsupported(seed("behir", "Swallow"))).isEqualTo("no-damage");
         assertThat(unsupported(seed("vampire-vampire", "Bite"))).isEqualTo(TARGET_CONDITION);
@@ -774,7 +784,8 @@ class SaveActionGrammarTest {
     void aRiderIsWhatHappensToTheTargetNotAWordThatHappensToBeThere() {
         // "Disadvantage on saving throws to maintain Concentration": no saving throw is forced.
         assertThat(seed("adult-black-dragon", "Cloud of Insects")).hasToString(json("{'section':'legendary-action',"
-                + "'shape':'single','rangeFt':120,'onSuccess':'none','oncePerRound':true,'unread':['other']}"));
+                + "'shape':'single','rangeFt':120,'onSuccess':'none','oncePerRound':true,"
+                + "'onFail':[{'until':'end-of-target-turn','penalties':{'concentration':'disadvantage'}}]}"));
         // "... the behir must succeed on a DC 14 Constitution saving throw ... or regurgitate the creature": the monster's own.
         assertThat(unread(seed("behir", "Swallow"))).doesNotContain("saving-throw");
         // "As an action, a creature within 5 feet of the elemental can pull a creature out of it": nobody is moved by the save.

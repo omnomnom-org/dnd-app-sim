@@ -265,7 +265,7 @@ class TwoStagesTest {
         hero.setConcentratingOn("bless");
         hero.applyEffect(EffectSpec.of(HERO, "Bless", Ending.OPEN, Condition.DEAFENED).heldBy(HERO));
         SaveAction gaze = new SaveAction(GAZE, SaveAction.Cost.ACTION, new Area.Cone(30), Ability.CON, 15, null, null,
-                List.of(), false, false, new SaveAction.Usage.AtWill(), List.of(STIFFENING), null);
+                List.of(), false, false, new SaveAction.Usage.AtWill(), List.of(STIFFENING), null, null);
         Combatant medusa = new Combatant(Skirmish.spec(DRAGON, Side.ENEMY, 100, at(6, 2)).saveActions(List.of(gaze)).build());
         EventLog log = new EventLog();
         boolean[] used = {false};

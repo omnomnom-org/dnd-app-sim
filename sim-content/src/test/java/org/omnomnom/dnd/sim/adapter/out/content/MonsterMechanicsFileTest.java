@@ -22,6 +22,8 @@ import org.omnomnom.dnd.sim.domain.combat.AttackWhen;
 import org.omnomnom.dnd.sim.domain.combat.ForcedMove;
 import org.omnomnom.dnd.sim.domain.combat.Limits;
 import org.omnomnom.dnd.sim.domain.combat.Rider;
+import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.Spell;
+import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.SpellOption;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.Aura;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.ConditionalDamage;
@@ -169,13 +171,14 @@ class MonsterMechanicsFileTest {
     }
 
     @Test
-    void readsSwapsAndNamesASpellByTheActionThatCastsIt() {
+    void readsSwapsForAttacksAbilitiesAndSpells() {
         assertThat(of("werewolf-hybrid").replacements()).containsExactly(new Replacement(1, null, List.of(BITE), List.of()));
         assertThat(of("guardian-naga").replacements()).containsExactly(new Replacement(0, null, List.of(), List.of("Poisonous Spittle")));
         assertThat(of("chimera").replacements()).containsExactly(new Replacement(1, "Claw", List.of(), List.of("Fire Breath")));
-        assertThat(of("adult-red-dragon").replacements()).containsExactly(new Replacement(1, null, List.of(), List.of("Spellcasting")));
+        assertThat(of("adult-red-dragon").replacements()).containsExactly(
+                new Replacement(1, null, List.of(), List.of(), List.of(new Spell("Scorching Ray", 2))));
         assertThat(of("ancient-gold-dragon").replacements())
-                .containsExactly(new Replacement(1, null, List.of(), List.of("Spellcasting", "Weakening Breath")));
+                .containsExactly(new Replacement(1, null, List.of(), List.of("Weakening Breath"), List.of(new Spell("Guiding Bolt", 4))));
     }
 
     @Test
@@ -203,8 +206,8 @@ class MonsterMechanicsFileTest {
         MonsterMechanics dragon = of("adult-red-dragon");
         assertThat(dragon.legendaryUses()).isEqualTo(3);
         assertThat(dragon.legendaryOptions()).containsExactly(
-                new LegendaryOption("Commanding Presence", List.of(), false, 0, false, null, false),
-                new LegendaryOption("Fiery Rays", List.of(), false, 0, false, null, false),
+                new LegendaryOption("Commanding Presence", List.of(), false, 0, false, null, true, new SpellOption(new Spell("Command", 2), false, null, false)),
+                new LegendaryOption("Fiery Rays", List.of(), false, 0, false, null, true, new SpellOption(new Spell("Scorching Ray", 2), false, null, false)),
                 new LegendaryOption("Pounce", List.of(REND), true, 0, true, null, false));
         assertThat(of("unicorn").legendaryOptions())
                 .contains(new LegendaryOption("Charging Horn", List.of("Radiant Horn"), true, 0, false, null, false));
@@ -223,7 +226,7 @@ class MonsterMechanicsFileTest {
                 .contains(new LegendaryOption("Storm Bolt", List.of(), false, 0, false, "Lightning Strike", false));
         assertThat(of("mummy-lord").legendaryOptions())
                 .contains(new LegendaryOption("Glare", List.of(), false, 0, false, "Dreadful Glare", true));
-        assertThat(MECHANICS.values().stream().flatMap(m -> m.legendaryOptions().stream()).filter(o -> o.use() != null || o.oncePerRound()))
+        assertThat(MECHANICS.values().stream().flatMap(m -> m.legendaryOptions().stream()).filter(o -> o.use() != null || o.oncePerRound() && o.cast() == null))
                 .extracting(LegendaryOption::name).containsExactlyInAnyOrder("Storm Bolt", "Glare");
         // "... it uses Consume Memories and regains 5 (1d10) Hit Points."
         assertThat(of("aboleth").legendaryOptions()).contains(new LegendaryOption("Psychic Drain", List.of(), false, 0, false, null, false));
@@ -408,8 +411,9 @@ class MonsterMechanicsFileTest {
     @Test
     void saysWhyAnActionCannotBePlayed() {
         // no damage on a failure
-        assertThat(save("adult-gold-dragon", "Weakening Breath")).isEqualTo(new SaveAction(
-                ACTION, "Weakening Breath", Shape.CONE, 60, 0, 0, false, List.of(), false, false, List.of(), List.of("other"), NO_DAMAGE, false, null, null));
+        assertThat(save("kraken", "Toxic Ink")).isEqualTo(new SaveAction(
+                LEGENDARY_ACTION, "Toxic Ink", Shape.EMANATION, 15, 0, 0, false, List.of(), true, false,
+                List.of(gives(Rider.Until.END_OF_SOURCE_TURN, Condition.BLINDED, Condition.POISONED)), List.of("other"), NO_DAMAGE, false, null, null));
         // creatures in its own space
         assertThat(save("air-elemental", "Whirlwind")).isEqualTo(new SaveAction(
                 ACTION, "Whirlwind", null, 0, 0, 0, true, List.of(), false, false,
@@ -458,8 +462,8 @@ class MonsterMechanicsFileTest {
     }
 
     /**
-     * "One creature within 5 feet that has the Prone condition", "one creature Grappled by the chuul": eight rows, and nobody else is a
-     * target. And one aura asks what somebody is.
+     * "One creature within 5 feet that has the Prone condition", "one creature Grappled by the chuul", "each creature that isn't
+     * currently affected by this breath": 13 rows, and nobody else is a target.
      */
     @Test
     void saysWhatStateATargetMustBeIn() {
@@ -469,19 +473,28 @@ class MonsterMechanicsFileTest {
         assertThat(save("kraken", "Fling")).isEqualTo(new SaveAction(
                 ACTION, "Fling", Shape.SINGLE, 0, 0, 30, true, List.of(), false, false,
                 List.of(gives(Rider.Until.OPEN, Condition.PRONE)), List.of("forced-movement"), null, false, TargetState.HELD_BY_SELF, null));
+        assertThat(save("adult-gold-dragon", "Weakening Breath")).isEqualTo(new SaveAction(
+                ACTION, "Weakening Breath", Shape.CONE, 60, 0, 0, false, List.of(), false, false,
+                List.of(new Effect(Set.of(), Rider.Until.MINUTE, null, true, null,
+                        Limits.NONE.withPenalties(new Limits.Penalties(0, null, false, true, Dice.of(1, 6))), false)),
+                List.of(), null, false, TargetState.NOT_UNDER_IT, null));
         Map<String, TargetState> asking = new java.util.TreeMap<>();
         MECHANICS.forEach((slug, m) -> m.saveActions().stream().filter(s -> s.targetNeeds() != null)
                 .forEach(s -> asking.put(slug + " / " + s.name(), s.targetNeeds())));
         assertThat(asking).containsExactly(
                 Map.entry("aboleth / Consume Memories", TargetState.HELD_BY_SELF),
+                Map.entry("adult-gold-dragon / Weakening Breath", TargetState.NOT_UNDER_IT),
+                Map.entry("ancient-gold-dragon / Weakening Breath", TargetState.NOT_UNDER_IT),
                 Map.entry("chuul / Paralyzing Tentacles", TargetState.HELD_BY_SELF),
                 Map.entry("elephant / Trample", TargetState.PRONE),
                 Map.entry("glabrezu / Pummel", TargetState.HELD_BY_SELF),
+                Map.entry("gold-dragon-wyrmling / Weakening Breath", TargetState.NOT_UNDER_IT),
                 Map.entry("gorgon / Trample", TargetState.PRONE),
                 Map.entry("kraken / Fling", TargetState.HELD_BY_SELF),
                 Map.entry("mammoth / Trample", TargetState.PRONE),
                 Map.entry("otyugh / Tentacle Slam", TargetState.HELD_BY_SELF),
-                Map.entry("sea-hag / Vile Appearance", TargetState.BEAST_OR_HUMANOID_THAT_SEES));
+                Map.entry("sea-hag / Vile Appearance", TargetState.BEAST_OR_HUMANOID_THAT_SEES),
+                Map.entry("young-gold-dragon / Weakening Breath", TargetState.NOT_UNDER_IT));
     }
 
     @Test
@@ -537,20 +550,20 @@ class MonsterMechanicsFileTest {
                 Map.entry("CONE", 55L), Map.entry("SINGLE", 55L), Map.entry("EMANATION", 27L), Map.entry("LINE", 24L),
                 Map.entry("SPHERE", 11L), Map.entry(NONE, 15L));
         assertThat(count(s -> Objects.requireNonNullElse(s.unsupported(), NONE))).containsOnly(
-                Map.entry(NONE, 142L), Map.entry(NO_DAMAGE, 29L), Map.entry("trigger", 1L), Map.entry("target-condition", 4L),
+                Map.entry(NONE, 146L), Map.entry(NO_DAMAGE, 25L), Map.entry("trigger", 1L), Map.entry("target-condition", 4L),
                 Map.entry("own-space", 6L), Map.entry("grappled", 1L), Map.entry("preamble", 1L), Map.entry("sequence", 3L));
         assertThat(count(SaveAction::section)).containsOnly(
                 Map.entry(ACTION, 136L), Map.entry(LEGENDARY_ACTION, 22L), Map.entry(BONUS_ACTION, 15L), Map.entry(TRAIT, 12L),
                 Map.entry(REACTION, 2L));
         Map<String, Long> playable = allSaveActions().stream().filter(s -> s.unsupported() == null)
                 .collect(Collectors.groupingBy(SaveAction::section, Collectors.counting()));
-        assertThat(playable).containsOnly(Map.entry(ACTION, 106L), Map.entry(LEGENDARY_ACTION, 18L), Map.entry(BONUS_ACTION, 8L), Map.entry(TRAIT, 10L));
+        assertThat(playable).containsOnly(Map.entry(ACTION, 110L), Map.entry(LEGENDARY_ACTION, 18L), Map.entry(BONUS_ACTION, 8L), Map.entry(TRAIT, 10L));
         assertThat(allSaveActions().stream().filter(SaveAction::halfOnSuccess)).hasSize(80);
-        // Read to the end, of the 142 the engine can play: 65 that deal damage and nothing else (the lich's Disrupt Life
-        // only says that it cannot be taken again this round, the dragon turtle's breath only what water does not do), 29
-        // that do something else as well, and 35 that deal no damage.
+        // Read to the end, of the 146 the engine can play: 65 that deal damage and nothing else (the lich's Disrupt Life
+        // only says that it cannot be taken again this round, the dragon turtle's breath only what water does not do), 37
+        // that do something else as well, and 39 that deal no damage.
         List<SaveAction> read = allSaveActions().stream().filter(s -> s.unsupported() == null && s.unread().isEmpty()).toList();
-        assertThat(read).hasSize(129);
+        assertThat(read).hasSize(141);
         assertThat(read.stream().filter(s -> s.onFail().isEmpty())).hasSize(65);
     }
 
@@ -581,8 +594,8 @@ class MonsterMechanicsFileTest {
         // Neither is an effect or left unread: no label of the old names is left. Nor is a saving throw the text speaks of.
         assertThat(allSaveActions()).noneMatch(s -> s.unread().contains("once-per-round") || s.unread().contains("immunity")
                 || s.unread().contains("saving-throw"));
-        // "Disadvantage on saving throws to maintain Concentration"; "... can pull a creature out of it".
-        assertThat(save("adult-black-dragon", "Cloud of Insects").unread()).containsExactly("other");
+        // "Disadvantage on saving throws to maintain Concentration" is an effect; "... can pull a creature out of it".
+        assertThat(save("adult-black-dragon", "Cloud of Insects").unread()).isEmpty();
         assertThat(save("water-elemental", "Whelm").unread()).containsExactly("restrained", "extra-damage");
         assertThat(allSaveActions()).noneMatch(s -> s.oncePerRound() && s.immuneOnSuccess());
     }
@@ -624,7 +637,7 @@ class MonsterMechanicsFileTest {
                     }
                 }
             }
-            assertThat(playable).hasSize(142).contains("young-red-dragon / Fire Breath", "lich / Disrupt Life");
+            assertThat(playable).hasSize(146).contains("young-red-dragon / Fire Breath", "lich / Disrupt Life");
         }
     }
 
@@ -677,6 +690,8 @@ class MonsterMechanicsFileTest {
                 new Effect(Set.of(Condition.GRAPPLED), Rider.Until.OPEN, null, false, new Grip(14, 2, true, "Tail"), Limits.NONE, false));
         assertThat(bite("{'until':'end-of-target-turn','speed':-10,'noReactions':true,'noHealing':true,'actionOrBonus':true}").limits())
                 .isEqualTo(Limits.NONE.withSpeed(new Limits.Speed.Slower(10)).withoutReactions().withoutHealing().withActionOrBonus());
+        assertThat(bite("{'conditions':['incapacitated'],'until':'start-of-source-turn','away':true}")).isEqualTo(new Effect(
+                Set.of(Condition.INCAPACITATED), Rider.Until.START_OF_SOURCE_TURN, null, false, null, Limits.NONE.sendingAway(), false));
         assertThat(bite("{'speed':'zero'}").limits().speed()).isEqualTo(Limits.Speed.ZERO);
         assertThat(bite("{'speed':'halved'}").limits().speed()).isEqualTo(Limits.Speed.HALVED);
         assertThat(bite("{'nextAttack':'disadvantage'}").limits().nextAttack()).isEqualTo(Limits.NextAttack.OWN_WITH_DISADVANTAGE);
@@ -691,6 +706,31 @@ class MonsterMechanicsFileTest {
         endings.forEach((word, until) -> assertThat(bite("{'conditions':['prone'],'until':'" + word + "'}").until()).isEqualTo(until));
         assertThat(parse("{'effects':{'Bite':{'unread':['curse']}}}").onHit()).containsOnly(Map.entry(BITE, new OnHit(List.of(), List.of("curse"))));
         assertThat(coneWith("onFail", "[{'conditions':['prone']}]").saveActions().get(0).onFail()).containsExactly(gives(Rider.Until.OPEN, Condition.PRONE));
+    }
+
+    /** What an effect takes off its bearer's rolls and Armor Class: each of the five alone, and all of them beside a condition. */
+    @Test
+    void readsWhatAnEffectTakesOff() {
+        Map<String, Limits.Penalties> each = Map.of(
+                "'ac':2", new Limits.Penalties(2, null, false, false, null),
+                "'attacksAndChecks':'1d6'", new Limits.Penalties(0, Dice.of(1, 6), false, false, null),
+                "'concentration':'disadvantage'", new Limits.Penalties(0, null, true, false, null),
+                "'strength':'disadvantage'", new Limits.Penalties(0, null, false, true, null),
+                "'damage':'2d4'", new Limits.Penalties(0, null, false, false, Dice.of(2, 4)));
+        each.forEach((property, penalties) -> assertThat(bite("{'penalties':{" + property + "}}"))
+                .isEqualTo(new Effect(Set.of(), Rider.Until.OPEN, null, false, null, Limits.NONE.withPenalties(penalties), false)));
+        assertThat(bite("{'conditions':['prone'],'penalties':{" + String.join(",", new java.util.TreeSet<>(each.keySet())) + "}}").limits())
+                .isEqualTo(Limits.NONE.withPenalties(new Limits.Penalties(2, Dice.of(1, 6), true, true, Dice.of(2, 4))));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "{'penalties':{}}", "{'penalties':2}", "{'penalties':['ac']}", "{'penalties':{'ac':0}}", "{'penalties':{'ac':-2}}", "{'penalties':{'ac':'2'}}",
+        "{'penalties':{'saves':'1d4'}}", "{'penalties':{'ac':2,'speed':10}}", "{'penalties':{'attacksAndChecks':3}}", "{'penalties':{'attacksAndChecks':'d6'}}",
+        "{'penalties':{'damage':'1d6+1'}}", "{'penalties':{'damage':null}}", "{'penalties':{'concentration':true}}", "{'penalties':{'strength':'advantage'}}",
+        "{'penalties':{'ac':2},'nextAttack':'disadvantage'}"})
+    void refusesAPenaltyThatIsNotWhatTheFormatHas(String effect) {
+        assertThatThrownBy(() -> bite(effect)).isInstanceOf(IllegalStateException.class).hasMessageContaining("m / Bite");
     }
 
     /** "The target has the Incapacitated condition until the end of its next turn, at which point it repeats the save. Second Failure: ..." */
@@ -753,7 +793,9 @@ class MonsterMechanicsFileTest {
         "{'conditions':['grappled'],'sparedFrom':'Tail'}", "{'conditions':['grappled'],'escapeDc':12,'sparedFrom':''}", "{'speed':10}", "{'speed':0}",
         "{'speed':'slow'}", "{'noReactions':'true'}", "{'nextAttack':'advantage'}", "{'nextAttackAgainst':'disadvantage'}", "{'ownNextAttack':true}",
         "{'nextAttack':'disadvantage','conditions':['prone']}", "{'nextAttack':'disadvantage','speed':'zero'}",
-        "{'nextAttack':'disadvantage','nextAttackAgainst':'advantage'}"})
+        "{'nextAttack':'disadvantage','nextAttackAgainst':'advantage'}", "{'until':'start-of-source-turn','away':true}",
+        "{'conditions':['stunned'],'until':'start-of-source-turn','away':true}", "{'conditions':['incapacitated'],'away':true}",
+        "{'conditions':['incapacitated'],'until':'start-of-source-turn','away':'demiplane'}"})
     void refusesAnEffectThatIsNotWhatTheFormatHas(String effect) {
         assertThatThrownBy(() -> bite(effect)).isInstanceOf(IllegalStateException.class).hasMessageContaining("m / Bite");
     }

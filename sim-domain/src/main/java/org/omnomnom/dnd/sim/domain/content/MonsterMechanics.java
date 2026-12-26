@@ -35,6 +35,7 @@ import org.omnomnom.dnd.sim.domain.core.DamageType;
  * @param rows every other row of the stat block: traits, bonus actions, reactions and actions that are not attacks
  * @param saveActions the rows, of any section, that force a saving throw without an attack roll, in the seed's sort
  *     order (which numbers the rows of each section from one, so the sections come interleaved)
+ * @param spellcasting the action Spellcasting; null for a monster without one
  */
 public record MonsterMechanics(
         List<Routine> routines,
@@ -47,7 +48,8 @@ public record MonsterMechanics(
         Map<String, OnHit> onHit,
         Regeneration regeneration,
         List<Row> rows,
-        List<SaveAction> saveActions) {
+        List<SaveAction> saveActions,
+        Spellcasting spellcasting) {
 
     /** A stat block with nothing transcribed: no Multiattack, no legendary actions, nothing noted. */
     public static final MonsterMechanics NONE =
@@ -86,7 +88,7 @@ public record MonsterMechanics(
             Regeneration regeneration,
             List<Row> rows) {
         this(routines, replacements, legendaryUses, legendaryOptions, flatDamage, conditionalDamage, limitedUse, onHit,
-                regeneration, rows, List.of());
+                regeneration, rows, List.of(), null);
     }
 
     public MonsterMechanics {
@@ -114,12 +116,18 @@ public record MonsterMechanics(
 
     /**
      * One step of a routine: either {@code count} attacks, each made with any of the named {@code attacks}, or
-     * {@code count} uses of one of the named {@code abilities} (an action that is not an attack roll, or a spell).
+     * {@code count} uses of one of the named {@code abilities} (an action that is not an attack roll) or {@code spells}, which it casts.
      */
-    public record Step(int count, List<String> attacks, List<String> abilities) {
+    public record Step(int count, List<String> attacks, List<String> abilities, List<Spell> spells) {
         public Step {
             attacks = List.copyOf(attacks);
             abilities = List.copyOf(abilities);
+            spells = List.copyOf(spells);
+        }
+
+        /** A step that casts nothing. */
+        public Step(int count, List<String> attacks, List<String> abilities) {
+            this(count, attacks, abilities, List.of());
         }
     }
 
@@ -130,14 +138,59 @@ public record MonsterMechanics(
      *     together for a single one of it ("It can replace two attacks with a use of Sleep Breath")
      * @param target the attack that may be swapped ("the Bite attack"); null when any attack may be
      * @param attacks the attacks that may be made in their place
-     * @param abilities the abilities or spells that may be used in their place
+     * @param abilities the abilities that may be used in their place
+     * @param spells the spells that may be cast in their place
      */
-    public record Replacement(int count, String target, List<String> attacks, List<String> abilities) {
+    public record Replacement(int count, String target, List<String> attacks, List<String> abilities, List<Spell> spells) {
         public Replacement {
             attacks = List.copyOf(attacks);
             abilities = List.copyOf(abilities);
+            spells = List.copyOf(spells);
+        }
+
+        /** A swap for something that is no spell. */
+        public Replacement(int count, String target, List<String> attacks, List<String> abilities) {
+            this(count, target, attacks, abilities, List.of());
         }
     }
+
+    /**
+     * A spell that a row names ("Guiding Bolt (level 2 version)").
+     *
+     * @param level the level it is cast at: the one the row names, else the spell's own; 0 for a cantrip
+     */
+    public record Spell(String name, int level) {}
+
+    /**
+     * The action Spellcasting: what the monster casts with it and how well.
+     *
+     * @param dc the spell save DC; null for a monster whose text has none, as no spell of its list asks for a save
+     * @param attackBonus the bonus to hit with a spell attack; null for a monster that makes none
+     * @param spells the spells of its list that have a bearing on a fight, those it can cast most often first
+     * @param setAside the names of the others
+     */
+    public record Spellcasting(Integer dc, Integer attackBonus, List<ListedSpell> spells, List<String> setAside) {
+        public Spellcasting {
+            spells = List.copyOf(spells);
+            setAside = List.copyOf(setAside);
+        }
+    }
+
+    /**
+     * A spell of a monster's list.
+     *
+     * @param usesPerDay how often a day it can cast it; null for a spell at will
+     */
+    public record ListedSpell(Spell spell, Integer usesPerDay) {}
+
+    /**
+     * The spell that a legendary option casts.
+     *
+     * @param onItself the monster casts it on itself
+     * @param dc the save DC that the option prints of its own; null where it casts as the action Spellcasting does
+     * @param thenFlies it can also fly up to half its Fly Speed
+     */
+    public record SpellOption(Spell spell, boolean onItself, Integer dc, boolean thenFlies) {}
 
     /**
      * One thing a legendary action may be spent on.
@@ -147,12 +200,20 @@ public record MonsterMechanics(
      * @param moveFt a move of a stated distance before the attack (a teleport), in feet; 0 for none
      * @param provokes whether the move provokes opportunity attacks
      * @param use the action of the stat block that the option uses ("The kraken uses Lightning Strike"); null when it names none
-     * @param oncePerRound an option that uses an action cannot be taken again until the start of the creature's next turn
+     * @param oncePerRound an option that uses an action or casts a spell cannot be taken again until the start of the creature's next turn
+     * @param cast the spell it casts; null when it casts none
      */
     public record LegendaryOption(
-            String name, List<String> attacks, boolean halfSpeedMove, int moveFt, boolean provokes, String use, boolean oncePerRound) {
+            String name, List<String> attacks, boolean halfSpeedMove, int moveFt, boolean provokes, String use, boolean oncePerRound,
+            SpellOption cast) {
         public LegendaryOption {
             attacks = List.copyOf(attacks);
+        }
+
+        /** An option that casts nothing. */
+        public LegendaryOption(
+                String name, List<String> attacks, boolean halfSpeedMove, int moveFt, boolean provokes, String use, boolean oncePerRound) {
+            this(name, attacks, halfSpeedMove, moveFt, provokes, use, oncePerRound, null);
         }
     }
 

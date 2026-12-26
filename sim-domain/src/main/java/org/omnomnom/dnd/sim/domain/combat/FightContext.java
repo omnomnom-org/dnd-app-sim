@@ -19,6 +19,7 @@ final class FightContext {
     private final LabeledRandom rng;
     private final EventSink sink;
     private final Reactions reactions = new Reactions();
+    private final TurnOrder turns = new TurnOrder();
     /** Monotonic counter so each concentration save draws a distinct stream value. */
     private int concentrationSeq;
     /** See {@link #moment}. */
@@ -50,6 +51,16 @@ final class FightContext {
     /** Who still has a reaction this round. */
     Reactions reactions() {
         return reactions;
+    }
+
+    /** Whose turn comes when. */
+    TurnOrder turns() {
+        return turns;
+    }
+
+    /** Whether the next turn of {@code first} starts before that of {@code second}. */
+    boolean actsBefore(Combatant first, Combatant second) {
+        return turns.isNextBefore(first, second);
     }
 
     void log(CombatEvent event) {
@@ -100,8 +111,9 @@ final class FightContext {
         return moment;
     }
 
-    /** A turn starts. */
-    void nextMoment() {
+    /** The turn of {@code c} starts. */
+    void nextTurn(Combatant c) {
+        turns.turnOf(c);
         moment++;
     }
 }

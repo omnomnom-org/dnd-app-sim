@@ -142,7 +142,7 @@ public final class Campaign {
                 .sink(EventSink.NOOP)
                 .build()
                 .run(SoloEvaluator.ROUND_CAP);
-        return res.winner() == Side.PARTY && hero.isInTheFight();
+        return res.winner() == Side.PARTY && hero.isStillStanding();
     }
 
     /**

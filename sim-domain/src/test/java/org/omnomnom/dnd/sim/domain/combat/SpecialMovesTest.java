@@ -325,7 +325,7 @@ class SpecialMovesTest {
     @Test
     void aMoveHasANameOfItsOwnAndPaysOnItsTurn() {
         SaveAction roar = new SaveAction("Charge", Cost.ACTION, new Area.Single(5), Ability.STR, 15, Dice.of(0, 1, 5), DamageType.THUNDER,
-                List.of(), false, false, new Usage.AtWill(), List.of(), null);
+                List.of(), false, false, new Usage.AtWill(), List.of(), null, null);
         CombatantSpec.Builder twice = beast(CHARGE, new SpecialMove.Charge("Charge", false));
         assertThatThrownBy(twice::build).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("name of its own");
         CombatantSpec.Builder asASaveAction = beast(CHARGE).saveActions(List.of(roar));

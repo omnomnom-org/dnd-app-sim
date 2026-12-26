@@ -15,7 +15,8 @@ import org.omnomnom.dnd.sim.domain.core.DamageType;
  * What damage does to a creature, whatever dealt it, and what losing Hit Points without damage does. All damage of a fight lands here ({@link #land}): what the creature's
  * defenses leave of each component of it, and the Hit Points it costs. Then what follows ({@link #settle}): the Down and
  * Death events, the death saves a creature at 0 Hit Points fails by it, the killer's on-kill features, and what the damage
- * does to the effects on the target, to its concentration and to whoever was concentrating on something that held it.
+ * does to the effects on the target, to its concentration and to whoever was concentrating on something that held it; and what
+ * hid whoever dealt it is over.
  */
 final class DamageApplier {
 
@@ -41,6 +42,11 @@ final class DamageApplier {
 
     Concentration concentration() {
         return concentration;
+    }
+
+    /** {@code attacker} has made an attack roll, which is over for what hid it, whether or not it hits. */
+    void rolledAgainstBy(Combatant attacker) {
+        concentration.afterADeedOf(attacker);
     }
 
     /** What the target of an attack roll does about a hit. */
@@ -203,6 +209,9 @@ final class DamageApplier {
         effects.breakHolds(); // a creature that dropped or died neither holds nor is held
         concentration.afterItCannotAct(target);
         concentration.saveAgainstDamage(target, dealt);
+        if (dealt > 0 && source != target) {
+            concentration.afterADeedOf(source);
+        }
         if (freed || outcome.died()) {
             concentration.settle();
         }

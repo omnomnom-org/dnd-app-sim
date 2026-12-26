@@ -106,17 +106,18 @@ class MonsterConditionAuditTest {
         return new MonsterTemplate(
                 t.slug(), t.name(), t.cr(), t.ac(), t.maxHp(), t.abilities(), t.speedFt(), t.saveBonuses(), t.damageResponses(), t.attacks(), 0,
                 t.creatureType(), t.conditionImmunities(), MonsterDamageAuditTest.attacksOf(t.routines()), List.of(), t.features(), t.fidelity(), saveActions,
-                t.specialMoves());
+                t.specialMoves(), List.of());
     }
 
     /**
      * Every save action the monster has, its legendary ones as actions, so that it can use them on its own turn. A legendary
-     * option that uses one of the monster's own actions is that action again.
+     * option that uses one of the monster's own actions is that action again. Without its spells: what they do has its text in the
+     * seed's spells, and is read there ({@link MonsterSpellCatalogTest}).
      */
     private static List<SaveAction> asActions(MonsterTemplate t) {
         List<SaveAction> all = new ArrayList<>(t.saveActions());
         t.legendaryOptions().stream().map(LegendaryOption::saveAction).filter(a -> a != null).forEach(all::add);
-        return all.stream().map(a -> a.at(SaveAction.Cost.ACTION)).distinct().toList();
+        return all.stream().filter(a -> a.spell() == null).map(a -> a.at(SaveAction.Cost.ACTION)).distinct().toList();
     }
 
     private static List<CombatEvent> fight(MonsterTemplate t, TurnPolicy monsters, boolean victimSaves) {
@@ -543,7 +544,7 @@ class MonsterConditionAuditTest {
             }
         }
         assertThat(differences).isEmpty();
-        assertThat(actions).isEqualTo(132);
+        assertThat(actions).isEqualTo(136);
         assertThat(gainedByFailing).isGreaterThan(100);
         assertThat(push).containsExactly("adult-bronze-dragon / Repulsion Breath", "adult-silver-dragon / Cold Gale",
                 "ancient-bronze-dragon / Repulsion Breath", "ancient-silver-dragon / Cold Gale", "bronze-dragon-wyrmling / Repulsion Breath",

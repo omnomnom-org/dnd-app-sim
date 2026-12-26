@@ -22,10 +22,10 @@ import org.omnomnom.dnd.sim.domain.combat.SaveAction;
 import org.omnomnom.dnd.sim.domain.combat.TurnApi;
 import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
-import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.content.feature.CunningActionFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.SteadyAimFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.WildShapeFeature;
+import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
@@ -83,7 +83,7 @@ class ActionFirstTest {
     @ValueSource(booleans = {false, true})
     void aSaveActionIsReadyUntilItIsUsedUp(boolean oneOfTheTwo) {
         SaveAction roar = new SaveAction("Roar", SaveAction.Cost.ACTION, new Area.Emanation(30), Ability.DEX, 15, Dice.of(0, 1, 5), DamageType.THUNDER,
-                List.of(), false, false, new SaveAction.Usage.PerDay(1), List.of(), null);
+                List.of(), false, false, new SaveAction.Usage.PerDay(1), List.of(), null, null);
         Combatant hero = new Combatant(spec("hero", Side.PARTY, new Cell(5, 5)).saveActions(List.of(roar)).build());
         Combatant foe = new Combatant(spec("foe", Side.ENEMY, new Cell(6, 5)).build());
         if (oneOfTheTwo) {

@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
-import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
+import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageResponse;
@@ -116,6 +116,20 @@ class HypnoticPatternTest {
         assertThat(Conditions.canAct(scene.second())).isFalse();
         assertThat(scene.wizard().concentratingOn()).isEqualTo("hypnotic-pattern");
         assertThat(scene.skirmish().of(CombatEvent.ConcentrationBroken.class)).isEmpty();
+    }
+
+    /** The text has it end "if someone else uses an action to shake the creature out of its stupor" too: that is not played yet. */
+    @Test
+    void nobodyShakesACreatureOutOfIt() {
+        Scene scene = patterned();
+        Combatant friend = Skirmish.foe("friend", at(11, 5));
+
+        TurnApi turn = Skirmish.on(OPEN, scene.wizard(), scene.first(), scene.second(), friend).turnOf(friend, SPEED);
+
+        assertThat(scene.first().canBeWoken()).isFalse();
+        assertThat(turn.wake(scene.first())).isFalse();
+        assertThat(turn.resources().action()).isTrue();
+        assertThat(Conditions.canAct(scene.first())).isFalse();
     }
 
     @Test

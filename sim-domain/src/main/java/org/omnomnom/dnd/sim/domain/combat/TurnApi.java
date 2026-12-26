@@ -9,17 +9,12 @@ import org.omnomnom.dnd.sim.domain.grid.Passage;
 import org.omnomnom.dnd.sim.domain.grid.Route;
 
 /**
- * The restricted interface a {@link TurnPolicy} uses to act on its turn. It enforces the action economy; illegal
- * actions return an empty result (or {@code false}) and change nothing.
+ * The restricted interface a {@link TurnPolicy} uses to act on its turn, with what it sees of the fight ({@link Outlook}). It
+ * enforces the action economy; illegal actions return an empty result (or {@code false}) and change nothing.
  */
-public interface TurnApi {
-
-    Combatant self();
+public interface TurnApi extends Outlook {
 
     TurnResources resources();
-
-    /** Conscious opponents. */
-    List<Combatant> enemies();
 
     /** Conscious allies, excluding self. */
     List<Combatant> allies();
@@ -93,7 +88,7 @@ public interface TurnApi {
     /**
      * Take the Dash action as a Bonus Action, for a creature with a feature that lets it ({@link Feature#dashesForABonusAction}):
      * the same extra movement, and the action is still there. False, with nothing changed or logged, when the creature has no
-     * such feature, cannot act, has no Bonus Action left or its Speed is 0.
+     * such feature, cannot act, has no Bonus Action left, its Speed is 0 or it has run from what frightens it.
      */
     boolean dashForBonusAction();
 
@@ -112,13 +107,6 @@ public interface TurnApi {
     boolean disengageForBonusAction();
 
     /**
-     * Whether a ranged attack made from where the creature stands now would have Disadvantage because an enemy stands at arm's
-     * length: a conscious one, neither Incapacitated nor Blinded, within 5 ft. That holds for every ranged attack, with a
-     * weapon or a spell, whomever it is aimed at.
-     */
-    boolean isBeset();
-
-    /**
      * Take Steady Aim (Rogue) as a Bonus Action: Advantage on the creature's next attack roll of this turn, whatever it
      * is made with, and a Speed of 0 until the turn ends, so that it neither walks, Dashes nor stands up after it. False,
      * with nothing spent or logged, when the creature does not have the feature, cannot act, has no Bonus Action left or
@@ -126,8 +114,19 @@ public interface TurnApi {
      */
     boolean steadyAim();
 
-    /** Make a weapon attack with an action. Returns the damage dealt, or empty if illegal. */
-    OptionalInt attack(Combatant target, AttackProfile profile);
+    /**
+     * Make an attack with an action: with a weapon, or with a spell that is an attack of the creature's stat block
+     * ({@link AttackProfile.Casting}). Returns the damage dealt, or empty if illegal.
+     *
+     * @param thenAt for a spell that makes several attack rolls: when the creature a roll is about to go at has dropped, that
+     *     roll and those after it go at the first of these that can be attacked with it; with none they are lost
+     */
+    OptionalInt attack(Combatant target, AttackProfile profile, List<Combatant> thenAt);
+
+    /** Make an attack all of whose rolls, if it has several, go at {@code target}. */
+    default OptionalInt attack(Combatant target, AttackProfile profile) {
+        return attack(target, profile, List.of());
+    }
 
     /**
      * Cast a spell at a target (or, for a point/area spell, aimed at the target's cell). Spends the action and a slot
@@ -192,6 +191,12 @@ public interface TurnApi {
     boolean moveMark(Combatant target);
 
     /**
+     * Spend the action on casting one of the creature's own spells on itself ({@link CombatantSpec#selfSpells}); false when it has no
+     * such spell or cannot take the action.
+     */
+    boolean castOnItself(SelfSpell spell);
+
+    /**
      * The creature's own save actions (those costing an action or a bonus action) whose limits let it use them now:
      * every at-will one, each Recharge one that is not spent, each per-day one with uses left, in the order the
      * creature lists them. Whether the action or bonus action is still there to pay with is for {@link #resources()}.
@@ -201,21 +206,6 @@ public interface TurnApi {
     List<SaveAction> availableSaveActions();
 
     /**
-     * Whether the limit of this save action lets the creature use it now, one of its own or one of a Beast whose form it might take:
-     * what it has used up is remembered by the action's name whatever form it is in.
-     */
-    boolean isReady(SaveAction action);
-
-    /**
-     * The creatures {@link #useSaveAction} affects with that aim from where the creature stands: the conscious
-     * opponents whose cells the area covers and that are not immune to the action, in roster order. Creatures can
-     * share a cell: an area catches all of them there, but a single-target action only the first. Empty when the
-     * aim is not allowed. It rolls, spends and logs nothing, and it does not ask whether the action is ready or can
-     * be paid for: see {@link #availableSaveActions()}. Neither the action nor the aim may be null.
-     */
-    List<Combatant> saveActionVictims(SaveAction action, Cell aim);
-
-    /**
      * Use a save action (a breath weapon) aimed at {@code aim}: the direction of a cone or line, the centre of a
      * sphere, the one creature a single-target effect lands on; an emanation ignores it. Spends the action (no Extra
      * Attacks follow) or the bonus action, and counts against the action's Recharge or per-day limit. Returns total
@@ -223,7 +213,15 @@ public interface TurnApi {
      * not allowed) or if it would affect nobody; nothing is spent or logged then. Neither the action nor the aim may
      * be null. What is spent lasts for the fight: a new {@link Encounter} starts with every save action ready.
      */
-    OptionalInt useSaveAction(SaveAction action, Cell aim);
+    default OptionalInt useSaveAction(SaveAction action, Cell aim) {
+        return useSaveAction(action, List.of(aim));
+    }
+
+    /**
+     * The same for one that is aimed at several creatures, with an aim for each: no more of them than the action allows, no
+     * creature twice, and without those aims that are not allowed. Any other action has one aim, the first.
+     */
+    OptionalInt useSaveAction(SaveAction action, List<Cell> aims);
 
     /**
      * Use a save action as one part of the creature's attack routine ("The behir makes one Bite attack and uses Constrict"), in
@@ -232,7 +230,12 @@ public interface TurnApi {
      * else it is {@link #useSaveAction}: the same limits, the same victims, the same answer. Empty, with nothing spent
      * or logged, also when no routine of the creature has a part that may be this action.
      */
-    OptionalInt useInRoutine(SaveAction action, Cell aim);
+    default OptionalInt useInRoutine(SaveAction action, Cell aim) {
+        return useInRoutine(action, List.of(aim));
+    }
+
+    /** The same with an aim for each creature, as with {@link #useSaveAction(SaveAction, List)}. */
+    OptionalInt useInRoutine(SaveAction action, List<Cell> aims);
 
     /**
      * The creature's {@link SpecialMove}s whose limits let it make them now, in the order it lists them. As with

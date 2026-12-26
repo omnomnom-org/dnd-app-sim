@@ -13,6 +13,7 @@ import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
 import org.omnomnom.dnd.sim.domain.combat.Encounter;
 import org.omnomnom.dnd.sim.domain.combat.MoveOutcome;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction;
+import org.omnomnom.dnd.sim.domain.combat.SelfSpell;
 import org.omnomnom.dnd.sim.domain.combat.SpecialMove;
 import org.omnomnom.dnd.sim.domain.combat.Threat;
 import org.omnomnom.dnd.sim.domain.combat.TurnApi;
@@ -104,6 +105,11 @@ class ApproachTest {
         }
 
         @Override
+        public boolean hasSomewhereToRun(Combatant runner) {
+            return api.hasSomewhereToRun(runner);
+        }
+
+        @Override
         public boolean isBeset() {
             return api.isBeset();
         }
@@ -147,6 +153,11 @@ class ApproachTest {
         }
 
         @Override
+        public boolean actsBefore(Combatant first, Combatant second) {
+            return api.actsBefore(first, second);
+        }
+
+        @Override
         public boolean dash() {
             return api.dash();
         }
@@ -157,8 +168,8 @@ class ApproachTest {
         }
 
         @Override
-        public OptionalInt attack(Combatant target, AttackProfile profile) {
-            return api.attack(target, profile);
+        public OptionalInt attack(Combatant target, AttackProfile profile, List<Combatant> thenAt) {
+            return api.attack(target, profile, thenAt);
         }
 
         @Override
@@ -212,28 +223,33 @@ class ApproachTest {
         }
 
         @Override
+        public boolean castOnItself(SelfSpell spell) {
+            return api.castOnItself(spell);
+        }
+
+        @Override
         public List<SaveAction> availableSaveActions() {
             return api.availableSaveActions();
         }
 
         @Override
-        public boolean isReady(SaveAction action) {
-            return api.isReady(action);
+        public boolean isReady(Combatant creature, SaveAction action) {
+            return api.isReady(creature, action);
         }
 
         @Override
-        public List<Combatant> saveActionVictims(SaveAction action, Cell aim) {
-            return api.saveActionVictims(action, aim);
+        public List<Combatant> saveActionVictims(SaveAction action, List<Cell> aims) {
+            return api.saveActionVictims(action, aims);
         }
 
         @Override
-        public OptionalInt useSaveAction(SaveAction action, Cell aim) {
-            return api.useSaveAction(action, aim);
+        public OptionalInt useSaveAction(SaveAction action, List<Cell> aims) {
+            return api.useSaveAction(action, aims);
         }
 
         @Override
-        public OptionalInt useInRoutine(SaveAction action, Cell aim) {
-            return api.useInRoutine(action, aim);
+        public OptionalInt useInRoutine(SaveAction action, List<Cell> aims) {
+            return api.useInRoutine(action, aims);
         }
     }
 

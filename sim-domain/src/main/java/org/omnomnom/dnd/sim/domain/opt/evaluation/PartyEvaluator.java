@@ -85,10 +85,10 @@ public final class PartyEvaluator {
                 .build()
                 .run(ROUND_CAP);
         boolean won = res.winner() == Side.PARTY;
-        double heroHp = hero.isInTheFight() ? (double) hero.hp() / hero.maxHp() : 0;
+        double heroHp = hero.isStillStanding() ? (double) hero.hp() / hero.maxHp() : 0;
         return new Run(won, tally.taken(), tally.healing(), tally.buffAssists(), tally.boosted(), tally.actionsDenied(), heroHp, res.rounds(),
                 won ? res.rounds() : ROUND_CAP, fractionOfAllies(party, hero, Combatant::isAlive),
-                fractionOfAllies(party, hero, Combatant::isInTheFight));
+                fractionOfAllies(party, hero, Combatant::isStillStanding));
     }
 
     /**

@@ -18,8 +18,8 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent.ConditionChange;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
-import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.content.feature.DivineSmiteFeature;
+import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.Condition;
@@ -195,7 +195,7 @@ class HoldsAndLimitsTest {
 
     private static final AttackProfile KILLING = melee("Sword", REACH, 1000);
     private static final SaveAction KILLING_ROAR = new SaveAction("Roar", SaveAction.Cost.ACTION, new Area.Emanation(10), Ability.WIS, 40,
-            Dice.of(0, 1, 1000), DamageType.THUNDER, List.of(), false, false, new SaveAction.Usage.AtWill(), List.of(), null);
+            Dice.of(0, 1, 1000), DamageType.THUNDER, List.of(), false, false, new SaveAction.Usage.AtWill(), List.of(), null, null);
 
     private static Combatant armed() {
         return new Combatant(Skirmish.spec(HERO, Side.PARTY, 40, at(5, 5)).attacks(List.of(KILLING)).saveActions(List.of(KILLING_ROAR))
@@ -542,7 +542,7 @@ class HoldsAndLimitsTest {
         fight.turnOf(mage, SPEED).castSpell(SpellCatalog.HOLD_PERSON, held);
         assertThat(held.hasCondition(Condition.PARALYZED)).isTrue();
 
-        new Riders(new Rolls(fight.ctx()), fight.effects(), fight.resolvers().concentration(), new ForcedMovement(fight.ctx(), fight.effects()))
+        new Riders(new Rolls(fight.ctx()), fight.effects(), fight.resolvers().concentration(), new ForcedMovement(fight.ctx(), fight.effects()), null)
                 .impose(mage, EffectSpec.of(WORM, "Touch", Ending.startOfTurnOf(WORM), Condition.PARALYZED));
 
         assertThat(mage.concentratingOn()).isNull();

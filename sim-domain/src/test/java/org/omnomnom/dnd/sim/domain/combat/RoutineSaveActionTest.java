@@ -40,7 +40,7 @@ class RoutineSaveActionTest {
 
     private static SaveAction action(String name, Usage usage) {
         return new SaveAction(name, Cost.ACTION, new Area.Single(5), Ability.STR, 15, Dice.of(0, 1, SAVE_DAMAGE), DamageType.BLUDGEONING,
-                List.of(), false, false, usage, List.of(), null);
+                List.of(), false, false, usage, List.of(), null, null);
     }
 
     private static CombatantSpec.Builder behir() {

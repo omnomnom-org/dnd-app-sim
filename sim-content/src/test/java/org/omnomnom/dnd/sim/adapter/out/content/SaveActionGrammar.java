@@ -35,12 +35,13 @@ import tools.jackson.databind.node.ObjectNode;
  * creatures the monster has grappled or swallowed, and says more about them than that), {@code own-space} (creatures in its own or its destination space),
  * {@code trigger} (it happens in response to something, other than the monster's death, which {@code onDeath} says, and than a turn that
  * starts in an aura of it, which {@code aura} says), {@code target-condition} (the target must already be in some
- * state, other than the two below) and {@code preamble} (the monster moves first). Two more reasons are only ever set by the overrides file, on a
+ * state, other than the three below) and {@code preamble} (the monster moves first). Two more reasons are only ever set by the overrides file, on a
  * row that reads as playable: {@code shape} and {@code sequence}.
  *
- * <p>{@code targetNeeds} is the state a target must be in, for the two the engine asks for: "one creature within 5 feet that has
- * the Prone condition", and "one creature" or "each creature Grappled by the" monster. "Charmed or Grappled by the aboleth" is read as
- * the second, for nothing the engine plays charms. Whom the monster holds is within the reach of the attack that took hold, or
+ * <p>{@code targetNeeds} is the state a target must be in, for the three the engine asks for: "one creature within 5 feet that has
+ * the Prone condition", "each creature that isn't currently affected by this breath", and "one creature" or "each creature Grappled by
+ * the" monster. "Charmed or Grappled by the aboleth" is read as
+ * the last, for nothing the engine plays charms. Whom the monster holds is within the reach of the attack that took hold, or
  * the hold is over: where the text gives no distance, that reach is written.
  *
  * <p>Nothing is guessed, and unread wording never becomes a default. An action counts as one the engine can play
@@ -146,6 +147,7 @@ final class SaveActionGrammar {
 
     private static final Pattern GRAPPLED = Pattern.compile("(?:Grappled|swallowed) by ");
     private static final Pattern PRONE = Pattern.compile("^(one creature within \\d+ feet) that has the Prone condition$");
+    private static final Pattern NOT_UNDER_IT = Pattern.compile("^(each creature) that isn't currently affected by this breath( in )");
     private static final Pattern OWN_SPACE = Pattern.compile("in the (?:[a-z'-]+ )*space|whose space the ");
     private static final Pattern TRIGGERED_OPENING = Pattern.compile("^Trigger:|when it dies");
     private static final Pattern TRIGGERED_TARGET = Pattern.compile("starts its turn");
@@ -201,6 +203,10 @@ final class SaveActionGrammar {
             Matcher prone = PRONE.matcher(targets);
             if (prone.matches()) {
                 return new Needs(TargetState.PRONE, prone.group(1));
+            }
+            Matcher unaffected = NOT_UNDER_IT.matcher(targets);
+            if (unaffected.find()) {
+                return new Needs(TargetState.NOT_UNDER_IT, unaffected.replaceFirst("$1$2"));
             }
             Matcher held = wording.held().matcher(targets);
             return held.matches() ? new Needs(TargetState.HELD_BY_SELF, held.group(1)) : new Needs(null, targets);

@@ -216,11 +216,21 @@ public sealed interface Area permits Area.Cone, Area.Line, Area.Emanation, Area.
      * every other shape catches everyone on a cell it covers.
      *
      * @param rangeFt how far away the creature may be
+     * @param creatures how many creatures one use may be aimed at, each by an aim of its own ("you can affect one additional
+     *     creature for each spell slot level above 1"); the area is that of one aim. More than one only for a spell
      */
-    record Single(int rangeFt) implements Area {
+    record Single(int rangeFt, int creatures) implements Area {
 
         public Single {
             requirePositive("rangeFt", rangeFt);
+            if (creatures < 1) {
+                throw new IllegalArgumentException("what is aimed at single creatures is aimed at one or more, got " + creatures);
+            }
+        }
+
+        /** One creature within the range. */
+        public Single(int rangeFt) {
+            this(rangeFt, 1);
         }
 
         @Override
