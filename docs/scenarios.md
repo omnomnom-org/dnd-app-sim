@@ -962,8 +962,8 @@ the same fights on both engines:
 | the reference party | 0.62 / 0.82 / 0.65 / 0.36 | 0.62 / 0.82 / 0.65 / 0.36 | |
 
 - **One hero loses a fight by it, the barbarian.** Its party of three beat the adult white dragon with four shield guardians 0.98 of the time and does so 0.86
-  of the time now: the dragon casts Fear with a legendary action, and the barbarian, whom its Rage should keep from being Frightened, runs away. That is not
-  played yet ([hero-builds.md](hero-builds.md#known-gaps)). The mean of that fight stays at 0.54, for other parties win it more often. With eight trolls (level
+  of the time now: the dragon casts Fear with a legendary action, and the barbarian, whom its Rage should keep from being Frightened, runs away. Its Rage
+  does since rules version 19 ([hero-play.md](hero-play.md#against-fear-charm-and-poison)). The mean of that fight stays at 0.54, for other parties win it more often. With eight trolls (level
   11) the white dragon is beaten 0.15 of the time, for 0.14 before, and with nine bone devils (level 17) never.
 - **Nine more scenarios have a few fights that go otherwise,** most of them with a young dragon, a wyrmling or a winter wolf: whoever takes a turn away counts
   the breath that such a monster has ready. The most is 37 of 208, of a red dragon wyrmling with three owlbears against a party of three; two swarms of medusas

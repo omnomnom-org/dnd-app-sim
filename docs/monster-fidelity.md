@@ -142,7 +142,10 @@ both, with one ending. A creature has a condition exactly while some effect on i
 have poisoned stays Poisoned until both effects are over. The same effect come again does not stack: it has its ending
 afresh. **An effect whose conditions a creature is all immune to leaves nothing on it** (since rules version 12):
 whoever cannot be Poisoned is not kept from healing "while Poisoned". An effect that has a condition left over, or gives
-none, does the rest.
+none, does the rest. **It is the same with what a creature is immune to for now** (since rules version 19), as a hero is
+to being Frightened in its Rage: the use leaves nothing on it, and whoever could only be given what it is immune to is
+no target of it and makes no save. An effect that it had before and that has no effect on it in a paladin's aura is
+another matter ([Who charms, frightens and poisons](#who-charms-frightens-and-poisons)).
 
 **When an effect ends:**
 
@@ -202,6 +205,33 @@ Every way of making an attack does it: on its own turn, as an opportunity attack
 **In the log.** Each condition gained or lost is one `condition` event: who, which condition, by whom, the attack or
 action that gave it or how it ended (`ended`, `saved`, `stood-up`, `escaped`, `let-go`, `damage`, `woken`), and
 `applied`. Only a change is logged: a second Poisoned on a poisoned creature is not. Limits are not logged.
+
+### Who charms, frightens and poisons
+
+Heroes have something against these three conditions since rules version 19
+([hero-play.md](hero-play.md#against-fear-charm-and-poison)): a Berserker's Rage and two auras of the paladin keep
+Charmed and Frightened away, a bard has a failed save rolled again, a monk takes one of the three off itself, and a
+druid of the Land cannot be Poisoned. What the stat blocks bring against them:
+
+| | Who | What a protection does |
+| --- | --- | --- |
+| Frightened, and nothing else | the cloaker's Moan, the doppelganger's Unsettling Visage, the lion's Roar, the mummy's Dreadful Glare, the quasit's Scare; the auras of the pit fiend and the sea hag; the spell Fear of the white and the black dragons, adult and ancient, and of the lich | Whoever is immune is no target and makes no save. The spell also makes its victims run: they do not |
+| Frightened, with more | the ghost's Horrific Visage, which hurts; the rakshasa's Baleful Command, which hurts and makes Incapacitated; the tarrasque's Thunderous Bellow, which hurts and deafens; the oni's Nightmare Ray, by a hit | The save is asked, and all the rest comes |
+| Charmed | the pirate's Enthralling Panache; the sprite's Enchanting Bow, by a hit; the lamia's Corrupting Touch, with Poisoned and damage | The same: the pirate cannot aim at whoever is immune, and the other two still hurt |
+| Poisoned, by a hit | the assassin, the bearded and the bone devil, the couatl, the ettercap, the giant centipede, the giant vulture, the hill giant's Trash Lob, the homunculus, the merrow, the quasit's Rend and the wyvern; the pit fiend's Bite, after a save | What the text says "while Poisoned" goes with the condition: the devils' "can't regain Hit Points", and the pit fiend's damage at the start of each turn |
+| Poisoned, by a save | the auras of the ghast and the hezrou (Stench); the chuul's tentacles, the dretch's Fetid Cloud, the kraken's Toxic Ink, the pseudodragon's Sting, the vrock's Spores | The chuul's Paralyzed hangs on its poison ("While Poisoned, the target has the Paralyzed condition"): whoever is rid of the one is rid of both (`hangsOn` in [the mechanics file](#the-mechanics-file)). The vrock's Poison damage at the start of each turn goes with its poison too. The cloud still takes the Reactions, and the ink still blinds |
+
+- **Command is no help to anybody**: its Grovel is no condition, so nobody is immune to it, and Countercharm does not
+  meet it. The same holds for Banish, for a Hold Monster and for what only stuns.
+- **A Hypnotic Pattern** charms, and nobody casts one at a hero.
+- **Not played, so met by nothing**: what the aboleth, the chain devil, the death dog, the harpy, the nalfeshnee, the
+  otyugh, the phase spider, the roper, the sphinx of valor and the vampire familiar do with these conditions, and the
+  sleep after the homunculus's and the pseudodragon's poison.
+- **In the aura of a paladin a condition "has no effect on that ally while there".** It is not gone: the creature is
+  asked as one that has not got it for as long as it stands there, and has it again a step outside. Nothing is logged of
+  that.
+- The rules know no side. A monster has none of these features today, and one that is immune by its stat block has been
+  no target since rules version 12.
 
 ## Traits, reactions and dying
 
@@ -491,9 +521,10 @@ what the spell does to its victims ends with the concentration, and with the cas
 lets the old one go. Fear, Hold Monster and Invisibility ask for it.
 
 **A creature that runs from Fear** stands up if it lies Prone, takes the Dash and goes as far from the caster as it
-gets, by a way on which no step brings it nearer to anything it fears. Where nothing is farther off it stays and does
-what it can, with the Disadvantage of the Frightened. It keeps its Bonus Action. If it fears two, it goes from the
-nearer.
+gets, by a way on which no step brings it nearer to anything it fears, and no farther than into the aura of a paladin in
+which it fears nothing (since rules version 19). A Berserker that can still begin a Rage begins it before it would run,
+and has its turn. Where nothing is farther off it stays and does what it can, with the Disadvantage of the Frightened.
+It keeps its Bonus Action. If it fears two, it goes from the nearer.
 
 **The level a spell is cast at** stands in the texts of the Multiattacks and of the legendary options. In the lists it
 does not: the seed's column for it is empty for all 341 monsters. A spell that no other row names is cast at its own
@@ -670,6 +701,7 @@ under such a name, so a trait never stands for more, or for less, than it says. 
 | `escapeDc`, `limbs`, `escapeAtDisadvantage`, `sparedFrom` | A hold: the DC of the escape, how many creatures it can hold (one when left out), whether escaping is harder (the mimic), the attack that cannot be aimed at the creature held |
 | `speed` | `zero`, `halved` or the feet taken off as a negative number |
 | `noReactions`, `noHealing`, `actionOrBonus` | True for the limits of those names |
+| `hangsOn` | The one of its `conditions` that the others last with: whoever is rid of it, or immune to it, is rid of them all |
 | `penalties` | What comes off rolls and off the Armor Class: `ac` (how much), `attacksAndChecks` and `damage` (the dice that come off each such roll), `concentration` and `strength` (`disadvantage`) |
 | `away` | True for a creature that is somewhere else until the effect ends; it is Incapacitated as well |
 | `nextAttack`, `nextAttackAgainst`, `ownNextAttack` | `disadvantage` on the victim's next attack roll; `advantage` on the next attack roll against it; `advantage` on the monster's own next one |
@@ -686,7 +718,7 @@ the sentence before it only when that one was read.
 | "it has the C (and C) condition until the start (end) of the monster's (its) next turn"; "... for 1 minute" | The conditions, to that ending |
 | "... for 1 hour", "... for 10 minutes" and longer | The conditions, for the fight |
 | "... and repeats the save at the end of each of its turns, ending the effect on itself on a success", also as a sentence of its own; "After 1 minute, it succeeds automatically" | `repeat`; `minute` |
-| "While Poisoned, the target has the Paralyzed condition"; "While Poisoned (Until this poison ends), the target can't regain Hit Points" | Part of the poison |
+| "While Poisoned, the target has the Paralyzed condition"; "While Poisoned (Until this poison ends), the target can't regain Hit Points" | Part of the poison: `hangsOn` for the condition |
 | "it is subjected to the following effect. Constitution Saving Throw: DC N. Failure: ..." on a hit | The effect with a save before it |
 | "its Speed decreases by N feet (is halved, is 0) until the end of ... next turn"; "it can't take Reactions until ..."; "it can take either an action or a Bonus Action on its turn, not both" | The limits |
 | "it has Disadvantage on the next attack roll it makes before the end of its next turn"; "the next attack roll made against the target before the start of the worg's next turn has Advantage"; "the pirate has Advantage on the next attack roll it makes before the end of this turn" | What waits for the next attack roll |
@@ -806,6 +838,10 @@ monster's attacks in the same place and the same way a caster weighs a spell aga
   at the assumed chance of 0.6 that an attack hits; the other penalties to rolls and to the Armor Class count nothing.
   It is worth nothing on an opponent that has all of its conditions already or is immune to them, nor on one that cannot
   act as it is, and an action worth nothing is not used.
+- **What the heroes have against it counts** (since rules version 19): nothing is worth anything on whoever is immune
+  now or will be when its turn comes, as a Berserker is that has a Rage to begin; and a condition that a monk takes off
+  itself at the end of its turn counts for one turn. That a fighter may roll a save again, or a bard's friend, is not in
+  the chance of 0.5. Weakening Breath takes a monk's strikes for the attacks they are.
 - **An action or a Bonus Action, not both** (the dretch's Fetid Cloud). A creature under that limit keeps its action: it
   takes no Bonus Action while its action is there, with one exception, a heal for an ally at 0 Hit Points. One whose
   action had no use asks once more for what it gave up for it: a monster for a save action that costs a Bonus Action, a
@@ -1180,10 +1216,11 @@ These are choices, not facts from the SRD. Each is visible in the overrides file
 - **Everybody knows who casts, which damage spells it has, and which slots it has left.** Who casts and how hard is seen at a
   table; the slots are not. It makes no difference: in a prototype that took all slots to be there still, the party libraries
   had mean win rates of 0.60 / 0.76 / 0.68 / 0.40 at levels 3 / 5 / 11 / 17, and with those that are left 0.59 / 0.76 / 0.67 / 0.40.
-- **Everybody knows what a creature is immune to, what it absorbs and what magic cannot do to it**, from the first round on and
-  without finding out: a player knows it of a red dragon. Heroes and monsters choose by it ([How a monster
-  chooses](#how-a-monster-chooses)). It helps parties: without it single scenarios are won up to 0.29 less often, those with a
-  red dragon or remorhazes. Resistances, Magic Resistance and Legendary Resistance are not known.
+- **Everybody knows what a creature is immune to, what it absorbs and what magic cannot do to it**, from the first round
+  on and without finding out: a player knows it of a red dragon. Heroes and monsters choose by it ([How a monster
+  chooses](#how-a-monster-chooses)). It helps parties: without it single scenarios are won up to 0.29 less often, those
+  with a red dragon or remorhazes. Resistances, Magic Resistance and Legendary Resistance are not known. **So it is with
+  the auras of a paladin and with a barbarian that has a Rage to begin** (since rules version 19).
 - **Everybody knows the order of initiative** (since rules version 18). What an effect takes away until somebody's next
   turn, and what hiding spares a boss until its own, is counted for those that have a turn before that.
 - **Rules around conditions that are not in the seed.** The seed has the text of every condition, not the general rules
@@ -1510,6 +1547,9 @@ test harness.
   and when it keeps its legendary action, and `SelfSpellTest` what ends a spell on oneself. `DragonChoicesTest` plays the
   dragons of the seeds: when rays come before a Rend, how many heroes a Fireball is for, and whom the gold one banishes.
 - `PenaltiesTest`, `AwayTest`, `TargetStateTest`: what comes off rolls, who is sent away, and whom a breath spares.
+- `CourageTest`: what heroes have against [fear, charm and poison](#who-charms-frightens-and-poisons) in the engine: who
+  is no target, what still comes, what an aura holds off and gives back at its edge, and which save is rolled again.
+  `ConditionPolicyTest` has what that is worth to whoever chooses.
 - `TwoStagesTest`, `StoneAndCharmTest`, `AfterChargeTest`, `ForcedMovementTest`, `StartOfTurnTest`, `AurasTest`:
   the rules of [Longer effects](#longer-effects) in the engine; `ConditionPolicyTest` has whom a creature wakes.
 - `DyingTest`, `DamageTraitsTest`, `TraitRollsTest`, `ParryTest`, `HarmlessDamagePolicyTest`: the rules of
