@@ -1,6 +1,6 @@
 {
  "about": "Recorded from this engine by ./gradlew recordGoldenFiles. Do not edit. Record it again only when the engine is meant to behave differently: that is a behaviour change that must be explained in the pull request.",
- "stamp": {"rulesVersion":18,"libraryVersion":2,"input":"bb98e06f10bb66006e62df2618f6d24db23dba97184f280079d53784e15537f3"},
+ "stamp": {"rulesVersion":19,"libraryVersion":2,"input":"bb98e06f10bb66006e62df2618f6d24db23dba97184f280079d53784e15537f3"},
  "operators": [
   {
    "g": {
