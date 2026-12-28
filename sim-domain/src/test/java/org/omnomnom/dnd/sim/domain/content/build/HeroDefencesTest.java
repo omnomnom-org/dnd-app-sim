@@ -33,6 +33,8 @@ import org.omnomnom.dnd.sim.domain.core.DamageType;
 class HeroDefencesTest {
 
     private static final int HIGHEST = 20;
+    /** From this level on a paladin's aura is wider than 10 ft by the rules, which the simulator does not play. */
+    private static final int AURA_EXPANSION = 18;
     private static final Map<String, List<Combatant>> BY_LEVEL = new HashMap<>();
     /** The same of one path: "class path". */
     private static final Map<String, List<Combatant>> BY_LEVEL_AND_PATH = new HashMap<>();
@@ -114,7 +116,9 @@ class HeroDefencesTest {
             paladin.features().forEach(feature -> near.addAll(feature.wardsAllies(paladin, 10)));
             paladin.features().forEach(feature -> far.addAll(feature.wardsAllies(paladin, 15)));
             assertThat(near).as("level %d", level).isEqualTo(expected);
-            assertThat(far).as("level %d", level).isEmpty();
+            if (level < AURA_EXPANSION) {
+                assertThat(far).as("level %d", level).isEmpty();
+            }
         }
     }
 

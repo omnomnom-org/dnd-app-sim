@@ -309,6 +309,17 @@ class CourageTest {
         assertThat(paladin.conditionList()).hasSize(2);
     }
 
+    /** The next fight has its own paladin, or none: what kept the fear off in this one keeps nothing off after it. */
+    @Test
+    void theAuraEndsWithTheFight() {
+        Combatant hero = hero(HERO, at(9, 5));
+        Skirmish skirmish = Skirmish.on(OPEN, paladin(at(8, 5)), hero, dragon(at(5, 5)));
+        assertThat(skirmish.ctx().roster().wards(hero, Condition.FRIGHTENED)).isTrue();
+        assertThat(hero.isImmuneTo(Condition.FRIGHTENED)).isTrue();
+        hero.leaveTheFight();
+        assertThat(hero.isImmuneTo(Condition.FRIGHTENED)).isFalse();
+    }
+
     /** It runs for the far wall, and past the paladin only as far as the aura: there it is afraid no more and turns round. */
     @Test
     void whoRunsStopsWhereItIsNotAfraid() {
@@ -505,6 +516,20 @@ class CourageTest {
         skirmish.effects().apply(monk, from("One", one));
         skirmish.effects().apply(monk, from("Other", other));
         assertThat(afterItsTurn(skirmish, monk)).containsExactly(gone == one ? other : one);
+    }
+
+    /** In the aura a monk does not feel that it would run, but it will not stay there: the flight goes before the poison that it feels. */
+    @Test
+    void itRidsItselfOfAFlightThatItDoesNotFeelFirst() {
+        Combatant monk = monk();
+        Skirmish skirmish = Skirmish.on(OPEN, monk, paladin(at(20, 5)), dragon(at(5, 5)));
+        frighten(skirmish, monk);
+        skirmish.effects().apply(monk, from("Bite", Condition.POISONED));
+        monk.setPosition(at(19, 5));
+        assertThat(monk.conditionList()).containsExactly(Condition.POISONED);
+        assertThat(afterItsTurn(skirmish, monk)).containsExactly(Condition.POISONED);
+        monk.setPosition(at(7, 5));
+        assertThat(monk.conditionList()).as("the fright is gone for good").containsExactly(Condition.POISONED);
     }
 
     /** "While Poisoned, the target has the Paralyzed condition": rid of the poison it moves again, on the turn after the one it lost. */
