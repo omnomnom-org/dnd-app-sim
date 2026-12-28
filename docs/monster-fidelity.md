@@ -701,7 +701,7 @@ under such a name, so a trait never stands for more, or for less, than it says. 
 | `escapeDc`, `limbs`, `escapeAtDisadvantage`, `sparedFrom` | A hold: the DC of the escape, how many creatures it can hold (one when left out), whether escaping is harder (the mimic), the attack that cannot be aimed at the creature held |
 | `speed` | `zero`, `halved` or the feet taken off as a negative number |
 | `noReactions`, `noHealing`, `actionOrBonus` | True for the limits of those names |
-| `hangsOn` | The one of its `conditions` that the others last with: whoever is rid of it, or immune to it, is rid of them all |
+| `hangsOn` | The one of its `conditions` that the others last with: whoever is rid of it, or immune to it, is rid of them all, and where an aura keeps it off for now, none of them is felt |
 | `penalties` | What comes off rolls and off the Armor Class: `ac` (how much), `attacksAndChecks` and `damage` (the dice that come off each such roll), `concentration` and `strength` (`disadvantage`) |
 | `away` | True for a creature that is somewhere else until the effect ends; it is Incapacitated as well |
 | `nextAttack`, `nextAttackAgainst`, `ownNextAttack` | `disadvantage` on the victim's next attack roll; `advantage` on the next attack roll against it; `advantage` on the monster's own next one |

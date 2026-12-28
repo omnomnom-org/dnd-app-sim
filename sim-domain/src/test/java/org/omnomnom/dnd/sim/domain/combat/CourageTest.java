@@ -267,6 +267,48 @@ class CourageTest {
         assertThat(hero.effects().slowed(SPEED)).as("the curse goes on with what it has left").isZero();
     }
 
+    /** "While Frightened, the target has the Paralyzed condition": where nothing frightens it, it moves. What else paralyses it does so there too. */
+    @Test
+    void whatHangsOnAFrightIsNotFeltWithoutIt() {
+        Combatant hero = hero(HERO, at(12, 5));
+        Skirmish skirmish = Skirmish.on(OPEN, paladin(at(8, 5)), hero, dragon(at(5, 5)));
+        skirmish.effects().apply(hero, from("Gaze", Condition.FRIGHTENED, Condition.PARALYZED).limiting(Limits.NONE.hangingOn(Condition.FRIGHTENED)));
+        assertThat(hero.conditionList()).containsExactlyInAnyOrder(Condition.FRIGHTENED, Condition.PARALYZED);
+        assertThat(Conditions.canAct(hero)).isFalse();
+        hero.setPosition(at(9, 5));
+        assertThat(hero.hasCondition(Condition.PARALYZED)).isFalse();
+        assertThat(hero.conditionList()).isEmpty();
+        assertThat(Conditions.canAct(hero)).isTrue();
+        skirmish.effects().apply(hero, from("Touch", Condition.PARALYZED));
+        assertThat(hero.conditionList()).containsExactly(Condition.PARALYZED);
+        assertThat(Conditions.canAct(hero)).isFalse();
+        hero.setPosition(at(12, 5));
+        skirmish.effects().endConditions(hero, Set.of(Condition.FRIGHTENED), ConditionChange.ENDED);
+        assertThat(hero.conditionList()).as("the touch is still there").containsExactly(Condition.PARALYZED);
+    }
+
+    /** A paladin that cannot act has no aura, so what hangs on its own fright holds it; another paladin beside it frees it. */
+    @Test
+    void anAuraThatIsOutDoesNotComeBackByItself() {
+        Combatant paladin = paladin(at(8, 5));
+        Combatant other = hero("other", at(20, 5), new AuraOfProtectionFeature(Set.of(Condition.FRIGHTENED)));
+        Skirmish skirmish = Skirmish.on(OPEN, paladin, other, dragon(at(5, 5)));
+        EffectSpec gaze = from("Gaze", Condition.FRIGHTENED, Condition.PARALYZED).limiting(Limits.NONE.hangingOn(Condition.FRIGHTENED));
+        for (Combatant each : List.of(paladin, other)) {
+            each.addCondition(Condition.STUNNED);
+            skirmish.effects().apply(each, gaze);
+            each.removeCondition(Condition.STUNNED);
+            assertThat(each.conditionList()).containsExactlyInAnyOrder(Condition.FRIGHTENED, Condition.PARALYZED);
+        }
+        other.setPosition(at(9, 5));
+        assertThat(paladin.conditionList()).as("neither has an aura").hasSize(2);
+        assertThat(other.conditionList()).hasSize(2);
+        skirmish.effects().endConditions(other, Set.of(Condition.FRIGHTENED), ConditionChange.ENDED);
+        assertThat(paladin.conditionList()).isEmpty();
+        other.setPosition(at(20, 5));
+        assertThat(paladin.conditionList()).hasSize(2);
+    }
+
     /** It runs for the far wall, and past the paladin only as far as the aura: there it is afraid no more and turns round. */
     @Test
     void whoRunsStopsWhereItIsNotAfraid() {

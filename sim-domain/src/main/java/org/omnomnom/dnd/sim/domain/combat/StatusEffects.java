@@ -40,6 +40,10 @@ final class StatusEffects {
 
     /** Granted by the effects below; kept so that asking costs nothing. */
     private final Set<Condition> conditions = EnumSet.noneOf(Condition.class);
+    /** Those of them that an effect gives only as long as another condition of its own is felt ({@link Limits#hangsOn}). */
+    private final Set<Condition> hanging = EnumSet.noneOf(Condition.class);
+    /** Whether the creature is just being asked if it feels one of those. */
+    private boolean asksWhatHangs;
     private Set<Condition> immunities;
     /** Whether something keeps the condition from the creature now, beside its nature: asked each time, for it comes and goes with a step. */
     private final Predicate<Condition> keptOff;
@@ -91,7 +95,24 @@ final class StatusEffects {
     }
 
     boolean has(Condition c) {
-        return conditions.contains(c) && !keptOff.test(c);
+        return conditions.contains(c) && (!hanging.contains(c) || feelsWhatHangs(c)) && !keptOff.test(c);
+    }
+
+    /**
+     * Whether an effect gives the condition that is felt: one that hangs on another condition is not while something keeps that off. That
+     * may be the aura of the creature itself, which works only while it can act and so asks here again: then the condition stands,
+     * for an aura that is out does not come back by itself.
+     */
+    private boolean feelsWhatHangs(Condition c) {
+        if (asksWhatHangs) {
+            return true;
+        }
+        asksWhatHangs = true;
+        try {
+            return any(e -> e.grants(c));
+        } finally {
+            asksWhatHangs = false;
+        }
     }
 
     /**
@@ -110,11 +131,11 @@ final class StatusEffects {
 
     /** The conditions the effects grant that are felt, without the implicit unconscious / exhaustion the facade adds. */
     Set<Condition> baseConditions() {
-        if (conditions.isEmpty() || conditions.stream().noneMatch(keptOff)) {
+        if (conditions.isEmpty() || conditions.stream().allMatch(this::has)) {
             return Collections.unmodifiableSet(conditions);
         }
         Set<Condition> felt = copyOf(conditions);
-        felt.removeIf(keptOff);
+        felt.removeIf(c -> !has(c));
         return felt;
     }
 
@@ -187,7 +208,13 @@ final class StatusEffects {
 
     private void workOutConditions() {
         conditions.clear();
-        active.forEach(a -> conditions.addAll(a.spec.conditions()));
+        hanging.clear();
+        for (ActiveEffect a : active) {
+            conditions.addAll(a.spec.conditions());
+            if (a.spec.limits().hangsOn() != null) {
+                hanging.addAll(a.spec.conditions());
+            }
+        }
     }
 
     private static Set<Condition> copyOf(Set<Condition> some) {
