@@ -1586,8 +1586,9 @@ reactions and dying changed** (rules version 7), **what routines and moves chang
 chance to hit and the casters' spells](scenarios.md#what-the-chance-to-hit-and-the-casters-spells-changed) changed**
 (rules version 14), **what [the heroes' reactions and saves](scenarios.md#what-the-heroes-reactions-and-saves-changed)
 changed** (rules version 15), **what [the tanks' damage](scenarios.md#what-the-tanks-damage-changed) changed** (rules
-version 16), **what [going for the wizard](scenarios.md#what-going-for-the-wizard-changed) changed** (rules version 17)
-and **what [the dragons' spells](scenarios.md#what-the-dragons-spells-changed) changed** (rules version 18) are in
+version 16), **what [going for the wizard](scenarios.md#what-going-for-the-wizard-changed) changed** (rules version 17),
+**what [the dragons' spells](scenarios.md#what-the-dragons-spells-changed) changed** (rules version 18) and **what
+[meets fear, charm and poison](scenarios.md#what-meets-fear-charm-and-poison-changed) changed** (rules version 19) are in
 [scenarios.md](scenarios.md#what-conditions-changed), measured on the libraries of today. The tables of this section are
 older.
 
