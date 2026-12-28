@@ -219,14 +219,14 @@ druid of the Land cannot be Poisoned. What the stat blocks bring against them:
 | Frightened, with more | the ghost's Horrific Visage, which hurts; the rakshasa's Baleful Command, which hurts and makes Incapacitated; the tarrasque's Thunderous Bellow, which hurts and deafens; the oni's Nightmare Ray, by a hit | The save is asked, and all the rest comes. A bard has a failed save against the command rolled again also for whoever cannot be Frightened, for the turn is lost all the same |
 | Charmed | the pirate's Enthralling Panache; the sprite's Enchanting Bow, by a hit; the lamia's Corrupting Touch, with Poisoned and damage | The same: the pirate cannot aim at whoever is immune, and the other two still hurt |
 | Poisoned, by a hit | the assassin, the bearded and the bone devil, the couatl, the ettercap, the giant centipede, the giant vulture, the hill giant's Trash Lob, the homunculus, the merrow, the quasit's Rend and the wyvern; the pit fiend's Bite, after a save | What the text says "while Poisoned" goes with the condition: the devils' "can't regain Hit Points", and the pit fiend's damage at the start of each turn |
-| Poisoned, by a save | the auras of the ghast and the hezrou (Stench); the chuul's tentacles, the dretch's Fetid Cloud, the kraken's Toxic Ink, the pseudodragon's Sting, the vrock's Spores | The chuul's Paralyzed hangs on its poison ("While Poisoned, the target has the Paralyzed condition"): whoever is rid of the one is rid of both (`hangsOn` in [the mechanics file](#the-mechanics-file)). The vrock's Poison damage at the start of each turn goes with its poison too. The cloud still takes the Reactions, and the ink still blinds |
+| Poisoned, by a save | the auras of the ghast and the hezrou (Stench); the chuul's tentacles, the dretch's Fetid Cloud, the pseudodragon's Sting, the vrock's Spores | The chuul's Paralyzed hangs on its poison ("While Poisoned, the target has the Paralyzed condition"): whoever is rid of the one is rid of both (`hangsOn` in [the mechanics file](#the-mechanics-file)). The vrock's Poison damage at the start of each turn goes with its poison too. The cloud still takes the Reactions |
 
 - **Command is no help to anybody**: its Grovel is no condition, so nobody is immune to it, and Countercharm does not
   meet it. The same holds for Banish, for a Hold Monster and for what only stuns.
 - **A Hypnotic Pattern** charms, and nobody casts one at a hero.
 - **Not played, so met by nothing**: what the aboleth, the chain devil, the death dog, the harpy, the nalfeshnee, the
-  otyugh, the phase spider, the roper, the sphinx of valor and the vampire familiar do with these conditions, and the
-  sleep after the homunculus's and the pseudodragon's poison.
+  otyugh, the phase spider, the roper, the sphinx of valor and the vampire familiar do with these conditions, the
+  kraken's Toxic Ink, and the sleep after the homunculus's and the pseudodragon's poison.
 - **In the aura of a paladin a condition "has no effect on that ally while there".** It is not gone: the creature is
   asked as one that has not got it for as long as it stands there, and has it again a step outside. Nothing is logged of
   that.

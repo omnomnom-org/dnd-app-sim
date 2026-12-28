@@ -815,7 +815,12 @@ The barbarian alone loses a fight by them, for it runs from a white dragon's Fea
 guardians, for 0.98 before. A single adult or ancient dragon is harder than it was, most of all a red, a silver, a blue or a black one:
 [scenarios.md](scenarios.md#what-the-dragons-spells-changed).
 
-**What meets fear, charm and poison** (rules version 19) moved no fight of a hero alone, and of the parties' only those with a white dragon in them. The barbarian has
-its fight back: with four shield guardians beside the dragon its party of three wins 0.96 of the time, for 0.86 before. The other parties hardly move, a paladin's as little as
-the rest: where Fear finds nobody to scare, the dragon attacks with its legendary actions instead. Among single monsters against four heroes the dragons that cast Fear are the ones that get
+**What meets fear, charm and poison** (rules version 19) decided no fight of a hero alone: at level 17 a druid is not poisoned by a hezrou any more and a monk rids itself of that,
+and each wins as often as before. Of the parties' fights only those with a white dragon in them move. The barbarian has
+its fight back: with four shield guardians beside the dragon its party of three wins 0.96 of the time, for 0.86 before. The other parties hardly move. Among single monsters against four heroes the dragons that cast Fear are the ones that get
 easier. Two adult white dragons at level 17 lose 0.81 of the fights, for 0.78 before, and against a barbarian's party 0.95 for 0.57.
+
+**A paladin's party loses 0.05 against those two white dragons** (it wins 0.66 of 2,400 fights, for 0.71 before), though its aura does what it should: against dragons that
+know nothing of the aura it wins 0.73. Where Fear finds nobody to scare, the dragon attacks with its legendary actions instead, and at level 17 that is the better choice in any case: against dragons
+without the spell the same party wins 0.57. So since rules version 18 the policy of the monsters takes a legendary Fear for more than it is worth at that level, and an aura that takes the choice away helps the dragon. (It
+[reckons with every save failing half of the time](monster-fidelity.md#assumptions); the true chances are a work of their own.) At level 11 Fear is worth its cost.
