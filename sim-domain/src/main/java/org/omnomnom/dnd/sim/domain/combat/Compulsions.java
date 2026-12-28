@@ -64,7 +64,11 @@ final class Compulsions {
 
     /** Whom {@code c} has to run from, if they are still here. */
     private List<Combatant> runsFrom(Combatant c) {
-        return c.effects().compelling(Compulsion.FLIGHT).stream()
+        List<EffectSpec> frights = c.effects().compelling(Compulsion.FLIGHT);
+        if (frights.isEmpty()) {
+            return List.of(); // nearly always, and every turn asks
+        }
+        return frights.stream()
                 .map(effect -> ctx.roster().find(effect.source())).flatMap(Optional::stream).filter(Roster::isHere).distinct().toList();
     }
 

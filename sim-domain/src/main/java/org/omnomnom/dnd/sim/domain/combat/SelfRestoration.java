@@ -19,10 +19,10 @@ final class SelfRestoration {
 
     /**
      * A turn of {@code c} is over, one that it lost too, and with it whatever ended by itself or by a save at the end of it. A dead
-     * one does nothing more. Returns whether an effect ended.
+     * one does nothing more, and mostly there is nothing to take off. Returns whether an effect ended.
      */
     static boolean afterTheTurnOf(Combatant c, Effects effects, FightContext ctx) {
-        if (c.dead()) {
+        if (c.dead() || c.effects().active().isEmpty()) {
             return false;
         }
         boolean any = false;
