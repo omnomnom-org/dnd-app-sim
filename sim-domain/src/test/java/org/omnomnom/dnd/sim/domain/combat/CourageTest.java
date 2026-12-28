@@ -589,6 +589,33 @@ class CourageTest {
         assertThat(skirmish.events()).isEmpty();
     }
 
+    /** A barbarian that will rage on its turn loses nothing by the fright; one without a use left does, and so does one whose Rage keeps nothing off. */
+    @Test
+    void theBardDoesNothingForABarbarianThatIsAboutToRage() {
+        Combatant barbarian = barbarian(at(7, 5), true);
+        Skirmish skirmish = Skirmish.on(OPEN, barbarian, bard(at(9, 5)));
+        Rolls rolls = new Rolls(skirmish.ctx());
+        rolls.save("a", barbarian, againstFear(barbarian), TAG);
+        assertThat(skirmish.events()).isEmpty();
+        barbarian.spendResource(ResourceIds.RAGE, 1);
+        rolls.save("b", barbarian, againstFear(barbarian), TAG);
+        assertThat(skirmish.events()).containsExactly(COUNTERCHARM);
+        assertThat(againstFear(barbarian(at(7, 5), false)).turnAtStake()).isTrue();
+    }
+
+    /**
+     * "To make a saving throw against an effect that applies the Charmed or Frightened condition": the effect is one that does, also where
+     * the fright itself does nothing. In the aura a turn is still lost to the rakshasa's Baleful Command, and the bard helps.
+     */
+    @Test
+    void theBardHelpsAgainstWhatComesWithAFright() {
+        Combatant hero = hero(HERO, at(7, 5));
+        Skirmish skirmish = Skirmish.on(OPEN, paladin(at(8, 5)), hero, bard(at(9, 5)));
+        Burden command = new Burden(Set.of(Condition.FRIGHTENED, Condition.INCAPACITATED), Limits.NONE);
+        new Rolls(skirmish.ctx()).save("a", hero, SavingThrow.against(Ability.WIS, 18).withAtStake(Stream.of(command), hero), TAG);
+        assertThat(skirmish.events()).containsExactly(COUNTERCHARM);
+    }
+
     /** Whatever else a feature may help with, nobody is asked for a Reaction when half a walk is all that is at stake, or damage. */
     @ParameterizedTest
     @CsvSource({"PRONE, 0", "RESTRAINED, 1"})

@@ -574,8 +574,9 @@ Since rules version 19. A dragon's Fear takes a hero's turns away, so what the c
 - **Which one the monk takes off** (a choice): what takes its turns, or makes it run on them, first; then being Charmed by the only creature that is left to fight; then a poison, with all
   that comes with it (the pit fiend's damage each turn, the healing it keeps off), then a fright, then being Charmed by one of several. It does it after a turn that it lost as well, and so moves again after the chuul's
   tentacles have held it for one turn. The turn that the fright costs it is lost all the same.
-- **The bard's Reaction** goes to the first save of a round that fails against charm or fear, its own among them, when the failure would bring something for the creature to fear: not for one that is
-  immune, and not for one at 0 Hit Points. It is asked before the creature spends a way of its own (Indomitable, a Focus Point), for the Reaction is back in a round and those are not (a choice). Of two bards the first
+- **The bard's Reaction** goes to the first save of a round that fails against charm or fear, its own among them, when the failure would cost the creature a turn or a good part of it: not for one that is
+  immune, not for a barbarian that will rage before it would run, and not for one at 0 Hit Points. Against the rakshasa's Baleful Command, which frightens and makes Incapacitated, and the lamia's Corrupting Touch,
+  which charms and poisons, it helps in the paladin's auras as well: the rest of it is felt there too, and the save is one "against an effect that applies the Charmed or Frightened condition". It is asked before the creature spends a way of its own (Indomitable, a Focus Point), for the Reaction is back in a round and those are not (a choice). Of two bards the first
   in the order of the party does it, and a save is rolled again once. A bard has no other Reaction here than an opportunity attack, so it holds this back for nothing.
 
 What is in the seed and not played is under [Known gaps](hero-builds.md#known-gaps); who charms, frightens and poisons is in
