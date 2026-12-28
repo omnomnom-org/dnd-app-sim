@@ -566,6 +566,8 @@ Since rules version 19. A dragon's Fear takes a hero's turns away, so what the c
 - **"Has no effect while there" is not gone.** Who walks into the aura with a fright is not frightened there: it strikes without Disadvantage, goes where it likes and runs from nobody. The spell lasts all the
   same, its save is repeated at the end of each turn, and one step outside it is frightened again. The log shows none of these steps, for no
   condition came or went. The aura is out while the paladin is Incapacitated, as for its bonus to saves, and nobody who is sent away is in it.
+  An aura that is out does not come back by itself (a choice): what would paralyse a paladin for as long as it is Frightened goes on until the fright ends or the aura of another paladin reaches it. No
+  monster that is played has such an effect; the chuul's is of that kind, but hangs on a poison.
 - **Who runs from a Fear runs no farther than into the aura**: there it is afraid no more, and stops on the first free cell (a choice). The Dash is spent; what it still has it may use. Nobody walks to the aura for its
   sake, and a paladin goes to nobody. A creature that is not frightened in the aura may also walk out of it
   again to strike, and be frightened there. In 4,000 fights with 115 turns of that kind none did.
