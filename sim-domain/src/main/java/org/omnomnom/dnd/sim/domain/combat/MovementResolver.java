@@ -104,8 +104,12 @@ final class MovementResolver {
 
     /** Whether going from one cell to the other brings {@code c} nearer to a creature it is Frightened of and that is not dead. */
     private boolean comesNearerToItsFear(Combatant c, Cell from, Cell to) {
-        return MovementRules.fearedBy(ctx, c).stream()
-                .anyMatch(feared -> ctx.grid().distanceFt(to, feared.position()) < ctx.grid().distanceFt(from, feared.position()));
+        for (Combatant feared : MovementRules.fearedBy(ctx, c)) {
+            if (ctx.grid().distanceFt(to, feared.position()) < ctx.grid().distanceFt(from, feared.position())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

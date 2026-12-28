@@ -1,6 +1,7 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
 import java.util.List;
+import java.util.Optional;
 import org.omnomnom.dnd.sim.domain.dice.Advantage;
 
 /**
@@ -54,7 +55,8 @@ public final class DamageOnTop {
      * one on that target, less what comes {@link #offARoll}.
      */
     public static double ofARay(Combatant self, Combatant target) {
-        return Marks.extraDamage(self, target).map(mark -> average(mark, target)).orElse(0.0) - offARoll(self);
+        Optional<ExtraDamage> mark = Marks.extraDamage(self, target);
+        return (mark.isPresent() ? average(mark.get(), target) : 0) - offARoll(self);
     }
 
     /** What the effects on the creature take off each of its damage rolls, whatever it rolls for; 0 for one that nothing weakens. */

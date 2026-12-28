@@ -707,7 +707,7 @@ public final class Combatant {
 
     /** Whether {@code holder} is what holds this creature, with whatever attack or action. */
     public boolean isHeldBy(Combatant holder) {
-        return effects.holds().stream().anyMatch(hold -> hold.source().equals(holder.id));
+        return effects.heldBy(holder.id);
     }
 
     /** Whether {@code holder} holds this creature with that attack or action of its own. */

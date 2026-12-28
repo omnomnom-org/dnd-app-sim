@@ -1,5 +1,7 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -117,11 +119,17 @@ final class ResourcePools {
 
     /** The spell levels (ascending) that currently have at least one slot. */
     List<Integer> availableSlotLevels() {
-        return slots.entrySet().stream()
-                .filter(e -> e.getValue().current > 0)
-                .map(Map.Entry::getKey)
-                .sorted()
-                .toList();
+        if (slots.isEmpty()) {
+            return List.of();
+        }
+        List<Integer> levels = new ArrayList<>(slots.size());
+        slots.forEach((level, pool) -> {
+            if (pool.current > 0) {
+                levels.add(level);
+            }
+        });
+        Collections.sort(levels);
+        return Collections.unmodifiableList(levels);
     }
 
     /** The highest spell level with a slot left; 0 when there is none. A loop, for it is asked of everybody many times a turn. */

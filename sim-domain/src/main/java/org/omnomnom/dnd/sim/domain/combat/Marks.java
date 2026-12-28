@@ -29,8 +29,10 @@ final class Marks {
      * with a weapon or with a spell, on the creature's own turn or not.
      */
     static Optional<ExtraDamage> extraDamage(Combatant attacker, Combatant target) {
+        if (!target.id().equals(attacker.markedTarget())) {
+            return Optional.empty();
+        }
         return sustainedBy(attacker)
-                .filter(spell -> target.id().equals(attacker.markedTarget()))
                 .map(spell -> (SpellKind.Mark) spell.kind())
                 .map(mark -> new ExtraDamage(mark.extraDamage(), mark.damageType()));
     }

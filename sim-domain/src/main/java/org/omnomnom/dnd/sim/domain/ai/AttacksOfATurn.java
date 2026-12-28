@@ -20,9 +20,13 @@ final class AttacksOfATurn {
         this.here = here;
     }
 
-    /** So many attacks with the weapon. */
-    AttacksOfATurn with(AttackProfile weapon, int attacks) {
-        each += here.worth(attacker, weapon) * attacks;
+    /**
+     * So many attacks with the weapon.
+     *
+     * @param worth what one of them is worth on this footing ({@link Footing#worth}): whoever chose the weapon has weighed it already
+     */
+    AttacksOfATurn with(AttackProfile weapon, double worth, int attacks) {
+        each += worth * attacks;
         double onTop = here.onceATurn(attacker, weapon);
         if (onTop != 0) {
             double hits = here.chanceOf(weapon);
