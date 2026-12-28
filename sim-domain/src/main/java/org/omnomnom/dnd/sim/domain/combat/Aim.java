@@ -27,7 +27,7 @@ public record Aim(List<Cell> cells, double value, boolean harms) {
     /**
      * The aim that makes the action worth the most, among the cells of the conscious opponents; the first of equally good aims wins.
      * What each opponent caught is worth is added up, and the harm to each of the creature's own side is taken off that. If the best of
-     * these catches one of its own side, the action is aimed at any other point that is worth more ({@link #bestPoint}). A spell for
+     * these catches one of its own side, the action is aimed at any other point that is worth more ({@link Stakes#bestPoint}). A spell for
      * several creatures is aimed at those it is worth the most against, and at nobody it is worth nothing against. Empty when no aim
      * catches an opponent. Whether the action is ready is not asked.
      *
@@ -47,7 +47,7 @@ public record Aim(List<Cell> cells, double value, boolean harms) {
         if (best.isEmpty() || !Sparing.looksFurther(best.get().harms())) {
             return best;
         }
-        return bestPoint(outlook, action.area(), stakes(outlook.self(), outlook.openTo(action), worth, harm))
+        return stakes(outlook.self(), outlook.openTo(action), worth, harm).bestPoint(action.area(), outlook.self().position(), outlook.grid())
                 .flatMap(point -> atThePoint(outlook, action, point, worth, harm))
                 .filter(aim -> aim.value() > best.get().value())
                 .or(() -> best);
@@ -60,15 +60,6 @@ public record Aim(List<Cell> cells, double value, boolean harms) {
         Caught caught = outlook.caught(action, cells);
         return caught.victims().isEmpty() ? Optional.empty()
                 : Optional.of(new Aim(cells, sum(caught.victims(), worth) - sum(caught.friends(), harm), !caught.friends().isEmpty()));
-    }
-
-    /**
-     * The point at which the creature aims an area best from where it stands, at an opponent or past it, for what is at stake; empty when
-     * it is worth nothing anywhere. It is the one search beyond the cells of the opponents, for a stat block's action and for a hero's
-     * spell alike. Whether to look so far, {@link Sparing} says.
-     */
-    public static Optional<Cell> bestPoint(Outlook outlook, Area area, Stakes stakes) {
-        return stakes.bestPoint(area, outlook.self().position(), outlook.grid());
     }
 
     /** What an area of {@code self} wins and loses by where these stand, of whom it could catch any. */

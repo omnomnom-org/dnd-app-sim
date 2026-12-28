@@ -3,19 +3,14 @@ package org.omnomnom.dnd.sim.domain.grid;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 /**
  * What an area would win and lose by where it is placed: so much for each creature that it covers. It answers the two questions that
- * have nothing to do with a fight: what a placing is worth, and which one is worth the most when the creature may aim at any point and not
- * only at somebody.
- *
- * <p>For a sphere every point is tried: the whole grid holds a few hundred. A cone or a line can be pointed anywhere, and the ways it can
- * go are tried that lead through the cells of a square about the creature, {@value #ASIDE} steps off, 40 in all.
+ * have nothing to do with a fight: what a placing is worth, from wherever the creature then stands, and which one is worth the most
+ * from where it is, when it may aim at any point and not only at somebody ({@link Placings}).
  */
 public final class Stakes {
-
-    /** How far off the cells are through which a cone or a line is pointed. */
-    private static final int ASIDE = 5;
 
     private record Stake(Cell cell, double worth) {}
 
@@ -63,42 +58,11 @@ public final class Stakes {
      * row by row. Empty for an area that has no such choice, about the creature itself or about somebody.
      */
     public Optional<Cell> bestPoint(Area area, Cell from, Grid grid) {
-        Cell best = null;
-        double most = 0;
-        for (Cell aim : points(area, from, grid)) {
-            double worth = won(area, from, aim, grid.cellFt()) - lost(area, from, aim, grid.cellFt());
-            if (worth > most) {
-                best = aim;
-                most = worth;
-            }
+        List<Stake> lost = new ArrayList<>(losses);
+        if (own > 0) {
+            lost.add(new Stake(from, own));
         }
-        return Optional.ofNullable(best);
-    }
-
-    private static List<Cell> points(Area area, Cell from, Grid grid) {
-        return switch (area) {
-            case Area.Sphere sphere -> ground(grid).stream().filter(aim -> sphere.canAim(from, aim, grid.cellFt())).toList();
-            case Area.Cone cone -> ways(from);
-            case Area.Line line -> ways(from);
-            case Area.Emanation about -> List.of();
-            case Area.Single one -> List.of();
-        };
-    }
-
-    private static List<Cell> ground(Grid grid) {
-        List<Cell> cells = new ArrayList<>();
-        for (int y = 0; y < grid.height(); y++) {
-            for (int x = 0; x < grid.width(); x++) {
-                Cell cell = new Cell(x, y);
-                if (!grid.isWall(cell)) {
-                    cells.add(cell);
-                }
-            }
-        }
-        return cells;
-    }
-
-    private static List<Cell> ways(Cell from) {
-        return GridMath.cellsWithin(from, ASIDE, 1).stream().filter(cell -> GridMath.stepDistance(from, cell) == ASIDE).toList();
+        return Placings.of(area, from, grid, gains.stream().map(Stake::cell).toList(), lost.stream().map(Stake::cell).toList())
+                .best(Stream.concat(gains.stream(), lost.stream()).mapToDouble(Stake::worth).toArray());
     }
 }

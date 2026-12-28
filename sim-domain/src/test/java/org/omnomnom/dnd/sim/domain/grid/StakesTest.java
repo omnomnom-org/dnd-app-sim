@@ -116,6 +116,32 @@ class StakesTest {
         assertThat(field.worth(cone, aim)).isEqualTo(WORTH);
     }
 
+    /** Whoever comes after the sixty-fourth counts as well: a crowd in rows of ten, and the last of them is a friend. */
+    @Test
+    void aCrowdIsCountedToTheLast() {
+        Grid grid = Grid.open(40, 10);
+        Stakes stakes = new Stakes();
+        for (int i = 0; i < 99; i++) {
+            stakes.gain(new Cell(20 + i / 10, i % 10), i < 90 ? 1 : 2);
+        }
+        stakes.lose(new Cell(29, 9), 100);
+        Area ball = new Area.Sphere(20, 200);
+        Cell from = new Cell(0, 5);
+        Cell aim = stakes.bestPoint(ball, from, grid).orElseThrow();
+        assertThat(aim).as("the ninth of its rows is left out for the friend's sake").isEqualTo(new Cell(25, 4));
+        assertThat(stakes.won(ball, from, aim, FT) - stakes.lost(ball, from, aim, FT)).isEqualTo(90);
+    }
+
+    /** The ways are looked at once, and asked again when something else is at stake. */
+    @Test
+    void theSameWaysServeForOtherWorths() {
+        Placings ways = Placings.of(new Area.Sphere(5, 100), new Cell(0, 0), Grid.open(20, 1), List.of(new Cell(5, 0), new Cell(12, 0)),
+                List.of(new Cell(6, 0)));
+        assertThat(ways.best(new double[] {3, 2, 9})).hasValue(new Cell(4, 0));
+        assertThat(ways.best(new double[] {2, 3, 9})).hasValue(new Cell(11, 0));
+        assertThat(ways.best(new double[] {0, 0, 9})).isEmpty();
+    }
+
     static Stream<Area> withoutAPoint() {
         return Stream.of(new Area.Emanation(30), new Area.Single(60));
     }

@@ -837,7 +837,7 @@ monster's attacks in the same place and the same way a caster weighs a spell aga
   whose sum is not above nothing is not used. A spell that asks for concentration is never used where it would hold
   its own caster. Heroes weigh their area spells the same way (`OwnSide`).
 - **Where it is aimed**: at the cell of an opponent, the one worth the most. If somebody of its own side stands in the
-  way of that one, then at any other point that is worth more (`Aim.bestPoint`, `Stakes`): a sphere at every cell of
+  way of that one, then at any other point that is worth more (`Placings`): a sphere at every cell of
   the ground in its range, a cone or a line in 40 directions. A Fireball goes off behind the enemies, so that its edge
   runs between them and the friend. Heroes do the same. That nobody looks for such a point without a friend in the way
   is **our choice**, for now: see [What is left](#what-is-left).

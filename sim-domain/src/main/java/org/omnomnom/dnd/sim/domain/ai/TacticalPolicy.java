@@ -615,16 +615,16 @@ public final class TacticalPolicy {
      * slots), and nothing for a target that it cannot hurt ({@link SpellReach}). An area goes to {@code target}, or to another where it
      * does the own side less harm ({@link AreaSpellTactics}).
      */
-    private static AreaSpellTactics.Aimed expectedOf(
-            Outlook outlook, Spell spell, int slotLevel, Combatant target, List<Combatant> enemies) {
+    private static AreaSpellTactics.Aimed expectedOf(Outlook outlook, Castable cast, Combatant target, List<Combatant> enemies) {
+        Spell spell = cast.spell();
+        int slotLevel = cast.slotLevel();
         return switch (spell.kind()) {
             case SpellKind.AttackDamage ad -> only(target, attackDamageValue(outlook.self(), spell, ad, slotLevel, target));
             case SpellKind.Control ctl when isNoGain(ctl, enemies) -> only(target, 0);
             case SpellKind.Control ctl when ctl.area() == null -> only(target, controlValue(outlook, ctl, target));
-            case SpellKind.Control ctl -> AreaSpellTactics.best(outlook, spell, target, enemies, new Controlled(outlook, ctl));
+            case SpellKind.Control ctl -> cast.area().best(target, new Controlled(outlook, ctl));
             case SpellKind.SaveDamage sd when sd.area() == null -> only(target, saveDamageValue(outlook.self(), sd, slotLevel, target));
-            case SpellKind.SaveDamage sd -> AreaSpellTactics.best(
-                    outlook, spell, target, enemies, new Damaged(outlook, sd, averageRoll(outlook.self(), sd, slotLevel)));
+            case SpellKind.SaveDamage sd -> cast.area().best(target, new Damaged(outlook, sd, averageRoll(outlook.self(), sd, slotLevel)));
             case SpellKind.Heal heal -> only(target, 0); // healing, buffs and marks are valued by their own steps
             case SpellKind.Buff buff -> only(target, 0);
             case SpellKind.Mark mark -> only(target, 0);
@@ -672,8 +672,8 @@ public final class TacticalPolicy {
     private record Controlled(Outlook outlook, SpellKind.Control ctl) implements AreaSpellTactics.Measure {
 
         @Override
-        public double worth(List<Combatant> opponents) {
-            return sum(opponents, e -> controlValue(outlook, ctl, e));
+        public double worth(Combatant opponent) {
+            return controlValue(outlook, ctl, opponent);
         }
 
         @Override
@@ -686,9 +686,8 @@ public final class TacticalPolicy {
     private record Damaged(Outlook outlook, SpellKind.SaveDamage sd, double mean) implements AreaSpellTactics.Measure {
 
         @Override
-        public double worth(List<Combatant> opponents) {
-            List<Combatant> hurt = opponents.stream().filter(e -> SpellReach.hurts(sd, e)).toList();
-            return sum(hurt, e -> damageAfterASave(sd, mean, e)) - sum(hurt, e -> costOfWaking(outlook, e));
+        public double worth(Combatant opponent) {
+            return SpellReach.hurts(sd, opponent) ? damageAfterASave(sd, mean, opponent) - costOfWaking(outlook, opponent) : 0;
         }
 
         @Override
@@ -779,12 +778,25 @@ public final class TacticalPolicy {
      * @param slotSpent the turn's one spell slot is spent already, so only cantrips are considered
      */
     private static SpellChoice bestSpell(Outlook outlook, Targets targets, Footing here, boolean slotSpent) {
-        List<SpellChoice> choices = castable(outlook.self(), slotSpent).stream().map(c -> choice(outlook, c, targets, here)).toList();
+        List<SpellChoice> choices = castable(outlook, targets.enemies(), slotSpent).stream().map(c -> choice(outlook, c, targets, here)).toList();
         return Picks.firstMax(choices, SpellChoice::ev).orElse(null);
     }
 
-    /** A spell and the slot level it would be cast at; 0 for a cantrip. */
-    private record Castable(Spell spell, int slotLevel) {}
+    /**
+     * A spell and the slot level it would be cast at; 0 for a cantrip.
+     *
+     * @param area where a spell with an area can be aimed, one for all the slots of the spell; null for any other
+     */
+    private record Castable(Spell spell, int slotLevel, AreaSpellTactics area) {
+
+        static Castable cantrip(Outlook outlook, Spell cantrip, List<Combatant> enemies) {
+            return new Castable(cantrip, 0, areaOf(outlook, cantrip, enemies));
+        }
+
+        static AreaSpellTactics areaOf(Outlook outlook, Spell spell, List<Combatant> enemies) {
+            return spell.area() == null ? null : new AreaSpellTactics(outlook, spell, enemies);
+        }
+    }
 
     /**
      * What the creature may cast with its action: its cantrips, then each levelled spell at every slot level it can
@@ -793,19 +805,22 @@ public final class TacticalPolicy {
      * slot: once it is spent (a Healing Word for a fallen ally), cantrips are what is left. What is cast as a Reaction is
      * nothing for a turn. And a caster keeps what
      * holds: while it concentrates it considers no other spell that needs concentration. In the form of a Beast it casts nothing.
+     * The list is good for as long as nobody moves or changes ({@link AreaSpellTactics}).
      */
-    private static List<Castable> castable(Combatant self, boolean slotSpent) {
+    private static List<Castable> castable(Outlook outlook, List<Combatant> enemies, boolean slotSpent) {
+        Combatant self = outlook.self();
         if (!self.canCastSpells()) {
             return List.of();
         }
         List<Castable> castable = new ArrayList<>();
         for (Spell cantrip : self.cantrips()) {
-            castable.add(new Castable(cantrip, 0));
+            castable.add(Castable.cantrip(outlook, cantrip, enemies));
         }
         List<Integer> slots = slotSpent ? List.of() : self.availableSlotLevels();
         for (Spell spell : self.spells()) {
             if (isForTheAction(spell, self.concentratingOn() != null)) {
-                slots.stream().filter(slot -> slot >= spell.level()).forEach(slot -> castable.add(new Castable(spell, slot)));
+                AreaSpellTactics area = Castable.areaOf(outlook, spell, enemies);
+                slots.stream().filter(slot -> slot >= spell.level()).forEach(slot -> castable.add(new Castable(spell, slot, area)));
             }
         }
         return castable;
@@ -823,7 +838,7 @@ public final class TacticalPolicy {
         Combatant self = api.self();
         Footing here = Footing.of(api);
         return self.cantrips().stream()
-                .map(cantrip -> choice(api, new Castable(cantrip, 0), targets, here))
+                .map(cantrip -> choice(api, Castable.cantrip(api, cantrip, targets.enemies()), targets, here))
                 .filter(cast -> GridMath.distanceFt(self.position(), cast.target().position()) <= cast.rangeFt())
                 .mapToDouble(SpellChoice::ev)
                 .reduce(0, Math::max);
@@ -844,7 +859,7 @@ public final class TacticalPolicy {
      */
     private static SpellChoice aimedAt(Outlook outlook, Castable cast, Combatant target, List<Combatant> enemies, Footing here) {
         Spell spell = cast.spell();
-        AreaSpellTactics.Aimed aimed = expectedOf(outlook, spell, cast.slotLevel(), target, enemies);
+        AreaSpellTactics.Aimed aimed = expectedOf(outlook, cast, target, enemies);
         double usual = aimed.value();
         boolean attackCantrip = cast.slotLevel() == 0 && spell.kind() instanceof SpellKind.AttackDamage;
         double worth = attackCantrip ? here.cantrip(usual, Footing.chanceToHit(outlook.self().spellAttackBonus(), target)) : usual;
@@ -1363,7 +1378,7 @@ public final class TacticalPolicy {
         double hitPoints = sum(targets.enemies(), Combatant::hp);
         double rounds = Math.min(MOST_ROUNDS_OF_A_MARK, Math.ceil(hitPoints / attack.get().perTurn()));
         double worth = attack.get().hits() * perHit * rounds - slot * SLOT_PENALTY;
-        double other = castable(self, false).stream()
+        double other = castable(outlook, targets.enemies(), false).stream()
                 .filter(cast -> cast.slotLevel() > 0)
                 .mapToDouble(cast -> choice(outlook, cast, targets, Footing.FREE).ev())
                 .max()
@@ -1738,7 +1753,7 @@ public final class TacticalPolicy {
     private static List<SpellChoice> spellsThatReach(
             TurnApi api, List<Combatant> enemies, List<Combatant> toAttack, TacticsWeights weights) {
         Footing here = Footing.of(api);
-        return castable(api.self(), api.resources().slotSpent()).stream()
+        return castable(api, enemies, api.resources().slotSpent()).stream()
                 .flatMap(cast -> aimWithinReach(api, cast, enemies, toAttack, weights)
                         .map(target -> aimedAt(api, cast, target, enemies, here)).stream())
                 .toList();
@@ -1772,13 +1787,14 @@ public final class TacticalPolicy {
                 .mapToInt(TacticalPolicy::weaponRangeFt)
                 .max()
                 .orElse(0);
-        int spellFt = castable(self, api.resources().slotSpent()).stream()
-                .map(cast -> aimedAt(api, cast, target, enemies, Footing.FREE))
-                .filter(choice -> choice.ev() > NO_ATTACK)
-                .mapToInt(SpellChoice::rangeFt)
-                .max()
-                .orElse(0);
-        return Math.max(spellFt, weaponFt);
+        int farthest = weaponFt;
+        for (Castable cast : castable(api, enemies, api.resources().slotSpent())) {
+            int rangeFt = cast.spell().rangeFt();
+            if (rangeFt > farthest && aimedAt(api, cast, target, enemies, Footing.FREE).ev() > NO_ATTACK) {
+                farthest = rangeFt; // the other slots of the spell carry no farther, and need not be weighed
+            }
+        }
+        return farthest;
     }
 
     /** The best-scored of {@code candidates} within {@code rangeFt} of the creature, the first of equals. */
@@ -1804,9 +1820,10 @@ public final class TacticalPolicy {
         boolean levelledAsAnAction = spell.spell().level() > 0 && spell.spell().action() == Spell.CastingTime.ACTION;
         Optional<Spell> cantrip = secondCantrip(api, damageTarget)
                 .filter(c -> levelledAsAnAction && GridMath.distanceFt(api.self().position(), damageTarget.position()) <= c.rangeFt());
-        AreaSpellTactics.Aimed aimed = spell.spell().area() == null
+        AreaSpellTactics anew = Castable.areaOf(api, spell.spell(), enemies);
+        AreaSpellTactics.Aimed aimed = anew == null
                 ? only(spell.target(), spell.ev())
-                : expectedOf(api, spell.spell(), spell.slotLevel(), spell.target(), enemies);
+                : expectedOf(api, new Castable(spell.spell(), spell.slotLevel(), anew), spell.target(), enemies);
         if (aimed.isNoGood() || !isCast(api, spell, aimed, cantrip.isPresent(), enemies, weights)) {
             return false;
         }
