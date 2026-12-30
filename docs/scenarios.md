@@ -209,7 +209,7 @@ rate over the scenarios it played.
 Rules version 20, library version 2; 400 runs a solo scenario and 200 a party scenario, with the evaluators' own seeds. These tables are the
 output of `./gradlew :sim-domain:scenarioCensus`, unedited; the same engine prints them again to the digit. A *dead cell* is a scenario (for a party: a scenario of one
 template) that every hero of the spread wins at least 0.95 of, or every hero at most 0.05 of: it tells no two heroes
-apart. Rules version 20 changed [fights with a fighter, a monk or a barbarian in them](#what-the-small-class-rules-changed): of these tables no level's mean
+apart. Rules version 20 changed [fights with a fighter, a monk or a barbarian in them, and those in which a Bless or a paladin's aura helps a death save](#what-the-small-class-rules-changed): of these tables no level's mean
 moved by much more than 0.01. Version 19 changed [the fights with a dragon that casts Fear](#what-meets-fear-charm-and-poison-changed) and version 18 [those with a dragon that
 casts](#what-the-dragons-spells-changed) and few others: no level's mean moved by 0.01 with either. Version 17 changed fights at
 every level, most of all those of [parties from level 11 on](#what-going-for-the-wizard-changed), and so did versions 16 ([the
@@ -1013,7 +1013,7 @@ the fights with another winner with 48 runs a solo scenario and 16 a party scena
 | Party, mean of the thirteen heroes | 0.65 / 0.84 / 0.67 / 0.39 | 0.65 / 0.84 / 0.67 / 0.39 | 0 / 0 / 0.1 / 0.1 % |
 | the reference party | 0.62 / 0.82 / 0.65 / 0.36 | 0.62 / 0.82 / 0.65 / 0.36 | |
 
-- **The barbarian has its fight back:** its party of three beats the adult white dragon with four shield guardians 0.95 of the time, for 0.87 before (1,600 fights; the tables have 0.96 and 0.86 at 200). A
+- **The barbarian has its fight back:** its party of three beats the adult white dragon with four shield guardians 0.95 of the time, for 0.87 before (1,600 fights; the tables of versions 19 and 18 had 0.96 and 0.86 at 200). A
   paladin's party wins 0.61 of them, for 0.63, and a monk's 0.42 as before.
 - **Alone** a druid of level 17 is not poisoned by a hezrou any more, and a monk rids itself of that. Neither wins or loses a fight by it.
 - **What casts Fear gets easier.** One monster against four heroes, the twelve builds each in the slot of its role, on the party field, 1,200 fights a cell, of which 100 for each build (so that only the
@@ -1051,11 +1051,13 @@ with another winner with 48 runs a solo scenario and 16 a party scenario, the sa
 
 - **The parties gain a little.** At the 200 runs of the tables, the same fights on both engines, their means go from 0.653, 0.836, 0.672 and
   0.389 to 0.658, 0.840, 0.681 and 0.401. That is small, but more than chance gives: at each level the fights won instead of lost outnumber
-  the others by five times the spread of such a difference or more. Which of the rules brings how much was not measured.
+  the others by more than four times the spread of such a difference. One party does not gain: the barbarian's at level 11 goes from 0.799 to 0.792. Which of the rules brings
+  how much was not measured.
 - **Many more fights change winner than the means show,** and in both directions. Whoever rolls Initiative with Advantage often acts
-  earlier, and from there the fight runs differently.
-- **Where no hero has one of the rules, nothing moves.** A paladin or a barbarian takes the fighter's place in its party: at levels 3 and 5
-  none of the fights of those two parties has another winner. From level 11 on the barbarian's do, which has its Initiative by then.
+  earlier, and from there the fight runs differently: without that rule 0, 0.03, 0.11 and 1.26 % of the parties' fights would have another winner.
+- **Two parties do without the fighter,** for a paladin or a barbarian takes its place. At levels 3 and 5 none of their fights has another winner. From level 11 on
+  the barbarian's do, which has its Initiative by then. In the paladin's party a Bless and the paladin's aura count on the death saves: at level 17 a third of its fights
+  go differently from there on, and 1 of 3,600 has another winner.
 - **Alone** only the fighter, the monk and the barbarian change; the other nine builds win the same fights. The largest step of a mean is the
   fighter's at level 17, by 0.016 (48 runs a scenario).
 - **One scenario moves by more than 0.05** in the mean of the heroes: the adult white dragon with four shield guardians against a party of
