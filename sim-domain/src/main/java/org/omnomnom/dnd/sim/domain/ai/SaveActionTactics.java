@@ -76,9 +76,13 @@ import org.omnomnom.dnd.sim.domain.grid.Stakes;
  */
 final class SaveActionTactics {
 
-    /** The conditions that put a creature's attacks at a Disadvantage or give others Advantage against it. */
+    /**
+     * The conditions that put a creature's attacks at a Disadvantage or give others Advantage against it, for as long as they last.
+     * Prone is not one of them: whoever has it stands up before anything else, so that on its turn nothing hinders its attacks. The
+     * Advantage that others within 5 ft have against it until then is a gain that the policy does not count.
+     */
     private static final Set<Condition> HINDERING = EnumSet.of(
-            Condition.BLINDED, Condition.FRIGHTENED, Condition.POISONED, Condition.PRONE, Condition.RESTRAINED);
+            Condition.BLINDED, Condition.FRIGHTENED, Condition.POISONED, Condition.RESTRAINED);
 
     /** How much of a creature's output such a condition takes: Disadvantage costs about 0.4 of a 0.6 chance to hit. */
     static final double SHARE_HINDERED = 0.4;

@@ -390,13 +390,19 @@ class ConditionPolicyTest {
     @ParameterizedTest
     @CsvSource({
         "FRIGHTENED, START_OF_SOURCE_TURN, 12", "POISONED, END_OF_TARGET_TURN, 12", "BLINDED, END_OF_SOURCE_TURN, 12",
-        "PRONE, OPEN, 24", "RESTRAINED, MINUTE, 24",
+        "RESTRAINED, MINUTE, 24",
         "INCAPACITATED, START_OF_SOURCE_TURN, 30", "PARALYZED, MINUTE, 60", "STUNNED, END_OF_SOURCE_TURN, 30"
     })
     void anActionThatOnlyHindersIsUsedWhenItIsWorthMoreThanTheAttacks(Condition condition, Until until, int clawWorthTheSame) {
         SaveAction roar = roar(Cost.ACTION, null, Rider.of(condition, until));
         assertThat(roars(clawWorthTheSame, roar, threatening(HERO, at(11, 10)))).isFalse();
         assertThat(roars(clawWorthTheSame - 1, roar, threatening(HERO, at(11, 10)))).isTrue();
+    }
+
+    /** Whoever lies Prone stands up before it attacks, so a roar that only knocks down takes nothing from anybody's turn. */
+    @Test
+    void anActionThatOnlyKnocksDownIsWorthLessThanAnyClaw() {
+        assertThat(roars(1, roar(Cost.ACTION, null, Rider.of(Condition.PRONE, Until.OPEN)), threatening(HERO, at(11, 10)))).isFalse();
     }
 
     private static SaveAction weakeningBreath(Dice offDamage) {

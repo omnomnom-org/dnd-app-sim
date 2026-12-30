@@ -1437,8 +1437,8 @@ class MonsterDamageAuditTest {
                 .containsEntry("glabrezu", twice("Pincer, Pincer, [Pummel]"))
                 .containsEntry("marilith", twice(blades))
                 .containsEntry("mummy-lord", twice("Rotting Fist, [Dreadful Glare]"))
-                // What it flings lies Prone, and lightning deals more.
-                .containsEntry("kraken", List.of("Tentacle, Tentacle, [Fling]", "Tentacle, Tentacle, [Lightning Strike]"))
+                // What it flings only lies Prone, from which it stands up again, and lightning deals more.
+                .containsEntry("kraken", twice("Tentacle, Tentacle, [Lightning Strike]"))
                 // A part of its own that does nothing more to an opponent it has frightened or paralyzed.
                 .containsEntry("chuul", List.of("Pincer, Pincer, [Paralyzing Tentacles]", "Pincer, Pincer"))
                 .containsEntry("doppelganger", List.of("Slam, Slam, [Unsettling Visage]", "Slam, Slam"))
@@ -1446,7 +1446,8 @@ class MonsterDamageAuditTest {
                 .containsEntry("lamia", List.of("Claw, [Corrupting Touch]", "Claw, Claw"))
                 // In place of an attack: the one the text names, or else the last.
                 .containsEntry("chimera", twice("Ram, Bite, [Fire Breath]"))
-                .containsEntry("gladiator", List.of("Spear, Spear, [Shield Bash]", "Spear, Spear, Spear"))
+                // Not where what it adds is only that the opponent lies Prone: a third spear then deals more.
+                .containsEntry("gladiator", twice("Spear, Spear, Spear"))
                 .containsEntry("guardian-naga", twice("[Poisonous Spittle], [Poisonous Spittle]"))
                 .containsEntry("lion", twice("Rend, [Roar]"))
                 .containsEntry("salamander", List.of("Flame Spear, [Constrict]", "Flame Spear, Flame Spear"))
@@ -1466,10 +1467,10 @@ class MonsterDamageAuditTest {
                 .containsEntry("ancient-gold-dragon", List.of("Rend, Rend, [Weakening Breath]", "[Fire Breath]"))
                 .containsEntry("adult-gold-dragon", List.of("Rend, Rend, [Weakening Breath]", "[Fire Breath]"))
                 .containsEntry("young-gold-dragon", List.of("Rend, Rend, [Weakening Breath]", "[Fire Breath]"))
-                // A breath that pushes the opponent away and knocks it down, after the attacks it can still be reached with.
-                .containsEntry("ancient-bronze-dragon", List.of("Rend, Rend, [Repulsion Breath]", "[Lightning Breath]"))
-                .containsEntry("adult-bronze-dragon", List.of("Rend, Rend, [Repulsion Breath]", "[Lightning Breath]"))
-                .containsEntry("young-bronze-dragon", List.of("Rend, Rend, [Repulsion Breath]", "[Lightning Breath]"))
+                // A breath that pushes away and knocks down takes nothing from the next turn: the one that deals damage is used.
+                .containsEntry("ancient-bronze-dragon", twice("[Lightning Breath]"))
+                .containsEntry("adult-bronze-dragon", twice("[Lightning Breath]"))
+                .containsEntry("young-bronze-dragon", twice("[Lightning Breath]"))
                 // "It can replace two attacks with a use of Sleep Breath."
                 .containsEntry("young-brass-dragon", List.of("Rend, [Sleep Breath]", "[Fire Breath]"))
                 .containsEntry("horned-devil", twice("Searing Fork, Searing Fork, Searing Fork"))

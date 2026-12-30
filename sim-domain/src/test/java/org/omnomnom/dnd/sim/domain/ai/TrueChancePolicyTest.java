@@ -274,6 +274,19 @@ class TrueChancePolicyTest {
     }
 
     /**
+     * A shove for 5 and a claw worth 9.6. Restrained, the hero's attacks are hindered, and the shove is worth more; knocked Prone it
+     * stands up again before it attacks, and the shove is worth its damage alone.
+     */
+    @ParameterizedTest
+    @CsvSource({"RESTRAINED, Shove", "PRONE, Claw"})
+    void toKnockDownHindersNobodysAttacks(Condition condition, String deed) {
+        Combatant hero = new Combatant(spec("hero", Side.PARTY, EAST).saveBonuses(Map.of(Ability.DEX, FAILS))
+                .attacks(List.of(SureBlow.usual(AC, "Axe", AttackKind.MELEE, 50, DamageType.SLASHING).build())).build());
+        SaveAction shove = action("Shove", SaveAction.Cost.ACTION, new Area.Single(60), 5, false, Rider.of(condition, Rider.Until.OPEN));
+        assertThat(deeds(dragon(16, shove), hero)).containsExactly(deed);
+    }
+
+    /**
      * The hero to the west is listed first and would be the first of equals; with Evasion it takes half as much of a breath that a
      * success halves, and the cone turns to the other.
      */
