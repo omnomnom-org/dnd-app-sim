@@ -281,17 +281,19 @@ class WorthOfATurnTest {
 
     /**
      * A Fireball at a fighter that would wake the wizard asleep beside it does 42 for a slot of 4.5. It costs the two rounds
-     * the wizard would have slept: 42 while that one has a Fireball itself, and 13.2 when it has its Fire Bolt left.
+     * the wizard would have slept: 42 while that one has a Fireball itself, and 13.2 when it has its Fire Bolt left. The
+     * fighter stands in a corner of the field, the sleeper a step nearer to its middle, so that no point takes him alone.
      */
     @ParameterizedTest
     @CsvSource({"3, Fire Bolt", "0, Fireball"})
     void aSleepingCasterIsLeftAsleepForWhatItWouldCast(int sleepersSlots, String cast) {
         Combatant mage = caster(creature("mage", Side.ENEMY, 15, 5), 3, List.of(SpellCatalog.FIRE_BOLT), SpellCatalog.FIREBALL);
         Combatant sleeper = wizard(sleepersSlots);
+        sleeper.setPosition(new Cell(1, 1));
         sleeper.applyEffect(EffectSpec.of("mage", "Hypnotic Pattern", new Ending.Rounds(10), Condition.INCAPACITATED)
                 .limiting(Limits.NONE.withSpeed(Limits.Speed.ZERO).endingOnDamage()).heldBy("mage"));
 
-        EventLog log = turnOf(mage, fighter(6, 6), sleeper);
+        EventLog log = turnOf(mage, fighter(0, 0), sleeper);
 
         assertThat(log.of(CombatEvent.SpellCast.class)).extracting(CombatEvent.SpellCast::spell).containsExactly(cast);
     }
@@ -400,16 +402,19 @@ class WorthOfATurnTest {
         assertThat(attackedBy(new Combatant(hero(FIGHTER, 6, 5).attacks(List.of(sword(5))).build()), drake, knight)).containsExactly(KNIGHT);
     }
 
-    /** A Fireball at a knight does 42 and costs a slot, 4.5. The drake that sleeps beside it would breathe for 30 a turn, or bite for 6. */
+    /**
+     * A Fireball at a knight does 42 and costs a slot, 4.5. The drake that sleeps beside it would breathe for 30 a turn, or bite for 6.
+     * The knight stands in a corner of the field, the drake a step nearer to its middle, so that no point takes the knight alone.
+     */
     @ParameterizedTest
     @CsvSource({"true, Fire Bolt", "false, Fireball"})
     void aSleepingDrakeIsLeftAsleepForItsBreath(boolean breathes, String cast) {
         Combatant wizard = caster(hero(WIZARD, 15, 5), 3, List.of(SpellCatalog.FIRE_BOLT), SpellCatalog.FIREBALL);
-        Combatant drake = new Combatant(creature(DRAKE, Side.ENEMY, 5, 5).attacks(List.of(sword(10)))
+        Combatant drake = new Combatant(creature(DRAKE, Side.ENEMY, 1, 1).attacks(List.of(sword(10)))
                 .saveActions(breathes ? List.of(breath(40)) : List.of()).build());
         drake.applyEffect(EffectSpec.of(WIZARD, "Hypnotic Pattern", new Ending.Rounds(10), Condition.INCAPACITATED)
                 .limiting(Limits.NONE.withSpeed(Limits.Speed.ZERO).endingOnDamage()).heldBy(WIZARD));
-        Combatant knight = new Combatant(creature(KNIGHT, Side.ENEMY, 6, 6).attacks(List.of(sword(30))).build());
+        Combatant knight = new Combatant(creature(KNIGHT, Side.ENEMY, 0, 0).attacks(List.of(sword(30))).build());
 
         assertThat(turnOf(wizard, knight, drake).of(CombatEvent.SpellCast.class)).extracting(CombatEvent.SpellCast::spell).containsExactly(cast);
     }

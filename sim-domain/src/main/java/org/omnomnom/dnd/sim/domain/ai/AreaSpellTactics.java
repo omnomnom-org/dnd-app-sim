@@ -8,9 +8,7 @@ import java.util.stream.DoubleStream;
 import org.omnomnom.dnd.sim.domain.combat.Caught;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.Outlook;
-import org.omnomnom.dnd.sim.domain.combat.Sparing;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
-import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.core.AskedOnce;
 import org.omnomnom.dnd.sim.domain.grid.Area;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
@@ -18,11 +16,9 @@ import org.omnomnom.dnd.sim.domain.grid.GridMath;
 import org.omnomnom.dnd.sim.domain.grid.Placings;
 
 /**
- * Where a caster aims a spell with an area (Fireball), and what it expects of it. It aims at whom it goes for, as with any other
- * spell. When that would catch somebody of its own side, it looks for another opponent within the spell's range to aim at, and if that is no
- * better for its friends, for any other point ({@link Placings}); it takes the best for both sides. A cone goes from the caster, and at
- * whom it is best pointed is always looked for. A spell that holds those it catches (Hypnotic Pattern) is always aimed at the best of all
- * these, a friend in the way or not.
+ * Where a caster aims a spell with an area (Fireball), and what it expects of it. It takes what is best for both sides of aiming at whom it
+ * goes for, at another opponent within the spell's range, or at any other point ({@link Placings}). Of equals, whom it goes for comes first
+ * and the other point last.
  *
  * <p>Whom the spell catches by where it is aimed does not hang on the slot it is cast from. So one of these stands for the spell in all the
  * slots that a caster weighs one after the other, and looks at that once. It is good for as long as nobody has moved or changed.
@@ -123,17 +119,13 @@ final class AreaSpellTactics {
         // Every aim below comes back to the same creatures, and nothing changes before one of them is chosen.
         Measure measure = Weighed.once(asked);
         Aimed best = at(target).valued(measure);
-        boolean holds = spell.kind() instanceof SpellKind.Control;
-        if (!holds && !best.harms() && !(spell.area() instanceof Area.Cone)) {
-            return best;
-        }
         for (Combatant other : enemies) {
             if (other != target && isWithinRange(other)) {
                 Aimed there = at(other).valued(measure);
                 best = there.value() > best.value() ? there : best;
             }
         }
-        return holds || Sparing.looksFurther(best.harms()) ? orAtAPoint(best, target, measure) : best;
+        return orAtAPoint(best, target, measure);
     }
 
     /** Aimed at whatever point is best from where the caster stands, if that is better. It goes for {@code target} if it catches that one there. */

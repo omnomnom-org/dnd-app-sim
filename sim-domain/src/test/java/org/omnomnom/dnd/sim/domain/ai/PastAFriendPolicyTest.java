@@ -37,8 +37,8 @@ import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
 import org.omnomnom.dnd.sim.testsupport.HalfSaves;
 
 /**
- * With a friend in the way of an area, whoever uses it aims past him, and a monster walks round him first: as far as it takes to spare
- * him and no farther. With nobody in the way everything is aimed at an opponent. A creature that saves does so against 15, at even odds
+ * Whoever uses an area aims it where it does the most for both sides, past a friend in the way, and a monster walks there first: round
+ * the friend, or to where it catches more, and no farther than it takes. A creature that saves does so against 15, at even odds
  * with the die that this seed throws; what it takes is 28 or 14, so whoever has less than all its Hit Points was in the area.
  */
 class PastAFriendPolicyTest {
@@ -113,15 +113,27 @@ class PastAFriendPolicyTest {
         assertThat(log.of(CombatEvent.CaughtFriends.class)).isEmpty();
     }
 
-    /** Between the group and the straggler there is a point that catches all. It is only looked for when a friend stands beside the group. */
+    /** Two that stand 35 ft apart, with nobody in the way: a point between them takes both. */
+    @Test
+    void aFireballGoesOffBetweenTwoThatStandApart() {
+        Combatant one = monster("one", 16, 8);
+        Combatant other = monster("other", 23, 8);
+        EventLog log = turnOf(FIELD, caster(2, 8, 3, fireball()), one, other);
+        assertThat(log.of(CombatEvent.SpellCast.class)).singleElement().extracting(CombatEvent.SpellCast::targets).isEqualTo(2);
+        assertThat(List.of(isHurt(one), isHurt(other))).containsExactly(true, true);
+    }
+
+    /** Between the group and the straggler there is a point that catches all. It is found with a friend beside the group or without. */
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
-    void onlyAFriendInTheWayMakesItLookForThePoint(boolean inTheWay) {
+    void thePointThatCatchesAllIsFoundWithOrWithoutAFriendInTheWay(boolean inTheWay) {
         Combatant straggler = monster("straggler", 24, 5);
         Combatant[] group = {monster("g1", 16, 5), monster("g2", 16, 6), monster("g3", 16, 4)};
-        turnOf(FIELD, caster(2, 5, 3, fireball()), hero("fighter", inTheWay ? 15 : 2, inTheWay ? 5 : 14), group[0], group[1], group[2], straggler);
-        assertThat(group).allMatch(PastAFriendPolicyTest::isHurt);
-        assertThat(isHurt(straggler)).isEqualTo(inTheWay);
+        Combatant fighter = hero("fighter", inTheWay ? 15 : 2, inTheWay ? 5 : 14);
+        turnOf(FIELD, caster(2, 5, 3, fireball()), fighter, group[0], group[1], group[2], straggler);
+        assertThat(group).isNotEmpty().allMatch(PastAFriendPolicyTest::isHurt);
+        assertThat(isHurt(straggler)).isTrue();
+        assertThat(isHurt(fighter)).isFalse();
     }
 
     /** The same for a monster's sphere: both sides look by one rule. */
@@ -133,8 +145,8 @@ class PastAFriendPolicyTest {
         Combatant kobold = monster("kobold", inTheWay ? 15 : 2, inTheWay ? 5 : 14);
         turnOf(FIELD, new Combatant(dragon(1, breath(Cost.ACTION, new Area.Sphere(20, 150))).speedFt(0).build()), group[0], group[1], group[2],
                 straggler, kobold);
-        assertThat(group).allMatch(PastAFriendPolicyTest::isHurt);
-        assertThat(isHurt(straggler)).isEqualTo(inTheWay);
+        assertThat(group).isNotEmpty().allMatch(PastAFriendPolicyTest::isHurt);
+        assertThat(isHurt(straggler)).isTrue();
         assertThat(isHurt(kobold)).isFalse();
     }
 
@@ -215,26 +227,39 @@ class PastAFriendPolicyTest {
     }
 
     /**
-     * From behind them its breath would catch both heroes and no kobold. But from here, were no kobold in the way, it would catch one, and no
-     * place is worth more than that: it stays, and breathes at the one that it can catch alone.
+     * From behind them its breath catches both heroes and no kobold. From here, were no kobold in the way, it would catch one: it goes all
+     * the same, since a place is worth what the breath does from it to both sides.
      */
     @Test
-    void aPlaceIsWorthNoMoreThanWhatItSpares() {
+    void aPlaceIsWorthWhatTheBreathDoesFromIt() {
         Combatant one = hero("one", 13, 5);
         Combatant two = hero("two", 13, 7);
         Combatant kobold = monster("kobold", 12, 5);
         EventLog log = turnOf(FIELD, new Combatant(dragon(1, breath(Cost.ACTION, new Area.Cone(30))).speedFt(60).build()), one, two, kobold);
-        assertThat(deedOrMove(log)).isInstanceOf(CombatEvent.AbilityUse.class);
-        assertThat(List.of(isHurt(one), isHurt(two), isHurt(kobold))).containsExactly(false, true, false);
+        assertThat(deedOrMove(log)).isInstanceOfSatisfying(CombatEvent.Move.class,
+                move -> assertThat(move.to()).isEqualTo(new Cell(12, 3)));
+        assertThat(log.of(CombatEvent.AbilityUse.class)).singleElement()
+                .extracting(CombatEvent.AbilityUse::targets, CombatEvent.AbilityUse::damage).containsExactly(2, 56);
+        assertThat(List.of(isHurt(one), isHurt(two), isHurt(kobold))).containsExactly(true, true, false);
     }
 
     private static CombatEvent deedOrMove(EventLog log) {
         return log.events().stream().filter(e -> e instanceof CombatEvent.Move || e instanceof CombatEvent.AbilityUse).findFirst().orElseThrow();
     }
 
-    /** One that nobody is in the way of stays where it is, though a step would bring a second hero into its breath. */
+    /** From where it stands a burst about the dragon takes one of the two heroes, two cells aside both, though nobody is in its way. */
     @Test
-    void withNobodyInTheWayItDoesNotGoForASecondHero() {
+    void aDragonGoesWhereItCatchesASecondHero() {
+        Combatant one = hero("one", 13, 5);
+        Combatant two = hero("two", 13, 10);
+        EventLog log = turnOf(FIELD, new Combatant(dragon(1, breath(Cost.ACTION, new Area.Emanation(15))).build()), one, two);
+        assertThat(deedOrMove(log)).isInstanceOfSatisfying(CombatEvent.Move.class, move -> assertThat(move.costFt()).isEqualTo(10));
+        assertThat(List.of(isHurt(one), isHurt(two))).containsExactly(true, true);
+    }
+
+    /** Two heroes 15 ft apart are more than a cone of 15 ft takes from anywhere: it breathes at one from where it stands. */
+    @Test
+    void itDoesNotGoWhereNoPlaceCatchesBoth() {
         Combatant one = hero("one", 12, 5);
         Combatant two = hero("two", 12, 8);
         EventLog log = turnOf(FIELD, new Combatant(dragon(1, breath(Cost.ACTION, new Area.Cone(15))).build()), one, two);

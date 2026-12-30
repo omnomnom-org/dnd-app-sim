@@ -289,13 +289,13 @@ class TrueChancePolicyTest {
 
     /**
      * The hero to the west is listed first and would be the first of equals; with Evasion it takes half as much of a breath that a
-     * success halves, and the cone turns to the other.
+     * success halves, and the cone turns to the other. They stand 40 ft apart, so that no cone of 30 ft takes both.
      */
     @ParameterizedTest
     @CsvSource({"true, true, 1000, 988", "false, true, 988, 1000", "true, false, 988, 1000"})
     void theBreathTurnsFromTheOneWithEvasion(boolean evasion, boolean half, int rogue, int other) {
-        Combatant west = saver("rogue", WEST, FAILS, evasion ? new Feature[] {new EvasionFeature()} : new Feature[0]);
-        Combatant east = saver("other", EAST, FAILS);
+        Combatant west = saver("rogue", new Cell(16, 20), FAILS, evasion ? new Feature[] {new EvasionFeature()} : new Feature[0]);
+        Combatant east = saver("other", new Cell(24, 20), FAILS);
         turnOf(dragon(2, breath(12, half)), west, east);
         assertThat(List.of(west.hp(), east.hp())).containsExactly(rogue, other);
     }

@@ -141,6 +141,14 @@ class MonsterDamageAuditTest {
         return Objects.requireNonNull(monsters.get(slug), slug);
     }
 
+    /** The compiled monster with no Speed: with several opponents there may be a cell that it would walk to, to catch more of them. */
+    private static MonsterTemplate standingStill(MonsterTemplate t) {
+        return new MonsterTemplate(
+                t.slug(), t.name(), t.cr(), t.ac(), t.maxHp(), t.abilities(), 0, t.saveBonuses(), t.damageResponses(),
+                t.attacks(), t.legendaryActions(), t.creatureType(), t.demon(), t.conditionImmunities(), t.routines(),
+                t.legendaryOptions(), t.features(), t.fidelity(), t.saveActions(), t.specialMoves(), t.selfSpells());
+    }
+
     /** The compiled monster without what it casts, in its routines, among its own actions and among its legendary options. */
     private static MonsterTemplate withoutSpells(MonsterTemplate t) {
         List<AttackRoutine> routines = t.routines().stream().map(r -> new AttackRoutine(r.slots().stream().map(slot -> new AttackRoutine.Slot(
@@ -669,7 +677,7 @@ class MonsterDamageAuditTest {
         },
         /**
          * Three, each on a cell of its own, as in any fight: two in a row to the east, 5 ft and 10 ft away, and one
-         * 10 ft to the north. The monster stands next to the first and never needs to move. A single-target action
+         * 10 ft to the north. The monster stands next to the first and has no Speed here ({@link #standingStill}). A single-target action
          * affects one creature. A cone or a line aimed east covers the row as far as it is long, so both of the pair
          * when it is 10 ft or longer; the third stands at a right angle to that aim, and aimed at the third it catches
          * the third alone. An emanation reaches the first at 5 ft and the other two at 10 ft. A sphere centred on the
@@ -795,7 +803,8 @@ class MonsterDamageAuditTest {
      */
     private static List<CombatEvent> fight(MonsterTemplate template, Opponents opponents, int armorClass, Map<Ability, Integer> targetSaveBonuses,
             boolean seeing, long seed, int rounds) {
-        Combatant monster = MonsterCompiler.spawn(template, new MonsterCompiler.Placement(MONSTER, Side.ENEMY, MONSTERS_CELL));
+        Combatant monster = MonsterCompiler.spawn(opponents == Opponents.ONE ? template : standingStill(template),
+                new MonsterCompiler.Placement(MONSTER, Side.ENEMY, MONSTERS_CELL));
         List<Combatant> all = new ArrayList<>(List.of(monster));
         for (Cell cell : opponents.cells) {
             Combatant opponent = target(all.size() == 1 ? "target" : "target-" + all.size(), cell, armorClass, targetSaveBonuses);

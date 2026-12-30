@@ -316,17 +316,19 @@ class SpellTurnPolicyTest {
      * A Fireball that would also wake two patterned creatures is thrown only when it is still worth more than the
      * cantrip. It averages 28, 21 a target at the assumed save; waking a swordsman costs two rounds of its 24.5, six
      * in ten of which hit. With one creature up beside the two asleep it is worth 63 less 58.8 for the waking and 4.5 for the
-     * slot, less than nothing: the cantrip is cast. With three up it is worth 42 more, and is thrown.
+     * slot, less than nothing: the cantrip is cast. With three up it is worth 42 more, and is thrown. All stand in a
+     * corner of the field, the two asleep a step nearer to its middle, so that no point of the Fireball takes one of the
+     * others without them.
      */
     @ParameterizedTest
     @CsvSource({"1, Fire Bolt", "3, Fireball"})
     void anAreaIsThrownOverTheSleepingOnlyWhenThoseItCatchesAwakeAreWorthTheWaking(int awake, String cast) {
-        Combatant wizard = wizard(at(1, 5), SpellCatalog.FIREBALL);
+        Combatant wizard = wizard(at(10, 5), SpellCatalog.FIREBALL);
         List<Combatant> others = new ArrayList<>();
-        others.add(patterned("asleep-1", at(14, 4), 200, sword(20)));
-        others.add(patterned("asleep-2", at(14, 6), 200, sword(20)));
+        others.add(patterned("asleep-1", at(28, 0), 200, sword(20)));
+        others.add(patterned("asleep-2", at(28, 2), 200, sword(20)));
         for (int i = 0; i < awake; i++) {
-            others.add(creature("awake-" + i, Side.ENEMY, at(13, 4 + i), 200, sword(10)));
+            others.add(creature("awake-" + i, Side.ENEMY, at(29, i), 200, sword(10)));
         }
 
         EventLog log = turn(wizard, others.toArray(Combatant[]::new));
@@ -676,9 +678,10 @@ class SpellTurnPolicyTest {
     @Test
     void whenTheFirstSpellDropsTheTargetTheCantripGoesAtTheBestOfTheOthers() {
         Combatant sorcerer = sorcerer(at(1, 5), SpellCatalog.FIREBALL);
-        Combatant falls = target(FOE, at(7, 5), 15, 14, 5);
-        Combatant whole = target("whole", at(14, 3), 200, 5);
-        Combatant wounded = target("wounded", at(14, 8), 100, 5);
+        // No point of the Fireball takes two of them, and it is worth no more at either of the others than at the one that falls.
+        Combatant falls = target(FOE, at(7, 5), 15, 22, 5);
+        Combatant whole = target("whole", at(16, 0), 200, 5);
+        Combatant wounded = target("wounded", at(16, 11), 100, 5);
 
         EventLog log = turn(sorcerer, falls, whole, wounded);
 
@@ -697,9 +700,10 @@ class SpellTurnPolicyTest {
     @ValueSource(booleans = {true, false})
     void whenNobodyWorthItIsLeftInRangeTheCantripIsNotThrown(boolean oneSleepsInRange) {
         Combatant sorcerer = sorcerer(at(1, 5), SpellCatalog.FIREBALL);
-        Combatant falls = target(FOE, at(6, 5), 15, 14, 5);
+        Combatant falls = target(FOE, at(6, 5), 15, 22, 5);
+        // No point of the Fireball takes two of them, and it is worth no more at either of the others than at the one that falls.
         Combatant far = target("far", at(29, 5), 200, 5);
-        Combatant asleep = patterned("asleep", at(14, 5), 200, sword(5));
+        Combatant asleep = patterned("asleep", at(16, 5), 200, sword(5));
 
         EventLog log = oneSleepsInRange ? turn(sorcerer, falls, far, asleep) : turn(sorcerer, falls, far);
 

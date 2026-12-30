@@ -27,8 +27,8 @@ public record Aim(List<Cell> cells, double value, boolean harms) {
 
     /**
      * The aim that makes the action worth the most, among the cells of the conscious opponents; the first of equally good aims wins.
-     * What each opponent caught is worth is added up, and the harm to each of the creature's own side is taken off that. If the best of
-     * these catches one of its own side, the action is aimed at any other point that is worth more ({@link Stakes#bestPoint}). A spell for
+     * What each opponent caught is worth is added up, and the harm to each of the creature's own side is taken off that. The action is
+     * aimed at any other point that is worth more than the best of these ({@link Stakes#bestPoint}). A spell for
      * several creatures is aimed at those it is worth the most against, and at nobody it is worth nothing against. Empty when no aim
      * catches an opponent. Whether the action is ready is not asked.
      *
@@ -48,7 +48,7 @@ public record Aim(List<Cell> cells, double value, boolean harms) {
             atThePoint(outlook, action, opponent.position(), won, lost).ifPresent(aims::add);
         }
         Optional<Aim> best = Picks.firstMax(aims, Aim::value);
-        if (best.isEmpty() || !Sparing.looksFurther(best.get().harms())) {
+        if (best.isEmpty()) {
             return best;
         }
         return stakes(outlook.self(), outlook.openTo(action), won, lost).bestPoint(action.area(), outlook.self().position(), outlook.grid())
