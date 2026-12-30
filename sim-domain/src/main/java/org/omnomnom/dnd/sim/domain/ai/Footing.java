@@ -67,6 +67,11 @@ record Footing(Combatant self, boolean beset, boolean hasBonusAction, Combatant 
         return new Footing(null, false, true, asker, true);
     }
 
+    /** The same footing, with somebody to ask about a save. */
+    Footing seenBy(Outlook by) {
+        return new Footing(self, beset, hasBonusAction, target, feared, by);
+    }
+
     /** The same footing, for attacks at {@code victim}. */
     Footing against(Combatant victim) {
         return new Footing(self, beset, hasBonusAction, victim, feared, outlook);
@@ -92,7 +97,13 @@ record Footing(Combatant self, boolean beset, boolean hasBonusAction, Combatant 
     /** What a spell is expected to do to the target that does not hang on a hit: something on a miss, and the burst either way. */
     private double besidesTheHit(AttackProfile spell, double chance) {
         SaveAction burst = spell.casting().burst();
-        return spell.averageOnAMissTo(target) * (1 - chance) + (burst == null ? 0 : SaveActionTactics.expectedDamage(burst, target));
+        return spell.averageOnAMissTo(target) * (1 - chance) + (burst == null ? 0 : burstAtTheTarget(burst));
+    }
+
+    private double burstAtTheTarget(SaveAction burst) {
+        return outlook == null || feared
+                ? SaveActionTactics.assumedDamage(burst, target)
+                : SaveActionTactics.expectedDamage(outlook, burst, target);
     }
 
     /**

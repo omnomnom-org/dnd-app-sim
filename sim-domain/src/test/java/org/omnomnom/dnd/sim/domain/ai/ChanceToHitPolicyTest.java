@@ -35,6 +35,7 @@ import org.omnomnom.dnd.sim.domain.grid.Area;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
 import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
+import org.omnomnom.dnd.sim.testsupport.HalfSaves;
 
 /**
  * What a creature does differently against somebody easy to hit and somebody hard to hit. Each test has one choice and the
@@ -95,7 +96,7 @@ class ChanceToHitPolicyTest {
         all.addAll(List.of(others));
         EventLog log = new EventLog();
         Encounter fight = Encounter.builder(Grid.open(40, 12), all, new LabeledRandom(11))
-                .policyFor(c -> c == actor ? TacticalPolicy.DEFAULT : TurnPolicy.IDLE).sink(log).build();
+                .policyFor(c -> c == actor ? HalfSaves.told(TacticalPolicy.DEFAULT) : TurnPolicy.IDLE).sink(log).build();
         fight.rollInitiative();
         fight.runRound();
         return log;

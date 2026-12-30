@@ -36,6 +36,7 @@ import org.omnomnom.dnd.sim.domain.grid.Area;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
 import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
+import org.omnomnom.dnd.sim.testsupport.HalfSaves;
 
 /**
  * How the policy plays a routine with save actions in it: part by part, each the better of its attack and its save action. A
@@ -46,7 +47,7 @@ class RoutineSaveActionPolicyTest {
     /** Everybody's Armor Class. By what the policy counts {@link SureBlow#even} hits it half the time. */
     private static final int AC = 15;
     private static final String BEAST = "beast";
-    private static final TurnPolicy POLICY = TacticalPolicy.DEFAULT;
+    private static final TurnPolicy POLICY = HalfSaves.told(TacticalPolicy.DEFAULT);
     private static final AttackProfile CLAW = claw("Claw", 20);
     private static final AttackProfile BITE = claw("Bite", 30);
     private static final int STURDY = 1000;

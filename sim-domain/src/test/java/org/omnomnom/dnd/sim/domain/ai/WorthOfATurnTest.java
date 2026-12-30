@@ -45,6 +45,7 @@ import org.omnomnom.dnd.sim.domain.grid.Area;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
 import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
+import org.omnomnom.dnd.sim.testsupport.HalfSaves;
 
 /**
  * What a turn of a creature is worth, by which the others choose whom to attack and whose turns to deny: the more of its
@@ -168,7 +169,7 @@ class WorthOfATurnTest {
         all.addAll(List.of(others));
         EventLog log = new EventLog();
         Encounter fight = Encounter.builder(Grid.open(20, 12), all, new LabeledRandom(11))
-                .policyFor(c -> c == actor ? TacticalPolicy.DEFAULT : TurnPolicy.IDLE).sink(log).build();
+                .policyFor(c -> c == actor ? HalfSaves.told(TacticalPolicy.DEFAULT) : TurnPolicy.IDLE).sink(log).build();
         fight.rollInitiative();
         fight.runRound();
         return log;
@@ -367,7 +368,7 @@ class WorthOfATurnTest {
                 .position(new Cell(9, 6)).attacks(List.of(sword(10))).saveActions(List.of(breath)));
         Combatant cleric = caster(hero("cleric", 5, 5), 2, List.of(), SpellCatalog.HOLD_PERSON);
         TurnPolicy breathes = api -> api.useSaveAction(breath, cleric.position());
-        Map<String, TurnPolicy> policies = Map.of(DRAKE, breathes, "cleric", TacticalPolicy.DEFAULT);
+        Map<String, TurnPolicy> policies = Map.of(DRAKE, breathes, "cleric", HalfSaves.told(TacticalPolicy.DEFAULT));
         EventLog log = new EventLog();
         Encounter fight = Encounter.builder(Grid.open(20, 12), List.of(cleric, knight, drake), new LabeledRandom(11))
                 .policyFor(c -> policies.getOrDefault(c.id(), TurnPolicy.IDLE)).sink(log).build();

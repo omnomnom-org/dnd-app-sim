@@ -41,6 +41,7 @@ import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
 import org.omnomnom.dnd.sim.domain.grid.GridMath;
 import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
+import org.omnomnom.dnd.sim.testsupport.HalfSaves;
 
 /**
  * One spell at a time, as the shared policy plays it: what a caster does with the one spell slot of its turn, and how
@@ -60,7 +61,7 @@ class SpellTurnPolicyTest {
     private static final String FIRE_BOLT = "Fire Bolt";
     private static final int POINTS = 6;
 
-    private static final TurnPolicy POLICY = TacticalPolicy.DEFAULT;
+    private static final TurnPolicy POLICY = HalfSaves.told(TacticalPolicy.DEFAULT);
 
     private static Cell at(int x, int y) {
         return new Cell(x, y);

@@ -70,6 +70,7 @@ import org.omnomnom.dnd.sim.domain.grid.Area;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
 import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
+import org.omnomnom.dnd.sim.testsupport.HalfSaves;
 import org.omnomnom.dnd.sim.domain.rng.Rng;
 
 /**
@@ -116,8 +117,8 @@ class MonsterDamageAuditTest {
      */
     private static final int ABOVE_THE_BONUS = 9;
     /**
-     * The chance of a failed saving throw the policy assumes when it values a save action. The policy keeps the figure
-     * to itself ({@code TacticalPolicy.ASSUMED_SAVE_FAIL} is not public), so it is repeated here.
+     * The chance of a failed saving throw that the policy is told in these fights ({@link HalfSaves}), so that what it chooses does
+     * not turn on how likely the opponents are to save: they make every save, or fail every save.
      */
     private static final double ASSUMED_SAVE_FAIL = 0.5;
     /** How many rounds the turn audit plays: enough for a spent Recharge action to come back, usually more than once. */
@@ -803,7 +804,7 @@ class MonsterDamageAuditTest {
             }
             all.add(opponent);
         }
-        return playedBy(opponents.ground(), all, seed, rounds, TacticalPolicy.DEFAULT);
+        return playedBy(opponents.ground(), all, seed, rounds, HalfSaves.told(TacticalPolicy.DEFAULT));
     }
 
     /** An opponent that is easy to hit, that no damage of these fights fells and nothing turns to stone, which would end the fight as well. */
@@ -1490,7 +1491,7 @@ class MonsterDamageAuditTest {
         Combatant dangerous = new Combatant(target("target", new Cell(5, 4), armorClass, everySave(-BEYOND_ANY_DC)).spec().toBuilder().attacks(List.of(doom)).build());
         List<List<String>> turns = new ArrayList<>();
         // With this seed every attack hits that has to take hold of the opponent for the action after it.
-        for (CombatEvent event : playedBy(List.of(monster, dangerous), 13, 2, TacticalPolicy.DEFAULT)) {
+        for (CombatEvent event : playedBy(List.of(monster, dangerous), 13, 2, HalfSaves.told(TacticalPolicy.DEFAULT))) {
             switch (event) {
                 case CombatEvent.Round round -> turns.add(new ArrayList<>());
                 case CombatEvent.Attack attack -> turns.getLast().add(attack.weapon());
@@ -1509,7 +1510,7 @@ class MonsterDamageAuditTest {
             Combatant prone = target("target", new Cell(5, 4), everySave(-BEYOND_ANY_DC));
             prone.addCondition(Condition.PRONE);
             List<String> deeds = new ArrayList<>();
-            for (CombatEvent event : playedBy(List.of(monster, prone), 7, 2, TacticalPolicy.DEFAULT)) {
+            for (CombatEvent event : playedBy(List.of(monster, prone), 7, 2, HalfSaves.told(TacticalPolicy.DEFAULT))) {
                 if (event instanceof CombatEvent.Attack attack) {
                     deeds.add(attack.weapon());
                 } else if (event instanceof CombatEvent.AbilityUse use) {
@@ -1718,7 +1719,7 @@ class MonsterDamageAuditTest {
             ally.stabilize(); // so that no death save brings it back to its feet
             all.add(ally);
         }
-        return playedBy(all, seed, 1, TacticalPolicy.DEFAULT).stream()
+        return playedBy(all, seed, 1, HalfSaves.told(TacticalPolicy.DEFAULT)).stream()
                 .filter(CombatEvent.Attack.class::isInstance).map(CombatEvent.Attack.class::cast).findFirst().orElseThrow();
     }
 

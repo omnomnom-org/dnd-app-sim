@@ -20,29 +20,33 @@ final class OwnSide {
     private OwnSide() {}
 
     /**
+     * What an area does to somebody: the damage a failed save costs on average, what a successful one still does, and the chance of
+     * failing. Damage of a type that it is immune to is none and, as for an opponent, any other is all of it, whatever Resistance or
+     * Vulnerability it has to that.
+     */
+    record Blow(double failed, double saved, double fails) {}
+
+    /**
      * The harm of an area to {@code friend}.
      *
      * @param worth what it would be worth to do this to an opponent like it
-     * @param damage what a failed save costs it on average: nothing of a type that it is immune to and, as for an opponent, all of
-     *     any other, whatever Resistance or Vulnerability it has to that
-     * @param halfOnSuccess whether a successful one costs it half of that
      */
-    static double harm(Outlook outlook, Combatant friend, double worth, double damage, boolean halfOnSuccess) {
-        if (damage <= 0) {
+    static double harm(Outlook outlook, Combatant friend, double worth, Blow blow) {
+        if (blow.failed() <= 0) {
             return worth;
         }
         if (friend.isDying()) {
             return nextTurns(outlook, friend) / DEATH_SAVES;
         }
-        double chance = chanceToDrop(friend.hp() + friend.tempHp(), damage, halfOnSuccess);
+        double chance = chanceToDrop(friend.hp() + friend.tempHp(), blow);
         return chance > 0 && friend.isInTheFight() ? worth + chance * nextTurns(outlook, friend) : worth;
     }
 
-    private static double chanceToDrop(int left, double damage, boolean halfOnSuccess) {
-        if (damage < left) {
+    private static double chanceToDrop(int left, Blow blow) {
+        if (blow.failed() < left) {
             return 0;
         }
-        return halfOnSuccess && damage / 2 >= left ? 1 : TacticalPolicy.ASSUMED_SAVE_FAIL;
+        return blow.saved() >= left ? 1 : blow.fails();
     }
 
     private static double nextTurns(Outlook outlook, Combatant friend) {

@@ -58,6 +58,7 @@ import org.omnomnom.dnd.sim.domain.grid.Grid;
 import org.omnomnom.dnd.sim.domain.opt.genome.Genomes;
 import org.omnomnom.dnd.sim.domain.opt.genome.MartialCatalog;
 import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
+import org.omnomnom.dnd.sim.testsupport.HalfSaves;
 import org.omnomnom.dnd.sim.testsupport.ReferenceBuilds;
 
 /**
@@ -107,7 +108,7 @@ class WhatAHitAddsTest {
         all.addAll(List.of(others));
         EventLog log = new EventLog();
         Encounter fight = Encounter.builder(Grid.open(20, 12), all, new LabeledRandom(11))
-                .policyFor(c -> c == actor ? TacticalPolicy.DEFAULT : TurnPolicy.IDLE).sink(log).build();
+                .policyFor(c -> c == actor ? HalfSaves.told(TacticalPolicy.DEFAULT) : TurnPolicy.IDLE).sink(log).build();
         fight.rollInitiative();
         fight.runRound();
         return log;

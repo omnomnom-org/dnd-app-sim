@@ -41,6 +41,7 @@ import org.omnomnom.dnd.sim.domain.grid.Area;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
 import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
+import org.omnomnom.dnd.sim.testsupport.HalfSaves;
 
 /**
  * An area that catches friends is worth what it does to the opponents less what it does to them, and one that is worth nothing is not
@@ -107,7 +108,7 @@ class OwnSidePolicyTest {
         List<Combatant> all = new ArrayList<>(List.of(active));
         all.addAll(List.of(others));
         EventLog log = new EventLog();
-        Encounter.builder(FIELD, all, new LabeledRandom(7)).policyFor(c -> c == active ? TacticalPolicy.DEFAULT : TurnPolicy.IDLE)
+        Encounter.builder(FIELD, all, new LabeledRandom(7)).policyFor(c -> c == active ? HalfSaves.told(TacticalPolicy.DEFAULT) : TurnPolicy.IDLE)
                 .sink(log).build().runRound();
         return log;
     }

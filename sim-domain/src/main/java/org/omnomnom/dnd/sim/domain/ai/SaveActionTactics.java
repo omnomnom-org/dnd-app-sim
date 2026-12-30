@@ -14,6 +14,7 @@ import org.omnomnom.dnd.sim.domain.combat.Limits;
 import org.omnomnom.dnd.sim.domain.combat.Outlook;
 import org.omnomnom.dnd.sim.domain.combat.Rider;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction;
+import org.omnomnom.dnd.sim.domain.combat.SavingThrow;
 import org.omnomnom.dnd.sim.domain.combat.Sparing;
 import org.omnomnom.dnd.sim.domain.combat.TurnApi;
 import org.omnomnom.dnd.sim.domain.core.Condition;
@@ -27,8 +28,8 @@ import org.omnomnom.dnd.sim.domain.grid.Stakes;
  * How the shared policy plays a creature's actions that force saving throws (a breath weapon, a burst, a gaze, a roar):
  * what one is worth, where to aim it, and when to use it rather than attack.
  *
- * <p>A save action is valued the way a hero's spells are: the damage one creature is expected to take, with the policy's
- * assumed chance of a failed save, capped at what the creature has left, and what a failed save does to it beyond
+ * <p>A save action is valued the way a hero's spells are: the damage one creature is expected to take, with the chance that it
+ * fails the save as the engine would roll it ({@link Outlook#chanceToFail}), capped at what the creature has left, and what a failed save does to it beyond
  * damage ({@link #worthBeyondDamage}), summed over the opponents the area would catch, less the harm to those of its own side
  * ({@link OwnSide}). Who an aim would catch is always
  * asked of the engine ({@link TurnApi#caught}) and never worked out here, so what is valued is what a use
@@ -62,7 +63,8 @@ import org.omnomnom.dnd.sim.domain.grid.Stakes;
  *   <li>A creature with no attacks does not move while its save actions are spent.
  *   <li>Whom to attack is chosen by attacks and the spells of a caster with slots, not by save actions; those count for what a
  *       turn is worth to deny ({@link #feared}), one creature caught.
- *   <li>That somebody may roll a failed save again (Indomitable, Countercharm) is not counted: everybody fails half the time.
+ *   <li>That a creature may spend something of its own to roll a failed save again (Indomitable, Disciplined Survivor) is not
+ *       counted. An ally's Reaction (Countercharm) is, but for every creature an area catches, though it helps only one of them.
  *   <li>An action whose failed save only slows its victims, takes their Reactions or leaves them one of their action and
  *       their Bonus Action is worth nothing beside its damage, and one without damage is then not used. The same goes for one
  *       that lowers their Armor Class, their attack rolls or their saves to keep a concentration.
@@ -362,8 +364,13 @@ final class SaveActionTactics {
         if (friend == outlook.self() && action.needsConcentration() && incapacitates(action)) {
             return OwnSide.NEVER;
         }
-        double damage = action.averageDamageTo(friend) + action.averageLaterDamageTo(friend);
-        return OwnSide.harm(outlook, friend, worth(outlook, action, friend), damage, action.halfOnSuccess());
+        double damage = action.averageDamageTo(friend);
+        double later = action.averageLaterDamageTo(friend);
+        boolean evades = action.halfOnSuccess() && friend.evades(action.save());
+        double failed = evades ? (damage + later) / 2 : damage + later;
+        double saved = action.halfOnSuccess() && !evades ? damage / 2 : 0;
+        return OwnSide.harm(outlook, friend, worth(outlook, action, friend),
+                new OwnSide.Blow(failed, saved, chanceToFail(outlook, action, friend)));
     }
 
     private static boolean incapacitates(SaveAction action) {
@@ -379,12 +386,13 @@ final class SaveActionTactics {
         if (action.needsConcentration() && outlook.self().concentratingOn() != null) {
             return 0;
         }
-        return Math.min(expectedDamage(action, victim), mostDamage) + worthBeyondDamage(outlook, action, victim);
+        return Math.min(expectedDamage(outlook, action, victim), mostDamage) + worthBeyondDamage(outlook, action, victim);
     }
 
     /**
      * What a failed save does to the creature beyond damage, in damage prevented, as the policy values a control spell:
-     * what its turns are worth while the effect lasts ({@link #turns}), at the assumed chance that it fails. An effect that keeps it
+     * what its turns are worth while the effect lasts ({@link #turns}), at the chance that it fails and gets the effect
+     * ({@link SpellReach#chanceToFailBeyondDamage}). An effect that keeps it
      * from acting, or has it grovel or run with somewhere to run to, denies whole turns ({@link TacticalPolicy#worthOfATurn(Outlook,
      * Combatant)}). One that puts its attacks at a Disadvantage or gives others Advantage against it denies two fifths of its attacks,
      * of those with a weapon or a spell ({@link TacticalPolicy#worthOfItsAttacks}), and nothing of a spell that asks for a save. One that
@@ -397,11 +405,13 @@ final class SaveActionTactics {
             return 0;
         }
         double worth = 0;
+        double fails = action.onFail().isEmpty() ? 0
+                : SpellReach.chanceToFailBeyondDamage(outlook, SavingThrow.askedBy(action, victim), victim);
         for (Rider rider : action.onFail()) {
             Rider felt = rider.isNothingNewTo(victim) ? null : rider.feltOnTheTurnOf(victim).orElse(null);
             if (felt != null) {
                 double denied = denied(outlook, felt, victim) + weakening(outlook, felt.limits().penalties(), victim);
-                worth += TacticalPolicy.ASSUMED_SAVE_FAIL * turns(outlook, felt, victim) * denied;
+                worth += fails * turns(outlook, felt, victim) * denied;
             }
         }
         return worth;
@@ -450,19 +460,38 @@ final class SaveActionTactics {
         };
     }
 
-    /**
-     * The damage a creature in the area is expected to take, at the policy's assumed chance of a failed save. What a spell does
-     * later it does to whoever failed.
-     */
-    static double expectedDamage(SaveAction action, Combatant victim) {
-        return expected(action, action.averageDamageTo(victim), action.averageLaterDamageTo(victim));
+    /** The damage a creature in the area is expected to take. What a spell does later it does to whoever failed. */
+    static double expectedDamage(Outlook outlook, SaveAction action, Combatant victim) {
+        boolean evades = action.halfOnSuccess() && victim.evades(action.save());
+        return expected(action, action.averageDamageTo(victim), action.averageLaterDamageTo(victim), chanceToFail(outlook, action, victim),
+                evades);
     }
 
-    /** What is left of that average damage, and of what comes later, at the assumed chance of a failed save. */
-    private static double expected(SaveAction action, double damage, double later) {
-        double onSuccess = action.halfOnSuccess() ? 0.5 : 0;
-        return damage * (TacticalPolicy.ASSUMED_SAVE_FAIL + (1 - TacticalPolicy.ASSUMED_SAVE_FAIL) * onSuccess)
-                + later * TacticalPolicy.ASSUMED_SAVE_FAIL;
+    /** The same where there is nobody to ask how likely the save is failed: at the assumed chance. */
+    static double assumedDamage(SaveAction action, Combatant victim) {
+        return expected(action, action.averageDamageTo(victim), action.averageLaterDamageTo(victim), TacticalPolicy.ASSUMED_SAVE_FAIL, false);
+    }
+
+    private static double chanceToFail(Outlook outlook, SaveAction action, Combatant victim) {
+        return outlook.chanceToFail(victim, SavingThrow.askedBy(action, victim));
+    }
+
+    /** What is left of that average damage, and of what comes later, for one that fails the save with this chance. */
+    private static double expected(SaveAction action, double damage, double later, double fails, boolean evades) {
+        return damage * shareTaken(fails, action.halfOnSuccess(), evades) + later * (evades ? fails / 2 : fails);
+    }
+
+    /**
+     * The share of the damage that is expected to come through a save that is failed with this chance: all of it on a failure and half
+     * or none on a success, and with Evasion half on a failure and none on a success.
+     *
+     * @param evades the save is one that Evasion counts for, and the creature has it now
+     */
+    static double shareTaken(double fails, boolean halfOnSuccess, boolean evades) {
+        if (evades) {
+            return fails / 2;
+        }
+        return fails + (1 - fails) * (halfOnSuccess ? 0.5 : 0);
     }
 
     /**
@@ -476,7 +505,7 @@ final class SaveActionTactics {
             boolean ofUse = action.cost() == SaveAction.Cost.ACTION
                     && (action.targetNeeds() == null || action.targetNeeds().sparesOnlyItsOwn());
             if (ofUse && outlook.isReady(creature, action)) {
-                most = Math.max(most, expected(action, action.averageDamage(), action.averageLaterDamage()));
+                most = Math.max(most, expected(action, action.averageDamage(), action.averageLaterDamage(), TacticalPolicy.ASSUMED_SAVE_FAIL, false));
             }
         }
         return most;
