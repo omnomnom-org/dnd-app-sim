@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.ToDoubleFunction;
-import java.util.stream.DoubleStream;
 import org.omnomnom.dnd.sim.domain.combat.Caught;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.Outlook;
@@ -92,8 +91,7 @@ final class AreaSpellTactics {
     private record Everybody(List<Combatant> opponents, List<Combatant> friends, Placings placings) {
 
         Optional<Cell> bestPoint(Measure measure) {
-            return placings.best(DoubleStream.concat(
-                    opponents.stream().mapToDouble(measure::worth), friends.stream().mapToDouble(measure::harm)).toArray());
+            return placings.best(opponents.stream().mapToDouble(measure::worth).toArray(), i -> measure.harm(friends.get(i)));
         }
     }
 

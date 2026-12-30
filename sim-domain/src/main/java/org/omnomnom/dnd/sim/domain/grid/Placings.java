@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.IntFunction;
+import java.util.function.IntToDoubleFunction;
 
 /**
  * Every way for a creature to place an area from where it stands, and whom each of them covers. That is a matter of the cells alone. So it
@@ -150,34 +151,59 @@ public final class Placings {
     /**
      * Where to aim for the most, if there is a way that is worth anything: the first of equals, row by row.
      *
-     * @param worth for each of those to win what is won with it, and then for each of those to lose what is lost
+     * @param worth for each of those to win what is won with it, and then for each of those to lose what is lost, never less than nothing
      */
     public Optional<Cell> best(double[] worth) {
+        return best(worth, i -> worth[gains + i]);
+    }
+
+    /**
+     * The same, when what is lost is worked out only as it is needed: what is lost with a way only lessens it, so it is not asked about a
+     * way that wins no more than the best one found before it is worth.
+     *
+     * @param won for each of those to win what is won with it; it may hold more after these
+     * @param harm what is lost with each of those to lose, never less than nothing
+     */
+    public Optional<Cell> best(double[] won, IntToDoubleFunction harm) {
         int best = -1;
         double most = 0;
         for (int i = 0; i < count; i++) {
-            double here = worthOf(ways[i], worth);
+            double here = wonWith(ways[i], won);
             if (here > most) {
-                best = ways[i];
-                most = here;
+                here -= lostWith(ways[i], harm);
+                if (here > most) {
+                    best = ways[i];
+                    most = here;
+                }
             }
         }
         return best < 0 ? Optional.empty() : Optional.of(cellOf.apply(best));
     }
 
-    private double worthOf(int place, double[] worth) {
-        double won = 0;
-        double lost = 0;
+    private double wonWith(int place, double[] won) {
+        double sum = 0;
         for (int k = 0; k < words; k++) {
             for (long rest = covered[place * words + k]; rest != 0; rest &= rest - 1) {
                 int i = k * Long.SIZE + Long.numberOfTrailingZeros(rest);
-                if (i < gains) {
-                    won += worth[i];
-                } else {
-                    lost += worth[i];
+                if (i >= gains) {
+                    return sum;
+                }
+                sum += won[i];
+            }
+        }
+        return sum;
+    }
+
+    private double lostWith(int place, IntToDoubleFunction harm) {
+        double sum = 0;
+        for (int k = gains / Long.SIZE; k < words; k++) {
+            for (long rest = covered[place * words + k]; rest != 0; rest &= rest - 1) {
+                int i = k * Long.SIZE + Long.numberOfTrailingZeros(rest) - gains;
+                if (i >= 0) {
+                    sum += harm.applyAsDouble(i);
                 }
             }
         }
-        return won - lost;
+        return sum;
     }
 }
