@@ -1,7 +1,6 @@
 package org.omnomnom.dnd.sim.domain.ai;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.ToDoubleFunction;
@@ -19,7 +18,8 @@ import org.omnomnom.dnd.sim.domain.grid.Placings;
 /**
  * Where a caster aims a spell with an area (Fireball), and what it expects of it. It takes what is best for both sides of aiming at whom it
  * goes for, at another opponent within the spell's range, or at any other point ({@link Placings}). Of equals, whom it goes for comes first
- * and the other point last.
+ * and the other point last. Where the opponents stand so that nothing can be worth more than aiming at the one it goes for, it looks no
+ * further ({@link AtOnce}).
  *
  * <p>Whom the spell catches by where it is aimed does not hang on the slot it is cast from. So one of these stands for the spell in all the
  * slots that a caster weighs one after the other, and looks at that once. It is good for as long as nobody has moved or changed.
@@ -31,8 +31,6 @@ final class AreaSpellTactics {
     private final List<Combatant> enemies;
     private final List<Catch> looked = new ArrayList<>();
     private Everybody everybody;
-    /** All the ways to catch them, worked out when a search first needs them. */
-    private Placings placings;
 
     /**
      * @param enemies the opponents that count
@@ -90,12 +88,14 @@ final class AreaSpellTactics {
         }
     }
 
-    /**
-     * Whom it could catch at all.
-     *
-     * @param cells where the opponents stand
-     */
-    private record Everybody(List<Combatant> opponents, List<Cell> cells, List<Combatant> friends) {}
+    /** Whom it could catch at all, and all the ways to do so. */
+    private record Everybody(List<Combatant> opponents, List<Combatant> friends, Placings placings) {
+
+        Optional<Cell> bestPoint(Measure measure) {
+            return placings.best(DoubleStream.concat(
+                    opponents.stream().mapToDouble(measure::worth), friends.stream().mapToDouble(measure::harm)).toArray());
+        }
+    }
 
     /** A measure that is asked once of each creature. */
     private record Weighed(ToDoubleFunction<Combatant> worths, ToDoubleFunction<Combatant> harms) implements Measure {
@@ -120,23 +120,30 @@ final class AreaSpellTactics {
         // Every aim below comes back to the same creatures, and nothing changes before one of them is chosen.
         Measure measure = Weighed.once(asked);
         Aimed best = at(target).valued(measure);
+        // Another aim is taken only if it is worth more, and none is worth more than what it wins.
+        double[] won = enemies.stream().mapToDouble(measure::worth).toArray();
+        if (!mayWinMore(won, best.value())) {
+            return best;
+        }
         for (Combatant other : enemies) {
             if (other != target && isWithinRange(other)) {
                 Aimed there = at(other).valued(measure);
                 best = there.value() > best.value() ? there : best;
             }
         }
-        return orAtAPoint(best, target, measure);
+        // A point that is worth nothing is none.
+        return mayWinMore(won, Math.max(best.value(), 0)) ? orAtAPoint(best, target, measure) : best;
+    }
+
+    /** Whether the spell may win more than {@code than} from here, wherever it is aimed. */
+    private boolean mayWinMore(double[] won, double than) {
+        return AtOnce.mayWinMore(spell.area(), outlook.self().position(), outlook.grid().cellFt(),
+                enemies.stream().map(Combatant::position).toList(), won, than);
     }
 
     /** Aimed at whatever point is best from where the caster stands, if that is better. It goes for {@code target} if it catches that one there. */
     private Aimed orAtAPoint(Aimed best, Combatant target, Measure measure) {
-        Everybody all = everybody();
-        double[] won = all.opponents().stream().mapToDouble(measure::worth).toArray();
-        if (!AtOnce.mayWinMore(spell.area(), outlook.self().position(), outlook.grid().cellFt(), all.cells(), won, best.value())) {
-            return best;
-        }
-        Optional<Cell> point = bestPoint(all, won, measure);
+        Optional<Cell> point = everybody().bestPoint(measure);
         if (point.isEmpty()) {
             return best;
         }
@@ -150,17 +157,10 @@ final class AreaSpellTactics {
         if (everybody == null) {
             Caught open = outlook.openTo(spell);
             List<Combatant> opponents = thatCount(open);
-            everybody = new Everybody(opponents, opponents.stream().map(Combatant::position).toList(), open.friends());
+            everybody = new Everybody(opponents, open.friends(), Placings.of(spell.area(), outlook.self().position(), outlook.grid(),
+                    opponents.stream().map(Combatant::position).toList(), open.friends().stream().map(Combatant::position).toList()));
         }
         return everybody;
-    }
-
-    private Optional<Cell> bestPoint(Everybody all, double[] won, Measure measure) {
-        if (placings == null) {
-            placings = Placings.of(spell.area(), outlook.self().position(), outlook.grid(), all.cells(),
-                    all.friends().stream().map(Combatant::position).toList());
-        }
-        return placings.best(DoubleStream.concat(Arrays.stream(won), all.friends().stream().mapToDouble(measure::harm)).toArray());
     }
 
     /** Whom it catches, aimed at the cell of {@code target}. */

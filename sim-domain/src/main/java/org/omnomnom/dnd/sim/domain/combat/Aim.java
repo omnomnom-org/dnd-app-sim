@@ -54,7 +54,8 @@ public record Aim(List<Cell> cells, double value, boolean harms) {
             return best;
         }
         Caught open = outlook.openTo(action);
-        if (!mayWinMore(outlook, action.area(), open.victims(), won, best.get().value())) {
+        // A point that is worth nothing is none, so it has to win more than that as well as more than the aim there is.
+        if (!mayWinMore(outlook, action.area(), open.victims(), won, Math.max(best.get().value(), 0))) {
             return best;
         }
         return stakes(outlook.self(), open, won, lost).bestPoint(action.area(), outlook.self().position(), outlook.grid())

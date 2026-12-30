@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
@@ -34,7 +35,7 @@ class AtOnceTest {
     }
 
     static Stream<Area> exactForTwo() {
-        return Stream.of(new Area.Cone(15), new Area.Cone(30), new Area.Sphere(5, 1000), new Area.Sphere(10, 1000));
+        return Stream.of(new Area.Cone(15), new Area.Cone(30), new Area.Sphere(5, 1000), new Area.Sphere(10, 1000), new Area.Emanation(15));
     }
 
     /** Two creatures can be covered together exactly when more than one of them may be won. */
@@ -123,14 +124,21 @@ class AtOnceTest {
         }
     }
 
-    static Stream<Area> withoutAPoint() {
-        return Stream.of(new Area.Emanation(30), new Area.Single(60));
+    /** A single target is one, however many stand on its cell, and one within reach. */
+    @Test
+    void oneTargetIsWonAtATime() {
+        Area one = new Area.Single(30);
+        List<Cell> cells = List.of(new Cell(6, 0), new Cell(6, 0), new Cell(7, 0));
+        double[] won = {4, 5, 9};
+        assertThat(AtOnce.mayWinMore(one, FROM, FT, cells, won, 4.5)).isTrue();
+        assertThat(AtOnce.mayWinMore(one, FROM, FT, cells, won, 5)).isFalse();
     }
 
-    @ParameterizedTest
-    @MethodSource("withoutAPoint")
-    void anAreaWithoutAPointWinsNoMore(Area area) {
-        assertThat(AtOnce.mayWinMore(area, FROM, FT, List.of(new Cell(1, 0)), new double[] {10}, 0)).isFalse();
+    /** A placing that covers nobody wins nothing, which is more than a loss. */
+    @Test
+    void lessThanNothingIsAlwaysBeaten() {
+        assertThat(AtOnce.mayWinMore(new Area.Sphere(5, 60), FROM, FT, List.of(new Cell(2, 0)), new double[] {-3}, -1)).isTrue();
+        assertThat(AtOnce.mayWinMore(new Area.Sphere(5, 60), FROM, FT, List.of(new Cell(2, 0)), new double[] {-3}, 0)).isFalse();
     }
 
     static Stream<Area> placed() {
@@ -151,9 +159,11 @@ class AtOnceTest {
             StakesTest.Field field = StakesTest.Field.of(random);
             List<StakesTest.Stood> opponents = field.all().stream().filter(one -> one.worth() > 0).toList();
             double atAnOpponent = field.atAnOpponent(area);
+            double than = Math.max(atAnOpponent, 0);
             if (!AtOnce.mayWinMore(area, field.from(), FT, opponents.stream().map(StakesTest.Stood::cell).toList(),
-                    opponents.stream().mapToDouble(StakesTest.Stood::worth).toArray(), atAnOpponent)) {
-                assertThat(field.found(area)).as("field %d", i).isLessThanOrEqualTo(Math.max(atAnOpponent, 0));
+                    opponents.stream().mapToDouble(StakesTest.Stood::worth).toArray(), than)) {
+                assertThat(field.found(area)).as("field %d", i).isLessThanOrEqualTo(than);
+                assertThat(field.most(area, false)).as("any aim on field %d", i).isLessThanOrEqualTo(than);
                 left++;
             }
         }

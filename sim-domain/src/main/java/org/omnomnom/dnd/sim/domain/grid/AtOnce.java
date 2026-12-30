@@ -16,20 +16,19 @@ public final class AtOnce {
     private AtOnce() {}
 
     /**
-     * Whether some placing of the area from {@code from} may win more than {@code than}, and more than nothing. When the answer is no, none
-     * does.
+     * Whether some placing of the area from {@code from} may win more than {@code than}. When the answer is no, none does. Less than nothing
+     * is beaten by a placing that covers nobody.
      *
      * @param gains where those stand that the area is to cover
      * @param won what is won with each of them
      */
     public static boolean mayWinMore(Area area, Cell from, int cellFt, List<Cell> gains, double[] won, double than) {
-        double most = Math.max(than, 0);
-        return switch (area) {
-            case Area.Sphere sphere -> aSquareWinsMore(2 * (sphere.radiusFt() / cellFt), gains, won, most);
-            case Area.Cone cone -> aSectorWinsMore(from, cone.lengthFt() / cellFt, gains, won, most);
-            case Area.Line line -> isMore(gains, won, most, cell -> GridMath.stepDistance(from, cell) <= line.lengthFt() / cellFt);
-            case Area.Emanation about -> false;
-            case Area.Single one -> false;
+        return than < 0 || switch (area) {
+            case Area.Sphere sphere -> aSquareWinsMore(2 * (sphere.radiusFt() / cellFt), gains, won, than);
+            case Area.Cone cone -> aSectorWinsMore(from, cone.lengthFt() / cellFt, gains, won, than);
+            case Area.Line line -> isMore(gains, won, than, cell -> GridMath.stepDistance(from, cell) <= line.lengthFt() / cellFt);
+            case Area.Emanation about -> isMore(gains, won, than, cell -> about.covers(from, from, cell, cellFt));
+            case Area.Single one -> isOneMore(gains, won, than, cell -> one.covers(from, cell, cell, cellFt));
         };
     }
 
@@ -76,6 +75,16 @@ public final class AtOnce {
         long vy = (long) cell.y() - from.y();
         long dot = ux * vx + uy * vy;
         return dot > 0 && ux * vy - uy * vx >= 0 && 25 * dot * dot > 9 * (ux * ux + uy * uy) * (vx * vx + vy * vy);
+    }
+
+    /** Whether one of those that can be reached wins more than {@code most}. */
+    private static boolean isOneMore(List<Cell> gains, double[] won, double most, Predicate<Cell> isIn) {
+        for (int i = 0; i < won.length; i++) {
+            if (won[i] > most && isIn.test(gains.get(i))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Whether those that are in it win more than {@code most}; what would be lost by one of them is left out. */
