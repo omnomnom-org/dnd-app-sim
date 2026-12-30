@@ -842,6 +842,10 @@ and each wins as often as before. Of the parties' fights in the libraries a few 
 its fight back: with four shield guardians beside the dragon its party of three wins 0.96 of the time, for 0.86 before. The other parties hardly move. Among single monsters against four heroes the dragons that cast Fear are the ones that get
 easier. Two adult white dragons at level 17 lose 0.81 of the fights, for 0.78 before, and against a barbarian's party 0.95 for 0.57: [scenarios.md](scenarios.md#what-meets-fear-charm-and-poison-changed).
 
+**What the small class rules changed** (rules version 20): the parties of the libraries gain about a point at most, a fighter alone at level 17 a little more than the others, and
+many fights run differently because a champion and a barbarian now often act earlier:
+[scenarios.md](scenarios.md#what-the-small-class-rules-changed).
+
 **A paladin's party loses 0.05 against those two white dragons** (it wins 0.66 of 2,400 fights, for 0.71 before), though its aura does what it should: against dragons that
 know nothing of the aura it wins 0.73. Where Fear finds nobody to scare, the dragon attacks with its legendary actions instead, and at level 17 that is the better choice in any case: against dragons
 without the spell the same party wins 0.57. So since rules version 18 the policy of the monsters takes a legendary Fear for more than it is worth at that level, and an aura that takes the choice away helps the dragon. (It
