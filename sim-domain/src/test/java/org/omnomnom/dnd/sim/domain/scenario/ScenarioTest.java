@@ -216,7 +216,7 @@ class ScenarioTest {
         had.removeAll(has);
         assertThat(had).containsExactlyInAnyOrder("party-l5-pack-moderate", "party-l5-swarm-moderate", "party-l5-mixed-moderate",
                 "party-l17-pack-high", "party-l17-swarm-high", "party-l17-mixed-high");
-        assertThat(RetiredScenarios.IDS).containsAll(had);
+        assertThat(had).isSubsetOf(RetiredScenarios.IDS);
     }
 
     private static List<String> ids(List<EncounterRule.Plan> plans) {
