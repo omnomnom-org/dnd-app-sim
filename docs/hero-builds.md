@@ -31,7 +31,7 @@ Four things are not in the seed and are marked so in the code:
 - **What a hero can pay for its armor.** The seed has the price of every armor and what a character starts with at
   level 1 (a class's starting equipment or, in its place, from 50 GP for a druid to 155 GP for a fighter; a
   background's 50 GP). It has nothing on the wealth of a character of a higher level. The budgets of the armor rule
-  below, one figure for every class, are an assumption of the simulator.
+  below, one figure for every class, are the simulator's own below level 5 and follow the SRD 5.2.1 from there.
 - **Dueling.** The seed's Fighting Style feats are Archery, Defense, Great Weapon Fighting and Two-Weapon Fighting.
   Dueling is absent because the content lacks it. If the seed gains it, it is built then.
 
@@ -42,6 +42,21 @@ fixed SRD subclass, the class table's values, the armors it may choose from and,
 `ClassKit.martial` and `ClassKit.caster` are the only assembly. The builds the optimizer evolves (`Genomes.build`)
 and the six fillers of the reference party (`Fillers`) both go through it, so a filler is the hero the genome of its
 class, array and gear compiles to (`FillersTest` compares them number for number).
+
+### Levels
+
+A hero of every class, and every filler, compiles at each level from 1 to 20 (`HeroesAtEveryLevelTest`): Hit Points,
+proficiency bonus, spell slots, uses of the class resources, extra attacks, feat levels and features are those the
+seed gives its class by that level, and each of these heroes fights its level's library once. **A class feature comes
+at its level in the class**, read from the seed (`ClassLevel`): the fixed subclass brings nothing before level 3.
+
+What is not there:
+
+- **Casters above level 5 have no spell above level 3.** Their slots are those of the class table; the packages below
+  hold nothing to fill a slot of level 4 or higher with but the spells of lower levels.
+- **The API takes levels 3, 5, 11 and 17 only**, and the scenario libraries are tuned at those.
+- **A level 1 sorcerer and a level 1 paladin hold one spell more than their class table lets them prepare** (three,
+  where it gives two). Which one to drop is not decided.
 
 ### Ability scores
 
@@ -158,8 +173,10 @@ padded armor and the heavy armors with it too). So scale mail is never worse tha
 a breastplate only equals it and stands later in the catalog: **the rule gives nobody a chain shirt or a
 breastplate.** Both stay in the catalog for a build that names them.
 
-**The budgets are an assumption of the simulator, not in the seed.** They stand for the wealth a character of that
-level starts with:
+**The budgets are not in the seed.** They stand for the wealth a character of that level starts with. The 100 GP below
+level 5 is the simulator's own figure. From level 5 they are the sums of the table Starting Equipment at Higher Levels
+of the SRD 5.2.1 (page 24), without its die rolls and the normal starting equipment; from level 17 that table gives
+20,000 GP, which buys no armor of the catalog that 5,000 GP does not.
 
 | Hero level | Budget | What it adds |
 | --- | --- | --- |
@@ -267,11 +284,15 @@ for at the level.
 | Cleric | Sacred Flame | Cure Wounds, Healing Word, Guiding Bolt | mace | yes |
 | Druid | Produce Flame | Cure Wounds, Moonbeam | mace | no |
 | Bard | Starry Wisp, Vicious Mockery | Cure Wounds, Healing Word, Hold Person, Hypnotic Pattern; from level 6 Bless and Haste | light crossbow | no |
-| Warlock | Eldritch Blast | Hex, Hold Person, Mind Spike, Hypnotic Pattern; Burning Hands, Scorching Ray, Fireball | dagger | no |
+| Warlock | Eldritch Blast (with Agonizing Blast from level 2) | Hex, Hold Person, Mind Spike, Hypnotic Pattern; Burning Hands, Scorching Ray, Fireball | dagger | no |
 
 The paladin carries Bless and Cure Wounds. The ranger always has Hunter's Mark and casts it with the free uses of
 Favored Enemy; its spell slots are not modelled. Armor is not in the package: see [the armor a hero
 wears](#the-armor-a-hero-wears) (a wizard and a sorcerer wear none and have Mage Armor or Draconic Resilience).
+
+What a package's features bring comes at its level: Wild Shape at 2, Sorcery Points at 2, Draconic Resilience and Dark
+One's Blessing with the subclass at 3. Before level 3 the sorcerer has Mage Armor. The seed has no invocations; Agonizing
+Blast comes at warlock level 2, its prerequisite in the SRD 5.2.1.
 
 - **Warlock: the Fiend patron.** Hold Person takes hold of Humanoids only and no monster of the scenario libraries of
   that time was one, so Pact Magic was never used. Mind Spike and Hypnotic Pattern are on the warlock list. The Fiend patron's
@@ -366,8 +387,8 @@ the class's list or named by the subclass feature's text, and both are read from
 - **Fighting with two weapons** does not exist, so Two-Weapon Fighting is never chosen. The second weapon of a hero is carried and
   not wielded beside the first.
 - **Weapons that run out** do not exist: arrows, javelins, handaxes and daggers are not counted ([hero-play.md](hero-play.md#which-weapon)).
-- **The budgets for armor are the simulator's assumption** (see above), and armor is all that is bought: weapons and
-  shields have no price.
+- **The budget for armor below level 5 is the simulator's assumption** (see above), and armor is all that is bought:
+  weapons and shields have no price.
 - **Ring mail, hide, leather and padded armor** are in the seed and not in the catalog. Ring mail (heavy, Armor Class
   14, no Strength asked, 30 GP) would be worn by a fighter or a paladin with Strength 12 or less and Dexterity 8; the
   other three by nobody.

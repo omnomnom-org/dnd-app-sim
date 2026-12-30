@@ -14,10 +14,12 @@ import org.omnomnom.dnd.sim.domain.core.Tiers;
  * strong enough for. Armor is not a gene (it would have one right answer) and not a constant of the class: it is a
  * fixed function of the class, the hero's scores and its level, with no random draw.
  *
- * <p>Prices are the seed's. The budgets are an assumption of the simulator, not in the seed: they stand for the wealth
- * a character of that level starts with. Below level 5 that is 100 GP (what starting equipment can hold: studded
- * leather at 45 GP, a chain shirt or scale mail at 50, chain mail at 75), from level 5 it is 500 GP (splint at 200,
- * a breastplate at 400) and from level 11 it is 5,000 GP (half plate at 750, plate at 1,500).
+ * <p>Prices are the seed's. The budgets are not in the seed: they stand for the wealth a character of that level
+ * starts with. Below level 5 it is 100 GP, a figure of the simulator (what starting equipment can hold: studded leather
+ * at 45 GP, a chain shirt or scale mail at 50, chain mail at 75). From level 5 it is 500 GP (splint at 200, a
+ * breastplate at 400) and from level 11 it is 5,000 GP (half plate at 750, plate at 1,500), the sums of the table
+ * "Starting Equipment at Higher Levels" of the SRD 5.2.1 (page 24) without its die rolls and the normal starting
+ * equipment. From level 17 that table gives 20,000 GP, which buys no armor here that 5,000 GP does not.
  *
  * <p>Scale mail's Disadvantage on Stealth is not modelled (nothing in the arena hides), so it is never worse than a
  * chain shirt at the same price, and a breastplate only equals it: with all three in the catalog the rule gives
