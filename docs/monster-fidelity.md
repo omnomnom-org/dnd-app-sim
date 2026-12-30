@@ -1648,8 +1648,9 @@ chance to hit and the casters' spells](scenarios.md#what-the-chance-to-hit-and-t
 changed** (rules version 15), **what [the tanks' damage](scenarios.md#what-the-tanks-damage-changed) changed** (rules
 version 16), **what [going for the wizard](scenarios.md#what-going-for-the-wizard-changed) changed** (rules version 17),
 **what [the dragons' spells](scenarios.md#what-the-dragons-spells-changed) changed** (rules version 18), **what
-[meets fear, charm and poison](scenarios.md#what-meets-fear-charm-and-poison-changed) changed** (rules version 19) and **what
-[the small class rules](scenarios.md#what-the-small-class-rules-changed) changed** (rules version 20) are in
+[meets fear, charm and poison](scenarios.md#what-meets-fear-charm-and-poison-changed) changed** (rules version 19), **what
+[the small class rules](scenarios.md#what-the-small-class-rules-changed) changed** (rules version 20) and **what
+[friends in areas](scenarios.md#what-friends-in-areas-changed) changed** (rules version 21) are in
 [scenarios.md](scenarios.md#what-conditions-changed), measured on the libraries of today. The tables of this section are
 older.
 
@@ -1782,9 +1783,10 @@ golden files it moves (see [Golden tests](#golden-tests)).
 - **Known of areas, and not built: the best place, always.** Whoever has no friend in the way aims at an opponent,
   though the text lets it choose any point: between two groups a sphere can catch both. And no monster walks to the
   best place for its area; it walks to spare its own, and no farther. The two are one choice and one line of code
-  (`Sparing`), and fall together. What it holds back is much: a party of six of level 17 beats an iron golem and seven
-  tyrannosaurs 0.62 of the time as it is, and 0.33 if the golem goes to wherever its Poison Breath catches the most
-  (24 fights for each hero). The fights that such monsters ask for are to be made first.
+  (`Sparing`), and fall together. What it holds back is much: a party of six of level 17 beat an iron golem and seven
+  tyrannosaurs 0.62 of the time as it was, and 0.33 if the golem went to wherever its Poison Breath catches the most
+  (24 fights for each hero, measured while this was built and before the last changes to it; the second figure was not
+  measured again). The fights that such monsters ask for are to be made first.
 - **No monster's choice reckons with the heroes' defences**: it values a breath at a rogue that evades it as at anybody.
 - **Built, and taken out again: an action that shakes an ally out of a Hypnotic Pattern.** The spell ends for a creature
   also "if someone else uses an action to shake the creature out of its stupor", and nobody does that yet, no hero and no

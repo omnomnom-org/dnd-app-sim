@@ -119,9 +119,9 @@ the reason new behaviour had to be switched on by data only the service's monste
 
 | Test | Inputs | Golden file | Compared |
 | --- | --- | --- | --- |
-| `EncounterGoldenTest` | `scenarios.json` | `golden/encounters.json` | 9 hand-written fights, event for event (915 events, all 18 kinds the TypeScript engine has, `dash` and `condition`), and every final state |
-| `SweepGoldenTest` | `sweep.json.gz` | `golden/sweep.json` | 360 generated fights (15,045 events): rounds, winner, number of events and a SHA-256 of each fight |
-| `BuildSweepGoldenTest` | `build-sweep.json.gz` | `golden/build-sweep.json` | 220 chosen fights of content-built combatants (11,850 events, all 23 kinds), the same way; every hero is a legal character |
+| `EncounterGoldenTest` | `scenarios.json` | `golden/encounters.json` | 9 hand-written fights, event for event (973 events, all 18 kinds the TypeScript engine has, `dash`, `condition` and `caughtFriends`), and every final state |
+| `SweepGoldenTest` | `sweep.json.gz` | `golden/sweep.json` | 360 generated fights (15,053 events): rounds, winner, number of events and a SHA-256 of each fight |
+| `BuildSweepGoldenTest` | `build-sweep.json.gz` | `golden/build-sweep.json` | 220 chosen fights of content-built combatants (11,849 events, all 23 kinds), the same way; every hero is a legal character |
 | `EvaluatorGoldenTest` | `eval-input.json` | `golden/eval.json` | the solo and party evaluators for 48 heroes, one of each class at each checkpoint level: every metric, interval and run count |
 | `OptimizerGoldenTest` | `opt-input.json` | `golden/opt.json` | 90 chains of genome operators, 192 builds through the solo evaluator, the NSGA-II sort and crowding cores on 6 sets of points, six NSGA-II runs with their reports, the adventuring day for the 192 builds, the anchor |
 | `LibraryGoldenTest` | none: the rule | `golden/libraries.json` | the budget table, the roster with each monster's kind, the three maps as they are laid out (size, terrain, start cells), and every scenario of the solo and party libraries at the four checkpoint levels for parties of one to six, with the day's fights ([scenarios.md](scenarios.md)) |

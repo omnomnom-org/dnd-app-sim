@@ -865,6 +865,10 @@ easier. Two adult white dragons at level 17 lose 0.81 of the fights, for 0.78 be
 many fights run differently because a champion and a barbarian now often act earlier:
 [scenarios.md](scenarios.md#what-the-small-class-rules-changed).
 
+**What friends in areas changed** (rules version 21): at level 3 a lone wizard, sorcerer or warlock wins 0.16 to 0.21 less of its
+fights, for Burning Hands is a cone now, and the mean of the parties there falls by 0.06; above level 3 the library means hardly
+move: [scenarios.md](scenarios.md#what-friends-in-areas-changed).
+
 **A paladin's party loses 0.05 against those two white dragons** (it wins 0.66 of 2,400 fights, for 0.71 before), though its aura does what it should: against dragons that
 know nothing of the aura it wins 0.73. Where Fear finds nobody to scare, the dragon attacks with its legendary actions instead, and at level 17 that is the better choice in any case: against dragons
 without the spell the same party wins 0.57. So since rules version 18 the policy of the monsters takes a legendary Fear for more than it is worth at that level, and an aura that takes the choice away helps the dragon. (It
