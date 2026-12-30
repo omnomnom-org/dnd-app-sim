@@ -123,8 +123,12 @@ class HeroDefencesTest {
             }
             Set<Condition> near = EnumSet.noneOf(Condition.class);
             Set<Condition> far = EnumSet.noneOf(Condition.class);
-            paladin.features().forEach(feature -> near.addAll(feature.wardsAllies(paladin, 10)));
-            paladin.features().forEach(feature -> far.addAll(feature.wardsAllies(paladin, 15)));
+            for (Feature feature : paladin.features()) {
+                if (feature instanceof Feature.WardsAllies aura) {
+                    near.addAll(aura.wardsAllies(paladin, 10));
+                    far.addAll(aura.wardsAllies(paladin, 15));
+                }
+            }
             assertThat(near).as("level %d", level).isEqualTo(expected);
             if (level < AURA_EXPANSION) {
                 assertThat(far).as("level %d", level).isEmpty();

@@ -139,17 +139,17 @@ final class Roster {
     /** The same if it stood on {@code cell}. */
     boolean wards(Combatant target, Cell cell, Condition condition) {
         for (Combatant p : combatants) {
-            if (p.side() == target.side() && wardsWithin(p, GridMath.distanceFt(p == target ? cell : p.position(), cell, cellFt), condition)
-                    && Conditions.canAct(p)) {
+            if (p.side() == target.side() && p.mayWardAllies(condition) && wardsFrom(p, p == target ? cell : p.position(), cell, condition) && Conditions.canAct(p)) {
                 return !target.isAway();
             }
         }
         return false;
     }
 
-    private static boolean wardsWithin(Combatant p, int distanceFt, Condition condition) {
-        for (Feature f : p.features()) {
-            if (f.wardsAllies(p, distanceFt).contains(condition)) {
+    /** Whether something of {@code p}, standing on {@code at}, keeps the condition from an ally on {@code cell}. */
+    private boolean wardsFrom(Combatant p, Cell at, Cell cell, Condition condition) {
+        for (Feature.WardsAllies f : p.featuresThatWardAllies()) {
+            if (f.wardsAllies(p, GridMath.distanceFt(at, cell, cellFt)).contains(condition)) {
                 return true;
             }
         }
