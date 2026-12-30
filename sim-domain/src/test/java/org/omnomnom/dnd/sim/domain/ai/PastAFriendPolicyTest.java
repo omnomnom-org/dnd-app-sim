@@ -34,6 +34,7 @@ import org.omnomnom.dnd.sim.domain.grid.Area;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
 import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
+import org.omnomnom.dnd.sim.testsupport.HalfSaves;
 
 /**
  * With a friend in the way of an area, whoever uses it aims past him, and a monster walks round him first: as far as it takes to spare
@@ -89,7 +90,7 @@ class PastAFriendPolicyTest {
         List<Combatant> all = new ArrayList<>(List.of(active));
         all.addAll(List.of(others));
         EventLog log = new EventLog();
-        Encounter.builder(field, all, new LabeledRandom(7)).policyFor(c -> c == active ? TacticalPolicy.DEFAULT : TurnPolicy.IDLE)
+        Encounter.builder(field, all, new LabeledRandom(7)).policyFor(c -> c == active ? HalfSaves.told(TacticalPolicy.DEFAULT) : TurnPolicy.IDLE)
                 .sink(log).build().runRound();
         return log;
     }

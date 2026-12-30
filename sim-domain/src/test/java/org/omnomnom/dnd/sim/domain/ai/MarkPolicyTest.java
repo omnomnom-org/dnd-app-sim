@@ -36,6 +36,7 @@ import org.omnomnom.dnd.sim.domain.dice.Dice;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
 import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
+import org.omnomnom.dnd.sim.testsupport.HalfSaves;
 
 /** When the policy marks a creature with Hunter's Mark or Hex, whom, and when it moves the mark. */
 class MarkPolicyTest {
@@ -99,7 +100,7 @@ class MarkPolicyTest {
         all.addAll(List.of(others));
         EventLog log = new EventLog();
         Encounter e = Encounter.builder(FIELD, all, new LabeledRandom(SEED))
-                .policyFor(c -> c == actor ? TacticalPolicy.DEFAULT : TurnPolicy.IDLE).sink(log).build();
+                .policyFor(c -> c == actor ? HalfSaves.told(TacticalPolicy.DEFAULT) : TurnPolicy.IDLE).sink(log).build();
         e.rollInitiative();
         e.runRound();
         return log;

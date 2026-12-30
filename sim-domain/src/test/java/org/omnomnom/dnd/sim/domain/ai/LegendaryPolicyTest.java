@@ -41,6 +41,7 @@ import org.omnomnom.dnd.sim.domain.grid.Area;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
 import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
+import org.omnomnom.dnd.sim.testsupport.HalfSaves;
 
 /**
  * Which of its legendary options a boss takes, by the measures of its own turn. The boss does nothing on its turn: it has nothing to
@@ -107,7 +108,7 @@ class LegendaryPolicyTest {
     private static List<String> deeds(int rounds, Combatant... creatures) {
         EventLog log = new EventLog();
         Encounter fight = Encounter.builder(FIELD, List.of(creatures), new LabeledRandom(3))
-                .policyFor(c -> c.id().equals(DRAGON) ? TacticalPolicy.DEFAULT : TurnPolicy.IDLE).sink(log).build();
+                .policyFor(c -> c.id().equals(DRAGON) ? HalfSaves.told(TacticalPolicy.DEFAULT) : TurnPolicy.IDLE).sink(log).build();
         for (int i = 0; i < rounds; i++) {
             fight.runRound();
         }

@@ -147,8 +147,7 @@ final class SaveActionStrike {
         String label = self.id() + ":" + action.name() + ":" + victim.id() + Rolls.SAVE_SUFFIX;
         boolean evades = action.halfOnSuccess() && victim.evades(action.save());
         Damage onFailure = rolled.afterSave(false, action.halfOnSuccess(), evades);
-        SavingThrow asked = SavingThrow.against(action.save(), action.dc()).ofMagic(action.spell() != null)
-                .withAtStake(victim.isInTheFight() ? action.onFail().stream().map(Rider::burden) : Stream.empty(), victim)
+        SavingThrow asked = SavingThrow.askedBy(action, victim)
                 .withDamageAtStake(DamageApplier.wouldDeal(victim, onFailure) + LaterDamage.expectedOn(victim, action.spell(), evades));
         boolean saved = rolls.save(label, victim, asked, action.name() + ":" + self.id()).success();
         return new Struck(victim, saved, evades, rolled.afterSave(saved, action.halfOnSuccess(), evades));

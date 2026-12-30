@@ -33,8 +33,14 @@ import org.omnomnom.dnd.sim.domain.dice.Circumstances;
  * @param target whom the attacks would go at: damage of a type that cannot hurt it is worth nothing. Null while that is open
  * @param feared the target asks what there is to fear of the creature, whoever it will attack: every attack is worth what it deals
  *     when it hits
+ * @param outlook what is asked how likely a save against what a hit bursts into is failed; null where there is nobody to ask
  */
-record Footing(Combatant self, boolean beset, boolean hasBonusAction, Combatant target, boolean feared) {
+record Footing(Combatant self, boolean beset, boolean hasBonusAction, Combatant target, boolean feared, Outlook outlook) {
+
+    /** A footing with nobody to ask about a save. */
+    Footing(Combatant self, boolean beset, boolean hasBonusAction, Combatant target, boolean feared) {
+        this(self, beset, hasBonusAction, target, feared, null);
+    }
 
     /** Nobody at arm's length, and nobody in mind. */
     static final Footing FREE = withABonusAction(true);
@@ -45,12 +51,12 @@ record Footing(Combatant self, boolean beset, boolean hasBonusAction, Combatant 
     }
 
     static Footing of(TurnApi api) {
-        return new Footing(api.self(), api.isBeset(), api.resources().bonus(), null, false);
+        return new Footing(api.self(), api.isBeset(), api.resources().bonus(), null, false, api);
     }
 
     /** For an attack that is not made on a turn of the creature's own, such as a legendary action: it has no Bonus Action to go with it. */
     static Footing outsideItsTurn(Outlook outlook) {
-        return new Footing(outlook.self(), outlook.isBeset(), false, null, false);
+        return new Footing(outlook.self(), outlook.isBeset(), false, null, false, outlook);
     }
 
     /**
@@ -61,9 +67,14 @@ record Footing(Combatant self, boolean beset, boolean hasBonusAction, Combatant 
         return new Footing(null, false, true, asker, true);
     }
 
+    /** The same footing, with somebody to ask about a save. */
+    Footing seenBy(Outlook by) {
+        return new Footing(self, beset, hasBonusAction, target, feared, by);
+    }
+
     /** The same footing, for attacks at {@code victim}. */
     Footing against(Combatant victim) {
-        return new Footing(self, beset, hasBonusAction, victim, feared);
+        return new Footing(self, beset, hasBonusAction, victim, feared, outlook);
     }
 
     /**
@@ -86,7 +97,13 @@ record Footing(Combatant self, boolean beset, boolean hasBonusAction, Combatant 
     /** What a spell is expected to do to the target that does not hang on a hit: something on a miss, and the burst either way. */
     private double besidesTheHit(AttackProfile spell, double chance) {
         SaveAction burst = spell.casting().burst();
-        return spell.averageOnAMissTo(target) * (1 - chance) + (burst == null ? 0 : SaveActionTactics.expectedDamage(burst, target));
+        return spell.averageOnAMissTo(target) * (1 - chance) + (burst == null ? 0 : burstAtTheTarget(burst));
+    }
+
+    private double burstAtTheTarget(SaveAction burst) {
+        return outlook == null || feared
+                ? SaveActionTactics.assumedDamage(burst, target)
+                : SaveActionTactics.expectedDamage(outlook, burst, target);
     }
 
     /**

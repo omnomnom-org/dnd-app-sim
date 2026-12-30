@@ -53,6 +53,7 @@ import org.omnomnom.dnd.sim.domain.grid.Area;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
 import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
+import org.omnomnom.dnd.sim.testsupport.HalfSaves;
 
 /**
  * What the policy does about conditions: a creature stands up first, breaks free only when it could do nothing else,
@@ -64,7 +65,7 @@ class ConditionPolicyTest {
     /** Everybody's Armor Class. By what the policy counts {@link SureBlow#even} hits it half the time. */
     private static final int AC = 15;
     private static final Grid OPEN = Grid.open(30, 20);
-    private static final TurnPolicy POLICY = TacticalPolicy.DEFAULT;
+    private static final TurnPolicy POLICY = HalfSaves.told(TacticalPolicy.DEFAULT);
     private static final String HERO = "hero";
     private static final String BEAST = "beast";
     private static final String ROAR = "Roar";
@@ -389,13 +390,19 @@ class ConditionPolicyTest {
     @ParameterizedTest
     @CsvSource({
         "FRIGHTENED, START_OF_SOURCE_TURN, 12", "POISONED, END_OF_TARGET_TURN, 12", "BLINDED, END_OF_SOURCE_TURN, 12",
-        "PRONE, OPEN, 24", "RESTRAINED, MINUTE, 24",
+        "RESTRAINED, MINUTE, 24",
         "INCAPACITATED, START_OF_SOURCE_TURN, 30", "PARALYZED, MINUTE, 60", "STUNNED, END_OF_SOURCE_TURN, 30"
     })
     void anActionThatOnlyHindersIsUsedWhenItIsWorthMoreThanTheAttacks(Condition condition, Until until, int clawWorthTheSame) {
         SaveAction roar = roar(Cost.ACTION, null, Rider.of(condition, until));
         assertThat(roars(clawWorthTheSame, roar, threatening(HERO, at(11, 10)))).isFalse();
         assertThat(roars(clawWorthTheSame - 1, roar, threatening(HERO, at(11, 10)))).isTrue();
+    }
+
+    /** Whoever lies Prone stands up before it attacks, so a roar that only knocks down takes nothing from anybody's turn. */
+    @Test
+    void anActionThatOnlyKnocksDownIsWorthLessThanAnyClaw() {
+        assertThat(roars(1, roar(Cost.ACTION, null, Rider.of(Condition.PRONE, Until.OPEN)), threatening(HERO, at(11, 10)))).isFalse();
     }
 
     private static SaveAction weakeningBreath(Dice offDamage) {

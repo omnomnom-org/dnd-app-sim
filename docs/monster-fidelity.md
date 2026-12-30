@@ -273,8 +273,9 @@ some 9 to 13% of the monsters a party dropped got up again on a natural 20.
 day, and a fight is a day. **The monster spends it whenever it fails a save with a condition at stake, or a limit on what it may do on its turns**
 (its Speed, its actions, its Reaction, its healing): Hold Person, Stunning Strike, the repeated save of either. It does so as long
 as it lasts, and never for damage alone or for Disadvantage on one attack roll (Vicious Mockery). The choice is the simulator's:
-a save falls on other creatures' turns, when nobody asks the monster's policy. Heroes know nothing of it and go on casting into
-it.
+a save falls on other creatures' turns, when nobody asks the monster's policy. Until rules version 22 heroes knew nothing of it
+and went on casting into it; now, while a use is left, they count what a failed save does beyond damage for nothing against that
+creature ([the chance that a save fails](#the-chance-that-a-save-fails)).
 
 **An attack's own words.** "with Advantage if the target is Grappled by the bugbear", "or 6 (1d4 + 4) Piercing damage if the
 swarm is Bloodied", "plus 2 (1d4) Slashing damage if the attack roll had Advantage": the attack carries when it rolls with
@@ -863,10 +864,10 @@ spells, breaths, gazes, bursts at a death and auras.
 The shared turn policy (`domain.ai.TacticalPolicy`, with `SaveActionTactics`) weighs a save action against the
 monster's attacks in the same place and the same way a caster weighs a spell against its weapon.
 
-- **What a save action is worth.** For each opponent the area would catch: the action's average damage, times 0.75
-  when a success halves it and 0.5 when a success takes none (the policy assumes half of all saves fail), but no more
-  than the Hit Points that opponent has left; and what a failed save does to it beyond damage. The opponents' amounts
-  are added up.
+- **What a save action is worth.** For each opponent the area would catch: the action's average damage, times the share
+  that is expected to come through that opponent's save ([at its chance to fail it](#the-chance-that-a-save-fails), since
+  rules version 22; before, half of all saves were taken to fail), but no more than the Hit Points that opponent has left;
+  and what a failed save does to it beyond damage. The opponents' amounts are added up.
 - **What it does to the own side is taken off** (since rules version 21), on the same measure and at the same weight:
   a friend counts for as much as an opponent. The seed asks for no such thing, and the rest is **our choice**: one
   that the damage would drop costs two rounds of [what a turn of its is worth](#what-a-turn-is-worth) besides, at the
@@ -887,21 +888,23 @@ monster's attacks in the same place and the same way a caster weighs a spell aga
   catch from there is no reason to go. Of places worth as much it takes the one with the shortest walk. This is **our
   choice** as well: the seed says nothing of who steps where. A hero does not walk for it.
 - **What a condition is worth** is the damage it is expected to prevent, as for a hero's control spell: the opponent's
-  own expected damage in a turn, times the chance of 0.5 that it fails, times the turns the effect lasts (1 when it ends
+  own expected damage in a turn, times the chance that this opponent fails the save, times the turns the effect lasts (1 when it ends
   with somebody's next turn, else 2), times how much of that damage it takes away: all of it for a condition that keeps
   the opponent from acting, for one that has it grovel (Command), and for one that has it run (Fear) if it has somewhere
-  to run to (`TurnApi.hasSomewhereToRun`); 0.4 of its **attacks** for Blinded, Frightened, Poisoned, Prone and
+  to run to (`TurnApi.hasSomewhereToRun`); 0.4 of its **attacks** for Blinded, Frightened, Poisoned and
   Restrained, and nothing of a spell or a breath that asks for a saving throw, which these conditions do not hinder
   (`TacticalPolicy.worthOfItsAttacks`: the more of its weapons and of its best spell with an attack roll; since rules
-  version 18); nothing for Grappled or Deafened, a slower Speed or no Reactions. Weakening Breath takes away 0.4 of the
+  version 18); nothing for Prone (since rules version 22: the creature stands up first thing on its turn, for half its
+  Speed, and the Advantage that somebody within 5 ft has against it until then is not counted), Grappled or Deafened, a
+  slower Speed or no Reactions. Weakening Breath takes away 0.4 of the
   attacks of an opponent whose best attack uses Strength, and the mean of its die for each attack of any opponent, both
   at the assumed chance of 0.6 that an attack hits; the other penalties to rolls and to the Armor Class count nothing.
   It is worth nothing on an opponent that has all of its conditions already or is immune to them, nor on one that cannot
   act as it is, and an action worth nothing is not used.
 - **What the heroes have against it counts** (since rules version 19): nothing is worth anything on whoever is immune
   now or will be when its turn comes, as a Berserker is that has a Rage to begin; and a condition that a monk takes off
-  itself at the end of its turn counts for one turn. That a fighter may roll a save again, or a bard's friend, is not in
-  the chance of 0.5. Weakening Breath takes a monk's strikes for the attacks they are.
+  itself at the end of its turn counts for one turn. Since rules version 22 the new roll that a bard's Reaction can give
+  is in the chance that the save fails; that a fighter or a monk may roll a save again is not. Weakening Breath takes a monk's strikes for the attacks they are.
 - **An action or a Bonus Action, not both** (the dretch's Fetid Cloud). A creature under that limit keeps its action: it
   takes no Bonus Action while its action is there, with one exception, a heal for an ally at 0 Hit Points. One whose
   action had no use asks once more for what it gave up for it: a monster for a save action that costs a Bonus Action, a
@@ -1061,9 +1064,12 @@ Limits of the rule, accepted as they are:
   used on the same hero every second turn.
 - A guardian naga spits twice on most turns at an opponent whose Armor Class is 17 or more, since its Poisonous Spittle is then
   worth more than its Bite and has no limit. It bites whoever is easier to hit, or has less left than the bite is expected to deal.
-- Lying Prone counts as two fifths of what the victim does on its next turn, though the victim stands up first and loses no more
-  than half its movement. So a gladiator gives up a Spear for a Shield Bash that is worth less, and a lone one wins about three
-  fights in a hundred fewer for it than if it only used its Spear.
+- Knocking somebody Prone counts nothing (since rules version 22; before, two fifths of two turns of the victim, which stands up
+  first thing and loses no more than half its movement, so that a gladiator gave up a Spear for a Shield Bash that is worth less).
+  What it gives those within 5 ft until then, Advantage on their attacks, is not weighed either: nobody knocks a hero down for
+  its friends.
+- A bard's Reaction is counted in the chance that a save fails for each creature of an area, though it helps only one of them a
+  round. Indomitable and Disciplined Survivor are not counted.
 - A monster does not charge or teleport to get at a better target than one it can walk to, to get away, or out of a hold that
   leaves it somebody to attack; does not put a walk and a teleport together to get farther; and does not save a limited one for
   later. For a save action it closes in on foot only. Others that judge whether an opponent could walk up to them count its
@@ -1091,6 +1097,10 @@ Limits of the rule, accepted as they are:
 - A legendary action is not saved up: the best option of the moment is taken if it is worth anything, though the next turn
   to end might offer a better one. Whom an option attacks is settled before what it is worth: the nearest, not the one that
   it would do the most to.
+- **A boss's legendary attacks and spells do not share a target.** A bite goes at the nearest, a spell at whom it is worth the
+  most, which since rules version 22 is often whoever saves worst, and two heroes half dead are worth less than one down. So the
+  ancient brass dragon got weaker: heroes of level 17 beat it in 0.14 of the fights as a party of four and 0.79 as a party of six,
+  for 0.10 and 0.63 before (5,760 fights each). One target for a boss's turn is a work of its own.
 
 ### Whom a creature attacks
 
@@ -1235,9 +1245,35 @@ which deals a little more, and monsters breathe at the well armored and claw the
 **What it leaves out:** Critical Hits, the die a Bless adds, Steady Aim, what conditions do to a roll, and what the
 target may still do about the hit with its Reaction, be it more Armor Class (Shield, Parry) or less damage ([Uncanny
 Dodge, Deflect Attacks](hero-play.md#a-reaction-to-a-hit)). Once a Shield is up it is Armor Class like any other and
-counts, and a creature that has used its Reaction threatens nobody who walks past it. The chance that a save fails stays
-at 0.5 for everybody. How near a creature goes is settled by the attacks that deal most when they hit. And nobody goes
-for the one that is easiest to hit for that alone.
+counts, and a creature that has used its Reaction threatens nobody who walks past it. How near a creature goes is settled by
+the attacks that deal most when they hit. And nobody goes for the one that is easiest to hit for that alone.
+
+### The chance that a save fails
+
+Since rules version 22 a save of somebody in particular is weighed at the chance that this creature fails it as things stand. The
+policy asks the engine (`Rolls.chanceToFail`), which puts it together where it puts together the roll: the bonus, Advantage and
+Disadvantage, an aura where the creature stands, the die of a Bless at every face it can fall on, a save that fails or succeeds
+without a roll, and the new roll that a bard's Reaction can give. Nothing is rolled or spent by asking. Evasion is weighed (half on
+a failure and nothing on a success, where a success halves), and so is Legendary Resistance: while a use is left, what a failed save
+does beyond damage is worth nothing against that creature, and its damage is weighed as before. **Everybody knows all this of
+everybody, from the first round on. That is our choice**, as it is for Armor Class and immunities ([Assumptions](#assumptions)).
+
+| What is weighed, by heroes and monsters alike | The chance of the save |
+| --- | --- |
+| A spell's damage, Vicious Mockery's hindrance, a control spell and whom it goes at | that of whom it would catch |
+| A save action: its damage, what it does beyond damage, as a legendary option too | that of whom it would catch |
+| The burst of a spell that hits first (Ice Knife) | that of the one it is thrown at |
+| What one's own area is expected to do to a friend | that of the friend |
+| What an enemy will do to a creature that somebody weighs healing or waking | that of the creature |
+| What a turn of somebody is worth, how dangerous it is, who fights from afar, what hiding spares a boss | 0.5: nobody in particular saves |
+| Saves that a hit forces, Stunning Strike, a smite | not weighed, as before |
+
+Until then every save was taken to fail half of the time, which above level 3 is far from it: in the party libraries, before the
+change, a monster failed a hero's save against damage about two times in three at level 5 and four in five at levels 11 and 17, and
+a hero failed a monster's save with a condition at stake about three times in ten at level 17.
+
+A creature with nothing to attack with still casts a cantrip that costs nothing at a target that never fails the save: it acts
+rather than stands.
 
 ## Assumptions
 
@@ -1267,10 +1303,10 @@ These are choices, not facts from the SRD. Each is visible in the overrides file
 - **Effects that depend on a Hit Point threshold are not played.** "If the target has 100 Hit Points or fewer ...
   otherwise it takes ..." is damage dealt only sometimes. The engine cannot apply the threshold, so such a row stays
   a gap rather than deal the "otherwise" damage to everyone.
-- **What the policy assumes.** A chance of 0.5 that a save fails, for every monster and every target, and a chance to hit of 0.6
-  where nobody in particular is attacked: when a creature works out what a turn of another is worth (`TacticalPolicy`). They
-  decide which action a creature picks, not what the dice do. Against somebody in particular it [knows the
-  chance](#the-chance-to-hit).
+- **What the policy assumes where nobody in particular is meant.** A chance of 0.5 that a save fails and of 0.6 that an attack
+  hits: when a creature works out what a turn of another is worth (`TacticalPolicy`). They decide which action a creature picks,
+  not what the dice do. Of somebody in particular it knows both: [the chance to hit](#the-chance-to-hit) and [the chance that a
+  save fails](#the-chance-that-a-save-fails).
 - **Everybody sees how well armored a creature is**, the 2 that Haste adds included, and knows its own attack bonuses. In a fight one
   soon learns whether a 14 hits.
 - **Everybody knows who casts, which damage spells it has, and which slots it has left.** Who casts and how hard is seen at a
@@ -1279,7 +1315,8 @@ These are choices, not facts from the SRD. Each is visible in the overrides file
 - **Everybody knows what a creature is immune to, what it absorbs and what magic cannot do to it**, from the first round
   on and without finding out: a player knows it of a red dragon. Heroes and monsters choose by it ([How a monster
   chooses](#how-a-monster-chooses)). It helps parties: without it single scenarios are won up to 0.29 less often, those
-  with a red dragon or remorhazes. Resistances, Magic Resistance and Legendary Resistance are not known. **So it is with
+  with a red dragon or remorhazes. Resistances are not known. Magic Resistance, and who has a use of Legendary Resistance left, are known since rules
+  version 22 ([the chance that a save fails](#the-chance-that-a-save-fails)), our choice as well. **So it is with
   the auras of a paladin and with a barbarian that has a Rage to begin** (since rules version 19).
 - **Everybody knows the order of initiative** (since rules version 18). What an effect takes away until somebody's next
   turn, and what hiding spares a boss until its own, is counted for those that have a turn before that.
@@ -1649,8 +1686,9 @@ changed** (rules version 15), **what [the tanks' damage](scenarios.md#what-the-t
 version 16), **what [going for the wizard](scenarios.md#what-going-for-the-wizard-changed) changed** (rules version 17),
 **what [the dragons' spells](scenarios.md#what-the-dragons-spells-changed) changed** (rules version 18), **what
 [meets fear, charm and poison](scenarios.md#what-meets-fear-charm-and-poison-changed) changed** (rules version 19), **what
-[the small class rules](scenarios.md#what-the-small-class-rules-changed) changed** (rules version 20) and **what
-[friends in areas](scenarios.md#what-friends-in-areas-changed) changed** (rules version 21) are in
+[the small class rules](scenarios.md#what-the-small-class-rules-changed) changed** (rules version 20), **what
+[friends in areas](scenarios.md#what-friends-in-areas-changed) changed** (rules version 21) and **what
+[the true chance of a save](scenarios.md#what-the-true-chance-of-a-save-changed) changed** (rules version 22) are in
 [scenarios.md](scenarios.md#what-conditions-changed), measured on the libraries of today. The tables of this section are
 older.
 

@@ -54,6 +54,14 @@ public interface Outlook {
     boolean isReady(Combatant creature, SaveAction action);
 
     /**
+     * How likely {@code victim} is to fail this save as things stand, by all that it would be rolled with: its bonus, a paladin's aura,
+     * the dice of a Bless, what its conditions and features bring, and an ally's Reaction that would have it rolled again. 0 when it
+     * succeeds without a roll, 1 when it fails without one. Not in it: Legendary Resistance, and what the creature itself may spend to
+     * roll again.
+     */
+    double chanceToFail(Combatant victim, SavingThrow save);
+
+    /**
      * The opponents among {@link #caught(SaveAction, List)}, those in the fight, for one aim. Empty when the aim is not allowed.
      */
     default List<Combatant> saveActionVictims(SaveAction action, Cell aim) {

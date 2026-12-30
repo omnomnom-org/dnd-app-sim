@@ -244,8 +244,11 @@ in turn, for as long as they had slots, and do nothing else.
 ### Creatures that cannot act, and Hypnotic Pattern
 
 **No control on those who cannot act.** A control spell is worth nothing on a creature that cannot act as it is,
-and is aimed at the most dangerous creature that can and that the effect can take hold of. Before, two thirds to
-three quarters of a lone wizard's control casts at levels 11 and 17 caught nobody able to act.
+and is aimed at the one that can, that the effect can take hold of and against whom it is worth the most: a turn of that
+creature times [the chance that it fails the save](monster-fidelity.md#the-chance-that-a-save-fails) (since rules version
+22; before, the most dangerous one). A Hypnotic Pattern is pointed by the same rule, and whom else it would catch is not
+weighed in choosing that one. Before there was the rule, two thirds to three quarters of a lone wizard's control casts
+at levels 11 and 17 caught nobody able to act.
 
 **Hypnotic Pattern is the spell of the seed**: "Each creature in the area who can see the pattern must succeed on a
 Wisdom saving throw or have the Charmed condition for the duration. While Charmed, the creature has the
@@ -467,9 +470,11 @@ is marked down where it stands may take its dagger to another enemy.
 
 The bard knows it beside Starry Wisp. "The target must succeed on a Wisdom saving throw or take 1d6 Psychic damage and have
 Disadvantage on the next attack roll it makes before the end of its next turn." The next attack roll uses it up, whatever it
-is made with; what is not used is gone when the creature's next turn ends. The policy adds to its damage a fifth of the
-average damage of the target's strongest attack (half fail the save, and Disadvantage takes about 0.4 of a chance to hit of 0.6,
-which is assumed here because nobody knows at whom the attack will go) and picks the cantrip that is worth more.
+is made with; what is not used is gone when the creature's next turn ends. The policy adds to its damage what the
+Disadvantage is expected to take from the target's strongest attack, two fifths of its average damage times a chance to hit
+of 0.6 (assumed here because nobody knows at whom the attack will go), all at the chance that the target fails the save
+(since rules version 22; before, half, and the whole average damage was counted as hitting), and picks the cantrip that is
+worth more.
 
 ### How Haste ends
 
@@ -701,8 +706,9 @@ reactions, and die at 0 Hit Points. For heroes that means as well:
   reach the rakshasa, which spell attacks miss and which succeeds on every save against a spell: it is hurt with weapons, and
   with half a Fireball. That heroes know what a creature is immune to, from the first round on, is an
   [assumption](monster-fidelity.md#assumptions).
-- **The policy does not know** that a dragon can choose to succeed on a save, or that a golem saves with Advantage: it still
-  assumes half of all saves fail.
+- Until rules version 22 the policy did not know that a dragon can choose to succeed on a save, or that a golem saves with
+  Advantage: it assumed that half of all saves fail. Now it asks [the chance that this creature
+  fails](monster-fidelity.md#the-chance-that-a-save-fails).
 
 ## What the policy deliberately does not do
 
@@ -748,7 +754,9 @@ reactions, and die at 0 Hit Points. For heroes that means as well:
 - A mark is not moved to a better target while its creature stands, and a ranger out of free uses marks no more. A mark
   is cast before the walk: one whose creature is more than 90 ft off when the turn begins is not cast that turn.
 - Hex is weighed against the warlock's other spells of this moment, not against what the slot might do later in the fight
-  or the day, though the spell lasts for hours.
+  or the day, though the spell lasts for hours. What it adds to the blasts is compared with the whole worth of the other spell, not
+  with what that would add, so a warlock can leave Hex for a spell that it then does not cast either
+  ([what that costs](scenarios.md#what-the-true-chance-of-a-save-changed)).
 - Vicious Mockery is not kept for the enemy that is about to strike hardest: it goes at the creature the bard would damage.
 - **A Reaction is not weighed.** Nobody keeps it for a harder blow, for an opportunity attack or for a later round; a wizard casts Shield while it has a
   level 1 slot, against a scratch as against a blow that would drop it, though the slot might have been a spell. A monk's Reaction does
@@ -872,4 +880,10 @@ move: [scenarios.md](scenarios.md#what-friends-in-areas-changed).
 **A paladin's party loses 0.05 against those two white dragons** (it wins 0.66 of 2,400 fights, for 0.71 before), though its aura does what it should: against dragons that
 know nothing of the aura it wins 0.73. Where Fear finds nobody to scare, the dragon attacks with its legendary actions instead, and at level 17 that is the better choice in any case: against dragons
 without the spell the same party wins 0.57. So since rules version 18 the policy of the monsters takes a legendary Fear for more than it is worth at that level, and an aura that takes the choice away helps the dragon. (It
-[reckons with every save failing half of the time](monster-fidelity.md#assumptions); the true chances are a work of their own.) At level 11 Fear is worth its cost.
+reckoned with every save failing half of the time.) At level 11 Fear is worth its cost.
+
+**What the true chance of a save changed** (rules version 22): the means of the libraries hardly move, and no level leaves its
+bands. Against single legendary creatures Legendary Resistance is no longer thrown at: two adult white dragons at level 17 now
+lose to a paladin's party 0.86 of the fights, with Fear or without it (6,000 fights each; 0.72 and 0.64 before), and at level 11 a
+single adult black dragon still does better with its Fear (heroes win 0.81, and 0.89 against it without):
+[scenarios.md](scenarios.md#what-the-true-chance-of-a-save-changed).

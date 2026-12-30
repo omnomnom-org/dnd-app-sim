@@ -43,6 +43,7 @@ import org.omnomnom.dnd.sim.domain.grid.Area;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
 import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
+import org.omnomnom.dnd.sim.testsupport.HalfSaves;
 import org.omnomnom.dnd.sim.testsupport.Walks;
 
 /**
@@ -81,12 +82,12 @@ class SaveActionPolicyTest {
     /** 45 ft east of the lair. */
     private static final Cell FAR = new Cell(19, 10);
 
-    private static final TurnPolicy POLICY = TacticalPolicy.DEFAULT;
+    private static final TurnPolicy POLICY = HalfSaves.told(TacticalPolicy.DEFAULT);
     /**
      * The same without the bonus for a target that this turn's attacks could finish. With the bonus a bystander with
      * hardly any Hit Points is always the creature the dragon goes for.
      */
-    private static final TurnPolicy NO_FINISH_BONUS = TacticalPolicy.create(new TacticsWeights(2, 1, 0.1, 0));
+    private static final TurnPolicy NO_FINISH_BONUS = HalfSaves.told(TacticalPolicy.create(new TacticsWeights(2, 1, 0.1, 0)));
 
     private static Dice flat(int amount) {
         return Dice.of(0, 1, amount);

@@ -218,6 +218,11 @@ public interface Feature {
         return Optional.empty();
     }
 
+    /** Whether {@link #turnFailedSave} has a use left to give. Must be side-effect-free. */
+    default boolean canTurnAFailedSave() {
+        return false;
+    }
+
     /**
      * The owner has rolled a save and failed it, and more is at stake than it bears ({@link SavingThrow#isWorthAReroll}). If the
      * feature lets it roll again (Indomitable, Disciplined Survivor) and has a use left, the use is spent and the answer is how;

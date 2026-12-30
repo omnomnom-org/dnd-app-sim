@@ -137,6 +137,11 @@ public final class MonsterTraits {
             left--;
             return Optional.of(NAME);
         }
+
+        @Override
+        public boolean canTurnAFailedSave() {
+            return left > 0;
+        }
     }
 
     /** "Attack rolls against the mephit are made with Disadvantage unless the mephit has the Incapacitated condition." */

@@ -70,6 +70,7 @@ import org.omnomnom.dnd.sim.domain.grid.Area;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
 import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
+import org.omnomnom.dnd.sim.testsupport.HalfSaves;
 import org.omnomnom.dnd.sim.domain.rng.Rng;
 
 /**
@@ -116,8 +117,8 @@ class MonsterDamageAuditTest {
      */
     private static final int ABOVE_THE_BONUS = 9;
     /**
-     * The chance of a failed saving throw the policy assumes when it values a save action. The policy keeps the figure
-     * to itself ({@code TacticalPolicy.ASSUMED_SAVE_FAIL} is not public), so it is repeated here.
+     * The chance of a failed saving throw that the policy is told in these fights ({@link HalfSaves}), so that what it chooses does
+     * not turn on how likely the opponents are to save: they make every save, or fail every save.
      */
     private static final double ASSUMED_SAVE_FAIL = 0.5;
     /** How many rounds the turn audit plays: enough for a spent Recharge action to come back, usually more than once. */
@@ -803,7 +804,7 @@ class MonsterDamageAuditTest {
             }
             all.add(opponent);
         }
-        return playedBy(opponents.ground(), all, seed, rounds, TacticalPolicy.DEFAULT);
+        return playedBy(opponents.ground(), all, seed, rounds, HalfSaves.told(TacticalPolicy.DEFAULT));
     }
 
     /** An opponent that is easy to hit, that no damage of these fights fells and nothing turns to stone, which would end the fight as well. */
@@ -1436,8 +1437,8 @@ class MonsterDamageAuditTest {
                 .containsEntry("glabrezu", twice("Pincer, Pincer, [Pummel]"))
                 .containsEntry("marilith", twice(blades))
                 .containsEntry("mummy-lord", twice("Rotting Fist, [Dreadful Glare]"))
-                // What it flings lies Prone, and lightning deals more.
-                .containsEntry("kraken", List.of("Tentacle, Tentacle, [Fling]", "Tentacle, Tentacle, [Lightning Strike]"))
+                // What it flings only lies Prone, from which it stands up again, and lightning deals more.
+                .containsEntry("kraken", twice("Tentacle, Tentacle, [Lightning Strike]"))
                 // A part of its own that does nothing more to an opponent it has frightened or paralyzed.
                 .containsEntry("chuul", List.of("Pincer, Pincer, [Paralyzing Tentacles]", "Pincer, Pincer"))
                 .containsEntry("doppelganger", List.of("Slam, Slam, [Unsettling Visage]", "Slam, Slam"))
@@ -1445,7 +1446,8 @@ class MonsterDamageAuditTest {
                 .containsEntry("lamia", List.of("Claw, [Corrupting Touch]", "Claw, Claw"))
                 // In place of an attack: the one the text names, or else the last.
                 .containsEntry("chimera", twice("Ram, Bite, [Fire Breath]"))
-                .containsEntry("gladiator", List.of("Spear, Spear, [Shield Bash]", "Spear, Spear, Spear"))
+                // Not where what it adds is only that the opponent lies Prone: a third spear then deals more.
+                .containsEntry("gladiator", twice("Spear, Spear, Spear"))
                 .containsEntry("guardian-naga", twice("[Poisonous Spittle], [Poisonous Spittle]"))
                 .containsEntry("lion", twice("Rend, [Roar]"))
                 .containsEntry("salamander", List.of("Flame Spear, [Constrict]", "Flame Spear, Flame Spear"))
@@ -1465,10 +1467,10 @@ class MonsterDamageAuditTest {
                 .containsEntry("ancient-gold-dragon", List.of("Rend, Rend, [Weakening Breath]", "[Fire Breath]"))
                 .containsEntry("adult-gold-dragon", List.of("Rend, Rend, [Weakening Breath]", "[Fire Breath]"))
                 .containsEntry("young-gold-dragon", List.of("Rend, Rend, [Weakening Breath]", "[Fire Breath]"))
-                // A breath that pushes the opponent away and knocks it down, after the attacks it can still be reached with.
-                .containsEntry("ancient-bronze-dragon", List.of("Rend, Rend, [Repulsion Breath]", "[Lightning Breath]"))
-                .containsEntry("adult-bronze-dragon", List.of("Rend, Rend, [Repulsion Breath]", "[Lightning Breath]"))
-                .containsEntry("young-bronze-dragon", List.of("Rend, Rend, [Repulsion Breath]", "[Lightning Breath]"))
+                // A breath that pushes away and knocks down takes nothing from the next turn: the one that deals damage is used.
+                .containsEntry("ancient-bronze-dragon", twice("[Lightning Breath]"))
+                .containsEntry("adult-bronze-dragon", twice("[Lightning Breath]"))
+                .containsEntry("young-bronze-dragon", twice("[Lightning Breath]"))
                 // "It can replace two attacks with a use of Sleep Breath."
                 .containsEntry("young-brass-dragon", List.of("Rend, [Sleep Breath]", "[Fire Breath]"))
                 .containsEntry("horned-devil", twice("Searing Fork, Searing Fork, Searing Fork"))
@@ -1490,7 +1492,7 @@ class MonsterDamageAuditTest {
         Combatant dangerous = new Combatant(target("target", new Cell(5, 4), armorClass, everySave(-BEYOND_ANY_DC)).spec().toBuilder().attacks(List.of(doom)).build());
         List<List<String>> turns = new ArrayList<>();
         // With this seed every attack hits that has to take hold of the opponent for the action after it.
-        for (CombatEvent event : playedBy(List.of(monster, dangerous), 13, 2, TacticalPolicy.DEFAULT)) {
+        for (CombatEvent event : playedBy(List.of(monster, dangerous), 13, 2, HalfSaves.told(TacticalPolicy.DEFAULT))) {
             switch (event) {
                 case CombatEvent.Round round -> turns.add(new ArrayList<>());
                 case CombatEvent.Attack attack -> turns.getLast().add(attack.weapon());
@@ -1509,7 +1511,7 @@ class MonsterDamageAuditTest {
             Combatant prone = target("target", new Cell(5, 4), everySave(-BEYOND_ANY_DC));
             prone.addCondition(Condition.PRONE);
             List<String> deeds = new ArrayList<>();
-            for (CombatEvent event : playedBy(List.of(monster, prone), 7, 2, TacticalPolicy.DEFAULT)) {
+            for (CombatEvent event : playedBy(List.of(monster, prone), 7, 2, HalfSaves.told(TacticalPolicy.DEFAULT))) {
                 if (event instanceof CombatEvent.Attack attack) {
                     deeds.add(attack.weapon());
                 } else if (event instanceof CombatEvent.AbilityUse use) {
@@ -1718,7 +1720,7 @@ class MonsterDamageAuditTest {
             ally.stabilize(); // so that no death save brings it back to its feet
             all.add(ally);
         }
-        return playedBy(all, seed, 1, TacticalPolicy.DEFAULT).stream()
+        return playedBy(all, seed, 1, HalfSaves.told(TacticalPolicy.DEFAULT)).stream()
                 .filter(CombatEvent.Attack.class::isInstance).map(CombatEvent.Attack.class::cast).findFirst().orElseThrow();
     }
 

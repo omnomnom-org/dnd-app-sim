@@ -38,6 +38,7 @@ import org.omnomnom.dnd.sim.domain.grid.Area;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
 import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
+import org.omnomnom.dnd.sim.testsupport.HalfSaves;
 
 /**
  * What the spells of a stat block are worth to the policy beside the attacks of the dragon that casts them. An attack is expected to
@@ -84,7 +85,7 @@ class SpellWorthPolicyTest {
         }
         EventLog log = new EventLog();
         Encounter fight = Encounter.builder(ground, all, new LabeledRandom(5))
-                .policyFor(c -> c == beast ? TacticalPolicy.DEFAULT : TurnPolicy.IDLE).sink(log).build();
+                .policyFor(c -> c == beast ? HalfSaves.told(TacticalPolicy.DEFAULT) : TurnPolicy.IDLE).sink(log).build();
         List<String> deeds = new ArrayList<>();
         for (int i = 0; i < rounds; i++) {
             int before = log.events().size();
@@ -223,7 +224,7 @@ class SpellWorthPolicyTest {
         Combatant free = new Combatant(threatening(HERO, NEAR).build());
         EventLog log = new EventLog();
         Encounter.builder(FIELD, List.of(dragon, held, free), new LabeledRandom(5))
-                .policyFor(c -> c == dragon ? TacticalPolicy.DEFAULT : TurnPolicy.IDLE).sink(log).build().runRound();
+                .policyFor(c -> c == dragon ? HalfSaves.told(TacticalPolicy.DEFAULT) : TurnPolicy.IDLE).sink(log).build().runRound();
         assertThat(log.of(CombatEvent.SpellCast.class)).hasSize(1).allMatch(cast -> cast.targets() == 1);
         assertThat(free.hasCondition(Condition.PARALYZED)).isTrue();
     }
@@ -277,7 +278,7 @@ class SpellWorthPolicyTest {
         Combatant dragon = new Combatant(dragon(1).selfSpells(List.of(HIDING)).build());
         Combatant hero = new Combatant(threatening(HERO, new Cell(27, 20)).build());
         Encounter.builder(FIELD, List.of(dragon, hero), new LabeledRandom(5))
-                .policyFor(c -> c == dragon ? TacticalPolicy.DEFAULT : TurnPolicy.IDLE).build().runRound();
+                .policyFor(c -> c == dragon ? HalfSaves.told(TacticalPolicy.DEFAULT) : TurnPolicy.IDLE).build().runRound();
         assertThat(dragon.hasCondition(Condition.INVISIBLE)).isTrue();
         assertThat(dragon.position()).isEqualTo(new Cell(25, 20));
     }

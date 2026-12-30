@@ -1,8 +1,8 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
-import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
+import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 
@@ -37,6 +37,26 @@ public record SavingThrow(
         return new SavingThrow(ability, dc, false, false, false, false, false, 0);
     }
 
+    /**
+     * The save that a use of {@code action} asks of {@code victim}, but for the damage at stake, which hangs on the roll. A failure
+     * brings the action's effects to none but a creature that is in the fight.
+     */
+    public static SavingThrow askedBy(SaveAction action, Combatant victim) {
+        SavingThrow asked = against(action.save(), action.dc()).ofMagic(action.spell() != null);
+        return action.onFail().isEmpty() || !victim.isInTheFight() ? asked
+                : asked.withAtStake(action.onFail().stream().map(Rider::burden), victim);
+    }
+
+    /** The save that a control spell with this save DC asks for. */
+    public static SavingThrow askedBy(SpellKind.Control spell, int dc) {
+        return against(spell.save(), dc).ofMagic(true).withConditionAtStake(true).withMindAtStake(spell.condition(), spell.carrier());
+    }
+
+    /** The save that a damage spell with this save DC asks for, but for the damage at stake. */
+    public static SavingThrow askedBy(SpellKind.SaveDamage spell, int dc) {
+        return against(spell.save(), dc).ofMagic(true);
+    }
+
     SavingThrow ofMagic(boolean yes) {
         return new SavingThrow(ability, dc, yes, conditionAtStake, turnAtStake, mindAtStake, concentrationAtStake, damageAtStake);
     }
@@ -51,12 +71,20 @@ public record SavingThrow(
      * costs it anything of the turn (a barbarian that is about to rage).
      */
     SavingThrow withAtStake(Stream<Burden> burdens, Combatant saver) {
-        List<Burden> all = burdens.toList();
-        List<Burden> felt = all.stream().map(burden -> burden.against(saver::isImmuneOnItsTurnTo)).flatMap(Optional::stream).toList();
-        return new SavingThrow(ability, dc, magical, felt.stream().anyMatch(Burden::weighsMoreThanARoll),
-                felt.stream().anyMatch(Burden::takesMoreThanHalfAWalk),
-                !felt.isEmpty() && all.stream().anyMatch(Burden::charmsOrFrightens),
-                concentrationAtStake, damageAtStake);
+        boolean felt = false;
+        boolean condition = false;
+        boolean turn = false;
+        boolean mind = false;
+        for (Burden burden : burdens.toList()) {
+            mind |= burden.charmsOrFrightens();
+            Optional<Burden> left = burden.against(saver::isImmuneOnItsTurnTo);
+            if (left.isPresent()) {
+                felt = true;
+                condition |= left.get().weighsMoreThanARoll();
+                turn |= left.get().takesMoreThanHalfAWalk();
+            }
+        }
+        return new SavingThrow(ability, dc, magical, condition, turn, felt && mind, concentrationAtStake, damageAtStake);
     }
 
     /**

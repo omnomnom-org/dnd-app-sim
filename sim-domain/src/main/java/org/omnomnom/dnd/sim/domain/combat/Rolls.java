@@ -4,6 +4,8 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
+import java.util.function.IntToDoubleFunction;
+import java.util.stream.IntStream;
 import org.omnomnom.dnd.sim.domain.combat.AttackResolver.SaveParams;
 import org.omnomnom.dnd.sim.domain.combat.AttackResolver.SaveResult;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
@@ -177,7 +179,7 @@ final class Rolls {
         if (Conditions.autoFailsSave(saver, save.ability())) {
             return orTurned(SaveResult.FAILED_WITHOUT_A_ROLL, saver, save);
         }
-        Terms terms = termsOf(saver, save, buffTag, also);
+        Terms terms = termsOf(saver, save, also).plus(buffSaveBonus(saver, buffTag));
         SaveResult result = orTurned(AttackResolver.resolveSave(ctx.rng().stream(streamLabel), terms.params()), saver, save);
         if (!result.success() && save.turnAtStake() && saver.hp() > 0) {
             result = helped(result, streamLabel, saver, save, terms);
@@ -185,8 +187,51 @@ final class Rolls {
         return result.success() || !save.isWorthAReroll(saver) ? result : rolledAgain(result, streamLabel, saver, terms);
     }
 
+    /**
+     * How likely {@code saver} is to fail this save as things stand: with what {@link #save} would roll it with, the dice of its buffs
+     * taken at every way they can fall, and with the new roll that an ally's Reaction would give it, if one has that to give. Nothing is
+     * rolled, spent or logged. What turns a failure into a success ({@link Feature#turnFailedSave}) is no part of it, nor is a way of the
+     * creature's own to roll again, which it spends by a rule of its own.
+     */
+    double chanceToFail(Combatant saver, SavingThrow save) {
+        if (save.magical() && saver.isProofAgainstMagic()) {
+            return 0;
+        }
+        if (Conditions.autoFailsSave(saver, save.ability())) {
+            return 1;
+        }
+        Terms terms = termsOf(saver, save, Circumstances.NONE);
+        Help help = save.turnAtStake() && saver.hp() > 0 ? helpFor(saver, save) : null;
+        SaveReroll again = help == null ? null : help.again();
+        List<BuffBonus> buffs = saver.buffSaveBonuses();
+        return buffs.isEmpty() ? failing(terms, again)
+                : overEveryFall(buffs.stream().map(BuffBonus::dice).toList(), rolled -> failing(terms.plus(rolled), again));
+    }
+
+    /** How likely a save on these terms is failed, {@code again} being the new roll that a failure is given, or null. */
+    private static double failing(Terms terms, SaveReroll again) {
+        double fails = 1 - AttackResolver.chanceSaveSucceeds(terms.params());
+        return again == null ? fails : fails * (1 - AttackResolver.chanceSaveSucceeds(terms.again(again)));
+    }
+
+    /** The mean of {@code of} over every way these dice can fall, asked with their sum. */
+    private static double overEveryFall(List<Dice> dice, IntToDoubleFunction of) {
+        IntStream sums = IntStream.of(0);
+        for (Dice term : dice) {
+            for (int die = 0; die < term.count(); die++) {
+                sums = sums.flatMap(sum -> IntStream.rangeClosed(1, term.sides()).map(face -> sum + face));
+            }
+            sums = sums.map(sum -> sum + term.bonus());
+        }
+        return sums.mapToDouble(of::applyAsDouble).average().orElseThrow();
+    }
+
     /** What a save is rolled with, everything but the d20: what is added to it, the DC, and all that gives it Advantage or Disadvantage. */
     private record Terms(int bonus, int dc, Circumstances with) {
+
+        Terms plus(int more) {
+            return new Terms(bonus + more, dc, with);
+        }
 
         SaveParams params() {
             return new SaveParams(bonus, dc, with.net());
@@ -198,8 +243,9 @@ final class Rolls {
         }
     }
 
-    private Terms termsOf(Combatant saver, SavingThrow save, String buffTag, Circumstances also) {
-        int bonus = saver.saveBonus(save.ability()) + everySaveBonus(saver, buffTag);
+    /** All of them but the dice of its buffs, which are rolled. */
+    private Terms termsOf(Combatant saver, SavingThrow save, Circumstances also) {
+        int bonus = saver.saveBonus(save.ability()) + ctx.roster().auraSaveBonus(saver);
         Circumstances all = Conditions.saveAdvantage(saver, save.ability()).and(also)
                 .and(Circumstances.disadvantageIf(save.ability() == Ability.STR && saver.effects().hindersStrength()));
         for (Feature f : saver.features()) {
@@ -214,19 +260,36 @@ final class Rolls {
      * seed "the save" is "rerolled": the new roll counts.
      */
     private SaveResult helped(SaveResult failed, String streamLabel, Combatant saver, SavingThrow save, Terms terms) {
-        for (Combatant helper : ctx.roster().consciousSide(saver)) {
-            if (Conditions.canReact(helper) && ctx.reactions().available(helper)) {
-                int distanceFt = ctx.distanceFt(helper, saver);
-                Optional<SaveReroll> again = helper.features().stream()
-                        .flatMap(f -> f.rerollsForAnAlly(helper, save, distanceFt).stream()).findFirst();
-                if (again.isPresent()) {
-                    ctx.reactions().spend(helper);
-                    ctx.log(CombatEvent.AbilityUse.harmless(helper.id(), again.get().name(), CombatEvent.AbilityUse.REACTION));
-                    return AttackResolver.resolveSave(ctx.rng().stream(streamLabel + HELPED_SUFFIX), terms.again(again.get()));
-                }
+        Help help = helpFor(saver, save);
+        if (help == null) {
+            return failed;
+        }
+        SaveReroll again = help.again();
+        ctx.reactions().spend(help.helper());
+        ctx.log(CombatEvent.AbilityUse.harmless(help.helper().id(), again.name(), CombatEvent.AbilityUse.REACTION));
+        return AttackResolver.resolveSave(ctx.rng().stream(streamLabel + HELPED_SUFFIX), terms.again(again));
+    }
+
+    private record Help(Combatant helper, SaveReroll again) {}
+
+    /** Who would use its Reaction to have {@code saver} roll this save again, and what it gives; the first in roster order, or null. */
+    private Help helpFor(Combatant saver, SavingThrow save) {
+        return ctx.roster().firstOfItsSide(saver, helper -> offerOf(helper, saver, save));
+    }
+
+    /** What {@code helper} gives by the first of its features that has something, if it has a Reaction to give it with; else null. */
+    private Help offerOf(Combatant helper, Combatant saver, SavingThrow save) {
+        if (helper.features().isEmpty()) {
+            return null;
+        }
+        int distanceFt = ctx.distanceFt(helper, saver);
+        for (Feature f : helper.features()) {
+            Optional<SaveReroll> again = f.rerollsForAnAlly(helper, save, distanceFt);
+            if (again.isPresent()) {
+                return Conditions.canReact(helper) && ctx.reactions().available(helper) ? new Help(helper, again.get()) : null;
             }
         }
-        return failed;
+        return null;
     }
 
     /**
