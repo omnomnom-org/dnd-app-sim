@@ -43,7 +43,7 @@ class CharacterCompilerTest {
             Map.of("barbarian-reckless-attack", 2));
     /** A paladin and a monk with the levels the seed gives the features these tests look for. */
     static final ClassInfo PALADIN = new ClassInfo("paladin", 10, List.of(Ability.WIS, Ability.CHA), List.of(), ClassTraining.EVERYTHING,
-            Map.of("paladin-aura-of-protection", 6));
+            Map.of("paladin-paladins-smite", 2, "paladin-aura-of-protection", 6));
     static final ClassInfo MONK = new ClassInfo("monk", 8, List.of(Ability.STR, Ability.DEX), List.of(), ClassTraining.EVERYTHING,
             Map.of("monk-monks-focus", 2, "monk-stunning-strike", 5));
     static final ClassInfo ROGUE = new ClassInfo("rogue", 8, List.of(Ability.DEX, Ability.INT));
@@ -569,14 +569,13 @@ class CharacterCompilerTest {
         Combatant dull = CharacterCompiler.compile(BuildSpec.builder("R", ROGUE, 1, AbilityScores.allTens(), RAPIER).build());
         assertThat(dull.features()).isEmpty();
         // A paladin without slots has no Divine Smite.
-        ClassInfo paladinClass = new ClassInfo("paladin", 10, List.of(Ability.WIS, Ability.CHA));
         Combatant slotless = CharacterCompiler.compile(
-                BuildSpec.builder("P", paladinClass, 2, AbilityScores.allTens(), LONGSWORD).build());
-        assertThat(slotless.features()).noneMatch(f -> f.id().equals("divine-smite"));
+                BuildSpec.builder("P", PALADIN, 2, AbilityScores.allTens(), LONGSWORD).build());
+        assertThat(slotless.features()).isEmpty();
     }
 
     @Test
-    void thePaladinsOneFreeSmiteADayComesWithPaladinsSmiteAndNotWithItsFirstSlots() {
+    void divineSmiteAndItsOneFreeCastComeWithPaladinsSmiteAndNotWithTheFirstSlots() {
         // The seed gives a paladin slots from level 1 and Paladin's Smite from level 2.
         ClassInfo paladinClass = new ClassInfo("paladin", 10, List.of(Ability.WIS, Ability.CHA), List.of(), ClassTraining.EVERYTHING,
                 Map.of("paladin-paladins-smite", 2));
@@ -586,6 +585,8 @@ class CharacterCompilerTest {
         Combatant two = CharacterCompiler.compile(
                 BuildSpec.builder("P", paladinClass, 2, AbilityScores.allTens(), LONGSWORD).spellcasting(slots).build());
 
+        assertThat(one.features()).isEmpty();
+        assertThat(two.features().stream().map(Feature::id)).containsExactly("divine-smite");
         assertThat(one.resourceCount(ResourceIds.FREE_DIVINE_SMITE)).isZero();
         assertThat(two.resourceCount(ResourceIds.FREE_DIVINE_SMITE)).isEqualTo(1);
         // It comes back on a long rest only.

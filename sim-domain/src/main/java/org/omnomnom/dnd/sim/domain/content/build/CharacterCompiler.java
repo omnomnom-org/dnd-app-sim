@@ -455,13 +455,12 @@ public final class CharacterCompiler {
 
     private static void grantPaladin(BuildSpec spec, Granted granted) {
         ClassLevel of = spec.classLevel();
-        // Divine Smite (a spell cast on a melee hit, for the Bonus Action and a slot) once it has slots, and from the
-        // level of Paladin's Smite the one cast a day that expends no slot.
-        if (spec.spellcasting() != null && !spec.spellcasting().slots().isEmpty()) {
+        // Divine Smite (a spell cast on a melee hit, for the Bonus Action and a slot) comes with Paladin's Smite, which
+        // has it always prepared and gives one cast a day that expends no slot. At level 1 the two spells a paladin
+        // prepares are those of CasterPackages.paladinSpellcasting.
+        if (of.has(PALADINS_SMITE) && spec.spellcasting() != null && !spec.spellcasting().slots().isEmpty()) {
             granted.features.add(DivineSmiteFeature::new);
-            if (of.has(PALADINS_SMITE)) {
-                granted.resources.add(ResourceSpec.longRest(ResourceIds.FREE_DIVINE_SMITE, 1));
-            }
+            granted.resources.add(ResourceSpec.longRest(ResourceIds.FREE_DIVINE_SMITE, 1));
         }
         // Lay on Hands (a Bonus Action to spend). The seed, in its text only: "five times your Paladin level".
         granted.resources.add(new ResourceSpec(ResourceIds.LAY_ON_HANDS, 5 * of.level(), null, Recharge.FULL));

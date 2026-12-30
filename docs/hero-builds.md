@@ -50,13 +50,18 @@ proficiency bonus, spell slots, uses of the class resources, extra attacks, feat
 seed gives its class by that level, and each of these heroes fights its level's library once. **A class feature comes
 at its level in the class**, read from the seed (`ClassLevel`): the fixed subclass brings nothing before level 3.
 
+No hero holds more prepared spells or cantrips than its class table gives. That binds the paladin and the sorcerer of
+level 1, who prepare two spells. The paladin's are Bless and Cure Wounds; Divine Smite comes at level 2 with Paladin's
+Smite, which has it always prepared. The sorcerer's are Burning Hands and Shield, so it casts Mage Armor at level 2 and
+not at level 1. Shield won more of the level's fights than Mage Armor did, with the reference sorcerer and the same
+seeds: alone 50.3 % against 45.3 % (4 encounters, 2,000 fights each), and in the parties of six, four and three 53.4 %
+against 50.9 %, 49.0 % against 46.9 % and 37.3 % against 35.5 % (1,000 fights an encounter).
+
 What is not there:
 
 - **Casters above level 5 have no spell above level 3.** Their slots are those of the class table; the packages below
   hold nothing to fill a slot of level 4 or higher with but the spells of lower levels.
 - **The API takes levels 3, 5, 11 and 17 only**, and the scenario libraries are tuned at those.
-- **A level 1 sorcerer and a level 1 paladin hold one spell more than their class table lets them prepare** (three,
-  where it gives two). Which one to drop is not decided.
 
 ### Ability scores
 
@@ -100,7 +105,7 @@ proficiencies they are.)
 - Armor that asks for more Strength than its wearer has makes the hero 10 ft slower.
 - **Mage Armor.** A caster whose class has the spell on its list (sorcerer, wizard) and who wears no armor has it cast
   before the first fight whenever it raises its Armor Class: 13 + Dexterity, for one level 1 slot that is gone for the
-  day. A Draconic sorcerer with Charisma 17 or more already has at least that from Draconic Resilience and keeps its
+  day. A sorcerer of level 1 has Shield prepared in its place (see [Levels](#levels)). A Draconic sorcerer with Charisma 17 or more already has at least that from Draconic Resilience and keeps its
   slot.
 
 #### The second weapon
@@ -286,12 +291,13 @@ for at the level.
 | Bard | Starry Wisp, Vicious Mockery | Cure Wounds, Healing Word, Hold Person, Hypnotic Pattern; from level 6 Bless and Haste | light crossbow | no |
 | Warlock | Eldritch Blast (with Agonizing Blast from level 2) | Hex, Hold Person, Mind Spike, Hypnotic Pattern; Burning Hands, Scorching Ray, Fireball | dagger | no |
 
-The paladin carries Bless and Cure Wounds. The ranger always has Hunter's Mark and casts it with the free uses of
-Favored Enemy; its spell slots are not modelled. Armor is not in the package: see [the armor a hero
-wears](#the-armor-a-hero-wears) (a wizard and a sorcerer wear none and have Mage Armor or Draconic Resilience).
+The paladin carries Bless and Cure Wounds, and from level 2 Divine Smite, which is a feature and not in the package.
+The ranger always has Hunter's Mark and casts it with the free uses of Favored Enemy; its spell slots are not
+modelled. Armor is not in the package: see [the armor a hero wears](#the-armor-a-hero-wears) (a wizard and a sorcerer
+wear none and have Mage Armor or Draconic Resilience).
 
 What a package's features bring comes at its level: Wild Shape at 2, Sorcery Points at 2, Draconic Resilience and Dark
-One's Blessing with the subclass at 3. Before level 3 the sorcerer has Mage Armor. The seed has no invocations; Agonizing
+One's Blessing with the subclass at 3. At level 2 the sorcerer has Mage Armor. The seed has no invocations; Agonizing
 Blast comes at warlock level 2, its prerequisite in the SRD 5.2.1.
 
 - **Warlock: the Fiend patron.** Hold Person takes hold of Humanoids only and no monster of the scenario libraries of

@@ -81,6 +81,8 @@ final class CasterPackages {
         boolean shortRestSlots;
         final List<ResourceSpec> resources = new ArrayList<>();
         final List<FeatureFactory> features = new ArrayList<>();
+        /** The caster prepares no Mage Armor at this level, though its class's list has it. */
+        boolean withoutMageArmor;
     }
 
     /** The package of a caster class at its level in it, or null for a class that is not built from one. */
@@ -106,7 +108,7 @@ final class CasterPackages {
                 return null;
             }
         }
-        boolean mageArmor = source.spellList(classSlug).contains(MageArmor.SPELL_ID);
+        boolean mageArmor = !d.withoutMageArmor && source.spellList(classSlug).contains(MageArmor.SPELL_ID);
         List<SpellcastingSpec.Slot> slots = source.spellSlots(classSlug, of.level());
         return new CasterPackage(
                 d.ability, d.cantrips, castableWith(slots, d.spells), source.weapon(d.weaponName), d.shield, slots, d.resources,
@@ -216,6 +218,9 @@ final class CasterPackages {
         d.spells = List.of(SpellCatalog.BURNING_HANDS, SpellCatalog.SCORCHING_RAY, SpellCatalog.FIREBALL,
                 SpellCatalog.HOLD_PERSON, SpellCatalog.SHIELD);
         d.weaponName = Gear.DAGGER;
+        // At level 1 the class table lets a sorcerer prepare two spells: Burning Hands and Shield. A sorcerer with Shield
+        // wins more fights there than one with Mage Armor instead (docs/hero-builds.md, Levels).
+        d.withoutMageArmor = level == 1;
         if (of.has(FONT_OF_MAGIC)) {
             d.resources.add(new ResourceSpec(ResourceIds.SORCERY, level, null, Recharge.FULL));
         }

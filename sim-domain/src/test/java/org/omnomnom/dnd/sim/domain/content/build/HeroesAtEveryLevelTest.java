@@ -21,6 +21,7 @@ import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.Feature;
 import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
 import org.omnomnom.dnd.sim.domain.combat.ResourceSpec;
+import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterCatalog;
@@ -58,8 +59,8 @@ class HeroesAtEveryLevelTest {
                     "cunning-action", "rogue-cunning-action", "uncanny-dodge", "rogue-uncanny-dodge", "evasion", "rogue-evasion")),
             Map.entry("ranger", Map.of("colossus-slayer", "hunter-hunters-prey",
                     "relentless-hunter", "ranger-relentless-hunter", "precise-hunter", "ranger-precise-hunter")),
-            // Divine Smite is a spell of the paladin's first level; Paladin's Smite (level 2) has it always prepared.
-            Map.entry("paladin", Map.of("divine-smite", "paladin-spellcasting", "aura-of-protection", "paladin-aura-of-protection")),
+            // Divine Smite comes with Paladin's Smite, which has the spell always prepared.
+            Map.entry("paladin", Map.of("divine-smite", "paladin-paladins-smite", "aura-of-protection", "paladin-aura-of-protection")),
             Map.entry("monk", Map.of("martial-arts", "monk-martial-arts", "cunning-action", "monk-monks-focus",
                     "stunning-strike", "monk-stunning-strike", "deflect", "monk-deflect-attacks", "evasion", "monk-evasion",
                     "self-restoration", "monk-self-restoration", "disciplined-survivor", "monk-disciplined-survivor")),
@@ -156,8 +157,9 @@ class HeroesAtEveryLevelTest {
     }
 
     /**
-     * The ranger's slots are not modelled. A wizard, and a sorcerer before it has Draconic Resilience, has cast Mage
-     * Armor before the fight and so has one level 1 slot fewer.
+     * The ranger's slots are not modelled. A wizard, and a sorcerer of level 2, has cast Mage Armor before the fight and
+     * so has one level 1 slot fewer: a level 1 sorcerer prepares Shield instead, and from level 3 has Draconic
+     * Resilience.
      */
     @ParameterizedTest
     @MethodSource("heroes")
@@ -166,7 +168,7 @@ class HeroesAtEveryLevelTest {
         List<SeedTables.Slots> expected = new ArrayList<>(
                 "ranger".equals(hero.classSlug()) ? List.of() : seed.spellSlots(hero.classSlug(), hero.level()));
         boolean mageArmor = "wizard".equals(hero.classSlug())
-                || "sorcerer".equals(hero.classSlug()) && !has(hero, DRACONIC_RESILIENCE);
+                || "sorcerer".equals(hero.classSlug()) && hero.level() > 1 && !has(hero, DRACONIC_RESILIENCE);
         if (mageArmor) {
             expected.replaceAll(s -> s.spellLevel() == 1 ? new SeedTables.Slots(1, s.count() - 1) : s);
         }
@@ -174,6 +176,19 @@ class HeroesAtEveryLevelTest {
                 ? List.of()
                 : casting.slots().stream().map(s -> new SeedTables.Slots(s.level(), s.count())).toList();
         assertThat(actual).containsExactlyElementsOf(expected);
+    }
+
+    /** The class tables give a paladin and a sorcerer of level 1 two prepared spells (docs/hero-builds.md, Levels). */
+    @Test
+    void aLevelOnePaladinAndSorcererHoldTheTwoSpellsChosenForThem() {
+        assertThat(heroes().filter(hero -> hero.level() == 1 && "paladin".equals(hero.classSlug())))
+                .isNotEmpty()
+                .allSatisfy(hero -> assertThat(hero.compile().spells()).extracting(Spell::id)
+                        .containsExactly("bless", "cure-wounds"));
+        assertThat(heroes().filter(hero -> hero.level() == 1 && "sorcerer".equals(hero.classSlug())))
+                .isNotEmpty()
+                .allSatisfy(hero -> assertThat(hero.compile().spells()).extracting(Spell::id)
+                        .containsExactly("burning-hands", "shield"));
     }
 
     @ParameterizedTest
