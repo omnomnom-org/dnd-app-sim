@@ -64,7 +64,9 @@ public final class Placings {
                     placings.cover(place, i);
                 }
             }
-            placings.addIfItWins(place);
+            if (placings.wins(place)) {
+                placings.ways[placings.count++] = place;
+            }
         }
         return placings;
     }
@@ -83,10 +85,10 @@ public final class Placings {
         for (int y = looked.top(); y <= looked.bottom(); y++) {
             for (int x = looked.left(); x <= looked.right(); x++) {
                 int place = y * width + x;
-                boolean isNew = !(x > looked.left() && placings.isTheSame(place, place - 1, grid))
-                        && !(y > looked.top() && placings.isTheSame(place, place - width, grid));
-                if (isNew && !grid.isWall(new Cell(x, y))) {
-                    placings.addIfItWins(place);
+                // Most cells cover nobody to win, which is quicker to see than whether a neighbour covers the same.
+                if (placings.wins(place) && !(x > looked.left() && placings.isTheSame(place, place - 1, grid))
+                        && !(y > looked.top() && placings.isTheSame(place, place - width, grid)) && !grid.isWall(new Cell(x, y))) {
+                    placings.ways[placings.count++] = place;
                 }
             }
         }
@@ -138,14 +140,14 @@ public final class Placings {
         return !grid.isWall(cellOf.apply(other));
     }
 
-    /** A way that covers nobody to win is none. */
-    private void addIfItWins(int place) {
+    /** Whether the place covers somebody to win: one that does not is no way. */
+    private boolean wins(int place) {
         for (int i = 0; i < gains; i++) {
             if ((covered[place * words + i / Long.SIZE] & 1L << i) != 0) {
-                ways[count++] = place;
-                return;
+                return true;
             }
         }
+        return false;
     }
 
     /**
