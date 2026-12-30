@@ -92,6 +92,10 @@ describe("the switch PARTY_PAGE", () => {
 });
 
 describe("paths and methods", () => {
+	it("offers a binding nothing but fetch", () => {
+		expect(Object.getOwnPropertyNames(PartyPage.prototype)).toEqual(["constructor", "fetch"]);
+	});
+
 	it("lets the fight and the three lists through, to the one instance", async () => {
 		const { page, forward, getByName } = createPage();
 		for (const sent of [

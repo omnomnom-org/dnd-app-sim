@@ -15,6 +15,8 @@ const LIST_PATHS: ReadonlySet<string> = new Set([
 // The text the page's key is derived with. A new text is a new key.
 const PAGE_KEY_TEXT = "party-page";
 
+type Problem = { status: number; title: string; detail: string; retryAfter?: number };
+
 // Every answer this entrance makes itself. The texts are fixed: nothing from a request or an error goes into them.
 const PROBLEMS = {
 	"bad-request": { status: 400, title: "Bad Request", detail: "X-Visitor-Key is required." },
@@ -40,11 +42,10 @@ const PROBLEMS = {
 	},
 	unavailable: { status: 503, title: "Service Unavailable", detail: "The simulator did not start. Try again." },
 	failed: { status: 502, title: "Bad Gateway", detail: "The simulator could not answer." },
-} satisfies Record<string, { status: number; title: string; detail: string; retryAfter?: number }>;
+} satisfies Record<string, Problem>;
 
 export function problem(code: keyof typeof PROBLEMS): Response {
-	const { status, title, detail, retryAfter }: { status: number; title: string; detail: string; retryAfter?: number } =
-		PROBLEMS[code];
+	const { status, title, detail, retryAfter }: Problem = PROBLEMS[code];
 	const headers = new Headers({ "Content-Type": "application/problem+json" });
 	if (retryAfter) headers.set("Retry-After", String(retryAfter));
 	const type = `urn:dnd-app-sim:problem:${code}`;
@@ -84,34 +85,35 @@ export async function keysFingerprint(keys = ""): Promise<string> {
 	return hex(await crypto.subtle.digest("SHA-256", utf8(keys)));
 }
 
+async function answer(request: Request, env: Env): Promise<Response> {
+	if (env.PARTY_PAGE !== "on") return problem("closed");
+
+	// Only exact paths pass, after the URL parser has resolved any dot segments.
+	const { pathname, search } = new URL(request.url);
+	const fight = request.method === "POST" && pathname === FIGHT_PATH;
+	const list = request.method === "GET" && LIST_PATHS.has(pathname);
+	if (!fight && !list) return problem("not-found");
+
+	const visitor = request.headers.get("X-Visitor-Key");
+	if (!visitor) return problem("bad-request");
+	const limit = fight ? env.PAGE_RUNS : env.PAGE_READS;
+	if (!(await limit.limit({ key: visitor })).success) return problem("rate-limited");
+
+	// Nothing else of the caller's request goes on: not its headers, and with a fight not its query.
+	const simulator = env.SIM_CONTAINER.getByName(INSTANCE_NAME);
+	if (!fight) return await simulator.pageList(pathname + search);
+	return await simulator.pageFight(await request.arrayBuffer());
+}
+
+// Its one method is fetch: every method of an entrypoint can be called by whoever binds it, so nothing else goes here.
 export class PartyPage extends WorkerEntrypoint<Env> {
 	async fetch(request: Request): Promise<Response> {
 		try {
-			return await this.answer(request);
+			return await answer(request, this.env);
 		} catch {
 			// The error itself is not logged: it may quote the request.
 			console.error("party-page: request failed, status 502");
 			return problem("failed");
 		}
-	}
-
-	private async answer(request: Request): Promise<Response> {
-		if (this.env.PARTY_PAGE !== "on") return problem("closed");
-
-		// Only exact paths pass, after the URL parser has resolved any dot segments.
-		const { pathname, search } = new URL(request.url);
-		const fight = request.method === "POST" && pathname === FIGHT_PATH;
-		const list = request.method === "GET" && LIST_PATHS.has(pathname);
-		if (!fight && !list) return problem("not-found");
-
-		const visitor = request.headers.get("X-Visitor-Key");
-		if (!visitor) return problem("bad-request");
-		const limit = fight ? this.env.PAGE_RUNS : this.env.PAGE_READS;
-		if (!(await limit.limit({ key: visitor })).success) return problem("rate-limited");
-
-		// Nothing else of the caller's request goes on: not its headers, and with a fight not its query.
-		const simulator = this.env.SIM_CONTAINER.getByName(INSTANCE_NAME);
-		if (!fight) return await simulator.pageList(pathname + search);
-		return await simulator.pageFight(await request.arrayBuffer());
 	}
 }
