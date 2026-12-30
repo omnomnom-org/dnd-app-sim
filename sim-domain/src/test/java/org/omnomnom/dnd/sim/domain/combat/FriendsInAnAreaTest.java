@@ -519,6 +519,34 @@ class FriendsInAnAreaTest {
         assertThat(kobold.hp()).isLessThan(HP);
     }
 
+    /** The log says what the damage came to and, apart from that, what of it there were Hit Points to take. */
+    @Test
+    void whatAMonsterDoesToItsOwnIsLoggedAsDealtAndAsTaken() {
+        SaveAction breath = breath(new Area.Cone(30), null);
+        Combatant dragon = new Combatant(Skirmish.spec("dragon", Side.ENEMY, HP, at(5, 5)).saveActions(List.of(breath)).build());
+        Combatant kobold = new Combatant(Skirmish.spec("kobold", Side.ENEMY, HP, at(7, 5)).saveBonuses(Map.of(Ability.DEX, NEVER)).build());
+        kobold.setHp(5);
+        Combatant hero = new Combatant(hero(FIGHTER, at(8, 5), NEVER).build());
+        Skirmish skirmish = Skirmish.on(OPEN, dragon, kobold, hero);
+        skirmish.turnOf(dragon, SPEED).useSaveAction(breath, hero.position());
+        assertThat(skirmish.of(CaughtFriends.class)).containsExactly(new CaughtFriends("dragon", BREATH, 1, BLAST, 5));
+    }
+
+    /** "On a successful save, the creature is immune": so is one of the user's own who makes it. */
+    @Test
+    void aFriendWhoSavesAgainstItIsImmuneFromThenOn() {
+        SaveAction stench = new SaveAction("Stench", SaveAction.Cost.ACTION, new Area.Emanation(10), Ability.DEX, 15, Dice.of(0, 1, BLAST),
+                DamageType.POISON, List.of(), true, true, new SaveAction.Usage.AtWill(), List.of(), null, null);
+        Combatant troglodyte = new Combatant(Skirmish.spec("troglodyte", Side.ENEMY, HP, at(5, 5)).saveActions(List.of(stench)).build());
+        Combatant kin = new Combatant(Skirmish.spec("kin", Side.ENEMY, HP, at(6, 5)).saveBonuses(Map.of(Ability.DEX, ALWAYS)).build());
+        Combatant hero = new Combatant(hero(FIGHTER, at(4, 5), NEVER).build());
+        Skirmish skirmish = Skirmish.on(OPEN, troglodyte, kin, hero);
+        skirmish.turnOf(troglodyte, SPEED).useSaveAction(stench, troglodyte.position());
+        skirmish.turnOf(troglodyte, SPEED).useSaveAction(stench, troglodyte.position());
+        assertThat(List.of(kin.hp(), hero.hp())).containsExactly(HP - BLAST / 2, HP - 2 * BLAST);
+        assertThat(skirmish.of(CaughtFriends.class)).hasSize(1);
+    }
+
     // ---- the shape of a spell --------------------------------------------------------------------
 
     @Test

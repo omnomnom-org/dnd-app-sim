@@ -210,6 +210,7 @@ class PastAFriendPolicyTest {
                 .map(e -> e instanceof CombatEvent.Attack attack ? attack.weapon() : BREATH).toList();
         assertThat(deeds).containsExactly(deed);
         assertThat(isHurt(kobold)).isFalse();
+        assertThat(log.of(CombatEvent.Move.class)).as("with its claw worth more, it stays where it is").hasSize(deed.equals(CLAW) ? 0 : 1);
     }
 
     /**
