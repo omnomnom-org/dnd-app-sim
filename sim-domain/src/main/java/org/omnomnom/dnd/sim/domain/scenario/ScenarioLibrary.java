@@ -61,7 +61,7 @@ public final class ScenarioLibrary {
     /**
      * The fights of an adventuring day, taken from a level's library: one of each shape, in the order one monster,
      * pack, swarm, mixed, each at the lowest difficulty at which the library has that shape. The whole library in a
-     * row is no day: nobody clears ten to fourteen fights on short rests.
+     * row is no day: nobody clears twelve to fourteen fights on short rests.
      */
     public static List<Scenario> day(List<Scenario> library) {
         List<Scenario> out = new ArrayList<>();
