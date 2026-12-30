@@ -51,13 +51,18 @@ final class LegendaryTactics {
      */
     static Optional<Aim> bestAim(Outlook outlook, SaveAction action) {
         ToDoubleFunction<Combatant> worth = victim -> SaveActionTactics.worth(outlook, action, victim);
-        List<Combatant> awake = TacticalPolicy.worthAttacking(outlook.enemies());
         Optional<Aim> best = action.area() instanceof Area.Single each
-                ? Aim.atCreatures(outlook, action, each.creatures(),
-                        victim -> SaveActionTactics.worthWhateverItHasLeft(outlook, action, victim) / (isForItsDamage(action) ? victim.hp() : 1),
-                        victim -> awake.contains(victim) ? worth.applyAsDouble(victim) : 0)
+                ? atCreatures(outlook, action, each.creatures(), worth)
                 : Aim.best(outlook, action, worth, friend -> SaveActionTactics.harm(outlook, action, friend));
         return action.givesItsUserAway() ? best.map(aim -> aim.less(givenAwayByADeed(outlook))) : best;
+    }
+
+    private static Optional<Aim> atCreatures(Outlook outlook, SaveAction action, int most, ToDoubleFunction<Combatant> worth) {
+        List<Combatant> awake = TacticalPolicy.worthAttacking(outlook.enemies());
+        ToDoubleFunction<Combatant> taken = victim -> SaveActionTactics.worthWhateverItHasLeft(outlook, action, victim);
+        ToDoubleFunction<Combatant> share = victim -> taken.applyAsDouble(victim) / victim.hp();
+        return Aim.atCreatures(outlook, action, most, isForItsDamage(action) ? share : taken,
+                victim -> awake.contains(victim) ? worth.applyAsDouble(victim) : 0);
     }
 
     /**
