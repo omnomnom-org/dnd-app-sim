@@ -36,3 +36,6 @@ out/
 .idea/
 *.iml
 .vscode/
+
+# Claude Code: the worktrees its agents work in (.claude/agents is committed)
+.claude/worktrees/
