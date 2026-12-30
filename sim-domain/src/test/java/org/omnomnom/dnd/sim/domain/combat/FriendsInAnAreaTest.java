@@ -17,6 +17,7 @@ import org.omnomnom.dnd.sim.domain.combat.SaveAction.TargetState;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent.AbilityUse;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent.CaughtFriends;
+import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent.SpellCast;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
@@ -421,6 +422,20 @@ class FriendsInAnAreaTest {
         Skirmish.on(OPEN, giant, orc, hero).turnOf(giant, SPEED).useSaveAction(wave, giant.position());
         assertThat(List.of(orc, hero)).allMatch(c -> c.hasCondition(Condition.PRONE));
         assertThat(giant.hasCondition(Condition.PRONE)).isFalse();
+    }
+
+    /** The log counts whom a spell that deals no damage was meant for, though its caster's own are caught by it as well. */
+    @Test
+    void aFriendIsNotCountedAmongTheTargetsOfASpell() {
+        SaveAction dread = new SaveAction("Dread", SaveAction.Cost.ACTION, new Area.Emanation(10), Ability.WIS, 15, null, null, List.of(), false, false,
+                new SaveAction.Usage.AtWill(), List.of(Rider.of(Condition.PRONE, Rider.Until.OPEN)), null, SpellMark.at(3));
+        Combatant giant = new Combatant(Skirmish.spec("giant", Side.ENEMY, HP, at(5, 5)).saveActions(List.of(dread)).build());
+        Combatant orc = new Combatant(Skirmish.spec("orc", Side.ENEMY, HP, at(6, 5)).saveBonuses(Map.of(Ability.WIS, NEVER)).build());
+        Combatant hero = new Combatant(Skirmish.spec("hero", Side.PARTY, HP, at(4, 5)).saveBonuses(Map.of(Ability.WIS, NEVER)).build());
+        Skirmish skirmish = Skirmish.on(OPEN, giant, orc, hero);
+        skirmish.turnOf(giant, SPEED).useSaveAction(dread, giant.position());
+        assertThat(orc.hasCondition(Condition.PRONE)).isTrue();
+        assertThat(skirmish.of(SpellCast.class)).extracting(SpellCast::targets).containsExactly(1);
     }
 
     /** "The mephit explodes when it dies": the one beside it dies of that and explodes in turn, and so on down the line. */
