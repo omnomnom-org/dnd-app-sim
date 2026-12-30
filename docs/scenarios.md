@@ -1017,7 +1017,8 @@ the same fights on both engines:
   blue 0.93 to 0.83, brass 0.60 to 0.56, white 0.92 to 0.90, black 1.00 to 0.99 and copper 1.00 as before. **The bronze one alone gets easier,** 0.47 to 0.57:
   it pounces where it took one in eight of its Thunderclaps (8.9 a fight for 10.1), for an option counts now with the chance of its save and with no more than
   its victims have left, where each creature caught counted with the full damage. The reason is that it
-  knows how likely each attack is to hit, but takes every save to fail half of the time, so it thinks less of its Thunderclap than that is worth. That is not mended yet.
+  knew how likely each attack was to hit, but took every save to fail half of the time, so it thought less of its Thunderclap than that is worth. Since version 22 it knows
+  the chance of a save too, takes the Thunderclap more often, and six heroes win 0.21 ([below](#what-the-true-chance-of-a-save-changed)).
 - **The day** is the same to the digit.
 - **Nobody shakes an ally out of a Hypnotic Pattern,** as before. It is built and taken out again ([why](monster-fidelity.md#what-is-left)).
 
@@ -1203,6 +1204,11 @@ a solo scenario and 16 a party scenario, the same fights on both engines.
 
   The ancient brass dragon is the one that got much weaker: its legendary attacks and spells do not share a target, which the
   policy now pays for ([what is not played](monster-fidelity.md#how-a-monster-chooses)).
+- **The lone warlock of level 17 loses by it,** through an old fault that this version brings out. Before it casts Hex it compares what
+  Hex would *add* to its Eldritch Blast with the *whole* worth of its best other spell. At the true chances that spell comes out ahead
+  more often, so the warlock leaves Hex; then Eldritch Blast alone beats that spell, and no slot is spent at all. Its days won fall from
+  0.56 to 0.47 and its fights with a remorhaz from 0.62 to 0.57 (1,600 of each). Counting only what the other spell adds would give most of
+  that back (0.55 of its days), but costs it fights against four ettins (0.26 instead of 0.43), so it waits for a change of its own.
 - **The day** is cleared by the same number of builds at every level. The reference builds' mean day win rate, at 400 days a build
   (a measurement of its own: the 16 days of the tables are too few to read a change of one cell), is 0.12, 0.30, 0.69 and 0.36 at
   the four levels (before: 0.12, 0.31, 0.70 and 0.37).
@@ -1287,11 +1293,11 @@ What the test measures inside them, at its own run counts:
 | 3 | solo | 0.50 | 0.24 bard | 0.75 paladin | 0.51 | 12 of 12 | 0 of 13 |
 | 3 | party, three templates pooled | 0.62 | 0.51 warlock | 0.81 paladin | 0.31 | 13 of 13 | 2 of 18 |
 | 5 | solo | 0.54 | 0.19 bard | 0.83 sorcerer | 0.64 | 12 of 12 | 1 of 14 |
-| 5 | party, three templates pooled | 0.70 | 0.58 rogue | 0.82 paladin | 0.24 | 13 of 13 | 0 of 9 |
+| 5 | party, three templates pooled | 0.71 | 0.62 rogue | 0.82 paladin | 0.20 | 13 of 13 | 0 of 9 |
 | 11 | solo | 0.65 | 0.16 bard | 0.93 monk | 0.77 | 12 of 12 | 0 of 12 |
 | 11 | party, three templates pooled | 0.67 | 0.59 ranger | 0.81 sorcerer | 0.22 | 13 of 13 | 3 of 18 |
 | 17 | solo | 0.50 | 0.08 bard | 0.80 barbarian | 0.72 | 12 of 12 | 0 of 12 |
-| 17 | party, three templates pooled | 0.51 | 0.38 ranger | 0.65 barbarian | 0.28 | 13 of 13 | 2 of 9 |
+| 17 | party, three templates pooled | 0.54 | 0.42 ranger | 0.67 barbarian | 0.26 | 13 of 13 | 2 of 9 |
 
 **The level 5 solo library has the one dead cell it is allowed**, at the test's sixteen runs and at the 400 of the tables above:
 every build beats the single dire wolf at least 0.98 of the time. A second fight that every lone hero of

@@ -49,6 +49,8 @@ import org.omnomnom.dnd.sim.domain.grid.Stakes;
  * <ul>
  *   <li>From out of reach an area is valued against one target only, the one the creature would close in on, however
  *       many it would catch once there.
+ *   <li>An attack or a save action of short reach counts as what it does once the creature is close, also when it cannot get there this
+ *       turn. So one can walk toward an opponent far off instead of using on it the breath that would reach.
  *   <li>Against a save action used alone the creature's attacks count for whom it gets to on foot, not for whom a teleport
  *       would bring it to.
  *   <li>A part of a routine that does something to only one creature is not saved up for whom the rest of the routine is
@@ -66,8 +68,8 @@ import org.omnomnom.dnd.sim.domain.grid.Stakes;
  *       their Bonus Action is worth nothing beside its damage, and one without damage is then not used. The same goes for one
  *       that lowers their Armor Class, their attack rolls or their saves to keep a concentration.
  *   <li>A creature that also casts spells, and closes in for a save action it then does not use, can be left with
- *       nothing to do that turn: a control spell is aimed at the most dangerous enemy rather than at the target the
- *       creature closed in on, and may be out of range with no movement left. No creature has both spells and save
+ *       nothing to do that turn: a control spell is aimed at the enemy against whom it is worth the most rather than at the target
+ *       the creature closed in on, and may be out of range with no movement left. No creature has both spells and save
  *       actions today.
  * </ul>
  */
