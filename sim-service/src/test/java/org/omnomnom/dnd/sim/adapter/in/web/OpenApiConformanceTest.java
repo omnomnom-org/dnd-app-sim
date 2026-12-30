@@ -100,7 +100,7 @@ class OpenApiConformanceTest {
 
     @Test
     void everyEventKindIsExercisedAndConforms() throws Exception {
-        // Casters, a healer, a ranger and bosses between them produce all 22 kinds in fights through the service;
+        // Casters, a healer, a ranger and bosses between them produce all 23 kinds in fights through the service;
         // collect across a few fights. The two kinds that come from a save action take a monster that has one: the
         // young red dragon with its two winter wolves breathes fire on its own turn (ability, paid with its action) and
         // then rolls to get the breath back (recharge); the nalfeshnee uses its Horror Nimbus as a bonus action; the

@@ -426,9 +426,9 @@ before its death save, its Regeneration and all it does:
 - Of several such effects of one name only the most potent counts ([Assumptions](#assumptions)).
 
 **Auras that a turn starts in.** The ghast's and the hezrou's Stench, the pit fiend's Fear Aura and the sea hag's Vile
-Appearance are save actions that cost nothing (`Feature.aura`): an opponent that starts its turn within the Emanation of
-one that is above 0 Hit Points saves, after what goes on costing it and before it acts, against each such creature in
-the order of the fight. The effect lasts until the start of its own next turn, when it saves again. The pit fiend's is
+Appearance are save actions that cost nothing (`Feature.aura`): a creature that starts its turn within the Emanation of
+one that is above 0 Hit Points saves, of either side unless the text spares the monster's own (the pit fiend's asks each
+enemy), after what goes on costing it and before it acts, against each such creature in the order of the fight. The effect lasts until the start of its own next turn, when it saves again. The pit fiend's is
 there only while the fiend is not Incapacitated; the sea hag's asks only a Beast or a Humanoid that can see it. A
 creature at 0 Hit Points saves too, and may be immune from then on, but nothing comes upon it.
 
@@ -843,8 +843,9 @@ spells, breaths, gazes, bursts at a death and auras.
   Aura, the planetar's Holy Burst, the rakshasa's Baleful Command, the Mind-Rending Roar of the sphinx of lore and the
   three roars of the sphinx of valor. The ghost's Horrific Visage and the lich's Disrupt Life spare an Undead
   (`not-undead`), and the vrock's Stunning Screech a demon (`not-a-demon`): "Demons succeed automatically." Who is a
-  demon is read from the trait Demonic Restoration. `WhomAnAreaSparesTest` holds the state of every row with an area
-  against its own text.
+  demon is read from the trait Demonic Restoration. The dretch, the quasit and the balor are demons without that trait,
+  so the screech does not spare them. `WhomAnAreaSparesTest` holds the state of every row with an area against its own
+  text.
 - **An evoker spares its friends** from level 6 on (Sculpt Spells: "you can choose a number of them equal to 1 plus
   the spell's level. The chosen creatures automatically succeed on their saving throws against the spell, and they
   take no damage if they would normally take half damage on a successful save."). It chooses those with the fewest Hit
@@ -852,6 +853,8 @@ spells, breaths, gazes, bursts at a death and auras.
   general rule that the seed does not hold.
 - **An area is used against somebody.** One that would catch friends alone is refused. A burst at a death and an aura
   ask nobody.
+- **An Ice Knife's burst catches friends too**, its caster among them when it stands within 5 feet of the target, and
+  the aim does not weigh them: whom to attack with it is chosen for what it does to that one alone (`Footing`).
 - **What it does to friends is told apart**, in an event of its own (`caughtFriends`, [api/README.md](api/README.md)),
   and counts for no hero as damage dealt.
 
@@ -1623,7 +1626,7 @@ test harness.
   every field except the parameters of its traits (of Regeneration only the id is hashed; its amount and what stops
   it are held by `RegenerationTest` and the fights), and 220 fights between content-built heroes and compiled
   monsters to a recorded hash each.
-- `OpenApiConformanceTest` drives fights through the service that between them log all 22 event kinds, `ability` with
+- `OpenApiConformanceTest` drives fights through the service that between them log all 23 event kinds, `ability` with
   each of its five costs, `recharge`, `dash` and `condition` among them, and checks every event against the contract.
 
 The seed-wide audit plays opponents that stand still, next to the monster or 10 ft from it. It does not see anything

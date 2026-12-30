@@ -379,7 +379,7 @@ attack is worth is worked out once in a choice and passed on.
   second style), so its genome is echoed with `defense` whichever style was sent. The hero is the same.
 - **Null policy**: `Genome.armorName` is always present (null means unarmored); `fightingStyle`, `MemberStats.genome`,
   `EvalResponse.ci` and the optional scenario fields are omitted when unset.
-- **Contract check**: `OpenApiConformanceTest` validates real responses (all 22 event kinds, all content lists,
+- **Contract check**: `OpenApiConformanceTest` validates real responses (all 23 event kinds, all content lists,
   problem bodies) against `openapi.yaml`, so the document and the service cannot drift unnoticed. The fights it runs
   include a young red dragon, a nalfeshnee, a lich and a pirate captain with mephits, so `ability` is seen with each of its
   costs (`action`, `bonus-action`, `legendary`, `reaction`, `none`) and `recharge` with a roll that failed and one that did not.

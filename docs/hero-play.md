@@ -176,8 +176,7 @@ choice](monster-fidelity.md#whom-an-area-catches)). For heroes it means:
 
 - **Burning Hands is the cone of its text** ("Each creature in a 15-foot Cone"), and no longer everybody within 15
   feet: an enemy behind the caster is safe, and so is the friend there. The caster points it at the enemy in whose
-  direction it is worth the most. Fireball, Hypnotic Pattern and what an Ice Knife bursts into are spheres, and catch
-  a caster that stands in them.
+  direction it is worth the most. Fireball and Hypnotic Pattern are spheres, and catch a caster that stands in them.
 - **The policy weighs what the spell does to friends** like what it does to enemies, and by the same sum as a monster ([how](monster-fidelity.md#how-a-monster-chooses)).
   Aimed at its target, the spell is taken as it always was when it catches no friend there. When it does, every other enemy in range is tried,
   and if a friend is in the way of the best of them too, every other point: a Fireball goes off behind the ogres, and the fighter before
