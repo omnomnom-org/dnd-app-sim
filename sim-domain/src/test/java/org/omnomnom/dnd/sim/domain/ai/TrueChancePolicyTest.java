@@ -160,11 +160,12 @@ class TrueChancePolicyTest {
     }
 
     /**
-     * Vicious Mockery: 7 damage, and two fifths of the foe's blow of 20 taken from it. Against one that fails it is worth more than the
-     * 7.2 of a shot for 12, against one that saves less than the 3.6 of a shot for 6.
+     * Vicious Mockery: 7 damage, and two fifths of what is expected of the foe's blow of 20, which hits six times in ten, taken from
+     * it. Against one that fails that is 11.8: more than the 10.8 of a shot for 18 and less than the 13.2 of one for 22. Against one
+     * that saves it is nothing, less than the 3.6 of a shot for 6.
      */
     @ParameterizedTest
-    @CsvSource({"-50, 20, Vicious Mockery", "50, 6, Shot"})
+    @CsvSource({"-50, 18, Vicious Mockery", "-50, 22, Shot", "50, 6, Shot"})
     void viciousMockeryIsWorthTheChanceThatItLands(int save, int shot, String deed) {
         assertThat(deeds(mage(shot, List.of(SpellCatalog.VICIOUS_MOCKERY)), foe(AFAR, save))).containsExactly(deed);
     }

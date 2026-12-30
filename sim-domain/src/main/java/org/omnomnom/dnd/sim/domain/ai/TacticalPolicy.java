@@ -728,12 +728,13 @@ public final class TacticalPolicy {
 
     /**
      * Save-damage to one creature: expected damage after the save, capped at its HP; and for a spell that hinders the next
-     * attack roll of a creature that fails (Vicious Mockery), what that is expected to take from its strongest attack.
+     * attack roll of a creature that fails (Vicious Mockery), what that is expected to take from its strongest attack, which hits
+     * only {@link #ASSUMED_HIT} of the time.
      */
     private static double saveDamageValue(Outlook outlook, SpellKind.SaveDamage sd, int slotLevel, Combatant target) {
         Combatant self = outlook.self();
         double hindered = sd.hindersNextAttack()
-                ? SpellReach.chanceToFailASave(outlook, self, sd, target) * SaveActionTactics.SHARE_HINDERED * strongestAttack(target)
+                ? SpellReach.chanceToFailASave(outlook, self, sd, target) * SaveActionTactics.SHARE_HINDERED * ASSUMED_HIT * strongestAttack(target)
                 : 0;
         return damageAfterASave(outlook, sd, averageRoll(self, sd, slotLevel), target) + hindered;
     }
