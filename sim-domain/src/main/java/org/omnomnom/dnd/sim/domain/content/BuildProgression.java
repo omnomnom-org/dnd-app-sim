@@ -7,15 +7,16 @@ package org.omnomnom.dnd.sim.domain.content;
  * @param martialArtsDie the faces of the monk's Martial Arts die (6 for a d6)
  * @param wildShapeUses how often a druid can use Wild Shape between two Long Rests, before what a Short Rest gives back
  * @param unarmoredMovementFt how much faster a monk without armor and Shield is, in feet
+ * @param favoredEnemyUses how often a ranger casts Hunter's Mark without a spell slot between two Long Rests
  */
 public record BuildProgression(
         int rageUses, int rageDamageBonus, int sneakAttackDice, int extraAttacks, int martialArtsDie, int wildShapeUses,
-        int unarmoredMovementFt) {
+        int unarmoredMovementFt, int favoredEnemyUses) {
 
-    public static final BuildProgression NONE = new BuildProgression(0, 0, 0, 0, 0, 0, 0);
+    public static final BuildProgression NONE = new BuildProgression(0, 0, 0, 0, 0, 0, 0, 0);
 
-    /** The values of a class that is neither a monk nor a druid. */
+    /** The values of a class that is neither a monk, a druid nor a ranger. */
     public BuildProgression(int rageUses, int rageDamageBonus, int sneakAttackDice, int extraAttacks) {
-        this(rageUses, rageDamageBonus, sneakAttackDice, extraAttacks, 0, 0, 0);
+        this(rageUses, rageDamageBonus, sneakAttackDice, extraAttacks, 0, 0, 0, 0);
     }
 }

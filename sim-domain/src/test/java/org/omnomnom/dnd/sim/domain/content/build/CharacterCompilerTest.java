@@ -39,7 +39,13 @@ class CharacterCompilerTest {
             Map.of("champion-improved-critical", 3, "champion-superior-critical", 15, "champion-additional-fighting-style", 7));
     static final WeaponInfo GREATSWORD = weapon("Greatsword", AttackKind.MELEE, 2, 6, DamageType.SLASHING, null, null, null, null,
             WeaponProperty.HEAVY, WeaponProperty.TWO_HANDED);
-    static final ClassInfo BARBARIAN = new ClassInfo("barbarian", 12, List.of(Ability.STR, Ability.CON));
+    static final ClassInfo BARBARIAN = new ClassInfo("barbarian", 12, List.of(Ability.STR, Ability.CON), List.of(), ClassTraining.EVERYTHING,
+            Map.of("barbarian-reckless-attack", 2));
+    /** A paladin and a monk with the levels the seed gives the features these tests look for. */
+    static final ClassInfo PALADIN = new ClassInfo("paladin", 10, List.of(Ability.WIS, Ability.CHA), List.of(), ClassTraining.EVERYTHING,
+            Map.of("paladin-aura-of-protection", 6));
+    static final ClassInfo MONK = new ClassInfo("monk", 8, List.of(Ability.STR, Ability.DEX), List.of(), ClassTraining.EVERYTHING,
+            Map.of("monk-monks-focus", 2, "monk-stunning-strike", 5));
     static final ClassInfo ROGUE = new ClassInfo("rogue", 8, List.of(Ability.DEX, Ability.INT));
 
     private static WeaponInfo weapon(String name, AttackKind range, int count, int sides, DamageType type,
@@ -438,7 +444,7 @@ class CharacterCompilerTest {
     /** Unarmored Movement: "while you aren't wearing armor or wielding a Shield". */
     @Test
     void aMonkIsFasterWithoutArmorAndWithoutAShield() {
-        BuildProgression atEleven = new BuildProgression(0, 0, 0, 1, 10, 0, 20);
+        BuildProgression atEleven = new BuildProgression(0, 0, 0, 1, 10, 0, 20, 0);
         AbilityScores nimble = AbilityScores.of(10, 16, 14, 10, 16, 10);
         assertThat(CharacterCompiler.speedFt(BuildSpec.builder("T", FIGHTER, 11, nimble, LONGSWORD).progression(atEleven).build()))
                 .isEqualTo(50);
@@ -489,9 +495,8 @@ class CharacterCompilerTest {
 
     @Test
     void aPaladinGishCarriesSpellSlotsAndDivineSmite() {
-        ClassInfo paladinClass = new ClassInfo("paladin", 10, List.of(Ability.WIS, Ability.CHA));
         Combatant pal = CharacterCompiler.compile(
-                BuildSpec.builder("Paladin", paladinClass, 5, AbilityScores.of(16, 10, 14, 8, 10, 14), LONGSWORD)
+                BuildSpec.builder("Paladin", PALADIN, 5, AbilityScores.of(16, 10, 14, 8, 10, 14), LONGSWORD)
                         .subclass("oath-of-devotion").armor(CHAIN_MAIL).shield(true).fightingStyle(FightingStyle.DEFENSE)
                         .progression(new BuildProgression(0, 0, 0, 1))
                         .spellcasting(new SpellcastingSpec(Ability.CHA, List.of(new SpellcastingSpec.Slot(1, 4)), List.of(), List.of(), false))
@@ -516,15 +521,15 @@ class CharacterCompilerTest {
                 .progression(new BuildProgression(0, 0, 3, 1)).build());
         assertThat(rogue.features().stream().map(Feature::id)).containsExactly("sneak-attack");
 
-        ClassInfo ranger = new ClassInfo("ranger", 10, List.of(Ability.STR, Ability.DEX));
-        Combatant hunter = CharacterCompiler.compile(
-                BuildSpec.builder("H", ranger, 5, AbilityScores.allTens(), LONGBOW).subclass("hunter").build());
+        ClassInfo ranger = new ClassInfo("ranger", 10, List.of(Ability.STR, Ability.DEX), List.of(), ClassTraining.EVERYTHING,
+                Map.of("hunter-hunters-prey", 3));
+        Combatant hunter = CharacterCompiler.compile(BuildSpec.builder("H", ranger, 5, AbilityScores.allTens(), LONGBOW)
+                .subclass("hunter").progression(new BuildProgression(0, 0, 0, 1, 0, 0, 0, 2)).build());
         assertThat(hunter.features().stream().map(Feature::id)).containsExactly("colossus-slayer");
-        assertThat(hunter.resourceCount("hunters-mark")).isEqualTo(3); // proficiency bonus at level 5
+        assertThat(hunter.resourceCount("hunters-mark")).isEqualTo(2); // the table's figure, not the proficiency bonus of 3
 
-        ClassInfo monk = new ClassInfo("monk", 8, List.of(Ability.STR, Ability.DEX));
-        Combatant mk = CharacterCompiler.compile(BuildSpec.builder("M", monk, 5, AbilityScores.allTens(), RAPIER).build());
-        assertThat(mk.features().stream().map(Feature::id)).containsExactly("martial-arts", "stunning-strike");
+        Combatant mk = CharacterCompiler.compile(BuildSpec.builder("M", MONK, 5, AbilityScores.allTens(), RAPIER).build());
+        assertThat(mk.features().stream().map(Feature::id)).containsExactly("martial-arts", "cunning-action", "stunning-strike");
         assertThat(mk.resourceCount("focus")).isEqualTo(5);
     }
 
@@ -603,9 +608,8 @@ class CharacterCompilerTest {
 
     @Test
     void auraOfProtectionComesOnlineAtLevelSix() {
-        ClassInfo paladinClass = new ClassInfo("paladin", 10, List.of(Ability.WIS, Ability.CHA));
-        Combatant five = CharacterCompiler.compile(BuildSpec.builder("P", paladinClass, 5, AbilityScores.allTens(), LONGSWORD).build());
-        Combatant six = CharacterCompiler.compile(BuildSpec.builder("P", paladinClass, 6, AbilityScores.allTens(), LONGSWORD).build());
+        Combatant five = CharacterCompiler.compile(BuildSpec.builder("P", PALADIN, 5, AbilityScores.allTens(), LONGSWORD).build());
+        Combatant six = CharacterCompiler.compile(BuildSpec.builder("P", PALADIN, 6, AbilityScores.allTens(), LONGSWORD).build());
         assertThat(five.features()).noneMatch(f -> f.id().equals("aura-of-protection"));
         assertThat(six.features()).anyMatch(f -> f.id().equals("aura-of-protection"));
     }
@@ -623,9 +627,8 @@ class CharacterCompilerTest {
 
     @Test
     void monkFocusStartsAtLevelTwoAndStunningStrikeAtFive() {
-        ClassInfo monk = new ClassInfo("monk", 8, List.of(Ability.STR, Ability.DEX));
         java.util.function.IntFunction<Combatant> at = level ->
-                CharacterCompiler.compile(BuildSpec.builder("M", monk, level, AbilityScores.allTens(), RAPIER).build());
+                CharacterCompiler.compile(BuildSpec.builder("M", MONK, level, AbilityScores.allTens(), RAPIER).build());
         assertThat(at.apply(1).resourceCount("focus")).isZero();
         assertThat(at.apply(2).resourceCount("focus")).isEqualTo(2);
         assertThat(at.apply(4).features()).noneMatch(f -> f.id().equals("stunning-strike"));
