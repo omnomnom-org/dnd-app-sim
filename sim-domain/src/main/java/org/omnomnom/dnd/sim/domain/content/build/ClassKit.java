@@ -138,7 +138,7 @@ public final class ClassKit {
 
     /** The scores of a hero of this class at this level, from the scores it was created with. */
     public AbilityScores scores(AbilityScores base) {
-        return AbilityProgression.at(base, classInfo.featLevels(), level);
+        return AbilityProgression.withClassFeatures(AbilityProgression.at(base, classInfo.featLevels(), level), classInfo, level);
     }
 
     /**

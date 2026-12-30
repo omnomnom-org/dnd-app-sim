@@ -26,6 +26,7 @@ import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
+import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.opt.evaluation.EvalResult;
@@ -328,7 +329,8 @@ class HeroesAtEveryLevelTest {
 
     /**
      * A class gains a feat at the level of its Ability Score Improvement row, at the levels that row's text names and
-     * at that of its Epic Boon; each raises a build's scores by 2 in all.
+     * at that of its Epic Boon; each raises a build's scores by 2 in all. Primal Champion and Body and Mind raise two
+     * scores by 4 each.
      */
     @ParameterizedTest
     @MethodSource("heroes")
@@ -346,7 +348,66 @@ class HeroesAtEveryLevelTest {
         int scores = Stream.of(Ability.values()).mapToInt(c.abilities()::get).sum();
         long feats = expected.stream().filter(level -> level <= hero.level()).count();
         assertThat(source.classInfo(hero.classSlug()).featLevels()).containsExactlyInAnyOrderElementsOf(expected);
-        assertThat(scores).isEqualTo(SCORES_BEFORE_FEATS + 2 * (int) feats);
+        boolean raisedByTheClass = "barbarian".equals(hero.classSlug()) && has(hero, "barbarian-primal-champion")
+                || "monk".equals(hero.classSlug()) && has(hero, "monk-body-and-mind");
+        assertThat(scores).isEqualTo(SCORES_BEFORE_FEATS + 2 * (int) feats + (raisedByTheClass ? 8 : 0));
+    }
+
+    /**
+     * SRD 5.2.1, Primal Champion: "Your Strength and Constitution scores increase by 4, to a maximum of 25." The
+     * reference barbarian has Strength 15, Dexterity 13 and Constitution 14 before the background (+2 Strength, +1
+     * Constitution) and five feats: 20, 15 and 20 at level 19, and 24, 15 and 24 at level 20.
+     */
+    @Test
+    void primalChampionRaisesTheBarbariansHitPointsArmorClassAndAttack() {
+        Combatant nineteen = reference("barbarian", 19);
+        Combatant twenty = reference("barbarian", 20);
+
+        assertThat(nineteen.abilities()).isEqualTo(AbilityScores.of(20, 15, 20, 8, 12, 10));
+        assertThat(twenty.abilities()).isEqualTo(AbilityScores.of(24, 15, 24, 8, 12, 10));
+        // Hit Points with a d12: 12 + 7, and 19 levels of 7 + 7. At 19: 12 + 5, and 18 levels of 7 + 5.
+        assertThat(nineteen.maxHp()).isEqualTo(233);
+        assertThat(twenty.maxHp()).isEqualTo(285);
+        // Unarmored Defense: 10 + Dexterity 2 + Constitution 7.
+        assertThat(twenty.ac()).isEqualTo(19);
+        // Greataxe: Strength 7 + proficiency 6 to hit, 1d12 + 7.
+        assertThat(twenty.attacks().get(0).attackBonus()).isEqualTo(13);
+        assertThat(twenty.attacks().get(0).damage().mean()).isEqualTo(6.5 + 7);
+        assertThat(twenty.saveBonus(Ability.STR)).isEqualTo(13);
+        assertThat(twenty.saveBonus(Ability.CON)).isEqualTo(13);
+    }
+
+    /**
+     * SRD 5.2.1, Body and Mind: "Your Dexterity and Wisdom scores increase by 4, to a maximum of 25." The reference
+     * monk has Dexterity 15, Constitution 13 and Wisdom 14 before the background (+2 Dexterity, +1 Wisdom) and five
+     * feats: 20, 15 and 20 at level 19, and 24, 15 and 24 at level 20.
+     */
+    @Test
+    void bodyAndMindRaisesTheMonksArmorClassAttackAndSaves() {
+        Combatant nineteen = reference("monk", 19);
+        Combatant twenty = reference("monk", 20);
+
+        assertThat(nineteen.abilities()).isEqualTo(AbilityScores.of(12, 20, 15, 10, 20, 8));
+        assertThat(twenty.abilities()).isEqualTo(AbilityScores.of(12, 24, 15, 10, 24, 8));
+        // Hit Points with a d8 and Constitution 2: 8 + 2, and 19 levels of 5 + 2.
+        assertThat(twenty.maxHp()).isEqualTo(143);
+        // Unarmored Defense: 10 + Dexterity + Wisdom.
+        assertThat(nineteen.ac()).isEqualTo(20);
+        assertThat(twenty.ac()).isEqualTo(24);
+        // Unarmed Strike: Dexterity 7 + proficiency 6 to hit, 1d12 + 7.
+        assertThat(twenty.attacks().get(0).attackBonus()).isEqualTo(13);
+        assertThat(twenty.attacks().get(0).damage().mean()).isEqualTo(6.5 + 7);
+        // Stunning Strike's difficulty is 8 + proficiency 6 + the Wisdom modifier, now 7.
+        assertThat(twenty.abilityMod(Ability.WIS)).isEqualTo(7);
+        assertThat(twenty.saveBonus(Ability.DEX)).isEqualTo(13);
+    }
+
+    private static Combatant reference(String name, int level) {
+        return ReferenceBuilds.ALL.stream()
+                .filter(build -> build.name().equals(name))
+                .map(build -> Genomes.build(build.genome(), catalog(level), "hero"))
+                .findFirst()
+                .orElseThrow();
     }
 
     private static List<Integer> numbersAfter(String text, String words) {

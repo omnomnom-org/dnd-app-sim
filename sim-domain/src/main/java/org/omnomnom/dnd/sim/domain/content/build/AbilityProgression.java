@@ -4,14 +4,15 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import org.omnomnom.dnd.sim.domain.content.ClassInfo;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 
 /**
  * How a hero's ability scores grow from the scores it was given at creation: a background, then an Ability Score
- * Improvement at every level at which its class grants a feat. Which scores rise is a fixed function of the scores
- * themselves, not a choice of the build: the hero always raises what it is best at. It becomes a choice when feats
- * are modelled.
+ * Improvement at every level at which its class grants a feat, and at last what a class feature of level 20 adds.
+ * Which scores rise by the first two is a fixed function of the scores themselves, not a choice of the build: the hero
+ * always raises what it is best at. It becomes a choice when feats are modelled.
  *
  * <p>From the seed: the Ability Score Improvement feat reads "Increase one ability score of your choice by 2, or
  * increase two ability scores of your choice by 1. This feat can't increase an ability score above 20."
@@ -24,6 +25,16 @@ public final class AbilityProgression {
 
     /** No feat or background raises a score above this. */
     public static final int MAX_SCORE = 20;
+
+    /** What Primal Champion and Body and Mind add to each of their two scores: "increase by 4, to a maximum of 25". */
+    private static final int CLASS_FEATURE_INCREASE = 4;
+
+    private static final int CLASS_FEATURE_MAXIMUM = 25;
+
+    /** The class features that raise ability scores, by the seed's slug, and the scores they raise. */
+    private static final Map<String, List<Ability>> RAISED_BY_FEATURE = Map.of(
+            "barbarian-primal-champion", List.of(Ability.STR, Ability.CON),
+            "monk-body-and-mind", List.of(Ability.DEX, Ability.WIS));
 
     private AbilityProgression() {}
 
@@ -41,6 +52,20 @@ public final class AbilityProgression {
             applyImprovement(scores);
         }
         return fromMap(scores);
+    }
+
+    /**
+     * The scores with what a feature of the hero's class adds to them, when the class has such a feature at this level.
+     * It comes after the feats, which stop at {@link #MAX_SCORE}.
+     */
+    public static AbilityScores withClassFeatures(AbilityScores scores, ClassInfo classInfo, int level) {
+        Map<Ability, Integer> out = toMap(scores);
+        RAISED_BY_FEATURE.forEach((feature, raised) -> {
+            if (classInfo.hasFeature(feature, level)) {
+                raised.forEach(ability -> out.put(ability, Math.min(CLASS_FEATURE_MAXIMUM, out.get(ability) + CLASS_FEATURE_INCREASE)));
+            }
+        });
+        return fromMap(out);
     }
 
     /** A background fitted to the hero: +2 to its highest score and +1 to its second highest. */
