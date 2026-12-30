@@ -414,12 +414,14 @@ the class's list or named by the subclass feature's text, and both are read from
   - **Druid**: Improved Elemental Fury (15).
   - **Fighter**: the walk after a Critical Hit (Remarkable Athlete, 3), Tactical Shift (5), Tactical Master (9).
   - **Monk**: Open Hand Technique (3), Wholeness of Body (6), Fleet Step (11), Quivering Palm (17).
-  - **Paladin**: always on is Sacred Weapon (3), for a use of Channel Divinity. The rest: Smite of Protection (15).
+  - **Paladin**: always on is Sacred Weapon (3), for a use of Channel Divinity. The rest: Faithful Steed (5), Smite of
+    Protection (15).
   - **Ranger**: always on are Defensive Tactics (7) and Superior Hunter's Prey (11). The rest: Horde Breaker, the other
     half of Hunter's Prey (3), Tireless (10), Nature's Veil (14), Superior Hunter's Defense (15).
   - **Rogue**: Supreme Sneak (9), Improved Cunning Strike (11), Devious Strikes (14), Thief's Reflexes (17).
-  - **Sorcerer**: always on is Elemental Affinity (6). The rest: Innate Sorcery (1), the Metamagic beside Quickened
-    Spell (2), Sorcery Incarnate (7), Dragon Wings (14).
+  - **Sorcerer**: always on is Elemental Affinity (6). The rest: Innate Sorcery (1), turning spell slots into Sorcery
+    Points and back (Font of Magic, 2), the Metamagic beside Quickened Spell (2), Sorcery Incarnate (7), Dragon Wings
+    (14).
   - **Warlock**: always on is Fiendish Resilience (10). The rest: the Invocations beside Agonizing Blast (1), Mystic
     Arcanum (11), Hurl Through Hell (14).
   - **Wizard**: always on are Potent Cantrip (3) and Empowered Evocation (10). The rest: Sculpt Spells (6), Overchannel

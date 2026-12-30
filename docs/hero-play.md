@@ -550,10 +550,11 @@ gave it until it acted again.
   creature is thrown does not count. A save that fails without a roll has none to roll again, and nobody at 0 Hit
   Points spends a use on a save against what somebody does to it.
 - **A death save is a saving throw too** (since rules version 20): "If you fail a saving throw, you can reroll it" makes no exception of it. **Which one is
-  worth a use is a choice**: any that failed, but the last use only the failure that would kill, or a natural 1, which is two failures. Nobody at 0 Hit Points can
-  spend a use on anything better, and left to itself a hero dies least often by this rule: a fighter with one use in 13 cases of 100
-  (40 without any), and with three in fewer than one. The number on the d20 counts, whatever is added: a new roll of 1 is two
-  failures, and one of 20 brings the hero back to 1 Hit Point.
+  worth a use is a choice**: any that failed, but the last use only the failure that would kill, or a natural 1, which is two failures. At 0 Hit Points there
+  is nothing else to spend a use on, though a hero that is healed may want it later, which the rule does not weigh. Left to itself a fighter dies least often
+  by this rule: with one use in 13 cases of 100 (40 without any), and with three in fewer than one. A monk with three or more Focus Points could do a little
+  better, by at most 0.02 cases in 100. The number on the d20 counts, whatever is added: a new roll of 1 is two failures, and one of 20 brings the hero back
+  to 1 Hit Point.
 - **What counts on every saving throw counts on a death save** (since rules version 20), for it is one that no ability belongs to: the 1d4 of a Bless ("Whenever a
   target makes ... a saving throw"), the Aura of Protection of a paladin near by that is up, and the proficiency "in all saving throws" that Disciplined Survivor gives
   the monk. An aura of +3 halves the chance to die of the saves alone, from 40 to 20 in 100, and one of +5 leaves 10. What counts on the saves
@@ -722,7 +723,8 @@ reactions, and die at 0 Hit Points. For heroes that means as well:
   moves it at the start of its next turn.
 - A caster does not split the rays of a spell between two living targets to save what one ray too many would waste: they
   go on only when the target is down.
-- A fighter does not favour the creature it has just missed for the Advantage that it has against it.
+- A fighter does not favour the creature it has just missed for the Advantage that it has against it. Nor does anybody
+  favour a creature that saved against a Stunning Strike for the Advantage on the next attack roll against it.
 - A mark is not moved to a better target while its creature stands, and a ranger out of free uses marks no more. A mark
   is cast before the walk: one whose creature is more than 90 ft off when the turn begins is not cast that turn.
 - Hex is weighed against the warlock's other spells of this moment, not against what the slot might do later in the fight
