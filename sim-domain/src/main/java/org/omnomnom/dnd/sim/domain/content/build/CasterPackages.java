@@ -11,7 +11,6 @@ import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
 import org.omnomnom.dnd.sim.domain.combat.ResourceSpec;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
-import org.omnomnom.dnd.sim.domain.content.ClassInfo;
 import org.omnomnom.dnd.sim.domain.content.ContentSource;
 import org.omnomnom.dnd.sim.domain.content.equipment.Gear;
 import org.omnomnom.dnd.sim.domain.content.feature.CountercharmFeature;
@@ -47,6 +46,24 @@ final class CasterPackages {
     /** Seed: "you can take a Reaction to cause the save to be rerolled, and the new roll has Advantage." */
     private static final String COUNTERCHARM = "bard-countercharm";
     private static final String SORCEROUS_RESTORATION = "sorcerer-sorcerous-restoration";
+    /** Seed: "This wellspring is represented by Sorcery Points". Its table's Sorcery Points column gives as many as the level. */
+    private static final String FONT_OF_MAGIC = "sorcerer-font-of-magic";
+    /** Seed: "Your Hit Point maximum increases by 3, and it increases by 1 whenever you gain another Sorcerer level." */
+    private static final String DRACONIC_RESILIENCE = "draconic-sorcery-draconic-resilience";
+    /** Seed: "you gain Temporary Hit Points equal to your Charisma modifier plus your Warlock level". */
+    private static final String DARK_ONES_BLESSING = "fiend-patron-dark-ones-blessing";
+    /** Seed: "you shape-shift into a Beast form that you have learned for this feature". */
+    private static final String WILD_SHAPE = "druid-wild-shape";
+    /**
+     * The warlock level from which it can have Agonizing Blast. The seed has no invocations; the SRD 5.2.1 gives the
+     * invocation's prerequisite as "Level 2+ Warlock, a Warlock Cantrip That Deals Damage".
+     */
+    private static final int AGONIZING_BLAST_LEVEL = 2;
+    private static final String EVOKER = "evoker";
+    private static final String COLLEGE_OF_LORE = "college-of-lore";
+    private static final String DRACONIC_SORCERY = "draconic-sorcery";
+    private static final String FIEND_PATRON = "fiend-patron";
+    private static final String CIRCLE_OF_THE_LAND = "circle-of-the-land";
     private static final List<Spell> MAGICAL_DISCOVERIES_TAKEN = List.of(SpellCatalog.BLESS, SpellCatalog.HASTE);
     private static final String SPELL_TABLE_HEADER = "Level | Spells";
 
@@ -66,37 +83,31 @@ final class CasterPackages {
         final List<FeatureFactory> features = new ArrayList<>();
     }
 
-    /** The package of a caster class at a level, or null for a class that is not built from one. */
-    static CasterPackage of(ContentSource source, ClassInfo classInfo, int level) {
-        String classSlug = classInfo.slug();
+    /** The package of a caster class at its level in it, or null for a class that is not built from one. */
+    static CasterPackage of(ContentSource source, ClassLevel of) {
+        String classSlug = of.classInfo().slug();
         Draft d = new Draft();
         switch (classSlug) {
-            case "wizard" -> {
-                wizard(d, classInfo.hasFeature(SCULPT_SPELLS, level));
-                recoversSlots(d, classInfo.hasFeature(ARCANE_RECOVERY, level), level);
-            }
+            case "wizard" -> wizard(d, of);
             case "cleric" -> cleric(d);
-            case "bard" -> {
-                bard(d, classInfo.hasFeature(MAGICAL_DISCOVERIES, level));
-                if (classInfo.hasFeature(COUNTERCHARM, level)) {
-                    d.features.add(CountercharmFeature::new);
-                }
-            }
-            case "sorcerer" -> sorcerer(d, classInfo.hasFeature(SORCEROUS_RESTORATION, level), level);
-            case "warlock" -> warlock(d, alwaysPrepared(source.featureText(FIEND_SPELLS)), level);
+            case "bard" -> bard(d, of);
+            case "sorcerer" -> sorcerer(d, of);
+            case "warlock" -> warlock(d, of, alwaysPrepared(source.featureText(FIEND_SPELLS)));
             case "druid" -> {
-                druid(d, BeastForms.bestFor(source, level), source.progression(classSlug, level).wildShapeUses());
-                recoversSlots(d, classInfo.hasFeature(NATURAL_RECOVERY, level), level);
-                if (classInfo.hasFeature(NATURES_WARD, level)) {
-                    d.features.add(NaturesWardFeature::new);
+                druid(d);
+                // Wild Shape comes before the circle's features: the order of a hero's features affects roll order.
+                if (of.has(WILD_SHAPE)) {
+                    wildShape(d, BeastForms.bestFor(source, of.level()), of.level(),
+                            source.progression(classSlug, of.level()).wildShapeUses());
                 }
+                circleOfTheLand(d, of);
             }
             default -> {
                 return null;
             }
         }
         boolean mageArmor = source.spellList(classSlug).contains(MageArmor.SPELL_ID);
-        List<SpellcastingSpec.Slot> slots = source.spellSlots(classSlug, level);
+        List<SpellcastingSpec.Slot> slots = source.spellSlots(classSlug, of.level());
         return new CasterPackage(
                 d.ability, d.cantrips, castableWith(slots, d.spells), source.weapon(d.weaponName), d.shield, slots, d.resources,
                 d.features, d.extraHp, d.unarmoredAc, d.shortRestSlots, mageArmor);
@@ -155,15 +166,16 @@ final class CasterPackages {
         }
     }
 
-    private static void wizard(Draft d, boolean sculptsSpells) {
+    private static void wizard(Draft d, ClassLevel of) {
         d.ability = Ability.INT;
         d.cantrips = List.of(SpellCatalog.FIRE_BOLT, SpellCatalog.RAY_OF_FROST);
         d.spells = List.of(SpellCatalog.BURNING_HANDS, SpellCatalog.SCORCHING_RAY, SpellCatalog.FIREBALL,
                 SpellCatalog.HOLD_PERSON, SpellCatalog.HYPNOTIC_PATTERN, SpellCatalog.SHIELD);
         d.weaponName = Gear.DAGGER;
-        if (sculptsSpells) {
+        if (of.has(EVOKER, SCULPT_SPELLS)) {
             d.features.add(FeatureFactory.shared(new SculptSpellsFeature(SpellCatalog.EVOCATIONS_WITH_AN_AREA)));
         }
+        recoversSlots(d, of.has(ARCANE_RECOVERY), of.level());
     }
 
     private static void cleric(Draft d) {
@@ -179,34 +191,42 @@ final class CasterPackages {
      * of Magical Discoveries the seed lets it learn "two spells of your choice" from "the Cleric, Druid, or Wizard
      * spell list": it takes Bless (cleric) and Haste (wizard).
      */
-    private static void bard(Draft d, boolean hasMagicalDiscoveries) {
+    private static void bard(Draft d, ClassLevel of) {
         d.ability = Ability.CHA;
         d.cantrips = List.of(SpellCatalog.STARRY_WISP, SpellCatalog.VICIOUS_MOCKERY); // the seed: "two cantrips of your choice"
         List<Spell> spells = new ArrayList<>(List.of(SpellCatalog.CURE_WOUNDS, SpellCatalog.HEALING_WORD, SpellCatalog.HOLD_PERSON,
                 SpellCatalog.HYPNOTIC_PATTERN));
-        if (hasMagicalDiscoveries) {
+        if (of.has(COLLEGE_OF_LORE, MAGICAL_DISCOVERIES)) {
             spells.addAll(MAGICAL_DISCOVERIES_TAKEN);
         }
         d.spells = spells;
         // A bard is proficient with simple weapons only. A light crossbow keeps it at range before level 5, while one
         // die of its cantrip is worth no more than a weapon.
         d.weaponName = Gear.LIGHT_CROSSBOW;
+        if (of.has(COUNTERCHARM)) {
+            d.features.add(CountercharmFeature::new);
+        }
     }
 
     /** A Draconic blaster and controller. */
-    private static void sorcerer(Draft d, boolean hasSorcerousRestoration, int level) {
+    private static void sorcerer(Draft d, ClassLevel of) {
+        int level = of.level();
         d.ability = Ability.CHA;
         d.cantrips = List.of(SpellCatalog.FIRE_BOLT);
         d.spells = List.of(SpellCatalog.BURNING_HANDS, SpellCatalog.SCORCHING_RAY, SpellCatalog.FIREBALL,
                 SpellCatalog.HOLD_PERSON, SpellCatalog.SHIELD);
         d.weaponName = Gear.DAGGER;
-        d.resources.add(new ResourceSpec(ResourceIds.SORCERY, level, null, Recharge.FULL)); // Sorcery Points = level
-        if (hasSorcerousRestoration) {
+        if (of.has(FONT_OF_MAGIC)) {
+            d.resources.add(new ResourceSpec(ResourceIds.SORCERY, level, null, Recharge.FULL));
+        }
+        if (of.has(SORCEROUS_RESTORATION)) {
             d.resources.add(ResourceSpec.longRest(ResourceIds.SORCEROUS_RESTORATION, 1));
             d.features.add(() -> new SorcerousRestorationFeature(level));
         }
-        d.extraHp = level; // Draconic Resilience: +1 per level
-        d.unarmoredAc = Ability.CHA; // 10 + Dex + Cha when unarmored
+        if (of.has(DRACONIC_SORCERY, DRACONIC_RESILIENCE)) {
+            d.extraHp = level; // 3 at level 3 and 1 more at each later level
+            d.unarmoredAc = Ability.CHA; // 10 + Dex + Cha when unarmored
+        }
     }
 
     /**
@@ -218,32 +238,48 @@ final class CasterPackages {
      *
      * @param fiendSpells the spell names of that table, each with its level
      */
-    private static void warlock(Draft d, Map<String, Integer> fiendSpells, int level) {
+    private static void warlock(Draft d, ClassLevel of, Map<String, Integer> fiendSpells) {
         d.ability = Ability.CHA;
-        d.cantrips = List.of(SpellCatalog.ELDRITCH_BLAST); // the workhorse, with Agonizing Blast
+        // The workhorse, with Agonizing Blast once the warlock can have it.
+        d.cantrips = List.of(of.level() >= AGONIZING_BLAST_LEVEL
+                ? SpellCatalog.ELDRITCH_BLAST : SpellCatalog.ELDRITCH_BLAST_WITHOUT_INVOCATION);
         List<Spell> spells = new ArrayList<>(List.of(SpellCatalog.HOLD_PERSON, SpellCatalog.MIND_SPIKE, SpellCatalog.HYPNOTIC_PATTERN,
                 SpellCatalog.HEX));
         for (Spell played : FIEND_SPELLS_PLAYED) {
             Integer from = fiendSpells.get(played.name());
-            if (from != null && from <= level) {
+            if (from != null && from <= of.level()) {
                 spells.add(played);
             }
         }
         d.spells = spells;
         d.weaponName = Gear.DAGGER;
         d.shortRestSlots = true; // Pact Magic recharges on a short rest
-        d.features.add(DarkOnesBlessingFeature::new);
+        if (of.has(FIEND_PATRON, DARK_ONES_BLESSING)) {
+            int level = of.level();
+            d.features.add(() -> new DarkOnesBlessingFeature(level));
+        }
     }
 
     /** A versatile healer and area caster. */
-    private static void druid(Draft d, CombatantSpec beast, int wildShapeUses) {
+    private static void druid(Draft d) {
         d.ability = Ability.WIS;
         d.cantrips = List.of(SpellCatalog.PRODUCE_FLAME);
         d.spells = List.of(SpellCatalog.CURE_WOUNDS, SpellCatalog.MOONBEAM);
         d.weaponName = Gear.MACE;
-        d.features.add(() -> new WildShapeFeature(beast));
+    }
+
+    private static void circleOfTheLand(Draft d, ClassLevel of) {
+        recoversSlots(d, of.has(CIRCLE_OF_THE_LAND, NATURAL_RECOVERY), of.level());
+        if (of.has(CIRCLE_OF_THE_LAND, NATURES_WARD)) {
+            d.features.add(NaturesWardFeature::new);
+        }
+    }
+
+    /** Wild Shape, for a druid that has it, into the Beast it takes the form of. */
+    private static void wildShape(Draft d, CombatantSpec beast, int druidLevel, int uses) {
+        d.features.add(() -> new WildShapeFeature(beast, druidLevel));
         // The seed: "You regain one expended use when you finish a Short Rest, and you regain all expended uses when you
         // finish a Long Rest."
-        d.resources.add(new ResourceSpec(ResourceIds.WILD_SHAPE, wildShapeUses, Recharge.of(1), Recharge.FULL));
+        d.resources.add(new ResourceSpec(ResourceIds.WILD_SHAPE, uses, Recharge.of(1), Recharge.FULL));
     }
 }

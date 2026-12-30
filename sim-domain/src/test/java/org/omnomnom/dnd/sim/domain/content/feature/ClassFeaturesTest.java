@@ -786,7 +786,7 @@ class ClassFeaturesTest {
 
     @Test
     void darkOnesBlessingGrantsTempHpEqualToChaPlusLevelWhenTheWarlockDropsAnEnemy() {
-        Combatant warlock = combatant("lock", b -> b.level(5).features(List.of(FeatureFactory.shared(new DarkOnesBlessingFeature()))));
+        Combatant warlock = combatant("lock", b -> b.level(5).features(List.of(FeatureFactory.shared(new DarkOnesBlessingFeature(5)))));
         // Cha 10 => +0, so max(1, 0 + 5) = 5.
         warlock.features().get(0).onKill(warlock, combatant("v"));
         assertThat(warlock.tempHp()).isEqualTo(5);

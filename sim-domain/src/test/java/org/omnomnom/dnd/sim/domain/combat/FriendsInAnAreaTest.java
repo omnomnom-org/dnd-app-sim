@@ -201,7 +201,7 @@ class FriendsInAnAreaTest {
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
     void aFriendWhomItDropsIsNoKill(boolean theOgreFallsToo) {
-        Combatant mage = new Combatant(mage(at(2, 5), FIREBALL).features(List.of(DarkOnesBlessingFeature::new)).build());
+        Combatant mage = new Combatant(mage(at(2, 5), FIREBALL).features(List.of(() -> new DarkOnesBlessingFeature(5))).build());
         Combatant fighter = new Combatant(hero(FIGHTER, at(14, 5), NEVER).build());
         fighter.setHp(5);
         Combatant ogre = ogre(at(15, 5));

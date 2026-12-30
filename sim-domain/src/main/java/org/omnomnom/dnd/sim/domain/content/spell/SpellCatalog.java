@@ -40,6 +40,11 @@ public final class SpellCatalog {
                     .withBeams(SpellCatalog::eldritchBeams)
                     .withAddSpellMod(true));
 
+    /** Eldritch Blast as a warlock casts it that has no invocation for it: the dice alone. */
+    public static final Spell ELDRITCH_BLAST_WITHOUT_INVOCATION = new Spell("eldritch-blast", "Eldritch Blast", 0, CastingTime.ACTION,
+            120, false, SpellKind.AttackDamage.of((slot, level) -> Dice.of(1, 10), DamageType.FORCE)
+                    .withBeams(SpellCatalog::eldritchBeams));
+
     public static final Spell SACRED_FLAME = new Spell("sacred-flame", "Sacred Flame", 0, CastingTime.ACTION, 60, false,
             SpellKind.SaveDamage.of(Ability.DEX, Spell.cantripDice(1, 8), DamageType.RADIANT, SpellKind.OnSuccess.NONE));
 
