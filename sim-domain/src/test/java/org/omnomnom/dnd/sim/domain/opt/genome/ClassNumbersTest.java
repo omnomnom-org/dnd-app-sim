@@ -77,6 +77,7 @@ class ClassNumbersTest {
             Combatant monk = hero(BuildClass.MONK, DEXTERITY_FIRST, "Rapier", false, false, null, level);
             Feature martialArts = monk.features().stream().filter(f -> f.id().equals("martial-arts")).findFirst().orElseThrow();
             assertThat(martialArts.bonusAttackActions(monk)).as("level %d before a turn", level).isEqualTo(1);
+            assertThat(martialArts.strikesOnItsTurn(monk)).as("level %d on a turn that began now", level).isEqualTo(strikes.get(level));
             int focus = monk.resourceCount("focus");
             assertThat(focus).isEqualTo(level);
             martialArts.onTurnStart(monk);

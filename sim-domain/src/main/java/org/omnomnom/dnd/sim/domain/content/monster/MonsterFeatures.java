@@ -4,17 +4,23 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.FeatureFactory;
 import org.omnomnom.dnd.sim.domain.combat.Parry;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics;
+import org.omnomnom.dnd.sim.domain.content.feature.CunningActionFeature;
 
 /**
- * The traits and reactions of one stat block that the engine plays, as the features of the creature: Regeneration, those
+ * The traits, bonus actions and reactions of one stat block that the engine plays, as the features of the creature: Regeneration, those
  * the transcription recognized ({@link MonsterMechanics.Trait}), and what happens when the monster dies.
  */
 final class MonsterFeatures {
+
+    /** The rows of which only a part is played, and which stay a gap for the rest: nobody hides. */
+    private static final Set<MonsterMechanics.Trait> IN_PART = Set.of(
+            MonsterMechanics.Trait.Plain.DISENGAGES_OR_HIDES, MonsterMechanics.Trait.Plain.DASHES_DISENGAGES_OR_HIDES);
 
     private final List<FeatureFactory> factories = new ArrayList<>();
     private final List<MonsterMechanics.Row> played = new ArrayList<>();
@@ -40,13 +46,16 @@ final class MonsterFeatures {
 
     private void add(MonsterMechanics.Row row, FeatureFactory factory) {
         factories.add(factory);
-        played.add(row);
+        if (row.trait() == null || !IN_PART.contains(row.trait())) {
+            played.add(row);
+        }
     }
 
     List<FeatureFactory> factories() {
         return factories;
     }
 
+    /** Whether all of the row is played. */
     boolean plays(MonsterMechanics.Row row) {
         return played.contains(row);
     }
@@ -85,6 +94,8 @@ final class MonsterFeatures {
             case BLURRED_FORM -> MonsterTraits.BlurredForm::new;
             case AGILE -> MonsterTraits.Agile::new;
             case UNDEAD_FORTITUDE -> MonsterTraits.UndeadFortitude::new;
+            case DISENGAGES_OR_HIDES -> () -> new CunningActionFeature(false);
+            case DASHES_DISENGAGES_OR_HIDES, DASHES_OR_DISENGAGES -> () -> new CunningActionFeature(true);
         };
     }
 }

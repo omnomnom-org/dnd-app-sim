@@ -604,18 +604,18 @@ class SpellTurnPolicyTest {
 
     @Test
     void theCantripOfThePairGoesAtTheDamageTargetAndNotAtTheCreatureHeld() {
-        // The ogre is the one to hold, the wounded goblin the one to hurt: the hold is Quickened at the first and the
+        // The ogre is the one to hold, the wounded orc the one to hurt: the hold is Quickened at the first and the
         // bolt thrown at the second.
         Combatant sorcerer = sorcerer(at(1, 5), SpellCatalog.HOLD_PERSON);
         Combatant ogre = target("ogre", at(9, 3), 200, 60);
-        Combatant goblin = target("goblin", at(9, 7), 20, 10);
+        Combatant orc = target("orc", at(9, 7), 20, 40);
 
-        EventLog log = turn(sorcerer, ogre, goblin);
+        EventLog log = turn(sorcerer, ogre, orc);
 
         assertThat(castBy(log)).containsExactly("Hold Person", FIRE_BOLT);
         assertThat(ogre.hasCondition(Condition.PARALYZED)).isTrue();
         assertThat(ogre.hp()).isEqualTo(200);
-        assertThat(goblin.hp()).isLessThan(20);
+        assertThat(orc.hp()).isLessThan(20);
     }
 
     @Test
@@ -780,9 +780,9 @@ class SpellTurnPolicyTest {
         return log.events();
     }
 
-    /** Of the events as those engines wrote them: they did not say what the damage took away. */
+    /** Of the events as those engines wrote them: they did not say what the damage took away, nor what a Dash cost. */
     static String digest(List<CombatEvent> events) {
-        String asWrittenThen = events.toString().replaceAll(", taken=\\d+", "");
+        String asWrittenThen = events.toString().replaceAll(", taken=\\d+", "").replace(", cost=null]", "]");
         try {
             byte[] hash = MessageDigest.getInstance("SHA-256").digest(asWrittenThen.getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(hash).substring(0, 16);

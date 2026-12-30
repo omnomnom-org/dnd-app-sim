@@ -69,6 +69,9 @@ final class TraitGrammar {
             new Known(BONUS_ACTION, "Rampage", "Immediately after dealing damage to a creature that (?:is|was) already Bloodied, the @ "
                     + "(?:moves|can move) up to half its Speed, and it makes one ([A-Z][a-z]+) attack\\.",
                     m -> of(TraitsReader.RAMPAGE).put(TraitsReader.ATTACK, m.group(1))),
+            actionsForABonusAction("Nimble Escape", "Disengage or Hide", "disengage-or-hide"),
+            actionsForABonusAction("Cunning Action", "Dash, Disengage, or Hide", "dash-disengage-or-hide"),
+            actionsForABonusAction("Deathless Agility", "Dash or Disengage", "dash-or-disengage"),
             // A willing demon that the balor takes with it stays where it is.
             teleport(BONUS_ACTION, "(?:itself or a willing demon within 10 feet of itself )?"),
             teleport(ACTION, ""));
@@ -84,6 +87,10 @@ final class TraitGrammar {
     private static Known charge(String howFar, String how, String speed) {
         return new Known(BONUS_ACTION, "Charge", "The @ moves up to " + howFar + " straight toward an enemy it can " + how + "\\.",
                 m -> of(TraitsReader.CHARGE).put(TraitsReader.SPEED, speed));
+    }
+
+    private static Known actionsForABonusAction(String name, String actions, String kind) {
+        return new Known(BONUS_ACTION, name, "The @ takes the " + actions + " action\\.", m -> JSON.stringNode(kind));
     }
 
     private static Known teleport(String section, String whom) {

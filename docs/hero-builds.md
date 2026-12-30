@@ -382,9 +382,8 @@ the class's list or named by the subclass feature's text, and both are read from
   half of **Natural Recovery** that is a free cast (one of the Circle's spells a day without a slot; the package holds none of them),
   **Nature's Ward** and what else a use of Wild Shape pays for ([hero-play.md](hero-play.md#what-the-policy-deliberately-does-not-do)) are in the
   seed and not played.
-- **The monk's Unarmored Movement** is in the seed and not played. It belongs with the movement work.
-- **What is left of the martial classes' tables.** Second Wind, Action Surge and Tactical Mind (fighter), the redirected blow of Deflect Attacks (monk), the
-  rest of Cunning Action and Cunning Strike (rogue), and the Advantage on Strength checks of a Rage are in the seed and not played.
+- **What is left of the martial classes' tables.** Second Wind, Action Surge and Tactical Mind (fighter), the redirected blow of Deflect Attacks (monk), Disengage and Hide
+  as a Bonus Action and Cunning Strike (rogue), what a Focus Point adds to Patient Defense and Step of the Wind (monk), and the Advantage on Strength checks of a Rage are in the seed and not played.
 - **The turn policy does not know Great Weapon Fighting**: it values the weapon at its plain average.
 - **Hex is all the warlock's slots can do against the iron golem**, which is immune to fire, to psychic damage and to
   charms and which parties of three and six meet at level 17. Against the stone golem its Fiend fire spells are left as

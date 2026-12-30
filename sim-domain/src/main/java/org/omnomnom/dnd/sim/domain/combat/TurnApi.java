@@ -91,6 +91,27 @@ public interface TurnApi {
     boolean dash();
 
     /**
+     * Take the Dash action as a Bonus Action, for a creature with a feature that lets it ({@link Feature#dashesForABonusAction}):
+     * the same extra movement, and the action is still there. False, with nothing changed or logged, when the creature has no
+     * such feature, cannot act, has no Bonus Action left or its Speed is 0.
+     */
+    boolean dashForBonusAction();
+
+    /**
+     * Take the Disengage action: for the rest of this turn no walk of the creature's provokes an opportunity attack
+     * ({@link #threats} is empty). It spends the action, so no Extra Attack follows it. False, with nothing changed or logged,
+     * when the action is already spent, the creature can no longer act or it has Disengaged this turn.
+     */
+    boolean disengage();
+
+    /**
+     * Take the Disengage action as a Bonus Action, for a creature with a feature that lets it
+     * ({@link Feature#disengagesForABonusAction}). False, with nothing changed or logged, when the creature has no such feature,
+     * cannot act, has no Bonus Action left or has Disengaged this turn.
+     */
+    boolean disengageForBonusAction();
+
+    /**
      * Whether a ranged attack made from where the creature stands now would have Disadvantage because an enemy stands at arm's
      * length: a conscious one, neither Incapacitated nor Blinded, within 5 ft. That holds for every ranged attack, with a
      * weapon or a spell, whomever it is aimed at.

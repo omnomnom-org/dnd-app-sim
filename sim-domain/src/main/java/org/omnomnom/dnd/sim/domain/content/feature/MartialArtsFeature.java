@@ -36,10 +36,20 @@ public final class MartialArtsFeature implements Feature {
 
     @Override
     public void onTurnStart(Combatant self) {
-        boolean hasStrikes = !self.hasOnlyOneOfActionAndBonusAction();
-        flurryToPay = hasStrikes && self.resourceCount(ResourceIds.FOCUS) > 1;
-        int withoutAFlurry = hasStrikes ? 1 : 0;
-        strikesThisTurn = flurryToPay ? flurryStrikes : withoutAFlurry;
+        strikesThisTurn = strikesOnItsTurn(self);
+        flurryToPay = mayFlurry(self);
+    }
+
+    @Override
+    public int strikesOnItsTurn(Combatant self) {
+        if (self.hasOnlyOneOfActionAndBonusAction()) {
+            return 0;
+        }
+        return mayFlurry(self) ? flurryStrikes : 1;
+    }
+
+    private static boolean mayFlurry(Combatant self) {
+        return !self.hasOnlyOneOfActionAndBonusAction() && self.resourceCount(ResourceIds.FOCUS) > 1;
     }
 
     @Override

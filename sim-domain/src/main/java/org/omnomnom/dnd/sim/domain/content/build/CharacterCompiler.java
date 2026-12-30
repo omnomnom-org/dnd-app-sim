@@ -21,6 +21,7 @@ import org.omnomnom.dnd.sim.domain.content.equipment.WeaponInfo;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponProperty;
 import org.omnomnom.dnd.sim.domain.content.feature.AuraOfProtectionFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.ColossusSlayerFeature;
+import org.omnomnom.dnd.sim.domain.content.feature.CunningActionFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.DangerSenseFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.DeflectAttacksFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.DisciplinedSurvivorFeature;
@@ -70,6 +71,10 @@ public final class CharacterCompiler {
     private static final String HEIGHTENED_FOCUS = "monk-heightened-focus";
     /** Seed: "As a Bonus Action, you give yourself Advantage on your next attack roll on the current turn." */
     private static final String STEADY_AIM = "rogue-steady-aim";
+    /** Seed: "you can take one of the following actions as a Bonus Action: Dash, Disengage, or Hide". */
+    private static final String CUNNING_ACTION = "rogue-cunning-action";
+    /** Seed: "You can take the Disengage action as a Bonus Action", "You can take the Dash action as a Bonus Action". */
+    private static final String MONKS_FOCUS = "monk-monks-focus";
     /** Seed: "you can take a Reaction to halve the attack's damage against you". */
     private static final String UNCANNY_DODGE = "rogue-uncanny-dodge";
     /** Seed: "you instead take no damage if you succeed on the saving throw and only half damage if you fail". */
@@ -95,6 +100,12 @@ public final class CharacterCompiler {
     private static final String PRECISE_HUNTER = "ranger-precise-hunter";
     /** The Berserker's level 3 feature: extra dice with a hit of each turn on which it attacks recklessly in a Rage. */
     private static final String FRENZY = "berserker-frenzy";
+    /** Seed: "Your speed increases by 10 feet while you aren't wearing Heavy armor." */
+    private static final String FAST_MOVEMENT = "barbarian-fast-movement";
+    /** Seed: "Your Speed increases by 10 feet while you aren't wearing Heavy armor." */
+    private static final String ROVING = "ranger-roving";
+    /** What Fast Movement and Roving add to a Speed. */
+    private static final int OUT_OF_HEAVY_ARMOR_SPEED_FT = 10;
     /** The paladin feature that gives every hit with a Melee weapon more damage ({@link #RADIANT_STRIKE}). */
     private static final String RADIANT_STRIKES = "paladin-radiant-strikes";
     /** Seed: "When you hit a target with an attack roll using a Melee weapon or an Unarmed Strike, the target takes an extra 1d8 Radiant damage." */
@@ -188,6 +199,21 @@ public final class CharacterCompiler {
     public static int speedFt(ArmorInfo armor, AbilityScores abilities) {
         boolean tooHeavy = armor != null && armor.isTooHeavyFor(abilities.get(Ability.STR));
         return tooHeavy ? BASE_SPEED_FT - TOO_HEAVY_ARMOR_SPEED_PENALTY_FT : BASE_SPEED_FT;
+    }
+
+    /**
+     * The build's Speed: that of its armor ({@link #speedFt(ArmorInfo, AbilityScores)}) and what its class adds. Unarmored
+     * Movement adds what the monk's table gives for its level "while you aren't wearing armor or wielding a Shield"; Fast
+     * Movement and Roving add 10 feet out of Heavy armor.
+     */
+    public static int speedFt(BuildSpec spec) {
+        int speedFt = speedFt(spec.armor(), spec.abilities());
+        if (spec.armor() == null && !spec.shield()) {
+            speedFt += spec.progression().unarmoredMovementFt();
+        }
+        boolean inHeavyArmor = spec.armor() != null && spec.armor().category() == ArmorInfo.Category.HEAVY;
+        boolean fast = spec.classInfo().hasFeature(FAST_MOVEMENT, spec.level()) || spec.classInfo().hasFeature(ROVING, spec.level());
+        return fast && !inHeavyArmor ? speedFt + OUT_OF_HEAVY_ARMOR_SPEED_FT : speedFt;
     }
 
     /** The ability used for the main weapon's attack and damage (Str, Dex, or the better for Finesse). */
@@ -352,6 +378,9 @@ public final class CharacterCompiler {
         if (spec.classInfo().hasFeature(STEADY_AIM, spec.level())) {
             granted.features.add(SteadyAimFeature::new);
         }
+        if (spec.classInfo().hasFeature(CUNNING_ACTION, spec.level())) {
+            granted.features.add(() -> new CunningActionFeature(true));
+        }
         if (spec.classInfo().hasFeature(UNCANNY_DODGE, spec.level())) {
             granted.features.add(UncannyDodgeFeature::new);
         }
@@ -404,6 +433,9 @@ public final class CharacterCompiler {
         if (spec.level() >= 2) {
             granted.resources.add(new ResourceSpec(ResourceIds.FOCUS, spec.level(), Recharge.FULL, Recharge.FULL));
         }
+        if (spec.classInfo().hasFeature(MONKS_FOCUS, spec.level())) {
+            granted.features.add(() -> new CunningActionFeature(true));
+        }
         if (spec.level() >= 5) {
             granted.features.add(StunningStrikeFeature::new);
         }
@@ -445,7 +477,7 @@ public final class CharacterCompiler {
                 .features(built.features())
                 .resources(built.resources())
                 .extraAttacks(spec.progression().extraAttacks())
-                .speedFt(speedFt(spec.armor(), spec.abilities()))
+                .speedFt(speedFt(spec))
                 .position(spec.position());
         if (spec.spellcasting() != null) {
             b.spellcasting(spec.spellcasting());

@@ -736,6 +736,18 @@ class HelpPolicyTest {
         assertThat(attackedBy(log, HEALER)).hasSize(blesses ? 0 : 1).isSubsetOf(FOE);
     }
 
+    /** The swing that a blessing is weighed against is the one it would make this turn: none, when it gets to nobody. */
+    @ParameterizedTest
+    @CsvSource({"6, false", "20, true"})
+    void aSwingThatWouldNotBeMadeIsNothingToGiveUpForABlessing(int foesColumn, boolean blesses) {
+        Combatant paladin = paladin(at(5, 5), 0, 10, SpellCatalog.BLESS);
+
+        EventLog log = turn(FIELD, paladin, companion(FIGHTER, at(5, 6), 100, swordOf(8)), creature(FOE, Side.ENEMY, at(foesColumn, 5), 100));
+
+        assertThat(log.of(CombatEvent.BuffApplied.class)).hasSize(blesses ? 2 : 0);
+        assertThat(attackedBy(log, HEALER)).hasSize(blesses ? 0 : 1);
+    }
+
     /**
      * The price of a slot is 1.5 for each level of the spell. A ward of +4 Armor Class that is a level 3 spell is
      * worth 6 over three rounds and 1.5 after its slot: more than a sword of 2 (worth 1), not more than one of 3
