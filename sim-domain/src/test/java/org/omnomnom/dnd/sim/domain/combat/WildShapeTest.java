@@ -78,7 +78,7 @@ class WildShapeTest {
                 .conditionImmunities(Set.of(Condition.CHARMED))
                 .spellcasting(new SpellcastingSpec(Ability.WIS, List.of(new SpellcastingSpec.Slot(2, 1)), List.of(SpellCatalog.PRODUCE_FLAME),
                         List.of(SpellCatalog.CURE_WOUNDS, SpellCatalog.MOONBEAM), false))
-                .features(List.of(() -> named(FEATURE), () -> new WildShapeFeature(beast)))
+                .features(List.of(() -> named(FEATURE), () -> new WildShapeFeature(beast, LEVEL)))
                 .resources(List.of(new ResourceSpec(ResourceIds.WILD_SHAPE, 2, Recharge.of(1), Recharge.FULL)));
     }
 

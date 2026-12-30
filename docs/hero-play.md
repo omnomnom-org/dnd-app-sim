@@ -283,11 +283,11 @@ Paladin's Smite feature: "you can cast it without expending a spell slot, but yo
 you can cast it in this way again."
 
 It stays a rider on the hit, since there is nothing to decide, with the spell's costs. It takes the turn's Bonus
-Action: one smite a turn, none on a turn that used Lay on Hands or a Healing Word, none on an attack made outside
-the paladin's own turn. It takes the turn's spell slot: none after a slot spell that turn. The one free cast a day,
-which a paladin has from level 2 (the seed's level for Paladin's Smite), is used first, at the spell's own level, and
-leaves the turn's slot unspent. A Fiend or an Undead takes one more d8. Before, it spent the lowest slot on the first
-melee hit of every turn and cost nothing else.
+Action: one smite a turn, none on a turn that used Lay on Hands or a Healing Word, none on an attack made outside the
+paladin's own turn. It takes the turn's spell slot: none after a slot spell that turn. A paladin has the spell from
+level 2 (the seed's level for Paladin's Smite, which has it always prepared), and with it one free cast a day, which
+is used first, at the spell's own level, and leaves the turn's slot unspent. A Fiend or an Undead takes one more d8.
+Before, it spent the lowest slot on the first melee hit of every turn and cost nothing else.
 
 ### Fall back on what reaches
 
@@ -611,7 +611,7 @@ Since rules version 19. A dragon's Fear takes a hero's turns away, so what the c
 - **"Has no effect while there" is not gone.** Who walks into the aura with a fright is not frightened there: it strikes without Disadvantage, goes where it likes and runs from nobody. The spell lasts all the
   same, its save is repeated at the end of each turn, and one step outside it is frightened again. The log shows none of these steps, for no
   condition came or went. The aura is out while the paladin is Incapacitated, as for its bonus to saves, and nobody who is sent away is in it.
-  It reaches 10 ft at every level that is played; the 30 ft of Aura Expansion come at level 18, and no hero is above 17.
+  It reaches 10 ft at every level: the 30 ft of Aura Expansion (level 18) are not played.
   An aura that is out does not come back by itself (a choice): what would paralyse a paladin for as long as it is Frightened goes on until the fright ends or the aura of another paladin reaches it. No
   monster that is played has such an effect; the chuul's is of that kind, but hangs on a poison.
 - **A friend in a Hypnotic Pattern of its own side** is charmed like anybody (since rules version 23 with all that the

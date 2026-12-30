@@ -640,7 +640,7 @@ class SqliteContentSourceTest {
 
     /**
      * The scenario libraries are sized by the 2024 "XP Budget per Character". The seed declares that table and has no
-     * rows for it, so the simulator keeps its own copy as a stated assumption ({@code XpBudget} in the domain). The day
+     * rows for it, so the simulator keeps its own copy, that of the SRD 5.2.1 ({@code XpBudget} in the domain). The day
      * a synced seed has the rows this test fails: read them through the content source then, compare them with
      * {@code XpBudget}, and delete its table, so that no budget is read from two places.
      */

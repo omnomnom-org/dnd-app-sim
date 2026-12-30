@@ -110,7 +110,7 @@ class ActionFirstTest {
     void whatTakesTheBonusActionIsRefusedWhileTheActionIsThere(String name, Deed deed) {
         for (boolean oneOfTheTwo : new boolean[] {false, true}) {
             Combatant hero = new Combatant(spec("hero", Side.PARTY, new Cell(5, 5))
-                    .features(List.of(SteadyAimFeature::new, () -> new CunningActionFeature(true), () -> new WildShapeFeature(beast())))
+                    .features(List.of(SteadyAimFeature::new, () -> new CunningActionFeature(true), () -> new WildShapeFeature(beast(), 5)))
                     .spellcasting(new SpellcastingSpec(Ability.CHA, List.of(new SpellcastingSpec.Slot(1, 1)), List.of(SpellCatalog.FIRE_BOLT),
                             List.of(SpellCatalog.HEX, SpellCatalog.HUNTERS_MARK, SpellCatalog.BURNING_HANDS), false))
                     .resources(List.of(ResourceSpec.longRest(ResourceIds.SORCERY, 2), ResourceSpec.longRest(ResourceIds.WILD_SHAPE, 1))).build());

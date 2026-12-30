@@ -135,7 +135,7 @@ class HeroTallyTest {
         CombatantSpec beast = CombatantSpec.builder("beast", "Beast", Side.PARTY, 5, AbilityScores.allTens(), 12, 30).attacks(List.of(bite))
                 .extraAttacks(1).routines(List.of(routine)).saveActions(List.of(roar)).build();
         Combatant druid = new Combatant(CombatantSpec.builder(HERO, "Druid", Side.PARTY, 5, AbilityScores.allTens(), 12, 40)
-                .position(new Cell(5, 5)).features(List.of(() -> new WildShapeFeature(beast)))
+                .position(new Cell(5, 5)).features(List.of(() -> new WildShapeFeature(beast, 5)))
                 .resources(List.of(ResourceSpec.longRest(ResourceIds.WILD_SHAPE, 1))).build());
         druid.applyBuff(new BuffSpec("haste", OTHER, 10, null, null, 2, true, null, false));
         Combatant ogre = new Combatant(CombatantSpec.builder("ogre", "Ogre", Side.ENEMY, 5, AbilityScores.allTens(), 1, 35)

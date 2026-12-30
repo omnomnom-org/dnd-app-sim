@@ -44,6 +44,11 @@ public record BuildSpec(
         BuildProgression progression,
         SpellcastingSpec spellcasting) {
 
+    /** The hero's levels in its class, which every class feature goes by. */
+    public ClassLevel classLevel() {
+        return new ClassLevel(classInfo, subclass, level);
+    }
+
     public static Builder builder(String name, ClassInfo classInfo, int level, AbilityScores abilities, WeaponInfo weapon) {
         return new Builder(name, classInfo, level, abilities, weapon);
     }

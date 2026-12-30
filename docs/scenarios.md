@@ -35,15 +35,9 @@ rating in the seed.
 | 9 | 650 | 1,300 | 2,000 | 2,600 | | 19 | 2,750 | 5,500 | 10,700 | 17,200 |
 | 10 | 800 | 1,600 | 2,300 | 3,100 | | 20 | 3,200 | 6,400 | 13,200 | 22,000 |
 
-**The table is a stated assumption.** The seed declares the table `EncounterXpBudget` and has no rows for it (a test
-holds that: the day a synced seed has them it fails and says to read them from the seed and delete this table), and
-the figures were written from memory of the 2024 Dungeon Master's Guide. **Seven cells were checked** against public
-write-ups of the 2024 rules on 2026-12-23 and agree: level 3 Low 150 and Moderate 225; level 5 Moderate 750 and
-High 1,100; level 11 High 4,100; level 17 High 11,700; level 20 High 22,000 (the two High figures of levels 11 and 17
-are quoted there for a party of four, as 16,400 and 46,800). **Not checked against any source:** level 3 High, level 5 Low, levels 11 and 17
-Low and Moderate, and every row no library uses (all levels but 3, 5, 11 and 17). One wrong row shifts a whole level,
-so the rest should be checked against the book. **Check two cells first.** Moderate of level 17 alone sizes the party
-library of that level, and High of level 3 sizes half of the party library of level 3 and three fights of a lone hero.
+**The table is the simulator's copy.** The seed declares the table `EncounterXpBudget` and has no rows for it (a test
+holds that: the day a synced seed has them it fails and says to read them from the seed and delete this table). All 60
+values were compared with the table "XP Budget per Character" of the SRD 5.2.1 (page 202): no difference.
 
 **`easy` is the simulator's own step, not a 2024 difficulty:** half of Low, rounded down. It exists for the lone hero
 only, who is one character with one turn a round and loses most fights the book sizes for a party member.

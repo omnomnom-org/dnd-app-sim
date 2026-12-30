@@ -18,10 +18,15 @@ import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
 public final class WildShapeFeature implements Feature {
 
     private final CombatantSpec beast;
+    private final int druidLevel;
 
-    /** @param beast the stat block of the Beast the druid takes the form of */
-    public WildShapeFeature(CombatantSpec beast) {
+    /**
+     * @param beast the stat block of the Beast the druid takes the form of
+     * @param druidLevel the hero's levels as a druid
+     */
+    public WildShapeFeature(CombatantSpec beast, int druidLevel) {
         this.beast = beast;
+        this.druidLevel = druidLevel;
     }
 
     @Override
@@ -40,7 +45,7 @@ public final class WildShapeFeature implements Feature {
             return false;
         }
         self.enterForm(beast);
-        self.grantTempHp(self.level());
+        self.grantTempHp(druidLevel);
         return true;
     }
 

@@ -31,7 +31,7 @@ Four things are not in the seed and are marked so in the code:
 - **What a hero can pay for its armor.** The seed has the price of every armor and what a character starts with at
   level 1 (a class's starting equipment or, in its place, from 50 GP for a druid to 155 GP for a fighter; a
   background's 50 GP). It has nothing on the wealth of a character of a higher level. The budgets of the armor rule
-  below, one figure for every class, are an assumption of the simulator.
+  below, one figure for every class, are the simulator's own below level 5 and follow the SRD 5.2.1 from there.
 - **Dueling.** The seed's Fighting Style feats are Archery, Defense, Great Weapon Fighting and Two-Weapon Fighting.
   Dueling is absent because the content lacks it. If the seed gains it, it is built then.
 
@@ -43,13 +43,38 @@ fixed SRD subclass, the class table's values, the armors it may choose from and,
 and the six fillers of the reference party (`Fillers`) both go through it, so a filler is the hero the genome of its
 class, array and gear compiles to (`FillersTest` compares them number for number).
 
+### Levels
+
+A hero of every class, and every filler, compiles at each level from 1 to 20 (`HeroesAtEveryLevelTest`): Hit Points,
+proficiency bonus, spell slots, uses of the class resources, extra attacks and feat levels are those the seed gives its
+class by that level, and each of these heroes fights its level's library once. **A class feature comes at its level in
+the class**, read from the seed (`ClassLevel`): the fixed subclass brings nothing before level 3. **A hero does not have
+every feature the seed gives by its level**, only those that the simulator plays: what it does not play, up to level 20,
+is listed under [Known gaps](#known-gaps). The sheets of the 12 reference heroes at all 20 levels are recorded in a
+golden file ([porting.md](porting.md#golden-tests)).
+
+No hero holds more prepared spells or cantrips than its class table gives. That binds the paladin and the sorcerer of
+level 1, who prepare two spells. The paladin's are Bless and Cure Wounds; Divine Smite comes at level 2 with Paladin's
+Smite, which has it always prepared. The sorcerer's are Burning Hands and Shield, so it casts Mage Armor at level 2 and
+not at level 1. Shield won more of the level's fights than Mage Armor did, with the reference sorcerer and the same
+seeds: alone 50.3 % against 45.3 % (4 encounters, 2,000 fights each), and in the parties of six, four and three 53.4 %
+against 50.9 %, 49.0 % against 46.9 % and 37.3 % against 35.5 % (1,000 fights an encounter).
+
+What is not there:
+
+- **Casters above level 5 have no spell above level 3.** Their slots are those of the class table; the packages below
+  hold nothing to fill a slot of level 4 or higher with but the spells of lower levels.
+- **The API takes levels 3, 5, 11 and 17 only**, and the scenario libraries are tuned at those.
+
 ### Ability scores
 
 A genome assigns the standard array (15, 14, 13, 12, 10, 8) to the six abilities. `AbilityProgression` then adds:
 
 1. **A background**: +2 to the highest score and +1 to the second highest (the simulator's assumption, see above).
 2. **An Ability Score Improvement at every level at which the class grants a feat**: +2 to the highest score below 20,
-   or, when that score is 19, +1 to it and +1 to the next highest below 20. No score exceeds 20.
+   or, when that score is 19, +1 to it and +1 to the next highest below 20. These increases take no score above 20.
+3. **Primal Champion** (barbarian, level 20): +4 to Strength and Constitution. **Body and Mind** (monk, level 20): +4
+   to Dexterity and Wisdom. Both to a maximum of 25.
 
 The feat levels are read from the seed: 4, 8, 12, 16 and 19 for every class, with 6 and 14 more for the fighter and
 10 for the rogue. Level 19 is the Epic Boon, which is not modelled and counts as one more increase.
@@ -85,7 +110,7 @@ proficiencies they are.)
 - Armor that asks for more Strength than its wearer has makes the hero 10 ft slower.
 - **Mage Armor.** A caster whose class has the spell on its list (sorcerer, wizard) and who wears no armor has it cast
   before the first fight whenever it raises its Armor Class: 13 + Dexterity, for one level 1 slot that is gone for the
-  day. A Draconic sorcerer with Charisma 17 or more already has at least that from Draconic Resilience and keeps its
+  day. A sorcerer of level 1 has Shield prepared in its place (see [Levels](#levels)). A Draconic sorcerer with Charisma 17 or more already has at least that from Draconic Resilience and keeps its
   slot.
 
 #### The second weapon
@@ -158,8 +183,10 @@ padded armor and the heavy armors with it too). So scale mail is never worse tha
 a breastplate only equals it and stands later in the catalog: **the rule gives nobody a chain shirt or a
 breastplate.** Both stay in the catalog for a build that names them.
 
-**The budgets are an assumption of the simulator, not in the seed.** They stand for the wealth a character of that
-level starts with:
+**The budgets are not in the seed.** They stand for the wealth a character of that level starts with. The 100 GP below
+level 5 is the simulator's own figure. From level 5 they are the sums of the table Starting Equipment at Higher Levels
+of the SRD 5.2.1 (page 24), without its die rolls and the normal starting equipment; from level 17 that table gives
+20,000 GP, which buys no armor of the catalog that 5,000 GP does not.
 
 | Hero level | Budget | What it adds |
 | --- | --- | --- |
@@ -267,11 +294,16 @@ for at the level.
 | Cleric | Sacred Flame | Cure Wounds, Healing Word, Guiding Bolt | mace | yes |
 | Druid | Produce Flame | Cure Wounds, Moonbeam | mace | no |
 | Bard | Starry Wisp, Vicious Mockery | Cure Wounds, Healing Word, Hold Person, Hypnotic Pattern; from level 6 Bless and Haste | light crossbow | no |
-| Warlock | Eldritch Blast | Hex, Hold Person, Mind Spike, Hypnotic Pattern; Burning Hands, Scorching Ray, Fireball | dagger | no |
+| Warlock | Eldritch Blast (with Agonizing Blast from level 2) | Hex, Hold Person, Mind Spike, Hypnotic Pattern; Burning Hands, Scorching Ray, Fireball | dagger | no |
 
-The paladin carries Bless and Cure Wounds. The ranger always has Hunter's Mark and casts it with the free uses of
-Favored Enemy; its spell slots are not modelled. Armor is not in the package: see [the armor a hero
-wears](#the-armor-a-hero-wears) (a wizard and a sorcerer wear none and have Mage Armor or Draconic Resilience).
+The paladin carries Bless and Cure Wounds, and from level 2 Divine Smite, which is a feature and not in the package.
+The ranger always has Hunter's Mark and casts it with the free uses of Favored Enemy; its spell slots are not
+modelled. Armor is not in the package: see [the armor a hero wears](#the-armor-a-hero-wears) (a wizard and a sorcerer
+wear none and have Mage Armor or Draconic Resilience).
+
+What a package's features bring comes at its level: Wild Shape at 2, Sorcery Points at 2, Draconic Resilience and Dark
+One's Blessing with the subclass at 3. At level 2 the sorcerer has Mage Armor. The seed has no invocations; Agonizing
+Blast comes at warlock level 2, its prerequisite in the SRD 5.2.1.
 
 - **Warlock: the Fiend patron.** Hold Person takes hold of Humanoids only and no monster of the scenario libraries of
   that time was one, so Pact Magic was never used. Mind Spike and Hypnotic Pattern are on the warlock list. The Fiend patron's
@@ -366,8 +398,8 @@ the class's list or named by the subclass feature's text, and both are read from
 - **Fighting with two weapons** does not exist, so Two-Weapon Fighting is never chosen. The second weapon of a hero is carried and
   not wielded beside the first.
 - **Weapons that run out** do not exist: arrows, javelins, handaxes and daggers are not counted ([hero-play.md](hero-play.md#which-weapon)).
-- **The budgets for armor are the simulator's assumption** (see above), and armor is all that is bought: weapons and
-  shields have no price.
+- **The budget for armor below level 5 is the simulator's assumption** (see above), and armor is all that is bought:
+  weapons and shields have no price.
 - **Ring mail, hide, leather and padded armor** are in the seed and not in the catalog. Ring mail (heavy, Armor Class
   14, no Strength asked, 30 GP) would be worn by a fighter or a paladin with Strength 12 or less and Dexterity 8; the
   other three by nobody.
@@ -404,29 +436,38 @@ the class's list or named by the subclass feature's text, and both are read from
   5 points of the pool each) and the same for a poison (**Lay on Hands**, 1). The last two are a choice of what the Bonus
   Action and the pool are for, which the policy would have to learn; the others touch every fight with a saving throw.
   What heroes themselves could frighten with is not played either (Intimidating Presence, Abjure Foes).
-- **What else each class has for a fight, up to level 17, and does not play**, beside what the points above name. The
+- **What else each class has for a fight, up to level 20, and does not play**, beside what the points above name. The
   seed has it as a line of text (the number is the level). *Always on* costs the hero nothing, or a use that nothing
   else here wants, so a class with much of it is weaker in the simulator than at the table; how much weaker is not
   measured. The rest needs a choice that the policy would have to learn, or a rule that is not there.
-  - **Barbarian**: Instinctive Pounce (7), Brutal Strike (9, more at 13 and 17), Retaliation (10).
-  - **Bard**: Bardic Inspiration (1) and what hangs on it: Cutting Words (3), Font of Inspiration (5), Peerless Skill (14).
+  - **Barbarian**: always on is Indomitable Might (18). The rest: Instinctive Pounce (7), Brutal Strike (9, more at 13
+    and 17), Retaliation (10).
+  - **Bard**: Bardic Inspiration (1) and what hangs on it: Cutting Words (3), Font of Inspiration (5), Peerless Skill
+    (14), Superior Inspiration (18). Also Words of Creation (20).
   - **Cleric**: always on are Disciple of Life (3), Blessed Healer (6), Blessed Strikes (7, more at 14) and Supreme
-    Healing (17). The rest: Channel Divinity (2), Preserve Life (3), Sear Undead (5), Divine Intervention (10).
-  - **Druid**: Improved Elemental Fury (15).
-  - **Fighter**: the walk after a Critical Hit (Remarkable Athlete, 3), Tactical Shift (5), Tactical Master (9).
-  - **Monk**: Open Hand Technique (3), Wholeness of Body (6), Fleet Step (11), Quivering Palm (17).
-  - **Paladin**: always on is Sacred Weapon (3), for a use of Channel Divinity. The rest: Faithful Steed (5), Smite of
-    Protection (15).
-  - **Ranger**: always on are Defensive Tactics (7) and Superior Hunter's Prey (11). The rest: Horde Breaker, the other
-    half of Hunter's Prey (3), Tireless (10), Nature's Veil (14), Superior Hunter's Defense (15).
-  - **Rogue**: Supreme Sneak (9), Improved Cunning Strike (11), Devious Strikes (14), Thief's Reflexes (17).
+    Healing (17). The rest: Channel Divinity (2), Preserve Life (3), Sear Undead (5), Divine Intervention (10, more at
+    20).
+  - **Druid**: Improved Elemental Fury (15), Beast Spells (18), Archdruid (20).
+  - **Fighter**: always on is Survivor (18). The rest: the walk after a Critical Hit (Remarkable Athlete, 3), Tactical
+    Shift (5), Tactical Master (9).
+  - **Monk**: Open Hand Technique (3), Wholeness of Body (6), Fleet Step (11), Quivering Palm (17), Superior Defense
+    (18). Uncanny Metabolism (2) and Perfect Focus (15) give Focus Points back at Initiative, and with a Short Rest
+    before every fight none is missing then ([scenarios.md](scenarios.md)).
+  - **Paladin**: always on are Sacred Weapon (3), for a use of Channel Divinity, and Aura Expansion (18). The rest:
+    Faithful Steed (5), Smite of Protection (15), Holy Nimbus (20).
+  - **Ranger**: always on are Defensive Tactics (7), Superior Hunter's Prey (11), Feral Senses (18) and Foe Slayer (20).
+    The rest: Horde Breaker, the other half of Hunter's Prey (3), Tireless (10), Nature's Veil (14), Superior Hunter's
+    Defense (15).
+  - **Rogue**: always on is Elusive (18). The rest: Supreme Sneak (9), Improved Cunning Strike (11), Devious Strikes
+    (14), Thief's Reflexes (17), Stroke of Luck (20).
   - **Sorcerer**: always on is Elemental Affinity (6). The rest: Innate Sorcery (1), turning spell slots into Sorcery
     Points and back (Font of Magic, 2), the Metamagic beside Quickened Spell (2), Sorcery Incarnate (7), Dragon Wings
-    (14).
+    (14), Dragon Companion (18), Arcane Apotheosis (20).
   - **Warlock**: always on is Fiendish Resilience (10). The rest: the Invocations beside Agonizing Blast (1), Mystic
-    Arcanum (11), Hurl Through Hell (14).
-  - **Wizard**: always on are Potent Cantrip (3) and Empowered Evocation (10). The rest: Sculpt Spells (6), Overchannel
-    (14).
+    Arcanum (11), Hurl Through Hell (14). Magical Cunning (2) and Eldritch Master (20), which hangs on it, give Pact
+    Magic slots back, and with a Short Rest before every fight none is missing ([scenarios.md](scenarios.md)).
+  - **Wizard**: always on are Potent Cantrip (3) and Empowered Evocation (10). The rest: Overchannel (14), Spell Mastery
+    (18), Signature Spells (20).
 - **The turn policy does not know Great Weapon Fighting**: it values the weapon at its plain average.
 - **Hex is all the warlock's slots can do against the iron golem**, which is immune to fire, to psychic damage and to
   charms and which parties of three and six meet at level 17. Against the stone golem its Fiend fire spells are left as

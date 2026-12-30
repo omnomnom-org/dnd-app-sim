@@ -110,7 +110,7 @@ class WildShapePolicyTest {
         return spec("druid", Side.PARTY, 5, 100)
                 .attacks(List.of(AttackProfile.builder("Mace", AttackKind.MELEE, SPELL_ATTACK, flat(1), DamageType.BLUDGEONING).reachFt(5).build()))
                 .spellcasting(new SpellcastingSpec(Ability.WIS, slots, List.of(aFlame()), List.of(SpellCatalog.CURE_WOUNDS, SpellCatalog.MOONBEAM), false))
-                .features(List.of(() -> new WildShapeFeature(beast)))
+                .features(List.of(() -> new WildShapeFeature(beast, 5)))
                 .resources(List.of(ResourceSpec.longRest(ResourceIds.WILD_SHAPE, 1)));
     }
 
