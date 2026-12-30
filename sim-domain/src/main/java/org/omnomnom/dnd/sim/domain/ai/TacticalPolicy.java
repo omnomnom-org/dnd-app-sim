@@ -119,6 +119,11 @@ public final class TacticalPolicy {
         }
 
         @Override
+        public List<Combatant> inOrder(Outlook outlook, AttackProfile attack, List<Combatant> opponents) {
+            return LegendaryTactics.inOrder(outlook, attack, opponents);
+        }
+
+        @Override
         public double worthOf(Outlook outlook, SelfSpell spell) {
             return LegendaryTactics.worthOf(outlook, spell);
         }

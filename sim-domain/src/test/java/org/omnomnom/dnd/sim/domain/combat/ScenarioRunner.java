@@ -444,6 +444,11 @@ final class ScenarioRunner {
         }
     }
 
+    /** Who has nothing planned but the policy has all of it, its choices between the turns of others too. */
+    private TurnPolicy policy(List<String> plan) {
+        return plan.equals(List.of("policy")) ? TacticalPolicy.DEFAULT : api -> plan.forEach(intent -> runIntent(intent, api));
+    }
+
     // ---- run -----------------------------------------------------------------------------------
 
     Outcome run(JsonNode sc) {
@@ -457,11 +462,7 @@ final class ScenarioRunner {
         });
         EventLog log = new EventLog();
         Encounter e = Encounter.builder(makeGrid(sc.get("grid")), combatants, new LabeledRandom(sc.get("seed").asLong()))
-                .policyFor(c -> api -> {
-                    for (String intent : plans.getOrDefault(c.id(), List.of())) {
-                        runIntent(intent, api);
-                    }
-                })
+                .policyFor(c -> policy(plans.getOrDefault(c.id(), List.of())))
                 .sink(log)
                 .build();
         Encounter.RunResult r = e.run(sc.get("roundCap").asInt());

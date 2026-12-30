@@ -364,7 +364,8 @@ final class SaveActionTactics {
                 new OwnSide.Blow(failed, saved, chanceToFail(outlook, action, friend)));
     }
 
-    private static boolean incapacitates(SaveAction action) {
+    /** Whether a creature that fails its save cannot act any more. */
+    static boolean incapacitates(SaveAction action) {
         return action.onFail().stream().anyMatch(rider -> !Collections.disjoint(rider.conditions(), Conditions.INCAPACITATING));
     }
 

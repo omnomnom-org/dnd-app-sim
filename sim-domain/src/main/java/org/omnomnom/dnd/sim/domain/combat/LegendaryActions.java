@@ -29,26 +29,26 @@ final class LegendaryActions {
      * ({@code weapon} is null) is aimed at {@code aims}, one for all but a spell for several creatures. A spell on the boss itself has
      * neither a weapon nor an aim.
      */
-    private record Plan(LegendaryOption option, AttackProfile weapon, Route walk, Cell teleportTo, List<Cell> aims, double value) {
+    private record Plan(LegendaryOption option, AttackProfile weapon, Combatant target, Route walk, Cell teleportTo, List<Cell> aims, double value) {
 
-        static Plan attack(LegendaryOption option, AttackProfile weapon, double value) {
-            return new Plan(option, weapon, null, null, List.of(), value);
+        static Plan attack(LegendaryOption option, AttackProfile weapon, Combatant target, double value) {
+            return new Plan(option, weapon, target, null, null, List.of(), value);
         }
 
         Plan afterWalk(Route route) {
-            return new Plan(option, weapon, route, null, aims, value);
+            return new Plan(option, weapon, target, route, null, aims, value);
         }
 
         Plan afterTeleport(Cell to) {
-            return new Plan(option, weapon, null, to, aims, value);
+            return new Plan(option, weapon, target, null, to, aims, value);
         }
 
         static Plan saveAction(LegendaryOption option, Aim aim) {
-            return new Plan(option, null, null, null, aim.cells(), aim.value());
+            return new Plan(option, null, null, null, null, aim.cells(), aim.value());
         }
 
         static Plan onItself(LegendaryOption option, double value) {
-            return new Plan(option, null, null, null, List.of(), value);
+            return new Plan(option, null, null, null, null, List.of(), value);
         }
     }
 
@@ -86,26 +86,30 @@ final class LegendaryActions {
 
     private void act(Combatant boss) {
         if (Conditions.canAct(boss)) {
-            nearestOpponent(boss).ifPresent(target -> useBestOption(boss, target));
+            List<Combatant> opponents = nearestFirst(boss);
+            if (!opponents.isEmpty()) {
+                useBestOption(boss, opponents);
+            }
         }
     }
 
-    private Optional<Combatant> nearestOpponent(Combatant boss) {
-        return Picks.firstMax(ctx.roster().opponentsToFight(boss), t -> -ctx.distanceFt(boss, t));
+    private List<Combatant> nearestFirst(Combatant boss) {
+        return ctx.roster().opponentsToFight(boss).stream().sorted(Comparator.comparingInt(o -> ctx.distanceFt(boss, o))).toList();
     }
 
     /**
-     * Use the option that the boss's policy expects the most of: an attack on {@code target} from where the boss can get to, a save
-     * action aimed from where it stands, or a spell on itself. When none can be used, or none is worth anything, the legendary action
-     * is kept. An option that can be taken once a round is left out until the boss's next turn once it has been taken.
+     * Use the option that the boss's policy expects the most of: an attack from where the boss can get to, a save action aimed from
+     * where it stands, or a spell on itself. An attack goes at the first in the policy's order whom the boss can get to. When no
+     * option can be used, or none is worth anything, the legendary action is kept. An option that can be taken once a round is left
+     * out until the boss's next turn once it has been taken.
      */
-    private void useBestOption(Combatant boss, Combatant target) {
+    private void useBestOption(Combatant boss, List<Combatant> opponents) {
         Set<LegendaryOption> taken = takenThisRound.getOrDefault(boss.id(), Set.of());
         List<Plan> plans = new ArrayList<>();
-        Weighing weighing = new Weighing(boss, target, plans);
+        Weighing weighing = new Weighing(boss, opponents, plans);
         boss.spec().legendaryOptions().stream().filter(option -> !taken.contains(option)).forEach(weighing::add);
         Optional<Plan> best = Picks.firstMax(plans.stream().filter(plan -> plan.value() > 0).toList(), Plan::value);
-        if (best.isPresent() && carriedOut(boss, target, best.get()) && best.get().option().oncePerRound()) {
+        if (best.isPresent() && carriedOut(boss, best.get(), weighing) && best.get().option().oncePerRound()) {
             takenThisRound.computeIfAbsent(boss.id(), id -> new HashSet<>()).add(best.get().option());
         }
     }
@@ -113,16 +117,17 @@ final class LegendaryActions {
     /** One choice of an option in the making: what the boss could do with each, as its policy sees it. */
     private final class Weighing {
         private final Combatant boss;
-        private final Combatant target;
+        /** The nearest first. */
+        private final List<Combatant> opponents;
         private final List<Plan> plans;
         private final LegendaryMoves moves;
         private final TurnPolicy policy;
         /** What it sees of the fight. It has a turn's eyes, and nothing of a turn to spend. */
         private final Outlook outlook;
 
-        Weighing(Combatant boss, Combatant target, List<Plan> plans) {
+        Weighing(Combatant boss, List<Combatant> opponents, List<Plan> plans) {
             this.boss = boss;
-            this.target = target;
+            this.opponents = opponents;
             this.plans = plans;
             this.moves = new LegendaryMoves(ctx, boss);
             this.policy = policyFor.apply(boss);
@@ -138,8 +143,12 @@ final class LegendaryActions {
                 plans.add(Plan.onItself(option, policy.worthOf(outlook, option.onItself())));
             }
             for (AttackProfile weapon : option.attacks()) {
-                planFor(option, weapon).ifPresent(plans::add);
+                inOrder(weapon).stream().flatMap(target -> planFor(option, weapon, target).stream()).findFirst().ifPresent(plans::add);
             }
+        }
+
+        List<Combatant> inOrder(AttackProfile weapon) {
+            return policy.inOrder(outlook, weapon, opponents);
         }
 
         /**
@@ -148,10 +157,10 @@ final class LegendaryActions {
          * and creatures, and takes whatever that walk provokes; one that teleports lands on the nearest such cell. There
          * is no plan when no free cell within the option's move lets the weapon reach.
          */
-        private Optional<Plan> planFor(LegendaryOption option, AttackProfile weapon) {
+        private Optional<Plan> planFor(LegendaryOption option, AttackProfile weapon, Combatant target) {
             int reachFt = reachFt(weapon);
             int distanceFt = ctx.distanceFt(boss, target);
-            Plan attack = Plan.attack(option, weapon, policy.worthOf(outlook, weapon, target));
+            Plan attack = Plan.attack(option, weapon, target, policy.worthOf(outlook, weapon, target));
             if (distanceFt <= reachFt) {
                 return distanceFt > 0 || weapon.kind() != AttackKind.MELEE
                         ? Optional.of(attack)
@@ -169,7 +178,7 @@ final class LegendaryActions {
      * that is refused spends nothing. A boss struck down, held or left unable to act on its walk has spent the legendary
      * action and makes no attack: the move and opportunity events tell what happened, and no Legendary event is logged.
      */
-    private boolean carriedOut(Combatant boss, Combatant target, Plan plan) {
+    private boolean carriedOut(Combatant boss, Plan plan, Weighing weighing) {
         if (plan.option().onItself() != null) {
             resolvers.monsterSpells().castOnItself(boss, plan.option().onItself(), SaveAction.Cost.LEGENDARY);
             return boss.spendLegendary();
@@ -183,16 +192,15 @@ final class LegendaryActions {
             return false;
         }
         if (moved == MoveOutcome.ARRIVED && Conditions.canAct(boss)) {
-            attack(boss, target, plan.weapon());
+            attack(boss, plan.target(), plan.weapon(), weighing);
         }
         return true;
     }
 
-    /** A spell is logged as a cast; of its rolls, those that {@code target} drops before go at the nearest of the others. */
-    private void attack(Combatant boss, Combatant target, AttackProfile weapon) {
+    /** A spell is logged as a cast; of its rolls, those that {@code target} drops before go at the others in the order of preference. */
+    private void attack(Combatant boss, Combatant target, AttackProfile weapon, Weighing weighing) {
         if (weapon.isASpell()) {
-            List<Combatant> others = ctx.roster().opponentsToFight(boss).stream()
-                    .filter(o -> o != target).sorted(Comparator.comparingInt(o -> ctx.distanceFt(boss, o))).toList();
+            List<Combatant> others = weighing.inOrder(weapon).stream().filter(o -> o != target).toList();
             resolvers.monsterSpells().cast(boss, target, weapon, others, SaveAction.Cost.LEGENDARY, null);
         } else {
             Dealt dealt = resolvers.weapons().resolve(boss, target, weapon, WeaponAttackResolver.Source.LEGENDARY).orElse(Dealt.NOTHING);

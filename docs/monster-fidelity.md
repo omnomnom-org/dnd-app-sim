@@ -90,7 +90,7 @@ Details that matter when reading results:
   the text names. The monster then takes the stronger of the two.
 - **Legendary actions.** After another creature's turn a boss that can act spends one legendary action on the option
   worth the most, **by the measures of its own turn** (`TurnPolicy.worthOf` and `bestAim`; since rules version 18). An
-  attack on the nearest opponent is worth its average damage times its [chance to hit](#the-chance-to-hit), a save option
+  attack is worth its average damage times its [chance to hit](#the-chance-to-hit) its target (whom it goes at is told below), a save option
   what the [save actions](#how-a-monster-chooses) of its turn are, with its best aim from
   where the boss stands, and both no more than the victims have left; an option that casts a spell is worth what an attack
   or a save option like it is. So Hold Monster takes the turns of whoever has the most to lose before the dragon
@@ -100,9 +100,15 @@ Details that matter when reading results:
   from which the attack reaches, no farther than the option and the boss's own Speed allow, and provoking opportunity
   attacks on the way unless the text says otherwise. A move that the text makes a teleport lands on the nearest such
   free cell and provokes nothing. With no free cell to strike from the boss does not move and keeps the legendary
-  action. A boss struck down or held on its walk has spent the legendary action and makes no attack. The target is the
-  nearest opponent by straight distance, whether or not the boss can get to it. Options that are neither an attack nor a
-  save action nor a spell of those that are played are listed as gaps.
+  action. A boss struck down or held on its walk has spent the legendary action and makes no attack. Options that are
+  neither an attack nor a save action nor a spell of those that are played are listed as gaps.
+- **Whom a legendary attack goes at** (since rules version 24; `TurnPolicy.inOrder`, `LegendaryTactics`). Whoever is
+  expected to lose the greatest share of the Hit Points it has left: what the attack is expected to deal, not capped at
+  them, divided by them. Of equals the nearest, by straight distance. **Whom damage would wake is let lie** while
+  anybody else is up, and whom the boss cannot get to from the option's move is passed over for the next. The rays that
+  are left over when their target falls go on in the same order, and none goes at a sleeper: when only sleepers are left
+  beside the one who fell, the rays are lost. Until then a legendary attack went at the nearest, asleep or not, and there
+  was none when the boss could not get there.
 - **Save actions.** The creature aims the area, and everybody in it saves against the DC the stat block prints, its own side
   too ([Whom an area catches](#whom-an-area-catches)).
   The damage is rolled once and shared. A failed save takes all of it; a successful one takes half (72 actions) or
@@ -969,11 +975,16 @@ monster's attacks in the same place and the same way a caster weighs a spell aga
   chance of 0.6 that they hit. That is also what the spell is worth when it weighs casting it, 0 while it concentrates
   on another. On its own turn a hidden boss acts as ever. Every opponent is counted as if its attacks all went at the
   one who hides, which is right for a boss alone; two hags that hide side by side are each spared the same attacks.
-- **A legendary option for one creature goes at whom it takes the most from, whatever that one has left.** What it is
-  worth beside the other options ends at the victim's last Hit Points, but not the choice of the victim: a kraken would
-  else leave a hero with 20 Hit Points standing and strike at one that can lose all of the 24.75 it expects of its Storm
-  Bolt, turn after turn. Of equals it is the first, so it goes on with whom it has begun on. On its own turn a creature
-  has a target, and a save action for one creature in its routine goes at that.
+- **A legendary spell for one creature goes at whom it takes the greatest share from** (since rules version 24), as a
+  legendary attack does ([What the engine plays now](#what-the-engine-plays-now)): all it is worth against that one, the damage
+  expected of it, not capped, and what it takes from its turns beside, divided by the Hit Points that the one has left. Whom
+  damage would wake is let lie while anybody else is up. **A spell that deals no damage, or that keeps its victim from acting
+  whatever damage it deals, goes at whom it takes the most from**, as before, a sleeper let lie too: a share of Hit Points
+  says nothing about a Hold, nor about the gold dragons' Banish, which deals 10 and takes whole turns. What an
+  option is worth **beside the other options** still ends at the victim's last Hit Points, but not the choice of the
+  victim: by what the option is worth a kraken would leave a hero with 20 Hit Points standing and strike at one that can lose
+  all of the 24.75 it expects of its Storm Bolt, turn after turn. Of equals it is the first. On its own turn a creature has a target, and
+  a save action for one creature in its routine goes at that.
 - **Standing up and breaking free.** A creature that lies Prone and can stand up does so before anything else. One that
   is held attacks or casts from where it is held if it can; only when it could do nothing to anybody does it spend its
   action to break free, and then it closes in with its movement. (In the prototype of this work, breaking free first won
@@ -1060,7 +1071,8 @@ Limits of the rule, accepted as they are:
   that holds it for a turn. To charm, to push, to pull, to wound or to poison with damage that goes on is worth nothing
   beyond the condition that comes with it.
 - **Whom damage would wake is attacked last**, as one that a Hypnotic Pattern holds is: only when everybody else is down
-  or asleep too.
+  or asleep too. So it is between a boss's turns too (since rules version 24), where a ray that is left over is lost
+  rather than go at one. The areas of a boss do not count it (below).
 - Nobody seeks what the longer effects offer or threaten: a boar does not step back to charge again, a dragon does not
   push somebody away from a friend or out of its own reach on purpose, a hero walks into a Stench and stays in it,
   averts its eyes from no medusa and does not heal an infernal wound for the wound's sake.
@@ -1100,12 +1112,18 @@ Limits of the rule, accepted as they are:
 - The bonus-action step is reached only on a turn that got as far as attacking or casting. A turn whose action went
   to a heal or a buff ends before it.
 - A legendary action is not saved up: the best option of the moment is taken if it is worth anything, though the next turn
-  to end might offer a better one. Whom an option attacks is settled before what it is worth: the nearest, not the one that
-  it would do the most to.
-- **A boss's legendary attacks and spells do not share a target.** A bite goes at the nearest, a spell at whom it is worth the
-  most, which since rules version 22 is often whoever saves worst, and two heroes half dead are worth less than one down. So the
-  ancient brass dragon got weaker: heroes of level 17 beat it in 0.14 of the fights as a party of four and 0.79 as a party of six,
-  for 0.10 and 0.63 before (5,760 fights each). One target for a boss's turn is a work of its own.
+  to end might offer a better one. Whom an option attacks is settled before what it is worth: at whom its share is
+  greatest, though with another the option might be worth more beside the other options.
+- **A boss's own turn and the time between turns go by two measures.** On its turn it goes at whom it scores highest
+  ([Whom a creature attacks](#whom-a-creature-attacks)), between turns at whom it takes the greatest share from. The
+  score of its own turn was tried between turns too: with it heroes of level 17 beat the adult gold dragon, the adult red
+  dragon and the kraken more often than with the nearest (measured on rules version 22). So the two can still pick
+  different heroes, and so can an attack and a spell, when one hero is easier to hit and another fails the save more
+  often.
+- **A boss's areas do not count that they wake its own sleepers.** A brass dragon that lets its sleepers lie between
+  turns can still breathe fire over them on its turn.
+- A boss that walks past somebody to a better target takes the opportunity attacks on the way, and does not count them
+  when it chooses.
 
 ### Whom a creature attacks
 
@@ -1549,7 +1567,7 @@ What the policy does not do:
   has nobody it can get at in a turn, and may Dash to and fro as the creature it would rather attack changes.
 - A creature judges a Dash by where its opponents stand now. It does not hold back for its own side to catch up,
   and it does not Dash to get away.
-- A legendary move goes for the nearest opponent even when it cannot be got to, and takes every opportunity attack.
+- A legendary move takes every opportunity attack on its way, unless its text says otherwise.
 - A creature always uses its reaction on the first opportunity attack offered, and a parrier on the first hit it can turn.
 - Nobody Disengages, though the engine has the action, and has it for a Bonus Action for whoever may.
 
@@ -1645,8 +1663,8 @@ test harness.
   areas, durations, concentration, and what each level above the spell's own adds. `MonsterSpellsTest` has what each
   dragon and each other caster casts, where and how often, written down from the stat blocks. `MonsterSpellListTest`
   holds the rules between them, and `SpellcastingGrammarTest` what is read.
-- `SpellWorthPolicyTest` holds what a spell is worth to whoever casts it, `LegendaryPolicyTest` which option a boss takes
-  and when it keeps its legendary action, and `SelfSpellTest` what ends a spell on oneself. `DragonChoicesTest` plays the
+- `SpellWorthPolicyTest` holds what a spell is worth to whoever casts it, `LegendaryPolicyTest` which option a boss takes,
+  whom it goes at and when it keeps its legendary action, and `SelfSpellTest` what ends a spell on oneself. `DragonChoicesTest` plays the
   dragons of the seeds: when rays come before a Rend, how many heroes a Fireball is for, and whom the gold one banishes.
 - `PenaltiesTest`, `AwayTest`, `TargetStateTest`: what comes off rolls, who is sent away, and whom a breath spares.
 - `CourageTest`: what heroes have against [fear, charm and poison](#who-charms-frightens-and-poisons) in the engine: who

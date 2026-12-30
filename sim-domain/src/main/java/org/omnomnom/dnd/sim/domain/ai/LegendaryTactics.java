@@ -1,5 +1,7 @@
 package org.omnomnom.dnd.sim.domain.ai;
 
+import java.util.Comparator;
+import java.util.List;
 import java.util.Optional;
 import java.util.function.DoubleSupplier;
 import java.util.function.ToDoubleFunction;
@@ -29,19 +31,46 @@ final class LegendaryTactics {
     private LegendaryTactics() {}
 
     static double worthOf(Outlook outlook, AttackProfile attack, Combatant target) {
-        return Math.min(Footing.outsideItsTurn(outlook).against(target).worth(outlook.self(), attack), target.hp()) - givenAwayByADeed(outlook);
+        return Math.min(expected(outlook, attack, target), target.hp()) - givenAwayByADeed(outlook);
+    }
+
+    private static double expected(Outlook outlook, AttackProfile attack, Combatant target) {
+        return Footing.outsideItsTurn(outlook).against(target).worth(outlook.self(), attack);
+    }
+
+    /** Whom an attack goes at: whom it takes the greatest share from of what it has left, the first of equals. A sleeper is let lie. */
+    static List<Combatant> inOrder(Outlook outlook, AttackProfile attack, List<Combatant> opponents) {
+        return TacticalPolicy.worthAttacking(opponents).stream()
+                .sorted(Comparator.comparingDouble(o -> -expected(outlook, attack, o) / o.hp())).toList();
     }
 
     /**
-     * What an option is worth ends at what a victim has left. Whom it goes at does not: by the capped worth a spell for one creature
-     * would pass over the one that it could finish for another that has more to lose, and bring nobody down.
+     * What an option is worth ends at what a victim has left. Whom it goes at does not: a spell for one creature goes at whom it takes
+     * the most from, and one that is cast for its damage, like an attack, at whom it takes the greatest share from of what it has left.
+     * A sleeper is let lie.
      */
     static Optional<Aim> bestAim(Outlook outlook, SaveAction action) {
         ToDoubleFunction<Combatant> worth = victim -> SaveActionTactics.worth(outlook, action, victim);
         Optional<Aim> best = action.area() instanceof Area.Single each
-                ? Aim.atCreatures(outlook, action, each.creatures(), victim -> SaveActionTactics.worthWhateverItHasLeft(outlook, action, victim), worth)
+                ? atCreatures(outlook, action, each.creatures(), worth)
                 : Aim.best(outlook, action, worth, friend -> SaveActionTactics.harm(outlook, action, friend));
         return action.givesItsUserAway() ? best.map(aim -> aim.less(givenAwayByADeed(outlook))) : best;
+    }
+
+    private static Optional<Aim> atCreatures(Outlook outlook, SaveAction action, int most, ToDoubleFunction<Combatant> worth) {
+        List<Combatant> awake = TacticalPolicy.worthAttacking(outlook.enemies());
+        ToDoubleFunction<Combatant> taken = victim -> SaveActionTactics.worthWhateverItHasLeft(outlook, action, victim);
+        ToDoubleFunction<Combatant> share = victim -> taken.applyAsDouble(victim) / victim.hp();
+        return Aim.atCreatures(outlook, action, most, isForItsDamage(action) ? share : taken,
+                victim -> awake.contains(victim) ? worth.applyAsDouble(victim) : 0);
+    }
+
+    /**
+     * Whether the action is there to bring somebody down. One that keeps its victim from acting is not, whatever damage it does beside:
+     * nearly all it is worth is the turns that it denies, and Hit Points say nothing about those (the gold dragons' Banish).
+     */
+    private static boolean isForItsDamage(SaveAction action) {
+        return action.dealsDamage() && !SaveActionTactics.incapacitates(action);
     }
 
     /** A spell that makes its caster Invisible is worth what that spares it; not while it concentrates on another, or is Invisible. */

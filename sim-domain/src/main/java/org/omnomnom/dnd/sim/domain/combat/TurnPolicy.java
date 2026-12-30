@@ -1,5 +1,6 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.function.ToDoubleFunction;
 
@@ -33,6 +34,14 @@ public interface TurnPolicy {
     /** What the creature expects of this attack at {@code target}, once it is where it can make it. */
     default double worthOf(Outlook outlook, AttackProfile attack, Combatant target) {
         return attack.averageDamageTo(target);
+    }
+
+    /**
+     * Whom it would make this attack at between the turns of others, in the order in which it would rather attack them. The
+     * {@code opponents} come with the nearest first, and by default are kept in that order; somebody left out is not attacked.
+     */
+    default List<Combatant> inOrder(Outlook outlook, AttackProfile attack, List<Combatant> opponents) {
+        return opponents;
     }
 
     /** Where it would aim this save action from where it stands, and what it expects of that; empty when no aim catches anybody. */
