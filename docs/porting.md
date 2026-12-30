@@ -124,6 +124,7 @@ the reason new behaviour had to be switched on by data only the service's monste
 | `BuildSweepGoldenTest` | `build-sweep.json.gz` | `golden/build-sweep.json` | 220 chosen fights of content-built combatants (11,485 events, all 23 kinds), the same way; every hero is a legal character |
 | `EvaluatorGoldenTest` | `eval-input.json` | `golden/eval.json` | the solo and party evaluators for 48 heroes, one of each class at each checkpoint level: every metric, interval and run count |
 | `OptimizerGoldenTest` | `opt-input.json` | `golden/opt.json` | 90 chains of genome operators, 192 builds through the solo evaluator, the NSGA-II sort and crowding cores on 6 sets of points, six NSGA-II runs with their reports, the adventuring day for the 192 builds, the anchor |
+| `SheetGoldenTest` | none: the reference builds | `golden/sheets.json` | the sheets of the 12 reference heroes at every level from 1 to 20: Hit Points, Armor Class, speed, scores and saves, attacks, pools with what a rest gives back, features with their numbers, slots and spells, and the Beast form |
 | `LibraryGoldenTest` | none: the rule | `golden/libraries.json` | the budget table, the roster with each monster's kind, the three maps as they are laid out (size, terrain, start cells), and every scenario of the solo and party libraries at the four checkpoint levels for parties of one to six, with the day's fights ([scenarios.md](scenarios.md)) |
 | `SqliteContentSourceTest` (the monster tests) | the seeds | `golden/monsters.json` in `sim-content` | all 341 compiled monster templates by SHA-256 of every field of a template except the parameters of its traits (of a trait the engine plays, only the id), three of them in full |
 | `SqliteContentSourceTest` (the seed tables) | the seeds | `golden/content.json` in `sim-content` | every weapon (38) and armor (13) of the seed with the Strength it asks for, the 12 classes with their feat levels, training and feature levels, class progression (the Martial Arts die and the uses of Wild Shape included) and spell slots for every class at levels 1-19, experience points by challenge rating |
@@ -204,7 +205,7 @@ inputs and writes the golden files. It builds each file with the code the test c
 always writes the same bytes.
 
 Every golden file of `sim-domain` carries a **stamp**: the rules version and the library version it was recorded
-under, and a digest of what the input it was recorded from holds (`libraries.json` has no input). The digest is of
+under, and a digest of what the input it was recorded from holds (`libraries.json` and `sheets.json` have no input). The digest is of
 the parsed input written in one fixed form, so white space, a newline at the end or the order of an object's members
 change nothing, and a gzipped input is read unpacked. The golden tests compare the stamp, so a constant raised
 without recording fails. And the recorder refuses to write, naming the file and the constant to raise, when

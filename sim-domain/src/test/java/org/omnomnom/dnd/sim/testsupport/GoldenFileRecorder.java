@@ -6,6 +6,7 @@ import java.util.Arrays;
 import java.util.List;
 import org.omnomnom.dnd.sim.adapter.out.content.SqliteContentSource;
 import org.omnomnom.dnd.sim.domain.combat.FightGoldens;
+import org.omnomnom.dnd.sim.domain.content.build.SheetGoldens;
 import org.omnomnom.dnd.sim.domain.opt.OptimizerGoldens;
 import org.omnomnom.dnd.sim.domain.opt.evaluation.EvaluatorGoldens;
 import org.omnomnom.dnd.sim.domain.scenario.LibraryGoldens;
@@ -51,6 +52,7 @@ public final class GoldenFileRecorder {
     private static void recordInto(Path directory, SqliteContentSource source) throws IOException {
         GoldenStamp.writeAll(directory, List.of(
                 new GoldenStamp.Entry(LibraryGoldens.FILE, LibraryGoldens.document(source), GoldenStamp.Content.LIBRARIES),
+                new GoldenStamp.Entry(SheetGoldens.FILE, SheetGoldens.document(source), GoldenStamp.Content.OUTCOMES),
                 new GoldenStamp.Entry(FightGoldens.ENCOUNTERS, FightGoldens.encounters(), GoldenStamp.Content.OUTCOMES),
                 new GoldenStamp.Entry(FightGoldens.SWEEP, FightGoldens.sweep(), GoldenStamp.Content.OUTCOMES),
                 new GoldenStamp.Entry(FightGoldens.BUILD_SWEEP, FightGoldens.buildSweep(source), GoldenStamp.Content.OUTCOMES),
