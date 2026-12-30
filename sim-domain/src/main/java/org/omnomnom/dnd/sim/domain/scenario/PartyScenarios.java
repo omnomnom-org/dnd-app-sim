@@ -35,8 +35,8 @@ public final class PartyScenarios {
      * another.
      *
      * <p>The two exceptions are a correction by level. It names levels and difficulties, never a shape or a monster.
-     * The budget for each character at which the parties of the measurement won 60 of 100 fights, all shapes together,
-     * was:
+     * The budget for each character at which parties won 60 of 100 fights, all shapes together, was, measured on a trial
+     * build that also had rules planned for later:
      *
      * <pre>
      * level    Moderate     High    won 60 of 100 at

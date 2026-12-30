@@ -384,9 +384,10 @@ paths:
       description: |
         No scenario is written by hand. Each is sized by rule from the 2024 XP budget per
         character for the level and its difficulty, times the party size, with monsters from a
-        fixed roster; see `docs/scenarios.md`. A party scenario's enemies therefore depend on
-        the party size: they are listed for `partySize`, and `POST /simulate/encounter` sizes
-        the scenario for the party it is sent.
+        fixed roster; see `docs/scenarios.md`. Which difficulties a level's libraries have
+        goes by the level, so the number of scenarios does too. A party scenario's enemies
+        depend on the party size: they are listed for `partySize`, and
+        `POST /simulate/encounter` sizes the scenario for the party it is sent.
       parameters:
         - $ref: '#/components/parameters/LevelQuery'
         - name: partySize
@@ -729,7 +730,7 @@ components:
           items: { $ref: '#/components/schemas/EnemyGroup' }
         scenarioId:
           type: string
-          description: 'A library scenario id from `/api/v1/content/scenarios`, of the form `<solo|party>-l<level>-<shape>-<difficulty>`. A party scenario is sized for the number of party members sent. An id of the hand-written libraries that came before (`horde`, `l3-pair-goblins`, ...) is answered with `422` and the code `retired-scenario`.'
+          description: 'A library scenario id from `/api/v1/content/scenarios`, of the form `<solo|party>-l<level>-<shape>-<difficulty>`. A party scenario is sized for the number of party members sent. An id that a library had and has no longer (of the hand-written libraries, `horde`, `l3-pair-goblins`, ...; or of a difficulty its level has no more, such as `party-l5-swarm-moderate`) is answered with `422` and the code `retired-scenario`.'
         map:
           $ref: '#/components/schemas/MapId'
         runs: { type: integer, minimum: 1, maximum: 2000, default: 1 }
