@@ -214,7 +214,9 @@ class CourageTest {
             case "incapacitated" -> paladin.addCondition(Condition.INCAPACITATED);
             case "asleep" -> paladin.addCondition(Condition.UNCONSCIOUS);
             case "down" -> paladin.setHp(0);
-            default -> { }
+            default -> {
+                // an enemy or without courage: built above, and nothing more happens to it
+            }
         }
         assertThat(hero.isImmuneTo(Condition.FRIGHTENED)).isFalse();
         frighten(skirmish, hero);
@@ -737,7 +739,7 @@ class CourageTest {
         int before = skirmish.events().size();
         skirmish.effects().turnStarts(hero);
         skirmish.effects().endOfTurnOf(hero, "1");
-        return skirmish.events().subList(before, skirmish.events().size()).stream().filter(e -> e instanceof AbilityUse).toList();
+        return skirmish.events().subList(before, skirmish.events().size()).stream().filter(AbilityUse.class::isInstance).toList();
     }
 
     /**
