@@ -225,7 +225,10 @@ druid of the Land cannot be Poisoned. What the stat blocks bring against them:
 
 - **Command is no help to anybody**: its Grovel is no condition, so nobody is immune to it, and Countercharm does not
   meet it. The same holds for Banish, for a Hold Monster and for what only stuns.
-- **A Hypnotic Pattern** charms, and nobody casts one at a hero.
+- **A Hypnotic Pattern** charms, and no monster casts one at a hero. A friend's catches him since rules version 21: the
+  aura and a Berserker's Rage keep it off him, and a bard has his failed save rolled again. What it leaves on him is
+  Incapacitated and a Speed of 0 without the Charmed condition, so a monk's Self-Restoration does not end it and an aura
+  that comes up to him afterwards does not lift it.
 - **Not played, so met by nothing**: what the aboleth, the chain devil, the death dog, the harpy, the nalfeshnee, the
   otyugh, the phase spider, the roper, the sphinx of valor and the vampire familiar do with these conditions, the
   kraken's Toxic Ink, and the sleep after the homunculus's and the pseudodragon's poison.
