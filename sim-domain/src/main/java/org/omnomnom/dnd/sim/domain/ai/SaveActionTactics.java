@@ -135,14 +135,21 @@ final class SaveActionTactics {
         if (ready.isEmpty()) {
             return false;
         }
-        goToTheBestPlace(api, moves, ready, damageTarget, otherwise);
         Plan best = bestOf(api, ready, damageTarget).orElseThrow();
-        if (!isWorthMoreThan(otherwise, best)) {
+        double instead = otherwise.getAsDouble();
+        Cell stood = api.self().position();
+        goToTheBestPlace(api, moves, ready, Math.max(best.worth(), instead));
+        // Both are weighed again only if it went anywhere: from where it stood they are what they were.
+        if (!api.self().position().equals(stood)) {
+            best = bestOf(api, ready, damageTarget).orElseThrow();
+            instead = otherwise.getAsDouble();
+        }
+        if (!isWorthMoreThan(instead, best)) {
             return false;
         }
         Optional<Plan> aimed = best.catchesSomebodyFromHere()
                 ? Optional.of(best)
-                : afterClosingIn(api, moves, best.action(), damageTarget).filter(plan -> isWorthMoreThan(otherwise, plan));
+                : afterClosingIn(api, moves, best.action(), damageTarget).filter(plan -> isWorthMoreThan(otherwise.getAsDouble(), plan));
         return aimed.isPresent() && api.useSaveAction(aimed.get().action(), aimed.get().aims()).isPresent();
     }
 
@@ -152,9 +159,7 @@ final class SaveActionTactics {
      * stands. A dragon goes round its kobolds before it breathes, or to where its breath catches one hero more. Once there it aims as from
      * anywhere.
      */
-    private static void goToTheBestPlace(
-            TurnApi api, MovementTactics moves, List<SaveAction> ready, Combatant damageTarget, DoubleSupplier otherwise) {
-        double fromHere = Math.max(bestOf(api, ready, damageTarget).orElseThrow().worth(), otherwise.getAsDouble());
+    private static void goToTheBestPlace(TurnApi api, MovementTactics moves, List<SaveAction> ready, double fromHere) {
         List<Placing> placings = ready.stream().map(action -> Placing.of(api, action)).toList();
         moves.walkToTheBest(cell -> placings.stream().mapToDouble(placing -> placing.worthFrom(cell, fromHere)).max().orElse(0), fromHere);
     }
@@ -188,8 +193,8 @@ final class SaveActionTactics {
     }
 
     /** Nor is an action used that would do nothing, by a creature with nothing better to do. */
-    private static boolean isWorthMoreThan(DoubleSupplier otherwise, Plan plan) {
-        return plan.value() > 0 && plan.value() > otherwise.getAsDouble();
+    private static boolean isWorthMoreThan(double otherwise, Plan plan) {
+        return plan.value() > 0 && plan.value() > otherwise;
     }
 
     /**
