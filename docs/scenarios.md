@@ -1273,8 +1273,8 @@ party fights with 32 runs a scenario and hero, the solo fights with 64 runs a sc
 - **A monk and a paladin can get a friend out of the party's own Pattern.** A monk who is held ends the Charmed condition
   himself at the end of his turn (Self-Restoration), and a friend is not held while he is in a paladin's Aura of Devotion. Both
   hang on Charmed, so neither did anything before. That Charmed now carries the rest changes a result only in fights with a monk
-  or a paladin and a friend held in this way: 1 at the runs of the test and 16 of 187,200 at 200 runs, measured on that change
-  alone, before version 22 was in.
+  or a paladin and a friend held in this way: 1 at the runs of the test and 16 of 140,400 at 200 runs, measured on that change
+  alone, on top of version 22.
 - **The bands** hold at every level ([The bands](#the-bands)). No limit holds a single fight.
 
 ### Against the libraries before the rule
