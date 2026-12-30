@@ -9,7 +9,7 @@ import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 /**
  * What one use of a {@link SaveAction} does to those it catches, whoever they are ({@link SaveActionResolver} says who): the damage
  * rolled once and shared, each victim's saving throw against the fixed DC, what a failed one does beyond damage, and the log. It
- * follows a hero's save-for-damage spell in {@link SpellResolver}, without a spell slot, except that every victim saves before any
+ * follows a hero's save-for-damage spell in {@link SpellResolver}, without a spell slot. As there, every victim saves before any
  * of them is hurt: damage and what follows from it (dropping, death, concentration checks) are applied victim by victim,
  * the opponents before those of the user's own side, after all the saves against the action itself. What a failed save does beyond damage comes last,
  * after the damage of them all and after the use is logged, to those that failed and are still up; the action's own
