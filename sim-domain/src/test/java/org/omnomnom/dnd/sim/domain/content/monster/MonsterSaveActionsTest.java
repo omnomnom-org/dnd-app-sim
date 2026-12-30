@@ -189,7 +189,7 @@ class MonsterSaveActionsTest {
             }
         }
         return new MonsterMechanics(routines, replacements, legendaryUses, legendaryOptions, Map.of(), Map.of(), Map.of(),
-                Map.of(), null, rows, transcribed);
+                Map.of(), null, rows, transcribed, null);
     }
 
     private static MonsterSource monster(List<ActionRow> actions, List<DamageRow> damage, MonsterMechanics mechanics) {
@@ -225,7 +225,7 @@ class MonsterSaveActionsTest {
         MonsterTemplate t = compile(BREATH_ROW, prose());
         assertThat(t.saveActions()).containsExactly(new SaveAction(
                 BREATH, Cost.ACTION, new Area.Cone(30), Ability.DEX, 17, Dice.of(16, 6, 0), DamageType.FIRE, List.of(),
-                true, false, new Usage.Recharge(5), List.of(), null));
+                true, false, new Usage.Recharge(5), List.of(), null, null));
         // The action is played, so it is no longer missing, and nothing else of this stat block is.
         assertThat(t.fidelity().gaps()).isEmpty();
         assertThat(t.fidelity().tier()).isEqualTo(Tier.FULL);
@@ -517,7 +517,7 @@ class MonsterSaveActionsTest {
         assertThat(t.saveActions().get(0).cost()).isEqualTo(Cost.ACTION);
         assertThat(t.saveActions().get(1)).isEqualTo(new SaveAction(
                 BURST, Cost.BONUS_ACTION, new Area.Emanation(15), Ability.WIS, 15, Dice.of(8, 6, 0), DamageType.PSYCHIC, List.of(),
-                false, true, new Usage.Recharge(5), List.of(), null));
+                false, true, new Usage.Recharge(5), List.of(), null, null));
         assertThat(t.fidelity().gaps()).isEmpty();
         assertThat(t.legendaryOptions()).isEmpty();
         Combatant spawned = MonsterCompiler.spawn(t, new Placement("d", Side.ENEMY, new Cell(0, 0)));
@@ -545,7 +545,7 @@ class MonsterSaveActionsTest {
         MonsterTemplate t = MonsterCompiler.compile(boss(List.of(option("Teleport"), option(BURST)), burst().oncePerRound()));
         SaveAction expected = new SaveAction(
                 BURST, Cost.LEGENDARY, new Area.Emanation(20), Ability.CON, 20, Dice.of(9, 6, 0), DamageType.COLD, List.of(),
-                true, false, new Usage.AtWill(), List.of(), null);
+                true, false, new Usage.AtWill(), List.of(), null, null);
         assertThat(t.legendaryOptions()).containsExactly(LegendaryOption.of(expected, true));
         // It is not one of the actions of its own turn, and it is no longer a gap; the option that is not played still is.
         assertThat(t.saveActions()).isEmpty();
@@ -634,7 +634,7 @@ class MonsterSaveActionsTest {
         MonsterMechanics m = new MonsterMechanics(List.of(), List.of(), 3,
                 List.of(option("Teleport"), option(BURST, BITE)), Map.of(), Map.of(), Map.of(),
                 Map.of(BITE, new OnHit(List.of(), List.of("prone"))), null, List.of(new Row(MonsterFidelity.SECTION_ACTION, BREATH, "save")),
-                List.of(prose().unread("deafened").build(), burst().build()));
+                List.of(prose().unread("deafened").build(), burst().build()), null);
         MonsterTemplate t = MonsterCompiler.compile(monster(
                 List.of(BITE_ROW, BREATH_ROW, saveRow(BURST_ID, LEGENDARY_ACTION, BURST, CON, 20, null, null)),
                 List.of(BITE_DAMAGE, BREATH_DAMAGE, new DamageRow(BURST_ID, 0, 9, 6, 0, 31, COLD)), m));
@@ -696,7 +696,7 @@ class MonsterSaveActionsTest {
         MonsterMechanics m = new MonsterMechanics(List.of(), List.of(), 0, List.of(), Map.of(), Map.of(), Map.of(),
                 Map.of(BITE, new OnHit(List.of(), List.of("prone"))), null,
                 List.of(new Row(MonsterFidelity.SECTION_TRAIT, "Pack Tactics", "other"), new Row(MonsterFidelity.SECTION_ACTION, BREATH, "save")),
-                List.of(prose().unread("frightened", "deafened").build()));
+                List.of(prose().unread("frightened", "deafened").build()), null);
         MonsterTemplate t = MonsterCompiler.compile(monster(List.of(BITE_ROW, BREATH_ROW), List.of(BITE_DAMAGE, BREATH_DAMAGE), m));
         assertThat(t.saveActions()).hasSize(1);
         // Two things unread, one gap; after what the attacks do on a hit and before the other rows.

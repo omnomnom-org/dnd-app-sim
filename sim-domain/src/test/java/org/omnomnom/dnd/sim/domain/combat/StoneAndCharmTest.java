@@ -70,9 +70,9 @@ class StoneAndCharmTest {
         TurnApi friends = skirmish.turnOf(friend, SPEED);
         assertThat(friends.allies()).isEmpty();
         assertThat(friends.allAllies()).as("no heal brings it back").isEmpty();
-        assertThat(skirmish.ctx().roster().anyConscious(Side.PARTY)).isTrue();
+        assertThat(skirmish.ctx().roster().anyStillStanding(Side.PARTY)).isTrue();
         friend.setHp(0);
-        assertThat(skirmish.ctx().roster().anyConscious(Side.PARTY)).isFalse();
+        assertThat(skirmish.ctx().roster().anyStillStanding(Side.PARTY)).isFalse();
     }
 
     /** What a time or a save ends is a condition like another. */
@@ -128,7 +128,7 @@ class StoneAndCharmTest {
     @Test
     void anAreaHurtsACreatureOfStone() {
         SaveAction breath = new SaveAction(BREATH, SaveAction.Cost.ACTION, new Area.Cone(30), Ability.DEX, 15, Dice.of(0, 1, FULL),
-                DamageType.FIRE, List.of(), true, false, new SaveAction.Usage.AtWill(), List.of(), null);
+                DamageType.FIRE, List.of(), true, false, new SaveAction.Usage.AtWill(), List.of(), null, null);
         Combatant breather = new Combatant(Skirmish.spec(MEDUSA, Side.ENEMY, 100, at(2, 5)).saveActions(List.of(breath)).build());
         Combatant hero = heroAt(at(5, 5));
         Combatant other = new Combatant(Skirmish.spec("other", Side.PARTY, 40, at(6, 5)).saveBonuses(Map.of(Ability.DEX, NEVER)).build());
@@ -224,7 +224,7 @@ class StoneAndCharmTest {
     @Test
     void noSaveActionIsAimedAtTheCharmer() {
         SaveAction breath = new SaveAction(BREATH, SaveAction.Cost.ACTION, new Area.Cone(30), Ability.DEX, 15, Dice.of(0, 1, FULL),
-                DamageType.FIRE, List.of(), true, false, new SaveAction.Usage.AtWill(), List.of(), null);
+                DamageType.FIRE, List.of(), true, false, new SaveAction.Usage.AtWill(), List.of(), null, null);
         Combatant hero = new Combatant(Skirmish.spec(HERO, Side.PARTY, 40, at(2, 5)).saveActions(List.of(breath)).build());
         Combatant other = Skirmish.foe("other", at(7, 5));
         Skirmish skirmish = Skirmish.on(OPEN, hero, medusa, other);

@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -35,8 +36,8 @@ import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
-import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.content.feature.RageFeature;
+import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.Condition;
@@ -359,7 +360,7 @@ class ConditionPolicyTest {
 
     private static SaveAction roar(Cost cost, Dice damage, Rider... riders) {
         return new SaveAction(ROAR, cost, new Area.Emanation(30), Ability.WIS, 15, damage, damage == null ? null : DamageType.THUNDER, List.of(),
-                false, false, new SaveAction.Usage.AtWill(), List.of(riders), null);
+                false, false, new SaveAction.Usage.AtWill(), List.of(riders), null, null);
     }
 
     /** A hero whose axe deals 50 six times in ten: its turn is worth 30. */
@@ -390,6 +391,35 @@ class ConditionPolicyTest {
         SaveAction roar = roar(Cost.ACTION, null, Rider.of(condition, until));
         assertThat(roars(clawWorthTheSame, roar, threatening(HERO, at(11, 10)))).isFalse();
         assertThat(roars(clawWorthTheSame - 1, roar, threatening(HERO, at(11, 10)))).isTrue();
+    }
+
+    private static SaveAction weakeningBreath(Dice offDamage) {
+        return roar(Cost.ACTION, null, new Rider(Set.of(), Until.MINUTE, null,
+                Limits.NONE.withPenalties(new Limits.Penalties(0, null, false, true, offDamage)), null, false));
+    }
+
+    /**
+     * Half the time the save fails, and the breath counts for two turns. Of each attack of a hero, which hits six times in ten, it
+     * takes two fifths of the 40 when that one strikes with Strength, and what comes off its damage roll, which is 5 on average.
+     */
+    @ParameterizedTest
+    @CsvSource({
+        "MELEE, 1d9, 0, 26", "MELEE, 1d9, 1, 51", "MELEE, , 1, 39", "RANGED, 1d9, 0, 6", "RANGED, 1d9, 1, 12"
+    })
+    void aBreathThatWeakensIsWorthTheStrengthAndTheDamageItTakes(AttackKind kind, String dice, int extraAttacks, int clawWorthMore) {
+        SaveAction breath = weakeningBreath(dice == null ? null : Dice.of(1, 9));
+        AttackProfile weapon = AttackProfile.builder("Weapon", kind, 5, Dice.of(0, 1, 40), DamageType.SLASHING).rangeFt(60).build();
+        Supplier<Combatant> hero = () -> new Combatant(spec(HERO, Side.PARTY, at(11, 10), weapon).extraAttacks(extraAttacks).build());
+        assertThat(roars(clawWorthMore, breath, hero.get())).isFalse();
+        assertThat(roars(clawWorthMore - 1, breath, hero.get())).isTrue();
+    }
+
+    /** Neither does it to an archer that loses nothing but its Strength, nor to one with nothing to attack with. */
+    @Test
+    void aBreathThatWeakensIsWorthNothingAgainstWhomItTakesNothingFrom() {
+        AttackProfile bow = AttackProfile.builder("Bow", AttackKind.RANGED, 5, Dice.of(0, 1, 40), DamageType.PIERCING).rangeFt(60).build();
+        assertThat(roars(1, weakeningBreath(null), new Combatant(spec(HERO, Side.PARTY, at(11, 10), bow).build()))).isFalse();
+        assertThat(roars(1, weakeningBreath(Dice.of(1, 9)), new Combatant(spec(HERO, Side.PARTY, at(11, 10)).build()))).isFalse();
     }
 
     @Test
@@ -539,6 +569,30 @@ class ConditionPolicyTest {
         roundOf(hero, sleeper, new Combatant(spec(BEAST, Side.ENEMY, at(6, 5)).build()));
         assertThat(sleeper.hasCondition(Condition.UNCONSCIOUS)).isFalse();
     }
+
+    /** Whoever cast it: a fighter that is free leaves the better one beside it in the pattern, and attacks. */
+    @ParameterizedTest
+    @EnumSource(Side.class)
+    void nobodySpendsItsActionOnAnAllyInAHypnoticPattern(Side casters) {
+        Side others = casters == Side.PARTY ? Side.ENEMY : Side.PARTY;
+        SpellcastingSpec casting = new SpellcastingSpec(
+                Ability.INT, List.of(new SpellcastingSpec.Slot(3, 4)), List.of(), List.of(SpellCatalog.HYPNOTIC_PATTERN), false);
+        Combatant caster = new Combatant(spec("caster", casters, at(14, 5)).spellcasting(casting).build());
+        Combatant charmed = new Combatant(spec("charmed", others, at(16, 5), melee("Axe", 5, 100)).saveBonuses(Map.of(Ability.WIS, -1000)).build());
+        Combatant free = new Combatant(spec("free", others, at(15, 5), melee("Knife", 5, 1)).saveBonuses(Map.of(Ability.WIS, 1000)).build());
+        Map<Combatant, TurnPolicy> policies = Map.of(caster, turn -> turn.castSpell(SpellCatalog.HYPNOTIC_PATTERN, charmed), free, POLICY);
+        EventLog log = new EventLog();
+        Encounter fight = Encounter.builder(OPEN, List.of(caster, charmed, free), new LabeledRandom(7))
+                .policyFor(c -> policies.getOrDefault(c, TurnPolicy.IDLE)).sink(log).build();
+        fight.runRound();
+        fight.runRound();
+
+        assertThat(charmed.heldUntilDamaged()).isTrue();
+        assertThat(log.of(CombatEvent.AbilityUse.class)).isEmpty();
+        assertThat(log.of(CombatEvent.Attack.class)).isNotEmpty().allMatch(attack -> attack.attacker().equals("free"));
+    }
+
+    // ---- charmed ---------------------------------------------------------------------------------------
 
     /** A charmed creature with nobody but its charmer to fight stays where it is and does nothing. */
     @Test

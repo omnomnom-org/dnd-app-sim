@@ -20,6 +20,7 @@ import org.omnomnom.dnd.sim.domain.combat.Rider;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction.Cost;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction.Usage;
+import org.omnomnom.dnd.sim.domain.combat.SpellMark;
 import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
@@ -27,6 +28,7 @@ import org.omnomnom.dnd.sim.domain.combat.spell.BuffSpec;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.Condition;
+import org.omnomnom.dnd.sim.domain.core.DamageResponse;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
@@ -60,7 +62,7 @@ class RoutineSaveActionPolicyTest {
     /** Dexterity or this much Fire damage, nothing on a success. */
     private static SaveAction action(String name, Area area, int damage, Usage usage) {
         return new SaveAction(name, Cost.ACTION, area, Ability.DEX, 15, Dice.of(0, 1, damage), DamageType.FIRE,
-                List.of(), false, false, usage, List.of(), null);
+                List.of(), false, false, usage, List.of(), null, null);
     }
 
     private static SaveAction breath(int damage) {
@@ -123,6 +125,30 @@ class RoutineSaveActionPolicyTest {
             case CombatEvent.Dash dash -> List.of("Dash").stream();
             default -> List.<String>of().stream();
         }).toList();
+    }
+
+    /**
+     * "It can replace one attack with a use of Spellcasting to cast Scorching Ray": in the part of the routine that offers it, when
+     * it is worth more than the claw. The first ray drops the enemy beside it; of the others the rest go at the one its attacks
+     * would go at next, and never at one that fire does not hurt.
+     */
+    @Test
+    void theRaysOfASpellInTheRoutineGoOnToTheNextWorthAttacking() {
+        AttackProfile rays = AttackProfile.builder("Rays", AttackKind.RANGED, 50, Dice.of(0, 1, 10), DamageType.FIRE).rangeFt(60)
+                .casting(new AttackProfile.Casting(SpellMark.at(2), 3)).build();
+        AttackRoutine routine = routine(new Slot(List.of(CLAW, rays)));
+        Combatant fireproof = new Combatant(CombatantSpec.builder("a", "a", Side.PARTY, 5, AbilityScores.allTens(), 15, 5)
+                .damageResponses(Map.of(DamageType.FIRE, DamageResponse.IMMUNE)).position(new Cell(14, 10)).build());
+        Combatant first = hero("b", new Cell(13, 10), 1);
+        Combatant weak = hero("c", new Cell(16, 10), 15);
+        Combatant sturdy = hero("d", new Cell(15, 10));
+
+        List<CombatEvent> events = fight(1, beast(List.of(routine)), first, fireproof, sturdy, weak);
+
+        assertThat(events).filteredOn(CombatEvent.SpellCast.class::isInstance).containsExactly(new CombatEvent.SpellCast(BEAST, "Rays", 2, 2, 30, 16, 0));
+        assertThat(first.isConscious() || weak.isConscious()).isFalse();
+        assertThat(fireproof.hp()).isEqualTo(5);
+        assertThat(sturdy.hp()).isEqualTo(STURDY);
     }
 
     @Test
@@ -250,7 +276,7 @@ class RoutineSaveActionPolicyTest {
     void aPartThatWouldDoNothingDoesNotKeepItFromADash() {
         Cell far = new Cell(28, 10);
         SaveAction glare = new SaveAction("Glare", Cost.ACTION, new Area.Single(60), Ability.WIS, 15, Dice.of(0, 1, 40), DamageType.PSYCHIC,
-                List.of(), false, true, new Usage.AtWill(), List.of(), null);
+                List.of(), false, true, new Usage.AtWill(), List.of(), null, null);
         Combatant steadfast = new Combatant(CombatantSpec.builder("a", "a", Side.PARTY, 5, AbilityScores.allTens(), AC, STURDY)
                 .saveBonuses(Map.of(Ability.WIS, 50)).position(far).build());
         assertThat(deeds(2, beast(List.of(routine(attack(BITE), use(glare)))), steadfast)).containsExactly("[Glare on 1]", "Dash");
@@ -350,7 +376,7 @@ class RoutineSaveActionPolicyTest {
     @Test
     void outOfTheReachOfItsAttackAPartCountsForWhomeverItCatches() {
         SaveAction glare = new SaveAction("Glare", Cost.ACTION, new Area.Single(60), Ability.DEX, 15, Dice.of(0, 1, 80), DamageType.FIRE,
-                List.of(), false, false, new Usage.AtWill(), List.of(), SaveAction.TargetState.PRONE);
+                List.of(), false, false, new Usage.AtWill(), List.of(), SaveAction.TargetState.PRONE, null);
         SaveAction burst = action("Burst", new Area.Sphere(5, 60), 20, new Usage.AtWill());
         Combatant lying = hero("lying", new Cell(28, 20));
         lying.addCondition(Condition.PRONE);

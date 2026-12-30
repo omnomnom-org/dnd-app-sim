@@ -29,7 +29,7 @@ import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
-import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
+import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.Condition;
@@ -544,7 +544,7 @@ class MovementPolicyTest {
         // action unspent it makes for the creature it marked again, and does not turn on the prey. (No creature has
         // both a mark and a save action today; this is what "one creature, worked out once" means if one ever does.)
         SaveAction breath = new SaveAction("Breath", SaveAction.Cost.ACTION, new Area.Cone(15), Ability.DEX, 15, flat(40), DamageType.FIRE,
-                List.of(), false, false, new SaveAction.Usage.AtWill(), List.of(), null);
+                List.of(), false, false, new SaveAction.Usage.AtWill(), List.of(), null, null);
         Combatant hunter = new Combatant(spec(MOVER, Side.ENEMY, at(8, 5), 100).attacks(List.of(melee(SWORD, 5, 5)))
                 .saveActions(List.of(breath)).resources(List.of(ResourceSpec.longRest(ResourceIds.HUNTERS_MARK, 2))).spellcasting(HUNTERS_MARK_ALONE).build());
         Combatant marked = creature("marked", Side.PARTY, at(4, 5), 1000);

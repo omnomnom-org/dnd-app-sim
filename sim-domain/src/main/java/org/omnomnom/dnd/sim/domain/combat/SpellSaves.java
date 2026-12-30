@@ -52,7 +52,7 @@ final class SpellSaves {
         List<Combatant> fallen = fallenIn(c, sd.aoeRadiusFt(), origin);
         Dice damage = sd.damage().at(c.slotLevel(), c.self().level());
         // Area damage is rolled once and shared (2024 rule).
-        int rolled = damage.roll(c.damageStream());
+        int rolled = Math.max(0, damage.roll(c.damageStream()) - rolls.offDamage(c.self(), c.spell().id()));
         Dealt total = Dealt.NOTHING;
         int hit = 0;
         for (Combatant v : victims) {

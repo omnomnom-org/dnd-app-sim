@@ -172,7 +172,7 @@ class ChanceToHitPolicyTest {
     @CsvSource({"9, Blade", "17, Breath"})
     void whomItCannotHitItBreathesOn(int armorClass, String deed) {
         SaveAction breath = new SaveAction(BREATH, Cost.ACTION, new Area.Cone(15), Ability.DEX, 12, Dice.of(0, 1, 14), DamageType.FIRE,
-                List.of(), false, false, new Usage.AtWill(), List.of(), null);
+                List.of(), false, false, new Usage.AtWill(), List.of(), null, null);
         AttackProfile blade = blade(BONUS, 10);
 
         assertThat(deeds(turn(playing(new Slot(List.of(blade), List.of(breath))), hero(BESIDE, armorClass)))).as("in place of an attack")

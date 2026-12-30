@@ -41,6 +41,8 @@ public final class TurnResources {
     private boolean hurtTheBloodied;
     /** The creature has taken the Disengage action this turn. */
     private boolean disengaged;
+    /** The creature has run from what frightened it, and does not walk back on the same turn. */
+    private boolean hasGoneAsFarAsItGoes;
     /** The creature has one of its action and its Bonus Action this turn, not both. */
     private final boolean actionOrBonus;
 
@@ -77,6 +79,16 @@ public final class TurnResources {
 
     void spendMovement(int ft) {
         movementFt -= ft;
+    }
+
+    /** The creature has gone as far as it goes on this turn: a Dash for a Bonus Action would take it nowhere either. */
+    void goesNoFarther() {
+        movementFt = 0;
+        hasGoneAsFarAsItGoes = true;
+    }
+
+    boolean mayGoFarther() {
+        return !hasGoneAsFarAsItGoes;
     }
 
     /** The creature has gone from one cell to the next on a walk. Standing up is no step: it leaves the creature where it is. */

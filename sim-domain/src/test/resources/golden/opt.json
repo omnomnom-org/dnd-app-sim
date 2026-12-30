@@ -1,6 +1,6 @@
 {
  "about": "Recorded from this engine by ./gradlew recordGoldenFiles. Do not edit. Record it again only when the engine is meant to behave differently: that is a behaviour change that must be explained in the pull request.",
- "stamp": {"rulesVersion":17,"libraryVersion":2,"input":"bb98e06f10bb66006e62df2618f6d24db23dba97184f280079d53784e15537f3"},
+ "stamp": {"rulesVersion":18,"libraryVersion":2,"input":"bb98e06f10bb66006e62df2618f6d24db23dba97184f280079d53784e15537f3"},
  "operators": [
   {
    "g": {
@@ -4476,14 +4476,14 @@
     "winRate": 0.16666666666666666,
     "avgHpFracOnWin": 0.17035398230088494,
     "avgHpFracRetained": 0.028392330383480824,
-    "avgDamageDealt": 40.833333333333336,
+    "avgDamageDealt": 40.625,
     "avgRounds": 7.875,
     "avgRoundsEffective": 43.791666666666664,
-    "avgActionsDenied": 6.583333333333333,
+    "avgActionsDenied": 6.625,
     "runs": 24,
     "ci": {
      "winRate": {"point":0.16666666666666666,"lo":0.06678676282131818,"hi":0.3585307082129004,"halfWidth":0.1458719726957911},
-     "damage": {"point":40.833333333333336,"lo":29.437400239938675,"hi":52.229266426727996,"halfWidth":11.39593309339466},
+     "damage": {"point":40.625,"lo":29.240586419619156,"hi":52.009413580380844,"halfWidth":11.384413580380846},
      "hpRetained": {"point":0.028392330383480824,"lo":-0.0053895741201881245,"hi":0.06217423488714977,"halfWidth":0.03378190450366895}
     }
    }
@@ -4496,14 +4496,14 @@
     "winRate": 0.16666666666666666,
     "avgHpFracOnWin": 0.17035398230088494,
     "avgHpFracRetained": 0.028392330383480824,
-    "avgDamageDealt": 40.833333333333336,
+    "avgDamageDealt": 40.625,
     "avgRounds": 7.875,
     "avgRoundsEffective": 43.791666666666664,
-    "avgActionsDenied": 6.583333333333333,
+    "avgActionsDenied": 6.625,
     "runs": 24,
     "ci": {
      "winRate": {"point":0.16666666666666666,"lo":0.06678676282131818,"hi":0.3585307082129004,"halfWidth":0.1458719726957911},
-     "damage": {"point":40.833333333333336,"lo":29.437400239938675,"hi":52.229266426727996,"halfWidth":11.39593309339466},
+     "damage": {"point":40.625,"lo":29.240586419619156,"hi":52.009413580380844,"halfWidth":11.384413580380846},
      "hpRetained": {"point":0.028392330383480824,"lo":-0.0053895741201881245,"hi":0.06217423488714977,"halfWidth":0.03378190450366895}
     }
    }
@@ -14654,22 +14654,22 @@
    "level": 17,
    "class": "warlock",
    "result": {
-    "dayWinRate": 0.125,
-    "avgEncountersCleared": 1.625,
+    "dayWinRate": 0.0,
+    "avgEncountersCleared": 1.5,
     "encountersPerDay": 4,
     "days": 8,
-    "ci": {"dayWinRate":{"point":0.125,"lo":0.022417491199971912,"hi":0.47088818505608376,"halfWidth":0.2242353469280559}}
+    "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.3244075683414076,"halfWidth":0.1622037841707038}}
    }
   },
   {
    "level": 17,
    "class": "warlock",
    "result": {
-    "dayWinRate": 0.125,
-    "avgEncountersCleared": 2.0,
+    "dayWinRate": 0.0,
+    "avgEncountersCleared": 1.875,
     "encountersPerDay": 4,
     "days": 8,
-    "ci": {"dayWinRate":{"point":0.125,"lo":0.022417491199971912,"hi":0.47088818505608376,"halfWidth":0.2242353469280559}}
+    "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.3244075683414076,"halfWidth":0.1622037841707038}}
    }
   },
   {

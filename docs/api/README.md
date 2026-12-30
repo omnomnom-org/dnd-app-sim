@@ -107,6 +107,17 @@ until the D1 report store lands.
   `damage`; if it comes off, `condition` events with the cause `escaped` follow.
 - A rogue that takes Steady Aim logs an `ability` event of that name at the cost `bonus-action`, with 0 `targets` and 0
   `damage`; the attack it aimed for follows.
+- **A monster casts the spells of its stat block** (since rules version 18, as what the next point says) and logs a
+  `spell` event for each cast, as a hero does: no `attack` for its attack rolls and no `ability` for its saving throws.
+  Paid for with a legendary action, between the turns of others, the event has a `cost` of `legendary`; else it has no
+  `cost`.
+- A creature that a `Command` was given loses its next turn: a `condition` event says that it is Prone, with the spell
+  as its cause, and a `controlDenied` event that the turn is gone, in the place of its `turn` event. One that a `Fear`
+  drives away logs a `dash` and a `move` right after its `turn` event, whatever plays it.
+- **A creature that is banished** (a gold dragon's `Banish`, since rules version 18) is away from the fight until the
+  dragon's next turn, and nobody can reach it. The `condition` event of its Incapacitated, with the option as its cause,
+  says that it is gone, and the one that ends it that it is back: on its cell, or on the nearest free one, and then a
+  `move` with `costFt` 0 follows.
 - A creature that casts Hunter's Mark or Hex logs a `spell` event and then `marked`; one that moves its mark to another
   creature logs `marked` alone.
 - When Haste ends on a creature, whatever ended it, a `condition` event says that the creature is Incapacitated, with the
@@ -143,12 +154,13 @@ until the D1 report store lands.
   `Wake` at the cost `action`, with 0 `targets` and 0 `damage`; the `condition` events with the cause `woken` follow.
   **Damage that goes on** (a poison, an infernal wound) is an `ability` event at the start of the turn of the creature
   that bears it: the `source` is whoever caused it, the name that of the attack or action it came with, the cost `none`,
-  1 in `targets`, and `damage` and `taken` as for any other damage; a wound that costs Hit Points without damage has those the
-  creature lost in both. It follows what it caused (`down`, `death`, `deathSave`), and for
-  a creature that lies at 0 Hit Points it is 0 and 0, as for an area. **An aura that a turn starts in** (`Stench`, `Fear
-  Aura`, `Vile Appearance`) logs one such event for each creature that saves against it, with 0 `damage`. **A push or a
-  pull** is a `move` of the creature that is moved, with `costFt` 0 and its whole path; it comes before the conditions
-  of the same sentence, and nobody strikes at the creature on its way.
+  1 in `targets`, and `damage` and `taken` as for any other damage; a wound that costs Hit Points without damage has
+  those the creature lost in both. It follows what it caused (`down`, `death`, `deathSave`), and for a creature that
+  lies at 0 Hit Points it is 0 and 0, as for an area. What a monster's spell still does at the end of the next turn of
+  whom it hit (`Acid Arrow`, `Vitriolic Sphere`) is logged the same way, at the end of that turn. **An aura that a turn
+  starts in** (`Stench`, `Fear Aura`, `Vile Appearance`) logs one such event for each creature that saves against it,
+  with 0 `damage`. **A push or a pull** is a `move` of the creature that is moved, with `costFt` 0 and its whole path;
+  it comes before the conditions of the same sentence, and nobody strikes at the creature on its way.
 - A monster dies when it drops to 0 Hit Points (rules version 7): `down` and `death` come together, and no `deathSave` of
   a monster is ever logged. A hero still rolls.
 - An area that deals damage (a spell with an area, a breath, an emanation) also hurts the opponents that lie in it at
@@ -167,7 +179,9 @@ until the D1 report store lands.
   damage, not of a third failure). So a `death` after fewer than three counted failures is damage of the maximum,
   and the count is one ahead only for a creature that is dead.
 - A gap with the section `on-fail` names a save action that is played and does something more on a failed save that is
-  not (a push, a curse); one with the section `on-hit` says the same of an attack.
+  not (a push, a curse); one with the section `on-hit` says the same of an attack. A gap with the section `spell` is a
+  spell that the monster lists and never casts here, while it casts others of its list; one that casts none of them has the
+  gap `action` / `Spellcasting` instead.
 - `includeLog` returns one run's `CombatEvent[]`, selected by `logRun`. There are 22 event kinds: 18 mirror
   `sim/src/combat/encounter.ts`, and `ability` (a creature used a named ability that is neither an attack nor a spell,
   such as a breath weapon, a Charge or Steady Aim), `recharge` (it rolled to get such an action back), `dash` (it

@@ -19,12 +19,14 @@ final class Riders {
     private final Effects effects;
     private final Concentration concentration;
     private final ForcedMovement forced;
+    private final LaterDamage later;
 
-    Riders(Rolls rolls, Effects effects, Concentration concentration, ForcedMovement forced) {
+    Riders(Rolls rolls, Effects effects, Concentration concentration, ForcedMovement forced, LaterDamage later) {
         this.rolls = rolls;
         this.effects = effects;
         this.concentration = concentration;
         this.forced = forced;
+        this.later = later;
     }
 
     /**
@@ -59,20 +61,23 @@ final class Riders {
      * What a hit does beyond damage by the monster's stat block, in the stat block's order: to a target that is still
      * up, and to the monster itself whatever became of the target. What asks for a saving throw is not done on a success;
      * all that a hit asks the same save for is decided by one roll. A push or a pull comes before the rest of what the same
-     * sentence does.
+     * sentence does. What a spell attack does, a spell has done ({@link #effect}), and what it still does later is noted, whatever
+     * became of the target.
      */
     void onHit(Combatant attacker, Combatant target, AttackProfile attack, AttackSituation situation) {
         Map<Rider.Save, Boolean> saved = new HashMap<>();
         List<Rider> riders = attack.onHit().stream().filter(rider -> rider.charge() == null || rider.charge().holds(situation)).toList();
+        SpellMark spell = attack.isASpell() ? attack.casting().mark() : null;
         for (Rider rider : riders) {
             Combatant bearer = rider.onAttacker() ? attacker : target;
-            EffectSpec effect = rider.effect(attacker, attack.name(), bearer);
+            EffectSpec effect = effect(rider, attacker, attack.name(), bearer, spell);
             boolean staysWithIt = bearer.isConscious() && staysWith(attacker, bearer, rider, effect);
             if (bearer.isConscious() && (staysWithIt || rider.move() != null)
-                    && !(rider.save() != null && saved.computeIfAbsent(rider.save(), save -> saves(attacker, target, attack.name(), riders, save)))) {
+                    && !(rider.save() != null && saved.computeIfAbsent(rider.save(), save -> saves(attacker, target, attack, riders, save)))) {
                 carryOut(attacker, bearer, rider, staysWithIt ? effect : null);
             }
         }
+        later.afterAHit(attacker, target, attack);
     }
 
     /** @param effect what stays with {@code bearer}; null when nothing does */
@@ -85,11 +90,20 @@ final class Riders {
         }
     }
 
-    private boolean saves(Combatant attacker, Combatant target, String attack, List<Rider> riders, Rider.Save save) {
-        String label = attacker.id() + ":" + attack + ":rider:" + target.id() + Rolls.SAVE_SUFFIX;
-        SavingThrow asked = SavingThrow.against(save.ability(), save.dc())
+    /** @param spell the mark of the spell that brings the effect; null when an attack or an action of the stat block does */
+    private static EffectSpec effect(Rider rider, Combatant source, String name, Combatant bearer, SpellMark spell) {
+        EffectSpec effect = rider.effect(source, name, bearer);
+        if (spell == null) {
+            return effect;
+        }
+        return effect.ofSpell(spell.concentration() ? source.id() : null);
+    }
+
+    private boolean saves(Combatant attacker, Combatant target, AttackProfile attack, List<Rider> riders, Rider.Save save) {
+        String label = attacker.id() + ":" + attack.name() + ":rider:" + target.id() + Rolls.SAVE_SUFFIX;
+        SavingThrow asked = SavingThrow.against(save.ability(), save.dc()).ofMagic(attack.isASpell())
                 .withAtStake(riders.stream().filter(rider -> save.equals(rider.save())).toList());
-        return rolls.save(label, target, asked, attack + ":rider:" + attacker.id()).success();
+        return rolls.save(label, target, asked, attack.name() + ":rider:" + attacker.id()).success();
     }
 
     /**
@@ -104,7 +118,7 @@ final class Riders {
                 : victims;
         for (Combatant victim : inTurn) {
             for (Rider rider : action.onFail()) {
-                EffectSpec effect = rider.effect(user, action.name(), victim);
+                EffectSpec effect = effect(rider, user, action.name(), victim, action.spell());
                 carryOut(user, victim, rider, staysWith(user, victim, rider, effect) ? effect : null);
             }
         }

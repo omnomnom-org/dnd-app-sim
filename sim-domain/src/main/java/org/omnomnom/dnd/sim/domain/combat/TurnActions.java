@@ -39,28 +39,6 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
 
     private static final int WAKING_REACH_FT = 5;
 
-    /** The parts of a fight that carry out what a turn, a legendary action or the round asks for. */
-    record Resolvers(
-            FightContext ctx, WeaponAttackResolver weapons, MovementResolver movement, SpellResolver spells,
-            SaveActionResolver saveActions, SpecialMoves specialMoves, Effects effects, Concentration concentration,
-            StartOfTurn startOfTurn) {
-
-        /** Wire the parts together over one fight's shared context. */
-        static Resolvers create(FightContext ctx) {
-            Rolls rolls = new Rolls(ctx);
-            Effects effects = new Effects(ctx, rolls);
-            Concentration concentration = new Concentration(ctx, rolls, effects);
-            DamageApplier applier = new DamageApplier(ctx, rolls, concentration, effects);
-            Riders riders = new Riders(rolls, effects, concentration, new ForcedMovement(ctx, effects));
-            SaveActionResolver saveActions = new SaveActionResolver(ctx, rolls, applier, riders);
-            applier.atDeath(saveActions::useAtDeath);
-            WeaponAttackResolver weapons = new WeaponAttackResolver(ctx, rolls, applier, riders);
-            MovementResolver movement = new MovementResolver(ctx, weapons, effects);
-            return new Resolvers(ctx, weapons, movement, new SpellResolver(ctx, rolls, applier, riders, effects),
-                    saveActions, new SpecialMoves(ctx, movement, weapons, saveActions), effects, concentration, new StartOfTurn(ctx, applier, saveActions));
-        }
-    }
-
     /** The turn of {@code self} as it begins: what is asked later of the moment it began is noted now. */
     static TurnActions begin(Combatant self, TurnResources resources, Resolvers resolvers) {
         resolvers.ctx().turnBegins(self, resources);
@@ -103,12 +81,12 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
 
     @Override
     public Passage passage() {
-        return MovementRules.passageFor(resolvers.ctx(), self);
+        return resolvers.movement().passageOf(self);
     }
 
     @Override
     public List<Threat> threats() {
-        return MovementRules.threatsTo(resolvers.ctx(), self);
+        return resolvers.movement().threatsTo(self);
     }
 
     @Override
@@ -160,6 +138,11 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
         resolvers.ctx().log(CombatEvent.AbilityUse.harmless(self.id(), WAKE, SaveAction.Cost.ACTION.code()));
         resolvers.effects().wake(ally);
         return true;
+    }
+
+    @Override
+    public boolean actsBefore(Combatant first, Combatant second) {
+        return resolvers.ctx().actsBefore(first, second);
     }
 
     /**
@@ -214,6 +197,11 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
     }
 
     @Override
+    public boolean hasSomewhereToRun(Combatant runner) {
+        return resolvers.hasSomewhereToRun(runner, self);
+    }
+
+    @Override
     public boolean steadyAim() {
         return canAct() && BonusActions.steadyAim(self, resources, resolvers.effects(), resolvers.ctx());
     }
@@ -222,16 +210,16 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
      * The first attack spends the Attack action and grants the Extra Attack(s); further attacks in the same action draw
      * from attacksRemaining. Once both are spent, a Haste-style extra action can fund one more single weapon attack, and
      * then come the strikes of Martial Arts, which are made hand to hand ({@link TurnResources#pays}). The seed sets no order
-     * between these two; this one spends what is free before what may cost a Focus Point.
+     * between these two; this one spends what is free before what may cost a Focus Point. Neither of the two pays for a spell.
      */
     @Override
-    public OptionalInt attack(Combatant target, AttackProfile profile) {
-        Funding funding = funding(profile);
+    public OptionalInt attack(Combatant target, AttackProfile profile, List<Combatant> thenAt) {
+        Funding funding = profile.isASpell() ? attackAction() : funding(profile);
         if (!canAct() || !target.isInTheFight() || funding == Funding.NONE) {
             return OptionalInt.empty();
         }
         boolean bloodied = target.isBloodied();
-        OptionalInt dealt = resolvers.weapons().attackOnItsTurn(self, target, profile, resources, funding == Funding.EXTRA_ACTION);
+        OptionalInt dealt = resolvers.attack(self, target, profile, thenAt, resources, funding == Funding.EXTRA_ACTION);
         if (dealt.isPresent()) {
             if (bloodied && dealt.getAsInt() > 0) {
                 resources.hasHurtTheBloodied();
@@ -318,37 +306,42 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
     }
 
     @Override
+    public boolean castOnItself(SelfSpell spell) {
+        return canAct() && resolvers.castOnItself(self, spell, resources);
+    }
+
+    @Override
     public List<SaveAction> availableSaveActions() {
         return resolvers.saveActions().available(self);
     }
 
     @Override
-    public boolean isReady(SaveAction action) {
-        return resolvers.saveActions().isAvailable(self, action);
+    public boolean isReady(Combatant creature, SaveAction action) {
+        return resolvers.saveActions().isAvailable(creature, action);
     }
 
     @Override
-    public List<Combatant> saveActionVictims(SaveAction action, Cell aim) {
-        return resolvers.saveActions().victims(self, action, aim);
+    public List<Combatant> saveActionVictims(SaveAction action, List<Cell> aims) {
+        return resolvers.saveActions().victims(self, action, aims);
     }
 
     @Override
-    public OptionalInt useSaveAction(SaveAction action, Cell aim) {
+    public OptionalInt useSaveAction(SaveAction action, List<Cell> aims) {
         if (!canAct()) {
             return OptionalInt.empty();
         }
-        OptionalInt dealt = resolvers.saveActions().useOnTurn(self, action, aim, resources);
+        OptionalInt dealt = resolvers.saveActions().useOnTurn(self, action, aims, resources);
         mayWalkAgain();
         return dealt;
     }
 
     @Override
-    public OptionalInt useInRoutine(SaveAction action, Cell aim) {
+    public OptionalInt useInRoutine(SaveAction action, List<Cell> aims) {
         Funding funding = attackAction();
         if (!canAct() || funding == Funding.NONE) {
             return OptionalInt.empty();
         }
-        OptionalInt dealt = resolvers.saveActions().useInRoutine(self, action, aim);
+        OptionalInt dealt = resolvers.saveActions().useInRoutine(self, action, aims);
         if (dealt.isPresent()) {
             pay(funding);
             mayWalkAgain();

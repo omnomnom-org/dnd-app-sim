@@ -10,6 +10,7 @@ import java.util.function.Predicate;
 import java.util.function.ToDoubleFunction;
 import java.util.function.ToIntFunction;
 import java.util.stream.Stream;
+import org.omnomnom.dnd.sim.domain.combat.Aim;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.AttackRoutine;
@@ -17,7 +18,10 @@ import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.Conditions;
 import org.omnomnom.dnd.sim.domain.combat.DamageOnTop;
 import org.omnomnom.dnd.sim.domain.combat.Feature;
+import org.omnomnom.dnd.sim.domain.combat.Outlook;
 import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
+import org.omnomnom.dnd.sim.domain.combat.SaveAction;
+import org.omnomnom.dnd.sim.domain.combat.SelfSpell;
 import org.omnomnom.dnd.sim.domain.combat.TurnApi;
 import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
@@ -78,7 +82,31 @@ public final class TacticalPolicy {
 
     /** Build the shared tactical policy with the given weights. */
     public static TurnPolicy create(TacticsWeights weights) {
-        return api -> act(api, weights);
+        return new Shared(weights);
+    }
+
+    /** The policy with its weights: what a creature does on its turn, and what it makes of its legendary options. */
+    private record Shared(TacticsWeights weights) implements TurnPolicy {
+
+        @Override
+        public void act(TurnApi api) {
+            TacticalPolicy.act(api, weights);
+        }
+
+        @Override
+        public double worthOf(Outlook outlook, AttackProfile attack, Combatant target) {
+            return LegendaryTactics.worthOf(outlook, attack, target);
+        }
+
+        @Override
+        public Optional<Aim> bestAim(Outlook outlook, SaveAction action) {
+            return LegendaryTactics.bestAim(outlook, action);
+        }
+
+        @Override
+        public double worthOf(Outlook outlook, SelfSpell spell) {
+            return LegendaryTactics.worthOf(outlook, spell);
+        }
     }
 
     // ---- weapons and threat --------------------------------------------------------------------
@@ -107,13 +135,51 @@ public final class TacticalPolicy {
         return turnDamage(c, Footing.FREE, ATTACKS_ONLY);
     }
 
+    /** How many attacks the creature makes with its Attack action: those of its longest routine if it has any; 0 when it has nothing to attack with. */
+    static int attacksOf(Combatant c) {
+        List<AttackRoutine> routines = routinesOf(c);
+        if (!routines.isEmpty()) {
+            return routines.stream().mapToInt(r -> r.slots().size()).max().orElse(0);
+        }
+        return primaryWeapon(c) == null ? 0 : 1 + c.extraAttacks();
+    }
+
+    /** Whether the attack that is worth most to the creature is one with Strength. */
+    static boolean strikesWithStrength(Combatant c) {
+        AttackProfile weapon = primaryWeapon(c);
+        return weapon != null && weapon.usesStrength();
+    }
+
+    /**
+     * What is gained by taking a turn away from the creature, for whoever weighs that: what it is worth by its attacks and the spells
+     * it has a slot for ({@link #worthOfATurn(Combatant, Combatant)}), or by the best of its own save actions
+     * ({@link SaveActionTactics#feared}), a breath or a monster's spell, if that is more. Whom to attack is decided without those.
+     */
+    static double worthOfATurn(Outlook outlook, Combatant c) {
+        return Math.max(worthOfATurn(c, outlook.self()), SaveActionTactics.feared(outlook, c));
+    }
+
+    /**
+     * What there is of a turn of the creature for something that hinders its attacks to take a share of: the more of its attacks
+     * and of its best spell with an attack roll, with what comes on top of their hits. A spell or a breath that asks for a save is
+     * hindered by nothing of the kind.
+     */
+    static double worthOfItsAttacks(Combatant c, Combatant asker) {
+        return Math.max(attacksAsFeared(c, asker), bestCast(c, asker, spell -> spell.kind() instanceof SpellKind.AttackDamage, 1)) * ASSUMED_HIT;
+    }
+
+    /** What a turn of the creature's attacks deals when they all hit, with what comes on top of the hits, as {@code asker} has to fear it. */
+    static double attacksAsFeared(Combatant c, Combatant asker) {
+        return turnDamage(c, Footing.fearedBy(asker), ATTACKS_ONLY);
+    }
+
     /**
      * What a turn of the creature is worth in the eyes of {@code asker}, an opponent of it, whoever it is spent on: the more of its
      * attacks at the assumed chance to hit, with what comes on top of its hits ({@link DamageOnTop}), and of its best damage spell
      * ({@link #bestCast}). What it knows, which slots and uses it has left and whom it has marked counts as known, and all of it
      * for what it is now: a Rage only while there is one or a use for one, a smite only with a slot, a mark only to the one it is
      * on. One creature is taken to be caught by an area, whatever Hit Points it has, and the price of a slot is the caster's
-     * affair. What it would do otherwise is not counted: control, healing, breaths, and attacks beyond its Attack action.
+     * affair. What it would do otherwise is not counted: control, healing, its save actions, and attacks beyond its Attack action.
      */
     static double worthOfATurn(Combatant c, Combatant asker) {
         return dangerOf(c, asker) * ASSUMED_HIT;
@@ -125,34 +191,32 @@ public final class TacticalPolicy {
      * other are equal.
      */
     private static double dangerOf(Combatant c, Combatant asker) {
-        return Math.max(turnDamage(c, Footing.fearedBy(asker), ATTACKS_ONLY), bestCast(c, asker, 1));
+        return Math.max(attacksAsFeared(c, asker), bestCast(c, asker, ANY_SPELL, 1));
     }
+
+    private static final Predicate<Spell> ANY_SPELL = spell -> true;
 
     /**
      * What the creature's best damage spell is worth against {@code victim}, on the scale of {@link #threatOf}: of its cantrips and
      * of the spells it has a slot for, each from the highest slot it has left. A creature that has none, or no slot for one,
      * casts nothing.
      *
+     * @param counts which of its spells are asked about
      * @param hits how the chance that its spell attacks hit compares with the assumed one: 1 for nobody in particular
      */
-    private static double bestCast(Combatant c, Combatant victim, double hits) {
-        return bestCast(c, 0, victim, hits);
-    }
-
-    /** @param fromFt how far off the victim is at least: a spell with a shorter range is left out */
-    private static double bestCast(Combatant c, int fromFt, Combatant victim, double hits) {
+    private static double bestCast(Combatant c, Combatant victim, Predicate<Spell> counts, double hits) {
         if (!c.canCastSpells()) {
             return 0;
         }
         double best = 0;
         for (Spell cantrip : c.cantrips()) {
-            if (cantrip.rangeFt() >= fromFt) {
+            if (counts.test(cantrip)) {
                 best = Math.max(best, worthOfACast(c, cantrip, 0, victim, hits));
             }
         }
         int highest = c.highestSlotLevel();
         for (Spell spell : c.spells()) {
-            if (spell.level() <= highest && spell.rangeFt() >= fromFt) {
+            if (spell.level() <= highest && counts.test(spell)) {
                 best = Math.max(best, worthOfACast(c, spell, highest, victim, hits));
             }
         }
@@ -170,7 +234,7 @@ public final class TacticalPolicy {
      */
     static boolean fightsFromAfar(Combatant c) {
         // The creature itself stands for a victim that is nobody in particular: nobody has marked itself.
-        double cast = bestCast(c, AFAR_FT, c, 1);
+        double cast = bestCast(c, c, spell -> spell.rangeFt() >= AFAR_FT, 1);
         return attacksFromFt(c) >= AFAR_FT || cast > 0 && cast >= threatOf(c);
     }
 
@@ -187,7 +251,7 @@ public final class TacticalPolicy {
     private static double worthOfACast(Combatant c, Spell spell, int slotLevel, Combatant victim, double hits) {
         return switch (spell.kind()) {
             case SpellKind.AttackDamage ad -> raysOf(c, spell, ad, slotLevel) * averageRay(c, ad, slotLevel, victim) * hits;
-            case SpellKind.SaveDamage sd -> sd.damage().at(slotLevel, c.level()).mean() * shareAfterASave(sd, ASSUMED_SAVE_FAIL) / ASSUMED_HIT;
+            case SpellKind.SaveDamage sd -> averageRoll(c, sd, slotLevel) * shareAfterASave(sd, ASSUMED_SAVE_FAIL) / ASSUMED_HIT;
             case SpellKind.Control ctl -> 0;
             case SpellKind.Heal heal -> 0;
             case SpellKind.Buff buff -> 0;
@@ -406,7 +470,7 @@ public final class TacticalPolicy {
             double attack = weapon.isEmpty() ? 0 : now.against(at.get()).worth(self, weapon.get());
             Combatant goneOnWith = isPastReach(self, slot, target) ? null : at.orElse(null);
             if (!SaveActionTactics.usedInRoutine(api, slot.saveActions(), goneOnWith, attack) && weapon.isPresent()) {
-                api.attack(at.get(), weapon.get());
+                api.attack(at.get(), weapon.get(), thenAt(api, weapon.get(), at.get(), targets.enemies(), weights));
             }
         }
         attackBesideTheRoutine(api, target, targets, weights);
@@ -529,11 +593,11 @@ public final class TacticalPolicy {
      * slots), and nothing for a target that it cannot hurt ({@link SpellReach}).
      */
     private static double spellExpectedDamage(
-            Combatant self, Spell spell, int slotLevel, Combatant target, List<Combatant> enemies) {
+            Outlook outlook, Spell spell, int slotLevel, Combatant target, List<Combatant> enemies) {
         return switch (spell.kind()) {
-            case SpellKind.AttackDamage ad -> attackDamageValue(self, spell, ad, slotLevel, target);
-            case SpellKind.Control ctl -> controlSpellValue(self, ctl, target, enemies);
-            case SpellKind.SaveDamage sd -> saveDamageValue(self, sd, slotLevel, target, enemies);
+            case SpellKind.AttackDamage ad -> attackDamageValue(outlook.self(), spell, ad, slotLevel, target);
+            case SpellKind.Control ctl -> controlSpellValue(outlook, ctl, target, enemies);
+            case SpellKind.SaveDamage sd -> saveDamageValue(outlook, sd, slotLevel, target, enemies);
             case SpellKind.Heal heal -> 0; // healing, buffs and marks are valued by their own steps
             case SpellKind.Buff buff -> 0;
             case SpellKind.Mark mark -> 0;
@@ -554,34 +618,40 @@ public final class TacticalPolicy {
         return ad.beams() == null ? Spell.raysAt(ad, slotLevel, Math.max(1, spell.level())) : ad.beams().applyAsInt(self.level());
     }
 
+    /** What the one damage roll of a spell with a save comes to on average, for everybody it catches: less from a caster that is weakened. */
+    private static double averageRoll(Combatant self, SpellKind.SaveDamage sd, int slotLevel) {
+        return Math.max(0, sd.damage().at(slotLevel, self.level()).mean() - DamageOnTop.offARoll(self));
+    }
+
     /** What one of its rays deals on average when it hits {@code target}, with the caster's mark if that is on it. */
     private static double averageRay(Combatant self, SpellKind.AttackDamage ad, int slotLevel, Combatant target) {
         int bonus = ad.addSpellMod() && self.spellAbility() != null ? self.abilityMod(self.spellAbility()) : 0;
-        return ad.damage().at(slotLevel, self.level()).mean() + bonus + DamageOnTop.ofARay(self, target);
+        return Math.max(0, ad.damage().at(slotLevel, self.level()).mean() + bonus + DamageOnTop.ofARay(self, target));
     }
 
     /**
-     * Value control as damage prevented: a locked enemy loses its turns ({@link #worthOfATurn}) for the rounds it stays
+     * Value control as damage prevented: a locked enemy loses its turns ({@link #worthOfATurn(Outlook, Combatant)}) for the rounds it stays
      * locked, weighted by the chance it fails the save.
      */
-    private static double controlSpellValue(Combatant self, SpellKind.Control ctl, Combatant target, List<Combatant> enemies) {
+    private static double controlSpellValue(Outlook outlook, SpellKind.Control ctl, Combatant target, List<Combatant> enemies) {
         // A hold that the first hit ends is no gain on the last enemy able to act: there is nobody else to fight
         // while it stands there, and whoever strikes it frees it.
         if (ctl.endsOnDamage() && enemies.stream().filter(Conditions::canAct).count() <= 1) {
             return 0;
         }
         if (ctl.aoeRadiusFt() == null) {
-            return controlValue(self, ctl, target);
+            return controlValue(outlook, ctl, target);
         }
-        return sum(caughtOrTarget(enemies, target.position(), ctl.aoeRadiusFt(), target), e -> controlValue(self, ctl, e));
+        return sum(caughtOrTarget(enemies, target.position(), ctl.aoeRadiusFt(), target), e -> controlValue(outlook, ctl, e));
     }
 
     /**
      * Save-damage: expected damage per target after the save, capped per target's HP; and for a spell that hinders the next
      * attack roll of a creature that fails (Vicious Mockery), what that is expected to take from its strongest attack.
      */
-    private static double saveDamageValue(Combatant self, SpellKind.SaveDamage sd, int slotLevel, Combatant target, List<Combatant> enemies) {
-        double mean = sd.damage().at(slotLevel, self.level()).mean();
+    private static double saveDamageValue(Outlook outlook, SpellKind.SaveDamage sd, int slotLevel, Combatant target, List<Combatant> enemies) {
+        Combatant self = outlook.self();
+        double mean = averageRoll(self, sd, slotLevel);
         if (sd.aoeRadiusFt() == null) {
             double hindered = sd.hindersNextAttack()
                     ? SpellReach.chanceToFailASave(target) * SaveActionTactics.SHARE_HINDERED * strongestAttack(target)
@@ -591,7 +661,7 @@ public final class TacticalPolicy {
         Cell origin = sd.selfOrigin() ? self.position() : target.position();
         List<Combatant> hurt = caughtOrTarget(enemies, origin, sd.aoeRadiusFt(), target).stream()
                 .filter(e -> SpellReach.hurts(sd, e)).toList();
-        return sum(hurt, e -> damageAfterASave(sd, mean, e)) - sum(hurt, e -> costOfWaking(self, e));
+        return sum(hurt, e -> damageAfterASave(sd, mean, e)) - sum(hurt, e -> costOfWaking(outlook, e));
     }
 
     /** What {@code target} is expected to take of the spell's {@code mean} damage: all of it or, on a success, half or none. */
@@ -618,8 +688,8 @@ public final class TacticalPolicy {
      * What it costs to damage a creature that damage frees (Hypnotic Pattern): the two rounds a control is assumed to
      * deny, of what its turns are worth, and with certainty, since it is held already. Nothing for anybody else.
      */
-    private static double costOfWaking(Combatant self, Combatant enemy) {
-        return enemy.heldUntilDamaged() ? worthOfATurn(enemy, self) * ROUNDS_DENIED : 0;
+    private static double costOfWaking(Outlook outlook, Combatant enemy) {
+        return enemy.heldUntilDamaged() ? worthOfATurn(outlook, enemy) * ROUNDS_DENIED : 0;
     }
 
     /** Left-to-right sum, so the floating-point result matches an accumulating loop exactly. */
@@ -628,14 +698,14 @@ public final class TacticalPolicy {
     }
 
     /** Locking down a creature that the effect cannot take hold of, or that is held already, is worth nothing. */
-    private static double controlValue(Combatant self, SpellKind.Control ctl, Combatant t) {
-        return SpellReach.holds(ctl, t) ? worthOfATurn(t, self) * ROUNDS_DENIED * SpellReach.chanceToFailASave(t) : 0;
+    private static double controlValue(Outlook outlook, SpellKind.Control ctl, Combatant t) {
+        return SpellReach.holds(ctl, t) ? worthOfATurn(outlook, t) * ROUNDS_DENIED * SpellReach.chanceToFailASave(t) : 0;
     }
 
     /** The most dangerous enemy that can act and that the effect can take hold of, else {@code other}, on whom it is worth nothing. */
-    private static Combatant controlTargetFor(Combatant self, SpellKind.Control ctl, List<Combatant> enemies, Combatant other) {
+    private static Combatant controlTargetFor(Outlook outlook, SpellKind.Control ctl, List<Combatant> enemies, Combatant other) {
         List<Combatant> worthHolding = enemies.stream().filter(e -> SpellReach.holds(ctl, e)).toList();
-        return Picks.firstMax(worthHolding, e -> worthOfATurn(e, self)).orElse(other);
+        return Picks.firstMax(worthHolding, e -> worthOfATurn(outlook, e)).orElse(other);
     }
 
     /** The enemies within the radius of {@code origin}, or just {@code target} if there are none. */
@@ -656,8 +726,8 @@ public final class TacticalPolicy {
      *
      * @param slotSpent the turn's one spell slot is spent already, so only cantrips are considered
      */
-    private static SpellChoice bestSpell(Combatant self, Targets targets, Footing here, boolean slotSpent) {
-        List<SpellChoice> choices = castable(self, slotSpent).stream().map(c -> choice(self, c, targets, here)).toList();
+    private static SpellChoice bestSpell(Outlook outlook, Targets targets, Footing here, boolean slotSpent) {
+        List<SpellChoice> choices = castable(outlook.self(), slotSpent).stream().map(c -> choice(outlook, c, targets, here)).toList();
         return Picks.firstMax(choices, SpellChoice::ev).orElse(null);
     }
 
@@ -693,17 +763,17 @@ public final class TacticalPolicy {
         Combatant self = api.self();
         Footing here = Footing.of(api);
         return self.cantrips().stream()
-                .map(cantrip -> choice(self, new Castable(cantrip, 0), targets, here))
+                .map(cantrip -> choice(api, new Castable(cantrip, 0), targets, here))
                 .filter(cast -> GridMath.distanceFt(self.position(), cast.target().position()) <= cast.rangeFt())
                 .mapToDouble(SpellChoice::ev)
                 .reduce(0, Math::max);
     }
 
-    private static SpellChoice choice(Combatant self, Castable cast, Targets targets, Footing here) {
+    private static SpellChoice choice(Outlook outlook, Castable cast, Targets targets, Footing here) {
         Combatant target = cast.spell().kind() instanceof SpellKind.Control ctl
-                ? controlTargetFor(self, ctl, targets.enemies(), targets.damage())
+                ? controlTargetFor(outlook, ctl, targets.enemies(), targets.damage())
                 : targets.damage();
-        return aimedAt(self, cast, target, targets.enemies(), here);
+        return aimedAt(outlook, cast, target, targets.enemies(), here);
     }
 
     /**
@@ -712,11 +782,11 @@ public final class TacticalPolicy {
      * ({@link Footing}). A levelled spell is worth what it usually is there too: the price of its slot is a flat guess at what
      * the slot would do later, and marked down against that the spell would stay uncast to the end of the fight.
      */
-    private static SpellChoice aimedAt(Combatant self, Castable cast, Combatant target, List<Combatant> enemies, Footing here) {
+    private static SpellChoice aimedAt(Outlook outlook, Castable cast, Combatant target, List<Combatant> enemies, Footing here) {
         Spell spell = cast.spell();
-        double usual = spellExpectedDamage(self, spell, cast.slotLevel(), target, enemies);
+        double usual = spellExpectedDamage(outlook, spell, cast.slotLevel(), target, enemies);
         boolean attackCantrip = cast.slotLevel() == 0 && spell.kind() instanceof SpellKind.AttackDamage;
-        double worth = attackCantrip ? here.cantrip(usual, Footing.chanceToHit(self.spellAttackBonus(), target)) : usual;
+        double worth = attackCantrip ? here.cantrip(usual, Footing.chanceToHit(outlook.self().spellAttackBonus(), target)) : usual;
         double ev = worth - cast.slotLevel() * SLOT_PENALTY;
         boolean forNothing = usual <= 0 && !(spell.kind() instanceof SpellKind.Control);
         return new SpellChoice(spell, cast.slotLevel(), forNothing ? Math.min(ev, NO_ATTACK) : ev, spell.rangeFt(), target);
@@ -830,11 +900,11 @@ public final class TacticalPolicy {
     }
 
     /** What {@code enemy} is expected to deal in a turn that it spends on {@code victim}: nothing if that one has charmed it. */
-    private static double expectedTurnAt(Combatant victim, Combatant enemy) {
+    static double expectedTurnAt(Combatant victim, Combatant enemy) {
         if (enemy.isCharmedBy(victim)) {
             return 0;
         }
-        double cast = bestCast(enemy, victim, Footing.chanceToHit(enemy.spellAttackBonus(), victim) / ASSUMED_HIT) * ASSUMED_HIT;
+        double cast = bestCast(enemy, victim, ANY_SPELL, Footing.chanceToHit(enemy.spellAttackBonus(), victim) / ASSUMED_HIT) * ASSUMED_HIT;
         return Math.max(cast, expectedTurnDamage(enemy, Footing.FREE.against(victim)));
     }
 
@@ -1110,7 +1180,19 @@ public final class TacticalPolicy {
      */
     private static List<Combatant> thenAt(
             TurnApi api, Spell spell, Combatant target, List<Combatant> enemies, TacticsWeights weights) {
-        List<Combatant> others = worthAttacking(standing(enemies).stream().filter(e -> e != target && SpellReach.hurts(spell.kind(), e)).toList());
+        return thenAt(api, target, standing(enemies).stream().filter(e -> SpellReach.hurts(spell.kind(), e)).toList(), weights);
+    }
+
+    /** The same for an attack of a monster's routine: nobody, unless it is a spell. */
+    private static List<Combatant> thenAt(
+            TurnApi api, AttackProfile spell, Combatant target, List<Combatant> enemies, TacticsWeights weights) {
+        return spell.isASpell()
+                ? thenAt(api, target, standing(enemies).stream().filter(e -> spell.averageDamageTo(e) > 0 && !e.isProofAgainstMagic()).toList(), weights)
+                : List.of();
+    }
+
+    private static List<Combatant> thenAt(TurnApi api, Combatant target, List<Combatant> hurt, TacticsWeights weights) {
+        List<Combatant> others = worthAttacking(hurt.stream().filter(e -> e != target).toList());
         return others.stream().sorted(Comparator.comparingDouble((Combatant e) -> scoreTarget(api, e, weights)).reversed()).toList();
     }
 
@@ -1165,7 +1247,7 @@ public final class TacticalPolicy {
         }
         if (self.resourceCount(mark.id()) > 0) {
             api.castSpell(mark, markTarget(api, moves, targets, weights));
-        } else if (!api.resources().slotSpent() && worthItsSlot(self, mark, targets)) {
+        } else if (!api.resources().slotSpent() && worthItsSlot(api, mark, targets)) {
             api.castSpell(mark, markTarget(api, moves, targets, weights), firstSlotAtLeast(self, mark.level()), false);
         }
     }
@@ -1193,7 +1275,8 @@ public final class TacticalPolicy {
      * expected to deal a turn, rounded up, and at most {@link #MOST_ROUNDS_OF_A_MARK}. For a caster with no attack cantrip
      * that can hurt the damage target it is worth nothing, and so is a die that cannot hurt it.
      */
-    private static boolean worthItsSlot(Combatant self, Spell mark, Targets targets) {
+    private static boolean worthItsSlot(Outlook outlook, Spell mark, Targets targets) {
+        Combatant self = outlook.self();
         Integer slot = firstSlotAtLeast(self, mark.level());
         Optional<CantripAttack> attack = bestCantripAttack(self, targets.damage());
         if (slot == null || attack.isEmpty() || !(mark.kind() instanceof SpellKind.Mark kind)
@@ -1206,7 +1289,7 @@ public final class TacticalPolicy {
         double worth = attack.get().hits() * perHit * rounds - slot * SLOT_PENALTY;
         double other = castable(self, false).stream()
                 .filter(cast -> cast.slotLevel() > 0)
-                .mapToDouble(cast -> choice(self, cast, targets, Footing.FREE).ev())
+                .mapToDouble(cast -> choice(outlook, cast, targets, Footing.FREE).ev())
                 .max()
                 .orElse(0);
         return worth > Math.max(0, other);
@@ -1344,6 +1427,27 @@ public final class TacticalPolicy {
     }
 
     /**
+     * The creature's action is spent, and on no attack: it went to a save action, mostly from where the creature stood, or to a
+     * spell of its stat block. One that fights hand to hand closes in with the movement it has left, as it does after any other
+     * action, so that it can strike on its next turn; whom it goes for is chosen anew, for the one it had in mind may have been
+     * felled. One that fights from afar has no business there.
+     */
+    private static void closeInForTheNextTurn(TurnApi api, MovementTactics moves, Targets before, TacticsWeights weights) {
+        List<Combatant> enemies = standing(before.enemies());
+        if (enemies.isEmpty() || fightsFromAfar(api.self())) {
+            return;
+        }
+        List<Combatant> toAttack = worthAttacking(enemies);
+        Combatant target = Picks.firstMax(toAttack, e -> scoreTarget(api, e, weights)).orElseThrow();
+        closeInAnew(api, moves, new Targets(enemies, toAttack, target));
+    }
+
+    /** Close in on whom the creature would attack from where it now stands, with its action spent. */
+    private static void closeInAnew(TurnApi api, MovementTactics moves, Targets targets) {
+        attackRangeFt(api.self(), targets.damage()).ifPresent(rangeFt -> moves.closeInAnew(targets.damage(), rangeFt, targets.toAttack()));
+    }
+
+    /**
      * A creature that something holds, and whose action is still there after the action step, tries to break free with
      * it: from where it is held it could do nothing to anybody. If it does, it closes in with the movement it then has.
      * A creature that can attack or cast from where it is held does that and stays held. Measured, that wins as often
@@ -1351,7 +1455,7 @@ public final class TacticalPolicy {
      */
     private static void breakFree(TurnApi api, MovementTactics moves, Targets targets) {
         if (api.self().isHeld() && api.resources().action() && api.escape()) {
-            attackRangeFt(api.self(), targets.damage()).ifPresent(rangeFt -> moves.afterEscaping(targets.damage(), rangeFt, targets.toAttack()));
+            closeInAnew(api, moves, targets);
         }
     }
 
@@ -1401,7 +1505,9 @@ public final class TacticalPolicy {
      * uses it instead when it is worth more than whichever of the two it would otherwise do; if it then cannot bring
      * anybody into the area, it does that after all. Its attacks then count for what they do this turn
      * ({@link #attacksThisTurn}): a dragon does not walk past the fighter beside it, its breath unspent, for the sake of
-     * claws that would be worth more at a wizard it cannot reach.
+     * claws that would be worth more at a wizard it cannot reach. A spell on itself, the action of a monster that can make itself
+     * Invisible, is weighed against all of that. After any of these it closes in for its next turn
+     * ({@link #closeInForTheNextTurn}): one that throws an Ice Storm from 64 ft would else have nobody in reach of its claws until then.
      *
      * <p>Whichever it means to do, it closes in for it on the creature it has in mind: the spell's target at the
      * spell's range, or the opponent it attacks at its routine's or weapon's range. When nothing can be done to that
@@ -1414,9 +1520,12 @@ public final class TacticalPolicy {
         ActionOptions options = actionOptions(api, targets, weights);
         SpellChoice spell = options.spell();
 
-        if (SaveActionTactics.usedForAction(api, moves, targets.damage(),
-                () -> doneThisTurn(api, moves, targets, options))) {
-            walkOn(api, moves, targets, weights);
+        DoubleSupplier otherwise = () -> doneThisTurn(api, moves, targets, options);
+        boolean isSpent = LegendaryTactics.castOnItself(api,
+                () -> Math.max(otherwise.getAsDouble(), SaveActionTactics.worthForAction(api, targets.damage())))
+                || SaveActionTactics.usedForAction(api, moves, targets.damage(), otherwise);
+        if (isSpent) {
+            closeInForTheNextTurn(api, moves, targets, weights);
             return;
         }
         if (options.casts()) {
@@ -1434,22 +1543,6 @@ public final class TacticalPolicy {
      */
     private static double doneThisTurn(TurnApi api, MovementTactics moves, Targets targets, ActionOptions options) {
         return options.casts() ? options.spell().ev() : attacksThisTurn(api, moves, targets);
-    }
-
-    /**
-     * The action went to a save action, from where the creature stood or after a walk. One that fights hand to hand then closes in
-     * with the movement it has left on whom it goes for, as it does after any other action, so that it can strike on its next turn.
-     * One that fights from afar has no business there.
-     */
-    private static void walkOn(TurnApi api, MovementTactics moves, Targets targets, TacticsWeights weights) {
-        Combatant self = api.self();
-        List<Combatant> toAttack = worthAttacking(standing(targets.enemies()));
-        if (toAttack.isEmpty() || fightsFromAfar(self)) {
-            return;
-        }
-        Combatant preferred = Picks.firstMax(toAttack, e -> scoreTarget(api, e, weights)).orElseThrow();
-        attackRangeFt(self, preferred)
-                .ifPresent(rangeFt -> moves.closeIn(moves.weaponTargetAnew(preferred, rangeFt, toAttack), rangeFt));
     }
 
     /**
@@ -1501,7 +1594,7 @@ public final class TacticalPolicy {
         double weaponEv = armed
                 ? turnDamage(self, here.against(target), savesOnceClose(api, target))
                 : NO_ATTACK;
-        SpellChoice spell = bestSpell(self, targets, here, api.resources().slotSpent());
+        SpellChoice spell = bestSpell(api, targets, here, api.resources().slotSpent());
         return new ActionOptions(weaponEv, spell);
     }
 
@@ -1571,7 +1664,7 @@ public final class TacticalPolicy {
         Footing here = Footing.of(api);
         return castable(api.self(), api.resources().slotSpent()).stream()
                 .flatMap(cast -> aimWithinReach(api, cast, enemies, toAttack, weights)
-                        .map(target -> aimedAt(api.self(), cast, target, enemies, here)).stream())
+                        .map(target -> aimedAt(api, cast, target, enemies, here)).stream())
                 .toList();
     }
 
@@ -1587,7 +1680,7 @@ public final class TacticalPolicy {
         int rangeFt = cast.spell().rangeFt();
         return bestWithin(api, toAttack, rangeFt, weights)
                 .map(best -> cast.spell().kind() instanceof SpellKind.Control ctl
-                        ? controlTargetFor(self, ctl, within(self, enemies, rangeFt), best)
+                        ? controlTargetFor(api, ctl, within(self, enemies, rangeFt), best)
                         : best);
     }
 
@@ -1604,7 +1697,7 @@ public final class TacticalPolicy {
                 .max()
                 .orElse(0);
         int spellFt = castable(self, api.resources().slotSpent()).stream()
-                .map(cast -> aimedAt(self, cast, target, enemies, Footing.FREE))
+                .map(cast -> aimedAt(api, cast, target, enemies, Footing.FREE))
                 .filter(choice -> choice.ev() > NO_ATTACK)
                 .mapToInt(SpellChoice::rangeFt)
                 .max()

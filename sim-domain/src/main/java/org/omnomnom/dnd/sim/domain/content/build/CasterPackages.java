@@ -18,6 +18,7 @@ import org.omnomnom.dnd.sim.domain.content.feature.DarkOnesBlessingFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.SlotRecoveryFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.SorcerousRestorationFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.WildShapeFeature;
+import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 
 /**

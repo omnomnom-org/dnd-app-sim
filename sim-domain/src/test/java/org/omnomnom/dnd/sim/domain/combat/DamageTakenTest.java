@@ -181,7 +181,7 @@ class DamageTakenTest {
     @CsvSource({"100, 0, 30", "4, 3, 7"})
     void anAuraTakesNoMoreThanWhoeverStartsItsTurnThereHas(int hp, int tempHp, int taken) {
         SaveAction heat = new SaveAction("Heat", SaveAction.Cost.NOTHING, new Area.Emanation(10), Ability.DEX, 30, Dice.of(0, 1, BLOW), DamageType.FIRE,
-                List.of(), true, false, new SaveAction.Usage.AtWill(), List.of(), null);
+                List.of(), true, false, new SaveAction.Usage.AtWill(), List.of(), null, null);
         Combatant elemental = new Combatant(victim("elemental", 100, 6).features(List.of(() -> new MonsterTraits.Emanates(heat, false))).build());
         Combatant hero = Skirmish.hero("hero", 100, at(5, 5));
         hero.setHp(hp);
@@ -253,7 +253,7 @@ class DamageTakenTest {
         hero.grantTempHp(tempHp);
         Skirmish skirmish = Skirmish.on(OPEN, hero, boss);
 
-        new LegendaryActions(skirmish.ctx(), skirmish.resolvers()).takeAfterTurnOf(hero, List.of(hero, boss));
+        new LegendaryActions(skirmish.ctx(), skirmish.resolvers(), c -> TurnPolicy.IDLE).takeAfterTurnOf(hero, List.of(hero, boss));
 
         assertThat(skirmish.of(CombatEvent.Legendary.class)).containsExactly(new CombatEvent.Legendary("boss", "hero", damage, taken));
         assertThat(hp + tempHp - hero.hp() - hero.tempHp()).isEqualTo(taken);

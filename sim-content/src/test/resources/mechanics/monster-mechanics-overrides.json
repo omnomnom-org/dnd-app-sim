@@ -56,6 +56,33 @@
     "Shape-Shift": ["vampire-bat", "vampire-mist", "vampire-vampire"]
   },
 
+  "strayRows": {
+    "note": "Rows of the seed that are no rows of the stat block. The generator takes them out, each for its reason.",
+    "ancient-copper-dragon": {
+      "Spike (level 5 version)": "A line break of the source gone wrong: a legendary option that says only 'The dragon can't take this action again until the start of its next turn', beside 'Mind Jolt. The dragon uses Spellcasting to cast Mind Spike (level 4 version)'. Mind Jolt is played at level 4, as its row has it."
+    }
+  },
+
+  "spells": {
+    "note": "What the seed's lists of monsters' spells do not settle. A spell in none of these groups is one that the engine should play.",
+    "setAside": [
+      {"reason": "knowledge and senses", "names": ["Detect Evil and Good", "Detect Magic", "Detect Thoughts", "Locate Object", "Scrying", "Speak with Animals", "Speak with Dead"]},
+      {"reason": "talk and bargains", "names": ["Sending", "Tongues", "Zone of Truth"]},
+      {"reason": "illusions that hurt nobody", "names": ["Disguise Self", "Major Image", "Minor Illusion", "Project Image"]},
+      {"reason": "weather and water", "names": ["Control Water", "Control Weather", "Water Breathing"]},
+      {"reason": "tricks and light: every fight is fought where all can see", "names": ["Light", "Mage Hand", "Prestidigitation", "Thaumaturgy", "Unseen Servant"]},
+      {"reason": "travel away from the fight", "names": ["Plane Shift", "Teleport", "Word of Recall"]},
+      {"reason": "a minute or longer to cast", "names": ["Augury", "Clairvoyance", "Commune", "Create Undead", "Find Familiar", "Geas", "Heroes' Feast", "Identify", "Legend Lore", "Raise Dead", "Resurrection"]},
+      {"reason": "against Celestials, Elementals, Fey, Fiends and Undead, or a curse: no hero is one of them, and no monster is under a curse", "names": ["Dispel Evil and Good", "Remove Curse"]},
+      {"reason": "a simplification: they would do something and the monster has better to do (docs/monster-fidelity.md)", "names": ["Dispel Magic", "Greater Restoration", "Modify Memory"]},
+      {"reason": "played by the text of the seed it would be played wrongly: the spell gives Temporary Hit Points equal to the Hit Points of the new form, and these monsters have it at will; what a stat block limits it to is not in the seed (docs/monster-fidelity.md)", "names": ["Shapechange"]}
+    ],
+    "attackBonusWorkedOut": {
+      "note": "The text prints a save DC and no attack bonus, and one of the spells is a spell attack: Scorching Ray. The bonus is worked out as the DC less 8, which is what every other stat block with both numbers has but for the adult bronze dragon (DC 17, +10).",
+      "slugs": ["adult-brass-dragon", "ancient-brass-dragon"]
+    }
+  },
+
   "saves": {
     "note": "Actions that force a saving throw without an attack roll. The generator reads them from their text and stops on what it cannot read; listed here is what the words of a row do not settle.",
     "sceneSetting": {

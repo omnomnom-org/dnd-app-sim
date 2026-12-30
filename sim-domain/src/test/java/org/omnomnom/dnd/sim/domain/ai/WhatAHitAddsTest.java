@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.within;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -27,13 +28,13 @@ import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
 import org.omnomnom.dnd.sim.domain.combat.ResourceSpec;
 import org.omnomnom.dnd.sim.domain.combat.Rider;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction;
+import org.omnomnom.dnd.sim.domain.combat.SpellMark;
 import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
-import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.content.feature.ColossusSlayerFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.DivineSmiteFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.FrenzyFeature;
@@ -43,6 +44,7 @@ import org.omnomnom.dnd.sim.domain.content.feature.RecklessAttackFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.SneakAttackFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.SteadyAimFeature;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterCatalog;
+import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.Condition;
@@ -161,6 +163,7 @@ class WhatAHitAddsTest {
         }
 
         assertThat(TacticalPolicy.worthOfATurn(monk, ASKER)).isCloseTo(blows * 0.6 * 10, within(CLOSE));
+        assertThat(TacticalPolicy.worthOfItsAttacks(monk, ASKER)).as("what there is to hinder").isCloseTo(blows * 0.6 * 10, within(CLOSE));
         assertThat(TacticalPolicy.threatOf(monk)).as("what a Haste has to work with").isEqualTo(10);
     }
 
@@ -233,6 +236,75 @@ class WhatAHitAddsTest {
 
         assertThat(TacticalPolicy.worthOfATurn(warlock, cursed)).isCloseTo(2 * (5.5 + 3.5) * 0.6, within(CLOSE));
         assertThat(TacticalPolicy.worthOfATurn(warlock, ASKER)).isCloseTo(2 * 5.5 * 0.6, within(CLOSE));
+    }
+
+    private static Combatant weakened(Combatant c) {
+        c.applyEffect(EffectSpec.of(MONSTER, "Weakening Breath", Ending.OPEN)
+                .limiting(Limits.NONE.withPenalties(new Limits.Penalties(0, null, false, true, Dice.of(1, 6)))));
+        return c;
+    }
+
+    /** 3.5 off each damage roll: of two blows for 10, of two rays for 5.5, and of the one roll of a Burning Hands for 10.5; and never below nothing. */
+    @Test
+    void whoeverIsWeakenedIsLessToBeFeared() {
+        assertThat(TacticalPolicy.worthOfATurn(weakened(fighter(Side.PARTY, 5, 5, 10)), ASKER)).isCloseTo(2 * 0.6 * 6.5, within(CLOSE));
+        assertThat(TacticalPolicy.worthOfATurn(weakened(fighter(Side.PARTY, 5, 5, 3)), ASKER)).isZero();
+        assertThat(TacticalPolicy.worthOfATurn(
+                weakened(new Combatant(casting(creature(HERO, Side.PARTY, 5, 5), 0, List.of(SpellCatalog.ELDRITCH_BLAST)).build())), ASKER))
+                .isCloseTo(2 * 0.6 * 2, within(CLOSE));
+        assertThat(TacticalPolicy.worthOfATurn(
+                weakened(new Combatant(casting(creature(HERO, Side.PARTY, 5, 5), 1, List.of(), SpellCatalog.BURNING_HANDS).build())), ASKER))
+                .isCloseTo(0.75 * 7, within(CLOSE));
+    }
+
+    private static AttackProfile.Builder spell(String name, int damage) {
+        return SureBlow.usual(AC, name, AttackKind.RANGED, damage, DamageType.ACID).rangeFt(60);
+    }
+
+    private static Combatant drakeWith(AttackProfile spell) {
+        return new Combatant(creature("drake", Side.ENEMY, 5, 5).attacks(List.of(spell))
+                .routines(List.of(new AttackRoutine(List.of(new AttackRoutine.Slot(List.of(spell)))))).build());
+    }
+
+    /**
+     * An attack that is a spell has more to it than its hit: an arrow for 10 and 4 later splashes for 5 on a miss, a shard for 6 bursts into
+     * 8 that half of those it catches avoid, and each of three rays is one. All of it counts once.
+     */
+    @Test
+    void theSpellAttackOfAMonsterCountsWithAllThatItDoes() {
+        SpellMark later = SpellMark.at(3).hurtingLater(new ExtraDamage(Dice.of(0, 1, 4), DamageType.ACID));
+        AttackProfile arrow = spell("Arrow", 10).casting(new AttackProfile.Casting(later, 1, true, null)).build();
+        SaveAction burst = new SaveAction("Shard", SaveAction.Cost.NOTHING, new Area.Sphere(5, 60), Ability.DEX, 15, Dice.of(0, 1, 8), DamageType.COLD,
+                List.of(), false, false, new SaveAction.Usage.AtWill(), List.of(), null, SpellMark.at(1));
+        AttackProfile shard = spell("Shard", 6).casting(new AttackProfile.Casting(SpellMark.at(1), 1, false, burst)).build();
+        AttackProfile rays = spell("Rays", 5).casting(new AttackProfile.Casting(SpellMark.at(2), 3)).build();
+
+        assertThat(TacticalPolicy.worthOfATurn(drakeWith(arrow), ASKER)).isCloseTo(0.6 * 14 + 0.4 * 5, within(CLOSE));
+        assertThat(TacticalPolicy.worthOfATurn(drakeWith(shard), ASKER)).isCloseTo(0.6 * 6 + 0.5 * 8, within(CLOSE));
+        assertThat(TacticalPolicy.worthOfATurn(drakeWith(rays), ASKER)).isCloseTo(0.6 * 15, within(CLOSE));
+        assertThat(TacticalPolicy.worthOfATurn(weakened(drakeWith(rays)), ASKER)).isCloseTo(0.6 * 3 * 1.5, within(CLOSE));
+    }
+
+    /** What spoils its attacks spoils what comes with them, and what it would do without an attack roll not. */
+    @Test
+    void whatIsThereToHinderIsTheAttacksWithAllThatComesOnTop() {
+        assertThat(TacticalPolicy.worthOfItsAttacks(new Combatant(barbarian(Side.PARTY, 5, 5, 1).build()), ASKER))
+                .isCloseTo(2 * 0.6 * (10 + RAGE) + 0.84 * 7, within(CLOSE));
+    }
+
+    /**
+     * A breath that hinders Strength for a minute takes two fifths of two turns from half of those it catches: 8.1 of a barbarian that can rage and
+     * 4.8 of one that cannot, against a claw for 6.
+     */
+    @ParameterizedTest
+    @CsvSource({"1, 1", "0, 0"})
+    void aBreathThatWeakensIsWorthTheRageItHinders(int rages, int breaths) {
+        Rider weakens = new Rider(Set.of(), Rider.Until.MINUTE, null, Limits.NONE.withPenalties(new Limits.Penalties(0, null, false, true, null)), null, false);
+        SaveAction breath = new SaveAction("Breath", SaveAction.Cost.ACTION, new Area.Emanation(30), Ability.STR, 15, null, null, List.of(),
+                false, false, new SaveAction.Usage.AtWill(), List.of(weakens), null, null);
+        Combatant beast = new Combatant(creature("beast", Side.ENEMY, 6, 5)
+                .attacks(List.of(SureBlow.usual(AC, "Claw", AttackKind.MELEE, 10, DamageType.SLASHING).build())).saveActions(List.of(breath)).build());
+        assertThat(turnOf(beast, new Combatant(barbarian(Side.PARTY, 5, 5, rages).build())).of(CombatEvent.AbilityUse.class)).hasSize(breaths);
     }
 
     // ---- whom a monster attacks ----------------------------------------------------------------
@@ -417,7 +489,7 @@ class WhatAHitAddsTest {
 
     private static Combatant beast(int claw) {
         SaveAction roar = new SaveAction("Roar", SaveAction.Cost.ACTION, new Area.Emanation(30), Ability.WIS, 15, null, null, List.of(),
-                false, false, new SaveAction.Usage.AtWill(), List.of(Rider.of(Condition.STUNNED, Rider.Until.END_OF_SOURCE_TURN)), null);
+                false, false, new SaveAction.Usage.AtWill(), List.of(Rider.of(Condition.STUNNED, Rider.Until.END_OF_SOURCE_TURN)), null, null);
         return new Combatant(creature("beast", Side.ENEMY, 6, 5)
                 .attacks(List.of(SureBlow.usual(AC, "Claw", AttackKind.MELEE, claw, DamageType.SLASHING).build())).saveActions(List.of(roar)).build());
     }
@@ -543,7 +615,7 @@ class WhatAHitAddsTest {
     @CsvSource({"1, 0", "0, 1"})
     void aBreathIsWeighedAgainstTheWholeTurn(int rages, int breaths) {
         SaveAction breath = new SaveAction("Breath", SaveAction.Cost.ACTION, new Area.Cone(15), Ability.DEX, 12, Dice.of(0, 1, 22), DamageType.FIRE,
-                List.of(), true, false, new SaveAction.Usage.AtWill(), List.of(), null);
+                List.of(), true, false, new SaveAction.Usage.AtWill(), List.of(), null, null);
         Combatant barbarian = new Combatant(barbarian(Side.PARTY, 5, 5, rages).saveActions(List.of(breath)).build());
 
         assertThat(turnOf(barbarian, monster()).of(CombatEvent.AbilityUse.class).stream().filter(use -> use.ability().equals("Breath"))).hasSize(breaths);

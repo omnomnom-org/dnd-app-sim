@@ -2,7 +2,6 @@ package org.omnomnom.dnd.sim.domain.combat;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
@@ -26,6 +25,16 @@ final class MovementResolver {
         this.ctx = ctx;
         this.weapons = weapons;
         this.effects = effects;
+    }
+
+    /** How {@code self} may cross the grid right now ({@link TurnApi#passage}). */
+    Passage passageOf(Combatant self) {
+        return MovementRules.passageFor(ctx, self);
+    }
+
+    /** Who would strike at {@code self} if it walked out of their reach now ({@link TurnApi#threats}). */
+    List<Threat> threatsTo(Combatant self) {
+        return MovementRules.threatsTo(ctx, self);
     }
 
     /**
@@ -95,12 +104,7 @@ final class MovementResolver {
 
     /** Whether going from one cell to the other brings {@code c} nearer to a creature it is Frightened of and that is not dead. */
     private boolean comesNearerToItsFear(Combatant c, Cell from, Cell to) {
-        if (!c.hasCondition(Condition.FRIGHTENED)) {
-            return false;
-        }
-        return c.effects().sourcesOf(Condition.FRIGHTENED).stream()
-                .map(ctx.roster()::find).flatMap(Optional::stream)
-                .filter(feared -> !feared.dead())
+        return MovementRules.fearedBy(ctx, c).stream()
                 .anyMatch(feared -> ctx.grid().distanceFt(to, feared.position()) < ctx.grid().distanceFt(from, feared.position()));
     }
 

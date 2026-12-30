@@ -2,14 +2,18 @@ package org.omnomnom.dnd.sim.domain.ai;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
@@ -19,16 +23,18 @@ import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
 import org.omnomnom.dnd.sim.domain.combat.EffectSpec;
 import org.omnomnom.dnd.sim.domain.combat.Encounter;
 import org.omnomnom.dnd.sim.domain.combat.Ending;
+import org.omnomnom.dnd.sim.domain.combat.ExtraDamage;
 import org.omnomnom.dnd.sim.domain.combat.Limits;
 import org.omnomnom.dnd.sim.domain.combat.Rider;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction;
+import org.omnomnom.dnd.sim.domain.combat.SpellMark;
 import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
-import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
+import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.Condition;
@@ -42,7 +48,8 @@ import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
 
 /**
  * What a turn of a creature is worth, by which the others choose whom to attack and whose turns to deny: the more of its
- * attacks, six in ten of which hit, and of the damage spell that is expected to do most to one creature.
+ * attacks, six in ten of which hit, and of the damage spell that is expected to do most to one creature. For what it is worth to
+ * deny, the breaths and the spells of a monster count too.
  */
 class WorthOfATurnTest {
 
@@ -239,13 +246,36 @@ class WorthOfATurnTest {
     @CsvSource({"3, 17, true", "3, 18, false", "0, 17, false", "0, 5, true", "0, 6, false"})
     void anActionThatStunsIsWorthTheTurnsItDenies(int highestSlot, int claw, boolean roars) {
         SaveAction roar = new SaveAction("Roar", SaveAction.Cost.ACTION, new Area.Emanation(30), Ability.WIS, 15, null, null, List.of(),
-                false, false, new SaveAction.Usage.AtWill(), List.of(Rider.of(Condition.STUNNED, Rider.Until.END_OF_SOURCE_TURN)), null);
+                false, false, new SaveAction.Usage.AtWill(), List.of(Rider.of(Condition.STUNNED, Rider.Until.END_OF_SOURCE_TURN)), null, null);
         Combatant beast = new Combatant(creature("beast", Side.ENEMY, 6, 5).attacks(List.of(sword(claw))).saveActions(List.of(roar)).build());
 
         EventLog log = turnOf(beast, wizard(highestSlot));
 
         assertThat(log.of(CombatEvent.AbilityUse.class)).hasSize(roars ? 1 : 0);
         assertThat(log.of(CombatEvent.Attack.class)).hasSize(roars ? 0 : 1);
+    }
+
+    /** A Glare that frightens for a minute whoever fails, half of them: worth two fifths of two turns of the victim's attacks, half the time. */
+    private static boolean glaresRatherThanClaws(int claw, Combatant victim) {
+        SaveAction glare = new SaveAction("Glare", SaveAction.Cost.ACTION, new Area.Emanation(30), Ability.WIS, 15, null, null, List.of(),
+                false, false, new SaveAction.Usage.AtWill(), List.of(Rider.of(Condition.FRIGHTENED, Rider.Until.MINUTE)), null, null);
+        Combatant beast = new Combatant(creature("beast", Side.ENEMY, 6, 5).attacks(List.of(sword(claw))).saveActions(List.of(glare)).build());
+        return turnOf(beast, victim).of(CombatEvent.Attack.class).isEmpty();
+    }
+
+    /**
+     * Fear takes nothing from a Fireball, which asks for a save: of a wizard that has nothing else there is the staff to spoil, 2.4 a
+     * turn. A Fire Bolt is an attack, 6.6, and so are the four rays that the slot of the Fireball would pay for, 16.8. The glare is
+     * worth two fifths of that, and the claw it is weighed against hits six times in ten.
+     */
+    @ParameterizedTest
+    @CsvSource({"Fireball, 1, 2", "Fire Bolt, 4, 5", "Scorching Ray, 11, 12"})
+    void whatHindersAttacksIsWorthNothingAgainstASpellThatAsksForASave(String best, int less, int more) {
+        List<Spell> cantrips = best.equals("Fireball") ? List.of() : List.of(SpellCatalog.FIRE_BOLT);
+        Spell[] spells = best.equals("Scorching Ray") ? new Spell[] {SpellCatalog.FIREBALL, SpellCatalog.SCORCHING_RAY} : new Spell[] {SpellCatalog.FIREBALL};
+
+        assertThat(glaresRatherThanClaws(less, caster(hero(WIZARD, 5, 5), 3, cantrips, spells))).isTrue();
+        assertThat(glaresRatherThanClaws(more, caster(hero(WIZARD, 5, 5), 3, cantrips, spells))).isFalse();
     }
 
     /**
@@ -263,5 +293,123 @@ class WorthOfATurnTest {
         EventLog log = turnOf(mage, fighter(6, 6), sleeper);
 
         assertThat(log.of(CombatEvent.SpellCast.class)).extracting(CombatEvent.SpellCast::spell).containsExactly(cast);
+    }
+
+    // ---- a turn that a breath or a monster's spell makes dear ------------------------------------
+
+    private static final SaveAction.Usage AT_WILL = new SaveAction.Usage.AtWill();
+    private static final String DRAKE = "drake";
+    private static final String KNIGHT = "knight";
+
+    /** An action of its own at whoever is within 60 ft, for that much Fire damage or half of it. */
+    private static SaveAction breath(int damage, SaveAction.Cost cost, boolean half, SaveAction.Usage usage, SaveAction.TargetState needs, SpellMark mark) {
+        return new SaveAction("Breath", cost, new Area.Single(60), Ability.DEX, 15, Dice.of(0, 1, damage), DamageType.FIRE, List.of(),
+                half, false, usage, List.of(), needs, mark);
+    }
+
+    private static SaveAction breath(int damage) {
+        return breath(damage, SaveAction.Cost.ACTION, true, AT_WILL, null, null);
+    }
+
+    private static SpellMark andLater(int damage) {
+        return SpellMark.at(4).hurtingLater(new ExtraDamage(Dice.of(0, 1, damage), DamageType.ACID));
+    }
+
+    /** What to compare with: the knight beside it hits for 30, and is worth 18 a turn. */
+    private static Stream<Arguments> breaths() {
+        SaveAction.Cost action = SaveAction.Cost.ACTION;
+        return Stream.of(
+                arguments("three quarters of 23", breath(23), KNIGHT),
+                arguments("three quarters of 25", breath(25), DRAKE),
+                arguments("half of 35, which a success avoids", breath(35, action, false, AT_WILL, null, null), KNIGHT),
+                arguments("half of 37, which a success avoids", breath(37, action, false, AT_WILL, null, null), DRAKE),
+                arguments("three quarters of 23, and half of 1 later", breath(23, action, true, AT_WILL, null, andLater(1)), KNIGHT),
+                arguments("three quarters of 23, and half of 2 later", breath(23, action, true, AT_WILL, null, andLater(2)), DRAKE),
+                arguments("one beside its action", breath(60, SaveAction.Cost.BONUS_ACTION, true, AT_WILL, null, null), KNIGHT),
+                arguments("one for somebody Prone", breath(60, action, true, AT_WILL, SaveAction.TargetState.PRONE, null), KNIGHT));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("breaths")
+    void aHoldGoesToTheDrakeWhoseBreathIsWorthMoreThanTheKnightsSword(String what, SaveAction breath, String held) {
+        Combatant knight = unwise(creature(KNIGHT, Side.ENEMY, 9, 4).attacks(List.of(sword(30))));
+        Combatant drake = unwise(creature(DRAKE, Side.ENEMY, 9, 6).attacks(List.of(sword(10))).saveActions(List.of(breath)));
+
+        turnOf(caster(hero("cleric", 5, 5), 2, List.of(), SpellCatalog.HOLD_PERSON), knight, drake);
+
+        assertThat(List.of(knight, drake)).filteredOn(c -> c.hasCondition(Condition.PARALYZED)).extracting(Combatant::id).containsExactly(held);
+    }
+
+    /** The last it lists is the weakest. */
+    @Test
+    void theBestOfItsBreathsCounts() {
+        SaveAction puff = new SaveAction("Puff", SaveAction.Cost.ACTION, new Area.Single(60), Ability.DEX, 15, Dice.of(0, 1, 5), DamageType.COLD, List.of(),
+                true, false, AT_WILL, List.of(), null, null);
+        Combatant knight = unwise(creature(KNIGHT, Side.ENEMY, 9, 4).attacks(List.of(sword(30))));
+        Combatant drake = unwise(creature(DRAKE, Side.ENEMY, 9, 6).attacks(List.of(sword(10))).saveActions(List.of(breath(25), puff)));
+
+        turnOf(caster(hero("cleric", 5, 5), 2, List.of(), SpellCatalog.HOLD_PERSON), knight, drake);
+
+        assertThat(drake.hasCondition(Condition.PARALYZED)).isTrue();
+    }
+
+    private static Combatant unwise(CombatantSpec.Builder creature) {
+        return new Combatant(creature.saveBonuses(Map.of(Ability.WIS, -50)).build());
+    }
+
+    /** The drake breathes before the cleric's turn. What it can do again on its next turn is what it is held for, and a breath of once a day is over. */
+    @ParameterizedTest
+    @CsvSource({"true, drake", "false, knight"})
+    void aBreathThatIsSpentIsNotFeared(boolean again, String held) {
+        SaveAction breath = breath(40, SaveAction.Cost.ACTION, true, again ? AT_WILL : new SaveAction.Usage.PerDay(1), null, null);
+        Combatant knight = unwise(creature(KNIGHT, Side.ENEMY, 9, 4).attacks(List.of(sword(30))));
+        Combatant drake = unwise(CombatantSpec.builder(DRAKE, DRAKE, Side.ENEMY, 5, AbilityScores.of(10, 200, 10, 10, 10, 10), AC, 100)
+                .position(new Cell(9, 6)).attacks(List.of(sword(10))).saveActions(List.of(breath)));
+        Combatant cleric = caster(hero("cleric", 5, 5), 2, List.of(), SpellCatalog.HOLD_PERSON);
+        TurnPolicy breathes = api -> api.useSaveAction(breath, cleric.position());
+        Map<String, TurnPolicy> policies = Map.of(DRAKE, breathes, "cleric", TacticalPolicy.DEFAULT);
+        EventLog log = new EventLog();
+        Encounter fight = Encounter.builder(Grid.open(20, 12), List.of(cleric, knight, drake), new LabeledRandom(11))
+                .policyFor(c -> policies.getOrDefault(c.id(), TurnPolicy.IDLE)).sink(log).build();
+        fight.rollInitiative();
+
+        fight.runRound();
+
+        assertThat(log.of(CombatEvent.AbilityUse.class)).extracting(CombatEvent.AbilityUse::source).containsExactly(DRAKE);
+        assertThat(List.of(knight, drake)).filteredOn(c -> c.hasCondition(Condition.PARALYZED)).extracting(Combatant::id).containsExactly(held);
+    }
+
+    /** Nor does fear take anything from a breath: the drake that bites for 6 a turn and breathes for 30 is glared at for its bite. */
+    @Test
+    void whatHindersAttacksIsWorthNothingAgainstABreath() {
+        assertThat(glaresRatherThanClaws(3, drakeThatBreathes())).isTrue();
+        assertThat(glaresRatherThanClaws(5, drakeThatBreathes())).isFalse();
+    }
+
+    private static Combatant drakeThatBreathes() {
+        return new Combatant(hero(DRAKE, 5, 5).attacks(List.of(sword(10))).saveActions(List.of(breath(40))).build());
+    }
+
+    /** Whom to attack is asked of its attacks and the spells it has slots for alone: the knight, though the drake breathes for more. */
+    @Test
+    void noBreathMakesAnybodyATarget() {
+        Combatant knight = new Combatant(creature(KNIGHT, Side.ENEMY, 7, 5).attacks(List.of(sword(20))).build());
+        Combatant drake = new Combatant(creature(DRAKE, Side.ENEMY, 5, 5).attacks(List.of(sword(10))).saveActions(List.of(breath(100))).build());
+
+        assertThat(attackedBy(new Combatant(hero(FIGHTER, 6, 5).attacks(List.of(sword(5))).build()), drake, knight)).containsExactly(KNIGHT);
+    }
+
+    /** A Fireball at a knight does 42 and costs a slot, 4.5. The drake that sleeps beside it would breathe for 30 a turn, or bite for 6. */
+    @ParameterizedTest
+    @CsvSource({"true, Fire Bolt", "false, Fireball"})
+    void aSleepingDrakeIsLeftAsleepForItsBreath(boolean breathes, String cast) {
+        Combatant wizard = caster(hero(WIZARD, 15, 5), 3, List.of(SpellCatalog.FIRE_BOLT), SpellCatalog.FIREBALL);
+        Combatant drake = new Combatant(creature(DRAKE, Side.ENEMY, 5, 5).attacks(List.of(sword(10)))
+                .saveActions(breathes ? List.of(breath(40)) : List.of()).build());
+        drake.applyEffect(EffectSpec.of(WIZARD, "Hypnotic Pattern", new Ending.Rounds(10), Condition.INCAPACITATED)
+                .limiting(Limits.NONE.withSpeed(Limits.Speed.ZERO).endingOnDamage()).heldBy(WIZARD));
+        Combatant knight = new Combatant(creature(KNIGHT, Side.ENEMY, 6, 6).attacks(List.of(sword(30))).build());
+
+        assertThat(turnOf(wizard, knight, drake).of(CombatEvent.SpellCast.class)).extracting(CombatEvent.SpellCast::spell).containsExactly(cast);
     }
 }

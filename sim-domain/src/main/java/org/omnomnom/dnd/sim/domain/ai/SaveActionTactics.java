@@ -1,14 +1,16 @@
 package org.omnomnom.dnd.sim.domain.ai;
 
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.DoubleSupplier;
+import org.omnomnom.dnd.sim.domain.combat.Aim;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.Conditions;
+import org.omnomnom.dnd.sim.domain.combat.Limits;
+import org.omnomnom.dnd.sim.domain.combat.Outlook;
 import org.omnomnom.dnd.sim.domain.combat.Rider;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction;
 import org.omnomnom.dnd.sim.domain.combat.TurnApi;
@@ -52,9 +54,11 @@ import org.omnomnom.dnd.sim.domain.grid.GridMath;
  *   <li>A creature does not hold back a limited action (Recharge, so many a day) for a better moment, nor try its
  *       second-best save action when the best turns out not to be usable.
  *   <li>A creature with no attacks does not move while its save actions are spent.
- *   <li>Other creatures gauge what there is to fear of a monster by its attacks and its damage spells, not by its save actions.
+ *   <li>Whom to attack is chosen by attacks and the spells of a caster with slots, not by save actions; those count for what a
+ *       turn is worth to deny ({@link #feared}), one creature caught.
  *   <li>An action whose failed save only slows its victims, takes their Reactions or leaves them one of their action and
- *       their Bonus Action is worth nothing beside its damage, and one without damage is then not used.
+ *       their Bonus Action is worth nothing beside its damage, and one without damage is then not used. The same goes for one
+ *       that lowers their Armor Class, their attack rolls or their saves to keep a concentration.
  *   <li>A creature that also casts spells, and closes in for a save action it then does not use, can be left with
  *       nothing to do that turn: a control spell is aimed at the most dangerous enemy rather than at the target the
  *       creature closed in on, and may be out of range with no movement left. No creature has both spells and save
@@ -73,19 +77,23 @@ final class SaveActionTactics {
     /**
      * A use of a save action that the creature has in mind.
      *
-     * @param aim the cell to aim at from where the creature stands; null when no aim catches anybody from there, and
-     *     the creature would have to close in on its target first
+     * @param aims the cell to aim at from where the creature stands, or one for each creature that a spell for several is aimed
+     *     at; empty when no aim catches anybody from there, and the creature would have to close in on its target first
      * @param value what it expects of the use, in damage
      */
-    private record Plan(SaveAction action, Cell aim, double value) {
+    private record Plan(SaveAction action, List<Cell> aims, double value) {
+
+        static Plan of(SaveAction action, Aim aim) {
+            return new Plan(action, aim.cells(), aim.value());
+        }
 
         /** A use that is only hoped for: worth {@code value} once the creature has closed in on its target. */
         static Plan onceClose(SaveAction action, double value) {
-            return new Plan(action, null, value);
+            return new Plan(action, List.of(), value);
         }
 
         boolean catchesSomebodyFromHere() {
-            return aim != null;
+            return !aims.isEmpty();
         }
     }
 
@@ -101,7 +109,7 @@ final class SaveActionTactics {
      * again, against what the creature would otherwise do from there: a limited action is not spent on a bystander worth
      * less than an attack.
      *
-     * <p>Returns whether a save action was used. When none was (none is ready, none is worth more, or after closing
+     * <p>Returns whether one was used. When none was (none is ready, none is worth more, or after closing
      * in no aim is worth more) the action is still there to attack with, though the creature may have moved.
      *
      * @param otherwise what the creature expects this turn, from where it stands when it is asked, of the attacks or the spell it
@@ -112,15 +120,24 @@ final class SaveActionTactics {
         if (ready.isEmpty()) {
             return false;
         }
-        List<Plan> plans = ready.stream().map(action -> fromHereOrOnceClose(api, action, damageTarget)).toList();
-        Plan best = Picks.firstMax(plans, Plan::value).orElseThrow();
+        Plan best = bestOf(api, ready, damageTarget).orElseThrow();
         if (!isWorthMoreThan(otherwise, best)) {
             return false;
         }
         Optional<Plan> aimed = best.catchesSomebodyFromHere()
                 ? Optional.of(best)
                 : afterClosingIn(api, moves, best.action(), damageTarget).filter(plan -> isWorthMoreThan(otherwise, plan));
-        return aimed.isPresent() && api.useSaveAction(aimed.get().action(), aimed.get().aim()).isPresent();
+        return aimed.isPresent() && api.useSaveAction(aimed.get().action(), aimed.get().aims()).isPresent();
+    }
+
+    /** The one that is worth most before the creature has moved, the first of equals. */
+    private static Optional<Plan> bestOf(TurnApi api, List<SaveAction> ready, Combatant damageTarget) {
+        return Picks.firstMax(ready.stream().map(action -> fromHereOrOnceClose(api, action, damageTarget)).toList(), Plan::value);
+    }
+
+    /** What the best of the save actions that {@link #usedForAction} would weigh is worth; 0 when none is ready. */
+    static double worthForAction(TurnApi api, Combatant damageTarget) {
+        return bestOf(api, ready(api, SaveAction.Cost.ACTION), damageTarget).map(Plan::value).orElse(0.0);
     }
 
     /** Nor is an action used that would do nothing, by a creature with nothing better to do. */
@@ -142,8 +159,8 @@ final class SaveActionTactics {
      * After the action: use the bonus-action save action that is worth the most from where the creature stands, the
      * first of equals. Nothing happens when none is ready, none catches anybody, or the bonus action is spent.
      *
-     * <p>The policy comes here only on a turn that got as far as attacking or casting. A turn whose action went to a
-     * heal or a buff ends before this step, as it does before the policy's other bonus-action steps.
+     * <p>The policy comes here only on a turn that got as far as attacking or casting. A turn whose action went to a heal or
+     * a buff ends before this step, as it does before the policy's other bonus-action steps.
      */
     static void useForBonusAction(TurnApi api) {
         List<SaveAction> ready = ready(api, SaveAction.Cost.BONUS_ACTION);
@@ -152,7 +169,7 @@ final class SaveActionTactics {
         }
         List<Plan> plans = ready.stream().map(action -> bestAim(api, action)).flatMap(Optional::stream)
                 .filter(plan -> plan.value() > 0).toList();
-        Picks.firstMax(plans, Plan::value).ifPresent(best -> api.useSaveAction(best.action(), best.aim()));
+        Picks.firstMax(plans, Plan::value).ifPresent(best -> api.useSaveAction(best.action(), best.aims()));
     }
 
     // ---- as a part of a routine ----------------------------------------------------------------
@@ -170,7 +187,7 @@ final class SaveActionTactics {
     static boolean usedInRoutine(TurnApi api, List<SaveAction> actions, Combatant attacked, double otherwise) {
         return bestFromHere(api, actions, attacked)
                 .filter(best -> best.value() > otherwise)
-                .filter(best -> api.useInRoutine(best.action(), best.aim()).isPresent())
+                .filter(best -> api.useInRoutine(best.action(), best.aims()).isPresent())
                 .isPresent();
     }
 
@@ -211,9 +228,7 @@ final class SaveActionTactics {
 
     /** What the action is worth against {@code target} alone, aimed at it from here or once the creature has closed in on it. */
     private static double worthTo(TurnApi api, SaveAction action, Combatant target) {
-        return api.saveActionVictims(action, target.position()).contains(target)
-                ? worth(api.self(), action, target)
-                : worthOnceClose(api, action, target);
+        return aimedAt(api, action, target).map(Plan::value).orElseGet(() -> worthOnceClose(api, action, target));
     }
 
     private static Optional<Plan> bestFromHere(TurnApi api, List<SaveAction> actions, Combatant attacked) {
@@ -224,14 +239,12 @@ final class SaveActionTactics {
     }
 
     private static boolean isForOne(SaveAction action) {
-        return action.area() instanceof Area.Single;
+        return action.area() instanceof Area.Single each && each.creatures() == 1;
     }
 
     /** The action aimed at {@code target}; empty when it does not catch it from where the creature stands. */
     private static Optional<Plan> aimedAt(TurnApi api, SaveAction action, Combatant target) {
-        return api.saveActionVictims(action, target.position()).contains(target)
-                ? Optional.of(new Plan(action, target.position(), worth(api.self(), action, target)))
-                : Optional.empty();
+        return Aim.at(api, action, target, victim -> worth(api, action, victim)).map(aim -> Plan.of(action, aim));
     }
 
     /** Those of {@code actions} whose limits let the creature use them now. The engine is not asked about none. */
@@ -264,66 +277,125 @@ final class SaveActionTactics {
     private static double worthOnceClose(TurnApi api, SaveAction action, Combatant damageTarget) {
         int distanceFt = GridMath.distanceFt(api.self().position(), damageTarget.position());
         boolean closerChangesNothing = distanceFt <= action.area().aimedReachFt() || !action.mayTarget(api.self(), damageTarget);
-        return closerChangesNothing ? 0 : worth(api.self(), action, damageTarget);
+        return closerChangesNothing ? 0 : worth(api, action, damageTarget);
+    }
+
+    /** The aim that makes the action worth the most from where the creature stands; empty when no aim catches anybody. */
+    private static Optional<Plan> bestAim(TurnApi api, SaveAction action) {
+        return Aim.best(api, action, victim -> worth(api, action, victim)).map(aim -> Plan.of(action, aim));
     }
 
     /**
-     * The aim that makes the action worth the most from where the creature stands, among the cells of the conscious
-     * opponents; the first of equally good aims wins. Empty when no aim catches anybody.
+     * What one creature caught is worth: the damage expected of it, but no more than it has left, and the rest. A spell that asks
+     * for concentration is worth nothing to a creature that concentrates: it lets go of nothing that it holds.
      */
-    private static Optional<Plan> bestAim(TurnApi api, SaveAction action) {
-        List<Plan> plans = new ArrayList<>();
-        for (Combatant opponent : api.enemies()) {
-            Cell aim = opponent.position();
-            List<Combatant> caught = api.saveActionVictims(action, aim);
-            if (!caught.isEmpty()) {
-                plans.add(new Plan(action, aim, caught.stream().mapToDouble(c -> worth(api.self(), action, c)).reduce(0, Double::sum)));
-            }
-        }
-        return Picks.firstMax(plans, Plan::value);
+    static double worth(Outlook outlook, SaveAction action, Combatant victim) {
+        return worth(outlook, action, victim, victim.hp());
     }
 
-    /** What one creature caught is worth: the damage expected of it, but no more than it has left, and the rest. */
-    private static double worth(Combatant self, SaveAction action, Combatant victim) {
-        return Math.min(expectedDamage(action, victim), victim.hp()) + worthBeyondDamage(self, action, victim);
+    /** The same without the end that its Hit Points put to it: which of two is hurt the most, not what comes of it. */
+    static double worthWhateverItHasLeft(Outlook outlook, SaveAction action, Combatant victim) {
+        return worth(outlook, action, victim, Double.MAX_VALUE);
+    }
+
+    private static double worth(Outlook outlook, SaveAction action, Combatant victim, double mostDamage) {
+        if (action.needsConcentration() && outlook.self().concentratingOn() != null) {
+            return 0;
+        }
+        return Math.min(expectedDamage(action, victim), mostDamage) + worthBeyondDamage(outlook, action, victim);
     }
 
     /**
      * What a failed save does to the creature beyond damage, in damage prevented, as the policy values a control spell:
-     * what its turns are worth ({@link TacticalPolicy#worthOfATurn}) while the effect lasts (one for an effect that ends with
-     * somebody's next turn, else the two a control is assumed to deny), at the assumed chance that it fails. All of that is
-     * denied by an effect that keeps it from acting, two fifths by one that puts its attacks at a Disadvantage or gives
-     * others Advantage against it, nothing by any other; and nothing by conditions it has already or is immune to, nor on
-     * a creature that cannot act as it is: its turns are denied already.
+     * what its turns are worth while the effect lasts ({@link #turns}), at the assumed chance that it fails. An effect that keeps it
+     * from acting, or has it grovel or run with somewhere to run to, denies whole turns ({@link TacticalPolicy#worthOfATurn(Outlook,
+     * Combatant)}). One that puts its attacks at a Disadvantage or gives others Advantage against it denies two fifths of its attacks,
+     * of those with a weapon or a spell ({@link TacticalPolicy#worthOfItsAttacks}), and nothing of a spell that asks for a save. One that
+     * weakens it denies what {@link #weakening} says, and any other nothing. Nothing is denied by conditions it has already or is
+     * immune to, nor on a creature that cannot act as it is: its turns are denied already.
      */
-    private static double worthBeyondDamage(Combatant self, SaveAction action, Combatant victim) {
+    private static double worthBeyondDamage(Outlook outlook, SaveAction action, Combatant victim) {
         if (!Conditions.canAct(victim)) {
             return 0;
         }
         double worth = 0;
         for (Rider rider : action.onFail()) {
             if (!rider.isNothingNewTo(victim)) {
-                worth += TacticalPolicy.ASSUMED_SAVE_FAIL * turns(rider) * shareDenied(rider) * TacticalPolicy.worthOfATurn(victim, self);
+                double denied = denied(outlook, rider, victim) + weakening(outlook, rider.limits().penalties(), victim);
+                worth += TacticalPolicy.ASSUMED_SAVE_FAIL * turns(outlook, rider, victim) * denied;
             }
         }
         return worth;
     }
 
-    private static double turns(Rider rider) {
-        return rider.until() == Rider.Until.MINUTE || rider.until() == Rider.Until.OPEN ? TacticalPolicy.ROUNDS_DENIED : 1;
+    /**
+     * What an effect takes off a turn of the creature's attacks by weakening it, at the assumed chance that they hit: two fifths of
+     * them when it hinders the Strength of one that strikes with Strength, and what comes off a damage roll for each of them.
+     */
+    private static double weakening(Outlook outlook, Limits.Penalties penalties, Combatant victim) {
+        boolean hinders = penalties.strength() && TacticalPolicy.strikesWithStrength(victim);
+        double hindered = hinders ? SHARE_HINDERED * TacticalPolicy.attacksAsFeared(victim, outlook.self()) : 0;
+        double lessDamage = penalties.damage() == null ? 0 : penalties.damage().mean() * TacticalPolicy.attacksOf(victim);
+        return (hindered + lessDamage) * TacticalPolicy.ASSUMED_HIT;
     }
 
-    private static double shareDenied(Rider rider) {
-        if (!Collections.disjoint(rider.conditions(), Conditions.INCAPACITATING)) {
-            return 1;
+    /**
+     * How many turns of the creature an effect lasts: the two that a control is assumed to deny, or one for what ends with
+     * somebody's next turn. What ends with the next turn of the creature that uses the action takes none from an opponent that has
+     * no turn before that one, which is so of some when the action is used at the end of somebody else's turn.
+     */
+    private static double turns(Outlook outlook, Rider rider, Combatant victim) {
+        return switch (rider.until()) {
+            case MINUTE, OPEN -> TacticalPolicy.ROUNDS_DENIED;
+            case START_OF_SOURCE_TURN, END_OF_SOURCE_TURN -> outlook.actsBefore(victim, outlook.self()) ? 1 : 0;
+            case START_OF_TARGET_TURN, END_OF_TARGET_TURN, END_OF_THIS_TURN -> 1;
+        };
+    }
+
+    /** What the effect denies of one turn of the creature. */
+    private static double denied(Outlook outlook, Rider rider, Combatant victim) {
+        if (!Collections.disjoint(rider.conditions(), Conditions.INCAPACITATING) || takesTheTurn(outlook, rider.limits().compulsion(), victim)) {
+            return TacticalPolicy.worthOfATurn(outlook, victim);
         }
-        return Collections.disjoint(rider.conditions(), HINDERING) ? 0 : SHARE_HINDERED;
+        return Collections.disjoint(rider.conditions(), HINDERING) ? 0 : SHARE_HINDERED * TacticalPolicy.worthOfItsAttacks(victim, outlook.self());
     }
 
-    /** The damage a creature in the area is expected to take, at the policy's assumed chance of a failed save. */
-    private static double expectedDamage(SaveAction action, Combatant victim) {
+    private static boolean takesTheTurn(Outlook outlook, Limits.Compulsion compulsion, Combatant victim) {
+        return switch (compulsion) {
+            case GROVEL -> true;
+            case FLIGHT -> outlook.hasSomewhereToRun(victim);
+            case NONE -> false;
+        };
+    }
+
+    /**
+     * The damage a creature in the area is expected to take, at the policy's assumed chance of a failed save. What a spell does
+     * later it does to whoever failed.
+     */
+    static double expectedDamage(SaveAction action, Combatant victim) {
+        return expected(action, action.averageDamageTo(victim), action.averageLaterDamageTo(victim));
+    }
+
+    /** What is left of that average damage, and of what comes later, at the assumed chance of a failed save. */
+    private static double expected(SaveAction action, double damage, double later) {
         double onSuccess = action.halfOnSuccess() ? 0.5 : 0;
-        return action.averageDamageTo(victim)
-                * (TacticalPolicy.ASSUMED_SAVE_FAIL + (1 - TacticalPolicy.ASSUMED_SAVE_FAIL) * onSuccess);
+        return damage * (TacticalPolicy.ASSUMED_SAVE_FAIL + (1 - TacticalPolicy.ASSUMED_SAVE_FAIL) * onSuccess)
+                + later * TacticalPolicy.ASSUMED_SAVE_FAIL;
+    }
+
+    /**
+     * What there is to fear on a turn of {@code creature} from its own save actions, breaths and spells alike: the damage expected of
+     * the best that costs its action and that it has left, to one creature that nothing protects. One that asks something of its
+     * targets counts for nothing: whom it could be used on is not known here.
+     */
+    static double feared(Outlook outlook, Combatant creature) {
+        double most = 0;
+        for (SaveAction action : creature.statBlock().saveActions()) {
+            boolean ofUse = action.cost() == SaveAction.Cost.ACTION && action.targetNeeds() == null;
+            if (ofUse && outlook.isReady(creature, action)) {
+                most = Math.max(most, expected(action, action.averageDamage(), action.averageLaterDamage()));
+            }
+        }
+        return most;
     }
 }

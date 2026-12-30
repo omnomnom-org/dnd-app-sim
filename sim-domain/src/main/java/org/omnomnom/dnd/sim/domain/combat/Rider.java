@@ -138,8 +138,17 @@ public record Rider(
         return !HALF_A_WALK_OR_LESS.containsAll(conditions) || limits.limitMoreThanTheWalk();
     }
 
-    /** Whether it gives conditions and none of them is new to {@code creature}, which has it or is immune to it. */
+    /**
+     * Whether it gives conditions, or makes a creature do something on its turns, and none of it is new to {@code creature}, which
+     * has it already or is immune to it.
+     */
     public boolean isNothingNewTo(Combatant creature) {
-        return !conditions.isEmpty() && conditions.stream().allMatch(c -> creature.isImmuneTo(c) || creature.hasCondition(c));
+        Limits.Compulsion compulsion = limits.compulsion();
+        if (conditions.isEmpty() && compulsion == Limits.Compulsion.NONE) {
+            return false;
+        }
+        boolean immune = !conditions.isEmpty() && conditions.stream().allMatch(creature::isImmuneTo);
+        boolean compelled = compulsion == Limits.Compulsion.NONE || !creature.effects().compelling(compulsion).isEmpty();
+        return immune || compelled && conditions.stream().allMatch(c -> creature.isImmuneTo(c) || creature.hasCondition(c));
     }
 }

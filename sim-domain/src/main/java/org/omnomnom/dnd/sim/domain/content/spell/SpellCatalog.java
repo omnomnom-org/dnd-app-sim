@@ -1,4 +1,4 @@
-package org.omnomnom.dnd.sim.domain.content.build;
+package org.omnomnom.dnd.sim.domain.content.spell;
 
 import java.util.LinkedHashMap;
 import java.util.List;

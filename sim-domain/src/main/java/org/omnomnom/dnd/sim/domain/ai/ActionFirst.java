@@ -6,6 +6,7 @@ import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.MoveOutcome;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction;
+import org.omnomnom.dnd.sim.domain.combat.SelfSpell;
 import org.omnomnom.dnd.sim.domain.combat.SpecialMove;
 import org.omnomnom.dnd.sim.domain.combat.Threat;
 import org.omnomnom.dnd.sim.domain.combat.TurnApi;
@@ -78,6 +79,11 @@ record ActionFirst(TurnApi turn) implements TurnApi {
     }
 
     @Override
+    public boolean hasSomewhereToRun(Combatant runner) {
+        return turn.hasSomewhereToRun(runner);
+    }
+
+    @Override
     public boolean steadyAim() {
         return !keepsItsAction() && turn.steadyAim();
     }
@@ -93,8 +99,8 @@ record ActionFirst(TurnApi turn) implements TurnApi {
     }
 
     @Override
-    public OptionalInt useSaveAction(SaveAction action, Cell aim) {
-        return action.cost() == SaveAction.Cost.BONUS_ACTION && keepsItsAction() ? OptionalInt.empty() : turn.useSaveAction(action, aim);
+    public OptionalInt useSaveAction(SaveAction action, List<Cell> aims) {
+        return action.cost() == SaveAction.Cost.BONUS_ACTION && keepsItsAction() ? OptionalInt.empty() : turn.useSaveAction(action, aims);
     }
 
     @Override
@@ -116,8 +122,8 @@ record ActionFirst(TurnApi turn) implements TurnApi {
     // ---- the rest is the turn's ----------------------------------------------------------------
 
     @Override
-    public OptionalInt useInRoutine(SaveAction action, Cell aim) {
-        return turn.useInRoutine(action, aim);
+    public OptionalInt useInRoutine(SaveAction action, List<Cell> aims) {
+        return turn.useInRoutine(action, aims);
     }
 
     @Override
@@ -186,6 +192,11 @@ record ActionFirst(TurnApi turn) implements TurnApi {
     }
 
     @Override
+    public boolean actsBefore(Combatant first, Combatant second) {
+        return turn.actsBefore(first, second);
+    }
+
+    @Override
     public boolean dash() {
         return turn.dash();
     }
@@ -196,8 +207,8 @@ record ActionFirst(TurnApi turn) implements TurnApi {
     }
 
     @Override
-    public OptionalInt attack(Combatant target, AttackProfile profile) {
-        return turn.attack(target, profile);
+    public OptionalInt attack(Combatant target, AttackProfile profile, List<Combatant> thenAt) {
+        return turn.attack(target, profile, thenAt);
     }
 
     @Override
@@ -206,17 +217,22 @@ record ActionFirst(TurnApi turn) implements TurnApi {
     }
 
     @Override
+    public boolean castOnItself(SelfSpell spell) {
+        return turn.castOnItself(spell);
+    }
+
+    @Override
     public List<SaveAction> availableSaveActions() {
         return turn.availableSaveActions();
     }
 
     @Override
-    public boolean isReady(SaveAction action) {
-        return turn.isReady(action);
+    public boolean isReady(Combatant creature, SaveAction action) {
+        return turn.isReady(creature, action);
     }
 
     @Override
-    public List<Combatant> saveActionVictims(SaveAction action, Cell aim) {
-        return turn.saveActionVictims(action, aim);
+    public List<Combatant> saveActionVictims(SaveAction action, List<Cell> aims) {
+        return turn.saveActionVictims(action, aims);
     }
 }

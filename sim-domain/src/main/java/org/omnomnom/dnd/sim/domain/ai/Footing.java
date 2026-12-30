@@ -7,13 +7,15 @@ import org.omnomnom.dnd.sim.domain.combat.AttackResolver.AttackParams;
 import org.omnomnom.dnd.sim.domain.combat.AttackWhen;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.DamageOnTop;
+import org.omnomnom.dnd.sim.domain.combat.Outlook;
+import org.omnomnom.dnd.sim.domain.combat.SaveAction;
 import org.omnomnom.dnd.sim.domain.combat.TurnApi;
 import org.omnomnom.dnd.sim.domain.dice.Circumstances;
 
 /**
  * What the attacks of a creature are worth where it stands now, when it chooses among them: the damage that is expected of
  * them, by the attack's bonus and the target's Armor Class, which is in sight. A ranged attack made with an enemy at arm's
- * length has Disadvantage ({@link TurnApi#isBeset}): two rolls that must both hit, so a blade a little weaker than the bow is
+ * length has Disadvantage ({@link Outlook#isBeset}): two rolls that must both hit, so a blade a little weaker than the bow is
  * the better choice. One rule for heroes and monsters, for weapons, for the options of a stat block's routine and for cantrips
  * with an attack roll. A levelled spell is not weighed so: it has the price of its slot set against it.
  *
@@ -46,6 +48,11 @@ record Footing(Combatant self, boolean beset, boolean hasBonusAction, Combatant 
         return new Footing(api.self(), api.isBeset(), api.resources().bonus(), null, false);
     }
 
+    /** For an attack that is not made on a turn of the creature's own, such as a legendary action: it has no Bonus Action to go with it. */
+    static Footing outsideItsTurn(Outlook outlook) {
+        return new Footing(outlook.self(), outlook.isBeset(), false, null, false);
+    }
+
     /**
      * For a turn of somebody else as {@code asker} has to fear it. A weapon counts whole though it cannot hurt the asker, since it is for
      * whoever the creature will attack; what a feature or a mark adds is asked for the asker, and is nothing if it cannot hurt it.
@@ -61,15 +68,25 @@ record Footing(Combatant self, boolean beset, boolean hasBonusAction, Combatant 
 
     /**
      * What one attack of the creature with the weapon is worth from here: its average damage to the target, with all that comes
-     * on top of every hit, times the chance that it hits. While the target is open there is no chance to speak of, and nothing on
-     * top: it is what the attack by itself deals when it hits.
+     * on top of every hit, times the chance that it hits. Of a spell of a stat block what it does on a miss counts too, and what it
+     * bursts into, for the target alone. While the target is open there is no chance to speak of, and nothing on top: it is what the
+     * attack by itself deals when it hits.
      */
     double worth(Combatant attacker, AttackProfile weapon) {
         if (target == null) {
             return weapon.averageDamage();
         }
-        double onTop = DamageOnTop.ofEveryHit(attacker, weapon, target);
-        return feared ? weapon.averageDamage() + onTop : (weapon.averageDamageTo(target) + onTop) * chanceToHit(weapon);
+        double whole = feared ? weapon.averageDamage() : weapon.averageDamageTo(target);
+        double onAHit = Math.max(0, whole + DamageOnTop.ofEveryHit(attacker, weapon, target));
+        double chance = chanceOf(weapon);
+        double besides = weapon.isASpell() ? besidesTheHit(weapon, chance) : 0;
+        return feared ? onAHit + besides / chance : onAHit * chance + besides;
+    }
+
+    /** What a spell is expected to do to the target that does not hang on a hit: something on a miss, and the burst either way. */
+    private double besidesTheHit(AttackProfile spell, double chance) {
+        SaveAction burst = spell.casting().burst();
+        return spell.averageOnAMissTo(target) * (1 - chance) + (burst == null ? 0 : SaveActionTactics.expectedDamage(burst, target));
     }
 
     /**
@@ -77,7 +94,11 @@ record Footing(Combatant self, boolean beset, boolean hasBonusAction, Combatant 
      * of a slot against it, as it does for its spells.
      */
     double onceATurn(Combatant attacker, AttackProfile weapon) {
-        return target == null ? 0 : DamageOnTop.onceATurn(attacker, weapon, target, hasBonusAction, self == null ? 0 : TacticalPolicy.SLOT_PENALTY);
+        if (target == null) {
+            return 0;
+        }
+        double slotPenalty = self == null ? 0 : TacticalPolicy.SLOT_PENALTY;
+        return DamageOnTop.onceATurn(attacker, weapon, target, hasBonusAction, slotPenalty);
     }
 
     /** The chance that an attack with the weapon hits the target, or the assumed one where the target only fears the creature. */

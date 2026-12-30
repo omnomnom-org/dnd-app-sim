@@ -5,6 +5,7 @@ import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -51,7 +52,12 @@ import tools.jackson.databind.JsonNode;
  *   <li>{@code escapeDc}, and with it {@code limbs} (how many creatures the attack can hold at a time, when that is more
  *       than one), {@code escapeAtDisadvantage} and {@code sparedFrom} (an attack that cannot be aimed at who is held);
  *   <li>{@code speed}: {@code zero}, {@code halved} or a negative number of feet; {@code noReactions};
- *       {@code noHealing}; {@code actionOrBonus};
+ *       {@code noHealing}; {@code actionOrBonus}; {@code away} (it is somewhere else until
+ *       the effect ends, and Incapacitated there);
+ *   <li>{@code penalties}: what it takes off its bearer's Armor Class and rolls ({@link Limits.Penalties}), an object with at least one
+ *       of {@code ac} (how much lower), {@code attacksAndChecks} and {@code damage} (the dice off each such roll, "1d6"),
+ *       {@code concentration} and {@code strength} (each the word {@code disadvantage}: on the saves to keep its concentration, on every
+ *       D20 Test with Strength);
  *   <li>{@code nextAttack}, {@code nextAttackAgainst}, {@code ownNextAttack}: what waits for one attack roll, of the
  *       target, against the target or of the attacker. Such an effect has nothing else but its ending and its save.
  * </ul>
@@ -79,6 +85,11 @@ final class EffectsReader {
     static final String NO_REACTIONS = "noReactions";
     static final String NO_HEALING = "noHealing";
     static final String ACTION_OR_BONUS = "actionOrBonus";
+    static final String PENALTIES = "penalties";
+    static final String AC = "ac";
+    static final String ATTACKS_AND_CHECKS = "attacksAndChecks";
+    static final String CONCENTRATION = "concentration";
+    static final String STRENGTH = "strength";
     static final String NEXT_ATTACK = "nextAttack";
     static final String NEXT_ATTACK_AGAINST = "nextAttackAgainst";
     static final String OWN_NEXT_ATTACK = "ownNextAttack";
@@ -100,11 +111,11 @@ final class EffectsReader {
     private static final String ABILITY = "ability";
     private static final String DC = "dc";
     private static final String ADVANTAGE = "advantage";
-    private static final String DISADVANTAGE = "disadvantage";
+    static final String DISADVANTAGE = "disadvantage";
 
     private static final Set<String> PROPERTIES = Set.of(
             CONDITIONS, UNTIL, SAVE, REPEAT, THEN, ENDS_ON, AFTER, MOVE, DAMAGE, ESCAPE_DC, LIMBS, ESCAPE_AT_DISADVANTAGE, SPARED_FROM, SPEED,
-            NO_REACTIONS, NO_HEALING, ACTION_OR_BONUS, NEXT_ATTACK, NEXT_ATTACK_AGAINST, OWN_NEXT_ATTACK);
+            NO_REACTIONS, NO_HEALING, ACTION_OR_BONUS, AWAY, PENALTIES, NEXT_ATTACK, NEXT_ATTACK_AGAINST, OWN_NEXT_ATTACK);
 
     private static final Map<String, Rider.Until> ENDINGS = Map.of(
             "start-of-source-turn", Rider.Until.START_OF_SOURCE_TURN,
@@ -215,6 +226,9 @@ final class EffectsReader {
         if (conditions.isEmpty() && !limits.doSomething() && !e.has(MOVE) || waits && !conditions.isEmpty()) {
             throw wrong("an effect that does nothing, or something beside what waits for an attack roll:", e);
         }
+        if (limits.away() && !(conditions.contains(Condition.INCAPACITATED) && e.has(UNTIL))) {
+            throw wrong("a creature sent away that could act there, or never comes back:", e);
+        }
         return new Effect(conditions, until(e), save(e), flag(e, REPEAT), grip, limits, e.has(OWN_NEXT_ATTACK), secondStage(e),
                 e.has(AFTER) ? charge(e.get(AFTER)) : null, move(e.path(MOVE)));
     }
@@ -323,7 +337,9 @@ final class EffectsReader {
         limits = flag(e, NO_REACTIONS) ? limits.withoutReactions() : limits;
         limits = flag(e, NO_HEALING) ? limits.withoutHealing() : limits;
         limits = flag(e, ACTION_OR_BONUS) ? limits.withActionOrBonus() : limits;
+        limits = flag(e, AWAY) ? limits.sendingAway() : limits;
         limits = e.has(DAMAGE) ? limits.withOngoing(ongoing(e.get(DAMAGE))) : limits;
+        limits = e.has(PENALTIES) ? limits.withPenalties(penalties(e.get(PENALTIES))) : limits;
         for (JsonNode ending : elements(e.path(ENDS_ON), ENDS_ON)) {
             Limits.EndedBy cause = ending.isString() ? EARLY_ENDINGS.get(ending.stringValue()) : null;
             if (cause == null || limits.endedBy().contains(cause)) {
@@ -338,17 +354,44 @@ final class EffectsReader {
         return limits.withNextAttack(waits);
     }
 
+    private static final Set<String> PENALTY_PROPERTIES = Set.of(AC, ATTACKS_AND_CHECKS, CONCENTRATION, STRENGTH, DAMAGE);
+
+    /** What the effect takes off its bearer's Armor Class and rolls: at least one of the five. */
+    private Limits.Penalties penalties(JsonNode node) {
+        if (!node.isObject() || node.isEmpty() || !PENALTY_PROPERTIES.containsAll(node.propertyNames())) {
+            throw wrong(PENALTIES, node);
+        }
+        return new Limits.Penalties(node.has(AC) ? whole(node, AC, 1) : 0, diceOff(node, ATTACKS_AND_CHECKS),
+                hindered(node, CONCENTRATION), hindered(node, STRENGTH), diceOff(node, DAMAGE));
+    }
+
+    private Dice diceOff(JsonNode node, String property) {
+        return node.has(property) ? dice(node, property).orElseThrow(() -> wrong(property, node.get(property))) : null;
+    }
+
+    private boolean hindered(JsonNode node, String property) {
+        if (node.has(property) && !node.get(property).asString("").equals(DISADVANTAGE)) {
+            throw wrong(property, node.get(property));
+        }
+        return node.has(property);
+    }
+
+    /** The dice that a property has in words, "1d6"; empty when it has none. */
+    private static Optional<Dice> dice(JsonNode node, String property) {
+        Matcher dice = DICE_TERM.matcher(node.path(property).asString(""));
+        return dice.matches() ? Optional.of(Dice.of(Integer.parseInt(dice.group(1)), Integer.parseInt(dice.group(2)))) : Optional.empty();
+    }
+
     /** What the effect costs its bearer at the start of each of its turns. */
     private Limits.Ongoing ongoing(JsonNode damage) {
-        Matcher dice = DICE_TERM.matcher(damage.path(DICE).asString(""));
+        Optional<Dice> dice = dice(damage, DICE);
         JsonNode wound = damage.path(WOUND);
         int known = 1 + (damage.has(TYPE) ? 1 : 0) + (wound.isMissingNode() ? 0 : 1);
         boolean named = wound.isMissingNode() || wound.isString() && !wound.stringValue().isBlank();
-        if (!dice.matches() || damage.size() != known || !named) {
+        if (dice.isEmpty() || damage.size() != known || !named) {
             throw wrong(DAMAGE, damage);
         }
-        return new Limits.Ongoing(Dice.of(Integer.parseInt(dice.group(1)), Integer.parseInt(dice.group(2))),
-                damage.has(TYPE) ? damageType(damage.get(TYPE)) : null, wound.stringValue(null));
+        return new Limits.Ongoing(dice.get(), damage.has(TYPE) ? damageType(damage.get(TYPE)) : null, wound.stringValue(null));
     }
 
     private DamageType damageType(JsonNode code) {

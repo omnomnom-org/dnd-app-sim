@@ -22,6 +22,15 @@ public record RepeatSave(Ability ability, int dc, boolean endsOnSuccess, boolean
         this(ability, dc, endsOnSuccess, false);
     }
 
+    /**
+     * The same, of an effect that a spell brought: a save against magic, as is that of its second stage.
+     *
+     * @param concentrationOwner whose concentration holds the second stage; null for nobody's
+     */
+    RepeatSave ofSpell(String concentrationOwner) {
+        return new RepeatSave(ability, dc, endsOnSuccess, true, then == null ? null : then.ofSpell(concentrationOwner));
+    }
+
     /** The save of the first stage of an effect that no spell brought: a success ends it, a failure brings {@code then}. */
     static RepeatSave onceOr(Ability ability, int dc, EffectSpec then) {
         return new RepeatSave(ability, dc, true, false, then);

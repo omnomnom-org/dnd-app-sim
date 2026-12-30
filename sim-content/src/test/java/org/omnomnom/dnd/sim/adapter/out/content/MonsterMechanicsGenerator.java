@@ -32,8 +32,8 @@ import tools.jackson.databind.node.ObjectNode;
  * development time ({@code ./gradlew :sim-content:generateMonsterMechanics}), its output is committed, and a test
  * fails when the committed file no longer matches what the seeds produce.
  *
- * <p>It reads five things from each stat block: the Multiattack ({@link MultiattackGrammar}), legendary actions that
- * make an attack, how each attack's damage in the text lines up with its damage rows in the seed (plain-number damage
+ * <p>It reads six things from each stat block: the Multiattack ({@link MultiattackGrammar}), legendary actions that
+ * make an attack, the spells of the Spellcasting action and of legendary actions ({@link SpellcastingGrammar}), how each attack's damage in the text lines up with its damage rows in the seed (plain-number damage
  * the seed leaves out, and rows for damage dealt only under a condition), what each attack does on a hit beyond
  * damage ({@link EffectGrammar}), and what each action that forces a saving throw says beyond the seed's columns
  * ({@link SaveActionGrammar}).
@@ -55,6 +55,7 @@ public final class MonsterMechanicsGenerator {
     private static final String SAVES = "saves";
     private static final String EFFECTS = "effects";
     private static final String NOTE = "note";
+    private static final String STRAY_ROWS = "strayRows";
     private static final Pattern REGENERATES = Pattern.compile("regains (\\d+) Hit Points at the start of each of its turns");
     private static final Pattern REGENERATION_STOPPED =
             Pattern.compile("takes (\\w+) or (\\w+) damage, this trait doesn't function on [\\w' ]+ next turn");
@@ -103,10 +104,17 @@ public final class MonsterMechanicsGenerator {
      * One row of a stat block, with the damage rows the seed holds for it.
      *
      * @param save the saving throw in the seed's columns; null for a row without an ability and a DC there
+     * @param spells what the seed lists that the row casts, those that can be cast most often first
      */
     record Row(
             String section, String name, String usage, String attackKind, SaveActionGrammar.Header save, String text,
-            List<Damage> damage) {
+            List<Damage> damage, List<SpellcastingGrammar.Listed> spells) {
+
+        /** A row that casts nothing. */
+        Row(String section, String name, String usage, String attackKind, SaveActionGrammar.Header save, String text, List<Damage> damage) {
+            this(section, name, usage, attackKind, save, text, damage, List.of());
+        }
+
         boolean isAttack() {
             return attackKind != null;
         }
@@ -154,11 +162,14 @@ public final class MonsterMechanicsGenerator {
         out.append(",\n\"monsters\": {\n");
         List<String> lines = new ArrayList<>();
         Map<String, List<Row>> statBlocks = readStatBlocks();
+        dropStrayRows(overrides.path(STRAY_ROWS), statBlocks);
         SaveOverrides saves = SaveOverrides.of(overrides.path(SAVES));
         saves.requireMonsters(statBlocks.keySet());
         requireMonsters(overrides.path(EFFECTS), statBlocks.keySet());
+        SpellcastingGrammar.Ledger spells = SpellcastingGrammar.Ledger.of(overrides);
+        spells.requireAllUsed(statBlocks);
         statBlocks.forEach((slug, rows) -> lines.add(
-                MAPPER.writeValueAsString(slug) + ": " + MAPPER.writeValueAsString(transcribe(slug, rows, overrides, saves))));
+                MAPPER.writeValueAsString(slug) + ": " + MAPPER.writeValueAsString(transcribe(slug, rows, overrides, saves, spells))));
         saves.requireEverySentenceUsed();
         out.append(String.join(",\n", lines)).append("\n}\n}\n");
         return out.toString();
@@ -175,6 +186,17 @@ public final class MonsterMechanicsGenerator {
         }
     }
 
+    /** Take out the rows that are no rows, each named by the overrides with its reason. One that the seed does not have stops the generator. */
+    static void dropStrayRows(JsonNode strayRows, Map<String, List<Row>> statBlocks) {
+        strayRows.properties().stream().filter(e -> !e.getKey().equals(NOTE)).forEach(monster -> monster.getValue().properties().forEach(stray -> {
+            List<Row> rows = statBlocks.getOrDefault(monster.getKey(), new ArrayList<>());
+            boolean dropped = rows.removeIf(row -> row.name().equals(stray.getKey()));
+            if (!dropped || stray.getValue().asString("").isBlank()) {
+                throw new IllegalStateException(OVERRIDES + " drops a row that " + monster.getKey() + " does not have, or gives no reason: " + stray.getKey());
+            }
+        }));
+    }
+
     /**
      * Every active monster's rows, by slug in slug order. A monster's rows come in the seed's sort order, which numbers
      * the rows of each section from one: the sections are interleaved.
@@ -189,6 +211,7 @@ public final class MonsterMechanicsGenerator {
                 WHERE m.active = 1 ORDER BY m.monsterSlug, a.sortOrder, a.monsterActionID""";
         try (Connection conn = SeedDatabase.open(); Statement st = conn.createStatement()) {
             Map<Integer, List<Damage>> damage = readDamageRows(st);
+            Map<Integer, List<SpellcastingGrammar.Listed>> spells = readSpells(st);
             try (ResultSet rs = st.executeQuery(sql)) {
                 while (rs.next()) {
                     List<Row> rows = out.computeIfAbsent(rs.getString("monsterSlug"), slug -> new ArrayList<>());
@@ -197,7 +220,8 @@ public final class MonsterMechanicsGenerator {
                                 rs.getString("actionSection"), rs.getString("actionName"), rs.getString("actionUsage"),
                                 rs.getString("attackKind"), seedSave(rs),
                                 rs.getString("actionDescription").replace('\u2019', '\''),
-                                damage.getOrDefault(rs.getInt("monsterActionID"), List.of())));
+                                damage.getOrDefault(rs.getInt("monsterActionID"), List.of()),
+                                spells.getOrDefault(rs.getInt("monsterActionID"), List.of())));
                     }
                 }
             }
@@ -230,12 +254,38 @@ public final class MonsterMechanicsGenerator {
         return out;
     }
 
+    /** The seed's lists of spells by action, the spells at will first and then by name. */
+    private static Map<Integer, List<SpellcastingGrammar.Listed>> readSpells(Statement st) throws SQLException {
+        Map<Integer, List<SpellcastingGrammar.Listed>> out = new LinkedHashMap<>();
+        String sql = """
+                SELECT m.monsterActionID, m.spellFrequency, s.spellName, s.spellLevel, s.spellDescription
+                FROM MonsterSpell m JOIN Spell s USING (spellID)
+                ORDER BY m.monsterActionID, m.spellFrequency DESC, s.spellName""";
+        try (ResultSet rs = st.executeQuery(sql)) {
+            while (rs.next()) {
+                out.computeIfAbsent(rs.getInt("monsterActionID"), id -> new ArrayList<>()).add(new SpellcastingGrammar.Listed(
+                        rs.getString("spellName"), rs.getInt("spellLevel"), rs.getString("spellFrequency"),
+                        rs.getString("spellDescription").contains("spell attack")));
+            }
+        }
+        return out;
+    }
+
     // ---- one stat block ------------------------------------------------------------------------
 
-    private static ObjectNode transcribe(String slug, List<Row> rows, JsonNode overrides, SaveOverrides saves) {
+    private static ObjectNode transcribe(
+            String slug, List<Row> rows, JsonNode overrides, SaveOverrides saves, SpellcastingGrammar.Ledger spells) {
         ObjectNode out = JSON.objectNode();
-        multiattack(slug, rows, overrides).ifPresent(m -> out.set("multiattack", m));
-        legendary(slug, rows, overrides).ifPresent(l -> out.set("legendary", l));
+        ObjectNode multiattack = multiattack(slug, rows, overrides).orElse(null);
+        ObjectNode legendary = legendary(slug, rows, overrides).orElse(null);
+        Optional<ObjectNode> spellcasting = SpellcastingGrammar.action(slug, rows, multiattack, legendary, spells);
+        if (multiattack != null) {
+            out.set("multiattack", multiattack);
+        }
+        if (legendary != null) {
+            out.set("legendary", legendary);
+        }
+        spellcasting.ifPresent(s -> out.set(MonsterMechanicsFile.SPELLCASTING, s));
 
         AttackNotes notes = attacks(slug, rows, overrides);
         setIfPresent(out, "flatDamage", notes.flatDamage());
@@ -250,7 +300,7 @@ public final class MonsterMechanicsGenerator {
                 boolean listedHere = row.section().equals(section) && !row.isAttack() && !row.name().equals(MULTIATTACK);
                 if (listedHere) {
                     listed.set(row.name(), TraitGrammar.read(slug, row).orElseGet(() -> JSON.stringNode(
-                            row.isRegeneration() ? REGENERATION : kindOf(slug, property, row, overrides))));
+                            row.isRegeneration() ? REGENERATION : kindOf(slug, property, row, overrides, spells))));
                 }
             }
             setIfPresent(out, property, listed);
@@ -371,7 +421,7 @@ public final class MonsterMechanicsGenerator {
                     attacks.add(m.group(5));
                 }
                 if (m.group(1) != null) {
-                    option.put("move", m.group(2) == null ? "half-speed" : "half-speed-unprovoking");
+                    option.put(MonsterMechanicsFile.MOVE, m.group(2) == null ? "half-speed" : "half-speed-unprovoking");
                 } else if (m.group(3) != null) {
                     option.put("teleportFt", Integer.parseInt(m.group(3)));
                 }
@@ -383,6 +433,7 @@ public final class MonsterMechanicsGenerator {
                     option.put(SaveActionsReader.ONCE_PER_ROUND, true);
                 }
             }
+            SpellcastingGrammar.option(slug, row, rows, option);
         }
         if (options.isEmpty()) {
             return Optional.empty();
@@ -648,7 +699,7 @@ public final class MonsterMechanicsGenerator {
     // ---- every other row -----------------------------------------------------------------------
 
     /** The kind of a row that is not an attack: non-combat when the overrides say so, else what its text shows. */
-    private static String kindOf(String slug, String property, Row row, JsonNode overrides) {
+    private static String kindOf(String slug, String property, Row row, JsonNode overrides, SpellcastingGrammar.Ledger spells) {
         String name = PARENTHETICAL.matcher(row.name()).replaceFirst("");
         boolean combatHere = contains(overrides.path("combatForSomeMonsters").path(name), slug);
         if (!combatHere) {
@@ -660,6 +711,9 @@ public final class MonsterMechanicsGenerator {
         }
         if (row.text().contains("Saving Throw:")) {
             return "save";
+        }
+        if (spells.setsAsideAllOf(slug, row)) {
+            return NON_COMBAT;
         }
         if (name.contains("Spellcasting") || row.text().contains(" casts ")) {
             return "spell";

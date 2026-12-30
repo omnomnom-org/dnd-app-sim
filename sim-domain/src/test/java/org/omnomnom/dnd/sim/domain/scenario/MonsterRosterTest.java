@@ -44,7 +44,7 @@ class MonsterRosterTest {
     private static MonsterTemplate withoutAttacks(MonsterTemplate t) {
         return new MonsterTemplate(t.slug(), t.name(), t.cr(), t.ac(), t.maxHp(), t.abilities(), t.speedFt(), t.saveBonuses(),
                 t.damageResponses(), List.of(), t.legendaryActions(), t.creatureType(), t.conditionImmunities(), t.routines(),
-                t.legendaryOptions(), t.features(), t.fidelity(), t.saveActions(), t.specialMoves());
+                t.legendaryOptions(), t.features(), t.fidelity(), t.saveActions(), t.specialMoves(), t.selfSpells());
     }
 
     @Test
@@ -59,7 +59,7 @@ class MonsterRosterTest {
         assertThat(roster.entries()).extracting(e -> e.monster().cr()).isSorted();
         List<String> full = roster.entries().stream().map(MonsterRoster.Entry::monster)
                 .filter(m -> m.fidelity().tier() == MonsterFidelity.Tier.FULL).map(MonsterTemplate::slug).toList();
-        assertThat(full).hasSize(45);
+        assertThat(full).hasSize(47);
     }
 
     @Test
@@ -86,8 +86,8 @@ class MonsterRosterTest {
 
     @Test
     void aMonsterTheEngineUnderstatesIsNotEligible() {
-        // The adult red dragon's Spellcasting is not played; the roc flies and walks 20 ft.
-        assertThat(MonsterRoster.ineligible(monsters.require("adult-red-dragon"), xpByCr)).hasValueSatisfying(r -> assertThat(r).contains("minimal"));
+        // None of the spirit naga's spells is played; the roc flies and walks 20 ft.
+        assertThat(MonsterRoster.ineligible(monsters.require("spirit-naga"), xpByCr)).hasValueSatisfying(r -> assertThat(r).contains("minimal"));
         assertThat(MonsterRoster.ineligible(monsters.require("roc"), xpByCr)).hasValueSatisfying(r -> assertThat(r).contains("walks 20 ft"));
         // The limit is 30 ft, not "more than 20": the animated armor walks 25 ft and is out, a monster at 30 ft is in.
         assertThat(MonsterRoster.ineligible(monsters.require("animated-armor"), xpByCr)).hasValueSatisfying(r -> assertThat(r).contains("walks 25 ft"));

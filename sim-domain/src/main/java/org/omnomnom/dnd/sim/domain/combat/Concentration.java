@@ -5,7 +5,6 @@ import org.omnomnom.dnd.sim.domain.combat.AttackResolver.SaveResult;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent.ConditionChange;
 import org.omnomnom.dnd.sim.domain.combat.spell.BuffSpec;
-import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 
 /**
@@ -89,8 +88,7 @@ final class Concentration {
         // The stream label uses the counter before it is incremented; the buff tag sees the incremented value,
         // matching the TypeScript argument evaluation order.
         int seq = ctx.nextConcentrationSeq();
-        SavingThrow asked = SavingThrow.against(Ability.CON, dc).withConcentrationAtStake();
-        SaveResult save = rolls.save(target.id() + ":conc:" + seq, target, asked, "conc:" + (seq + 1));
+        SaveResult save = rolls.saveToConcentrate(target.id() + ":conc:" + seq, target, dc, "conc:" + (seq + 1));
         if (!save.success()) {
             end(target);
         }
@@ -100,6 +98,22 @@ final class Concentration {
     void beforeAnother(Combatant caster) {
         if (caster.concentratingOn() != null) {
             end(caster);
+        }
+    }
+
+    /**
+     * {@code caster} concentrates on the spell it has just cast, if that has left anything behind: on nobody's failing the save
+     * it is not concentrating.
+     */
+    void on(Combatant caster, String spell) {
+        caster.setConcentratingOn(spell);
+        settle();
+    }
+
+    /** {@code c} has made an attack roll, dealt damage or cast a spell: what lasted only until then ({@link Limits.EndedBy#OWN_DEED}) is over. */
+    void afterADeedOf(Combatant c) {
+        if (effects.end(c, effect -> effect.limits().endedBy().contains(Limits.EndedBy.OWN_DEED), ConditionChange.ENDED)) {
+            settle();
         }
     }
 

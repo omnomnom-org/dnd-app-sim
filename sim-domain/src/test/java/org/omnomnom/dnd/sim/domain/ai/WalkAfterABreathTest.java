@@ -7,18 +7,20 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
 import org.omnomnom.dnd.sim.domain.combat.Encounter;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction;
+import org.omnomnom.dnd.sim.domain.combat.SpellMark;
 import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
-import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
+import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
@@ -72,7 +74,7 @@ class WalkAfterABreathTest {
 
     private static SaveAction breath(int feet) {
         return new SaveAction("Breath", SaveAction.Cost.ACTION, new Area.Cone(feet), Ability.DEX, 15, Dice.of(0, 1, 100), DamageType.FIRE,
-                List.of(), false, false, new SaveAction.Usage.AtWill(), List.of(), null);
+                List.of(), false, false, new SaveAction.Usage.AtWill(), List.of(), null, null);
     }
 
     /** One round in which {@code actor} is played by the policy and everybody else stands still. */
@@ -102,6 +104,17 @@ class WalkAfterABreathTest {
         EventLog log = turn(monster(JAVELIN, 60), hero(20));
         assertThat(log.of(CombatEvent.AbilityUse.class)).hasSize(1);
         assertThat(log.of(CombatEvent.Move.class)).isEmpty();
+    }
+
+    /** A spell of its stat block is no other matter: the one with the sword walks up, the one with the javelin stays. */
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void afterASpellOnlyOneThatFightsHandToHandWalksOn(boolean handToHand) {
+        SaveAction spell = breath(60).cast(SpellMark.at(3));
+        Combatant caster = new Combatant(spec(MOVER, Side.ENEMY, at(10, 10), handToHand ? SWORD : JAVELIN).saveActions(List.of(spell)).build());
+        EventLog log = turn(caster, hero(20));
+        assertThat(log.of(CombatEvent.SpellCast.class)).hasSize(1);
+        assertThat(log.of(CombatEvent.Move.class)).hasSize(handToHand ? 1 : 0);
     }
 
     // ---- who fights from afar -------------------------------------------------------------------------------------
