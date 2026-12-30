@@ -26,7 +26,7 @@ public final class AtOnce {
         // No placing wins more than there is, and with no more than that to be had there is no need to see who stands where.
         return than < 0 || isMore(gains, won, than, cell -> true) && switch (area) {
             case Area.Sphere sphere -> aSquareWinsMore(2 * (sphere.radiusFt() / cellFt), gains, won, than);
-            case Area.Cone cone -> aSectorWinsMore(from, cone.lengthFt() / cellFt, gains, won, than);
+            case Area.Cone(int lengthFt) -> aSectorWinsMore(from, lengthFt / cellFt, gains, won, than);
             case Area.Line line -> isMore(gains, won, than, cell -> GridMath.stepDistance(from, cell) <= line.lengthFt() / cellFt);
             case Area.Emanation about -> isMore(gains, won, than, cell -> about.covers(from, from, cell, cellFt));
             case Area.Single one -> isOneMore(gains, won, than, cell -> one.covers(from, cell, cell, cellFt));
