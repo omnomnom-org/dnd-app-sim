@@ -102,7 +102,8 @@ public sealed interface SpellKind {
      * @param area what it covers, about a point the caster chooses; null for a spell at one creature
      * @param onlyType restrict to a creature type (Hold Person: Humanoid); may be null
      * @param carrier the condition the effect is delivered through when that is not {@code condition} itself
-     *     (Hypnotic Pattern incapacitates a creature by charming it); a creature immune to it is unaffected; may be null
+     *     (Hypnotic Pattern incapacitates a creature by charming it); a creature that fails its save has both, and {@code condition}
+     *     hangs on this one; a creature immune to it is unaffected; may be null
      * @param endsOnDamage the effect ends for a creature that takes any damage (Hypnotic Pattern)
      * @param speedZero a creature under the effect has a Speed of 0 (Hypnotic Pattern)
      */
