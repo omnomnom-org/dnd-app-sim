@@ -72,6 +72,16 @@ class HeroesAtEveryLevelTest {
             Map.entry("druid", Map.of("wild-shape", "druid-wild-shape", ResourceIds.SLOT_RECOVERY, "land-natural-recovery",
                     "natures-ward", "land-natures-ward")));
 
+    /**
+     * The spells of a package that the class or its fixed subclass has always prepared, and from which class level (SRD
+     * 5.2.1): Life Domain Spells, Fiend Spells, the two Magical Discoveries and Favored Enemy.
+     */
+    private static final Map<String, Map<String, Integer>> ALWAYS_PREPARED = Map.of(
+            "cleric", Map.of("bless", 3, "cure-wounds", 3),
+            "warlock", Map.of("burning-hands", 3, "scorching-ray", 3, "fireball", 5),
+            "bard", Map.of("bless", 6, "haste", 6),
+            "ranger", Map.of("hunters-mark", 1));
+
     private static SqliteContentSource source;
     private static SeedTables seed;
     private static MonsterCatalog monsters;
@@ -176,6 +186,45 @@ class HeroesAtEveryLevelTest {
                 ? List.of()
                 : casting.slots().stream().map(s -> new SeedTables.Slots(s.level(), s.count())).toList();
         assertThat(actual).containsExactlyElementsOf(expected);
+    }
+
+    /**
+     * No hero holds more prepared spells or cantrips than its class table gives. What is always prepared does not count,
+     * Divine Smite from Paladin's Smite among it; a Mage Armor that was cast before the fight does. The table is the
+     * seed's, which is wrong against SRD 5.2.1 in two columns, neither with an effect on a package: a wizard of level 14
+     * to 20 may prepare more than the seed says (18, 19, 21, 22, 23, 24 and 25), and a druid of level 7 and of level 16
+     * knows one cantrip fewer than it says (3 and 4).
+     */
+    @ParameterizedTest
+    @MethodSource("heroes")
+    void noHeroHoldsMoreSpellsThanItsClassTableGives(Hero hero) {
+        Combatant c = hero.compile();
+        Map<String, Integer> always = ALWAYS_PREPARED.getOrDefault(hero.classSlug(), Map.of());
+        long prepared = c.spells().stream()
+                .filter(spell -> hero.level() < always.getOrDefault(spell.id(), Integer.MAX_VALUE))
+                .count();
+        if (hasCastMageArmor(hero, c)) {
+            prepared++;
+        }
+        boolean smites = c.features().stream().anyMatch(feature -> "divine-smite".equals(feature.id()));
+        if (smites && !has(hero, "paladin-paladins-smite")) {
+            prepared++;
+        }
+        assertThat(prepared).isLessThanOrEqualTo(seed.column(hero.classSlug(), hero.level(), "preparedSpells"));
+        assertThat(c.cantrips()).hasSizeLessThanOrEqualTo(seed.column(hero.classSlug(), hero.level(), "cantripsKnown"));
+    }
+
+    /** A level 1 slot that is gone before the first fight went into Mage Armor. */
+    private static boolean hasCastMageArmor(Hero hero, Combatant c) {
+        SpellcastingSpec casting = c.spec().spellcasting();
+        if (casting == null || casting.slots().isEmpty()) {
+            return false;
+        }
+        int ofTheTable = seed.spellSlots(hero.classSlug(), hero.level()).stream()
+                .filter(slots -> slots.spellLevel() == 1)
+                .mapToInt(SeedTables.Slots::count)
+                .sum();
+        return c.slotCount(1) < ofTheTable;
     }
 
     /** The class tables give a paladin and a sorcerer of level 1 two prepared spells (docs/hero-builds.md, Levels). */
