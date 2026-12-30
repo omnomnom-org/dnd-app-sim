@@ -9,7 +9,6 @@ import java.util.function.DoubleSupplier;
 import java.util.function.Predicate;
 import java.util.function.ToDoubleFunction;
 import java.util.function.ToIntFunction;
-import java.util.stream.Stream;
 import org.omnomnom.dnd.sim.domain.combat.Aim;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
@@ -123,7 +122,7 @@ public final class TacticalPolicy {
 
     /** The weapon worth most from where the creature stands, the first of equals; null if it has none. */
     private static AttackProfile primaryWeapon(Combatant c, Footing here) {
-        return strongest(c, c.activeAttacks(), here).orElse(null);
+        return strongest(c, c.activeAttacks(), here).map(Weighed::attack).orElse(null);
     }
 
     /**
@@ -274,17 +273,16 @@ public final class TacticalPolicy {
         if (!routines.isEmpty()) {
             return worthOfTheBest(c, routines, here, insteadOfAnAttack);
         }
-        AttackProfile w = primaryWeapon(c, here);
-        return w == null ? 0 : attackActionWith(c, w, here);
+        return strongest(c, c.activeAttacks(), here).map(weapon -> attackActionWith(c, weapon, here)).orElse(0.0);
     }
 
     /**
      * What the Attack action of a creature without routines is worth on this footing when all of it goes to one weapon. Beside a melee
      * weapon the strikes count that a monk makes for its Bonus Action; one that shoots or throws stands where they reach nobody.
      */
-    private static double attackActionWith(Combatant c, AttackProfile weapon, Footing here) {
-        boolean strikes = weapon.kind() == AttackKind.MELEE && here.target() != null && here.hasBonusAction();
-        return new AttacksOfATurn(c, here).with(weapon, 1 + c.extraAttacks() + (strikes ? strikesOf(c) : 0)).worth();
+    private static double attackActionWith(Combatant c, Weighed weapon, Footing here) {
+        boolean strikes = weapon.attack().kind() == AttackKind.MELEE && here.target() != null && here.hasBonusAction();
+        return new AttacksOfATurn(c, here).with(weapon.attack(), weapon.worth(), 1 + c.extraAttacks() + (strikes ? strikesOf(c) : 0)).worth();
     }
 
     private static int strikesOf(Combatant c) {
@@ -313,7 +311,11 @@ public final class TacticalPolicy {
     /** What the strongest of these routines is worth ({@link #routineDamage}). A Beast's are weighed so too, before a druid takes its form. */
     static double worthOfTheBest(
             Combatant c, List<AttackRoutine> routines, Footing here, ToDoubleFunction<AttackRoutine.Slot> insteadOfAnAttack) {
-        return routines.stream().mapToDouble(r -> routineDamage(c, r, FROM_ANYWHERE, here, insteadOfAnAttack)).max().orElse(0);
+        double best = Double.NEGATIVE_INFINITY;
+        for (AttackRoutine routine : routines) {
+            best = Math.max(best, routineDamage(c, routine, FROM_ANYWHERE, here, insteadOfAnAttack));
+        }
+        return routines.isEmpty() ? 0 : best;
     }
 
     /** Every attack of a routine counts, from however far off it can be made. */
@@ -331,24 +333,34 @@ public final class TacticalPolicy {
             ToDoubleFunction<AttackRoutine.Slot> insteadOfAnAttack) {
         // Loops, not streams: whoever weighs a target asks for its threat, many times a turn.
         AttacksOfATurn turn = new AttacksOfATurn(c, here);
+        AttackRoutine.Slot weighed = null;
+        Weighed best = null;
+        double instead = 0;
         for (AttackRoutine.Slot slot : routine.slots()) {
-            AttackProfile best = null;
-            double attack = 0;
-            for (AttackProfile option : slot.options()) {
-                double worth = usable.test(option) ? here.worth(c, option) : 0;
-                if (worth > attack) {
-                    best = option;
-                    attack = worth;
-                }
+            if (slot != weighed) { // the second of "two Claw attacks" is worth what the first is
+                weighed = slot;
+                best = bestOption(c, slot, usable, here);
+                instead = insteadOfAnAttack.applyAsDouble(slot);
             }
-            double instead = insteadOfAnAttack.applyAsDouble(slot);
-            if (best == null || instead > attack) {
+            if (best == null || instead > best.worth()) {
                 turn.withInstead(Math.max(0, instead));
             } else {
-                turn.with(best, 1);
+                turn.with(best.attack(), best.worth(), 1);
             }
         }
         return turn.worth();
+    }
+
+    /** The attack that counts and is worth most of those that a part of a routine may be, the first of equals; null when none is worth anything. */
+    private static Weighed bestOption(Combatant c, AttackRoutine.Slot slot, Predicate<AttackProfile> usable, Footing here) {
+        Weighed best = null;
+        for (AttackProfile option : slot.options()) {
+            double worth = usable.test(option) ? here.worth(c, option) : 0;
+            if (worth > (best == null ? 0 : best.worth())) {
+                best = new Weighed(option, worth);
+            }
+        }
+        return best;
     }
 
     /**
@@ -385,12 +397,22 @@ public final class TacticalPolicy {
             Combatant self, AttackRoutine.Slot slot, Combatant target, List<Combatant> enemies, Footing here) {
         int distanceFt = GridMath.distanceFt(self.position(), target.position());
         List<AttackProfile> usable = slot.options().stream().filter(o -> usableAt(o, distanceFt) && !target.isSparedFrom(self, o)).toList();
-        return HoldTactics.attackThatHolds(self, usable, target, enemies).or(() -> strongest(self, usable, here.against(target)));
+        return HoldTactics.attackThatHolds(self, usable, target, enemies).or(() -> strongest(self, usable, here.against(target)).map(Weighed::attack));
     }
 
+    /** An attack and what one of it is worth on the footing it was chosen on ({@link Footing#worth}), so that nobody weighs it a second time. */
+    private record Weighed(AttackProfile attack, double worth) {}
+
     /** The one of these attacks that is worth most on this footing, the first of equals; empty when there is none. */
-    private static Optional<AttackProfile> strongest(Combatant c, List<AttackProfile> attacks, Footing here) {
-        return Picks.firstMax(attacks, attack -> here.worth(c, attack));
+    private static Optional<Weighed> strongest(Combatant c, List<AttackProfile> attacks, Footing here) {
+        Weighed best = null;
+        for (AttackProfile attack : attacks) {
+            double worth = here.worth(c, attack);
+            if (best == null || worth > best.worth()) {
+                best = new Weighed(attack, worth);
+            }
+        }
+        return Optional.ofNullable(best);
     }
 
     /** What the routine is worth against a target at this distance, counting only the attacks that can be made from here. */
@@ -716,7 +738,16 @@ public final class TacticalPolicy {
 
     /** The spells of one kind the combatant knows, in the order it knows them; none while its form keeps it from casting. */
     private static <K extends SpellKind> List<Spell> spellsOfKind(Combatant c, Class<K> kind) {
-        return c.canCastSpells() ? c.spells().stream().filter(s -> kind.isInstance(s.kind())).toList() : List.of();
+        if (!c.canCastSpells()) {
+            return List.of();
+        }
+        List<Spell> known = new ArrayList<>();
+        for (Spell spell : c.spells()) {
+            if (kind.isInstance(spell.kind())) {
+                known.add(spell);
+            }
+        }
+        return known;
     }
 
     /**
@@ -746,16 +777,24 @@ public final class TacticalPolicy {
         if (!self.canCastSpells()) {
             return List.of();
         }
-        boolean concentrating = self.concentratingOn() != null;
-        Stream<Castable> cantrips = self.cantrips().stream().map(cantrip -> new Castable(cantrip, 0));
-        Stream<Castable> levelled = self.spells().stream()
-                .filter(spell -> !slotSpent && spell.action() != Spell.CastingTime.REACTION)
-                .filter(spell -> !(concentrating && spell.concentration()))
-                .filter(spell -> !spell.targetsAllies() && !(spell.kind() instanceof SpellKind.Mark))
-                .flatMap(spell -> self.availableSlotLevels().stream()
-                        .filter(slot -> slot >= spell.level())
-                        .map(slot -> new Castable(spell, slot)));
-        return Stream.concat(cantrips, levelled).toList();
+        List<Castable> castable = new ArrayList<>();
+        for (Spell cantrip : self.cantrips()) {
+            castable.add(new Castable(cantrip, 0));
+        }
+        List<Integer> slots = slotSpent ? List.of() : self.availableSlotLevels();
+        for (Spell spell : self.spells()) {
+            if (isForTheAction(spell, self.concentratingOn() != null)) {
+                slots.stream().filter(slot -> slot >= spell.level()).forEach(slot -> castable.add(new Castable(spell, slot)));
+            }
+        }
+        return castable;
+    }
+
+    /** Whether a creature that has a slot for the spell considers it for its action ({@link #castable}). */
+    private static boolean isForTheAction(Spell spell, boolean concentrating) {
+        return spell.action() != Spell.CastingTime.REACTION
+                && !(concentrating && spell.concentration())
+                && !spell.targetsAllies() && !(spell.kind() instanceof SpellKind.Mark);
     }
 
     /** What the best cantrip the creature knows is worth, cast from where it stands; 0 when none carries to its target or hurts it. */
@@ -819,7 +858,12 @@ public final class TacticalPolicy {
     }
 
     private static Integer firstSlotAtLeast(Combatant c, int level) {
-        return c.availableSlotLevels().stream().filter(l -> l >= level).findFirst().orElse(null);
+        for (Integer slot : c.availableSlotLevels()) {
+            if (slot >= level) {
+                return slot;
+            }
+        }
+        return null;
     }
 
     /**
@@ -1056,16 +1100,17 @@ public final class TacticalPolicy {
         if (self.concentratingOn() != null || !api.resources().action() || api.resources().slotSpent()) {
             return false;
         }
+        List<Spell> payable = spellsOfKind(self, SpellKind.Buff.class).stream().filter(s -> firstSlotAtLeast(self, s.level()) != null).toList();
+        if (payable.isEmpty()) {
+            return false; // before anybody's attacks are weighed: hardly anybody knows a buff
+        }
         // Creatures that actually attack are worth buffing.
         List<Combatant> allies = api.allies().stream().filter(a -> threatOf(a) > 0).toList();
         List<Combatant> covered = new ArrayList<>(allies);
         if (threatOf(self) > 0) {
             covered.add(self);
         }
-        List<Spell> affordable = spellsOfKind(self, SpellKind.Buff.class).stream()
-                .filter(s -> firstSlotAtLeast(self, s.level()) != null)
-                .filter(s -> !(allies.isEmpty() && hastes(s)))
-                .toList();
+        List<Spell> affordable = payable.stream().filter(s -> !(allies.isEmpty() && hastes(s))).toList();
         if (covered.isEmpty() || affordable.isEmpty() || !worthTheAction(affordable, covered, otherwise)) {
             return false;
         }
@@ -1140,7 +1185,7 @@ public final class TacticalPolicy {
     private static void tryQuickenedCantrip(TurnApi api, Targets targets, TacticsWeights weights) {
         secondCantrip(api, targets.damage()).ifPresent(
                 cantrip -> followUpTarget(api, cantrip, targets.damage(), targets.enemies(), weights).ifPresent(
-                        target -> api.castSpell(cantrip, target, 0, true, thenAt(api, cantrip, target, targets.enemies(), weights))));
+                        target -> api.castSpell(cantrip, target, 0, true, thenAt(api, cantrip, 0, target, targets.enemies(), weights))));
     }
 
     /**
@@ -1177,24 +1222,33 @@ public final class TacticalPolicy {
     /**
      * Whom the rest of a spell's rays go at when {@code target} has dropped: the other enemies that stand and that it can
      * hurt, the best-scored first. One that is held by something damage ends is among them only when all of the others are.
+     * Nobody is looked for when the spell has no ray to go on with.
      */
     private static List<Combatant> thenAt(
-            TurnApi api, Spell spell, Combatant target, List<Combatant> enemies, TacticsWeights weights) {
-        return thenAt(api, target, standing(enemies).stream().filter(e -> SpellReach.hurts(spell.kind(), e)).toList(), weights);
+            TurnApi api, Spell spell, int slotLevel, Combatant target, List<Combatant> enemies, TacticsWeights weights) {
+        return spell.kind() instanceof SpellKind.AttackDamage ad && raysOf(api.self(), spell, ad, slotLevel) > 1
+                ? thenAt(api, target, standing(enemies).stream().filter(e -> SpellReach.hurts(ad, e)).toList(), weights)
+                : List.of();
     }
 
-    /** The same for an attack of a monster's routine: nobody, unless it is a spell. */
+    /** The same for an attack of a monster's routine: nobody, unless it is a spell with several rays. */
     private static List<Combatant> thenAt(
             TurnApi api, AttackProfile spell, Combatant target, List<Combatant> enemies, TacticsWeights weights) {
-        return spell.isASpell()
+        return spell.isASpell() && spell.casting().rolls() > 1
                 ? thenAt(api, target, standing(enemies).stream().filter(e -> spell.averageDamageTo(e) > 0 && !e.isProofAgainstMagic()).toList(), weights)
                 : List.of();
     }
 
     private static List<Combatant> thenAt(TurnApi api, Combatant target, List<Combatant> hurt, TacticsWeights weights) {
-        List<Combatant> others = worthAttacking(hurt.stream().filter(e -> e != target).toList());
-        return others.stream().sorted(Comparator.comparingDouble((Combatant e) -> scoreTarget(api, e, weights)).reversed()).toList();
+        return worthAttacking(hurt.stream().filter(e -> e != target).toList()).stream()
+                .map(e -> new Scored(e, scoreTarget(api, e, weights)))
+                .sorted(Comparator.comparingDouble(Scored::score).reversed())
+                .map(Scored::enemy)
+                .toList();
     }
+
+    /** An enemy and its score as a target ({@link #scoreTarget}), which is worked out once for a comparison with many. */
+    private record Scored(Combatant enemy, double score) {}
 
     /** Those of the turn's opponents that have not dropped since it began, in the order they were in. */
     private static List<Combatant> standing(List<Combatant> enemies) {
@@ -1727,12 +1781,12 @@ public final class TacticalPolicy {
         boolean levelledAsAnAction = spell.spell().level() > 0 && spell.spell().action() == Spell.CastingTime.ACTION;
         Optional<Spell> cantrip = secondCantrip(api, damageTarget)
                 .filter(c -> levelledAsAnAction && GridMath.distanceFt(api.self().position(), damageTarget.position()) <= c.rangeFt());
-        List<Combatant> then = thenAt(api, spell.spell(), spell.target(), enemies, weights);
+        List<Combatant> then = thenAt(api, spell.spell(), spell.slotLevel(), spell.target(), enemies, weights);
         if (api.castSpell(spell.spell(), spell.target(), spell.slotLevel(), cantrip.isPresent(), then).isEmpty()) {
             return false;
         }
         cantrip.ifPresent(c -> followUpTarget(api, c, damageTarget, enemies, weights)
-                .ifPresent(target -> api.castSpell(c, target, 0, false, thenAt(api, c, target, enemies, weights))));
+                .ifPresent(target -> api.castSpell(c, target, 0, false, thenAt(api, c, 0, target, enemies, weights))));
         return true;
     }
 
@@ -1769,7 +1823,9 @@ public final class TacticalPolicy {
     private static double expectedTurnDamage(TurnApi api, WeaponAttack attack) {
         Combatant self = api.self();
         Footing here = Footing.of(api).against(attack.target());
-        return routinesOf(self).isEmpty() ? attackActionWith(self, attack.weapon(), here) : expectedTurnDamage(self, here);
+        return routinesOf(self).isEmpty()
+                ? attackActionWith(self, new Weighed(attack.weapon(), here.worth(self, attack.weapon())), here)
+                : expectedTurnDamage(self, here);
     }
 
     /**
@@ -1800,7 +1856,7 @@ public final class TacticalPolicy {
         List<AttackProfile> usable = self.activeAttacks().stream()
                 .filter(weapon -> api.resources().pays(weapon) && threatens(self, weapon, self.position(), rangeFt.applyAsInt(weapon), target))
                 .toList();
-        return strongest(self, usable, Footing.of(api).against(target)).map(weapon -> new WeaponAttack(weapon, target));
+        return strongest(self, usable, Footing.of(api).against(target)).map(weapon -> new WeaponAttack(weapon.attack(), target));
     }
 
     /** The best-scored of {@code candidates} within {@code rangeFt} that the weapon is of use against. */
