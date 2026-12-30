@@ -14,8 +14,9 @@ below).
 The rules are those of the seed (`sim-content/src/main/resources/db`), not of anybody's memory. Structured columns are
 read when the catalogs are built: class proficiencies, feature levels, the monk's Martial Arts die, armor, class spell
 lists. A number that stands in prose (a critical hit on "18-20", "three Unarmed Strikes", "+2 bonus to attack rolls")
-is written in the code beside a quotation of the sentence, and `SqliteContentSourceTest` holds every quotation against
-the seed, so a synced seed that changes a sentence fails a test.
+is written in the code beside a quotation of the sentence, and `SqliteContentSourceTest` holds most of the quotations
+against the seed, so a synced seed that changes one of those sentences fails a test. Some older quotations are not
+held.
 
 Four things are not in the seed and are marked so in the code:
 

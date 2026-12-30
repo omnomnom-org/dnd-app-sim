@@ -283,7 +283,8 @@ final class Rolls {
     /**
      * Whether {@code dying} spends a use of something to roll this death save again: on any that failed, but its last use only on the
      * failure that would kill it and on a natural 1, which is two. That is a choice of this simulator, as with the other saves
-     * ({@link SavingThrow#isWorthAReroll}). Left to itself a creature dies least often so, with few uses and a bonus as with many and none.
+     * ({@link SavingThrow#isWorthAReroll}). Left to itself a fighter dies least often so, with few uses and a bonus as with many and none,
+     * and so does a monk with one or two Focus Points. A monk with three or more could do a little better, by at most 0.02 cases in 100.
      */
     private static boolean isWorthAReroll(Combatant dying, int d20, int bonus) {
         int failures = Vitals.failuresOf(d20, bonus);
