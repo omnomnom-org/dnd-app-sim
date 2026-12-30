@@ -730,7 +730,7 @@ the same fights on both engines, at the runs of the tables above (fights with an
   the hero held and half the hero of stone, which nothing brings back in the fight: hardly any ally is dead at the end (0.99 alive), and hardly
   any is standing. Alone, the monk that beat three of them 0.18 of the time beats them 0.03.
 - **It is the text, and it is harsher here than at a table,** for three reasons that have nothing to do with the gaze: an area caught the
-  opponents of whoever uses it and never its own side (until rules version 20), so eighteen medusas gazed through each other at no price; nobody has
+  opponents of whoever uses it and never its own side (until rules version 21), so eighteen medusas gazed through each other at no price; nobody has
   the Greater Restoration that the seed gives against stone; and heroes neither spread out nor avert their eyes.
 - **The hezrou's Stench** poisons whoever starts a turn beside it and fails a save, which is Disadvantage on its attacks: the lone rogue falls from 0.99 to
   0.79 against it and the ranger from 0.95 to 0.87; the casters do not notice.
