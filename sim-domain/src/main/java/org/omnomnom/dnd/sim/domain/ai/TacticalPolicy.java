@@ -637,8 +637,8 @@ public final class TacticalPolicy {
     /**
      * Expected useful damage of casting {@code spell} at {@code slotLevel}, capped at each target's remaining HP so
      * overkill does not make a big nuke look good against a weak single target (which keeps the AI from wasting
-     * slots), and nothing for a target that it cannot hurt ({@link SpellReach}). An area goes to {@code target}, or to another where it
-     * does the own side less harm ({@link AreaSpellTactics}).
+     * slots), and nothing for a target that it cannot hurt ({@link SpellReach}). An area goes to where it is worth the most
+     * ({@link AreaSpellTactics}).
      */
     private static AreaSpellTactics.Aimed expectedOf(Outlook outlook, Castable cast, Combatant target, List<Combatant> enemies) {
         Spell spell = cast.spell();

@@ -8,6 +8,7 @@ import java.util.function.ToDoubleFunction;
 import org.omnomnom.dnd.sim.domain.core.AskedOnce;
 import org.omnomnom.dnd.sim.domain.core.Picks;
 import org.omnomnom.dnd.sim.domain.grid.Area;
+import org.omnomnom.dnd.sim.domain.grid.AtOnce;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Stakes;
 
@@ -27,8 +28,9 @@ public record Aim(List<Cell> cells, double value, boolean harms) {
 
     /**
      * The aim that makes the action worth the most, among the cells of the conscious opponents; the first of equally good aims wins.
-     * What each opponent caught is worth is added up, and the harm to each of the creature's own side is taken off that. If the best of
-     * these catches one of its own side, the action is aimed at any other point that is worth more ({@link Stakes#bestPoint}). A spell for
+     * What each opponent caught is worth is added up, and the harm to each of the creature's own side is taken off that. The action is
+     * aimed at any other point that is worth more than the best of these ({@link Stakes#bestPoint}), which is looked for only if the
+     * opponents stand so that there can be one ({@link AtOnce}). A spell for
      * several creatures is aimed at those it is worth the most against, and at nobody it is worth nothing against. Empty when no aim
      * catches an opponent. Whether the action is ready is not asked.
      *
@@ -48,13 +50,24 @@ public record Aim(List<Cell> cells, double value, boolean harms) {
             atThePoint(outlook, action, opponent.position(), won, lost).ifPresent(aims::add);
         }
         Optional<Aim> best = Picks.firstMax(aims, Aim::value);
-        if (best.isEmpty() || !Sparing.looksFurther(best.get().harms())) {
+        if (best.isEmpty()) {
             return best;
         }
-        return stakes(outlook.self(), outlook.openTo(action), won, lost).bestPoint(action.area(), outlook.self().position(), outlook.grid())
+        Caught open = outlook.openTo(action);
+        // A point that is worth nothing is none, so it has to win more than that as well as more than the aim there is.
+        if (!mayWinMore(outlook, action.area(), open.victims(), won, Math.max(best.get().value(), 0))) {
+            return best;
+        }
+        return stakes(outlook.self(), open, won, lost).bestPoint(action.area(), outlook.self().position(), outlook.grid())
                 .flatMap(point -> atThePoint(outlook, action, point, won, lost))
                 .filter(aim -> aim.value() > best.get().value())
                 .or(() -> best);
+    }
+
+    /** Whether there may be a point at which the area is worth more than the aim there is. */
+    private static boolean mayWinMore(Outlook outlook, Area area, List<Combatant> victims, ToDoubleFunction<Combatant> won, double than) {
+        return AtOnce.mayWinMore(area, outlook.self().position(), outlook.grid().cellFt(), victims.stream().map(Combatant::position).toList(),
+                victims.stream().mapToDouble(won).toArray(), than);
     }
 
     /** The action aimed at a cell, whoever stands there; empty when it catches no opponent then. */

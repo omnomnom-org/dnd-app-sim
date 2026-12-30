@@ -105,6 +105,8 @@ until the D1 report store lands.
   (`down` says so). Limits that are no condition (a slowed Speed, no Reactions) log nothing. For an attack made on a
   creature's own turn and for an `ability` the conditions follow the event; for a `spell`, an `opportunity` attack and a
   `legendary` attack they come before it, as `down` and `death` do.
+- A creature that fails its save against a `Hypnotic Pattern` gains `charmed` and `incapacitated` (since rules version
+  23; before, `incapacitated` alone), and loses both together.
 - A held creature that spends its action to break free logs an `ability` event named `Escape` with 0 `targets` and 0
   `damage`; if it comes off, `condition` events with the cause `escaped` follow.
 - A rogue that takes Steady Aim logs an `ability` event of that name at the cost `bonus-action`, with 0 `targets` and 0
@@ -149,7 +151,8 @@ until the D1 report store lands.
 - **A monk that takes a condition off itself** (since rules version 19) logs `Self-Restoration` (`ability`, cost `none`,
   0 and 0) at the end of its turn, and `condition` events with the cause `ended` follow. A barbarian's Rage that ends a
   fright or a charm has no event but these last. **A creature that walks into a paladin's aura with a fright, or out of
-  it,** logs no `condition` event: it has the condition all the time, without its effects inside.
+  it,** logs no `condition` event: it has the condition all the time, without its effects inside. So it is with the
+  `charmed` and `incapacitated` of a `Hypnotic Pattern`.
 - **A barbarian that would drop** while it rages logs `Relentless Rage` (`ability`, cost `none`, 0 and 0). If the save comes off a `heal` with
   itself as source and target follows, and no `down`: what it was hit with took all of its Hit Points but one, and the `heal` is the rise from that
   to twice its level. If not, `down` follows. All of them stand in the log where `down` would. The per-member `avgHealingDone` counts that `heal` as any other; the optimizer's `support` does not.

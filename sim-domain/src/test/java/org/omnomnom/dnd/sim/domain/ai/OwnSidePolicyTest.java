@@ -167,17 +167,31 @@ class OwnSidePolicyTest {
         assertThat(deeds(mage(AFAR, 27, BALL), cornered(1), proof)).containsExactly(FIREBALL);
     }
 
-    /** It is aimed at the ogre it goes for, though three others stand together; only a friend beside that one sends it to them. */
+    /** It is aimed at the ogre it goes for, though another is as good a target; only a friend beside that one sends it there. */
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
     void aFriendInTheWaySendsItToAnotherOpponent(boolean theFighterIsThere) {
+        Combatant near = ogre("near", 14, 5);
+        Combatant far = ogre("far", 26, 5);
+        Combatant fighter = fighter(STURDY);
+        fighter.setPosition(theFighterIsThere ? new Cell(15, 5) : new Cell(2, 14));
+        assertThat(deeds(mage(HERE, 1, BALL), near, far, fighter)).containsExactly(FIREBALL);
+        assertThat(near.hp() < STURDY).isEqualTo(!theFighterIsThere);
+        assertThat(far.hp() < STURDY).isEqualTo(theFighterIsThere);
+        assertThat(fighter.hp()).isEqualTo(STURDY);
+    }
+
+    /** Three that stand together are worth more than the one it goes for, with a friend beside that one or not. */
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void itIsAimedWhereItIsWorthTheMostWhetherAFriendIsInTheWayOrNot(boolean theFighterIsThere) {
         Combatant near = ogre("near", 14, 5);
         List<Combatant> far = List.of(ogre("far-1", 26, 5), ogre("far-2", 27, 5), ogre("far-3", 26, 6));
         Combatant fighter = fighter(STURDY);
         fighter.setPosition(theFighterIsThere ? new Cell(15, 5) : new Cell(2, 14));
         assertThat(deeds(mage(HERE, 1, BALL), near, far.get(0), far.get(1), far.get(2), fighter)).containsExactly(FIREBALL);
-        assertThat(near.hp() < STURDY).isEqualTo(!theFighterIsThere);
-        assertThat(far).allMatch(ogre -> ogre.hp() < STURDY == theFighterIsThere);
+        assertThat(near.hp()).isEqualTo(STURDY);
+        assertThat(far).isNotEmpty().allMatch(ogre -> ogre.hp() < STURDY);
         assertThat(fighter.hp()).isEqualTo(STURDY);
     }
 

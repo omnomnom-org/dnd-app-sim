@@ -420,8 +420,8 @@ class SaveActionPolicyTest {
     @Test
     void itAimsWhereTheAreaIsWorthTheMost() {
         // The lone hero to the west is listed first, so its cell is the first aim weighed; the two to the east are
-        // worth twice as much.
-        Combatant west = hero("west", WEST);
+        // worth twice as much. It stands 35 ft from them, more than any cone of 30 ft covers at once.
+        Combatant west = hero("west", new Cell(4, 10));
         Combatant east = hero("east", EAST);
         Combatant behindIt = hero("behind-it", FARTHER_EAST);
         EventLog log = round(dragon(2, breath(12)), west, east, behindIt);
@@ -432,10 +432,11 @@ class SaveActionPolicyTest {
 
     @Test
     void itAimsByWhatTheAreaIsWorthNotByHowManyItCatches() {
-        // Two heroes with 1 Hit Point each to the west are worth 2; one sturdy hero to the east is worth 6.
-        Combatant w1 = hero("w1", WEST, 1, FAILS);
-        Combatant w2 = hero("w2", new Cell(8, 10), 1, FAILS);
-        Combatant east = hero("east", EAST);
+        // Two heroes with 1 Hit Point each to the west are worth 2; one sturdy hero to the east is worth 6. No cone of
+        // 30 ft takes it together with either of them, 35 ft off.
+        Combatant w1 = hero("w1", new Cell(5, 10), 1, FAILS);
+        Combatant w2 = hero("w2", new Cell(4, 10), 1, FAILS);
+        Combatant east = hero("east", FARTHER_EAST);
         EventLog log = round(dragon(2, breath(12)), w1, w2, east);
         assertThat(uses(log)).containsExactly(breathed(1, 12));
         assertThat(east.hp()).isEqualTo(STURDY - 12);
@@ -444,9 +445,10 @@ class SaveActionPolicyTest {
 
     @Test
     void theFirstOfEquallyGoodAimsWins() {
+        // 40 ft apart, so that no cone of 30 ft takes both from anywhere.
         for (boolean westFirst : new boolean[] {true, false}) {
-            Combatant west = hero("west", WEST);
-            Combatant east = hero("east", EAST);
+            Combatant west = hero("west", new Cell(6, 10));
+            Combatant east = hero("east", new Cell(14, 10));
             Combatant dragon = dragon(2, breath(12));
             EventLog log = westFirst ? round(dragon, west, east) : round(dragon, east, west);
             assertThat(uses(log)).containsExactly(breathed(1, 12));
@@ -520,10 +522,10 @@ class SaveActionPolicyTest {
 
     @Test
     void fromOutOfReachTheActionIsValuedAgainstItsTargetAlone() {
-        // Two heroes side by side, 45 ft away. Once close the breath would catch both (12 expected), but from where
-        // the dragon stands it counts only its target (6 expected), less than the 10 of a rock: it goes in to claw, and
+        // Two heroes 45 ft away and 40 ft apart, so that the breath can catch only one of them from anywhere. From where the
+        // dragon stands it counts its target alone (6 expected), less than the 10 of a rock: it goes in to claw, and
         // since its claw cannot reach this turn it throws the rock.
-        EventLog log = round(clawOrRockDragon(20, breath(12)), hero("h0", FAR), hero("h1", new Cell(19, 11)));
+        EventLog log = round(clawOrRockDragon(20, breath(12)), hero("h0", FAR), hero("h1", new Cell(19, 18)));
         assertThat(moves(log)).containsExactly(Walks.straight(DRAGON, LAIR, new Cell(16, 10), 30));
         assertThat(deeds(log)).containsExactly(ROCK);
     }
@@ -740,11 +742,13 @@ class SaveActionPolicyTest {
     void whatItCatchesFromWhereItStandsIsItsValueEvenWhenItsTargetAloneWouldBeWorthMore() {
         // The breath is expected to deal 15 to a creature. The hero in the cone has only 11 Hit Points, still more
         // than the claw's 10. The wounded hero the dragon would go for, 50 ft to the west, has 100 and would be worth
-        // the full 15, but what the cone catches from where the dragon stands is what counts.
+        // the full 15, but what the cone catches from where the dragon stands is what counts. The dragon moves only
+        // 15 ft, so there is no place from which it could catch that one this turn.
         Combatant target = hero("target", new Cell(0, 10));
         target.takeDamage(900);
         Combatant near = hero("near", FARTHER_EAST, 11, FAILS);
-        EventLog log = round(dragon(20, breath(30)), target, near);
+        Combatant dragon = new Combatant(dragonSpec(breath(30)).attacks(List.of(claw(20))).speedFt(15).build());
+        EventLog log = round(dragon, target, near);
         assertThat(movesToAct(log)).isEmpty();
         assertThat(uses(log)).extracting(CombatEvent.AbilityUse::targets).containsExactly(1);
         assertThat(near.isConscious()).isFalse();
@@ -785,13 +789,13 @@ class SaveActionPolicyTest {
     @Test
     void afterClosingInItAimsWhereTheAreaIsWorthTheMostFromThere() {
         // A burst of 5 ft radius on a point within 30 ft, and nobody within 30 ft. The dragon goes for the wounded
-        // hero, 45 ft to the east. From where that takes it the pair to the south-east can be aimed at too, and a
-        // burst on either of them catches both.
+        // hero, 45 ft to the east. 15 ft nearer, the pair to the south-east can be aimed at too, and a burst on
+        // either of them catches both.
         SaveAction burst = over(breath(12), new Area.Sphere(5, 30));
         Combatant target = hero("target", FAR);
         target.takeDamage(STURDY / 2);
-        Combatant x = hero("x", new Cell(18, 13));
-        Combatant y = hero("y", new Cell(18, 14));
+        Combatant x = hero("x", new Cell(19, 13));
+        Combatant y = hero("y", new Cell(19, 14));
         EventLog log = round(dragon(2, burst), target, x, y);
 
         assertThat(movesToAct(log)).containsExactly(Walks.straight(DRAGON, LAIR, new Cell(13, 10), 15));

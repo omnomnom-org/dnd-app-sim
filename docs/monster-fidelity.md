@@ -226,15 +226,19 @@ druid of the Land cannot be Poisoned. What the stat blocks bring against them:
 - **Command is no help to anybody**: its Grovel is no condition, so nobody is immune to it, and Countercharm does not
   meet it. The same holds for Banish, for a Hold Monster and for what only stuns.
 - **A Hypnotic Pattern** charms, and no monster casts one at a hero. A friend's catches him since rules version 21: the
-  aura and a Berserker's Rage keep it off him, and a bard has his failed save rolled again. What it leaves on him is
-  Incapacitated and a Speed of 0 without the Charmed condition, so a monk's Self-Restoration does not end it and an aura
-  that comes up to him afterwards does not lift it.
+  aura and a Berserker's Rage keep it off him, and a bard has his failed save rolled again. Since rules version 23 it
+  leaves on him what its text says, Charmed and with it Incapacitated and a Speed of 0, and the two hang on the charm: a
+  monk ends all of it at the end of his turn (Self-Restoration), and in a paladin's aura none of it is felt. No monster's
+  stat block in the seed is immune to Incapacitated and not to Charmed.
 - **Not played, so met by nothing**: what the aboleth, the chain devil, the death dog, the harpy, the nalfeshnee, the
   otyugh, the phase spider, the roper, the sphinx of valor and the vampire familiar do with these conditions, the
   kraken's Toxic Ink, and the sleep after the homunculus's and the pseudodragon's poison.
 - **In the aura of a paladin a condition "has no effect on that ally while there".** It is not gone: the creature is
   asked as one that has not got it for as long as it stands there, and has it again a step outside. Nothing is logged of
-  that.
+  that. A creature that a Hypnotic Pattern holds can act there again, concentrate and rage. Two choices of ours: a walk
+  that it began in the aura it finishes outside, and only then is it held (to stop it could leave it on an ally's cell);
+  and when the pattern takes hold of it again, its Concentration or Rage ends at the end of the turn then being played, not
+  in the middle of it.
 - The rules know no side. A monster has none of these features today, and one that is immune by its stat block has been
   no target since rules version 12.
 
@@ -875,18 +879,18 @@ monster's attacks in the same place and the same way a caster weighs a spell aga
   dying costs a third of that, for one of three death saves. The aim worth the most by this sum is taken, and an area
   whose sum is not above nothing is not used. A spell that asks for concentration is never used where it would hold
   its own caster. Heroes weigh their area spells the same way (`OwnSide`).
-- **Where it is aimed**: at the cell of an opponent, the one worth the most. If somebody of its own side stands in the
-  way of that one, then at any other point that is worth more (`Placings`): a sphere at every cell of
-  the ground in its range, a cone or a line in 40 directions. A Fireball goes off behind the enemies, so that its edge
-  runs between them and the friend. Heroes do the same. That nobody looks for such a point without a friend in the way
-  is **our choice**, for now: see [What is left](#what-is-left).
-- **A monster goes round its own first.** If one of its aims at an opponent catches somebody of its own side, it looks
-  for a cell that it gets to without leaving anybody's reach and from which the action does its own side less harm,
-  and uses it from there: a dragon goes round its kobolds before it breathes. It goes only if the action is then worth
-  more than any use from where it stands and than its attacks. The new place counts for **no more than the use would
-  be worth from the old one with nobody of its own in the way** (`Sparing`), so a second hero whom the breath would
-  catch from there is no reason to go. Of places worth as much it takes the one with the shortest walk. This is **our
-  choice** as well: the seed says nothing of who steps where. A hero does not walk for it.
+- **Where it is aimed**: at the cell of an opponent, or at any other point if that is worth more (`Placings`): a sphere
+  at every cell of the ground in its range, a cone or a line in 40 directions. Of equals the cell of an opponent wins.
+  Between two groups a sphere catches both, and a Fireball goes off behind the enemies, so that its edge runs between
+  them and the friend. Heroes do the same. Since rules version 23; before, a monster looked at other points only when
+  somebody of its own side stood in the way of its best aim at an opponent. To aim at the best point that is known is
+  **our choice**: the text lets the caster choose any.
+- **A monster walks to the best place** (since rules version 23; before, it went only to spare its own side). It looks
+  for a cell that it gets to without leaving anybody's reach and from which the action, aimed at an opponent, is worth
+  more for both sides taken together, and uses it from there: a dragon goes round its kobolds before it breathes, or to
+  where its breath catches one hero more. It goes only if the action is then worth more than any use from where it stands
+  and than its attacks. Of places worth as much it takes the one with the shortest walk. This is **our choice** as well:
+  the seed says nothing of who steps where. A hero does not walk for it.
 - **What a condition is worth** is the damage it is expected to prevent, as for a hero's control spell: the opponent's
   own expected damage in a turn, times the chance that this opponent fails the save, times the turns the effect lasts (1 when it ends
   with somebody's next turn, else 2), times how much of that damage it takes away: all of it for a condition that keeps
@@ -922,8 +926,8 @@ monster's attacks in the same place and the same way a caster weighs a spell aga
   not end its Fear on two heroes to frighten a third. After a spell that took its action it walks on, as after a breath
   (see "Walking on after the action" below).
 - **Where it aims.** It tries the cell of each conscious opponent as the aim and takes the aim worth the most, the
-  first of equals. Who an aim would catch is asked of the engine, so a creature that has become immune to the action
-  counts for nothing.
+  first of equals, or any other point that is worth more (above). Who an aim would catch is asked of the engine, so a
+  creature that has become immune to the action counts for nothing.
 - **When it uses it.** Of the save actions that cost an action and are ready, it takes the one worth the most, the
   first of equals in stat-block order. It uses that action when it is worth strictly more than its attacks: all the
   attacks of its strongest routine, each times its [chance to hit](#the-chance-to-hit). Otherwise it attacks. **The attacks count
@@ -931,8 +935,9 @@ monster's attacks in the same place and the same way a caster weighs a spell aga
   instead, else for as much of the routine as carries that far, a rock or a bow. An attack that is not made is worth nothing. So a
   young red dragon breathes at the fighter beside it, whose Armor Class is 17, though its claws would do more at the wizard it cannot
   get to; and an adult white one does not walk 40 ft towards her with its breath unspent.
-- **From where.** If an aim catches somebody from where it stands, it uses the action from there without moving, so
-  that what was valued is what happens. If none does, the action is valued against the monster's target alone. The
+- **From where.** It first walks to a better place for the action, if there is one (above). If an aim catches somebody
+  from where it then stands, it uses the action from there without moving, so that what was valued is what happens. If
+  none does, the action is valued against the monster's target alone. The
   monster then closes in until that target is near enough to aim at, takes the best aim from there, and uses the
   action only if it is still worth strictly more than what its attacks do from there. If it is not, it attacks after all.
 - **Parts of a routine** (since rules version 9). A monster with a save action in its Multiattack goes through the parts in the
@@ -1688,9 +1693,10 @@ version 16), **what [going for the wizard](scenarios.md#what-going-for-the-wizar
 [meets fear, charm and poison](scenarios.md#what-meets-fear-charm-and-poison-changed) changed** (rules version 19), **what
 [the small class rules](scenarios.md#what-the-small-class-rules-changed) changed** (rules version 20), **what
 [friends in areas](scenarios.md#what-friends-in-areas-changed) changed** (rules version 21) and **what
-[the true chance of a save](scenarios.md#what-the-true-chance-of-a-save-changed) changed** (rules version 22) are in
-[scenarios.md](scenarios.md#what-conditions-changed), measured on the libraries of today. The tables of this section are
-older.
+[the true chance of a save](scenarios.md#what-the-true-chance-of-a-save-changed) changed** (rules version 22) and **what
+[aiming every area at its best](scenarios.md#what-aiming-every-area-at-its-best-changed) changed** (rules version 23) are
+in [scenarios.md](scenarios.md#what-conditions-changed), measured on the libraries of today. The tables of this section
+are older.
 
 **Stored reports from before phase 2 are not comparable with new ones**, as reports from before phase 1 were not
 comparable with those after it.
@@ -1818,13 +1824,11 @@ golden files it moves (see [Golden tests](#golden-tests)).
   turns of others](hero-play.md#on-the-turns-of-others)). The same in a stat block is not built yet, though the engine
   now has what it takes: the assassin's Evasion, the stone giant's Deflect Missile, and the Shield that the mage and the
   archmage cast three times a day and the lich without a limit.
-- **Known of areas, and not built: the best place, always.** Whoever has no friend in the way aims at an opponent,
-  though the text lets it choose any point: between two groups a sphere can catch both. And no monster walks to the
-  best place for its area; it walks to spare its own, and no farther. The two are one choice and one line of code
-  (`Sparing`), and fall together. What it holds back is much: a party of six of level 17 beat an iron golem and seven
-  tyrannosaurs 0.62 of the time as it was, and 0.33 if the golem went to wherever its Poison Breath catches the most
-  (24 fights for each hero, measured while this was built and before the last changes to it; the second figure was not
-  measured again). The fights that such monsters ask for are to be made first.
+- **Known of areas, and not built.** A monster judges a place that it might walk to by aims at opponents alone; the other
+  points are looked at from where it stands. No hero takes a step for a better aim. That a monster goes to where its area
+  does the most is built since rules version 23; with all that that version changed, a party of six of level 17 wins against
+  an iron golem and seven tyrannosaurs 0.42 of the time where it won 0.62
+  ([what changed](scenarios.md#what-aiming-every-area-at-its-best-changed)).
 - **No monster's choice reckons with the heroes' defences**: it values a breath at a rogue that evades it as at anybody.
 - **Built, and taken out again: an action that shakes an ally out of a Hypnotic Pattern.** The spell ends for a creature
   also "if someone else uses an action to shake the creature out of its stupor", and nobody does that yet, no hero and no

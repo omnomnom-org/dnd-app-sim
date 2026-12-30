@@ -43,6 +43,13 @@ public final class Stakes {
         return sum(losses, area, from, aim, cellFt) + (own > 0 && area.covers(from, aim, from, cellFt) ? own : 0);
     }
 
+    /** What it is worth aimed so, if that is more than {@code than}, and no more than {@code than} if it is not. */
+    public double worthIfMore(Area area, Cell from, Cell aim, int cellFt, double than) {
+        double won = won(area, from, aim, cellFt);
+        // What is lost only lessens it, so it does not have to be known of an aim that wins too little as it is.
+        return won > than ? won - lost(area, from, aim, cellFt) : won;
+    }
+
     private static double sum(List<Stake> stakes, Area area, Cell from, Cell aim, int cellFt) {
         double sum = 0;
         for (Stake stake : stakes) {

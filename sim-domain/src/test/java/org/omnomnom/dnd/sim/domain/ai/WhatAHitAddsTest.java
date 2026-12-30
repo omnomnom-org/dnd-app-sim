@@ -533,7 +533,8 @@ class WhatAHitAddsTest {
 
     /**
      * A Fireball at a fighter and at the ranger that sleeps beside it does 42 for a slot of 4.5, and a Fire Bolt 6.6. To wake the ranger
-     * costs two of its turns: 24 to a mage that is unhurt, and 31.56 to one that has a Colossus Slayer to fear.
+     * costs two of its turns: 24 to a mage that is unhurt, and 31.56 to one that has a Colossus Slayer to fear. The fighter stands in
+     * a corner of the field, the ranger a step nearer to its middle, so that no point of the Fireball takes him alone.
      */
     @ParameterizedTest
     @CsvSource({"0, Fireball", "1, Fire Bolt"})
@@ -541,12 +542,12 @@ class WhatAHitAddsTest {
         Combatant mage = new Combatant(creature("mage", Side.ENEMY, 15, 5).spellcasting(new SpellcastingSpec(Ability.INT,
                 List.of(new SpellcastingSpec.Slot(3, 1)), List.of(SpellCatalog.FIRE_BOLT), List.of(SpellCatalog.FIREBALL), false)).build());
         mage.takeDamage(lost);
-        Combatant sleeper = new Combatant(creature("ranger", Side.PARTY, 5, 5).attacks(List.of(blow(10))).extraAttacks(1)
+        Combatant sleeper = new Combatant(creature("ranger", Side.PARTY, 1, 1).attacks(List.of(blow(10))).extraAttacks(1)
                 .features(List.of(ColossusSlayerFeature::new)).build());
         sleeper.applyEffect(EffectSpec.of("mage", "Hypnotic Pattern", new Ending.Rounds(10), Condition.INCAPACITATED)
                 .limiting(Limits.NONE.withSpeed(Limits.Speed.ZERO).endingOnDamage()).heldBy("mage"));
 
-        assertThat(done(turnOf(mage, fighter(Side.PARTY, 6, 6, 10), sleeper))).containsExactly(cast);
+        assertThat(done(turnOf(mage, fighter(Side.PARTY, 0, 0, 10), sleeper))).containsExactly(cast);
     }
 
     /** A Cure Wounds for 9 is more than two rays for 5.5 are expected to do, 6.6, and less than the 10.8 of a warlock that has cursed the cleric. */

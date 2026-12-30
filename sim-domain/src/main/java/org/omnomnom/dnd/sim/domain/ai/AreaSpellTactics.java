@@ -4,23 +4,21 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.ToDoubleFunction;
-import java.util.stream.DoubleStream;
 import org.omnomnom.dnd.sim.domain.combat.Caught;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.Outlook;
-import org.omnomnom.dnd.sim.domain.combat.Sparing;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.core.AskedOnce;
-import org.omnomnom.dnd.sim.domain.grid.Area;
+import org.omnomnom.dnd.sim.domain.grid.AtOnce;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.GridMath;
 import org.omnomnom.dnd.sim.domain.grid.Placings;
 
 /**
- * Where a caster aims a spell with an area (Fireball), and what it expects of it. It aims at whom it goes for, as with any other
- * spell. When that would catch somebody of its own side, it looks for another opponent within the spell's range to aim at, and if that is no
- * better for its friends, for any other point ({@link Placings}); it takes the best for both sides. A cone goes from the caster, and at
- * whom it is best pointed is always looked for.
+ * Where a caster aims a spell with an area (Fireball), and what it expects of it. It takes what is best for both sides of aiming at whom it
+ * goes for, at another opponent within the spell's range, or at any other point ({@link Placings}). Of equals, whom it goes for comes first
+ * and the other point last. Where the opponents stand so that nothing can be worth more than aiming at the one it goes for, it looks no
+ * further ({@link AtOnce}).
  *
  * <p>Whom the spell catches by where it is aimed does not hang on the slot it is cast from. So one of these stands for the spell in all the
  * slots that a caster weighs one after the other, and looks at that once. It is good for as long as nobody has moved or changed.
@@ -30,6 +28,7 @@ final class AreaSpellTactics {
     private final Outlook outlook;
     private final Spell spell;
     private final List<Combatant> enemies;
+    private final List<Cell> enemiesAt;
     private final List<Catch> looked = new ArrayList<>();
     private Everybody everybody;
 
@@ -40,6 +39,7 @@ final class AreaSpellTactics {
         this.outlook = outlook;
         this.spell = spell;
         this.enemies = enemies;
+        this.enemiesAt = enemies.stream().map(Combatant::position).toList();
     }
 
     /** What a spell with an area does to those it catches, as the policy weighs it. */
@@ -93,8 +93,7 @@ final class AreaSpellTactics {
     private record Everybody(List<Combatant> opponents, List<Combatant> friends, Placings placings) {
 
         Optional<Cell> bestPoint(Measure measure) {
-            return placings.best(DoubleStream.concat(
-                    opponents.stream().mapToDouble(measure::worth), friends.stream().mapToDouble(measure::harm)).toArray());
+            return placings.best(opponents.stream().mapToDouble(measure::worth).toArray(), i -> measure.harm(friends.get(i)));
         }
     }
 
@@ -121,7 +120,9 @@ final class AreaSpellTactics {
         // Every aim below comes back to the same creatures, and nothing changes before one of them is chosen.
         Measure measure = Weighed.once(asked);
         Aimed best = at(target).valued(measure);
-        if (!best.harms() && !(spell.area() instanceof Area.Cone)) {
+        // Another aim is taken only if it is worth more, and none is worth more than what it wins.
+        double[] won = enemies.stream().mapToDouble(measure::worth).toArray();
+        if (!mayWinMore(won, best.value())) {
             return best;
         }
         for (Combatant other : enemies) {
@@ -130,7 +131,13 @@ final class AreaSpellTactics {
                 best = there.value() > best.value() ? there : best;
             }
         }
-        return Sparing.looksFurther(best.harms()) ? orAtAPoint(best, target, measure) : best;
+        // A point that is worth nothing is none.
+        return mayWinMore(won, Math.max(best.value(), 0)) ? orAtAPoint(best, target, measure) : best;
+    }
+
+    /** Whether the spell may win more than {@code than} from here, wherever it is aimed. */
+    private boolean mayWinMore(double[] won, double than) {
+        return AtOnce.mayWinMore(spell.area(), outlook.self().position(), outlook.grid().cellFt(), enemiesAt, won, than);
     }
 
     /** Aimed at whatever point is best from where the caster stands, if that is better. It goes for {@code target} if it catches that one there. */

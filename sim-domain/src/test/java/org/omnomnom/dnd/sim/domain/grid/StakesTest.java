@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.Random;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
@@ -157,12 +158,17 @@ class StakesTest {
 
     // ---- against a full search -------------------------------------------------------------------
 
-    private record Stood(Cell cell, double worth) {}
+    record Stood(Cell cell, double worth) {}
 
     /** A field of up to 22 by 14 with walls, up to eight opponents and up to six friends, each worth its own amount. */
-    private record Field(Grid grid, Cell from, List<Stood> all, double own, Stakes stakes) {
+    record Field(Grid grid, Cell from, List<Stood> all, double own, Stakes stakes) {
 
         static Field of(Random random) {
+            return of(random, 60);
+        }
+
+        /** The same, with worths of 1 up to {@code greatest}. */
+        static Field of(Random random, int greatest) {
             int width = 12 + random.nextInt(11);
             int height = 8 + random.nextInt(7);
             Grid.Builder grid = Grid.builder(width, height);
@@ -172,12 +178,12 @@ class StakesTest {
             List<Stood> all = new ArrayList<>();
             Stakes stakes = new Stakes();
             for (int i = 1 + random.nextInt(8); i > 0; i--) {
-                Stood one = new Stood(cellOf(random, width, height), 1 + random.nextInt(60));
+                Stood one = new Stood(cellOf(random, width, height), 1 + random.nextInt(greatest));
                 stakes.gain(one.cell(), one.worth());
                 all.add(one);
             }
             for (int i = random.nextInt(7); i > 0; i--) {
-                Stood one = new Stood(cellOf(random, width, height), -1 - random.nextInt(60));
+                Stood one = new Stood(cellOf(random, width, height), -1 - random.nextInt(greatest));
                 stakes.lose(one.cell(), -one.worth());
                 all.add(one);
             }
@@ -224,6 +230,60 @@ class StakesTest {
             assertThat(field.found(ball)).as("field %d", i).isEqualTo(field.most(ball, true));
             assertThat(field.stakes().bestPoint(ball, field.from(), field.grid())).as("field %d", i)
                     .matches(aim -> aim.isEmpty() || !field.grid().isWall(aim.get()) && ball.canAim(field.from(), aim.get(), FT));
+        }
+    }
+
+    /** The ways there are, in the order in which the first of equals is taken. */
+    private static List<Cell> waysInOrder(Area area, Field field) {
+        if (area instanceof Area.Sphere sphere) {
+            return GridMath.cellsWithin(field.from(), sphere.rangeFt(), FT).stream()
+                    .filter(aim -> field.grid().inBounds(aim) && !field.grid().isWall(aim)).toList();
+        }
+        return GridMath.cellsWithin(field.from(), 5, 1).stream().filter(aim -> GridMath.stepDistance(field.from(), aim) == 5).toList();
+    }
+
+    static Stream<Area> placed() {
+        return Stream.of(new Area.Sphere(20, 150), new Area.Sphere(10, 40), new Area.Sphere(5, 25), new Area.Cone(15), new Area.Cone(60),
+                new Area.Line(100, 10));
+    }
+
+    /**
+     * The very cell that a look at every way in turn finds, with few worths so that many are equal: what is left out of the look, and what
+     * is not asked about the cells that cannot win, changes nothing.
+     */
+    @ParameterizedTest
+    @MethodSource("placed")
+    void thePointIsTheFirstOfTheBestOfAllWays(Area area) {
+        Random random = new Random(23);
+        for (int i = 0; i < FIELDS; i++) {
+            Field field = Field.of(random, 3);
+            Cell first = null;
+            double most = 0;
+            for (Cell aim : waysInOrder(area, field)) {
+                double worth = field.worth(area, aim);
+                if (worth > most) {
+                    first = aim;
+                    most = worth;
+                }
+            }
+            assertThat(field.stakes().bestPoint(area, field.from(), field.grid())).as("field %d", i).isEqualTo(Optional.ofNullable(first));
+        }
+    }
+
+    /** The walk's question: from any cell, towards anybody, against what was to be had where the creature stood. */
+    @ParameterizedTest
+    @MethodSource("placed")
+    void whatIsMoreThanWasToBeHadIsToldExactlyAndTheRestIsNoMore(Area area) {
+        Random random = new Random(31);
+        for (int i = 0; i < FIELDS; i++) {
+            Field field = Field.of(random, 3);
+            Stakes stakes = field.stakes();
+            double than = random.nextInt(6);
+            for (Stood one : field.all()) {
+                double worth = stakes.won(area, field.from(), one.cell(), FT) - stakes.lost(area, field.from(), one.cell(), FT);
+                double told = stakes.worthIfMore(area, field.from(), one.cell(), FT, than);
+                assertThat(told).as("field %d at %s", i, one.cell()).isEqualTo(worth > than ? worth : Math.min(told, than));
+            }
         }
     }
 

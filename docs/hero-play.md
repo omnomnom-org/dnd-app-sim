@@ -175,18 +175,22 @@ Since rules version 21 a hero's area spell catches everybody in it, as a monster
 choice](monster-fidelity.md#whom-an-area-catches)). For heroes it means:
 
 - **Burning Hands is the cone of its text** ("Each creature in a 15-foot Cone"), and no longer everybody within 15
-  feet: an enemy behind the caster is safe, and so is the friend there. The caster points it at the enemy in whose
-  direction it is worth the most. Fireball and Hypnotic Pattern are spheres, and catch a caster that stands in them.
+  feet: an enemy behind the caster is safe, and so is the friend there. The caster points it in the direction in
+  which it is worth the most, at an enemy or between two. Fireball and Hypnotic Pattern are spheres, and catch a caster that stands in them.
 - **The policy weighs what the spell does to friends** like what it does to enemies, and by the same sum as a monster ([how](monster-fidelity.md#how-a-monster-chooses)).
-  Aimed at its target, the spell is taken as it always was when it catches no friend there. When it does, every other enemy in range is tried,
-  and if a friend is in the way of the best of them too, every other point: a Fireball goes off behind the ogres, and the fighter before
-  them stands outside it. A spell that then still does more harm than good is not cast, and the caster does something else.
+- **The spell is aimed where that sum is highest** (since rules version 23): at the enemy that the caster goes for with
+  it, at another within the spell's range, or at any other point; of equals the first of these. Between two groups a
+  sphere catches both, and a Fireball goes off behind the ogres, so that the fighter before them stands outside it. Before,
+  the spell went where its target stood unless it caught a friend there (a cone was tried at each enemy). A spell that does
+  more harm than good even so is not cast, and the caster does something else.
 - **A Hypnotic Pattern that would catch its own caster is never cast**: it would end at once, with the concentration.
 - **A wizard of level 6 or more is an evoker** and spares 1 plus the spell's level of its friends in a Fireball or
-  Burning Hands (Sculpt Spells), those with the fewest Hit Points left. A sorcerer, a warlock and the wizard of level
+  Burning Hands (Sculpt Spells), those with the fewest Hit Points left. While it looks for
+  an aim it takes the weakest friends on the whole field for the ones spared, not those that the aim would catch, so now and then it
+  misses a better one (68 of 11,739 cones at level 17). A sorcerer, a warlock and the wizard of level
   3 or 5 cannot. The Careful Spell of a sorcerer, which would do much the same, is not played.
 - Nobody wakes a friend that a pattern of its own side holds, and nobody steps out of the way for a caster before its turn comes. Nor does a
-  caster take a step to spare a friend, as a monster does.
+  caster take a step for a better aim, as a monster does.
 
 ## One spell at a time
 
@@ -246,9 +250,9 @@ in turn, for as long as they had slots, and do nothing else.
 **No control on those who cannot act.** A control spell is worth nothing on a creature that cannot act as it is,
 and is aimed at the one that can, that the effect can take hold of and against whom it is worth the most: a turn of that
 creature times [the chance that it fails the save](monster-fidelity.md#the-chance-that-a-save-fails) (since rules version
-22; before, the most dangerous one). A Hypnotic Pattern is pointed by the same rule, and whom else it would catch is not
-weighed in choosing that one. Before there was the rule, two thirds to three quarters of a lone wizard's control casts
-at levels 11 and 17 caught nobody able to act.
+22; before, the most dangerous one). For a Hypnotic Pattern that is whom the caster goes for; the pattern is then aimed
+like [every area](#friends-in-an-area), where all that it catches is worth the most. Before there was the rule, two thirds
+to three quarters of a lone wizard's control casts at levels 11 and 17 caught nobody able to act.
 
 **Hypnotic Pattern is the spell of the seed**: "Each creature in the area who can see the pattern must succeed on a
 Wisdom saving throw or have the Charmed condition for the duration. While Charmed, the creature has the
@@ -256,7 +260,9 @@ Incapacitated condition and a Speed of 0. The spell ends for an affected creatur
 someone else uses an action to shake the creature out of its stupor." So a creature under it repeats no save, has
 a Speed of 0, and is freed by any damage that is more than nothing after its resistances (Temporary Hit Points
 that soak the damage up do not keep it asleep). Before, it repeated its save every turn and could be beaten on
-meanwhile. That somebody else shakes it out of its stupor is not played yet, on either side
+meanwhile. Since rules version 23 the Charmed condition is on the creature and carries the rest, so that [what keeps a
+charm off or ends one](#against-fear-charm-and-poison) does so for all of it; before, the creature had the Incapacitated
+condition and a Speed of 0 without it. That somebody else shakes it out of its stupor is not played yet, on either side
 ([why](#what-the-policy-deliberately-does-not-do)).
 
 The policy plays the creatures that damage would free accordingly:
@@ -608,6 +614,10 @@ Since rules version 19. A dragon's Fear takes a hero's turns away, so what the c
   It reaches 10 ft at every level that is played; the 30 ft of Aura Expansion come at level 18, and no hero is above 17.
   An aura that is out does not come back by itself (a choice): what would paralyse a paladin for as long as it is Frightened goes on until the fright ends or the aura of another paladin reaches it. No
   monster that is played has such an effect; the chuul's is of that kind, but hangs on a poison.
+- **A friend in a Hypnotic Pattern of its own side** is charmed like anybody (since rules version 23 with all that the
+  charm carries). A monk ends it at the end of his turn and loses that one. When a paladin's aura comes to a creature
+  that the pattern holds, it can act while it is in the aura, and is held again outside; the caster concentrates all the
+  while. A raging Berserker is immune. Nothing is logged when the aura does this.
 - **Who runs from a Fear runs no farther than into the aura**: there it is afraid no more, and stops on the first free cell (a choice). The Dash is spent; what it still has it may use. Nobody walks to the aura for its
   sake, and a paladin goes to nobody. A creature that is not frightened in the aura may also walk out of it
   again to strike, and be frightened there. In 4,000 fights with 115 turns of that kind none did.
@@ -666,10 +676,6 @@ and Prone conditions"), Hypnotic Pattern's text, and Divine Smite's casting time
 
 Also not in the seed and not built: the Constitution save against damage is DC 10 or half the damage "up to a
 maximum DC of 30"; the engine has no cap.
-
-**Where this stops short.** Hypnotic Pattern is modelled as the Incapacitated condition for a time, with "ends on
-damage" and "Speed 0" carried by that one effect; the Charmed condition is only asked about for immunity and is not on
-the creature, and what Charmed itself does is not played.
 
 **Since rules version 5** ([monster-fidelity.md](monster-fidelity.md#conditions-what-a-hit-and-a-failed-save-do)) every
 condition has a source and an ending, Advantage and Disadvantage are gathered and netted once, and concentration ends

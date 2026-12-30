@@ -6,7 +6,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.DoubleSupplier;
-import java.util.function.ToDoubleFunction;
 import org.omnomnom.dnd.sim.domain.combat.Aim;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.Conditions;
@@ -15,7 +14,6 @@ import org.omnomnom.dnd.sim.domain.combat.Outlook;
 import org.omnomnom.dnd.sim.domain.combat.Rider;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction;
 import org.omnomnom.dnd.sim.domain.combat.SavingThrow;
-import org.omnomnom.dnd.sim.domain.combat.Sparing;
 import org.omnomnom.dnd.sim.domain.combat.TurnApi;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.Picks;
@@ -34,9 +32,8 @@ import org.omnomnom.dnd.sim.domain.grid.Stakes;
  * ({@link OwnSide}). Who an aim would catch is always
  * asked of the engine ({@link TurnApi#caught}) and never worked out here, so what is valued is what a use
  * would do: an opponent that has become immune to the action, or that is not in the state it asks for, counts for nothing.
- * The aims considered are the cells of the conscious opponents and, when the best of those catches one of the creature's own side,
- * any other point that is worth more ({@link Aim#best}). A creature with a friend in the way of one may first walk to where it
- * spares him.
+ * The aims considered are the cells of the conscious opponents and any other point that is worth more ({@link Aim#best}). Before
+ * its action the creature may walk to where one of them is worth more.
  *
  * <p>One that is a part of the creature's Multiattack is used in its place in that routine, when it is worth more than the
  * attack it takes the place of ({@link #usedInRoutine}). There one that does something to a single creature is for the creature
@@ -140,62 +137,50 @@ final class SaveActionTactics {
         if (ready.isEmpty()) {
             return false;
         }
-        stepAside(api, moves, ready, damageTarget, otherwise);
         Plan best = bestOf(api, ready, damageTarget).orElseThrow();
-        if (!isWorthMoreThan(otherwise, best)) {
+        double instead = otherwise.getAsDouble();
+        Cell stood = api.self().position();
+        goToTheBestPlace(api, moves, ready, Math.max(best.worth(), instead));
+        // Both are weighed again only if it went anywhere: from where it stood they are what they were.
+        if (!api.self().position().equals(stood)) {
+            best = bestOf(api, ready, damageTarget).orElseThrow();
+            instead = otherwise.getAsDouble();
+        }
+        if (!isWorthMoreThan(instead, best)) {
             return false;
         }
         Optional<Plan> aimed = best.catchesSomebodyFromHere()
                 ? Optional.of(best)
-                : afterClosingIn(api, moves, best.action(), damageTarget).filter(plan -> isWorthMoreThan(otherwise, plan));
+                : afterClosingIn(api, moves, best.action(), damageTarget).filter(plan -> isWorthMoreThan(otherwise.getAsDouble(), plan));
         return aimed.isPresent() && api.useSaveAction(aimed.get().action(), aimed.get().aims()).isPresent();
     }
 
     /**
-     * With somebody of its own side in the way of one of these actions, aimed at an opponent from where the creature stands: walk to where
-     * that one is not, if there is such a cell that it gets to without leaving anybody's reach, and if the action is worth more from
-     * there than anything the creature would do from here. A dragon goes round its kobolds before it breathes. It does not go for the
-     * sake of another opponent ({@link Sparing#worthOfGoing}). Once there it aims as from anywhere.
+     * Walk to where one of these actions, aimed at an opponent, is worth the most for both sides taken together, if that is a cell the
+     * creature gets to without leaving anybody's reach, and if it is worth more there than anything the creature would do from where it
+     * stands. A dragon goes round its kobolds before it breathes, or to where its breath catches one hero more. Once there it aims as from
+     * anywhere.
      */
-    private static void stepAside(
-            TurnApi api, MovementTactics moves, List<SaveAction> ready, Combatant damageTarget, DoubleSupplier otherwise) {
-        List<SaveAction> inTheWay = ready.stream().filter(action -> isAFriendInTheWay(api, action)).toList();
-        if (inTheWay.isEmpty()) {
-            return;
-        }
-        double fromHere = Math.max(bestOf(api, ready, damageTarget).orElseThrow().worth(), otherwise.getAsDouble());
-        List<Placing> placings = inTheWay.stream().map(action -> Placing.of(api, action)).toList();
-        moves.walkToTheBest(cell -> placings.stream().mapToDouble(placing -> placing.worthFrom(cell)).max().orElse(0), fromHere);
-    }
-
-    private static boolean isAFriendInTheWay(TurnApi api, SaveAction action) {
-        return Sparing.looksFurther(api.enemies().stream().map(enemy -> api.caught(action, List.of(enemy.position())))
-                .anyMatch(caught -> !caught.victims().isEmpty() && !caught.friends().isEmpty()));
+    private static void goToTheBestPlace(TurnApi api, MovementTactics moves, List<SaveAction> ready, double fromHere) {
+        List<Placing> placings = ready.stream().map(action -> Placing.of(api, action)).toList();
+        moves.walkToTheBest(cell -> placings.stream().mapToDouble(placing -> placing.worthFrom(cell, fromHere)).max().orElse(0), fromHere);
     }
 
     /**
      * An action and all that is at stake with it, to ask what it would be worth from another cell.
      *
      * @param aims where it would be aimed: where the opponents stand
-     * @param wonFromHere the most it does to them from where the creature stands
      */
-    private record Placing(Area area, List<Cell> aims, Stakes stakes, double wonFromHere, int cellFt) {
+    private record Placing(Area area, List<Cell> aims, Stakes stakes, int cellFt) {
 
         static Placing of(TurnApi api, SaveAction action) {
             Stakes stakes = Aim.stakes(api.self(), api.openTo(action), victim -> worth(api, action, victim), friend -> harm(api, action, friend));
-            List<Cell> aims = api.enemies().stream().map(Combatant::position).toList();
-            int cellFt = api.grid().cellFt();
-            double wonFromHere = most(aims, aim -> stakes.won(action.area(), api.self().position(), aim, cellFt));
-            return new Placing(action.area(), aims, stakes, wonFromHere, cellFt);
+            return new Placing(action.area(), api.enemies().stream().map(Combatant::position).toList(), stakes, api.grid().cellFt());
         }
 
-        double worthFrom(Cell cell) {
-            return most(aims, aim -> Sparing.worthOfGoing(
-                    stakes.won(area, cell, aim, cellFt), stakes.lost(area, cell, aim, cellFt), wonFromHere));
-        }
-
-        private static double most(List<Cell> aims, ToDoubleFunction<Cell> worth) {
-            return aims.stream().mapToDouble(worth).max().orElse(0);
+        /** The most it is worth from there, if that is more than {@code than}, else no more than {@code than}. */
+        double worthFrom(Cell cell, double than) {
+            return aims.stream().mapToDouble(aim -> stakes.worthIfMore(area, cell, aim, cellFt, than)).max().orElse(0);
         }
     }
 
@@ -210,8 +195,8 @@ final class SaveActionTactics {
     }
 
     /** Nor is an action used that would do nothing, by a creature with nothing better to do. */
-    private static boolean isWorthMoreThan(DoubleSupplier otherwise, Plan plan) {
-        return plan.value() > 0 && plan.value() > otherwise.getAsDouble();
+    private static boolean isWorthMoreThan(double otherwise, Plan plan) {
+        return plan.value() > 0 && plan.value() > otherwise;
     }
 
     /**

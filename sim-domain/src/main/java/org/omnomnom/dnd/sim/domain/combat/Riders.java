@@ -38,10 +38,19 @@ final class Riders {
         concentration.afterItCannotAct(bearer);
     }
 
-    /** What a control spell does to a creature that failed its save, for its rounds and as long as the caster concentrates. */
+    /**
+     * What a control spell does to a creature that failed its save, for its rounds and as long as the caster concentrates. One that holds
+     * through another condition (Hypnotic Pattern through Charmed) gives both, and all of it hangs on that other one: whoever is rid of
+     * it, or has something keep it off, has none of the rest either.
+     */
     void onFailedSpellSave(Combatant victim, Combatant caster, Spell spell, SpellKind.Control control) {
         Limits limits = control.speedZero() ? Limits.NONE.withSpeed(Limits.Speed.ZERO) : Limits.NONE;
-        impose(victim, EffectSpec.of(caster.id(), spell.name(), new Ending.Rounds(control.rounds()), control.condition())
+        Condition[] conditions = {control.condition()};
+        if (control.carrier() != null) {
+            limits = limits.hangingOn(control.carrier());
+            conditions = new Condition[] {control.carrier(), control.condition()};
+        }
+        impose(victim, EffectSpec.of(caster.id(), spell.name(), new Ending.Rounds(control.rounds()), conditions)
                 .repeating(control.repeatSaveEndsEffect() ? new RepeatSave(control.save(), caster.spellSaveDc(), true, true) : null)
                 .limiting(control.endsOnDamage() ? limits.endingOnDamage() : limits)
                 .heldBy(spell.concentration() ? caster.id() : null));

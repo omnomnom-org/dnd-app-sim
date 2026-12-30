@@ -287,6 +287,8 @@ public final class Encounter {
             resolvers.concentration().afterItCannotAct(c); // the second stage of an effect may have come upon it
             resolvers.concentration().afterBuffs(c, c.tickBuffs());
         }
+        // An aura that has moved off somebody takes its turns again with nothing laid on it: who cannot act holds on to nothing.
+        ctx.roster().forEach(resolvers.concentration()::afterItCannotAct);
         // What ended on this creature may have been the last thing somebody was concentrating on.
         resolvers.concentration().settle();
     }
