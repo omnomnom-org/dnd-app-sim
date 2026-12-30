@@ -157,10 +157,10 @@ class StakesTest {
 
     // ---- against a full search -------------------------------------------------------------------
 
-    private record Stood(Cell cell, double worth) {}
+    record Stood(Cell cell, double worth) {}
 
     /** A field of up to 22 by 14 with walls, up to eight opponents and up to six friends, each worth its own amount. */
-    private record Field(Grid grid, Cell from, List<Stood> all, double own, Stakes stakes) {
+    record Field(Grid grid, Cell from, List<Stood> all, double own, Stakes stakes) {
 
         static Field of(Random random) {
             int width = 12 + random.nextInt(11);
