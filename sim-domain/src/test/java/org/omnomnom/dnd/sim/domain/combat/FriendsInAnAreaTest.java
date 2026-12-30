@@ -210,6 +210,29 @@ class FriendsInAnAreaTest {
         assertThat(mage.tempHp() > 0).isEqualTo(theOgreFallsToo);
     }
 
+    /**
+     * "Each creature in a Sphere" saves against the same blast: the paladin whom it drops, or whom a pattern overcomes, still helps
+     * the fighter beside her, although she comes before him. Two of the caster's own side and two of its opponents alike.
+     */
+    @ParameterizedTest
+    @CsvSource({"PARTY, Fireball", "ENEMY, Fireball", "PARTY, Hypnotic Pattern", "ENEMY, Hypnotic Pattern"})
+    void everybodySavesBeforeAnybodyIsHurt(Side side, String name) {
+        Spell spell = name.equals(FIREBALL.name()) ? FIREBALL : SpellCatalog.HYPNOTIC_PATTERN;
+        Combatant mage = new Combatant(mage(at(2, 5), spell).build());
+        Combatant paladin = new Combatant(Skirmish.spec("paladin", side, HP, at(13, 5))
+                .saveBonuses(Map.of(Ability.DEX, 10 * NEVER, Ability.WIS, 10 * NEVER)).abilities(AbilityScores.of(10, 10, 10, 10, 10, 210))
+                .features(List.of(AuraOfProtectionFeature::new)).build());
+        paladin.setHp(5);
+        Combatant fighter = new Combatant(Skirmish.spec(FIGHTER, side, HP, at(14, 5))
+                .saveBonuses(Map.of(Ability.DEX, NEVER, Ability.WIS, NEVER)).build());
+        Combatant ogre = ogre(at(15, 5));
+        Skirmish.on(OPEN, mage, paladin, fighter, ogre).turnOf(mage, SPEED).castSpell(spell, ogre);
+
+        assertThat(List.of(fighter.hp(), paladin.isDying() || paladin.heldUntilDamaged()))
+                .containsExactly(spell == FIREBALL ? HP - BLAST / 2 : HP, true);
+        assertThat(fighter.heldUntilDamaged()).isFalse();
+    }
+
     // ---- a pattern -------------------------------------------------------------------------------
 
     /** It holds whoever fails, the caster as well, and ends for each as soon as that one is hurt. */

@@ -2,6 +2,7 @@ package org.omnomnom.dnd.sim.domain.combat;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.stream.Stream;
 import org.omnomnom.dnd.sim.domain.combat.AttackResolver.SaveResult;
 import org.omnomnom.dnd.sim.domain.combat.Cast.Outcome;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
@@ -40,23 +41,18 @@ final class SpellSaves {
         Caught caught = caughtBy(c);
         SavingThrow asked = SavingThrow.against(ctl.save(), c.self().spellSaveDc()).ofMagic(true).withConditionAtStake(true)
                 .withMindAtStake(ctl.condition(), ctl.carrier());
-        int affected = control(c, ctl, asked, caught.victims());
+        // Everybody saves before the spell takes hold of anybody: a paladin whom it overcomes still helps those in her aura.
+        List<Combatant> failed = failing(c, asked, caught.victims());
+        List<Combatant> own = failing(c, asked, caught.friends());
+        Stream.concat(failed.stream(), own.stream()).forEach(v -> riders.onFailedSpellSave(v, c.self(), c.spell(), ctl));
         if (!caught.friends().isEmpty()) {
-            control(c, ctl, asked, caught.friends());
             logFriends(c, caught.friends().size(), Dealt.NOTHING);
         }
-        return Outcome.on(affected);
+        return Outcome.on(failed.size());
     }
 
-    private int control(Cast c, SpellKind.Control ctl, SavingThrow asked, List<Combatant> all) {
-        int affected = 0;
-        for (Combatant v : all) {
-            if (!savesAgainst(c, v, asked).success()) {
-                riders.onFailedSpellSave(v, c.self(), c.spell(), ctl);
-                affected++;
-            }
-        }
-        return affected;
+    private List<Combatant> failing(Cast c, SavingThrow asked, List<Combatant> caught) {
+        return caught.stream().filter(v -> !savesAgainst(c, v, asked).success()).toList();
     }
 
     /** Damage, rolled once for everybody in an area; each creature saves for itself. */
@@ -66,20 +62,24 @@ final class SpellSaves {
         Dice damage = sd.damage().at(c.slotLevel(), c.self().level());
         // Area damage is rolled once and shared (2024 rule).
         int rolled = Math.max(0, damage.roll(c.damageStream()) - rolls.offDamage(c.self(), c.spell().id()));
+        // Everybody saves before anybody is hurt, as against a monster: an aura or a concentration that is there when the spell
+        // is cast helps them all, whoever the spell drops.
+        List<Struck> standing = saves(c, sd, caught.victims(), rolled);
+        List<Struck> lying = saves(c, sd, caught.fallen(), rolled);
+        List<Struck> own = saves(c, sd, caught.friends(), rolled);
         Dealt total = Dealt.NOTHING;
         int hit = 0;
-        for (Combatant v : caught.victims()) {
-            boolean saved = savesFrom(c, sd, v, rolled);
-            Dealt dealt = applier.deal(c.self(), v, damageAfterSave(sd, v, rolled, saved));
+        for (Struck struck : standing) {
+            Dealt dealt = applier.deal(c.self(), struck.who(), struck.takes());
             total = total.plus(dealt);
             hit += dealt.damage() > 0 ? 1 : 0;
-            if (sd.hindersNextAttack() && !saved && v.isConscious()) {
-                riders.hinderNextAttack(v, c.self(), c.spell());
+            if (sd.hindersNextAttack() && !struck.saved() && struck.who().isConscious()) {
+                riders.hinderNextAttack(struck.who(), c.self(), c.spell());
             }
         }
-        total = total.plus(hurtAll(c, sd, caught.fallen(), rolled));
-        if (!caught.friends().isEmpty()) {
-            logFriends(c, caught.friends().size(), hurtAll(c, sd, caught.friends(), rolled));
+        total = total.plus(hurtAll(c, lying));
+        if (!own.isEmpty()) {
+            logFriends(c, own.size(), hurtAll(c, own));
         }
         return new Outcome(total, 0, hit);
     }
@@ -100,14 +100,24 @@ final class SpellSaves {
      * save without rolling. The damage is a failed death save, or death when it equals the creature's Hit Point maximum. It
      * removes no Hit Points, so it is not part of what is returned.
      */
-    private Dealt hurtAll(Cast c, SpellKind.SaveDamage sd, List<Combatant> all, int rolled) {
+    private Dealt hurtAll(Cast c, List<Struck> all) {
         Dealt total = Dealt.NOTHING;
-        for (Combatant v : all) {
-            boolean hasHitPoints = v.isConscious();
-            Dealt dealt = applier.deal(c.self(), v, damageAfterSave(sd, v, rolled, savesFrom(c, sd, v, rolled)));
+        for (Struck struck : all) {
+            boolean hasHitPoints = struck.who().isConscious();
+            Dealt dealt = applier.deal(c.self(), struck.who(), struck.takes());
             total = hasHitPoints ? total.plus(dealt) : total;
         }
         return total;
+    }
+
+    /** A creature that the spell has caught, once it has saved or failed to: what comes at it of the damage is settled with that. */
+    private record Struck(Combatant who, boolean saved, Damage takes) {}
+
+    private List<Struck> saves(Cast c, SpellKind.SaveDamage sd, List<Combatant> caught, int rolled) {
+        return caught.stream().map(victim -> {
+            boolean saved = savesFrom(c, sd, victim, rolled);
+            return new Struck(victim, saved, damageAfterSave(sd, victim, rolled, saved));
+        }).toList();
     }
 
     private Caught caughtBy(Cast c) {
