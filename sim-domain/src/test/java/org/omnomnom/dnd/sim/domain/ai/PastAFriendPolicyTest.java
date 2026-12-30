@@ -136,10 +136,10 @@ class PastAFriendPolicyTest {
         assertThat(isHurt(fighter)).isFalse();
     }
 
-    /** The same for a monster's sphere: both sides look by one rule. */
+    /** A dragon's sphere finds that point too, with a kobold beside the group or without. */
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
-    void soItIsForAMonster(boolean inTheWay) {
+    void aBreathFindsThatPointWithOrWithoutAKoboldInTheWay(boolean inTheWay) {
         Combatant straggler = hero("straggler", 24, 5);
         Combatant[] group = {hero("g1", 16, 5), hero("g2", 16, 6), hero("g3", 16, 4)};
         Combatant kobold = monster("kobold", inTheWay ? 15 : 2, inTheWay ? 5 : 14);
