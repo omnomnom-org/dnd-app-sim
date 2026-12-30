@@ -3,12 +3,14 @@ package org.omnomnom.dnd.sim.domain.ai;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.ToDoubleFunction;
 import java.util.stream.DoubleStream;
 import org.omnomnom.dnd.sim.domain.combat.Caught;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.Outlook;
 import org.omnomnom.dnd.sim.domain.combat.Sparing;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
+import org.omnomnom.dnd.sim.domain.core.AskedOnce;
 import org.omnomnom.dnd.sim.domain.grid.Area;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.GridMath;
@@ -96,8 +98,28 @@ final class AreaSpellTactics {
         }
     }
 
+    /** A measure that is asked once of each creature. */
+    private record Weighed(ToDoubleFunction<Combatant> worths, ToDoubleFunction<Combatant> harms) implements Measure {
+
+        static Weighed once(Measure measure) {
+            return new Weighed(new AskedOnce<>(measure::worth), new AskedOnce<>(measure::harm));
+        }
+
+        @Override
+        public double worth(Combatant opponent) {
+            return worths.applyAsDouble(opponent);
+        }
+
+        @Override
+        public double harm(Combatant friend) {
+            return harms.applyAsDouble(friend);
+        }
+    }
+
     /** The aim for a spell that would go to {@code target}. */
-    Aimed best(Combatant target, Measure measure) {
+    Aimed best(Combatant target, Measure asked) {
+        // Every aim below comes back to the same creatures, and nothing changes before one of them is chosen.
+        Measure measure = Weighed.once(asked);
         Aimed best = at(target).valued(measure);
         if (!best.harms() && !(spell.area() instanceof Area.Cone)) {
             return best;

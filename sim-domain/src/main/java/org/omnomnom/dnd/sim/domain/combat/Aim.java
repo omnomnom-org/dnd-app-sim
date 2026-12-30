@@ -5,6 +5,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.ToDoubleFunction;
+import org.omnomnom.dnd.sim.domain.core.AskedOnce;
 import org.omnomnom.dnd.sim.domain.core.Picks;
 import org.omnomnom.dnd.sim.domain.grid.Area;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
@@ -39,16 +40,19 @@ public record Aim(List<Cell> cells, double value, boolean harms) {
         if (action.area() instanceof Area.Single each && each.creatures() > 1) {
             return atCreatures(outlook, action, each.creatures(), worth, worth);
         }
+        // Every aim below comes back to the same creatures, and nothing changes before one of them is chosen.
+        ToDoubleFunction<Combatant> won = new AskedOnce<>(worth);
+        ToDoubleFunction<Combatant> lost = new AskedOnce<>(harm);
         List<Aim> aims = new ArrayList<>();
         for (Combatant opponent : outlook.enemies()) {
-            atThePoint(outlook, action, opponent.position(), worth, harm).ifPresent(aims::add);
+            atThePoint(outlook, action, opponent.position(), won, lost).ifPresent(aims::add);
         }
         Optional<Aim> best = Picks.firstMax(aims, Aim::value);
         if (best.isEmpty() || !Sparing.looksFurther(best.get().harms())) {
             return best;
         }
-        return stakes(outlook.self(), outlook.openTo(action), worth, harm).bestPoint(action.area(), outlook.self().position(), outlook.grid())
-                .flatMap(point -> atThePoint(outlook, action, point, worth, harm))
+        return stakes(outlook.self(), outlook.openTo(action), won, lost).bestPoint(action.area(), outlook.self().position(), outlook.grid())
+                .flatMap(point -> atThePoint(outlook, action, point, won, lost))
                 .filter(aim -> aim.value() > best.get().value())
                 .or(() -> best);
     }

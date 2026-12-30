@@ -5,7 +5,9 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.DoubleSupplier;
+import java.util.function.IntPredicate;
 import java.util.function.Predicate;
 import java.util.function.ToDoubleFunction;
 import java.util.function.ToIntFunction;
@@ -60,6 +62,8 @@ public final class TacticalPolicy {
      * more than that, so it is not cast at a golem that would feed on it.
      */
     private static final double NO_ATTACK = -1;
+    /** The mark for a reach that nobody has asked after yet; no reach is negative. */
+    private static final int NOT_ASKED = -1;
     /**
      * Rounds a control effect is assumed to keep a target locked, for valuation; {@link SaveActionTactics} values what a
      * failed save does with it too.
@@ -1709,8 +1713,7 @@ public final class TacticalPolicy {
         if (fellBackInsteadOfClosingIn(api, moves, spell.target(), rangeFt, targets, weights)) {
             return;
         }
-        int actsFromFt = Math.max(rangeFt, farthestReachFt(api, spell.target(), targets.enemies()));
-        if (moves.closeInOrDash(spell.target(), rangeFt, ft -> ft <= actsFromFt, targets.enemies())) {
+        if (moves.closeInOrDash(spell.target(), rangeFt, actsFrom(api, spell.target(), targets.enemies(), rangeFt), targets.enemies())) {
             return;
         }
         if (GridMath.distanceFt(api.self().position(), spell.target().position()) <= rangeFt) {
@@ -1783,6 +1786,24 @@ public final class TacticalPolicy {
                 .map(best -> cast.spell().kind() instanceof SpellKind.Control ctl
                         ? controlTargetFor(api, ctl, within(self, enemies, rangeFt), best)
                         : best);
+    }
+
+    /**
+     * Whether the creature can use its action on {@code target} from so many feet: from {@code knownFt} or nearer it can, and beyond
+     * that {@link #farthestReachFt} says, which weighs every spell. So that is asked only when a walk wants to know, and once: whoever
+     * asks does so before it moves.
+     */
+    private static IntPredicate actsFrom(TurnApi api, Combatant target, List<Combatant> enemies, int knownFt) {
+        AtomicInteger farthest = new AtomicInteger(NOT_ASKED);
+        return ft -> {
+            if (ft <= knownFt) {
+                return true;
+            }
+            if (farthest.get() == NOT_ASKED) {
+                farthest.set(farthestReachFt(api, target, enemies));
+            }
+            return ft <= farthest.get();
+        };
     }
 
     /**
@@ -1954,8 +1975,7 @@ public final class TacticalPolicy {
         if (fellBackInsteadOfClosingIn(api, moves, target, rangeFt, targets, weights)) {
             return;
         }
-        int actsFromFt = farthestReachFt(api, target, targets.enemies());
-        if (moves.closeInOrDash(target, rangeFt, ft -> ft <= actsFromFt, targets.enemies())) {
+        if (moves.closeInOrDash(target, rangeFt, actsFrom(api, target, targets.enemies(), 0), targets.enemies())) {
             return;
         }
         if (GridMath.distanceFt(api.self().position(), target.position()) > rangeFt) {
