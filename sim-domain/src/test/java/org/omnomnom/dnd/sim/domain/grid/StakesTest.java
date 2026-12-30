@@ -41,7 +41,9 @@ class StakesTest {
                     case 'E' -> stakes.gain(cell, WORTH);
                     case 'F' -> stakes.lose(cell, WORTH);
                     case 'X' -> grid.wall(cell);
-                    default -> { }
+                    default -> {
+                        // An open cell with nobody in it.
+                    }
                 }
             }
         }

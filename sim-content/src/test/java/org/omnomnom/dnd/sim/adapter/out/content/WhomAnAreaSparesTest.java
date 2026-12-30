@@ -9,6 +9,7 @@ import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
@@ -21,12 +22,14 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
 import org.omnomnom.dnd.sim.domain.combat.Encounter;
+import org.omnomnom.dnd.sim.domain.combat.Feature;
 import org.omnomnom.dnd.sim.domain.combat.LegendaryOption;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction.TargetState;
 import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
+import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterCatalog;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterCompiler;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterTemplate;
@@ -62,9 +65,9 @@ class WhomAnAreaSparesTest {
         Combatant spawned = MonsterCompiler.spawn(t, new MonsterCompiler.Placement("monster", Side.ENEMY, new Cell(1, 1)));
         return Stream.of(
                         t.saveActions().stream(),
-                        t.legendaryOptions().stream().map(LegendaryOption::saveAction).filter(action -> action != null),
+                        t.legendaryOptions().stream().map(LegendaryOption::saveAction).filter(Objects::nonNull),
                         spawned.features().stream().map(feature -> feature.aura(spawned)).flatMap(Optional::stream),
-                        spawned.features().stream().map(feature -> feature.onDeath()).flatMap(Optional::stream))
+                        spawned.features().stream().map(Feature::onDeath).flatMap(Optional::stream))
                 .flatMap(actions -> actions)
                 .filter(action -> action.spell() == null && !(action.area() instanceof Area.Single)).toList();
     }
@@ -119,7 +122,7 @@ class WhomAnAreaSparesTest {
     /** A spell with an area is for "each creature" in it, and its school is the seed's: what an evoker sculpts are Evocations. */
     @Test
     void everySpellWithAnAreaCatchesEachCreatureInIt() throws SQLException {
-        List<String> withAnArea = SpellCatalog.all().values().stream().filter(spell -> spell.area() != null).map(spell -> spell.name()).toList();
+        List<String> withAnArea = SpellCatalog.all().values().stream().filter(spell -> spell.area() != null).map(Spell::name).toList();
         List<String> evocations = new ArrayList<>();
         try (Connection c = SeedDatabase.open(); Statement st = c.createStatement();
                 ResultSet rs = st.executeQuery("SELECT spellSlug, spellName, schoolName, spellDescription FROM Spell JOIN MagicSchool USING (schoolID)")) {
