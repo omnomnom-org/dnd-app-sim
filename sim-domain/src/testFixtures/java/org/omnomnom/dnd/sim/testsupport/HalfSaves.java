@@ -2,6 +2,7 @@ package org.omnomnom.dnd.sim.testsupport;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Proxy;
+import java.util.List;
 import java.util.Optional;
 import org.omnomnom.dnd.sim.domain.combat.Aim;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
@@ -51,6 +52,11 @@ public final class HalfSaves implements TurnPolicy {
     @Override
     public Optional<Aim> bestAim(Outlook outlook, SaveAction action) {
         return policy.bestAim(told(outlook, Outlook.class), action);
+    }
+
+    @Override
+    public List<Combatant> inOrder(Outlook outlook, AttackProfile attack, List<Combatant> opponents) {
+        return policy.inOrder(told(outlook, Outlook.class), attack, opponents);
     }
 
     @Override

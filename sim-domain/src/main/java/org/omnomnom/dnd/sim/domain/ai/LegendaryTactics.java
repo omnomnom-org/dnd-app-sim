@@ -1,5 +1,7 @@
 package org.omnomnom.dnd.sim.domain.ai;
 
+import java.util.Comparator;
+import java.util.List;
 import java.util.Optional;
 import java.util.function.DoubleSupplier;
 import java.util.function.ToDoubleFunction;
@@ -29,17 +31,31 @@ final class LegendaryTactics {
     private LegendaryTactics() {}
 
     static double worthOf(Outlook outlook, AttackProfile attack, Combatant target) {
-        return Math.min(Footing.outsideItsTurn(outlook).against(target).worth(outlook.self(), attack), target.hp()) - givenAwayByADeed(outlook);
+        return Math.min(expected(outlook, attack, target), target.hp()) - givenAwayByADeed(outlook);
+    }
+
+    private static double expected(Outlook outlook, AttackProfile attack, Combatant target) {
+        return Footing.outsideItsTurn(outlook).against(target).worth(outlook.self(), attack);
+    }
+
+    /** Whom an attack goes at: whom it takes the greatest share from of what it has left, the first of equals. A sleeper is let lie. */
+    static List<Combatant> inOrder(Outlook outlook, AttackProfile attack, List<Combatant> opponents) {
+        return TacticalPolicy.worthAttacking(opponents).stream()
+                .sorted(Comparator.comparingDouble(o -> -expected(outlook, attack, o) / o.hp())).toList();
     }
 
     /**
-     * What an option is worth ends at what a victim has left. Whom it goes at does not: by the capped worth a spell for one creature
-     * would pass over the one that it could finish for another that has more to lose, and bring nobody down.
+     * What an option is worth ends at what a victim has left. Whom it goes at does not: a spell for one creature that does damage goes,
+     * like an attack, at whom it takes the greatest share from of what it has left, and any other at whom it takes the most from. A
+     * sleeper is let lie.
      */
     static Optional<Aim> bestAim(Outlook outlook, SaveAction action) {
         ToDoubleFunction<Combatant> worth = victim -> SaveActionTactics.worth(outlook, action, victim);
+        List<Combatant> awake = TacticalPolicy.worthAttacking(outlook.enemies());
         Optional<Aim> best = action.area() instanceof Area.Single each
-                ? Aim.atCreatures(outlook, action, each.creatures(), victim -> SaveActionTactics.worthWhateverItHasLeft(outlook, action, victim), worth)
+                ? Aim.atCreatures(outlook, action, each.creatures(),
+                        victim -> SaveActionTactics.worthWhateverItHasLeft(outlook, action, victim) / (action.dealsDamage() ? victim.hp() : 1),
+                        victim -> awake.contains(victim) ? worth.applyAsDouble(victim) : 0)
                 : Aim.best(outlook, action, worth, friend -> SaveActionTactics.harm(outlook, action, friend));
         return action.givesItsUserAway() ? best.map(aim -> aim.less(givenAwayByADeed(outlook))) : best;
     }

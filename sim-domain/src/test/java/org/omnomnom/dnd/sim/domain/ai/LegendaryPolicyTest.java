@@ -15,7 +15,9 @@ import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
+import org.omnomnom.dnd.sim.domain.combat.EffectSpec;
 import org.omnomnom.dnd.sim.domain.combat.Encounter;
+import org.omnomnom.dnd.sim.domain.combat.Ending;
 import org.omnomnom.dnd.sim.domain.combat.LegendaryOption;
 import org.omnomnom.dnd.sim.domain.combat.Limits;
 import org.omnomnom.dnd.sim.domain.combat.Rider;
@@ -309,5 +311,125 @@ class LegendaryPolicyTest {
         // Hiding is worth 24 with both to come. Then the gaze is worth two fifths of a turn half the time, 6, and half its damage; and what hiding still spares 12.
         List<String> deeds = deeds(1, dragon(2, hide(), gaze), minion(), hero(FIRST, 55, EAST), hero(LAST, LATE, WEST));
         assertThat(deeds).startsWith("minion: " + UNSEEN).element(1).isEqualTo(gazes ? "first: " + GAZE : "last: " + GAZE);
+    }
+
+    // ---- whom an option goes at ----------------------------------------------------------------------
+
+    private static Combatant asleep(Combatant c) {
+        c.applyEffect(EffectSpec.of(DRAGON, "Sleep", new Ending.Rounds(10), Condition.INCAPACITATED).limiting(Limits.NONE.endingOnDamage()));
+        return c;
+    }
+
+    private static List<String> struck(int rounds, Combatant... creatures) {
+        EventLog log = new EventLog();
+        Encounter fight = Encounter.builder(FIELD, List.of(creatures), new LabeledRandom(3))
+                .policyFor(c -> c.id().equals(DRAGON) ? HalfSaves.told(TacticalPolicy.DEFAULT) : TurnPolicy.IDLE).sink(log).build();
+        for (int i = 0; i < rounds; i++) {
+            fight.runRound();
+        }
+        return log.of(CombatEvent.Legendary.class).stream().map(CombatEvent.Legendary::target).toList();
+    }
+
+    private static Combatant idle(String id, Cell at, int hp) {
+        return new Combatant(unarmed(id, EARLY, at, hp).build());
+    }
+
+    /** 20 expected of a claw: a fiftieth of 1000 at 5 ft, a fifth of 100 at 10 ft. */
+    @Test
+    void anAttackGoesAtWhomItTakesTheGreatestShareFrom() {
+        assertThat(struck(1, new Combatant(dragon(1, claw(40)).build()), idle(FIRST, new Cell(21, 20), STURDY), idle(LAST, WEST, 100)))
+                .containsExactly(LAST);
+    }
+
+    /** The weak one stands 90 ft off, and the claw reaches 10 and walks 20: then the next in order. */
+    @Test
+    void whomItCannotGetToIsPassedOver() {
+        LegendaryOption pounce = new LegendaryOption(CLAW, claw(40).attacks(), 20, true);
+        assertThat(struck(1, new Combatant(dragon(1, pounce).build()), idle(FIRST, new Cell(21, 20), STURDY), idle(LAST, new Cell(2, 20), 10)))
+                .containsExactly(FIRST);
+    }
+
+    /** It walks past the one beside it to the one it takes more from. */
+    @Test
+    void itWalksToWhomItTakesTheMostFrom() {
+        LegendaryOption pounce = new LegendaryOption(CLAW, claw(40).attacks(), 20, true);
+        assertThat(struck(1, new Combatant(dragon(1, pounce).build()), idle(FIRST, new Cell(21, 20), STURDY), idle(LAST, new Cell(16, 20), 100)))
+                .containsExactly(LAST);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"false, last", "true, first"})
+    void aSleeperIsLetLieWhileAnybodyElseIsUp(boolean both, String target) {
+        Combatant near = asleep(idle(FIRST, new Cell(21, 20), 100));
+        Combatant far = idle(LAST, WEST, STURDY);
+        assertThat(struck(1, new Combatant(dragon(1, claw(40)).build()), near, both ? asleep(far) : far)).containsExactly(target);
+    }
+
+    @Test
+    void aSpellForOneLetsASleeperLie() {
+        LegendaryOption gaze = LegendaryOption.of(gaze(Dice.of(0, 1, 40), null), true);
+        Combatant sleeper = asleep(idle(FIRST, EAST, 100));
+        Combatant up = idle(LAST, WEST, STURDY);
+        assertThat(deeds(1, new Combatant(dragon(1, gaze).build()), sleeper, up)).hasSize(1);
+        assertThat(sleeper.hp()).isEqualTo(100);
+        assertThat(up.hp()).isLessThan(STURDY);
+    }
+
+    /** A spell for two has a second creature to take, and takes none rather than wake the sleeper. */
+    @Test
+    void aSpellForSeveralWakesNobody() {
+        SaveAction both = new SaveAction(GAZE, Cost.LEGENDARY, new Area.Single(60, 2), Ability.WIS, 15, Dice.of(0, 1, 40), DamageType.PSYCHIC,
+                List.of(), false, false, new SaveAction.Usage.AtWill(), List.of(), null, SpellMark.at(2));
+        Combatant sleeper = asleep(idle(FIRST, EAST, 100));
+        Combatant up = idle(LAST, WEST, STURDY);
+        assertThat(deeds(1, new Combatant(dragon(1, LegendaryOption.of(both, true)).build()), sleeper, up)).hasSize(1);
+        assertThat(sleeper.hp()).isEqualTo(100);
+        assertThat(up.hp()).isLessThan(STURDY);
+    }
+
+    /** 40 of 500 is more than 40 of 1000. */
+    @Test
+    void aSpellThatDoesDamageGoesAtWhomItTakesTheGreatestShareFrom() {
+        LegendaryOption gaze = LegendaryOption.of(gaze(Dice.of(0, 1, 40), null), true);
+        Combatant fresh = idle(FIRST, EAST, STURDY);
+        Combatant hurt = idle(LAST, WEST, 500);
+        assertThat(deeds(1, new Combatant(dragon(1, gaze).build()), fresh, hurt)).hasSize(1);
+        assertThat(hurt.hp()).isLessThan(500);
+    }
+
+    /** A turn of 60 is more than one of 30, and what is left of either says nothing of that. */
+    @Test
+    void aSpellWithoutDamageGoesAtWhomItCostsTheMost() {
+        Combatant weak = new Combatant(hero(FIRST, LATE, EAST).maxHp(100).build());
+        Combatant strong = new Combatant(hero(LAST, LATE, WEST)
+                .attacks(List.of(SureBlow.usual(AC, "Axe", AttackKind.MELEE, 100, DamageType.SLASHING).build())).build());
+        assertThat(deeds(1, new Combatant(dragon(1, stunning(Until.MINUTE)).build()), weak, strong)).isNotEmpty();
+        assertThat(strong.hasCondition(Condition.STUNNED)).isTrue();
+    }
+
+    /** Three rays that kill: the weakest, then the next weakest at 90 ft, and not the one beside it. */
+    @Test
+    void theRaysThatAreLeftGoOnInTheSameOrder() {
+        LegendaryOption rays = option(SureBlow.builder("Rays", AttackKind.RANGED, 100, 40, DamageType.FIRE).rangeFt(120)
+                .casting(new AttackProfile.Casting(SpellMark.at(2), 3)).build());
+        Combatant near = idle(FIRST, new Cell(22, 20), STURDY);
+        Combatant weak = idle("weak", new Cell(10, 20), 10);
+        Combatant next = idle(LAST, new Cell(38, 20), 300);
+        deeds(1, new Combatant(dragon(1, rays).build()), near, weak, next);
+        assertThat(weak.isConscious()).isFalse();
+        assertThat(near.hp()).isEqualTo(STURDY);
+        assertThat(next.hp()).isLessThan(300);
+    }
+
+    /** Three rays that kill, and one hero up: the two that are left over are lost rather than wake the sleeper beside the boss. */
+    @Test
+    void noRayThatIsLeftWakesASleeper() {
+        LegendaryOption rays = option(SureBlow.builder("Rays", AttackKind.RANGED, 100, 40, DamageType.FIRE).rangeFt(120)
+                .casting(new AttackProfile.Casting(SpellMark.at(2), 3)).build());
+        Combatant sleeper = asleep(idle(FIRST, new Cell(22, 20), STURDY));
+        Combatant up = idle(LAST, new Cell(10, 20), 10);
+        deeds(1, new Combatant(dragon(1, rays).build()), sleeper, up);
+        assertThat(up.isConscious()).isFalse();
+        assertThat(sleeper.hp()).isEqualTo(STURDY);
     }
 }
