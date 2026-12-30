@@ -175,8 +175,8 @@ Since rules version 21 a hero's area spell catches everybody in it, as a monster
 choice](monster-fidelity.md#whom-an-area-catches)). For heroes it means:
 
 - **Burning Hands is the cone of its text** ("Each creature in a 15-foot Cone"), and no longer everybody within 15
-  feet: an enemy behind the caster is safe, and so is the friend there. The caster points it at the enemy in whose
-  direction it is worth the most. Fireball and Hypnotic Pattern are spheres, and catch a caster that stands in them.
+  feet: an enemy behind the caster is safe, and so is the friend there. The caster points it in the direction in
+  which it is worth the most, at an enemy or between two. Fireball and Hypnotic Pattern are spheres, and catch a caster that stands in them.
 - **The policy weighs what the spell does to friends** like what it does to enemies, and by the same sum as a monster ([how](monster-fidelity.md#how-a-monster-chooses)).
 - **The spell is aimed where that sum is highest** (since rules version 23): at the enemy that the caster goes for with
   it, at another within the spell's range, or at any other point; of equals the first of these. Between two groups a
@@ -185,7 +185,9 @@ choice](monster-fidelity.md#whom-an-area-catches)). For heroes it means:
   more harm than good even so is not cast, and the caster does something else.
 - **A Hypnotic Pattern that would catch its own caster is never cast**: it would end at once, with the concentration.
 - **A wizard of level 6 or more is an evoker** and spares 1 plus the spell's level of its friends in a Fireball or
-  Burning Hands (Sculpt Spells), those with the fewest Hit Points left. A sorcerer, a warlock and the wizard of level
+  Burning Hands (Sculpt Spells), those with the fewest Hit Points left. While it looks for
+  an aim it takes the weakest friends on the whole field for the ones spared, not those that the aim would catch, so now and then it
+  misses a better one (68 of 11,739 cones at level 17). A sorcerer, a warlock and the wizard of level
   3 or 5 cannot. The Careful Spell of a sorcerer, which would do much the same, is not played.
 - Nobody wakes a friend that a pattern of its own side holds, and nobody steps out of the way for a caster before its turn comes. Nor does a
   caster take a step for a better aim, as a monster does.
