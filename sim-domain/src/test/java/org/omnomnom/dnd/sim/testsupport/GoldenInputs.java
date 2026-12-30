@@ -16,6 +16,7 @@ import java.util.function.Predicate;
 import java.util.zip.GZIPOutputStream;
 import org.omnomnom.dnd.sim.adapter.out.content.SqliteContentSource;
 import org.omnomnom.dnd.sim.domain.combat.FightGoldens;
+import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.content.ContentSource;
 import org.omnomnom.dnd.sim.domain.content.build.Role;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterCatalog;
@@ -68,7 +69,8 @@ public final class GoldenInputs {
 
     /** What the build sweep has to log at least, beside one event of every kind there is. */
     static final Map<String, Integer> SWEEP_NEEDS = Map.of("legendary", 50, "recharge", 50, "ability", 100);
-    static final int EVENT_KINDS = 22;
+    /** How many kinds of event there are: read off the engine, so that a new one is asked for without anybody counting. */
+    static final int EVENT_KINDS = CombatEvent.class.getPermittedSubclasses().length;
 
     private static final long BUILD_SEED = 20261011;
     private static final long POINT_SEED = 20261012;
