@@ -200,21 +200,34 @@ class PastAFriendPolicyTest {
         assertThat(kobolds).noneMatch(PastAFriendPolicyTest::isHurt);
     }
 
-    /**
-     * Without the kobold the breath would do 21 to one hero from here, and a claw that is worth more is used. That elsewhere it would catch two is no
-     * reason to go: to walk to the best place for its breath is more than a monster does.
-     */
+    /** The breath is worth 21 from where the kobold is not in its way, which it weighs against its claw before it goes. */
     @ParameterizedTest
     @CsvSource({"34, Breath", "36, Claw"})
-    void aPlaceIsWorthNoMoreThanWhatItSpares(int claw, String deed) {
-        Combatant beside = hero("beside", 11, 5);
+    void itGoesOnlyForMoreThanItsClawIsWorth(int claw, String deed) {
         Combatant kobold = monster("kobold", 12, 5);
-        Combatant above = hero("above", 10, 9);
-        EventLog log = turnOf(FIELD, new Combatant(dragon(claw, breath(Cost.ACTION, new Area.Cone(15))).build()), beside, kobold, above);
+        EventLog log = turnOf(FIELD, new Combatant(dragon(claw, breath(Cost.ACTION, new Area.Cone(15))).build()), hero("beside", 11, 5), kobold);
         List<String> deeds = log.events().stream().filter(e -> e instanceof CombatEvent.Attack || e instanceof CombatEvent.AbilityUse)
                 .map(e -> e instanceof CombatEvent.Attack attack ? attack.weapon() : BREATH).toList();
         assertThat(deeds).containsExactly(deed);
         assertThat(isHurt(kobold)).isFalse();
+    }
+
+    /**
+     * From behind them its breath would catch both heroes and no kobold. But from here, were no kobold in the way, it would catch one, and no
+     * place is worth more than that: it stays, and breathes at the one that it can catch alone.
+     */
+    @Test
+    void aPlaceIsWorthNoMoreThanWhatItSpares() {
+        Combatant one = hero("one", 13, 5);
+        Combatant two = hero("two", 13, 7);
+        Combatant kobold = monster("kobold", 12, 5);
+        EventLog log = turnOf(FIELD, new Combatant(dragon(1, breath(Cost.ACTION, new Area.Cone(30))).speedFt(60).build()), one, two, kobold);
+        assertThat(deedOrMove(log)).isInstanceOf(CombatEvent.AbilityUse.class);
+        assertThat(List.of(isHurt(one), isHurt(two), isHurt(kobold))).containsExactly(false, true, false);
+    }
+
+    private static CombatEvent deedOrMove(EventLog log) {
+        return log.events().stream().filter(e -> e instanceof CombatEvent.Move || e instanceof CombatEvent.AbilityUse).findFirst().orElseThrow();
     }
 
     /** One that nobody is in the way of stays where it is, though a step would bring a second hero into its breath. */
@@ -223,8 +236,7 @@ class PastAFriendPolicyTest {
         Combatant one = hero("one", 12, 5);
         Combatant two = hero("two", 12, 8);
         EventLog log = turnOf(FIELD, new Combatant(dragon(1, breath(Cost.ACTION, new Area.Cone(15))).build()), one, two);
-        assertThat(log.events().stream().filter(e -> e instanceof CombatEvent.Move || e instanceof CombatEvent.AbilityUse).findFirst())
-                .get().isInstanceOf(CombatEvent.AbilityUse.class);
+        assertThat(deedOrMove(log)).isInstanceOf(CombatEvent.AbilityUse.class);
         assertThat(isHurt(one) && isHurt(two)).isFalse();
     }
 }
