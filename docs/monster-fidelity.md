@@ -90,7 +90,7 @@ Details that matter when reading results:
   the text names. The monster then takes the stronger of the two.
 - **Legendary actions.** After another creature's turn a boss that can act spends one legendary action on the option
   worth the most, **by the measures of its own turn** (`TurnPolicy.worthOf` and `bestAim`; since rules version 18). An
-  attack is worth its average damage times its [chance to hit](#the-chance-to-hit) whom it goes at (below), a save option
+  attack is worth its average damage times its [chance to hit](#the-chance-to-hit) its target (whom it goes at is told below), a save option
   what the [save actions](#how-a-monster-chooses) of its turn are, with its best aim from
   where the boss stands, and both no more than the victims have left; an option that casts a spell is worth what an attack
   or a save option like it is. So Hold Monster takes the turns of whoever has the most to lose before the dragon
@@ -976,12 +976,14 @@ monster's attacks in the same place and the same way a caster weighs a spell aga
   on another. On its own turn a hidden boss acts as ever. Every opponent is counted as if its attacks all went at the
   one who hides, which is right for a boss alone; two hags that hide side by side are each spared the same attacks.
 - **A legendary spell for one creature goes at whom it takes the greatest share from** (since rules version 24), as a
-  legendary attack does ([What the engine plays now](#what-the-engine-plays-now)): what it is expected to deal, not capped, divided by the Hit Points that
-  one has left, and whom damage would wake is let lie while anybody else is up. A spell that deals no damage goes, as
-  before, at whom it takes the most from, a sleeper let lie too: a share of Hit Points says nothing about a Hold. What an
+  legendary attack does ([What the engine plays now](#what-the-engine-plays-now)): all it is worth against that one, the damage
+  expected of it, not capped, and what it takes from its turns beside, divided by the Hit Points that the one has left. Whom
+  damage would wake is let lie while anybody else is up. **A spell that deals no damage, or that keeps its victim from acting
+  whatever damage it deals, goes at whom it takes the most from**, as before, a sleeper let lie too: a share of Hit Points
+  says nothing about a Hold, nor about the gold dragons' Banish, which deals 10 and takes whole turns. What an
   option is worth **beside the other options** still ends at the victim's last Hit Points, but not the choice of the
-  victim: a kraken would else leave a hero with 20 Hit Points standing and strike at one that can lose all of the 24.75
-  it expects of its Storm Bolt, turn after turn. Of equals it is the first. On its own turn a creature has a target, and
+  victim: by what the option is worth a kraken would leave a hero with 20 Hit Points standing and strike at one that can lose
+  all of the 24.75 it expects of its Storm Bolt, turn after turn. Of equals it is the first. On its own turn a creature has a target, and
   a save action for one creature in its routine goes at that.
 - **Standing up and breaking free.** A creature that lies Prone and can stand up does so before anything else. One that
   is held attacks or casts from where it is held if it can; only when it could do nothing to anybody does it spend its

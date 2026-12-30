@@ -1280,7 +1280,7 @@ party fights with 32 runs a scenario and hero, the solo fights with 64 runs a sc
 
 ### What aiming between turns at the share changed
 
-Since rules version 24 a boss's legendary attack, and its legendary spell for one creature that does damage, go between turns
+Since rules version 24 a boss's legendary attack, and its legendary spell cast at one creature for the damage, go between turns
 at whom they take the greatest share from of what that creature has left, and both let a sleeper lie
 ([monster-fidelity.md](monster-fidelity.md#what-the-engine-plays-now)). Until then an attack went at the nearest opponent,
 asleep or not. No monster, roster, map, budget or band was changed with it.
@@ -1311,6 +1311,10 @@ further, at 5,760 fights each:
   level 17 win 0.07 of the fights as a party of four and 0.62 as a party of six (5,760 fights each), of the way from 0.09 to 0.06
   and from 0.73 to 0.57. The ancient copper dragon, which puts nobody to sleep, wins no more with that alone: all of its gain is
   from the share.
+- **A spell that keeps its victim from acting is left out of the share,** whatever damage it does beside. By the share the
+  adult gold dragon's Banish would send away whoever has the fewest Hit Points left, and not whoever has the most to lose:
+  a party of six wins 0.98 against it then, for 0.97 before and now, and a party of four 0.63, for 0.64 before and 0.58 now
+  (level 17, 5,760 fights each).
 - **A boss's areas still do not count that they wake its own sleepers,** and on its own turn a boss goes by another measure
   than between turns ([what is not played](monster-fidelity.md#how-a-monster-chooses)).
 - **The bands** hold at every level ([The bands](#the-bands)). At the runs of the test the party library of level 11 has 4 dead
