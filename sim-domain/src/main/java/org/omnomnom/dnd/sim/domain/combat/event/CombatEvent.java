@@ -82,20 +82,26 @@ public sealed interface CombatEvent {
      * @param d20 the roll; 0 for a failure caused by damage, which rolls nothing
      * @param success whether the save succeeded; never so for a failure caused by damage
      * @param cause {@link #DAMAGE} for a failure caused by damage; null for a save that was rolled
+     * @param bonus what was added to the roll; null when nothing was
      */
-    record DeathSave(String id, int d20, boolean success, String cause) implements CombatEvent {
+    record DeathSave(String id, int d20, boolean success, String cause, Integer bonus) implements CombatEvent {
 
         /** The {@code cause} of a death save failed because the creature took damage at 0 Hit Points. */
         public static final String DAMAGE = "damage";
 
-        /** A death save rolled at the start of the creature's turn. */
+        /** A death save rolled at the start of the creature's turn, a plain d20. */
         public static DeathSave rolled(String id, int d20, boolean success) {
-            return new DeathSave(id, d20, success, null);
+            return rolled(id, d20, 0, success);
+        }
+
+        /** The same, with something added to the roll. */
+        public static DeathSave rolled(String id, int d20, int bonus, boolean success) {
+            return new DeathSave(id, d20, success, null, bonus == 0 ? null : bonus);
         }
 
         /** A death save failed without a roll, because the creature took damage at 0 Hit Points. */
         public static DeathSave failedByDamage(String id) {
-            return new DeathSave(id, 0, false, DAMAGE);
+            return new DeathSave(id, 0, false, DAMAGE, null);
         }
     }
 

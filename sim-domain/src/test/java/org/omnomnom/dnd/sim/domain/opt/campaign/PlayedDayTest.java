@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.omnomnom.dnd.sim.adapter.out.content.SqliteContentSource;
@@ -39,13 +40,15 @@ class PlayedDayTest {
             List<Integer> seeded = IntStream.range(0, DAYS)
                     .map(day -> cleared(Genomes.build(genome, catalog, "hero"), catalog, hitDieSides, "day", 9L, day)).boxed().toList();
 
+            // Of the two lists together: a hero may be strong enough to win every day of one of them.
+            assertThat(Stream.concat(withoutASeed.stream(), seeded.stream())).as("days that end early and days that do not")
+                    .contains(4).anyMatch(n -> n < 4);
             assertPlayed(Campaign.evaluateAdventuringDay(genome, catalog, DAYS), withoutASeed);
             assertPlayed(Campaign.evaluateAdventuringDay(genome, catalog, DAYS, 9L), seeded);
         }
     }
 
     private static void assertPlayed(Campaign.Result result, List<Integer> cleared) {
-        assertThat(cleared).as("days that end early and days that do not").contains(4).anyMatch(n -> n < 4);
         assertThat(result.avgEncountersCleared()).isEqualTo(cleared.stream().mapToInt(n -> n).average().orElseThrow());
         assertThat(result.dayWinRate()).isEqualTo((double) cleared.stream().filter(n -> n == 4).count() / DAYS);
     }

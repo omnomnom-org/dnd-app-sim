@@ -1,8 +1,5 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
-import org.omnomnom.dnd.sim.domain.dice.Dice;
-import org.omnomnom.dnd.sim.domain.rng.Rng;
-
 /**
  * Hit Points, temporary HP, exhaustion and the 0-HP / death-save pipeline of one combatant. Purely internal:
  * condition flags and Wild Shape side effects stay with {@link Combatant}.
@@ -12,6 +9,12 @@ import org.omnomnom.dnd.sim.domain.rng.Rng;
  * rule for an individual monster and treat it like a character." This simulator makes no exception.
  */
 final class Vitals {
+
+    /** What a death saving throw has to come to. */
+    private static final int DEATH_SAVE_DC = 10;
+
+    /** So many successes make a creature stable, and so many failures kill it. */
+    private static final int DEATH_SAVES_THAT_DECIDE = 3;
 
     private final int maxHp;
     private final boolean diesAtZero;
@@ -112,7 +115,7 @@ final class Vitals {
                 return new DamageOutcome(0, 0, false, true, fails);
             }
             deathFailures += fails;
-            boolean died = deathFailures >= 3;
+            boolean died = deathFailures >= DEATH_SAVES_THAT_DECIDE;
             if (died) {
                 dead = true;
             }
@@ -186,37 +189,48 @@ final class Vitals {
         }
     }
 
+    /** Whether a dying creature that rolls this on its death save dies of it. See {@link #deathSave}. */
+    boolean diesOf(int d20, int bonus) {
+        return isDying() && !stable && deathFailures + failuresOf(d20, bonus) >= DEATH_SAVES_THAT_DECIDE;
+    }
+
+    /** How many failures a death save is that comes up so: a natural 1 is two, whatever is added to it. */
+    static int failuresOf(int d20, int bonus) {
+        if (d20 == 1) {
+            return 2;
+        }
+        return d20 + bonus >= DEATH_SAVE_DC ? 0 : 1;
+    }
+
     /**
-     * Roll a death saving throw (made at the start of a turn spent at 0 HP). 10+ succeeds; a natural 20 revives at
+     * What a death saving throw comes to (made at the start of a turn spent at 0 HP). 10+ succeeds; a natural 20 revives at
      * 1 HP; a natural 1 is two failures; three successes stabilize; three failures kill.
      *
+     * @param d20 the roll
+     * @param bonus what is added to it
      * @param canRegain the creature can regain Hit Points; when it cannot, a natural 20 is a success like another
      */
-    DeathSaveOutcome rollDeathSave(Rng rng, boolean canRegain) {
+    DeathSaveOutcome deathSave(int d20, int bonus, boolean canRegain) {
         if (!isDying() || stable) {
-            return new DeathSaveOutcome(0, false, stable, dead, false);
+            return new DeathSaveOutcome(0, 0, false, stable, dead, false);
         }
-        int d20 = Dice.rollD20(rng);
         if (d20 == 20 && canRegain) {
             heal(1);
-            return new DeathSaveOutcome(d20, true, false, false, true);
+            return new DeathSaveOutcome(d20, bonus, true, false, false, true);
         }
-        if (d20 == 1) {
-            deathFailures += 2;
-        } else if (d20 >= 10) {
-            deathSuccesses += 1;
-        } else {
-            deathFailures += 1;
-        }
-        if (deathFailures >= 3) {
+        int failures = failuresOf(d20, bonus);
+        boolean success = failures == 0;
+        deathFailures += failures;
+        deathSuccesses += success ? 1 : 0;
+        if (deathFailures >= DEATH_SAVES_THAT_DECIDE) {
             dead = true;
-            return new DeathSaveOutcome(d20, false, false, true, false);
+            return new DeathSaveOutcome(d20, bonus, false, false, true, false);
         }
-        if (deathSuccesses >= 3) {
+        if (deathSuccesses >= DEATH_SAVES_THAT_DECIDE) {
             stable = true;
-            return new DeathSaveOutcome(d20, d20 >= 10, true, false, false);
+            return new DeathSaveOutcome(d20, bonus, success, true, false, false);
         }
-        return new DeathSaveOutcome(d20, d20 >= 10, false, false, false);
+        return new DeathSaveOutcome(d20, bonus, success, false, false, false);
     }
 
     /** Raise exhaustion by {@code n} levels (0-6); at level 6 the creature dies. */

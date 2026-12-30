@@ -36,7 +36,7 @@ record WeaponHit(
         for (Feature f : self.features()) {
             minimumFace = Math.max(minimumFace, f.minimumWeaponDamageDie(self, profile));
         }
-        ExtraDamage own = new ExtraDamage(profile.damage(), profile.damageType());
+        ExtraDamage own = new ExtraDamage(profile.damage(), profile.typeAgainst(target));
         for (AttackProfile.Conditional now : profile.conditionalDamage()) {
             if (now.when().holds(self, target, situation, adv)) {
                 if (now.instead()) {

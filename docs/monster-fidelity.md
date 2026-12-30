@@ -1587,8 +1587,9 @@ chance to hit and the casters' spells](scenarios.md#what-the-chance-to-hit-and-t
 (rules version 14), **what [the heroes' reactions and saves](scenarios.md#what-the-heroes-reactions-and-saves-changed)
 changed** (rules version 15), **what [the tanks' damage](scenarios.md#what-the-tanks-damage-changed) changed** (rules
 version 16), **what [going for the wizard](scenarios.md#what-going-for-the-wizard-changed) changed** (rules version 17),
-**what [the dragons' spells](scenarios.md#what-the-dragons-spells-changed) changed** (rules version 18) and **what
-[meets fear, charm and poison](scenarios.md#what-meets-fear-charm-and-poison-changed) changed** (rules version 19) are in
+**what [the dragons' spells](scenarios.md#what-the-dragons-spells-changed) changed** (rules version 18), **what
+[meets fear, charm and poison](scenarios.md#what-meets-fear-charm-and-poison-changed) changed** (rules version 19) and **what
+[the small class rules](scenarios.md#what-the-small-class-rules-changed) changed** (rules version 20) are in
 [scenarios.md](scenarios.md#what-conditions-changed), measured on the libraries of today. The tables of this section are
 older.
 
@@ -1728,8 +1729,6 @@ golden files it moves (see [Golden tests](#golden-tests)).
   with it, against 4 without; the test allows 6. The two that it takes from everybody are 18 frost giants and 18 medusas.
   How hard those are to be is a decision about difficulty that is still open, as it is for what burns around a monster.
 - **Known of conditions, and not built.**
-  - What a *successful* save against Stunning Strike still does (half the Speed, Advantage on the next attack roll against
-    the target).
   - No policy sees more in an attack than its damage: the earth elementals knock each other's targets down.
   - Exhaustion as a whole: a level of it takes 5 ft off the Speed and the sixth kills, but the 2 a level that it takes
     off every D20 Test are taken nowhere. No attack, save or spell of the library gives a level, so no fight is wrong

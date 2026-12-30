@@ -960,7 +960,8 @@ components:
         kind: { const: deathSave }
         id: { type: string }
         d20: { type: integer, minimum: 0, maximum: 20, description: 'The roll. 0 when nothing was rolled: the failure came of damage (`cause`).' }
-        success: { type: boolean, description: Never true for a failure caused by damage. }
+        success: { type: boolean, description: 'Whether the roll and its `bonus` came to 10 or more, or the roll was a 20; never with a rolled 1, and never for a failure caused by damage.' }
+        bonus: { type: integer, minimum: 1, description: 'What was added to the roll (since rules version 20). Absent when nothing was.' }
         cause: { type: string, enum: [damage], description: 'Present only on a death save failed without a roll: the creature took damage at 0 Hit Points. Absent on a save that was rolled.' }
     ControlDeniedEvent:
       type: object
@@ -1059,7 +1060,8 @@ components:
           `attack` that belong to it;
         - what a hero does about a hit (`Uncanny Dodge`, `Deflect Attacks`; cost `reaction`), with 0 targets and 0 damage:
           the attack follows, and its `damage` is what was left of it;
-        - a failed save that a hero rolls again (`Indomitable`, `Disciplined Survivor`; cost `none`), with 0 and 0;
+        - a failed save that a hero rolls again (`Indomitable`, `Disciplined Survivor`; cost `none`), with 0 and 0. Before a
+          `deathSave` (since rules version 20) it says that the roll shown there is the second;
         - a failed save against charm or fear that a bard has rolled again (`Countercharm`; cost `reaction`), with 0 and
           0: `source` is the bard;
         - a condition that a monk takes off itself at the end of its turn (`Self-Restoration`; cost `none`), with 0 and 0:

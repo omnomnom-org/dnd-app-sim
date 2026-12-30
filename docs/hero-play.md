@@ -377,6 +377,11 @@ fighter, paladin or monk with more than one attack, and on up to one in eight of
 A creature held by something damage would end is passed over while anybody else is up, here as everywhere. And **no spell
 but a heal is cast at a creature that is not conscious**: the engine refuses it, as it always refused the attack.
 
+**A fighter learns from a miss** (Studied Attacks, level 13, since rules version 20): "If you make an attack roll against a creature and miss, you
+have Advantage on your next attack roll against that creature before the end of your next turn." Mostly that is the next attack of the same action. An
+opportunity attack that missed counts, and so does a hit that the target turned into a miss, with a Parry or a Shield. The Advantage is the
+fighter's alone, and one roll uses it up, which may miss and teach it again.
+
 ### Marks
 
 Hunter's Mark and Hex are spells: a Bonus Action, 90 feet, concentration, and "an extra 1d6" of Force or Necrotic damage
@@ -543,8 +548,18 @@ gave it until it acted again.
   worth what the first was (since rules version 19): the condition or the limit it would end, or the second stage that a failure brings. Before, every repeated save was worth a use. **To be knocked Prone is by itself not worth it**: it
   costs half a walk to get up. Nor is a Speed that is halved for a turn or a few feet less, nor being Deafened, which does nothing here; how far a
   creature is thrown does not count. A save that fails without a roll has none to roll again, and nobody at 0 Hit
-  Points spends a use. **A death save is a saving throw too, and by the text a fighter could roll one again with Indomitable: that is not built, which is a gap and
-  not a rule.**
+  Points spends a use on a save against what somebody does to it.
+- **A death save is a saving throw too** (since rules version 20): "If you fail a saving throw, you can reroll it" makes no exception of it. **Which one is
+  worth a use is a choice**: any that failed, but the last use only the failure that would kill, or a natural 1, which is two failures. At 0 Hit Points there
+  is nothing else to spend a use on, though a hero that is healed may want it later, which the rule does not weigh. Left to itself a fighter dies least often
+  by this rule: with one use in 13 cases of 100 (40 without any), and with three in fewer than one. A monk with three or more Focus Points could do a little
+  better, by at most 0.02 cases in 100. The number on the d20 counts, whatever is added: a new roll of 1 is two failures, and one of 20 brings the hero back
+  to 1 Hit Point.
+- **What counts on every saving throw counts on a death save** (since rules version 20), for it is one that no ability belongs to: the 1d4 of a Bless ("Whenever a
+  target makes ... a saving throw"), the Aura of Protection of a paladin near by that is up, and the proficiency "in all saving throws" that Disciplined Survivor gives
+  the monk. An aura of +3 halves the chance to die of the saves alone, from 40 to 20 in 100, and one of +5 leaves 10. What counts on the saves
+  of one ability does not, neither a proficiency nor Danger Sense. **Nothing that is played takes from every saving throw**: the seed's Bane (a d4) and Exhaustion (2 a
+  level) would, but nobody here casts the one or causes the other. Whoever adds them has to take them off a death save too.
 - The monk spends its last Focus Point on a save too. If that happens on its own turn, between the Attack action and the Flurry of Blows it meant to pay
   with that point, it makes the one strike that costs nothing.
 
@@ -639,8 +654,10 @@ heroes that means as well:
 
 - A hero that comes back from 0 Hit Points lies Prone, and stands up for half its Speed before it does anything else.
 - A monk's Stunning Strike lasts "until the start of the monk's next turn", and a stunned creature keeps its Speed (it
-  loses its turn all the same). What a *successful* save still costs the target by the seed's text, half its Speed and
-  Advantage on the next attack roll against it, is not played.
+  loses its turn all the same). A *successful* save still costs the target half its Speed and gives the next attack roll
+  against it Advantage, whoever makes it, both until that same moment (since rules version 20). A creature that cannot be Stunned costs the
+  monk no Focus Point, though by the text it might make the save and be slowed (a choice). A Speed that is halved in the middle of a walk
+  shortens the next one and not this, like everything that slows a creature here.
 - A hero that something holds attacks or casts from where it is held if it can, and else spends its action to break free.
 - A hero that cannot regain Hit Points is not healed: the policy passes it over. The hour between two fights of a day is
   a rest like any other: what the fight did ends before it.
@@ -707,6 +724,8 @@ reactions, and die at 0 Hit Points. For heroes that means as well:
   moves it at the start of its next turn.
 - A caster does not split the rays of a spell between two living targets to save what one ray too many would waste: they
   go on only when the target is down.
+- A fighter does not favour the creature it has just missed for the Advantage that it has against it. Nor does anybody
+  favour a creature that saved against a Stunning Strike for the Advantage on the next attack roll against it.
 - A mark is not moved to a better target while its creature stands, and a ranger out of free uses marks no more. A mark
   is cast before the walk: one whose creature is more than 90 ft off when the turn begins is not cast that turn.
 - Hex is weighed against the warlock's other spells of this moment, not against what the slot might do later in the fight
@@ -822,6 +841,10 @@ guardians, for 0.98 before. A single adult or ancient dragon is harder than it w
 and each wins as often as before. Of the parties' fights in the libraries a few with a white dragon in them have another winner, and now and then a monk's with an iron golem and four bone devils (10 of 2,000). The barbarian has
 its fight back: with four shield guardians beside the dragon its party of three wins 0.96 of the time, for 0.86 before. The other parties hardly move. Among single monsters against four heroes the dragons that cast Fear are the ones that get
 easier. Two adult white dragons at level 17 lose 0.81 of the fights, for 0.78 before, and against a barbarian's party 0.95 for 0.57: [scenarios.md](scenarios.md#what-meets-fear-charm-and-poison-changed).
+
+**What the small class rules changed** (rules version 20): the parties of the libraries gain about a point at most, a fighter alone at level 17 a little more than the others, and
+many fights run differently because a champion and a barbarian now often act earlier:
+[scenarios.md](scenarios.md#what-the-small-class-rules-changed).
 
 **A paladin's party loses 0.05 against those two white dragons** (it wins 0.66 of 2,400 fights, for 0.71 before), though its aura does what it should: against dragons that
 know nothing of the aura it wins 0.73. Where Fear finds nobody to scare, the dragon attacks with its legendary actions instead, and at level 17 that is the better choice in any case: against dragons

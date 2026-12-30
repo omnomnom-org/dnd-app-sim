@@ -241,7 +241,7 @@ public final class ClassKit {
      * Dexterity or Strength, whichever is better (finesse).
      */
     private WeaponInfo monkUnarmedStrike() {
-        return new WeaponInfo("Unarmed Strike", WeaponInfo.Category.SIMPLE, AttackKind.MELEE, 1, progression.martialArtsDie(),
+        return new WeaponInfo(WeaponInfo.UNARMED_STRIKE, WeaponInfo.Category.SIMPLE, AttackKind.MELEE, 1, progression.martialArtsDie(),
                 DamageType.BLUDGEONING, EnumSet.of(WeaponProperty.FINESSE), null, null, null, null);
     }
 

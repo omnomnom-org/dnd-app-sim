@@ -68,7 +68,7 @@ class DeathSaveEventsTest {
         skirmish.turnOf(dragon, SPEED).useSaveAction(fireBreath(), at(7, 5));
 
         CombatEvent.DeathSave failed = CombatEvent.DeathSave.failedByDamage(DOWN);
-        assertThat(failed).isEqualTo(new CombatEvent.DeathSave(DOWN, 0, false, CombatEvent.DeathSave.DAMAGE));
+        assertThat(failed).isEqualTo(new CombatEvent.DeathSave(DOWN, 0, false, CombatEvent.DeathSave.DAMAGE, null));
         assertThat(skirmish.of(CombatEvent.DeathSave.class)).containsExactly(failed);
         assertThat(down.deathFailures()).isEqualTo(1);
         // Like everything else the damage caused, it is in the log before the event of the action that dealt it.
@@ -169,12 +169,14 @@ class DeathSaveEventsTest {
     }
 
     @Test
-    void theJsonOfADeathSaveHasACauseOnlyWhenDamageCausedIt() {
+    void theJsonOfADeathSaveHasACauseOnlyWhenDamageCausedItAndABonusOnlyWhenThereWasOne() {
         ObjectMapper mapper = new ObjectMapper();
 
         assertThat(EventJson.toJson(mapper, CombatEvent.DeathSave.failedByDamage(DOWN)))
                 .isEqualTo(mapper.readTree("{\"kind\":\"deathSave\",\"id\":\"down\",\"d20\":0,\"success\":false,\"cause\":\"damage\"}"));
         assertThat(EventJson.toJson(mapper, CombatEvent.DeathSave.rolled(DOWN, 7, false)))
                 .isEqualTo(mapper.readTree("{\"kind\":\"deathSave\",\"id\":\"down\",\"d20\":7,\"success\":false}"));
+        assertThat(EventJson.toJson(mapper, CombatEvent.DeathSave.rolled(DOWN, 7, 9, true)))
+                .isEqualTo(mapper.readTree("{\"kind\":\"deathSave\",\"id\":\"down\",\"d20\":7,\"success\":true,\"bonus\":9}"));
     }
 }

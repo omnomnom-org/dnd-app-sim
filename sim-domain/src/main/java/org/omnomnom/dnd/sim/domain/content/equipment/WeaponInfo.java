@@ -24,6 +24,9 @@ public record WeaponInfo(
         Integer rangeNormalFt,
         Integer rangeLongFt) {
 
+    /** The name of the blow a monk fights with, which some of its features ask for. */
+    public static final String UNARMED_STRIKE = "Unarmed Strike";
+
     public enum Category {
         SIMPLE,
         MARTIAL

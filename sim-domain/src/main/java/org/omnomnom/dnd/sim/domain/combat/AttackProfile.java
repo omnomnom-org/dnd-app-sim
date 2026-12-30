@@ -69,8 +69,15 @@ public record AttackProfile(
      * How a creature has the weapon that it attacks with.
      *
      * @param ability the ability the attack and damage rolls use
+     * @param orElse the type that the creature may give the attack's own damage in place of the attack's ("it can deal your choice of
+     *     Force damage or its normal damage type"); null for a weapon that has no choice
      */
-    public record Wielding(Ability ability, Hold hold) {}
+    public record Wielding(Ability ability, Hold hold, DamageType orElse) {
+
+        public Wielding(Ability ability, Hold hold) {
+            this(ability, hold, null);
+        }
+    }
 
     /** Where a weapon is between the attacks made with it. */
     public enum Hold {
@@ -119,6 +126,17 @@ public record AttackProfile(
     /** Whether it is a spell that does half of its damage to a target that it misses. */
     boolean hurtsOnAMiss() {
         return isASpell() && casting.halfOnMiss();
+    }
+
+    /** The type of the attack's own damage to {@code target}: the attack's, or the other that the creature may choose if that does more to it. */
+    DamageType typeAgainst(Combatant target) {
+        DamageType other = wielding == null ? null : wielding.orElse();
+        return other != null && goesThrough(other, target) > goesThrough(damageType, target) ? other : damageType;
+    }
+
+    /** What is left of a few points of that type; of what the target absorbs less than nothing. */
+    private static int goesThrough(DamageType type, Combatant target) {
+        return target.absorbs(type) ? -1 : DamageMitigation.applyResponse(2, target.damageResponseFor(type));
     }
 
     /** One roll of its damage, as it comes at a target that it does not hit. */
@@ -171,7 +189,7 @@ public record AttackProfile(
 
     /** The same against {@code target}: a component of a type that cannot hurt it counts nothing. */
     public double averageDamageTo(Combatant target) {
-        double avg = target.isUnhurtBy(damageType) ? 0 : damage.mean();
+        double avg = target.isUnhurtBy(typeAgainst(target)) ? 0 : damage.mean();
         for (ExtraDamage e : extraDamage) {
             avg += averageTo(target, e);
         }

@@ -78,7 +78,7 @@ public final class DamageOnTop {
             return 0;
         }
         AttackSituation beforeTheTurn = new AttackSituation(false, target.isHeldBy(self), 0, 0);
-        ExtraDamage own = new ExtraDamage(weapon.damage(), weapon.damageType());
+        ExtraDamage own = new ExtraDamage(weapon.damage(), weapon.typeAgainst(target));
         double onTop = 0;
         for (AttackProfile.Conditional now : sometimes) {
             if (now.when().holds(self, target, beforeTheTurn, Advantage.NORMAL)) {
