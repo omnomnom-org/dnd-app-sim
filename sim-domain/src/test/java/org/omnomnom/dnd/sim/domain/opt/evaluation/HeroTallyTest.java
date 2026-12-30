@@ -273,13 +273,17 @@ class HeroTallyTest {
                 }
                 PartyTemplate template = PartyTemplate.ALL.get(i % PartyTemplate.ALL.size());
                 ReferenceBuilds.Build b = ReferenceBuilds.ALL.get(i);
+                // A library with one difficulty has half the scenarios: each is fought twice, so that as many party fights are watched.
+                int times = 2 / PartyScenarios.difficulties(level).size();
                 for (PartyScenario scenario : PartyScenarios.load(monsters, source.xpByChallengeRating(), template.roles().size(), level)) {
-                    long seed = Seeds.seedFrom("tally-party", level, scenario.id(), i);
-                    List<Combatant> party = PartyScenarios.assemble(
-                            fillers, template, Genomes.build(b.genome(), catalog, HERO), b.role(), scenario.partyCells());
-                    Watch watch = play(scenario.grid(), party, scenario.spawnEnemies(), seed);
-                    assertThat(watch.taken() + watch.toEachOther()).as("%s with %s, seed %d", b.name(), scenario.id(), seed).isEqualTo(watch.lost);
-                    fights++;
+                    for (int time = 0; time < times; time++) {
+                        long seed = Seeds.seedFrom("tally-party", level, scenario.id(), i + 5 * time);
+                        List<Combatant> party = PartyScenarios.assemble(
+                                fillers, template, Genomes.build(b.genome(), catalog, HERO), b.role(), scenario.partyCells());
+                        Watch watch = play(scenario.grid(), party, scenario.spawnEnemies(), seed);
+                        assertThat(watch.taken() + watch.toEachOther()).as("%s with %s, seed %d", b.name(), scenario.id(), seed).isEqualTo(watch.lost);
+                        fights++;
+                    }
                 }
             }
             assertThat(fights).isEqualTo(5 * (12 + 6));

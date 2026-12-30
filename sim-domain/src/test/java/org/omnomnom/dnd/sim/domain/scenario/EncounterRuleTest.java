@@ -28,6 +28,8 @@ class EncounterRuleTest {
     private static final List<Kind> RANGED_FIRST = List.of(Kind.RANGED, Kind.MELEE, Kind.AREA);
     private static final List<Kind> AREA_FIRST = List.of(Kind.AREA, Kind.RANGED, Kind.MELEE);
     private static final int NO_CEILING = Integer.MAX_VALUE;
+    private static final List<Difficulty> EASY_TO_MODERATE = List.of(Difficulty.EASY, Difficulty.LOW, Difficulty.MODERATE);
+    private static final List<Difficulty> MODERATE_AND_HIGH = List.of(Difficulty.MODERATE, Difficulty.HIGH);
 
     static SqliteContentSource source;
     static MonsterRoster small;
@@ -151,16 +153,28 @@ class EncounterRuleTest {
 
     @Test
     void aLibraryLeavesOutWhatTheBudgetCannotAffordAndWhatWouldBeMislabelled() {
-        List<Plan> three = EncounterRule.soloLibrary(full, 3, ScenarioLibrary.DIFFICULTIES);
+        List<Plan> three = EncounterRule.soloLibrary(full, 3, EASY_TO_MODERATE);
         // 75 XP buys no four monsters and no leader with lesser followers.
         assertThat(ids(three)).hasSize(10).doesNotContain("solo-l3-swarm-easy", "solo-l3-mixed-easy")
                 .contains("solo-l3-single-easy", "solo-l3-pack-easy", "solo-l3-swarm-low", "solo-l3-mixed-low");
-        List<Plan> five = EncounterRule.soloLibrary(full, 5, ScenarioLibrary.DIFFICULTIES);
+        List<Plan> five = EncounterRule.soloLibrary(full, 5, EASY_TO_MODERATE);
         // At 750 a swarm and a mixed encounter cannot spend more than Low's 500: they would be Low fights called Moderate.
         assertThat(ids(five)).hasSize(10).doesNotContain("solo-l5-swarm-moderate", "solo-l5-mixed-moderate")
                 .contains("solo-l5-swarm-low", "solo-l5-mixed-low", "solo-l5-single-moderate", "solo-l5-pack-moderate");
-        assertThat(EncounterRule.soloLibrary(full, 11, ScenarioLibrary.DIFFICULTIES)).hasSize(12);
-        assertThat(EncounterRule.soloLibrary(full, 17, ScenarioLibrary.DIFFICULTIES)).hasSize(12);
+        assertThat(EncounterRule.soloLibrary(full, 11, EASY_TO_MODERATE)).hasSize(12);
+        assertThat(EncounterRule.soloLibrary(full, 17, EASY_TO_MODERATE)).hasSize(12);
+    }
+
+    @Test
+    void aLoneHeroOfLevelThreeAndFiveMeetsHighAsWell() {
+        // The library as it is built: what High adds comes on top of the fights of the lower difficulties, and takes none away.
+        for (int level : new int[] {3, 5}) {
+            List<String> without = ids(EncounterRule.soloLibrary(full, level, EASY_TO_MODERATE));
+            List<String> with = ids(EncounterRule.soloLibrary(full, level, ScenarioLibrary.difficulties(level)));
+            assertThat(with).containsAll(without).contains("solo-l" + level + "-pack-high", "solo-l" + level + "-swarm-high",
+                    "solo-l" + level + "-mixed-high");
+        }
+        assertThat(ids(EncounterRule.soloLibrary(full, 11, ScenarioLibrary.difficulties(11)))).isNotEmpty().noneMatch(id -> id.endsWith("-high"));
     }
 
     private static List<List<Difficulty>> everySetOfDifficulties() {
@@ -210,15 +224,15 @@ class EncounterRuleTest {
     void aLibraryIsOrderedByShapeThenDifficultyWhateverOrderTheDifficultiesAreGivenIn() {
         List<Plan> library = EncounterRule.soloLibrary(full, 11, List.of(Difficulty.MODERATE, Difficulty.EASY, Difficulty.LOW));
         assertThat(ids(library)).startsWith("solo-l11-single-easy", "solo-l11-single-low", "solo-l11-single-moderate", "solo-l11-pack-easy")
-                .endsWith("solo-l11-mixed-moderate").isEqualTo(ids(EncounterRule.soloLibrary(full, 11, ScenarioLibrary.DIFFICULTIES)));
-        assertThat(ids(EncounterRule.partyLibrary(full, 11, 4, PartyScenarios.DIFFICULTIES))).containsExactly(
+                .endsWith("solo-l11-mixed-moderate").isEqualTo(ids(EncounterRule.soloLibrary(full, 11, EASY_TO_MODERATE)));
+        assertThat(ids(EncounterRule.partyLibrary(full, 11, 4, MODERATE_AND_HIGH))).containsExactly(
                 "party-l11-pack-moderate", "party-l11-pack-high", "party-l11-swarm-moderate", "party-l11-swarm-high",
                 "party-l11-mixed-moderate", "party-l11-mixed-high");
     }
 
     @Test
     void aPlanKnowsItsBudgetItsXpItsMapAndItsMonstersInPlacementOrder() {
-        Plan mixed = EncounterRule.partyLibrary(full, 5, 4, PartyScenarios.DIFFICULTIES).stream()
+        Plan mixed = EncounterRule.partyLibrary(full, 5, 4, MODERATE_AND_HIGH).stream()
                 .filter(p -> p.id().equals("party-l5-mixed-moderate")).findFirst().orElseThrow();
         assertThat(mixed.budget()).isEqualTo(3000);
         assertThat(mixed.xp()).isEqualTo(1100 + 4 * 450);
@@ -227,7 +241,7 @@ class EncounterRuleTest {
         assertThat(mixed.solo()).isFalse();
         assertThat(mixed.monsters()).extracting(m -> m.slug())
                 .containsExactly("red-dragon-wyrmling", "polar-bear", "polar-bear", "polar-bear", "polar-bear");
-        Plan single = EncounterRule.soloLibrary(full, 5, ScenarioLibrary.DIFFICULTIES).get(0);
+        Plan single = EncounterRule.soloLibrary(full, 5, EASY_TO_MODERATE).get(0);
         assertThat(single.id()).isEqualTo("solo-l5-single-easy");
         assertThat(single.mapId()).isEqualTo(Maps.OPEN_FIELD_ID);
         assertThat(EncounterRule.soloMap(Shape.PACK)).isEqualTo(Maps.CORRIDOR_CHOKEPOINT_ID);

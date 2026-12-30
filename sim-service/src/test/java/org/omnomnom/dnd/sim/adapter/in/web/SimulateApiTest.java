@@ -162,12 +162,12 @@ class SimulateApiTest {
         String body = """
                 {"level":5,"party":[{"type":"build","genome":{"classSlug":"wizard"}},{"type":"filler","role":"tank"},
                   {"type":"filler","role":"healer"},{"type":"filler","role":"burst"},{"type":"filler","role":"sustained-dps"},
-                  {"type":"filler","role":"buffer"}],"scenarioId":"party-l5-swarm-moderate","runs":8,"seed":11}""";
+                  {"type":"filler","role":"buffer"}],"scenarioId":"party-l5-swarm-high","runs":8,"seed":11}""";
         JsonNode r = json(send("/api/v1/simulate/encounter", body).andExpect(status().isOk()));
         assertThat(r.get("map").asString()).isEqualTo("party-field");
-        // Six characters at 750 XP each: eighteen bugbear warriors, three a member.
-        assertThat(r.get("members")).hasSize(6 + 18);
-        assertThat(r.get("members").get(6).get("name").asString()).isEqualTo("Bugbear Warrior");
+        // Six characters at 1,100 XP each: fourteen ogres.
+        assertThat(r.get("members")).hasSize(6 + 14);
+        assertThat(r.get("members").get(6).get("name").asString()).isEqualTo("Ogre");
         assertThat(r.get("engine").get("libraryVersion").asInt()).isEqualTo(LibraryVersion.CURRENT);
         assertThat(r.get("members").get(0).get("id").asString()).isEqualTo("hero");
         assertThat(r.get("members").get(1).get("id").asString()).isEqualTo("ally-tank-1");
@@ -245,10 +245,10 @@ class SimulateApiTest {
                 .andExpect(jsonPath("$.code").value("over-capacity"));
     }
 
-    /** The ids of the hand-written libraries name nothing any more, and say so; any other unknown id is just unknown. */
+    /** An id that a library had and has no longer is said to be retired; any other unknown id is just unknown. */
     @Test
     void aRetiredScenarioIdIsToldApartFromAnUnknownOne() throws Exception {
-        for (String retired : new String[] {"horde", "l3-choke-gnolls", "boss-adult-dragon"}) {
+        for (String retired : new String[] {"horde", "l3-choke-gnolls", "boss-adult-dragon", "party-l5-swarm-moderate", "party-l17-mixed-high"}) {
             send("/api/v1/simulate/encounter", "{\"level\":3,\"party\":[" + FIGHTER + "],\"scenarioId\":\"" + retired + "\"}")
                     .andExpect(status().isUnprocessableContent())
                     .andExpect(jsonPath("$.code").value("retired-scenario"))
@@ -366,7 +366,7 @@ class SimulateApiTest {
         assertThat(r.get("seed").asLong()).isEqualTo(5);
         assertThat(r.get("description").asString()).startsWith("L3 barbarian");
         assertThat(r.get("genome").get("armorName").isNull()).isTrue(); // barbarians fight unarmored
-        assertThat(r.get("runs").asInt()).isEqualTo(4 * 10); // four runs of the ten solo scenarios of level 3
+        assertThat(r.get("runs").asInt()).isEqualTo(4 * 13); // four runs of the thirteen solo scenarios of level 3
         assertThat(r.get("winRate").get("lo").asDouble()).isLessThanOrEqualTo(r.get("winRate").get("hi").asDouble());
         assertThat(r.get("objectives").propertyNames()).containsExactly("reliability", "offense", "survival", "efficiency", "control", "support");
         assertThat(r.get("objectives").get("support").asDouble()).isZero();
@@ -409,7 +409,7 @@ class SimulateApiTest {
                 "{\"level\":5,\"genome\":{\"classSlug\":\"cleric\"},\"context\":\"party\",\"role\":\"healer\",\"runs\":3,\"seed\":5}")
                 .andExpect(status().isOk()));
         assertThat(r.get("context").asString()).isEqualTo("party");
-        assertThat(r.get("runs").asInt()).isEqualTo(3 * 6 * 3); // three templates, six scenarios, three runs
+        assertThat(r.get("runs").asInt()).isEqualTo(3 * 3 * 3); // three templates, three scenarios at level 5, three runs
         assertThat(r.get("objectives").get("support").asDouble()).isPositive();
         assertThat(r.has("ci")).isFalse();
         JsonNode metrics = r.get("metrics");

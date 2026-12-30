@@ -25,14 +25,37 @@ public final class PartyScenarios {
 
     private PartyScenarios() {}
 
-    /**
-     * The difficulties of a party's library, the same at every level. At Low the reference party wins nearly
-     * everything, which the rules intend and which tells no build from another. The set is the one knob when a
-     * library stops telling builds apart; see docs/scenarios.md.
-     */
-    public static final List<Difficulty> DIFFICULTIES = List.of(Difficulty.MODERATE, Difficulty.HIGH);
+    private static final List<Difficulty> USUAL = List.of(Difficulty.MODERATE, Difficulty.HIGH);
 
     private static final MapLayout MAP = Maps.PARTY_FIELD;
+
+    /**
+     * The difficulties of a party's library at a level: Moderate and High, at level 5 High only, at level 17 Moderate
+     * only. At Low the reference party wins nearly everything, which the rules intend and which tells no build from
+     * another.
+     *
+     * <p>The two exceptions are a correction by level. It names levels and difficulties, never a shape or a monster.
+     * The budget for each character at which parties won 60 of 100 fights, all shapes together, was, measured on a trial
+     * build that also had rules planned for later:
+     *
+     * <pre>
+     * level    Moderate     High    won 60 of 100 at
+     *   3           225      400      270   between the two
+     *   5           750    1,100    1,275   above High
+     *  11         2,900    4,100    3,810   between the two
+     *  17         7,200   11,700    6,500   below Moderate
+     * </pre>
+     *
+     * <p>So the pair brackets the heroes at levels 3 and 11 and misses them at 5 and 17. The set of a level is the one
+     * knob when a library stops telling builds apart; see docs/scenarios.md.
+     */
+    public static List<Difficulty> difficulties(int level) {
+        return switch (level) {
+            case 5 -> List.of(Difficulty.HIGH);
+            case 17 -> List.of(Difficulty.MODERATE);
+            default -> USUAL;
+        };
+    }
 
     /**
      * The party scenarios of a level for a party of {@code partySize}, built for that level and that size and no
@@ -43,7 +66,7 @@ public final class PartyScenarios {
     public static List<PartyScenario> load(MonsterCatalog monsters, Map<Double, Integer> xpByCr, int partySize, int level) {
         MonsterRoster roster = MonsterRoster.load(monsters, xpByCr);
         List<PartyScenario> out = new ArrayList<>();
-        for (EncounterRule.Plan plan : EncounterRule.partyLibrary(roster, level, partySize, DIFFICULTIES)) {
+        for (EncounterRule.Plan plan : EncounterRule.partyLibrary(roster, level, partySize, difficulties(level))) {
             List<MonsterTemplate> enemies = plan.monsters();
             if (enemies.size() > MAP.enemyStarts().size()) {
                 throw new IllegalArgumentException("party scenario " + plan.id() + ": " + enemies.size() + " enemies but only "

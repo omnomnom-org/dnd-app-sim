@@ -165,7 +165,7 @@ class LibraryGoldenTest {
                 }
             }
         }
-        // 44 solo scenarios; 24 party scenarios for each of the sizes 2 to 6 and 17 for a party of one.
-        assertThat(scenarios).isEqualTo(44 + 5 * 24 + 17);
+        // 51 solo scenarios; 18 party scenarios for each of the sizes 2 to 6 and 13 for a party of one.
+        assertThat(scenarios).isEqualTo(51 + 5 * 18 + 13);
     }
 }
