@@ -377,7 +377,8 @@ class MonsterMechanicsFileTest {
     @Test
     void readsLegendarySaveActions() {
         assertThat(save("lich", "Disrupt Life")).isEqualTo(new SaveAction(
-                LEGENDARY_ACTION, "Disrupt Life", Shape.EMANATION, 20, 0, 0, true, List.of(), true, false, List.of(), List.of(), null, false, null, null));
+                LEGENDARY_ACTION, "Disrupt Life", Shape.EMANATION, 20, 0, 0, true, List.of(), true, false, List.of(), List.of(), null, false,
+                TargetState.NOT_UNDEAD, null));
         // Its text sets no limit on taking it again.
         assertThat(save("adult-bronze-dragon", "Thunderclap")).isEqualTo(new SaveAction(
                 LEGENDARY_ACTION, "Thunderclap", Shape.SPHERE, 20, 0, 90, false, List.of(), false, false,
@@ -397,7 +398,8 @@ class MonsterMechanicsFileTest {
     void readsSingleTargetsSpheresAndCylinders() {
         assertThat(of("kraken").saveActions()).contains(damageOnly(ACTION, "Lightning Strike", Shape.SINGLE, 0, 0, 120, true));
         assertThat(save("satyr", "Mockery")).isEqualTo(damageOnly(ACTION, "Mockery", Shape.SINGLE, 0, 0, 90, false));
-        assertThat(save("planetar", "Holy Burst")).isEqualTo(damageOnly(ACTION, "Holy Burst", Shape.SPHERE, 20, 0, 120, true));
+        assertThat(save("planetar", "Holy Burst")).isEqualTo(new SaveAction(
+                ACTION, "Holy Burst", Shape.SPHERE, 20, 0, 120, true, List.of(), false, false, List.of(), List.of(), null, false, TargetState.ENEMY, null));
         // A cylinder is a sphere of its radius; the ape's point is named in the sentence before the save.
         assertThat(save("storm-giant", "Lightning Storm")).isEqualTo(damageOnly(ACTION, "Lightning Storm", Shape.SPHERE, 10, 0, 500, true));
         assertThat(save("giant-ape", "Boulder Toss")).isEqualTo(new SaveAction(
@@ -442,7 +444,7 @@ class MonsterMechanicsFileTest {
         // "The pit fiend emanates an aura in a 20foot Emanation": the seed's typo is read.
         assertThat(save("pit-fiend", "Fear Aura")).isEqualTo(new SaveAction(
                 TRAIT, "Fear Aura", Shape.EMANATION, 20, 0, 0, false, List.of(), false, true,
-                List.of(gives(Rider.Until.START_OF_TARGET_TURN, Condition.FRIGHTENED)), List.of(), null, false, null, Aura.UNLESS_INCAPACITATED));
+                List.of(gives(Rider.Until.START_OF_TARGET_TURN, Condition.FRIGHTENED)), List.of(), null, false, TargetState.ENEMY, Aura.UNLESS_INCAPACITATED));
         // "Any Beast or Humanoid that starts its turn within 30 feet of the hag and can see the hag's true form."
         assertThat(save("sea-hag", "Vile Appearance").sizeFt()).isEqualTo(30);
         assertThat(save("hezrou", "Stench").immuneOnSuccess()).isFalse();
@@ -463,7 +465,8 @@ class MonsterMechanicsFileTest {
 
     /**
      * "One creature within 5 feet that has the Prone condition", "one creature Grappled by the chuul", "each creature that isn't
-     * currently affected by this breath": 13 rows, and nobody else is a target.
+     * currently affected by this breath": 13 rows, and nobody else is a target. Ten more take some or all of the monster's own side
+     * out of an area.
      */
     @Test
     void saysWhatStateATargetMustBeIn() {
@@ -487,13 +490,23 @@ class MonsterMechanicsFileTest {
                 Map.entry("ancient-gold-dragon / Weakening Breath", TargetState.NOT_UNDER_IT),
                 Map.entry("chuul / Paralyzing Tentacles", TargetState.HELD_BY_SELF),
                 Map.entry("elephant / Trample", TargetState.PRONE),
+                Map.entry("ghost / Horrific Visage", TargetState.NOT_UNDEAD),
                 Map.entry("glabrezu / Pummel", TargetState.HELD_BY_SELF),
                 Map.entry("gold-dragon-wyrmling / Weakening Breath", TargetState.NOT_UNDER_IT),
                 Map.entry("gorgon / Trample", TargetState.PRONE),
                 Map.entry("kraken / Fling", TargetState.HELD_BY_SELF),
+                Map.entry("lich / Disrupt Life", TargetState.NOT_UNDEAD),
                 Map.entry("mammoth / Trample", TargetState.PRONE),
                 Map.entry("otyugh / Tentacle Slam", TargetState.HELD_BY_SELF),
+                Map.entry("pit-fiend / Fear Aura", TargetState.ENEMY),
+                Map.entry("planetar / Holy Burst", TargetState.ENEMY),
+                Map.entry("rakshasa / Baleful Command", TargetState.ENEMY),
                 Map.entry("sea-hag / Vile Appearance", TargetState.BEAST_OR_HUMANOID_THAT_SEES),
+                Map.entry("sphinx-of-lore / Mind-Rending Roar", TargetState.ENEMY),
+                Map.entry("sphinx-of-valor / First Roar", TargetState.ENEMY),
+                Map.entry("sphinx-of-valor / Second Roar", TargetState.ENEMY),
+                Map.entry("sphinx-of-valor / Third Roar", TargetState.ENEMY),
+                Map.entry("vrock / Stunning Screech", TargetState.NOT_A_DEMON),
                 Map.entry("young-gold-dragon / Weakening Breath", TargetState.NOT_UNDER_IT));
     }
 
@@ -527,7 +540,7 @@ class MonsterMechanicsFileTest {
         // The third step of Roar (3/Day), which the seed holds as a row of its own with no limit.
         assertThat(save("sphinx-of-valor", "Third Roar")).isEqualTo(new SaveAction(
                 ACTION, "Third Roar", Shape.EMANATION, 500, 0, 0, true, List.of(), false, false,
-                List.of(gives(Rider.Until.OPEN, Condition.PRONE)), List.of(), "sequence", false, null, null));
+                List.of(gives(Rider.Until.OPEN, Condition.PRONE)), List.of(), "sequence", false, TargetState.ENEMY, null));
         assertThat(save("sphinx-of-valor", "First Roar").unsupported()).isEqualTo("sequence");
         assertThat(save("sphinx-of-valor", "Second Roar").unsupported()).isEqualTo("sequence");
         assertThat(save("sphinx-of-lore", "Mind-Rending Roar").unsupported()).isNull();
@@ -580,7 +593,7 @@ class MonsterMechanicsFileTest {
         // "Success: The target is immune to this ghost's Horrific Visage for 24 hours."
         assertThat(save("ghost", "Horrific Visage")).isEqualTo(new SaveAction(
                 ACTION, "Horrific Visage", Shape.CONE, 60, 0, 0, false, List.of(), false, true,
-                List.of(gives(Rider.Until.START_OF_SOURCE_TURN, Condition.FRIGHTENED)), List.of(), null, false, null, null));
+                List.of(gives(Rider.Until.START_OF_SOURCE_TURN, Condition.FRIGHTENED)), List.of(), null, false, TargetState.NOT_UNDEAD, null));
         assertThat(save("ghost", "Possession").immuneOnSuccess()).isTrue();
         assertThat(save("mummy", "Dreadful Glare").immuneOnSuccess()).isTrue();
         assertThat(save("mummy-lord", "Dreadful Glare").immuneOnSuccess()).isFalse();

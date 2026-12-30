@@ -54,6 +54,8 @@ class ActionFirstTest {
                 deed("a Quickened cantrip", (api, foe) -> api.castSpell(SpellCatalog.FIRE_BOLT, foe, 0, true).isPresent()),
                 deed("a Quickened cantrip whose rays go on", (api, foe) ->
                         api.castSpell(SpellCatalog.FIRE_BOLT, foe, 0, true, List.of(foe)).isPresent()),
+                deed("a Quickened spell at a point", (api, foe) ->
+                        api.castSpellAt(SpellCatalog.BURNING_HANDS, new Cell(8, 5), 1, true).isPresent()),
                 deed("a spell that is a Bonus Action", (api, foe) -> api.castSpell(SpellCatalog.HEX, foe).isPresent()),
                 deed("moving a mark", (api, foe) -> {
                     api.self().setConcentratingOn(SpellCatalog.HUNTERS_MARK.id());
@@ -110,9 +112,9 @@ class ActionFirstTest {
             Combatant hero = new Combatant(spec("hero", Side.PARTY, new Cell(5, 5))
                     .features(List.of(SteadyAimFeature::new, () -> new CunningActionFeature(true), () -> new WildShapeFeature(beast())))
                     .spellcasting(new SpellcastingSpec(Ability.CHA, List.of(new SpellcastingSpec.Slot(1, 1)), List.of(SpellCatalog.FIRE_BOLT),
-                            List.of(SpellCatalog.HEX, SpellCatalog.HUNTERS_MARK), false))
+                            List.of(SpellCatalog.HEX, SpellCatalog.HUNTERS_MARK, SpellCatalog.BURNING_HANDS), false))
                     .resources(List.of(ResourceSpec.longRest(ResourceIds.SORCERY, 2), ResourceSpec.longRest(ResourceIds.WILD_SHAPE, 1))).build());
-            Combatant foe = new Combatant(spec("foe", Side.ENEMY, new Cell(9, 5)).build());
+            Combatant foe = new Combatant(spec("foe", Side.ENEMY, new Cell(8, 5)).build());
             if (oneOfTheTwo) {
                 hero.applyEffect(EffectSpec.of("dretch", "Fetid Cloud", Ending.OPEN).limiting(Limits.NONE.withActionOrBonus()));
             }

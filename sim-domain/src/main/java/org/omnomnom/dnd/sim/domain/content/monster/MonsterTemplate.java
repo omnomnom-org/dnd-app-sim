@@ -22,6 +22,7 @@ import org.omnomnom.dnd.sim.domain.core.DamageType;
  *
  * @param legendaryActions legendary actions per round; 0 for a monster with no legendary option the engine plays
  * @param creatureType the creature type in lower case; null if the seed gives none
+ * @param demon whether its stat block shows it to be a demon ({@link MonsterCompiler#DEMONIC_RESTORATION})
  * @param conditionImmunities conditions the monster can never have
  * @param routines the ways the monster may spend its Attack action; empty only for a monster without attacks
  * @param legendaryOptions what a legendary action may be spent on, each an attack or a save action
@@ -46,6 +47,7 @@ public record MonsterTemplate(
         List<AttackProfile> attacks,
         int legendaryActions,
         String creatureType,
+        boolean demon,
         Set<Condition> conditionImmunities,
         List<AttackRoutine> routines,
         List<LegendaryOption> legendaryOptions,

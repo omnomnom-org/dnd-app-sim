@@ -100,7 +100,7 @@ class OpenApiConformanceTest {
 
     @Test
     void everyEventKindIsExercisedAndConforms() throws Exception {
-        // Casters, a healer, a ranger and bosses between them produce all 22 kinds in fights through the service;
+        // Casters, a healer, a ranger and bosses between them produce all 23 kinds in fights through the service;
         // collect across a few fights. The two kinds that come from a save action take a monster that has one: the
         // young red dragon with its two winter wolves breathes fire on its own turn (ability, paid with its action) and
         // then rolls to get the breath back (recharge); the nalfeshnee uses its Horror Nimbus as a bonus action; the
@@ -197,7 +197,7 @@ class OpenApiConformanceTest {
             }
         }
         assertThat(seen).containsExactly(
-                "ability", "attack", "buffApplied", "buffBoost", "concentrationBroken", "condition", "controlDenied", "dash", "death", "deathSave",
+                "ability", "attack", "buffApplied", "buffBoost", "caughtFriends", "concentrationBroken", "condition", "controlDenied", "dash", "death", "deathSave",
                 "down", "end", "heal", "initiative", "legendary", "marked", "move", "opportunity", "recharge", "round", "spell", "turn");
         // An ability paid for in each of the ways there are, and a Recharge roll that came up short and one that did not.
         assertThat(costs).containsExactly("action", "bonus-action", "legendary", "none", "reaction");
@@ -309,6 +309,7 @@ class OpenApiConformanceTest {
                 new CombatEvent.Opportunity("a", "b", true, 30, 4),
                 new CombatEvent.SpellCast("a", "Fireball", 3, 2, 30, 4, 0),
                 new CombatEvent.AbilityUse("a", "Fire Breath", "action", 1, 30, 4),
+                new CombatEvent.CaughtFriends("a", "Fire Breath", 1, 30, 4),
                 new CombatEvent.Legendary("a", "b", 30, 4));
         for (CombatEvent event : events) {
             JsonNode written = mapper.readTree(writer.writeValueAsString(event));
@@ -318,6 +319,20 @@ class OpenApiConformanceTest {
             ((ObjectNode) written).remove("taken");
             assertThat(OpenApiSchema.violations(written, "CombatEvent")).anyMatch(e -> e.contains("missing required property taken"));
         }
+    }
+
+    /** Friends caught in an area as the service's own mapper writes them; the schema has no such event for nobody, or by nobody. */
+    @Test
+    void friendsCaughtAreWrittenAsTheContractSaysAndItsSchemaRejectsAnythingElse() throws Exception {
+        JsonNode written = mapper.readTree(mapper.writerFor(CombatEvent.class).writeValueAsString(new CombatEvent.CaughtFriends("mage", "Fireball", 2, 45, 31)));
+        String caught = "{\"kind\":\"caughtFriends\",\"source\":\"mage\",\"what\":\"Fireball\",\"friends\":2,\"damage\":45,\"taken\":31}";
+
+        assertThat(written).isEqualTo(mapper.readTree(caught));
+        assertThat(OpenApiSchema.violations(written, "CombatEvent")).isEmpty();
+        assertThat(OpenApiSchema.violations(mapper.readTree(caught.replace("\"friends\":2", "\"friends\":0")), "CombatEvent")).isNotEmpty();
+        assertThat(OpenApiSchema.violations(mapper.readTree(caught.replace("\"source\":\"mage\",", "")), "CombatEvent"))
+                .anyMatch(e -> e.contains("missing required property source"));
+        assertThat(OpenApiSchema.violations(mapper.readTree(caught.replace("}", ",\"targets\":2}")), "CombatEvent")).anyMatch(e -> e.contains("targets"));
     }
 
     /**

@@ -41,6 +41,15 @@ class CombatTallyTest {
         assertThat(tally.counts(DRAGON).healing).isZero();
     }
 
+    /** What its area did to its own side is no damage dealt. */
+    @Test
+    void friendsCaughtCountForNothing() {
+        CombatTally tally = new CombatTally();
+        tally.accept(new CombatEvent.CaughtFriends(DRAGON, BREATH, 2, 40, 30));
+        tally.accept(new CombatEvent.AbilityUse(DRAGON, BREATH, "action", 1, 20, 20));
+        assertThat(tally.counts(DRAGON).damage).isEqualTo(20.0);
+    }
+
     @Test
     void aRechargeRollCountsForNothing() {
         CombatTally tally = new CombatTally();

@@ -17,6 +17,7 @@ import org.omnomnom.dnd.sim.domain.content.equipment.Gear;
 import org.omnomnom.dnd.sim.domain.content.feature.CountercharmFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.DarkOnesBlessingFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.NaturesWardFeature;
+import org.omnomnom.dnd.sim.domain.content.feature.SculptSpellsFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.SlotRecoveryFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.SorcerousRestorationFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.WildShapeFeature;
@@ -39,6 +40,7 @@ final class CasterPackages {
     /** The seed's College of Lore feature: "You learn two spells of your choice" from the cleric, druid or wizard list. */
     private static final String MAGICAL_DISCOVERIES = "lore-magical-discoveries";
     private static final String ARCANE_RECOVERY = "wizard-arcane-recovery";
+    private static final String SCULPT_SPELLS = "evoker-sculpt-spells";
     private static final String NATURAL_RECOVERY = "land-natural-recovery";
     /** Seed: "You are immune to the Poisoned condition". */
     private static final String NATURES_WARD = "land-natures-ward";
@@ -70,7 +72,7 @@ final class CasterPackages {
         Draft d = new Draft();
         switch (classSlug) {
             case "wizard" -> {
-                wizard(d);
+                wizard(d, classInfo.hasFeature(SCULPT_SPELLS, level));
                 recoversSlots(d, classInfo.hasFeature(ARCANE_RECOVERY, level), level);
             }
             case "cleric" -> cleric(d);
@@ -153,12 +155,15 @@ final class CasterPackages {
         }
     }
 
-    private static void wizard(Draft d) {
+    private static void wizard(Draft d, boolean sculptsSpells) {
         d.ability = Ability.INT;
         d.cantrips = List.of(SpellCatalog.FIRE_BOLT, SpellCatalog.RAY_OF_FROST);
         d.spells = List.of(SpellCatalog.BURNING_HANDS, SpellCatalog.SCORCHING_RAY, SpellCatalog.FIREBALL,
                 SpellCatalog.HOLD_PERSON, SpellCatalog.HYPNOTIC_PATTERN, SpellCatalog.SHIELD);
         d.weaponName = Gear.DAGGER;
+        if (sculptsSpells) {
+            d.features.add(FeatureFactory.shared(new SculptSpellsFeature(SpellCatalog.EVOCATIONS_WITH_AN_AREA)));
+        }
     }
 
     private static void cleric(Draft d) {

@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.DoubleSupplier;
+import java.util.function.ToDoubleFunction;
 import org.omnomnom.dnd.sim.domain.combat.Aim;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.Conditions;
@@ -13,12 +14,14 @@ import org.omnomnom.dnd.sim.domain.combat.Limits;
 import org.omnomnom.dnd.sim.domain.combat.Outlook;
 import org.omnomnom.dnd.sim.domain.combat.Rider;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction;
+import org.omnomnom.dnd.sim.domain.combat.Sparing;
 import org.omnomnom.dnd.sim.domain.combat.TurnApi;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.Picks;
 import org.omnomnom.dnd.sim.domain.grid.Area;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.GridMath;
+import org.omnomnom.dnd.sim.domain.grid.Stakes;
 
 /**
  * How the shared policy plays a creature's actions that force saving throws (a breath weapon, a burst, a gaze, a roar):
@@ -26,10 +29,13 @@ import org.omnomnom.dnd.sim.domain.grid.GridMath;
  *
  * <p>A save action is valued the way a hero's spells are: the damage one creature is expected to take, with the policy's
  * assumed chance of a failed save, capped at what the creature has left, and what a failed save does to it beyond
- * damage ({@link #worthBeyondDamage}), summed over the opponents the area would catch. Who an aim would catch is always
- * asked of the engine ({@link TurnApi#saveActionVictims}) and never worked out here, so what is valued is what a use
+ * damage ({@link #worthBeyondDamage}), summed over the opponents the area would catch, less the harm to those of its own side
+ * ({@link OwnSide}). Who an aim would catch is always
+ * asked of the engine ({@link TurnApi#caught}) and never worked out here, so what is valued is what a use
  * would do: an opponent that has become immune to the action, or that is not in the state it asks for, counts for nothing.
- * The aims considered are the cells of the conscious opponents.
+ * The aims considered are the cells of the conscious opponents and, when the best of those catches one of the creature's own side,
+ * any other point that is worth more ({@link Aim#best}). A creature with a friend in the way of one may first walk to where it
+ * spares him.
  *
  * <p>One that is a part of the creature's Multiattack is used in its place in that routine, when it is worth more than the
  * attack it takes the place of ({@link #usedInRoutine}). There one that does something to a single creature is for the creature
@@ -93,6 +99,11 @@ final class SaveActionTactics {
             return new Plan(action, List.of(), value);
         }
 
+        /** What it adds to a turn: one that would do more harm than good is not used. */
+        double worth() {
+            return Math.max(0, value);
+        }
+
         boolean catchesSomebodyFromHere() {
             return !aims.isEmpty();
         }
@@ -121,6 +132,7 @@ final class SaveActionTactics {
         if (ready.isEmpty()) {
             return false;
         }
+        stepAside(api, moves, ready, damageTarget, otherwise);
         Plan best = bestOf(api, ready, damageTarget).orElseThrow();
         if (!isWorthMoreThan(otherwise, best)) {
             return false;
@@ -131,6 +143,54 @@ final class SaveActionTactics {
         return aimed.isPresent() && api.useSaveAction(aimed.get().action(), aimed.get().aims()).isPresent();
     }
 
+    /**
+     * With somebody of its own side in the way of one of these actions, aimed at an opponent from where the creature stands: walk to where
+     * that one is not, if there is such a cell that it gets to without leaving anybody's reach, and if the action is worth more from
+     * there than anything the creature would do from here. A dragon goes round its kobolds before it breathes. It does not go for the
+     * sake of another opponent ({@link Sparing#worthOfGoing}). Once there it aims as from anywhere.
+     */
+    private static void stepAside(
+            TurnApi api, MovementTactics moves, List<SaveAction> ready, Combatant damageTarget, DoubleSupplier otherwise) {
+        List<SaveAction> inTheWay = ready.stream().filter(action -> isAFriendInTheWay(api, action)).toList();
+        if (inTheWay.isEmpty()) {
+            return;
+        }
+        double fromHere = Math.max(bestOf(api, ready, damageTarget).orElseThrow().worth(), otherwise.getAsDouble());
+        List<Placing> placings = inTheWay.stream().map(action -> Placing.of(api, action)).toList();
+        moves.walkToTheBest(cell -> placings.stream().mapToDouble(placing -> placing.worthFrom(cell)).max().orElse(0), fromHere);
+    }
+
+    private static boolean isAFriendInTheWay(TurnApi api, SaveAction action) {
+        return Sparing.looksFurther(api.enemies().stream().map(enemy -> api.caught(action, List.of(enemy.position())))
+                .anyMatch(caught -> !caught.victims().isEmpty() && !caught.friends().isEmpty()));
+    }
+
+    /**
+     * An action and all that is at stake with it, to ask what it would be worth from another cell.
+     *
+     * @param aims where it would be aimed: where the opponents stand
+     * @param wonFromHere the most it does to them from where the creature stands
+     */
+    private record Placing(Area area, List<Cell> aims, Stakes stakes, double wonFromHere, int cellFt) {
+
+        static Placing of(TurnApi api, SaveAction action) {
+            Stakes stakes = Aim.stakes(api.self(), api.openTo(action), victim -> worth(api, action, victim), friend -> harm(api, action, friend));
+            List<Cell> aims = api.enemies().stream().map(Combatant::position).toList();
+            int cellFt = api.grid().cellFt();
+            double wonFromHere = most(aims, aim -> stakes.won(action.area(), api.self().position(), aim, cellFt));
+            return new Placing(action.area(), aims, stakes, wonFromHere, cellFt);
+        }
+
+        double worthFrom(Cell cell) {
+            return most(aims, aim -> Sparing.worthOfGoing(
+                    stakes.won(area, cell, aim, cellFt), stakes.lost(area, cell, aim, cellFt), wonFromHere));
+        }
+
+        private static double most(List<Cell> aims, ToDoubleFunction<Cell> worth) {
+            return aims.stream().mapToDouble(worth).max().orElse(0);
+        }
+    }
+
     /** The one that is worth most before the creature has moved, the first of equals. */
     private static Optional<Plan> bestOf(TurnApi api, List<SaveAction> ready, Combatant damageTarget) {
         return Picks.firstMax(ready.stream().map(action -> fromHereOrOnceClose(api, action, damageTarget)).toList(), Plan::value);
@@ -138,7 +198,7 @@ final class SaveActionTactics {
 
     /** What the best of the save actions that {@link #usedForAction} would weigh is worth; 0 when none is ready. */
     static double worthForAction(TurnApi api, Combatant damageTarget) {
-        return bestOf(api, ready(api, SaveAction.Cost.ACTION), damageTarget).map(Plan::value).orElse(0.0);
+        return bestOf(api, ready(api, SaveAction.Cost.ACTION), damageTarget).map(Plan::worth).orElse(0.0);
     }
 
     /** Nor is an action used that would do nothing, by a creature with nothing better to do. */
@@ -197,7 +257,7 @@ final class SaveActionTactics {
      * none); 0 when none is ready or catches anybody.
      */
     static double worthFromHere(TurnApi api, List<SaveAction> actions, Combatant attacked) {
-        return bestFromHere(api, actions, attacked).map(Plan::value).orElse(0.0);
+        return bestFromHere(api, actions, attacked).map(Plan::worth).orElse(0.0);
     }
 
     /**
@@ -207,7 +267,7 @@ final class SaveActionTactics {
      * would be aimed at: so an action that the routine has is never worth more without the rest of it.
      */
     static double worthOnceCloseTo(TurnApi api, List<SaveAction> actions, Combatant target) {
-        return readyAmong(api, actions).stream().mapToDouble(action -> fromHereOrOnceClose(api, action, target).value()).max().orElse(0);
+        return readyAmong(api, actions).stream().mapToDouble(action -> fromHereOrOnceClose(api, action, target).worth()).max().orElse(0);
     }
 
     /**
@@ -217,7 +277,7 @@ final class SaveActionTactics {
      */
     static double worthInPlaceOfAnAttackAt(TurnApi api, List<SaveAction> actions, Combatant target) {
         return readyAmong(api, actions).stream()
-                .mapToDouble(action -> isForOne(action) ? worthTo(api, action, target) : fromHereOrOnceClose(api, action, target).value())
+                .mapToDouble(action -> isForOne(action) ? worthTo(api, action, target) : fromHereOrOnceClose(api, action, target).worth())
                 .max().orElse(0);
     }
 
@@ -283,7 +343,7 @@ final class SaveActionTactics {
 
     /** The aim that makes the action worth the most from where the creature stands; empty when no aim catches anybody. */
     private static Optional<Plan> bestAim(TurnApi api, SaveAction action) {
-        return Aim.best(api, action, victim -> worth(api, action, victim)).map(aim -> Plan.of(action, aim));
+        return Aim.best(api, action, victim -> worth(api, action, victim), friend -> harm(api, action, friend)).map(aim -> Plan.of(action, aim));
     }
 
     /**
@@ -292,6 +352,22 @@ final class SaveActionTactics {
      */
     static double worth(Outlook outlook, SaveAction action, Combatant victim) {
         return worth(outlook, action, victim, victim.hp());
+    }
+
+    /**
+     * What it costs to catch a creature of the own side ({@link OwnSide}). A spell that asks for concentration and would keep its
+     * caster from acting ends as it begins.
+     */
+    static double harm(Outlook outlook, SaveAction action, Combatant friend) {
+        if (friend == outlook.self() && action.needsConcentration() && incapacitates(action)) {
+            return OwnSide.NEVER;
+        }
+        double damage = action.averageDamageTo(friend) + action.averageLaterDamageTo(friend);
+        return OwnSide.harm(outlook, friend, worth(outlook, action, friend), damage, action.halfOnSuccess());
+    }
+
+    private static boolean incapacitates(SaveAction action) {
+        return action.onFail().stream().anyMatch(rider -> !Collections.disjoint(rider.conditions(), Conditions.INCAPACITATING));
     }
 
     /** The same without the end that its Hit Points put to it: which of two is hurt the most, not what comes of it. */
@@ -397,7 +473,8 @@ final class SaveActionTactics {
     static double feared(Outlook outlook, Combatant creature) {
         double most = 0;
         for (SaveAction action : creature.statBlock().saveActions()) {
-            boolean ofUse = action.cost() == SaveAction.Cost.ACTION && action.targetNeeds() == null;
+            boolean ofUse = action.cost() == SaveAction.Cost.ACTION
+                    && (action.targetNeeds() == null || action.targetNeeds().sparesOnlyItsOwn());
             if (ofUse && outlook.isReady(creature, action)) {
                 most = Math.max(most, expected(action, action.averageDamage(), action.averageLaterDamage()));
             }

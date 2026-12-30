@@ -173,11 +173,11 @@ class SpellWorthPolicyTest {
     /** Three quarters of the 20 that a success halves, and half of the 12 that only a failure brings later: 21. */
     @Test
     void laterDamageCountsForWhoeverFails() {
-        SaveAction sphere = spell(new Area.Sphere(10, 60), flat(20), true, SpellMark.at(4).hurtingLater(acid(12)));
-        assertThat(deeds(1, FIELD, dragon(41).saveActions(List.of(sphere)), hero(HERO, NEAR))).containsExactly(SPELL);
-        assertThat(deeds(1, FIELD, dragon(42).saveActions(List.of(sphere)), hero(HERO, NEAR))).containsExactly("Claw");
+        SaveAction cone = spell(new Area.Cone(60), flat(20), true, SpellMark.at(4).hurtingLater(acid(12)));
+        assertThat(deeds(1, FIELD, dragon(41).saveActions(List.of(cone)), hero(HERO, NEAR))).containsExactly(SPELL);
+        assertThat(deeds(1, FIELD, dragon(42).saveActions(List.of(cone)), hero(HERO, NEAR))).containsExactly("Claw");
         CombatantSpec.Builder proof = hero(HERO, NEAR).damageResponses(Map.of(DamageType.ACID, DamageResponse.IMMUNE));
-        assertThat(deeds(1, FIELD, dragon(1).saveActions(List.of(sphere)), proof)).containsExactly("Claw");
+        assertThat(deeds(1, FIELD, dragon(1).saveActions(List.of(cone)), proof)).containsExactly("Claw");
     }
 
     /** With 25 Hit Points left it cannot lose more, now and later together. */

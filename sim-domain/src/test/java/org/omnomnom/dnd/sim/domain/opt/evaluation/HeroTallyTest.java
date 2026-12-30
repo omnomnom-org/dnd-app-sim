@@ -74,6 +74,13 @@ class HeroTallyTest {
         assertThat(of(new CombatEvent.AbilityUse(HERO, "Roar", "action", 2, 60, 7)).taken()).isEqualTo(7);
     }
 
+    /** The fighter that its own Fireball burned is nobody's success, and there is no penalty for it either: the fight has that. */
+    @Test
+    void whatItDoesToItsOwnSideIsNoWorkOfIts() {
+        assertThat(of(new CombatEvent.CaughtFriends(HERO, "Fireball", 1, 28, 28),
+                new CombatEvent.SpellCast(HERO, "Fireball", 3, 1, 28, 28, 0)).taken()).isEqualTo(28);
+    }
+
     @Test
     void whatOthersDoIsTheirs() {
         HeroTally tally = of(
@@ -192,6 +199,7 @@ class HeroTallyTest {
         private final List<Combatant> enemies;
         private final int[] left;
         private int lost;
+        private int toEachOther;
 
         Watch(List<Combatant> party, List<Combatant> enemies) {
             party.forEach(c -> this.party.put(c.id(), new HeroTally(c.id())));
@@ -202,11 +210,19 @@ class HeroTallyTest {
         @Override
         public void accept(CombatEvent event) {
             party.values().forEach(tally -> tally.accept(event));
+            if (event instanceof CombatEvent.CaughtFriends own && enemies.stream().anyMatch(c -> c.id().equals(own.source()))) {
+                toEachOther += own.taken();
+            }
             for (int i = 0; i < left.length; i++) {
                 int now = enemies.get(i).hp() + enemies.get(i).tempHp();
                 lost += Math.max(0, left[i] - now);
                 left[i] = now;
             }
+        }
+
+        /** What they lost to the areas of their own side, which nobody is credited with. */
+        int toEachOther() {
+            return toEachOther;
         }
 
         double taken() {
@@ -233,7 +249,7 @@ class HeroTallyTest {
 
     /**
      * Fights of the libraries with new seeds, every class of hero in turn, alone and in the reference parties: what the
-     * party is credited with is what its enemies lost, to the Hit Point, in every fight.
+     * party is credited with is what its enemies lost, to the Hit Point, in every fight, but for what they did to each other.
      */
     @ParameterizedTest
     @ValueSource(ints = {3, 5, 11, 17})
@@ -249,7 +265,7 @@ class HeroTallyTest {
                     long seed = Seeds.seedFrom("tally", level, b.name(), i);
                     Scenario scenario = catalog.scenarios().get((int) (seed % catalog.scenarios().size()));
                     Watch solo = play(scenario, Genomes.build(b.genome(), catalog, HERO), seed);
-                    assertThat(solo.taken()).as("%s in %s, seed %d", b.name(), scenario.id(), seed).isEqualTo(solo.lost);
+                    assertThat(solo.taken() + solo.toEachOther()).as("%s in %s, seed %d", b.name(), scenario.id(), seed).isEqualTo(solo.lost);
                     if (solo.lost > 0) {
                         withLosses.add(b.name());
                     }
@@ -265,7 +281,7 @@ class HeroTallyTest {
                         List<Combatant> party = PartyScenarios.assemble(
                                 fillers, template, Genomes.build(b.genome(), catalog, HERO), b.role(), scenario.partyCells());
                         Watch watch = play(scenario.grid(), party, scenario.spawnEnemies(), seed);
-                        assertThat(watch.taken()).as("%s with %s, seed %d", b.name(), scenario.id(), seed).isEqualTo(watch.lost);
+                        assertThat(watch.taken() + watch.toEachOther()).as("%s with %s, seed %d", b.name(), scenario.id(), seed).isEqualTo(watch.lost);
                         fights++;
                     }
                 }
@@ -313,7 +329,7 @@ class HeroTallyTest {
                             all.accept(event);
                         });
                         int legendary = fight.of(CombatEvent.Legendary.class).stream().mapToInt(CombatEvent.Legendary::taken).sum();
-                        assertThat(watch.taken() + legendary).as("%s, seed %d", slugs, seed).isEqualTo(watch.lost);
+                        assertThat(watch.taken() + legendary + watch.toEachOther()).as("%s, seed %d", slugs, seed).isEqualTo(watch.lost);
                     }
                 }
             });

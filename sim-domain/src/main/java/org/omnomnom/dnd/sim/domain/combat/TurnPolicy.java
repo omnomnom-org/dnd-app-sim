@@ -1,6 +1,7 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
 import java.util.Optional;
+import java.util.function.ToDoubleFunction;
 
 /**
  * Decides what one creature does on its turn by calling the {@link TurnApi}, and what the options of its legendary actions are worth
@@ -8,7 +9,8 @@ import java.util.Optional;
  * nothing.
  *
  * <p>A policy that does not say what it thinks of them expects of an option the average damage, as if every attack hit and every
- * save failed; what does something new to a creature without damage is worth less to it than any damage.
+ * save failed; what does something new to a creature without damage is worth less to it than any damage. To one of its own side that is
+ * as much harm.
  */
 @FunctionalInterface
 public interface TurnPolicy {
@@ -35,11 +37,12 @@ public interface TurnPolicy {
 
     /** Where it would aim this save action from where it stands, and what it expects of that; empty when no aim catches anybody. */
     default Optional<Aim> bestAim(Outlook outlook, SaveAction action) {
-        return Aim.best(outlook, action, victim -> {
+        ToDoubleFunction<Combatant> worth = victim -> {
             double damage = action.averageDamageTo(victim);
             boolean somethingNew = action.onFail().stream().anyMatch(rider -> !rider.isNothingNewTo(victim));
             return damage == 0 && somethingNew ? LEAST : damage;
-        });
+        };
+        return Aim.best(outlook, action, worth, worth);
     }
 
     /** What it expects of casting this spell on itself. */

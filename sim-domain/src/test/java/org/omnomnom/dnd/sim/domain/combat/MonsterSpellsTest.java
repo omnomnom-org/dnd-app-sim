@@ -333,7 +333,7 @@ class MonsterSpellsTest {
                 .casting(new Casting(SpellMark.at(1), 1, false, burst)).build();
     }
 
-    /** The target and whoever is within 5 ft of it, the fallen among them, but no friend of the caster; one event has all of it. */
+    /** The target and whoever is within 5 ft of it, the fallen among them; one event has all of it, and one what a friend took. */
     @Test
     void aShardBurstsHitOrMiss() {
         Combatant target = hero("target", 6, 100, NEVER);
@@ -347,11 +347,13 @@ class MonsterSpellsTest {
         Skirmish skirmish = Skirmish.on(OPEN, dragon, target, beside, strong, beyond, down, friend);
 
         assertThat(skirmish.turnOf(dragon, SPEED).attack(target, shard(20))).hasValue(6 + 9 + 9);
-        assertThat(List.of(target.hp(), beside.hp(), strong.hp(), beyond.hp(), friend.hp())).containsExactly(85, 91, 100, 100, 100);
+        assertThat(List.of(target.hp(), beside.hp(), strong.hp(), beyond.hp(), friend.hp())).containsExactly(85, 91, 100, 100, 91);
         assertThat(down.deathFailures()).isEqualTo(1);
         assertThat(skirmish.turnOf(dragon, SPEED).attack(target, shard(NEVER))).hasValue(9 + 9);
         assertThat(skirmish.of(CombatEvent.SpellCast.class)).containsExactly(
                 new CombatEvent.SpellCast(DRAGON, "Shard", 1, 2, 24, 24, 0), new CombatEvent.SpellCast(DRAGON, "Shard", 1, 2, 18, 18, 0));
+        assertThat(skirmish.of(CombatEvent.CaughtFriends.class)).containsExactly(
+                new CombatEvent.CaughtFriends(DRAGON, "Shard", 1, 9, 9), new CombatEvent.CaughtFriends(DRAGON, "Shard", 1, 9, 9));
         assertThat(skirmish.of(CombatEvent.AbilityUse.class)).isEmpty();
     }
 
@@ -393,8 +395,8 @@ class MonsterSpellsTest {
     /** Of two that are caught one saves; it is a target of neither figure, unless it takes half. The fallen are in neither. */
     @Test
     void oneCastIsOneEventAfterEverythingItDid() {
-        Combatant weak = hero("weak", 6, 30, NEVER);
-        Combatant strong = hero("strong", 7, 100, ALWAYS);
+        Combatant weak = hero("weak", 7, 30, NEVER);
+        Combatant strong = hero("strong", 8, 100, ALWAYS);
         Combatant dragon = dragon(blast(Cost.ACTION), hold(Cost.ACTION));
         Skirmish skirmish = Skirmish.on(OPEN, dragon, weak, strong);
         assertThat(skirmish.turnOf(dragon, SPEED).useSaveAction(blast(Cost.ACTION), weak.position())).hasValue(60);
@@ -471,7 +473,7 @@ class MonsterSpellsTest {
 
     @Test
     void aSpellWithoutConcentrationLeavesTheOtherAlone() {
-        Combatant one = hero("one", 6, 100, NEVER);
+        Combatant one = hero("one", 7, 100, NEVER);
         Combatant dragon = dragon(hold(Cost.ACTION), blast(Cost.ACTION));
         Skirmish skirmish = Skirmish.on(OPEN, dragon, one);
         skirmish.turnOf(dragon, SPEED).useSaveAction(hold(Cost.ACTION), one.position());

@@ -791,9 +791,10 @@ components:
     # ---- combat events ----------------------------------------------------
     CombatEvent:
       description: |
-        One logged combat event. `kind` discriminates. There are 22 kinds. For 18 of them the
+        One logged combat event. `kind` discriminates. There are 23 kinds. For 18 of them the
         field names and meanings match the TypeScript `CombatEvent` union in
-        `sim/src/combat/encounter.ts`; `ability`, `recharge`, `dash` and `condition` are this service's own.
+        `sim/src/combat/encounter.ts`; `ability`, `caughtFriends`, `recharge`, `dash` and
+        `condition` are this service's own.
       oneOf:
         - $ref: '#/components/schemas/InitiativeEvent'
         - $ref: '#/components/schemas/RoundEvent'
@@ -813,6 +814,7 @@ components:
         - $ref: '#/components/schemas/BuffAppliedEvent'
         - $ref: '#/components/schemas/BuffBoostEvent'
         - $ref: '#/components/schemas/AbilityEvent'
+        - $ref: '#/components/schemas/CaughtFriendsEvent'
         - $ref: '#/components/schemas/RechargeEvent'
         - $ref: '#/components/schemas/DashEvent'
         - $ref: '#/components/schemas/ConditionEvent'
@@ -838,6 +840,7 @@ components:
           buffApplied: '#/components/schemas/BuffAppliedEvent'
           buffBoost: '#/components/schemas/BuffBoostEvent'
           ability: '#/components/schemas/AbilityEvent'
+          caughtFriends: '#/components/schemas/CaughtFriendsEvent'
           recharge: '#/components/schemas/RechargeEvent'
           dash: '#/components/schemas/DashEvent'
           condition: '#/components/schemas/ConditionEvent'
@@ -919,6 +922,8 @@ components:
         when its rays went on to others. An area spell that deals damage also hurts the opponents that lie in the area at
         0 Hit Points: each fails a death save (a `deathSave` event with `cause: damage`) and may die of it. They
         are not counted in `targets`, and what they take is in neither `damage` nor `taken`: they have no Hit Points to lose.
+        Nor are those of the caster's own side in the area, the caster among them: a `caughtFriends` event just before this one
+        has them.
       required: [kind, caster, spell, slotLevel, targets, damage, taken, healing]
       properties:
         kind: { const: spell }
@@ -1077,6 +1082,9 @@ components:
         An area also hurts the opponents that lie in it at 0 Hit Points: each fails a death save
         (a `deathSave` event with `cause: damage`) and may die of it. They are not counted in
         `targets`, and what they take is in neither `damage` nor `taken`: they have no Hit Points to lose.
+        Nor are those of the creature's own side: a `caughtFriends` event just before this one has them, and stands alone when
+        a `Death Burst` or an aura has caught nobody else. What a poison or a spell of its own side costs a creature later is such
+        an event as well.
       required: [kind, source, ability, cost, targets, damage, taken]
       properties:
         kind: { const: ability }
@@ -1085,6 +1093,20 @@ components:
         cost: { type: string, enum: [action, bonus-action, legendary, reaction, none], description: What the creature paid to use it. }
         targets: { type: integer, minimum: 0, description: 'How many conscious creatures had to save, or were struck back at; 0 for an ability that does neither. The creatures at 0 Hit Points in the area are not counted.' }
         damage: { type: integer, minimum: 0, description: The damage dealt to all of them together. }
+        taken: { type: integer, minimum: 0, description: 'The Hit Points they lost by it, temporary ones included. Never more than `damage`, which counts the damage in full however few Hit Points were left.' }
+    CaughtFriendsEvent:
+      type: object
+      description: >
+        An area (a Fireball, a breath, a `Death Burst`, an aura) has caught creatures of its user's own side, or the user itself. It does to them
+        what it does to an opponent, and none of it is in the figures of the `spell` or `ability` event that follows, nor in the
+        `avgDamageDealt` of its user. There is no such event for an area that catches opponents alone.
+      required: [kind, source, what, friends, damage, taken]
+      properties:
+        kind: { const: caughtFriends }
+        source: { type: string, description: 'Whose area it was.' }
+        what: { type: string, description: 'The name of the spell or the ability.' }
+        friends: { type: integer, minimum: 1, description: 'How many of them had to save, those at 0 Hit Points included.' }
+        damage: { type: integer, minimum: 0, description: 'The damage to all of them together, after the defenses of each.' }
         taken: { type: integer, minimum: 0, description: 'The Hit Points they lost by it, temporary ones included. Never more than `damage`, which counts the damage in full however few Hit Points were left.' }
     RechargeEvent:
       type: object

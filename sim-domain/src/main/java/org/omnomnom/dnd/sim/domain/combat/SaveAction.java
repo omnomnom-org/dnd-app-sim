@@ -13,8 +13,8 @@ import org.omnomnom.dnd.sim.domain.rng.Rng;
 
 /**
  * An action that forces saving throws, for damage, for what a failed save does to a creature, or for both: a breath
- * weapon, a burst, a gaze, a roar. The creature aims its area, every opponent the area covers saves against a fixed DC,
- * and the damage is rolled once and shared.
+ * weapon, a burst, a gaze, a roar. The creature aims its area at its opponents, everybody the area covers saves against a fixed DC,
+ * those of its own side too, and the damage is rolled once and shared.
  *
  * <p>On its creature an action is known by its name: what it has used up, who is immune to it and the random streams
  * it rolls from all go by the name, so a creature's save actions carry different names.
@@ -82,7 +82,13 @@ public record SaveAction(
         /** "Any Beast or Humanoid that ... can see" the creature. One whose type is not known counts as such a one. */
         BEAST_OR_HUMANOID_THAT_SEES("beast-or-humanoid-that-sees"),
         /** "Each creature that isn't currently affected by this breath": by what this creature's use of the action has put on it. */
-        NOT_UNDER_IT("not-under-it");
+        NOT_UNDER_IT("not-under-it"),
+        /** "Each enemy": nobody of the user's own side. */
+        ENEMY("enemy"),
+        /** "Each creature that isn't an Undead." */
+        NOT_UNDEAD("not-undead"),
+        /** "Demons succeed automatically", where a success spares a creature everything. */
+        NOT_A_DEMON("not-a-demon");
 
         private final String code;
 
@@ -95,6 +101,14 @@ public record SaveAction(
             return code;
         }
 
+        /**
+         * Whether it leaves out nobody a monster fights, only some or all of its own side: no hero is an Undead or a demon. What an action
+         * with any other state does hangs on how things stand with its target.
+         */
+        public boolean sparesOnlyItsOwn() {
+            return this == ENEMY || this == NOT_UNDEAD || this == NOT_A_DEMON;
+        }
+
         private boolean holds(Combatant self, Combatant target, String action) {
             return switch (this) {
                 case PRONE -> target.hasCondition(Condition.PRONE);
@@ -102,6 +116,9 @@ public record SaveAction(
                 case BEAST_OR_HUMANOID_THAT_SEES -> isBeastOrHumanoid(target.creatureType())
                         && !target.hasCondition(Condition.BLINDED) && !target.hasCondition(Condition.UNCONSCIOUS);
                 case NOT_UNDER_IT -> !target.effects().isUnder(self.id(), action);
+                case ENEMY -> target.side() != self.side();
+                case NOT_UNDEAD -> !"undead".equals(target.creatureType());
+                case NOT_A_DEMON -> !target.spec().demon();
             };
         }
 

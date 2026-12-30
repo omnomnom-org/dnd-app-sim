@@ -52,6 +52,9 @@ public final class Combatant {
     private String concentratingOn;
     private String markedTarget;
     private ActiveForm activeForm;
+    /** What of its own features, and what of those it has in the form of a Beast, may keep something from an ally. */
+    private final Warding ownWarding;
+    private Warding formWarding;
 
     private final Vitals vitals;
     private final StatusEffects effects;
@@ -76,6 +79,7 @@ public final class Combatant {
         this.saveOverride = spec.saveBonuses();
         this.position = spec.position();
         this.features = spec.features().stream().map(FeatureFactory::create).toList();
+        this.ownWarding = Warding.of(features);
         SpellcastingSpec sc = spec.spellcasting();
         if (sc != null) {
             this.spellAbility = sc.ability();
@@ -163,6 +167,35 @@ public final class Combatant {
     /** This combatant's own feature instances and, while it has the form of a Beast, the Beast's traits after them. */
     public List<Feature> features() {
         return activeForm == null ? features : activeForm.features();
+    }
+
+    /** Whether anything of it may ever keep the condition from an ally. */
+    boolean mayWardAllies(Condition condition) {
+        return warding().conditions().contains(condition);
+    }
+
+    /** The features by which it may keep something from an ally, in their order. */
+    List<Feature.WardsAllies> featuresThatWardAllies() {
+        return warding().features();
+    }
+
+    private Warding warding() {
+        return activeForm == null ? ownWarding : formWarding;
+    }
+
+    /**
+     * The features of a creature that may keep something from an ally, and all that they may keep: sorted out once, when the creature
+     * is made or takes a form, for it is asked about all the time.
+     */
+    private record Warding(List<Feature.WardsAllies> features, Set<Condition> conditions) {
+
+        static Warding of(List<Feature> all) {
+            List<Feature.WardsAllies> wardingOnes =
+                    all.stream().filter(Feature.WardsAllies.class::isInstance).map(Feature.WardsAllies.class::cast).toList();
+            Set<Condition> conditions = EnumSet.noneOf(Condition.class);
+            wardingOnes.forEach(f -> conditions.addAll(f.mayWardAllies()));
+            return new Warding(wardingOnes, conditions);
+        }
     }
 
     public int extraAttacks() {
@@ -823,12 +856,14 @@ public final class Combatant {
      */
     public void enterForm(CombatantSpec beast) {
         activeForm = ActiveForm.of(beast, abilities, features);
+        formWarding = Warding.of(activeForm.features());
         effects.immuneTo(beast.conditionImmunities());
     }
 
     /** The creature has its own form again, if it had another. It keeps the Temporary Hit Points it has left. */
     public void clearForm() {
         activeForm = null;
+        formWarding = null;
         effects.immuneTo(spec.conditionImmunities());
     }
 

@@ -150,7 +150,7 @@ class MonsterDamageAuditTest {
                         && o.attacks().stream().allMatch(a -> a.casting() == null)).toList();
         return new MonsterTemplate(
                 t.slug(), t.name(), t.cr(), t.ac(), t.maxHp(), t.abilities(), t.speedFt(), t.saveBonuses(), t.damageResponses(),
-                t.attacks(), options.isEmpty() ? 0 : t.legendaryActions(), t.creatureType(), t.conditionImmunities(), routines,
+                t.attacks(), options.isEmpty() ? 0 : t.legendaryActions(), t.creatureType(), t.demon(), t.conditionImmunities(), routines,
                 options, t.features(), t.fidelity(), t.saveActions().stream().filter(a -> a.spell() == null).toList(), t.specialMoves(), List.of());
     }
 
@@ -366,7 +366,25 @@ class MonsterDamageAuditTest {
          * chance of a failed save, a successful one taking half of it or none.
          */
         double expected() {
-            return damage() * (ASSUMED_SAVE_FAIL + (1 - ASSUMED_SAVE_FAIL) * (transcribed.halfOnSuccess() ? 0.5 : 0));
+            return expected(damage());
+        }
+
+        private double expected(double onFailure) {
+            return onFailure * (ASSUMED_SAVE_FAIL + (1 - ASSUMED_SAVE_FAIL) * (transcribed.halfOnSuccess() ? 0.5 : 0));
+        }
+
+        /** The same of the monster itself, by the damage it is immune, resistant or vulnerable to. */
+        double expectedToItself(MonsterSource src) {
+            return expected(dealt.stream().mapToDouble(component -> mean(component) * shareTaken(src, component.damageTypeID())).sum());
+        }
+
+        private static double shareTaken(MonsterSource src, Integer type) {
+            return src.defenses().stream().filter(d -> d.damageTypeID() != null && d.damageTypeID().equals(type)).mapToDouble(d -> switch (d.defenseKind()) {
+                case "immunity" -> 0;
+                case "resistance" -> 0.5;
+                case "vulnerability" -> 2;
+                default -> 1;
+            }).min().orElse(1);
         }
 
         /** Whether the area can be put on a creature in the next cell: every shape of 5 ft or more can. */
@@ -641,6 +659,12 @@ class MonsterDamageAuditTest {
             int caughtAtBest(MonsterMechanics.SaveAction save) {
                 return 1;
             }
+
+            /** A sphere need not be centred on the one opponent: centred beyond it, the monster is left out. */
+            @Override
+            boolean isAmongThem(MonsterMechanics.SaveAction save) {
+                return false;
+            }
         },
         /**
          * Three, each on a cell of its own, as in any fight: two in a row to the east, 5 ft and 10 ft away, and one
@@ -662,6 +686,12 @@ class MonsterDamageAuditTest {
                     case SPHERE -> tenFeetOrMore ? 3 : 2;
                 };
             }
+
+            /** Centred on the second in the row a sphere of 5 ft leaves the monster out. */
+            @Override
+            boolean isAmongThem(MonsterMechanics.SaveAction save) {
+                return save.shape() == MonsterMechanics.Shape.SPHERE && save.sizeFt() >= 10;
+            }
         };
 
         private final List<Cell> cells;
@@ -671,6 +701,9 @@ class MonsterDamageAuditTest {
         }
 
         abstract int caughtAtBest(MonsterMechanics.SaveAction save);
+
+        /** Whether the monster stands in its own area when it catches as many as it can. */
+        abstract boolean isAmongThem(MonsterMechanics.SaveAction save);
 
         /**
          * Where the audited fights take place: open ground with a wall behind each opponent, or another opponent, so that a push
@@ -854,7 +887,7 @@ class MonsterDamageAuditTest {
     private static MonsterTemplate withoutSaveActions(MonsterTemplate t) {
         return new MonsterTemplate(
                 t.slug(), t.name(), t.cr(), t.ac(), t.maxHp(), t.abilities(), t.speedFt(), t.saveBonuses(), t.damageResponses(),
-                t.attacks(), t.legendaryActions(), t.creatureType(), t.conditionImmunities(), attacksOf(t.routines()),
+                t.attacks(), t.legendaryActions(), t.creatureType(), t.demon(), t.conditionImmunities(), attacksOf(t.routines()),
                 t.legendaryOptions(), t.features(), t.fidelity(), List.of(), t.specialMoves(), List.of());
     }
 
@@ -872,7 +905,8 @@ class MonsterDamageAuditTest {
      * that is not the turn its stat block and the policy's rule give it.
      *
      * <p>The rule, for a monster whose opponents have plenty of Hit Points left: a save action is expected to deal
-     * {@link PrintedSave#expected} to each opponent it catches at best ({@link Opponents#caughtAtBest}). Of the save
+     * {@link PrintedSave#expected} to each opponent it catches at best ({@link Opponents#caughtAtBest}), less what it does to the monster
+     * itself if that stands in it. Of the save
      * actions that cost an action and are ready, take the one expected to deal the most, the first of equals in
      * stat-block order; use it if that is strictly more than the attacks of the turn are expected to deal (the damage
      * of each times the chance that it hits), and make those attacks if not. Then use the bonus-action save action
@@ -893,6 +927,7 @@ class MonsterDamageAuditTest {
      */
     private static final class TurnAudit {
 
+        private final MonsterSource src;
         private final Attacks attacks;
         private final AttackTurn attackTurn;
         /** The ways to spend the Attack action, when a save action is a part of one; empty for every other monster. */
@@ -930,6 +965,7 @@ class MonsterDamageAuditTest {
          * @param targetSaves whether the opponents make every save (true) or fail every save (false)
          */
         TurnAudit(MonsterSource src, Attacks attacks, Opponents opponents, boolean targetSaves) {
+            this.src = src;
             this.attacks = attacks;
             this.attackTurn = AttackTurn.of(src, attacks);
             this.saves = printedSaves(src);
@@ -990,6 +1026,7 @@ class MonsterDamageAuditTest {
                 case null -> anybody;
                 // These opponents make every save, or none and stay under it.
                 case NOT_UNDER_IT -> targetSaves || !uses.containsKey(save.row().actionName()) ? anybody : 0;
+                case ENEMY, NOT_UNDEAD, NOT_A_DEMON -> anybody;
                 case TargetState needs -> Math.min(anybody, inState.get(needs).size());
             };
         }
@@ -1030,7 +1067,11 @@ class MonsterDamageAuditTest {
         /** What an action is expected to deal now; 0 for one that is not ready, is of no use or is not played. */
         private double worthNow(String name) {
             PrintedSave save = saves.get(name);
-            return save == null || !ready(name) || immune.contains(name) ? 0 : save.expected() * caughtAtBest(save);
+            if (save == null || !ready(name) || immune.contains(name)) {
+                return 0;
+            }
+            boolean catchesItself = opponents.isAmongThem(save.transcribed()) && save.transcribed().targetNeeds() != TargetState.ENEMY;
+            return save.expected() * caughtAtBest(save) - (catchesItself ? save.expectedToItself(src) : 0);
         }
 
         private double worthNow(List<Slot> routine) {

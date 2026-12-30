@@ -8,6 +8,7 @@ import java.util.OptionalInt;
 import org.junit.jupiter.api.Test;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
+import org.omnomnom.dnd.sim.domain.combat.Caught;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
 import org.omnomnom.dnd.sim.domain.combat.Encounter;
@@ -178,6 +179,11 @@ class ApproachTest {
         }
 
         @Override
+        public OptionalInt castSpellAt(Spell spell, Cell point, Integer slotLevel, boolean quickened) {
+            return api.castSpellAt(spell, point, slotLevel, quickened);
+        }
+
+        @Override
         public OptionalInt layOnHands(Combatant target) {
             return api.layOnHands(target);
         }
@@ -238,8 +244,23 @@ class ApproachTest {
         }
 
         @Override
-        public List<Combatant> saveActionVictims(SaveAction action, List<Cell> aims) {
-            return api.saveActionVictims(action, aims);
+        public Caught caught(SaveAction action, List<Cell> aims) {
+            return api.caught(action, aims);
+        }
+
+        @Override
+        public Caught caught(Spell spell, Cell aim) {
+            return api.caught(spell, aim);
+        }
+
+        @Override
+        public Caught openTo(SaveAction action) {
+            return api.openTo(action);
+        }
+
+        @Override
+        public Caught openTo(Spell spell) {
+            return api.openTo(spell);
         }
 
         @Override

@@ -17,7 +17,7 @@ import org.omnomnom.dnd.sim.domain.grid.Area;
 
 /**
  * What the options of its legendary actions are worth to a boss, by the measures of its own turn: an attack counts what it does
- * times its chance to hit ({@link Footing}), a save action what {@link SaveActionTactics#worth} says of each creature that it catches,
+ * times its chance to hit ({@link Footing}), a save action what {@link SaveActionTactics#worth} says of each opponent that it catches,
  * and neither counts more than a creature has left. So a dragon breathes on its turn and casts between those of others by one scale.
  *
  * <p>A boss that hides behind a spell of its own weighs one thing more. What it does would end that ("The spell ends early immediately
@@ -40,7 +40,7 @@ final class LegendaryTactics {
         ToDoubleFunction<Combatant> worth = victim -> SaveActionTactics.worth(outlook, action, victim);
         Optional<Aim> best = action.area() instanceof Area.Single each
                 ? Aim.atCreatures(outlook, action, each.creatures(), victim -> SaveActionTactics.worthWhateverItHasLeft(outlook, action, victim), worth)
-                : Aim.best(outlook, action, worth);
+                : Aim.best(outlook, action, worth, friend -> SaveActionTactics.harm(outlook, action, friend));
         return action.givesItsUserAway() ? best.map(aim -> aim.less(givenAwayByADeed(outlook))) : best;
     }
 

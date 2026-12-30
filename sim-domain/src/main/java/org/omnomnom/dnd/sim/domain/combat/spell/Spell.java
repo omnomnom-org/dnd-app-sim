@@ -1,12 +1,14 @@
 package org.omnomnom.dnd.sim.domain.combat.spell;
 
 import org.omnomnom.dnd.sim.domain.dice.Dice;
+import org.omnomnom.dnd.sim.domain.grid.Area;
 
 /**
  * A spell the engine can run. Spells are immutable declarative data shared across runs; the encounter executes
  * them.
  *
  * @param level 0 for a cantrip
+ * @param rangeFt how far off its target may be; for one with an area, how far that can be aimed
  */
 public record Spell(
         String id, String name, int level, CastingTime action, int rangeFt, boolean concentration, SpellKind kind) {
@@ -16,6 +18,17 @@ public record Spell(
         BONUS,
         /** Cast on whoever's turn when what it answers happens; no policy casts it ({@link SpellKind.Ward}). */
         REACTION
+    }
+
+    public Spell {
+        if (kind.area() != null && kind.area().aimedReachFt() != rangeFt) {
+            throw new IllegalArgumentException(name + " has a range of " + rangeFt + " and an area that is aimed at " + kind.area().aimedReachFt());
+        }
+    }
+
+    /** What it covers; null for a spell that is cast at a creature. */
+    public Area area() {
+        return kind.area();
     }
 
     /** Healing and buffs target allies; everything else targets enemies. */

@@ -66,6 +66,11 @@ final class Roster {
         return those(c -> c.side() != self.side() && c.isInTheFight() && !self.isCharmedBy(c));
     }
 
+    /** Whether an opponent that has charmed {@code self} stands on the cell. */
+    boolean hasCharmerOn(Cell cell, Combatant self) {
+        return any(c -> c.side() != self.side() && c.position().equals(cell) && c.isInTheFight() && self.isCharmedBy(c));
+    }
+
     /** Conscious combatants on {@code self}'s side, not counting {@code self}. */
     List<Combatant> consciousAllies(Combatant self) {
         return those(c -> c.side() == self.side() && c.isInTheFight() && c != self);
@@ -74,11 +79,6 @@ final class Roster {
     /** The conscious combatants on {@code self}'s side, {@code self} among them, in roster order. */
     List<Combatant> consciousSide(Combatant self) {
         return those(c -> c.side() == self.side() && c.isInTheFight());
-    }
-
-    /** The opponents of {@code self} that lie at 0 Hit Points or are of stone, and are not dead, in roster order. */
-    List<Combatant> fallenOpponents(Combatant self) {
-        return those(c -> c.side() != self.side() && c.isAlive() && !c.isStillStanding() && !c.isAway());
     }
 
     /**
@@ -139,17 +139,17 @@ final class Roster {
     /** The same if it stood on {@code cell}. */
     boolean wards(Combatant target, Cell cell, Condition condition) {
         for (Combatant p : combatants) {
-            if (p.side() == target.side() && wardsWithin(p, GridMath.distanceFt(p == target ? cell : p.position(), cell, cellFt), condition)
-                    && Conditions.canAct(p)) {
+            if (p.side() == target.side() && p.mayWardAllies(condition) && wardsFrom(p, p == target ? cell : p.position(), cell, condition) && Conditions.canAct(p)) {
                 return !target.isAway();
             }
         }
         return false;
     }
 
-    private static boolean wardsWithin(Combatant p, int distanceFt, Condition condition) {
-        for (Feature f : p.features()) {
-            if (f.wardsAllies(p, distanceFt).contains(condition)) {
+    /** Whether something of {@code p}, standing on {@code at}, keeps the condition from an ally on {@code cell}. */
+    private boolean wardsFrom(Combatant p, Cell at, Cell cell, Condition condition) {
+        for (Feature.WardsAllies f : p.featuresThatWardAllies()) {
+            if (f.wardsAllies(p, GridMath.distanceFt(at, cell, cellFt)).contains(condition)) {
                 return true;
             }
         }
@@ -184,10 +184,5 @@ final class Roster {
     /** Visit every combatant in list order. */
     void forEach(Consumer<Combatant> action) {
         combatants.forEach(action);
-    }
-
-    /** Conscious opponents of {@code self} within {@code radiusFt} of {@code origin}. */
-    List<Combatant> consciousOpponentsWithin(Combatant self, Cell origin, int radiusFt) {
-        return those(c -> c.side() != self.side() && c.isInTheFight() && GridMath.distanceFt(origin, c.position(), cellFt) <= radiusFt);
     }
 }

@@ -662,7 +662,7 @@ class CasterPackagesTest {
         assertThat(kind.save()).isEqualTo(Ability.WIS);
         assertThat(kind.damageType()).isEqualTo(DamageType.PSYCHIC);
         assertThat(kind.onSuccess()).isEqualTo(SpellKind.OnSuccess.NONE);
-        assertThat(kind.aoeRadiusFt()).isNull();
+        assertThat(kind.area()).isNull();
         assertThat(kind.hindersNextAttack()).isTrue();
         assertThat(((SpellKind.SaveDamage) SpellCatalog.SACRED_FLAME.kind()).hindersNextAttack()).isFalse();
         assertThat(kind.damage().at(0, 4)).isEqualTo(Dice.of(1, 6));
@@ -684,7 +684,7 @@ class CasterPackagesTest {
         assertThat(kind.save()).isEqualTo(Ability.WIS);
         assertThat(kind.damageType()).isEqualTo(DamageType.PSYCHIC);
         assertThat(kind.onSuccess()).isEqualTo(SpellKind.OnSuccess.HALF);
-        assertThat(kind.aoeRadiusFt()).isNull();
+        assertThat(kind.area()).isNull();
         assertThat(kind.damage().at(2, 3)).isEqualTo(Dice.of(3, 8));
         assertThat(kind.damage().at(3, 5)).isEqualTo(Dice.of(4, 8));
         assertThat(kind.damage().at(5, 17)).isEqualTo(Dice.of(6, 8));

@@ -68,6 +68,31 @@ final class FightContext {
         sink.accept(event);
     }
 
+    /** Log that {@code who} has spent its action on a Dash. */
+    void logDashOf(Combatant who) {
+        log(new CombatEvent.Dash(who.id()));
+    }
+
+    /** Log that {@code who} has spent its action on something of this name that hurts nobody. */
+    void logActionOf(Combatant who, String name) {
+        log(CombatEvent.AbilityUse.harmless(who.id(), name, SaveAction.Cost.ACTION.code()));
+    }
+
+    /**
+     * Log what something that {@code source} did earlier costs {@code bearer} on its own turn, under the name of the attack, action or
+     * spell it came with. What it costs one of its own side, the source itself among them, is no success of the source's.
+     *
+     * @param up whether the bearer had Hit Points to lose; what one at 0 takes is a failed death save, and in no figure
+     */
+    void logTurnCost(Combatant source, Combatant bearer, String name, boolean up, Dealt dealt) {
+        Dealt felt = up ? dealt : Dealt.NOTHING;
+        if (source.side() == bearer.side()) {
+            log(new CombatEvent.CaughtFriends(source.id(), name, 1, felt.damage(), felt.taken()));
+        } else {
+            log(new CombatEvent.AbilityUse(source.id(), name, CombatEvent.AbilityUse.NO_COST, up ? 1 : 0, felt.damage(), felt.taken()));
+        }
+    }
+
     int distanceFt(Combatant a, Combatant b) {
         return GridMath.distanceFt(a.position(), b.position(), grid.cellFt());
     }

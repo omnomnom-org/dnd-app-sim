@@ -3,6 +3,7 @@ package org.omnomnom.dnd.sim.domain.content.spell;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell.CastingTime;
@@ -12,6 +13,7 @@ import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Tiers;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
+import org.omnomnom.dnd.sim.domain.grid.Area;
 
 /**
  * Authored spells for levels 3-5 and up, verified against the SRD 5.2.1 text. The numbers are hand-entered (never
@@ -69,9 +71,10 @@ public final class SpellCatalog {
     public static final Spell GUIDING_BOLT = new Spell("guiding-bolt", "Guiding Bolt", 1, CastingTime.ACTION, 120, false,
             SpellKind.AttackDamage.of(Spell.upcastDice(1, 4, 6), DamageType.RADIANT));
 
+    /** Burning Hands. The seed: "Each creature in a 15-foot Cone makes a Dexterity saving throw". */
     public static final Spell BURNING_HANDS = new Spell("burning-hands", "Burning Hands", 1, CastingTime.ACTION, 15, false,
             SpellKind.SaveDamage.of(Ability.DEX, Spell.upcastDice(1, 3, 6), DamageType.FIRE, SpellKind.OnSuccess.HALF)
-                    .withAoe(15, true));
+                    .over(new Area.Cone(15)));
 
     /**
      * Hunter's Mark (Ranger). The seed: "Until the spell ends, you deal an extra 1d6 Force damage to the target whenever you
@@ -103,7 +106,7 @@ public final class SpellCatalog {
      */
     public static final Spell MOONBEAM = new Spell("moonbeam", "Moonbeam", 2, CastingTime.ACTION, 120, true,
             SpellKind.SaveDamage.of(Ability.CON, Spell.upcastDice(2, 2, 10), DamageType.RADIANT, SpellKind.OnSuccess.HALF)
-                    .withAoe(5, false));
+                    .over(new Area.Sphere(5, 120)));
 
     /**
      * Mind Spike (Warlock, Sorcerer and Wizard). The seed: "The target makes a Wisdom saving throw, taking 3d8 Psychic
@@ -120,7 +123,10 @@ public final class SpellCatalog {
 
     public static final Spell FIREBALL = new Spell("fireball", "Fireball", 3, CastingTime.ACTION, 150, false,
             SpellKind.SaveDamage.of(Ability.DEX, Spell.upcastDice(3, 8, 6), DamageType.FIRE, SpellKind.OnSuccess.HALF)
-                    .withAoe(20, false));
+                    .over(new Area.Sphere(20, 150)));
+
+    /** Those of the spells with an area that are Evocations by the seed's school. */
+    public static final Set<String> EVOCATIONS_WITH_AN_AREA = Set.of(BURNING_HANDS.id(), MOONBEAM.id(), FIREBALL.id());
 
     // ---- Healing -------------------------------------------------------------------------------
 
@@ -144,7 +150,7 @@ public final class SpellCatalog {
      * Nobody shakes anybody awake here, and the 30-foot cube is modelled as a 15-foot radius.
      */
     public static final Spell HYPNOTIC_PATTERN = new Spell("hypnotic-pattern", "Hypnotic Pattern", 3, CastingTime.ACTION, 120, true,
-            new SpellKind.Control(Ability.WIS, Condition.INCAPACITATED, 10, false, 15, null, Condition.CHARMED)
+            new SpellKind.Control(Ability.WIS, Condition.INCAPACITATED, 10, false, new Area.Sphere(15, 120), null, Condition.CHARMED)
                     .endingOnDamage()
                     .withSpeedZero());
 

@@ -65,6 +65,12 @@ class RoutineSaveActionPolicyTest {
                 List.of(), false, false, usage, List.of(), null, null);
     }
 
+    /** One for "each enemy" in its area, as the planetar's is: it does not catch the beast itself. */
+    private static SaveAction eachEnemy(String name, Area area, int damage) {
+        return new SaveAction(name, Cost.ACTION, area, Ability.DEX, 15, Dice.of(0, 1, damage), DamageType.FIRE,
+                List.of(), false, false, new Usage.AtWill(), List.of(), SaveAction.TargetState.ENEMY, null);
+    }
+
     private static SaveAction breath(int damage) {
         return action("Breath", new Area.Cone(30), damage, new Usage.AtWill());
     }
@@ -248,7 +254,7 @@ class RoutineSaveActionPolicyTest {
     /** "The planetar makes three Radiant Sword attacks or uses Holy Burst twice": two caught are worth more than the swords, one is not. */
     @Test
     void aRoutineOfNothingElseIsChosenByWhatItCatches() {
-        SaveAction burst = action("Burst", new Area.Sphere(20, 120), 25, new Usage.AtWill());
+        SaveAction burst = eachEnemy("Burst", new Area.Sphere(20, 120), 25);
         List<AttackRoutine> either = List.of(routine(attack(CLAW), attack(CLAW), attack(CLAW)), routine(use(burst), use(burst)));
         assertThat(deeds(1, beast(either), hero("a", EAST))).containsExactly("Claw at a", "Claw at a", "Claw at a");
         assertThat(deeds(1, beast(either), hero("a", EAST), hero("b", new Cell(12, 11)))).containsExactly("[Burst on 2]", "[Burst on 2]");
@@ -336,7 +342,7 @@ class RoutineSaveActionPolicyTest {
     @Test
     void anythingElseIsAimedAsWellAsItCanBe() {
         Combatant[] heroes = {hero("fresh", new Cell(10, 11)), hurt(hero("dying", EAST), 961)};
-        assertThat(deeds(1, beast(List.of(routine(attack(BITE), attackOr(CLAW, action("Burst", new Area.Sphere(5, 60), 80, new Usage.AtWill()))))), heroes[0], heroes[1]))
+        assertThat(deeds(1, beast(List.of(routine(attack(BITE), attackOr(CLAW, eachEnemy("Burst", new Area.Sphere(5, 60), 80))))), heroes[0], heroes[1]))
                 .containsExactly("Bite at dying", "[Burst on 2]");
         SaveAction gaze = action("Gaze", new Area.Single(60), 80, new Usage.AtWill());
         Combatant fresh = hero("fresh", new Cell(10, 11));

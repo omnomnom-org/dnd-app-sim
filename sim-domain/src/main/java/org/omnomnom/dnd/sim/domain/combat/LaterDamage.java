@@ -2,7 +2,6 @@ package org.omnomnom.dnd.sim.domain.combat;
 
 import java.util.ArrayList;
 import java.util.List;
-import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 
 /**
@@ -82,9 +81,7 @@ final class LaterDamage {
                 boolean up = c.isConscious();
                 int amount = now.damage().damage().roll(ctx.rng().stream(now.source().id() + ":" + now.spell() + ":later:" + c.id()));
                 Dealt dealt = applier.deal(now.source(), c, now.of(amount));
-                Dealt felt = up ? dealt : Dealt.NOTHING;
-                ctx.log(new CombatEvent.AbilityUse(
-                        now.source().id(), now.spell(), CombatEvent.AbilityUse.NO_COST, up ? 1 : 0, felt.damage(), felt.taken()));
+                ctx.logTurnCost(now.source(), c, now.spell(), up, dealt);
             }
         }
     }

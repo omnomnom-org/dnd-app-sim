@@ -177,6 +177,12 @@ until the D1 report store lands.
   death save, and death when it equals their Hit Point maximum. They are **not** in the `targets` of the `spell` or
   `ability` event and what they take is in neither its `damage` nor its `taken`. What happened to them is
   in their own events: a `deathSave` with `cause: damage`, and a `death` if it killed.
+- **An area catches whoever stands in it, on either side** (since rules version 21). Those of its user's own side, and the user itself where a sphere
+  covers it, make the same saves and take the same as opponents do. They are **not** in the `targets`, the `damage` or the `taken` of the
+  `spell` or `ability` event: an event of the kind `caughtFriends` just before it has the `source`, the name of the area in `what`, how many
+  `friends` had to save, those at 0 Hit Points included, and their `damage` and `taken`. What became of each is in its own events (`condition`, `down`, `death`,
+  `deathSave`, `concentrationBroken`). An area that catches opponents alone has no such event, and its log is what it was. A `Death Burst` or an aura that
+  reaches nobody but its own side has the `caughtFriends` event alone, and what a poison or a spell of its own side costs a creature later is one as well, with 1 in `friends`.
 - A `deathSave` event is a death save rolled at the start of a turn spent at 0 Hit Points, or one failed without a roll
   because the creature took damage there: the latter has `cause: damage` and a `d20` of 0, and there is one for each
   failure the damage cost. To count a creature's failures from a log, a rolled 1 is two and every other `deathSave` that
@@ -193,9 +199,9 @@ until the D1 report store lands.
   not (a push, a curse); one with the section `on-hit` says the same of an attack. A gap with the section `spell` is a
   spell that the monster lists and never casts here, while it casts others of its list; one that casts none of them has the
   gap `action` / `Spellcasting` instead.
-- `includeLog` returns one run's `CombatEvent[]`, selected by `logRun`. There are 22 event kinds: 18 mirror
+- `includeLog` returns one run's `CombatEvent[]`, selected by `logRun`. There are 23 event kinds: 18 mirror
   `sim/src/combat/encounter.ts`, and `ability` (a creature used a named ability that is neither an attack nor a spell,
-  such as a breath weapon, a Charge or Steady Aim), `recharge` (it rolled to get such an action back), `dash` (it
+  such as a breath weapon, a Charge or Steady Aim), `caughtFriends` (its area has caught its own side), `recharge` (it rolled to get such an action back), `dash` (it
   spent its action on the Dash action, for extra movement equal to its Speed that turn) and `condition` are this
   service's own. A `dash` comes before the `move` it pays for, which may then cost up to twice the creature's Speed
   (more after a `Charge`, see above), and no `attack` by that creature follows on that turn; a Bonus Action may (a `spell`, an `ability`). One with the
@@ -207,7 +213,7 @@ until the D1 report store lands.
   and a teleport as a `move` whose path is its two cells. The TypeScript log has no `path`. In Java the events are
   domain records in a sealed interface; the `kind` discriminator is added by a Jackson mixin in the web adapter so
   `domain` stays free of Jackson (enforced by ArchUnit).
-- **`damage` and `taken`.** Every event with a `damage` (`attack`, `opportunity`, `spell`, `ability`, `legendary`) has a `taken`
+- **`damage` and `taken`.** Every event with a `damage` (`attack`, `opportunity`, `spell`, `ability`, `caughtFriends`, `legendary`) has a `taken`
   beside it: `damage` is what was dealt after the target's defenses, and `taken` (new with rules version 11) the Hit Points the target
   lost by it, temporary ones included. 30 damage to a creature that has 4 Hit Points is a `damage` of 30 and a `taken` of 4.
 - **What the optimizer scores is what was taken.** The `offense` objective, and with it `avgDamageDealt` of a report's builds, sums the
@@ -216,7 +222,8 @@ until the D1 report store lands.
   Haste gave. A hero's own attack that its own buff turned into a hit counts in both, in `offense` as its attack and in `support` as its
   buff. `avgBuffAssists` still counts the attacks its buffs touched, and is no part of the objective any more. `efficiency` is unchanged.
 - Per-member `avgDamageDealt` counts the `damage` of `attack`, `opportunity`, `spell`, `legendary` and `ability` events. The
-  TypeScript hero counters omit `legendary`, which undercounts bosses.
+  TypeScript hero counters omit `legendary`, which undercounts bosses. What an area did to its user's own side (`caughtFriends`) is in no statistic, and
+  neither is a turn that a friend lost by it.
 
 ## Genome input
 
@@ -372,7 +379,7 @@ attack is worth is worked out once in a choice and passed on.
   second style), so its genome is echoed with `defense` whichever style was sent. The hero is the same.
 - **Null policy**: `Genome.armorName` is always present (null means unarmored); `fightingStyle`, `MemberStats.genome`,
   `EvalResponse.ci` and the optional scenario fields are omitted when unset.
-- **Contract check**: `OpenApiConformanceTest` validates real responses (all 22 event kinds, all content lists,
+- **Contract check**: `OpenApiConformanceTest` validates real responses (all 23 event kinds, all content lists,
   problem bodies) against `openapi.yaml`, so the document and the service cannot drift unnoticed. The fights it runs
   include a young red dragon, a nalfeshnee, a lich and a pirate captain with mephits, so `ability` is seen with each of its
   costs (`action`, `bonus-action`, `legendary`, `reaction`, `none`) and `recharge` with a roll that failed and one that did not.

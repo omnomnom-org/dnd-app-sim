@@ -4,7 +4,6 @@ import java.util.List;
 import java.util.OptionalInt;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
-import org.omnomnom.dnd.sim.domain.grid.Grid;
 import org.omnomnom.dnd.sim.domain.grid.Passage;
 import org.omnomnom.dnd.sim.domain.grid.Route;
 
@@ -21,9 +20,6 @@ public interface TurnApi extends Outlook {
 
     /** Allies including downed-but-alive ones (for healing), excluding self. */
     List<Combatant> allAllies();
-
-    /** The ground the fight is on. */
-    Grid grid();
 
     /**
      * How this creature may cross the grid right now: allies are passed freely, opponents that are unconscious or
@@ -144,6 +140,14 @@ public interface TurnApi extends Outlook {
      *     range; with none they are lost
      */
     OptionalInt castSpell(Spell spell, Combatant target, Integer slotLevel, boolean quickened, List<Combatant> thenAt);
+
+    /**
+     * Cast a spell that has an area ({@link Spell#area}) at a point, whoever stands there or nobody: the centre of a sphere or the direction of a cone. All
+     * else is as in {@link #castSpell(Spell, Combatant, Integer, boolean, List)}. Empty, with nothing spent, also when the spell has no
+     * area, when it would catch no opponent in the fight, and when the point is out of range, in a wall, or where somebody stands that has
+     * charmed the caster.
+     */
+    OptionalInt castSpellAt(Spell spell, Cell point, Integer slotLevel, boolean quickened);
 
     /** Cast a spell whose attack rolls, if it has several, all go at {@code target}. */
     default OptionalInt castSpell(Spell spell, Combatant target, Integer slotLevel, boolean quickened) {

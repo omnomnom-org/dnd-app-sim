@@ -8,6 +8,7 @@ import static org.junit.jupiter.params.provider.Arguments.arguments;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.Random;
@@ -1294,6 +1295,8 @@ class ReachableTest {
                 assertThat(reachable.routeTo(cell)).as("%s: route to %s", scenario, cell).isEmpty();
             }
         }
+        assertLeastHarm(reachable, walks, scene.start(), true, scenario);
+        assertLeastHarm(reachable, walks, scene.start(), false, scenario);
         Grid grid = scene.passage().grid();
         assertThat(Reachable.from(scene.passage(), scene.start(), scene.budgetFt(), scene.zones()).stepEvaluations())
                 .as("%s: step evaluations", scenario)
@@ -1309,6 +1312,22 @@ class ReachableTest {
                     .as("%s, in windows with no room, leaving no zone", aiming)
                     .isEqualTo(reachable.towardWithoutExits(aim.target(), aim.rangeFt()));
         }
+    }
+
+    /** A quarter of the cells is as harmless as can be, in stripes that lie across the grid, so that there is much to choose from. */
+    private static double harm(Cell cell) {
+        return Math.floorMod(2 * cell.x() + 3 * cell.y(), 4);
+    }
+
+    /** The least harmful cell it can end on; of equals the one with the best walk, then by row and column. */
+    private static void assertLeastHarm(Reachable reachable, WalkOracle walks, Cell start, boolean unprovoked, String scenario) {
+        Cell expected = walks.held().stream()
+                .filter(cell -> cell.equals(start) || !unprovoked || walks.best(cell).exits() == 0)
+                .min(Comparator.comparingDouble(ReachableTest::harm).thenComparing(walks::best).thenComparing(Cell::y).thenComparing(Cell::x))
+                .orElseThrow();
+        WalkOracle.Key key = walks.best(expected);
+        assertThat(reachable.toLeast(ReachableTest::harm, unprovoked)).as("%s, to the least harm, unprovoked: %s", scenario, unprovoked)
+                .isEqualTo(new Approach(reachable.routeTo(expected), expected, key.feet(), key.exits(), true));
     }
 
     private static void assertApproach(Reachable reachable, WalkOracle walks, RandomScene.Aim aim, String scenario) {

@@ -67,6 +67,12 @@ class HarmlessDamagePolicyTest {
     private static final String HAMMER = "Hammer";
     private static final String GRAB = "Grab";
 
+    /** Each of these goes from the caster's hands, so that it catches the one beside it and not the caster. */
+    private static final Spell FLAMES = new Spell("fireball", FIREBALL, 3, Spell.CastingTime.ACTION, 30, false,
+            ((SpellKind.SaveDamage) SpellCatalog.FIREBALL.kind()).over(new Area.Cone(30)));
+    private static final Spell PATTERN = new Spell("hypnotic-pattern", "Hypnotic Pattern", 3, Spell.CastingTime.ACTION, 30, true,
+            new SpellKind.Control(Ability.WIS, Condition.INCAPACITATED, 10, false, new Area.Cone(30), null, Condition.CHARMED).endingOnDamage());
+
     private static AttackProfile melee(String name, int damage, DamageType type) {
         return SureBlow.usual(AC, name, AttackKind.MELEE, damage, type).reachFt(5).build();
     }
@@ -186,10 +192,10 @@ class HarmlessDamagePolicyTest {
     void aCasterWithNothingThatHurtsStrikesWithItsWeaponOrDoesNothing() {
         List<Spell> fire = List.of(SpellCatalog.FIRE_BOLT);
         AttackProfile staff = melee(STAFF, 1, DamageType.BLUDGEONING);
-        assertThat(does(new Combatant(caster(staff, fire, SpellCatalog.FIREBALL).build()), foe("hound", BESIDE, DamageType.FIRE)))
+        assertThat(does(new Combatant(caster(staff, fire, FLAMES).build()), foe("hound", BESIDE, DamageType.FIRE)))
                 .containsExactly(STAFF);
-        assertThat(does(new Combatant(caster(null, fire, SpellCatalog.FIREBALL).build()), foe("hound", BESIDE, DamageType.FIRE))).isEmpty();
-        assertThat(does(new Combatant(caster(staff, fire, SpellCatalog.FIREBALL).build()), foe("ogre", BESIDE))).containsExactly(FIREBALL);
+        assertThat(does(new Combatant(caster(null, fire, FLAMES).build()), foe("hound", BESIDE, DamageType.FIRE))).isEmpty();
+        assertThat(does(new Combatant(caster(staff, fire, FLAMES).build()), foe("ogre", BESIDE))).containsExactly(FIREBALL);
     }
 
     /** The same for a cantrip that asks for a save: Sacred Flame, 4.5 Radiant damage on average, and a staff for 1. */
@@ -207,14 +213,14 @@ class HarmlessDamagePolicyTest {
         DamageType[] ward = theOthersAreProof ? new DamageType[] {DamageType.FIRE} : new DamageType[0];
         // The nearest is the one attacked. One creature caught is 21 Fire damage on average for a slot of level 3; the
         // ray 9 for none. Two and three in the ball are always worth more than the ray, and nobody hurt never is.
-        Combatant wizard = new Combatant(caster(null, List.of(SpellCatalog.RAY_OF_FROST), SpellCatalog.FIREBALL).build());
+        Combatant wizard = new Combatant(caster(null, List.of(SpellCatalog.RAY_OF_FROST), FLAMES).build());
         assertThat(does(wizard, foe("a", BESIDE, ward), foe("b", new Cell(7, 5), ward), foe("c", new Cell(8, 5), ward))).containsExactly(cast);
     }
 
     /** Fire does not wake a sleeper that it cannot hurt: the most dangerous of them is no reason to keep the Fireball. */
     @Test
     void anAreaDoesNotWakeThoseItDoesNotHurt() {
-        CombatantSpec wizard = caster(null, List.of(SpellCatalog.RAY_OF_FROST), SpellCatalog.FIREBALL).build();
+        CombatantSpec wizard = caster(null, List.of(SpellCatalog.RAY_OF_FROST), FLAMES).build();
         assertThat(does(new Combatant(wizard), foe("ogre", BESIDE), asleep())).containsExactly(FROST);
         assertThat(does(new Combatant(wizard), foe("ogre", BESIDE), asleep(DamageType.FIRE))).containsExactly(FIREBALL);
     }
@@ -282,7 +288,7 @@ class HarmlessDamagePolicyTest {
     @CsvSource({"fire-bolt", "sacred-flame", "vicious-mockery", "scorching-ray", "hypnotic-pattern"})
     void whatMagicCannotReachIsStruckWithTheStaff(String spell) {
         Spell one = Stream.of(SpellCatalog.FIRE_BOLT, SpellCatalog.SACRED_FLAME, SpellCatalog.VICIOUS_MOCKERY, SpellCatalog.SCORCHING_RAY,
-                SpellCatalog.HYPNOTIC_PATTERN).filter(s -> s.id().equals(spell)).findFirst().orElseThrow();
+                PATTERN).filter(s -> s.id().equals(spell)).findFirst().orElseThrow();
         AttackProfile staff = melee(STAFF, 1, DamageType.BLUDGEONING);
         CombatantSpec bard = (one.level() == 0 ? caster(staff, List.of(one)) : caster(staff, List.of(), one)).build();
         // Two of them, both armed: Hypnotic Pattern is no use on the last enemy that can act.
@@ -304,7 +310,7 @@ class HarmlessDamagePolicyTest {
     @ParameterizedTest
     @CsvSource({"14, Fireball", "20, Staff"})
     void aFireballIsWorthTheHalfThatASuccessLeaves(int staffDamage, String onTheRakshasa) {
-        CombatantSpec wizard = caster(melee(STAFF, staffDamage, DamageType.BLUDGEONING), List.of(SpellCatalog.FIRE_BOLT), SpellCatalog.FIREBALL).build();
+        CombatantSpec wizard = caster(melee(STAFF, staffDamage, DamageType.BLUDGEONING), List.of(SpellCatalog.FIRE_BOLT), FLAMES).build();
         assertThat(does(new Combatant(wizard), foe("ogre", BESIDE))).containsExactly(FIREBALL);
         assertThat(does(new Combatant(wizard), rakshasa(BESIDE))).containsExactly(onTheRakshasa);
     }

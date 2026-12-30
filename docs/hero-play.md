@@ -149,8 +149,8 @@ brought one into range: it does not spend the spell on itself alone when it has 
 
 ### The fallen in an area
 
-An area spell that deals damage and an area save action (a cone, a line, a sphere, an emanation) also hurt the
-opponents that lie in them at 0 Hit Points:
+An area spell that deals damage and an area save action (a cone, a line, a sphere, an emanation) also hurt those that lie in them at 0 Hit
+Points, on either side (since rules version 21 a friend too):
 
 - such a creature **fails a Strength or Dexterity save without rolling** (the seed, Unconscious: "You automatically
   fail Strength and Dexterity saving throws.") and rolls any other save;
@@ -163,11 +163,30 @@ opponents that lie in them at 0 Hit Points:
   moves because somebody lies there, and nothing is ever used on the fallen alone. A creature the area itself drops
   is not hit a second time.
 
-Since rules version 7 only heroes lie at 0 Hit Points: a monster is dead there, so of a hero's own areas nothing of this
-is left ([monster-fidelity.md](monster-fidelity.md#traits-reactions-and-dying)).
+Since rules version 7 only heroes lie at 0 Hit Points: a monster is dead there
+([monster-fidelity.md](monster-fidelity.md#traits-reactions-and-dying)). So a hero's own area does this to its friends alone.
 
 Control spells and effects with a single target leave the fallen alone, and nobody attacks a creature at 0 Hit
 Points on purpose: the engine refuses the attack.
+
+### Friends in an area
+
+Since rules version 21 a hero's area spell catches everybody in it, as a monster's does ([the rule and what of it is our
+choice](monster-fidelity.md#whom-an-area-catches)). For heroes it means:
+
+- **Burning Hands is the cone of its text** ("Each creature in a 15-foot Cone"), and no longer everybody within 15
+  feet: an enemy behind the caster is safe, and so is the friend there. The caster points it at the enemy in whose
+  direction it is worth the most. Fireball and Hypnotic Pattern are spheres, and catch a caster that stands in them.
+- **The policy weighs what the spell does to friends** like what it does to enemies, and by the same sum as a monster ([how](monster-fidelity.md#how-a-monster-chooses)).
+  Aimed at its target, the spell is taken as it always was when it catches no friend there. When it does, every other enemy in range is tried,
+  and if a friend is in the way of the best of them too, every other point: a Fireball goes off behind the ogres, and the fighter before
+  them stands outside it. A spell that then still does more harm than good is not cast, and the caster does something else.
+- **A Hypnotic Pattern that would catch its own caster is never cast**: it would end at once, with the concentration.
+- **A wizard of level 6 or more is an evoker** and spares 1 plus the spell's level of its friends in a Fireball or
+  Burning Hands (Sculpt Spells), those with the fewest Hit Points left. A sorcerer, a warlock and the wizard of level
+  3 or 5 cannot. The Careful Spell of a sorcerer, which would do much the same, is not played.
+- Nobody wakes a friend that a pattern of its own side holds, and nobody steps out of the way for a caster before its turn comes. Nor does a
+  caster take a step to spare a friend, as a monster does.
 
 ## One spell at a time
 
@@ -845,6 +864,10 @@ easier. Two adult white dragons at level 17 lose 0.81 of the fights, for 0.78 be
 **What the small class rules changed** (rules version 20): the parties of the libraries gain about a point at most, a fighter alone at level 17 a little more than the others, and
 many fights run differently because a champion and a barbarian now often act earlier:
 [scenarios.md](scenarios.md#what-the-small-class-rules-changed).
+
+**What friends in areas changed** (rules version 21): at level 3 a lone wizard, sorcerer or warlock wins 0.16 to 0.21 less of its
+fights, for Burning Hands is a cone now, and the mean of the parties there falls by 0.06; above level 3 the library means hardly
+move: [scenarios.md](scenarios.md#what-friends-in-areas-changed).
 
 **A paladin's party loses 0.05 against those two white dragons** (it wins 0.66 of 2,400 fights, for 0.71 before), though its aura does what it should: against dragons that
 know nothing of the aura it wins 0.73. Where Fear finds nobody to scare, the dragon attacks with its legendary actions instead, and at level 17 that is the better choice in any case: against dragons

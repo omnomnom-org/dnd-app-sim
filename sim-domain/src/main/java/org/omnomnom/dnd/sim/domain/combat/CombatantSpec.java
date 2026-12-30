@@ -27,6 +27,7 @@ import org.omnomnom.dnd.sim.domain.grid.Cell;
  * @param legendaryActions legendary actions per round (a boss acting between other creatures' turns)
  * @param creatureType the creature type in lower case ({@code "humanoid"}, {@code "giant"}); null when unknown, in
  *     which case effects limited to a creature type are not held back
+ * @param demon whether it is a demon, one of the Fiends that some effects single out
  * @param conditionImmunities conditions this creature can never have
  * @param routines the ways it may spend its Attack action (a monster's Multiattack); empty to repeat the best weapon
  * @param legendaryOptions what it may do with a legendary action; a creature with legendary actions has at least one.
@@ -61,6 +62,7 @@ public record CombatantSpec(
         SpellcastingSpec spellcasting,
         int legendaryActions,
         String creatureType,
+        boolean demon,
         Set<Condition> conditionImmunities,
         List<AttackRoutine> routines,
         List<LegendaryOption> legendaryOptions,
@@ -152,6 +154,7 @@ public record CombatantSpec(
         b.spellcasting = spellcasting;
         b.legendaryActions = legendaryActions;
         b.creatureType = creatureType;
+        b.demon = demon;
         b.conditionImmunities = conditionImmunities;
         b.routines = routines;
         b.legendaryOptions = legendaryOptions;
@@ -183,6 +186,7 @@ public record CombatantSpec(
         private SpellcastingSpec spellcasting;
         private int legendaryActions;
         private String creatureType;
+        private boolean demon;
         private Set<Condition> conditionImmunities = Set.of();
         private List<AttackRoutine> routines = List.of();
         private List<LegendaryOption> legendaryOptions = List.of();
@@ -296,6 +300,11 @@ public record CombatantSpec(
             return this;
         }
 
+        public Builder demon(boolean v) {
+            this.demon = v;
+            return this;
+        }
+
         public Builder conditionImmunities(Set<Condition> v) {
             this.conditionImmunities = v;
             return this;
@@ -335,7 +344,7 @@ public record CombatantSpec(
             return new CombatantSpec(
                     id, name, side, level, size, abilities, ac, maxHp, speedFt, saveProficiencies, saveBonuses,
                     damageResponses, position, attacks, features, extraAttacks, resources, spellcasting,
-                    legendaryActions, creatureType, conditionImmunities, routines, legendaryOptions, saveActions, diesAtZero,
+                    legendaryActions, creatureType, demon, conditionImmunities, routines, legendaryOptions, saveActions, diesAtZero,
                     specialMoves, selfSpells);
         }
     }

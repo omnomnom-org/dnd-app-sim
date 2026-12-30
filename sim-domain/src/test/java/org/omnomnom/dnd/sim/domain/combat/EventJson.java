@@ -153,6 +153,14 @@ final class EventJson {
                 n.put("damage", e.damage());
                 n.put("taken", e.taken());
             }
+            case CombatEvent.CaughtFriends e -> {
+                n.put("kind", "caughtFriends");
+                n.put("source", e.source());
+                n.put("what", e.what());
+                n.put("friends", e.friends());
+                n.put("damage", e.damage());
+                n.put("taken", e.taken());
+            }
             case CombatEvent.Recharge e -> {
                 n.put("kind", "recharge");
                 n.put("id", e.id());

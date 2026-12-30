@@ -54,6 +54,12 @@ public final class MonsterCompiler {
     private static final String RANGED = "ranged";
     private static final String MELEE_OR_RANGED = "melee_or_ranged";
 
+    /**
+     * The trait by which a stat block shows its creature to be a demon: the seed has the creature type (Fiend), and no more than that.
+     * The dretch, the quasit and the balor are demons too and do not have it.
+     */
+    static final String DEMONIC_RESTORATION = "Demonic Restoration";
+
     private MonsterCompiler() {}
 
     /** The stats of a template that come straight from the structured part of the stat block. */
@@ -103,6 +109,7 @@ public final class MonsterCompiler {
                 stats.walkFt(), stats.saveBonuses(), stats.damageResponses(), attacks,
                 legendary.isEmpty() ? 0 : mechanics.legendaryUses(),
                 m.creatureType() == null ? null : m.creatureType().toLowerCase(Locale.ROOT),
+                mechanics.rows().stream().anyMatch(row -> row.name().equals(DEMONIC_RESTORATION)),
                 stats.conditionImmunities(), routines, legendary, features.factories(),
                 MonsterFidelity.of(withoutRepeats(gaps), !attacks.isEmpty() || onItsTurn.stream().anyMatch(SaveAction::dealsDamage)), onItsTurn,
                 moves.moves(), spells.onItself());
@@ -326,6 +333,7 @@ public final class MonsterCompiler {
                 .extraAttacks(extraAttacks)
                 .legendaryActions(template.legendaryActions())
                 .creatureType(template.creatureType())
+                .demon(template.demon())
                 .conditionImmunities(template.conditionImmunities())
                 .routines(template.routines())
                 .legendaryOptions(template.legendaryOptions())

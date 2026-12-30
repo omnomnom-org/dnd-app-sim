@@ -15,7 +15,7 @@ import org.omnomnom.dnd.sim.domain.core.Condition;
  * in your Aura of Protection. If a Frightened ally enters the aura, that condition has no effect on that ally while there." Aura of
  * Devotion (Oath of Devotion) says the same of Charmed.
  */
-public final class AuraOfProtectionFeature implements Feature {
+public final class AuraOfProtectionFeature implements Feature.WardsAllies {
 
     public static final String FEATURE_ID = "aura-of-protection";
 
@@ -46,5 +46,10 @@ public final class AuraOfProtectionFeature implements Feature {
     @Override
     public Set<Condition> wardsAllies(Combatant self, int distanceFt) {
         return distanceFt <= RANGE_FT ? keepsOff : Set.of();
+    }
+
+    @Override
+    public Set<Condition> mayWardAllies() {
+        return keepsOff;
     }
 }

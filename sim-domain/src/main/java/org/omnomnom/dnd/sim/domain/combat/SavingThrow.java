@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
 import org.omnomnom.dnd.sim.domain.core.Ability;
+import org.omnomnom.dnd.sim.domain.core.Condition;
 
 /**
  * A saving throw as whatever forces it asks for it.
@@ -56,6 +57,15 @@ public record SavingThrow(
                 felt.stream().anyMatch(Burden::takesMoreThanHalfAWalk),
                 !felt.isEmpty() && all.stream().anyMatch(Burden::charmsOrFrightens),
                 concentrationAtStake, damageAtStake);
+    }
+
+    /**
+     * Against a spell that holds with {@code condition}, through {@code carrier} or through nothing else: with either of them Charmed
+     * or Frightened it is an effect that applies that condition.
+     */
+    SavingThrow withMindAtStake(Condition condition, Condition carrier) {
+        boolean mind = Burden.isOfTheMind(condition) || Burden.isOfTheMind(carrier);
+        return new SavingThrow(ability, dc, magical, conditionAtStake, turnAtStake, mind, concentrationAtStake, damageAtStake);
     }
 
     SavingThrow withConcentrationAtStake() {

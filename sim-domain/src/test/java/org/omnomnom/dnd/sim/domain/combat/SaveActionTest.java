@@ -622,7 +622,7 @@ class SaveActionTest {
     // ---- who it catches ------------------------------------------------------------------------
 
     @Test
-    void onlyConsciousOpponentsInsideTheAreaAreVictims() {
+    void onlyConsciousOpponentsInsideTheAreaAreVictimsAndAFriendInItIsCaughtBesides() {
         Combatant inside = hero("inside", EAST, FAILS);
         Combatant atTheEdge = hero("at-the-edge", new Cell(11, 5), FAILS); // 30 ft
         Combatant tooFar = hero("too-far", new Cell(12, 5), FAILS); // 35 ft
@@ -632,7 +632,7 @@ class SaveActionTest {
         Combatant downed = hero("downed", new Cell(7, 5), FAILS);
         downed.setHp(0);
         downed.stabilize();
-        Combatant ally = new Combatant(dragonSpec("ally").position(new Cell(9, 5)).build());
+        Combatant ally = new Combatant(dragonSpec("ally").saveBonuses(Map.of(Ability.DEX, FAILS)).position(new Cell(9, 5)).build());
         Combatant dragon = dragon(FIRE_BREATH);
         List<List<String>> asked = new ArrayList<>();
         EventLog log = fight(1, api -> {
@@ -645,7 +645,8 @@ class SaveActionTest {
         assertThat(uses(log)).containsExactly(use("action", 2, 2 * FLAT));
         assertThat(List.of(inside, atTheEdge)).allSatisfy(h -> assertThat(h.hp()).isEqualTo(HERO_HP - FLAT));
         assertThat(List.of(tooFar, behind, beside)).allSatisfy(h -> assertThat(h.hp()).isEqualTo(HERO_HP));
-        assertThat(ally.hp()).isEqualTo(ally.maxHp());
+        assertThat(ally.hp()).isEqualTo(ally.maxHp() - FLAT);
+        assertThat(log.of(CombatEvent.CaughtFriends.class)).containsExactly(new CombatEvent.CaughtFriends(DRAGON, "Fire Breath", 1, FLAT, FLAT));
         assertThat(dragon.hp()).isEqualTo(dragon.maxHp());
         // The downed hero lies in the cone. It was not asked to save and is in neither figure of the event, and the
         // fire cost it its stability all the same: an area hurts the fallen (FallenInAnAreaTest has the rule).

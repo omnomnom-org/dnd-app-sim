@@ -74,14 +74,6 @@ class RosterTest {
     }
 
     @Test
-    void withinFindsOpponentsInRadiusOfAnOrigin() {
-        // orc is 2 cells (10 ft) from the origin, goblin 6 cells (30 ft).
-        assertThat(roster.consciousOpponentsWithin(hero, new Cell(0, 0), 10)).containsExactly(orc);
-        assertThat(roster.consciousOpponentsWithin(hero, new Cell(0, 0), 30)).containsExactly(orc, goblin);
-        assertThat(roster.consciousOpponentsWithin(hero, new Cell(6, 0), 5)).containsExactly(goblin);
-    }
-
-    @Test
     void rosterSeesCombatantsAddedLater() {
         Combatant late = who("late", Side.ENEMY, 3);
         all.add(late);

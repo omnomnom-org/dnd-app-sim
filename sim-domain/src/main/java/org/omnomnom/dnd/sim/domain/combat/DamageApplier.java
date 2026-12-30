@@ -180,7 +180,7 @@ final class DamageApplier {
 
     /**
      * Follow up damage that has landed: log how the target stood against dropping, Down, each death save failed because of it, and Death;
-     * notify the source's features of a kill; end what damage ends on the target; and settle the target's
+     * notify the source's features of a kill, if that was an opponent; end what damage ends on the target; and settle the target's
      * concentration. A creature that dropped or died stops concentrating at once and rolls nothing; one that still
      * stands makes its save. One that still stands also regains what it absorbed: the damage it did take comes first. Last
      * comes what happens when the target dies.
@@ -227,8 +227,11 @@ final class DamageApplier {
         }
     }
 
-    /** Notify the killer's features that it dropped {@code victim} (Warlock Dark One's Blessing). */
+    /** Notify the killer's features that it dropped {@code victim}, an opponent (Warlock Dark One's Blessing: "an enemy"). */
     private void fireOnKill(Combatant killer, Combatant victim) {
+        if (killer.side() == victim.side()) {
+            return;
+        }
         for (Feature f : killer.features()) {
             f.onKill(killer, victim);
         }

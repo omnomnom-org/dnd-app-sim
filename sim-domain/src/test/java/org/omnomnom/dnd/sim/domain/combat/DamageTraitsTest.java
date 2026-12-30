@@ -223,7 +223,7 @@ class DamageTraitsTest {
     }
 
     @Test
-    void aMephitBurstsOnceOnEveryOpponentBesideIt() {
+    void aMephitBurstsOnceOnEverybodyBesideIt() {
         Combatant mephit = mephit(at(6, 5));
         List<Combatant> near = List.of(hero(HERO, 100, at(5, 5)), hero("second", 100, at(6, 6)), hero("third", 100, at(7, 4)));
         Combatant far = hero("far", 100, at(8, 5));
@@ -236,10 +236,14 @@ class DamageTraitsTest {
         assertThat(turn.attack(mephit, hitting(10, DamageType.SLASHING))).isEmpty();
         assertThat(near).allSatisfy(hero -> assertThat(hero.hp()).isBetween(91, 96));
         assertThat(far.hp()).isEqualTo(100);
-        assertThat(packmate.hp()).isEqualTo(20);
+        assertThat(packmate.hp()).as("its own pack").isBetween(11, 16);
         int dealt = near.stream().mapToInt(hero -> 100 - hero.hp()).sum();
         assertThat(skirmish.of(CombatEvent.AbilityUse.class)).containsExactly(new CombatEvent.AbilityUse(MEPHIT, "Death Burst", "none", 3, dealt, dealt));
-        assertThat(skirmish.events()).extracting(event -> event.getClass().getSimpleName()).containsExactly("Attack", "Attack", "Down", "Death", "AbilityUse");
+        int toItsOwn = 20 - packmate.hp();
+        assertThat(skirmish.of(CombatEvent.CaughtFriends.class)).containsExactly(
+                new CombatEvent.CaughtFriends(MEPHIT, "Death Burst", 1, toItsOwn, toItsOwn));
+        assertThat(skirmish.events()).extracting(event -> event.getClass().getSimpleName())
+                .containsExactly("Attack", "Attack", "Down", "Death", "CaughtFriends", "AbilityUse");
     }
 
     /** It bursts when it dies and not when it falls: a creature that makes death saves does the one without the other. */
@@ -262,7 +266,7 @@ class DamageTraitsTest {
         Combatant hero = hero(HERO, 100, at(5, 5));
         hero.setHp(1);
         Combatant mephit = mephit(at(6, 5));
-        Combatant other = Skirmish.foe("other", at(5, 6));
+        Combatant other = Skirmish.foe("other", at(4, 5));
         Skirmish skirmish = Skirmish.on(OPEN, hero, mephit, other);
         TurnApi turn = skirmish.turnOf(hero, SPEED);
         turn.attack(mephit, hitting(20, DamageType.SLASHING));
