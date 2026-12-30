@@ -1,5 +1,10 @@
+import { createHmac } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import worker, { SimContainer } from "../src/index";
+import worker from "../src/index";
+import { createContainer } from "./fake-container";
+
+// HMAC-SHA256 of "party-page" with the made-up first key.
+const PAGE_KEY = createHmac("sha256", "key-1").update("party-page").digest("hex");
 
 function createEnv() {
 	const fetch = vi.fn(async () => new Response("container response"));
@@ -12,63 +17,6 @@ function createEnv() {
 		SIM_API_KEYS: "key-1,key-2",
 	} as unknown as Env;
 	return { env, fetch, getByName };
-}
-
-function createContainer(running = false) {
-	const health = vi.fn(async () => new Response(null, { status: 200 }));
-	const forward = vi.fn(async (_request: Request) => new Response("upstream"));
-	let resolveExit: () => void;
-	let rejectExit: (error: Error) => void;
-	const container = {
-		running,
-		images: { base: "registry.cloudflare.com/example/image@sha256:abc" },
-		start: vi.fn(() => {
-			container.running = true;
-		}),
-		setInactivityTimeout: vi.fn(async () => {
-			expect(container.running).toBe(true);
-		}),
-		monitor: vi.fn(
-			() =>
-				new Promise<void>((resolve, reject) => {
-					resolveExit = resolve;
-					rejectExit = reject;
-				}),
-		),
-		getTcpPort: vi.fn(() => ({
-			fetch: (request: Request | string) =>
-				typeof request === "string" ? health() : forward(request),
-		})),
-	};
-	const waitUntil = vi.fn();
-	// Replace only the runtime container boundary, preserving the class methods.
-	const object: SimContainer = Object.create(SimContainer.prototype);
-	Object.defineProperty(object, "ctx", {
-		value: { container, waitUntil, id: { toString: () => "test-instance" } },
-	});
-	Object.defineProperty(object, "env", {
-		value: {
-			CF_ACCOUNT_ID: "account",
-			CF_D1_DATABASE_ID: "database",
-			CF_API_TOKEN: "token",
-			SIM_API_KEYS: "key-1,key-2",
-		},
-	});
-	return {
-		object,
-		container,
-		health,
-		forward,
-		waitUntil,
-		exit: () => {
-			container.running = false;
-			resolveExit();
-		},
-		fail: () => {
-			container.running = false;
-			rejectExit(new Error("exit code 1"));
-		},
-	};
 }
 
 afterEach(() => vi.restoreAllMocks());
@@ -134,7 +82,7 @@ describe("Container lifecycle and proxy", () => {
 				CF_ACCOUNT_ID: "account",
 				CF_D1_DATABASE_ID: "database",
 				CF_API_TOKEN: "token",
-				SIM_API_KEYS: "key-1,key-2",
+				SIM_API_KEYS: `key-1,key-2,${PAGE_KEY}`,
 			},
 		});
 		expect(container.setInactivityTimeout).toHaveBeenCalledWith(1_200_000);

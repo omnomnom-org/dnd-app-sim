@@ -1,0 +1,112 @@
+// The entrance through which the Party Builder page of another project plays fights. PartyPage is a named entrypoint: it has
+// no address on the Internet, only a Worker or Pages project of the same account that binds it can call it.
+import { WorkerEntrypoint } from "cloudflare:workers";
+
+// Jobs and rate-limit buckets live in one JVM, so every request goes to the same named instance.
+export const INSTANCE_NAME = "sim";
+
+export const FIGHT_PATH = "/api/v1/simulate/encounter";
+const LIST_PATHS: ReadonlySet<string> = new Set([
+	"/api/v1/content/monsters",
+	"/api/v1/content/weapons",
+	"/api/v1/content/armors",
+]);
+
+// The text the page's key is derived with. A new text is a new key.
+const PAGE_KEY_TEXT = "party-page";
+
+// Every answer this entrance makes itself. The texts are fixed: nothing from a request or an error goes into them.
+const PROBLEMS = {
+	"bad-request": { status: 400, title: "Bad Request", detail: "X-Visitor-Key is required." },
+	"not-found": { status: 404, title: "Not Found", detail: "There is nothing at this address." },
+	"rate-limited": {
+		status: 429,
+		title: "Too Many Requests",
+		detail: "Too many requests from this visitor. Try again in a minute.",
+		retryAfter: 60,
+	},
+	busy: {
+		status: 429,
+		title: "Too Many Requests",
+		detail: "Other fights are being played. Try again in a moment.",
+		retryAfter: 5,
+	},
+	closed: { status: 503, title: "Service Unavailable", detail: "The party page entrance is closed." },
+	restarting: {
+		status: 503,
+		title: "Service Unavailable",
+		detail: "The simulator is restarting. Try again in a minute.",
+		retryAfter: 60,
+	},
+	unavailable: { status: 503, title: "Service Unavailable", detail: "The simulator did not start. Try again." },
+	failed: { status: 502, title: "Bad Gateway", detail: "The simulator could not answer." },
+} satisfies Record<string, { status: number; title: string; detail: string; retryAfter?: number }>;
+
+export function problem(code: keyof typeof PROBLEMS): Response {
+	const { status, title, detail, retryAfter }: { status: number; title: string; detail: string; retryAfter?: number } =
+		PROBLEMS[code];
+	const headers = new Headers({ "Content-Type": "application/problem+json" });
+	if (retryAfter) headers.set("Retry-After", String(retryAfter));
+	const type = `urn:dnd-app-sim:problem:${code}`;
+	return new Response(JSON.stringify({ type, title, status, detail, code }), { status, headers });
+}
+
+const hex = (bytes: ArrayBuffer) =>
+	Array.from(new Uint8Array(bytes), (byte) => byte.toString(16).padStart(2, "0")).join("");
+
+const utf8 = (text: string) => new TextEncoder().encode(text);
+
+/**
+ * The key the page's requests are sent with: derived from the owner's first key, so that there is no further secret to keep
+ * and a rotation changes it too. None without an owner key: a key derived from nothing could be computed by anybody.
+ * It must not be logged or answered.
+ */
+export async function pageKey(simApiKeys = ""): Promise<string | undefined> {
+	// Blank entries are skipped, as the service skips them.
+	const first = simApiKeys
+		.split(",")
+		.map((key) => key.trim())
+		.find((key) => key !== "");
+	if (!first) return undefined;
+	const hmac = { name: "HMAC", hash: "SHA-256" };
+	const secret = await crypto.subtle.importKey("raw", utf8(first), hmac, false, ["sign"]);
+	return hex(await crypto.subtle.sign("HMAC", secret, utf8(PAGE_KEY_TEXT)));
+}
+
+/** The keys the container is started with: the owner's, unchanged and first, then the page's. */
+export async function containerKeys(simApiKeys: string): Promise<string> {
+	const derived = await pageKey(simApiKeys);
+	return derived ? `${simApiKeys},${derived}` : simApiKeys;
+}
+
+export class PartyPage extends WorkerEntrypoint<Env> {
+	async fetch(request: Request): Promise<Response> {
+		try {
+			return await this.answer(request);
+		} catch {
+			// The error itself is not logged: it may quote the request.
+			console.error("party-page: request failed, status 502");
+			return problem("failed");
+		}
+	}
+
+	private async answer(request: Request): Promise<Response> {
+		if (this.env.PARTY_PAGE !== "on") return problem("closed");
+
+		// Only exact paths pass, after the URL parser has resolved any dot segments.
+		const { pathname, search } = new URL(request.url);
+		const fight = request.method === "POST" && pathname === FIGHT_PATH;
+		const list = request.method === "GET" && LIST_PATHS.has(pathname);
+		if (!fight && !list) return problem("not-found");
+
+		const visitor = request.headers.get("X-Visitor-Key");
+		if (!visitor) return problem("bad-request");
+		const limit = fight ? this.env.PAGE_RUNS : this.env.PAGE_READS;
+		if (!(await limit.limit({ key: visitor })).success) return problem("rate-limited");
+
+		// Nothing else of the caller's request goes on: not its headers, and with a fight not its query.
+		const simulator = this.env.SIM_CONTAINER.getByName(INSTANCE_NAME);
+		if (!fight) return await simulator.pageList(pathname + search);
+		return await simulator.pageFight(await request.arrayBuffer());
+	}
+}

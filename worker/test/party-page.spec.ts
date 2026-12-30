@@ -1,0 +1,482 @@
+import { createHmac } from "node:crypto";
+import { createExecutionContext, runInDurableObject } from "cloudflare:test";
+import { env as runtimeEnv } from "cloudflare:workers";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import productionConfig from "../wrangler.jsonc?raw";
+import worker, { PartyPage } from "../src/index";
+import { pageKey } from "../src/party-page";
+import { createContainer } from "./fake-container";
+
+// HMAC-SHA256 of "party-page" with the made-up keys.
+const KEY_OF_KEY_1 = createHmac("sha256", "key-1").update("party-page").digest("hex");
+const KEY_OF_KEY_2 = createHmac("sha256", "key-2").update("party-page").digest("hex");
+const VISITOR = "made-up-visitor-hash";
+const FIGHT = "/api/v1/simulate/encounter";
+const MONSTERS = "/api/v1/content/monsters";
+
+const logged: string[] = [];
+
+beforeEach(() => {
+	logged.length = 0;
+	for (const level of ["log", "info", "warn", "error", "debug"] as const) {
+		vi.spyOn(console, level).mockImplementation((...args: unknown[]) => {
+			logged.push(args.map((arg) => (arg instanceof Error ? `${arg.message} ${arg.stack}` : String(arg))).join(" "));
+		});
+	}
+});
+afterEach(() => vi.restoreAllMocks());
+
+type Options = { keys?: string; partyPage?: string };
+
+function createPage({ keys = "key-1,key-2", partyPage = "on" }: Options = {}) {
+	const sim = createContainer(false, keys);
+	const runs = vi.fn(async (_options: { key: string }) => ({ success: true }));
+	const reads = vi.fn(async (_options: { key: string }) => ({ success: true }));
+	const getByName = vi.fn((_name: string) => sim.object);
+	const env = {
+		PARTY_PAGE: partyPage,
+		PAGE_RUNS: { limit: runs },
+		PAGE_READS: { limit: reads },
+		SIM_CONTAINER: { getByName },
+		SIM_API_KEYS: keys,
+	} as unknown as Env;
+	const page = new PartyPage(createExecutionContext(), env);
+	return { ...sim, env, page, runs, reads, getByName };
+}
+
+const request = (path: string, init: RequestInit = {}) =>
+	new Request(`https://simulator${path}`, { headers: { "X-Visitor-Key": VISITOR }, ...init });
+
+const fight = (body = "{}", visitor = VISITOR, signal?: AbortSignal) =>
+	request(FIGHT, { method: "POST", body, signal, headers: { "X-Visitor-Key": visitor } });
+
+async function expectProblem(response: Response, status: number, code: string, retryAfter: string | null = null) {
+	expect(response.status).toBe(status);
+	expect(response.headers.get("Content-Type")).toBe("application/problem+json");
+	expect(response.headers.get("Retry-After")).toBe(retryAfter);
+	const body = await response.text();
+	expect(JSON.parse(body)).toMatchObject({ status, code, type: `urn:dnd-app-sim:problem:${code}` });
+	return body;
+}
+
+// Holds every forwarded request back until the test answers it.
+function holdAnswers(forward: ReturnType<typeof createContainer>["forward"]) {
+	const waiting: { resolve: (response: Response) => void; reject: (error: Error) => void }[] = [];
+	forward.mockImplementation(
+		() =>
+			new Promise<Response>((resolve, reject) => {
+				waiting.push({ resolve, reject });
+			}),
+	);
+	return waiting;
+}
+
+const forwarded = (forward: ReturnType<typeof createContainer>["forward"]) =>
+	forward.mock.calls.map(([sent]) => {
+		const url = new URL(sent.url);
+		return `${sent.method} ${url.pathname}${url.search}`;
+	});
+
+describe("the switch PARTY_PAGE", () => {
+	it.each([undefined, "", "off", "ON", "true", "on "])("is closed when it is %j", async (partyPage) => {
+		const { env, page, getByName, runs, reads, container } = createPage();
+		(env as { PARTY_PAGE: unknown }).PARTY_PAGE = partyPage;
+		for (const sent of [fight(), request(MONSTERS), request("/anything")]) {
+			await expectProblem(await page.fetch(sent), 503, "closed");
+		}
+		expect(getByName).not.toHaveBeenCalled();
+		expect(container.start).not.toHaveBeenCalled();
+		expect(runs).not.toHaveBeenCalled();
+		expect(reads).not.toHaveBeenCalled();
+	});
+});
+
+describe("paths and methods", () => {
+	it("lets the fight and the three lists through, to the one instance", async () => {
+		const { page, forward, getByName } = createPage();
+		for (const sent of [
+			fight(),
+			request(`${MONSTERS}?q=gob&limit=5`),
+			request("/api/v1/content/weapons?level=5"),
+			request("/api/v1/content/armors?level=5"),
+		]) {
+			expect((await page.fetch(sent)).status).toBe(200);
+		}
+		expect(forwarded(forward)).toEqual([
+			`POST ${FIGHT}`,
+			`GET ${MONSTERS}?q=gob&limit=5`,
+			"GET /api/v1/content/weapons?level=5",
+			"GET /api/v1/content/armors?level=5",
+		]);
+		expect(getByName.mock.calls).toEqual([["sim"], ["sim"], ["sim"], ["sim"]]);
+	});
+
+	it.each([
+		["GET", FIGHT],
+		["PUT", FIGHT],
+		["OPTIONS", FIGHT],
+		["POST", `${FIGHT}/`],
+		["POST", "/api/v1/simulate/eval"],
+		["POST", "/api/v1/simulate/campaign"],
+		["POST", "/api/v1/simulate/optimize"],
+		["POST", MONSTERS],
+		["HEAD", MONSTERS],
+		["DELETE", "/api/v1/jobs/j1"],
+		["GET", "/api/v1/reports/abc12345"],
+		["GET", "/api/v1/content/classes"],
+		["GET", "/api/v1/content/Monsters"],
+		["GET", `${MONSTERS}/`],
+		["GET", `${MONSTERS};x=1`],
+		["GET", "/actuator/health"],
+		["GET", "//api/v1/content/monsters"],
+		["GET", "/api/v1/content/%6donsters"],
+		["GET", "/api/v1/content/../reports"],
+		["GET", "/api/v1/content/%2e%2e/reports"],
+		["GET", `${MONSTERS}/%2E%2E/%2E%2E/reports`],
+		["GET", "/api/v1/content/..%2freports"],
+		["GET", "/api/v1/content/%2e%2e%2freports"],
+		["GET", `${MONSTERS}%2f..%2f..%2freports`],
+		["GET", "/api/v1/content/monsters\\..\\..\\reports"],
+	])("answers 404 to %s %s without touching the container", async (method, path) => {
+		const { page, getByName, runs, reads } = createPage();
+		const response = await page.fetch(request(path, { method }));
+		await expectProblem(response, 404, "not-found");
+		expect(getByName).not.toHaveBeenCalled();
+		expect(runs).not.toHaveBeenCalled();
+		expect(reads).not.toHaveBeenCalled();
+	});
+
+	it("sends on the path it checked, not the one that was written", async () => {
+		const { page, forward } = createPage();
+		await page.fetch(request("/api/v1/reports/%2e%2e/content/monsters"));
+		expect(forwarded(forward)).toEqual([`GET ${MONSTERS}`]);
+	});
+
+	it("drops a fight's query", async () => {
+		const { page, forward } = createPage();
+		await page.fetch(request(`${FIGHT}?logRun=1`, { method: "POST", body: "{}" }));
+		expect(forwarded(forward)).toEqual([`POST ${FIGHT}`]);
+	});
+});
+
+describe("keys and headers", () => {
+	const callers = {
+		Authorization: "Bearer key-1",
+		"X-API-Key": "key-1",
+		"X-Visitor": "203.0.113.7",
+		"X-Visitor-Key": VISITOR,
+		"X-HTTP-Method-Override": "DELETE",
+		"Content-Type": "text/plain",
+		Cookie: "a=b",
+	};
+
+	it("throws the caller's headers away and sends its own key", async () => {
+		const { page, forward } = createPage();
+		await page.fetch(request(FIGHT, { method: "POST", body: '{"seed":1}', headers: callers }));
+		await page.fetch(request(MONSTERS, { headers: callers }));
+		const [[posted], [listed]] = forward.mock.calls;
+		expect(Object.fromEntries(posted.headers)).toEqual({
+			"content-type": "application/json",
+			"x-api-key": KEY_OF_KEY_1,
+		});
+		expect(Object.fromEntries(listed.headers)).toEqual({ "x-api-key": KEY_OF_KEY_1 });
+		expect(await posted.text()).toBe('{"seed":1}');
+	});
+
+	it("sends the key the container was started with, which is none of the owner's", async () => {
+		const { page, forward, container } = createPage();
+		await page.fetch(fight());
+		const [{ env }] = container.start.mock.calls[0];
+		const sent = forward.mock.calls[0][0].headers.get("X-API-Key");
+		expect(env.SIM_API_KEYS).toBe(`key-1,key-2,${KEY_OF_KEY_1}`);
+		expect(env.SIM_API_KEYS.split(",").at(-1)).toBe(sent);
+		expect(["key-1", "key-2"]).not.toContain(sent);
+	});
+
+	it.each([
+		[" key-1 ,, key-2 ,", KEY_OF_KEY_1],
+		[" , key-2", KEY_OF_KEY_2],
+		["key-1\n", KEY_OF_KEY_1],
+	])("derives from the first entry that is not blank in %j", async (keys, derived) => {
+		const { page, forward, container } = createPage({ keys });
+		await page.fetch(fight());
+		expect(forward.mock.calls[0][0].headers.get("X-API-Key")).toBe(derived);
+		expect(container.start.mock.calls[0][0].env.SIM_API_KEYS).toBe(`${keys},${derived}`);
+	});
+
+	it.each(["", " ", ",", " , ,"])("derives nothing and stays shut when the keys are %j", async (keys) => {
+		expect(await pageKey(keys)).toBeUndefined();
+		const { page, forward, container, object } = createPage({ keys });
+		await expectProblem(await page.fetch(fight()), 503, "closed");
+		await expectProblem(await page.fetch(request(MONSTERS)), 503, "closed");
+		expect(container.start).not.toHaveBeenCalled();
+		expect(forward).not.toHaveBeenCalled();
+		// The default export still starts the container, with nothing added.
+		await object.fetch(new Request("https://example.com/actuator/health"));
+		expect(container.start.mock.calls[0][0].env.SIM_API_KEYS).toBe(keys);
+	});
+
+	it("puts the key into no log and no answer, whatever fails", async () => {
+		vi.spyOn(scheduler, "wait").mockResolvedValue(undefined);
+		const answers: string[] = [];
+		const leak = new Error(`refused ${KEY_OF_KEY_1} key-1`);
+		const failing = createPage();
+		failing.forward.mockRejectedValueOnce(leak);
+		failing.forward.mockResolvedValueOnce(new Response(KEY_OF_KEY_1, { status: 401 }));
+		const unstartable = createPage();
+		unstartable.container.start.mockImplementation(() => {
+			throw leak;
+		});
+		const unreachable = createPage();
+		unreachable.runs.mockRejectedValue(leak);
+		for (const { page } of [failing, failing, unstartable, unreachable]) {
+			const response = await page.fetch(fight());
+			answers.push(`${response.status} ${JSON.stringify([...response.headers])} ${await response.text()}`);
+		}
+		expect(answers.map((answer) => answer.slice(0, 3))).toEqual(["502", "503", "503", "502"]);
+		expect(logged).not.toHaveLength(0);
+		for (const text of [...answers, ...logged]) {
+			expect(text).not.toContain(KEY_OF_KEY_1);
+			expect(text).not.toContain("key-1");
+			expect(text).not.toContain(VISITOR);
+		}
+	});
+});
+
+describe("the visitor", () => {
+	it.each([{}, { "X-Visitor-Key": "" }, { "X-Visitor-Key": "  " }, { "X-Visitor": VISITOR }] as HeadersInit[])(
+		"answers 400 without a visitor key: %j",
+		async (headers) => {
+			const { page, getByName, runs, reads } = createPage();
+			await expectProblem(await page.fetch(request(FIGHT, { method: "POST", body: "{}", headers })), 400, "bad-request");
+			await expectProblem(await page.fetch(request(MONSTERS, { headers })), 400, "bad-request");
+			expect(getByName).not.toHaveBeenCalled();
+			expect(runs).not.toHaveBeenCalled();
+			expect(reads).not.toHaveBeenCalled();
+		},
+	);
+
+	it("counts fights and list reads apart, by the visitor key", async () => {
+		const { page, runs, reads } = createPage();
+		await page.fetch(fight());
+		expect(runs.mock.calls).toEqual([[{ key: VISITOR }]]);
+		expect(reads).not.toHaveBeenCalled();
+		await page.fetch(request(MONSTERS));
+		expect(reads.mock.calls).toEqual([[{ key: VISITOR }]]);
+		expect(runs).toHaveBeenCalledOnce();
+	});
+
+	it("answers 429 over the limit, without the container", async () => {
+		const { page, runs, reads, getByName } = createPage();
+		runs.mockResolvedValue({ success: false });
+		reads.mockResolvedValue({ success: false });
+		await expectProblem(await page.fetch(fight()), 429, "rate-limited", "60");
+		await expectProblem(await page.fetch(request(MONSTERS)), 429, "rate-limited", "60");
+		expect(getByName).not.toHaveBeenCalled();
+	});
+});
+
+describe("the two slots", () => {
+	async function twoRunning(options: Options = {}) {
+		const sim = createPage(options);
+		const waiting = holdAnswers(sim.forward);
+		const running = [sim.page.fetch(fight("{}", "a")), sim.page.fetch(fight("{}", "b"))];
+		await vi.waitFor(() => expect(waiting).toHaveLength(2));
+		return { ...sim, waiting, running };
+	}
+
+	it("turns the third fight away, whoever asks and through whichever isolate", async () => {
+		const { env, forward, waiting, running } = await twoRunning();
+		const elsewhere = new PartyPage(createExecutionContext(), env);
+		await expectProblem(await elsewhere.fetch(fight("{}", "c")), 429, "busy", "5");
+		expect(forward).toHaveBeenCalledTimes(2);
+		waiting.forEach(({ resolve }) => resolve(new Response("done")));
+		expect(await Promise.all(running.map(async (answer) => (await answer).text()))).toEqual(["done", "done"]);
+	});
+
+	it("frees a slot when its fight is answered", async () => {
+		const { page, waiting, running } = await twoRunning();
+		waiting[0].resolve(new Response("done"));
+		await running[0];
+		const third = page.fetch(fight("{}", "c"));
+		await vi.waitFor(() => expect(waiting).toHaveLength(3));
+		await expectProblem(await page.fetch(fight("{}", "d")), 429, "busy", "5");
+		waiting[1].resolve(new Response("done"));
+		waiting[2].resolve(new Response("done"));
+		expect((await third).status).toBe(200);
+	});
+
+	it("does not count list reads", async () => {
+		const { page, waiting } = await twoRunning();
+		const list = page.fetch(request(MONSTERS));
+		await vi.waitFor(() => expect(waiting).toHaveLength(3));
+		waiting.forEach(({ resolve }) => resolve(new Response("done")));
+		expect((await list).status).toBe(200);
+	});
+
+	it("keeps the slot until the container answers, when the visitor has hung up", async () => {
+		const { page, forward } = createPage();
+		const waiting = holdAnswers(forward);
+		const visitors = [new AbortController(), new AbortController()];
+		const running = visitors.map((visitor) => page.fetch(fight("{}", VISITOR, visitor.signal)));
+		await vi.waitFor(() => expect(waiting).toHaveLength(2));
+		visitors.forEach((visitor) => visitor.abort());
+		await scheduler.wait(20);
+		// The fight goes on in the container, and nothing told it to stop.
+		expect(forward.mock.calls.map(([sent]) => sent.signal.aborted)).toEqual([false, false]);
+		await expectProblem(await page.fetch(fight("{}", "c")), 429, "busy", "5");
+		waiting.forEach(({ resolve }) => resolve(new Response("done")));
+		await Promise.all(running);
+		const next = page.fetch(fight("{}", "c"));
+		await vi.waitFor(() => expect(waiting).toHaveLength(3));
+		waiting[2].resolve(new Response("done"));
+		expect((await next).status).toBe(200);
+	});
+
+	it("keeps the slot until the whole answer is here, not only its head", async () => {
+		const { page, waiting, running } = await twoRunning();
+		let body: ReadableStreamDefaultController<Uint8Array>;
+		const stream = new ReadableStream<Uint8Array>({
+			start: (controller) => {
+				body = controller;
+			},
+		});
+		waiting[0].resolve(new Response(stream));
+		await scheduler.wait(20);
+		await expectProblem(await page.fetch(fight("{}", "c")), 429, "busy", "5");
+		body!.enqueue(new TextEncoder().encode("done"));
+		body!.close();
+		waiting[1].resolve(new Response("done"));
+		expect(await (await running[0]).text()).toBe("done");
+	});
+
+	it.each([
+		["the request to the container fails", () => Promise.reject(new Error("connection closed"))],
+		["the service answers an error", async () => new Response("no", { status: 500 })],
+		["the service refuses the key", async () => new Response("no", { status: 401 })],
+		["the answer breaks off", async () => new Response(new ReadableStream({ pull: (c) => c.error(new Error("cut")) }))],
+	])("frees the slot when %s", async (_name, answer) => {
+		const { page, forward } = createPage();
+		forward.mockImplementation(answer);
+		for (let attempt = 0; attempt < 5; attempt++) {
+			expect((await page.fetch(fight())).status).not.toBe(429);
+		}
+		expect(forward).toHaveBeenCalledTimes(5);
+	});
+
+	it("frees the slot when the container does not start", async () => {
+		vi.spyOn(scheduler, "wait").mockResolvedValue(undefined);
+		const { page, health } = createPage();
+		health.mockResolvedValue(new Response(null, { status: 503 }));
+		for (let attempt = 0; attempt < 3; attempt++) {
+			await expectProblem(await page.fetch(fight()), 503, "unavailable");
+		}
+		health.mockResolvedValue(new Response(null, { status: 200 }));
+		expect((await page.fetch(fight())).status).toBe(200);
+	});
+});
+
+describe("answers", () => {
+	it.each([200, 400, 413, 422, 429, 500, 503])("passes on a %d with its body and little else", async (status) => {
+		const { page, forward } = createPage();
+		forward.mockResolvedValue(
+			new Response(`{"status":${status}}`, {
+				status,
+				headers: { "Content-Type": "application/json", "Retry-After": "7", "Set-Cookie": "a=b", "X-Test": "x" },
+			}),
+		);
+		const response = await page.fetch(fight());
+		expect(response.status).toBe(status);
+		expect(Object.fromEntries(response.headers)).toEqual({ "content-type": "application/json", "retry-after": "7" });
+		expect(await response.text()).toBe(`{"status":${status}}`);
+	});
+
+	it("says restarting when the container does not know the key", async () => {
+		const { page, forward } = createPage();
+		forward.mockResolvedValue(new Response("unauthorized", { status: 401 }));
+		await expectProblem(await page.fetch(fight()), 503, "restarting", "60");
+	});
+
+	it("answers a fixed text when the request to the container fails", async () => {
+		const { page, forward } = createPage();
+		forward.mockRejectedValue(new Error("10.0.0.7 refused"));
+		expect(await expectProblem(await page.fetch(fight()), 502, "failed")).not.toContain("10.0.0.7");
+		expect(await expectProblem(await page.fetch(request(MONSTERS)), 502, "failed")).not.toContain("10.0.0.7");
+	});
+
+	it("answers 502 when the Durable Object cannot be called", async () => {
+		const { page, getByName } = createPage();
+		getByName.mockReturnValue({
+			pageFight: () => Promise.reject(new Error("reset")),
+			pageList: () => Promise.reject(new Error("reset")),
+		} as never);
+		await expectProblem(await page.fetch(fight()), 502, "failed");
+		await expectProblem(await page.fetch(request(MONSTERS)), 502, "failed");
+	});
+});
+
+describe("the default export", () => {
+	it("passes the caller's own key on, and knows neither the switch nor the slots", async () => {
+		const { env, forward } = createPage({ partyPage: "off" });
+		const waiting = holdAnswers(forward);
+		const answers = [1, 2, 3].map(() =>
+			worker.request(
+				`http://example.com${FIGHT}`,
+				{ method: "POST", body: "{}", headers: { "X-API-Key": "key-2", "X-Visitor-Key": VISITOR } },
+				env,
+			),
+		);
+		await vi.waitFor(() => expect(waiting).toHaveLength(3));
+		waiting.forEach(({ resolve }) => resolve(new Response("done")));
+		expect((await Promise.all(answers)).map((answer) => answer.status)).toEqual([200, 200, 200]);
+		expect(forward.mock.calls[0][0].headers.get("X-API-Key")).toBe("key-2");
+		expect(forward.mock.calls[0][0].headers.get("X-Visitor-Key")).toBe(VISITOR);
+	});
+});
+
+describe("the deployed configuration", () => {
+	// Comments stand on lines of their own in this file.
+	const config = JSON.parse(productionConfig.replace(/^[\t ]*\/\/.*$/gm, ""));
+
+	it("opens the entrance with 12 fights and 60 reads a minute for each visitor", () => {
+		expect(config.vars).toEqual({ PARTY_PAGE: "on" });
+		expect(config.ratelimits).toMatchObject([
+			{ name: "PAGE_RUNS", simple: { limit: 12, period: 60 } },
+			{ name: "PAGE_READS", simple: { limit: 60, period: 60 } },
+		]);
+		expect(new Set(config.ratelimits.map((limit: { namespace_id: string }) => limit.namespace_id)).size).toBe(2);
+	});
+});
+
+// The real rate limit binding, Durable Object and calls between them; only the container is missing or faked.
+describe("in the runtime", () => {
+	const env = runtimeEnv as unknown as Env;
+	const page = () => new PartyPage(createExecutionContext(), env);
+
+	it("turns a visitor's 13th fight of a minute away", async () => {
+		vi.spyOn(env.SIM_CONTAINER, "getByName").mockReturnValue({
+			pageFight: async () => new Response("done"),
+		} as never);
+		const statuses: number[] = [];
+		for (let attempt = 0; attempt < 13; attempt++) {
+			statuses.push((await page().fetch(fight("{}", "a-busy-visitor"))).status);
+		}
+		expect(statuses).toEqual([...Array<number>(12).fill(200), 429]);
+		expect((await page().fetch(fight("{}", "another-visitor"))).status).toBe(200);
+	});
+
+	it("carries a fight to the Durable Object and its answer back", async () => {
+		const sim = createContainer();
+		sim.forward.mockImplementation(async (sent) => new Response(`${await sent.text()} ${sent.headers.get("X-API-Key")}`));
+		await runInDurableObject(env.SIM_CONTAINER.getByName("sim"), (object) => {
+			Object.defineProperty((object as unknown as { ctx: object }).ctx, "container", {
+				value: sim.container,
+				configurable: true,
+			});
+		});
+		const response = await page().fetch(fight('{"seed":2}', "a-third-visitor"));
+		expect(response.status).toBe(200);
+		expect(await response.text()).toBe(`{"seed":2} ${KEY_OF_KEY_1}`);
+		expect(sim.container.start.mock.calls[0][0].env.SIM_API_KEYS).toBe(`key-1,key-2,${KEY_OF_KEY_1}`);
+	});
+});
