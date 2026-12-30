@@ -754,7 +754,9 @@ reactions, and die at 0 Hit Points. For heroes that means as well:
 - A mark is not moved to a better target while its creature stands, and a ranger out of free uses marks no more. A mark
   is cast before the walk: one whose creature is more than 90 ft off when the turn begins is not cast that turn.
 - Hex is weighed against the warlock's other spells of this moment, not against what the slot might do later in the fight
-  or the day, though the spell lasts for hours.
+  or the day, though the spell lasts for hours. What it adds to the blasts is compared with the whole worth of the other spell, not
+  with what that would add, so a warlock can leave Hex for a spell that it then does not cast either
+  ([what that costs](scenarios.md#what-the-true-chance-of-a-save-changed)).
 - Vicious Mockery is not kept for the enemy that is about to strike hardest: it goes at the creature the bard would damage.
 - **A Reaction is not weighed.** Nobody keeps it for a harder blow, for an opportunity attack or for a later round; a wizard casts Shield while it has a
   level 1 slot, against a scratch as against a blow that would drop it, though the slot might have been a spell. A monk's Reaction does
