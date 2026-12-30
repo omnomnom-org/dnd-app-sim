@@ -63,6 +63,19 @@ class StatusEffectsImmunityTest {
         assertThat(effects.keepsFromHealing()).as("it goes with no condition").isTrue();
     }
 
+    /** "While Poisoned, the target has the Paralyzed condition": who cannot be Poisoned is not Paralyzed; the other way round it is Poisoned. */
+    @Test
+    void aConditionThatHangsOnAnotherDoesNotComeWithoutIt() {
+        EffectSpec tentacles = EffectSpec.of("chuul", "Tentacles", Ending.OPEN, Condition.POISONED, Condition.PARALYZED)
+                .limiting(Limits.NONE.hangingOn(Condition.POISONED));
+        StatusEffects proofAgainstPoison = new StatusEffects(Set.of(Condition.POISONED));
+        assertThat(proofAgainstPoison.apply(tentacles, 0)).isEmpty();
+        assertThat(proofAgainstPoison.active()).isEmpty();
+        StatusEffects neverParalyzed = new StatusEffects(Set.of(Condition.PARALYZED));
+        assertThat(neverParalyzed.apply(tentacles, 0)).containsExactly(Condition.POISONED);
+        assertThat(Limits.NONE.hangingOn(Condition.POISONED).doSomething()).as("by itself it is no limit").isFalse();
+    }
+
     @Test
     void anEffectOfWhichNothingIsLeftIsNotApplied() {
         StatusEffects effects = new StatusEffects(Set.of(Condition.POISONED));

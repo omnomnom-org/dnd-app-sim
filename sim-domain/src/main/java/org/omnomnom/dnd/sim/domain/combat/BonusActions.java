@@ -40,11 +40,15 @@ final class BonusActions {
         return OptionalInt.of(healed);
     }
 
-    static boolean startLastingFeature(Combatant self, TurnResources turn) {
+    /** A feature that lasts begins (Rage), and with it the conditions end that it keeps from its owner (Mindless Rage). */
+    static boolean startLastingFeature(Combatant self, TurnResources turn, Resolvers resolvers) {
         if (!turn.bonus || self.features().stream().noneMatch(f -> f.startAsBonusAction(self))) {
             return false;
         }
         turn.spendBonus();
+        if (resolvers.effects().endConditions(self, self.wardsOfItsOwn(), CombatEvent.ConditionChange.ENDED)) {
+            resolvers.concentration().settle();
+        }
         return true;
     }
 

@@ -56,6 +56,7 @@ import org.omnomnom.dnd.sim.domain.grid.GridMath;
  *   <li>A creature with no attacks does not move while its save actions are spent.
  *   <li>Whom to attack is chosen by attacks and the spells of a caster with slots, not by save actions; those count for what a
  *       turn is worth to deny ({@link #feared}), one creature caught.
+ *   <li>That somebody may roll a failed save again (Indomitable, Countercharm) is not counted: everybody fails half the time.
  *   <li>An action whose failed save only slows its victims, takes their Reactions or leaves them one of their action and
  *       their Bonus Action is worth nothing beside its damage, and one without damage is then not used. The same goes for one
  *       that lowers their Armor Class, their attack rolls or their saves to keep a concentration.
@@ -312,7 +313,8 @@ final class SaveActionTactics {
      * Combatant)}). One that puts its attacks at a Disadvantage or gives others Advantage against it denies two fifths of its attacks,
      * of those with a weapon or a spell ({@link TacticalPolicy#worthOfItsAttacks}), and nothing of a spell that asks for a save. One that
      * weakens it denies what {@link #weakening} says, and any other nothing. Nothing is denied by conditions it has already or is
-     * immune to, nor on a creature that cannot act as it is: its turns are denied already.
+     * immune to, now or by the time they would cost it anything ({@link Rider#feltOnTheTurnOf}), nor on a creature that cannot act as it
+     * is: its turns are denied already.
      */
     private static double worthBeyondDamage(Outlook outlook, SaveAction action, Combatant victim) {
         if (!Conditions.canAct(victim)) {
@@ -320,9 +322,10 @@ final class SaveActionTactics {
         }
         double worth = 0;
         for (Rider rider : action.onFail()) {
-            if (!rider.isNothingNewTo(victim)) {
-                double denied = denied(outlook, rider, victim) + weakening(outlook, rider.limits().penalties(), victim);
-                worth += TacticalPolicy.ASSUMED_SAVE_FAIL * turns(outlook, rider, victim) * denied;
+            Rider felt = rider.isNothingNewTo(victim) ? null : rider.feltOnTheTurnOf(victim).orElse(null);
+            if (felt != null) {
+                double denied = denied(outlook, felt, victim) + weakening(outlook, felt.limits().penalties(), victim);
+                worth += TacticalPolicy.ASSUMED_SAVE_FAIL * turns(outlook, felt, victim) * denied;
             }
         }
         return worth;
@@ -330,23 +333,26 @@ final class SaveActionTactics {
 
     /**
      * What an effect takes off a turn of the creature's attacks by weakening it, at the assumed chance that they hit: two fifths of
-     * them when it hinders the Strength of one that strikes with Strength, and what comes off a damage roll for each of them.
+     * them when it hinders the Strength of one that strikes with Strength, and what comes off a damage roll for each of them, the strikes
+     * of a monk among them.
      */
     private static double weakening(Outlook outlook, Limits.Penalties penalties, Combatant victim) {
         boolean hinders = penalties.strength() && TacticalPolicy.strikesWithStrength(victim);
         double hindered = hinders ? SHARE_HINDERED * TacticalPolicy.attacksAsFeared(victim, outlook.self()) : 0;
-        double lessDamage = penalties.damage() == null ? 0 : penalties.damage().mean() * TacticalPolicy.attacksOf(victim);
+        int hits = TacticalPolicy.attacksOf(victim) + TacticalPolicy.strikesOf(victim);
+        double lessDamage = penalties.damage() == null ? 0 : penalties.damage().mean() * hits;
         return (hindered + lessDamage) * TacticalPolicy.ASSUMED_HIT;
     }
 
     /**
      * How many turns of the creature an effect lasts: the two that a control is assumed to deny, or one for what ends with
      * somebody's next turn. What ends with the next turn of the creature that uses the action takes none from an opponent that has
-     * no turn before that one, which is so of some when the action is used at the end of somebody else's turn.
+     * no turn before that one, which is so of some when the action is used at the end of somebody else's turn. And what a creature takes
+     * off itself at the end of its turn (Self-Restoration) lasts it no longer than that one.
      */
     private static double turns(Outlook outlook, Rider rider, Combatant victim) {
         return switch (rider.until()) {
-            case MINUTE, OPEN -> TacticalPolicy.ROUNDS_DENIED;
+            case MINUTE, OPEN -> rider.isTakenOffBy(victim) ? 1 : TacticalPolicy.ROUNDS_DENIED;
             case START_OF_SOURCE_TURN, END_OF_SOURCE_TURN -> outlook.actsBefore(victim, outlook.self()) ? 1 : 0;
             case START_OF_TARGET_TURN, END_OF_TARGET_TURN, END_OF_THIS_TURN -> 1;
         };

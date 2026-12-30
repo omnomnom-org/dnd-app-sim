@@ -287,7 +287,9 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
 
     @Override
     public boolean startLastingFeature() {
-        return canAct() && BonusActions.startLastingFeature(self, resources);
+        boolean done = canAct() && BonusActions.startLastingFeature(self, resources, resolvers);
+        mayWalkAgain();
+        return done;
     }
 
     @Override

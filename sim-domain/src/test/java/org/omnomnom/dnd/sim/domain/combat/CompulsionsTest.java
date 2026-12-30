@@ -188,7 +188,7 @@ class CompulsionsTest {
         }
 
         void run() {
-            skirmish.resolvers().compulsions().flees((TurnActions) turn);
+            skirmish.resolvers().compulsions().flees((TurnActions) turn, TurnPolicy.IDLE);
         }
 
         /** How far a cell is from the dragon, in feet. */

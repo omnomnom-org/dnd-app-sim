@@ -102,7 +102,7 @@ final class Riders {
     private boolean saves(Combatant attacker, Combatant target, AttackProfile attack, List<Rider> riders, Rider.Save save) {
         String label = attacker.id() + ":" + attack.name() + ":rider:" + target.id() + Rolls.SAVE_SUFFIX;
         SavingThrow asked = SavingThrow.against(save.ability(), save.dc()).ofMagic(attack.isASpell())
-                .withAtStake(riders.stream().filter(rider -> save.equals(rider.save())).toList());
+                .withAtStake(riders.stream().filter(rider -> save.equals(rider.save())).map(Rider::burden), target);
         return rolls.save(label, target, asked, attack.name() + ":rider:" + attacker.id()).success();
     }
 

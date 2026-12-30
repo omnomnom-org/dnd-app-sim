@@ -692,6 +692,8 @@ class MonsterMechanicsFileTest {
                 .isEqualTo(Limits.NONE.withSpeed(new Limits.Speed.Slower(10)).withoutReactions().withoutHealing().withActionOrBonus());
         assertThat(bite("{'conditions':['incapacitated'],'until':'start-of-source-turn','away':true}")).isEqualTo(new Effect(
                 Set.of(Condition.INCAPACITATED), Rider.Until.START_OF_SOURCE_TURN, null, false, null, Limits.NONE.sendingAway(), false));
+        assertThat(bite("{'conditions':['poisoned','paralyzed'],'hangsOn':'poisoned'}")).isEqualTo(new Effect(
+                Set.of(Condition.POISONED, Condition.PARALYZED), Rider.Until.OPEN, null, false, null, Limits.NONE.hangingOn(Condition.POISONED), false));
         assertThat(bite("{'speed':'zero'}").limits().speed()).isEqualTo(Limits.Speed.ZERO);
         assertThat(bite("{'speed':'halved'}").limits().speed()).isEqualTo(Limits.Speed.HALVED);
         assertThat(bite("{'nextAttack':'disadvantage'}").limits().nextAttack()).isEqualTo(Limits.NextAttack.OWN_WITH_DISADVANTAGE);
@@ -795,7 +797,8 @@ class MonsterMechanicsFileTest {
         "{'nextAttack':'disadvantage','conditions':['prone']}", "{'nextAttack':'disadvantage','speed':'zero'}",
         "{'nextAttack':'disadvantage','nextAttackAgainst':'advantage'}", "{'until':'start-of-source-turn','away':true}",
         "{'conditions':['stunned'],'until':'start-of-source-turn','away':true}", "{'conditions':['incapacitated'],'away':true}",
-        "{'conditions':['incapacitated'],'until':'start-of-source-turn','away':'demiplane'}"})
+        "{'conditions':['incapacitated'],'until':'start-of-source-turn','away':'demiplane'}", "{'conditions':['poisoned'],'hangsOn':'poisoned'}",
+        "{'conditions':['poisoned','paralyzed'],'hangsOn':'stunned'}", "{'conditions':['poisoned','paralyzed'],'hangsOn':'sleepy'}", "{'hangsOn':'poisoned'}"})
     void refusesAnEffectThatIsNotWhatTheFormatHas(String effect) {
         assertThatThrownBy(() -> bite(effect)).isInstanceOf(IllegalStateException.class).hasMessageContaining("m / Bite");
     }

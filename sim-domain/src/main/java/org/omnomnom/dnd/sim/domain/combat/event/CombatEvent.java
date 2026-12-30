@@ -188,8 +188,9 @@ public sealed interface CombatEvent {
      * A creature gained a condition or lost one, by anybody's doing. A condition that is there already is not gained
      * again when a second effect grants it, and is lost when the last effect that grants it ends: whoever adds and
      * removes the conditions of these events has the ones the creature has. What is not in them: a creature at 0 Hit
-     * Points is Unconscious without it ({@link Down} says so), and an effect that grants no condition (a slowed Speed)
-     * logs nothing.
+     * Points is Unconscious without it ({@link Down} says so), an effect that grants no condition (a slowed Speed)
+     * logs nothing, and neither does a creature that steps into the aura of a paladin, where a condition that it goes on
+     * having "has no effect", or out of it.
      *
      * @param source the creature whose effect granted it; the creature itself when it brought the condition on itself
      * @param cause when it is gained, the name of the attack, action, spell or feature it comes from; when it is lost,
@@ -200,7 +201,7 @@ public sealed interface CombatEvent {
     record ConditionChange(String target, Condition condition, String source, String cause, boolean applied)
             implements CombatEvent {
 
-        /** Its time was over, or the concentration that held it ended. */
+        /** Its time was over, the concentration that held it ended, or a feature of the creature's own took it off. */
         public static final String ENDED = "ended";
         /** The creature succeeded on a save it repeats at the end of its turns. */
         public static final String SAVED = "saved";

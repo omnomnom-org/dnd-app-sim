@@ -139,8 +139,14 @@ until the D1 report store lands.
   it, and may be 0 though it hit (`hit` says so for an `attack` and an `opportunity`; a `legendary` event has no `hit`, so that a hit for 0 and a miss
   look alike there). **Shield is a `spell` event** (slot level 1, 1 in `targets`, no damage) **that comes on another creature's turn, or on the caster's
   own when it walks out of a reach**, and the attack after it is a miss. The five points of Armor Class it goes on having until its next turn have no event of their own.
-- **A failed save that is rolled again** (never a death save) logs an `ability` event named `Indomitable` or `Disciplined Survivor` at the cost `none`, 0 and 0.
-  What came of it is in what follows, as for every save.
+- **A failed save that is rolled again** (never a death save) logs an `ability` event named `Indomitable` or
+  `Disciplined Survivor` at the cost `none`, 0 and 0. What came of it is in what follows, as for every save. When a bard
+  has the save rolled again (since rules version 19) the event is `Countercharm` at the cost `reaction`, and its
+  `source` is the bard. It comes before one of the other two, if that is needed as well.
+- **A monk that takes a condition off itself** (since rules version 19) logs `Self-Restoration` (`ability`, cost `none`,
+  0 and 0) at the end of its turn, and `condition` events with the cause `ended` follow. A barbarian's Rage that ends a
+  fright or a charm has no event but these last. **A creature that walks into a paladin's aura with a fright, or out of
+  it,** logs no `condition` event: it has the condition all the time, without its effects inside.
 - **A barbarian that would drop** while it rages logs `Relentless Rage` (`ability`, cost `none`, 0 and 0). If the save comes off a `heal` with
   itself as source and target follows, and no `down`: what it was hit with took all of its Hit Points but one, and the `heal` is the rise from that
   to twice its level. If not, `down` follows. All of them stand in the log where `down` would. The per-member `avgHealingDone` counts that `heal` as any other; the optimizer's `support` does not.

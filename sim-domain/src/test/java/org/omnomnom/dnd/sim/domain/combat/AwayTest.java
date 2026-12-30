@@ -187,10 +187,10 @@ class AwayTest {
     void nobodyRunsFromWhatIsNotThere() {
         dragon.applyEffect(EffectSpec.of(GONE, "Fear", Ending.OPEN, Condition.FRIGHTENED).limiting(Limits.NONE.compelling(Limits.Compulsion.FLIGHT)));
         Cell here = dragon.position();
-        skirmish.resolvers().compulsions().flees(TurnActions.begin(dragon, new TurnResources(SPEED, 0), skirmish.resolvers()));
+        skirmish.resolvers().compulsions().flees(TurnActions.begin(dragon, new TurnResources(SPEED, 0), skirmish.resolvers()), TurnPolicy.IDLE);
         assertThat(dragon.position()).isEqualTo(here);
         comesRound();
-        skirmish.resolvers().compulsions().flees(TurnActions.begin(dragon, new TurnResources(SPEED, 0), skirmish.resolvers()));
+        skirmish.resolvers().compulsions().flees(TurnActions.begin(dragon, new TurnResources(SPEED, 0), skirmish.resolvers()), TurnPolicy.IDLE);
         assertThat(dragon.position()).isNotEqualTo(here);
     }
 

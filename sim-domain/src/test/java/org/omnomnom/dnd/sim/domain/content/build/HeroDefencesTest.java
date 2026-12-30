@@ -2,6 +2,7 @@ package org.omnomnom.dnd.sim.domain.content.build;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -15,21 +16,32 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.omnomnom.dnd.sim.adapter.out.content.SqliteContentSource;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.Feature;
+import org.omnomnom.dnd.sim.domain.combat.FeatureFactory;
 import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
 import org.omnomnom.dnd.sim.domain.combat.ResourceSpec;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponInfo;
 import org.omnomnom.dnd.sim.domain.content.feature.DeflectAttacksFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.IndomitableFeature;
+import org.omnomnom.dnd.sim.domain.content.feature.RageFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.RelentlessRageFeature;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
+import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 
 /** From which level each class has the features that defend it, as the seed has them: compiled from its class tables. */
 class HeroDefencesTest {
 
     private static final int HIGHEST = 20;
+    /** From this level on a paladin's aura is wider than 10 ft by the rules, which the simulator does not play. */
+    private static final int AURA_EXPANSION = 18;
     private static final Map<String, List<Combatant>> BY_LEVEL = new HashMap<>();
+    /** The same of one path: "class path". */
+    private static final Map<String, List<Combatant>> BY_LEVEL_AND_PATH = new HashMap<>();
+    /** From this level on a druid has a Beast to become. */
+    private static final int LOWEST_OF_A_CASTER = 3;
+    /** What the package of each caster has beside its spells, by level from the lowest. */
+    private static final Map<String, List<List<Feature>>> CASTERS = new HashMap<>();
 
     @BeforeAll
     static void open() {
@@ -39,6 +51,16 @@ class HeroDefencesTest {
                 BY_LEVEL.put(slug, IntStream.rangeClosed(1, HIGHEST).mapToObj(level -> CharacterCompiler.compile(
                         BuildSpec.builder("T", source.classInfo(slug), level, AbilityScores.of(10, 14, 12, 10, 10, 10), fist)
                                 .progression(source.progression(slug, level)).build())).toList());
+            }
+            for (String ofThePath : List.of("barbarian path-of-the-berserker", "paladin oath-of-devotion", "paladin oath-of-the-ancients")) {
+                String slug = ofThePath.split(" ")[0];
+                BY_LEVEL_AND_PATH.put(ofThePath, IntStream.rangeClosed(1, HIGHEST).mapToObj(level -> CharacterCompiler.compile(
+                        BuildSpec.builder("T", source.classInfo(slug), level, AbilityScores.of(10, 14, 12, 10, 10, 10), fist)
+                                .subclass(ofThePath.split(" ")[1]).progression(source.progression(slug, level)).build())).toList());
+            }
+            for (String slug : List.of("bard", "druid", "cleric", "sorcerer", "warlock", "wizard")) {
+                CASTERS.put(slug, IntStream.rangeClosed(LOWEST_OF_A_CASTER, HIGHEST).mapToObj(level -> ClassKit.load(source, slug, level).casterPackage().features().stream()
+                        .map(FeatureFactory::create).toList()).toList());
             }
         }
     }
@@ -54,10 +76,59 @@ class HeroDefencesTest {
 
     @ParameterizedTest
     @CsvSource({"rogue, uncanny-dodge, 5", "monk, deflect, 3", "barbarian, danger-sense, 2", "barbarian, relentless-rage, 11", "fighter, indomitable, 9",
-            "monk, disciplined-survivor, 14"})
+            "monk, disciplined-survivor, 14", "monk, self-restoration, 10"})
     void eachFeatureComesAtTheLevelTheSeedGivesAndToNoOtherClass(String slug, String feature, int from) {
         assertThat(levelsWith(slug, feature)).isEqualTo(IntStream.rangeClosed(from, HIGHEST).boxed().toList());
         assertThat(BY_LEVEL.keySet()).filteredOn(other -> !levelsWith(other, feature).isEmpty()).containsExactly(slug);
+    }
+
+    /** "If you're Charmed or Frightened when you enter your Rage": a Berserker's from 6, and only while it rages; no other barbarian's. */
+    @Test
+    void aBerserkersRageIsMindlessFromSix() {
+        Set<Condition> both = Set.of(Condition.CHARMED, Condition.FRIGHTENED);
+        for (int level = 1; level <= HIGHEST; level++) {
+            for (Combatant barbarian : List.of(hero("barbarian", level), BY_LEVEL_AND_PATH.get("barbarian path-of-the-berserker").get(level - 1))) {
+                boolean mindless = level >= 6 && barbarian != hero("barbarian", level);
+                Feature rage = barbarian.features().stream().filter(RageFeature.class::isInstance).findFirst().orElseThrow();
+                assertThat(rage.wards(barbarian)).as("level %d at rest", level).isEmpty();
+                assertThat(rage.startAsBonusAction(barbarian)).isTrue();
+                assertThat(rage.wards(barbarian)).as("level %d", level).isEqualTo(mindless ? both : Set.of());
+                barbarian.longRest();
+            }
+        }
+    }
+
+    /** Aura of Courage from 10 for every paladin, Aura of Devotion from 7 for one of that oath, both as wide as the Aura of Protection. */
+    @ParameterizedTest
+    @CsvSource({"paladin oath-of-devotion, 7", "paladin oath-of-the-ancients, 21"})
+    void aPaladinsAuraKeepsFearOffFromTenAndCharmByItsOath(String ofTheOath, int devoted) {
+        for (int level = 1; level <= HIGHEST; level++) {
+            Combatant paladin = BY_LEVEL_AND_PATH.get(ofTheOath).get(level - 1);
+            Set<Condition> expected = EnumSet.noneOf(Condition.class);
+            if (level >= devoted) {
+                expected.add(Condition.CHARMED);
+            }
+            if (level >= 10) {
+                expected.add(Condition.FRIGHTENED);
+            }
+            Set<Condition> near = EnumSet.noneOf(Condition.class);
+            Set<Condition> far = EnumSet.noneOf(Condition.class);
+            paladin.features().forEach(feature -> near.addAll(feature.wardsAllies(paladin, 10)));
+            paladin.features().forEach(feature -> far.addAll(feature.wardsAllies(paladin, 15)));
+            assertThat(near).as("level %d", level).isEqualTo(expected);
+            if (level < AURA_EXPANSION) {
+                assertThat(far).as("level %d", level).isEmpty();
+            }
+        }
+    }
+
+    /** Countercharm for a bard of 7, and Nature's Ward for a druid of the land of 10: no poison comes upon it. */
+    @ParameterizedTest
+    @CsvSource({"bard, countercharm, 7", "druid, natures-ward, 10"})
+    void eachCasterHasItsOwnFromTheLevelTheSeedGives(String slug, String feature, int from) {
+        CASTERS.forEach((caster, byLevel) -> assertThat(IntStream.rangeClosed(LOWEST_OF_A_CASTER, HIGHEST)
+                .filter(level -> byLevel.get(level - LOWEST_OF_A_CASTER).stream().map(Feature::id).anyMatch(feature::equals)).boxed().toList())
+                .as(caster).isEqualTo(caster.equals(slug) ? IntStream.rangeClosed(from, HIGHEST).boxed().toList() : List.of()));
     }
 
     @Test

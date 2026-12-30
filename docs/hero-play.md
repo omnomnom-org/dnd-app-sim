@@ -22,7 +22,7 @@ On its turn a creature goes through these steps in order; most do nothing for mo
 
 | Step | What it decides | Costs |
 |---|---|---|
-| Rage | a barbarian that can begin one does (since rules version 7) | Bonus Action, a use |
+| Rage | a barbarian that can begin one does (since rules version 7); a Berserker of level 6 also before it would run from a Fear (since rules version 19) | Bonus Action, a use |
 | Stand up | a creature that lies Prone gets up when it can (since rules version 5) | half its Speed |
 | Lay on Hands | whether the paladin heals somebody it can touch, itself included | Bonus Action, the pool |
 | Heal | whether a heal spell is cast, on whom, and whether the caster walks to deliver it | Bonus Action or action, a slot |
@@ -539,13 +539,51 @@ gave it until it acted again.
   Advantage or Disadvantage and the same dice of a Bless. **When it is worth a use is a choice**: when the failure brings a condition or a limit that takes
   more from the creature than half a walk, or ends its own concentration, or lets through damage above a quarter of the Hit Points it has left, as it would come
   after its defenses and Evasion, with what a spell will do later, on average. The last is the measure by which a creature walks past a blow.
-  A Command takes the next turn and a Banish the next round, so both are worth a use, though the one gives no condition; a die off its damage rolls (Weakening Breath) is not. **To be knocked Prone is by itself not worth it**: it
+  A Command takes the next turn and a Banish the next round, so both are worth a use, though the one gives no condition; a die off its damage rolls (Weakening Breath) is not, though that breath gives a fighter that strikes with Strength Disadvantage on its attacks as well. A save that is repeated at the end of a turn is
+  worth what the first was (since rules version 19): the condition or the limit it would end, or the second stage that a failure brings. Before, every repeated save was worth a use. **To be knocked Prone is by itself not worth it**: it
   costs half a walk to get up. Nor is a Speed that is halved for a turn or a few feet less, nor being Deafened, which does nothing here; how far a
   creature is thrown does not count. A save that fails without a roll has none to roll again, and nobody at 0 Hit
   Points spends a use. **A death save is a saving throw too, and by the text a fighter could roll one again with Indomitable: that is not built, which is a gap and
   not a rule.**
 - The monk spends its last Focus Point on a save too. If that happens on its own turn, between the Attack action and the Flurry of Blows it meant to pay
   with that point, it makes the one strike that costs nothing.
+
+### Against fear, charm and poison
+
+Since rules version 19. A dragon's Fear takes a hero's turns away, so what the classes have against it is played:
+
+| Class | From | What it does | Text |
+|---|---|---|---|
+| Barbarian, Path of the Berserker | 6 | **Mindless Rage**: nothing charms or frightens it while it rages, and what does so already ends when the Rage begins | "You have Immunity to the Charmed and Frightened conditions while your Rage is active. If you're Charmed or Frightened when you enter your Rage, the condition ends on you." |
+| Bard | 7 | **Countercharm**: a failed save against charm or fear within 30 ft is rolled again with Advantage | "you can take a Reaction to cause the save to be rerolled, and the new roll has Advantage" |
+| Paladin, Oath of Devotion | 7 | **Aura of Devotion**: nobody of its side is Charmed within 10 ft of it | "You and your allies have Immunity to the Charmed condition while in your Aura of Protection." |
+| Paladin | 10 | **Aura of Courage**: nor Frightened | "If a Frightened ally enters the aura, that condition has no effect on that ally while there." |
+| Monk | 10 | **Self-Restoration**: it takes one of the three off itself at the end of each of its turns | "you can remove one of the following conditions from yourself at the end of each of your turns: Charmed, Frightened, or Poisoned" |
+| Druid, Circle of the Land | 10 | **Nature's Ward**: it cannot be Poisoned, in the form of a Beast neither | "You are immune to the Poisoned condition" |
+
+- **Immune is immune.** What could only give a creature conditions that it is immune to does not aim at it: it is no target and makes no save. What does more
+  (a breath that also hurts, a roar that also deafens) asks it for its save, and does the rest. What a poison does "while Poisoned" goes with the poison.
+- **"Has no effect while there" is not gone.** Who walks into the aura with a fright is not frightened there: it strikes without Disadvantage, goes where it likes and runs from nobody. The spell lasts all the
+  same, its save is repeated at the end of each turn, and one step outside it is frightened again. The log shows none of these steps, for no
+  condition came or went. The aura is out while the paladin is Incapacitated, as for its bonus to saves, and nobody who is sent away is in it.
+  It reaches 10 ft at every level that is played; the 30 ft of Aura Expansion come at level 18, and no hero is above 17.
+  An aura that is out does not come back by itself (a choice): what would paralyse a paladin for as long as it is Frightened goes on until the fright ends or the aura of another paladin reaches it. No
+  monster that is played has such an effect; the chuul's is of that kind, but hangs on a poison.
+- **Who runs from a Fear runs no farther than into the aura**: there it is afraid no more, and stops on the first free cell (a choice). The Dash is spent; what it still has it may use. Nobody walks to the aura for its
+  sake, and a paladin goes to nobody. A creature that is not frightened in the aura may also walk out of it
+  again to strike, and be frightened there. In 4,000 fights with 115 turns of that kind none did.
+- **A barbarian plays as before.** It rages on the first turn it can. A Fear before that turn catches it; then it rages before it would run, the fright ends, and it has its whole turn. With no
+  use left it runs like anybody. A Rage that ends (the barbarian is Incapacitated below level 15) leaves it open to the next.
+- **Which one the monk takes off** (a choice): what takes its turns, or makes it run on them, first; then being Charmed by the only creature that is left to fight; then a poison, with all
+  that comes with it (the pit fiend's damage each turn, the healing it keeps off), then a fright, then being Charmed by one of several. It does it after a turn that it lost as well, and so moves again after the chuul's
+  tentacles have held it for one turn. The turn that the fright costs it is lost all the same.
+- **The bard's Reaction** goes to the first save of a round that fails against charm or fear, its own among them, when the failure would cost the creature a turn or a good part of it: not for one that is
+  immune, not for a barbarian that will rage before it would run, and not for one at 0 Hit Points. Against the rakshasa's Baleful Command, which frightens and makes Incapacitated, and the lamia's Corrupting Touch,
+  which charms and poisons, it helps in the paladin's auras as well: the rest of it is felt there too, and the save is one "against an effect that applies the Charmed or Frightened condition". It is asked before the creature spends a way of its own (Indomitable, a Focus Point), for the Reaction is back in a round and those are not (a choice). Of two bards the first
+  in the order of the party does it, and a save is rolled again once. A bard has no other Reaction here than an opportunity attack, so it holds this back for nothing.
+
+What is in the seed and not played is under [Known gaps](hero-builds.md#known-gaps); who charms, frightens and poisons is in
+[monster-fidelity.md](monster-fidelity.md#who-charms-frightens-and-poisons).
 
 ### Relentless Rage
 
@@ -677,6 +715,8 @@ reactions, and die at 0 Hit Points. For heroes that means as well:
 - **A Reaction is not weighed.** Nobody keeps it for a harder blow, for an opportunity attack or for a later round; a wizard casts Shield while it has a
   level 1 slot, against a scratch as against a blow that would drop it, though the slot might have been a spell. A monk's Reaction does
   not send the attack on to another creature when nothing of it is left (Deflect Attacks, for a Focus Point): that is not built.
+- **Nobody goes to stand in a paladin's aura**, or keeps to it, and no paladin goes to whoever has been frightened. A bard does not keep its Reaction for the save of a friend that has more to lose, and
+  strikes at whoever walks away from it with the same Reaction.
 - The Advantage on Strength *checks* that a Rage gives is not played: a held barbarian escapes no better for it.
 - No policy knows what a target may still do about a hit or a save. An area is valued against a rogue as against anybody, and a blow at a monk as if nothing
   deflected it. What is done it sees: a Shield that is up, the slot it took, a Reaction that is spent.
@@ -777,3 +817,13 @@ more than 0.02: [scenarios.md](scenarios.md#what-going-for-the-wizard-changed).
 The barbarian alone loses a fight by them, for it runs from a white dragon's Fear: its party of three wins 0.86 of the fights with that dragon and four shield
 guardians, for 0.98 before. A single adult or ancient dragon is harder than it was, most of all a red, a silver, a blue or a black one:
 [scenarios.md](scenarios.md#what-the-dragons-spells-changed).
+
+**What meets fear, charm and poison** (rules version 19) decided no fight of a hero alone: at level 17 a druid is not poisoned by a hezrou any more and a monk rids itself of that,
+and each wins as often as before. Of the parties' fights in the libraries a few with a white dragon in them have another winner, and now and then a monk's with an iron golem and four bone devils (10 of 2,000). The barbarian has
+its fight back: with four shield guardians beside the dragon its party of three wins 0.96 of the time, for 0.86 before. The other parties hardly move. Among single monsters against four heroes the dragons that cast Fear are the ones that get
+easier. Two adult white dragons at level 17 lose 0.81 of the fights, for 0.78 before, and against a barbarian's party 0.95 for 0.57: [scenarios.md](scenarios.md#what-meets-fear-charm-and-poison-changed).
+
+**A paladin's party loses 0.05 against those two white dragons** (it wins 0.66 of 2,400 fights, for 0.71 before), though its aura does what it should: against dragons that
+know nothing of the aura it wins 0.73. Where Fear finds nobody to scare, the dragon attacks with its legendary actions instead, and at level 17 that is the better choice in any case: against dragons
+without the spell the same party wins 0.57. So since rules version 18 the policy of the monsters takes a legendary Fear for more than it is worth at that level, and an aura that takes the choice away helps the dragon. (It
+[reckons with every save failing half of the time](monster-fidelity.md#assumptions); the true chances are a work of their own.) At level 11 Fear is worth its cost.
