@@ -71,15 +71,19 @@ public final class Placings {
     private static Placings onTheGround(Area.Sphere sphere, Cell from, Grid grid, int gains, List<Cell> all) {
         int width = grid.width();
         Placings placings = new Placings(gains, all.size(), width * grid.height(), place -> new Cell(place % width, place / width));
+        Box winning = Box.NONE;
         for (int i = 0; i < all.size(); i++) {
-            placings.coverFrom(Box.about(all.get(i), sphere.radiusFt() / grid.cellFt(), grid), width, i);
+            Box covering = Box.about(all.get(i), sphere.radiusFt() / grid.cellFt(), grid);
+            placings.coverFrom(covering, width, i);
+            winning = i < gains ? winning.with(covering) : winning;
         }
-        Box inRange = Box.about(from, sphere.rangeFt() / grid.cellFt(), grid);
-        for (int y = inRange.top(); y <= inRange.bottom(); y++) {
-            for (int x = inRange.left(); x <= inRange.right(); x++) {
+        // No cell outside of those from which something is won is a way, and none of them covers the same as one of these.
+        Box looked = Box.about(from, sphere.rangeFt() / grid.cellFt(), grid).within(winning);
+        for (int y = looked.top(); y <= looked.bottom(); y++) {
+            for (int x = looked.left(); x <= looked.right(); x++) {
                 int place = y * width + x;
-                boolean isNew = !(x > inRange.left() && placings.isTheSame(place, place - 1, grid))
-                        && !(y > inRange.top() && placings.isTheSame(place, place - width, grid));
+                boolean isNew = !(x > looked.left() && placings.isTheSame(place, place - 1, grid))
+                        && !(y > looked.top() && placings.isTheSame(place, place - width, grid));
                 if (isNew && !grid.isWall(new Cell(x, y))) {
                     placings.addIfItWins(place);
                 }
@@ -91,9 +95,22 @@ public final class Placings {
     /** The cells of the grid within so many steps of one, its edges included. */
     private record Box(int left, int top, int right, int bottom) {
 
+        /** No cell at all. */
+        static final Box NONE = new Box(Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE);
+
         static Box about(Cell cell, int steps, Grid grid) {
             return new Box(Math.max(0, cell.x() - steps), Math.max(0, cell.y() - steps),
                     Math.min(grid.width() - 1, cell.x() + steps), Math.min(grid.height() - 1, cell.y() + steps));
+        }
+
+        /** The smallest box that holds both. */
+        Box with(Box other) {
+            return new Box(Math.min(left, other.left), Math.min(top, other.top), Math.max(right, other.right), Math.max(bottom, other.bottom));
+        }
+
+        /** What the two have in common; its edges are the wrong way round when that is nothing. */
+        Box within(Box other) {
+            return new Box(Math.max(left, other.left), Math.max(top, other.top), Math.min(right, other.right), Math.min(bottom, other.bottom));
         }
     }
 
