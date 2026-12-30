@@ -81,7 +81,7 @@ paths:
                     - { type: filler, role: burst }
                     - { type: filler, role: sustained-dps }
                     - { type: filler, role: buffer }
-                  scenarioId: party-l5-swarm-moderate
+                  scenarioId: party-l5-swarm-high
                   runs: 200
                   seed: 11
       responses:
@@ -1150,7 +1150,7 @@ components:
         role:
           $ref: '#/components/schemas/RoleName'
           description: Labels the result and picks the party slot. Roles with no party slot (`generalist`, `equal`) fall back to `controller`.
-        runs: { type: integer, minimum: 1, maximum: 200, description: 'Runs per scenario. Default 16 (solo) or 12 (party).' }
+        runs: { type: integer, minimum: 1, maximum: 200, description: 'Runs per scenario. Default 16 (solo) or 12 (party); a party evaluation plays 24 at the levels whose party libraries have one difficulty (5 and 17), so that a build is compared on as many fights.' }
         seed: { $ref: '#/components/schemas/Seed' }
     EvalResponse:
       type: object

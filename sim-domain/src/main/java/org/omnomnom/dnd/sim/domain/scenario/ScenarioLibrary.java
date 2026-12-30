@@ -20,12 +20,22 @@ public final class ScenarioLibrary {
 
     private ScenarioLibrary() {}
 
+    private static final List<Difficulty> USUAL = List.of(Difficulty.EASY, Difficulty.LOW, Difficulty.MODERATE);
+    private static final List<Difficulty> WITH_HIGH = List.of(Difficulty.EASY, Difficulty.LOW, Difficulty.MODERATE, Difficulty.HIGH);
+
     /**
-     * The difficulties of a lone hero's library, the same at every level. A lone hero is one character with one turn a
-     * round: at High the fights are nearly always lost, and without Easy two builds in five never win one at the high
-     * levels. The set is the one knob when a library stops telling builds apart; see docs/scenarios.md.
+     * The difficulties of a lone hero's library at a level: Easy, Low and Moderate, and at levels 3 and 5 High as well.
+     * A lone hero is one character with one turn a round: at High most fights are lost, and without Easy two builds in
+     * five never win one at the high levels. At levels 3 and 5 the lone hero is strong for the book's budgets: without
+     * High the twelve class builds win about two fights in three there, close to the most that the library may be won
+     * before it stops telling them apart, and the rules that are still to be played make heroes stronger.
+     *
+     * <p>This is a correction by level, never by shape or by monster, and by whole difficulties. The set of a level is
+     * the one knob when a library stops telling builds apart; see docs/scenarios.md.
      */
-    public static final List<Difficulty> DIFFICULTIES = List.of(Difficulty.EASY, Difficulty.LOW, Difficulty.MODERATE);
+    public static List<Difficulty> difficulties(int level) {
+        return level == 3 || level == 5 ? WITH_HIGH : USUAL;
+    }
 
     /**
      * Build the scenarios for a hero level, resolving monsters and checking each fits its map.
@@ -35,7 +45,7 @@ public final class ScenarioLibrary {
     public static List<Scenario> load(MonsterCatalog monsters, Map<Double, Integer> xpByCr, int level) {
         MonsterRoster roster = MonsterRoster.load(monsters, xpByCr);
         List<Scenario> out = new ArrayList<>();
-        for (EncounterRule.Plan plan : EncounterRule.soloLibrary(roster, level, DIFFICULTIES)) {
+        for (EncounterRule.Plan plan : EncounterRule.soloLibrary(roster, level, difficulties(level))) {
             MapLayout layout = Maps.byId(plan.mapId());
             List<MonsterTemplate> enemies = plan.monsters();
             if (enemies.size() > layout.enemyStarts().size()) {
@@ -51,7 +61,7 @@ public final class ScenarioLibrary {
     /**
      * The fights of an adventuring day, taken from a level's library: one of each shape, in the order one monster,
      * pack, swarm, mixed, each at the lowest difficulty at which the library has that shape. The whole library in a
-     * row is no day: nobody clears ten or twelve fights on short rests.
+     * row is no day: nobody clears ten to fourteen fights on short rests.
      */
     public static List<Scenario> day(List<Scenario> library) {
         List<Scenario> out = new ArrayList<>();

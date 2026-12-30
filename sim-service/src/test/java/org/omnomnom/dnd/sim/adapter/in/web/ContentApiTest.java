@@ -80,7 +80,7 @@ class ContentApiTest {
     @Test
     void scenariosListSoloAndPartyEncounters() throws Exception {
         JsonNode scenarios = fetch("/api/v1/content/scenarios?level=3");
-        assertThat(scenarios).hasSize(10 + 6);
+        assertThat(scenarios).hasSize(13 + 6);
         scenarios.forEach(s -> OpenApiSchema.assertConforms(s, "ScenarioInfo"));
         JsonNode grimlock = scenarios.get(0);
         assertThat(grimlock.get("id").asString()).isEqualTo("solo-l3-single-easy");
@@ -98,7 +98,7 @@ class ContentApiTest {
     /** A party scenario is sized by the party's budget, so it is listed for one party size: four unless another is asked. */
     @Test
     void partyScenariosAreListedForThePartySizeAsked() throws Exception {
-        JsonNode pack = fetch("/api/v1/content/scenarios?level=3").get(10);
+        JsonNode pack = fetch("/api/v1/content/scenarios?level=3").get(13);
         assertThat(pack.get("id").asString()).isEqualTo("party-l3-pack-moderate");
         assertThat(pack.get("kind").asString()).isEqualTo("party");
         assertThat(pack.get("mapId").asString()).isEqualTo("party-field");
@@ -112,13 +112,13 @@ class ContentApiTest {
         assertThat(pack.get("enemies").get(0).has("perMember")).isFalse();
 
         JsonNode forSix = fetch("/api/v1/content/scenarios?level=3&partySize=6");
-        assertThat(forSix).hasSize(10 + 6);
-        assertThat(forSix.get(10).get("id").asString()).isEqualTo("party-l3-pack-moderate");
-        assertThat(forSix.get(10).get("budget").asInt()).isEqualTo(6 * 225);
-        assertThat(forSix.get(10).get("enemies").get(0).get("count").asInt()).isEqualTo(6);
+        assertThat(forSix).hasSize(13 + 6);
+        assertThat(forSix.get(13).get("id").asString()).isEqualTo("party-l3-pack-moderate");
+        assertThat(forSix.get(13).get("budget").asInt()).isEqualTo(6 * 225);
+        assertThat(forSix.get(13).get("enemies").get(0).get("count").asInt()).isEqualTo(6);
         // The solo scenarios do not depend on it, and a party of one has fewer party scenarios than the others.
         assertThat(forSix.get(0)).isEqualTo(fetch("/api/v1/content/scenarios?level=3").get(0));
-        assertThat(fetch("/api/v1/content/scenarios?level=3&partySize=1")).hasSize(10 + 4);
+        assertThat(fetch("/api/v1/content/scenarios?level=3&partySize=1")).hasSize(13 + 4);
         // The leader of a mixed encounter comes first: at level 11, for six, an adult white dragon and eight trolls.
         JsonNode mixed = null;
         for (JsonNode s : fetch("/api/v1/content/scenarios?level=11&partySize=6")) {
