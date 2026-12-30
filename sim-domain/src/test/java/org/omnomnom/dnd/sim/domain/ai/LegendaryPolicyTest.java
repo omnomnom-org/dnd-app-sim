@@ -342,6 +342,19 @@ class LegendaryPolicyTest {
                 .containsExactly(LAST);
     }
 
+    private static Combatant hurt(String id, Cell at, int maxHp, int left) {
+        Combatant c = idle(id, at, maxHp);
+        c.takeDamage(maxHp - left);
+        return c;
+    }
+
+    /** 20 expected of a claw: a fifth of the 100 that the second has left of its 1000, a twenty-fifth of the 500 of the first. */
+    @Test
+    void anAttackGoesByWhatIsLeftAndNotByWhatThereWas() {
+        assertThat(struck(1, new Combatant(dragon(1, claw(40)).build()), idle(FIRST, new Cell(21, 20), 500), hurt(LAST, WEST, STURDY, 100)))
+                .containsExactly(LAST);
+    }
+
     /** The claw hits the nearer one, who has less left, one time in twenty: 2 of its 100, against 20 of the other's 150. */
     @Test
     void anAttackDoesNotGoByWhoHasTheLeastLeft() {
@@ -413,6 +426,16 @@ class LegendaryPolicyTest {
         assertThat(hurt.hp()).isLessThan(500);
     }
 
+    @Test
+    void aSpellGoesByWhatIsLeftAndNotByWhatThereWas() {
+        LegendaryOption gaze = LegendaryOption.of(gaze(Dice.of(0, 1, 40), null), true);
+        Combatant whole = idle(FIRST, EAST, 500);
+        Combatant hurt = hurt(LAST, WEST, STURDY, 100);
+        assertThat(deeds(1, new Combatant(dragon(1, gaze).build()), whole, hurt)).hasSize(1);
+        assertThat(whole.hp()).isEqualTo(500);
+        assertThat(hurt.hp()).isLessThan(100);
+    }
+
     /** Proof against the fire in it, the nearer one is to lose 10 of its 100, against 20 of the other's 150. */
     @Test
     void aSpellDoesNotGoByWhoHasTheLeastLeft() {
@@ -455,6 +478,18 @@ class LegendaryPolicyTest {
                 .attacks(List.of(SureBlow.usual(AC, "Axe", AttackKind.MELEE, 100, DamageType.SLASHING).build())).build());
         assertThat(deeds(1, new Combatant(dragon(1, stunning(Until.MINUTE)).build()), weak, strong)).isNotEmpty();
         assertThat(strong.hasCondition(Condition.STUNNED)).isTrue();
+    }
+
+    /** The gaze does a little damage, a tenth of what the weak one has. What it is cast for is the turn of 60, not the one of 30. */
+    @Test
+    void aSpellThatKeepsFromActingGoesAtWhomItCostsTheMostWhateverDamageItDoes() {
+        LegendaryOption banish = LegendaryOption.of(gaze(Dice.of(0, 1, 20), null, Rider.of(Condition.INCAPACITATED, Until.MINUTE)), true);
+        Combatant weak = new Combatant(hero(FIRST, LATE, EAST).maxHp(100).build());
+        Combatant strong = new Combatant(hero(LAST, LATE, WEST)
+                .attacks(List.of(SureBlow.usual(AC, "Axe", AttackKind.MELEE, 100, DamageType.SLASHING).build())).build());
+        assertThat(deeds(1, new Combatant(dragon(1, banish).build()), weak, strong)).isNotEmpty();
+        assertThat(strong.hasCondition(Condition.INCAPACITATED)).isTrue();
+        assertThat(weak.hp()).isEqualTo(100);
     }
 
     /** Three rays that kill: the weakest, then the next weakest at 90 ft, and not the one beside it. */

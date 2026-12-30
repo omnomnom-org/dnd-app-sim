@@ -45,19 +45,27 @@ final class LegendaryTactics {
     }
 
     /**
-     * What an option is worth ends at what a victim has left. Whom it goes at does not: a spell for one creature that does damage goes,
-     * like an attack, at whom it takes the greatest share from of what it has left, and any other at whom it takes the most from. A
-     * sleeper is let lie.
+     * What an option is worth ends at what a victim has left. Whom it goes at does not: a spell for one creature goes at whom it takes
+     * the most from, and one that is cast for its damage, like an attack, at whom it takes the greatest share from of what it has left.
+     * A sleeper is let lie.
      */
     static Optional<Aim> bestAim(Outlook outlook, SaveAction action) {
         ToDoubleFunction<Combatant> worth = victim -> SaveActionTactics.worth(outlook, action, victim);
         List<Combatant> awake = TacticalPolicy.worthAttacking(outlook.enemies());
         Optional<Aim> best = action.area() instanceof Area.Single each
                 ? Aim.atCreatures(outlook, action, each.creatures(),
-                        victim -> SaveActionTactics.worthWhateverItHasLeft(outlook, action, victim) / (action.dealsDamage() ? victim.hp() : 1),
+                        victim -> SaveActionTactics.worthWhateverItHasLeft(outlook, action, victim) / (isForItsDamage(action) ? victim.hp() : 1),
                         victim -> awake.contains(victim) ? worth.applyAsDouble(victim) : 0)
                 : Aim.best(outlook, action, worth, friend -> SaveActionTactics.harm(outlook, action, friend));
         return action.givesItsUserAway() ? best.map(aim -> aim.less(givenAwayByADeed(outlook))) : best;
+    }
+
+    /**
+     * Whether the action is there to bring somebody down. One that keeps its victim from acting is not, whatever damage it does beside:
+     * nearly all it is worth is the turns that it denies, and Hit Points say nothing about those (the gold dragons' Banish).
+     */
+    private static boolean isForItsDamage(SaveAction action) {
+        return action.dealsDamage() && !SaveActionTactics.incapacitates(action);
     }
 
     /** A spell that makes its caster Invisible is worth what that spares it; not while it concentrates on another, or is Invisible. */
