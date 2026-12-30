@@ -18,6 +18,7 @@ import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
 import org.omnomnom.dnd.sim.domain.combat.EffectSpec;
 import org.omnomnom.dnd.sim.domain.combat.Encounter;
 import org.omnomnom.dnd.sim.domain.combat.Ending;
+import org.omnomnom.dnd.sim.domain.combat.ExtraDamage;
 import org.omnomnom.dnd.sim.domain.combat.LegendaryOption;
 import org.omnomnom.dnd.sim.domain.combat.Limits;
 import org.omnomnom.dnd.sim.domain.combat.Rider;
@@ -341,6 +342,21 @@ class LegendaryPolicyTest {
                 .containsExactly(LAST);
     }
 
+    /** The claw hits the nearer one, who has less left, one time in twenty: 2 of its 100, against 20 of the other's 150. */
+    @Test
+    void anAttackDoesNotGoByWhoHasTheLeastLeft() {
+        Combatant armoured = new Combatant(CombatantSpec
+                .builder(FIRST, FIRST, Side.PARTY, 5, AbilityScores.of(10, EARLY, 10, 10, 10, 10), AC + 9, 100).position(new Cell(21, 20)).build());
+        assertThat(struck(1, new Combatant(dragon(1, claw(40)).build()), armoured, idle(LAST, WEST, 150))).containsExactly(LAST);
+    }
+
+    /** 100 expected of a claw is more than either has left, and eight times over what the second has. */
+    @Test
+    void anAttackCountsTheShareBeyondWhatIsLeft() {
+        assertThat(struck(1, new Combatant(dragon(1, claw(200)).build()), idle(FIRST, new Cell(21, 20), 80), idle(LAST, WEST, 10)))
+                .containsExactly(LAST);
+    }
+
     /** The weak one stands 90 ft off, and the claw reaches 10 and walks 20: then the next in order. */
     @Test
     void whomItCannotGetToIsPassedOver() {
@@ -395,6 +411,40 @@ class LegendaryPolicyTest {
         Combatant hurt = idle(LAST, WEST, 500);
         assertThat(deeds(1, new Combatant(dragon(1, gaze).build()), fresh, hurt)).hasSize(1);
         assertThat(hurt.hp()).isLessThan(500);
+    }
+
+    /** Proof against the fire in it, the nearer one is to lose 10 of its 100, against 20 of the other's 150. */
+    @Test
+    void aSpellDoesNotGoByWhoHasTheLeastLeft() {
+        SaveAction blaze = new SaveAction(GAZE, Cost.LEGENDARY, new Area.Single(60), Ability.WIS, 15, Dice.of(0, 1, 20), DamageType.PSYCHIC,
+                List.of(new ExtraDamage(Dice.of(0, 1, 20), DamageType.FIRE)), false, false, new SaveAction.Usage.AtWill(), List.of(), null,
+                null);
+        Combatant proof = new Combatant(unarmed(FIRST, EARLY, EAST, 100)
+                .damageResponses(Map.of(DamageType.FIRE, DamageResponse.IMMUNE)).build());
+        Combatant other = idle(LAST, WEST, 150);
+        assertThat(deeds(1, new Combatant(dragon(1, LegendaryOption.of(blaze, true)).build()), proof, other)).hasSize(1);
+        assertThat(proof.hp()).isEqualTo(100);
+        assertThat(other.hp()).isLessThan(150);
+    }
+
+    /** 20 expected, more than either has left: all of what each has, and more of it for the second. */
+    @Test
+    void aSpellCountsTheShareBeyondWhatIsLeft() {
+        LegendaryOption gaze = LegendaryOption.of(gaze(Dice.of(0, 1, 40), null), true);
+        Combatant low = idle(FIRST, EAST, 16);
+        Combatant lower = idle(LAST, WEST, 10);
+        assertThat(deeds(1, new Combatant(dragon(1, gaze).build()), low, lower)).hasSize(1);
+        assertThat(lower.isConscious()).isFalse();
+        assertThat(low.hp()).isEqualTo(16);
+    }
+
+    /** The gaze goes at the one with 10 left, 40 ft off, and is worth those 10 of its 200; the claw reaches only the other. */
+    @ParameterizedTest
+    @CsvSource({"22, Claw", "18, Gaze"})
+    void aSpellIsWorthNoMoreThanWhomItGoesAtHasLeft(int claw, String taken) {
+        LegendaryOption gaze = LegendaryOption.of(gaze(Dice.of(0, 1, 200), null), true);
+        assertThat(deeds(1, new Combatant(dragon(1, claw(claw), gaze).build()), idle(FIRST, new Cell(28, 20), 10), idle(LAST, WEST, STURDY)))
+                .containsExactly("last: " + taken);
     }
 
     /** A turn of 60 is more than one of 30, and what is left of either says nothing of that. */
