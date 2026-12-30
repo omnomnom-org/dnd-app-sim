@@ -23,7 +23,8 @@ final class OwnSide {
      * The harm of an area to {@code friend}.
      *
      * @param worth what it would be worth to do this to an opponent like it
-     * @param damage what a failed save costs it on average, after its defenses
+     * @param damage what a failed save costs it on average: nothing of a type that it is immune to and, as for an opponent, all of
+     *     any other, whatever Resistance or Vulnerability it has to that
      * @param halfOnSuccess whether a successful one costs it half of that
      */
     static double harm(Outlook outlook, Combatant friend, double worth, double damage, boolean halfOnSuccess) {

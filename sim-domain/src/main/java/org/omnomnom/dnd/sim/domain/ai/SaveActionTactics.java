@@ -33,7 +33,9 @@ import org.omnomnom.dnd.sim.domain.grid.Stakes;
  * ({@link OwnSide}). Who an aim would catch is always
  * asked of the engine ({@link TurnApi#caught}) and never worked out here, so what is valued is what a use
  * would do: an opponent that has become immune to the action, or that is not in the state it asks for, counts for nothing.
- * The aims considered are the cells of the conscious opponents.
+ * The aims considered are the cells of the conscious opponents and, when the best of those catches one of the creature's own side,
+ * any other point that is worth more ({@link Aim#best}). A creature with a friend in the way of one may first walk to where it
+ * spares him.
  *
  * <p>One that is a part of the creature's Multiattack is used in its place in that routine, when it is worth more than the
  * attack it takes the place of ({@link #usedInRoutine}). There one that does something to a single creature is for the creature
