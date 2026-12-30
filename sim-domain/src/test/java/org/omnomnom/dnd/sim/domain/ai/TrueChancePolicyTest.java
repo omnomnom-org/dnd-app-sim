@@ -81,6 +81,12 @@ class TrueChancePolicyTest {
                 .features(Stream.of(features).<FeatureFactory>map(feature -> () -> feature).toList()).build());
     }
 
+    private static Combatant swordsman(String id, Cell at, int damage, int bonus, Feature... features) {
+        return new Combatant(spec(id, Side.ENEMY, at).saveBonuses(Map.of(Ability.WIS, bonus))
+                .attacks(List.of(SureBlow.usual(AC, "Sword", AttackKind.MELEE, damage, DamageType.SLASHING).reachFt(5).build()))
+                .features(Stream.of(features).<FeatureFactory>map(feature -> () -> feature).toList()).build());
+    }
+
     private static AttackProfile bow(int damage) {
         return SureBlow.usual(AC, SHOT, AttackKind.RANGED, damage, DamageType.PIERCING).rangeFt(150).build();
     }
@@ -168,6 +174,31 @@ class TrueChancePolicyTest {
     @CsvSource({"-50, 25, Hold Person", "50, 10, Shot"})
     void aHoldIsWorthTheChanceThatItTakesHold(int save, int shot, String deed) {
         assertThat(deeds(mage(shot, List.of(), SpellCatalog.HOLD_PERSON), foe(AFAR, save))).containsExactly(deed);
+    }
+
+    /**
+     * A hold at the one with the stronger sword, which fails two saves in five, is worth 16.2, and at the other, which fails twice as
+     * often, 25.8: between them a shot for 35 is worth 21.
+     */
+    @Test
+    void aHoldGoesAtTheOneAgainstWhomItIsWorthMostAndNotAtTheMostDangerous() {
+        Combatant strong = swordsman("strong", AFAR, 40, 2);
+        Combatant weak = swordsman("weak", new Cell(30, 22), 30, -6);
+        EventLog log = turnOf(mage(35, List.of(), SpellCatalog.HOLD_PERSON), strong, weak);
+        assertThat(deeds(log, ACTOR)).containsExactly("Hold Person");
+        assertThat(weak.hasCondition(Condition.PARALYZED)).isTrue();
+    }
+
+    /** The more dangerous one gets nothing from a failure while it has a Legendary Resistance left, so the hold goes past it. */
+    @ParameterizedTest
+    @CsvSource({"1, false, true", "0, true, false"})
+    void aHoldGoesPastOneWithLegendaryResistanceLeft(int uses, boolean strongHeld, boolean weakHeld) {
+        Combatant strong = swordsman("strong", AFAR, 40, FAILS, new MonsterTraits.LegendaryResistance(uses));
+        Combatant weak = swordsman("weak", new Cell(30, 22), 30, FAILS);
+        EventLog log = turnOf(mage(20, List.of(), SpellCatalog.HOLD_PERSON), strong, weak);
+        assertThat(deeds(log, ACTOR)).containsExactly("Hold Person");
+        assertThat(List.of(strong.hasCondition(Condition.PARALYZED), weak.hasCondition(Condition.PARALYZED)))
+                .containsExactly(strongHeld, weakHeld);
     }
 
     /** With a use left the failure is turned into a success, and the hold is worth nothing; with none left it is worth 21. */

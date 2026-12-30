@@ -781,10 +781,14 @@ public final class TacticalPolicy {
         return SpellReach.holds(ctl, t) ? worthOfATurn(outlook, t) * ROUNDS_DENIED * SpellReach.chanceToTakeHold(outlook, ctl, t) : 0;
     }
 
-    /** The most dangerous enemy that can act and that the effect can take hold of, else {@code other}, on whom it is worth nothing. */
+    /**
+     * The enemy that can act and that the effect can take hold of against whom it is worth the most: what its turns are worth times
+     * the chance that it takes hold ({@link #controlValue}), so not always the most dangerous. Else {@code other}, on whom it is worth
+     * nothing.
+     */
     private static Combatant controlTargetFor(Outlook outlook, SpellKind.Control ctl, List<Combatant> enemies, Combatant other) {
         List<Combatant> worthHolding = enemies.stream().filter(e -> SpellReach.holds(ctl, e)).toList();
-        return Picks.firstMax(worthHolding, e -> worthOfATurn(outlook, e)).orElse(other);
+        return Picks.firstMax(worthHolding, e -> controlValue(outlook, ctl, e)).orElse(other);
     }
 
     /** The spells of one kind the combatant knows, in the order it knows them; none while its form keeps it from casting. */
@@ -803,8 +807,8 @@ public final class TacticalPolicy {
 
     /**
      * The best offensive spell to cast from here, or null. Damage spells are valued against the damage target (the
-     * wounded/best kill target); control spells against the control target (the most dangerous enemy, who is who
-     * you want to lock down). The first of equally valuable choices wins.
+     * wounded/best kill target); control spells against the control target (the one against whom they are worth
+     * the most, {@link #controlTargetFor}). The first of equally valuable choices wins.
      *
      * @param slotSpent the turn's one spell slot is spent already, so only cantrips are considered
      */
@@ -1800,7 +1804,7 @@ public final class TacticalPolicy {
 
     /**
      * The enemy the cast would go to among those within its range of the caster: for a control spell the
-     * most dangerous one that can act, else the best-scored one worth attacking. Empty when nobody worth attacking is
+     * one against whom it is worth the most, else the best-scored one worth attacking. Empty when nobody worth attacking is
      * in range. Only the aim is limited by the range: the cast is valued with every enemy, since an area reaches past
      * the creature it is aimed at, and whether anybody else can act is asked of the whole field.
      */
