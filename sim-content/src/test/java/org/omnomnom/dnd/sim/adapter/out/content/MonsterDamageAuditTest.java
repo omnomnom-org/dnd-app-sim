@@ -660,9 +660,10 @@ class MonsterDamageAuditTest {
                 return 1;
             }
 
+            /** A sphere need not be centred on the one opponent: centred beyond it, the monster is left out. */
             @Override
             boolean isAmongThem(MonsterMechanics.SaveAction save) {
-                return save.shape() == MonsterMechanics.Shape.SPHERE;
+                return false;
             }
         },
         /**

@@ -124,7 +124,8 @@ class SaveFeaturesTest {
         int dc = mage.spellSaveDc();
         assertThat(asked.saves).containsExactly(
                 SavingThrow.against(Ability.DEX, dc).ofMagic(true).withDamageAtStake(24),
-                SavingThrow.against(Ability.WIS, dc).ofMagic(true).withConditionAtStake(true),
+                SavingThrow.against(Ability.WIS, dc).ofMagic(true).withConditionAtStake(true)
+                        .withMindAtStake(Condition.INCAPACITATED, Condition.CHARMED),
                 SavingThrow.against(Ability.CON, 15).withConcentrationAtStake());
     }
 
