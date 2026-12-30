@@ -4,7 +4,7 @@ import { env as runtimeEnv } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import productionConfig from "../wrangler.jsonc?raw";
 import worker, { PartyPage } from "../src/index";
-import { pageKey } from "../src/party-page";
+import { keysFingerprint, pageKey } from "../src/party-page";
 import { createContainer } from "./fake-container";
 
 // HMAC-SHA256 of "party-page" with the made-up keys.
@@ -26,10 +26,10 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-type Options = { keys?: string; partyPage?: string };
+type Options = { keys?: string; partyPage?: string; running?: boolean; storage?: Map<string, unknown> };
 
-function createPage({ keys = "key-1,key-2", partyPage = "on" }: Options = {}) {
-	const sim = createContainer(false, keys);
+function createPage({ keys = "key-1,key-2", partyPage = "on", running = false, storage }: Options = {}) {
+	const sim = createContainer(running, keys, storage);
 	const runs = vi.fn(async (_options: { key: string }) => ({ success: true }));
 	const reads = vi.fn(async (_options: { key: string }) => ({ success: true }));
 	const getByName = vi.fn((_name: string) => sim.object);
@@ -412,6 +412,62 @@ describe("answers", () => {
 		} as never);
 		await expectProblem(await page.fetch(fight()), 502, "failed");
 		await expectProblem(await page.fetch(request(MONSTERS)), 502, "failed");
+	});
+});
+
+describe("a container with other keys", () => {
+	const health = () => new Request("https://example.com/actuator/health");
+
+	it("is restarted before the request goes in", async () => {
+		const { page, container, forward } = createPage({ running: true });
+		expect((await page.fetch(fight())).status).toBe(200);
+		expect(container.destroy).toHaveBeenCalledOnce();
+		expect(container.start).toHaveBeenCalledOnce();
+		expect(container.destroy.mock.invocationCallOrder[0]).toBeLessThan(container.start.mock.invocationCallOrder[0]);
+		expect(container.start.mock.invocationCallOrder[0]).toBeLessThan(forward.mock.invocationCallOrder[0]);
+		// The new container's exit is watched like any other.
+		expect(container.monitor).toHaveBeenCalledTimes(2);
+	});
+
+	it("is restarted once after a rotation, also for the default export, and then left alone", async () => {
+		const storage = new Map<string, unknown>();
+		const before = createContainer(false, "old-key", storage);
+		await before.object.fetch(health());
+		// A deploy makes a new Durable Object over the same storage, while the container may run on.
+		const after = createContainer(true, "new-key", storage);
+		await Promise.all([after.object.fetch(health()), after.object.fetch(health())]);
+		await after.object.fetch(health());
+		expect(after.container.destroy).toHaveBeenCalledOnce();
+		expect(after.container.start).toHaveBeenCalledOnce();
+		expect(after.container.start.mock.calls[0][0].env.SIM_API_KEYS).toBe(`new-key,${await pageKey("new-key")}`);
+	});
+
+	it("is also one that was started after a change of any key, not only the first", async () => {
+		const storage = new Map<string, unknown>();
+		await createContainer(false, "key-1,leaked", storage).object.fetch(health());
+		const after = createContainer(true, "key-1", storage);
+		await after.object.fetch(health());
+		expect(after.container.destroy).toHaveBeenCalledOnce();
+	});
+
+	it("is left running when the keys are the same, and only a hash of them is stored", async () => {
+		const storage = new Map<string, unknown>();
+		await createContainer(false, "key-1,key-2", storage).object.fetch(health());
+		const after = createContainer(true, "key-1,key-2", storage);
+		await after.object.fetch(health());
+		expect(after.container.destroy).not.toHaveBeenCalled();
+		expect(after.container.start).not.toHaveBeenCalled();
+		expect([...storage.values()]).toEqual([await keysFingerprint(`key-1,key-2,${KEY_OF_KEY_1}`)]);
+		expect([...storage.values()][0]).toMatch(/^[0-9a-f]{64}$/);
+	});
+
+	it("is tried again when the restart fails", async () => {
+		const { page, container } = createPage({ running: true });
+		container.destroy.mockRejectedValueOnce(new Error("busy"));
+		await expectProblem(await page.fetch(fight()), 503, "unavailable");
+		expect((await page.fetch(fight())).status).toBe(200);
+		expect(container.destroy).toHaveBeenCalledTimes(2);
+		expect(container.start).toHaveBeenCalledOnce();
 	});
 });
 

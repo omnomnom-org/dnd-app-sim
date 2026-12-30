@@ -2,7 +2,7 @@ import { vi } from "vitest";
 import { SimContainer } from "../src/index";
 
 /** A SimContainer whose only fake part is the runtime's container and its storage. Keys are made up. */
-export function createContainer(running = false, simApiKeys = "key-1,key-2") {
+export function createContainer(running = false, simApiKeys = "key-1,key-2", storage = new Map<string, unknown>()) {
 	const health = vi.fn(async () => new Response(null, { status: 200 }));
 	const forward = vi.fn(async (_request: Request) => new Response("upstream"));
 	let resolveExit: () => void;
@@ -23,12 +23,20 @@ export function createContainer(running = false, simApiKeys = "key-1,key-2") {
 					rejectExit = reject;
 				}),
 		),
+		// As at runtime, the exit is seen after destroy has returned.
+		destroy: vi.fn(async () => {
+			container.running = false;
+			setTimeout(() => resolveExit?.(), 0);
+		}),
 		getTcpPort: vi.fn(() => ({
 			fetch: (request: Request | string) =>
 				typeof request === "string" ? health() : forward(request),
 		})),
 	};
 	const waitUntil = vi.fn();
+	const put = vi.fn(async (key: string, value: unknown) => {
+		storage.set(key, value);
+	});
 	const env = {
 		CF_ACCOUNT_ID: "account",
 		CF_D1_DATABASE_ID: "database",
@@ -41,6 +49,7 @@ export function createContainer(running = false, simApiKeys = "key-1,key-2") {
 		value: {
 			container,
 			waitUntil,
+			storage: { get: async (key: string) => storage.get(key), put },
 			id: { toString: () => "test-instance" },
 		},
 	});
@@ -50,6 +59,8 @@ export function createContainer(running = false, simApiKeys = "key-1,key-2") {
 	return {
 		object,
 		container,
+		storage,
+		put,
 		health,
 		forward,
 		waitUntil,

@@ -79,6 +79,11 @@ export async function containerKeys(simApiKeys: string): Promise<string> {
 	return derived ? `${simApiKeys},${derived}` : simApiKeys;
 }
 
+/** Tells whether a running container still has today's keys, without storing them. */
+export async function keysFingerprint(keys = ""): Promise<string> {
+	return hex(await crypto.subtle.digest("SHA-256", utf8(keys)));
+}
+
 export class PartyPage extends WorkerEntrypoint<Env> {
 	async fetch(request: Request): Promise<Response> {
 		try {

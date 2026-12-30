@@ -4,6 +4,7 @@ import {
 	containerKeys,
 	FIGHT_PATH,
 	INSTANCE_NAME,
+	keysFingerprint,
 	pageKey,
 	problem,
 } from "./party-page";
@@ -18,6 +19,7 @@ const READINESS_ATTEMPTS = 120;
 const INSTANCE = "standard-4";
 // How many of the party page's fights may run at once, over all visitors. The rest of the executor stays for the owner.
 const PAGE_FIGHTS = 2;
+const KEYS_FINGERPRINT = "keys-fingerprint";
 
 export class SimContainer extends DurableObject<Env> {
 	private starting: Promise<void> | undefined;
@@ -109,6 +111,14 @@ export class SimContainer extends DurableObject<Env> {
 	private async startAndWaitForPort(): Promise<void> {
 		const container = this.ctx.container!;
 		const keys = await containerKeys(this.env.SIM_API_KEYS);
+		const fingerprint = await keysFingerprint(keys);
+		// The container takes its keys at its start only: after a rotation the old ones would go on working.
+		if (container.running && (await this.ctx.storage.get(KEYS_FINGERPRINT)) !== fingerprint) {
+			this.observeExit();
+			await container.destroy();
+			// Until the old container's exit is seen, the new one would not be observed.
+			await this.monitoring;
+		}
 		if (!container.running) {
 			container.start({
 				image: container.images.base,
@@ -123,6 +133,7 @@ export class SimContainer extends DurableObject<Env> {
 					SIM_API_KEYS: keys,
 				},
 			});
+			await this.ctx.storage.put(KEYS_FINGERPRINT, fingerprint);
 		}
 		this.observeExit();
 		await container.setInactivityTimeout(INACTIVITY_TIMEOUT_MS);

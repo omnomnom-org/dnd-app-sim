@@ -1,6 +1,7 @@
 import { createHmac } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import worker from "../src/index";
+import { containerKeys, keysFingerprint } from "../src/party-page";
 import { createContainer } from "./fake-container";
 
 // HMAC-SHA256 of "party-page" with the made-up first key.
@@ -134,7 +135,9 @@ describe("Container lifecycle and proxy", () => {
 	});
 
 	it("preserves method, path, query, body and response", async () => {
-		const { object, forward } = createContainer(true);
+		const { object, forward, storage, container } = createContainer(true);
+		// A container that was started with today's keys.
+		storage.set("keys-fingerprint", await keysFingerprint(await containerKeys("key-1,key-2")));
 		const upstream = new Response("result", {
 			status: 201,
 			headers: { "X-Test": "yes" },
@@ -153,6 +156,8 @@ describe("Container lifecycle and proxy", () => {
 		expect(request.headers.has("host")).toBe(false);
 		expect(await request.text()).toBe("payload");
 		expect(response).toBe(upstream);
+		expect(container.destroy).not.toHaveBeenCalled();
+		expect(container.start).not.toHaveBeenCalled();
 	});
 
 	it("does not replay a failed application request", async () => {
