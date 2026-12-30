@@ -545,8 +545,9 @@ class CourageTest {
                 Skirmish.foe("imp", at(7, 5)));
         assertThat(log.of(CombatEvent.ControlDenied.class)).hasSize(1);
         assertThat(log.of(AbilityUse.class)).filteredOn(RESTORED::equals).hasSize(2);
-        assertThat(log.of(ConditionChange.class)).filteredOn(change -> !change.applied()).extracting(ConditionChange::condition)
-                .containsExactly(Condition.PARALYZED, Condition.POISONED, Condition.CHARMED);
+        // The imp is the dragon's own and stands in the area as well, so only the hero's losses are read.
+        assertThat(log.of(ConditionChange.class)).filteredOn(change -> !change.applied() && HERO.equals(change.target()))
+                .extracting(ConditionChange::condition).containsExactly(Condition.PARALYZED, Condition.POISONED, Condition.CHARMED);
         assertThat(log.of(CombatEvent.Attack.class)).isNotEmpty();
         assertThat(tentacles.isTakenOffBy(monk())).isTrue();
         assertThat(TERRIFIED.isTakenOffBy(monk())).isTrue();

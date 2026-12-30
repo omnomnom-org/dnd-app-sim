@@ -49,6 +49,11 @@ record Burden(Set<Condition> conditions, Limits limits) {
         return !HALF_A_WALK_OR_LESS.containsAll(conditions) || limits.limitMoreThanTheWalk();
     }
 
+    /** Whether the condition is Charmed or Frightened; no condition is neither. */
+    static boolean isOfTheMind(Condition condition) {
+        return CHARM_AND_FEAR.contains(condition);
+    }
+
     /** Whether it makes its bearer Charmed or Frightened. */
     boolean charmsOrFrightens() {
         return !Collections.disjoint(conditions, CHARM_AND_FEAR);

@@ -38,7 +38,8 @@ final class SpellSaves {
      */
     Outcome control(Cast c, SpellKind.Control ctl) {
         Caught caught = caughtBy(c);
-        SavingThrow asked = SavingThrow.against(ctl.save(), c.self().spellSaveDc()).ofMagic(true).withConditionAtStake(true);
+        SavingThrow asked = SavingThrow.against(ctl.save(), c.self().spellSaveDc()).ofMagic(true).withConditionAtStake(true)
+                .withMindAtStake(ctl.condition(), ctl.carrier());
         int affected = control(c, ctl, asked, caught.victims());
         if (!caught.friends().isEmpty()) {
             control(c, ctl, asked, caught.friends());

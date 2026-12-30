@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -27,6 +28,7 @@ import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
+import org.omnomnom.dnd.sim.domain.content.feature.AuraOfProtectionFeature;
 import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
@@ -218,6 +220,18 @@ class OwnSidePolicyTest {
     @CsvSource({"22, Hypnotic Pattern", "23, Shot"})
     void aPatternThatHoldsAFriendCostsHisTurns(int shot, String deed) {
         assertThat(deeds(mage(AFAR, shot, SpellCatalog.HYPNOTIC_PATTERN), cornered(1, sword()), cornered(2, sword()), fighter(STURDY, sword())))
+                .containsExactly(deed);
+    }
+
+    /** Both ogres whole, less the slot: a friend that it cannot charm, by himself or by an aura, is not in the way. */
+    @ParameterizedTest
+    @CsvSource({"false, 52, Hypnotic Pattern", "false, 53, Shot", "true, 52, Hypnotic Pattern", "true, 53, Shot"})
+    void aFriendThatAPatternCannotHoldCostsNothing(boolean byAnAura, int shot, String deed) {
+        CombatantSpec.Builder friend = spec("friend", Side.PARTY, new Cell(38, 1), sword());
+        Combatant proof = new Combatant((byAnAura
+                ? friend.features(List.of(() -> new AuraOfProtectionFeature(Set.of(Condition.CHARMED))))
+                : friend.conditionImmunities(Set.of(Condition.CHARMED))).build());
+        assertThat(deeds(mage(AFAR, shot, SpellCatalog.HYPNOTIC_PATTERN), cornered(1, sword()), cornered(2, sword()), proof))
                 .containsExactly(deed);
     }
 

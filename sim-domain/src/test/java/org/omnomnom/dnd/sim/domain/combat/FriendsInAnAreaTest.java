@@ -14,14 +14,17 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction.TargetState;
+import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent.AbilityUse;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent.CaughtFriends;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.content.feature.AuraOfProtectionFeature;
+import org.omnomnom.dnd.sim.domain.content.feature.CountercharmFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.DarkOnesBlessingFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.EvasionFeature;
+import org.omnomnom.dnd.sim.domain.content.feature.IndomitableFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.SculptSpellsFeature;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterTraits;
 import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
@@ -67,6 +70,10 @@ class FriendsInAnAreaTest {
 
     private static CombatantSpec.Builder hero(String id, Cell at, int bonus) {
         return Skirmish.spec(id, Side.PARTY, HP, at).saveBonuses(Map.of(Ability.DEX, bonus, Ability.WIS, bonus));
+    }
+
+    private static CombatantSpec.Builder indomitable(CombatantSpec.Builder spec) {
+        return spec.resources(List.of(ResourceSpec.longRest(ResourceIds.INDOMITABLE, 1))).features(List.of(() -> new IndomitableFeature(9)));
     }
 
     private static Combatant ogre(Cell at) {
@@ -251,6 +258,53 @@ class FriendsInAnAreaTest {
         skirmish.turnOf(mage, SPEED).castSpell(SpellCatalog.HYPNOTIC_PATTERN, ogre);
         assertThat(elf.heldUntilDamaged()).isFalse();
         assertThat(skirmish.of(CaughtFriends.class)).isEmpty();
+    }
+
+    /** The oath of the paladin near him keeps the charm off, so there is no save of his to make. */
+    @ParameterizedTest
+    @CsvSource({"13, false", "9, true"})
+    void aPaladinsAuraKeepsAPatternOffAFriend(int paladinAt, boolean held) {
+        Combatant mage = new Combatant(mage(at(2, 5), SpellCatalog.HYPNOTIC_PATTERN).build());
+        Combatant fighter = new Combatant(hero(FIGHTER, at(14, 5), NEVER).build());
+        Combatant paladin = new Combatant(hero("paladin", at(paladinAt, 5), ALWAYS)
+                .features(List.of(() -> new AuraOfProtectionFeature(Set.of(Condition.CHARMED)))).build());
+        Combatant ogre = ogre(at(15, 5));
+        Skirmish skirmish = Skirmish.on(OPEN, mage, fighter, paladin, ogre);
+        skirmish.turnOf(mage, SPEED).castSpell(SpellCatalog.HYPNOTIC_PATTERN, ogre);
+        assertThat(fighter.heldUntilDamaged()).isEqualTo(held);
+        assertThat(skirmish.of(CaughtFriends.class)).hasSize(held ? 1 : 0);
+    }
+
+    /**
+     * A pattern "applies the Charmed condition": the friend who fails against it has what he has against a charm, a bard's
+     * Countercharm and then his own Indomitable. The ogre has neither.
+     */
+    @Test
+    void aFriendHasHisMeansAgainstACharm() {
+        Combatant mage = new Combatant(mage(at(2, 5), SpellCatalog.HYPNOTIC_PATTERN).build());
+        Combatant fighter = new Combatant(indomitable(hero(FIGHTER, at(14, 5), NEVER)).build());
+        Combatant bard = new Combatant(hero("bard", at(10, 5), ALWAYS).features(List.of(CountercharmFeature::new)).build());
+        Combatant ogre = ogre(at(15, 5));
+        Skirmish skirmish = Skirmish.on(OPEN, mage, fighter, bard, ogre);
+        skirmish.turnOf(mage, SPEED).castSpell(SpellCatalog.HYPNOTIC_PATTERN, ogre);
+        assertThat(skirmish.of(CombatEvent.AbilityUse.class)).containsExactly(
+                AbilityUse.harmless("bard", "Countercharm", AbilityUse.REACTION),
+                AbilityUse.harmless(FIGHTER, "Indomitable", AbilityUse.NO_COST));
+        assertThat(fighter.heldUntilDamaged()).isTrue();
+    }
+
+    /** A death save failed by damage is no saving throw: a friend who lies has nothing to roll again. */
+    @Test
+    void aDyingFriendInAFireballSpendsNothing() {
+        Combatant mage = new Combatant(mage(at(2, 5), FIREBALL).build());
+        Combatant fighter = new Combatant(indomitable(hero(FIGHTER, at(14, 5), NEVER)).build());
+        fighter.takeDamage(HP);
+        Combatant ogre = ogre(at(15, 5));
+        Skirmish skirmish = Skirmish.on(OPEN, mage, fighter, ogre);
+        skirmish.turnOf(mage, SPEED).castSpell(FIREBALL, ogre);
+        assertThat(fighter.deathFailures()).isEqualTo(1);
+        assertThat(fighter.resourceCount(ResourceIds.INDOMITABLE)).isEqualTo(1);
+        assertThat(skirmish.of(CombatEvent.AbilityUse.class)).isEmpty();
     }
 
     // ---- Sculpt Spells ---------------------------------------------------------------------------
