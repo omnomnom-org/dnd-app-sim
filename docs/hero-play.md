@@ -611,7 +611,7 @@ Since rules version 19. A dragon's Fear takes a hero's turns away, so what the c
 - **"Has no effect while there" is not gone.** Who walks into the aura with a fright is not frightened there: it strikes without Disadvantage, goes where it likes and runs from nobody. The spell lasts all the
   same, its save is repeated at the end of each turn, and one step outside it is frightened again. The log shows none of these steps, for no
   condition came or went. The aura is out while the paladin is Incapacitated, as for its bonus to saves, and nobody who is sent away is in it.
-  It reaches 10 ft at every level that is played; the 30 ft of Aura Expansion come at level 18, and no hero is above 17.
+  It reaches 10 ft at every level: the 30 ft of Aura Expansion (level 18) are not played.
   An aura that is out does not come back by itself (a choice): what would paralyse a paladin for as long as it is Frightened goes on until the fright ends or the aura of another paladin reaches it. No
   monster that is played has such an effect; the chuul's is of that kind, but hangs on a poison.
 - **A friend in a Hypnotic Pattern of its own side** is charmed like anybody (since rules version 23 with all that the

@@ -46,9 +46,12 @@ class, array and gear compiles to (`FillersTest` compares them number for number
 ### Levels
 
 A hero of every class, and every filler, compiles at each level from 1 to 20 (`HeroesAtEveryLevelTest`): Hit Points,
-proficiency bonus, spell slots, uses of the class resources, extra attacks, feat levels and features are those the
-seed gives its class by that level, and each of these heroes fights its level's library once. **A class feature comes
-at its level in the class**, read from the seed (`ClassLevel`): the fixed subclass brings nothing before level 3.
+proficiency bonus, spell slots, uses of the class resources, extra attacks and feat levels are those the seed gives its
+class by that level, and each of these heroes fights its level's library once. **A class feature comes at its level in
+the class**, read from the seed (`ClassLevel`): the fixed subclass brings nothing before level 3. **A hero does not have
+every feature the seed gives by its level**, only those that the simulator plays: what it does not play, up to level 20,
+is listed under [Known gaps](#known-gaps). The sheets of the 12 reference heroes at all 20 levels are recorded in a
+golden file ([porting.md](porting.md#golden-tests)).
 
 No hero holds more prepared spells or cantrips than its class table gives. That binds the paladin and the sorcerer of
 level 1, who prepare two spells. The paladin's are Bless and Cure Wounds; Divine Smite comes at level 2 with Paladin's
@@ -69,7 +72,9 @@ A genome assigns the standard array (15, 14, 13, 12, 10, 8) to the six abilities
 
 1. **A background**: +2 to the highest score and +1 to the second highest (the simulator's assumption, see above).
 2. **An Ability Score Improvement at every level at which the class grants a feat**: +2 to the highest score below 20,
-   or, when that score is 19, +1 to it and +1 to the next highest below 20. No score exceeds 20.
+   or, when that score is 19, +1 to it and +1 to the next highest below 20. These increases take no score above 20.
+3. **Primal Champion** (barbarian, level 20): +4 to Strength and Constitution. **Body and Mind** (monk, level 20): +4
+   to Dexterity and Wisdom. Both to a maximum of 25.
 
 The feat levels are read from the seed: 4, 8, 12, 16 and 19 for every class, with 6 and 14 more for the fighter and
 10 for the rogue. Level 19 is the Epic Boon, which is not modelled and counts as one more increase.
@@ -431,29 +436,38 @@ the class's list or named by the subclass feature's text, and both are read from
   5 points of the pool each) and the same for a poison (**Lay on Hands**, 1). The last two are a choice of what the Bonus
   Action and the pool are for, which the policy would have to learn; the others touch every fight with a saving throw.
   What heroes themselves could frighten with is not played either (Intimidating Presence, Abjure Foes).
-- **What else each class has for a fight, up to level 17, and does not play**, beside what the points above name. The
+- **What else each class has for a fight, up to level 20, and does not play**, beside what the points above name. The
   seed has it as a line of text (the number is the level). *Always on* costs the hero nothing, or a use that nothing
   else here wants, so a class with much of it is weaker in the simulator than at the table; how much weaker is not
   measured. The rest needs a choice that the policy would have to learn, or a rule that is not there.
-  - **Barbarian**: Instinctive Pounce (7), Brutal Strike (9, more at 13 and 17), Retaliation (10).
-  - **Bard**: Bardic Inspiration (1) and what hangs on it: Cutting Words (3), Font of Inspiration (5), Peerless Skill (14).
+  - **Barbarian**: always on is Indomitable Might (18). The rest: Instinctive Pounce (7), Brutal Strike (9, more at 13
+    and 17), Retaliation (10).
+  - **Bard**: Bardic Inspiration (1) and what hangs on it: Cutting Words (3), Font of Inspiration (5), Peerless Skill
+    (14), Superior Inspiration (18). Also Words of Creation (20).
   - **Cleric**: always on are Disciple of Life (3), Blessed Healer (6), Blessed Strikes (7, more at 14) and Supreme
-    Healing (17). The rest: Channel Divinity (2), Preserve Life (3), Sear Undead (5), Divine Intervention (10).
-  - **Druid**: Improved Elemental Fury (15).
-  - **Fighter**: the walk after a Critical Hit (Remarkable Athlete, 3), Tactical Shift (5), Tactical Master (9).
-  - **Monk**: Open Hand Technique (3), Wholeness of Body (6), Fleet Step (11), Quivering Palm (17).
-  - **Paladin**: always on is Sacred Weapon (3), for a use of Channel Divinity. The rest: Faithful Steed (5), Smite of
-    Protection (15).
-  - **Ranger**: always on are Defensive Tactics (7) and Superior Hunter's Prey (11). The rest: Horde Breaker, the other
-    half of Hunter's Prey (3), Tireless (10), Nature's Veil (14), Superior Hunter's Defense (15).
-  - **Rogue**: Supreme Sneak (9), Improved Cunning Strike (11), Devious Strikes (14), Thief's Reflexes (17).
+    Healing (17). The rest: Channel Divinity (2), Preserve Life (3), Sear Undead (5), Divine Intervention (10, more at
+    20).
+  - **Druid**: Improved Elemental Fury (15), Beast Spells (18), Archdruid (20).
+  - **Fighter**: always on is Survivor (18). The rest: the walk after a Critical Hit (Remarkable Athlete, 3), Tactical
+    Shift (5), Tactical Master (9).
+  - **Monk**: Open Hand Technique (3), Wholeness of Body (6), Fleet Step (11), Quivering Palm (17), Superior Defense
+    (18). Uncanny Metabolism (2) and Perfect Focus (15) give Focus Points back at Initiative, and with a Short Rest
+    before every fight none is missing then ([scenarios.md](scenarios.md)).
+  - **Paladin**: always on are Sacred Weapon (3), for a use of Channel Divinity, and Aura Expansion (18). The rest:
+    Faithful Steed (5), Smite of Protection (15), Holy Nimbus (20).
+  - **Ranger**: always on are Defensive Tactics (7), Superior Hunter's Prey (11), Feral Senses (18) and Foe Slayer (20).
+    The rest: Horde Breaker, the other half of Hunter's Prey (3), Tireless (10), Nature's Veil (14), Superior Hunter's
+    Defense (15).
+  - **Rogue**: always on is Elusive (18). The rest: Supreme Sneak (9), Improved Cunning Strike (11), Devious Strikes
+    (14), Thief's Reflexes (17), Stroke of Luck (20).
   - **Sorcerer**: always on is Elemental Affinity (6). The rest: Innate Sorcery (1), turning spell slots into Sorcery
     Points and back (Font of Magic, 2), the Metamagic beside Quickened Spell (2), Sorcery Incarnate (7), Dragon Wings
-    (14).
+    (14), Dragon Companion (18), Arcane Apotheosis (20).
   - **Warlock**: always on is Fiendish Resilience (10). The rest: the Invocations beside Agonizing Blast (1), Mystic
-    Arcanum (11), Hurl Through Hell (14).
-  - **Wizard**: always on are Potent Cantrip (3) and Empowered Evocation (10). The rest: Sculpt Spells (6), Overchannel
-    (14).
+    Arcanum (11), Hurl Through Hell (14). Magical Cunning (2) and Eldritch Master (20), which hangs on it, give Pact
+    Magic slots back, and with a Short Rest before every fight none is missing ([scenarios.md](scenarios.md)).
+  - **Wizard**: always on are Potent Cantrip (3) and Empowered Evocation (10). The rest: Overchannel (14), Spell Mastery
+    (18), Signature Spells (20).
 - **The turn policy does not know Great Weapon Fighting**: it values the weapon at its plain average.
 - **Hex is all the warlock's slots can do against the iron golem**, which is immune to fire, to psychic damage and to
   charms and which parties of three and six meet at level 17. Against the stone golem its Fiend fire spells are left as
