@@ -519,6 +519,22 @@ class FriendsInAnAreaTest {
         assertThat(kobold.hp()).isLessThan(HP);
     }
 
+    /** Whoever stands in his own sphere is one of his own: what comes to him later is logged as that too. */
+    @Test
+    void whatComesLaterToTheUserItselfIsNoSuccessEither() {
+        SaveAction acid = new SaveAction("Acid", SaveAction.Cost.ACTION, new Area.Sphere(10, 60), Ability.DEX, 15, Dice.of(0, 1, 1),
+                DamageType.ACID, List.of(), false, false, new SaveAction.Usage.AtWill(), List.of(), null,
+                SpellMark.at(4).hurtingLater(new ExtraDamage(Dice.of(0, 1, 7), DamageType.ACID)));
+        Combatant dragon = new Combatant(Skirmish.spec("dragon", Side.ENEMY, HP, at(5, 5)).saveActions(List.of(acid))
+                .saveBonuses(Map.of(Ability.DEX, NEVER)).build());
+        Combatant hero = new Combatant(hero(FIGHTER, at(6, 5), NEVER).build());
+        List<CombatEvent> seen = new ArrayList<>();
+        Map<String, TurnPolicy> policies = Map.of("dragon", turn -> turn.useSaveAction(acid, dragon.position()));
+        Encounter.builder(OPEN, List.of(dragon, hero), new LabeledRandom(3))
+                .policyFor(c -> policies.getOrDefault(c.id(), TurnPolicy.IDLE)).sink(seen::add).build().run(2);
+        assertThat(seen.stream().filter(CaughtFriends.class::isInstance)).contains(new CaughtFriends("dragon", "Acid", 1, 7, 7));
+    }
+
     /** The log says what the damage came to and, apart from that, what of it there were Hit Points to take. */
     @Test
     void whatAMonsterDoesToItsOwnIsLoggedAsDealtAndAsTaken() {

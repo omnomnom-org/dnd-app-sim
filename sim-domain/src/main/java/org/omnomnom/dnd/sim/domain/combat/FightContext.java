@@ -80,13 +80,13 @@ final class FightContext {
 
     /**
      * Log what something that {@code source} did earlier costs {@code bearer} on its own turn, under the name of the attack, action or
-     * spell it came with. What it costs one of its own side is no success of the source's.
+     * spell it came with. What it costs one of its own side, the source itself among them, is no success of the source's.
      *
      * @param up whether the bearer had Hit Points to lose; what one at 0 takes is a failed death save, and in no figure
      */
     void logTurnCost(Combatant source, Combatant bearer, String name, boolean up, Dealt dealt) {
         Dealt felt = up ? dealt : Dealt.NOTHING;
-        boolean itsOwn = source != bearer && source.side() == bearer.side();
+        boolean itsOwn = source.side() == bearer.side();
         log(itsOwn
                 ? new CombatEvent.CaughtFriends(source.id(), name, 1, felt.damage(), felt.taken())
                 : new CombatEvent.AbilityUse(source.id(), name, CombatEvent.AbilityUse.NO_COST, up ? 1 : 0, felt.damage(), felt.taken()));
