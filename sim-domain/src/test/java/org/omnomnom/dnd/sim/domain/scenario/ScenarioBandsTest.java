@@ -7,6 +7,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -97,9 +99,21 @@ class ScenarioBandsTest {
     /**
      * The party libraries without a monster that attacks an area, written down so that they are seen. Four characters of
      * level 5 have a budget at High, and of level 17 at Moderate, that buys no monster with an area from the roster
-     * (docs/scenarios.md, "What stays weak").
+     * (docs/scenarios.md, "What stays weak"). The parties of one and two are in no evaluation.
      */
-    private static final Set<PartyLibrary> WITHOUT_AN_AREA = Set.of(new PartyLibrary(5, 4), new PartyLibrary(17, 4));
+    private static final Set<PartyLibrary> WITHOUT_AN_AREA = Set.of(new PartyLibrary(5, 4), new PartyLibrary(17, 4),
+            new PartyLibrary(3, 1), new PartyLibrary(5, 1), new PartyLibrary(11, 1), new PartyLibrary(3, 2), new PartyLibrary(17, 2));
+
+    @Test
+    void thePartyLibrariesWithoutAnAreaAreTheseAndNoOthers() {
+        Map<Double, Integer> xpByCr = source.xpByChallengeRating();
+        Set<PartyLibrary> without = Stream.of(3, 5, 11, 17)
+                .flatMap(level -> IntStream.rangeClosed(1, 6).mapToObj(size -> new PartyLibrary(level, size)))
+                .filter(library -> !kinds(PartyScenarios.load(monsters, xpByCr, library.partySize(), library.level()).stream()
+                        .map(PartyScenario::plan).toList()).contains(MonsterRoster.Kind.AREA))
+                .collect(Collectors.toSet());
+        assertThat(without).as("say it in docs/scenarios.md when one closes or opens").isEqualTo(WITHOUT_AN_AREA);
+    }
 
     /** A library of melee monsters only would reward armor and nothing else; one without an area never tests a save. */
     @ParameterizedTest

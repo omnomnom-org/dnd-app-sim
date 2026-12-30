@@ -128,7 +128,8 @@ An encounter becomes a scenario only with **an honest label**: it must spend mor
 difficulty one step down for the same party (`moderate` more than Low, `high` more than Moderate, `low` more than
 `easy`; `easy` has no floor). Where the challenge ratings are too coarse to spend more, the scenario is left out
 rather than labelled above what it is. That is why level 3 has two `easy` scenarios and not four, why a lone hero of
-level 3 has no single monster at High, and why a party of one has fewer party scenarios than a larger party.
+level 3 has no single monster at High, and why a party of one has fewer party scenarios than a larger party at every
+level but 17.
 
 **No library holds two encounters of the same monsters, and no check is needed for it.** Two difficulties of one
 shape that take the same monsters spend the same XP; that XP is within the lower difficulty's budget, which is at
@@ -1105,7 +1106,8 @@ Library mean win rates and dead cells at the runs of the tables above, on the sa
 - **A default party evaluation plays each scenario of levels 5 and 17 twice as often,** 24 runs for 12, so it plays the 216
   fights of before. A request that names `runs` gets those.
 - **The day is the same four fights at every level.**
-- **A party of four at level 5 meets no monster that attacks an area** ([What stays weak](#what-stays-weak)).
+- **A party of four at level 5 and a party of two at level 17 meet no monster that attacks an area any more**
+  ([What stays weak](#what-stays-weak)).
 - **Results of version 2 are not comparable,** at any level: `libraryVersion` is one number for everything, so the day cannot be
   added to a report of version 2 (`409 report-outdated`).
 
@@ -1211,8 +1213,11 @@ when a change moved a fight.
    - only when a level leaves a limit at the runs of the tables above, or is measured to leave it with a change that is
      decided;
    - only by whole difficulties of the book, never by the shape of an encounter or by a monster;
-   - only by the decision of the owner of the project.
-3. With the decision, raise `LibraryVersion.CURRENT`, record the golden files, and put the new tables on this page. If no set
+   - only by the decision of the owner of the project. If several sets put the level inside every limit, the owner sees all of
+     them with their figures, first the one that changes the fewest difficulties.
+3. If a level leaves a limit at the runs of the test and is inside it at the runs of the tables, that is the chance of few runs.
+   Then the test plays more runs for that library, as it does for the parties of levels 5 and 17; the knob and the band stay.
+4. With the decision, raise `LibraryVersion.CURRENT`, record the golden files, and put the new tables on this page. If no set
    of difficulties puts the level inside every limit, say so to the owner.
 
 **The sets of levels 3, 5 and 17 were turned ahead of a change.** With the difficulties of the other levels their libraries are
@@ -1276,8 +1281,12 @@ The rule is not tuned, so some of its fights are poor tests. They are listed her
 - **A party of four meets no monster that attacks an area at levels 5 and 17.** At level 5 its budget at High buys ettins, ogres
   and an earth elemental with berserkers, at level 17 its budget at Moderate remorhazes, medusas and a purple worm with
   tyrannosaurs; none has an action that forces a save against damage on an area (the medusa's gaze is a cone, and does no
-  damage), and the level's one difficulty gives that party no other fight. Every other party library, and the solo libraries
-  from level 11, hold one. `ScenarioBandsTest` asserts these two gaps as they are, so that it is seen when one closes.
+  damage), and the level's one difficulty gives that party no other fight. Of the smaller parties, which no evaluation plays, a party
+  of two meets none at levels 3 and 17 and a party of one none at levels 3, 5 and 11. Every other party library, and the solo
+  libraries from level 11, hold one. `ScenarioBandsTest` asserts these seven gaps as they are, so that it is seen when one closes
+  or another opens.
+- **Two of the High fights of a lone hero at level 3 tell little:** four black bears are beaten 0.05 of the time and a bugbear warrior with
+  two scouts 0.04, by the best hero 0.20 and 0.16.
 - **A lone bard is the weakest build at every level:** 0.21, 0.22, 0.18 and 0.06. Alone it has a crossbow, shot with
   Disadvantage beside an enemy since rules version 6, and Vicious Mockery, which takes few
   Hit Points. Until rules version 4 it held a single monster in a Hypnotic Pattern and hit it all the while; by the spell's

@@ -350,7 +350,7 @@ attack is worth is worked out once in a choice and passed on.
 - **Status codes**: `400` covers anything the schema forbids (types, bounds, enums, `exactly one of enemies or scenarioId`,
   a build without a genome); `422` covers well-formed requests that cannot be honored. The 422 `code` values in use are
   `unsupported-level`, `unknown-monster`, `monster-has-no-attacks`, `over-capacity`, `unknown-scenario`,
-  `retired-scenario` (an id of the libraries before the encounter rule), `unknown-map`,
+  `retired-scenario` (an id that a library had and has no longer), `unknown-map`,
   `map-mismatch`, `duplicate-id`, `reserved-id` (a party id starting with `enemy-`), `invalid-log-run`, `unknown-weapon`, `unknown-armor`, `invalid-ability-assignment`
   and `unknown-role`; `409 report-outdated` is described under "Comparing two results". The 400 codes are `invalid-request` (with `errors[]`) and `malformed-json`. Spring's own client errors keep
   their status as problems: `404 not-found`, `405 method-not-allowed` (with `Allow`), `415 unsupported-media-type`,

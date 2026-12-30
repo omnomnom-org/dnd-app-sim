@@ -429,8 +429,8 @@ creature at 0 Hit Points saves too, and may be immune from then on, but nothing 
 **What burns around a monster is not built.** "At the end of each of the balor's turns, each creature in a 5-foot Emanation
 originating from the balor takes 13 (3d8) Fire damage": the Fire Aura of the balor, the azer sentinel, the salamander and
 the fire elemental (10 ft), and the remorhaz's Heat Aura. Nobody saves, so it is damage for everybody who fights near the
-monster, and it makes these monsters much harder: the party library of level 17, which holds six packs of remorhazes, is
-won 0.26 of the time with it and 0.37 without. How hard those fights are to be is a decision about difficulty that is
+monster, and it makes these monsters much harder: the party library of level 17, which held six packs of remorhazes until library
+version 3 and holds three since, was won 0.26 of the time with it and 0.37 without (library version 2). How hard those fights are to be is a decision about difficulty that is
 still open, and until it is taken the five traits are gaps.
 
 **What comes off rolls and off the Armor Class** (`Limits.Penalties`, since rules version 18). Ten rows of the dragons:
@@ -1724,9 +1724,10 @@ golden files it moves (see [Golden tests](#golden-tests)).
   also "if someone else uses an action to shake the creature out of its stupor", and nobody does that yet, no hero and no
   monster. With it a creature gives its action for an ally whose turn is worth at least as much, and walks up to that
   ally. That makes the fights harder in which a party stands only because its casters hold many monsters at once. In the
-  party library of level 17, at the runs of its test, parties win 0.360 of the time with it and 0.363 without, the best
-  and the worst build are 0.215 apart with it and 0.250 without, and 7 of the 18 fights are always lost or always won
-  with it, against 4 without; the test allows 6. The two that it takes from everybody are 18 frost giants and 18 medusas.
+  party library of level 17 as it was in library version 2, at the runs of its test, parties won 0.360 of the time with it and
+  0.363 without, the best and the worst build were 0.215 apart with it and 0.250 without, and 7 of the 18 fights were always lost
+  or always won with it, against 4 without; the test allowed 6. The two that it took from everybody were 18 frost giants, which are in
+  that library no more, and 18 medusas. It has not been measured on the present library.
   How hard those are to be is a decision about difficulty that is still open, as it is for what burns around a monster.
 - **Known of conditions, and not built.**
   - No policy sees more in an attack than its damage: the earth elementals knock each other's targets down.

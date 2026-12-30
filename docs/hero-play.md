@@ -838,7 +838,7 @@ guardians, for 0.98 before. A single adult or ancient dragon is harder than it w
 [scenarios.md](scenarios.md#what-the-dragons-spells-changed).
 
 **What meets fear, charm and poison** (rules version 19) decided no fight of a hero alone: at level 17 a druid is not poisoned by a hezrou any more and a monk rids itself of that,
-and each wins as often as before. Of the parties' fights in the libraries a few with a white dragon in them have another winner, and now and then a monk's with an iron golem and four bone devils (10 of 2,000). The barbarian has
+and each wins as often as before. Of the parties' fights in the libraries a few with a white dragon in them have another winner, and now and then a monk's with an iron golem and four bone devils (10 of 2,000; that fight went with library version 3). The barbarian has
 its fight back: with four shield guardians beside the dragon its party of three wins 0.96 of the time, for 0.86 before. The other parties hardly move. Among single monsters against four heroes the dragons that cast Fear are the ones that get
 easier. Two adult white dragons at level 17 lose 0.81 of the fights, for 0.78 before, and against a barbarian's party 0.95 for 0.57: [scenarios.md](scenarios.md#what-meets-fear-charm-and-poison-changed).
 
