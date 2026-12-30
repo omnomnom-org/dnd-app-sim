@@ -201,13 +201,17 @@ final class Rolls {
             return 1;
         }
         Terms terms = termsOf(saver, save, Circumstances.NONE);
-        Optional<SaveReroll> again = save.turnAtStake() && saver.hp() > 0 ? helpFor(saver, save).map(Help::again) : Optional.empty();
-        List<Dice> dice = saver.buffSaveBonuses().stream().map(BuffBonus::dice).toList();
-        return overEveryFall(dice, buffs -> {
-            Terms with = terms.plus(buffs);
-            double fails = 1 - AttackResolver.chanceSaveSucceeds(with.params());
-            return again.map(more -> fails * (1 - AttackResolver.chanceSaveSucceeds(with.again(more)))).orElse(fails);
-        });
+        Help help = save.turnAtStake() && saver.hp() > 0 ? helpFor(saver, save) : null;
+        SaveReroll again = help == null ? null : help.again();
+        List<BuffBonus> buffs = saver.buffSaveBonuses();
+        return buffs.isEmpty() ? failing(terms, again)
+                : overEveryFall(buffs.stream().map(BuffBonus::dice).toList(), rolled -> failing(terms.plus(rolled), again));
+    }
+
+    /** How likely a save on these terms is failed, {@code again} being the new roll that a failure is given, or null. */
+    private static double failing(Terms terms, SaveReroll again) {
+        double fails = 1 - AttackResolver.chanceSaveSucceeds(terms.params());
+        return again == null ? fails : fails * (1 - AttackResolver.chanceSaveSucceeds(terms.again(again)));
     }
 
     /** The mean of {@code of} over every way these dice can fall, asked with their sum. */
@@ -256,31 +260,36 @@ final class Rolls {
      * seed "the save" is "rerolled": the new roll counts.
      */
     private SaveResult helped(SaveResult failed, String streamLabel, Combatant saver, SavingThrow save, Terms terms) {
-        Optional<Help> help = helpFor(saver, save);
-        if (help.isEmpty()) {
+        Help help = helpFor(saver, save);
+        if (help == null) {
             return failed;
         }
-        SaveReroll again = help.get().again();
-        ctx.reactions().spend(help.get().helper());
-        ctx.log(CombatEvent.AbilityUse.harmless(help.get().helper().id(), again.name(), CombatEvent.AbilityUse.REACTION));
+        SaveReroll again = help.again();
+        ctx.reactions().spend(help.helper());
+        ctx.log(CombatEvent.AbilityUse.harmless(help.helper().id(), again.name(), CombatEvent.AbilityUse.REACTION));
         return AttackResolver.resolveSave(ctx.rng().stream(streamLabel + HELPED_SUFFIX), terms.again(again));
     }
 
     private record Help(Combatant helper, SaveReroll again) {}
 
-    /** Who would use its Reaction to have {@code saver} roll this save again, and what it gives; the first in roster order. */
-    private Optional<Help> helpFor(Combatant saver, SavingThrow save) {
-        for (Combatant helper : ctx.roster().consciousSide(saver)) {
-            if (Conditions.canReact(helper) && ctx.reactions().available(helper)) {
-                int distanceFt = ctx.distanceFt(helper, saver);
-                Optional<SaveReroll> again = helper.features().stream()
-                        .flatMap(f -> f.rerollsForAnAlly(helper, save, distanceFt).stream()).findFirst();
-                if (again.isPresent()) {
-                    return Optional.of(new Help(helper, again.get()));
-                }
+    /** Who would use its Reaction to have {@code saver} roll this save again, and what it gives; the first in roster order, or null. */
+    private Help helpFor(Combatant saver, SavingThrow save) {
+        return ctx.roster().firstOfItsSide(saver, helper -> offerOf(helper, saver, save));
+    }
+
+    /** What {@code helper} gives by the first of its features that has something, if it has a Reaction to give it with; else null. */
+    private Help offerOf(Combatant helper, Combatant saver, SavingThrow save) {
+        if (helper.features().isEmpty()) {
+            return null;
+        }
+        int distanceFt = ctx.distanceFt(helper, saver);
+        for (Feature f : helper.features()) {
+            Optional<SaveReroll> again = f.rerollsForAnAlly(helper, save, distanceFt);
+            if (again.isPresent()) {
+                return Conditions.canReact(helper) && ctx.reactions().available(helper) ? new Help(helper, again.get()) : null;
             }
         }
-        return Optional.empty();
+        return null;
     }
 
     /**

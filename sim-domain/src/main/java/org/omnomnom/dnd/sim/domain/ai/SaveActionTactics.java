@@ -466,9 +466,13 @@ final class SaveActionTactics {
 
     /** The damage a creature in the area is expected to take. What a spell does later it does to whoever failed. */
     static double expectedDamage(Outlook outlook, SaveAction action, Combatant victim) {
+        double damage = action.averageDamageTo(victim);
+        double later = action.averageLaterDamageTo(victim);
+        if (damage == 0 && later == 0) {
+            return 0;
+        }
         boolean evades = action.halfOnSuccess() && victim.evades(action.save());
-        return expected(action, action.averageDamageTo(victim), action.averageLaterDamageTo(victim), chanceToFail(outlook, action, victim),
-                evades);
+        return expected(action, damage, later, chanceToFail(outlook, action, victim), evades);
     }
 
     /** The same where there is nobody to ask how likely the save is failed: at the assumed chance. */

@@ -5,6 +5,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.Side;
@@ -49,6 +50,22 @@ final class Roster {
             }
         }
         return Collections.unmodifiableList(out);
+    }
+
+    /**
+     * What {@code of} makes of the first conscious one on {@code self}'s side, itself included, that it makes something of; null when
+     * it makes nothing of any. A loop that builds no list: the policy asks this of every save it weighs.
+     */
+    <T> T firstOfItsSide(Combatant self, Function<Combatant, T> of) {
+        for (Combatant c : combatants) {
+            if (c.side() == self.side() && c.isInTheFight()) {
+                T found = of.apply(c);
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
     }
 
     /** Whether that side has anybody left who stands, or will when it is back. */
@@ -116,13 +133,17 @@ final class Roster {
             return 0;
         }
         int best = 0;
+        // Whether it can act is asked last, of the few that have something to give: the policy asks this of every save it weighs.
         for (Combatant p : combatants) {
-            if (p.side() != target.side() || !Conditions.canAct(p)) {
+            if (p.side() != target.side() || p.features().isEmpty()) {
                 continue;
             }
             int distanceFt = GridMath.distanceFt(p.position(), target.position(), cellFt);
             for (Feature f : p.features()) {
-                best = Math.max(best, f.allySaveBonus(p, target, distanceFt));
+                int bonus = f.allySaveBonus(p, target, distanceFt);
+                if (bonus > best && Conditions.canAct(p)) {
+                    best = bonus;
+                }
             }
         }
         return best;
