@@ -3,8 +3,10 @@ package org.omnomnom.dnd.sim.domain.scenario;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -29,6 +31,10 @@ class ScenarioTest {
     static SqliteContentSource source;
     static MonsterCatalog monsters;
     static Map<Integer, List<Scenario>> library;
+
+    private static final List<Difficulty> EASY_TO_MODERATE = List.of(Difficulty.EASY, Difficulty.LOW, Difficulty.MODERATE);
+    private static final List<Difficulty> EASY_TO_HIGH = List.of(Difficulty.EASY, Difficulty.LOW, Difficulty.MODERATE, Difficulty.HIGH);
+    private static final List<Difficulty> MODERATE_AND_HIGH = List.of(Difficulty.MODERATE, Difficulty.HIGH);
 
     @BeforeAll
     static void open() {
@@ -87,8 +93,8 @@ class ScenarioTest {
 
     @Test
     void everyLevelHasItsOwnLibraryInAllFourShapes() {
-        assertThat(library.get(3)).hasSize(10);
-        assertThat(library.get(5)).hasSize(10);
+        assertThat(library.get(3)).hasSize(13);
+        assertThat(library.get(5)).hasSize(14);
         assertThat(library.get(11)).hasSize(12);
         assertThat(library.get(17)).hasSize(12);
         for (int level : new int[] {3, 5, 11, 17}) {
@@ -97,7 +103,7 @@ class ScenarioTest {
             assertThat(set).isNotEmpty().allSatisfy(s -> {
                 assertThat(s.id()).isEqualTo("solo-l" + level + "-" + s.shape().code() + "-" + s.difficulty().code());
                 assertThat(s.level()).isEqualTo(level);
-                assertThat(s.difficulty()).isIn(ScenarioLibrary.DIFFICULTIES);
+                assertThat(s.difficulty()).isIn(ScenarioLibrary.difficulties(level));
                 assertThat(s.budget()).isEqualTo(XpBudget.perCharacter(level, s.difficulty()));
                 assertThat(s.xp()).isPositive().isLessThanOrEqualTo(s.budget());
                 assertThat(s.mapId()).isEqualTo(s.shape() == Shape.SINGLE || s.shape() == Shape.SWARM ? "open-field" : "corridor-chokepoint");
@@ -159,6 +165,61 @@ class ScenarioTest {
         assertThat(troll.name()).isEqualTo("Troll");
         assertThat(troll.attacks()).isNotEmpty();
         assertThat(troll.extraAttacks()).isEqualTo(2); // Rend x3
+    }
+
+    @Test
+    void theSetOfDifficultiesGoesByTheLevel() {
+        for (int level = 1; level <= 20; level++) {
+            assertThat(ScenarioLibrary.difficulties(level)).as("solo, level %d", level).containsExactlyElementsOf(
+                    level == 3 || level == 5 ? EASY_TO_HIGH : EASY_TO_MODERATE);
+            assertThat(PartyScenarios.difficulties(level)).as("party, level %d", level).containsExactlyElementsOf(switch (level) {
+                case 5 -> List.of(Difficulty.HIGH);
+                case 17 -> List.of(Difficulty.MODERATE);
+                default -> MODERATE_AND_HIGH;
+            });
+        }
+    }
+
+    /** High for a lone hero of level 3 and 5 adds fights and takes none, so the day keeps the fights it had without it. */
+    @Test
+    void theDayKeepsItsFightsAtEveryLevel() {
+        MonsterRoster roster = MonsterRoster.load(monsters, source.xpByChallengeRating());
+        for (int level = 1; level <= 20; level++) {
+            List<EncounterRule.Plan> before = EncounterRule.soloLibrary(roster, level, EASY_TO_MODERATE);
+            List<String> lowestOfEachShape = EncounterRule.SOLO_SHAPES.stream()
+                    .flatMap(shape -> before.stream().filter(p -> p.shape() == shape).limit(1))
+                    .map(EncounterRule.Plan::id)
+                    .toList();
+            assertThat(ScenarioLibrary.day(ScenarioLibrary.load(monsters, source.xpByChallengeRating(), level)))
+                    .as("level %d", level).extracting(Scenario::id).isNotEmpty().containsExactlyElementsOf(lowestOfEachShape);
+        }
+    }
+
+    /**
+     * What a library had and has no longer is retired, so a client is told so, and nothing that a library still has is.
+     * The sets the libraries had before are written out here.
+     */
+    @Test
+    void anIdThatALibraryHasNoLongerIsRetiredAndNoneThatItHasIs() {
+        MonsterRoster roster = MonsterRoster.load(monsters, source.xpByChallengeRating());
+        Set<String> had = new HashSet<>();
+        Set<String> has = new HashSet<>();
+        for (int level = 1; level <= 20; level++) {
+            had.addAll(ids(EncounterRule.soloLibrary(roster, level, EASY_TO_MODERATE)));
+            has.addAll(ids(EncounterRule.soloLibrary(roster, level, ScenarioLibrary.difficulties(level))));
+            for (int size = 1; size <= 6; size++) {
+                had.addAll(ids(EncounterRule.partyLibrary(roster, level, size, MODERATE_AND_HIGH)));
+                has.addAll(ids(EncounterRule.partyLibrary(roster, level, size, PartyScenarios.difficulties(level))));
+            }
+        }
+        assertThat(has).isNotEmpty().doesNotContainAnyElementsOf(RetiredScenarios.IDS);
+        had.removeAll(has);
+        assertThat(had).containsExactlyInAnyOrder("party-l5-pack-moderate", "party-l5-swarm-moderate", "party-l5-mixed-moderate",
+                "party-l17-pack-high", "party-l17-swarm-high", "party-l17-mixed-high").isSubsetOf(RetiredScenarios.IDS);
+    }
+
+    private static List<String> ids(List<EncounterRule.Plan> plans) {
+        return plans.stream().map(EncounterRule.Plan::id).toList();
     }
 
     @Test
@@ -234,10 +295,10 @@ class ScenarioTest {
 
     @Test
     void aPartyEncounterIsSizedForThePartysOwnBudget() {
-        // Level 5 at Moderate is 750 XP a member; a swarm is two to three a member.
-        assertThat(slugs(party(3, 5, "party-l5-swarm-moderate").plan())).hasSize(9).containsOnly("bugbear-warrior");
-        assertThat(slugs(party(4, 5, "party-l5-swarm-moderate").plan())).hasSize(12).containsOnly("bugbear-warrior");
-        assertThat(slugs(party(6, 5, "party-l5-swarm-moderate").plan())).hasSize(18).containsOnly("bugbear-warrior");
+        // Level 5 at High is 1,100 XP a member; a swarm is two to three a member.
+        assertThat(slugs(party(3, 5, "party-l5-swarm-high").plan())).hasSize(7).containsOnly("ogre");
+        assertThat(slugs(party(4, 5, "party-l5-swarm-high").plan())).hasSize(9).containsOnly("ogre");
+        assertThat(slugs(party(6, 5, "party-l5-swarm-high").plan())).hasSize(14).containsOnly("ogre");
         for (int size = 1; size <= 6; size++) {
             for (int level : new int[] {3, 5, 11, 17}) {
                 int members = size;
@@ -245,16 +306,20 @@ class ScenarioTest {
                     assertThat(s.id()).isEqualTo("party-l" + level + "-" + s.shape().code() + "-" + s.difficulty().code());
                     assertThat(s.level()).isEqualTo(level);
                     assertThat(s.partySize()).isEqualTo(members);
-                    assertThat(s.difficulty()).isIn(PartyScenarios.DIFFICULTIES);
+                    assertThat(s.difficulty()).isIn(PartyScenarios.difficulties(level));
                     assertThat(s.budget()).isEqualTo(members * XpBudget.perCharacter(level, s.difficulty()));
                     assertThat(s.xp()).isPositive().isLessThanOrEqualTo(s.budget());
                     assertThat(s.plan()).hasSizeLessThanOrEqualTo(18).hasSameSizeAs(s.enemyCells());
                 });
             }
         }
-        // Every party of two to six has all six scenarios; a party of one lacks those a leader and one follower cannot make.
-        assertThat(party(2, 3)).hasSize(6);
-        assertThat(party(6, 17)).hasSize(6);
+        // Every party of two to six has every shape at every difficulty of the level; a party of one lacks those a leader and
+        // one follower cannot make.
+        for (int size = 2; size <= 6; size++) {
+            for (int level : new int[] {3, 5, 11, 17}) {
+                assertThat(party(size, level)).as("party of %d, level %d", size, level).hasSize(3 * PartyScenarios.difficulties(level).size());
+            }
+        }
         assertThat(party(1, 3)).hasSize(4);
     }
 

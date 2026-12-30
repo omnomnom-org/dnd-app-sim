@@ -25,10 +25,22 @@ import org.omnomnom.dnd.sim.domain.scenario.PartyTemplate;
  */
 public final class PartyEvaluator {
 
+    /** The runs of a scenario when nobody asks for a number, at a level whose party libraries have two difficulties. */
     public static final int DEFAULT_RUNS_PER_SCENARIO = 12;
     public static final int ROUND_CAP = 50;
 
+    /** The default runs of one shape at a level, shared among the difficulties that the level's party libraries have. */
+    private static final int DEFAULT_RUNS_PER_SHAPE = 2 * DEFAULT_RUNS_PER_SCENARIO;
+
     private PartyEvaluator() {}
+
+    /**
+     * The runs of a scenario of a level when nobody asks for a number. Where a party's library has one difficulty in
+     * place of two it has half the scenarios, and each is played twice as often: a build is compared on as many fights.
+     */
+    public static int defaultRunsPerScenario(int level) {
+        return DEFAULT_RUNS_PER_SHAPE / PartyScenarios.difficulties(level).size();
+    }
 
     /** The harness assets for one hero level, built once and immutable afterwards. */
     public record Harness(Map<Role, Fillers.Filler> fillers, Map<Integer, List<PartyScenario>> scenariosByPartySize) {
@@ -46,10 +58,17 @@ public final class PartyEvaluator {
             }
             return new Harness(fillers, bySize);
         }
+
+        /** The default runs of the level that the scenarios were built for. A harness without scenarios has no runs at all. */
+        private int defaultRuns() {
+            return scenariosByPartySize.values().stream().flatMap(List::stream).findFirst()
+                    .map(s -> defaultRunsPerScenario(s.level()))
+                    .orElse(DEFAULT_RUNS_PER_SCENARIO);
+        }
     }
 
     public static PartyEvalResult evaluate(Function<String, Combatant> heroFactory, Harness harness) {
-        return evaluate(heroFactory, harness, Role.CONTROLLER, PartyTemplate.ALL, DEFAULT_RUNS_PER_SCENARIO);
+        return evaluate(heroFactory, harness, Role.CONTROLLER, PartyTemplate.ALL, harness.defaultRuns());
     }
 
     public static PartyEvalResult evaluate(

@@ -75,8 +75,10 @@ until the D1 report store lands.
   with counts, or a library `scenarioId`, never both. A library scenario is built for the request's level
   and, for a party, for the number of party members: `GET /content/scenarios?level=&partySize=` lists the
   ids with their monsters, XP and budget (`partySize` 1 to 6, 4 unless given). The ids are
-  `<solo|party>-l<level>-<shape>-<difficulty>`; the ids of the hand-written libraries before them
-  (`horde`, `boss-young-dragon`, `l3-pair-goblins`, ...) are `422 retired-scenario`, and
+  `<solo|party>-l<level>-<shape>-<difficulty>`, and which difficulties there are
+  [goes by the level](../scenarios.md#which-difficulties-make-a-library). An id that a library had and has no longer
+  is `422 retired-scenario`: those of the hand-written libraries (`horde`, `boss-young-dragon`, `l3-pair-goblins`,
+  ...) and the six party ids of levels 5 and 17 that went with library version 3.
   [../scenarios.md](../scenarios.md#the-retired-scenarios-for-a-client-that-wants-one-back) lists their
   monsters for a client that wants to send them as `enemies`.
 - `MemberStats.survivalRate` counts a member that is not dead, so one at 0 Hit Points survived;
@@ -304,7 +306,8 @@ The service is **closed by default**.
   Besides the per-field ceilings (runs, days, population, generations, evaluation runs) an optimization is bounded by
   `optimize-max-fights`, an upper bound on the fights it can simulate (population x (generations + 1) x evaluation runs x
   scenarios; repeated genomes are cached, so real work is usually far less). Defaulted values count: an `eval` without
-  `runs` is checked at its default (16 solo, 12 party) runs per scenario.
+  `runs` is checked at its default runs per scenario (16 solo; 12 party, and 24 at levels 5 and 17, whose party
+  libraries have half the scenarios).
 - **Not provided**: per-key authorization (all keys are equal), user identity, TLS (terminate it at the proxy) and
   request signing. Swagger UI is off outside the `local` profile because a browser cannot send the key header; the
   OpenAPI document is generated at `/v3/api-docs` behind the key.
@@ -347,7 +350,7 @@ attack is worth is worked out once in a choice and passed on.
 - **Status codes**: `400` covers anything the schema forbids (types, bounds, enums, `exactly one of enemies or scenarioId`,
   a build without a genome); `422` covers well-formed requests that cannot be honored. The 422 `code` values in use are
   `unsupported-level`, `unknown-monster`, `monster-has-no-attacks`, `over-capacity`, `unknown-scenario`,
-  `retired-scenario` (an id of the libraries before the encounter rule), `unknown-map`,
+  `retired-scenario` (an id that a library had and has no longer), `unknown-map`,
   `map-mismatch`, `duplicate-id`, `reserved-id` (a party id starting with `enemy-`), `invalid-log-run`, `unknown-weapon`, `unknown-armor`, `invalid-ability-assignment`
   and `unknown-role`; `409 report-outdated` is described under "Comparing two results". The 400 codes are `invalid-request` (with `errors[]`) and `malformed-json`. Spring's own client errors keep
   their status as problems: `404 not-found`, `405 method-not-allowed` (with `Allow`), `415 unsupported-media-type`,
