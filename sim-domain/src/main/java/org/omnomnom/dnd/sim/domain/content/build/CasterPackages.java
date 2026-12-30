@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
 import org.omnomnom.dnd.sim.domain.combat.FeatureFactory;
 import org.omnomnom.dnd.sim.domain.combat.Recharge;
@@ -33,6 +35,8 @@ final class CasterPackages {
 
     /** The seed's feature that holds the Fiend patron's table of always-prepared spells. */
     private static final String FIEND_SPELLS = "fiend-patron-fiend-spells";
+    private static final String LIFE_DOMAIN = "life-domain";
+    private static final String LIFE_DOMAIN_SPELLS = "life-domain-spells";
     /** The spells of that table the engine plays (for the sorcerer and the wizard). */
     private static final List<Spell> FIEND_SPELLS_PLAYED =
             List.of(SpellCatalog.BURNING_HANDS, SpellCatalog.SCORCHING_RAY, SpellCatalog.FIREBALL);
@@ -113,6 +117,29 @@ final class CasterPackages {
         return new CasterPackage(
                 d.ability, d.cantrips, castableWith(slots, d.spells), source.weapon(d.weaponName), d.shield, slots, d.resources,
                 d.features, d.extraHp, d.unarmoredAc, d.shortRestSlots, mageArmor);
+    }
+
+    /**
+     * The ids of the spells, among those the simulator knows, that a class or its fixed subclass has always prepared at
+     * its level: Life Domain Spells, Fiend Spells, the two Magical Discoveries and Favored Enemy.
+     */
+    static Set<String> alwaysPreparedSpells(ContentSource source, ClassLevel of) {
+        List<Spell> always = switch (of.classInfo().slug()) {
+            case "cleric" -> of.has(LIFE_DOMAIN, LIFE_DOMAIN_SPELLS)
+                    ? List.of(SpellCatalog.BLESS, SpellCatalog.CURE_WOUNDS) : List.of();
+            case "warlock" -> fiendSpellsAt(alwaysPrepared(source.featureText(FIEND_SPELLS)), of.level());
+            case "bard" -> of.has(COLLEGE_OF_LORE, MAGICAL_DISCOVERIES) ? MAGICAL_DISCOVERIES_TAKEN : List.of();
+            case "ranger" -> List.of(SpellCatalog.HUNTERS_MARK);
+            default -> List.of();
+        };
+        return always.stream().map(Spell::id).collect(Collectors.toUnmodifiableSet());
+    }
+
+    /** The spells of the Fiend Spells table the simulator plays that a warlock of the level has. */
+    private static List<Spell> fiendSpellsAt(Map<String, Integer> fiendSpells, int level) {
+        return FIEND_SPELLS_PLAYED.stream()
+                .filter(spell -> fiendSpells.containsKey(spell.name()) && fiendSpells.get(spell.name()) <= level)
+                .toList();
     }
 
     /**
@@ -250,12 +277,7 @@ final class CasterPackages {
                 ? SpellCatalog.ELDRITCH_BLAST : SpellCatalog.ELDRITCH_BLAST_WITHOUT_INVOCATION);
         List<Spell> spells = new ArrayList<>(List.of(SpellCatalog.HOLD_PERSON, SpellCatalog.MIND_SPIKE, SpellCatalog.HYPNOTIC_PATTERN,
                 SpellCatalog.HEX));
-        for (Spell played : FIEND_SPELLS_PLAYED) {
-            Integer from = fiendSpells.get(played.name());
-            if (from != null && from <= of.level()) {
-                spells.add(played);
-            }
-        }
+        spells.addAll(fiendSpellsAt(fiendSpells, of.level()));
         d.spells = spells;
         d.weaponName = Gear.DAGGER;
         d.shortRestSlots = true; // Pact Magic recharges on a short rest

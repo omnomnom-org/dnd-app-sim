@@ -4,6 +4,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
@@ -48,29 +49,33 @@ public final class ClassKit {
             Map.entry("warlock", "fiend-patron"),
             Map.entry("druid", "circle-of-the-land"));
 
+    /** What a hero of the class casts: a caster's package or a martial class's short list, and what is always prepared. */
+    private record Magic(CasterPackage casterPackage, SpellcastingSpec gishSpellcasting, Set<String> alwaysPrepared) {}
+
     private final ClassInfo classInfo;
     private final int level;
     private final BuildProgression progression;
-    private final CasterPackage casterPackage;
-    private final SpellcastingSpec gishSpellcasting;
+    private final Magic magic;
     private final List<ArmorInfo> armors;
     private final SecondWeapons secondWeapons;
+    private final HeroChoices choices;
 
-    private ClassKit(ClassInfo classInfo, int level, BuildProgression progression, CasterPackage casterPackage,
-            SpellcastingSpec gishSpellcasting, List<ArmorInfo> armors, SecondWeapons secondWeapons) {
+    private ClassKit(ClassInfo classInfo, int level, BuildProgression progression, Magic magic, List<ArmorInfo> armors,
+            SecondWeapons secondWeapons, HeroChoices choices) {
         this.classInfo = classInfo;
         this.level = level;
         this.progression = progression;
-        this.casterPackage = casterPackage;
-        this.gishSpellcasting = gishSpellcasting;
+        this.magic = magic;
         this.armors = List.copyOf(armors);
         this.secondWeapons = secondWeapons;
+        this.choices = choices;
     }
 
     /** Resolve the kit of a class at a hero level. Throws if the class is unknown. */
     public static ClassKit load(ContentSource source, String classSlug, int level) {
         ClassInfo classInfo = source.classInfo(classSlug);
-        CasterPackage casterPackage = CasterPackages.of(source, new ClassLevel(classInfo, SUBCLASS.get(classSlug), level));
+        ClassLevel of = new ClassLevel(classInfo, SUBCLASS.get(classSlug), level);
+        CasterPackage casterPackage = CasterPackages.of(source, of);
         BuildProgression progression = casterPackage == null ? source.progression(classSlug, level) : BuildProgression.NONE;
         SpellcastingSpec gish = switch (classSlug) {
             case PALADIN -> CasterPackages.paladinSpellcasting(source, classSlug, level);
@@ -78,7 +83,13 @@ public final class ClassKit {
             default -> null;
         };
         List<ArmorInfo> armors = ArmorChoice.CATALOG.stream().map(source::armor).toList();
-        return new ClassKit(classInfo, level, progression, casterPackage, gish, armors, SecondWeapons.load(source, classSlug));
+        Magic magic = new Magic(casterPackage, gish, CasterPackages.alwaysPreparedSpells(source, of));
+        return new ClassKit(classInfo, level, progression, magic, armors, SecondWeapons.load(source, classSlug), new HeroChoices(null));
+    }
+
+    /** The same kit for one hero a person put together: everything a hero of the class has, but for what it chose. */
+    public ClassKit with(HeroChoices own) {
+        return new ClassKit(classInfo, level, progression, magic, armors, secondWeapons, own);
     }
 
     public ClassInfo classInfo() {
@@ -101,17 +112,33 @@ public final class ClassKit {
 
     /** Whether heroes of the class are built from a fixed spell and gear package. */
     public boolean isCaster() {
-        return casterPackage != null;
+        return magic.casterPackage() != null;
     }
 
     /** The caster's package; null for a martial class. */
     public CasterPackage casterPackage() {
-        return casterPackage;
+        return magic.casterPackage();
     }
 
     /** The short spell list of a martial class that has one, with its slots (the Paladin) or without (the Ranger); else null. */
     public SpellcastingSpec gishSpellcasting() {
-        return gishSpellcasting;
+        return magic.gishSpellcasting();
+    }
+
+    /**
+     * The ids of the spells the class or its fixed subclass has always prepared at the kit's level, among those the
+     * simulator knows: a hero may hold such a spell beside the ones it prepares.
+     */
+    public Set<String> alwaysPrepared() {
+        return magic.alwaysPrepared();
+    }
+
+    /** Whether this hero of the kit spent a level 1 slot on Mage Armor before its first fight. */
+    public boolean castMageArmor(Combatant hero) {
+        return isCaster() && hero.slotCount(1) < magic.casterPackage().slots().stream()
+                .filter(slot -> slot.level() == 1)
+                .mapToInt(SpellcastingSpec.Slot::count)
+                .sum();
     }
 
     /** Whether the class has the Fighting Style feature at the kit's level (per the seed: fighter 1, paladin and ranger 2). */
@@ -136,8 +163,14 @@ public final class ClassKit {
         return CharacterCompiler.nextStyle(EnumSet.noneOf(FightingStyle.class), weapon, twoHanded, armored);
     }
 
-    /** The scores of a hero of this class at this level, from the scores it was created with. */
+    /**
+     * The scores of a hero of this class at this level, from the scores it was created with; those of its sheet, whatever
+     * it was created with, for a hero a person gave a sheet ({@link HeroChoices}).
+     */
     public AbilityScores scores(AbilityScores base) {
+        if (choices.sheetScores() != null) {
+            return choices.sheetScores();
+        }
         return AbilityProgression.withClassFeatures(AbilityProgression.at(base, classInfo.featLevels(), level), classInfo, level);
     }
 
@@ -191,8 +224,8 @@ public final class ClassKit {
         if (BARBARIAN.equals(classInfo.slug())) {
             spec.unarmoredDefense(UnarmoredDefense.BARBARIAN);
         }
-        if (gishSpellcasting != null) {
-            spec.spellcasting(gishSpellcasting);
+        if (magic.gishSpellcasting() != null) {
+            spec.spellcasting(magic.gishSpellcasting());
         }
         return CharacterCompiler.compile(spec.build());
     }
@@ -207,7 +240,7 @@ public final class ClassKit {
         if (!isCaster()) {
             throw new IllegalArgumentException(classInfo.slug() + " has no caster package");
         }
-        CasterPackage pkg = casterPackage;
+        CasterPackage pkg = magic.casterPackage();
         return CasterCompiler.compile(CasterBuildSpec.builder(name, classInfo, level, scores(base), pkg.weapon(), pkg.spellAbility())
                 .id(id).side(side).subclass(subclass())
                 .armor(armorFor(base)).shield(pkg.shield())
