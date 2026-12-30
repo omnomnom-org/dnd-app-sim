@@ -28,6 +28,7 @@ final class AreaSpellTactics {
     private final Outlook outlook;
     private final Spell spell;
     private final List<Combatant> enemies;
+    private final List<Cell> enemiesAt;
     private final List<Catch> looked = new ArrayList<>();
     private Everybody everybody;
 
@@ -38,6 +39,7 @@ final class AreaSpellTactics {
         this.outlook = outlook;
         this.spell = spell;
         this.enemies = enemies;
+        this.enemiesAt = enemies.stream().map(Combatant::position).toList();
     }
 
     /** What a spell with an area does to those it catches, as the policy weighs it. */
@@ -135,8 +137,7 @@ final class AreaSpellTactics {
 
     /** Whether the spell may win more than {@code than} from here, wherever it is aimed. */
     private boolean mayWinMore(double[] won, double than) {
-        return AtOnce.mayWinMore(spell.area(), outlook.self().position(), outlook.grid().cellFt(),
-                enemies.stream().map(Combatant::position).toList(), won, than);
+        return AtOnce.mayWinMore(spell.area(), outlook.self().position(), outlook.grid().cellFt(), enemiesAt, won, than);
     }
 
     /** Aimed at whatever point is best from where the caster stands, if that is better. It goes for {@code target} if it catches that one there. */

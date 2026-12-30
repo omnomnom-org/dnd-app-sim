@@ -23,7 +23,8 @@ public final class AtOnce {
      * @param won what is won with each of them
      */
     public static boolean mayWinMore(Area area, Cell from, int cellFt, List<Cell> gains, double[] won, double than) {
-        return than < 0 || switch (area) {
+        // No placing wins more than there is, and with no more than that to be had there is no need to see who stands where.
+        return than < 0 || isMore(gains, won, than, cell -> true) && switch (area) {
             case Area.Sphere sphere -> aSquareWinsMore(2 * (sphere.radiusFt() / cellFt), gains, won, than);
             case Area.Cone cone -> aSectorWinsMore(from, cone.lengthFt() / cellFt, gains, won, than);
             case Area.Line line -> isMore(gains, won, than, cell -> GridMath.stepDistance(from, cell) <= line.lengthFt() / cellFt);
