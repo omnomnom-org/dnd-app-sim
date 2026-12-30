@@ -17,11 +17,13 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.AttackRoutine;
+import org.omnomnom.dnd.sim.domain.combat.AttackWhen;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
 import org.omnomnom.dnd.sim.domain.combat.EffectSpec;
 import org.omnomnom.dnd.sim.domain.combat.Encounter;
 import org.omnomnom.dnd.sim.domain.combat.Ending;
+import org.omnomnom.dnd.sim.domain.combat.ExtraDamage;
 import org.omnomnom.dnd.sim.domain.combat.Limits;
 import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
 import org.omnomnom.dnd.sim.domain.combat.ResourceSpec;
@@ -227,6 +229,22 @@ class WildShapePolicyTest {
     }
 
     // ---- what the two are worth -----------------------------------------------------------------
+
+    /**
+     * What its attacks deal more while it is Bloodied counts by the druid's own Hit Points: a Bite for 8 is worth 4.8 and one for 12 is
+     * worth 7.2, against 6 of the Flame.
+     */
+    @ParameterizedTest
+    @CsvSource({"0, Flame", "60, Bite at foe"})
+    void whatTheBeastDealsWhileBloodiedCountsByTheHitPointsOfTheDruid(int lost, String deed) {
+        AttackProfile bite = AttackProfile.builder("Bite", AttackKind.MELEE, SPELL_ATTACK, flat(8), DamageType.PIERCING).reachFt(5)
+                .conditionalDamage(List.of(new AttackProfile.Conditional(new ExtraDamage(flat(4), DamageType.PIERCING), AttackWhen.SELF_BLOODIED, false)))
+                .build();
+        Combatant druid = aDruid(beast(OWN_SPEED, 1, bite));
+        druid.takeDamage(lost);
+
+        assertThat(deeds(druid, aFoe(NEAR))).containsExactly(deed);
+    }
 
     @ParameterizedTest
     @CsvSource({"1, 10, Flame", "1, 11, Bite at foe", "2, 5, Flame", "2, 6, Bite at foe"})

@@ -153,14 +153,19 @@ class DefencesOfATargetTest {
         return CombatantSpec.builder(id, id, Side.ENEMY, 5, AbilityScores.of(10, 100 + 2 * hp, 10, 10, 10, 10), AC, hp).position(new Cell(x, 5));
     }
 
+    /** In the eyes of an opponent that nothing sets apart from another. */
+    private static double worthOfATurn(Combatant c) {
+        return TacticalPolicy.worthOfATurn(c, new Combatant(creature("asker", Side.ENEMY, 1, 1, 10).build()));
+    }
+
     // ---- a slot that a Shield may take ---------------------------------------------------------
 
     /** Burning Hands for 7.875 while there is a slot, whether or not a Shield may want it; a Shield itself is no damage. */
     @Test
     void aShieldAddsNothingToWhatAWizardIsFearedFor() {
-        assertThat(TacticalPolicy.worthOfATurn(new Combatant(caster(50, AC, 1, SpellCatalog.BURNING_HANDS).build()))).isCloseTo(7.875, within(CLOSE));
-        assertThat(TacticalPolicy.worthOfATurn(new Combatant(caster(50, AC, 1, SpellCatalog.SHIELD, SpellCatalog.BURNING_HANDS).build()))).isCloseTo(7.875, within(CLOSE));
-        assertThat(TacticalPolicy.worthOfATurn(new Combatant(caster(50, AC, 1, SpellCatalog.SHIELD).build()))).isCloseTo(6.6, within(CLOSE));
+        assertThat(worthOfATurn(new Combatant(caster(50, AC, 1, SpellCatalog.BURNING_HANDS).build()))).isCloseTo(7.875, within(CLOSE));
+        assertThat(worthOfATurn(new Combatant(caster(50, AC, 1, SpellCatalog.SHIELD, SpellCatalog.BURNING_HANDS).build()))).isCloseTo(7.875, within(CLOSE));
+        assertThat(worthOfATurn(new Combatant(caster(50, AC, 1, SpellCatalog.SHIELD).build()))).isCloseTo(6.6, within(CLOSE));
     }
 
     /** The last slot of level 1 goes to a Shield: what is left to fear is the Fire Bolt, and the Armor Class is another. */
@@ -170,12 +175,12 @@ class DefencesOfATargetTest {
         AttackProfile plain = AttackProfile.builder("Sword", AttackKind.MELEE, 3, Dice.of(0, 1, 5), DamageType.SLASHING).reachFt(5).build();
         Combatant ogre = new Combatant(creature(MONSTER, Side.ENEMY, 6, 5, 100).attacks(List.of(plain)).build());
         Combatant wizard = new Combatant(caster(50, total, 1, SpellCatalog.SHIELD, SpellCatalog.BURNING_HANDS).build());
-        assertThat(TacticalPolicy.worthOfATurn(wizard)).isCloseTo(7.875, within(CLOSE));
+        assertThat(worthOfATurn(wizard)).isCloseTo(7.875, within(CLOSE));
 
         EventLog log = round(ogre, wizard);
 
         assertThat(castBy(log)).containsExactly("Shield");
-        assertThat(TacticalPolicy.worthOfATurn(wizard)).isCloseTo(6.6, within(CLOSE));
+        assertThat(worthOfATurn(wizard)).isCloseTo(6.6, within(CLOSE));
     }
 
     /** On its own turn a caster keeps no slot back for a Shield: it casts what it would cast without knowing one. */

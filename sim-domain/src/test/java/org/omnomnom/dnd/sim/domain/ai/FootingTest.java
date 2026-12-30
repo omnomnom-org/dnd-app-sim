@@ -45,7 +45,7 @@ class FootingTest {
     }
 
     private static Footing at(boolean beset, Combatant target) {
-        return new Footing(MONSTER_ITSELF, beset, target);
+        return new Footing(MONSTER_ITSELF, beset, true, target, false);
     }
 
     /**
@@ -59,10 +59,10 @@ class FootingTest {
         AttackProfile bow = attackFor10(AttackKind.RANGED).build();
         Combatant hero = hero(armorClass);
 
-        assertThat(at(false, hero).worth(blade)).isCloseTo(plain, within(CLOSE));
-        assertThat(at(true, hero).worth(blade)).as("a blade beside an enemy").isCloseTo(plain, within(CLOSE));
-        assertThat(at(false, hero).worth(bow)).isCloseTo(plain, within(CLOSE));
-        assertThat(at(true, hero).worth(bow)).isCloseTo(shotBesideAnEnemy, within(CLOSE));
+        assertThat(at(false, hero).worth(MONSTER_ITSELF, blade)).isCloseTo(plain, within(CLOSE));
+        assertThat(at(true, hero).worth(MONSTER_ITSELF, blade)).as("a blade beside an enemy").isCloseTo(plain, within(CLOSE));
+        assertThat(at(false, hero).worth(MONSTER_ITSELF, bow)).isCloseTo(plain, within(CLOSE));
+        assertThat(at(true, hero).worth(MONSTER_ITSELF, bow)).isCloseTo(shotBesideAnEnemy, within(CLOSE));
     }
 
     /** Against whom the creature holds one of two rolls has to hit: 0.84 of its damage at 9 more than the bonus. */
@@ -71,14 +71,14 @@ class FootingTest {
     void anAttackWithAdvantageOnWhomItHoldsNeedsOneRollOfTwo(int armorClass, double held, double free) {
         AttackProfile crush = attackFor10(AttackKind.MELEE).advantageWhen(AttackWhen.TARGET_HELD).build();
         Combatant hero = hero(armorClass);
-        assertThat(at(false, hero).worth(crush)).isCloseTo(free, within(CLOSE));
+        assertThat(at(false, hero).worth(MONSTER_ITSELF, crush)).isCloseTo(free, within(CLOSE));
 
         hold(hero, "ogre");
-        assertThat(at(false, hero).worth(crush)).as("held by somebody else").isCloseTo(free, within(CLOSE));
+        assertThat(at(false, hero).worth(MONSTER_ITSELF, crush)).as("held by somebody else").isCloseTo(free, within(CLOSE));
 
         hold(hero, MONSTER);
-        assertThat(at(false, hero).worth(crush)).isCloseTo(held, within(CLOSE));
-        assertThat(at(false, hero).worth(attackFor10(AttackKind.MELEE).build())).as("an attack without that").isCloseTo(free, within(CLOSE));
+        assertThat(at(false, hero).worth(MONSTER_ITSELF, crush)).isCloseTo(held, within(CLOSE));
+        assertThat(at(false, hero).worth(MONSTER_ITSELF, attackFor10(AttackKind.MELEE).build())).as("an attack without that").isCloseTo(free, within(CLOSE));
     }
 
     /** Disadvantage and Advantage together make a plain roll, not the product of the two. */
@@ -88,8 +88,8 @@ class FootingTest {
         Combatant hero = hero(14);
         hold(hero, MONSTER);
 
-        assertThat(at(true, hero).worth(lash)).isCloseTo(6, within(CLOSE));
-        assertThat(at(false, hero).worth(lash)).isCloseTo(8.4, within(CLOSE));
+        assertThat(at(true, hero).worth(MONSTER_ITSELF, lash)).isCloseTo(6, within(CLOSE));
+        assertThat(at(false, hero).worth(MONSTER_ITSELF, lash)).isCloseTo(8.4, within(CLOSE));
     }
 
     /** What a target is proof against is left out before the chance is taken; and what a spell adds to its Armor Class counts. */
@@ -100,14 +100,14 @@ class FootingTest {
         Combatant salamander = new Combatant(creature("salamander", Side.PARTY, 14)
                 .damageResponses(Map.of(DamageType.FIRE, DamageResponse.IMMUNE)).build());
 
-        assertThat(at(false, hero(14)).worth(flaming)).isCloseTo(18, within(CLOSE));
-        assertThat(at(false, salamander).worth(flaming)).isCloseTo(6, within(CLOSE));
+        assertThat(at(false, hero(14)).worth(MONSTER_ITSELF, flaming)).isCloseTo(18, within(CLOSE));
+        assertThat(at(false, salamander).worth(MONSTER_ITSELF, flaming)).isCloseTo(6, within(CLOSE));
     }
 
     /** With nobody in mind there is no chance to take, and it is what the attack deals when it hits. */
     @Test
     void withNobodyInMindItIsWhatAHitDeals() {
-        assertThat(Footing.FREE.worth(attackFor10(AttackKind.RANGED).build())).isEqualTo(10);
+        assertThat(Footing.FREE.worth(MONSTER_ITSELF, attackFor10(AttackKind.RANGED).build())).isEqualTo(10);
     }
 
     private static void hold(Combatant hero, String holder) {

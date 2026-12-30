@@ -1,6 +1,8 @@
 package org.omnomnom.dnd.sim.domain.content.feature;
 
 import java.util.List;
+import org.omnomnom.dnd.sim.domain.combat.AddedDamage;
+import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.ExtraDamage;
 import org.omnomnom.dnd.sim.domain.combat.Feature;
@@ -75,13 +77,24 @@ public final class RageFeature implements Feature {
 
     @Override
     public List<ExtraDamage> onHit(OnHitContext ctx) {
-        if (!raging || !ctx.weapon().usesStrength()) {
-            return List.of();
-        }
-        return List.of(new ExtraDamage(Dice.of(0, 1, damageBonus), ctx.weapon().damageType()));
+        return raging && ctx.weapon().usesStrength() ? List.of(bonusWith(ctx.weapon())) : List.of();
+    }
+
+    @Override
+    public List<AddedDamage> addsOnItsTurn(Combatant self, AttackProfile weapon, Combatant target) {
+        return ragesOnItsTurn(self) && weapon.usesStrength() ? List.of(AddedDamage.toEveryHit(bonusWith(weapon))) : List.of();
+    }
+
+    private ExtraDamage bonusWith(AttackProfile weapon) {
+        return new ExtraDamage(Dice.of(0, 1, damageBonus), weapon.damageType());
     }
 
     public boolean isRaging() {
         return raging;
+    }
+
+    /** Whether the owner rages on its next turn: it does now, or it has a use left and a Bonus Action to begin with. */
+    boolean ragesOnItsTurn(Combatant self) {
+        return raging || self.resourceCount(ResourceIds.RAGE) > 0 && !self.hasOnlyOneOfActionAndBonusAction();
     }
 }

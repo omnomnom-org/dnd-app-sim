@@ -288,6 +288,30 @@ closes in and attacks as any other creature does, without aiming. Before Steady 
 Sneak Attack rode on about one in a hundred of the hits it can ride on. With it, and a rapier alone, a rogue still walked up
 first and aimed only from the next turn on; since it has the bow (rules version 8) it shoots, aimed, until an enemy comes to it.
 
+### What a hit adds
+
+| Feature | What it adds | When |
+|---|---|---|
+| Rage | 2, 3 from level 9, 4 from 16 | every hit with Strength while the barbarian rages |
+| Frenzy (Berserker, 3), since rules version 16 | as many d6 as the Rage adds points, of the weapon's type | the first hit with Strength of each of its own turns, in a Rage and with Reckless Attack |
+| Radiant Strikes (paladin, 11), since rules version 16 | 1d8 Radiant | every hit with a Melee weapon, thrown or not |
+| [Divine Smite](#divine-smite) | 2d8 Radiant, a d8 more for each level of the slot above 1 | one hit of its own turn, for the Bonus Action and a slot |
+| Sneak Attack (rogue) | 1d6 for every two levels, rounded up | one hit a turn with Advantage or a friend beside the target |
+| Colossus Slayer (Hunter, 3) | 1d8 | one hit a turn on somebody who has lost Hit Points |
+| [Hunter's Mark, Hex](#marks) | 1d6 | every hit on the creature marked |
+
+Frenzy, by the seed: "If you use Reckless Attack while your Rage is active, you deal extra damage to the first target you hit on
+your turn with a Strength-based attack. To determine the extra damage, roll a number of d6s equal to your Rage Damage bonus". A
+barbarian of the simulator attacks recklessly whenever it attacks with Strength, so in a Rage it has the dice with the first hit of
+each of its turns, and never with an opportunity attack. Radiant Strikes: "When you hit a target with an attack roll using a Melee
+weapon or an Unarmed Strike, the target takes an extra 1d8 Radiant damage." It is a part of the weapon's damage here, so it rides on
+an opportunity attack too, and a critical hit doubles it as it doubles the rest.
+
+**All of it counts in what a turn is worth**, the creature's own and that of whoever it looks at
+([What a turn is worth](monster-fidelity.md#what-a-turn-is-worth)), since rules version 16. When a paladin weighs its attacks against
+its spells, the smite is worth its dice less the price of the slot it will take, 1.5 a level, as a spell is; the free one of the day
+costs nothing, and with the Bonus Action spent there is none.
+
 ### Which weapon
 
 Since rules version 8 every martial hero has two ([hero-builds.md](hero-builds.md#the-second-weapon)). What follows holds for every
@@ -295,7 +319,7 @@ creature that attacks with weapons and has no routine: the heroes, a creature wr
 routine ([how a monster chooses](monster-fidelity.md#how-a-monster-chooses)), and so does a druid in the form of a Beast.
 
 **Each attack is made with the weapon that is worth most against that creature from where the attacker stands.** A weapon is worth
-the average damage it would do to it, so nothing when the damage cannot hurt it, times [the chance that it
+the average damage it would do to it, with [what comes with every hit](#what-a-hit-adds) and nothing when the damage cannot hurt it, times [the chance that it
 hits](monster-fidelity.md#the-chance-to-hit) that creature's Armor Class, which is less when it is shot or thrown beside an enemy
 ([below](#shooting-beside-an-enemy)). So an attack bonus counts: Archery's +2, or a weapon of another ability. It must carry to the target. Nothing ties the attacks of one action to one weapon: a
 fighter that has dropped the orc beside it with its sword may throw a javelin at the next one with the attack it has left.
@@ -577,8 +601,8 @@ heroes that means as well:
 - A hero that cannot act helps nobody: a Paralyzed or Stunned ally beside the target gives no Sneak Attack, and the
   aura of a paladin in that state is out.
 - A hero with "either an action or a Bonus Action, not both" keeps its action: it does not mark, move a mark or take
-  Steady Aim, heal itself with a word or a touch, or Quicken a spell, and a monk has no strikes beside its action. Only an ally at 0 Hit Points is
-  worth it. A hero whose action had no use asks for its touch, its word or its Rage once more (since rules version 7).
+  Steady Aim, heal itself with a word or a touch, or Quicken a spell; a monk has no strikes beside its action, and a paladin does not smite (since rules version 16). Only an ally at 0 Hit Points is
+  worth it, and costs the attack of a Haste as well. A hero whose action had no use asks for its touch, its word or its Rage once more (since rules version 7).
 
 **Since rules version 7** ([monster-fidelity.md](monster-fidelity.md#traits-reactions-and-dying)) the monsters have traits and
 reactions, and die at 0 Hit Points. For heroes that means as well:
@@ -647,6 +671,13 @@ reactions, and die at 0 Hit Points. For heroes that means as well:
 - No policy knows what a target may still do about a hit or a save. An area is valued against a rogue as against anybody, and a blow at a monk as if nothing
   deflected it. What is done it sees: a Shield that is up, the slot it took, a Reaction that is spent.
 - A caster keeps no slot back for a Shield: the Burning Hands that take its last slot of level 1 cost it no more for that.
+- **Nobody holds a line.** What would let a tank keep monsters from the casters behind it was tried in prototypes, on the party libraries
+  before rules version 15, and not built; the figures are what the mean win rate over the thirteen heroes lost or gained at levels
+  3 / 5 / 11 / 17. Grappling an enemy instead of an attack (which neither a shield nor a greataxe leaves a hand
+  for): −0.04 / −0.02 / 0.00 / 0.00. Shoving it Prone: −0.07 / −0.02 / 0.00 / −0.01. Interception and Protection in place of the
+  Defense style, which are not in the seed: 0.00 / −0.01 / −0.04 / −0.01 and +0.01 / −0.01 / −0.04 / −0.01. A tank that stays beside the
+  wizard and does not go to the enemy: −0.06 / −0.08 / −0.15 / −0.08. What makes a monster stay with the tank is that the tank
+  is [worth hitting](#what-a-hit-adds).
 - Weapon Mastery is not built (tried, the rapier's Vex added nothing to a rogue that aims).
 - After falling back on what reaches, a creature still closes in on what it had chosen, by the movement policy's
   rules, and may take an opportunity attack it can afford on the way.
@@ -723,3 +754,7 @@ at levels 3, 5, 11 and 17. Alone the warlock and the wizard gain, and the others
 **Reactions and saves** (rules version 15) moved six classes alone, the monk by far the most (0.36 / 0.26 / 0.19 / 0.21 more at levels 3, 5, 11 and 17, nearly all
 of it by Deflect Attacks), and every party with a wizard in it, for a Shield stops what the monsters now send at the casters: 0.10, 0.07, 0.10 and 0.03 more:
 [scenarios.md](scenarios.md#what-the-heroes-reactions-and-saves-changed).
+
+**What a hit adds** (rules version 16) moved the barbarian and the paladin: alone the barbarian wins 0.13 / 0.09 / 0.14 / 0.13 more at levels 3, 5, 11 and 17, and the paladin
+0.10 and 0.07 more from level 11 on; and monsters stay with them in a party, which wins 0.14 more behind a paladin at level 11 and 0.10 more behind a barbarian at level 17. A
+level 3 party with a rogue in it loses 0.02 to 0.04: [scenarios.md](scenarios.md#what-the-tanks-damage-changed).

@@ -212,7 +212,7 @@ final class SaveActionTactics {
     /** What the action is worth against {@code target} alone, aimed at it from here or once the creature has closed in on it. */
     private static double worthTo(TurnApi api, SaveAction action, Combatant target) {
         return api.saveActionVictims(action, target.position()).contains(target)
-                ? worth(action, target)
+                ? worth(api.self(), action, target)
                 : worthOnceClose(api, action, target);
     }
 
@@ -230,7 +230,7 @@ final class SaveActionTactics {
     /** The action aimed at {@code target}; empty when it does not catch it from where the creature stands. */
     private static Optional<Plan> aimedAt(TurnApi api, SaveAction action, Combatant target) {
         return api.saveActionVictims(action, target.position()).contains(target)
-                ? Optional.of(new Plan(action, target.position(), worth(action, target)))
+                ? Optional.of(new Plan(action, target.position(), worth(api.self(), action, target)))
                 : Optional.empty();
     }
 
@@ -264,7 +264,7 @@ final class SaveActionTactics {
     private static double worthOnceClose(TurnApi api, SaveAction action, Combatant damageTarget) {
         int distanceFt = GridMath.distanceFt(api.self().position(), damageTarget.position());
         boolean closerChangesNothing = distanceFt <= action.area().aimedReachFt() || !action.mayTarget(api.self(), damageTarget);
-        return closerChangesNothing ? 0 : worth(action, damageTarget);
+        return closerChangesNothing ? 0 : worth(api.self(), action, damageTarget);
     }
 
     /**
@@ -277,15 +277,15 @@ final class SaveActionTactics {
             Cell aim = opponent.position();
             List<Combatant> caught = api.saveActionVictims(action, aim);
             if (!caught.isEmpty()) {
-                plans.add(new Plan(action, aim, caught.stream().mapToDouble(c -> worth(action, c)).reduce(0, Double::sum)));
+                plans.add(new Plan(action, aim, caught.stream().mapToDouble(c -> worth(api.self(), action, c)).reduce(0, Double::sum)));
             }
         }
         return Picks.firstMax(plans, Plan::value);
     }
 
     /** What one creature caught is worth: the damage expected of it, but no more than it has left, and the rest. */
-    private static double worth(SaveAction action, Combatant victim) {
-        return Math.min(expectedDamage(action, victim), victim.hp()) + worthBeyondDamage(action, victim);
+    private static double worth(Combatant self, SaveAction action, Combatant victim) {
+        return Math.min(expectedDamage(action, victim), victim.hp()) + worthBeyondDamage(self, action, victim);
     }
 
     /**
@@ -296,14 +296,14 @@ final class SaveActionTactics {
      * others Advantage against it, nothing by any other; and nothing by conditions it has already or is immune to, nor on
      * a creature that cannot act as it is: its turns are denied already.
      */
-    private static double worthBeyondDamage(SaveAction action, Combatant victim) {
+    private static double worthBeyondDamage(Combatant self, SaveAction action, Combatant victim) {
         if (!Conditions.canAct(victim)) {
             return 0;
         }
         double worth = 0;
         for (Rider rider : action.onFail()) {
             if (!rider.isNothingNewTo(victim)) {
-                worth += TacticalPolicy.ASSUMED_SAVE_FAIL * turns(rider) * shareDenied(rider) * TacticalPolicy.worthOfATurn(victim);
+                worth += TacticalPolicy.ASSUMED_SAVE_FAIL * turns(rider) * shareDenied(rider) * TacticalPolicy.worthOfATurn(victim, self);
             }
         }
         return worth;

@@ -43,7 +43,7 @@ final class SpecialMoveTactics {
         if (ready.isEmpty() || moves.reachesThisTurn(target, rangeFt)) {
             return target;
         }
-        Comparator<Combatant> bestFirst = Comparator.comparingDouble(e -> -TacticalPolicy.scoreTarget(api.self(), e, weights));
+        Comparator<Combatant> bestFirst = Comparator.comparingDouble(e -> -TacticalPolicy.scoreTarget(api, e, weights));
         List<Combatant> targets = Stream.concat(Stream.of(target), enemies.stream().filter(e -> e != target).sorted(bestFirst)).toList();
         boolean moved = ready.stream().anyMatch(move -> switch (move) {
             case SpecialMove.Charge charge ->

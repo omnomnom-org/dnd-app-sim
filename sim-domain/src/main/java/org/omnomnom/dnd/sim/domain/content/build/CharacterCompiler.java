@@ -9,6 +9,7 @@ import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
+import org.omnomnom.dnd.sim.domain.combat.ExtraDamage;
 import org.omnomnom.dnd.sim.domain.combat.FeatureFactory;
 import org.omnomnom.dnd.sim.domain.combat.Recharge;
 import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
@@ -25,6 +26,7 @@ import org.omnomnom.dnd.sim.domain.content.feature.DeflectAttacksFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.DisciplinedSurvivorFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.DivineSmiteFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.EvasionFeature;
+import org.omnomnom.dnd.sim.domain.content.feature.FrenzyFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.GreatWeaponFightingFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.IndomitableFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.MartialArtsFeature;
@@ -40,6 +42,7 @@ import org.omnomnom.dnd.sim.domain.content.feature.UncannyDodgeFeature;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.CoreRules;
+import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Tiers;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
 
@@ -90,6 +93,12 @@ public final class CharacterCompiler {
     private static final String RELENTLESS_HUNTER = "ranger-relentless-hunter";
     /** Seed: "You have Advantage on attack rolls against the creature currently marked by your Hunter's Mark." */
     private static final String PRECISE_HUNTER = "ranger-precise-hunter";
+    /** The Berserker's level 3 feature: extra dice with a hit of each turn on which it attacks recklessly in a Rage. */
+    private static final String FRENZY = "berserker-frenzy";
+    /** The paladin feature that gives every hit with a Melee weapon more damage ({@link #RADIANT_STRIKE}). */
+    private static final String RADIANT_STRIKES = "paladin-radiant-strikes";
+    /** Seed: "When you hit a target with an attack roll using a Melee weapon or an Unarmed Strike, the target takes an extra 1d8 Radiant damage." */
+    private static final ExtraDamage RADIANT_STRIKE = new ExtraDamage(Dice.of(1, 8), DamageType.RADIANT);
     /** The paladin feature that makes one Divine Smite a day free: "you can cast it without expending a spell slot". */
     private static final String PALADINS_SMITE = "paladin-paladins-smite";
 
@@ -243,13 +252,14 @@ public final class CharacterCompiler {
         int critRange = critRange(spec);
 
         AttackKind kind = hold == AttackProfile.Hold.THROWN ? AttackKind.RANGED : weapon.range();
+        boolean radiant = weapon.range() == AttackKind.MELEE && spec.classInfo().hasFeature(RADIANT_STRIKES, spec.level());
         boolean melee = kind == AttackKind.MELEE;
         Integer reach = melee ? meleeReachFt(weapon) : null;
         return new AttackProfile(
                 weapon.name(), kind, reach,
                 melee ? null : weapon.rangeNormalFt(),
                 melee ? null : weapon.rangeLongFt(),
-                toHit, damage, weapon.damageType(), List.of(), critRange, weapon.has(WeaponProperty.FINESSE), List.of(),
+                toHit, damage, weapon.damageType(), radiant ? List.of(RADIANT_STRIKE) : List.of(), critRange, weapon.has(WeaponProperty.FINESSE), List.of(),
                 null, List.of(), new AttackProfile.Wielding(ability, hold));
     }
 
@@ -310,6 +320,10 @@ public final class CharacterCompiler {
         }
         if (spec.level() >= 2) {
             granted.features.add(RecklessAttackFeature::new); // Reckless Attack at level 2
+        }
+        if ("path-of-the-berserker".equals(spec.subclass()) && spec.classInfo().hasFeature(FRENZY, spec.level())) {
+            int dice = p.rageDamageBonus();
+            granted.features.add(() -> new FrenzyFeature(dice));
         }
         if (spec.classInfo().hasFeature(DANGER_SENSE, spec.level())) {
             granted.features.add(DangerSenseFeature::new);

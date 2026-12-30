@@ -71,8 +71,8 @@ class TacticalPolicyTest {
         Combatant healthy = new Combatant(mk("h", Side.ENEMY).position(new Cell(1, 0)).build());
         Combatant wounded = new Combatant(mk("w", Side.ENEMY).position(new Cell(1, 0)).build());
         wounded.takeDamage(20); // 10/30 left
-        assertThat(TacticalPolicy.scoreTarget(self, wounded, TacticsWeights.DEFAULT))
-                .isGreaterThan(TacticalPolicy.scoreTarget(self, healthy, TacticsWeights.DEFAULT));
+        assertThat(TacticalPolicy.scoreTarget(self, true, wounded, TacticsWeights.DEFAULT))
+                .isGreaterThan(TacticalPolicy.scoreTarget(self, true, healthy, TacticsWeights.DEFAULT));
     }
 
     private static Encounter fight(List<Combatant> cs, long seed, Grid grid, java.util.function.Function<Combatant, TurnPolicy> policy, EventLog log) {
