@@ -243,6 +243,25 @@ class PastAFriendPolicyTest {
         assertThat(List.of(isHurt(one), isHurt(two), isHurt(kobold))).containsExactly(true, true, false);
     }
 
+    /**
+     * What it would do instead is worth nothing where it stands, and where it walks to for its breath it is worth that much: it is
+     * asked again there, and the breath is kept if it is now worth no less than the breath.
+     */
+    @ParameterizedTest
+    @CsvSource({"0, 1", "1000, 0"})
+    void whatItWouldDoInsteadIsAskedAgainWhereItWalkedTo(double there, int uses) {
+        Cell start = new Cell(10, 5);
+        Combatant dragon = new Combatant(dragon(1, breath(Cost.ACTION, new Area.Emanation(15))).build());
+        Combatant[] heroes = {hero("one", 13, 5), hero("two", 13, 10)};
+        TurnPolicy breathe = api -> SaveActionTactics.usedForAction(api, new MovementTactics(api, TacticsWeights.DEFAULT),
+                heroes[0], () -> api.self().position().equals(start) ? 0 : there);
+        EventLog log = new EventLog();
+        Encounter.builder(FIELD, List.of(dragon, heroes[0], heroes[1]), new LabeledRandom(7))
+                .policyFor(c -> c == dragon ? breathe : TurnPolicy.IDLE).sink(log).build().runRound();
+        assertThat(log.of(CombatEvent.Move.class)).isNotEmpty();
+        assertThat(log.of(CombatEvent.AbilityUse.class)).hasSize(uses);
+    }
+
     private static CombatEvent deedOrMove(EventLog log) {
         return log.events().stream().filter(e -> e instanceof CombatEvent.Move || e instanceof CombatEvent.AbilityUse).findFirst().orElseThrow();
     }
