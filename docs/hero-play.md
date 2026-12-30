@@ -581,6 +581,7 @@ Since rules version 19. A dragon's Fear takes a hero's turns away, so what the c
 - **"Has no effect while there" is not gone.** Who walks into the aura with a fright is not frightened there: it strikes without Disadvantage, goes where it likes and runs from nobody. The spell lasts all the
   same, its save is repeated at the end of each turn, and one step outside it is frightened again. The log shows none of these steps, for no
   condition came or went. The aura is out while the paladin is Incapacitated, as for its bonus to saves, and nobody who is sent away is in it.
+  It reaches 10 ft at every level that is played; the 30 ft of Aura Expansion come at level 18, and no hero is above 17.
   An aura that is out does not come back by itself (a choice): what would paralyse a paladin for as long as it is Frightened goes on until the fright ends or the aura of another paladin reaches it. No
   monster that is played has such an effect; the chuul's is of that kind, but hangs on a poison.
 - **Who runs from a Fear runs no farther than into the aura**: there it is afraid no more, and stops on the first free cell (a choice). The Dash is spent; what it still has it may use. Nobody walks to the aura for its
@@ -837,7 +838,7 @@ guardians, for 0.98 before. A single adult or ancient dragon is harder than it w
 [scenarios.md](scenarios.md#what-the-dragons-spells-changed).
 
 **What meets fear, charm and poison** (rules version 19) decided no fight of a hero alone: at level 17 a druid is not poisoned by a hezrou any more and a monk rids itself of that,
-and each wins as often as before. Of the parties' fights in the libraries only those with a white dragon in them have another winner now and then. The barbarian has
+and each wins as often as before. Of the parties' fights in the libraries a few with a white dragon in them have another winner, and now and then a monk's with an iron golem and four bone devils (10 of 2,000). The barbarian has
 its fight back: with four shield guardians beside the dragon its party of three wins 0.96 of the time, for 0.86 before. The other parties hardly move. Among single monsters against four heroes the dragons that cast Fear are the ones that get
 easier. Two adult white dragons at level 17 lose 0.81 of the fights, for 0.78 before, and against a barbarian's party 0.95 for 0.57: [scenarios.md](scenarios.md#what-meets-fear-charm-and-poison-changed).
 

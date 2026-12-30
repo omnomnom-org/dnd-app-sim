@@ -1001,8 +1001,9 @@ the same fights on both engines:
 Since rules version 19 heroes use what their classes have against these three conditions ([Against fear, charm and poison](hero-play.md#against-fear-charm-and-poison)), and the monsters know
 it. No monster, roster, map or band was changed with it.
 
-**The libraries hardly move,** for the only Fear in them is that of the white dragons, in three party scenarios; in a fourth, an iron golem
-with four bone devils, a monk rids itself of the devils' poison. Library mean win rates at levels 3 / 5 / 11 / 17, at the runs of the tables above;
+**The libraries hardly move,** for the only Fear in them is that of the white dragons, in three party scenarios. In two more a monk rids itself of a poison and a druid is never
+poisoned: an iron golem with four bone devils at level 17, and a remorhaz with four wyverns at level 11. Beside the dragons' fights only the monk's with the bone devils have another winner now and
+then, 10 of 2,000; the wyverns' have none. Library mean win rates at levels 3 / 5 / 11 / 17, at the runs of the tables above;
 the fights with another winner with 48 runs a solo scenario and 16 a party scenario, the same fights on both engines:
 
 | | Before (version 18) | After (version 19) | Fights with another winner |
