@@ -156,7 +156,7 @@ final class SaveActionTactics {
             TurnApi api, MovementTactics moves, List<SaveAction> ready, Combatant damageTarget, DoubleSupplier otherwise) {
         double fromHere = Math.max(bestOf(api, ready, damageTarget).orElseThrow().worth(), otherwise.getAsDouble());
         List<Placing> placings = ready.stream().map(action -> Placing.of(api, action)).toList();
-        moves.walkToTheBest(cell -> placings.stream().mapToDouble(placing -> placing.worthFrom(cell)).max().orElse(0), fromHere);
+        moves.walkToTheBest(cell -> placings.stream().mapToDouble(placing -> placing.worthFrom(cell, fromHere)).max().orElse(0), fromHere);
     }
 
     /**
@@ -171,9 +171,9 @@ final class SaveActionTactics {
             return new Placing(action.area(), api.enemies().stream().map(Combatant::position).toList(), stakes, api.grid().cellFt());
         }
 
-        double worthFrom(Cell cell) {
-            return aims.stream().mapToDouble(aim -> stakes.won(area, cell, aim, cellFt) - stakes.lost(area, cell, aim, cellFt))
-                    .max().orElse(0);
+        /** The most it is worth from there, if that is more than {@code than}, else no more than {@code than}. */
+        double worthFrom(Cell cell, double than) {
+            return aims.stream().mapToDouble(aim -> stakes.worthIfMore(area, cell, aim, cellFt, than)).max().orElse(0);
         }
     }
 

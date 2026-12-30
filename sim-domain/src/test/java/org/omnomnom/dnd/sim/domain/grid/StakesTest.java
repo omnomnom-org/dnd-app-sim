@@ -270,6 +270,23 @@ class StakesTest {
         }
     }
 
+    /** The walk's question: from any cell, towards anybody, against what was to be had where the creature stood. */
+    @ParameterizedTest
+    @MethodSource("placed")
+    void whatIsMoreThanWasToBeHadIsToldExactlyAndTheRestIsNoMore(Area area) {
+        Random random = new Random(31);
+        for (int i = 0; i < FIELDS; i++) {
+            Field field = Field.of(random, 3);
+            Stakes stakes = field.stakes();
+            double than = random.nextInt(6);
+            for (Stood one : field.all()) {
+                double worth = stakes.won(area, field.from(), one.cell(), FT) - stakes.lost(area, field.from(), one.cell(), FT);
+                double told = stakes.worthIfMore(area, field.from(), one.cell(), FT, than);
+                assertThat(told).as("field %d at %s", i, one.cell()).isEqualTo(worth > than ? worth : Math.min(told, than));
+            }
+        }
+    }
+
     static Stream<Arguments> directed() {
         return Stream.of(Arguments.of(new Area.Cone(15), 0.95), Arguments.of(new Area.Cone(30), 0.95), Arguments.of(new Area.Cone(60), 0.95),
                 Arguments.of(new Area.Line(60, 5), 0.9), Arguments.of(new Area.Line(100, 10), 0.9));
