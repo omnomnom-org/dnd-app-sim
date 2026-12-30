@@ -24,6 +24,12 @@ import org.omnomnom.dnd.sim.domain.dice.Dice;
  *
  * <p>This is the state alone. During a fight only {@link Effects} changes it, which also logs what it comes to; what
  * waits for an attack roll, which no condition comes of, is used up by the roll ({@link Rolls#attackCircumstances}).
+ *
+ * <p>Something may keep a condition from the creature for now: a feature of its own, or the aura of an ally that it stands in
+ * ({@link Combatant#isImmuneTo}). While that is so the condition does not come upon it, and one that is there already "has no effect":
+ * the creature is asked as if it had not got it, nor anything that comes with it. The effect runs on all the same, and is
+ * felt again once nothing keeps it off any more. So every question here is about what is felt, but for those that ask
+ * what is there ({@link #isThere}).
  */
 final class StatusEffects {
 
@@ -34,20 +40,33 @@ final class StatusEffects {
 
     /** Granted by the effects below; kept so that asking costs nothing. */
     private final Set<Condition> conditions = EnumSet.noneOf(Condition.class);
+    /** Those of them that an effect gives only as long as another condition of its own is felt ({@link Limits#hangsOn}). */
+    private final Set<Condition> hanging = EnumSet.noneOf(Condition.class);
+    /** Whether the creature is just being asked if it feels one of those. */
+    private boolean asksWhatHangs;
     private Set<Condition> immunities;
+    /** Whether something keeps the condition from the creature now, beside its nature: asked each time, for it comes and goes with a step. */
+    private final Predicate<Condition> keptOff;
     /** In the order they were applied, which is the order their repeat saves are rolled in (one for all of one name). */
     private final List<ActiveEffect> active = new ArrayList<>();
     private final List<ActiveBuff> buffs = new ArrayList<>();
 
     /** @param immunities the conditions this creature can never have */
     StatusEffects(Set<Condition> immunities) {
+        this(immunities, condition -> false);
+    }
+
+    /** @param keptOff whether something keeps the condition from the creature now, beside those immunities */
+    StatusEffects(Set<Condition> immunities, Predicate<Condition> keptOff) {
         this.immunities = immunities;
+        this.keptOff = keptOff;
     }
 
     /** One effect in force. */
     static final class ActiveEffect {
 
-        private final EffectSpec spec;
+        /** What is left of it: a condition can be taken out of it ({@link #reduce}). */
+        private EffectSpec spec;
         private final int since;
         private int roundsLeft;
 
@@ -76,25 +95,33 @@ final class StatusEffects {
     }
 
     boolean has(Condition c) {
-        return conditions.contains(c);
+        return conditions.contains(c) && (!hanging.contains(c) || feelsWhatHangs(c)) && !keptOff.test(c);
     }
 
     /**
-     * Whether the creature cannot have the condition now: by its nature, or since it is Petrified. The seed, Petrified: "Poison
-     * Immunity. You have Immunity to the Poisoned condition." What poisoned it before stays: a creature of stone does nothing
-     * that it could hinder.
+     * Whether an effect gives the condition that is felt: one that hangs on another condition is not while something keeps that off. That
+     * may be the aura of the creature itself, which works only while it can act and so asks here again: then the condition stands,
+     * for an aura that is out does not come back by itself.
      */
-    boolean isImmuneTo(Condition c) {
-        return immunities.contains(c) || c == Condition.POISONED && has(Condition.PETRIFIED);
+    private boolean feelsWhatHangs(Condition c) {
+        if (asksWhatHangs) {
+            return true;
+        }
+        asksWhatHangs = true;
+        try {
+            return any(e -> e.grants(c));
+        } finally {
+            asksWhatHangs = false;
+        }
     }
 
-    private Set<Condition> immunitiesNow() {
-        if (!has(Condition.PETRIFIED)) {
-            return immunities;
-        }
-        Set<Condition> now = copyOf(immunities);
-        now.add(Condition.POISONED);
-        return now;
+    /**
+     * Whether the creature cannot have the condition now: by its nature, since something keeps it off, or since it is Petrified. The seed,
+     * Petrified: "Poison Immunity. You have Immunity to the Poisoned condition." What poisoned it before stays: a creature of stone does
+     * nothing that it could hinder.
+     */
+    boolean isImmuneTo(Condition c) {
+        return immunities.contains(c) || c == Condition.POISONED && has(Condition.PETRIFIED) || keptOff.test(c);
     }
 
     /** From now on these are the conditions the creature can never have: it has taken the form of a Beast or left it. */
@@ -102,9 +129,19 @@ final class StatusEffects {
         immunities = conditions;
     }
 
-    /** The conditions the effects grant, without the implicit unconscious / exhaustion the facade adds. */
+    /** The conditions the effects grant that are felt, without the implicit unconscious / exhaustion the facade adds. */
     Set<Condition> baseConditions() {
-        return Collections.unmodifiableSet(conditions);
+        if (conditions.isEmpty() || conditions.stream().allMatch(this::has)) {
+            return Collections.unmodifiableSet(conditions);
+        }
+        Set<Condition> felt = copyOf(conditions);
+        felt.removeIf(c -> !has(c));
+        return felt;
+    }
+
+    /** Whether an effect grants the condition, felt or not. */
+    boolean isGiven(Condition c) {
+        return conditions.contains(c);
     }
 
     /**
@@ -132,8 +169,8 @@ final class StatusEffects {
     private Optional<EffectSpec> felt(EffectSpec spec) {
         Limits.Ongoing ongoing = spec.limits().ongoing();
         boolean hasTheWound = ongoing != null && ongoing.wound() != null
-                && any(e -> e.limits().ongoing() != null && ongoing.wound().equals(e.limits().ongoing().wound()));
-        return hasTheWound ? Optional.empty() : spec.against(immunitiesNow());
+                && isThere(e -> e.limits().ongoing() != null && ongoing.wound().equals(e.limits().ongoing().wound()));
+        return hasTheWound ? Optional.empty() : spec.against(this::isImmuneTo);
     }
 
     /** The effects in force, in the order they were applied; a copy, so that they can be ended while going through it. */
@@ -150,6 +187,17 @@ final class StatusEffects {
     }
 
     /**
+     * An effect goes on with this in the place of what it was: a condition has been taken out of it. Returns the conditions the
+     * creature no longer has.
+     */
+    Set<Condition> reduce(ActiveEffect effect, EffectSpec left) {
+        Set<Condition> before = copyOf(conditions);
+        effect.spec = left;
+        workOutConditions();
+        return without(before, conditions);
+    }
+
+    /**
      * End what was put on this creature during a fight, and what it sustains by its own concentration ({@code bearerId}
      * is its id). What else it had before its first fight stays.
      */
@@ -160,7 +208,13 @@ final class StatusEffects {
 
     private void workOutConditions() {
         conditions.clear();
-        active.forEach(a -> conditions.addAll(a.spec.conditions()));
+        hanging.clear();
+        for (ActiveEffect a : active) {
+            conditions.addAll(a.spec.conditions());
+            if (a.spec.limits().hangsOn() != null) {
+                hanging.addAll(a.spec.conditions());
+            }
+        }
     }
 
     private static Set<Condition> copyOf(Set<Condition> some) {
@@ -177,10 +231,21 @@ final class StatusEffects {
 
     // ---- what the effects come to --------------------------------------------------------------
 
+    /** Whether {@code of} holds for what is felt of one of the effects. */
     private boolean any(Predicate<EffectSpec> of) {
         if (active.isEmpty()) { // asked of everybody at every step, and mostly there are none: no iterator for those
             return false;
         }
+        for (ActiveEffect a : active) {
+            if (of.test(a.spec) && isFelt(a.spec, of)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The same of an effect whether anything of it is felt or not. */
+    private boolean isThere(Predicate<EffectSpec> of) {
         for (ActiveEffect a : active) {
             if (of.test(a.spec)) {
                 return true;
@@ -189,9 +254,14 @@ final class StatusEffects {
         return false;
     }
 
+    /** Whether what holds for an effect holds as well for what is left of it once the conditions that are kept off are out of it. */
+    private boolean isFelt(EffectSpec effect, Predicate<EffectSpec> of) {
+        return effect.conditions().isEmpty() || effect.against(keptOff).filter(of).isPresent();
+    }
+
     /** Those of the effects that {@code of} holds for. Mostly there are none, and every step of every walk asks. */
     private List<EffectSpec> all(Predicate<EffectSpec> of) {
-        return any(of) ? active.stream().map(ActiveEffect::spec).filter(of).toList() : List.of();
+        return any(of) ? active.stream().map(ActiveEffect::spec).filter(e -> of.test(e) && isFelt(e, of)).toList() : List.of();
     }
 
     private static boolean incapacitates(EffectSpec effect) {
@@ -234,6 +304,15 @@ final class StatusEffects {
         return incapacitates(effect) || effect.limits().compulsion() == Limits.Compulsion.GROVEL;
     }
 
+    /** Whether an effect takes the creature's turns, or makes it run on them, that would no longer if the condition were out of it. */
+    boolean losesItsTurnsBy(Condition c) {
+        return isThere(e -> costsTheTurns(e) && e.against(c::equals).filter(StatusEffects::costsTheTurns).isEmpty());
+    }
+
+    private static boolean costsTheTurns(EffectSpec effect) {
+        return takesTheTurn(effect) || effect.limits().compulsion() == Limits.Compulsion.FLIGHT;
+    }
+
     /** The effects that make the creature do this on its turns, in the order they were applied. */
     List<EffectSpec> compelling(Limits.Compulsion what) {
         return all(e -> e.limits().compulsion() == what);
@@ -264,14 +343,14 @@ final class StatusEffects {
         if (active.isEmpty()) {
             return speedFt; // nearly always, and every walk that is looked for asks
         }
+        if (any(e -> e.limits().speed().equals(Limits.Speed.ZERO))) {
+            return 0;
+        }
         int left = any(e -> e.limits().speed().equals(Limits.Speed.HALVED)) ? speedFt / 2 / CELL_FT * CELL_FT : speedFt;
         Map<String, Integer> slower = new HashMap<>();
-        for (ActiveEffect a : active) {
-            if (a.spec.limits().speed() instanceof Limits.Speed.Zero) {
-                return 0;
-            }
-            if (a.spec.limits().speed() instanceof Limits.Speed.Slower(int ft)) {
-                slower.merge(a.spec.name(), ft, Math::max);
+        for (EffectSpec effect : all(e -> e.limits().speed() instanceof Limits.Speed.Slower)) {
+            if (effect.limits().speed() instanceof Limits.Speed.Slower(int ft)) {
+                slower.merge(effect.name(), ft, Math::max);
             }
         }
         for (int ft : slower.values()) {
@@ -339,7 +418,7 @@ final class StatusEffects {
 
     /** Whether something is on the creature that the creature of that id has put there with what it knows by that name. */
     boolean isUnder(String sourceId, String name) {
-        return any(e -> e.source().equals(sourceId) && e.name().equals(name));
+        return isThere(e -> e.source().equals(sourceId) && e.name().equals(name));
     }
 
     /** Whether an effect takes the creature's Reactions. */
@@ -381,11 +460,17 @@ final class StatusEffects {
         return own;
     }
 
-    /** What waits for the next attack roll against this creature. The roll is being made: it is used up. */
-    Circumstances takeForAttackAgainst() {
-        Circumstances against = Circumstances.advantageIf(waits(Limits.NextAttack.AGAINST_IT_WITH_ADVANTAGE));
-        active.removeIf(a -> a.spec.limits().nextAttack() == Limits.NextAttack.AGAINST_IT_WITH_ADVANTAGE);
-        return against;
+    /**
+     * What waits for the next attack roll against this creature, and for the next one that {@code attackerId} makes against it. That one
+     * is making the roll: it is used up.
+     */
+    Circumstances takeForAttackBy(String attackerId) {
+        boolean waits = active.removeIf(a -> switch (a.spec.limits().nextAttack()) {
+            case AGAINST_IT_WITH_ADVANTAGE -> true;
+            case FROM_ITS_SOURCE_WITH_ADVANTAGE -> a.spec.source().equals(attackerId);
+            case NOTHING, OWN_WITH_ADVANTAGE, OWN_WITH_DISADVANTAGE -> false;
+        });
+        return Circumstances.advantageIf(waits);
     }
 
     private boolean waits(Limits.NextAttack what) {
@@ -399,7 +484,7 @@ final class StatusEffects {
                 return true;
             }
         }
-        return any(e -> casterId.equals(e.concentrationOwner()));
+        return isThere(e -> casterId.equals(e.concentrationOwner()));
     }
 
     // ---- buffs ---------------------------------------------------------------------------------

@@ -25,8 +25,11 @@ final class Rolls {
     /** Ends the stream label of a saving throw, keeping each save's draws distinct and reproducible. */
     static final String SAVE_SUFFIX = ":save";
 
-    /** Ends the stream label of a saving throw that is rolled again. */
+    /** Ends the stream label of a saving throw that its maker rolls again. */
     private static final String REROLL_SUFFIX = ":reroll";
+
+    /** Ends the stream label of a saving throw that is rolled again by an ally's Reaction. */
+    private static final String HELPED_SUFFIX = ":helped";
 
     private static final int MELEE_FT = 5;
 
@@ -83,12 +86,18 @@ final class Rolls {
         return bonus;
     }
 
+    /** What is added to every saving throw of {@code saver}, whatever its ability and with none: the dice of a Bless and a paladin's aura. */
+    private int everySaveBonus(Combatant saver, String tag) {
+        return buffSaveBonus(saver, tag) + ctx.roster().auraSaveBonus(saver);
+    }
+
     /**
      * What bears on an attack roll by {@code self} against {@code target} whatever the attack is made with, a weapon or
      * a spell: the conditions of both, what the target's features give an attacker or take from it, and what waits for
      * this roll (the Disadvantage on "the next attack roll it makes", the Advantage on "the next attack roll made
-     * against" it), which the roll uses up, hit or miss. So this is asked once for each attack roll that is made. What
-     * the weapon and the attacker's features bring is added by the caller, who then nets everything once.
+     * against" it, or on its own next one "against that creature"), which the roll uses up, hit or miss. So this is asked once
+     * for each attack roll that is made. What the weapon and the attacker's features bring is added by the caller, who then nets
+     * everything once.
      */
     Circumstances attackCircumstances(Combatant self, Combatant target) {
         return Conditions.attackAdvantage(self, target, ctx.distanceFt(self, target) <= MELEE_FT, ctx.roster()::isThere)
@@ -96,7 +105,7 @@ final class Rolls {
                         target.features().stream().anyMatch(f -> f.grantsAttackersAdvantage(target)),
                         target.features().stream().anyMatch(f -> f.imposesAttackersDisadvantage(target))))
                 .and(self.effects().takeForOwnAttack())
-                .and(target.effects().takeForAttackAgainst());
+                .and(target.effects().takeForAttackBy(self.id()));
     }
 
     /** What hinders the Strength of {@code self} brings to an attack roll it makes with Strength; a spell is not cast with it. */
@@ -144,8 +153,10 @@ final class Rolls {
      * conditions make it fail such a save fails it, without a roll: no stream is drawn from, the buff dice included.
      *
      * <p>A creature that fails where a condition is at stake may have a way to succeed instead (Legendary Resistance). It
-     * takes it, the first time and every time while it lasts; against damage alone it never does. Another may have a way to
-     * roll the save again (Indomitable), and takes that when enough is at stake ({@link SavingThrow#isWorthAReroll}). Both are
+     * takes it, the first time and every time while it lasts; against damage alone it never does. An ally may have it roll the
+     * save again with a Reaction (Countercharm), and does the first time that this may spare it more than half a walk. And it
+     * may have a way of its own to roll again (Indomitable), which it takes when it has failed all the same and enough is at
+     * stake ({@link SavingThrow#isWorthAReroll}): the Reaction comes first, for it is back within a round. All of these are
      * choices of this simulator, which has nobody to ask: a save falls on other creatures' turns.
      */
     SaveResult save(String streamLabel, Combatant saver, SavingThrow save, String buffTag) {
@@ -166,20 +177,56 @@ final class Rolls {
         if (Conditions.autoFailsSave(saver, save.ability())) {
             return orTurned(SaveResult.FAILED_WITHOUT_A_ROLL, saver, save);
         }
-        SaveParams params = paramsOf(saver, save, buffTag, also);
-        SaveResult first = orTurned(AttackResolver.resolveSave(ctx.rng().stream(streamLabel), params), saver, save);
-        return first.success() || !save.isWorthAReroll(saver) ? first : rolledAgain(first, streamLabel, saver, params);
+        Terms terms = termsOf(saver, save, buffTag, also);
+        SaveResult result = orTurned(AttackResolver.resolveSave(ctx.rng().stream(streamLabel), terms.params()), saver, save);
+        if (!result.success() && save.turnAtStake() && saver.hp() > 0) {
+            result = helped(result, streamLabel, saver, save, terms);
+        }
+        return result.success() || !save.isWorthAReroll(saver) ? result : rolledAgain(result, streamLabel, saver, terms);
     }
 
-    /** What is rolled for a save: everything but the d20. */
-    private SaveParams paramsOf(Combatant saver, SavingThrow save, String buffTag, Circumstances also) {
-        int bonus = saver.saveBonus(save.ability()) + buffSaveBonus(saver, buffTag) + ctx.roster().auraSaveBonus(saver);
+    /** What a save is rolled with, everything but the d20: what is added to it, the DC, and all that gives it Advantage or Disadvantage. */
+    private record Terms(int bonus, int dc, Circumstances with) {
+
+        SaveParams params() {
+            return new SaveParams(bonus, dc, with.net());
+        }
+
+        /** The same for a new roll, which has something more. */
+        SaveParams again(SaveReroll more) {
+            return new SaveParams(bonus + more.bonus(), dc, with.and(Circumstances.advantageIf(more.withAdvantage())).net());
+        }
+    }
+
+    private Terms termsOf(Combatant saver, SavingThrow save, String buffTag, Circumstances also) {
+        int bonus = saver.saveBonus(save.ability()) + everySaveBonus(saver, buffTag);
         Circumstances all = Conditions.saveAdvantage(saver, save.ability()).and(also)
                 .and(Circumstances.disadvantageIf(save.ability() == Ability.STR && saver.effects().hindersStrength()));
         for (Feature f : saver.features()) {
             all = all.and(f.incomingSave(saver, save));
         }
-        return new SaveParams(bonus, save.dc(), all.net());
+        return new Terms(bonus, save.dc(), all);
+    }
+
+    /**
+     * The save rolled again by the Reaction of an ally, or of the creature itself, that has a way to (Countercharm): of several the first in
+     * roster order, once. A new d20 from a stream of its own, with all that the first roll had and what the feature adds. By the
+     * seed "the save" is "rerolled": the new roll counts.
+     */
+    private SaveResult helped(SaveResult failed, String streamLabel, Combatant saver, SavingThrow save, Terms terms) {
+        for (Combatant helper : ctx.roster().consciousSide(saver)) {
+            if (Conditions.canReact(helper) && ctx.reactions().available(helper)) {
+                int distanceFt = ctx.distanceFt(helper, saver);
+                Optional<SaveReroll> again = helper.features().stream()
+                        .flatMap(f -> f.rerollsForAnAlly(helper, save, distanceFt).stream()).findFirst();
+                if (again.isPresent()) {
+                    ctx.reactions().spend(helper);
+                    ctx.log(CombatEvent.AbilityUse.harmless(helper.id(), again.get().name(), CombatEvent.AbilityUse.REACTION));
+                    return AttackResolver.resolveSave(ctx.rng().stream(streamLabel + HELPED_SUFFIX), terms.again(again.get()));
+                }
+            }
+        }
+        return failed;
     }
 
     /**
@@ -187,16 +234,61 @@ final class Rolls {
      * roll had, Advantage or Disadvantage and the buff dice as they fell, and what the feature adds. The seed: "You must use the new
      * roll". A save that failed without a roll has none to roll again.
      */
-    private SaveResult rolledAgain(SaveResult first, String streamLabel, Combatant saver, SaveParams params) {
+    private SaveResult rolledAgain(SaveResult first, String streamLabel, Combatant saver, Terms terms) {
+        return rerollOfItsOwn(saver)
+                .map(again -> AttackResolver.resolveSave(ctx.rng().stream(streamLabel + REROLL_SUFFIX), terms.again(again)))
+                .orElse(first);
+    }
+
+    /** The first of the creature's own ways to roll a failed save again that has a use left: the use is spent, and logged. */
+    private Optional<SaveReroll> rerollOfItsOwn(Combatant saver) {
         for (Feature f : saver.features()) {
             Optional<SaveReroll> again = f.rerollFailedSave(saver);
             if (again.isPresent()) {
                 ctx.log(CombatEvent.AbilityUse.harmless(saver.id(), again.get().name(), CombatEvent.AbilityUse.NO_COST));
-                return AttackResolver.resolveSave(ctx.rng().stream(streamLabel + REROLL_SUFFIX),
-                        new SaveParams(params.saveBonus() + again.get().bonus(), params.dc(), params.advantage()));
+                return again;
             }
         }
-        return first;
+        return Optional.empty();
+    }
+
+    /**
+     * {@code dying}, at 0 Hit Points and not stable, makes its Death Saving Throw: a d20 against 10. It is a saving throw that no ability
+     * belongs to. So what counts on every save counts on it: the dice of a Bless, the Aura of Protection of a paladin that is up, the
+     * proficiency of whoever has it in all of them, and what lets a creature roll a failed one again (the seed, Indomitable: "If you fail
+     * a saving throw, you can reroll it with a bonus equal to your Fighter level"). What counts on the saves of one ability does not. A
+     * natural 1 stays two failures and a natural 20 brings it back whatever is added.
+     *
+     * <p>Nothing that is played takes from every save. The seed has two things that do, and no creature here brings either: Bane, and
+     * Exhaustion with 2 a level off every D20 Test. Whoever builds one of them has to count it here too.
+     */
+    DeathSaveOutcome deathSave(Combatant dying) {
+        String label = "death:" + dying.id();
+        int bonus = everySaveBonus(dying, "death");
+        for (Feature f : dying.features()) {
+            bonus += f.deathSaveBonus(dying);
+        }
+        int d20 = Dice.rollD20(ctx.rng().stream(label));
+        if (isWorthAReroll(dying, d20, bonus)) {
+            Optional<SaveReroll> again = rerollOfItsOwn(dying);
+            if (again.isPresent()) {
+                Advantage advantage = Circumstances.advantageIf(again.get().withAdvantage()).net();
+                return dying.deathSave(Dice.rollD20(ctx.rng().stream(label + REROLL_SUFFIX), advantage),
+                        bonus + again.get().bonus());
+            }
+        }
+        return dying.deathSave(d20, bonus);
+    }
+
+    /**
+     * Whether {@code dying} spends a use of something to roll this death save again: on any that failed, but its last use only on the
+     * failure that would kill it and on a natural 1, which is two. That is a choice of this simulator, as with the other saves
+     * ({@link SavingThrow#isWorthAReroll}). Left to itself a fighter dies least often so, with few uses and a bonus as with many and none,
+     * and so does a monk with one or two Focus Points. A monk with three or more could do a little better, by at most 0.02 cases in 100.
+     */
+    private static boolean isWorthAReroll(Combatant dying, int d20, int bonus) {
+        int failures = Vitals.failuresOf(d20, bonus);
+        return failures > 0 && (failures > 1 || dying.diesOf(d20, bonus) || dying.features().stream().mapToInt(f -> f.rerollsLeft(dying)).sum() > 1);
     }
 
     private SaveResult orTurned(SaveResult result, Combatant saver, SavingThrow save) {

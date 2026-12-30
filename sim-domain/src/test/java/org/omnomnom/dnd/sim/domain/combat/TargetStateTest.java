@@ -67,6 +67,16 @@ class TargetStateTest {
         assertThat(near.hp()).isEqualTo(HERO_HP - DAMAGE);
     }
 
+    /** What else it does to a creature is no hold: whom it has only poisoned it does not slam. */
+    @Test
+    void anotherEffectOfACreatureIsNoHold() {
+        skirmish.effects().apply(near, EffectSpec.of(otyugh.id(), TENTACLE, Ending.OPEN, Condition.POISONED).limiting(Limits.NONE.withoutHealing()));
+        assertThat(near.isHeldBy(otyugh)).isFalse();
+        assertThat(skirmish.turnOf(otyugh, SPEED).saveActionVictims(SLAM, near.position())).isEmpty();
+        hold(near, otyugh);
+        assertThat(near.isHeldBy(otyugh)).isTrue();
+    }
+
     /** Of two creatures in the area, one held by it and one by somebody else, it slams the first; then both, once it holds both. */
     @Test
     void anActionForWhomItHoldsPassesOverWhomAnotherHolds() {

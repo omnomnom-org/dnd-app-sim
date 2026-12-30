@@ -40,6 +40,7 @@ class PlayedDayTest {
             List<Integer> seeded = IntStream.range(0, DAYS)
                     .map(day -> cleared(Genomes.build(genome, catalog, "hero"), catalog, hitDieSides, "day", 9L, day)).boxed().toList();
 
+            // Of the two lists together: a hero may be strong enough to win every day of one of them.
             assertThat(Stream.concat(withoutASeed.stream(), seeded.stream())).as("days that end early and days that do not")
                     .contains(4).anyMatch(n -> n < 4);
             assertPlayed(Campaign.evaluateAdventuringDay(genome, catalog, DAYS), withoutASeed);

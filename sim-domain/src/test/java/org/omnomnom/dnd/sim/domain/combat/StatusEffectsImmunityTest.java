@@ -3,8 +3,10 @@ package org.omnomnom.dnd.sim.domain.combat;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.Test;
 import org.omnomnom.dnd.sim.domain.core.Condition;
+import org.omnomnom.dnd.sim.domain.dice.Dice;
 
 /** Condition immunities at the level of the status-effect store. */
 class StatusEffectsImmunityTest {
@@ -61,6 +63,35 @@ class StatusEffectsImmunityTest {
         assertThat(effects.slowed(30)).as("a condition of it is left").isZero();
         effects.apply(EffectSpec.of("src", "Web", Ending.OPEN).limiting(Limits.NONE.withoutHealing()), 0);
         assertThat(effects.keepsFromHealing()).as("it goes with no condition").isTrue();
+    }
+
+    /** "While Poisoned, the target has the Paralyzed condition": who cannot be Poisoned is not Paralyzed; the other way round it is Poisoned. */
+    @Test
+    void aConditionThatHangsOnAnotherDoesNotComeWithoutIt() {
+        EffectSpec tentacles = EffectSpec.of("chuul", "Tentacles", Ending.OPEN, Condition.POISONED, Condition.PARALYZED)
+                .limiting(Limits.NONE.hangingOn(Condition.POISONED));
+        StatusEffects proofAgainstPoison = new StatusEffects(Set.of(Condition.POISONED));
+        assertThat(proofAgainstPoison.apply(tentacles, 0)).isEmpty();
+        assertThat(proofAgainstPoison.active()).isEmpty();
+        StatusEffects neverParalyzed = new StatusEffects(Set.of(Condition.PARALYZED));
+        assertThat(neverParalyzed.apply(tentacles, 0)).containsExactly(Condition.POISONED);
+        assertThat(Limits.NONE.hangingOn(Condition.POISONED).doSomething()).as("by itself it is no limit").isFalse();
+    }
+
+    /** A wound is there whether or not it is felt: while its condition is kept off, no second one of its kind comes upon the creature. */
+    @Test
+    void aWoundThatHangsOnAConditionKeptOffIsStillThere() {
+        AtomicBoolean shielded = new AtomicBoolean();
+        StatusEffects effects = new StatusEffects(Set.of(), c -> shielded.get() && c == Condition.FRIGHTENED);
+        Limits wounding = Limits.NONE.withOngoing(new Limits.Ongoing(Dice.of(0, 1, 7), null, "infernal wound"));
+        effects.apply(EffectSpec.of("devil", "Glaive", Ending.OPEN, Condition.FRIGHTENED)
+                .limiting(wounding.hangingOn(Condition.FRIGHTENED)), 0);
+        shielded.set(true);
+        EffectSpec second = EffectSpec.of("other devil", "Tail", Ending.OPEN).limiting(wounding);
+
+        assertThat(effects.takes(second)).isFalse();
+        effects.apply(second, 1);
+        assertThat(effects.active()).extracting(a -> a.spec().source()).containsExactly("devil");
     }
 
     @Test

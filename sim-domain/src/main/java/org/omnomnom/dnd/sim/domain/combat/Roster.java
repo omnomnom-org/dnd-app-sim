@@ -128,6 +128,34 @@ final class Roster {
         return best;
     }
 
+    /**
+     * Whether an ally keeps the condition from {@code target} where that stands (Aura of Courage), by the same rules as {@link #auraSaveBonus}:
+     * one of its side, itself included, that can act and is near enough by what its feature says.
+     */
+    boolean wards(Combatant target, Condition condition) {
+        return wards(target, target.position(), condition);
+    }
+
+    /** The same if it stood on {@code cell}. */
+    boolean wards(Combatant target, Cell cell, Condition condition) {
+        for (Combatant p : combatants) {
+            if (p.side() == target.side() && wardsWithin(p, GridMath.distanceFt(p == target ? cell : p.position(), cell, cellFt), condition)
+                    && Conditions.canAct(p)) {
+                return !target.isAway();
+            }
+        }
+        return false;
+    }
+
+    private static boolean wardsWithin(Combatant p, int distanceFt, Condition condition) {
+        for (Feature f : p.features()) {
+            if (f.wardsAllies(p, distanceFt).contains(condition)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** The creature of that id; empty when it is not in this fight. */
     Optional<Combatant> find(String id) {
         for (Combatant c : combatants) {

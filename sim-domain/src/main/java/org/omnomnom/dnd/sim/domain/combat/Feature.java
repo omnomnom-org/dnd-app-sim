@@ -5,6 +5,7 @@ import java.util.Optional;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import java.util.Set;
 import org.omnomnom.dnd.sim.domain.core.Ability;
+import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.dice.Circumstances;
 
@@ -101,6 +102,14 @@ public interface Feature {
      * triggers (spending resources or once-per-turn state); the encounter rolls the save and applies it.
      */
     default Optional<HitEffect> onHitEffect(OnHitContext ctx) {
+        return Optional.empty();
+    }
+
+    /**
+     * What an attack roll of the owner that missed leaves on its target (Studied Attacks). A hit that the target turned into a miss is
+     * one. Asked of the weapons, not of a hero's spells. Must be side-effect-free.
+     */
+    default Optional<EffectSpec> onMiss(Combatant self) {
         return Optional.empty();
     }
 
@@ -216,6 +225,60 @@ public interface Feature {
      */
     default Optional<SaveReroll> rerollFailedSave(Combatant self) {
         return Optional.empty();
+    }
+
+    /** Whether the owner rolls Initiative with Advantage. */
+    default boolean advantageOnInitiative() {
+        return false;
+    }
+
+    /** What the owner adds to its death saves, for a feature that makes it proficient in all saving throws. Of one ability's it is none. */
+    default int deathSaveBonus(Combatant self) {
+        return 0;
+    }
+
+    /** How many uses of {@link #rerollFailedSave} the owner has left. */
+    default int rerollsLeft(Combatant self) {
+        return 0;
+    }
+
+    /**
+     * {@code saver}, of the owner's side and maybe the owner itself, has failed this save at that distance, and what the failure brings
+     * takes more from it than half a walk: how the owner has it rolled again, as a Reaction (Countercharm); empty when it cannot.
+     * Asked only when the owner has a Reaction to take, which the use then costs. Must be side-effect-free.
+     */
+    default Optional<SaveReroll> rerollsForAnAlly(Combatant self, SavingThrow save, int distanceFt) {
+        return Optional.empty();
+    }
+
+    /**
+     * The conditions that the feature keeps from its owner now (Mindless Rage: Charmed and Frightened, while it rages). They do not come
+     * upon it, and those that it has when it starts what keeps them off ({@link #startAsBonusAction}) end on it. Must be side-effect-free.
+     */
+    default Set<Condition> wards(Combatant self) {
+        return Set.of();
+    }
+
+    /**
+     * The same on the owner's next turn, as things stand, before they cost it anything of that turn: a barbarian that will rage then is
+     * rid of its fright. By this others judge what it is worth to frighten the owner. Must be side-effect-free.
+     */
+    default Set<Condition> wardsOnItsTurn(Combatant self) {
+        return wards(self);
+    }
+
+    /**
+     * The conditions that the owner keeps from its allies at this distance, itself included at 0 (Aura of Courage): they do not come upon
+     * them there, and those that they have already have no effect on them while they are there. Side and whether the owner can act are
+     * engine rules handled by the caller, as with {@link #allySaveBonus}. Must be side-effect-free.
+     */
+    default Set<Condition> wardsAllies(Combatant self, int distanceFt) {
+        return Set.of();
+    }
+
+    /** The conditions of which the owner may take one off itself at the end of each of its turns (Self-Restoration), in no order. */
+    default Set<Condition> removesOneAfterItsTurn() {
+        return Set.of();
     }
 
     /**

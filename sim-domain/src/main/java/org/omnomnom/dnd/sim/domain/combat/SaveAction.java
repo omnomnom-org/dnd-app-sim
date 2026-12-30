@@ -200,6 +200,15 @@ public record SaveAction(
         return targetNeeds == null || targetNeeds.holds(self, target, name);
     }
 
+    /**
+     * Whether nothing of it could come upon the creature even if it failed the save: it does no damage, pushes nobody and only gives
+     * conditions that the creature is immune to now. Such a creature is no target of it, and makes no save.
+     */
+    boolean passesOver(Combatant creature) {
+        return !dealsDamage() && averageLaterDamage() == 0
+                && onFail.stream().allMatch(rider -> rider.move() == null && rider.burden().against(creature::isImmuneTo).isEmpty());
+    }
+
     /** Whether it is a spell that its user concentrates on. */
     public boolean needsConcentration() {
         return spell != null && spell.concentration();

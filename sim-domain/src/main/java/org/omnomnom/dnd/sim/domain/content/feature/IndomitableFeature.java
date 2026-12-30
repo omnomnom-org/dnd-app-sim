@@ -21,6 +21,11 @@ public record IndomitableFeature(int level) implements Feature {
     }
 
     @Override
+    public int rerollsLeft(Combatant self) {
+        return self.resourceCount(ResourceIds.INDOMITABLE);
+    }
+
+    @Override
     public Optional<SaveReroll> rerollFailedSave(Combatant self) {
         return self.spendResource(ResourceIds.INDOMITABLE, 1) ? Optional.of(new SaveReroll("Indomitable", level)) : Optional.empty();
     }

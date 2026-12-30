@@ -139,8 +139,15 @@ until the D1 report store lands.
   it, and may be 0 though it hit (`hit` says so for an `attack` and an `opportunity`; a `legendary` event has no `hit`, so that a hit for 0 and a miss
   look alike there). **Shield is a `spell` event** (slot level 1, 1 in `targets`, no damage) **that comes on another creature's turn, or on the caster's
   own when it walks out of a reach**, and the attack after it is a miss. The five points of Armor Class it goes on having until its next turn have no event of their own.
-- **A failed save that is rolled again** (never a death save) logs an `ability` event named `Indomitable` or `Disciplined Survivor` at the cost `none`, 0 and 0.
-  What came of it is in what follows, as for every save.
+- **A failed save that is rolled again** logs an `ability` event named `Indomitable` or `Disciplined Survivor` at the
+  cost `none`, 0 and 0. What came of it is in what follows, as for every save. Since rules version 20 that may be a death
+  save: the `deathSave` that follows then holds the new roll, and the first is not in the log. When a bard
+  has the save rolled again (since rules version 19) the event is `Countercharm` at the cost `reaction`, and its
+  `source` is the bard. It comes before one of the other two, if that is needed as well.
+- **A monk that takes a condition off itself** (since rules version 19) logs `Self-Restoration` (`ability`, cost `none`,
+  0 and 0) at the end of its turn, and `condition` events with the cause `ended` follow. A barbarian's Rage that ends a
+  fright or a charm has no event but these last. **A creature that walks into a paladin's aura with a fright, or out of
+  it,** logs no `condition` event: it has the condition all the time, without its effects inside.
 - **A barbarian that would drop** while it rages logs `Relentless Rage` (`ability`, cost `none`, 0 and 0). If the save comes off a `heal` with
   itself as source and target follows, and no `down`: what it was hit with took all of its Hit Points but one, and the `heal` is the rise from that
   to twice its level. If not, `down` follows. All of them stand in the log where `down` would. The per-member `avgHealingDone` counts that `heal` as any other; the optimizer's `support` does not.
@@ -168,21 +175,23 @@ until the D1 report store lands.
   death save, and death when it equals their Hit Point maximum. They are **not** in the `targets` of the `spell` or
   `ability` event and what they take is in neither its `damage` nor its `taken`. What happened to them is
   in their own events: a `deathSave` with `cause: damage`, and a `death` if it killed.
-- **An area catches whoever stands in it, on either side** (since rules version 20). Those of its user's own side, and the user itself where a sphere
+- **An area catches whoever stands in it, on either side** (since rules version 21). Those of its user's own side, and the user itself where a sphere
   covers it, make the same saves and take the same as opponents do. They are **not** in the `targets`, the `damage` or the `taken` of the
   `spell` or `ability` event: an event of the kind `caughtFriends` just before it has the `source`, the name of the area in `what`, how many
   `friends` had to save, those at 0 Hit Points included, and their `damage` and `taken`. What became of each is in its own events (`condition`, `down`, `death`,
   `deathSave`, `concentrationBroken`). An area that catches opponents alone has no such event, and its log is what it was. A `Death Burst` or an aura that
   reaches nobody but its own side has the `caughtFriends` event alone, and what a poison or a spell of its own side costs a creature later is one as well, with 1 in `friends`.
-- A `deathSave` event is a death save rolled at the start of a turn spent at 0 Hit Points, or one failed without a
-  roll because the creature took damage there: the latter has `cause: damage` and a `d20` of 0, and there is one
-  for each failure the damage cost. To count a creature's failures from a log, a rolled 1 is two and every other
-  `deathSave` that is not a success is one; the count starts again when the creature gets up (a rolled 20) and
-  whenever it falls anew (`down`). The `cause` member is new with rules version 3 and absent on a rolled save, so
-  a reader that does not know it still reads every event it knew. One case where the count runs ahead: damage at 0
-  Hit Points that equals the creature's Hit Point maximum kills it outright, and is logged with one `deathSave` of
-  `cause: damage` before the `death` although the engine did not count that failure (the creature died of the
-  damage, not of a third failure). So a `death` after fewer than three counted failures is damage of the maximum,
+- A `deathSave` event is a death save rolled at the start of a turn spent at 0 Hit Points, or one failed without a roll
+  because the creature took damage there: the latter has `cause: damage` and a `d20` of 0, and there is one for each
+  failure the damage cost. To count a creature's failures from a log, a rolled 1 is two and every other `deathSave` that
+  is not a success is one; the count starts again when the creature gets up (a rolled 20) and whenever it falls anew
+  (`down`). The `cause` member is new with rules version 3 and absent on a rolled save, so a reader that does not know
+  it still reads every event it knew. `bonus` (since rules version 20) is what was added to the `d20` when something was
+  (a Bless, a paladin's aura, a monk's proficiency, a fighter's level on a new roll); `success` counts it in, but a
+  rolled 1 stays two failures and a rolled 20 brings the creature back whatever it is. One case where the count runs
+  ahead: damage at 0 Hit Points that equals the creature's Hit Point maximum kills it outright, and is logged with one
+  `deathSave` of `cause: damage` before the `death` although the engine did not count that failure (the creature died of
+  the damage, not of a third failure). So a `death` after fewer than three counted failures is damage of the maximum,
   and the count is one ahead only for a creature that is dead.
 - A gap with the section `on-fail` names a save action that is played and does something more on a failed save that is
   not (a push, a curse); one with the section `on-hit` says the same of an attack. A gap with the section `spell` is a

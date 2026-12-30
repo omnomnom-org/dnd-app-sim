@@ -212,8 +212,8 @@ class StartOfTurnTest {
     void whatItCostsIsSomethingButNoLimitOfItsTurns() {
         assertThat(INFERNAL_WOUND.limits().doSomething()).isTrue();
         assertThat(INFERNAL_WOUND.limits().limitTurns()).isFalse();
-        assertThat(INFERNAL_WOUND.weighsMoreThanARoll()).isFalse();
-        assertThat(POISON.weighsMoreThanARoll()).isTrue();
+        assertThat(INFERNAL_WOUND.burden().weighsMoreThanARoll()).isFalse();
+        assertThat(POISON.burden().weighsMoreThanARoll()).isTrue();
     }
 
     // ---- in a turn -----------------------------------------------------------------------------------

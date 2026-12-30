@@ -102,7 +102,7 @@ final class Riders {
     private boolean saves(Combatant attacker, Combatant target, AttackProfile attack, List<Rider> riders, Rider.Save save) {
         String label = attacker.id() + ":" + attack.name() + ":rider:" + target.id() + Rolls.SAVE_SUFFIX;
         SavingThrow asked = SavingThrow.against(save.ability(), save.dc()).ofMagic(attack.isASpell())
-                .withAtStake(riders.stream().filter(rider -> save.equals(rider.save())).toList());
+                .withAtStake(riders.stream().filter(rider -> save.equals(rider.save())).map(Rider::burden), target);
         return rolls.save(label, target, asked, attack.name() + ":rider:" + attacker.id()).success();
     }
 
@@ -143,7 +143,7 @@ final class Riders {
 
     /**
      * What a feature of the attacker does on a hit (Stunning Strike): the target saves, and on a failure has the
-     * condition. A target immune to the condition makes no save.
+     * condition, on a success what is left of the effect. A target immune to the condition makes no save.
      */
     void onHit(Combatant attacker, Combatant target, Feature feature, HitEffect effect) {
         Condition condition = effect.condition();
@@ -152,8 +152,13 @@ final class Riders {
         }
         String label = attacker.id() + ":" + feature.id() + ":" + target.id() + Rolls.SAVE_SUFFIX;
         SavingThrow asked = SavingThrow.against(effect.save(), effect.dc()).withConditionAtStake(true);
+        Ending ending = Ending.startOfTurnOf(attacker.id());
         if (!rolls.save(label, target, asked, feature.id()).success()) {
-            impose(target, EffectSpec.of(attacker.id(), feature.id(), Ending.startOfTurnOf(attacker.id()), condition));
+            impose(target, EffectSpec.of(attacker.id(), feature.id(), ending, condition));
+            return;
+        }
+        for (Limits left : effect.onSuccess()) {
+            impose(target, EffectSpec.of(attacker.id(), feature.id(), ending).limiting(left));
         }
     }
 }

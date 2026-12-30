@@ -14,8 +14,9 @@ below).
 The rules are those of the seed (`sim-content/src/main/resources/db`), not of anybody's memory. Structured columns are
 read when the catalogs are built: class proficiencies, feature levels, the monk's Martial Arts die, armor, class spell
 lists. A number that stands in prose (a critical hit on "18-20", "three Unarmed Strikes", "+2 bonus to attack rolls")
-is written in the code beside a quotation of the sentence, and `SqliteContentSourceTest` holds every quotation against
-the seed, so a synced seed that changes a sentence fails a test.
+is written in the code beside a quotation of the sentence, and `SqliteContentSourceTest` holds most of the quotations
+against the seed, so a synced seed that changes one of those sentences fails a test. Some older quotations are not
+held.
 
 Four things are not in the seed and are marked so in the code:
 
@@ -230,13 +231,24 @@ from level 7.
 ### Class numbers
 
 - **Monk.** The Martial Arts die is the seed's (d6, d8 from level 5, d10 from 11, d12 from 17). Flurry of Blows makes
-  two Unarmed Strikes for a Focus Point, three from level 10; without it the monk makes one bonus strike.
+  two Unarmed Strikes for a Focus Point, three from level 10; without it the monk makes one bonus strike. From level 6
+  an Unarmed Strike deals Force damage to a target that takes more of it than of Bludgeoning (Empowered Strikes, since
+  rules version 20): the twenty monsters that resist Bludgeoning, of which the scenario libraries have none.
 - **Champion.** A critical hit on 19 or 20 from level 3 and on 18 to 20 from level 15.
+- **Advantage on Initiative**, since rules version 20: Remarkable Athlete (Champion, 3) and Feral Instinct (barbarian,
+  7). Every fighter of the simulator is a Champion, the one that fills the tank's place too. The walk after a Critical
+  Hit, the other half of Remarkable Athlete, is not played.
+- **Studied Attacks** (fighter, 13), since rules version 20: after a miss, Advantage on its next attack roll against that creature.
+  [How it is played](hero-play.md#the-rest-of-the-attacks).
 - **Frenzy** (the Berserker's, 3) and **Radiant Strikes** (paladin, 11), since rules version 16: [what a hit
   adds](hero-play.md#what-a-hit-adds). Every barbarian of the simulator is a Berserker.
 - **Reactions and saves** ([hero-play.md](hero-play.md#on-the-turns-of-others)). Each comes with the row of the class table that names it: Danger Sense
   (barbarian, 2), Deflect Attacks (monk, 3; any damage from 13), Uncanny Dodge (rogue, 5), Evasion (monk and rogue, 7), Indomitable
   (fighter, 9), Relentless Rage (barbarian, 11), Disciplined Survivor (monk, 14) and Slippery Mind (rogue, 15).
+- **Against fear, charm and poison**, since rules version 19 ([hero-play.md](hero-play.md#against-fear-charm-and-poison)): Mindless Rage (Berserker, 6),
+  Countercharm (bard, 7), Aura of Devotion (the oath of that name, 7), Aura of Courage (paladin, 10), Self-Restoration (monk, 10) and the immunity of
+  Nature's Ward (druid of the Land, 10). What belongs to a path or an oath goes only to a build that names it; every barbarian and every
+  paladin that the simulator builds is of these two.
 - **Druid.** The uses of Wild Shape are those of the class table (2, 3 from level 6, 4 from 17), one of them back on a Short Rest.
 - **Recoveries at a Short Rest**, each once a day: Arcane Recovery (wizard), the half of Natural Recovery that gives slots back (druid of
   the Land, from level 6) and Sorcerous Restoration (sorcerer, from level 5). They matter only in [the adventuring
@@ -380,21 +392,41 @@ the class's list or named by the subclass feature's text, and both are read from
   not played.
 - **Elemental Fury** (from level 7 the druid's Wisdom modifier on its cantrips, or 1d8 on a weapon's or a form's hit), the
   half of **Natural Recovery** that is a free cast (one of the Circle's spells a day without a slot; the package holds none of them),
-  **Nature's Ward** and what else a use of Wild Shape pays for ([hero-play.md](hero-play.md#what-the-policy-deliberately-does-not-do)) are in the
+  and what else a use of Wild Shape pays for ([hero-play.md](hero-play.md#what-the-policy-deliberately-does-not-do)) are in the
   seed and not played.
 - **What is left of the martial classes' tables.** Second Wind, Action Surge and Tactical Mind (fighter), the redirected blow of Deflect Attacks (monk), Disengage and Hide
   as a Bonus Action and Cunning Strike (rogue), what a Focus Point adds to Patient Defense and Step of the Wind (monk), and the Advantage on Strength checks of a Rage are in the seed and not played.
-- **What the classes have against fear and charm.** Five features are in the seed and not played: **Mindless Rage** (the
-  Path of the Berserker, level 6: "You have Immunity to the Charmed and Frightened conditions while your Rage is
-  active", and entering the Rage ends them), **Aura of Courage** (paladin, level 10: nobody of its side is Frightened in
-  its Aura of Protection, and the Oath of Devotion's **Aura of Devotion** says the same of Charmed from level 7),
-  **Self-Restoration** (monk, level 10: it takes Charmed, Frightened or Poisoned off itself at the end of each of its
-  turns) and **Countercharm** (bard, level 7: as a Reaction, whoever near it failed a save against Charmed or Frightened
-  rolls it again with Advantage). It mattered little while a fright was only Disadvantage. Since rules version 18
-  dragons cast Fear ([monster-fidelity.md](monster-fidelity.md#spells)), which makes whoever fails run away for its
-  turns: a barbarian in its Rage runs from what the Rage makes it immune to. The party of three at level 17 that meets
-  an adult white dragon with four shield guardians wins with its barbarian 0.86 of the fights. It was 0.98 before [the
-  dragon cast its spells](scenarios.md#what-the-dragons-spells-changed), and it is 0.95 with Mindless Rage tried.
+- **What else the classes have for a saving throw or against a condition**, beside [what is played](hero-play.md#against-fear-charm-and-poison):
+  the Resistance of **Nature's Ward** (druid of the Land, 10; it depends on the kind of land, which no build names), **Dark One's
+  Own Luck** (the Fiend's warlock, 6: 1d10 on a save, a few times a day, for any save and not only one against a condition),
+  **Heroic Warrior** (Champion, 10: Heroic Inspiration at the start of each turn in combat, which rolls any die again), **Restoring
+  Touch** (paladin, 14: Lay on Hands takes Blinded, Charmed, Deafened, Frightened, Paralyzed or Stunned off somebody for
+  5 points of the pool each) and the same for a poison (**Lay on Hands**, 1). The last two are a choice of what the Bonus
+  Action and the pool are for, which the policy would have to learn; the others touch every fight with a saving throw.
+  What heroes themselves could frighten with is not played either (Intimidating Presence, Abjure Foes).
+- **What else each class has for a fight, up to level 17, and does not play**, beside what the points above name. The
+  seed has it as a line of text (the number is the level). *Always on* costs the hero nothing, or a use that nothing
+  else here wants, so a class with much of it is weaker in the simulator than at the table; how much weaker is not
+  measured. The rest needs a choice that the policy would have to learn, or a rule that is not there.
+  - **Barbarian**: Instinctive Pounce (7), Brutal Strike (9, more at 13 and 17), Retaliation (10).
+  - **Bard**: Bardic Inspiration (1) and what hangs on it: Cutting Words (3), Font of Inspiration (5), Peerless Skill (14).
+  - **Cleric**: always on are Disciple of Life (3), Blessed Healer (6), Blessed Strikes (7, more at 14) and Supreme
+    Healing (17). The rest: Channel Divinity (2), Preserve Life (3), Sear Undead (5), Divine Intervention (10).
+  - **Druid**: Improved Elemental Fury (15).
+  - **Fighter**: the walk after a Critical Hit (Remarkable Athlete, 3), Tactical Shift (5), Tactical Master (9).
+  - **Monk**: Open Hand Technique (3), Wholeness of Body (6), Fleet Step (11), Quivering Palm (17).
+  - **Paladin**: always on is Sacred Weapon (3), for a use of Channel Divinity. The rest: Faithful Steed (5), Smite of
+    Protection (15).
+  - **Ranger**: always on are Defensive Tactics (7) and Superior Hunter's Prey (11). The rest: Horde Breaker, the other
+    half of Hunter's Prey (3), Tireless (10), Nature's Veil (14), Superior Hunter's Defense (15).
+  - **Rogue**: Supreme Sneak (9), Improved Cunning Strike (11), Devious Strikes (14), Thief's Reflexes (17).
+  - **Sorcerer**: always on is Elemental Affinity (6). The rest: Innate Sorcery (1), turning spell slots into Sorcery
+    Points and back (Font of Magic, 2), the Metamagic beside Quickened Spell (2), Sorcery Incarnate (7), Dragon Wings
+    (14).
+  - **Warlock**: always on is Fiendish Resilience (10). The rest: the Invocations beside Agonizing Blast (1), Mystic
+    Arcanum (11), Hurl Through Hell (14).
+  - **Wizard**: always on are Potent Cantrip (3) and Empowered Evocation (10). The rest: Sculpt Spells (6), Overchannel
+    (14).
 - **The turn policy does not know Great Weapon Fighting**: it values the weapon at its plain average.
 - **Hex is all the warlock's slots can do against the iron golem**, which is immune to fire, to psychic damage and to
   charms and which parties of three and six meet at level 17. Against the stone golem its Fiend fire spells are left as

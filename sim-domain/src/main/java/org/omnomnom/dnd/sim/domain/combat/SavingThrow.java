@@ -1,6 +1,8 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
 import java.util.List;
+import java.util.Optional;
+import java.util.stream.Stream;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 
 /**
@@ -12,14 +14,16 @@ import org.omnomnom.dnd.sim.domain.core.Ability;
  * @param conditionAtStake a failure brings a condition or a limit on what the creature may do on its turns, or keeps one
  *     going. Damage is not that, and neither is Disadvantage on one attack roll (Vicious Mockery): nobody spends a Legendary
  *     Resistance on either
- * @param turnAtStake what the failure brings takes more from the creature than half a walk ({@link Rider#takesMoreThanHalfAWalk}):
+ * @param turnAtStake what the failure brings takes more from the creature than half a walk ({@link Burden#takesMoreThanHalfAWalk}):
  *     to be knocked Prone does not
+ * @param mindAtStake it is a save "against an effect that applies the Charmed or Frightened condition" (Countercharm), whether or not
+ *     the creature would feel that one of what the effect brings
  * @param concentrationAtStake a failure ends the creature's concentration
  * @param damageAtStake the damage a failure lets through, after the creature's defenses; 0 when it is no save against damage
  */
 public record SavingThrow(
-        Ability ability, int dc, boolean magical, boolean conditionAtStake, boolean turnAtStake, boolean concentrationAtStake,
-        int damageAtStake) {
+        Ability ability, int dc, boolean magical, boolean conditionAtStake, boolean turnAtStake, boolean mindAtStake,
+        boolean concentrationAtStake, int damageAtStake) {
 
     /**
      * Damage up to this share of the Hit Points it has left a creature takes sooner than it spends a use of something to roll
@@ -29,33 +33,37 @@ public record SavingThrow(
 
     /** A save that no spell forces, with nothing said yet of what is at stake. */
     static SavingThrow against(Ability ability, int dc) {
-        return new SavingThrow(ability, dc, false, false, false, false, 0);
+        return new SavingThrow(ability, dc, false, false, false, false, false, 0);
     }
 
     SavingThrow ofMagic(boolean yes) {
-        return new SavingThrow(ability, dc, yes, conditionAtStake, turnAtStake, concentrationAtStake, damageAtStake);
+        return new SavingThrow(ability, dc, yes, conditionAtStake, turnAtStake, mindAtStake, concentrationAtStake, damageAtStake);
     }
 
     /** With a condition at stake that takes the creature's turns, or a good part of them; or with none. */
     SavingThrow withConditionAtStake(boolean yes) {
-        return withAtStake(yes, yes);
+        return new SavingThrow(ability, dc, magical, yes, yes, mindAtStake, concentrationAtStake, damageAtStake);
     }
 
-    /** With what these do to the creature at stake: a failure brings all of them. */
-    SavingThrow withAtStake(List<Rider> riders) {
-        return withAtStake(riders.stream().anyMatch(Rider::weighsMoreThanARoll), riders.stream().anyMatch(Rider::takesMoreThanHalfAWalk));
-    }
-
-    private SavingThrow withAtStake(boolean condition, boolean turn) {
-        return new SavingThrow(ability, dc, magical, condition, turn, concentrationAtStake, damageAtStake);
+    /**
+     * With these at stake: a failure brings {@code saver} all of them, but for what it is immune to, or will be on its turn before that
+     * costs it anything of the turn (a barbarian that is about to rage).
+     */
+    SavingThrow withAtStake(Stream<Burden> burdens, Combatant saver) {
+        List<Burden> all = burdens.toList();
+        List<Burden> felt = all.stream().map(burden -> burden.against(saver::isImmuneOnItsTurnTo)).flatMap(Optional::stream).toList();
+        return new SavingThrow(ability, dc, magical, felt.stream().anyMatch(Burden::weighsMoreThanARoll),
+                felt.stream().anyMatch(Burden::takesMoreThanHalfAWalk),
+                !felt.isEmpty() && all.stream().anyMatch(Burden::charmsOrFrightens),
+                concentrationAtStake, damageAtStake);
     }
 
     SavingThrow withConcentrationAtStake() {
-        return new SavingThrow(ability, dc, magical, conditionAtStake, turnAtStake, true, damageAtStake);
+        return new SavingThrow(ability, dc, magical, conditionAtStake, turnAtStake, mindAtStake, true, damageAtStake);
     }
 
     SavingThrow withDamageAtStake(int v) {
-        return new SavingThrow(ability, dc, magical, conditionAtStake, turnAtStake, concentrationAtStake, v);
+        return new SavingThrow(ability, dc, magical, conditionAtStake, turnAtStake, mindAtStake, concentrationAtStake, v);
     }
 
     /**

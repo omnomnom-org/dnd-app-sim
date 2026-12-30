@@ -1,9 +1,11 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 import org.omnomnom.dnd.sim.domain.combat.spell.BuffSpec;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
@@ -16,7 +18,6 @@ import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.domain.core.Size;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
-import org.omnomnom.dnd.sim.domain.rng.Rng;
 
 /**
  * The mutable state of one creature in a fight, plus the SRD rules for taking damage, healing, temporary Hit
@@ -55,10 +56,12 @@ public final class Combatant {
     private final Vitals vitals;
     private final StatusEffects effects;
     private Cell position;
+    /** Whether an ally in the fight with it keeps the condition from it where it stands now; outside a fight nobody does. */
+    private Predicate<Condition> alliesKeepOff = condition -> false;
 
     public Combatant(CombatantSpec spec) {
         this.spec = spec;
-        this.effects = new StatusEffects(spec.conditionImmunities());
+        this.effects = new StatusEffects(spec.conditionImmunities(), this::isKeptFrom);
         this.id = spec.id();
         this.name = spec.name();
         this.side = spec.side();
@@ -332,13 +335,21 @@ public final class Combatant {
         vitals.stabilize();
     }
 
+    /** Whether the creature is dying and dies of a death saving throw that comes up so. See {@link #deathSave}. */
+    public boolean diesOf(int d20, int bonus) {
+        return vitals.diesOf(d20, bonus);
+    }
+
     /**
-     * Roll a death saving throw (made at the start of a turn spent at 0 HP). 10+ succeeds; a natural 20 revives at
+     * What a death saving throw comes to (made at the start of a turn spent at 0 HP). 10+ succeeds; a natural 20 revives at
      * 1 HP; a natural 1 is two failures; three successes stabilize; three failures kill. Under an effect that keeps the
      * creature from regaining Hit Points a natural 20 is a success like another.
+     *
+     * @param d20 the roll
+     * @param bonus what is added to it
      */
-    public DeathSaveOutcome rollDeathSave(Rng rng) {
-        DeathSaveOutcome outcome = vitals.rollDeathSave(rng, !effects.keepsFromHealing());
+    public DeathSaveOutcome deathSave(int d20, int bonus) {
+        DeathSaveOutcome outcome = vitals.deathSave(d20, bonus, !effects.keepsFromHealing());
         if (outcome.revived()) {
             removeCondition(Condition.UNCONSCIOUS);
         }
@@ -440,6 +451,12 @@ public final class Combatant {
         effects.endAllOfTheFight(id);
         effects.endConcentrationBuffs(id);
         features().forEach(f -> f.onFightOver(this));
+        alliesKeepOff = condition -> false;
+    }
+
+    /** A fight begins with this creature in it: what the allies around it keep from it is asked of that from now on ({@link Roster#wards}). */
+    void entersTheFight(Predicate<Condition> alliesKeepOff) {
+        this.alliesKeepOff = alliesKeepOff;
     }
 
     // ---- legendary actions ---------------------------------------------------------------------
@@ -606,9 +623,33 @@ public final class Combatant {
         return effects.has(c);
     }
 
-    /** Whether this creature can never have the condition (a stat block's condition immunity). */
+    /**
+     * Whether this creature cannot have the condition now: never, by its stat block, or for as long as a feature of its own (Mindless
+     * Rage) or the aura of an ally that it stands in (Aura of Courage) keeps it off.
+     */
     public boolean isImmuneTo(Condition c) {
         return effects.isImmuneTo(c);
+    }
+
+    /** The same on its next turn, before the condition costs it anything of that: a feature that it will start then may see to it. */
+    public boolean isImmuneOnItsTurnTo(Condition c) {
+        return isImmuneTo(c) || features().stream().anyMatch(f -> f.wardsOnItsTurn(this).contains(c));
+    }
+
+    private boolean isKeptFrom(Condition c) {
+        for (Feature f : features()) {
+            if (f.wards(this).contains(c)) {
+                return true;
+            }
+        }
+        return alliesKeepOff.test(c);
+    }
+
+    /** The conditions that features of its own keep off now. */
+    Set<Condition> wardsOfItsOwn() {
+        Set<Condition> all = EnumSet.noneOf(Condition.class);
+        features().forEach(f -> all.addAll(f.wards(this)));
+        return all;
     }
 
     /**

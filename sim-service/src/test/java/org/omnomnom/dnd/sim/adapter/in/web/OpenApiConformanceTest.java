@@ -273,7 +273,8 @@ class OpenApiConformanceTest {
 
     /**
      * A death save failed because of damage as the service's own mapper writes it is what the contract says: the kind
-     * a reader already knows, no roll, and the cause. A rolled one is written as it always was, with no cause at all.
+     * a reader already knows, no roll, and the cause. A rolled one is written as it always was, with no cause at all, and
+     * says what was added to the roll when something was.
      * And the schema is not so loose that another cause passes, or a roll no d20 shows.
      */
     @Test
@@ -281,11 +282,14 @@ class OpenApiConformanceTest {
         var writer = mapper.writerFor(CombatEvent.class);
         JsonNode byDamage = mapper.readTree(writer.writeValueAsString(CombatEvent.DeathSave.failedByDamage("hero")));
         JsonNode rolled = mapper.readTree(writer.writeValueAsString(CombatEvent.DeathSave.rolled("hero", 7, false)));
+        JsonNode helped = mapper.readTree(writer.writeValueAsString(CombatEvent.DeathSave.rolled("hero", 7, 9, true)));
 
         assertThat(byDamage).isEqualTo(mapper.readTree("{\"kind\":\"deathSave\",\"id\":\"hero\",\"d20\":0,\"success\":false,\"cause\":\"damage\"}"));
         assertThat(rolled).isEqualTo(mapper.readTree("{\"kind\":\"deathSave\",\"id\":\"hero\",\"d20\":7,\"success\":false}"));
+        assertThat(helped).isEqualTo(mapper.readTree("{\"kind\":\"deathSave\",\"id\":\"hero\",\"d20\":7,\"success\":true,\"bonus\":9}"));
         assertThat(OpenApiSchema.violations(byDamage, "CombatEvent")).isEmpty();
         assertThat(OpenApiSchema.violations(rolled, "CombatEvent")).isEmpty();
+        assertThat(OpenApiSchema.violations(helped, "CombatEvent")).isEmpty();
         assertThat(OpenApiSchema.violations(mapper.readTree(
                 "{\"kind\":\"deathSave\",\"id\":\"hero\",\"d20\":0,\"success\":false,\"cause\":\"poison\"}"), "CombatEvent"))
                 .anyMatch(e -> e.contains("poison"));

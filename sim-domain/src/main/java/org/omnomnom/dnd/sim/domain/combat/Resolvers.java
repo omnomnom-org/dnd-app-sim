@@ -5,7 +5,7 @@ import java.util.OptionalInt;
 
 /** The parts of a fight that carry out what a turn, a legendary action or the round asks for. */
 record Resolvers(
-        FightContext ctx, WeaponAttackResolver weapons, MovementResolver movement, SpellResolver spells,
+        FightContext ctx, Rolls rolls, WeaponAttackResolver weapons, MovementResolver movement, SpellResolver spells,
         SaveActionResolver saveActions, SpecialMoves specialMoves, Effects effects, Concentration concentration,
         StartOfTurn startOfTurn, LaterDamage later, MonsterSpells monsterSpells, Compulsions compulsions) {
 
@@ -21,7 +21,7 @@ record Resolvers(
         applier.atDeath(saveActions::useAtDeath);
         WeaponAttackResolver weapons = new WeaponAttackResolver(ctx, rolls, applier, riders);
         MovementResolver movement = new MovementResolver(ctx, weapons, effects);
-        return new Resolvers(ctx, weapons, movement, new SpellResolver(ctx, rolls, applier, riders, effects),
+        return new Resolvers(ctx, rolls, weapons, movement, new SpellResolver(ctx, rolls, applier, riders, effects),
                 saveActions, new SpecialMoves(ctx, movement, weapons, saveActions), effects, concentration,
                 new StartOfTurn(ctx, applier, saveActions), later, new MonsterSpells(ctx, weapons, saveActions, riders, concentration), new Compulsions(ctx, effects));
     }
@@ -45,6 +45,11 @@ record Resolvers(
         turn.spendAction();
         monsterSpells.castOnItself(self, spell, SaveAction.Cost.ACTION);
         return true;
+    }
+
+    /** What the Death Saving Throw of a creature that lies at 0 Hit Points comes to. */
+    DeathSaveOutcome deathSave(Combatant dying) {
+        return rolls.deathSave(dying);
     }
 
     /** Whether {@code runner}, once it runs from {@code feared}, has a way that takes it farther off. */

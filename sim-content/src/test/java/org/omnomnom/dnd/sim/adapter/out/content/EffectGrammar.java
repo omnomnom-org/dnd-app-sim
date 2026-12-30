@@ -465,8 +465,12 @@ final class EffectGrammar {
         }
     }
 
+    /** One condition carries another: who is rid of the first has neither. */
     private void alsoHas(Matcher m) {
-        ((ArrayNode) whileIn(m.group(1).toLowerCase(Locale.ROOT)).get(EffectsReader.CONDITIONS)).add(m.group(2).toLowerCase(Locale.ROOT));
+        String carrier = m.group(1).toLowerCase(Locale.ROOT);
+        ObjectNode effect = whileIn(carrier);
+        ((ArrayNode) effect.get(EffectsReader.CONDITIONS)).add(m.group(2).toLowerCase(Locale.ROOT));
+        effect.put(EffectsReader.HANGS_ON, carrier);
     }
 
     private void slowed(Matcher m) {

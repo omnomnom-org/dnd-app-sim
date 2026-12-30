@@ -64,9 +64,32 @@ final class Effects {
         return any;
     }
 
+    /**
+     * These conditions end on {@code bearer}, whatever gave them. Such an effect is over with them, or goes on without them when it
+     * gives another condition that does not hang on one of them. Returns whether there was any.
+     */
+    boolean endConditions(Combatant bearer, Set<Condition> which, String cause) {
+        boolean any = false;
+        for (StatusEffects.ActiveEffect effect : bearer.effects().active()) {
+            Optional<EffectSpec> left = effect.spec().against(which::contains);
+            if (left.isEmpty()) {
+                end(bearer, effect, cause);
+                any = true;
+            } else if (!left.get().conditions().equals(effect.spec().conditions())) {
+                logLost(bearer, bearer.effects().reduce(effect, left.get()), effect, cause);
+                any = true;
+            }
+        }
+        return any;
+    }
+
+    private void logLost(Combatant bearer, Set<Condition> lost, StatusEffects.ActiveEffect effect, String cause) {
+        lost.forEach(condition -> ctx.log(ConditionChange.lost(bearer.id(), condition, effect.spec().source(), cause)));
+    }
+
     private void end(Combatant bearer, StatusEffects.ActiveEffect effect, String cause) {
         Set<Condition> lost = bearer.effects().end(effect);
-        lost.forEach(condition -> ctx.log(ConditionChange.lost(bearer.id(), condition, effect.spec().source(), cause)));
+        logLost(bearer, lost, effect, cause);
         if (lost.contains(Condition.UNCONSCIOUS) && bearer.isConscious()) {
             liesProne(bearer);
         }
@@ -220,14 +243,15 @@ final class Effects {
 
     /**
      * The turn of {@code c} is over, everything of it included. An effect that lasts to the end of the "next turn" of
-     * {@code c} and was applied during this very turn goes on to the end of the one after. Returns whether an effect on
-     * anybody ended.
+     * {@code c} and was applied during this very turn goes on to the end of the one after. What {@code c} may take off itself at the
+     * end of its turns comes last, when all else has ended that does ({@link SelfRestoration}). Returns whether an effect on anybody ended.
      */
     boolean turnEnds(Combatant c) {
         int thisTurn = ctx.moment();
         Ending ofItsTurn = Ending.endOfTurnOf(c.id());
-        return endEverywhere(effect -> effect.spec().ending().equals(Ending.END_OF_THIS_TURN)
+        boolean ended = endEverywhere(effect -> effect.spec().ending().equals(Ending.END_OF_THIS_TURN)
                 || effect.spec().ending().equals(ofItsTurn) && effect.since() != thisTurn);
+        return SelfRestoration.afterTheTurnOf(c, this, ctx) || ended;
     }
 
     private boolean endEverywhere(Predicate<StatusEffects.ActiveEffect> which) {
@@ -285,7 +309,8 @@ final class Effects {
         EffectSpec hardest = hardest(ofOneName).orElseThrow();
         RepeatSave save = hardest.repeatSave();
         String buffTag = "repeat:" + hardest.name() + ":" + hardest.source();
-        SavingThrow again = SavingThrow.against(save.ability(), save.dc()).ofMagic(save.magical()).withConditionAtStake(save.endsOnSuccess());
+        SavingThrow again = SavingThrow.against(save.ability(), save.dc()).ofMagic(save.magical())
+                .withAtStake(ofOneName.stream().flatMap(effect -> atStake(effect.spec()).stream()), bearer);
         if (rolls.save(turn, bearer, again, buffTag).success()) {
             ofOneName.stream().filter(effect -> effect.spec().repeatSave().endsOnSuccess())
                     .forEach(effect -> end(bearer, effect, ConditionChange.SAVED));
@@ -294,6 +319,19 @@ final class Effects {
         List<StatusEffects.ActiveEffect> firstStages = ofOneName.stream().filter(effect -> effect.spec().repeatSave().then() != null).toList();
         firstStages.forEach(effect -> end(bearer, effect, ConditionChange.ENDED));
         hardest(firstStages).ifPresent(effect -> apply(bearer, effect.repeatSave().then()));
+    }
+
+    /**
+     * What a failure of the save that an effect repeats leaves its bearer with: its second stage, the first being over either way, or
+     * the effect itself when a success would end it. So nobody spends more on the repeated save than on the first, which was about the
+     * same.
+     */
+    private static Optional<Burden> atStake(EffectSpec effect) {
+        RepeatSave save = effect.repeatSave();
+        if (save.then() != null) {
+            return Optional.of(save.then().burden());
+        }
+        return save.endsOnSuccess() ? Optional.of(effect.burden()) : Optional.empty();
     }
 
     /** The effect with the highest DC, the first of equal ones. */

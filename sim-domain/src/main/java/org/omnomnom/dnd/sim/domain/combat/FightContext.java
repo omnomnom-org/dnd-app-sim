@@ -34,6 +34,7 @@ final class FightContext {
         this.roster = new Roster(combatants, grid.cellFt());
         this.rng = rng;
         this.sink = sink;
+        combatants.forEach(c -> c.entersTheFight(condition -> roster.wards(c, condition)));
     }
 
     Grid grid() {

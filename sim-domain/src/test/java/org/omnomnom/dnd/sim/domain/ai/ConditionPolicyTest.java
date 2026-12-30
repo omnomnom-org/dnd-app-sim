@@ -21,6 +21,8 @@ import org.omnomnom.dnd.sim.domain.combat.CombatantTestAccess;
 import org.omnomnom.dnd.sim.domain.combat.EffectSpec;
 import org.omnomnom.dnd.sim.domain.combat.Encounter;
 import org.omnomnom.dnd.sim.domain.combat.Ending;
+import org.omnomnom.dnd.sim.domain.combat.Feature;
+import org.omnomnom.dnd.sim.domain.combat.FeatureFactory;
 import org.omnomnom.dnd.sim.domain.combat.LegendaryOption;
 import org.omnomnom.dnd.sim.domain.combat.Limits;
 import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
@@ -36,7 +38,10 @@ import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
+import org.omnomnom.dnd.sim.domain.content.feature.AuraOfProtectionFeature;
+import org.omnomnom.dnd.sim.domain.content.feature.MartialArtsFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.RageFeature;
+import org.omnomnom.dnd.sim.domain.content.feature.SelfRestorationFeature;
 import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
@@ -420,6 +425,65 @@ class ConditionPolicyTest {
         AttackProfile bow = AttackProfile.builder("Bow", AttackKind.RANGED, 5, Dice.of(0, 1, 40), DamageType.PIERCING).rangeFt(60).build();
         assertThat(roars(1, weakeningBreath(null), new Combatant(spec(HERO, Side.PARTY, at(11, 10), bow).build()))).isFalse();
         assertThat(roars(1, weakeningBreath(Dice.of(1, 9)), new Combatant(spec(HERO, Side.PARTY, at(11, 10)).build()))).isFalse();
+    }
+
+    /** The 5 that come off each damage roll come off a monk's strikes as well, one or two for its Bonus Action: 6 for two rolls, 9 for three. */
+    @ParameterizedTest
+    @CsvSource({"0, 0, 6", "1, 0, 12", "1, 5, 18"})
+    void aBreathThatWeakensTakesFromEachStrikeOfAMonk(int strikes, int focus, int clawWorthMore) {
+        Supplier<Combatant> monk = () -> {
+            CombatantSpec.Builder spec = spec(HERO, Side.PARTY, at(11, 10), melee("Fist", 5, 40)).resources(List.of(ResourceSpec.longRest(ResourceIds.FOCUS, focus)));
+            return new Combatant((strikes == 0 ? spec : spec.features(List.of(() -> new MartialArtsFeature(2)))).build());
+        };
+        SaveAction breath = roar(Cost.ACTION, null, new Rider(Set.of(), Until.MINUTE, null,
+                Limits.NONE.withPenalties(new Limits.Penalties(0, null, false, false, Dice.of(1, 9))), null, false));
+        assertThat(roars(clawWorthMore, breath, monk.get())).isFalse();
+        assertThat(roars(clawWorthMore - 1, breath, monk.get())).isTrue();
+    }
+
+    // ---- against heroes that fear nothing ---------------------------------------------------------------
+
+    private static final Rider FLIGHT =
+            new Rider(Set.of(Condition.FRIGHTENED), Until.MINUTE, null, Limits.NONE.compelling(Limits.Compulsion.FLIGHT), null, false);
+
+    /** The hero of 30 a turn, with these features and one use of a Rage. */
+    private static Combatant braving(int rages, Feature... features) {
+        CombatantSpec.Builder hero = spec(HERO, Side.PARTY, at(11, 10), melee("Axe", 5, 50)).resources(List.of(ResourceSpec.longRest(ResourceIds.RAGE, rages)));
+        return new Combatant(hero.features(List.of(features).stream().map(FeatureFactory::shared).toList()).build());
+    }
+
+    /** It will rage on its turn before it could run, so a fright takes nothing from it; one that has no Rage left loses its turns like anybody. */
+    @Test
+    void nothingIsGainedOnABarbarianThatWillRage() {
+        SaveAction terror = roar(Cost.ACTION, null, FLIGHT);
+        assertThat(roars(1, terror, braving(1, new RageFeature(0, true, true)))).isFalse();
+        assertThat(roars(1, terror, braving(1, new RageFeature(0, true, false)))).as("any other Rage").isTrue();
+        assertThat(roars(1, terror, braving(0, new RageFeature(0, true, true)))).as("none left").isTrue();
+        // What comes with the fright and is no part of it is worth what it is worth alone.
+        SaveAction command = roar(Cost.ACTION, null, new Rider(Set.of(Condition.FRIGHTENED, Condition.INCAPACITATED), Until.START_OF_SOURCE_TURN, null, Limits.NONE, null, false));
+        assertThat(roars(29, command, braving(1, new RageFeature(0, true, true)))).isTrue();
+        assertThat(roars(30, command, braving(1, new RageFeature(0, true, true)))).isFalse();
+    }
+
+    /** In the aura nobody is worth a roar; two cells farther off somebody is. */
+    @Test
+    void nothingIsGainedOnWhoeverStandsInTheAura() {
+        SaveAction terror = roar(Cost.ACTION, null, FLIGHT);
+        Feature aura = new AuraOfProtectionFeature(Set.of(Condition.FRIGHTENED));
+        assertThat(roars(1, terror, braving(0, aura), threatening("second", at(12, 11)))).isFalse();
+        assertThat(roars(1, terror, braving(0, aura), threatening("second", at(14, 11)))).isTrue();
+        assertThat(roars(1, terror, braving(0, new AuraOfProtectionFeature()), threatening("second", at(12, 11)))).isTrue();
+    }
+
+    /** A monk takes a fright off itself at the end of the first turn that it costs it, and what lasts no longer than that is worth the same. */
+    @ParameterizedTest
+    @CsvSource({"FRIGHTENED, MINUTE, 12, 24", "POISONED, OPEN, 12, 24", "RESTRAINED, MINUTE, 24, 24", "FRIGHTENED, START_OF_SOURCE_TURN, 12, 12"})
+    void aConditionThatAMonkTakesOffItselfCostsItOneTurn(Condition condition, Until until, int ofAMonk, int ofAnybody) {
+        SaveAction roar = roar(Cost.ACTION, null, Rider.of(condition, until));
+        assertThat(roars(ofAMonk, roar, braving(0, new SelfRestorationFeature()))).isFalse();
+        assertThat(roars(ofAMonk - 1, roar, braving(0, new SelfRestorationFeature()))).isTrue();
+        assertThat(roars(ofAnybody, roar, braving(0))).isFalse();
+        assertThat(roars(ofAnybody - 1, roar, braving(0))).isTrue();
     }
 
     @Test

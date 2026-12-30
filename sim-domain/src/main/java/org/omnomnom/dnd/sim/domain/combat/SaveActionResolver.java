@@ -265,10 +265,13 @@ final class SaveActionResolver {
         return strikes.burst(self, burst, caught(self, burst, at));
     }
 
-    /** Whether the action can do anything to {@code target}: it is in the state the action asks for, and not immune to it. */
+    /**
+     * Whether the action can do anything to {@code target}: it is in the state the action asks for, and not immune to it, neither since it
+     * has saved against it before nor to every condition that it gives ({@link SaveAction#passesOver}).
+     */
     private boolean isOpenTo(Combatant self, SaveAction action, Combatant target) {
         // Nobody is immune to anything of a creature that has used nothing yet.
         SaveActionUses uses = usesById.get(self.id());
-        return action.mayTarget(self, target) && (uses == null || !uses.isImmune(action, target));
+        return action.mayTarget(self, target) && (uses == null || !uses.isImmune(action, target)) && !action.passesOver(target);
     }
 }

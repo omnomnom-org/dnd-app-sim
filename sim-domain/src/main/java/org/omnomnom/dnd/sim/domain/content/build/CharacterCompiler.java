@@ -19,6 +19,7 @@ import org.omnomnom.dnd.sim.domain.content.ClassInfo;
 import org.omnomnom.dnd.sim.domain.content.equipment.ArmorInfo;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponInfo;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponProperty;
+import org.omnomnom.dnd.sim.domain.content.feature.AdvantageOnInitiativeFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.AuraOfProtectionFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.ColossusSlayerFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.CunningActionFeature;
@@ -36,12 +37,15 @@ import org.omnomnom.dnd.sim.domain.content.feature.RageFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.RecklessAttackFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.RelentlessHunterFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.RelentlessRageFeature;
+import org.omnomnom.dnd.sim.domain.content.feature.SelfRestorationFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.SneakAttackFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.SteadyAimFeature;
+import org.omnomnom.dnd.sim.domain.content.feature.StudiedAttacksFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.StunningStrikeFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.UncannyDodgeFeature;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
+import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.CoreRules;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Tiers;
@@ -90,6 +94,8 @@ public final class CharacterCompiler {
     private static final String RELENTLESS_RAGE = "barbarian-relentless-rage";
     /** Seed: "If you fail a saving throw, you can reroll it with a bonus equal to your Fighter level." */
     private static final String INDOMITABLE = "fighter-indomitable";
+    /** Seed: "If you make an attack roll against a creature and miss, you have Advantage on your next attack roll against that creature". */
+    private static final String STUDIED_ATTACKS = "fighter-studied-attacks";
     /** Seed: "You gain proficiency in Wisdom and Charisma saving throws." */
     private static final String SLIPPERY_MIND = "rogue-slippery-mind";
     /** Seed: "proficiency in all saving throws", and "you can expend 1 Focus Point to reroll" one that failed. */
@@ -100,6 +106,21 @@ public final class CharacterCompiler {
     private static final String PRECISE_HUNTER = "ranger-precise-hunter";
     /** The Berserker's level 3 feature: extra dice with a hit of each turn on which it attacks recklessly in a Rage. */
     private static final String FRENZY = "berserker-frenzy";
+    /** Seed: "You have Immunity to the Charmed and Frightened conditions while your Rage is active." */
+    private static final String MINDLESS_RAGE = "berserker-mindless-rage";
+    private static final String BERSERKER = "path-of-the-berserker";
+    /** Seed: "Your instincts are so honed that you have Advantage on Initiative rolls." */
+    private static final String FERAL_INSTINCT = "barbarian-feral-instinct";
+    /** Seed: "you have Advantage on Initiative rolls and Strength (Athletics) checks." */
+    private static final String REMARKABLE_ATHLETE = "champion-remarkable-athlete";
+    /** Seed: "You and your allies have Immunity to the Frightened condition while in your Aura of Protection." */
+    private static final String AURA_OF_COURAGE = "paladin-aura-of-courage";
+    /** Seed: "You and your allies have Immunity to the Charmed condition while in your Aura of Protection." */
+    private static final String AURA_OF_DEVOTION = "devotion-aura-of-devotion";
+    /** Seed: "Whenever you deal damage with your Unarmed Strike, it can deal your choice of Force damage or its normal damage type." */
+    private static final String EMPOWERED_STRIKES = "monk-empowered-strikes";
+    /** Seed: "you can remove one of the following conditions from yourself at the end of each of your turns". */
+    private static final String SELF_RESTORATION = "monk-self-restoration";
     /** Seed: "Your speed increases by 10 feet while you aren't wearing Heavy armor." */
     private static final String FAST_MOVEMENT = "barbarian-fast-movement";
     /** Seed: "Your Speed increases by 10 feet while you aren't wearing Heavy armor." */
@@ -279,6 +300,7 @@ public final class CharacterCompiler {
 
         AttackKind kind = hold == AttackProfile.Hold.THROWN ? AttackKind.RANGED : weapon.range();
         boolean radiant = weapon.range() == AttackKind.MELEE && spec.classInfo().hasFeature(RADIANT_STRIKES, spec.level());
+        boolean empowered = WeaponInfo.UNARMED_STRIKE.equals(weapon.name()) && spec.classInfo().hasFeature(EMPOWERED_STRIKES, spec.level());
         boolean melee = kind == AttackKind.MELEE;
         Integer reach = melee ? meleeReachFt(weapon) : null;
         return new AttackProfile(
@@ -286,7 +308,7 @@ public final class CharacterCompiler {
                 melee ? null : weapon.rangeNormalFt(),
                 melee ? null : weapon.rangeLongFt(),
                 toHit, damage, weapon.damageType(), radiant ? List.of(RADIANT_STRIKE) : List.of(), critRange, weapon.has(WeaponProperty.FINESSE), List.of(),
-                null, List.of(), new AttackProfile.Wielding(ability, hold), null);
+                null, List.of(), new AttackProfile.Wielding(ability, hold, empowered ? DamageType.FORCE : null), null);
     }
 
     /**
@@ -336,23 +358,32 @@ public final class CharacterCompiler {
         return new BuiltFeatures(granted.features, granted.resources);
     }
 
+    /** Whether the build is of that subclass and has that feature of it. */
+    private static boolean has(BuildSpec spec, String subclass, String feature) {
+        return subclass.equals(spec.subclass()) && spec.classInfo().hasFeature(feature, spec.level());
+    }
+
     private static void grantBarbarian(BuildSpec spec, Granted granted) {
         BuildProgression p = spec.progression();
         if (p.rageUses() > 0) {
             granted.resources.add(new ResourceSpec(ResourceIds.RAGE, p.rageUses(), Recharge.of(1), Recharge.FULL));
             int bonus = p.rageDamageBonus();
             boolean persistent = spec.level() >= 15; // Persistent Rage
-            granted.features.add(() -> new RageFeature(bonus, persistent));
+            boolean mindless = has(spec, BERSERKER, MINDLESS_RAGE);
+            granted.features.add(() -> new RageFeature(bonus, persistent, mindless));
         }
         if (spec.level() >= 2) {
             granted.features.add(RecklessAttackFeature::new); // Reckless Attack at level 2
         }
-        if ("path-of-the-berserker".equals(spec.subclass()) && spec.classInfo().hasFeature(FRENZY, spec.level())) {
+        if (has(spec, BERSERKER, FRENZY)) {
             int dice = p.rageDamageBonus();
             granted.features.add(() -> new FrenzyFeature(dice));
         }
         if (spec.classInfo().hasFeature(DANGER_SENSE, spec.level())) {
             granted.features.add(DangerSenseFeature::new);
+        }
+        if (spec.classInfo().hasFeature(FERAL_INSTINCT, spec.level())) {
+            granted.features.add(() -> new AdvantageOnInitiativeFeature("feral-instinct"));
         }
         if (spec.classInfo().hasFeature(RELENTLESS_RAGE, spec.level())) {
             granted.resources.add(new ResourceSpec(
@@ -361,12 +392,21 @@ public final class CharacterCompiler {
         }
     }
 
-    /** Indomitable. The seed: "twice before a Long Rest starting at level 13 and three times before a Long Rest starting at level 17". */
+    /**
+     * A Champion's Remarkable Athlete, Indomitable and Studied Attacks. The seed of the second: "twice before a Long Rest starting at level 13 and three times before a
+     * Long Rest starting at level 17".
+     */
     private static void grantFighter(BuildSpec spec, Granted granted) {
+        if (has(spec, CHAMPION, REMARKABLE_ATHLETE)) {
+            granted.features.add(() -> new AdvantageOnInitiativeFeature("remarkable-athlete"));
+        }
         if (spec.classInfo().hasFeature(INDOMITABLE, spec.level())) {
             int uses = Tiers.pick(spec.level(), 1, Tiers.from(13, 2), Tiers.from(17, 3));
             granted.resources.add(ResourceSpec.longRest(ResourceIds.INDOMITABLE, uses));
             granted.features.add(() -> new IndomitableFeature(spec.level()));
+        }
+        if (spec.classInfo().hasFeature(STUDIED_ATTACKS, spec.level())) {
+            granted.features.add(StudiedAttacksFeature::new);
         }
     }
 
@@ -417,8 +457,21 @@ public final class CharacterCompiler {
         granted.resources.add(new ResourceSpec(ResourceIds.LAY_ON_HANDS, 5 * spec.level(), null, Recharge.FULL));
         // Aura of Protection comes online at level 6.
         if (spec.level() >= 6) {
-            granted.features.add(AuraOfProtectionFeature::new);
+            Set<Condition> keepsOff = auraKeepsOff(spec);
+            granted.features.add(() -> new AuraOfProtectionFeature(keepsOff));
         }
+    }
+
+    /** The conditions that the paladin's aura keeps from whoever is in it: Charmed, by its oath, and Frightened. */
+    private static Set<Condition> auraKeepsOff(BuildSpec spec) {
+        Set<Condition> all = EnumSet.noneOf(Condition.class);
+        if (has(spec, "oath-of-devotion", AURA_OF_DEVOTION)) {
+            all.add(Condition.CHARMED);
+        }
+        if (spec.classInfo().hasFeature(AURA_OF_COURAGE, spec.level())) {
+            all.add(Condition.FRIGHTENED);
+        }
+        return all;
     }
 
     /**
@@ -445,6 +498,9 @@ public final class CharacterCompiler {
         }
         if (spec.classInfo().hasFeature(MONK_EVASION, spec.level())) {
             granted.features.add(EvasionFeature::new);
+        }
+        if (spec.classInfo().hasFeature(SELF_RESTORATION, spec.level())) {
+            granted.features.add(SelfRestorationFeature::new);
         }
         if (spec.classInfo().hasFeature(DISCIPLINED_SURVIVOR, spec.level())) {
             granted.features.add(DisciplinedSurvivorFeature::new);

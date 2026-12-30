@@ -112,6 +112,25 @@ class MonsterSpellsAgainstDefencesTest {
                 .isEqualTo(later == 0 ? List.of() : List.of(later));
     }
 
+    /**
+     * A sphere that a success avoids altogether is no "Dexterity saving throw to take only half damage": who evades and fails takes all
+     * of both parts, and knows it.
+     */
+    @ParameterizedTest
+    @CsvSource({"false, 61", "true, 0"})
+    void evasionIsNothingAgainstASphereThatASuccessAvoids(boolean succeeds, int taken) {
+        SaveAction sphere = new SaveAction("Sphere", Cost.ACTION, new Area.Sphere(20, 150), Ability.DEX, 15, Dice.of(0, 1, 40), DamageType.ACID,
+                List.of(), false, false, new Usage.AtWill(), List.of(), null, hurtingLater(21));
+        Asked asked = new Asked();
+        Combatant hero = hero(succeeds ? ALWAYS : NEVER, asked, new EvasionFeature());
+        Combatant dragon = dragon(sphere);
+        Skirmish skirmish = Skirmish.on(OPEN, hero, dragon);
+        skirmish.turnOf(dragon, SPEED).useSaveAction(sphere, hero.position());
+        nextTurnOf(skirmish, hero);
+        assertThat(hero.hp()).isEqualTo(HP - taken);
+        assertThat(asked.saves).containsExactly(SavingThrow.against(Ability.DEX, 15).ofMagic(true).withDamageAtStake(61));
+    }
+
     /** What is left of the later damage is then what the creature's defenses make of it: 21, 10, 5. */
     @Test
     void itsDefensesHalveWhatIsLeftOfTheLaterDamage() {
