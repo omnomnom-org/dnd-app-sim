@@ -37,10 +37,10 @@ class CreatureTypeAndImmunityTest {
     private static final AttackProfile GREATAXE =
             AttackProfile.builder("Greataxe", AttackKind.MELEE, 7, Dice.of(2, 12, 5), DamageType.SLASHING).reachFt(5).build();
 
-    /** A dangerous enemy that fails every Wisdom save. */
     /** Farther from the caster than a Hypnotic Pattern is wide, so that it does not catch the one who casts it. */
     private static final Cell OUT_OF_THE_PATTERN = new Cell(7, 2);
 
+    /** A dangerous enemy that fails every Wisdom save. */
     private static Combatant foe(String type, Set<Condition> immunities) {
         return new Combatant(CombatantSpec.builder("foe", "Foe", Side.ENEMY, 1, AbilityScores.of(18, 12, 16, 8, 10, 8), 14, 120)
                 .attacks(List.of(GREATAXE))

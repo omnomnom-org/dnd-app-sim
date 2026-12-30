@@ -1145,9 +1145,14 @@ as it was before, catching no friend: a build made for this measurement only.
   (`party-l17-mixed-moderate`) from 0.80 to 0.66. It is not the heroes' own spells: both figures are the same when no spell catches
   a friend. It is the monsters' breaths. Over 416 fights of each, 32 a hero, the dragon's Cold Breath catches 3.7 heroes a use
   where it caught 2.5 and takes 171 Hit Points from them where it took 101, and the golem's Poison Breath 3.6 for 2.8 and 139
-  for 97. What they take from their own side is little beside that (12 and 9 Hit Points a use). A monster with its own side in the
-  way looks further for its aim and steps aside ([how](monster-fidelity.md#how-a-monster-chooses)), which a monster with nobody in
-  the way does not; that this is why the breath catches more heroes is inferred, for no run had the search switched off.
+  for 97. What they take from their own side is little beside that (12 and 9 Hit Points a use). The two have different causes, found by
+  switching parts of the rule off:
+  - **The golem steps aside.** A monster with its own side in the way looks further for its aim and walks to a better place
+    ([how](monster-fidelity.md#how-a-monster-chooses)), which a monster with nobody in the way does not. Without the search the
+    heroes win 0.81, as before.
+  - **The dragon waits for a better moment.** The harm to its trolls now counts in what a breath is worth to it. In version 20 it breathed in
+    the first round, on 1.9 heroes. With the trolls counted but without the search it mostly waits for the second round, catches 4.1 and
+    the heroes win 0.10; with the search it finds 4.0 in the first round.
 - **Elsewhere little moves in the means.** Outside level 3 and those two fights, two rows of the tables move by 0.05 or more: a
   lone hero's fight with a bugbear warrior and three hobgoblin warriors rises from 0.36 to 0.42 (with the heroes' spells: it stays
   0.36 when no spell catches a friend), and a party of four falls from 0.86 to 0.80 against an earth elemental and five berserkers
@@ -1233,11 +1238,11 @@ What the test measures inside them, at its own run counts:
 | 3 | solo | 0.50 | 0.21 bard | 0.75 paladin | 0.54 | 12 of 12 | 0 of 13 |
 | 3 | party, three templates pooled | 0.61 | 0.52 warlock | 0.81 paladin | 0.28 | 13 of 13 | 2 of 18 |
 | 5 | solo | 0.54 | 0.21 bard | 0.83 sorcerer | 0.62 | 12 of 12 | 1 of 14 |
-| 5 | party, three templates pooled | 0.70 | 0.58 rogue | 0.82 paladin | 0.24 | 13 of 13 | 0 of 9 |
+| 5 | party, three templates pooled | 0.71 | 0.61 rogue | 0.82 paladin | 0.21 | 13 of 13 | 0 of 9 |
 | 11 | solo | 0.65 | 0.14 bard | 0.93 monk | 0.80 | 12 of 12 | 0 of 12 |
 | 11 | party, three templates pooled | 0.68 | 0.57 ranger | 0.83 sorcerer | 0.26 | 13 of 13 | 2 of 18 |
 | 17 | solo | 0.50 | 0.08 bard | 0.80 barbarian | 0.72 | 12 of 12 | 0 of 12 |
-| 17 | party, three templates pooled | 0.54 | 0.40 ranger | 0.67 barbarian | 0.26 | 13 of 13 | 2 of 9 |
+| 17 | party, three templates pooled | 0.56 | 0.44 ranger | 0.67 barbarian | 0.23 | 13 of 13 | 2 of 9 |
 
 **The level 5 solo library has the one dead cell it is allowed**, at the test's sixteen runs and at the 400 of the tables above:
 every build beats the single dire wolf at least 0.98 of the time. A second fight that every lone hero of

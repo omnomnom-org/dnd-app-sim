@@ -59,7 +59,6 @@ class OwnSidePolicyTest {
     /** Within the range of a spell from the corner. */
     private static final Cell AFAR = new Cell(16, 5);
     private static final String FIREBALL = "Fireball";
-    private static final String PATTERN = "Hypnotic Pattern";
     private static final String BREATH = "Breath";
     private static final String SHOT = "Shot";
     private static final String CLAW = "Claw";

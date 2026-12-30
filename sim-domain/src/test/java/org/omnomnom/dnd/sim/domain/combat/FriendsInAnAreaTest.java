@@ -35,6 +35,7 @@ import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageResponse;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Side;
+import org.omnomnom.dnd.sim.domain.dice.Circumstances;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
 import org.omnomnom.dnd.sim.domain.grid.Area;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
@@ -231,6 +232,56 @@ class FriendsInAnAreaTest {
         assertThat(List.of(fighter.hp(), paladin.isDying() || paladin.heldUntilDamaged()))
                 .containsExactly(spell == FIREBALL ? HP - BLAST / 2 : HP, true);
         assertThat(fighter.heldUntilDamaged()).isFalse();
+    }
+
+    /**
+     * Opponents, opponents who are down and the caster's own side are asked one group after the other, and still nobody is hurt or
+     * held before the last of them has saved: whoever saves looks at the ogre, who comes first.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"Blast", "Hypnotic Pattern", BREATH})
+    void allThreeGroupsSaveBeforeTheFirstIsHurt(String name) {
+        Dice blast = Dice.of(0, 1, BLAST);
+        Spell spell = name.equals("Blast")
+                ? new Spell("blast", name, 3, Spell.CastingTime.ACTION, 150, false, SpellKind.SaveDamage.of(
+                        Ability.WIS, (slot, level) -> blast, DamageType.FIRE, SpellKind.OnSuccess.HALF).over(new Area.Sphere(20, 150)))
+                : SpellCatalog.HYPNOTIC_PATTERN;
+        SaveAction breath = new SaveAction(BREATH, SaveAction.Cost.ACTION, new Area.Sphere(20, 150), Ability.WIS, 15, blast, DamageType.FIRE,
+                List.of(), true, false, new SaveAction.Usage.AtWill(), List.of(), null, null);
+        Combatant mage = new Combatant(mage(at(2, 5), spell).saveActions(List.of(breath)).build());
+        Combatant ogre = ogre(at(15, 5));
+        List<String> asked = new ArrayList<>();
+        List<String> tooLate = new ArrayList<>();
+        Feature witness = new Feature() {
+            @Override
+            public String id() {
+                return "witness";
+            }
+
+            @Override
+            public Circumstances incomingSave(Combatant self, SavingThrow save) {
+                asked.add(self.id());
+                if (ogre.hp() < HP || ogre.heldUntilDamaged()) {
+                    tooLate.add(self.id());
+                }
+                return Circumstances.NONE;
+            }
+        };
+        Combatant fallen = new Combatant(Skirmish.spec("fallen", Side.ENEMY, HP, at(16, 5)).features(List.of(() -> witness)).build());
+        fallen.setHp(0);
+        Combatant fighter = new Combatant(hero(FIGHTER, at(14, 5), NEVER).features(List.of(() -> witness)).build());
+        TurnApi turn = Skirmish.on(OPEN, mage, ogre, fallen, fighter).turnOf(mage, SPEED);
+
+        if (name.equals(BREATH)) {
+            turn.useSaveAction(breath, ogre.position());
+        } else {
+            turn.castSpell(spell, ogre);
+        }
+
+        assertThat(asked).contains(FIGHTER);
+        assertThat(asked.contains("fallen")).isEqualTo(!name.equals("Hypnotic Pattern"));
+        assertThat(tooLate).isEmpty();
+        assertThat(ogre.hp() < HP || ogre.heldUntilDamaged()).isTrue();
     }
 
     // ---- a pattern -------------------------------------------------------------------------------

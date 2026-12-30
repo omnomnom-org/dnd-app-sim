@@ -86,10 +86,11 @@ final class FightContext {
      */
     void logTurnCost(Combatant source, Combatant bearer, String name, boolean up, Dealt dealt) {
         Dealt felt = up ? dealt : Dealt.NOTHING;
-        boolean itsOwn = source.side() == bearer.side();
-        log(itsOwn
-                ? new CombatEvent.CaughtFriends(source.id(), name, 1, felt.damage(), felt.taken())
-                : new CombatEvent.AbilityUse(source.id(), name, CombatEvent.AbilityUse.NO_COST, up ? 1 : 0, felt.damage(), felt.taken()));
+        if (source.side() == bearer.side()) {
+            log(new CombatEvent.CaughtFriends(source.id(), name, 1, felt.damage(), felt.taken()));
+        } else {
+            log(new CombatEvent.AbilityUse(source.id(), name, CombatEvent.AbilityUse.NO_COST, up ? 1 : 0, felt.damage(), felt.taken()));
+        }
     }
 
     int distanceFt(Combatant a, Combatant b) {
