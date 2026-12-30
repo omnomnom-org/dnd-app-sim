@@ -14,4 +14,9 @@ public final class UnprocessableException extends SimException {
     public UnprocessableException(String code, String message, String field) {
         super(code, message, List.of(new FieldError(field, message, code)));
     }
+
+    /** A refusal that names several fields at once. */
+    public UnprocessableException(String code, String message, List<FieldError> errors) {
+        super(code, message, errors);
+    }
 }

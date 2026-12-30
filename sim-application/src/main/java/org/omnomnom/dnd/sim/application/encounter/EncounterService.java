@@ -8,8 +8,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
 import org.omnomnom.dnd.sim.application.content.ContentCatalogs;
 import org.omnomnom.dnd.sim.application.error.UnprocessableException;
+import org.omnomnom.dnd.sim.application.evaluation.GenomeInput;
 import org.omnomnom.dnd.sim.application.evaluation.GenomeResolver;
 import org.omnomnom.dnd.sim.application.execution.SimLimits;
 import org.omnomnom.dnd.sim.application.execution.SimulationExecutor;
@@ -18,7 +20,7 @@ import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.Encounter;
 import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
 import org.omnomnom.dnd.sim.domain.combat.event.EventSink;
-import org.omnomnom.dnd.sim.domain.content.build.Role;
+import org.omnomnom.dnd.sim.domain.content.build.Fillers;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterCompiler;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterTemplate;
 import org.omnomnom.dnd.sim.domain.core.Side;
@@ -27,6 +29,7 @@ import org.omnomnom.dnd.sim.domain.grid.Grid;
 import org.omnomnom.dnd.sim.domain.opt.evaluation.Stats;
 import org.omnomnom.dnd.sim.domain.opt.genome.Genome;
 import org.omnomnom.dnd.sim.domain.opt.genome.Genomes;
+import org.omnomnom.dnd.sim.domain.opt.genome.MartialCatalog;
 import org.omnomnom.dnd.sim.domain.opt.report.Engine;
 import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
 import org.omnomnom.dnd.sim.domain.rng.Seeds;
@@ -79,15 +82,24 @@ public final class EncounterService {
         }
     }
 
-    /** A party member prepared for repeated instantiation. */
-    private record Member(String id, Genome genome, Role role) {}
+    /**
+     * A party member prepared for repeated instantiation: its factory is finished, so nothing about it depends on the
+     * request from here on.
+     *
+     * @param make puts a fresh combatant of the member on a cell
+     * @param genome the genome the answer echoes, for a build without a level
+     * @param hero what the answer says of a hero somebody put together
+     * @param level the level the member named, else null
+     * @param name the name the member was given, else null
+     */
+    private record Member(String id, Function<Cell, Combatant> make, Genome genome, HeroView hero, Integer level, String name) {}
 
     /** The aggregates of one party member or enemy slot across runs. */
     private static final class Acc {
         final String id;
         String name;
         final Side side;
-        final Genome genome;
+        final Member member;
         double damage;
         double healing;
         double buffs;
@@ -96,10 +108,11 @@ public final class EncounterService {
         int survived;
         int standing;
 
-        Acc(String id, Side side, Genome genome) {
+        /** @param member the party member counted, or null for an enemy */
+        Acc(String id, Side side, Member member) {
             this.id = id;
             this.side = side;
-            this.genome = genome;
+            this.member = member;
         }
 
         /** Add one fight's outcome for this member. */
@@ -119,8 +132,14 @@ public final class EncounterService {
         }
 
         EncounterResult.MemberStats averagedOver(int runs) {
-            return new EncounterResult.MemberStats(id, name, side, genome, damage / runs, healing / runs, buffs / runs, denied / runs,
-                    hpFrac / runs, (double) survived / runs, (double) standing / runs);
+            return new EncounterResult.MemberStats(id, shownName(), side, member == null ? null : member.level(),
+                    member == null ? null : member.hero(), member == null ? null : member.genome(), damage / runs, healing / runs,
+                    buffs / runs, denied / runs, hpFrac / runs, (double) survived / runs, (double) standing / runs);
+        }
+
+        /** The name the member was given; the fights themselves know it by the name of its build. */
+        private String shownName() {
+            return member != null && member.name() != null ? member.name() : name;
         }
     }
 
@@ -144,11 +163,11 @@ public final class EncounterService {
     }
 
     public EncounterResult simulate(EncounterCommand cmd) {
-        ContentCatalogs.LevelContent level = catalogs.level(cmd.level());
+        requireRequestLevel(cmd);
         SimLimits.require(cmd.runs(), limits.encounterRuns(), "runs", "runs per encounter");
         long seed = cmd.seed() != null ? cmd.seed() : Seeds.randomSeed();
-        List<Member> party = resolveParty(cmd, level, seed);
-        Arena arena = resolveArena(cmd, party.size(), level);
+        List<Member> party = resolveParty(cmd, seed);
+        Arena arena = resolveArena(cmd, party.size());
         if (party.size() > arena.partyCells().size()) {
             throw new UnprocessableException("over-capacity",
                     "map " + arena.mapId() + " holds " + arena.partyCells().size() + " party members, got " + party.size(), "party");
@@ -156,38 +175,74 @@ public final class EncounterService {
         if (cmd.includeLog() && cmd.logRun() >= cmd.runs()) {
             throw new UnprocessableException("invalid-log-run", "logRun must be below runs", "logRun");
         }
-        return executor.call(() -> run(cmd, level, seed, party, arena));
+        return executor.call(() -> run(cmd, seed, party, arena));
     }
 
     // ---- request resolution --------------------------------------------------------------------
 
-    private List<Member> resolveParty(EncounterCommand cmd, ContentCatalogs.LevelContent level, long seed) {
+    /** A scenario library is picked by the request's level, and a member that names none has that level. */
+    private static void requireRequestLevel(EncounterCommand cmd) {
+        if (cmd.level() == null && (cmd.scenarioId() != null || !cmd.party().stream().allMatch(EncounterService::namesALevel))) {
+            throw new UnprocessableException("missing-level",
+                    "level is required with scenarioId and while a party member names none", "level");
+        }
+    }
+
+    private static boolean namesALevel(PartyMemberSpec spec) {
+        return spec instanceof PartyMemberSpec.Hero || (spec instanceof PartyMemberSpec.Filler f && f.level() != null);
+    }
+
+    private List<Member> resolveParty(EncounterCommand cmd, long seed) {
         List<Member> out = new ArrayList<>();
         Set<String> ids = new HashSet<>();
         int builds = 0;
         for (int i = 0; i < cmd.party().size(); i++) {
             PartyMemberSpec spec = cmd.party().get(i);
-            if (spec instanceof PartyMemberSpec.Build) {
+            if (!(spec instanceof PartyMemberSpec.Filler)) {
                 builds++;
             }
-            Member member = memberFor(spec, i, builds, level, seed);
+            Member member = memberFor(spec, i, builds, cmd.level(), seed);
             requireUsableId(member.id(), i, ids);
             out.add(member);
         }
         return out;
     }
 
-    /** The member a spec describes; {@code builds} is how many build members there are up to and including this one. */
-    private static Member memberFor(PartyMemberSpec spec, int index, int builds, ContentCatalogs.LevelContent level, long seed) {
+    /**
+     * The member a spec describes; {@code builds} is how many builds and heroes there are up to and including this one.
+     *
+     * @param requestLevel the level of a member that names none
+     */
+    private Member memberFor(PartyMemberSpec spec, int index, int builds, Integer requestLevel, long seed) {
         return switch (spec) {
-            case PartyMemberSpec.Build(var id, var genome) -> {
-                Genome resolved = GenomeResolver.resolve(
-                        genome, level.martial(), Seeds.seedFrom(seed, "member", index), partyField(index, "genome"));
-                yield new Member(id != null ? id : defaultHeroId(builds), resolved, null);
-            }
-            case PartyMemberSpec.Filler(var id, var role) ->
-                    new Member(id != null ? id : "ally-" + role.code() + "-" + index, null, role);
+            case PartyMemberSpec.Build(var id, var genome) ->
+                    build(id != null ? id : defaultHeroId(builds), genome, index, catalogs.heroes(requestLevel).martial(), seed);
+            case PartyMemberSpec.Hero hero -> hero(hero, hero.id() != null ? hero.id() : defaultHeroId(builds), index);
+            case PartyMemberSpec.Filler(var id, var role, var name, var named) ->
+                    filler(id != null ? id : "ally-" + role.code() + "-" + index, catalogs.heroes(named != null ? named : requestLevel)
+                            .fillers().get(role), named, name);
         };
+    }
+
+    private static Member build(String id, GenomeInput input, int index, MartialCatalog catalog, long seed) {
+        Genome genome = GenomeResolver.resolve(
+                input, catalog, Seeds.seedFrom(seed, "member", index), partyField(index, "genome"));
+        Function<Cell, Combatant> make = position -> {
+            Combatant built = Genomes.build(genome, catalog, id);
+            built.setPosition(position);
+            return built;
+        };
+        return new Member(id, make, genome, null, null, null);
+    }
+
+    private Member hero(PartyMemberSpec.Hero spec, String id, int index) {
+        HeroResolver.Resolved resolved =
+                HeroResolver.resolve(spec, id, "party[" + index + "]", catalogs.heroes(spec.level()).martial());
+        return new Member(id, resolved.make(), null, resolved.view(), spec.level(), spec.name());
+    }
+
+    private static Member filler(String id, Fillers.Filler filler, Integer level, String name) {
+        return new Member(id, position -> filler.make(id, Side.PARTY, position), null, null, level, name);
     }
 
     /** The request path of a field of party member {@code index}, as reported in validation errors. */
@@ -209,13 +264,13 @@ public final class EncounterService {
         }
     }
 
-    private Arena resolveArena(EncounterCommand cmd, int partySize, ContentCatalogs.LevelContent level) {
+    private Arena resolveArena(EncounterCommand cmd, int partySize) {
         boolean hasEnemies = cmd.enemies() != null && !cmd.enemies().isEmpty();
         if (hasEnemies == (cmd.scenarioId() != null)) {
             throw new UnprocessableException("invalid-enemy-spec", "give exactly one of enemies or scenarioId", ENEMIES_FIELD);
         }
         if (cmd.scenarioId() != null) {
-            return libraryArena(cmd, partySize, level);
+            return libraryArena(cmd, partySize);
         }
         MapLayout map = mapFor(cmd.mapId(), partySize);
         List<MonsterTemplate> plan = cmd.enemies().stream()
@@ -259,7 +314,8 @@ public final class EncounterService {
      * A scenario from the party library as it is sized for this party, else from the hero's solo library, else
      * unknown: retired, if it is an id that a library had once.
      */
-    private Arena libraryArena(EncounterCommand cmd, int partySize, ContentCatalogs.LevelContent level) {
+    private Arena libraryArena(EncounterCommand cmd, int partySize) {
+        ContentCatalogs.LevelContent level = catalogs.level(cmd.level());
         String wanted = cmd.scenarioId();
         Optional<Arena> party = PartyScenarios.load(catalogs.monsters(), catalogs.xpByChallengeRating(), partySize, cmd.level()).stream()
                 .filter(s -> s.id().equals(wanted))
@@ -299,12 +355,12 @@ public final class EncounterService {
 
     // ---- the simulation ------------------------------------------------------------------------
 
-    private EncounterResult run(EncounterCommand cmd, ContentCatalogs.LevelContent level, long seed, List<Member> party, Arena arena) {
+    private EncounterResult run(EncounterCommand cmd, long seed, List<Member> party, Arena arena) {
         Map<String, Acc> accs = accumulators(party, arena);
         Totals totals = new Totals();
         EncounterResult.CombatLog log = null;
         for (int i = 0; i < cmd.runs(); i++) {
-            Fight fight = fight(cmd, level, seed, party, arena, i);
+            Fight fight = fight(cmd, seed, party, arena, i);
             totals.add(fight.result(), cmd.roundCap());
             for (Combatant c : fight.combatants()) {
                 accs.get(c.id()).add(c, fight.tally().counts(c.id()));
@@ -325,16 +381,15 @@ public final class EncounterService {
     /** One accumulator per party member, then per enemy slot, in that order. */
     private static Map<String, Acc> accumulators(List<Member> party, Arena arena) {
         Map<String, Acc> accs = new LinkedHashMap<>();
-        party.forEach(m -> accs.put(m.id(), new Acc(m.id(), Side.PARTY, m.genome())));
+        party.forEach(m -> accs.put(m.id(), new Acc(m.id(), Side.PARTY, m)));
         for (int n = 0; n < arena.plan().size(); n++) {
             accs.put(ENEMY_ID_PREFIX + n, new Acc(ENEMY_ID_PREFIX + n, Side.ENEMY, null));
         }
         return accs;
     }
 
-    private static Fight fight(
-            EncounterCommand cmd, ContentCatalogs.LevelContent level, long seed, List<Member> party, Arena arena, int runIndex) {
-        List<Combatant> combatants = spawn(party, arena, level);
+    private static Fight fight(EncounterCommand cmd, long seed, List<Member> party, Arena arena, int runIndex) {
+        List<Combatant> combatants = spawn(party, arena);
         CombatTally tally = new CombatTally();
         Optional<EventLog> events = cmd.includeLog() && runIndex == cmd.logRun() ? Optional.of(new EventLog()) : Optional.empty();
         EventSink sink = events.<EventSink>map(log -> e -> {
@@ -351,24 +406,15 @@ public final class EncounterService {
     }
 
     /** Fresh combatants for one fight: the party in order, then the enemies. */
-    private static List<Combatant> spawn(List<Member> party, Arena arena, ContentCatalogs.LevelContent level) {
+    private static List<Combatant> spawn(List<Member> party, Arena arena) {
         List<Combatant> combatants = new ArrayList<>();
         for (int p = 0; p < party.size(); p++) {
-            combatants.add(instantiate(party.get(p), level, arena.partyCells().get(p)));
+            combatants.add(party.get(p).make().apply(arena.partyCells().get(p)));
         }
         for (int n = 0; n < arena.plan().size(); n++) {
             combatants.add(MonsterCompiler.spawn(arena.plan().get(n),
                     new MonsterCompiler.Placement(ENEMY_ID_PREFIX + n, Side.ENEMY, arena.enemyCells().get(n))));
         }
         return combatants;
-    }
-
-    private static Combatant instantiate(Member m, ContentCatalogs.LevelContent level, Cell position) {
-        if (m.genome() != null) {
-            Combatant hero = Genomes.build(m.genome(), level.martial(), m.id());
-            hero.setPosition(position);
-            return hero;
-        }
-        return level.fillers().get(m.role()).make(m.id(), Side.PARTY, position);
     }
 }

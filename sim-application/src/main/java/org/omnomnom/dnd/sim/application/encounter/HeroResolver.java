@@ -1,0 +1,85 @@
+package org.omnomnom.dnd.sim.application.encounter;
+
+import java.util.List;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import org.omnomnom.dnd.sim.application.error.UnprocessableException;
+import org.omnomnom.dnd.sim.application.evaluation.GenomeInput;
+import org.omnomnom.dnd.sim.application.evaluation.GenomeResolver;
+import org.omnomnom.dnd.sim.domain.combat.Combatant;
+import org.omnomnom.dnd.sim.domain.content.build.HeroChoices;
+import org.omnomnom.dnd.sim.domain.content.build.Role;
+import org.omnomnom.dnd.sim.domain.grid.Cell;
+import org.omnomnom.dnd.sim.domain.opt.genome.BuildClass;
+import org.omnomnom.dnd.sim.domain.opt.genome.Genome;
+import org.omnomnom.dnd.sim.domain.opt.genome.Genomes;
+import org.omnomnom.dnd.sim.domain.opt.genome.HeroKits;
+import org.omnomnom.dnd.sim.domain.opt.genome.MartialCatalog;
+
+/**
+ * Builds a hero somebody put together. A field left out is filled from the build of the role, else from the standard
+ * build of the class; armor is chosen by the rule for the hero's own scores. Nothing is drawn at random, and what was
+ * named is played as named or the request is refused.
+ */
+final class HeroResolver {
+
+    private HeroResolver() {}
+
+    /** A hero ready to be put on the map any number of times, and what the answer says of it. */
+    record Resolved(Function<Cell, Combatant> make, HeroView view) {}
+
+    /**
+     * @param id the id the hero fights under
+     * @param scope the request path of the party member
+     * @param level the catalog of the hero's own level
+     */
+    static Resolved resolve(PartyMemberSpec.Hero spec, String id, String scope, MartialCatalog level) {
+        GenomeInput given = spec.genome();
+        String genomeScope = scope + ".genome";
+        if (given.classSlug() == null) {
+            throw new UnprocessableException("missing-class", "classSlug is required", genomeScope + ".classSlug");
+        }
+        Genome build = buildFor(given.classSlug(), spec.role(), scope);
+        HeroGear.requireGearCounts(given, genomeScope);
+        if (spec.abilityScores() != null && given.abilityAssignment() != null) {
+            throw new UnprocessableException("two-ability-scores",
+                    "give abilityScores or genome.abilityAssignment, not both", scope + ".abilityScores");
+        }
+        GenomeResolver.validate(given, level, genomeScope);
+        MartialCatalog own = catalogOf(spec, level);
+        Genome played = Genomes.repair(HeroGear.wanted(given, build), own);
+        HeroGear.requireAsGiven(given, played, own, genomeScope);
+        HeroView view = HeroViews.of(spec, played, own, Genomes.build(played, own, id));
+        return new Resolved(position -> {
+            Combatant hero = Genomes.build(played, own, id);
+            hero.setPosition(position);
+            return hero;
+        }, view);
+    }
+
+    /** The catalog the hero is built from: its level's, with its own sheet in the kit of its class if it has one. */
+    private static MartialCatalog catalogOf(PartyMemberSpec.Hero spec, MartialCatalog level) {
+        if (spec.abilityScores() == null) {
+            return level;
+        }
+        BuildClass c = spec.genome().classSlug();
+        return level.with(c, level.kitFor(c).with(new HeroChoices(spec.abilityScores())));
+    }
+
+    private static Genome buildFor(BuildClass c, Role role, String scope) {
+        if (role == null) {
+            return HeroKits.standard(c);
+        }
+        return HeroKits.forRole(c, role).orElseThrow(() -> new UnprocessableException("role-not-offered",
+                "a " + c.code() + " offers " + named(HeroKits.roles(c)) + ", not " + role.code(), scope + ".role"));
+    }
+
+    /** "the role burst", or "the roles tank, burst and buffer". */
+    static String named(List<Role> roles) {
+        if (roles.size() == 1) {
+            return "the role " + roles.get(0).code();
+        }
+        String first = roles.subList(0, roles.size() - 1).stream().map(Role::code).collect(Collectors.joining(", "));
+        return "the roles " + first + " and " + roles.get(roles.size() - 1).code();
+    }
+}

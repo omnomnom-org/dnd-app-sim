@@ -10,6 +10,7 @@ import org.omnomnom.dnd.sim.domain.opt.genome.Genome;
 /**
  * Aggregate results of an encounter simulation.
  *
+ * @param level the request's level; null when it named none
  * @param avgRoundsEffective a loss counts as the round cap
  * @param members every combatant, party first then enemies
  * @param log one run's full event log, or null when not requested
@@ -17,7 +18,7 @@ import org.omnomnom.dnd.sim.domain.opt.genome.Genome;
  */
 public record EncounterResult(
         long seed,
-        int level,
+        Integer level,
         String map,
         int runs,
         int roundCap,
@@ -31,7 +32,9 @@ public record EncounterResult(
     /**
      * Per-combatant means over all runs, attributed from the event log.
      *
-     * @param genome the effective (repaired) genome for build members, else null
+     * @param level the level the member named, else null
+     * @param hero what was played, for a hero somebody put together, else null
+     * @param genome the effective (repaired) genome for builds without a level, else null
      * @param avgDamageDealt attacks, opportunity attacks, spells, legendary actions and abilities that force a saving
      *     throw
      * @param avgHpFracRetained 0 when downed
@@ -42,6 +45,8 @@ public record EncounterResult(
             String id,
             String name,
             Side side,
+            Integer level,
+            HeroView hero,
             Genome genome,
             double avgDamageDealt,
             double avgHealingDone,
