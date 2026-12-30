@@ -4,13 +4,13 @@ import java.util.List;
 import java.util.OptionalInt;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
-import org.omnomnom.dnd.sim.domain.grid.Grid;
 import org.omnomnom.dnd.sim.domain.grid.Passage;
 import org.omnomnom.dnd.sim.domain.grid.Route;
 
 /**
  * What a {@link TurnPolicy} may do on its turn: the {@link TurnApi} for one combatant, enforcing the action economy
- * against that turn's {@link TurnResources}. Anything illegal returns empty (or false) and changes nothing.
+ * against that turn's {@link TurnResources}. Anything illegal returns empty (or false) and changes nothing. What the policy may
+ * only ask about the fight is in {@link TurnOutlook}.
  *
  * <p>A turn can end before its policy is done: an opportunity attack on the creature's own walk can drop it or leave
  * it Incapacitated (Stunned, say). From then on every action and bonus action it asks for is illegal: an attack, a
@@ -25,7 +25,7 @@ import org.omnomnom.dnd.sim.domain.grid.Route;
  *
  * @param resolvers the engine parts that carry out movement, attacks, spells, save actions and special moves
  */
-record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers) implements TurnApi {
+record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers) implements TurnApi, TurnOutlook {
 
     /** What an attempt to break free is called in the log. */
     static final String ESCAPE = "Escape";
@@ -59,11 +59,6 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
     }
 
     @Override
-    public List<Combatant> enemies() {
-        return resolvers.ctx().roster().opponentsToFight(self);
-    }
-
-    @Override
     public List<Combatant> allies() {
         return resolvers.ctx().roster().consciousAllies(self);
     }
@@ -71,11 +66,6 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
     @Override
     public List<Combatant> allAllies() {
         return resolvers.ctx().roster().livingAllies(self);
-    }
-
-    @Override
-    public Grid grid() {
-        return resolvers.ctx().grid();
     }
 
     @Override
@@ -139,11 +129,6 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
         return true;
     }
 
-    @Override
-    public boolean actsBefore(Combatant first, Combatant second) {
-        return resolvers.ctx().actsBefore(first, second);
-    }
-
     /**
      * What the creature just did may have ended what gave it a Speed of 0: it broke free, killed whoever held it, or broke
      * the concentration of whoever did. It then has the movement of its Speed, less what it has spent.
@@ -188,16 +173,6 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
     @Override
     public boolean disengageForBonusAction() {
         return canAct() && BonusActions.disengage(self, resources, resolvers.ctx());
-    }
-
-    @Override
-    public boolean isBeset() {
-        return resolvers.ctx().roster().hasWatchfulOpponentBeside(self);
-    }
-
-    @Override
-    public boolean hasSomewhereToRun(Combatant runner) {
-        return resolvers.hasSomewhereToRun(runner, self);
     }
 
     @Override
@@ -324,36 +299,6 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
     @Override
     public List<SaveAction> availableSaveActions() {
         return resolvers.saveActions().available(self);
-    }
-
-    @Override
-    public boolean isReady(Combatant creature, SaveAction action) {
-        return resolvers.saveActions().isAvailable(creature, action);
-    }
-
-    @Override
-    public Caught caught(SaveAction action, List<Cell> aims) {
-        return resolvers.saveActions().caught(self, action, aims);
-    }
-
-    @Override
-    public Caught caught(Spell spell, Cell aim) {
-        return resolvers.spells().caught(self, spell, aim);
-    }
-
-    @Override
-    public double chanceToFail(Combatant victim, SavingThrow save) {
-        return resolvers.rolls().chanceToFail(victim, save);
-    }
-
-    @Override
-    public Caught openTo(SaveAction action) {
-        return resolvers.saveActions().openTo(self, action);
-    }
-
-    @Override
-    public Caught openTo(Spell spell) {
-        return resolvers.spells().openTo(self, spell);
     }
 
     @Override
