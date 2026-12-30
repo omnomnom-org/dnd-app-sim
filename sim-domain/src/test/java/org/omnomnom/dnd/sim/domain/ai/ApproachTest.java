@@ -14,6 +14,7 @@ import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
 import org.omnomnom.dnd.sim.domain.combat.Encounter;
 import org.omnomnom.dnd.sim.domain.combat.MoveOutcome;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction;
+import org.omnomnom.dnd.sim.domain.combat.SavingThrow;
 import org.omnomnom.dnd.sim.domain.combat.SelfSpell;
 import org.omnomnom.dnd.sim.domain.combat.SpecialMove;
 import org.omnomnom.dnd.sim.domain.combat.Threat;
@@ -251,6 +252,11 @@ class ApproachTest {
         @Override
         public Caught caught(Spell spell, Cell aim) {
             return api.caught(spell, aim);
+        }
+
+        @Override
+        public double chanceToFail(Combatant victim, SavingThrow save) {
+            return api.chanceToFail(victim, save);
         }
 
         @Override

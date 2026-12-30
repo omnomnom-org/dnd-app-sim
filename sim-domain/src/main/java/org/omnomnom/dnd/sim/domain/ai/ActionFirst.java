@@ -7,6 +7,7 @@ import org.omnomnom.dnd.sim.domain.combat.Caught;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.MoveOutcome;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction;
+import org.omnomnom.dnd.sim.domain.combat.SavingThrow;
 import org.omnomnom.dnd.sim.domain.combat.SelfSpell;
 import org.omnomnom.dnd.sim.domain.combat.SpecialMove;
 import org.omnomnom.dnd.sim.domain.combat.Threat;
@@ -248,6 +249,11 @@ record ActionFirst(TurnApi turn) implements TurnApi {
     @Override
     public Caught caught(Spell spell, Cell aim) {
         return turn.caught(spell, aim);
+    }
+
+    @Override
+    public double chanceToFail(Combatant victim, SavingThrow save) {
+        return turn.chanceToFail(victim, save);
     }
 
     @Override

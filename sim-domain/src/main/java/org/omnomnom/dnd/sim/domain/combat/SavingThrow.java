@@ -3,6 +3,7 @@ package org.omnomnom.dnd.sim.domain.combat;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
+import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 
@@ -35,6 +36,25 @@ public record SavingThrow(
     /** A save that no spell forces, with nothing said yet of what is at stake. */
     static SavingThrow against(Ability ability, int dc) {
         return new SavingThrow(ability, dc, false, false, false, false, false, 0);
+    }
+
+    /**
+     * The save that a use of {@code action} asks of {@code victim}, but for the damage at stake, which hangs on the roll. A failure
+     * brings the action's effects to none but a creature that is in the fight.
+     */
+    public static SavingThrow askedBy(SaveAction action, Combatant victim) {
+        return against(action.save(), action.dc()).ofMagic(action.spell() != null)
+                .withAtStake(victim.isInTheFight() ? action.onFail().stream().map(Rider::burden) : Stream.empty(), victim);
+    }
+
+    /** The save that a control spell with this save DC asks for. */
+    public static SavingThrow askedBy(SpellKind.Control spell, int dc) {
+        return against(spell.save(), dc).ofMagic(true).withConditionAtStake(true).withMindAtStake(spell.condition(), spell.carrier());
+    }
+
+    /** The save that a damage spell with this save DC asks for, but for the damage at stake. */
+    public static SavingThrow askedBy(SpellKind.SaveDamage spell, int dc) {
+        return against(spell.save(), dc).ofMagic(true);
     }
 
     SavingThrow ofMagic(boolean yes) {

@@ -39,8 +39,7 @@ final class SpellSaves {
      */
     Outcome control(Cast c, SpellKind.Control ctl) {
         Caught caught = caughtBy(c);
-        SavingThrow asked = SavingThrow.against(ctl.save(), c.self().spellSaveDc()).ofMagic(true).withConditionAtStake(true)
-                .withMindAtStake(ctl.condition(), ctl.carrier());
+        SavingThrow asked = SavingThrow.askedBy(ctl, c.self().spellSaveDc());
         // Everybody saves before the spell takes hold of anybody: a paladin whom it overcomes still helps those in her aura.
         List<Combatant> failed = failing(c, asked, caught.victims());
         List<Combatant> own = failing(c, asked, caught.friends());
@@ -171,7 +170,7 @@ final class SpellSaves {
     }
 
     private boolean savesFrom(Cast c, SpellKind.SaveDamage sd, Combatant victim, int rolled) {
-        SavingThrow asked = SavingThrow.against(sd.save(), c.self().spellSaveDc()).ofMagic(true)
+        SavingThrow asked = SavingThrow.askedBy(sd, c.self().spellSaveDc())
                 .withDamageAtStake(DamageApplier.wouldDeal(victim, damageAfterSave(sd, victim, rolled, false)));
         return savesAgainst(c, victim, asked).success();
     }

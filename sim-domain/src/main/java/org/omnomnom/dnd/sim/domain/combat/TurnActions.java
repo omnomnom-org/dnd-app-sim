@@ -342,6 +342,11 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
     }
 
     @Override
+    public double chanceToFail(Combatant victim, SavingThrow save) {
+        return resolvers.rolls().chanceToFail(victim, save);
+    }
+
+    @Override
     public Caught openTo(SaveAction action) {
         return resolvers.saveActions().openTo(self, action);
     }
