@@ -2,16 +2,19 @@ package org.omnomnom.dnd.sim.adapter.json;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import java.util.function.Function;
 import org.omnomnom.dnd.sim.application.encounter.EncounterResult;
+import org.omnomnom.dnd.sim.application.encounter.HeroView;
 import org.omnomnom.dnd.sim.application.evaluation.EvaluationService;
 import org.omnomnom.dnd.sim.application.job.JobView;
 import org.omnomnom.dnd.sim.application.report.ReportStore;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.content.build.FightingStyle;
 import org.omnomnom.dnd.sim.domain.content.build.Role;
+import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.Coded;
 import org.omnomnom.dnd.sim.domain.opt.evaluation.Interval;
 import org.omnomnom.dnd.sim.domain.opt.genome.BuildClass;
@@ -64,6 +67,12 @@ public final class SimJacksonModule extends SimpleModule {
         setMixInAnnotation(EvaluationService.Metrics.class, OmitNulls.class);
         setMixInAnnotation(EncounterResult.MemberStats.class, OmitNulls.class);
         setMixInAnnotation(Genome.class, GenomeMixin.class);
+        setMixInAnnotation(EncounterResult.class, EncounterResultMixin.class);
+        setMixInAnnotation(HeroView.ClassEntry.class, OfClassMixin.class);
+        setMixInAnnotation(HeroView.SpellEntry.class, OfClassMixin.class);
+        // A hero that casts nothing has no source for its spells.
+        setMixInAnnotation(HeroView.From.class, OmitNulls.class);
+        setMixInAnnotation(AbilityScores.class, AbilityScoresMixin.class);
         setMixInAnnotation(JobView.class, OmitNulls.class);
         setMixInAnnotation(Reports.Entry.class, OmitNulls.class);
         // A report stored before versions existed has no engine, and is served without one rather than with null.
@@ -110,6 +119,22 @@ public final class SimJacksonModule extends SimpleModule {
     abstract static class GenomeMixin {
         @JsonInclude(JsonInclude.Include.NON_NULL)
         abstract FightingStyle fightingStyle();
+    }
+
+    /** {@code level} is left out of the answer to a request that named none; {@code log} stays, null or not. */
+    abstract static class EncounterResultMixin {
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        abstract Integer level();
+    }
+
+    abstract static class OfClassMixin {
+        @JsonProperty("class")
+        abstract BuildClass ofClass();
+    }
+
+    abstract static class AbilityScoresMixin {
+        @JsonProperty("int")
+        abstract int intelligence();
     }
 
     @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, include = JsonTypeInfo.As.PROPERTY, property = "kind")
