@@ -31,7 +31,8 @@ final class SpeciesReport {
                 .map(FeatChoice::feat)
                 .map(Feat::title)
                 .findFirst();
-        SpeciesRules rules = new SpeciesRules(spec.genome().classSlug().code(), spec.level(), kit.isCaster());
+        SpeciesRules rules = new SpeciesRules(
+                spec.genome().classSlug().code(), spec.level(), kit.isCaster(), kit.holdsShield());
         HeroView.SpeciesEntry entry = new HeroView.SpeciesEntry(
                 choice.species().code(),
                 choice.species().title(),

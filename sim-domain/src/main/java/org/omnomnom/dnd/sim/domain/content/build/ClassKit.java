@@ -27,6 +27,7 @@ import org.omnomnom.dnd.sim.domain.content.feature.AlertFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.SavageAttackerFeature;
 import org.omnomnom.dnd.sim.domain.content.species.SpeciesChoice;
 import org.omnomnom.dnd.sim.domain.content.species.SpeciesRules;
+import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
@@ -157,6 +158,12 @@ public final class ClassKit {
                 new ClassTraining(training.armor(), training.weaponCategories(), weapons), plain.featureLevels());
     }
 
+    /** Whether a hero of this kit has Shield among its spells. */
+    public boolean holdsShield() {
+        return casterPackage() != null
+                && casterPackage().spells().stream().map(Spell::id).anyMatch(SpellCatalog.SHIELD.id()::equals);
+    }
+
     /** Whether a hero of the class may carry a second weapon it does not throw, and so hold two magic weapons. */
     public boolean keepsSecondWeapon() {
         return secondWeapons.kept();
@@ -168,7 +175,7 @@ public final class ClassKit {
         ItemRefusals.OfSpecies species = named == null
                 ? new ItemRefusals.OfSpecies(Set.of(), false)
                 : new ItemRefusals.OfSpecies(Set.of(named.species()),
-                        new SpeciesRules(classInfo.slug(), level, isCaster()).castsASpell(named));
+                        new SpeciesRules(classInfo.slug(), level, isCaster(), holdsShield()).castsASpell(named));
         ClassLevel of = new ClassLevel(classInfo, subclass(), level);
         return new ItemRules(of, isCaster(), spellRules(), choices.feats(), species);
     }

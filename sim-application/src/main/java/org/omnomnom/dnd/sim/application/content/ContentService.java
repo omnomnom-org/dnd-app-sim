@@ -214,7 +214,7 @@ public final class ContentService {
     /** The species a hero of this class and level can name, and what a fight plays of each. */
     public SpeciesListView species(BuildClass c, int level) {
         ClassKit kit = catalogs.heroes(level).martial().kitFor(c);
-        SpeciesRules rules = new SpeciesRules(c.code(), level, kit.isCaster());
+        SpeciesRules rules = new SpeciesRules(c.code(), level, kit.isCaster(), kit.holdsShield());
         return new SpeciesListView(c, level, SpeciesListing.of(rules, kit.spellRules().wizardCantrips()));
     }
 

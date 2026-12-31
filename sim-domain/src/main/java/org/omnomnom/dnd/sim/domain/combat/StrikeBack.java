@@ -13,6 +13,12 @@ import org.omnomnom.dnd.sim.domain.dice.Dice;
  */
 public record StrikeBack(String name, Ability save, int dc, Dice dice, DamageType type, boolean halfOnSuccess) {
 
+    /**
+     * From this level on, a creature that can still cast a Shield keeps its Reaction for that and does not strike back. A choice
+     * of this simulator, taken from fights measured both ways: below it the strike back is worth more than the Shield.
+     */
+    public static final int SHIELD_KEPT_FROM_LEVEL = 4;
+
     /** Damage that nothing is saved against. */
     public static StrikeBack unsaved(String name, Dice dice, DamageType type) {
         return new StrikeBack(name, null, 0, dice, type, false);

@@ -318,14 +318,17 @@ class ReactionTraitsTest {
         assertThat(tiefling.resourceCount(HellishRebukeFeature.ID)).isOne();
     }
 
-    /** With a slot for it left they could still cast Shield at the next hit, and with none they could not. */
+    /**
+     * With a slot for it left they could still cast Shield at the next hit, and with none they could not. Below the level from
+     * which the Reaction is kept for it they strike back first.
+     */
     @ParameterizedTest
-    @CsvSource({"1, 0", "0, 1"})
-    void aCasterKeepsTheirReactionWhileTheyCanStillCastShield(int slots, int answered) {
+    @CsvSource({"4, 1, 0", "17, 1, 0", "4, 0, 1", "3, 1, 1", "1, 1, 1"})
+    void aCasterKeepsTheirReactionWhileTheyCanStillCastShield(int level, int slots, int answered) {
         SpellcastingSpec shield = new SpellcastingSpec(Ability.INT, List.of(new SpellcastingSpec.Slot(1, slots)), List.of(),
                 List.of(SpellCatalog.SHIELD), false);
         for (Feature gift : List.of(new StormsThunderFeature(), new HellishRebukeFeature(DC))) {
-            Combatant hero = hero(HP, 14, b -> b.spellcasting(shield), gift);
+            Combatant hero = hero(HP, 14, b -> b.spellcasting(shield).level(level), gift);
             Combatant foe = foe();
             Skirmish skirmish = Skirmish.on(OPEN, hero, foe);
 

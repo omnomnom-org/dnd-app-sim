@@ -14,8 +14,8 @@ import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
  * and those who were hurt answer in the order in which they were. Damage that comes by no such way is answered at once.
  * What is dealt in answer is not answered.
  *
- * <p>A creature that can still cast a Shield keeps its Reaction for that: whoever strikes back after one hit has nothing to
- * put up against the next.
+ * <p>From {@link StrikeBack#SHIELD_KEPT_FROM_LEVEL} on, a creature that can still cast a Shield keeps its Reaction for that:
+ * whoever strikes back after one hit has nothing to put up against the next.
  */
 final class Answers {
 
@@ -87,7 +87,8 @@ final class Answers {
     private void answer(Hurt hurt) {
         Combatant self = hurt.who();
         Combatant source = hurt.by();
-        boolean spare = Conditions.canReact(self) && ctx.reactions().available(self) && !HitReactions.hasAWardAtHand(self);
+        boolean keptForShield = self.level() >= StrikeBack.SHIELD_KEPT_FROM_LEVEL && HitReactions.hasAWardAtHand(self);
+        boolean spare = Conditions.canReact(self) && ctx.reactions().available(self) && !keptForShield;
         if (source.dead() || source.isAway() || self.isCharmedBy(source) || !spare) {
             return;
         }

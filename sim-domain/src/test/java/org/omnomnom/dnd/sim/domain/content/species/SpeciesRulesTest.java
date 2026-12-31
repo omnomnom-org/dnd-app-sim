@@ -19,7 +19,7 @@ import org.omnomnom.dnd.sim.domain.content.spell.SpellGrade;
 /** What the traits of each species are to a hero: their grades and the sentences about them, by class and level. */
 class SpeciesRulesTest {
 
-    private static final SpeciesRules FIGHTER = new SpeciesRules("fighter", 5, false);
+    private static final SpeciesRules FIGHTER = new SpeciesRules("fighter", 5, false, false);
     private static final String BEAST = " In Beast form this trait rests.";
 
     private static SpeciesTrait trait(SpeciesRules rules, SpeciesOption option, String start) {
@@ -82,7 +82,7 @@ class SpeciesRulesTest {
 
     @Test
     void anOrcIsToldTheTemporaryHitPointsAndTheRushesOfItsLevel() {
-        SpeciesTrait rush = trait(new SpeciesRules("fighter", 9, false), Species.ORC, "Adrenaline Rush");
+        SpeciesTrait rush = trait(new SpeciesRules("fighter", 9, false, false), Species.ORC, "Adrenaline Rush");
 
         assertThat(rush.grade()).isEqualTo(SpellGrade.FULL);
         assertThat(rush.text()).contains("gain 4 Temporary Hit Points, 4 times between Short or Long Rests");
@@ -108,7 +108,7 @@ class SpeciesRulesTest {
         int from = CASTS_FROM.getOrDefault(option, 21);
 
         for (int level = 1; level <= 20; level++) {
-            assertThat(new SpeciesRules("fighter", level, false).castsASpell(choice))
+            assertThat(new SpeciesRules("fighter", level, false, false).castsASpell(choice))
                     .as("level %d", level)
                     .isEqualTo(level >= from);
         }
@@ -118,14 +118,14 @@ class SpeciesRulesTest {
     @EnumSource(Species.class)
     void aSpeciesWithNothingToChooseBringsNoSpellToCast(Species species) {
         if (species.options().isEmpty()) {
-            assertThat(new SpeciesRules("fighter", 20, false).castsASpell(new SpeciesChoice(species, null))).isFalse();
+            assertThat(new SpeciesRules("fighter", 20, false, false).castsASpell(new SpeciesChoice(species, null))).isFalse();
         }
     }
 
     @Test
     void theNumbersOfATextAreThoseOfTheLevel() {
-        SpeciesRules low = new SpeciesRules("fighter", 1, false);
-        SpeciesRules high = new SpeciesRules("fighter", 17, false);
+        SpeciesRules low = new SpeciesRules("fighter", 1, false, false);
+        SpeciesRules high = new SpeciesRules("fighter", 17, false, false);
 
         assertThat(trait(low, Species.DWARF, "Dwarven Toughness").text())
                 .isEqualTo("Their Hit Point maximum is 1 higher at level 1.");
@@ -139,7 +139,7 @@ class SpeciesRulesTest {
 
     @Test
     void theGiftsOfAHitAreFullForACasterToo() {
-        SpeciesRules wizard = new SpeciesRules("wizard", 5, true);
+        SpeciesRules wizard = new SpeciesRules("wizard", 5, true, true);
 
         for (SpeciesOption gift : List.of(SpeciesOption.FIRES_BURN, SpeciesOption.FROSTS_CHILL, SpeciesOption.HILLS_TUMBLE)) {
             SpeciesTrait ancestry = trait(wizard, gift, "Giant Ancestry");
@@ -151,7 +151,7 @@ class SpeciesRulesTest {
 
     @Test
     void aHumanThatAttacksWithSpellsGetsNoNewRollForThem() {
-        SpeciesTrait caster = trait(new SpeciesRules("wizard", 5, true), Species.HUMAN, "Resourceful");
+        SpeciesTrait caster = trait(new SpeciesRules("wizard", 5, true, true), Species.HUMAN, "Resourceful");
         SpeciesTrait fighter = trait(FIGHTER, Species.HUMAN, "Resourceful");
 
         assertThat(caster.grade()).isEqualTo(SpellGrade.PARTIAL);
@@ -166,7 +166,7 @@ class SpeciesRulesTest {
         "3, PARTIAL, Their Speed of 35 feet is played. Longstrider is not.",
         "5, PARTIAL, Their Speed of 35 feet is played. Longstrider and Pass without Trace are not."})
     void aWoodElfGetsSpellsThatAreNotCast(int level, SpellGrade grade, String text) {
-        SpeciesTrait lineage = trait(new SpeciesRules("fighter", level, false), SpeciesOption.WOOD_ELF, "Elven Lineage");
+        SpeciesTrait lineage = trait(new SpeciesRules("fighter", level, false, false), SpeciesOption.WOOD_ELF, "Elven Lineage");
 
         assertThat(lineage.grade()).isEqualTo(grade);
         assertThat(lineage.text()).isEqualTo(text);
@@ -184,7 +184,7 @@ class SpeciesRulesTest {
                 + " until one of them is beside an enemy, so in a party they seldom use it. They never use it to get away from"
                 + " anybody. Detect Magic is not cast here.'"})
     void aDrowAndAHighElfByTheirSpells(SpeciesOption option, int level, SpellGrade grade, String text) {
-        SpeciesTrait lineage = trait(new SpeciesRules("fighter", level, false), option, "Elven Lineage");
+        SpeciesTrait lineage = trait(new SpeciesRules("fighter", level, false, false), option, "Elven Lineage");
 
         assertThat(lineage.grade()).isEqualTo(grade);
         assertThat(lineage.text()).isEqualTo(text);
@@ -199,18 +199,42 @@ class SpeciesRulesTest {
         "INFERNAL, 1, 'Their Resistance to Fire damage is played. They have Fire Bolt. With no spells of their own they would"
                 + " do less with it than with a weapon, so they do not cast it.'",
         "INFERNAL, 5, 'Their Resistance to Fire damage is played. Once between Long Rests they cast Hellish Rebuke, never with a"
-                + " spell slot, at the first damage from a creature that they see within 60 feet and that Fire hurts. If they can cast"
-                + " Shield, they keep their Reaction for it while a spell slot is left. They have"
+                + " spell slot, at the first damage from a creature that they see within 60 feet and that Fire hurts. They have"
                 + " Fire Bolt. With no spells of their own they would do less with it than with a weapon, so they do not cast it."
                 + " Darkness is not cast here.'"})
     void aTieflingIsToldTheSpellsOfItsLegacyByItsLevel(SpeciesOption legacy, int level, String text) {
-        SpeciesTrait trait = trait(new SpeciesRules("fighter", level, false), legacy, "Fiendish Legacy");
+        SpeciesTrait trait = trait(new SpeciesRules("fighter", level, false, false), legacy, "Fiendish Legacy");
 
         assertThat(trait.grade()).isEqualTo(SpellGrade.PARTIAL);
         assertThat(trait.text()).isEqualTo(text);
     }
 
-    private static final SpeciesRules WIZARD = new SpeciesRules("wizard", 5, true);
+    private static final SpeciesRules WIZARD = new SpeciesRules("wizard", 5, true, true);
+
+    private static final String KEPT_FOR_SHIELD =
+            "They keep their Reaction for Shield while a spell slot is left, so they hardly ever come to it.";
+
+    @ParameterizedTest
+    @CsvSource({"1, true, FULL, false", "3, true, FULL, false", "4, true, PARTIAL, true", "17, true, PARTIAL, true",
+        "4, false, FULL, false"})
+    void stormsThunderIsSaidToBeSeldomUsedByWhoeverKeepsTheReactionForShield(int level, boolean shield, SpellGrade grade,
+            boolean kept) {
+        SpeciesTrait gift = trait(new SpeciesRules("wizard", level, true, shield), SpeciesOption.STORMS_THUNDER,
+                "Giant Ancestry");
+
+        assertThat(gift.grade()).isEqualTo(grade);
+        assertThat(gift.text()).contains("1d8 Thunder").matches(text -> text.endsWith(KEPT_FOR_SHIELD) == kept);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"3, true, false", "4, true, true", "17, true, true", "4, false, false"})
+    void theRebukeIsSaidToBeSeldomCastByWhoeverKeepsTheReactionForShield(int level, boolean shield, boolean kept) {
+        SpeciesTrait legacy = trait(new SpeciesRules("wizard", level, true, shield), SpeciesOption.INFERNAL,
+                "Fiendish Legacy");
+
+        assertThat(legacy.grade()).isEqualTo(SpellGrade.PARTIAL);
+        assertThat(legacy.text()).contains("cast Hellish Rebuke").matches(text -> text.contains(KEPT_FOR_SHIELD) == kept);
+    }
 
     private static SpeciesChoice highElf(String slug, SpellGrade grade, String text) {
         return new SpeciesChoice(Species.ELF, SpeciesOption.HIGH_ELF)
@@ -227,7 +251,7 @@ class SpeciesRulesTest {
 
     @Test
     void aHighElfOfLowLevelIsAsWellPlayedAsTheirCantrip() {
-        SpeciesRules low = new SpeciesRules("wizard", 1, true);
+        SpeciesRules low = new SpeciesRules("wizard", 1, true, true);
 
         SpeciesTrait bolt = lineageOf(low, highElf("fire-bolt", SpellGrade.FULL, "Deals its damage."));
         SpeciesTrait ray = lineageOf(low, highElf("ray-of-frost", SpellGrade.PARTIAL,
@@ -248,7 +272,7 @@ class SpeciesRulesTest {
     void aHighElfWithoutSpellsDoesNotCastAPlayedCantrip() {
         SpeciesChoice elf = highElf("fire-bolt", SpellGrade.FULL, "Deals its damage.");
 
-        SpeciesTrait lineage = lineageOf(new SpeciesRules("fighter", 1, false), elf);
+        SpeciesTrait lineage = lineageOf(new SpeciesRules("fighter", 1, false, false), elf);
 
         assertThat(lineage.grade()).isEqualTo(SpellGrade.NOT_PLAYED);
         assertThat(lineage.text()).isEqualTo("They have Fire Bolt. With no spells of their own they would do less with it than"
@@ -261,7 +285,7 @@ class SpeciesRulesTest {
     @ParameterizedTest
     @CsvSource({"paladin", "ranger"})
     void aPaladinAndARangerCastTheSpellsThatACasterDoes(String classSlug) {
-        SpeciesTrait legacy = trait(new SpeciesRules(classSlug, 1, false), SpeciesOption.INFERNAL, "Fiendish Legacy");
+        SpeciesTrait legacy = trait(new SpeciesRules(classSlug, 1, false, false), SpeciesOption.INFERNAL, "Fiendish Legacy");
 
         assertThat(legacy.grade()).isEqualTo(SpellGrade.FULL);
         assertThat(legacy.text()).isEqualTo("Their Resistance to Fire damage is played. They have Fire Bolt among their"
@@ -278,7 +302,7 @@ class SpeciesRulesTest {
         "INFERNAL, 1, FULL, They have Fire Bolt among their cantrips",
         "INFERNAL, 5, PARTIAL, Darkness is not cast here."})
     void aCasterIsToldWhatItsLegacyCastsByItsLevel(SpeciesOption legacy, int level, SpellGrade grade, String said) {
-        SpeciesTrait trait = trait(new SpeciesRules("wizard", level, true), legacy, "Fiendish Legacy");
+        SpeciesTrait trait = trait(new SpeciesRules("wizard", level, true, true), legacy, "Fiendish Legacy");
 
         assertThat(trait.grade()).isEqualTo(grade);
         assertThat(trait.text()).contains(said);
@@ -286,7 +310,7 @@ class SpeciesRulesTest {
 
     @Test
     void aRangerCastsHoldPersonOnceAndWithNoSlot() {
-        SpeciesTrait legacy = trait(new SpeciesRules("ranger", 5, false), SpeciesOption.ABYSSAL, "Fiendish Legacy");
+        SpeciesTrait legacy = trait(new SpeciesRules("ranger", 5, false, false), SpeciesOption.ABYSSAL, "Fiendish Legacy");
 
         assertThat(legacy.text()).contains("can cast Hold Person without a spell slot, when it is worth the most.")
                 .doesNotContain("with their spell slots");
@@ -299,7 +323,7 @@ class SpeciesRulesTest {
         "ABYSSAL, fighter, 20, false", "DROW, fighter, 20, false", "WOOD_ELF, fighter, 20, false"})
     void aHeroCountsAsCastingASpellOnceOneOfItsLineageIsReallyCast(
             SpeciesOption option, String classSlug, int level, boolean casts) {
-        SpeciesRules rules = new SpeciesRules(classSlug, level, false);
+        SpeciesRules rules = new SpeciesRules(classSlug, level, false, false);
 
         assertThat(rules.castsASpell(new SpeciesChoice(option.species(), option))).isEqualTo(casts);
     }
@@ -313,7 +337,7 @@ class SpeciesRulesTest {
     @CsvSource({"1, 2 times a day, 'plus 2, 1d10'", "5, 3 times a day, 'plus 3, 2d10'", "11, 4 times a day, 'plus 4, 3d10'",
         "17, 6 times a day, 'plus 6, 4d10'"})
     void aBreathWeaponIsPlayedWithTheDiceAndTheUsesOfItsLevel(int level, String uses, String dice) {
-        SpeciesTrait breath = trait(new SpeciesRules("wizard", level, true), SpeciesOption.GOLD_DRAGON, "Breath Weapon");
+        SpeciesTrait breath = trait(new SpeciesRules("wizard", level, true, true), SpeciesOption.GOLD_DRAGON, "Breath Weapon");
 
         assertThat(breath.grade()).isEqualTo(SpellGrade.FULL);
         assertThat(breath.text()).contains(uses, dice + " Fire damage", "never give up a spell of level 1 or higher");
@@ -321,7 +345,7 @@ class SpeciesRulesTest {
 
     @Test
     void aTraitOfAHigherLevelIsListedAndNotYetHeld() {
-        SpeciesRules four = new SpeciesRules("fighter", 4, false);
+        SpeciesRules four = new SpeciesRules("fighter", 4, false, false);
         SpeciesChoice dragonborn = new SpeciesChoice(Species.DRAGONBORN, SpeciesOption.GOLD_DRAGON);
 
         assertThat(four.listed(Species.DRAGONBORN, SpeciesOption.GOLD_DRAGON))
@@ -361,7 +385,7 @@ class SpeciesRulesTest {
     @ParameterizedTest
     @CsvSource({"druid, 2", "druid, 20"})
     void aDruidIsToldWhichTraitsRestInBeastForm(String classSlug, int level) {
-        List<SpeciesTrait> all = everyTrait(new SpeciesRules(classSlug, level, true)).toList();
+        List<SpeciesTrait> all = everyTrait(new SpeciesRules(classSlug, level, true, false)).toList();
 
         assertThat(all).isNotEmpty().allSatisfy(trait -> {
             boolean rests = (trait.grade() == SpellGrade.FULL || trait.grade() == SpellGrade.PARTIAL)
@@ -372,16 +396,16 @@ class SpeciesRulesTest {
 
     @Test
     void nobodyElseHearsOfBeastForm() {
-        assertThat(everyTrait(new SpeciesRules("druid", 1, true)).map(SpeciesTrait::text)).isNotEmpty()
+        assertThat(everyTrait(new SpeciesRules("druid", 1, true, false)).map(SpeciesTrait::text)).isNotEmpty()
                 .noneMatch(text -> text.contains("Beast form"));
         assertThat(everyTrait(FIGHTER).map(SpeciesTrait::text)).isNotEmpty().noneMatch(text -> text.contains("Beast form"));
     }
 
     @Test
     void aDruidOfTheLandWithNaturesWardIsImmuneToPoisonedAlready() {
-        assertThat(trait(new SpeciesRules("druid", 9, true), Species.DWARF, "Dwarven Resilience").text())
+        assertThat(trait(new SpeciesRules("druid", 9, true, false), Species.DWARF, "Dwarven Resilience").text())
                 .contains("Advantage on saving throws to avoid or end the Poisoned condition");
-        assertThat(trait(new SpeciesRules("druid", 10, true), Species.DWARF, "Dwarven Resilience").text()).isEqualTo(
+        assertThat(trait(new SpeciesRules("druid", 10, true, false), Species.DWARF, "Dwarven Resilience").text()).isEqualTo(
                 "They have Resistance to Poison damage. Their Nature's Ward already makes them immune to the Poisoned condition."
                         + BEAST);
     }
@@ -389,7 +413,7 @@ class SpeciesRulesTest {
     @Test
     void everyTraitHasWholeSentences() {
         for (int level = 1; level <= 20; level++) {
-            assertThat(everyTrait(new SpeciesRules("bard", level, true)).map(SpeciesTrait::text)).isNotEmpty()
+            assertThat(everyTrait(new SpeciesRules("bard", level, true, false)).map(SpeciesTrait::text)).isNotEmpty()
                     .allMatch(text -> Character.isUpperCase(text.charAt(0)) && text.endsWith("."));
         }
     }

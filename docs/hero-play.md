@@ -580,8 +580,9 @@ and a spell's (`HitReactions`):
 - **The first hit of a round is the one** (a choice). A rogue does not wait for a harder blow, for nobody knows whether one comes, and has no
   opportunity attack after it. A hit whose damage the target is
   immune to takes no Reaction. What of the hit is no damage (a poison, a grip) comes all the same.
-- **A hero who can still cast Shield keeps the Reaction for it** (a choice), and strikes back with neither Storm's Thunder
-  nor Hellish Rebuke until no slot is left for Shield.
+- **From level 4 a hero who can still cast Shield keeps the Reaction for it** (a choice), and strikes back with neither
+  Storm's Thunder nor Hellish Rebuke until no slot is left for Shield, so they hardly ever do. Below level 4 they strike back
+  first: measured both ways, the strike is worth at least as much there as the Shield.
 - **The order of the damage is not the book's.** The dodge and the deflection come after Resistance and Vulnerability here. By the book, as
   remembered, what lowers an attack's damage comes first, Resistance second and Vulnerability third. It makes no difference today, for no rogue
   or monk resists anything; it has to be turned before one does: a monk that takes 12 off a hit for 28 and resists it is left with 8 by the book, and with 2 here.

@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import org.omnomnom.dnd.sim.domain.combat.StrikeBack;
 import org.omnomnom.dnd.sim.domain.content.spell.SpellEntry;
 import org.omnomnom.dnd.sim.domain.content.spell.SpellGrade;
 import org.omnomnom.dnd.sim.domain.core.CoreRules;
@@ -17,8 +18,9 @@ import org.omnomnom.dnd.sim.domain.core.CoreRules;
  * @param classSlug the hero's class
  * @param level its level
  * @param caster it is built with a caster's spells and gear
+ * @param shield it has Shield among its spells
  */
-public record SpeciesRules(String classSlug, int level, boolean caster) {
+public record SpeciesRules(String classSlug, int level, boolean caster, boolean shield) {
 
     /** The level from which a druid may take the form of a Beast. */
     private static final int WILD_SHAPE_LEVEL = 2;
@@ -36,12 +38,14 @@ public record SpeciesRules(String classSlug, int level, boolean caster) {
     private static final String STEPS = " on a turn on which they would attack with a weapon and could reach nobody by walking, to"
             + " where they then can, walking on from there if they need to. While friends of theirs stand, they wait until one of them"
             + " is beside an enemy, so in a party they seldom use it. They never use it to get away from anybody.";
-    private static final String SHIELD_FIRST = " If they can cast Shield, they keep their Reaction for it while a spell slot is left.";
+    private static final String SHIELD_FIRST = " They keep their Reaction for Shield while a spell slot is left, so they hardly"
+            + " ever come to it.";
+    private static final String HELLISH_REBUKE = "Hellish Rebuke";
     /** What is said of each spell of a lineage or a legacy that everybody casts, whose cantrips and slots they need not. */
     private static final Map<String, String> CAST = Map.of(
-            "Hellish Rebuke",
+            HELLISH_REBUKE,
             "Once between Long Rests they cast Hellish Rebuke, never with a spell slot, at the first damage from a creature that"
-                    + " they see within 60 feet and that Fire hurts." + SHIELD_FIRST,
+                    + " they see within 60 feet and that Fire hurts.",
             "Misty Step",
             "Once between Long Rests they cast Misty Step, never with a spell slot: with their Bonus Action they teleport up to 30"
                     + " feet" + STEPS,
@@ -71,7 +75,7 @@ public record SpeciesRules(String classSlug, int level, boolean caster) {
             case ABYSSAL -> List.of(new Gift(1, "Poison Spray"), new Gift(3, "Ray of Sickness"), new Gift(5, HOLD_PERSON));
             case CHTHONIC -> List.of(new Gift(1, "Chill Touch"), new Gift(3, "False Life"),
                     new Gift(5, "Ray of Enfeeblement"));
-            case INFERNAL -> List.of(new Gift(1, "Fire Bolt"), new Gift(3, "Hellish Rebuke"), new Gift(5, "Darkness"));
+            case INFERNAL -> List.of(new Gift(1, "Fire Bolt"), new Gift(3, HELLISH_REBUKE), new Gift(5, "Darkness"));
             default -> List.of();
         };
     }
@@ -232,7 +236,7 @@ public record SpeciesRules(String classSlug, int level, boolean caster) {
         List<String> not = new ArrayList<>();
         for (String spell : spells) {
             if (CAST.containsKey(spell)) {
-                said.add(CAST.get(spell));
+                said.add(everybodyCasts(spell));
             } else if (!CAST_CANTRIPS.contains(spell) && !spell.equals(HOLD_PERSON)) {
                 not.add(spell);
             } else if (!castsForTheirClass()) {
@@ -248,6 +252,11 @@ public record SpeciesRules(String classSlug, int level, boolean caster) {
             said.add(NOT_CAST.formatted(named(not), verb(not)));
         }
         return String.join(" ", said);
+    }
+
+    /** The sentence about a spell that everybody casts who has it; a Shield goes before the one that is a Reaction. */
+    private String everybodyCasts(String spell) {
+        return HELLISH_REBUKE.equals(spell) ? CAST.get(spell) + shieldFirst() : CAST.get(spell);
     }
 
     /** A ranger has no spell slots here. */
@@ -283,10 +292,25 @@ public record SpeciesRules(String classSlug, int level, boolean caster) {
                     + " another attack on that turn or a friend stands within 5 feet of it.").formatted(timesADay()));
             case STONES_ENDURANCE -> full(name, ("When damage is large enough for it, or would drop them, they take 1d12 plus their"
                     + " Constitution modifier less of it with their Reaction, %s.").formatted(timesADay()));
-            case STORMS_THUNDER -> full(name, ("The first time in a round that a creature within 60 feet hurts them while their"
-                    + " Reaction is free, they deal it 1d8 Thunder damage, %s." + SHIELD_FIRST).formatted(timesADay()));
+            case STORMS_THUNDER -> stormsThunder(name);
             default -> throw new IllegalArgumentException("no gift of the giants: " + gift);
         };
+    }
+
+    private SpeciesTrait stormsThunder(String name) {
+        String text = ("The first time in a round that a creature within 60 feet hurts them while their Reaction is free, they"
+                + " deal it 1d8 Thunder damage, %s.").formatted(timesADay()) + shieldFirst();
+        return keepsForShield() ? partial(name, text) : full(name, text);
+    }
+
+    /** Whether the hero has Shield and is at a level from which it keeps its Reaction for that. */
+    private boolean keepsForShield() {
+        return shield && level >= StrikeBack.SHIELD_KEPT_FROM_LEVEL;
+    }
+
+    /** What is said of a Reaction that Shield goes before; nothing of a hero for whom it does not. */
+    private String shieldFirst() {
+        return keepsForShield() ? SHIELD_FIRST : "";
     }
 
     private List<SpeciesTrait> halfling() {
