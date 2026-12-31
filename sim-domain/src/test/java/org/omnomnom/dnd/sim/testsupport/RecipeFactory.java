@@ -56,7 +56,7 @@ public final class RecipeFactory {
     public RecipeFactory(ContentSource source) {
         this.source = source;
         source.monsterSources().forEach(
-                s -> monsters.put(s.monster().monsterSlug(), MonsterCompiler.compile(s, MonsterMultiattack.overridesFor(s.monster().monsterSlug()))));
+                s -> monsters.put(s.monster().monsterSlug(), MonsterCompiler.compileLegacy(s, MonsterMultiattack.overridesFor(s.monster().monsterSlug()))));
     }
 
     public static boolean isRecipe(JsonNode c) {

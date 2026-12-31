@@ -28,6 +28,7 @@ import org.omnomnom.dnd.sim.domain.rng.Rng;
  */
 public final class Combatant {
 
+    private final CombatantSpec spec;
     private final String id;
     private final String name;
     private final Side side;
@@ -56,10 +57,12 @@ public final class Combatant {
     private ActiveForm activeForm;
 
     private final Vitals vitals;
-    private final StatusEffects effects = new StatusEffects();
+    private final StatusEffects effects;
     private Cell position;
 
     public Combatant(CombatantSpec spec) {
+        this.spec = spec;
+        this.effects = new StatusEffects(spec.conditionImmunities());
         this.id = spec.id();
         this.name = spec.name();
         this.side = spec.side();
@@ -92,6 +95,19 @@ public final class Combatant {
     }
 
     // ---- identity and static stats -------------------------------------------------------------
+
+    /**
+     * The immutable spec this combatant was created from, for the parts of it that never change during a fight and
+     * that only whoever plays the creature needs (its attack routines and legendary options).
+     */
+    public CombatantSpec spec() {
+        return spec;
+    }
+
+    /** The creature type in lower case ({@code "humanoid"}), or null when it is not known. */
+    public String creatureType() {
+        return spec.creatureType();
+    }
 
     public String id() {
         return id;
@@ -419,6 +435,13 @@ public final class Combatant {
         return DamageResponse.NORMAL;
     }
 
+    /** Tell the creature's features that it took {@code dealt} damage of {@code type} (after resistances). */
+    public void noteDamage(DamageType type, int dealt) {
+        if (dealt > 0) {
+            features.forEach(f -> f.onDamageTaken(this, type, dealt));
+        }
+    }
+
     // ---- conditions ----------------------------------------------------------------------------
 
     public boolean hasCondition(Condition c) {
@@ -431,6 +454,12 @@ public final class Combatant {
         return effects.has(c);
     }
 
+    /** Whether this creature can never have the condition (a stat block's condition immunity). */
+    public boolean isImmuneTo(Condition c) {
+        return effects.isImmuneTo(c);
+    }
+
+    /** Add a condition; a condition the creature is immune to is ignored. */
     public void addCondition(Condition c) {
         effects.add(c);
     }
@@ -451,9 +480,12 @@ public final class Combatant {
         return list;
     }
 
-    /** Apply a condition for a duration, with optional repeat save and concentration link. */
-    public void applyTimedCondition(TimedConditionSpec spec) {
-        effects.applyTimedCondition(spec);
+    /**
+     * Apply a condition for a duration, with optional repeat save and concentration link. A condition the creature is
+     * immune to is ignored.
+     */
+    public void applyTimedCondition(TimedConditionSpec timed) {
+        effects.applyTimedCondition(timed);
     }
 
     /** The source ids of any active timed conditions that stop this creature acting (may repeat). */

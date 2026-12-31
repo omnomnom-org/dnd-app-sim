@@ -171,15 +171,19 @@ final class SpellResolver {
         }
         raw += perBeamBonus;
         int dealt = DamageMitigation.applyResponse(raw, target.damageResponseFor(ad.damageType()));
+        target.noteDamage(ad.damageType(), dealt);
         return applier.applySpellDamage(self, target, dealt);
     }
 
     /**
      * Save-or-condition: each target saves; on a failure the condition is applied for a duration, repeating the save each
-     * turn to shake it off.
+     * turn to shake it off. A target the effect cannot take hold of (the wrong creature type, or immune to the
+     * condition) is left alone without a save; the cast is still spent, as the rules have it.
      */
     private Outcome control(Cast c, SpellKind.Control ctl) {
-        List<Combatant> victims = victims(c, ctl.aoeRadiusFt(), c.target().position());
+        List<Combatant> victims = victims(c, ctl.aoeRadiusFt(), c.target().position()).stream()
+                .filter(v -> Conditions.isSusceptibleTo(v, ctl))
+                .toList();
         int dc = c.self().spellSaveDc();
         int affected = 0;
         for (Combatant v : victims) {
@@ -243,6 +247,7 @@ final class SpellResolver {
             }
             int dealt = DamageMitigation.applyResponse(amount, v.damageResponseFor(sd.damageType()));
             if (dealt > 0) {
+                v.noteDamage(sd.damageType(), dealt);
                 total += applier.applySpellDamage(c.self(), v, dealt);
                 hit++;
             }

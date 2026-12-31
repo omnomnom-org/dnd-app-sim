@@ -23,7 +23,7 @@ class GenomesTest {
     @BeforeAll
     static void open() {
         try (SqliteContentSource source = SqliteContentSource.open()) {
-            catalog = MartialCatalog.load(source, MonsterCatalog.load(source), 3);
+            catalog = MartialCatalog.load(source, MonsterCatalog.loadLegacy(source), 3);
         }
     }
 

@@ -49,6 +49,24 @@ class ContentServiceTest {
     }
 
     @Test
+    void aMonsterCarriesItsTypeItsAttacksAndHowCompletelyItIsModelled() {
+        ContentService.MonsterView troll = content.monsters("troll", 5.0, 5.0, 10, null).items().stream()
+                .filter(m -> m.slug().equals("troll")).findFirst().orElseThrow();
+        assertThat(troll.creatureType()).isEqualTo("giant");
+        assertThat(troll.attacksPerTurn()).isEqualTo(3);
+        assertThat(troll.hasAttack()).isTrue();
+        assertThat(troll.fidelity().tier()).isEqualTo("partial");
+        assertThat(troll.fidelity().gaps()).containsExactly(
+                new ContentService.GapView("trait", "Loathsome Limbs"),
+                new ContentService.GapView("bonus-action", "Charge"));
+
+        List<ContentService.MonsterView> all = content.monsters(null, null, null, 400, null).items();
+        assertThat(all).allMatch(m -> m.creatureType() != null && m.fidelity() != null);
+        assertThat(all).filteredOn(m -> !m.hasAttack()).allMatch(m -> m.attacksPerTurn() == 0 && m.fidelity().tier().equals("minimal"));
+        assertThat(all).filteredOn(m -> m.fidelity().tier().equals("full")).allMatch(m -> m.fidelity().gaps().isEmpty()).hasSize(58);
+    }
+
+    @Test
     void challengeRatingBoundsAreInclusive() {
         List<ContentService.MonsterView> all = content.monsters(null, null, null, 400, null).items();
         double cr = all.stream().filter(m -> m.cr() == 1.0).findFirst().orElseThrow().cr();

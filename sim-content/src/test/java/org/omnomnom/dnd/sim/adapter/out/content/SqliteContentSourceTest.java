@@ -48,7 +48,7 @@ class SqliteContentSourceTest {
         source = SqliteContentSource.open();
         sources = source.monsterSources();
         templates = sources.stream()
-                .map(s -> MonsterCompiler.compile(s, MonsterMultiattack.overridesFor(s.monster().monsterSlug())))
+                .map(s -> MonsterCompiler.compileLegacy(s, MonsterMultiattack.overridesFor(s.monster().monsterSlug())))
                 .toList();
         ref = TestJson.load("/reference/content.json");
     }

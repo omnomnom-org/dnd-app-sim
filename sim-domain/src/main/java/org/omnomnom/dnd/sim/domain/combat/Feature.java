@@ -51,6 +51,20 @@ public interface Feature {
         return false;
     }
 
+    /**
+     * The owner took {@code amount} damage of {@code type}, after its resistances (always more than 0). A troll's
+     * Regeneration stops for a turn after Acid or Fire damage.
+     */
+    default void onDamageTaken(Combatant self, DamageType type, int amount) {}
+
+    /**
+     * Hit Points the owner regains at the start of its turn (Regeneration). Asked once at the start of every turn of a
+     * creature that is not dead, whether or not it can act on that turn, and before {@link #onTurnStart}.
+     */
+    default int startOfTurnHealing(Combatant self) {
+        return 0;
+    }
+
     /** Whether the owner currently resists this damage type (for example Rage). */
     default boolean resistsDamage(Combatant self, DamageType type) {
         return false;

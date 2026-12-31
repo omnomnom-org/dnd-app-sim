@@ -3,8 +3,11 @@ package org.omnomnom.dnd.sim.domain.content;
 import java.util.List;
 
 /**
- * All seed rows for one monster, as gathered by a {@link ContentSource}. The row records mirror the seed tables the
- * monster compiler reads; nullable columns are boxed.
+ * All seed rows for one monster, as gathered by a {@link ContentSource}, with the transcription of what its prose
+ * says. The row records mirror the seed tables the monster compiler reads; nullable columns are boxed.
+ *
+ * @param mechanics what the stat block's prose says about how the monster fights; {@link MonsterMechanics#NONE} when
+ *     nothing was transcribed
  */
 public record MonsterSource(
         MonsterRow monster,
@@ -12,7 +15,8 @@ public record MonsterSource(
         List<DamageRow> damage,
         List<SaveRow> saves,
         List<DefenseRow> defenses,
-        List<SpeedRow> speeds) {
+        List<SpeedRow> speeds,
+        MonsterMechanics mechanics) {
 
     public MonsterSource {
         actions = List.copyOf(actions);
@@ -22,10 +26,26 @@ public record MonsterSource(
         speeds = List.copyOf(speeds);
     }
 
+    public MonsterSource(
+            MonsterRow monster,
+            List<ActionRow> actions,
+            List<DamageRow> damage,
+            List<SaveRow> saves,
+            List<DefenseRow> defenses,
+            List<SpeedRow> speeds) {
+        this(monster, actions, damage, saves, defenses, speeds, MonsterMechanics.NONE);
+    }
+
     public MonsterSource(MonsterRow monster, List<ActionRow> actions, List<DamageRow> damage) {
         this(monster, actions, damage, List.of(), List.of(), List.of());
     }
 
+    /** These rows with a different transcription of the prose. */
+    public MonsterSource withMechanics(MonsterMechanics v) {
+        return new MonsterSource(monster, actions, damage, saves, defenses, speeds, v);
+    }
+
+    /** @param creatureType the creature type as the seeds name it ({@code "Humanoid"}); null when not known */
     public record MonsterRow(
             String monsterSlug,
             String monsterName,
@@ -37,7 +57,25 @@ public record MonsterSource(
             int monsterInt,
             int monsterWis,
             int monsterCha,
-            double crValue) {}
+            double crValue,
+            String creatureType) {
+
+        public MonsterRow(
+                String monsterSlug,
+                String monsterName,
+                int monsterAc,
+                int monsterHpAvg,
+                int monsterStr,
+                int monsterDex,
+                int monsterCon,
+                int monsterInt,
+                int monsterWis,
+                int monsterCha,
+                double crValue) {
+            this(monsterSlug, monsterName, monsterAc, monsterHpAvg, monsterStr, monsterDex, monsterCon, monsterInt,
+                    monsterWis, monsterCha, crValue, null);
+        }
+    }
 
     /** {@code attackKind} is {@code melee}, {@code ranged}, {@code melee_or_ranged}, or null for a non-attack. */
     public record ActionRow(

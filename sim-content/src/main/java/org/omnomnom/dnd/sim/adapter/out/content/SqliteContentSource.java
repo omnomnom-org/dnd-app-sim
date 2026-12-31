@@ -16,6 +16,7 @@ import org.omnomnom.dnd.sim.domain.content.BuildProgression;
 import org.omnomnom.dnd.sim.domain.content.ClassInfo;
 import org.omnomnom.dnd.sim.domain.content.ContentIds;
 import org.omnomnom.dnd.sim.domain.content.ContentSource;
+import org.omnomnom.dnd.sim.domain.content.MonsterMechanics;
 import org.omnomnom.dnd.sim.domain.content.MonsterSource;
 import org.omnomnom.dnd.sim.domain.content.equipment.ArmorInfo;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponInfo;
@@ -24,7 +25,8 @@ import org.omnomnom.dnd.sim.domain.core.Ability;
 
 /**
  * A {@link ContentSource} backed by the SRD seed database, built in memory from the SQL bundled with the service. The
- * queries are ported from {@code sim/src/content/load-db.ts}. Access is serialized (one JDBC connection), which is
+ * queries are ported from {@code sim/src/content/load-db.ts}; each monster also carries the transcription of its prose
+ * from the bundled mechanics file ({@link MonsterMechanicsFile}). Access is serialized (one JDBC connection), which is
  * fine because catalogs are built once at startup; callers should {@link #close()} the source afterwards to release
  * the database.
  */
@@ -106,17 +108,20 @@ public final class SqliteContentSource implements ContentSource, AutoCloseable {
         record Head(int id, MonsterSource.MonsterRow row) {}
         List<Head> heads = query(
                 """
-                SELECT monsterID, monsterSlug, monsterName, monsterAc, monsterHpAvg,
-                       monsterStr, monsterDex, monsterCon, monsterInt, monsterWis, monsterCha, crValue
-                FROM Monster WHERE active = 1 ORDER BY monsterSlug""",
+                SELECT m.monsterID, m.monsterSlug, m.monsterName, m.monsterAc, m.monsterHpAvg,
+                       m.monsterStr, m.monsterDex, m.monsterCon, m.monsterInt, m.monsterWis, m.monsterCha, m.crValue,
+                       t.creatureTypeName
+                FROM Monster m LEFT JOIN CreatureType t USING (creatureTypeID)
+                WHERE m.active = 1 ORDER BY m.monsterSlug""",
                 rs -> new Head(
                         rs.getInt("monsterID"),
                         new MonsterSource.MonsterRow(
                                 rs.getString("monsterSlug"), rs.getString("monsterName"), rs.getInt("monsterAc"),
                                 rs.getInt("monsterHpAvg"), rs.getInt("monsterStr"), rs.getInt("monsterDex"),
                                 rs.getInt("monsterCon"), rs.getInt("monsterInt"), rs.getInt("monsterWis"),
-                                rs.getInt("monsterCha"), rs.getDouble("crValue"))));
+                                rs.getInt("monsterCha"), rs.getDouble("crValue"), rs.getString("creatureTypeName"))));
 
+        Map<String, MonsterMechanics> mechanics = MonsterMechanicsFile.load();
         List<MonsterSource> out = new ArrayList<>(heads.size());
         for (Head h : heads) {
             var actions = query(
@@ -149,7 +154,13 @@ public final class SqliteContentSource implements ContentSource, AutoCloseable {
                     h.id());
             var speeds = query("SELECT speedMode, speedFt FROM MonsterSpeed WHERE monsterID = ?",
                     rs -> new MonsterSource.SpeedRow(rs.getString("speedMode"), rs.getInt("speedFt")), h.id());
-            out.add(new MonsterSource(h.row(), actions, damage, saves, defenses, speeds));
+            MonsterMechanics transcribed = mechanics.get(h.row().monsterSlug());
+            if (transcribed == null) {
+                // The file is generated from these same seeds; a monster missing from it means it was not regenerated.
+                throw new IllegalStateException("no entry for " + h.row().monsterSlug() + " in " + MonsterMechanicsFile.RESOURCE
+                        + " (run ./gradlew :sim-content:generateMonsterMechanics)");
+            }
+            out.add(new MonsterSource(h.row(), actions, damage, saves, defenses, speeds, transcribed));
         }
         return out;
     }
