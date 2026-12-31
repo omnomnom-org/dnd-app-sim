@@ -278,8 +278,9 @@ of `genome`: subclass (from level 3), scores, gear, Fighting Style, Hit Points, 
 
 - `from`: per field `user`, `role` or `standard`;
 - `notes` (`{field, code, text}`): `settled` (a Champion of fighter 7 or higher has every style that helps, whichever
-  was named), `unusual` (a score above 20 below level 19, or armor too heavy for the Strength), `role-incomplete` and
-  `role-same-hero`;
+  was named), `unusual` (a score above 20 below level 19, or armor too heavy for the Strength), `role-incomplete`,
+  `role-same-hero` and `mage-armor` (Mage Armor was cast before the fight and is in the Armor Class, for one level 1
+  slot);
 - `fidelity.entries`: what of the hero the simulator does not play. Today it lists the Ranger's spell slots.
 
 **Refused, never dropped.** A member of this endpoint, its `genome` and its `abilityScores` hold no field the service

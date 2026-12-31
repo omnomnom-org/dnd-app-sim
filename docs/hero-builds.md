@@ -64,9 +64,10 @@ What is not there:
 
 - **Casters above level 5 have no spell above level 3.** Their slots are those of the class table; the packages below
   hold nothing to fill a slot of level 4 or higher with but the spells of lower levels.
-- **The scenario libraries are tuned at levels 3, 5, 11 and 17 only**, and `eval`, `campaign`, `optimize` and a
-  build without a level of its own take only those. An encounter member that [names its
-  level](api/README.md#a-party-that-somebody-put-together) may have any of the 20.
+- **The scenario libraries are tuned at levels 3, 5, 11 and 17 only**, and `eval`, `campaign`, `optimize` and the
+  content endpoints take only those, as does an encounter with a `scenarioId`. An encounter with chosen enemies takes
+  any level from 1 to 20, for the request (such as 4) and for a member that [names its
+  own](api/README.md#a-party-that-somebody-put-together).
 
 ### Ability scores
 

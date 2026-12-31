@@ -2,6 +2,7 @@ package org.omnomnom.dnd.sim.adapter.in.web.simulate;
 
 import com.fasterxml.jackson.annotation.JsonAnySetter;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -27,6 +28,10 @@ final class PartyRequests {
     /** A name starts with a letter or digit and holds nothing that could be taken for markup or a new line. */
     static final String NAME_PATTERN = "[\\p{L}\\p{N}][\\p{L}\\p{M}\\p{N} .,'’\\-]{0,39}";
 
+    private static final String NAME_RULE =
+            "must be 1 to 40 letters, digits, spaces and . , ' ’ -, and start with a letter or a digit";
+    private static final String WHOLE = "integer";
+
     private static final int LOWEST_SCORE = 1;
     private static final int HIGHEST_SCORE = 30;
     private static final String REQUIRED = "required";
@@ -51,26 +56,35 @@ final class PartyRequests {
 
     /** The six scores of a sheet; all of them, each 1 to 30. */
     record AbilityScoresBody(
-            Integer str,
-            Integer dex,
-            Integer con,
-            @JsonProperty("int") Integer intelligence,
-            Integer wis,
-            Integer cha,
+            @WholeNumber @Schema(type = WHOLE) Object str,
+            @WholeNumber @Schema(type = WHOLE) Object dex,
+            @WholeNumber @Schema(type = WHOLE) Object con,
+            @JsonProperty("int") @Schema(type = WHOLE) Object intelligence,
+            @WholeNumber @Schema(type = WHOLE) Object wis,
+            @WholeNumber @Schema(type = WHOLE) Object cha,
             @JsonAnySetter @JsonProperty(UnreadFields.MAP_NAME) Map<String, Object> unread) {
+
+        /** Intelligence under the name the request gives it, which an error then names; no component can be called so. */
+        @WholeNumber
+        public Object getInt() {
+            return intelligence;
+        }
 
         /** The scores; null, with what is wrong added to {@code errors}, if one is missing or out of range. */
         AbilityScores toScores(String path, List<FieldError> errors) {
             Map<String, Integer> named = new LinkedHashMap<>();
-            named.put("str", str);
-            named.put("dex", dex);
-            named.put("con", con);
-            named.put("int", intelligence);
-            named.put("wis", wis);
-            named.put("cha", cha);
+            named.put("str", WholeNumber.Check.intOf(str));
+            named.put("dex", WholeNumber.Check.intOf(dex));
+            named.put("con", WholeNumber.Check.intOf(con));
+            named.put("int", WholeNumber.Check.intOf(intelligence));
+            named.put("wis", WholeNumber.Check.intOf(wis));
+            named.put("cha", WholeNumber.Check.intOf(cha));
             int before = errors.size();
             named.forEach((name, score) -> check(path + "." + name, score, errors));
-            return errors.size() > before ? null : AbilityScores.of(str, dex, con, intelligence, wis, cha);
+            return errors.size() > before
+                    ? null
+                    : AbilityScores.of(named.get("str"), named.get("dex"), named.get("con"), named.get("int"), named.get("wis"),
+                            named.get("cha"));
         }
 
         private static void check(String field, Integer score, List<FieldError> errors) {
@@ -87,8 +101,9 @@ final class PartyRequests {
             @Size(max = 64) String id,
             @Valid HeroGenomeBody genome,
             Role role,
-            @Min(ContentCatalogs.LOWEST_LEVEL) @Max(ContentCatalogs.HIGHEST_LEVEL) Integer level,
-            @Pattern(regexp = NAME_PATTERN) String name,
+            @WholeNumber(min = ContentCatalogs.LOWEST_LEVEL, max = ContentCatalogs.HIGHEST_LEVEL)
+            @Schema(type = WHOLE, minimum = "1", maximum = "20") Object level,
+            @Pattern(regexp = NAME_PATTERN, message = NAME_RULE) String name,
             @Valid AbilityScoresBody abilityScores,
             @JsonAnySetter @JsonProperty(UnreadFields.MAP_NAME) Map<String, Object> unread) {
 
@@ -96,26 +111,31 @@ final class PartyRequests {
             return "build".equals(type);
         }
 
-        /** The unread fields of the member and of what it holds; a filler holds neither a genome nor scores. */
+        /**
+         * The unread fields of the member and of what it holds; a filler holds neither a genome nor scores. A member whose
+         * type is missing or unknown is neither kind, so nothing of it is refused here: its type is what the answer names.
+         */
         Stream<UnreadFields.Unread> unreadUnder(String path) {
             Map<String, Object> own = new LinkedHashMap<>(unread);
-            Stream<UnreadFields.Unread> held = Stream.empty();
             if (isBuild()) {
-                if (genome != null) {
-                    held = Stream.of(new UnreadFields.Unread(path + ".genome", genome.unread()));
-                }
-                if (abilityScores != null) {
-                    held = Stream.concat(held, Stream.of(new UnreadFields.Unread(path + ".abilityScores", abilityScores.unread())));
-                }
-            } else {
-                if (genome != null) {
-                    own.put("genome", genome);
-                }
-                if (abilityScores != null) {
-                    own.put("abilityScores", abilityScores);
-                }
+                Stream<UnreadFields.Unread> scores = abilityScores == null
+                        ? Stream.empty()
+                        : Stream.of(new UnreadFields.Unread(path + ".abilityScores", abilityScores.unread()));
+                Stream<UnreadFields.Unread> held = genome == null
+                        ? scores
+                        : Stream.concat(Stream.of(new UnreadFields.Unread(path + ".genome", genome.unread())), scores);
+                return Stream.concat(Stream.of(new UnreadFields.Unread(path, own)), held);
             }
-            return Stream.concat(Stream.of(new UnreadFields.Unread(path, own)), held);
+            if (!"filler".equals(type)) {
+                return Stream.empty();
+            }
+            if (genome != null) {
+                own.put("genome", genome);
+            }
+            if (abilityScores != null) {
+                own.put("abilityScores", abilityScores);
+            }
+            return Stream.of(new UnreadFields.Unread(path, own));
         }
 
         /** Whether the member asks for what only a member with a level has, and names none. */
@@ -132,7 +152,7 @@ final class PartyRequests {
                     errors.add(new FieldError(path + ".role", "is required for a filler member", REQUIRED));
                     return null;
                 }
-                return new PartyMemberSpec.Filler(id, role, name, level);
+                return new PartyMemberSpec.Filler(id, role, name, WholeNumber.Check.intOf(level));
             }
             if (genome == null) {
                 errors.add(new FieldError(path + ".genome", "is required for a build member", REQUIRED));
@@ -141,7 +161,7 @@ final class PartyRequests {
             AbilityScores scores = abilityScores == null ? null : abilityScores.toScores(path + ".abilityScores", errors);
             return level == null
                     ? new PartyMemberSpec.Build(id, genome.toInput())
-                    : new PartyMemberSpec.Hero(id, name, level, role, scores, genome.toInput());
+                    : new PartyMemberSpec.Hero(id, name, WholeNumber.Check.intOf(level), role, scores, genome.toInput());
         }
     }
 }
