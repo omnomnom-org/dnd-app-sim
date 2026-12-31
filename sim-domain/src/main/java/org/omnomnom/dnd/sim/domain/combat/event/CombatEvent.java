@@ -5,9 +5,9 @@ import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 
 /**
- * One logged combat event, for replay and metrics. The 18 variants mirror the TypeScript {@code CombatEvent} union
- * in {@code sim/src/combat/encounter.ts}; the web adapter adds the {@code kind} discriminator when serializing
- * (see {@code docs/api/openapi.yaml}).
+ * One logged combat event, for replay and metrics. Of the 20 variants, 18 mirror the TypeScript {@code CombatEvent}
+ * union in {@code sim/src/combat/encounter.ts}; {@link AbilityUse} and {@link Recharge} are this engine's own. The web
+ * adapter adds the {@code kind} discriminator when serializing (see {@code docs/api/openapi.yaml}).
  */
 public sealed interface CombatEvent {
 
@@ -57,6 +57,25 @@ public sealed interface CombatEvent {
 
     /** A buff materially helped the recipient (boosted roll or extra attack). */
     record BuffBoost(String source, String buff, String beneficiary, int amount) implements CombatEvent {}
+
+    /**
+     * A creature used an action that forces saving throws for damage (a breath weapon). Logged after everything the
+     * damage caused.
+     *
+     * @param ability the action's name
+     * @param cost what it was paid with: {@code "action"}, {@code "bonus-action"} or {@code "legendary"}
+     * @param targets how many creatures had to save
+     * @param damage the damage dealt to all of them together
+     */
+    record AbilityUse(String source, String ability, String cost, int targets, int damage) implements CombatEvent {}
+
+    /**
+     * A creature rolled at the start of its turn to get a spent Recharge action back.
+     *
+     * @param ability the action's name
+     * @param recharged whether the roll was high enough, so the action can be used again
+     */
+    record Recharge(String id, String ability, int d6, boolean recharged) implements CombatEvent {}
 
     /** The fight ended; {@code winner} is null for a draw or when the round cap was hit. */
     record End(int round, Side winner) implements CombatEvent {}

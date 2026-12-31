@@ -28,9 +28,12 @@ tracked automatically; diff `sim/` and `docs/sim/` against it before each phase.
   filesystem report store and needs no credentials.
 - Seed SQL is copied from `dnd-app/docs/db` by a sync script (Phase 3), not a submodule.
 - Monsters are the one place the service deliberately departs from the TypeScript engine. The service compiles them
-  with `MonsterCompiler.compile`, which plays Multiattacks, legendary attack options, creature types, condition
-  immunities and Regeneration and grades how complete each monster is. `compileLegacy` and `MonsterCatalog.loadLegacy`
-  keep the reference behaviour for the parity tests below. See [monster-fidelity.md](monster-fidelity.md).
+  with `MonsterCompiler.compile`, which plays Multiattacks, legendary options that are an attack or force a saving
+  throw for damage, actions that force a saving throw for damage (breath weapons, with their areas, Recharge and uses
+  a day), creature types, condition immunities and Regeneration, and grades how complete each monster is.
+  `compileLegacy` and `MonsterCatalog.loadLegacy` keep the reference behaviour for the parity tests below. What this
+  needed has no TypeScript counterpart: `domain.grid.Area`, `combat.SaveAction` and its resolver,
+  `ai.SaveActionTactics`, and the `ability` and `recharge` events. See [monster-fidelity.md](monster-fidelity.md).
 
 ## Port map
 
@@ -106,7 +109,7 @@ together.
   casters with control, buffs, healing and aura; a legendary boss with death saves and Lay on Hands; terrain with
   opportunity attacks, Hunter's Mark and Quickened Spell; concentration under heavy hits). Four put the **real
   tactical AI** in charge of every combatant on both sides. The Java log must match the TypeScript log **event for
-  event** (895 events, all 18 kinds); a mismatch prints the first differing event.
+  event** (895 events, all 18 kinds the TypeScript engine has); a mismatch prints the first differing event.
 - **Generated sweep** (`sweep.json.gz`, `SweepParityTest`): 360 small seeded fights with varied levels, spell
   loadouts, slot counts, wounds, positions, grid sizes and starting conditions, all AI-driven. The AI is a pure
   function of state, so hundreds of varied states probe its decision boundaries far better than a few set pieces.
@@ -231,9 +234,11 @@ decided by the endpoint); the rate limiter's client table growing without bound 
 | jobs (optimize, report campaign), report endpoints, report stores (filesystem, Cloudflare D1) | done (Phase 10b) |
 | hardening: operator limits, API-key authentication, rate limiting, profiling | done (Phase 11) |
 
-Beyond the port: monster fidelity, fix pass and phase 1 (attack routines, legendary attacks, creature types, condition
-immunities, Regeneration, the generated mechanics file, fidelity tiers on the API) are done; see
-[monster-fidelity.md](monster-fidelity.md) for phases 2 to 4.
+Beyond the port: monster fidelity, fix pass, phase 1 (attack routines, legendary attacks, creature types, condition
+immunities, Regeneration, the generated mechanics file, fidelity tiers on the API) and phase 2 (actions that force a
+saving throw for damage, area shapes on the grid, Recharge and uses a day, legendary save options, the turn policy's
+choice between a save action and attacks, the `ability` and `recharge` events) are done; see
+[monster-fidelity.md](monster-fidelity.md) for phases 3 and 4.
 
 Tests still waiting on later ports: the "casting in the engine" block of `spell.spec.ts` and the `buff`, `control`
 and `metamagic` specs use the spell catalog and/or the tactical AI. The data-driven parity scenarios already cover

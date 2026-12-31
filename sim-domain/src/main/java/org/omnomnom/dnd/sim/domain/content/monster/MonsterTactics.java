@@ -14,9 +14,9 @@ import org.omnomnom.dnd.sim.domain.content.monster.MonsterFidelity.Gap;
 
 /**
  * Turns the transcription of a stat block's prose into what the engine can play: the attack routines of its
- * Multiattack and the attacks its legendary actions make. Whatever the prose asks for that is not an attack the
- * monster has (a breath weapon inside a Multiattack, a spell, a legendary option that is not an attack) is recorded as
- * a gap instead. One instance compiles one monster.
+ * Multiattack, and the attacks and save actions its legendary actions use. Whatever the prose asks for that is neither
+ * (a breath weapon inside a Multiattack, a spell, a legendary option that is not an attack or a save action the engine
+ * plays) is recorded as a gap instead. One instance compiles one monster.
  */
 final class MonsterTactics {
 
@@ -24,15 +24,20 @@ final class MonsterTactics {
 
     private final MonsterMechanics mechanics;
     private final Map<String, List<AttackProfile>> attacksByName;
+    private final MonsterSaveActions saveActions;
     private final List<Gap> gaps = new ArrayList<>();
 
-    /** @param attacksByName the monster's at-will attacks, by stat-block name, in stat-block order */
-    MonsterTactics(MonsterMechanics mechanics, Map<String, List<AttackProfile>> attacksByName) {
+    /**
+     * @param attacksByName the monster's at-will attacks, by stat-block name, in stat-block order
+     * @param saveActions the monster's save actions that the engine plays
+     */
+    MonsterTactics(MonsterMechanics mechanics, Map<String, List<AttackProfile>> attacksByName, MonsterSaveActions saveActions) {
         this.mechanics = mechanics;
         this.attacksByName = attacksByName;
+        this.saveActions = saveActions;
     }
 
-    /** What the prose asked for that could not be turned into attacks, in the order it was met. */
+    /** What the prose asked for that could not be turned into attacks or save actions, in the order it was met. */
     List<Gap> gaps() {
         return List.copyOf(gaps);
     }
@@ -134,8 +139,13 @@ final class MonsterTactics {
     }
 
     /**
-     * The legendary options that make an attack, with "half its Speed" worked out from the monster's speed (rounded
-     * down to a whole cell). Options that do anything else become gaps.
+     * The legendary options the engine plays, in stat-block order: those that make an attack, with "half its Speed"
+     * worked out from the monster's speed (rounded down to a whole cell), and those that are a save action. Options
+     * that do anything else become gaps.
+     *
+     * <p>An option holds an attack or a save action, never both. One that makes an attack and also forces a saving
+     * throw is played as the attack; its saving throw, with whatever that does, is listed as one {@code on-fail} gap
+     * under the option's name.
      */
     List<LegendaryOption> legendaryOptions(int speedFt) {
         List<LegendaryOption> out = new ArrayList<>();
@@ -144,13 +154,23 @@ final class MonsterTactics {
                     .flatMap(name -> attacksByName.getOrDefault(name, List.of()).stream())
                     .toList();
             if (attacks.isEmpty()) {
-                gaps.add(new Gap(MonsterFidelity.SECTION_LEGENDARY_ACTION, option.name()));
+                saveActions.legendaryOption(option.name()).ifPresentOrElse(
+                        out::add, () -> gaps.add(new Gap(MonsterFidelity.SECTION_LEGENDARY_ACTION, option.name())));
             } else {
                 int moveFt = option.halfSpeedMove() ? speedFt / 2 / CELL_FT * CELL_FT : option.moveFt();
                 out.add(new LegendaryOption(option.name(), attacks, moveFt, option.provokes()));
+                if (forcesASavingThrow(option)) {
+                    gaps.add(new Gap(MonsterFidelity.SECTION_ON_FAIL, option.name()));
+                }
             }
         }
         return out;
+    }
+
+    /** Whether the prose of the legendary option was transcribed as forcing a saving throw, playable or not. */
+    private boolean forcesASavingThrow(MonsterMechanics.LegendaryOption option) {
+        return mechanics.saveActions().stream()
+                .anyMatch(s -> s.section().equals(MonsterFidelity.SECTION_LEGENDARY_ACTION) && s.name().equals(option.name()));
     }
 
     /**

@@ -23,6 +23,8 @@ import org.omnomnom.dnd.sim.domain.core.DamageType;
  * @param riders attack name to what a hit does beyond damage (knock Prone, grapple, ...), as short labels
  * @param regeneration the Regeneration trait; null for a monster without one
  * @param rows every other row of the stat block: traits, bonus actions, reactions and actions that are not attacks
+ * @param saveActions the rows, of any section, that force a saving throw without an attack roll, in the seed's sort
+ *     order (which numbers the rows of each section from one, so the sections come interleaved)
  */
 public record MonsterMechanics(
         List<Routine> routines,
@@ -34,7 +36,8 @@ public record MonsterMechanics(
         Map<String, String> limitedUse,
         Map<String, List<String>> riders,
         Regeneration regeneration,
-        List<Row> rows) {
+        List<Row> rows,
+        List<SaveAction> saveActions) {
 
     /** A stat block with nothing transcribed: no Multiattack, no legendary actions, nothing noted. */
     public static final MonsterMechanics NONE =
@@ -60,6 +63,22 @@ public record MonsterMechanics(
         this(routines, replacements, legendaryUses, legendaryOptions, flatDamage, conditionalDamage, limitedUse, riders, null, rows);
     }
 
+    /** A stat block with no action that forces a saving throw. */
+    public MonsterMechanics(
+            List<Routine> routines,
+            List<Replacement> replacements,
+            int legendaryUses,
+            List<LegendaryOption> legendaryOptions,
+            Map<String, FlatDamage> flatDamage,
+            Map<String, List<Integer>> conditionalDamage,
+            Map<String, String> limitedUse,
+            Map<String, List<String>> riders,
+            Regeneration regeneration,
+            List<Row> rows) {
+        this(routines, replacements, legendaryUses, legendaryOptions, flatDamage, conditionalDamage, limitedUse, riders,
+                regeneration, rows, List.of());
+    }
+
     public MonsterMechanics {
         routines = List.copyOf(routines);
         replacements = List.copyOf(replacements);
@@ -69,6 +88,7 @@ public record MonsterMechanics(
         limitedUse = Map.copyOf(limitedUse);
         riders = Map.copyOf(riders);
         rows = List.copyOf(rows);
+        saveActions = List.copyOf(saveActions);
     }
 
     /**
@@ -144,4 +164,35 @@ public record MonsterMechanics(
      * @param kind what sort of mechanic it is; {@link #NON_COMBAT} when it has no bearing on a fight here
      */
     public record Row(String section, String name, String kind) {}
+
+    /**
+     * What the prose of an action that forces a saving throw (and is not an attack roll) says beyond the seed's columns.
+     *
+     * @param section the stat-block section, in the gap vocabulary: "action", "bonus-action", "legendary-action",
+     *     "trait" or "reaction"
+     * @param name the row's name in the stat block
+     * @param shape where it lands; null when it is none of the five shapes
+     * @param sizeFt cone length, line length, emanation radius or sphere radius; 0 for SINGLE and when shape is null
+     * @param widthFt line width; 0 otherwise
+     * @param rangeFt how far away the point (SPHERE) or the creature (SINGLE) may be; 0 otherwise
+     * @param halfOnSuccess a successful save halves the damage (false: a success takes none)
+     * @param conditionalDamage positions (damage-index order) of the seed's damage rows that an ordinary failed save
+     *     does not deal (a second failure, damage at the start of later turns, damage only against some targets)
+     * @param oncePerRound the text says the creature "can't take this action again until the start of its next turn"
+     * @param immuneOnSuccess the text says a target that succeeds is immune to this action afterwards (for 24 hours)
+     * @param riders what the action does beyond dealing its damage, on a failure or a success, as short labels; the two
+     *     facts above are components of their own and are never riders
+     * @param unsupported why the engine cannot play this action's damage from the transcription, or null when it can
+     */
+    public record SaveAction(String section, String name, Shape shape, int sizeFt, int widthFt, int rangeFt,
+            boolean halfOnSuccess, List<Integer> conditionalDamage, boolean oncePerRound, boolean immuneOnSuccess,
+            List<String> riders, String unsupported) {
+        public SaveAction {
+            conditionalDamage = List.copyOf(conditionalDamage);
+            riders = List.copyOf(riders);
+        }
+    }
+
+    /** Where a save action lands. A cylinder is transcribed as a sphere of its radius. */
+    public enum Shape { CONE, LINE, EMANATION, SPHERE, SINGLE }
 }

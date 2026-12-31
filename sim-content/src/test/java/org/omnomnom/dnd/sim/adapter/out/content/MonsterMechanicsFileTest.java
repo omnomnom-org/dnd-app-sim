@@ -1,12 +1,17 @@
 package org.omnomnom.dnd.sim.adapter.out.content;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.FlatDamage;
@@ -15,9 +20,13 @@ import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.Regeneration;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.Replacement;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.Routine;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.Row;
+import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.SaveAction;
+import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.Shape;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.Step;
 import org.omnomnom.dnd.sim.domain.content.MonsterSource;
+import org.omnomnom.dnd.sim.domain.content.MonsterSource.ActionRow;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * The committed mechanics file: that it is what the generator makes of the bundled seeds, and that it says what the
@@ -31,12 +40,42 @@ class MonsterMechanicsFileTest {
     private static final String BITE = "Bite";
     private static final String NON_COMBAT = MonsterMechanics.NON_COMBAT;
 
+    private static final String ACTION = "action";
+    private static final String BONUS_ACTION = "bonus-action";
+    private static final String LEGENDARY_ACTION = "legendary-action";
+    private static final String TRAIT = "trait";
+    private static final String REACTION = "reaction";
+    private static final String NO_DAMAGE = "no-damage";
+    private static final String NONE = "none";
+
     private static MonsterMechanics of(String slug) {
         return MECHANICS.get(slug);
     }
 
     private static Step attacks(int count, String... names) {
         return new Step(count, List.of(names), List.of());
+    }
+
+    private static SaveAction save(String slug, String name) {
+        return of(slug).saveActions().stream().filter(s -> s.name().equals(name)).findFirst().orElseThrow();
+    }
+
+    /** A save action that deals its damage and nothing else, and that the engine can play. */
+    private static SaveAction damageOnly(String section, String name, Shape shape, int sizeFt, int widthFt, int rangeFt, boolean half) {
+        return new SaveAction(section, name, shape, sizeFt, widthFt, rangeFt, half, List.of(), false, false, List.of(), null);
+    }
+
+    private static List<SaveAction> allSaveActions() {
+        return MECHANICS.values().stream().flatMap(m -> m.saveActions().stream()).toList();
+    }
+
+    private static Map<String, Long> count(java.util.function.Function<SaveAction, String> key) {
+        return allSaveActions().stream().collect(Collectors.groupingBy(key, Collectors.counting()));
+    }
+
+    private static MonsterMechanics parse(String singleQuoted) {
+        String file = "{'monsters':{'m':" + singleQuoted + "}}";
+        return MonsterMechanicsFile.parse(JsonMapper.builder().build().readTree(file.replace('\'', '"'))).get("m");
     }
 
     @Test
@@ -212,5 +251,373 @@ class MonsterMechanicsFileTest {
         // A werewolf's Shape-Shift keeps its statistics; a vampire's turns it into a bat or mist.
         assertThat(of("werewolf-wolf").rows()).contains(new Row("bonus-action", "Shape-Shift", NON_COMBAT));
         assertThat(of("vampire-vampire").rows()).contains(new Row("bonus-action", "Shape-Shift", "other"));
+    }
+
+    // ---- actions that force a saving throw -----------------------------------------------------
+
+    @Test
+    void readsBreathWeaponsAsConesAndLines() {
+        assertThat(of("young-red-dragon").saveActions())
+                .containsExactly(damageOnly(ACTION, "Fire Breath", Shape.CONE, 30, 0, 0, true));
+        // "each creature in a 60-foot-long, 5-footwide Line": the seed's typo is read.
+        assertThat(save("adult-black-dragon", "Acid Breath")).isEqualTo(damageOnly(ACTION, "Acid Breath", Shape.LINE, 60, 5, 0, true));
+        assertThat(save("ancient-blue-dragon", "Lightning Breath"))
+                .isEqualTo(damageOnly(ACTION, "Lightning Breath", Shape.LINE, 120, 10, 0, true));
+        assertThat(save("tarrasque", "Thunderous Bellow")).isEqualTo(new SaveAction(
+                ACTION, "Thunderous Bellow", Shape.CONE, 150, 0, 0, true, List.of(), false, false, List.of("frightened", "deafened"), null));
+    }
+
+    @Test
+    void readsLegendarySaveActions() {
+        assertThat(save("lich", "Disrupt Life")).isEqualTo(new SaveAction(
+                LEGENDARY_ACTION, "Disrupt Life", Shape.EMANATION, 20, 0, 0, true, List.of(), true, false, List.of(), null));
+        // Its text sets no limit on taking it again.
+        assertThat(save("adult-bronze-dragon", "Thunderclap")).isEqualTo(new SaveAction(
+                LEGENDARY_ACTION, "Thunderclap", Shape.SPHERE, 20, 0, 90, false, List.of(), false, false, List.of("deafened"), null));
+        assertThat(save("adult-white-dragon", "Freezing Burst")).isEqualTo(new SaveAction(
+                LEGENDARY_ACTION, "Freezing Burst", Shape.SPHERE, 30, 0, 120, false, List.of(), true, false, List.of("other"), null));
+        assertThat(save("adult-silver-dragon", "Cold Gale")).isEqualTo(new SaveAction(
+                LEGENDARY_ACTION, "Cold Gale", Shape.LINE, 60, 10, 0, true, List.of(), true, false, List.of("forced-movement"), null));
+        assertThat(save("adult-brass-dragon", "Scorching Sands")).isEqualTo(new SaveAction(
+                LEGENDARY_ACTION, "Scorching Sands", Shape.SINGLE, 0, 0, 120, false, List.of(), true, false, List.of("other"), null));
+    }
+
+    @Test
+    void readsSingleTargetsSpheresAndCylinders() {
+        assertThat(of("kraken").saveActions()).contains(damageOnly(ACTION, "Lightning Strike", Shape.SINGLE, 0, 0, 120, true));
+        assertThat(save("satyr", "Mockery")).isEqualTo(damageOnly(ACTION, "Mockery", Shape.SINGLE, 0, 0, 90, false));
+        assertThat(save("planetar", "Holy Burst")).isEqualTo(damageOnly(ACTION, "Holy Burst", Shape.SPHERE, 20, 0, 120, true));
+        // A cylinder is a sphere of its radius; the ape's point is named in the sentence before the save.
+        assertThat(save("storm-giant", "Lightning Storm")).isEqualTo(damageOnly(ACTION, "Lightning Storm", Shape.SPHERE, 10, 0, 500, true));
+        assertThat(save("giant-ape", "Boulder Toss")).isEqualTo(new SaveAction(
+                ACTION, "Boulder Toss", Shape.SPHERE, 5, 0, 90, true, List.of(), false, false, List.of("prone"), null));
+        // The only bonus action the engine can play.
+        assertThat(save("nalfeshnee", "Horror Nimbus")).isEqualTo(new SaveAction(
+                BONUS_ACTION, "Horror Nimbus", Shape.EMANATION, 15, 0, 0, false, List.of(), false, true, List.of("frightened"), null));
+    }
+
+    @Test
+    void saysWhyAnActionCannotBePlayed() {
+        // no damage on a failure
+        assertThat(save("adult-brass-dragon", "Sleep Breath")).isEqualTo(new SaveAction(
+                ACTION, "Sleep Breath", Shape.CONE, 60, 0, 0, false, List.of(), false, false, List.of("incapacitated", "unconscious"), NO_DAMAGE));
+        // "the pit fiend emanates an aura in a 20foot Emanation": the seed's typo is read.
+        assertThat(save("pit-fiend", "Fear Aura")).isEqualTo(new SaveAction(
+                TRAIT, "Fear Aura", Shape.EMANATION, 20, 0, 0, false, List.of(), false, true, List.of("frightened"), NO_DAMAGE));
+        // a creature it has grappled
+        assertThat(save("glabrezu", "Pummel")).isEqualTo(new SaveAction(
+                ACTION, "Pummel", null, 0, 0, 0, true, List.of(), false, false, List.of(), "grappled"));
+        assertThat(save("aboleth", "Consume Memories")).isEqualTo(new SaveAction(
+                ACTION, "Consume Memories", Shape.SINGLE, 0, 0, 30, true, List.of(), false, false, List.of("other"), "grappled"));
+        // creatures in its own space
+        assertThat(save("air-elemental", "Whirlwind")).isEqualTo(new SaveAction(
+                ACTION, "Whirlwind", null, 0, 0, 0, true, List.of(), false, false, List.of("prone", "forced-movement"), "own-space"));
+        // set off by its death, or by the trigger of a reaction
+        assertThat(save("magmin", "Death Burst")).isEqualTo(new SaveAction(
+                TRAIT, "Death Burst", Shape.EMANATION, 10, 0, 0, true, List.of(), false, false, List.of(), "trigger"));
+        assertThat(save("stone-giant", "Deflect Missile")).isEqualTo(new SaveAction(
+                REACTION, "Deflect Missile", Shape.SINGLE, 0, 0, 60, false, List.of(), false, false, List.of(), "trigger"));
+        // the target must already be Prone
+        assertThat(save("elephant", "Trample")).isEqualTo(new SaveAction(
+                BONUS_ACTION, "Trample", Shape.SINGLE, 0, 0, 5, true, List.of(), false, false, List.of(), "target-condition"));
+        // it teleports first
+        assertThat(save("solar", "Radiant Teleport")).isEqualTo(new SaveAction(
+                LEGENDARY_ACTION, "Radiant Teleport", Shape.EMANATION, 10, 0, 0, true, List.of(), false, false, List.of(), "preamble"));
+    }
+
+    @Test
+    void notesTheDamageRowsAFailedSaveDoesNotDeal() {
+        // 23 Piercing on a failure; 24 Acid at the start of each turn of a swallowed creature.
+        assertThat(save("kraken", "Swallow")).isEqualTo(new SaveAction(
+                ACTION, "Swallow", null, 0, 0, 0, false, List.of(1), false, false,
+                List.of("prone", "grappled", "restrained", "extra-damage"), "grappled"));
+        // Nothing on a failure: the Acid and the Fire come at the start of the remorhaz's turns.
+        assertThat(save("remorhaz", "Swallow").conditionalDamage()).containsExactly(0, 1);
+        assertThat(save("remorhaz", "Swallow").unsupported()).isEqualTo(NO_DAMAGE);
+        // "If the creature has 100 Hit Points or fewer, it dies. It otherwise takes ...": only some targets take it.
+        assertThat(save("solar", "Slaying Bow")).isEqualTo(new SaveAction(
+                ACTION, "Slaying Bow", Shape.SINGLE, 0, 0, 600, false, List.of(0, 1), false, false, List.of("extra-damage"), NO_DAMAGE));
+        assertThat(allSaveActions().stream().filter(s -> !s.conditionalDamage().isEmpty())).hasSize(15);
+    }
+
+    @Test
+    void whatTheGrammarCannotReadOfASaveActionIsTranscribedByHand() {
+        // "28 (8d6) damage of the type chosen for the Draconic Origin trait": the seed has no damage row.
+        assertThat(of("half-dragon").saveActions()).containsExactly(new SaveAction(
+                ACTION, "Dragon\u2019s Breath", Shape.CONE, 30, 0, 0, true, List.of(), false, false, List.of(), NO_DAMAGE));
+        // A failure of the ghost's Possession also makes the target immune, once it ends: the generator stops on that.
+        assertThat(save("ghost", "Possession")).isEqualTo(new SaveAction(
+                ACTION, "Possession", Shape.SINGLE, 0, 0, 5, false, List.of(), false, true, List.of("incapacitated"), NO_DAMAGE));
+        // Its opening sentence is listed as scene-setting.
+        assertThat(save("chain-devil", "Conjure Infernal Chain")).isEqualTo(new SaveAction(
+                ACTION, "Conjure Infernal Chain", Shape.SINGLE, 0, 0, 60, false, List.of(), false, false, List.of("restrained", "other"), null));
+        // The third step of Roar (3/Day), which the seed holds as a row of its own with no limit.
+        assertThat(save("sphinx-of-valor", "Third Roar")).isEqualTo(new SaveAction(
+                ACTION, "Third Roar", Shape.EMANATION, 500, 0, 0, true, List.of(), false, false, List.of("prone"), "sequence"));
+        assertThat(save("sphinx-of-lore", "Mind-Rending Roar").unsupported()).isNull();
+    }
+
+    @Test
+    void listsSaveActionsInTheSeedsSortOrderWithTheSectionsInterleaved() {
+        // The seed numbers the rows of each section from one: the legendary action Toxic Ink sorts before the actions.
+        assertThat(of("kraken").saveActions()).extracting(SaveAction::name)
+                .containsExactly("Toxic Ink", "Fling", "Lightning Strike", "Swallow");
+        assertThat(of("hezrou").saveActions()).extracting(SaveAction::name).containsExactly("Stench");
+        assertThat(of("goblin-warrior").saveActions()).isEmpty();
+    }
+
+    @Test
+    void countsSaveActionsByShapeReasonAndSection() {
+        assertThat(allSaveActions()).hasSize(187);
+        assertThat(MECHANICS.values().stream().filter(m -> !m.saveActions().isEmpty())).hasSize(127);
+        assertThat(count(s -> s.shape() == null ? NONE : s.shape().name())).containsOnly(
+                Map.entry("CONE", 55L), Map.entry("SINGLE", 52L), Map.entry("EMANATION", 25L), Map.entry("LINE", 24L),
+                Map.entry("SPHERE", 11L), Map.entry(NONE, 20L));
+        assertThat(count(s -> Objects.requireNonNullElse(s.unsupported(), NONE))).containsOnly(
+                Map.entry(NONE, 94L), Map.entry(NO_DAMAGE, 66L), Map.entry("trigger", 7L), Map.entry("target-condition", 7L),
+                Map.entry("own-space", 6L), Map.entry("grappled", 5L), Map.entry("preamble", 1L), Map.entry("sequence", 1L));
+        assertThat(count(SaveAction::section)).containsOnly(
+                Map.entry(ACTION, 136L), Map.entry(LEGENDARY_ACTION, 22L), Map.entry(BONUS_ACTION, 15L), Map.entry(TRAIT, 12L),
+                Map.entry(REACTION, 2L));
+        Map<String, Long> playable = allSaveActions().stream().filter(s -> s.unsupported() == null)
+                .collect(Collectors.groupingBy(SaveAction::section, Collectors.counting()));
+        assertThat(playable).containsOnly(Map.entry(ACTION, 76L), Map.entry(LEGENDARY_ACTION, 17L), Map.entry(BONUS_ACTION, 1L));
+        assertThat(allSaveActions().stream().filter(SaveAction::halfOnSuccess)).hasSize(80);
+        // Damage and nothing else, of the 94 the engine can play: the 52 that say nothing more, and the lich's Disrupt
+        // Life, which only says that it cannot be taken again this round.
+        assertThat(allSaveActions().stream().filter(s -> s.unsupported() == null && s.riders().isEmpty())).hasSize(53);
+    }
+
+    @Test
+    void notesWhatCannotBeTakenAgainThisRoundAndWhatASuccessMakesImmuneTo() {
+        // "The lich can't take this action again until the start of its next turn."
+        assertThat(save("lich", "Disrupt Life").oncePerRound()).isTrue();
+        assertThat(save("kraken", "Toxic Ink").oncePerRound()).isTrue();
+        assertThat(save("young-red-dragon", "Fire Breath").oncePerRound()).isFalse();
+        List<SaveAction> oncePerRound = allSaveActions().stream().filter(SaveAction::oncePerRound).toList();
+        assertThat(oncePerRound).hasSize(19).allMatch(s -> s.section().equals(LEGENDARY_ACTION));
+        assertThat(oncePerRound.stream().filter(s -> s.unsupported() == null)).hasSize(15);
+
+        // "Success: The target is immune to this ghost's Horrific Visage for 24 hours."
+        assertThat(save("ghost", "Horrific Visage")).isEqualTo(new SaveAction(
+                ACTION, "Horrific Visage", Shape.CONE, 60, 0, 0, false, List.of(), false, true, List.of("frightened"), null));
+        assertThat(save("ghost", "Possession").immuneOnSuccess()).isTrue();
+        assertThat(save("mummy", "Dreadful Glare").immuneOnSuccess()).isTrue();
+        assertThat(save("mummy-lord", "Dreadful Glare").immuneOnSuccess()).isFalse();
+        List<SaveAction> immuneOnSuccess = allSaveActions().stream().filter(SaveAction::immuneOnSuccess).toList();
+        assertThat(immuneOnSuccess).hasSize(10);
+        assertThat(immuneOnSuccess.stream().collect(Collectors.groupingBy(SaveAction::section, Collectors.counting())))
+                .containsOnly(Map.entry(ACTION, 4L), Map.entry(BONUS_ACTION, 2L), Map.entry(TRAIT, 3L), Map.entry(REACTION, 1L));
+        assertThat(immuneOnSuccess.stream().filter(s -> s.unsupported() == null)).extracting(SaveAction::name)
+                .containsExactly("Horrific Visage", "Horror Nimbus");
+
+        // Neither is a rider: no label of the old names is left. Nor is a saving throw the text speaks of.
+        assertThat(allSaveActions()).noneMatch(s -> s.riders().contains("once-per-round") || s.riders().contains("immunity")
+                || s.riders().contains("saving-throw"));
+        // "Disadvantage on saving throws to maintain Concentration"; "... can pull a creature out of it".
+        assertThat(save("adult-black-dragon", "Cloud of Insects").riders()).containsExactly("other");
+        assertThat(save("water-elemental", "Whelm").riders()).containsExactly("grappled", "restrained", "extra-damage");
+        assertThat(allSaveActions()).noneMatch(s -> s.oncePerRound() && s.immuneOnSuccess());
+    }
+
+    @Test
+    void aSizeBelongsToItsShape() {
+        for (SaveAction s : allSaveActions()) {
+            boolean area = s.shape() != null && s.shape() != Shape.SINGLE;
+            boolean ranged = s.shape() == Shape.SPHERE || s.shape() == Shape.SINGLE;
+            assertThat(s.sizeFt() > 0).as(s.name() + " has a size").isEqualTo(area);
+            assertThat(s.widthFt() > 0).as(s.name() + " has a width").isEqualTo(s.shape() == Shape.LINE);
+            assertThat(s.rangeFt() > 0).as(s.name() + " has a range").isEqualTo(ranged);
+        }
+    }
+
+    @Test
+    void everySaveActionIsARowOfTheSeedWithItsSaveAndItsDamage() {
+        try (SqliteContentSource source = SqliteContentSource.open()) {
+            List<String> playable = new ArrayList<>();
+            for (MonsterSource monster : source.monsterSources()) {
+                Map<String, ActionRow> rows = new HashMap<>();
+                monster.actions().stream().filter(a -> a.attackKind() == null).forEach(a -> rows.put(a.actionName(), a));
+                for (SaveAction s : monster.mechanics().saveActions()) {
+                    String where = monster.monster().monsterSlug() + " / " + s.name();
+                    ActionRow row = rows.get(s.name());
+                    assertThat(row).as(where).isNotNull();
+                    assertThat(row.actionSection().replace('_', '-')).as(where).isEqualTo(s.section());
+                    assertThat(row.saveAbilityID()).as(where).isNotNull();
+                    assertThat(row.saveDc()).as(where).isNotNull();
+                    long damageRows = monster.damage().stream().filter(d -> d.monsterActionID() == row.monsterActionID()).count();
+                    assertThat(s.conditionalDamage()).as(where).allMatch(position -> position >= 0 && position < damageRows);
+                    boolean dealsDamage = s.conditionalDamage().size() < damageRows;
+                    assertThat(NO_DAMAGE.equals(s.unsupported())).as(where).isEqualTo(!dealsDamage);
+                    if (s.unsupported() == null) {
+                        assertThat(s.shape()).as(where).isNotNull();
+                        playable.add(where);
+                    }
+                }
+            }
+            assertThat(playable).hasSize(94).contains("young-red-dragon / Fire Breath", "lich / Disrupt Life");
+        }
+    }
+
+    @Test
+    void theRowKindListsStillNameEverySaveAction() {
+        // The transcription adds to the listed rows; it does not replace them.
+        assertThat(of("young-red-dragon").rows()).containsExactly(new Row(ACTION, "Fire Breath", "save"));
+        assertThat(of("lich").legendaryOptions()).contains(new LegendaryOption("Disrupt Life", List.of(), false, 0, false));
+    }
+
+    // ---- reading the file ----------------------------------------------------------------------
+
+    @Test
+    void readsEveryPropertyOfASaveAction() {
+        MonsterMechanics m = parse("{'saves':{"
+                + "'Spit':{'section':'bonus-action','shape':'line','sizeFt':30,'widthFt':5,'onSuccess':'half',"
+                + "'conditionalDamage':[1,2],'riders':['prone','other'],'unsupported':'trigger'},"
+                + "'Stomp':{'section':'action','shape':'sphere','sizeFt':10,'rangeFt':60,'onSuccess':'none'},"
+                + "'Glare':{'section':'legendary-action','onSuccess':'none','oncePerRound':true,'unsupported':'no-damage'},"
+                + "'Howl':{'section':'action','shape':'cone','sizeFt':30,'onSuccess':'none','immuneOnSuccess':true,"
+                + "'riders':['frightened']}}}");
+        assertThat(m.saveActions()).containsExactly(
+                new SaveAction(BONUS_ACTION, "Spit", Shape.LINE, 30, 5, 0, true, List.of(1, 2), false, false, List.of("prone", "other"), "trigger"),
+                new SaveAction(ACTION, "Stomp", Shape.SPHERE, 10, 0, 60, false, List.of(), false, false, List.of(), null),
+                new SaveAction(LEGENDARY_ACTION, "Glare", null, 0, 0, 0, false, List.of(), true, false, List.of(), NO_DAMAGE),
+                new SaveAction(ACTION, "Howl", Shape.CONE, 30, 0, 0, false, List.of(), false, true, List.of("frightened"), null));
+        assertThat(parse("{'saves':{'Burst':{'section':'trait','onSuccess':'none','unsupported':'trigger'},"
+                        + "'Parry':{'section':'reaction','onSuccess':'none','unsupported':'trigger'}}}").saveActions())
+                .extracting(SaveAction::section).containsExactly(TRAIT, REACTION);
+        assertThat(parse("{'saves':{'A':{'section':'action','shape':'cone','sizeFt':15,'onSuccess':'half'},"
+                        + "'B':{'section':'action','shape':'emanation','sizeFt':10,'onSuccess':'half'},"
+                        + "'C':{'section':'action','shape':'single','rangeFt':5,'onSuccess':'half'}}}").saveActions())
+                .extracting(SaveAction::shape).containsExactly(Shape.CONE, Shape.EMANATION, Shape.SINGLE);
+        assertThat(parse("{}").saveActions()).isEmpty();
+    }
+
+    @Test
+    void refusesASaveActionWithASectionAShapeOrASuccessItDoesNotKnow() {
+        assertThatThrownBy(() -> parse("{'saves':{'Spit':{'section':'action','shape':'cube','sizeFt':30,'onSuccess':'half'}}}"))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("m / Spit").hasMessageContaining("cube");
+        assertThatThrownBy(() -> parse("{'saves':{'Spit':{'section':'action','shape':'cone','sizeFt':30,'onSuccess':'quarter'}}}"))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("Spit").hasMessageContaining("quarter");
+        assertThatThrownBy(() -> parse("{'saves':{'Spit':{'section':'action','shape':'cone','sizeFt':30}}}"))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("onSuccess");
+        assertThatThrownBy(() -> parse("{'saves':{'Spit':{'shape':'cone','sizeFt':30,'onSuccess':'half'}}}"))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("Spit").hasMessageContaining("section");
+        // The seed's spelling of a section is not the gap vocabulary's.
+        assertThatThrownBy(() -> parse("{'saves':{'Spit':{'section':'bonus_action','shape':'cone','sizeFt':30,'onSuccess':'half'}}}"))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("bonus_action");
+    }
+
+    /** A cone "A" of monster "m" with one property changed, added or (given null) left out. */
+    private static MonsterMechanics coneWith(String property, String value) {
+        Map<String, String> entry = new java.util.LinkedHashMap<>(
+                Map.of("section", "'action'", "shape", "'cone'", "sizeFt", "30", "onSuccess", "'half'"));
+        if (value == null) {
+            entry.remove(property);
+        } else {
+            entry.put(property, value);
+        }
+        String body = entry.entrySet().stream().map(e -> "'" + e.getKey() + "':" + e.getValue()).collect(Collectors.joining(","));
+        return parse("{'saves':{'A':{" + body + "}}}");
+    }
+
+    private static void assertRefused(String property, String... values) {
+        for (String value : values) {
+            assertThatThrownBy(() -> coneWith(property, value)).as(property + " " + value)
+                    .isInstanceOf(IllegalStateException.class).hasMessageContaining("m / A");
+        }
+    }
+
+    @Test
+    void refusesAValueOutsideWhatTheFormatHas() {
+        assertThat(coneWith("section", "'action'").saveActions()).hasSize(1);
+        assertRefused("section", "5", "null", "'Action'", "'legendary_action'", "''");
+        assertRefused("shape", "'CONE'", "'Cone'", "'cylinder'", "''", "null", "5");
+        assertRefused("onSuccess", "'HALF'", "null", "true", "''");
+        assertRefused("unsupported", "''", "'banana'", "null", "5", "false", "'No-Damage'");
+        assertRefused("oncePerRound", "'true'", "1", "null", "'yes'");
+        assertRefused("immuneOnSuccess", "'true'", "1", "null", "'false'");
+        for (String reason : List.of("no-damage", "grappled", "own-space", "trigger", "target-condition", "preamble", "shape",
+                "sequence")) {
+            assertThat(coneWith("unsupported", "'" + reason + "'").saveActions().get(0).unsupported()).isEqualTo(reason);
+        }
+        assertThat(coneWith("oncePerRound", "false").saveActions().get(0).oncePerRound()).isFalse();
+    }
+
+    @Test
+    void refusesAnActionToPlayThatHasNoShape() {
+        // Neither a shape nor a reason it cannot be played: the engine would have nowhere to land it.
+        assertThatThrownBy(() -> parse("{'saves':{'A':{'section':'action','onSuccess':'half'}}}"))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("m / A").hasMessageContaining("no shape");
+        assertThatThrownBy(() -> coneWith("shape", null)).isInstanceOf(IllegalStateException.class);
+        assertThat(parse("{'saves':{'A':{'section':'action','onSuccess':'half','unsupported':'grappled'}}}").saveActions())
+                .containsExactly(new SaveAction(ACTION, "A", null, 0, 0, 0, true, List.of(), false, false, List.of(), "grappled"));
+        assertThat(allSaveActions()).noneMatch(s -> s.shape() == null && s.unsupported() == null);
+    }
+
+    @Test
+    void refusesAPropertyTheFormatDoesNotHave() {
+        // A mistyped "unsupported" must not load as an action the engine can play.
+        assertRefused("unsuported", "'trigger'");
+        assertRefused("onFailure", "'none'");
+        assertRefused("dc", "99");
+        assertRefused("name", "'A'");
+    }
+
+    @Test
+    void refusesSizesThatAreNotWholeFeetOrDoNotFitTheShape() {
+        assertRefused("sizeFt", "'30'", "'big'", "-30", "30.7", "0", "null", "3000000000", null);
+        assertRefused("widthFt", "5", "'5'", "0");
+        assertRefused("rangeFt", "60", "-5");
+        String half = ",'onSuccess':'half'}}}";
+        for (String entry : List.of(
+                "'shape':'line','sizeFt':60", "'shape':'line','widthFt':5", "'shape':'line','sizeFt':60,'widthFt':5,'rangeFt':30",
+                "'shape':'emanation'", "'shape':'emanation','sizeFt':10,'rangeFt':30",
+                "'shape':'sphere','sizeFt':30", "'shape':'sphere','rangeFt':60", "'shape':'sphere','sizeFt':20,'widthFt':5,'rangeFt':60",
+                "'shape':'single'", "'shape':'single','sizeFt':30,'widthFt':5", "'shape':'single','sizeFt':5,'rangeFt':5",
+                "'sizeFt':30", "'rangeFt':10", "'widthFt':5")) {
+            assertThatThrownBy(() -> parse("{'saves':{'A':{'section':'action'," + entry + half)).as(entry)
+                    .isInstanceOf(IllegalStateException.class).hasMessageContaining("m / A");
+        }
+        assertThat(parse("{'saves':{'A':{'section':'action','shape':'line','sizeFt':60,'widthFt':5" + half).saveActions()).hasSize(1);
+        assertThat(parse("{'saves':{'A':{'section':'action','shape':'sphere','sizeFt':20,'rangeFt':60" + half).saveActions()).hasSize(1);
+        assertThat(parse("{'saves':{'A':{'section':'action','shape':'single','rangeFt':5" + half).saveActions()).hasSize(1);
+        assertThat(parse("{'saves':{'A':{'section':'action','shape':'emanation','sizeFt':10" + half).saveActions()).hasSize(1);
+    }
+
+    @Test
+    void refusesListsThatAreNotListsOfWhatTheyHold() {
+        assertRefused("conditionalDamage", "['a']", "[1.9]", "[-1]", "1", "{'x':1}", "[null]", "[1,0]", "[0,0]", "'0'", "null");
+        assertRefused("riders", "'prone'", "[1]", "[null]", "[true]", "['Prone']", "['prone','prone']", "['']", "null");
+        assertThat(coneWith("conditionalDamage", "[0,2]").saveActions().get(0).conditionalDamage()).containsExactly(0, 2);
+        assertThat(coneWith("riders", "['prone','max-hp']").saveActions().get(0).riders()).containsExactly("prone", "max-hp");
+    }
+
+    @Test
+    void refusesSavesThatAreNotAnObjectOfNamedObjects() {
+        for (String saves : List.of("[{'section':'action','shape':'cone','sizeFt':30,'onSuccess':'half'}]", "'none'", "null", "7")) {
+            assertThatThrownBy(() -> parse("{'saves':" + saves + "}")).as(saves)
+                    .isInstanceOf(IllegalStateException.class).hasMessageContaining("saves of m");
+        }
+        for (String entry : List.of("'cone'", "null", "[]")) {
+            assertThatThrownBy(() -> parse("{'saves':{'A':" + entry + "}}")).as(entry)
+                    .isInstanceOf(IllegalStateException.class).hasMessageContaining("m / A");
+        }
+        assertThatThrownBy(() -> parse("{'saves':{'':{'section':'action','shape':'cone','sizeFt':30,'onSuccess':'half'}}}"))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(parse("{'saves':{}}").saveActions()).isEmpty();
+    }
+
+    @Test
+    void refusesAFileThatNamesARowTwice() {
+        String twice = "{'monsters':{'m':{'saves':{'A':{'section':'action','shape':'cone','sizeFt':30,'onSuccess':'half'},"
+                + "'A':{'section':'action','shape':'line','sizeFt':60,'widthFt':5,'onSuccess':'none'}}}}}";
+        java.io.InputStream twiceAsBytes =
+                new java.io.ByteArrayInputStream(twice.replace('\'', '"').getBytes(StandardCharsets.UTF_8));
+        assertThatThrownBy(() -> MonsterMechanicsFile.read(twiceAsBytes))
+                .isInstanceOf(RuntimeException.class).hasMessageContaining("Duplicate");
+        String once = "{'monsters':{'m':{'saves':{'A':{'section':'action','shape':'cone','sizeFt':30,'onSuccess':'half'}}}}}";
+        assertThat(MonsterMechanicsFile.read(new java.io.ByteArrayInputStream(once.replace('\'', '"').getBytes(StandardCharsets.UTF_8)))
+                        .get("m").saveActions())
+                .containsExactly(damageOnly(ACTION, "A", Shape.CONE, 30, 0, 0, true));
     }
 }

@@ -32,13 +32,13 @@ import tools.jackson.databind.node.ObjectNode;
  * development time ({@code ./gradlew :sim-content:generateMonsterMechanics}), its output is committed, and a test
  * fails when the committed file no longer matches what the seeds produce.
  *
- * <p>It reads four things from each stat block: the Multiattack ({@link MultiattackGrammar}), legendary actions that
+ * <p>It reads five things from each stat block: the Multiattack ({@link MultiattackGrammar}), legendary actions that
  * make an attack, how each attack's damage in the text lines up with its damage rows in the seed (plain-number damage
- * the seed leaves out, and rows for damage dealt only under a condition), and what each attack does on a hit beyond
- * damage. Every
- * other row is listed with a kind, so the monster compiler can report what it does not model. What cannot be read from
- * the prose is written by hand in {@code mechanics/monster-mechanics-overrides.json}; a Multiattack that is neither
- * readable nor overridden stops the generator, so nothing is ever guessed.
+ * the seed leaves out, and rows for damage dealt only under a condition), what each attack does on a hit beyond
+ * damage, and what each action that forces a saving throw says beyond the seed's columns ({@link SaveActionGrammar}).
+ * Every other row is listed with a kind, so the monster compiler can report what it does not model. What cannot be
+ * read from the prose is written by hand in {@code mechanics/monster-mechanics-overrides.json}; a Multiattack or a
+ * save action that is neither readable nor overridden stops the generator, so nothing is ever guessed.
  */
 public final class MonsterMechanicsGenerator {
 
@@ -51,6 +51,8 @@ public final class MonsterMechanicsGenerator {
     private static final String MULTIATTACK = "Multiattack";
     private static final String NON_COMBAT = "non-combat";
     private static final String REGENERATION = "regeneration";
+    private static final String SAVES = "saves";
+    private static final String NOTE = "note";
     private static final Pattern REGENERATES = Pattern.compile("regains (\\d+) Hit Points at the start of each of its turns");
     private static final Pattern REGENERATION_STOPPED =
             Pattern.compile("takes (\\w+) or (\\w+) damage, this trait doesn't function on [\\w' ]+ next turn");
@@ -59,15 +61,15 @@ public final class MonsterMechanicsGenerator {
     private static final Map<String, String> LISTED_SECTIONS = sections();
 
     private static final String SIGN = "[+\u2212\u2013-]";
-    private static final String DAMAGE = "\\d+ (?:\\(\\d+d\\d+(?: " + SIGN + " \\d+)?\\) )?[A-Z][a-z]+ damage";
+    static final String DAMAGE = "\\d+ (?:\\(\\d+d\\d+(?: " + SIGN + " \\d+)?\\) )?[A-Z][a-z]+ damage";
     private static final String HIT = "Hit: ";
 
     /** One damage clause: the amount, the dice if it has any, the type. */
-    private static final Pattern DAMAGE_CLAUSE =
+    static final Pattern DAMAGE_CLAUSE =
             Pattern.compile("(\\d+) (\\(\\d+d\\d+(?: " + SIGN + " \\d+)?\\) )?([A-Z][a-z]+) damage");
 
     /** The damage a hit always deals: the clauses straight after "Hit:", joined by "plus". */
-    private static final String DAMAGE_CHAIN = DAMAGE + "(?: plus " + DAMAGE + ")*";
+    static final String DAMAGE_CHAIN = DAMAGE + "(?: plus " + DAMAGE + ")*";
     private static final Pattern ALWAYS_DEALT = Pattern.compile(HIT + DAMAGE_CHAIN);
 
     /** "7 Piercing damage (dash) or 12 Piercing damage if ... (dash) plus 4 Acid damage": the last clause is always dealt too. */
@@ -89,12 +91,23 @@ public final class MonsterMechanicsGenerator {
     private static final Pattern PARENTHETICAL = Pattern.compile("\\s*\\(.*\\)$");
 
     /** What a hit can do beyond damage, as the label to record and the words that give it away. */
-    private static final Map<String, String> RIDER_WORDS = riderWords();
+    static final Map<String, String> RIDER_WORDS = riderWords();
 
-    /** One row of a stat block, with the damage rows the seed holds for it. */
-    private record Row(String section, String name, String usage, String attackKind, String text, List<Damage> damage) {
+    /**
+     * One row of a stat block, with the damage rows the seed holds for it.
+     *
+     * @param save the saving throw in the seed's columns; null for a row without an ability and a DC there
+     */
+    record Row(
+            String section, String name, String usage, String attackKind, SaveActionGrammar.Header save, String text,
+            List<Damage> damage) {
         boolean isAttack() {
             return attackKind != null;
+        }
+
+        /** A row that forces a saving throw without an attack roll. */
+        boolean isSaveAction() {
+            return !isAttack() && text.contains(SaveActionGrammar.SAVING_THROW);
         }
 
         boolean isRegeneration() {
@@ -103,7 +116,7 @@ public final class MonsterMechanicsGenerator {
     }
 
     /** An amount of damage of one type, as a seed row or a clause of the text states it. */
-    private record Damage(int amount, String type) {}
+    record Damage(int amount, String type) {}
 
     /** A damage clause of an attack's text, and whether a hit always deals it. */
     private record Clause(Damage damage, boolean hasDice, boolean alwaysDealt) {}
@@ -123,20 +136,28 @@ public final class MonsterMechanicsGenerator {
 
     /** The mechanics file for the bundled seeds: a JSON object with one line per monster, ordered by slug. */
     static String generate() {
-        JsonNode overrides = overrides();
+        return generate(overrides());
+    }
+
+    /** The mechanics file for the bundled seeds, with the given hand-authored input in place of the overrides file. */
+    static String generate(JsonNode overrides) {
         StringBuilder out = new StringBuilder(64_000);
         out.append("{\n\"about\": ").append(MAPPER.writeValueAsString(
                 "Generated from the seed stat blocks by MonsterMechanicsGenerator. Do not edit: change the generator or "
                         + "monster-mechanics-overrides.json and run ./gradlew :sim-content:generateMonsterMechanics."));
         out.append(",\n\"monsters\": {\n");
         List<String> lines = new ArrayList<>();
-        readStatBlocks().forEach((slug, rows) -> lines.add(
-                MAPPER.writeValueAsString(slug) + ": " + MAPPER.writeValueAsString(transcribe(slug, rows, overrides))));
+        Map<String, List<Row>> statBlocks = readStatBlocks();
+        SaveOverrides saves = SaveOverrides.of(overrides.path(SAVES));
+        saves.requireMonsters(statBlocks.keySet());
+        statBlocks.forEach((slug, rows) -> lines.add(
+                MAPPER.writeValueAsString(slug) + ": " + MAPPER.writeValueAsString(transcribe(slug, rows, overrides, saves))));
+        saves.requireEverySentenceUsed();
         out.append(String.join(",\n", lines)).append("\n}\n}\n");
         return out.toString();
     }
 
-    private static JsonNode overrides() {
+    static JsonNode overrides() {
         try (InputStream in = MonsterMechanicsGenerator.class.getResourceAsStream(OVERRIDES)) {
             if (in == null) {
                 throw new IllegalStateException("missing classpath resource " + OVERRIDES);
@@ -147,13 +168,17 @@ public final class MonsterMechanicsGenerator {
         }
     }
 
-    /** Every active monster's rows in stat-block order, by slug in slug order. */
-    private static Map<String, List<Row>> readStatBlocks() {
+    /**
+     * Every active monster's rows, by slug in slug order. A monster's rows come in the seed's sort order, which numbers
+     * the rows of each section from one: the sections are interleaved.
+     */
+    static Map<String, List<Row>> readStatBlocks() {
         Map<String, List<Row>> out = new LinkedHashMap<>();
         String sql = """
                 SELECT m.monsterSlug, a.monsterActionID, a.actionSection, a.actionName, a.actionUsage, a.attackKind,
-                       a.actionDescription
+                       s.abilityName AS saveAbility, a.saveDc, a.actionDescription
                 FROM Monster m LEFT JOIN MonsterAction a USING (monsterID)
+                     LEFT JOIN Ability s ON s.abilityID = a.saveAbilityID
                 WHERE m.active = 1 ORDER BY m.monsterSlug, a.sortOrder, a.monsterActionID""";
         try (Connection conn = SeedDatabase.open(); Statement st = conn.createStatement()) {
             Map<Integer, List<Damage>> damage = readDamageRows(st);
@@ -163,7 +188,8 @@ public final class MonsterMechanicsGenerator {
                     if (rs.getString("actionName") != null) {
                         rows.add(new Row(
                                 rs.getString("actionSection"), rs.getString("actionName"), rs.getString("actionUsage"),
-                                rs.getString("attackKind"), rs.getString("actionDescription").replace('\u2019', '\''),
+                                rs.getString("attackKind"), seedSave(rs),
+                                rs.getString("actionDescription").replace('\u2019', '\''),
                                 damage.getOrDefault(rs.getInt("monsterActionID"), List.of())));
                     }
                 }
@@ -172,6 +198,13 @@ public final class MonsterMechanicsGenerator {
             throw new IllegalStateException("failed to read the seed stat blocks", e);
         }
         return out;
+    }
+
+    /** The saving throw in the seed's columns; null unless the row has both an ability and a DC. */
+    private static SaveActionGrammar.Header seedSave(ResultSet rs) throws SQLException {
+        String ability = rs.getString("saveAbility");
+        int dc = rs.getInt("saveDc");
+        return ability == null || rs.wasNull() ? null : new SaveActionGrammar.Header(ability, dc);
     }
 
     /** The seed's damage rows by action, each action's in the order the compiler reads them. */
@@ -192,7 +225,7 @@ public final class MonsterMechanicsGenerator {
 
     // ---- one stat block ------------------------------------------------------------------------
 
-    private static ObjectNode transcribe(String slug, List<Row> rows, JsonNode overrides) {
+    private static ObjectNode transcribe(String slug, List<Row> rows, JsonNode overrides, SaveOverrides saves) {
         ObjectNode out = JSON.objectNode();
         multiattack(slug, rows, overrides).ifPresent(m -> out.set("multiattack", m));
         legendary(slug, rows, overrides).ifPresent(l -> out.set("legendary", l));
@@ -219,6 +252,7 @@ public final class MonsterMechanicsGenerator {
             }
             setIfPresent(out, property, listed);
         });
+        setIfPresent(out, SAVES, saveActions(slug, rows, saves));
         return out;
     }
 
@@ -256,7 +290,7 @@ public final class MonsterMechanicsGenerator {
         JsonNode byHand = overrides.path("multiattack").path(slug);
         if (byHand.isObject()) {
             ObjectNode copy = ((ObjectNode) byHand).deepCopy();
-            copy.remove("note");
+            copy.remove(NOTE);
             return Optional.of(copy);
         }
         ObjectNode parsed = MultiattackGrammar.parse(row.get().text()).orElseThrow(() -> new IllegalStateException(
@@ -449,6 +483,84 @@ public final class MonsterMechanicsGenerator {
             }
         }
         return Optional.of(labels);
+    }
+
+    // ---- actions that force a saving throw -----------------------------------------------------
+
+    /**
+     * Every row that forces a saving throw without an attack roll, by name: read from its text, or copied from the
+     * overrides when it was transcribed by hand. A text the grammar cannot read, a save that differs from the seed's
+     * columns, two such rows of one name, and an override for a row the stat block does not have all stop the
+     * generator. So does an entry the loader would refuse.
+     */
+    static ObjectNode saveActions(String slug, List<Row> rows, SaveOverrides overrides) {
+        ObjectNode out = JSON.objectNode();
+        for (Row row : rows) {
+            if (!row.isSaveAction()) {
+                continue;
+            }
+            String where = slug + " / " + row.name();
+            if (out.has(row.name())) {
+                throw new IllegalStateException("two save actions of one name: " + where);
+            }
+            String section = row.section().replace('_', '-');
+            ObjectNode entry = overrides.byHand(slug, row.name())
+                    .map(authored -> byHand(where, section, row, authored))
+                    .orElseGet(() -> saveAction(slug, section, row, overrides));
+            overrides.notPlayable(slug, row.name()).ifPresent(reason -> {
+                if (entry.has(SaveActionsReader.UNSUPPORTED)) {
+                    throw new IllegalStateException(OVERRIDES + " need not say that " + where + " is not playable: it already is "
+                            + entry.get(SaveActionsReader.UNSUPPORTED));
+                }
+                entry.put(SaveActionsReader.UNSUPPORTED, reason);
+            });
+            SaveActionsReader.saveAction(slug, row.name(), entry);
+            out.set(row.name(), entry);
+        }
+        for (String name : overrides.rowsNamed(slug)) {
+            if (!out.has(name)) {
+                throw new IllegalStateException(OVERRIDES + " names a save action that " + slug + " does not have: " + name);
+            }
+        }
+        return out;
+    }
+
+    /**
+     * A save action transcribed by hand: the entry as authored, under the row's own section. What it says of the
+     * damage must fit the seed's damage rows: it may only set aside rows the seed has, and it deals no damage exactly
+     * when none is left. Its riders are labels the generator itself uses, and it cannot make a trait or a reaction an
+     * action to play, which the generator would not either.
+     */
+    private static ObjectNode byHand(String where, String section, Row row, ObjectNode authored) {
+        ObjectNode entry = JSON.objectNode().put(SaveActionsReader.SECTION, section);
+        entry.setAll(authored);
+        List<Integer> setAside = new ArrayList<>();
+        entry.path(SaveActionsReader.CONDITIONAL_DAMAGE).forEach(position -> setAside.add(position.asInt(-1)));
+        boolean beyondTheSeed = setAside.stream().anyMatch(position -> position >= row.damage().size());
+        boolean saysNoDamage = "no-damage".equals(entry.path(SaveActionsReader.UNSUPPORTED).asString(null));
+        if (beyondTheSeed || saysNoDamage != (setAside.size() >= row.damage().size())) {
+            throw new IllegalStateException(OVERRIDES + " transcribes " + where + " with damage that does not fit the seed's "
+                    + row.damage().size() + " damage rows");
+        }
+        for (JsonNode rider : entry.path(SaveActionsReader.RIDERS)) {
+            if (!SaveActionGrammar.riderLabels().contains(rider.asString(""))) {
+                throw new IllegalStateException(OVERRIDES + " transcribes " + where + " with a rider that is no label: " + rider);
+            }
+        }
+        boolean setOff = section.equals("trait") || section.equals("reaction");
+        if (setOff && !entry.has(SaveActionsReader.UNSUPPORTED)) {
+            throw new IllegalStateException(OVERRIDES + " transcribes " + where + ", a " + section + ", as an action to play");
+        }
+        return entry;
+    }
+
+    /** A save action read from its text, once the save the text states is seen to be the one in the seed's columns. */
+    private static ObjectNode saveAction(String slug, String section, Row row, SaveOverrides overrides) {
+        String where = slug + " / " + row.name();
+        if (row.save() != null && !row.save().equals(SaveActionGrammar.header(where, row.text()))) {
+            throw new IllegalStateException("the saving throw in the text of " + where + " is not the seed's: " + row.save());
+        }
+        return SaveActionGrammar.read(slug, row.name(), section, row.text(), row.damage(), overrides::sceneSetting);
     }
 
     // ---- every other row -----------------------------------------------------------------------

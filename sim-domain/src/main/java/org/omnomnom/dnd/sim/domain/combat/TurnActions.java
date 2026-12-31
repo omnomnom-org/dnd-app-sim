@@ -10,19 +10,22 @@ import org.omnomnom.dnd.sim.domain.grid.Cell;
  * What a {@link TurnPolicy} may do on its turn: the {@link TurnApi} for one combatant, enforcing the action economy
  * against that turn's {@link TurnResources}. Anything illegal returns empty (or false) and changes nothing.
  *
- * @param resolvers the engine parts that carry out movement, attacks and spells
+ * @param resolvers the engine parts that carry out movement, attacks, spells and save actions
  */
 record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers) implements TurnApi {
 
     /** The parts of a fight that carry out what a turn asks for. */
-    record Resolvers(FightContext ctx, WeaponAttackResolver weapons, MovementResolver movement, SpellResolver spells) {
+    record Resolvers(
+            FightContext ctx, WeaponAttackResolver weapons, MovementResolver movement, SpellResolver spells,
+            SaveActionResolver saveActions) {
 
         /** Wire the parts together over one fight's shared context. */
         static Resolvers create(FightContext ctx) {
             Rolls rolls = new Rolls(ctx);
             DamageApplier applier = new DamageApplier(ctx, rolls);
             WeaponAttackResolver weapons = new WeaponAttackResolver(ctx, rolls, applier);
-            return new Resolvers(ctx, weapons, new MovementResolver(ctx, weapons), new SpellResolver(ctx, rolls, applier));
+            return new Resolvers(ctx, weapons, new MovementResolver(ctx, weapons), new SpellResolver(ctx, rolls, applier),
+                    new SaveActionResolver(ctx, rolls, applier));
         }
     }
 
@@ -141,5 +144,20 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
         resources.bonus = false;
         resolvers.ctx().log(new CombatEvent.Marked(self.id(), target.id()));
         return true;
+    }
+
+    @Override
+    public List<SaveAction> availableSaveActions() {
+        return resolvers.saveActions().available(self);
+    }
+
+    @Override
+    public List<Combatant> saveActionVictims(SaveAction action, Cell aim) {
+        return resolvers.saveActions().victims(self, action, aim);
+    }
+
+    @Override
+    public OptionalInt useSaveAction(SaveAction action, Cell aim) {
+        return resolvers.saveActions().useOnTurn(self, action, aim, resources);
     }
 }

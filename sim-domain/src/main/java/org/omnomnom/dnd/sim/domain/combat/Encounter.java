@@ -138,14 +138,14 @@ public final class Encounter {
 
     private void takeTurn(Combatant c) {
         // A boss refreshes its legendary actions at the start of its own turn.
-        if (c.legendaryMax() > 0) {
-            c.refreshLegendary();
-        }
+        legendary.startTurnOf(c);
         if (c.isDying()) {
             // Start of turn: a dying creature rolls a death save and does nothing else.
             rollDeathSave(c);
         } else {
             regenerate(c);
+            // Spent Recharge actions roll to come back, like Regeneration even on a turn the creature loses.
+            resolvers.saveActions().rechargeAtTurnStart(c);
             if (Conditions.canAct(c)) {
                 act(c);
             } else {
