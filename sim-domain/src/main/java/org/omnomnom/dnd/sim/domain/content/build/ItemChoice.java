@@ -15,8 +15,8 @@ import org.omnomnom.dnd.sim.domain.content.item.MagicItem;
  */
 public record ItemChoice(MagicItem item, ItemKind kind, String on, String base) {
 
-    static final String MAIN = "main";
-    static final String SECOND = "second";
+    public static final String MAIN = "main";
+    public static final String SECOND = "second";
 
     /** The name of what was named: the item's, or that of its kind. */
     public String name() {

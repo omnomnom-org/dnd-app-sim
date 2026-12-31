@@ -291,6 +291,82 @@ class ContentApiTest {
         }
     }
 
+    @Test
+    void theListOfItemsHoldsEveryItemWithWhatAHeroOfTheClassGetsOfIt() throws Exception {
+        JsonNode list = fetch("/api/v1/content/items?class=fighter&level=5");
+
+        assertThat(list.get("class").asString()).isEqualTo("fighter");
+        assertThat(list.get("level").asInt()).isEqualTo(5);
+        assertThat(list.get("attunement").asInt()).isEqualTo(3);
+        assertThat(list.get("items")).hasSize(258);
+        JsonNode weapon = one(list.get("items"), "weapon");
+        assertThat(weapon.get("choices")).isEqualTo(mapper.readTree("{\"on\":[\"main\",\"second\"]}"));
+        assertThat(weapon.get("kinds").valueStream().map(kind -> kind.get("slug").asString()))
+                .containsExactly("weapon-1", "weapon-2", "weapon-3");
+        assertThat(weapon.get("place").asString()).isEqualTo("weapon");
+        assertThat(one(list.get("items"), "elven-chain").get("choices"))
+                .isEqualTo(mapper.readTree("{\"base\":[\"Chain Shirt\",\"Chain Mail\"]}"));
+        assertThat(one(list.get("items"), "cloak-of-protection").propertyNames()).containsExactlyInAnyOrder(
+                "slug", "name", "type", "rarity", "attunement", "place", "fits", "grade", "text");
+        JsonNode avenger = one(list.get("items"), "holy-avenger");
+        assertThat(avenger.get("fits").asBoolean()).isFalse();
+        assertThat(avenger.get("needs").asString()).isEqualTo("only a Paladin can attune to a Holy Avenger");
+        assertThat(avenger.has("choices")).isFalse();
+    }
+
+    /** What can be had and is played comes first, then what is not played, what does nothing, and what cannot be had. */
+    @Test
+    void theListOfItemsIsInTheOrderOfWhatItIsWorthToAPersonAndThenByName() throws Exception {
+        JsonNode items = fetch("/api/v1/content/items?class=fighter&level=5").get("items");
+
+        List<String> ranks = items.valueStream()
+                .map(item -> !item.get("fits").asBoolean() ? "4" : switch (item.get("grade").asString()) {
+                    case "full", "partial" -> "1";
+                    case "not-played" -> "2";
+                    default -> "3";
+                })
+                .toList();
+        assertThat(ranks).isSorted().contains("1", "2", "3", "4");
+        assertThat(items.valueStream()
+                        .filter(item -> item.get("fits").asBoolean() && "not-played".equals(item.get("grade").asString()))
+                        .map(item -> item.get("name").asString()))
+                .isNotEmpty()
+                .isSorted();
+    }
+
+    @Test
+    void theListOfItemsFollowsTheClassAndTheLevel() throws Exception {
+        JsonNode wizard = fetch("/api/v1/content/items?class=wizard&level=1");
+        JsonNode rogue = fetch("/api/v1/content/items?class=rogue&level=13");
+
+        assertThat(one(wizard.get("items"), "shield").get("fits").asBoolean()).isFalse();
+        assertThat(one(wizard.get("items"), "shield").has("choices")).isFalse();
+        assertThat(one(wizard.get("items"), "weapon").get("choices"))
+                .isEqualTo(mapper.readTree("{\"on\":[\"main\"]}"));
+        assertThat(one(wizard.get("items"), "wand-of-the-war-mage").get("fits").asBoolean()).isTrue();
+        assertThat(rogue.get("attunement").asInt()).isEqualTo(4);
+    }
+
+    @Test
+    void theListOfItemsIsSearchedByNameAndSlugWhateverTheCase() throws Exception {
+        assertThat(fetch("/api/v1/content/items?class=fighter&level=5&q=LUCKSTONE").get("items").valueStream()
+                        .map(item -> item.get("slug").asString()))
+                .containsExactly("stone-of-good-luck");
+        assertThat(fetch("/api/v1/content/items?class=fighter&level=5&q=cloak-of").get("items").valueStream()
+                        .map(item -> item.get("slug").asString()))
+                .contains("cloak-of-protection")
+                .allSatisfy(slug -> assertThat(slug).contains("cloak-of"));
+        assertThat(fetch("/api/v1/content/items?class=fighter&level=5&q=nothing-is-called-so").get("items")).isEmpty();
+    }
+
+    @Test
+    void theListOfItemsNeedsAKnownClassAndALevelOfAHero() throws Exception {
+        for (String query : new String[] {"level=3", "class=wizard", "class=artificer&level=3", "class=wizard&level=21"}) {
+            mvc.perform(get("/api/v1/content/items?" + query)).andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("invalid-request"));
+        }
+    }
+
     private static JsonNode one(JsonNode array, String slug) {
         List<JsonNode> found = new ArrayList<>();
         array.forEach(item -> {

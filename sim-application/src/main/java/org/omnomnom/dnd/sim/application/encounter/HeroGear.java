@@ -28,10 +28,16 @@ final class HeroGear {
 
     private HeroGear() {}
 
-    /** The genome asked for: the person's fields, and the build's for the rest. Armor is in no build. */
-    static Genome wanted(GenomeInput given, Genome build) {
+    /**
+     * The genome asked for: the person's fields, and the build's for the rest. Armor is in no build.
+     *
+     * @param shieldItem whether a magic item named puts a shield on the arm, which counts like asking for one
+     */
+    static Genome wanted(GenomeInput given, Genome build, boolean shieldItem) {
         // A shield the person did not ask for gives way to a grip the person did ask for.
-        boolean shield = given.shield() != null ? given.shield() : build.shield() && !Boolean.TRUE.equals(given.twoHanded());
+        boolean shield = given.shield() != null
+                ? given.shield()
+                : shieldItem || build.shield() && !Boolean.TRUE.equals(given.twoHanded());
         return new Genome(
                 build.classSlug(),
                 given.abilityAssignment() != null ? given.abilityAssignment() : build.abilityAssignment(),

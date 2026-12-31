@@ -34,19 +34,19 @@ final class SpellReport {
     private final SpellPicks picks;
     private final SpellRules rules;
     private final HeroFidelity features;
-    private final FidelityReport.Feats feats;
+    private final FidelityReport.Named named;
     /** Every spell the built hero casts, Mage Armor and Divine Smite among them where it does. */
     private final Set<String> held;
 
     private SpellReport(HeroView view, ClassKit kit, Combatant hero, SpellPicks picks, HeroFidelity features,
-            FidelityReport.Feats feats) {
+            FidelityReport.Named named) {
         this.view = view;
         this.kit = kit;
         this.hero = hero;
         this.picks = picks;
         this.rules = kit.spellRules();
         this.features = features;
-        this.feats = feats;
+        this.named = named;
         this.held = view.spells().stream()
                 .flatMap(entry -> Stream.of(entry.cantrips(), entry.prepared(), entry.alwaysPrepared()).flatMap(List::stream))
                 .collect(Collectors.toSet());
@@ -54,8 +54,8 @@ final class SpellReport {
 
     /** The view with the chosen spells written into it. */
     static HeroView of(HeroView view, ClassKit kit, Combatant hero, SpellPicks picks, HeroFidelity features,
-            FidelityReport.Feats feats) {
-        return new SpellReport(view, kit, hero, picks, features, feats).report();
+            FidelityReport.Named named) {
+        return new SpellReport(view, kit, hero, picks, features, named).report();
     }
 
     private HeroView report() {
@@ -80,7 +80,7 @@ final class SpellReport {
         List<HeroView.Graded> spells = new ArrayList<>();
         spells.add(whole(lists, from));
         spells.addAll(each);
-        return view.withSpells(entry, from, FidelityReport.of(features, feats, new FidelityReport.Chosen(
+        return view.withSpells(entry, from, FidelityReport.of(features, named, new FidelityReport.Chosen(
                 picks.prepared() != null, picks.magicalDiscoveries() != null, chosen.size(), unplayed, spells)));
     }
 

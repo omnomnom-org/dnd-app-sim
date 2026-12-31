@@ -160,15 +160,29 @@ final class SimulateRequests {
             List<FieldError> errors = IntStream.range(0, party.size())
                     .filter(i -> party.get(i).lacksItsLevel())
                     .mapToObj(i -> new FieldError(memberPath(i) + "." + LEVEL_FIELD,
-                            "is required: " + (party.get(i).namesFeats() ? "name, role, abilityScores, spells, background and feats"
-                                    : "name, role, abilityScores and spells") + " are for a member with a level",
+                            "is required: " + asked(party.get(i).namesFeats(), party.get(i).namesItems(), "and")
+                                    + " are for a member with a level",
                             LEVEL_REQUIRED))
                     .toList();
             if (!errors.isEmpty()) {
                 boolean feats = party.stream().anyMatch(member -> member.lacksItsLevel() && member.namesFeats());
-                String asked = feats ? "name, role, abilityScores, spells, background or feats" : "name, role, abilityScores or spells";
-                throw new UnprocessableException(LEVEL_REQUIRED, "a member with a " + asked + " needs its level", errors);
+                boolean items = party.stream().anyMatch(member -> member.lacksItsLevel() && member.namesItems());
+                throw new UnprocessableException(
+                        LEVEL_REQUIRED, "a member with a " + asked(feats, items, "or") + " needs its level", errors);
             }
+        }
+
+        /** The fields that only a member with a level has; those of a later kind are named only to who named one. */
+        private static String asked(boolean feats, boolean items, String last) {
+            List<String> asked = new ArrayList<>(List.of("name", "role", "abilityScores", "spells"));
+            if (feats) {
+                asked.addAll(List.of("background", "feats"));
+            }
+            if (items) {
+                asked.add("items");
+            }
+            int end = asked.size() - 1;
+            return String.join(", ", asked.subList(0, end)) + " " + last + " " + asked.get(end);
         }
     }
 

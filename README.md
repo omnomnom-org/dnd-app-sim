@@ -89,8 +89,8 @@ a feat, shields and weapons its class is proficient with, the best armor it is t
 and is strong enough for, the fighting styles and class numbers the seed states, and for a caster a package of spells
 from its class's list or its subclass's text. The optimizer's builds and the reference party's fillers are assembled
 the same way. See [docs/hero-builds.md](docs/hero-builds.md) for the rules, what makes a build legal and the known
-gaps (no feats beyond Ability Score Improvement unless a person picks them, no fighting with two weapons, armor budgets
-that are the simulator's assumption). Stored reports made before that work are not comparable with those made after it.
+gaps (no feats beyond Ability Score Improvement unless a person picks them, no magic items unless a person names them,
+no fighting with two weapons, armor budgets that are the simulator's assumption). Stored reports made before that work are not comparable with those made after it.
 
 What a hero then does with its turn (whom it heals and how it gets there, when it heals or buffs itself, which spells a
 turn allows, where its attacks go when their target drops, when a rogue takes aim and whom a mark goes on) is in [docs/hero-play.md](docs/hero-play.md), with where each rule comes from and what the
@@ -144,7 +144,7 @@ It reaches the simulator through `PartyPage` (`worker/src/party-page.ts`), a nam
 address of its own, only a Worker or Pages project of the same Cloudflare account that binds it (`service =
 "dnd-app-sim"`, `entrypoint = "PartyPage"`) can call it.
 
-- It lets through `POST /api/v1/simulate/encounter` and `GET /api/v1/content/{monsters,weapons,armors,spells}`, nothing else.
+- It lets through `POST /api/v1/simulate/encounter` and `GET /api/v1/content/{monsters,weapons,armors,spells,feats,items}`, nothing else.
   A fight's body may be 64 KB (65,536 bytes) at most; a larger one is answered `413`.
 - The caller names the visitor in `X-Visitor-Key` with a hash of the address, never the address itself: exactly 64
   lower-case hex characters (a SHA-256), anything else is answered `400`. Each visitor gets

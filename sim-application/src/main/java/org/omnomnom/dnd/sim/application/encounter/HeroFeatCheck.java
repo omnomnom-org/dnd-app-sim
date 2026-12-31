@@ -17,6 +17,7 @@ import org.omnomnom.dnd.sim.domain.content.build.FeatChoice;
 import org.omnomnom.dnd.sim.domain.content.build.FeatChoices;
 import org.omnomnom.dnd.sim.domain.content.build.FeatProblem;
 import org.omnomnom.dnd.sim.domain.content.build.HeroChoices;
+import org.omnomnom.dnd.sim.domain.content.build.ItemChoices;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.opt.genome.BuildClass;
@@ -27,9 +28,11 @@ import org.omnomnom.dnd.sim.domain.opt.genome.HeroKits;
  * Turns the background and feats a person named into those of the domain, and refuses those that cannot be played as
  * they stand, everything wrong with every hero of the party at once, before any hero is built.
  *
+ * <p>What is wrong with the magic items of a hero, which {@link HeroItemCheck} finds, is refused in the same list.
+ *
  * <p>A name that cannot be read is one fault, and does not hide the others of its entry: what can be read is still held
  * against the rules, and only what the rules would say because of the unread name is left out. Where the party is refused
- * for a background or a feat, what is wrong with the gear of its heroes is named in the same refusal.
+ * for a background, a feat or an item, what is wrong with the gear of its heroes is named in the same refusal.
  */
 final class HeroFeatCheck {
 
@@ -57,6 +60,8 @@ final class HeroFeatCheck {
     private final List<FieldError> errors = new ArrayList<>();
     /** What could be read of the background and feats of each hero that names some, by its place in the party. */
     private final Map<Integer, FeatChoices> read = new TreeMap<>();
+    /** The items of each hero that names some that have nothing wrong with them, by its place in the party. */
+    private final Map<Integer, ItemChoices> worn = new TreeMap<>();
 
     private HeroFeatCheck(ContentCatalogs catalogs) {
         this.catalogs = catalogs;
@@ -67,6 +72,7 @@ final class HeroFeatCheck {
         for (int i = 0; i < party.size(); i++) {
             if (party.get(i) instanceof PartyMemberSpec.Hero hero) {
                 check.hero(hero, i);
+                check.items(hero, i);
             }
         }
         if (!check.errors.isEmpty()) {
@@ -84,9 +90,22 @@ final class HeroFeatCheck {
         }
     }
 
+    /** The path of a member of the party in the request. */
+    private static String memberScope(int place) {
+        return "party[" + place + "]";
+    }
+
+    private void items(PartyMemberSpec.Hero hero, int place) {
+        HeroItemCheck.Read items = HeroItemCheck.read(
+                hero, memberScope(place), catalogs, read.getOrDefault(place, FeatChoices.NONE));
+        worn.put(place, items.sound());
+        items.faults().forEach(error -> add(error.code(), error.field(), error.message()));
+    }
+
     private void gear(PartyMemberSpec.Hero hero, int place) {
-        String scope = "party[" + place + "]";
-        FeatChoices known = read.getOrDefault(place, FeatChoices.NONE);
+        String scope = memberScope(place);
+        HeroResolver.Picked known = new HeroResolver.Picked(
+                read.getOrDefault(place, FeatChoices.NONE), worn.getOrDefault(place, ItemChoices.NONE));
         try {
             HeroResolver.played(hero, scope, catalogs.heroes(hero.level()).martial(), () -> known);
         } catch (UnprocessableException refused) {
@@ -124,7 +143,7 @@ final class HeroFeatCheck {
     // ---- one hero ----------------------------------------------------------------------------------
 
     private void hero(PartyMemberSpec.Hero hero, int place) {
-        String scope = "party[" + place + "]";
+        String scope = memberScope(place);
         BuildClass own = hero.genome().classSlug();
         if (!hero.namesFeats() || own == null || !buildable(hero, own)) {
             // A hero that cannot be built at all is refused for that when it is built.

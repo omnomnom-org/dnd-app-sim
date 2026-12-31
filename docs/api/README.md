@@ -282,16 +282,16 @@ of `genome`: subclass (from level 3), scores, gear, Fighting Style, Hit Points, 
   `role-same-hero` and `mage-armor` (Mage Armor was cast before the fight and is in the Armor Class, for one level 1
   slot);
 - `fidelity`: how much of the hero the simulator plays. `tier` (`full`, `partial`, `minimal`) and `text`, one line for
-  a person to read, say what of the class features and of the chosen spells is missing
+  a person to read, say what of the class features and of what was chosen is missing
   ([hero-fidelity.md](../hero-fidelity.md)). `entries` is what is not played, or not wholly: the class features, and for
   a hero whose spells were chosen an entry for them as a whole and one for each spell.
 
 **Refused, never dropped.** A member of this endpoint, its `genome` and its `abilityScores` hold no field the service
-does not read: `422 unknown-field`, also on a member without `level`. The names `species`, `items`, `classes`,
+does not read: `422 unknown-field`, also on a member without `level`. The names `species`, `classes`,
 `subclass`, `effects`, `equipment` and `notPlayed` are kept for what is not built yet and are `422 not-built-yet` with
 the field's path (`null` and `[]` count as left out). `eval`, `campaign` and `optimize` refuse the same names in the
 same way (`optimize` has a `classes` field of its own) and go on ignoring every other unknown field, as this endpoint
-does outside its members. They refuse `spells`, `background` and `feats` too, and so does a `genome`.
+does outside its members. They refuse `spells`, `background`, `feats` and `items` too, and so does a `genome`.
 
 ### Chosen spells
 
@@ -352,6 +352,41 @@ A build with `level` may carry `background` and `feats`:
 Naming a feat or a background changes the scores a hero has, and with them other things a fight reads. How the rules
 spend what was not named is in [hero-builds.md](../hero-builds.md#picking-feats). A request without `background` and
 `feats` is answered as it was.
+
+### Chosen items
+
+A build with `level` may carry `items`, at most 20:
+
+```json
+{"type": "build", "level": 11, "genome": {"classSlug": "ranger"},
+ "items": [
+  {"item": "weapon-2", "choices": {"on": "second"}},
+  {"item": "cloak-of-protection"},
+  {"item": "belt-of-giant-strength-hill"}]}
+```
+
+- `item` is a slug of `GET /api/v1/content/items`. An item of several kinds is named by the kind (`weapon-1`, not
+  `weapon`). What is named is worn or held, and attuned where the item asks for it: there is no `attuned` and no
+  `quantity`. A hero is attuned to three items at most (a Thief from level 13 to four).
+- `choices.on` says which weapon a magic weapon is, `main` (the default) or `second`. `choices.base` says whether Elven
+  Chain is a `Chain Shirt` or `Chain Mail`; left out, it is the better one that does not slow the hero.
+- A magic shield is a shield: it puts one on the hero's arm, a cleric's or a druid's too.
+- With `abilityScores`, give the scores without the belt, gauntlets, headband or amulet: the item sets its score on
+  top. The +2 of a manual or a tome is taken to be in the scores already.
+- `GET /api/v1/content/items?class=fighter&level=5` lists all 258 magic items of the SRD: whether a hero of this class
+  and level may have one and if not why, where it is worn, its grade and text, its kinds and what may be chosen of it.
+  `q` searches the name. Those that are played come first. The list cannot know a hero's gear or scores; where they
+  decide, the text names the condition.
+- The answer's `hero.items` holds what was named, `hero.attacks` what the hero attacks with (`weapon`, `toHit`,
+  `damage`), `hero.fidelity` says of each item how much is played, and `hero.notes` says where an item is not worn
+  (`item-not-worn-instead`) or changed the armor (`armor-changed`). An item that is not played may be named; it keeps
+  its place on the body and does nothing.
+- What cannot be had is refused with `422`, every fault of items, backgrounds, feats and gear of the party at once (at
+  most 10 in all), each with its path (`party[0].items[1].item`). The codes are in [openapi.yaml](openapi.yaml).
+
+Which items are played, and what a creature knows of a magic weapon, is in [hero-builds.md](../hero-builds.md#picking-items)
+and [monster-fidelity.md](../monster-fidelity.md#what-a-creature-knows-of-a-weapon). A request without `items` is
+answered as it was.
 
 ### A fight by its size
 

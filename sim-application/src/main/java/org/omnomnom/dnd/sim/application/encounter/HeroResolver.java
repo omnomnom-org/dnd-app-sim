@@ -11,6 +11,7 @@ import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.content.build.FeatChoices;
 import org.omnomnom.dnd.sim.domain.content.build.HeroChoices;
 import org.omnomnom.dnd.sim.domain.content.build.HeroFidelity;
+import org.omnomnom.dnd.sim.domain.content.build.ItemChoices;
 import org.omnomnom.dnd.sim.domain.content.build.Role;
 import org.omnomnom.dnd.sim.domain.content.build.SpellPicks;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
@@ -52,13 +53,17 @@ final class HeroResolver {
     /** What a hero is played as, and the catalog it is built from. */
     record Played(Genome genome, MartialCatalog catalog) {}
 
+    /** The background, feats and magic items of a hero, as the domain holds them. */
+    record Picked(FeatChoices feats, ItemChoices items) {}
+
     /**
      * @param id the id the hero fights under
      * @param scope the request path of the party member
      * @param level the catalog of the hero's own level
      */
     static Resolved resolve(PartyMemberSpec.Hero spec, String id, String scope, MartialCatalog level) {
-        Played hero = played(spec, scope, level, () -> HeroFeatCheck.choicesOf(spec));
+        Played hero = played(spec, scope, level, () -> new Picked(
+                HeroFeatCheck.choicesOf(spec), HeroItemCheck.choicesOf(spec, level.items())));
         Genome played = hero.genome();
         MartialCatalog own = hero.catalog();
         HeroView view = view(spec, played, own, Genomes.build(played, own, id));
@@ -70,11 +75,11 @@ final class HeroResolver {
     }
 
     /**
-     * What the hero is played as, or the refusal of what it names beside its background and feats.
+     * What the hero is played as, or the refusal of what it names beside its background, feats and magic items.
      *
-     * @param feats its background and feats, asked only for a hero whose class is known
+     * @param picked its background, feats and items, asked only for a hero whose class is known
      */
-    static Played played(PartyMemberSpec.Hero spec, String scope, MartialCatalog level, Supplier<FeatChoices> feats) {
+    static Played played(PartyMemberSpec.Hero spec, String scope, MartialCatalog level, Supplier<Picked> picked) {
         GenomeInput given = spec.genome();
         String genomeScope = scope + ".genome";
         if (given.classSlug() == null) {
@@ -87,8 +92,10 @@ final class HeroResolver {
                     "give abilityScores or genome.abilityAssignment, not both", scope + ".abilityScores");
         }
         GenomeResolver.validate(given, level, genomeScope);
-        MartialCatalog own = catalogOf(spec, level, feats.get());
-        Genome played = Genomes.repair(HeroGear.wanted(given, build), own);
+        Picked named = picked.get();
+        MartialCatalog own = catalogOf(spec, level, named);
+        boolean shieldItem = HeroItemCheck.putsShieldOn(named.items());
+        Genome played = Genomes.repair(HeroGear.wanted(given, build, shieldItem), own);
         HeroGear.requireAsGiven(given, played, own, genomeScope);
         return new Played(played, own);
     }
@@ -102,9 +109,16 @@ final class HeroResolver {
             feats = told.fidelity();
             view = view.withFeats(told.background(), told.feats(), told.notes(), FidelityReport.of(features, feats));
         }
+        FidelityReport.Items items = FidelityReport.Items.NONE;
+        if (spec.namesItems()) {
+            ItemReport.Told told = ItemReport.of(spec, played, own, view, hero);
+            items = told.fidelity();
+            view = view.withItems(told.items(), told.attacks(), told.notes(), FidelityReport.of(features, feats, items));
+        }
         return spec.spells().isEmpty()
                 ? view
-                : SpellReport.of(view, own.kitFor(played.classSlug()), hero, picksOf(spec), features, feats);
+                : SpellReport.of(view, own.kitFor(played.classSlug()), hero, picksOf(spec), features,
+                        new FidelityReport.Named(feats, items));
     }
 
     /** What was chosen for the hero's class; {@link HeroSpellCheck} has seen that no entry names another. */
@@ -116,16 +130,16 @@ final class HeroResolver {
     }
 
     /**
-     * The catalog the hero is built from: its level's, with its own sheet, spells, background and feats in the kit of its
-     * class if it has any of them.
+     * The catalog the hero is built from: its level's, with its own sheet, spells, background, feats and magic items in
+     * the kit of its class if it has any of them.
      */
-    private static MartialCatalog catalogOf(PartyMemberSpec.Hero spec, MartialCatalog level, FeatChoices feats) {
+    private static MartialCatalog catalogOf(PartyMemberSpec.Hero spec, MartialCatalog level, Picked named) {
         SpellPicks picks = picksOf(spec);
-        if (spec.abilityScores() == null && picks == null && !spec.namesFeats()) {
+        if (spec.abilityScores() == null && picks == null && !spec.namesFeats() && !spec.namesItems()) {
             return level;
         }
         BuildClass c = spec.genome().classSlug();
-        HeroChoices choices = new HeroChoices(spec.abilityScores(), picks, feats);
+        HeroChoices choices = new HeroChoices(spec.abilityScores(), picks, named.feats(), named.items());
         return level.with(c, level.kitFor(c).with(choices));
     }
 

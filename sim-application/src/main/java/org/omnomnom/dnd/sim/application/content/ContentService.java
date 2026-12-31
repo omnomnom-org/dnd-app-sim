@@ -9,14 +9,21 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Stream;
 import org.omnomnom.dnd.sim.domain.content.build.Background;
+import org.omnomnom.dnd.sim.domain.content.build.ClassKit;
 import org.omnomnom.dnd.sim.domain.content.build.Feat;
 import org.omnomnom.dnd.sim.domain.content.build.FeatPlay;
 import org.omnomnom.dnd.sim.domain.content.build.FeatRules;
+import org.omnomnom.dnd.sim.domain.content.build.ItemChoice;
+import org.omnomnom.dnd.sim.domain.content.build.ItemListing;
+import org.omnomnom.dnd.sim.domain.content.build.ItemRules;
 import org.omnomnom.dnd.sim.domain.content.build.SpellList;
 import org.omnomnom.dnd.sim.domain.content.build.SpellPicks;
 import org.omnomnom.dnd.sim.domain.content.build.SpellRules;
 import org.omnomnom.dnd.sim.domain.content.equipment.ArmorInfo;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponInfo;
+import org.omnomnom.dnd.sim.domain.content.item.ItemEffect;
+import org.omnomnom.dnd.sim.domain.content.item.ItemPlace;
+import org.omnomnom.dnd.sim.domain.content.item.MagicItem;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterFidelity;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterTemplate;
 import org.omnomnom.dnd.sim.domain.content.spell.SpellEntry;
@@ -115,6 +122,35 @@ public final class ContentService {
     /** @param feat the feat the background brings */
     public record BackgroundView(String slug, String name, List<Ability> abilities, String feat) {}
 
+    /**
+     * The magic items as heroes of one class and level may have them; {@code ofClass} travels as {@code class}.
+     *
+     * @param attunement how many items such a hero can be attuned to
+     * @param items every item of the SRD that was asked for: those that are played first
+     */
+    public record ItemsView(BuildClass ofClass, int level, int attunement, List<ItemView> items) {}
+
+    /**
+     * @param attunement whether the item asks for attunement
+     * @param place where a hero wears or holds it; null for an item that takes no place
+     * @param fits whether a hero of the class and level may have it
+     * @param needs why not; null if it may
+     * @param grade how much of it is played
+     * @param kinds null for an item of one kind
+     * @param choices what a request may choose of it; null for nothing
+     */
+    public record ItemView(String slug, String name, String type, String rarity, boolean attunement, String place, boolean fits,
+            String needs, SpellGrade grade, String text, List<ItemKindView> kinds, ItemChoicesView choices) {}
+
+    /** One of the kinds of an item, which a request names in place of the item. */
+    public record ItemKindView(String slug, String label, String rarity, String text) {}
+
+    /**
+     * @param on the weapons a magic weapon may be; null for an item that is no weapon
+     * @param base the armors the item may be made as; null for an item that is not made as one of several
+     */
+    public record ItemChoicesView(List<String> on, List<String> base) {}
+
     public record ArmorView(String name, String category, int baseAc, boolean addsDex, Integer dexCap) {}
 
     public record MapView(String id, int width, int height, int partyCapacity, int enemyCapacity) {}
@@ -175,6 +211,65 @@ public final class ContentService {
         SpellEntry spell = offer.spell();
         return new SpellView(spell.slug(), spell.name(), spell.level(), spell.classes().stream().sorted().toList(),
                 offer.lists().stream().map(SpellList::code).toList(), spell.grade(), spell.text());
+    }
+
+    /**
+     * @param level any level a hero can be, not only a checkpoint
+     * @param q case-insensitive part of the name or slug, or null
+     */
+    public ItemsView items(BuildClass c, int level, String q) {
+        MartialCatalog martial = catalogs.heroes(level).martial();
+        ClassKit kit = martial.kitFor(c);
+        ItemRules rules = kit.itemRules();
+        String needle = q == null ? null : q.toLowerCase(Locale.ROOT);
+        List<ItemView> items = martial.items().items().stream()
+                .filter(item -> needle == null || item.slug().contains(needle)
+                        || item.name().toLowerCase(Locale.ROOT).contains(needle))
+                .map(item -> view(item, rules, kit.keepsSecondWeapon()))
+                .sorted(Comparator.comparingInt(ContentService::rank).thenComparing(ItemView::name))
+                .toList();
+        return new ItemsView(c, level, rules.attunement(), items);
+    }
+
+    private static ItemView view(MagicItem item, ItemRules rules, boolean secondWeapon) {
+        ItemListing listing = rules.listing(item, null);
+        List<ItemKindView> kinds = item.play().kinds().stream()
+                .map(kind -> new ItemKindView(kind.slug(), kind.label(), kind.rarity(), rules.listing(item, kind).text()))
+                .toList();
+        ItemPlace place = item.limits().place();
+        return new ItemView(item.slug(), item.name(), item.printed().type(), item.printed().rarity(), item.limits().attunement(),
+                place == null ? null : place.code(), listing.fits(), listing.needs(), listing.grade(), listing.text(),
+                kinds.isEmpty() ? null : kinds, listing.fits() ? choices(item, secondWeapon) : null);
+    }
+
+    private static ItemChoicesView choices(MagicItem item, boolean secondWeapon) {
+        if (item.play().grade() != SpellGrade.FULL) {
+            return null;
+        }
+        List<ItemEffect> effects = item.effectsOfFamily();
+        if (effects.stream().anyMatch(ItemEffect.Weapon.class::isInstance)) {
+            List<String> on = secondWeapon ? List.of(ItemChoice.MAIN, ItemChoice.SECOND) : List.of(ItemChoice.MAIN);
+            return new ItemChoicesView(on, null);
+        }
+        return effects.stream()
+                .filter(ItemEffect.IsArmor.class::isInstance)
+                .map(effect -> ((ItemEffect.IsArmor) effect).armors())
+                .filter(armors -> armors.size() > 1)
+                .findFirst()
+                .map(armors -> new ItemChoicesView(null, armors))
+                .orElse(null);
+    }
+
+    /** Where an item stands in the list: those that are played first, those the hero may not have last. */
+    private static int rank(ItemView item) {
+        if (!item.fits()) {
+            return 3;
+        }
+        return switch (item.grade()) {
+            case FULL, PARTIAL -> 0;
+            case NOT_PLAYED -> 1;
+            case NO_EFFECT -> 2;
+        };
     }
 
     public List<RoleView> roles() {

@@ -54,6 +54,14 @@ class ContentController {
         return content.feats(heroClass(heroClass), level);
     }
 
+    @GetMapping("/items")
+    ContentService.ItemsView items(
+            @RequestParam("class") String heroClass,
+            @RequestParam @Min(ContentCatalogs.LOWEST_LEVEL) @Max(ContentCatalogs.HIGHEST_LEVEL) int level,
+            @RequestParam(required = false) String q) {
+        return content.items(heroClass(heroClass), level, q);
+    }
+
     /** The class is checked here and not by annotation: the refusal then names {@code class}, not the argument. */
     private static BuildClass heroClass(String code) {
         if (!code.matches(CLASS_PATTERN)) {

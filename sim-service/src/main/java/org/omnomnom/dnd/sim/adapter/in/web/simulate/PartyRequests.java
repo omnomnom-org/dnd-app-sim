@@ -40,9 +40,12 @@ final class PartyRequests {
     private static final int MOST_SPELL_ENTRIES = 12;
     private static final int MOST_SPELLS = 40;
     private static final int MOST_FEATS = 20;
+    private static final int MOST_ITEMS = 20;
     private static final int MOST_RAISED = 3;
     /** The longest a name in a background or a feat may be; no name there is is as long. */
     private static final int LONGEST_CHOICE = 40;
+    /** The longest a name in a magic item may be. */
+    private static final int LONGEST_ITEM = 60;
 
     private PartyRequests() {}
 
@@ -151,6 +154,24 @@ final class PartyRequests {
         }
     }
 
+    /** What is chosen of one magic item. */
+    record ItemChoicesBody(
+            @Size(max = LONGEST_ITEM) String on,
+            @Size(max = LONGEST_ITEM) String base,
+            @JsonAnySetter @JsonProperty(UnreadFields.MAP_NAME) Map<String, Object> unread) {}
+
+    /** One magic item of a hero. Its names are strings, so that an unknown one is answered with what it was. */
+    record ItemBody(
+            @NotNull @Size(max = LONGEST_ITEM) String item,
+            @Valid ItemChoicesBody choices,
+            @JsonAnySetter @JsonProperty(UnreadFields.MAP_NAME) Map<String, Object> unread) {
+
+        PartyMemberSpec.ItemPick toPick() {
+            return new PartyMemberSpec.ItemPick(item, choices == null ? null : choices.on(),
+                    choices == null ? null : choices.base());
+        }
+    }
+
     record PartyMemberBody(
             @NotNull @Pattern(regexp = "build|filler") String type,
             @Size(max = 64) String id,
@@ -163,6 +184,7 @@ final class PartyRequests {
             @Size(max = MOST_SPELL_ENTRIES) List<@NotNull @Valid HeroSpellsBody> spells,
             @Valid BackgroundBody background,
             @Size(max = MOST_FEATS) List<@NotNull @Valid FeatBody> feats,
+            @Size(max = MOST_ITEMS) List<@NotNull @Valid ItemBody> items,
             @JsonAnySetter @JsonProperty(UnreadFields.MAP_NAME) Map<String, Object> unread) {
 
         private boolean isBuild() {
@@ -170,8 +192,9 @@ final class PartyRequests {
         }
 
         /**
-         * The unread fields of the member and of what it holds; a filler holds no genome, scores, spells, background or
-         * feats. A member whose type is missing or unknown is neither kind, so nothing of it is refused here: its type is what the answer names.
+         * The unread fields of the member and of what it holds; a filler holds no genome, scores, spells, background,
+         * feats or items. A member whose type is missing or unknown is neither kind, so nothing of it is refused here: its
+         * type is what the answer names.
          */
         Stream<UnreadFields.Unread> unreadUnder(String path) {
             Map<String, Object> own = new LinkedHashMap<>(unread);
@@ -183,7 +206,7 @@ final class PartyRequests {
                         ? scores
                         : Stream.concat(Stream.of(new UnreadFields.Unread(path + ".genome", genome.unread())), scores);
                 return Stream.of(Stream.of(new UnreadFields.Unread(path, own)), held, unreadInSpells(path),
-                                unreadInFeats(path))
+                                unreadInFeats(path), unreadInItems(path))
                         .flatMap(unreadOnes -> unreadOnes);
             }
             if (!"filler".equals(type)) {
@@ -203,6 +226,9 @@ final class PartyRequests {
             }
             if (feats != null) {
                 own.put("feats", feats);
+            }
+            if (items != null) {
+                own.put("items", items);
             }
             return Stream.of(new UnreadFields.Unread(path, own));
         }
@@ -236,12 +262,31 @@ final class PartyRequests {
                     : Stream.of(own, new UnreadFields.Unread(path + ".choices", feat.choices().unread()));
         }
 
+        private Stream<UnreadFields.Unread> unreadInItems(String path) {
+            if (items == null) {
+                return Stream.empty();
+            }
+            return IntStream.range(0, items.size())
+                    .filter(j -> items.get(j) != null)
+                    .boxed()
+                    .flatMap(j -> unreadInItem(path + ".items[" + j + "]", items.get(j)));
+        }
+
+        private static Stream<UnreadFields.Unread> unreadInItem(String path, ItemBody item) {
+            UnreadFields.Unread own = new UnreadFields.Unread(path, item.unread());
+            return item.choices() == null
+                    ? Stream.of(own)
+                    : Stream.of(own, new UnreadFields.Unread(path + ".choices", item.choices().unread()));
+        }
+
         /** Whether the member asks for what only a member with a level has, and names none. */
         boolean lacksItsLevel() {
             if (level != null) {
                 return false;
             }
-            return name != null || isBuild() && (role != null || abilityScores != null || !choices().isEmpty() || namesFeats());
+            return name != null
+                    || isBuild() && (role != null || abilityScores != null || !choices().isEmpty() || namesFeats()
+                            || namesItems());
         }
 
         PartyMemberSpec toSpec(String path, List<FieldError> errors) {
@@ -260,15 +305,23 @@ final class PartyRequests {
             return level == null
                     ? new PartyMemberSpec.Build(id, genome.toInput())
                     : new PartyMemberSpec.Hero(id, name, WholeNumber.Check.intOf(level), role, scores, genome.toInput(), choices(),
-                            background == null ? null : background.toPick(), picks());
+                            background == null ? null : background.toPick(), picks(), itemPicks());
         }
 
         boolean namesFeats() {
             return background != null || feats != null && !feats.isEmpty();
         }
 
+        boolean namesItems() {
+            return items != null && !items.isEmpty();
+        }
+
         private List<PartyMemberSpec.FeatPick> picks() {
             return feats == null ? List.of() : feats.stream().map(FeatBody::toPick).toList();
+        }
+
+        private List<PartyMemberSpec.ItemPick> itemPicks() {
+            return items == null ? List.of() : items.stream().map(ItemBody::toPick).toList();
         }
 
         private List<PartyMemberSpec.SpellsChoice> choices() {

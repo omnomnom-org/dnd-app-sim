@@ -141,6 +141,11 @@ public final class ClassKit {
                 new ClassTraining(training.armor(), training.weaponCategories(), weapons), plain.featureLevels());
     }
 
+    /** Whether a hero of the class may carry a second weapon it does not throw, and so hold two magic weapons. */
+    public boolean keepsSecondWeapon() {
+        return secondWeapons.kept();
+    }
+
     /** What a hero of the class and level has of a magic item. */
     public ItemRules itemRules() {
         return new ItemRules(new ClassLevel(classInfo, subclass(), level), isCaster(), spellRules());

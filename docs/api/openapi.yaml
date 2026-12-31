@@ -594,6 +594,34 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '429': { $ref: '#/components/responses/Busy' }
 
+  /api/v1/content/items:
+    get:
+      tags: [Content]
+      operationId: listItems
+      summary: Every magic item, and what a hero of one class and level gets of it.
+      parameters:
+        - name: class
+          in: query
+          required: true
+          schema: { $ref: '#/components/schemas/BuildClass' }
+        - name: level
+          in: query
+          required: true
+          description: Any level of a hero, not only a checkpoint.
+          schema: { type: integer, minimum: 1, maximum: 20 }
+        - { name: q, in: query, description: Case-insensitive name/slug substring., schema: { type: string } }
+      responses:
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '200':
+          description: >-
+            The items: those a hero of the class may have and that are played first, then those that are not played, then
+            those that do nothing in a fight, then those such a hero cannot have; by name inside each.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ItemCatalog' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '429': { $ref: '#/components/responses/Busy' }
+
   /api/v1/content/maps:
     get:
       tags: [Content]
@@ -822,14 +850,14 @@ components:
         `422 unknown-field`, one `errors[]` entry each, at most 10, the name cut to 64 characters.
 
         Some names are kept for what the simulator does not play yet, and are refused with `422 not-built-yet` and the
-        field's path: `species`, `items`, `classes`, `subclass`, `effects`, `equipment` and `notPlayed`. They are refused
-        on a member and in its `genome`; `null` and an empty list count as left out. The shapes agreed for later are
-        `items: [{item, choices: {on, damageType, base}, quantity}]` and
+        field's path: `species`, `classes`, `subclass`, `effects`, `equipment` and `notPlayed`. They are refused
+        on a member and in its `genome`; `null` and an empty list count as left out. The shape agreed for later is
         `classes: [{class, level, subclass}]` (each class once, the first is `classSlug`, the levels add up to `level`,
-        and a `subclass` beside it only without `classes`). Both stand on the member, beside `genome`.
+        and a `subclass` beside it only without `classes`), on the member, beside `genome`.
 
-        `spells`, `background` and `feats` stand on the member too and are played (see `HeroSpellsChoice`,
-        `HeroBackgroundChoice` and `HeroFeatChoice`); in `genome` they are still refused with `422 not-built-yet`.
+        `spells`, `background`, `feats` and `items` stand on the member too and are played (see `HeroSpellsChoice`,
+        `HeroBackgroundChoice`, `HeroFeatChoice` and `HeroItemChoice`); in `genome` they are still refused with
+        `422 not-built-yet`.
       additionalProperties: false
       required: [type, genome]
       properties:
@@ -848,7 +876,7 @@ components:
           minimum: 1
           maximum: 20
           description: |
-            The level of the hero. `name`, `role`, `abilityScores`, `spells`, `background` and `feats` need it
+            The level of the hero. `name`, `role`, `abilityScores`, `spells`, `background`, `feats` and `items` need it
             (`422 level-required`).
         name:
           type: string
@@ -881,6 +909,41 @@ components:
             The feats chosen. A feat of the class that is not named is the one the rules pick. Left out, `null` or
             empty: all of them.
           items: { $ref: '#/components/schemas/HeroFeatChoice' }
+        items:
+          type: [array, 'null']
+          maxItems: 20
+          description: |
+            The magic items the hero has. Each is worn or held and, if it asks for attunement, attuned. Left out, `null`
+            or empty: none. `/api/v1/optimize`, `/api/v1/evaluate` and campaigns refuse them.
+          items: { $ref: '#/components/schemas/HeroItemChoice' }
+    HeroItemChoice:
+      type: object
+      description: |
+        One magic item of the hero, by its slug of `GET /api/v1/content/items`. An item of several kinds is named by
+        the kind (`weapon-1`, not `weapon`). A magic shield puts a shield on the hero's arm. With `abilityScores` the
+        manuals and tomes are taken to be in the scores already; a belt, gauntlets, a headband or an amulet counts, so
+        give the scores without it.
+
+        What cannot be had is refused with `422`, every fault of the party at once, at most 10, together with the faults
+        of feats and of gear, each with its path (`party[1].items[0].choices.on`): `unknown-item`, `item-kind-missing`,
+        `item-attunement`, `too-many-attuned` (path `party[1].items`), `item-twice`, `item-place-taken`, `item-no-place`
+        and `item-choice`. A list longer than 20 or a string longer than 60 characters is `400 invalid-request`, a value
+        of the wrong type `400 malformed-json`, and `attuned` or `quantity` `422 unknown-field`.
+      additionalProperties: false
+      required: [item]
+      properties:
+        item: { type: string, maxLength: 60, description: 'A slug of `GET /api/v1/content/items`, or of one of its kinds.' }
+        choices:
+          type: [object, 'null']
+          additionalProperties: false
+          properties:
+            'on': { type: [string, 'null'], maxLength: 60, description: '`main` (default) or `second`; for a magic weapon only.' }
+            base:
+              type: [string, 'null']
+              maxLength: 60
+              description: >-
+                `Chain Shirt` or `Chain Mail`; for Elven Chain only. Left out: of the two, the one with the better Armor
+                Class that does not slow the hero.
     HeroBackgroundChoice:
       type: object
       description: |
@@ -1076,6 +1139,56 @@ components:
         name: { type: string }
         abilities: { type: array, items: { type: string } }
         feat: { type: string, description: The slug of the feat it brings. }
+    ItemCatalog:
+      type: object
+      description: The magic items as a hero of one class and level may have them.
+      required: [class, level, attunement, items]
+      additionalProperties: false
+      properties:
+        class: { $ref: '#/components/schemas/BuildClass' }
+        level: { type: integer, minimum: 1, maximum: 20 }
+        attunement: { type: integer, minimum: 3, description: How many items such a hero can be attuned to. }
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/ItemChoiceInfo' }
+    ItemChoiceInfo:
+      type: object
+      description: A magic item, whether a hero of the class and level asked for may have it, and how much of it is played.
+      required: [slug, name, type, rarity, attunement, fits, grade, text]
+      additionalProperties: false
+      properties:
+        slug: { type: string }
+        name: { type: string }
+        type: { type: string }
+        rarity: { type: string }
+        attunement: { type: boolean, description: Whether it asks for attunement. }
+        place:
+          type: string
+          description: Where a hero wears or holds it, one item to a place; left out for an item that takes no place.
+          examples: [cloak]
+        fits: { type: boolean, description: Whether a hero of the class and level may have it. }
+        needs: { type: string, description: Why not; left out if they may. }
+        grade: { type: string, enum: [full, partial, not-played, no-effect] }
+        text: { type: string, description: A sentence for a person to read. }
+        kinds:
+          type: array
+          description: The kinds of an item of several; a request names one of them. Left out for an item of one kind.
+          items:
+            type: object
+            required: [slug, label, rarity, text]
+            additionalProperties: false
+            properties:
+              slug: { type: string }
+              label: { type: string }
+              rarity: { type: string }
+              text: { type: string }
+        choices:
+          type: object
+          description: What a request may choose of it; left out if nothing.
+          additionalProperties: false
+          properties:
+            'on': { type: array, description: The weapons a magic weapon may be., items: { type: string, enum: [main, second] } }
+            base: { type: array, description: The armors it may be made as., items: { type: string } }
     AbilityScores:
       type: object
       description: |
@@ -1300,6 +1413,33 @@ components:
             The feats the hero has: the background's, those named, and those the rules picked for the class (not listed
             with `abilityScores`). Left out if the member named neither a background nor a feat.
           items: { $ref: '#/components/schemas/HeroFeat' }
+        items:
+          type: array
+          description: The magic items named for the hero, played or not. Left out if none was.
+          items: { $ref: '#/components/schemas/HeroItem' }
+        attacks:
+          type: array
+          description: >-
+            What the hero attacks with, the magic of the items counted. Left out if no item was named. `abilityScores`
+            holds the scores with the items.
+          items: { $ref: '#/components/schemas/HeroAttack' }
+    HeroItem:
+      type: object
+      required: [item, name, attuned]
+      additionalProperties: false
+      properties:
+        item: { type: string, description: The slug that was named. }
+        name: { type: string }
+        attuned: { type: boolean }
+        'on': { type: string, enum: [main, second], description: For a magic weapon; left out for anything else. }
+    HeroAttack:
+      type: object
+      required: [weapon, toHit, damage]
+      additionalProperties: false
+      properties:
+        weapon: { type: string }
+        toHit: { type: integer, description: What is added to the d20. }
+        damage: { type: string, examples: ['1d8+7'] }
     HeroBackground:
       type: object
       required: [slug, name]
@@ -1359,7 +1499,9 @@ components:
             magicalDiscoveries: { $ref: '#/components/schemas/ValueSource' }
     HeroFrom:
       type: object
-      description: Where each value of the hero came from; `spells` is left out for a hero that casts none.
+      description: >-
+        Where each value of the hero came from; `spells` is left out for a hero that casts none. An armor or a shield that
+        a named item brings is `user`.
       required: [abilityScores, weaponName, armorName, shield, twoHanded, fightingStyle]
       properties:
         abilityScores: { $ref: '#/components/schemas/ValueSource' }
@@ -1374,18 +1516,21 @@ components:
       description: |
         Something to know about the hero. `code` is `settled` (from the Champion's second Fighting Style on, every style
         that helps is had, whichever was named), `unusual` (a score above 20 below level 19, or armor too heavy for the
-        Strength), `role-incomplete` (with every `role`: feats, items and species are not chosen yet),
+        Strength), `role-incomplete` (with every `role`: feats, items and species are not chosen yet; `items` is left
+        out of that sentence for a hero with items named),
         `role-same-hero` (the class plays several roles with one build) or `mage-armor` (Mage Armor was cast before the
         fight and is in the Armor Class, for one level 1 slot). A hero whose member named a background or feats may also
         have `increase-lost` (a raise fell on a score at its maximum), `feat-unexplained` (a feat from `other`),
-        `no-background` and `style-already-held` (the class gives the Fighting Style of a named feat without it).
+        `no-background` and `style-already-held` (the class gives the Fighting Style of a named feat without it). A hero
+        with items may also have `item-not-worn-instead` (an armor, shield or weapon that is not played: the text says
+        what they fight with) and `armor-changed` (Elven Chain or Glamoured Studded Leather replaced a better armor).
         `field` names the field of `hero` it is about, or `role`.
       required: [field, code, text]
       properties:
         field: { type: string }
         code:
           type: string
-          enum: [settled, unusual, role-incomplete, role-same-hero, mage-armor, increase-lost, feat-unexplained, no-background, style-already-held]
+          enum: [settled, unusual, role-incomplete, role-same-hero, mage-armor, increase-lost, feat-unexplained, no-background, style-already-held, item-not-worn-instead, armor-changed]
         text: { type: string }
     HeroFidelity:
       type: object
@@ -1401,13 +1546,16 @@ components:
         For a hero with a background or feats named there is, after the features and before the spells, one entry for
         each of those feats (`of: feat`, `name` its slug), and the row of the Epic Boon is left out once the feat of
         level 19 is named. `text` and `tier` count what these feats lack by the rule for chosen spells.
+
+        For a hero with items named there is one entry for each of them (`of: item`, `name` the slug that was named),
+        after the feats and before the spells, and `text` and `tier` count what the items lack by the same rule.
       required: [tier, text, entries]
       properties:
         tier:
           type: string
           enum: [full, partial, minimal]
           description: >-
-            From the same gaps as `text`, of the class features and of the chosen spells and feats. `full`: nothing that counts in
+            From the same gaps as `text`, of the class features and of the chosen spells, feats and items. `full`: nothing that counts in
             a fight is missing. `minimal`: more big things are missing than are played. `partial`: the rest.
         text:
           type: string
@@ -1430,8 +1578,8 @@ components:
         from:
           type: string
           description: |
-            Who gave the hero the thing: `standard`, or `user` for a spell the member named. For a feat, where the hero
-            has it from: `background`, `other`, or the class.
+            Who gave the hero the thing: `standard`, or `user` for a spell or an item the member named. For a feat, where
+            the hero has it from: `background`, `other`, or the class.
         grade: { type: string, enum: [full, partial, not-played, no-effect] }
         text:
           type: string

@@ -96,6 +96,17 @@ They count in the line and the tier by the rule of the chosen spells, beside the
 A feat alone can therefore be "the only chosen feat", as a background's Magic Initiate is. The row about the Epic Boon
 steps aside once the feat of level 19 is named.
 
+### Chosen items
+
+Each item that a member names has an entry (`of`: `item`; `from`: `user`; `name`: the slug that was named), after the
+chosen feats and before the chosen spells. Its grade and text are those `GET /content/items` shows for the class and
+level, except where the hero's gear and scores make it `no-effect`: a belt for a hero that is as strong without it,
+Bracers of Defense beside armor. A War Mage's wand held with a weapon and a shield, or with a weapon in two hands, is
+`partial`, as hands are not counted.
+
+They count in the line and the tier by the same rule as the chosen feats, beside them: a third or more `not-played` is
+one big gap, "N of the M chosen magic items", named after that of the feats and before that of the spells.
+
 ## What favours every hero
 
 These are in no hero's entries, and each gives a hero more than it has at the table:
