@@ -11,6 +11,7 @@ import java.util.stream.Stream;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.FeatureFactory;
+import org.omnomnom.dnd.sim.domain.combat.HeroHabits;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.content.BuildProgression;
@@ -80,9 +81,12 @@ public final class ClassKit {
     /** What a class casts as a standard hero has it, and the rules of choosing otherwise. */
     private record Spellcraft(Magic standard, SpellRules rules) {}
 
+    /** What the class table gives at the level, and the habits the hero is built with. */
+    private record Table(BuildProgression progression, HeroHabits habits) {}
+
     private final ClassInfo classInfo;
     private final int level;
-    private final BuildProgression progression;
+    private final Table table;
     private final Spellcraft spellcraft;
     private final Magic magic;
     private final List<ArmorInfo> armors;
@@ -90,11 +94,11 @@ public final class ClassKit {
     private final HeroChoices choices;
     private final HeroItems items;
 
-    private ClassKit(ClassInfo classInfo, int level, BuildProgression progression, Spellcraft spellcraft, List<ArmorInfo> armors,
+    private ClassKit(ClassInfo classInfo, int level, Table table, Spellcraft spellcraft, List<ArmorInfo> armors,
             SecondWeapons secondWeapons, HeroChoices choices) {
         this.classInfo = classInfo;
         this.level = level;
-        this.progression = progression;
+        this.table = table;
         this.spellcraft = spellcraft;
         this.magic = spellcraft.standard().chosen(spellcraft.rules(), choices.spells());
         this.armors = List.copyOf(armors);
@@ -105,6 +109,14 @@ public final class ClassKit {
 
     /** Resolve the kit of a class at a hero level. Throws if the class is unknown. */
     public static ClassKit load(ContentSource source, String classSlug, int level) {
+        return load(source, classSlug, level, HeroHabits.STANDARD);
+    }
+
+    /**
+     * The same with these habits instead of the standard ones: for tests and measurements, as nothing a person asks for
+     * reaches it.
+     */
+    public static ClassKit load(ContentSource source, String classSlug, int level, HeroHabits habits) {
         ClassInfo classInfo = source.classInfo(classSlug);
         ClassLevel of = new ClassLevel(classInfo, SUBCLASS.get(classSlug), level);
         CasterPackage casterPackage = CasterPackages.of(source, of);
@@ -117,13 +129,13 @@ public final class ClassKit {
         List<ArmorInfo> armors = ArmorChoice.CATALOG.stream().map(source::armor).toList();
         Magic magic = new Magic(casterPackage, gish, CasterPackages.alwaysPreparedSpells(source, of));
         Spellcraft spellcraft = new Spellcraft(magic, SpellRules.of(source, of, casterPackage, gish));
-        return new ClassKit(classInfo, level, progression, spellcraft, armors, SecondWeapons.load(source, classSlug),
-                new HeroChoices(null));
+        return new ClassKit(classInfo, level, new Table(progression, habits), spellcraft, armors,
+                SecondWeapons.load(source, classSlug), new HeroChoices(null));
     }
 
     /** The same kit for one hero a person put together: everything a hero of the class has, but for what it chose. */
     public ClassKit with(HeroChoices own) {
-        return new ClassKit(classInfo, level, progression, spellcraft, armors, secondWeapons, own);
+        return new ClassKit(classInfo, level, table, spellcraft, armors, secondWeapons, own);
     }
 
     /**
@@ -223,6 +235,11 @@ public final class ClassKit {
         return level;
     }
 
+    /** The habits the kit builds its heroes with. */
+    public HeroHabits habits() {
+        return table.habits();
+    }
+
     /** The SRD subclass a hero of the class takes. */
     public String subclass() {
         return SUBCLASS.get(classInfo.slug());
@@ -230,7 +247,7 @@ public final class ClassKit {
 
     /** The class table's values at the level; all zero for a caster, whose abilities come from its package. */
     public BuildProgression progression() {
-        return progression;
+        return table.progression();
     }
 
     /** Whether heroes of the class are built from a fixed spell and gear package. */
@@ -422,7 +439,8 @@ public final class ClassKit {
                     .id(id).side(side).subclass(subclass())
                     .secondWeapon(monkSecondWeapon())
                     .unarmoredDefense(UnarmoredDefense.MONK)
-                    .progression(progression)
+                    .progression(table.progression())
+                    .habits(table.habits())
                     .position(position)
                     .featGrants(featGrants())
                     .items(carried())
@@ -446,7 +464,8 @@ public final class ClassKit {
                 .secondWeapon(secondWeapons.beside(loadout.weapon(), loadout.shield()))
                 .twoHanded(loadout.twoHanded())
                 .shield(loadout.shield())
-                .progression(progression)
+                .progression(table.progression())
+                .habits(table.habits())
                 .position(position)
                 .featGrants(featGrants())
                 .items(carried());
@@ -485,6 +504,7 @@ public final class ClassKit {
                 .shortRestSlots(pkg.shortRestSlots()).extraHp(pkg.extraHp())
                 .unarmoredAcAbility(pkg.unarmoredAcAbility())
                 .mageArmor(pkg.mageArmor())
+                .habits(table.habits())
                 .position(position)
                 .build());
     }
@@ -516,8 +536,8 @@ public final class ClassKit {
      * Dexterity or Strength, whichever is better (finesse).
      */
     private WeaponInfo monkUnarmedStrike() {
-        return new WeaponInfo(WeaponInfo.UNARMED_STRIKE, WeaponInfo.Category.SIMPLE, AttackKind.MELEE, 1, progression.martialArtsDie(),
-                DamageType.BLUDGEONING, EnumSet.of(WeaponProperty.FINESSE), null, null, null, null);
+        return new WeaponInfo(WeaponInfo.UNARMED_STRIKE, WeaponInfo.Category.SIMPLE, AttackKind.MELEE, 1,
+                table.progression().martialArtsDie(), DamageType.BLUDGEONING, EnumSet.of(WeaponProperty.FINESSE), null, null, null, null);
     }
 
     private SecondWeapon monkSecondWeapon() {
@@ -529,7 +549,7 @@ public final class ClassKit {
      * or Monk weapons", which are the "Simple Melee weapons" and the Martial ones with the Light property. A dagger deals less.
      */
     private WeaponInfo asMonkWeapon(WeaponInfo weapon) {
-        return new WeaponInfo(weapon.name(), weapon.category(), weapon.range(), 1, progression.martialArtsDie(), weapon.damageType(),
-                weapon.properties(), null, null, weapon.rangeNormalFt(), weapon.rangeLongFt());
+        return new WeaponInfo(weapon.name(), weapon.category(), weapon.range(), 1, table.progression().martialArtsDie(),
+                weapon.damageType(), weapon.properties(), null, null, weapon.rangeNormalFt(), weapon.rangeLongFt());
     }
 }
