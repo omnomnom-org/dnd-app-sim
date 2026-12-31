@@ -11,11 +11,13 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
+import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.content.feature.HellishRebukeFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.RageFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.StonesEnduranceFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.StormsThunderFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.UncannyDodgeFeature;
+import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.Condition;
@@ -283,6 +285,23 @@ class ReactionTraitsTest {
 
         assertThat(answers(skirmish)).isEmpty();
         assertThat(tiefling.resourceCount(HellishRebukeFeature.ID)).isOne();
+    }
+
+    /** With a slot for it left they could still cast Shield at the next hit, and with none they could not. */
+    @ParameterizedTest
+    @CsvSource({"1, 0", "0, 1"})
+    void aCasterKeepsTheirReactionWhileTheyCanStillCastShield(int slots, int answered) {
+        SpellcastingSpec shield = new SpellcastingSpec(Ability.INT, List.of(new SpellcastingSpec.Slot(1, slots)), List.of(),
+                List.of(SpellCatalog.SHIELD), false);
+        for (Feature gift : List.of(new StormsThunderFeature(), new HellishRebukeFeature(DC))) {
+            Combatant hero = hero(HP, 14, b -> b.spellcasting(shield), gift);
+            Combatant foe = foe();
+            Skirmish skirmish = Skirmish.on(OPEN, hero, foe);
+
+            deal(skirmish, foe, hero, 5);
+
+            assertThat(answers(skirmish)).hasSize(answered);
+        }
     }
 
     @Test

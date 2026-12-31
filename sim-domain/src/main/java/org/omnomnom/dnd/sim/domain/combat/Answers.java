@@ -13,6 +13,9 @@ import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
  * everybody it catches, and the event that tells of it. So whoever makes one of those makes it {@link #after within this},
  * and those who were hurt answer in the order in which they were. Damage that comes by no such way is answered at once.
  * What is dealt in answer is not answered.
+ *
+ * <p>A creature that can still cast a Shield keeps its Reaction for that: whoever strikes back after one hit has nothing to
+ * put up against the next.
  */
 final class Answers {
 
@@ -73,11 +76,12 @@ final class Answers {
         answering = false;
     }
 
-    /** The first way {@code hurt} has of striking back, if it can still take its Reaction and the other is still there. */
+    /** The first way {@code hurt} has of striking back, if it has its Reaction to spare and the other is still there. */
     private void answer(Hurt hurt) {
         Combatant self = hurt.who();
         Combatant source = hurt.by();
-        if (source.dead() || source.isAway() || !Conditions.canReact(self) || !ctx.reactions().available(self)) {
+        boolean spare = Conditions.canReact(self) && ctx.reactions().available(self) && !HitReactions.hasAWardAtHand(self);
+        if (source.dead() || source.isAway() || !spare) {
             return;
         }
         int distanceFt = ctx.distanceFt(self, source);

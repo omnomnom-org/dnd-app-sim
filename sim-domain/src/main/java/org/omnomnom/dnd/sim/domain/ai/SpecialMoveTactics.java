@@ -9,6 +9,7 @@ import org.omnomnom.dnd.sim.domain.combat.Conditions;
 import org.omnomnom.dnd.sim.domain.combat.SpecialMove;
 import org.omnomnom.dnd.sim.domain.combat.TurnApi;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
+import org.omnomnom.dnd.sim.domain.grid.GridMath;
 import org.omnomnom.dnd.sim.domain.grid.Landing;
 
 /**
@@ -17,7 +18,8 @@ import org.omnomnom.dnd.sim.domain.grid.Landing;
  * <p><b>A charge or a teleport</b> is for a turn on which the creature could attack nobody by walking ({@link #comeWithin}): no
  * opponent is in hand, as {@link MovementTactics#weaponTarget} has it. A creature that can walk up to somebody else attacks that
  * one and keeps the move. A charge is made whether or not it then brings anybody in reach, as long as it makes the walk longer. A teleport is made only to a cell
- * from which it does; a hero's (Cloud's Jaunt, Misty Step) also to one from which its walk then does. One that costs the action leaves no attack this turn; the creature then stands where the next turn needs
+ * from which it does; a hero's (Cloud's Jaunt, Misty Step) also to one from which its walk then does, and a hero jumps only
+ * while no friend of it stands or one is beside an opponent already: ahead of them it would be alone with everybody. One that costs the action leaves no attack this turn; the creature then stands where the next turn needs
  * it.
  *
  * <p><b>A Dash for a Bonus Action</b> (a monk's, a rogue's, a vampire spawn's, an orc's) is for the same turn, by a creature that
@@ -33,6 +35,8 @@ import org.omnomnom.dnd.sim.domain.grid.Landing;
  * of a save action does not wait for it either: the creature closes in for a breath on foot.
  */
 final class SpecialMoveTactics {
+
+    private static final int BESIDE_FT = 5;
 
     private SpecialMoveTactics() {}
 
@@ -72,6 +76,12 @@ final class SpecialMoveTactics {
                 && api.self().features().stream().anyMatch(f -> f.dashesForABonusAction(api.self()));
     }
 
+    /** Whether no friend stands, or one is within 5 feet of an opponent already. */
+    private static boolean jumpsNobodyAhead(TurnApi api) {
+        return api.allies().isEmpty() || api.allies().stream().anyMatch(friend -> api.enemies().stream()
+                .anyMatch(foe -> GridMath.distanceFt(friend.position(), foe.position(), api.grid().cellFt()) <= BESIDE_FT));
+    }
+
     /**
      * Teleport to the nearest cell from which {@code target} is within {@code rangeFt}, if there is one and the engine allows it.
      * One that {@link SpecialMove.Teleport#walksOn walks on} also jumps, where there is no such cell, to the nearest one from which
@@ -79,6 +89,9 @@ final class SpecialMoveTactics {
      */
     private static boolean teleports(
             TurnApi api, MovementTactics moves, SpecialMove.Teleport teleport, Combatant target, int rangeFt) {
+        if (teleport.walksOn() && !jumpsNobodyAhead(api)) {
+            return false;
+        }
         Cell from = api.self().position();
         Optional<Cell> landing = Landing.nearest(api.passage(), from, teleport.rangeFt(), target.position(), rangeFt)
                 .or(() -> teleport.walksOn() ? moves.landingToWalkFrom(teleport.rangeFt(), target, rangeFt) : Optional.empty());

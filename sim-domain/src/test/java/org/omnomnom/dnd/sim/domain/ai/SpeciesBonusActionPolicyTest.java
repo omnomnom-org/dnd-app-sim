@@ -7,6 +7,8 @@ import java.util.List;
 import java.util.Objects;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
@@ -172,7 +174,7 @@ class SpeciesBonusActionPolicyTest {
     void aGoliathJumpsToAnEnemyThatItCouldNotReachByWalkingAndAttacks() {
         Combatant goliath = goliath(2);
 
-        assertThat(turn(goliath, friend(), brute(10))).containsExactly(JAUNT_NAME, SWORD_NAME);
+        assertThat(turn(goliath, brute(10))).containsExactly(JAUNT_NAME, SWORD_NAME);
         assertThat(goliath.resourceCount(ResourceIds.GIANT_ANCESTRY)).isEqualTo(1);
     }
 
@@ -181,8 +183,8 @@ class SpeciesBonusActionPolicyTest {
     void aGoliathJumpsNoFartherThanItsWalkThenNeeds() {
         Combatant goliath = goliath(2);
 
-        assertThat(turn(goliath, friend(), brute(12))).containsExactly(JAUNT_NAME, SWORD_NAME);
-        assertThat(turn(goliath(2), friend(), brute(15))).doesNotContain(JAUNT_NAME, SWORD_NAME);
+        assertThat(turn(goliath, brute(12))).containsExactly(JAUNT_NAME, SWORD_NAME);
+        assertThat(turn(goliath(2), brute(15))).doesNotContain(JAUNT_NAME, SWORD_NAME);
     }
 
     @Test
@@ -212,7 +214,28 @@ class SpeciesBonusActionPolicyTest {
         Grid rough = Grid.builder(40, 30).fillRect(17, 0, 5, 30, false, true).build();
         Combatant goliath = goliath(2);
 
-        assertThat(turnOn(rough, goliath, friend(), brute(12))).doesNotContain(JAUNT_NAME, SWORD_NAME);
+        assertThat(turnOn(rough, goliath, brute(12))).doesNotContain(JAUNT_NAME, SWORD_NAME);
+        assertThat(goliath.resourceCount(ResourceIds.GIANT_ANCESTRY)).isEqualTo(2);
+    }
+
+    /** The friend stands beside the enemy, or a square farther off. */
+    @ParameterizedTest
+    @CsvSource({"1, 1", "2, 2"})
+    void withFriendsStandingAGoliathWaitsForOneToBeBesideAnEnemy(int squaresOff, int usesLeft) {
+        Combatant goliath = goliath(2);
+        Combatant friend = creature("friend", Side.PARTY, new Cell(HERE.x() + 10, HERE.y() + squaresOff));
+
+        turn(goliath, friend, brute(10));
+
+        assertThat(goliath.resourceCount(ResourceIds.GIANT_ANCESTRY)).isEqualTo(usesLeft);
+    }
+
+    @Test
+    void aGoliathDoesNotJumpAheadOfFriendsThatAreAtNobody() {
+        Combatant goliath = goliath(2);
+
+        turn(goliath, friend(), brute(10));
+
         assertThat(goliath.resourceCount(ResourceIds.GIANT_ANCESTRY)).isEqualTo(2);
     }
 

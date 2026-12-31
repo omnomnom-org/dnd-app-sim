@@ -34,12 +34,14 @@ public record SpeciesRules(String classSlug, int level, boolean caster) {
     private static final String NOT_CAST = "%s %s not cast here.";
     /** When a teleport of a Bonus Action is made. */
     private static final String STEPS = " on a turn on which they would attack with a weapon and could reach nobody by walking, to"
-            + " where they then can, walking on from there if they need to. They never use it to get away from anybody.";
+            + " where they then can, walking on from there if they need to. While friends of theirs stand, they wait until one of them"
+            + " is beside an enemy. They never use it to get away from anybody.";
+    private static final String SHIELD_FIRST = " If they can cast Shield, they keep their Reaction for it while a spell slot is left.";
     /** What is said of each spell of a lineage or a legacy that everybody casts, whose cantrips and slots they need not. */
     private static final Map<String, String> CAST = Map.of(
             "Hellish Rebuke",
             "Once between Long Rests they cast Hellish Rebuke, never with a spell slot, at the first damage from a creature that"
-                    + " they see within 60 feet and that Fire hurts.",
+                    + " they see within 60 feet and that Fire hurts." + SHIELD_FIRST,
             "Misty Step",
             "Once between Long Rests they cast Misty Step, never with a spell slot: with their Bonus Action they teleport up to 30"
                     + " feet" + STEPS,
@@ -276,7 +278,7 @@ public record SpeciesRules(String classSlug, int level, boolean caster) {
             case STONES_ENDURANCE -> full(name, ("When damage is large enough for it, or would drop them, they take 1d12 plus their"
                     + " Constitution modifier less of it with their Reaction, %s.").formatted(timesADay()));
             case STORMS_THUNDER -> full(name, ("The first time in a round that a creature within 60 feet hurts them while their"
-                    + " Reaction is free, they deal it 1d8 Thunder damage, %s.").formatted(timesADay()));
+                    + " Reaction is free, they deal it 1d8 Thunder damage, %s." + SHIELD_FIRST).formatted(timesADay()));
             default -> throw new IllegalArgumentException("no gift of the giants: " + gift);
         };
     }

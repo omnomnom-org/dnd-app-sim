@@ -154,8 +154,8 @@ class SpeciesRulesTest {
         "HIGH_ELF, 1, NO_EFFECT, 'Their cantrip, Prestidigitation, does nothing in a fight.'",
         "HIGH_ELF, 5, PARTIAL, 'Their cantrip, Prestidigitation, does nothing in a fight. Once between Long Rests they cast Misty Step, never with a spell slot: with their Bonus Action"
                 + " they teleport up to 30 feet on a turn on which they would attack with a weapon and could reach nobody by"
-                + " walking, to where they then can, walking on from there if they need to. They never use it to get away from"
-                + " anybody. Detect Magic is not cast here.'"})
+                + " walking, to where they then can, walking on from there if they need to. While friends of theirs stand, they wait"
+                + " until one of them is beside an enemy. They never use it to get away from anybody. Detect Magic is not cast here.'"})
     void aDrowAndAHighElfByTheirSpells(SpeciesOption option, int level, SpellGrade grade, String text) {
         SpeciesTrait lineage = trait(new SpeciesRules("fighter", level, false), option, "Elven Lineage");
 
@@ -172,7 +172,8 @@ class SpeciesRulesTest {
         "INFERNAL, 1, 'Their Resistance to Fire damage is played. They have Fire Bolt. With no spells of their own they would"
                 + " do less with it than with a weapon, so they do not cast it.'",
         "INFERNAL, 5, 'Their Resistance to Fire damage is played. Once between Long Rests they cast Hellish Rebuke, never with a"
-                + " spell slot, at the first damage from a creature that they see within 60 feet and that Fire hurts. They have"
+                + " spell slot, at the first damage from a creature that they see within 60 feet and that Fire hurts. If they can cast"
+                + " Shield, they keep their Reaction for it while a spell slot is left. They have"
                 + " Fire Bolt. With no spells of their own they would do less with it than with a weapon, so they do not cast it."
                 + " Darkness is not cast here.'"})
     void aTieflingIsToldTheSpellsOfItsLegacyByItsLevel(SpeciesOption legacy, int level, String text) {

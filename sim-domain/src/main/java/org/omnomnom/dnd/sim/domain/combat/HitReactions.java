@@ -4,6 +4,7 @@ import java.util.EnumSet;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
+import java.util.stream.Stream;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
@@ -56,11 +57,21 @@ final class HitReactions {
         if (!target.canCastSpells() || !canReact(target)) {
             return Optional.empty();
         }
-        return target.spells().stream()
+        return wardsAtHand(target)
                 .filter(spell -> spell.kind() instanceof SpellKind.Ward(int acBonus) && total < target.effectiveAc() + acBonus)
-                .filter(spell -> !target.handsAreFullFor(spell) && slotFor(target, spell).isPresent())
                 .filter(spell -> ctx.ownTurnOf(target).map(TurnResources::sparesASlot).orElse(true))
                 .findFirst();
+    }
+
+    /** Whether the creature can still put up a ward with a Reaction: it may cast and has one with a slot and a hand for it. */
+    static boolean hasAWardAtHand(Combatant creature) {
+        return creature.canCastSpells() && wardsAtHand(creature).findAny().isPresent();
+    }
+
+    private static Stream<Spell> wardsAtHand(Combatant target) {
+        return target.spells().stream()
+                .filter(spell -> spell.kind() instanceof SpellKind.Ward)
+                .filter(spell -> !target.handsAreFullFor(spell) && slotFor(target, spell).isPresent());
     }
 
     /**

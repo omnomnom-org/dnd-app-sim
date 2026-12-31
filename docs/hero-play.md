@@ -311,8 +311,9 @@ beside it no longer Dashes away to bring a spell that starts from itself to bear
 A goliath's Cloud's Jaunt and a high elf's Misty Step are used as a monster's teleport is, on a turn on which the creature
 would attack with a weapon and no walk it accepts brings it to anybody. Unlike a monster, the hero also jumps to a cell
 from which it still has to walk, as far as its movement then takes it; it jumps to the nearest cell from which it gets
-there. It never jumps away from anybody, and a use is not spent where no cell would do. Misty Step is a spell: it is
-logged as one, a raging barbarian does not cast it, and it takes no spell slot.
+there. While a friend of it stands it jumps only once a friend is within 5 feet of an enemy (a choice): ahead of them it
+would be alone with everybody. It never jumps away from anybody, and a use is not spent where no cell would do. Misty
+Step is a spell: it is logged as one, a raging barbarian does not cast it, and it takes no spell slot.
 
 ### Adrenaline Rush
 
@@ -578,6 +579,8 @@ and a spell's (`HitReactions`):
 - **The first hit of a round is the one** (a choice). A rogue does not wait for a harder blow, for nobody knows whether one comes, and has no
   opportunity attack after it. A hit whose damage the target is
   immune to takes no Reaction. What of the hit is no damage (a poison, a grip) comes all the same.
+- **A hero who can still cast Shield keeps the Reaction for it** (a choice), and strikes back with neither Storm's Thunder
+  nor Hellish Rebuke until no slot is left for Shield.
 - **The order of the damage is not the book's.** The dodge and the deflection come after Resistance and Vulnerability here. By the book, as
   remembered, what lowers an attack's damage comes first, Resistance second and Vulnerability third. It makes no difference today, for no rogue
   or monk resists anything; it has to be turned before one does: a monk that takes 12 off a hit for 28 and resists it is left with 8 by the book, and with 2 here.
