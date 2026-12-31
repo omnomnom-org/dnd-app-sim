@@ -1449,6 +1449,14 @@ components:
         roundCap: { type: integer, minimum: 1, maximum: 100, default: 50 }
         includeLog: { type: boolean, default: false }
         logRun: { type: integer, minimum: 0, default: 0, description: Index of the run whose log is returned. }
+        story:
+          type: boolean
+          default: false
+          description: |
+            Whether the answer also counts, over all runs, how the fights ended, how many rounds they took and what became
+            of every turn: `story`. It changes nothing else of the answer and nothing of the fights. Anything but `true`,
+            `false` or `null` is `400`. With it, a party member whose `id` is the slug of a monster in the fight is
+            `422 duplicate-id`.
     Challenge:
       type: object
       additionalProperties: false
@@ -1826,6 +1834,85 @@ components:
           oneOf:
             - $ref: '#/components/schemas/CombatLog'
             - { type: 'null' }
+        story:
+          $ref: '#/components/schemas/Story'
+          description: Only for a request with `story` true.
+    Story:
+      type: object
+      additionalProperties: false
+      description: |
+        What the fights of a request came to, counted over all of its runs. Every number is a sum over the fights, except
+        `rounds.min` and `rounds.max`, so that the stories of several requests for one matchup add up field by field.
+      required: [ladder, rounds, endedIn, nodes]
+      properties:
+        ladder:
+          type: array
+          minItems: 6
+          maxItems: 6
+          items: { type: integer, minimum: 0 }
+          description: |
+            How many fights ended on each of six steps, best for the party first: (0) won with every hero above 0 Hit
+            Points; (1) won with somebody at 0 and nobody dead; (2) won with somebody dead; (3) not over when the round cap
+            was reached; (4) lost with at least one hero alive, at 0 Hit Points; (5) lost with every hero dead. The six add
+            up to `runs`, the first three to the fights won.
+        rounds:
+          type: object
+          additionalProperties: false
+          description: Rounds begun, summed over the fights, and of the shortest and the longest of them.
+          required: [sum, min, max]
+          properties:
+            sum: { type: integer, minimum: 0 }
+            min: { type: integer, minimum: 0 }
+            max: { type: integer, minimum: 0 }
+        endedIn:
+          type: object
+          additionalProperties: false
+          description: |
+            For the fights the party `won`, `lost` and those `undecided` at the round cap, how many ended in which round,
+            keyed by the round.
+          required: [won, lost, undecided]
+          properties:
+            won: { type: object, additionalProperties: { type: integer, minimum: 1 } }
+            lost: { type: object, additionalProperties: { type: integer, minimum: 1 } }
+            undecided: { type: object, additionalProperties: { type: integer, minimum: 1 } }
+        nodes:
+          type: object
+          description: |
+            A node for every hero, keyed by its `id`, party first; then one for each kind of monster, keyed by its slug,
+            with the monsters of that kind summed.
+          additionalProperties: { $ref: '#/components/schemas/StoryNode' }
+    StoryNode:
+      type: object
+      additionalProperties: false
+      description: |
+        A hero, or the monsters of one kind. A turn has *come* each time the order reaches a creature while the fight goes
+        on. Each turn that came is one of six kinds, so that `attacked + helpedOnly + other + lost + down + dead = came`.
+        What a creature does outside its own turn (a legendary action, a reaction, an opportunity attack) is never a turn.
+      required: [came, acted, attacked, helpedOnly, helped, other, lost, down, dead, struckBack, wentDownFights,
+                 firstDownRoundSum, downBeforeFirstTurnFights, broughtDown, fallen, hpLost, firstTurn]
+      properties:
+        came: { type: integer, minimum: 0 }
+        acted: { type: integer, minimum: 0, description: '`attacked + helpedOnly + other`.' }
+        attacked: { type: integer, minimum: 0, description: 'Turns acted with a deed aimed at an opponent, whether it hit, missed or was saved against.' }
+        helpedOnly: { type: integer, minimum: 0, description: 'Turns acted that helped a companion and attacked nobody.' }
+        helped: { type: integer, minimum: 0, description: 'Turns acted that helped a companion, whatever else they did.' }
+        other: { type: integer, minimum: 0, description: 'Turns acted that did neither: a move, a Dash, something for the creature itself alone.' }
+        lost: { type: integer, minimum: 0, description: 'Turns a condition took, or that did nothing but try to shake one off.' }
+        down: { type: integer, minimum: 0, description: 'Turns that came to a creature at 0 Hit Points, or in which it fell before it could act.' }
+        dead: { type: integer, minimum: 0, description: Turns that came to a dead creature. }
+        struckBack: { type: integer, minimum: 0, description: 'Turns, all of them in `attacked`, in which it hurt an opponent that had hurt it since its own previous turn.' }
+        wentDownFights: { type: integer, minimum: 0, description: 'Fights in which it (one of them) was brought to 0 Hit Points or killed.' }
+        firstDownRoundSum: { type: integer, minimum: 0, description: 'The round in which that happened first, summed over those fights.' }
+        downBeforeFirstTurnFights: { type: integer, minimum: 0, description: 'Fights in which it (one of them) was brought to 0 before it had acted once.' }
+        broughtDown: { type: integer, minimum: 0, description: 'Opponents that its damage brought to 0 Hit Points or killed: monsters killed, for a hero; heroes downed, for a monster.' }
+        fallen: { type: integer, minimum: 0, description: 'How often it, or one of its kind, was brought to 0 Hit Points or killed, by whatever.' }
+        hpLost: { type: integer, minimum: 0, description: 'Hit Points it really lost, temporary ones included, after resistance; never more than it had.' }
+        firstTurn:
+          type: array
+          minItems: 6
+          maxItems: 6
+          items: { type: integer, minimum: 0 }
+          description: 'For each step of `ladder`, the fights in which it (one of them) acted at least once.'
 
     # ---- combat events ----------------------------------------------------
     CombatEvent:
