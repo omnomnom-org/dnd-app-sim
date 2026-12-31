@@ -1902,7 +1902,7 @@ components:
           items: { $ref: '#/components/schemas/Cell' }
     GroundLiftedEvent:
       type: object
-      description: 'Ground that was laid is as it was before: the concentration that held it ended.'
+      description: 'Ground that was laid is as it was before: the concentration that held it ended, or its time ran out.'
       required: [kind, source, name]
       properties:
         kind: { const: groundLifted }

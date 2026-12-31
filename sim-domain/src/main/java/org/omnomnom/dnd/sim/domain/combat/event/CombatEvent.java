@@ -122,7 +122,7 @@ public sealed interface CombatEvent {
         }
     }
 
-    /** Ground that was laid is as it was before, because the concentration that held it ended. */
+    /** Ground that was laid is as it was before: the concentration that held it ended, or its time ran out. */
     record GroundLifted(String source, String name) implements CombatEvent {}
 
     /**

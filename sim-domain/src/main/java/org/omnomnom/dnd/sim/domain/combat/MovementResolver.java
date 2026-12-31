@@ -55,9 +55,10 @@ final class MovementResolver {
      *       yet keep their reactions; and so it is for a mover that a strike pushed or pulled off the cell.</li>
      *   <li><b>The step.</b> The mover is on the next cell and has paid for it. A hold between it and another creature
      *       breaks if the two are now too far apart.</li>
-     *   <li><b>Entering.</b> Nothing happens yet. A reaction to a creature that comes into a reach (Polearm Master)
-     *       belongs here, with the mover on the cell stepped onto, followed by the same check that it still moves.
-     *       So does what happens when a move ends (the nalfeshnee's Pursuit), after the last step.</li>
+     *   <li><b>Entering.</b> Ground that hurts does its damage for the cell stepped onto, followed by the same check
+     *       that it still moves. A reaction to a creature that comes into a reach (Polearm Master) belongs here too,
+     *       with the mover on that cell, and what happens when a move ends (the nalfeshnee's Pursuit) after the last
+     *       step.</li>
      * </ol>
      *
      * <p>A mover whose walk ends on a cell another creature occupies is put back on the latest cell of its walk that
@@ -190,9 +191,9 @@ final class MovementResolver {
          * becomes able to react because of a strike on this very step (the mover's concentration breaks and frees it)
          * does not strike on it, though the step leaves its reach; it may on a later step that leaves its reach.
          *
-         * <p>Neither the threats nor the passage depends on where the mover stands, and nothing but a strike changes
-         * them on the way. So working them out after each step that had a strike gives every step what working them
-         * out at its start would.
+         * <p>Neither the threats nor the passage depends on where the mover stands, and nothing but a strike or the
+         * damage of the ground changes them on the way. So working them out after each step that had either gives every
+         * step what working them out at its start would.
          */
         private Passage passage;
         private List<Reach> reaches;
