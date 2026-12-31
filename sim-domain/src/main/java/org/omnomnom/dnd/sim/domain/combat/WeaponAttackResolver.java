@@ -126,6 +126,7 @@ final class WeaponAttackResolver {
 
         // Judged before the damage lands: a target that drops, or uses its Reaction on the damage, can parry nothing.
         AttackBoosts judged = boosts.judgedBy(result, total -> reactions.letsThrough(target, profile.kind(), total));
+        target.learnsMagicOf(self, profile);
         boolean crit = result.crit() || Conditions.isAutoCritTarget(target, within5);
         WeaponHit hit = new WeaponHit(self, target, profile, crit, adv, situation, source, turn);
         DamageApplier.Landed landed = damage.landHit(self, target, hit.rollDamage(ctx).less(offDamage(self, target, profile)));

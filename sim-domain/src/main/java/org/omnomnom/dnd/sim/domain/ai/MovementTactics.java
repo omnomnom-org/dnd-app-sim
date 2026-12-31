@@ -14,6 +14,7 @@ import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.Conditions;
 import org.omnomnom.dnd.sim.domain.combat.Threat;
 import org.omnomnom.dnd.sim.domain.combat.TurnApi;
+import org.omnomnom.dnd.sim.domain.combat.WeaponKnowledge;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.Picks;
 import org.omnomnom.dnd.sim.domain.grid.Approach;
@@ -212,7 +213,9 @@ final class MovementTactics {
         double expected = 0;
         for (Threat threat : threats) {
             if (leaves(route, threat.zone(), grid)) {
-                expected += Footing.chanceToHit(threat.weapon().attackBonus(), walker) * threat.weapon().averageDamageTo(walker);
+                int unseen = WeaponKnowledge.unseenBonus(threat.creature(), threat.weapon(), walker);
+                expected += Footing.chanceToHit(threat.weapon().attackBonus() - unseen, walker)
+                        * Math.max(0, threat.weapon().averageDamageTo(walker) - unseen);
             }
         }
         return expected;

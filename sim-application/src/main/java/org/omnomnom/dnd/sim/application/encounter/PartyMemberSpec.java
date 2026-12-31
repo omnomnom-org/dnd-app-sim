@@ -27,25 +27,33 @@ public sealed interface PartyMemberSpec {
      * @param background the background named, or null
      * @param feats the feats named; empty for none
      * @param baseScores the scores the hero was created with, in the place of the array of its build, or null
+     * @param items the magic items named; empty for none
      */
     record Hero(String id, String name, int level, Role role, AbilityScores abilityScores, GenomeInput genome,
-            List<SpellsChoice> spells, BackgroundPick background, List<FeatPick> feats, AbilityScores baseScores)
+            List<SpellsChoice> spells, BackgroundPick background, List<FeatPick> feats, AbilityScores baseScores,
+            List<ItemPick> items)
             implements PartyMemberSpec {
 
         public Hero {
             spells = spells == null ? List.of() : List.copyOf(spells);
             feats = feats == null ? List.of() : List.copyOf(feats);
+            items = items == null ? List.of() : List.copyOf(items);
         }
 
         /** A hero who names no background and no feats. */
         public Hero(String id, String name, int level, Role role, AbilityScores abilityScores, GenomeInput genome,
                 List<SpellsChoice> spells) {
-            this(id, name, level, role, abilityScores, genome, spells, null, List.of(), null);
+            this(id, name, level, role, abilityScores, genome, spells, null, List.of(), null, List.of());
         }
 
         /** A hero who casts the standard spells and names no background and no feats. */
         public Hero(String id, String name, int level, Role role, AbilityScores abilityScores, GenomeInput genome) {
             this(id, name, level, role, abilityScores, genome, List.of());
+        }
+
+        /** Whether a magic item was named. */
+        boolean namesItems() {
+            return !items.isEmpty();
         }
 
         /** Whether a background or a feat was named. */
@@ -81,6 +89,15 @@ public sealed interface PartyMemberSpec {
             raise = raise == null ? List.of() : List.copyOf(raise);
         }
     }
+
+    /**
+     * One magic item named for a hero, as it was sent: nothing of it is checked yet.
+     *
+     * @param item the item, or one of its kinds
+     * @param on which weapon a magic weapon is, or null
+     * @param base the armor the item is made as, or null
+     */
+    record ItemPick(String item, String on, String base) {}
 
     /**
      * The spells chosen for one class of a hero.

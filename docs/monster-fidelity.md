@@ -1271,6 +1271,24 @@ Dodge, Deflect Attacks](hero-play.md#a-reaction-to-a-hit)). Once a Shield is up 
 counts, and a creature that has used its Reaction threatens nobody who walks past it. How near a creature goes is settled by
 the attacks that deal most when they hit. And nobody goes for the one that is easiest to hit for that alone.
 
+### What a creature knows of a weapon
+
+Nothing shows that a weapon is magic. **The owner's rule: a creature learns it by being hit with the weapon, and each
+creature for itself.** Until then it reckons with a hero's magic weapon as a plain one: it takes the weapon's bonus off
+what it expects of the weapon, both of the damage (how dangerous the bearer is) and of the attack roll (whether walking
+past them is worth their opportunity attack). Every hit teaches it, an opportunity attack and a hit that deals no damage
+among them. A miss teaches nothing, nor does a hit on somebody else, and a second weapon is learned apart from the
+first. The side that bears the weapon knows it. Armor, a shield, Armor Class, scores, the kind of weapon and the +2 of
+Bracers of Archery are known as before.
+
+**No creature spends its action to study a weapon**, as the owner of the project decided: at the table it could try an
+Intelligence (Arcana) check for it. It would not be worth it. A prototype counted, over party fights, the turns on which
+the check was worth more over three rounds than what the creature did instead, with the answer told beforehand and so
+as generous as it can be: none at level 5, at most .02% at level 11, none at level 17.
+
+Not knowing costs the party a little, up to .02 of its win rate, because a bonus that is known draws the monsters to
+those who bear the weapons, who are often the sturdier ones (prototype, party scenarios).
+
 ### The chance that a save fails
 
 Since rules version 22 a save of somebody in particular is weighed at the chance that this creature fails it as things stand. The

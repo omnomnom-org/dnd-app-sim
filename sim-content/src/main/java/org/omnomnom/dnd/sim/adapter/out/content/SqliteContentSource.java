@@ -27,6 +27,7 @@ import org.omnomnom.dnd.sim.domain.content.SpellCounts;
 import org.omnomnom.dnd.sim.domain.content.equipment.ArmorInfo;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponInfo;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponProperty;
+import org.omnomnom.dnd.sim.domain.content.item.MagicItem;
 import org.omnomnom.dnd.sim.domain.content.spell.SpellEntry;
 import org.omnomnom.dnd.sim.domain.content.spell.SpellGrade;
 import org.omnomnom.dnd.sim.domain.core.Ability;
@@ -67,6 +68,7 @@ public final class SqliteContentSource implements ContentSource, AutoCloseable {
 
     private final Connection conn;
     private List<FeatureFidelity> featureFidelity;
+    private List<MagicItem> items;
     private List<SpellEntry> spells;
 
     private SqliteContentSource(Connection conn) {
@@ -517,6 +519,14 @@ public final class SqliteContentSource implements ContentSource, AutoCloseable {
             featureFidelity = FeatureFidelityFile.load();
         }
         return featureFidelity;
+    }
+
+    @Override
+    public synchronized List<MagicItem> items() {
+        if (items == null) {
+            items = ItemMechanicsFile.load();
+        }
+        return items;
     }
 
     @Override

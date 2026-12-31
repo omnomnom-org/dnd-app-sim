@@ -9,6 +9,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.omnomnom.dnd.sim.domain.core.RulesVersion;
 import org.omnomnom.dnd.sim.domain.scenario.LibraryVersion;
 import org.omnomnom.dnd.sim.testsupport.OpenApiSchema;
@@ -287,6 +289,93 @@ class ContentApiTest {
     void theListOfFeatsNeedsAKnownClassAndALevelOfAHero() throws Exception {
         for (String query : new String[] {"level=3", "class=wizard", "class=artificer&level=3", "class=wizard&level=21"}) {
             mvc.perform(get("/api/v1/content/feats?" + query)).andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("invalid-request"));
+        }
+    }
+
+    @Test
+    void theListOfItemsHoldsEveryItemWithWhatAHeroOfTheClassGetsOfIt() throws Exception {
+        JsonNode list = fetch("/api/v1/content/items?class=fighter&level=5");
+
+        assertThat(list.get("class").asString()).isEqualTo("fighter");
+        assertThat(list.get("level").asInt()).isEqualTo(5);
+        assertThat(list.get("attunement").asInt()).isEqualTo(3);
+        assertThat(list.get("items")).hasSize(258);
+        JsonNode weapon = one(list.get("items"), "weapon");
+        assertThat(weapon.get("choices")).isEqualTo(mapper.readTree("{\"on\":[\"main\",\"second\"]}"));
+        assertThat(weapon.get("kinds").valueStream().map(kind -> kind.get("slug").asString()))
+                .containsExactly("weapon-1", "weapon-2", "weapon-3");
+        assertThat(weapon.get("place").asString()).isEqualTo("weapon");
+        assertThat(one(list.get("items"), "elven-chain").get("choices"))
+                .isEqualTo(mapper.readTree("{\"base\":[\"Chain Shirt\",\"Chain Mail\"]}"));
+        assertThat(one(list.get("items"), "cloak-of-protection").propertyNames()).containsExactlyInAnyOrder(
+                "slug", "name", "type", "rarity", "attunement", "place", "fits", "grade", "text");
+        JsonNode avenger = one(list.get("items"), "holy-avenger");
+        assertThat(avenger.get("fits").asBoolean()).isFalse();
+        assertThat(avenger.get("needs").asString()).isEqualTo("only a Paladin can attune to a Holy Avenger");
+        assertThat(avenger.has("choices")).isFalse();
+    }
+
+    /** What can be had and is played comes first, then what is not played, what does nothing, and what cannot be had. */
+    @Test
+    void theListOfItemsIsInTheOrderOfWhatItIsWorthToAPersonAndThenByName() throws Exception {
+        JsonNode items = fetch("/api/v1/content/items?class=fighter&level=5").get("items");
+
+        List<String> ranks = items.valueStream()
+                .map(item -> !item.get("fits").asBoolean() ? "4" : switch (item.get("grade").asString()) {
+                    case "full", "partial" -> "1";
+                    case "not-played" -> "2";
+                    default -> "3";
+                })
+                .toList();
+        assertThat(ranks).isSorted().contains("1", "2", "3", "4");
+        assertThat(items.valueStream()
+                        .filter(item -> item.get("fits").asBoolean() && "not-played".equals(item.get("grade").asString()))
+                        .map(item -> item.get("name").asString()))
+                .isNotEmpty()
+                .isSorted();
+    }
+
+    @Test
+    void theListOfItemsFollowsTheClassAndTheLevel() throws Exception {
+        JsonNode wizard = fetch("/api/v1/content/items?class=wizard&level=1");
+        JsonNode rogue = fetch("/api/v1/content/items?class=rogue&level=13");
+
+        assertThat(one(wizard.get("items"), "shield").get("fits").asBoolean()).isFalse();
+        assertThat(one(wizard.get("items"), "shield").has("choices")).isFalse();
+        assertThat(one(wizard.get("items"), "weapon").get("choices"))
+                .isEqualTo(mapper.readTree("{\"on\":[\"main\"]}"));
+        assertThat(one(wizard.get("items"), "wand-of-the-war-mage").get("fits").asBoolean()).isTrue();
+        assertThat(rogue.get("attunement").asInt()).isEqualTo(4);
+    }
+
+    /** A fighter is built with a Greatsword and a paladin with a sword and a shield. */
+    @ParameterizedTest
+    @CsvSource({"fighter, true", "barbarian, true", "ranger, true", "paladin, false"})
+    void theListOfItemsSaysWhereAShieldNeedsAnotherWeapon(String classSlug, boolean needs) throws Exception {
+        JsonNode shield = one(fetch("/api/v1/content/items?class=" + classSlug + "&level=5").get("items"), "shield");
+
+        assertThat(shield.get("text").asString().contains("with a weapon that leaves a hand free")).isEqualTo(needs);
+        assertThat(shield.get("kinds").get(0).get("text").asString().contains("with a weapon that leaves a hand free"))
+                .isEqualTo(needs);
+    }
+
+    @Test
+    void theListOfItemsIsSearchedByNameAndSlugWhateverTheCase() throws Exception {
+        assertThat(fetch("/api/v1/content/items?class=fighter&level=5&q=LUCKSTONE").get("items").valueStream()
+                        .map(item -> item.get("slug").asString()))
+                .containsExactly("stone-of-good-luck");
+        assertThat(fetch("/api/v1/content/items?class=fighter&level=5&q=cloak-of").get("items").valueStream()
+                        .map(item -> item.get("slug").asString()))
+                .contains("cloak-of-protection")
+                .allSatisfy(slug -> assertThat(slug).contains("cloak-of"));
+        assertThat(fetch("/api/v1/content/items?class=fighter&level=5&q=nothing-is-called-so").get("items")).isEmpty();
+    }
+
+    @Test
+    void theListOfItemsNeedsAKnownClassAndALevelOfAHero() throws Exception {
+        for (String query : new String[] {"level=3", "class=wizard", "class=artificer&level=3", "class=wizard&level=21"}) {
+            mvc.perform(get("/api/v1/content/items?" + query)).andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.code").value("invalid-request"));
         }
     }

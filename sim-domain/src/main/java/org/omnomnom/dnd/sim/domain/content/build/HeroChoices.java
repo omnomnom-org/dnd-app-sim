@@ -4,7 +4,7 @@ import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 
 /**
  * What a person chose for a hero that changes what its class is built from: the ability scores of its sheet or those it
- * was created with, the spells it casts, its background and its feats.
+ * was created with, the spells it casts, its background, its feats and its magic items.
  *
  * @param sheetScores the final scores of a sheet, taken as they are (no background, no increase of a level and no
  *     capstone is added to them); null for a hero whose scores follow the rules
@@ -13,16 +13,19 @@ import org.omnomnom.dnd.sim.domain.core.AbilityScores;
  * @param baseScores the scores the hero was created with (rolled, or bought with points), before its background and the
  *     increases of its levels; null for the array of its build. Equal ones are served by the class's ability and then
  *     Constitution ({@link AbilityProgression#walk})
+ * @param items the magic items named; {@link ItemChoices#NONE} for none
  */
-public record HeroChoices(AbilityScores sheetScores, SpellPicks spells, FeatChoices feats, AbilityScores baseScores) {
+public record HeroChoices(
+        AbilityScores sheetScores, SpellPicks spells, FeatChoices feats, AbilityScores baseScores, ItemChoices items) {
 
     public HeroChoices {
         feats = feats == null ? FeatChoices.NONE : feats;
+        items = items == null ? ItemChoices.NONE : items;
     }
 
-    /** The choices of a hero whose scores at creation are those of its build. */
+    /** The choices of a hero whose scores at creation are those of its build, and who has no magic item. */
     public HeroChoices(AbilityScores sheetScores, SpellPicks spells, FeatChoices feats) {
-        this(sheetScores, spells, feats, null);
+        this(sheetScores, spells, feats, null, ItemChoices.NONE);
     }
 
     public HeroChoices(AbilityScores sheetScores, SpellPicks spells) {

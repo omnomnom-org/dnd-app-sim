@@ -192,7 +192,7 @@ class HeroPartyApiTest {
 
     @ParameterizedTest
     @ValueSource(strings = {
-        "species", "items", "classes", "subclass", "effects", "equipment", "notPlayed"})
+        "species", "classes", "subclass", "effects", "equipment", "notPlayed"})
     void eachReservedNameIsRefusedOnAMemberAndInItsGenome(String name) throws Exception {
         assertRefusal(encounter(hero(",\"" + name + "\":\"x\""), 422), "not-built-yet", "party[0]." + name);
         assertRefusal(encounter("{\"type\":\"filler\",\"level\":5,\"role\":\"tank\",\"" + name + "\":[1]}", 422),
@@ -238,6 +238,8 @@ class HeroPartyApiTest {
 
         assertRefusal(send("/api/v1/simulate/" + endpoint, body.formatted(",\"feats\":[\"alert\"]"), 422),
                 "not-built-yet", "feats");
+        assertRefusal(send("/api/v1/simulate/" + endpoint, body.formatted(",\"items\":[{}]"), 422),
+                "not-built-yet", "items");
         send("/api/v1/simulate/" + endpoint, body.formatted(",\"nonsense\":1,\"items\":[],\"species\":null"), accepted);
     }
 
@@ -249,7 +251,7 @@ class HeroPartyApiTest {
 
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
-        "encounter|{\"party\":[{\"type\":\"build\",\"level\":99,\"name\":\"<b>\",\"items\":[1]}],\"runs\":0}|party[0].items",
+        "encounter|{\"party\":[{\"type\":\"build\",\"level\":99,\"name\":\"<b>\",\"effects\":[1]}],\"runs\":0}|party[0].effects",
         "encounter|{\"party\":[null,{\"type\":\"build\",\"classes\":[1],\"genome\":{}}]}|party[1].classes",
         "eval|{\"level\":4,\"feats\":[1]}|feats",
         "campaign|{\"genome\":{\"subclass\":\"x\"},\"days\":0}|genome.subclass",
@@ -318,12 +320,12 @@ class HeroPartyApiTest {
 
     @Test
     void aReservedFieldIsRefusedBeforeAnUnknownOne() throws Exception {
-        assertRefusal(encounter(hero(",\"feets\":1,\"items\":[1]"), 422), "not-built-yet", "party[0].items");
+        assertRefusal(encounter(hero(",\"feets\":1,\"species\":[1]"), 422), "not-built-yet", "party[0].species");
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"", "\"type\":null,", "\"type\":\"robot\",", "\"type\":\"Build\",", "\"type\":\"\",",
-        "\"tpye\":\"build\",", "\"junk\":1,", "\"items\":[1],"})
+        "\"tpye\":\"build\",", "\"junk\":1,", "\"effects\":[1],"})
     void aTypeThatIsMissingOrUnknownIsWhatTheAnswerNames(String type) throws Exception {
         String member = "{" + type + "\"genome\":{\"classSlug\":\"fighter\"}}";
 

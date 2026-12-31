@@ -506,8 +506,66 @@ Bless and Hold Person; the Circle Spells of a druid; the extra cantrip of Thauma
 Spell Mastery (18) and Signature Spells (20), so the wizard's extra always-prepared spells are left out and take a
 place when named as prepared. The wizard's spellbook is not asked for.
 
+### Picking items
+
+Such a member may name its magic items (the request is in [api/README.md](api/README.md#chosen-items)). Nobody else
+has any: the optimizer, the fillers, the reference builds and so every scenario figure are without magic items.
+
+Of the 258 magic items of the SRD 5.2.1, 22 are played, 54 would change nothing in a fight here and 182 are not played
+yet. `mechanics/item-mechanics.json` says of each which it is and why.
+
+| Item | What it does here |
+| --- | --- |
+| Weapon, +1 to +3 | to the attack and damage rolls of the main or the second weapon; not for a monk, nor for a thrown second weapon |
+| Armor, +1 to +3 | to Armor Class, on the armor worn |
+| Shield, +1 to +3 | to Armor Class; it is a shield, so the hero carries one |
+| Elven Chain, Glamoured Studded Leather | are the armor itself, +1; Elven Chain needs no training |
+| Mithral Armor | no Strength is needed for the armor; it is worn only where it gives more Armor Class, never less |
+| Cloak of Protection, Ring of Protection | +1 to Armor Class and saving throws |
+| Stone of Good Luck | +1 to ability checks (Initiative among them) and saving throws |
+| Bracers of Defense | +2 to Armor Class without armor and shield |
+| Bracers of Archery | proficiency with the Longbow and Shortbow, +2 to their damage |
+| Wand of the War Mage, +1 to +3 | to spell attack rolls |
+| Belts of Giant Strength, Gauntlets of Ogre Power, Headband of Intellect, Amulet of Health | set a score, if the hero's own is lower by 2 or more |
+| Manuals and tomes | +2 to a score, to 30 at most |
+
+- **The body** has one armor, one shield, one cloak, one head, one pair of hands, of wrists and of feet. There is no
+  limit for rings, belts, robes and amulets. An item of the same name is had once, but for a magic weapon on each hand
+  and the Ioun stones.
+- **Attunement.** What only a Spellcaster may attune to (a wand of the war mage, a pearl of power) goes to a hero of a
+  class that casts, or with a feat that gives a spell (Magic Initiate, a background's too). The spells of a feat are not
+  cast yet, so such a hero has nothing of a wand of the war mage unless its class has a spell with an attack roll.
+- **Gear.** Armor and a shield sit on the hero's armor and arm; what the member named is never replaced without a
+  refusal or a note. A magic shield counts as `genome.shield: true`. Elven Chain and Glamoured Studded Leather take the
+  place of the armor of the rule. Whenever an item changes the armor a hero wears, through mithral, a score it sets or
+  by being that armor, the note `armor-changed` says so.
+- **Scores.** A belt, gauntlets, headband or amulet sets its score after everything else, so with `abilityScores` the
+  sheet's scores are those without it. A manual or tome is taken to be in the sheet's scores already, and is only named; to the array and to `baseScores` it
+  adds.
+  An item is played only where it changes a modifier. A score of 21 where the hero has 20 changes no roll, so the belt is
+  `no-effect` and says so. Of two items on one score only the one that decides it is played: gauntlets beside a storm
+  giant's belt are `no-effect`, and so is a manual whose +2 a belt sets aside.
+- **Strength for a hero who fights with spells.** A giant's belt or gauntlets can make a weapon do more damage than a
+  spell, and the simulator then has a bard, cleric, druid, sorcerer, warlock or wizard strike with it without weighing
+  that they then stand where they are struck: with a storm giant's belt on the cleric, a level 5 fighter, cleric, wizard
+  and rogue won .452 of their fights against four trolls, against .590 without it (3,000 fights each), so for these six
+  classes the items are `partial`.
+- **A Beast** keeps its own: what a druid wears merges with the form, so no bonus to saving throws, checks or spell
+  attacks counts in it.
+- **A creature does not know a magic weapon** until it is hit by it: see
+  [monster-fidelity.md](monster-fidelity.md#what-a-creature-knows-of-a-weapon).
+
+What items are worth is in no limit of the libraries. In a prototype (2,808 fights a level), parties in which
+everybody had what the SRD's table gives a character who starts at a higher level won .07 more of their fights at level
+5 and .26 to .51 more at levels 11 and 17 to 20.
+
+**Not in this step:** items that cast spells or have charges, potions, scrolls and ammunition; resistance from an item;
+Sharpness, Flame Tongue and other items that add dice; a limit on what a party may have at its level, as any item can
+be named at any level, whatever its rarity or bonus.
+
 ## Known gaps
 
+- **Magic items** that are not played are named in the answer and do nothing. Nobody who did not name items has any.
 - **Feats.** A feat level that no person names is an Ability Score Improvement, the Epic Boon included. Magic Initiate
   and Two-Weapon Fighting do nothing, Grappler and the boons only raise a score, and only the four backgrounds of the
   SRD are there.

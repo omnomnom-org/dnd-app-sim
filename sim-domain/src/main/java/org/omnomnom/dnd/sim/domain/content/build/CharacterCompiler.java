@@ -226,7 +226,7 @@ public final class CharacterCompiler {
         if (fightingStyles(spec).contains(FightingStyle.DEFENSE)) {
             ac += 1;
         }
-        return ac;
+        return ac + spec.items().protection().armorClass(spec.armor() != null, spec.shield());
     }
 
     /**
@@ -279,7 +279,7 @@ public final class CharacterCompiler {
      * the class is proficient with.
      */
     public static AttackProfile weaponAttack(BuildSpec spec) {
-        return attackWith(spec, spec.weapon(), AttackProfile.Hold.IN_HAND);
+        return attackWith(spec, spec.weapon(), AttackProfile.Hold.IN_HAND, spec.items().weapons().main());
     }
 
     /** The attacks of a build: the one with its main weapon, then the one with the weapon it carries beside that, if any. */
@@ -289,20 +289,23 @@ public final class CharacterCompiler {
         if (second == null) {
             return List.of(main);
         }
-        return List.of(main, attackWith(spec, second.weapon(), second.thrown() ? AttackProfile.Hold.THROWN : AttackProfile.Hold.STOWED));
+        AttackProfile.Hold hold = second.thrown() ? AttackProfile.Hold.THROWN : AttackProfile.Hold.STOWED;
+        return List.of(main, attackWith(spec, second.weapon(), hold, spec.items().weapons().second()));
     }
 
     /**
      * The attack with one weapon. A weapon that is thrown makes a ranged attack at the weapon's two ranges, and stays a
      * Melee weapon: it uses the ability of a melee attack, and Archery ("attack rolls you make with Ranged weapons") does
      * nothing for it. Only the main weapon is ever held in two hands for its versatile dice.
+     *
+     * @param magic what the magic of the weapon adds to the attack roll and to the damage
      */
-    private static AttackProfile attackWith(BuildSpec spec, WeaponInfo weapon, AttackProfile.Hold hold) {
+    private static AttackProfile attackWith(BuildSpec spec, WeaponInfo weapon, AttackProfile.Hold hold, int magic) {
         int pb = CoreRules.proficiencyBonus(spec.level());
         Ability ability = weaponAbility(spec, weapon);
         int abilityMod = spec.abilities().modifier(ability);
 
-        int toHit = abilityMod + (spec.classInfo().training().isProficientWith(weapon) ? pb : 0);
+        int toHit = magic + abilityMod + (spec.classInfo().training().isProficientWith(weapon) ? pb : 0);
         if (weapon.range() == AttackKind.RANGED && fightingStyles(spec).contains(FightingStyle.ARCHERY)) {
             toHit += 2;
         }
@@ -311,7 +314,7 @@ public final class CharacterCompiler {
                 && weapon.versatileDiceCount() != null && weapon.versatileDiceSides() != null;
         int count = useVersatile ? weapon.versatileDiceCount() : weapon.diceCount();
         int sides = useVersatile ? weapon.versatileDiceSides() : weapon.diceSides();
-        Dice damage = Dice.of(count, sides, abilityMod);
+        Dice damage = Dice.of(count, sides, abilityMod + magic + spec.items().damageWith(weapon));
 
         int critRange = critRange(spec);
 
@@ -325,7 +328,7 @@ public final class CharacterCompiler {
                 melee ? null : weapon.rangeNormalFt(),
                 melee ? null : weapon.rangeLongFt(),
                 toHit, damage, weapon.damageType(), radiant ? List.of(RADIANT_STRIKE) : List.of(), critRange, weapon.has(WeaponProperty.FINESSE), List.of(),
-                null, List.of(), new AttackProfile.Wielding(ability, hold, empowered ? DamageType.FORCE : null), null);
+                null, List.of(), new AttackProfile.Wielding(ability, hold, empowered ? DamageType.FORCE : null, magic), null);
     }
 
     /**
@@ -550,6 +553,7 @@ public final class CharacterCompiler {
                 .saveProficiencies(saveProficiencies(spec))
                 .attacks(weaponAttacks(spec))
                 .features(built.features())
+                .wornBonuses(spec.items().worn())
                 .resources(built.resources())
                 .extraAttacks(spec.progression().extraAttacks())
                 .speedFt(speedFt(spec))
