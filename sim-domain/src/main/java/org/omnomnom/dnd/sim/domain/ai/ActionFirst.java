@@ -138,6 +138,16 @@ record ActionFirst(TurnApi turn) implements TurnApi {
     }
 
     @Override
+    public List<SaveAction> breaths() {
+        return turn.breaths();
+    }
+
+    @Override
+    public OptionalInt breathe(SaveAction action, List<Cell> aims) {
+        return turn.breathe(action, aims);
+    }
+
+    @Override
     public Combatant self() {
         return turn.self();
     }

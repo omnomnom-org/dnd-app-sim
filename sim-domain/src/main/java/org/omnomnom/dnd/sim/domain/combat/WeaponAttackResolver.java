@@ -111,10 +111,10 @@ final class WeaponAttackResolver {
         String tag = profile.name() + ":" + target.id();
         AttackBoosts boosts = rolls.attackBoosts(self, tag);
         int dice = boosts.total() - rolls.offAttack(self, tag);
-        var stream = ctx.rng().stream(self.id() + ":" + profile.name() + ":" + target.id());
-        AttackResult result = AttackResolver.resolveAttack(stream,
-                new AttackParams(profile.attackBonus() + mods.toHit() + dice, target.effectiveAc(), adv,
-                        profile.critRangeOrDefault(), self.rerollsOnes()));
+        String label = self.id() + ":" + profile.name() + ":" + target.id();
+        AttackParams params = new AttackParams(profile.attackBonus() + mods.toHit() + dice, target.effectiveAc(), adv,
+                profile.critRangeOrDefault(), self.rerollsOnes());
+        AttackResult result = rolled(self, params, label, source, turn);
         damage.rolledAgainstBy(self);
 
         // A d20 in the critical range hits whatever the Armor Class.
@@ -144,8 +144,20 @@ final class WeaponAttackResolver {
         }
         damage.settle(self, target, landed);
 
-        applyOnHitEffects(hit);
+        applyOnHitEffects(hit, dealt.damage());
         return Optional.of(new Blow(true, dealt));
+    }
+
+    /**
+     * The attack roll. One that misses with the last attack of a turn of its own may be rolled again
+     * ({@link Rolls#againAfterAMiss}).
+     */
+    private AttackResult rolled(Combatant self, AttackParams params, String label, Source source, TurnResources turn) {
+        AttackResult first = AttackResolver.resolveAttack(ctx.rng().stream(label), params);
+        if (first.hit() || source != Source.ACTION || turn == null || turn.hasAnotherAttack(self.extraAttacks())) {
+            return first;
+        }
+        return rolls.againAfterAMiss(self, params, label).orElse(first);
     }
 
     /**
@@ -219,14 +231,21 @@ final class WeaponAttackResolver {
      * What a hit does beyond damage, whatever the attack was made as: the attacker's features that trigger (Stunning
      * Strike), on a target that is still up, then what its stat block gives the attack.
      */
-    private void applyOnHitEffects(WeaponHit hit) {
+    private void applyOnHitEffects(WeaponHit hit, int dealt) {
         Combatant self = hit.self();
         Combatant target = hit.target();
         if (target.isConscious()) {
             for (Feature f : self.features()) {
-                f.onHitEffect(hit.context(ctx)).ifPresent(effect -> new FeatureHits(riders, rolls, damage.concentration()).onHit(self, target, f, effect));
+                f.onHitEffect(hit.context(ctx)).ifPresent(effect -> featureHits().onHit(self, target, f, effect));
+                if (dealt > 0) {
+                    f.onHitThatHurt(hit.context(ctx)).ifPresent(effect -> featureHits().onHit(self, target, f, effect));
+                }
             }
         }
         riders.onHit(self, target, hit.profile(), hit.situation());
+    }
+
+    private FeatureHits featureHits() {
+        return new FeatureHits(riders, rolls, damage.concentration());
     }
 }

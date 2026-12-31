@@ -117,6 +117,11 @@ public final class RageFeature implements Feature {
         return raging;
     }
 
+    @Override
+    public boolean forbidsCasting() {
+        return raging;
+    }
+
     /** Whether the owner rages on its next turn: it does now, or it has a use left and a Bonus Action to begin with. */
     boolean ragesOnItsTurn(Combatant self) {
         return raging || self.resourceCount(ResourceIds.RAGE) > 0 && !self.hasOnlyOneOfActionAndBonusAction();

@@ -333,21 +333,24 @@ A build with `level` may carry `species`:
 
 - `species` is one of `dragonborn`, `dwarf`, `elf`, `gnome`, `goliath`, `halfling`, `human`, `orc` and `tiefling`.
   `option` is the ancestry of a dragonborn, the lineage of an elf or a gnome, the giant ancestry of a goliath or the
-  legacy of a tiefling; it is needed for these five and left out for the others. Nothing else is asked: no size, no
-  ability, no cantrip.
-- A spell from a species does not yet make a Spellcaster for attunement: a High Elf fighter cannot attune to an item
-  that asks for one.
+  legacy of a tiefling; it is needed for these five and left out for the others. No size and no ability is asked for.
+- A high elf may name `cantrip`, one of the Wizard spell list, which they have in place of Prestidigitation. The list
+  names them in `cantrips` of that option, each with what a fight plays of it for the class. One that is not played is
+  accepted. Anybody else who names one, and a name that is no wizard cantrip, is refused with `species-cantrip`.
+- A hero who casts a spell by their species (Hellish Rebuke, False Life or a high elf's Misty Step) counts as a
+  Spellcaster for attunement, whatever their class.
 - A human may name one Origin feat, with `from: "species"`: the one Versatile gives. Without it the human is played
   without it.
-- The traits that need no decision are played. Which these are, and why the others are not, is in
-  [species.md](../species.md).
+- The traits that are always on are played, and some of those that ask for a decision in a fight. Which these are, by
+  what rule they are used, and why the others are not played, is in [species.md](../species.md).
 - `GET /api/v1/content/species?class=fighter&level=5` lists the nine species with their options and, for a hero of this
-  class and level, the grade and text of every trait, a trait of a higher level with its `fromLevel`.
+  class and level, the grade and text of every trait, a trait of a higher level with its `fromLevel`. An option with a
+  Speed of its own says it in `speedFt`.
 - The answer's `hero.species` holds what was named, `maxHp` and `speedFt` count it, and `hero.fidelity` has one entry
   for each trait the hero has at its level (`of: trait`), also for one that does nothing in a fight.
 - What cannot be read is refused with `422`, with the other faults of the party: `unknown-species`,
-  `species-option-missing`, `species-option-unknown`, and for a feat from a species `feat-not-for-slot` and
-  `slot-taken`. A request without `species` is answered as it was. `eval`, `campaign`, `optimize` and fillers refuse it
+  `species-option-missing`, `species-option-unknown`, `species-cantrip`, and for a feat from a species
+  `feat-not-for-slot` and `slot-taken`. A request without `species` is answered as it was. `eval`, `campaign`, `optimize` and fillers refuse it
   with `422 not-built-yet`.
 
 ### Chosen spells
@@ -437,7 +440,9 @@ A build with `level` may carry `items`, at most 20:
 - `GET /api/v1/content/items?class=fighter&level=5` lists all 258 magic items of the SRD: whether a hero of this class
   and level may have one and if not why, where it is worn, its grade and text, its kinds and what may be chosen of it.
   `q` searches the name. Those that are played come first. The list cannot know a hero's gear or scores; where they
-  decide, the text names the condition.
+  decide, the text names the condition. It does not know the hero's species either: where one opens the attunement of an
+  item, `alsoFor` names it, and the items that open it too. That a spell of a species makes a Spellcaster is said in
+  the refusal, not here.
 - The answer's `hero.items` holds what was named, `hero.attacks` what the hero attacks with (`weapon`, `toHit`,
   `damage`), `hero.fidelity` says of each item how much is played, and `hero.notes` says where an item is not worn
   (`item-not-worn-instead`) or changed the armor (`armor-changed`). An item that is not played may be named; it keeps
@@ -643,7 +648,7 @@ RFC 9457 `application/problem+json`. Stable `code` values include `unknown-monst
 `monster-has-no-attacks`, `over-capacity`, `unsupported-context` (party-context optimize), `unknown-role`,
 `invalid-seed`, `unknown-field`, `not-built-yet`, `level-required`, `two-ability-scores`, `gear-does-not-fit`,
 `gear-not-used`, `role-not-offered`, `no-fitting-monsters`, `too-expensive`, `payload-too-large`, for a species
-`unknown-species`, `species-option-missing`, `species-option-unknown`, and for chosen spells
+`unknown-species`, `species-option-missing`, `species-option-unknown`, `species-cantrip`, and for chosen spells
 `unknown-spell`, `spell-not-on-list`, `wrong-spell-level`, `spell-level-too-high`, `too-many-spells`, `duplicate-spell`,
 `discoveries-not-available`, `class-has-no-spells`, `class-not-of-hero`, `duplicate-class`. `errors[]` carries field-level
 validation detail; there a `code` may be `invalid-challenge` (more than one of `cr`, `difficulty` and `xp`, or `percent` with

@@ -253,6 +253,21 @@ public interface TurnApi extends Outlook {
     OptionalInt useInRoutine(SaveAction action, List<Cell> aims);
 
     /**
+     * The save actions that the creature can now use in place of one attack of its Attack action
+     * ({@link CombatantSpec#inPlaceOfAnAttack}): those whose uses last, and none once one has been used on this turn. Whether
+     * an attack of the action is left is for {@link #resources()}.
+     */
+    List<SaveAction> breaths();
+
+    /**
+     * Use one of {@link #breaths()} in place of one attack of the Attack action. It is paid for as {@link #attack} is, with
+     * the Attack action and after that with the attacks that action has left; an attack that something else gives (Haste, a
+     * Bonus Action) does not pay for it. The same victims and the same answer as {@link #useSaveAction}. Empty, with nothing
+     * spent or logged, also when nothing would be caught.
+     */
+    OptionalInt breathe(SaveAction action, List<Cell> aims);
+
+    /**
      * The creature's {@link SpecialMove}s whose limits let it make them now, in the order it lists them. As with
      * {@link #availableSaveActions()}, whether what they cost is still there is for {@link #resources()}.
      */

@@ -32,13 +32,18 @@ On its turn a creature goes through these steps in order; most do nothing for mo
 | Steady Aim | whether a rogue stays where it is and aims (since rules version 6) | Bonus Action, its movement |
 | Mark | whether Hunter's Mark or Hex is cast, or moved to another creature | Bonus Action; to cast it a free use or a slot |
 | Wild Shape | whether a druid that has no slot left takes the form of a Beast for its attacks, or leaves it (since rules version 10) | Bonus Action; to take a form a use |
-| Action | a spell, a weapon or routine, or a monster's save action; it closes in for it (a monster also with a charge or a teleport, or takes hold with a Bonus Action first, since rules version 9), falls back on what reaches, or Dashes | action; for a sorcerer's levelled spell the Bonus Action and Sorcery Points, and the action for its cantrip |
+| Action | a spell, a weapon or routine, a monster's save action, or in place of one attack or of a cantrip a dragonborn's [Breath Weapon](#breath-weapon); it closes in for it (a monster also with a charge or a teleport, a hero with a [teleport of its species](#jumping-to-an-enemy), or takes hold with a Bonus Action first, since rules version 9), falls back on what reaches, or Dashes | action; for a sorcerer's levelled spell the Bonus Action and Sorcery Points, and the action for its cantrip |
 | Break free | a creature that is held and has used its action for nothing tries to escape, and then closes in | action |
 | Rampage | a monster that has hurt a Bloodied creature walks on and attacks once more (since rules version 9) | Bonus Action, a use |
 | Quickened cantrip | a sorcerer's second spell of a turn whose action was a cantrip or a weapon | Bonus Action, Sorcery Points |
 | Bonus save action | a monster's save action that costs a Bonus Action | Bonus Action |
+| Last Bonus Action | an orc whose Bonus Action is still free takes its [Adrenaline Rush](#adrenaline-rush) | Bonus Action, a use |
 
 A turn whose action went to a heal, a buff or a sleeper ends there.
+
+Before the first turn, as soon as initiative is rolled, a chthonic tiefling of level 3 or higher who has not yet done so
+since its last Long Rest casts [False Life](species.md#the-spells-of-a-lineage-or-a-legacy). It takes no turn and no
+spell slot, and the log says it there, ahead of the first round.
 
 ## Help that arrives
 
@@ -301,6 +306,23 @@ next turn. When nothing reaches from where it stands but something would from wh
 move and does it from there. It walks on without acting, or Dashes, only when neither is so. A caster with an opponent
 beside it no longer Dashes away to bring a spell that starts from itself to bear on a far target.
 
+### Jumping to an enemy
+
+A goliath's Cloud's Jaunt and a high elf's Misty Step are used as a monster's teleport is, on a turn on which the creature
+would attack with a weapon and no walk it accepts brings it to anybody. Unlike a monster, the hero also jumps to a cell
+from which it still has to walk, as far as its movement then takes it; it jumps to the nearest cell from which it gets
+there. While a friend of it stands it jumps only once a friend is within 5 feet of an enemy (a choice): ahead of them it
+would be alone with everybody, so in a party it is seldom used. It never jumps away from anybody, and a use is not spent
+where no cell would do. Misty Step is a spell: it is logged as one, a raging barbarian does not cast it, and it takes no
+spell slot.
+
+### Adrenaline Rush
+
+An orc takes its Dash for a Bonus Action in two places. It is one of the creatures that hurry: with no friend standing,
+it Dashes to reach somebody it could not otherwise attack this turn. And at the end of a turn whose Bonus Action nothing
+took, it Dashes for the Temporary Hit Points, while it has none left and an enemy still stands, even if the movement goes
+unused or its Speed is 0. A rogue's or a monk's own Dash for a Bonus Action is a Rush while a use is left.
+
 ## The Attack action
 
 ### Steady Aim
@@ -378,6 +400,22 @@ will be a Flurry is settled at the start of the turn as before: when the monk ha
 **Not counted:** arrows, how many javelins, handaxes or daggers are left (the seed's lines give 4 to 8), picking them up, and drawing.
 A thrown weapon needs none of the last ("you can draw that weapon as part of the attack"); that a hero changes from a sword to a bow or
 back within its turn is free here, and by the book it would now and then cost an attack or leave a weapon on the ground.
+
+### Breath Weapon
+
+A dragonborn's breath takes the place of one attack of its Attack action ([species.md](species.md#the-traits)). The policy
+weighs it against that attack before each attack the action pays for, never before the attack of Haste or a strike of a
+Bonus Action:
+
+- **It breathes when the breath is expected to do more** than the attack it replaces, from where the dragonborn stands. The
+  breath counts every creature it catches, its friends against it. The attack counts what a turn's features add to it, a
+  Sneak Attack or a Colossus Slayer too.
+- **A cantrip gives way to it in the same way.** A spell of level 1 or higher never does: it is cast.
+- **When nobody can be attacked, even after a walk**, it walks to where a breath catches somebody and breathes, before it
+  would Dash.
+- **One breath a turn.** The other attacks of the action are made as ever, and so are the strikes and the second weapon
+  that follow an Attack action.
+- **A rogue does not take Steady Aim** on a turn on which the breath is worth more than the aimed attack.
 
 ### The rest of the attacks
 
@@ -542,6 +580,9 @@ and a spell's (`HitReactions`):
 - **The first hit of a round is the one** (a choice). A rogue does not wait for a harder blow, for nobody knows whether one comes, and has no
   opportunity attack after it. A hit whose damage the target is
   immune to takes no Reaction. What of the hit is no damage (a poison, a grip) comes all the same.
+- **From level 4 a hero who can still cast Shield keeps the Reaction for it** (a choice), and strikes back with neither
+  Storm's Thunder nor Hellish Rebuke until no slot is left for Shield, so they hardly ever do. Below level 4 they strike back
+  first: measured both ways, the strike is worth at least as much there as the Shield.
 - **The order of the damage is not the book's.** The dodge and the deflection come after Resistance and Vulnerability here. By the book, as
   remembered, what lowers an attack's damage comes first, Resistance second and Vulnerability third. It makes no difference today, for no rogue
   or monk resists anything; it has to be turned before one does: a monk that takes 12 off a hit for 28 and resists it is left with 8 by the book, and with 2 here.

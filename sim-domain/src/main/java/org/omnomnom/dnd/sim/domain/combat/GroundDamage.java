@@ -26,7 +26,7 @@ final class GroundDamage {
     /** {@code mover} has just come onto the cell it now stands on. */
     void comesOnto(Combatant mover) {
         for (Ground ground : ctx.grounds().hurting(mover.position())) {
-            hurt(mover, ground);
+            applier.answers().after(() -> hurt(mover, ground));
         }
     }
 

@@ -481,10 +481,17 @@ public final class SpellCatalog {
             FIREBALL, FLAME_STRIKE, HASTE, HEX, HOLD_MONSTER, HOLD_PERSON, HYPNOTIC_PATTERN, ICE_STORM, MOONBEAM, SPIKE_GROWTH, SUNBURST,
             VITRIOLIC_SPHERE);
 
+    /** The cantrip of an abyssal tiefling, which is in no list of this catalog but asks for a hand like any other. */
+    public static final String POISON_SPRAY_ID = "poison-spray";
+
     /** The spells with a Somatic component and no Material one. */
-    private static final Set<String> SOMATIC = ids(BLIGHT, BURNING_HANDS, CURE_WOUNDS, ELDRITCH_BLAST, ENTANGLE, FINGER_OF_DEATH,
+    private static final Set<String> SOMATIC = withPoisonSpray(ids(BLIGHT, BURNING_HANDS, CURE_WOUNDS, ELDRITCH_BLAST, ENTANGLE, FINGER_OF_DEATH,
             FIRE_BOLT, FIRE_STORM, GUIDING_BOLT, HARM, HEAL, MASS_CURE_WOUNDS, MASS_HEAL, METEOR_SWARM, MIND_SPIKE, PRODUCE_FLAME,
-            RAY_OF_FROST, SACRED_FLAME, SCORCHING_RAY, SHIELD, STARRY_WISP, WEIRD);
+            RAY_OF_FROST, SACRED_FLAME, SCORCHING_RAY, SHIELD, STARRY_WISP, WEIRD));
+
+    private static Set<String> withPoisonSpray(Set<String> somatic) {
+        return Stream.concat(somatic.stream(), Stream.of(POISON_SPRAY_ID)).collect(Collectors.toUnmodifiableSet());
+    }
 
     private static Set<String> ids(Spell... spells) {
         return Stream.of(spells).map(Spell::id).collect(Collectors.toUnmodifiableSet());

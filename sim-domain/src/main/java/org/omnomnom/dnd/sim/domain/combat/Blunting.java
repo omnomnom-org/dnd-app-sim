@@ -22,9 +22,9 @@ public record Blunting(String name, boolean halves, Dice less) {
         return new Blunting(name, false, less);
     }
 
-    /** What is left of so much damage: never less than none. */
+    /** What is left of so much damage: never less than none, and never more, as a roll below 0 takes nothing off. */
     int leaves(int damage, ToIntFunction<Dice> roll) {
         int left = halves ? damage / 2 : damage;
-        return less == null ? left : Math.max(0, left - roll.applyAsInt(less));
+        return less == null ? left : Math.max(0, left - Math.max(0, roll.applyAsInt(less)));
     }
 }

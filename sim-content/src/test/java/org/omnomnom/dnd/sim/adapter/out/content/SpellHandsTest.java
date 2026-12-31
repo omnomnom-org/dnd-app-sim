@@ -41,4 +41,12 @@ class SpellHandsTest {
 
         assertThat(fromCatalog).isNotEmpty().containsExactlyEntriesOf(fromSeed);
     }
+
+    /** It is in no list of the catalog, so the test above does not reach it. */
+    @Test
+    void theCantripOfAnAbyssalTieflingAsksForTheHandsItsComponentsDo() throws Exception {
+        try (Connection seed = SeedDatabase.open()) {
+            assertThat(SpellCatalog.hands(SpellCatalog.POISON_SPRAY_ID)).isEqualTo(seeded(seed, SpellCatalog.POISON_SPRAY_ID));
+        }
+    }
 }

@@ -1013,8 +1013,8 @@ components:
 
         What cannot be read is refused with `422`, every fault of the party at once, at most 10, together with the faults
         of feats, gear and items, each with its path (`party[1].species.option`): `unknown-species`,
-        `species-option-missing` and `species-option-unknown`. A string longer than 40 characters is `400 invalid-request`,
-        a value of the wrong type `400 malformed-json`, and any other field `422 unknown-field`.
+        `species-option-missing`, `species-option-unknown` and `species-cantrip`. A string longer than 40 characters is
+        `400 invalid-request`, a value of the wrong type `400 malformed-json`, and any other field `422 unknown-field`.
       additionalProperties: false
       required: [species]
       properties:
@@ -1025,6 +1025,14 @@ components:
           description: |
             The ancestry, lineage or legacy, as `giant-ancestry-fires-burn`: needed for a dragonborn, elf, gnome, goliath
             and tiefling, and left out for the others.
+        cantrip:
+          type: [string, 'null']
+          maxLength: 40
+          description: |
+            The cantrip of the Wizard spell list that a high elf has in place of Prestidigitation, as `ray-of-frost`; the
+            option in `GET /api/v1/content/species` lists them. Left out or `null`: Prestidigitation. One that is not
+            played is accepted, and the answer says so. Refused with `species-cantrip` at `.species.cantrip` for anybody
+            but a high elf, and for what is no wizard cantrip.
     HeroItemChoice:
       type: object
       description: |
@@ -1291,6 +1299,19 @@ components:
           examples: [cloak]
         fits: { type: boolean, description: Whether a hero of the class and level may have it. }
         needs: { type: string, description: Why not; left out if they may. }
+        alsoFor:
+          type: object
+          description: |
+            Who may attune to it beside the classes it asks for, where a species opens it: `fits` and `needs` know the
+            class alone. A hero may have it who is of one of these species, or is attuned to one of these items. Left out
+            for every other item.
+          required: [species, items]
+          additionalProperties: false
+          properties:
+            species: { type: array, description: Slugs of species., items: { type: string } }
+            items: { type: array, description: Slugs of items., items: { type: string } }
+          examples:
+            - { species: [dwarf], items: [belt-of-dwarvenkind] }
         grade: { type: string, enum: [full, partial, not-played, no-effect] }
         text: { type: string, description: A sentence for a person to read. }
         kinds:
@@ -1376,9 +1397,27 @@ components:
       properties:
         slug: { type: string }
         name: { type: string }
+        speedFt:
+          type: integer
+          description: The Speed of a hero with this option, where it is not that of the species; left out else.
+          examples: [35]
         traits:
           type: array
           items: { $ref: '#/components/schemas/SpeciesTraitInfo' }
+        cantrips:
+          type: array
+          description: |
+            For the high elf only, left out else: the cantrips of the Wizard spell list, by slug, one of which `cantrip`
+            of the hero's species may name. The grade is what a fight plays of it for a hero of this class.
+          items: { $ref: '#/components/schemas/SpeciesCantripInfo' }
+    SpeciesCantripInfo:
+      type: object
+      required: [slug, name, grade]
+      additionalProperties: false
+      properties:
+        slug: { type: string }
+        name: { type: string }
+        grade: { type: string, enum: [full, partial, not-played, no-effect] }
     SpeciesTraitInfo:
       type: object
       required: [name, grade, text]

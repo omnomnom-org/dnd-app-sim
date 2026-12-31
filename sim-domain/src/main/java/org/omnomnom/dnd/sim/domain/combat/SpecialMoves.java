@@ -29,7 +29,12 @@ final class SpecialMoves {
     /** The moves of {@code self} whose limits let it make them now, in its own order. */
     List<SpecialMove> available(Combatant self) {
         List<SpecialMove> own = self.statBlock().specialMoves();
-        return own.isEmpty() ? own : own.stream().filter(move -> uses.isAvailable(self, move)).toList();
+        return own.isEmpty() ? own : own.stream().filter(move -> isAvailable(self, move)).toList();
+    }
+
+    /** Its limit lets it, and a move that is a spell is not one the creature is kept from casting. */
+    private boolean isAvailable(Combatant self, SpecialMove move) {
+        return uses.isAvailable(self, move) && !(move.isASpell() && self.features().stream().anyMatch(Feature::forbidsCasting));
     }
 
     /**
@@ -74,23 +79,41 @@ final class SpecialMoves {
         return true;
     }
 
-    /** To {@code dest}, at the move's cost and within its range, as {@link MovementResolver#teleport} has it. */
+    /**
+     * To {@code dest}, at the move's cost and within its range, as {@link MovementResolver#teleport} has it. One that is a spell is
+     * logged as a cast, after what it led to.
+     */
     boolean teleport(Combatant self, SpecialMove.Teleport teleport, Cell dest, TurnResources turn) {
         boolean canPay = teleport.cost() == SaveAction.Cost.ACTION ? turn.action : turn.bonus;
         if (!canPay || !available(self).contains(teleport) || !movement.mayTeleport(self, dest, teleport.rangeFt())) {
             return false;
         }
-        use(self, teleport, teleport.cost(), turn);
-        return movement.teleport(self, dest, teleport.rangeFt());
+        pay(self, teleport, teleport.cost(), turn);
+        if (!teleport.isASpell()) {
+            logUse(self, teleport, teleport.cost());
+        }
+        boolean there = movement.teleport(self, dest, teleport.rangeFt());
+        if (teleport.isASpell()) {
+            ctx.log(new CombatEvent.SpellCast(self.id(), teleport.name(), teleport.spellLevel(), 0, 0, 0, 0));
+        }
+        return there;
     }
 
     private void use(Combatant self, SpecialMove move, SaveAction.Cost cost, TurnResources turn) {
+        pay(self, move, cost, turn);
+        logUse(self, move, cost);
+    }
+
+    private void pay(Combatant self, SpecialMove move, SaveAction.Cost cost, TurnResources turn) {
         if (cost == SaveAction.Cost.ACTION) {
             turn.spendAction();
         } else {
             turn.spendBonus();
         }
         uses.spend(self, move);
+    }
+
+    private void logUse(Combatant self, SpecialMove move, SaveAction.Cost cost) {
         ctx.log(CombatEvent.AbilityUse.harmless(self.id(), move.name(), cost.code()));
     }
 }

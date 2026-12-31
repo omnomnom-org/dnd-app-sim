@@ -28,6 +28,8 @@ final class SaveActionUses {
             case SaveAction.Usage.AtWill atWill -> true;
             case SaveAction.Usage.Recharge recharge -> used == 0;
             case SaveAction.Usage.PerDay(int uses) -> used < uses;
+            // what is left in a pool is the creature's to say, which its resolver asks
+            case SaveAction.Usage.Pool(String resourceId) -> true;
         };
     }
 

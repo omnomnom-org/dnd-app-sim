@@ -9,6 +9,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.function.Predicate;
+import java.util.stream.Stream;
 import org.omnomnom.dnd.sim.application.content.ContentCatalogs;
 import org.omnomnom.dnd.sim.application.error.SimException.FieldError;
 import org.omnomnom.dnd.sim.application.error.UnprocessableException;
@@ -101,7 +102,12 @@ final class HeroFeatCheck {
     }
 
     private void species(PartyMemberSpec.Hero hero, int place) {
-        HeroSpeciesCheck.read(hero, memberScope(place)).faults()
+        String scope = memberScope(place);
+        Stream.concat(
+                        HeroSpeciesCheck.read(hero, scope).faults().stream(),
+                        HeroSpeciesCheck.cantripFaults(hero, scope,
+                                        catalogs.heroes(hero.level()).martial().kitFor(hero.genome().classSlug()).spellRules()::spell)
+                                .stream())
                 .forEach(error -> add(error.code(), error.field(), error.message()));
     }
 

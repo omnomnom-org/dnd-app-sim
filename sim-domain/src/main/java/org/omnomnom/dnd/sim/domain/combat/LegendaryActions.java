@@ -109,7 +109,8 @@ final class LegendaryActions {
         Weighing weighing = new Weighing(boss, opponents, plans);
         boss.spec().legendaryOptions().stream().filter(option -> !taken.contains(option)).forEach(weighing::add);
         Optional<Plan> best = Picks.firstMax(plans.stream().filter(plan -> plan.value() > 0).toList(), Plan::value);
-        if (best.isPresent() && carriedOut(boss, best.get(), weighing) && best.get().option().oncePerRound()) {
+        if (best.isPresent() && resolvers.answered(() -> carriedOut(boss, best.get(), weighing))
+                && best.get().option().oncePerRound()) {
             takenThisRound.computeIfAbsent(boss.id(), id -> new HashSet<>()).add(best.get().option());
         }
     }

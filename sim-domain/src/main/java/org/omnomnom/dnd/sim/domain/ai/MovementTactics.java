@@ -23,6 +23,7 @@ import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
 import org.omnomnom.dnd.sim.domain.grid.GridMath;
 import org.omnomnom.dnd.sim.domain.grid.Passage;
+import org.omnomnom.dnd.sim.domain.grid.Landing;
 import org.omnomnom.dnd.sim.domain.grid.Reachable;
 import org.omnomnom.dnd.sim.domain.grid.Route;
 import org.omnomnom.dnd.sim.domain.grid.Zone;
@@ -314,6 +315,19 @@ final class MovementTactics {
 
     private static int feet(Optional<Approach> walk) {
         return walk.map(Approach::feet).orElse(0);
+    }
+
+    /**
+     * The nearest cell within {@code jumpFt}, to be teleported to, from which a walk that the creature accepts, with the movement
+     * it has left, brings it within {@code rangeFt} of {@code target}.
+     */
+    Optional<Cell> landingToWalkFrom(int jumpFt, Combatant target, int rangeFt) {
+        Ground here = ground();
+        int leftFt = movementFt();
+        return Landing.all(here.passage, api.self().position(), jumpFt, target.position(), rangeFt + leftFt).stream()
+                .filter(cell -> Reachable.from(here.passage, cell, leftFt, here.zones).arrive(target.position(), rangeFt)
+                        .filter(walk -> acceptable(walk, here.threats)).isPresent())
+                .findFirst();
     }
 
     /**

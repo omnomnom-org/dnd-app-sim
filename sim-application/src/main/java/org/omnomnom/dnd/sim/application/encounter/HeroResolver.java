@@ -157,7 +157,7 @@ final class HeroResolver {
         }
         BuildClass c = spec.genome().classSlug();
         HeroChoices choices = new HeroChoices(spec.abilityScores(), picks, named.feats(), spec.baseScores(), named.items(),
-                HeroSpeciesCheck.choiceOf(spec));
+                HeroSpeciesCheck.chosen(spec, level.kitFor(c).spellRules()::spell));
         return level.with(c, level.kitFor(c).with(choices));
     }
 

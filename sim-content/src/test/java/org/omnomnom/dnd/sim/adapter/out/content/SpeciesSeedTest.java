@@ -84,7 +84,7 @@ class SpeciesSeedTest {
     }
 
     private static Set<Held> ofTheSrd() {
-        SpeciesRules rules = new SpeciesRules("fighter", 20, false);
+        SpeciesRules rules = new SpeciesRules("fighter", 20, false, false);
         Set<Held> held = new LinkedHashSet<>();
         for (Species species : Species.values()) {
             SpeciesOption any = species.options().stream().findFirst().orElse(null);

@@ -2,12 +2,14 @@ package org.omnomnom.dnd.sim.domain.combat;
 
 import java.util.List;
 import java.util.Optional;
+import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import java.util.Set;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.dice.Circumstances;
+import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
 
 /**
  * The hooks a class feature, feat, or item effect uses to influence combat. A feature belongs to exactly one
@@ -27,6 +29,17 @@ public interface Feature {
      * next. What goes on at the start of its turn (a poison, an aura) has come to it by then.
      */
     default void onTurnStart(Combatant self) {}
+
+    /**
+     * A fight is about to begin and initiative is rolled: what the owner does ahead of the first turn of it, with a use that it
+     * pays for itself (False Life). Asked of a creature that is conscious.
+     *
+     * @param rng the fight's chance, of which the feature takes a stream under a name of its own
+     * @return what the log says of it; empty if the owner did nothing
+     */
+    default Optional<CombatEvent> beforeTheFight(Combatant self, LabeledRandom rng) {
+        return Optional.empty();
+    }
 
     /**
      * Start of a turn in the fight, the owner's or anybody else's: what the owner may do once a turn (Sneak Attack) it may do
@@ -98,10 +111,42 @@ public interface Feature {
     }
 
     /**
+     * A ray of a spell of the owner's that attacks has hit: what its features add to that ray, doubled on a Critical Hit as the
+     * ray's own dice are. A feature pays here what {@link #onHit} would make it pay; {@link #onHit} is not asked of a spell.
+     */
+    default List<ExtraDamage> onSpellHit(Combatant self, Combatant target) {
+        return List.of();
+    }
+
+    /**
+     * What a hit with a weapon that did damage brings besides, to a target that is still conscious: asked after
+     * {@link #onHitEffect}, once the damage is done.
+     */
+    default Optional<HitEffect> onHitThatHurt(OnHitContext ctx) {
+        return Optional.empty();
+    }
+
+    /** What a ray of the owner's that hit and did damage brings besides, to a target that is still conscious. */
+    default Optional<HitEffect> onSpellHitThatHurt(Combatant self, Combatant target) {
+        return Optional.empty();
+    }
+
+    /**
      * A save-or-condition effect imposed when the owner hits (Stunning Strike). The feature decides whether it
      * triggers (spending resources or once-per-turn state); the encounter rolls the save and applies it.
      */
     default Optional<HitEffect> onHitEffect(OnHitContext ctx) {
+        return Optional.empty();
+    }
+
+    /**
+     * Whether the owner rolls again a weapon attack of its own that has just missed (Heroic Inspiration): asked for the last
+     * attack of a turn of its own, from the second round, so that a failed saving throw has had the use first. What is rolled
+     * again was rolled without Disadvantage, and one die of it is rolled again.
+     *
+     * @return what the log calls what allows it, with the use spent; empty for no such thing
+     */
+    default Optional<String> rerollsAMiss(Combatant self) {
         return Optional.empty();
     }
 
@@ -166,6 +211,30 @@ public interface Feature {
 
     /** Whether the owner can take the Dash action as a Bonus Action (Cunning Action, a monk's Step of the Wind). */
     default boolean dashesForABonusAction() {
+        return false;
+    }
+
+    /** The same of an owner whose uses of it run out (Adrenaline Rush). */
+    default boolean dashesForABonusAction(Combatant self) {
+        return dashesForABonusAction();
+    }
+
+    /** Whether such a Dash gives the owner something beside the movement, so that it is worth taking by one that goes nowhere. */
+    default boolean gainsByADash(Combatant self) {
+        return false;
+    }
+
+    /**
+     * The owner has taken the Dash action as a Bonus Action. What comes with it is given and paid for here.
+     *
+     * @return the name to log what it used under; empty when nothing was used
+     */
+    default Optional<String> onDashForABonusAction(Combatant self) {
+        return Optional.empty();
+    }
+
+    /** Whether the owner casts no spell as it now is (a Rage). */
+    default boolean forbidsCasting() {
         return false;
     }
 
@@ -240,6 +309,14 @@ public interface Feature {
      */
     default Optional<SaveReroll> rerollFailedSave(Combatant self) {
         return Optional.empty();
+    }
+
+    /**
+     * Whether what {@link #rerollFailedSave} gives rolls one die again, so that of a roll with Advantage or Disadvantage the other
+     * die stays as it fell (Heroic Inspiration; the SRD's "Interactions with Rerolls"). The others are read as a new roll of the save.
+     */
+    default boolean rerollsOneDie() {
+        return false;
     }
 
     /** Whether the owner rolls Initiative with Advantage. */
@@ -348,6 +425,28 @@ public interface Feature {
      * @param types what kinds of damage are in what comes at it
      */
     default Optional<Blunting> bluntsHit(Combatant self, Combatant attacker, Set<DamageType> types) {
+        return Optional.empty();
+    }
+
+    /**
+     * How the owner takes less of any damage that comes at it, as a Reaction (Stone's Endurance): of a hit that
+     * {@link #bluntsHit} took nothing off, and of a spell, a breath or an aura. Asked only when it has a Reaction to take.
+     * An answer is used, so what it costs of a pool it pays here.
+     *
+     * @param source who deals the damage
+     * @param types what kinds of damage are in what comes at it
+     * @param coming what its defenses would leave of the whole
+     */
+    default Optional<Blunting> bluntsDamage(Combatant self, Combatant source, Set<DamageType> types, int coming) {
+        return Optional.empty();
+    }
+
+    /**
+     * What the owner deals back, as a Reaction, to an opponent that has just hurt it. Asked once whatever dealt the damage
+     * is over, and only when the owner has a Reaction to take and the other is there and alive. An answer is used, so what
+     * it costs of a pool it pays here.
+     */
+    default Optional<StrikeBack> strikesBack(Combatant self, Combatant source, int distanceFt) {
         return Optional.empty();
     }
 

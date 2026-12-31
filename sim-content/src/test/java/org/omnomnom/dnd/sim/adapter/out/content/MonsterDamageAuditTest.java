@@ -566,6 +566,7 @@ class MonsterDamageAuditTest {
             case SaveAction.Usage.Recharge recharge -> recharge(recharge.min());
             case SaveAction.Usage.PerDay perDay -> perDay(perDay.uses());
             case SaveAction.Usage.AtWill atWill -> AT_WILL;
+            case SaveAction.Usage.Pool pool -> throw new IllegalStateException("no stat block draws on a pool: " + pool);
         };
         return new SaveWords(section, a.save(), a.dc(), damage, area, usage,
                 success(a.halfOnSuccess(), a.immuneOnSuccess(), oncePerRound), compiledEffects(a.onFail())).describe();

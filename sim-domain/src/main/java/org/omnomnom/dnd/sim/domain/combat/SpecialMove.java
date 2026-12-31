@@ -45,8 +45,12 @@ public sealed interface SpecialMove extends Limited {
      * "The dog teleports up to 40 feet to an unoccupied space it can see."
      *
      * @param cost an action or a Bonus Action
+     * @param spellLevel the level of the spell that it is (Misty Step), which is then logged as a cast and is barred as a spell
+     *     is; 0 for a move that is no spell
+     * @param walksOn whether its user also jumps to a cell from which it still has to walk to get at somebody
      */
-    record Teleport(String name, SaveAction.Cost cost, int rangeFt, SaveAction.Usage usage) implements SpecialMove {
+    record Teleport(String name, SaveAction.Cost cost, int rangeFt, SaveAction.Usage usage, int spellLevel, boolean walksOn)
+            implements SpecialMove {
 
         public Teleport {
             if (cost != SaveAction.Cost.ACTION && cost != SaveAction.Cost.BONUS_ACTION) {
@@ -55,6 +59,16 @@ public sealed interface SpecialMove extends Limited {
             if (rangeFt <= 0) {
                 throw new IllegalArgumentException("a teleport goes some way: " + rangeFt);
             }
+        }
+
+        /** A teleport that is no spell, made only to a cell from which its user attacks. */
+        public Teleport(String name, SaveAction.Cost cost, int rangeFt, SaveAction.Usage usage) {
+            this(name, cost, rangeFt, usage, 0, false);
+        }
+
+        @Override
+        public boolean isASpell() {
+            return spellLevel > 0;
         }
     }
 }

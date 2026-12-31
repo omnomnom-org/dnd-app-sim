@@ -6,15 +6,14 @@ import static org.omnomnom.dnd.sim.domain.combat.Skirmish.at;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.IntStream;
 import java.util.stream.LongStream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
-import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
-import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.content.build.SpeciesSheets;
 import org.omnomnom.dnd.sim.domain.content.feature.DeflectAttacksFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.IndomitableFeature;
@@ -24,11 +23,11 @@ import org.omnomnom.dnd.sim.domain.content.feature.WildShapeFeature;
 import org.omnomnom.dnd.sim.domain.content.species.Species;
 import org.omnomnom.dnd.sim.domain.content.species.SpeciesOption;
 import org.omnomnom.dnd.sim.domain.core.Ability;
-import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageResponse;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Side;
+import org.omnomnom.dnd.sim.domain.dice.Circumstances;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
 import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
@@ -371,21 +370,6 @@ class SpeciesTraitsTest {
         assertThat(goliath.resourceCount(ResourceIds.GIANT_ANCESTRY)).isEqualTo(3);
     }
 
-    @Test
-    void aSpellThatAttacksAddsNoFireAndSpendsNoUse() {
-        Spell bolt = new Spell("bolt", "Bolt", 0, Spell.CastingTime.ACTION, 60, false,
-                SpellKind.AttackDamage.of((slot, level) -> Dice.of(0, 1, 7), DamageType.COLD));
-        CombatantSpec.Builder mage = base().abilities(AbilityScores.of(10, 10, 10, 30, 10, 10))
-                .spellcasting(new SpellcastingSpec(Ability.INT, List.of(), List.of(), List.of(bolt), false));
-        Combatant goliath = new Combatant(SpeciesSheets.of(mage, SpeciesOption.FIRES_BURN));
-        Combatant foe = foe();
-
-        Skirmish.on(OPEN, goliath, foe).turnOf(goliath, SPEED).castSpell(bolt, foe, 0, false, List.of());
-
-        assertThat(foe.maxHp() - foe.hp()).isEqualTo(7);
-        assertThat(goliath.resourceCount(ResourceIds.GIANT_ANCESTRY)).isEqualTo(3);
-    }
-
     // ---- Heroic Inspiration --------------------------------------------------------------------
 
     /** A save that no roll of these creatures makes, against something that takes their turns. */
@@ -443,6 +427,136 @@ class SpeciesTraitsTest {
         new Rolls(skirmish.ctx()).deathSave(human);
 
         assertThat(used(skirmish)).containsExactly("Heroic Inspiration");
+    }
+
+    /** A seed whose roll of the Blade is a 1 and whose new roll of it hits. */
+    private static long seedOfAMissThenAHit() {
+        String label = HERO + ":Blade:" + FOE;
+        return LongStream.range(0, 10_000).filter(seed -> face(seed, label, 1) == 1 && face(seed, label + ":reroll", 1) >= 10)
+                .findFirst().orElseThrow();
+    }
+
+    /** A turn of the hero in the given round, on which it attacks the foe; returns the damage done. */
+    private static int attacksInRound(Combatant hero, int round, AttackProfile attack) {
+        Combatant foe = foe();
+        Skirmish skirmish = Skirmish.seeded(seedOfAMissThenAHit(), OPEN, hero, foe);
+        for (int started = 0; started < round; started++) {
+            skirmish.ctx().nextRound();
+        }
+        skirmish.turnOf(hero, SPEED).attack(foe, attack);
+        return foe.maxHp() - foe.hp();
+    }
+
+    @Test
+    void aHumanRollsAMissedLastAttackAgainFromTheSecondRound() {
+        Combatant early = of(Species.HUMAN);
+        assertThat(attacksInRound(early, 1, BLADE)).isZero();
+        assertThat(early.resourceCount(ResourceIds.HEROIC_INSPIRATION)).isEqualTo(1);
+
+        Combatant human = of(Species.HUMAN);
+        assertThat(attacksInRound(human, 2, BLADE)).isEqualTo(5);
+        assertThat(human.resourceCount(ResourceIds.HEROIC_INSPIRATION)).isZero();
+        assertThat(attacksInRound(human, 3, BLADE)).isZero();
+        assertThat(attacksInRound(of(Species.ORC), 2, BLADE)).isZero();
+    }
+
+    @Test
+    void aMissThatIsNotTheLastOfTheTurnIsNotRolledAgain() {
+        Combatant human = new Combatant(SpeciesSheets.of(base().extraAttacks(1), Species.HUMAN));
+
+        assertThat(attacksInRound(human, 2, BLADE)).isZero();
+        assertThat(human.resourceCount(ResourceIds.HEROIC_INSPIRATION)).isEqualTo(1);
+    }
+
+    @Test
+    void aRollWithDisadvantageIsNotRolledAgain() {
+        // a bow beside an enemy
+        Combatant human = of(Species.HUMAN);
+
+        attacksInRound(human, 2, Skirmish.ranged("Blade", 5));
+
+        assertThat(human.resourceCount(ResourceIds.HEROIC_INSPIRATION)).isEqualTo(1);
+    }
+
+    // ---- one die of two ------------------------------------------------------------------------
+
+    /**
+     * A seed whose first roll and new roll of this name fall as asked, die by die: {@code +} for a face of 15 or more,
+     * {@code -} for one of 5 or less.
+     */
+    private static long seedOf(String label, String first, String again) {
+        return LongStream.range(0, 100_000)
+                .filter(seed -> falls(seed, label, first) && falls(seed, label + ":reroll", again))
+                .findFirst().orElseThrow();
+    }
+
+    private static boolean falls(long seed, String label, String dice) {
+        return IntStream.range(0, dice.length()).allMatch(die -> {
+            int face = face(seed, label, die + 1);
+            return dice.charAt(die) == '+' ? face >= 15 : face <= 5;
+        });
+    }
+
+    /** A save of the hero that a face of 11 or more makes, with these circumstances beside what it brings. */
+    private static AttackResolver.SaveResult saves(Skirmish skirmish, Combatant hero, Circumstances also) {
+        SavingThrow even = SavingThrow.askedBy(new SpellKind.Control(Ability.WIS, Condition.PARALYZED, 1, true, null, null),
+                hero.saveBonus(Ability.WIS) + 11);
+        return new Rolls(skirmish.ctx()).save("save", hero, even, "save", also);
+    }
+
+    /** The SRD lets one die be rolled again, not both: the other one had missed too, so the new die alone decides. */
+    @ParameterizedTest
+    @CsvSource({"-+, 0", "+-, 5"})
+    void aMissWithAdvantageIsRolledAgainWithOneDie(String again, int damage) {
+        Combatant human = of(Species.HUMAN);
+        // the blade, at +20, misses it with 5 or less and hits it with 15 or more
+        Combatant foe = new Combatant(Skirmish.spec(FOE, Side.ENEMY, 100, at(5, 5)).build().toBuilder().ac(30).build());
+        foe.addCondition(Condition.RESTRAINED);
+        Skirmish skirmish = Skirmish.seeded(seedOf(HERO + ":Blade:" + FOE, "--", again), OPEN, human, foe);
+        skirmish.ctx().nextRound();
+        skirmish.ctx().nextRound();
+
+        skirmish.turnOf(human, SPEED).attack(foe, BLADE);
+
+        assertThat(foe.maxHp() - foe.hp()).isEqualTo(damage);
+        assertThat(human.resourceCount(ResourceIds.HEROIC_INSPIRATION)).isZero();
+    }
+
+    @ParameterizedTest
+    @CsvSource({"-+, false", "+-, true"})
+    void aFailedSaveWithAdvantageIsRolledAgainWithOneDie(String again, boolean made) {
+        Combatant human = of(Species.HUMAN);
+        Skirmish skirmish = Skirmish.seeded(seedOf("save", "--", again), OPEN, human);
+
+        AttackResolver.SaveResult result = saves(skirmish, human, new Circumstances(true, false));
+
+        assertThat(result.success()).isEqualTo(made);
+        assertThat(used(skirmish)).containsExactly("Heroic Inspiration");
+    }
+
+    /** With Disadvantage the die that made the number stays, and the other one is rolled again. */
+    @ParameterizedTest
+    @CsvSource({"+-, +-, true", "-+, +-, true", "+-, -+, false"})
+    void aFailedSaveWithDisadvantageRollsAgainTheDieThatFailed(String first, String again, boolean made) {
+        Combatant human = of(Species.HUMAN);
+        Skirmish skirmish = Skirmish.seeded(seedOf("save", first, again), OPEN, human);
+
+        AttackResolver.SaveResult result = saves(skirmish, human, new Circumstances(false, true));
+
+        assertThat(result.success()).isEqualTo(made);
+        assertThat(used(skirmish)).containsExactly("Heroic Inspiration");
+    }
+
+    @Test
+    void aHumanKeepsHeroicInspirationWhereNoOneDieCanMakeTheSave() {
+        Combatant human = of(Species.HUMAN);
+        Skirmish skirmish = Skirmish.seeded(seedOf("save", "--", "++"), OPEN, human);
+
+        AttackResolver.SaveResult result = saves(skirmish, human, new Circumstances(false, true));
+
+        assertThat(result.success()).isFalse();
+        assertThat(used(skirmish)).isEmpty();
+        assertThat(human.resourceCount(ResourceIds.HEROIC_INSPIRATION)).isEqualTo(1);
     }
 
     // ---- in the form of a Beast ----------------------------------------------------------------

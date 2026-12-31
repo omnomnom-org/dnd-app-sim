@@ -312,10 +312,10 @@ class HeroSpeciesTest {
     @Test
     void aTraitThatIsNotPlayedMakesAWholeHeroPartial() {
         HeroView bare = view(hero(1, BuildClass.MONK, null, null));
-        HeroView orc = view(hero(1, BuildClass.MONK, "orc", null));
+        HeroView halfling = view(hero(1, BuildClass.MONK, "halfling", null));
         HeroView dwarf = view(hero(1, BuildClass.MONK, "dwarf", null));
 
-        assertThat(List.of(bare, orc, dwarf)).extracting(hero -> hero.fidelity().tier())
+        assertThat(List.of(bare, halfling, dwarf)).extracting(hero -> hero.fidelity().tier())
                 .containsExactly("full", "partial", "full");
     }
 
@@ -350,8 +350,13 @@ class HeroSpeciesTest {
 
     // ---- the list and the answer ---------------------------------------------------------------
 
+    static Stream<Arguments> everyClassAtManyLevels() {
+        return Stream.of(BuildClass.values())
+                .flatMap(c -> Stream.of(1, 2, 3, 5, 10, 11, 17, 20).map(level -> Arguments.of(c, level)));
+    }
+
     @ParameterizedTest
-    @CsvSource({"FIGHTER,1", "FIGHTER,5", "WIZARD,5", "DRUID,3", "DRUID,11", "CLERIC,20", "BARBARIAN,9"})
+    @MethodSource("everyClassAtManyLevels")
     void theListSaysOfEveryTraitWhatTheAnswerDoes(BuildClass c, int level) {
         ContentService.SpeciesListView list = new ContentService(catalogs).species(c, level);
 
@@ -397,6 +402,142 @@ class HeroSpeciesTest {
         assertThat(goliath.options().getFirst().traits())
                 .extracting(ContentService.SpeciesTraitView::name)
                 .containsExactly("Giant Ancestry: Cloud's Jaunt");
+    }
+
+    @Test
+    void theListGivesASpeedToTheWoodElfAloneAmongTheOptions() {
+        ContentService.SpeciesListView list = new ContentService(catalogs).species(BuildClass.FIGHTER, 5);
+
+        assertThat(list.species().stream().flatMap(species -> species.options().stream()))
+                .filteredOn(option -> option.speedFt() != null)
+                .extracting(ContentService.SpeciesOptionView::slug, ContentService.SpeciesOptionView::speedFt)
+                .containsExactly(tuple("elven-lineage-wood-elf", 35));
+    }
+
+    @Test
+    void theListOfItemsSaysThatADwarfAndTheBeltOpenTheThrowerAndNothingElse() {
+        ContentService.ItemsView list = new ContentService(catalogs).items(BuildClass.FIGHTER, 5, null);
+
+        assertThat(list.items())
+                .filteredOn(item -> item.alsoFor() != null)
+                .extracting(ContentService.ItemView::slug, item -> item.alsoFor().species(), item -> item.alsoFor().items())
+                .containsExactly(tuple(THROWER, List.of("dwarf"), List.of("belt-of-dwarvenkind")));
+    }
+
+    // ---- the cantrip of a high elf --------------------------------------------------------------
+
+    private static PartyMemberSpec.Hero highElf(int level, BuildClass c, String cantrip) {
+        return hero(level, c, null, new PartyMemberSpec.SpeciesPick("elf", "elven-lineage-high-elf", cantrip), List.of(),
+                List.of());
+    }
+
+    private static HeroView.Graded lineage(PartyMemberSpec.Hero hero) {
+        return traits(view(hero)).stream()
+                .filter(entry -> entry.name().startsWith("Elven Lineage"))
+                .findFirst()
+                .orElseThrow();
+    }
+
+    @Test
+    void theCantripThatIsNamedForAHighElfIsTheOneTheyAreToldOfAndCast() {
+        PartyMemberSpec.Hero cleric = highElf(1, BuildClass.CLERIC, "ray-of-frost");
+
+        assertThat(lineage(cleric)).extracting(HeroView.Graded::grade).isEqualTo("partial");
+        assertThat(lineage(cleric).text()).contains("Ray of Frost");
+        assertThat(lineage(highElf(1, BuildClass.CLERIC, null)).text())
+                .isEqualTo("Their cantrip, Prestidigitation, does nothing in a fight.");
+        assertThat(lineage(highElf(1, BuildClass.CLERIC, "prestidigitation")))
+                .isEqualTo(lineage(highElf(1, BuildClass.CLERIC, null)));
+        assertThat(lineage(highElf(1, BuildClass.CLERIC, "mage-hand"))).extracting(HeroView.Graded::grade)
+                .isEqualTo("not-played");
+    }
+
+    @Test
+    void aFightWithANamedCantripIsDecidedByTheSeed() {
+        PartyMemberSpec.Hero cleric = highElf(1, BuildClass.CLERIC, "ray-of-frost");
+
+        EncounterResult once = fights(3, cleric);
+
+        assertThat(once.log().events()).isNotEmpty().isEqualTo(fights(3, cleric).log().events());
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', quoteCharacter = '"', value = {
+        "elf | elven-lineage-drow | fire-bolt | only a high elf chooses a cantrip",
+        "orc | | fire-bolt | only a high elf chooses a cantrip",
+        "elf | elven-lineage-high-elf | sacred-flame | 'sacred-flame' is no wizard cantrip",
+        "elf | elven-lineage-high-elf | fireball | 'fireball' is no wizard cantrip",
+        "elf | elven-lineage-high-elf | zap | 'zap' is no wizard cantrip"})
+    void aCantripThatCannotBeHadIsRefusedAtItsPlace(String species, String option, String cantrip, String message) {
+        PartyMemberSpec.Hero hero = hero(5, BuildClass.WIZARD, null,
+                new PartyMemberSpec.SpeciesPick(species, option, cantrip), List.of(), List.of());
+
+        assertThat(refusal(hero))
+                .extracting(FieldError::code, FieldError::field, FieldError::message)
+                .containsExactly(tuple("species-cantrip", "party[0].species.cantrip", message));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"FIGHTER,1", "WIZARD,1", "WIZARD,4", "PALADIN,2"})
+    void theListNamesTheCantripsOfAHighElfAsTheAnswerGradesThem(BuildClass c, int level) {
+        ContentService.SpeciesView elf = new ContentService(catalogs).species(c, level).species().stream()
+                .filter(species -> "elf".equals(species.slug()))
+                .findFirst()
+                .orElseThrow();
+
+        for (ContentService.SpeciesOptionView option : elf.options()) {
+            if (!"elven-lineage-high-elf".equals(option.slug())) {
+                assertThat(option.cantrips()).as(option.slug()).isNull();
+                continue;
+            }
+            assertThat(option.cantrips()).extracting(ContentService.SpeciesCantripView::slug)
+                    .contains("fire-bolt", "mage-hand", "prestidigitation");
+            for (ContentService.SpeciesCantripView cantrip : option.cantrips()) {
+                assertThat(lineage(highElf(level, c, cantrip.slug())).grade()).as(cantrip.slug())
+                        .isEqualTo(cantrip.grade().code());
+            }
+        }
+    }
+
+    // ---- what a species casts ------------------------------------------------------------------
+
+    @ParameterizedTest
+    @CsvSource({
+        "FIGHTER, 3, fiendish-legacy-infernal", "FIGHTER, 3, fiendish-legacy-chthonic",
+        "BARBARIAN, 5, elven-lineage-high-elf"})
+    void aHeroThatCastsASpellByItsSpeciesCanAttune(BuildClass c, int level, String option) {
+        String species = option.startsWith("elven") ? "elf" : "tiefling";
+        PartyMemberSpec.Hero hero =
+                hero(level, c, null, pick(species, option), List.of(), List.of("wand-of-the-war-mage-1"));
+
+        assertThat(view(hero).items()).extracting(HeroView.ItemEntry::attuned).containsExactly(true);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "2, fiendish-legacy-infernal", "4, elven-lineage-high-elf", "20, fiendish-legacy-abyssal", "20, elven-lineage-drow"})
+    void aHeroWhoseSpeciesCastsNothingCannotAttune(int level, String option) {
+        String species = option.startsWith("elven") ? "elf" : "tiefling";
+        PartyMemberSpec.Hero hero = hero(level, BuildClass.FIGHTER, null, pick(species, option), List.of(),
+                List.of("wand-of-the-war-mage-1"));
+
+        assertThat(refusal(hero)).extracting(FieldError::code).containsExactly("item-attunement");
+    }
+
+    /** The lists of the class are those of the class: what a species adds is told of by its trait. */
+    @ParameterizedTest
+    @CsvSource({
+        "CLERIC, fiendish-legacy-infernal, fire-bolt", "CLERIC, fiendish-legacy-abyssal, poison-spray",
+        "WIZARD, fiendish-legacy-abyssal, poison-spray", "PALADIN, fiendish-legacy-abyssal, hold-person",
+        "BARD, fiendish-legacy-infernal, fire-bolt"})
+    void theSpellListsOfTheClassDoNotHoldWhatTheSpeciesBrings(BuildClass c, String option, String brought) {
+        HeroView view = view(hero(5, c, null, pick("tiefling", option), List.of(), List.of()));
+
+        assertThat(view.spells()).isNotEmpty().allSatisfy(lists -> {
+            assertThat(lists.cantrips()).doesNotContain(brought);
+            assertThat(lists.prepared()).doesNotContain(brought);
+            assertThat(lists.alwaysPrepared()).doesNotContain(brought);
+        });
     }
 
     // ---- the fight -----------------------------------------------------------------------------

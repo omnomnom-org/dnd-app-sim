@@ -2,27 +2,16 @@ package org.omnomnom.dnd.sim.domain.content.build;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
-import org.omnomnom.dnd.sim.domain.combat.Feature;
 import org.omnomnom.dnd.sim.domain.combat.FeatureFactory;
-import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
+import org.omnomnom.dnd.sim.domain.combat.HeroHabits;
 import org.omnomnom.dnd.sim.domain.combat.ResourceSpec;
-import org.omnomnom.dnd.sim.domain.content.feature.FiresBurnFeature;
-import org.omnomnom.dnd.sim.domain.content.feature.HeroicInspirationFeature;
-import org.omnomnom.dnd.sim.domain.content.feature.LuckFeature;
-import org.omnomnom.dnd.sim.domain.content.feature.PowerfulBuildFeature;
-import org.omnomnom.dnd.sim.domain.content.feature.RelentlessEnduranceFeature;
-import org.omnomnom.dnd.sim.domain.content.feature.SaveAdvantageFeature;
+import org.omnomnom.dnd.sim.domain.combat.SpecialMove;
+import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.content.species.Species;
 import org.omnomnom.dnd.sim.domain.content.species.SpeciesChoice;
-import org.omnomnom.dnd.sim.domain.content.species.SpeciesOption;
-import org.omnomnom.dnd.sim.domain.core.Ability;
-import org.omnomnom.dnd.sim.domain.core.Condition;
-import org.omnomnom.dnd.sim.domain.core.CoreRules;
 import org.omnomnom.dnd.sim.domain.core.DamageResponse;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 
@@ -36,18 +25,30 @@ final class SpeciesLayer {
 
     private SpeciesLayer() {}
 
-    static CombatantSpec lay(CombatantSpec hero, SpeciesChoice choice) {
-        List<Feature> features = new ArrayList<>();
+    /**
+     * @param habits the hero's habits, which what its species adds follows like the rest of what it casts
+     * @param carried what it has its hands on
+     */
+    static CombatantSpec lay(CombatantSpec hero, SpeciesChoice choice, HeroHabits habits, HabitCasting.Carried carried) {
+        List<FeatureFactory> features = new ArrayList<>(hero.features());
         List<ResourceSpec> pools = new ArrayList<>(hero.resources());
-        traits(choice, hero.level(), features, pools);
-        List<FeatureFactory> all = new ArrayList<>(hero.features());
-        features.forEach(feature -> all.add(FeatureFactory.shared(feature)));
+        List<SpecialMove> moves = new ArrayList<>(hero.specialMoves());
+        SpeciesTraits.add(choice, hero, features, pools);
+        SpeciesActions.steps(choice, hero, moves, pools);
+        SpeciesSpells.traits(choice, hero, habits.freeHands() && carried.bothHandsFull(), features, pools);
+        SpellcastingSpec casting = SpeciesSpells.casting(choice, hero, pools);
+        if (casting != null) {
+            casting = HabitCasting.of(casting, habits, carried);
+        }
         return hero.toBuilder()
                 .maxHp(hero.maxHp() + (choice.species() == Species.DWARF ? hero.level() : 0))
                 .speedFt(hero.speedFt() + choice.extraSpeedFt())
                 .damageResponses(responses(hero, choice))
-                .features(all)
+                .features(features)
                 .resources(pools)
+                .inPlaceOfAnAttack(SpeciesActions.breaths(hero, choice))
+                .specialMoves(moves)
+                .spellcasting(casting)
                 .build();
     }
 
@@ -57,40 +58,5 @@ final class SpeciesLayer {
         responses.putAll(hero.damageResponses());
         choice.resistance().ifPresent(type -> responses.putIfAbsent(type, DamageResponse.RESISTANT));
         return responses;
-    }
-
-    private static void traits(SpeciesChoice choice, int level, List<Feature> features, List<ResourceSpec> pools) {
-        switch (choice.species()) {
-            case DWARF -> features.add(against("dwarven-resilience", Condition.POISONED));
-            case ELF -> features.add(against("fey-ancestry", Condition.CHARMED));
-            case GNOME -> features.add(
-                    new SaveAdvantageFeature("gnomish-cunning", Set.of(), EnumSet.of(Ability.INT, Ability.WIS, Ability.CHA)));
-            case GOLIATH -> {
-                features.add(new PowerfulBuildFeature());
-                if (choice.option() == SpeciesOption.FIRES_BURN) {
-                    features.add(new FiresBurnFeature());
-                    pools.add(ResourceSpec.longRest(ResourceIds.GIANT_ANCESTRY, CoreRules.proficiencyBonus(level)));
-                }
-            }
-            case HALFLING -> {
-                features.add(against("brave", Condition.FRIGHTENED));
-                features.add(new LuckFeature());
-            }
-            case HUMAN -> {
-                features.add(new HeroicInspirationFeature());
-                pools.add(ResourceSpec.longRest(ResourceIds.HEROIC_INSPIRATION, 1));
-            }
-            case ORC -> {
-                features.add(new RelentlessEnduranceFeature());
-                pools.add(ResourceSpec.longRest(ResourceIds.RELENTLESS_ENDURANCE, 1));
-            }
-            case DRAGONBORN, TIEFLING -> {
-                // Their one played trait is the Resistance, which stands among the damage responses.
-            }
-        }
-    }
-
-    private static Feature against(String id, Condition condition) {
-        return new SaveAdvantageFeature(id, Set.of(condition), Set.of());
     }
 }

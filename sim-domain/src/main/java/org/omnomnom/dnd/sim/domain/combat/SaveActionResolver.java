@@ -57,18 +57,31 @@ final class SaveActionResolver {
         if (action.isASpell() && self.isBarredFromSpells()) {
             return false;
         }
+        if (action.usage() instanceof SaveAction.Usage.Pool(String resourceId)) {
+            return self.resourceCount(resourceId) > 0;
+        }
         SaveActionUses uses = usesById.get(self.id());
         return uses == null || uses.isAvailable(action);
     }
 
     /** Count one use of an action or a move against its limit. */
     void spend(Combatant self, Limited action) {
-        recordOf(self).spend(action);
+        if (action.usage() instanceof SaveAction.Usage.Pool(String resourceId)) {
+            self.spendResource(resourceId, 1);
+        } else {
+            recordOf(self).spend(action);
+        }
     }
 
     /** The action and bonus-action save actions of {@code self} whose limits let it use them now, in its own order. */
     List<SaveAction> available(Combatant self) {
         List<SaveAction> own = self.statBlock().saveActions();
+        return own.isEmpty() ? own : own.stream().filter(a -> isAvailable(self, a)).toList();
+    }
+
+    /** Those of {@code self} that take the place of an attack and whose limits let it use them now. */
+    List<SaveAction> availableInPlaceOfAnAttack(Combatant self) {
+        List<SaveAction> own = self.statBlock().inPlaceOfAnAttack();
         return own.isEmpty() ? own : own.stream().filter(a -> isAvailable(self, a)).toList();
     }
 

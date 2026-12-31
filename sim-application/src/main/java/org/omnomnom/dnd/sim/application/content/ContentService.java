@@ -112,7 +112,16 @@ public final class ContentService {
     public record SpeciesView(String slug, String name, int speedFt, String optionName, List<SpeciesOptionView> options,
             List<SpeciesTraitView> traits) {}
 
-    public record SpeciesOptionView(String slug, String name, List<SpeciesTraitView> traits) {}
+    /**
+     * @param speedFt the Speed of a hero with this option; null and left out where it is that of the species
+     * @param cantrips the cantrips a hero with this option may name, the Wizard spell list for a high elf; null and left out
+     *     for any other option
+     */
+    public record SpeciesOptionView(String slug, String name, Integer speedFt, List<SpeciesTraitView> traits,
+            List<SpeciesCantripView> cantrips) {}
+
+    /** A cantrip and what a fight plays of it for a hero of the class. */
+    public record SpeciesCantripView(String slug, String name, SpellGrade grade) {}
 
     /** @param fromLevel the level the hero has the trait from; null and left out for one it has from the start */
     public record SpeciesTraitView(String name, Integer fromLevel, SpellGrade grade, String text) {}
@@ -161,7 +170,8 @@ public final class ContentService {
      * @param choices what a request may choose of it; null for nothing
      */
     public record ItemView(String slug, String name, String type, String rarity, boolean attunement, String place, boolean fits,
-            String needs, SpellGrade grade, String text, List<ItemKindView> kinds, ItemChoicesView choices) {}
+            String needs, ItemListing.AlsoFor alsoFor, SpellGrade grade, String text, List<ItemKindView> kinds,
+            ItemChoicesView choices) {}
 
     /** One of the kinds of an item, which a request names in place of the item. */
     public record ItemKindView(String slug, String label, String rarity, String text) {}
@@ -203,8 +213,9 @@ public final class ContentService {
 
     /** The species a hero of this class and level can name, and what a fight plays of each. */
     public SpeciesListView species(BuildClass c, int level) {
-        boolean caster = catalogs.heroes(level).martial().kitFor(c).isCaster();
-        return new SpeciesListView(c, level, SpeciesListing.of(new SpeciesRules(c.code(), level, caster)));
+        ClassKit kit = catalogs.heroes(level).martial().kitFor(c);
+        SpeciesRules rules = new SpeciesRules(c.code(), level, kit.isCaster(), kit.holdsShield());
+        return new SpeciesListView(c, level, SpeciesListing.of(rules, kit.spellRules().wizardCantrips()));
     }
 
     /** @param level any level a hero can be, not only a checkpoint */
@@ -266,7 +277,7 @@ public final class ContentService {
                 .toList();
         ItemPlace place = item.limits().place();
         return new ItemView(item.slug(), item.name(), item.printed().type(), item.printed().rarity(), item.limits().attunement(),
-                place == null ? null : place.code(), listing.fits(), listing.needs(), listing.grade(), listing.text(),
+                place == null ? null : place.code(), listing.fits(), listing.needs(), listing.alsoFor(), listing.grade(), listing.text(),
                 kinds.isEmpty() ? null : kinds, listing.fits() ? choices(item, secondWeapon) : null);
     }
 

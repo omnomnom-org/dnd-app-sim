@@ -6,10 +6,10 @@ import java.util.Optional;
 import java.util.stream.Stream;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.Conditions;
-import org.omnomnom.dnd.sim.domain.combat.Feature;
 import org.omnomnom.dnd.sim.domain.combat.SpecialMove;
 import org.omnomnom.dnd.sim.domain.combat.TurnApi;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
+import org.omnomnom.dnd.sim.domain.grid.GridMath;
 import org.omnomnom.dnd.sim.domain.grid.Landing;
 
 /**
@@ -18,21 +18,25 @@ import org.omnomnom.dnd.sim.domain.grid.Landing;
  * <p><b>A charge or a teleport</b> is for a turn on which the creature could attack nobody by walking ({@link #comeWithin}): no
  * opponent is in hand, as {@link MovementTactics#weaponTarget} has it. A creature that can walk up to somebody else attacks that
  * one and keeps the move. A charge is made whether or not it then brings anybody in reach, as long as it makes the walk longer. A teleport is made only to a cell
- * from which it does. One that costs the action leaves no attack this turn; the creature then stands where the next turn needs
+ * from which it does; a hero's (Cloud's Jaunt, Misty Step) also to one from which its walk then does, and a hero jumps only
+ * while no friend of it stands or one is beside an opponent already: ahead of them it would be alone with everybody. One that costs the action leaves no attack this turn; the creature then stands where the next turn needs
  * it.
  *
- * <p><b>A Dash for a Bonus Action</b> (a monk's, a rogue's, a vampire spawn's) is for the same turn, by a creature that has no friend
- * standing, and only if it then gets to attack somebody.
+ * <p><b>A Dash for a Bonus Action</b> (a monk's, a rogue's, a vampire spawn's, an orc's) is for the same turn, by a creature that
+ * has no friend standing, and only if it then gets to attack somebody. An orc's also gives Temporary Hit Points and is taken for
+ * those at the end of a turn ({@link TacticalPolicy}).
  *
  * <p><b>A rampage</b> is made whenever it may be ({@link #rampage}), after the action, on the best-scored opponent that is in
  * reach or that its own walk brings in reach. That walk is held to what any other is: a creature does not take more on it than
  * it tolerates.
  *
  * <p>What it does not do: charge or teleport to a better target than the one it can walk to, away from anybody or out of a hold
- * that leaves it somebody to attack; put a walk and a teleport together to get farther; or save a limited one for later. A use
+ * that leaves it somebody to attack; walk first and teleport then, or put a monster's walk and teleport together at all; or save a limited one for later. A use
  * of a save action does not wait for it either: the creature closes in for a breath on foot.
  */
 final class SpecialMoveTactics {
+
+    private static final int BESIDE_FT = 5;
 
     private SpecialMoveTactics() {}
 
@@ -54,7 +58,7 @@ final class SpecialMoveTactics {
         boolean moved = ready.stream().anyMatch(move -> switch (move) {
             case SpecialMove.Charge charge ->
                     moves.walksFartherWith(charge.feet(Conditions.effectiveSpeedFt(api.self())), target, rangeFt, enemies) && api.charge(charge);
-            case SpecialMove.Teleport teleport -> targets.stream().anyMatch(near -> teleports(api, teleport, near, rangeFt));
+            case SpecialMove.Teleport teleport -> targets.stream().anyMatch(near -> teleports(api, moves, teleport, near, rangeFt));
             case SpecialMove.Rampage rampage -> false;
         });
         if (moved) {
@@ -69,12 +73,28 @@ final class SpecialMoveTactics {
      */
     private static boolean mayHurry(TurnApi api) {
         return api.resources().bonus() && api.allies().isEmpty()
-                && api.self().features().stream().anyMatch(Feature::dashesForABonusAction);
+                && api.self().features().stream().anyMatch(f -> f.dashesForABonusAction(api.self()));
     }
 
-    /** Teleport to the nearest cell from which {@code target} is within {@code rangeFt}, if there is one and the engine allows it. */
-    private static boolean teleports(TurnApi api, SpecialMove.Teleport teleport, Combatant target, int rangeFt) {
-        Optional<Cell> landing = Landing.nearest(api.passage(), api.self().position(), teleport.rangeFt(), target.position(), rangeFt);
+    /** Whether no friend stands, or one is within 5 feet of an opponent already. */
+    private static boolean jumpsNobodyAhead(TurnApi api) {
+        return api.allies().isEmpty() || api.allies().stream().anyMatch(friend -> api.enemies().stream()
+                .anyMatch(foe -> GridMath.distanceFt(friend.position(), foe.position(), api.grid().cellFt()) <= BESIDE_FT));
+    }
+
+    /**
+     * Teleport to the nearest cell from which {@code target} is within {@code rangeFt}, if there is one and the engine allows it.
+     * One that {@link SpecialMove.Teleport#walksOn walks on} also jumps, where there is no such cell, to the nearest one from which
+     * the movement left still gets there.
+     */
+    private static boolean teleports(
+            TurnApi api, MovementTactics moves, SpecialMove.Teleport teleport, Combatant target, int rangeFt) {
+        if (teleport.walksOn() && !jumpsNobodyAhead(api)) {
+            return false;
+        }
+        Cell from = api.self().position();
+        Optional<Cell> landing = Landing.nearest(api.passage(), from, teleport.rangeFt(), target.position(), rangeFt)
+                .or(() -> teleport.walksOn() ? moves.landingToWalkFrom(teleport.rangeFt(), target, rangeFt) : Optional.empty());
         return landing.isPresent() && api.teleport(teleport, landing.get());
     }
 

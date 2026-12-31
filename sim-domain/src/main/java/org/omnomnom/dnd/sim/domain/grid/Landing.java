@@ -1,9 +1,9 @@
 package org.omnomnom.dnd.sim.domain.grid;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
-import org.omnomnom.dnd.sim.domain.core.Picks;
 
 /** Where a creature lands that teleports to get at another. */
 public final class Landing {
@@ -16,6 +16,11 @@ public final class Landing {
      * there is none.
      */
     public static Optional<Cell> nearest(Passage passage, Cell from, int jumpFt, Cell target, int rangeFt) {
+        return all(passage, from, jumpFt, target, rangeFt).stream().findFirst();
+    }
+
+    /** Every such cell, in the same order. */
+    public static List<Cell> all(Passage passage, Cell from, int jumpFt, Cell target, int rangeFt) {
         Grid grid = passage.grid();
         List<Cell> landings = new ArrayList<>();
         // listed row by row, so the first of the nearest is the one with the lower y, then the lower x
@@ -24,6 +29,7 @@ public final class Landing {
                 landings.add(cell);
             }
         }
-        return Picks.firstMin(landings, cell -> grid.distanceFt(from, cell));
+        landings.sort(Comparator.comparingInt(cell -> grid.distanceFt(from, cell)));
+        return landings;
     }
 }

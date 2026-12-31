@@ -1,6 +1,7 @@
 package org.omnomnom.dnd.sim.domain.content.build;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -15,14 +16,20 @@ import org.omnomnom.dnd.sim.adapter.out.content.SqliteContentSource;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.Feature;
 import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
+import org.omnomnom.dnd.sim.domain.combat.SpecialMove;
+import org.omnomnom.dnd.sim.domain.combat.SaveAction;
+import org.omnomnom.dnd.sim.domain.content.feature.HellishRebukeFeature;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterCatalog;
 import org.omnomnom.dnd.sim.domain.content.species.Species;
 import org.omnomnom.dnd.sim.domain.content.species.SpeciesChoice;
 import org.omnomnom.dnd.sim.domain.content.species.SpeciesOption;
+import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.DamageResponse;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Side;
+import org.omnomnom.dnd.sim.domain.dice.Dice;
+import org.omnomnom.dnd.sim.domain.grid.Area;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.opt.genome.BuildClass;
 import org.omnomnom.dnd.sim.domain.opt.genome.Genomes;
@@ -94,6 +101,62 @@ class ClassKitSpeciesTest {
         assertThat(features(dwarf)).containsAll(features(plain)).contains("dwarven-resilience");
     }
 
+    /** A wizard uses the ability of its spells, a fighter the best of the three that a species lets it choose. */
+    @ParameterizedTest
+    @CsvSource({"wizard, INT", "fighter, WIS"})
+    void anInfernalTieflingSetsTheDifficultyOfItsRebukeByTheAbilityOfItsSpells(String classSlug, Ability ability) {
+        AbilityScores sheet = AbilityScores.of(14, 14, 14, 16, 20, 8);
+        Combatant tiefling = standard(MartialCatalog.load(source, monsters, 5), BuildClass.fromCode(classSlug), sheet,
+                chosen(SpeciesOption.INFERNAL));
+
+        assertThat(tiefling.features()).filteredOn(HellishRebukeFeature.class::isInstance)
+                .containsExactly(new HellishRebukeFeature(8 + 3 + tiefling.abilityMod(ability)));
+        assertThat(tiefling.abilityMod(Ability.WIS)).isGreaterThan(tiefling.abilityMod(Ability.INT));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"2, 0", "3, 1", "20, 1"})
+    void theRebukeComesAtLevelThreeAndOnceADay(int level, int uses) {
+        Combatant tiefling = standard("fighter", level, chosen(SpeciesOption.INFERNAL));
+
+        assertThat(tiefling.resourceCount(HellishRebukeFeature.ID)).isEqualTo(uses);
+        assertThat(features(tiefling).contains(HellishRebukeFeature.ID)).isEqualTo(uses == 1);
+    }
+
+    @ParameterizedTest
+    @EnumSource(names = {"STONES_ENDURANCE", "STORMS_THUNDER"})
+    void theGiftsOfAReactionAreBuilt(SpeciesOption gift) {
+        assertThat(features(standard("fighter", 5, chosen(gift)))).contains(ResourceIds.GIANT_ANCESTRY);
+    }
+
+    /** DC 8 plus Constitution plus the Proficiency Bonus, and dice that grow at levels 5, 11 and 17. */
+    @ParameterizedTest
+    @CsvSource({"1, 1, 2", "4, 1, 2", "5, 2, 3", "10, 2, 4", "11, 3, 4", "17, 4, 6", "20, 4, 6"})
+    void aDragonbornBreathesAConeOrALineFromItsOwnPool(int level, int dice, int proficiency) {
+        AbilityScores sheet = AbilityScores.of(16, 12, 18, 10, 10, 8);
+        Combatant dragonborn = standard(MartialCatalog.load(source, monsters, level), BuildClass.fromCode("fighter"), sheet,
+                chosen(SpeciesOption.BLUE_DRAGON));
+
+        assertThat(dragonborn.spec().inPlaceOfAnAttack())
+                .extracting(SaveAction::name, SaveAction::area, SaveAction::save, SaveAction::dc, SaveAction::damage,
+                        SaveAction::damageType, SaveAction::halfOnSuccess, SaveAction::usage)
+                .containsExactly(
+                        tuple("Breath Weapon, cone", new Area.Cone(15), Ability.DEX, 8 + 4 + proficiency, Dice.of(dice, 10),
+                                DamageType.LIGHTNING, true, new SaveAction.Usage.Pool(ResourceIds.BREATH_WEAPON)),
+                        tuple("Breath Weapon, line", new Area.Line(30, 5), Ability.DEX, 8 + 4 + proficiency, Dice.of(dice, 10),
+                                DamageType.LIGHTNING, true, new SaveAction.Usage.Pool(ResourceIds.BREATH_WEAPON)));
+        assertThat(dragonborn.resourceCount(ResourceIds.BREATH_WEAPON)).isEqualTo(proficiency);
+        assertThat(dragonborn.spec().saveActions()).isEmpty();
+    }
+
+    @Test
+    void nobodyElseHasABreath() {
+        Combatant orc = standard("fighter", 5, chosen(Species.ORC));
+
+        assertThat(orc.spec().inPlaceOfAnAttack()).isEmpty();
+        assertThat(orc.resourceCount(ResourceIds.BREATH_WEAPON)).isZero();
+    }
+
     @Test
     void theScoresOfASheetDoNotTakeTheHitPointsAway() {
         AbilityScores sheet = AbilityScores.of(16, 12, 18, 10, 10, 8);
@@ -143,12 +206,27 @@ class ClassKitSpeciesTest {
 
     @ParameterizedTest
     @CsvSource({"1, 2", "5, 3", "9, 4", "13, 5", "17, 6"})
-    void fireBurnsAsOftenAsTheProficiencyBonus(int level, int uses) {
+    void aGiftOfTheGiantsComesBackAsOftenAsTheProficiencyBonus(int level, int uses) {
         Combatant goliath = standard("barbarian", level, chosen(SpeciesOption.FIRES_BURN));
 
         assertThat(goliath.resourceCount(ResourceIds.GIANT_ANCESTRY)).isEqualTo(uses);
         assertThat(standard("barbarian", level, chosen(SpeciesOption.HILLS_TUMBLE)).resourceCount(ResourceIds.GIANT_ANCESTRY))
-                .isZero();
+                .isEqualTo(uses);
+        assertThat(standard("barbarian", level, chosen(Species.ORC)).resourceCount(ResourceIds.GIANT_ANCESTRY)).isZero();
+    }
+
+    @Test
+    void aCloudGoliathAndAHighElfFromLevel5AloneHaveATeleport() {
+        assertThat(standard("fighter", 1, chosen(SpeciesOption.CLOUDS_JAUNT)).spec().specialMoves())
+                .extracting(SpecialMove::name, SpecialMove::isASpell)
+                .containsExactly(tuple("Cloud's Jaunt", false));
+        assertThat(standard("fighter", 5, chosen(SpeciesOption.HIGH_ELF)).spec().specialMoves())
+                .extracting(SpecialMove::name, SpecialMove::isASpell)
+                .containsExactly(tuple("Misty Step", true));
+        assertThat(standard("fighter", 5, chosen(SpeciesOption.HIGH_ELF)).resourceCount(ResourceIds.MISTY_STEP)).isEqualTo(1);
+        assertThat(standard("fighter", 4, chosen(SpeciesOption.HIGH_ELF)).spec().specialMoves()).isEmpty();
+        assertThat(standard("fighter", 5, chosen(SpeciesOption.WOOD_ELF)).spec().specialMoves()).isEmpty();
+        assertThat(standard("fighter", 5, chosen(SpeciesOption.STONES_ENDURANCE)).spec().specialMoves()).isEmpty();
     }
 
     @ParameterizedTest
@@ -159,8 +237,13 @@ class ClassKitSpeciesTest {
 
         assertThat(orc.spec()).usingRecursiveComparison().ignoringFields("features", "resources").isEqualTo(plain.spec());
         assertThat(features(orc))
-                .containsExactlyElementsOf(Stream.concat(features(plain).stream(), Stream.of("relentless-endurance")).toList());
+                .containsExactlyElementsOf(
+                        Stream.concat(features(plain).stream(), Stream.of("adrenaline-rush", "relentless-endurance")).toList());
         assertThat(orc.spec().resources()).containsAll(plain.spec().resources());
+        assertThat(orc.resourceCount(ResourceIds.ADRENALINE_RUSH)).isEqualTo(3);
+        assertThat(orc.spendResource(ResourceIds.ADRENALINE_RUSH, 3)).isTrue();
+        orc.shortRest();
+        assertThat(orc.resourceCount(ResourceIds.ADRENALINE_RUSH)).isEqualTo(3);
         assertThat(orc.resourceCount(ResourceIds.RELENTLESS_ENDURANCE)).isEqualTo(1);
     }
 

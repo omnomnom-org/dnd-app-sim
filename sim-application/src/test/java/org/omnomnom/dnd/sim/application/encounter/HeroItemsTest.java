@@ -125,8 +125,8 @@ class HeroItemsTest {
                 Arguments.of(with(5, fighter, "holy-avenger"), attunement, first,
                         "only a Paladin can attune to a Holy Avenger"),
                 Arguments.of(with(5, fighter, "wand-of-the-war-mage-1"), attunement, first,
-                        "only a Spellcaster can attune to a Wand of the War Mage: a hero of a class that casts, or with a feat"
-                                + " that gives a spell"),
+                        "only a Spellcaster can attune to a Wand of the War Mage: a hero of a class that casts, with a feat"
+                                + " that gives a spell, or whose species lets them cast one"),
                 Arguments.of(with(5, fighter, "dwarven-thrower"), attunement, first,
                         "only a dwarf or a wearer of the Belt of Dwarvenkind can attune to it"),
                 Arguments.of(with(5, fighter, CLOAK, RING, STONE, AMULET), "too-many-attuned", "items",

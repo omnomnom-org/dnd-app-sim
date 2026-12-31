@@ -180,10 +180,11 @@ final class PartyRequests {
     record SpeciesBody(
             @NotNull @Size(max = LONGEST_CHOICE) String species,
             @Size(max = LONGEST_CHOICE) String option,
+            @Size(max = LONGEST_CHOICE) String cantrip,
             @JsonAnySetter @JsonProperty(UnreadFields.MAP_NAME) Map<String, Object> unread) {
 
         PartyMemberSpec.SpeciesPick toPick() {
-            return new PartyMemberSpec.SpeciesPick(species, option);
+            return new PartyMemberSpec.SpeciesPick(species, option, cantrip);
         }
     }
 

@@ -25,13 +25,14 @@ final class SpeciesReport {
      * @param kit the kit of the class it is built with
      */
     static Told of(PartyMemberSpec.Hero spec, ClassKit kit) {
-        SpeciesChoice choice = HeroSpeciesCheck.choiceOf(spec);
+        SpeciesChoice choice = HeroSpeciesCheck.chosen(spec, kit.spellRules()::spell);
         Optional<String> versatile = HeroFeatCheck.choicesOf(spec).feats().stream()
                 .filter(feat -> feat.from() == FeatChoice.Source.SPECIES)
                 .map(FeatChoice::feat)
                 .map(Feat::title)
                 .findFirst();
-        SpeciesRules rules = new SpeciesRules(spec.genome().classSlug().code(), spec.level(), kit.isCaster());
+        SpeciesRules rules = new SpeciesRules(
+                spec.genome().classSlug().code(), spec.level(), kit.isCaster(), kit.holdsShield());
         HeroView.SpeciesEntry entry = new HeroView.SpeciesEntry(
                 choice.species().code(),
                 choice.species().title(),

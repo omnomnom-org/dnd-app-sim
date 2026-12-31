@@ -149,7 +149,12 @@ public final class Encounter {
         this.order = rolled.order();
         ctx.turns().is(order);
         ctx.log(rolled.event());
+        order.stream().filter(Combatant::isConscious).forEach(this::beforeTheFight);
         return order;
+    }
+
+    private void beforeTheFight(Combatant c) {
+        c.features().forEach(f -> f.beforeTheFight(c, ctx.rng()).ifPresent(ctx::log));
     }
 
     /**

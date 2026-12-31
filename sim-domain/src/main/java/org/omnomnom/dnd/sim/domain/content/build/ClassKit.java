@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
@@ -24,7 +25,9 @@ import org.omnomnom.dnd.sim.domain.content.equipment.WeaponInfo;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponProperty;
 import org.omnomnom.dnd.sim.domain.content.feature.AlertFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.SavageAttackerFeature;
-import org.omnomnom.dnd.sim.domain.content.species.Species;
+import org.omnomnom.dnd.sim.domain.content.species.SpeciesChoice;
+import org.omnomnom.dnd.sim.domain.content.species.SpeciesRules;
+import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
@@ -155,6 +158,12 @@ public final class ClassKit {
                 new ClassTraining(training.armor(), training.weaponCategories(), weapons), plain.featureLevels());
     }
 
+    /** Whether a hero of this kit has Shield among its spells. */
+    public boolean holdsShield() {
+        return casterPackage() != null
+                && casterPackage().spells().stream().map(Spell::id).anyMatch(SpellCatalog.SHIELD.id()::equals);
+    }
+
     /** Whether a hero of the class may carry a second weapon it does not throw, and so hold two magic weapons. */
     public boolean keepsSecondWeapon() {
         return secondWeapons.kept();
@@ -162,9 +171,13 @@ public final class ClassKit {
 
     /** What a hero of the class and level has of a magic item. */
     public ItemRules itemRules() {
-        boolean dwarf = choices.species() != null && choices.species().species() == Species.DWARF;
+        SpeciesChoice named = choices.species();
+        ItemRefusals.OfSpecies species = named == null
+                ? new ItemRefusals.OfSpecies(Set.of(), false)
+                : new ItemRefusals.OfSpecies(Set.of(named.species()),
+                        new SpeciesRules(classInfo.slug(), level, isCaster(), holdsShield()).castsASpell(named));
         ClassLevel of = new ClassLevel(classInfo, subclass(), level);
-        return new ItemRules(of, isCaster(), spellRules(), choices.feats(), dwarf);
+        return new ItemRules(of, isCaster(), spellRules(), choices.feats(), species);
     }
 
     /**
@@ -225,13 +238,19 @@ public final class ClassKit {
 
     /** Whether a spell that the package or the class's own casting holds rolls to hit; both may be null. */
     static boolean holdsSpellAttack(CasterPackage pkg, SpellcastingSpec gish) {
-        Stream<Spell> held = Stream.empty();
+        return held(pkg, gish).anyMatch(ItemRules::rollsToHit);
+    }
+
+    /** The ids of the cantrips and spells that its class gives a hero of this kit: not those that its species adds. */
+    public Set<String> classSpells() {
+        return held(magic.casterPackage(), magic.gishSpellcasting()).map(Spell::id).collect(Collectors.toSet());
+    }
+
+    private static Stream<Spell> held(CasterPackage pkg, SpellcastingSpec gish) {
         if (pkg != null) {
-            held = Stream.concat(pkg.cantrips().stream(), pkg.everySpell().stream());
-        } else if (gish != null) {
-            held = Stream.concat(gish.cantrips().stream(), gish.spells().stream());
+            return Stream.concat(pkg.cantrips().stream(), pkg.everySpell().stream());
         }
-        return held.anyMatch(ItemRules::rollsToHit);
+        return gish == null ? Stream.empty() : Stream.concat(gish.cantrips().stream(), gish.spells().stream());
     }
 
     public int level() {
@@ -450,10 +469,11 @@ public final class ClassKit {
                     .position(position)
                     .featGrants(featGrants())
                     .items(carried())
-                    .build()));
+                    .build()), monkUnarmedStrike(), false);
         }
         requireLegal(loadout);
-        return ofItsSpecies(CharacterCompiler.compile(martialSpec(id, name, side, position, base, loadout)));
+        return ofItsSpecies(
+                CharacterCompiler.compile(martialSpec(id, name, side, position, base, loadout)), loadout.weapon(), loadout.shield());
     }
 
     /**
@@ -513,12 +533,17 @@ public final class ClassKit {
                 .mageArmor(pkg.mageArmor())
                 .habits(table.habits())
                 .position(position)
-                .build()));
+                .build()), pkg.weapon(), pkg.shield());
     }
 
     /** The compiled hero with the traits of the species that was named for it, if one was. */
-    private Combatant ofItsSpecies(Combatant hero) {
-        return choices.species() == null ? hero : new Combatant(SpeciesLayer.lay(hero.spec(), choices.species()));
+    private Combatant ofItsSpecies(Combatant hero, WeaponInfo weapon, boolean ownShield) {
+        if (choices.species() == null) {
+            return hero;
+        }
+        HabitCasting.Carried carried =
+                new HabitCasting.Carried(classInfo.slug(), weapon, ownShield || carried().protection().shield());
+        return new Combatant(SpeciesLayer.lay(hero.spec(), choices.species(), table.habits(), carried));
     }
 
     /** The armor as the hero wears it: without its Strength requirement where an item takes that away. */

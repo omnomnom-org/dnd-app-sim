@@ -20,6 +20,8 @@ public final class TurnResources {
      * the Bonus Action: the first takes it, and there are none once it has gone to something else.
      */
     int bonusStrikes;
+    /** One attack of this turn's Attack action has gone to something else ({@link TurnApi#breathe}). */
+    boolean breathed;
     /** A spell slot was expended this turn. */
     boolean slotSpent;
     /** A spell of level 1 or higher was cast this turn, with or without a slot. */
@@ -191,6 +193,17 @@ public final class TurnResources {
      */
     public boolean pays(AttackProfile weapon) {
         return action || attacksRemaining > 0 || extraAttackActions > 0 || bonusStrikes > 0 && weapon.kind() == AttackKind.MELEE;
+    }
+
+    /**
+     * Whether the turn has an attack left beside the one now being resolved, which is not paid for yet: of the Attack action with
+     * its Extra Attacks, of a buff, or a strike that a feature gives.
+     *
+     * @param extraAttacks how many attacks beside the first the creature's Attack action makes
+     */
+    public boolean hasAnotherAttack(int extraAttacks) {
+        int ofTheAction = action ? 1 + extraAttacks : attacksRemaining;
+        return ofTheAction + extraAttackActions + bonusStrikes > 1;
     }
 
     /** One of the strikes that a feature of {@code self} gave is made, and the feature is told so: it may take back the others. */

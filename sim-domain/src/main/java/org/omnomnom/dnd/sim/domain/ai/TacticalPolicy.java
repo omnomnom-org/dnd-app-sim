@@ -27,6 +27,7 @@ import org.omnomnom.dnd.sim.domain.combat.SaveAction;
 import org.omnomnom.dnd.sim.domain.combat.SelfSpell;
 import org.omnomnom.dnd.sim.domain.combat.TurnApi;
 import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
+import org.omnomnom.dnd.sim.domain.combat.TurnResources;
 import org.omnomnom.dnd.sim.domain.combat.WeaponKnowledge;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
@@ -114,6 +115,7 @@ public final class TacticalPolicy {
         @Override
         public void act(TurnApi api) {
             TacticalPolicy.act(api, weights);
+            finish(api);
         }
 
         /** A Rage that ends the fright begins the turn, as it does any other ({@link TacticalPolicy#act}); for nothing else is there time. */
@@ -1734,7 +1736,9 @@ public final class TacticalPolicy {
         if (self.features().stream().noneMatch(Feature::steadyAim) || !attacksWithAWeapon(api, targets, weights)) {
             return Optional.empty();
         }
-        return attackFromHere(api, targets.toAttack(), TacticalPolicy::utmostRangeFt, weights).filter(attack -> api.steadyAim());
+        return attackFromHere(api, targets.toAttack(), TacticalPolicy::utmostRangeFt, weights)
+                .filter(attack -> !breathBeats(api, attack))
+                .filter(attack -> api.steadyAim());
     }
 
     /** Whether the action of the turn is there and would go to a weapon: not to a spell, a routine or a save action. */
@@ -1745,6 +1749,18 @@ public final class TacticalPolicy {
     }
 
     // ---- the turn ------------------------------------------------------------------------------
+
+    /**
+     * The last step of a turn, however it ended. A Bonus Action that is still free goes to a Dash that gives something beside its
+     * movement (Adrenaline Rush's Temporary Hit Points), by a creature that has none of them while an enemy is still there.
+     */
+    private static void finish(TurnApi api) {
+        Combatant self = api.self();
+        if (self.features().stream().anyMatch(f -> f.gainsByADash(self)) && api.resources().bonus() && self.tempHp() == 0
+                && !api.enemies().isEmpty()) {
+            api.dashForBonusAction();
+        }
+    }
 
     private static void act(TurnApi turn, TacticsWeights weights) {
         // Every step up to the action goes through this: no Bonus Action may cost a creature its action.
@@ -1926,12 +1942,31 @@ public final class TacticalPolicy {
             return;
         }
         if (options.casts()) {
+            if (breathedInsteadOfTheCantrip(api, spell)) {
+                attackFromHere(api, targets.toAttack(), TacticalPolicy::weaponRangeFt, weights)
+                        .filter(attack -> hasAttacksLeft(api))
+                        .ifPresent(next -> strike(api, moves, next, targets, weights));
+                closeInForTheNextTurn(api, moves, targets, weights);
+                return;
+            }
             cast(api, moves, spell, targets, weights);
         } else if (!routines.isEmpty()) {
             attackWithRoutine(api, moves, routines, targets, weights);
         } else if (weapon != null) {
             attackWithWeapon(api, moves, weapon, targets, weights);
         }
+        // With nothing else to do with its action, it breathes on whoever it can.
+        if (api.resources().action()) {
+            SaveActionTactics.breathed(api, api.breaths(), 0);
+        }
+    }
+
+    /**
+     * Whether the creature breathed instead of the cantrip it was about to cast, because that is expected to do more. A
+     * spell that takes a slot is never given up for it.
+     */
+    private static boolean breathedInsteadOfTheCantrip(TurnApi api, SpellChoice spell) {
+        return spell.spell().level() == 0 && SaveActionTactics.breathed(api, api.breaths(), spell.ev());
     }
 
     /**
@@ -2078,7 +2113,7 @@ public final class TacticalPolicy {
         Optional<WeaponAttack> attack = attackFromHere(api, toAttack, TacticalPolicy::weaponRangeFt, weights);
         double weaponEv = attack.map(a -> expectedTurnDamage(api, a)).orElse(NO_ATTACK);
         if (new ActionOptions(weaponEv, spell).casts()) {
-            return castChosen(api, spell, spell.target(), enemies, weights);
+            return breathedInsteadOfTheCantrip(api, spell) || castChosen(api, spell, spell.target(), enemies, weights);
         }
         attack.ifPresent(first -> strike(api, moves, first, targets, weights));
         return attack.isPresent();
@@ -2295,6 +2330,9 @@ public final class TacticalPolicy {
         if (fellBackInsteadOfClosingIn(api, moves, target, rangeFt, targets, weights)) {
             return;
         }
+        if (!moves.reachesThisTurn(target, rangeFt) && breathedFromNearer(api, moves, target, rangeFt)) {
+            return;
+        }
         if (moves.closeInOrDash(target, rangeFt, actsFrom(api, target, targets.enemies(), 0), targets.enemies())) {
             return;
         }
@@ -2304,6 +2342,14 @@ public final class TacticalPolicy {
         }
         attackAt(api, target, TacticalPolicy::weaponRangeFt, weights)
                 .ifPresent(first -> strike(api, moves, first, targets, weights));
+    }
+
+    /** A creature that cannot attack this turn walks on and breathes, rather than Dash, if its breath catches somebody from there. */
+    private static boolean breathedFromNearer(TurnApi api, MovementTactics moves, Combatant target, int rangeFt) {
+        List<SaveAction> breaths = api.breaths();
+        return !breaths.isEmpty()
+                && moves.closeInIf(target, rangeFt, end -> SaveActionTactics.worthFromCell(api, breaths, end) > 0)
+                && SaveActionTactics.breathed(api, breaths, 0);
     }
 
     /** Whether some weapon of the creature carries from this cell to one of {@code candidates} that it is of use against. */
@@ -2322,9 +2368,37 @@ public final class TacticalPolicy {
      */
     private static void strike(TurnApi api, MovementTactics moves, WeaponAttack first, Targets targets, TacticsWeights weights) {
         Optional<WeaponAttack> attack = Optional.of(first);
-        while (attack.isPresent() && api.attack(attack.get().target(), attack.get().weapon()).isPresent() && hasAttacksLeft(api)) {
+        while (attack.isPresent() && attackedOrBreathed(api, attack.get()) && hasAttacksLeft(api)) {
             attack = again(api, attack.get().target(), weights).or(() -> nextAttack(api, moves, targets, weights));
         }
+    }
+
+    /** Make the attack, or breathe in its place where that is expected to do more. Returns whether either was done. */
+    private static boolean attackedOrBreathed(TurnApi api, WeaponAttack attack) {
+        return (breathBeats(api, attack) && SaveActionTactics.breathed(api, api.breaths(), 0))
+                || api.attack(attack.target(), attack.weapon()).isPresent();
+    }
+
+    /** Whether a breath is expected to do more from here than the attack it would take the place of. */
+    private static boolean breathBeats(TurnApi api, WeaponAttack attack) {
+        List<SaveAction> breaths = api.breaths();
+        TurnResources turn = api.resources();
+        return !breaths.isEmpty() && (turn.action() || turn.attacksRemaining() > 0)
+                && SaveActionTactics.worthFromHere(api, breaths, null) > worthOfOne(api, attack);
+    }
+
+    /**
+     * What this attack is worth among those the Attack action still has: what they are all worth with the weapon, less what
+     * one fewer is. So what comes once in a turn (a Sneak Attack) counts only as far as another attack would not bring it.
+     */
+    private static double worthOfOne(TurnApi api, WeaponAttack attack) {
+        Combatant self = api.self();
+        TurnResources turn = api.resources();
+        int attacks = turn.action() ? 1 + self.extraAttacks() : turn.attacksRemaining();
+        Footing here = Footing.of(api).against(attack.target());
+        double each = here.worth(self, attack.weapon());
+        return new AttacksOfATurn(self, here).with(attack.weapon(), each, attacks).worth()
+                - new AttacksOfATurn(self, here).with(attack.weapon(), each, attacks - 1).worth();
     }
 
     private static boolean hasAttacksLeft(TurnApi api) {

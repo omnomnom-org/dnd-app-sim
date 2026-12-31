@@ -246,6 +246,23 @@ final class SaveActionTactics {
     }
 
     /**
+     * Use the best of {@code breaths} ({@link TurnApi#breaths}) in place of an attack, if from where the creature stands it
+     * catches somebody and is worth more than {@code otherwise}, the harm to friends counted against it. Returns whether one
+     * was used.
+     */
+    static boolean breathed(TurnApi api, List<SaveAction> breaths, double otherwise) {
+        return bestFromHere(api, breaths, null)
+                .filter(best -> best.value() > otherwise)
+                .filter(best -> api.breathe(best.action(), best.aims()).isPresent())
+                .isPresent();
+    }
+
+    /** What the best of these actions would be worth from {@code cell}; 0 when none is ready or would be worth anything there. */
+    static double worthFromCell(TurnApi api, List<SaveAction> actions, Cell cell) {
+        return readyAmong(api, actions).stream().mapToDouble(action -> Placing.of(api, action).worthFrom(cell, 0)).max().orElse(0);
+    }
+
+    /**
      * What the best of these actions is worth from where the creature stands, in place of an attack at {@code attacked} (null: of
      * none); 0 when none is ready or catches anybody.
      */
