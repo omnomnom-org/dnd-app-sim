@@ -1,5 +1,6 @@
 package org.omnomnom.dnd.sim.domain.content.build;
 
+import java.util.List;
 import org.omnomnom.dnd.sim.domain.content.spell.SpellGrade;
 
 /**
@@ -9,5 +10,19 @@ import org.omnomnom.dnd.sim.domain.content.spell.SpellGrade;
  *
  * @param fits whether a hero of the class and level may have the item
  * @param needs why not; null if it may
+ * @param alsoFor who may attune to it beside the classes it asks for, where a species opens it; null for any other item
  */
-public record ItemListing(boolean fits, String needs, SpellGrade grade, String text) {}
+public record ItemListing(boolean fits, String needs, AlsoFor alsoFor, SpellGrade grade, String text) {
+
+    /**
+     * @param species the slugs of the species whose heroes may attune to it
+     * @param items the slugs of the items whose wearers may attune to it
+     */
+    public record AlsoFor(List<String> species, List<String> items) {
+
+        public AlsoFor {
+            species = List.copyOf(species);
+            items = List.copyOf(items);
+        }
+    }
+}

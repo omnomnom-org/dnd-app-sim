@@ -399,6 +399,26 @@ class HeroSpeciesTest {
                 .containsExactly("Giant Ancestry: Cloud's Jaunt");
     }
 
+    @Test
+    void theListGivesASpeedToTheWoodElfAloneAmongTheOptions() {
+        ContentService.SpeciesListView list = new ContentService(catalogs).species(BuildClass.FIGHTER, 5);
+
+        assertThat(list.species().stream().flatMap(species -> species.options().stream()))
+                .filteredOn(option -> option.speedFt() != null)
+                .extracting(ContentService.SpeciesOptionView::slug, ContentService.SpeciesOptionView::speedFt)
+                .containsExactly(tuple("elven-lineage-wood-elf", 35));
+    }
+
+    @Test
+    void theListOfItemsSaysThatADwarfAndTheBeltOpenTheThrowerAndNothingElse() {
+        ContentService.ItemsView list = new ContentService(catalogs).items(BuildClass.FIGHTER, 5, null);
+
+        assertThat(list.items())
+                .filteredOn(item -> item.alsoFor() != null)
+                .extracting(ContentService.ItemView::slug, item -> item.alsoFor().species(), item -> item.alsoFor().items())
+                .containsExactly(tuple(THROWER, List.of("dwarf"), List.of("belt-of-dwarvenkind")));
+    }
+
     // ---- the fight -----------------------------------------------------------------------------
 
     @ParameterizedTest

@@ -3,6 +3,7 @@ package org.omnomnom.dnd.sim.application.content;
 import java.util.Arrays;
 import java.util.List;
 import org.omnomnom.dnd.sim.domain.content.species.Species;
+import org.omnomnom.dnd.sim.domain.content.species.SpeciesChoice;
 import org.omnomnom.dnd.sim.domain.content.species.SpeciesOption;
 import org.omnomnom.dnd.sim.domain.content.species.SpeciesRules;
 import org.omnomnom.dnd.sim.domain.content.species.SpeciesTrait;
@@ -29,11 +30,17 @@ final class SpeciesListing {
                 .filter(trait -> listed.stream().allMatch(traits -> traits.contains(trait)))
                 .toList();
         List<ContentService.SpeciesOptionView> picks = options.stream()
-                .map(option -> new ContentService.SpeciesOptionView(option.code(), option.title(),
+                .map(option -> new ContentService.SpeciesOptionView(option.code(), option.title(), ownSpeedFt(species, option),
                         views(rules.listed(species, option).stream().filter(trait -> !shared.contains(trait)).toList())))
                 .toList();
         return new ContentService.SpeciesView(species.code(), species.title(), species.speedFt(),
                 species.optionName().orElse(null), picks, views(shared));
+    }
+
+    /** The Speed of an option that is not that of its species; null for any other. */
+    private static Integer ownSpeedFt(Species species, SpeciesOption option) {
+        int speed = new SpeciesChoice(species, option).speedFt();
+        return speed == species.speedFt() ? null : speed;
     }
 
     private static List<ContentService.SpeciesTraitView> views(List<SpeciesTrait> traits) {

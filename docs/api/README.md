@@ -342,7 +342,8 @@ A build with `level` may carry `species`:
 - The traits that are always on are played, and some of those that ask for a decision in a fight. Which these are, by
   what rule they are used, and why the others are not played, is in [species.md](../species.md).
 - `GET /api/v1/content/species?class=fighter&level=5` lists the nine species with their options and, for a hero of this
-  class and level, the grade and text of every trait, a trait of a higher level with its `fromLevel`.
+  class and level, the grade and text of every trait, a trait of a higher level with its `fromLevel`. An option with a
+  Speed of its own says it in `speedFt`.
 - The answer's `hero.species` holds what was named, `maxHp` and `speedFt` count it, and `hero.fidelity` has one entry
   for each trait the hero has at its level (`of: trait`), also for one that does nothing in a fight.
 - What cannot be read is refused with `422`, with the other faults of the party: `unknown-species`,
@@ -437,7 +438,8 @@ A build with `level` may carry `items`, at most 20:
 - `GET /api/v1/content/items?class=fighter&level=5` lists all 258 magic items of the SRD: whether a hero of this class
   and level may have one and if not why, where it is worn, its grade and text, its kinds and what may be chosen of it.
   `q` searches the name. Those that are played come first. The list cannot know a hero's gear or scores; where they
-  decide, the text names the condition.
+  decide, the text names the condition. It does not know the hero's species either: where one opens the attunement of an
+  item, `alsoFor` names it, and the items that open it too.
 - The answer's `hero.items` holds what was named, `hero.attacks` what the hero attacks with (`weapon`, `toHit`,
   `damage`), `hero.fidelity` says of each item how much is played, and `hero.notes` says where an item is not worn
   (`item-not-worn-instead`) or changed the armor (`armor-changed`). An item that is not played may be named; it keeps

@@ -1291,6 +1291,19 @@ components:
           examples: [cloak]
         fits: { type: boolean, description: Whether a hero of the class and level may have it. }
         needs: { type: string, description: Why not; left out if they may. }
+        alsoFor:
+          type: object
+          description: |
+            Who may attune to it beside the classes it asks for, where a species opens it: `fits` and `needs` know the
+            class alone. A hero may have it who is of one of these species, or is attuned to one of these items. Left out
+            for every other item.
+          required: [species, items]
+          additionalProperties: false
+          properties:
+            species: { type: array, description: Slugs of species., items: { type: string } }
+            items: { type: array, description: Slugs of items., items: { type: string } }
+          examples:
+            - { species: [dwarf], items: [belt-of-dwarvenkind] }
         grade: { type: string, enum: [full, partial, not-played, no-effect] }
         text: { type: string, description: A sentence for a person to read. }
         kinds:
@@ -1376,6 +1389,10 @@ components:
       properties:
         slug: { type: string }
         name: { type: string }
+        speedFt:
+          type: integer
+          description: The Speed of a hero with this option, where it is not that of the species; left out else.
+          examples: [35]
         traits:
           type: array
           items: { $ref: '#/components/schemas/SpeciesTraitInfo' }

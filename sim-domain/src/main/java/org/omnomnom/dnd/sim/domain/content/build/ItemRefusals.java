@@ -2,7 +2,9 @@ package org.omnomnom.dnd.sim.domain.content.build;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 import org.omnomnom.dnd.sim.domain.content.ClassTraining;
 import org.omnomnom.dnd.sim.domain.content.equipment.ArmorInfo;
@@ -10,6 +12,7 @@ import org.omnomnom.dnd.sim.domain.content.equipment.WeaponProperty;
 import org.omnomnom.dnd.sim.domain.content.item.ItemEffect;
 import org.omnomnom.dnd.sim.domain.content.item.ItemPlace;
 import org.omnomnom.dnd.sim.domain.content.item.MagicItem;
+import org.omnomnom.dnd.sim.domain.content.species.Species;
 import org.omnomnom.dnd.sim.domain.content.spell.SpellGrade;
 
 /**
@@ -22,7 +25,8 @@ final class ItemRefusals {
     private static final String MONK = "monk";
     private static final String SPELLCASTER = "spellcaster";
     private static final String WHO_CASTS = ": a hero of a class that casts, or with a feat that gives a spell";
-    private static final String DWARVEN_THROWER = "dwarven-thrower";
+    /** The items whose attunement a species opens. The data names the Belt for the Dwarven Thrower; the dwarf is said here. */
+    private static final Map<String, Species> OPENED_BY_SPECIES = Map.of("dwarven-thrower", Species.DWARF);
     private static final String IOUN_STONE = "ioun-stone";
 
     private static final String ATTUNEMENT = "item-attunement";
@@ -42,7 +46,7 @@ final class ItemRefusals {
     private final ClassInfoFacts of;
 
     /** What a refusal asks of the class, and of the species of the hero. */
-    record ClassInfoFacts(String slug, ClassTraining training, boolean casts, int attunement, boolean dwarf) {}
+    record ClassInfoFacts(String slug, ClassTraining training, boolean casts, int attunement, Set<Species> species) {}
 
     ItemRefusals(ClassInfoFacts of) {
         this.of = of;
@@ -120,17 +124,22 @@ final class ItemRefusals {
         return choice.name() + (has == null ? " has nothing to choose" : " has " + has + " to choose, not " + made);
     }
 
+    /** Who may attune to an item beside the classes it asks for, where a species opens it. */
+    static Optional<ItemListing.AlsoFor> alsoFor(MagicItem item) {
+        return Optional.ofNullable(OPENED_BY_SPECIES.get(item.slug()))
+                .map(species -> new ItemListing.AlsoFor(List.of(species.code()), item.limits().by()));
+    }
+
     /** Whether the classes the item asks for, or the item it asks for, are not to be had. */
     private Optional<String> attunementFault(ItemChoice choice, List<String> beside) {
         MagicItem item = choice.item();
         List<String> by = item.limits().by();
-        // The data names the Belt for the Dwarven Thrower; that a dwarf attunes to it too is said here.
-        boolean thrower = DWARVEN_THROWER.equals(item.slug());
+        Optional<Species> opener = Optional.ofNullable(OPENED_BY_SPECIES.get(item.slug()));
         if (by.isEmpty() || by.contains(of.slug()) || by.contains(SPELLCASTER) && of.casts()
-                || by.stream().anyMatch(beside::contains) || thrower && of.dwarf()) {
+                || by.stream().anyMatch(beside::contains) || opener.filter(of.species()::contains).isPresent()) {
             return Optional.empty();
         }
-        if (thrower) {
+        if (opener.isPresent()) {
             return Optional.of("only a dwarf or a wearer of the Belt of Dwarvenkind can attune to it");
         }
         String only = "only " + article(either(by.stream().map(ItemRefusals::capitalized).toList())) + " can attune to "

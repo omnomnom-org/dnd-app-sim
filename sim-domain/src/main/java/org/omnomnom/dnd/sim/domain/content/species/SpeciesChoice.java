@@ -37,8 +37,13 @@ public record SpeciesChoice(Species species, SpeciesOption option) {
         return option == null ? Optional.empty() : option.damage();
     }
 
+    /** The Speed of a hero with these picks, before what its armor and its class do to it. */
+    public int speedFt() {
+        return option == SpeciesOption.WOOD_ELF ? WOOD_ELF_SPEED_FT : species.speedFt();
+    }
+
     /** The feet that its species adds to the Speed of a hero, beside what its armor and its class do to it. */
     public int extraSpeedFt() {
-        return (option == SpeciesOption.WOOD_ELF ? WOOD_ELF_SPEED_FT : species.speedFt()) - STANDARD_SPEED_FT;
+        return speedFt() - STANDARD_SPEED_FT;
     }
 }

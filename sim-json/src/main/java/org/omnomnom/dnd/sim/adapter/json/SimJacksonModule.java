@@ -90,6 +90,7 @@ public final class SimJacksonModule extends SimpleModule {
         setMixInAnnotation(ContentService.FeatsView.class, OfClassMixin.class);
         setMixInAnnotation(ContentService.SpeciesListView.class, OfClassMixin.class);
         setMixInAnnotation(ContentService.SpeciesView.class, OmitNulls.class);
+        setMixInAnnotation(ContentService.SpeciesOptionView.class, OmitNulls.class);
         setMixInAnnotation(ContentService.SpeciesTraitView.class, OmitNulls.class);
         setMixInAnnotation(ContentService.FeatView.class, OmitNulls.class);
         // Only a magic weapon is on one of a hero's weapons.

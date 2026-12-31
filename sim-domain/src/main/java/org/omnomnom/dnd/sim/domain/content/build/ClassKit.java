@@ -150,9 +150,9 @@ public final class ClassKit {
 
     /** What a hero of the class and level has of a magic item. */
     public ItemRules itemRules() {
-        boolean dwarf = choices.species() != null && choices.species().species() == Species.DWARF;
+        Set<Species> species = choices.species() == null ? Set.of() : Set.of(choices.species().species());
         ClassLevel of = new ClassLevel(classInfo, subclass(), level);
-        return new ItemRules(of, isCaster(), spellRules(), choices.feats(), dwarf);
+        return new ItemRules(of, isCaster(), spellRules(), choices.feats(), species);
     }
 
     /**

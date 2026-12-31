@@ -2,6 +2,7 @@ package org.omnomnom.dnd.sim.domain.content.build;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.content.equipment.ArmorInfo;
@@ -11,6 +12,7 @@ import org.omnomnom.dnd.sim.domain.content.item.ItemEffect;
 import org.omnomnom.dnd.sim.domain.content.item.ItemKind;
 import org.omnomnom.dnd.sim.domain.content.item.ItemPlace;
 import org.omnomnom.dnd.sim.domain.content.item.MagicItem;
+import org.omnomnom.dnd.sim.domain.content.species.Species;
 import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.content.spell.SpellGrade;
 import org.omnomnom.dnd.sim.domain.core.Ability;
@@ -56,16 +58,16 @@ public final class ItemRules {
 
     /**
      * @param caster whether heroes of the class are built from a fixed spell and gear package
-     * @param dwarf whether the hero was named a dwarf
+     * @param species the species the hero was named with; empty if none
      */
-    ItemRules(ClassLevel of, boolean caster, SpellRules spells, FeatChoices feats, boolean dwarf) {
+    ItemRules(ClassLevel of, boolean caster, SpellRules spells, FeatChoices feats, Set<Species> species) {
         this.of = of;
         this.caster = caster;
         this.spells = spells;
         this.featSpells = feats.giveASpell();
         this.refusals = new ItemRefusals(
                 new ItemRefusals.ClassInfoFacts(of.classInfo().slug(), of.classInfo().training(), spells.canCastASpell(feats),
-                        attunement(), dwarf));
+                        attunement(), species));
     }
 
     /** How many items a hero of the class and level can be attuned to. */
@@ -88,12 +90,13 @@ public final class ItemRules {
         ItemChoice choice = new ItemChoice(item, kind, null, null);
         Optional<String> needs = refusals.classFault(choice, List.of());
         Optional<String> nothing = needs.isPresent() ? Optional.empty() : nothingForTheClass(choice);
+        ItemListing.AlsoFor alsoFor = ItemRefusals.alsoFor(item).orElse(null);
         SpellGrade grade = nothing.isPresent() ? SpellGrade.NO_EFFECT : item.play().grade();
         String text = nothing.map(why -> choice.name() + CHANGES_NOTHING + why)
                 .orElseGet(() -> listed(item, kind, bothHands ? FREE_HAND : ""));
         return grade == SpellGrade.FULL && temptsACaster(choice)
-                ? new ItemListing(needs.isEmpty(), needs.orElse(null), SpellGrade.PARTIAL, ended(text) + STRIKES_INSTEAD)
-                : new ItemListing(needs.isEmpty(), needs.orElse(null), grade, text);
+                ? new ItemListing(needs.isEmpty(), needs.orElse(null), alsoFor, SpellGrade.PARTIAL, ended(text) + STRIKES_INSTEAD)
+                : new ItemListing(needs.isEmpty(), needs.orElse(null), alsoFor, grade, text);
     }
 
     /** What the answer says of an item a hero has. */

@@ -112,7 +112,8 @@ public final class ContentService {
     public record SpeciesView(String slug, String name, int speedFt, String optionName, List<SpeciesOptionView> options,
             List<SpeciesTraitView> traits) {}
 
-    public record SpeciesOptionView(String slug, String name, List<SpeciesTraitView> traits) {}
+    /** @param speedFt the Speed of a hero with this option; null and left out where it is that of the species */
+    public record SpeciesOptionView(String slug, String name, Integer speedFt, List<SpeciesTraitView> traits) {}
 
     /** @param fromLevel the level the hero has the trait from; null and left out for one it has from the start */
     public record SpeciesTraitView(String name, Integer fromLevel, SpellGrade grade, String text) {}
@@ -161,7 +162,8 @@ public final class ContentService {
      * @param choices what a request may choose of it; null for nothing
      */
     public record ItemView(String slug, String name, String type, String rarity, boolean attunement, String place, boolean fits,
-            String needs, SpellGrade grade, String text, List<ItemKindView> kinds, ItemChoicesView choices) {}
+            String needs, ItemListing.AlsoFor alsoFor, SpellGrade grade, String text, List<ItemKindView> kinds,
+            ItemChoicesView choices) {}
 
     /** One of the kinds of an item, which a request names in place of the item. */
     public record ItemKindView(String slug, String label, String rarity, String text) {}
@@ -266,7 +268,7 @@ public final class ContentService {
                 .toList();
         ItemPlace place = item.limits().place();
         return new ItemView(item.slug(), item.name(), item.printed().type(), item.printed().rarity(), item.limits().attunement(),
-                place == null ? null : place.code(), listing.fits(), listing.needs(), listing.grade(), listing.text(),
+                place == null ? null : place.code(), listing.fits(), listing.needs(), listing.alsoFor(), listing.grade(), listing.text(),
                 kinds.isEmpty() ? null : kinds, listing.fits() ? choices(item, secondWeapon) : null);
     }
 
