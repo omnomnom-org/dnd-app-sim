@@ -58,6 +58,13 @@ final class AlwaysPrepared {
             row(DRUID, CIRCLE_SPELLS_FEATURE, 7, "blight", "ice-storm", "freedom-of-movement", "polymorph"),
             row(DRUID, CIRCLE_SPELLS_FEATURE, 9, "wall-of-stone", "cone-of-cold", "tree-stride", "insect-plague"));
 
+    /** Of those, the ones of the Arid land: what a druid has whose habits give it its Circle Spells. */
+    static final List<Row> ARID_LAND = List.of(
+            row(DRUID, CIRCLE_SPELLS_FEATURE, 3, "blur", "burning-hands", "fire-bolt"),
+            row(DRUID, CIRCLE_SPELLS_FEATURE, 5, "fireball"),
+            row(DRUID, CIRCLE_SPELLS_FEATURE, 7, "blight"),
+            row(DRUID, CIRCLE_SPELLS_FEATURE, 9, "wall-of-stone"));
+
     private AlwaysPrepared() {}
 
     /** The spells a hero of the class and level always has prepared. */
@@ -68,6 +75,11 @@ final class AlwaysPrepared {
     /** The Circle Spells a hero of the class and level would have with one land or another. */
     static List<String> circleSpells(String classSlug, int level) {
         return slugs(CIRCLE_SPELLS, classSlug, level).toList();
+    }
+
+    /** The Circle Spells a hero of the class and level has of the Arid land. */
+    static List<String> aridLand(String classSlug, int level) {
+        return slugs(ARID_LAND, classSlug, level).toList();
     }
 
     private static Stream<String> slugs(List<Row> rows, String classSlug, int level) {

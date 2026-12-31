@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.omnomnom.dnd.sim.adapter.out.content.SqliteContentSource;
+import org.omnomnom.dnd.sim.domain.combat.HeroHabits;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.core.Ability;
@@ -229,7 +230,7 @@ class ClassKitSpellsTest {
         SpellcastingSpec withSlots = new SpellcastingSpec(Ability.WIS, List.of(new SpellcastingSpec.Slot(1, 4)),
                 standard.cantrips(), standard.spells(), false);
 
-        SpellRules rules = SpellRules.of(source, of, null, withSlots);
+        SpellRules rules = SpellRules.of(source, of, null, withSlots, HeroHabits.STANDARD);
 
         assertThat(rules.played(new SpellPicks(null, List.of("cure-wounds"), null)).spells()).extracting(Spell::id)
                 .containsExactly("hunters-mark", "cure-wounds");

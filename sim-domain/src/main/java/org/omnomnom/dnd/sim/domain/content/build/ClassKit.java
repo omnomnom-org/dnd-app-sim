@@ -119,7 +119,7 @@ public final class ClassKit {
     public static ClassKit load(ContentSource source, String classSlug, int level, HeroHabits habits) {
         ClassInfo classInfo = source.classInfo(classSlug);
         ClassLevel of = new ClassLevel(classInfo, SUBCLASS.get(classSlug), level);
-        CasterPackage casterPackage = CasterPackages.of(source, of);
+        CasterPackage casterPackage = CasterPackages.of(source, of, habits);
         BuildProgression progression = casterPackage == null ? source.progression(classSlug, level) : BuildProgression.NONE;
         SpellcastingSpec gish = switch (classSlug) {
             case PALADIN -> CasterPackages.paladinSpellcasting(source, classSlug, level);
@@ -127,8 +127,8 @@ public final class ClassKit {
             default -> null;
         };
         List<ArmorInfo> armors = ArmorChoice.CATALOG.stream().map(source::armor).toList();
-        Magic magic = new Magic(casterPackage, gish, CasterPackages.alwaysPreparedSpells(source, of));
-        Spellcraft spellcraft = new Spellcraft(magic, SpellRules.of(source, of, casterPackage, gish));
+        Magic magic = new Magic(casterPackage, gish, CasterPackages.alwaysPreparedSpells(source, of, habits));
+        Spellcraft spellcraft = new Spellcraft(magic, SpellRules.of(source, of, casterPackage, gish, habits));
         return new ClassKit(classInfo, level, new Table(progression, habits), spellcraft, armors,
                 SecondWeapons.load(source, classSlug), new HeroChoices(null));
     }

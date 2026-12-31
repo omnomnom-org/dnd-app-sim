@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
 import org.omnomnom.dnd.sim.domain.combat.FeatureFactory;
 import org.omnomnom.dnd.sim.domain.combat.Recharge;
@@ -91,7 +92,7 @@ final class CasterPackages {
     }
 
     /** The package of a caster class at its level in it, or null for a class that is not built from one. */
-    static CasterPackage of(ContentSource source, ClassLevel of) {
+    static CasterPackage of(ContentSource source, ClassLevel of, HeroHabits habits) {
         String classSlug = of.classInfo().slug();
         Draft d = new Draft();
         switch (classSlug) {
@@ -108,6 +109,9 @@ final class CasterPackages {
                             source.progression(classSlug, of.level()).wildShapeUses());
                 }
                 circleOfTheLand(d, of);
+                if (habits.circleSpells()) {
+                    landSpells(d, of);
+                }
             }
             default -> {
                 return null;
@@ -124,13 +128,14 @@ final class CasterPackages {
      * The ids of the spells, among those the simulator knows, that a class or its fixed subclass has always prepared at
      * its level: Life Domain Spells, Fiend Spells, the two Magical Discoveries and Favored Enemy.
      */
-    static Set<String> alwaysPreparedSpells(ContentSource source, ClassLevel of) {
+    static Set<String> alwaysPreparedSpells(ContentSource source, ClassLevel of, HeroHabits habits) {
         List<Spell> always = switch (of.classInfo().slug()) {
             case "cleric" -> of.has(LIFE_DOMAIN, LIFE_DOMAIN_SPELLS)
                     ? List.of(SpellCatalog.BLESS, SpellCatalog.CURE_WOUNDS) : List.of();
             case "warlock" -> fiendSpellsAt(alwaysPrepared(source.featureText(FIEND_SPELLS)), of.level());
             case "bard" -> of.has(COLLEGE_OF_LORE, MAGICAL_DISCOVERIES) ? MAGICAL_DISCOVERIES_TAKEN : List.of();
             case "ranger" -> List.of(SpellCatalog.HUNTERS_MARK);
+            case "druid" -> habits.circleSpells() ? aridLand(of) : List.of();
             default -> List.of();
         };
         return always.stream().map(Spell::id).collect(Collectors.toUnmodifiableSet());
@@ -303,6 +308,21 @@ final class CasterPackages {
         if (of.has(CIRCLE_OF_THE_LAND, NATURES_WARD)) {
             d.features.add(NaturesWardFeature::new);
         }
+    }
+
+    /** Those of the Arid land's Circle Spells that the engine plays. */
+    private static List<Spell> aridLand(ClassLevel of) {
+        return AlwaysPrepared.aridLand(of.classInfo().slug(), of.level()).stream()
+                .filter(SpellCatalog.all()::containsKey)
+                .map(SpellCatalog::byId)
+                .toList();
+    }
+
+    /** The druid has them beside what it prepares. */
+    private static void landSpells(Draft d, ClassLevel of) {
+        List<Spell> land = aridLand(of);
+        d.cantrips = Stream.concat(d.cantrips.stream(), land.stream().filter(spell -> spell.level() == 0)).toList();
+        d.spells = Stream.concat(d.spells.stream(), land.stream().filter(spell -> spell.level() > 0)).toList();
     }
 
     /** Wild Shape, for a druid that has it, into the Beast it takes the form of. */

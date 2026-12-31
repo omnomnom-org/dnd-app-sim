@@ -5,9 +5,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.omnomnom.dnd.sim.adapter.out.content.SqliteContentSource;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.HeroHabits;
@@ -111,6 +114,40 @@ class HeroHabitsTest {
 
         assertThat(ranger.slotCount(1)).isZero();
         assertThat(ways(ranger)).containsExactly(false, false);
+    }
+
+    private static final HeroHabits LAND = new HeroHabits(false, false, false, true);
+    /** The Circle Spells of the Arid land that the simulator plays. */
+    private static final List<String> ARID = List.of("fire-bolt", "burning-hands", "fireball", "blight");
+
+    /** Those of them in the cantrips and spells a druid of the level is built with. */
+    private static List<String> aridOf(int level, HeroHabits habits, SpellPicks picks) {
+        ClassKit kit = ClassKit.load(source, "druid", level, habits);
+        Combatant druid = (picks == null ? kit : kit.with(new HeroChoices(null, picks)))
+                .caster("d", "Druid", Side.PARTY, new Cell(0, 0), AbilityScores.allTens());
+        return Stream.concat(druid.cantrips().stream(), druid.spells().stream()).map(Spell::id).filter(ARID::contains).toList();
+    }
+
+    /** The seed's table: Burning Hands and Fire Bolt from level 3, Fireball from 5, Blight from 7. */
+    @ParameterizedTest
+    @CsvSource({"2, ''", "3, fire-bolt burning-hands", "5, fire-bolt burning-hands fireball",
+            "7, fire-bolt burning-hands fireball blight"})
+    void aDruidWithItsCircleSpellsHasThoseOfTheAridLandFromTheirLevels(int level, String spells) {
+        assertThat(aridOf(level, LAND, null)).isEqualTo(spells.isEmpty() ? List.of() : List.of(spells.split(" ")));
+    }
+
+    @Test
+    void theDruidEverybodyGetsHasNoneOfThem() {
+        assertThat(aridOf(9, HeroHabits.STANDARD, null)).isEmpty();
+        assertThat(ClassKit.load(source, "druid", 9).alwaysPrepared()).doesNotContainAnyElementsOf(ARID);
+    }
+
+    @Test
+    void theyAreAlwaysPreparedWhateverAPersonChooses() {
+        SpellPicks picks = new SpellPicks(List.of("produce-flame"), List.of("cure-wounds"), null);
+
+        assertThat(aridOf(7, LAND, picks)).containsExactlyElementsOf(ARID);
+        assertThat(ClassKit.load(source, "druid", 7, LAND).alwaysPrepared()).containsAll(ARID);
     }
 
     @Test
