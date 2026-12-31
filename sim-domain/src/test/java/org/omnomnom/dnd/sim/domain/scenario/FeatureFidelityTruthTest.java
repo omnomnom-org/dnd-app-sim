@@ -154,13 +154,10 @@ class FeatureFidelityTruthTest {
         Predicate<List<CombatEvent>> sign = switch (slug) {
             case "paladin-lay-on-hands" -> log -> log.stream()
                     .anyMatch(e -> e instanceof CombatEvent.Heal(var healer, var target, var amount) && HERO.equals(healer));
-            case "sorcerer-metamagic" -> log -> mostInOneTurn(log,
-                    e -> e instanceof CombatEvent.SpellCast cast && HERO.equals(cast.caster())) > 1;
-            case "monk-martial-arts" -> log -> mostInOneTurn(log,
-                    e -> e instanceof CombatEvent.Attack attack && HERO.equals(attack.attacker())) > 1;
+            case "sorcerer-metamagic" -> log -> mostInOneTurn(log, e -> spellCast(e) != null) > 1;
+            case "monk-martial-arts" -> log -> mostInOneTurn(log, FeatureFidelityTruthTest::attacks) > 1;
             case "fiend-patron-fiend-spells" -> log -> log.stream()
-                    .anyMatch(e -> e instanceof CombatEvent.SpellCast cast && HERO.equals(cast.caster())
-                            && SpellCatalog.FIREBALL.name().equals(cast.spell()));
+                    .anyMatch(e -> SpellCatalog.FIREBALL.name().equals(spellCast(e)));
             default -> throw new AssertionError("no sign is known for " + slug);
         };
         assertThat(showsSign(classSlug, level(level).catalog(), level, sign)).as("the sign of %s", slug).isTrue();
@@ -173,6 +170,20 @@ class FeatureFidelityTruthTest {
         }
     }
 
+    /** The spell the hero casts in an event, or null for any other event. */
+    private static String spellCast(CombatEvent event) {
+        if (event instanceof CombatEvent.SpellCast(var caster, var spell, var slot, var targets, var damage, var taken,
+                var healing, var cost) && HERO.equals(caster)) {
+            return spell;
+        }
+        return null;
+    }
+
+    private static boolean attacks(CombatEvent event) {
+        return event instanceof CombatEvent.Attack(var attacker, var target, var weapon, var d20, var hit, var crit,
+                var damage, var taken) && HERO.equals(attacker);
+    }
+
     private static boolean showsSign(String classSlug, MartialCatalog catalog, int level, Predicate<List<CombatEvent>> sign) {
         return IntStream.range(0, fights(level, RUNS)).anyMatch(i -> sign.test(fight(classSlug, catalog, level, RUNS, i)));
     }
@@ -183,8 +194,8 @@ class FeatureFidelityTruthTest {
         int now = 0;
         boolean own = false;
         for (CombatEvent event : log) {
-            if (event instanceof CombatEvent.Turn turn) {
-                own = HERO.equals(turn.id());
+            if (event instanceof CombatEvent.Turn(var id, var round)) {
+                own = HERO.equals(id);
                 now = 0;
             } else if (own && counted.test(event)) {
                 now++;
