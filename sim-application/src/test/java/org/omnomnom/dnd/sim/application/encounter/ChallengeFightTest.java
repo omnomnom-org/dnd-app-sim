@@ -173,7 +173,8 @@ class ChallengeFightTest {
                 .isInstanceOf(UnprocessableException.class)
                 .hasMessage("No mixed group fits a budget of 50 XP for this party. Ask for a bigger fight or another kind of group.")
                 .asInstanceOf(type(UnprocessableException.class))
-                .satisfies(e -> assertThat(e.code()).isEqualTo("no-fitting-monsters"));
+                .satisfies(e -> assertThat(e.errors()).extracting(SimException.FieldError::field, SimException.FieldError::code)
+                        .containsExactly(tuple("challenge.shape", "no-fitting-monsters")));
     }
 
     @Test
@@ -183,7 +184,9 @@ class ChallengeFightTest {
 
         assertThatThrownBy(() -> challenged(alone, tiny))
                 .isInstanceOf(UnprocessableException.class)
-                .hasMessage("No monsters fit a budget of 12 XP for this party. Ask for a bigger fight.");
+                .hasMessage("No monsters fit a budget of 12 XP for this party. Ask for a bigger fight.")
+                .asInstanceOf(type(UnprocessableException.class))
+                .satisfies(e -> assertThat(e.errors()).extracting(SimException.FieldError::field).containsExactly("challenge"));
     }
 
     @Test
