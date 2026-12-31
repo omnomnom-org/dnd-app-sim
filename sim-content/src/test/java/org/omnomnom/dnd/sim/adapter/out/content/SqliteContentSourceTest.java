@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -15,43 +14,41 @@ import org.omnomnom.dnd.sim.domain.content.BuildProgression;
 import org.omnomnom.dnd.sim.domain.content.ClassInfo;
 import org.omnomnom.dnd.sim.domain.content.ContentIds;
 import org.omnomnom.dnd.sim.domain.content.MonsterSource;
-import org.omnomnom.dnd.sim.domain.content.equipment.ArmorInfo;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponInfo;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponProperty;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterCompiler;
-import org.omnomnom.dnd.sim.domain.content.monster.MonsterMultiattack;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterTemplate;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.testsupport.ContentJson;
+import org.omnomnom.dnd.sim.testsupport.GoldenFile;
 import org.omnomnom.dnd.sim.testsupport.TestJson;
 import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.node.ArrayNode;
-import tools.jackson.databind.node.ObjectNode;
 
 /**
  * Checks the seed-backed content source against the real data (a port of {@code srd-monsters.spec.ts} and the
- * loader assertions in {@code walking-skeleton.spec.ts}) and against what the TypeScript loaders produce from the same
- * seeds ({@code tools/reference/gen-content.mts}): all 341 compiled monsters by hash, every weapon and armor, the
- * 12 classes, and class progression and spell slots at levels 1-19.
+ * loader assertions in {@code walking-skeleton.spec.ts}), the compiled monsters against the golden file
+ * {@code golden/monsters.json} (all 341 by hash, three in full), and the seed tables as the source reads them against
+ * the golden file {@code golden/content.json}: every weapon and armor, the 12 classes, class progression and spell
+ * slots at levels 1-19, and experience points by challenge rating.
  */
 class SqliteContentSourceTest {
 
     static SqliteContentSource source;
     static List<MonsterSource> sources;
     static List<MonsterTemplate> templates;
-    static JsonNode ref;
+    static JsonNode golden;
+    static JsonNode content;
 
     @BeforeAll
     static void load() throws Exception {
         source = SqliteContentSource.open();
         sources = source.monsterSources();
-        templates = sources.stream()
-                .map(s -> MonsterCompiler.compileLegacy(s, MonsterMultiattack.overridesFor(s.monster().monsterSlug())))
-                .toList();
-        ref = TestJson.load("/reference/content.json");
+        templates = MonsterGoldens.templates(source);
+        golden = GoldenFile.load(MonsterGoldens.FILE);
+        content = GoldenFile.load(ContentGoldens.FILE);
     }
 
     @AfterAll
@@ -86,8 +83,11 @@ class SqliteContentSourceTest {
     @Test
     void mostMonstersHaveAtLeastOneAttack() {
         long withAttacks = templates.stream().filter(t -> !t.attacks().isEmpty()).count();
-        assertThat(withAttacks).isEqualTo(321); // the rest are swarms, non-combatants and save-only attackers
-        assertThat(withAttacks).isGreaterThan((long) (templates.size() * 0.7));
+        assertThat(withAttacks).isEqualTo(337).isGreaterThan((long) (templates.size() * 0.7));
+        // The rest have no attack roll in their stat block, and no save action either.
+        assertThat(templates.stream().filter(t -> t.attacks().isEmpty()).map(MonsterTemplate::slug))
+                .containsExactly("seahorse", "shrieker-fungus", "vampire-bat", "vampire-mist");
+        assertThat(templates.stream().filter(t -> t.attacks().isEmpty())).isNotEmpty().allMatch(t -> t.saveActions().isEmpty());
     }
 
     @Test
@@ -190,116 +190,86 @@ class SqliteContentSourceTest {
         assertThatThrownBy(() -> source.classInfo("artificer-of-doom")).hasMessageContaining("class not found");
     }
 
-    // ---- parity with the TypeScript loaders ----------------------------------------------------
+    // ---- the compiled monsters against the golden file -----------------------------------------
 
     @Test
-    void everyMonsterTemplateMatchesTheTypeScriptCompilerByHash() {
-        JsonNode want = ref.get("monsterHashes");
+    void everyMonsterTemplateMatchesTheGoldenFileByHash() {
+        JsonNode want = golden.get(MonsterGoldens.HASHES);
         assertThat(want.size()).isEqualTo(341);
+        assertThat(templates.stream().map(MonsterTemplate::slug)).containsExactlyElementsOf(want.propertyNames());
         List<String> mismatches = new ArrayList<>();
         for (MonsterTemplate t : templates) {
-            String got = TestJson.sha256(TestJson.canonical(ContentJson.toJson(t)));
-            if (!got.equals(want.get(t.slug()).asString())) {
+            if (!MonsterGoldens.hash(t).equals(want.get(t.slug()).asString())) {
                 mismatches.add(t.slug());
             }
         }
-        assertThat(mismatches).as("monsters whose compiled template differs from TypeScript").isEmpty();
+        assertThat(mismatches)
+                .as(GoldenFile.mismatch(MonsterGoldens.FILE, "monsters whose compiled template is not the one recorded"))
+                .isEmpty();
     }
 
     @Test
-    void readableExampleTemplatesMatchTheTypeScriptOutputExactly() {
-        JsonNode examples = ref.get("examples");
+    void readableExampleTemplatesMatchTheGoldenFileExactly() {
+        JsonNode examples = golden.get(MonsterGoldens.EXAMPLES);
+        assertThat(examples.propertyNames()).containsExactlyElementsOf(MonsterGoldens.EXAMPLE_SLUGS);
         for (MonsterTemplate t : templates) {
             if (examples.has(t.slug())) {
-                assertSameJson(ContentJson.toJson(t), examples.get(t.slug()), t.slug());
+                assertThat(TestJson.canonical(ContentJson.toJson(t)))
+                        .as(GoldenFile.mismatch(MonsterGoldens.FILE, t.slug()))
+                        .isEqualTo(TestJson.canonical(examples.get(t.slug())));
             }
         }
         assertThat(examples.size()).isEqualTo(3);
     }
 
-    @Test
-    void allWeaponsMatchTheTypeScriptLoader() {
-        JsonNode want = ref.get("weapons");
-        assertThat(want.size()).isGreaterThan(30);
-        for (JsonNode w : want) {
-            WeaponInfo got = source.weapon(w.get("name").asString());
-            assertSameJson(ContentJson.toJson(got), normalizeWeapon(w), w.get("name").asString());
-        }
+    // ---- the seed tables against the golden file -----------------------------------------------
+
+    private static void assertRecorded(String part, JsonNode actual) {
+        GoldenFile.assertMatches(ContentGoldens.FILE, part, content.get(part), actual);
     }
 
     @Test
-    void allArmorsMatchTheTypeScriptLoader() {
-        JsonNode want = ref.get("armors");
-        assertThat(want.size()).isGreaterThan(10);
-        for (JsonNode a : want) {
-            ArmorInfo got = source.armor(a.get("name").asString());
-            assertSameJson(ContentJson.toJson(got), a, a.get("name").asString());
-        }
+    void theGoldenFileHoldsTheSixTablesAndNothingElse() {
+        assertThat(content.propertyNames()).containsExactly(
+                ContentGoldens.WEAPONS, ContentGoldens.ARMORS, ContentGoldens.CLASSES, ContentGoldens.PROGRESSION,
+                ContentGoldens.SLOTS, ContentGoldens.XP);
     }
 
     @Test
-    void allClassesMatchTheTypeScriptLoader() {
-        for (JsonNode c : ref.get("classes")) {
-            ClassInfo got = source.classInfo(c.get("slug").asString());
-            assertSameJson(ContentJson.toJson(got), c, c.get("slug").asString());
-        }
-        assertThat(ref.get("classes").size()).isEqualTo(12);
+    void allWeaponsMatchTheGoldenFile() {
+        JsonNode weapons = ContentGoldens.weapons(source);
+        assertThat(weapons.size()).isGreaterThan(30);
+        assertRecorded(ContentGoldens.WEAPONS, weapons);
+    }
+
+    @Test
+    void allArmorsMatchTheGoldenFile() {
+        JsonNode armors = ContentGoldens.armors(source);
+        assertThat(armors.size()).isGreaterThan(10);
+        assertRecorded(ContentGoldens.ARMORS, armors);
+    }
+
+    @Test
+    void allClassesMatchTheGoldenFile() {
+        JsonNode classes = ContentGoldens.classes(source);
+        assertThat(classes.size()).isEqualTo(12);
+        assertRecorded(ContentGoldens.CLASSES, classes);
     }
 
     @Test
     void progressionAndSpellSlotsMatchForEveryClassAndLevel() {
-        int checked = 0;
-        for (var e : ref.get("progression").properties()) {
-            String[] key = e.getKey().split("@");
-            BuildProgression got = source.progression(key[0], Integer.parseInt(key[1]));
-            JsonNode want = e.getValue();
-            // TypeScript omits absent fields; the Java record uses zero for absent.
-            assertThat(got.rageUses()).as(e.getKey() + " rageUses").isEqualTo(want.path("rageUses").asInt(0));
-            assertThat(got.rageDamageBonus()).as(e.getKey() + " rageDamageBonus").isEqualTo(want.path("rageDamageBonus").asInt(0));
-            assertThat(got.sneakAttackDice()).as(e.getKey() + " sneakAttackDice").isEqualTo(want.path("sneakAttackDice").asInt(0));
-            assertThat(got.extraAttacks()).as(e.getKey() + " extraAttacks").isEqualTo(want.path("extraAttacks").asInt(0));
-            checked++;
-        }
-        for (var e : ref.get("slots").properties()) {
-            String[] key = e.getKey().split("@");
-            ArrayNode got = TestJson.MAPPER.createArrayNode();
-            source.spellSlots(key[0], Integer.parseInt(key[1])).forEach(s -> {
-                ObjectNode n = got.addObject();
-                n.put("level", s.level());
-                n.put("count", s.count());
-            });
-            assertSameJson(got, e.getValue(), e.getKey() + " slots");
-            checked++;
-        }
-        assertThat(checked).isEqualTo(12 * 19 * 2);
+        JsonNode progression = ContentGoldens.progression(source);
+        JsonNode slots = ContentGoldens.slots(source);
+        assertThat(progression.size() + slots.size()).isEqualTo(12 * 19 * 2);
+        assertRecorded(ContentGoldens.PROGRESSION, progression);
+        assertRecorded(ContentGoldens.SLOTS, slots);
     }
 
     @Test
     void experiencePointsByChallengeRatingMatch() {
-        var got = source.xpByChallengeRating();
-        JsonNode want = ref.get("xp");
-        assertThat(got).hasSize(want.size());
-        want.properties().forEach(e -> assertThat(got.get(Double.parseDouble(e.getKey()))).as("CR " + e.getKey()).isEqualTo(e.getValue().asInt()));
-    }
-
-    /** Compares parsed JSON by canonical text: Jackson's equals distinguishes an int 5 from a long 5. */
-    private static void assertSameJson(JsonNode actual, JsonNode expected, String what) {
-        assertThat(TestJson.canonical(actual)).as(what).isEqualTo(TestJson.canonical(expected));
-    }
-
-    /** The TypeScript loader lists properties in query order and as lowercase names; compare them as sorted sets. */
-    private static JsonNode normalizeWeapon(JsonNode w) {
-        ObjectNode copy = (ObjectNode) w.deepCopy();
-        List<String> props = new ArrayList<>();
-        w.get("properties").forEach(p -> props.add(p.asString()));
-        props.sort(Comparator.naturalOrder());
-        ArrayNode sorted = copy.putArray("properties");
-        props.forEach(sorted::add);
-        // A flat-damage weapon (Blowgun) has no dice in the seeds: TypeScript carries null, Java uses 0 dice. Both roll
-        // nothing (rolling zero dice draws nothing), so they behave identically.
-        if (copy.get("diceCount").isNull()) copy.put("diceCount", 0);
-        if (copy.get("diceSides").isNull()) copy.put("diceSides", 0);
-        return copy;
+        JsonNode xp = ContentGoldens.xp(source);
+        assertThat(xp.size()).isEqualTo(source.xpByChallengeRating().size()).isPositive();
+        assertRecorded(ContentGoldens.XP, xp);
     }
 
     @Test

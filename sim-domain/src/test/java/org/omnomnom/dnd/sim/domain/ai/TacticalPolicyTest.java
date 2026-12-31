@@ -22,8 +22,10 @@ import org.omnomnom.dnd.sim.domain.grid.Grid;
 import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
 
 /**
- * Port of {@code sim/src/ai/policy.spec.ts}. Behavior beyond these basics is verified against the original engine by
- * {@code EncounterParityTest} and {@code SweepParityTest} (the AI running both sides of 370 fights).
+ * Port of {@code sim/src/ai/policy.spec.ts}. Behavior beyond these basics is pinned by {@code EncounterGoldenTest}
+ * and {@code SweepGoldenTest} (the AI playing 364 fights). Their golden files were first recorded while this engine
+ * matched the original one event for event; 11 sweep fights have been recorded again since, when legendary actions
+ * got a single rule.
  */
 class TacticalPolicyTest {
 

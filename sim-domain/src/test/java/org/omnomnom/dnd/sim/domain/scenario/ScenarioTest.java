@@ -29,7 +29,7 @@ class ScenarioTest {
     @BeforeAll
     static void open() {
         source = SqliteContentSource.open();
-        monsters = MonsterCatalog.loadLegacy(source);
+        monsters = MonsterCatalog.load(source);
         library = Map.of(
                 3, ScenarioLibrary.load(monsters, source.xpByChallengeRating(), 3),
                 5, ScenarioLibrary.load(monsters, source.xpByChallengeRating(), 5),

@@ -22,3 +22,14 @@ tasks.register('generateMonsterMechanics', JavaExec) {
     mainClass = 'org.omnomnom.dnd.sim.adapter.out.content.MonsterMechanicsGenerator'
     args layout.projectDirectory.file('src/main/resources/mechanics/monster-mechanics.json').asFile.path
 }
+
+// Compiles every monster of the seeds and writes what the compiler produces to src/test/resources/golden, which the golden
+// test compares with. Record again only when the compiled monsters are meant to change, and commit the result: a re-recorded
+// golden file is a behaviour change that must be explained in the pull request.
+tasks.register('recordGoldenFiles', JavaExec) {
+    group = 'build setup'
+    description = 'Records src/test/resources/golden from what the monster compiler produces now.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'org.omnomnom.dnd.sim.adapter.out.content.GoldenFileRecorder'
+    args layout.projectDirectory.dir('src/test/resources/golden').asFile.path
+}

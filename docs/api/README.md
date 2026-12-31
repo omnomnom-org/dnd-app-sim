@@ -34,7 +34,9 @@ validator; the error messages there are the source for the `Problem.errors` text
   scenario face identical enemy rolls (paired comparison, far fewer samples for a given confidence).
 - Parity target with the TypeScript sim is **statistical equivalence**, not identical event logs, so
   the RNG algorithm need not match `mulberry32`/`xmur3`. Determinism within Java and label-addressed
-  streams are required.
+  streams are required. (This was the target when the contract was written. The port went further: the
+  generator, the streams and the dice match the TypeScript ones exactly and are still tested against them. Nothing
+  else is compared with the TypeScript sim any more; see [../porting.md](../porting.md#what-pins-the-engine).)
 - `runKey` (and so `reportId`) is a stable hash of the config in the Java implementation. It is not
   equal to the TypeScript `runKey` for the same config.
 

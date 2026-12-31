@@ -37,17 +37,12 @@ import org.omnomnom.dnd.sim.domain.grid.Cell;
  * The monster content compiler: pure translation of seed rows into an engine-ready {@link MonsterTemplate}, which
  * {@link #spawn} turns into a {@link Combatant} on a side and a cell.
  *
- * <p>{@link #compile(MonsterSource)} is what the service uses. Beside the structured part of a stat block (AC, HP,
- * abilities, saves, damage defenses, speed, attack actions with multi-type damage) it reads the creature type, the
+ * <p>Beside the structured part of a stat block (AC, HP, abilities, saves, damage defenses, speed, attack actions
+ * with multi-type damage) {@link #compile} reads the creature type, the
  * condition immunities and the transcription of the prose ({@link MonsterMechanics}): the Multiattack becomes attack
  * routines, legendary attacks become legendary options, a hit deals the damage the text says it always deals (not
  * the damage it deals only under a condition), the actions that force a saving throw for damage become save actions
  * ({@link MonsterSaveActions}), and every row it cannot play is listed in the template's {@link MonsterFidelity}.
- *
- * <p>{@link #compileLegacy} reproduces the TypeScript reference engine instead: structured rows only (every damage row
- * of an attack dealt on every hit), a melee-or-ranged attack used in melee alone, and Multiattack and legendary
- * actions from hand-authored overrides. It exists so the
- * parity tests against that engine keep their meaning, and it goes when they do.
  */
 public final class MonsterCompiler {
 
@@ -57,15 +52,13 @@ public final class MonsterCompiler {
 
     private MonsterCompiler() {}
 
-    /** The stats every template has, whichever way its attacks are compiled. */
+    /** The stats of a template that come straight from the structured part of the stat block. */
     private record Statistics(
             AbilityScores abilities,
             Map<Ability, Integer> saveBonuses,
             Map<DamageType, DamageResponse> damageResponses,
             Set<Condition> conditionImmunities,
             int walkFt) {}
-
-    // ---- the service's compiler ----------------------------------------------------------------
 
     /** Compile a monster with everything the engine can play of it, and a record of what it cannot. */
     public static MonsterTemplate compile(MonsterSource src) {
@@ -98,7 +91,7 @@ public final class MonsterCompiler {
 
         return new MonsterTemplate(
                 m.monsterSlug(), m.monsterName(), m.crValue(), m.monsterAc(), m.monsterHpAvg(), stats.abilities(),
-                stats.walkFt(), stats.saveBonuses(), stats.damageResponses(), attacks, List.of(),
+                stats.walkFt(), stats.saveBonuses(), stats.damageResponses(), attacks,
                 legendary.isEmpty() ? 0 : mechanics.legendaryUses(),
                 m.creatureType() == null ? null : m.creatureType().toLowerCase(Locale.ROOT),
                 stats.conditionImmunities(), routines, legendary, traits(mechanics),
@@ -167,7 +160,7 @@ public final class MonsterCompiler {
         List<AttackProfile> out = new ArrayList<>();
         if (!action.attackKind().equals(RANGED)) {
             out.add(new AttackProfile(
-                    action.actionName(), AttackKind.MELEE, reachFt(action, AttackKind.MELEE), null, null,
+                    action.actionName(), AttackKind.MELEE, reachFt(action), null, null,
                     action.attackBonus(), hit.dice(), hit.type(), hit.extra(), null, false));
         }
         boolean atRange = action.attackKind().equals(RANGED)
@@ -204,54 +197,7 @@ public final class MonsterCompiler {
         return new HitDamage(damageDice(rows.get(0)), ContentIds.damageTypeById(rows.get(0).damageTypeID()), extra);
     }
 
-    // ---- the reference engine's compiler -------------------------------------------------------
-
-    /** Compile a monster as the TypeScript reference engine does, with no Multiattack or legendary actions. */
-    public static MonsterTemplate compileLegacy(MonsterSource src) {
-        return compileLegacy(src, MonsterOverrides.NONE);
-    }
-
-    /**
-     * Compile a monster as the TypeScript reference engine does: the structured rows plus hand-authored overrides for
-     * Multiattack counts and legendary actions. Nothing is read from the prose, the creature type or the condition
-     * immunities, and the template is not graded.
-     */
-    public static MonsterTemplate compileLegacy(MonsterSource src, MonsterOverrides overrides) {
-        MonsterSource.MonsterRow m = src.monster();
-        Statistics stats = statistics(src);
-        List<AttackProfile> attacks = new ArrayList<>();
-        for (ActionRow a : src.actions()) {
-            if (!a.actionSection().equals(ACTION_SECTION)) {
-                continue;
-            }
-            AttackProfile profile = legacyAttack(a, src.damage());
-            if (profile != null) {
-                attacks.add(profile);
-            }
-        }
-        return new MonsterTemplate(
-                m.monsterSlug(), m.monsterName(), m.crValue(), m.monsterAc(), m.monsterHpAvg(), stats.abilities(),
-                stats.walkFt(), stats.saveBonuses(), stats.damageResponses(), attacks, overrides.multiattack(),
-                overrides.legendaryActions(), null, Set.of(), List.of(), List.of(), List.of(), null);
-    }
-
-    private static AttackProfile legacyAttack(ActionRow action, List<DamageRow> damageRows) {
-        if (action.attackKind() == null || action.attackBonus() == null) {
-            return null;
-        }
-        List<DamageRow> rows = damageRowsOf(action, damageRows);
-        if (rows.isEmpty()) {
-            return null;
-        }
-        // melee_or_ranged is modeled as melee (its in-melee use); the range is still recorded.
-        AttackKind kind = action.attackKind().equals(RANGED) ? AttackKind.RANGED : AttackKind.MELEE;
-        return new AttackProfile(
-                action.actionName(), kind, reachFt(action, kind), action.attackRangeFt(), action.attackRangeLongFt(),
-                action.attackBonus(), damageDice(rows.get(0)), ContentIds.damageTypeById(rows.get(0).damageTypeID()),
-                extraDamage(rows), null, false);
-    }
-
-    // ---- shared translation --------------------------------------------------------------------
+    // ---- the structured part of the stat block ------------------------------------------------
 
     private static Statistics statistics(MonsterSource src) {
         MonsterSource.MonsterRow m = src.monster();
@@ -314,12 +260,9 @@ public final class MonsterCompiler {
         return Dice.of(0, 1, row.damageAvg()); // flat damage via bonus
     }
 
-    /** The stated reach, else the standard 5 ft for a melee attack; ranged attacks have none. */
-    private static Integer reachFt(ActionRow action, AttackKind kind) {
-        if (action.attackReachFt() != null) {
-            return action.attackReachFt();
-        }
-        return kind == AttackKind.MELEE ? 5 : null;
+    /** The reach of a melee attack: the stated one, else the standard 5 ft. */
+    private static int reachFt(ActionRow action) {
+        return action.attackReachFt() != null ? action.attackReachFt() : AttackProfile.DEFAULT_REACH_FT;
     }
 
     // ---- placement -----------------------------------------------------------------------------
@@ -329,8 +272,7 @@ public final class MonsterCompiler {
 
     /**
      * Place a compiled monster on the board as a fresh {@link Combatant}. A monster making N attacks a turn gets N-1
-     * extra attacks; which attack each one is comes from its routines, or, for a legacy template, is simply its
-     * strongest attack repeated.
+     * extra attacks; which attack each one is comes from its routines.
      */
     public static Combatant spawn(MonsterTemplate template, Placement placement) {
         int extraAttacks = Math.max(0, template.attacksPerTurn() - 1);

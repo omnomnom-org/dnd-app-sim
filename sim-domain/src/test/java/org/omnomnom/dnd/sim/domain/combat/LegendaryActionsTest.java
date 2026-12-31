@@ -1,6 +1,7 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -15,17 +16,19 @@ import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
 import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
 
-/** Port of {@code sim/src/combat/legendary.spec.ts}, then the legendary options compiled from stat blocks. */
+/** Legendary actions: a port of {@code sim/src/combat/legendary.spec.ts}, then what the options of a stat block allow. */
 class LegendaryActionsTest {
 
     static final AttackProfile CLAW =
             AttackProfile.builder("Claw", AttackKind.MELEE, 20, Dice.of(2, 6, 4), DamageType.SLASHING).reachFt(5).build();
 
+    /** A boss that can spend each of its legendary actions on one Claw attack from where it stands. */
     static Combatant boss(int legendary) {
         return new Combatant(CombatantSpec.builder("boss", "Boss", Side.ENEMY, 1,
                         AbilityScores.of(20, 10, 18, 10, 12, 14), 18, 300)
                 .attacks(List.of(CLAW))
                 .legendaryActions(legendary)
+                .legendaryOptions(List.of(new LegendaryOption("Claw", List.of(CLAW), 0, false)))
                 .position(new Cell(5, 5))
                 .build());
     }
@@ -89,7 +92,32 @@ class LegendaryActionsTest {
         assertThat(b.legendaryRemaining()).isEqualTo(3);
     }
 
-    // ---- bosses whose stat block was compiled into legendary options ----------------------------
+    @Test
+    void aCreatureWithLegendaryActionsMustHaveAnOptionToSpendThemOn() {
+        CombatantSpec.Builder withoutOptions = CombatantSpec.builder("boss", "Boss", Side.ENEMY, 1,
+                        AbilityScores.of(20, 10, 18, 10, 12, 14), 18, 300)
+                .attacks(List.of(CLAW))
+                .legendaryActions(3);
+        assertThatThrownBy(withoutOptions::build)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("legendary option");
+        // Options without legendary actions are harmless: there is nothing to spend on them.
+        assertThat(withoutOptions.legendaryActions(0).build().legendaryActions()).isZero();
+    }
+
+    /**
+     * Reachable only while two creatures can share a cell, which is a known defect of movement. When that is fixed
+     * this test goes, and the golden fights in which it happens ({@code sweep-123} for one) are recorded again.
+     */
+    @Test
+    void aBossDoesNotStrikeInMeleeAnOpponentStandingOnItsOwnCell() {
+        Combatant b = boss(3);
+        EventLog log = idleRound(b, hero("h0", new Cell(5, 5)));
+        assertThat(log.of(CombatEvent.Legendary.class)).isEmpty();
+        assertThat(b.legendaryRemaining()).isEqualTo(3);
+    }
+
+    // ---- what an option allows ------------------------------------------------------------------
 
     static final LegendaryOption POUNCE = new LegendaryOption("Pounce", List.of(CLAW), 20, true);
     static final LegendaryOption BLINK = new LegendaryOption("Blink", List.of(CLAW), 30, false);

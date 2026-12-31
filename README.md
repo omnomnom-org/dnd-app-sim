@@ -27,7 +27,7 @@ Requires JDK 21.
 
 Gradle stops a module from compiling against one it does not declare, and `ArchitectureTest` (in `sim-service`) checks
 the package rules inside each module. Shared settings live in `buildSrc`, versions in `gradle/libs.versions.toml`.
-Library modules publish test fixtures for one another (`TestJson`, `TestReports`, `TestMapper`). `./gradlew build`
+Library modules publish test fixtures for one another (`TestJson`, `GoldenFile`, `TestReports`, `TestMapper`). `./gradlew build`
 also writes a coverage report across every module to `sim-service/build/reports/jacoco/testCodeCoverageReport`.
 
 ## Local development
@@ -50,6 +50,10 @@ into immutable catalogs, and then closed. See [NOTICE](NOTICE) for the SRD attri
 ```bash
 DND_APP_DIR=/path/to/dnd-app scripts/sync-seeds.sh
 ```
+
+A sync that changes a weapon, a class table or a monster changes the golden files in `sim-content` and usually those of
+the fights in `sim-domain`: record them again (`./gradlew recordGoldenFiles`) and say in the pull request what moved
+(see [docs/porting.md](docs/porting.md#what-pins-the-engine)).
 
 ### Monster mechanics
 

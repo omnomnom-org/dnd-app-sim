@@ -203,13 +203,6 @@ class MonsterFidelityCoverageTest {
     }
 
     @Test
-    void legacyTemplatesHaveNoSaveActions() {
-        MonsterCatalog legacy = MonsterCatalog.loadLegacy(source);
-        assertThat(legacy.all()).isNotEmpty()
-                .allMatch(t -> t.saveActions().isEmpty() && t.legendaryOptions().isEmpty() && t.fidelity() == null);
-    }
-
-    @Test
     void aMultiattackIsEitherPlayedInFullOrItsMissingPartsAreListed() {
         for (MonsterSource src : sources) {
             MonsterTemplate t = catalog.require(src.monster().monsterSlug());
@@ -306,7 +299,6 @@ class MonsterFidelityCoverageTest {
         assertThat(catalog.require("shield-guardian").fidelity().tier()).isEqualTo(Tier.FULL);
         assertThat(catalog.all().stream().filter(t -> !t.features().isEmpty()).map(MonsterTemplate::slug))
                 .containsExactlyInAnyOrder("oni", "shield-guardian", "troll", "troll-limb");
-        assertThat(MonsterCatalog.loadLegacy(source).require("troll").features()).isEmpty();
     }
 
     @Test
@@ -331,10 +323,6 @@ class MonsterFidelityCoverageTest {
         // With its breath weapon played, nothing of the stat block is missing.
         assertThat(young.fidelity().gaps()).isEmpty();
         assertThat(young.fidelity().tier()).isEqualTo(Tier.FULL);
-        // The reference engine's version keeps its three legendary actions, and has no breath weapon.
-        MonsterTemplate legacy = MonsterCatalog.loadLegacy(source).require("young-red-dragon");
-        assertThat(legacy.legendaryActions()).isEqualTo(3);
-        assertThat(legacy.saveActions()).isEmpty();
     }
 
     @Test
@@ -548,8 +536,6 @@ class MonsterFidelityCoverageTest {
         MonsterTemplate goblin = catalog.require("goblin-warrior");
         assertThat(goblin.creatureType()).isEqualTo("fey");
         assertThat(goblin.attacks()).extracting(AttackProfile::averageDamage).containsExactly(5.5, 5.5);
-        assertThat(MonsterCatalog.loadLegacy(source).require("goblin-warrior").attacks())
-                .extracting(AttackProfile::averageDamage).containsExactly(8.0, 8.0);
     }
 
     @Test
@@ -559,7 +545,6 @@ class MonsterFidelityCoverageTest {
             assertThat(t.attacks()).as(slug).hasSize(1);
             assertThat(t.attacks().get(0).averageDamage()).as(slug).isEqualTo(1.0);
         }
-        assertThat(MonsterCatalog.loadLegacy(source).require("rat").attacks()).isEmpty();
     }
 
     @Test

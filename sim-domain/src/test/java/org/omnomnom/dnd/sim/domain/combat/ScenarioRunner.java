@@ -25,6 +25,7 @@ import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageResponse;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
+import org.omnomnom.dnd.sim.domain.core.Picks;
 import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
@@ -37,9 +38,9 @@ import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
- * Builds the shared reference scenarios ({@code reference/scenarios.json}) and runs them through the Java engine.
- * Mirrors {@code tools/reference/gen-encounters.mts}, which runs the same scenarios through the original TypeScript
- * engine; the plan intent grammar is documented there. Keep the two in lockstep.
+ * Builds the scenarios of {@code reference/scenarios.json} and of the two sweeps and runs them through the engine. A
+ * combatant acts on its plan: a list of intents, tried in order every turn, whose grammar is given in
+ * {@code tools/reference/gen-scenarios.py}, which writes the scenarios.
  */
 final class ScenarioRunner {
 
@@ -47,7 +48,7 @@ final class ScenarioRunner {
 
     private final Map<String, Spell> spells = new HashMap<>();
 
-    /** The outcome of one scenario in the same JSON shape the TypeScript generator writes. */
+    /** The outcome of one scenario, its events and final states as JSON. */
     record Outcome(String name, int rounds, String winner, List<ObjectNode> events, List<ObjectNode> finalStates) {}
 
     static JsonNode load(String resource) throws IOException {
@@ -149,7 +150,7 @@ final class ScenarioRunner {
                 kind);
     }
 
-    // ---- features (each combatant gets its own instance, as in the TypeScript generator) -------
+    // ---- features (each combatant gets its own instance) ---------------------------------------
 
     private static final class Berserk implements Feature {
         private boolean riderUsed;
@@ -280,7 +281,11 @@ final class ScenarioRunner {
         }
         b.features(features);
         b.extraAttacks(c.path("extraAttacks").asInt(0));
-        b.legendaryActions(c.path("legendaryActions").asInt(0));
+        int legendaryActions = c.path("legendaryActions").asInt(0);
+        b.legendaryActions(legendaryActions);
+        if (legendaryActions > 0) {
+            b.legendaryOptions(List.of(legendaryAttack(attacks)));
+        }
         if (c.has("speedFt")) b.speedFt(c.get("speedFt").asInt());
 
         if (c.has("saveProficiencies")) {
@@ -324,6 +329,16 @@ final class ScenarioRunner {
         return combatant;
     }
 
+    /**
+     * What a hand-written boss spends its legendary actions on. The scenarios give a boss a number of legendary actions
+     * and nothing else, which stands for one attack with its strongest weapon from where it stands.
+     */
+    private static LegendaryOption legendaryAttack(List<AttackProfile> attacks) {
+        AttackProfile strongest = Picks.firstMax(attacks, a -> a.damage().mean())
+                .orElseThrow(() -> new IllegalArgumentException("a boss with legendary actions needs an attack"));
+        return new LegendaryOption("Legendary attack", List.of(strongest), 0, false);
+    }
+
     private static Grid makeGrid(JsonNode g) {
         Grid.Builder b = Grid.builder(g.get("width").asInt(), g.get("height").asInt(), g.path("cellFt").asInt(5));
         g.path("walls").forEach(w -> b.wall(new Cell(w.get(0).asInt(), w.get(1).asInt())));
@@ -331,7 +346,7 @@ final class ScenarioRunner {
         return b.build();
     }
 
-    // ---- the plan interpreter (mirrors runIntent in gen-encounters.mts) -----------------------
+    // ---- the plan interpreter ------------------------------------------------------------------
 
     private static int dist(Combatant a, Combatant b) {
         return GridMath.distanceFt(a.position(), b.position());

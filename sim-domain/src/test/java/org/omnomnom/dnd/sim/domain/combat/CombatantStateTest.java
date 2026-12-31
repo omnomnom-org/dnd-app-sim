@@ -123,7 +123,8 @@ class CombatantStateTest {
 
     @Test
     void legendaryActionsSpendAndRefresh() {
-        Combatant boss = make(b -> b.legendaryActions(3));
+        Combatant boss = make(b -> b.legendaryActions(3)
+                .legendaryOptions(List.of(new LegendaryOption("Claw", List.of(LegendaryActionsTest.CLAW), 0, false))));
         assertThat(boss.legendaryRemaining()).isEqualTo(3);
         assertThat(boss.spendLegendary()).isTrue();
         boss.spendLegendary();

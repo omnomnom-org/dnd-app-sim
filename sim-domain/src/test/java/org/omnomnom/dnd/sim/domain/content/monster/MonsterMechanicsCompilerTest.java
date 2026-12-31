@@ -31,8 +31,8 @@ import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 
 /**
- * The service's monster compiler: what {@link MonsterCompiler#compile} makes of a stat block's rows together with the
- * transcription of its prose. ({@code MonsterCompilerTest} covers the reference engine's compiler.)
+ * What {@link MonsterCompiler#compile} makes of a stat block's rows together with the transcription of its prose.
+ * ({@code MonsterCompilerTest} covers the structured rows alone.)
  */
 class MonsterMechanicsCompilerTest {
 
@@ -139,7 +139,6 @@ class MonsterMechanicsCompilerTest {
                 List.of(new ActionRow(1, "action", "Scimitar", "melee", 4, 5, null, null)),
                 List.of(new DamageRow(1, 0, 1, 6, 2, 5, SLASHING), new DamageRow(1, 1, 1, 4, 0, 2, SLASHING)));
         assertThat(MonsterCompiler.compile(goblin).attacks().get(0).averageDamage()).isEqualTo(3.5 + 2 + 2.5);
-        assertThat(MonsterCompiler.compileLegacy(goblin).attacks().get(0).averageDamage()).isEqualTo(3.5 + 2 + 2.5);
 
         MonsterMechanics conditional = new MonsterMechanics(List.of(), List.of(), 0, List.of(), Map.of(),
                 Map.of("Scimitar", List.of(1)), Map.of(), Map.of("Scimitar", List.of("extra-damage")), List.of());
@@ -175,7 +174,6 @@ class MonsterMechanicsCompilerTest {
         Combatant spawned = MonsterCompiler.spawn(t, new Placement("b", Side.ENEMY, new Cell(0, 0)));
         assertThat(spawned.extraAttacks()).isEqualTo(2);
         assertThat(spawned.spec().routines()).isEqualTo(t.routines());
-        assertThat(t.multiattack()).isEmpty();
     }
 
     @Test
@@ -304,12 +302,6 @@ class MonsterMechanicsCompilerTest {
         assertThat(spawned.creatureType()).isEqualTo("beast");
         assertThat(spawned.isImmuneTo(Condition.PARALYZED)).isTrue();
         assertThat(spawned.isImmuneTo(Condition.STUNNED)).isFalse();
-
-        // The reference engine reads neither.
-        MonsterTemplate legacy = MonsterCompiler.compileLegacy(src);
-        assertThat(legacy.creatureType()).isNull();
-        assertThat(legacy.conditionImmunities()).isEmpty();
-        assertThat(legacy.fidelity()).isNull();
     }
 
     @Test

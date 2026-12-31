@@ -20,7 +20,7 @@ import org.omnomnom.dnd.sim.domain.scenario.PartyTemplate;
 import org.omnomnom.dnd.sim.domain.scenario.Scenario;
 import org.omnomnom.dnd.sim.domain.scenario.ScenarioLibrary;
 
-/** Edge cases and invariants of the evaluators that the reference-parity comparison does not reach. */
+/** Edge cases and invariants of the evaluators that the comparison with the golden file does not reach. */
 class EvaluatorTest {
 
     static SqliteContentSource source;
@@ -31,7 +31,7 @@ class EvaluatorTest {
     @BeforeAll
     static void open() {
         source = SqliteContentSource.open();
-        monsters = MonsterCatalog.loadLegacy(source);
+        monsters = MonsterCatalog.load(source);
         fillers = Fillers.load(source, 5);
         level3 = ScenarioLibrary.load(monsters, source.xpByChallengeRating(), 3);
     }

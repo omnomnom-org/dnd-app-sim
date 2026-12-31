@@ -715,25 +715,4 @@ class MonsterSaveActionsTest {
         assertThat(t.fidelity().gaps()).isEmpty();
         assertThat(t.fidelity().tier()).isEqualTo(Tier.MINIMAL);
     }
-
-    // ---- legacy mode --------------------------------------------------------------------------------
-
-    @Test
-    void aLegacyTemplateHasNoSaveActionsAndNoGaps() {
-        MonsterSource dragon = drake(BREATH_ROW, List.of(BREATH_DAMAGE), prose().riders("prone"));
-        MonsterTemplate legacy = MonsterCompiler.compileLegacy(dragon);
-        assertThat(legacy.saveActions()).isEmpty();
-        assertThat(legacy.legendaryOptions()).isEmpty();
-        assertThat(legacy.fidelity()).isNull();
-        assertThat(MonsterCompiler.spawn(legacy, new Placement("d", Side.ENEMY, new Cell(0, 0))).spec().saveActions()).isEmpty();
-
-        MonsterSource boss = boss(List.of(option(BURST)), burst());
-        MonsterTemplate legacyBoss = MonsterCompiler.compileLegacy(boss, new MonsterOverrides(List.of(), 3));
-        assertThat(legacyBoss.legendaryOptions()).isEmpty();
-        assertThat(legacyBoss.saveActions()).isEmpty();
-        assertThat(legacyBoss.legendaryActions()).isEqualTo(3);
-        Combatant spawned = MonsterCompiler.spawn(legacyBoss, new Placement("b", Side.ENEMY, new Cell(0, 0)));
-        assertThat(spawned.spec().legendaryOptions()).isEmpty();
-        assertThat(spawned.spec().saveActions()).isEmpty();
-    }
 }

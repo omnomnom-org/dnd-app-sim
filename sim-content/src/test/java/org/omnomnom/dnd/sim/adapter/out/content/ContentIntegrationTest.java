@@ -59,13 +59,9 @@ class ContentIntegrationTest {
         source.close();
     }
 
-    private static MonsterTemplate monster(String slug, boolean withMultiattack) {
+    private static MonsterTemplate monster(String slug) {
         var src = source.monsterSources().stream().filter(s -> s.monster().monsterSlug().equals(slug)).findFirst().orElseThrow();
-        var overrides = withMultiattack
-                ? new org.omnomnom.dnd.sim.domain.content.monster.MonsterOverrides(
-                        List.of(new MonsterTemplate.MultiattackEntry(src.actions().get(0).actionName(), 1)), 0)
-                : org.omnomnom.dnd.sim.domain.content.monster.MonsterOverrides.NONE;
-        return MonsterCompiler.compileLegacy(src, overrides);
+        return MonsterCompiler.compile(src);
     }
 
     // ---- caster.spec.ts ------------------------------------------------------------------------
@@ -91,7 +87,7 @@ class ContentIntegrationTest {
     @Test
     void aWizardCanWinAFightByCasting() {
         Combatant wiz = CasterCompiler.compile(wizard().id("wizard").position(new Cell(0, 6)).build());
-        MonsterTemplate goblin = monster("goblin-warrior", false);
+        MonsterTemplate goblin = monster("goblin-warrior");
         List<Combatant> all = new ArrayList<>(List.of(wiz));
         int i = 0;
         for (Cell p : List.of(new Cell(10, 5), new Cell(10, 6), new Cell(10, 7))) {
@@ -150,7 +146,7 @@ class ContentIntegrationTest {
 
     @Test
     void theFighterFightsThreeGoblinsDeterministically() {
-        MonsterTemplate goblin = monster("goblin-warrior", true);
+        MonsterTemplate goblin = monster("goblin-warrior");
         var run = (java.util.function.Supplier<Object[]>) () -> {
             List<Combatant> all = new ArrayList<>(List.of(champion(new Cell(0, 5))));
             int i = 0;
