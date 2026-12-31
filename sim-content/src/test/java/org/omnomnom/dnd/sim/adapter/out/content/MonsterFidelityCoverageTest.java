@@ -193,7 +193,7 @@ class MonsterFidelityCoverageTest {
                 }
             }
         }
-        assertThat(rows).isEqualTo(1392);
+        assertThat(rows).isEqualTo(1396);
         assertThat(dropped).as("stat-block rows the compiler neither plays, sets aside as non-combat, nor lists as a gap").containsExactly(STRAY_ROW);
         // The rows played as save actions are on the template (110 actions, 8 bonus actions) or among its legendary options:
         // 18 with a saving throw of their own, two that use one of the 110 by name, and 19 that cast a spell with one.
@@ -316,10 +316,10 @@ class MonsterFidelityCoverageTest {
         // A ratchet. Modelling more of the stat blocks moves monsters up a tier: update the numbers when it does. A
         // change in the other direction means something that was played no longer is.
         assertThat(counts).as("monsters by how completely they are modelled")
-                .containsEntry(Tier.FULL, 194L)
+                .containsEntry(Tier.FULL, 195L)
                 .containsEntry(Tier.PARTIAL, 88L)
                 .containsEntry(Tier.MINIMAL, 59L);
-        assertThat(catalog.all().stream().filter(t -> !t.attacks().isEmpty())).hasSize(337);
+        assertThat(catalog.all().stream().filter(t -> !t.attacks().isEmpty())).hasSize(338);
         assertThat(catalog.all().stream().filter(t -> t.attacks().isEmpty()).map(MonsterTemplate::slug))
                 .containsExactlyInAnyOrder("seahorse", "shrieker-fungus", "vampire-bat", "vampire-mist");
     }

@@ -544,7 +544,7 @@ and has its turn. Where nothing is farther off it stays and does what it can, wi
 It keeps its Bonus Action. If it fears two, it goes from the nearer.
 
 **The level a spell is cast at** stands in the texts of the Multiattacks and of the legendary options. In the lists it
-does not: the seed's column for it is empty for all 341 monsters. A spell that no other row names is cast at its own
+does not: the seed's column for it is empty for all 342 monsters. A spell that no other row names is cast at its own
 level (see [Assumptions](#assumptions)).
 
 **Set aside** are the spells of the lists that hold nothing for a fight in this arena, each with its reason in the
@@ -574,7 +574,7 @@ block ends up in exactly one of three places:
 - **set aside**: it has no bearing on a fight in this simulator (see [Assumptions](#assumptions));
 - **a gap**: it matters and the engine does not play it. Gaps are kept on the template by section and name.
 
-`MonsterFidelityCoverageTest` checks this for all 1,392 rows of the 341 stat blocks, so nothing is dropped silently. One
+`MonsterFidelityCoverageTest` checks this for all 1,396 rows of the 342 stat blocks, so nothing is dropped silently. One
 row is no row of a stat block, and the overrides file takes it out by name: the ancient copper dragon's "Spike (level 5
 version)", a line break of the source gone wrong.
 
@@ -582,7 +582,7 @@ Each template is graded from its gaps:
 
 | Tier | Meaning | Monsters |
 | --- | --- | --- |
-| `full` | Nothing that matters in a fight is missing. | 194 |
+| `full` | Nothing that matters in a fight is missing. | 195 |
 | `partial` | Every action is played. What is missing is passive or secondary: traits, bonus actions, reactions, legendary options the engine does not play, some spells of its list, a sentence about what a hit or a failed save does that is not read. | 88 |
 | `minimal` | At least one action is not played (an action that forces a saving throw, deals no damage and does something that is not read, Spellcasting of which no spell is cast, a Recharge attack, part of its Multiattack), or the monster cannot attack at all. Fights understate it. | 59 |
 
@@ -599,7 +599,7 @@ read. `on-fail` grades like `on-hit`: it makes a monster `partial`, not `minimal
 `on-fail` the saving throw of a legendary option that makes an attack and forces a saving throw as well, and plays the
 attack; no stat block in the seed has such an option today.
 
-The 341 monsters have 242 gaps:
+The 342 monsters have 242 gaps:
 
 | Section | Before phase 2 | After phase 2 | With conditions | With traits and reactions | With routines and moves | With longer effects | With the actions for a Bonus Action | Now, with spells |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -645,7 +645,7 @@ option (the adult and ancient black and brass dragons, the lich, and the kraken 
 legendary actions there, because to blind such a target takes nothing from it.
 
 `GET /api/v1/content/monsters` returns `creatureType`, `attacksPerTurn` and `fidelity { tier, gaps[] }` for each
-monster, so a client can badge a monster and list what is missing. 337 of the 341 monsters can attack; the four that
+monster, so a client can badge a monster and list what is missing. 338 of the 342 monsters can attack; the four that
 cannot (seahorse, shrieker fungus, vampire bat form, vampire mist form) are still rejected as enemies. `hasAttack` and
 that rejection are about attack rolls. No monster in the seed has a save action and no attack.
 
@@ -1306,7 +1306,7 @@ These are choices, not facts from the SRD. Each is visible in the overrides file
   and the fight ends when one side is down. The `nonCombat` lists in the overrides file name the rows this sets aside
   (breathing, climbing and burrowing, senses, sunlight weaknesses, what happens between fights) with a reason for each
   group. Anything not listed there counts as a gap.
-- **Three legendary actions a round. Not verified.** The seed column for legendary uses is empty for all 341
+- **Three legendary actions a round. Not verified.** The seed column for legendary uses is empty for all 342
   monsters, so the overrides file sets a default of three (`legendaryUses.default`), the usual figure in the 2024 stat
   blocks. It should be checked against the SRD text for each of the 32 monsters with legendary actions and corrected
   in `legendaryUses.bySlug`. The lich's three legendary actions, new in phase 2, rest on the same default.
@@ -1608,7 +1608,7 @@ test harness.
 - `MonsterDamageAuditTest` puts each monster next to a target that cannot fall and lets the service's own policy
   play it. The stat block's side is worked out in the test from the seed rows and the transcription, without the
   compiler. It checks:
-  - **Every turn of twelve rounds**, for each of the 337 monsters that can attack, once against a target that fails
+  - **Every turn of twelve rounds**, for each of the 338 monsters that can attack, once against a target that fails
     every save and once against one that makes every save. Each turn must be the save action the rule in
     [How a monster chooses](#how-a-monster-chooses) gives it, at a moment the log's own `recharge` events say it was
     ready, or the attacks the stat block prints when it was not. A spent action must not be used before a `recharge`
@@ -1631,7 +1631,7 @@ test harness.
   - **Each of the 37 monsters with a save action in a routine**, for two turns against an opponent that hits hard: the
     action in its place among the attacks on the turn it is ready, and the attack it replaces when it is not; and the
     three that trample, against an opponent that lies Prone.
-  - **The attacks alone**: with its save actions taken away, each of the 337 makes the attacks its stat block prints.
+  - **The attacks alone**: with its save actions taken away, each of the 338 makes the attacks its stat block prints.
     This is the test that would have caught the hezrou attacking once instead of three times.
   - **Each attack** deals the damage its stat block prints, and does beyond damage what was transcribed of it, in reach
     and at range alike; each of the 27 with damage under a condition or after a charge deals then what the stat block

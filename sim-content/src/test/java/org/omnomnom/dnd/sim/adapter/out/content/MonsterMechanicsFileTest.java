@@ -132,7 +132,7 @@ class MonsterMechanicsFileTest {
     void everySeedMonsterHasAnEntry() {
         try (SqliteContentSource source = SqliteContentSource.open()) {
             List<String> slugs = source.monsterSources().stream().map(s -> s.monster().monsterSlug()).toList();
-            assertThat(slugs).hasSize(341);
+            assertThat(slugs).hasSize(342);
             assertThat(MECHANICS.keySet()).containsExactlyInAnyOrderElementsOf(slugs);
             assertThat(source.monsterSources()).allMatch(s -> s.mechanics() == of(s.monster().monsterSlug())
                     || s.mechanics().equals(of(s.monster().monsterSlug())));
@@ -247,7 +247,7 @@ class MonsterMechanicsFileTest {
         // Mixed with dice: "1 Piercing damage plus 2 (1d4) Poison damage".
         assertThat(of("spider").flatDamage()).containsExactly(Map.entry(BITE, new FlatDamage(1, DamageType.PIERCING)));
         assertThat(of("cultist").flatDamage()).containsExactly(Map.entry("Ritual Sickle", new FlatDamage(1, DamageType.NECROTIC)));
-        assertThat(MECHANICS.values().stream().mapToInt(m -> m.flatDamage().size()).sum()).isEqualTo(22);
+        assertThat(MECHANICS.values().stream().mapToInt(m -> m.flatDamage().size()).sum()).isEqualTo(23);
     }
 
     @Test

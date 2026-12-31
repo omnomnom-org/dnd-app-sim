@@ -1295,7 +1295,7 @@ class MonsterDamageAuditTest {
                 differences.add(src.monster().monsterSlug() + ": stat block " + printed + ", played " + dealt + " " + played.onItsTurn());
             }
         }
-        assertThat(audited).isEqualTo(337);
+        assertThat(audited).isEqualTo(338);
         assertThat(differences).as("monsters whose turn in the engine is not the turn their stat block prints").isEmpty();
     }
 
@@ -1384,7 +1384,7 @@ class MonsterDamageAuditTest {
         List<String> differences = new ArrayList<>();
         Seen seen = auditTurns(Opponents.TWO_IN_A_ROW_AND_A_THIRD, ABOVE_THE_BONUS, false, false, differences);
         assertThat(differences).as("monsters with a turn or a use that is not what their stat block and the rule give them").isEmpty();
-        assertThat(seen.audited()).isEqualTo(337);
+        assertThat(seen.audited()).isEqualTo(338);
         // With two or three opponents to catch, 54 of the 94 monsters with a save action of their own open with it (43
         // do against one), 12 use one as a part of their Multiattack, the behir among both, and 27 never use theirs: nine
         // whose only one is a single-target action for damage, four whose area is still worth less than their attacks, eleven
@@ -1544,7 +1544,7 @@ class MonsterDamageAuditTest {
             // gorgon, the kraken and the brass, copper, gold and silver dragons have two). Next to one target 43 open with theirs, 11
             // use one as a part of their Multiattack, the behir among both, 39 never use theirs, their attacks being worth more
             // by the rule or nobody lying Prone, and the nalfeshnee and the bugbear stalker use their one as a bonus action.
-            assertThat(seen.audited()).isEqualTo(337);
+            assertThat(seen.audited()).isEqualTo(338);
             assertThat(seen.withASaveActionOfTheirOwn()).isEqualTo(94);
             assertThat(seen.openingWithASaveAction()).isEqualTo(43);
             assertThat(seen.usingOneInARoutine()).isEqualTo(11);
@@ -1552,7 +1552,7 @@ class MonsterDamageAuditTest {
             // Every monster but one was also seen making the attacks its stat block prints, as the service plays it: all 43
             // have a limit on their save action, and attack while it is spent. The guardian naga may spit in place of
             // each of its bites, at will, and that is worth more.
-            assertThat(seen.makingTheirAttacks()).isEqualTo(336);
+            assertThat(seen.makingTheirAttacks()).isEqualTo(337);
             // The limits were at work: the 43 spent more turns attacking for want of their save action than using
             // it, and most of the uses were of a Recharge action that had come back. One of them, the ankheg, leaves its
             // spray unused while it holds the target: its Bite has Advantage then and is worth more.
@@ -1575,7 +1575,7 @@ class MonsterDamageAuditTest {
         Seen seeing = auditTurns(Opponents.ONE, aboveTheBonus, false, true, differences);
         Seen several = auditTurns(Opponents.TWO_IN_A_ROW_AND_A_THIRD, aboveTheBonus, false, false, differences);
         assertThat(differences).as("monsters with a turn that is not the one their stat block and the policy's rule give them").isEmpty();
-        assertThat(List.of(seeing.audited(), several.audited())).containsOnly(337);
+        assertThat(List.of(seeing.audited(), several.audited())).containsOnly(338);
     }
 
     /**
@@ -1587,7 +1587,7 @@ class MonsterDamageAuditTest {
         List<String> differences = new ArrayList<>();
         Seen seen = auditTurns(Opponents.ONE, ABOVE_THE_BONUS, false, true, differences);
         assertThat(differences).as("monsters with a turn that is not the one their stat block and the policy's rule give them").isEmpty();
-        assertThat(seen.audited()).isEqualTo(337);
+        assertThat(seen.audited()).isEqualTo(338);
 
         // 14 monsters shoot in their best turn when nobody hinders it, and every one of them has blades that are worth more here.
         List<String> shootAtBest = new ArrayList<>();
