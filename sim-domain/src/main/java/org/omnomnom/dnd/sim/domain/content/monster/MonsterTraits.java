@@ -185,6 +185,24 @@ public final class MonsterTraits {
         }
     }
 
+    /**
+     * Stench ("any creature that starts its turn in a 5-foot Emanation originating from the ghast"), Fear Aura, Vile Appearance.
+     *
+     * @param unlessIncapacitated the aura is gone while the monster is Incapacitated
+     */
+    public record Emanates(SaveAction against, boolean unlessIncapacitated) implements Feature {
+
+        @Override
+        public String id() {
+            return "aura";
+        }
+
+        @Override
+        public Optional<SaveAction> aura(Combatant self) {
+            return unlessIncapacitated && Conditions.isIncapacitated(self) ? Optional.empty() : Optional.of(against);
+        }
+    }
+
     /** "The mephit explodes when it dies." */
     public record DeathBurst(SaveAction burst) implements Feature {
 

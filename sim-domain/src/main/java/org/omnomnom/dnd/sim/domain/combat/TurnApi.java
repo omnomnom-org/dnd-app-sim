@@ -53,10 +53,10 @@ public interface TurnApi {
      * left. Being Incapacitated is not among the reasons: it takes away actions, not movement.
      *
      * <p>A walk is {@link MoveOutcome#STOPPED} when a strike on the way drops the creature, kills it, brings its Speed
-     * to 0 or knocks it Prone; when the next cell of the route has closed (a strike broke the creature's concentration
+     * to 0, knocks it Prone or moves it somewhere else; when the next cell of the route has closed (a strike broke the creature's concentration
      * and freed an opponent it held there); and before a step that would bring a Frightened creature nearer to what it
      * fears. The creature then stands on the cell it was leaving, or on the last free cell
-     * of its walk if another creature occupies that one, and has spent the movement it walked.
+     * of its walk if another creature occupies that one, or where a push or a pull took it, and has spent the movement it walked.
      */
     MoveOutcome move(Route route);
 
@@ -75,6 +75,13 @@ public interface TurnApi {
      * Nothing is spent when the attempt is not legal: the creature is not held, cannot act or has no action left.
      */
     boolean escape();
+
+    /**
+     * Spend the action to wake an ally within 5 feet that is under an effect which that ends (a dragon's Sleep Breath: "This
+     * effect ends for the target if it takes damage or a creature within 5 feet of it takes an action to wake it"). Returns
+     * false, and spends nothing, when there is no action, the ally is too far off or nothing on it can be ended so.
+     */
+    boolean wake(Combatant ally);
 
     /**
      * Take the Dash action: for the rest of this turn the creature has extra movement equal to its Speed as it is now.

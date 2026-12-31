@@ -160,13 +160,13 @@ class ContentApiTest {
 
     @Test
     void monstersSayHowMuchOfTheirStatBlockIsPlayed() throws Exception {
-        JsonNode hezrou = fetch("/api/v1/content/monsters?q=hezrou").get("items").get(0);
-        assertThat(hezrou.get("creatureType").asString()).isEqualTo("fiend");
-        assertThat(hezrou.get("attacksPerTurn").asInt()).isEqualTo(3);
-        assertThat(hezrou.get("fidelity").get("tier").asString()).isEqualTo("partial");
+        JsonNode troll = fetch("/api/v1/content/monsters?q=troll").get("items").get(0);
+        assertThat(troll.get("creatureType").asString()).isEqualTo("giant");
+        assertThat(troll.get("attacksPerTurn").asInt()).isEqualTo(3);
+        assertThat(troll.get("fidelity").get("tier").asString()).isEqualTo("partial");
         List<String> gaps = new ArrayList<>();
-        hezrou.get("fidelity").get("gaps").forEach(g -> gaps.add(g.get("section").asString() + ": " + g.get("name").asString()));
-        assertThat(gaps).containsExactly("trait: Stench");
+        troll.get("fidelity").get("gaps").forEach(g -> gaps.add(g.get("section").asString() + ": " + g.get("name").asString()));
+        assertThat(gaps).containsExactly("trait: Loathsome Limbs");
 
         JsonNode scout = fetch("/api/v1/content/monsters?q=scout").get("items").get(0);
         assertThat(scout.get("fidelity").get("tier").asString()).isEqualTo("full");

@@ -78,6 +78,19 @@ class LegendaryActionsTest {
         assertThat(log.of(CombatEvent.Legendary.class)).hasSizeGreaterThan(afterFirst);
     }
 
+    /** "You can't attack the charmer": it turns on the nearest of the others. */
+    @Test
+    void aBossTurnsOnSomebodyElseThanTheOneThatHasCharmedIt() {
+        Combatant boss = boss(3);
+        boss.applyEffect(EffectSpec.of("h0", "Charm", Ending.OPEN, Condition.CHARMED));
+        EventLog log = new EventLog();
+        Encounter e = Encounter.builder(Grid.open(12, 12), List.of(hero("h0", new Cell(4, 5)), hero("h1", new Cell(6, 5)), boss), new LabeledRandom(5))
+                .policyFor(c -> TurnPolicy.IDLE).sink(log).build();
+        e.rollInitiative();
+        e.runRound();
+        assertThat(log.of(CombatEvent.Legendary.class)).isNotEmpty().extracting(CombatEvent.Legendary::target).containsOnly("h1");
+    }
+
     @Test
     void anOrdinaryMonsterTakesNoLegendaryActions() {
         List<Combatant> all = List.of(hero("h0", new Cell(4, 5)), hero("h1", new Cell(6, 5)), boss(0));

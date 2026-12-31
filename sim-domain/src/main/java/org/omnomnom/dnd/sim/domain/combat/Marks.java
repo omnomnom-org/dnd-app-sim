@@ -49,7 +49,8 @@ final class Marks {
     static boolean canMove(Combatant caster, Combatant target, TurnResources turn, FightContext ctx) {
         return isLoose(caster, ctx.roster())
                 && target.side() != caster.side()
-                && target.isConscious()
+                && target.isInTheFight()
+                && !caster.isCharmedBy(target)
                 && sustainedBy(caster)
                         .filter(spell -> ctx.distanceFt(caster, target) <= spell.rangeFt())
                         .filter(spell -> turn.markWasLoose || !((SpellKind.Mark) spell.kind()).movedOnALaterTurnOnly())

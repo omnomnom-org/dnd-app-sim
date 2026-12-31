@@ -5,7 +5,7 @@ import org.omnomnom.dnd.sim.domain.core.Coded;
 import org.omnomnom.dnd.sim.domain.dice.Advantage;
 
 /** What a monster's attack may ask of the moment to roll with Advantage, or to deal damage it does not always deal. */
-public enum AttackWhen implements Coded {
+public enum AttackWhen implements Coded, HitWhen {
     /** "If the target doesn't have all its Hit Points." */
     TARGET_HURT("target-hurt"),
     /** "If the target is Bloodied": {@link Combatant#isBloodied}. */
@@ -36,7 +36,8 @@ public enum AttackWhen implements Coded {
     }
 
     /** @param rolled how the attack roll was made; for a question asked before the roll, {@link Advantage#NORMAL} */
-    boolean holds(Combatant self, Combatant target, AttackSituation situation, Advantage rolled) {
+    @Override
+    public boolean holds(Combatant self, Combatant target, AttackSituation situation, Advantage rolled) {
         return switch (this) {
             case TARGET_HURT -> target.hp() < target.maxHp();
             case TARGET_BLOODIED -> target.isBloodied();

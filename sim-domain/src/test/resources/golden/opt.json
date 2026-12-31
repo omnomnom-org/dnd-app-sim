@@ -1,6 +1,6 @@
 {
  "about": "Recorded from this engine by ./gradlew recordGoldenFiles. Do not edit. Record it again only when the engine is meant to behave differently: that is a behaviour change that must be explained in the pull request.",
- "stamp": {"rulesVersion":11,"libraryVersion":2,"input":"163681b881a6bc37860b9f8c4fc85564b5173a5f79657c7c3bb5c5d25d7fad37"},
+ "stamp": {"rulesVersion":12,"libraryVersion":2,"input":"163681b881a6bc37860b9f8c4fc85564b5173a5f79657c7c3bb5c5d25d7fad37"},
  "operators": [
   {
    "g": {
@@ -4752,19 +4752,19 @@
    "level": 17,
    "key": "fighter|134502|Greataxe|Plate Armor|-|2H|defense",
    "result": {
-    "fitness": 18.711242138364778,
+    "fitness": 18.974842767295595,
     "winRate": 0.16666666666666666,
-    "avgHpFracOnWin": 0.23820754716981135,
-    "avgHpFracRetained": 0.039701257861635225,
-    "avgDamageDealt": 85.20833333333333,
-    "avgRounds": 3.375,
+    "avgHpFracOnWin": 0.2641509433962264,
+    "avgHpFracRetained": 0.0440251572327044,
+    "avgDamageDealt": 82.95833333333333,
+    "avgRounds": 3.3333333333333335,
     "avgRoundsEffective": 42.625,
     "avgActionsDenied": 0.0,
     "runs": 24,
     "ci": {
      "winRate": {"point":0.16666666666666666,"lo":0.06678676282131818,"hi":0.3585307082129004,"halfWidth":0.1458719726957911},
-     "damage": {"point":85.20833333333333,"lo":60.35933998922985,"hi":110.0573266774368,"halfWidth":24.848993344103473},
-     "hpRetained": {"point":0.039701257861635225,"lo":-0.004942721485996941,"hi":0.0843452372092674,"halfWidth":0.044643979347632166}
+     "damage": {"point":82.95833333333333,"lo":57.71079259037102,"hi":108.20587407629563,"halfWidth":25.247540742962308},
+     "hpRetained": {"point":0.0440251572327044,"lo":-0.0015346107158424396,"hi":0.08958492518125125,"halfWidth":0.04555976794854684}
     }
    }
   },
@@ -4772,18 +4772,18 @@
    "level": 17,
    "key": "fighter|325140|Handaxe|Half-Plate Armor|-|1H|defense",
    "result": {
-    "fitness": -0.27083333333333337,
+    "fitness": -0.26666666666666666,
     "winRate": 0.0,
     "avgHpFracOnWin": 0.0,
     "avgHpFracRetained": 0.0,
-    "avgDamageDealt": 18.916666666666668,
-    "avgRounds": 2.7083333333333335,
+    "avgDamageDealt": 17.5,
+    "avgRounds": 2.6666666666666665,
     "avgRoundsEffective": 50.0,
     "avgActionsDenied": 0.0,
     "runs": 24,
     "ci": {
      "winRate": {"point":0.0,"lo":0.0,"hi":0.13797620655132792,"halfWidth":0.06898810327566396},
-     "damage": {"point":18.916666666666668,"lo":13.964602821087855,"hi":23.86873051224548,"halfWidth":4.952063845578812},
+     "damage": {"point":17.5,"lo":12.267662693033444,"hi":22.732337306966556,"halfWidth":5.232337306966556},
      "hpRetained": {"point":0.0,"lo":0.0,"hi":0.0,"halfWidth":0.0}
     }
    }
@@ -4792,19 +4792,19 @@
    "level": 17,
    "key": "fighter|204531|Greataxe|Plate Armor|-|2H|defense",
    "result": {
-    "fitness": 14.145911949685534,
+    "fitness": 14.495990566037735,
     "winRate": 0.125,
-    "avgHpFracOnWin": 0.2012578616352201,
-    "avgHpFracRetained": 0.025157232704402514,
-    "avgDamageDealt": 67.25,
-    "avgRounds": 3.6666666666666665,
+    "avgHpFracOnWin": 0.23584905660377356,
+    "avgHpFracRetained": 0.029481132075471695,
+    "avgDamageDealt": 64.75,
+    "avgRounds": 3.625,
     "avgRoundsEffective": 44.708333333333336,
     "avgActionsDenied": 0.0,
     "runs": 24,
     "ci": {
      "winRate": {"point":0.125,"lo":0.04344334046194118,"hi":0.3100388144515548,"halfWidth":0.1332977369948068},
-     "damage": {"point":67.25,"lo":45.11692527181909,"hi":89.3830747281809,"halfWidth":22.133074728180908},
-     "hpRetained": {"point":0.025157232704402514,"lo":-0.013037095836856059,"hi":0.06335156124566109,"halfWidth":0.03819432854125857}
+     "damage": {"point":64.75,"lo":42.46026779965112,"hi":87.03973220034888,"halfWidth":22.289732200348876},
+     "hpRetained": {"point":0.029481132075471695,"lo":-0.010046339771594439,"hi":0.06900860392253783,"halfWidth":0.039527471847066134}
     }
    }
   },
@@ -4816,14 +4816,14 @@
     "winRate": 0.0,
     "avgHpFracOnWin": 0.0,
     "avgHpFracRetained": 0.0,
-    "avgDamageDealt": 56.958333333333336,
+    "avgDamageDealt": 55.625,
     "avgRounds": 3.0416666666666665,
     "avgRoundsEffective": 50.0,
     "avgActionsDenied": 0.0,
     "runs": 24,
     "ci": {
      "winRate": {"point":0.0,"lo":0.0,"hi":0.13797620655132792,"halfWidth":0.06898810327566396},
-     "damage": {"point":56.958333333333336,"lo":43.288650096907375,"hi":70.6280165697593,"halfWidth":13.669683236425962},
+     "damage": {"point":55.625,"lo":42.113371101907056,"hi":69.13662889809295,"halfWidth":13.511628898092946},
      "hpRetained": {"point":0.0,"lo":0.0,"hi":0.0,"halfWidth":0.0}
     }
    }
@@ -4832,19 +4832,19 @@
    "level": 17,
    "key": "barbarian|302145|Longsword|-|-|1H|-",
    "result": {
-    "fitness": 9.867109929078012,
+    "fitness": 9.232978723404255,
     "winRate": 0.08333333333333333,
-    "avgHpFracOnWin": 0.2021276595744681,
-    "avgHpFracRetained": 0.016843971631205674,
-    "avgDamageDealt": 69.5,
-    "avgRounds": 4.875,
+    "avgHpFracOnWin": 0.1382978723404255,
+    "avgHpFracRetained": 0.011524822695035459,
+    "avgDamageDealt": 67.54166666666667,
+    "avgRounds": 4.833333333333333,
     "avgRoundsEffective": 46.416666666666664,
     "avgActionsDenied": 0.0,
     "runs": 24,
     "ci": {
      "winRate": {"point":0.08333333333333333,"lo":0.023158815087796644,"hi":0.2584880237049766,"halfWidth":0.11766460430858997},
-     "damage": {"point":69.5,"lo":54.095211321638054,"hi":84.90478867836194,"halfWidth":15.404788678361946},
-     "hpRetained": {"point":0.016843971631205674,"lo":-0.007069114516415138,"hi":0.04075705777882649,"halfWidth":0.02391308614762081}
+     "damage": {"point":67.54166666666667,"lo":52.022117761295426,"hi":83.06121557203792,"halfWidth":15.519548905371247},
+     "hpRetained": {"point":0.011524822695035459,"lo":-0.00932271017067775,"hi":0.03237235556074867,"halfWidth":0.020847532865713208}
     }
    }
   },
@@ -4852,19 +4852,19 @@
    "level": 17,
    "key": "barbarian|420153|Greatsword|-|-|2H|-",
    "result": {
-    "fitness": 27.10701754385965,
+    "fitness": 26.907655502392345,
     "winRate": 0.25,
-    "avgHpFracOnWin": 0.2807017543859649,
-    "avgHpFracRetained": 0.07017543859649122,
-    "avgDamageDealt": 111.33333333333333,
+    "avgHpFracOnWin": 0.2607655502392345,
+    "avgHpFracRetained": 0.06519138755980862,
+    "avgDamageDealt": 110.20833333333333,
     "avgRounds": 7.0,
     "avgRoundsEffective": 39.833333333333336,
     "avgActionsDenied": 0.0,
     "runs": 24,
     "ci": {
      "winRate": {"point":0.25,"lo":0.11999366158732966,"hi":0.4489944416883343,"halfWidth":0.16450039005050232},
-     "damage": {"point":111.33333333333333,"lo":88.16774716315189,"hi":134.49891950351477,"halfWidth":23.165586170181445},
-     "hpRetained": {"point":0.07017543859649122,"lo":0.0119419916821982,"hi":0.12840888551078425,"halfWidth":0.058233446914293024}
+     "damage": {"point":110.20833333333333,"lo":87.08113752540723,"hi":133.33552914125943,"halfWidth":23.127195807926096},
+     "hpRetained": {"point":0.06519138755980862,"lo":0.010103935493029945,"hi":0.1202788396265873,"halfWidth":0.055087452066778675}
     }
    }
   },
@@ -4872,10 +4872,10 @@
    "level": 17,
    "key": "barbarian|014532|Greataxe|-|-|2H|-",
    "result": {
-    "fitness": 30.5599846390169,
+    "fitness": 30.421735791090633,
     "winRate": 0.2916666666666667,
-    "avgHpFracOnWin": 0.18433179723502305,
-    "avgHpFracRetained": 0.053763440860215055,
+    "avgHpFracOnWin": 0.17050691244239632,
+    "avgHpFracRetained": 0.04973118279569893,
     "avgDamageDealt": 103.70833333333333,
     "avgRounds": 4.5,
     "avgRoundsEffective": 37.25,
@@ -4884,7 +4884,7 @@
     "ci": {
      "winRate": {"point":0.2916666666666667,"lo":0.14914648116318613,"hi":0.4916769382332005,"halfWidth":0.1712652285350072},
      "damage": {"point":103.70833333333333,"lo":79.7738965171458,"hi":127.64277014952086,"halfWidth":23.934436816187528},
-     "hpRetained": {"point":0.053763440860215055,"lo":0.014956891642888222,"hi":0.09256999007754188,"halfWidth":0.03880654921732683}
+     "hpRetained": {"point":0.04973118279569893,"lo":0.014149295424762919,"hi":0.08531307016663495,"halfWidth":0.03558188737093601}
     }
    }
   },
@@ -4892,19 +4892,19 @@
    "level": 17,
    "key": "barbarian|312450|Greataxe|-|-|2H|-",
    "result": {
-    "fitness": 13.564450354609928,
-    "winRate": 0.125,
-    "avgHpFracOnWin": 0.15602836879432624,
-    "avgHpFracRetained": 0.01950354609929078,
-    "avgDamageDealt": 78.33333333333333,
+    "fitness": 9.220478723404254,
+    "winRate": 0.08333333333333333,
+    "avgHpFracOnWin": 0.1382978723404255,
+    "avgHpFracRetained": 0.011524822695035459,
+    "avgDamageDealt": 77.04166666666667,
     "avgRounds": 4.958333333333333,
-    "avgRoundsEffective": 44.583333333333336,
+    "avgRoundsEffective": 46.416666666666664,
     "avgActionsDenied": 0.0,
     "runs": 24,
     "ci": {
-     "winRate": {"point":0.125,"lo":0.04344334046194118,"hi":0.3100388144515548,"halfWidth":0.1332977369948068},
-     "damage": {"point":78.33333333333333,"lo":59.475005986483396,"hi":97.19166068018326,"halfWidth":18.858327346849933},
-     "hpRetained": {"point":0.01950354609929078,"lo":-0.004663443124334508,"hi":0.043670535322916065,"halfWidth":0.024166989223625288}
+     "winRate": {"point":0.08333333333333333,"lo":0.023158815087796644,"hi":0.2584880237049766,"halfWidth":0.11766460430858997},
+     "damage": {"point":77.04166666666667,"lo":57.85343502211901,"hi":96.22989831121433,"halfWidth":19.188231644547663},
+     "hpRetained": {"point":0.011524822695035459,"lo":-0.00932271017067775,"hi":0.03237235556074867,"halfWidth":0.020847532865713208}
     }
    }
   },
@@ -4956,14 +4956,14 @@
     "winRate": 0.041666666666666664,
     "avgHpFracOnWin": 0.057803468208092484,
     "avgHpFracRetained": 0.0024084778420038534,
-    "avgDamageDealt": 54.5,
+    "avgDamageDealt": 54.125,
     "avgRounds": 4.291666666666667,
     "avgRoundsEffective": 48.166666666666664,
     "avgActionsDenied": 0.0,
     "runs": 24,
     "ci": {
      "winRate": {"point":0.041666666666666664,"lo":0.007393456083597233,"hi":0.20241806658845338,"halfWidth":0.09751230525242807},
-     "damage": {"point":54.5,"lo":37.33135481486475,"hi":71.66864518513525,"halfWidth":17.168645185135247},
+     "damage": {"point":54.125,"lo":37.00819010962847,"hi":71.24180989037153,"halfWidth":17.116809890371524},
      "hpRetained": {"point":0.0024084778420038534,"lo":-0.0023120520231213874,"hi":0.007129007707129095,"halfWidth":0.004720529865125241}
     }
    }
@@ -4976,14 +4976,14 @@
     "winRate": 0.041666666666666664,
     "avgHpFracOnWin": 0.3360655737704918,
     "avgHpFracRetained": 0.014002732240437158,
-    "avgDamageDealt": 74.875,
+    "avgDamageDealt": 66.5,
     "avgRounds": 3.25,
     "avgRoundsEffective": 48.083333333333336,
     "avgActionsDenied": 0.0,
     "runs": 24,
     "ci": {
      "winRate": {"point":0.041666666666666664,"lo":0.007393456083597233,"hi":0.20241806658845338,"halfWidth":0.09751230525242807},
-     "damage": {"point":74.875,"lo":59.47232906095543,"hi":90.27767093904457,"halfWidth":15.40267093904457},
+     "damage": {"point":66.5,"lo":51.86051796495748,"hi":81.13948203504252,"halfWidth":14.63948203504252},
      "hpRetained": {"point":0.014002732240437158,"lo":-0.013442118852459007,"hi":0.04144758333333332,"halfWidth":0.027444851092896166}
     }
    }
@@ -4992,18 +4992,18 @@
    "level": 17,
    "key": "ranger|451203|Handaxe|Half-Plate Armor|-|1H|defense",
    "result": {
-    "fitness": -0.46666666666666673,
+    "fitness": -0.4583333333333333,
     "winRate": 0.0,
     "avgHpFracOnWin": 0.0,
     "avgHpFracRetained": 0.0,
-    "avgDamageDealt": 65.20833333333333,
-    "avgRounds": 4.666666666666667,
+    "avgDamageDealt": 63.25,
+    "avgRounds": 4.583333333333333,
     "avgRoundsEffective": 50.0,
     "avgActionsDenied": 0.0,
     "runs": 24,
     "ci": {
      "winRate": {"point":0.0,"lo":0.0,"hi":0.13797620655132792,"halfWidth":0.06898810327566396},
-     "damage": {"point":65.20833333333333,"lo":50.93471381912828,"hi":79.48195284753838,"halfWidth":14.273619514205052},
+     "damage": {"point":63.25,"lo":48.89215007219887,"hi":77.60784992780113,"halfWidth":14.357849927801123},
      "hpRetained": {"point":0.0,"lo":0.0,"hi":0.0,"halfWidth":0.0}
     }
    }
@@ -5016,14 +5016,14 @@
     "winRate": 0.0,
     "avgHpFracOnWin": 0.0,
     "avgHpFracRetained": 0.0,
-    "avgDamageDealt": 51.875,
+    "avgDamageDealt": 51.291666666666664,
     "avgRounds": 3.5833333333333335,
     "avgRoundsEffective": 50.0,
     "avgActionsDenied": 0.0,
     "runs": 24,
     "ci": {
      "winRate": {"point":0.0,"lo":0.0,"hi":0.13797620655132792,"halfWidth":0.06898810327566396},
-     "damage": {"point":51.875,"lo":41.808038940871874,"hi":61.941961059128126,"halfWidth":10.066961059128127},
+     "damage": {"point":51.291666666666664,"lo":40.993588205895044,"hi":61.589745127438285,"halfWidth":10.298078460771622},
      "hpRetained": {"point":0.0,"lo":0.0,"hi":0.0,"halfWidth":0.0}
     }
    }
@@ -5052,18 +5052,18 @@
    "level": 17,
    "key": "ranger|350124|Longbow|Half-Plate Armor|-|2H|defense",
    "result": {
-    "fitness": -0.47500000000000003,
+    "fitness": -0.46666666666666673,
     "winRate": 0.0,
     "avgHpFracOnWin": 0.0,
     "avgHpFracRetained": 0.0,
-    "avgDamageDealt": 74.625,
-    "avgRounds": 4.75,
+    "avgDamageDealt": 71.875,
+    "avgRounds": 4.666666666666667,
     "avgRoundsEffective": 50.0,
     "avgActionsDenied": 0.0,
     "runs": 24,
     "ci": {
      "winRate": {"point":0.0,"lo":0.0,"hi":0.13797620655132792,"halfWidth":0.06898810327566396},
-     "damage": {"point":74.625,"lo":57.63817590167538,"hi":91.61182409832462,"halfWidth":16.986824098324618},
+     "damage": {"point":71.875,"lo":55.667870098282236,"hi":88.08212990171776,"halfWidth":16.207129901717767},
      "hpRetained": {"point":0.0,"lo":0.0,"hi":0.0,"halfWidth":0.0}
     }
    }
@@ -5092,19 +5092,19 @@
    "level": 17,
    "key": "paladin|213045|Greataxe|Studded Leather Armor|-|2H|great-weapon",
    "result": {
-    "fitness": 22.555081300813008,
-    "winRate": 0.16666666666666666,
-    "avgHpFracOnWin": 0.6463414634146342,
-    "avgHpFracRetained": 0.10772357723577236,
-    "avgDamageDealt": 84.54166666666667,
-    "avgRounds": 5.75,
-    "avgRoundsEffective": 43.541666666666664,
+    "fitness": 25.551219512195125,
+    "winRate": 0.20833333333333334,
+    "avgHpFracOnWin": 0.5284552845528456,
+    "avgHpFracRetained": 0.1100948509485095,
+    "avgDamageDealt": 80.41666666666667,
+    "avgRounds": 5.666666666666667,
+    "avgRoundsEffective": 41.791666666666664,
     "avgActionsDenied": 0.0,
     "runs": 24,
     "ci": {
-     "winRate": {"point":0.16666666666666666,"lo":0.06678676282131818,"hi":0.3585307082129004,"halfWidth":0.1458719726957911},
-     "damage": {"point":84.54166666666667,"lo":58.55051932816504,"hi":110.5328140051683,"halfWidth":25.991147338501634},
-     "hpRetained": {"point":0.10772357723577236,"lo":0.00482885814797758,"hi":0.21061829632356716,"halfWidth":0.10289471908779478}
+     "winRate": {"point":0.20833333333333334,"lo":0.0924482529436571,"hi":0.40470453421128416,"halfWidth":0.15612814063381353},
+     "damage": {"point":80.41666666666667,"lo":53.41642423867904,"hi":107.4169090946543,"halfWidth":27.000242427987626},
+     "hpRetained": {"point":0.1100948509485095,"lo":0.007510272890579428,"hi":0.21267942900643957,"halfWidth":0.10258457805793007}
     }
    }
   },
@@ -5112,19 +5112,19 @@
    "level": 17,
    "key": "paladin|152430|Handaxe|Plate Armor|-|1H|defense",
    "result": {
-    "fitness": 45.89928861788618,
+    "fitness": 45.93201219512196,
     "winRate": 0.4166666666666667,
-    "avgHpFracOnWin": 0.48617886178861786,
-    "avgHpFracRetained": 0.20257452574525744,
-    "avgDamageDealt": 110.5,
-    "avgRounds": 6.291666666666667,
+    "avgHpFracOnWin": 0.4886178861788618,
+    "avgHpFracRetained": 0.2035907859078591,
+    "avgDamageDealt": 108.79166666666667,
+    "avgRounds": 6.208333333333333,
     "avgRoundsEffective": 33.083333333333336,
     "avgActionsDenied": 0.0,
     "runs": 24,
     "ci": {
      "winRate": {"point":0.4166666666666667,"lo":0.24467602500194355,"hi":0.6116533427566112,"halfWidth":0.18348865887733384},
-     "damage": {"point":110.5,"lo":83.82594907411767,"hi":137.1740509258823,"halfWidth":26.674050925882323},
-     "hpRetained": {"point":0.20257452574525744,"lo":0.09254771863083948,"hi":0.3126013328596754,"halfWidth":0.11002680711441797}
+     "damage": {"point":108.79166666666667,"lo":81.23323301142331,"hi":136.35010032191002,"halfWidth":27.558433655243363},
+     "hpRetained": {"point":0.2035907859078591,"lo":0.0884703842145639,"hi":0.3187111876011543,"halfWidth":0.1151204016932952}
     }
    }
   },
@@ -5132,19 +5132,19 @@
    "level": 17,
    "key": "paladin|041352|Rapier|Plate Armor|-|1H|defense",
    "result": {
-    "fitness": 54.933616928446774,
+    "fitness": 54.91180191972077,
     "winRate": 0.5,
-    "avgHpFracOnWin": 0.5654450261780105,
-    "avgHpFracRetained": 0.28272251308900526,
-    "avgDamageDealt": 140.58333333333334,
+    "avgHpFracOnWin": 0.5632635253054101,
+    "avgHpFracRetained": 0.28163176265270506,
+    "avgDamageDealt": 138.79166666666666,
     "avgRounds": 7.208333333333333,
-    "avgRoundsEffective": 29.291666666666668,
+    "avgRoundsEffective": 29.333333333333332,
     "avgActionsDenied": 0.0,
     "runs": 24,
     "ci": {
      "winRate": {"point":0.5,"lo":0.3142742569328851,"hi":0.6857257430671149,"halfWidth":0.1857257430671149},
-     "damage": {"point":140.58333333333334,"lo":116.4089326179009,"hi":164.7577340487658,"halfWidth":24.174400715432444},
-     "hpRetained": {"point":0.28272251308900526,"lo":0.15986568303809603,"hi":0.4055793431399145,"halfWidth":0.12285683005090922}
+     "damage": {"point":138.79166666666666,"lo":113.84958828763902,"hi":163.7337450456943,"halfWidth":24.942078379027635},
+     "hpRetained": {"point":0.28163176265270506,"lo":0.16043988554802996,"hi":0.40282363975738017,"halfWidth":0.12119187710467509}
     }
    }
   },
@@ -5152,19 +5152,19 @@
    "level": 17,
    "key": "monk|513402|Shortsword|-|-|1H|-",
    "result": {
-    "fitness": 63.923214285714295,
+    "fitness": 63.16130952380953,
     "winRate": 0.5833333333333334,
-    "avgHpFracOnWin": 0.5952380952380952,
-    "avgHpFracRetained": 0.34722222222222227,
-    "avgDamageDealt": 147.33333333333334,
+    "avgHpFracOnWin": 0.519047619047619,
+    "avgHpFracRetained": 0.30277777777777776,
+    "avgDamageDealt": 140.25,
     "avgRounds": 3.625,
-    "avgRoundsEffective": 23.333333333333332,
-    "avgActionsDenied": 1.25,
+    "avgRoundsEffective": 23.458333333333332,
+    "avgActionsDenied": 1.2083333333333333,
     "runs": 24,
     "ci": {
      "winRate": {"point":0.5833333333333334,"lo":0.38834665724338885,"hi":0.7553239749980565,"halfWidth":0.18348865887733382},
-     "damage": {"point":147.33333333333334,"lo":121.41036793859763,"hi":173.25629872806905,"halfWidth":25.922965394735716},
-     "hpRetained": {"point":0.34722222222222227,"lo":0.1986035486843885,"hi":0.495840895760056,"halfWidth":0.14861867353783376}
+     "damage": {"point":140.25,"lo":112.64557696659946,"hi":167.85442303340054,"halfWidth":27.60442303340054},
+     "hpRetained": {"point":0.30277777777777776,"lo":0.17080616646146926,"hi":0.4347493890940862,"halfWidth":0.1319716113163085}
     }
    }
   },
@@ -5172,19 +5172,19 @@
    "level": 17,
    "key": "monk|031542|Shortsword|-|-|1H|-",
    "result": {
-    "fitness": 54.15736994219653,
+    "fitness": 53.80156551059731,
     "winRate": 0.5,
-    "avgHpFracOnWin": 0.4499036608863199,
-    "avgHpFracRetained": 0.22495183044315994,
-    "avgDamageDealt": 130.08333333333334,
-    "avgRounds": 3.4166666666666665,
-    "avgRoundsEffective": 27.166666666666668,
+    "avgHpFracOnWin": 0.4147398843930636,
+    "avgHpFracRetained": 0.2073699421965318,
+    "avgDamageDealt": 130.625,
+    "avgRounds": 3.4583333333333335,
+    "avgRoundsEffective": 27.208333333333332,
     "avgActionsDenied": 0.75,
     "runs": 24,
     "ci": {
      "winRate": {"point":0.5,"lo":0.3142742569328851,"hi":0.6857257430671149,"halfWidth":0.1857257430671149},
-     "damage": {"point":130.08333333333334,"lo":103.5720785134725,"hi":156.59458815319417,"halfWidth":26.511254819860834},
-     "hpRetained": {"point":0.22495183044315994,"lo":0.11579228152696067,"hi":0.3341113793593592,"halfWidth":0.10915954891619928}
+     "damage": {"point":130.625,"lo":104.21581844250062,"hi":157.03418155749938,"halfWidth":26.409181557499377},
+     "hpRetained": {"point":0.2073699421965318,"lo":0.10152535166778619,"hi":0.3132145327252774,"halfWidth":0.1058445905287456}
     }
    }
   },
@@ -5192,19 +5192,19 @@
    "level": 17,
    "key": "monk|410523|Shortbow|-|-|2H|-",
    "result": {
-    "fitness": 63.33401802917699,
+    "fitness": 63.26788122763556,
     "winRate": 0.5833333333333334,
-    "avgHpFracOnWin": 0.5379851362510323,
-    "avgHpFracRetained": 0.3138246628131021,
+    "avgHpFracOnWin": 0.5322047894302229,
+    "avgHpFracRetained": 0.3104527938342967,
     "avgDamageDealt": 147.45833333333334,
-    "avgRounds": 3.7916666666666665,
-    "avgRoundsEffective": 23.458333333333332,
+    "avgRounds": 3.875,
+    "avgRoundsEffective": 23.541666666666668,
     "avgActionsDenied": 0.9583333333333334,
     "runs": 24,
     "ci": {
      "winRate": {"point":0.5833333333333334,"lo":0.38834665724338885,"hi":0.7553239749980565,"halfWidth":0.18348865887733382},
      "damage": {"point":147.45833333333334,"lo":123.55895871746053,"hi":171.35770794920614,"halfWidth":23.899374615872816},
-     "hpRetained": {"point":0.3138246628131021,"lo":0.1907129181276253,"hi":0.4369364074985789,"halfWidth":0.12311174468547681}
+     "hpRetained": {"point":0.3104527938342967,"lo":0.18717684083793035,"hi":0.43372874683066304,"halfWidth":0.12327595299636633}
     }
    }
   },
@@ -5212,18 +5212,18 @@
    "level": 17,
    "key": "monk|523140|Shortbow|-|-|2H|-",
    "result": {
-    "fitness": 14.589285714285714,
+    "fitness": 14.59345238095238,
     "winRate": 0.125,
     "avgHpFracOnWin": 0.23809523809523805,
     "avgHpFracRetained": 0.029761904761904757,
-    "avgDamageDealt": 65.04166666666667,
-    "avgRounds": 2.9166666666666665,
+    "avgDamageDealt": 62.125,
+    "avgRounds": 2.875,
     "avgRoundsEffective": 44.583333333333336,
-    "avgActionsDenied": 0.8333333333333334,
+    "avgActionsDenied": 0.7916666666666666,
     "runs": 24,
     "ci": {
      "winRate": {"point":0.125,"lo":0.04344334046194118,"hi":0.3100388144515548,"halfWidth":0.1332977369948068},
-     "damage": {"point":65.04166666666667,"lo":41.97277009092072,"hi":88.11056324241262,"halfWidth":23.068896575745953},
+     "damage": {"point":62.125,"lo":39.03625210771705,"hi":85.21374789228295,"halfWidth":23.088747892282953},
      "hpRetained": {"point":0.029761904761904757,"lo":-0.009439830832662411,"hi":0.06896364035647193,"halfWidth":0.03920173559456717}
     }
    }
@@ -5272,18 +5272,18 @@
    "level": 17,
    "key": "wizard|315024",
    "result": {
-    "fitness": 26.27751572327044,
+    "fitness": 26.285849056603773,
     "winRate": 0.20833333333333334,
     "avgHpFracOnWin": 0.5735849056603773,
     "avgHpFracRetained": 0.11949685534591194,
-    "avgDamageDealt": 117.875,
-    "avgRounds": 2.9166666666666665,
+    "avgDamageDealt": 112.95833333333333,
+    "avgRounds": 2.8333333333333335,
     "avgRoundsEffective": 40.208333333333336,
-    "avgActionsDenied": 2.0416666666666665,
+    "avgActionsDenied": 1.875,
     "runs": 24,
     "ci": {
      "winRate": {"point":0.20833333333333334,"lo":0.0924482529436571,"hi":0.40470453421128416,"halfWidth":0.15612814063381353},
-     "damage": {"point":117.875,"lo":80.87804599204631,"hi":154.8719540079537,"halfWidth":36.9969540079537},
+     "damage": {"point":112.95833333333333,"lo":76.0410003811451,"hi":149.87566628552156,"halfWidth":36.91733295218824},
      "hpRetained": {"point":0.11949685534591194,"lo":-4.71259433452928E-4,"hi":0.2394649701252768,"halfWidth":0.11996811477936487}
     }
    }
@@ -5312,18 +5312,18 @@
    "level": 17,
    "key": "cleric|425031",
    "result": {
-    "fitness": -0.2833333333333334,
+    "fitness": -0.2791666666666667,
     "winRate": 0.0,
     "avgHpFracOnWin": 0.0,
     "avgHpFracRetained": 0.0,
-    "avgDamageDealt": 48.5,
-    "avgRounds": 2.8333333333333335,
+    "avgDamageDealt": 47.791666666666664,
+    "avgRounds": 2.7916666666666665,
     "avgRoundsEffective": 50.0,
     "avgActionsDenied": 0.0,
     "runs": 24,
     "ci": {
      "winRate": {"point":0.0,"lo":0.0,"hi":0.13797620655132792,"halfWidth":0.06898810327566396},
-     "damage": {"point":48.5,"lo":36.78408930727399,"hi":60.21591069272601,"halfWidth":11.715910692726013},
+     "damage": {"point":47.791666666666664,"lo":35.91881743056357,"hi":59.66451590276976,"halfWidth":11.872849236103095},
      "hpRetained": {"point":0.0,"lo":0.0,"hi":0.0,"halfWidth":0.0}
     }
    }
@@ -5356,14 +5356,14 @@
     "winRate": 0.20833333333333334,
     "avgHpFracOnWin": 0.42095238095238097,
     "avgHpFracRetained": 0.0876984126984127,
-    "avgDamageDealt": 100.70833333333333,
+    "avgDamageDealt": 99.95833333333333,
     "avgRounds": 4.5,
     "avgRoundsEffective": 41.166666666666664,
     "avgActionsDenied": 0.0,
     "runs": 24,
     "ci": {
      "winRate": {"point":0.20833333333333334,"lo":0.0924482529436571,"hi":0.40470453421128416,"halfWidth":0.15612814063381353},
-     "damage": {"point":100.70833333333333,"lo":79.4482652657083,"hi":121.96840140095836,"halfWidth":21.260068067625028},
+     "damage": {"point":99.95833333333333,"lo":78.61397990685764,"hi":121.30268675980902,"halfWidth":21.34435342647569},
      "hpRetained": {"point":0.0876984126984127,"lo":0.015947611371492657,"hi":0.15944921402533274,"halfWidth":0.07175080132692005}
     }
    }
@@ -5372,18 +5372,18 @@
    "level": 17,
    "key": "cleric|205143",
    "result": {
-    "fitness": -0.2916666666666667,
+    "fitness": -0.28750000000000003,
     "winRate": 0.0,
     "avgHpFracOnWin": 0.0,
     "avgHpFracRetained": 0.0,
-    "avgDamageDealt": 48.958333333333336,
-    "avgRounds": 2.9166666666666665,
+    "avgDamageDealt": 47.958333333333336,
+    "avgRounds": 2.875,
     "avgRoundsEffective": 50.0,
     "avgActionsDenied": 0.0,
     "runs": 24,
     "ci": {
      "winRate": {"point":0.0,"lo":0.0,"hi":0.13797620655132792,"halfWidth":0.06898810327566396},
-     "damage": {"point":48.958333333333336,"lo":37.14689465832563,"hi":60.76977200834104,"halfWidth":11.811438675007706},
+     "damage": {"point":47.958333333333336,"lo":36.38316565207339,"hi":59.533501014593284,"halfWidth":11.575167681259945},
      "hpRetained": {"point":0.0,"lo":0.0,"hi":0.0,"halfWidth":0.0}
     }
    }
@@ -5412,12 +5412,12 @@
    "level": 17,
    "key": "bard|240315",
    "result": {
-    "fitness": -0.49583333333333335,
+    "fitness": -0.4916666666666667,
     "winRate": 0.0,
     "avgHpFracOnWin": 0.0,
     "avgHpFracRetained": 0.0,
     "avgDamageDealt": 33.708333333333336,
-    "avgRounds": 4.958333333333333,
+    "avgRounds": 4.916666666666667,
     "avgRoundsEffective": 50.0,
     "avgActionsDenied": 2.375,
     "runs": 24,
@@ -5452,18 +5452,18 @@
    "level": 17,
    "key": "bard|305142",
    "result": {
-    "fitness": -0.37083333333333335,
+    "fitness": -0.36250000000000004,
     "winRate": 0.0,
     "avgHpFracOnWin": 0.0,
     "avgHpFracRetained": 0.0,
-    "avgDamageDealt": 23.291666666666668,
-    "avgRounds": 3.7083333333333335,
+    "avgDamageDealt": 22.583333333333332,
+    "avgRounds": 3.625,
     "avgRoundsEffective": 50.0,
-    "avgActionsDenied": 2.5,
+    "avgActionsDenied": 2.375,
     "runs": 24,
     "ci": {
      "winRate": {"point":0.0,"lo":0.0,"hi":0.13797620655132792,"halfWidth":0.06898810327566396},
-     "damage": {"point":23.291666666666668,"lo":15.879358330673385,"hi":30.703975002659952,"halfWidth":7.412308335993282},
+     "damage": {"point":22.583333333333332,"lo":14.944066692450207,"hi":30.222599974216457,"halfWidth":7.6392666408831245},
      "hpRetained": {"point":0.0,"lo":0.0,"hi":0.0,"halfWidth":0.0}
     }
    }
@@ -5552,14 +5552,14 @@
    "level": 17,
    "key": "warlock|214305",
    "result": {
-    "fitness": 16.81098484848485,
+    "fitness": 16.815151515151516,
     "winRate": 0.08333333333333333,
     "avgHpFracOnWin": 0.8806818181818181,
     "avgHpFracRetained": 0.0733901515151515,
     "avgDamageDealt": 62.916666666666664,
-    "avgRounds": 3.2916666666666665,
+    "avgRounds": 3.25,
     "avgRoundsEffective": 46.208333333333336,
-    "avgActionsDenied": 1.1666666666666667,
+    "avgActionsDenied": 1.0833333333333333,
     "runs": 24,
     "ci": {
      "winRate": {"point":0.08333333333333333,"lo":0.023158815087796644,"hi":0.2584880237049766,"halfWidth":0.11766460430858997},
@@ -5672,18 +5672,18 @@
    "level": 17,
    "key": "druid|105324",
    "result": {
-    "fitness": 16.07893192488263,
+    "fitness": 16.083098591549298,
     "winRate": 0.125,
     "avgHpFracOnWin": 0.38497652582159625,
     "avgHpFracRetained": 0.04812206572769953,
-    "avgDamageDealt": 131.625,
-    "avgRounds": 2.7083333333333335,
+    "avgDamageDealt": 128.75,
+    "avgRounds": 2.6666666666666665,
     "avgRoundsEffective": 44.208333333333336,
     "avgActionsDenied": 0.0,
     "runs": 24,
     "ci": {
      "winRate": {"point":0.125,"lo":0.04344334046194118,"hi":0.3100388144515548,"halfWidth":0.1332977369948068},
-     "damage": {"point":131.625,"lo":103.49402351162485,"hi":159.75597648837515,"halfWidth":28.13097648837516},
+     "damage": {"point":128.75,"lo":101.29826963337686,"hi":156.20173036662314,"halfWidth":27.45173036662314},
      "hpRetained": {"point":0.04812206572769953,"lo":-0.010222722309625974,"hi":0.10646685376502504,"halfWidth":0.058344788037325505}
     }
    }
@@ -9447,10 +9447,10 @@
     {
      "key": "warlock|231540",
      "genome": {"classSlug":"warlock","abilityAssignment":[2,3,1,5,4,0],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
-     "objectives": [0.4583333333333333,156.6875,0.1890655105973025,-29.5,3.1041666666666665,0.0],
+     "objectives": [0.4583333333333333,156.04166666666666,0.1890655105973025,-29.5,3.0625,0.0],
      "rank": 0,
      "crowding": "inf",
-     "fitness": 49.45631568575932
+     "fitness": 49.460482352425984
     }
    ],
    "population": [
@@ -9473,10 +9473,10 @@
     {
      "key": "barbarian|145023|Greataxe|-|-|2H|-",
      "genome": {"classSlug":"barbarian","abilityAssignment":[1,4,5,0,2,3],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":true},
-     "objectives": [0.08333333333333333,74.89583333333333,0.023169781931464174,-46.229166666666664,0.0,0.0],
+     "objectives": [0.08333333333333333,74.5625,0.020833333333333332,-46.229166666666664,0.0,0.0],
      "rank": 4,
      "crowding": "inf",
-     "fitness": 10.776207165109033
+     "fitness": 10.495833333333332
     },
     {
      "key": "sorcerer|102543",
@@ -9489,7 +9489,7 @@
     {
      "key": "barbarian|524301|Handaxe|-|-|1H|-",
      "genome": {"classSlug":"barbarian","abilityAssignment":[5,2,4,3,0,1],"weaponName":"Handaxe","armorName":null,"shield":false,"twoHanded":false},
-     "objectives": [0.0,32.75,0.0,-50.0,0.0,0.0],
+     "objectives": [0.0,32.104166666666664,0.0,-50.0,0.0,0.0],
      "rank": 6,
      "crowding": "inf",
      "fitness": -0.38125000000000003
@@ -9497,7 +9497,7 @@
     {
      "key": "rogue|452130|Shortsword|Studded Leather Armor|-|1H|-",
      "genome": {"classSlug":"rogue","abilityAssignment":[4,5,2,1,3,0],"weaponName":"Shortsword","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
-     "objectives": [0.041666666666666664,65.9375,0.009050546448087433,-48.104166666666664,0.0,0.0],
+     "objectives": [0.041666666666666664,60.4375,0.009050546448087433,-48.104166666666664,0.0,0.0],
      "rank": 5,
      "crowding": "inf",
      "fitness": 6.040881147540984
@@ -9513,18 +9513,18 @@
       "twoHanded": true,
       "fightingStyle": "defense"
      },
-     "objectives": [0.041666666666666664,62.020833333333336,0.024812734082397005,-48.291666666666664,0.0,0.0],
-     "rank": 4,
+     "objectives": [0.041666666666666664,59.4375,0.024812734082397005,-48.291666666666664,0.0,0.0],
+     "rank": 3,
      "crowding": "inf",
-     "fitness": 9.596722846441947
+     "fitness": 9.613389513108615
     },
     {
      "key": "warlock|231540",
      "genome": {"classSlug":"warlock","abilityAssignment":[2,3,1,5,4,0],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
-     "objectives": [0.4583333333333333,156.6875,0.1890655105973025,-29.5,3.1041666666666665,0.0],
+     "objectives": [0.4583333333333333,156.04166666666666,0.1890655105973025,-29.5,3.0625,0.0],
      "rank": 0,
      "crowding": "inf",
-     "fitness": 49.45631568575932
+     "fitness": 49.460482352425984
     },
     {
      "key": "fighter|023451|Shortsword|Plate Armor|-|1H|defense",
@@ -9537,10 +9537,10 @@
       "twoHanded": false,
       "fightingStyle": "defense"
      },
-     "objectives": [0.10416666666666667,84.85416666666667,0.018800813008130083,-45.604166666666664,0.0,0.0],
+     "objectives": [0.10416666666666667,81.29166666666667,0.020663956639566397,-45.604166666666664,0.0,0.0],
      "rank": 4,
      "crowding": "inf",
-     "fitness": 11.767378048780488
+     "fitness": 11.952489837398376
     },
     {
      "key": "paladin|405312|Rapier|Studded Leather Armor|-|1H|defense",
@@ -9553,10 +9553,10 @@
       "twoHanded": false,
       "fightingStyle": "defense"
      },
-     "objectives": [0.2708333333333333,90.72916666666667,0.1563670411985019,-38.666666666666664,0.0,0.0],
+     "objectives": [0.25,85.875,0.14021535580524344,-39.583333333333336,0.0,0.0],
      "rank": 2,
      "crowding": "inf",
-     "fitness": 32.35480229040623
+     "fitness": 30.119030898876407
     },
     {
      "key": "druid|453210",
@@ -9569,10 +9569,10 @@
     {
      "key": "druid|051324",
      "genome": {"classSlug":"druid","abilityAssignment":[0,5,1,3,2,4],"weaponName":"Rapier","armorName":null,"shield":false,"twoHanded":false},
-     "objectives": [0.2916666666666667,154.875,0.0889932562620424,-36.583333333333336,0.0,0.0],
+     "objectives": [0.2916666666666667,153.79166666666666,0.0889932562620424,-36.583333333333336,0.0,0.0],
      "rank": 1,
      "crowding": "inf",
-     "fitness": 31.83244735755574
+     "fitness": 31.836614024222406
     },
     {
      "key": "paladin|512043|Shortsword|Studded Leather Armor|-|1H|defense",
@@ -9585,10 +9585,10 @@
       "twoHanded": false,
       "fightingStyle": "defense"
      },
-     "objectives": [0.3333333333333333,105.08333333333333,0.1834349593495935,-36.4375,0.0,0.0],
+     "objectives": [0.3333333333333333,101.25,0.17987804878048777,-36.479166666666664,0.0,0.0],
      "rank": 1,
      "crowding": "inf",
-     "fitness": 38.221798780487795
+     "fitness": 38.12967479674796
     },
     {
      "key": "paladin|205134|Longsword|Studded Leather Armor|-|1H|defense",
@@ -9601,10 +9601,10 @@
       "twoHanded": false,
       "fightingStyle": "defense"
      },
-     "objectives": [0.08333333333333333,58.020833333333336,0.042134831460674156,-46.979166666666664,0.0,0.0],
+     "objectives": [0.08333333333333333,52.875,0.042134831460674156,-46.979166666666664,0.0,0.0],
      "rank": 3,
      "crowding": "inf",
-     "fitness": 12.866596441947564
+     "fitness": 12.885346441947565
     },
     {
      "key": "paladin|024315|Longbow|Plate Armor|-|2H|defense",
@@ -9617,10 +9617,10 @@
       "twoHanded": true,
       "fightingStyle": "defense"
      },
-     "objectives": [0.0,26.020833333333332,0.0,-50.0,0.0,0.0],
+     "objectives": [0.0,25.354166666666668,0.0,-50.0,0.0,0.0],
      "rank": 8,
      "crowding": "inf",
-     "fitness": -0.5750000000000001
+     "fitness": -0.5604166666666667
     },
     {
      "key": "ranger|351042|Longsword|Half-Plate Armor|-|1H|defense",
@@ -9633,10 +9633,10 @@
       "twoHanded": false,
       "fightingStyle": "defense"
      },
-     "objectives": [0.14583333333333334,89.72916666666667,0.026505235602094238,-43.708333333333336,0.0,0.0],
+     "objectives": [0.10416666666666667,89.10416666666667,0.020833333333333332,-45.520833333333336,0.0,0.0],
      "rank": 3,
      "crowding": "inf",
-     "fitness": 15.900835203191225
+     "fitness": 11.927083333333334
     },
     {
      "key": "druid|125430",
@@ -9654,10 +9654,10 @@
     "objectiveNames": ["reliability","offense","survival","efficiency","control","support"],
     "objectiveBounds": {
      "reliability": [0.0,0.4583333333333333],
-     "offense": [26.020833333333332,173.875],
+     "offense": [25.354166666666668,173.875],
      "survival": [0.0,0.26562500000000006],
      "efficiency": [-50.0,-28.458333333333332],
-     "control": [0.0,3.1041666666666665],
+     "control": [0.0,3.0625],
      "support": [0.0,0.0]
     },
     "weights": {"reliability":1.0,"offense":1.0,"survival":1.0,"efficiency":1.0,"control":1.0,"support":1.0},
@@ -9667,9 +9667,9 @@
       "rank": 0,
       "genome": {"classSlug":"warlock","abilityAssignment":[2,3,1,5,4,0],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
       "description": "L17 warlock — Shortsword, unarmored — CON 20, CHA 20",
-      "metrics": {"winRate":0.4583333333333333,"avgDamageDealt":156.6875,"avgHpFracRetained":0.1890655105973025,"avgRounds":5.020833333333333,"runs":48},
-      "objectives": {"reliability":0.4583333333333333,"offense":156.6875,"survival":0.1890655105973025,"efficiency":-29.5,"control":3.1041666666666665,"support":0.0},
-      "weightedScore": 0.8411956398703243
+      "metrics": {"winRate":0.4583333333333333,"avgDamageDealt":156.04166666666666,"avgHpFracRetained":0.1890655105973025,"avgRounds":4.979166666666667,"runs":48},
+      "objectives": {"reliability":0.4583333333333333,"offense":156.04166666666666,"survival":0.1890655105973025,"efficiency":-29.5,"control":3.0625,"support":0.0},
+      "weightedScore": 0.8405578664949124
      },
      {
       "key": "sorcerer|102543",
@@ -9685,7 +9685,7 @@
        "control": 0.041666666666666664,
        "support": 0.0
       },
-      "weightedScore": 0.7522371364653244
+      "weightedScore": 0.752267573696145
      }
     ],
     "leaderboard": [
@@ -9694,9 +9694,9 @@
       "rank": 0,
       "genome": {"classSlug":"warlock","abilityAssignment":[2,3,1,5,4,0],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
       "description": "L17 warlock — Shortsword, unarmored — CON 20, CHA 20",
-      "metrics": {"winRate":0.4583333333333333,"avgDamageDealt":156.6875,"avgHpFracRetained":0.1890655105973025,"avgRounds":5.020833333333333,"runs":48},
-      "objectives": {"reliability":0.4583333333333333,"offense":156.6875,"survival":0.1890655105973025,"efficiency":-29.5,"control":3.1041666666666665,"support":0.0},
-      "weightedScore": 0.8411956398703243
+      "metrics": {"winRate":0.4583333333333333,"avgDamageDealt":156.04166666666666,"avgHpFracRetained":0.1890655105973025,"avgRounds":4.979166666666667,"runs":48},
+      "objectives": {"reliability":0.4583333333333333,"offense":156.04166666666666,"survival":0.1890655105973025,"efficiency":-29.5,"control":3.0625,"support":0.0},
+      "weightedScore": 0.8405578664949124
      },
      {
       "key": "sorcerer|102543",
@@ -9712,7 +9712,7 @@
        "control": 0.041666666666666664,
        "support": 0.0
       },
-      "weightedScore": 0.7522371364653244
+      "weightedScore": 0.752267573696145
      },
      {
       "key": "paladin|512043|Shortsword|Studded Leather Armor|-|1H|defense",
@@ -9727,18 +9727,18 @@
        "fightingStyle": "defense"
       },
       "description": "L17 paladin — Shortsword, Studded Leather Armor, defense — DEX 20, INT 20",
-      "metrics": {"winRate":0.3333333333333333,"avgDamageDealt":105.08333333333333,"avgHpFracRetained":0.1834349593495935,"avgRounds":6.145833333333333,"runs":48},
-      "objectives": {"reliability":0.3333333333333333,"offense":105.08333333333333,"survival":0.1834349593495935,"efficiency":-36.4375,"control":0.0,"support":0.0},
-      "weightedScore": 0.5136963656631373
+      "metrics": {"winRate":0.3333333333333333,"avgDamageDealt":101.25,"avgHpFracRetained":0.17987804878048777,"avgRounds":6.0,"runs":48},
+      "objectives": {"reliability":0.3333333333333333,"offense":101.25,"survival":0.17987804878048777,"efficiency":-36.479166666666664,"control":0.0,"support":0.0},
+      "weightedScore": 0.5071886020222076
      },
      {
       "key": "druid|051324",
       "rank": 1,
       "genome": {"classSlug":"druid","abilityAssignment":[0,5,1,3,2,4],"weaponName":"Rapier","armorName":null,"shield":false,"twoHanded":false},
       "description": "L17 druid — Rapier, unarmored — STR 20, CON 20",
-      "metrics": {"winRate":0.2916666666666667,"avgDamageDealt":154.875,"avgHpFracRetained":0.0889932562620424,"avgRounds":3.8541666666666665,"runs":48},
-      "objectives": {"reliability":0.2916666666666667,"offense":154.875,"survival":0.0889932562620424,"efficiency":-36.583333333333336,"control":0.0,"support":0.0},
-      "weightedScore": 0.4942860090192722
+      "metrics": {"winRate":0.2916666666666667,"avgDamageDealt":153.79166666666666,"avgHpFracRetained":0.0889932562620424,"avgRounds":3.8125,"runs":48},
+      "objectives": {"reliability":0.2916666666666667,"offense":153.79166666666666,"survival":0.0889932562620424,"efficiency":-36.583333333333336,"control":0.0,"support":0.0},
+      "weightedScore": 0.49316645415107274
      },
      {
       "key": "paladin|405312|Rapier|Studded Leather Armor|-|1H|defense",
@@ -9753,9 +9753,9 @@
        "fightingStyle": "defense"
       },
       "description": "L17 paladin — Rapier, Studded Leather Armor, defense — DEX 20, WIS 20",
-      "metrics": {"winRate":0.2708333333333333,"avgDamageDealt":90.72916666666667,"avgHpFracRetained":0.1563670411985019,"avgRounds":5.020833333333333,"runs":48},
-      "objectives": {"reliability":0.2708333333333333,"offense":90.72916666666667,"survival":0.1563670411985019,"efficiency":-38.666666666666664,"control":0.0,"support":0.0},
-      "weightedScore": 0.44055781792457066
+      "metrics": {"winRate":0.25,"avgDamageDealt":85.875,"avgHpFracRetained":0.14021535580524344,"avgRounds":4.895833333333333,"runs":48},
+      "objectives": {"reliability":0.25,"offense":85.875,"survival":0.14021535580524344,"efficiency":-39.583333333333336,"control":0.0,"support":0.0},
+      "weightedScore": 0.4107289410132355
      },
      {
       "key": "druid|453210",
@@ -9771,7 +9771,7 @@
        "control": 0.0,
        "support": 0.0
       },
-      "weightedScore": 0.33329336351657296
+      "weightedScore": 0.3335883098611829
      },
      {
       "key": "ranger|351042|Longsword|Half-Plate Armor|-|1H|defense",
@@ -9786,16 +9786,16 @@
        "fightingStyle": "defense"
       },
       "description": "L17 ranger — Longsword, Half-Plate Armor, defense — CON 20, INT 20",
-      "metrics": {"winRate":0.14583333333333334,"avgDamageDealt":89.72916666666667,"avgHpFracRetained":0.026505235602094238,"avgRounds":5.0,"runs":48},
+      "metrics": {"winRate":0.10416666666666667,"avgDamageDealt":89.10416666666667,"avgHpFracRetained":0.020833333333333332,"avgRounds":4.895833333333333,"runs":48},
       "objectives": {
-       "reliability": 0.14583333333333334,
-       "offense": 89.72916666666667,
-       "survival": 0.026505235602094238,
-       "efficiency": -43.708333333333336,
+       "reliability": 0.10416666666666667,
+       "offense": 89.10416666666667,
+       "survival": 0.020833333333333332,
+       "efficiency": -45.520833333333336,
        "control": 0.0,
        "support": 0.0
       },
-      "weightedScore": 0.27348702617383663
+      "weightedScore": 0.24047786313113584
      },
      {
       "key": "fighter|023451|Shortsword|Plate Armor|-|1H|defense",
@@ -9810,16 +9810,16 @@
        "fightingStyle": "defense"
       },
       "description": "L17 fighter — Shortsword, Plate Armor, defense — STR 20, CHA 20",
-      "metrics": {"winRate":0.10416666666666667,"avgDamageDealt":84.85416666666667,"avgHpFracRetained":0.018800813008130083,"avgRounds":4.541666666666667,"runs":48},
+      "metrics": {"winRate":0.10416666666666667,"avgDamageDealt":81.29166666666667,"avgHpFracRetained":0.020663956639566397,"avgRounds":4.479166666666667,"runs":48},
       "objectives": {
        "reliability": 0.10416666666666667,
-       "offense": 84.85416666666667,
-       "survival": 0.018800813008130083,
+       "offense": 81.29166666666667,
+       "survival": 0.020663956639566397,
        "efficiency": -45.604166666666664,
        "control": 0.0,
        "support": 0.0
       },
-      "weightedScore": 0.2333381276594193
+      "weightedScore": 0.23095983423746858
      },
      {
       "key": "druid|125430",
@@ -9828,23 +9828,16 @@
       "description": "L17 druid — Shortsword, unarmored — STR 20, CHA 20",
       "metrics": {"winRate":0.0625,"avgDamageDealt":99.27083333333333,"avgHpFracRetained":0.02142018779342723,"avgRounds":2.3333333333333335,"runs":48},
       "objectives": {"reliability":0.0625,"offense":99.27083333333333,"survival":0.02142018779342723,"efficiency":-47.0625,"control":0.0,"support":0.0},
-      "weightedScore": 0.2247980966613202
+      "weightedScore": 0.2251755816005796
      },
      {
       "key": "barbarian|145023|Greataxe|-|-|2H|-",
       "rank": 4,
       "genome": {"classSlug":"barbarian","abilityAssignment":[1,4,5,0,2,3],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":true},
       "description": "L17 barbarian — Greataxe (2H), unarmored — STR 20, INT 20",
-      "metrics": {"winRate":0.08333333333333333,"avgDamageDealt":74.89583333333333,"avgHpFracRetained":0.023169781931464174,"avgRounds":3.375,"runs":48},
-      "objectives": {
-       "reliability": 0.08333333333333333,
-       "offense": 74.89583333333333,
-       "survival": 0.023169781931464174,
-       "efficiency": -46.229166666666664,
-       "control": 0.0,
-       "support": 0.0
-      },
-      "weightedScore": 0.2124426935720111
+      "metrics": {"winRate":0.08333333333333333,"avgDamageDealt":74.5625,"avgHpFracRetained":0.020833333333333332,"avgRounds":3.375,"runs":48},
+      "objectives": {"reliability":0.08333333333333333,"offense":74.5625,"survival":0.020833333333333332,"efficiency":-46.229166666666664,"control":0.0,"support":0.0},
+      "weightedScore": 0.211103446072164
      },
      {
       "key": "paladin|205134|Longsword|Studded Leather Armor|-|1H|defense",
@@ -9859,20 +9852,13 @@
        "fightingStyle": "defense"
       },
       "description": "L17 paladin — Longsword, Studded Leather Armor, defense — DEX 20, INT 20",
-      "metrics": {"winRate":0.08333333333333333,"avgDamageDealt":58.020833333333336,"avgHpFracRetained":0.042134831460674156,"avgRounds":5.229166666666667,"runs":48},
-      "objectives": {
-       "reliability": 0.08333333333333333,
-       "offense": 58.020833333333336,
-       "survival": 0.042134831460674156,
-       "efficiency": -46.979166666666664,
-       "control": 0.0,
-       "support": 0.0
-      },
-      "weightedScore": 0.19951750253854206
+      "metrics": {"winRate":0.08333333333333333,"avgDamageDealt":52.875,"avgHpFracRetained":0.042134831460674156,"avgRounds":5.041666666666667,"runs":48},
+      "objectives": {"reliability":0.08333333333333333,"offense":52.875,"survival":0.042134831460674156,"efficiency":-46.979166666666664,"control":0.0,"support":0.0},
+      "weightedScore": 0.19432916983007884
      },
      {
       "key": "paladin|105423|Shortbow|Plate Armor|-|2H|defense",
-      "rank": 4,
+      "rank": 3,
       "genome": {
        "classSlug": "paladin",
        "abilityAssignment": [1,0,5,4,2,3],
@@ -9883,34 +9869,27 @@
        "fightingStyle": "defense"
       },
       "description": "L17 paladin — Shortbow (2H), Plate Armor, defense — STR 20, DEX 20",
-      "metrics": {"winRate":0.041666666666666664,"avgDamageDealt":62.020833333333336,"avgHpFracRetained":0.024812734082397005,"avgRounds":5.25,"runs":48},
-      "objectives": {
-       "reliability": 0.041666666666666664,
-       "offense": 62.020833333333336,
-       "survival": 0.024812734082397005,
-       "efficiency": -48.291666666666664,
-       "control": 0.0,
-       "support": 0.0
-      },
-      "weightedScore": 0.16785142896901672
+      "metrics": {"winRate":0.041666666666666664,"avgDamageDealt":59.4375,"avgHpFracRetained":0.024812734082397005,"avgRounds":5.083333333333333,"runs":48},
+      "objectives": {"reliability":0.041666666666666664,"offense":59.4375,"survival":0.024812734082397005,"efficiency":-48.291666666666664,"control":0.0,"support":0.0},
+      "weightedScore": 0.16551843553420162
      },
      {
       "key": "rogue|452130|Shortsword|Studded Leather Armor|-|1H|-",
       "rank": 5,
       "genome": {"classSlug":"rogue","abilityAssignment":[4,5,2,1,3,0],"weaponName":"Shortsword","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
       "description": "L17 rogue — Shortsword, Studded Leather Armor — INT 20, CHA 20",
-      "metrics": {"winRate":0.041666666666666664,"avgDamageDealt":65.9375,"avgHpFracRetained":0.009050546448087433,"avgRounds":2.9791666666666665,"runs":48},
-      "objectives": {"reliability":0.041666666666666664,"offense":65.9375,"survival":0.009050546448087433,"efficiency":-48.104166666666664,"control":0.0,"support":0.0},
-      "weightedScore": 0.16382711690486354
+      "metrics": {"winRate":0.041666666666666664,"avgDamageDealt":60.4375,"avgHpFracRetained":0.009050546448087433,"avgRounds":2.9791666666666665,"runs":48},
+      "objectives": {"reliability":0.041666666666666664,"offense":60.4375,"survival":0.009050546448087433,"efficiency":-48.104166666666664,"control":0.0,"support":0.0},
+      "weightedScore": 0.15820128945594628
      },
      {
       "key": "barbarian|524301|Handaxe|-|-|1H|-",
       "rank": 6,
       "genome": {"classSlug":"barbarian","abilityAssignment":[5,2,4,3,0,1],"weaponName":"Handaxe","armorName":null,"shield":false,"twoHanded":false},
       "description": "L17 barbarian — Handaxe, unarmored — WIS 20, CHA 20",
-      "metrics": {"winRate":0.0,"avgDamageDealt":32.75,"avgHpFracRetained":0.0,"avgRounds":3.8125,"runs":48},
-      "objectives": {"reliability":0.0,"offense":32.75,"survival":0.0,"efficiency":-50.0,"control":0.0,"support":0.0},
-      "weightedScore": 0.09091869804142595
+      "metrics": {"winRate":0.0,"avgDamageDealt":32.104166666666664,"avgHpFracRetained":0.0,"avgRounds":3.8125,"runs":48},
+      "objectives": {"reliability":0.0,"offense":32.104166666666664,"survival":0.0,"efficiency":-50.0,"control":0.0,"support":0.0},
+      "weightedScore": 0.0909080282414551
      },
      {
       "key": "paladin|231450|Shortbow|Half-Plate Armor|-|2H|defense",
@@ -9927,7 +9906,7 @@
       "description": "L17 paladin — Shortbow (2H), Half-Plate Armor, defense — CON 20, CHA 20",
       "metrics": {"winRate":0.0,"avgDamageDealt":31.479166666666668,"avgHpFracRetained":0.0,"avgRounds":7.75,"runs":48},
       "objectives": {"reliability":0.0,"offense":31.479166666666668,"survival":0.0,"efficiency":-50.0,"control":0.0,"support":0.0},
-      "weightedScore": 0.08948616786435583
+      "weightedScore": 0.09020666760181419
      },
      {
       "key": "paladin|024315|Longbow|Plate Armor|-|2H|defense",
@@ -9942,8 +9921,8 @@
        "fightingStyle": "defense"
       },
       "description": "L17 paladin — Longbow (2H), Plate Armor, defense — STR 20, WIS 20",
-      "metrics": {"winRate":0.0,"avgDamageDealt":26.020833333333332,"avgHpFracRetained":0.0,"avgRounds":5.75,"runs":48},
-      "objectives": {"reliability":0.0,"offense":26.020833333333332,"survival":0.0,"efficiency":-50.0,"control":0.0,"support":0.0},
+      "metrics": {"winRate":0.0,"avgDamageDealt":25.354166666666668,"avgHpFracRetained":0.0,"avgRounds":5.604166666666667,"runs":48},
+      "objectives": {"reliability":0.0,"offense":25.354166666666668,"survival":0.0,"efficiency":-50.0,"control":0.0,"support":0.0},
       "weightedScore": 0.08333333333333333
      }
     ]
@@ -9956,10 +9935,10 @@
      "objectiveNames": ["reliability","offense","survival","efficiency","control","support"],
      "objectiveBounds": {
       "reliability": [0.0,0.4583333333333333],
-      "offense": [26.020833333333332,173.875],
+      "offense": [25.354166666666668,173.875],
       "survival": [0.0,0.26562500000000006],
       "efficiency": [-50.0,-28.458333333333332],
-      "control": [0.0,3.1041666666666665],
+      "control": [0.0,3.0625],
       "support": [0.0,0.0]
      },
      "weights": {"reliability":2.0,"offense":1.0,"survival":3.0,"efficiency":1.0},
@@ -9985,9 +9964,9 @@
        "rank": 0,
        "genome": {"classSlug":"warlock","abilityAssignment":[2,3,1,5,4,0],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
        "description": "L17 warlock — Shortsword, unarmored — CON 20, CHA 20",
-       "metrics": {"winRate":0.4583333333333333,"avgDamageDealt":156.6875,"avgHpFracRetained":0.1890655105973025,"avgRounds":5.020833333333333,"runs":48},
-       "objectives": {"reliability":0.4583333333333333,"offense":156.6875,"survival":0.1890655105973025,"efficiency":-29.5,"control":3.1041666666666665,"support":0.0},
-       "weightedScore": 0.852960845573343
+       "metrics": {"winRate":0.4583333333333333,"avgDamageDealt":156.04166666666666,"avgHpFracRetained":0.1890655105973025,"avgRounds":4.979166666666667,"runs":48},
+       "objectives": {"reliability":0.4583333333333333,"offense":156.04166666666666,"survival":0.1890655105973025,"efficiency":-29.5,"control":3.0625,"support":0.0},
+       "weightedScore": 0.8524141826801327
       }
      ],
      "leaderboard": [
@@ -10012,9 +9991,9 @@
        "rank": 0,
        "genome": {"classSlug":"warlock","abilityAssignment":[2,3,1,5,4,0],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
        "description": "L17 warlock — Shortsword, unarmored — CON 20, CHA 20",
-       "metrics": {"winRate":0.4583333333333333,"avgDamageDealt":156.6875,"avgHpFracRetained":0.1890655105973025,"avgRounds":5.020833333333333,"runs":48},
-       "objectives": {"reliability":0.4583333333333333,"offense":156.6875,"survival":0.1890655105973025,"efficiency":-29.5,"control":3.1041666666666665,"support":0.0},
-       "weightedScore": 0.852960845573343
+       "metrics": {"winRate":0.4583333333333333,"avgDamageDealt":156.04166666666666,"avgHpFracRetained":0.1890655105973025,"avgRounds":4.979166666666667,"runs":48},
+       "objectives": {"reliability":0.4583333333333333,"offense":156.04166666666666,"survival":0.1890655105973025,"efficiency":-29.5,"control":3.0625,"support":0.0},
+       "weightedScore": 0.8524141826801327
       },
       {
        "key": "paladin|512043|Shortsword|Studded Leather Armor|-|1H|defense",
@@ -10029,9 +10008,25 @@
         "fightingStyle": "defense"
        },
        "description": "L17 paladin — Shortsword, Studded Leather Armor, defense — DEX 20, INT 20",
-       "metrics": {"winRate":0.3333333333333333,"avgDamageDealt":105.08333333333333,"avgHpFracRetained":0.1834349593495935,"avgRounds":6.145833333333333,"runs":48},
-       "objectives": {"reliability":0.3333333333333333,"offense":105.08333333333333,"survival":0.1834349593495935,"efficiency":-36.4375,"control":0.0,"support":0.0},
-       "weightedScore": 0.6700868946052464
+       "metrics": {"winRate":0.3333333333333333,"avgDamageDealt":101.25,"avgHpFracRetained":0.17987804878048777,"avgRounds":6.0,"runs":48},
+       "objectives": {"reliability":0.3333333333333333,"offense":101.25,"survival":0.17987804878048777,"efficiency":-36.479166666666664,"control":0.0,"support":0.0},
+       "weightedScore": 0.6606828908723024
+      },
+      {
+       "key": "druid|051324",
+       "rank": 1,
+       "genome": {"classSlug":"druid","abilityAssignment":[0,5,1,3,2,4],"weaponName":"Rapier","armorName":null,"shield":false,"twoHanded":false},
+       "description": "L17 druid — Rapier, unarmored — STR 20, CON 20",
+       "metrics": {"winRate":0.2916666666666667,"avgDamageDealt":153.79166666666666,"avgHpFracRetained":0.0889932562620424,"avgRounds":3.8125,"runs":48},
+       "objectives": {
+        "reliability": 0.2916666666666667,
+        "offense": 153.79166666666666,
+        "survival": 0.0889932562620424,
+        "efficiency": -36.583333333333336,
+        "control": 0.0,
+        "support": 0.0
+       },
+       "weightedScore": 0.5379184617069971
       },
       {
        "key": "paladin|405312|Rapier|Studded Leather Armor|-|1H|defense",
@@ -10046,18 +10041,9 @@
         "fightingStyle": "defense"
        },
        "description": "L17 paladin — Rapier, Studded Leather Armor, defense — DEX 20, WIS 20",
-       "metrics": {"winRate":0.2708333333333333,"avgDamageDealt":90.72916666666667,"avgHpFracRetained":0.1563670411985019,"avgRounds":5.020833333333333,"runs":48},
-       "objectives": {"reliability":0.2708333333333333,"offense":90.72916666666667,"survival":0.1563670411985019,"efficiency":-38.666666666666664,"control":0.0,"support":0.0},
-       "weightedScore": 0.5588011197241093
-      },
-      {
-       "key": "druid|051324",
-       "rank": 1,
-       "genome": {"classSlug":"druid","abilityAssignment":[0,5,1,3,2,4],"weaponName":"Rapier","armorName":null,"shield":false,"twoHanded":false},
-       "description": "L17 druid — Rapier, unarmored — STR 20, CON 20",
-       "metrics": {"winRate":0.2916666666666667,"avgDamageDealt":154.875,"avgHpFracRetained":0.0889932562620424,"avgRounds":3.8541666666666665,"runs":48},
-       "objectives": {"reliability":0.2916666666666667,"offense":154.875,"survival":0.0889932562620424,"efficiency":-36.583333333333336,"control":0.0,"support":0.0},
-       "weightedScore": 0.5388780801654539
+       "metrics": {"winRate":0.25,"avgDamageDealt":85.875,"avgHpFracRetained":0.14021535580524344,"avgRounds":4.895833333333333,"runs":48},
+       "objectives": {"reliability":0.25,"offense":85.875,"survival":0.14021535580524344,"efficiency":-39.583333333333336,"control":0.0,"support":0.0},
+       "weightedScore": 0.5093667630180542
       },
       {
        "key": "druid|453210",
@@ -10073,7 +10059,7 @@
         "control": 0.0,
         "support": 0.0
        },
-       "weightedScore": 0.32019443769668443
+       "weightedScore": 0.32044724884920717
       },
       {
        "key": "ranger|351042|Longsword|Half-Plate Armor|-|1H|defense",
@@ -10088,16 +10074,16 @@
         "fightingStyle": "defense"
        },
        "description": "L17 ranger — Longsword, Half-Plate Armor, defense — CON 20, INT 20",
-       "metrics": {"winRate":0.14583333333333334,"avgDamageDealt":89.72916666666667,"avgHpFracRetained":0.026505235602094238,"avgRounds":5.0,"runs":48},
+       "metrics": {"winRate":0.10416666666666667,"avgDamageDealt":89.10416666666667,"avgHpFracRetained":0.020833333333333332,"avgRounds":4.895833333333333,"runs":48},
        "objectives": {
-        "reliability": 0.14583333333333334,
-        "offense": 89.72916666666667,
-        "survival": 0.026505235602094238,
-        "efficiency": -43.708333333333336,
+        "reliability": 0.10416666666666667,
+        "offense": 89.10416666666667,
+        "survival": 0.020833333333333332,
+        "efficiency": -45.520833333333336,
         "control": 0.0,
         "support": 0.0
        },
-       "weightedScore": 0.23695325828479255
+       "weightedScore": 0.18957180730822595
       },
       {
        "key": "fighter|023451|Shortsword|Plate Armor|-|1H|defense",
@@ -10112,16 +10098,16 @@
         "fightingStyle": "defense"
        },
        "description": "L17 fighter — Shortsword, Plate Armor, defense — STR 20, CHA 20",
-       "metrics": {"winRate":0.10416666666666667,"avgDamageDealt":84.85416666666667,"avgHpFracRetained":0.018800813008130083,"avgRounds":4.541666666666667,"runs":48},
+       "metrics": {"winRate":0.10416666666666667,"avgDamageDealt":81.29166666666667,"avgHpFracRetained":0.020663956639566397,"avgRounds":4.479166666666667,"runs":48},
        "objectives": {
         "reliability": 0.10416666666666667,
-        "offense": 84.85416666666667,
-        "survival": 0.018800813008130083,
+        "offense": 81.29166666666667,
+        "survival": 0.020663956639566397,
         "efficiency": -45.604166666666664,
         "control": 0.0,
         "support": 0.0
        },
-       "weightedScore": 0.18126579369695617
+       "weightedScore": 0.18123131013212318
       },
       {
        "key": "paladin|205134|Longsword|Studded Leather Armor|-|1H|defense",
@@ -10136,16 +10122,9 @@
         "fightingStyle": "defense"
        },
        "description": "L17 paladin — Longsword, Studded Leather Armor, defense — DEX 20, INT 20",
-       "metrics": {"winRate":0.08333333333333333,"avgDamageDealt":58.020833333333336,"avgHpFracRetained":0.042134831460674156,"avgRounds":5.229166666666667,"runs":48},
-       "objectives": {
-        "reliability": 0.08333333333333333,
-        "offense": 58.020833333333336,
-        "survival": 0.042134831460674156,
-        "efficiency": -46.979166666666664,
-        "control": 0.0,
-        "support": 0.0
-       },
-       "weightedScore": 0.17088195610761908
+       "metrics": {"winRate":0.08333333333333333,"avgDamageDealt":52.875,"avgHpFracRetained":0.042134831460674156,"avgRounds":5.041666666666667,"runs":48},
+       "objectives": {"reliability":0.08333333333333333,"offense":52.875,"survival":0.042134831460674156,"efficiency":-46.979166666666664,"control":0.0,"support":0.0},
+       "weightedScore": 0.1664348137860792
       },
       {
        "key": "druid|125430",
@@ -10154,27 +10133,20 @@
        "description": "L17 druid — Shortsword, unarmored — STR 20, CHA 20",
        "metrics": {"winRate":0.0625,"avgDamageDealt":99.27083333333333,"avgHpFracRetained":0.02142018779342723,"avgRounds":2.3333333333333335,"runs":48},
        "objectives": {"reliability":0.0625,"offense":99.27083333333333,"survival":0.02142018779342723,"efficiency":-47.0625,"control":0.0,"support":0.0},
-       "weightedScore": 0.1637762329007997
+       "weightedScore": 0.16409979142016493
       },
       {
        "key": "barbarian|145023|Greataxe|-|-|2H|-",
        "rank": 4,
        "genome": {"classSlug":"barbarian","abilityAssignment":[1,4,5,0,2,3],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":true},
        "description": "L17 barbarian — Greataxe (2H), unarmored — STR 20, INT 20",
-       "metrics": {"winRate":0.08333333333333333,"avgDamageDealt":74.89583333333333,"avgHpFracRetained":0.023169781931464174,"avgRounds":3.375,"runs":48},
-       "objectives": {
-        "reliability": 0.08333333333333333,
-        "offense": 74.89583333333333,
-        "survival": 0.023169781931464174,
-        "efficiency": -46.229166666666664,
-        "control": 0.0,
-        "support": 0.0
-       },
-       "weightedScore": 0.16156131027295495
+       "metrics": {"winRate":0.08333333333333333,"avgDamageDealt":74.5625,"avgHpFracRetained":0.020833333333333332,"avgRounds":3.375,"runs":48},
+       "objectives": {"reliability":0.08333333333333333,"offense":74.5625,"survival":0.020833333333333332,"efficiency":-46.229166666666664,"control":0.0,"support":0.0},
+       "weightedScore": 0.1579002290498864
       },
       {
        "key": "paladin|105423|Shortbow|Plate Armor|-|2H|defense",
-       "rank": 4,
+       "rank": 3,
        "genome": {
         "classSlug": "paladin",
         "abilityAssignment": [1,0,5,4,2,3],
@@ -10185,34 +10157,27 @@
         "fightingStyle": "defense"
        },
        "description": "L17 paladin — Shortbow (2H), Plate Armor, defense — STR 20, DEX 20",
-       "metrics": {"winRate":0.041666666666666664,"avgDamageDealt":62.020833333333336,"avgHpFracRetained":0.024812734082397005,"avgRounds":5.25,"runs":48},
-       "objectives": {
-        "reliability": 0.041666666666666664,
-        "offense": 62.020833333333336,
-        "survival": 0.024812734082397005,
-        "efficiency": -48.291666666666664,
-        "control": 0.0,
-        "support": 0.0
-       },
-       "weightedScore": 0.11212042237681567
+       "metrics": {"winRate":0.041666666666666664,"avgDamageDealt":59.4375,"avgHpFracRetained":0.024812734082397005,"avgRounds":5.083333333333333,"runs":48},
+       "objectives": {"reliability":0.041666666666666664,"offense":59.4375,"survival":0.024812734082397005,"efficiency":-48.291666666666664,"control":0.0,"support":0.0},
+       "weightedScore": 0.11012071371840275
       },
       {
        "key": "rogue|452130|Shortsword|Studded Leather Armor|-|1H|-",
        "rank": 5,
        "genome": {"classSlug":"rogue","abilityAssignment":[4,5,2,1,3,0],"weaponName":"Shortsword","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
        "description": "L17 rogue — Shortsword, Studded Leather Armor — INT 20, CHA 20",
-       "metrics": {"winRate":0.041666666666666664,"avgDamageDealt":65.9375,"avgHpFracRetained":0.009050546448087433,"avgRounds":2.9791666666666665,"runs":48},
-       "objectives": {"reliability":0.041666666666666664,"offense":65.9375,"survival":0.009050546448087433,"efficiency":-48.104166666666664,"control":0.0,"support":0.0},
-       "weightedScore": 0.0917167261773598
+       "metrics": {"winRate":0.041666666666666664,"avgDamageDealt":60.4375,"avgHpFracRetained":0.009050546448087433,"avgRounds":2.9791666666666665,"runs":48},
+       "objectives": {"reliability":0.041666666666666664,"offense":60.4375,"survival":0.009050546448087433,"efficiency":-48.104166666666664,"control":0.0,"support":0.0},
+       "weightedScore": 0.08689458836400217
       },
       {
        "key": "barbarian|524301|Handaxe|-|-|1H|-",
        "rank": 6,
        "genome": {"classSlug":"barbarian","abilityAssignment":[5,2,4,3,0,1],"weaponName":"Handaxe","armorName":null,"shield":false,"twoHanded":false},
        "description": "L17 barbarian — Handaxe, unarmored — WIS 20, CHA 20",
-       "metrics": {"winRate":0.0,"avgDamageDealt":32.75,"avgHpFracRetained":0.0,"avgRounds":3.8125,"runs":48},
-       "objectives": {"reliability":0.0,"offense":32.75,"survival":0.0,"efficiency":-50.0,"control":0.0,"support":0.0},
-       "weightedScore": 0.006501741178365106
+       "metrics": {"winRate":0.0,"avgDamageDealt":32.104166666666664,"avgHpFracRetained":0.0,"avgRounds":3.8125,"runs":48},
+       "objectives": {"reliability":0.0,"offense":32.104166666666664,"survival":0.0,"efficiency":-50.0,"control":0.0,"support":0.0},
+       "weightedScore": 0.0064925956355329295
       },
       {
        "key": "paladin|231450|Shortbow|Half-Plate Armor|-|2H|defense",
@@ -10229,7 +10194,7 @@
        "description": "L17 paladin — Shortbow (2H), Half-Plate Armor, defense — CON 20, CHA 20",
        "metrics": {"winRate":0.0,"avgDamageDealt":31.479166666666668,"avgHpFracRetained":0.0,"avgRounds":7.75,"runs":48},
        "objectives": {"reliability":0.0,"offense":31.479166666666668,"survival":0.0,"efficiency":-50.0,"control":0.0,"support":0.0},
-       "weightedScore": 0.005273858169447858
+       "weightedScore": 0.005891429372983588
       },
       {
        "key": "paladin|024315|Longbow|Plate Armor|-|2H|defense",
@@ -10244,8 +10209,8 @@
         "fightingStyle": "defense"
        },
        "description": "L17 paladin — Longbow (2H), Plate Armor, defense — STR 20, WIS 20",
-       "metrics": {"winRate":0.0,"avgDamageDealt":26.020833333333332,"avgHpFracRetained":0.0,"avgRounds":5.75,"runs":48},
-       "objectives": {"reliability":0.0,"offense":26.020833333333332,"survival":0.0,"efficiency":-50.0,"control":0.0,"support":0.0},
+       "metrics": {"winRate":0.0,"avgDamageDealt":25.354166666666668,"avgHpFracRetained":0.0,"avgRounds":5.604166666666667,"runs":48},
+       "objectives": {"reliability":0.0,"offense":25.354166666666668,"survival":0.0,"efficiency":-50.0,"control":0.0,"support":0.0},
        "weightedScore": 0.0
       }
      ]
@@ -10257,10 +10222,10 @@
      "objectiveNames": ["reliability","offense","survival","efficiency","control","support"],
      "objectiveBounds": {
       "reliability": [0.0,0.4583333333333333],
-      "offense": [26.020833333333332,173.875],
+      "offense": [25.354166666666668,173.875],
       "survival": [0.0,0.26562500000000006],
       "efficiency": [-50.0,-28.458333333333332],
-      "control": [0.0,3.1041666666666665],
+      "control": [0.0,3.0625],
       "support": [0.0,0.0]
      },
      "weights": {"reliability":2.0,"offense":0.0,"survival":1.0,"efficiency":1.0,"support":3.0},
@@ -10286,8 +10251,8 @@
        "rank": 0,
        "genome": {"classSlug":"warlock","abilityAssignment":[2,3,1,5,4,0],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
        "description": "L17 warlock — Shortsword, unarmored — CON 20, CHA 20",
-       "metrics": {"winRate":0.4583333333333333,"avgDamageDealt":156.6875,"avgHpFracRetained":0.1890655105973025,"avgRounds":5.020833333333333,"runs":48},
-       "objectives": {"reliability":0.4583333333333333,"offense":156.6875,"survival":0.1890655105973025,"efficiency":-29.5,"control":3.1041666666666665,"support":0.0},
+       "metrics": {"winRate":0.4583333333333333,"avgDamageDealt":156.04166666666666,"avgHpFracRetained":0.1890655105973025,"avgRounds":4.979166666666667,"runs":48},
+       "objectives": {"reliability":0.4583333333333333,"offense":156.04166666666666,"survival":0.1890655105973025,"efficiency":-29.5,"control":3.0625,"support":0.0},
        "weightedScore": 0.7376314486394282
       }
      ],
@@ -10313,8 +10278,8 @@
        "rank": 0,
        "genome": {"classSlug":"warlock","abilityAssignment":[2,3,1,5,4,0],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
        "description": "L17 warlock — Shortsword, unarmored — CON 20, CHA 20",
-       "metrics": {"winRate":0.4583333333333333,"avgDamageDealt":156.6875,"avgHpFracRetained":0.1890655105973025,"avgRounds":5.020833333333333,"runs":48},
-       "objectives": {"reliability":0.4583333333333333,"offense":156.6875,"survival":0.1890655105973025,"efficiency":-29.5,"control":3.1041666666666665,"support":0.0},
+       "metrics": {"winRate":0.4583333333333333,"avgDamageDealt":156.04166666666666,"avgHpFracRetained":0.1890655105973025,"avgRounds":4.979166666666667,"runs":48},
+       "objectives": {"reliability":0.4583333333333333,"offense":156.04166666666666,"survival":0.1890655105973025,"efficiency":-29.5,"control":3.0625,"support":0.0},
        "weightedScore": 0.7376314486394282
       },
       {
@@ -10330,9 +10295,25 @@
         "fightingStyle": "defense"
        },
        "description": "L17 paladin — Shortsword, Studded Leather Armor, defense — DEX 20, INT 20",
-       "metrics": {"winRate":0.3333333333333333,"avgDamageDealt":105.08333333333333,"avgHpFracRetained":0.1834349593495935,"avgRounds":6.145833333333333,"runs":48},
-       "objectives": {"reliability":0.3333333333333333,"offense":105.08333333333333,"survival":0.1834349593495935,"efficiency":-36.4375,"control":0.0,"support":0.0},
-       "weightedScore": 0.6106739907832737
+       "metrics": {"winRate":0.3333333333333333,"avgDamageDealt":101.25,"avgHpFracRetained":0.17987804878048777,"avgRounds":6.0,"runs":48},
+       "objectives": {"reliability":0.3333333333333333,"offense":101.25,"survival":0.17987804878048777,"efficiency":-36.479166666666664,"control":0.0,"support":0.0},
+       "weightedScore": 0.6084847110519443
+      },
+      {
+       "key": "druid|051324",
+       "rank": 1,
+       "genome": {"classSlug":"druid","abilityAssignment":[0,5,1,3,2,4],"weaponName":"Rapier","armorName":null,"shield":false,"twoHanded":false},
+       "description": "L17 druid — Rapier, unarmored — STR 20, CON 20",
+       "metrics": {"winRate":0.2916666666666667,"avgDamageDealt":153.79166666666666,"avgHpFracRetained":0.0889932562620424,"avgRounds":3.8125,"runs":48},
+       "objectives": {
+        "reliability": 0.2916666666666667,
+        "offense": 153.79166666666666,
+        "survival": 0.0889932562620424,
+        "efficiency": -36.583333333333336,
+        "control": 0.0,
+        "support": 0.0
+       },
+       "weightedScore": 0.5329406703704055
       },
       {
        "key": "paladin|405312|Rapier|Studded Leather Armor|-|1H|defense",
@@ -10347,18 +10328,9 @@
         "fightingStyle": "defense"
        },
        "description": "L17 paladin — Rapier, Studded Leather Armor, defense — DEX 20, WIS 20",
-       "metrics": {"winRate":0.2708333333333333,"avgDamageDealt":90.72916666666667,"avgHpFracRetained":0.1563670411985019,"avgRounds":5.020833333333333,"runs":48},
-       "objectives": {"reliability":0.2708333333333333,"offense":90.72916666666667,"survival":0.1563670411985019,"efficiency":-38.666666666666664,"control":0.0,"support":0.0},
-       "weightedScore": 0.5423723267587086
-      },
-      {
-       "key": "druid|051324",
-       "rank": 1,
-       "genome": {"classSlug":"druid","abilityAssignment":[0,5,1,3,2,4],"weaponName":"Rapier","armorName":null,"shield":false,"twoHanded":false},
-       "description": "L17 druid — Rapier, unarmored — STR 20, CON 20",
-       "metrics": {"winRate":0.2916666666666667,"avgDamageDealt":154.875,"avgHpFracRetained":0.0889932562620424,"avgRounds":3.8541666666666665,"runs":48},
-       "objectives": {"reliability":0.2916666666666667,"offense":154.875,"survival":0.0889932562620424,"efficiency":-36.583333333333336,"control":0.0,"support":0.0},
-       "weightedScore": 0.5329406703704055
+       "metrics": {"winRate":0.25,"avgDamageDealt":85.875,"avgHpFracRetained":0.14021535580524344,"avgRounds":4.895833333333333,"runs":48},
+       "objectives": {"reliability":0.25,"offense":85.875,"survival":0.14021535580524344,"efficiency":-39.583333333333336,"control":0.0,"support":0.0},
+       "weightedScore": 0.5146196657003704
       },
       {
        "key": "druid|453210",
@@ -10389,16 +10361,16 @@
         "fightingStyle": "defense"
        },
        "description": "L17 ranger — Longsword, Half-Plate Armor, defense — CON 20, INT 20",
-       "metrics": {"winRate":0.14583333333333334,"avgDamageDealt":89.72916666666667,"avgHpFracRetained":0.026505235602094238,"avgRounds":5.0,"runs":48},
+       "metrics": {"winRate":0.10416666666666667,"avgDamageDealt":89.10416666666667,"avgHpFracRetained":0.020833333333333332,"avgRounds":4.895833333333333,"runs":48},
        "objectives": {
-        "reliability": 0.14583333333333334,
-        "offense": 89.72916666666667,
-        "survival": 0.026505235602094238,
-        "efficiency": -43.708333333333336,
+        "reliability": 0.10416666666666667,
+        "offense": 89.10416666666667,
+        "survival": 0.020833333333333332,
+        "efficiency": -45.520833333333336,
         "control": 0.0,
         "support": 0.0
        },
-       "weightedScore": 0.3611739550347365
+       "weightedScore": 0.3201295992284728
       },
       {
        "key": "fighter|023451|Shortsword|Plate Armor|-|1H|defense",
@@ -10413,16 +10385,16 @@
         "fightingStyle": "defense"
        },
        "description": "L17 fighter — Shortsword, Plate Armor, defense — STR 20, CHA 20",
-       "metrics": {"winRate":0.10416666666666667,"avgDamageDealt":84.85416666666667,"avgHpFracRetained":0.018800813008130083,"avgRounds":4.541666666666667,"runs":48},
+       "metrics": {"winRate":0.10416666666666667,"avgDamageDealt":81.29166666666667,"avgHpFracRetained":0.020663956639566397,"avgRounds":4.479166666666667,"runs":48},
        "objectives": {
         "reliability": 0.10416666666666667,
-        "offense": 84.85416666666667,
-        "survival": 0.018800813008130083,
+        "offense": 81.29166666666667,
+        "survival": 0.020663956639566397,
         "efficiency": -45.604166666666664,
         "control": 0.0,
         "support": 0.0
        },
-       "weightedScore": 0.3184838402030624
+       "weightedScore": 0.3194858670300534
       },
       {
        "key": "paladin|205134|Longsword|Studded Leather Armor|-|1H|defense",
@@ -10437,15 +10409,8 @@
         "fightingStyle": "defense"
        },
        "description": "L17 paladin — Longsword, Studded Leather Armor, defense — DEX 20, INT 20",
-       "metrics": {"winRate":0.08333333333333333,"avgDamageDealt":58.020833333333336,"avgHpFracRetained":0.042134831460674156,"avgRounds":5.229166666666667,"runs":48},
-       "objectives": {
-        "reliability": 0.08333333333333333,
-        "offense": 58.020833333333336,
-        "survival": 0.042134831460674156,
-        "efficiency": -46.979166666666664,
-        "control": 0.0,
-        "support": 0.0
-       },
+       "metrics": {"winRate":0.08333333333333333,"avgDamageDealt":52.875,"avgHpFracRetained":0.042134831460674156,"avgRounds":5.041666666666667,"runs":48},
+       "objectives": {"reliability":0.08333333333333333,"offense":52.875,"survival":0.042134831460674156,"efficiency":-46.979166666666664,"control":0.0,"support":0.0},
        "weightedScore": 0.3089276742579326
       },
       {
@@ -10453,16 +10418,9 @@
        "rank": 4,
        "genome": {"classSlug":"barbarian","abilityAssignment":[1,4,5,0,2,3],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":true},
        "description": "L17 barbarian — Greataxe (2H), unarmored — STR 20, INT 20",
-       "metrics": {"winRate":0.08333333333333333,"avgDamageDealt":74.89583333333333,"avgHpFracRetained":0.023169781931464174,"avgRounds":3.375,"runs":48},
-       "objectives": {
-        "reliability": 0.08333333333333333,
-        "offense": 74.89583333333333,
-        "survival": 0.023169781931464174,
-        "efficiency": -46.229166666666664,
-        "control": 0.0,
-        "support": 0.0
-       },
-       "weightedScore": 0.3037017334094288
+       "metrics": {"winRate":0.08333333333333333,"avgDamageDealt":74.5625,"avgHpFracRetained":0.020833333333333332,"avgRounds":3.375,"runs":48},
+       "objectives": {"reliability":0.08333333333333333,"offense":74.5625,"survival":0.020833333333333332,"efficiency":-46.229166666666664,"control":0.0,"support":0.0},
+       "weightedScore": 0.30244515601211475
       },
       {
        "key": "druid|125430",
@@ -10475,7 +10433,7 @@
       },
       {
        "key": "paladin|105423|Shortbow|Plate Armor|-|2H|defense",
-       "rank": 4,
+       "rank": 3,
        "genome": {
         "classSlug": "paladin",
         "abilityAssignment": [1,0,5,4,2,3],
@@ -10486,15 +10444,8 @@
         "fightingStyle": "defense"
        },
        "description": "L17 paladin — Shortbow (2H), Plate Armor, defense — STR 20, DEX 20",
-       "metrics": {"winRate":0.041666666666666664,"avgDamageDealt":62.020833333333336,"avgHpFracRetained":0.024812734082397005,"avgRounds":5.25,"runs":48},
-       "objectives": {
-        "reliability": 0.041666666666666664,
-        "offense": 62.020833333333336,
-        "survival": 0.024812734082397005,
-        "efficiency": -48.291666666666664,
-        "control": 0.0,
-        "support": 0.0
-       },
+       "metrics": {"winRate":0.041666666666666664,"avgDamageDealt":59.4375,"avgHpFracRetained":0.024812734082397005,"avgRounds":5.083333333333333,"runs":48},
+       "objectives": {"reliability":0.041666666666666664,"offense":59.4375,"survival":0.024812734082397005,"efficiency":-48.291666666666664,"control":0.0,"support":0.0},
        "weightedScore": 0.2649335004033996
       },
       {
@@ -10502,8 +10453,8 @@
        "rank": 5,
        "genome": {"classSlug":"rogue","abilityAssignment":[4,5,2,1,3,0],"weaponName":"Shortsword","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
        "description": "L17 rogue — Shortsword, Studded Leather Armor — INT 20, CHA 20",
-       "metrics": {"winRate":0.041666666666666664,"avgDamageDealt":65.9375,"avgHpFracRetained":0.009050546448087433,"avgRounds":2.9791666666666665,"runs":48},
-       "objectives": {"reliability":0.041666666666666664,"offense":65.9375,"survival":0.009050546448087433,"efficiency":-48.104166666666664,"control":0.0,"support":0.0},
+       "metrics": {"winRate":0.041666666666666664,"avgDamageDealt":60.4375,"avgHpFracRetained":0.009050546448087433,"avgRounds":2.9791666666666665,"runs":48},
+       "objectives": {"reliability":0.041666666666666664,"offense":60.4375,"survival":0.009050546448087433,"efficiency":-48.104166666666664,"control":0.0,"support":0.0},
        "weightedScore": 0.2576997948876732
       },
       {
@@ -10511,8 +10462,8 @@
        "rank": 6,
        "genome": {"classSlug":"barbarian","abilityAssignment":[5,2,4,3,0,1],"weaponName":"Handaxe","armorName":null,"shield":false,"twoHanded":false},
        "description": "L17 barbarian — Handaxe, unarmored — WIS 20, CHA 20",
-       "metrics": {"winRate":0.0,"avgDamageDealt":32.75,"avgHpFracRetained":0.0,"avgRounds":3.8125,"runs":48},
-       "objectives": {"reliability":0.0,"offense":32.75,"survival":0.0,"efficiency":-50.0,"control":0.0,"support":0.0},
+       "metrics": {"winRate":0.0,"avgDamageDealt":32.104166666666664,"avgHpFracRetained":0.0,"avgRounds":3.8125,"runs":48},
+       "objectives": {"reliability":0.0,"offense":32.104166666666664,"survival":0.0,"efficiency":-50.0,"control":0.0,"support":0.0},
        "weightedScore": 0.21428571428571427
       },
       {
@@ -10545,8 +10496,8 @@
         "fightingStyle": "defense"
        },
        "description": "L17 paladin — Longbow (2H), Plate Armor, defense — STR 20, WIS 20",
-       "metrics": {"winRate":0.0,"avgDamageDealt":26.020833333333332,"avgHpFracRetained":0.0,"avgRounds":5.75,"runs":48},
-       "objectives": {"reliability":0.0,"offense":26.020833333333332,"survival":0.0,"efficiency":-50.0,"control":0.0,"support":0.0},
+       "metrics": {"winRate":0.0,"avgDamageDealt":25.354166666666668,"avgHpFracRetained":0.0,"avgRounds":5.604166666666667,"runs":48},
+       "objectives": {"reliability":0.0,"offense":25.354166666666668,"survival":0.0,"efficiency":-50.0,"control":0.0,"support":0.0},
        "weightedScore": 0.21428571428571427
       }
      ]
@@ -10559,10 +10510,10 @@
     "objectiveNames": ["reliability","offense","survival","efficiency","control","support"],
     "objectiveBounds": {
      "reliability": [0.0,0.4583333333333333],
-     "offense": [26.020833333333332,173.875],
+     "offense": [25.354166666666668,173.875],
      "survival": [0.0,0.26562500000000006],
      "efficiency": [-50.0,-28.458333333333332],
-     "control": [0.0,3.1041666666666665],
+     "control": [0.0,3.0625],
      "support": [0.0,0.0]
     },
     "weights": {"reliability":1.0,"offense":1.0,"survival":1.0,"efficiency":1.0,"control":1.0,"support":1.0},
@@ -10572,9 +10523,9 @@
       "rank": 0,
       "genome": {"classSlug":"warlock","abilityAssignment":[2,3,1,5,4,0],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
       "description": "L17 warlock — Shortsword, unarmored — CON 20, CHA 20",
-      "metrics": {"winRate":0.4583333333333333,"avgDamageDealt":156.6875,"avgHpFracRetained":0.1890655105973025,"avgRounds":5.020833333333333,"runs":48},
-      "objectives": {"reliability":0.4583333333333333,"offense":156.6875,"survival":0.1890655105973025,"efficiency":-29.5,"control":3.1041666666666665,"support":0.0},
-      "weightedScore": 0.8411956398703243,
+      "metrics": {"winRate":0.4583333333333333,"avgDamageDealt":156.04166666666666,"avgHpFracRetained":0.1890655105973025,"avgRounds":4.979166666666667,"runs":48},
+      "objectives": {"reliability":0.4583333333333333,"offense":156.04166666666666,"survival":0.1890655105973025,"efficiency":-29.5,"control":3.0625,"support":0.0},
+      "weightedScore": 0.8405578664949124,
       "campaignDayWinRate": 0.6666666666666666
      },
      {
@@ -10591,7 +10542,7 @@
        "control": 0.041666666666666664,
        "support": 0.0
       },
-      "weightedScore": 0.7522371364653244,
+      "weightedScore": 0.752267573696145,
       "campaignDayWinRate": 0.0
      }
     ],
@@ -10601,9 +10552,9 @@
       "rank": 0,
       "genome": {"classSlug":"warlock","abilityAssignment":[2,3,1,5,4,0],"weaponName":"Shortsword","armorName":null,"shield":false,"twoHanded":false},
       "description": "L17 warlock — Shortsword, unarmored — CON 20, CHA 20",
-      "metrics": {"winRate":0.4583333333333333,"avgDamageDealt":156.6875,"avgHpFracRetained":0.1890655105973025,"avgRounds":5.020833333333333,"runs":48},
-      "objectives": {"reliability":0.4583333333333333,"offense":156.6875,"survival":0.1890655105973025,"efficiency":-29.5,"control":3.1041666666666665,"support":0.0},
-      "weightedScore": 0.8411956398703243,
+      "metrics": {"winRate":0.4583333333333333,"avgDamageDealt":156.04166666666666,"avgHpFracRetained":0.1890655105973025,"avgRounds":4.979166666666667,"runs":48},
+      "objectives": {"reliability":0.4583333333333333,"offense":156.04166666666666,"survival":0.1890655105973025,"efficiency":-29.5,"control":3.0625,"support":0.0},
+      "weightedScore": 0.8405578664949124,
       "campaignDayWinRate": 0.6666666666666666
      },
      {
@@ -10620,7 +10571,7 @@
        "control": 0.041666666666666664,
        "support": 0.0
       },
-      "weightedScore": 0.7522371364653244,
+      "weightedScore": 0.752267573696145,
       "campaignDayWinRate": 0.0
      },
      {
@@ -10636,9 +10587,9 @@
        "fightingStyle": "defense"
       },
       "description": "L17 paladin — Shortsword, Studded Leather Armor, defense — DEX 20, INT 20",
-      "metrics": {"winRate":0.3333333333333333,"avgDamageDealt":105.08333333333333,"avgHpFracRetained":0.1834349593495935,"avgRounds":6.145833333333333,"runs":48},
-      "objectives": {"reliability":0.3333333333333333,"offense":105.08333333333333,"survival":0.1834349593495935,"efficiency":-36.4375,"control":0.0,"support":0.0},
-      "weightedScore": 0.5136963656631373,
+      "metrics": {"winRate":0.3333333333333333,"avgDamageDealt":101.25,"avgHpFracRetained":0.17987804878048777,"avgRounds":6.0,"runs":48},
+      "objectives": {"reliability":0.3333333333333333,"offense":101.25,"survival":0.17987804878048777,"efficiency":-36.479166666666664,"control":0.0,"support":0.0},
+      "weightedScore": 0.5071886020222076,
       "campaignDayWinRate": 0.0
      },
      {
@@ -10646,9 +10597,9 @@
       "rank": 1,
       "genome": {"classSlug":"druid","abilityAssignment":[0,5,1,3,2,4],"weaponName":"Rapier","armorName":null,"shield":false,"twoHanded":false},
       "description": "L17 druid — Rapier, unarmored — STR 20, CON 20",
-      "metrics": {"winRate":0.2916666666666667,"avgDamageDealt":154.875,"avgHpFracRetained":0.0889932562620424,"avgRounds":3.8541666666666665,"runs":48},
-      "objectives": {"reliability":0.2916666666666667,"offense":154.875,"survival":0.0889932562620424,"efficiency":-36.583333333333336,"control":0.0,"support":0.0},
-      "weightedScore": 0.4942860090192722,
+      "metrics": {"winRate":0.2916666666666667,"avgDamageDealt":153.79166666666666,"avgHpFracRetained":0.0889932562620424,"avgRounds":3.8125,"runs":48},
+      "objectives": {"reliability":0.2916666666666667,"offense":153.79166666666666,"survival":0.0889932562620424,"efficiency":-36.583333333333336,"control":0.0,"support":0.0},
+      "weightedScore": 0.49316645415107274,
       "campaignDayWinRate": 0.0
      },
      {
@@ -10664,9 +10615,9 @@
        "fightingStyle": "defense"
       },
       "description": "L17 paladin — Rapier, Studded Leather Armor, defense — DEX 20, WIS 20",
-      "metrics": {"winRate":0.2708333333333333,"avgDamageDealt":90.72916666666667,"avgHpFracRetained":0.1563670411985019,"avgRounds":5.020833333333333,"runs":48},
-      "objectives": {"reliability":0.2708333333333333,"offense":90.72916666666667,"survival":0.1563670411985019,"efficiency":-38.666666666666664,"control":0.0,"support":0.0},
-      "weightedScore": 0.44055781792457066,
+      "metrics": {"winRate":0.25,"avgDamageDealt":85.875,"avgHpFracRetained":0.14021535580524344,"avgRounds":4.895833333333333,"runs":48},
+      "objectives": {"reliability":0.25,"offense":85.875,"survival":0.14021535580524344,"efficiency":-39.583333333333336,"control":0.0,"support":0.0},
+      "weightedScore": 0.4107289410132355,
       "campaignDayWinRate": 0.0
      },
      {
@@ -10683,7 +10634,7 @@
        "control": 0.0,
        "support": 0.0
       },
-      "weightedScore": 0.33329336351657296,
+      "weightedScore": 0.3335883098611829,
       "campaignDayWinRate": 0.0
      },
      {
@@ -10699,16 +10650,16 @@
        "fightingStyle": "defense"
       },
       "description": "L17 ranger — Longsword, Half-Plate Armor, defense — CON 20, INT 20",
-      "metrics": {"winRate":0.14583333333333334,"avgDamageDealt":89.72916666666667,"avgHpFracRetained":0.026505235602094238,"avgRounds":5.0,"runs":48},
+      "metrics": {"winRate":0.10416666666666667,"avgDamageDealt":89.10416666666667,"avgHpFracRetained":0.020833333333333332,"avgRounds":4.895833333333333,"runs":48},
       "objectives": {
-       "reliability": 0.14583333333333334,
-       "offense": 89.72916666666667,
-       "survival": 0.026505235602094238,
-       "efficiency": -43.708333333333336,
+       "reliability": 0.10416666666666667,
+       "offense": 89.10416666666667,
+       "survival": 0.020833333333333332,
+       "efficiency": -45.520833333333336,
        "control": 0.0,
        "support": 0.0
       },
-      "weightedScore": 0.27348702617383663,
+      "weightedScore": 0.24047786313113584,
       "campaignDayWinRate": 0.0
      },
      {
@@ -10724,16 +10675,16 @@
        "fightingStyle": "defense"
       },
       "description": "L17 fighter — Shortsword, Plate Armor, defense — STR 20, CHA 20",
-      "metrics": {"winRate":0.10416666666666667,"avgDamageDealt":84.85416666666667,"avgHpFracRetained":0.018800813008130083,"avgRounds":4.541666666666667,"runs":48},
+      "metrics": {"winRate":0.10416666666666667,"avgDamageDealt":81.29166666666667,"avgHpFracRetained":0.020663956639566397,"avgRounds":4.479166666666667,"runs":48},
       "objectives": {
        "reliability": 0.10416666666666667,
-       "offense": 84.85416666666667,
-       "survival": 0.018800813008130083,
+       "offense": 81.29166666666667,
+       "survival": 0.020663956639566397,
        "efficiency": -45.604166666666664,
        "control": 0.0,
        "support": 0.0
       },
-      "weightedScore": 0.2333381276594193,
+      "weightedScore": 0.23095983423746858,
       "campaignDayWinRate": 0.0
      },
      {
@@ -10743,7 +10694,7 @@
       "description": "L17 druid — Shortsword, unarmored — STR 20, CHA 20",
       "metrics": {"winRate":0.0625,"avgDamageDealt":99.27083333333333,"avgHpFracRetained":0.02142018779342723,"avgRounds":2.3333333333333335,"runs":48},
       "objectives": {"reliability":0.0625,"offense":99.27083333333333,"survival":0.02142018779342723,"efficiency":-47.0625,"control":0.0,"support":0.0},
-      "weightedScore": 0.2247980966613202,
+      "weightedScore": 0.2251755816005796,
       "campaignDayWinRate": 0.0
      },
      {
@@ -10751,16 +10702,9 @@
       "rank": 4,
       "genome": {"classSlug":"barbarian","abilityAssignment":[1,4,5,0,2,3],"weaponName":"Greataxe","armorName":null,"shield":false,"twoHanded":true},
       "description": "L17 barbarian — Greataxe (2H), unarmored — STR 20, INT 20",
-      "metrics": {"winRate":0.08333333333333333,"avgDamageDealt":74.89583333333333,"avgHpFracRetained":0.023169781931464174,"avgRounds":3.375,"runs":48},
-      "objectives": {
-       "reliability": 0.08333333333333333,
-       "offense": 74.89583333333333,
-       "survival": 0.023169781931464174,
-       "efficiency": -46.229166666666664,
-       "control": 0.0,
-       "support": 0.0
-      },
-      "weightedScore": 0.2124426935720111,
+      "metrics": {"winRate":0.08333333333333333,"avgDamageDealt":74.5625,"avgHpFracRetained":0.020833333333333332,"avgRounds":3.375,"runs":48},
+      "objectives": {"reliability":0.08333333333333333,"offense":74.5625,"survival":0.020833333333333332,"efficiency":-46.229166666666664,"control":0.0,"support":0.0},
+      "weightedScore": 0.211103446072164,
       "campaignDayWinRate": 0.0
      },
      {
@@ -10776,21 +10720,14 @@
        "fightingStyle": "defense"
       },
       "description": "L17 paladin — Longsword, Studded Leather Armor, defense — DEX 20, INT 20",
-      "metrics": {"winRate":0.08333333333333333,"avgDamageDealt":58.020833333333336,"avgHpFracRetained":0.042134831460674156,"avgRounds":5.229166666666667,"runs":48},
-      "objectives": {
-       "reliability": 0.08333333333333333,
-       "offense": 58.020833333333336,
-       "survival": 0.042134831460674156,
-       "efficiency": -46.979166666666664,
-       "control": 0.0,
-       "support": 0.0
-      },
-      "weightedScore": 0.19951750253854206,
+      "metrics": {"winRate":0.08333333333333333,"avgDamageDealt":52.875,"avgHpFracRetained":0.042134831460674156,"avgRounds":5.041666666666667,"runs":48},
+      "objectives": {"reliability":0.08333333333333333,"offense":52.875,"survival":0.042134831460674156,"efficiency":-46.979166666666664,"control":0.0,"support":0.0},
+      "weightedScore": 0.19432916983007884,
       "campaignDayWinRate": 0.0
      },
      {
       "key": "paladin|105423|Shortbow|Plate Armor|-|2H|defense",
-      "rank": 4,
+      "rank": 3,
       "genome": {
        "classSlug": "paladin",
        "abilityAssignment": [1,0,5,4,2,3],
@@ -10801,16 +10738,9 @@
        "fightingStyle": "defense"
       },
       "description": "L17 paladin — Shortbow (2H), Plate Armor, defense — STR 20, DEX 20",
-      "metrics": {"winRate":0.041666666666666664,"avgDamageDealt":62.020833333333336,"avgHpFracRetained":0.024812734082397005,"avgRounds":5.25,"runs":48},
-      "objectives": {
-       "reliability": 0.041666666666666664,
-       "offense": 62.020833333333336,
-       "survival": 0.024812734082397005,
-       "efficiency": -48.291666666666664,
-       "control": 0.0,
-       "support": 0.0
-      },
-      "weightedScore": 0.16785142896901672,
+      "metrics": {"winRate":0.041666666666666664,"avgDamageDealt":59.4375,"avgHpFracRetained":0.024812734082397005,"avgRounds":5.083333333333333,"runs":48},
+      "objectives": {"reliability":0.041666666666666664,"offense":59.4375,"survival":0.024812734082397005,"efficiency":-48.291666666666664,"control":0.0,"support":0.0},
+      "weightedScore": 0.16551843553420162,
       "campaignDayWinRate": 0.0
      },
      {
@@ -10818,9 +10748,9 @@
       "rank": 5,
       "genome": {"classSlug":"rogue","abilityAssignment":[4,5,2,1,3,0],"weaponName":"Shortsword","armorName":"Studded Leather Armor","shield":false,"twoHanded":false},
       "description": "L17 rogue — Shortsword, Studded Leather Armor — INT 20, CHA 20",
-      "metrics": {"winRate":0.041666666666666664,"avgDamageDealt":65.9375,"avgHpFracRetained":0.009050546448087433,"avgRounds":2.9791666666666665,"runs":48},
-      "objectives": {"reliability":0.041666666666666664,"offense":65.9375,"survival":0.009050546448087433,"efficiency":-48.104166666666664,"control":0.0,"support":0.0},
-      "weightedScore": 0.16382711690486354,
+      "metrics": {"winRate":0.041666666666666664,"avgDamageDealt":60.4375,"avgHpFracRetained":0.009050546448087433,"avgRounds":2.9791666666666665,"runs":48},
+      "objectives": {"reliability":0.041666666666666664,"offense":60.4375,"survival":0.009050546448087433,"efficiency":-48.104166666666664,"control":0.0,"support":0.0},
+      "weightedScore": 0.15820128945594628,
       "campaignDayWinRate": 0.0
      },
      {
@@ -10828,9 +10758,9 @@
       "rank": 6,
       "genome": {"classSlug":"barbarian","abilityAssignment":[5,2,4,3,0,1],"weaponName":"Handaxe","armorName":null,"shield":false,"twoHanded":false},
       "description": "L17 barbarian — Handaxe, unarmored — WIS 20, CHA 20",
-      "metrics": {"winRate":0.0,"avgDamageDealt":32.75,"avgHpFracRetained":0.0,"avgRounds":3.8125,"runs":48},
-      "objectives": {"reliability":0.0,"offense":32.75,"survival":0.0,"efficiency":-50.0,"control":0.0,"support":0.0},
-      "weightedScore": 0.09091869804142595,
+      "metrics": {"winRate":0.0,"avgDamageDealt":32.104166666666664,"avgHpFracRetained":0.0,"avgRounds":3.8125,"runs":48},
+      "objectives": {"reliability":0.0,"offense":32.104166666666664,"survival":0.0,"efficiency":-50.0,"control":0.0,"support":0.0},
+      "weightedScore": 0.0909080282414551,
       "campaignDayWinRate": 0.0
      },
      {
@@ -10848,7 +10778,7 @@
       "description": "L17 paladin — Shortbow (2H), Half-Plate Armor, defense — CON 20, CHA 20",
       "metrics": {"winRate":0.0,"avgDamageDealt":31.479166666666668,"avgHpFracRetained":0.0,"avgRounds":7.75,"runs":48},
       "objectives": {"reliability":0.0,"offense":31.479166666666668,"survival":0.0,"efficiency":-50.0,"control":0.0,"support":0.0},
-      "weightedScore": 0.08948616786435583,
+      "weightedScore": 0.09020666760181419,
       "campaignDayWinRate": 0.0
      },
      {
@@ -10864,8 +10794,8 @@
        "fightingStyle": "defense"
       },
       "description": "L17 paladin — Longbow (2H), Plate Armor, defense — STR 20, WIS 20",
-      "metrics": {"winRate":0.0,"avgDamageDealt":26.020833333333332,"avgHpFracRetained":0.0,"avgRounds":5.75,"runs":48},
-      "objectives": {"reliability":0.0,"offense":26.020833333333332,"survival":0.0,"efficiency":-50.0,"control":0.0,"support":0.0},
+      "metrics": {"winRate":0.0,"avgDamageDealt":25.354166666666668,"avgHpFracRetained":0.0,"avgRounds":5.604166666666667,"runs":48},
+      "objectives": {"reliability":0.0,"offense":25.354166666666668,"survival":0.0,"efficiency":-50.0,"control":0.0,"support":0.0},
       "weightedScore": 0.08333333333333333,
       "campaignDayWinRate": 0.0
      }
@@ -14125,7 +14055,7 @@
    "class": "fighter",
    "result": {
     "dayWinRate": 0.0,
-    "avgEncountersCleared": 0.875,
+    "avgEncountersCleared": 0.625,
     "encountersPerDay": 4,
     "days": 8,
     "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.3244075683414076,"halfWidth":0.1622037841707038}}
@@ -14136,7 +14066,7 @@
    "class": "barbarian",
    "result": {
     "dayWinRate": 0.0,
-    "avgEncountersCleared": 1.0,
+    "avgEncountersCleared": 0.75,
     "encountersPerDay": 4,
     "days": 8,
     "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.3244075683414076,"halfWidth":0.1622037841707038}}
@@ -14333,11 +14263,11 @@
    "level": 17,
    "class": "monk",
    "result": {
-    "dayWinRate": 0.625,
+    "dayWinRate": 0.5,
     "avgEncountersCleared": 3.25,
     "encountersPerDay": 4,
     "days": 8,
-    "ci": {"dayWinRate":{"point":0.625,"lo":0.30574239265377096,"hi":0.8631557152608771,"halfWidth":0.27870666130355304}}
+    "ci": {"dayWinRate":{"point":0.5,"lo":0.21521606069626764,"hi":0.7847839393037324,"halfWidth":0.28478393930373236}}
    }
   },
   {
@@ -14345,7 +14275,7 @@
    "class": "monk",
    "result": {
     "dayWinRate": 0.0,
-    "avgEncountersCleared": 0.375,
+    "avgEncountersCleared": 0.25,
     "encountersPerDay": 4,
     "days": 8,
     "ci": {"dayWinRate":{"point":0.0,"lo":0.0,"hi":0.3244075683414076,"halfWidth":0.1622037841707038}}

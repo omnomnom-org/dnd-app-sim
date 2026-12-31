@@ -34,6 +34,7 @@ final class MonsterFeatures {
             }
         }
         saves.atDeath().forEach(burst -> out.factories.add(() -> new MonsterTraits.DeathBurst(burst)));
+        saves.auras().forEach(aura -> out.factories.add(() -> aura));
         return out;
     }
 

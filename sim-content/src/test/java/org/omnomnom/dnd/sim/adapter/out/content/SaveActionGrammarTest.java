@@ -7,6 +7,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.omnomnom.dnd.sim.adapter.out.content.MonsterMechanicsGenerator.Damage;
 import org.omnomnom.dnd.sim.adapter.out.content.MonsterMechanicsGenerator.Row;
 import tools.jackson.databind.node.ObjectNode;
@@ -119,7 +121,7 @@ class SaveActionGrammarTest {
         // "The pit fiend emanates an aura in a 20foot Emanation", in the sentence before the save.
         assertThat(seed("pit-fiend", "Fear Aura")).hasToString(json("{'section':'trait','shape':'emanation','sizeFt':20,"
                 + "'onSuccess':'none','immuneOnSuccess':true,'onFail':[{'conditions':['frightened'],'until':'start-of-target-turn'}],"
-                + "'unsupported':'trigger'}"));
+                + "'aura':'unless-incapacitated'}"));
     }
 
     @Test
@@ -280,16 +282,22 @@ class SaveActionGrammarTest {
 
     @Test
     void anActionWithoutDamageOnAFailureIsNotPlayed() {
-        assertThat(seed("adult-bronze-dragon", "Repulsion Breath")).hasToString(json("{'section':'action','shape':'cone',"
+        String repulsion = CONE + "Failure: The target is pushed up to 60 feet %s and has the Prone condition.";
+        assertThat(invented(repulsion.formatted("in a direction of the dragon's choice"))).hasToString(json("{'section':'action','shape':'cone',"
                 + "'sizeFt':30,'onSuccess':'none','unread':['prone','forced-movement'],'unsupported':'no-damage'}"));
+        // The adult bronze dragon's Repulsion Breath is read to its last word, and that is something to play.
+        String played = json("{'section':'action','shape':'cone','sizeFt':30,'onSuccess':'none',"
+                + "'onFail':[{'move':{'way':'away','ft':60},'conditions':['prone']}]}");
+        assertThat(invented(repulsion.formatted("straight away from the dragon"))).hasToString(played);
+        assertThat(seed("adult-bronze-dragon", "Repulsion Breath")).hasToString(played);
     }
 
     @Test
     void damageThatOnlyComesOnLaterTurnsIsNotDealtByTheSave() {
         // "While Poisoned, the target takes 5 (1d10) Poison damage at the start of each of its turns."
         assertThat(seed("vrock", "Spores")).hasToString(json("{'section':'action','shape':'emanation','sizeFt':20,"
-                + "'onSuccess':'none','conditionalDamage':[0],'onFail':[{'conditions':['poisoned'],'repeat':true}],"
-                + "'unread':['poisoned','extra-damage'],'unsupported':'no-damage'}"));
+                + "'onSuccess':'none','conditionalDamage':[0],"
+                + "'onFail':[{'conditions':['poisoned'],'repeat':true,'damage':{'dice':'1d10','type':'poison'}}]}"));
         // "At the start of each of its turns, the Restrained target takes 21 (6d6) Thunder damage."
         assertThat(seed("djinni", "Create Whirlwind").path("conditionalDamage")).hasToString("[0]");
         // "... the creature takes 6 (1d12) Acid damage at the end of every 10 minutes unless ..."
@@ -405,7 +413,7 @@ class SaveActionGrammarTest {
     void anActionInTheMonstersOwnOrDestinationSpaceIsNotPlayed() {
         // "one Medium or smaller creature in the elemental's space"
         assertThat(seed("air-elemental", "Whirlwind")).hasToString(json("{'section':'action','onSuccess':'half',"
-                + "'unread':['prone','forced-movement'],'unsupported':'own-space'}"));
+                + "'onFail':[{'move':{'way':'away','ft':20},'conditions':['prone']}],'unsupported':'own-space'}"));
         // "Each creature whose space the centaur enters is targeted once by the following effect", before a save with no targets.
         assertThat(unsupported(seed("centaur-trooper", "Trampling Charge"))).isEqualTo(OWN_SPACE);
         // "each creature whose space the cube enters for the first time during this move"
@@ -429,7 +437,40 @@ class SaveActionGrammarTest {
         assertThat(seed("stone-giant", "Deflect Missile")).hasToString(json(
                 "{'section':'reaction','shape':'single','rangeFt':60,'onSuccess':'none','unsupported':'trigger'}"));
         assertThat(unsupported(invented("trait", "Constitution Saving Throw: DC 17, any creature that starts its turn in a 10-foot "
-                + "Emanation originating from the dragon. " + FIRE, FIRE_10))).isEqualTo(TRIGGER);
+                + "Emanation originating from the brazier. " + FIRE, FIRE_10))).isEqualTo(TRIGGER);
+    }
+
+    /** "Any creature that starts its turn in a 5-foot Emanation originating from the ghast": in those words, of a trait, around the monster itself. */
+    @Test
+    void anAuraThatATurnStartsInIsPlayed() {
+        String failure = "'onSuccess':'none','immuneOnSuccess':true,'onFail':[{'conditions':['%s'],'until':'start-of-target-turn'}],'aura':'always'";
+        assertThat(seed("ghast", "Stench")).hasToString(json("{'section':'trait','shape':'emanation','sizeFt':5," + failure.formatted("poisoned") + "}"));
+        assertThat(seed("sea-hag", "Vile Appearance")).hasToString(json("{'section':'trait','shape':'emanation','sizeFt':30,"
+                + failure.formatted("frightened") + ",'targetNeeds':'beast-or-humanoid-that-sees'}"));
+        String around = "Constitution Saving Throw: DC 17, any creature that starts its turn in a 10-foot Emanation originating from the dragon. ";
+        assertThat(invented("trait", around + FIRE, FIRE_10)).hasToString(json(
+                "{'section':'trait','shape':'emanation','sizeFt':10,'onSuccess':'none','aura':'always'}"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "Constitution Saving Throw: DC 17, any creature that starts its turn in a 10-foot Emanation originating from the brazier. ",
+        "Constitution Saving Throw: DC 17, any creature that enters or starts its turn in a 10-foot Emanation originating from the dragon. ",
+        "Constitution Saving Throw: DC 17, any creature that starts its turn in a 10-foot Emanation originating from the dragon while asleep. ",
+        "While it burns, the dragon smoulders. Constitution Saving Throw: DC 17, any creature that starts its turn in a 10-foot Emanation originating from the dragon. ",
+        "The dragon emanates an aura in a 20-foot Emanation. Wisdom Saving Throw: DC 17, any enemy that starts its turn in the aura. ",
+        "Wisdom Saving Throw: DC 17, any enemy that starts its turn in the aura. ",
+        "Wisdom Saving Throw: DC 17, any Elf that starts its turn within 30 feet of the dragon and can see the dragon's true form. "})
+    void anAuraInOtherWordsIsNotGuessed(String opening) {
+        ObjectNode read = invented("trait", opening + FIRE, FIRE_10);
+        assertThat(unsupported(read)).isNotNull();
+        assertThat(read.has("aura")).isFalse();
+    }
+
+    @Test
+    void onlyATraitIsAnAura() {
+        String around = "Constitution Saving Throw: DC 17, any creature that starts its turn in a 10-foot Emanation originating from the dragon. ";
+        assertThat(unsupported(invented("action", around + FIRE, FIRE_10))).isEqualTo(TRIGGER);
     }
 
     @Test
@@ -508,9 +549,10 @@ class SaveActionGrammarTest {
                 + "dragon.", FIRE_10);
         assertThat(pushed).hasToString(json(
                 "{'section':'action','shape':'cone','sizeFt':30,'onSuccess':'half','unread':['forced-movement']}"));
-        // "Success: The chain disappears.", once the overrides call the opening sentence scene-setting.
+        // "Success: The chain disappears." says nothing here, once the overrides call the opening sentence scene-setting.
         assertThat(seed("chain-devil", "Conjure Infernal Chain", opening -> true)).hasToString(json(
-                "{'section':'action','shape':'single','rangeFt':60,'onSuccess':'none','unread':['restrained','other']}"));
+                "{'section':'action','shape':'single','rangeFt':60,'onSuccess':'none',"
+                        + "'onFail':[{'conditions':['restrained'],'until':'end-of-source-turn'},{'move':{'way':'toward','ft':30}}]}"));
     }
 
     @Test
@@ -751,9 +793,13 @@ class SaveActionGrammarTest {
     }
 
     @Test
-    void aSecondFailureAndAFailureByFiveOrMoreAreRiders() {
+    void aSecondFailureIsTheSecondStageOfTheFirstAndAFailureByFiveOrMoreIsARider() {
         // "First Failure: ... the Restrained condition ... Second Failure: The target has the Petrified condition ..."
-        assertThat(unread(seed("gorgon", "Petrifying Breath"))).containsExactly("restrained", "petrified");
+        assertThat(unread(seed("gorgon", "Petrifying Breath"))).isEmpty();
+        assertThat(seed("gorgon", "Petrifying Breath").get("onFail"))
+                .hasToString("[{\"conditions\":[\"restrained\"],\"then\":{\"conditions\":[\"petrified\"]}}]");
+        // "If the medusa sees its reflection in the Cone, the medusa must make this save": there are no mirrors here.
+        assertThat(unsupported(seed("medusa", "Petrifying Gaze"))).isNull();
         // "Failure: ... the Poisoned condition for 1 hour. Failure by 5 or More: ... also has the Unconscious condition ..."
         assertThat(unread(seed("pseudodragon", "Sting"))).containsExactly("poisoned", "unconscious");
     }

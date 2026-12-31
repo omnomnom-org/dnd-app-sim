@@ -1,25 +1,30 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.core.Condition;
+import org.omnomnom.dnd.sim.domain.grid.GridMath;
 
 /**
- * What a hit, a failed save or a spell does to a creature beyond damage: the effect lands on it, and with it goes what
- * such an effect takes from its bearer at once, its concentration.
+ * What a hit, a failed save or a spell does to a creature beyond damage: it is pushed or pulled, the effect lands on it, and
+ * with it goes what such an effect takes from its bearer at once, its concentration.
  */
 final class Riders {
 
     private final Rolls rolls;
     private final Effects effects;
     private final Concentration concentration;
+    private final ForcedMovement forced;
 
-    Riders(Rolls rolls, Effects effects, Concentration concentration) {
+    Riders(Rolls rolls, Effects effects, Concentration concentration, ForcedMovement forced) {
         this.rolls = rolls;
         this.effects = effects;
         this.concentration = concentration;
+        this.forced = forced;
     }
 
     /**
@@ -53,45 +58,66 @@ final class Riders {
     /**
      * What a hit does beyond damage by the monster's stat block, in the stat block's order: to a target that is still
      * up, and to the monster itself whatever became of the target. What asks for a saving throw is not done on a success;
-     * all that a hit asks the same save for is decided by one roll.
+     * all that a hit asks the same save for is decided by one roll. A push or a pull comes before the rest of what the same
+     * sentence does.
      */
-    void onHit(Combatant attacker, Combatant target, AttackProfile attack) {
+    void onHit(Combatant attacker, Combatant target, AttackProfile attack, AttackSituation situation) {
         Map<Rider.Save, Boolean> saved = new HashMap<>();
-        for (Rider rider : attack.onHit()) {
+        List<Rider> riders = attack.onHit().stream().filter(rider -> rider.charge() == null || rider.charge().holds(situation)).toList();
+        for (Rider rider : riders) {
             Combatant bearer = rider.onAttacker() ? attacker : target;
             EffectSpec effect = rider.effect(attacker, attack.name(), bearer);
-            if (bearer.isConscious() && takesHold(attacker, bearer, effect)
-                    && !(rider.save() != null && saved.computeIfAbsent(rider.save(), save -> saves(attacker, target, attack, save)))) {
-                impose(bearer, effect);
+            boolean staysWithIt = bearer.isConscious() && staysWith(attacker, bearer, rider, effect);
+            if (bearer.isConscious() && (staysWithIt || rider.move() != null)
+                    && !(rider.save() != null && saved.computeIfAbsent(rider.save(), save -> saves(attacker, target, attack.name(), riders, save)))) {
+                carryOut(attacker, bearer, rider, staysWithIt ? effect : null);
             }
         }
     }
 
-    private boolean saves(Combatant attacker, Combatant target, AttackProfile attack, Rider.Save save) {
-        String label = attacker.id() + ":" + attack.name() + ":rider:" + target.id() + Rolls.SAVE_SUFFIX;
-        boolean conditionAtStake = attack.onHit().stream().filter(rider -> save.equals(rider.save())).anyMatch(Rider::weighsMoreThanARoll);
-        SavingThrow asked = SavingThrow.against(save.ability(), save.dc()).withConditionAtStake(conditionAtStake);
-        return rolls.save(label, target, asked, attack.name() + ":rider:" + attacker.id()).success();
+    /** @param effect what stays with {@code bearer}; null when nothing does */
+    private void carryOut(Combatant source, Combatant bearer, Rider rider, EffectSpec effect) {
+        if (rider.move() != null) {
+            forced.move(bearer, source, rider.move());
+        }
+        if (effect != null) {
+            impose(bearer, effect);
+        }
     }
 
-    /** What a save action does beyond damage to each creature that failed its save and is still up. */
-    void onFailedSave(Combatant victim, Combatant user, SaveAction action) {
-        for (Rider rider : action.onFail()) {
-            EffectSpec effect = rider.effect(user, action.name(), victim);
-            if (takesHold(user, victim, effect)) {
-                impose(victim, effect);
+    private boolean saves(Combatant attacker, Combatant target, String attack, List<Rider> riders, Rider.Save save) {
+        String label = attacker.id() + ":" + attack + ":rider:" + target.id() + Rolls.SAVE_SUFFIX;
+        boolean conditionAtStake = riders.stream().filter(rider -> save.equals(rider.save())).anyMatch(Rider::weighsMoreThanARoll);
+        SavingThrow asked = SavingThrow.against(save.ability(), save.dc()).withConditionAtStake(conditionAtStake);
+        return rolls.save(label, target, asked, attack + ":rider:" + attacker.id()).success();
+    }
+
+    /**
+     * What a save action does beyond damage to the creatures that failed their save and are still up, one after the other in this
+     * order. They are pushed at the same time, so that none is in the way of one that comes from behind it: with an action that
+     * pushes, those farthest from its user come first.
+     */
+    void onFailedSave(List<Combatant> victims, Combatant user, SaveAction action) {
+        boolean pushes = action.onFail().stream().map(Rider::move).anyMatch(move -> move != null && move.way() == ForcedMove.Way.AWAY);
+        List<Combatant> inTurn = pushes
+                ? victims.stream().sorted(Comparator.comparingInt(v -> -GridMath.stepDistance(user.position(), v.position()))).toList()
+                : victims;
+        for (Combatant victim : inTurn) {
+            for (Rider rider : action.onFail()) {
+                EffectSpec effect = rider.effect(user, action.name(), victim);
+                carryOut(user, victim, rider, staysWith(user, victim, rider, effect) ? effect : null);
             }
         }
     }
 
     /**
-     * Whether the effect can come upon {@code bearer} at all: something of it is left after the creature's immunities;
+     * Whether the effect can come upon {@code bearer} at all: there is one, and something of it is left after the creature's immunities;
      * and, for a grip, the attack or action has a limb free. A hit with an attack all of whose limbs hold somebody deals
      * its damage and holds nobody. (Seizing with a free limb what it holds already is the same effect come again: it
      * changes nothing and takes no second limb.)
      */
-    private boolean takesHold(Combatant source, Combatant bearer, EffectSpec effect) {
-        if (!bearer.effects().takes(effect)) {
+    private boolean staysWith(Combatant source, Combatant bearer, Rider rider, EffectSpec effect) {
+        if (!rider.leavesAnEffect() || !bearer.effects().takes(effect)) {
             return false;
         }
         Limits.Hold hold = effect.limits().hold();

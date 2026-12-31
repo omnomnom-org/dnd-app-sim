@@ -6,6 +6,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
 import java.util.regex.MatchResult;
@@ -13,6 +14,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.omnomnom.dnd.sim.adapter.out.content.MonsterMechanicsGenerator.Damage;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction.TargetState;
+import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.Aura;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.JsonNodeFactory;
 import tools.jackson.databind.node.ObjectNode;
@@ -31,7 +33,8 @@ import tools.jackson.databind.node.ObjectNode;
  * (a failed save deals none at once, or the seed has no damage row, and not every sentence about what it does instead
  * was read), {@code grappled} (it targets
  * creatures the monster has grappled or swallowed, and says more about them than that), {@code own-space} (creatures in its own or its destination space),
- * {@code trigger} (it happens in response to something, other than the monster's death, which {@code onDeath} says), {@code target-condition} (the target must already be in some
+ * {@code trigger} (it happens in response to something, other than the monster's death, which {@code onDeath} says, and than a turn that
+ * starts in an aura of it, which {@code aura} says), {@code target-condition} (the target must already be in some
  * state, other than the two below) and {@code preamble} (the monster moves first). Two more reasons are only ever set by the overrides file, on a
  * row that reads as playable: {@code shape} and {@code sequence}.
  *
@@ -123,6 +126,7 @@ final class SaveActionGrammar {
     private static final Pattern WITHIN = Pattern.compile("within (\\d+) feet");
     private static final String ONE = "one ";
     private static final String SINGLE = "single";
+    private static final String EMANATION_SHAPE = "emanation";
     private static final String THAT_POINT = "centered on that point";
     private static final String OTHER = "other";
     private static final String TRAIT = "trait";
@@ -208,6 +212,37 @@ final class SaveActionGrammar {
         }
     }
 
+    /**
+     * An aura that a creature saves against when it starts its turn in it, as the three texts of the seed put it.
+     *
+     * @param radiusFt how far from the monster it reaches
+     * @param needs what the creature has to be; null when it can be any
+     */
+    private record Around(Aura aura, int radiusFt, TargetState needs) {
+
+        static Optional<Around> of(String slug, Parts parts) {
+            String it = EffectGrammar.namesOf(slug);
+            Matcher inIt = Pattern.compile("any creature that starts its turn in a (\\d+)-foot Emanation originating from the " + it).matcher(parts.targets());
+            if (inIt.matches() && parts.opening().isEmpty()) {
+                return Optional.of(new Around(Aura.ALWAYS, feet(inIt.toMatchResult(), 1), null));
+            }
+            Matcher emanates = Pattern.compile("The " + it + " emanates an aura in a (\\d+)-?foot Emanation while it doesn't have the Incapacitated condition\\.")
+                    .matcher(parts.opening());
+            if (emanates.matches() && parts.targets().equals("any enemy that starts its turn in the aura")) {
+                return Optional.of(new Around(Aura.UNLESS_INCAPACITATED, feet(emanates.toMatchResult(), 1), null));
+            }
+            Matcher seen = Pattern.compile("any Beast or Humanoid that starts its turn within (\\d+) feet of the " + it + " and can see the " + it + "'s true form")
+                    .matcher(parts.targets());
+            return seen.matches() && parts.opening().isEmpty()
+                    ? Optional.of(new Around(Aura.ALWAYS, feet(seen.toMatchResult(), 1), TargetState.BEAST_OR_HUMANOID_THAT_SEES))
+                    : Optional.empty();
+        }
+
+        Landing landing() {
+            return new Landing(EMANATION_SHAPE, radiusFt, 0, 0);
+        }
+    }
+
     /** The parts of a row's text: the opening, who makes the save, and each clause by its heading. */
     private record Parts(String opening, String targets, Map<String, String> clauses) {
         String clause(String heading) {
@@ -221,7 +256,7 @@ final class SaveActionGrammar {
      */
     private record Wording(
             Pattern targetSeesIt, Pattern itSees, Pattern onlyAShape, Pattern point, Pattern aimsAtAPoint, Pattern notAgain,
-            Pattern immune, Pattern explodes, Pattern held) {
+            Pattern immune, Pattern explodes, Pattern held, Pattern mirror) {
 
         static Wording of(String slug) {
             String it = EffectGrammar.namesOf(slug);
@@ -239,7 +274,8 @@ final class SaveActionGrammar {
                     Pattern.compile("The " + it + " can't take this action again until the start of its next turn\\."),
                     Pattern.compile("The target is immune to this " + it + "'s ([A-Za-z' -]+?) for (?:the next )?24 hours\\."),
                     Pattern.compile("The " + it + " explodes when it dies\\."),
-                    Pattern.compile("^((?:one|each) creature(?: within \\d+ feet)?)(?: that is Charmed or)? Grappled by the " + it + "$"));
+                    Pattern.compile("^((?:one|each) creature(?: within \\d+ feet)?)(?: that is Charmed or)? Grappled by the " + it + "$"),
+                    Pattern.compile("\\. If the " + it + " sees its reflection in the Cone, the " + it + " must make this save$"));
         }
     }
 
@@ -297,22 +333,33 @@ final class SaveActionGrammar {
                 new Beyond(said.get(3), false));
         List<Integer> conditional = conditionalDamage(where, failure.substring(0, dealtEnd), later, seedDamage);
         boolean dealsDamage = conditional.size() < seedDamage.size();
-        // What a plain failure does is read into effects; what is left of it, and all the rest, is only labelled.
-        EffectGrammar.Reading onFailure = EffectGrammar.read(slug, said.get(0));
+        // What a plain failure does is read into effects, and what a second one does after it, as the second stage of it. What
+        // is left of the two, and all the rest, is only labelled.
+        String failures = said.get(1).isEmpty() ? said.get(0) : said.get(0) + " " + SECOND_FAILURE + ": " + said.get(1);
+        EffectGrammar.Reading onFailure = EffectGrammar.read(slug, failures);
         List<String> unread = new ArrayList<>(List.of(String.join(" ", onFailure.unread())));
-        unread.addAll(said.subList(1, said.size()));
+        unread.addAll(said.subList(2, said.size()));
         unread.removeIf(part -> SAYS_NOTHING.matcher(part).matches() || EffectGrammar.saysNothingHere(slug, part));
         if (dealsDamage) {
             unread.stream().filter(part -> SCALES_OR_REPEATS.matcher(part).find()).findFirst().ifPresent(part -> {
                 throw new IllegalStateException("cannot read what " + where + " says of how much or how often: " + part);
             });
         }
-        Needs needs = Needs.of(parts.targets(), wording);
+        Around around = section.equals(TRAIT) ? Around.of(slug, parts).orElse(null) : null;
+        Needs needs = around != null ? new Needs(around.needs(), parts.targets()) : Needs.of(parts.targets(), wording);
         Landing named = landing(where, parts, wording);
         boolean doesSomething = dealsDamage || !onFailure.effects().isEmpty() && unread.isEmpty();
         boolean onDeath = section.equals(TRAIT) && wording.explodes().matcher(parts.opening()).matches();
-        String unsupported = doesSomething ? whyNotPlayable(where, section, parts, needs, wording, sceneSetting) : "no-damage";
-        Landing landing = unsupported == null && needs.heldAtNoDistance() ? amongTheHeld(where, needs, holdReachFt) : named;
+        String unsupported = "no-damage";
+        if (doesSomething) {
+            unsupported = around != null ? null : whyNotPlayable(where, section, parts, needs, wording, sceneSetting);
+        }
+        Landing landing = named;
+        if (unsupported == null && around != null) {
+            landing = around.landing();
+        } else if (unsupported == null && needs.heldAtNoDistance()) {
+            landing = amongTheHeld(where, needs, holdReachFt);
+        }
 
         ObjectNode out = JSON.objectNode();
         out.put(SaveActionsReader.SECTION, section);
@@ -345,6 +392,8 @@ final class SaveActionGrammar {
             out.put(SaveActionsReader.UNSUPPORTED, unsupported);
         } else if (onDeath) {
             out.put(SaveActionsReader.ON_DEATH, true);
+        } else if (around != null) {
+            out.put(SaveActionsReader.AURA, around.aura().code());
         }
         if (unsupported == null && needs.state() != null) {
             out.put(SaveActionsReader.TARGET_NEEDS, needs.state().code());
@@ -528,7 +577,7 @@ final class SaveActionGrammar {
         if (holdReachFt <= 0) {
             throw new IllegalStateException(where + " is about creatures the monster holds, and none of its attacks takes hold");
         }
-        return needs.targets().startsWith(ONE) ? new Landing(SINGLE, 0, 0, holdReachFt) : new Landing("emanation", holdReachFt, 0, 0);
+        return needs.targets().startsWith(ONE) ? new Landing(SINGLE, 0, 0, holdReachFt) : new Landing(EMANATION_SHAPE, holdReachFt, 0, 0);
     }
 
     /** Every area a text names. */
@@ -536,7 +585,7 @@ final class SaveActionGrammar {
         List<Landing> out = new ArrayList<>();
         CONE.matcher(text).results().forEach(m -> out.add(new Landing("cone", feet(m, 1), 0, 0)));
         LINE.matcher(text).results().forEach(m -> out.add(new Landing("line", feet(m, 1), feet(m, 2), 0)));
-        EMANATION.matcher(text).results().forEach(m -> out.add(new Landing("emanation", feet(m, 1), 0, 0)));
+        EMANATION.matcher(text).results().forEach(m -> out.add(new Landing(EMANATION_SHAPE, feet(m, 1), 0, 0)));
         SPHERE.matcher(text).results().forEach(m -> out.add(new Landing("sphere", feet(m, 1), 0, pointRangeFt(where, parts, wording))));
         return out;
     }
@@ -583,7 +632,7 @@ final class SaveActionGrammar {
         if (!onDeath && actsFirst(where, parts, wording, sceneSetting)) {
             return "preamble";
         }
-        String core = targets;
+        String core = wording.mirror().matcher(targets).replaceAll(""); // there are no mirrors here
         for (Pattern aside : NOT_A_CONDITION) {
             core = aside.matcher(core).replaceAll("");
         }

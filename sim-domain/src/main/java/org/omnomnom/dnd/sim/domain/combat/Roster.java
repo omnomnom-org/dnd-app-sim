@@ -11,6 +11,9 @@ import org.omnomnom.dnd.sim.domain.grid.GridMath;
 /**
  * Read-only queries over an encounter's combatants. It wraps the encounter's live list rather than copying it, so it
  * always reflects the current state, and every result keeps the list's order (which seeded results depend on).
+ *
+ * <p>Whoever is asked for as "conscious" here is in the fight ({@link Combatant#isInTheFight}): a creature turned to stone for
+ * good is among the fallen.
  */
 final class Roster {
 
@@ -25,32 +28,40 @@ final class Roster {
     }
 
     boolean anyConscious(Side side) {
-        return combatants.stream().anyMatch(c -> c.side() == side && c.isConscious());
+        return combatants.stream().anyMatch(c -> c.side() == side && c.isInTheFight());
     }
 
     /** Conscious combatants on the other side from {@code self}. */
     List<Combatant> consciousOpponents(Combatant self) {
-        return combatants.stream().filter(c -> c.side() != self.side() && c.isConscious()).toList();
+        return combatants.stream().filter(c -> c.side() != self.side() && c.isInTheFight()).toList();
+    }
+
+    /** Those of the conscious opponents that {@code self} can turn on: not one that has charmed it. */
+    List<Combatant> opponentsToFight(Combatant self) {
+        return combatants.stream().filter(c -> c.side() != self.side() && c.isInTheFight() && !self.isCharmedBy(c)).toList();
     }
 
     /** Conscious combatants on {@code self}'s side, not counting {@code self}. */
     List<Combatant> consciousAllies(Combatant self) {
-        return combatants.stream().filter(c -> c.side() == self.side() && c.isConscious() && c != self).toList();
+        return combatants.stream().filter(c -> c.side() == self.side() && c.isInTheFight() && c != self).toList();
     }
 
     /** The conscious combatants on {@code self}'s side, {@code self} among them, in roster order. */
     List<Combatant> consciousSide(Combatant self) {
-        return combatants.stream().filter(c -> c.side() == self.side() && c.isConscious()).toList();
+        return combatants.stream().filter(c -> c.side() == self.side() && c.isInTheFight()).toList();
     }
 
-    /** The opponents of {@code self} that lie at 0 Hit Points and are not dead, in roster order. */
+    /** The opponents of {@code self} that lie at 0 Hit Points or are of stone, and are not dead, in roster order. */
     List<Combatant> fallenOpponents(Combatant self) {
-        return combatants.stream().filter(c -> c.side() != self.side() && c.isDying()).toList();
+        return combatants.stream().filter(c -> c.side() != self.side() && c.isAlive() && !c.isInTheFight()).toList();
     }
 
-    /** Allies of {@code self} that are not dead (a dying ally can still be healed), not counting {@code self}. */
+    /**
+     * Allies of {@code self} that are not dead (a dying ally can still be healed) nor turned to stone for good (no heal brings
+     * one back), not counting {@code self}.
+     */
     List<Combatant> livingAllies(Combatant self) {
-        return combatants.stream().filter(c -> c.side() == self.side() && c.isAlive() && c != self).toList();
+        return combatants.stream().filter(c -> c.side() == self.side() && c.isAlive() && !c.isStoneForGood() && c != self).toList();
     }
 
     /** An ally of {@code attacker} (not itself) that can act ({@link Conditions#canAct}) is within 5 ft of {@code target}. */
@@ -109,7 +120,7 @@ final class Roster {
     /** Conscious opponents of {@code self} within {@code radiusFt} of {@code origin}. */
     List<Combatant> consciousOpponentsWithin(Combatant self, Cell origin, int radiusFt) {
         return combatants.stream()
-                .filter(c -> c.side() != self.side() && c.isConscious() && GridMath.distanceFt(origin, c.position(), cellFt) <= radiusFt)
+                .filter(c -> c.side() != self.side() && c.isInTheFight() && GridMath.distanceFt(origin, c.position(), cellFt) <= radiusFt)
                 .toList();
     }
 }

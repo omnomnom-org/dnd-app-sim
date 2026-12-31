@@ -44,12 +44,23 @@ class StatusEffectsImmunityTest {
 
         assertThat(effects.apply(EffectSpec.of("src", "Bite", Ending.OPEN, Condition.POISONED, Condition.BLINDED), 0))
                 .containsExactly(Condition.BLINDED);
-        effects.apply(EffectSpec.of("src", "Slime", Ending.OPEN, Condition.POISONED)
-                .limiting(Limits.NONE.withSpeed(Limits.Speed.ZERO)), 0);
-
         assertThat(effects.has(Condition.POISONED)).isFalse();
-        assertThat(effects.active()).hasSize(2);
-        assertThat(effects.slowed(30)).isZero();
+    }
+
+    /** "While Poisoned, the target can't regain Hit Points": what else an effect does, it does to those that have its condition. */
+    @Test
+    void whatAConditionBringsWithItIsNothingToACreatureThatCannotHaveIt() {
+        StatusEffects effects = new StatusEffects(Set.of(Condition.POISONED));
+        effects.apply(EffectSpec.of("src", "Slime", Ending.OPEN, Condition.POISONED)
+                .limiting(Limits.NONE.withSpeed(Limits.Speed.ZERO).withoutHealing()), 0);
+        assertThat(effects.active()).isEmpty();
+        assertThat(effects.slowed(30)).isEqualTo(30);
+
+        effects.apply(EffectSpec.of("src", "Slime", Ending.OPEN, Condition.POISONED, Condition.BLINDED)
+                .limiting(Limits.NONE.withSpeed(Limits.Speed.ZERO)), 0);
+        assertThat(effects.slowed(30)).as("a condition of it is left").isZero();
+        effects.apply(EffectSpec.of("src", "Web", Ending.OPEN).limiting(Limits.NONE.withoutHealing()), 0);
+        assertThat(effects.keepsFromHealing()).as("it goes with no condition").isTrue();
     }
 
     @Test

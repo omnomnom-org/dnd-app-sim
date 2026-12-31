@@ -121,7 +121,7 @@ the reason new behaviour had to be switched on by data only the service's monste
 | --- | --- | --- | --- |
 | `EncounterGoldenTest` | `scenarios.json` | `golden/encounters.json` | 9 hand-written fights, event for event (874 events, all 18 kinds the TypeScript engine has, `dash` and `condition`), and every final state |
 | `SweepGoldenTest` | `sweep.json.gz` | `golden/sweep.json` | 360 generated fights (14,841 events): rounds, winner, number of events and a SHA-256 of each fight |
-| `BuildSweepGoldenTest` | `build-sweep.json.gz` | `golden/build-sweep.json` | 220 chosen fights of content-built combatants (11,137 events, all 22 kinds), the same way; every hero is a legal character |
+| `BuildSweepGoldenTest` | `build-sweep.json.gz` | `golden/build-sweep.json` | 220 chosen fights of content-built combatants (11,232 events, all 22 kinds), the same way; every hero is a legal character |
 | `EvaluatorGoldenTest` | `eval-input.json` | `golden/eval.json` | the solo and party evaluators for 48 heroes, one of each class at each checkpoint level: every metric, interval and run count |
 | `OptimizerGoldenTest` | `opt-input.json` | `golden/opt.json` | 90 chains of genome operators, 192 builds through the solo evaluator, the NSGA-II sort and crowding cores on 6 sets of points, six NSGA-II runs with their reports, the adventuring day for the 192 builds, the anchor |
 | `LibraryGoldenTest` | none: the rule | `golden/libraries.json` | the budget table, the roster with each monster's kind, the three maps as they are laid out (size, terrain, start cells), and every scenario of the solo and party libraries at the four checkpoint levels for parties of one to six, with the day's fights ([scenarios.md](scenarios.md)) |
@@ -146,7 +146,7 @@ the reason new behaviour had to be switched on by data only the service's monste
   martial arts, stunning strike, Dark One's Blessing, Hunter's Mark, aura, Colossus Slayer), the spell catalog, the six reference
   fillers and compiled SRD monsters, driven by the tactical AI. A changed AC, hit-point total, slot count or feature rider anywhere
   diverges a fight. The monsters bring Multiattack routines, legendary options, save actions and Recharge rolls into these fights
-  (252 `ability`, 127 `recharge` and 148 `legendary` events; another 132 `ability` events are a rogue's Steady Aim). A druid takes
+  (283 `ability`, 135 `recharge` and 156 `legendary` events; another 132 `ability` events are a rogue's Steady Aim). A druid takes
   no form in them: a fight is cut off after four rounds, and until then it has a slot left. The evaluators and the optimizer play
   its form. **Every hero is a legal character as it is written**: the 395 heroes are genomes drawn by `Genomes.randomGenome`, and
   `BuildSweepGoldenTest` asserts that each equals its own repair. (Until the scenarios package the sweep held recipes compiled as
@@ -389,7 +389,8 @@ saving throw for damage, area shapes on the grid, Recharge and uses a day, legen
 choice between a save action and attacks, the `ability` and `recharge` events) are done, and of phase 3 what a hit
 and a failed save do beyond damage (conditions with a source and an ending, holds and escapes, the `condition` event;
 rules version 5), the traits and reactions many stat blocks share, with monsters that die at 0 Hit Points (rules version
-7), and save actions inside a Multiattack, charges, rampages and teleports (rules version 9); see
+7), save actions inside a Multiattack, charges, rampages and teleports (rules version 9), and effects in two stages,
+what a charge adds to a hit, pushes and pulls, damage that goes on and the auras a turn starts in (rules version 12); see
 [monster-fidelity.md](monster-fidelity.md) for the rest of phases 3 and 4. The first package of
 hero correctness (ability scores,
 armor and its legality, class numbers, legal spell packages, the fillers) is done; see

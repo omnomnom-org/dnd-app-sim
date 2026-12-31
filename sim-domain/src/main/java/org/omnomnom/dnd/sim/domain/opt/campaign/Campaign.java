@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.IntToLongFunction;
 import java.util.function.UnaryOperator;
 import org.omnomnom.dnd.sim.domain.ai.TacticalPolicy;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
@@ -77,19 +78,29 @@ public final class Campaign {
         return new Result(days > 0 ? (double) wins / days : 0, Stats.mean(cleared), perDay, days, Stats.wilsonInterval(wins, days));
     }
 
-    /** One day: a fresh hero runs the scenarios in order, resting briefly between them, until one is not cleared. */
+    /** One day of a fresh hero: how many of its fights it cleared. */
     private static int playDay(Genome genome, MartialCatalog catalog, int day, Long seed) {
-        List<Scenario> scenarios = catalog.dayScenarios();
         Combatant hero = Genomes.build(genome, catalog, SoloEvaluator.HERO_ID);
         HitDice hitDice = new HitDice(hero.level(), catalog.classByName(genome.classSlug()).hitDieSides(),
                 new LabeledRandom(seedOf(seed, day)).stream(HIT_DICE));
+        return clearedInOrder(hero, hitDice, catalog.dayScenarios(), i -> seedFor(seed, day, i));
+    }
+
+    /**
+     * The hero runs the scenarios in order, resting briefly between them, until one is not cleared: the day ends when it falls, is
+     * turned to stone or fails to clear a fight, and there is no rest after that.
+     *
+     * @param seeds what each fight is seeded with, by its place in the day
+     * @return how many it cleared
+     */
+    static int clearedInOrder(Combatant hero, HitDice hitDice, List<Scenario> scenarios, IntToLongFunction seeds) {
         int clearedCount = 0;
-        for (int i = 0; i < scenarios.size(); i++) {
-            if (i > 0) {
-                rest(hero, hitDice, i == scenarios.size() - 1);
+        for (Scenario scenario : scenarios) {
+            if (clearedCount > 0) {
+                rest(hero, hitDice, clearedCount == scenarios.size() - 1);
             }
-            if (!clears(hero, scenarios.get(i), seedFor(seed, day, i))) {
-                break; // the day ends when the hero falls or fails to clear a fight
+            if (!clears(hero, scenario, seeds.applyAsLong(clearedCount))) {
+                break;
             }
             clearedCount++;
         }
@@ -131,7 +142,7 @@ public final class Campaign {
                 .sink(EventSink.NOOP)
                 .build()
                 .run(SoloEvaluator.ROUND_CAP);
-        return res.winner() == Side.PARTY && hero.isConscious();
+        return res.winner() == Side.PARTY && hero.isInTheFight();
     }
 
     /**

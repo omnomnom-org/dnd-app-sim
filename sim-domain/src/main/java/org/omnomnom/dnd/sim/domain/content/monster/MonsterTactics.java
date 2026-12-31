@@ -47,8 +47,8 @@ final class MonsterTactics {
     }
 
     /**
-     * The ways the monster may spend its Attack action: one routine per Multiattack alternative, then one single
-     * attack with whichever attacks no Multiattack uses (a giant that makes two melee attacks can still throw one
+     * The ways the monster may spend its Attack action: one routine per Multiattack alternative, each followed by those in which
+     * one use takes the place of several of its attacks, then one single attack with whichever attacks no Multiattack uses (a giant that makes two melee attacks can still throw one
      * rock). A monster without Multiattack gets that single attack alone; one without attacks gets nothing.
      */
     List<AttackRoutine> routines() {
@@ -61,7 +61,9 @@ final class MonsterTactics {
             }
             List<AttackRoutine.Slot> slots = slotsOf(routine, used);
             if (!slots.isEmpty()) {
-                out.add(new AttackRoutine(withReplacements(slots, used)));
+                List<AttackRoutine.Slot> replaceable = withReplacements(slots, used);
+                out.add(new AttackRoutine(replaceable));
+                out.addAll(withOneForSeveral(replaceable, used));
             }
         }
         mechanics.replacements().forEach(r -> noteAbilities(r.abilities()));
@@ -95,11 +97,33 @@ final class MonsterTactics {
     /** The slots with every attack and save action a replacement allows added to those it may replace. */
     private List<AttackRoutine.Slot> withReplacements(List<AttackRoutine.Slot> slots, Set<String> used) {
         List<AttackRoutine.Slot> out = new ArrayList<>(slots);
-        for (MonsterMechanics.Replacement replacement : mechanics.replacements()) {
+        for (MonsterMechanics.Replacement replacement : mechanics.replacements().stream().filter(r -> r.count() <= 1).toList()) {
             List<AttackProfile> attacks = resolve(replacement.attacks(), used);
             List<SaveAction> uses = played(replacement.abilities());
             if (!attacks.isEmpty() || !uses.isEmpty()) {
                 widen(out, replacement, attacks, uses);
+            }
+        }
+        return out;
+    }
+
+    /** "It can replace two attacks with a use of Sleep Breath": a routine of its own, with one part in the place of the two weakest. */
+    private List<AttackRoutine> withOneForSeveral(List<AttackRoutine.Slot> slots, Set<String> used) {
+        List<AttackRoutine> out = new ArrayList<>();
+        for (MonsterMechanics.Replacement replacement : mechanics.replacements().stream().filter(r -> r.count() > 1).toList()) {
+            List<AttackProfile> attacks = resolve(replacement.attacks(), used);
+            List<SaveAction> uses = played(replacement.abilities());
+            Set<Integer> givenUp = weakest(slots, replacement.count());
+            if (givenUp.size() == replacement.count() && (!attacks.isEmpty() || !uses.isEmpty())) {
+                List<AttackRoutine.Slot> parts = new ArrayList<>();
+                for (int i = 0; i < slots.size(); i++) {
+                    if (!givenUp.contains(i)) {
+                        parts.add(slots.get(i));
+                    } else if (i == Collections.min(givenUp)) {
+                        parts.add(new AttackRoutine.Slot(attacks, uses));
+                    }
+                }
+                out.add(new AttackRoutine(parts));
             }
         }
         return out;

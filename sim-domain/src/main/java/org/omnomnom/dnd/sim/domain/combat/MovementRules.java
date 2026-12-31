@@ -89,7 +89,8 @@ final class MovementRules {
     /**
      * The opponents that would strike at {@code mover} if it walked out of their reach now, in roster order: each
      * one that can take a reaction (so is conscious and not Incapacitated), has not used its reaction this round and
-     * has a melee attack. Every walk provokes; a teleport is not a walk and never asks.
+     * has a melee attack. One that the mover has charmed is not among them. Every walk provokes; a teleport is not a walk and
+     * never asks.
      *
      * <p>Whatever lets a creature move without provoking belongs here, as a reason for this list to be empty or shorter: a
      * feature of the mover's (Agile), and later Disengage and Flyby.
@@ -100,7 +101,7 @@ final class MovementRules {
         }
         List<Threat> threats = new ArrayList<>();
         ctx.roster().forEach(other -> {
-            if (other.side() != mover.side() && ctx.reactions().available(other) && Conditions.canReact(other)) {
+            if (other.side() != mover.side() && ctx.reactions().available(other) && Conditions.canReact(other) && !other.isCharmedBy(mover)) {
                 opportunityWeapon(other, mover).ifPresent(weapon -> threats.add(new Threat(other, weapon)));
             }
         });

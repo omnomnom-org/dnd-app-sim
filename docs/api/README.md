@@ -98,11 +98,11 @@ until the D1 report store lands.
   Incapacitated. Everything it sustained ended with it. A spell that runs out by itself logs nothing.
 - A creature that gains or loses a condition logs a `condition` event: `target`, `condition`, `source` (whose effect it
   is), `cause` and `applied`. When it is gained the cause is the name of the attack, action, spell or feature; when it
-  is lost, `ended`, `saved`, `stood-up`, `escaped`, `let-go` or `damage`. Whoever adds and removes the conditions of
-  these events has the ones the creature has; a creature at 0 Hit Points is Unconscious without one (`down` says so).
-  Limits that are no condition (a slowed Speed, no Reactions) log nothing. For an attack made on a creature's own turn
-  and for an `ability` the conditions follow the event; for a `spell`, an `opportunity` attack and a `legendary` attack
-  they come before it, as `down` and `death` do.
+  is lost, `ended`, `saved`, `stood-up`, `escaped`, `let-go`, `damage` or `woken`. Whoever adds and removes the
+  conditions of these events has the ones the creature has; a creature at 0 Hit Points is Unconscious without one
+  (`down` says so). Limits that are no condition (a slowed Speed, no Reactions) log nothing. For an attack made on a
+  creature's own turn and for an `ability` the conditions follow the event; for a `spell`, an `opportunity` attack and a
+  `legendary` attack they come before it, as `down` and `death` do.
 - A held creature that spends its action to break free logs an `ability` event named `Escape` with 0 `targets` and 0
   `damage`; if it comes off, `condition` events with the cause `escaped` follow.
 - A rogue that takes Steady Aim logs an `ability` event of that name at the cost `bonus-action`, with 0 `targets` and 0
@@ -129,6 +129,16 @@ until the D1 report store lands.
   the movement of that turn: the walk after it, all its `move` events together, may cost up to one and a half times the Speed (the
   xorn: twice), and after a `Charge` and a `dash` up to two and a half times (the xorn: three times). A Recharge that such a move
   spends is rolled for with `recharge` events as any other.
+- **Longer effects** (since rules version 12). A creature that wakes a sleeping ally logs an `ability` event named
+  `Wake` at the cost `action`, with 0 `targets` and 0 `damage`; the `condition` events with the cause `woken` follow.
+  **Damage that goes on** (a poison, an infernal wound) is an `ability` event at the start of the turn of the creature
+  that bears it: the `source` is whoever caused it, the name that of the attack or action it came with, the cost `none`,
+  1 in `targets`, and `damage` and `taken` as for any other damage; a wound that costs Hit Points without damage has those the
+  creature lost in both. It follows what it caused (`down`, `death`, `deathSave`), and for
+  a creature that lies at 0 Hit Points it is 0 and 0, as for an area. **An aura that a turn starts in** (`Stench`, `Fear
+  Aura`, `Vile Appearance`) logs one such event for each creature that saves against it, with 0 `damage`. **A push or a
+  pull** is a `move` of the creature that is moved, with `costFt` 0 and its whole path; it comes before the conditions
+  of the same sentence, and nobody strikes at the creature on its way.
 - A monster dies when it drops to 0 Hit Points (rules version 7): `down` and `death` come together, and no `deathSave` of
   a monster is ever logged. A hero still rolls.
 - An area that deals damage (a spell with an area, a breath, an emanation) also hurts the opponents that lie in it at

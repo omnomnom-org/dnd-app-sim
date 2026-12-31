@@ -31,10 +31,16 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
     /** What an attempt to break free is called in the log. */
     static final String ESCAPE = "Escape";
 
+    /** What waking an ally is called in the log. */
+    static final String WAKE = "Wake";
+
+    private static final int WAKING_REACH_FT = 5;
+
     /** The parts of a fight that carry out what a turn, a legendary action or the round asks for. */
     record Resolvers(
             FightContext ctx, WeaponAttackResolver weapons, MovementResolver movement, SpellResolver spells,
-            SaveActionResolver saveActions, SpecialMoves specialMoves, Effects effects, Concentration concentration) {
+            SaveActionResolver saveActions, SpecialMoves specialMoves, Effects effects, Concentration concentration,
+            StartOfTurn startOfTurn) {
 
         /** Wire the parts together over one fight's shared context. */
         static Resolvers create(FightContext ctx) {
@@ -42,13 +48,13 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
             Effects effects = new Effects(ctx, rolls);
             Concentration concentration = new Concentration(ctx, rolls, effects);
             DamageApplier applier = new DamageApplier(ctx, rolls, concentration, effects);
-            Riders riders = new Riders(rolls, effects, concentration);
+            Riders riders = new Riders(rolls, effects, concentration, new ForcedMovement(ctx, effects));
             SaveActionResolver saveActions = new SaveActionResolver(ctx, rolls, applier, riders);
             applier.atDeath(saveActions::useAtDeath);
             WeaponAttackResolver weapons = new WeaponAttackResolver(ctx, rolls, applier, riders);
             MovementResolver movement = new MovementResolver(ctx, weapons, effects);
             return new Resolvers(ctx, weapons, movement, new SpellResolver(ctx, rolls, applier, riders, effects),
-                    saveActions, new SpecialMoves(ctx, movement, weapons, saveActions), effects, concentration);
+                    saveActions, new SpecialMoves(ctx, movement, weapons, saveActions), effects, concentration, new StartOfTurn(ctx, applier, saveActions));
         }
     }
 
@@ -73,7 +79,7 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
 
     @Override
     public List<Combatant> enemies() {
-        return resolvers.ctx().roster().consciousOpponents(self);
+        return resolvers.ctx().roster().opponentsToFight(self);
     }
 
     @Override
@@ -139,6 +145,19 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
         return free;
     }
 
+    /** It is logged as the use of an ability, and the conditions the ally loses follow. */
+    @Override
+    public boolean wake(Combatant ally) {
+        boolean beside = ally != self && ally.side() == self.side() && resolvers.ctx().distanceFt(self, ally) <= WAKING_REACH_FT;
+        if (!canAct() || !resources.action || !beside || !ally.canBeWoken()) {
+            return false;
+        }
+        resources.spendAction();
+        resolvers.ctx().log(CombatEvent.AbilityUse.harmless(self.id(), WAKE, SaveAction.Cost.ACTION.code()));
+        resolvers.effects().wake(ally);
+        return true;
+    }
+
     /**
      * What the creature just did may have ended what gave it a Speed of 0: it broke free, killed whoever held it, or broke
      * the concentration of whoever did. It then has the movement of its Speed, less what it has spent.
@@ -182,7 +201,7 @@ record TurnActions(Combatant self, TurnResources resources, Resolvers resolvers)
     @Override
     public OptionalInt attack(Combatant target, AttackProfile profile) {
         Funding funding = funding(profile);
-        if (!canAct() || !target.isConscious() || funding == Funding.NONE) {
+        if (!canAct() || !target.isInTheFight() || funding == Funding.NONE) {
             return OptionalInt.empty();
         }
         boolean bloodied = target.isBloodied();

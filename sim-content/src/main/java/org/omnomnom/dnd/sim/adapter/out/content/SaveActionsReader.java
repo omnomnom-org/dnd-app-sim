@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction.TargetState;
+import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.Aura;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.SaveAction;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.Shape;
 import tools.jackson.databind.JsonNode;
@@ -36,11 +37,16 @@ final class SaveActionsReader {
     /** The state a target must be in: the code of a {@link TargetState}. */
     static final String TARGET_NEEDS = "targetNeeds";
 
+    /** It is around the creature, and another that starts its turn in it saves: the code of an {@link Aura}; only of a trait. */
+    static final String AURA = "aura";
+
     static final String HALF = "half";
     static final String NONE = "none";
 
+    private static final String TRAIT = "trait";
+
     /** The sections an action that forces a saving throw can sit in, in the gap vocabulary. */
-    static final List<String> SECTIONS = List.of("trait", "action", "bonus-action", "reaction", "legendary-action");
+    static final List<String> SECTIONS = List.of(TRAIT, "action", "bonus-action", "reaction", "legendary-action");
 
     /**
      * Why the engine cannot play an action: the only values {@code unsupported} may have. One reason is the
@@ -52,11 +58,13 @@ final class SaveActionsReader {
     /** Every property an entry may have. */
     static final List<String> PROPERTIES = List.of(
             SECTION, SHAPE, SIZE_FT, WIDTH_FT, RANGE_FT, ON_SUCCESS, CONDITIONAL_DAMAGE, ONCE_PER_ROUND, IMMUNE_ON_SUCCESS,
-            ON_FAIL, EffectsReader.UNREAD, UNSUPPORTED, ON_DEATH, TARGET_NEEDS);
+            ON_FAIL, EffectsReader.UNREAD, UNSUPPORTED, ON_DEATH, TARGET_NEEDS, AURA);
 
     private static final Map<String, Shape> SHAPES = shapes();
     private static final Map<String, TargetState> TARGET_STATES =
             Arrays.stream(TargetState.values()).collect(Collectors.toUnmodifiableMap(TargetState::code, state -> state));
+
+    private static final Map<String, Aura> AURAS = Arrays.stream(Aura.values()).collect(Collectors.toUnmodifiableMap(Aura::code, aura -> aura));
 
     private SaveActionsReader() {}
 
@@ -99,9 +107,10 @@ final class SaveActionsReader {
             throw new IllegalStateException(where + " is for the engine to play but has no shape to land in");
         }
         boolean onDeath = flag(where, entry, ON_DEATH);
-        if (onDeath && !entry.path(SECTION).asString("").equals("trait")) {
+        if (onDeath && !isTrait(entry)) {
             throw wrong(where, ON_DEATH + " outside the traits,", entry.path(SECTION));
         }
+        boolean around = shape == Shape.EMANATION && !onDeath && unsupported == null;
         return new SaveAction(
                 oneOf(where, entry, SECTION, SECTIONS::contains, section -> section), name, shape, sizeFt, widthFt, rangeFt,
                 oneOf(where, entry, ON_SUCCESS, List.of(HALF, NONE)::contains, HALF::equals),
@@ -109,7 +118,22 @@ final class SaveActionsReader {
                 flag(where, entry, ONCE_PER_ROUND), flag(where, entry, IMMUNE_ON_SUCCESS),
                 EffectsReader.onFail(where, entry.path(ON_FAIL)), EffectsReader.unreadLabels(where, entry.path(EffectsReader.UNREAD)),
                 unsupported, onDeath,
-                entry.has(TARGET_NEEDS) ? oneOf(where, entry, TARGET_NEEDS, TARGET_STATES::containsKey, TARGET_STATES::get) : null);
+                entry.has(TARGET_NEEDS) ? oneOf(where, entry, TARGET_NEEDS, TARGET_STATES::containsKey, TARGET_STATES::get) : null, aura(where, entry, around));
+    }
+
+    private static boolean isTrait(JsonNode entry) {
+        return entry.path(SECTION).asString("").equals(TRAIT);
+    }
+
+    /** When the aura is there, or null when the entry is none; {@code around}: it is played, and has its place around the creature. */
+    private static Aura aura(String where, JsonNode entry, boolean around) {
+        if (!entry.has(AURA)) {
+            return null;
+        }
+        if (!around || !isTrait(entry)) {
+            throw wrong(where, AURA + " that is no trait or has no place around the creature,", entry);
+        }
+        return oneOf(where, entry, AURA, AURAS::containsKey, AURAS::get);
     }
 
     /** A property whose value must be one of a fixed set of words, as what that word means. */

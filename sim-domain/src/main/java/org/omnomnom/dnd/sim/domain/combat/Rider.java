@@ -18,9 +18,14 @@ import org.omnomnom.dnd.sim.domain.core.Condition;
  * @param save the saving throw a hit asks for before it does this; null when the hit alone does it, and always for a
  *     save action, whose own saving throw has decided
  * @param onAttacker it comes to the attacker itself, not to the creature it hit
+ * @param then the second stage of an effect that has two: what takes the place of this when its bearer, at the end of its next
+ *     turn, fails {@code repeatSave}, which it then repeats that once; null for none
+ * @param charge the walk that a hit has to follow on to do this; null when it does it every time, and always for a save action
+ * @param move how it moves the creature, before anything else that it does; null when it leaves it where it is
  */
 public record Rider(
-        Set<Condition> conditions, Until until, RepeatSave repeatSave, Limits limits, Save save, boolean onAttacker) {
+        Set<Condition> conditions, Until until, RepeatSave repeatSave, Limits limits, Save save, boolean onAttacker, Rider then,
+        AfterCharge charge, ForcedMove move) {
 
     /** The rounds of the minute that a stat block says an effect lasts. */
     private static final int ROUNDS_OF_A_MINUTE = 10;
@@ -46,9 +51,22 @@ public record Rider(
         Set<Condition> inOrder = EnumSet.noneOf(Condition.class);
         inOrder.addAll(conditions);
         conditions = Collections.unmodifiableSet(inOrder);
-        if (conditions.isEmpty() && !limits.doSomething()) {
-            throw new IllegalArgumentException("a rider that gives no condition and limits nothing does nothing");
+        if (move == null && conditions.isEmpty() && !limits.doSomething()) {
+            throw new IllegalArgumentException("a rider that gives no condition, limits nothing and moves nobody does nothing");
         }
+        if (then != null && (repeatSave == null || then.then != null)) {
+            throw new IllegalArgumentException("a second stage follows on a save that the first one has, and is the last");
+        }
+    }
+
+    /** What does all it does at once. */
+    public Rider(Set<Condition> conditions, Until until, RepeatSave repeatSave, Limits limits, Save save, boolean onAttacker) {
+        this(conditions, until, repeatSave, limits, save, onAttacker, null, null, null);
+    }
+
+    /** A push or a pull and nothing else. */
+    public static Rider of(ForcedMove move) {
+        return new Rider(Set.of(), Until.OPEN, null, Limits.NONE, null, false, null, null, move);
     }
 
     /** One condition and nothing else. */
@@ -58,7 +76,27 @@ public record Rider(
 
     /** The same, when the creature hit fails this save. */
     public Rider after(Save v) {
-        return new Rider(conditions, until, repeatSave, limits, v, onAttacker);
+        return new Rider(conditions, until, repeatSave, limits, v, onAttacker, then, charge, move);
+    }
+
+    /** The same, as the first of two stages: the save it has is made once, and a failure brings {@code second}. */
+    public Rider followedBy(Rider second) {
+        return new Rider(conditions, until, repeatSave, limits, save, onAttacker, second, charge, move);
+    }
+
+    /** The same, when the hit follows on this charge. */
+    public Rider when(AfterCharge v) {
+        return new Rider(conditions, until, repeatSave, limits, save, onAttacker, then, v, move);
+    }
+
+    /** The same, once it has moved the creature. */
+    public Rider moving(ForcedMove v) {
+        return new Rider(conditions, until, repeatSave, limits, save, onAttacker, then, charge, v);
+    }
+
+    /** Whether anything of it stays with the creature: a condition or a limit. A push or a pull alone is over at once. */
+    boolean leavesAnEffect() {
+        return !conditions.isEmpty() || limits.doSomething();
     }
 
     /**
@@ -78,7 +116,10 @@ public record Rider(
             case MINUTE -> new Ending.Rounds(ROUNDS_OF_A_MINUTE);
             case OPEN -> Ending.OPEN;
         };
-        return new EffectSpec(source.id(), name, conditions, ending, repeatSave, limits, null);
+        RepeatSave again = then == null
+                ? repeatSave
+                : RepeatSave.onceOr(repeatSave.ability(), repeatSave.dc(), then.effect(source, name, bearer));
+        return new EffectSpec(source.id(), name, conditions, ending, again, limits, null);
     }
 
     /** Whether it does more to its bearer than spoil or favour one attack roll: it gives a condition or limits its turns. */

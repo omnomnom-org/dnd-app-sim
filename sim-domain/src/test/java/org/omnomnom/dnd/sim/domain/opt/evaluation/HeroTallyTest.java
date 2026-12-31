@@ -1,11 +1,13 @@
 package org.omnomnom.dnd.sim.domain.opt.evaluation;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeSet;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -18,19 +20,24 @@ import org.omnomnom.dnd.sim.domain.combat.AttackRoutine;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
 import org.omnomnom.dnd.sim.domain.combat.Encounter;
+import org.omnomnom.dnd.sim.domain.combat.Limits;
 import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
 import org.omnomnom.dnd.sim.domain.combat.ResourceSpec;
+import org.omnomnom.dnd.sim.domain.combat.Rider;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction;
 import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
+import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
 import org.omnomnom.dnd.sim.domain.combat.event.EventSink;
 import org.omnomnom.dnd.sim.domain.combat.spell.BuffSpec;
 import org.omnomnom.dnd.sim.domain.content.build.Fillers;
 import org.omnomnom.dnd.sim.domain.content.build.Role;
 import org.omnomnom.dnd.sim.domain.content.feature.WildShapeFeature;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterCatalog;
+import org.omnomnom.dnd.sim.domain.content.monster.MonsterCompiler;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
+import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
@@ -132,7 +139,42 @@ class HeroTallyTest {
         assertThat(bards.taken()).isZero();
     }
 
-    /** Follows the Hit Points of the enemies from event to event: what they lose, whoever took it, and never what they regain. */
+    /**
+     * One hit of 5 that poisons, on 12 Hit Points: the poison takes 5 at the start of the next turn and the last 2 at the one after. All
+     * 12 are the work of the hero that gave it.
+     */
+    @Test
+    void whatItsEffectsGoOnTakingIsTheHerosWork() {
+        AttackProfile dart = AttackProfile.builder("Dart", AttackKind.RANGED, 50, Dice.of(0, 1, 5), DamageType.PIERCING).rangeFt(60)
+                .onHit(new Rider(Set.of(Condition.POISONED), Rider.Until.MINUTE, null,
+                        Limits.NONE.withOngoing(new Limits.Ongoing(Dice.of(0, 1, 5), DamageType.POISON, null)), null, false)).build();
+        Combatant hero = new Combatant(CombatantSpec.builder(HERO, "Hero", Side.PARTY, 5, AbilityScores.of(10, 30, 10, 10, 10, 10), 12, 40)
+                .position(new Cell(5, 5)).attacks(List.of(dart)).build());
+        Combatant ogre = new Combatant(CombatantSpec.builder("ogre", "Ogre", Side.ENEMY, 5, AbilityScores.of(10, 1, 10, 10, 10, 10), 1, 12)
+                .diesAtZero(true).position(new Cell(8, 5)).build());
+        HeroTally tally = new HeroTally(HERO);
+        EventLog log = new EventLog();
+
+        Encounter.builder(Grid.open(12, 12), List.of(hero, ogre), new LabeledRandom(1))
+                .policyFor(c -> api -> {
+                    if (c == hero && ogre.hp() == 12) {
+                        api.attack(ogre, dart);
+                    }
+                }).sink(event -> {
+                    tally.accept(event);
+                    log.accept(event);
+                }).build().run(5);
+
+        assertThat(ogre.dead()).isTrue();
+        assertThat(tally.taken()).isEqualTo(12);
+        assertThat(log.of(CombatEvent.AbilityUse.class)).extracting(CombatEvent.AbilityUse::damage, CombatEvent.AbilityUse::taken)
+                .containsExactly(tuple(5, 5), tuple(5, 2));
+    }
+
+    /**
+     * Follows the Hit Points of one side, the "enemies", from event to event: what they lose, whoever took it, and never what they
+     * regain; and beside it what each of the other side is credited with.
+     */
     private static final class Watch implements EventSink {
         private final Map<String, HeroTally> party = new HashMap<>();
         private final List<Combatant> enemies;
@@ -166,11 +208,15 @@ class HeroTallyTest {
     }
 
     private static Watch play(Grid grid, List<Combatant> party, List<Combatant> enemies, long seed) {
+        Watch watch = new Watch(party, enemies);
+        play(grid, party, enemies, seed, watch);
+        return watch;
+    }
+
+    private static void play(Grid grid, List<Combatant> party, List<Combatant> enemies, long seed, EventSink sink) {
         List<Combatant> all = new ArrayList<>(party);
         all.addAll(enemies);
-        Watch watch = new Watch(party, enemies);
-        Encounter.builder(grid, all, new LabeledRandom(seed)).policyFor(c -> TacticalPolicy.DEFAULT).sink(watch).build().run(50);
-        return watch;
+        Encounter.builder(grid, all, new LabeledRandom(seed)).policyFor(c -> TacticalPolicy.DEFAULT).sink(sink).build().run(50);
     }
 
     /**
@@ -211,5 +257,53 @@ class HeroTallyTest {
             assertThat(fights).isEqualTo(5 * (12 + 6));
             assertThat(withLosses).as("heroes that took something away").hasSize(12);
         }
+    }
+
+    /**
+     * The same the other way round, against the monsters whose effects go on after a hit or a failed save (wounds, poison, auras, stone):
+     * what a party loses is what its enemies are credited with, whether it was a blow, the start of a turn or an area on stone. A hero has
+     * no Legendary Actions, so that its tally does not know their attacks; they are added here.
+     */
+    @Test
+    void whatAPartyLosesIsTheWorkOfItsEnemies() {
+        Map<Integer, List<List<String>>> foes = Map.of(
+                5, List.of(List.of("medusa", "ghast"), List.of("vrock", "sea-hag"), List.of("gorgon", "basilisk"), List.of("bearded-devil", "bearded-devil")),
+                11, List.of(List.of("medusa", "medusa", "hezrou"), List.of("horned-devil", "vrock"), List.of("adult-brass-dragon", "triceratops"),
+                        List.of("adult-silver-dragon", "bearded-devil")),
+                17, List.of(List.of("pit-fiend", "horned-devil"), List.of("balor", "hezrou"), List.of("ancient-silver-dragon", "medusa")));
+        EventLog all = new EventLog();
+        try (SqliteContentSource source = SqliteContentSource.open()) {
+            MonsterCatalog monsters = MonsterCatalog.load(source);
+            foes.forEach((level, fights) -> {
+                Map<Role, Fillers.Filler> fillers = Fillers.load(source, level);
+                MartialCatalog catalog = MartialCatalog.load(source, monsters, level);
+                PartyScenario map = PartyScenarios.load(monsters, source.xpByChallengeRating(), 4, level).getLast();
+                for (List<String> slugs : fights) {
+                    for (int i = 0; i < 6; i++) {
+                        ReferenceBuilds.Build b = ReferenceBuilds.ALL.get(i);
+                        List<Combatant> party = PartyScenarios.assemble(
+                                fillers, PartyTemplate.ALL.get(1), Genomes.build(b.genome(), catalog, HERO), b.role(), map.partyCells());
+                        List<Combatant> enemies = new ArrayList<>();
+                        for (String slug : slugs) {
+                            enemies.add(MonsterCompiler.spawn(monsters.require(slug), new MonsterCompiler.Placement(
+                                    "enemy-" + enemies.size(), Side.ENEMY, map.enemyCells().get(enemies.size()))));
+                        }
+                        Watch watch = new Watch(enemies, party);
+                        EventLog fight = new EventLog();
+                        long seed = Seeds.seedFrom("losses", level, slugs.toString(), i);
+                        play(map.grid(), party, enemies, seed, event -> {
+                            watch.accept(event);
+                            fight.accept(event);
+                            all.accept(event);
+                        });
+                        int legendary = fight.of(CombatEvent.Legendary.class).stream().mapToInt(CombatEvent.Legendary::taken).sum();
+                        assertThat(watch.taken() + legendary).as("%s, seed %d", slugs, seed).isEqualTo(watch.lost);
+                    }
+                }
+            });
+        }
+        assertThat(all.of(CombatEvent.AbilityUse.class)).as("at the start of a turn")
+                .anyMatch(use -> use.cost().equals("none") && use.taken() > 0).anyMatch(use -> use.cost().equals("none") && use.taken() < use.damage());
+        assertThat(all.of(CombatEvent.ConditionChange.class)).anyMatch(change -> change.applied() && change.condition() == Condition.PETRIFIED);
     }
 }

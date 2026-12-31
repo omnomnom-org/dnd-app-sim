@@ -214,7 +214,7 @@ class DamageTraitsTest {
 
     // ---- Death Burst --------------------------------------------------------------------------------------
 
-    private static final SaveAction BURST = new SaveAction("Death Burst", SaveAction.Cost.ON_DEATH, new Area.Emanation(5), Ability.DEX, 10,
+    private static final SaveAction BURST = new SaveAction("Death Burst", SaveAction.Cost.NOTHING, new Area.Emanation(5), Ability.DEX, 10,
             Dice.of(0, 1, 9), DamageType.FIRE, List.of(), true, false, new SaveAction.Usage.AtWill(), List.of(), null);
 
     private static Combatant mephit(Cell at) {

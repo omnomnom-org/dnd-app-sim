@@ -21,10 +21,12 @@ import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterTraits;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
+import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageResponse;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
+import org.omnomnom.dnd.sim.domain.grid.Area;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
 
 /** What the events say the damage took away, beside what it was: the Hit Points a creature lost, temporary ones included. */
@@ -147,6 +149,88 @@ class DamageTakenTest {
         skirmish.turnOf(mover, SPEED).move(route(at(6, 5), at(7, 5)));
 
         assertThat(skirmish.of(CombatEvent.Opportunity.class)).containsExactly(new CombatEvent.Opportunity("guard", "mover", true, BLOW, 4));
+    }
+
+    // ---- what comes at the start of a turn, and stone --------------------------------------------------
+
+    /**
+     * 30 Poison damage at the start of its turn, or 30 Hit Points lost: the damage is what is left of it after the defenses, and it takes
+     * the temporary Hit Points first. What a creature loses without damage passes them, and what it had is all it was dealt.
+     */
+    @ParameterizedTest
+    @CsvSource({"POISON, 100, 10, 30, 30", "POISON, 4, 3, 30, 7", "POISON, 0, 0, 0, 0", ", 100, 10, 30, 30", ", 4, 3, 4, 4"})
+    void whatAnEffectCostsAtTheStartOfATurnTakesNoMoreThanItsBearerHas(DamageType type, int hp, int tempHp, int damage, int taken) {
+        Combatant devil = foe("devil", at(6, 5));
+        Combatant hero = Skirmish.hero("hero", 200, at(5, 5));
+        hero.setHp(hp);
+        hero.grantTempHp(tempHp);
+        Skirmish skirmish = Skirmish.on(OPEN, hero, devil);
+        skirmish.effects().apply(hero, EffectSpec.of("devil", "Spores", Ending.OPEN)
+                .limiting(Limits.NONE.withOngoing(new Limits.Ongoing(Dice.of(0, 1, BLOW), type, null))));
+
+        skirmish.resolvers().startOfTurn().comesTo(hero);
+
+        assertThat(skirmish.of(CombatEvent.AbilityUse.class)).containsExactly(
+                new CombatEvent.AbilityUse("devil", "Spores", "none", hp > 0 ? 1 : 0, damage, taken));
+        assertThat(hp + tempHp - hero.hp() - hero.tempHp()).isEqualTo(taken);
+        assertThat(hero.tempHp()).isEqualTo(type == null ? tempHp : Math.max(0, tempHp - BLOW));
+    }
+
+    /** No monster of the seed has an aura that hurts at the start of a turn; one that did would say what it took like a breath. */
+    @ParameterizedTest
+    @CsvSource({"100, 0, 30", "4, 3, 7"})
+    void anAuraTakesNoMoreThanWhoeverStartsItsTurnThereHas(int hp, int tempHp, int taken) {
+        SaveAction heat = new SaveAction("Heat", SaveAction.Cost.NOTHING, new Area.Emanation(10), Ability.DEX, 30, Dice.of(0, 1, BLOW), DamageType.FIRE,
+                List.of(), true, false, new SaveAction.Usage.AtWill(), List.of(), null);
+        Combatant elemental = new Combatant(victim("elemental", 100, 6).features(List.of(() -> new MonsterTraits.Emanates(heat, false))).build());
+        Combatant hero = Skirmish.hero("hero", 100, at(5, 5));
+        hero.setHp(hp);
+        hero.grantTempHp(tempHp);
+        Skirmish skirmish = Skirmish.on(OPEN, hero, elemental);
+
+        skirmish.resolvers().startOfTurn().comesTo(hero);
+
+        assertThat(skirmish.of(CombatEvent.AbilityUse.class)).containsExactly(
+                new CombatEvent.AbilityUse("elemental", "Heat", "none", 1, BLOW, taken));
+    }
+
+    private static EffectSpec stone(Ending ending) {
+        return EffectSpec.of("gorgon", "Petrifying Breath", ending, Condition.PETRIFIED);
+    }
+
+    /** Stone halves the 30, and then it takes what is there. Nothing hits an area's stone twice: it is one of nobody's targets. */
+    @ParameterizedTest
+    @CsvSource({"100, 0, 15", "4, 3, 7"})
+    void anAreaTakesFromACreatureOfStoneWhatItsResistanceLeaves(int hp, int tempHp, int taken) {
+        Combatant mage = mage();
+        Combatant statue = new Combatant(victim("statue", 100, 10).build());
+        statue.setHp(hp);
+        statue.grantTempHp(tempHp);
+        Combatant standing = new Combatant(victim("standing", 100, 11).build());
+        Skirmish skirmish = Skirmish.on(OPEN, mage, statue, standing);
+        skirmish.effects().apply(statue, stone(Ending.OPEN));
+
+        skirmish.turnOf(mage, SPEED).castSpell(BLAST, standing, 1, false);
+
+        assertThat(skirmish.of(CombatEvent.SpellCast.class)).containsExactly(
+                new CombatEvent.SpellCast("mage", "Blast", 1, 1, BLOW + BLOW / 2, BLOW + taken, 0));
+        assertThat(hp + tempHp - statue.hp() - statue.tempHp()).isEqualTo(taken);
+    }
+
+    /** Whoever will be flesh again is still attacked, and stone is what it is until then. */
+    @ParameterizedTest
+    @CsvSource({"100, 15", "4, 4"})
+    void aBlowAtACreatureThatIsStoneForAWhileIsHalvedToo(int hp, int taken) {
+        Combatant attacker = Skirmish.hero("hero", 40, at(5, 5));
+        Combatant statue = new Combatant(victim("statue", 100, 6).build());
+        statue.setHp(hp);
+        Skirmish skirmish = Skirmish.on(OPEN, attacker, statue);
+        skirmish.effects().apply(statue, stone(new Ending.Rounds(3)));
+
+        skirmish.turnOf(attacker, SPEED).attack(statue, MAUL);
+
+        assertThat(skirmish.of(CombatEvent.Attack.class))
+                .extracting(CombatEvent.Attack::damage, CombatEvent.Attack::taken).containsExactly(tuple(BLOW / 2, taken));
     }
 
     /** Nobody who reads a log has an exception to learn: no kind of event tells the damage without what it took. */

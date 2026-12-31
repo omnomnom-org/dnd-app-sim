@@ -6,8 +6,12 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.omnomnom.dnd.sim.domain.combat.AfterCharge;
 import org.omnomnom.dnd.sim.domain.combat.AttackWhen;
+import org.omnomnom.dnd.sim.domain.combat.ForcedMove;
+import org.omnomnom.dnd.sim.domain.combat.HitWhen;
 import org.omnomnom.dnd.sim.domain.combat.Limits;
 import org.omnomnom.dnd.sim.domain.combat.Rider;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.Effect;
@@ -15,6 +19,8 @@ import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.Grip;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.OnHit;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.Condition;
+import org.omnomnom.dnd.sim.domain.core.DamageType;
+import org.omnomnom.dnd.sim.domain.dice.Dice;
 import tools.jackson.databind.JsonNode;
 
 /**
@@ -31,6 +37,17 @@ import tools.jackson.databind.JsonNode;
  *       repeated save) or for ten minutes and more;
  *   <li>{@code save}: the ability and DC of the saving throw a hit asks for first; never on a save action, which is one;
  *   <li>{@code repeat}: its bearer repeats the save at the end of each of its turns, and a success ends it;
+ *   <li>{@code then}: its second stage, an effect like this one but without a save and a second stage of its own. Its bearer
+ *       repeats the save once, at the end of its next turn: a success ends it, and a failure brings that in its place;
+ *   <li>{@code endsOn}: what else ends it: {@code damage} (any its bearer takes), {@code waking} (somebody beside its bearer
+ *       spends an action on it), {@code healing} (a spell restores Hit Points to its bearer);
+ *   <li>{@code damage}: what it costs its bearer at the start of each of its turns, <code>{"dice": "1d10", "type": "poison"}</code>;
+ *       without a type the bearer loses the Hit Points and takes no damage. {@code wound} names a wound of which a creature has
+ *       one at a time;
+ *   <li>{@code after}: the hit has to follow on a charge, <code>{"chargeFt": 20}</code>; never on a failed save, which follows
+ *       on none, nor on a second stage;
+ *   <li>{@code move}: the creature is pushed or pulled before anything else of it, <code>{"way": "away", "ft": 60}</code>, the way
+ *       being {@code away} from the monster or {@code toward} it; an effect that has this may have nothing else;
  *   <li>{@code escapeDc}, and with it {@code limbs} (how many creatures the attack can hold at a time, when that is more
  *       than one), {@code escapeAtDisadvantage} and {@code sparedFrom} (an attack that cannot be aimed at who is held);
  *   <li>{@code speed}: {@code zero}, {@code halved} or a negative number of feet; {@code noReactions};
@@ -45,6 +62,15 @@ final class EffectsReader {
     static final String UNTIL = "until";
     static final String SAVE = "save";
     static final String REPEAT = "repeat";
+    static final String THEN = "then";
+    static final String ENDS_ON = "endsOn";
+    static final String AFTER = "after";
+    static final String CHARGE_FT = "chargeFt";
+    static final String MOVE = "move";
+    static final String WAY = "way";
+    static final String FT = "ft";
+    static final String AWAY = "away";
+    static final String TOWARD = "toward";
     static final String ESCAPE_DC = "escapeDc";
     static final String LIMBS = "limbs";
     static final String ESCAPE_AT_DISADVANTAGE = "escapeAtDisadvantage";
@@ -64,14 +90,21 @@ final class EffectsReader {
     static final String MINUTE = "minute";
     static final String ZERO = "zero";
     static final String HALVED = "halved";
+    /** A property, and as a word of {@link #ENDS_ON} any damage to the bearer. */
+    static final String DAMAGE = "damage";
+    static final String DICE = "dice";
+    static final String TYPE = "type";
+    static final String WOUND = "wound";
+    static final String HEALING = "healing";
+    static final String WAKING = "waking";
     private static final String ABILITY = "ability";
     private static final String DC = "dc";
     private static final String ADVANTAGE = "advantage";
     private static final String DISADVANTAGE = "disadvantage";
 
     private static final Set<String> PROPERTIES = Set.of(
-            CONDITIONS, UNTIL, SAVE, REPEAT, ESCAPE_DC, LIMBS, ESCAPE_AT_DISADVANTAGE, SPARED_FROM, SPEED, NO_REACTIONS, NO_HEALING,
-            ACTION_OR_BONUS, NEXT_ATTACK, NEXT_ATTACK_AGAINST, OWN_NEXT_ATTACK);
+            CONDITIONS, UNTIL, SAVE, REPEAT, THEN, ENDS_ON, AFTER, MOVE, DAMAGE, ESCAPE_DC, LIMBS, ESCAPE_AT_DISADVANTAGE, SPARED_FROM, SPEED,
+            NO_REACTIONS, NO_HEALING, ACTION_OR_BONUS, NEXT_ATTACK, NEXT_ATTACK_AGAINST, OWN_NEXT_ATTACK);
 
     private static final Map<String, Rider.Until> ENDINGS = Map.of(
             "start-of-source-turn", Rider.Until.START_OF_SOURCE_TURN,
@@ -81,12 +114,20 @@ final class EffectsReader {
             "end-of-this-turn", Rider.Until.END_OF_THIS_TURN,
             MINUTE, Rider.Until.MINUTE);
 
+    private static final Map<String, Limits.EndedBy> EARLY_ENDINGS =
+            Map.of(DAMAGE, Limits.EndedBy.DAMAGE, WAKING, Limits.EndedBy.WAKING, HEALING, Limits.EndedBy.HEALING);
+
+    private static final Map<String, ForcedMove.Way> WAYS = Map.of(AWAY, ForcedMove.Way.AWAY, TOWARD, ForcedMove.Way.TOWARD);
+
     /**
      * A label of something unread: lower-case words joined by single hyphens. Every repetition is possessive: no label
      * needs a word or a hyphen given back, and a possessive repetition is matched in a loop, so a long label cannot
      * overflow the stack.
      */
     private static final Pattern LABEL = Pattern.compile("[a-z]++(?:-[a-z]++)*+");
+
+    /** So many dice of so many sides, neither of which begins with a zero. */
+    private static final Pattern DICE_TERM = Pattern.compile("([1-9]\\d?)d([1-9]\\d?)");
 
     private final String where;
 
@@ -113,8 +154,8 @@ final class EffectsReader {
     static List<Effect> onFail(String where, JsonNode effects) {
         EffectsReader reader = new EffectsReader(where);
         List<Effect> out = reader.effects(effects, "onFail");
-        if (out.stream().anyMatch(e -> e.save() != null || e.onAttacker())) {
-            throw reader.wrong("an effect of a failed save that asks for another save or is not on who failed", effects);
+        if (out.stream().anyMatch(e -> e.save() != null || e.onAttacker() || e.after() != null)) {
+            throw reader.wrong("an effect of a failed save that asks for another save or for a charge, or is not on who failed", effects);
         }
         return out;
     }
@@ -146,7 +187,7 @@ final class EffectsReader {
         if (out.effects().isEmpty() && out.unread().isEmpty() && advantageWhen == null) {
             throw wrong("nothing in it:", entry);
         }
-        if (out.effects().stream().anyMatch(e -> e.repeats() && e.save() == null)) {
+        if (out.effects().stream().anyMatch(e -> (e.repeats() || e.then() != null) && e.save() == null)) {
             throw wrong("a save repeated that was never made:", entry);
         }
         return out;
@@ -171,10 +212,48 @@ final class EffectsReader {
         Grip grip = grip(e, conditions);
         Limits limits = limits(e);
         boolean waits = limits.nextAttack() != Limits.NextAttack.NOTHING;
-        if (conditions.isEmpty() && !limits.doSomething() || waits && !conditions.isEmpty()) {
+        if (conditions.isEmpty() && !limits.doSomething() && !e.has(MOVE) || waits && !conditions.isEmpty()) {
             throw wrong("an effect that does nothing, or something beside what waits for an attack roll:", e);
         }
-        return new Effect(conditions, until(e), save(e), flag(e, REPEAT), grip, limits, e.has(OWN_NEXT_ATTACK));
+        return new Effect(conditions, until(e), save(e), flag(e, REPEAT), grip, limits, e.has(OWN_NEXT_ATTACK), secondStage(e),
+                e.has(AFTER) ? charge(e.get(AFTER)) : null, move(e.path(MOVE)));
+    }
+
+    /** How the creature is pushed or pulled; null when it is not. */
+    private ForcedMove move(JsonNode move) {
+        if (move.isMissingNode()) {
+            return null;
+        }
+        ForcedMove.Way way = move.path(WAY).isString() ? WAYS.get(move.path(WAY).stringValue()) : null;
+        if (way == null || move.size() != 2) {
+            throw wrong(MOVE, move);
+        }
+        return new ForcedMove(way, whole(move, FT, 1));
+    }
+
+    /** A charge that has to come before a hit. */
+    private AfterCharge charge(JsonNode after) {
+        if (after.size() != 1) {
+            throw wrong(AFTER, after);
+        }
+        return new AfterCharge(whole(after, CHARGE_FT, 1));
+    }
+
+    /** When a hit deals what it does not always deal: the code of an {@link AttackWhen}, or a charge as {@code after} has it. */
+    static HitWhen when(String where, JsonNode when) {
+        return when.isObject() ? new EffectsReader(where).charge(when) : AttackWhen.fromCode(when.asString(""));
+    }
+
+    /** What takes the place of the effect when its save is failed again; null for an effect of one stage. */
+    private Effect secondStage(JsonNode e) {
+        if (!e.has(THEN)) {
+            return null;
+        }
+        Effect then = effect(e.get(THEN));
+        if (e.has(REPEAT) || then.save() != null || then.then() != null || then.onAttacker() || then.after() != null) {
+            throw wrong("two stages that do not follow on one save:", e);
+        }
+        return then;
     }
 
     private Set<Condition> conditions(JsonNode e) {
@@ -244,11 +323,41 @@ final class EffectsReader {
         limits = flag(e, NO_REACTIONS) ? limits.withoutReactions() : limits;
         limits = flag(e, NO_HEALING) ? limits.withoutHealing() : limits;
         limits = flag(e, ACTION_OR_BONUS) ? limits.withActionOrBonus() : limits;
+        limits = e.has(DAMAGE) ? limits.withOngoing(ongoing(e.get(DAMAGE))) : limits;
+        for (JsonNode ending : elements(e.path(ENDS_ON), ENDS_ON)) {
+            Limits.EndedBy cause = ending.isString() ? EARLY_ENDINGS.get(ending.stringValue()) : null;
+            if (cause == null || limits.endedBy().contains(cause)) {
+                throw wrong(ENDS_ON + " with", ending);
+            }
+            limits = limits.endingOn(cause);
+        }
         Limits.NextAttack waits = nextAttack(e);
         if (waits != Limits.NextAttack.NOTHING && limits.doSomething()) {
             throw wrong("something beside what waits for an attack roll:", e);
         }
         return limits.withNextAttack(waits);
+    }
+
+    /** What the effect costs its bearer at the start of each of its turns. */
+    private Limits.Ongoing ongoing(JsonNode damage) {
+        Matcher dice = DICE_TERM.matcher(damage.path(DICE).asString(""));
+        JsonNode wound = damage.path(WOUND);
+        int known = 1 + (damage.has(TYPE) ? 1 : 0) + (wound.isMissingNode() ? 0 : 1);
+        boolean named = wound.isMissingNode() || wound.isString() && !wound.stringValue().isBlank();
+        if (!dice.matches() || damage.size() != known || !named) {
+            throw wrong(DAMAGE, damage);
+        }
+        return new Limits.Ongoing(Dice.of(Integer.parseInt(dice.group(1)), Integer.parseInt(dice.group(2))),
+                damage.has(TYPE) ? damageType(damage.get(TYPE)) : null, wound.stringValue(null));
+    }
+
+    private DamageType damageType(JsonNode code) {
+        for (DamageType type : DamageType.values()) {
+            if (code.isString() && type.code().equals(code.stringValue())) {
+                return type;
+            }
+        }
+        throw wrong("a damage type", code);
     }
 
     private Limits.Speed speed(JsonNode e) {
