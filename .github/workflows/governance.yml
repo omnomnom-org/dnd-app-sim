@@ -12,57 +12,37 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  dependency-review:
-    name: Dependency Review
+  # One job, not one per check: each takes seconds, and GitHub counts every job as at least a minute.
+  # The checks run even when an earlier one failed, so a pull request sees all its problems at once.
+  pr-governance-gate:
+    name: PR Governance Gate
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
       pull-requests: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: checkout
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
       - name: Dependency Review
         uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
         with:
           fail-on-severity: high
 
-  secret-scan:
-    name: Secret Scanning
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pull-requests: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
       - name: Gitleaks Scan
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITLEAKS_LICENSE: ${{ secrets.GITLEAKS_LICENSE }} # required for organization-owned repositories
 
-  openapi-lint:
-    name: OpenAPI Contract Lint
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Last, because it installs a package from npm
       - name: Lint OpenAPI Spec
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: |
           npm install --global --ignore-scripts @stoplight/spectral-cli@6.17.0
           spectral lint docs/api/openapi.yaml --fail-severity=error
-
-  pr-governance-gate:
-    name: PR Governance Gate
-    needs: [dependency-review, secret-scan, openapi-lint]
-    if: always()
-    runs-on: ubuntu-latest
-    steps:
-      - name: Verify All Governance Checks Passed
-        run: |
-          if [ "${{ needs.dependency-review.result }}" != "success" ] || \
-             [ "${{ needs.secret-scan.result }}" != "success" ] || \
-             [ "${{ needs.openapi-lint.result }}" != "success" ]; then
-            echo "::error::One or more governance checks failed."
-            exit 1
-          fi
-          echo "All governance checks passed successfully."
