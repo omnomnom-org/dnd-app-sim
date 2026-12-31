@@ -195,6 +195,24 @@ class PassageTest {
         assertThat(after.canEnter(ROUGH)).isFalse();
     }
 
+    /** A builder hands its marks to the passage it builds and copies them only if it is marked again. */
+    @Test
+    void passagesBuiltOneAfterAnotherEachKeepTheMarksOfTheirMoment() {
+        Passage.Builder builder = Passage.builder(GRID);
+        Passage none = builder.build();
+        Passage one = builder.shared(OPEN).build();
+        Passage same = builder.build();
+        Passage two = builder.blocked(ROUGH).build();
+
+        assertThat(none.canStop(OPEN)).isTrue();
+        assertThat(one.canStop(OPEN)).isFalse();
+        assertThat(one.canEnter(ROUGH)).isTrue();
+        assertThat(same.canStop(OPEN)).isFalse();
+        assertThat(same.canEnter(ROUGH)).isTrue();
+        assertThat(two.canStop(OPEN)).isFalse();
+        assertThat(two.canEnter(ROUGH)).isFalse();
+    }
+
     @Test
     void needsAGridAndCells() {
         Passage.Builder builder = Passage.builder(GRID);

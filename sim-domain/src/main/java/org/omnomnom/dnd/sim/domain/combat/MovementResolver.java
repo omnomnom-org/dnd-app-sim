@@ -47,7 +47,7 @@ final class MovementResolver {
      * check after a strike is already there.
      */
     MoveOutcome move(Combatant self, Route route, TurnResources resources) {
-        Passage passage = MovementRules.passageFor(ctx, self);
+        Passage passage = MovementRules.passageAlong(ctx, self, route.cells());
         if (!mayWalk(self, route, resources, passage)) {
             return MoveOutcome.REFUSED;
         }
@@ -96,14 +96,17 @@ final class MovementResolver {
         private final Threat threat;
         private final Zone zone;
         private final Grid grid;
-        /** The cover of a reach of two cells or more, which would otherwise be walked afresh for every cell asked. */
-        private final Zone.Cover cover;
+        /**
+         * The cover of a reach of two cells or more, which would otherwise be walked afresh for every cell asked. It
+         * is worked out the first time a cell is asked about that needs it: one two steps or more from the creature
+         * and within its reach. Null until then, and always for a reach of one cell.
+         */
+        private Zone.Cover cover;
 
         Reach(Threat threat, Grid grid) {
             this.threat = threat;
             this.zone = threat.zone();
             this.grid = grid;
-            this.cover = zone.reachFt() >= 2 * grid.cellFt() ? zone.cover(grid) : null;
         }
 
         /** Whether a step from {@code from} onto {@code to} leaves the reach. */
@@ -112,7 +115,14 @@ final class MovementResolver {
         }
 
         private boolean covers(Cell cell) {
-            return cover == null ? zone.covers(cell, grid) : cover.covers(cell);
+            if (cover == null) {
+                int distanceFt = grid.distanceFt(cell, zone.center());
+                if (distanceFt < 2 * grid.cellFt() || distanceFt > zone.reachFt()) {
+                    return zone.covers(cell, grid);
+                }
+                cover = zone.cover(grid);
+            }
+            return cover.covers(cell);
         }
     }
 
@@ -195,7 +205,7 @@ final class MovementResolver {
                 }
             }
             if (struck) {
-                passage = MovementRules.passageFor(ctx, mover);
+                passage = MovementRules.passageAlong(ctx, mover, cells);
                 reaches = reaches();
             }
             // A cell of the route can close on the way: an opponent that only the mover's own concentration held

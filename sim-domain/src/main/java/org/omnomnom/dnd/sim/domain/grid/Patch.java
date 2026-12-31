@@ -42,6 +42,32 @@ final class Patch {
         this(left, top, width, height, new byte[Math.multiplyExact(width + 2, height + 2)]);
     }
 
+    /** The code of a cell nobody stands on: 0 for a wall, else to be entered and stopped on, at double cost if difficult. */
+    static byte ground(TerrainCell terrain) {
+        if (terrain.wall()) {
+            return 0;
+        }
+        return (byte) (STOP | (terrain.difficult() ? 2 : 1));
+    }
+
+    /**
+     * Makes every cell of the rectangle that is a cell of {@code grid} what its terrain makes it, nobody standing on
+     * it. A rectangle may lie anywhere a coordinate can, so the rows and columns it shares with the grid are worked
+     * out as longs, and counted as ints only once it is known that it shares any: then they are no more than its own.
+     */
+    void lay(Grid grid) {
+        long firstColumn = Math.max(0, -(long) left);
+        long firstRow = Math.max(0, -(long) top);
+        long columns = Math.min(width, (long) grid.width() - left) - firstColumn;
+        long rows = Math.min(height, (long) grid.height() - top) - firstRow;
+        if (columns <= 0 || rows <= 0) {
+            return;
+        }
+        for (int row = (int) firstRow; row < firstRow + rows; row++) {
+            grid.groundOfRow(left + (int) firstColumn, top + row, (int) columns, code, at((int) firstColumn, row));
+        }
+    }
+
     private Patch(int left, int top, int width, int height, byte[] code) {
         this.left = left;
         this.top = top;
@@ -69,6 +95,9 @@ final class Patch {
      * A search that comes to stand beside such a cell may be missing a way that runs outside the rectangle.
      */
     void fence(Grid grid) {
+        if (left <= 0 && top <= 0 && (long) left + width >= grid.width() && (long) top + height >= grid.height()) {
+            return;
+        }
         for (int column = -1; column <= width; column++) {
             fence(grid, column, -1);
             fence(grid, column, height);

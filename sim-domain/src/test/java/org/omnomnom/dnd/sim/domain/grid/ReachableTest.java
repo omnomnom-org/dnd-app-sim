@@ -970,7 +970,18 @@ class ReachableTest {
         Passage open = Passage.builder(Grid.open(6, 6)).build();
         int most = Integer.MAX_VALUE;
         int least = Integer.MIN_VALUE;
-        for (Cell lost : List.of(Cell.of(most, 3), Cell.of(3, most), Cell.of(most, most), Cell.of(least, 3), Cell.of(least, least))) {
+        List<Cell> starts = List.of(
+                Cell.of(most, 3),
+                Cell.of(3, most),
+                Cell.of(most, most),
+                Cell.of(least, 3),
+                Cell.of(3, least),
+                Cell.of(least, least),
+                Cell.of(least, most),
+                Cell.of(most, least),
+                Cell.of(3, least + 1),
+                Cell.of(least + 1, 3));
+        for (Cell lost : starts) {
             Cell beside = Cell.of(lost.x() == most ? most - 1 : lost.x() + 1, lost.y());
             Approach stay = new Approach(Optional.empty(), lost, 0, 0, false);
 
@@ -988,7 +999,30 @@ class ReachableTest {
             assertThat(assertTimeoutPreemptively(Duration.ofSeconds(10), () -> reachable.arrive(beside, 5)))
                     .as("%s", lost)
                     .contains(new Approach(Optional.empty(), lost, 0, 0, true));
+            assertHeadedAsTheWalksToEveryCell(open, lost, beside);
         }
+    }
+
+    /**
+     * The same start asked afresh, so that each question is answered by heading for its target, with the answers
+     * read from the walks to every cell beside them; and the ground of a rectangle that far off laid out on its own.
+     */
+    private static void assertHeadedAsTheWalksToEveryCell(Passage open, Cell lost, Cell beside) {
+        List<Zone> zones = List.of(new Zone(beside, 10));
+        Reachable thorough = Reachable.from(open, lost, SPEED, zones).thorough();
+        for (Cell target : List.of(Cell.of(2, 2), beside, lost)) {
+            assertThat(Reachable.from(open, lost, SPEED, zones).toward(target, 5))
+                    .as("from %s toward %s", lost, target)
+                    .isEqualTo(thorough.toward(target, 5));
+            assertThat(Reachable.from(open, lost, SPEED, zones).towardWithoutExits(target, 5))
+                    .as("from %s toward %s, leaving no zone", lost, target)
+                    .isEqualTo(thorough.towardWithoutExits(target, 5));
+            assertThat(Reachable.from(open, lost, SPEED, zones).arrive(target, 5))
+                    .as("from %s, arrive at %s", lost, target)
+                    .isEqualTo(thorough.arrive(target, 5));
+        }
+        Patch far = open.patch(lost.x(), lost.y(), 1, 1);
+        assertThat(far.cost(far.at(0, 0))).as("the ground at %s", lost).isZero();
     }
 
     @Test
