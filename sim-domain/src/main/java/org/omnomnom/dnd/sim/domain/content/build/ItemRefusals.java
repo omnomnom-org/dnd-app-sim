@@ -46,7 +46,6 @@ final class ItemRefusals {
 
     private final ClassInfoFacts of;
 
-    /** What a refusal asks of the class, and of the species of the hero. */
     /**
      * What attunement asks of the species of a hero.
      *
@@ -55,6 +54,7 @@ final class ItemRefusals {
      */
     record OfSpecies(Set<Species> species, boolean castsASpell) {}
 
+    /** What a refusal asks of the class, and of the species of the hero. */
     record ClassInfoFacts(String slug, ClassTraining training, boolean casts, int attunement, Set<Species> species) {}
 
     ItemRefusals(ClassInfoFacts of) {
