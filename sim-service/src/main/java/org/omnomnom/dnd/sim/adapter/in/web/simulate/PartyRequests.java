@@ -112,28 +112,30 @@ final class PartyRequests {
         }
 
         /**
-         * The unread fields of the member and of what it holds. A filler holds neither a genome nor scores; a member whose
-         * type is missing or unknown is not taken for one, so that its type is what the answer names.
+         * The unread fields of the member and of what it holds; a filler holds neither a genome nor scores. A member whose
+         * type is missing or unknown is neither kind, so nothing of it is refused here: its type is what the answer names.
          */
         Stream<UnreadFields.Unread> unreadUnder(String path) {
             Map<String, Object> own = new LinkedHashMap<>(unread);
-            Stream<UnreadFields.Unread> held = Stream.empty();
-            if ("filler".equals(type)) {
-                if (genome != null) {
-                    own.put("genome", genome);
-                }
-                if (abilityScores != null) {
-                    own.put("abilityScores", abilityScores);
-                }
-            } else {
-                if (genome != null) {
-                    held = Stream.of(new UnreadFields.Unread(path + ".genome", genome.unread()));
-                }
-                if (abilityScores != null) {
-                    held = Stream.concat(held, Stream.of(new UnreadFields.Unread(path + ".abilityScores", abilityScores.unread())));
-                }
+            if (isBuild()) {
+                Stream<UnreadFields.Unread> scores = abilityScores == null
+                        ? Stream.empty()
+                        : Stream.of(new UnreadFields.Unread(path + ".abilityScores", abilityScores.unread()));
+                Stream<UnreadFields.Unread> held = genome == null
+                        ? scores
+                        : Stream.concat(Stream.of(new UnreadFields.Unread(path + ".genome", genome.unread())), scores);
+                return Stream.concat(Stream.of(new UnreadFields.Unread(path, own)), held);
             }
-            return Stream.concat(Stream.of(new UnreadFields.Unread(path, own)), held);
+            if (!"filler".equals(type)) {
+                return Stream.empty();
+            }
+            if (genome != null) {
+                own.put("genome", genome);
+            }
+            if (abilityScores != null) {
+                own.put("abilityScores", abilityScores);
+            }
+            return Stream.of(new UnreadFields.Unread(path, own));
         }
 
         /** Whether the member asks for what only a member with a level has, and names none. */

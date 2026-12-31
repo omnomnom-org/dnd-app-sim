@@ -298,7 +298,8 @@ class HeroPartyApiTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"", "\"type\":null,", "\"type\":\"robot\",", "\"type\":\"Build\",", "\"type\":\"\","})
+    @ValueSource(strings = {"", "\"type\":null,", "\"type\":\"robot\",", "\"type\":\"Build\",", "\"type\":\"\",",
+        "\"tpye\":\"build\",", "\"junk\":1,", "\"feats\":[1],"})
     void aTypeThatIsMissingOrUnknownIsWhatTheAnswerNames(String type) throws Exception {
         String member = "{" + type + "\"genome\":{\"classSlug\":\"fighter\"}}";
 
