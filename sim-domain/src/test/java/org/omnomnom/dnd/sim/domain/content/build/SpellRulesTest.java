@@ -208,6 +208,9 @@ class SpellRulesTest {
         assertThat(codes(bard, discoveries("vicious-mockery", "eldritch-blast")))
                 .containsExactly("spell-not-on-list magicalDiscoveries 0", "spell-not-on-list magicalDiscoveries 1");
         assertThat(codes(bard, discoveries("blight"))).containsExactly("spell-level-too-high magicalDiscoveries 0");
+        List<String> asMany = counted(bard, SpellList.PREPARED).subList(0, bard.allowed().prepared());
+        assertThat(asMany).hasSize(10).doesNotContain("fireball", "shield");
+        assertThat(bard.problems(new SpellPicks(null, asMany, List.of("fireball", "shield")))).isEmpty();
     }
 
     // ---- what the choice comes to --------------------------------------------------------------
