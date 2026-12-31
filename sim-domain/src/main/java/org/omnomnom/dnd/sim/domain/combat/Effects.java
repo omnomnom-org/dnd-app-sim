@@ -204,10 +204,12 @@ final class Effects {
         return held[0];
     }
 
+    /** The hold of a spell is never broken here: it ends with the concentration on the spell. */
     private boolean stillHolds(Combatant bearer, EffectSpec effect) {
-        return bearer.isConscious() && !bearer.isAway() && ctx.roster().find(effect.source())
+        Limits.Hold hold = effect.limits().hold();
+        return hold.bySpell() || bearer.isConscious() && !bearer.isAway() && ctx.roster().find(effect.source())
                 .filter(holder -> !holder.dead() && !Conditions.isIncapacitated(holder))
-                .filter(holder -> ctx.distanceFt(holder, bearer) <= effect.limits().hold().reachFt())
+                .filter(holder -> ctx.distanceFt(holder, bearer) <= hold.reachFt())
                 .isPresent();
     }
 
@@ -220,7 +222,8 @@ final class Effects {
     boolean escapes(Combatant c) {
         List<Limits.Hold> holds = c.effects().holds().stream().map(effect -> effect.limits().hold()).toList();
         int dc = holds.stream().mapToInt(Limits.Hold::escapeDc).max().orElseThrow();
-        boolean free = rolls.escapes(c, dc, holds.stream().anyMatch(Limits.Hold::escapeAtDisadvantage));
+        boolean free = rolls.escapes(c, dc, holds.stream().anyMatch(Limits.Hold::escapeAtDisadvantage),
+                holds.stream().anyMatch(Limits.Hold::bySpell));
         if (free) {
             end(c, effect -> effect.limits().hold() != null, ConditionChange.ESCAPED);
         }

@@ -28,6 +28,7 @@ final class SpellReach {
             case SpellKind.Buff buff -> false;
             case SpellKind.Mark mark -> false;
             case SpellKind.Ward ward -> false;
+            case SpellKind.Strike strike -> false;
         };
     }
 

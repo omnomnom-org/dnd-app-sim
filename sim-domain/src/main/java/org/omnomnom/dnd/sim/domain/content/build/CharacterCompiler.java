@@ -14,6 +14,7 @@ import org.omnomnom.dnd.sim.domain.combat.FeatureFactory;
 import org.omnomnom.dnd.sim.domain.combat.Recharge;
 import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
 import org.omnomnom.dnd.sim.domain.combat.ResourceSpec;
+import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.content.BuildProgression;
 import org.omnomnom.dnd.sim.domain.content.ClassInfo;
 import org.omnomnom.dnd.sim.domain.content.equipment.ArmorInfo;
@@ -27,6 +28,7 @@ import org.omnomnom.dnd.sim.domain.content.feature.DangerSenseFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.DeflectAttacksFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.DisciplinedSurvivorFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.DivineSmiteFeature;
+import org.omnomnom.dnd.sim.domain.content.feature.EnsnaringStrikeFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.EvasionFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.FrenzyFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.GreatWeaponFightingFeature;
@@ -43,6 +45,7 @@ import org.omnomnom.dnd.sim.domain.content.feature.SteadyAimFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.StudiedAttacksFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.StunningStrikeFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.UncannyDodgeFeature;
+import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.Condition;
@@ -450,6 +453,11 @@ public final class CharacterCompiler {
         }
         if (of.has(PRECISE_HUNTER)) {
             granted.features.add(PreciseHunterFeature::new);
+        }
+        // Like Divine Smite a spell cast on a hit, so that it comes as a feature; only to one who has it and a slot for it.
+        SpellcastingSpec casting = spec.spellcasting();
+        if (casting != null && !casting.slots().isEmpty() && casting.spells().contains(SpellCatalog.ENSNARING_STRIKE)) {
+            granted.features.add(EnsnaringStrikeFeature::new);
         }
     }
 

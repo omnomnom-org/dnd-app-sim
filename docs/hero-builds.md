@@ -424,7 +424,7 @@ Flame Strike. The standard lists do not hold them, and a cleric or paladin who n
   says so, and the hero does without it. **For a paladin and a ranger, picking changes little yet**: few of their
   spells are played, and the ranger's spell slots are not, so of a ranger's picks nothing is cast. Today's picks
   make a difference for sorcerer (20 spells and cantrips played, and Mage Armor), wizard (19, and Mage Armor), druid
-  (10), cleric (9), bard and warlock (6 each). The bard casts most damage spells of level 4 and higher only through
+  (11), cleric (9), bard and warlock (6 each). The bard casts most damage spells of level 4 and higher only through
   Magical Secrets and Magical Discoveries.
 
 **What the choice does to fights**, measured on a prototype of the feature over the solo and party scenarios (changes

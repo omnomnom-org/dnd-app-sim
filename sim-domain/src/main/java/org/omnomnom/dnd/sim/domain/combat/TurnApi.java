@@ -61,7 +61,7 @@ public interface TurnApi extends Outlook {
 
     /**
      * Use the action to break free of what holds the creature (a monster's bite, "escape DC 17"): a Strength or
-     * Dexterity check, the better of the two, against the highest of the escape DCs. On a success everything that held
+     * Dexterity check, the better of the two, or Strength alone against a spell's hold, against the highest of the escape DCs. On a success everything that held
      * it is over and it has the movement its Speed now gives it, less what it has spent, as it has whenever a Speed of 0
      * ends during its turn (the death of whoever held it). Returns whether it is free.
      * Nothing is spent when the attempt is not legal: the creature is not held, cannot act or has no action left.
