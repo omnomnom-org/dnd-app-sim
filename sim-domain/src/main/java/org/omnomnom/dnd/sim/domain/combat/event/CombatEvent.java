@@ -51,7 +51,31 @@ public sealed interface CombatEvent {
 
     record Death(String id) implements CombatEvent {}
 
-    record DeathSave(String id, int d20, boolean success) implements CombatEvent {}
+    /**
+     * A death save of a creature at 0 Hit Points: one rolled at the start of its turn, or one failed without a roll
+     * because the creature took damage. Damage logs one of these for each failure it causes (two for a critical hit),
+     * after whatever dealt it and before the {@link Death} if it kills. So the failures of a creature can be counted
+     * from its events: two for a rolled 1, one for every other death save that is not a success.
+     *
+     * @param d20 the roll; 0 for a failure caused by damage, which rolls nothing
+     * @param success whether the save succeeded; never so for a failure caused by damage
+     * @param cause {@link #DAMAGE} for a failure caused by damage; null for a save that was rolled
+     */
+    record DeathSave(String id, int d20, boolean success, String cause) implements CombatEvent {
+
+        /** The {@code cause} of a death save failed because the creature took damage at 0 Hit Points. */
+        public static final String DAMAGE = "damage";
+
+        /** A death save rolled at the start of the creature's turn. */
+        public static DeathSave rolled(String id, int d20, boolean success) {
+            return new DeathSave(id, d20, success, null);
+        }
+
+        /** A death save failed without a roll, because the creature took damage at 0 Hit Points. */
+        public static DeathSave failedByDamage(String id) {
+            return new DeathSave(id, 0, false, DAMAGE);
+        }
+    }
 
     record ControlDenied(String victim, String source) implements CombatEvent {}
 
@@ -74,12 +98,13 @@ public sealed interface CombatEvent {
 
     /**
      * A creature used an action that forces saving throws for damage (a breath weapon). Logged after everything the
-     * damage caused.
+     * damage caused. An area also hurts the opponents that lie in it at 0 Hit Points: they are in neither figure
+     * here, and what it did to them is in their {@link DeathSave} and {@link Death} events.
      *
      * @param ability the action's name
      * @param cost what it was paid with: {@code "action"}, {@code "bonus-action"} or {@code "legendary"}
-     * @param targets how many creatures had to save
-     * @param damage the damage dealt to all of them together
+     * @param targets how many conscious creatures had to save
+     * @param damage the Hit Points the damage took from all of them together
      */
     record AbilityUse(String source, String ability, String cost, int targets, int damage) implements CombatEvent {}
 

@@ -207,7 +207,7 @@ public final class Encounter {
             return;
         }
         DeathSaveOutcome out = c.rollDeathSave(ctx.rng().stream("death:" + c.id()));
-        ctx.log(new CombatEvent.DeathSave(c.id(), out.d20(), out.success()));
+        ctx.log(CombatEvent.DeathSave.rolled(c.id(), out.d20(), out.success()));
         if (out.died()) {
             ctx.log(new CombatEvent.Death(c.id()));
         }

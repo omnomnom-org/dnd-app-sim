@@ -56,6 +56,7 @@ public final class SimJacksonModule extends SimpleModule {
             throw new IllegalArgumentException(code);
         });
         setMixInAnnotation(CombatEvent.class, CombatEventMixin.class);
+        setMixInAnnotation(CombatEvent.DeathSave.class, OmitNulls.class);
         setMixInAnnotation(Interval.class, IntervalMixin.class);
         setMixInAnnotation(EvaluationService.EvalOutcome.class, OmitNulls.class);
         setMixInAnnotation(EvaluationService.Metrics.class, OmitNulls.class);

@@ -261,8 +261,12 @@ A save action lands in one of five shapes (`domain.grid.Area`). The creature sta
 - **Shapes are larger off the axes.** Direction is exact, but length follows the grid's distance rule, in which a
   diagonal step is 5 ft like any other. A 60 ft cone covers 72 cells along an axis and 100 along a diagonal. This is
   accepted.
-- **Areas catch opponents only.** A dragon does not burn the winter wolves at its side. Unconscious creatures are not
-  caught either.
+- **Areas catch opponents only.** A dragon does not burn the winter wolves at its side.
+- **An area hurts the opponents that lie in it at 0 Hit Points**, though it is never aimed at them: a failed death
+  save, death when the damage equals the creature's Hit Point maximum, a Strength or Dexterity save failed without
+  a roll. They are not among the creatures the event counts, and what they take is not in its damage. A hero's area
+  spell does the same to a dropped monster. See [hero-play.md](hero-play.md#the-fallen-in-an-area). An action with
+  a single target still leaves the fallen alone.
 - **An area catches every opponent on a cell it covers.** A cell holds one creature (see
   [One creature to a cell, and how creatures move](#one-creature-to-a-cell-and-how-creatures-move)), so in a fight
   that is one opponent a cell. The rule for several on one cell stays as it was, for stat blocks that may share a

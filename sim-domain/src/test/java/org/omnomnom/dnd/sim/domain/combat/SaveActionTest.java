@@ -635,9 +635,10 @@ class SaveActionTest {
         assertThat(List.of(tooFar, behind, beside)).allSatisfy(h -> assertThat(h.hp()).isEqualTo(HERO_HP));
         assertThat(ally.hp()).isEqualTo(ally.maxHp());
         assertThat(dragon.hp()).isEqualTo(dragon.maxHp());
-        // Damage at 0 Hit Points would have cost the downed hero a failed death save and its stability.
-        assertThat(downed.deathFailures()).isZero();
-        assertThat(downed.stable()).isTrue();
+        // The downed hero lies in the cone. It was not asked to save and is in neither figure of the event, and the
+        // fire cost it its stability all the same: an area hurts the fallen (FallenInAnAreaTest has the rule).
+        assertThat(downed.stable()).isFalse();
+        assertThat(downed.dead()).isFalse();
     }
 
     @Test

@@ -80,7 +80,11 @@ public interface TurnApi {
         return castSpell(spell, target, null, false);
     }
 
-    /** Heal an ally from a pool as a Bonus Action (Paladin Lay on Hands). Returns HP restored, or empty. */
+    /**
+     * Heal a creature from a pool as a Bonus Action (Paladin Lay on Hands). It is a touch: the creature is the paladin
+     * itself or one within {@link ResourceIds#LAY_ON_HANDS_REACH_FT} of it. Returns HP restored, or empty if illegal
+     * (out of reach, a dead creature, an empty pool, no Bonus Action); nothing is spent then.
+     */
     OptionalInt layOnHands(Combatant target);
 
     /** Place Hunter's Mark on an enemy as a Bonus Action (Ranger). Returns success. */

@@ -533,7 +533,8 @@ class MovementPolicyTest {
 
     @Test
     void aCasterWalksIntoRangeOfTheAllyItMeansToBuff() {
-        // A blessing that carries 30 ft and a fighter 45 ft off: three steps, and the fighter is blessed.
+        // A blessing that carries 30 ft and a fighter 45 ft off: three steps, and the fighter is blessed. So is the
+        // priest: a blessing covers its caster as one of the creatures in range.
         Spell bless = new Spell(BLESS, "Bless", 1, Spell.CastingTime.ACTION, 30, true, new SpellKind.Buff(BLESS, 3, 10, Dice.of(1, 4), null, 0, false));
         SpellcastingSpec casting = new SpellcastingSpec(Ability.WIS, List.of(new SpellcastingSpec.Slot(1, 2)), List.of(), List.of(bless), false);
         Combatant priest = new Combatant(spec(MOVER, Side.PARTY, at(1, 5), 100).spellcasting(casting).build());
@@ -542,7 +543,8 @@ class MovementPolicyTest {
         EventLog log = turn(POLICY, Grid.open(30, 12), priest, fighter, preyOf(Side.ENEMY, at(25, 5)));
 
         assertThat(movesOf(log, MOVER)).containsExactly(Walks.straight(MOVER, at(1, 5), at(4, 5), 15));
-        assertThat(log.of(CombatEvent.BuffApplied.class)).containsExactly(new CombatEvent.BuffApplied(MOVER, BLESS, "fighter"));
+        assertThat(log.of(CombatEvent.BuffApplied.class))
+                .containsExactly(new CombatEvent.BuffApplied(MOVER, BLESS, "fighter"), new CombatEvent.BuffApplied(MOVER, BLESS, MOVER));
         assertThat(log.of(CombatEvent.Dash.class)).isEmpty();
     }
 

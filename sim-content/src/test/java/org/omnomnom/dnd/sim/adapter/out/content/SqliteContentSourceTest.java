@@ -329,6 +329,30 @@ class SqliteContentSourceTest {
     }
 
     /**
+     * Who a heal or a buff may be cast on, and what an area does to a creature at 0 Hit Points, are rules the engine
+     * and the turn policy quote from the seed. This holds each quotation against it.
+     */
+    @Test
+    void theRulesTextOfHelpingOneselfAndOfTheFallenIsTheSeeds() throws Exception {
+        Map<String, String> spells = Map.of(
+                "cure-wounds", "A creature you touch regains a number of Hit Points",
+                "healing-word", "A creature of your choice that you can see within range regains Hit Points",
+                "bless", "You bless up to three creatures within range.",
+                "haste", "Choose a willing creature that you can see within range.");
+        try (java.sql.Connection conn = SeedDatabase.open()) {
+            for (var spell : spells.entrySet()) {
+                assertThat(text(conn, "SELECT spellDescription FROM Spell WHERE spellSlug = ?", spell.getKey())).as(spell.getKey())
+                        .contains(spell.getValue());
+            }
+            assertThat(text(conn, "SELECT spellRange FROM Spell WHERE spellSlug = ?", "cure-wounds")).isEqualTo("Touch");
+            assertThat(text(conn, "SELECT featureDescription FROM ClassFeature WHERE featureSlug = ?", "paladin-lay-on-hands"))
+                    .contains("As a Bonus Action, you can touch a creature (which could be yourself)");
+            assertThat(text(conn, "SELECT conditionDescription FROM Condition WHERE conditionSlug = ?", "unconscious"))
+                    .contains("You automatically fail Strength and Dexterity saving throws.");
+        }
+    }
+
+    /**
      * The numbers the builds take from the text of a feature or a feat are written in the code beside a quotation of
      * that text. This holds each quotation against the seed, so a changed text is noticed.
      */

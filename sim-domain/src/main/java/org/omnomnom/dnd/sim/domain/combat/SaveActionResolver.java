@@ -162,6 +162,8 @@ final class SaveActionResolver {
         if (victims.isEmpty()) {
             return OptionalInt.empty();
         }
+        // Who lies in the area is settled before anybody is hurt: a creature this use drops is not hit twice.
+        List<Combatant> fallen = fallenIn(self, action, aim);
         recordOf(self).spend(action);
         List<Rolled> rolled = rollDamage(self, action);
         // Every victim saves before anybody is hurt: an aura or a buff that is in place when the action is used helps
@@ -170,12 +172,42 @@ final class SaveActionResolver {
         for (int i = 0; i < saved.length; i++) {
             saved[i] = saves(self, action, victims.get(i));
         }
+        boolean[] fallenSaved = new boolean[fallen.size()];
+        for (int i = 0; i < fallenSaved.length; i++) {
+            Combatant down = fallen.get(i);
+            fallenSaved[i] = !Conditions.autoFailsSave(down, action.save()) && saves(self, action, down);
+        }
         int total = 0;
         for (int i = 0; i < saved.length; i++) {
             total += hurt(self, action, victims.get(i), saved[i], rolled);
         }
+        // What the fallen take removes no Hit Points: it is not part of the damage dealt, and they are not counted.
+        for (int i = 0; i < fallenSaved.length; i++) {
+            hurt(self, action, fallen.get(i), fallenSaved[i], rolled);
+        }
         ctx.log(new CombatEvent.AbilityUse(self.id(), action.name(), action.cost().code(), victims.size(), total));
         return OptionalInt.of(total);
+    }
+
+    /**
+     * The opponents that lie at 0 Hit Points, not dead, in the area of a use aimed at {@code aim}, in roster order:
+     * an area hurts them too. Such a creature fails a Strength or Dexterity save without rolling (the seed's
+     * Unconscious: "You automatically fail Strength and Dexterity saving throws") and rolls any other; the damage is
+     * a failed death save, or death when it equals its Hit Point maximum. None for an action with a single target:
+     * nobody aims at the fallen. They are no part of {@link #victims}, so no aim is chosen for them and an action is
+     * never used on them alone.
+     */
+    private List<Combatant> fallenIn(Combatant self, SaveAction action, Cell aim) {
+        Area area = action.area();
+        if (area instanceof Area.Single) {
+            return List.of();
+        }
+        Cell origin = self.position();
+        int cellFt = ctx.grid().cellFt();
+        SaveActionUses uses = usesById.get(self.id());
+        return ctx.roster().fallenOpponents(self).stream()
+                .filter(o -> area.covers(origin, aim, o.position(), cellFt) && (uses == null || !uses.isImmune(action, o)))
+                .toList();
     }
 
     /** Every component of the damage, rolled once and shared by all the victims (2024 rule). */
