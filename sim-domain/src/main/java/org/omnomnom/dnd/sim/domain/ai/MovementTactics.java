@@ -16,6 +16,7 @@ import org.omnomnom.dnd.sim.domain.combat.Threat;
 import org.omnomnom.dnd.sim.domain.combat.TurnApi;
 import org.omnomnom.dnd.sim.domain.combat.WeaponKnowledge;
 import org.omnomnom.dnd.sim.domain.core.Condition;
+import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Picks;
 import org.omnomnom.dnd.sim.domain.grid.Approach;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
@@ -700,7 +701,7 @@ final class MovementTactics {
     private Ground groundFrom(int movementFt, int dashFt, boolean forADashAtOnce) {
         Map<Cell, Double> harm = api.hurtfulGround();
         Combatant self = api.self();
-        boolean wary = !harm.isEmpty() && !harm.containsKey(self.position()) && self.hp() < 4 * SHRUGGED_OFF;
+        boolean wary = !harm.isEmpty() && !harm.containsKey(self.position()) && self.hp() < 4 * SHRUGGED_OFF * shareTaken(self);
         Passage passage = wary ? api.passage().blocking(harm.keySet()) : api.passage();
         return new Ground(api, passage, wary, movementFt, dashFt, forADashAtOnce);
     }
@@ -763,9 +764,18 @@ final class MovementTactics {
         return walk.route().map(this::harmOn).orElse(0.0);
     }
 
+    /** What the creature takes of the damage of ground that hurts, all of which is Piercing: 0 for one immune to it. */
+    private static double shareTaken(Combatant self) {
+        return switch (self.damageResponseFor(DamageType.PIERCING)) {
+            case IMMUNE -> 0;
+            case RESISTANT -> 0.5;
+            default -> 1;
+        };
+    }
+
     /** The damage the ground is expected to do to a creature that walks this route. */
     private double harmOn(Route route) {
         Map<Cell, Double> harm = api.hurtfulGround();
-        return route.cells().stream().skip(1).mapToDouble(cell -> harm.getOrDefault(cell, 0.0)).sum();
+        return shareTaken(api.self()) * route.cells().stream().skip(1).mapToDouble(cell -> harm.getOrDefault(cell, 0.0)).sum();
     }
 }

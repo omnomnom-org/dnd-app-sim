@@ -8,6 +8,7 @@ import static org.omnomnom.dnd.sim.domain.combat.Skirmish.ranged;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -21,6 +22,7 @@ import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.content.feature.CunningActionFeature;
 import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
+import org.omnomnom.dnd.sim.domain.core.DamageResponse;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
@@ -94,6 +96,40 @@ class ThornsWayTest {
         assertThat(walked(fight).stream().anyMatch(HEDGE::contains)).isEqualTo(through);
         assertThat(walker.hp() < hp).isEqualTo(through);
         assertThat(attacks(fight)).containsExactly("Bite");
+    }
+
+    /** Thorns pierce: one that takes none of that damage walks through, and one that takes half does at 40 Hit Points. */
+    @ParameterizedTest
+    @CsvSource({"IMMUNE, 11, true", "RESISTANT, 39, false", "RESISTANT, 40, true", "NORMAL, 40, false"})
+    void whatTheThornsDoToACreatureDecidesItsWay(DamageResponse piercing, int hp, boolean through) {
+        Combatant walker = piercedAs(piercing, hp, melee("Bite", 5, 3));
+        Combatant prey = Skirmish.hero("prey", 500, PREY);
+        Skirmish fight = field(HEDGE, walker, prey);
+
+        turn(fight, walker);
+
+        assertThat(walked(fight)).isNotEmpty();
+        assertThat(walked(fight).stream().anyMatch(HEDGE::contains)).isEqualTo(through);
+    }
+
+    /** A bite of 18 less the 10 the walk is expected to cost is worth less than a bow of 10, less 5 it is worth more. */
+    @ParameterizedTest
+    @CsvSource({"NORMAL, Bow", "RESISTANT, Bite"})
+    void halfTheDamageIsSetAgainstAWalkThatIsResisted(DamageResponse piercing, String with) {
+        Combatant walker = piercedAs(piercing, 30, melee("Bite", 5, 18), ranged("Bow", 10));
+        Combatant prey = Skirmish.hero("prey", 500, PREY);
+        Skirmish fight = field(WALL, walker, prey);
+
+        turn(fight, walker);
+
+        assertThat(attacks(fight)).containsExactly(with);
+    }
+
+    private static Combatant piercedAs(DamageResponse piercing, int hp, AttackProfile... attacks) {
+        return new Combatant(Skirmish.spec("walker", Side.ENEMY, hp, START)
+                .attacks(List.of(attacks))
+                .damageResponses(Map.of(DamageType.PIERCING, piercing))
+                .build());
     }
 
     @Test
