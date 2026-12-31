@@ -115,6 +115,20 @@ class ReactionTraitsTest {
         assertThat(goliath.hp()).isEqualTo(3);
     }
 
+    /** 3 Hit Points and 2 Temporary ones: 4 damage would not drop them and 5 would, and both are less than the roll takes off. */
+    @ParameterizedTest
+    @CsvSource({"4, 0", "5, 1"})
+    void temporaryHitPointsCountAsWhatStandsBetweenThemAndDropping(int damage, int used) {
+        Combatant goliath = hero(3, 14, b -> b, new StonesEnduranceFeature());
+        Combatant foe = foe();
+        Skirmish skirmish = Skirmish.on(OPEN, goliath, foe);
+        goliath.grantTempHp(2);
+
+        deal(skirmish, foe, goliath, damage);
+
+        assertThat(uses(goliath)).isEqualTo(3 - used);
+    }
+
     @Test
     void stonesEnduranceTakesItsRollOffBeforeAResistanceHalvesTheRest() {
         Combatant goliath = hero(HP, 14, b -> b.damageResponses(Map.of(DamageType.FIRE, DamageResponse.RESISTANT)),
