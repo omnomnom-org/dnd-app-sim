@@ -8,6 +8,7 @@ import java.util.function.IntToDoubleFunction;
 import java.util.stream.IntStream;
 import org.omnomnom.dnd.sim.domain.combat.AttackResolver.AttackParams;
 import org.omnomnom.dnd.sim.domain.combat.AttackResolver.AttackResult;
+import org.omnomnom.dnd.sim.domain.combat.AttackResolver.RolledSave;
 import org.omnomnom.dnd.sim.domain.combat.AttackResolver.SaveParams;
 import org.omnomnom.dnd.sim.domain.combat.AttackResolver.SaveResult;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
@@ -46,6 +47,7 @@ final class Rolls {
     /**
      * The new roll that a feature of {@code self} gives for a weapon attack that has just missed, from a stream of its own: asked
      * of the last attack of a turn of its own, from the second round on, of a roll without Disadvantage ({@link Feature#rerollsAMiss}).
+     * One die is rolled again. With Advantage both had missed and the other one stays, so the new one alone decides.
      *
      * @param streamLabel the label of the roll that missed
      */
@@ -57,7 +59,9 @@ final class Rolls {
             Optional<String> name = f.rerollsAMiss(self);
             if (name.isPresent()) {
                 ctx.log(CombatEvent.AbilityUse.harmless(self.id(), name.get(), CombatEvent.AbilityUse.NO_COST));
-                return Optional.of(AttackResolver.resolveAttack(ctx.rng().stream(streamLabel + REROLL_SUFFIX), params));
+                AttackParams oneDie = new AttackParams(
+                        params.attackBonus(), params.targetAc(), Advantage.NORMAL, params.critRange(), params.rerollsOnes());
+                return Optional.of(AttackResolver.resolveAttack(ctx.rng().stream(streamLabel + REROLL_SUFFIX), oneDie));
             }
         }
         return Optional.empty();
@@ -206,11 +210,13 @@ final class Rolls {
             return orTurned(SaveResult.FAILED_WITHOUT_A_ROLL, saver, save);
         }
         Terms terms = termsOf(saver, save, also).plus(buffSaveBonus(saver, buffTag));
-        SaveResult result = orTurned(AttackResolver.resolveSave(ctx.rng().stream(streamLabel), terms.params()), saver, save);
-        if (!result.success() && save.turnAtStake() && saver.hp() > 0) {
-            result = helped(result, streamLabel, saver, save, terms);
+        RolledSave rolled = AttackResolver.rollSave(ctx.rng().stream(streamLabel), terms.params());
+        rolled = new RolledSave(orTurned(rolled.result(), saver, save), rolled.oneDieCanMend());
+        if (!rolled.result().success() && save.turnAtStake() && saver.hp() > 0) {
+            rolled = helped(rolled, streamLabel, saver, save, terms);
         }
-        return result.success() || !save.isWorthAReroll(saver) ? result : rolledAgain(result, streamLabel, saver, terms);
+        SaveResult result = rolled.result();
+        return result.success() || !save.isWorthAReroll(saver) ? result : rolledAgain(rolled, streamLabel, saver, terms);
     }
 
     /**
@@ -268,6 +274,11 @@ final class Rolls {
             return new SaveParams(
                     bonus + more.bonus(), dc, with.and(Circumstances.advantageIf(more.withAdvantage())).net(), rerollsOnes);
         }
+
+        /** The same for one die rolled again: what the other die came to stands, so the new one alone decides. */
+        SaveParams oneDie(SaveReroll more) {
+            return new SaveParams(bonus + more.bonus(), dc, Advantage.NORMAL, rerollsOnes);
+        }
     }
 
     /** All of them but the dice of its buffs, which are rolled. */
@@ -286,7 +297,7 @@ final class Rolls {
      * roster order, once. A new d20 from a stream of its own, with all that the first roll had and what the feature adds. By the
      * seed "the save" is "rerolled": the new roll counts.
      */
-    private SaveResult helped(SaveResult failed, String streamLabel, Combatant saver, SavingThrow save, Terms terms) {
+    private RolledSave helped(RolledSave failed, String streamLabel, Combatant saver, SavingThrow save, Terms terms) {
         Help help = helpFor(saver, save);
         if (help == null) {
             return failed;
@@ -294,7 +305,7 @@ final class Rolls {
         SaveReroll again = help.again();
         ctx.reactions().spend(help.helper());
         ctx.log(CombatEvent.AbilityUse.harmless(help.helper().id(), again.name(), CombatEvent.AbilityUse.REACTION));
-        return AttackResolver.resolveSave(ctx.rng().stream(streamLabel + HELPED_SUFFIX), terms.again(again));
+        return AttackResolver.rollSave(ctx.rng().stream(streamLabel + HELPED_SUFFIX), terms.again(again));
     }
 
     private record Help(Combatant helper, SaveReroll again) {}
@@ -322,21 +333,29 @@ final class Rolls {
     /**
      * The save rolled again, if a feature of the creature allows it: a new d20 from a stream of its own, with all that the first
      * roll had, Advantage or Disadvantage and the buff dice as they fell, and what the feature adds. The seed: "You must use the new
-     * roll". A save that failed without a roll has none to roll again.
+     * roll". A feature that rolls one die again ({@link Feature#rerollsOneDie}) leaves the other as it fell. A save that failed
+     * without a roll has none to roll again.
      */
-    private SaveResult rolledAgain(SaveResult first, String streamLabel, Combatant saver, Terms terms) {
-        return rerollOfItsOwn(saver)
-                .map(again -> AttackResolver.resolveSave(ctx.rng().stream(streamLabel + REROLL_SUFFIX), terms.again(again)))
-                .orElse(first);
+    private SaveResult rolledAgain(RolledSave first, String streamLabel, Combatant saver, Terms terms) {
+        return rerollOfItsOwn(saver, first.oneDieCanMend())
+                .map(own -> AttackResolver.resolveSave(ctx.rng().stream(streamLabel + REROLL_SUFFIX),
+                        own.oneDie() ? terms.oneDie(own.more()) : terms.again(own.more())))
+                .orElse(first.result());
     }
 
-    /** The first of the creature's own ways to roll a failed save again that has a use left: the use is spent, and logged. */
-    private Optional<SaveReroll> rerollOfItsOwn(Combatant saver) {
+    /** A creature's own way to roll a failed save again, and whether it rolls one die of two only. */
+    private record Own(SaveReroll more, boolean oneDie) {}
+
+    /**
+     * The first of the creature's own ways to roll a failed save again that has a use left: the use is spent, and logged. One that
+     * rolls one die again is kept where one die cannot make the save.
+     */
+    private Optional<Own> rerollOfItsOwn(Combatant saver, boolean oneDieCanMend) {
         for (Feature f : saver.features()) {
-            Optional<SaveReroll> again = f.rerollFailedSave(saver);
+            Optional<SaveReroll> again = f.rerollsOneDie() && !oneDieCanMend ? Optional.empty() : f.rerollFailedSave(saver);
             if (again.isPresent()) {
                 ctx.log(CombatEvent.AbilityUse.harmless(saver.id(), again.get().name(), CombatEvent.AbilityUse.NO_COST));
-                return again;
+                return Optional.of(new Own(again.get(), f.rerollsOneDie()));
             }
         }
         return Optional.empty();
@@ -360,11 +379,12 @@ final class Rolls {
         }
         int d20 = Dice.rollD20(ctx.rng().stream(label), Advantage.NORMAL, dying.rerollsOnes());
         if (isWorthAReroll(dying, d20, bonus)) {
-            Optional<SaveReroll> again = rerollOfItsOwn(dying);
-            if (again.isPresent()) {
-                Advantage advantage = Circumstances.advantageIf(again.get().withAdvantage()).net();
+            Optional<Own> own = rerollOfItsOwn(dying, true);
+            if (own.isPresent()) {
+                SaveReroll again = own.get().more();
+                Advantage advantage = Circumstances.advantageIf(again.withAdvantage()).net();
                 return dying.deathSave(Dice.rollD20(ctx.rng().stream(label + REROLL_SUFFIX), advantage, dying.rerollsOnes()),
-                        bonus + again.get().bonus());
+                        bonus + again.bonus());
             }
         }
         return dying.deathSave(d20, bonus);

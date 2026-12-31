@@ -89,7 +89,9 @@ Size is not asked, as nothing that is played depends on it.
   use is spent on a creature that lies Prone already, is immune to it or is larger than Large. Never on a spell attack or
   an arrow.
 - **Heroic Inspiration waits for a saving throw in the first round.** From the second, the last weapon attack of a turn
-  takes it if it misses and was not made with Disadvantage.
+  takes it if it misses and was not made with Disadvantage. It rolls one die again: of a roll with Advantage or
+  Disadvantage the other die stays, so a saving throw with Disadvantage whose two dice both failed keeps the
+  Inspiration.
 - **Relentless Endurance comes after Relentless Rage**: a raging barbarian tries the saving throw of the rage first, and
   the orc's trait holds if that fails. It also holds when Hit Points are lost without damage.
 - **Who casts a spell by their species is a Spellcaster for attunement**: a fighter with Hellish Rebuke, False Life or

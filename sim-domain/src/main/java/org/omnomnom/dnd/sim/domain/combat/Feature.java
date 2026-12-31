@@ -142,7 +142,7 @@ public interface Feature {
     /**
      * Whether the owner rolls again a weapon attack of its own that has just missed (Heroic Inspiration): asked for the last
      * attack of a turn of its own, from the second round, so that a failed saving throw has had the use first. What is rolled
-     * again was rolled without Disadvantage, so the new d20 stands for the one die that the rules roll again.
+     * again was rolled without Disadvantage, and one die of it is rolled again.
      *
      * @return what the log calls what allows it, with the use spent; empty for no such thing
      */
@@ -309,6 +309,14 @@ public interface Feature {
      */
     default Optional<SaveReroll> rerollFailedSave(Combatant self) {
         return Optional.empty();
+    }
+
+    /**
+     * Whether what {@link #rerollFailedSave} gives rolls one die again, so that of a roll with Advantage or Disadvantage the other
+     * die stays as it fell (Heroic Inspiration; the SRD's "Interactions with Rerolls"). The others are read as a new roll of the save.
+     */
+    default boolean rerollsOneDie() {
+        return false;
     }
 
     /** Whether the owner rolls Initiative with Advantage. */

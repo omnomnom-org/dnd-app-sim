@@ -93,9 +93,20 @@ public final class AttackResolver {
     }
 
     public static SaveResult resolveSave(Rng rng, SaveParams params) {
-        int d20 = Dice.rollD20(rng, params.advantage(), params.rerollsOnes());
-        int total = d20 + params.saveBonus();
-        return new SaveResult(d20, total, total >= params.dc());
+        return rollSave(rng, params).result();
+    }
+
+    /**
+     * A saving throw, and whether one of its dice rolled again could still make it: not if it was made with Disadvantage and the
+     * higher die falls short as well.
+     */
+    record RolledSave(SaveResult result, boolean oneDieCanMend) {}
+
+    static RolledSave rollSave(Rng rng, SaveParams params) {
+        Dice.Faces faces = Dice.rollD20Faces(rng, params.advantage(), params.rerollsOnes());
+        int total = faces.counted() + params.saveBonus();
+        boolean mendable = params.advantage() != Advantage.DISADVANTAGE || faces.other() + params.saveBonus() >= params.dc();
+        return new RolledSave(new SaveResult(faces.counted(), total, total >= params.dc()), mendable);
     }
 
     /** Probability a saving throw succeeds. */

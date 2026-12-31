@@ -67,16 +67,17 @@ public record Dice(int count, int sides, int bonus) {
     }
 
     /**
+     * The faces of one d20 roll: the one that counts and, of a roll with Advantage or Disadvantage, the one that does not. A roll
+     * with neither has one die, which is both.
+     */
+    public record Faces(int counted, int other) {}
+
+    /**
      * Rolls a d20 under (dis)advantage. Advantage keeps the higher of two rolls, disadvantage the lower. The raw
      * die face is returned; crit and modifier handling belong to the attack resolver.
      */
     public static int rollD20(Rng rng, Advantage adv) {
-        int a = rollDie(rng, 20);
-        if (adv == Advantage.NORMAL) {
-            return a;
-        }
-        int b = rollDie(rng, 20);
-        return adv == Advantage.ADVANTAGE ? Math.max(a, b) : Math.min(a, b);
+        return rollD20Faces(rng, adv, false).counted();
     }
 
     /**
@@ -84,20 +85,25 @@ public record Dice(int count, int sides, int bonus) {
      * the same stream, and of two dice only one of them.
      */
     public static int rollD20(Rng rng, Advantage adv, boolean rerollsOnes) {
-        if (!rerollsOnes) {
-            return rollD20(rng, adv);
-        }
+        return rollD20Faces(rng, adv, rerollsOnes).counted();
+    }
+
+    /** The same roll with the die that does not count, for whoever may roll one of the two again. */
+    public static Faces rollD20Faces(Rng rng, Advantage adv, boolean rerollsOnes) {
         int a = rollDie(rng, 20);
         if (adv == Advantage.NORMAL) {
-            return a == 1 ? rollDie(rng, 20) : a;
+            int only = rerollsOnes && a == 1 ? rollDie(rng, 20) : a;
+            return new Faces(only, only);
         }
         int b = rollDie(rng, 20);
-        if (a == 1) {
+        if (rerollsOnes && a == 1) {
             a = rollDie(rng, 20);
-        } else if (b == 1) {
+        } else if (rerollsOnes && b == 1) {
             b = rollDie(rng, 20);
         }
-        return adv == Advantage.ADVANTAGE ? Math.max(a, b) : Math.min(a, b);
+        int high = Math.max(a, b);
+        int low = Math.min(a, b);
+        return adv == Advantage.ADVANTAGE ? new Faces(high, low) : new Faces(low, high);
     }
 
     /** Rolls a d20 with no (dis)advantage. */
