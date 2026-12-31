@@ -69,7 +69,7 @@ final class SpeciesLayer {
                     new SaveAdvantageFeature("gnomish-cunning", Set.of(), EnumSet.of(Ability.INT, Ability.WIS, Ability.CHA))));
             case GOLIATH -> {
                 features.add(shared(new PowerfulBuildFeature()));
-                ancestry(choice.option()).ifPresent(gift -> {
+                ancestry(choice.picked()).ifPresent(gift -> {
                     features.add(gift);
                     pools.add(ResourceSpec.longRest(ResourceIds.GIANT_ANCESTRY, CoreRules.proficiencyBonus(level)));
                 });
