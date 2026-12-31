@@ -43,6 +43,18 @@ final class WeaponMasteries {
     }
 
     /**
+     * The attack as it is about to be rolled: with the property that the attacker chooses where it may choose. It takes Sap for
+     * a target that nothing has sapped yet, and the weapon's own property otherwise.
+     */
+    AttackProfile chosen(Combatant target, AttackProfile profile) {
+        AttackProfile.Wielding wielding = profile.wielding();
+        if (wielding == null || !wielding.anyOf().contains(Mastery.SAP) || target.effects().isUnderAny(SAP)) {
+            return profile;
+        }
+        return profile.withMastery(Mastery.SAP);
+    }
+
+    /**
      * What a miss deals all the same: by Graze the modifier of the ability that the attack used, and nothing else that adds to
      * damage. The damage has landed and is to be followed up; empty when there is none.
      */

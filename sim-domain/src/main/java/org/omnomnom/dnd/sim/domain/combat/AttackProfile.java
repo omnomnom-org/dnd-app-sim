@@ -148,6 +148,13 @@ public record AttackProfile(
         return wielding == null ? null : wielding.mastery();
     }
 
+    /** This attack with {@code property} in the place of the weapon's own mastery property. */
+    AttackProfile withMastery(Mastery property) {
+        Wielding other = new Wielding(wielding.ability(), wielding.hold(), wielding.orElse(), wielding.magicBonus(), property,
+                wielding.anyOf());
+        return with(damage, other);
+    }
+
     /** This attack with so much less added to its damage. */
     AttackProfile lessDamage(int less) {
         return with(Dice.of(damage.count(), damage.sides(), damage.bonus() - less), wielding);

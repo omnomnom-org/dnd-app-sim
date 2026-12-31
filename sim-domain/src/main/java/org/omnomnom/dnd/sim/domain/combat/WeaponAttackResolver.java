@@ -89,7 +89,7 @@ final class WeaponAttackResolver {
      * @param turn the attacker's own turn, of which a rider on the hit may spend something; null outside it
      */
     Optional<Blow> blow(Combatant self, Combatant target, AttackProfile profile, Source source, TurnResources turn) {
-        return strike(self, target, profile, source, turn, "");
+        return strike(self, target, masteries.chosen(target, profile), source, turn, "");
     }
 
     /** @param mark what keeps the dice of a further attack that a hit brings apart from those of the attacks paid for */
@@ -170,7 +170,7 @@ final class WeaponAttackResolver {
      * the first logs that one alone.
      */
     private void cleave(Combatant self, Combatant second, AttackProfile profile, Source source, TurnResources turn) {
-        AttackProfile further = masteries.ofCleave(self, profile);
+        AttackProfile further = masteries.chosen(second, masteries.ofCleave(self, profile));
         Optional<Blow> made = strike(self, second, further, source, turn, ":cleave");
         if (source == Source.OPPORTUNITY) {
             made.ifPresent(blow -> ctx.log(new CombatEvent.Opportunity(

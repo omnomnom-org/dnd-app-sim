@@ -683,6 +683,35 @@ class WeaponMasteriesTest {
                 .containsExactlyInAnyOrder(FOE, "second");
     }
 
+    // ---- Tactical Master --------------------------------------------------------------------------
+
+    @Test
+    void theFirstAttackSapsAndTheNextUsesTheWeaponsOwnProperty() {
+        Combatant hero = wielder(it -> it.extraAttacks(1));
+        Combatant foe = beside();
+        Skirmish fight = fight(hero, foe);
+        TurnApi turn = fight.turnOf(hero, 30);
+
+        assertThat(turn.attack(foe, weapon(BLADE, AttackKind.MELEE, 20, Mastery.GRAZE, TACTICAL))).isPresent();
+        assertThat(foe.effects().isUnderAny(SAP)).isTrue();
+        int afterTheFirst = foe.hp();
+
+        assertThat(turn.attack(foe, weapon("Wild", AttackKind.MELEE, -100, Mastery.GRAZE, TACTICAL))).isPresent();
+        assertThat(afterTheFirst - foe.hp()).isEqualTo(4);
+    }
+
+    /** What is chosen is chosen before the roll: a miss with Sap chosen does not graze. */
+    @Test
+    void aMissWithSapChosenDoesNotGraze() {
+        Combatant hero = wielder();
+        Combatant foe = armored();
+        Skirmish fight = fight(hero, foe);
+
+        attack(fight, hero, foe, weapon(BLADE, AttackKind.MELEE, 20, Mastery.GRAZE, TACTICAL));
+
+        assertThat(foe.hp()).isEqualTo(100);
+    }
+
     // ---- with the traits of a species -------------------------------------------------------------
 
     private static Combatant hillGiant(int uses) {
