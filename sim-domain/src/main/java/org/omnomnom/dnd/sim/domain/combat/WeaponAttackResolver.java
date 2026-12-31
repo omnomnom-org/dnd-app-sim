@@ -133,15 +133,7 @@ final class WeaponAttackResolver {
             if (turned) {
                 turnedAside(target, self, profile.kind(), result.total());
             }
-            Optional<DamageApplier.Landed> grazed = masteries.graze(self, target, profile);
-            Dealt dealt = grazed.map(DamageApplier.Landed::toDealt).orElse(Dealt.NOTHING);
-            if (source == Source.ACTION) {
-                ctx.log(new CombatEvent.Attack(
-                        self.id(), target.id(), profile.name(), result.d20(), false, false, dealt.damage(), dealt.taken()));
-            }
-            grazed.ifPresent(landed -> damage.followUp(self, target, landed));
-            Blow made = missed(self, target, profile);
-            return Optional.of(grazed.isPresent() ? new Blow(false, dealt) : made);
+            return Optional.of(rolledAMiss(self, target, profile, source, result.d20()));
         }
 
         // Judged before the damage lands: a target that drops, or uses its Reaction on the damage, can parry nothing.
@@ -163,6 +155,19 @@ final class WeaponAttackResolver {
         masteries.afterAHit(hit, dealt);
         masteries.cleavedInto(self, target, profile).ifPresent(second -> cleave(self, second, profile, source, turn));
         return Optional.of(new Blow(true, dealt));
+    }
+
+    /** An attack that its roll, or what the target did against the roll, has made miss. Graze hurts all the same. */
+    private Blow rolledAMiss(Combatant self, Combatant target, AttackProfile profile, Source source, int d20) {
+        Optional<DamageApplier.Landed> grazed = masteries.graze(self, target, profile);
+        Dealt dealt = grazed.map(DamageApplier.Landed::toDealt).orElse(Dealt.NOTHING);
+        if (source == Source.ACTION) {
+            ctx.log(new CombatEvent.Attack(
+                    self.id(), target.id(), profile.name(), d20, false, false, dealt.damage(), dealt.taken()));
+        }
+        grazed.ifPresent(landed -> damage.followUp(self, target, landed));
+        Blow made = missed(self, target, profile);
+        return grazed.isPresent() ? new Blow(false, dealt) : made;
     }
 
     /**

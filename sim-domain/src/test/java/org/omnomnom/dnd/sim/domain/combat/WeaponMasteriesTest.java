@@ -240,7 +240,7 @@ class WeaponMasteriesTest {
 
         attack(fight, hero, foe, blade(mastery));
 
-        assertThat(attacks(fight)).hasSize(1).allSatisfy(made -> assertThat(made.hit()).isFalse());
+        assertThat(attacks(fight)).singleElement().satisfies(made -> assertThat(made.hit()).isFalse());
         assertThat(foe.hp()).isEqualTo(100);
         assertThat(foe.effects().active()).isEmpty();
         assertThat(foe.position()).isEqualTo(at(6, 5));
@@ -392,7 +392,7 @@ class WeaponMasteriesTest {
 
         MoveOutcome outcome = fight.turnOf(foe, 30).move(route(at(6, 5), at(7, 5), at(8, 5)));
 
-        assertThat(fight.of(CombatEvent.Opportunity.class)).hasSize(1).allSatisfy(made -> assertThat(made.hit()).isTrue());
+        assertThat(fight.of(CombatEvent.Opportunity.class)).singleElement().satisfies(made -> assertThat(made.hit()).isTrue());
         assertThat(outcome).isEqualTo(MoveOutcome.ARRIVED);
         assertThat(foe.position()).isEqualTo(at(8, 5));
     }
@@ -501,7 +501,7 @@ class WeaponMasteriesTest {
 
         attack(fight, hero, foe, blade(Mastery.GRAZE));
 
-        assertThat(attacks(fight)).hasSize(1).allSatisfy(made -> assertThat(made.hit()).isFalse());
+        assertThat(attacks(fight)).singleElement().satisfies(made -> assertThat(made.hit()).isFalse());
         assertThat(foe.hp()).isEqualTo(96);
     }
 
@@ -536,7 +536,7 @@ class WeaponMasteriesTest {
 
         attack(fight, hero, foe, blade(Mastery.GRAZE));
 
-        assertThat(attacks(fight)).hasSize(1).allSatisfy(made -> assertThat(made.hit()).isEqualTo(secondHits));
+        assertThat(attacks(fight)).singleElement().satisfies(made -> assertThat(made.hit()).isEqualTo(secondHits));
         assertThat(100 - foe.hp()).isEqualTo(dealt);
     }
 
