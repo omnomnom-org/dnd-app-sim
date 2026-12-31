@@ -178,7 +178,8 @@ class HeroSpellsTest {
         assertThat(hero.spells()).extracting(Spell::id).containsExactly(SHIELD);
         assertThat(hero.ac()).isLessThan(built(hero(5, BuildClass.WIZARD, null)).ac());
         assertThat(hero.cantrips()).extracting(Spell::id).containsExactlyElementsOf(standard(5, BuildClass.WIZARD).cantrips());
-        assertThat(graded(onlyShield, "spells").text()).contains("1 of 9 prepared spells");
+        assertThat(graded(onlyShield, "spells").text()).isEqualTo("Has 2 of 4 cantrips and 1 of 9 prepared spells; 3 of these 3 are played."
+                + " Slots above level 1 go to lower spells.");
         assertThat(entry(onlyShield).prepared()).containsExactly(SHIELD);
         assertThat(entry(onlyShield).from().prepared()).isEqualTo(HeroView.Source.USER);
         assertThat(entry(onlyShield).from().cantrips()).isEqualTo(HeroView.Source.STANDARD);

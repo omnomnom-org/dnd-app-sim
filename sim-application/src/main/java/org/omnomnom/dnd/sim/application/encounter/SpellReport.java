@@ -132,7 +132,7 @@ final class SpellReport {
         List<String> prepared = lists.prepared().stream().filter(id -> !rules.alwaysPrepared().contains(id)).toList();
         List<String> discoveries = rules.allowed().magicalDiscoveries() > 0 ? lists.magicalDiscoveries() : List.of();
 
-        StringBuilder text = new StringBuilder();
+        StringBuilder text = new StringBuilder("Has ");
         if (rules.allowed().cantrips() > 0) {
             text.append(cantrips.size()).append(" of ").append(rules.allowed().cantrips()).append(" cantrips and ");
         }
@@ -141,15 +141,14 @@ final class SpellReport {
             text.append(" and ").append(discoveries.size()).append(" of ")
                     .append(rules.allowed().magicalDiscoveries()).append(" Magical Discoveries");
         }
-        text.append(" chosen");
-        List<String> chosen = Stream.of(cantrips, prepared, discoveries).flatMap(List::stream).toList();
-        if (!chosen.isEmpty()) {
-            long played = chosen.stream().filter(held::contains).count();
-            text.append("; ").append(played).append(" of these ").append(chosen.size())
+        List<String> listed = Stream.of(cantrips, prepared, discoveries).flatMap(List::stream).toList();
+        if (!listed.isEmpty()) {
+            long played = listed.stream().filter(held::contains).count();
+            text.append("; ").append(played).append(" of these ").append(listed.size())
                     .append(played == 1 ? " is played" : " are played");
         }
         text.append('.').append(spareSlots());
-        List<String> all = Stream.concat(chosen.stream(), rules.alwaysPrepared().stream()).toList();
+        List<String> all = Stream.concat(listed.stream(), rules.alwaysPrepared().stream()).toList();
         return new HeroView.Graded(SPELL, "spells", from.code(), gradeOf(all).code(), text.toString());
     }
 

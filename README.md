@@ -139,7 +139,7 @@ It reaches the simulator through `PartyPage` (`worker/src/party-page.ts`), a nam
 address of its own, only a Worker or Pages project of the same Cloudflare account that binds it (`service =
 "dnd-app-sim"`, `entrypoint = "PartyPage"`) can call it.
 
-- It lets through `POST /api/v1/simulate/encounter` and `GET /api/v1/content/{monsters,weapons,armors}`, nothing else.
+- It lets through `POST /api/v1/simulate/encounter` and `GET /api/v1/content/{monsters,weapons,armors,spells}`, nothing else.
   A fight's body may be 64 KB (65,536 bytes) at most; a larger one is answered `413`.
 - The caller names the visitor in `X-Visitor-Key` with a hash of the address, never the address itself: exactly 64
   lower-case hex characters (a SHA-256), anything else is answered `400`. Each visitor gets
