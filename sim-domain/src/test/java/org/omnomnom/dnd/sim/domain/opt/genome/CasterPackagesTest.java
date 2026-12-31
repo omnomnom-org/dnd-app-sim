@@ -9,6 +9,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.omnomnom.dnd.sim.adapter.out.content.SqliteContentSource;
@@ -35,6 +37,7 @@ import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.scenario.PartyScenarios;
+import org.omnomnom.dnd.sim.domain.scenario.PartyTemplate;
 
 /** The fixed packages casters are built from, checked against what the seed lets each class use. */
 class CasterPackagesTest {
@@ -46,6 +49,7 @@ class CasterPackagesTest {
     static final Map<Integer, Map<Role, Fillers.Filler>> FILLERS = new LinkedHashMap<>();
     static final Map<String, Set<String>> SPELL_LISTS = new HashMap<>();
     static MonsterCatalog MONSTERS;
+    static Map<Double, Integer> XP_BY_CR;
     /** The warlock's and the bard's packages at levels that are not checkpoints, keyed "class level". */
     static final Map<String, CasterPackage> BETWEEN_CHECKPOINTS = new HashMap<>();
     static String FIEND_SPELLS_TEXT;
@@ -57,6 +61,7 @@ class CasterPackagesTest {
         try (SqliteContentSource source = SqliteContentSource.open()) {
             MonsterCatalog monsters = MonsterCatalog.load(source);
             MONSTERS = monsters;
+            XP_BY_CR = source.xpByChallengeRating();
             for (int level : LEVELS) {
                 CATALOGS.put(level, MartialCatalog.load(source, monsters, level));
                 FILLERS.put(level, Fillers.load(source, level));
@@ -370,38 +375,66 @@ class CasterPackagesTest {
     }
 
     /**
-     * At every level, against every monster of that level's solo and party libraries, the warlock holds a spell it
-     * can cast with a Pact Magic slot and that can affect the monster: damage the monster is not immune to, or a
-     * condition that can take hold of it.
+     * The monsters of the libraries the warlock has no slot spell for, by level: a known gap, written down so that it
+     * is seen when it closes and when a second one appears. The iron golem, which the parties of three and of six meet
+     * at level 17, is immune to fire, to psychic damage and to charms (docs/scenarios.md, "What stays weak").
+     */
+    private static final Map<Integer, Set<String>> NO_SLOT_SPELL_AGAINST = Map.of(17, Set.of("iron-golem"));
+
+    /**
+     * At every level, against every monster of that level's solo library and of the party libraries of the three
+     * reference parties (six, four and three members, who meet different monsters), the warlock holds a spell it can
+     * cast with a Pact Magic slot and that can affect the monster: damage the monster is not immune to, or a condition
+     * that can take hold of it. The exceptions are those of {@link #NO_SLOT_SPELL_AGAINST} and no others.
      */
     @Test
-    void theWarlockHasASlotSpellForEveryMonsterOfTheLibraries() {
+    void theWarlockHasASlotSpellForEveryMonsterOfTheLibrariesButTheIronGolem() {
         int monstersChecked = 0;
+        Map<Integer, Set<String>> without = new TreeMap<>();
         for (int level : LEVELS) {
             MartialCatalog catalog = CATALOGS.get(level);
             CasterPackage pkg = catalog.casterPackageFor(BuildClass.WARLOCK);
             List<MonsterTemplate> library = new ArrayList<>();
             catalog.scenarios().forEach(scenario -> library.addAll(scenario.plan()));
-            PartyScenarios.load(MONSTERS, 4, level).forEach(scenario -> library.addAll(scenario.plan()));
+            for (PartyTemplate party : PartyTemplate.ALL) {
+                PartyScenarios.load(MONSTERS, XP_BY_CR, party.roles().size(), level).forEach(scenario -> library.addAll(scenario.plan()));
+            }
             for (MonsterTemplate monster : library) {
                 Combatant spawned = MonsterCompiler.spawn(monster, new MonsterCompiler.Placement("m", Side.ENEMY, new Cell(0, 0)));
-                assertThat(pkg.spells()).as("level %d against %s", level, monster.slug()).anyMatch(spell -> canAffect(spell, spawned));
+                if (pkg.spells().stream().noneMatch(spell -> canAffect(spell, spawned))) {
+                    without.computeIfAbsent(level, l -> new TreeSet<>()).add(monster.slug());
+                }
                 monstersChecked++;
             }
         }
-        assertThat(monstersChecked).isGreaterThan(40);
+        assertThat(monstersChecked).isGreaterThan(400);
+        assertThat(without).as("monsters of the libraries the warlock has no slot spell for, by level").isEqualTo(NO_SLOT_SPELL_AGAINST);
+        assertThat(PartyTemplate.ALL).extracting(party -> party.roles().size()).containsExactly(6, 4, 3);
+        Combatant ironGolem = MonsterCompiler.spawn(MONSTERS.find("iron-golem"), new MonsterCompiler.Placement("m", Side.ENEMY, new Cell(0, 0)));
+        assertThat(CATALOGS.get(17).casterPackageFor(BuildClass.WARLOCK).spells()).isNotEmpty().noneMatch(spell -> canAffect(spell, ironGolem));
         // Hold Person alone, the package of old, affects none of them: no monster of the libraries is a Humanoid.
         Combatant goblin = MonsterCompiler.spawn(MONSTERS.find("goblin-warrior"), new MonsterCompiler.Placement("m", Side.ENEMY, new Cell(0, 0)));
         assertThat(canAffect(SpellCatalog.HOLD_PERSON, goblin)).isFalse();
         assertThat(canAffect(SpellCatalog.MIND_SPIKE, goblin)).isTrue();
+        // The libraries built by rule hold a monster neither Mind Spike nor a charm touches: the Fiend's fire is the answer.
+        Combatant golem = MonsterCompiler.spawn(MONSTERS.find("stone-golem"), new MonsterCompiler.Placement("m", Side.ENEMY, new Cell(0, 0)));
+        assertThat(canAffect(SpellCatalog.MIND_SPIKE, golem)).isFalse();
+        assertThat(canAffect(SpellCatalog.byId("hypnotic-pattern"), golem)).isFalse();
+        assertThat(canAffect(SpellCatalog.byId("fireball"), golem)).isTrue();
     }
 
-    /** Mind Spike is the package's one damage spell; its damage is Psychic (see {@link #mindSpikeIsWhatTheSeedSays}). */
+    /**
+     * Whether a spell does anything to a monster: a control spell it is susceptible to, or damage of a type it is not
+     * immune to. Mind Spike deals Psychic damage (see {@link #mindSpikeIsWhatTheSeedSays}); the Fiend patron's spells
+     * deal Fire, which is what the warlock has left against a stone golem, immune to Psychic damage and to charms.
+     */
     private static boolean canAffect(Spell spell, Combatant monster) {
-        if (spell.kind() instanceof SpellKind.Control control) {
-            return Conditions.isSusceptibleTo(monster, control);
-        }
-        return spell == SpellCatalog.MIND_SPIKE && monster.damageResponseFor(DamageType.PSYCHIC) != DamageResponse.IMMUNE;
+        return switch (spell.kind()) {
+            case SpellKind.Control control -> Conditions.isSusceptibleTo(monster, control);
+            case SpellKind.AttackDamage attack -> monster.damageResponseFor(attack.damageType()) != DamageResponse.IMMUNE;
+            case SpellKind.SaveDamage save -> monster.damageResponseFor(save.damageType()) != DamageResponse.IMMUNE;
+            default -> false;
+        };
     }
 
     /** Starry Wisp: a ranged spell attack for 1d8 Radiant at 60 feet, a die more at levels 5, 11 and 17. */

@@ -27,6 +27,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 /** Optimization jobs, report storage, re-ranking and annotation through the whole stack, with the filesystem store. */
 @SpringBootTest
@@ -106,6 +107,41 @@ class JobsAndReportsApiTest {
         assertThat(report.get("leaderboard").get(0).get("description").asString()).startsWith("L3 ");
         assertThat(report.get("leaderboard").get(0).has("campaignDayWinRate")).isFalse();
         assertThat(report.get("objectiveBounds").get("offense")).hasSize(2);
+        JsonNode running = json(mvc.perform(get("/api/v1/content/engine")).andExpect(status().isOk()));
+        assertThat(report.get("engine")).isEqualTo(running);
+    }
+
+    /**
+     * A report file as the service wrote it before versions existed: it is served and listed without an engine, it
+     * can be rescored, and it is not annotated with day rates played under today's rules.
+     */
+    @Test
+    void aReportStoredBeforeVersionsExistedIsServedRescoredAndNotAnnotated() throws Exception {
+        String reportId = optimize(131);
+        Path file = REPORTS.resolve(reportId + ".json");
+        ObjectNode stored = (ObjectNode) mapper.readTree(Files.readString(file));
+        assertThat(stored.has("engine")).isTrue();
+        stored.remove("engine");
+        Files.writeString(file, mapper.writeValueAsString(stored));
+
+        JsonNode report = json(mvc.perform(get("/api/v1/reports/" + reportId)).andExpect(status().isOk()));
+        OpenApiSchema.assertConforms(report, "RunReport");
+        assertThat(report.has("engine")).isFalse();
+        JsonNode rescored = json(send("/api/v1/reports/" + reportId + "/rescore", "{\"role\":\"tank\",\"save\":true}").andExpect(status().isOk()));
+        assertThat(rescored.has("engine")).isFalse();
+        JsonNode problem = json(send("/api/v1/reports/" + reportId + "/campaign", "{\"days\":1}").andExpect(status().isConflict()));
+        OpenApiSchema.assertConforms(problem, "Problem");
+        assertThat(problem.get("code").asString()).isEqualTo("report-outdated");
+        assertThat(problem.get("detail").asString()).contains("before versions existed").contains("Run the optimization again");
+        boolean listed = false;
+        for (JsonNode item : json(mvc.perform(get("/api/v1/reports?limit=200")).andExpect(status().isOk())).get("items")) {
+            OpenApiSchema.assertConforms(item, "ReportSummary");
+            if (item.get("id").asString().equals(reportId)) {
+                listed = true;
+                assertThat(item.has("engine")).isFalse();
+            }
+        }
+        assertThat(listed).isTrue();
     }
 
     /** Re-rank without re-simulating; the stored report is untouched unless save is true. */

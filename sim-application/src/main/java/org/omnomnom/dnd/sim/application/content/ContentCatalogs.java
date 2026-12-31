@@ -41,7 +41,7 @@ public final class ContentCatalogs {
         for (int level : CHECKPOINT_LEVELS) {
             Map<Role, Fillers.Filler> fillers = Fillers.load(source, level);
             levels.put(level, new LevelContent(level, MartialCatalog.load(source, monsters, level), fillers,
-                    PartyEvaluator.Harness.load(fillers, monsters, level)));
+                    PartyEvaluator.Harness.load(fillers, monsters, xp, level)));
         }
         return new ContentCatalogs(monsters, xp, levels);
     }

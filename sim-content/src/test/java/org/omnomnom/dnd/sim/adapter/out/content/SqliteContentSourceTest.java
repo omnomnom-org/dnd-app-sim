@@ -386,6 +386,22 @@ class SqliteContentSourceTest {
         }
     }
 
+    /**
+     * The scenario libraries are sized by the 2024 "XP Budget per Character". The seed declares that table and has no
+     * rows for it, so the simulator keeps its own copy as a stated assumption ({@code XpBudget} in the domain). The day
+     * a synced seed has the rows this test fails: read them through the content source then, compare them with
+     * {@code XpBudget}, and delete its table, so that no budget is read from two places.
+     */
+    @Test
+    void theSeedDeclaresTheEncounterBudgetTableAndHasNoRowsForIt() throws Exception {
+        try (java.sql.Connection conn = SeedDatabase.open();
+                java.sql.Statement st = conn.createStatement();
+                java.sql.ResultSet rs = st.executeQuery("SELECT COUNT(*), COUNT(xpLow), COUNT(xpModerate), COUNT(xpHigh) FROM EncounterXpBudget")) {
+            assertThat(rs.next()).isTrue();
+            assertThat(rs.getInt(1)).as("rows of EncounterXpBudget in the seed: see the Javadoc of this test").isZero();
+        }
+    }
+
     private static String text(java.sql.Connection conn, String sql, String key) throws java.sql.SQLException {
         try (java.sql.PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, key);

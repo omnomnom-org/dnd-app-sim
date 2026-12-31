@@ -21,6 +21,7 @@ import org.omnomnom.dnd.sim.application.report.ReportStore;
 import org.omnomnom.dnd.sim.domain.core.Tiers;
 import org.omnomnom.dnd.sim.domain.opt.campaign.Campaign;
 import org.omnomnom.dnd.sim.domain.opt.genome.BuildClass;
+import org.omnomnom.dnd.sim.domain.opt.report.Engine;
 import org.omnomnom.dnd.sim.domain.opt.report.Reports;
 import org.omnomnom.dnd.sim.domain.opt.report.RolePresets;
 import org.omnomnom.dnd.sim.domain.opt.search.Nsga2;
@@ -270,6 +271,7 @@ public final class JobService {
     public JobView startReportCampaign(String reportId, Integer days, Long seed) {
         Reports.Report report = store.find(reportId).map(ReportStore.Stored::report)
                 .orElseThrow(() -> new NotFoundException("report-not-found", "no report with id " + reportId));
+        requireMadeByTheRunningEngine(report);
         int level = report.config().get("level") instanceof Number n ? n.intValue() : -1;
         ContentCatalogs.LevelContent content = catalogs.level(level);
         int simulatedDays = days != null ? days : settings.campaignDays();
@@ -287,6 +289,21 @@ public final class JobService {
             job.progress(STAGE_CAMPAIGN, 1, 1);
             return annotated.runKey();
         });
+    }
+
+    /**
+     * The day rates of an annotation are played now and written beside the report's stored numbers. A report made
+     * under other rules or other libraries, or before versions existed, would end up holding numbers of two engines.
+     */
+    private static void requireMadeByTheRunningEngine(Reports.Report report) {
+        Engine running = Engine.current();
+        if (!running.equals(report.engine())) {
+            throw new ConflictException("report-outdated", "report " + report.runKey() + " was made "
+                    + (report.engine() == null ? "before versions existed" : "under rules version " + report.engine().rulesVersion()
+                            + " and library version " + report.engine().libraryVersion())
+                    + "; the service now plays rules version " + running.rulesVersion() + " and library version "
+                    + running.libraryVersion() + ". Run the optimization again: the same request gives the same report id.");
+        }
     }
 
     /**

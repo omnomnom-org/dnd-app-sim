@@ -92,16 +92,36 @@ class ContentServiceTest {
         assertThat(content.monsters(null, cr, cr, 400, null).items()).hasSize((int) expected);
     }
 
+    private ContentService.ScenarioView scenario(int level, int partySize, String id) {
+        return content.scenarios(level, partySize).stream().filter(s -> s.id().equals(id)).findFirst().orElseThrow();
+    }
+
+    /** Replaces the fixed and per-member counts of the hand-written party scenarios: the rule sizes each party's own. */
     @Test
-    void partyScenariosReportFixedAndPerMemberCounts() {
-        ContentService.ScenarioView trolls = content.scenarios(11).stream().filter(s -> s.id().equals("troll-pack")).findFirst().orElseThrow();
-        assertThat(trolls.enemies()).singleElement().satisfies(e -> {
-            assertThat(e.perMember()).isEqualTo(1);
-            assertThat(e.count()).isNull();
-        });
-        ContentService.ScenarioView boss = content.scenarios(11).stream().filter(s -> s.id().equals("boss-young-dragon")).findFirst().orElseThrow();
-        assertThat(boss.enemies()).extracting(ContentService.EnemyView::count).containsExactly(1, 2);
-        assertThat(boss.enemies()).extracting(ContentService.EnemyView::perMember).containsOnlyNulls();
+    void partyScenariosAreSizedAndListedForOnePartySize() {
+        ContentService.ScenarioView forFour = scenario(11, 4, "party-l11-pack-moderate");
+        assertThat(forFour.enemies()).containsExactly(new ContentService.EnemyView("shield-guardian", 4));
+        assertThat(forFour.budget()).isEqualTo(4 * 2900);
+        assertThat(forFour.xp()).isEqualTo(4 * 2900);
+        assertThat(forFour.partySize()).isEqualTo(4);
+        assertThat(forFour.difficulty()).isEqualTo("moderate");
+        assertThat(forFour.shape()).isEqualTo("pack");
+        ContentService.ScenarioView forSix = scenario(11, 6, "party-l11-pack-moderate");
+        assertThat(forSix.enemies()).containsExactly(new ContentService.EnemyView("shield-guardian", 6));
+        assertThat(forSix.budget()).isEqualTo(6 * 2900);
+        // A leader first, then its followers; the leader depends on the party's budget.
+        assertThat(scenario(11, 6, "party-l11-mixed-high").enemies())
+                .containsExactly(new ContentService.EnemyView("adult-white-dragon", 1), new ContentService.EnemyView("troll", 8));
+        assertThat(scenario(11, 4, "party-l11-mixed-high").enemies())
+                .containsExactly(new ContentService.EnemyView("remorhaz", 1), new ContentService.EnemyView("wyvern", 4));
+        // A solo scenario is sized for one character whatever party size is asked.
+        assertThat(scenario(11, 6, "solo-l11-single-low")).isEqualTo(scenario(11, 1, "solo-l11-single-low"))
+                .satisfies(s -> {
+                    assertThat(s.partySize()).isEqualTo(1);
+                    assertThat(s.budget()).isEqualTo(1900);
+                    assertThat(s.enemies()).containsExactly(new ContentService.EnemyView("troll", 1));
+                });
+        assertThat(content.scenarios(11, 4)).hasSize(12 + 6);
     }
 
     @Test

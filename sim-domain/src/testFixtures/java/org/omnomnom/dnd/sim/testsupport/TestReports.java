@@ -6,6 +6,7 @@ import java.util.Map;
 import org.omnomnom.dnd.sim.domain.opt.evaluation.Objectives;
 import org.omnomnom.dnd.sim.domain.opt.genome.BuildClass;
 import org.omnomnom.dnd.sim.domain.opt.genome.Genome;
+import org.omnomnom.dnd.sim.domain.opt.report.Engine;
 import org.omnomnom.dnd.sim.domain.opt.report.Reports;
 
 /** Hand-made reports for the use-case, storage and API tests; {@code TestMapper} has the JSON mapper the service uses. */
@@ -22,7 +23,17 @@ public final class TestReports {
         return new Reports.Entry(key, 0, g, description, new Reports.Metrics(0.5, 12.5, 0.25, 4, 16), objectives, score, campaign);
     }
 
+    /** A report made by the running engine. */
     public static Reports.Report report(String runKey, double topScore) {
+        return report(runKey, topScore, Engine.current());
+    }
+
+    /** A report as a service stored it before versions existed: it names no engine. */
+    public static Reports.Report reportWithoutEngine(String runKey, double topScore) {
+        return report(runKey, topScore, null);
+    }
+
+    public static Reports.Report report(String runKey, double topScore, Engine engine) {
         Map<String, Object> config = new LinkedHashMap<>();
         config.put("level", 3);
         config.put("role", "equal");
@@ -34,6 +45,7 @@ public final class TestReports {
             bounds.put(name, new double[] {0, 1});
         }
         Reports.Entry top = entry("fighter|012345|Longsword|Chain Mail|S|1H|-", "L3 fighter — Longsword", topScore, null);
-        return new Reports.Report(Reports.VERSION, runKey, config, Objectives.NAMES, bounds, Reports.equalWeights(), List.of(top), List.of(top));
+        return new Reports.Report(Reports.VERSION, runKey, config, Objectives.NAMES, bounds, Reports.equalWeights(), List.of(top), List.of(top),
+                engine);
     }
 }

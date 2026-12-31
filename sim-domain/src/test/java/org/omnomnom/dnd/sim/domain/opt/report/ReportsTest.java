@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.omnomnom.dnd.sim.adapter.out.content.SqliteContentSource;
 import org.omnomnom.dnd.sim.domain.content.build.FightingStyle;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterCatalog;
+import org.omnomnom.dnd.sim.domain.core.RulesVersion;
 import org.omnomnom.dnd.sim.domain.opt.campaign.Campaign;
 import org.omnomnom.dnd.sim.domain.opt.evaluation.Anchor;
 import org.omnomnom.dnd.sim.domain.opt.evaluation.EvalResult;
@@ -24,6 +25,7 @@ import org.omnomnom.dnd.sim.domain.opt.genome.MartialCatalog;
 import org.omnomnom.dnd.sim.domain.opt.search.Nsga2;
 import org.omnomnom.dnd.sim.domain.opt.search.TestPopulations;
 import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
+import org.omnomnom.dnd.sim.domain.scenario.LibraryVersion;
 
 /** Ports of {@code reports.spec.ts}, {@code roles.spec.ts} and {@code campaign.spec.ts}. */
 class ReportsTest {
@@ -207,6 +209,24 @@ class ReportsTest {
     }
 
     @Test
+    void aReportNamesTheEngineThatMadeItAndRescoringKeepsIt() {
+        Reports.Report made = Reports.build(RESULT, Map.of(), catalog3);
+        assertThat(made.engine()).isEqualTo(Engine.current()).isEqualTo(new Engine("dnd-app-sim", RulesVersion.CURRENT, LibraryVersion.CURRENT));
+        assertThat(Reports.rescore(made, RolePresets.weights("tank")).engine()).isEqualTo(made.engine());
+
+        // Rescoring re-weights stored numbers, so a report of another engine, or of none, stays what it was.
+        Engine earlier = new Engine("dnd-app-sim", RulesVersion.CURRENT + 3, LibraryVersion.CURRENT + 5);
+        Reports.Report old = new Reports.Report(made.version(), made.runKey(), made.config(), made.objectiveNames(), made.objectiveBounds(),
+                made.weights(), made.paretoFront(), made.leaderboard(), earlier);
+        assertThat(Reports.rescore(old, RolePresets.weights("tank")).engine()).isEqualTo(earlier);
+        Reports.Report unstamped = new Reports.Report(made.version(), made.runKey(), made.config(), made.objectiveNames(),
+                made.objectiveBounds(), made.weights(), made.paretoFront(), made.leaderboard(), null);
+        assertThat(Reports.rescore(unstamped, RolePresets.weights("tank")).engine()).isNull();
+        // An annotation writes into the report it is given and keeps its engine: the caller checks it is the running one.
+        assertThat(Campaign.annotate(old, catalog3, 1, Campaign.DEFAULT_SHORT_REST_HEAL_FRACTION).engine()).isEqualTo(earlier);
+    }
+
+    @Test
     void runKeyIsStableForTheSameConfigAndDiffersOtherwise() {
         assertThat(Reports.runKey("{\"a\":1,\"b\":2}")).isEqualTo(Reports.runKey("{\"a\":1,\"b\":2}"));
         assertThat(Reports.runKey("{\"a\":1}")).isNotEqualTo(Reports.runKey("{\"a\":2}"));
@@ -275,7 +295,7 @@ class ReportsTest {
     void anAdventuringDayResultIsWellFormedAndDeterministic() {
         Campaign.Result r = Campaign.evaluateAdventuringDay(BARBARIAN, catalog5, 8, 0.5);
         assertThat(r.days()).isEqualTo(8);
-        assertThat(r.encountersPerDay()).isEqualTo(catalog5.scenarios().size());
+        assertThat(r.encountersPerDay()).isEqualTo(catalog5.dayScenarios().size()).isEqualTo(4);
         assertThat(r.dayWinRate()).isBetween(0.0, 1.0);
         assertThat(r.avgEncountersCleared()).isLessThanOrEqualTo(r.encountersPerDay());
         Campaign.Result again = Campaign.evaluateAdventuringDay(BARBARIAN, catalog5, 8, 0.5);

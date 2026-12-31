@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import org.omnomnom.dnd.sim.domain.opt.report.Engine;
 import org.omnomnom.dnd.sim.domain.opt.report.Reports;
 
 /**
@@ -15,8 +16,11 @@ public interface ReportStore {
     /** A report and when it was last saved. */
     record Stored(Reports.Report report, Instant savedAt) {}
 
-    /** The list-view digest of a report. {@code top} is the leaderboard's best entry, or null when it is empty. */
-    record Summary(String id, Instant createdAt, Map<String, Object> config, Top top) {}
+    /**
+     * The list-view digest of a report. {@code top} is the leaderboard's best entry, or null when it is empty;
+     * {@code engine} is what made the report, or null for one stored before versions existed.
+     */
+    record Summary(String id, Instant createdAt, Map<String, Object> config, Top top, Engine engine) {}
 
     record Top(String description, double weightedScore) {}
 

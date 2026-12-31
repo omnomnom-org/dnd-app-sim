@@ -38,7 +38,7 @@ public final class InMemoryReportStore implements ReportStore {
     @Override
     public Page list(int limit, String cursor) {
         List<Summary> all = new ArrayList<>();
-        reports.forEach((id, s) -> all.add(new Summary(id, s.savedAt(), s.report().config(), null)));
+        reports.forEach((id, s) -> all.add(new Summary(id, s.savedAt(), s.report().config(), null, s.report().engine())));
         all.sort(Comparator.comparing(Summary::createdAt).reversed().thenComparing(Summary::id));
         return new Page(all.subList(0, Math.min(limit, all.size())), null);
     }

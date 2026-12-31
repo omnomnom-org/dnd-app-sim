@@ -9,9 +9,16 @@ import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
 
-/** A party scenario: a map and an enemy spawn scaled to the party size. Immutable. */
-public record PartyScenario(String id, int partySize, Grid grid, List<Cell> partyCells, List<MonsterTemplate> plan,
-        List<Cell> enemyCells) {
+/**
+ * A party scenario: a map and the enemies the rule sized for one party size. Immutable.
+ *
+ * @param difficulty the difficulty whose budget sized the encounter
+ * @param budget the XP the encounter could spend: the budget of one character of the level at the difficulty, times
+ *     the party size
+ * @param xp total XP of the enemies
+ */
+public record PartyScenario(String id, int level, Difficulty difficulty, Shape shape, int partySize, int budget, int xp, Grid grid,
+        List<Cell> partyCells, List<MonsterTemplate> plan, List<Cell> enemyCells) {
 
     public PartyScenario {
         partyCells = List.copyOf(partyCells);

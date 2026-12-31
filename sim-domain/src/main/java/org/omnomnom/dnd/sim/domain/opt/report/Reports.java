@@ -53,6 +53,8 @@ public final class Reports {
     /**
      * @param config the run configuration, as supplied by the caller
      * @param objectiveBounds per-objective [min, max] over the population, for client-side reweighting
+     * @param engine the rules and libraries the report's numbers were made with; null for a report stored before
+     *     versions existed, which is comparable with nothing
      */
     public record Report(
             int version,
@@ -62,7 +64,8 @@ public final class Reports {
             Map<String, double[]> objectiveBounds,
             Map<String, Double> weights,
             List<Entry> paretoFront,
-            List<Entry> leaderboard) {}
+            List<Entry> leaderboard,
+            Engine engine) {}
 
     /**
      * A short human-readable summary of a build at the catalog's level, for example
@@ -144,7 +147,8 @@ public final class Reports {
                 .toList();
         List<Entry> front = result.front().stream().map(toEntry).sorted(byScore).toList();
 
-        return new Report(VERSION, runKey(canonicalJson(config)), config, Objectives.NAMES, bounds, weights, List.copyOf(front), board);
+        return new Report(VERSION, runKey(canonicalJson(config)), config, Objectives.NAMES, bounds, weights, List.copyOf(front), board,
+                Engine.current());
     }
 
     /** Each objective's lowest and highest value across the population. */
@@ -243,10 +247,14 @@ public final class Reports {
         sb.append('"');
     }
 
-    /** Re-rank an existing report under new weights without re-simulating. */
+    /**
+     * Re-rank an existing report under new weights without re-simulating. The numbers are the stored ones, so the
+     * report keeps the engine that made them.
+     */
     public static Report rescore(Report report, Map<String, Double> weights) {
         return new Report(report.version(), report.runKey(), report.config(), report.objectiveNames(), report.objectiveBounds(),
-                weights, rescored(report, report.paretoFront(), weights), rescored(report, report.leaderboard(), weights));
+                weights, rescored(report, report.paretoFront(), weights), rescored(report, report.leaderboard(), weights),
+                report.engine());
     }
 
     /** The entries with scores recomputed under {@code weights}, best first. */

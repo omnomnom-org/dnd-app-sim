@@ -271,8 +271,9 @@ A save action lands in one of five shapes (`domain.grid.Area`). The creature sta
   the fight's roster, that is not immune to the action.
 - **Every creature is one cell.** A cone starts at the single cell a dragon stands on, whatever its size in the stat
   block.
-- **Walls do not stop an area.** Only movement looks at walls. A breath crosses one as if it were not there. Two solo
-  scenarios with winter wolves, `l11-swarm-wolves` and `l11-mixed-troll-wolf`, are on the corridor map.
+- **Walls do not stop an area.** Only movement looks at walls. A breath crosses one as if it were not there. The
+  solo `pack` and `mixed` scenarios are on the corridor map, and from level 11 some of them hold a monster with a
+  breath ([scenarios.md](scenarios.md#what-the-libraries-measure-today)).
 
 ## How a monster chooses
 
@@ -514,9 +515,10 @@ change an attack, and save actions are not in this table.
 | Reference engine | 4,860 | 105 | 4,965 |
 | After phase 1 | 8,792 | 1,808 | 10,600 |
 
-Win rates of the frozen reference builds against the scenario library, reference monsters against the service's
-after phase 1 (200 runs a solo scenario; 100 runs a scenario for the four-member reference party). Rows that moved by
-less than 0.10 are left out.
+Win rates of the frozen reference builds against the scenario library of that time, reference monsters against the
+service's after phase 1 (200 runs a solo scenario; 100 runs a scenario for the four-member reference party). Rows that
+moved by less than 0.10 are left out. The scenario ids in the tables of this section are those of the hand-written
+libraries, which are retired; [scenarios.md](scenarios.md) lists their monsters and has today's libraries.
 
 | Level | Hero | Scenario | Reference | After phase 1 |
 | --- | --- | --- | --- | --- |
@@ -621,10 +623,11 @@ golden files it moves (see [Golden tests](#golden-tests)).
 
 Work these phases bring with them:
 
-- **Re-tune the scenario library** and regenerate stored reports. Reports should carry an engine and content version
-  first, so old and new ones cannot be mixed up: a report has none today (its `version` is the format's). The two
-  dragon bosses in particular were tuned for dragons without a breath weapon, and the whole library for heroes that
-  never left the standard array ([hero-builds.md](hero-builds.md#what-changed-in-the-numbers)).
+- **The scenario libraries follow fidelity now.** They are built by rule from a roster that holds only monsters of
+  fidelity `full` or `partial` that walk 30 ft or more ([scenarios.md](scenarios.md#the-roster)), so the adult red
+  dragon, which is `minimal`, is in no library any more. A monster whose fidelity changes enters or leaves the
+  roster, and that raises the library version; any change to how a monster is played raises the rules version, which
+  every result now carries. A content hash on results is still open.
 - **New event kinds** for the combat log. `ability` and `recharge` came with phase 2; saving throw and condition
   applied are still to come, with the OpenAPI contract. Until there is a saving-throw event the log does not say who
   saved against a save action, only how many had to and the damage to all of them.

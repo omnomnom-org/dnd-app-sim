@@ -211,8 +211,8 @@ for at the level.
 The paladin carries Bless and Cure Wounds. Armor is not in the package: see [the armor a hero
 wears](#the-armor-a-hero-wears) (a wizard and a sorcerer wear none and have Mage Armor or Draconic Resilience).
 
-- **Warlock: the Fiend patron.** Hold Person takes hold of Humanoids only and no monster of the scenario libraries is
-  one, so Pact Magic was never used. Mind Spike and Hypnotic Pattern are on the warlock list. The Fiend patron's
+- **Warlock: the Fiend patron.** Hold Person takes hold of Humanoids only and no monster of the scenario libraries of
+  that time was one, so Pact Magic was never used. Mind Spike and Hypnotic Pattern are on the warlock list. The Fiend patron's
   spells are always prepared from the warlock level the seed's table gives each ("3 | Burning Hands, Command,
   Scorching Ray, Suggestion", "5 | Fireball, Stinking Cloud", and so on to level 9). Of them the warlock has those
   the engine already plays for another class: **Burning Hands and Scorching Ray from level 3, Fireball from level 5**.
@@ -311,18 +311,24 @@ the class's list or named by the subclass feature's text, and both are read from
   not played.
 - **The monk's Unarmored Movement** is in the seed and not played. It belongs with the movement work.
 - **The turn policy does not know Great Weapon Fighting**: it values the weapon at its plain average.
-- **The fights of the build sweep are recipes, not legal characters.** `build-sweep.json.gz` holds rogues in chain
-  mail and bards with Bless at level 3; they are compiled as written, to pin the compilers, and a weapon their class
-  is not proficient with attacks without the proficiency bonus. Making them legal characters belongs to the scenarios
-  package.
-- **A report carries no rules or engine version.** `version` is the format's. A stored report cannot say which rules
-  made it (see below). That belongs to the scenarios package too.
+- **The warlock has no slot spell against the iron golem**, which is immune to fire, to psychic damage and to charms
+  and which parties of three and six meet at level 17 ([scenarios.md](scenarios.md#what-stays-weak)). Against the
+  stone golem its Fiend fire spells are what is left: Mind Spike and Hypnotic Pattern do nothing to it.
+
+Two gaps of this list are closed. The heroes of the build sweep and of the evaluator input are legal characters now:
+every one is a genome built as the service builds it, and a golden test holds each against its own repair (see
+[porting.md](porting.md#where-the-inputs-come-from)). And a result names the rules version and the library version
+that made it (see [scenarios.md](scenarios.md#versions)).
 
 ## What changed in the numbers
 
 **Stored reports made before this change are not comparable with those made after it.** Every hero number moved. A
-report is stored under the key of its request, so asking again overwrites the old report; nothing in a report says
-which rules made it.
+report is stored under the key of its request, so asking again overwrites the old report; nothing in a report of that
+time says which rules made it. (Reports made since carry `engine`: see [scenarios.md](scenarios.md#versions).)
+
+**The figures of this section are history.** They were measured on the hand-written scenario libraries, whose ids
+(`horde`, `boss-young-dragon` and the others below) are retired; the libraries are now built by rule, and what the
+same builds do on them is in [scenarios.md](scenarios.md#what-the-libraries-measure-today).
 
 Mean solo win rate of one sensible build a class (15 in the attack or casting stat; fighter greatsword, ranger
 longbow, rogue rapier, paladin longsword and shield, casters as packaged) over the solo library, before and after.
@@ -363,11 +369,12 @@ The reference party (all fillers, the tank filler in the hero's slot) against th
 | 17 | `boss-adult-dragon` | 0.62 -> 1.00 | 0.05 -> 0.79 | 0.01 -> 0.56 |
 | 17 | `giant-pack` | 1.00 -> 1.00 | 0.92 -> 1.00 | 0.43 -> 1.00 |
 
-**The scenario libraries were tuned against the heroes of before.** The party library at levels 5, 11 and 17 is now
-won almost always, and level 3 still fights the encounters written for level 5. Re-tuning them is separate work, and
-the figures above were measured on an engine in which creatures could still share a cell. They have not been
-measured again since creatures walk cell by cell and keep to one cell each (see
-[monster-fidelity.md](monster-fidelity.md#one-creature-to-a-cell-and-how-creatures-move)).
+**The scenario libraries of that time were tuned against the heroes of before.** Their party library at levels 5, 11
+and 17 was won almost always, and level 3 fought the encounters written for level 5. The figures above were measured
+on an engine in which creatures could still share a cell (see
+[monster-fidelity.md](monster-fidelity.md#one-creature-to-a-cell-and-how-creatures-move)). Those libraries are gone:
+[scenarios.md](scenarios.md) has the rule that replaced them and the same heroes measured on its libraries, on the
+engine in which creatures walk cell by cell and keep to one cell each.
 
 Monsters are untouched: all 341 compiled templates are identical before and after, and the golden files of the
 monsters and of the fights between written-out stat blocks did not change.

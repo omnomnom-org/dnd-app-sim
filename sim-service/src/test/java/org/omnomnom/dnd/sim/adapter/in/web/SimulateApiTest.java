@@ -7,6 +7,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import org.junit.jupiter.api.Test;
+import org.omnomnom.dnd.sim.domain.core.RulesVersion;
+import org.omnomnom.dnd.sim.domain.scenario.LibraryVersion;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -44,7 +46,7 @@ class SimulateApiTest {
     // ---- encounter -------------------------------------------------------------------------------
 
     @Test
-    void soloEncounterWithALoggedRun() throws Exception {
+    void soloEncounterReportsTheRequestAndEveryCombatant() throws Exception {
         JsonNode r = json(send("/api/v1/simulate/encounter", SOLO.formatted(1, true)).andExpect(status().isOk()));
         assertThat(r.get("seed").asLong()).isEqualTo(7);
         assertThat(r.get("level").asInt()).isEqualTo(3);
@@ -53,6 +55,7 @@ class SimulateApiTest {
         assertThat(r.get("roundCap").asInt()).isEqualTo(50);
         assertThat(r.get("winRate").has("point")).isTrue();
         assertThat(r.get("winRate").has("halfWidth")).isFalse();
+        assertThat(r.get("engine").get("rulesVersion").asInt()).isEqualTo(RulesVersion.CURRENT);
 
         JsonNode members = r.get("members");
         assertThat(members).hasSize(3); // hero + 2 goblins, party first
@@ -63,7 +66,11 @@ class SimulateApiTest {
         assertThat(members.get(1).get("id").asString()).isEqualTo("enemy-0");
         assertThat(members.get(1).get("side").asString()).isEqualTo("enemy");
         assertThat(members.get(1).has("genome")).isFalse();
+    }
 
+    @Test
+    void soloEncounterWithALoggedRun() throws Exception {
+        JsonNode r = json(send("/api/v1/simulate/encounter", SOLO.formatted(1, true)).andExpect(status().isOk()));
         JsonNode log = r.get("log");
         assertThat(log.get("runIndex").asInt()).isZero();
         JsonNode events = log.get("events");
@@ -85,6 +92,21 @@ class SimulateApiTest {
             }
         }
         assertThat(sawAttack).isTrue();
+    }
+
+    @Test
+    void aCombatantAtZeroHitPointsSurvivedAndIsNotStanding() throws Exception {
+        // One level-3 fighter against six bugbear warriors: it is dropped in most runs and dies in few of them.
+        String body = SOLO.formatted(20, false).replace("\"monsterSlug\":\"goblin-warrior\",\"count\":2", "\"monsterSlug\":\"bugbear-warrior\",\"count\":6");
+        JsonNode members = json(send("/api/v1/simulate/encounter", body).andExpect(status().isOk())).get("members");
+        assertThat(members).hasSize(7);
+        JsonNode hero = members.get(0);
+        assertThat(hero.get("standingRate").asDouble()).isLessThan(0.5).isLessThan(hero.get("survivalRate").asDouble());
+        for (JsonNode m : members) {
+            assertThat(m.get("standingRate").asDouble()).as(m.get("id").asString()).isBetween(0.0, m.get("survivalRate").asDouble());
+        }
+        // A monster dies at 0 Hit Points, so for the enemies the two figures are one.
+        assertThat(members.get(1).get("standingRate").asDouble()).isEqualTo(members.get(1).get("survivalRate").asDouble());
     }
 
     @Test
@@ -139,10 +161,13 @@ class SimulateApiTest {
         String body = """
                 {"level":5,"party":[{"type":"build","genome":{"classSlug":"wizard"}},{"type":"filler","role":"tank"},
                   {"type":"filler","role":"healer"},{"type":"filler","role":"burst"},{"type":"filler","role":"sustained-dps"},
-                  {"type":"filler","role":"buffer"}],"scenarioId":"horde","runs":8,"seed":11}""";
+                  {"type":"filler","role":"buffer"}],"scenarioId":"party-l5-swarm-moderate","runs":8,"seed":11}""";
         JsonNode r = json(send("/api/v1/simulate/encounter", body).andExpect(status().isOk()));
         assertThat(r.get("map").asString()).isEqualTo("party-field");
-        assertThat(r.get("members")).hasSize(6 + 30);
+        // Six characters at 750 XP each: eighteen bugbear warriors, three a member.
+        assertThat(r.get("members")).hasSize(6 + 18);
+        assertThat(r.get("members").get(6).get("name").asString()).isEqualTo("Bugbear Warrior");
+        assertThat(r.get("engine").get("libraryVersion").asInt()).isEqualTo(LibraryVersion.CURRENT);
         assertThat(r.get("members").get(0).get("id").asString()).isEqualTo("hero");
         assertThat(r.get("members").get(1).get("id").asString()).isEqualTo("ally-tank-1");
         assertThat(r.get("members").get(3).get("id").asString()).isEqualTo("ally-burst-3");
@@ -158,10 +183,10 @@ class SimulateApiTest {
     @Test
     void aSoloLibraryScenarioUsesItsOwnMap() throws Exception {
         String body = """
-                {"level":3,"party":[{"type":"build","genome":{"classSlug":"barbarian"}}],"scenarioId":"l3-choke-gnolls","runs":2,"seed":1}""";
+                {"level":3,"party":[{"type":"build","genome":{"classSlug":"barbarian"}}],"scenarioId":"solo-l3-pack-low","runs":2,"seed":1}""";
         JsonNode r = json(send("/api/v1/simulate/encounter", body).andExpect(status().isOk()));
         assertThat(r.get("map").asString()).isEqualTo("corridor-chokepoint");
-        assertThat(r.get("members")).hasSize(3);
+        assertThat(r.get("members")).hasSize(1 + 3); // three goblin warriors
     }
 
     @Test
@@ -219,11 +244,31 @@ class SimulateApiTest {
                 .andExpect(jsonPath("$.code").value("over-capacity"));
     }
 
+    /** The ids of the hand-written libraries name nothing any more, and say so; any other unknown id is just unknown. */
+    @Test
+    void aRetiredScenarioIdIsToldApartFromAnUnknownOne() throws Exception {
+        for (String retired : new String[] {"horde", "l3-choke-gnolls", "boss-adult-dragon"}) {
+            send("/api/v1/simulate/encounter", "{\"level\":3,\"party\":[" + FIGHTER + "],\"scenarioId\":\"" + retired + "\"}")
+                    .andExpect(status().isUnprocessableContent())
+                    .andExpect(jsonPath("$.code").value("retired-scenario"))
+                    .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("/api/v1/content/scenarios")))
+                    .andExpect(jsonPath("$.errors[0].field").value("scenarioId"));
+        }
+        // A present id of another level, and one the rule cannot make for a party of one, are unknown there.
+        send("/api/v1/simulate/encounter", "{\"level\":3,\"party\":[" + FIGHTER + "],\"scenarioId\":\"solo-l5-pack-low\"}")
+                .andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.code").value("unknown-scenario"));
+        send("/api/v1/simulate/encounter", "{\"level\":3,\"party\":[" + FIGHTER + "],\"scenarioId\":\"party-l3-mixed-moderate\"}")
+                .andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.code").value("unknown-scenario"))
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("party of 1")));
+        send("/api/v1/simulate/encounter", "{\"level\":3,\"party\":[" + FIGHTER + "],\"scenarioId\":\"party-l3-pack-moderate\"}")
+                .andExpect(status().isOk()).andExpect(jsonPath("$.members.length()").value(2));
+    }
+
     @Test
     void unknownScenarioMapMismatchAndDuplicateIdsAre422() throws Exception {
         send("/api/v1/simulate/encounter", "{\"level\":3,\"party\":[" + FIGHTER + "],\"scenarioId\":\"nope\"}")
                 .andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.code").value("unknown-scenario"));
-        send("/api/v1/simulate/encounter", "{\"level\":3,\"party\":[" + FIGHTER + "],\"scenarioId\":\"l3-choke-gnolls\",\"map\":\"open-field\"}")
+        send("/api/v1/simulate/encounter", "{\"level\":3,\"party\":[" + FIGHTER + "],\"scenarioId\":\"solo-l3-pack-low\",\"map\":\"open-field\"}")
                 .andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.code").value("map-mismatch"));
         send("/api/v1/simulate/encounter",
                 "{\"level\":3,\"party\":[{\"type\":\"filler\",\"id\":\"a\",\"role\":\"tank\"},{\"type\":\"filler\",\"id\":\"a\",\"role\":\"healer\"}]," + GOBLINS + "}")
@@ -265,7 +310,7 @@ class SimulateApiTest {
         send("/api/v1/simulate/encounter", "{\"level\":3,\"party\":[" + FIGHTER + "]}")
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.errors[0].code").value("invalid-enemy-spec"));
         // Both.
-        send("/api/v1/simulate/encounter", "{\"level\":3,\"party\":[" + FIGHTER + "]," + GOBLINS + ",\"scenarioId\":\"horde\"}")
+        send("/api/v1/simulate/encounter", "{\"level\":3,\"party\":[" + FIGHTER + "]," + GOBLINS + ",\"scenarioId\":\"solo-l3-pack-low\"}")
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.errors[0].code").value("invalid-enemy-spec"));
         // A build without a genome and a filler without a role.
         send("/api/v1/simulate/encounter", "{\"level\":3,\"party\":[{\"type\":\"build\"},{\"type\":\"filler\"}]," + GOBLINS + "}")
@@ -320,13 +365,33 @@ class SimulateApiTest {
         assertThat(r.get("seed").asLong()).isEqualTo(5);
         assertThat(r.get("description").asString()).startsWith("L3 barbarian");
         assertThat(r.get("genome").get("armorName").isNull()).isTrue(); // barbarians fight unarmored
-        assertThat(r.get("runs").asInt()).isEqualTo(4 * 5);
+        assertThat(r.get("runs").asInt()).isEqualTo(4 * 10); // four runs of the ten solo scenarios of level 3
         assertThat(r.get("winRate").get("lo").asDouble()).isLessThanOrEqualTo(r.get("winRate").get("hi").asDouble());
         assertThat(r.get("objectives").propertyNames()).containsExactly("reliability", "offense", "survival", "efficiency", "control", "support");
         assertThat(r.get("objectives").get("support").asDouble()).isZero();
         assertThat(r.get("objectives").get("efficiency").asDouble()).isLessThanOrEqualTo(0);
         assertThat(r.get("ci").has("damage")).isTrue();
         assertThat(r.get("warnings")).isEmpty();
+    }
+
+    @Test
+    void aSoloEvaluationReportsRealRoundsAndNoAllies() throws Exception {
+        JsonNode metrics = json(send("/api/v1/simulate/eval",
+                "{\"level\":3,\"genome\":{\"classSlug\":\"barbarian\"},\"runs\":4,\"seed\":5}").andExpect(status().isOk())).get("metrics");
+        assertThat(metrics.propertyNames()).containsExactly("avgRounds", "avgRoundsEffective", "avgHpFracOnWin");
+        assertThat(metrics.get("avgRounds").asDouble()).isBetween(1.0, metrics.get("avgRoundsEffective").asDouble());
+        assertThat(metrics.get("avgHpFracOnWin").asDouble()).isBetween(0.0, 1.0);
+    }
+
+    @Test
+    void anEvaluationAndADayNameTheEngineThatPlayedThem() throws Exception {
+        JsonNode running = json(mvc.perform(MockMvcRequestBuilders.get("/api/v1/content/engine")).andExpect(status().isOk()));
+        JsonNode eval = json(send("/api/v1/simulate/eval", "{\"level\":3,\"genome\":{\"classSlug\":\"monk\"},\"runs\":1,\"seed\":5}")
+                .andExpect(status().isOk()));
+        assertThat(eval.get("engine")).isEqualTo(running);
+        JsonNode day = json(send("/api/v1/simulate/campaign", "{\"level\":3,\"genome\":{\"classSlug\":\"monk\"},\"days\":1,\"seed\":5}")
+                .andExpect(status().isOk()));
+        assertThat(day.get("engine")).isEqualTo(running);
     }
 
     @Test
@@ -343,9 +408,13 @@ class SimulateApiTest {
                 "{\"level\":5,\"genome\":{\"classSlug\":\"cleric\"},\"context\":\"party\",\"role\":\"healer\",\"runs\":3,\"seed\":5}")
                 .andExpect(status().isOk()));
         assertThat(r.get("context").asString()).isEqualTo("party");
-        assertThat(r.get("runs").asInt()).isEqualTo(3 * 3 * 2); // three templates, two scenarios, three runs
+        assertThat(r.get("runs").asInt()).isEqualTo(3 * 6 * 3); // three templates, six scenarios, three runs
         assertThat(r.get("objectives").get("support").asDouble()).isPositive();
         assertThat(r.has("ci")).isFalse();
+        JsonNode metrics = r.get("metrics");
+        assertThat(metrics.propertyNames()).containsExactly("avgRounds", "avgRoundsEffective", "avgAlliesAliveFrac", "avgAlliesStandingFrac");
+        assertThat(metrics.get("avgAlliesStandingFrac").asDouble()).isBetween(0.0, metrics.get("avgAlliesAliveFrac").asDouble());
+        assertThat(metrics.get("avgRoundsEffective").asDouble()).isEqualTo(-r.get("objectives").get("efficiency").asDouble());
     }
 
     @Test
@@ -370,9 +439,10 @@ class SimulateApiTest {
         JsonNode r = json(send("/api/v1/simulate/campaign", "{\"level\":5,\"genome\":{\"classSlug\":\"barbarian\"},\"days\":4,\"seed\":3}")
                 .andExpect(status().isOk()));
         assertThat(r.get("days").asInt()).isEqualTo(4);
-        assertThat(r.get("encountersPerDay").asInt()).isEqualTo(5);
+        // A day is one fight of each solo shape, not the whole library of ten.
+        assertThat(r.get("encountersPerDay").asInt()).isEqualTo(4);
         assertThat(r.get("dayWinRate").get("point").asDouble()).isBetween(0.0, 1.0);
-        assertThat(r.get("avgEncountersCleared").asDouble()).isBetween(0.0, 5.0);
+        assertThat(r.get("avgEncountersCleared").asDouble()).isBetween(0.0, 4.0);
         send("/api/v1/simulate/campaign", "{\"level\":5,\"genome\":{\"classSlug\":\"barbarian\"},\"days\":0}").andExpect(status().isBadRequest());
         send("/api/v1/simulate/campaign", "{\"level\":5,\"genome\":{\"classSlug\":\"barbarian\"},\"shortRestHealFrac\":1.5}").andExpect(status().isBadRequest());
     }

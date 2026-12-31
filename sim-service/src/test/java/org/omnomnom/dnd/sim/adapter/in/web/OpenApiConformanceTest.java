@@ -88,7 +88,7 @@ class OpenApiConformanceTest {
         // Every event kind the engine emitted in this log is valid against its variant (checked inside EncounterResponse).
         JsonNode party = send("/api/v1/simulate/encounter", """
                 {"level":11,"party":[{"type":"build","genome":{"classSlug":"druid"}},{"type":"filler","role":"tank"},{"type":"filler","role":"healer"},
-                 {"type":"filler","role":"controller"}],"scenarioId":"boss-young-dragon","runs":2,"seed":3,"includeLog":true}""", 200);
+                 {"type":"filler","role":"controller"}],"scenarioId":"party-l11-mixed-high","runs":2,"seed":3,"includeLog":true}""", 200);
         conforms(party, "EncounterResponse");
         Set<String> kinds = new TreeSet<>();
         party.get("log").get("events").forEach(e -> kinds.add(e.get("kind").asString()));
@@ -99,7 +99,7 @@ class OpenApiConformanceTest {
     void everyEventKindIsExercisedAndConforms() throws Exception {
         // Casters, a healer, a ranger and bosses between them produce all 20 kinds in fights through the service;
         // collect across a few fights. The two kinds that come from a save action take a monster that has one: the
-        // young red dragon of the library scenario breathes fire on its own turn (ability, paid with its action) and
+        // young red dragon with its two winter wolves breathes fire on its own turn (ability, paid with its action) and
         // then rolls to get the breath back (recharge); the nalfeshnee uses its Horror Nimbus as a bonus action; the
         // lich spends its legendary actions on Disrupt Life.
         // (The young dragon has no legendary actions in its stat block; the adult one does, and attacks with them.)
@@ -114,10 +114,11 @@ class OpenApiConformanceTest {
         String[] bodies = {
             """
             {"level":11,"party":[{"type":"build","genome":{"classSlug":"paladin"}},{"type":"filler","role":"healer"},{"type":"filler","role":"buffer"},
-             {"type":"filler","role":"controller"},{"type":"filler","role":"sustained-dps"}],"scenarioId":"boss-young-dragon","runs":4,"seed":21,"includeLog":true,"logRun":1}""",
+             {"type":"filler","role":"controller"},{"type":"filler","role":"sustained-dps"}],
+             "enemies":[{"monsterSlug":"young-red-dragon","count":1},{"monsterSlug":"winter-wolf","count":2}],"runs":4,"seed":21,"includeLog":true,"logRun":1}""",
             """
             {"level":5,"party":[{"type":"build","genome":{"classSlug":"ranger"}},{"type":"filler","role":"healer"},{"type":"filler","role":"buffer"},
-             {"type":"filler","role":"controller"}],"scenarioId":"horde","runs":3,"seed":8,"includeLog":true}""",
+             {"type":"filler","role":"controller"}],"enemies":[{"monsterSlug":"goblin-warrior","count":20}],"runs":3,"seed":8,"includeLog":true}""",
             """
             {"level":3,"party":[{"type":"build","genome":{"classSlug":"warlock"}}],"enemies":[{"monsterSlug":"goblin-warrior","count":3}],"runs":1,"seed":4,"includeLog":true}""",
             """

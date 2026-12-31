@@ -14,7 +14,9 @@ import org.omnomnom.dnd.sim.domain.grid.Grid;
  * serves any number of concurrent runs.
  *
  * @param plan the enemies in placement order; {@code plan.get(n)} spawns as {@code enemy-n} on {@code enemyCells.get(n)}
- * @param xp total SRD XP of the enemies
+ * @param difficulty the difficulty whose budget sized the encounter
+ * @param xp total XP of the enemies
+ * @param budget the XP the encounter could spend: the budget of one character of the level at the difficulty
  */
 public record Scenario(
         String id,
@@ -23,6 +25,7 @@ public record Scenario(
         Shape shape,
         String mapId,
         int xp,
+        int budget,
         Grid grid,
         Cell heroStart,
         List<MonsterTemplate> plan,
