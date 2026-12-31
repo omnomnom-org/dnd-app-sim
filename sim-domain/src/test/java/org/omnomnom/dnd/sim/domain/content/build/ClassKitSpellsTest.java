@@ -1,0 +1,188 @@
+package org.omnomnom.dnd.sim.domain.content.build;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.List;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.omnomnom.dnd.sim.adapter.out.content.SqliteContentSource;
+import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
+import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
+import org.omnomnom.dnd.sim.domain.core.Ability;
+
+/** The kit of a class and level with the spells a person chose. */
+class ClassKitSpellsTest {
+
+    private static final List<String> CLASSES = List.of("barbarian", "bard", "cleric", "druid", "fighter", "monk",
+            "paladin", "ranger", "rogue", "sorcerer", "warlock", "wizard");
+    private static final SpellPicks NOTHING = new SpellPicks(null, null, null);
+
+    private static SqliteContentSource source;
+
+    @BeforeAll
+    static void load() {
+        source = SqliteContentSource.open();
+    }
+
+    @AfterAll
+    static void close() {
+        source.close();
+    }
+
+    private static ClassKit kit(String classSlug, int level) {
+        return ClassKit.load(source, classSlug, level);
+    }
+
+    private static ClassKit choosing(ClassKit kit, List<String> cantrips, List<String> prepared, List<String> discoveries) {
+        return kit.with(new HeroChoices(null, new SpellPicks(cantrips, prepared, discoveries)));
+    }
+
+    private static List<String> spells(ClassKit kit) {
+        return kit.casterPackage().spells().stream().map(Spell::id).toList();
+    }
+
+    private static List<String> cantrips(ClassKit kit) {
+        return kit.casterPackage().cantrips().stream().map(Spell::id).toList();
+    }
+
+    @Test
+    void aHeroWhoChoosesNoSpellHasTheVeryPackageOfTheClassAndLevel() {
+        for (String classSlug : CLASSES) {
+            for (int level = 1; level <= 20; level++) {
+                ClassKit kit = kit(classSlug, level);
+                for (HeroChoices choices : List.of(new HeroChoices(null), new HeroChoices(null, NOTHING))) {
+                    ClassKit own = kit.with(choices);
+                    assertThat(own.casterPackage()).as("%s %d", classSlug, level).isSameAs(kit.casterPackage());
+                    assertThat(own.gishSpellcasting()).isSameAs(kit.gishSpellcasting());
+                }
+            }
+        }
+    }
+
+    @Test
+    void theStandardListsAreAcceptedAndGiveTheStandardSpells() {
+        for (String classSlug : CLASSES) {
+            for (int level = 1; level <= 20; level++) {
+                ClassKit kit = kit(classSlug, level);
+                if (kit.spellRules().casts()) {
+                    assertStandard(kit, classSlug + " " + level);
+                }
+            }
+        }
+    }
+
+    private static void assertStandard(ClassKit kit, String hero) {
+        SpellPicks standard = kit.spellRules().standard();
+        assertThat(kit.spellRules().problems(standard)).as(hero).isEmpty();
+
+        ClassKit own = kit.with(new HeroChoices(null, standard));
+        if (kit.casterPackage() == null) {
+            assertThat(own.gishSpellcasting()).as(hero).isEqualTo(kit.gishSpellcasting());
+            return;
+        }
+        boolean lifeCleric = "cleric".equals(kit.spellRules().classSlug()) && kit.spellRules().level() >= 3;
+        List<Spell> spells = own.casterPackage().spells().stream()
+                .filter(spell -> !lifeCleric || !"bless".equals(spell.id()))
+                .toList();
+        assertThat(spells).as(hero).isEqualTo(kit.casterPackage().spells());
+        assertThat(own.casterPackage().cantrips()).as(hero).isEqualTo(kit.casterPackage().cantrips());
+        // Draconic Resilience is as good as Mage Armor, so the standard list leaves it out.
+        boolean resilient = kit.casterPackage().unarmoredAcAbility() != null;
+        assertThat(own.casterPackage().mageArmor()).as(hero).isEqualTo(kit.casterPackage().mageArmor() && !resilient);
+    }
+
+    @Test
+    void aLifeClericWhoChoosesPreparedSpellsHasBlessAndCureWoundsBesideThem() {
+        ClassKit cleric = kit("cleric", 3);
+
+        assertThat(spells(choosing(cleric, null, List.of(), null))).containsExactly("cure-wounds", "bless");
+        assertThat(spells(choosing(cleric, null, null, null))).isEqualTo(spells(cleric));
+        assertThat(spells(choosing(cleric, List.of(), null, null))).isEqualTo(spells(cleric)).doesNotContain("bless");
+    }
+
+    @Test
+    void aNamedListIsTheWholeListAndIsNotToppedUp() {
+        ClassKit wizard = kit("wizard", 5);
+        ClassKit own = choosing(wizard, null, List.of("shield"), null);
+
+        assertThat(spells(own)).containsExactly("shield");
+        assertThat(own.casterPackage().mageArmor()).isFalse();
+        assertThat(cantrips(own)).isEqualTo(cantrips(wizard)).isNotEmpty();
+        assertThat(spells(wizard)).hasSize(6);
+        assertThat(wizard.casterPackage().mageArmor()).isTrue();
+    }
+
+    @Test
+    void mageArmorIsCastOnlyWhereItIsAmongTheChosen() {
+        ClassKit wizard = kit("wizard", 1);
+
+        assertThat(choosing(wizard, null, List.of("mage-armor"), null).casterPackage())
+                .extracting(CasterPackage::mageArmor, pkg -> pkg.spells().size())
+                .containsExactly(true, 0);
+        assertThat(choosing(wizard, null, List.of(), null).casterPackage().mageArmor()).isFalse();
+    }
+
+    @Test
+    void magicalDiscoveriesReplaceTheStandardTwoAndTakeNoPlace() {
+        ClassKit bard = kit("bard", 6);
+        ClassKit own = choosing(bard, null, null, List.of("fireball", "shield"));
+
+        assertThat(spells(own)).contains("fireball", "shield", "cure-wounds").doesNotContain("bless", "haste");
+        assertThat(spells(choosing(bard, null, null, List.of()))).doesNotContain("bless", "haste").contains("cure-wounds");
+        assertThat(cantrips(choosing(bard, null, null, List.of("fire-bolt")))).contains("fire-bolt", "vicious-mockery");
+        assertThat(spells(bard)).contains("bless", "haste");
+    }
+
+    @Test
+    void aWarlockKeepsTheFiendsSpellsAndItsOwnEldritchBlast() {
+        ClassKit warlock = kit("warlock", 5);
+        ClassKit own = choosing(warlock, List.of("eldritch-blast"), List.of(), null);
+
+        assertThat(spells(own)).contains("fireball", "burning-hands", "scorching-ray").doesNotContain("hex");
+        assertThat(own.casterPackage().cantrips()).isEqualTo(warlock.casterPackage().cantrips());
+    }
+
+    @Test
+    void aPaladinKeepsDivineSmiteWithNoPreparedSpell() {
+        ClassKit paladin = kit("paladin", 5);
+
+        assertThat(choosing(paladin, null, List.of(), null).gishSpellcasting().spells()).isEmpty();
+        assertThat(choosing(paladin, null, List.of(), null).alwaysPrepared()).isEqualTo(paladin.alwaysPrepared());
+    }
+
+    @Test
+    void theRangerKeepsHuntersMarkAndGetsNoOtherSpellWithoutSlots() {
+        ClassKit ranger = kit("ranger", 5);
+        SpellcastingSpec own = choosing(ranger, null, List.of("cure-wounds"), null).gishSpellcasting();
+
+        assertThat(own).isEqualTo(ranger.gishSpellcasting());
+        assertThat(own.spells()).extracting(Spell::id).containsExactly("hunters-mark");
+    }
+
+    /** What the package that gives the ranger its slots will find: nothing here names the ranger. */
+    @Test
+    void theSameRulesGiveASlotsOwnerItsChosenSpell() {
+        ClassLevel of = new ClassLevel(source.classInfo("ranger"), "hunter", 5);
+        SpellcastingSpec standard = kit("ranger", 5).gishSpellcasting();
+        SpellcastingSpec withSlots = new SpellcastingSpec(Ability.WIS, List.of(new SpellcastingSpec.Slot(1, 4)),
+                standard.cantrips(), standard.spells(), false);
+
+        SpellRules rules = SpellRules.of(source, of, null, withSlots);
+
+        assertThat(rules.played(new SpellPicks(null, List.of("cure-wounds"), null)).spells()).extracting(Spell::id)
+                .containsExactly("hunters-mark", "cure-wounds");
+    }
+
+    @Test
+    void choosingLeavesTheClasssOwnKitAsItWas() {
+        ClassKit wizard = kit("wizard", 5);
+        List<String> before = spells(wizard);
+        ClassKit own = choosing(wizard, List.of(), List.of("burning-hands"), null);
+
+        assertThat(spells(own)).containsExactly("burning-hands");
+        assertThat(cantrips(own)).isEmpty();
+        assertThat(spells(wizard)).isEqualTo(before);
+        assertThat(spells(own.with(new HeroChoices(null)))).isEqualTo(before);
+    }
+}
