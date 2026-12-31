@@ -36,7 +36,7 @@ final class GroundDamage {
         boolean up = mover.isConscious();
         Rng dice = ctx.rng().stream(owner.id() + ":" + ground.name() + ":ground");
         int amount = 0;
-        for (int ft = 0; ft < ctx.grid().cellFt(); ft += Ground.FEET_A_ROLL) {
+        for (int roll = 0; roll < Ground.rollsFor(ctx.grid().cellFt()); roll++) {
             amount += harm.dice().roll(dice);
         }
         ctx.logTurnCost(owner, mover, ground.name(), up, applier.deal(owner, mover, Damage.of(harm.type(), amount)));

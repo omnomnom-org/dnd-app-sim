@@ -21,7 +21,7 @@ import org.omnomnom.dnd.sim.domain.grid.Cell;
 record Ground(String owner, String name, Set<Cell> cells, boolean difficult, Harm damagePer5Ft, int endsInRound) {
 
     /** The distance one roll of {@link #damagePer5Ft} is for. */
-    static final int FEET_A_ROLL = 5;
+    private static final int FEET_A_ROLL = 5;
 
     Ground {
         cells = Collections.unmodifiableSet(new LinkedHashSet<>(cells));
@@ -30,6 +30,11 @@ record Ground(String owner, String name, Set<Cell> cells, boolean difficult, Har
     /** Ground that lasts as long as its owner concentrates. */
     Ground(String owner, String name, Set<Cell> cells, boolean difficult, Harm damagePer5Ft) {
         this(owner, name, cells, difficult, damagePer5Ft, Integer.MAX_VALUE);
+    }
+
+    /** How often {@link #damagePer5Ft} is rolled for so many feet: once for every 5 feet, a part of them counted whole. */
+    static int rollsFor(int ft) {
+        return Math.ceilDiv(ft, FEET_A_ROLL);
     }
 
     /** Damage of one type, rolled from these dice. */
