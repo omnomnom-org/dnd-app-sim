@@ -248,7 +248,7 @@ public final class JobService {
                     });
             Nsga2.Result result = Nsga2.run(level.martial(), new LabeledRandom(seed).child("nsga2"), opts);
             Map<String, Double> weights = role.equals("equal") ? Reports.equalWeights() : RolePresets.weights(role);
-            Reports.Report report = Reports.build(result, config, cmd.level(), weights, 20);
+            Reports.Report report = Reports.build(result, config, level.martial(), weights, 20);
             if (cmd.campaign()) {
                 job.progress(STAGE_CAMPAIGN, 0, 1);
                 report = Campaign.annotate(report, level.martial(), settings.campaignDays(), Campaign.DEFAULT_SHORT_REST_HEAL_FRACTION, seed);

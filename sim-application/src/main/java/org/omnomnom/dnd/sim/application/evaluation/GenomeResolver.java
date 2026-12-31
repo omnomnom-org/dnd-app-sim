@@ -10,8 +10,10 @@ import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
 
 /**
  * Turns a partial {@link GenomeInput} into a complete, legal {@link Genome}: a random genome for the class from the
- * request seed (as the CLI did), overlaid with whatever the caller specified, then repaired. Casters and the Monk use a
- * fixed gear package, so only their ability assignment is overlaid.
+ * request seed (as the CLI did), overlaid with whatever the caller specified, then repaired. Armor is not drawn: an
+ * {@code armorName} the class may wear is kept as the caller's choice, and a build that names none, or one its class
+ * may not wear, gets the armor that follows from its class, its scores and the level. Casters and the Monk use a fixed
+ * gear package, so only their ability assignment is overlaid.
  */
 public final class GenomeResolver {
 
@@ -32,7 +34,7 @@ public final class GenomeResolver {
                 base.classSlug(),
                 assignment,
                 in.weaponName() != null ? in.weaponName() : base.weaponName(),
-                in.armorName() != null ? in.armorName() : base.armorName(),
+                in.armorName(),
                 in.shield() != null ? in.shield() : base.shield(),
                 in.twoHanded() != null ? in.twoHanded() : base.twoHanded(),
                 in.fightingStyle() != null ? in.fightingStyle() : base.fightingStyle());

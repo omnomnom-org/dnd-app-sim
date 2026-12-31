@@ -24,6 +24,18 @@ public record Dice(int count, int sides, int bonus) {
         return rollDice(rng, count, sides) + bonus;
     }
 
+    /**
+     * Rolls this term, counting every die that shows less than {@code minimumFace} as {@code minimumFace} (Great
+     * Weapon Fighting treats a 1 or a 2 as a 3). It draws exactly what {@link #roll(Rng)} draws, in the same order.
+     */
+    public int roll(Rng rng, int minimumFace) {
+        int total = bonus;
+        for (int i = 0; i < count; i++) {
+            total += Math.max(minimumFace, rollDie(rng, sides));
+        }
+        return total;
+    }
+
     /** Expected value of this term. */
     public double mean() {
         return count * meanDie(sides) + bonus;

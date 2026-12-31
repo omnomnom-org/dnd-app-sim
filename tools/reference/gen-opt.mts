@@ -67,8 +67,11 @@ const runSpecs = [
   { level: 3, seed: 42, populationSize: 12, generations: 4, evalRuns: 2, classes: null as string[] | null },
   { level: 3, seed: 7, populationSize: 10, generations: 3, evalRuns: 2, classes: ['fighter', 'barbarian', 'wizard', 'cleric'] },
   { level: 11, seed: 99, populationSize: 8, generations: 2, evalRuns: 2, classes: null },
-  { level: 3, seed: 11, populationSize: 16, generations: 6, evalRuns: 2, classes: null },
-  { level: 5, seed: 1, populationSize: 16, generations: 6, evalRuns: 8, classes: null },
+  // Seed 1 (it was 11): with armor a function of the build, the run of seed 11 ends with every build on the front.
+  { level: 3, seed: 1, populationSize: 16, generations: 6, evalRuns: 2, classes: null },
+  // Two generations: with the heroes as they are since the hero-builds change, a level-5 run of six generations ends
+  // with every build on the front, which holds the sort and the rescoring to nothing.
+  { level: 5, seed: 1, populationSize: 16, generations: 2, evalRuns: 8, classes: null },
 ];
 const runs = runSpecs.map((spec) => ({
   spec,

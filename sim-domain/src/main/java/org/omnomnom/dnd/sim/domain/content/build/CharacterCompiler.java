@@ -1,7 +1,10 @@
 package org.omnomnom.dnd.sim.domain.content.build;
 
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
@@ -12,11 +15,13 @@ import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
 import org.omnomnom.dnd.sim.domain.combat.ResourceSpec;
 import org.omnomnom.dnd.sim.domain.content.BuildProgression;
 import org.omnomnom.dnd.sim.domain.content.ClassInfo;
+import org.omnomnom.dnd.sim.domain.content.equipment.ArmorInfo;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponInfo;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponProperty;
 import org.omnomnom.dnd.sim.domain.content.feature.AuraOfProtectionFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.ColossusSlayerFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.DivineSmiteFeature;
+import org.omnomnom.dnd.sim.domain.content.feature.GreatWeaponFightingFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.HuntersMarkFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.MartialArtsFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.RageFeature;
@@ -24,6 +29,7 @@ import org.omnomnom.dnd.sim.domain.content.feature.RecklessAttackFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.SneakAttackFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.StunningStrikeFeature;
 import org.omnomnom.dnd.sim.domain.core.Ability;
+import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.CoreRules;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
 
@@ -31,10 +37,27 @@ import org.omnomnom.dnd.sim.domain.dice.Dice;
  * The character-build compiler: turns a resolved martial build into an engine {@link Combatant}.
  *
  * <p>Scope: single-class martial builds with correct Hit Points, Armor Class, saving throws, one weapon attack, the
- * numeric fighting styles, and the class features that attach to it (Rage, Sneak Attack, Hunter's Mark, Divine Smite,
+ * fighting styles that do something for one weapon, and the class features that attach to it (Rage, Sneak Attack, Hunter's Mark, Divine Smite,
  * Martial Arts, ...). It is pure: it takes resolved data objects so it can be tested without a database.
  */
 public final class CharacterCompiler {
+
+    private static final int BASE_SPEED_FT = 30;
+    private static final int TOO_HEAVY_ARMOR_SPEED_PENALTY_FT = 10;
+
+    private static final String CHAMPION = "champion";
+    /** Seed: "Your attack rolls with weapons and Unarmed Strikes can score a Critical Hit on a roll of 19 or 20 on the d20." */
+    private static final String IMPROVED_CRITICAL = "champion-improved-critical";
+    /** Seed: "Your attack rolls with weapons and Unarmed Strikes can now score a Critical Hit on a roll of 18-20 on the d20." */
+    private static final String SUPERIOR_CRITICAL = "champion-superior-critical";
+    /** Seed: "You gain another Fighting Style feat of your choice." */
+    private static final String ADDITIONAL_FIGHTING_STYLE = "champion-additional-fighting-style";
+    /** Seed: "You can expend 1 Focus Point to use Flurry of Blows and make three Unarmed Strikes with it instead of two." */
+    private static final String HEIGHTENED_FOCUS = "monk-heightened-focus";
+
+    /** The order in which a Champion takes its second style: the first that it does not have and that does something. */
+    private static final List<FightingStyle> ADDITIONAL_STYLE_ORDER =
+            List.of(FightingStyle.DEFENSE, FightingStyle.GREAT_WEAPON, FightingStyle.ARCHERY);
 
     private CharacterCompiler() {}
 
@@ -49,6 +72,42 @@ public final class CharacterCompiler {
             hp += Math.max(1, fixed + conMod);
         }
         return Math.max(1, hp);
+    }
+
+    /**
+     * The Fighting Styles in effect: the build's own, if it does something for its weapon and armor, and from the
+     * level the seed gives a Champion "another Fighting Style feat" the first further style that does something. The
+     * second style is not a choice of the build: with the three styles that do something there is at most one left
+     * that fits its weapon, and Defense fits every build in armor.
+     */
+    public static Set<FightingStyle> fightingStyles(BuildSpec spec) {
+        Set<FightingStyle> styles = EnumSet.noneOf(FightingStyle.class);
+        if (spec.fightingStyle() != null && doesSomething(spec.fightingStyle(), spec)) {
+            styles.add(spec.fightingStyle());
+        }
+        if (hasSecondFightingStyle(spec.classInfo(), spec.subclass(), spec.level())) {
+            nextStyle(styles, spec.weapon(), spec.twoHanded(), spec.armor() != null).ifPresent(styles::add);
+        }
+        return styles;
+    }
+
+    /** Whether a hero of this class and subclass has a second Fighting Style at the level: the Champion's, from the level the seed gives. */
+    public static boolean hasSecondFightingStyle(ClassInfo classInfo, String subclass, int level) {
+        return CHAMPION.equals(subclass) && classInfo.hasFeature(ADDITIONAL_FIGHTING_STYLE, level);
+    }
+
+    /**
+     * The first style that does something for a build and is not among {@code held}, in the order a Champion takes
+     * its second style (Defense, Great Weapon Fighting, Archery); empty when none is left.
+     */
+    public static Optional<FightingStyle> nextStyle(Set<FightingStyle> held, WeaponInfo weapon, boolean twoHanded, boolean armored) {
+        return ADDITIONAL_STYLE_ORDER.stream()
+                .filter(style -> !held.contains(style) && style.doesSomethingFor(weapon, twoHanded, armored))
+                .findFirst();
+    }
+
+    private static boolean doesSomething(FightingStyle style, BuildSpec spec) {
+        return style.doesSomethingFor(spec.weapon(), spec.twoHanded(), spec.armor() != null);
     }
 
     /** Armor Class from armor, Unarmored Defense, a shield and the Defense fighting style. */
@@ -68,10 +127,20 @@ public final class CharacterCompiler {
             ac += 2;
         }
         // Defense requires wearing armor (Unarmored Defense does not count).
-        if (spec.fightingStyle() == FightingStyle.DEFENSE && spec.armor() != null) {
+        if (fightingStyles(spec).contains(FightingStyle.DEFENSE)) {
             ac += 1;
         }
         return ac;
+    }
+
+    /**
+     * Walking Speed in feet: 30, less 10 in armor that asks for more Strength than the wearer has. The seed gives the
+     * Strength each armor asks for (13 for chain mail, 15 for splint and plate) but holds no text for what falling
+     * short does; the reduction by 10 feet is the 2024 rule as this project's owner states it, not read from the seed.
+     */
+    public static int speedFt(ArmorInfo armor, AbilityScores abilities) {
+        boolean tooHeavy = armor != null && armor.isTooHeavyFor(abilities.get(Ability.STR));
+        return tooHeavy ? BASE_SPEED_FT - TOO_HEAVY_ARMOR_SPEED_PENALTY_FT : BASE_SPEED_FT;
     }
 
     /** The ability used for a weapon's attack and damage (Str, Dex, or the better for Finesse). */
@@ -85,15 +154,18 @@ public final class CharacterCompiler {
         return Ability.STR;
     }
 
-    /** Build the weapon attack profile (to-hit, damage, crit range). */
+    /**
+     * Build the weapon attack profile (to-hit, damage, crit range). The proficiency bonus is added only for a weapon the
+     * class is proficient with.
+     */
     public static AttackProfile weaponAttack(BuildSpec spec) {
         int pb = CoreRules.proficiencyBonus(spec.level());
         Ability ability = weaponAbility(spec);
         int abilityMod = spec.abilities().modifier(ability);
         WeaponInfo weapon = spec.weapon();
 
-        int toHit = abilityMod + (spec.weaponProficient() ? pb : 0);
-        if (spec.fightingStyle() == FightingStyle.ARCHERY && weapon.range() == AttackKind.RANGED) {
+        int toHit = abilityMod + (spec.classInfo().training().isProficientWith(weapon) ? pb : 0);
+        if (fightingStyles(spec).contains(FightingStyle.ARCHERY)) {
             toHit += 2;
         }
 
@@ -102,8 +174,7 @@ public final class CharacterCompiler {
         int sides = useVersatile ? weapon.versatileDiceSides() : weapon.diceSides();
         Dice damage = Dice.of(count, sides, abilityMod);
 
-        // Champion's Improved Critical widens the crit range to 19-20 from level 3.
-        int critRange = "champion".equals(spec.subclass()) && spec.level() >= 3 ? 19 : 20;
+        int critRange = critRange(spec);
 
         AttackKind kind = weapon.range();
         boolean melee = kind == AttackKind.MELEE;
@@ -113,6 +184,20 @@ public final class CharacterCompiler {
                 melee ? null : weapon.rangeNormalFt(),
                 melee ? null : weapon.rangeLongFt(),
                 toHit, damage, weapon.damageType(), List.of(), critRange, weapon.has(WeaponProperty.FINESSE));
+    }
+
+    /**
+     * The lowest d20 face that is a critical hit: 20, or for a Champion 19 from the level of Improved Critical and 18
+     * from the level of Superior Critical, both levels as the seed gives them.
+     */
+    private static int critRange(BuildSpec spec) {
+        if (!CHAMPION.equals(spec.subclass())) {
+            return AttackProfile.DEFAULT_CRIT_RANGE;
+        }
+        if (spec.classInfo().hasFeature(SUPERIOR_CRITICAL, spec.level())) {
+            return 18;
+        }
+        return spec.classInfo().hasFeature(IMPROVED_CRITICAL, spec.level()) ? 19 : AttackProfile.DEFAULT_CRIT_RANGE;
     }
 
     private static int meleeReachFt(WeaponInfo weapon) {
@@ -140,6 +225,9 @@ public final class CharacterCompiler {
             default -> {
                 // the other classes' abilities come from their spellcasting, not from features built here
             }
+        }
+        if (fightingStyles(spec).contains(FightingStyle.GREAT_WEAPON)) {
+            granted.features.add(GreatWeaponFightingFeature::new);
         }
         return new BuiltFeatures(granted.features, granted.resources);
     }
@@ -187,11 +275,13 @@ public final class CharacterCompiler {
     }
 
     /**
-     * Martial Arts (free bonus unarmed strike) and, from level 2, Focus Points fuelling Stunning Strike (available once
-     * the monk can make two attacks, at 5).
+     * Martial Arts (free bonus unarmed strike; Flurry of Blows makes two strikes, three from the level of Heightened
+     * Focus) and, from level 2, Focus Points fuelling Stunning Strike (available once the monk can make two attacks,
+     * at 5).
      */
     private static void grantMonk(BuildSpec spec, Granted granted) {
-        granted.features.add(MartialArtsFeature::new);
+        int flurryStrikes = spec.classInfo().hasFeature(HEIGHTENED_FOCUS, spec.level()) ? 3 : 2;
+        granted.features.add(() -> new MartialArtsFeature(flurryStrikes));
         if (spec.level() >= 2) {
             granted.resources.add(new ResourceSpec(ResourceIds.FOCUS, spec.level(), Recharge.FULL, Recharge.FULL));
         }
@@ -213,6 +303,7 @@ public final class CharacterCompiler {
                 .features(built.features())
                 .resources(built.resources())
                 .extraAttacks(spec.progression().extraAttacks())
+                .speedFt(speedFt(spec.armor(), spec.abilities()))
                 .position(spec.position());
         if (spec.spellcasting() != null) {
             b.spellcasting(spec.spellcasting());
