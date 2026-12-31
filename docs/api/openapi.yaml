@@ -1853,8 +1853,8 @@ components:
           description: |
             How many fights ended on each of six steps, best for the party first: (0) won with every hero above 0 Hit
             Points; (1) won with somebody at 0 and nobody dead; (2) won with somebody dead; (3) not over when the round cap
-            was reached; (4) lost with at least one hero alive, at 0 Hit Points; (5) lost with every hero dead. The six add
-            up to `runs`, the first three to the fights won.
+            was reached; (4) lost with at least one hero alive, at 0 Hit Points; (5) lost with every hero dead. A fight in
+            which both sides are beaten at once is a lost one. The six add up to `runs`, the first three to the fights won.
         rounds:
           type: object
           additionalProperties: false
@@ -1904,7 +1904,7 @@ components:
         wentDownFights: { type: integer, minimum: 0, description: 'Fights in which it (one of them) was brought to 0 Hit Points or killed.' }
         firstDownRoundSum: { type: integer, minimum: 0, description: 'The round in which that happened first, summed over those fights.' }
         downBeforeFirstTurnFights: { type: integer, minimum: 0, description: 'Fights in which it (one of them) was brought to 0 before it had acted once.' }
-        broughtDown: { type: integer, minimum: 0, description: 'Opponents that its damage brought to 0 Hit Points or killed: monsters killed, for a hero; heroes downed, for a monster.' }
+        broughtDown: { type: integer, minimum: 0, description: 'Opponents that its damage brought from above 0 to 0 Hit Points, or killed outright: monsters killed, for a hero; heroes downed, for a monster. Killing a hero who already lies at 0 is not counted.' }
         fallen: { type: integer, minimum: 0, description: 'How often it, or one of its kind, went from above 0 Hit Points to 0 or to death, by whatever.' }
         hpLost: { type: integer, minimum: 0, description: 'Hit Points it really lost: after resistance, without what Temporary Hit Points took; never more than it had.' }
         firstTurn:

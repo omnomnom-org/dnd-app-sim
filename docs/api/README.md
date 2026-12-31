@@ -533,6 +533,10 @@ answers, among the rest, `"winRate": {"point": 0.22, ...}`, `"avgRounds": 7.8` a
 **Nodes.** Every member of the party has a node under its `id`; the monsters of one kind share a node under their slug.
 So with `story` a member's `id` may not be the slug of a monster in the fight (`422 duplicate-id`).
 
+**The ladder.** Its six steps, best for the party first, are: won with every hero above 0 Hit Points; won with somebody
+at 0 and nobody dead; won with somebody dead; not over when the round cap was reached; lost with at least one hero alive,
+at 0 Hit Points; lost with every hero dead. A fight in which both sides are beaten at once is a lost one.
+
 **Adding up.** Every number is a sum over the fights, except `rounds.min` and `rounds.max`. The stories of several
 requests for one matchup therefore add up field by field, taking the smaller `min` and the larger `max`; a share is a
 number divided by what it is a share of, for example `attacked / came`.
@@ -562,9 +566,10 @@ The first three are the turns `acted`. `helped` counts the turns acted that help
 
 - `struckBack`: turns, all of them in `attacked`, in which the creature took Hit Points from an opponent that had taken
   some from it since its own previous turn. A hit that Temporary Hit Points took whole counts for neither.
-- `broughtDown`: opponents that the creature's damage brought to 0 Hit Points or killed. `fallen`: how often the creature
-  (or one of its kind) went there, by whatever, a companion's area included. A creature that dies of failed death saving
-  throws is nobody's kill and does not fall a second time.
+- `broughtDown`: opponents that the creature's damage brought from above 0 to 0 Hit Points, or killed outright. Killing
+  a hero who already lies at 0 is not counted. `fallen`: how often the creature (or one of its kind) went from above 0 to
+  0 or to death, by whatever, a companion's area included. A creature that dies of failed death saving throws is nobody's
+  kill and does not fall a second time.
 - `hpLost`: Hit Points really lost, after resistance and without what Temporary Hit Points took.
 - `wentDownFights`, `firstDownRoundSum`, `downBeforeFirstTurnFights`: fights in which the creature (or the first of its
   kind) was brought to 0 Hit Points or killed, the rounds in which that first happened, summed, and the fights in which

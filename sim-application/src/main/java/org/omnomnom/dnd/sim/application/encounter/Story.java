@@ -48,7 +48,7 @@ public record Story(List<Integer> ladder, Rounds rounds, EndedIn endedIn, Map<St
      * @param wentDownFights fights in which one of this node was brought to 0 Hit Points
      * @param firstDownRoundSum over those fights, the round of the first time
      * @param downBeforeFirstTurnFights fights in which one of this node was brought to 0 Hit Points before it had acted
-     * @param broughtDown how many of the other side its damage brought from above 0 Hit Points to 0 or killed
+     * @param broughtDown how many of the other side its damage brought from above 0 to 0 Hit Points, or killed outright
      * @param fallen how often one of this node was brought from above 0 Hit Points to 0 or killed
      * @param hpLost the Hit Points it really lost, after its defenses and Temporary Hit Points
      * @param firstTurn for each step, the fights in which one of this node had at least one acted turn
