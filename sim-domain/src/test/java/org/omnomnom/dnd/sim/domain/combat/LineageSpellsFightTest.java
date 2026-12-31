@@ -103,6 +103,16 @@ class LineageSpellsFightTest {
         assertThat(opening(tiefling).of(CombatEvent.SpellCast.class)).hasSize(1);
     }
 
+    /** As one that was befuddled in the fight before and is not rid of it. */
+    @Test
+    void aHeroThatIsKeptFromCastingKeepsItsFalseLife() {
+        Combatant tiefling = chthonic();
+        tiefling.applyEffect(EffectSpec.of("foe", "Befuddlement", Ending.OPEN).limiting(Limits.NONE.barringSpells()));
+
+        assertThat(opening(tiefling).of(CombatEvent.SpellCast.class)).isEmpty();
+        assertThat(tiefling.resourceCount("false-life")).isEqualTo(1);
+    }
+
     @Test
     void aHeroThatIsDownCastsNothingBeforeTheFight() {
         Combatant tiefling = chthonic();
