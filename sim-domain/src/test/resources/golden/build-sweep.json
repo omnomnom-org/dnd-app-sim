@@ -1,6 +1,6 @@
 {
  "about": "Recorded from this engine by ./gradlew recordGoldenFiles. Do not edit. Record it again only when the engine is meant to behave differently: that is a behaviour change that must be explained in the pull request.",
- "stamp": {"rulesVersion":24,"libraryVersion":3,"input":"fc22ee410ff4a4c5b9e7ca47ed3cd028d8edcf5e9003dab6a00b6b718b4a0924"},
+ "stamp": {"rulesVersion":25,"libraryVersion":3,"input":"a1a3d63d7e33cdaa030811b2bbb2d88686497b291fd14d9a14b67e0b5f7a90aa"},
  "sweep": [
   {"name":"build-000","rounds":4,"winner":null,"events":67,"sha256":"544fb22384f2d61dab6694a9aaf0ac90236d9a90950188409946edd6439ebea8"},
   {"name":"build-001","rounds":2,"winner":"enemy","events":75,"sha256":"a7e39ee5628802d54899394770975dd79e9f7163dbd5626b0145c646ed21b80f"},
@@ -113,7 +113,7 @@
   {"name":"build-108","rounds":4,"winner":"enemy","events":74,"sha256":"12c1cefa3675e341b9e69a7050bf18f468d44e4fdb5557709000f97391970d84"},
   {"name":"build-109","rounds":4,"winner":"enemy","events":94,"sha256":"f0f3fd7ab8401e10acbbb2306b27617eb6d9f9da0e1bc4b30aacc04800b77b8b"},
   {"name":"build-110","rounds":4,"winner":"party","events":54,"sha256":"2422b43b679c0e2f32a6121fe0c3db433c842e45f788227f9c373e98ea4dbba7"},
-  {"name":"build-111","rounds":4,"winner":null,"events":136,"sha256":"a57020bb5f71c03d605c46879b17eeb926ce6cb7fae55b503078f33fe7ce4f15"},
+  {"name":"build-111","rounds":4,"winner":null,"events":136,"sha256":"3e3de1dcb7826bbeab4398fd1ed48786f1f913e88dae641b4c38b2d731e9a16e"},
   {"name":"build-112","rounds":2,"winner":"enemy","events":22,"sha256":"e774c6e175220566c8c4ffc7ac21781ac3b6694679476ce47107da3385b091d2"},
   {"name":"build-113","rounds":4,"winner":"party","events":108,"sha256":"4cd08674f35331b536b9011a039dde0d20433423eb8c4daa45ce06a500a4e41f"},
   {"name":"build-114","rounds":2,"winner":"party","events":24,"sha256":"299f9461b2a6888e710839aafa9420cc0965f9e463195a094f268501ae4b1fff"},
@@ -152,7 +152,7 @@
   {"name":"build-147","rounds":4,"winner":null,"events":57,"sha256":"65ddf46f17f546ae05d3efd77dfebd047f03b0afda8f14be9f738d9ae5c5ad25"},
   {"name":"build-148","rounds":4,"winner":"party","events":49,"sha256":"b7faa751cda166b1ab1cca59a1ce70037472851f582e06589ded31612411933a"},
   {"name":"build-149","rounds":4,"winner":null,"events":42,"sha256":"570291edfa7ab613df10c10ed16c26ee3f8a052c3298a083d9818985dcbbfde9"},
-  {"name":"build-150","rounds":3,"winner":"enemy","events":56,"sha256":"a4b910c25c54242d68c862d9af1c25daca2d61f748efbdf82db17c0a70b8a8de"},
+  {"name":"build-150","rounds":2,"winner":"enemy","events":42,"sha256":"2eb1cd393dc701456fe03e84eb9bdc7fdb6fbbbef99d96fd7062c60055f8d1d0"},
   {"name":"build-151","rounds":4,"winner":null,"events":59,"sha256":"17c5d8e2a0802222fcbcd2b0d05158164d73d613e996a423e3460e0f05034d36"},
   {"name":"build-152","rounds":4,"winner":null,"events":89,"sha256":"453d30a8e00b2dcbbac9561d9e675e24ef1fa4be45e782d84b8276c9d10470cb"},
   {"name":"build-153","rounds":2,"winner":"party","events":42,"sha256":"ab0521471b1210614d5c89bb050e21220dcf811f58a7b973046f7ec8c0a014e7"},

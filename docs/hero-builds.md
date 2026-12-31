@@ -102,12 +102,14 @@ What a class may use is read from the seed's proficiency rows:
 | Cleric | light, medium | yes | simple |
 | Druid | light | yes | simple |
 | Bard, warlock | light | no | simple |
-| Rogue | light | no | simple; longsword, rapier, scimitar, shortsword, whip, hand crossbow |
+| Rogue | light | no | simple; rapier, scimitar, shortsword, whip, hand crossbow |
 | Monk | none | no | simple; scimitar, shortsword, hand crossbow |
 | Sorcerer, wizard | none | no | simple |
 
-(The seed stores the rogue's and the monk's single weapons as rows of kind `tool`; they are read as the weapon
-proficiencies they are.)
+The single weapons are the martial weapons with the property the class asks for: Finesse or Light for the rogue, Light
+for the monk. (Until rules version 25 the seed gave the rogue the longsword as well, which has neither, and a rogue
+that could not use its melee weapon was repaired to one: a weapon without Finesse, and so without Sneak Attack. Now
+it is the rapier.)
 
 - The proficiency bonus is added to an attack only with a weapon the class is proficient with.
 - Armor that asks for more Strength than its wearer has makes the hero 10 ft slower.
@@ -412,10 +414,9 @@ builds keep the standard ones, and naming the standard lists gives the standard 
 exceptions. From level 3 the Life domain always prepares Bless, and from level 17 the Oath of Devotion always prepares
 Flame Strike. The standard lists do not hold them, and a cleric or paladin who names their prepared spells has them too.
 
-- **Counts** are the class table's (`cantripsKnown`, `preparedSpells`), with two corrections where the seed differs
-  from the SRD 5.2.1: a wizard prepares 18, 19, 21, 22, 23, 24 and 25 spells at levels 14 to 20, and a druid knows 3
-  cantrips at level 7 and 4 at level 16. A spell must be of a level the class has a slot for (a warlock's 6th level
-  and higher spells are Mystic Arcanum, which is not played). Spells always prepared take no place.
+- **Counts** are the class table's (`cantripsKnown`, `preparedSpells`). A spell must be of a level the class has a
+  slot for (a warlock's 6th level and higher spells are Mystic Arcanum, which is not played). Spells always prepared
+  take no place.
 - **Magical Secrets** (bard 10): spells of the cleric, druid and wizard lists among the prepared ones, at level *n* at
   most prepared(*n*) - prepared(9) + *n* - 9 of them. **Magical Discoveries** (Lore bard 6): two of those lists,
   cantrips or spells with a slot, which take no place; left out, they are Bless and Haste.
@@ -469,12 +470,6 @@ place when named as prepared. The wizard's spellbook is not asked for.
   At level 17 two ability assignments that swap the 15 and the 14 reach the same capped scores (both 20), for every
   class: in a sample of operator-made level 17 fighters, 4,550 keys are 3,345 heroes. De-duplicating by the compiled
   hero instead of the genome is later work.
-- **The rogue's longsword.** The seed's proficiency rows give the rogue Longswords beside Rapiers, Scimitars,
-  Shortswords, Whips and Hand crossbows. The longsword is a row left from the 2014 rules: the 2024 text gives the
-  rogue martial weapons with the Finesse or Light property, and the seed's own longsword has neither. The simulator
-  does not patch seed data in code, so a rogue is proficient with a longsword, and the repair turns a rogue's
-  greataxe or greatsword into one (the catalog's first melee weapon it is proficient with): a Strength weapon without
-  Finesse, and so without Sneak Attack. With the row gone it would be the rapier.
 - **The rest of the Fiend patron's spells** (Command, Suggestion, Stinking Cloud, Fire Shield, Wall of Fire, Geas,
   Insect Plague) are not spells the engine plays for any class.
 - **The Heavy weapon property** (Disadvantage with a heavy weapon below Strength or Dexterity 13) is in the seed and

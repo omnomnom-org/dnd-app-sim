@@ -56,7 +56,6 @@ public final class SqliteContentSource implements ContentSource, AutoCloseable {
             "light armor", Set.of(ArmorInfo.Category.LIGHT),
             "medium armor", Set.of(ArmorInfo.Category.MEDIUM),
             "heavy armor", Set.of(ArmorInfo.Category.HEAVY),
-            "all armor", Set.of(ArmorInfo.Category.LIGHT, ArmorInfo.Category.MEDIUM, ArmorInfo.Category.HEAVY),
             "shields", Set.of(ArmorInfo.Category.SHIELD));
 
     private static final Map<String, WeaponInfo.Category> WEAPON_CATEGORY_BY_TEXT = Map.of(
@@ -267,14 +266,12 @@ public final class SqliteContentSource implements ContentSource, AutoCloseable {
 
     /**
      * What a class may wear and wield, from the seed's proficiency rows. An armor row names a category ("Light Armor",
-     * "All armor", "Shields"); a weapon row names a category ("Simple Weapons") or a weapon. The seed stores the
-     * rogue's and the monk's single weapons ("Rapiers", "Hand crossbows") as rows of kind {@code tool}: a row of that
-     * kind that names a weapon of the seed is read as the weapon proficiency it is, and any other is a tool.
+     * "Shields"); a weapon row names a category ("Simple Weapons") or a weapon ("Rapiers", "Hand crossbows").
      */
     private ClassTraining training(int classId, String slug) {
         record Row(String kind, String text) {}
-        List<Row> rows = query("SELECT proficiencyKind k, proficiencyText t FROM ClassProficiency WHERE classID = ?",
-                rs -> new Row(rs.getString("k"), rs.getString("t")), classId);
+        String sql = "SELECT proficiencyKind k, proficiencyText t FROM ClassProficiency WHERE classID = ? AND proficiencyKind <> 'tool'";
+        List<Row> rows = query(sql, rs -> new Row(rs.getString("k"), rs.getString("t")), classId);
         Map<String, String> weaponNames = new HashMap<>();
         query("SELECT e.equipmentName n FROM Weapon w JOIN Equipment e USING (equipmentID)", rs -> rs.getString("n"))
                 .forEach(name -> weaponNames.put(name.toLowerCase(Locale.ROOT), name));
@@ -294,7 +291,7 @@ public final class SqliteContentSource implements ContentSource, AutoCloseable {
                 categories.add(category);
             } else if (weapon != null) {
                 weapons.add(weapon);
-            } else if (row.kind().equals("weapon")) {
+            } else {
                 throw unreadable(slug, "unknown weapon proficiency '" + row.text() + "'");
             }
         }

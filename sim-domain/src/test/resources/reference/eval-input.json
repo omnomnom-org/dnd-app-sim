@@ -27,7 +27,7 @@
    "name": "rogue-3",
    "level": 3,
    "role": "burst",
-   "genome": {"classSlug":"rogue","abilityAssignment":[5,2,4,3,1,0],"weaponName":"Longsword","armorName":"Studded Leather Armor","shield":false,"twoHanded":true}
+   "genome": {"classSlug":"rogue","abilityAssignment":[5,2,4,3,1,0],"weaponName":"Rapier","armorName":"Studded Leather Armor","shield":false,"twoHanded":false}
   },
   {
    "name": "ranger-3",
@@ -315,7 +315,7 @@
    "name": "rogue-17",
    "level": 17,
    "role": "burst",
-   "genome": {"classSlug":"rogue","abilityAssignment":[1,4,5,2,3,0],"weaponName":"Longsword","armorName":"Studded Leather Armor","shield":false,"twoHanded":true}
+   "genome": {"classSlug":"rogue","abilityAssignment":[1,4,5,2,3,0],"weaponName":"Rapier","armorName":"Studded Leather Armor","shield":false,"twoHanded":false}
   },
   {
    "name": "ranger-17",

@@ -99,7 +99,9 @@ INSERT INTO ClassSkillOption (classID, skillID) VALUES ((SELECT classID FROM Cla
 INSERT INTO ClassSkillOption (classID, skillID) VALUES ((SELECT classID FROM Class WHERE classSlug = 'fighter'), (SELECT skillID FROM Skill WHERE skillSlug = 'intimidation'));
 INSERT INTO ClassSkillOption (classID, skillID) VALUES ((SELECT classID FROM Class WHERE classSlug = 'fighter'), (SELECT skillID FROM Skill WHERE skillSlug = 'perception'));
 INSERT INTO ClassSkillOption (classID, skillID) VALUES ((SELECT classID FROM Class WHERE classSlug = 'fighter'), (SELECT skillID FROM Skill WHERE skillSlug = 'survival'));
-INSERT INTO ClassProficiency (classID, proficiencyKind, proficiencyText, equipmentID, grantedOnMulticlass) VALUES ((SELECT classID FROM Class WHERE classSlug = 'fighter'), 'armor', 'All armor', NULL, 0);
+INSERT INTO ClassProficiency (classID, proficiencyKind, proficiencyText, equipmentID, grantedOnMulticlass) VALUES ((SELECT classID FROM Class WHERE classSlug = 'fighter'), 'armor', 'Light Armor', NULL, 1);
+INSERT INTO ClassProficiency (classID, proficiencyKind, proficiencyText, equipmentID, grantedOnMulticlass) VALUES ((SELECT classID FROM Class WHERE classSlug = 'fighter'), 'armor', 'Medium Armor', NULL, 1);
+INSERT INTO ClassProficiency (classID, proficiencyKind, proficiencyText, equipmentID, grantedOnMulticlass) VALUES ((SELECT classID FROM Class WHERE classSlug = 'fighter'), 'armor', 'Heavy Armor', NULL, 0);
 INSERT INTO ClassProficiency (classID, proficiencyKind, proficiencyText, equipmentID, grantedOnMulticlass) VALUES ((SELECT classID FROM Class WHERE classSlug = 'fighter'), 'armor', 'Shields', NULL, 1);
 INSERT INTO ClassProficiency (classID, proficiencyKind, proficiencyText, equipmentID, grantedOnMulticlass) VALUES ((SELECT classID FROM Class WHERE classSlug = 'fighter'), 'weapon', 'Simple Weapons', NULL, 0);
 INSERT INTO ClassProficiency (classID, proficiencyKind, proficiencyText, equipmentID, grantedOnMulticlass) VALUES ((SELECT classID FROM Class WHERE classSlug = 'fighter'), 'weapon', 'Martial Weapons', NULL, 1);
@@ -116,9 +118,9 @@ INSERT INTO ClassSkillOption (classID, skillID) VALUES ((SELECT classID FROM Cla
 INSERT INTO ClassSkillOption (classID, skillID) VALUES ((SELECT classID FROM Class WHERE classSlug = 'monk'), (SELECT skillID FROM Skill WHERE skillSlug = 'religion'));
 INSERT INTO ClassSkillOption (classID, skillID) VALUES ((SELECT classID FROM Class WHERE classSlug = 'monk'), (SELECT skillID FROM Skill WHERE skillSlug = 'stealth'));
 INSERT INTO ClassProficiency (classID, proficiencyKind, proficiencyText, equipmentID, grantedOnMulticlass) VALUES ((SELECT classID FROM Class WHERE classSlug = 'monk'), 'weapon', 'Simple Weapons', NULL, 0);
-INSERT INTO ClassProficiency (classID, proficiencyKind, proficiencyText, equipmentID, grantedOnMulticlass) VALUES ((SELECT classID FROM Class WHERE classSlug = 'monk'), 'tool', 'Scimitars', NULL, 0);
-INSERT INTO ClassProficiency (classID, proficiencyKind, proficiencyText, equipmentID, grantedOnMulticlass) VALUES ((SELECT classID FROM Class WHERE classSlug = 'monk'), 'tool', 'Shortswords', NULL, 0);
-INSERT INTO ClassProficiency (classID, proficiencyKind, proficiencyText, equipmentID, grantedOnMulticlass) VALUES ((SELECT classID FROM Class WHERE classSlug = 'monk'), 'tool', 'Hand crossbows', NULL, 0);
+INSERT INTO ClassProficiency (classID, proficiencyKind, proficiencyText, equipmentID, grantedOnMulticlass) VALUES ((SELECT classID FROM Class WHERE classSlug = 'monk'), 'weapon', 'Scimitars', NULL, 0);
+INSERT INTO ClassProficiency (classID, proficiencyKind, proficiencyText, equipmentID, grantedOnMulticlass) VALUES ((SELECT classID FROM Class WHERE classSlug = 'monk'), 'weapon', 'Shortswords', NULL, 0);
+INSERT INTO ClassProficiency (classID, proficiencyKind, proficiencyText, equipmentID, grantedOnMulticlass) VALUES ((SELECT classID FROM Class WHERE classSlug = 'monk'), 'weapon', 'Hand crossbows', NULL, 0);
 INSERT INTO Class (className, classSlug, classHitDieSides, classPrimaryMode, classSkillChoices, classCasterType, spellcastingAbilityID, classStartingEquipmentText, sourceID) VALUES ('Paladin', 'paladin', 10, 'all', 2, 'half', (SELECT abilityID FROM Ability WHERE abilityCode = 'CHA'), '(a) Chain Mail, Shield, Longsword, 6 Javelins, Holy Symbol, Priest’s Pack, and 9 GP; or (b) 150 GP', (SELECT sourceID FROM Source WHERE sourceAbbrev = 'SRD 5.2.1'))
   ON CONFLICT (classSlug) DO UPDATE SET className = excluded.className, classHitDieSides = excluded.classHitDieSides, classPrimaryMode = excluded.classPrimaryMode, classSkillChoices = excluded.classSkillChoices, classCasterType = excluded.classCasterType, spellcastingAbilityID = excluded.spellcastingAbilityID, classStartingEquipmentText = excluded.classStartingEquipmentText, sourceID = excluded.sourceID;
 INSERT INTO ClassPrimaryAbility (classID, abilityID) VALUES ((SELECT classID FROM Class WHERE classSlug = 'paladin'), (SELECT abilityID FROM Ability WHERE abilityCode = 'STR'));
@@ -131,7 +133,9 @@ INSERT INTO ClassSkillOption (classID, skillID) VALUES ((SELECT classID FROM Cla
 INSERT INTO ClassSkillOption (classID, skillID) VALUES ((SELECT classID FROM Class WHERE classSlug = 'paladin'), (SELECT skillID FROM Skill WHERE skillSlug = 'medicine'));
 INSERT INTO ClassSkillOption (classID, skillID) VALUES ((SELECT classID FROM Class WHERE classSlug = 'paladin'), (SELECT skillID FROM Skill WHERE skillSlug = 'persuasion'));
 INSERT INTO ClassSkillOption (classID, skillID) VALUES ((SELECT classID FROM Class WHERE classSlug = 'paladin'), (SELECT skillID FROM Skill WHERE skillSlug = 'religion'));
-INSERT INTO ClassProficiency (classID, proficiencyKind, proficiencyText, equipmentID, grantedOnMulticlass) VALUES ((SELECT classID FROM Class WHERE classSlug = 'paladin'), 'armor', 'All armor', NULL, 0);
+INSERT INTO ClassProficiency (classID, proficiencyKind, proficiencyText, equipmentID, grantedOnMulticlass) VALUES ((SELECT classID FROM Class WHERE classSlug = 'paladin'), 'armor', 'Light Armor', NULL, 1);
+INSERT INTO ClassProficiency (classID, proficiencyKind, proficiencyText, equipmentID, grantedOnMulticlass) VALUES ((SELECT classID FROM Class WHERE classSlug = 'paladin'), 'armor', 'Medium Armor', NULL, 1);
+INSERT INTO ClassProficiency (classID, proficiencyKind, proficiencyText, equipmentID, grantedOnMulticlass) VALUES ((SELECT classID FROM Class WHERE classSlug = 'paladin'), 'armor', 'Heavy Armor', NULL, 0);
 INSERT INTO ClassProficiency (classID, proficiencyKind, proficiencyText, equipmentID, grantedOnMulticlass) VALUES ((SELECT classID FROM Class WHERE classSlug = 'paladin'), 'armor', 'Shields', NULL, 1);
 INSERT INTO ClassProficiency (classID, proficiencyKind, proficiencyText, equipmentID, grantedOnMulticlass) VALUES ((SELECT classID FROM Class WHERE classSlug = 'paladin'), 'weapon', 'Simple Weapons', NULL, 0);
 INSERT INTO ClassProficiency (classID, proficiencyKind, proficiencyText, equipmentID, grantedOnMulticlass) VALUES ((SELECT classID FROM Class WHERE classSlug = 'paladin'), 'weapon', 'Martial Weapons', NULL, 1);
@@ -172,12 +176,11 @@ INSERT INTO ClassSkillOption (classID, skillID) VALUES ((SELECT classID FROM Cla
 INSERT INTO ClassSkillOption (classID, skillID) VALUES ((SELECT classID FROM Class WHERE classSlug = 'rogue'), (SELECT skillID FROM Skill WHERE skillSlug = 'stealth'));
 INSERT INTO ClassProficiency (classID, proficiencyKind, proficiencyText, equipmentID, grantedOnMulticlass) VALUES ((SELECT classID FROM Class WHERE classSlug = 'rogue'), 'armor', 'Light Armor', NULL, 1);
 INSERT INTO ClassProficiency (classID, proficiencyKind, proficiencyText, equipmentID, grantedOnMulticlass) VALUES ((SELECT classID FROM Class WHERE classSlug = 'rogue'), 'weapon', 'Simple Weapons', NULL, 0);
-INSERT INTO ClassProficiency (classID, proficiencyKind, proficiencyText, equipmentID, grantedOnMulticlass) VALUES ((SELECT classID FROM Class WHERE classSlug = 'rogue'), 'tool', 'Longswords', NULL, 0);
-INSERT INTO ClassProficiency (classID, proficiencyKind, proficiencyText, equipmentID, grantedOnMulticlass) VALUES ((SELECT classID FROM Class WHERE classSlug = 'rogue'), 'tool', 'Rapiers', NULL, 0);
-INSERT INTO ClassProficiency (classID, proficiencyKind, proficiencyText, equipmentID, grantedOnMulticlass) VALUES ((SELECT classID FROM Class WHERE classSlug = 'rogue'), 'tool', 'Scimitars', NULL, 0);
-INSERT INTO ClassProficiency (classID, proficiencyKind, proficiencyText, equipmentID, grantedOnMulticlass) VALUES ((SELECT classID FROM Class WHERE classSlug = 'rogue'), 'tool', 'Shortswords', NULL, 0);
-INSERT INTO ClassProficiency (classID, proficiencyKind, proficiencyText, equipmentID, grantedOnMulticlass) VALUES ((SELECT classID FROM Class WHERE classSlug = 'rogue'), 'tool', 'Whips', NULL, 0);
-INSERT INTO ClassProficiency (classID, proficiencyKind, proficiencyText, equipmentID, grantedOnMulticlass) VALUES ((SELECT classID FROM Class WHERE classSlug = 'rogue'), 'tool', 'Hand crossbows', NULL, 0);
+INSERT INTO ClassProficiency (classID, proficiencyKind, proficiencyText, equipmentID, grantedOnMulticlass) VALUES ((SELECT classID FROM Class WHERE classSlug = 'rogue'), 'weapon', 'Rapiers', NULL, 0);
+INSERT INTO ClassProficiency (classID, proficiencyKind, proficiencyText, equipmentID, grantedOnMulticlass) VALUES ((SELECT classID FROM Class WHERE classSlug = 'rogue'), 'weapon', 'Scimitars', NULL, 0);
+INSERT INTO ClassProficiency (classID, proficiencyKind, proficiencyText, equipmentID, grantedOnMulticlass) VALUES ((SELECT classID FROM Class WHERE classSlug = 'rogue'), 'weapon', 'Shortswords', NULL, 0);
+INSERT INTO ClassProficiency (classID, proficiencyKind, proficiencyText, equipmentID, grantedOnMulticlass) VALUES ((SELECT classID FROM Class WHERE classSlug = 'rogue'), 'weapon', 'Whips', NULL, 0);
+INSERT INTO ClassProficiency (classID, proficiencyKind, proficiencyText, equipmentID, grantedOnMulticlass) VALUES ((SELECT classID FROM Class WHERE classSlug = 'rogue'), 'weapon', 'Hand crossbows', NULL, 0);
 INSERT INTO ClassProficiency (classID, proficiencyKind, proficiencyText, equipmentID, grantedOnMulticlass) VALUES ((SELECT classID FROM Class WHERE classSlug = 'rogue'), 'tool', 'Thieves'' Tools', (SELECT equipmentID FROM Equipment WHERE equipmentSlug = 'thieves-tools'), 1);
 INSERT INTO Class (className, classSlug, classHitDieSides, classPrimaryMode, classSkillChoices, classCasterType, spellcastingAbilityID, classStartingEquipmentText, sourceID) VALUES ('Sorcerer', 'sorcerer', 6, 'all', 2, 'full', (SELECT abilityID FROM Ability WHERE abilityCode = 'CHA'), '(a) Spear, 2 Daggers, Arcane Focus (crystal), Dungeoneer’s Pack, and 28 GP; or (b) 50 GP', (SELECT sourceID FROM Source WHERE sourceAbbrev = 'SRD 5.2.1'))
   ON CONFLICT (classSlug) DO UPDATE SET className = excluded.className, classHitDieSides = excluded.classHitDieSides, classPrimaryMode = excluded.classPrimaryMode, classSkillChoices = excluded.classSkillChoices, classCasterType = excluded.classCasterType, spellcastingAbilityID = excluded.spellcastingAbilityID, classStartingEquipmentText = excluded.classStartingEquipmentText, sourceID = excluded.sourceID;
@@ -644,7 +647,7 @@ INSERT INTO ClassSpellSlot (classID, level, spellLevel, slots) VALUES ((SELECT c
 INSERT INTO ClassSpellSlot (classID, level, spellLevel, slots) VALUES ((SELECT classID FROM Class WHERE classSlug = 'druid'), 6, 2, 3);
 INSERT INTO ClassSpellSlot (classID, level, spellLevel, slots) VALUES ((SELECT classID FROM Class WHERE classSlug = 'druid'), 6, 3, 3);
 INSERT INTO ClassLevelValue (classID, level, columnKey, columnLabel, columnValue, sortOrder) VALUES ((SELECT classID FROM Class WHERE classSlug = 'druid'), 7, 'wildShapeUses', 'Wild Shape Uses', '3', 1);
-INSERT INTO ClassLevelValue (classID, level, columnKey, columnLabel, columnValue, sortOrder) VALUES ((SELECT classID FROM Class WHERE classSlug = 'druid'), 7, 'cantripsKnown', 'Cantrips Known', '4', 2);
+INSERT INTO ClassLevelValue (classID, level, columnKey, columnLabel, columnValue, sortOrder) VALUES ((SELECT classID FROM Class WHERE classSlug = 'druid'), 7, 'cantripsKnown', 'Cantrips Known', '3', 2);
 INSERT INTO ClassLevelValue (classID, level, columnKey, columnLabel, columnValue, sortOrder) VALUES ((SELECT classID FROM Class WHERE classSlug = 'druid'), 7, 'preparedSpells', 'Prepared Spells', '11', 3);
 INSERT INTO ClassSpellSlot (classID, level, spellLevel, slots) VALUES ((SELECT classID FROM Class WHERE classSlug = 'druid'), 7, 1, 4);
 INSERT INTO ClassSpellSlot (classID, level, spellLevel, slots) VALUES ((SELECT classID FROM Class WHERE classSlug = 'druid'), 7, 2, 3);
@@ -723,7 +726,7 @@ INSERT INTO ClassSpellSlot (classID, level, spellLevel, slots) VALUES ((SELECT c
 INSERT INTO ClassSpellSlot (classID, level, spellLevel, slots) VALUES ((SELECT classID FROM Class WHERE classSlug = 'druid'), 15, 7, 1);
 INSERT INTO ClassSpellSlot (classID, level, spellLevel, slots) VALUES ((SELECT classID FROM Class WHERE classSlug = 'druid'), 15, 8, 1);
 INSERT INTO ClassLevelValue (classID, level, columnKey, columnLabel, columnValue, sortOrder) VALUES ((SELECT classID FROM Class WHERE classSlug = 'druid'), 16, 'wildShapeUses', 'Wild Shape Uses', '3', 1);
-INSERT INTO ClassLevelValue (classID, level, columnKey, columnLabel, columnValue, sortOrder) VALUES ((SELECT classID FROM Class WHERE classSlug = 'druid'), 16, 'cantripsKnown', 'Cantrips Known', '5', 2);
+INSERT INTO ClassLevelValue (classID, level, columnKey, columnLabel, columnValue, sortOrder) VALUES ((SELECT classID FROM Class WHERE classSlug = 'druid'), 16, 'cantripsKnown', 'Cantrips Known', '4', 2);
 INSERT INTO ClassLevelValue (classID, level, columnKey, columnLabel, columnValue, sortOrder) VALUES ((SELECT classID FROM Class WHERE classSlug = 'druid'), 16, 'preparedSpells', 'Prepared Spells', '18', 3);
 INSERT INTO ClassSpellSlot (classID, level, spellLevel, slots) VALUES ((SELECT classID FROM Class WHERE classSlug = 'druid'), 16, 1, 4);
 INSERT INTO ClassSpellSlot (classID, level, spellLevel, slots) VALUES ((SELECT classID FROM Class WHERE classSlug = 'druid'), 16, 2, 3);
@@ -1425,7 +1428,7 @@ INSERT INTO ClassSpellSlot (classID, level, spellLevel, slots) VALUES ((SELECT c
 INSERT INTO ClassSpellSlot (classID, level, spellLevel, slots) VALUES ((SELECT classID FROM Class WHERE classSlug = 'wizard'), 13, 6, 1);
 INSERT INTO ClassSpellSlot (classID, level, spellLevel, slots) VALUES ((SELECT classID FROM Class WHERE classSlug = 'wizard'), 13, 7, 1);
 INSERT INTO ClassLevelValue (classID, level, columnKey, columnLabel, columnValue, sortOrder) VALUES ((SELECT classID FROM Class WHERE classSlug = 'wizard'), 14, 'cantripsKnown', 'Cantrips Known', '5', 1);
-INSERT INTO ClassLevelValue (classID, level, columnKey, columnLabel, columnValue, sortOrder) VALUES ((SELECT classID FROM Class WHERE classSlug = 'wizard'), 14, 'preparedSpells', 'Prepared Spells', '17', 2);
+INSERT INTO ClassLevelValue (classID, level, columnKey, columnLabel, columnValue, sortOrder) VALUES ((SELECT classID FROM Class WHERE classSlug = 'wizard'), 14, 'preparedSpells', 'Prepared Spells', '18', 2);
 INSERT INTO ClassSpellSlot (classID, level, spellLevel, slots) VALUES ((SELECT classID FROM Class WHERE classSlug = 'wizard'), 14, 1, 4);
 INSERT INTO ClassSpellSlot (classID, level, spellLevel, slots) VALUES ((SELECT classID FROM Class WHERE classSlug = 'wizard'), 14, 2, 3);
 INSERT INTO ClassSpellSlot (classID, level, spellLevel, slots) VALUES ((SELECT classID FROM Class WHERE classSlug = 'wizard'), 14, 3, 3);
@@ -1434,7 +1437,7 @@ INSERT INTO ClassSpellSlot (classID, level, spellLevel, slots) VALUES ((SELECT c
 INSERT INTO ClassSpellSlot (classID, level, spellLevel, slots) VALUES ((SELECT classID FROM Class WHERE classSlug = 'wizard'), 14, 6, 1);
 INSERT INTO ClassSpellSlot (classID, level, spellLevel, slots) VALUES ((SELECT classID FROM Class WHERE classSlug = 'wizard'), 14, 7, 1);
 INSERT INTO ClassLevelValue (classID, level, columnKey, columnLabel, columnValue, sortOrder) VALUES ((SELECT classID FROM Class WHERE classSlug = 'wizard'), 15, 'cantripsKnown', 'Cantrips Known', '5', 1);
-INSERT INTO ClassLevelValue (classID, level, columnKey, columnLabel, columnValue, sortOrder) VALUES ((SELECT classID FROM Class WHERE classSlug = 'wizard'), 15, 'preparedSpells', 'Prepared Spells', '18', 2);
+INSERT INTO ClassLevelValue (classID, level, columnKey, columnLabel, columnValue, sortOrder) VALUES ((SELECT classID FROM Class WHERE classSlug = 'wizard'), 15, 'preparedSpells', 'Prepared Spells', '19', 2);
 INSERT INTO ClassSpellSlot (classID, level, spellLevel, slots) VALUES ((SELECT classID FROM Class WHERE classSlug = 'wizard'), 15, 1, 4);
 INSERT INTO ClassSpellSlot (classID, level, spellLevel, slots) VALUES ((SELECT classID FROM Class WHERE classSlug = 'wizard'), 15, 2, 3);
 INSERT INTO ClassSpellSlot (classID, level, spellLevel, slots) VALUES ((SELECT classID FROM Class WHERE classSlug = 'wizard'), 15, 3, 3);
@@ -1444,7 +1447,7 @@ INSERT INTO ClassSpellSlot (classID, level, spellLevel, slots) VALUES ((SELECT c
 INSERT INTO ClassSpellSlot (classID, level, spellLevel, slots) VALUES ((SELECT classID FROM Class WHERE classSlug = 'wizard'), 15, 7, 1);
 INSERT INTO ClassSpellSlot (classID, level, spellLevel, slots) VALUES ((SELECT classID FROM Class WHERE classSlug = 'wizard'), 15, 8, 1);
 INSERT INTO ClassLevelValue (classID, level, columnKey, columnLabel, columnValue, sortOrder) VALUES ((SELECT classID FROM Class WHERE classSlug = 'wizard'), 16, 'cantripsKnown', 'Cantrips Known', '5', 1);
-INSERT INTO ClassLevelValue (classID, level, columnKey, columnLabel, columnValue, sortOrder) VALUES ((SELECT classID FROM Class WHERE classSlug = 'wizard'), 16, 'preparedSpells', 'Prepared Spells', '18', 2);
+INSERT INTO ClassLevelValue (classID, level, columnKey, columnLabel, columnValue, sortOrder) VALUES ((SELECT classID FROM Class WHERE classSlug = 'wizard'), 16, 'preparedSpells', 'Prepared Spells', '21', 2);
 INSERT INTO ClassSpellSlot (classID, level, spellLevel, slots) VALUES ((SELECT classID FROM Class WHERE classSlug = 'wizard'), 16, 1, 4);
 INSERT INTO ClassSpellSlot (classID, level, spellLevel, slots) VALUES ((SELECT classID FROM Class WHERE classSlug = 'wizard'), 16, 2, 3);
 INSERT INTO ClassSpellSlot (classID, level, spellLevel, slots) VALUES ((SELECT classID FROM Class WHERE classSlug = 'wizard'), 16, 3, 3);
@@ -1454,7 +1457,7 @@ INSERT INTO ClassSpellSlot (classID, level, spellLevel, slots) VALUES ((SELECT c
 INSERT INTO ClassSpellSlot (classID, level, spellLevel, slots) VALUES ((SELECT classID FROM Class WHERE classSlug = 'wizard'), 16, 7, 1);
 INSERT INTO ClassSpellSlot (classID, level, spellLevel, slots) VALUES ((SELECT classID FROM Class WHERE classSlug = 'wizard'), 16, 8, 1);
 INSERT INTO ClassLevelValue (classID, level, columnKey, columnLabel, columnValue, sortOrder) VALUES ((SELECT classID FROM Class WHERE classSlug = 'wizard'), 17, 'cantripsKnown', 'Cantrips Known', '5', 1);
-INSERT INTO ClassLevelValue (classID, level, columnKey, columnLabel, columnValue, sortOrder) VALUES ((SELECT classID FROM Class WHERE classSlug = 'wizard'), 17, 'preparedSpells', 'Prepared Spells', '19', 2);
+INSERT INTO ClassLevelValue (classID, level, columnKey, columnLabel, columnValue, sortOrder) VALUES ((SELECT classID FROM Class WHERE classSlug = 'wizard'), 17, 'preparedSpells', 'Prepared Spells', '22', 2);
 INSERT INTO ClassSpellSlot (classID, level, spellLevel, slots) VALUES ((SELECT classID FROM Class WHERE classSlug = 'wizard'), 17, 1, 4);
 INSERT INTO ClassSpellSlot (classID, level, spellLevel, slots) VALUES ((SELECT classID FROM Class WHERE classSlug = 'wizard'), 17, 2, 3);
 INSERT INTO ClassSpellSlot (classID, level, spellLevel, slots) VALUES ((SELECT classID FROM Class WHERE classSlug = 'wizard'), 17, 3, 3);
@@ -1465,7 +1468,7 @@ INSERT INTO ClassSpellSlot (classID, level, spellLevel, slots) VALUES ((SELECT c
 INSERT INTO ClassSpellSlot (classID, level, spellLevel, slots) VALUES ((SELECT classID FROM Class WHERE classSlug = 'wizard'), 17, 8, 1);
 INSERT INTO ClassSpellSlot (classID, level, spellLevel, slots) VALUES ((SELECT classID FROM Class WHERE classSlug = 'wizard'), 17, 9, 1);
 INSERT INTO ClassLevelValue (classID, level, columnKey, columnLabel, columnValue, sortOrder) VALUES ((SELECT classID FROM Class WHERE classSlug = 'wizard'), 18, 'cantripsKnown', 'Cantrips Known', '5', 1);
-INSERT INTO ClassLevelValue (classID, level, columnKey, columnLabel, columnValue, sortOrder) VALUES ((SELECT classID FROM Class WHERE classSlug = 'wizard'), 18, 'preparedSpells', 'Prepared Spells', '20', 2);
+INSERT INTO ClassLevelValue (classID, level, columnKey, columnLabel, columnValue, sortOrder) VALUES ((SELECT classID FROM Class WHERE classSlug = 'wizard'), 18, 'preparedSpells', 'Prepared Spells', '23', 2);
 INSERT INTO ClassSpellSlot (classID, level, spellLevel, slots) VALUES ((SELECT classID FROM Class WHERE classSlug = 'wizard'), 18, 1, 4);
 INSERT INTO ClassSpellSlot (classID, level, spellLevel, slots) VALUES ((SELECT classID FROM Class WHERE classSlug = 'wizard'), 18, 2, 3);
 INSERT INTO ClassSpellSlot (classID, level, spellLevel, slots) VALUES ((SELECT classID FROM Class WHERE classSlug = 'wizard'), 18, 3, 3);
@@ -1476,7 +1479,7 @@ INSERT INTO ClassSpellSlot (classID, level, spellLevel, slots) VALUES ((SELECT c
 INSERT INTO ClassSpellSlot (classID, level, spellLevel, slots) VALUES ((SELECT classID FROM Class WHERE classSlug = 'wizard'), 18, 8, 1);
 INSERT INTO ClassSpellSlot (classID, level, spellLevel, slots) VALUES ((SELECT classID FROM Class WHERE classSlug = 'wizard'), 18, 9, 1);
 INSERT INTO ClassLevelValue (classID, level, columnKey, columnLabel, columnValue, sortOrder) VALUES ((SELECT classID FROM Class WHERE classSlug = 'wizard'), 19, 'cantripsKnown', 'Cantrips Known', '5', 1);
-INSERT INTO ClassLevelValue (classID, level, columnKey, columnLabel, columnValue, sortOrder) VALUES ((SELECT classID FROM Class WHERE classSlug = 'wizard'), 19, 'preparedSpells', 'Prepared Spells', '21', 2);
+INSERT INTO ClassLevelValue (classID, level, columnKey, columnLabel, columnValue, sortOrder) VALUES ((SELECT classID FROM Class WHERE classSlug = 'wizard'), 19, 'preparedSpells', 'Prepared Spells', '24', 2);
 INSERT INTO ClassSpellSlot (classID, level, spellLevel, slots) VALUES ((SELECT classID FROM Class WHERE classSlug = 'wizard'), 19, 1, 4);
 INSERT INTO ClassSpellSlot (classID, level, spellLevel, slots) VALUES ((SELECT classID FROM Class WHERE classSlug = 'wizard'), 19, 2, 3);
 INSERT INTO ClassSpellSlot (classID, level, spellLevel, slots) VALUES ((SELECT classID FROM Class WHERE classSlug = 'wizard'), 19, 3, 3);
@@ -1487,7 +1490,7 @@ INSERT INTO ClassSpellSlot (classID, level, spellLevel, slots) VALUES ((SELECT c
 INSERT INTO ClassSpellSlot (classID, level, spellLevel, slots) VALUES ((SELECT classID FROM Class WHERE classSlug = 'wizard'), 19, 8, 1);
 INSERT INTO ClassSpellSlot (classID, level, spellLevel, slots) VALUES ((SELECT classID FROM Class WHERE classSlug = 'wizard'), 19, 9, 1);
 INSERT INTO ClassLevelValue (classID, level, columnKey, columnLabel, columnValue, sortOrder) VALUES ((SELECT classID FROM Class WHERE classSlug = 'wizard'), 20, 'cantripsKnown', 'Cantrips Known', '5', 1);
-INSERT INTO ClassLevelValue (classID, level, columnKey, columnLabel, columnValue, sortOrder) VALUES ((SELECT classID FROM Class WHERE classSlug = 'wizard'), 20, 'preparedSpells', 'Prepared Spells', '22', 2);
+INSERT INTO ClassLevelValue (classID, level, columnKey, columnLabel, columnValue, sortOrder) VALUES ((SELECT classID FROM Class WHERE classSlug = 'wizard'), 20, 'preparedSpells', 'Prepared Spells', '25', 2);
 INSERT INTO ClassSpellSlot (classID, level, spellLevel, slots) VALUES ((SELECT classID FROM Class WHERE classSlug = 'wizard'), 20, 1, 4);
 INSERT INTO ClassSpellSlot (classID, level, spellLevel, slots) VALUES ((SELECT classID FROM Class WHERE classSlug = 'wizard'), 20, 2, 3);
 INSERT INTO ClassSpellSlot (classID, level, spellLevel, slots) VALUES ((SELECT classID FROM Class WHERE classSlug = 'wizard'), 20, 3, 3);
