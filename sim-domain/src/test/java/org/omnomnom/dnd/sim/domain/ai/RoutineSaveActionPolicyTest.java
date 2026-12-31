@@ -20,6 +20,7 @@ import org.omnomnom.dnd.sim.domain.combat.Rider;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction.Cost;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction.Usage;
+import org.omnomnom.dnd.sim.domain.combat.SpellMark;
 import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
@@ -27,6 +28,7 @@ import org.omnomnom.dnd.sim.domain.combat.spell.BuffSpec;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.Condition;
+import org.omnomnom.dnd.sim.domain.core.DamageResponse;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
@@ -34,6 +36,7 @@ import org.omnomnom.dnd.sim.domain.grid.Area;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
 import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
+import org.omnomnom.dnd.sim.testsupport.HalfSaves;
 
 /**
  * How the policy plays a routine with save actions in it: part by part, each the better of its attack and its save action. A
@@ -44,7 +47,7 @@ class RoutineSaveActionPolicyTest {
     /** Everybody's Armor Class. By what the policy counts {@link SureBlow#even} hits it half the time. */
     private static final int AC = 15;
     private static final String BEAST = "beast";
-    private static final TurnPolicy POLICY = TacticalPolicy.DEFAULT;
+    private static final TurnPolicy POLICY = HalfSaves.told(TacticalPolicy.DEFAULT);
     private static final AttackProfile CLAW = claw("Claw", 20);
     private static final AttackProfile BITE = claw("Bite", 30);
     private static final int STURDY = 1000;
@@ -60,7 +63,13 @@ class RoutineSaveActionPolicyTest {
     /** Dexterity or this much Fire damage, nothing on a success. */
     private static SaveAction action(String name, Area area, int damage, Usage usage) {
         return new SaveAction(name, Cost.ACTION, area, Ability.DEX, 15, Dice.of(0, 1, damage), DamageType.FIRE,
-                List.of(), false, false, usage, List.of(), null);
+                List.of(), false, false, usage, List.of(), null, null);
+    }
+
+    /** One for "each enemy" in its area, as the planetar's is: it does not catch the beast itself. */
+    private static SaveAction eachEnemy(String name, Area area, int damage) {
+        return new SaveAction(name, Cost.ACTION, area, Ability.DEX, 15, Dice.of(0, 1, damage), DamageType.FIRE,
+                List.of(), false, false, new Usage.AtWill(), List.of(), SaveAction.TargetState.ENEMY, null);
     }
 
     private static SaveAction breath(int damage) {
@@ -123,6 +132,30 @@ class RoutineSaveActionPolicyTest {
             case CombatEvent.Dash dash -> List.of("Dash").stream();
             default -> List.<String>of().stream();
         }).toList();
+    }
+
+    /**
+     * "It can replace one attack with a use of Spellcasting to cast Scorching Ray": in the part of the routine that offers it, when
+     * it is worth more than the claw. The first ray drops the enemy beside it; of the others the rest go at the one its attacks
+     * would go at next, and never at one that fire does not hurt.
+     */
+    @Test
+    void theRaysOfASpellInTheRoutineGoOnToTheNextWorthAttacking() {
+        AttackProfile rays = AttackProfile.builder("Rays", AttackKind.RANGED, 50, Dice.of(0, 1, 10), DamageType.FIRE).rangeFt(60)
+                .casting(new AttackProfile.Casting(SpellMark.at(2), 3)).build();
+        AttackRoutine routine = routine(new Slot(List.of(CLAW, rays)));
+        Combatant fireproof = new Combatant(CombatantSpec.builder("a", "a", Side.PARTY, 5, AbilityScores.allTens(), 15, 5)
+                .damageResponses(Map.of(DamageType.FIRE, DamageResponse.IMMUNE)).position(new Cell(14, 10)).build());
+        Combatant first = hero("b", new Cell(13, 10), 1);
+        Combatant weak = hero("c", new Cell(16, 10), 15);
+        Combatant sturdy = hero("d", new Cell(15, 10));
+
+        List<CombatEvent> events = fight(1, beast(List.of(routine)), first, fireproof, sturdy, weak);
+
+        assertThat(events).filteredOn(CombatEvent.SpellCast.class::isInstance).containsExactly(new CombatEvent.SpellCast(BEAST, "Rays", 2, 2, 30, 16, 0));
+        assertThat(first.isConscious() || weak.isConscious()).isFalse();
+        assertThat(fireproof.hp()).isEqualTo(5);
+        assertThat(sturdy.hp()).isEqualTo(STURDY);
     }
 
     @Test
@@ -222,7 +255,7 @@ class RoutineSaveActionPolicyTest {
     /** "The planetar makes three Radiant Sword attacks or uses Holy Burst twice": two caught are worth more than the swords, one is not. */
     @Test
     void aRoutineOfNothingElseIsChosenByWhatItCatches() {
-        SaveAction burst = action("Burst", new Area.Sphere(20, 120), 25, new Usage.AtWill());
+        SaveAction burst = eachEnemy("Burst", new Area.Sphere(20, 120), 25);
         List<AttackRoutine> either = List.of(routine(attack(CLAW), attack(CLAW), attack(CLAW)), routine(use(burst), use(burst)));
         assertThat(deeds(1, beast(either), hero("a", EAST))).containsExactly("Claw at a", "Claw at a", "Claw at a");
         assertThat(deeds(1, beast(either), hero("a", EAST), hero("b", new Cell(12, 11)))).containsExactly("[Burst on 2]", "[Burst on 2]");
@@ -250,7 +283,7 @@ class RoutineSaveActionPolicyTest {
     void aPartThatWouldDoNothingDoesNotKeepItFromADash() {
         Cell far = new Cell(28, 10);
         SaveAction glare = new SaveAction("Glare", Cost.ACTION, new Area.Single(60), Ability.WIS, 15, Dice.of(0, 1, 40), DamageType.PSYCHIC,
-                List.of(), false, true, new Usage.AtWill(), List.of(), null);
+                List.of(), false, true, new Usage.AtWill(), List.of(), null, null);
         Combatant steadfast = new Combatant(CombatantSpec.builder("a", "a", Side.PARTY, 5, AbilityScores.allTens(), AC, STURDY)
                 .saveBonuses(Map.of(Ability.WIS, 50)).position(far).build());
         assertThat(deeds(2, beast(List.of(routine(attack(BITE), use(glare)))), steadfast)).containsExactly("[Glare on 1]", "Dash");
@@ -310,7 +343,7 @@ class RoutineSaveActionPolicyTest {
     @Test
     void anythingElseIsAimedAsWellAsItCanBe() {
         Combatant[] heroes = {hero("fresh", new Cell(10, 11)), hurt(hero("dying", EAST), 961)};
-        assertThat(deeds(1, beast(List.of(routine(attack(BITE), attackOr(CLAW, action("Burst", new Area.Sphere(5, 60), 80, new Usage.AtWill()))))), heroes[0], heroes[1]))
+        assertThat(deeds(1, beast(List.of(routine(attack(BITE), attackOr(CLAW, eachEnemy("Burst", new Area.Sphere(5, 60), 80))))), heroes[0], heroes[1]))
                 .containsExactly("Bite at dying", "[Burst on 2]");
         SaveAction gaze = action("Gaze", new Area.Single(60), 80, new Usage.AtWill());
         Combatant fresh = hero("fresh", new Cell(10, 11));
@@ -350,7 +383,7 @@ class RoutineSaveActionPolicyTest {
     @Test
     void outOfTheReachOfItsAttackAPartCountsForWhomeverItCatches() {
         SaveAction glare = new SaveAction("Glare", Cost.ACTION, new Area.Single(60), Ability.DEX, 15, Dice.of(0, 1, 80), DamageType.FIRE,
-                List.of(), false, false, new Usage.AtWill(), List.of(), SaveAction.TargetState.PRONE);
+                List.of(), false, false, new Usage.AtWill(), List.of(), SaveAction.TargetState.PRONE, null);
         SaveAction burst = action("Burst", new Area.Sphere(5, 60), 20, new Usage.AtWill());
         Combatant lying = hero("lying", new Cell(28, 20));
         lying.addCondition(Condition.PRONE);
@@ -398,6 +431,19 @@ class RoutineSaveActionPolicyTest {
 
         assertThat(deeds(1, beast(routines), stone, frail, sturdy)).containsExactly("Jaws at wounded", "[Glare on 1]");
         assertThat(List.of(stone.isConscious(), stone.isInTheFight(), frail.isConscious(), sturdy.hp() == STURDY)).containsExactly(true, false, false, true);
+    }
+
+    /** An attack that would reach the one of stone goes on as well: nobody strikes at whom it has turned to stone. */
+    @Test
+    void anAttackThatReachesTheOneOfStoneIsNotMadeAtIt() {
+        AttackProfile jaws = SureBlow.even(AC, "Jaws", AttackKind.MELEE, 4, DamageType.PIERCING).reachFt(20)
+                .onHit(Rider.of(Condition.PETRIFIED, Rider.Until.OPEN)).build();
+        AttackProfile fang = SureBlow.even(AC, "Fang", AttackKind.MELEE, 10, DamageType.PIERCING).reachFt(20).build();
+        Combatant stone = hurt(hero("wounded", new Cell(12, 10)), STURDY - 5);
+
+        assertThat(deeds(1, beast(List.of(routine(attack(jaws), attack(fang)))), stone, hero("sturdy", new Cell(10, 12))))
+                .containsExactly("Jaws at wounded", "Fang at sturdy");
+        assertThat(stone.isConscious()).isTrue();
     }
 
     /** The bite drops the first hero: the save action goes at the other, and so does the last claw. */

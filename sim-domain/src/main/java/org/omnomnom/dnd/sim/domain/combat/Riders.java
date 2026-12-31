@@ -19,12 +19,14 @@ final class Riders {
     private final Effects effects;
     private final Concentration concentration;
     private final ForcedMovement forced;
+    private final LaterDamage later;
 
-    Riders(Rolls rolls, Effects effects, Concentration concentration, ForcedMovement forced) {
+    Riders(Rolls rolls, Effects effects, Concentration concentration, ForcedMovement forced, LaterDamage later) {
         this.rolls = rolls;
         this.effects = effects;
         this.concentration = concentration;
         this.forced = forced;
+        this.later = later;
     }
 
     /**
@@ -36,10 +38,19 @@ final class Riders {
         concentration.afterItCannotAct(bearer);
     }
 
-    /** What a control spell does to a creature that failed its save, for its rounds and as long as the caster concentrates. */
+    /**
+     * What a control spell does to a creature that failed its save, for its rounds and as long as the caster concentrates. One that holds
+     * through another condition (Hypnotic Pattern through Charmed) gives both, and all of it hangs on that other one: whoever is rid of
+     * it, or has something keep it off, has none of the rest either.
+     */
     void onFailedSpellSave(Combatant victim, Combatant caster, Spell spell, SpellKind.Control control) {
         Limits limits = control.speedZero() ? Limits.NONE.withSpeed(Limits.Speed.ZERO) : Limits.NONE;
-        impose(victim, EffectSpec.of(caster.id(), spell.name(), new Ending.Rounds(control.rounds()), control.condition())
+        Condition[] conditions = {control.condition()};
+        if (control.carrier() != null) {
+            limits = limits.hangingOn(control.carrier());
+            conditions = new Condition[] {control.carrier(), control.condition()};
+        }
+        impose(victim, EffectSpec.of(caster.id(), spell.name(), new Ending.Rounds(control.rounds()), conditions)
                 .repeating(control.repeatSaveEndsEffect() ? new RepeatSave(control.save(), caster.spellSaveDc(), true, true) : null)
                 .limiting(control.endsOnDamage() ? limits.endingOnDamage() : limits)
                 .heldBy(spell.concentration() ? caster.id() : null));
@@ -59,20 +70,23 @@ final class Riders {
      * What a hit does beyond damage by the monster's stat block, in the stat block's order: to a target that is still
      * up, and to the monster itself whatever became of the target. What asks for a saving throw is not done on a success;
      * all that a hit asks the same save for is decided by one roll. A push or a pull comes before the rest of what the same
-     * sentence does.
+     * sentence does. What a spell attack does, a spell has done ({@link #effect}), and what it still does later is noted, whatever
+     * became of the target.
      */
     void onHit(Combatant attacker, Combatant target, AttackProfile attack, AttackSituation situation) {
         Map<Rider.Save, Boolean> saved = new HashMap<>();
         List<Rider> riders = attack.onHit().stream().filter(rider -> rider.charge() == null || rider.charge().holds(situation)).toList();
+        SpellMark spell = attack.isASpell() ? attack.casting().mark() : null;
         for (Rider rider : riders) {
             Combatant bearer = rider.onAttacker() ? attacker : target;
-            EffectSpec effect = rider.effect(attacker, attack.name(), bearer);
+            EffectSpec effect = effect(rider, attacker, attack.name(), bearer, spell);
             boolean staysWithIt = bearer.isConscious() && staysWith(attacker, bearer, rider, effect);
             if (bearer.isConscious() && (staysWithIt || rider.move() != null)
-                    && !(rider.save() != null && saved.computeIfAbsent(rider.save(), save -> saves(attacker, target, attack.name(), riders, save)))) {
+                    && !(rider.save() != null && saved.computeIfAbsent(rider.save(), save -> saves(attacker, target, attack, riders, save)))) {
                 carryOut(attacker, bearer, rider, staysWithIt ? effect : null);
             }
         }
+        later.afterAHit(attacker, target, attack);
     }
 
     /** @param effect what stays with {@code bearer}; null when nothing does */
@@ -85,11 +99,20 @@ final class Riders {
         }
     }
 
-    private boolean saves(Combatant attacker, Combatant target, String attack, List<Rider> riders, Rider.Save save) {
-        String label = attacker.id() + ":" + attack + ":rider:" + target.id() + Rolls.SAVE_SUFFIX;
-        boolean conditionAtStake = riders.stream().filter(rider -> save.equals(rider.save())).anyMatch(Rider::weighsMoreThanARoll);
-        SavingThrow asked = SavingThrow.against(save.ability(), save.dc()).withConditionAtStake(conditionAtStake);
-        return rolls.save(label, target, asked, attack + ":rider:" + attacker.id()).success();
+    /** @param spell the mark of the spell that brings the effect; null when an attack or an action of the stat block does */
+    private static EffectSpec effect(Rider rider, Combatant source, String name, Combatant bearer, SpellMark spell) {
+        EffectSpec effect = rider.effect(source, name, bearer);
+        if (spell == null) {
+            return effect;
+        }
+        return effect.ofSpell(spell.concentration() ? source.id() : null);
+    }
+
+    private boolean saves(Combatant attacker, Combatant target, AttackProfile attack, List<Rider> riders, Rider.Save save) {
+        String label = attacker.id() + ":" + attack.name() + ":rider:" + target.id() + Rolls.SAVE_SUFFIX;
+        SavingThrow asked = SavingThrow.against(save.ability(), save.dc()).ofMagic(attack.isASpell())
+                .withAtStake(riders.stream().filter(rider -> save.equals(rider.save())).map(Rider::burden), target);
+        return rolls.save(label, target, asked, attack.name() + ":rider:" + attacker.id()).success();
     }
 
     /**
@@ -104,7 +127,7 @@ final class Riders {
                 : victims;
         for (Combatant victim : inTurn) {
             for (Rider rider : action.onFail()) {
-                EffectSpec effect = rider.effect(user, action.name(), victim);
+                EffectSpec effect = effect(rider, user, action.name(), victim, action.spell());
                 carryOut(user, victim, rider, staysWith(user, victim, rider, effect) ? effect : null);
             }
         }
@@ -129,7 +152,7 @@ final class Riders {
 
     /**
      * What a feature of the attacker does on a hit (Stunning Strike): the target saves, and on a failure has the
-     * condition. A target immune to the condition makes no save.
+     * condition, on a success what is left of the effect. A target immune to the condition makes no save.
      */
     void onHit(Combatant attacker, Combatant target, Feature feature, HitEffect effect) {
         Condition condition = effect.condition();
@@ -138,8 +161,13 @@ final class Riders {
         }
         String label = attacker.id() + ":" + feature.id() + ":" + target.id() + Rolls.SAVE_SUFFIX;
         SavingThrow asked = SavingThrow.against(effect.save(), effect.dc()).withConditionAtStake(true);
+        Ending ending = Ending.startOfTurnOf(attacker.id());
         if (!rolls.save(label, target, asked, feature.id()).success()) {
-            impose(target, EffectSpec.of(attacker.id(), feature.id(), Ending.startOfTurnOf(attacker.id()), condition));
+            impose(target, EffectSpec.of(attacker.id(), feature.id(), ending, condition));
+            return;
+        }
+        for (Limits left : effect.onSuccess()) {
+            impose(target, EffectSpec.of(attacker.id(), feature.id(), ending).limiting(left));
         }
     }
 }

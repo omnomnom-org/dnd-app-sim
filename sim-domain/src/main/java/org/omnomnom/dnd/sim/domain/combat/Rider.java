@@ -3,6 +3,7 @@ package org.omnomnom.dnd.sim.domain.combat;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.Condition;
@@ -119,16 +120,40 @@ public record Rider(
         RepeatSave again = then == null
                 ? repeatSave
                 : RepeatSave.onceOr(repeatSave.ability(), repeatSave.dc(), then.effect(source, name, bearer));
-        return new EffectSpec(source.id(), name, conditions, ending, again, limits, null);
+        return new EffectSpec(source.id(), name, conditions, ending, again, limits, null, 0);
     }
 
-    /** Whether it does more to its bearer than spoil or favour one attack roll: it gives a condition or limits its turns. */
-    boolean weighsMoreThanARoll() {
-        return !conditions.isEmpty() || limits.limitTurns();
+    /** What of it stays with its bearer. How it moves the creature is no part of that, nor is its second stage. */
+    Burden burden() {
+        return new Burden(conditions, limits);
     }
 
-    /** Whether it gives conditions and none of them is new to {@code creature}, which has it or is immune to it. */
+    /**
+     * What of it is left for {@code creature} by the time it has a turn: not the conditions that it is immune to now, nor those that it
+     * will be immune to then before they cost it anything ({@link Combatant#isImmuneOnItsTurnTo}). Empty when that is nothing.
+     */
+    public Optional<Rider> feltOnTheTurnOf(Combatant creature) {
+        return burden().against(creature::isImmuneOnItsTurnTo).map(left -> left.conditions().equals(conditions)
+                ? this
+                : new Rider(left.conditions(), until, repeatSave, limits, save, onAttacker, then, charge, move));
+    }
+
+    /** Whether {@code creature} is rid of all of it at the end of its next turn: it takes the condition off itself (Self-Restoration). */
+    public boolean isTakenOffBy(Combatant creature) {
+        return creature.features().stream().flatMap(f -> f.removesOneAfterItsTurn().stream()).anyMatch(c -> burden().against(c::equals).isEmpty());
+    }
+
+    /**
+     * Whether it gives conditions, or makes a creature do something on its turns, and none of it is new to {@code creature}, which
+     * has it already or is immune to it.
+     */
     public boolean isNothingNewTo(Combatant creature) {
-        return !conditions.isEmpty() && conditions.stream().allMatch(c -> creature.isImmuneTo(c) || creature.hasCondition(c));
+        Limits.Compulsion compulsion = limits.compulsion();
+        if (conditions.isEmpty() && compulsion == Limits.Compulsion.NONE) {
+            return false;
+        }
+        boolean immune = burden().against(creature::isImmuneTo).isEmpty();
+        boolean compelled = compulsion == Limits.Compulsion.NONE || !creature.effects().compelling(compulsion).isEmpty();
+        return immune || compelled && conditions.stream().allMatch(c -> creature.isImmuneTo(c) || creature.hasCondition(c));
     }
 }

@@ -79,6 +79,9 @@ final class EventJson {
                 n.put("damage", e.damage());
                 n.put("taken", e.taken());
                 n.put("healing", e.healing());
+                if (e.cost() != null) {
+                    n.put("cost", e.cost());
+                }
             }
             case CombatEvent.Down e -> {
                 n.put("kind", "down");
@@ -95,6 +98,9 @@ final class EventJson {
                 n.put("success", e.success());
                 if (e.cause() != null) {
                     n.put("cause", e.cause());
+                }
+                if (e.bonus() != null) {
+                    n.put("bonus", e.bonus());
                 }
             }
             case CombatEvent.ControlDenied e -> {
@@ -147,6 +153,14 @@ final class EventJson {
                 n.put("damage", e.damage());
                 n.put("taken", e.taken());
             }
+            case CombatEvent.CaughtFriends e -> {
+                n.put("kind", "caughtFriends");
+                n.put("source", e.source());
+                n.put("what", e.what());
+                n.put("friends", e.friends());
+                n.put("damage", e.damage());
+                n.put("taken", e.taken());
+            }
             case CombatEvent.Recharge e -> {
                 n.put("kind", "recharge");
                 n.put("id", e.id());
@@ -157,6 +171,9 @@ final class EventJson {
             case CombatEvent.Dash e -> {
                 n.put("kind", "dash");
                 n.put("id", e.id());
+                if (e.cost() != null) {
+                    n.put("cost", e.cost());
+                }
             }
             case CombatEvent.ConditionChange e -> {
                 n.put("kind", "condition");

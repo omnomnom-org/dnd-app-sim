@@ -12,7 +12,7 @@ import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
-import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
+import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.Condition;
@@ -36,6 +36,9 @@ class CreatureTypeAndImmunityTest {
             AttackProfile.builder("Dagger", AttackKind.MELEE, 5, Dice.of(1, 4, 2), DamageType.PIERCING).reachFt(5).build();
     private static final AttackProfile GREATAXE =
             AttackProfile.builder("Greataxe", AttackKind.MELEE, 7, Dice.of(2, 12, 5), DamageType.SLASHING).reachFt(5).build();
+
+    /** Farther from the caster than a Hypnotic Pattern is wide, so that it does not catch the one who casts it. */
+    private static final Cell OUT_OF_THE_PATTERN = new Cell(7, 2);
 
     /** A dangerous enemy that fails every Wisdom save. */
     private static Combatant foe(String type, Set<Condition> immunities) {
@@ -139,10 +142,12 @@ class CreatureTypeAndImmunityTest {
     @Test
     void hypnoticPatternSparesACreatureThatCannotBeCharmed() {
         Combatant open = foe(FIEND, Set.of());
+        open.setPosition(OUT_OF_THE_PATTERN);
         round(caster(SpellCatalog.HYPNOTIC_PATTERN), open, cast(SpellCatalog.HYPNOTIC_PATTERN, 3));
         assertThat(open.hasCondition(Condition.INCAPACITATED)).isTrue();
 
         Combatant unfazed = foe(FIEND, Set.of(Condition.CHARMED));
+        unfazed.setPosition(OUT_OF_THE_PATTERN);
         round(caster(SpellCatalog.HYPNOTIC_PATTERN), unfazed, cast(SpellCatalog.HYPNOTIC_PATTERN, 3));
         assertThat(unfazed.hasCondition(Condition.INCAPACITATED)).isFalse();
     }

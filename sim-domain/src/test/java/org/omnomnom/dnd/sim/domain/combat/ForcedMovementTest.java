@@ -258,7 +258,7 @@ class ForcedMovementTest {
     @Test
     void anAreaPushesThoseFarthestAwayFirst() {
         SaveAction repulsion = new SaveAction("Repulsion Breath", SaveAction.Cost.ACTION, new Area.Line(30, 5), Ability.STR, 1000, null, null,
-                List.of(), false, false, new SaveAction.Usage.AtWill(), List.of(Rider.of(Condition.PRONE, Rider.Until.OPEN).moving(PUSH)), null);
+                List.of(), false, false, new SaveAction.Usage.AtWill(), List.of(Rider.of(Condition.PRONE, Rider.Until.OPEN).moving(PUSH)), null, null);
         for (boolean nearestFirst : new boolean[] {true, false}) {
             Combatant dragon = new Combatant(Skirmish.spec("dragon", Side.ENEMY, 100, at(3, 5)).saveActions(List.of(repulsion)).build());
             Combatant near = hero("near", 100, at(4, 5));

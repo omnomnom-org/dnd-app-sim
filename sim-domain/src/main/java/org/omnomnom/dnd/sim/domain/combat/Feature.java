@@ -2,8 +2,10 @@ package org.omnomnom.dnd.sim.domain.combat;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.OptionalInt;
+import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import java.util.Set;
+import org.omnomnom.dnd.sim.domain.core.Ability;
+import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.dice.Circumstances;
 
@@ -20,7 +22,10 @@ public interface Feature {
 
     String id();
 
-    /** Start of the owner's turn, if it can act on it: reset what lasts from one of its turns to the next. */
+    /**
+     * Start of the owner's turn, whether or not it can act on it, also one at 0 Hit Points: reset what lasts from one of its turns to the
+     * next. What goes on at the start of its turn (a poison, an aura) has come to it by then.
+     */
     default void onTurnStart(Combatant self) {}
 
     /**
@@ -83,10 +88,28 @@ public interface Feature {
     }
 
     /**
+     * What {@link #onHit} is going to add to the owner's hits with {@code weapon} on {@code target} on a whole turn of its own, as
+     * things stand: what it has a use, a slot or a Bonus Action for, and no more. By this others judge how dangerous the owner is, and
+     * the owner what its attacks are worth. Whether it has been used this turn already is not asked, since what is judged is a turn
+     * from its beginning. Must be side-effect-free.
+     */
+    default List<AddedDamage> addsOnItsTurn(Combatant self, AttackProfile weapon, Combatant target) {
+        return List.of();
+    }
+
+    /**
      * A save-or-condition effect imposed when the owner hits (Stunning Strike). The feature decides whether it
      * triggers (spending resources or once-per-turn state); the encounter rolls the save and applies it.
      */
     default Optional<HitEffect> onHitEffect(OnHitContext ctx) {
+        return Optional.empty();
+    }
+
+    /**
+     * What an attack roll of the owner that missed leaves on its target (Studied Attacks). A hit that the target turned into a miss is
+     * one. Asked of the weapons, not of a hero's spells. Must be side-effect-free.
+     */
+    default Optional<EffectSpec> onMiss(Combatant self) {
         return Optional.empty();
     }
 
@@ -104,11 +127,20 @@ public interface Feature {
         return 0;
     }
 
+    /** How many such strikes the feature would give the owner on a turn that began now, for whoever weighs what that turn is worth. */
+    default int strikesOnItsTurn(Combatant self) {
+        return 0;
+    }
+
     /**
      * The owner has made one of the strikes that {@link #bonusAttackActions} gave it. What they cost (the Focus Point of a
      * Flurry of Blows) is paid now, with the first of them: a turn on which there was nobody to strike costs nothing.
+     *
+     * @return how many of the strikes still to come it does not have after all: those of a Flurry whose point is gone by now
      */
-    default void onBonusStrike(Combatant self) {}
+    default int onBonusStrike(Combatant self) {
+        return 0;
+    }
 
     /**
      * Whether damage cannot break the owner's concentration on the spell of this id (Relentless Hunter, on Hunter's Mark): it
@@ -127,7 +159,25 @@ public interface Feature {
         return false;
     }
 
-    /** The owner reduced {@code victim} to 0 HP this attack or spell (Warlock Dark One's Blessing). */
+    /** Whether the owner can take the Disengage action as a Bonus Action (Cunning Action, a goblin's Nimble Escape). */
+    default boolean disengagesForABonusAction() {
+        return false;
+    }
+
+    /** Whether the owner can take the Dash action as a Bonus Action (Cunning Action, a monk's Step of the Wind). */
+    default boolean dashesForABonusAction() {
+        return false;
+    }
+
+    /**
+     * How many others of its own side the owner takes out of the area of a spell that it casts (Sculpt Spells); 0 for none. Asked
+     * whenever an area of the owner's that catches a friend is weighed or cast, so it must not change anything.
+     */
+    default int spares(Combatant owner, Spell spell) {
+        return 0;
+    }
+
+    /** The owner reduced {@code victim}, an opponent, to 0 HP with this attack or spell (Warlock Dark One's Blessing). */
     default void onKill(Combatant self, Combatant victim) {}
 
     /** Whether attack rolls against the owner are made with Disadvantage now (Blurred Form). */
@@ -146,6 +196,13 @@ public interface Feature {
     }
 
     /**
+     * Whether the owner takes no damage from a save of this ability for half of it, and half when it fails (Evasion).
+     */
+    default boolean evades(Combatant self, Ability save) {
+        return false;
+    }
+
+    /**
      * Whether spells cannot touch the owner (Greater Magic Resistance): it succeeds without a roll on every save that magic
      * forces, and the attack rolls of spells miss it without one.
      */
@@ -161,16 +218,75 @@ public interface Feature {
         return Optional.empty();
     }
 
+    /** Whether {@link #turnFailedSave} has a use left to give. Must be side-effect-free. */
+    default boolean canTurnAFailedSave() {
+        return false;
+    }
+
     /**
-     * The owner is about to drop to 0 Hit Points: the DC of the Constitution save by which it stays up with 1 Hit Point
-     * instead (Undead Fortitude), or empty when it has no such save against this damage.
+     * The owner has rolled a save and failed it, and more is at stake than it bears ({@link SavingThrow#isWorthAReroll}). If the
+     * feature lets it roll again (Indomitable, Disciplined Survivor) and has a use left, the use is spent and the answer is how;
+     * else empty.
+     */
+    default Optional<SaveReroll> rerollFailedSave(Combatant self) {
+        return Optional.empty();
+    }
+
+    /** Whether the owner rolls Initiative with Advantage. */
+    default boolean advantageOnInitiative() {
+        return false;
+    }
+
+    /** What the owner adds to its death saves, for a feature that makes it proficient in all saving throws. Of one ability's it is none. */
+    default int deathSaveBonus(Combatant self) {
+        return 0;
+    }
+
+    /** How many uses of {@link #rerollFailedSave} the owner has left. */
+    default int rerollsLeft(Combatant self) {
+        return 0;
+    }
+
+    /**
+     * {@code saver}, of the owner's side and maybe the owner itself, has failed this save at that distance, and what the failure brings
+     * takes more from it than half a walk: how the owner has it rolled again, as a Reaction (Countercharm); empty when it cannot.
+     * Asked only when the owner has a Reaction to take, which the use then costs. Must be side-effect-free.
+     */
+    default Optional<SaveReroll> rerollsForAnAlly(Combatant self, SavingThrow save, int distanceFt) {
+        return Optional.empty();
+    }
+
+    /**
+     * The conditions that the feature keeps from its owner now (Mindless Rage: Charmed and Frightened, while it rages). They do not come
+     * upon it, and those that it has when it starts what keeps them off ({@link #startAsBonusAction}) end on it. Must be side-effect-free.
+     */
+    default Set<Condition> wards(Combatant self) {
+        return Set.of();
+    }
+
+    /**
+     * The same on the owner's next turn, as things stand, before they cost it anything of that turn: a barbarian that will rage then is
+     * rid of its fright. By this others judge what it is worth to frighten the owner. Must be side-effect-free.
+     */
+    default Set<Condition> wardsOnItsTurn(Combatant self) {
+        return wards(self);
+    }
+
+    /** The conditions of which the owner may take one off itself at the end of each of its turns (Self-Restoration), in no order. */
+    default Set<Condition> removesOneAfterItsTurn() {
+        return Set.of();
+    }
+
+    /**
+     * The owner is about to drop to 0 Hit Points: the save by which it stays up instead (Undead Fortitude, Relentless Rage), or
+     * empty when it has none against this. The save is made then, so what the use of it costs is spent with the answer.
      *
      * @param dealt the damage it takes, after its defenses
-     * @param types what kinds of damage are in that
+     * @param types what kinds of damage are in that; none when it loses Hit Points without taking damage
      * @param critical it comes of a Critical Hit
      */
-    default OptionalInt saveAgainstDropping(Combatant self, int dealt, Set<DamageType> types, boolean critical) {
-        return OptionalInt.empty();
+    default Optional<LastStand> saveAgainstDropping(Combatant self, int dealt, Set<DamageType> types, boolean critical) {
+        return Optional.empty();
     }
 
     /** Whether damage of this type does the owner no harm but gives it as many Hit Points back (Fire Absorption). */
@@ -184,7 +300,7 @@ public interface Feature {
     }
 
     /**
-     * What an opponent that starts its turn near the owner has to save against now (Stench, Fear Aura): a save action that costs
+     * What whoever starts its turn near the owner has to save against now (Stench, Fear Aura): a save action that costs
      * nothing. Asked only while the owner is above 0 Hit Points; empty when the aura is not there.
      */
     default Optional<SaveAction> aura(Combatant self) {
@@ -193,6 +309,16 @@ public interface Feature {
 
     /** How the owner can turn a hit against it into a miss, as a Reaction (Parry, Riposte). */
     default Optional<Parry> parry() {
+        return Optional.empty();
+    }
+
+    /**
+     * How the owner takes less of the damage of an attack roll that has hit it, as a Reaction (Uncanny Dodge, Deflect Attacks).
+     * Asked only when it has a Reaction to take, and the first answer of its features is what it does. Must be side-effect-free.
+     *
+     * @param types what kinds of damage are in what comes at it
+     */
+    default Optional<Blunting> bluntsHit(Combatant self, Combatant attacker, Set<DamageType> types) {
         return Optional.empty();
     }
 
@@ -209,7 +335,7 @@ public interface Feature {
 
     /**
      * Hit Points the owner regains at the start of its turn (Regeneration). Asked once at the start of every turn of a
-     * creature that is not dead, whether or not it can act on that turn, and before {@link #onTurnStart}.
+     * creature that is not dead and has Hit Points, whether or not it can act on that turn, and after {@link #onTurnStart}.
      */
     default int startOfTurnHealing(Combatant self) {
         return 0;
@@ -227,5 +353,25 @@ public interface Feature {
      */
     default int allySaveBonus(Combatant self, Combatant saver, int distanceFt) {
         return 0;
+    }
+
+    /**
+     * A feature that keeps conditions from its owner's allies (Aura of Courage). Only these are asked ({@link Roster#wards}), which
+     * is asked for every condition that anything might give anybody.
+     */
+    interface WardsAllies extends Feature {
+
+        /**
+         * The conditions that the owner keeps from its allies at this distance, itself included at 0: they do not come upon them there,
+         * and those that they have already have no effect on them while they are there. Side and whether the owner can act are engine
+         * rules handled by the caller, as with {@link Feature#allySaveBonus}. Must be side-effect-free.
+         */
+        Set<Condition> wardsAllies(Combatant self, int distanceFt);
+
+        /**
+         * All that it may ever keep from anybody, at any distance and whatever its owner's state: {@link #wardsAllies} answers with
+         * these or fewer. Who may ward a condition at all is sorted out by this, so that a condition nobody wards costs no search.
+         */
+        Set<Condition> mayWardAllies();
     }
 }

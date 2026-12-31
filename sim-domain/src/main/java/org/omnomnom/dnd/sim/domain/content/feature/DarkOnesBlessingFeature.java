@@ -6,9 +6,16 @@ import org.omnomnom.dnd.sim.domain.core.Ability;
 
 /**
  * Dark One's Blessing (Fiend Warlock): when the warlock reduces an enemy to 0 HP it gains temporary Hit Points equal to
- * its Charisma modifier plus its level.
+ * its Charisma modifier plus its Warlock level.
  */
 public final class DarkOnesBlessingFeature implements Feature {
+
+    private final int warlockLevel;
+
+    /** @param warlockLevel the hero's levels as a warlock */
+    public DarkOnesBlessingFeature(int warlockLevel) {
+        this.warlockLevel = warlockLevel;
+    }
 
     @Override
     public String id() {
@@ -17,6 +24,6 @@ public final class DarkOnesBlessingFeature implements Feature {
 
     @Override
     public void onKill(Combatant self, Combatant victim) {
-        self.grantTempHp(Math.max(1, self.abilityMod(Ability.CHA) + self.level()));
+        self.grantTempHp(Math.max(1, self.abilityMod(Ability.CHA) + warlockLevel));
     }
 }

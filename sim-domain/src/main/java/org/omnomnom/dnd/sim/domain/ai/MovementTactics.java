@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.IntPredicate;
 import java.util.function.Predicate;
+import java.util.function.ToDoubleFunction;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
@@ -77,6 +78,9 @@ import org.omnomnom.dnd.sim.domain.grid.Zone;
  * it is planned, and not for the concentration a strike may cost the walker.
  */
 final class MovementTactics {
+
+    /** The same amounts added up in another order differ by less than this. */
+    private static final double ROUNDING = 1e-9;
 
     /** An answer of the planner that is kept: the walk that brings the creature within {@code rangeFt} of a target. */
     private record Arrival(Combatant target, int rangeFt, Approach approach) {}
@@ -254,6 +258,24 @@ final class MovementTactics {
                 || feet(planned(farther, farther.plain, Optional.empty(), preferred, rangeFt)) > feet(plan(preferred, rangeFt, false));
     }
 
+    /**
+     * Dash for a Bonus Action, if the movement of it brings one of {@code enemies} within {@code rangeFt} on a walk the creature
+     * accepts. Returns whether it did; whom it attacks is then worked out anew, on the ground that was laid out for this.
+     */
+    boolean dashesToAttack(int rangeFt, List<Combatant> enemies) {
+        int speedFt = Conditions.effectiveSpeedFt(api.self());
+        int budgetFt = movementFt() + speedFt;
+        Ground farther = new Ground(api, budgetFt, mayDash() ? speedFt : 0, false);
+        boolean arrives = enemies.stream()
+                .anyMatch(enemy -> !beyond(enemy, rangeFt, budgetFt) && afterAWalk(farther, enemy, rangeFt).isPresent());
+        if (!arrives || !api.dashForBonusAction()) {
+            return false;
+        }
+        attacked = null;
+        laidOut = farther;
+        return true;
+    }
+
     private static int feet(Optional<Approach> walk) {
         return walk.map(Approach::feet).orElse(0);
     }
@@ -273,7 +295,7 @@ final class MovementTactics {
         int budgetFt = api.self().hasCondition(Condition.PRONE) ? 0 : walkFt;
         Ground here = new Ground(api, budgetFt, 0, false);
         return enemies.stream()
-                .sorted(Comparator.comparingDouble(e -> -TacticalPolicy.scoreTarget(api.self(), e, weights)))
+                .sorted(Comparator.comparingDouble(e -> -TacticalPolicy.scoreTarget(api, e, weights)))
                 .map(enemy -> inRange(enemy, rangeFt) ? Optional.of(new Attackable(enemy, null)) : afterAWalk(here, enemy, rangeFt))
                 .flatMap(Optional::stream)
                 .findFirst();
@@ -309,7 +331,7 @@ final class MovementTactics {
                 .filter(e -> e != preferred && !beyond(e, rangeFt, movementFt))
                 .toList());
         while (!others.isEmpty()) {
-            Combatant best = Picks.firstMax(others, e -> TacticalPolicy.scoreTarget(api.self(), e, weights)).orElseThrow();
+            Combatant best = Picks.firstMax(others, e -> TacticalPolicy.scoreTarget(api, e, weights)).orElseThrow();
             if (inHand(best, rangeFt)) {
                 return Optional.of(best);
             }
@@ -548,6 +570,19 @@ final class MovementTactics {
         return inRange(ally, rangeFt);
     }
 
+    /**
+     * Walk to the cell from which something is worth the most, by {@code worth}, of those the creature gets to with the movement it has without leaving
+     * anybody's reach, the one with the best walk of equals. It stays where it is unless that is more than {@code fromHere}.
+     */
+    void walkToTheBest(ToDoubleFunction<Cell> worth, double fromHere) {
+        if (movementFt() < api.grid().cellFt()) {
+            return;
+        }
+        Cell here = api.self().position();
+        double atLeast = fromHere + ROUNDING;
+        ground().plain.toLeast(cell -> cell.equals(here) ? -atLeast : -worth.applyAsDouble(cell), true).route().ifPresent(this::walk);
+    }
+
     /** Walk the route. A creature knocked down on the way stands up again at once if it can, and goes no further. */
     private void walk(Route route) {
         api.move(route);
@@ -568,10 +603,10 @@ final class MovementTactics {
     }
 
     /**
-     * The creature has just broken free of what held it: it has its movement, and whom it can get at with it is worked
-     * out anew. It stands up if it lies Prone, and closes in on that creature; its action is spent.
+     * The creature's action is spent, on a save action, on a spell or on breaking free of what held it: whom it can get at with
+     * the movement it has now is worked out anew. It stands up if it lies Prone, and closes in on that creature.
      */
-    void afterEscaping(Combatant preferred, int rangeFt, List<Combatant> enemies) {
+    void closeInAnew(Combatant preferred, int rangeFt, List<Combatant> enemies) {
         api.standUp();
         closeIn(weaponTargetAnew(preferred, rangeFt, enemies), rangeFt);
     }

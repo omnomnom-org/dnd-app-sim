@@ -31,6 +31,25 @@ class CombatTallyTest {
         assertThat(tally.counts(DRAGON).damage).isEqualTo(52.0);
     }
 
+    /** A dragon's spell counts as a hero's does, once, whether its action or a legendary one paid for it. */
+    @Test
+    void aCastCountsOnceWhateverItCost() {
+        CombatTally tally = new CombatTally();
+        tally.accept(new CombatEvent.SpellCast(DRAGON, "Scorching Ray", 3, 2, 21, 21, 0));
+        tally.accept(new CombatEvent.SpellCast(DRAGON, "Scorching Ray", 3, 1, 14, 14, 0, "legendary"));
+        assertThat(tally.counts(DRAGON).damage).isEqualTo(35.0);
+        assertThat(tally.counts(DRAGON).healing).isZero();
+    }
+
+    /** What its area did to its own side is no damage dealt. */
+    @Test
+    void friendsCaughtCountForNothing() {
+        CombatTally tally = new CombatTally();
+        tally.accept(new CombatEvent.CaughtFriends(DRAGON, BREATH, 2, 40, 30));
+        tally.accept(new CombatEvent.AbilityUse(DRAGON, BREATH, "action", 1, 20, 20));
+        assertThat(tally.counts(DRAGON).damage).isEqualTo(20.0);
+    }
+
     @Test
     void aRechargeRollCountsForNothing() {
         CombatTally tally = new CombatTally();

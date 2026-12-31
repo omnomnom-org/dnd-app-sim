@@ -9,6 +9,7 @@ import org.omnomnom.dnd.sim.domain.combat.AttackRoutine;
 import org.omnomnom.dnd.sim.domain.combat.FeatureFactory;
 import org.omnomnom.dnd.sim.domain.combat.LegendaryOption;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction;
+import org.omnomnom.dnd.sim.domain.combat.SelfSpell;
 import org.omnomnom.dnd.sim.domain.combat.SpecialMove;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
@@ -21,6 +22,7 @@ import org.omnomnom.dnd.sim.domain.core.DamageType;
  *
  * @param legendaryActions legendary actions per round; 0 for a monster with no legendary option the engine plays
  * @param creatureType the creature type in lower case; null if the seed gives none
+ * @param demon whether its stat block shows it to be a demon ({@link MonsterCompiler#DEMONIC_RESTORATION})
  * @param conditionImmunities conditions the monster can never have
  * @param routines the ways the monster may spend its Attack action; empty only for a monster without attacks
  * @param legendaryOptions what a legendary action may be spent on, each an attack or a save action
@@ -30,6 +32,7 @@ import org.omnomnom.dnd.sim.domain.core.DamageType;
  *     transcription's order (the seed's sort order, in which the sections come interleaved). Those that cost a
  *     legendary action are among the {@code legendaryOptions}
  * @param specialMoves the actions and bonus actions that move it (a charge, a teleport), in the transcription's order
+ * @param selfSpells the spells of its action Spellcasting that it casts on itself, at will
  */
 public record MonsterTemplate(
         String slug,
@@ -44,13 +47,15 @@ public record MonsterTemplate(
         List<AttackProfile> attacks,
         int legendaryActions,
         String creatureType,
+        boolean demon,
         Set<Condition> conditionImmunities,
         List<AttackRoutine> routines,
         List<LegendaryOption> legendaryOptions,
         List<FeatureFactory> features,
         MonsterFidelity fidelity,
         List<SaveAction> saveActions,
-        List<SpecialMove> specialMoves) {
+        List<SpecialMove> specialMoves,
+        List<SelfSpell> selfSpells) {
 
     public MonsterTemplate {
         saveBonuses = Map.copyOf(saveBonuses);
@@ -62,6 +67,7 @@ public record MonsterTemplate(
         features = List.copyOf(features);
         saveActions = List.copyOf(saveActions);
         specialMoves = List.copyOf(specialMoves);
+        selfSpells = List.copyOf(selfSpells);
     }
 
     /**

@@ -77,6 +77,7 @@ class ClassNumbersTest {
             Combatant monk = hero(BuildClass.MONK, DEXTERITY_FIRST, "Rapier", false, false, null, level);
             Feature martialArts = monk.features().stream().filter(f -> f.id().equals("martial-arts")).findFirst().orElseThrow();
             assertThat(martialArts.bonusAttackActions(monk)).as("level %d before a turn", level).isEqualTo(1);
+            assertThat(martialArts.strikesOnItsTurn(monk)).as("level %d on a turn that began now", level).isEqualTo(strikes.get(level));
             int focus = monk.resourceCount("focus");
             assertThat(focus).isEqualTo(level);
             martialArts.onTurnStart(monk);
@@ -118,20 +119,23 @@ class ClassNumbersTest {
     @Test
     void greatWeaponFightingComesWithTheBuildThatCanUseIt() {
         Combatant fighter = hero(BuildClass.FIGHTER, STRENGTH_FIRST, "Greatsword", false, true, FightingStyle.GREAT_WEAPON, 5);
-        assertThat(featureIds(fighter)).containsExactly("great-weapon-fighting");
+        assertThat(featureIds(fighter)).containsExactly("remarkable-athlete", "great-weapon-fighting");
         assertThat(fighter.ac()).isEqualTo(17); // splint at level 5, no Defense before the Champion's second style
         Combatant defender = hero(BuildClass.FIGHTER, STRENGTH_FIRST, "Greatsword", false, true, FightingStyle.DEFENSE, 5);
-        assertThat(featureIds(defender)).isEmpty();
+        assertThat(featureIds(defender)).containsExactly("remarkable-athlete");
         assertThat(defender.ac()).isEqualTo(18);
     }
 
     /** From level 7 a Champion has a second style: a fighter with a greatsword then has both that do something for it. */
     @Test
     void aChampionOfLevelSevenOrMoreHasItsSecondStyle() {
+        Map<Integer, List<String>> features = Map.of(
+                11, List.of("remarkable-athlete", "indomitable", "great-weapon-fighting"),
+                17, List.of("remarkable-athlete", "indomitable", "studied-attacks", "great-weapon-fighting"));
         for (int level : new int[] {11, 17}) {
             for (FightingStyle gene : List.of(FightingStyle.GREAT_WEAPON, FightingStyle.DEFENSE)) {
                 Combatant fighter = hero(BuildClass.FIGHTER, STRENGTH_FIRST, "Greatsword", false, true, gene, level);
-                assertThat(featureIds(fighter)).as("level %d, %s", level, gene).containsExactly("great-weapon-fighting");
+                assertThat(featureIds(fighter)).as("level %d, %s", level, gene).containsExactlyElementsOf(features.get(level));
                 assertThat(fighter.ac()).as("level %d, %s", level, gene).isEqualTo(18 + 1);
             }
         }

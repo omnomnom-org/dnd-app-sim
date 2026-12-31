@@ -54,7 +54,7 @@ class SaveActionTest {
 
     /** A 30 ft cone, a Dexterity save against DC 15, a flat 21 Fire damage, half on a success, at will, an action. */
     private static final SaveAction FIRE_BREATH = new SaveAction(BREATH, Cost.ACTION, new Area.Cone(30), Ability.DEX, 15,
-            flat(FLAT), DamageType.FIRE, List.of(), true, false, new Usage.AtWill(), List.of(), null);
+            flat(FLAT), DamageType.FIRE, List.of(), true, false, new Usage.AtWill(), List.of(), null, null);
 
     private static Dice flat(int amount) {
         return Dice.of(0, 1, amount);
@@ -62,37 +62,37 @@ class SaveActionTest {
 
     private static SaveAction named(SaveAction a, String name) {
         return new SaveAction(name, a.cost(), a.area(), a.save(), a.dc(), a.damage(), a.damageType(), a.extraDamage(),
-                a.halfOnSuccess(), a.immuneOnSuccess(), a.usage(), List.of(), null);
+                a.halfOnSuccess(), a.immuneOnSuccess(), a.usage(), List.of(), null, null);
     }
 
     private static SaveAction costing(SaveAction a, Cost cost) {
         return new SaveAction(a.name(), cost, a.area(), a.save(), a.dc(), a.damage(), a.damageType(), a.extraDamage(),
-                a.halfOnSuccess(), a.immuneOnSuccess(), a.usage(), List.of(), null);
+                a.halfOnSuccess(), a.immuneOnSuccess(), a.usage(), List.of(), null, null);
     }
 
     private static SaveAction limitedTo(SaveAction a, Usage usage) {
         return new SaveAction(a.name(), a.cost(), a.area(), a.save(), a.dc(), a.damage(), a.damageType(), a.extraDamage(),
-                a.halfOnSuccess(), a.immuneOnSuccess(), usage, List.of(), null);
+                a.halfOnSuccess(), a.immuneOnSuccess(), usage, List.of(), null, null);
     }
 
     private static SaveAction over(SaveAction a, Area area) {
         return new SaveAction(a.name(), a.cost(), area, a.save(), a.dc(), a.damage(), a.damageType(), a.extraDamage(),
-                a.halfOnSuccess(), a.immuneOnSuccess(), a.usage(), List.of(), null);
+                a.halfOnSuccess(), a.immuneOnSuccess(), a.usage(), List.of(), null, null);
     }
 
     private static SaveAction against(SaveAction a, int dc) {
         return new SaveAction(a.name(), a.cost(), a.area(), a.save(), dc, a.damage(), a.damageType(), a.extraDamage(),
-                a.halfOnSuccess(), a.immuneOnSuccess(), a.usage(), List.of(), null);
+                a.halfOnSuccess(), a.immuneOnSuccess(), a.usage(), List.of(), null, null);
     }
 
     private static SaveAction dealing(SaveAction a, Dice damage, DamageType type, ExtraDamage... extra) {
         return new SaveAction(a.name(), a.cost(), a.area(), a.save(), a.dc(), damage, type, List.of(extra),
-                a.halfOnSuccess(), a.immuneOnSuccess(), a.usage(), List.of(), null);
+                a.halfOnSuccess(), a.immuneOnSuccess(), a.usage(), List.of(), null, null);
     }
 
     private static SaveAction onASuccess(SaveAction a, boolean half, boolean immune) {
         return new SaveAction(a.name(), a.cost(), a.area(), a.save(), a.dc(), a.damage(), a.damageType(), a.extraDamage(),
-                half, immune, a.usage(), List.of(), null);
+                half, immune, a.usage(), List.of(), null, null);
     }
 
     private static CombatantSpec.Builder dragonSpec(String id, SaveAction... actions) {
@@ -281,7 +281,7 @@ class SaveActionTest {
                 () -> costing(FIRE_BREATH, null),
                 () -> over(FIRE_BREATH, null),
                 () -> new SaveAction(BREATH, Cost.ACTION, new Area.Cone(30), null, 15, flat(1), DamageType.FIRE, List.of(), true,
-                        false, new Usage.AtWill(), List.of(), null),
+                        false, new Usage.AtWill(), List.of(), null, null),
                 () -> against(FIRE_BREATH, 0),
                 () -> dealing(FIRE_BREATH, null, DamageType.FIRE),
                 () -> dealing(FIRE_BREATH, flat(1), null),
@@ -622,7 +622,7 @@ class SaveActionTest {
     // ---- who it catches ------------------------------------------------------------------------
 
     @Test
-    void onlyConsciousOpponentsInsideTheAreaAreVictims() {
+    void onlyConsciousOpponentsInsideTheAreaAreVictimsAndAFriendInItIsCaughtBesides() {
         Combatant inside = hero("inside", EAST, FAILS);
         Combatant atTheEdge = hero("at-the-edge", new Cell(11, 5), FAILS); // 30 ft
         Combatant tooFar = hero("too-far", new Cell(12, 5), FAILS); // 35 ft
@@ -632,7 +632,7 @@ class SaveActionTest {
         Combatant downed = hero("downed", new Cell(7, 5), FAILS);
         downed.setHp(0);
         downed.stabilize();
-        Combatant ally = new Combatant(dragonSpec("ally").position(new Cell(9, 5)).build());
+        Combatant ally = new Combatant(dragonSpec("ally").saveBonuses(Map.of(Ability.DEX, FAILS)).position(new Cell(9, 5)).build());
         Combatant dragon = dragon(FIRE_BREATH);
         List<List<String>> asked = new ArrayList<>();
         EventLog log = fight(1, api -> {
@@ -645,7 +645,8 @@ class SaveActionTest {
         assertThat(uses(log)).containsExactly(use("action", 2, 2 * FLAT));
         assertThat(List.of(inside, atTheEdge)).allSatisfy(h -> assertThat(h.hp()).isEqualTo(HERO_HP - FLAT));
         assertThat(List.of(tooFar, behind, beside)).allSatisfy(h -> assertThat(h.hp()).isEqualTo(HERO_HP));
-        assertThat(ally.hp()).isEqualTo(ally.maxHp());
+        assertThat(ally.hp()).isEqualTo(ally.maxHp() - FLAT);
+        assertThat(log.of(CombatEvent.CaughtFriends.class)).containsExactly(new CombatEvent.CaughtFriends(DRAGON, "Fire Breath", 1, FLAT, FLAT));
         assertThat(dragon.hp()).isEqualTo(dragon.maxHp());
         // The downed hero lies in the cone. It was not asked to save and is in neither figure of the event, and the
         // fire cost it its stability all the same: an area hurts the fallen (FallenInAnAreaTest has the rule).

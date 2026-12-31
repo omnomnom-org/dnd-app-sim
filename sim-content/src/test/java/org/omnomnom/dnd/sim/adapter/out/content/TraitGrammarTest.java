@@ -43,6 +43,16 @@ class TraitGrammarTest {
     }
 
     @Test
+    void theActionsABonusActionBuysAreReadFromTheText() {
+        assertThat(read("goblin-boss", row(BONUS_ACTION, "Nimble Escape", null, "The goblin takes the Disengage or Hide action.")))
+                .isEqualTo("'disengage-or-hide'");
+        assertThat(read("spy", row(BONUS_ACTION, "Cunning Action", null, "The spy takes the Dash, Disengage, or Hide action.")))
+                .isEqualTo("'dash-disengage-or-hide'");
+        assertThat(read("vampire-spawn", row(BONUS_ACTION, "Deathless Agility", null, "The vampire takes the Dash or Disengage action.")))
+                .isEqualTo("'dash-or-disengage'");
+    }
+
+    @Test
     void whatMovesAMonsterIsReadWithHowFar() {
         assertThat(read("troll", row(BONUS_ACTION, "Charge", null, "The troll moves up to half its Speed straight toward an enemy it can see.")))
                 .isEqualTo("{'kind':'charge','speed':'half'}");
@@ -63,6 +73,7 @@ class TraitGrammarTest {
     @ParameterizedTest
     @CsvSource(delimiter = '|', textBlock = """
             Charge   | The troll moves up to its Speed straight toward an enemy it can see.
+            Nimble Escape | The troll takes the Dash action.
             Charge   | The troll moves up to half its Speed straight toward an enemy it can see, and makes one Rend attack.
             Rampage  | Immediately after dealing damage to a creature, the troll moves up to half its Speed, and it makes one Rend attack.
             Teleport | The troll teleports up to 40 feet to an unoccupied space it can see and has Advantage on its next attack roll.

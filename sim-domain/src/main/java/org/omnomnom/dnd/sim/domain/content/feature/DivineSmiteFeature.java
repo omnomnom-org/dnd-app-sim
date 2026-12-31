@@ -2,6 +2,8 @@ package org.omnomnom.dnd.sim.domain.content.feature;
 
 import java.util.List;
 import java.util.Locale;
+import org.omnomnom.dnd.sim.domain.combat.AddedDamage;
+import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.ExtraDamage;
 import org.omnomnom.dnd.sim.domain.combat.Feature;
@@ -44,23 +46,42 @@ public final class DivineSmiteFeature implements Feature {
             return List.of();
         }
         Combatant self = ctx.self();
-        int slotLevel;
-        if (self.resourceCount(ResourceIds.FREE_DIVINE_SMITE) > 0) {
+        if (hasAFreeOne(self)) {
             if (!ctx.turn().castLevelledSpellAsBonusAction(false)) {
                 return List.of();
             }
             self.spendResource(ResourceIds.FREE_DIVINE_SMITE, 1);
-            slotLevel = 1;
-        } else {
-            List<Integer> levels = self.availableSlotLevels();
-            if (levels.isEmpty() || !ctx.turn().castLevelledSpellAsBonusAction(true)) {
-                return List.of();
-            }
-            slotLevel = levels.get(0);
-            self.spendSlot(slotLevel);
+            return List.of(smite(1, ctx.target()));
         }
-        String type = ctx.target().creatureType();
+        List<Integer> levels = self.availableSlotLevels();
+        if (levels.isEmpty() || !ctx.turn().castLevelledSpellAsBonusAction(true)) {
+            return List.of();
+        }
+        int slotLevel = levels.get(0);
+        self.spendSlot(slotLevel);
+        return List.of(smite(slotLevel, ctx.target()));
+    }
+
+    /** One smite a turn, by the free cast or by the lowest slot, as long as there is one, and a Bonus Action beside the attacks. */
+    @Override
+    public List<AddedDamage> addsOnItsTurn(Combatant self, AttackProfile weapon, Combatant target) {
+        if (!weapon.isMeleeWeapon() || self.hasOnlyOneOfActionAndBonusAction()) {
+            return List.of();
+        }
+        if (hasAFreeOne(self)) {
+            return List.of(AddedDamage.bySpell(smite(1, target), 0));
+        }
+        List<Integer> levels = self.availableSlotLevels();
+        return levels.isEmpty() ? List.of() : List.of(AddedDamage.bySpell(smite(levels.get(0), target), levels.get(0)));
+    }
+
+    private static boolean hasAFreeOne(Combatant self) {
+        return self.resourceCount(ResourceIds.FREE_DIVINE_SMITE) > 0;
+    }
+
+    private static ExtraDamage smite(int slotLevel, Combatant target) {
+        String type = target.creatureType();
         int diceCount = 2 + (slotLevel - 1) + (type != null && SMITTEN_HARDER.contains(type.toLowerCase(Locale.ROOT)) ? 1 : 0);
-        return List.of(new ExtraDamage(Dice.of(diceCount, 8), DamageType.RADIANT));
+        return new ExtraDamage(Dice.of(diceCount, 8), DamageType.RADIANT);
     }
 }

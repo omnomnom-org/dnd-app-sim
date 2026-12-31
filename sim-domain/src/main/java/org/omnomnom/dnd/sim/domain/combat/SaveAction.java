@@ -13,8 +13,8 @@ import org.omnomnom.dnd.sim.domain.rng.Rng;
 
 /**
  * An action that forces saving throws, for damage, for what a failed save does to a creature, or for both: a breath
- * weapon, a burst, a gaze, a roar. The creature aims its area, every opponent the area covers saves against a fixed DC,
- * and the damage is rolled once and shared.
+ * weapon, a burst, a gaze, a roar. The creature aims its area at its opponents, everybody the area covers saves against a fixed DC,
+ * those of its own side too, and the damage is rolled once and shared.
  *
  * <p>On its creature an action is known by its name: what it has used up, who is immune to it and the random streams
  * it rolls from all go by the name, so a creature's save actions carry different names.
@@ -33,6 +33,7 @@ import org.omnomnom.dnd.sim.domain.rng.Rng;
  * @param usage how often it can be used
  * @param onFail what a failed save does beyond damage, in the stat block's order
  * @param targetNeeds the state a creature must be in to be a target at all; null for an action that asks for none
+ * @param spell the action is a spell of that name that the creature casts; null when it is none
  */
 public record SaveAction(
         String name,
@@ -47,7 +48,8 @@ public record SaveAction(
         boolean immuneOnSuccess,
         Usage usage,
         List<Rider> onFail,
-        TargetState targetNeeds) implements Limited {
+        TargetState targetNeeds,
+        SpellMark spell) implements Limited {
 
     /** What a creature pays to use a save action. */
     public enum Cost implements Coded {
@@ -78,7 +80,15 @@ public record SaveAction(
         /** "One creature Grappled by the" creature that uses the action: it holds the target, with whatever attack or action. */
         HELD_BY_SELF("held-by-self"),
         /** "Any Beast or Humanoid that ... can see" the creature. One whose type is not known counts as such a one. */
-        BEAST_OR_HUMANOID_THAT_SEES("beast-or-humanoid-that-sees");
+        BEAST_OR_HUMANOID_THAT_SEES("beast-or-humanoid-that-sees"),
+        /** "Each creature that isn't currently affected by this breath": by what this creature's use of the action has put on it. */
+        NOT_UNDER_IT("not-under-it"),
+        /** "Each enemy": nobody of the user's own side. */
+        ENEMY("enemy"),
+        /** "Each creature that isn't an Undead." */
+        NOT_UNDEAD("not-undead"),
+        /** "Demons succeed automatically", where a success spares a creature everything. */
+        NOT_A_DEMON("not-a-demon");
 
         private final String code;
 
@@ -91,12 +101,24 @@ public record SaveAction(
             return code;
         }
 
-        private boolean holds(Combatant self, Combatant target) {
+        /**
+         * Whether it leaves out nobody a monster fights, only some or all of its own side: no hero is an Undead or a demon. What an action
+         * with any other state does hangs on how things stand with its target.
+         */
+        public boolean sparesOnlyItsOwn() {
+            return this == ENEMY || this == NOT_UNDEAD || this == NOT_A_DEMON;
+        }
+
+        private boolean holds(Combatant self, Combatant target, String action) {
             return switch (this) {
                 case PRONE -> target.hasCondition(Condition.PRONE);
                 case HELD_BY_SELF -> target.isHeldBy(self);
                 case BEAST_OR_HUMANOID_THAT_SEES -> isBeastOrHumanoid(target.creatureType())
                         && !target.hasCondition(Condition.BLINDED) && !target.hasCondition(Condition.UNCONSCIOUS);
+                case NOT_UNDER_IT -> !target.effects().isUnder(self.id(), action);
+                case ENEMY -> target.side() != self.side();
+                case NOT_UNDEAD -> !"undead".equals(target.creatureType());
+                case NOT_A_DEMON -> !target.spec().demon();
             };
         }
 
@@ -164,12 +186,37 @@ public record SaveAction(
      */
     public SaveAction at(Cost otherCost) {
         return new SaveAction(name, otherCost, area, save, dc, damage, damageType, extraDamage, halfOnSuccess, immuneOnSuccess,
-                usage, onFail, targetNeeds);
+                usage, onFail, targetNeeds, spell);
+    }
+
+    /** The same action as a spell that the creature casts. */
+    public SaveAction cast(SpellMark mark) {
+        return new SaveAction(name, cost, area, save, dc, damage, damageType, extraDamage, halfOnSuccess, immuneOnSuccess,
+                usage, onFail, targetNeeds, mark);
     }
 
     /** Whether {@code target} is in the state the action asks of its targets when {@code self} uses it. */
     public boolean mayTarget(Combatant self, Combatant target) {
-        return targetNeeds == null || targetNeeds.holds(self, target);
+        return targetNeeds == null || targetNeeds.holds(self, target, name);
+    }
+
+    /**
+     * Whether nothing of it could come upon the creature even if it failed the save: it does no damage, pushes nobody and only gives
+     * conditions that the creature is immune to now. Such a creature is no target of it, and makes no save.
+     */
+    boolean passesOver(Combatant creature) {
+        return !dealsDamage() && averageLaterDamage() == 0
+                && onFail.stream().allMatch(rider -> rider.move() == null && rider.burden().against(creature::isImmuneTo).isEmpty());
+    }
+
+    /** Whether it is a spell that its user concentrates on. */
+    public boolean needsConcentration() {
+        return spell != null && spell.concentration();
+    }
+
+    /** Whether a creature that uses it on somebody hides no longer: it casts a spell, or it hurts whom it catches. */
+    public boolean givesItsUserAway() {
+        return spell != null || dealsDamage();
     }
 
     /** Whether it deals damage at all. */
@@ -202,5 +249,25 @@ public record SaveAction(
             avg += victim.isUnhurtBy(e.type()) ? 0 : e.damage().mean();
         }
         return avg;
+    }
+
+    /** The same to nobody in particular, whom every component hurts. */
+    public double averageDamage() {
+        double avg = dealsDamage() ? damage.mean() : 0;
+        for (ExtraDamage e : extraDamage) {
+            avg += e.damage().mean();
+        }
+        return avg;
+    }
+
+    /** Average damage that a spell still does later to somebody who fails its save; 0 for what is over at once. */
+    public double averageLaterDamage() {
+        return spell == null || spell.later() == null ? 0 : spell.later().damage().mean();
+    }
+
+    /** Average damage that a spell still does later to {@code victim} when it fails its save; 0 for what is over at once. */
+    public double averageLaterDamageTo(Combatant victim) {
+        ExtraDamage later = spell == null ? null : spell.later();
+        return later == null || victim.isUnhurtBy(later.type()) ? 0 : later.damage().mean();
     }
 }

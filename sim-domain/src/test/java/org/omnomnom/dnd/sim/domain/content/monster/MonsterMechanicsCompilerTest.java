@@ -29,6 +29,7 @@ import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.OnHit;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.Replacement;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.Routine;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.Row;
+import org.omnomnom.dnd.sim.domain.content.feature.CunningActionFeature;
 import org.omnomnom.dnd.sim.domain.content.MonsterMechanics.Step;
 import org.omnomnom.dnd.sim.domain.content.MonsterSource;
 import org.omnomnom.dnd.sim.domain.content.MonsterSource.ActionRow;
@@ -209,6 +210,7 @@ class MonsterMechanicsCompilerTest {
                 Arguments.of(MonsterMechanics.Trait.Plain.BLURRED_FORM, MonsterTraits.BlurredForm.class),
                 Arguments.of(MonsterMechanics.Trait.Plain.AGILE, MonsterTraits.Agile.class),
                 Arguments.of(MonsterMechanics.Trait.Plain.UNDEAD_FORTITUDE, MonsterTraits.UndeadFortitude.class),
+                Arguments.of(MonsterMechanics.Trait.Plain.DASHES_OR_DISENGAGES, CunningActionFeature.class),
                 Arguments.of(new MonsterMechanics.Trait.LegendaryResistance(3), MonsterTraits.LegendaryResistance.class),
                 Arguments.of(new MonsterMechanics.Trait.Absorption(DamageType.FIRE), MonsterTraits.Absorption.class),
                 Arguments.of(new MonsterMechanics.Trait.Parry(2, null), MonsterTraits.Parries.class),
@@ -223,6 +225,20 @@ class MonsterMechanicsCompilerTest {
         assertThat(t.features()).hasSize(1);
         assertThat(t.features().get(0).create()).isExactlyInstanceOf(feature).isNotSameAs(t.features().get(0).create());
         assertThat(t.fidelity().gaps()).isEmpty();
+    }
+
+    /** Nimble Escape and Cunning Action: the creature Disengages, and Dashes if it may, and stays a gap because it does not hide. */
+    @Test
+    void aRowPlayedInPartIsAFeatureAndAGap() {
+        for (MonsterMechanics.Trait.Plain trait : List.of(
+                MonsterMechanics.Trait.Plain.DISENGAGES_OR_HIDES, MonsterMechanics.Trait.Plain.DASHES_DISENGAGES_OR_HIDES)) {
+            MonsterTemplate t = beastWith(new Row("bonus-action", "Slips Away", trait.code(), trait));
+            assertThat(t.features()).hasSize(1);
+            Feature feature = t.features().get(0).create();
+            assertThat(feature.disengagesForABonusAction()).isTrue();
+            assertThat(feature.dashesForABonusAction()).isEqualTo(trait == MonsterMechanics.Trait.Plain.DASHES_DISENGAGES_OR_HIDES);
+            assertThat(t.fidelity().gaps()).containsExactly(new Gap("bonus-action", "Slips Away"));
+        }
     }
 
     @Test

@@ -2,6 +2,9 @@ package org.omnomnom.dnd.sim.domain.ai;
 
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.Conditions;
+import org.omnomnom.dnd.sim.domain.combat.Feature;
+import org.omnomnom.dnd.sim.domain.combat.Outlook;
+import org.omnomnom.dnd.sim.domain.combat.SavingThrow;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 
 /**
@@ -24,6 +27,7 @@ final class SpellReach {
             case SpellKind.Heal heal -> false;
             case SpellKind.Buff buff -> false;
             case SpellKind.Mark mark -> false;
+            case SpellKind.Ward ward -> false;
         };
     }
 
@@ -35,8 +39,23 @@ final class SpellReach {
         return Conditions.isSusceptibleTo(target, ctl) && Conditions.canAct(target) && !target.isProofAgainstMagic();
     }
 
-    /** How likely {@code target} is assumed to fail a save against a spell: not at all when it is proof against magic. */
-    static double chanceToFailASave(Combatant target) {
-        return target.isProofAgainstMagic() ? 0 : TacticalPolicy.ASSUMED_SAVE_FAIL;
+    /** How likely {@code target} is to fail the save against this damage spell of {@code caster}, as the engine would roll it. */
+    static double chanceToFailASave(Outlook outlook, Combatant caster, SpellKind.SaveDamage sd, Combatant target) {
+        return outlook.chanceToFail(target, SavingThrow.askedBy(sd, caster.spellSaveDc()));
+    }
+
+    /** How likely the control spell of the creature that looks is to take hold of {@code target}. */
+    static double chanceToTakeHold(Outlook outlook, SpellKind.Control ctl, Combatant target) {
+        return chanceToFailBeyondDamage(outlook, SavingThrow.askedBy(ctl, outlook.self().spellSaveDc()), target);
+    }
+
+    /**
+     * How likely {@code target} is to fail {@code save} and to get from it more than damage. With a condition at stake and a Legendary
+     * Resistance left it does not: it will succeed instead. Everybody knows who has one, from the first round on, which is an assumption
+     * of the simulator too.
+     */
+    static double chanceToFailBeyondDamage(Outlook outlook, SavingThrow save, Combatant target) {
+        boolean turned = save.conditionAtStake() && target.features().stream().anyMatch(Feature::canTurnAFailedSave);
+        return turned ? 0 : outlook.chanceToFail(target, save);
     }
 }

@@ -6,17 +6,20 @@ import static org.omnomnom.dnd.sim.domain.combat.Skirmish.at;
 import static org.omnomnom.dnd.sim.domain.combat.Skirmish.melee;
 import static org.omnomnom.dnd.sim.domain.combat.Skirmish.route;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent.ConditionChange;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
-import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
+import org.omnomnom.dnd.sim.domain.content.feature.DivineSmiteFeature;
+import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.Condition;
@@ -192,7 +195,7 @@ class HoldsAndLimitsTest {
 
     private static final AttackProfile KILLING = melee("Sword", REACH, 1000);
     private static final SaveAction KILLING_ROAR = new SaveAction("Roar", SaveAction.Cost.ACTION, new Area.Emanation(10), Ability.WIS, 40,
-            Dice.of(0, 1, 1000), DamageType.THUNDER, List.of(), false, false, new SaveAction.Usage.AtWill(), List.of(), null);
+            Dice.of(0, 1, 1000), DamageType.THUNDER, List.of(), false, false, new SaveAction.Usage.AtWill(), List.of(), null, null);
 
     private static Combatant armed() {
         return new Combatant(Skirmish.spec(HERO, Side.PARTY, 40, at(5, 5)).attacks(List.of(KILLING)).saveActions(List.of(KILLING_ROAR))
@@ -406,7 +409,7 @@ class HoldsAndLimitsTest {
         hero.takeDamage(20);
         assertThat(skirmish.effects().heal(hero, 10)).isZero();
         assertThat(hero.isDying()).isTrue();
-        assertThat(hero.rollDeathSave(ScriptedRng.faces(20)).revived()).isFalse();
+        assertThat(hero.deathSave(20, 0).revived()).isFalse();
     }
 
     @Test
@@ -422,6 +425,52 @@ class HoldsAndLimitsTest {
         assertThat(both.bonus()).isTrue();
         both.spendBonus();
         assertThat(both.action()).isFalse();
+    }
+
+    /** What a Haste gives is "an additional action": none for one that took its Bonus Action, and one more attack for one that attacks. */
+    @Test
+    void theBonusActionTakesTheActionOfAHasteAsWell() {
+        TurnResources byBonus = new TurnResources(SPEED, 1, true);
+        byBonus.spendBonus();
+        assertThat(byBonus.extraAttackActions()).isZero();
+        TurnResources byAction = new TurnResources(SPEED, 1, true);
+        byAction.spendAction();
+        assertThat(byAction.extraAttackActions()).isEqualTo(1);
+        TurnResources both = new TurnResources(SPEED, 1);
+        both.spendBonus();
+        assertThat(both.extraAttackActions()).isEqualTo(1);
+    }
+
+    /**
+     * A smite is cast on a hit, while the attack is still being resolved and its action not yet counted as spent. A paladin with one of the
+     * two has begun on its action all the same: it strikes twice and smites nobody, and its slot and its free smite are left.
+     */
+    @ParameterizedTest
+    @CsvSource({"false, 0", "false, 1", "true, 0", "true, 1"})
+    void aPaladinUnderTheBreathStrikesAndDoesNotSmite(boolean slowed, int freeOnes) {
+        AttackProfile sword = AttackProfile.builder("Sword", AttackKind.MELEE, 100, Dice.of(0, 1, 5), DamageType.SLASHING).build();
+        Combatant paladin = new Combatant(Skirmish.spec("paladin", Side.PARTY, 40, at(5, 6)).attacks(List.of(sword)).extraAttacks(1)
+                .spellcasting(new SpellcastingSpec(Ability.CHA, List.of(new SpellcastingSpec.Slot(1, 1)), List.of(), List.of(), false))
+                .features(List.of(DivineSmiteFeature::new))
+                .resources(List.of(ResourceSpec.longRest(ResourceIds.FREE_DIVINE_SMITE, freeOnes))).build());
+        if (slowed) {
+            paladin.applyEffect(limited(WORM, Limits.NONE.withActionOrBonus()));
+        }
+        List<Integer> dealt = new ArrayList<>();
+        TurnPolicy strikes = api -> {
+            dealt.add(api.attack(worm, sword).orElseThrow());
+            dealt.add(api.attack(worm, sword).orElseThrow());
+            assertThat(api.resources().bonus()).isFalse();
+        };
+        Encounter fight = Encounter.builder(OPEN, List.of(paladin, worm), new LabeledRandom(1))
+                .policyFor(c -> c == paladin ? strikes : TurnPolicy.IDLE).build();
+        fight.rollInitiative();
+        fight.runRound();
+
+        assertThat(dealt.getFirst() > 5).as("the first hit carries a smite").isEqualTo(!slowed);
+        assertThat(dealt.getLast()).isEqualTo(5);
+        assertThat(paladin.resourceCount(ResourceIds.FREE_DIVINE_SMITE)).isEqualTo(slowed ? freeOnes : 0);
+        assertThat(paladin.availableSlotLevels().isEmpty()).as("the slot is spent").isEqualTo(!slowed && freeOnes == 0);
     }
 
     @Test
@@ -441,7 +490,7 @@ class HoldsAndLimitsTest {
     // ---- the next attack roll ------------------------------------------------------------------------
 
     @ParameterizedTest
-    @EnumSource(value = Limits.NextAttack.class, names = "NOTHING", mode = EnumSource.Mode.EXCLUDE)
+    @EnumSource(value = Limits.NextAttack.class, names = {"NOTHING", "FROM_ITS_SOURCE_WITH_ADVANTAGE"}, mode = EnumSource.Mode.EXCLUDE)
     void whatWaitsForTheNextAttackRollIsUsedUpByIt(Limits.NextAttack what) {
         boolean own = what != Limits.NextAttack.AGAINST_IT_WITH_ADVANTAGE;
         Circumstances expected = what == Limits.NextAttack.OWN_WITH_DISADVANTAGE
@@ -455,6 +504,15 @@ class HoldsAndLimitsTest {
         Circumstances thisRoll = own ? rollOf(hero, other) : rollOf(other, hero);
         Circumstances theNext = own ? rollOf(hero, other) : rollOf(other, hero);
         assertThat(List.of(thisRoll, theNext)).containsExactly(expected, Circumstances.NONE);
+        assertThat(hero.effects().active()).isEmpty();
+    }
+
+    /** One that waits for the roll of whoever caused it: each takes its own, and nobody the other's. */
+    @Test
+    void whatWaitsForItsSourceIsLeftByEverybodyElse() {
+        hero.applyEffect(limited(WORM, Limits.NONE.withNextAttack(Limits.NextAttack.FROM_ITS_SOURCE_WITH_ADVANTAGE)));
+        assertThat(List.of(rollOf(other, hero), rollOf(hero, worm), rollOf(worm, hero), rollOf(worm, hero)))
+                .containsExactly(Circumstances.NONE, Circumstances.NONE, Circumstances.advantageIf(true), Circumstances.NONE);
         assertThat(hero.effects().active()).isEmpty();
     }
 
@@ -493,7 +551,7 @@ class HoldsAndLimitsTest {
         fight.turnOf(mage, SPEED).castSpell(SpellCatalog.HOLD_PERSON, held);
         assertThat(held.hasCondition(Condition.PARALYZED)).isTrue();
 
-        new Riders(new Rolls(fight.ctx()), fight.effects(), fight.resolvers().concentration(), new ForcedMovement(fight.ctx(), fight.effects()))
+        new Riders(new Rolls(fight.ctx()), fight.effects(), fight.resolvers().concentration(), new ForcedMovement(fight.ctx(), fight.effects()), null)
                 .impose(mage, EffectSpec.of(WORM, "Touch", Ending.startOfTurnOf(WORM), Condition.PARALYZED));
 
         assertThat(mage.concentratingOn()).isNull();

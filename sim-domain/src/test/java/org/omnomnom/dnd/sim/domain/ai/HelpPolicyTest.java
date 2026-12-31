@@ -24,7 +24,7 @@ import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
-import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
+import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.Condition;
@@ -734,6 +734,18 @@ class HelpPolicyTest {
                 .isSubsetOf(FIGHTER, HEALER)
                 .doesNotHaveDuplicates();
         assertThat(attackedBy(log, HEALER)).hasSize(blesses ? 0 : 1).isSubsetOf(FOE);
+    }
+
+    /** The swing that a blessing is weighed against is the one it would make this turn: none, when it gets to nobody. */
+    @ParameterizedTest
+    @CsvSource({"6, false", "20, true"})
+    void aSwingThatWouldNotBeMadeIsNothingToGiveUpForABlessing(int foesColumn, boolean blesses) {
+        Combatant paladin = paladin(at(5, 5), 0, 10, SpellCatalog.BLESS);
+
+        EventLog log = turn(FIELD, paladin, companion(FIGHTER, at(5, 6), 100, swordOf(8)), creature(FOE, Side.ENEMY, at(foesColumn, 5), 100));
+
+        assertThat(log.of(CombatEvent.BuffApplied.class)).hasSize(blesses ? 2 : 0);
+        assertThat(attackedBy(log, HEALER)).hasSize(blesses ? 0 : 1);
     }
 
     /**

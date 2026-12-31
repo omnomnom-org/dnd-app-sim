@@ -1,7 +1,6 @@
 package org.omnomnom.dnd.sim.domain.content.monster;
 
 import java.util.Optional;
-import java.util.OptionalInt;
 import java.util.Set;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
@@ -9,6 +8,7 @@ import org.omnomnom.dnd.sim.domain.combat.AttackSituation;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.Conditions;
 import org.omnomnom.dnd.sim.domain.combat.Feature;
+import org.omnomnom.dnd.sim.domain.combat.LastStand;
 import org.omnomnom.dnd.sim.domain.combat.OutgoingAttackMods;
 import org.omnomnom.dnd.sim.domain.combat.Parry;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction;
@@ -137,6 +137,11 @@ public final class MonsterTraits {
             left--;
             return Optional.of(NAME);
         }
+
+        @Override
+        public boolean canTurnAFailedSave() {
+            return left > 0;
+        }
     }
 
     /** "Attack rolls against the mephit are made with Disadvantage unless the mephit has the Incapacitated condition." */
@@ -166,8 +171,10 @@ public final class MonsterTraits {
         }
 
         @Override
-        public OptionalInt saveAgainstDropping(Combatant self, int dealt, Set<DamageType> types, boolean critical) {
-            return critical || types.contains(DamageType.RADIANT) ? OptionalInt.empty() : OptionalInt.of(5 + dealt);
+        public Optional<LastStand> saveAgainstDropping(Combatant self, int dealt, Set<DamageType> types, boolean critical) {
+            return critical || types.isEmpty() || types.contains(DamageType.RADIANT)
+                    ? Optional.empty()
+                    : Optional.of(new LastStand(null, 5 + dealt, 1));
         }
     }
 

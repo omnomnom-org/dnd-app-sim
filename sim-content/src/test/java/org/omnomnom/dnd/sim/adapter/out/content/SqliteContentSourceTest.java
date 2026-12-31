@@ -598,8 +598,49 @@ class SqliteContentSourceTest {
     }
 
     /**
+     * What a failed saving throw, an attack roll that missed or a hit still brings some classes, what two of them roll Initiative
+     * and deal damage by, and the Reactions that take damage off a blow. This holds each quotation in the code and in
+     * docs/hero-play.md against the seed.
+     */
+    @Test
+    void theRulesTextOfSavesMissesAndBlowsIsTheSeeds() throws Exception {
+        Map<String, List<String>> features = Map.of(
+                "fighter-indomitable", List.of("If you fail a saving throw, you can reroll it with a bonus equal to your Fighter level."
+                        + " You must use the new roll, and you can't use this feature again until you finish a Long Rest.",
+                        "You can use this feature twice before a Long Rest starting at level 13 and three times before a Long Rest starting"
+                                + " at level 17."),
+                "monk-disciplined-survivor", List.of("Your physical and mental discipline grant you proficiency in all saving throws.",
+                        "Additionally, whenever you make a saving throw and fail, you can expend 1 Focus Point to reroll it, and you must use"
+                                + " the new roll."),
+                "fighter-studied-attacks", List.of("If you make an attack roll against a creature and miss, you have Advantage on your next"
+                        + " attack roll against that creature before the end of your next turn."),
+                "monk-stunning-strike", List.of("On a successful save, the target's Speed is halved until the start of your next turn, and"
+                        + " the next attack roll made against the target before then has Advantage."),
+                // the seed's text has the hyphen of the line it was copied from
+                "barbarian-feral-instinct", List.of("Your instincts are so honed that you have Advan- tage on Initiative rolls."),
+                "champion-remarkable-athlete", List.of("you have Advantage on Initiative rolls and Strength (Athletics) checks."),
+                "monk-empowered-strikes", List.of("Whenever you deal damage with your Unarmed Strike, it can deal your choice of Force"
+                        + " damage or its normal damage type."),
+                "rogue-uncanny-dodge", List.of("When an attacker that you can see hits you with an attack roll, you can take a Reaction to"
+                        + " halve the attack's damage against you (round down)."),
+                "monk-deflect-attacks", List.of("When an attack roll hits you and its damage includes Bludgeoning, Piercing, or Slashing"
+                        + " damage, you can take a Reaction to reduce the attack's total damage against you. The reduction equals 1d10 plus"
+                        + " your Dexterity modifier and Monk level."),
+                "monk-deflect-energy", List.of("You can now use your Deflect Attacks feature against attacks that deal any damage type"));
+        try (java.sql.Connection conn = SeedDatabase.open()) {
+            for (var feature : features.entrySet()) {
+                assertThat(text(conn, "SELECT featureDescription FROM ClassFeature WHERE featureSlug = ?", feature.getKey()))
+                        .as(feature.getKey()).contains(feature.getValue());
+            }
+            // the die of it counts on a death save too
+            assertThat(text(conn, "SELECT spellDescription FROM Spell WHERE spellSlug = ?", "bless"))
+                    .contains("Whenever a target makes an attack roll or a saving throw before the spell ends");
+        }
+    }
+
+    /**
      * The scenario libraries are sized by the 2024 "XP Budget per Character". The seed declares that table and has no
-     * rows for it, so the simulator keeps its own copy as a stated assumption ({@code XpBudget} in the domain). The day
+     * rows for it, so the simulator keeps its own copy, that of the SRD 5.2.1 ({@code XpBudget} in the domain). The day
      * a synced seed has the rows this test fails: read them through the content source then, compare them with
      * {@code XpBudget}, and delete its table, so that no budget is read from two places.
      */
@@ -629,6 +670,19 @@ class SqliteContentSourceTest {
         assertThat(p.rageUses()).isEqualTo(3);
         assertThat(p.rageDamageBonus()).isEqualTo(2);
         assertThat(p.extraAttacks()).isZero(); // no Extra Attack until level 5
+    }
+
+    /** The monk's table: "Unarmored Movement Bonus". No other class has such a column. */
+    @Test
+    void theMonksUnarmoredMovementComesFromItsTable() {
+        assertThat(source.progression("monk", 1).unarmoredMovementFt()).isZero();
+        assertThat(source.progression("monk", 3).unarmoredMovementFt()).isEqualTo(10);
+        assertThat(source.progression("monk", 6).unarmoredMovementFt()).isEqualTo(15);
+        assertThat(source.progression("monk", 11).unarmoredMovementFt()).isEqualTo(20);
+        assertThat(source.progression("monk", 17).unarmoredMovementFt()).isEqualTo(25);
+        assertThat(source.progression("rogue", 17).unarmoredMovementFt()).isZero();
+        assertThat(source.classInfo("barbarian").featureLevels()).containsEntry("barbarian-fast-movement", 5);
+        assertThat(source.classInfo("ranger").featureLevels()).containsEntry("ranger-roving", 6);
     }
 
     @Test

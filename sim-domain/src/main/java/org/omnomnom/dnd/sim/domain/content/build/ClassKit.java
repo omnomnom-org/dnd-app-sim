@@ -70,7 +70,7 @@ public final class ClassKit {
     /** Resolve the kit of a class at a hero level. Throws if the class is unknown. */
     public static ClassKit load(ContentSource source, String classSlug, int level) {
         ClassInfo classInfo = source.classInfo(classSlug);
-        CasterPackage casterPackage = CasterPackages.of(source, classInfo, level);
+        CasterPackage casterPackage = CasterPackages.of(source, new ClassLevel(classInfo, SUBCLASS.get(classSlug), level));
         BuildProgression progression = casterPackage == null ? source.progression(classSlug, level) : BuildProgression.NONE;
         SpellcastingSpec gish = switch (classSlug) {
             case PALADIN -> CasterPackages.paladinSpellcasting(source, classSlug, level);
@@ -138,7 +138,7 @@ public final class ClassKit {
 
     /** The scores of a hero of this class at this level, from the scores it was created with. */
     public AbilityScores scores(AbilityScores base) {
-        return AbilityProgression.at(base, classInfo.featLevels(), level);
+        return AbilityProgression.withClassFeatures(AbilityProgression.at(base, classInfo.featLevels(), level), classInfo, level);
     }
 
     /**
@@ -241,7 +241,7 @@ public final class ClassKit {
      * Dexterity or Strength, whichever is better (finesse).
      */
     private WeaponInfo monkUnarmedStrike() {
-        return new WeaponInfo("Unarmed Strike", WeaponInfo.Category.SIMPLE, AttackKind.MELEE, 1, progression.martialArtsDie(),
+        return new WeaponInfo(WeaponInfo.UNARMED_STRIKE, WeaponInfo.Category.SIMPLE, AttackKind.MELEE, 1, progression.martialArtsDie(),
                 DamageType.BLUDGEONING, EnumSet.of(WeaponProperty.FINESSE), null, null, null, null);
     }
 

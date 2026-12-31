@@ -96,9 +96,9 @@ class FillersTest {
     /** At level 3 the wizard has slots of levels 1 and 2 only: it now has a spell for each and none it cannot cast. */
     @Test
     void theCastersHoldTheSpellsTheirLevelCanCast() {
-        assertThat(ids(filler(Role.CONTROLLER, 3).spells())).containsExactly("burning-hands", "scorching-ray", "hold-person");
+        assertThat(ids(filler(Role.CONTROLLER, 3).spells())).containsExactly("burning-hands", "scorching-ray", "hold-person", "shield");
         assertThat(ids(filler(Role.CONTROLLER, 5).spells()))
-                .containsExactly("burning-hands", "scorching-ray", "fireball", "hold-person", "hypnotic-pattern");
+                .containsExactly("burning-hands", "scorching-ray", "fireball", "hold-person", "hypnotic-pattern", "shield");
         assertThat(ids(filler(Role.BUFFER, 3).spells())).containsExactly("cure-wounds", "healing-word", "hold-person");
         assertThat(ids(filler(Role.BUFFER, 5).spells())).containsExactly("cure-wounds", "healing-word", "hold-person", "hypnotic-pattern");
         assertThat(ids(filler(Role.BUFFER, 5).cantrips())).containsExactly("starry-wisp", "vicious-mockery");

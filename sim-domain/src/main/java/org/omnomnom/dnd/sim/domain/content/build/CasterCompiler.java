@@ -71,7 +71,7 @@ public final class CasterCompiler {
                 abilityMod + (spec.classInfo().training().isProficientWith(w) ? CoreRules.proficiencyBonus(spec.level()) : 0),
                 Dice.of(w.diceCount(), w.diceSides(), abilityMod),
                 w.damageType(), List.of(), null, false, List.of(), null, List.of(),
-                new AttackProfile.Wielding(ability, AttackProfile.Hold.IN_HAND));
+                new AttackProfile.Wielding(ability, AttackProfile.Hold.IN_HAND), null);
     }
 
     /** Compile a caster build into a {@link Combatant} with spellcasting. */

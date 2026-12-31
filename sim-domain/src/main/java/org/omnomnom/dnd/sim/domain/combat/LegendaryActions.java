@@ -1,12 +1,14 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.Picks;
@@ -15,47 +17,51 @@ import org.omnomnom.dnd.sim.domain.grid.Route;
 
 /**
  * Legendary actions: a boss acting at the end of other creatures' turns. It spends one legendary action on one of its
- * {@link LegendaryOption}s (the named attack, after the move the option allows, or the option's save action from where
- * it stands) and, as the rules require, only while it can act. An option's move is a walk like any other, cell by
- * cell along a route, or a teleport: see {@link LegendaryMoves}. Legendary options that are neither an attack nor a save
- * action are not modelled.
+ * {@link LegendaryOption}s (the named attack, after the move the option allows, or from where it stands the option's save action
+ * or its spell on the boss itself) and, as the rules require, only while it can act. An option's move is a walk like any other, cell by
+ * cell along a route, or a teleport: see {@link LegendaryMoves}.
  */
 final class LegendaryActions {
 
     /**
-     * What a boss has decided to do with one legendary action, and the damage it expects of it. An attack is made with
-     * {@code weapon}, after the walk {@code walk} or the teleport to {@code teleportTo} when one of them is not null,
-     * and is worth the weapon's average damage to its target. A save action ({@code weapon} is null) is aimed at {@code aim}
-     * and is worth its average damage to each opponent caught, added up.
+     * What a boss could do with one legendary action, and what it expects of it by its {@link TurnPolicy}. An attack is made with
+     * {@code weapon}, after the walk {@code walk} or the teleport to {@code teleportTo} when one of them is not null. A save action
+     * ({@code weapon} is null) is aimed at {@code aims}, one for all but a spell for several creatures. A spell on the boss itself has
+     * neither a weapon nor an aim.
      */
-    private record Plan(LegendaryOption option, AttackProfile weapon, Route walk, Cell teleportTo, Cell aim, double value) {
+    private record Plan(LegendaryOption option, AttackProfile weapon, Combatant target, Route walk, Cell teleportTo, List<Cell> aims, double value) {
 
-        static Plan attack(LegendaryOption option, AttackProfile weapon, Combatant target) {
-            return new Plan(option, weapon, null, null, null, weapon.averageDamageTo(target));
+        static Plan attack(LegendaryOption option, AttackProfile weapon, Combatant target, double value) {
+            return new Plan(option, weapon, target, null, null, List.of(), value);
         }
 
         Plan afterWalk(Route route) {
-            return new Plan(option, weapon, route, null, null, value);
+            return new Plan(option, weapon, target, route, null, aims, value);
         }
 
         Plan afterTeleport(Cell to) {
-            return new Plan(option, weapon, null, to, null, value);
+            return new Plan(option, weapon, target, null, to, aims, value);
         }
 
-        static Plan saveAction(LegendaryOption option, Cell aim, List<Combatant> caught) {
-            double value = caught.stream().mapToDouble(option.saveAction()::averageDamageTo).sum();
-            return new Plan(option, null, null, null, aim, value);
+        static Plan saveAction(LegendaryOption option, Aim aim) {
+            return new Plan(option, null, null, null, null, aim.cells(), aim.value());
+        }
+
+        static Plan onItself(LegendaryOption option, double value) {
+            return new Plan(option, null, null, null, null, List.of(), value);
         }
     }
 
     private final FightContext ctx;
-    private final TurnActions.Resolvers resolvers;
+    private final Resolvers resolvers;
+    private final Function<Combatant, TurnPolicy> policyFor;
     /** The once-a-round options each boss has taken since its own turn last started, by boss id. */
     private final Map<String, Set<LegendaryOption>> takenThisRound = new HashMap<>();
 
-    LegendaryActions(FightContext ctx, TurnActions.Resolvers resolvers) {
+    LegendaryActions(FightContext ctx, Resolvers resolvers, Function<Combatant, TurnPolicy> policyFor) {
         this.ctx = ctx;
         this.resolvers = resolvers;
+        this.policyFor = policyFor;
     }
 
     /**
@@ -80,37 +86,90 @@ final class LegendaryActions {
 
     private void act(Combatant boss) {
         if (Conditions.canAct(boss)) {
-            nearestOpponent(boss).ifPresent(target -> useBestOption(boss, target));
+            List<Combatant> opponents = nearestFirst(boss);
+            if (!opponents.isEmpty()) {
+                useBestOption(boss, opponents);
+            }
         }
     }
 
-    private Optional<Combatant> nearestOpponent(Combatant boss) {
-        return Picks.firstMax(ctx.roster().opponentsToFight(boss), t -> -ctx.distanceFt(boss, t));
+    private List<Combatant> nearestFirst(Combatant boss) {
+        return ctx.roster().opponentsToFight(boss).stream().sorted(Comparator.comparingInt(o -> ctx.distanceFt(boss, o))).toList();
     }
 
     /**
-     * Use the option worth the most: an attack on {@code target} from where the boss can get to, or a save action
-     * aimed from where it stands. Do nothing if none can be used. An option that can be taken once a round is left out
-     * until the boss's next turn once it has been taken.
+     * Use the option that the boss's policy expects the most of: an attack from where the boss can get to, a save action aimed from
+     * where it stands, or a spell on itself. An attack goes at the first in the policy's order whom the boss can get to. When no
+     * option can be used, or none is worth anything, the legendary action is kept. An option that can be taken once a round is left
+     * out until the boss's next turn once it has been taken.
      */
-    private void useBestOption(Combatant boss, Combatant target) {
+    private void useBestOption(Combatant boss, List<Combatant> opponents) {
         Set<LegendaryOption> taken = takenThisRound.getOrDefault(boss.id(), Set.of());
-        LegendaryMoves moves = new LegendaryMoves(ctx, boss);
         List<Plan> plans = new ArrayList<>();
-        for (LegendaryOption option : boss.spec().legendaryOptions()) {
-            if (taken.contains(option)) {
-                continue;
+        Weighing weighing = new Weighing(boss, opponents, plans);
+        boss.spec().legendaryOptions().stream().filter(option -> !taken.contains(option)).forEach(weighing::add);
+        Optional<Plan> best = Picks.firstMax(plans.stream().filter(plan -> plan.value() > 0).toList(), Plan::value);
+        if (best.isPresent() && carriedOut(boss, best.get(), weighing) && best.get().option().oncePerRound()) {
+            takenThisRound.computeIfAbsent(boss.id(), id -> new HashSet<>()).add(best.get().option());
+        }
+    }
+
+    /** One choice of an option in the making: what the boss could do with each, as its policy sees it. */
+    private final class Weighing {
+        private final Combatant boss;
+        /** The nearest first. */
+        private final List<Combatant> opponents;
+        private final List<Plan> plans;
+        private final LegendaryMoves moves;
+        private final TurnPolicy policy;
+        /** What it sees of the fight. It has a turn's eyes, and nothing of a turn to spend. */
+        private final Outlook outlook;
+
+        Weighing(Combatant boss, List<Combatant> opponents, List<Plan> plans) {
+            this.boss = boss;
+            this.opponents = opponents;
+            this.plans = plans;
+            this.moves = new LegendaryMoves(ctx, boss);
+            this.policy = policyFor.apply(boss);
+            this.outlook = new TurnActions(boss, new TurnResources(0, 0), resolvers);
+        }
+
+        void add(LegendaryOption option) {
+            SaveAction action = option.saveAction();
+            if (action != null && outlook.isReady(action)) {
+                policy.bestAim(outlook, action).ifPresent(aim -> plans.add(Plan.saveAction(option, aim)));
             }
-            if (option.saveAction() != null) {
-                savePlan(boss, option).ifPresent(plans::add);
+            if (option.onItself() != null) {
+                plans.add(Plan.onItself(option, policy.worthOf(outlook, option.onItself())));
             }
             for (AttackProfile weapon : option.attacks()) {
-                planFor(boss, target, option, weapon, moves).ifPresent(plans::add);
+                inOrder(weapon).stream().flatMap(target -> planFor(option, weapon, target).stream()).findFirst().ifPresent(plans::add);
             }
         }
-        Optional<Plan> best = Picks.firstMax(plans, Plan::value);
-        if (best.isPresent() && carriedOut(boss, target, best.get()) && best.get().option().oncePerRound()) {
-            takenThisRound.computeIfAbsent(boss.id(), id -> new HashSet<>()).add(best.get().option());
+
+        List<Combatant> inOrder(AttackProfile weapon) {
+            return policy.inOrder(outlook, weapon, opponents);
+        }
+
+        /**
+         * How the boss could attack its target with this weapon: from where it stands, or after the option's move. An
+         * option that walks takes the planner's walk to the nearest free cell from which the weapon reaches, round walls
+         * and creatures, and takes whatever that walk provokes; one that teleports lands on the nearest such cell. There
+         * is no plan when no free cell within the option's move lets the weapon reach.
+         */
+        private Optional<Plan> planFor(LegendaryOption option, AttackProfile weapon, Combatant target) {
+            int reachFt = reachFt(weapon);
+            int distanceFt = ctx.distanceFt(boss, target);
+            Plan attack = Plan.attack(option, weapon, target, policy.worthOf(outlook, weapon, target));
+            if (distanceFt <= reachFt) {
+                return distanceFt > 0 || weapon.kind() != AttackKind.MELEE
+                        ? Optional.of(attack)
+                        : Optional.empty();
+            }
+            if (option.provokes()) {
+                return moves.walkTo(target.position(), reachFt, walkBudgetFt(boss, option)).map(attack::afterWalk);
+            }
+            return moves.teleportTo(target.position(), reachFt, option.moveFt()).map(attack::afterTeleport);
         }
     }
 
@@ -119,69 +178,34 @@ final class LegendaryActions {
      * that is refused spends nothing. A boss struck down, held or left unable to act on its walk has spent the legendary
      * action and makes no attack: the move and opportunity events tell what happened, and no Legendary event is logged.
      */
-    private boolean carriedOut(Combatant boss, Combatant target, Plan plan) {
+    private boolean carriedOut(Combatant boss, Plan plan, Weighing weighing) {
+        if (plan.option().onItself() != null) {
+            resolvers.monsterSpells().castOnItself(boss, plan.option().onItself(), SaveAction.Cost.LEGENDARY);
+            return boss.spendLegendary();
+        }
         if (plan.weapon() == null) {
             // Logged as an AbilityUse by the resolver; Legendary stays the event of a legendary attack.
-            return resolvers.saveActions().use(boss, plan.option().saveAction(), plan.aim()).isPresent() && boss.spendLegendary();
+            return resolvers.saveActions().use(boss, plan.option().saveAction(), plan.aims()).isPresent() && boss.spendLegendary();
         }
         MoveOutcome moved = moved(boss, plan);
         if (moved == MoveOutcome.REFUSED || !boss.spendLegendary()) {
             return false;
         }
         if (moved == MoveOutcome.ARRIVED && Conditions.canAct(boss)) {
-            Dealt dealt = resolvers.weapons()
-                    .resolve(boss, target, plan.weapon(), WeaponAttackResolver.Source.LEGENDARY)
-                    .orElse(Dealt.NOTHING);
-            ctx.log(new CombatEvent.Legendary(boss.id(), target.id(), dealt.damage(), dealt.taken()));
+            attack(boss, plan.target(), plan.weapon(), weighing);
         }
         return true;
     }
 
-    /**
-     * How the boss could use the option's save action from where it stands: aimed at the cell of the opponent that
-     * makes it catch the most opponents, the first of equals. Empty when the action is spent or catches nobody. An
-     * action without damage is worth nothing beside an attack, so it is used when there is no attack to make; and only
-     * on somebody it does something new to.
-     */
-    private Optional<Plan> savePlan(Combatant boss, LegendaryOption option) {
-        SaveAction action = option.saveAction();
-        if (!resolvers.saveActions().isAvailable(boss, action)) {
-            return Optional.empty();
+    /** A spell is logged as a cast; of its rolls, those that {@code target} drops before go at the others in the order of preference. */
+    private void attack(Combatant boss, Combatant target, AttackProfile weapon, Weighing weighing) {
+        if (weapon.isASpell()) {
+            List<Combatant> others = weighing.inOrder(weapon).stream().filter(o -> o != target).toList();
+            resolvers.monsterSpells().cast(boss, target, weapon, others, SaveAction.Cost.LEGENDARY, null);
+        } else {
+            Dealt dealt = resolvers.weapons().resolve(boss, target, weapon, WeaponAttackResolver.Source.LEGENDARY).orElse(Dealt.NOTHING);
+            ctx.log(new CombatEvent.Legendary(boss.id(), target.id(), dealt.damage(), dealt.taken()));
         }
-        return Picks.firstMax(ctx.roster().opponentsToFight(boss), o -> caught(boss, action, o.position()).size())
-                .map(Combatant::position)
-                .filter(aim -> !caught(boss, action, aim).isEmpty())
-                .map(aim -> Plan.saveAction(option, aim, caught(boss, action, aim)));
-    }
-
-    /** The opponents that the save action, aimed at {@code aim}, can hurt or does something new to. */
-    private List<Combatant> caught(Combatant boss, SaveAction action, Cell aim) {
-        return resolvers.saveActions().victims(boss, action, aim).stream()
-                .filter(victim -> action.averageDamageTo(victim) > 0
-                        || !action.onFail().stream().allMatch(rider -> rider.isNothingNewTo(victim)))
-                .toList();
-    }
-
-    /**
-     * How the boss could attack {@code target} with this weapon: from where it stands, or after the option's move. An
-     * option that walks takes the planner's walk to the nearest free cell from which the weapon reaches, round walls
-     * and creatures, and takes whatever that walk provokes; one that teleports lands on the nearest such cell. There
-     * is no plan when no free cell within the option's move lets the weapon reach.
-     */
-    private Optional<Plan> planFor(
-            Combatant boss, Combatant target, LegendaryOption option, AttackProfile weapon, LegendaryMoves moves) {
-        int reachFt = reachFt(weapon);
-        int distanceFt = ctx.distanceFt(boss, target);
-        Plan attack = Plan.attack(option, weapon, target);
-        if (distanceFt <= reachFt) {
-            return distanceFt > 0 || weapon.kind() != AttackKind.MELEE
-                    ? Optional.of(attack)
-                    : Optional.empty();
-        }
-        if (option.provokes()) {
-            return moves.walkTo(target.position(), reachFt, walkBudgetFt(boss, option)).map(attack::afterWalk);
-        }
-        return moves.teleportTo(target.position(), reachFt, option.moveFt()).map(attack::afterTeleport);
     }
 
     /**

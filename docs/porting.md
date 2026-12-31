@@ -119,11 +119,12 @@ the reason new behaviour had to be switched on by data only the service's monste
 
 | Test | Inputs | Golden file | Compared |
 | --- | --- | --- | --- |
-| `EncounterGoldenTest` | `scenarios.json` | `golden/encounters.json` | 9 hand-written fights, event for event (918 events, all 18 kinds the TypeScript engine has, `dash` and `condition`), and every final state |
-| `SweepGoldenTest` | `sweep.json.gz` | `golden/sweep.json` | 360 generated fights (14,935 events): rounds, winner, number of events and a SHA-256 of each fight |
-| `BuildSweepGoldenTest` | `build-sweep.json.gz` | `golden/build-sweep.json` | 220 chosen fights of content-built combatants (11,440 events, all 22 kinds), the same way; every hero is a legal character |
+| `EncounterGoldenTest` | `scenarios.json` | `golden/encounters.json` | 9 hand-written fights, event for event (887 events, all 18 kinds the TypeScript engine has, `dash`, `condition` and `caughtFriends`), and every final state |
+| `SweepGoldenTest` | `sweep.json.gz` | `golden/sweep.json` | 360 generated fights (14,998 events): rounds, winner, number of events and a SHA-256 of each fight |
+| `BuildSweepGoldenTest` | `build-sweep.json.gz` | `golden/build-sweep.json` | 220 chosen fights of content-built combatants (11,485 events, all 23 kinds), the same way; every hero is a legal character |
 | `EvaluatorGoldenTest` | `eval-input.json` | `golden/eval.json` | the solo and party evaluators for 48 heroes, one of each class at each checkpoint level: every metric, interval and run count |
 | `OptimizerGoldenTest` | `opt-input.json` | `golden/opt.json` | 90 chains of genome operators, 192 builds through the solo evaluator, the NSGA-II sort and crowding cores on 6 sets of points, six NSGA-II runs with their reports, the adventuring day for the 192 builds, the anchor |
+| `SheetGoldenTest` | none: the reference builds | `golden/sheets.json` | the sheets of the 12 reference heroes at every level from 1 to 20: Hit Points, Armor Class, speed, scores and saves, attacks, pools with what a rest gives back, features with their numbers, slots and spells, and the Beast form |
 | `LibraryGoldenTest` | none: the rule | `golden/libraries.json` | the budget table, the roster with each monster's kind, the three maps as they are laid out (size, terrain, start cells), and every scenario of the solo and party libraries at the four checkpoint levels for parties of one to six, with the day's fights ([scenarios.md](scenarios.md)) |
 | `SqliteContentSourceTest` (the monster tests) | the seeds | `golden/monsters.json` in `sim-content` | all 341 compiled monster templates by SHA-256 of every field of a template except the parameters of its traits (of a trait the engine plays, only the id), three of them in full |
 | `SqliteContentSourceTest` (the seed tables) | the seeds | `golden/content.json` in `sim-content` | every weapon (38) and armor (13) of the seed with the Strength it asks for, the 12 classes with their feat levels, training and feature levels, class progression (the Martial Arts die and the uses of Wild Shape included) and spell slots for every class at levels 1-19, experience points by challenge rating |
@@ -146,7 +147,8 @@ the reason new behaviour had to be switched on by data only the service's monste
   martial arts, stunning strike, Dark One's Blessing, Hunter's Mark, aura, Colossus Slayer), the spell catalog, the six reference
   fillers and compiled SRD monsters, driven by the tactical AI. A changed AC, hit-point total, slot count or feature rider anywhere
   diverges a fight. The monsters bring Multiattack routines, legendary options, save actions and Recharge rolls into these fights
-  (292 `ability`, 151 `recharge` and 142 `legendary` events; another 131 `ability` events are a rogue's Steady Aim). A druid takes
+  (262 `ability`, 135 `recharge` and 152 `legendary` events of theirs), and since rules version 18 they cast: 37 spells of nine kinds in 17 of the fights, 28 of them with a legendary action. The heroes log 131 uses of Steady Aim, 66 Shields and 125 `ability` events of what they do about a hit, a failed save
+  or a fall, and one of the 57 Dashes is made for a Bonus Action. Neither Countercharm nor Self-Restoration is logged in this recording; their own tests hold them. A druid takes
   no form in them: a fight is cut off after four rounds, and until then it has a slot left. The evaluators and the optimizer play
   its form. **Every hero is a legal character as it is written**: the 395 heroes are genomes drawn by `Genomes.randomGenome`, and
   `BuildSweepGoldenTest` asserts that each equals its own repair. (Until the scenarios package the sweep held recipes compiled as
@@ -171,9 +173,10 @@ the reason new behaviour had to be switched on by data only the service's monste
   and 11, one generation). Measuring 40 seeds a slot showed that **a run of several generations ends with every build
   on one front whatever the library**: the selection keeps the front. So the two long slots (level 3, four
   generations, four classes; level 5, six generations) are recorded for the breeding chain and asked only to end with
-  four builds. The seeds chosen are all 1 (until rules version 14 the long run at level 3 took 3: under 1 and 2 it ended with three
-  builds, and under 1 it ends with six now). The short runs end on 8, 5, 6 and 9 ranks. Of the 48 builds
-  a level, 5, 13, 21 and 5 clear the day on some of their eight days at levels 3, 5, 11 and 17. `OptimizerGoldenTest`
+  four builds. Under rules version 23 they are 1 but for two: the short run at level 3 and the long
+  run at level 5 take 2, for under 1 they do not meet their conditions.
+  The short runs end on 8, 5, 5 and 8 ranks. Of the 48 builds
+  a level, 5, 18, 29 and 8 clear the day on some of their eight days at levels 3, 5, 11 and 17. `OptimizerGoldenTest`
   checks all of this on the recorded file (four runs on three fronts, two long runs with four builds, at every level
   a build that clears a day and one that never does). When a run no longer holds what it should, it names the task
   that chooses another seed. When a level's builds all clear the day or none does there is nothing to choose again,
@@ -202,7 +205,7 @@ inputs and writes the golden files. It builds each file with the code the test c
 always writes the same bytes.
 
 Every golden file of `sim-domain` carries a **stamp**: the rules version and the library version it was recorded
-under, and a digest of what the input it was recorded from holds (`libraries.json` has no input). The digest is of
+under, and a digest of what the input it was recorded from holds (`libraries.json` and `sheets.json` have no input). The digest is of
 the parsed input written in one fixed form, so white space, a newline at the end or the order of an object's members
 change nothing, and a gzipped input is read unpacked. The golden tests compare the stamp, so a constant raised
 without recording fails. And the recorder refuses to write, naming the file and the constant to raise, when
@@ -259,7 +262,7 @@ $RUN tools/reference/gen-rng.mts           # rng.json: seeds, streams, d20 and d
 
 **`chooseGoldenInputs`** (`GoldenInputs` in the test sources) needs nothing but this repository. Every hero it
 writes is drawn with `Genomes.randomGenome`, so it is a legal character as written. Where an input has to make the
-engine show something (an optimizer run that ends on three fronts, a sweep that logs all 22 kinds of event with at
+engine show something (an optimizer run that ends on three fronts, a sweep that logs all 23 kinds of event with at
 least 50 `legendary`, 50 `recharge` and 100 `ability` events), it takes the smallest seed that does and fails, naming
 what it looked for, if none does. The same engine always chooses the same inputs, and **the committed files are held
 to the generator**: `GoldenInputsTest` generates all three again (about three seconds) and compares what they hold,

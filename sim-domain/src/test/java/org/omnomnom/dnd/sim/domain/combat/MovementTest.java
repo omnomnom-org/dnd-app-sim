@@ -16,8 +16,8 @@ import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
-import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.content.feature.DivineSmiteFeature;
+import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
@@ -704,7 +704,7 @@ class MovementTest {
         Spell bolt = new Spell("bolt", "Bolt", 0, Spell.CastingTime.ACTION, 120, false,
                 SpellKind.AttackDamage.of((slot, level) -> Dice.of(0, 1, 9), DamageType.FIRE));
         SaveAction burst = new SaveAction("Burst", SaveAction.Cost.ACTION, new Area.Emanation(10), Ability.DEX, 30,
-                Dice.of(0, 1, 6), DamageType.FIRE, List.of(), false, false, new SaveAction.Usage.AtWill(), List.of(), null);
+                Dice.of(0, 1, 6), DamageType.FIRE, List.of(), false, false, new SaveAction.Usage.AtWill(), List.of(), null, null);
         Combatant mover = new Combatant(Skirmish.spec("mover", Side.PARTY, 20, at(6, 5))
                 .spellcasting(new SpellcastingSpec(Ability.CHA, List.of(), List.of(bolt), List.of(), false))
                 .saveActions(List.of(burst))

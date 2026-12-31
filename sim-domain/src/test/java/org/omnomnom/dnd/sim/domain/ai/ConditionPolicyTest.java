@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -20,6 +21,8 @@ import org.omnomnom.dnd.sim.domain.combat.CombatantTestAccess;
 import org.omnomnom.dnd.sim.domain.combat.EffectSpec;
 import org.omnomnom.dnd.sim.domain.combat.Encounter;
 import org.omnomnom.dnd.sim.domain.combat.Ending;
+import org.omnomnom.dnd.sim.domain.combat.Feature;
+import org.omnomnom.dnd.sim.domain.combat.FeatureFactory;
 import org.omnomnom.dnd.sim.domain.combat.LegendaryOption;
 import org.omnomnom.dnd.sim.domain.combat.Limits;
 import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
@@ -35,8 +38,11 @@ import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
-import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
+import org.omnomnom.dnd.sim.domain.content.feature.AuraOfProtectionFeature;
+import org.omnomnom.dnd.sim.domain.content.feature.MartialArtsFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.RageFeature;
+import org.omnomnom.dnd.sim.domain.content.feature.SelfRestorationFeature;
+import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.Condition;
@@ -47,6 +53,7 @@ import org.omnomnom.dnd.sim.domain.grid.Area;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
 import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
+import org.omnomnom.dnd.sim.testsupport.HalfSaves;
 
 /**
  * What the policy does about conditions: a creature stands up first, breaks free only when it could do nothing else,
@@ -58,7 +65,7 @@ class ConditionPolicyTest {
     /** Everybody's Armor Class. By what the policy counts {@link SureBlow#even} hits it half the time. */
     private static final int AC = 15;
     private static final Grid OPEN = Grid.open(30, 20);
-    private static final TurnPolicy POLICY = TacticalPolicy.DEFAULT;
+    private static final TurnPolicy POLICY = HalfSaves.told(TacticalPolicy.DEFAULT);
     private static final String HERO = "hero";
     private static final String BEAST = "beast";
     private static final String ROAR = "Roar";
@@ -359,7 +366,7 @@ class ConditionPolicyTest {
 
     private static SaveAction roar(Cost cost, Dice damage, Rider... riders) {
         return new SaveAction(ROAR, cost, new Area.Emanation(30), Ability.WIS, 15, damage, damage == null ? null : DamageType.THUNDER, List.of(),
-                false, false, new SaveAction.Usage.AtWill(), List.of(riders), null);
+                false, false, new SaveAction.Usage.AtWill(), List.of(riders), null, null);
     }
 
     /** A hero whose axe deals 50 six times in ten: its turn is worth 30. */
@@ -383,13 +390,107 @@ class ConditionPolicyTest {
     @ParameterizedTest
     @CsvSource({
         "FRIGHTENED, START_OF_SOURCE_TURN, 12", "POISONED, END_OF_TARGET_TURN, 12", "BLINDED, END_OF_SOURCE_TURN, 12",
-        "PRONE, OPEN, 24", "RESTRAINED, MINUTE, 24",
+        "RESTRAINED, MINUTE, 24",
         "INCAPACITATED, START_OF_SOURCE_TURN, 30", "PARALYZED, MINUTE, 60", "STUNNED, END_OF_SOURCE_TURN, 30"
     })
     void anActionThatOnlyHindersIsUsedWhenItIsWorthMoreThanTheAttacks(Condition condition, Until until, int clawWorthTheSame) {
         SaveAction roar = roar(Cost.ACTION, null, Rider.of(condition, until));
         assertThat(roars(clawWorthTheSame, roar, threatening(HERO, at(11, 10)))).isFalse();
         assertThat(roars(clawWorthTheSame - 1, roar, threatening(HERO, at(11, 10)))).isTrue();
+    }
+
+    /** Whoever lies Prone stands up before it attacks, so a roar that only knocks down takes nothing from anybody's turn. */
+    @Test
+    void anActionThatOnlyKnocksDownIsWorthLessThanAnyClaw() {
+        assertThat(roars(1, roar(Cost.ACTION, null, Rider.of(Condition.PRONE, Until.OPEN)), threatening(HERO, at(11, 10)))).isFalse();
+    }
+
+    private static SaveAction weakeningBreath(Dice offDamage) {
+        return roar(Cost.ACTION, null, new Rider(Set.of(), Until.MINUTE, null,
+                Limits.NONE.withPenalties(new Limits.Penalties(0, null, false, true, offDamage)), null, false));
+    }
+
+    /**
+     * Half the time the save fails, and the breath counts for two turns. Of each attack of a hero, which hits six times in ten, it
+     * takes two fifths of the 40 when that one strikes with Strength, and what comes off its damage roll, which is 5 on average.
+     */
+    @ParameterizedTest
+    @CsvSource({
+        "MELEE, 1d9, 0, 26", "MELEE, 1d9, 1, 51", "MELEE, , 1, 39", "RANGED, 1d9, 0, 6", "RANGED, 1d9, 1, 12"
+    })
+    void aBreathThatWeakensIsWorthTheStrengthAndTheDamageItTakes(AttackKind kind, String dice, int extraAttacks, int clawWorthMore) {
+        SaveAction breath = weakeningBreath(dice == null ? null : Dice.of(1, 9));
+        AttackProfile weapon = AttackProfile.builder("Weapon", kind, 5, Dice.of(0, 1, 40), DamageType.SLASHING).rangeFt(60).build();
+        Supplier<Combatant> hero = () -> new Combatant(spec(HERO, Side.PARTY, at(11, 10), weapon).extraAttacks(extraAttacks).build());
+        assertThat(roars(clawWorthMore, breath, hero.get())).isFalse();
+        assertThat(roars(clawWorthMore - 1, breath, hero.get())).isTrue();
+    }
+
+    /** Neither does it to an archer that loses nothing but its Strength, nor to one with nothing to attack with. */
+    @Test
+    void aBreathThatWeakensIsWorthNothingAgainstWhomItTakesNothingFrom() {
+        AttackProfile bow = AttackProfile.builder("Bow", AttackKind.RANGED, 5, Dice.of(0, 1, 40), DamageType.PIERCING).rangeFt(60).build();
+        assertThat(roars(1, weakeningBreath(null), new Combatant(spec(HERO, Side.PARTY, at(11, 10), bow).build()))).isFalse();
+        assertThat(roars(1, weakeningBreath(Dice.of(1, 9)), new Combatant(spec(HERO, Side.PARTY, at(11, 10)).build()))).isFalse();
+    }
+
+    /** The 5 that come off each damage roll come off a monk's strikes as well, one or two for its Bonus Action: 6 for two rolls, 9 for three. */
+    @ParameterizedTest
+    @CsvSource({"0, 0, 6", "1, 0, 12", "1, 5, 18"})
+    void aBreathThatWeakensTakesFromEachStrikeOfAMonk(int strikes, int focus, int clawWorthMore) {
+        Supplier<Combatant> monk = () -> {
+            CombatantSpec.Builder spec = spec(HERO, Side.PARTY, at(11, 10), melee("Fist", 5, 40)).resources(List.of(ResourceSpec.longRest(ResourceIds.FOCUS, focus)));
+            return new Combatant((strikes == 0 ? spec : spec.features(List.of(() -> new MartialArtsFeature(2)))).build());
+        };
+        SaveAction breath = roar(Cost.ACTION, null, new Rider(Set.of(), Until.MINUTE, null,
+                Limits.NONE.withPenalties(new Limits.Penalties(0, null, false, false, Dice.of(1, 9))), null, false));
+        assertThat(roars(clawWorthMore, breath, monk.get())).isFalse();
+        assertThat(roars(clawWorthMore - 1, breath, monk.get())).isTrue();
+    }
+
+    // ---- against heroes that fear nothing ---------------------------------------------------------------
+
+    private static final Rider FLIGHT =
+            new Rider(Set.of(Condition.FRIGHTENED), Until.MINUTE, null, Limits.NONE.compelling(Limits.Compulsion.FLIGHT), null, false);
+
+    /** The hero of 30 a turn, with these features and one use of a Rage. */
+    private static Combatant braving(int rages, Feature... features) {
+        CombatantSpec.Builder hero = spec(HERO, Side.PARTY, at(11, 10), melee("Axe", 5, 50)).resources(List.of(ResourceSpec.longRest(ResourceIds.RAGE, rages)));
+        return new Combatant(hero.features(List.of(features).stream().map(FeatureFactory::shared).toList()).build());
+    }
+
+    /** It will rage on its turn before it could run, so a fright takes nothing from it; one that has no Rage left loses its turns like anybody. */
+    @Test
+    void nothingIsGainedOnABarbarianThatWillRage() {
+        SaveAction terror = roar(Cost.ACTION, null, FLIGHT);
+        assertThat(roars(1, terror, braving(1, new RageFeature(0, true, true)))).isFalse();
+        assertThat(roars(1, terror, braving(1, new RageFeature(0, true, false)))).as("any other Rage").isTrue();
+        assertThat(roars(1, terror, braving(0, new RageFeature(0, true, true)))).as("none left").isTrue();
+        // What comes with the fright and is no part of it is worth what it is worth alone.
+        SaveAction command = roar(Cost.ACTION, null, new Rider(Set.of(Condition.FRIGHTENED, Condition.INCAPACITATED), Until.START_OF_SOURCE_TURN, null, Limits.NONE, null, false));
+        assertThat(roars(29, command, braving(1, new RageFeature(0, true, true)))).isTrue();
+        assertThat(roars(30, command, braving(1, new RageFeature(0, true, true)))).isFalse();
+    }
+
+    /** In the aura nobody is worth a roar; two cells farther off somebody is. */
+    @Test
+    void nothingIsGainedOnWhoeverStandsInTheAura() {
+        SaveAction terror = roar(Cost.ACTION, null, FLIGHT);
+        Feature aura = new AuraOfProtectionFeature(Set.of(Condition.FRIGHTENED));
+        assertThat(roars(1, terror, braving(0, aura), threatening("second", at(12, 11)))).isFalse();
+        assertThat(roars(1, terror, braving(0, aura), threatening("second", at(14, 11)))).isTrue();
+        assertThat(roars(1, terror, braving(0, new AuraOfProtectionFeature()), threatening("second", at(12, 11)))).isTrue();
+    }
+
+    /** A monk takes a fright off itself at the end of the first turn that it costs it, and what lasts no longer than that is worth the same. */
+    @ParameterizedTest
+    @CsvSource({"FRIGHTENED, MINUTE, 12, 24", "POISONED, OPEN, 12, 24", "RESTRAINED, MINUTE, 24, 24", "FRIGHTENED, START_OF_SOURCE_TURN, 12, 12"})
+    void aConditionThatAMonkTakesOffItselfCostsItOneTurn(Condition condition, Until until, int ofAMonk, int ofAnybody) {
+        SaveAction roar = roar(Cost.ACTION, null, Rider.of(condition, until));
+        assertThat(roars(ofAMonk, roar, braving(0, new SelfRestorationFeature()))).isFalse();
+        assertThat(roars(ofAMonk - 1, roar, braving(0, new SelfRestorationFeature()))).isTrue();
+        assertThat(roars(ofAnybody, roar, braving(0))).isFalse();
+        assertThat(roars(ofAnybody - 1, roar, braving(0))).isTrue();
     }
 
     @Test
@@ -539,6 +640,30 @@ class ConditionPolicyTest {
         roundOf(hero, sleeper, new Combatant(spec(BEAST, Side.ENEMY, at(6, 5)).build()));
         assertThat(sleeper.hasCondition(Condition.UNCONSCIOUS)).isFalse();
     }
+
+    /** Whoever cast it: a fighter that is free leaves the better one beside it in the pattern, and attacks. */
+    @ParameterizedTest
+    @EnumSource(Side.class)
+    void nobodySpendsItsActionOnAnAllyInAHypnoticPattern(Side casters) {
+        Side others = casters == Side.PARTY ? Side.ENEMY : Side.PARTY;
+        SpellcastingSpec casting = new SpellcastingSpec(
+                Ability.INT, List.of(new SpellcastingSpec.Slot(3, 4)), List.of(), List.of(SpellCatalog.HYPNOTIC_PATTERN), false);
+        Combatant caster = new Combatant(spec("caster", casters, at(9, 5)).spellcasting(casting).build());
+        Combatant charmed = new Combatant(spec("charmed", others, at(16, 5), melee("Axe", 5, 100)).saveBonuses(Map.of(Ability.WIS, -1000)).build());
+        Combatant free = new Combatant(spec("free", others, at(15, 5), melee("Knife", 5, 1)).saveBonuses(Map.of(Ability.WIS, 1000)).build());
+        Map<Combatant, TurnPolicy> policies = Map.of(caster, turn -> turn.castSpell(SpellCatalog.HYPNOTIC_PATTERN, charmed), free, POLICY);
+        EventLog log = new EventLog();
+        Encounter fight = Encounter.builder(OPEN, List.of(caster, charmed, free), new LabeledRandom(7))
+                .policyFor(c -> policies.getOrDefault(c, TurnPolicy.IDLE)).sink(log).build();
+        fight.runRound();
+        fight.runRound();
+
+        assertThat(charmed.heldUntilDamaged()).isTrue();
+        assertThat(log.of(CombatEvent.AbilityUse.class)).isEmpty();
+        assertThat(log.of(CombatEvent.Attack.class)).isNotEmpty().allMatch(attack -> attack.attacker().equals("free"));
+    }
+
+    // ---- charmed ---------------------------------------------------------------------------------------
 
     /** A charmed creature with nobody but its charmer to fight stays where it is and does nothing. */
     @Test

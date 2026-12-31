@@ -75,8 +75,10 @@ until the D1 report store lands.
   with counts, or a library `scenarioId`, never both. A library scenario is built for the request's level
   and, for a party, for the number of party members: `GET /content/scenarios?level=&partySize=` lists the
   ids with their monsters, XP and budget (`partySize` 1 to 6, 4 unless given). The ids are
-  `<solo|party>-l<level>-<shape>-<difficulty>`; the ids of the hand-written libraries before them
-  (`horde`, `boss-young-dragon`, `l3-pair-goblins`, ...) are `422 retired-scenario`, and
+  `<solo|party>-l<level>-<shape>-<difficulty>`, and which difficulties there are
+  [goes by the level](../scenarios.md#which-difficulties-make-a-library). An id that a library had and has no longer
+  is `422 retired-scenario`: those of the hand-written libraries (`horde`, `boss-young-dragon`, `l3-pair-goblins`,
+  ...) and the six party ids of levels 5 and 17 that went with library version 3.
   [../scenarios.md](../scenarios.md#the-retired-scenarios-for-a-client-that-wants-one-back) lists their
   monsters for a client that wants to send them as `enemies`.
 - `MemberStats.survivalRate` counts a member that is not dead, so one at 0 Hit Points survived;
@@ -103,10 +105,23 @@ until the D1 report store lands.
   (`down` says so). Limits that are no condition (a slowed Speed, no Reactions) log nothing. For an attack made on a
   creature's own turn and for an `ability` the conditions follow the event; for a `spell`, an `opportunity` attack and a
   `legendary` attack they come before it, as `down` and `death` do.
+- A creature that fails its save against a `Hypnotic Pattern` gains `charmed` and `incapacitated` (since rules version
+  23; before, `incapacitated` alone), and loses both together.
 - A held creature that spends its action to break free logs an `ability` event named `Escape` with 0 `targets` and 0
   `damage`; if it comes off, `condition` events with the cause `escaped` follow.
 - A rogue that takes Steady Aim logs an `ability` event of that name at the cost `bonus-action`, with 0 `targets` and 0
   `damage`; the attack it aimed for follows.
+- **A monster casts the spells of its stat block** (since rules version 18, as what the next point says) and logs a
+  `spell` event for each cast, as a hero does: no `attack` for its attack rolls and no `ability` for its saving throws.
+  Paid for with a legendary action, between the turns of others, the event has a `cost` of `legendary`; else it has no
+  `cost`.
+- A creature that a `Command` was given loses its next turn: a `condition` event says that it is Prone, with the spell
+  as its cause, and a `controlDenied` event that the turn is gone, in the place of its `turn` event. One that a `Fear`
+  drives away logs a `dash` and a `move` right after its `turn` event, whatever plays it.
+- **A creature that is banished** (a gold dragon's `Banish`, since rules version 18) is away from the fight until the
+  dragon's next turn, and nobody can reach it. The `condition` event of its Incapacitated, with the option as its cause,
+  says that it is gone, and the one that ends it that it is back: on its cell, or on the nearest free one, and then a
+  `move` with `costFt` 0 follows.
 - A creature that casts Hunter's Mark or Hex logs a `spell` event and then `marked`; one that moves its mark to another
   creature logs `marked` alone.
 - When Haste ends on a creature, whatever ended it, a `condition` event says that the creature is Incapacitated, with the
@@ -123,6 +138,24 @@ until the D1 report store lands.
   action, and nothing is logged when nobody is near enough. **A parry** (`Parry`, `Riposte`, cost `reaction`) comes before
   the event of the attack it turned into a miss; the counterattack of a riposte is in its `targets` and `damage`. **A
   `Legendary Resistance`** (cost `none`, 0 and 0) says that a saving throw that failed succeeds instead.
+- **What a hero does about a hit** (since rules version 15, as the next two) comes before the event of the attack, like a parry. `Uncanny Dodge` and `Deflect Attacks` are `ability` events
+  of the creature that was hit, at the cost `reaction`, with 0 `targets` and 0 `damage`; the `damage` of the attack that follows is what was left of
+  it, and may be 0 though it hit (`hit` says so for an `attack` and an `opportunity`; a `legendary` event has no `hit`, so that a hit for 0 and a miss
+  look alike there). **Shield is a `spell` event** (slot level 1, 1 in `targets`, no damage) **that comes on another creature's turn, or on the caster's
+  own when it walks out of a reach**, and the attack after it is a miss. The five points of Armor Class it goes on having until its next turn have no event of their own.
+- **A failed save that is rolled again** logs an `ability` event named `Indomitable` or `Disciplined Survivor` at the
+  cost `none`, 0 and 0. What came of it is in what follows, as for every save. Since rules version 20 that may be a death
+  save: the `deathSave` that follows then holds the new roll, and the first is not in the log. When a bard
+  has the save rolled again (since rules version 19) the event is `Countercharm` at the cost `reaction`, and its
+  `source` is the bard. It comes before one of the other two, if that is needed as well.
+- **A monk that takes a condition off itself** (since rules version 19) logs `Self-Restoration` (`ability`, cost `none`,
+  0 and 0) at the end of its turn, and `condition` events with the cause `ended` follow. A barbarian's Rage that ends a
+  fright or a charm has no event but these last. **A creature that walks into a paladin's aura with a fright, or out of
+  it,** logs no `condition` event: it has the condition all the time, without its effects inside. So it is with the
+  `charmed` and `incapacitated` of a `Hypnotic Pattern`.
+- **A barbarian that would drop** while it rages logs `Relentless Rage` (`ability`, cost `none`, 0 and 0). If the save comes off a `heal` with
+  itself as source and target follows, and no `down`: what it was hit with took all of its Hit Points but one, and the `heal` is the rise from that
+  to twice its level. If not, `down` follows. All of them stand in the log where `down` would. The per-member `avgHealingDone` counts that `heal` as any other; the optimizer's `support` does not.
 - A monster's `Charge`, `Rampage` and `Teleport` (since rules version 9) log an `ability` event of that name at the cost
   `bonus-action` (one `Teleport` costs `action`), with 0 `targets` and 0 `damage`. A teleport's `move`, and the `move` and the
   `attack` of a rampage, follow it. A charge adds half the creature's Speed, for the xorn all of it, to
@@ -133,12 +166,13 @@ until the D1 report store lands.
   `Wake` at the cost `action`, with 0 `targets` and 0 `damage`; the `condition` events with the cause `woken` follow.
   **Damage that goes on** (a poison, an infernal wound) is an `ability` event at the start of the turn of the creature
   that bears it: the `source` is whoever caused it, the name that of the attack or action it came with, the cost `none`,
-  1 in `targets`, and `damage` and `taken` as for any other damage; a wound that costs Hit Points without damage has those the
-  creature lost in both. It follows what it caused (`down`, `death`, `deathSave`), and for
-  a creature that lies at 0 Hit Points it is 0 and 0, as for an area. **An aura that a turn starts in** (`Stench`, `Fear
-  Aura`, `Vile Appearance`) logs one such event for each creature that saves against it, with 0 `damage`. **A push or a
-  pull** is a `move` of the creature that is moved, with `costFt` 0 and its whole path; it comes before the conditions
-  of the same sentence, and nobody strikes at the creature on its way.
+  1 in `targets`, and `damage` and `taken` as for any other damage; a wound that costs Hit Points without damage has
+  those the creature lost in both. It follows what it caused (`down`, `death`, `deathSave`), and for a creature that
+  lies at 0 Hit Points it is 0 and 0, as for an area. What a monster's spell still does at the end of the next turn of
+  whom it hit (`Acid Arrow`, `Vitriolic Sphere`) is logged the same way, at the end of that turn. **An aura that a turn
+  starts in** (`Stench`, `Fear Aura`, `Vile Appearance`) logs one such event for each creature that saves against it,
+  with 0 `damage`. **A push or a pull** is a `move` of the creature that is moved, with `costFt` 0 and its whole path;
+  it comes before the conditions of the same sentence, and nobody strikes at the creature on its way.
 - A monster dies when it drops to 0 Hit Points (rules version 7): `down` and `death` come together, and no `deathSave` of
   a monster is ever logged. A hero still rolls.
 - An area that deals damage (a spell with an area, a breath, an emanation) also hurts the opponents that lie in it at
@@ -146,24 +180,35 @@ until the D1 report store lands.
   death save, and death when it equals their Hit Point maximum. They are **not** in the `targets` of the `spell` or
   `ability` event and what they take is in neither its `damage` nor its `taken`. What happened to them is
   in their own events: a `deathSave` with `cause: damage`, and a `death` if it killed.
-- A `deathSave` event is a death save rolled at the start of a turn spent at 0 Hit Points, or one failed without a
-  roll because the creature took damage there: the latter has `cause: damage` and a `d20` of 0, and there is one
-  for each failure the damage cost. To count a creature's failures from a log, a rolled 1 is two and every other
-  `deathSave` that is not a success is one; the count starts again when the creature gets up (a rolled 20) and
-  whenever it falls anew (`down`). The `cause` member is new with rules version 3 and absent on a rolled save, so
-  a reader that does not know it still reads every event it knew. One case where the count runs ahead: damage at 0
-  Hit Points that equals the creature's Hit Point maximum kills it outright, and is logged with one `deathSave` of
-  `cause: damage` before the `death` although the engine did not count that failure (the creature died of the
-  damage, not of a third failure). So a `death` after fewer than three counted failures is damage of the maximum,
+- **An area catches whoever stands in it, on either side** (since rules version 21). Those of its user's own side, and the user itself where a sphere
+  covers it, make the same saves and take the same as opponents do. They are **not** in the `targets`, the `damage` or the `taken` of the
+  `spell` or `ability` event: an event of the kind `caughtFriends` just before it has the `source`, the name of the area in `what`, how many
+  `friends` had to save, those at 0 Hit Points included, and their `damage` and `taken`. What became of each is in its own events (`condition`, `down`, `death`,
+  `deathSave`, `concentrationBroken`). An area that catches opponents alone has no such event, and its log is what it was. A `Death Burst` or an aura that
+  reaches nobody but its own side has the `caughtFriends` event alone, and what a poison or a spell of its own side costs a creature later is one as well, with 1 in `friends`.
+- A `deathSave` event is a death save rolled at the start of a turn spent at 0 Hit Points, or one failed without a roll
+  because the creature took damage there: the latter has `cause: damage` and a `d20` of 0, and there is one for each
+  failure the damage cost. To count a creature's failures from a log, a rolled 1 is two and every other `deathSave` that
+  is not a success is one; the count starts again when the creature gets up (a rolled 20) and whenever it falls anew
+  (`down`). The `cause` member is new with rules version 3 and absent on a rolled save, so a reader that does not know
+  it still reads every event it knew. `bonus` (since rules version 20) is what was added to the `d20` when something was
+  (a Bless, a paladin's aura, a monk's proficiency, a fighter's level on a new roll); `success` counts it in, but a
+  rolled 1 stays two failures and a rolled 20 brings the creature back whatever it is. One case where the count runs
+  ahead: damage at 0 Hit Points that equals the creature's Hit Point maximum kills it outright, and is logged with one
+  `deathSave` of `cause: damage` before the `death` although the engine did not count that failure (the creature died of
+  the damage, not of a third failure). So a `death` after fewer than three counted failures is damage of the maximum,
   and the count is one ahead only for a creature that is dead.
 - A gap with the section `on-fail` names a save action that is played and does something more on a failed save that is
-  not (a push, a curse); one with the section `on-hit` says the same of an attack.
-- `includeLog` returns one run's `CombatEvent[]`, selected by `logRun`. There are 22 event kinds: 18 mirror
+  not (a push, a curse); one with the section `on-hit` says the same of an attack. A gap with the section `spell` is a
+  spell that the monster lists and never casts here, while it casts others of its list; one that casts none of them has the
+  gap `action` / `Spellcasting` instead.
+- `includeLog` returns one run's `CombatEvent[]`, selected by `logRun`. There are 23 event kinds: 18 mirror
   `sim/src/combat/encounter.ts`, and `ability` (a creature used a named ability that is neither an attack nor a spell,
-  such as a breath weapon, a Charge or Steady Aim), `recharge` (it rolled to get such an action back), `dash` (it
+  such as a breath weapon, a Charge or Steady Aim), `caughtFriends` (its area has caught its own side), `recharge` (it rolled to get such an action back), `dash` (it
   spent its action on the Dash action, for extra movement equal to its Speed that turn) and `condition` are this
   service's own. A `dash` comes before the `move` it pays for, which may then cost up to twice the creature's Speed
-  (more after a `Charge`, see above), and no `attack` by that creature follows on that turn; a Bonus Action may (a `spell`, an `ability`). The shared
+  (more after a `Charge`, see above), and no `attack` by that creature follows on that turn; a Bonus Action may (a `spell`, an `ability`). One with the
+  `cost` `bonus-action` (since rules version 17: a monk's or a rogue's) left the action, and attacks follow. The shared
   policy takes the Dash seldom: only when the walk ends where no opponent can walk up and strike (see
   [monster-fidelity.md](../monster-fidelity.md#one-creature-to-a-cell-and-how-creatures-move)). A `move` carries the
   `path` it walked, from `from` to `to`: a walk that an opportunity attack interrupts is logged as one `move` for each
@@ -171,7 +216,7 @@ until the D1 report store lands.
   and a teleport as a `move` whose path is its two cells. The TypeScript log has no `path`. In Java the events are
   domain records in a sealed interface; the `kind` discriminator is added by a Jackson mixin in the web adapter so
   `domain` stays free of Jackson (enforced by ArchUnit).
-- **`damage` and `taken`.** Every event with a `damage` (`attack`, `opportunity`, `spell`, `ability`, `legendary`) has a `taken`
+- **`damage` and `taken`.** Every event with a `damage` (`attack`, `opportunity`, `spell`, `ability`, `caughtFriends`, `legendary`) has a `taken`
   beside it: `damage` is what was dealt after the target's defenses, and `taken` (new with rules version 11) the Hit Points the target
   lost by it, temporary ones included. 30 damage to a creature that has 4 Hit Points is a `damage` of 30 and a `taken` of 4.
 - **What the optimizer scores is what was taken.** The `offense` objective, and with it `avgDamageDealt` of a report's builds, sums the
@@ -180,7 +225,8 @@ until the D1 report store lands.
   Haste gave. A hero's own attack that its own buff turned into a hit counts in both, in `offense` as its attack and in `support` as its
   buff. `avgBuffAssists` still counts the attacks its buffs touched, and is no part of the objective any more. `efficiency` is unchanged.
 - Per-member `avgDamageDealt` counts the `damage` of `attack`, `opportunity`, `spell`, `legendary` and `ability` events. The
-  TypeScript hero counters omit `legendary`, which undercounts bosses.
+  TypeScript hero counters omit `legendary`, which undercounts bosses. What an area did to its user's own side (`caughtFriends`) is in no statistic, and
+  neither is a turn that a friend lost by it.
 
 ## Genome input
 
@@ -270,7 +316,8 @@ The service is **closed by default**.
   Besides the per-field ceilings (runs, days, population, generations, evaluation runs) an optimization is bounded by
   `optimize-max-fights`, an upper bound on the fights it can simulate (population x (generations + 1) x evaluation runs x
   scenarios; repeated genomes are cached, so real work is usually far less). Defaulted values count: an `eval` without
-  `runs` is checked at its default (16 solo, 12 party) runs per scenario.
+  `runs` is checked at its default runs per scenario (16 solo; 12 party, and 24 at levels 5 and 17, whose party
+  libraries have half the scenarios).
 - **Not provided**: per-key authorization (all keys are equal), user identity, TLS (terminate it at the proxy) and
   request signing. Swagger UI is off outside the `local` profile because a browser cannot send the key header; the
   OpenAPI document is generated at `/v3/api-docs` behind the key.
@@ -301,12 +348,19 @@ generations, 20 runs) about 1 s, and catalog loading at startup about 0.5 s. The
 stays single-threaded; parallelism comes from running several jobs on the executor, which also keeps results independent
 of thread timing.
 
+Those figures are from October 2026, when there were fewer rules, and have not been taken again. In December 2026 one round of
+a party fight took about 0.12 ms at levels 3 and 5, 0.14 ms at level 11 and 0.16 ms at level 17 (one thread, the best of 13
+passes on four cores that did other work as well), and the standard level-3 optimization about 1 s. Most of a round goes into
+the choice of whom to attack and with what, and into walks. So a question that is asked for every attack that is weighed or
+for every step that is taken is answered at once when there is nothing to it, and in a loop rather than a stream; and what an
+attack is worth is worked out once in a choice and passed on.
+
 ## Implementation notes (Phase 10)
 
 - **Status codes**: `400` covers anything the schema forbids (types, bounds, enums, `exactly one of enemies or scenarioId`,
   a build without a genome); `422` covers well-formed requests that cannot be honored. The 422 `code` values in use are
   `unsupported-level`, `unknown-monster`, `monster-has-no-attacks`, `over-capacity`, `unknown-scenario`,
-  `retired-scenario` (an id of the libraries before the encounter rule), `unknown-map`,
+  `retired-scenario` (an id that a library had and has no longer), `unknown-map`,
   `map-mismatch`, `duplicate-id`, `reserved-id` (a party id starting with `enemy-`), `invalid-log-run`, `unknown-weapon`, `unknown-armor`, `invalid-ability-assignment`
   and `unknown-role`; `409 report-outdated` is described under "Comparing two results". The 400 codes are `invalid-request` (with `errors[]`) and `malformed-json`. Spring's own client errors keep
   their status as problems: `404 not-found`, `405 method-not-allowed` (with `Allow`), `415 unsupported-media-type`,
@@ -328,7 +382,7 @@ of thread timing.
   second style), so its genome is echoed with `defense` whichever style was sent. The hero is the same.
 - **Null policy**: `Genome.armorName` is always present (null means unarmored); `fightingStyle`, `MemberStats.genome`,
   `EvalResponse.ci` and the optional scenario fields are omitted when unset.
-- **Contract check**: `OpenApiConformanceTest` validates real responses (all 22 event kinds, all content lists,
+- **Contract check**: `OpenApiConformanceTest` validates real responses (all 23 event kinds, all content lists,
   problem bodies) against `openapi.yaml`, so the document and the service cannot drift unnoticed. The fights it runs
   include a young red dragon, a nalfeshnee, a lich and a pirate captain with mephits, so `ability` is seen with each of its
   costs (`action`, `bonus-action`, `legendary`, `reaction`, `none`) and `recharge` with a roll that failed and one that did not.

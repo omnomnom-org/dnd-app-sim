@@ -3,6 +3,7 @@ package org.omnomnom.dnd.sim.domain.combat;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.Picks;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Passage;
@@ -17,7 +18,7 @@ final class MovementRules {
     private MovementRules() {}
 
     /**
-     * How {@code mover} may cross the grid right now. Every other creature that is not dead occupies its cell, and
+     * How {@code mover} may cross the grid right now. Every other creature that is not dead, nor away, occupies its cell, and
      * nobody may stop on an occupied cell. Whether the mover may pass through it is decided here and only here:
      *
      * <ul>
@@ -26,7 +27,7 @@ final class MovementRules {
      *   <li>the cell of any other opponent may not be entered.</li>
      * </ul>
      *
-     * <p>A dead creature is no obstacle. A creature standing on a wall or off the grid is the caller's error and is
+     * <p>A dead creature is no obstacle, nor is one that is away. A creature standing on a wall or off the grid is the caller's error and is
      * refused by the passage: {@link Encounter} lets no fight start that way.
      */
     static Passage passageFor(FightContext ctx, Combatant mover) {
@@ -59,7 +60,7 @@ final class MovementRules {
 
     /** What {@code other}'s cell is to {@code mover}: the one place that decides it. */
     private static void mark(Passage.Builder marks, Combatant mover, Combatant other) {
-        if (other == mover || other.dead()) {
+        if (other == mover || !Roster.isHere(other)) {
             return;
         }
         if (other.side() == mover.side()) {
@@ -69,6 +70,15 @@ final class MovementRules {
         } else {
             marks.blocked(other.position());
         }
+    }
+
+    /** The creatures that {@code c} is Frightened of and that are here. */
+    static List<Combatant> fearedBy(FightContext ctx, Combatant c) {
+        if (!c.hasCondition(Condition.FRIGHTENED)) {
+            return List.of();
+        }
+        return c.effects().sourcesOf(Condition.FRIGHTENED).stream()
+                .map(ctx.roster()::find).flatMap(Optional::stream).filter(Roster::isHere).toList();
     }
 
     /**
@@ -93,10 +103,13 @@ final class MovementRules {
      * never asks.
      *
      * <p>Whatever lets a creature move without provoking belongs here, as a reason for this list to be empty or shorter: a
-     * feature of the mover's (Agile), and later Disengage and Flyby.
+     * feature of the mover's (Agile), the Disengage action for the rest of the turn on which it is taken ("Your movement
+     * doesn't provoke Opportunity Attacks for the rest of the current turn"), and later Flyby. What a creature does on
+     * somebody else's turn, a legendary creature's walk for one, is not of the turn on which it Disengaged.
      */
     static List<Threat> threatsTo(FightContext ctx, Combatant mover) {
-        if (mover.features().stream().anyMatch(Feature::walksUnprovoking)) {
+        boolean disengaged = ctx.ownTurnOf(mover).filter(TurnResources::hasDisengaged).isPresent();
+        if (disengaged || mover.features().stream().anyMatch(Feature::walksUnprovoking)) {
             return List.of();
         }
         List<Threat> threats = new ArrayList<>();

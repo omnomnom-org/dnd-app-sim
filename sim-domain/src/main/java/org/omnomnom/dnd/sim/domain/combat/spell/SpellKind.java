@@ -5,12 +5,18 @@ import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
+import org.omnomnom.dnd.sim.domain.grid.Area;
 
 /**
  * The mechanical kinds of spell the engine can resolve. Spell numbers are authored data (never parsed), as in the
  * upstream effect-format spec. Nullable components mean "absent".
  */
 public sealed interface SpellKind {
+
+    /** The area that a spell of this kind covers, each creature in it whoever's side it is on; null for one that is cast at a creature. */
+    default Area area() {
+        return null;
+    }
 
     /**
      * A spell attack per ray (Fire Bolt, Scorching Ray, Eldritch Blast).
@@ -58,8 +64,7 @@ public sealed interface SpellKind {
     /**
      * Save-or-take-damage (Fireball, Burning Hands, Moonbeam, Vicious Mockery).
      *
-     * @param aoeRadiusFt if non-null, an area effect hitting every enemy within this radius of the point
-     * @param selfOrigin the area is centered on the caster rather than a chosen point
+     * @param area what it covers, from the caster (a cone) or about a point it chooses (a sphere); null for a spell at one creature
      * @param hindersNextAttack a creature that fails the save has Disadvantage on the next attack roll it makes before
      *     the end of its next turn (Vicious Mockery)
      */
@@ -68,22 +73,21 @@ public sealed interface SpellKind {
             DamageScaling damage,
             DamageType damageType,
             OnSuccess onSuccess,
-            Integer aoeRadiusFt,
-            boolean selfOrigin,
+            Area area,
             boolean hindersNextAttack)
             implements SpellKind {
 
         public static SaveDamage of(Ability save, DamageScaling damage, DamageType damageType, OnSuccess onSuccess) {
-            return new SaveDamage(save, damage, damageType, onSuccess, null, false, false);
+            return new SaveDamage(save, damage, damageType, onSuccess, null, false);
         }
 
-        public SaveDamage withAoe(int radiusFt, boolean selfOrigin) {
-            return new SaveDamage(save, damage, damageType, onSuccess, radiusFt, selfOrigin, hindersNextAttack);
+        public SaveDamage over(Area v) {
+            return new SaveDamage(save, damage, damageType, onSuccess, v, hindersNextAttack);
         }
 
         /** The same spell, which also hinders the next attack roll of a creature that fails its save. */
         public SaveDamage hinderingTheNextAttack() {
-            return new SaveDamage(save, damage, damageType, onSuccess, aoeRadiusFt, selfOrigin, true);
+            return new SaveDamage(save, damage, damageType, onSuccess, area, true);
         }
     }
 
@@ -95,10 +99,11 @@ public sealed interface SpellKind {
      *
      * @param rounds duration in rounds (a minute is 10 rounds)
      * @param repeatSaveEndsEffect the victim repeats the save at the end of its turns to end the effect
-     * @param aoeRadiusFt area control hitting every enemy within this radius of the aim point; may be null
+     * @param area what it covers, about a point the caster chooses; null for a spell at one creature
      * @param onlyType restrict to a creature type (Hold Person: Humanoid); may be null
      * @param carrier the condition the effect is delivered through when that is not {@code condition} itself
-     *     (Hypnotic Pattern incapacitates a creature by charming it); a creature immune to it is unaffected; may be null
+     *     (Hypnotic Pattern incapacitates a creature by charming it); a creature that fails its save has both, and {@code condition}
+     *     hangs on this one; a creature immune to it is unaffected; may be null
      * @param endsOnDamage the effect ends for a creature that takes any damage (Hypnotic Pattern)
      * @param speedZero a creature under the effect has a Speed of 0 (Hypnotic Pattern)
      */
@@ -107,7 +112,7 @@ public sealed interface SpellKind {
             Condition condition,
             int rounds,
             boolean repeatSaveEndsEffect,
-            Integer aoeRadiusFt,
+            Area area,
             String onlyType,
             Condition carrier,
             boolean endsOnDamage,
@@ -116,25 +121,25 @@ public sealed interface SpellKind {
 
         /** A control effect that damage does not end and that leaves the creature's Speed as its condition has it. */
         public Control(
-                Ability save, Condition condition, int rounds, boolean repeatSaveEndsEffect, Integer aoeRadiusFt, String onlyType,
+                Ability save, Condition condition, int rounds, boolean repeatSaveEndsEffect, Area area, String onlyType,
                 Condition carrier) {
-            this(save, condition, rounds, repeatSaveEndsEffect, aoeRadiusFt, onlyType, carrier, false, false);
+            this(save, condition, rounds, repeatSaveEndsEffect, area, onlyType, carrier, false, false);
         }
 
         /** A control effect delivered through its own condition. */
         public Control(
-                Ability save, Condition condition, int rounds, boolean repeatSaveEndsEffect, Integer aoeRadiusFt, String onlyType) {
-            this(save, condition, rounds, repeatSaveEndsEffect, aoeRadiusFt, onlyType, null);
+                Ability save, Condition condition, int rounds, boolean repeatSaveEndsEffect, Area area, String onlyType) {
+            this(save, condition, rounds, repeatSaveEndsEffect, area, onlyType, null);
         }
 
         /** The same effect, ended for a creature by any damage it takes. */
         public Control endingOnDamage() {
-            return new Control(save, condition, rounds, repeatSaveEndsEffect, aoeRadiusFt, onlyType, carrier, true, speedZero);
+            return new Control(save, condition, rounds, repeatSaveEndsEffect, area, onlyType, carrier, true, speedZero);
         }
 
         /** The same effect, holding the Speed of a creature under it at 0. */
         public Control withSpeedZero() {
-            return new Control(save, condition, rounds, repeatSaveEndsEffect, aoeRadiusFt, onlyType, carrier, endsOnDamage, true);
+            return new Control(save, condition, rounds, repeatSaveEndsEffect, area, onlyType, carrier, endsOnDamage, true);
         }
     }
 
@@ -183,4 +188,12 @@ public sealed interface SpellKind {
             return new Buff(buffId, maxTargets, rounds, attackBonusDice, saveBonusDice, acBonus, extraAttackAction, true);
         }
     }
+
+    /**
+     * A ward that its caster puts up about itself, as a Reaction, when an attack roll hits it (Shield). It counts against that attack
+     * as well, and lasts to the start of the caster's next turn.
+     *
+     * @param acBonus bonus to Armor Class
+     */
+    record Ward(int acBonus) implements SpellKind {}
 }

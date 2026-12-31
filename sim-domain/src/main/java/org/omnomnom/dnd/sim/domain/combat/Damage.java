@@ -23,6 +23,40 @@ record Damage(List<Component> components, boolean critical) {
         return new Damage(List.of(new Component(type, amount)), false);
     }
 
+    /** It with {@code amount} taken off: off the first component, and what that has not got off the next. No component comes below 0. */
+    Damage less(int amount) {
+        if (amount == 0) {
+            return this;
+        }
+        List<Component> left = new ArrayList<>();
+        int still = amount;
+        for (Component component : components) {
+            int off = Math.min(still, component.amount());
+            left.add(new Component(component.type(), component.amount() - off));
+            still -= off;
+        }
+        return new Damage(left, critical);
+    }
+
+    static final Damage NONE = new Damage(List.of(), false);
+
+    /**
+     * What comes at a creature that has saved against it, or failed to.
+     *
+     * @param halfOnSuccess a success halves it; else a success avoids it
+     * @param evades the creature takes nothing where others take half, and half where others take it all (Evasion). Against damage
+     *     that a success avoids that is nothing
+     */
+    Damage afterSave(boolean saved, boolean halfOnSuccess, boolean evades) {
+        if (!halfOnSuccess) {
+            return saved ? NONE : this;
+        }
+        if (evades) {
+            return saved ? NONE : halved();
+        }
+        return saved ? halved() : this;
+    }
+
     /** What is left of it on a successful save for half: half of each component, rounded down. */
     Damage halved() {
         List<Component> half = new ArrayList<>();

@@ -7,9 +7,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.AttackRoutine;
@@ -17,11 +19,13 @@ import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
 import org.omnomnom.dnd.sim.domain.combat.Encounter;
 import org.omnomnom.dnd.sim.domain.combat.ExtraDamage;
+import org.omnomnom.dnd.sim.domain.combat.Limits;
 import org.omnomnom.dnd.sim.domain.combat.Rider;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction.Cost;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction.TargetState;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction.Usage;
+import org.omnomnom.dnd.sim.domain.combat.SpellMark;
 import org.omnomnom.dnd.sim.domain.combat.TurnApi;
 import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
@@ -39,6 +43,7 @@ import org.omnomnom.dnd.sim.domain.grid.Area;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
 import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
+import org.omnomnom.dnd.sim.testsupport.HalfSaves;
 import org.omnomnom.dnd.sim.testsupport.Walks;
 
 /**
@@ -77,12 +82,12 @@ class SaveActionPolicyTest {
     /** 45 ft east of the lair. */
     private static final Cell FAR = new Cell(19, 10);
 
-    private static final TurnPolicy POLICY = TacticalPolicy.DEFAULT;
+    private static final TurnPolicy POLICY = HalfSaves.told(TacticalPolicy.DEFAULT);
     /**
      * The same without the bonus for a target that this turn's attacks could finish. With the bonus a bystander with
      * hardly any Hit Points is always the creature the dragon goes for.
      */
-    private static final TurnPolicy NO_FINISH_BONUS = TacticalPolicy.create(new TacticsWeights(2, 1, 0.1, 0));
+    private static final TurnPolicy NO_FINISH_BONUS = HalfSaves.told(TacticalPolicy.create(new TacticsWeights(2, 1, 0.1, 0)));
 
     private static Dice flat(int amount) {
         return Dice.of(0, 1, amount);
@@ -104,7 +109,7 @@ class SaveActionPolicyTest {
      */
     private static SaveAction breath(int damage) {
         return new SaveAction(BREATH, Cost.ACTION, new Area.Cone(30), Ability.DEX, 15, flat(damage), DamageType.FIRE,
-                List.of(), false, false, new Usage.AtWill(), List.of(), null);
+                List.of(), false, false, new Usage.AtWill(), List.of(), null, null);
     }
 
     /** A bonus action: every opponent within 10 ft saves or takes a flat amount. */
@@ -114,32 +119,32 @@ class SaveActionPolicyTest {
 
     private static SaveAction named(SaveAction a, String name) {
         return new SaveAction(name, a.cost(), a.area(), a.save(), a.dc(), a.damage(), a.damageType(), a.extraDamage(),
-                a.halfOnSuccess(), a.immuneOnSuccess(), a.usage(), List.of(), null);
+                a.halfOnSuccess(), a.immuneOnSuccess(), a.usage(), List.of(), null, null);
     }
 
     private static SaveAction costing(SaveAction a, Cost cost) {
         return new SaveAction(a.name(), cost, a.area(), a.save(), a.dc(), a.damage(), a.damageType(), a.extraDamage(),
-                a.halfOnSuccess(), a.immuneOnSuccess(), a.usage(), List.of(), null);
+                a.halfOnSuccess(), a.immuneOnSuccess(), a.usage(), List.of(), null, null);
     }
 
     private static SaveAction over(SaveAction a, Area area) {
         return new SaveAction(a.name(), a.cost(), area, a.save(), a.dc(), a.damage(), a.damageType(), a.extraDamage(),
-                a.halfOnSuccess(), a.immuneOnSuccess(), a.usage(), List.of(), null);
+                a.halfOnSuccess(), a.immuneOnSuccess(), a.usage(), List.of(), null, null);
     }
 
     private static SaveAction limitedTo(SaveAction a, Usage usage) {
         return new SaveAction(a.name(), a.cost(), a.area(), a.save(), a.dc(), a.damage(), a.damageType(), a.extraDamage(),
-                a.halfOnSuccess(), a.immuneOnSuccess(), usage, List.of(), null);
+                a.halfOnSuccess(), a.immuneOnSuccess(), usage, List.of(), null, null);
     }
 
     private static SaveAction onASuccess(SaveAction a, boolean half, boolean immune) {
         return new SaveAction(a.name(), a.cost(), a.area(), a.save(), a.dc(), a.damage(), a.damageType(), a.extraDamage(),
-                half, immune, a.usage(), List.of(), null);
+                half, immune, a.usage(), List.of(), null, null);
     }
 
     private static SaveAction withExtra(SaveAction a, int coldDamage) {
         return new SaveAction(a.name(), a.cost(), a.area(), a.save(), a.dc(), a.damage(), a.damageType(),
-                List.of(new ExtraDamage(flat(coldDamage), DamageType.COLD)), a.halfOnSuccess(), a.immuneOnSuccess(), a.usage(), List.of(), null);
+                List.of(new ExtraDamage(flat(coldDamage), DamageType.COLD)), a.halfOnSuccess(), a.immuneOnSuccess(), a.usage(), List.of(), null, null);
     }
 
     /** A creature in the lair that moves 30 ft a turn, with these save actions and no attacks yet. */
@@ -239,6 +244,12 @@ class SaveActionPolicyTest {
         return log.of(CombatEvent.Move.class).stream().filter(m -> m.id().equals(DRAGON)).toList();
     }
 
+    /** Its walks before it does anything: where it goes to use its action, and not where it goes on to afterwards. */
+    private static List<CombatEvent.Move> movesToAct(EventLog log) {
+        List<CombatEvent> before = log.events().stream().takeWhile(event -> deed(event) == null).toList();
+        return moves(log).stream().filter(before::contains).toList();
+    }
+
     private static List<CombatEvent.AbilityUse> uses(EventLog log) {
         return log.of(CombatEvent.AbilityUse.class);
     }
@@ -322,6 +333,43 @@ class SaveActionPolicyTest {
         assertThat(second.hp()).isEqualTo(STURDY);
     }
 
+    /**
+     * A spell for two creatures goes at the two it is worth the most against: here those with the most Hit Points left of the
+     * 30 it does, wherever they stand. With a claw for 20 it is worth 15 and 10 against 10; with one aim it was 15.
+     */
+    @Test
+    void aSpellForTwoCreaturesGoesAtTheTwoItIsWorthTheMostAgainst() {
+        SaveAction bolts = over(breath(30), new Area.Single(120, 2)).cast(SpellMark.at(2));
+        Combatant weak = hero("h0", EAST, 5, FAILS);
+        Combatant second = hero("h1", FAR, 10, FAILS);
+        Combatant best = hero("h2", WEST);
+        EventLog log = round(dragon(49, bolts), weak, second, best);
+        assertThat(log.of(CombatEvent.SpellCast.class)).containsExactly(new CombatEvent.SpellCast(DRAGON, BREATH, 2, 2, 60, 40, 0));
+        assertThat(weak.hp()).isEqualTo(5);
+        assertThat(second.isConscious()).isFalse();
+        // The claw's half of 50 is as much as the two together, and one of them alone less.
+        assertThat(deeds(round(dragon(50, bolts), hero("h0", EAST, 5, FAILS), hero("h1", FAR, 10, FAILS), hero("h2", WEST)))).containsExactly(CLAW);
+    }
+
+    /** What makes a creature lose its next turn, or run, is worth that turn or two of them, as what keeps it from acting is. */
+    @Test
+    void aLostTurnAndAFlightAreWorthTheTurnsTheyTake() {
+        Rider grovel = new Rider(Set.of(), Rider.Until.END_OF_TARGET_TURN, null, Limits.NONE.compelling(Limits.Compulsion.GROVEL), null, false);
+        Rider flight = new Rider(Set.of(Condition.FRIGHTENED), Rider.Until.MINUTE, null, Limits.NONE.compelling(Limits.Compulsion.FLIGHT), null, false);
+        // The hero strikes for 50 and is expected to hit six times in ten: half of the 30 for one turn is 15, for two it is 30.
+        for (Map.Entry<Rider, Integer> worth : Map.of(grovel, 15, flight, 30).entrySet()) {
+            SaveAction word = new SaveAction("Word", Cost.ACTION, new Area.Single(60), Ability.DEX, 15, null, null, List.of(), false, false,
+                    new Usage.AtWill(), List.of(worth.getKey()), null, SpellMark.at(1));
+            assertThat(deeds(round(dragon(2 * worth.getValue() - 2, word), swordsman()))).containsExactly("Word");
+            assertThat(deeds(round(dragon(2 * worth.getValue(), word), swordsman()))).containsExactly(CLAW);
+        }
+    }
+
+    private static Combatant swordsman() {
+        return new Combatant(CombatantSpec.builder("h0", "h0", Side.PARTY, 5, AbilityScores.allTens(), 15, STURDY)
+                .saveBonuses(Map.of(Ability.DEX, FAILS)).attacks(List.of(claw(50))).position(EAST).build());
+    }
+
     @Test
     void anOpponentCountsForNoMoreThanTheHitPointsItHasLeft() {
         // 6 from the sturdy hero, and from the other no more than it has left: 9, 10 and 11 against the claw's 10.
@@ -372,8 +420,8 @@ class SaveActionPolicyTest {
     @Test
     void itAimsWhereTheAreaIsWorthTheMost() {
         // The lone hero to the west is listed first, so its cell is the first aim weighed; the two to the east are
-        // worth twice as much.
-        Combatant west = hero("west", WEST);
+        // worth twice as much. It stands 35 ft from them, more than any cone of 30 ft covers at once.
+        Combatant west = hero("west", new Cell(4, 10));
         Combatant east = hero("east", EAST);
         Combatant behindIt = hero("behind-it", FARTHER_EAST);
         EventLog log = round(dragon(2, breath(12)), west, east, behindIt);
@@ -384,10 +432,11 @@ class SaveActionPolicyTest {
 
     @Test
     void itAimsByWhatTheAreaIsWorthNotByHowManyItCatches() {
-        // Two heroes with 1 Hit Point each to the west are worth 2; one sturdy hero to the east is worth 6.
-        Combatant w1 = hero("w1", WEST, 1, FAILS);
-        Combatant w2 = hero("w2", new Cell(8, 10), 1, FAILS);
-        Combatant east = hero("east", EAST);
+        // Two heroes with 1 Hit Point each to the west are worth 2; one sturdy hero to the east is worth 6. No cone of
+        // 30 ft takes it together with either of them, 35 ft off.
+        Combatant w1 = hero("w1", new Cell(5, 10), 1, FAILS);
+        Combatant w2 = hero("w2", new Cell(4, 10), 1, FAILS);
+        Combatant east = hero("east", FARTHER_EAST);
         EventLog log = round(dragon(2, breath(12)), w1, w2, east);
         assertThat(uses(log)).containsExactly(breathed(1, 12));
         assertThat(east.hp()).isEqualTo(STURDY - 12);
@@ -396,9 +445,10 @@ class SaveActionPolicyTest {
 
     @Test
     void theFirstOfEquallyGoodAimsWins() {
+        // 40 ft apart, so that no cone of 30 ft takes both from anywhere.
         for (boolean westFirst : new boolean[] {true, false}) {
-            Combatant west = hero("west", WEST);
-            Combatant east = hero("east", EAST);
+            Combatant west = hero("west", new Cell(6, 10));
+            Combatant east = hero("east", new Cell(14, 10));
             Combatant dragon = dragon(2, breath(12));
             EventLog log = westFirst ? round(dragon, west, east) : round(dragon, east, west);
             assertThat(uses(log)).containsExactly(breathed(1, 12));
@@ -413,7 +463,7 @@ class SaveActionPolicyTest {
         // third stands due east and 75 ft away, far beyond the cone. Aimed at its cell, the cone catches the two.
         Combatant far = hero("far", new Cell(25, 10));
         EventLog log = round(dragon(2, breath(12)), hero("a", new Cell(13, 9)), hero("b", new Cell(13, 11)), far);
-        assertThat(moves(log)).isEmpty();
+        assertThat(movesToAct(log)).isEmpty();
         assertThat(uses(log)).containsExactly(breathed(2, 24));
         assertThat(far.hp()).isEqualTo(STURDY);
     }
@@ -464,7 +514,7 @@ class SaveActionPolicyTest {
             Combatant hero = hero("h0", FAR);
             EventLog log = round(dragon(2, over(breath(12), area)), hero);
             // From 45 ft away it comes 15 ft closer, though it could move 30 ft and its claw reaches only 10 ft.
-            assertThat(moves(log)).as("%s", area).containsExactly(Walks.straight(DRAGON, LAIR, new Cell(13, 10), 15));
+            assertThat(movesToAct(log)).as("%s", area).containsExactly(Walks.straight(DRAGON, LAIR, new Cell(13, 10), 15));
             assertThat(uses(log)).as("%s", area).containsExactly(breathed(1, 12));
             assertThat(hero.hp()).as("%s", area).isEqualTo(STURDY - 12);
         }
@@ -472,10 +522,10 @@ class SaveActionPolicyTest {
 
     @Test
     void fromOutOfReachTheActionIsValuedAgainstItsTargetAlone() {
-        // Two heroes side by side, 45 ft away. Once close the breath would catch both (12 expected), but from where
-        // the dragon stands it counts only its target (6 expected), less than the 10 of a rock: it goes in to claw, and
+        // Two heroes 45 ft away and 40 ft apart, so that the breath can catch only one of them from anywhere. From where the
+        // dragon stands it counts its target alone (6 expected), less than the 10 of a rock: it goes in to claw, and
         // since its claw cannot reach this turn it throws the rock.
-        EventLog log = round(clawOrRockDragon(20, breath(12)), hero("h0", FAR), hero("h1", new Cell(19, 11)));
+        EventLog log = round(clawOrRockDragon(20, breath(12)), hero("h0", FAR), hero("h1", new Cell(19, 18)));
         assertThat(moves(log)).containsExactly(Walks.straight(DRAGON, LAIR, new Cell(16, 10), 30));
         assertThat(deeds(log)).containsExactly(ROCK);
     }
@@ -487,13 +537,45 @@ class SaveActionPolicyTest {
         assertThat(deeds(round(clawOrRockDragon(20, breath(30)), hero("h0", FAR, 5, FAILS)))).containsExactly(ROCK);
     }
 
+    // ---- and after it ----------------------------------------------------------------------------
+
+    /** With its action it does the same 45 ft away, by a breath or by a spell; after either it walks its 30 ft for its next turn. */
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void afterASpellOrABreathItClosesInForItsNextTurn(boolean spell) {
+        SaveAction storm = over(breath(12), new Area.Sphere(20, 300));
+        EventLog log = round(dragon(20, spell ? storm.cast(SpellMark.at(4)) : storm), hero("h0", FAR));
+        assertThat(moves(log)).extracting(CombatEvent.Move::costFt).containsExactly(30);
+        assertThat(log.of(CombatEvent.SpellCast.class)).hasSize(spell ? 1 : 0);
+        assertThat(uses(log)).hasSize(spell ? 0 : 1);
+    }
+
+    /** It wanted the wounded one to the east, and has felled that one: the one to walk up to is the one to the west. */
+    @Test
+    void afterASpellItClosesInOnOneThatStillStands() {
+        SaveAction bolt = over(breath(12), new Area.Single(300)).cast(SpellMark.at(2));
+        Combatant wounded = hero("wounded", FAR, 12, FAILS);
+        EventLog log = round(dragon(20, bolt), wounded, hero("sturdy", new Cell(1, 10)));
+        assertThat(wounded.isConscious()).isFalse();
+        assertThat(moves(log)).containsExactly(Walks.straight(DRAGON, LAIR, new Cell(4, 10), 30));
+    }
+
+    /** With nobody left to walk up to it stays. */
+    @Test
+    void afterASpellThatFellsTheLastItStays() {
+        SaveAction bolt = over(breath(12), new Area.Single(300)).cast(SpellMark.at(2));
+        EventLog log = round(dragon(20, bolt), hero("wounded", FAR, 5, FAILS));
+        assertThat(log.of(CombatEvent.SpellCast.class)).hasSize(1);
+        assertThat(moves(log)).isEmpty();
+    }
+
     // ---- against attacks that it will not make -------------------------------------------------
 
     /** 45 ft away the claw reaches nobody this turn, however much it would do: any breath is better than none. */
     @Test
     void anAttackThatIsNotMadeIsWorthNothing() {
         EventLog log = round(dragon(200, breath(2)), hero("h0", FAR));
-        assertThat(moves(log)).containsExactly(Walks.straight(DRAGON, LAIR, new Cell(13, 10), 15));
+        assertThat(movesToAct(log)).containsExactly(Walks.straight(DRAGON, LAIR, new Cell(13, 10), 15));
         assertThat(deeds(log)).containsExactly(BREATH);
         assertThat(deeds(round(dragon(200, breath(2)), hero("h0", new Cell(18, 10))))).as("5 ft nearer").containsExactly(CLAW);
     }
@@ -574,10 +656,11 @@ class SaveActionPolicyTest {
     @Test
     void whenItCannotBringAnyoneIntoTheAreaItAttacksInstead() {
         // 100 ft away: two turns of moving before the cone reaches. The breath is worth more than an attack (15
-        // against 10), so the dragon closes in for it each turn, and throws a rock while it cannot use it.
+        // against 10), so the dragon closes in for it each turn, and throws a rock while it cannot use it. After the breath it
+        // walks on with the 20 ft it has left.
         EventLog log = fight(3, POLICY, clawOrRockDragon(20, breath(30)), hero("h0", new Cell(30, 10)));
         assertThat(deeds(log)).containsExactly(ROCK, ROCK, BREATH);
-        assertThat(moves(log)).extracting(CombatEvent.Move::costFt).containsExactly(30, 30, 10);
+        assertThat(moves(log)).extracting(CombatEvent.Move::costFt).containsExactly(30, 30, 10, 20);
     }
 
     @Test
@@ -651,7 +734,7 @@ class SaveActionPolicyTest {
         // deal 15, against the claw's 10.
         Combatant hero = hero("h0", new Cell(17, 10));
         EventLog log = round(dragon(20, breath(30)), hero);
-        assertThat(moves(log)).containsExactly(Walks.straight(DRAGON, LAIR, new Cell(11, 10), 5));
+        assertThat(movesToAct(log)).containsExactly(Walks.straight(DRAGON, LAIR, new Cell(11, 10), 5));
         assertThat(uses(log)).containsExactly(breathed(1, 30));
     }
 
@@ -659,12 +742,14 @@ class SaveActionPolicyTest {
     void whatItCatchesFromWhereItStandsIsItsValueEvenWhenItsTargetAloneWouldBeWorthMore() {
         // The breath is expected to deal 15 to a creature. The hero in the cone has only 11 Hit Points, still more
         // than the claw's 10. The wounded hero the dragon would go for, 50 ft to the west, has 100 and would be worth
-        // the full 15, but what the cone catches from where the dragon stands is what counts.
+        // the full 15, but what the cone catches from where the dragon stands is what counts. The dragon moves only
+        // 15 ft, so there is no place from which it could catch that one this turn.
         Combatant target = hero("target", new Cell(0, 10));
         target.takeDamage(900);
         Combatant near = hero("near", FARTHER_EAST, 11, FAILS);
-        EventLog log = round(dragon(20, breath(30)), target, near);
-        assertThat(moves(log)).isEmpty();
+        Combatant dragon = new Combatant(dragonSpec(breath(30)).attacks(List.of(claw(20))).speedFt(15).build());
+        EventLog log = round(dragon, target, near);
+        assertThat(movesToAct(log)).isEmpty();
         assertThat(uses(log)).extracting(CombatEvent.AbilityUse::targets).containsExactly(1);
         assertThat(near.isConscious()).isFalse();
         assertThat(target.hp()).isEqualTo(STURDY - 900);
@@ -693,26 +778,27 @@ class SaveActionPolicyTest {
         Combatant dragon = dragon(20, breath(12));
         EventLog log = round(dragon, target, hero("h0", new Cell(16, 10)), hero("h1", new Cell(16, 11)));
 
-        assertThat(moves(log)).isEmpty();
-        assertThat(dragon.position()).isEqualTo(LAIR);
+        assertThat(movesToAct(log)).isEmpty();
         assertThat(deeds(log)).containsExactly(BREATH);
         assertThat(uses(log)).containsExactly(breathed(2, 24));
         assertThat(target.hp()).isEqualTo(STURDY / 2);
+        // Then it walks on: of those it could come at it goes for the pair's nearer one, 10 ft off for its claw.
+        assertThat(moves(log)).hasSize(1);
     }
 
     @Test
     void afterClosingInItAimsWhereTheAreaIsWorthTheMostFromThere() {
         // A burst of 5 ft radius on a point within 30 ft, and nobody within 30 ft. The dragon goes for the wounded
-        // hero, 45 ft to the east. From where that takes it the pair to the south-east can be aimed at too, and a
-        // burst on either of them catches both.
+        // hero, 45 ft to the east. 15 ft nearer, the pair to the south-east can be aimed at too, and a burst on
+        // either of them catches both.
         SaveAction burst = over(breath(12), new Area.Sphere(5, 30));
         Combatant target = hero("target", FAR);
         target.takeDamage(STURDY / 2);
-        Combatant x = hero("x", new Cell(18, 13));
-        Combatant y = hero("y", new Cell(18, 14));
+        Combatant x = hero("x", new Cell(19, 13));
+        Combatant y = hero("y", new Cell(19, 14));
         EventLog log = round(dragon(2, burst), target, x, y);
 
-        assertThat(moves(log)).containsExactly(Walks.straight(DRAGON, LAIR, new Cell(13, 10), 15));
+        assertThat(movesToAct(log)).containsExactly(Walks.straight(DRAGON, LAIR, new Cell(13, 10), 15));
         assertThat(uses(log)).containsExactly(breathed(2, 24));
         assertThat(target.hp()).isEqualTo(STURDY / 2);
         assertThat(List.of(x, y)).allSatisfy(h -> assertThat(h.hp()).isEqualTo(STURDY - 12));
@@ -726,13 +812,13 @@ class SaveActionPolicyTest {
         // claw's 10, and does not survive it.
         SaveAction once = limitedTo(breath(30), new Usage.PerDay(1));
         Combatant near = hero("near", EAST, 12, FAILS);
-        EventLog log = fight(3, POLICY, dragon(20, once), near, hero("far", FAR));
+        EventLog log = fight(3, POLICY, dragon(20, once), near, hero("far", new Cell(25, 10)));
         assertThat(near.isConscious()).isFalse();
-        // The other hero is 45 ft away. Were the spent breath still weighed, the dragon would first come within the
-        // cone's 30 ft for it, and go on from there: two moves on the second turn. It goes straight in, with a Dash
-        // that brings the hero within reach of the claw for the third turn.
+        // After the breath the dragon walks on towards the other hero, who is then 45 ft away. Were the spent breath still
+        // weighed, it would first come within the cone's 30 ft for it, and go on from there: two moves on the second turn. It goes
+        // straight in, with a Dash that brings the hero within reach of the claw for the third turn.
         assertThat(deeds(log)).containsExactly(BREATH, CLAW);
-        assertThat(moves(log)).extracting(CombatEvent.Move::costFt).containsExactly(35);
+        assertThat(moves(log)).extracting(CombatEvent.Move::costFt).containsExactly(30, 35);
     }
 
     @Test
@@ -825,7 +911,7 @@ class SaveActionPolicyTest {
 
     private static SaveAction asking(SaveAction a, TargetState needs) {
         return new SaveAction(a.name(), a.cost(), a.area(), a.save(), a.dc(), a.damage(), a.damageType(), a.extraDamage(),
-                a.halfOnSuccess(), a.immuneOnSuccess(), a.usage(), a.onFail(), needs);
+                a.halfOnSuccess(), a.immuneOnSuccess(), a.usage(), a.onFail(), needs, null);
     }
 
     /** "One creature within 5 feet that has the Prone condition": the claw comes first, so what it knocks down is trampled at once. */

@@ -1,6 +1,9 @@
 package org.omnomnom.dnd.sim.domain.content.feature;
 
 import java.util.List;
+import org.omnomnom.dnd.sim.domain.combat.AddedDamage;
+import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
+import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.ExtraDamage;
 import org.omnomnom.dnd.sim.domain.combat.Feature;
 import org.omnomnom.dnd.sim.domain.combat.OnHitContext;
@@ -23,14 +26,24 @@ public final class ColossusSlayerFeature implements Feature {
 
     @Override
     public List<ExtraDamage> onHit(OnHitContext ctx) {
-        if (usedThisTurn) {
-            return List.of();
-        }
-        // Only a target already missing Hit Points qualifies.
-        if (ctx.target().hp() >= ctx.target().maxHp()) {
+        if (usedThisTurn || !isFor(ctx.target())) {
             return List.of();
         }
         usedThisTurn = true;
-        return List.of(new ExtraDamage(Dice.of(1, 8), ctx.weapon().damageType()));
+        return List.of(dealtWith(ctx.weapon()));
+    }
+
+    @Override
+    public List<AddedDamage> addsOnItsTurn(Combatant self, AttackProfile weapon, Combatant target) {
+        return isFor(target) ? List.of(AddedDamage.onceATurn(dealtWith(weapon))) : List.of();
+    }
+
+    /** Only a target already missing Hit Points qualifies. */
+    private static boolean isFor(Combatant target) {
+        return target.hp() < target.maxHp();
+    }
+
+    private static ExtraDamage dealtWith(AttackProfile weapon) {
+        return new ExtraDamage(Dice.of(1, 8), weapon.damageType());
     }
 }

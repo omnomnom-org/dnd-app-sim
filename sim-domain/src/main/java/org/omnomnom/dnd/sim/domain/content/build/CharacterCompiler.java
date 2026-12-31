@@ -9,6 +9,7 @@ import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
+import org.omnomnom.dnd.sim.domain.combat.ExtraDamage;
 import org.omnomnom.dnd.sim.domain.combat.FeatureFactory;
 import org.omnomnom.dnd.sim.domain.combat.Recharge;
 import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
@@ -18,21 +19,36 @@ import org.omnomnom.dnd.sim.domain.content.ClassInfo;
 import org.omnomnom.dnd.sim.domain.content.equipment.ArmorInfo;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponInfo;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponProperty;
+import org.omnomnom.dnd.sim.domain.content.feature.AdvantageOnInitiativeFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.AuraOfProtectionFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.ColossusSlayerFeature;
+import org.omnomnom.dnd.sim.domain.content.feature.CunningActionFeature;
+import org.omnomnom.dnd.sim.domain.content.feature.DangerSenseFeature;
+import org.omnomnom.dnd.sim.domain.content.feature.DeflectAttacksFeature;
+import org.omnomnom.dnd.sim.domain.content.feature.DisciplinedSurvivorFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.DivineSmiteFeature;
+import org.omnomnom.dnd.sim.domain.content.feature.EvasionFeature;
+import org.omnomnom.dnd.sim.domain.content.feature.FrenzyFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.GreatWeaponFightingFeature;
+import org.omnomnom.dnd.sim.domain.content.feature.IndomitableFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.MartialArtsFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.PreciseHunterFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.RageFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.RecklessAttackFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.RelentlessHunterFeature;
+import org.omnomnom.dnd.sim.domain.content.feature.RelentlessRageFeature;
+import org.omnomnom.dnd.sim.domain.content.feature.SelfRestorationFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.SneakAttackFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.SteadyAimFeature;
+import org.omnomnom.dnd.sim.domain.content.feature.StudiedAttacksFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.StunningStrikeFeature;
+import org.omnomnom.dnd.sim.domain.content.feature.UncannyDodgeFeature;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
+import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.CoreRules;
+import org.omnomnom.dnd.sim.domain.core.DamageType;
+import org.omnomnom.dnd.sim.domain.core.Tiers;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
 
 /**
@@ -59,10 +75,73 @@ public final class CharacterCompiler {
     private static final String HEIGHTENED_FOCUS = "monk-heightened-focus";
     /** Seed: "As a Bonus Action, you give yourself Advantage on your next attack roll on the current turn." */
     private static final String STEADY_AIM = "rogue-steady-aim";
+    /** Seed: "you can take one of the following actions as a Bonus Action: Dash, Disengage, or Hide". */
+    private static final String CUNNING_ACTION = "rogue-cunning-action";
+    /** Seed: "You can take the Disengage action as a Bonus Action", "You can take the Dash action as a Bonus Action". */
+    private static final String MONKS_FOCUS = "monk-monks-focus";
+    /** Seed: "you can take a Reaction to halve the attack's damage against you". */
+    private static final String UNCANNY_DODGE = "rogue-uncanny-dodge";
+    /** Seed: "you instead take no damage if you succeed on the saving throw and only half damage if you fail". */
+    private static final String ROGUE_EVASION = "rogue-evasion";
+    private static final String MONK_EVASION = "monk-evasion";
+    /** Seed: "you can take a Reaction to reduce the attack's total damage against you". */
+    private static final String DEFLECT_ATTACKS = "monk-deflect-attacks";
+    /** Seed: "You can now use your Deflect Attacks feature against attacks that deal any damage type". */
+    private static final String DEFLECT_ENERGY = "monk-deflect-energy";
+    /** Seed: "You have Advantage on Dexterity saving throws unless you have the Incapacitated condition." */
+    private static final String DANGER_SENSE = "barbarian-danger-sense";
+    /** Seed: "If you drop to 0 Hit Points while your Rage is active and don't die outright, you can make a DC 10 Constitution saving throw." */
+    private static final String RELENTLESS_RAGE = "barbarian-relentless-rage";
+    /** Seed: "If you fail a saving throw, you can reroll it with a bonus equal to your Fighter level." */
+    private static final String INDOMITABLE = "fighter-indomitable";
+    /** Seed: "If you make an attack roll against a creature and miss, you have Advantage on your next attack roll against that creature". */
+    private static final String STUDIED_ATTACKS = "fighter-studied-attacks";
+    /** Seed: "You gain proficiency in Wisdom and Charisma saving throws." */
+    private static final String SLIPPERY_MIND = "rogue-slippery-mind";
+    /** Seed: "proficiency in all saving throws", and "you can expend 1 Focus Point to reroll" one that failed. */
+    private static final String DISCIPLINED_SURVIVOR = "monk-disciplined-survivor";
     /** Seed: "Taking damage can't break your Concentration on Hunter's Mark." */
     private static final String RELENTLESS_HUNTER = "ranger-relentless-hunter";
     /** Seed: "You have Advantage on attack rolls against the creature currently marked by your Hunter's Mark." */
     private static final String PRECISE_HUNTER = "ranger-precise-hunter";
+    /** The Berserker's level 3 feature: extra dice with a hit of each turn on which it attacks recklessly in a Rage. */
+    private static final String FRENZY = "berserker-frenzy";
+    /** Seed: "you can decide to attack recklessly". */
+    private static final String RECKLESS_ATTACK = "barbarian-reckless-attack";
+    /** Seed: "your Rage is so fierce that it now lasts for 10 minutes without you needing to do anything to extend it". */
+    private static final String PERSISTENT_RAGE = "barbarian-persistent-rage";
+    /** Seed, Hunter's Prey: "Colossus Slayer. Your tenacity can wear down even the most resilient foes." */
+    private static final String HUNTERS_PREY = "hunter-hunters-prey";
+    private static final String HUNTER = "hunter";
+    /** Seed: "You and your allies in the aura gain a bonus to saving throws equal to your Charisma modifier". */
+    private static final String AURA_OF_PROTECTION = "paladin-aura-of-protection";
+    /** Seed: "you can expend 1 Focus Point to attempt a stunning strike". */
+    private static final String STUNNING_STRIKE = "monk-stunning-strike";
+    /** Seed: "You have Immunity to the Charmed and Frightened conditions while your Rage is active." */
+    private static final String MINDLESS_RAGE = "berserker-mindless-rage";
+    private static final String BERSERKER = "path-of-the-berserker";
+    /** Seed: "Your instincts are so honed that you have Advantage on Initiative rolls." */
+    private static final String FERAL_INSTINCT = "barbarian-feral-instinct";
+    /** Seed: "you have Advantage on Initiative rolls and Strength (Athletics) checks." */
+    private static final String REMARKABLE_ATHLETE = "champion-remarkable-athlete";
+    /** Seed: "You and your allies have Immunity to the Frightened condition while in your Aura of Protection." */
+    private static final String AURA_OF_COURAGE = "paladin-aura-of-courage";
+    /** Seed: "You and your allies have Immunity to the Charmed condition while in your Aura of Protection." */
+    private static final String AURA_OF_DEVOTION = "devotion-aura-of-devotion";
+    /** Seed: "Whenever you deal damage with your Unarmed Strike, it can deal your choice of Force damage or its normal damage type." */
+    private static final String EMPOWERED_STRIKES = "monk-empowered-strikes";
+    /** Seed: "you can remove one of the following conditions from yourself at the end of each of your turns". */
+    private static final String SELF_RESTORATION = "monk-self-restoration";
+    /** Seed: "Your speed increases by 10 feet while you aren't wearing Heavy armor." */
+    private static final String FAST_MOVEMENT = "barbarian-fast-movement";
+    /** Seed: "Your Speed increases by 10 feet while you aren't wearing Heavy armor." */
+    private static final String ROVING = "ranger-roving";
+    /** What Fast Movement and Roving add to a Speed. */
+    private static final int OUT_OF_HEAVY_ARMOR_SPEED_FT = 10;
+    /** The paladin feature that gives every hit with a Melee weapon more damage ({@link #RADIANT_STRIKE}). */
+    private static final String RADIANT_STRIKES = "paladin-radiant-strikes";
+    /** Seed: "When you hit a target with an attack roll using a Melee weapon or an Unarmed Strike, the target takes an extra 1d8 Radiant damage." */
+    private static final ExtraDamage RADIANT_STRIKE = new ExtraDamage(Dice.of(1, 8), DamageType.RADIANT);
     /** The paladin feature that makes one Divine Smite a day free: "you can cast it without expending a spell slot". */
     private static final String PALADINS_SMITE = "paladin-paladins-smite";
 
@@ -96,7 +175,8 @@ public final class CharacterCompiler {
         if (spec.fightingStyle() != null && doesSomething(spec.fightingStyle(), spec)) {
             styles.add(spec.fightingStyle());
         }
-        if (hasSecondFightingStyle(spec.classInfo(), spec.subclass(), spec.level())) {
+        ClassLevel of = spec.classLevel();
+        if (hasSecondFightingStyle(of.classInfo(), of.subclass(), of.level())) {
             nextStyle(styles, spec.weapon(), spec.twoHanded(), spec.armor() != null).ifPresent(styles::add);
         }
         return styles;
@@ -104,7 +184,7 @@ public final class CharacterCompiler {
 
     /** Whether a hero of this class and subclass has a second Fighting Style at the level: the Champion's, from the level the seed gives. */
     public static boolean hasSecondFightingStyle(ClassInfo classInfo, String subclass, int level) {
-        return CHAMPION.equals(subclass) && classInfo.hasFeature(ADDITIONAL_FIGHTING_STYLE, level);
+        return new ClassLevel(classInfo, subclass, level).has(CHAMPION, ADDITIONAL_FIGHTING_STYLE);
     }
 
     /**
@@ -152,6 +232,21 @@ public final class CharacterCompiler {
     public static int speedFt(ArmorInfo armor, AbilityScores abilities) {
         boolean tooHeavy = armor != null && armor.isTooHeavyFor(abilities.get(Ability.STR));
         return tooHeavy ? BASE_SPEED_FT - TOO_HEAVY_ARMOR_SPEED_PENALTY_FT : BASE_SPEED_FT;
+    }
+
+    /**
+     * The build's Speed: that of its armor ({@link #speedFt(ArmorInfo, AbilityScores)}) and what its class adds. Unarmored
+     * Movement adds what the monk's table gives for its level "while you aren't wearing armor or wielding a Shield"; Fast
+     * Movement and Roving add 10 feet out of Heavy armor.
+     */
+    public static int speedFt(BuildSpec spec) {
+        int speedFt = speedFt(spec.armor(), spec.abilities());
+        if (spec.armor() == null && !spec.shield()) {
+            speedFt += spec.progression().unarmoredMovementFt();
+        }
+        boolean inHeavyArmor = spec.armor() != null && spec.armor().category() == ArmorInfo.Category.HEAVY;
+        boolean fast = spec.classLevel().has(FAST_MOVEMENT) || spec.classLevel().has(ROVING);
+        return fast && !inHeavyArmor ? speedFt + OUT_OF_HEAVY_ARMOR_SPEED_FT : speedFt;
     }
 
     /** The ability used for the main weapon's attack and damage (Str, Dex, or the better for Finesse). */
@@ -216,14 +311,16 @@ public final class CharacterCompiler {
         int critRange = critRange(spec);
 
         AttackKind kind = hold == AttackProfile.Hold.THROWN ? AttackKind.RANGED : weapon.range();
+        boolean radiant = weapon.range() == AttackKind.MELEE && spec.classLevel().has(RADIANT_STRIKES);
+        boolean empowered = WeaponInfo.UNARMED_STRIKE.equals(weapon.name()) && spec.classLevel().has(EMPOWERED_STRIKES);
         boolean melee = kind == AttackKind.MELEE;
         Integer reach = melee ? meleeReachFt(weapon) : null;
         return new AttackProfile(
                 weapon.name(), kind, reach,
                 melee ? null : weapon.rangeNormalFt(),
                 melee ? null : weapon.rangeLongFt(),
-                toHit, damage, weapon.damageType(), List.of(), critRange, weapon.has(WeaponProperty.FINESSE), List.of(),
-                null, List.of(), new AttackProfile.Wielding(ability, hold));
+                toHit, damage, weapon.damageType(), radiant ? List.of(RADIANT_STRIKE) : List.of(), critRange, weapon.has(WeaponProperty.FINESSE), List.of(),
+                null, List.of(), new AttackProfile.Wielding(ability, hold, empowered ? DamageType.FORCE : null), null);
     }
 
     /**
@@ -231,13 +328,11 @@ public final class CharacterCompiler {
      * from the level of Superior Critical, both levels as the seed gives them.
      */
     private static int critRange(BuildSpec spec) {
-        if (!CHAMPION.equals(spec.subclass())) {
-            return AttackProfile.DEFAULT_CRIT_RANGE;
-        }
-        if (spec.classInfo().hasFeature(SUPERIOR_CRITICAL, spec.level())) {
+        ClassLevel of = spec.classLevel();
+        if (of.has(CHAMPION, SUPERIOR_CRITICAL)) {
             return 18;
         }
-        return spec.classInfo().hasFeature(IMPROVED_CRITICAL, spec.level()) ? 19 : AttackProfile.DEFAULT_CRIT_RANGE;
+        return of.has(CHAMPION, IMPROVED_CRITICAL) ? 19 : AttackProfile.DEFAULT_CRIT_RANGE;
     }
 
     private static int meleeReachFt(WeaponInfo weapon) {
@@ -258,6 +353,7 @@ public final class CharacterCompiler {
         Granted granted = new Granted();
         switch (spec.classInfo().slug()) {
             case "barbarian" -> grantBarbarian(spec, granted);
+            case "fighter" -> grantFighter(spec, granted);
             case "rogue" -> grantRogue(spec, granted);
             case "ranger" -> grantRanger(spec, granted);
             case "paladin" -> grantPaladin(spec, granted);
@@ -273,75 +369,163 @@ public final class CharacterCompiler {
     }
 
     private static void grantBarbarian(BuildSpec spec, Granted granted) {
+        ClassLevel of = spec.classLevel();
         BuildProgression p = spec.progression();
         if (p.rageUses() > 0) {
             granted.resources.add(new ResourceSpec(ResourceIds.RAGE, p.rageUses(), Recharge.of(1), Recharge.FULL));
             int bonus = p.rageDamageBonus();
-            boolean persistent = spec.level() >= 15; // Persistent Rage
-            granted.features.add(() -> new RageFeature(bonus, persistent));
+            boolean persistent = of.has(PERSISTENT_RAGE);
+            boolean mindless = of.has(BERSERKER, MINDLESS_RAGE);
+            granted.features.add(() -> new RageFeature(bonus, persistent, mindless));
         }
-        if (spec.level() >= 2) {
-            granted.features.add(RecklessAttackFeature::new); // Reckless Attack at level 2
+        if (of.has(RECKLESS_ATTACK)) {
+            granted.features.add(RecklessAttackFeature::new);
+        }
+        if (of.has(BERSERKER, FRENZY)) {
+            int dice = p.rageDamageBonus();
+            granted.features.add(() -> new FrenzyFeature(dice));
+        }
+        if (of.has(DANGER_SENSE)) {
+            granted.features.add(DangerSenseFeature::new);
+        }
+        if (of.has(FERAL_INSTINCT)) {
+            granted.features.add(() -> new AdvantageOnInitiativeFeature("feral-instinct"));
+        }
+        if (of.has(RELENTLESS_RAGE)) {
+            granted.resources.add(new ResourceSpec(
+                    ResourceIds.RELENTLESS_RAGE, ResourceIds.RELENTLESS_RAGE_USES, Recharge.FULL, Recharge.FULL));
+            granted.features.add(() -> new RelentlessRageFeature(of.level()));
+        }
+    }
+
+    /**
+     * A Champion's Remarkable Athlete, Indomitable and Studied Attacks. The seed of the second: "twice before a Long Rest starting at level 13 and three times before a
+     * Long Rest starting at level 17". The seed has these two levels in that text only, not as features or table columns.
+     */
+    private static void grantFighter(BuildSpec spec, Granted granted) {
+        ClassLevel of = spec.classLevel();
+        if (of.has(CHAMPION, REMARKABLE_ATHLETE)) {
+            granted.features.add(() -> new AdvantageOnInitiativeFeature("remarkable-athlete"));
+        }
+        if (of.has(INDOMITABLE)) {
+            int uses = Tiers.pick(of.level(), 1, Tiers.from(13, 2), Tiers.from(17, 3));
+            granted.resources.add(ResourceSpec.longRest(ResourceIds.INDOMITABLE, uses));
+            granted.features.add(() -> new IndomitableFeature(of.level()));
+        }
+        if (of.has(STUDIED_ATTACKS)) {
+            granted.features.add(StudiedAttacksFeature::new);
         }
     }
 
     private static void grantRogue(BuildSpec spec, Granted granted) {
+        ClassLevel of = spec.classLevel();
         int dice = spec.progression().sneakAttackDice();
         if (dice > 0) {
             granted.features.add(() -> new SneakAttackFeature(dice));
         }
-        if (spec.classInfo().hasFeature(STEADY_AIM, spec.level())) {
+        if (of.has(STEADY_AIM)) {
             granted.features.add(SteadyAimFeature::new);
+        }
+        if (of.has(CUNNING_ACTION)) {
+            granted.features.add(() -> new CunningActionFeature(true));
+        }
+        if (of.has(UNCANNY_DODGE)) {
+            granted.features.add(UncannyDodgeFeature::new);
+        }
+        if (of.has(ROGUE_EVASION)) {
+            granted.features.add(EvasionFeature::new);
         }
     }
 
-    /** Favored Enemy grants free Hunter's Mark casts (uses = proficiency bonus); two later features ride on the mark. */
+    /** Favored Enemy grants free Hunter's Mark casts, as many as the ranger's table says; later features ride on the mark. */
     private static void grantRanger(BuildSpec spec, Granted granted) {
-        granted.resources.add(new ResourceSpec(ResourceIds.HUNTERS_MARK, CoreRules.proficiencyBonus(spec.level()), null, Recharge.FULL));
-        // Hunter subclass (level 3): Hunter's Prey - Colossus Slayer.
-        if ("hunter".equals(spec.subclass()) && spec.level() >= 3) {
+        ClassLevel of = spec.classLevel();
+        int marks = spec.progression().favoredEnemyUses();
+        granted.resources.add(new ResourceSpec(ResourceIds.HUNTERS_MARK, marks, null, Recharge.FULL));
+        if (of.has(HUNTER, HUNTERS_PREY)) {
             granted.features.add(ColossusSlayerFeature::new);
         }
-        if (spec.classInfo().hasFeature(RELENTLESS_HUNTER, spec.level())) {
+        if (of.has(RELENTLESS_HUNTER)) {
             granted.features.add(RelentlessHunterFeature::new);
         }
-        if (spec.classInfo().hasFeature(PRECISE_HUNTER, spec.level())) {
+        if (of.has(PRECISE_HUNTER)) {
             granted.features.add(PreciseHunterFeature::new);
         }
     }
 
     private static void grantPaladin(BuildSpec spec, Granted granted) {
-        // Divine Smite (a spell cast on a melee hit, for the Bonus Action and a slot) once it has slots, and from the
-        // level of Paladin's Smite the one cast a day that expends no slot.
-        if (spec.spellcasting() != null && !spec.spellcasting().slots().isEmpty()) {
+        ClassLevel of = spec.classLevel();
+        // Divine Smite (a spell cast on a melee hit, for the Bonus Action and a slot) comes with Paladin's Smite, which
+        // has it always prepared and gives one cast a day that expends no slot. At level 1 the two spells a paladin
+        // prepares are those of CasterPackages.paladinSpellcasting.
+        if (of.has(PALADINS_SMITE) && spec.spellcasting() != null && !spec.spellcasting().slots().isEmpty()) {
             granted.features.add(DivineSmiteFeature::new);
-            if (spec.classInfo().hasFeature(PALADINS_SMITE, spec.level())) {
-                granted.resources.add(ResourceSpec.longRest(ResourceIds.FREE_DIVINE_SMITE, 1));
-            }
+            granted.resources.add(ResourceSpec.longRest(ResourceIds.FREE_DIVINE_SMITE, 1));
         }
-        // Lay on Hands: a healing pool of 5 HP per level (a Bonus Action to spend).
-        granted.resources.add(new ResourceSpec(ResourceIds.LAY_ON_HANDS, 5 * spec.level(), null, Recharge.FULL));
-        // Aura of Protection comes online at level 6.
-        if (spec.level() >= 6) {
-            granted.features.add(AuraOfProtectionFeature::new);
+        // Lay on Hands (a Bonus Action to spend). The seed, in its text only: "five times your Paladin level".
+        granted.resources.add(new ResourceSpec(ResourceIds.LAY_ON_HANDS, 5 * of.level(), null, Recharge.FULL));
+        if (of.has(AURA_OF_PROTECTION)) {
+            Set<Condition> keepsOff = auraKeepsOff(of);
+            granted.features.add(() -> new AuraOfProtectionFeature(keepsOff));
         }
+    }
+
+    /** The conditions that the paladin's aura keeps from whoever is in it: Charmed, by its oath, and Frightened. */
+    private static Set<Condition> auraKeepsOff(ClassLevel of) {
+        Set<Condition> all = EnumSet.noneOf(Condition.class);
+        if (of.has("oath-of-devotion", AURA_OF_DEVOTION)) {
+            all.add(Condition.CHARMED);
+        }
+        if (of.has(AURA_OF_COURAGE)) {
+            all.add(Condition.FRIGHTENED);
+        }
+        return all;
     }
 
     /**
      * Martial Arts (free bonus unarmed strike; Flurry of Blows makes two strikes, three from the level of Heightened
-     * Focus) and, from level 2, Focus Points fuelling Stunning Strike (available once the monk can make two attacks,
-     * at 5). Uncanny Metabolism (level 2, once a day: at Initiative all expended Focus Points back, and Hit Points with them) is
-     * not played: with a Short Rest before every fight of a day no point is expended when Initiative is rolled.
+     * Focus) and, with Monk's Focus, Focus Points (the seed's Focus Points column gives as many as the monk has levels)
+     * that fuel Stunning Strike. Uncanny Metabolism (level 2, once a day: at Initiative all expended Focus Points back, and Hit
+     * Points with them) is not played: with a Short Rest before every fight of a day no point is expended when Initiative
+     * is rolled.
      */
     private static void grantMonk(BuildSpec spec, Granted granted) {
-        int flurryStrikes = spec.classInfo().hasFeature(HEIGHTENED_FOCUS, spec.level()) ? 3 : 2;
+        ClassLevel of = spec.classLevel();
+        int flurryStrikes = of.has(HEIGHTENED_FOCUS) ? 3 : 2;
         granted.features.add(() -> new MartialArtsFeature(flurryStrikes));
-        if (spec.level() >= 2) {
-            granted.resources.add(new ResourceSpec(ResourceIds.FOCUS, spec.level(), Recharge.FULL, Recharge.FULL));
+        if (of.has(MONKS_FOCUS)) {
+            granted.resources.add(new ResourceSpec(ResourceIds.FOCUS, of.level(), Recharge.FULL, Recharge.FULL));
+            granted.features.add(() -> new CunningActionFeature(true));
         }
-        if (spec.level() >= 5) {
+        if (of.has(STUNNING_STRIKE)) {
             granted.features.add(StunningStrikeFeature::new);
         }
+        if (of.has(DEFLECT_ATTACKS)) {
+            boolean anyType = of.has(DEFLECT_ENERGY);
+            granted.features.add(() -> new DeflectAttacksFeature(of.level(), anyType));
+        }
+        if (of.has(MONK_EVASION)) {
+            granted.features.add(EvasionFeature::new);
+        }
+        if (of.has(SELF_RESTORATION)) {
+            granted.features.add(SelfRestorationFeature::new);
+        }
+        if (of.has(DISCIPLINED_SURVIVOR)) {
+            granted.features.add(DisciplinedSurvivorFeature::new);
+        }
+    }
+
+    /** The saves the build is proficient in: those of its class, and what Slippery Mind and Disciplined Survivor add. */
+    private static Set<Ability> saveProficiencies(BuildSpec spec) {
+        if (spec.classLevel().has(DISCIPLINED_SURVIVOR)) {
+            return EnumSet.allOf(Ability.class);
+        }
+        Set<Ability> saves = EnumSet.noneOf(Ability.class);
+        saves.addAll(ClassInfo.saveSet(spec.classInfo()));
+        if (spec.classLevel().has(SLIPPERY_MIND)) {
+            saves.addAll(List.of(Ability.WIS, Ability.CHA));
+        }
+        return saves;
     }
 
     /** Compile a build into a {@link Combatant} placed on the board. */
@@ -352,12 +536,12 @@ public final class CharacterCompiler {
                         spec.id() != null ? spec.id() : spec.classInfo().slug(),
                         spec.name(), spec.side(), spec.level(), spec.abilities(), armorClass(spec),
                         maxHitPoints(spec.classInfo().hitDieSides(), spec.level(), conMod))
-                .saveProficiencies(ClassInfo.saveSet(spec.classInfo()))
+                .saveProficiencies(saveProficiencies(spec))
                 .attacks(weaponAttacks(spec))
                 .features(built.features())
                 .resources(built.resources())
                 .extraAttacks(spec.progression().extraAttacks())
-                .speedFt(speedFt(spec.armor(), spec.abilities()))
+                .speedFt(speedFt(spec))
                 .position(spec.position());
         if (spec.spellcasting() != null) {
             b.spellcasting(spec.spellcasting());

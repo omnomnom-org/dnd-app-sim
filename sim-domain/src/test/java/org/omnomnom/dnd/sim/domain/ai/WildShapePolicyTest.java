@@ -17,11 +17,13 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
 import org.omnomnom.dnd.sim.domain.combat.AttackRoutine;
+import org.omnomnom.dnd.sim.domain.combat.AttackWhen;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
 import org.omnomnom.dnd.sim.domain.combat.EffectSpec;
 import org.omnomnom.dnd.sim.domain.combat.Encounter;
 import org.omnomnom.dnd.sim.domain.combat.Ending;
+import org.omnomnom.dnd.sim.domain.combat.ExtraDamage;
 import org.omnomnom.dnd.sim.domain.combat.Limits;
 import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
 import org.omnomnom.dnd.sim.domain.combat.ResourceSpec;
@@ -34,8 +36,8 @@ import org.omnomnom.dnd.sim.domain.combat.spell.BuffSpec;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
-import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.content.feature.WildShapeFeature;
+import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.Condition;
@@ -108,7 +110,7 @@ class WildShapePolicyTest {
         return spec("druid", Side.PARTY, 5, 100)
                 .attacks(List.of(AttackProfile.builder("Mace", AttackKind.MELEE, SPELL_ATTACK, flat(1), DamageType.BLUDGEONING).reachFt(5).build()))
                 .spellcasting(new SpellcastingSpec(Ability.WIS, slots, List.of(aFlame()), List.of(SpellCatalog.CURE_WOUNDS, SpellCatalog.MOONBEAM), false))
-                .features(List.of(() -> new WildShapeFeature(beast)))
+                .features(List.of(() -> new WildShapeFeature(beast, 5)))
                 .resources(List.of(ResourceSpec.longRest(ResourceIds.WILD_SHAPE, 1)));
     }
 
@@ -228,6 +230,22 @@ class WildShapePolicyTest {
 
     // ---- what the two are worth -----------------------------------------------------------------
 
+    /**
+     * What its attacks deal more while it is Bloodied counts by the druid's own Hit Points: a Bite for 8 is worth 4.8 and one for 12 is
+     * worth 7.2, against 6 of the Flame.
+     */
+    @ParameterizedTest
+    @CsvSource({"0, Flame", "60, Bite at foe"})
+    void whatTheBeastDealsWhileBloodiedCountsByTheHitPointsOfTheDruid(int lost, String deed) {
+        AttackProfile bite = AttackProfile.builder("Bite", AttackKind.MELEE, SPELL_ATTACK, flat(8), DamageType.PIERCING).reachFt(5)
+                .conditionalDamage(List.of(new AttackProfile.Conditional(new ExtraDamage(flat(4), DamageType.PIERCING), AttackWhen.SELF_BLOODIED, false)))
+                .build();
+        Combatant druid = aDruid(beast(OWN_SPEED, 1, bite));
+        druid.takeDamage(lost);
+
+        assertThat(deeds(druid, aFoe(NEAR))).containsExactly(deed);
+    }
+
     @ParameterizedTest
     @CsvSource({"1, 10, Flame", "1, 11, Bite at foe", "2, 5, Flame", "2, 6, Bite at foe"})
     void theWholeActionOfTheBeastIsWeighedAgainstTheCantrip(int bites, int damage, String deed) {
@@ -285,7 +303,7 @@ class WildShapePolicyTest {
     /** Who fails has Disadvantage until the turn after: half of the times, two fifths of what it deals. */
     private static SaveAction aRoar(SaveAction.Usage usage) {
         return new SaveAction(ROARS, SaveAction.Cost.ACTION, new Area.Single(15), Ability.WIS, 11, null, null, List.of(), false, false, usage,
-                List.of(Rider.of(Condition.FRIGHTENED, Rider.Until.START_OF_SOURCE_TURN)), null);
+                List.of(Rider.of(Condition.FRIGHTENED, Rider.Until.START_OF_SOURCE_TURN)), null, null);
     }
 
     /** "The lion makes two Rend attacks. It can replace one attack with a use of Roar." */
@@ -338,7 +356,7 @@ class WildShapePolicyTest {
     @Test
     void anActionInAnAreaCountsForEverybodyInIt() {
         SaveAction spray = new SaveAction(SPRAYS, SaveAction.Cost.ACTION, new Area.Cone(30), Ability.DEX, 11, flat(8), DamageType.POISON, List.of(),
-                false, false, new SaveAction.Usage.AtWill(), List.of(), null);
+                false, false, new SaveAction.Usage.AtWill(), List.of(), null, null);
         Combatant second = new Combatant(spec("second", Side.ENEMY, NEAR + 1, 100).build());
 
         assertThat(deeds(aDruid(aLion(SPELL_ATTACK, 2, spray)), aFoe(NEAR))).containsExactly(FLAME);

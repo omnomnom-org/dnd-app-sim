@@ -35,12 +35,13 @@ import tools.jackson.databind.node.ObjectNode;
  * creatures the monster has grappled or swallowed, and says more about them than that), {@code own-space} (creatures in its own or its destination space),
  * {@code trigger} (it happens in response to something, other than the monster's death, which {@code onDeath} says, and than a turn that
  * starts in an aura of it, which {@code aura} says), {@code target-condition} (the target must already be in some
- * state, other than the two below) and {@code preamble} (the monster moves first). Two more reasons are only ever set by the overrides file, on a
+ * state, other than the three below) and {@code preamble} (the monster moves first). Two more reasons are only ever set by the overrides file, on a
  * row that reads as playable: {@code shape} and {@code sequence}.
  *
- * <p>{@code targetNeeds} is the state a target must be in, for the two the engine asks for: "one creature within 5 feet that has
- * the Prone condition", and "one creature" or "each creature Grappled by the" monster. "Charmed or Grappled by the aboleth" is read as
- * the second, for nothing the engine plays charms. Whom the monster holds is within the reach of the attack that took hold, or
+ * <p>{@code targetNeeds} is the state a target must be in, for the three the engine asks for: "one creature within 5 feet that has
+ * the Prone condition", "each creature that isn't currently affected by this breath", and "one creature" or "each creature Grappled by
+ * the" monster. "Charmed or Grappled by the aboleth" is read as
+ * the last, for nothing the engine plays charms. Whom the monster holds is within the reach of the attack that took hold, or
  * the hold is over: where the text gives no distance, that reach is written.
  *
  * <p>Nothing is guessed, and unread wording never becomes a default. An action counts as one the engine can play
@@ -51,8 +52,9 @@ import tools.jackson.databind.node.ObjectNode;
  * transcribe by hand in the overrides file. Only the shape of a row the engine cannot play anyway is read loosely.
  *
  * <p>The simulator's heroes are Medium Humanoids in an arena without loose objects, so a limit such a creature always
- * meets ("one Large or smaller creature", "that isn't an Undead", "demons succeed automatically") is not a condition on
- * the target. "The dragon" in the text of a dragon is the monster itself; another noun in its place is not read.
+ * meets ("one Large or smaller creature", "one creature that isn't a Construct") is not a condition on the target of an action for one
+ * creature. An area catches the monster's own side too, and there whom it spares is a state of the target: "each enemy", "that isn't
+ * an Undead", "demons succeed automatically". "The dragon" in the text of a dragon is the monster itself; another noun in its place is not read.
  */
 final class SaveActionGrammar {
 
@@ -138,14 +140,17 @@ final class SaveActionGrammar {
 
     /** The words about who is targeted that are no condition on a Medium Humanoid, whatever the monster. */
     private static final List<Pattern> NOT_A_CONDITION = List.of(
-            Pattern.compile(" \\(demons succeed automatically\\)"),
-            Pattern.compile(" (?:that|and) isn't an? " + NOT_A_HUMANOID + "(?: or an? " + NOT_A_HUMANOID + ")?"),
+            Pattern.compile("(?<=^one [^.]{1,80}) (?:that|and) isn't an? " + NOT_A_HUMANOID + "(?: or an? " + NOT_A_HUMANOID + ")?"),
             Pattern.compile(" and each object that isn't being worn or carried"),
             Pattern.compile("(?:Medium|Large|Huge|Gargantuan) or smaller "),
             Pattern.compile("(?<=^one )Medium (?=creature\\b)"));
 
     private static final Pattern GRAPPLED = Pattern.compile("(?:Grappled|swallowed) by ");
     private static final Pattern PRONE = Pattern.compile("^(one creature within \\d+ feet) that has the Prone condition$");
+    private static final Pattern EACH_ENEMY = Pattern.compile("^each enemy (?=in )");
+    private static final Pattern NOT_UNDEAD = Pattern.compile("^each creature\\b.*?( (?:that|and) isn't an Undead\\b)(?! or )");
+    private static final Pattern DEMONS_SUCCEED = Pattern.compile(" \\(demons succeed automatically\\)");
+    private static final Pattern NOT_UNDER_IT = Pattern.compile("^(each creature) that isn't currently affected by this breath( in )");
     private static final Pattern OWN_SPACE = Pattern.compile("in the (?:[a-z'-]+ )*space|whose space the ");
     private static final Pattern TRIGGERED_OPENING = Pattern.compile("^Trigger:|when it dies");
     private static final Pattern TRIGGERED_TARGET = Pattern.compile("starts its turn");
@@ -202,8 +207,26 @@ final class SaveActionGrammar {
             if (prone.matches()) {
                 return new Needs(TargetState.PRONE, prone.group(1));
             }
+            Matcher unaffected = NOT_UNDER_IT.matcher(targets);
+            if (unaffected.find()) {
+                return new Needs(TargetState.NOT_UNDER_IT, unaffected.replaceFirst("$1$2"));
+            }
             Matcher held = wording.held().matcher(targets);
-            return held.matches() ? new Needs(TargetState.HELD_BY_SELF, held.group(1)) : new Needs(null, targets);
+            return held.matches() ? new Needs(TargetState.HELD_BY_SELF, held.group(1)) : sparing(targets);
+        }
+
+        /** Whom an area spares of the monster's own side. What is left of the words is "each creature", with where they are. */
+        private static Needs sparing(String targets) {
+            Matcher enemy = EACH_ENEMY.matcher(targets);
+            if (enemy.find()) {
+                return new Needs(TargetState.ENEMY, enemy.replaceFirst("each creature "));
+            }
+            Matcher undead = NOT_UNDEAD.matcher(targets);
+            if (undead.find()) {
+                return new Needs(TargetState.NOT_UNDEAD, targets.substring(0, undead.start(1)) + targets.substring(undead.end(1)));
+            }
+            Matcher demons = DEMONS_SUCCEED.matcher(targets);
+            return demons.find() ? new Needs(TargetState.NOT_A_DEMON, demons.replaceFirst("")) : new Needs(null, targets);
         }
 
         /** Whether it is about creatures the monster holds, and does not say within how many feet. */
@@ -229,7 +252,7 @@ final class SaveActionGrammar {
             Matcher emanates = Pattern.compile("The " + it + " emanates an aura in a (\\d+)-?foot Emanation while it doesn't have the Incapacitated condition\\.")
                     .matcher(parts.opening());
             if (emanates.matches() && parts.targets().equals("any enemy that starts its turn in the aura")) {
-                return Optional.of(new Around(Aura.UNLESS_INCAPACITATED, feet(emanates.toMatchResult(), 1), null));
+                return Optional.of(new Around(Aura.UNLESS_INCAPACITATED, feet(emanates.toMatchResult(), 1), TargetState.ENEMY));
             }
             Matcher seen = Pattern.compile("any Beast or Humanoid that starts its turn within (\\d+) feet of the " + it + " and can see the " + it + "'s true form")
                     .matcher(parts.targets());
@@ -263,7 +286,7 @@ final class SaveActionGrammar {
             return new Wording(
                     Pattern.compile(" that can see the " + it + "$"),
                     Pattern.compile(" (?:that )?the " + it + " can see"),
-                    Pattern.compile("each (?:creature|enemy) in an? (?:\\d+-foot Cone"
+                    Pattern.compile("each creature in an? (?:\\d+-foot Cone"
                             + "|\\d+-foot-long, \\d+-foot-?wide Line"
                             + "|\\d+-foot Emanation originating from the " + it
                             + "|\\d+-foot-radius Sphere centered on (?:a point within \\d+ feet|that point)"
@@ -347,6 +370,9 @@ final class SaveActionGrammar {
         }
         Around around = section.equals(TRAIT) ? Around.of(slug, parts).orElse(null) : null;
         Needs needs = around != null ? new Needs(around.needs(), parts.targets()) : Needs.of(parts.targets(), wording);
+        if (needs.state() == TargetState.NOT_A_DEMON && !(success.isEmpty() && said.get(3).isEmpty())) {
+            throw new IllegalStateException("demons succeed against " + where + ", and a success does not spare them all of it: " + text);
+        }
         Landing named = landing(where, parts, wording);
         boolean doesSomething = dealsDamage || !onFailure.effects().isEmpty() && unread.isEmpty();
         boolean onDeath = section.equals(TRAIT) && wording.explodes().matcher(parts.opening()).matches();

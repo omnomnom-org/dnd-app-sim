@@ -35,6 +35,7 @@ import org.omnomnom.dnd.sim.domain.grid.Area;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
 import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
+import org.omnomnom.dnd.sim.testsupport.HalfSaves;
 
 /**
  * What a creature does differently against somebody easy to hit and somebody hard to hit. Each test has one choice and the
@@ -95,7 +96,7 @@ class ChanceToHitPolicyTest {
         all.addAll(List.of(others));
         EventLog log = new EventLog();
         Encounter fight = Encounter.builder(Grid.open(40, 12), all, new LabeledRandom(11))
-                .policyFor(c -> c == actor ? TacticalPolicy.DEFAULT : TurnPolicy.IDLE).sink(log).build();
+                .policyFor(c -> c == actor ? HalfSaves.told(TacticalPolicy.DEFAULT) : TurnPolicy.IDLE).sink(log).build();
         fight.rollInitiative();
         fight.runRound();
         return log;
@@ -172,7 +173,7 @@ class ChanceToHitPolicyTest {
     @CsvSource({"9, Blade", "17, Breath"})
     void whomItCannotHitItBreathesOn(int armorClass, String deed) {
         SaveAction breath = new SaveAction(BREATH, Cost.ACTION, new Area.Cone(15), Ability.DEX, 12, Dice.of(0, 1, 14), DamageType.FIRE,
-                List.of(), false, false, new Usage.AtWill(), List.of(), null);
+                List.of(), false, false, new Usage.AtWill(), List.of(), null, null);
         AttackProfile blade = blade(BONUS, 10);
 
         assertThat(deeds(turn(playing(new Slot(List.of(blade), List.of(breath))), hero(BESIDE, armorClass)))).as("in place of an attack")

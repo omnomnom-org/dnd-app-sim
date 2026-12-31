@@ -86,6 +86,14 @@ public final class Conditions {
     }
 
     /**
+     * Whether {@code viewer} can see {@code other}: it is not Blinded, and the other is not Invisible. In this arena nothing else
+     * is in the way.
+     */
+    public static boolean sees(Combatant viewer, Combatant other) {
+        return !viewer.hasCondition(Condition.BLINDED) && !other.hasCondition(Condition.INVISIBLE);
+    }
+
+    /**
      * What the conditions of both creatures bring to an attack roll from {@code attacker} against {@code defender}.
      * {@code attackerWithin5} affects Prone (melee versus ranged). Other sources are added by the caller.
      *
@@ -158,12 +166,10 @@ public final class Conditions {
      * Unconscious alike: "You automatically fail Strength and Dexterity saving throws."
      */
     public static boolean autoFailsSave(Combatant c, Ability ability) {
-        if (ability != Ability.STR && ability != Ability.DEX) {
-            return false;
-        }
-        Set<Condition> cond = effectiveConditions(c);
-        return cond.contains(Condition.PARALYZED) || cond.contains(Condition.PETRIFIED)
-                || cond.contains(Condition.STUNNED) || cond.contains(Condition.UNCONSCIOUS);
+        // Asked one by one, as no condition implies any of these: the policy asks this of every save that it weighs.
+        return (ability == Ability.STR || ability == Ability.DEX)
+                && (c.hasCondition(Condition.PARALYZED) || c.hasCondition(Condition.PETRIFIED)
+                        || c.hasCondition(Condition.STUNNED) || c.hasCondition(Condition.UNCONSCIOUS));
     }
 
     /**
@@ -171,7 +177,7 @@ public final class Conditions {
      * Dexterity saving throws."
      */
     public static Circumstances saveAdvantage(Combatant c, Ability ability) {
-        return Circumstances.disadvantageIf(ability == Ability.DEX && effectiveConditions(c).contains(Condition.RESTRAINED));
+        return Circumstances.disadvantageIf(ability == Ability.DEX && c.hasCondition(Condition.RESTRAINED));
     }
 
     /** The flat penalty Exhaustion applies to every D20 Test: -2 per level. */

@@ -22,9 +22,10 @@ import org.omnomnom.dnd.sim.domain.combat.SaveAction;
 import org.omnomnom.dnd.sim.domain.combat.TurnApi;
 import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
-import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
+import org.omnomnom.dnd.sim.domain.content.feature.CunningActionFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.SteadyAimFeature;
 import org.omnomnom.dnd.sim.domain.content.feature.WildShapeFeature;
+import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
@@ -53,6 +54,8 @@ class ActionFirstTest {
                 deed("a Quickened cantrip", (api, foe) -> api.castSpell(SpellCatalog.FIRE_BOLT, foe, 0, true).isPresent()),
                 deed("a Quickened cantrip whose rays go on", (api, foe) ->
                         api.castSpell(SpellCatalog.FIRE_BOLT, foe, 0, true, List.of(foe)).isPresent()),
+                deed("a Quickened spell at a point", (api, foe) ->
+                        api.castSpellAt(SpellCatalog.BURNING_HANDS, new Cell(8, 5), 1, true).isPresent()),
                 deed("a spell that is a Bonus Action", (api, foe) -> api.castSpell(SpellCatalog.HEX, foe).isPresent()),
                 deed("moving a mark", (api, foe) -> {
                     api.self().setConcentratingOn(SpellCatalog.HUNTERS_MARK.id());
@@ -60,6 +63,8 @@ class ActionFirstTest {
                     return api.moveMark(foe);
                 }),
                 deed("Steady Aim", (api, foe) -> api.steadyAim()),
+                deed("a Dash for a Bonus Action", (api, foe) -> api.dashForBonusAction()),
+                deed("a Disengage for a Bonus Action", (api, foe) -> api.disengageForBonusAction()),
                 deed("taking the form of a Beast", (api, foe) -> api.takeForm()),
                 deed("leaving it", (api, foe) -> {
                     api.self().enterForm(beast());
@@ -80,7 +85,7 @@ class ActionFirstTest {
     @ValueSource(booleans = {false, true})
     void aSaveActionIsReadyUntilItIsUsedUp(boolean oneOfTheTwo) {
         SaveAction roar = new SaveAction("Roar", SaveAction.Cost.ACTION, new Area.Emanation(30), Ability.DEX, 15, Dice.of(0, 1, 5), DamageType.THUNDER,
-                List.of(), false, false, new SaveAction.Usage.PerDay(1), List.of(), null);
+                List.of(), false, false, new SaveAction.Usage.PerDay(1), List.of(), null, null);
         Combatant hero = new Combatant(spec("hero", Side.PARTY, new Cell(5, 5)).saveActions(List.of(roar)).build());
         Combatant foe = new Combatant(spec("foe", Side.ENEMY, new Cell(6, 5)).build());
         if (oneOfTheTwo) {
@@ -105,11 +110,11 @@ class ActionFirstTest {
     void whatTakesTheBonusActionIsRefusedWhileTheActionIsThere(String name, Deed deed) {
         for (boolean oneOfTheTwo : new boolean[] {false, true}) {
             Combatant hero = new Combatant(spec("hero", Side.PARTY, new Cell(5, 5))
-                    .features(List.of(SteadyAimFeature::new, () -> new WildShapeFeature(beast())))
+                    .features(List.of(SteadyAimFeature::new, () -> new CunningActionFeature(true), () -> new WildShapeFeature(beast(), 5)))
                     .spellcasting(new SpellcastingSpec(Ability.CHA, List.of(new SpellcastingSpec.Slot(1, 1)), List.of(SpellCatalog.FIRE_BOLT),
-                            List.of(SpellCatalog.HEX, SpellCatalog.HUNTERS_MARK), false))
+                            List.of(SpellCatalog.HEX, SpellCatalog.HUNTERS_MARK, SpellCatalog.BURNING_HANDS), false))
                     .resources(List.of(ResourceSpec.longRest(ResourceIds.SORCERY, 2), ResourceSpec.longRest(ResourceIds.WILD_SHAPE, 1))).build());
-            Combatant foe = new Combatant(spec("foe", Side.ENEMY, new Cell(9, 5)).build());
+            Combatant foe = new Combatant(spec("foe", Side.ENEMY, new Cell(8, 5)).build());
             if (oneOfTheTwo) {
                 hero.applyEffect(EffectSpec.of("dretch", "Fetid Cloud", Ending.OPEN).limiting(Limits.NONE.withActionOrBonus()));
             }

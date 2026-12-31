@@ -41,7 +41,7 @@ class DeathSaveEventsTest {
     /** A cone of 30 ft for a fixed 20 Fire damage against a Dexterity save nobody here makes, at will, an action. */
     private static SaveAction fireBreath() {
         return new SaveAction(BREATH, SaveAction.Cost.ACTION, new Area.Cone(30), Ability.DEX, 15, Dice.of(0, 1, 20), DamageType.FIRE,
-                List.of(), false, false, new SaveAction.Usage.AtWill(), List.of(), null);
+                List.of(), false, false, new SaveAction.Usage.AtWill(), List.of(), null, null);
     }
 
     private static Combatant dragonAt(Cell at) {
@@ -68,7 +68,7 @@ class DeathSaveEventsTest {
         skirmish.turnOf(dragon, SPEED).useSaveAction(fireBreath(), at(7, 5));
 
         CombatEvent.DeathSave failed = CombatEvent.DeathSave.failedByDamage(DOWN);
-        assertThat(failed).isEqualTo(new CombatEvent.DeathSave(DOWN, 0, false, CombatEvent.DeathSave.DAMAGE));
+        assertThat(failed).isEqualTo(new CombatEvent.DeathSave(DOWN, 0, false, CombatEvent.DeathSave.DAMAGE, null));
         assertThat(skirmish.of(CombatEvent.DeathSave.class)).containsExactly(failed);
         assertThat(down.deathFailures()).isEqualTo(1);
         // Like everything else the damage caused, it is in the log before the event of the action that dealt it.
@@ -97,7 +97,7 @@ class DeathSaveEventsTest {
         Skirmish skirmish = Skirmish.on(OPEN, dragon, down);
         DamageApplier applier = skirmish.applier();
 
-        applier.settle(dragon, down, new DamageApplier.Landed(false, new DamageOutcome(0, 0, false, false, failures), 7, 0));
+        applier.settle(dragon, down, new DamageApplier.Landed(false, new DamageOutcome(0, 0, false, false, failures), 7, 0, null));
 
         assertThat(skirmish.events()).isEqualTo(Collections.nCopies(failures, CombatEvent.DeathSave.failedByDamage(DOWN)));
     }
@@ -169,12 +169,14 @@ class DeathSaveEventsTest {
     }
 
     @Test
-    void theJsonOfADeathSaveHasACauseOnlyWhenDamageCausedIt() {
+    void theJsonOfADeathSaveHasACauseOnlyWhenDamageCausedItAndABonusOnlyWhenThereWasOne() {
         ObjectMapper mapper = new ObjectMapper();
 
         assertThat(EventJson.toJson(mapper, CombatEvent.DeathSave.failedByDamage(DOWN)))
                 .isEqualTo(mapper.readTree("{\"kind\":\"deathSave\",\"id\":\"down\",\"d20\":0,\"success\":false,\"cause\":\"damage\"}"));
         assertThat(EventJson.toJson(mapper, CombatEvent.DeathSave.rolled(DOWN, 7, false)))
                 .isEqualTo(mapper.readTree("{\"kind\":\"deathSave\",\"id\":\"down\",\"d20\":7,\"success\":false}"));
+        assertThat(EventJson.toJson(mapper, CombatEvent.DeathSave.rolled(DOWN, 7, 9, true)))
+                .isEqualTo(mapper.readTree("{\"kind\":\"deathSave\",\"id\":\"down\",\"d20\":7,\"success\":true,\"bonus\":9}"));
     }
 }

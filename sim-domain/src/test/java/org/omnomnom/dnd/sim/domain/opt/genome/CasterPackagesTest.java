@@ -36,10 +36,10 @@ import org.omnomnom.dnd.sim.domain.content.build.ClassKit;
 import org.omnomnom.dnd.sim.domain.content.build.Fillers;
 import org.omnomnom.dnd.sim.domain.content.build.MageArmor;
 import org.omnomnom.dnd.sim.domain.content.build.Role;
-import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterCatalog;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterCompiler;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterTemplate;
+import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.DamageResponse;
@@ -521,9 +521,9 @@ class CasterPackagesTest {
             }
         }
         // A level 3 wizard has slots of levels 1 and 2: no Fireball and no Hypnotic Pattern yet.
-        assertThat(ids(CATALOGS.get(3).casterPackageFor(BuildClass.WIZARD).spells())).containsExactly("burning-hands", "scorching-ray", "hold-person");
+        assertThat(ids(CATALOGS.get(3).casterPackageFor(BuildClass.WIZARD).spells())).containsExactly("burning-hands", "scorching-ray", "hold-person", "shield");
         assertThat(ids(CATALOGS.get(5).casterPackageFor(BuildClass.WIZARD).spells()))
-                .containsExactly("burning-hands", "scorching-ray", "fireball", "hold-person", "hypnotic-pattern");
+                .containsExactly("burning-hands", "scorching-ray", "fireball", "hold-person", "hypnotic-pattern", "shield");
     }
 
     /**
@@ -662,7 +662,7 @@ class CasterPackagesTest {
         assertThat(kind.save()).isEqualTo(Ability.WIS);
         assertThat(kind.damageType()).isEqualTo(DamageType.PSYCHIC);
         assertThat(kind.onSuccess()).isEqualTo(SpellKind.OnSuccess.NONE);
-        assertThat(kind.aoeRadiusFt()).isNull();
+        assertThat(kind.area()).isNull();
         assertThat(kind.hindersNextAttack()).isTrue();
         assertThat(((SpellKind.SaveDamage) SpellCatalog.SACRED_FLAME.kind()).hindersNextAttack()).isFalse();
         assertThat(kind.damage().at(0, 4)).isEqualTo(Dice.of(1, 6));
@@ -684,7 +684,7 @@ class CasterPackagesTest {
         assertThat(kind.save()).isEqualTo(Ability.WIS);
         assertThat(kind.damageType()).isEqualTo(DamageType.PSYCHIC);
         assertThat(kind.onSuccess()).isEqualTo(SpellKind.OnSuccess.HALF);
-        assertThat(kind.aoeRadiusFt()).isNull();
+        assertThat(kind.area()).isNull();
         assertThat(kind.damage().at(2, 3)).isEqualTo(Dice.of(3, 8));
         assertThat(kind.damage().at(3, 5)).isEqualTo(Dice.of(4, 8));
         assertThat(kind.damage().at(5, 17)).isEqualTo(Dice.of(6, 8));

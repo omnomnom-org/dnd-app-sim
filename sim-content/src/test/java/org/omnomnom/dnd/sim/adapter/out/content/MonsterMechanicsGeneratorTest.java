@@ -147,7 +147,8 @@ class MonsterMechanicsGeneratorTest {
                 .isEqualTo("{'name':'Again','use':'Fire Breath','oncePerRound':true}");
         String unread = "{'name':'Again'}";
         assertThat(legendary("The dragon uses Ice Breath.")).isEqualTo(unread);
-        assertThat(legendary("The dragon uses Spellcasting to cast Fear.")).isEqualTo(unread);
+        // A spell needs a list that has it (SpellcastingGrammarTest).
+        assertThatThrownBy(() -> legendary("The dragon uses Spellcasting to cast Fear.")).hasMessageContaining("does not have: Fear");
         assertThat(legendary("If the dragon is Bloodied, it uses Fire Breath.")).isEqualTo(unread);
         assertThat(legendary("The dragon uses Fire Breath and regains 5 (1d10) Hit Points.")).isEqualTo(unread);
     }

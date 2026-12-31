@@ -74,6 +74,13 @@ class HeroTallyTest {
         assertThat(of(new CombatEvent.AbilityUse(HERO, "Roar", "action", 2, 60, 7)).taken()).isEqualTo(7);
     }
 
+    /** The fighter that its own Fireball burned is nobody's success, and there is no penalty for it either: the fight has that. */
+    @Test
+    void whatItDoesToItsOwnSideIsNoWorkOfIts() {
+        assertThat(of(new CombatEvent.CaughtFriends(HERO, "Fireball", 1, 28, 28),
+                new CombatEvent.SpellCast(HERO, "Fireball", 3, 1, 28, 28, 0)).taken()).isEqualTo(28);
+    }
+
     @Test
     void whatOthersDoIsTheirs() {
         HeroTally tally = of(
@@ -84,6 +91,18 @@ class HeroTallyTest {
                 new CombatEvent.Heal(OTHER, HERO, 9));
         assertThat(tally.taken()).isZero();
         assertThat(tally.healing()).isZero();
+    }
+
+    /** What a barbarian stands up with is no support, or whoever drops most would be the best at it; what it heals otherwise is. */
+    @Test
+    void whatItStandsUpWithByRelentlessRageIsNoHealing() {
+        CombatEvent.AbilityUse stands = CombatEvent.AbilityUse.harmless(HERO, "Relentless Rage", "none");
+        CombatEvent.Heal rise = new CombatEvent.Heal(HERO, HERO, 21);
+        assertThat(of(stands, rise).healing()).isZero();
+        assertThat(of(stands, rise, rise).healing()).isEqualTo(21);
+        assertThat(of(stands, new CombatEvent.Down(HERO), rise).healing()).isEqualTo(21);
+        assertThat(of(CombatEvent.AbilityUse.harmless(OTHER, "Relentless Rage", "none"), rise).healing()).isEqualTo(21);
+        assertThat(of(CombatEvent.AbilityUse.harmless(HERO, "Rage", "bonus"), rise).healing()).isEqualTo(21);
     }
 
     /** Support is in Hit Points: a boosted attack counts what the boost was worth, and how many there were is counted beside it. */
@@ -111,12 +130,12 @@ class HeroTallyTest {
     void theAttackAfterARoutineIsTheWorkOfWhoeverCastTheHaste() {
         AttackProfile bite = AttackProfile.builder("Bite", AttackKind.MELEE, 50, Dice.of(0, 1, 10), DamageType.PIERCING).reachFt(5).build();
         SaveAction roar = new SaveAction("Roar", SaveAction.Cost.ACTION, new Area.Cone(30), Ability.DEX, 15, Dice.of(0, 1, 20), DamageType.THUNDER,
-                List.of(), false, false, new SaveAction.Usage.AtWill(), List.of(), null);
+                List.of(), false, false, new SaveAction.Usage.AtWill(), List.of(), null, null);
         AttackRoutine routine = new AttackRoutine(List.of(new AttackRoutine.Slot(List.of(bite)), new AttackRoutine.Slot(List.of(), List.of(roar))));
         CombatantSpec beast = CombatantSpec.builder("beast", "Beast", Side.PARTY, 5, AbilityScores.allTens(), 12, 30).attacks(List.of(bite))
                 .extraAttacks(1).routines(List.of(routine)).saveActions(List.of(roar)).build();
         Combatant druid = new Combatant(CombatantSpec.builder(HERO, "Druid", Side.PARTY, 5, AbilityScores.allTens(), 12, 40)
-                .position(new Cell(5, 5)).features(List.of(() -> new WildShapeFeature(beast)))
+                .position(new Cell(5, 5)).features(List.of(() -> new WildShapeFeature(beast, 5)))
                 .resources(List.of(ResourceSpec.longRest(ResourceIds.WILD_SHAPE, 1))).build());
         druid.applyBuff(new BuffSpec("haste", OTHER, 10, null, null, 2, true, null, false));
         Combatant ogre = new Combatant(CombatantSpec.builder("ogre", "Ogre", Side.ENEMY, 5, AbilityScores.allTens(), 1, 35)
@@ -180,6 +199,7 @@ class HeroTallyTest {
         private final List<Combatant> enemies;
         private final int[] left;
         private int lost;
+        private int toEachOther;
 
         Watch(List<Combatant> party, List<Combatant> enemies) {
             party.forEach(c -> this.party.put(c.id(), new HeroTally(c.id())));
@@ -190,11 +210,19 @@ class HeroTallyTest {
         @Override
         public void accept(CombatEvent event) {
             party.values().forEach(tally -> tally.accept(event));
+            if (event instanceof CombatEvent.CaughtFriends own && enemies.stream().anyMatch(c -> c.id().equals(own.source()))) {
+                toEachOther += own.taken();
+            }
             for (int i = 0; i < left.length; i++) {
                 int now = enemies.get(i).hp() + enemies.get(i).tempHp();
                 lost += Math.max(0, left[i] - now);
                 left[i] = now;
             }
+        }
+
+        /** What they lost to the areas of their own side, which nobody is credited with. */
+        int toEachOther() {
+            return toEachOther;
         }
 
         double taken() {
@@ -221,7 +249,7 @@ class HeroTallyTest {
 
     /**
      * Fights of the libraries with new seeds, every class of hero in turn, alone and in the reference parties: what the
-     * party is credited with is what its enemies lost, to the Hit Point, in every fight.
+     * party is credited with is what its enemies lost, to the Hit Point, in every fight, but for what they did to each other.
      */
     @ParameterizedTest
     @ValueSource(ints = {3, 5, 11, 17})
@@ -237,7 +265,7 @@ class HeroTallyTest {
                     long seed = Seeds.seedFrom("tally", level, b.name(), i);
                     Scenario scenario = catalog.scenarios().get((int) (seed % catalog.scenarios().size()));
                     Watch solo = play(scenario, Genomes.build(b.genome(), catalog, HERO), seed);
-                    assertThat(solo.taken()).as("%s in %s, seed %d", b.name(), scenario.id(), seed).isEqualTo(solo.lost);
+                    assertThat(solo.taken() + solo.toEachOther()).as("%s in %s, seed %d", b.name(), scenario.id(), seed).isEqualTo(solo.lost);
                     if (solo.lost > 0) {
                         withLosses.add(b.name());
                     }
@@ -245,13 +273,17 @@ class HeroTallyTest {
                 }
                 PartyTemplate template = PartyTemplate.ALL.get(i % PartyTemplate.ALL.size());
                 ReferenceBuilds.Build b = ReferenceBuilds.ALL.get(i);
+                // A library with one difficulty has half the scenarios: each is fought twice, so that as many party fights are watched.
+                int times = 2 / PartyScenarios.difficulties(level).size();
                 for (PartyScenario scenario : PartyScenarios.load(monsters, source.xpByChallengeRating(), template.roles().size(), level)) {
-                    long seed = Seeds.seedFrom("tally-party", level, scenario.id(), i);
-                    List<Combatant> party = PartyScenarios.assemble(
-                            fillers, template, Genomes.build(b.genome(), catalog, HERO), b.role(), scenario.partyCells());
-                    Watch watch = play(scenario.grid(), party, scenario.spawnEnemies(), seed);
-                    assertThat(watch.taken()).as("%s with %s, seed %d", b.name(), scenario.id(), seed).isEqualTo(watch.lost);
-                    fights++;
+                    for (int time = 0; time < times; time++) {
+                        long seed = Seeds.seedFrom("tally-party", level, scenario.id(), i + 5 * time);
+                        List<Combatant> party = PartyScenarios.assemble(
+                                fillers, template, Genomes.build(b.genome(), catalog, HERO), b.role(), scenario.partyCells());
+                        Watch watch = play(scenario.grid(), party, scenario.spawnEnemies(), seed);
+                        assertThat(watch.taken() + watch.toEachOther()).as("%s with %s, seed %d", b.name(), scenario.id(), seed).isEqualTo(watch.lost);
+                        fights++;
+                    }
                 }
             }
             assertThat(fights).isEqualTo(5 * (12 + 6));
@@ -297,7 +329,7 @@ class HeroTallyTest {
                             all.accept(event);
                         });
                         int legendary = fight.of(CombatEvent.Legendary.class).stream().mapToInt(CombatEvent.Legendary::taken).sum();
-                        assertThat(watch.taken() + legendary).as("%s, seed %d", slugs, seed).isEqualTo(watch.lost);
+                        assertThat(watch.taken() + legendary + watch.toEachOther()).as("%s, seed %d", slugs, seed).isEqualTo(watch.lost);
                     }
                 }
             });

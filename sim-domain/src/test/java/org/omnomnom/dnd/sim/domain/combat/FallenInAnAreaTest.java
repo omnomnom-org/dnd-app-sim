@@ -9,7 +9,7 @@ import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
-import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
+import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
@@ -50,7 +50,7 @@ class FallenInAnAreaTest {
     /** A burst of 20 ft radius at 120 ft for a fixed 20 Fire damage against a save of {@code ability}. */
     private static Spell blastAgainst(Ability ability, SpellKind.OnSuccess onSuccess) {
         return new Spell(BLAST, "Blast", 1, Spell.CastingTime.ACTION, 120, false,
-                SpellKind.SaveDamage.of(ability, (slot, level) -> Dice.of(0, 1, FULL), DamageType.FIRE, onSuccess).withAoe(20, false));
+                SpellKind.SaveDamage.of(ability, (slot, level) -> Dice.of(0, 1, FULL), DamageType.FIRE, onSuccess).over(new Area.Sphere(20, 120)));
     }
 
     private static Combatant mageAt(Cell at, Spell... spells) {
@@ -74,7 +74,7 @@ class FallenInAnAreaTest {
     /** A cone of 30 ft for a fixed 20 Fire damage against a save of {@code ability}, at will, an action. */
     private static SaveAction breathAgainst(Ability ability, boolean halfOnSuccess) {
         return new SaveAction(BREATH, SaveAction.Cost.ACTION, new Area.Cone(30), ability, 15, Dice.of(0, 1, FULL), DamageType.FIRE,
-                List.of(), halfOnSuccess, false, new SaveAction.Usage.AtWill(), List.of(), null);
+                List.of(), halfOnSuccess, false, new SaveAction.Usage.AtWill(), List.of(), null, null);
     }
 
     private static Combatant dragonAt(Cell at, SaveAction... actions) {
@@ -162,21 +162,26 @@ class FallenInAnAreaTest {
     }
 
     @Test
-    void aBurstDoesNothingToTheFallenOutsideItNorToItsOwnSide() {
+    void aBurstDoesNothingToTheFallenOutsideItAndCatchesThoseOfItsOwnSide() {
         Spell blast = blastAgainst(Ability.DEX, SpellKind.OnSuccess.HALF);
         Combatant mage = mageAt(at(2, 5), blast);
         Combatant up = creature(UP, Side.ENEMY, 100, at(12, 5), Ability.DEX, NEVER);
         Combatant outside = fallen("outside", Side.ENEMY, at(17, 5), Ability.DEX, NEVER); // 25 ft from the centre
-        Combatant friend = fallen("friend", Side.PARTY, at(13, 5), Ability.DEX, NEVER);
+        Combatant friend = creature("friend", Side.PARTY, 100, at(13, 5), Ability.DEX, NEVER);
+        friend.setHp(0);
+        friend.stabilize();
         Skirmish skirmish = Skirmish.on(OPEN, mage, up, outside, friend);
 
         skirmish.turnOf(mage, SPEED).castSpell(blast, up);
 
-        assertThat(List.of(outside, friend)).isNotEmpty().allSatisfy(c -> {
-            assertThat(c.dead()).isFalse();
-            assertThat(c.deathFailures()).isZero();
-            assertThat(c.stable()).isTrue();
-        });
+        assertThat(outside.dead()).isFalse();
+        assertThat(outside.deathFailures()).isZero();
+        assertThat(outside.stable()).isTrue();
+        assertThat(friend.dead()).isFalse();
+        assertThat(friend.deathFailures()).isEqualTo(1);
+        assertThat(friend.stable()).isFalse();
+        assertThat(skirmish.of(CombatEvent.CaughtFriends.class)).as("it has no Hit Points to lose")
+                .containsExactly(new CombatEvent.CaughtFriends(mage.id(), "Blast", 1, 0, 0));
     }
 
     @Test
@@ -255,7 +260,7 @@ class FallenInAnAreaTest {
         // cone at 0 Hit Points later it takes nothing: had it been caught, it would have rolled the save, made it,
         // and half the damage would have been a failed death save.
         SaveAction roar = new SaveAction(BREATH, SaveAction.Cost.ACTION, new Area.Cone(30), Ability.CON, 15, Dice.of(0, 1, FULL),
-                DamageType.FIRE, List.of(), true, true, new SaveAction.Usage.AtWill(), List.of(), null);
+                DamageType.FIRE, List.of(), true, true, new SaveAction.Usage.AtWill(), List.of(), null, null);
         Combatant dragon = dragonAt(at(5, 5), roar);
         Combatant up = creature(UP, Side.PARTY, 100, at(7, 5), Ability.CON, NEVER);
         Combatant saver = creature("saver", Side.PARTY, 100, at(8, 5), Ability.CON, ALWAYS);
@@ -305,7 +310,7 @@ class FallenInAnAreaTest {
     @Test
     void anActionWithOneTargetLeavesTheFallenBesideItAlone() {
         SaveAction gaze = new SaveAction(BREATH, SaveAction.Cost.ACTION, new Area.Single(60), Ability.DEX, 15, Dice.of(0, 1, FULL),
-                DamageType.FIRE, List.of(), true, false, new SaveAction.Usage.AtWill(), List.of(), null);
+                DamageType.FIRE, List.of(), true, false, new SaveAction.Usage.AtWill(), List.of(), null, null);
         Combatant dragon = dragonAt(at(5, 5), gaze);
         Combatant up = creature(UP, Side.PARTY, 100, at(7, 5), Ability.DEX, NEVER);
         Combatant down = fallen(DOWN, Side.PARTY, at(8, 5), Ability.DEX, NEVER);

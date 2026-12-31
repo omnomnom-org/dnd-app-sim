@@ -4,7 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.omnomnom.dnd.sim.domain.content.ClassInfo;
+import org.omnomnom.dnd.sim.domain.content.ClassTraining;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 
@@ -65,6 +68,19 @@ class AbilityProgressionTest {
             assertThat(at.get(a)).as(a.code()).isEqualTo(20);
         }
         assertThat(AbilityProgression.at(AbilityScores.of(20, 20, 20, 20, 20, 20), FIGHTER, 20)).isEqualTo(AbilityScores.of(20, 20, 20, 20, 20, 20));
+    }
+
+    @Test
+    void primalChampionAndBodyAndMindAddFourToTwoScoresAndStopAtTwentyFive() {
+        ClassInfo barbarian = new ClassInfo("barbarian", 12, List.of(), List.of(), ClassTraining.EVERYTHING,
+                Map.of("barbarian-primal-champion", 20));
+        ClassInfo monk = new ClassInfo("monk", 8, List.of(), List.of(), ClassTraining.EVERYTHING, Map.of("monk-body-and-mind", 20));
+        AbilityScores scores = AbilityScores.of(23, 20, 20, 8, 22, 10);
+
+        assertThat(AbilityProgression.withClassFeatures(scores, barbarian, 19)).isEqualTo(scores);
+        assertThat(AbilityProgression.withClassFeatures(scores, barbarian, 20))
+                .isEqualTo(AbilityScores.of(25, 20, 24, 8, 22, 10));
+        assertThat(AbilityProgression.withClassFeatures(scores, monk, 20)).isEqualTo(AbilityScores.of(23, 24, 20, 8, 25, 10));
     }
 
     @Test

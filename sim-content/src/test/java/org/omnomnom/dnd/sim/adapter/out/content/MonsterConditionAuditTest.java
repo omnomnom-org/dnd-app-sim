@@ -105,18 +105,19 @@ class MonsterConditionAuditTest {
     private static MonsterTemplate with(MonsterTemplate t, List<SaveAction> saveActions) {
         return new MonsterTemplate(
                 t.slug(), t.name(), t.cr(), t.ac(), t.maxHp(), t.abilities(), t.speedFt(), t.saveBonuses(), t.damageResponses(), t.attacks(), 0,
-                t.creatureType(), t.conditionImmunities(), MonsterDamageAuditTest.attacksOf(t.routines()), List.of(), t.features(), t.fidelity(), saveActions,
-                t.specialMoves());
+                t.creatureType(), t.demon(), t.conditionImmunities(), MonsterDamageAuditTest.attacksOf(t.routines()), List.of(), t.features(), t.fidelity(), saveActions,
+                t.specialMoves(), List.of());
     }
 
     /**
      * Every save action the monster has, its legendary ones as actions, so that it can use them on its own turn. A legendary
-     * option that uses one of the monster's own actions is that action again.
+     * option that uses one of the monster's own actions is that action again. Without its spells: what they do has its text in the
+     * seed's spells, and is read there ({@link MonsterSpellCatalogTest}).
      */
     private static List<SaveAction> asActions(MonsterTemplate t) {
         List<SaveAction> all = new ArrayList<>(t.saveActions());
         t.legendaryOptions().stream().map(LegendaryOption::saveAction).filter(a -> a != null).forEach(all::add);
-        return all.stream().map(a -> a.at(SaveAction.Cost.ACTION)).distinct().toList();
+        return all.stream().filter(a -> a.spell() == null).map(a -> a.at(SaveAction.Cost.ACTION)).distinct().toList();
     }
 
     private static List<CombatEvent> fight(MonsterTemplate t, TurnPolicy monsters, boolean victimSaves) {
@@ -124,7 +125,11 @@ class MonsterConditionAuditTest {
         for (Ability ability : Ability.values()) {
             saves.put(ability, victimSaves ? BEYOND_ANY_DC : -BEYOND_ANY_DC);
         }
-        Combatant monster = MonsterCompiler.spawn(t, new MonsterCompiler.Placement(MONSTER, Side.ENEMY, MONSTERS_CELL));
+        // A burst about the victim catches the monster beside it, which is no matter of this audit: that one makes every save.
+        Map<Ability, Integer> itsOwn = new EnumMap<>(Ability.class);
+        saves.keySet().forEach(ability -> itsOwn.put(ability, BEYOND_ANY_DC));
+        Combatant monster = new Combatant(MonsterCompiler.spawn(t, new MonsterCompiler.Placement(MONSTER, Side.ENEMY, MONSTERS_CELL))
+                .spec().toBuilder().saveBonuses(itsOwn).build());
         Combatant victim = new Combatant(CombatantSpec.builder(VICTIM, VICTIM, Side.PARTY, 1, AbilityScores.allTens(), 10, 1_000_000)
                 .saveBonuses(saves).speedFt(A_LONG_WAY).position(VICTIMS_CELL).build());
         EventLog log = new EventLog();
@@ -543,7 +548,7 @@ class MonsterConditionAuditTest {
             }
         }
         assertThat(differences).isEmpty();
-        assertThat(actions).isEqualTo(132);
+        assertThat(actions).isEqualTo(136);
         assertThat(gainedByFailing).isGreaterThan(100);
         assertThat(push).containsExactly("adult-bronze-dragon / Repulsion Breath", "adult-silver-dragon / Cold Gale",
                 "ancient-bronze-dragon / Repulsion Breath", "ancient-silver-dragon / Cold Gale", "bronze-dragon-wyrmling / Repulsion Breath",

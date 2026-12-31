@@ -27,12 +27,12 @@ import org.omnomnom.dnd.sim.domain.content.build.CharacterCompiler;
 import org.omnomnom.dnd.sim.domain.content.build.FightingStyle;
 import org.omnomnom.dnd.sim.domain.content.build.Fillers;
 import org.omnomnom.dnd.sim.domain.content.build.Role;
-import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.content.build.UnarmoredDefense;
 import org.omnomnom.dnd.sim.domain.content.equipment.WeaponInfo;
 import org.omnomnom.dnd.sim.domain.content.feature.RageFeature;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterCompiler;
 import org.omnomnom.dnd.sim.domain.content.monster.MonsterTemplate;
+import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.DamageResponse;
@@ -230,7 +230,7 @@ class ContentIntegrationTest {
         // The wizard's package at level 5, as an evolved wizard has it.
         Combatant controller = fillers.get(Role.CONTROLLER).make("c", Side.PARTY, new Cell(0, 0));
         assertThat(controller.spells().stream().map(s -> s.id()))
-                .containsExactly("burning-hands", "scorching-ray", "fireball", "hold-person", "hypnotic-pattern");
+                .containsExactly("burning-hands", "scorching-ray", "fireball", "hold-person", "hypnotic-pattern", "shield");
         Combatant ranger = fillers.get(Role.SUSTAINED_DPS).make("r", Side.PARTY, new Cell(0, 0));
         assertThat(ranger.extraAttacks()).isEqualTo(1);
         assertThat(ranger.features().stream().map(Feature::id)).containsExactly("colossus-slayer");

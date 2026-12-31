@@ -71,13 +71,13 @@ class DruidsDayTest {
     }
 
     /**
-     * What the druid attacks with and casts on its next turn, alone in a fight against somebody beside it who does nothing, and whom a
+     * What the druid attacks with and casts on its next turn, alone in a fight against somebody near it who does nothing, and whom a
      * Beast hits as surely as a druid's cantrip does: of an Armor Class that a Beast's bonus misses more often the cantrip is worth more.
      */
     private static List<String> deeds(Combatant druid) {
         druid.setPosition(new Cell(5, 5));
         Combatant target = new Combatant(CombatantSpec.builder("enemy-0", "Target", Side.ENEMY, 5, AbilityScores.allTens(), EASY_TO_HIT, 1000)
-                .position(new Cell(6, 5)).build());
+                .position(new Cell(8, 5)).build());
         EventLog log = new EventLog();
         Encounter fight = Encounter.builder(Grid.open(20, 12), List.of(druid, target), new LabeledRandom(3))
                 .policyFor(c -> c == druid ? TacticalPolicy.DEFAULT : TurnPolicy.IDLE).sink(log).build();

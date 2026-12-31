@@ -27,6 +27,7 @@ import org.omnomnom.dnd.sim.domain.grid.Cell;
  * @param legendaryActions legendary actions per round (a boss acting between other creatures' turns)
  * @param creatureType the creature type in lower case ({@code "humanoid"}, {@code "giant"}); null when unknown, in
  *     which case effects limited to a creature type are not held back
+ * @param demon whether it is a demon, one of the Fiends that some effects single out
  * @param conditionImmunities conditions this creature can never have
  * @param routines the ways it may spend its Attack action (a monster's Multiattack); empty to repeat the best weapon
  * @param legendaryOptions what it may do with a legendary action; a creature with legendary actions has at least one.
@@ -38,6 +39,7 @@ import org.omnomnom.dnd.sim.domain.grid.Cell;
  *     dying there and makes death saves, as a hero does
  * @param specialMoves the ways to move that it has beside its walk (a charge, a teleport), each under a name of its own that no
  *     save action of the creature has
+ * @param selfSpells the spells that it can cast on itself with its action, as often as it likes
  */
 public record CombatantSpec(
         String id,
@@ -60,12 +62,14 @@ public record CombatantSpec(
         SpellcastingSpec spellcasting,
         int legendaryActions,
         String creatureType,
+        boolean demon,
         Set<Condition> conditionImmunities,
         List<AttackRoutine> routines,
         List<LegendaryOption> legendaryOptions,
         List<SaveAction> saveActions,
         boolean diesAtZero,
-        List<SpecialMove> specialMoves) {
+        List<SpecialMove> specialMoves,
+        List<SelfSpell> selfSpells) {
 
     public CombatantSpec {
         saveProficiencies = saveProficiencies.isEmpty() ? Set.of() : Set.copyOf(EnumSet.copyOf(saveProficiencies));
@@ -79,6 +83,7 @@ public record CombatantSpec(
         legendaryOptions = List.copyOf(legendaryOptions);
         saveActions = List.copyOf(saveActions);
         specialMoves = List.copyOf(specialMoves);
+        selfSpells = List.copyOf(selfSpells);
         if (legendaryActions > 0 && legendaryOptions.isEmpty()) {
             throw new IllegalArgumentException("a creature with legendary actions needs something to spend them on: a legendary option");
         }
@@ -149,12 +154,14 @@ public record CombatantSpec(
         b.spellcasting = spellcasting;
         b.legendaryActions = legendaryActions;
         b.creatureType = creatureType;
+        b.demon = demon;
         b.conditionImmunities = conditionImmunities;
         b.routines = routines;
         b.legendaryOptions = legendaryOptions;
         b.saveActions = saveActions;
         b.diesAtZero = diesAtZero;
         b.specialMoves = specialMoves;
+        b.selfSpells = selfSpells;
         return b;
     }
 
@@ -179,12 +186,14 @@ public record CombatantSpec(
         private SpellcastingSpec spellcasting;
         private int legendaryActions;
         private String creatureType;
+        private boolean demon;
         private Set<Condition> conditionImmunities = Set.of();
         private List<AttackRoutine> routines = List.of();
         private List<LegendaryOption> legendaryOptions = List.of();
         private List<SaveAction> saveActions = List.of();
         private boolean diesAtZero;
         private List<SpecialMove> specialMoves = List.of();
+        private List<SelfSpell> selfSpells = List.of();
 
         private Builder(String id, String name, Side side, int level, AbilityScores abilities, int ac, int maxHp) {
             this.id = id;
@@ -291,6 +300,11 @@ public record CombatantSpec(
             return this;
         }
 
+        public Builder demon(boolean v) {
+            this.demon = v;
+            return this;
+        }
+
         public Builder conditionImmunities(Set<Condition> v) {
             this.conditionImmunities = v;
             return this;
@@ -321,12 +335,17 @@ public record CombatantSpec(
             return this;
         }
 
+        public Builder selfSpells(List<SelfSpell> v) {
+            this.selfSpells = v;
+            return this;
+        }
+
         public CombatantSpec build() {
             return new CombatantSpec(
                     id, name, side, level, size, abilities, ac, maxHp, speedFt, saveProficiencies, saveBonuses,
                     damageResponses, position, attacks, features, extraAttacks, resources, spellcasting,
-                    legendaryActions, creatureType, conditionImmunities, routines, legendaryOptions, saveActions, diesAtZero,
-                    specialMoves);
+                    legendaryActions, creatureType, demon, conditionImmunities, routines, legendaryOptions, saveActions, diesAtZero,
+                    specialMoves, selfSpells);
         }
     }
 }

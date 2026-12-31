@@ -30,7 +30,7 @@ import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
-import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
+import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.Condition;
@@ -41,6 +41,7 @@ import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.Grid;
 import org.omnomnom.dnd.sim.domain.grid.GridMath;
 import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
+import org.omnomnom.dnd.sim.testsupport.HalfSaves;
 
 /**
  * One spell at a time, as the shared policy plays it: what a caster does with the one spell slot of its turn, and how
@@ -60,7 +61,7 @@ class SpellTurnPolicyTest {
     private static final String FIRE_BOLT = "Fire Bolt";
     private static final int POINTS = 6;
 
-    private static final TurnPolicy POLICY = TacticalPolicy.DEFAULT;
+    private static final TurnPolicy POLICY = HalfSaves.told(TacticalPolicy.DEFAULT);
 
     private static Cell at(int x, int y) {
         return new Cell(x, y);
@@ -315,17 +316,19 @@ class SpellTurnPolicyTest {
      * A Fireball that would also wake two patterned creatures is thrown only when it is still worth more than the
      * cantrip. It averages 28, 21 a target at the assumed save; waking a swordsman costs two rounds of its 24.5, six
      * in ten of which hit. With one creature up beside the two asleep it is worth 63 less 58.8 for the waking and 4.5 for the
-     * slot, less than nothing: the cantrip is cast. With three up it is worth 42 more, and is thrown.
+     * slot, less than nothing: the cantrip is cast. With three up it is worth 42 more, and is thrown. All stand in a
+     * corner of the field, the two asleep a step nearer to its middle, so that no point of the Fireball takes one of the
+     * others without them.
      */
     @ParameterizedTest
     @CsvSource({"1, Fire Bolt", "3, Fireball"})
     void anAreaIsThrownOverTheSleepingOnlyWhenThoseItCatchesAwakeAreWorthTheWaking(int awake, String cast) {
-        Combatant wizard = wizard(at(1, 5), SpellCatalog.FIREBALL);
+        Combatant wizard = wizard(at(10, 5), SpellCatalog.FIREBALL);
         List<Combatant> others = new ArrayList<>();
-        others.add(patterned("asleep-1", at(14, 4), 200, sword(20)));
-        others.add(patterned("asleep-2", at(14, 6), 200, sword(20)));
+        others.add(patterned("asleep-1", at(28, 0), 200, sword(20)));
+        others.add(patterned("asleep-2", at(28, 2), 200, sword(20)));
         for (int i = 0; i < awake; i++) {
-            others.add(creature("awake-" + i, Side.ENEMY, at(13, 4 + i), 200, sword(10)));
+            others.add(creature("awake-" + i, Side.ENEMY, at(29, i), 200, sword(10)));
         }
 
         EventLog log = turn(wizard, others.toArray(Combatant[]::new));
@@ -604,18 +607,18 @@ class SpellTurnPolicyTest {
 
     @Test
     void theCantripOfThePairGoesAtTheDamageTargetAndNotAtTheCreatureHeld() {
-        // The ogre is the one to hold, the wounded goblin the one to hurt: the hold is Quickened at the first and the
+        // The ogre is the one to hold, the wounded orc the one to hurt: the hold is Quickened at the first and the
         // bolt thrown at the second.
         Combatant sorcerer = sorcerer(at(1, 5), SpellCatalog.HOLD_PERSON);
         Combatant ogre = target("ogre", at(9, 3), 200, 60);
-        Combatant goblin = target("goblin", at(9, 7), 20, 10);
+        Combatant orc = target("orc", at(9, 7), 20, 40);
 
-        EventLog log = turn(sorcerer, ogre, goblin);
+        EventLog log = turn(sorcerer, ogre, orc);
 
         assertThat(castBy(log)).containsExactly("Hold Person", FIRE_BOLT);
         assertThat(ogre.hasCondition(Condition.PARALYZED)).isTrue();
         assertThat(ogre.hp()).isEqualTo(200);
-        assertThat(goblin.hp()).isLessThan(20);
+        assertThat(orc.hp()).isLessThan(20);
     }
 
     @Test
@@ -675,9 +678,10 @@ class SpellTurnPolicyTest {
     @Test
     void whenTheFirstSpellDropsTheTargetTheCantripGoesAtTheBestOfTheOthers() {
         Combatant sorcerer = sorcerer(at(1, 5), SpellCatalog.FIREBALL);
-        Combatant falls = target(FOE, at(7, 5), 15, 14, 5);
-        Combatant whole = target("whole", at(14, 3), 200, 5);
-        Combatant wounded = target("wounded", at(14, 8), 100, 5);
+        // No point of the Fireball takes two of them, and it is worth no more at either of the others than at the one that falls.
+        Combatant falls = target(FOE, at(7, 5), 15, 22, 5);
+        Combatant whole = target("whole", at(16, 0), 200, 5);
+        Combatant wounded = target("wounded", at(16, 11), 100, 5);
 
         EventLog log = turn(sorcerer, falls, whole, wounded);
 
@@ -696,9 +700,10 @@ class SpellTurnPolicyTest {
     @ValueSource(booleans = {true, false})
     void whenNobodyWorthItIsLeftInRangeTheCantripIsNotThrown(boolean oneSleepsInRange) {
         Combatant sorcerer = sorcerer(at(1, 5), SpellCatalog.FIREBALL);
-        Combatant falls = target(FOE, at(5, 5), 15, 14, 5);
+        Combatant falls = target(FOE, at(6, 5), 15, 22, 5);
+        // No point of the Fireball takes two of them, and it is worth no more at either of the others than at the one that falls.
         Combatant far = target("far", at(29, 5), 200, 5);
-        Combatant asleep = patterned("asleep", at(14, 5), 200, sword(5));
+        Combatant asleep = patterned("asleep", at(16, 5), 200, sword(5));
 
         EventLog log = oneSleepsInRange ? turn(sorcerer, falls, far, asleep) : turn(sorcerer, falls, far);
 
@@ -752,25 +757,26 @@ class SpellTurnPolicyTest {
     /**
      * The sorcerer's fights are the fights they were before the rule: the same two spells of a turn are cast in the
      * same order from the same streams, only the one that is Quickened changed. The digests are those of this same
-     * fight on the engine before the rule (a sorcerer with Fireball, Scorching Ray and Fire Bolt against four
-     * swordsmen, everybody played by the policy, to the end), so that this is held and not assumed. It is so of a fight
+     * fight on the engine before the rule (a sorcerer with Scorching Ray and Fire Bolt against four swordsmen,
+     * everybody played by the policy, to the end), so that this is held and not assumed. It is so of a fight
      * on which no later rule bears: the second spell that is aimed when it is cast, a swordsman that gets up and lies Prone,
-     * the rays that go on to the next, the Disadvantage beside an enemy, the chance by which an attack is weighed. A digest that
-     * agrees by luck would not show that, so the seeds are those whose fight is the same on three engines: before the rule, of
-     * rules version 5, and this one. Of the seeds 1 to 600 there were seven when they were picked, and these are the first three.
+     * the rays that go on to the next, the Disadvantage beside an enemy, the chance by which an attack is weighed. The sorcerer has
+     * no Fireball for the same reason: one over the swordsmen beside it burns the sorcerer too. A digest that
+     * agrees by luck would not show that, so the seeds are those whose fight is the same on four engines: before the rule, of
+     * rules versions 5 and 18, and this one. Of the seeds 1 to 600 there were twenty when they were picked, and these are the first three.
      */
     @ParameterizedTest
     @CsvSource({
-        "122, 13bdc803ef90ea63",
-        "223, ec4f3858c744602b",
-        "224, ece10a5f504111fc"
+        "2, 20affe00bbae6e1d",
+        "25, eb9dd389d79ef832",
+        "46, dd7f6829a3411d19"
     })
     void aSorcerersFightIsTheFightItWasBeforeTheRuleOfQuickenedSpell(long seed, String digestBefore) {
         assertThat(digest(sorcerersFight(seed))).isEqualTo(digestBefore);
     }
 
     static List<CombatEvent> sorcerersFight(long seed) {
-        Combatant sorcerer = sorcerer(at(2, 5), SpellCatalog.FIREBALL, SpellCatalog.SCORCHING_RAY);
+        Combatant sorcerer = sorcerer(at(2, 5), SpellCatalog.SCORCHING_RAY);
         List<Combatant> all = new ArrayList<>(List.of(sorcerer));
         for (int i = 0; i < 4; i++) {
             all.add(creature("swordsman-" + i, Side.ENEMY, at(16 + i % 2, 3 + i), 45, sword(3)));
@@ -780,9 +786,12 @@ class SpellTurnPolicyTest {
         return log.events();
     }
 
-    /** Of the events as those engines wrote them: they did not say what the damage took away. */
+    /**
+     * Of the events as those engines wrote them: they did not say what the damage took away, nor what a legendary action or a Dash cost,
+     * nor what was added to a death save.
+     */
     static String digest(List<CombatEvent> events) {
-        String asWrittenThen = events.toString().replaceAll(", taken=\\d+", "");
+        String asWrittenThen = events.toString().replaceAll(", taken=\\d+", "").replace(", cost=null]", "]").replace(", bonus=null]", "]");
         try {
             byte[] hash = MessageDigest.getInstance("SHA-256").digest(asWrittenThen.getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(hash).substring(0, 16);

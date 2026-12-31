@@ -39,7 +39,7 @@ class DamageTakenTest {
 
     /** Everybody in it fails the save (DC 10 against -20), and the damage is 30 to each. */
     private static final Spell BLAST = new Spell("blast", "Blast", 1, Spell.CastingTime.ACTION, 60, false,
-            SpellKind.SaveDamage.of(Ability.DEX, (slot, level) -> Dice.of(0, 1, BLOW), DamageType.FIRE, SpellKind.OnSuccess.HALF).withAoe(20, false));
+            SpellKind.SaveDamage.of(Ability.DEX, (slot, level) -> Dice.of(0, 1, BLOW), DamageType.FIRE, SpellKind.OnSuccess.HALF).over(new Area.Sphere(20, 60)));
     /** Three rays of 30 at one creature after the other. */
     private static final Spell RAYS = new Spell("rays", "Rays", 1, Spell.CastingTime.ACTION, 60, false,
             SpellKind.AttackDamage.of((slot, level) -> Dice.of(0, 1, BLOW), DamageType.FIRE).withRays(3));
@@ -181,7 +181,7 @@ class DamageTakenTest {
     @CsvSource({"100, 0, 30", "4, 3, 7"})
     void anAuraTakesNoMoreThanWhoeverStartsItsTurnThereHas(int hp, int tempHp, int taken) {
         SaveAction heat = new SaveAction("Heat", SaveAction.Cost.NOTHING, new Area.Emanation(10), Ability.DEX, 30, Dice.of(0, 1, BLOW), DamageType.FIRE,
-                List.of(), true, false, new SaveAction.Usage.AtWill(), List.of(), null);
+                List.of(), true, false, new SaveAction.Usage.AtWill(), List.of(), null, null);
         Combatant elemental = new Combatant(victim("elemental", 100, 6).features(List.of(() -> new MonsterTraits.Emanates(heat, false))).build());
         Combatant hero = Skirmish.hero("hero", 100, at(5, 5));
         hero.setHp(hp);
@@ -239,7 +239,7 @@ class DamageTakenTest {
         List<List<String>> withADamage = Arrays.stream(CombatEvent.class.getPermittedSubclasses())
                 .map(kind -> Arrays.stream(kind.getRecordComponents()).map(RecordComponent::getName).toList())
                 .filter(names -> names.contains("damage")).toList();
-        assertThat(withADamage).hasSize(5).allMatch(names -> names.contains("taken"));
+        assertThat(withADamage).hasSize(6).allMatch(names -> names.contains("taken"));
     }
 
     /** An attack between other creatures' turns: 30 damage and what it took, and nothing of either when it misses. */
@@ -253,7 +253,7 @@ class DamageTakenTest {
         hero.grantTempHp(tempHp);
         Skirmish skirmish = Skirmish.on(OPEN, hero, boss);
 
-        new LegendaryActions(skirmish.ctx(), skirmish.resolvers()).takeAfterTurnOf(hero, List.of(hero, boss));
+        new LegendaryActions(skirmish.ctx(), skirmish.resolvers(), c -> TurnPolicy.IDLE).takeAfterTurnOf(hero, List.of(hero, boss));
 
         assertThat(skirmish.of(CombatEvent.Legendary.class)).containsExactly(new CombatEvent.Legendary("boss", "hero", damage, taken));
         assertThat(hp + tempHp - hero.hp() - hero.tempHp()).isEqualTo(taken);

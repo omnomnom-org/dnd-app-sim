@@ -8,11 +8,14 @@ import java.util.OptionalInt;
 import org.junit.jupiter.api.Test;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
+import org.omnomnom.dnd.sim.domain.combat.Caught;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
 import org.omnomnom.dnd.sim.domain.combat.Encounter;
 import org.omnomnom.dnd.sim.domain.combat.MoveOutcome;
 import org.omnomnom.dnd.sim.domain.combat.SaveAction;
+import org.omnomnom.dnd.sim.domain.combat.SavingThrow;
+import org.omnomnom.dnd.sim.domain.combat.SelfSpell;
 import org.omnomnom.dnd.sim.domain.combat.SpecialMove;
 import org.omnomnom.dnd.sim.domain.combat.Threat;
 import org.omnomnom.dnd.sim.domain.combat.TurnApi;
@@ -89,6 +92,26 @@ class ApproachTest {
         }
 
         @Override
+        public boolean dashForBonusAction() {
+            return api.dashForBonusAction();
+        }
+
+        @Override
+        public boolean disengage() {
+            return api.disengage();
+        }
+
+        @Override
+        public boolean disengageForBonusAction() {
+            return api.disengageForBonusAction();
+        }
+
+        @Override
+        public boolean hasSomewhereToRun(Combatant runner) {
+            return api.hasSomewhereToRun(runner);
+        }
+
+        @Override
         public boolean isBeset() {
             return api.isBeset();
         }
@@ -132,6 +155,11 @@ class ApproachTest {
         }
 
         @Override
+        public boolean actsBefore(Combatant first, Combatant second) {
+            return api.actsBefore(first, second);
+        }
+
+        @Override
         public boolean dash() {
             return api.dash();
         }
@@ -142,13 +170,18 @@ class ApproachTest {
         }
 
         @Override
-        public OptionalInt attack(Combatant target, AttackProfile profile) {
-            return api.attack(target, profile);
+        public OptionalInt attack(Combatant target, AttackProfile profile, List<Combatant> thenAt) {
+            return api.attack(target, profile, thenAt);
         }
 
         @Override
         public OptionalInt castSpell(Spell spell, Combatant target, Integer slotLevel, boolean quickened, List<Combatant> thenAt) {
             return api.castSpell(spell, target, slotLevel, quickened, thenAt);
+        }
+
+        @Override
+        public OptionalInt castSpellAt(Spell spell, Cell point, Integer slotLevel, boolean quickened) {
+            return api.castSpellAt(spell, point, slotLevel, quickened);
         }
 
         @Override
@@ -197,28 +230,53 @@ class ApproachTest {
         }
 
         @Override
+        public boolean castOnItself(SelfSpell spell) {
+            return api.castOnItself(spell);
+        }
+
+        @Override
         public List<SaveAction> availableSaveActions() {
             return api.availableSaveActions();
         }
 
         @Override
-        public boolean isReady(SaveAction action) {
-            return api.isReady(action);
+        public boolean isReady(Combatant creature, SaveAction action) {
+            return api.isReady(creature, action);
         }
 
         @Override
-        public List<Combatant> saveActionVictims(SaveAction action, Cell aim) {
-            return api.saveActionVictims(action, aim);
+        public Caught caught(SaveAction action, List<Cell> aims) {
+            return api.caught(action, aims);
         }
 
         @Override
-        public OptionalInt useSaveAction(SaveAction action, Cell aim) {
-            return api.useSaveAction(action, aim);
+        public Caught caught(Spell spell, Cell aim) {
+            return api.caught(spell, aim);
         }
 
         @Override
-        public OptionalInt useInRoutine(SaveAction action, Cell aim) {
-            return api.useInRoutine(action, aim);
+        public double chanceToFail(Combatant victim, SavingThrow save) {
+            return api.chanceToFail(victim, save);
+        }
+
+        @Override
+        public Caught openTo(SaveAction action) {
+            return api.openTo(action);
+        }
+
+        @Override
+        public Caught openTo(Spell spell) {
+            return api.openTo(spell);
+        }
+
+        @Override
+        public OptionalInt useSaveAction(SaveAction action, List<Cell> aims) {
+            return api.useSaveAction(action, aims);
+        }
+
+        @Override
+        public OptionalInt useInRoutine(SaveAction action, List<Cell> aims) {
+            return api.useInRoutine(action, aims);
         }
     }
 

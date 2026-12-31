@@ -29,7 +29,7 @@ import org.omnomnom.dnd.sim.domain.combat.TurnResources;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
-import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
+import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.Condition;
@@ -458,6 +458,7 @@ class ClassFeaturesTest {
         assertThat(self.resourceCount("focus")).isEqualTo(4);
 
         self.spendResource("focus", 3); // drain to a single Focus: no Flurry, keep it for Stunning Strike
+        assertThat(m.strikesOnItsTurn(self)).isEqualTo(1);
         m.onTurnStart(self);
         assertThat(m.bonusAttackActions(self)).isEqualTo(1);
         m.onBonusStrike(self);
@@ -492,6 +493,24 @@ class ClassFeaturesTest {
         assertThat(self.resourceCount("focus")).isZero();
     }
 
+    /** A save of the same turn has cost it its last points (Disciplined Survivor): the first strike is the one that costs nothing. */
+    @Test
+    void aFlurryItCanNoLongerPayForIsOneStrike() {
+        MartialArtsFeature m = new MartialArtsFeature(3);
+        Combatant self = monk();
+        self.spendResource("focus", 3);
+        m.onTurnStart(self);
+        assertThat(m.bonusAttackActions(self)).isEqualTo(3);
+        self.spendResource("focus", 2);
+        assertThat(m.onBonusStrike(self)).as("taken back").isEqualTo(2);
+
+        self.regainResource("focus", 5);
+        m.onTurnStart(self);
+        assertThat(m.onBonusStrike(self)).as("paid").isZero();
+        assertThat(m.onBonusStrike(self)).isZero();
+        assertThat(self.resourceCount("focus")).isEqualTo(4);
+    }
+
     /** Its strikes are a Bonus Action: none, and no Focus Point spent, on a turn with "either an action or a Bonus Action". */
     @Test
     void aMonkWithOneOfActionAndBonusActionHasNoStrikesBesideItsAction() {
@@ -500,6 +519,7 @@ class ClassFeaturesTest {
         self.applyEffect(EffectSpec.of("dretch", "Fetid Cloud", Ending.OPEN, Condition.POISONED).limiting(Limits.NONE.withActionOrBonus()));
         m.onTurnStart(self);
         assertThat(m.bonusAttackActions(self)).isZero();
+        assertThat(m.strikesOnItsTurn(self)).isZero();
         m.onBonusStrike(self);
         assertThat(self.resourceCount("focus")).isEqualTo(5);
     }
@@ -766,7 +786,7 @@ class ClassFeaturesTest {
 
     @Test
     void darkOnesBlessingGrantsTempHpEqualToChaPlusLevelWhenTheWarlockDropsAnEnemy() {
-        Combatant warlock = combatant("lock", b -> b.level(5).features(List.of(FeatureFactory.shared(new DarkOnesBlessingFeature()))));
+        Combatant warlock = combatant("lock", b -> b.level(5).features(List.of(FeatureFactory.shared(new DarkOnesBlessingFeature(5)))));
         // Cha 10 => +0, so max(1, 0 + 5) = 5.
         warlock.features().get(0).onKill(warlock, combatant("v"));
         assertThat(warlock.tempHp()).isEqualTo(5);

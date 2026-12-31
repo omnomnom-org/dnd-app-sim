@@ -1,9 +1,11 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 import org.omnomnom.dnd.sim.domain.combat.spell.BuffSpec;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
@@ -16,7 +18,6 @@ import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Side;
 import org.omnomnom.dnd.sim.domain.core.Size;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
-import org.omnomnom.dnd.sim.domain.rng.Rng;
 
 /**
  * The mutable state of one creature in a fight, plus the SRD rules for taking damage, healing, temporary Hit
@@ -51,14 +52,19 @@ public final class Combatant {
     private String concentratingOn;
     private String markedTarget;
     private ActiveForm activeForm;
+    /** What of its own features, and what of those it has in the form of a Beast, may keep something from an ally. */
+    private final Warding ownWarding;
+    private Warding formWarding;
 
     private final Vitals vitals;
     private final StatusEffects effects;
     private Cell position;
+    /** Whether an ally in the fight with it keeps the condition from it where it stands now; outside a fight nobody does. */
+    private Predicate<Condition> alliesKeepOff = condition -> false;
 
     public Combatant(CombatantSpec spec) {
         this.spec = spec;
-        this.effects = new StatusEffects(spec.conditionImmunities());
+        this.effects = new StatusEffects(spec.conditionImmunities(), this::isKeptFrom);
         this.id = spec.id();
         this.name = spec.name();
         this.side = spec.side();
@@ -73,6 +79,7 @@ public final class Combatant {
         this.saveOverride = spec.saveBonuses();
         this.position = spec.position();
         this.features = spec.features().stream().map(FeatureFactory::create).toList();
+        this.ownWarding = Warding.of(features);
         SpellcastingSpec sc = spec.spellcasting();
         if (sc != null) {
             this.spellAbility = sc.ability();
@@ -162,6 +169,35 @@ public final class Combatant {
         return activeForm == null ? features : activeForm.features();
     }
 
+    /** Whether anything of it may ever keep the condition from an ally. */
+    boolean mayWardAllies(Condition condition) {
+        return warding().conditions().contains(condition);
+    }
+
+    /** The features by which it may keep something from an ally, in their order. */
+    List<Feature.WardsAllies> featuresThatWardAllies() {
+        return warding().features();
+    }
+
+    private Warding warding() {
+        return activeForm == null ? ownWarding : formWarding;
+    }
+
+    /**
+     * The features of a creature that may keep something from an ally, and all that they may keep: sorted out once, when the creature
+     * is made or takes a form, for it is asked about all the time.
+     */
+    private record Warding(List<Feature.WardsAllies> features, Set<Condition> conditions) {
+
+        static Warding of(List<Feature> all) {
+            List<Feature.WardsAllies> wardingOnes =
+                    all.stream().filter(Feature.WardsAllies.class::isInstance).map(Feature.WardsAllies.class::cast).toList();
+            Set<Condition> conditions = EnumSet.noneOf(Condition.class);
+            wardingOnes.forEach(f -> conditions.addAll(f.mayWardAllies()));
+            return new Warding(wardingOnes, conditions);
+        }
+    }
+
     public int extraAttacks() {
         return statBlock().extraAttacks();
     }
@@ -233,10 +269,24 @@ public final class Combatant {
     /**
      * Conscious, and not turned to stone for good. A creature that is Petrified with nothing to end it in this fight is out of
      * it, as one at 0 Hit Points is: nobody attacks it and it holds up no end of the fight. It keeps its cell and its Hit
-     * Points, and an area still hurts it.
+     * Points, and an area still hurts it. One that is {@link #isAway} is still standing: its side has not lost while it is to come
+     * back.
      */
-    public boolean isInTheFight() {
+    public boolean isStillStanding() {
         return isConscious() && !effects.isStoneForGood();
+    }
+
+    /** Still standing, and here: somebody to fight with and against. */
+    public boolean isInTheFight() {
+        return isStillStanding() && !isAway();
+    }
+
+    /**
+     * Whether an effect has taken the creature somewhere else ("transported to a harmless demiplane"). Until it comes back it is no
+     * target and in no area, it is in nobody's way, no aura reaches it, and nobody can help it; what is on it goes on.
+     */
+    public boolean isAway() {
+        return effects.isAway();
     }
 
     /** Whether nothing of a fight ends its Petrified condition. */
@@ -318,13 +368,21 @@ public final class Combatant {
         vitals.stabilize();
     }
 
+    /** Whether the creature is dying and dies of a death saving throw that comes up so. See {@link #deathSave}. */
+    public boolean diesOf(int d20, int bonus) {
+        return vitals.diesOf(d20, bonus);
+    }
+
     /**
-     * Roll a death saving throw (made at the start of a turn spent at 0 HP). 10+ succeeds; a natural 20 revives at
+     * What a death saving throw comes to (made at the start of a turn spent at 0 HP). 10+ succeeds; a natural 20 revives at
      * 1 HP; a natural 1 is two failures; three successes stabilize; three failures kill. Under an effect that keeps the
      * creature from regaining Hit Points a natural 20 is a success like another.
+     *
+     * @param d20 the roll
+     * @param bonus what is added to it
      */
-    public DeathSaveOutcome rollDeathSave(Rng rng) {
-        DeathSaveOutcome outcome = vitals.rollDeathSave(rng, !effects.keepsFromHealing());
+    public DeathSaveOutcome deathSave(int d20, int bonus) {
+        DeathSaveOutcome outcome = vitals.deathSave(d20, bonus, !effects.keepsFromHealing());
         if (outcome.revived()) {
             removeCondition(Condition.UNCONSCIOUS);
         }
@@ -426,6 +484,12 @@ public final class Combatant {
         effects.endAllOfTheFight(id);
         effects.endConcentrationBuffs(id);
         features().forEach(f -> f.onFightOver(this));
+        alliesKeepOff = condition -> false;
+    }
+
+    /** A fight begins with this creature in it: what the allies around it keep from it is asked of that from now on ({@link Roster#wards}). */
+    void entersTheFight(Predicate<Condition> alliesKeepOff) {
+        this.alliesKeepOff = alliesKeepOff;
     }
 
     // ---- legendary actions ---------------------------------------------------------------------
@@ -563,6 +627,16 @@ public final class Combatant {
         return false;
     }
 
+    /** Whether what others take half of on a successful save of this ability does nothing to the creature then (Evasion). */
+    public boolean evades(Ability save) {
+        for (Feature f : features()) {
+            if (f.evades(this, save)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** Tell the creature's features that it took {@code dealt} damage of {@code type} (after resistances). */
     public void noteDamage(DamageType type, int dealt) {
         if (dealt > 0) {
@@ -582,9 +656,33 @@ public final class Combatant {
         return effects.has(c);
     }
 
-    /** Whether this creature can never have the condition (a stat block's condition immunity). */
+    /**
+     * Whether this creature cannot have the condition now: never, by its stat block, or for as long as a feature of its own (Mindless
+     * Rage) or the aura of an ally that it stands in (Aura of Courage) keeps it off.
+     */
     public boolean isImmuneTo(Condition c) {
         return effects.isImmuneTo(c);
+    }
+
+    /** The same on its next turn, before the condition costs it anything of that: a feature that it will start then may see to it. */
+    public boolean isImmuneOnItsTurnTo(Condition c) {
+        return isImmuneTo(c) || features().stream().anyMatch(f -> f.wardsOnItsTurn(this).contains(c));
+    }
+
+    private boolean isKeptFrom(Condition c) {
+        for (Feature f : features()) {
+            if (f.wards(this).contains(c)) {
+                return true;
+            }
+        }
+        return alliesKeepOff.test(c);
+    }
+
+    /** The conditions that features of its own keep off now. */
+    Set<Condition> wardsOfItsOwn() {
+        Set<Condition> all = EnumSet.noneOf(Condition.class);
+        features().forEach(f -> all.addAll(f.wards(this)));
+        return all;
     }
 
     /**
@@ -637,6 +735,11 @@ public final class Combatant {
         return effects.leavesActionOrBonus();
     }
 
+    /** Whether it is Invisible only for as long as it attacks nobody, hurts nobody and casts no spell. */
+    public boolean isHiddenUntilItActs() {
+        return effects.lastsUntilADeed(Condition.INVISIBLE);
+    }
+
     /** Whether something holds this creature that it could try to escape from. */
     public boolean isHeld() {
         return !effects.holds().isEmpty();
@@ -644,7 +747,7 @@ public final class Combatant {
 
     /** Whether {@code holder} is what holds this creature, with whatever attack or action. */
     public boolean isHeldBy(Combatant holder) {
-        return effects.holds().stream().anyMatch(hold -> hold.source().equals(holder.id));
+        return effects.heldBy(holder.id);
     }
 
     /** Whether {@code holder} holds this creature with that attack or action of its own. */
@@ -707,14 +810,12 @@ public final class Combatant {
         return effects.buffSaveBonuses();
     }
 
-    /** Net AC bonus from active buffs. */
-    public int buffAcBonus() {
-        return effects.buffAcBonus();
-    }
-
-    /** Armor Class now: that of its own stat block or of the Beast's whose form it has, and active buffs (Haste's +2). */
+    /**
+     * Armor Class now: that of its own stat block or of the Beast's whose form it has, what is on it (Haste's +2, Shield's +5), and what
+     * the effects on it take off.
+     */
     public int effectiveAc() {
-        return statBlock().ac() + buffAcBonus();
+        return statBlock().ac() + effects.acBonus() - effects.acPenalty();
     }
 
     /** Whether a buff grants an extra action usable for a single weapon attack. */
@@ -755,12 +856,14 @@ public final class Combatant {
      */
     public void enterForm(CombatantSpec beast) {
         activeForm = ActiveForm.of(beast, abilities, features);
+        formWarding = Warding.of(activeForm.features());
         effects.immuneTo(beast.conditionImmunities());
     }
 
     /** The creature has its own form again, if it had another. It keeps the Temporary Hit Points it has left. */
     public void clearForm() {
         activeForm = null;
+        formWarding = null;
         effects.immuneTo(spec.conditionImmunities());
     }
 

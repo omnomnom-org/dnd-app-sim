@@ -109,11 +109,11 @@ public final class EncounterService {
             healing += counts.healing;
             buffs += counts.buffAssists;
             denied += counts.denied;
-            hpFrac += c.isInTheFight() ? (double) c.hp() / c.maxHp() : 0;
+            hpFrac += c.isStillStanding() ? (double) c.hp() / c.maxHp() : 0;
             if (!c.dead()) {
                 survived++;
             }
-            if (c.isInTheFight()) {
+            if (c.isStillStanding()) {
                 standing++;
             }
         }
@@ -257,7 +257,7 @@ public final class EncounterService {
 
     /**
      * A scenario from the party library as it is sized for this party, else from the hero's solo library, else
-     * unknown: retired, if it is an id of the hand-written libraries that came before the rule.
+     * unknown: retired, if it is an id that a library had once.
      */
     private Arena libraryArena(EncounterCommand cmd, int partySize, ContentCatalogs.LevelContent level) {
         String wanted = cmd.scenarioId();
@@ -273,8 +273,8 @@ public final class EncounterService {
 
     private static UnprocessableException noSuchScenario(String wanted, int level, int partySize) {
         if (RetiredScenarios.isRetired(wanted)) {
-            return new UnprocessableException("retired-scenario", "scenario " + wanted + " was retired: the libraries are now built by"
-                    + " rule for each level and party size. GET /api/v1/content/scenarios lists the present ids; the monsters of"
+            return new UnprocessableException("retired-scenario", "scenario " + wanted + " was retired: it is in no library any more."
+                    + " GET /api/v1/content/scenarios lists the present ids of a level and party size; the monsters of"
                     + " an old scenario can still be sent as enemies", SCENARIO_FIELD);
         }
         return new UnprocessableException("unknown-scenario",

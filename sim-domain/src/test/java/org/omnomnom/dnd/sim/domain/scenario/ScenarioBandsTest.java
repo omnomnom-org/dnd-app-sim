@@ -7,6 +7,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -28,13 +30,19 @@ import org.omnomnom.dnd.sim.testsupport.ReferenceBuilds;
  * <p>The bands, and what was measured inside them when they were fixed, are in docs/scenarios.md. <b>When a band
  * fails</b> after a change to a fight, do not edit a monster, a count, a map, the roster or the band: run
  * {@code ./gradlew :sim-domain:scenarioCensus}, read which level left its band, and follow "When a band fails" there.
- * The one thing that may change is the set of difficulties a kind of library is built at, for all levels at once.
+ * The one thing that may change is the set of difficulties a kind of library is built at, for each level, by the rule
+ * given there.
  */
 class ScenarioBandsTest {
 
     /** Runs a scenario: no more than the evaluators' defaults, enough for bands this wide (see docs/scenarios.md). */
     static final int SOLO_RUNS = 16;
     static final int PARTY_RUNS = 8;
+
+    /** A party library with one difficulty has half the scenarios, and each is played twice as often: {@link #PARTY_RUNS} x 2. */
+    private static int partyRuns(int level) {
+        return PARTY_RUNS * 2 / PartyScenarios.difficulties(level).size();
+    }
 
     private static final String ADVICE = ": see \"When a band fails\" in docs/scenarios.md";
 
@@ -69,27 +77,43 @@ class ScenarioBandsTest {
     @ParameterizedTest
     @ValueSource(ints = {3, 5, 11, 17})
     void thePartyLibrariesTellTheReferencePartyAndTheTwelveBuildsApart(int level) {
-        Spread.Summary party = Spread.summarize(spread.party(level, PARTY_RUNS));
+        Spread.Summary party = Spread.summarize(spread.party(level, partyRuns(level)));
         String at = "party, level " + level + ", the three templates pooled, " + party + ADVICE;
         assertThat(party.heroes()).isEqualTo(13);
-        assertThat(party.cells()).isEqualTo(18);
+        int cells = level == 5 || level == 17 ? 9 : 18;
+        assertThat(party.cells()).isEqualTo(cells);
         assertThat(party.mean()).as("the mean win rate of the spread, " + at).isBetween(0.35, 0.85);
         assertThat(party.span()).as("the strongest hero's library mean less the weakest's, " + at).isGreaterThanOrEqualTo(0.10);
         assertThat(party.heroesInside()).as("heroes that neither always nor never win, " + at).isEqualTo(13);
-        assertThat(party.deadCells()).as("cells of template and scenario every hero wins or every hero loses, " + at).isLessThanOrEqualTo(6);
+        assertThat(party.deadCells()).as("cells of template and scenario every hero wins or every hero loses, " + at)
+                .isLessThanOrEqualTo(cells / 3);
     }
 
     private static Set<MonsterRoster.Kind> kinds(List<List<MonsterTemplate>> plans) {
         return plans.stream().flatMap(List::stream).map(MonsterRoster::kindOf).collect(Collectors.toSet());
     }
 
+    /** A party library of a level and a size. */
+    private record PartyLibrary(int level, int partySize) {}
+
     /**
-     * The one party library without a monster that attacks an area, written down so that it is seen: the budget of four
-     * characters of level 17 buys remorhazes, medusas, frost giants, a purple worm and a balor, and none of them has
-     * one. No difficulty the rule knows gives that party one either (docs/scenarios.md, "What stays weak").
+     * The party libraries without a monster that attacks an area, written down so that they are seen. Four characters of
+     * level 5 have a budget at High, and of level 17 at Moderate, that buys no monster with an area from the roster
+     * (docs/scenarios.md, "What stays weak"). The parties of one and two are in no evaluation.
      */
-    static final int LEVEL_WITHOUT_AN_AREA = 17;
-    static final int PARTY_SIZE_WITHOUT_AN_AREA = 4;
+    private static final Set<PartyLibrary> WITHOUT_AN_AREA = Set.of(new PartyLibrary(5, 4), new PartyLibrary(17, 4),
+            new PartyLibrary(3, 1), new PartyLibrary(5, 1), new PartyLibrary(11, 1), new PartyLibrary(3, 2), new PartyLibrary(17, 2));
+
+    @Test
+    void thePartyLibrariesWithoutAnAreaAreTheseAndNoOthers() {
+        Map<Double, Integer> xpByCr = source.xpByChallengeRating();
+        Set<PartyLibrary> without = Stream.of(3, 5, 11, 17)
+                .flatMap(level -> IntStream.rangeClosed(1, 6).mapToObj(size -> new PartyLibrary(level, size)))
+                .filter(library -> !kinds(PartyScenarios.load(monsters, xpByCr, library.partySize(), library.level()).stream()
+                        .map(PartyScenario::plan).toList()).contains(MonsterRoster.Kind.AREA))
+                .collect(Collectors.toSet());
+        assertThat(without).as("say it in docs/scenarios.md when one closes or opens").isEqualTo(WITHOUT_AN_AREA);
+    }
 
     /** A library of melee monsters only would reward armor and nothing else; one without an area never tests a save. */
     @ParameterizedTest
@@ -110,7 +134,7 @@ class ScenarioBandsTest {
                     .containsOnly(Shape.PACK, Shape.SWARM, Shape.MIXED).contains(Shape.PACK, Shape.SWARM, Shape.MIXED);
             Set<MonsterRoster.Kind> partyKinds = kinds(party.stream().map(PartyScenario::plan).toList());
             assertThat(partyKinds).as("%s, level %d", template.id(), level).contains(MonsterRoster.Kind.MELEE, MonsterRoster.Kind.RANGED);
-            if (level == LEVEL_WITHOUT_AN_AREA && template.roles().size() == PARTY_SIZE_WITHOUT_AN_AREA) {
+            if (WITHOUT_AN_AREA.contains(new PartyLibrary(level, template.roles().size()))) {
                 assertThat(partyKinds).as("%s, level %d: the gap closed, say so in docs/scenarios.md", template.id(), level)
                         .isNotEmpty().doesNotContain(MonsterRoster.Kind.AREA);
             } else {
@@ -128,7 +152,9 @@ class ScenarioBandsTest {
         assertThat(ReferenceBuilds.ALL).extracting(ReferenceBuilds.Build::name)
                 .containsExactlyElementsOf(ReferenceBuilds.ALL.stream().map(b -> b.genome().classSlug().code()).toList());
         assertThat(SOLO_RUNS).isLessThanOrEqualTo(SoloEvaluator.DEFAULT_RUNS_PER_SCENARIO);
-        assertThat(PARTY_RUNS).isLessThanOrEqualTo(PartyEvaluator.DEFAULT_RUNS_PER_SCENARIO);
+        for (int level : new int[] {3, 5, 11, 17}) {
+            assertThat(partyRuns(level)).as("level %d", level).isLessThanOrEqualTo(PartyEvaluator.defaultRunsPerScenario(level));
+        }
     }
 
     /** The summary itself, on a hand-made spread: the figures the bands are asserted on. */

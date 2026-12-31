@@ -1,9 +1,11 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
 import java.util.List;
+import java.util.Objects;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
+import org.omnomnom.dnd.sim.domain.rng.Rng;
 
 /**
  * A weapon or natural attack a creature can make. Optional fields are {@code null} when absent, matching the
@@ -17,10 +19,11 @@ import org.omnomnom.dnd.sim.domain.dice.Dice;
  * @param finesse a Finesse weapon (matters for Sneak Attack eligibility)
  * @param onHit what a hit does beyond damage, in the stat block's order; empty for a hero's weapons
  * @param advantageWhen when the attack rolls with Advantage by its own text; null for one that never does
- * @param conditionalDamage damage that a hit deals only at certain times, in the stat block's order. No value of the attack
- *     counts it: neither {@link #averageDamage} nor what the policy makes of that
+ * @param conditionalDamage damage that a hit deals only at certain times, in the stat block's order. The averages of
+ *     the attack do not count it; what a turn is worth does, as far as it is known beforehand ({@link DamageOnTop})
  * @param wielding how the creature has the weapon, where the text of its features asks for that; null for an attack that is
  *     part of the creature, as a stat block's are taken to be
+ * @param casting the attack is a spell of that name that the creature casts; null for a weapon or a natural attack
  */
 public record AttackProfile(
         String name,
@@ -37,7 +40,8 @@ public record AttackProfile(
         List<Rider> onHit,
         AttackWhen advantageWhen,
         List<Conditional> conditionalDamage,
-        Wielding wielding) {
+        Wielding wielding,
+        Casting casting) {
 
     public static final int DEFAULT_REACH_FT = 5;
     public static final int DEFAULT_CRIT_RANGE = 20;
@@ -48,6 +52,9 @@ public record AttackProfile(
         conditionalDamage = List.copyOf(conditionalDamage);
         if (advantageWhen == AttackWhen.ADVANTAGE) {
             throw new IllegalArgumentException("an attack cannot have Advantage when it has Advantage: " + name);
+        }
+        if (casting != null && (kind != AttackKind.RANGED || rangeFt == null)) {
+            throw new IllegalArgumentException("a spell attack is a ranged attack with a range: " + name);
         }
     }
 
@@ -62,8 +69,15 @@ public record AttackProfile(
      * How a creature has the weapon that it attacks with.
      *
      * @param ability the ability the attack and damage rolls use
+     * @param orElse the type that the creature may give the attack's own damage in place of the attack's ("it can deal your choice of
+     *     Force damage or its normal damage type"); null for a weapon that has no choice
      */
-    public record Wielding(Ability ability, Hold hold) {}
+    public record Wielding(Ability ability, Hold hold, DamageType orElse) {
+
+        public Wielding(Ability ability, Hold hold) {
+            this(ability, hold, null);
+        }
+    }
 
     /** Where a weapon is between the attacks made with it. */
     public enum Hold {
@@ -73,6 +87,66 @@ public record AttackProfile(
         STOWED,
         /** A Melee weapon that is thrown. The attack is a ranged attack, and the weapon stays a Melee weapon. */
         THROWN
+    }
+
+    /**
+     * What an attack is when it is a spell: every one of them in the seed is a ranged spell attack.
+     *
+     * @param rolls how many attack rolls one cast makes ("You hurl three fiery rays"). Each hits, crits and hurts on its own
+     * @param halfOnMiss a roll that misses deals half of the attack's own damage, and does nothing else
+     * @param burst what the target and those near it save against after the attack, hit or miss ("the shard then explodes"), aimed
+     *     at the target's cell; null for none
+     */
+    public record Casting(SpellMark mark, int rolls, boolean halfOnMiss, SaveAction burst) {
+
+        public Casting {
+            Objects.requireNonNull(mark, "a spell attack is marked as a spell");
+            if (mark.concentration()) {
+                throw new IllegalArgumentException("no spell attack of a stat block needs concentration");
+            }
+            if (rolls < 1) {
+                throw new IllegalArgumentException("a spell attack makes at least one attack roll, got " + rolls);
+            }
+            if (burst != null && burst.spell() == null) {
+                throw new IllegalArgumentException("what a spell attack bursts into is a part of the spell");
+            }
+        }
+
+        /** A spell that makes so many attack rolls and does nothing on a miss. */
+        public Casting(SpellMark mark, int rolls) {
+            this(mark, rolls, false, null);
+        }
+    }
+
+    /** Whether the attack is a spell that the creature casts. */
+    public boolean isASpell() {
+        return casting != null;
+    }
+
+    /** Whether it is a spell that does half of its damage to a target that it misses. */
+    boolean hurtsOnAMiss() {
+        return isASpell() && casting.halfOnMiss();
+    }
+
+    /** The type of the attack's own damage to {@code target}: the attack's, or the other that the creature may choose if that does more to it. */
+    DamageType typeAgainst(Combatant target) {
+        DamageType other = wielding == null ? null : wielding.orElse();
+        return other != null && goesThrough(other, target) > goesThrough(damageType, target) ? other : damageType;
+    }
+
+    /** What is left of a few points of that type; of what the target absorbs less than nothing. */
+    private static int goesThrough(DamageType type, Combatant target) {
+        return target.absorbs(type) ? -1 : DamageMitigation.applyResponse(2, target.damageResponseFor(type));
+    }
+
+    /** One roll of its damage, as it comes at a target that it does not hit. */
+    Damage rollDamage(Rng stream) {
+        return Damage.of(damageType, damage.roll(stream));
+    }
+
+    /** How many attack rolls the attack makes: one, unless it is a spell that makes more. */
+    int rolls() {
+        return casting == null ? 1 : casting.rolls();
     }
 
     /** Whether the attack uses Strength. One that does not say what it uses does when it is a melee attack. */
@@ -98,22 +172,45 @@ public record AttackProfile(
         return critRange != null ? critRange : DEFAULT_CRIT_RANGE;
     }
 
-    /** Average damage of one hit, counting the extra-damage riders. */
+    /**
+     * Average damage of one hit, counting the extra-damage riders and what a spell that hit still does later; of a hit with every
+     * roll of a spell that makes several.
+     */
     public double averageDamage() {
         double avg = damage.mean();
         for (ExtraDamage e : extraDamage) {
             avg += e.damage().mean();
         }
-        return avg;
+        if (later() != null) {
+            avg += later().damage().mean();
+        }
+        return avg * rolls();
     }
 
-    /** Average damage of one hit on {@code target}: a component of a type that cannot hurt it counts nothing. */
+    /** The same against {@code target}: a component of a type that cannot hurt it counts nothing. */
     public double averageDamageTo(Combatant target) {
-        double avg = target.isUnhurtBy(damageType) ? 0 : damage.mean();
+        double avg = target.isUnhurtBy(typeAgainst(target)) ? 0 : damage.mean();
         for (ExtraDamage e : extraDamage) {
-            avg += target.isUnhurtBy(e.type()) ? 0 : e.damage().mean();
+            avg += averageTo(target, e);
         }
-        return avg;
+        if (later() != null) {
+            avg += averageTo(target, later());
+        }
+        return avg * rolls();
+    }
+
+    /** What the attack does to {@code target} on average when it misses: nothing, unless it is a spell that says so. */
+    public double averageOnAMissTo(Combatant target) {
+        return hurtsOnAMiss() && !target.isUnhurtBy(damageType) ? damage.mean() / 2 * rolls() : 0;
+    }
+
+    private static double averageTo(Combatant target, ExtraDamage component) {
+        return target.isUnhurtBy(component.type()) ? 0 : component.damage().mean();
+    }
+
+    /** What a spell that hit does at the end of the target's next turn; null for an attack that is over at once. */
+    private ExtraDamage later() {
+        return casting == null ? null : casting.mark().later();
     }
 
     public static Builder builder(String name, AttackKind kind, int attackBonus, Dice damage, DamageType damageType) {
@@ -136,6 +233,7 @@ public record AttackProfile(
         private AttackWhen advantageWhen;
         private List<Conditional> conditionalDamage = List.of();
         private Wielding wielding;
+        private Casting casting;
 
         private Builder(String name, AttackKind kind, int attackBonus, Dice damage, DamageType damageType) {
             this.name = name;
@@ -195,10 +293,15 @@ public record AttackProfile(
             return this;
         }
 
+        public Builder casting(Casting v) {
+            this.casting = v;
+            return this;
+        }
+
         public AttackProfile build() {
             return new AttackProfile(
                     name, kind, reachFt, rangeFt, rangeLongFt, attackBonus, damage, damageType, extraDamage,
-                    critRange, finesse, onHit, advantageWhen, conditionalDamage, wielding);
+                    critRange, finesse, onHit, advantageWhen, conditionalDamage, wielding, casting);
         }
     }
 }

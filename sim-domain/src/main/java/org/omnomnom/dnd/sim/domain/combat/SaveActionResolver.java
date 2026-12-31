@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
@@ -13,19 +14,14 @@ import org.omnomnom.dnd.sim.domain.grid.Area;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 
 /**
- * Resolves a {@link SaveAction} (a breath weapon, a burst, a gaze): who the area catches, the damage rolled once and
- * shared, each victim's saving throw against the fixed DC, and the limit the use counts against. It follows a hero's
- * save-for-damage spell in {@link SpellResolver}, without a spell slot, except that every victim saves before any of
- * them is hurt: damage and what follows from it (dropping, death, concentration checks) are applied victim by victim
- * in roster order, after all the saves against the action itself. What a failed save does beyond damage comes last,
- * after the damage of them all and after the use is logged, to those that failed and are still up; the action's own
- * save has decided it, and nothing more is rolled.
+ * Resolves a {@link SaveAction} (a breath weapon, a burst, a gaze): whether it can be used, who the area catches, and the limit
+ * the use counts against. What it does to them is {@link SaveActionStrike}'s.
  *
- * <p>Creatures can share a cell. An area catches every conscious opponent on a cell it covers that is not immune to the
- * action, with one exception: a {@link Area.Single single-target} action affects exactly one creature, the first of
- * those on the aimed cell in roster order. An action that asks something of its targets ({@link SaveAction#mayTarget})
- * passes over everybody else. {@link #victims} is the one place this is decided, so what the policy
- * values, what a legendary action is weighed by and what a use does are the same creatures.
+ * <p>Creatures can share a cell. An area catches everybody on a cell it covers, of either side, that is not dead and not immune to
+ * the action, with one exception: a {@link Area.Single single-target} action affects exactly one opponent, the first of
+ * those on the aimed cell in roster order; one that may be aimed at several affects one for each of its aims. An action
+ * that asks something of its targets ({@link SaveAction#mayTarget}) passes over everybody else. {@link #caught} is the one place this
+ * is decided, so what the policy values, what a legendary action is weighed by and what a use does are the same creatures.
  *
  * <p>What each creature has used up, and who has become immune to what, belongs to the fight and is kept here, not on
  * the {@link Combatant}: a fight is one day for a monster, so a new {@link Encounter} starts every creature with its
@@ -37,17 +33,15 @@ final class SaveActionResolver {
     private static final int RECHARGE_DIE = 6;
 
     private final FightContext ctx;
-    private final Rolls rolls;
-    private final DamageApplier applier;
-    private final Riders riders;
+    private final Areas areas;
+    private final SaveActionStrike strikes;
     /** What each creature has used up, by creature id, from its first use of a save action; nothing for it until then. */
     private final Map<String, SaveActionUses> usesById = new HashMap<>();
 
-    SaveActionResolver(FightContext ctx, Rolls rolls, DamageApplier applier, Riders riders) {
+    SaveActionResolver(FightContext ctx, SaveActionStrike strikes) {
         this.ctx = ctx;
-        this.rolls = rolls;
-        this.applier = applier;
-        this.riders = riders;
+        this.areas = new Areas(ctx);
+        this.strikes = strikes;
     }
 
     /** What {@code self} has used up, to add to. */
@@ -76,23 +70,43 @@ final class SaveActionResolver {
     }
 
     /**
-     * The creatures a use of the action aimed at {@code aim} affects from where {@code self} stands: the conscious
-     * opponents whose cells the area covers, that are in the state it asks for and that are not immune to it, in roster
-     * order. A single-target action affects only the first of them, however many stand on the aimed cell. Empty when the
-     * aim is not allowed, as the cell of a creature that has charmed {@code self} never is (an area aimed at somebody else may
-     * still catch that one). Nothing is rolled, spent or logged.
+     * {@link #caught(Combatant, SaveAction, Cell)} for each of the aims of an action that may be aimed at several creatures, in
+     * the order of the aims and no creature twice; for any other action those of the first aim, which is the only one it has.
      */
-    List<Combatant> victims(Combatant self, SaveAction action, Cell aim) {
-        Area area = action.area();
-        Cell origin = self.position();
-        int cellFt = ctx.grid().cellFt();
-        List<Combatant> opponents = ctx.roster().consciousOpponents(self);
-        if (opponents.stream().anyMatch(o -> self.isCharmedBy(o) && o.position().equals(aim))) {
-            return List.of();
+    Caught caught(Combatant self, SaveAction action, List<Cell> aims) {
+        if (!(action.area() instanceof Area.Single each) || each.creatures() == 1) {
+            return caught(self, action, aims.getFirst());
         }
-        List<Combatant> caught = opponents.stream()
-                .filter(o -> area.covers(origin, aim, o.position(), cellFt) && isOpenTo(self, action, o)).toList();
-        return area instanceof Area.Single && caught.size() > 1 ? List.of(caught.get(0)) : caught;
+        List<Combatant> chosen = new ArrayList<>();
+        for (Cell aim : aims) {
+            if (chosen.size() < each.creatures()) {
+                everybodyAt(self, action, aim).victims().stream().filter(o -> !chosen.contains(o)).findFirst().ifPresent(chosen::add);
+            }
+        }
+        return Caught.only(chosen);
+    }
+
+    /**
+     * The creatures a use of the action aimed at {@code aim} catches from where {@code self} stands: those of either side whose
+     * cells the area covers, that are in the state it asks for and that are not immune to it. A single-target action affects one
+     * opponent and nobody else, the first in roster order of those on the aimed cell. Nobody when the aim is not allowed
+     * ({@link Areas#mayBeAimed}). Nothing is rolled, spent or logged.
+     */
+    Caught caught(Combatant self, SaveAction action, Cell aim) {
+        Caught caught = everybodyAt(self, action, aim);
+        return action.area() instanceof Area.Single ? Caught.only(caught.victims().stream().limit(1).toList()) : caught;
+    }
+
+    /** Whom {@code self} could catch with the action, wherever they stand: those of either side that are open to it. */
+    Caught openTo(Combatant self, SaveAction action) {
+        return areas.everybody(self, c -> isOpenTo(self, action, c));
+    }
+
+    /** All whom the area covers with that aim, everybody on the one cell for an action with a single target. */
+    private Caught everybodyAt(Combatant self, SaveAction action, Cell aim) {
+        return areas.mayBeAimed(self, action.area(), aim)
+                ? areas.caught(self, action.area(), self.position(), aim, c -> isOpenTo(self, action, c))
+                : Caught.NOBODY;
     }
 
     /**
@@ -100,14 +114,14 @@ final class SaveActionResolver {
      * its bonus action. Total damage dealt, or empty (nothing spent, rolled or logged) when the action is not one of
      * its own, cannot be paid for, or cannot be {@linkplain #use used}.
      */
-    OptionalInt useOnTurn(Combatant self, SaveAction action, Cell aim, TurnResources resources) {
+    OptionalInt useOnTurn(Combatant self, SaveAction action, List<Cell> aims, TurnResources resources) {
         // Its own save actions cost an action or a bonus action; CombatantSpec admits no other.
         boolean costsAction = action.cost() == SaveAction.Cost.ACTION;
         boolean canPay = costsAction ? resources.action : resources.bonus;
         if (!self.statBlock().saveActions().contains(action) || !canPay) {
             return OptionalInt.empty();
         }
-        OptionalInt dealt = use(self, action, aim);
+        OptionalInt dealt = use(self, action, aims);
         if (dealt.isEmpty()) {
             return dealt;
         }
@@ -124,9 +138,9 @@ final class SaveActionResolver {
      * the attack. Total damage dealt, or empty (nothing spent, rolled or logged) when no routine of the creature has a part
      * that may be this action, or it cannot be {@linkplain #use used}.
      */
-    OptionalInt useInRoutine(Combatant self, SaveAction action, Cell aim) {
+    OptionalInt useInRoutine(Combatant self, SaveAction action, List<Cell> aims) {
         boolean inARoutine = self.statBlock().routines().stream().anyMatch(routine -> routine.mayUse(action));
-        return inARoutine ? use(self, action, aim) : OptionalInt.empty();
+        return inARoutine ? use(self, action, aims) : OptionalInt.empty();
     }
 
     /**
@@ -171,50 +185,60 @@ final class SaveActionResolver {
     // ---- one use -------------------------------------------------------------------------------
 
     /**
-     * Carry the action out, aimed at {@code aim} from where {@code self} stands, and count the use against its limit.
+     * Carry the action out, aimed at {@code aims} from where {@code self} stands, and count the use against its limit.
      * Whoever calls sees to its cost. Total damage dealt, or empty (nothing spent, rolled or logged) when the action
-     * is spent or would affect nobody with that aim.
+     * is spent or would affect nobody with those aims.
      */
-    OptionalInt use(Combatant self, SaveAction action, Cell aim) {
+    OptionalInt use(Combatant self, SaveAction action, List<Cell> aims) {
         if (!isAvailable(self, action)) {
             return OptionalInt.empty();
         }
-        List<Combatant> victims = victims(self, action, aim);
-        if (victims.isEmpty()) {
+        Caught caught = caught(self, action, aims);
+        if (caught.victims().isEmpty()) {
             return OptionalInt.empty();
         }
         spend(self, action);
-        return OptionalInt.of(carryOut(self, action, victims, fallenIn(self, action, aim)));
+        return OptionalInt.of(carryOut(self, action, caught));
     }
 
     /**
      * What happens at the moment {@code dead} dies ("The mephit explodes when it dies"), once, from the cell it died on. It
-     * is nobody's choice, so unlike a {@link #use} it also goes off when all it reaches are opponents at 0 Hit Points.
+     * is nobody's choice, so unlike a {@link #use} it also goes off when all it reaches are opponents at 0 Hit Points or creatures of
+     * its own side.
      */
     void useAtDeath(Combatant dead) {
         for (Feature f : dead.features()) {
             f.onDeath().ifPresent(action -> {
-                List<Combatant> victims = victims(dead, action, dead.position());
-                List<Combatant> fallen = fallenIn(dead, action, dead.position());
-                if (!victims.isEmpty() || !fallen.isEmpty()) {
-                    carryOut(dead, action, victims, fallen);
+                Caught caught = caught(dead, action, dead.position());
+                if (!caught.isNobody()) {
+                    carryOut(dead, action, caught);
                 }
             });
         }
     }
 
     /**
-     * {@code c} starts its turn: it saves against each aura it stands in, of every opponent above 0 Hit Points in roster order. A
-     * creature at 0 Hit Points starts its turns as well: it saves, and may be immune from then on, but nothing comes upon it.
+     * {@code c} starts its turn: it saves against each aura it stands in ("any creature that starts its turn in"), of everybody else
+     * above 0 Hit Points in roster order, its opponents before its own side. A creature at 0 Hit Points starts its turns as well: it
+     * saves, and may be immune from then on, but nothing comes upon it. One that is away starts them somewhere else.
      */
     void aurasAtTheStartOfTheTurnOf(Combatant c) {
+        if (c.isAway()) {
+            return;
+        }
         for (Combatant owner : ctx.roster().consciousOpponents(c)) {
-            for (Feature f : owner.features()) {
-                f.aura(owner).filter(aura -> reaches(owner, aura, c)).ifPresent(aura -> {
-                    List<Combatant> itself = List.of(c);
-                    boolean up = c.isInTheFight();
-                    carryOut(owner, aura, up ? itself : List.of(), up ? List.of() : itself);
-                });
+            aurasOf(owner, c);
+        }
+        for (Combatant owner : ctx.roster().consciousAllies(c)) {
+            aurasOf(owner, c);
+        }
+    }
+
+    private void aurasOf(Combatant owner, Combatant c) {
+        for (Feature f : owner.features()) {
+            Optional<SaveAction> aura = f.aura(owner);
+            if (aura.isPresent() && reaches(owner, aura.get(), c)) {
+                carryOut(owner, aura.get(), Caught.of(owner, List.of(c)));
             }
         }
     }
@@ -224,91 +248,30 @@ final class SaveActionResolver {
         return aura.area().covers(origin, origin, c.position(), ctx.grid().cellFt()) && isOpenTo(owner, aura, c);
     }
 
-    /**
-     * The saves, the damage and the effects of one use. Returns the damage dealt.
-     *
-     * @param fallen who lies in the area at 0 Hit Points or stands in it as stone; settled, like the victims, before anybody is
-     *     hurt: a creature this use drops is not hit twice
-     */
-    private int carryOut(Combatant self, SaveAction action, List<Combatant> victims, List<Combatant> fallen) {
-        Damage rolled = action.rollDamage(ctx.rng().stream(self.id() + ":" + action.name() + ":dmg"));
-        // Every victim saves before anybody is hurt: an aura or a buff that is in place when the action is used helps
-        // them all, whoever the same action drops or shakes out of concentration.
-        boolean[] saved = new boolean[victims.size()];
-        for (int i = 0; i < saved.length; i++) {
-            saved[i] = saves(self, action, victims.get(i));
+    /** One use, on these. Returns the damage dealt to opponents. */
+    private int carryOut(Combatant self, SaveAction action, Caught caught) {
+        SaveActionStrike.Toll toll = strikes.carryOut(self, action, caught);
+        if (action.immuneOnSuccess()) {
+            toll.saved().forEach(victim -> recordOf(self).makeImmune(action, victim));
         }
-        boolean[] fallenSaved = new boolean[fallen.size()];
-        for (int i = 0; i < fallenSaved.length; i++) {
-            fallenSaved[i] = saves(self, action, fallen.get(i));
-        }
-        Dealt total = Dealt.NOTHING;
-        for (int i = 0; i < saved.length; i++) {
-            total = total.plus(hurt(self, action, victims.get(i), saved[i], rolled));
-        }
-        // What a creature at 0 Hit Points takes removes none: it is not part of the damage dealt. Nor are the fallen counted.
-        for (int i = 0; i < fallenSaved.length; i++) {
-            boolean hasHitPoints = fallen.get(i).isConscious();
-            Dealt dealt = hurt(self, action, fallen.get(i), fallenSaved[i], rolled);
-            total = hasHitPoints ? total.plus(dealt) : total;
-        }
-        ctx.log(new CombatEvent.AbilityUse(
-                self.id(), action.name(), action.cost().code(), victims.size(), total.damage(), total.taken()));
-        List<Combatant> failed = new ArrayList<>();
-        for (int i = 0; i < saved.length; i++) {
-            if (!saved[i] && victims.get(i).isConscious()) {
-                failed.add(victims.get(i));
-            }
-        }
-        riders.onFailedSave(failed, self, action);
-        return total.damage();
+        return toll.dealt().damage();
     }
 
     /**
-     * The opponents that lie at 0 Hit Points, not dead, in the area of a use aimed at {@code aim}, in roster order, and those
-     * that are out of the fight as stone: an area hurts them too. One at 0 Hit Points is Unconscious and saves like one ({@link Rolls#save}): it fails a
-     * Strength or Dexterity save without rolling and rolls any other. The damage is a failed death save, or death when
-     * it equals its Hit Point maximum. None for an action with a single target: nobody aims at the fallen. They are no
-     * part of {@link #victims}, so no aim is chosen for them and an action is never used on them alone.
+     * What an attack bursts into goes off at {@code at}, whoever is there, at no cost and against no limit. Whoever calls logs it
+     * as a part of what the attack was.
      */
-    private List<Combatant> fallenIn(Combatant self, SaveAction action, Cell aim) {
-        Area area = action.area();
-        if (area instanceof Area.Single) {
-            return List.of();
-        }
-        Cell origin = self.position();
-        int cellFt = ctx.grid().cellFt();
-        return ctx.roster().fallenOpponents(self).stream()
-                .filter(o -> area.covers(origin, aim, o.position(), cellFt) && isOpenTo(self, action, o)).toList();
+    SaveActionStrike.Toll burst(Combatant self, SaveAction burst, Cell at) {
+        return strikes.burst(self, burst, caught(self, burst, at));
     }
 
-    /** Whether the action can do anything to {@code target}: it is in the state the action asks for, and not immune to it. */
+    /**
+     * Whether the action can do anything to {@code target}: it is in the state the action asks for, and not immune to it, neither since it
+     * has saved against it before nor to every condition that it gives ({@link SaveAction#passesOver}).
+     */
     private boolean isOpenTo(Combatant self, SaveAction action, Combatant target) {
         // Nobody is immune to anything of a creature that has used nothing yet.
         SaveActionUses uses = usesById.get(self.id());
-        return action.mayTarget(self, target) && (uses == null || !uses.isImmune(action, target));
-    }
-
-    /** One victim's saving throw, from a stream of its own; a success may make it immune from now on. */
-    private boolean saves(Combatant self, SaveAction action, Combatant victim) {
-        String label = self.id() + ":" + action.name() + ":" + victim.id() + Rolls.SAVE_SUFFIX;
-        SavingThrow asked = SavingThrow.against(action.save(), action.dc())
-                .withConditionAtStake(action.onFail().stream().anyMatch(Rider::weighsMoreThanARoll));
-        boolean saved = rolls.save(label, victim, asked, action.name() + ":" + self.id()).success();
-        if (saved && action.immuneOnSuccess()) {
-            recordOf(self).makeImmune(action, victim);
-        }
-        return saved;
-    }
-
-    /**
-     * What one victim takes: on a success each component is halved (rounded down) or dropped, and each is then reduced
-     * by the victim's response to its type.
-     */
-    private Dealt hurt(Combatant self, SaveAction action, Combatant victim, boolean saved, Damage rolled) {
-        if (saved && !action.halfOnSuccess()) {
-            return Dealt.NOTHING;
-        }
-        return applier.deal(self, victim, saved ? rolled.halved() : rolled);
+        return action.mayTarget(self, target) && (uses == null || !uses.isImmune(action, target)) && !action.passesOver(target);
     }
 }

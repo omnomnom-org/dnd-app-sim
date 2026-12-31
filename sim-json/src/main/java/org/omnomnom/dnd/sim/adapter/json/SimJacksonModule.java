@@ -57,6 +57,8 @@ public final class SimJacksonModule extends SimpleModule {
         });
         setMixInAnnotation(CombatEvent.class, CombatEventMixin.class);
         setMixInAnnotation(CombatEvent.DeathSave.class, OmitNulls.class);
+        setMixInAnnotation(CombatEvent.SpellCast.class, OmitNulls.class);
+        setMixInAnnotation(CombatEvent.Dash.class, OmitNulls.class);
         setMixInAnnotation(Interval.class, IntervalMixin.class);
         setMixInAnnotation(EvaluationService.EvalOutcome.class, OmitNulls.class);
         setMixInAnnotation(EvaluationService.Metrics.class, OmitNulls.class);
@@ -130,6 +132,7 @@ public final class SimJacksonModule extends SimpleModule {
         @JsonSubTypes.Type(value = CombatEvent.BuffApplied.class, name = "buffApplied"),
         @JsonSubTypes.Type(value = CombatEvent.BuffBoost.class, name = "buffBoost"),
         @JsonSubTypes.Type(value = CombatEvent.AbilityUse.class, name = "ability"),
+        @JsonSubTypes.Type(value = CombatEvent.CaughtFriends.class, name = "caughtFriends"),
         @JsonSubTypes.Type(value = CombatEvent.Recharge.class, name = "recharge"),
         @JsonSubTypes.Type(value = CombatEvent.Dash.class, name = "dash"),
         @JsonSubTypes.Type(value = CombatEvent.ConditionChange.class, name = "condition"),

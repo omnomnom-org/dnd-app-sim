@@ -2,6 +2,7 @@ package org.omnomnom.dnd.sim.domain.opt.evaluation;
 
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.event.EventSink;
+import org.omnomnom.dnd.sim.domain.content.feature.RelentlessRageFeature;
 
 /**
  * Accumulates one combatant's contribution to a fight as events arrive, so the optimizer's hot path never allocates
@@ -15,6 +16,8 @@ final class HeroTally implements EventSink {
     private int denied;
     private int buffAssists;
     private double boosted;
+    /** The last event was the hero's Relentless Rage: a rise that follows is what it stands up with. */
+    private boolean standsUp;
 
     HeroTally(String id) {
         this.id = id;
@@ -22,6 +25,8 @@ final class HeroTally implements EventSink {
 
     @Override
     public void accept(CombatEvent event) {
+        boolean rises = standsUp;
+        standsUp = event instanceof CombatEvent.AbilityUse u && u.source().equals(id) && u.ability().equals(RelentlessRageFeature.NAME);
         switch (event) {
             case CombatEvent.Attack a when a.attacker().equals(id) -> taken += a.taken();
             case CombatEvent.Opportunity o when o.attacker().equals(id) -> taken += o.taken();
@@ -30,7 +35,7 @@ final class HeroTally implements EventSink {
                 healing += s.healing();
             }
             case CombatEvent.AbilityUse u when u.source().equals(id) -> taken += u.taken();
-            case CombatEvent.Heal h when h.source().equals(id) -> healing += h.amount(); // Lay on Hands
+            case CombatEvent.Heal h when h.source().equals(id) -> healing += rises ? 0 : h.amount(); // Lay on Hands
             case CombatEvent.ControlDenied c when c.source().equals(id) -> denied++;
             case CombatEvent.BuffBoost b when b.source().equals(id) -> {
                 buffAssists++;
@@ -50,7 +55,10 @@ final class HeroTally implements EventSink {
         return taken;
     }
 
-    /** Healing from spells and Lay on Hands. */
+    /**
+     * Healing from spells and Lay on Hands. The Hit Points a barbarian stands up with by Relentless Rage are none: they would make a
+     * supporter of whoever drops most often.
+     */
     double healing() {
         return healing;
     }

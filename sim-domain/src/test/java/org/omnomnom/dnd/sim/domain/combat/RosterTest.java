@@ -65,20 +65,12 @@ class RosterTest {
     }
 
     @Test
-    void anyConsciousTracksTheLiveList() {
-        assertThat(roster.anyConscious(Side.ENEMY)).isTrue();
+    void anyStillStandingTracksTheLiveList() {
+        assertThat(roster.anyStillStanding(Side.ENEMY)).isTrue();
         orc.takeDamage(1000);
         goblin.takeDamage(1000);
-        assertThat(roster.anyConscious(Side.ENEMY)).isFalse();
-        assertThat(roster.anyConscious(Side.PARTY)).isTrue();
-    }
-
-    @Test
-    void withinFindsOpponentsInRadiusOfAnOrigin() {
-        // orc is 2 cells (10 ft) from the origin, goblin 6 cells (30 ft).
-        assertThat(roster.consciousOpponentsWithin(hero, new Cell(0, 0), 10)).containsExactly(orc);
-        assertThat(roster.consciousOpponentsWithin(hero, new Cell(0, 0), 30)).containsExactly(orc, goblin);
-        assertThat(roster.consciousOpponentsWithin(hero, new Cell(6, 0), 5)).containsExactly(goblin);
+        assertThat(roster.anyStillStanding(Side.ENEMY)).isFalse();
+        assertThat(roster.anyStillStanding(Side.PARTY)).isTrue();
     }
 
     @Test

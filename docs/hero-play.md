@@ -12,7 +12,8 @@ concentration, Hypnotic Pattern by its text, Divine Smite as a spell, and what a
 be done), **the Attack action** (Steady Aim, where the attacks go when their target drops, Hunter's Mark and Hex,
 shooting beside an enemy, Vicious Mockery, and how Haste ends) and **a second weapon** ([which weapon](#which-weapon) an attack is
 made with, and when a hero throws; [which one a class carries](hero-builds.md#the-second-weapon) is a matter of the build). After
-them comes the druid's [Wild Shape](#wild-shape).
+them come the druid's [Wild Shape](#wild-shape) and what a hero does [on the turns of others](#on-the-turns-of-others): its Reactions, its
+saves and how a barbarian stands up again.
 
 ## The steps of a turn
 
@@ -21,7 +22,7 @@ On its turn a creature goes through these steps in order; most do nothing for mo
 
 | Step | What it decides | Costs |
 |---|---|---|
-| Rage | a barbarian that can begin one does (since rules version 7) | Bonus Action, a use |
+| Rage | a barbarian that can begin one does (since rules version 7); a Berserker of level 6 also before it would run from a Fear (since rules version 19) | Bonus Action, a use |
 | Stand up | a creature that lies Prone gets up when it can (since rules version 5) | half its Speed |
 | Lay on Hands | whether the paladin heals somebody it can touch, itself included | Bonus Action, the pool |
 | Heal | whether a heal spell is cast, on whom, and whether the caster walks to deliver it | Bonus Action or action, a slot |
@@ -123,7 +124,8 @@ The caster counts as one of Bless's three.
 lasts and costs the turn it is cast on. Its value, as the policy already estimated it (an extra attack for Haste,
 about an eighth more damage for Bless, a little for Armor Class), is taken over **three rounds**, less 1.5 for each
 level of the spell, and compared with the expected damage of the creature's Attack action or the value of its best
-spell, whichever it would use. Only a buff worth more is cast. The three rounds are the simulator's assumption.
+spell, whichever it would use; of the attacks those count that it gets to make this turn (since rules version 17), so one that gets to nobody
+gives up nothing. Only a buff worth more is cast. The three rounds are the simulator's assumption.
 
 The value counts every creature the buff could cover that does not have it already, the caster included when it
 attacks, in range yet or not. With an ally to cover in range, or with no ally at all, the buff is cast from where the
@@ -147,8 +149,8 @@ brought one into range: it does not spend the spell on itself alone when it has 
 
 ### The fallen in an area
 
-An area spell that deals damage and an area save action (a cone, a line, a sphere, an emanation) also hurt the
-opponents that lie in them at 0 Hit Points:
+An area spell that deals damage and an area save action (a cone, a line, a sphere, an emanation) also hurt those that lie in them at 0 Hit
+Points, on either side (since rules version 21 a friend too):
 
 - such a creature **fails a Strength or Dexterity save without rolling** (the seed, Unconscious: "You automatically
   fail Strength and Dexterity saving throws.") and rolls any other save;
@@ -161,11 +163,34 @@ opponents that lie in them at 0 Hit Points:
   moves because somebody lies there, and nothing is ever used on the fallen alone. A creature the area itself drops
   is not hit a second time.
 
-Since rules version 7 only heroes lie at 0 Hit Points: a monster is dead there, so of a hero's own areas nothing of this
-is left ([monster-fidelity.md](monster-fidelity.md#traits-reactions-and-dying)).
+Since rules version 7 only heroes lie at 0 Hit Points: a monster is dead there
+([monster-fidelity.md](monster-fidelity.md#traits-reactions-and-dying)). So a hero's own area does this to its friends alone.
 
 Control spells and effects with a single target leave the fallen alone, and nobody attacks a creature at 0 Hit
 Points on purpose: the engine refuses the attack.
+
+### Friends in an area
+
+Since rules version 21 a hero's area spell catches everybody in it, as a monster's does ([the rule and what of it is our
+choice](monster-fidelity.md#whom-an-area-catches)). For heroes it means:
+
+- **Burning Hands is the cone of its text** ("Each creature in a 15-foot Cone"), and no longer everybody within 15
+  feet: an enemy behind the caster is safe, and so is the friend there. The caster points it in the direction in
+  which it is worth the most, at an enemy or between two. Fireball and Hypnotic Pattern are spheres, and catch a caster that stands in them.
+- **The policy weighs what the spell does to friends** like what it does to enemies, and by the same sum as a monster ([how](monster-fidelity.md#how-a-monster-chooses)).
+- **The spell is aimed where that sum is highest** (since rules version 23): at the enemy that the caster goes for with
+  it, at another within the spell's range, or at any other point; of equals the first of these. Between two groups a
+  sphere catches both, and a Fireball goes off behind the ogres, so that the fighter before them stands outside it. Before,
+  the spell went where its target stood unless it caught a friend there (a cone was tried at each enemy). A spell that does
+  more harm than good even so is not cast, and the caster does something else.
+- **A Hypnotic Pattern that would catch its own caster is never cast**: it would end at once, with the concentration.
+- **A wizard of level 6 or more is an evoker** and spares 1 plus the spell's level of its friends in a Fireball or
+  Burning Hands (Sculpt Spells), those with the fewest Hit Points left. While it looks for
+  an aim it takes the weakest friends on the whole field for the ones spared, not those that the aim would catch, so now and then it
+  misses a better one (68 of 11,739 cones at level 17). A sorcerer, a warlock and the wizard of level
+  3 or 5 cannot. The Careful Spell of a sorcerer, which would do much the same, is not played.
+- Nobody wakes a friend that a pattern of its own side holds, and nobody steps out of the way for a caster before its turn comes. Nor does a
+  caster take a step for a better aim, as a monster does.
 
 ## One spell at a time
 
@@ -223,8 +248,11 @@ in turn, for as long as they had slots, and do nothing else.
 ### Creatures that cannot act, and Hypnotic Pattern
 
 **No control on those who cannot act.** A control spell is worth nothing on a creature that cannot act as it is,
-and is aimed at the most dangerous creature that can and that the effect can take hold of. Before, two thirds to
-three quarters of a lone wizard's control casts at levels 11 and 17 caught nobody able to act.
+and is aimed at the one that can, that the effect can take hold of and against whom it is worth the most: a turn of that
+creature times [the chance that it fails the save](monster-fidelity.md#the-chance-that-a-save-fails) (since rules version
+22; before, the most dangerous one). For a Hypnotic Pattern that is whom the caster goes for; the pattern is then aimed
+like [every area](#friends-in-an-area), where all that it catches is worth the most. Before there was the rule, two thirds
+to three quarters of a lone wizard's control casts at levels 11 and 17 caught nobody able to act.
 
 **Hypnotic Pattern is the spell of the seed**: "Each creature in the area who can see the pattern must succeed on a
 Wisdom saving throw or have the Charmed condition for the duration. While Charmed, the creature has the
@@ -232,7 +260,10 @@ Incapacitated condition and a Speed of 0. The spell ends for an affected creatur
 someone else uses an action to shake the creature out of its stupor." So a creature under it repeats no save, has
 a Speed of 0, and is freed by any damage that is more than nothing after its resistances (Temporary Hit Points
 that soak the damage up do not keep it asleep). Before, it repeated its save every turn and could be beaten on
-meanwhile.
+meanwhile. Since rules version 23 the Charmed condition is on the creature and carries the rest, so that [what keeps a
+charm off or ends one](#against-fear-charm-and-poison) does so for all of it; before, the creature had the Incapacitated
+condition and a Speed of 0 without it. That somebody else shakes it out of its stupor is not played yet, on either side
+([why](#what-the-policy-deliberately-does-not-do)).
 
 The policy plays the creatures that damage would free accordingly:
 
@@ -252,11 +283,11 @@ Paladin's Smite feature: "you can cast it without expending a spell slot, but yo
 you can cast it in this way again."
 
 It stays a rider on the hit, since there is nothing to decide, with the spell's costs. It takes the turn's Bonus
-Action: one smite a turn, none on a turn that used Lay on Hands or a Healing Word, none on an attack made outside
-the paladin's own turn. It takes the turn's spell slot: none after a slot spell that turn. The one free cast a day,
-which a paladin has from level 2 (the seed's level for Paladin's Smite), is used first, at the spell's own level, and
-leaves the turn's slot unspent. A Fiend or an Undead takes one more d8. Before, it spent the lowest slot on the first
-melee hit of every turn and cost nothing else.
+Action: one smite a turn, none on a turn that used Lay on Hands or a Healing Word, none on an attack made outside the
+paladin's own turn. It takes the turn's spell slot: none after a slot spell that turn. A paladin has the spell from
+level 2 (the seed's level for Paladin's Smite, which has it always prepared), and with it one free cast a day, which
+is used first, at the spell's own level, and leaves the turn's slot unspent. A Fiend or an Undead takes one more d8.
+Before, it spent the lowest slot on the first melee hit of every turn and cost nothing else.
 
 ### Fall back on what reaches
 
@@ -287,6 +318,30 @@ closes in and attacks as any other creature does, without aiming. Before Steady 
 Sneak Attack rode on about one in a hundred of the hits it can ride on. With it, and a rapier alone, a rogue still walked up
 first and aimed only from the next turn on; since it has the bow (rules version 8) it shoots, aimed, until an enemy comes to it.
 
+### What a hit adds
+
+| Feature | What it adds | When |
+|---|---|---|
+| Rage | 2, 3 from level 9, 4 from 16 | every hit with Strength while the barbarian rages |
+| Frenzy (Berserker, 3), since rules version 16 | as many d6 as the Rage adds points, of the weapon's type | the first hit with Strength of each of its own turns, in a Rage and with Reckless Attack |
+| Radiant Strikes (paladin, 11), since rules version 16 | 1d8 Radiant | every hit with a Melee weapon, thrown or not |
+| [Divine Smite](#divine-smite) | 2d8 Radiant, a d8 more for each level of the slot above 1 | one hit of its own turn, for the Bonus Action and a slot |
+| Sneak Attack (rogue) | 1d6 for every two levels, rounded up | one hit a turn with Advantage or a friend beside the target |
+| Colossus Slayer (Hunter, 3) | 1d8 | one hit a turn on somebody who has lost Hit Points |
+| [Hunter's Mark, Hex](#marks) | 1d6 | every hit on the creature marked |
+
+Frenzy, by the seed: "If you use Reckless Attack while your Rage is active, you deal extra damage to the first target you hit on
+your turn with a Strength-based attack. To determine the extra damage, roll a number of d6s equal to your Rage Damage bonus". A
+barbarian of the simulator attacks recklessly whenever it attacks with Strength, so in a Rage it has the dice with the first hit of
+each of its turns, and never with an opportunity attack. Radiant Strikes: "When you hit a target with an attack roll using a Melee
+weapon or an Unarmed Strike, the target takes an extra 1d8 Radiant damage." It is a part of the weapon's damage here, so it rides on
+an opportunity attack too, and a critical hit doubles it as it doubles the rest.
+
+**All of it counts in what a turn is worth**, the creature's own and that of whoever it looks at
+([What a turn is worth](monster-fidelity.md#what-a-turn-is-worth)), since rules version 16. When a paladin weighs its attacks against
+its spells, the smite is worth its dice less the price of the slot it will take, 1.5 a level, as a spell is; the free one of the day
+costs nothing, and with the Bonus Action spent there is none.
+
 ### Which weapon
 
 Since rules version 8 every martial hero has two ([hero-builds.md](hero-builds.md#the-second-weapon)). What follows holds for every
@@ -294,7 +349,7 @@ creature that attacks with weapons and has no routine: the heroes, a creature wr
 routine ([how a monster chooses](monster-fidelity.md#how-a-monster-chooses)), and so does a druid in the form of a Beast.
 
 **Each attack is made with the weapon that is worth most against that creature from where the attacker stands.** A weapon is worth
-the average damage it would do to it, so nothing when the damage cannot hurt it, times [the chance that it
+the average damage it would do to it, with [what comes with every hit](#what-a-hit-adds) and nothing when the damage cannot hurt it, times [the chance that it
 hits](monster-fidelity.md#the-chance-to-hit) that creature's Armor Class, which is less when it is shot or thrown beside an enemy
 ([below](#shooting-beside-an-enemy)). So an attack bonus counts: Archery's +2, or a weapon of another ability. It must carry to the target. Nothing ties the attacks of one action to one weapon: a
 fighter that has dropped the orc beside it with its sword may throw a javelin at the next one with the attack it has left.
@@ -349,6 +404,11 @@ fighter, paladin or monk with more than one attack, and on up to one in eight of
 
 A creature held by something damage would end is passed over while anybody else is up, here as everywhere. And **no spell
 but a heal is cast at a creature that is not conscious**: the engine refuses it, as it always refused the attack.
+
+**A fighter learns from a miss** (Studied Attacks, level 13, since rules version 20): "If you make an attack roll against a creature and miss, you
+have Advantage on your next attack roll against that creature before the end of your next turn." Mostly that is the next attack of the same action. An
+opportunity attack that missed counts, and so does a hit that the target turned into a miss, with a Parry or a Shield. The Advantage is the
+fighter's alone, and one roll uses it up, which may miss and teach it again.
 
 ### Marks
 
@@ -416,9 +476,11 @@ is marked down where it stands may take its dagger to another enemy.
 
 The bard knows it beside Starry Wisp. "The target must succeed on a Wisdom saving throw or take 1d6 Psychic damage and have
 Disadvantage on the next attack roll it makes before the end of its next turn." The next attack roll uses it up, whatever it
-is made with; what is not used is gone when the creature's next turn ends. The policy adds to its damage a fifth of the
-average damage of the target's strongest attack (half fail the save, and Disadvantage takes about 0.4 of a chance to hit of 0.6,
-which is assumed here because nobody knows at whom the attack will go) and picks the cantrip that is worth more.
+is made with; what is not used is gone when the creature's next turn ends. The policy adds to its damage what the
+Disadvantage is expected to take from the target's strongest attack, two fifths of its average damage times a chance to hit
+of 0.6 (assumed here because nobody knows at whom the attack will go), all at the chance that the target fails the save
+(since rules version 22; before, half, and the whole average damage was counted as hitting), and picks the cantrip that is
+worth more.
 
 ### How Haste ends
 
@@ -460,6 +522,125 @@ So at levels 3 and 5 a druid without a slot bites whomever it can get at (a gian
 of 4.5 and 9). For its attacks it becomes a lion at level 11 only when an enemy with an Armor Class of 14 or more stands beside it or fire is
 no use, and at level 17 only when fire is no use: 2 x 7.5 at +5 against 18 at about +11. Otherwise it does for a Roar at somebody whose turn is worth a great deal.
 
+## On the turns of others
+
+Since rules version 15 heroes do something on the turns of others too. No policy chooses it: the engine does it when it comes to it, by the rules below. Where the text leaves a
+choice ("you can"), the rule is a choice of this simulator, and says so.
+
+### A Reaction to a hit
+
+A creature has one Reaction from the start of one turn of its own to the next, and everything that costs one draws on the same: an opportunity attack,
+a monster's Parry and these three. Every attack roll that hits comes by them, a weapon's, an opportunity attack's, a legendary attack's
+and a spell's (`HitReactions`):
+
+| Class | From | What it does | Text |
+|---|---|---|---|
+| Wizard, sorcerer | 3 | **Shield**: +5 to Armor Class, against the attack that hit as well | "Until the start of your next turn, you have a +5 bonus to AC, including against the triggering attack" |
+| Monk | 3 | **Deflect Attacks**: the damage is less by 1d10, the Dexterity modifier and the level; from level 13 of any type, before that when some of it is Bludgeoning, Piercing or Slashing | "you can take a Reaction to reduce the attack's total damage against you" |
+| Rogue | 5 | **Uncanny Dodge**: half of the damage, rounded down, of an attacker it can see | "you can take a Reaction to halve the attack's damage against you (round down)" |
+
+- **The first hit of a round is the one** (a choice). A rogue does not wait for a harder blow, for nobody knows whether one comes, and has no
+  opportunity attack after it. A hit whose damage the target is
+  immune to takes no Reaction. What of the hit is no damage (a poison, a grip) comes all the same.
+- **The order of the damage is not the book's.** The dodge and the deflection come after Resistance and Vulnerability here. By the book, as
+  remembered, what lowers an attack's damage comes first, Resistance second and Vulnerability third. It makes no difference today, for no rogue
+  or monk resists anything; it has to be turned before one does: a monk that takes 12 off a hit for 28 and resists it is left with 8 by the book, and with 2 here.
+- **A Shield goes up only when it turns the hit into a miss** (a choice): never against a Critical Hit, and
+  never when 5 is too little. By the book a 20 hits whatever the Armor Class; here so does a lower d20 in the attacker's critical range (a 19 of
+  one that scores a Critical Hit on 19), against a Parry too. It costs a level 1 slot and never a higher one, which a caster keeps for a spell that does more with it.
+- **Each ray of a monster's spell is an attack roll of its own** (Scorching Ray, Guiding Bolt, Acid Arrow and Ice Knife, since rules version 18). A Shield put up against
+  the first that it turns stands against the others. One that it turns is a miss for the spell too: the Acid Arrow still splashes for half of its first damage and does nothing
+  later, and the Ice Knife bursts all the same. **What the arrow does later is no damage of the hit** (a choice): neither a dodge nor a deflection lessens it.
+- **On the caster's own turn** an opportunity attack may hit it. One slot a turn and the rule of [Quickened Spell](#quickened-spell) hold for a
+  Shield there too, so a caster that still has its action does not cast it (a choice): the turn's slot is for the spell it means to cast.
+- Bless on the attacker, or any other die of a buff, is credited with a hit only if the roll without it would have missed, and that is asked
+  with the Reactions in it: a die that carries a blow past a Shield decided it.
+- By the text only Uncanny Dodge needs to see the attacker. Nothing hides a creature here but the conditions Blinded and Invisible.
+
+**"Until the start of your next turn" is over with a turn the creature loses as well**: a Shield comes down, the Reaction is back and the Advantage that a
+Reckless Attack gives everybody ends also when the turn goes to a death save or to a Stun. Before, a barbarian that had struck recklessly, fallen and been healed
+gave it until it acted again.
+
+### Saves
+
+- **Evasion** (rogue and monk, level 7): on a Dexterity save for half the damage, none on a success and half on a failure, of a spell and of a
+  breath alike. Not while Incapacitated. **What a spell does later is part of its damage** (a choice; the Vitriolic Sphere, since rules version 18): "you instead take ...
+  only half damage if you fail", so whoever evades and fails takes half of the 5d4 at the end of its next turn as well, each part rounded down by itself. Whether it evades is settled as it saves.
+  The burst of an Ice Knife is no save "to take only half damage", for a success avoids it all, and Evasion does nothing for it.
+- **Danger Sense** (barbarian, level 2): Advantage on Dexterity saves, unless Incapacitated. **Rage**: Advantage on Strength saves.
+- **Slippery Mind** (rogue, level 15): proficiency in Wisdom and Charisma saves. **Disciplined Survivor** (monk, level 14): in all of them.
+- **A failed save rolled again**: the fighter's **Indomitable** (level 9; a day has one, two from level 13, three from 17), which adds
+  the fighter's level, and the other half of Disciplined Survivor, for a Focus Point. "You must use the new roll": it is the whole save once more, with the same
+  Advantage or Disadvantage and the same dice of a Bless. **When it is worth a use is a choice**: when the failure brings a condition or a limit that takes
+  more from the creature than half a walk, or ends its own concentration, or lets through damage above a quarter of the Hit Points it has left, as it would come
+  after its defenses and Evasion, with what a spell will do later, on average. The last is the measure by which a creature walks past a blow.
+  A Command takes the next turn and a Banish the next round, so both are worth a use, though the one gives no condition; a die off its damage rolls (Weakening Breath) is not, though that breath gives a fighter that strikes with Strength Disadvantage on its attacks as well. A save that is repeated at the end of a turn is
+  worth what the first was (since rules version 19): the condition or the limit it would end, or the second stage that a failure brings. Before, every repeated save was worth a use. **To be knocked Prone is by itself not worth it**: it
+  costs half a walk to get up. Nor is a Speed that is halved for a turn or a few feet less, nor being Deafened, which does nothing here; how far a
+  creature is thrown does not count. A save that fails without a roll has none to roll again, and nobody at 0 Hit
+  Points spends a use on a save against what somebody does to it.
+- **A death save is a saving throw too** (since rules version 20): "If you fail a saving throw, you can reroll it" makes no exception of it. **Which one is
+  worth a use is a choice**: any that failed, but the last use only the failure that would kill, or a natural 1, which is two failures. At 0 Hit Points there
+  is nothing else to spend a use on, though a hero that is healed may want it later, which the rule does not weigh. Left to itself a fighter dies least often
+  by this rule: with one use in 13 cases of 100 (40 without any), and with three in fewer than one. A monk with three or more Focus Points could do a little
+  better, by at most 0.02 cases in 100. The number on the d20 counts, whatever is added: a new roll of 1 is two failures, and one of 20 brings the hero back
+  to 1 Hit Point.
+- **What counts on every saving throw counts on a death save** (since rules version 20), for it is one that no ability belongs to: the 1d4 of a Bless ("Whenever a
+  target makes ... a saving throw"), the Aura of Protection of a paladin near by that is up, and the proficiency "in all saving throws" that Disciplined Survivor gives
+  the monk. An aura of +3 halves the chance to die of the saves alone, from 40 to 20 in 100, and one of +5 leaves 10. What counts on the saves
+  of one ability does not, neither a proficiency nor Danger Sense. **Nothing that is played takes from every saving throw**: the seed's Bane (a d4) and Exhaustion (2 a
+  level) would, but nobody here casts the one or causes the other. Whoever adds them has to take them off a death save too.
+- The monk spends its last Focus Point on a save too. If that happens on its own turn, between the Attack action and the Flurry of Blows it meant to pay
+  with that point, it makes the one strike that costs nothing.
+
+### Against fear, charm and poison
+
+Since rules version 19. A dragon's Fear takes a hero's turns away, so what the classes have against it is played:
+
+| Class | From | What it does | Text |
+|---|---|---|---|
+| Barbarian, Path of the Berserker | 6 | **Mindless Rage**: nothing charms or frightens it while it rages, and what does so already ends when the Rage begins | "You have Immunity to the Charmed and Frightened conditions while your Rage is active. If you're Charmed or Frightened when you enter your Rage, the condition ends on you." |
+| Bard | 7 | **Countercharm**: a failed save against charm or fear within 30 ft is rolled again with Advantage | "you can take a Reaction to cause the save to be rerolled, and the new roll has Advantage" |
+| Paladin, Oath of Devotion | 7 | **Aura of Devotion**: nobody of its side is Charmed within 10 ft of it | "You and your allies have Immunity to the Charmed condition while in your Aura of Protection." |
+| Paladin | 10 | **Aura of Courage**: nor Frightened | "If a Frightened ally enters the aura, that condition has no effect on that ally while there." |
+| Monk | 10 | **Self-Restoration**: it takes one of the three off itself at the end of each of its turns | "you can remove one of the following conditions from yourself at the end of each of your turns: Charmed, Frightened, or Poisoned" |
+| Druid, Circle of the Land | 10 | **Nature's Ward**: it cannot be Poisoned, in the form of a Beast neither | "You are immune to the Poisoned condition" |
+
+- **Immune is immune.** What could only give a creature conditions that it is immune to does not aim at it: it is no target and makes no save. What does more
+  (a breath that also hurts, a roar that also deafens) asks it for its save, and does the rest. What a poison does "while Poisoned" goes with the poison.
+- **"Has no effect while there" is not gone.** Who walks into the aura with a fright is not frightened there: it strikes without Disadvantage, goes where it likes and runs from nobody. The spell lasts all the
+  same, its save is repeated at the end of each turn, and one step outside it is frightened again. The log shows none of these steps, for no
+  condition came or went. The aura is out while the paladin is Incapacitated, as for its bonus to saves, and nobody who is sent away is in it.
+  It reaches 10 ft at every level: the 30 ft of Aura Expansion (level 18) are not played.
+  An aura that is out does not come back by itself (a choice): what would paralyse a paladin for as long as it is Frightened goes on until the fright ends or the aura of another paladin reaches it. No
+  monster that is played has such an effect; the chuul's is of that kind, but hangs on a poison.
+- **A friend in a Hypnotic Pattern of its own side** is charmed like anybody (since rules version 23 with all that the
+  charm carries). A monk ends it at the end of his turn and loses that one. When a paladin's aura comes to a creature
+  that the pattern holds, it can act while it is in the aura, and is held again outside; the caster concentrates all the
+  while. A raging Berserker is immune. Nothing is logged when the aura does this.
+- **Who runs from a Fear runs no farther than into the aura**: there it is afraid no more, and stops on the first free cell (a choice). The Dash is spent; what it still has it may use. Nobody walks to the aura for its
+  sake, and a paladin goes to nobody. A creature that is not frightened in the aura may also walk out of it
+  again to strike, and be frightened there. In 4,000 fights with 115 turns of that kind none did.
+- **A barbarian plays as before.** It rages on the first turn it can. A Fear before that turn catches it; then it rages before it would run, the fright ends, and it has its whole turn. With no
+  use left it runs like anybody. A Rage that ends (the barbarian is Incapacitated below level 15) leaves it open to the next.
+- **Which one the monk takes off** (a choice): what takes its turns, or makes it run on them, first; then being Charmed by the only creature that is left to fight; then a poison, with all
+  that comes with it (the pit fiend's damage each turn, the healing it keeps off), then a fright, then being Charmed by one of several. It does it after a turn that it lost as well, and so moves again after the chuul's
+  tentacles have held it for one turn. The turn that the fright costs it is lost all the same.
+- **The bard's Reaction** goes to the first save of a round that fails against charm or fear, its own among them, when the failure would cost the creature a turn or a good part of it: not for one that is
+  immune, not for a barbarian that will rage before it would run, and not for one at 0 Hit Points. Against the rakshasa's Baleful Command, which frightens and makes Incapacitated, and the lamia's Corrupting Touch,
+  which charms and poisons, it helps in the paladin's auras as well: the rest of it is felt there too, and the save is one "against an effect that applies the Charmed or Frightened condition". It is asked before the creature spends a way of its own (Indomitable, a Focus Point), for the Reaction is back in a round and those are not (a choice). Of two bards the first
+  in the order of the party does it, and a save is rolled again once. A bard has no other Reaction here than an opportunity attack, so it holds this back for nothing.
+
+What is in the seed and not played is under [Known gaps](hero-builds.md#known-gaps); who charms, frightens and poisons is in
+[monster-fidelity.md](monster-fidelity.md#who-charms-frightens-and-poisons).
+
+### Relentless Rage
+
+A barbarian of level 11 that would drop to 0 Hit Points while it rages "and don't die outright" makes a Constitution save of DC 10; on a success it has
+twice its level in Hit Points. The DC is 5 higher with each use, made or failed, until a Short or Long Rest. It is asked for damage and for a wound that costs Hit
+Points alike, and what forbids healing does not forbid it: the text says that the Hit Points "change". It stays on its feet, so nothing that
+ends with a fall ends, its Rage included. **The optimizer does not count what it stands up with as support**: that would favour whoever drops most often.
+
 ## Rules that are not in the seed
 
 The seed has the spells, the class features and the conditions. It does not have the general rules of combat and
@@ -496,10 +677,6 @@ and Prone conditions"), Hypnotic Pattern's text, and Divine Smite's casting time
 Also not in the seed and not built: the Constitution save against damage is DC 10 or half the damage "up to a
 maximum DC of 30"; the engine has no cap.
 
-**Where this stops short.** Hypnotic Pattern is modelled as the Incapacitated condition for a time, with "ends on
-damage" and "Speed 0" carried by that one effect; the Charmed condition is only asked about for immunity and is not on
-the creature, and what Charmed itself does is not played.
-
 **Since rules version 5** ([monster-fidelity.md](monster-fidelity.md#conditions-what-a-hit-and-a-failed-save-do)) every
 condition has a source and an ending, Advantage and Disadvantage are gathered and netted once, and concentration ends
 for a creature that anything makes Incapacitated, a monster's hit and a failed save against its action among them. For
@@ -507,16 +684,18 @@ heroes that means as well:
 
 - A hero that comes back from 0 Hit Points lies Prone, and stands up for half its Speed before it does anything else.
 - A monk's Stunning Strike lasts "until the start of the monk's next turn", and a stunned creature keeps its Speed (it
-  loses its turn all the same). What a *successful* save still costs the target by the seed's text, half its Speed and
-  Advantage on the next attack roll against it, is not played.
+  loses its turn all the same). A *successful* save still costs the target half its Speed and gives the next attack roll
+  against it Advantage, whoever makes it, both until that same moment (since rules version 20). A creature that cannot be Stunned costs the
+  monk no Focus Point, though by the text it might make the save and be slowed (a choice). A Speed that is halved in the middle of a walk
+  shortens the next one and not this, like everything that slows a creature here.
 - A hero that something holds attacks or casts from where it is held if it can, and else spends its action to break free.
 - A hero that cannot regain Hit Points is not healed: the policy passes it over. The hour between two fights of a day is
   a rest like any other: what the fight did ends before it.
 - A hero that cannot act helps nobody: a Paralyzed or Stunned ally beside the target gives no Sneak Attack, and the
   aura of a paladin in that state is out.
 - A hero with "either an action or a Bonus Action, not both" keeps its action: it does not mark, move a mark or take
-  Steady Aim, heal itself with a word or a touch, or Quicken a spell, and a monk has no strikes beside its action. Only an ally at 0 Hit Points is
-  worth it. A hero whose action had no use asks for its touch, its word or its Rage once more (since rules version 7).
+  Steady Aim, heal itself with a word or a touch, or Quicken a spell; a monk has no strikes beside its action, and a paladin does not smite (since rules version 16). Only an ally at 0 Hit Points is
+  worth it, and costs the attack of a Haste as well. A hero whose action had no use asks for its touch, its word or its Rage once more (since rules version 7).
 
 **Since rules version 7** ([monster-fidelity.md](monster-fidelity.md#traits-reactions-and-dying)) the monsters have traits and
 reactions, and die at 0 Hit Points. For heroes that means as well:
@@ -533,8 +712,9 @@ reactions, and die at 0 Hit Points. For heroes that means as well:
   reach the rakshasa, which spell attacks miss and which succeeds on every save against a spell: it is hurt with weapons, and
   with half a Fireball. That heroes know what a creature is immune to, from the first round on, is an
   [assumption](monster-fidelity.md#assumptions).
-- **The policy does not know** that a dragon can choose to succeed on a save, or that a golem saves with Advantage: it still
-  assumes half of all saves fail.
+- Until rules version 22 the policy did not know that a dragon can choose to succeed on a save, or that a golem saves with
+  Advantage: it assumed that half of all saves fail. Now it asks [the chance that this creature
+  fails](monster-fidelity.md#the-chance-that-a-save-fails).
 
 ## What the policy deliberately does not do
 
@@ -553,8 +733,10 @@ reactions, and die at 0 Hit Points. For heroes that means as well:
 - Nobody finishes off the fallen.
 - A caster never ends one concentration to start a better one, and never recasts a pattern on the creatures that
   saved while it holds the others.
-- Nobody shakes a creature out of a Hypnotic Pattern, though its text lets somebody else do so with an action. The sleep
-  of a brass dragon's breath an ally does end (since rules version 12).
+- **Nobody shakes a creature out of a Hypnotic Pattern**, though its text lets somebody else do so with an action. It is
+  built and taken out again, for heroes and monsters alike, until it is decided how hard the high levels are to be: see
+  [what is left](monster-fidelity.md#what-is-left). The sleep of a brass dragon's breath an ally does end (since rules
+  version 12).
 - Whoever a monster has Charmed fights everybody else, and does nothing when there is nobody else. A creature turned to
   stone is out of the fight. Neither is something a policy works against.
 - It does not hold a levelled spell back because a smite or a bonus heal might want the turn's slot later: the
@@ -573,11 +755,31 @@ reactions, and die at 0 Hit Points. For heroes that means as well:
   moves it at the start of its next turn.
 - A caster does not split the rays of a spell between two living targets to save what one ray too many would waste: they
   go on only when the target is down.
+- A fighter does not favour the creature it has just missed for the Advantage that it has against it. Nor does anybody
+  favour a creature that saved against a Stunning Strike for the Advantage on the next attack roll against it.
 - A mark is not moved to a better target while its creature stands, and a ranger out of free uses marks no more. A mark
   is cast before the walk: one whose creature is more than 90 ft off when the turn begins is not cast that turn.
 - Hex is weighed against the warlock's other spells of this moment, not against what the slot might do later in the fight
-  or the day, though the spell lasts for hours.
+  or the day, though the spell lasts for hours. What it adds to the blasts is compared with the whole worth of the other spell, not
+  with what that would add, so a warlock can leave Hex for a spell that it then does not cast either
+  ([what that costs](scenarios.md#what-the-true-chance-of-a-save-changed)).
 - Vicious Mockery is not kept for the enemy that is about to strike hardest: it goes at the creature the bard would damage.
+- **A Reaction is not weighed.** Nobody keeps it for a harder blow, for an opportunity attack or for a later round; a wizard casts Shield while it has a
+  level 1 slot, against a scratch as against a blow that would drop it, though the slot might have been a spell. A monk's Reaction does
+  not send the attack on to another creature when nothing of it is left (Deflect Attacks, for a Focus Point): that is not built.
+- **Nobody goes to stand in a paladin's aura**, or keeps to it, and no paladin goes to whoever has been frightened. A bard does not keep its Reaction for the save of a friend that has more to lose, and
+  strikes at whoever walks away from it with the same Reaction.
+- The Advantage on Strength *checks* that a Rage gives is not played: a held barbarian escapes no better for it.
+- No policy knows what a target may still do about a hit or a save. An area is valued against a rogue as against anybody, and a blow at a monk as if nothing
+  deflected it. What is done it sees: a Shield that is up, the slot it took, a Reaction that is spent.
+- A caster keeps no slot back for a Shield: the Burning Hands that take its last slot of level 1 cost it no more for that.
+- **Nobody holds a line.** What would let a tank keep monsters from the casters behind it was tried in prototypes, on the party libraries
+  before rules version 15, and not built; the figures are what the mean win rate over the thirteen heroes lost or gained at levels
+  3 / 5 / 11 / 17. Grappling an enemy instead of an attack (which neither a shield nor a greataxe leaves a hand
+  for): −0.04 / −0.02 / 0.00 / 0.00. Shoving it Prone: −0.07 / −0.02 / 0.00 / −0.01. Interception and Protection in place of the
+  Defense style, which are not in the seed: 0.00 / −0.01 / −0.04 / −0.01 and +0.01 / −0.01 / −0.04 / −0.01. A tank that stays beside the
+  wizard and does not go to the enemy: −0.06 / −0.08 / −0.15 / −0.08. What makes a monster stay with the tank is that the tank
+  is [worth hitting](#what-a-hit-adds).
 - Weapon Mastery is not built (tried, the rapier's Vex added nothing to a rogue that aims).
 - After falling back on what reaches, a creature still closes in on what it had chosen, by the movement policy's
   rules, and may take an opportunity attack it can afford on the way.
@@ -650,3 +852,44 @@ level 5 on, and its party 0.02 to 0.05 less from level 5 on, but 0.04 more at le
 **The chance to hit and the casters' spells** (rules version 14) moved the parties, for monsters now go for a party's casters: 0.16, 0.09, 0.13 and 0.06 less
 at levels 3, 5, 11 and 17. Alone the warlock and the wizard gain, and the others hardly move:
 [scenarios.md](scenarios.md#what-the-chance-to-hit-and-the-casters-spells-changed).
+
+**Reactions and saves** (rules version 15) moved six classes alone, the monk by far the most (0.36 / 0.26 / 0.19 / 0.21 more at levels 3, 5, 11 and 17, nearly all
+of it by Deflect Attacks), and every party with a wizard in it, for a Shield stops what the monsters now send at the casters: 0.10, 0.07, 0.10 and 0.03 more:
+[scenarios.md](scenarios.md#what-the-heroes-reactions-and-saves-changed).
+
+**What a hit adds** (rules version 16) moved the barbarian and the paladin: alone the barbarian wins 0.13 / 0.09 / 0.14 / 0.13 more at levels 3, 5, 11 and 17, and the paladin
+0.10 and 0.07 more from level 11 on; and monsters stay with them in a party, which wins 0.14 more behind a paladin at level 11 and 0.10 more behind a barbarian at level 17. A
+level 3 party with a rogue in it loses 0.02 to 0.04: [scenarios.md](scenarios.md#what-the-tanks-damage-changed).
+
+**Going for the wizard** (rules version 17) moved the parties from level 11 on, 0.10 and 0.06 less, for monsters now attack whoever deals the most, and nobody answers it yet. A party behind
+a barbarian or a paladin loses little. The Speeds that came with it cost a monk's party 0.08 at level 5, where it is beside the enemy before the others are; alone nobody wins or loses
+more than 0.02: [scenarios.md](scenarios.md#what-going-for-the-wizard-changed).
+
+**The dragons' spells** (rules version 18) hardly moved the libraries: 0.6 % of the party fights of level 17 have another winner, and fewer at the other levels.
+The barbarian alone loses a fight by them, for it runs from a white dragon's Fear: its party of three wins 0.86 of the fights with that dragon and four shield
+guardians, for 0.98 before. A single adult or ancient dragon is harder than it was, most of all a red, a silver, a blue or a black one:
+[scenarios.md](scenarios.md#what-the-dragons-spells-changed).
+
+**What meets fear, charm and poison** (rules version 19) decided no fight of a hero alone: at level 17 a druid is not poisoned by a hezrou any more and a monk rids itself of that,
+and each wins as often as before. Of the parties' fights in the libraries a few with a white dragon in them have another winner, and now and then a monk's with an iron golem and four bone devils (10 of 2,000; that fight went with library version 3). The barbarian has
+its fight back: with four shield guardians beside the dragon its party of three wins 0.96 of the time, for 0.86 before. The other parties hardly move. Among single monsters against four heroes the dragons that cast Fear are the ones that get
+easier. Two adult white dragons at level 17 lose 0.81 of the fights, for 0.78 before, and against a barbarian's party 0.95 for 0.57: [scenarios.md](scenarios.md#what-meets-fear-charm-and-poison-changed).
+
+**What the small class rules changed** (rules version 20): the parties of the libraries gain about a point at most, a fighter alone at level 17 a little more than the others, and
+many fights run differently because a champion and a barbarian now often act earlier:
+[scenarios.md](scenarios.md#what-the-small-class-rules-changed).
+
+**What friends in areas changed** (rules version 21): at level 3 a lone wizard, sorcerer or warlock wins 0.16 to 0.21 less of its
+fights, for Burning Hands is a cone now, and the mean of the parties there falls by 0.06; above level 3 the library means hardly
+move: [scenarios.md](scenarios.md#what-friends-in-areas-changed).
+
+**A paladin's party loses 0.05 against those two white dragons** (it wins 0.66 of 2,400 fights, for 0.71 before), though its aura does what it should: against dragons that
+know nothing of the aura it wins 0.73. Where Fear finds nobody to scare, the dragon attacks with its legendary actions instead, and at level 17 that is the better choice in any case: against dragons
+without the spell the same party wins 0.57. So since rules version 18 the policy of the monsters takes a legendary Fear for more than it is worth at that level, and an aura that takes the choice away helps the dragon. (It
+reckoned with every save failing half of the time.) At level 11 Fear is worth its cost.
+
+**What the true chance of a save changed** (rules version 22): the means of the libraries hardly move, and no level leaves its
+bands. Against single legendary creatures Legendary Resistance is no longer thrown at: two adult white dragons at level 17 now
+lose to a paladin's party 0.86 of the fights, with Fear or without it (6,000 fights each; 0.72 and 0.64 before), and at level 11 a
+single adult black dragon still does better with its Fear (heroes win 0.81, and 0.89 against it without):
+[scenarios.md](scenarios.md#what-the-true-chance-of-a-save-changed).

@@ -21,7 +21,8 @@ in the sim-domain tests interprets it:
     cast:<spell>:<slot|->:<rule>:<q|-> cast a spell; slot '-' = spell's own level; 'q' = Quickened Spell
     lay                                Lay on Hands on the weakest wounded ally
     mark                               Hunter's Mark on the nearest enemy
-    policy                             run the real tactical AI for this turn
+    policy                             run the real tactical AI for this turn; as the whole plan, it decides between the turns of
+                                       others too
 Target rules: nearest | farthest | strongest (highest max HP) | weakest-ally (lowest HP fraction) | nearest-ally.
 """
 import gzip

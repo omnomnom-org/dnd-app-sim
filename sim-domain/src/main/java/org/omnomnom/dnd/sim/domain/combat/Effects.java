@@ -2,12 +2,16 @@ package org.omnomnom.dnd.sim.domain.combat;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent.ConditionChange;
+import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.Picks;
+import org.omnomnom.dnd.sim.domain.grid.Cell;
+import org.omnomnom.dnd.sim.domain.grid.GridMath;
 
 /**
  * The effects of one fight: putting one on a creature, and every way one ends. The effects themselves are on their
@@ -23,9 +27,12 @@ import org.omnomnom.dnd.sim.domain.core.Picks;
  *       ({@link #turnStarts}, {@link #turnEnds}), whatever has become of it.
  *   <li>The save of an effect in two stages, made once, at the end of the bearer's next turn: the effect is over, and on a
  *       failure the second stage comes in its place.
- *   <li>Damage, for an effect that damage ends; being woken, or being healed by a spell, for one that ends so; the end of the
- *       concentration that holds it; standing up, for lying Prone; an escape, or a grip that breaks ({@link #breakHolds}), for what holds its bearer.
+ *   <li>Damage, for an effect that damage ends; being woken, being healed by a spell, or a deed of its bearer's own, for one that
+ *       ends so; the end of the concentration that holds it; standing up, for lying Prone; an escape, or a grip that breaks ({@link #breakHolds}), for what holds its bearer.
  * </ul>
+ *
+ * <p>A creature that an effect has sent away goes with whatever else is on it, and all of that runs on. With the end of the effect it is
+ * back ({@link #comesBack}).
  */
 final class Effects {
 
@@ -57,12 +64,67 @@ final class Effects {
         return any;
     }
 
+    /**
+     * These conditions end on {@code bearer}, whatever gave them. Such an effect is over with them, or goes on without them when it
+     * gives another condition that does not hang on one of them. Returns whether there was any.
+     */
+    boolean endConditions(Combatant bearer, Set<Condition> which, String cause) {
+        boolean any = false;
+        for (StatusEffects.ActiveEffect effect : bearer.effects().active()) {
+            Optional<EffectSpec> left = effect.spec().against(which::contains);
+            if (left.isEmpty()) {
+                end(bearer, effect, cause);
+                any = true;
+            } else if (!left.get().conditions().equals(effect.spec().conditions())) {
+                logLost(bearer, bearer.effects().reduce(effect, left.get()), effect, cause);
+                any = true;
+            }
+        }
+        return any;
+    }
+
+    private void logLost(Combatant bearer, Set<Condition> lost, StatusEffects.ActiveEffect effect, String cause) {
+        lost.forEach(condition -> ctx.log(ConditionChange.lost(bearer.id(), condition, effect.spec().source(), cause)));
+    }
+
     private void end(Combatant bearer, StatusEffects.ActiveEffect effect, String cause) {
         Set<Condition> lost = bearer.effects().end(effect);
-        lost.forEach(condition -> ctx.log(ConditionChange.lost(bearer.id(), condition, effect.spec().source(), cause)));
+        logLost(bearer, lost, effect, cause);
         if (lost.contains(Condition.UNCONSCIOUS) && bearer.isConscious()) {
             liesProne(bearer);
         }
+        if (effect.spec().limits().away() && Roster.isHere(bearer)) {
+            comesBack(bearer);
+        }
+    }
+
+    /**
+     * {@code c} is here again, on the cell it left. When somebody is on that it comes to the nearest free one, of several as near
+     * the first by row and column, and that is logged as a move that costs it nothing. (The seed, Banish: "it reappears in an
+     * unoccupied space of the dragon's choice within 120 feet of the dragon." What the dragon would choose is not played.)
+     */
+    private void comesBack(Combatant c) {
+        Cell left = c.position();
+        Cell to = nearestFree(left, c);
+        if (!to.equals(left)) {
+            c.setPosition(to);
+            ctx.log(new CombatEvent.Move(c.id(), left, to, 0, List.of(left, to)));
+        }
+    }
+
+    /** There is one: no more creatures are in a fight than there are cells to stand on. */
+    private Cell nearestFree(Cell from, Combatant c) {
+        Cell best = null;
+        for (int y = 0; y < ctx.grid().height(); y++) {
+            for (int x = 0; x < ctx.grid().width(); x++) {
+                Cell cell = new Cell(x, y);
+                boolean nearer = best == null || GridMath.stepDistance(from, cell) < GridMath.stepDistance(from, best);
+                if (nearer && ctx.grid().isPassable(cell) && ctx.roster().isFree(cell, c)) {
+                    best = cell;
+                }
+            }
+        }
+        return Objects.requireNonNull(best, "a cell for every creature");
     }
 
     // ---- lying Prone ---------------------------------------------------------------------------
@@ -118,8 +180,8 @@ final class Effects {
      * effect or has taken damage. A hold breaks when its holder is dead or Incapacitated or is farther away than it
      * reaches. Not in the seed; the 2024 rules as remembered: "The condition also ends if the grappler has the
      * Incapacitated condition or if the distance between the Grappled target and the grappler exceeds the grapple's
-     * range." It ends as well when the creature held drops to 0 Hit Points: the monster lets go of what no longer
-     * fights (an assumption of this simulator).
+     * range." It ends as well when the creature held is gone, and when it drops to 0 Hit Points: the monster lets go of what no
+     * longer fights (an assumption of this simulator).
      */
     void breakHolds() {
         ctx.roster().forEach(bearer -> end(bearer, effect -> isBroken(bearer, effect), ConditionChange.LET_GO));
@@ -127,9 +189,7 @@ final class Effects {
 
     /** Whether {@link #breakHolds} would end anything now. */
     boolean aHoldIsBroken() {
-        boolean[] any = {false};
-        ctx.roster().forEach(bearer -> any[0] |= bearer.effects().holds().stream().anyMatch(effect -> isBroken(bearer, effect)));
-        return any[0];
+        return ctx.roster().any(bearer -> bearer.isHeld() && bearer.effects().holds().stream().anyMatch(effect -> !stillHolds(bearer, effect)));
     }
 
     private boolean isBroken(Combatant bearer, EffectSpec effect) {
@@ -145,7 +205,7 @@ final class Effects {
     }
 
     private boolean stillHolds(Combatant bearer, EffectSpec effect) {
-        return bearer.isConscious() && ctx.roster().find(effect.source())
+        return bearer.isConscious() && !bearer.isAway() && ctx.roster().find(effect.source())
                 .filter(holder -> !holder.dead() && !Conditions.isIncapacitated(holder))
                 .filter(holder -> ctx.distanceFt(holder, bearer) <= effect.limits().hold().reachFt())
                 .isPresent();
@@ -176,19 +236,22 @@ final class Effects {
 
     /** The turn of {@code c} has come round, whatever state it is in. Returns whether an effect on anybody ended. */
     boolean turnStarts(Combatant c) {
-        ctx.nextMoment();
-        return endEverywhere(effect -> effect.spec().ending().equals(Ending.startOfTurnOf(c.id())));
+        ctx.nextTurn(c);
+        Ending now = Ending.startOfTurnOf(c.id());
+        return endEverywhere(effect -> effect.spec().ending().equals(now));
     }
 
     /**
      * The turn of {@code c} is over, everything of it included. An effect that lasts to the end of the "next turn" of
-     * {@code c} and was applied during this very turn goes on to the end of the one after. Returns whether an effect on
-     * anybody ended.
+     * {@code c} and was applied during this very turn goes on to the end of the one after. What {@code c} may take off itself at the
+     * end of its turns comes last, when all else has ended that does ({@link SelfRestoration}). Returns whether an effect on anybody ended.
      */
     boolean turnEnds(Combatant c) {
         int thisTurn = ctx.moment();
-        return endEverywhere(effect -> effect.spec().ending().equals(Ending.END_OF_THIS_TURN)
-                || effect.spec().ending().equals(Ending.endOfTurnOf(c.id())) && effect.since() != thisTurn);
+        Ending ofItsTurn = Ending.endOfTurnOf(c.id());
+        boolean ended = endEverywhere(effect -> effect.spec().ending().equals(Ending.END_OF_THIS_TURN)
+                || effect.spec().ending().equals(ofItsTurn) && effect.since() != thisTurn);
+        return SelfRestoration.afterTheTurnOf(c, this, ctx) || ended;
     }
 
     private boolean endEverywhere(Predicate<StatusEffects.ActiveEffect> which) {
@@ -246,7 +309,8 @@ final class Effects {
         EffectSpec hardest = hardest(ofOneName).orElseThrow();
         RepeatSave save = hardest.repeatSave();
         String buffTag = "repeat:" + hardest.name() + ":" + hardest.source();
-        SavingThrow again = SavingThrow.against(save.ability(), save.dc()).ofMagic(save.magical()).withConditionAtStake(save.endsOnSuccess());
+        SavingThrow again = SavingThrow.against(save.ability(), save.dc()).ofMagic(save.magical())
+                .withAtStake(ofOneName.stream().flatMap(effect -> atStake(effect.spec()).stream()), bearer);
         if (rolls.save(turn, bearer, again, buffTag).success()) {
             ofOneName.stream().filter(effect -> effect.spec().repeatSave().endsOnSuccess())
                     .forEach(effect -> end(bearer, effect, ConditionChange.SAVED));
@@ -255,6 +319,19 @@ final class Effects {
         List<StatusEffects.ActiveEffect> firstStages = ofOneName.stream().filter(effect -> effect.spec().repeatSave().then() != null).toList();
         firstStages.forEach(effect -> end(bearer, effect, ConditionChange.ENDED));
         hardest(firstStages).ifPresent(effect -> apply(bearer, effect.repeatSave().then()));
+    }
+
+    /**
+     * What a failure of the save that an effect repeats leaves its bearer with: its second stage, the first being over either way, or
+     * the effect itself when a success would end it. So nobody spends more on the repeated save than on the first, which was about the
+     * same.
+     */
+    private static Optional<Burden> atStake(EffectSpec effect) {
+        RepeatSave save = effect.repeatSave();
+        if (save.then() != null) {
+            return Optional.of(save.then().burden());
+        }
+        return save.endsOnSuccess() ? Optional.of(effect.burden()) : Optional.empty();
     }
 
     /** The effect with the highest DC, the first of equal ones. */

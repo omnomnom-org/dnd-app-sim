@@ -8,11 +8,12 @@ import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.spell.BuffSpec;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
+import org.omnomnom.dnd.sim.domain.grid.Cell;
 
 /**
  * Resolves a spell cast. Cantrips cost the action only; leveled spells also spend a slot (by default the spell's own
  * level). An attack-damage spell makes a spell attack per ray ({@link SpellAttacks}); a save-damage or control spell makes the
- * target (and, for an area spell, every enemy in radius of its cell) roll a save ({@link SpellSaves}); the other kinds heal,
+ * target (or, for an area spell, everybody in the area about its cell or towards it) roll a save ({@link SpellSaves}); the other kinds heal,
  * place a buff or mark a creature.
  */
 final class SpellResolver {
@@ -31,15 +32,41 @@ final class SpellResolver {
         this.saves = new SpellSaves(ctx, rolls, applier, riders);
     }
 
+    /** Whom {@code self} catches with an area spell that it aims at {@code aim} ({@link SpellSaves#caught}). */
+    Caught caught(Combatant self, Spell spell, Cell aim) {
+        return saves.caught(self, spell, aim);
+    }
+
+    /** Whom {@code self} could catch with an area spell, wherever they stand ({@link SpellSaves#openTo}). */
+    Caught openTo(Combatant self, Spell spell) {
+        return saves.openTo(self, spell);
+    }
+
     /**
-     * Total damage dealt, or empty if the cast is illegal (nothing is spent in that case).
+     * Total damage dealt to opponents, or empty if the cast is illegal (nothing is spent in that case).
      *
      * @param thenAt whom the rest of the spell's attack rolls go at when the target has dropped
      */
     OptionalInt cast(
             Combatant self, Spell spell, Combatant target, Integer slotLevelArg, TurnResources resources, boolean quickened,
             List<Combatant> thenAt) {
-        if (!self.canCastSpells() || !mayBeAimedAt(self, spell, target)) {
+        boolean legal = mayBeAimedAt(self, spell, target) && ctx.distanceFt(self, target) <= spell.rangeFt();
+        return legal ? castAt(Cast.At.creature(target, thenAt), self, spell, slotLevelArg, resources, quickened) : OptionalInt.empty();
+    }
+
+    /**
+     * The same for a spell with an area that is aimed at a point. An area is used on somebody: one that would catch no opponent in the
+     * fight is not cast.
+     */
+    OptionalInt castAtAPoint(
+            Combatant self, Spell spell, Cell point, Integer slotLevelArg, TurnResources resources, boolean quickened) {
+        boolean legal = spell.area() != null && saves.mayBeAimed(self, spell, point) && !caught(self, spell, point).victims().isEmpty();
+        return legal ? castAt(Cast.At.point(point), self, spell, slotLevelArg, resources, quickened) : OptionalInt.empty();
+    }
+
+    private OptionalInt castAt(
+            Cast.At at, Combatant self, Spell spell, Integer slotLevelArg, TurnResources resources, boolean quickened) {
+        if (!self.canCastSpells()) {
             return OptionalInt.empty();
         }
         boolean free = castsWithoutASlot(self, spell, slotLevelArg);
@@ -52,12 +79,7 @@ final class SpellResolver {
         }
         int slotLevel = slot.getAsInt();
 
-        // Range check against the primary target's cell.
-        if (ctx.distanceFt(self, target) > spell.rangeFt()) {
-            return OptionalInt.empty();
-        }
-
-        Cast cast = new Cast(self, spell, target, thenAt, slotLevel, ctx.rng().stream(self.id() + ":" + spell.id() + ":dmg"));
+        Cast cast = new Cast(self, spell, at, slotLevel, ctx.rng().stream(self.id() + ":" + spell.id() + ":dmg"));
         if (spell.kind() instanceof SpellKind.Buff buff && recipients(cast, buff).isEmpty()) {
             return OptionalInt.empty(); // nobody to place it on: the cast is not made
         }
@@ -72,7 +94,7 @@ final class SpellResolver {
         ctx.log(new CombatEvent.SpellCast(
                 self.id(), spell.name(), slotLevel, o.targetsHit(), o.damage(), o.taken(), o.healing()));
         if (spell.kind() instanceof SpellKind.Mark && o.targetsHit() > 0) {
-            ctx.log(new CombatEvent.Marked(self.id(), target.id()));
+            ctx.log(new CombatEvent.Marked(self.id(), cast.target().id()));
         }
         // A concentration spell that left nothing behind (everybody saved) leaves its caster not concentrating.
         applier.concentration().settle();
@@ -81,11 +103,11 @@ final class SpellResolver {
 
     /**
      * Nobody throws a spell at the fallen, as nobody attacks them: only a heal is meant for a creature that is down. Nor does
-     * anybody mark a friend, or aim a spell at whoever has charmed it.
+     * anybody mark a friend, or aim a spell at whoever has charmed it, or at one that is not here.
      */
     private static boolean mayBeAimedAt(Combatant self, Spell spell, Combatant target) {
         boolean marksAFriend = spell.kind() instanceof SpellKind.Mark && target.side() == self.side();
-        return (spell.targetsAllies() || target.isInTheFight()) && !marksAFriend && !self.isCharmedBy(target);
+        return (spell.targetsAllies() ? !target.isAway() : target.isInTheFight()) && !marksAFriend && !self.isCharmedBy(target);
     }
 
     /**
@@ -96,7 +118,11 @@ final class SpellResolver {
         if (quickened) {
             return resources.bonus && self.resourceCount(ResourceIds.SORCERY) >= ResourceIds.QUICKENED_SPELL_COST;
         }
-        return spell.action() == Spell.CastingTime.BONUS ? resources.bonus : resources.action;
+        return switch (spell.action()) {
+            case ACTION -> resources.action;
+            case BONUS -> resources.bonus;
+            case REACTION -> false; // that is cast when what it answers happens (HitReactions)
+        };
     }
 
     /**
@@ -151,6 +177,7 @@ final class SpellResolver {
             case SpellKind.Buff buff -> buff(c, buff);
             case SpellKind.SaveDamage sd -> saves.saveDamage(c, sd);
             case SpellKind.Mark mark -> mark(c);
+            case SpellKind.Ward ward -> throw new IllegalStateException("a ward is no action of a turn: " + c.spell().name());
         };
     }
 

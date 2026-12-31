@@ -1,8 +1,9 @@
-package org.omnomnom.dnd.sim.domain.content.build;
+package org.omnomnom.dnd.sim.domain.content.spell;
 
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.omnomnom.dnd.sim.domain.combat.ResourceIds;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell.CastingTime;
@@ -12,6 +13,7 @@ import org.omnomnom.dnd.sim.domain.core.Condition;
 import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Tiers;
 import org.omnomnom.dnd.sim.domain.dice.Dice;
+import org.omnomnom.dnd.sim.domain.grid.Area;
 
 /**
  * Authored spells for levels 3-5 and up, verified against the SRD 5.2.1 text. The numbers are hand-entered (never
@@ -37,6 +39,11 @@ public final class SpellCatalog {
             SpellKind.AttackDamage.of((slot, level) -> Dice.of(1, 10), DamageType.FORCE)
                     .withBeams(SpellCatalog::eldritchBeams)
                     .withAddSpellMod(true));
+
+    /** Eldritch Blast as a warlock casts it that has no invocation for it: the dice alone. */
+    public static final Spell ELDRITCH_BLAST_WITHOUT_INVOCATION = new Spell("eldritch-blast", "Eldritch Blast", 0, CastingTime.ACTION,
+            120, false, SpellKind.AttackDamage.of((slot, level) -> Dice.of(1, 10), DamageType.FORCE)
+                    .withBeams(SpellCatalog::eldritchBeams));
 
     public static final Spell SACRED_FLAME = new Spell("sacred-flame", "Sacred Flame", 0, CastingTime.ACTION, 60, false,
             SpellKind.SaveDamage.of(Ability.DEX, Spell.cantripDice(1, 8), DamageType.RADIANT, SpellKind.OnSuccess.NONE));
@@ -69,9 +76,10 @@ public final class SpellCatalog {
     public static final Spell GUIDING_BOLT = new Spell("guiding-bolt", "Guiding Bolt", 1, CastingTime.ACTION, 120, false,
             SpellKind.AttackDamage.of(Spell.upcastDice(1, 4, 6), DamageType.RADIANT));
 
+    /** Burning Hands. The seed: "Each creature in a 15-foot Cone makes a Dexterity saving throw". */
     public static final Spell BURNING_HANDS = new Spell("burning-hands", "Burning Hands", 1, CastingTime.ACTION, 15, false,
             SpellKind.SaveDamage.of(Ability.DEX, Spell.upcastDice(1, 3, 6), DamageType.FIRE, SpellKind.OnSuccess.HALF)
-                    .withAoe(15, true));
+                    .over(new Area.Cone(15)));
 
     /**
      * Hunter's Mark (Ranger). The seed: "Until the spell ends, you deal an extra 1d6 Force damage to the target whenever you
@@ -103,7 +111,7 @@ public final class SpellCatalog {
      */
     public static final Spell MOONBEAM = new Spell("moonbeam", "Moonbeam", 2, CastingTime.ACTION, 120, true,
             SpellKind.SaveDamage.of(Ability.CON, Spell.upcastDice(2, 2, 10), DamageType.RADIANT, SpellKind.OnSuccess.HALF)
-                    .withAoe(5, false));
+                    .over(new Area.Sphere(5, 120)));
 
     /**
      * Mind Spike (Warlock, Sorcerer and Wizard). The seed: "The target makes a Wisdom saving throw, taking 3d8 Psychic
@@ -120,7 +128,10 @@ public final class SpellCatalog {
 
     public static final Spell FIREBALL = new Spell("fireball", "Fireball", 3, CastingTime.ACTION, 150, false,
             SpellKind.SaveDamage.of(Ability.DEX, Spell.upcastDice(3, 8, 6), DamageType.FIRE, SpellKind.OnSuccess.HALF)
-                    .withAoe(20, false));
+                    .over(new Area.Sphere(20, 150)));
+
+    /** Those of the spells with an area that are Evocations by the seed's school. */
+    public static final Set<String> EVOCATIONS_WITH_AN_AREA = Set.of(BURNING_HANDS.id(), MOONBEAM.id(), FIREBALL.id());
 
     // ---- Healing -------------------------------------------------------------------------------
 
@@ -144,7 +155,7 @@ public final class SpellCatalog {
      * Nobody shakes anybody awake here, and the 30-foot cube is modelled as a 15-foot radius.
      */
     public static final Spell HYPNOTIC_PATTERN = new Spell("hypnotic-pattern", "Hypnotic Pattern", 3, CastingTime.ACTION, 120, true,
-            new SpellKind.Control(Ability.WIS, Condition.INCAPACITATED, 10, false, 15, null, Condition.CHARMED)
+            new SpellKind.Control(Ability.WIS, Condition.INCAPACITATED, 10, false, new Area.Sphere(15, 120), null, Condition.CHARMED)
                     .endingOnDamage()
                     .withSpeedZero());
 
@@ -170,12 +181,19 @@ public final class SpellCatalog {
     public static final List<Spell> CONTROL_SPELLS = List.of(HOLD_PERSON, HYPNOTIC_PATTERN);
     public static final List<Spell> BUFF_SPELLS = List.of(BLESS, HASTE);
 
+    /**
+     * Shield. The seed: "An imperceptible barrier of magical force protects you. Until the start of your next turn, you have a +5
+     * bonus to AC, including against the triggering attack", cast as a "Reaction, which you take when you are hit by an attack
+     * roll or targeted by the Magic Missile spell". Nobody here casts Magic Missile.
+     */
+    public static final Spell SHIELD = new Spell("shield", "Shield", 1, CastingTime.REACTION, 0, false, new SpellKind.Ward(5));
+
     private static final Map<String, Spell> BY_ID = new LinkedHashMap<>();
 
     static {
         for (Spell s : List.of(FIRE_BOLT, RAY_OF_FROST, ELDRITCH_BLAST, SACRED_FLAME, PRODUCE_FLAME, STARRY_WISP, VICIOUS_MOCKERY, GUIDING_BOLT,
                 BURNING_HANDS, HUNTERS_MARK, HEX, SCORCHING_RAY, MOONBEAM, MIND_SPIKE, FIREBALL, CURE_WOUNDS, HEALING_WORD, HOLD_PERSON,
-                HYPNOTIC_PATTERN, BLESS, HASTE)) {
+                HYPNOTIC_PATTERN, BLESS, HASTE, SHIELD)) {
             BY_ID.put(s.id(), s);
         }
     }

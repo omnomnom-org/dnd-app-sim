@@ -17,8 +17,8 @@ import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
 import org.omnomnom.dnd.sim.domain.combat.spell.BuffSpec;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
-import org.omnomnom.dnd.sim.domain.content.build.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.content.feature.WildShapeFeature;
+import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
 import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
 import org.omnomnom.dnd.sim.domain.core.Condition;
@@ -46,7 +46,7 @@ class WildShapeTest {
 
     private static SaveAction shout(String name) {
         return new SaveAction(name, SaveAction.Cost.ACTION, new Area.Single(30), Ability.WIS, 40, Dice.of(0, 1, 1), DamageType.THUNDER,
-                List.of(), false, false, new SaveAction.Usage.AtWill(), List.of(), null);
+                List.of(), false, false, new SaveAction.Usage.AtWill(), List.of(), null, null);
     }
 
     private static Feature named(String id) {
@@ -78,7 +78,7 @@ class WildShapeTest {
                 .conditionImmunities(Set.of(Condition.CHARMED))
                 .spellcasting(new SpellcastingSpec(Ability.WIS, List.of(new SpellcastingSpec.Slot(2, 1)), List.of(SpellCatalog.PRODUCE_FLAME),
                         List.of(SpellCatalog.CURE_WOUNDS, SpellCatalog.MOONBEAM), false))
-                .features(List.of(() -> named(FEATURE), () -> new WildShapeFeature(beast)))
+                .features(List.of(() -> named(FEATURE), () -> new WildShapeFeature(beast, LEVEL)))
                 .resources(List.of(new ResourceSpec(ResourceIds.WILD_SHAPE, 2, Recharge.of(1), Recharge.FULL)));
     }
 
@@ -350,7 +350,7 @@ class WildShapeTest {
     @Test
     void theSaveActionOfTheBeastRecharges() {
         SaveAction spray = new SaveAction("Spray", SaveAction.Cost.ACTION, new Area.Single(30), Ability.DEX, 40, Dice.of(0, 1, 1), DamageType.ACID,
-                List.of(), false, false, new SaveAction.Usage.Recharge(2), List.of(), null);
+                List.of(), false, false, new SaveAction.Usage.Recharge(2), List.of(), null, null);
         Combatant druid = aDruid();
         druid.enterForm(beastSpec().saveActions(List.of(spray)).build());
         Combatant ogre = anOgre();
