@@ -148,7 +148,7 @@ final class HeroFeatCheck {
         read.put(place, feats);
         boolean raiseRead = hero.background() == null || allKnown(hero.background().raise());
         catalogs.heroes(hero.level()).martial().kitFor(own).featRules()
-                .problems(new HeroChoices(hero.abilityScores(), null, feats, hero.baseScores()), scores(hero, own, scope),
+                .problems(new HeroChoices(hero.abilityScores(), null, feats), scores(hero, own, scope),
                         hero.genome().fightingStyle())
                 .stream()
                 .filter(problem -> problem.feat() == FeatProblem.BACKGROUND
@@ -157,8 +157,11 @@ final class HeroFeatCheck {
                 .forEach(problem -> add(problem.code(), path(scope, problem, at), problem.text()));
     }
 
-    /** The scores the hero starts from: its own assignment, else that of the build of its role. */
+    /** The scores the hero starts from: those it was created with, else its own assignment or that of its role's build. */
     static AbilityScores scores(PartyMemberSpec.Hero hero, BuildClass own, String scope) {
+        if (hero.baseScores() != null) {
+            return hero.baseScores();
+        }
         List<Integer> assignment = hero.genome().abilityAssignment() != null
                 ? hero.genome().abilityAssignment()
                 : HeroResolver.buildFor(own, hero.role(), scope).abilityAssignment();
