@@ -173,6 +173,28 @@ class SpeciesTraitsTest {
         assertThat(attackRoll(of(Species.DWARF), seed)).isEqualTo(1);
     }
 
+    @Test
+    void aHalflingRollsItsOneAgainOnTheSecondRollOfADeathSave() {
+        String label = "death:" + HERO;
+        long seed = LongStream.range(0, 100_000)
+                .filter(s -> face(s, label, 1) > 1 && face(s, label, 1) < 10
+                        && face(s, label + ":reroll", 1) == 1 && face(s, label + ":reroll", 2) != 1)
+                .findFirst().orElseThrow();
+
+        assertThat(secondDeathSave(Species.HALFLING, seed)).isEqualTo(face(seed, label + ":reroll", 2));
+        assertThat(secondDeathSave(Species.DWARF, seed)).isEqualTo(1);
+    }
+
+    /** The d20 a death save comes to for a fighter with Indomitable whom one more failure kills. */
+    private static int secondDeathSave(Species species, long seed) {
+        CombatantSpec.Builder fighter = base().resources(List.of(ResourceSpec.longRest(ResourceIds.INDOMITABLE, 1)))
+                .features(List.of(() -> new IndomitableFeature(9)));
+        Combatant dying = new Combatant(SpeciesSheets.of(fighter, species));
+        dying.setHp(0);
+        dying.setDeathFailures(2);
+        return new Rolls(Skirmish.seeded(seed, OPEN, dying).ctx()).deathSave(dying).d20();
+    }
+
     // ---- grips ---------------------------------------------------------------------------------
 
     private static boolean escapes(Combatant hero, boolean atDisadvantage, boolean inAGrip) {
@@ -250,6 +272,47 @@ class SpeciesTraitsTest {
         assertThat(used(skirmish)).containsExactly("Relentless Rage", "Relentless Endurance");
     }
 
+    // ---- ground that hurts ---------------------------------------------------------------------
+
+    private static final Dice THORN = Dice.of(2, 4);
+
+    /** The hero walks 15 feet through thorns that a druid far off keeps up. */
+    private static Skirmish throughThorns(Combatant hero) {
+        Combatant druid = Skirmish.foe("druid", at(20, 0));
+        Skirmish walk = Skirmish.on(OPEN, druid, hero);
+        walk.ctx().grounds().lay(new Ground("druid", "Spike Growth", Set.of(at(7, 5), at(8, 5), at(9, 5)), true,
+                new Ground.Harm(THORN, DamageType.PIERCING)));
+        druid.setConcentratingOn("spike-growth");
+        walk.resolvers().movement().move(hero, Skirmish.route(at(6, 5), at(7, 5), at(8, 5), at(9, 5)), new TurnResources(30, 0));
+        return walk;
+    }
+
+    @Test
+    void anOrcThatStoodUpOnThornsFallsAtTheNextFiveFeet() {
+        Combatant orc = of(Species.ORC);
+        orc.setHp(2);
+        Skirmish walk = throughThorns(orc);
+
+        assertThat(used(walk)).containsExactly("Relentless Endurance", "Spike Growth", "Spike Growth");
+        assertThat(orc.hp()).isZero();
+        assertThat(orc.position()).isEqualTo(at(8, 5));
+    }
+
+    @Test
+    void thornsAreHalvedByAResistanceToPiercingAndNotByTheOneOfADwarf() {
+        var stream = new LabeledRandom(Skirmish.SEED).stream("druid:Spike Growth:ground");
+        List<Integer> steps = List.of(THORN.roll(stream), THORN.roll(stream), THORN.roll(stream));
+        Combatant dwarf = of(Species.DWARF);
+        Combatant hardened = new Combatant(SpeciesSheets.of(
+                base().damageResponses(Map.of(DamageType.PIERCING, DamageResponse.RESISTANT)), Species.DWARF));
+
+        throughThorns(dwarf);
+        throughThorns(hardened);
+
+        assertThat(dwarf.maxHp() - dwarf.hp()).isEqualTo(steps.stream().mapToInt(Integer::intValue).sum());
+        assertThat(hardened.maxHp() - hardened.hp()).isEqualTo(steps.stream().mapToInt(roll -> roll / 2).sum());
+    }
+
     // ---- Fire's Burn ---------------------------------------------------------------------------
 
     private static int dealtBy(Combatant hero, Combatant foe, long seed, AttackProfile attack) {
@@ -309,7 +372,7 @@ class SpeciesTraitsTest {
     }
 
     @Test
-    void noFireWithAnAttackOfASpell() {
+    void aSpellThatAttacksAddsNoFireAndSpendsNoUse() {
         Spell bolt = new Spell("bolt", "Bolt", 0, Spell.CastingTime.ACTION, 60, false,
                 SpellKind.AttackDamage.of((slot, level) -> Dice.of(0, 1, 7), DamageType.COLD));
         CombatantSpec.Builder mage = base().abilities(AbilityScores.of(10, 10, 10, 30, 10, 10))
