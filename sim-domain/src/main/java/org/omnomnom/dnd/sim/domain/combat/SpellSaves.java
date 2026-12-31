@@ -1,15 +1,17 @@
 package org.omnomnom.dnd.sim.domain.combat;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Stream;
 import org.omnomnom.dnd.sim.domain.combat.AttackResolver.SaveResult;
 import org.omnomnom.dnd.sim.domain.combat.Cast.Outcome;
 import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
+import org.omnomnom.dnd.sim.domain.combat.spell.DamageScaling;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.core.Condition;
-import org.omnomnom.dnd.sim.domain.dice.Dice;
+import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.grid.Area;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 
@@ -21,13 +23,15 @@ final class SpellSaves {
     private final Rolls rolls;
     private final DamageApplier applier;
     private final Riders riders;
+    private final LaterDamage later;
 
-    SpellSaves(FightContext ctx, Rolls rolls, DamageApplier applier, Riders riders) {
+    SpellSaves(FightContext ctx, Rolls rolls, DamageApplier applier, Riders riders, LaterDamage later) {
         this.ctx = ctx;
         this.areas = new Areas(ctx);
         this.rolls = rolls;
         this.applier = applier;
         this.riders = riders;
+        this.later = later;
     }
 
     /**
@@ -38,7 +42,7 @@ final class SpellSaves {
      * opponent does, after them.
      */
     Outcome control(Cast c, SpellKind.Control ctl) {
-        Caught caught = caughtBy(c);
+        Caught caught = caughtBy(c, null);
         SavingThrow asked = SavingThrow.askedBy(ctl, c.self().spellSaveDc());
         // Everybody saves before the spell takes hold of anybody: a paladin whom it overcomes still helps those in her aura.
         List<Combatant> failed = failing(c, asked, caught.victims());
@@ -54,13 +58,12 @@ final class SpellSaves {
         return caught.stream().filter(v -> !savesAgainst(c, v, asked).success()).toList();
     }
 
-    /** Damage, rolled once for everybody in an area; each creature saves for itself. */
+    /** Damage, rolled once for everybody the spell catches; each creature saves for itself. */
     Outcome saveDamage(Cast c, SpellKind.SaveDamage sd) {
         // Who is in the area, and in what state, is settled before anybody is hurt: a creature this spell drops is not hit twice.
-        Caught caught = caughtBy(c);
-        Dice damage = sd.damage().at(c.slotLevel(), c.self().level());
-        // Area damage is rolled once and shared (2024 rule).
-        int rolled = Math.max(0, damage.roll(c.damageStream()) - rolls.offDamage(c.self(), c.spell().id()));
+        Caught caught = caughtBy(c, sd.targets());
+        // The damage is rolled once and shared (2024 rule).
+        Damage rolled = roll(c, sd);
         // Everybody saves before anybody is hurt, as against a monster: an aura or a concentration that is there when the spell
         // is cast helps them all, whoever the spell drops.
         List<Struck> standing = saves(c, sd, caught.victims(), rolled);
@@ -76,6 +79,8 @@ final class SpellSaves {
                 riders.hinderNextAttack(struck.who(), c.self(), c.spell());
             }
         }
+        // What the spell still does is noted for everybody who failed, whether or not it has dropped by now.
+        Stream.of(standing, lying, own).flatMap(List::stream).filter(struck -> !struck.saved()).forEach(struck -> noteLater(c, sd, struck.who()));
         total = total.plus(hurtAll(c, lying));
         if (!own.isEmpty()) {
             logFriends(c, own.size(), hurtAll(c, own));
@@ -88,9 +93,43 @@ final class SpellSaves {
         ctx.log(new CombatEvent.CaughtFriends(c.self().id(), c.spell().name(), friends, dealt.damage(), dealt.taken()));
     }
 
+    /**
+     * The damage roll of the cast: a part for each kind of damage the spell deals, all drawn from the cast's one stream, the first kind
+     * first. What weakens the caster comes off the roll once.
+     */
+    private Damage roll(Cast c, SpellKind.SaveDamage sd) {
+        List<Damage.Component> parts = new ArrayList<>();
+        parts.add(rollOf(c, sd.damage(), sd.damageType()));
+        if (sd.also() != null) {
+            parts.add(rollOf(c, sd.also().damage(), sd.also().type()));
+        }
+        return new Damage(parts, false).less(rolls.offDamage(c.self(), c.spell().id()));
+    }
+
+    private static Damage.Component rollOf(Cast c, DamageScaling dice, DamageType type) {
+        return new Damage.Component(type, Math.max(0, dice.at(c.slotLevel(), c.self().level()).roll(c.damageStream())));
+    }
+
     /** What comes at a creature of the rolled damage: all, half or none by its save. */
-    private static Damage damageAfterSave(SpellKind.SaveDamage sd, Combatant victim, int rolled, boolean saved) {
-        return Damage.of(sd.damageType(), rolled).afterSave(saved, sd.onSuccess() == SpellKind.OnSuccess.HALF, victim.evades(sd.save()));
+    private static Damage damageAfterSave(SpellKind.SaveDamage sd, Combatant victim, Damage rolled, boolean saved) {
+        return rolled.afterSave(saved, sd.onSuccess() == SpellKind.OnSuccess.HALF, victim.evades(sd.save()));
+    }
+
+    /** What the spell does at the end of the next turn of a creature that failed its save; nothing for one that is over at once. */
+    private void noteLater(Cast c, SpellKind.SaveDamage sd, Combatant victim) {
+        SpellMark mark = markOf(c, sd);
+        if (mark != null) {
+            later.after(c.self(), victim, c.spell().name(), mark, evadesHalf(sd, victim));
+        }
+    }
+
+    /** The mark of what the spell still does, or null for a spell that is over at once. */
+    private static SpellMark markOf(Cast c, SpellKind.SaveDamage sd) {
+        return sd.later() == null ? null : SpellMark.at(c.slotLevel()).hurtingLater(new ExtraDamage(sd.later().damage(), sd.later().type()));
+    }
+
+    private static boolean evadesHalf(SpellKind.SaveDamage sd, Combatant victim) {
+        return sd.onSuccess() == SpellKind.OnSuccess.HALF && victim.evades(sd.save());
     }
 
     /**
@@ -112,15 +151,34 @@ final class SpellSaves {
     /** A creature that the spell has caught, once it has saved or failed to: what comes at it of the damage is settled with that. */
     private record Struck(Combatant who, boolean saved, Damage takes) {}
 
-    private List<Struck> saves(Cast c, SpellKind.SaveDamage sd, List<Combatant> caught, int rolled) {
+    private List<Struck> saves(Cast c, SpellKind.SaveDamage sd, List<Combatant> caught, Damage rolled) {
         return caught.stream().map(victim -> {
             boolean saved = savesFrom(c, sd, victim, rolled);
             return new Struck(victim, saved, damageAfterSave(sd, victim, rolled, saved));
         }).toList();
     }
 
-    private Caught caughtBy(Cast c) {
-        return c.spell().area() == null ? Caught.only(open(c.spell(), List.of(c.target()))) : caught(c.self(), c.spell(), c.at().cell());
+    /** @param further the further creatures the spell goes to from its target; null for none */
+    private Caught caughtBy(Cast c, SpellKind.FurtherTargets further) {
+        if (c.spell().area() != null) {
+            return caught(c.self(), c.spell(), c.at().cell());
+        }
+        return Caught.only(open(c.spell(), further == null ? List.of(c.target()) : targetsOf(c, further)));
+    }
+
+    /**
+     * The target of a spell that goes on from there, and as many further opponents as the slot gives it: the first of those the caster
+     * named ({@link Cast.At#thenAt}) that are in the fight and near enough to the target. None of them needs to be within the spell's
+     * range of the caster.
+     */
+    private List<Combatant> targetsOf(Cast c, SpellKind.FurtherTargets further) {
+        Combatant first = c.target();
+        Stream<Combatant> then = c.at().thenAt().stream()
+                .distinct()
+                .filter(next -> next != first && next.side() != c.self().side() && next.isInTheFight() && !c.self().isCharmedBy(next))
+                .filter(next -> ctx.distanceFt(first, next) <= further.withinFt())
+                .limit(further.at(c.slotLevel()));
+        return Stream.concat(Stream.of(first), then).toList();
     }
 
     /**
@@ -169,9 +227,13 @@ final class SpellSaves {
         return !(spell.kind() instanceof SpellKind.Control ctl) || c.isInTheFight() && Conditions.isSusceptibleTo(c, ctl);
     }
 
-    private boolean savesFrom(Cast c, SpellKind.SaveDamage sd, Combatant victim, int rolled) {
+    private boolean savesFrom(Cast c, SpellKind.SaveDamage sd, Combatant victim, Damage rolled) {
+        if (sd.isFailedByEvery(victim.creatureType())) {
+            return false;
+        }
         SavingThrow asked = SavingThrow.askedBy(sd, c.self().spellSaveDc())
-                .withDamageAtStake(DamageApplier.wouldDeal(victim, damageAfterSave(sd, victim, rolled, false)));
+                .withDamageAtStake(DamageApplier.wouldDeal(victim, damageAfterSave(sd, victim, rolled, false))
+                        + LaterDamage.expectedOn(victim, markOf(c, sd), evadesHalf(sd, victim)));
         return savesAgainst(c, victim, asked).success();
     }
 

@@ -24,12 +24,12 @@ final class SpellResolver {
     private final SpellAttacks attacks;
     private final SpellSaves saves;
 
-    SpellResolver(FightContext ctx, Rolls rolls, DamageApplier applier, Riders riders, Effects effects) {
+    SpellResolver(FightContext ctx, Rolls rolls, DamageApplier applier, Riders riders, Effects effects, LaterDamage later) {
         this.ctx = ctx;
         this.applier = applier;
         this.effects = effects;
         this.attacks = new SpellAttacks(ctx, rolls, applier);
-        this.saves = new SpellSaves(ctx, rolls, applier, riders);
+        this.saves = new SpellSaves(ctx, rolls, applier, riders, later);
     }
 
     /** Whom {@code self} catches with an area spell that it aims at {@code aim} ({@link SpellSaves#caught}). */

@@ -136,7 +136,8 @@ class WhomAnAreaSparesTest {
                 }
             }
         }
-        assertThat(withAnArea).containsExactlyInAnyOrder("Burning Hands", "Fireball", "Hypnotic Pattern", "Moonbeam");
+        assertThat(withAnArea).containsExactlyInAnyOrder("Burning Hands", "Fireball", "Hypnotic Pattern", "Moonbeam", "Vitriolic Sphere",
+                "Ice Storm", "Cone of Cold", "Flame Strike", "Circle of Death", "Fire Storm", "Meteor Swarm");
         assertThat(evocations).containsExactlyInAnyOrderElementsOf(SpellCatalog.EVOCATIONS_WITH_AN_AREA);
     }
 
