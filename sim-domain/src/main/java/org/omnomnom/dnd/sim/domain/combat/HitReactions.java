@@ -69,7 +69,7 @@ final class HitReactions {
      * that does more with it.
      */
     private static OptionalInt slotFor(Combatant target, Spell ward) {
-        if (target.castingWays().slotsByNeed()) {
+        if (target.picksSlotsByNeed()) {
             return target.availableSlotLevels().stream().mapToInt(Integer::intValue).filter(slot -> slot >= ward.level()).findFirst();
         }
         return target.slotCount(ward.level()) > 0 ? OptionalInt.of(ward.level()) : OptionalInt.empty();

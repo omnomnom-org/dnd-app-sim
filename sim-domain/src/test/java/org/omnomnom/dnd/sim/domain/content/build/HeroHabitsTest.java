@@ -11,7 +11,6 @@ import org.junit.jupiter.api.Test;
 import org.omnomnom.dnd.sim.adapter.out.content.SqliteContentSource;
 import org.omnomnom.dnd.sim.domain.combat.Combatant;
 import org.omnomnom.dnd.sim.domain.combat.HeroHabits;
-import org.omnomnom.dnd.sim.domain.combat.spell.CastingWays;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
 import org.omnomnom.dnd.sim.domain.core.AbilityScores;
@@ -35,6 +34,11 @@ class HeroHabitsTest {
     @AfterAll
     static void close() {
         source.close();
+    }
+
+    /** Whether it picks slots by need, and whether it reckons a mark by its weapon. */
+    private static List<Boolean> ways(Combatant hero) {
+        return List.of(hero.picksSlotsByNeed(), hero.marksByWeapons());
     }
 
     @Test
@@ -75,7 +79,7 @@ class HeroHabitsTest {
         Combatant cleric = cleric(HeroHabits.RULES_26);
 
         assertThat(fromHigherSlots(cleric)).containsExactly(Dice.of(6, 4), 5, 2);
-        assertThat(cleric.castingWays()).isEqualTo(new CastingWays(true, false));
+        assertThat(ways(cleric)).containsExactly(true, false);
     }
 
     @Test
@@ -83,7 +87,7 @@ class HeroHabitsTest {
         Combatant cleric = cleric(HeroHabits.RULES_25);
 
         assertThat(fromHigherSlots(cleric)).containsExactly(Dice.of(2, 4), 3, 0);
-        assertThat(cleric.castingWays()).isSameAs(CastingWays.NONE);
+        assertThat(ways(cleric)).containsExactly(false, false);
     }
 
     /** A ranger of level 5 with a longbow. */
@@ -98,7 +102,7 @@ class HeroHabitsTest {
         Combatant ranger = ranger(new HeroHabits(false, true, false, false));
 
         assertThat(List.of(ranger.slotCount(1), ranger.slotCount(2), ranger.slotCount(3))).containsExactly(4, 2, 0);
-        assertThat(ranger.castingWays()).isEqualTo(new CastingWays(false, true));
+        assertThat(ways(ranger)).containsExactly(false, true);
     }
 
     @Test
@@ -106,7 +110,7 @@ class HeroHabitsTest {
         Combatant ranger = ranger(HeroHabits.STANDARD);
 
         assertThat(ranger.slotCount(1)).isZero();
-        assertThat(ranger.castingWays()).isSameAs(CastingWays.NONE);
+        assertThat(ways(ranger)).containsExactly(false, false);
     }
 
     @Test

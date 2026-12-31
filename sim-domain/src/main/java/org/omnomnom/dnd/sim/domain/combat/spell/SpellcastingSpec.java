@@ -23,4 +23,14 @@ public record SpellcastingSpec(
     public SpellcastingSpec(Ability ability, List<Slot> slots, List<Spell> cantrips, List<Spell> spells, boolean shortRestSlots) {
         this(ability, slots, cantrips, spells, shortRestSlots, null);
     }
+
+    /** See {@link CastingWays#slotsByNeed}. */
+    public boolean picksSlotsByNeed() {
+        return ways != null && ways.slotsByNeed();
+    }
+
+    /** See {@link CastingWays#marksByWeapons}. */
+    public boolean marksByWeapons() {
+        return ways != null && ways.marksByWeapons();
+    }
 }

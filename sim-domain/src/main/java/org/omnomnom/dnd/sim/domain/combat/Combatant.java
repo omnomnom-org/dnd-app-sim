@@ -8,7 +8,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
 import org.omnomnom.dnd.sim.domain.combat.spell.BuffSpec;
-import org.omnomnom.dnd.sim.domain.combat.spell.CastingWays;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
 import org.omnomnom.dnd.sim.domain.core.Ability;
@@ -539,10 +538,16 @@ public final class Combatant {
         return spells;
     }
 
-    /** What it does otherwise than ordinarily about its spells. */
-    public CastingWays castingWays() {
+    /** Whether it picks the slot of a spell by what is needed, which is not the ordinary way. */
+    public boolean picksSlotsByNeed() {
         SpellcastingSpec casting = spec.spellcasting();
-        return casting == null || casting.ways() == null ? CastingWays.NONE : casting.ways();
+        return casting != null && casting.picksSlotsByNeed();
+    }
+
+    /** Whether it reckons by its weapon attacks, too, what a mark is worth a slot, which is not the ordinary way. */
+    public boolean marksByWeapons() {
+        SpellcastingSpec casting = spec.spellcasting();
+        return casting != null && casting.marksByWeapons();
     }
 
     /** Spell save DC: 8 + proficiency + spellcasting modifier (0 for non-casters). */

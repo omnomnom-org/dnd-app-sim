@@ -1677,7 +1677,7 @@ public final class TacticalPolicy {
      */
     private static Optional<HitsOfATurn> hitsForAMark(Combatant self, Combatant target) {
         Optional<HitsOfATurn> cantrip = bestCantripAttack(self, target);
-        if (!self.castingWays().marksByWeapons()) {
+        if (!self.marksByWeapons()) {
             return cantrip;
         }
         return Picks.firstMax(Stream.concat(cantrip.stream(), bestWeaponAttacks(self, target).stream()).toList(), HitsOfATurn::perTurn);

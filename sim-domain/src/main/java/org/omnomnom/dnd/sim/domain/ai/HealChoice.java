@@ -55,7 +55,7 @@ final class HealChoice {
         if (slots.isEmpty()) {
             return Optional.empty();
         }
-        int slot = self.castingWays().slotsByNeed() && !patient.isDying() ? slotNeeded(api, spell, slots, patient) : slots.get(0);
+        int slot = self.picksSlotsByNeed() && !patient.isDying() ? slotNeeded(api, spell, slots, patient) : slots.get(0);
         return Optional.of(new Offer(spell, slot, restores(api, spell, slot, patient)));
     }
 
