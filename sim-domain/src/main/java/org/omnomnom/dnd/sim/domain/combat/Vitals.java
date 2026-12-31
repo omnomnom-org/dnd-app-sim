@@ -166,6 +166,17 @@ final class Vitals {
         return hp > 0 ? new DamageOutcome(lost, 0, false, false, 0) : dropped(lost, 0);
     }
 
+    /** It dies outright, of no damage: there is nothing that Temporary Hit Points or a death save could stand before. */
+    DamageOutcome kill() {
+        if (dead) {
+            return DamageOutcome.NONE;
+        }
+        int lost = hp;
+        hp = 0;
+        dead = true;
+        return new DamageOutcome(lost, 0, lost > 0, true, 0);
+    }
+
     /** Restore HP. Healing from 0 revives: clears dying/stable and resets death saves. Returns HP restored. */
     int heal(int amount) {
         if (dead || amount <= 0) {

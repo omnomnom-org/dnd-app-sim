@@ -11,6 +11,7 @@ import java.util.function.IntPredicate;
 import java.util.function.Predicate;
 import java.util.function.ToDoubleFunction;
 import java.util.function.ToIntFunction;
+import java.util.stream.Stream;
 import org.omnomnom.dnd.sim.domain.combat.Aim;
 import org.omnomnom.dnd.sim.domain.combat.AttackKind;
 import org.omnomnom.dnd.sim.domain.combat.AttackProfile;
@@ -27,8 +28,11 @@ import org.omnomnom.dnd.sim.domain.combat.TurnApi;
 import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
 import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
 import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
+import org.omnomnom.dnd.sim.domain.core.Ability;
 import org.omnomnom.dnd.sim.domain.core.Condition;
+import org.omnomnom.dnd.sim.domain.core.DamageType;
 import org.omnomnom.dnd.sim.domain.core.Picks;
+import org.omnomnom.dnd.sim.domain.dice.Dice;
 import org.omnomnom.dnd.sim.domain.grid.Cell;
 import org.omnomnom.dnd.sim.domain.grid.GridMath;
 
@@ -283,6 +287,7 @@ public final class TacticalPolicy {
             case SpellKind.AttackDamage ad -> raysOf(c, spell, ad, slotLevel) * averageRay(c, ad, slotLevel, victim) * hits;
             case SpellKind.SaveDamage sd -> (AverageRoll.of(c, sd, slotLevel).whole() * share.applyAsDouble(sd)
                     + later(sd, victim) * ASSUMED_SAVE_FAIL) / ASSUMED_HIT;
+            case SpellKind.PowerWord word -> wordDamage(c, word, victim);
             case SpellKind.Control ctl -> 0;
             case SpellKind.Heal heal -> 0;
             case SpellKind.Buff buff -> 0;
@@ -290,6 +295,36 @@ public final class TacticalPolicy {
             case SpellKind.Ward ward -> 0;
             case SpellKind.Strike strike -> 0;
         };
+    }
+
+    /**
+     * What a word of power takes off the Hit Points of {@code victim} if it is spoken now: all that are left, or its damage, or nothing
+     * for one that stuns or halts.
+     */
+    private static double wordDamage(Combatant caster, SpellKind.PowerWord word, Combatant victim) {
+        if (!SpellReach.hurts(word, victim)) {
+            return 0;
+        }
+        return switch (word.on(victim.hp())) {
+            case SpellKind.Word.Kills() -> victim.hp();
+            case SpellKind.Word.Wounds(Dice damage, DamageType type) ->
+                Math.min(victim.hp(), Math.max(0, damage.mean() - DamageOnTop.offARoll(caster)));
+            case SpellKind.Word.Stuns(Ability save) -> 0;
+            case SpellKind.Word.Halts() -> 0;
+        };
+    }
+
+    /**
+     * What a word of power is worth: what it takes off the creature's Hit Points, or for one that stuns, the turns the creature loses,
+     * as of a hold that is sure to take. Greater Magic Resistance keeps no word off, but the save that shakes the stun off is one it
+     * does not fail, so that one loses a single turn.
+     */
+    private static double wordValue(Outlook outlook, SpellKind.PowerWord word, Combatant victim) {
+        if (!(word.on(victim.hp()) instanceof SpellKind.Word.Stuns)) {
+            return wordDamage(outlook.self(), word, victim);
+        }
+        boolean stunnable = Conditions.canAct(victim) && !victim.isImmuneTo(Condition.STUNNED);
+        return stunnable ? worthOfATurn(outlook, victim) * (victim.isProofAgainstMagic() ? 1 : ROUNDS_DENIED) : 0;
     }
 
     /** The damage expected of the attacks of the creature's Attack action at the target of {@code there}. */
@@ -329,9 +364,13 @@ public final class TacticalPolicy {
 
     // ---- attack routines -----------------------------------------------------------------------
 
-    /** The attack routines a creature may use right now: its own, or those of the Beast whose form it has. */
+    /**
+     * The attack routines a creature may use right now: its own, or those of the Beast whose form it has, without the spells it is
+     * barred from.
+     */
     private static List<AttackRoutine> routinesOf(Combatant c) {
-        return c.statBlock().routines();
+        List<AttackRoutine> own = c.statBlock().routines();
+        return c.isBarredFromSpells() ? own.stream().flatMap(routine -> routine.keeping(c::mayMake).stream()).toList() : own;
     }
 
     /** The strongest profile an attack of a routine may be made with; the first of equals wins. */
@@ -655,11 +694,13 @@ public final class TacticalPolicy {
         return switch (spell.kind()) {
             case SpellKind.AttackDamage ad -> only(target, attackDamageValue(outlook.self(), spell, ad, slotLevel, target));
             case SpellKind.Control ctl when isNoGain(ctl, enemies) -> only(target, 0);
-            case SpellKind.Control ctl when ctl.area() == null -> only(target, controlValue(outlook, ctl, target));
+            case SpellKind.Control ctl when ctl.area() == null -> only(target,
+                    controlValue(outlook, ctl, target) + worthOf(furtherHeld(outlook, spell, ctl, slotLevel, target, enemies)));
             case SpellKind.Control ctl -> cast.area().best(target, new Controlled(outlook, ctl));
             case SpellKind.SaveDamage sd when sd.area() == null -> only(target,
                     singleTargetValue(outlook, AverageRoll.of(outlook.self(), sd, slotLevel), slotLevel, target, enemies));
             case SpellKind.SaveDamage sd -> cast.area().best(target, new Damaged(outlook, AverageRoll.of(outlook.self(), sd, slotLevel)));
+            case SpellKind.PowerWord word -> only(target, wordValue(outlook, word, target));
             case SpellKind.Heal heal -> only(target, 0); // healing, buffs and marks are valued by their own steps
             case SpellKind.Buff buff -> only(target, 0);
             case SpellKind.Mark mark -> only(target, 0);
@@ -766,9 +807,14 @@ public final class TacticalPolicy {
     /** What a damage spell without an area is worth: at its target, and at the further creatures it goes on to. */
     private static double singleTargetValue(
             Outlook outlook, AverageRoll roll, int slotLevel, Combatant target, List<Combatant> enemies) {
-        double value = saveDamageValue(outlook, roll, target);
-        for (Scored further : furtherTargets(outlook, roll, slotLevel, target, enemies)) {
-            value += further.score();
+        return saveDamageValue(outlook, roll, target) + worthOf(furtherTargets(outlook, roll, slotLevel, target, enemies));
+    }
+
+    /** What these further targets add up to. */
+    private static double worthOf(List<Scored> further) {
+        double value = 0;
+        for (Scored one : further) {
+            value += one.score();
         }
         return value;
     }
@@ -785,13 +831,32 @@ public final class TacticalPolicy {
             return List.of();
         }
         int cellFt = outlook.grid().cellFt();
-        return enemies.stream()
-                .filter(e -> e != target && e.isInTheFight() && !outlook.self().isCharmedBy(e))
-                .filter(e -> GridMath.distanceFt(target.position(), e.position(), cellFt) <= further.withinFt())
-                .map(e -> new Scored(e, saveDamageValue(outlook, roll, e) - costOfWaking(outlook, e)))
+        Stream<Combatant> near = enemies.stream()
+                .filter(e -> GridMath.distanceFt(target.position(), e.position(), cellFt) <= further.withinFt());
+        return worthMost(outlook, near, target, e -> saveDamageValue(outlook, roll, e) - costOfWaking(outlook, e), further.at(slotLevel));
+    }
+
+    /** The same for a spell that holds more creatures from a higher slot: each only has to be within the spell's range. */
+    private static List<Scored> furtherHeld(
+            Outlook outlook, Spell spell, SpellKind.Control ctl, int slotLevel, Combatant target, List<Combatant> enemies) {
+        SpellKind.FurtherTargets further = ctl.targets();
+        if (further == null) {
+            return List.of();
+        }
+        int cellFt = outlook.grid().cellFt();
+        Stream<Combatant> near = enemies.stream()
+                .filter(e -> GridMath.distanceFt(outlook.self().position(), e.position(), cellFt) <= spell.rangeFt());
+        return worthMost(outlook, near, target, e -> controlValue(outlook, ctl, e), further.at(slotLevel));
+    }
+
+    /** Of these, the {@code howMany} on whom the spell is worth the most, beside its target; none on whom it is worth nothing. */
+    private static List<Scored> worthMost(
+            Outlook outlook, Stream<Combatant> near, Combatant target, ToDoubleFunction<Combatant> worth, int howMany) {
+        return near.filter(e -> e != target && e.isInTheFight() && !outlook.self().isCharmedBy(e))
+                .map(e -> new Scored(e, worth.applyAsDouble(e)))
                 .filter(scored -> scored.score() > 0)
                 .sorted(Comparator.comparingDouble(Scored::score).reversed())
-                .limit(further.at(slotLevel))
+                .limit(howMany)
                 .toList();
     }
 
@@ -871,6 +936,12 @@ public final class TacticalPolicy {
     private static Combatant controlTargetFor(Outlook outlook, SpellKind.Control ctl, List<Combatant> enemies, Combatant other) {
         List<Combatant> worthHolding = enemies.stream().filter(e -> SpellReach.holds(ctl, e)).toList();
         return Picks.firstMax(worthHolding, e -> controlValue(outlook, ctl, e)).orElse(other);
+    }
+
+    /** The enemy in the fight on whom the word is worth the most, the first of equals; {@code other} when there is none. */
+    private static Combatant wordTargetFor(Outlook outlook, SpellKind.PowerWord word, List<Combatant> enemies, Combatant other) {
+        List<Combatant> standing = enemies.stream().filter(Combatant::isInTheFight).toList();
+        return Picks.firstMax(standing, e -> wordValue(outlook, word, e)).filter(e -> wordValue(outlook, word, e) > 0).orElse(other);
     }
 
     /** The spells of one kind the combatant knows, in the order it knows them; none while its form keeps it from casting. */
@@ -962,10 +1033,18 @@ public final class TacticalPolicy {
     }
 
     private static SpellChoice choice(Outlook outlook, Castable cast, Targets targets, Footing here) {
-        Combatant target = cast.spell().kind() instanceof SpellKind.Control ctl
-                ? controlTargetFor(outlook, ctl, targets.enemies(), targets.damage())
-                : targets.damage();
-        return aimedAt(outlook, cast, target, targets.enemies(), here);
+        return aimedAt(outlook, cast, targetOf(outlook, cast.spell(), targets.enemies(), targets.damage()), targets.enemies(), here);
+    }
+
+    /**
+     * Whom a spell is meant for: a hold and a word of power go to the enemy on whom they are worth the most, everything else to
+     * {@code usual}.
+     */
+    private static Combatant targetOf(Outlook outlook, Spell spell, List<Combatant> enemies, Combatant usual) {
+        if (spell.kind() instanceof SpellKind.Control ctl) {
+            return controlTargetFor(outlook, ctl, enemies, usual);
+        }
+        return spell.kind() instanceof SpellKind.PowerWord word ? wordTargetFor(outlook, word, enemies, usual) : usual;
     }
 
     /**
@@ -1394,6 +1473,9 @@ public final class TacticalPolicy {
             return furtherTargets(api, AverageRoll.of(api.self(), sd, slotLevel), slotLevel, target, enemies).stream()
                     .map(Scored::enemy)
                     .toList();
+        }
+        if (spell.kind() instanceof SpellKind.Control ctl && ctl.targets() != null) {
+            return furtherHeld(api, spell, ctl, slotLevel, target, enemies).stream().map(Scored::enemy).toList();
         }
         return spell.kind() instanceof SpellKind.AttackDamage ad && raysOf(api.self(), spell, ad, slotLevel) > 1
                 ? thenAt(api, target, standing(enemies).stream().filter(e -> SpellReach.hurts(ad, e)).toList(), weights)
@@ -1901,9 +1983,7 @@ public final class TacticalPolicy {
         Combatant self = api.self();
         int rangeFt = cast.spell().rangeFt();
         return bestWithin(api, toAttack, rangeFt, weights)
-                .map(best -> cast.spell().kind() instanceof SpellKind.Control ctl
-                        ? controlTargetFor(api, ctl, within(self, enemies, rangeFt), best)
-                        : best);
+                .map(best -> targetOf(api, cast.spell(), within(self, enemies, rangeFt), best));
     }
 
     /**

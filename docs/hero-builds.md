@@ -410,9 +410,10 @@ scores of a sheet are final: no background, increase or capstone is added to the
 
 Such a member may name its spells (the request is in [api/README.md](api/README.md#chosen-spells)). They replace lists
 of the class's package or, for paladin and ranger, of its spellcasting; the optimizer, the fillers and the reference
-builds keep the standard ones, and naming the standard lists gives the standard hero's fight. There are two
-exceptions. From level 3 the Life domain always prepares Bless, and from level 17 the Oath of Devotion always prepares
-Flame Strike. The standard lists do not hold them, and a cleric or paladin who names their prepared spells has them too.
+builds keep the standard ones, and naming the standard lists gives the standard hero's fight. There are exceptions:
+spells that are always prepared and that the standard lists do not hold. A hero who names their prepared spells has
+them too. From level 3 the Life domain always prepares Bless, from level 17 the Oath of Devotion always prepares Flame
+Strike, and at level 20 a bard with the Words of Creation always prepares Power Word Kill.
 
 - **Counts** are the class table's (`cantripsKnown`, `preparedSpells`). A spell must be of a level the class has a
   slot for (a warlock's 6th level and higher spells are Mystic Arcanum, which is not played). Spells always prepared

@@ -13,8 +13,8 @@ import org.omnomnom.dnd.sim.domain.grid.Cell;
 /**
  * Resolves a spell cast. Cantrips cost the action only; leveled spells also spend a slot (by default the spell's own
  * level). An attack-damage spell makes a spell attack per ray ({@link SpellAttacks}); a save-damage or control spell makes the
- * target (or, for an area spell, everybody in the area about its cell or towards it) roll a save ({@link SpellSaves}); the other kinds heal,
- * place a buff or mark a creature.
+ * target (or, for an area spell, everybody in the area about its cell or towards it) roll a save ({@link SpellSaves}); a word of power
+ * asks only how many Hit Points the target has ({@link PowerWords}); the other kinds heal, place a buff or mark a creature.
  */
 final class SpellResolver {
 
@@ -23,6 +23,7 @@ final class SpellResolver {
     private final Effects effects;
     private final SpellAttacks attacks;
     private final SpellSaves saves;
+    private final PowerWords words;
 
     SpellResolver(FightContext ctx, Rolls rolls, DamageApplier applier, Riders riders, Effects effects, LaterDamage later) {
         this.ctx = ctx;
@@ -30,6 +31,7 @@ final class SpellResolver {
         this.effects = effects;
         this.attacks = new SpellAttacks(ctx, rolls, applier);
         this.saves = new SpellSaves(ctx, rolls, applier, riders, later);
+        this.words = new PowerWords(applier, riders, rolls);
     }
 
     /** Whom {@code self} catches with an area spell that it aims at {@code aim} ({@link SpellSaves#caught}). */
@@ -176,6 +178,7 @@ final class SpellResolver {
             case SpellKind.Control ctl -> saves.control(c, ctl);
             case SpellKind.Buff buff -> buff(c, buff);
             case SpellKind.SaveDamage sd -> saves.saveDamage(c, sd);
+            case SpellKind.PowerWord word -> words.speak(c, word);
             case SpellKind.Mark mark -> mark(c);
             case SpellKind.Ward ward -> throw new IllegalStateException("a ward is no action of a turn: " + c.spell().name());
             case SpellKind.Strike strike -> throw new IllegalStateException("a strike comes with a hit: " + c.spell().name());

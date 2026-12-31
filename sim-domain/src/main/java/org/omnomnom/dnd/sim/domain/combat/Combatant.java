@@ -340,6 +340,11 @@ public final class Combatant {
         return dropping(vitals.lose(amount));
     }
 
+    /** Die outright, of no damage: {@link Vitals#kill}. */
+    DamageOutcome kill() {
+        return vitals.kill();
+    }
+
     private DamageOutcome dropping(DamageOutcome outcome) {
         if (outcome.dropped() && !outcome.died()) {
             removeCondition(Condition.UNCONSCIOUS); // represented by isDying()
@@ -867,14 +872,28 @@ public final class Combatant {
         effects.immuneTo(spec.conditionImmunities());
     }
 
-    /** Whether the form the creature has lets it cast. The seed, Wild Shape: "No Spellcasting. You can't cast spells". */
+    /**
+     * Whether the creature can cast now: the form it has lets it (the seed, Wild Shape: "No Spellcasting. You can't cast spells"),
+     * and no effect bars it ({@link #isBarredFromSpells}).
+     */
     public boolean canCastSpells() {
-        return activeForm == null;
+        return activeForm == null && !isBarredFromSpells();
     }
 
-    /** The attacks to use right now: its own, or those of the Beast whose form it has. */
+    /** Whether an effect keeps the creature from casting spells (Befuddlement). */
+    public boolean isBarredFromSpells() {
+        return effects.barsSpells();
+    }
+
+    /** Whether the creature can make this attack now: one that is a spell it cannot while it is barred from spells. */
+    public boolean mayMake(AttackProfile attack) {
+        return !attack.isASpell() || !isBarredFromSpells();
+    }
+
+    /** The attacks to use right now: its own, or those of the Beast whose form it has, without the spells it is barred from. */
     public List<AttackProfile> activeAttacks() {
-        return statBlock().attacks();
+        List<AttackProfile> attacks = statBlock().attacks();
+        return isBarredFromSpells() ? attacks.stream().filter(this::mayMake).toList() : attacks;
     }
 
 }

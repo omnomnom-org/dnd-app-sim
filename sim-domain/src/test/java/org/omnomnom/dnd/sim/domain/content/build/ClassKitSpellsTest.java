@@ -3,6 +3,7 @@ package org.omnomnom.dnd.sim.domain.content.build;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -94,17 +95,27 @@ class ClassKitSpellsTest {
     }
 
     private static List<Spell> standardOnly(List<Spell> spells, ClassKit kit) {
-        return spells.stream().filter(spell -> !spell.id().equals(onlyBesideNamedSpells(kit))).toList();
+        Set<String> beside = onlyBesideNamedSpells(kit);
+        return spells.stream().filter(spell -> !beside.contains(spell.id())).toList();
     }
 
-    /** An always prepared spell that today's standard list leaves out: whoever names spells has it, whoever names none does not. */
-    private static String onlyBesideNamedSpells(ClassKit kit) {
+    /** The always prepared spells that today's standard list leaves out: whoever names spells has them, whoever names none does not. */
+    private static Set<String> onlyBesideNamedSpells(ClassKit kit) {
         int level = kit.spellRules().level();
         return switch (kit.spellRules().classSlug()) {
-            case "cleric" -> level >= 3 ? "bless" : null;
-            case "paladin" -> level >= 17 ? "flame-strike" : null;
-            default -> null;
+            case "cleric" -> level >= 3 ? Set.of("bless") : Set.of();
+            case "paladin" -> level >= 17 ? Set.of("flame-strike") : Set.of();
+            case "bard" -> level >= 20 ? Set.of("power-word-kill") : Set.of();
+            default -> Set.of();
         };
+    }
+
+    @Test
+    void aBardWithTheWordsOfCreationWhoChoosesPreparedSpellsHasPowerWordKillBesideThem() {
+        ClassKit picked = choosing(kit("bard", 20), null, List.of("healing-word"), null);
+        // Bless and Haste are the Magical Discoveries, which they have when they name none.
+        assertThat(picked.casterPackage().spells()).extracting(Spell::id)
+                .containsExactlyInAnyOrder("healing-word", "bless", "haste", "power-word-kill");
     }
 
     @Test

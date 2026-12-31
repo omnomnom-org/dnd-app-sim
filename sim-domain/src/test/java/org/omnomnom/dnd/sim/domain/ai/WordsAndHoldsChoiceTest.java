@@ -1,0 +1,146 @@
+package org.omnomnom.dnd.sim.domain.ai;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.omnomnom.dnd.sim.domain.combat.AttackKind;
+import org.omnomnom.dnd.sim.domain.combat.Combatant;
+import org.omnomnom.dnd.sim.domain.combat.CombatantSpec;
+import org.omnomnom.dnd.sim.domain.combat.Encounter;
+import org.omnomnom.dnd.sim.domain.combat.TurnPolicy;
+import org.omnomnom.dnd.sim.domain.combat.event.CombatEvent;
+import org.omnomnom.dnd.sim.domain.combat.event.EventLog;
+import org.omnomnom.dnd.sim.domain.combat.spell.Spell;
+import org.omnomnom.dnd.sim.domain.combat.spell.SpellKind;
+import org.omnomnom.dnd.sim.domain.combat.spell.SpellcastingSpec;
+import org.omnomnom.dnd.sim.domain.content.spell.SpellCatalog;
+import org.omnomnom.dnd.sim.domain.core.Ability;
+import org.omnomnom.dnd.sim.domain.core.AbilityScores;
+import org.omnomnom.dnd.sim.domain.core.Condition;
+import org.omnomnom.dnd.sim.domain.core.DamageResponse;
+import org.omnomnom.dnd.sim.domain.core.DamageType;
+import org.omnomnom.dnd.sim.domain.core.Side;
+import org.omnomnom.dnd.sim.domain.dice.Dice;
+import org.omnomnom.dnd.sim.domain.grid.Cell;
+import org.omnomnom.dnd.sim.domain.grid.Grid;
+import org.omnomnom.dnd.sim.domain.rng.LabeledRandom;
+import org.omnomnom.dnd.sim.testsupport.HalfSaves;
+
+/**
+ * When the policy speaks a word of power, which goes by the Hit Points the creature has now, and whom it holds with a spell that goes to
+ * more creatures from a higher slot.
+ */
+class WordsAndHoldsChoiceTest {
+
+    private static final Grid FIELD = Grid.open(40, 20);
+    private static final int STURDY = 1000;
+    private static final Cell CASTER = new Cell(2, 10);
+    private static final Cell AHEAD = new Cell(16, 10);
+    private static final String MAGE = "mage";
+    private static final String FLAT = "flat";
+
+    /** A spell of the fifth level with a fixed damage, half of it on a save: the policy takes three quarters of it for its worth. */
+    private static Spell flat(int damage) {
+        return new Spell(FLAT, FLAT, 5, Spell.CastingTime.ACTION, 150, false, SpellKind.SaveDamage.of(Ability.DEX,
+                (slot, level) -> Dice.of(0, 1, damage), DamageType.FORCE, SpellKind.OnSuccess.HALF));
+    }
+
+    private static CombatantSpec.Builder foe(String id, Cell at, int hp) {
+        return CombatantSpec.builder(id, id, Side.ENEMY, 5, AbilityScores.allTens(), 15, hp).position(at)
+                .saveBonuses(Map.of(Ability.WIS, -60));
+    }
+
+    /** A foe whose turns are worth something to take from it. */
+    private static CombatantSpec.Builder brute(String id, Cell at, int hp) {
+        return foe(id, at, hp).attacks(List.of(SureBlow.usual(15, "Axe", AttackKind.MELEE, 80, DamageType.SLASHING).build()));
+    }
+
+    /** What the mage did with its one slot on its first turn, and to whom. */
+    private record Turn(String spell, List<Combatant> foes) {}
+
+    private static Turn casts(int slot, List<Spell> spells, CombatantSpec.Builder... others) {
+        Combatant mage = new Combatant(CombatantSpec.builder(MAGE, MAGE, Side.PARTY, 17, AbilityScores.allTens(), 15, STURDY)
+                .position(CASTER)
+                .spellcasting(new SpellcastingSpec(Ability.INT, List.of(new SpellcastingSpec.Slot(slot, 1)), List.of(), spells, false))
+                .build());
+        List<Combatant> foes = Arrays.stream(others).map(spec -> new Combatant(spec.build())).toList();
+        List<Combatant> all = new ArrayList<>(List.of(mage));
+        all.addAll(foes);
+        EventLog log = new EventLog();
+        Encounter.builder(FIELD, all, new LabeledRandom(5))
+                .policyFor(c -> c == mage ? HalfSaves.told(TacticalPolicy.DEFAULT) : TurnPolicy.IDLE).sink(log).build().runRound();
+        return new Turn(log.of(CombatEvent.SpellCast.class).stream().findFirst().map(CombatEvent.SpellCast::spell).orElse("nothing"),
+                foes);
+    }
+
+    private static List<String> downIn(Turn turn) {
+        return turn.foes().stream().filter(c -> c.hp() == 0).map(Combatant::id).toList();
+    }
+
+    /** A death is worth all the creature has left; above 100 it is 12d12, 78 on the average. */
+    @ParameterizedTest
+    @CsvSource({"100, Power Word Kill", "101, flat"})
+    void theWordThatKillsIsWorthAllThatIsLeft(int hp, String expected) {
+        assertThat(casts(9, List.of(flat(120), SpellCatalog.POWER_WORD_KILL), foe("ogre", AHEAD, hp)).spell()).isEqualTo(expected);
+    }
+
+    /** It goes to the enemy on whom it is worth the most: 90 left to take, against 78 of damage; 60 left, against the same. */
+    @ParameterizedTest
+    @CsvSource({"90, weak", "60, sturdy"})
+    void theWordGoesToWhomItIsWorthTheMost(int left, String struck) {
+        Turn turn = casts(9, List.of(SpellCatalog.POWER_WORD_KILL), foe("sturdy", AHEAD, 200), foe("weak", new Cell(16, 9), left));
+        assertThat(turn.foes().stream().filter(c -> c.hp() < c.maxHp()).map(Combatant::id).toList()).containsExactly(struck);
+    }
+
+    /** Death is no damage, so no immunity keeps it off; the damage it does above 100 is Psychic. */
+    @Test
+    void anImmunityToItsDamageKeepsNoDeathOff() {
+        Turn dies = casts(9, List.of(SpellCatalog.POWER_WORD_KILL),
+                foe("ogre", AHEAD, 90).damageResponses(Map.of(DamageType.PSYCHIC, DamageResponse.IMMUNE)));
+        Turn kept = casts(9, List.of(SpellCatalog.POWER_WORD_KILL),
+                foe("ogre", AHEAD, 101).damageResponses(Map.of(DamageType.PSYCHIC, DamageResponse.IMMUNE)));
+        assertThat(downIn(dies)).containsExactly("ogre");
+        assertThat(kept.spell()).isEqualTo("nothing");
+    }
+
+    /** Up to 150 Hit Points the stun takes the creature's turns; above, its Speed alone is worth nothing next to a damage spell. */
+    @ParameterizedTest
+    @CsvSource({"150, Power Word Stun", "151, flat"})
+    void theWordThatStunsIsWorthTheTurnsItTakes(int hp, String expected) {
+        assertThat(casts(9, List.of(flat(40), SpellCatalog.POWER_WORD_STUN), brute("ogre", AHEAD, hp)).spell()).isEqualTo(expected);
+    }
+
+    @Test
+    void whoCannotBeStunnedIsNotWorthTheWord() {
+        CombatantSpec.Builder ogre = brute("ogre", AHEAD, 100).conditionImmunities(Set.of(Condition.STUNNED));
+        assertThat(casts(9, List.of(flat(40), SpellCatalog.POWER_WORD_STUN), ogre).spell()).isEqualTo(FLAT);
+    }
+
+    private static List<String> paralyzedIn(Turn turn) {
+        return turn.foes().stream().filter(c -> c.hasCondition(Condition.PARALYZED)).map(Combatant::id).toList();
+    }
+
+    /** From a level 6 slot it holds two, from a level 5 slot one; the further one only has to be within range of the caster. */
+    @ParameterizedTest
+    @CsvSource({"5, 20, 1", "6, 20, 2", "6, 30, 1"})
+    void holdMonsterNamesTheFurtherOnes(int slot, int secondX, int held) {
+        Turn turn = casts(slot, List.of(SpellCatalog.HOLD_MONSTER), brute("one", AHEAD, STURDY), brute("two", new Cell(secondX, 2), STURDY));
+        assertThat(paralyzedIn(turn)).hasSize(held);
+    }
+
+    /** Twice the worth of a hold beats a damage spell that one hold does not. */
+    @Test
+    void theFurtherOnesCountForTheChoice() {
+        Spell strong = flat(80);
+        Turn one = casts(6, List.of(strong, SpellCatalog.HOLD_MONSTER), brute("one", AHEAD, STURDY));
+        Turn two = casts(6, List.of(strong, SpellCatalog.HOLD_MONSTER), brute("one", AHEAD, STURDY), brute("two", new Cell(16, 2), STURDY));
+        assertThat(List.of(one.spell(), two.spell())).containsExactly(FLAT, "Hold Monster");
+    }
+}

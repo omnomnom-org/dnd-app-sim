@@ -243,6 +243,57 @@ public final class SpellCatalog {
                     .alsoDealing((slot, level) -> Dice.of(20, 6), DamageType.BLUDGEONING)
                     .over(new Area.Sphere(40, 5280)));
 
+    /**
+     * Sunburst. The seed: "Each creature in the Sphere makes a Constitution saving throw. On a failed save, a creature takes 12d6
+     * Radiant damage and has the Blinded condition for 1 minute. On a successful save, it takes half as much damage only. A creature
+     * Blinded by this spell makes another Constitution saving throw at the end of each of its turns, ending the effect on itself on a
+     * success." The sphere has a radius of 60 feet. The darkness it dispels has nothing to act on here: no spell makes any.
+     */
+    public static final Spell SUNBURST = new Spell("sunburst", "Sunburst", 8, CastingTime.ACTION, 150, false,
+            SpellKind.SaveDamage.of(Ability.CON, (slot, level) -> Dice.of(12, 6), DamageType.RADIANT, SpellKind.OnSuccess.HALF)
+                    .leaving(SpellKind.Lingering.shakenOff(Condition.BLINDED, 10))
+                    .over(new Area.Sphere(60, 150)));
+
+    /**
+     * Befuddlement. The seed: "The target makes an Intelligence saving throw. On a failed save, the target takes 10d12 Psychic damage
+     * and can't cast spells or take the Magic action. At the end of every 30 days, the target repeats the save ... On a successful
+     * save, the target takes half as much damage only." No fight lasts 30 days: the bar is played for 60 rounds, and nothing ends it
+     * sooner.
+     */
+    public static final Spell BEFUDDLEMENT = new Spell("befuddlement", "Befuddlement", 8, CastingTime.ACTION, 150, false,
+            SpellKind.SaveDamage.of(Ability.INT, (slot, level) -> Dice.of(10, 12), DamageType.PSYCHIC, SpellKind.OnSuccess.HALF)
+                    .leaving(SpellKind.Lingering.noSpells(60)));
+
+    /**
+     * Weird. The seed: "Each creature of your choice in a 30-foot-radius Sphere centered on a point within range makes a Wisdom saving
+     * throw. On a failed save, a target takes 10d10 Psychic damage and has the Frightened condition for the duration. On a successful
+     * save, a target takes half as much damage only. A Frightened target makes a Wisdom saving throw at the end of each of its turns.
+     * On a failed save, it takes 5d10 Psychic damage. On a successful save, the spell ends on that target." Range 120 feet,
+     * concentration.
+     */
+    public static final Spell WEIRD = new Spell("weird", "Weird", 9, CastingTime.ACTION, 120, true,
+            SpellKind.SaveDamage.of(Ability.WIS, (slot, level) -> Dice.of(10, 10), DamageType.PSYCHIC, SpellKind.OnSuccess.HALF)
+                    .choosingWhom()
+                    .leaving(SpellKind.Lingering.shakenOff(Condition.FRIGHTENED, 10).hurtingOnAFailedRepeat(Dice.of(5, 10)))
+                    .over(new Area.Sphere(30, 120)));
+
+    // ---- Words of power ------------------------------------------------------------------------
+
+    /**
+     * Power Word Stun. The seed: "If the target has 150 Hit Points or fewer, it has the Stunned condition. Otherwise, its Speed is 0
+     * until the start of your next turn. The Stunned target makes a Constitution saving throw at the end of each of its turns, ending
+     * the condition on itself on a success."
+     */
+    public static final Spell POWER_WORD_STUN = new Spell("power-word-stun", "Power Word Stun", 8, CastingTime.ACTION, 60, false,
+            new SpellKind.PowerWord(150, new SpellKind.Word.Stuns(Ability.CON), new SpellKind.Word.Halts()));
+
+    /**
+     * Power Word Kill. The seed: "If the target you choose has 100 Hit Points or fewer, it dies. Otherwise, it takes 12d12 Psychic
+     * damage."
+     */
+    public static final Spell POWER_WORD_KILL = new Spell("power-word-kill", "Power Word Kill", 9, CastingTime.ACTION, 60, false,
+            new SpellKind.PowerWord(100, new SpellKind.Word.Kills(), new SpellKind.Word.Wounds(Dice.of(12, 12), DamageType.PSYCHIC)));
+
     /** Those of the spells with an area, up to level 3, that are Evocations by the seed's school: the ones a hero's sheet names. */
     public static final Set<String> EVOCATIONS_WITH_AN_AREA = Set.of(BURNING_HANDS.id(), MOONBEAM.id(), FIREBALL.id());
 
@@ -251,7 +302,7 @@ public final class SpellCatalog {
      * today's heroes, none of whom has one of these spells, stay as they are.
      */
     public static final Set<String> HIGHER_EVOCATIONS_WITH_AN_AREA = Set.of(VITRIOLIC_SPHERE.id(), ICE_STORM.id(), CONE_OF_COLD.id(),
-            FLAME_STRIKE.id(), FIRE_STORM.id(), METEOR_SWARM.id());
+            FLAME_STRIKE.id(), FIRE_STORM.id(), SUNBURST.id(), METEOR_SWARM.id());
 
     // ---- Healing -------------------------------------------------------------------------------
 
@@ -278,6 +329,14 @@ public final class SpellCatalog {
             new SpellKind.Control(Ability.WIS, Condition.INCAPACITATED, 10, false, new Area.Sphere(15, 120), null, Condition.CHARMED)
                     .endingOnDamage()
                     .withSpeedZero());
+
+    /**
+     * Hold Monster. The seed: "The target must succeed on a Wisdom saving throw or have the Paralyzed condition for the duration. At
+     * the end of each of its turns, the target repeats the save" and "You can target one additional creature for each spell slot level
+     * above 5." Range 90 feet, concentration.
+     */
+    public static final Spell HOLD_MONSTER = new Spell("hold-monster", "Hold Monster", 5, CastingTime.ACTION, 90, true,
+            new SpellKind.Control(Ability.WIS, Condition.PARALYZED, 10, true, null, null).oneMoreAbove(5));
 
     // ---- Buffs ---------------------------------------------------------------------------------
 
@@ -331,7 +390,8 @@ public final class SpellCatalog {
         for (Spell s : List.of(FIRE_BOLT, RAY_OF_FROST, ELDRITCH_BLAST, SACRED_FLAME, PRODUCE_FLAME, STARRY_WISP, VICIOUS_MOCKERY, GUIDING_BOLT,
                 BURNING_HANDS, HUNTERS_MARK, HEX, SCORCHING_RAY, MOONBEAM, MIND_SPIKE, FIREBALL, VITRIOLIC_SPHERE, BLIGHT, ICE_STORM,
                 CONE_OF_COLD, FLAME_STRIKE, CHAIN_LIGHTNING, DISINTEGRATE, CIRCLE_OF_DEATH, HARM, FINGER_OF_DEATH, FIRE_STORM,
-                METEOR_SWARM, CURE_WOUNDS, HEALING_WORD, HOLD_PERSON, HYPNOTIC_PATTERN, BLESS, HASTE, SHIELD)) {
+                SUNBURST, BEFUDDLEMENT, METEOR_SWARM, WEIRD, POWER_WORD_STUN, POWER_WORD_KILL, CURE_WOUNDS, HEALING_WORD, HOLD_PERSON,
+                HYPNOTIC_PATTERN, HOLD_MONSTER, BLESS, HASTE, SHIELD)) {
             BY_ID.put(s.id(), s);
         }
         BY_ID.put(ENSNARING_STRIKE.id(), ENSNARING_STRIKE);
