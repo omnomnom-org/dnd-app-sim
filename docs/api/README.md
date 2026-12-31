@@ -88,7 +88,7 @@ until the D1 report store lands.
   party start (`heroStart`) and six enemy cells; `party-field` (22x14) has six party and 30 enemy
   cells. Over-capacity is `422 over-capacity`. Single-hero requests default to `open-field`, larger
   parties to `party-field`.
-- Monsters with no usable attack (4 of 341 SRD monsters: the seahorse, the shrieker fungus and two vampire
+- Monsters with no usable attack (4 of 342 SRD monsters: the seahorse, the shrieker fungus and two vampire
   forms) are rejected with `422 monster-has-no-attacks` rather than
   producing a fight where they idle. **Proposed**; the alternative is to allow them.
 - Not every stat block is played in full. `GET /content/monsters` returns each monster's `creatureType`,
